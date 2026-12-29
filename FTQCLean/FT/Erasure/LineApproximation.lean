@@ -19,50 +19,72 @@ fixed-width capacity therefore differ by a term tending to zero.
 open Filter Finset Real PatternLoss
 open scoped Topology
 
+namespace PatternLoss
+
+/-- At most two bits per logical qubit can leak on each bad branch.
+The failure probability can be taken on any larger loss pattern. -/
+theorem meanLogical_le_failure {Ω ι : Type} [Fintype Ω] [Fintype ι]
+    {X Y : Ω → Finset ι} (S : StabCode ι) {u : Ω → ℝ}
+    (hu : ∀ a, 0 ≤ u a) (h : ∀ a, X a ⊆ Y a) :
+    meanLogical X S u ≤ erasureFailure Y S u * (2 * S.numLogical) := by
+  classical
+  have ha (a) : (S.logicalCount (X a) : ℝ) ≤
+      if ¬ S.CorrectsErasure (Y a) then 2 * (S.numLogical : ℝ) else 0 := by
+    split
+    · exact_mod_cast S.logicalCount_le_two_mul_numLogical (X a)
+    next ht =>
+      rw [(S.logicalCount_eq_zero_iff _).mpr
+        (LocalCode.correctsErasure_of_subset (h a) (not_not.mp ht)), Nat.cast_zero]
+  have hl := sum_le_sum (s := univ) fun a _ => mul_le_mul_of_nonneg_left (ha a) (hu a)
+  simpa only [meanLogical, erasureFailure, mul_ite, mul_zero, ← sum_filter, ← sum_mul] using hl
+
+end PatternLoss
+
 namespace HazardLoss.Line
 
 section Finite
 
 variable {n w W : ℕ} {p c R δ : ℝ}
 
-/-- A code with small failure witnesses a high finite score. -/
-theorem Supply.le_score (hs : Supply n w p W c R) (hn : 0 < n) (hp : 0 ≤ p) (hp' : p ≤ 1) :
-    R ≤ score n w p + 2 * exp (-(c * √((n : ℝ) / w))) := by
-  classical
-  obtain ⟨S, _, hk, _, he⟩ := hs
-  let X := lost (window n w)
-  let u := faultWeight (fun _ : Fin (n + 1 - w) => p)
-  have ha (A) : (S.logicalCount (X A) : ℝ) ≤
-      if ¬ S.CorrectsErasure (buffered n w A) then 2 * (n : ℝ) else 0 := by
-    split
-    · have h := (S.logicalCount_le (X A)).trans (Nat.mul_le_mul_left 2 (card_le_univ _))
-      rw [Fintype.card_fin] at h
-      exact_mod_cast h
-    next h =>
-      have hsub : X A ⊆ buffered n w A := subset_union_left
-      rw [(S.logicalCount_eq_zero_iff _).mpr
-        (LocalCode.correctsErasure_of_subset hsub (not_not.mp h)), Nat.cast_zero]
-  have hl := sum_le_sum (s := univ) fun A _ => mul_le_mul_of_nonneg_left (ha A)
-    (faultWeight_nonneg (fun _ => hp) (fun _ => hp') A)
-  simp only [mul_ite, mul_zero, ← sum_filter, ← sum_mul] at hl
-  have h₀ : meanLogical X S u ≤ exp (-(c * √((n : ℝ) / w))) * (2 * n) :=
-    hl.trans (mul_le_mul_of_nonneg_right he (by positivity))
-  rw [← sub_le_iff_le_add, score, le_div_iff₀ (by positivity)]
-  refine le_trans ?_ (le_stabilizerOptimum X u S)
+/-- Each supplied code achieves the finite net objective up to an
+exponentially small loss of rate. The same code has bounded checks,
+large distance and small failure even with both end strips erased. -/
+theorem Supply.exists_net (hs : Supply n w p W c R) (hp : 0 ≤ p) (hp' : p ≤ 1) :
+    ∃ S : StabCode (Fin n), S.HasBoundedChecks W W ∧ R * n ≤ S.numLogical ∧
+      (∃ D : ℕ, c * √((n : ℝ) / w) ≤ D ∧ S.DistGE D) ∧
+      erasureFailure (buffered n w) S (faultWeight fun _ => p) ≤ exp (-(c * √((n : ℝ) / w))) ∧
+      (R - 2 * exp (-(c * √((n : ℝ) / w)))) * n ≤
+        netLogical (lost (window n w)) S (faultWeight fun _ => p) := by
+  obtain ⟨S, hW, hk, hd, he⟩ := hs
+  refine ⟨S, hW, hk, hd, he, ?_⟩
+  have hl := meanLogical_le_failure (X := lost (window n w)) (Y := buffered n w) S
+    (faultWeight_nonneg (fun _ => hp) (fun _ => hp')) (fun _ => subset_union_left)
+  have hn : (S.numLogical : ℝ) ≤ n := Nat.cast_le.mpr
+    ((Nat.sub_le _ _).trans (Fintype.card_fin _).le)
+  have h₀ := hl.trans (mul_le_mul he (mul_le_mul_of_nonneg_left hn (by norm_num))
+    (by positivity) (by positivity))
   unfold netLogical
   linarith only [hk, h₀]
 
-/-- **Uniform finite-size limit.** No relation between p and w is assumed.
-K is independent of both, and the bound holds at every n ≥ Kw. -/
-theorem score_uniform (hδ : 0 < δ) :
-    ∃ K : ℕ, ∀ (n w : ℕ) (p : ℝ), 0 < w → 0 ≤ p → p ≤ 1 → K * w ≤ n →
-      |score n w p - stabilizerRate w p| ≤ δ := by
+/-- A code with small failure witnesses a high finite score. -/
+theorem Supply.le_score (hs : Supply n w p W c R) (hn : 0 < n) (hp : 0 ≤ p) (hp' : p ≤ 1) :
+    R ≤ score n w p + 2 * exp (-(c * √((n : ℝ) / w))) := by
+  obtain ⟨S, _, _, _, _, he⟩ := hs.exists_net hp hp'
+  rw [← sub_le_iff_le_add, score, le_div_iff₀ (by positivity)]
+  exact he.trans (le_stabilizerOptimum _ _ S)
+
+/-- Simultaneous control of the boundary error, sparse-code rate gap
+and leakage on every array beyond one length threshold in pulse widths. -/
+theorem uniform_supply (hδ : 0 < δ) :
+    ∃ W K : ℕ, ∃ c : ℝ, 0 < c ∧ ∀ (n w : ℕ) (p : ℝ), 0 < w → 0 ≤ p → p ≤ 1 → K * w ≤ n →
+      0 < n ∧ 2 * ((w : ℝ) / n) ≤ δ ∧ 2 * exp (-(c * √((n : ℝ) / w))) ≤ δ / 2 ∧
+      (δ / 2 ≤ stabilizerRate w p → Supply n w p W c (stabilizerRate w p - δ / 2)) := by
   obtain ⟨W, K, c, hc, h⟩ := Uniform.below (show 0 < δ / 2 by positivity)
   have he := tendsto_exp_neg_atTop_nhds_zero.comp
     ((tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop hc)
   obtain ⟨M, hM⟩ := (he.eventually_lt_const (show 0 < δ / 4 by positivity)).exists
   obtain ⟨L, hL⟩ := exists_nat_gt (2 / δ)
-  refine ⟨max K (max L M), ?_⟩
+  refine ⟨W, max K (max L M), c, hc, ?_⟩
   intro n w p hw hp hp' hfit
   have hK := (Nat.mul_le_mul_right w (le_max_left K (max L M))).trans hfit
   have hLM := (Nat.mul_le_mul_right w (le_max_right K (max L M))).trans hfit
@@ -70,22 +92,31 @@ theorem score_uniform (hδ : 0 < δ) :
   have hm := (Nat.mul_le_mul_right w (le_max_right L M)).trans hLM
   have hL' : 0 < L := by exact_mod_cast (lt_trans (by positivity) hL : (0 : ℝ) < L)
   have hn : 0 < n := lt_of_lt_of_le (Nat.mul_pos hL' hw) hl
-  rw [abs_le]
-  constructor
-  · rcases le_total (stabilizerRate w p) (δ / 2) with hδ' | hδ'
-    · linarith only [score_nonneg n w p, hδ', hδ]
-    have hs := h n w p (stabilizerRate w p - δ / 2) hw hp hp' hK
-      ⟨sub_nonneg.mpr hδ', by linarith⟩
-    have hm' : (M : ℝ) ≤ (n : ℝ) / w :=
-      (le_div_iff₀ (by positivity)).mpr (by exact_mod_cast hm)
-    have he' := exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left (sqrt_le_sqrt hm') hc.le))
-    change exp (-(c * √M)) < δ / 4 at hM
-    linarith only [hs.le_score hn hp hp', he', hM]
   have hl' : (L : ℝ) * w ≤ n := by exact_mod_cast hl
   have hb : 2 * ((w : ℝ) / n) ≤ δ := by
     rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
     linarith only [mul_le_mul_of_nonneg_left hl' hδ.le,
       mul_le_mul_of_nonneg_right ((div_lt_iff₀ hδ).mp hL).le (Nat.cast_nonneg (α := ℝ) w)]
+  have hm' : (M : ℝ) ≤ (n : ℝ) / w :=
+    (le_div_iff₀ (by positivity)).mpr (by exact_mod_cast hm)
+  have he' := exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left (sqrt_le_sqrt hm') hc.le))
+  change exp (-(c * √M)) < δ / 4 at hM
+  exact ⟨hn, hb, by linarith only [he', hM], fun hδ' =>
+    h n w p _ hw hp hp' hK ⟨sub_nonneg.mpr hδ', by linarith⟩⟩
+
+/-- **Uniform finite-size limit.** No relation between p and w is assumed.
+K is independent of both, and the bound holds at every n ≥ Kw. -/
+theorem score_uniform (hδ : 0 < δ) :
+    ∃ K : ℕ, ∀ (n w : ℕ) (p : ℝ), 0 < w → 0 ≤ p → p ≤ 1 → K * w ≤ n →
+      |score n w p - stabilizerRate w p| ≤ δ := by
+  obtain ⟨W, K, c, _, h⟩ := uniform_supply hδ
+  refine ⟨K, fun n w p hw hp hp' hfit => ?_⟩
+  obtain ⟨hn, hb, he, hs⟩ := h n w p hw hp hp' hfit
+  rw [abs_le]
+  constructor
+  · rcases le_total (stabilizerRate w p) (δ / 2) with hδ' | hδ'
+    · linarith only [score_nonneg n w p, hδ', hδ]
+    linarith only [(hs hδ').le_score hn hp hp', he]
   linarith only [hb, score_le_rate_add_uniform hn hw hp hp']
 
 end Finite
