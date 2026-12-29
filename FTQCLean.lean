@@ -1154,6 +1154,7 @@ import FTQCLean.Machine.Transport.Interruption
 import FTQCLean.Machine.Transport.Noisy
 import FTQCLean.Machine.Transport.Memory
 import FTQCLean.Machine.Transport.Velocity
+import FTQCLean.Machine.Transport.Good
 import FTQCLean.Machine.Transport.ExactTest
 import FTQCLean.Machine.Transport.Random
 import FTQCLean.Machine.Transport.Time
