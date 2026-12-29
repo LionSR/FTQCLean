@@ -100,7 +100,7 @@ R2 & Per-step conjecture for $\Lambda$ (hint form) & \textbf{refuted} (Example~\
   Lean)\\
 R2 & Bias-normalized and $\delta\ge1/2$ variants for $\Lambda$ & refuted numerically
   (BC class, resp.\ arbitrary laws)\\
-R2 & Per-step inequality for $\beta$ (Conjecture~\ref{conj:beta}) & partial proofs (a),(c) in
+R2 & Per-step inequality for $\beta$ (Conjecture~\ref{conj:beta}) & partial proofs (a),(b),(c) in
   Lean; numerically refuted as $p\to0$ for arbitrary laws (not proved); open in the BC class\\
 R2 & Windowed inequality for $\beta$ (Conjecture~\ref{conj:window}) & open; stable
   numerical support\\
@@ -109,7 +109,7 @@ R3 & Conditional upper bound, all three logical directions (Theorem~\ref{thm:con
   proved conditionally; Lean\\
 R3 & Unconditional Clifford bounds (Theorems~\ref{thm:genie}, \ref{thm:fourier}) & proved;
   formalized in Lean\\
-R3 & Clifford achievability (Proposition~\ref{prop:ach}) & proved (paper)\\
+R3 & Clifford achievability (Proposition~\ref{prop:ach}) & proved; formalized in Lean\\
 R4 & Extensions and what fails beyond Clifford (Section~\ref{sec:beyond}) & discussion\\
 \bottomrule
 \end{tabular}
@@ -640,9 +640,11 @@ coherence, has to be compared with the damage.
 
 Modules \lean{FTQCLean.FT.Assumptions.DephasingStorageClifford} and
 \lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordExtra} (namespace
-\lean{DephasingStorageClifford}; imports Mathlib only). Frames live in any finite additive
-group $V$ (for the protocol $V=\F^r$); where the shift must be an involution, $t+t=0$ is a
-hypothesis. Definitions: \lean{lam}, \lean{tv}, \lean{leCam} ($\Lambda,\delta,\beta$),
+\lean{DephasingStorageClifford}; imports Mathlib only), together with
+\lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordAch} (namespace
+\lean{DephasingStorage}; pure Clifford achievability in \lean{storageState}). Frames live in any
+finite additive group $V$ (for the protocol $V=\F^r$); where the shift must be an involution,
+$t+t=0$ is a hypothesis. Definitions: \lean{lam}, \lean{tv}, \lean{leCam} ($\Lambda,\delta,\beta$),
 \lean{colNoise} (adding one column with probability $p$), \lean{conv}, \lean{stepNoise},
 \lean{runSteps}, \lean{mu}, \lean{walsh}, \lean{hat}, \lean{shannonEntropy}.
 \begin{center}
@@ -681,11 +683,15 @@ Lean & Statement\\
   windowed form $(mK)\log(cp(mK)/(8\varepsilon))\le CE/p$ (Theorem~\ref{thm:cond})\\
 \lean{clifford\_storage\_bound\_of\_third}, \lean{clifford\_storage\_time\_theta\_upper} &
   $T\le 3T'\Rightarrow T\log(cpT/(24\varepsilon))\le 3CE/p$ and $O(n/(p\log(n/\varepsilon)))$ (Theorem~\ref{thm:cond})\\
+\lean{synCopyCircuit}, \lean{cliffordMat\_synCopyCircuit} &
+  explicit $H$/$\mathrm{CNOT}$ \lean{CliffordCircuit} syndrome-copy gadget (Proposition~\ref{prop:ach})\\
+\lean{clifford\_storage\_achievability\_exact}, \lean{clifford\_storage\_achievability\_asymptotic} &
+  pure Clifford storage for $T=\Omega(n/(p\log(n/\varepsilon)))$ (Proposition~\ref{prop:ach})\\
 \bottomrule
 \end{tabular}
 \end{center}
-Not formalized: the quantum density-matrix stabilizer reduction of Theorem~\ref{thm:frame}(a)--(c),(e)--(f),
-Proposition~\ref{prop:ach}, and the numerics.
+Not formalized: the quantum density-matrix stabilizer reduction of Theorem~\ref{thm:frame}(a)--(c),(e)--(f)
+and the numerics.
 The conjectures appear only as hypotheses of the \lean{storage\_bound} theorems.
 
 \section{Numerics}\label{sec:numerics}
