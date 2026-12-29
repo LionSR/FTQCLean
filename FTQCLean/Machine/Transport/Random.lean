@@ -59,38 +59,6 @@ private theorem mean_power {a b t k : ℕ} (h : a ≤ b * t ^ k) {η T : ℝ}
   rw [mul_assoc, ← mul_pow, mul_comm (t : ℝ)]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ht k) (by positivity)
 
-/-- **Randomized expected-time converse.** With mean score `s > 1/2`, the same
-lower bounds on time hold after multiplication by `2s - 1`. The weights can
-represent a private random seed chosen before the computation. -/
-theorem randomized_time_bound (p : I → ℝ) (hp : ∀ i, 0 ≤ p i) (hp' : ∑ i, p i = 1)
-    (c : I → Conf A) (σ : I → List (Op A)) (tr : I → Trace (Machine params A))
-    (g f : I → δ ↪ A) (a : I → A → F2)
-    (report : ∀ i, Reporter B (tr i).moments.flatten (f i))
-    (hc : ∀ i, Function.Injective (c i).pos) (hs : 0 < params.minSep)
-    (hr : ∀ i, Schedule.run (Machine params A) (c i) (σ i) = some (tr i))
-    (hM : C.IsGeneratedBy M)
-    (hscore : 1 / 2 < ∑ i, p i *
-      syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i))
-    (hd : C.DistGE d) (hk : 0 < C.numLogical) (hd' : 2 ≤ d) (he : 0 < e)
-    (hm : ∀ i, MovesWithin params (c i) (σ i) u (fun t => v * t ^ e))
-    (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ v * params.tRydberg ^ e) :
-    let η := 2 * (∑ i, p i *
-      syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)) - 1
-    let T := ∑ i, p i * (tr i).totalDur
-    ((u ^ 2 * d ^ 2 : ℕ) : ℝ) * η ^ (2 * e) ≤
-        ((32 * Fintype.card δ * v ^ 2 : ℕ) : ℝ) * T ^ (2 * e) ∧
-      ((u ^ 4 * (C.numLogical * d ^ 2) : ℕ) : ℝ) * η ^ (4 * e) ≤
-        ((512 * Fintype.card δ * v ^ 4 : ℕ) : ℝ) * T ^ (4 * e) := by
-  let s := fun i => syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)
-  have h1 (i : I) : s i ≤ 1 :=
-    (dataFamily_isTP (run_causal (hr i)).hermitian (g i) (f i) (a i)).instrumentScore_le_one _
-  obtain ⟨i, hi, ht⟩ := exists_seed p s (fun i => (tr i).totalDur) hp hp' h1
-    (fun _ => Nat.cast_nonneg _) hscore
-  obtain ⟨h₂, h₄⟩ := robust_time_bound (hc i) hs (hr i) hM (report := report i) hi
-    hd hk hd' he (hm i) hR hg
-  dsimp only [s] at ht
-  refine ⟨mean_power h₂ ?_ ?_, mean_power h₄ ?_ ?_⟩ <;> linarith only [hscore, ht]
-
 /-- **Expected time at arbitrary success scales.** For mean pass probability `s`
 above `q = 2^(-(t+1))`, multiply the deterministic time bound at this threshold by
 `(s-q)/(1-q)`. Each seed may use a different layout and a different schedule. -/
@@ -112,19 +80,24 @@ theorem randomized_exponential_time {t b : ℕ}
     let η := (∑ i, p i *
       syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)) - q
     let T := (1 - q) * ∑ i, p i * (tr i).totalDur
-    let a := min (2 * Fintype.card δ) (d * C.checkWeightBound)
-    ((u ^ 2 * (d * C.numLogical - a * (b * t)) : ℕ) : ℝ) * η ^ (2 * e) ≤
-      ((8 * v ^ 2 * Fintype.card δ : ℕ) : ℝ) * T ^ (2 * e) := by
+    let n := Fintype.card δ
+    let D := C.checkWeightBound
+    let J := min (2 * n) (d * D) * (b * t)
+    let K := min (2 * n + d) (d * (2 * D + 1)) * (b * t)
+    ((u ^ 2 * (d * C.numLogical - J) : ℕ) : ℝ) * η ^ (2 * e) ≤
+        ((8 * n * v ^ 2 : ℕ) : ℝ) * T ^ (2 * e) ∧
+      (K < 2 * d * C.numLogical → ((u ^ 2 * d ^ 2 : ℕ) : ℝ) * η ^ (2 * e) ≤
+        ((32 * n * v ^ 2 : ℕ) : ℝ) * T ^ (2 * e)) ∧
+      ((u ^ 4 * (C.numLogical * d ^ 2 - d * K) : ℕ) : ℝ) * η ^ (4 * e) ≤
+        ((512 * n * v ^ 4 : ℕ) : ℝ) * T ^ (4 * e) := by
   let s := fun i => syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)
   have h1 (i : I) : s i ≤ 1 :=
     (dataFamily_isTP (run_causal (hr i)).hermitian (g i) (f i) (a i)).instrumentScore_le_one _
   obtain ⟨i, hi, ht⟩ := exists_seed p s (fun i => (tr i).totalDur) hp hp' h1
     (fun _ => Nat.cast_nonneg _) hscore
-  refine mean_power ?_ (sub_nonneg.mpr hscore.le) ht
-  rw [Nat.mul_sub, Nat.sub_le_iff_le_add', mul_right_comm (8 * v ^ 2)]
-  by_contra! h
-  have h' := exponential_time_bound (hc i) hs (hr i) hM hd hd' he (hm i) hR hg
-    hb (hf i) h (a := a i) (report i)
-  exact hi.not_ge ((le_div_iff₀' (by positivity)).mpr h')
+  obtain ⟨h₁, h₂, h₄⟩ := exponential_time_bound (hc i) hs (hr i) hM hd hd' he (hm i) hR hg
+    hb (hf i) (t := t) (report := report i) (a := a i) ((div_lt_iff₀' (by positivity)).mp hi)
+  have hη := sub_nonneg.mpr hscore.le
+  exact ⟨mean_power h₁ hη ht, fun hk => mean_power (h₂ hk) hη ht, mean_power h₄ hη ht⟩
 
 end AtomArray.Transport

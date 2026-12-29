@@ -54,6 +54,13 @@ theorem Causal.score_bound (h : Causal m p q L) (hp : Function.Injective (q ∘ 
 variable {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)}
   {u v R e : ℕ}
 
+theorem scale_radius {n D k : ℕ} (ht : u * radius params c σ ≤ v * tr.totalDur ^ e)
+    (h : n ≤ D * radius params c σ ^ k) :
+    u ^ k * n ≤ D * v ^ k * tr.totalDur ^ (k * e) := by
+  refine (Nat.mul_le_mul_left (u ^ k) h).trans ?_
+  rw [mul_left_comm, ← mul_pow, mul_assoc, mul_comm k e, pow_mul, ← mul_pow]
+  exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ht _)
+
 /-- **Ancilla-independent time converse.** The score need only exceed one half.
 For linear distance this forces propagation time of order at least `n^(1/(2e))`
 for fixed positive physical scales, with any number of ancillary atoms. -/
@@ -70,11 +77,6 @@ theorem robust_time_bound (hp : Function.Injective c.pos) (hs : 0 < params.minSe
   have hf := (run_spec hp hs hr).1.comp f.injective
   obtain ⟨h₁, h₂⟩ := (run_causal hr).score_bound hf hM hscore hd hk hd'
   have ht := (Nat.mul_le_mul_left u radius_le_budget).trans (budget_le_time hr he hm hR hg)
-  have hb {n D k : ℕ} (h : n ≤ D * radius params c σ ^ k) :
-      u ^ k * n ≤ D * v ^ k * tr.totalDur ^ (k * e) := by
-    refine (Nat.mul_le_mul_left (u ^ k) h).trans ?_
-    rw [mul_left_comm, ← mul_pow, mul_assoc, mul_comm k e, pow_mul, ← mul_pow]
-    exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ht _)
-  exact ⟨hb h₁, hb h₂⟩
+  exact ⟨scale_radius ht h₁, scale_radius ht h₂⟩
 
 end AtomArray.Transport
