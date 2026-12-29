@@ -102,6 +102,24 @@ theorem exists_pure_flags (u v : EuclideanSpace ℂ (k × R)) (hu : ‖u‖ = 1)
       Sum.elim_inr, Matrix.smul_apply, euclideanOuterProduct, ← hr]
     ring
 
+/-- A pure-input test suffices whenever its outputs are Hermitian. -/
+theorem diamondNorm_le_of_pure [DecidableEq k] {Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ}
+    {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ x : k × (k ⊕ k) → ℂ, star x ⬝ᵥ x = 1 →
+      (blockExt Φ _ (vecMulVec x (star x))).IsHermitian ∧
+      rectangularTraceNorm (blockExt Φ _ (vecMulVec x (star x))) ≤ c) :
+    diamondNorm Φ ≤ c := by
+  classical
+  refine diamondNorm_le hc ?_
+  refine (rectangularTraceNorm_map_le_mul_iff_unit_dyads (blockExtLin Φ k) _).mpr ?_
+  intro u v hu hv
+  obtain ⟨x, hx, he⟩ := exists_pure_flags u v hu hv
+  obtain ⟨hH, hbound⟩ := h x hx
+  have hz := rectangularTraceNorm_flags_le_half hH
+  rw [blockExt_flags, he, ← blockExtLin_apply, map_smul, rectangularTraceNorm_smul, norm_inv,
+    Complex.norm_ofNat] at hz
+  linarith
+
 /-- To bound the half-diamond distance between two completely positive maps, test on
 pure inputs with a reference of twice the input dimension. No factor is lost. -/
 theorem half_diamondNorm_le_of_pure [DecidableEq k] {E F : KrausFamily k l} {c : ℝ} (hc : 0 ≤ c)
@@ -109,21 +127,38 @@ theorem half_diamondNorm_le_of_pure [DecidableEq k] {E F : KrausFamily k l} {c :
       traceDistance (blockExt E.map _ (vecMulVec x (star x)))
         (blockExt F.map _ (vecMulVec x (star x))) ≤ c) :
     diamondNorm (E.map - F.map) / 2 ≤ c := by
-  classical
   rw [div_le_iff₀ zero_lt_two]
-  refine diamondNorm_le (mul_nonneg hc zero_le_two) ?_
-  refine (rectangularTraceNorm_map_le_mul_iff_unit_dyads
-    (blockExtLin (E.map - F.map) k) _).mpr ?_
-  intro u v hu hv
-  obtain ⟨x, hx, he⟩ := exists_pure_flags u v hu hv
-  have hbound := h x hx
+  refine diamondNorm_le_of_pure (mul_nonneg hc zero_le_two) fun x hx => ?_
+  rw [blockExt_sub_map]
   have hp := posSemidef_vecMulVec_self_star x
-  have hH := (posSemidef_blockExt E hp).isHermitian.sub (posSemidef_blockExt F hp).isHermitian
-  rw [traceDistance, ← rectangularTraceNorm_eq_re_trace_abs, ← blockExt_sub_map] at hbound
-  rw [← blockExt_sub_map] at hH
-  have hz := (rectangularTraceNorm_flags_le_half hH).trans hbound
-  rw [blockExt_flags, he, ← blockExtLin_apply, map_smul, rectangularTraceNorm_smul, norm_inv,
-    Complex.norm_ofNat] at hz
-  linarith
+  have hbound := h x hx
+  rw [traceDistance, ← rectangularTraceNorm_eq_re_trace_abs, div_le_iff₀ zero_lt_two] at hbound
+  exact ⟨(posSemidef_blockExt E hp).isHermitian.sub (posSemidef_blockExt F hp).isHermitian, hbound⟩
+
+/-- A scalar bound on the sum of Kraus squares is also a diamond bound. The
+individual operators need not be small in sum of squared operator norms. -/
+theorem diamondNorm_map_le_of_effect [DecidableEq k] {E : KrausFamily k l} {c : ℝ} (hc : 0 ≤ c)
+    (hE : E.effect ≤ c • (1 : Matrix k k ℂ)) : diamondNorm E.map ≤ c := by
+  refine diamondNorm_le_of_pure hc fun x hx => ?_
+  let R := k ⊕ k
+  have hp := posSemidef_blockExt E (posSemidef_vecMulVec_self_star x)
+  refine ⟨hp.isHermitian, ?_⟩
+  have he : (E.ampl R).effect = E.effect ⊗ₖ (1 : Matrix R R ℂ) := by
+    simp only [KrausFamily.effect, KrausFamily.ampl, conjTranspose_kronecker, conjTranspose_one,
+      ← mul_kronecker_mul, Matrix.mul_one, sum_kronecker_one]
+    rfl
+  have ha : (c • (1 : Matrix (k × R) (k × R) ℂ) - (E.ampl R).effect).PosSemidef := by
+    have ht := (le_iff.mp hE).kronecker (PosSemidef.one (n := R))
+    rw [sub_eq_add_neg, add_kronecker, smul_kronecker, one_kronecker_one] at ht
+    rw [he, sub_eq_add_neg]
+    convert ht using 2
+    ext i j
+    simp [kroneckerMap_apply]
+  have ht := ha.re_trace_mul_nonneg (posSemidef_vecMulVec_self_star x)
+  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, trace_sub, trace_smul, trace_vecMulVec,
+    dotProduct_comm x, hx, Complex.sub_re, Complex.real_smul, mul_one, Complex.ofReal_re] at ht
+  rw [rectangularTraceNorm_eq_re_trace_of_posSemidef hp, ← KrausFamily.map_ampl,
+    KrausFamily.trace_map_eq_trace_effect_mul]
+  exact sub_nonneg.mp ht
 
 end IndependentNoise

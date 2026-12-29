@@ -121,6 +121,27 @@ theorem trace_residual_eq (hK : ∑ j, (K j)ᴴ * K j = 1) (hρ : ρ.PosSemidef)
   rw [trace_residual hK hρ ht, norm_sub_sq_real]
   ring
 
+/-- A scalar split achieving the worst-case infidelity bound while retaining
+at least `1 - a` of the scalar probability. This controls the difference between
+the scalar channel and the identity in addition to controlling the residual. -/
+theorem exists_centered_residual_le [Nonempty k] (hK : ∑ j, (K j)ᴴ * K j = 1) {a : ℝ}
+    (h : ∀ ρ : Matrix k k ℂ, ρ.PosSemidef → ρ.trace = 1 → 1 - ‖center K ρ‖ ^ 2 ≤ a) :
+    ∃ c : J → ℂ, ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧ 1 - ∑ j, ‖c j‖ ^ 2 ≤ a ∧
+      residual K c ≤ a • (1 : Matrix k k ℂ) := by
+  obtain ⟨ρ, hρ, ht, hmin⟩ := exists_center K
+  have hp := nonneg_iff_posSemidef.mp (residual_nonneg K (center K ρ).ofLp)
+  refine ⟨(center K ρ).ofLp, ?_, ?_, (le_smul_one_iff hp.isHermitian).mpr ?_⟩
+  · have h₀ := hρ.re_trace_mul_nonneg hp
+    rw [trace_residual_eq hK hρ ht, sub_self, norm_zero, zero_pow (by decide : 2 ≠ 0),
+      add_zero] at h₀
+    rw [← EuclideanSpace.norm_sq_eq]
+    exact sub_nonneg.mp h₀
+  · rw [← EuclideanSpace.norm_sq_eq]
+    exact h ρ hρ ht
+  · intro σ hσ hs
+    rw [trace_residual hK hσ hs]
+    linarith [h ρ hρ ht, hmin σ hσ hs]
+
 /-- **Optimal simultaneous scalar approximation.** Any Kraus representation admits a
 scalar split with squared operator error `a` iff entanglement infidelity is bounded by
 `a` on all inputs (mixed inputs included). -/
@@ -136,17 +157,8 @@ theorem exists_residual_le_iff [Nonempty k] (hK : ∑ j, (K j)ᴴ * K j = 1) {a 
     rw [trace_residual_eq hK hρ ht] at h
     exact le_trans (le_add_of_nonneg_right (sq_nonneg _)) h
   intro h
-  obtain ⟨ρ, hρ, ht, hmin⟩ := exists_center K
-  have hp := nonneg_iff_posSemidef.mp (residual_nonneg K (center K ρ).ofLp)
-  refine ⟨(center K ρ).ofLp, ?_, (le_smul_one_iff hp.isHermitian).mpr ?_⟩
-  · have h₀ := hρ.re_trace_mul_nonneg hp
-    rw [trace_residual_eq hK hρ ht, sub_self, norm_zero, zero_pow (by decide : 2 ≠ 0),
-      add_zero] at h₀
-    rw [← EuclideanSpace.norm_sq_eq]
-    exact sub_nonneg.mp h₀
-  · intro σ hσ hs
-    rw [trace_residual hK hσ hs]
-    linarith [h ρ hρ ht, hmin σ hσ hs]
+  obtain ⟨c, hc, -, he⟩ := exists_centered_residual_le hK h
+  exact ⟨c, hc, he⟩
 
 /-- A purification with the reference on the right, as in `blockExt`. -/
 theorem exists_vector (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
