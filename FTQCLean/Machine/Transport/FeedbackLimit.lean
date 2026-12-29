@@ -46,11 +46,7 @@ theorem power_deficit (hT : 0 < T₂) (hκ : κ.OnMovers T₂)
         blockWidth (Fintype.card δ) d w) := by
   obtain ⟨l, hl₁, hl₂, hscale⟩ := SiteLaw.scale_of_gates hd' hy
   have hD : 0 ≤ coherentLength u v e T₂ := by unfold coherentLength; positivity
-  have hH : ∀ i j, v * i ^ e + v * j ^ e ≤ v * (i + j) ^ e := by
-    intro i j
-    rw [← mul_add]
-    exact Nat.mul_le_mul_left _ (pow_add_pow_le (Nat.zero_le _) (Nat.zero_le _) he.ne')
-  refine few_cz hl hκ hu hH (power_envelope hu he hT) hD hp hsep hd hk
+  refine few_cz hl hκ hu (travel_power_add v he) (power_envelope hu he hT) hD hp hsep hd hk
     hG hw hl₁ hl₂ f ok ?_
   intro ω σ R s hpath hok
   have hs := pow_le_pow_left₀ (by positivity) (hbudget ω σ R s hpath hok) 2
@@ -106,6 +102,9 @@ theorem moving_only_repair (hT : 0 < T₂)
     (fun ω σ R s hpath hok => by linarith only [hbudget ω σ R s hpath hok])
   obtain ⟨M, hM⟩ := C.exists_isBasis
   have hw : ∀ i, (M i).support.card ≤ Fintype.card δ := fun _ => card_le_univ _
-  exact (H.ball hM.isGeneratedBy hw r g a F x).half_cost hd hd' hk hr
+  have hh := (H.ball hM.isGeneratedBy hw r g a F x).distance_cost hd hd' hk
+    (by norm_num : (1 : ℝ) ≤ 4) (by ring) (by norm_num; exact hr)
+  norm_num at hh ⊢
+  exact hh
 
 end AtomArray.Transport.PhaseNoise.Feedback

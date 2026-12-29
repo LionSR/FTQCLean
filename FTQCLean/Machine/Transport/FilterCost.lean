@@ -96,6 +96,9 @@ theorem moving_only_repair (hT : 0 < T₂)
     (by positivity) (half_le_self (Nat.cast_nonneg _)) hbudget
   obtain ⟨G, hG⟩ := C.exists_isBasis
   have hw : ∀ i, (G i).support.card ≤ Fintype.card δ := fun _ => card_le_univ _
-  exact (H.ball hG.isGeneratedBy hw r g a F x).half_cost hd hd' hk hr
+  have hh := (H.ball hG.isGeneratedBy hw r g a F x).distance_cost hd hd' hk
+    (by norm_num : (1 : ℝ) ≤ 4) (by ring) (by norm_num; exact hr)
+  norm_num at hh ⊢
+  exact hh
 
 end AtomArray.Transport.PhaseNoise
