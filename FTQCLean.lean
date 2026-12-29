@@ -1402,9 +1402,14 @@ import FTQCLean.Stabilizer.LogicalDistance
 import FTQCLean.Stabilizer.RepeatedChecks
 import FTQCLean.Stabilizer.LogicalFlags
 import FTQCLean.Stabilizer.BarrierShell
+import FTQCLean.Stabilizer.CheckComponents
+import FTQCLean.Stabilizer.ClusterConfinement
+import FTQCLean.Stabilizer.LeaderStep
+import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.Symplectic.Restriction
 import FTQCLean.Symplectic.LowWeight
 import FTQCLean.Symplectic.Repetition
 import FTQCLean.Symplectic.RepetitionKernel
@@ -4073,6 +4078,7 @@ import FTQCLean.FT.Counting.DKLPNondestructiveMeasurement
 import FTQCLean.FT.Counting.DKLPToffoliAncilla
 import FTQCLean.FT.Counting.HookPairCount
 import FTQCLean.FT.Counting.LabelComponents
+import FTQCLean.FT.Counting.ComponentInterval
 import FTQCLean.FT.Counting.MergeZZRelation
 import FTQCLean.FT.Counting.MergedPatchMemory
 import FTQCLean.FT.Counting.PlanarGrowthFaults

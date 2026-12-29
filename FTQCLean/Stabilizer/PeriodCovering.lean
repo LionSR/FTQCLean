@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.ErrorPeriods
 import FTQCLean.Symplectic.LowWeight
+import FTQCLean.Symplectic.Restriction
 
 /-!
 # Complementary covering forced by an error period
@@ -22,14 +23,6 @@ open Finset
 namespace Symp
 
 variable {ι K : Type*} [Fintype ι]
-
-theorem weight_restrict_add_compl [Semiring K] [DecidableEq K] (A : Set ι)
-    [DecidablePred (· ∈ A)] (p : Symp ι K) :
-    weight (restrict A p) + weight (restrict Aᶜ p) = weight p := by
-  rw [weight_eq_sum, weight_eq_sum, weight_eq_sum, ← sum_add_distrib]
-  apply sum_congr rfl
-  intro i _
-  by_cases h : i ∈ A <;> simp [h]
 
 /-- If the syndrome ball has stopped growing, it covers all syndromes. -/
 theorem cover_of_no_growth {U : Submodule F2 (Symp ι F2)} {A : Set ι} {r e : ℕ}
