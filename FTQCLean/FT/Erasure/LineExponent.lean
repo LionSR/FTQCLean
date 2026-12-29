@@ -5,14 +5,15 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.LineLayers
 import FTQCLean.FT.Erasure.HazardPacking
+import FTQCLean.FT.Erasure.HazardProduct
 
 /-!
 # Exponential strong converse on a line of overlapping loss windows
 
-Partition the array into disjoint blocks. Only triggers contained in
-a block are needed for the upper bound. The actual channel includes
-all triggers, including those crossing a boundary. Both the block
-size and the window width may vary with the array length.
+We give two finite bounds. Disjoint site blocks give a freely
+tunable estimate. Grouping the trigger starts retains all the losses,
+including those crossing a boundary, and yields a quadratic exponent
+uniformly in the window width.
 -/
 
 open Finset Real PatternLoss
@@ -77,66 +78,109 @@ theorem fidelity_le_blocks (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
     omega
   simpa only [Fintype.card_fin, sum_const, card_univ, nsmul_eq_mul] using hK
 
-private theorem choose_blocks {δ : ℝ} (hw : 0 < w) (hδ : 0 ≤ δ) (hδ' : δ ≤ 1)
-    (h : 5 * (w : ℝ) ≤ δ * n) {C : ℝ} (hC : 0 ≤ C) :
-    ∃ m B : ℕ, 0 < B ∧ m * B ≤ n ∧ δ * n ≤ 10 * w * (m : ℝ) ∧
-      (n : ℝ) - m * (B : ℝ) + m * (2 * ((w - 1 : ℕ) : ℝ) + C * B) +
-        δ / 2 * (B + 2 : ℝ) * m ≤ (C + δ) * n := by
-  let m := ⌊δ * n / (5 * w)⌋₊
-  let B := n / m
-  have hm : 0 < m := Nat.floor_pos.2 ((le_div_iff₀ (by positivity)).2 (by simpa using h))
-  have hm' : 1 ≤ (m : ℝ) := by exact_mod_cast hm
-  have hw' : 1 ≤ (w : ℝ) := by exact_mod_cast hw
-  have hB : m * B ≤ n := Nat.mul_div_le _ _
-  have hℓ : (m : ℝ) * (5 * w) ≤ δ * n :=
-    (le_div_iff₀ (by positivity)).1 <| Nat.floor_le (by positivity)
-  have hu : δ * n < (m + 1 : ℝ) * (5 * w) :=
-    (div_lt_iff₀ (by positivity)).1 (Nat.lt_floor_add_one _)
-  have hr : (n : ℝ) < m * (B + (1 : ℝ)) := by
-    unfold B
-    exact_mod_cast Nat.lt_mul_div_succ n hm
-  have ha : 5 * w ≤ δ * (B + 1 : ℝ) := by
-    apply le_of_mul_le_mul_left _ (show 0 < (m : ℝ) by positivity)
-    linarith only [hℓ, mul_le_mul_of_nonneg_left hr.le hδ]
-  have ht : 4 * (w : ℝ) ≤ δ * B := by linarith
-  refine ⟨m, B, ?_, hB, ?_, ?_⟩
-  · exact Nat.pos_of_ne_zero fun he => by rw [he, Nat.cast_zero, mul_zero] at ht; linarith
-  · linarith only [hu, mul_le_mul_of_nonneg_right hm' (Nat.cast_nonneg (α := ℝ) w)]
-  have hb : 1 + 2 * ((w - 1 : ℕ) : ℝ) + δ / 2 * (B + 2 : ℝ) ≤ δ * B := by
-    rw [Nat.cast_sub hw, Nat.cast_one]
-    linarith
-  have he : (m : ℝ) * B ≤ n := by exact_mod_cast hB
-  linarith only [hr, mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg (α := ℝ) m),
-    mul_le_mul_of_nonneg_left he (add_nonneg hC hδ)]
+private theorem group_starts (n w : ℕ) :
+    ∃ (m : ℕ) (g : Fin (n + 1 - w) → Fin m),
+      (∀ i, (#(lost (window n w) (univ.filter fun j => g j = i)) : ℝ) ≤ 2 * w + 4) ∧
+      (n : ℝ) ≤ m * (w + 5 : ℝ) ∧ m * (w + 5 : ℝ) ≤ n + (w + 5 : ℝ) := by
+  let L := w + 5
+  let m := n / L + 1
+  let g (j : Fin (n + 1 - w)) : Fin m :=
+    ⟨j.val / L, Nat.lt_succ_of_le (Nat.div_le_div_right (by omega : j.val ≤ n))⟩
+  have hL : 0 < L := by unfold L; omega
+  have hm : n ≤ m * L := by rw [Nat.mul_comm]; exact (Nat.lt_mul_div_succ n hL).le
+  have hm' : m * L ≤ n + L := by
+    rw [show m = n / L + 1 from rfl, Nat.succ_mul]
+    exact Nat.add_le_add_right (Nat.div_mul_le_self _ _) _
+  refine ⟨m, g, ?_, by exact_mod_cast hm, by exact_mod_cast hm'⟩
+  intro i
+  have hh : #(lost (window n w) (univ.filter fun j => g j = i)) ≤
+      #(Ico (i.val * L) (i.val * L + (2 * w + 4))) := by
+    refine card_le_card_of_injOn Fin.val (fun a ha => ?_) Fin.val_injective.injOn
+    obtain ⟨j, hj, ha⟩ := (mem_lost (window n w)).1 ha
+    have he : j.val / L = i.val := congrArg Fin.val (mem_filter.1 hj).2
+    have hl := Nat.div_mul_le_self j.val L
+    rw [he] at hl
+    have hu := Nat.lt_mul_div_succ j.val hL
+    rw [he, Nat.mul_comm, Nat.succ_mul] at hu
+    rw [mem_window] at ha
+    rw [mem_coe, mem_Ico]
+    omega
+  rw [Nat.card_Ico, Nat.add_sub_cancel_left] at hh
+  exact_mod_cast hh
 
-/-- **Strong converse for overlapping loss windows.** Uniform in
-the length n, width w, trigger probability p and local dimension.
-Any excess δ above the line ceiling forces exponential decay on the
-scale n/w, including at both threshold probabilities. -/
+private theorem scale {m w n δ C : ℝ} (hw : 2 ≤ w) (hn : 0 ≤ n) (hm : 0 ≤ m)
+    (hδ : 0 ≤ δ) (hδ' : δ ≤ 1) (h : 240 * w ≤ δ ^ 2 * n)
+    (hu : m * (w + 5) ≤ n + (w + 5)) :
+    m * (2 * w + 4) ^ 2 ≤ (3 * δ * n / 20) ^ 2 ∧
+      2 * (w - 1) + C * n + 3 * δ * n / 20 + 2 * (5 * δ / 24) * (2 * w + 4 + 6) * m ≤
+        (C + δ) * n := by
+  have h₀ : 240 * w ≤ δ * n :=
+    h.trans (mul_le_mul_of_nonneg_right (by nlinarith only [hδ, hδ']) hn)
+  constructor
+  · have hc : (2 * w + 4) ^ 2 ≤ 5 * w * (w + 5) := by nlinarith only [hw, sq_nonneg w]
+    have hl : m * (w + 5) ≤ 27 / 25 * n := by nlinarith only [hu, h₀, hδ', hn, hw]
+    linarith only [mul_le_mul_of_nonneg_left hc hm,
+      mul_le_mul_of_nonneg_left hl (show 0 ≤ w by linarith), mul_le_mul_of_nonneg_right h hn]
+  linarith only [h₀, hw, mul_le_mul_of_nonneg_left hu hδ,
+    mul_le_mul_of_nonneg_right hδ' (show 0 ≤ w + 5 by linarith)]
+
+private theorem exponent {m w n δ : ℝ} (hw : 2 ≤ w) (hm : 0 ≤ m)
+    (h : 240 * w ≤ δ ^ 2 * n) (hl : n ≤ m * (w + 5)) :
+    9 / 2 * exp (-(5 * δ / 24) ^ 2 * m / 2) ≤ 2 * exp (-δ ^ 2 * n / (360 * w)) := by
+  let x := δ ^ 2 * n / (360 * w)
+  have hw' : 0 < w := by linarith
+  have hx : 2 / 3 ≤ x := (le_div_iff₀ (by positivity)).2 (by linarith only [h])
+  have he : 125 / 56 * x ≤ (5 * δ / 24) ^ 2 * m / 2 := by
+    have hl' : n ≤ 7 / 2 * m * w := by nlinarith only [hw, hm, hl]
+    unfold x
+    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
+    linarith only [mul_le_mul_of_nonneg_left hl' (sq_nonneg δ)]
+  have ha : log (9 / 2) ≤ 2 * log 2 + 1 / 8 := by
+    rw [show (9 / 2 : ℝ) = 2 * 2 * (9 / 8) by norm_num, log_mul (by norm_num) (by norm_num),
+      log_mul (by norm_num) (by norm_num)]
+    linarith only [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 9 / 8)]
+  rw [← log_le_log_iff (by positivity) (by positivity), log_mul (by norm_num)
+    (by positivity), log_mul (by norm_num) (by positivity), log_exp, log_exp]
+  simp only [neg_mul, neg_div]
+  unfold x at he hx
+  linarith only [he, hx, ha, log_two_lt_d9]
+
+/-- **Quadratic strong converse for overlapping loss windows.**
+Uniform in array length, window width, trigger probability and
+local dimension. All trigger locations are grouped by start point.
+A group of w+5 starts can affect at most 2w+4 sites. -/
 theorem fidelity_le_excess (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
     (hU : U.IsTP) (hD : D.IsTP) (hd : 2 ≤ Fintype.card α)
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ ≤ 1)
     (hK : (ceiling w p + δ) * n * log (Fintype.card α) ≤ log (Fintype.card k)) :
     fidelity (lost (window n w)) (faultWeight (fun _ => p)) U D ≤
-      2 * exp (-δ ^ 3 * n / (360 * w)) := by
-  rcases le_total (5 * (w : ℝ)) (δ * n) with h | h
-  · obtain ⟨m, B, hB, hm, he, hg⟩ := choose_blocks hw hδ hδ' h (ceiling_spec hw hp hp').1
-    have hl : 0 ≤ log (Fintype.card α) :=
-      log_nonneg (by exact_mod_cast (show 1 ≤ Fintype.card α by omega))
-    refine (fidelity_le_blocks hw hp hp' hB hm hU hD hd (show 0 ≤ δ / 2 by positivity)
-      (by linarith) ((mul_le_mul_of_nonneg_right hg hl).trans hK)).trans ?_
-    refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (by norm_num)
-    rw [div_le_div_iff₀ (by norm_num) (by positivity)]
-    linarith only [mul_le_mul_of_nonneg_left he (sq_nonneg δ)]
-  refine (PatternLoss.fidelity_le_one _ (faultWeight_nonneg (fun _ => hp) (fun _ => hp'))
-    (sum_faultWeight _) hU hD).trans ?_
-  have h₁ : δ ^ 3 * n ≤ 5 * (w : ℝ) :=
-    (mul_le_mul_of_nonneg_right (show δ ^ 3 ≤ δ by
-      simpa using pow_le_pow_of_le_one hδ hδ' (by norm_num : 1 ≤ (3 : ℕ)))
-      (Nat.cast_nonneg _)).trans h
-  have hx : -(1 / 2 : ℝ) ≤ -δ ^ 3 * n / (360 * w) := by
-    rw [le_div_iff₀ (by positivity)]
-    linarith only [h₁, Nat.cast_nonneg (α := ℝ) w]
-  linarith only [hx, add_one_le_exp (-δ ^ 3 * n / (360 * w))]
+      2 * exp (-δ ^ 2 * n / (360 * w)) := by
+  rcases le_total (δ ^ 2 * n) (240 * (w : ℝ)) with h | h
+  · refine (PatternLoss.fidelity_le_one _ (faultWeight_nonneg (fun _ => hp) (fun _ => hp'))
+      (sum_faultWeight _) hU hD).trans ?_
+    have he : -(2 / 3 : ℝ) ≤ -δ ^ 2 * n / (360 * w) :=
+      (le_div_iff₀ (by positivity)).2 (by linarith only [h])
+    rw [← log_le_log_iff (by norm_num) (by positivity), log_one, log_mul (by norm_num)
+      (by positivity), log_exp]
+    linarith only [he, log_two_gt_d9]
+  by_cases hw₁ : w = 1
+  · subst w
+    refine (fidelity_le_blocks (m := n) (B := 1) hw hp hp' (by norm_num) (by simp)
+      hU hD hd (show 0 ≤ δ / 3 by positivity) (by linarith) ?_).trans ?_
+    · norm_num
+      linarith only [hK]
+    exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (by
+      norm_num
+      linarith only [mul_nonneg (sq_nonneg δ) (Nat.cast_nonneg (α := ℝ) n)])) (by norm_num)
+  have hw₂ : 2 ≤ (w : ℝ) := by exact_mod_cast (show 2 ≤ w by omega)
+  obtain ⟨m, g, hc, hl, hu⟩ := group_starts n w
+  obtain ⟨hv, hcost⟩ := scale (C := ceiling w p) hw₂ (Nat.cast_nonneg n) (Nat.cast_nonneg m)
+    hδ hδ' h hu
+  refine (HazardLoss.fidelity_le_groups (fun _ => hp) (fun _ => hp') ((ceiling_spec hw hp hp').2 n)
+    g (by positivity) hc (by positivity) hv hU hD hd (show 0 ≤ 5 * δ / 24 by positivity)
+    (by linarith) ?_).trans (exponent hw₂ (Nat.cast_nonneg m) h hl)
+  rw [Nat.cast_sub hw, Nat.cast_one]
+  exact (mul_le_mul_of_nonneg_right hcost (log_nonneg
+    (by exact_mod_cast (show 1 ≤ Fintype.card α by omega)))).trans hK
 
 end HazardLoss.Line
