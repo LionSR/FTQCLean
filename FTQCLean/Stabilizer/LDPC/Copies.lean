@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.LDPC.BoundedChecks
-import FTQCLean.Stabilizer.StabInterleavedConcatenation
+import FTQCLean.Stabilizer.ErrorCopies
 import FTQCLean.Circuit.Loss
 
 /-!
@@ -30,17 +30,6 @@ theorem CorrectsErasure.copies {B : Finset ι} {E : Finset (ι × κ)}
     correctsErasure_iff.mp hS _ ((mem_normalizer_copies_iff S κ).mp hP k) ?_
   exact fun i hi => hE i k (he (show (i, k) ∈ P.support by
     simpa only [GenPauli.mem_support, colSlice_x, colSlice_z] using hi))
-
-theorem DistGE.copies (κ : Type) [Fintype κ] {d : ℕ} (h : S.DistGE d) :
-    (S.copies κ).DistGE d := by
-  classical
-  intro P hP he
-  refine (toSymp_mem_hat_copies_iff S κ).mpr fun k =>
-    h _ ((mem_normalizer_copies_iff S κ).mp hP k) (lt_of_le_of_lt ?_ he)
-  rw [GenPauli.weight_eq_card_support, GenPauli.weight_eq_card_support]
-  refine card_le_card_of_injOn (fun i => (i, k)) (fun i hi => ?_)
-    (fun _ _ _ _ h => congrArg Prod.fst h)
-  simpa only [mem_coe, GenPauli.mem_support, colSlice_x, colSlice_z] using hi
 
 variable [DecidableEq κ]
 
