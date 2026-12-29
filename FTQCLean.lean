@@ -1550,6 +1550,9 @@ import FTQCLean.FT.Assumptions.DephasingStorageEntropyPrice
 import FTQCLean.FT.Assumptions.DephasingStorageStaticFrame
 import FTQCLean.FT.Assumptions.DephasingStorageCliffordAch
 import FTQCLean.FT.Assumptions.DephasingStorageCliffordFrame
+import FTQCLean.FT.Assumptions.DephasingStorageFrameCoverage
+import FTQCLean.FT.Assumptions.DephasingStorageFrameTrajectory
+import FTQCLean.FT.Assumptions.DephasingStorageFrameLifetime
 import FTQCLean.FT.Assumptions.DephasingStorageGeneral
 import FTQCLean.FT.Assumptions.DephasingStorageGeneralExtra
 import FTQCLean.FT.Assumptions.DephasingStorageSpinCode
