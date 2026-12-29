@@ -32,6 +32,45 @@ theorem ebitNum_mono (h : U ≤ V) : ebitNum U ≤ ebitNum V := by
   have h₅ := finrank_eq_radical_add_two_mul_ebitNum V
   omega
 
+/-- Discarding only radical directions leaves the symplectic rank unchanged. -/
+theorem ebitNum_eq_of_sup_radical
+    (h : U ⊔ radical V = V) : ebitNum U = ebitNum V := by
+  have hu : U ≤ V := le_sup_left.trans_eq h
+  have he : radical U = U ⊓ radical V := by
+    refine le_antisymm (le_inf (radical_le _) (le_inf ((radical_le _).trans hu) ?_))
+      (le_inf inf_le_left (inf_le_right.trans ((radical_le_dual _).trans (dual_le_dual hu))))
+    have hd := congrArg dual h
+    have hd' : dual (U ⊔ radical V) = dual U ⊓ dual (radical V) :=
+      LinearMap.BilinForm.orthogonal_sup
+    rw [hd', dual_radical] at hd
+    exact (le_inf (radical_le_dual _) ((radical_le _).trans (hu.trans le_sup_left))).trans_eq hd
+  have hs := Submodule.finrank_sup_add_finrank_inf_eq U (radical V)
+  rw [h, ← he] at hs
+  have hU := finrank_eq_radical_add_two_mul_ebitNum U
+  have hV := finrank_eq_radical_add_two_mul_ebitNum V
+  omega
+
+/-- A symplectic embedding preserves the number of hyperbolic pairs,
+including on degenerate subspaces. -/
+theorem ebitNum_map {η : Type*} [Fintype η] (f : Symp ι F2 →ₗ[F2] Symp η F2)
+    (hf : Function.Injective f) (he : ∀ u v, form (f u) (f v) = form u v)
+    (V : Submodule F2 (Symp ι F2)) : ebitNum (V.map f) = ebitNum V := by
+  have hr : radical (V.map f) = (radical V).map f := by
+    refine le_antisymm ?_ ?_
+    · rintro _ ⟨⟨v, hv, rfl⟩, hh⟩
+      refine ⟨v, ⟨hv, fun u hu => ?_⟩, rfl⟩
+      rw [← he]
+      exact hh _ ⟨u, hu, rfl⟩
+    · rintro _ ⟨v, hv, rfl⟩
+      refine ⟨⟨v, hv.1, rfl⟩, ?_⟩
+      rintro _ ⟨u, hu, rfl⟩
+      exact (he _ _).trans (hv.2 u hu)
+  have h₁ := finrank_eq_radical_add_two_mul_ebitNum V
+  have h₂ := finrank_eq_radical_add_two_mul_ebitNum (V.map f)
+  rw [hr, ← (Submodule.equivMapOfInjective f hf V).finrank_eq,
+    ← (Submodule.equivMapOfInjective f hf (radical V)).finrank_eq] at h₂
+  omega
+
 theorem ebitNum_dual_add_finrank (V : Submodule F2 (Symp ι F2)) :
     ebitNum (dual V) + finrank F2 V = Fintype.card ι + ebitNum V := by
   have h₁ := finrank_add_finrank_dual V

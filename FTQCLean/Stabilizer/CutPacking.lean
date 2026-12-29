@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.CutEntanglement
+import FTQCLean.Stabilizer.LogicalCentralizer
 
 /-!
 # Packing the forced ebits of many correctable blocks into few cuts
@@ -176,22 +177,6 @@ private theorem choose_cut_checks (hG : S.IsGeneratedBy G) (A : Finset ι) :
   refine ⟨J, ?_, hne, hfill⟩
   have h := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace A)
   unfold cutEbits
-  omega
-
-omit [DecidableEq ι] in
-private theorem ebitNum_eq_of_sup_radical {U V : Submodule F2 (Symp ι F2)}
-    (h : U ⊔ radical V = V) : ebitNum U = ebitNum V := by
-  have hu : U ≤ V := le_sup_left.trans_eq h
-  have he : radical U = U ⊓ radical V := by
-    refine le_antisymm (le_inf (radical_le _) (le_inf ((radical_le _).trans hu) ?_))
-      (le_inf inf_le_left (inf_le_right.trans ((radical_le_dual _).trans (dual_le_dual hu))))
-    have hd := congrArg dual h
-    rw [dual_sup, dual_radical] at hd
-    exact (le_inf (radical_le_dual _) ((radical_le _).trans (hu.trans le_sup_left))).trans_eq hd
-  have hs := Submodule.finrank_sup_add_finrank_inf_eq U (radical V)
-  rw [h, ← he] at hs
-  have hU := finrank_eq_radical_add_two_mul_ebitNum U
-  have hV := finrank_eq_radical_add_two_mul_ebitNum V
   omega
 
 /-- **Sparse witness for a cut.** A cut forcing `e` ebits already does so

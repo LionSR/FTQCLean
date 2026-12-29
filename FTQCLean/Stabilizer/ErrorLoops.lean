@@ -93,13 +93,21 @@ theorem DistGE.shortNormalizer_le_hat {d m : ℕ} (h : S.DistGE d) (hm : m < d) 
   rintro _ ⟨E, he, hw, rfl⟩
   exact h E he (hw.trans_lt hm)
 
-variable [Fintype κ]
+/-- Every short normalizer element is a closed path as soon as
+the accepted region contains the endpoint balls. -/
+theorem IsGeneratedBy.shortNormalizer_le_loopSpace {r : ℕ} (hG : S.IsGeneratedBy G)
+    (hq : 0 < q) (hr : ContainsBall G A 0 r) :
+    S.shortNormalizer (2 * r + q) ≤ loopSpace G A q 0 := by
+  rw [shortNormalizer, Submodule.span_le]
+  rintro _ ⟨E, he, hw, rfl⟩
+  exact (SyndromeWalk.bridge hq hr hr hw
+    (by rwa [zero_add, hG.syndrome_eq_zero_iff])).mem_loopSpace
 
-theorem IsGeneratedBy.loopSpace_le_shortNormalizer (hG : S.IsGeneratedBy G)
-    (ha : A ⊆ errorSyndromes G e) (hs : s ∈ A) :
+theorem IsGeneratedBy.loopSpace_le_of_weight (hG : S.IsGeneratedBy G)
+    (ha : ∀ t ∈ A, ∃ P : Pauli ι, P.weight ≤ e ∧ syndrome G P = t) (hs : s ∈ A) :
     loopSpace G A q s ≤ S.shortNormalizer (2 * e + q) := by
   refine loopSpace_le_of_representatives (G := G) (D := {P | P.weight ≤ e}) hs
-    (fun t ht => mem_errorSyndromes.1 (ha ht)) ?_
+    ha ?_
   intro P hp Q hq E he hz
   change P.weight ≤ e at hp
   change Q.weight ≤ e at hq
@@ -107,6 +115,13 @@ theorem IsGeneratedBy.loopSpace_le_shortNormalizer (hG : S.IsGeneratedBy G)
   have h₁ := GenPauli.weight_mul_le (Q⁻¹ * E) P
   have h₂ := GenPauli.weight_inv_mul_le Q E
   omega
+
+variable [Fintype κ]
+
+theorem IsGeneratedBy.loopSpace_le_shortNormalizer (hG : S.IsGeneratedBy G)
+    (ha : A ⊆ errorSyndromes G e) (hs : s ∈ A) :
+    loopSpace G A q s ≤ S.shortNormalizer (2 * e + q) :=
+  hG.loopSpace_le_of_weight (fun _ ht => mem_errorSyndromes.1 (ha ht)) hs
 
 /-- **Exact loop algebra of the error ball.** Only the combination
 `2*e + q` of the output radius and local transition weight matters. -/
@@ -118,8 +133,7 @@ theorem IsGeneratedBy.loopSpace_errorSyndromes (hG : S.IsGeneratedBy G)
   obtain ⟨P, hp, rfl⟩ := mem_errorSyndromes.1 hs
   have h := SyndromeWalk.of_ball hq hh hp
   rw [zero_add] at h
-  rw [← h.loopSpace_eq, shortNormalizer, Submodule.span_le]
-  rintro _ ⟨E, he, hw, rfl⟩
-  exact (SyndromeWalk.bridge hq hh hh hw (by rwa [zero_add, hG.syndrome_eq_zero_iff])).mem_loopSpace
+  rw [← h.loopSpace_eq]
+  exact hG.shortNormalizer_le_loopSpace hq hh
 
 end StabCode

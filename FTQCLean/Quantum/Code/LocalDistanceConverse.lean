@@ -65,6 +65,36 @@ theorem LogicalDimensionGE.mul_atom_le_moment (hL : Q.LogicalDimensionGE L K)
   rw [sum_ite_eq, ite_eq_left (mem_univ _), sum_add_distrib] at h₂
   exact h₂.trans (add_le_of_nonpos_left ht)
 
+/-- Convert a bound on the return moment into a projection bound.
+This only uses protection of one qubit, and the moment may include
+a penalty for a whole list of check outcomes. -/
+theorem LogicalDimensionGE.exp_mul_prepared_of_moment (hL : Q.LogicalDimensionGE L K)
+    (hk : 2 ≤ K) (h : Spread U s t)
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * ℓ → ∀ B ∈ L,
+      Commute B (Q.projMatrix * E * Q.projMatrix)) (x : ι → X)
+    {c : ℝ} (hc : 0 ≤ c) (hD : 0 < D)
+    (hm : ∑ y, ‖(Uᴴ *ᵥ (Q.projMatrix *ᵥ U.col x)) y‖ ^ 2 * 2 ^ (hammingDist x y / D) ≤ c ^ 2) :
+    exp ((ℓ : ℝ) / (80 * D)) * ‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2 ≤ c := by
+  obtain ⟨F⟩ := ExponentialFilter.exists_exp (d := ℓ) (D := D) hD
+  let v := Q.projMatrix *ᵥ U.col x
+  have hv : v ∈ Q := Q.projMatrix_mulVec_mem _
+  have h₁ := (hL.mul_atom_le_moment h hk hd F x hv).trans hm
+  let p := ‖WithLp.toLp 2 v‖ ^ 2
+  have hn : (Uᴴ *ᵥ v) x = star v ⬝ᵥ v := by
+    change star (U.col x) ⬝ᵥ v = _
+    simpa only [Q.projMatrix_mulVec_of_mem hv] using
+      (star_projMatrix_mulVec_dotProduct Q (U.col x) v).symm
+  have he : p ≤ ‖(Uᴴ *ᵥ v) x‖ := by
+    rw [hn]
+    exact le_trans (re_star_dotProduct_self_eq_norm_sq v).symm.le (Complex.re_le_norm _)
+  have h₂ : (exp ((ℓ : ℝ) / (80 * D)) * p) ^ 2 ≤ c ^ 2 := by
+    rw [mul_pow, ← Real.exp_natCast_mul,
+      show (↑(2 : ℕ) : ℝ) * ((ℓ : ℝ) / (80 * D)) = (ℓ : ℝ) / (40 * D) by
+        push_cast; ring]
+    exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) he 2)
+      (exp_pos _).le).trans h₁
+  exact le_of_sq_le_sq h₂ hc
+
 variable [Fintype κ] {C : κ → Matrix (ι → X) (ι → X) ℂ}
 
 /-- **Strong distance converse for a protected subsystem.** A commuting
@@ -79,26 +109,9 @@ theorem CheckedBy.exp_mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
     let D := 1 + s * δ * (t * w - 1)
     exp ((ℓ : ℝ) / (80 * D)) * ‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2 ≤ 1 := by
   intro D
-  obtain ⟨F⟩ := ExponentialFilter.exists_exp (d := ℓ) (D := D) (by unfold D; omega)
-  let v := Q.projMatrix *ᵥ U.col x
-  have hv : v ∈ Q := Q.projMatrix_mulVec_mem _
-  have h₁ := (hL.mul_atom_le_moment h hk hd F x hv).trans (hQ.sum_pow_hammingDist_le A hs hw hδ h x)
-  let p := ‖WithLp.toLp 2 v‖ ^ 2
-  have hn : (Uᴴ *ᵥ v) x = star v ⬝ᵥ v := by
-    change star (U.col x) ⬝ᵥ v = _
-    simpa only [Q.projMatrix_mulVec_of_mem hv] using
-      (star_projMatrix_mulVec_dotProduct Q (U.col x) v).symm
-  have he : p ≤ ‖(Uᴴ *ᵥ v) x‖ := by
-    rw [hn]
-    exact le_trans (re_star_dotProduct_self_eq_norm_sq v).symm.le (Complex.re_le_norm _)
-  have h₂ : (exp ((ℓ : ℝ) / (80 * D)) * p) ^ 2 ≤ 1 := by
-    rw [mul_pow, ← Real.exp_natCast_mul,
-      show (↑(2 : ℕ) : ℝ) * ((ℓ : ℝ) / (80 * D)) = (ℓ : ℝ) / (40 * D) by
-        push_cast; ring]
-    exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) he 2)
-      (exp_pos _).le).trans h₁
-  change exp ((ℓ : ℝ) / (80 * D)) * p ≤ 1
-  nlinarith
+  apply hL.exp_mul_prepared_of_moment hk h hd x zero_le_one (by unfold D; omega)
+  rw [one_pow]
+  exact hQ.sum_pow_hammingDist_le A hs hw hδ h x
 
 /-- **Linear distance exponent**, with no condition on the code rate,
 alphabet size or number of checks. -/
