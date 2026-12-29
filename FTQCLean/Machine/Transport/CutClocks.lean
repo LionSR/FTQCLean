@@ -23,23 +23,39 @@ variable {A : Type} [Fintype A] [DecidableEq A] {F : FlatCircuit A → ℝ}
 
 local notation "H" => A → F2
 
-/-- Time since the last basis change, up to the end of a prefix. -/
-def past (τ : Op A → ℕ) (l : List (Op A)) : A → ℕ :=
-  l.foldl (fun d o => carry (changes o) d + fun _ => τ o) 0
+/-- Charged time since the last specified event on each site. -/
+def elapsed (B : Op A → Finset A) (τ : Op A → ℕ) (l : List (Op A)) : A → ℕ :=
+  l.foldl (fun d o => carry (B o) d + fun _ => τ o) 0
 
-/-- Time until the next basis change, starting at the beginning of a suffix. -/
-def future (τ : Op A → ℕ) (l : List (Op A)) : A → ℕ :=
-  l.foldr (fun o d => carry (changes o) ((fun _ => τ o) + d)) 0
+/-- Charged time before the next specified event on each site. -/
+def remaining (B : Op A → Finset A) (τ : Op A → ℕ) (l : List (Op A)) : A → ℕ :=
+  l.foldr (fun o d => carry (B o) ((fun _ => τ o) + d)) 0
 
 omit [Fintype A] in
-theorem past_snoc (τ : Op A → ℕ) (l : List (Op A)) (o : Op A) :
-    past τ (l ++ [o]) = carry (changes o) (past τ l) + (fun _ => τ o) := by
-  rw [past, List.foldl_append]
+theorem elapsed_snoc (B : Op A → Finset A) (τ : Op A → ℕ) (l : List (Op A)) (o : Op A) :
+    elapsed B τ (l ++ [o]) = carry (B o) (elapsed B τ l) + (fun _ => τ o) := by
+  rw [elapsed, List.foldl_append]
   rfl
 
 omit [Fintype A] in
+theorem remaining_cons (B : Op A → Finset A) (τ : Op A → ℕ) (r : List (Op A)) (o : Op A) :
+    remaining B τ (o :: r) = carry (B o) ((fun _ => τ o) + remaining B τ r) := rfl
+
+/-- Time since the last basis change, up to the end of a prefix. -/
+def past (τ : Op A → ℕ) := elapsed changes τ
+
+/-- Time until the next basis change, starting at the beginning of a suffix. -/
+def future (τ : Op A → ℕ) := remaining changes τ
+
+omit [Fintype A] in
+theorem past_snoc (τ : Op A → ℕ) (l : List (Op A)) (o : Op A) :
+    past τ (l ++ [o]) = carry (changes o) (past τ l) + (fun _ => τ o) :=
+  elapsed_snoc changes τ l o
+
+omit [Fintype A] in
 theorem future_cons (τ : Op A → ℕ) (r : List (Op A)) (o : Op A) :
-    future τ (o :: r) = carry (changes o) ((fun _ => τ o) + future τ r) := rfl
+    future τ (o :: r) = carry (changes o) ((fun _ => τ o) + future τ r) :=
+  remaining_cons changes τ r o
 
 namespace PhaseNoise
 

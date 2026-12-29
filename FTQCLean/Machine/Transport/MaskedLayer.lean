@@ -96,15 +96,67 @@ theorem back_pairs (L : List (MaskedLayer A)) (V : Space) :
     rw [back_cons]
     exact (labelsBack_size _ _).2.trans ((Symp.pairCount_mono (Symp.dephase_le _ _)).trans ih)
 
-private theorem masked (B : MaskedLayer A) {V : Space} {X : Mat} (hx : X ∈ pauliSpace V) :
-    (∑ x, B.weight x • (pull [kick x] X)) ∈ pauliSpace (Symp.dephase B.mask V) := by
-  let W := pauliSpace (Symp.dephase B.mask V)
+local notation "Label" => Symp A F2
+
+/-- A Pauli path across all the operation layers, commuting with the
+individual Z measurements revealed by the masks. -/
+def Trail : List (MaskedLayer A) → Label → Label → Prop
+  | [], v, w => v = w
+  | B :: L, v, w => ∃ y, B.gates.LabelPath v y ∧
+      (∀ i, B.mask i ≠ 0 → Symp.x y i = 0) ∧ Trail L y w
+
+theorem trail_zero (L : List (MaskedLayer A)) : Trail L 0 0 := by
+  induction L with
+  | nil => rfl
+  | cons B L ih => exact ⟨0, labelPath_zero _, fun _ _ => by simp, ih⟩
+
+theorem Trail.add {L : List (MaskedLayer A)} {v w u z : Label}
+    (h : Trail L v w) (h' : Trail L u z) : Trail L (v + u) (w + z) := by
+  induction L generalizing v u with
+  | nil => exact congrArg₂ (· + ·) (show v = w from h) (show u = z from h')
+  | cons B L ih =>
+    obtain ⟨_, hv, hc, hw⟩ := h
+    obtain ⟨_, hu, hd, hz⟩ := h'
+    exact ⟨_, hv.add hu, fun i hi => by rw [map_add, Pi.add_apply, hc i hi, hd i hi, zero_add],
+      ih hw hz⟩
+
+/-- Possible initial labels when the terminal observable may be
+chosen from any specified set. -/
+def origins (L : List (MaskedLayer A)) (V : Set Label) : Set Label :=
+  {v | ∃ w ∈ V, Trail L v w}
+
+theorem origins_nil (V : Set Label) : origins [] V = V := by
+  ext
+  simp [origins, Trail]
+
+theorem origins_cons (B : MaskedLayer A) (L : List (MaskedLayer A)) (V : Set Label) :
+    origins (B :: L) V = B.gates.sources
+      {y | y ∈ origins L V ∧ ∀ i, B.mask i ≠ 0 → Symp.x y i = 0} := by
+  ext v
+  constructor
+  · rintro ⟨w, hw, y, hv, hc, hy⟩
+    exact ⟨y, ⟨⟨w, hw, hy⟩, hc⟩, hv⟩
+  rintro ⟨y, ⟨⟨w, hw, hy⟩, hc⟩, hv⟩
+  exact ⟨w, hw, y, hv, hc, hy⟩
+
+theorem origins_eq_back (L : List (MaskedLayer A)) (V : Space) :
+    origins L V = (back L V : Set Label) := by
+  induction L with
+  | nil => rw [origins_nil]; rfl
+  | cons B L ih =>
+    rw [origins_cons, ih, back_cons]
+    exact sources_eq_labelsBack B.gates (Symp.dephase B.mask (back L V))
+
+private theorem masked (B : MaskedLayer A) {V : Set Label} {X : Mat} (hx : X ∈ pauliSpan V) :
+    (∑ x, B.weight x • (pull [kick x] X)) ∈
+      pauliSpan {y | y ∈ V ∧ ∀ i, B.mask i ≠ 0 → Symp.x y i = 0} := by
+  let W := pauliSpan {y | y ∈ V ∧ ∀ i, B.mask i ≠ 0 → Symp.x y i = 0}
   refine Submodule.span_induction (p := fun Y _ => (∑ x, B.weight x • (pull [kick x] Y)) ∈ W)
     ?_ ?_ ?_ ?_ hx
   · rintro _ ⟨P, hp, rfl⟩
     simp only [pull_kick_pauli, smul_smul, ← Finset.sum_smul]
     by_cases he : ∀ i, B.mask i ≠ 0 → P.x i = 0
-    · exact W.smul_of_tower_mem _ (mem_pauliSpace ⟨hp, he⟩)
+    · exact W.smul_of_tower_mem _ (mem_pauliSpan ⟨hp, he⟩)
     push Not at he
     obtain ⟨i, hi, hv⟩ := he
     rw [B.kills P.x i hi hv, zero_smul]
@@ -134,15 +186,15 @@ private theorem mix_record (L : List (MaskedLayer A)) (E : FlatCircuit A)
     exact record_average E _ _
 
 /-- Support of the averaged observable for any record-dependent test. -/
-theorem mix_labels (L : List (MaskedLayer A)) {V : Space} {Z : List F2 → Mat}
-    (hz : ∀ w, Z w ∈ pauliSpace V) :
-    mix L (fun m => recordPull m Z) ∈ pauliSpace (back L V) := by
+theorem mix_span (L : List (MaskedLayer A)) {V : Set Label} {Z : List F2 → Mat}
+    (hz : ∀ w, Z w ∈ pauliSpan V) :
+    mix L (fun m => recordPull m Z) ∈ pauliSpan (origins L V) := by
   induction L generalizing Z with
   | nil =>
-    rw [mix, recordPull_nil]
+    rw [mix, recordPull_nil, origins_nil]
     exact hz _
   | cons B L ih =>
-    rw [back_cons, mix]
+    rw [origins_cons, mix]
     have he (x : Bits) (m : FlatCircuit A) :
         recordPull (B.gates ++ kick x :: m) Z =
           recordPull B.gates (fun w => pull [kick x] (recordPull m (fun v => Z (w ++ v)))) := by
@@ -152,13 +204,21 @@ theorem mix_labels (L : List (MaskedLayer A)) {V : Space} {Z : List F2 → Mat}
         recordPull_unrecorded (m := [kick x]) rfl]
       rfl
     simp only [he, mix_record, record_average]
-    refine recordPull_labels B.hermitian fun w => ?_
+    refine recordPull_span B.hermitian fun w => ?_
     have ha (x : Bits) : mix L (fun m =>
         pull [kick x] (recordPull m (fun v => Z (w ++ v)))) =
         pull [kick x] (mix L (fun m => recordPull m (fun v => Z (w ++ v)))) :=
       mix_map L ((pull [kick x]).restrictScalars ℝ) _
     simp only [ha]
     exact masked B (ih fun _ => hz _)
+
+/-- Specialization to a linear space of terminal labels. -/
+theorem mix_labels (L : List (MaskedLayer A)) {V : Space} {Z : List F2 → Mat}
+    (hz : ∀ w, Z w ∈ pauliSpace V) :
+    mix L (fun m => recordPull m Z) ∈ pauliSpace (back L V) := by
+  have h := mix_span L (V := V) hz
+  rw [origins_eq_back] at h
+  exact h
 
 end MaskedLayer
 

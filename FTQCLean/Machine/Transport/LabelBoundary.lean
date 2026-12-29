@@ -90,9 +90,17 @@ private theorem orthogonal {P Q : Pauli δ} (h : P.toSymp ≠ Q.toSymp) :
   rw [GenPauli.trace_conjTranspose_mul_toMatrix phaseChar isPrimitive_phaseChar_toPhase,
     ite_eq_right h]
 
+/-- Physical representatives of a specified set of data labels. -/
+def liftSet (g : δ ↪ A) (S : Set (Symp δ F2)) : Set (Symp A F2) :=
+  {v | v ∈ diagonalOff g ∧ onData g v ∈ S}
+
+/-- The data labels that can pass a basis initialization. -/
+def compressSet (g : δ ↪ A) (S : Set (Symp A F2)) : Set (Symp δ F2) :=
+  {w | ∃ v, (v ∈ S ∧ v ∈ diagonalOff g) ∧ onData g v = w}
+
 /-- An input Pauli outside the compressed label space has zero transfer. -/
-theorem compression_zero (g : δ ↪ A) (a : A → F2) {V : Space} {P : Pauli δ}
-    (hp : P.toSymp ∉ compressLabels g V) {X : Mat} (hx : X ∈ pauliSpace V) :
+theorem compressSet_zero (g : δ ↪ A) (a : A → F2) {V : Set (Symp A F2)} {P : Pauli δ}
+    (hp : P.toSymp ∉ compressSet g V) {X : Mat} (hx : X ∈ pauliSpan V) :
     ((initAncilla g a)ᴴ * X * initAncilla g a * (toMatrix P)ᴴ).trace = 0 := by
   let J := initAncilla g a
   refine Submodule.span_induction
@@ -110,15 +118,20 @@ theorem compression_zero (g : δ ↪ A) (a : A → F2) {V : Space} {P : Pauli δ
   intro c Y _ hy
   rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_mul, trace_smul, hy, smul_zero]
 
+theorem compression_zero (g : δ ↪ A) (a : A → F2) {V : Space} {P : Pauli δ}
+    (hp : P.toSymp ∉ compressLabels g V) {X : Mat} (hx : X ∈ pauliSpace V) :
+    ((initAncilla g a)ᴴ * X * initAncilla g a * (toMatrix P)ᴴ).trace = 0 :=
+  compressSet_zero g a (V := V) hp hx
+
 /-- Lifting a data Pauli through one basis readout keeps the observable
 inside the lifted label space, uniformly over all outcomes. -/
-theorem lift_mem (g : δ ↪ A) (a : A → F2) {W : Labels} {P : Pauli δ}
+theorem lift_mem_span (g : δ ↪ A) (a : A → F2) {W : Set (Symp δ F2)} {P : Pauli δ}
     (hp : P.toSymp ∈ W) :
-    initAncilla g a * toMatrix P * (initAncilla g a)ᴴ ∈ pauliSpace (liftLabels g W) := by
+    initAncilla g a * toMatrix P * (initAncilla g a)ᴴ ∈ pauliSpan (liftSet g W) := by
   rw [eq_sum_trace_smul_toMatrix_herm (initAncilla g a * toMatrix P * (initAncilla g a)ᴴ)]
   refine Submodule.sum_mem _ fun v _ => ?_
-  by_cases hv : v ∈ liftLabels g W
-  · exact Submodule.smul_mem _ _ (mem_pauliSpace (by rw [toSymp_herm]; exact hv))
+  by_cases hv : v ∈ liftSet g W
+  · exact Submodule.smul_mem _ _ (mem_pauliSpan (by rw [toSymp_herm]; exact hv))
   suffices (toMatrix (herm v) *
       (initAncilla g a * toMatrix P * (initAncilla g a)ᴴ)).trace = 0 by
     rw [this, mul_zero, zero_smul]
@@ -130,11 +143,16 @@ theorem lift_mem (g : δ ↪ A) (a : A → F2) {W : Labels} {P : Pauli δ}
     intro h
     apply hv
     rw [← toSymp_herm v]
-    refine ⟨ho, Submodule.mem_comap.mpr ?_⟩
+    refine ⟨ho, ?_⟩
     change Symp.mk ((herm v).x ∘ g) ((herm v).z ∘ g) ∈ W
     rw [← hr, h]
     exact hp
   rw [he, ← map_mul, trace_toMatrix, GenPauli.toSymp_mul, ite_eq_right]
   exact fun h => hn (add_right_cancel (h.trans (F2.vec_add_self P.toSymp).symm))
+
+theorem lift_mem (g : δ ↪ A) (a : A → F2) {W : Labels} {P : Pauli δ}
+    (hp : P.toSymp ∈ W) :
+    initAncilla g a * toMatrix P * (initAncilla g a)ᴴ ∈ pauliSpace (liftLabels g W) :=
+  lift_mem_span g a (W := W) hp
 
 end AtomArray.Transport

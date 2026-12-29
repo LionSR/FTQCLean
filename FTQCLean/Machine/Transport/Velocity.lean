@@ -63,7 +63,7 @@ theorem PhaseNoise.MovesDephase.linear (hν : ν.MovesDephase T₂) (hT : 0 < T�
   hm.linear he hg fun _ _ ho => le_horizon hT
     (phaseDemand_pos (one_lt_pow₀ (by norm_num) hk.ne') hη) (hν.cost hM hk ho hη.le hs)
 
-private theorem above_floor {k : ℕ} (ht : t < k) (hη : 1 < 2 ^ (t + 1) * η) :
+theorem dyadic_above_floor {k : ℕ} (ht : t < k) (hη : 1 < 2 ^ (t + 1) * η) :
     1 < 2 ^ k * η :=
   hη.trans_le (mul_le_mul_of_nonneg_right
     (pow_le_pow_right₀ (by norm_num) ht)
@@ -83,7 +83,7 @@ theorem noisy_time_bound {b : ℕ} (hp : Function.Injective c.pos) (hsep : 0 < p
     ShiftTime C d u (coherentSpeed params v e T₂ (Fintype.card A) C.numLogical η)
       1 tr.totalDur (b * t) := by
   obtain ⟨hm', hg'⟩ := hν.linear hT hM (Nat.zero_le t |>.trans_lt ht)
-    (above_floor ht hη) he hm hg hs
+    (dyadic_above_floor ht hη) he hm hg hs
   obtain ⟨m, h, _, hx⟩ := ν.realized hr (wordScore M g f a s (fun _ _ => 1))
   have hx' : 1 < 2 ^ (t + 1) * syndromeScore M m g f a (fun r => s (List.ofFn r)) := by
     have hh := hη.trans_le (mul_le_mul_of_nonneg_left (hs.trans hx) (by positivity))
@@ -111,7 +111,7 @@ theorem noisy_readout_time_bound (hp : Function.Injective c.pos) (hsep : 0 < par
       (coherentSpeed params v e T₂ (Fintype.card A) C.numLogical η)
         1 tr.totalDur (b - C.rank) := by
   obtain ⟨hm', hg'⟩ := hν.linear hT hM (Nat.zero_le t |>.trans_lt ht)
-    (above_floor ht hη) he hm hg hs
+    (dyadic_above_floor ht hη) he hm hg hs
   obtain ⟨m, h, hl, hx⟩ := ν.realized hr (wordScore M g f a (fun r _ => s r) (fun r _ => F r))
   have hh : 1 < 2 ^ (t + 1) * readoutScore M m g f a (fun r => s (List.ofFn r))
       (fun r => F (List.ofFn r)) :=
