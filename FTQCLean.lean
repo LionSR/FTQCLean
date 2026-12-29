@@ -903,8 +903,16 @@ import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.Thinning
 import FTQCLean.FT.Noise.SharedEvents
+import FTQCLean.FT.Noise.BinomialExcess
+import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckClasses
+import FTQCLean.FT.Erasure.DegreeProfile
+import FTQCLean.FT.Erasure.LogicalMoment
+import FTQCLean.FT.Erasure.Rate
+import FTQCLean.FT.Erasure.GroupChannel
+import FTQCLean.FT.Erasure.StrongConverse
+import FTQCLean.FT.Erasure.Separation
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel
@@ -1197,6 +1205,7 @@ import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
 import FTQCLean.Stabilizer.ErasureRank
+import FTQCLean.Stabilizer.ErasureFidelity
 import FTQCLean.Stabilizer.SubsystemCleaning
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.Floquet
@@ -1615,6 +1624,7 @@ import FTQCLean.FT.ExactSynthesis
 import FTQCLean.FT.ExactSynthesis.Approximation
 import FTQCLean.FT.ExactSynthesis.Ring
 import FTQCLean.Quantum.Channel.CapacityConverse
+import FTQCLean.Quantum.Channel.ErasedSymmetries
 import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
 import FTQCLean.Quantum.Channel.ErasureConverse
