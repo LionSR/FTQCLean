@@ -1181,6 +1181,8 @@ import FTQCLean.Machine.Transport.WireFlux
 import FTQCLean.Machine.Transport.WireNetwork
 import FTQCLean.Machine.Transport.NetworkChecks
 import FTQCLean.Machine.Transport.NetworkDemand
+import FTQCLean.Machine.Transport.NetworkLaw
+import FTQCLean.Machine.Transport.NetworkScore
 import FTQCLean.Machine.Transport.WireLaw
 import FTQCLean.Machine.Transport.WireScore
 import FTQCLean.Machine.Transport.WireVolume
