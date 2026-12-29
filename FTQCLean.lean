@@ -1231,6 +1231,12 @@ import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.PauliPull
 import FTQCLean.Machine.Transport.LabelBoundary
 import FTQCLean.Machine.Transport.MaskedLayer
+import FTQCLean.Machine.Transport.MaskedTransfer
+import FTQCLean.Machine.Transport.MaskLaw
+import FTQCLean.Machine.Transport.MaskSample
+import FTQCLean.Machine.Transport.ReadoutCost
+import FTQCLean.Machine.Transport.ReadoutTail
+import FTQCLean.Machine.Transport.ReadoutDemand
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
