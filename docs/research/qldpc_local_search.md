@@ -176,10 +176,84 @@ to overcome every prefactor (`share_offset`). The number of sites
 grows exponentially in the hidden depth. The statement is uniform
 over dimensions and does not impose a rate condition.
 
+## Adaptive probing on an all-zero input
+
+An adaptive decoder follows a particular branch if every reply is
+zero. For a fixed random seed, let $Q$ consist of the distinct checks
+read on that branch. Equivalently the decision function must give the
+same answer as on the zero syndrome whenever all the entries in $Q$
+vanish (`Quiet.OnZero`). This is an exact cost model for that branch.
+One may first read $Q$, then read everything else after any alert.
+The cost on alerted inputs is unrestricted.
+
+Let $a\ge1$, $M_t=\sum_{j<t}a^j$, and let the budget on the all-zero
+input be $M_t+s$, for $0\le s\le a^t$ integral. Define
+
+$$
+  V_t(s)=p^{t+1}\bigl(a^t-s(1-ap)\bigr).
+$$
+
+* With bit distance at least $t+2$, one can make the joint probability
+  of a target fault and **all** replies in $Q$ vanishing at most
+  $V_t(s)$ (`Search.upper`). When $s=0$ distance $t+1$ suffices.
+* For $0\le p<1/a$, this is sharp even for arbitrarily large code
+  distance and column weight at most two. For $p\le1/2$, it also
+  lower bounds the **total** risk of every adaptive rule on one hard
+  law (`Tree.randomized`). A budget in expectation over the random
+  seed suffices. The bound is uniform over all rules knowing the law.
+* For $0\le p\le1/2$ and $B(a,p)<1$, the sharp uniform large-distance
+  risk is exactly $V_t(s)$ (`achievable_iff`). At distance $d\ge t+2$
+  the algorithm above followed by full minimum weight after an alert
+  achieves total risk at most $V_t(s)+B(a,p)^d/a$ (`Search.recovery`).
+  As $d$ increases, this gap vanishes. At a complete level the quiet
+  cost gives $p(ap)^t$.
+
+All names here are relative to `SyndromePacking.Quiet` in
+[`QuietQueries.lean`](../../FTQCLean/FT/Decoding/QuietQueries.lean).
+The quiet probability is joint, with no conditioning on the replies.
+
+**Upper bound.** If $i\in E$ and all probes are quiet, begin with
+$U=\{i\}$. Each pivot odd on $U\subseteq E$ forces at least one
+fresh fault in its row. Thus some leaf is fully occupied. Take the
+depth-$t$ probes and add the next pivot for any $s$ leaves, or all
+of them if there are fewer. Each ordinary leaf of size $t+1$ costs
+at most $p^{t+1}$ by local stochasticity. An extended leaf costs at
+most $ap^{t+2}$, giving the claimed interpolation.
+
+**Lower bound.** Start a path at the root with probability $p$. At
+each step choose each child with probability $p$ and stop with the
+remaining probability $1-ap$. Stop forcibly at level $T+1$ and add
+an arbitrarily long clean tail to the matrix. A fixed node at level
+$j$ is reached with probability $p^{j+1}$. Any nonempty prescribed
+set either lies on a single such root path or has probability zero.
+Reaching its deepest vertex costs at most $p$ to the power of its size.
+
+The only possible alert is at the stopping vertex. At each individual
+vertex of level $j\le T$ its mass is $p^{j+1}(1-ap)$. Choose $T\ge t$
+large enough that $p^{T+2}\le p^{t+1}(1-ap)=\lambda$. If
+$(a+1)p\le1$, take $T=t$. Clip every endpoint mass at $\lambda$.
+Only the first $t$ levels can lose weight, and the total clipped
+mass is $M_t\lambda+p(ap)^t$. Each query removes at most $\lambda$,
+so the missed mass is at least $V_t(|Q|-M_t)$. This affine inequality
+averages directly under randomization. Guessing one after zero replies
+costs at least $1-p$ from the clean input. The same law supports all
+earlier levels by `Tree.Fits.earlier`.
+
+These models resolve one specified bit from raw syndrome entries.
+[Grover and Sahai, Theorem 1](https://users.ece.cmu.edu/~pgrover/papers/ComplexityITPaper.pdf)
+bound average bit error from message-passing neighborhood size over a
+binary symmetric channel at a given coding rate.
+[Wang and Coveney](https://arxiv.org/pdf/2609.37629) use decoder
+disagreement to allocate postprocessing to selected syndromes.
+[Midha, Gopalakrishnan and Abanin](https://arxiv.org/pdf/2612.17305)
+give decoding time guarantees with confinement assumptions. The
+all-zero budget alone gives neither a bound on work after an alert
+nor a whole-register latency estimate.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.BinarySearch FTQCLean.FT.Decoding.SyndromeQueries
+lake build FTQCLean.FT.Decoding.QuietQueries
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim

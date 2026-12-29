@@ -4245,6 +4245,7 @@ import FTQCLean.FT.Decoding.PhaseSymmetry
 import FTQCLean.FT.Decoding.ParallelPhase
 import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
+import FTQCLean.FT.Decoding.QuietQueries
 import FTQCLean.FT.Decoding.ReadoutConcentration
 import FTQCLean.FT.Decoding.RepetitionTransfer
 import FTQCLean.FT.Decoding.ResidualPacking
