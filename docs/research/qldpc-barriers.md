@@ -145,6 +145,8 @@ For a finite local alphabet define the radius-$e$ span $B_e(Q)$ of all errors on
 
 For a qubit stabilizer the syndrome list of weight-$e$ errors is connected at $q\ge1$. Its [closed paths generate exactly $T_{2e+q}$](../../FTQCLean/Stabilizer/ErrorLoops.lean). If $\widehat S\subseteq T_{2e+q}$, in particular for $w\le2e+q$, [`StabCode.protects_errorSpace_iff`](../../FTQCLean/Stabilizer/Hilbert/ErrorDimension.lean) gives the exact dimension $2^{k^{\rm dist}_{2e+q}}$. This also applies beyond the ordinary correction radius.
 
+The [error-space note](qldpc-error-spaces.md) gives the exact answer for every stabilizer, the universal upper bound by the input dimension, and examples with identical coherent error spaces and different protected counts.
+
 ## Verification
 
 ```sh
