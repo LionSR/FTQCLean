@@ -29,17 +29,12 @@ theorem exists_logical_lagrangian (S : StabCode ι) [Fintype α]
   obtain ⟨V, hv, hV⟩ := LinearMap.BilinForm.IsTotallyIsotropic.exists_isLagrangian_ge
     form_nondegenerate form_isAlt S.isIsotropic_hat
   have hd : dual V = V := hV
-  obtain ⟨W, hw⟩ := S.hat.exists_isCompl
-  let U := W ⊓ V
-  have hs : S.hat ⊔ U = V := by
-    rw [show U = _ from rfl, ← sup_inf_assoc_of_le W hv, hw.sup_eq_top, top_inf_eq]
-  have hi : S.hat ⊓ U = ⊥ := by
-    rw [show U = _ from rfl, ← inf_assoc, hw.inf_eq_bot, bot_inf_eq]
+  obtain ⟨U, hdis, hs⟩ := IsModularLattice.exists_disjoint_and_sup_eq hv
   have hr : Fintype.card (Fin (finrank F2 U)) ≤ Fintype.card α := by
     have h₁ := finrank_add_finrank_dual V
     rw [hd] at h₁
     have h₂ := Submodule.finrank_sup_add_finrank_inf_eq S.hat U
-    rw [hs, hi, finrank_bot] at h₂
+    rw [hs, hdis.eq_bot, finrank_bot] at h₂
     have h₃ := S.rank_add_numLogical
     rw [rank] at h₃
     rw [Fintype.card_fin]

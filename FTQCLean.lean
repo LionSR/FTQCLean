@@ -1007,6 +1007,7 @@ import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
+import FTQCLean.ForMathlib.Coding.BallGrowth
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
 import FTQCLean.ForMathlib.Coding.TransitionFilter
@@ -1075,6 +1076,8 @@ import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Matrix.PinchedComparison
 import FTQCLean.ForMathlib.Matrix.CommutingProduct
+import FTQCLean.ForMathlib.Matrix.CauchyBinet
+import FTQCLean.ForMathlib.Matrix.PairedColumns
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
@@ -1353,6 +1356,7 @@ import FTQCLean.Stabilizer.Hilbert.LocalDimension
 import FTQCLean.Stabilizer.Hilbert.ErrorProfile
 import FTQCLean.Stabilizer.Hilbert.FlaggedErrors
 import FTQCLean.Stabilizer.Hilbert.FlaggedFamily
+import FTQCLean.Stabilizer.Hilbert.ProtectionGain
 import FTQCLean.Stabilizer.Hilbert.BarrierBand
 import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
@@ -1375,6 +1379,8 @@ import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.ErrorPeriods
 import FTQCLean.Stabilizer.PeriodCovering
+import FTQCLean.Stabilizer.PeriodBounds
+import FTQCLean.Stabilizer.PeriodVolume
 import FTQCLean.Stabilizer.PeriodPacking
 import FTQCLean.Stabilizer.ErrorCopies
 import FTQCLean.Stabilizer.SyndromeWalk
@@ -1395,6 +1401,8 @@ import FTQCLean.Symplectic.RepetitionKernel
 import FTQCLean.Symplectic.SyndromeFlags
 import FTQCLean.Symplectic.FlagCover
 import FTQCLean.Symplectic.FlagKernel
+import FTQCLean.Symplectic.InformationSites
+import FTQCLean.Symplectic.PauliVolume
 import FTQCLean.Symplectic.Distance
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.Codes.Quantum.MagicTwirl
