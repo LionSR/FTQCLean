@@ -917,6 +917,7 @@ import FTQCLean.FT.Erasure.ProjectedLoss
 import FTQCLean.FT.Erasure.CommutationProfile
 import FTQCLean.FT.Erasure.RecoveryFloor
 import FTQCLean.FT.Erasure.RecoveryRate
+import FTQCLean.FT.Erasure.RecoveryConverse
 import FTQCLean.FT.Erasure.DegreeProfile
 import FTQCLean.FT.Erasure.LogicalMoment
 import FTQCLean.FT.Erasure.Rate
