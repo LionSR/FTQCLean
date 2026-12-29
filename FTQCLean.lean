@@ -1014,6 +1014,7 @@ import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.BallGrowth
+import FTQCLean.ForMathlib.Coding.WeightedBall
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
 import FTQCLean.ForMathlib.Coding.TransitionFilter
@@ -1189,6 +1190,7 @@ import FTQCLean.Quantum.Code.LogicalDimension
 import FTQCLean.Quantum.Code.ErrorSpan
 import FTQCLean.Quantum.Code.LocalCommutant
 import FTQCLean.Quantum.Code.ProtectedVariation
+import FTQCLean.Quantum.Code.VolumeGap
 import FTQCLean.Quantum.Code.NoiseBall
 import FTQCLean.Quantum.Code.NoiseConverse
 import FTQCLean.Quantum.Code.ProtectedSubcode
@@ -1220,6 +1222,7 @@ import FTQCLean.Quantum.Code.BandMoment
 import FTQCLean.Quantum.Code.BandConverse
 import FTQCLean.Quantum.Code.BandWorkspace
 import FTQCLean.Quantum.Code.HammingOperator
+import FTQCLean.Quantum.Code.WeightedEnergy
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
 import FTQCLean.Quantum.Code.ShellTest

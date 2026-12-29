@@ -24,7 +24,7 @@ namespace StabCode
 
 variable {ι η κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype η] [DecidableEq η]
     [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : κ → Pauli ι}
-    {w δ r m s t ℓ : ℕ} {A : Finset (κ → F2)} {α a : ℝ} {z : κ → F2}
+    {w δ r m s t : ℕ} {g : ℝ} {A : Finset (κ → F2)} {α a : ℝ} {z : κ → F2}
     {U : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ}
 
 omit [DecidableEq κ] in
@@ -71,10 +71,10 @@ theorem IsGeneratedBy.cluster_deficit (hG : S.IsGeneratedBy G)
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
     (h : ConfinesComponents G r m α) (hα : 0 ≤ α) (hm : 2 * (m + s) ≤ r)
     (ha : 4 * a * (r + 1) ≤ α * (r + 1 - 2 * (s : ℝ)))
-    (hk : hammingBallCard 2 (QCode.activeWidth ι η t) ℓ < 2 ^ S.distanceQubits r)
+    (hk : QCode.VolumeGap ι η F2 s t (2 ^ S.distanceQubits r) g)
     (hu : QCode.Spread U s t) (x : ι ⊕ η → F2) (z : κ → F2) :
     DeficitBound (syndromeMass (fun j => GenPauli.inl (G j)) (QCode.prepared U x))
-      (fun y => clusterScore G r (QCode.failures z y)) (↑(s * δ) * ↑(t * w) / (ℓ + 1 : ℝ)) ↑(s * δ)
+      (fun y => clusterScore G r (QCode.failures z y)) (↑(s * δ) * ↑(t * w) / g) ↑(s * δ)
         (a * (r + 1)) := by
   let A := univ.filter fun y => clusterScore G r (QCode.failures z y) < a * (r + 1)
   have hd := sparseChanges_of_clusterScore (G := G) (A := A) (z := z) hα ha
@@ -90,10 +90,10 @@ theorem IsGeneratedBy.cluster_tail {j : ℕ} {b d R : ℝ} (hG : S.IsGeneratedBy
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
     (h : ConfinesComponents G r m α) (hα : 0 ≤ α) (hm : 2 * (m + s) ≤ r)
     (ha : 4 * a * (r + 1) ≤ α * (r + 1 - 2 * (s : ℝ)))
-    (hk : hammingBallCard 2 (QCode.activeWidth ι η t) ℓ < 2 ^ S.distanceQubits r)
+    (hk : QCode.VolumeGap ι η F2 s t (2 ^ S.distanceQubits r) g)
     (hu : QCode.Spread U s t) (x : ι ⊕ η → F2) (z : κ → F2)
     (hb : 0 ≤ b) (hr : 0 < R) (hd : 0 ≤ d)
-    (he : d * (↑(s * δ) * ↑(t * w) / (ℓ + 1 : ℝ) * (a * (r + 1))) ≤ R ^ 2)
+    (he : d * (↑(s * δ) * ↑(t * w) / g * (a * (r + 1))) ≤ R ^ 2)
     (hj : b * (r + 1) + j * (R + ↑(s * δ)) ≤ a * (r + 1) + ↑(s * δ)) :
     d ^ j * ∑ y with clusterScore G r (QCode.failures z y) ≤ b * (r + 1),
       syndromeMass (fun k => GenPauli.inl (G k)) (QCode.prepared U x) y ≤ 1 := by

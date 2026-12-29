@@ -215,12 +215,12 @@ theorem exists_conflict_neighborhoods {α β : Type*} [Fintype α] [Fintype β]
 
 open scoped Classical in
 /-- One input test conflicts with at most `sδ` checks by forward spread,
-and one check conflicts with at most `tw` input tests by backward spread. -/
+and one check conflicts with at most `t` inputs per site of its support. -/
 theorem Spread.conflicts (h : Spread U s t) (A : κ → Finset ι)
-    (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
+    (hs : ∀ a, (C a).IsSupportedOn (A a))
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
     (∀ i, #{a | ¬ ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ s * δ) ∧
-      ∀ a, #{i | ¬ ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ t * w := by
+      ∀ a, #{i | ¬ ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ t * (A a).card := by
   classical
   let E (i : ι) (x : ι → X) := (inputTests h.unitary x).joint {i}
   let F (i : ι) := univ.filter fun a => ¬ ∀ x, Commute (C a) (E i x)
@@ -245,8 +245,8 @@ theorem Spread.conflicts (h : Spread U s t) (A : κ → Finset ι)
     calc
       _ ≤ ∑ _q ∈ T, δ := sum_le_sum fun q _ => hδ q
       _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right δ ht
-  have hB (a : κ) : (B a).card ≤ t * w :=
-    (h.backward (C a)).trans (Nat.mul_le_mul_left _ ((hs a).opWeight_le.trans (hw a)))
+  have hB (a : κ) : (B a).card ≤ t * (A a).card :=
+    (h.backward (C a)).trans (Nat.mul_le_mul_left _ (hs a).opWeight_le)
   refine ⟨hF, fun a => le_trans (card_le_card ?_) (hB a)⟩
   intro i hi
   exact by_contra fun hn => (mem_filter.1 hi).2 (fun x => commute_inputTests h.unitary x (C a) i hn)
@@ -276,7 +276,8 @@ theorem Spread.exists_active (h : Spread U s t) (A : κ → Finset ι)
       ∀ i j, j ∉ N i → ∀ a, R i a ∨ R j a := by
   classical
   intro R
-  obtain ⟨hf, hb⟩ := h.conflicts A hs hw hδ
+  obtain ⟨hf, hb'⟩ := h.conflicts A hs hδ
+  have hb (a) := (hb' a).trans (Nat.mul_le_mul_left t (hw a))
   obtain ⟨N, hi, hn, hsep⟩ := exists_conflict_neighborhoods R hf hb
   obtain ⟨V, hv, hv'⟩ := h.backward_support (univ.biUnion A)
   refine ⟨V, N, hv, ?_, hi, hn, hsep⟩
@@ -297,7 +298,8 @@ theorem Spread.localAvoidance [DecidableEq κ] (h : Spread U s t) (x : ι → X)
       ∃ p : κ → ℝ, Finset.LocalAvoidance (P.mass (U.col x)) N p := by
   classical
   let E := inputTests h.unitary x
-  obtain ⟨hf, hb⟩ := h.conflicts A (C := fun a => P.joint {a}) hs hw hδ
+  obtain ⟨hf, hb'⟩ := h.conflicts A (C := fun a => P.joint {a}) hs hδ
+  have hb (a) := (hb' a).trans (Nat.mul_le_mul_left t (hw a))
   obtain ⟨N, hi, hn, hsep⟩ := exists_conflict_neighborhoods
     (fun a i => ∀ z, Commute (P.joint {a}) ((inputTests h.unitary z).joint {i})) hb hf
   have hr : finrank ℂ (LinearMap.range (E.joint univ).mulVecLin) ≤ 1 := by

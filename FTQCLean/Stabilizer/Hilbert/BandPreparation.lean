@@ -58,13 +58,13 @@ theorem IsGeneratedBy.data_checkBand (hG : S.IsGeneratedBy G) (A : Finset (κ �
       ((syndromeBand G A).withWorkspace η).CheckBand P A
         (fun y => (syndromeSpace G y).withWorkspace η) (QCode.failures z) ∧
       (∀ j, (P.joint {j}).IsSupportedOn (T j)) ∧ (∀ j, (T j).card ≤ w) ∧
-      (∀ i, #{j | i ∈ T j} ≤ δ) := by
+      (∀ i, #{j | i ∈ T j} ≤ δ) ∧ (univ.biUnion T).card ≤ Fintype.card ι := by
   obtain ⟨P, hp, hband⟩ := hG.syndrome_checkBand A z
   have hs (j) : (P.joint {j}).IsSupportedOn (G j).support := by
     rw [hp]
     exact isSupportedOn_measProj _ _
-  obtain ⟨T, ht, hw', hδ', _⟩ := exists_dataOp_supports η (fun j => (G j).support) hs hw hδ
-  exact ⟨_, T, hband.withWorkspace, ht, hw', hδ'⟩
+  obtain ⟨T, ht, hw', hδ', hn⟩ := exists_dataOp_supports η (fun j => (G j).support) hs hw hδ
+  exact ⟨_, T, hband.withWorkspace, ht, hw', hδ', hn⟩
 
 omit [DecidableEq κ] in
 /-- **One protected qubit suffices.** All accepted syndromes together
@@ -79,7 +79,7 @@ theorem IsGeneratedBy.exp_mul_band_mass (hG : S.IsGeneratedBy G)
       6 ^ b := by
   classical
   intro D
-  obtain ⟨P, T, hB, hs, hw', hδ'⟩ := IsGeneratedBy.data_checkBand (η := η) hG A z hw hδ
+  obtain ⟨P, T, hB, hs, hw', hδ', _⟩ := IsGeneratedBy.data_checkBand (η := η) hG A z hw hδ
   have ht := hB.exp_mul_prepared_le T hs hw' hδ' h (a := 5 / 6) (q := 2) (by norm_num)
     (by norm_num) (by norm_num) hb hp.withWorkspace hk (fun E he _ hu => hu E he) x
   rw [QCode.projMatrix_withWorkspace, show (1 - (5 : ℝ) / 6)⁻¹ = 6 by norm_num] at ht
@@ -101,7 +101,7 @@ theorem IsGeneratedBy.exp_mul_ball_band_mass (hG : S.IsGeneratedBy G)
       6 ^ b * 2 ^ (3 * r) * ‖ψ‖ ^ 2 := by
   classical
   intro D
-  obtain ⟨P, T, hB, hs, hw', hδ'⟩ := IsGeneratedBy.data_checkBand (η := η) hG A z hw hδ
+  obtain ⟨P, T, hB, hs, hw', hδ', _⟩ := IsGeneratedBy.data_checkBand (η := η) hG A z hw hδ
   have ht := hB.exp_mul_ball_le T hs hw' hδ' h (a := 5 / 6) (q := 2) (by norm_num)
     (by norm_num) (by norm_num) hb hp.withWorkspace hk (fun E he _ hu => hu E he) x ψ hψ
   rw [QCode.projMatrix_withWorkspace, show (1 - (5 : ℝ) / 6)⁻¹ = 6 by norm_num] at ht

@@ -13,9 +13,10 @@ import Mathlib.Tactic.Linarith
 # Deleting overlapping blocks from a maximum of additive functions
 
 A monotone XOS function with coefficients in `[0,1]` has an additive
-lower bound tight at any specified point. For blocks of size at most
-`a` and multiplicity at most `b`, the sum of squared decreases under
-block deletions is at most `a*b` times the value at that point.
+lower bound tight at any specified point. If the size of block `i`
+times its cost `p i` is at most `a` and the multiplicity is at most `b`,
+the cost-weighted sum of squared decreases under block deletions is
+at most `a*b` times the value at that point.
 
 Compare the single-coordinate self-bounding property in Vondrák,
 *A note on concentration of submodular functions*, arXiv:1005.2791,
@@ -101,19 +102,20 @@ theorem decrease_le (A D : Finset κ) : c A - c (A \ D) ≤ D.card := by
   simp only [sum_const, nsmul_eq_mul, mul_one]
   exact Nat.cast_le.2 (card_le_card inter_subset_right)
 
-variable [Fintype ι] {a b : ℕ}
+variable [Fintype ι] {a b : ℕ} {p : ι → ℝ}
 
 /-- **Overlapping block deletion inequality.** Pay the maximum
-block size times the maximum multiplicity, irrespective of the
+weighted block size times the maximum multiplicity, irrespective of the
 number of witnesses in the maximum. -/
 theorem sum_sq_decrease_le (A : Finset κ) (D : ι → Finset κ)
-    (ha : ∀ i, (D i).card ≤ a) (hb : ∀ j, #{i | j ∈ D i} ≤ b) :
-    ∑ i, (c A - c (A \ D i)) ^ 2 ≤ (a : ℝ) * b * c A := by
+    (hp : ∀ i, 0 ≤ p i) (hw : ∀ i, p i * (D i).card ≤ a)
+    (hb : ∀ j, #{i | j ∈ D i} ≤ b) :
+    ∑ i, (c A - c (A \ D i)) ^ 2 * p i ≤ (a : ℝ) * b * c A := by
   obtain ⟨u, hu, _, he, hs⟩ := h A
-  have ht (i) : (c A - c (A \ D i)) ^ 2 ≤
+  have ht (i) : (c A - c (A \ D i)) ^ 2 * p i ≤
       (a : ℝ) * ∑ j ∈ A, if j ∈ D i then u j else 0 := by
-    rw [← sum_filter, filter_mem_eq_inter, sq]
-    exact mul_le_mul ((h.decrease_le _ _).trans (Nat.cast_le.2 (ha i)))
+    rw [← sum_filter, filter_mem_eq_inter, sq, mul_comm _ (p i), ← mul_assoc]
+    exact mul_le_mul ((mul_le_mul_of_nonneg_left (h.decrease_le _ _) (hp i)).trans (hw i))
       (drop_le he hs _) (sub_nonneg.2 (h.monotone sdiff_subset)) (Nat.cast_nonneg _)
   refine (sum_le_sum (fun i _ => ht i)).trans ?_
   rw [← mul_sum, sum_comm, mul_assoc, ← he, mul_sum (a := (b : ℝ))]
@@ -124,15 +126,16 @@ theorem sum_sq_decrease_le (A : Finset κ) (D : ι → Finset κ)
 /-- A threshold filter can vary only on outcomes within one block
 of passing. Capping charges only the threshold itself. -/
 theorem sum_sq_threshold_le (A : Finset κ) (D : ι → Finset κ)
+    (hp : ∀ i, 0 ≤ p i) (hw : ∀ i, p i * (D i).card ≤ a)
     (ha : ∀ i, (D i).card ≤ a) (hb : ∀ j, #{i | j ∈ D i} ≤ b)
     {z : ℝ} (hz : 0 ≤ z) :
     let f := fun B => z - min (c B) z
-    ∑ i, (f A - f (A \ D i)) ^ 2 ≤
+    ∑ i, (f A - f (A \ D i)) ^ 2 * p i ≤
       if c A < z + a then (a : ℝ) * b * min (c A) z else 0 := by
   intro f
   split
   · simp only [f, sub_sub_sub_cancel_left, sub_sq_comm (min (c (_ \ _)) z)]
-    exact (h.capped hz).sum_sq_decrease_le A D ha hb
+    exact (h.capped hz).sum_sq_decrease_le A D hp hw hb
   · rename_i hn
     have hA : z ≤ c A := by linarith [Nat.cast_nonneg (α := ℝ) a]
     refine sum_nonpos fun i _ => ?_

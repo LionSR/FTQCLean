@@ -11,7 +11,7 @@ import FTQCLean.Stabilizer.Hilbert.ThermalPreparation
 At bounded check weight, degree and positive confinement slope, the
 inverse temperature threshold is a constant independent of system size.
 The error on the thermal side is bounded by `n / 2^r`. On the preparation
-side the ratio `(r+1)/(ℓ+1)` trades off confinement scale with the
+side the ratio `(r+1)/g` trades off confinement scale with the
 protected logical volume.
 -/
 
@@ -22,7 +22,7 @@ namespace StabCode
 variable {ι κ η : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     [Fintype η] [DecidableEq η] {G : κ → Pauli ι} {S : StabCode ι}
     {ρ σ : Matrix (ι → F2) (ι → F2) ℂ}
-    {s t w δ Δ r m ℓ j : ℕ} {α a b d R θ ν : ℝ}
+    {s t w δ Δ r m j : ℕ} {α a b d R θ ν g : ℝ}
     {J : κ → ℝ} {β : ℝ}
 
 private theorem densityError_le {q : ℝ} (hd : 1 ≤ Δ) (hq : 0 ≤ q) (hq' : q ≤ 1 / 2)
@@ -37,7 +37,7 @@ private theorem densityError_le {q : ℝ} (hd : 1 ≤ Δ) (hq : 0 ≤ q) (hq' : 
     _ = _ := by rw [pow_succ, div_pow, one_pow]; ring
 
 /-- **Explicit low-temperature strong converse.** For a depth-`h`
-two-qubit circuit take `s = t = 2^h`. If `ℓ = r` is admissible and
+two-qubit circuit take `s = t = 2^h`. If `g = r+1` is admissible and
 `d = 2`, one may take `R` proportional to `2^h` and `j` proportional
 to `r/2^h`. A smaller protected volume still gives a bound. -/
 theorem IsGeneratedBy.traceDistance_cold (hG : S.IsGeneratedBy G)
@@ -46,9 +46,9 @@ theorem IsGeneratedBy.traceDistance_cold (hG : S.IsGeneratedBy G)
     (hJ : ∀ i, 1 ≤ J i) (hβ : 0 ≤ β)
     (hc : 2 * exp 1 * ↑(max 1 (δ * (w - 1))) * 2 ^ δ ≤ exp (β * (α / 16)))
     (hm : 2 * (m + s) ≤ r) (hs : 4 * s ≤ r)
-    (hk : hammingBallCard 2 (QCode.activeWidth ι η t) ℓ < 2 ^ S.distanceQubits r)
+    (hk : QCode.VolumeGap ι η F2 s t (2 ^ S.distanceQubits r) g)
     (hσ : σ ∈ QCode.spreadStates ι η F2 s t) (hd : 0 < d) (hR : 0 < R)
-    (he : d * s * δ * t * w * α * (r + 1) ≤ 8 * (ℓ + 1 : ℝ) * R ^ 2)
+    (he : d * s * δ * t * w * α * (r + 1) ≤ 8 * g * R ^ 2)
     (hj : 16 * j * (R + s * δ) ≤ α * (r + 1)) :
     1 - Fintype.card ι / (2 : ℝ) ^ r - 1 / d ^ j ≤
       traceDistance ((checkHamiltonian G J).gibbsState β) σ := by
@@ -75,7 +75,7 @@ theorem IsGeneratedBy.traceDistance_cold (hG : S.IsGeneratedBy G)
   refine hG.traceDistance_gibbs hw hδ h hα.le hm ha hk hσ (by positivity) hR hd ?_ ?_
     (exp_pos _).le hl hβ ht hv (le_refl Δ) (hq.trans_lt (by norm_num))
   · push_cast
-    rw [div_mul_eq_mul_div, ← mul_div_assoc, div_le_iff₀ (by positivity)]
+    rw [div_mul_eq_mul_div, ← mul_div_assoc, div_le_iff₀ hk.pos]
     linarith only [he]
   · push_cast
     linarith only [hj, show 0 ≤ (s : ℝ) * δ by positivity]
