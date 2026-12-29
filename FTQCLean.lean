@@ -1165,6 +1165,7 @@ import FTQCLean.Machine.Transport.Affine
 import FTQCLean.Machine.Transport.AffineTransfer
 import FTQCLean.Machine.Transport.Cumulative
 import FTQCLean.Machine.Transport.Decoder
+import FTQCLean.Machine.Transport.BareStorage
 import FTQCLean.Machine.Transport.Velocity
 import FTQCLean.Machine.Transport.Good
 import FTQCLean.Machine.Transport.ExactTest
@@ -1212,6 +1213,7 @@ import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
 import FTQCLean.Quantum.Channel.PhaseGap
 import FTQCLean.Quantum.Channel.PhaseLaw
+import FTQCLean.Quantum.Channel.PhaseClock
 import FTQCLean.Quantum.Channel.PhaseContrast
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
