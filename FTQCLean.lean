@@ -918,6 +918,7 @@ import FTQCLean.FT.Erasure.HazardCheck
 import FTQCLean.FT.Erasure.HazardRate
 import FTQCLean.FT.Erasure.HazardChannel
 import FTQCLean.FT.Erasure.HazardConverse
+import FTQCLean.FT.Erasure.PairGateLoss
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckViews
