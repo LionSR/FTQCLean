@@ -4281,6 +4281,7 @@ import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
+import FTQCLean.FT.Decoding.PauliPairs
 import FTQCLean.FT.Decoding.ReliableProductSubgraph
 import FTQCLean.FT.Decoding.SSFWitness
 import FTQCLean.FT.Decoding.SSFWitnessComponents
@@ -4289,6 +4290,7 @@ import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.SubgraphBlossomThreshold
+import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates
