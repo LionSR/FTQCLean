@@ -1196,6 +1196,7 @@ import FTQCLean.ForMathlib.Matrix.CoherenceNSP
 import FTQCLean.ForMathlib.Matrix.WelchBound
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
+import FTQCLean.ForMathlib.LinearAlgebra.ZeroExtension
 import FTQCLean.ForMathlib.LinearAlgebra.CourantFischer
 import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation
