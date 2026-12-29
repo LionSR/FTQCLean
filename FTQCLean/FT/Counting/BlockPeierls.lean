@@ -215,4 +215,44 @@ theorem bound_le_geometric {M L q : ℝ} {d : ℕ}
     (sub_ne_zero.mpr h1.ne')]
   ring
 
+open Filter Topology
+
+/-- A fixed physical rate admits any spacetime growth with
+`M n * (L * √q) ^ (d n) → 0`. -/
+theorem tendsto_bound {M : ℕ → ℝ} {d : ℕ → ℕ} {L q : ℝ}
+    (hM : ∀ n, 0 ≤ M n) (hL : 1 < L) (hq : 0 ≤ q) (hr : L ^ 2 * q < 1)
+    (hg : Tendsto (fun n => M n * (L * Real.sqrt q) ^ d n) atTop (𝓝 0)) :
+    Tendsto (fun n => bound (M n) L q (d n)) atTop (𝓝 0) := by
+  have hL0 : 0 < L := by linarith
+  have hL' : 0 < L - 1 := by linarith
+  have hr' : 0 < 1 - L ^ 2 * q := by linarith
+  have hlim := hg.const_mul ((L - 1)⁻¹ / (1 - L * Real.sqrt q))
+  rw [mul_zero] at hlim
+  refine squeeze_zero (fun n => ?_) (fun n => ?_) hlim
+  · have := hM n
+    unfold bound
+    positivity
+  · refine (bound_le_geometric (hM n) hL hq hr).trans_eq ?_
+    ring
+
+/-- Exponentially many noisy rounds are allowed when the product of
+round count and gadgets per round grows more slowly than
+`(L * √q) ^ (-d)`. The limsup condition is only needed eventually. -/
+theorem tendsto_bound_exp {M : ℕ → ℝ} {d : ℕ → ℕ} {L q C a : ℝ}
+    (hM : ∀ n, 0 ≤ M n) (hd : Tendsto d atTop atTop)
+    (hL : 1 < L) (hq : 0 ≤ q) (hr : L ^ 2 * q < 1)
+    (ha : 0 ≤ a) (har : a * (L * Real.sqrt q) < 1)
+    (hg : ∀ᶠ n in atTop, M n ≤ C * a ^ d n) :
+    Tendsto (fun n => bound (M n) L q (d n)) atTop (𝓝 0) := by
+  have hL0 : 0 < L := by linarith
+  apply tendsto_bound hM hL hq hr
+  have hlim := ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) har).comp hd).const_mul C
+  rw [mul_zero] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    tendsto_const_nhds hlim (Eventually.of_forall fun n => mul_nonneg (hM n) (by positivity)) ?_
+  filter_upwards [hg] with n hn
+  simp only [Function.comp_apply]
+  rw [mul_pow a, ← mul_assoc C]
+  exact mul_le_mul_of_nonneg_right hn (by positivity)
+
 end BlockPeierls
