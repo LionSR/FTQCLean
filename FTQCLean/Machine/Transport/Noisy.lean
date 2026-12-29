@@ -44,7 +44,7 @@ noncomputable def average (ν : PhaseNoise A) (params : Params) (c : Conf A) :
 
 variable (ν : PhaseNoise A)
 
-private theorem max_weighted (o : Op A) (f : H → ℝ) :
+theorem max_weighted (o : Op A) (f : H → ℝ) :
     ∃ x, (∑ y, ν.weight o y * f y) ≤ f x := by
   obtain ⟨x, _, hx⟩ := exists_max_image univ f univ_nonempty
   exact ⟨x, (sum_le_sum fun y hy =>

@@ -1156,7 +1156,12 @@ import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
 import FTQCLean.Machine.Transport.Interruption
+import FTQCLean.Machine.Transport.SameRecord
+import FTQCLean.Machine.Transport.BasisChanges
 import FTQCLean.Machine.Transport.Noisy
+import FTQCLean.Machine.Transport.NoiseFold
+import FTQCLean.Machine.Transport.ClockSlide
+import FTQCLean.Machine.Transport.CutClocks
 import FTQCLean.Machine.Transport.Memory
 import FTQCLean.Machine.Transport.Exposure
 import FTQCLean.Machine.Transport.Attenuation
