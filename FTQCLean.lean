@@ -271,6 +271,7 @@ import FTQCLean.Codes.Quantum.ReedMullerTriorthogonal
 import FTQCLean.Codes.Quantum.ReedMullerHierarchy
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.LocalCodeGrid
+import FTQCLean.Codes.Quantum.SyndromeLocality
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
