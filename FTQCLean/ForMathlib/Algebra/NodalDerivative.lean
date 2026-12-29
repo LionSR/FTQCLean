@@ -90,21 +90,21 @@ theorem normalizedWeight_shift (x : α → K) (a i : α) (c : K) :
     normalizedWeight (fun j => x j + c) a i = normalizedWeight x a i := by
   simp [normalizedWeight, nodalWeight]
 
-/-- The signed weights annihilate every polynomial of degree strictly
-below the interpolation degree. -/
+/-- The signed weights extract the coefficient of the top interpolation
+degree. They annihilate every polynomial strictly below that degree. -/
 theorem sum_normalizedWeight_mul_eval (hx : Function.Injective x) (a : α) {p : K[X]}
-    (hp : p.natDegree + 1 < Fintype.card α) :
-    ∑ i, normalizedWeight x a i * p.eval (x i) = 0 := by
+    (hp : p.natDegree < Fintype.card α) :
+    ∑ i, normalizedWeight x a i * p.eval (x i) =
+      p.coeff (Fintype.card α - 1) / nodalWeight univ x a := by
   have hd : p.degree < (univ : Finset α).card := by
     rw [card_univ]
-    exact degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr
-      (show p.natDegree < Fintype.card α by omega))
+    exact degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr hp)
   have he := coeff_eq_sum hx.injOn hd
-  rw [coeff_eq_zero_of_natDegree_lt (by rw [card_univ]; omega)] at he
+  rw [card_univ] at he
   simp only [normalizedWeight, div_mul_eq_mul_div, ← Finset.sum_div, nodalWeight,
     prod_inv_distrib]
   simp only [div_eq_mul_inv, mul_comm (p.eval _)] at he
-  rw [← he, zero_div]
+  rw [← he]
 
 variable {v : α → ℝ} {Q M r : ℝ}
 

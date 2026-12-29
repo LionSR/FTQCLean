@@ -210,19 +210,31 @@ transitions between distinct weights. -/
 noncomputable def ratio (n g a : ℕ) : ℝ :=
   Real.sqrt (n.choose (a + g) : ℝ) / Real.sqrt (n.choose a : ℝ)
 
-/-- Matrix elements connecting weight `a` to weight `a + g`, multiplied by
-their shell size ratio, are polynomial in `a` of degree at most the support
-size. The polynomial is the same for every choice of the table. -/
+/-- Polynomial representing the total transition out of each input
+shell divided by the size of that input shell. This convention also
+specifies the polynomial at the upper edge where the target is empty. -/
+def Transition (g : ℕ) (E : Matrix (ι → F2) (ι → F2) ℂ) (p : Polynomial ℂ) : Prop :=
+  ∀ k : ℕ, (∑ x ∈ shell ι k, ∑ y ∈ shell ι (k + g), E x y) =
+    ((shell ι k).card : ℂ) * p.eval (k : ℂ)
+
+/-- A fixed-offset transition polynomial has degree at most the support size. -/
 theorem exists_transition_polynomial (g : ℕ) {S : Finset ι}
     {E : Matrix (ι → F2) (ι → F2) ℂ} (he : E.IsSupportedOn S) :
-    ∃ p : Polynomial ℂ, p.natDegree ≤ S.card ∧
-      ∀ (w : α → ℕ) (a b : α), w b = w a + g → w b ≤ Fintype.card ι →
-        (ratio (Fintype.card ι) g (w a) : ℂ) * ((table ι w)ᴴ * E * table ι w) a b =
-          p.eval (w a : ℂ) := by
+    ∃ p : Polynomial ℂ, p.natDegree ≤ S.card ∧ Transition g E p := by
   obtain ⟨p, hp, ep⟩ := exists_polynomial_of_local S (row g E) (row_local g he)
-  refine ⟨p, hp, fun w a b h hw => ?_⟩
-  have hrow (x : ι → F2) (hx : x ∈ shell ι (w a)) :
-      ∑ y ∈ shell ι (w b), E x y = row g E x := by rw [row, mem_shell.mp hx, h]
+  refine ⟨p, hp, fun k => ?_⟩
+  rw [← ep]
+  exact sum_congr rfl fun x hx => by rw [row, mem_shell.mp hx]
+
+/-- On physical shells the polynomial gives the matrix element
+multiplied by the square root of the shell size ratio. -/
+theorem Transition.entry_eq {g : ℕ} {E : Matrix (ι → F2) (ι → F2) ℂ} {p : Polynomial ℂ}
+    (ep : Transition g E p) (w : α → ℕ) (a b : α)
+    (h : w b = w a + g) (hw : w b ≤ Fintype.card ι) :
+    (ratio (Fintype.card ι) g (w a) : ℂ) * ((table ι w)ᴴ * E * table ι w) a b =
+      p.eval (w a : ℂ) := by
+  have he := ep (w a)
+  rw [← h] at he
   have hc : 0 < ((shell ι (w a)).card : ℝ) := by
     rw [card_shell]
     exact_mod_cast Nat.choose_pos (by omega)
@@ -232,7 +244,7 @@ theorem exists_transition_polynomial (g : ℕ) {S : Finset ι}
   have hr : ratio (Fintype.card ι) g (w a) =
       Real.sqrt ((shell ι (w b)).card : ℝ) / Real.sqrt ((shell ι (w a)).card : ℝ) := by
     rw [card_shell, card_shell, h, ratio]
-  rw [entry, sum_congr rfl hrow, ep, hr, Complex.ofReal_div]
+  rw [entry, he, hr, Complex.ofReal_div]
   have hs : ((Real.sqrt ((shell ι (w a)).card : ℝ) : ℂ)) ^ 2 =
       ((shell ι (w a)).card : ℂ) := by
     rw [← Complex.ofReal_pow, Real.sq_sqrt hc.le, Complex.ofReal_natCast]
@@ -246,10 +258,10 @@ theorem exists_polynomial {S : Finset ι} {E : Matrix (ι → F2) (ι → F2) �
     ∃ p : Polynomial ℂ, p.natDegree ≤ S.card ∧
       ∀ (w : α → ℕ) (a : α), w a ≤ Fintype.card ι →
         ((table ι w)ᴴ * E * table ι w) a a = p.eval (w a : ℂ) := by
-  obtain ⟨p, hp, ep⟩ := exists_transition_polynomial (α := α) 0 he
+  obtain ⟨p, hp, ep⟩ := exists_transition_polynomial 0 he
   refine ⟨p, hp, fun w a hw => ?_⟩
   have hc : 0 < ((Fintype.card ι).choose (w a) : ℝ) := by exact_mod_cast Nat.choose_pos hw
-  simpa [ratio, (Real.sqrt_pos.2 hc).ne'] using ep w a a rfl hw
+  simpa [ratio, (Real.sqrt_pos.2 hc).ne'] using ep.entry_eq w a a rfl hw
 
 /-- Each column on the physical weight grid is normalized. -/
 theorem entry_self {w : α → ℕ} {a : α} (ha : w a ≤ Fintype.card ι) :
