@@ -131,11 +131,15 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.half_norm_sub_eigenvalue_le_opGlobalRob_cGate`,
   `HarrowNielsen.cGate_opRob_eq_one_of_opposite_eigenvalues`,
   `HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
-  `HarrowNielsen.cGate_strict_sep_of_diag_opposite`, and
-  `HarrowNielsen.cGate_strict_sep_of_single_phase`: invariant-subspace compression bound,
+  `HarrowNielsen.cGate_strict_sep_of_diag_opposite`,
+  `HarrowNielsen.cGate_strict_sep_of_single_phase`, and
+  `HarrowNielsen.cGate_twoQubit_robustness_eq`: invariant-subspace compression bound,
   spectral-diameter lower bound `‖λ − μ‖ / 2 ≤ R_g(C-V)`, conceptual (certificate-free) exact
   strict separation `√(1 − (‖tr V‖/d)²) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless
-  unitary with opposite eigenvalues, and strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V)`
-  for every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` in every `d ≥ 3`.
+  unitary with opposite eigenvalues, strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V)`
+  for every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` in every `d ≥ 3`, and
+  sharpness at `d = 2` (`R = R_g = R_s = √(1 − (‖tr V‖/2)²)` for every `V ∈ U(2)`), establishing
+  `d = 3` (`ℂ² ⊗ ℂ³`) as the exact minimal target dimension for strict separation among
+  qubit-controlled unitaries.
 Not proved in Lean: exact `R_g(C-V)` for general `V` outside the opposite-eigenvalue and
 single-phase families; the Cartan decomposition of arbitrary `U ∈ U(4)` into Pauli-diagonal form.

@@ -42,6 +42,14 @@ robustness `R_g(C-V)` of any qubit-controlled unitary `C-V = |0⟩⟨0| ⊗ I + 
    even without opposite eigenvalues, for every `d ≥ 3` and every `λ ∈ ℂ` with `‖λ‖ = 1` and
    `λ ≠ 1`, `V = diag(λ, 1, …, 1)` satisfies
    `R(ρ(C-V)) < ‖1 - λ‖ / 2 ≤ R_g(C-V) ≤ R_s(C-V) ≤ 1`.
+
+5. **Sharpness of `d = 3`: zero gap for every two-qubit controlled unitary (`d = 2`)**
+   (`HarrowNielsen.cGate_twoQubit_robustness_eq`):
+   for every `V ∈ U(2)` (even with `tr V ≠ 0`), `C-V` is locally unitarily equivalent to a
+   two-term Pauli-diagonal gate `Re(δ)(I ⊗ I) - i Im(δ)(Z ⊗ Z)`, so Theorem 5 forces exact
+   equality `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = √(1 - (‖tr V‖ / 2)²)`. Together with (3)–(4),
+   this establishes `d = 3` (`ℂ² ⊗ ℂ³`) as the exact minimal target dimension for strict
+   separation among qubit-controlled unitaries.
 -/
 
 open Matrix Finset VidalTarrach
@@ -839,5 +847,289 @@ theorem cGate_strict_sep_of_single_phase {d : ℕ} (hd : 3 ≤ d) {lam : ℂ}
   exact ⟨hst_lt, hlower, hgl_le, hsp_le⟩
 
 end SpectralSeparations
+
+/-! ### Sharpness at `d = 2`: exact equality for every two-qubit controlled unitary -/
+
+section TwoQubitSharpness
+
+private theorem exists_sq_eq_complex (z : ℂ) : ∃ w : ℂ, w ^ 2 = z := by
+  by_cases hz : z = 0
+  · exact ⟨0, by simp [hz]⟩
+  · refine ⟨Complex.exp (Complex.log z / 2), ?_⟩
+    rw [sq, ← Complex.exp_add, add_halves, Complex.exp_log hz]
+
+private theorem exists_pow_four_unit {z : ℂ} (hz : ‖z‖ = 1) :
+    ∃ δ : ℂ, ‖δ‖ = 1 ∧ δ ^ 4 = z := by
+  have hz0 : z ≠ 0 := by intro h; simp [h] at hz
+  refine ⟨Complex.exp (Complex.I * ((Complex.arg z / 4 : ℝ) : ℂ)), ?_, ?_⟩
+  · rw [mul_comm, Complex.norm_exp_ofReal_mul_I]
+  · rw [← Complex.exp_natCast_mul]
+    have harg : (4 : ℕ) * (Complex.I * ((Complex.arg z / 4 : ℝ) : ℂ)) =
+        (Complex.arg z : ℂ) * Complex.I := by
+      push_cast; ring
+    rw [harg]
+    have h := Complex.norm_mul_exp_arg_mul_I z
+    rw [hz, Complex.ofReal_one, one_mul] at h
+    exact h
+
+/-- Every `2 × 2` unitary matrix is unitarily diagonalizable: `V = U * diag(λ₁, λ₂) * Uᴴ`. -/
+private theorem exists_unitary_diag_two {V : Matrix (Fin 2) (Fin 2) ℂ}
+    (hV : V ∈ Matrix.unitaryGroup (Fin 2) ℂ) :
+    ∃ (U : Matrix (Fin 2) (Fin 2) ℂ) (lam₁ lam₂ : ℂ),
+      U ∈ Matrix.unitaryGroup (Fin 2) ℂ ∧
+      ‖lam₁‖ = 1 ∧ ‖lam₂‖ = 1 ∧
+      V = U * Matrix.diagonal ![lam₁, lam₂] * Uᴴ := by
+  have hVV : Vᴴ * V = 1 := Matrix.mem_unitaryGroup_iff'.mp hV
+  have hVV' : V * Vᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hV
+  obtain ⟨w, hw⟩ := exists_sq_eq_complex ((V 0 0 - V 1 1) ^ 2 + 4 * V 0 1 * V 1 0)
+  set lam₁ : ℂ := (V 0 0 + V 1 1 + w) / 2
+  have hchar : (V 0 0 - lam₁) * (V 1 1 - lam₁) = V 0 1 * V 1 0 := by
+    have h2 : (2 * lam₁ - (V 0 0 + V 1 1)) ^ 2 = (V 0 0 - V 1 1) ^ 2 + 4 * V 0 1 * V 1 0 := by
+      have : 2 * lam₁ - (V 0 0 + V 1 1) = w := by simp only [lam₁]; ring
+      rw [this, hw]
+    linear_combination h2 / 4
+  have hex_vec : ∃ u : Fin 2 → ℂ, star u ⬝ᵥ u = 1 ∧ V *ᵥ u = lam₁ • u := by
+    have hnorm : ∀ u₀ : Fin 2 → ℂ, u₀ ≠ 0 → V *ᵥ u₀ = lam₁ • u₀ →
+        ∃ u : Fin 2 → ℂ, star u ⬝ᵥ u = 1 ∧ V *ᵥ u = lam₁ • u := by
+      intro u₀ hu₀ hVu₀
+      set r : ℝ := (star u₀ ⬝ᵥ u₀).re
+      have hr_pos : 0 < r := by
+        have hsum : r = ‖u₀ 0‖ ^ 2 + ‖u₀ 1‖ ^ 2 := by
+          simp only [r, star_dot_self_eq_sum_normSq, Fin.sum_univ_two]
+        have hne : u₀ 0 ≠ 0 ∨ u₀ 1 ≠ 0 := by
+          by_contra h; push Not at h
+          exact hu₀ (by ext i; fin_cases i <;> [exact h.1; exact h.2])
+        rcases hne with h0 | h1
+        · have : 0 < ‖u₀ 0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.2 h0)
+          nlinarith [sq_nonneg ‖u₀ 1‖]
+        · have : 0 < ‖u₀ 1‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.2 h1)
+          nlinarith [sq_nonneg ‖u₀ 0‖]
+      have hdot_eq : star u₀ ⬝ᵥ u₀ = (r : ℂ) := by
+        have him : (star u₀ ⬝ᵥ u₀).im = 0 := by
+          simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.star_def, Complex.conj_mul',
+            ← Complex.ofReal_pow, Complex.ofReal_im, Finset.sum_const_zero]
+        exact Complex.ext rfl (by simpa using him)
+      refine ⟨((Real.sqrt r : ℝ) : ℂ)⁻¹ • u₀, ?_, ?_⟩
+      · have hst : star (((Real.sqrt r : ℝ) : ℂ)⁻¹ • u₀) =
+            ((Real.sqrt r : ℝ) : ℂ)⁻¹ • star u₀ := by ext i; simp
+        rw [hst, smul_dotProduct, dotProduct_smul, hdot_eq, smul_eq_mul, smul_eq_mul]
+        have hsq : ((Real.sqrt r : ℝ) : ℂ) * ((Real.sqrt r : ℝ) : ℂ) = (r : ℂ) := by
+          rw [← Complex.ofReal_mul, Real.mul_self_sqrt hr_pos.le]
+        have hne : ((Real.sqrt r : ℝ) : ℂ) ≠ 0 :=
+          Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hr_pos).ne'
+        rw [← hsq]; field_simp
+      · rw [Matrix.mulVec_smul, hVu₀, smul_comm]
+    by_cases h01 : V 0 1 ≠ 0
+    · refine hnorm ![V 0 1, lam₁ - V 0 0] (fun h => h01 (by simpa using congrFun h 0)) ?_
+      ext i; fin_cases i
+      · simp only [Fin.zero_eta, mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]; ring
+      · simp only [Fin.mk_one, mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]; linear_combination -hchar
+    · push Not at h01
+      by_cases h10 : V 1 0 ≠ 0
+      · refine hnorm ![lam₁ - V 1 1, V 1 0] (fun h => h10 (by simpa using congrFun h 1)) ?_
+        ext i; fin_cases i
+        · simp only [Fin.zero_eta, mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
+            Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]; linear_combination -hchar
+        · simp only [Fin.mk_one, mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
+            Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]; ring
+      · push Not at h10
+        have hprod0 : (V 0 0 - lam₁) * (V 1 1 - lam₁) = 0 := by rw [hchar, h01, zero_mul]
+        rcases mul_eq_zero.1 hprod0 with h0 | h1
+        · have heq : V 0 0 = lam₁ := sub_eq_zero.1 h0
+          refine hnorm ![1, 0] (fun h => by simpa using congrFun h 0) ?_
+          ext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, h01, h10, heq]
+        · have heq : V 1 1 = lam₁ := sub_eq_zero.1 h1
+          refine hnorm ![0, 1] (fun h => by simpa using congrFun h 1) ?_
+          ext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, h01, h10, heq]
+  obtain ⟨u, hu, hVu⟩ := hex_vec
+  have hlam₁ : ‖lam₁‖ = 1 := norm_eigenvalue_eq_one_of_unitary hV hu hVu
+  let v : Fin 2 → ℂ := ![-star (u 1), star (u 0)]
+  have hv : star v ⬝ᵥ v = 1 := by
+    rw [← hu]
+    simp only [v, dotProduct, Fin.sum_univ_two, Pi.star_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, star_neg, star_star]
+    ring
+  have huv : star u ⬝ᵥ v = 0 := by
+    simp only [v, dotProduct, Fin.sum_univ_two, Pi.star_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one]
+    ring
+  have hvu : star v ⬝ᵥ u = 0 := by
+    simp only [v, dotProduct, Fin.sum_univ_two, Pi.star_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, star_neg, star_star]
+    ring
+  let U : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j => if j = 0 then u i else v i
+  have hU : U ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+    ext i j
+    fin_cases i <;> fin_cases j
+    · simpa [U, Matrix.mul_apply, conjTranspose_apply, dotProduct] using hu
+    · simpa [U, Matrix.mul_apply, conjTranspose_apply, dotProduct] using huv
+    · simpa [U, Matrix.mul_apply, conjTranspose_apply, dotProduct] using hvu
+    · simpa [U, Matrix.mul_apply, conjTranspose_apply, dotProduct] using hv
+  let D : Matrix (Fin 2) (Fin 2) ℂ := Uᴴ * V * U
+  have hD_u : D ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
+    have hUU : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hU
+    have hUU' : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hU
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+    calc (Uᴴ * V * U)ᴴ * (Uᴴ * V * U)
+        = Uᴴ * Vᴴ * (U * Uᴴ) * V * U := by
+          simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc]
+      _ = Uᴴ * (Vᴴ * V) * U := by rw [hUU', Matrix.mul_one]; simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hVV, Matrix.mul_one, hUU]
+  have hD00 : D 0 0 = lam₁ := by
+    have hcol : D 0 0 = star u ⬝ᵥ (V *ᵥ u) := by
+      simp only [D, U, Matrix.mul_apply, conjTranspose_apply, Matrix.of_apply, dotProduct, mulVec,
+        Pi.star_apply, Fin.sum_univ_two, ↓reduceIte]
+      ring
+    rw [hcol, hVu, dotProduct_smul, hu, smul_eq_mul, mul_one]
+  have hD10 : D 1 0 = 0 := by
+    have hcol : D 1 0 = star v ⬝ᵥ (V *ᵥ u) := by
+      simp only [D, U, Matrix.mul_apply, conjTranspose_apply, Matrix.of_apply, dotProduct, mulVec,
+        Pi.star_apply, Fin.sum_univ_two, ↓reduceIte, one_ne_zero]
+      ring
+    rw [hcol, hVu, dotProduct_smul, hvu, smul_eq_mul, mul_zero]
+  have hDD' : D * Dᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hD_u
+  have hD01 : D 0 1 = 0 := by
+    have h00 := congrArg Complex.re (congrFun (congrFun hDD' 0) 0)
+    simp only [Matrix.mul_apply, conjTranspose_apply, Fin.sum_univ_two, Matrix.one_apply_eq, hD00,
+      Complex.add_re, Complex.one_re, Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow,
+      Complex.ofReal_re, hlam₁, one_pow] at h00
+    have hsq0 : ‖D 0 1‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖D 0 1‖]
+    exact norm_eq_zero.1 (sq_eq_zero_iff.1 hsq0)
+  have hlam₂ : ‖D 1 1‖ = 1 := by
+    have h11 := congrArg Complex.re (congrFun (congrFun hDD' 1) 1)
+    simp only [Matrix.mul_apply, conjTranspose_apply, Fin.sum_univ_two, Matrix.one_apply_eq, hD10,
+      Complex.add_re, Complex.one_re, Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow,
+      Complex.ofReal_re, norm_zero, zero_pow (by norm_num : 2 ≠ 0), zero_add] at h11
+    nlinarith [norm_nonneg (D 1 1)]
+  have hD_diag : D = Matrix.diagonal ![lam₁, D 1 1] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [hD00, hD01, hD10]
+  have hV_eq : V = U * Matrix.diagonal ![lam₁, D 1 1] * Uᴴ := by
+    have hUU' : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hU
+    rw [← hD_diag]
+    calc V = (U * Uᴴ) * V * (U * Uᴴ) := by rw [hUU', Matrix.one_mul, Matrix.mul_one]
+      _ = U * (Uᴴ * V * U) * Uᴴ := by simp only [Matrix.mul_assoc]
+  exact ⟨U, lam₁, D 1 1, hU, hlam₁, hlam₂, hV_eq⟩
+
+/-- **Exact equality for every two-qubit controlled unitary (`d = 2`)**:
+for every `V ∈ U(2)` (even when `tr V ≠ 0`),
+`R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = √(1 - (‖tr V‖ / 2)²)`.
+Together with `cGate_strict_sep_of_opposite_eigenvalues` and `cGate_strict_sep_of_single_phase`,
+this shows that `d = 3` (`ℂ² ⊗ ℂ³`) is the exact minimal target dimension for strict separation
+in Harrow–Nielsen's inequalities (73)–(74) among qubit-controlled unitaries. -/
+theorem cGate_twoQubit_robustness_eq {V : Matrix (Fin 2) (Fin 2) ℂ}
+    (hV : V ∈ Matrix.unitaryGroup (Fin 2) ℂ) :
+    stateRob (choiState (krausOp (cGate V))) =
+        Real.sqrt (1 - (‖V.trace‖ / 2) ^ 2) ∧
+      opGlobalRob (krausOp (cGate V)) = Real.sqrt (1 - (‖V.trace‖ / 2) ^ 2) ∧
+      opSepRob (krausOp (cGate V)) = Real.sqrt (1 - (‖V.trace‖ / 2) ^ 2) := by
+  obtain ⟨UB, lam₁, lam₂, hUB, hlam₁, hlam₂, hV_eq⟩ := exists_unitary_diag_two hV
+  have hprod_norm : ‖lam₁ * star lam₂‖ = 1 := by simp [hlam₁, hlam₂]
+  obtain ⟨δ, hδ_norm, hδ4⟩ := exists_pow_four_unit hprod_norm
+  have hδ_unit : star δ * δ = 1 := by
+    rw [Complex.star_def, Complex.conj_mul', hδ_norm, Complex.ofReal_one, one_pow]
+  have hδ_unit' : δ * star δ = 1 := by rw [mul_comm, hδ_unit]
+  set μ : ℂ := lam₁ * star (δ ^ 2)
+  have hμ_norm : ‖μ‖ = 1 := by simp [μ, hlam₁, hδ_norm]
+  have hμ_unit : star μ * μ = 1 := by
+    rw [Complex.star_def, Complex.conj_mul', hμ_norm, Complex.ofReal_one, one_pow]
+  have hμ1 : μ * (δ * δ) = lam₁ := by
+    simp only [μ, sq, star_mul']
+    calc lam₁ * (star δ * star δ) * (δ * δ)
+        = lam₁ * ((star δ * δ) * (star δ * δ)) := by ring
+      _ = lam₁ := by rw [hδ_unit, mul_one, mul_one]
+  have hμ2 : μ * (star δ * star δ) = lam₂ := by
+    have h4 : star (δ ^ 4) = star lam₁ * lam₂ := by
+      rw [hδ4, star_mul', star_star, mul_comm]
+    have hlam₁_u : lam₁ * star lam₁ = 1 := by
+      rw [Complex.star_def, Complex.mul_conj', hlam₁, Complex.ofReal_one, one_pow]
+    calc μ * (star δ * star δ) = lam₁ * star (δ ^ 4) := by
+          simp only [μ, show (4 : ℕ) = 2 + 2 by rfl, pow_add, sq, star_mul']; ring
+      _ = (lam₁ * star lam₁) * lam₂ := by rw [h4]; ring
+      _ = lam₂ := by rw [hlam₁_u, one_mul]
+  let c : Fin 4 → ℂ := ![(δ.re : ℂ), 0, 0, -Complex.I * (δ.im : ℂ)]
+  let W : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+    ∑ k : Fin 4, c k • (pauli2 k ⊗ₖ pauli2 k)
+  have hW_entry : ∀ p q : Fin 2 × Fin 2,
+      W p q = if p = q then (if p.1 = p.2 then star δ else δ) else 0 := by
+    intro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
+    have hplus : (δ.re : ℂ) + Complex.I * (δ.im : ℂ) = δ := by
+      rw [mul_comm]; exact Complex.re_add_im δ
+    have hminus : (δ.re : ℂ) + -(Complex.I * (δ.im : ℂ)) = (starRingEnd ℂ) δ := by
+      have h := congrArg star hplus
+      simp only [Complex.star_def, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
+        neg_mul] at h
+      exact h
+    fin_cases a₁ <;> fin_cases b₁ <;> fin_cases a₂ <;> fin_cases b₂ <;>
+      simp [W, c, pauli2, Fin.sum_univ_four, hplus, hminus]
+  have hW_u : W ∈ Matrix.unitaryGroup (Fin 2 × Fin 2) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+    ext p q
+    simp only [Matrix.mul_apply, conjTranspose_apply, hW_entry, Matrix.one_apply]
+    rw [Finset.sum_eq_single p]
+    · by_cases hpq : p = q
+      · subst hpq
+        by_cases h12 : p.1 = p.2
+        · simp only [↓reduceIte, h12, star_star]; exact hδ_unit'
+        · simp only [↓reduceIte, h12]; exact hδ_unit
+      · simp [hpq]
+    · intro r _ hr; simp [hr]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  let LA : Matrix (Fin 2) (Fin 2) ℂ := Matrix.diagonal ![1, μ]
+  let LB : Matrix (Fin 2) (Fin 2) ℂ := UB * Matrix.diagonal ![δ, star δ]
+  let RA : Matrix (Fin 2) (Fin 2) ℂ := 1
+  let RB : Matrix (Fin 2) (Fin 2) ℂ := UBᴴ
+  have hLA : LA ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+    simp only [LA, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+    rw [← Matrix.diagonal_one]
+    congr 1; ext i; fin_cases i
+    · simp
+    · change star μ * μ = 1; exact hμ_unit
+  have hdiagδ : Matrix.diagonal ![δ, star δ] ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+    simp only [Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+    rw [← Matrix.diagonal_one]
+    congr 1; ext i; fin_cases i
+    · change star δ * δ = 1; exact hδ_unit
+    · change star (star δ) * star δ = 1; rw [star_star]; exact hδ_unit'
+  have hLB : LB ∈ Matrix.unitaryGroup (Fin 2) ℂ := Submonoid.mul_mem _ hUB hdiagδ
+  have hRA : RA ∈ Matrix.unitaryGroup (Fin 2) ℂ := one_mem _
+  have hRB : RB ∈ Matrix.unitaryGroup (Fin 2) ℂ := conjTranspose_mem_unitaryGroup hUB
+  have hcGate_diag :
+      cGate (Matrix.diagonal ![lam₁, lam₂]) =
+        (LA ⊗ₖ Matrix.diagonal ![δ, star δ]) * W := by
+    have h1 : δ * (starRingEnd ℂ) δ = 1 := hδ_unit'
+    have h2 : (starRingEnd ℂ) δ * δ = 1 := hδ_unit
+    have h3 : μ * δ * δ = lam₁ := by rw [mul_assoc, hμ1]
+    have h4 : μ * (starRingEnd ℂ) δ * (starRingEnd ℂ) δ = lam₂ := by
+      rw [mul_assoc, ← Complex.star_def, hμ2]
+    ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
+    simp only [Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, hW_entry,
+      LA, Matrix.diagonal_apply, cGate, Matrix.add_apply, Matrix.single_apply, Matrix.one_apply]
+    fin_cases a₁ <;> fin_cases b₁ <;> fin_cases a₂ <;> fin_cases b₂ <;>
+      simp [Fin.sum_univ_two, h1, h2, h3, h4]
+  have hcGate_eq : cGate V = (LA ⊗ₖ LB) * W * (RA ⊗ₖ RB) := by
+    have h1 : cGate V = ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ UB) *
+        cGate (Matrix.diagonal ![lam₁, lam₂]) * ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ UBᴴ) := by
+      have hUU' : UB * UBᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hUB
+      simp only [cGate, hV_eq, Matrix.mul_add, Matrix.add_mul, ← Matrix.mul_kronecker_mul,
+        Matrix.one_mul, Matrix.mul_one, hUU']
+    rw [h1, hcGate_diag]
+    simp only [LB, RA, RB, ← Matrix.mul_assoc, ← Matrix.mul_kronecker_mul, Matrix.one_mul]
+  have hmain := pauliDiag2_localUnitary_robustness_eq hLA hLB hRA hRB hW_u
+  have hst : stateRob (choiState (krausOp (cGate V))) = Real.sqrt (1 - (‖V.trace‖ / 2) ^ 2) := by
+    simpa [Fintype.card_fin] using stateRob_choiState_cGate hV
+  have hval : (∑ k : Fin 4, ‖c k‖) ^ 2 - 1 = Real.sqrt (1 - (‖V.trace‖ / 2) ^ 2) := by
+    have h1 : stateRob (choiState (krausOp (cGate V))) = (∑ k : Fin 4, ‖c k‖) ^ 2 - 1 := by
+      rw [hcGate_eq]; exact hmain.1
+    exact h1.symm.trans hst
+  rw [← hcGate_eq, hval] at hmain
+  exact hmain
+
+end TwoQubitSharpness
 
 end HarrowNielsen

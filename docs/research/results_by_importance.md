@@ -143,12 +143,14 @@ and none of this has been refereed.
    with opposite eigenvalues (`HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
    `HarrowNielsen.cGate_strict_sep_of_diag_opposite`, covering every non-traceless reflection in
    every `d ≥ 3` and all three `d = 3` examples `diag(1, 1, −1)`, `diag(1, −1, −1)`,
-   `diag(1, i, −1)`) as well as strict separation
-   `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V) ≤ R_s(C-V) ≤ 1` for every nontrivial controlled-phase gate
-   `V = diag(λ, 1, …, 1)` (`‖λ‖ = 1, λ ≠ 1`) in every dimension `d ≥ 3`
-   (`HarrowNielsen.cGate_strict_sep_of_single_phase`). Not proved in Lean: exact `R_g(C-V)` for
-   general `V` outside the opposite-eigenvalue and single-phase families; the Cartan decomposition
-   of arbitrary `U ∈ U(4)` into Pauli-diagonal form. Paper and refereeing: `hn_gate_robustness.md`,
+   `diag(1, i, −1)`), strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V) ≤ R_s(C-V) ≤ 1` for
+   every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` (`‖λ‖ = 1, λ ≠ 1`) in every
+   dimension `d ≥ 3` (`HarrowNielsen.cGate_strict_sep_of_single_phase`), and sharpness at `d = 2`:
+   for every `V ∈ U(2)`, `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = √(1 − (‖tr V‖/2)²)`
+   (`HarrowNielsen.cGate_twoQubit_robustness_eq`), proving `d = 3` is the exact minimal target
+   dimension for strict separation among qubit-controlled unitaries. Not proved in Lean: exact
+   `R_g(C-V)` for general `V` outside the opposite-eigenvalue and single-phase families; the
+   Cartan decomposition of arbitrary `U ∈ U(4)` into Pauli-diagonal form. Paper and refereeing: `hn_gate_robustness.md`,
    `referee_hn_robustness.md`. Harrow–Lowe (arXiv:2403.01018) relax to Choi states without
    settling the question; no other answer found.
 
