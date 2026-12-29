@@ -1732,6 +1732,10 @@ import FTQCLean.Stabilizer.Hilbert.CutSyndrome
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
+import FTQCLean.Stabilizer.Hilbert.DecoderScore
+import FTQCLean.Stabilizer.Hilbert.DecoderProfile
+import FTQCLean.Stabilizer.Hilbert.RobustDecoding
+import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
@@ -1968,6 +1972,8 @@ import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.ForMathlib.Analysis.JensenTelescope
+import FTQCLean.ForMathlib.Analysis.PackingDuality
+import FTQCLean.ForMathlib.Analysis.ListPacking
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
@@ -2152,6 +2158,11 @@ import FTQCLean.Stabilizer.MBQCCluster
 import FTQCLean.FT.Assumptions.ErrorClass
 import FTQCLean.FT.Assumptions.SpreadGadgets
 import FTQCLean.Quantum.Channel.Capacity
+import FTQCLean.Quantum.Channel.DecoderScore
+import FTQCLean.Quantum.Channel.DecoderDiamond
+import FTQCLean.Quantum.Channel.DecoderAverage
+import FTQCLean.Quantum.Channel.IdentityComponent
+import FTQCLean.Quantum.Channel.WeightedInverse
 import FTQCLean.Quantum.Channel.NoCloningCapacity
 import FTQCLean.Quantum.Code.ApproximateQEC
 import FTQCLean.Quantum.Channel.DecoderOverlap
