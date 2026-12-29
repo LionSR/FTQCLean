@@ -53,6 +53,7 @@ import FTQCLean.Classical.LDPC.SingleShot
 import FTQCLean.Classical.LDPC.SingleShotLocal
 import FTQCLean.Classical.LDPC.SingleShotRuntime
 import FTQCLean.Classical.LDPC.SmallSetFlip
+import FTQCLean.Classical.LDPC.SparseColumns
 import FTQCLean.Classical.Convolutional
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.Dual
@@ -3277,6 +3278,10 @@ import FTQCLean.Pauli.Generated
 import FTQCLean.Pauli.Product
 import FTQCLean.Semantics.LayerIndex
 import FTQCLean.Stabilizer.CSSInformationSets
+import FTQCLean.Stabilizer.LDPC.LocalSyndrome
+import FTQCLean.Stabilizer.LDPC.Pivots
+import FTQCLean.Stabilizer.LDPC.ColumnCount
+import FTQCLean.Stabilizer.LDPC.SyndromeGraph
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster
