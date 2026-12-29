@@ -1108,6 +1108,7 @@ import FTQCLean.Machine.Transport.Capacity
 import FTQCLean.Machine.Transport.Execution
 import FTQCLean.Machine.Transport.Data
 import FTQCLean.Machine.Transport.Instrument
+import FTQCLean.Machine.Transport.Time
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
