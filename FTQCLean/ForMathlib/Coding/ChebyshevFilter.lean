@@ -92,30 +92,46 @@ theorem exp_le_four_gain (hr : r ≤ b) (hb : b + 1 < N) (ℓ : ℕ) :
   rw [← Real.exp_natCast_mul, mul_pow] at h
   simpa only [Nat.cast_ofNat, mul_assoc, gain, show (2 : ℝ) ^ 2 = 4 by norm_num] using h
 
+/-- Affinely rescaled Chebyshev polynomial taking values between
+zero and one on `[b+1,N]`. -/
+noncomputable def chebyshevPoly (N b ℓ : ℕ) : Polynomial ℝ :=
+  C (1 / 2 : ℝ) * ((T ℝ ℓ).comp
+    (C ((N : ℝ) - b - 1)⁻¹ * (C ((N : ℝ) + b + 1) - C 2 * X)) + 1)
+
+theorem natDegree_chebyshevPoly (N b ℓ : ℕ) : (chebyshevPoly N b ℓ).natDegree ≤ ℓ := by
+  unfold chebyshevPoly
+  refine (natDegree_C_mul_le _ _).trans ?_
+  rw [natDegree_add_one, natDegree_comp, natDegree_T]
+  suffices (C ((N : ℝ) - b - 1)⁻¹ *
+      (C ((N : ℝ) + b + 1) - C 2 * X)).natDegree ≤ 1 by
+    simpa using Nat.mul_le_mul_left ℓ this
+  refine (natDegree_C_mul_le _ _).trans ((natDegree_sub_le _ _).trans ?_)
+  exact max_le (by rw [natDegree_C]; decide) ((natDegree_C_mul_le _ _).trans natDegree_X.le)
+
+theorem eval_chebyshevPoly (N b ℓ : ℕ) (z : ℝ) :
+    (chebyshevPoly N b ℓ).eval z =
+    ((T ℝ ℓ).eval (((N : ℝ) + b + 1 - 2 * z) / (N - b - 1)) + 1) / 2 := by
+  simp only [chebyshevPoly, eval_mul, eval_add, eval_comp, eval_C, eval_sub, eval_X, eval_one]
+  rw [inv_mul_eq_div]
+  ring
+
+theorem eval_chebyshevPoly_at (hr : r ≤ b) (hb : b + 1 < N) (ℓ : ℕ) :
+    (chebyshevPoly N b ℓ).eval (r : ℝ) = gain N b r ℓ := by
+  rw [eval_chebyshevPoly, ← cosh_gap hr hb, T_real_cosh, Int.cast_natCast, mul_left_comm,
+    cosh_two_mul, gain]
+  linarith [cosh_sq_sub_sinh_sq (ℓ * artanh (gap N b r))]
+
 /-- The nonnegative Chebyshev filter on a grid of length `N` with
 exceptional radius `b` and input radius `r`. -/
 noncomputable def chebyshev (hr : r ≤ b) (hb : b + 1 < N) (ℓ : ℕ) :
     HammingFilter N b r ℓ (gain N b r ℓ) 1 := by
   let D := (N : ℝ) - b - 1
-  let L := C D⁻¹ * (C ((N : ℝ) + b + 1) - C 2 * X)
-  let g := (T ℝ ℓ).comp L
-  let p := C (1 / 2 : ℝ) * (g + 1)
+  let p := chebyshevPoly N b ℓ
   have h₀ : (b : ℝ) + 1 < N := by exact_mod_cast hb
   have hD : 0 < D := by unfold D; linarith
-  have hL : L.natDegree ≤ 1 := by
-    refine (natDegree_C_mul_le _ _).trans ((natDegree_sub_le _ _).trans ?_)
-    exact max_le (by rw [natDegree_C]; decide) ((natDegree_C_mul_le _ _).trans natDegree_X.le)
-  have hg : g.natDegree ≤ ℓ := by
-    rw [show g = (T ℝ ℓ).comp L from rfl, natDegree_comp, natDegree_T]
-    simpa using Nat.mul_le_mul_left ℓ hL
-  have hdeg : p.natDegree ≤ ℓ :=
-    (natDegree_C_mul_le _ _).trans (by rw [natDegree_add_one]; exact hg)
   let z (i : ℕ) := ((N : ℝ) + b + 1 - 2 * i) / D
-  have hp (i : ℕ) : p.eval (i : ℝ) = ((T ℝ ℓ).eval (z i) + 1) / 2 := by
-    simp only [p, g, L, eval_mul, eval_add, eval_comp, eval_C, eval_sub, eval_X, eval_one]
-    rw [inv_mul_eq_div]
-    unfold z
-    ring
+  have hp (i : ℕ) : p.eval (i : ℝ) = ((T ℝ ℓ).eval (z i) + 1) / 2 :=
+    eval_chebyshevPoly _ _ _ _
   have hfar (i : ℕ) (hi : b < i) (hi' : i ≤ N) :
       (T ℝ ℓ).eval (z i) ∈ Set.Icc (-1) 1 := by
     have hi₀ : (b : ℝ) + 1 ≤ i := by exact_mod_cast hi
@@ -125,7 +141,7 @@ noncomputable def chebyshev (hr : r ≤ b) (hb : b + 1 < N) (ℓ : ℕ) :
     rw [Set.mem_Icc, le_div_iff₀ hD, div_le_iff₀ hD]
     unfold D
     constructor <;> linarith
-  refine ⟨p, hdeg, sq_nonneg _, zero_le_one, ?_, ?_, ?_⟩
+  refine ⟨p, natDegree_chebyshevPoly _ _ _, sq_nonneg _, zero_le_one, ?_, ?_, ?_⟩
   · intro i hi
     rw [hp]
     by_cases h : b < i

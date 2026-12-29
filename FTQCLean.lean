@@ -1009,6 +1009,7 @@ import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
+import FTQCLean.ForMathlib.Coding.ExtremalWeights
 import FTQCLean.ForMathlib.Coding.DiscreteFilter
 import FTQCLean.ForMathlib.Coding.QuadraticFilter
 import FTQCLean.ForMathlib.Coding.RankCertificate
@@ -1474,6 +1475,7 @@ import FTQCLean.FT.Assumptions.DephasingStorageQudit
 import FTQCLean.FT.Assumptions.UnitalQubitClassification
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.ForMathlib.Algebra.EndpointInterpolation
+import FTQCLean.ForMathlib.Algebra.SpacedNodes
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold
