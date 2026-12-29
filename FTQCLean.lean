@@ -1087,6 +1087,7 @@ import FTQCLean.FT.PermutationSyndrome
 import FTQCLean.FT.PermutationReadout
 import FTQCLean.FT.PermutationKraus
 import FTQCLean.FT.PermutationMemory
+import FTQCLean.FT.PermutationPairs
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
