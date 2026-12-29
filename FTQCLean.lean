@@ -1329,6 +1329,8 @@ import FTQCLean.Machine.Transport.WirePrice
 import FTQCLean.Machine.Transport.FeedbackNetwork
 import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
+import FTQCLean.Machine.Transport.FeedbackCharge
+import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.GatePulse
 import FTQCLean.Machine.Transport.SpatialCost
 import FTQCLean.Machine.Transport.CZLimit
@@ -1340,6 +1342,7 @@ import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks
 import FTQCLean.Machine.Transport.HiddenChecks
+import FTQCLean.Machine.Transport.Postselection
 import FTQCLean.Machine.Transport.ErrorBall
 import FTQCLean.Machine.Transport.CheckBound
 import FTQCLean.Machine.Transport.DefectCharge
