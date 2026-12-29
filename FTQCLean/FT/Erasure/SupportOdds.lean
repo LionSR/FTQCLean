@@ -50,16 +50,18 @@ theorem SupportOdds.of_order {Ξ : Type*} [Fintype Ξ] {Y : Ξ → Finset ι} {v
   exact (mul_le_mul_of_nonneg_left hl hq).trans ((h T ht).trans
     (mul_le_mul_of_nonneg_left hr (sub_nonneg.mpr hq')))
 
-/-- The odds comparison applies to any sum of indicators that specified
-nonempty supports are contained in the given region. -/
+/-- The odds comparison applies to any nonnegative linear combination
+of indicators of support containment. -/
 theorem SupportOdds.sum {κ : Type*} [Fintype κ] (h : SupportOdds X u q)
     {B : κ → Finset ι} (hb : ∀ i, (B i).Nonempty)
-    {f : Finset ι → ℝ} (hf : ∀ E, f E = ∑ i, if B i ⊆ E then 1 else 0) :
+    {w : κ → ℝ} (hw : ∀ i, 0 ≤ w i)
+    {f : Finset ι → ℝ} (hf : ∀ E, f E = ∑ i, if B i ⊆ E then w i else 0) :
     q * (∑ a, u a * f (X a)) ≤ (1 - q) * ∑ a, u a * f (X a)ᶜ := by
-  simp_rw [hf, mul_sum, mul_ite, mul_one, mul_zero]
+  simp_rw [hf, mul_sum, mul_ite, mul_zero]
   rw [sum_comm, sum_comm (s := (univ : Finset Ω)) (t := (univ : Finset κ))]
   refine sum_le_sum fun i _ => ?_
-  simpa only [sum_filter, mul_sum, mul_ite, mul_zero] using h (B i) (hb i)
+  simpa only [sum_filter, mul_sum, sum_mul, mul_ite, ite_mul, zero_mul, mul_zero, mul_assoc]
+    using mul_le_mul_of_nonneg_right (h (B i) (hb i)) (hw i)
 
 private theorem count_group (S : StabCode ι) (E : Finset ι)
     [Fintype {v : Symp ι F2 // v ∈ S.hat ∧ v ≠ 0}] :
@@ -92,7 +94,8 @@ theorem SupportOdds.moment (h : SupportOdds X u q) (S : StabCode ι) {k : ℕ} (
   classical
   let V := {v : Symp ι F2 // v ∈ S.hat ∧ v ≠ 0}
   let B (f : Fin k → V) := univ.biUnion fun i => Symp.support (f i).val
-  apply h.sum (B := B) (f := fun E => (2 ^ S.stabilizerCount E - 1) ^ k)
+  refine h.sum (B := B) (f := fun E => (2 ^ S.stabilizerCount E - 1) ^ k) ?_
+    (fun _ => zero_le_one) ?_
   · intro f
     let i : Fin k := ⟨0, hk⟩
     have hn : (Symp.support (f i).val).Nonempty :=

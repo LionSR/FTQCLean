@@ -921,6 +921,7 @@ import FTQCLean.FT.Erasure.GuardedLoss
 import FTQCLean.FT.Erasure.HazardCoupling
 import FTQCLean.FT.Erasure.PatternRank
 import FTQCLean.FT.Erasure.SupportOdds
+import FTQCLean.FT.Erasure.LocalOptimality
 import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
 import FTQCLean.FT.Erasure.PatternCube
@@ -1274,6 +1275,9 @@ import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
+import FTQCLean.Quantum.Register.PauliReduction
+import FTQCLean.Quantum.Register.ReducedOrder
+import FTQCLean.Quantum.Register.LocalPurity
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
@@ -3398,6 +3402,7 @@ import FTQCLean.FT.CircuitTV.ChainError
 import FTQCLean.FT.CircuitTV.Merge
 import FTQCLean.ForMathlib.Analysis.UnitaryTangent
 import FTQCLean.ForMathlib.Analysis.ExpInvolution
+import FTQCLean.ForMathlib.Analysis.EntropyQuadratic
 import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.ForMathlib.Computability.Worklist
 import FTQCLean.ForMathlib.GroupTheory.Centralizer
@@ -4673,6 +4678,7 @@ import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability
 import FTQCLean.Quantum.State.TraceDistanceExamples
+import FTQCLean.Quantum.State.EntropyDeficit
 import FTQCLean.Stabilizer.BPT.Cleaning
 import FTQCLean.Stabilizer.BPT.Correctable
 import FTQCLean.Stabilizer.BPT.Lattice
