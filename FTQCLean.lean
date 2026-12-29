@@ -1164,6 +1164,7 @@ import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
 import FTQCLean.Machine.Transport.ReadoutCost
 import FTQCLean.Machine.Transport.ReadoutTail
+import FTQCLean.Machine.Transport.ReadoutDemand
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
