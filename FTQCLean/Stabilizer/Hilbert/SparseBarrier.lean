@@ -11,10 +11,10 @@ import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 # Width-independent barrier converse for sparse checks
 
 One surviving logical pair through height `b` suffices. Write `s,t`
-for forward and backward spread and `D = 1 + sδ(tw−1)`. For every
-`L` such that `δ ⌊sL/2⌋ ≤ b`, the mean defect count is at least
-`L/(352D)` and the lower tail has a linear exponent at fixed spread
-and sparsity. These bounds apply to sublinear barriers without any
+for forward and backward spread and `D = 1 + sδ(tw−1)`. The lower tail
+has a linear exponent at fixed spread and sparsity. A coherent
+superposition of inputs at radius `r` costs a term proportional
+to `r` in the mean bound. These bounds apply to sublinear barriers without any
 constraint on data width or discarded workspace.
 -/
 
@@ -39,33 +39,16 @@ private theorem budget_of_spare (hs : 0 < s) (hd : 0 < δ)
 
 /-- **Sparse checks, arbitrary barrier scale.** The linear exponent
 pays for violations directly at the level of the entire window. -/
-theorem IsGeneratedBy.sparse_barrier_energy (hG : S.IsGeneratedBy G)
+theorem IsGeneratedBy.sparse_barrier_mass (hG : S.IsGeneratedBy G)
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
-    (hk : 0 < S.barrierQubits G b) (h : QCode.Spread U s t) (hs : 0 < s)
-    (hL : δ * (s * L / 2) ≤ b) (x : ι ⊕ η → F2) (z : κ → F2) :
+    (hk : 0 < S.barrierQubits G b) (h : QCode.Spread U s t)
+    (ha : 2 * a + δ * (s * ℓ / 2) ≤ b) (x : ι ⊕ η → F2) (z : κ → F2) :
     let D := 1 + s * δ * (t * w - 1)
     let B := fun j => (GenPauli.inl (G j) : Pauli (ι ⊕ η))
-    let φ := QCode.prepared U x
-    (L : ℝ) ≤ 352 * D * checkEnergy B φ z ∧
-      ∀ a ℓ : ℕ, 2 * a + δ * (s * ℓ / 2) ≤ b →
-        exp ((ℓ : ℝ) / (160 * D)) * syndromeBallMass B φ z a ≤ 6 ^ a := by
-  intro D B φ
-  have ht (a ℓ : ℕ) (ha : 2 * a + δ * (s * ℓ / 2) ≤ b) :
-      exp ((ℓ : ℝ) / (160 * D)) * syndromeBallMass B φ z a ≤ 6 ^ a :=
-    hG.exp_mul_band_mass hw hδ h
-      (hG.protects_energyWindow hδ (Subset.refl (energyWindow z a)) ha)
-      (Nat.le_self_pow hk.ne' _) x z (fun _ hy => mem_energyWindow.1 hy)
-  refine ⟨?_, ht⟩
-  have hB := hG.withWorkspace (η := η)
-  have hD : 1 ≤ (D : ℝ) := by exact_mod_cast (show 1 ≤ D by unfold D; omega)
-  have hn : ‖φ‖ = 1 := QCode.norm_prepared h.unitary x
-  have he := energy_of_band_tails hB.isHermitian hB.commute φ z (r := 0) (L := L)
-    (by linarith : 160 ≤ 160 * (D : ℝ)) (fun a ℓ ha => by
-      simpa only [hn, one_pow, mul_zero, pow_zero, mul_one] using
-        ht a ℓ (budget_of_spare hs (hG.degree_pos_of_barrier hδ hk) hL ha))
-  rw [hn, one_pow, mul_one, Nat.cast_zero, zero_mul, add_zero,
-    show 11 / 5 * (160 * (D : ℝ)) = 352 * D by ring] at he
-  exact he
+    exp ((ℓ : ℝ) / (160 * D)) * syndromeBallMass B (QCode.prepared U x) z a ≤ 6 ^ a :=
+  hG.exp_mul_band_mass hw hδ h
+    (hG.protects_energyWindow hδ (Subset.refl (energyWindow z a)) ha)
+    (Nat.le_self_pow hk.ne' _) x z (fun _ hy => mem_energyWindow.1 hy)
 
 /-- **Coherent input errors.** A radius-`r` ball on all input atoms
 costs at most `r` additional units of mean energy in the inequality.

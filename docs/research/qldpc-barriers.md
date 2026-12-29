@@ -12,18 +12,19 @@ A walk from syndrome zero applies single-site Paulis. Its height is the largest 
 
 Take $n$ data atoms, $m$ atoms in total, check degree at most $\delta$, arbitrary one-site unitary layers and $h$ matching pulses of controlled-Z gates. Every pulse may have a fresh configuration. This is the [unitary preparation model](../../FTQCLean/Machine/RydbergPreparation.lean) motivated by [Xu et al.](https://arxiv.org/abs/2308.08648). Rearrangement is free. Input states are basis words, with a separate extension to coherent errors. No timing model, feedforward or noisy implementation is assumed.
 
-* **At any barrier scale**, assume check weight at most $w$ and set $B=\max(1,4^h w\delta)$. [`AtomArray.Preparation.depth_of_sparse_barrier`](../../FTQCLean/Machine/RydbergSparseBarrier.lean) gives
+* **At any barrier scale**, assume check weight at most $w$. [`AtomArray.Preparation.depth_of_sparse_barrier`](../../FTQCLean/Machine/RydbergSparseBarrier.lean) gives
   $$
-  2(b+1)\le\delta\,2^h(1+352B E).
+  b+1\le 2E+2^h\left(\delta/2+2\sqrt{\delta w E}\right).
   $$
-  For any normalized superposition of input words within Hamming radius $R$ of a fixed word, `AtomArray.Preparation.depth_of_sparse_barrier_ball` replaces $352B E$ by $1408B(E+R)$. Thus bounded sparsity, mean and error radius imply $h\ge\frac13\log_2(b+1)-O(1)$ even if $b=o(n)$ and $m$ is unbounded.
+  At bounded sparsity, bounded mean implies $h\ge\log_2(b+1)-O(1)$. For $E\le(1/2-\epsilon)b$ with fixed $\epsilon>0$, $h\ge\tfrac12\log_2(b+1)-O_\epsilon(1)$. These hold for sublinear $b$ and unbounded workspace.
+* For a normalized superposition of input words within Hamming radius $R$ of a fixed word, `AtomArray.Preparation.depth_of_sparse_barrier_ball` gives $2(b+1)\le\delta\,2^h(1+1408\max(1,4^h w\delta)(E+R))$. Thus bounded sparsity, mean and error radius imply $h\ge\frac13\log_2(b+1)-O(1)$.
 * **For a large barrier** there is a complementary test without a check-weight bound. Put $N=\min(m,2^h n)$. [`AtomArray.Preparation.barrier_energy`](../../FTQCLean/Machine/RydbergBarrier.lean) gives
   $$
   2b\le 4E+\delta\,2^h(1+\sqrt{8\pi N}/2).
   $$
   For $E\le b/4$, `AtomArray.Preparation.depth_of_barrier` gives $b^2\le10\delta^2\min(8^h n,4^h m)$. For $b=\Omega(n)$ and bounded degree this requires at least $(\log_2 n)/3-O(1)$ pulses at any width and $(\log_2 n)/2-O(1)$ for $m=O(n)$.
 
-The first test controls small absolute energy. The second remains effective at a fixed fraction of a linear barrier. Neither requires that every logical degree of freedom have a large barrier. They do not imply thermal stability or provide a fault-tolerant preparation protocol.
+The bounds allow a protected subsystem. None requires that every logical degree of freedom have a large barrier. They do not imply thermal stability or provide a fault-tolerant preparation protocol.
 
 ## From logical paths to protected subspaces
 
@@ -78,6 +79,28 @@ $$
 
 For the window of height $a$ centered at zero, assume every populated sector is reachable from zero by single-site steps inside it. If $w\le2r+1$ and $\delta r\le a$, `StabCode.IsGeneratedBy.protects_energyWindow_iff_of_connected` gives $K_{\max}=2^{k_a}$ at $q=1$. Separately, [`StabCode.IsGeneratedBy.barrierQubits_singleton`](../../FTQCLean/Stabilizer/Hilbert/BarrierBounds.lean) gives $k_b+4r+2\le n$ for $k_b>0$ and $\delta r\le b$, by applying the quantum Singleton bound to an extracted subcode.
 
+## A test for the worst local defect count
+
+Let $s,t$ be forward and backward spreads. A cost $c(F)$ on failed checks can be the maximum of any collection of additive scores with coefficients in $[0,1]$. Suppose all sectors with $c(F)<T$ belong to one coherent band protecting a single qubit against weight $s$. Put $\alpha=s\delta\,tw$ and $C=\mathbb E c$. Then
+
+$$
+ T\le C+\sqrt{\alpha C}.
+$$
+
+[`QCode.CheckBand.threshold`](../../FTQCLean/Quantum/Code/CheckThreshold.lean) gives the stronger family of inequalities, for $0\le z\le T$,
+
+$$
+ \mathbb E (z-c)_+^2\le \alpha\,\mathbb E[\min(c,z)\,\mathbf1_{\{c<z+s\delta\}}].
+$$
+
+[`Finset.DeficitBound.le_mean_add_sqrt`](../../FTQCLean/ForMathlib/Probability/ThresholdDeficit.lean) applies Jensen. If $R>0$, $R^2\ge2\alpha T$, $a\ge0$ and $a+j(R+s\delta)\le T+s\delta$, `Finset.DeficitBound.pow_mul_tail_le` gives $\Pr[c\le a]\le2^{-j}$. Larger protected dimensions can improve $\alpha$ by the input Hamming radius plus one when that ball has smaller volume than the protected dimension.
+
+The proof uses a coherent filter $f(F)=(z-c(F))_+$. The backward image of its output has Hamming energy at least its squared norm by [`QCode.Protects.variation`](../../FTQCLean/Quantum/Code/ProtectedVariation.lean). For each input site $i$ delete from $F$ the checks $D_i$ that fail to commute with its transported test. The [modified filter](../../FTQCLean/Quantum/Code/WeightedChecks.lean) passes that test exactly. Thus [`QCode.CheckBand.variation`](../../FTQCLean/Quantum/Code/CheckVariation.lean) bounds the energy above by the mean of $\sum_i(f(F)-f(F\setminus D_i))^2$.
+
+A single additive score tight at $F$ controls **all** decreases. Each deletion block has size at most $s\delta$, and each check appears in at most $tw$ blocks. [`Finset.IsUnitXOS.sum_sq_decrease_le`](../../FTQCLean/ForMathlib/Probability/BlockDeletion.lean) gives the required bound for the capped cost. Compare [Vondrák, Lemma 2.2](https://arxiv.org/pdf/1005.2791) for single-coordinate deletions. No independence of the measured checks is assumed.
+
+For the total defect count [`StabCode.IsGeneratedBy.barrier_le_energy_sqrt`](../../FTQCLean/Stabilizer/Hilbert/BarrierDeficit.lean) gives $b+1\le 2E+2\sqrt{\alpha E}+\delta\lfloor s/2\rfloor$. The first pulse test follows with $s=t=2^h$.
+
 ## A probability bound without a count of the accepted syndromes
 
 Let $s,t\ge1$ denote the forward and backward spreads, bounding how much the preparing unitary and its inverse multiply operator weight. The pulse model has $s=t=2^h$. Set $D=1+s\delta\max(tw-1,0)$ and $N=\min(m,tn)$. Suppose $Q_A$ protects at least two dimensions against weight $s\ell$. Write $P_A$ for its probability on the data register. If $A$ lies in a window of radius $a$, the following bounds hold simultaneously.
@@ -123,13 +146,7 @@ $$
  x(1-\exp(-c))\le c\,\mathbb E X.
 $$
 
-[`Finset.mean_ge_of_exponential_tails`](../../FTQCLean/ForMathlib/Probability/ExponentialDeficit.lean) peels off the first unit of cost and uses convexity for the last fraction. Equality holds at $x=c$ for a binary cost with probability $\exp(-c)$ at zero. Taking $c=11/6\ge\ln6+4/160$ gives [`StabCode.IsGeneratedBy.sparse_barrier_energy` and `StabCode.IsGeneratedBy.sparse_barrier_ball_energy`](../../FTQCLean/Stabilizer/Hilbert/SparseBarrier.lean),
-
-$$
- L\le352D E,\qquad L\le1408D (E+R)
-$$
-
-for the two input models respectively. Taking $L=\lfloor(2\lfloor b/\delta\rfloor+1)/s\rfloor$ gives the first pulse test.
+[`Finset.mean_ge_of_exponential_tails`](../../FTQCLean/ForMathlib/Probability/ExponentialDeficit.lean) peels off the first unit of cost and uses convexity for the last fraction. Equality holds at $x=c$ for a binary cost with probability $\exp(-c)$ at zero. Taking $c=11/6\ge\ln6+4/160$ gives $L\le1408D(E+R)$ for coherent inputs by [`StabCode.IsGeneratedBy.sparse_barrier_ball_energy`](../../FTQCLean/Stabilizer/Hilbert/SparseBarrier.lean). Taking $L=\lfloor(2\lfloor b/\delta\rfloor+1)/s\rfloor$ gives the coherent-input pulse test. The basis-input tail is `StabCode.IsGeneratedBy.sparse_barrier_mass`.
 
 Summing the Gaussian column over deficits from height $b$ gives [`StabCode.IsGeneratedBy.barrier_energy`](../../FTQCLean/Stabilizer/Hilbert/BarrierEnergy.lean), the second pulse test at general spread. For coherent input, `StabCode.IsGeneratedBy.barrier_ball_energy` replaces $1+\sqrt{8\pi N}/2$ by $j+1+\sqrt{16\pi N}/2$ for any natural $j$ paying $2^{6R}\le\exp(j^2/(16N))$.
 

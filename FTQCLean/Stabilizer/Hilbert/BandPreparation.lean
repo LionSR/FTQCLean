@@ -51,7 +51,8 @@ theorem IsGeneratedBy.syndrome_checkBand (hG : S.IsGeneratedBy G)
 
 variable [Fintype η] [DecidableEq η] {U : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ}
 
-private theorem data_band (hG : S.IsGeneratedBy G) (A : Finset (κ → F2)) (z : κ → F2)
+/-- Lift the complete check data to a register with discarded workspace. -/
+theorem IsGeneratedBy.data_checkBand (hG : S.IsGeneratedBy G) (A : Finset (κ → F2)) (z : κ → F2)
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) :
     ∃ (P : QCode.JointTests κ (ι ⊕ η → F2)) (T : κ → Finset (ι ⊕ η)),
       ((syndromeBand G A).withWorkspace η).CheckBand P A
@@ -78,7 +79,7 @@ theorem IsGeneratedBy.exp_mul_band_mass (hG : S.IsGeneratedBy G)
       6 ^ b := by
   classical
   intro D
-  obtain ⟨P, T, hB, hs, hw', hδ'⟩ := data_band (η := η) hG A z hw hδ
+  obtain ⟨P, T, hB, hs, hw', hδ'⟩ := IsGeneratedBy.data_checkBand (η := η) hG A z hw hδ
   have ht := hB.exp_mul_prepared_le T hs hw' hδ' h (a := 5 / 6) (q := 2) (by norm_num)
     (by norm_num) (by norm_num) hb hp.withWorkspace hk (fun E he _ hu => hu E he) x
   rw [QCode.projMatrix_withWorkspace, show (1 - (5 : ℝ) / 6)⁻¹ = 6 by norm_num] at ht
@@ -100,7 +101,7 @@ theorem IsGeneratedBy.exp_mul_ball_band_mass (hG : S.IsGeneratedBy G)
       6 ^ b * 2 ^ (3 * r) * ‖ψ‖ ^ 2 := by
   classical
   intro D
-  obtain ⟨P, T, hB, hs, hw', hδ'⟩ := data_band (η := η) hG A z hw hδ
+  obtain ⟨P, T, hB, hs, hw', hδ'⟩ := IsGeneratedBy.data_checkBand (η := η) hG A z hw hδ
   have ht := hB.exp_mul_ball_le T hs hw' hδ' h (a := 5 / 6) (q := 2) (by norm_num)
     (by norm_num) (by norm_num) hb hp.withWorkspace hk (fun E he _ hu => hu E he) x ψ hψ
   rw [QCode.projMatrix_withWorkspace, show (1 - (5 : ℝ) / 6)⁻¹ = 6 by norm_num] at ht

@@ -5,15 +5,16 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Stabilizer.Hilbert.SparseBarrier
+import FTQCLean.Stabilizer.Hilbert.BarrierDeficit
 
 /-!
 # Pulse depth for sparse checks with sublinear barriers
 
 Write `b` for any height through which at least one logical pair
 survives. For bounded degree and weight and a bounded expected number
-of violated checks, at least `(log₂(b+1))/3 - O(1)` matching pulses
-are required. This also holds with a bounded radius of coherent input
-errors and arbitrary discarded atoms.
+of violated checks, at least `log₂(b+1) - O(1)` matching pulses
+are required. This permits arbitrary discarded atoms. A separate
+bound handles a bounded radius of coherent input errors.
 -/
 
 open Matrix Finset Pauli
@@ -56,11 +57,19 @@ theorem Preparation.depth_of_sparse_barrier (prep : Preparation h U)
     (hG : S.IsGeneratedBy G) (hw : ∀ j, (G j).weight ≤ w)
     (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
     (hk : 0 < S.barrierQubits G b) (x : ι ⊕ η → F2) (z : κ → F2) :
-    let B := max 1 (4 ^ h * w * δ)
     let E := checkEnergy (fun j => GenPauli.inl (G j)) (QCode.prepared U x) z
-    2 * ((b : ℝ) + 1) ≤ δ * (2 : ℝ) ^ h * (1 + 352 * B * E) :=
-  height_bound (hG.degree_pos_of_barrier hδ hk) (by norm_num) (checkEnergy_nonneg _ _ _)
-    fun _ hL => (hG.sparse_barrier_energy hw hδ hk prep.spread (by positivity) hL x z).1
+    (b : ℝ) + 1 ≤ 2 * E + (2 : ℝ) ^ h * (δ / 2 + 2 * Real.sqrt (δ * w * E)) := by
+  intro E
+  have he := hG.barrier_le_energy_sqrt hw hδ hk prep.spread x z
+  have hs : (((2 ^ h / 2 : ℕ) : ℝ)) ≤ (2 : ℝ) ^ h / 2 := by
+    rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 2)]
+    exact_mod_cast Nat.div_mul_le_self (2 ^ h) 2
+  have hh : (↑(2 ^ h * δ) * ↑(2 ^ h * w) * E : ℝ) = ((2 : ℝ) ^ h) ^ 2 * (δ * w * E) := by
+    push_cast
+    ring
+  refine le_trans he ?_
+  rw [hh, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity), Nat.cast_mul]
+  linarith only [mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg (α := ℝ) δ)]
 
 /-- **Coherent input errors.** The radius is charged alongside the
 mean energy. The workspace size does not enter. -/

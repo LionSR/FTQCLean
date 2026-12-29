@@ -1085,6 +1085,8 @@ import FTQCLean.ForMathlib.Probability.LocalConcentration
 import FTQCLean.ForMathlib.Probability.LocalLowerTail
 import FTQCLean.ForMathlib.Probability.GaussianDeficit
 import FTQCLean.ForMathlib.Probability.ExponentialDeficit
+import FTQCLean.ForMathlib.Probability.BlockDeletion
+import FTQCLean.ForMathlib.Probability.ThresholdDeficit
 import FTQCLean.ForMathlib.Probability.ColoredMoment
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.LocalEntropy
@@ -1161,6 +1163,9 @@ import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
 import FTQCLean.Quantum.Code.CommutingChecks
 import FTQCLean.Quantum.Code.CheckBand
+import FTQCLean.Quantum.Code.WeightedChecks
+import FTQCLean.Quantum.Code.CheckVariation
+import FTQCLean.Quantum.Code.CheckThreshold
 import FTQCLean.Quantum.Code.CompatibleTests
 import FTQCLean.Quantum.Code.BandComparison
 import FTQCLean.Quantum.Code.CompressedMoment
@@ -1177,6 +1182,7 @@ import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.LogicalDimension
 import FTQCLean.Quantum.Code.ErrorSpan
 import FTQCLean.Quantum.Code.LocalCommutant
+import FTQCLean.Quantum.Code.ProtectedVariation
 import FTQCLean.Quantum.Code.NoiseBall
 import FTQCLean.Quantum.Code.NoiseConverse
 import FTQCLean.Quantum.Code.ProtectedSubcode
@@ -1347,6 +1353,7 @@ import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
+import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
 import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
@@ -1361,6 +1368,7 @@ import FTQCLean.Stabilizer.Hilbert.PeriodProtection
 import FTQCLean.Stabilizer.Hilbert.BarrierBand
 import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
+import FTQCLean.Stabilizer.Hilbert.BarrierDeficit
 import FTQCLean.Stabilizer.Hilbert.SparseBarrier
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
