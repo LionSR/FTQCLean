@@ -158,6 +158,8 @@ import FTQCLean.Classical.MassFormula
 import FTQCLean.Classical.SelfDualGV
 import FTQCLean.Classical.Bonisoli
 import FTQCLean.Classical.ConstantWeight
+import FTQCLean.Classical.QuaternaryTail
+import FTQCLean.Classical.QuaternaryBalance
 import FTQCLean.Classical.Z4Gray
 import FTQCLean.Classical.QaryLloyd
 import FTQCLean.Classical.Vasilev
@@ -817,6 +819,12 @@ import FTQCLean.FT.Readout.PipelineCost
 import FTQCLean.FT.Readout.PairClock
 import FTQCLean.FT.Readout.LateSigns
 import FTQCLean.FT.Readout.BalancedCost
+import FTQCLean.FT.Readout.DirectPlan
+import FTQCLean.FT.Readout.DepthUpper
+import FTQCLean.FT.Readout.DepthLower
+import FTQCLean.FT.Readout.DepthOptimum
+import FTQCLean.FT.Readout.FullWidth
+import FTQCLean.FT.Readout.ReadoutScaling
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1853,9 +1861,15 @@ import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckBudget
+import FTQCLean.Stabilizer.CheckRealization
+import FTQCLean.Stabilizer.PasteColumns
+import FTQCLean.Stabilizer.ShortSpreads
+import FTQCLean.Stabilizer.PackedColumns
+import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
 import FTQCLean.Stabilizer.LightBasis
 import FTQCLean.Stabilizer.CheckEntropy
+import FTQCLean.Stabilizer.PartialCost
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere

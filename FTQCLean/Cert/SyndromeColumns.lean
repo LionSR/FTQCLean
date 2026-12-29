@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.BitPrimitives
-import FTQCLean.Stabilizer.CheckBudget
+import FTQCLean.Stabilizer.CheckRealization
 
 /-!
 # Certificates for distance-three check matrices
@@ -191,20 +191,7 @@ theorem exists_matrix_code (h : check r L = true) :
       S.IsGeneratedBy M ∧ S.DistGE 3 ∧ ¬ S.IsDegenerateFor 1 ∧
       ∀ j, (M j).toSymp = matrix r L j := by
   obtain ⟨hsep, horth⟩ := check_sound h
-  obtain ⟨S, M, hM, hm⟩ := exists_generated horth
-  have hS : S.hat = Submodule.span F2 (Set.range (matrix r L)) := by
-    rw [hM.hat_eq, funext hm]
-  have hp := separate_iff.mp hsep
-  rw [← hS] at hp
-  refine ⟨S, M, hM, StabCode.distGE_iff_symp.mpr ?_, ?_, hm⟩
-  · intro v hv hw
-    rw [hp v hv hw]
-    exact S.hat.zero_mem
-  · intro hd
-    obtain ⟨i, hi, hit, hcount⟩ := StabCode.isDegenerateFor_iff_exists_weightCount_pos.mp hd
-    obtain ⟨v, hv, rfl⟩ := StabCode.weightCount_pos_iff.mp hcount
-    rw [hp v (S.hat_le_dual hv) (by omega), Symp.weight_zero] at hi
-    omega
+  exact hsep.realize horth
 
 /-- **Soundness, including measurement cost.** The table produces a
 genuine stabilizer on the given sites, with pure distance at least
