@@ -92,9 +92,11 @@ qubit-controlled `V` on `ℂ^d`, the Choi vector has Schmidt coefficients `(1 ±
 is positive whenever `tr V ≠ 0`; this note checks only `V = diag(1, 1, −1)`. Whether the SUM gate
 satisfies Theorem 5 was not checked here.
 
-Status: proved in Lean in `FTQCLean/Quantum/GateRobustness.lean`
-(`stateRob_lt_globalRob_eq_sepRob`): `R(ρ(U)) ≤ 379/400`, `R(ρ(U)) < R_g(U)`, `R_g(U) = 1`,
-`R_s(U) = 1`. The witness has exact integer entries (`16 W = Γ(3qq†)`), and the upper bounds
-are explicit four-term product decompositions. Not proved in Lean: the exact value
-`R(ρ(U)) = 2√2/3` (Vidal–Tarrach formula, HN eq. (41)), and HN's Theorems 1–3, which are used
-as the definitions of the Choi states of trace-preserving (separable) operations.
+Status: proved in Lean in `FTQCLean/Quantum/GateRobustness.lean`:
+`GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)` via
+exact integer witness `16 W = Γ(3qq†)` and four-term product decompositions) and
+`GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
+(`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` via the exact Schmidt-basis four-product decomposition
+and partial-transpose spectral witness `W_opt = Γ(|v_-⟩⟨v_-|) = ½(P₃ − |w_+⟩⟨w_+|)`). Not proved
+in Lean: the general Vidal–Tarrach formula for arbitrary pure states, and HN's Theorems 1–3, which
+are used as the definitions of the Choi states of trace-preserving (separable) operations.

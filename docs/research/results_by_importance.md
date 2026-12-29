@@ -93,15 +93,20 @@ and none of this has been refereed.
    does not characterize.
 
 0e. **Harrow–Nielsen's gate robustnesses are not determined by the Choi state: both (73) and (74)
-   are strict.** `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (Quantum/GateRobustness, 588
+   are strict, with exact Choi-state robustness `R(ρ(U)) = 2√2/3`.** `GateRobustness.stateRob_eq`
+   and `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob` (Quantum/GateRobustness, 1,243
    lines): Harrow–Nielsen (quant-ph/0301108, §V.B) prove `R(ρ(E)) ≤ R_s(E)` (73) and
    `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and "suspect that the answer is,
    in general, 'no', in both cases"; for two qubits equality holds (their Theorem 5). For the
-   qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled `diag(1, 1, −1)`), in Lean:
-   `R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`; on paper `R(ρ(U)) = 2√2/3` by Vidal–Tarrach. Lower
-   bound: an integer decomposable witness `W`, nonnegative on separable states and at most 16 on
-   Choi states of trace-preserving maps, with `tr(W ρ(U)) = −16`; upper bounds: explicit
-   four-product decompositions. Trace preservation and separability of operations enter through
+   qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled `diag(1, 1, −1)`), proved in Lean:
+   `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` (alongside the rational certificate
+   `GateRobustness.stateRob_lt_globalRob_eq_sepRob`). Exact Choi-state upper bound: four-product
+   decomposition on the Schmidt basis `|ψ(U)⟩ = √(2/3)|g⟩|e⟩ + √(1/3)|h⟩|f⟩`
+   (`GateRobustness.stateRob_le_exact`); exact lower bound: partial-transpose spectral witness
+   `W_opt = Γ(|v_-⟩⟨v_-|) = ½(P₃ − |w_+⟩⟨w_+|)` (`GateRobustness.le_stateRob_exact`). Global/separable
+   lower bound: an integer decomposable witness `W`, nonnegative on separable states and at most
+   16 on Choi states of trace-preserving maps, with `tr(W ρ(U)) = −16`; upper bound: explicit
+   four-product decomposition. Trace preservation and separability of operations enter through
    HN's Theorems 2–3 (Choi characterizations), used as definitions. Paper and refereeing:
    `hn_gate_robustness.md`, `referee_hn_robustness.md` (for a qubit-controlled `V`, the gap closes
    exactly when `tr V = 0`). Harrow–Lowe (arXiv:2403.01018) relax to Choi states without settling
