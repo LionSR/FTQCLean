@@ -177,14 +177,14 @@ end Reads
 variable [Fintype ι] [Fintype β] (S : StabCode ι)
 
 /-- **Transferring the moment bound.** The number of logical Pauli bits
-need not be a sum of local terms. Its centered lower-tail moment is at
-most that of twice the number of lost sites. -/
-theorem inverseClasses_le_card_moment (hm : Monotone loss)
-    (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1) {t : ℝ} (ht : t ≤ log 2) :
-    inverseClasses loss S (faultWeight p) ≤
-      exp (-t * (meanLogical loss S (faultWeight p) -
+need not be a sum of local terms. Both centered tails are bounded by
+those of twice the number of lost sites. -/
+theorem logical_moment_le_card_moment (hm : Monotone loss)
+    (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1) (t : ℝ) :
+    (∑ A, faultWeight p A * exp (t * S.logicalCount (loss A))) ≤
+      exp (t * (meanLogical loss S (faultWeight p) -
         2 * ∑ A, faultWeight p A * (loss A).card)) *
-      ∑ A, faultWeight p A * exp (-(2 * t) * (loss A).card) := by
+      ∑ A, faultWeight p A * exp ((2 * t) * (loss A).card) := by
   let f (A) : ℝ := S.logicalCount (loss A)
   let g (A) : ℝ := 2 * (loss A).card
   have hf : Monotone f := fun _ _ h => Nat.cast_le.2 (S.logicalCount_mono (hm h))
@@ -198,14 +198,37 @@ theorem inverseClasses_le_card_moment (hm : Monotone loss)
       simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sub hc]
         using Nat.cast_le (α := ℝ) |>.2 hs
     linarith only [h₀]
-  have h := centered_le hp hp' hf hg (-t)
+  have h := centered_le hp hp' hf hg t
   simp only [g, mul_left_comm (faultWeight p _) (2 : ℝ), ← mul_sum,
-    ← mul_assoc (-t) (2 : ℝ), show -t * 2 = -(2 * t) by ring] at h
-  exact (inverseClasses_le_laplace loss S (faultWeight_nonneg hp hp') ht).trans h
+    ← mul_assoc t (2 : ℝ), mul_comm t (2 : ℝ)] at h
+  exact h
+
+/-- The lower-tail comparison bounds the mean inverse class count. -/
+theorem inverseClasses_le_card_moment (hm : Monotone loss)
+    (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1) {t : ℝ} (ht : t ≤ log 2) :
+    inverseClasses loss S (faultWeight p) ≤
+      exp (-t * (meanLogical loss S (faultWeight p) -
+        2 * ∑ A, faultWeight p A * (loss A).card)) *
+      ∑ A, faultWeight p A * exp (-(2 * t) * (loss A).card) := by
+  refine (inverseClasses_le_laplace loss S (faultWeight_nonneg hp hp') ht).trans ?_
+  simpa only [mul_neg] using logical_moment_le_card_moment S hm hp hp' (-t)
 
 namespace Reads
 
 variable [DecidableEq ι] (h : Reads loss H b)
+
+omit [DecidableEq ι] in
+include h in
+/-- A two-sided quadratic bound for logical leakage. No pairing is needed. -/
+theorem logical_moment_le (hm : Monotone loss)
+    (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1) (t : ℝ) :
+    (∑ A, faultWeight p A * exp (t * S.logicalCount (loss A))) ≤
+      exp (t * meanLogical loss S (faultWeight p) + t ^ 2 / 2 * ∑ i, b i) := by
+  refine (logical_moment_le_card_moment S hm hp hp' t).trans ?_
+  refine (mul_le_mul_of_nonneg_left (h.card_moment_le hp hp' (2 * t)) (exp_pos _).le).trans_eq ?_
+  rw [← exp_add]
+  congr 1
+  ring
 
 include h in
 /-- A variance-sensitive exponent for every monotone paired law. -/

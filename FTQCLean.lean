@@ -948,6 +948,7 @@ import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.OptimalDecoder
 import FTQCLean.FT.Erasure.RandomFidelity
 import FTQCLean.FT.Erasure.ReadChannel
+import FTQCLean.FT.Erasure.RestrictionFidelity
 import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
