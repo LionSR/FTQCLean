@@ -229,11 +229,12 @@ theorem card_le_activeWidth (ι η : Type*) [Fintype ι] [Fintype η] (ht : 0 < 
 /-- The backward support of the whole logical algebra on the data
 can be chosen simultaneously. Its size is bounded both by total
 input width and by backward spread times data width. -/
-theorem Spread.data_support (h : Spread W s t) (Q : QCode (ι → X)) :
+theorem Spread.data_support (h : Spread W s t) (Q : QCode (ι → X))
+    (L : Set (Matrix (ι → X) (ι → X) ℂ)) :
     ∃ V : Finset (ι ⊕ η),
       V.card ≤ activeWidth ι η t ∧
       (Wᴴ * (Q.withWorkspace η).projMatrix * W).IsSupportedOn V ∧
-      ∀ B ∈ Q.dataActions η, (Wᴴ * B * W).IsSupportedOn V := by
+      ∀ B ∈ dataOp η '' L, (Wᴴ * B * W).IsSupportedOn V := by
   let S : Finset (ι ⊕ η) := univ.image Sum.inl
   obtain ⟨V, hv, hs⟩ := h.backward_support S
   have he (B : Matrix (ι → X) (ι → X) ℂ) :
@@ -250,18 +251,30 @@ theorem Spread.data_support (h : Spread W s t) (Q : QCode (ι → X)) :
 /-- **Polynomial preparation bound with discarded workspace.**
 For `n` data sites, length `t n` suffices, even if the number of
 workspace inputs is much larger. -/
+theorem LogicalDimensionGE.mul_dataOp_le_filter (hL : Q.LogicalDimensionGE L K)
+    (h : Spread W s t)
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * ℓ → ∀ B ∈ L,
+      Commute B (Q.projMatrix * E * Q.projMatrix))
+    (hvol : hammingBallCard (Fintype.card X) (activeWidth ι η t) b < K)
+    (F : Polynomial.HammingFilter (activeWidth ι η t) b r ℓ a c) (x : ι ⊕ η → X)
+    (ψ : EuclideanSpace ℂ (ι ⊕ η → X)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ r) :
+    a * ‖toEuclideanLin (dataOp η Q.projMatrix) (toEuclideanLin W ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2 := by
+  obtain ⟨V, hv, hq, ha⟩ := h.data_support Q L
+  rw [← projMatrix_withWorkspace]
+  exact hL.withWorkspace.mul_projector_le_filter h hq ha
+    hv hvol (commute_dataOp_compress hd) F x ψ
+    (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
+
+/-- Specialization to a data code with ordinary distance. -/
 theorem DistGE.mul_dataOp_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread W s t)
     (hvol : hammingBallCard (Fintype.card X) (activeWidth ι η t) b < finrank ℂ Q)
     (F : Polynomial.HammingFilter (activeWidth ι η t) b r ℓ a c) (x : ι ⊕ η → X)
     (ψ : EuclideanSpace ℂ (ι ⊕ η → X)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ r) :
-    a * ‖toEuclideanLin (dataOp η Q.projMatrix) (toEuclideanLin W ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2 := by
-  obtain ⟨V, hv, hq, ha⟩ := h.data_support Q
-  rw [← projMatrix_withWorkspace]
-  exact Q.logicalDimensionGE_withWorkspace.mul_projector_le_filter h hq ha
-    hv hvol hd.commute_withWorkspace F x ψ
-    (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
+    a * ‖toEuclideanLin (dataOp η Q.projMatrix) (toEuclideanLin W ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2 :=
+  Q.logicalDimensionGE_self.mul_dataOp_le_filter h hd.commute_logical hvol F x ψ hψ
 
-private theorem single_input (B : Matrix (ι → X) (ι → X) ℂ) (x : ι → X)
+/-- A homogeneous radius-zero estimate applied to one prepared basis input. -/
+theorem prepared_le_of_radius_zero (B : Matrix (ι → X) (ι → X) ℂ) (x : ι → X)
     (hh : ∀ ψ : EuclideanSpace ℂ (ι → X), (∀ y, ψ y ≠ 0 → hammingDist x y ≤ 0) →
       a * ‖toEuclideanLin B (toEuclideanLin U ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2) :
     a * ‖toEuclideanLin B (prepared U x)‖ ^ 2 ≤ c := by
@@ -280,13 +293,13 @@ theorem DistGE.mul_prepared_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread 
     (hvol : hammingBallCard (Fintype.card X) (Fintype.card ι) b < finrank ℂ Q)
     (F : Polynomial.HammingFilter (Fintype.card ι) b 0 ℓ a c) (x : ι → X) :
     a * ‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2 ≤ c :=
-  single_input _ x (hd.mul_projector_le_filter h hvol F x)
+  prepared_le_of_radius_zero _ x (hd.mul_projector_le_filter h hvol F x)
 
 /-- The same single-input bound when only the data register is tested. -/
 theorem DistGE.mul_prepared_dataOp_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread W s t)
     (hvol : hammingBallCard (Fintype.card X) (activeWidth ι η t) b < finrank ℂ Q)
     (F : Polynomial.HammingFilter (activeWidth ι η t) b 0 ℓ a c) (x : ι ⊕ η → X) :
     a * ‖toEuclideanLin (dataOp η Q.projMatrix) (prepared W x)‖ ^ 2 ≤ c :=
-  single_input _ x (hd.mul_dataOp_le_filter h hvol F x)
+  prepared_le_of_radius_zero _ x (hd.mul_dataOp_le_filter h hvol F x)
 
 end QCode

@@ -69,6 +69,38 @@ theorem DistGE.exp_mul_prepared_le (hd : Q.DistGE (d + 1)) (h : Spread U s t)
   have hd' := hd.mono (Nat.succ_le_succ (Nat.mul_div_le d s))
   exact hd'.mul_prepared_le_filter h (by rw [hammingBallCard_zero]; exact hk) F x
 
+variable {K : ℕ} {L : Set (Matrix (ι → X) (ι → X) ℂ)}
+
+/-- The distance exponent only needs protected logical actions.
+It is valid for a direct sum of sectors whose local transitions
+respect those actions. -/
+theorem LogicalDimensionGE.exp_mul_prepared_dataOp_le (hL : Q.LogicalDimensionGE L K)
+    (h : Spread W s t) (hk : 2 ≤ K)
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * ℓ → ∀ B ∈ L,
+      Commute B (Q.projMatrix * E * Q.projMatrix))
+    (hn : 1 < activeWidth ι η t) (hl : ℓ ≤ activeWidth ι η t) (x : ι ⊕ η → X) :
+    Real.exp ((ℓ : ℝ) ^ 2 / (8 * (activeWidth ι η t : ℝ))) *
+      ‖toEuclideanLin (dataOp η Q.projMatrix) (prepared W x)‖ ^ 2 ≤ 1 := by
+  obtain ⟨F⟩ := quadratic (b := 0) hn hl
+  exact prepared_le_of_radius_zero _ x
+    (hL.mul_dataOp_le_filter h hd (by rw [hammingBallCard_zero]; exact hk) F x)
+
+/-- Protected logical actions suffice for the coherent ball version
+as well, with six bits charged per input error. -/
+theorem LogicalDimensionGE.exp_mul_ball_dataOp_le (hL : Q.LogicalDimensionGE L K)
+    (h : Spread W s t) (hk : 2 ≤ K)
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * ℓ → ∀ B ∈ L,
+      Commute B (Q.projMatrix * E * Q.projMatrix))
+    (hn : 1 < activeWidth ι η t) (hl : ℓ ≤ activeWidth ι η t) (x : ι ⊕ η → X)
+    (ψ : EuclideanSpace ℂ (ι ⊕ η → X)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ r) :
+    Real.exp ((ℓ : ℝ) ^ 2 / (16 * (activeWidth ι η t : ℝ))) *
+      ‖toEuclideanLin (dataOp η Q.projMatrix) (toEuclideanLin W ψ)‖ ^ 2 ≤
+        2 ^ (6 * r) * ‖ψ‖ ^ 2 := by
+  obtain ⟨V, hv, hq, ha⟩ := h.data_support Q L
+  rw [← projMatrix_withWorkspace]
+  exact hL.withWorkspace.exp_mul_ball_le h hq ha hk (commute_dataOp_compress hd) hv hn hl x ψ
+    (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
+
 /-- **Quadratic distance exponent with arbitrary discarded workspace.**
 Only the backward cone of the data contributes to the length. -/
 theorem DistGE.exp_mul_prepared_dataOp_le (hd : Q.DistGE (d + 1)) (h : Spread W s t)
@@ -78,9 +110,8 @@ theorem DistGE.exp_mul_prepared_dataOp_le (hd : Q.DistGE (d + 1)) (h : Spread W 
   have hn := (two_mul_add_one_le_card_of_distGE hk hd).trans
     (card_le_activeWidth ι η ht)
   have hℓ := Nat.div_le_self d s
-  obtain ⟨F⟩ := quadratic (b := 0) (N := activeWidth ι η t) (ℓ := d / s) (by omega) (by omega)
-  have hd' := hd.mono (Nat.succ_le_succ (Nat.mul_div_le d s))
-  exact hd'.mul_prepared_dataOp_le_filter h (by rw [hammingBallCard_zero]; exact hk) F x
+  exact Q.logicalDimensionGE_self.exp_mul_prepared_dataOp_le h hk
+    (hd.mono (Nat.succ_le_succ (Nat.mul_div_le d s))).commute_logical (by omega) (by omega) x
 
 /-- **Arbitrary coherent ball, even at dimension two.** Every allowed
 input error costs at most six bits of the quadratic exponent. There
@@ -109,10 +140,7 @@ theorem DistGE.exp_mul_ball_dataOp_le (hd : Q.DistGE (d + 1)) (h : Spread W s t)
         2 ^ (6 * r) * ‖ψ‖ ^ 2 := by
   have hn := (two_mul_add_one_le_card_of_distGE hk hd).trans (card_le_activeWidth ι η ht)
   have hd' := hd.mono (Nat.succ_le_succ (Nat.mul_div_le d s))
-  obtain ⟨V, hv, hq, ha⟩ := h.data_support Q
-  rw [← projMatrix_withWorkspace]
-  exact Q.logicalDimensionGE_withWorkspace.exp_mul_ball_le h hq ha hk hd'.commute_withWorkspace
-    hv (by omega) ((Nat.div_le_self d s).trans (by omega)) x ψ
-    (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
+  exact Q.logicalDimensionGE_self.exp_mul_ball_dataOp_le h hk hd'.commute_logical
+    (by omega) ((Nat.div_le_self d s).trans (by omega)) x ψ hψ
 
 end QCode

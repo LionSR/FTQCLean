@@ -1322,6 +1322,7 @@ import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
+import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
