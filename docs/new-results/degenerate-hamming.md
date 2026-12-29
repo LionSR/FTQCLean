@@ -13,9 +13,10 @@ prove both forms.
 
 [Nemec and Tansuwannont](https://arxiv.org/abs/2306.00048),
 Corollary 1, equation (18), give this result for $n\ge N(t)$ and ask
-about all lengths at $t>1$. The library already checked $t=2$ up to
-$n=59$ with individual shadow certificates. The general proof does
-not use those certificates.
+about all lengths at $t>1$. An independent [packing argument](../../FTQCLean/Stabilizer/DegenerateHammingAll.lean)
+covers all lengths at $t=1,2$ and sufficiently large lengths at every
+fixed radius. It uses shadow certificates through $n=59$ at $t=2$.
+The general proof below avoids that enumeration.
 
 ## What makes the bound stronger
 
