@@ -33,6 +33,12 @@ omit [Fintype X] [Fintype ι] [DecidableEq ι] in
 theorem hammingOn_le (A : Finset ι) (x y : ι → X) : hammingOn A x y ≤ A.card :=
   hammingDist_le_card_fintype.trans_eq (Fintype.card_coe A)
 
+omit [Fintype X] [DecidableEq ι] in
+@[simp] theorem hammingOn_univ (x y : ι → X) :
+    hammingOn univ x y = hammingDist x y := by
+  unfold hammingOn hammingDist
+  exact Finset.card_equiv (Equiv.subtypeUnivEquiv (fun i : ι => mem_univ i)) fun i => by simp
+
 private theorem diagonal_hammingOn_mem (A : Finset ι) (x : ι → X) :
     diagonal (fun y => (hammingOn A x y : ℂ)) ∈ siteErrors (fun _ => X) 1 := by
   have he : diagonal (fun y => (hammingOn A x y : ℂ)) =

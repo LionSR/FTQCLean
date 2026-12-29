@@ -1012,6 +1012,7 @@ import FTQCLean.ForMathlib.Coding.ChebyshevFilter
 import FTQCLean.ForMathlib.Coding.ExtremalWeights
 import FTQCLean.ForMathlib.Coding.DiscreteFilter
 import FTQCLean.ForMathlib.Coding.QuadraticFilter
+import FTQCLean.ForMathlib.Coding.ExponentialFilter
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Coding.KraftConverse
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
@@ -1169,6 +1170,7 @@ import FTQCLean.Quantum.Code.ChebyshevCode
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
+import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
@@ -1480,6 +1482,7 @@ import FTQCLean.FT.Assumptions.UnitalQubitClassification
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.ForMathlib.Algebra.EndpointInterpolation
 import FTQCLean.ForMathlib.Algebra.SpacedNodes
+import FTQCLean.ForMathlib.Algebra.GridExtrapolation
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold

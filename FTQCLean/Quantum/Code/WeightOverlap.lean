@@ -80,12 +80,9 @@ theorem DistGE.basisOverlap_mul_le (hd : Q.DistGE d) (x : ι → X)
     (v : (ι → X) → ℂ) (hv : v ∈ Q) (hp : 0 < Q.basisOverlap x) :
     Q.basisOverlap x * p.eval 0 * (∑ y, Complex.normSq (v y)) ≤
       ∑ y, Complex.normSq (v y) * p.eval (hammingDist x y : ℝ) := by
-  have hh (y : ι → X) : hammingOn univ x y = hammingDist x y := by
-    unfold hammingOn hammingDist
-    exact Finset.card_equiv (Equiv.subtypeUnivEquiv (fun i : ι => mem_univ i)) fun i => by simp
   have hm := distGE_succ_iff_siteErrors_le.mp (hd.mono hdeg)
     (diagonal_hammingOn_eval_mem univ x p)
-  simp only [hh] at hm
+  simp only [hammingOn_univ] at hm
   simpa using basisOverlap_mul_le_of_diagonal x
     (fun y => p.eval (hammingDist x y : ℝ)) hm hf v hv hp
 
