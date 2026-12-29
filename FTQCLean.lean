@@ -28,6 +28,7 @@ import FTQCLean.Binary.TriangleDensity
 import FTQCLean.Binary.TriangleCounting
 import FTQCLean.Binary.TriangleRemoval
 import FTQCLean.Binary.WeightFloor
+import FTQCLean.Binary.SavingBounds
 import FTQCLean.Binary.GramGap
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
@@ -915,6 +916,10 @@ import FTQCLean.FT.Readout.SevenPeak
 import FTQCLean.FT.Readout.AllDeadlines
 import FTQCLean.FT.Readout.FirstClock
 import FTQCLean.FT.Readout.FiniteClocks
+import FTQCLean.FT.Readout.ClockScale
+import FTQCLean.FT.Readout.TightRow
+import FTQCLean.FT.Readout.TightSites
+import FTQCLean.FT.Readout.ExactClocks
 import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
