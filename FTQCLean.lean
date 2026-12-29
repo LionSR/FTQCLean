@@ -862,6 +862,9 @@ import FTQCLean.FT.Readout.ParallelBlocks
 import FTQCLean.FT.Readout.SharingClock
 import FTQCLean.FT.Readout.SharedBlock
 import FTQCLean.FT.Readout.SharedSizing
+import FTQCLean.FT.Readout.ClockPadding
+import FTQCLean.FT.Readout.ShortDeadline
+import FTQCLean.FT.Readout.ShortPrices
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps

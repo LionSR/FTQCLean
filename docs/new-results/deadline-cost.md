@@ -40,6 +40,10 @@ the following are checked in [tests/DeadlineCost.lean](../../tests/DeadlineCost.
 | 3,006 | 3,038,674 | 3,039,550 | 1001, 33, 5 |
 | 300 | 3,067,612 | 3,114,214 | 105 copies of 99, then 44 and 10 |
 
+[Sharing checks between squares](shared-checks.md) lowers the 300-layer
+upper bound at these same register sizes to **3,083,052**. It also
+determines the exact leading constants for short deadlines.
+
 The short deadline forces at least **28,062 additional gates** at every
 control budget of 31,248 or more. The longer schedule can also use as
 few as 1,003,118 physical sites, 3,118 controls and 3,011,420 gates.
