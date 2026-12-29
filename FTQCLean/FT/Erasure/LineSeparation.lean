@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Erasure.CoherentGain
+import FTQCLean.FT.Erasure.ParallelSeparation
 import FTQCLean.FT.Erasure.LineAdvantage
 
 /-!
@@ -85,6 +85,40 @@ theorem FiveSite.separation (hδ : 0 ≤ δ) (hδ' : δ < 2 / 49) :
   refine ⟨?_, (values (2 / 7)).1.trans h₁, (values (2 / 7)).2.trans h₂⟩
   exact strictLocal_clipped (p := 2 / 7) (δ := δ) (w := 2) 5
     (by norm_num) (by norm_num) hδ hδ1 hr
+
+set_option maxRecDepth 8192 in
+/-- **One fixed channel, all tensor powers.** The same spectral band
+works for entangled inputs across any number m of uses. Maximal mixing
+gives 5m/49 bits. The true channel optimum is at least 570m/84035 bits
+larger. See `PatternLoss.StrictLocal.outCohInfo_pi_lt` for the strict
+comparison in the original grouped input coordinates. -/
+theorem FiveSite.tensor_separation (m : ℕ) (hδ : 0 ≤ δ) (hδ' : δ < 2 / 49) :
+    let X := lost (clipped 5 2)
+    let u := faultWeight (fun _ : Fin (5 + (2 - 1)) => (2 / 7 : ℝ))
+    let Y := parallel (Fin m) X
+    let v := productWeight (Fin m) u
+    StrictLocal Y v δ ∧
+    inputInfo Y v (((2 : ℂ) ^ Fintype.card (Fin 5 × Fin m))⁻¹ • 1) =
+      m * (5 / 49 * log 2) ∧
+    m * ((5 / 49 + 570 / 84035) * log 2) ≤
+      Capacity.chanCohInfo ((channel (α := F2) X u).tensorPow m) := by
+  intro X u Y v
+  have hp : ∀ a, 0 ≤ u a := faultWeight_nonneg (fun _ => by norm_num) (fun _ => by norm_num)
+  have hu : ∑ a, u a = 1 := sum_faultWeight _
+  obtain ⟨_, h₁, h₂⟩ := FiveSite.separation hδ hδ'
+  have ht := inputInfo_uniform_parallel (Fin m) X hu
+  rw [Fintype.card_fin m, Fintype.card_fin 5] at ht
+  have hh := inputInfo_le_tensorPow X hp hu FiveSite.code m
+  refine ⟨?_, ht.trans (congrArg ((m : ℝ) * ·) h₁), ?_⟩
+  · have ho : SupportOdds X u (25 / 49) := by
+      rw [show (25 / 49 : ℝ) = (1 - 2 / 7) ^ 2 by norm_num]
+      exact clipped_odds (p := 2 / 7) (w := 2) 5 (by norm_num) (by norm_num) (by norm_num)
+    refine ho.strictLocal_parallel _ hp hu ⟨∅, ?_, lost_empty _⟩ (by norm_num) hδ
+      (by linarith only [hδ']) (by linarith only [hδ'])
+    unfold u
+    rw [faultWeight_eq_pow]
+    norm_num
+  exact le_trans (congrArg ((m : ℝ) * ·) h₂.symm).le hh
 
 /-- Strict local maximality on any finite open array. -/
 theorem strictLocal_window (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)

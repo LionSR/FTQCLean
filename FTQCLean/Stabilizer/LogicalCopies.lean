@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.LogicalCounting
+import FTQCLean.Stabilizer.ErasureRank
 import FTQCLean.Stabilizer.StabInterleavedConcatenation
 
 /-!
@@ -57,22 +57,30 @@ private theorem finrank_by_column (A : Finset (ι × κ))
       map_smul' := fun _ _ => funext fun _ => Subtype.ext (by funext i; cases i <;> rfl) }
   exact e.finrank_eq.trans (finrank_pi_fintype _)
 
-/-- The total number of independent erased logical Paulis is exactly the
-sum over columns. This is a pointwise identity for arbitrary erasures. -/
-theorem logicalCount_copies (S : StabCode ι) (A : Finset (ι × κ)) :
-    (S.copies κ).logicalCount A = ∑ k : κ, S.logicalCount {i | (i, k) ∈ A} := by
+/-- The dimension of stabilizers supported in a region is additive
+over copies, with arbitrary and possibly different losses. -/
+theorem stabilizerCount_copies (S : StabCode ι) (A : Finset (ι × κ)) :
+    (S.copies κ).stabilizerCount A = ∑ k : κ, S.stabilizerCount {i | (i, k) ∈ A} := by
   have hh (v : Symp (ι × κ) F2) :
       v ∈ (S.copies κ).hat ↔ ∀ k, slice v k ∈ S.hat := by
     have h := toSymp_mem_hat_copies_iff S κ (T := GenPauli.ofSymp v)
     rw [GenPauli.toSymp_ofSymp] at h
     exact h
+  exact finrank_by_column A _ _ hh
+
+/-- The total number of independent erased logical Paulis is exactly the
+sum over columns. This is a pointwise identity for arbitrary erasures. -/
+theorem logicalCount_copies (S : StabCode ι) (A : Finset (ι × κ)) :
+    (S.copies κ).logicalCount A = ∑ k : κ, S.logicalCount {i | (i, k) ∈ A} := by
   have hn (v : Symp (ι × κ) F2) :
       v ∈ Symp.dual (S.copies κ).hat ↔ ∀ k, slice v k ∈ Symp.dual S.hat := by
     have h := mem_normalizer_copies_iff S κ (T := GenPauli.ofSymp v)
     simp only [mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp] at h
     exact h
   unfold logicalCount
-  rw [finrank_by_column A _ _ hn, finrank_by_column A _ _ hh]
+  have h := S.stabilizerCount_copies A
+  unfold stabilizerCount at h
+  rw [finrank_by_column A _ _ hn, h]
   exact (sum_tsub_distrib univ fun k _ =>
     Submodule.finrank_mono (S.hat_inf_le_dual_inf {i | (i, k) ∈ A})).symm
 

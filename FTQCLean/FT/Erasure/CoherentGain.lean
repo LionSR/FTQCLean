@@ -117,12 +117,12 @@ theorem inputInfo_mixedState (hu : ∑ t, u t = 1) (S : StabCode ι) :
 
 section Channel
 
-variable {n : ℕ} (Y : Ω → Finset (Fin n)) (hp : ∀ t, 0 ≤ u t)
+variable (Y : Ω → Finset ι) (hp : ∀ t, 0 ≤ u t)
   {R : Type} [Fintype R] [DecidableEq R]
 
 include hp in
 /-- This identity holds for *every* purification, regardless of reference dimension. -/
-theorem outCohInfo_eq (ψ : (Fin n → F2) × R → ℂ)
+theorem outCohInfo_eq (ψ : (ι → F2) × R → ℂ)
     (ht : (vecMulVec ψ (star ψ)).trace = 1) :
     outCohInfo (channel Y u) (vecMulVec ψ (star ψ)) =
       inputInfo Y u (ptrR (vecMulVec ψ (star ψ))) := by
@@ -134,7 +134,7 @@ theorem outCohInfo_eq (ψ : (Fin n → F2) × R → ℂ)
   exact congrArg (u t * ·) (outCohInfo_traceOut (X := fun _ => F2) (Y t) ψ)
 
 include hp in
-theorem inputInfo_mem {ρ : Matrix (Fin n → F2) (Fin n → F2) ℂ}
+theorem inputInfo_mem {ρ : Matrix (ι → F2) (ι → F2) ℂ}
     (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
     inputInfo Y u ρ ∈ cohInfoValues (channel (α := F2) Y u) := by
   obtain ⟨M, ψ, he⟩ := exists_pure_ptrR hρ

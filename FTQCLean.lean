@@ -924,9 +924,14 @@ import FTQCLean.FT.Erasure.SupportOdds
 import FTQCLean.FT.Erasure.LocalOptimality
 import FTQCLean.Stabilizer.MixedState
 import FTQCLean.Quantum.Channel.PureCoherentInfo
+import FTQCLean.Quantum.Channel.CoherentOptimization
 import FTQCLean.FT.Erasure.CoherentGain
 import FTQCLean.Quantum.State.PauliPerturbation
 import FTQCLean.FT.Erasure.StrictOptimality
+import FTQCLean.FT.Erasure.Parallel
+import FTQCLean.Quantum.Channel.PatternTensor
+import FTQCLean.FT.Erasure.ParallelSeparation
+import FTQCLean.FT.Erasure.QuantumOptimum
 import FTQCLean.FT.Erasure.LineSeparation
 import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
