@@ -40,19 +40,21 @@ theorem Branch.delivered {y : Result f I} {σ : List (Op A)} {R : List (MaskedLa
 
 variable [Fintype I]
 
-/-- One simultaneous rank cap on the entire set of reference
-columns gives a spatial demand for the normalized test. -/
-theorem Valid.demands (hv : Valid params r u H c p) (K : κ.Split ν params)
-    (hX : Seed β X) (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
-    (hη : 0 ≤ η) (hZ : Z * (r * log 2) ≤ C.numLogical * η)
-    (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩)) :
+/-- Convert a pointwise rule for packing cut ebits into a score bound
+on every positive-probability trajectory of the instrument. -/
+theorem Valid.charge {m : ℝ} (hv : Valid params r u H c p) (K : κ.Split ν params)
+    (hX : Seed β X) (hr : 1 ≤ r)
+    (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
+    (hpack : ∀ (pos : δ → Point) E z,
+      (∀ U, exp (C.cutEbits (sites pos U) * η) * z ≤ 2 ^ (β + r * crossings E U)) →
+        ScoreDemand pos E d Z m (2 ^ β) z) :
     Trial.Demands params c (Branch K f p c X) (conditional T) (fun y => f y.out)
-      d Z (2 ^ β / x) := by
+      d Z (2 ^ β / x) m := by
   intro y σ R h _ ha tr ht
   have hm := hT y.out y.bits
   have hc : ScoreDemand (Conf.pos tr.finalConf ∘ f y.out) (wireNetwork params c σ R) d Z
-      (4 * (1 + Fintype.card δ / (d : ℝ))) (2 ^ β) (x * conditional T y) := by
-    apply ScoreDemand.of_cut hη hr hd hd' hZ (by positivity) (Trial.width_charge hd' hr)
+      m (2 ^ β) (x * conditional T y) := by
+    apply hpack
     intro U
     have he := hm.cut y.amplitude (sites (Conf.pos tr.finalConf ∘ f y.out) U)
       (β + r * crossings (wireNetwork params c σ R) U)
@@ -66,6 +68,17 @@ theorem Valid.demands (hv : Valid params r u H c p) (K : κ.Split ν params)
   refine ⟨k, hk, ?_⟩
   rw [le_div_iff₀ hm.positive, mul_assoc, mul_comm _ x]
   exact hb
+
+/-- One simultaneous rank cap on the entire set of reference
+columns gives a spatial demand for the normalized test. -/
+theorem Valid.demands (hv : Valid params r u H c p) (K : κ.Split ν params)
+    (hX : Seed β X) (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
+    (hη : 0 ≤ η) (hZ : Z * (r * log 2) ≤ C.numLogical * η)
+    (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩)) :
+    Trial.Demands params c (Branch K f p c X) (conditional T) (fun y => f y.out)
+      d Z (2 ^ β / x) := by
+  refine hv.charge K hX hr hT fun _ _ _ => ?_
+  exact ScoreDemand.of_cut hη hr hd hd' hZ (by positivity) (Trial.width_charge hd' hr)
 
 /-- **Adaptive pulse bound** for every physically valid instrument.
 A demanding test can be restricted arbitrarily on a classical event.

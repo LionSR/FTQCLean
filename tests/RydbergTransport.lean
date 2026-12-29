@@ -8,6 +8,7 @@ import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.InstrumentExtraction
+import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
@@ -313,7 +314,7 @@ example {I : Type} [Fintype I] (κ : SiteLaw A)
       (∑ j, κ.masks start (.move finish 7) j *
         ∑ i, if fire j i then 0 else ‖(M j).op i * X‖ ^ 2) / ‖X‖ ^ 2 := by
   intro f p
-  unfold byPulse p
+  unfold byPulse byCost p
   rw [record, integrate]
   refine congrArg (· / ‖X‖ ^ 2) (sum_congr rfl fun j _ => ?_)
   refine congrArg (_ * ·) (sum_congr rfl fun i _ => ?_)
@@ -352,7 +353,7 @@ example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
     KrausFamily.isTP_pi fun i => isTP_dephasingChannel
       (by linarith only [κ.le_one c o i]) (by linarith only [κ.nonneg c o i])
   intro m
-  unfold Protocol.byPulse observed
+  unfold Protocol.byPulse Protocol.byCost observed
   unfold Protocol.emit
   simp only [Protocol.mass]
   refine congrArg (· / ‖X‖ ^ 2) (sum_congr rfl fun i _ => ?_)
@@ -375,5 +376,32 @@ example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
   refine sum_eq_zero fun b _ => ?_
   erw [ite_eq_right h]
   simp [Protocol.mass, pulsing]
+
+-- Nontrivial Choi bound before the first pair gate. The controller
+-- and target use arbitrary classical decoding of the reported bit.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    exp (1 / 12 * log 2) *
+      observed.byCost czCount (SiteLaw.movingOnly A hτ) f (extraction M f s F) 0
+        (initAncilla g a) ≤ 1 := by
+  rw [observed.byCost_eq czCount _ (fun ω b => Matrix.BornTest.line
+    (Pauli.frameLine M (s ω b) (F ω b)))]
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hx : initAncilla g a ≠ 0 := by
+    have : 0 < ‖initAncilla g a‖ ^ 2 := by rw [norm_bell]; positivity
+    exact fun h => by simp [h] at this
+  have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
+    (Finset.card_le_univ _).trans (by decide)
+  have hh := observed.valid.byGate_le (L := 0) (Z := 1) (m := 12) (l := 1)
+    (T := extraction M f s F) hτ (SiteLaw.movingOnly_exposes hτ) (by decide) (by decide)
+    (by decide +kernel) (by decide) (Seed.bell g a) hx le_rfl hd hM hw (by decide)
+    (log_nonneg (by norm_num))
+    (by norm_num [Zoo.Iceberg.numLogical_code (m := 2) (by decide)])
+    (by norm_num) (by norm_num) zero_lt_one (fun ω b => MatrixScore.frame hM (s ω b) (F ω b))
+    (by decide) (by decide)
+  simpa only [Nat.cast_zero, mul_zero, zero_div, sub_zero, pow_zero, div_one] using hh
 
 end RydbergTransportRegression

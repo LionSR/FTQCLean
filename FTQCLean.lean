@@ -1351,6 +1351,8 @@ import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.Trial
 import FTQCLean.Machine.Transport.TrialCost
 import FTQCLean.Machine.Transport.TrialPulse
+import FTQCLean.Machine.Transport.TrialMoment
+import FTQCLean.Machine.Transport.TrialGate
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.BornSample
 import FTQCLean.Machine.Transport.InstrumentTree
@@ -1359,6 +1361,7 @@ import FTQCLean.Machine.Transport.MatrixScore
 import FTQCLean.Machine.Transport.ScoreFrame
 import FTQCLean.Machine.Transport.InstrumentLimit
 import FTQCLean.Machine.Transport.InstrumentTime
+import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.Pinching

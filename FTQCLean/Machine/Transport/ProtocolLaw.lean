@@ -77,10 +77,31 @@ theorem total (p : Protocol params Ω r u H c) (κ : SiteLaw A) (f : Ω → δ �
 
 /-- Joint mass of the requested outcome before the deadline, normalized
 by the input. No postselection denominator is used. -/
+noncomputable def byCost (p : Protocol params Ω r u H c) (cost : Op A → ℕ)
+    (κ : SiteLaw A) (f : Ω → δ ↪ A) (T : Result f I → ℝ) (L : ℕ)
+    (X : Matrix (A → F2) I ℂ) : ℝ :=
+  mass κ f (fun s y => if (s.map cost).sum ≤ L then T y else 0) p [] X / ‖X‖ ^ 2
+
+/-- Transfer any cost bound for the enhanced controller to
+the standard noise model. -/
+theorem byCost_eq (p : Protocol params Ω r u H c) (cost : Op A → ℕ) (κ : SiteLaw A)
+    {T : Result f I → ℝ} (ht : ∀ ω a, BornTest (fun Y => T ⟨ω, a, Y⟩))
+    (L : ℕ) (X : Matrix (A → F2) I ℂ) :
+    p.byCost cost κ f T L X = InstrumentTree.byCost cost κ params f T L p.refineFlags c X := by
+  refine congrArg (· / ‖X‖ ^ 2) (mass_eq p κ
+    (T := fun s y => if (s.map cost).sum ≤ L then T y else 0) ?_ [] X)
+  intro s ω a
+  by_cases h : (s.map cost).sum ≤ L
+  · simpa only [h, ↓reduceIte] using ht ω a
+  simp only [h, ↓reduceIte]
+  exact .zero
+
+/-- Joint mass of the requested outcome before the deadline, normalized
+by the input. No postselection denominator is used. -/
 noncomputable def byPulse (p : Protocol params Ω r u H c)
     (κ : SiteLaw A) (f : Ω → δ ↪ A) (T : Result f I → ℝ) (L : ℕ)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
-  mass κ f (fun s y => if (s.map pulsing).sum ≤ L then T y else 0) p [] X / ‖X‖ ^ 2
+  p.byCost pulsing κ f T L X
 
 /-- Transfer any early-time bound for the enhanced controller to
 the standard noise model. -/
@@ -88,12 +109,6 @@ theorem byPulse_eq (p : Protocol params Ω r u H c) (κ : SiteLaw A)
     {T : Result f I → ℝ} (ht : ∀ ω a, BornTest (fun Y => T ⟨ω, a, Y⟩))
     (L : ℕ) (X : Matrix (A → F2) I ℂ) :
     p.byPulse κ f T L X = InstrumentTree.byPulse κ params f T L p.refineFlags c X := by
-  refine congrArg (· / ‖X‖ ^ 2) (mass_eq p κ
-    (T := fun s y => if (s.map pulsing).sum ≤ L then T y else 0) ?_ [] X)
-  intro s ω a
-  by_cases h : (s.map pulsing).sum ≤ L
-  · simpa only [h, ↓reduceIte] using ht ω a
-  simp only [h, ↓reduceIte]
-  exact .zero
+  exact p.byCost_eq pulsing κ ht L X
 
 end AtomArray.Transport.PhaseNoise.Protocol

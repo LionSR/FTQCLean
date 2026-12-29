@@ -51,7 +51,7 @@ private theorem capped (h : Trial K u H V c P v) (hV : ∀ ω, 0 ≤ V ω)
     ((hV ω).lt_of_ne (hh ω).symm) (hp'.run hl),
     fun _ _ _ _ hp' _ => hp _ _ _ _ hp', he 0⟩
 
-private theorem shift_score {x k m z : ℝ} (hb : 0 < b)
+theorem shift_score {x k m z : ℝ} (hb : 0 < b)
     (h : exp ((x - k) / m * log 2) * z ≤ b) (y : ℝ) :
     exp ((x - y) / m * log 2) / b * z ≤ exp ((k - y) / m * log 2) := by
   rw [div_mul_eq_mul_div, div_le_iff₀ hb]

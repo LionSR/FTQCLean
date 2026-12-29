@@ -54,19 +54,37 @@ theorem Branch.recorded {s σ : List (Op A)} {R : List (MaskedLayer A)}
     cases h with
     | act j i h => simpa using ih j i h
 
-/-- Test the joint event of returning by pulse `L` and passing `T`. -/
-noncomputable def early (L : ℕ) (T : Result f I → ℝ)
+/-- Restrict a test by a budget for any additive operation cost. -/
+noncomputable def early (cost : Op A → ℕ) (L : ℕ) (T : Result f I → ℝ)
     (y : Result (fun z : List (Op A) × Ω => f z.2) I) : ℝ :=
-  if (y.out.1.map pulsing).sum ≤ L then T ⟨y.out.2, y.bits, y.amplitude⟩ else 0
+  if (y.out.1.map cost).sum ≤ L then T ⟨y.out.2, y.bits, y.amplitude⟩ else 0
 
 variable [Fintype I]
+
+omit [DecidableEq δ] [Fintype I] in
+theorem Branch.cost_le {cost : Op A → ℕ} {σ : List (Op A)} {R : List (MaskedLayer A)}
+    {y : Result (fun z : List (Op A) × Ω => f z.2) I}
+    (hy : Branch K (fun z => f z.2) (record p []) c X y σ R)
+    (h : 0 < early cost L T y) : (σ.map cost).sum ≤ L := by
+  by_contra hlate
+  unfold early at h
+  rw [ite_eq_right] at h
+  · exact lt_irrefl _ h
+  rw [hy.recorded, List.nil_append]
+  exact hlate
+
+/-- Input-normalized mass passing `T` by cost `L`. -/
+noncomputable def byCost (cost : Op A → ℕ) (κ : SiteLaw A) (params : Params) (f : Ω → δ ↪ A)
+    (T : Result f I → ℝ) (L : ℕ) (p : InstrumentTree A Ω) (c : Conf A)
+    (X : Matrix (A → F2) I ℂ) : ℝ :=
+  integrate κ params (fun z : List (Op A) × Ω => f z.2) (early cost L T) (record p []) c X /
+    ‖X‖ ^ 2
 
 /-- Input-normalized mass passing `T` by pulse `L`. -/
 noncomputable def byPulse (κ : SiteLaw A) (params : Params) (f : Ω → δ ↪ A)
     (T : Result f I → ℝ) (L : ℕ) (p : InstrumentTree A Ω) (c : Conf A)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
-  integrate κ params (fun z : List (Op A) × Ω => f z.2) (early L T) (record p []) c X /
-    ‖X‖ ^ 2
+  byCost pulsing κ params f T L p c X
 
 /-- **Success by a deadline.** This holds simultaneously for every
 pulse count below the geometric limit, on every finite experiment. -/
@@ -82,13 +100,7 @@ theorem Valid.byPulse_le (hv : Valid params r u (fun t => v * t ^ e) c p)
     exp (Z * d / (16 * n) * log 2) * byPulse κ params f T L p c X ≤
       2 ^ β / x * (1 + Fintype.card A * Z * d / (12 * n)) := by
   refine (hv.recorded []).pulses hτ hκ hu he hp hsep hX hx hr hd hd' hη hZ hZ' hdisc
-    (T := early L T) (fun w a => (hT w.2 a).accept ((w.1.map pulsing).sum ≤ L)) ?_ hcap
-  intro y σ R hy h
-  by_contra hlate
-  unfold early at h
-  rw [ite_eq_right] at h
-  · exact lt_irrefl _ h
-  rw [hy.recorded, List.nil_append]
-  exact hlate
+    (T := early pulsing L T) (fun w a => (hT w.2 a).accept ((w.1.map pulsing).sum ≤ L)) ?_ hcap
+  exact fun _ _ _ hy h => hy.cost_le h
 
 end AtomArray.Transport.PhaseNoise.InstrumentTree

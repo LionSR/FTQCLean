@@ -53,13 +53,11 @@ private theorem crossings_empty (E : List Link) : crossings E ∅ = 0 := by
     unfold crossings at *
     simp [crosses, ih]
 
-/-- **Continuous score-to-demand transfer.** The charge per crossing
-is `r` bits. Thus the effective logical demand is `k η / (r log 2)`.
-A pre-entangled resource of `β` bits multiplies the bound by `2 ^ β`. -/
-theorem ScoreDemand.of_cut (hη : 0 ≤ η)
-    (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
-    (hX : X * (r * log 2) ≤ C.numLogical * η)
-    (hm : 0 < m) (hm' : ((max 1 (2 * Fintype.card δ / d) : ℕ) : ℝ) ≤ m * r)
+private theorem from_linear (hη : 0 ≤ η) (hr : 1 ≤ r) (hm : 0 < m)
+    (hp : ∀ t : ℝ, 0 ≤ t →
+      (∀ U, C.cutEbits (sites pos U) * η ≤ r * log 2 * (crossings E U : ℝ) + t) →
+      ∀ F, Light pos d F univ →
+        X * (r * log 2) ≤ r * log 2 * (∑ U ∈ F, crossings E U : ℕ) + m * r * t)
     (hz : ∀ U, exp (C.cutEbits (sites pos U) * η) * Y ≤ 2 ^ (β + r * crossings E U)) :
     ScoreDemand pos E d X m (2 ^ β) Y := by
   have hl : 0 < log 2 := log_pos (by norm_num)
@@ -81,10 +79,9 @@ theorem ScoreDemand.of_cut (hη : 0 ≤ η)
       exact le_trans (by positivity) hh
     let k := ⌈X - m * t / log 2⌉₊
     refine ⟨k, fun F hf => Nat.ceil_le.mpr ?_, ?_⟩
-    · have h₁ := charge_coarse hd hd' (by positivity) ht hη hc hf
-      have h₂ := mul_le_mul_of_nonneg_right hm' ht
+    · have h₁ := hp t ht hc F hf
       rw [sub_le_comm, le_div_iff₀ hl, ← mul_le_mul_iff_left₀ hr']
-      linarith only [hX, h₁, h₂]
+      linarith only [h₁]
     rw [hpow, ← exp_log hY, ← exp_add, exp_le_exp, ← le_sub_iff_add_le,
       div_mul_eq_mul_div, div_le_iff₀ hm]
     have h₀ : X - m * t / log 2 ≤ k := Nat.le_ceil _
@@ -93,6 +90,50 @@ theorem ScoreDemand.of_cut (hη : 0 ≤ η)
     linarith only [h₀]
   exact ⟨0, fun _ _ => Nat.zero_le _, (mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le
     (not_lt.mp hY)).trans (by positivity)⟩
+
+/-- **Continuous score-to-demand transfer.** The charge per crossing
+is `r` bits. Thus the effective logical demand is `k η / (r log 2)`.
+A pre-entangled resource of `β` bits multiplies the bound by `2 ^ β`. -/
+theorem ScoreDemand.of_cut (hη : 0 ≤ η)
+    (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
+    (hX : X * (r * log 2) ≤ C.numLogical * η)
+    (hm : 0 < m) (hm' : ((max 1 (2 * Fintype.card δ / d) : ℕ) : ℝ) ≤ m * r)
+    (hz : ∀ U, exp (C.cutEbits (sites pos U) * η) * Y ≤ 2 ^ (β + r * crossings E U)) :
+    ScoreDemand pos E d X m (2 ^ β) Y := by
+  refine from_linear hη hr hm ?_ hz
+  intro t ht hc F hf
+  refine hX.trans ?_
+  refine (charge_coarse hd hd' (by positivity) ht hη hc hf).trans ?_
+  exact add_le_add le_rfl (mul_le_mul_of_nonneg_right hm' ht)
+
+/-- **Bounded check weight removes the distance from the penalty.**
+Four times the weight in merged groups suffices to retain half of
+the logical demand. No degree or expansion condition occurs. -/
+theorem ScoreDemand.of_weight {J : Type} {G : J → Pauli δ} {w : ℕ}
+    (hη : 0 ≤ η) (hr : 1 ≤ r) (hd : C.DistGE d)
+    (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w + 1) (hw' : 0 < w)
+    (hX : X * (r * log 2) ≤ C.numLogical * η / 2)
+    (hm : 0 < m) (hm' : 4 * w ≤ m * r)
+    (hz : ∀ U, exp (C.cutEbits (sites pos U) * η) * Y ≤ 2 ^ (β + r * crossings E U)) :
+    ScoreDemand pos E d X m (2 ^ β) Y := by
+  refine from_linear hη hr hm ?_ hz
+  intro t ht hc F hf
+  obtain ⟨V, he, hb⟩ := hf.grouped E hd hG hw (by positivity : 0 < 4 * w)
+  have hk : C.numLogical ≤ 2 * ∑ i, C.cutEbits (sites pos (V i)) := by
+    apply Nat.le_of_mul_le_mul_left _ (by positivity : 0 < 2 * w)
+    rw [show 4 * w - 2 * w = 2 * w by omega] at he
+    rwa [← mul_assoc, show 2 * w * 2 = 4 * w by ring]
+  have hl : C.numLogical * η / 2 ≤ ∑ i, C.cutEbits (sites pos (V i)) * η := by
+    have he := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hk) hη
+    rw [Nat.cast_mul, Nat.cast_sum, Nat.cast_ofNat] at he
+    rw [← Finset.sum_mul]
+    linarith only [he]
+  refine (hX.trans hl).trans ((sum_le_sum fun i _ => hc (V i)).trans ?_)
+  rw [sum_add_distrib, ← Finset.mul_sum, ← Nat.cast_sum, sum_const, card_univ, Fintype.card_fin,
+    nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
+  exact add_le_add (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hb)
+    (mul_nonneg (by positivity) (log_nonneg (by norm_num))))
+      (mul_le_mul_of_nonneg_right hm' ht)
 
 /-- The one-vector case. -/
 theorem RankScore.demand (h : RankScore C z η Y) (hη : 0 ≤ η)
