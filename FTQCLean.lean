@@ -963,6 +963,7 @@ import FTQCLean.FT.Erasure.SurvivorProduct
 import FTQCLean.FT.Erasure.GroupedConverse
 import FTQCLean.FT.Erasure.GroupedGap
 import FTQCLean.FT.Erasure.HazardPacking
+import FTQCLean.FT.Erasure.HazardProduct
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition

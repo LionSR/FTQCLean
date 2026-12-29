@@ -84,11 +84,11 @@ theorem fidelity_sq_le (hb : CommonBound X (fun x => ∏ i, r (x i)) b)
     (by linarith only [pointwise_le_one hU hD (X a), pointwise_le_one hU hD (X a')])
 
 private theorem solve {F X Y : ℝ} (hY : 0 < Y)
-    (h : F ^ 2 ≤ 2 * Y ^ 2 + 4 * X * F) (hX : X ≤ Y) : F ≤ 5 * Y := by
+    (h : F ^ 2 ≤ 2 * Y ^ 2 + 4 * X * F) (hX : X ≤ Y) : F ≤ 9 / 2 * Y := by
   by_contra! hf
   have hF : 0 ≤ F := by linarith
   nlinarith only [h, mul_le_mul_of_nonneg_right hX hF, mul_pos (sub_pos.2 hf)
-    (show 0 < F + Y by linarith), sq_nonneg Y]
+    (show 0 < F + Y / 2 by linarith), sq_nonneg Y]
 
 private theorem cost {b V S ρ M d : ℝ} (hd : 2 ≤ d)
     (hρ : 0 ≤ ρ) (hρ' : ρ < 1) (ht : (t : ℝ) ≤ ρ * n)
@@ -113,7 +113,7 @@ private theorem cost {b V S ρ M d : ℝ} (hd : 2 ≤ d)
 
 /-- **Quadratic strong converse.** If resampling a single input
 adds at most A erasures, then a slack of V + 2ρ(A+6)n above the
-common-survivor budget gives fidelity at most 5 exp(−ρ² n/2).
+common-survivor budget gives fidelity at most (9/2) exp(−ρ² n/2).
 One may take V = A√n. -/
 theorem fidelity_le_fraction (hb : CommonBound X (fun x => ∏ i, r (x i)) b)
     (hr : ∀ a, 0 ≤ r a) (h1 : ∑ a, r a = 1) {A : ℝ} (hA : 0 ≤ A)
@@ -121,7 +121,7 @@ theorem fidelity_le_fraction (hb : CommonBound X (fun x => ∏ i, r (x i)) b)
     (hU : U.IsTP) (hD : D.IsTP) (hd : 2 ≤ Fintype.card α)
     {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ' : ρ < 1)
     (hK : (b + V + 2 * ρ * (A + 6) * n) * log (Fintype.card α) ≤ log (Fintype.card k)) :
-    fidelity X (fun x => ∏ i, r (x i)) U D ≤ 5 * exp (-ρ ^ 2 * n / 2) := by
+    fidelity X (fun x => ∏ i, r (x i)) U D ≤ 9 / 2 * exp (-ρ ^ 2 * n / 2) := by
   obtain ⟨t, ht, ht', hs⟩ := SignedCube.exists_radius hρ hρ' n
   have hS (s : Finset (Fin n)) (h : #s ≤ t) : ∑ _i ∈ s, A ≤ ρ * n * A := by
     rw [sum_const, nsmul_eq_mul]
