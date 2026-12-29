@@ -957,6 +957,7 @@ import FTQCLean.FT.Readout.PairedLatin.Panels
 import FTQCLean.FT.Readout.PairedLatin.Certificate
 import FTQCLean.FT.Readout.PairedLatin.Budget
 import FTQCLean.FT.Readout.PairedLatin.Prices
+import FTQCLean.FT.Readout.PairedLatin.Obstruction
 import FTQCLean.FT.Readout.SharingClock
 import FTQCLean.FT.Readout.SharedBlock
 import FTQCLean.FT.Readout.SharedSizing
@@ -2174,6 +2175,7 @@ import FTQCLean.Stabilizer.CornerParity.Profile
 import FTQCLean.Stabilizer.CornerParity.Peak
 import FTQCLean.Stabilizer.CornerParity.Converse
 import FTQCLean.Stabilizer.CornerParity.Rigidity
+import FTQCLean.Stabilizer.CornerParity.Reduction
 import FTQCLean.Stabilizer.CornerParity.Compression
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
