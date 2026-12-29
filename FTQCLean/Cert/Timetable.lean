@@ -112,22 +112,26 @@ private theorem active (hm : ∀ j, (M j).toSymp = matrix r L j)
     Symp.mk_inl, Symp.mk_inr, vecOfMask, bitAt_ne_zero_iff, busy,
     Nat.testBit_or, Bool.or_eq_true]
 
-/-- **Soundness of the clock certificate.** All pairs have even crossing
-parity on a genuine collision-free schedule realizing the specified ticks. -/
-theorem realize (hm : ∀ j, (M j).toSymp = matrix r L j)
+/-- Check a timetable with time-dependent availability of control wires. -/
+theorem realize_ports (hm : ∀ j, (M j).toSymp = matrix r L j)
     (ha : ∀ j, 0 < a j) (hd : 0 < d) (hl : T.length = L.length)
     (hs : safe d r L T = true)
-    (hc : ∀ (j : Fin r) (t : Fin d), load d j t L T ≤ a j)
+    (F : ∀ j, Fin d → Finset (Fin (a j)))
+    (hc : ∀ (j : Fin r) (t : Fin d), load d j t L T ≤ #(F j t))
     (he : ∀ (j k : Fin r), j < k → (flips d j k L T).testBit k = false) :
-    ∃ s : Schedule M a d, s.Even ∧ ∀ j i, s.tick (j, i) = time hd T j i := by
+    ∃ s : Schedule M a d, s.Even ∧ (∀ j i, s.tick (j, i) = time hd T j i) ∧
+      ∀ j i, i ∈ (M j).support → (s.link j i).1 ∈ F j (s.tick (j, i)) := by
+  have hh (j : Fin r) (t : Fin d) :
+      #((M j).support.filter fun i => time hd T j i = t) ≤ #(F j t) := by
+    have hh' : (M j).support = univ.filter (fun i => busy (L.get i) j) := by
+      ext i
+      simp [active hm]
+    rw [hh', filter_filter, card_filter, ← load_eq hd hl]
+    exact hc _ _
   have ht : Timetable M a (time hd T) := by
     constructor
     · intro j t
-      have hh : (M j).support = univ.filter (fun i => busy (L.get i) j) := by
-        ext i
-        simp [active hm]
-      rw [hh, filter_filter, card_filter, ← load_eq hd hl]
-      exact hc _ _
+      exact (hh j t).trans (by simpa using card_le_univ (F j t))
     intro i j hj k hk ht
     have h₁ := (active hm j i).mp (mem_filter.mp hj).2
     have h₂ := (active hm k i).mp (mem_filter.mp hk).2
@@ -135,8 +139,8 @@ theorem realize (hm : ∀ j, (M j).toSymp = matrix r L j)
     · exact (safe_ne hd hl hs i k j h h₂ h₁ ht.symm).elim
     · exact h
     exact (safe_ne hd hl hs i j k h h₁ h₂ ht).elim
-  obtain ⟨s, h⟩ := ht.realize ha
-  refine ⟨s, ?_, h⟩
+  obtain ⟨s, h, hf⟩ := ht.realize_ports ha F hh
+  refine ⟨s, ?_, h, hf⟩
   intro j k hjk
   refine Eq.trans ?_ (bitAt_eq_zero_iff.mpr (he j k hjk))
   rw [Schedule.crossing, flips_eq hd hl]
@@ -146,5 +150,17 @@ theorem realize (hm : ∀ j, (M j).toSymp = matrix r L j)
     (M k).toSymp.z i * (M j).toSymp.x i else 0) = _
   rw [hm, hm]
   rfl
+
+/-- **Soundness of the clock certificate.** All pairs have even crossing
+parity on a genuine collision-free schedule realizing the specified ticks. -/
+theorem realize (hm : ∀ j, (M j).toSymp = matrix r L j)
+    (ha : ∀ j, 0 < a j) (hd : 0 < d) (hl : T.length = L.length)
+    (hs : safe d r L T = true)
+    (hc : ∀ (j : Fin r) (t : Fin d), load d j t L T ≤ a j)
+    (he : ∀ (j k : Fin r), j < k → (flips d j k L T).testBit k = false) :
+    ∃ s : Schedule M a d, s.Even ∧ ∀ j i, s.tick (j, i) = time hd T j i := by
+  obtain ⟨s, h, ht, _⟩ := realize_ports hm ha hd hl hs (fun _ _ => univ)
+    (fun j t => by simpa using hc j t) he
+  exact ⟨s, h, ht⟩
 
 end FTQCLean.Cert.Clock

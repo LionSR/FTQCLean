@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Light1000Clock
-import FTQCLean.FT.Readout.Preparation
+import FTQCLean.FT.Readout.Positive
 
 /-!
 # Sharp depth and gate counts for two-stage direct readout
@@ -75,30 +75,30 @@ theorem complete8 :
     ∃ (S : StabCode (Fin 1000)) (M : Fin 12 → Pauli (Fin 1000))
       (s : Schedule M count8 8),
       S.IsBasis M ∧ S.numLogical = 988 ∧ S.distance = 3 ∧ S.DistGE 3 ∧
-      ∑ j, (M j).weight = 7864 ∧ s.Even ∧
+      ∑ j, (M j).weight = 7864 ∧ (∀ j b, seedBit (M j) b = unit 1) ∧ s.Even ∧
       ∀ (ψ : (Fin 1000 → F2) → ℂ) i x,
         (s.complete (tree count8 7) *ᵥ Schedule.start M count8 ψ) (i, x) =
           unit 971 * (synProj M (parity count8 x) *ᵥ ψ) i := by
   have he : ∃ (S : StabCode (Fin 1000)) (M : Fin 12 → Pauli (Fin 1000))
       (s : Schedule M count8 8), S.IsGeneratedBy M ∧ S.DistGE 3 ∧
-      ∑ j, (M j).weight = 7864 ∧ s.Even := by
+      ∑ j, (M j).weight = 7864 ∧ (∀ j b, seedBit (M j) b = unit 1) ∧ s.Even := by
     have he' : ∃ (S : StabCode (Fin data.length)) (M : Fin 12 → Pauli (Fin data.length))
         (s : Schedule M count8 8), S.IsGeneratedBy M ∧ S.DistGE 3 ∧
-        ∑ j, (M j).weight = 7864 ∧ s.Even := by
-      obtain ⟨S, M, hM, hd, _, hm⟩ := FTQCLean.Cert.SyndromeColumns.exists_matrix_code verified
+        ∑ j, (M j).weight = 7864 ∧ (∀ j b, seedBit (M j) b = unit 1) ∧ s.Even := by
+      obtain ⟨S, M, hM, hd, hm, hseed⟩ := plus_inputs length_data verified
       obtain ⟨s, hs, _⟩ := phase_free hm
-      refine ⟨S, M, s, hM, hd, ?_, hs⟩
+      refine ⟨S, M, s, hM, hd, ?_, hseed, hs⟩
       simp_rw [GenPauli.weight_def, hm, ← FTQCLean.Cert.SyndromeColumns.touches_eq, row_weights]
       decide
     rwa [length_data] at he'
-  obtain ⟨S, M, s, hM, hd, hw, hs⟩ := he
+  obtain ⟨S, M, s, hM, hd, hw, hseed, hs⟩ := he
   have hn := Fintype.card_fin 1000
   have hr := rank_lower hn hd
   have hb := hM.rank_le_card
   rw [Fintype.card_fin] at hb
   have hk : S.numLogical = 988 := by have := S.rank_add_numLogical; omega
   refine ⟨S, M, s, hM.isBasis_of_card_eq (by rw [Fintype.card_fin]; omega), hk,
-    distance_eq hn hk.ge hd, hd, hw, hs, fun ψ i x => ?_⟩
+    distance_eq hn hk.ge hd, hd, hw, hseed, hs, fun ψ i x => ?_⟩
   rw [hs.extract count8_pos tree8.1, wires_card, sum_count8]
 
 private theorem clock_arithmetic {d h : ℕ} (hd : 8 ≤ d) (hw : 656 ≤ d * 2 ^ h)

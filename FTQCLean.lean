@@ -296,6 +296,7 @@ import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.Light1000
 import FTQCLean.Codes.Quantum.Light1000Optimal
 import FTQCLean.Codes.Quantum.Light1000Clock
+import FTQCLean.Codes.Quantum.Overlap1000
 import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SyndromeLocality
 import FTQCLean.Codes.Quantum.FactorZero
@@ -803,7 +804,12 @@ import FTQCLean.FT.Readout.Assigned
 import FTQCLean.FT.Readout.Layers
 import FTQCLean.FT.Readout.Fanout
 import FTQCLean.FT.Readout.Preparation
+import FTQCLean.FT.Readout.Positive
 import FTQCLean.FT.Readout.CompleteClock
+import FTQCLean.FT.Readout.Pipeline
+import FTQCLean.FT.Readout.Simultaneous
+import FTQCLean.FT.Readout.Overlap
+import FTQCLean.FT.Readout.OverlapBudget
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
