@@ -28,7 +28,15 @@ $$
  P_0 \le \exp\!\left(-\frac{\lfloor(d-1)/2^h\rfloor}{80 B}\right).
 $$
 
-See `AtomArray.Preparation.exp_mul_data_syndromeMass_le`. In particular a growing distance can give an exponential obstruction even with a single logical qubit.
+See `AtomArray.Preparation.exp_mul_data_syndromeMass_le`. Write $\ell=\lfloor(d-1)/2^h\rfloor$ and $q=\lceil\log_2(8B)\rceil$. The stronger conclusion for a whole ball in `AtomArray.Preparation.data_distance_energy` is
+
+$$
+ \ell\le112Bq E,
+ \qquad
+ 168Bq(Br+b)\le\ell\ \Longrightarrow\ P_b\le2^{-r}.
+$$
+
+Combining the two mean bounds, fixed depth and sparsity force $E=\Omega(k+d)$ for $k\ge1$ and $d>2^h$. Below a sufficiently small multiple of $k+d$ the probability is exponentially small in $k+d$. This holds even for a single logical qubit.
 
 ### Comparison and scope
 
@@ -106,6 +114,8 @@ $$
 
 [`QCode.CheckedBy.exp_mul_prepared_dataOp_le`](../../FTQCLean/Quantum/Code/LocalDistanceConverse.lean) permits arbitrary discarded sites. Both the protected-dimension and distance converses hold for non-Clifford unitaries of bounded spread.
 
+For energy, exchange the roles of inputs and checks. The measured check signs have closed dependency neighborhoods of size at most $M=1+tw\max(s\delta-1,0)$. [A local lemma and a biased guess](../../FTQCLean/ForMathlib/Probability/LocalEntropy.lean) give $-\log_2\max_y\mu_y\le2q E$ when $8M\le2^q$. [Greedy packing](../../FTQCLean/ForMathlib/Probability/LocalLowerTail.lean) selects independent checks by the decrease of their error probabilities conditioned on the event of interest. This gives $P_b^M e^{E/2}\le2^b$. Combining these estimates with the distance bound gives [`StabCode.IsGeneratedBy.data_distance_energy`](../../FTQCLean/Stabilizer/Hilbert/WorkspaceEnergy.lean). The parameter $B$ above bounds both $D$ and $M$ in the pulse model.
+
 ## Two limitations and matching constructions
 
 ### How much can one high-weight check accomplish?
@@ -144,6 +154,26 @@ $$
 $$
 
 Thus $1-P\sim R/N$ when $d^3=o(N)$. The right inequality comes from a more general converse requiring only **one** nonzero codeword vanishing on weights below $d$. The construction answers the high-overlap question in that class.
+
+### How costly is the first nonzero shell?
+
+For any finite local alphabet, dimension at least two and $m=d-1\ge1$, let $P$ be the overlap of any basis word $x$ with the code, without workspace. [`QCode.DistGE.vacuum_rejection`](../../FTQCLean/Quantum/Code/VacuumConverse.lean) gives
+
+$$
+  \Delta=1-P\ \ge\ \frac{2m^2}{N-2+10m^2}.
+$$
+
+The leading constant two comes from off-diagonal errors. For any normalized logical vector $v$, weight $J=d_H(x,y)$ on measuring $v$, and $1\le a<N$, `QCode.DistGE.truncated_mean_le` bounds $m^2\mathbb E_v\min(J,a)$ by $(N-a+m^2a)\Delta$ using a [chord of a shifted Chebyshev polynomial](../../FTQCLean/ForMathlib/Coding/ClippedMoment.lean). Now choose $v(x)=0$. For $P>0$, $r>0$ and $r+2\deg p\le m$, [`QCode.DistGE.shell_transition_sq_le`](../../FTQCLean/Quantum/Code/ShellTransition.lean) proves
+
+$$
+  \Pr_v[J=r]p(r)^2\le \Delta^2\max_{0\le j\le N}\binom{j}{r}p(j)^2.
+$$
+
+Reset a specified pattern of $r$ differences to $x$ after filtering by $p(J)$. Its output remains orthogonal to the projection of $x$ into the code by detectability. This gives one factor $\Delta$. Summing over patterns gives the binomial weight, a polynomial vanishing on the vacuum, which supplies the second factor. Taking $a=2$ and using a [shifted Dirichlet kernel](../../FTQCLean/ForMathlib/Coding/TransitionFilter.lean) at $r=1$ gives `QCode.DistGE.two_shell_converse`. For any odd square $1\le B'\le m^2$ it states
+
+$$
+ 2m^2B'\le(N-2+2m^2)B'\Delta+m^2(N+B')\Delta^2 .
+$$
 
 ### Removing the factor of distance from the loss
 
@@ -188,6 +218,7 @@ tools/lake.sh build FTQCLean.Machine.RydbergEnergy \
   FTQCLean.Quantum.Code.DistanceConverse \
   FTQCLean.Quantum.Code.ChebyshevCode \
   FTQCLean.Quantum.Code.PairedGrid \
+  FTQCLean.Quantum.Code.VacuumConverse \
   FTQCLean.Quantum.Code.LocalSharpness \
   FTQCLean.Quantum.Code.OverlapDimension
 python3 tools/check_modules.py
