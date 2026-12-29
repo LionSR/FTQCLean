@@ -966,6 +966,7 @@ import FTQCLean.FT.Threshold.PostselectionRetryDefs
 import FTQCLean.FT.Threshold.PostselectionRetry
 import FTQCLean.FT.Threshold.PostselectionGapDefs
 import FTQCLean.FT.Threshold.PostselectionGap
+import FTQCLean.FT.Threshold.PostselectionExtra
 import FTQCLean.FT.Threshold.CorrelatedFactoryReduction
 import FTQCLean.FT.Threshold.RecordedRectangleReduction
 import FTQCLean.FT.Threshold.WitnessOverlap

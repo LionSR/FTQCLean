@@ -189,14 +189,16 @@ write $X=\Pr_w(\acc\wedge\bad)\ge\lambda$ and $Y=\Pr_w(\acc\wedge\neg\bad)\le a$
 $(\lambda+a)X-\lambda(X+Y)=aX-\lambda Y\ge a\lambda-\lambda a=0$.
 \end{proof}
 
-\begin{remark}[independent background]
+\begin{remark}[independent background;
+\lean{postselection\_amplification\_independent\_background}]
 Let $K$ gadgets occupy disjoint sets of $N$ locations, and assume a run is accepted only if no
 gadget contains exactly one fault. Under independent noise of rate $q=p/2$,
-$a\le(1-Nq(1-q)^{N-1})^K\le\exp(-KNq(1-q)^{N-1})$. Theorem~\ref{thm:amp} then gives
+$a\le(1-Nq(1-q)^{N-1})^K\le\exp(-KNq(1-q)^{N-1})$
+(via the exact disjoint-gadget product formula
+\lean{sum\_filter\_faultWeight\_no\_singleton\_in\_disjoint}). Theorem~\ref{thm:amp} then gives
 $\Pr(\bad\mid\acc)\ge 1/(1+2a/p^{|B|})\to1$ once
 $K\gtrsim\frac{2}{Np}\ln\frac{2}{p^{|B|}}$, which is AGP's scaling. The law is independent
-noise at rate $p/2$ plus one rare correlated burst of probability $p^{|B|}/2$. (This remark is
-proved here but not formalized.)
+noise at rate $p/2$ plus one rare correlated burst of probability $p^{|B|}/2$.
 \end{remark}
 
 \begin{theorem}[converse; \lean{globalPostselection\_upper}]\label{thm:converse}
@@ -396,7 +398,8 @@ Connected sets of size $s$ meeting $\Lambda$ number at most $|\Lambda|(e\Delta)^
 library). Hence:
 
 \begin{theorem}[gap-postselection threshold; \lean{Decoder.prob\_gapAccepted\_fail\_le},
-\lean{Decoder.prob\_not\_gapAccepts\_le}]\label{thm:gap}
+\lean{Decoder.prob\_not\_gapAccepts\_le}, \lean{Decoder.prob\_fail\_cond\_gapAccepts\_le}]
+\label{thm:gap}
 Let $d\ge1$, $\Delta\ge1$, let $w$ be local stochastic with rate $p\ge0$, and let
 $x=2e\Delta\sqrt p<1$. Put $B=\frac{|\Lambda|}{e\Delta}\frac{x^d}{1-x}$.
 \begin{enumerate}
@@ -415,7 +418,8 @@ $(t,s)=(g,0)$ and $(1,g)$ respectively, $\mu=e\Delta$ and $A=|\Lambda|/(e\Delta)
 follows from $\Pr(\acc)\ge1-R$.
 \end{proof}
 
-\begin{corollary}[threshold with a gap proportional to the distance]
+\begin{corollary}[threshold with a gap proportional to the distance;
+\lean{Decoder.prob\_gapAccepts\_proportional\_bounds}]
 Let $g=\lfloor\alpha d\rfloor$ with $0\le\alpha<1$ and consider a family of problems with fixed
 $\Delta$ and $|\Lambda|$ polynomial in $d$. If
 \[
@@ -454,7 +458,8 @@ the error is $1$ when $\Pr_w(\acc_n)=0$. Define
 and $p^*_{\rm post,\,full}$ for schemes that reject on every nonzero syndrome. Trivially
 $p^*_{\rm std}\le p^*_{\rm post}$. Knill asks whether the inequality is strict.
 
-\begin{proposition}[full postselection has threshold $0$ under local stochastic noise]
+\begin{proposition}[full postselection has threshold $0$ under local stochastic noise;
+\lean{fullPostselection\_threshold\_zero\_vs\_standard\_positive}]
 For the memory task of a code family with distance $\ge2$ and $n\to\infty$ qubits, under local
 stochastic noise, $p^*_{\rm post,\,full}=0$, while $p^*_{\rm std}>0$ for LDPC families whose distance
 grows fast enough that $n\,x^d\to0$, e.g.\ the toric code with $d=\sqrt{n/2}$, where
@@ -546,9 +551,6 @@ gap.
 \section{What is not proved}
 
 \begin{itemize}
-\item The remark after Theorem~\ref{thm:amp} (independent background with $K$ gadgets) is
-proved on paper only, under the stated modelling assumption that acceptance requires that no
-gadget contains exactly one fault.
 \item R2 treats retry slots whose attempts do not consume earlier data, as in factories and
 resource preparation. Knill's error-detecting teleportation of \emph{data}, whose rejection
 can be caused by faults upstream of the attempt, is not covered. The Lean structure uses the
@@ -557,18 +559,15 @@ then needs fresh dummy locations, of rate $0$, for its unused attempts.
 \item R3 uses unit weights (minimum-weight decoding and the Hamming gap). Weighted decoders and
 log-likelihood gaps are not treated. The Peierls constants are crude, and no circuit-level
 degree $\Delta$ of a specific surface-code schedule was computed in Lean; the values quoted for
-$\Delta=6,10$ are computed by hand. Item~3 of Theorem~\ref{thm:gap} and the corollary are
-proved on paper from the two Lean bounds.
-\item R4: the Proposition combines Corollary~\ref{cor:K} (Lean) with the library's Peierls
-theorem; the statement about thresholds is not a single Lean theorem. The value $1/(2+\sqrt2)$
-is quoted from~\cite{EWB2024}, not reproved. Strict separation for local stochastic noise is
-open.
+$\Delta=6,10$ are computed by hand.
+\item R4: the value $1/(2+\sqrt2)$ for independent bit flips is quoted from~\cite{EWB2024},
+not reproved. Strict separation for local stochastic noise is open.
 \item No statement about coherent or non-Markovian noise is made.
 \end{itemize}
 
 \section{Lean formalization}
 
-All statements below are in three new modules, built with no \texttt{sorry}, no new axiom,
+All statements below are in four modules, built with no \texttt{sorry}, no new axiom,
 and warnings treated as errors.
 
 \noindent\lean{FTQCLean/FT/Threshold/PostselectionLimits.lean}: \lean{pointMix},
@@ -590,6 +589,13 @@ and warnings treated as errors.
 \lean{BadFamily.prob\_exists\_shiftedHalf\_le},
 \lean{SimpleGraph.card\_anchoredClustersGE\_filter\_le},
 \lean{Decoder.prob\_gapAccepted\_fail\_le}, \lean{Decoder.prob\_not\_gapAccepts\_le}.
+
+\noindent\lean{FTQCLean/FT/Threshold/PostselectionExtra.lean}:
+\lean{sum\_filter\_faultWeight\_no\_singleton\_in\_disjoint},
+\lean{postselection\_amplification\_independent\_background},
+\lean{Decoder.prob\_fail\_cond\_gapAccepts\_le},
+\lean{Decoder.prob\_gapAccepts\_proportional\_bounds},
+\lean{fullPostselection\_threshold\_zero\_vs\_standard\_positive}.
 
 \begin{thebibliography}{99}
 \bibitem{AGP2007} P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Accuracy threshold for
