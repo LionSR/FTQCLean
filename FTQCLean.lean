@@ -2026,6 +2026,9 @@ import FTQCLean.Stabilizer.SingleExact
 import FTQCLean.Stabilizer.SinglePurity
 import FTQCLean.Stabilizer.SingleSize
 import FTQCLean.Stabilizer.SingleDensity
+import FTQCLean.Stabilizer.DensityRounding
+import FTQCLean.Stabilizer.DensityWindow
+import FTQCLean.Stabilizer.DensityLimits
 import FTQCLean.Stabilizer.PackedColumns
 import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
