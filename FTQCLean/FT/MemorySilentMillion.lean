@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MemoryProtectedRank
-import FTQCLean.FT.MemorySphere
-import FTQCLean.FT.Noise.SharpAlternatives
+import FTQCLean.FT.MemoryPowerPacking
 import FTQCLean.Stabilizer.SilentMillion
 
 /-!
@@ -14,33 +13,18 @@ import FTQCLean.Stabilizer.SilentMillion
 One million physical sites per block, one million block-rounds,
 site rate `10⁻¹⁰` and silent error target `2⁻¹¹`. With a flag,
 exactly 24 independent checks are necessary and sufficient.
-The probability of a flag or silent error combined is below
+The probability of a flag or silent error combined is at most
 `1/200`. Requiring an answer every time at error target `2⁻¹¹`
 requires at least 42 checks. All statements concern ideal
 syndrome measurements, with locally stochastic Pauli faults.
 -/
 
-open Finset IsLocalStochastic IsLocalStochastic.Count QHBCrude
+open IsLocalStochastic
 
 namespace StabCode.Memory
 
-variable {ι κ J B : Type*} [Fintype ι] [DecidableEq ι] [Fintype J] [DecidableEq J]
-  [Nonempty J] [DecidableEq B] {S : StabCode ι} {M : κ → Pauli ι} {p ε : ℝ}
-  {block : J → B} {t : ℕ}
-
-/-- A multiplicative form of partial packing for the sparse regime.
-A decoder required to answer must assign enough syndromes to the
-good labeled words, allowing only the discarded support mass. -/
-theorem Reliable.power_packing (h : Reliable S M block p ε) (hm : S.IsGeneratedBy M)
-    (hp : 0 ≤ p) (hp' : p ≤ 1) (he : ε < 1) (he₀ : 0 ≤ ε) (ht : t ≤ S.numLogical)
-    (hl : p * (S.numLogical - (t : ℝ) + 1) < 1) :
-    Fintype.card J * p ^ t * (3 ^ t * (S.numLogical.choose t : ℝ) - 2 ^ S.rank) ≤
-      ε * 3 ^ t := by
-  have hh := h.layer_packing hm hp hp' he he₀ ht
-  rw [sharp_eq_choose ht hp hp' hl, w, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at hh
-  apply le_of_mul_le_mul_right _ (by exact_mod_cast Nat.choose_pos ht :
-    0 < (S.numLogical.choose t : ℝ))
-  linarith only [hh]
+variable {κ J B : Type*} [Fintype J] [DecidableEq J]
+  [Nonempty J] [DecidableEq B] {block : J → B}
 
 namespace Million
 

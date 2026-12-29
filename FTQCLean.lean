@@ -801,6 +801,8 @@ import FTQCLean.FT.MemoryFlagged
 import FTQCLean.FT.MemorySilentRun
 import FTQCLean.FT.MemorySilentRisk
 import FTQCLean.FT.MemoryProtectedRank
+import FTQCLean.FT.MemoryPowerPacking
+import FTQCLean.FT.MemorySilentScaling
 import FTQCLean.FT.MemorySilentMillion
 import FTQCLean.FT.MemoryObstructions
 import FTQCLean.FT.MemoryPerfect
@@ -1943,6 +1945,7 @@ import FTQCLean.Stabilizer.SilentGrid
 import FTQCLean.Stabilizer.SilentConverse
 import FTQCLean.Stabilizer.SilentSizing
 import FTQCLean.Stabilizer.SilentScaling
+import FTQCLean.Stabilizer.SilentProportional
 import FTQCLean.Stabilizer.SilentPacking
 import FTQCLean.Stabilizer.SilentMillion
 import FTQCLean.Stabilizer.DistanceFourBound
