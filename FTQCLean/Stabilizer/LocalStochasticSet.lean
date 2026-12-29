@@ -26,9 +26,10 @@ random sets that are combined.
   (`SmallSetFlip.IsLocalStochastic.isLocalStochasticSet`).
 * `SmallSetFlip.IsLocalStochasticSet.union`: the union of two random sets of rates `a` and `b`
   has rate `√a + √b`.
-* `SmallSetFlip.sum_subset_nbhd_le`, `SmallSetFlip.IsLocalStochasticSet.nbhd`: the locations
-  whose neighbourhood meets the fault set have rate `2 ^ V s` when the faults have rate
-  `p ≤ s ^ V`.
+* `SmallSetFlip.sum_cover_le` and `SmallSetFlip.IsLocalStochasticSet.spread`: a weighted
+  incidence bound. With `D` possible faults per output and `r` outputs per fault, an output
+  rate `s` follows from `D p ≤ s ^ r`. For symmetric degree `V`, `nbhd_two` gives rate `2 s`
+  when `p ≤ s ^ V`. The earlier `nbhd` bound follows as a corollary.
 * `SmallSetFlip.IsLocalStochasticSet.sum_not_sparse_le`: the fractional Peierls bound for a
   random set.
 * `SmallSetFlip.IsLocalStochasticSet.comap`, `SmallSetFlip.isLocalStochasticSet_of_embedding`,
@@ -147,72 +148,132 @@ section Neighbourhood
 
 variable {κ ι : Type*} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι]
 
-/-- **Neighbourhoods of local stochastic faults.** Let every location `q` have a neighbourhood
-`near q` of at most `V` faulty sites, and let every site lie in at most `V` neighbourhoods. If
-the fault set has a local stochastic law with rate `p ≤ s ^ V`, then the set of locations whose
-neighbourhood meets the fault set has a local stochastic law with rate `2 ^ V s`: a set `A` of
-such locations is covered by at least `⌈|A| / V⌉` faulty sites, chosen among the at most
-`2 ^ (V |A|)` subsets of the union of the neighbourhoods. -/
+variable {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} {X : Ω → Finset κ} {T : κ → Finset ι}
+  {p a : κ → ℝ} {q : ι → ℝ}
+
+omit [Fintype ι] in
+/-- **Covering bound with heterogeneous rates.** Each input location `l` has
+a share `a l` of every output site in its footprint `T l`. Shares at a site
+sum to at most one. A fault at `l` costs at most its share times the desired
+product bound on all its outputs. Previously exposed locations `L` are
+charged separately from the sites `R` they have not covered. -/
+theorem sum_cover_le (hw : ∀ ω, 0 ≤ w ω)
+    (hX : ∀ L : Finset κ, ∑ ω with L ⊆ X ω, w ω ≤ ∏ l ∈ L, p l)
+    (hp : ∀ l, 0 ≤ p l) (hq : ∀ i, 0 ≤ q i) (hq' : ∀ i, q i ≤ 1)
+    (ha : ∀ l, 0 ≤ a l) (hshare : ∀ v, ∑ l with v ∈ T l, a l ≤ 1)
+    (hb : ∀ l, p l ≤ a l * ∏ i ∈ T l, q i)
+    (R : Finset ι) (L : Finset κ) (hd : Disjoint R (L.biUnion T)) :
+    ∑ ω with L ⊆ X ω ∧ R ⊆ (X ω).biUnion T, w ω ≤
+      (∏ l ∈ L, p l) * ∏ i ∈ R, q i := by
+  classical
+  induction R using Finset.strongInductionOn generalizing L with
+  | _ R ih =>
+    rcases R.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
+    · simpa using hX L
+    let B := univ.filter (fun l => v ∈ T l)
+    let E := fun l => univ.filter (fun ω => insert l L ⊆ X ω ∧ R \ T l ⊆ (X ω).biUnion T)
+    have hs : (univ.filter fun ω => L ⊆ X ω ∧ R ⊆ (X ω).biUnion T) ⊆ B.biUnion E := by
+      intro ω hω
+      obtain ⟨hL, hR⟩ := (mem_filter.mp hω).2
+      obtain ⟨l, hl, hvl⟩ := mem_biUnion.mp (hR hv)
+      exact mem_biUnion.mpr ⟨l, mem_filter.mpr ⟨mem_univ _, hvl⟩,
+        mem_filter.mpr ⟨mem_univ _, insert_subset hl hL, sdiff_subset.trans hR⟩⟩
+    let c := (∏ l ∈ L, p l) * ∏ i ∈ R, q i
+    have hc : 0 ≤ c := mul_nonneg (prod_nonneg fun l _ => hp l) (prod_nonneg fun i _ => hq i)
+    calc
+      _ ≤ ∑ ω ∈ B.biUnion E, w ω :=
+        sum_le_sum_of_subset_of_nonneg hs fun ω _ _ => hw ω
+      _ ≤ ∑ l ∈ B, ∑ ω ∈ E l, w ω := sum_biUnion_le_sum_of_nonneg _ _ _ hw
+      _ ≤ ∑ l ∈ B, a l * c := by
+        refine sum_le_sum fun l hl => ?_
+        have hvl := (mem_filter.mp hl).2
+        have hn : l ∉ L := fun h => disjoint_left.mp hd hv (mem_biUnion.mpr ⟨l, h, hvl⟩)
+        have hlR : R \ T l ⊂ R :=
+          ⟨sdiff_subset, fun h => (mem_sdiff.mp (h hv)).2 hvl⟩
+        have hh : Disjoint (R \ T l) ((insert l L).biUnion T) := by
+          rw [biUnion_insert, disjoint_union_right]
+          exact ⟨disjoint_sdiff.symm, hd.mono_left sdiff_subset⟩
+        refine (ih _ hlR _ hh).trans ?_
+        have hp' : p l ≤ a l * ∏ i ∈ R ∩ T l, q i :=
+          (hb l).trans (mul_le_mul_of_nonneg_left
+            (prod_le_prod_of_subset_of_le_one₀ inter_subset_right
+              (fun i _ => hq i) fun i _ _ => hq' i) (ha l))
+        rw [prod_insert hn]
+        refine (mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_right hp' (prod_nonneg fun u _ => hp u))
+          (prod_nonneg fun i _ => hq i)).trans_eq ?_
+        have he : (∏ i ∈ R \ T l, q i) * ∏ i ∈ R ∩ T l, q i = ∏ i ∈ R, q i := by
+          rw [← prod_union (disjoint_sdiff_inter R (T l)), sdiff_union_inter]
+        unfold c
+        rw [← he]
+        ring
+      _ ≤ _ := by rw [← sum_mul]; exact mul_le_of_le_one_left hc (hshare v)
+
+omit [Fintype ι] in
+/-- **Sharp uniform incidence bound.** With at most `D` channels per site and
+at most `r` sites per channel, a target site rate `s` only needs `D p ≤ s^r`.
+For `D` identical footprints of size `r`, disjoint single-fault events of
+probability `p` each attain this bound when `D p ≤ 1`. -/
+theorem IsLocalStochasticSet.spread {p s : ℝ} {D r : ℕ}
+    (hX : IsLocalStochasticSet w X p) (hw : ∀ ω, 0 ≤ w ω)
+    (hD : 0 < D) (hT : ∀ l, #(T l) ≤ r)
+    (hd : ∀ v, #{l | v ∈ T l} ≤ D) (hs : 0 ≤ s) (hs' : s ≤ 1) (h : D * p ≤ s ^ r) :
+    IsLocalStochasticSet w (fun ω => (X ω).biUnion T) s := by
+  intro R
+  have hp (l : κ) : 0 ≤ p := by
+    have h₀ := (sum_nonneg (fun ω _ => hw ω)).trans (hX {l})
+    simpa using h₀
+  have hd' : 0 < (D : ℝ) := by exact_mod_cast hD
+  have hshare (v) : ∑ _l : κ with v ∈ T _l, (D : ℝ)⁻¹ ≤ 1 := by
+    rw [sum_const, nsmul_eq_mul, ← div_eq_mul_inv, div_le_one hd']
+    exact_mod_cast hd v
+  have hb (l) : p ≤ (D : ℝ)⁻¹ * ∏ _i ∈ T l, s := by
+    rw [prod_const, le_inv_mul_iff₀ hd']
+    exact h.trans (pow_le_pow_of_le_one hs hs' (hT l))
+  have hu := sum_cover_le hw (fun L => by rw [prod_const]; exact hX L) hp
+    (fun _ => hs) (fun _ => hs') (fun _ => inv_nonneg.mpr hd'.le) hshare hb R ∅ (by simp)
+  simpa using hu
+
+omit [Fintype κ] in
+/-- Under the symmetric degree bound `V` the factor `2` is sufficient,
+independently of `V`. Use `IsLocalStochasticSet.spread` for the exact
+asymmetric criterion and potentially smaller factors. -/
+theorem IsLocalStochasticSet.nbhd_two [Finite κ] {p s : ℝ} (hX : IsLocalStochasticSet w X p)
+    (hw : ∀ ω, 0 ≤ w ω) (near : ι → Finset κ) {V : ℕ}
+    (hV1 : 1 ≤ V) (hnear : ∀ i, #(near i) ≤ V) (hback : ∀ l, #{i | l ∈ near i} ≤ V)
+    (hs : 0 ≤ s) (hps : p ≤ s ^ V) :
+    IsLocalStochasticSet w (fun ω => univ.filter fun i => ∃ l ∈ X ω, l ∈ near i) (2 * s) := by
+  have := Fintype.ofFinite κ
+  let N := fun l => univ.filter fun i => l ∈ near i
+  by_cases hs' : 2 * s ≤ 1
+  · have h : (V : ℝ) * p ≤ (2 * s) ^ V := by
+      rw [mul_pow]
+      exact (mul_le_mul_of_nonneg_left hps (Nat.cast_nonneg V)).trans
+        (mul_le_mul_of_nonneg_right (by exact_mod_cast (Nat.lt_two_pow_self (n := V)).le)
+          (pow_nonneg hs _))
+    have he : (fun ω => univ.filter fun i => ∃ l ∈ X ω, l ∈ near i) =
+        (fun ω => (X ω).biUnion N) := by
+      funext ω
+      ext i
+      simp [N]
+    rw [he]
+    exact hX.spread hw hV1 hback (fun i => by simpa [N] using hnear i) (by positivity) hs' h
+  · intro R
+    refine (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun ω _ _ => hw ω).trans ?_
+    have ht : ∑ ω, w ω ≤ 1 := by simpa using hX ∅
+    exact ht.trans (one_le_pow₀ (le_of_not_ge hs'))
+
+/-- The earlier `2^V` neighborhood bound as a consequence of the uniform
+factor in `IsLocalStochasticSet.nbhd_two`. -/
 theorem sum_subset_nbhd_le {w : Finset κ → ℝ} {p s : ℝ} (hw : IsLocalStochastic w fun _ ↦ p)
     (near : ι → Finset κ) {V : ℕ} (hV1 : 1 ≤ V) (hnear : ∀ q, #(near q) ≤ V)
-    (hback : ∀ q', #{q | q' ∈ near q} ≤ V) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hps : p ≤ s ^ V)
+    (hback : ∀ q', #{q | q' ∈ near q} ≤ V) (hs0 : 0 ≤ s) (_hs1 : s ≤ 1) (hps : p ≤ s ^ V)
     (A : Finset ι) :
     ∑ Φ with A ⊆ (univ.filter fun q ↦ ∃ q' ∈ Φ, q' ∈ near q), w Φ ≤ (2 ^ V * s) ^ #A := by
-  rcases A.eq_empty_or_nonempty with rfl | hA
-  · rw [card_empty, pow_zero]
-    refine le_trans ?_ (hw.sum_superset_le_one ∅)
-    exact sum_le_sum_of_subset_of_nonneg (fun Φ _ ↦ by simp) fun Φ _ _ ↦ hw.nonneg Φ
-  set N := A.biUnion near with hN
-  have hNc : #N ≤ V * #A := by
-    refine card_biUnion_le.trans ?_
-    calc ∑ q ∈ A, #(near q) ≤ ∑ _q ∈ A, V := sum_le_sum fun q _ ↦ hnear q
-      _ = V * #A := by rw [sum_const, smul_eq_mul, mul_comm]
-  set u := (#A + V - 1) / V with hu
-  have hdm : V * u + (#A + V - 1) % V = #A + V - 1 := Nat.div_add_mod _ _
-  have hml : (#A + V - 1) % V < V := Nat.mod_lt _ (by omega)
-  have hApos : 0 < #A := hA.card_pos
-  have hAu : #A ≤ V * u := by omega
-  have hu1 : 1 ≤ u := by
-    rcases Nat.eq_zero_or_pos u with h0 | h0
-    · rw [h0, mul_zero] at hAu
-      omega
-    · exact h0
-  have hev : ∀ Φ, A ⊆ (univ.filter fun q ↦ ∃ q' ∈ Φ, q' ∈ near q) → u - 1 < #(Φ ∩ N) := by
-    intro Φ hΦ
-    have hsub : A ⊆ (Φ ∩ N).biUnion fun q' ↦ {q | q' ∈ near q} := by
-      intro q hq
-      obtain ⟨q', hq'Φ, hq'⟩ := (mem_filter.1 (hΦ hq)).2
-      exact mem_biUnion.2 ⟨q', mem_inter.2 ⟨hq'Φ, mem_biUnion.2 ⟨q, hq, hq'⟩⟩,
-        mem_filter.2 ⟨mem_univ _, hq'⟩⟩
-    have hcard : #A ≤ V * #(Φ ∩ N) := by
-      refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
-      calc ∑ q' ∈ Φ ∩ N, #{q | q' ∈ near q} ≤ ∑ _q' ∈ Φ ∩ N, V := sum_le_sum fun q' _ ↦ hback q'
-        _ = V * #(Φ ∩ N) := by rw [sum_const, smul_eq_mul, mul_comm]
-    have hlt : (#A + V - 1) / V < #(Φ ∩ N) + 1 := by
-      rw [Nat.div_lt_iff_lt_mul (by omega)]
-      have : (#(Φ ∩ N) + 1) * V = V * #(Φ ∩ N) + V := by ring
-      omega
-    omega
-  have hstep : ∑ Φ with A ⊆ (univ.filter fun q ↦ ∃ q' ∈ Φ, q' ∈ near q), w Φ ≤
-      ∑ Φ with u - 1 < #(Φ ∩ N), w Φ :=
-    sum_le_sum_of_subset_of_nonneg (fun Φ hΦ ↦ mem_filter.2 ⟨mem_univ _, hev Φ (mem_filter.1 hΦ).2⟩)
-      fun Φ _ _ ↦ hw.nonneg Φ
-  refine hstep.trans ((hw.sum_card_inter_le N (u - 1) (q := p) fun _ _ ↦ le_rfl).trans ?_)
-  rw [Nat.sub_add_cancel hu1]
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · have : N = ∅ := Finset.eq_empty_of_isEmpty N
-    rw [this, card_empty, Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul]
-    positivity
-  have hp0 : 0 ≤ p := hw.rate_nonneg (Classical.arbitrary κ)
-  have h1 : ((#N).choose u : ℝ) ≤ (2 ^ V) ^ #A := by
-    rw [← pow_mul]
-    exact_mod_cast (Nat.choose_le_two_pow _ _).trans (Nat.pow_le_pow_right (by norm_num) hNc)
-  have h2 : p ^ u ≤ s ^ #A := by
-    calc p ^ u ≤ (s ^ V) ^ u := pow_le_pow_left₀ hp0 hps u
-      _ = s ^ (V * u) := by rw [pow_mul]
-      _ ≤ s ^ #A := pow_le_pow_of_le_one hs0 hs1 hAu
-  rw [mul_pow]
-  exact mul_le_mul h1 h2 (by positivity) (by positivity)
+  have hw' : IsLocalStochasticSet w id p := IsLocalStochastic.isLocalStochasticSet hw
+  refine (hw'.nbhd_two hw.nonneg near hV1 hnear hback hs0 hps A).trans ?_
+  refine pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right ?_ hs0) _
+  simpa using (pow_le_pow_right₀ (show (1 : ℝ) ≤ 2 by norm_num) hV1)
 
 omit [Fintype κ] in
 /-- The neighbourhood bound `sum_subset_nbhd_le` for a random set on a finite probability

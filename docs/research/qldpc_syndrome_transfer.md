@@ -299,6 +299,31 @@ For example take $x=q/4$, $p=1/[2(g+1)]$. It suffices that
 $4(g+1)q\le1$, $4\epsilon\le q$ and $32(g+1)\alpha\le q$, with
 $q>0$. The conditional mixture over marks is used in the proof alone.
 
+### From faulty locations to covered qubits
+
+`SmallSetFlip.sum_cover_le` is a separate classical bound. Suppose
+$\Pr[L\subseteq X]\le\prod_{\ell\in L}p_\ell$ for every set $L$ of faulty
+locations. A location $\ell$ can expose any subset of $T_\ell$. Choose
+target qubit rates $0\le q_v\le1$ and nonnegative shares $a_\ell$ with
+$$
+ \sum_{\ell:\ v\in T_\ell}a_\ell\le1,\qquad
+ p_\ell\le a_\ell \prod_{v\in T_\ell}q_v.
+$$
+Then $\Pr[R\subseteq\bigcup_{\ell\in X}T_\ell]\le\prod_{v\in R}q_v$.
+To see this, pick an uncovered site of $R$, sum over its possible covering
+locations, and remove the entire footprint of the chosen location.
+An induction keeps all previously selected faults in the event and pays
+their rates separately. No conditioning on a rare prior choice is needed.
+
+For at most $D\ge1$ locations per site and $r$ sites per location take
+$a_\ell=1/D$. Then `IsLocalStochasticSet.spread` requires just $D p\le q^r$.
+For $D$ identical nonempty size-$r$ footprints, let each singleton fault
+event have mass $p$ and let the remaining $1-Dp$ be fault free. Covering
+the whole footprint has probability $Dp$, so this criterion is sharp.
+For equal degree bounds $V$ in both directions, $p\le s^V$ gives rate
+$2s$ since $V\le 2^V$. This improves the earlier $2^V s$ neighborhood
+bound in the library, which remains available as a corollary.
+
 ## When many errors have the same syndrome
 
 The dependence on $D$ and $\Delta+1$ in the target rates is necessary, up to
