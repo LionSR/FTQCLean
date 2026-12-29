@@ -1388,6 +1388,7 @@ import FTQCLean.Stabilizer.Hilbert.MaskMinimax
 import FTQCLean.Stabilizer.Hilbert.LogicalSplits
 import FTQCLean.Stabilizer.Hilbert.CutMinimax
 import FTQCLean.Stabilizer.Hilbert.LeadingRisk
+import FTQCLean.Stabilizer.Hilbert.OneSiteMinimax
 import FTQCLean.Stabilizer.Hilbert.LeadingPrices
 import FTQCLean.Stabilizer.Hilbert.CriticalRegions
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
@@ -4082,6 +4083,7 @@ import FTQCLean.Codes.Relations.TriorthogonalQRM15
 import FTQCLean.Codes.Zoo.ClassicalSmall
 import FTQCLean.Codes.Zoo.Distance5
 import FTQCLean.Codes.Zoo.Iceberg
+import FTQCLean.Codes.Zoo.IcebergMinimax
 import FTQCLean.Codes.Zoo.PackedCSS
 import FTQCLean.Codes.Zoo.PackedClassical
 import FTQCLean.Codes.Zoo.PackedStabilizer
