@@ -1378,6 +1378,7 @@ import FTQCLean.Machine.Transport.PinchLaw
 import FTQCLean.Machine.Transport.Perform
 import FTQCLean.Machine.Transport.Protocol
 import FTQCLean.Machine.Transport.ProtocolLaw
+import FTQCLean.Machine.Transport.JointRecovery
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse
@@ -1693,6 +1694,7 @@ import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.CutOverlap
 import FTQCLean.Stabilizer.Hilbert.CutSpectrum
 import FTQCLean.Stabilizer.Hilbert.CutSyndrome
+import FTQCLean.Stabilizer.Hilbert.FaultBand
 import FTQCLean.Stabilizer.Hilbert.CutRepair
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition

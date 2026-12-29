@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Complex.ExponentialBounds
 import FTQCLean.Stabilizer.Hilbert.CutRepair
-import FTQCLean.Stabilizer.LogicalBarrier
 
 /-!
 # Output scores limited by Schmidt rank
@@ -54,25 +53,46 @@ theorem code (C : StabCode δ) (z : (δ → F2) → ℂ) :
   rw [C.projector_eq_projMatrix] at h
   exact normalize (by positivity) h
 
+/-- Both error mechanisms may occur in the same coherent branch.
+The discount factors are free parameters, so a bias towards one
+type of damage can be used without weakening the other endpoint. -/
+theorem faults [Fintype I] [DecidableEq I]
+    (hG : C.IsGeneratedBy G) (hw : ∀ i, (G i).support.card ≤ w)
+    (z : (δ → F2) → ℂ) (s : I → F2) (a b : ℕ) {x y η : ℝ}
+    (hx : 0 ≤ x) (hx' : x ≤ 1) (hy : 0 ≤ y) (hy' : y ≤ 1)
+    (hη : η + 6 * w * x + 2 * y ≤ log 2) :
+    RankScore C z η (x ^ a * y ^ b *
+      projectionScore (syndromeBand G (faultWindow G s a b)) z) := by
+  refine ⟨by unfold projectionScore; positivity, fun D => ?_⟩
+  have he : exp η * (1 + 3 * x) ^ (2 * w) * (1 + y) ^ 2 ≤ 2 := by
+    have hl : 1 + 3 * x ≤ exp (3 * x) := by linarith only [add_one_le_exp (3 * x)]
+    have hr : 1 + y ≤ exp y := by linarith only [add_one_le_exp y]
+    refine (mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hl _)
+      (exp_pos η).le) (pow_le_pow_left₀ (by positivity) hr _) (by positivity)
+        (by positivity)).trans ?_
+    rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, ← exp_add,
+      ← le_log_iff_exp_le (by norm_num)]
+    push_cast
+    linarith only [hη]
+  let φ : EuclideanSpace ℂ (δ → F2) := WithLp.toLp 2 z
+  have h := hG.weighted_faultBand_le hw D φ s a b hx hx' hy hy' (exp_pos η).le he
+  dsimp only [projectionScore]
+  rw [exp_natCast_mul, ← mul_div_assoc]
+  exact normalize (by positivity) h
+
 /-- Discount the score by `x` per allowed error. The number of qubits
 and the degree of a qubit never occur in the discount. -/
 theorem repair (hG : C.IsGeneratedBy G) (hw : ∀ i, (G i).support.card ≤ w)
     (z : (δ → F2) → ℂ) (a : ℕ) {x η : ℝ}
     (hx : 0 ≤ x) (hx' : x ≤ 1) (hη : η + 6 * w * x ≤ log 2) :
     RankScore C z η (x ^ a * projectionScore (C.errorSpace a) z) := by
-  refine ⟨by unfold projectionScore; positivity, fun D => ?_⟩
-  have he : exp η * (1 + 3 * x) ^ (2 * w) ≤ 2 := by
-    have hl : 1 + 3 * x ≤ exp (3 * x) := by linarith only [add_one_le_exp (3 * x)]
-    refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hl _)
-      (exp_pos η).le).trans ?_
-    rw [← exp_natCast_mul, ← exp_add, ← le_log_iff_exp_le (by norm_num)]
-    push_cast
-    linarith only [hη]
-  let φ : EuclideanSpace ℂ (δ → F2) := WithLp.toLp 2 z
-  have h := hG.weighted_repair_le hw D φ a hx hx' (exp_pos η).le he
-  dsimp only [projectionScore]
-  rw [exp_natCast_mul, ← mul_div_assoc]
-  exact normalize (by positivity) h
+  classical
+  obtain ⟨J, hJ⟩ := hG.exists_basis_subset
+  let M (j : J) := G j
+  have hm : C.IsGeneratedBy M := hJ.isGeneratedBy
+  rw [hm.errorSpace_eq_band, ← faultWindow_no_checks]
+  simpa only [pow_zero, mul_one] using faults hm (w := w) (fun _ => hw _) z 0 a 0
+    hx hx' le_rfl zero_le_one (by simpa using hη : η + 6 * w * x + 2 * 0 ≤ log 2)
 
 /-- Tolerance of `b` violated checks, even around an arbitrary
 classically chosen target pattern. No sparsity assumption is needed. -/
@@ -80,18 +100,10 @@ theorem energy [Fintype I] [DecidableEq I] (hG : C.IsGeneratedBy G)
     (z : (δ → F2) → ℂ) (s : I → F2) (b : ℕ) {x η : ℝ}
     (hx : 0 ≤ x) (hp : 0 ≤ η) (hη : η + 2 * x ≤ log 2) :
     RankScore C z η (x ^ b * projectionScore (syndromeBand G (energyWindow s b)) z) := by
-  refine ⟨by unfold projectionScore; positivity, fun D => ?_⟩
-  have he : exp η * (1 + x) ^ 2 ≤ 2 := by
-    have hl : 1 + x ≤ exp x := by linarith only [add_one_le_exp x]
-    refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hl _)
-      (exp_pos η).le).trans ?_
-    rw [sq, ← exp_add, ← exp_add, ← le_log_iff_exp_le (by norm_num)]
-    linarith only [hη]
-  let φ : EuclideanSpace ℂ (δ → F2) := WithLp.toLp 2 z
-  have h := hG.weighted_syndromeBallMass_le D φ s b hx (one_le_exp_iff.mpr hp) he
-  dsimp only [projectionScore]
-  rw [exp_natCast_mul, ← mul_div_assoc, ← sum_syndromeMass_eq hG.isHermitian]
-  exact normalize (by positivity) h
+  have hx' : x ≤ 1 := by linarith [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
+  simpa only [pow_zero, one_mul, faultWindow_no_data] using faults hG
+    (w := Fintype.card δ) (fun _ => card_le_univ _) z s 0 b le_rfl zero_le_one hx hx'
+    (by simpa using hη : η + 6 * Fintype.card δ * 0 + 2 * x ≤ log 2)
 
 /-- Any list of at most `b` syndromes pays at most `b` in the
 undiscounted bound. The test is one coherent projection. -/

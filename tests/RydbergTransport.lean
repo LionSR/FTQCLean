@@ -11,6 +11,7 @@ import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.InstrumentSparse
+import FTQCLean.Machine.Transport.JointRecovery
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.SparseReadout
@@ -431,5 +432,36 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
     (by decide) (by rw [hk]; decide) hM g a f s F (by simp)
   norm_num [hk, max_def] at hh ⊢
   exact hh
+
+-- One data error and one wrong check can pass a joint test that
+-- neither mechanism can pass alone. The first Z check is repeated.
+open Pauli in
+example :
+    let G : Fin 3 → Pauli (Fin 2) := ![Pauli.Z 0, Pauli.Z 0, Pauli.Z 1]
+    let t : Fin 3 → F2 := ![1, 1, 1]
+    t ∈ faultWindow G 0 1 1 ∧ t ∉ faultWindow G 0 0 1 ∧ t ∉ faultWindow G 0 1 0 := by
+  intro G t
+  refine ⟨?_, ?_, ?_⟩
+  · exact mem_image₂.mpr ⟨![0, 0, 1], mem_energyWindow.mpr (by decide +kernel),
+      syndrome G (Pauli.X 0), mem_errorSyndromes.mpr
+        ⟨Pauli.X 0, (GenPauli.weight_X _).le, rfl⟩, by unfold G t; decide +kernel⟩
+  · rw [faultWindow_no_data, mem_energyWindow]
+    unfold t
+    decide +kernel
+  rw [faultWindow_no_checks]
+  intro h
+  obtain ⟨E, hw, he⟩ := mem_errorSyndromes.mp h
+  have hs (i : Fin 2) (j : Fin 3) (hj : G j = Pauli.Z i) (ht : t j = 1) : i ∈ E.support := by
+    by_contra hn
+    have hc : syndrome G E j = 0 := syndrome_apply_eq_zero_iff.mpr (by
+      rw [hj]
+      exact GenPauli.commute_of_disjoint (Set.disjoint_singleton_left.mpr hn)
+        (GenPauli.Z_mem_supportedOn (Set.mem_singleton _))
+        (GenPauli.mem_supportedOn_iff_support.mpr (Set.Subset.refl _)))
+    rw [he, ht] at hc
+    exact one_ne_zero hc
+  rw [GenPauli.weight_eq_card_support] at hw
+  exact (by decide : (0 : Fin 2) ≠ 1)
+    (card_le_one_iff.mp hw (hs 0 0 rfl rfl) (hs 1 2 rfl rfl))
 
 end RydbergTransportRegression
