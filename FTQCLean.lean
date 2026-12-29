@@ -2619,6 +2619,7 @@ import FTQCLean.Codes.PhantomHammingBound
 import FTQCLean.Codes.PhantomHilbert
 import FTQCLean.Codes.PhantomInterblockCNOT
 import FTQCLean.Codes.PhantomInterblockGeneral
+import FTQCLean.Codes.PhantomInterblockHilbert
 import FTQCLean.Codes.PhantomInterblockMulti
 import FTQCLean.Codes.PhantomInterblockPerm
 import FTQCLean.Codes.PhantomMatrixSum
