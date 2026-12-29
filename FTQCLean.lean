@@ -1178,6 +1178,7 @@ import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.RydbergPreparation
+import FTQCLean.Machine.RydbergBallConverse
 import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Machine.Schedule
 import FTQCLean.Machine.Transport.Grid
@@ -1305,6 +1306,7 @@ import FTQCLean.Quantum.Code.PairedGrid
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
+import FTQCLean.Quantum.Code.LocalBallConverse
 import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
@@ -3496,6 +3498,7 @@ import FTQCLean.Stabilizer.LDPC.Asymptotic
 import FTQCLean.Stabilizer.LDPC.Growing
 import FTQCLean.Stabilizer.LDPC.GrowingRate
 import FTQCLean.Stabilizer.LDPC.CSSRate
+import FTQCLean.Stabilizer.LDPC.Corollaries
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster

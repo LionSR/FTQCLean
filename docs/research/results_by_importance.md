@@ -2323,64 +2323,70 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
 * **General stabilizer LDPC rate ceilings, correlated flagged erasure strong converses,
   workspace-independent preparation converses, and neutral-atom transport/dephasing bounds.**
   - *General stabilizer and label-sensitive LDPC rate ceilings beating Mergen Theorem 6
-    (`Stabilizer/LDPC/Asymptotic.lean`, `GrowingRate.lean`, `CSSRate.lean`, `Rate.lean`,
-    `docs/research/check-weight-rate.md`).* `CheckWeight.generalCeiling_lt_mergen`,
+    (`Stabilizer/LDPC/Asymptotic.lean`, `GrowingRate.lean`, `CSSRate.lean`, `Corollaries.lean`,
+    `Rate.lean`, `docs/research/check-weight-rate.md`).* `CheckWeight.generalCeiling_lt_mergen`,
     `CheckWeight.limsup_general`, `CheckWeight.limsup_labels`, `CheckWeight.growing_bound`,
     `CheckWeight.weight_four`, `CheckWeight.limsup_growing`, `CSSCode.ofCheck_weight_four`,
-    `CSSCode.ofCheck_limsup_growing`, and `CSSCode.ofCheck_limsup_superlog` (alongside the
-    single-stage `w ≥ 3` bounds `CheckWeight.ceiling_lt`, `CheckWeight.rate_le`,
-    `CheckWeight.dist_le_log_of_rate_gt`, `CheckWeight.limsup_rate_le`,
-    `CheckWeight.limsup_rate_lt_mergen`, `CheckWeight.tendsto_rate_zero_of_weight_three`) prove
-    that for checks of weight `≤ w` (`w ≥ 4`) and three-label site density `δ = limsup c/n`,
-    growing distance forces `limsup (k / n) ≤ (w - 4 + δ)/w` (and `(4t + 8)k ≤ 10n` for `3^t < d`
-    at `w = 4`, removing the column-weight factor in Hsieh–Li–Lin Theorem 7.2), while
-    superlogarithmic distance `d / log(n + 2) → ∞` forces
-    `limsup (k / n) ≤ min((w - 3)(2w - 3)/(2w² + w + 4), ((w - 4)(w - 2) + (w - 1) δ)/(w² + 2))`
+    `CSSCode.ofCheck_limsup_growing`, `CSSCode.ofCheck_limsup_superlog`,
+    `CheckWeight.dist_le_log_of_general_rate_gt`, `CheckWeight.dist_le_exp_of_weight_four_twoLabels`,
+    `CheckWeight.limsup_general_lt_mergen`, `CheckWeight.tendsto_rate_zero_of_weight_four_twoLabels`,
+    `CSSCode.ofCheck_dist_le_exp_of_weight_four`, and
+    `CSSCode.ofCheck_tendsto_rate_zero_of_weight_four` (alongside the single-stage `w ≥ 3` bounds
+    `CheckWeight.ceiling_lt`, `CheckWeight.rate_le`, `CheckWeight.dist_le_log_of_rate_gt`,
+    `CheckWeight.limsup_rate_le`, `CheckWeight.limsup_rate_lt_mergen`,
+    `CheckWeight.tendsto_rate_zero_of_weight_three`) prove that for checks of weight `≤ w`
+    (`w ≥ 4`) and three-label site density `δ = limsup c/n`, growing distance forces
+    `limsup (k / n) ≤ (w - 4 + δ)/w` (giving exact rate limit `k / n → 0` for weight-4 CSS /
+    two-label families as `d → ∞`, `(4t + 8)k ≤ 10n` for `3^t < d`, and finite distance ceiling
+    `d ≤ 3^(⌊5n/(2k)⌋ - 1)` at `w = 4` with no column-weight bound, removing the column-weight
+    factor in Hsieh–Li–Lin Theorem 7.2), while superlogarithmic distance `d / log(n + 2) → ∞`
+    forces `limsup (k / n) ≤ min((w - 3)(2w - 3)/(2w² + w + 4), ((w - 4)(w - 2) + (w - 1) δ)/(w² + 2))`
     — strictly improving Mergen Theorem 6's `(w - 3)/(w + 2)` for every `w ≥ 4` (e.g. `1/8` at
-    `w = 4`), recovering Mergen Corollary 2 and Theorem 5 for CSS / two-label families (`δ = 0`),
-    and giving `k / n → 0` at `w = 3`. Redundant generators, arbitrary column degrees, and
-    degenerate codes are allowed. Not proved: tightness of the general ceiling, ruling out
-    positive-rate general weight-4 codes at growing distance, or `d = O(log n)` for the
-    superlogarithmic bounds.
+    `w = 4`, with finite logarithmic barrier at `generalCeiling w`), recovering Mergen Corollary 2
+    and Theorem 5 for CSS / two-label families (`δ = 0`), and giving `k / n → 0` at `w = 3`.
+    Redundant generators, arbitrary column degrees, and degenerate codes are allowed. Not proved:
+    tightness of the general ceiling, ruling out positive-rate general weight-4 codes at growing
+    distance, or `d = O(log n)` for the superlogarithmic bounds.
   - *Correlated flagged erasure optimal decoder, local commutation recovery, and finite strong
     converse beating Delfosse–Zémor Theorem 3.8 (`FT/Erasure/OptimalDecoder.lean`, `Rate.lean`,
-    `StrongConverse.lean`, `Separation.lean`, `ProjectedLoss.lean`, `CommStrongConverse.lean`,
+    `StrongConverse.lean`, `ProjectedLoss.lean`, `CommutationProfile.lean`, `RecoveryFloor.lean`,
+    `RecoveryRate.lean`, `RecoveryConverse.lean`, `Separation.lean`, `CommStrongConverse.lean`,
     `docs/research/erasure-loss-classes.md`).* `StabCode.exists_optimal_flagDecoder` and
     `GroupLoss.optimal_fidelity` prove the exact universal optimal entanglement fidelity
     `E[2^(-g(A))]` via scaled transpose recovery for any encoder (Mao–Fang, arXiv:2611.24054,
-    Lemmas 2.1–2.2). `GroupLoss.rateCeiling_zero`, `GroupLoss.rateCeiling_lt_delfosseZemor`,
-    `GroupLoss.fidelity_le_of_rate`, `GroupLoss.entFidelity_iid_le_of_rate`, and
-    `GroupLoss.meanLogical_ge_comm` incorporate singleton loss-class nullity and local commutation
-    recovery to prove a finite strong converse for independent correlated loss groups strictly below
-    Delfosse–Zémor's ceiling `R_DZ` whenever `w(1 - R_DZ) > a γ`; at i.i.d. erasure `p = 1/5` and
-    weight `≤ 6`, `GroupLoss.weightSix_separation` and `GroupLoss.entFidelity_iid_weightSix` prove
-    `rateCeiling < 0.4951 < 0.5021 < R_DZ` and `F_e ≤ exp(-n / 125000)` for every stabilizer code of
-    rate `≥ 1/2`, while `GroupLoss.rateCeiling_lt_delfosseZemor_of_le_mul`,
-    `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor`, and
-    `GroupLoss.fidelity_le_exp_at_delfosseZemor` prove strict separation across `B γ ≤ w p`.
-    Lifting singleton loss-class nullity directly onto `commCode` (`GroupLoss.meanPart_commCode_ge_checkFloor`,
-    `FT/Erasure/CommStrongConverse.lean`), `GroupLoss.commCeiling_lt_delfosseZemor`,
-    `GroupLoss.commCeiling_two`, `GroupLoss.fidelity_le_exp_at_delfosseZemor_all`, and
+    Lemmas 2.1–2.2). Combining local commutation recovery with singleton loss-class nullity,
+    `GroupLoss.recoveryBase_lt_delfosseZemor`, `GroupLoss.recoveryBase_two`,
+    `GroupLoss.fidelity_le_exp_at_delfosseZemor_all`, and
     `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor_all` strictly beat `R_DZ(p, w)` and prove
     exponential fidelity decay at `R = R_DZ(p, w)` for **every** `w ≥ 2`, `B ≥ 1`, and `0 < p < 1/2`
-    (with no `w p ≥ 1` or distance hypothesis); `GroupLoss.weightSix_comm_separation`,
-    `GroupLoss.entFidelity_iid_weightSix_comm`, and `GroupLoss.entFidelity_iid_weightSix_comm_distTwo`
-    push `w = 6, p = 1/5` below `0.4834` with `F_e ≤ exp(-n / 47000)` unconditionally and
-    `exp(-n / 12000)` at `d ≥ 2`, while `GroupLoss.weightFour_tenth_separation`,
+    (with no `w p ≥ 1` or distance hypothesis; also `GroupLoss.rateCeiling_lt_delfosseZemor_of_le_mul`,
+    `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor`, and `GroupLoss.fidelity_le_exp_at_delfosseZemor`
+    for singleton loss classes alone across `B γ ≤ w p`). At `w = 6`,
+    `GroupLoss.weightSix_separation`, `GroupLoss.entFidelity_iid_weightSix`, and
+    `GroupLoss.entFidelity_iid_weightSix_distTwo` push `p = 1/5` below `0.4834` with
+    `F_e ≤ exp(-n / 46200)` unconditionally and `exp(-n / 11600)` at `d ≥ 2`, while
+    `GroupLoss.weightSix_third_separation`, `GroupLoss.entFidelity_iid_weightSix_third`, and
+    `GroupLoss.entFidelity_iid_weightSix_third_distTwo` cross `3/10` at `p = 1/3` (requiring both
+    corrections simultaneously) with `F_e ≤ exp(-n / 236000000)` unconditionally and
+    `exp(-n / 59000000)` at `d ≥ 2`. At `w = 4, p = 1/10`, where `w(1 - R_DZ) < 2` so singleton
+    loss classes alone do not improve `R_DZ > 0.5201`, `GroupLoss.weightFour_tenth_separation`,
     `GroupLoss.entFidelity_iid_weightFour_tenth`, `GroupLoss.entFidelity_iid_weightFour_tenth_distTwo`,
-    and `GroupLoss.entFidelity_iid_weightFour_tenth_rate45` drop `w = 4, p = 1/10` from
-    `R_DZ > 0.5201` to `commCeiling < 0.453` (`exp(-n / 11000)` / `exp(-n / 2710)` at rate `1/2`)
-    and `commRateCeiling < 0.4203` (`exp(-n / 78000)` even at rate `9/20 = 0.45`). Not proved:
-    matching code constructions, efficient decoder implementation, or unheralded/circuit-level
-    faults.
+    `GroupLoss.entFidelity_iid_weightFour_tenth_rate45`, and
+    `GroupLoss.entFidelity_iid_weightFour_tenth_rate45_distTwo` give `recoveryBase = 207/457 < 0.453`
+    (`exp(-n / 11000)` / `exp(-n / 2710)` at rate `1/2`) and `recoveryCeiling < 0.4203`
+    (`exp(-n / 78000)` / `exp(-n / 19500)` even at rate `9/20 = 0.45`). Not proved: matching code
+    constructions, efficient decoder implementation, or unheralded/circuit-level faults.
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
-    converses, quadratic/linear distance exponents, and sharp `Θ(d²/N)` vacuum-loss matching
-    (`Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
-    `BlockConverse.lean`, `Quantum/Code/CommutingChecks.lean`, `DistanceConverse.lean`,
-    `LocalDistanceConverse.lean`, `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`,
-    `ChebyshevCode.lean`, `PairedGrid.lean`, `VacuumConverse.lean`, `ShellTest.lean`,
-    `SectorCollision.lean`, `docs/research/qldpc-preparation.md`).* Generalizing conflict-graph
-    factorization and entanglement-depth converses (`QCode.CheckedBy`, compare Bravyi–Lee–Li–Yoshida,
+    converses, quadratic/linear distance exponents on basis words and coherent Hamming balls, and
+    sharp `Θ(d²/N)` vacuum-loss matching (`ForMathlib/Coding/ShellFilter.lean`,
+    `Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`, `RydbergBallConverse.lean`,
+    `Stabilizer/Hilbert/WorkspaceEnergy.lean`, `BlockConverse.lean`,
+    `Quantum/Code/CommutingChecks.lean`, `DistanceConverse.lean`, `BallTest.lean`,
+    `SpreadMoment.lean`, `LocalDistanceConverse.lean`, `LocalBallConverse.lean`,
+    `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`, `ChebyshevCode.lean`,
+    `PairedGrid.lean`, `VacuumConverse.lean`, `ShellTest.lean`, `SectorCollision.lean`,
+    `docs/research/qldpc-preparation.md`).* Generalizing conflict-graph factorization and
+    entanglement-depth converses (`QCode.CheckedBy`, compare Bravyi–Lee–Li–Yoshida,
     arXiv:2405.01332, Lemma 2(i) and Theorems 1, 3(i); Anshu–Nirkhe, arXiv:2011.02044, Lemma 14 &
     Theorem 20), `AtomArray.Preparation.finrank_mul_prepared_pow_le`,
     `AtomArray.Preparation.distance_or_data_energy`,
@@ -2394,16 +2400,24 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `StabCode.IsGeneratedBy.block_syndrome_converse`,
     `StabCode.IsGeneratedBy.mul_normSq_projector_le_of_blockRankProd`, and
     `StabCode.IsGeneratedBy.mul_syndromeBallMass_le_of_blockRankProd` prove exponential strong converses
-    from block Schmidt-rank products across correctable blocks. `QCode.DistGE.exp_mul_prepared_le` and
-    `QCode.DistGE.exp_mul_prepared_dataOp_le` prove the prefactor-free quadratic distance exponent
-    `exp(-⌊d/s⌋² / (8 t n))` for arbitrary quantum codes (even dimension 2, with arbitrary discarded
-    workspace), while `QCode.CheckedBy.exp_mul_prepared_le` and
-    `QCode.CheckedBy.exp_mul_prepared_dataOp_le` prove the linear distance exponent `exp(-ℓ / (80 D))`
-    for arbitrary sparse commuting-projector codes without any sparsity threshold or rate hypothesis.
-    `QCode.DistGE.vacuum_rejection` (`1 - P ≥ 2 m² / (N - 2 + 10 m²)` via
-    `QCode.DistGE.two_shell_converse` and `QCode.LogicalDimensionGE.mul_shell_le_moment`) is matched
-    up to constants by paired-Dicke binary codes `QCode.exists_pairedCode` (`N (1 - P) ≤ 42 d²` for
-    `N ≥ (16 d² + 1)(d + 3)`), establishing optimal `Θ(d²/N)` loss. `QCode.basisOverlap_cover`,
+    from block Schmidt-rank products across correctable blocks. `QCode.DistGE.exp_mul_prepared_le`,
+    `QCode.DistGE.exp_mul_prepared_dataOp_le`, `QCode.DistGE.exp_mul_ball_le`, and
+    `QCode.DistGE.exp_mul_ball_dataOp_le` prove prefactor-free quadratic distance exponents
+    `exp(-⌊d/s⌋² / (8 t n))` on basis states and `exp(-⌊d/s⌋² / (16 t n)) · 2^(6 R)` on arbitrary
+    coherent Hamming balls of radius `R` (even dimension 2, with arbitrary discarded workspace and
+    no ball-volume hypothesis). Combining `BallTest.lean` with weighted Hamming-moment transfer
+    (`QCode.CheckedBy.weighted_hammingDist_le`), `QCode.CheckedBy.exp_mul_prepared_le`,
+    `QCode.CheckedBy.exp_mul_prepared_dataOp_le`, `QCode.CheckedBy.exp_mul_ball_le`,
+    `QCode.CheckedBy.exp_mul_ball_dataOp_le`,
+    `StabCode.IsGeneratedBy.exp_mul_data_syndromeMass_ball_le`, and
+    `AtomArray.Preparation.exp_mul_data_syndromeMass_ball_le` prove length-free linear distance
+    exponents `exp(-ℓ / (80 D))` on basis states and `exp(-ℓ / (640 D)) · 2^(3 R)` on arbitrary
+    coherent Hamming balls of radius `R` for arbitrary sparse commuting-projector codes, stabilizer
+    syndromes, and `h`-pulse Rydberg preparations with unlimited discarded workspace and no sparsity
+    threshold or rate hypothesis. `QCode.DistGE.vacuum_rejection` (`1 - P ≥ 2 m² / (N - 2 + 10 m²)`
+    via `QCode.DistGE.two_shell_converse` and `QCode.LogicalDimensionGE.mul_shell_le_moment`) is
+    matched up to constants by paired-Dicke binary codes `QCode.exists_pairedCode` (`N (1 - P) ≤ 42 d²`
+    for `N ≥ (16 d² + 1)(d + 3)`), establishing optimal `Θ(d²/N)` loss. `QCode.basisOverlap_cover`,
     `QCode.DistGE.basisOverlap_le`, `QCode.DistGE.finrank_le_length_of_basisOverlap_eq`,
     `QCode.exists_degree_one_sharp`, `Dicke.chebyshevCode_bounds`, and
     `QCode.JointTests.sector_collision` prove sharp overlap bounds `m · P + 2 ≤ m`, distance-2
@@ -2412,8 +2426,9 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     measurement-and-feedback preparation.
   - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, and
     nonlinear-decoder dephasing bounds (`ForMathlib/Combinatorics/Benes.lean`,
-    `Machine/Transport/Tradeoff.lean`, `Time.lean`, `Scaling.lean`, `Robust.lean`, `Exponential.lean`,
-    `Random.lean`, `Velocity.lean`, `Good.lean`, `Cumulative.lean`, `Decoder.lean`).*
+    `Quantum/Channel/PhaseClock.lean`, `Machine/Transport/Tradeoff.lean`, `Time.lean`, `Scaling.lean`,
+    `Robust.lean`, `Exponential.lean`, `Random.lean`, `Velocity.lean`, `Good.lean`, `Cumulative.lean`,
+    `Decoder.lean`, `BareStorage.lean`).*
     `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS
     LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps,
     `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
@@ -2433,5 +2448,7 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `Ω(√n)` time at fixed atom overhead; `AtomArray.Transport.PhaseNoise.Damped.frame_bound`,
     `Damped.decoder_bound`, `Damped.decoder_demand`, and `Damped.syndrome_bound` charge one bare-qubit
     dephasing penalty per logical qubit beyond any `r`-bit nonlinear decoder budget, independently of
-    atom count. Not proved: adaptive schedules with mid-circuit feedforward; physical motion laws are
-    external hypotheses (`MovesWithin`, see `docs/assumptions.md`).
+    atom count, attained with exact equality on unencoded registers under arbitrarily subdivided
+    storage by `AtomArray.Transport.PhaseNoise.storage_bare` (via `KrausFamily.clockLaw_add`). Not
+    proved: adaptive schedules with mid-circuit feedforward; physical motion laws are external
+    hypotheses (`MovesWithin`, see `docs/assumptions.md`).

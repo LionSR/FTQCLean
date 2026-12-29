@@ -118,27 +118,36 @@ The two original build targets are `FTQCLean.FT.Erasure.Separation` and
 
 ## Strengthening via local commutation recovery
 
-In [ProjectedLoss](../../FTQCLean/FT/Erasure/ProjectedLoss.lean) and
+In [ProjectedLoss](../../FTQCLean/FT/Erasure/ProjectedLoss.lean),
+[RecoveryRate](../../FTQCLean/FT/Erasure/RecoveryRate.lean),
+[RecoveryConverse](../../FTQCLean/FT/Erasure/RecoveryConverse.lean),
+[Separation](../../FTQCLean/FT/Erasure/Separation.lean), and
 [CommStrongConverse](../../FTQCLean/FT/Erasure/CommStrongConverse.lean), combining
-local commutation recovery (`GroupLoss.meanLogical_ge_comm`) with the singleton
-loss-class floor lifted directly onto `commCode` (`GroupLoss.meanPart_commCode_ge_checkFloor`)
-strictly improves Delfosse–Zémor Theorem 3.8 for **every** check weight $w \ge 2$,
-group size bound $B \ge 1$, and erasure rate $0 < p < 1/2$ without any $wp \ge 1$ or
-minimum-distance requirement (`GroupLoss.commCeiling_lt_delfosseZemor`,
+local commutation recovery with singleton loss-class nullity strictly improves
+Delfosse–Zémor Theorem 3.8 for **every** check weight $w \ge 2$, group size bound
+$B \ge 1$, and erasure rate $0 < p < 1/2$ without any $wp \ge 1$ or minimum-distance
+requirement (`GroupLoss.recoveryBase_lt_delfosseZemor`,
 `GroupLoss.fidelity_le_exp_at_delfosseZemor_all`,
 `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor_all`):
 
 * At $w=6, p=1/5$, the combined ceiling drops to
   $16311922465734 / 33746808515843 < 0.4834$, sharpening the rate-$1/2$ strong converse
-  to $F_{\rm e} \le \exp(-n / 47000)$ unconditionally (`GroupLoss.entFidelity_iid_weightSix_comm`)
-  and $F_{\rm e} \le \exp(-n / 12000)$ at distance $d \ge 2$ (`GroupLoss.entFidelity_iid_weightSix_comm_distTwo`).
+  to $F_{\rm e} \le \exp(-n / 46200)$ unconditionally (`GroupLoss.entFidelity_iid_weightSix`)
+  and $F_{\rm e} \le \exp(-n / 11600)$ at distance $d \ge 2$ (`GroupLoss.entFidelity_iid_weightSix_distTwo`).
+* At $w=6, p=1/3$, both corrections together cross rate $3/10$ (where neither alone suffices),
+  giving $F_{\rm e} \le \exp(-n / 236000000)$ unconditionally
+  (`GroupLoss.entFidelity_iid_weightSix_third`) and $F_{\rm e} \le \exp(-n / 59000000)$ at
+  $d \ge 2$ (`GroupLoss.entFidelity_iid_weightSix_third_distTwo`).
 * At $w=4, p=1/10$, where $w(1 - R_{\rm DZ}) < 2$ so singleton loss classes alone do not
   improve $R_{\rm DZ} > 0.5201$, pure local commutation recovery gives
-  $\mathrm{commCeiling}(1/10, 4) = 207/457 < 0.453$ ($F_{\rm e} \le \exp(-n / 11000)$
+  $\mathrm{recoveryBase}(1/10, 4) = 207/457 < 0.453$ ($F_{\rm e} \le \exp(-n / 11000)$
   unconditionally and $\exp(-n / 2710)$ at $d \ge 2$ for rate $\ge 1/2$), and adding the
   $t = 2$ singleton loss-class floor lowers the ceiling further to
-  $56674143 / 134848286 < 0.4203$, yielding $F_{\rm e} \le \exp(-n / 78000)$ even at
-  rate $9/20 = 0.45$ (`GroupLoss.weightFour_tenth_separation`,
-  `GroupLoss.entFidelity_iid_weightFour_tenth_rate45`).
+  $56674143 / 134848286 < 0.4203$, yielding $F_{\rm e} \le \exp(-n / 78000)$
+  unconditionally and $\exp(-n / 19500)$ at $d \ge 2$ even at rate $9/20 = 0.45$
+  (`GroupLoss.weightFour_tenth_separation`,
+  `GroupLoss.entFidelity_iid_weightFour_tenth_rate45`,
+  `GroupLoss.entFidelity_iid_weightFour_tenth_rate45_distTwo`).
 
-The build target for this strengthening is `FTQCLean.FT.Erasure.CommStrongConverse`.
+The build targets for this strengthening are `FTQCLean.FT.Erasure.Separation` and
+`FTQCLean.FT.Erasure.CommStrongConverse`.
