@@ -236,10 +236,39 @@ The converse uses a concrete correlated distribution. No conclusion about
 a universal threshold for full quantum recovery or about the failure of
 a particular experimental noise process follows from this bit estimate.
 
+## A classical decoding problem inside a hypergraph product
+
+Let $A,B$ be arbitrary binary check matrices, $By=0$ and $y_j=1$.
+In the first block of their hypergraph product put phase errors on
+column $j$ alone. Then
+
+* the syndrome is exactly the corresponding placement of $Af$;
+* projection of a correction by multiplying its first block by $y$
+  preserves the syndrome equation and cannot increase weight;
+* every phase stabilizer projects to zero.
+
+The last point uses the full span of the checks, allowing arbitrary
+degeneracy. In the other direction one can place any classical
+correction back on the column at unchanged weight. Consequently the
+minimum syndrome costs agree and **every** minimum-weight phase decoder
+induces a classical minimum-weight decoder. For any distribution on
+the column, the optimal probability of failing modulo stabilizers equals
+the optimal probability of failing to infer the entire classical word.
+Here the decoder takes the ideal syndrome and returns a phase correction.
+A coordinate embedding preserves a local stochastic bound pointwise.
+
+See `ProductSlice.minWeight_eq`, `induced_minWeight`, `recoverable_iff`
+and `push_ls` in [`ProductSlice.lean`](../../FTQCLean/FT/Decoding/ProductSlice.lean).
+The single-column placement and pairing with a kernel word occur in
+[Tillich and Zémor, *Quantum LDPC codes with positive rate and minimum
+distance proportional to the square root of the blocklength*](https://arxiv.org/pdf/0903.0566),
+proof of Lemma 17. Here the pairing gives a pointwise decoder reduction
+and a probability comparison. Neither matrix needs full row rank.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.BranchThreshold
+lake build FTQCLean.FT.Decoding.BranchThreshold FTQCLean.FT.Decoding.ProductSlice
 ```
 
 The results above are available via `import FTQCLean`. They were developed
