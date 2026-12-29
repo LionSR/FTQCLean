@@ -976,6 +976,8 @@ import FTQCLean.FT.Erasure.LineBuffered
 import FTQCLean.FT.Erasure.LineTiling
 import FTQCLean.FT.Erasure.LineSample
 import FTQCLean.FT.Erasure.LineSparse
+import FTQCLean.FT.Erasure.OptimumOrder
+import FTQCLean.FT.Erasure.OptimumBlocks
 import FTQCLean.FT.Erasure.LineCells
 import FTQCLean.FT.Erasure.LineRobustness
 import FTQCLean.FT.Erasure.LineLift
@@ -1308,6 +1310,7 @@ import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
+import FTQCLean.Stabilizer.LogicalCopies
 import FTQCLean.Stabilizer.ErasureRank
 import FTQCLean.Stabilizer.ErasureMoment
 import FTQCLean.Stabilizer.ErasureFidelity
