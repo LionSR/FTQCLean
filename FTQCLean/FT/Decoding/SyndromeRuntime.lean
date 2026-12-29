@@ -34,12 +34,14 @@ structure PauliLaw (ν : Symp V F2 → ℝ) (q : ℝ) : Prop where
   total : ∑ e, ν e = 1
   stochastic : SmallSetFlip.IsLocalStochasticSet ν Symp.support q
 
-/-- The distribution of the chosen representative, with no extra randomness. -/
-noncomputable def representative (C : (κ → F2) → Symp V F2) (μ : (κ → F2) → ℝ)
+variable {Ω : Type} [Fintype Ω]
+
+/-- The distribution of the chosen representative on a finite sample space. -/
+noncomputable def representative (C : Ω → Symp V F2) (μ : Ω → ℝ)
     (e : Symp V F2) : ℝ := ∑ s with C s = e, μ s
 
-/-- Integrate any observable of the representative against the measured syndrome law. -/
-theorem sum_representative_mul (C : (κ → F2) → Symp V F2) (μ : (κ → F2) → ℝ)
+/-- Integrate any observable of the representative against its original law. -/
+theorem sum_representative_mul (C : Ω → Symp V F2) (μ : Ω → ℝ)
     (f : Symp V F2 → ℝ) :
     ∑ e, representative C μ e * f e = ∑ s, μ s * f (C s) := by
   rw [← sum_fiberwise univ C (fun s => μ s * f (C s))]
@@ -47,15 +49,44 @@ theorem sum_representative_mul (C : (κ → F2) → Symp V F2) (μ : (κ → F2)
   rw [representative, sum_mul]
   exact sum_congr rfl fun s hs => by rw [(mem_filter.1 hs).2]
 
-/-- The representative itself has a local stochastic Pauli law. -/
-theorem ReadoutLaw.pauli (h : ReadoutLaw M C μ q) : PauliLaw (representative C μ) q where
-  nonneg _ := sum_nonneg fun _ _ => h.nonneg _
-  total := (sum_fiberwise univ C μ).trans h.total
+/-- A finite sample space may include randomness auxiliary to the syndrome. -/
+theorem PauliLaw.of_sample {F : Ω → Symp V F2} {ρ : Ω → ℝ}
+    (hn : ∀ s, 0 ≤ ρ s) (ht : ∑ s, ρ s = 1)
+    (hq : SmallSetFlip.IsLocalStochasticSet ρ (fun s => Symp.support (F s)) q) :
+    PauliLaw (representative F ρ) q where
+  nonneg _ := sum_nonneg fun _ _ => hn _
+  total := (sum_fiberwise univ F ρ).trans ht
   stochastic R := by
-    have heq := sum_representative_mul C μ
+    have heq := sum_representative_mul F ρ
       (fun e => if R ⊆ Symp.support e then (1 : ℝ) else 0)
     simp only [mul_ite, mul_one, mul_zero, ← sum_filter] at heq
-    exact heq.trans_le (h.stochastic R)
+    exact heq.trans_le (hq R)
+
+/-- The representative itself has a local stochastic Pauli law. -/
+theorem ReadoutLaw.pauli (h : ReadoutLaw M C μ q) : PauliLaw (representative C μ) q :=
+  PauliLaw.of_sample h.nonneg h.total h.stochastic
+
+/-- Existence of any locally stochastic synthetic Pauli law for the measured syndromes.
+The representative may be randomized and need not have minimum weight. -/
+def Models (M : κ → Pauli V) (μ : (κ → F2) → ℝ) (q : ℝ) : Prop :=
+  ∃ ν, PauliLaw ν q ∧ μ = fun s => ∑ e with syn M e = s, ν e
+
+omit [DecidableEq κ] in
+theorem Models.of_sample {F : Ω → Symp V F2} {ρ : Ω → ℝ}
+    (hn : ∀ s, 0 ≤ ρ s) (ht : ∑ s, ρ s = 1)
+    (hq : SmallSetFlip.IsLocalStochasticSet ρ (fun s => Symp.support (F s)) q)
+    (he : ∀ s, μ s = ∑ i with syn M (F i) = s, ρ i) :
+    Models M μ q := by
+  refine ⟨_, PauliLaw.of_sample hn ht hq, funext fun s => ?_⟩
+  rw [he]
+  have h := sum_representative_mul F ρ (fun e => if syn M e = s then (1 : ℝ) else 0)
+  simpa only [mul_ite, mul_one, mul_zero, ← sum_filter] using h.symm
+
+omit [DecidableEq κ] in
+theorem Models.transfer (h : Models M μ q) {P : ((κ → F2) → ℝ) → Prop}
+    (hP : ∀ ν, PauliLaw ν q → P (fun s => ∑ e with syn M e = s, ν e)) : P μ := by
+  obtain ⟨ν, hν, rfl⟩ := h
+  exact hP ν hν
 
 /-- The syndrome expectations agree for every real-valued function, e.g. the cost or
 the conditional probability of missing a deadline on each input. -/
@@ -75,11 +106,14 @@ theorem ReadoutLaw.eq_pushforward (h : ReadoutLaw M C μ q) :
   simpa only [mul_ite, mul_one, mul_zero, ← sum_filter, filter_eq', mem_univ, ite_true,
     sum_singleton] using heq.symm
 
+theorem ReadoutLaw.models (h : ReadoutLaw M C μ q) : Models M μ q :=
+  ⟨representative C μ, h.pauli, h.eq_pushforward⟩
+
 /-- Every uniform theorem about the syndrome distribution under local stochastic Pauli
 errors holds for this readout. The bound and its constants are unchanged at rate `q`. -/
 theorem ReadoutLaw.transfer (h : ReadoutLaw M C μ q) {P : ((κ → F2) → ℝ) → Prop}
     (hP : ∀ ν, PauliLaw ν q → P (fun s => ∑ e with syn M e = s, ν e)) : P μ :=
-  h.eq_pushforward.symm ▸ hP _ h.pauli
+  h.models.transfer hP
 
 theorem ReadoutLaw.mono (h : ReadoutLaw M C μ q) {q' : ℝ} (h0 : 0 ≤ q) (hle : q ≤ q') :
     ReadoutLaw M C μ q' :=

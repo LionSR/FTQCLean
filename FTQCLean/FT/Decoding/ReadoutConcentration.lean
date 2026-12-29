@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.LocalChannelRecovery
+import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.Quantum.Channel.ReflectionPhase
 import FTQCLean.Stabilizer.CSS
 
@@ -76,10 +77,10 @@ theorem sum_coeff {z : Fin n → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1) :
 /-- The exact branch amplitude of an observed transition, for nonidentical local
 dephasing multipliers. -/
 theorem measured {E : Fin n → Matrix I I ℂ} {L : Matrix I I ℂ} {x y : I → ℂ}
-    (hx : L *ᵥ x = 0) (hy : L *ᵥ y = y)
+    (hx : L *ᵥ x = 0)
     (hu : ∀ i, E i *ᵥ (x + y) = x + y) (hv : ∀ i, E i *ᵥ (x - y) = 0)
     (z : Fin n → ℂ) (u : Fin n → Bool) :
-    (L * ordered (fun i => op (E i) (z i)) u) *ᵥ x = ((coeff z u - quiet u) / 2) • y := by
+    (L * ordered (fun i => op (E i) (z i)) u) *ᵥ x = ((coeff z u - quiet u) / 2) • (L *ᵥ y) := by
   let K := fun i => op (E i) (z i)
   have h1 : ordered K u *ᵥ (x + y) = coeff z u • (x + y) :=
     ordered_eigen K (fun i => ReflectionPhase.amplitude (z i)) _
@@ -90,7 +91,7 @@ theorem measured {E : Fin n → Matrix I I ℂ} {L : Matrix I I ℂ} {x y : I �
   have he : x = (2⁻¹ : ℂ) • ((x + y) + (x - y)) := by module
   change (L * ordered K u) *ᵥ x = _
   rw [← mulVec_mulVec, he, mulVec_smul, mulVec_add, h1, h2, mulVec_smul, mulVec_add,
-    mulVec_smul, mulVec_smul, mulVec_add, mulVec_sub, hx, hy]
+    mulVec_smul, mulVec_smul, mulVec_add, mulVec_sub, hx]
   module
 
 variable {V κ : Type} [Fintype V] [DecidableEq V] {x y : (V → F2) → ℂ}
@@ -121,7 +122,9 @@ theorem syndrome_transition {E : Fin n → QOp V} (hM : S.IsGeneratedBy M) (hs :
   have he : act (L * ordered (fun i => op (E i) (z i)) u) (input x) = c • input y := by
     funext ⟨i, _⟩
     rw [act_apply]
-    exact congrFun (measured hx' hy' hu hv z u) i
+    have hm := measured hx' hu hv z u
+    rw [hy'] at hm
+    exact congrFun hm i
   dsimp only
   rw [he, star_smul, smul_dotProduct, dotProduct_smul, inner_input, hy1,
     smul_eq_mul, smul_eq_mul, mul_one, Complex.star_def, ← Complex.normSq_eq_conj_mul_self,
@@ -192,23 +195,30 @@ theorem check_incidence (v : Fin r × Fin w) :
     simp [eq_comm]
   · exact i.elim
 
+/-- The rows where a syndrome is nonzero. -/
+def fired (s : Fin r ⊕ Empty → F2) : Finset (Fin r) := univ.filter fun i => s (.inl i) ≠ 0
+
+/-- Any Pauli with syndrome `s` touches each fired row. -/
+theorem fired_subset (e : Symp (Fin r × Fin w) F2) :
+    fired (syn (checks r w) e) ⊆ e.support.image Prod.fst := by
+  let P : Pauli (Fin r × Fin w) := GenPauli.ofSymp e
+  have hp : syn (checks r w) e = Pauli.syndrome (checks r w) P := by
+    funext i
+    rw [Pauli.syndrome_apply, show P.toSymp = e from GenPauli.toSymp_ofSymp e]
+    rfl
+  rw [hp, checks, CSSCode.syndrome_checkGenerators]
+  intro i hi
+  have ha : (rows r w *ᵥ P.z) i ≠ 0 := (mem_filter.mp hi).2
+  rw [rows_apply] at ha
+  obtain ⟨j, _, hj⟩ := exists_ne_zero_of_sum_ne_zero ha
+  exact mem_image.mpr ⟨(i, j), Symp.mem_support.mpr (Or.inr hj), rfl⟩
+
 /-- To obtain all parities one must touch every row. -/
 theorem required_weight {v : Symp (Fin r × Fin w) F2} (hs : syn (checks r w) v = 1) :
     r ≤ #v.support := by
-  let P : Pauli (Fin r × Fin w) := GenPauli.ofSymp v
-  have hp : Pauli.syndrome (checks r w) P = 1 := by
-    funext i
-    rw [Pauli.syndrome_apply, show P.toSymp = v from GenPauli.toSymp_ofSymp v]
-    exact congrFun hs i
-  rw [checks, CSSCode.syndrome_checkGenerators] at hp
-  have hsub : (univ : Finset (Fin r)) ⊆ v.support.image Prod.fst := by
-    intro i _
-    have hi : (rows r w *ᵥ P.z) i = 1 := congrFun hp (.inl i)
-    rw [rows_apply] at hi
-    obtain ⟨j, _, hj⟩ := exists_ne_zero_of_sum_ne_zero (hi ▸ one_ne_zero :
-      ∑ j, P.z (i, j) ≠ 0)
-    exact mem_image.mpr ⟨(i, j), Symp.mem_support.mpr (Or.inr hj), rfl⟩
-  simpa using (card_le_card hsub).trans card_image_le
+  have h := fired_subset v
+  rw [hs] at h
+  simpa [fired] using (card_le_card h).trans card_image_le
 
 theorem weight_of_min [NeZero w] {C : (Fin r ⊕ Empty → F2) → Symp (Fin r × Fin w) F2}
     (hC : IsMinWeight (checks r w) C) : #(reported C 1) = r := by
@@ -369,6 +379,8 @@ theorem amplitude_noise {z : Fin (w * D) → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1)
     rw [(sectors _ _).residual (hz i)]
     exact smul_le_smul_of_nonneg_right (ha i) (nonneg_iff_posSemidef.2 PosSemidef.one)
 
+section Full
+
 variable [NeZero r] [NeZero w]
 
 /-- Exact probability for the event that every check fires. -/
@@ -437,6 +449,248 @@ theorem mixed_necessary {p θ : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1 / 2)
   have h := necessary (fun _ => multiplier_le hp hp' θ) hC hq
   rw [prod_const, card_univ, Fintype.card_fin] at h
   exact (accumulation hp hp' hn hθ hθ').trans h
+
+end Full
+
+/-! ## Randomized representatives -/
+
+variable {μ : (Fin r ⊕ Empty → F2) → ℝ} {q : ℝ}
+
+/-- The union bound over columns is sharp as a criterion for the existence of a
+synthetic law. Necessity applies to any Pauli labels, independent of the decoder. -/
+theorem fired_of_models (h : Models (checks r w) μ q) :
+    SmallSetFlip.IsLocalStochasticSet μ fired (w * q) := by
+  obtain ⟨ν, hν, rfl⟩ := h
+  intro R
+  let M := checks r w
+  let X := fun g : R → Fin w => univ.image (fun i : R => (i.val, g i))
+  let E := fun g => univ.filter fun e : Symp (Fin r × Fin w) F2 => X g ⊆ e.support
+  have hb : (univ.filter fun e => R ⊆ fired (syn M e)) ⊆ univ.biUnion E := by
+    intro e he
+    have hs : R ⊆ e.support.image Prod.fst := Subset.trans (mem_filter.mp he).2 (fired_subset e)
+    have ht (i : R) : ∃ j, (i.val, j) ∈ e.support := by
+      obtain ⟨⟨k, j⟩, hk, hki⟩ := mem_image.mp (hs i.property)
+      exact ⟨j, (show k = i.val from hki) ▸ hk⟩
+    choose g hg using ht
+    exact mem_biUnion.mpr ⟨g, mem_univ _, mem_filter.mpr ⟨mem_univ _,
+      image_subset_iff.mpr fun i _ => hg i⟩⟩
+  have he : ∑ s with R ⊆ fired s, ∑ e with syn M e = s, ν e =
+      ∑ e with R ⊆ fired (syn M e), ν e := by
+    rw [sum_filter, sum_filter (p := fun e => R ⊆ fired (syn M e)),
+      ← sum_fiberwise univ (syn M) (fun e => if R ⊆ fired (syn M e) then ν e else 0)]
+    refine sum_congr rfl fun s _ => ?_
+    by_cases hs : R ⊆ fired s
+    · rw [ite_eq_left hs]
+      exact sum_congr rfl fun e h => by rw [(mem_filter.mp h).2, ite_eq_left hs]
+    · rw [ite_eq_right hs]
+      exact (sum_eq_zero fun e h => by rw [(mem_filter.mp h).2, ite_eq_right hs]).symm
+  rw [he]
+  refine (sum_le_sum_of_subset_of_nonneg hb (fun _ _ _ => hν.nonneg _)).trans
+    ((sum_biUnion_le_sum_of_nonneg _ E ν hν.nonneg).trans ?_)
+  calc
+    _ ≤ ∑ _ : R → Fin w, q ^ #R := by
+      refine sum_le_sum fun g _ => (hν.stochastic (X g)).trans_eq ?_
+      have hin : Function.Injective (fun i : R => (i.val, g i)) :=
+        fun _ _ h => Subtype.ext (congrArg Prod.fst h)
+      simp only [X, card_image_of_injective _ hin, card_univ, Fintype.card_coe]
+    _ = _ := by simp [mul_pow]
+
+/-- Put one `Z` in a uniformly chosen column of each fired row. -/
+def scatter (p : (Fin r ⊕ Empty → F2) × (Fin r → Fin w)) :
+    Symp (Fin r × Fin w) F2 :=
+  Symp.mk 0 fun v => if p.2 v.1 = v.2 then p.1 (.inl v.1) else 0
+
+theorem syn_scatter (s : Fin r ⊕ Empty → F2) (f : Fin r → Fin w) :
+    syn (checks r w) (scatter (s, f)) = s := by
+  let e := scatter (s, f)
+  let P : Pauli (Fin r × Fin w) := GenPauli.ofSymp e
+  have he : syn (checks r w) e = Pauli.syndrome (checks r w) P := by
+    funext i
+    rw [Pauli.syndrome_apply, show P.toSymp = e from GenPauli.toSymp_ofSymp e]
+    rfl
+  rw [he, checks, CSSCode.syndrome_checkGenerators]
+  funext i
+  rcases i with i | i
+  · change (rows r w *ᵥ P.z) i = s (.inl i)
+    rw [rows_apply]
+    change (∑ j : Fin w, if f i = j then s (.inl i) else 0) = _
+    simp
+  · exact i.elim
+
+/-- Column choices which can contain the given sites. -/
+def choices (R : Finset (Fin r × Fin w)) :=
+  univ.filter fun f : Fin r → Fin w => ∀ v ∈ R, f v.1 = v.2
+
+theorem subset_scatter (s : Fin r ⊕ Empty → F2) (f : Fin r → Fin w)
+    (R : Finset (Fin r × Fin w)) :
+    R ⊆ Symp.support (scatter (s, f)) ↔ R.image Prod.fst ⊆ fired s ∧ f ∈ choices R := by
+  rw [image_subset_iff, choices, mem_filter, and_iff_right (mem_univ _)]
+  have he (v : Fin r × Fin w) : v ∈ Symp.support (scatter (s, f)) ↔
+      v.1 ∈ fired s ∧ f v.1 = v.2 := by
+    rw [Symp.mem_support]
+    change ((0 : F2) ≠ 0 ∨ (if f v.1 = v.2 then s (.inl v.1) else 0) ≠ 0) ↔ _
+    by_cases h : f v.1 = v.2 <;> simp [h, fired]
+  exact ⟨fun h => ⟨fun v hv => ((he v).mp (h hv)).1, fun v hv => ((he v).mp (h hv)).2⟩,
+    fun h v hv => (he v).2 ⟨h.1 v hv, h.2 v hv⟩⟩
+
+theorem choices_card {R : Finset (Fin r × Fin w)} (hR : (choices R).Nonempty) :
+    #(R.image Prod.fst) = #R ∧ #(choices R) * w ^ #R = w ^ r := by
+  obtain ⟨f, hf⟩ := hR
+  have hs := (mem_filter.mp hf).2
+  have hin : Set.InjOn Prod.fst (R : Set (Fin r × Fin w)) := fun a ha b hb e =>
+    Prod.ext e ((hs _ ha).symm.trans ((congrArg f e).trans (hs _ hb)))
+  let A := R.image Prod.fst
+  have hc := card_image_of_injOn hin
+  have he : choices R = Fintype.piFinset
+      (fun i => if i ∈ A then {f i} else (univ : Finset (Fin w))) := by
+    ext g
+    rw [choices, mem_filter, and_iff_right (mem_univ _), Fintype.mem_piFinset]
+    constructor
+    · intro h i
+      by_cases hi : i ∈ A
+      · rw [ite_eq_left hi, mem_singleton]
+        obtain ⟨v, hv, rfl⟩ := mem_image.mp hi
+        exact (h v hv).trans (hs v hv).symm
+      · rw [ite_eq_right hi]; exact mem_univ _
+    · intro h v hv
+      have hg := h v.1
+      rw [ite_eq_left (show v.1 ∈ A from mem_image_of_mem _ hv), mem_singleton] at hg
+      exact hg.trans (hs v hv)
+  refine ⟨hc, ?_⟩
+  rw [he, Fintype.card_piFinset]
+  have hcard (i) : #(if i ∈ A then {f i} else (univ : Finset (Fin w))) =
+      if i ∈ A then 1 else w := by split <;> simp
+  simp_rw [hcard]
+  rw [prod_ite, prod_const_one, one_mul, prod_const, filter_notMem_eq_sdiff,
+    card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, ← pow_add,
+    ← hc, Nat.sub_add_cancel]
+  simpa using card_le_univ A
+
+/-- **Sharp stochastic transfer criterion for disjoint parity checks.**
+A Pauli law with rate `q` exists exactly when the fired rows are locally stochastic
+at rate `w q`. The construction uses one independent uniform column per row. -/
+theorem models_iff [NeZero w] (hn : ∀ s, 0 ≤ μ s) (ht : ∑ s, μ s = 1) (hq : 0 ≤ q) :
+    Models (checks r w) μ q ↔ SmallSetFlip.IsLocalStochasticSet μ fired (w * q) := by
+  refine ⟨fired_of_models, fun h => ?_⟩
+  let ρ := fun p : (Fin r ⊕ Empty → F2) × (Fin r → Fin w) => μ p.1 / (w : ℝ) ^ r
+  have hw : 0 < (w : ℝ) ^ r := pow_pos (by exact_mod_cast NeZero.pos w) _
+  have hm (s : Fin r ⊕ Empty → F2) : ∑ f : Fin r → Fin w, ρ (s, f) = μ s := by
+    dsimp only [ρ]
+    rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_pow]
+    exact mul_div_cancel₀ _ hw.ne'
+  refine Models.of_sample (F := scatter) (ρ := ρ)
+    (fun _ => div_nonneg (hn _) hw.le) ?_ ?_ ?_
+  · rw [Fintype.sum_prod_type, sum_congr rfl (fun i _ => hm i), ht]
+  · intro R
+    have he : ∑ p with R ⊆ Symp.support (scatter p), ρ p =
+        #(choices R) / (w : ℝ) ^ r * ∑ s with R.image Prod.fst ⊆ fired s, μ s := by
+      rw [sum_filter, Fintype.sum_prod_type, sum_filter, mul_sum]
+      refine sum_congr rfl fun s _ => ?_
+      simp only [subset_scatter]
+      by_cases hs : R.image Prod.fst ⊆ fired s
+      · simp only [hs, true_and, ite_true, ← sum_filter, filter_mem_eq_inter, univ_inter]
+        dsimp only [ρ]
+        rw [sum_const, nsmul_eq_mul]
+        ring
+      · simp [hs]
+    rw [he]
+    by_cases hR : (choices R).Nonempty
+    · obtain ⟨hc, he⟩ := choices_card hR
+      refine (mul_le_mul_of_nonneg_left (h (R.image Prod.fst)) (by positivity)).trans_eq ?_
+      rw [hc, mul_pow]
+      have he' : (↑(#(choices R)) : ℝ) * (w : ℝ) ^ #R = (w : ℝ) ^ r := by exact_mod_cast he
+      rw [← mul_assoc, div_mul_eq_mul_div, he', div_self hw.ne', one_mul]
+    · rw [not_nonempty_iff_eq_empty.mp hR, card_empty, Nat.cast_zero, zero_div, zero_mul]
+      exact pow_nonneg hq _
+  · intro s
+    rw [sum_filter, Fintype.sum_prod_type]
+    simp only [syn_scatter]
+    rw [sum_eq_single_of_mem s (mem_univ _) (fun t _ h => by simp [h])]
+    simp [hm]
+
+private theorem two_support_iff {A : Type} [DecidableEq A]
+    (Y : (Fin r ⊕ Empty → F2) → Finset A) (h₀ : Y 0 = ∅) (h₁ : #(Y 1) = r)
+    (hn : ∀ s, 0 ≤ μ s) (ht : ∑ s, μ s = 1) (hs : ∀ s, s ≠ 0 → s ≠ 1 → μ s = 0)
+    (hq : 0 ≤ q) : SmallSetFlip.IsLocalStochasticSet μ Y q ↔ μ 1 ≤ q ^ r := by
+  constructor
+  · intro h
+    have hh := h (Y 1)
+    rw [h₁] at hh
+    exact (single_le_sum (fun s _ => hn s) (mem_filter.mpr ⟨mem_univ 1, Subset.rfl⟩ :
+      1 ∈ univ.filter fun s => Y 1 ⊆ Y s)).trans hh
+  · intro h U
+    rcases U.eq_empty_or_nonempty with hU | hU
+    · simp [hU, ht]
+    have hz (s) (hu : U ⊆ Y s) (h : s ≠ 1) : μ s = 0 := by
+      refine hs s (fun he => hU.ne_empty ?_) h
+      rw [he, h₀] at hu
+      exact subset_empty.mp hu
+    by_cases hu : U ⊆ Y 1
+    swap
+    · rw [sum_eq_zero fun s h => hz s (mem_filter.mp h).2
+        (fun he => hu (he ▸ (mem_filter.mp h).2))]
+      exact pow_nonneg hq _
+    rw [sum_eq_single_of_mem 1 (mem_filter.mpr ⟨mem_univ _, hu⟩)
+      (fun s h => hz s (mem_filter.mp h).2)]
+    by_cases hw : q ≤ 1
+    · exact h.trans (pow_le_pow_of_le_one hq hw ((card_le_card hu).trans_eq h₁))
+    · exact ((single_le_sum (fun s _ => hn s) (mem_univ 1)).trans_eq ht).trans
+        (one_le_pow₀ (le_of_not_ge hw))
+
+/-- Exact rate for **any** deterministic minimum-weight selector on the same
+two-point syndrome distribution. -/
+theorem fixed_iff [NeZero w] {C : (Fin r ⊕ Empty → F2) → Symp (Fin r × Fin w) F2}
+    (hC : IsMinWeight (checks r w) C)
+    (hn : ∀ s, 0 ≤ μ s) (ht : ∑ s, μ s = 1) (hs : ∀ s, s ≠ 0 → s ≠ 1 → μ s = 0)
+    (hq : 0 ≤ q) :
+    SmallSetFlip.IsLocalStochasticSet μ (reported C) q ↔ μ 1 ≤ q ^ r := by
+  refine two_support_iff _ ?_ (weight_of_min hC) hn ht hs hq
+  have h := hC.weight_le 0
+  rw [show syn (checks r w) 0 = 0 by funext i; simp [syn], Symp.weight_zero] at h
+  exact card_eq_zero.mp (Nat.eq_zero_of_le_zero h)
+
+/-- For an all-or-none row syndrome there is an exact factor `w` between the
+best synthetic rate and the best fixed-support rate. -/
+theorem two_point_iff [NeZero w] (hn : ∀ s, 0 ≤ μ s) (ht : ∑ s, μ s = 1)
+    (hs : ∀ s, s ≠ 0 → s ≠ 1 → μ s = 0) (hq : 0 ≤ q) :
+    Models (checks r w) μ q ↔ μ 1 ≤ (w * q) ^ r := by
+  rw [models_iff hn ht hq]
+  exact two_support_iff _ (by simp [fired]) (by simp [fired]) hn ht hs (by positivity)
+
+/-- All other syndromes have zero probability for the physical family. -/
+theorem born_zero [NeZero w] (z : Fin (w * D) → ℂ) (s : Fin r ⊕ Empty → F2)
+    (hs : s ≠ 0) (hs' : s ≠ 1) :
+    syndromeLaw (checks r w) (ordered (channels r w D z)) (input (state r w)) s = 0 := by
+  let L := (Pauli.syndromeSpace (checks r w) s).projMatrix
+  have hx : L *ᵥ state r w = 0 := projMatrix_mulVec_eq_zero (generated r w).isHermitian hs
+    ((generated r w).syndromeSpace_zero.symm ▸ state_mem r w)
+  have hy : L *ᵥ signal r w = 0 := projMatrix_mulVec_eq_zero (generated r w).isHermitian hs'
+    (signal_mem _ _)
+  refine sum_eq_zero fun u _ => ?_
+  have h := measured hx (fun i => plus r (index w D i)) (fun i => minus r (index w D i)) z u
+  rw [hy, smul_zero] at h
+  have he : act (L * ordered (channels r w D z) u) (input (state r w)) = 0 := by
+    funext ⟨i, _⟩
+    rw [act_apply]
+    exact congrFun h i
+  dsimp only
+  rw [he, star_zero, zero_dotProduct, Complex.zero_re]
+
+/-- **Optimal synthetic readout rate** for the entire family of phase channels.
+A synthetic model can randomize its representatives and loses a factor `w` less
+than every deterministic minimum-weight representative. -/
+theorem born_models_iff [NeZero r] [NeZero w] {z : Fin (w * D) → ℂ}
+    (hz : ∀ i, ‖z i‖ ≤ 1) (hq : 0 ≤ q) :
+    Models (checks r w) (syndromeLaw (checks r w) (ordered (channels r w D z))
+      (input (state r w))) q ↔ (1 - (∏ i, z i).re) / 2 ≤ (w * q) ^ r := by
+  have hn := (noise (r := r) hz (a := 2) (fun i => (norm_sub_le _ _).trans
+    (by rw [norm_one]; linarith [hz i]))).complete
+  have ht := sum_syndromeLaw (generated r w) ((inner_input _).trans (state_unit _ _))
+    (FT.sum_conjTranspose_mul_prod_ofFn _ _ hn)
+  rw [two_point_iff (w := w) (μ := syndromeLaw (checks r w) (ordered (channels r w D z))
+    (input (state r w))) (fun _ => sum_nonneg fun _ _ =>
+    (Complex.nonneg_iff.mp (star_dotProduct_self_nonneg _)).1) ht (born_zero z) hq, born hz]
 
 end ArrayCode
 

@@ -190,6 +190,26 @@ variable [Fintype V] [DecidableEq V] {κ B : Type} [Fintype κ] [DecidableEq κ]
   {C : (κ → F2) → Symp V F2} {ψ : (V → F2) × B → ℂ}
   {y : (Loc → Lab) → (κ → F2) → (V → F2) × B → ℂ}
 
+omit [DecidableEq κ] in
+/-- A complete output instrument preserves the total squared norm, including
+the case of an arbitrary (possibly incomplete) preceding Kraus family. -/
+theorem instrument_mass (D : κ → Matrix (V → F2) (V → F2) ℂ)
+    (hsum : ∑ i, (D i)ᴴ * D i = 1) (K : J → Matrix (V → F2) (V → F2) ℂ)
+    (ψ : (V → F2) × B → ℂ) :
+    ∑ j, ∑ s, star (act (D s * K j) ψ) ⬝ᵥ act (D s * K j) ψ =
+      star ψ ⬝ᵥ act (∑ j, (K j)ᴴ * K j) ψ := by
+  have he : ∀ j, ∑ s, (D s * K j)ᴴ * (D s * K j) = (K j)ᴴ * K j := by
+    intro j
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+    rw [← Matrix.mul_sum]
+    simp only [← Matrix.mul_assoc]
+    rw [← Matrix.sum_mul, hsum, Matrix.one_mul]
+  have hsum : ∑ q : J × κ, (1 : ℂ) •
+      ((D q.2 * K q.1)ᴴ * (D q.2 * K q.1)) = ∑ j, (K j)ᴴ * K j := by
+    simp only [one_smul, Fintype.sum_prod_type, he]
+  rw [← hsum, act_sum, dotProduct_sum, Fintype.sum_prod_type]
+  simp only [star_act_dotProduct, one_smul]
+
 omit [DecidableEq Lab] [Zero Lab] in
 /-- The ideal measurement and correction preserve the sum of squared norms. -/
 theorem mass_eq (hM : S.IsGeneratedBy M)
@@ -197,18 +217,8 @@ theorem mass_eq (hM : S.IsGeneratedBy M)
     (ho : ∀ j : Loc → J, ∀ s, out y (fun l => A l (j l)) s = act (correct M C s * K j) ψ) :
     ∑ j : Loc → J, ∑ s, star (out y (fun l => A l (j l)) s) ⬝ᵥ
         out y (fun l => A l (j l)) s = star ψ ⬝ᵥ act (∑ j, (K j)ᴴ * K j) ψ := by
-  have he : ∀ j, ∑ s, (correct M C s * K j)ᴴ * (correct M C s * K j) = (K j)ᴴ * K j := by
-    intro j
-    have hsum := sum_correct hM.isHermitian hM.commute C
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-    rw [← Matrix.mul_sum]
-    simp only [← Matrix.mul_assoc]
-    rw [← Matrix.sum_mul, hsum, Matrix.one_mul]
-  have hsum : ∑ q : (Loc → J) × (κ → F2), (1 : ℂ) •
-      ((correct M C q.2 * K q.1)ᴴ * (correct M C q.2 * K q.1)) = ∑ j, (K j)ᴴ * K j := by
-    simp only [one_smul, Fintype.sum_prod_type, he]
-  rw [← hsum, act_sum, dotProduct_sum, Fintype.sum_prod_type]
-  simp only [ho, star_act_dotProduct, one_smul]
+  simp_rw [ho]
+  exact instrument_mass _ (sum_correct hM.isHermitian hM.commute C) _ _
 
 omit [DecidableEq Lab] [Zero Lab] in
 theorem normalized_of_complete (hM : S.IsGeneratedBy M) (hψ : star ψ ⬝ᵥ ψ = 1)

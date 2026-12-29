@@ -30,6 +30,22 @@ namespace SyndromeTransfer
 /-- Operators on the qubit register indexed by `V`. -/
 abbrev QOp (V : Type) := Matrix (V → F2) (V → F2) ℂ
 
+/-- The physical syndrome law is normalized without any small-noise condition. -/
+theorem sum_syndromeLaw {V κ B J : Type} [Fintype V] [DecidableEq V] [Fintype κ]
+    [DecidableEq κ] [Fintype B] [DecidableEq B] [Fintype J]
+    {M : κ → Pauli V} {S : StabCode V} {K : J → QOp V} {ψ : (V → F2) × B → ℂ}
+    (hM : S.IsGeneratedBy M) (hψ : star ψ ⬝ᵥ ψ = 1) (hK : ∑ j, (K j)ᴴ * K j = 1) :
+    ∑ s, syndromeLaw M K ψ s = 1 := by
+  let L := fun s => (Pauli.syndromeSpace M s).projMatrix
+  have hL : ∑ s, (L s)ᴴ * L s = 1 := by
+    simp only [L, Submodule.conjTranspose_projMatrix, Submodule.projMatrix_mul_self]
+    exact sum_projMatrix_syndromeSpace hM.isHermitian hM.commute
+  unfold syndromeLaw
+  dsimp only
+  rw [sum_comm]
+  simp only [← Complex.re_sum]
+  rw [instrument_mass L hL K, hK, act, one_kronecker_one, one_mulVec, hψ, Complex.one_re]
+
 namespace LocalChannel
 
 variable {V κ J B : Type} [Fintype V] [DecidableEq V] [Fintype J]

@@ -205,6 +205,31 @@ inequalities are proved in `SyndromeTransfer.Concentration.ArrayCode`, in
 particular `born`, `necessary` and `mixed_necessary`. The local channel calculation
 is in `ReflectionPhase`.
 
+### Randomization and the optimal synthetic law
+
+The previous obstruction concerns a prescribed selection rule. If a synthetic
+Pauli need only reproduce the syndrome, auxiliary randomness is allowed.
+Write $F(s)$ for the rows whose checks fire. For **any** normalized probability
+law on the row syndromes and $q\ge0$, `ArrayCode.models_iff` proves
+$$
+ \exists\ \text{synthetic Pauli law at rate }q
+ \quad\Longleftrightarrow\quad
+ \Pr[R\subseteq F(s)]\le (w q)^{|R|}\quad\text{for every set of rows }R.
+$$
+Necessity follows by summing over one chosen site in each row of $R$.
+For sufficiency choose a column independently and uniformly in each fired row
+and put a single $Z$ there. Requiring two different sites in the same row
+gives probability zero. For sites in different rows the column selections
+supply exactly the needed factor $w^{-|R|}$.
+
+In the physical example all probabilities outside the two syndromes are
+zero. For $r,w\ge1$, `fixed_iff` gives the criterion $B\le q^r$ for any
+deterministic minimum-weight selector. The theorem `born_models_iff` gives
+the criterion $B\le(wq)^r$ for an arbitrary synthetic law. The **best synthetic
+rate is exactly $B^{1/r}/w$**. This distinction is relevant to runtime because
+the synthetic law need only reproduce the decoder's input. `Models.transfer`
+is the general transfer theorem for this purpose.
+
 ## A finite theorem for one-qubit channels
 
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
