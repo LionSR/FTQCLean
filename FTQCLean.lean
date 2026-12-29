@@ -5007,6 +5007,7 @@ import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
 import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
+import FTQCLean.ForMathlib.Combinatorics.SeparatedMoments
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability

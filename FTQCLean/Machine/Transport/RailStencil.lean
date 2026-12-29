@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 
+import FTQCLean.ForMathlib.Combinatorics.SeparatedMoments
 import FTQCLean.Machine.Transport.RailStack
 import FTQCLean.Machine.Transport.RailMoments
 import FTQCLean.Machine.Transport.RailRates
@@ -83,6 +84,78 @@ theorem count :
 end Stack
 
 namespace Stencil
+
+section
+
+variable {u v : Finset ℕ} {a : ℕ}
+
+private theorem equal_signed (ha : a ∈ u) (hd : Disjoint u v)
+    (hf : ∀ x ∈ u ∪ v, a ≤ x) (he : SeparatedMoments.Equal k u v)
+    (p : ℝ[X]) (hp : p.degree < k) (z δ : ℝ) (m : ℕ) :
+    p.eval z + ∑ b : ↥((u ∪ v).erase a),
+      Collective.spin (if b.val ∈ u then 0 else 1) *
+        p.eval (z + δ * ((m * (b.val - a) : ℕ) : ℝ)) = 0 := by
+  let w (x : ℕ) : F2 := if x ∈ u then 0 else 1
+  let f (x : ℕ) := p.eval ((z - δ * m * a) + δ * m * x)
+  have hg : (∑ x ∈ u ∪ v, Collective.spin (w x) * f x) = 0 := by
+    rw [sum_union hd]
+    have hu : (∑ x ∈ u, Collective.spin (w x) * f x) = ∑ x ∈ u, f x :=
+      sum_congr rfl fun x hx => by simp [w, hx, Collective.spin]
+    have hv : (∑ x ∈ v, Collective.spin (w x) * f x) = ∑ x ∈ v, -f x :=
+      sum_congr rfl fun x hx => by
+        have hh : x ∉ u := fun g => disjoint_left.mp hd g hx
+        simp [w, hh, Collective.spin]
+    rw [hu, hv, sum_neg_distrib]
+    have hh : ∑ i ∈ u, f i = ∑ i ∈ v, f i := he.affine p hp (z - δ * m * a) (δ * m)
+    rw [hh, add_neg_cancel]
+  have hm : a ∈ u ∪ v := mem_union_left _ ha
+  rw [← add_sum_erase _ _ hm, ← sum_attach] at hg
+  refine Eq.trans ?_ hg
+  refine congrArg₂ (· + ·) ?_ (sum_congr rfl fun b _ => ?_)
+  · simp [f, w, ha, Collective.spin]
+  · have hx := hf _ (mem_of_mem_erase b.property)
+    rw [Nat.cast_mul, Nat.cast_sub hx]
+    exact congrArg (Collective.spin (w b.val) * ·) (congrArg p.eval (by ring))
+
+/-- Pack the positive differences from a common origin. Dilating
+a finite set by m preserves its moment equations, and the sphere
+prevents collisions with any of the other dilates. -/
+def pack (ha : a ∈ u) (hd : Disjoint u v) {l : ℕ}
+    (hf : ∀ x ∈ u ∪ v, a ≤ x ∧ x < 2 ^ l)
+    (he : SeparatedMoments.Equal k u v) (hs : SeparatedMoments.Avoids n (u ∪ v)) :
+    Stencil ↥((u ∪ v).erase a) n k where
+  word b := if b.val ∈ u then 0 else 1
+  width := n * 2 ^ l
+  seat i b := (i.val + 1) * (b.val - a)
+  positive i b := by
+    obtain ⟨hne,hx⟩ := mem_erase.mp b.property
+    exact Nat.mul_pos (Nat.succ_pos _) (Nat.sub_pos_of_lt ((hf b.val hx).1.lt_of_ne hne.symm))
+  inside i b := by
+    have h := (hf _ (mem_of_mem_erase b.property)).2
+    exact (Nat.mul_lt_mul_of_pos_left (lt_of_le_of_lt (Nat.sub_le _ _) h)
+      (Nat.succ_pos i.val)).trans_le (Nat.mul_le_mul_right _ i.isLt)
+  unique i j b c h := by
+    obtain ⟨hb,hb'⟩ := mem_erase.mp b.property
+    obtain ⟨hc,hc'⟩ := mem_erase.mp c.property
+    obtain ⟨hi,hj⟩ := hs.separate (mem_union_left _ ha) hb' hc'
+      ((hf _ hb').1.lt_of_ne hb.symm) ((hf _ hc').1.lt_of_ne hc.symm) i j h
+    exact ⟨hi, Subtype.ext hj⟩
+  balanced p hp x δ i :=
+    equal_signed ha hd (fun y hy => (hf y hy).1) he p hp x δ _
+
+/-- With n reuse classes per primary, a stencil exists with
+near-quadratic width in the order k for every fixed n. The number
+of active atoms includes the primary. -/
+theorem sparse (hn : 0 < n) (hk : 0 < k) :
+    let l := SeparatedMoments.bits n k
+    ∃ (m : Finset ℕ) (S : Stencil m n k),
+      m.card + 1 ≤ (l + 2) * k ^ 2 ∧ S.width = n * 2 ^ l := by
+  obtain ⟨u,v,a,ha,hd,hc,hf,he,hs⟩ := SeparatedMoments.exists_pair hn hk
+  refine ⟨_,pack ha hd hf he hs,?_,rfl⟩
+  rw [card_erase_add_one (mem_union_left _ ha)]
+  exact hc.trans (SeparatedMoments.count_le _ hk)
+
+end
 
 def bits (S : Stencil M n k) := max 2 (Nat.clog 2 S.width)
 
