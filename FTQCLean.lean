@@ -4259,6 +4259,7 @@ import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.SyndromePacking
+import FTQCLean.FT.Decoding.SyndromeQueries
 import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.LocationClusters

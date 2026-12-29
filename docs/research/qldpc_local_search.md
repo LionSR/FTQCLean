@@ -121,10 +121,65 @@ rate scales as $a^{-3}$. The sharper $a^{-2}$ scale for an individual
 protected bit uses its bit distance directly. Neither statement is a
 claim about a device-specific noise model or noisy syndrome extraction.
 
+## The exact reliability exponent for fixed queries
+
+Let $a,c\ge 2$, $0\le p\le1/2$, and let $D$ be **any** function from
+natural numbers to natural numbers. Require row weight at most $a+1$,
+column weight at most $c$, and minimum classical distance at least
+$t+D(t)$. Consider the claim that for every such matrix, every target
+bit, and every local stochastic law of rate $p$, there is a choice of
+at most $A a^t$ fixed syndrome queries and a decision rule with error
+at most $C r^t$. The finite constants $A,C$ must be uniform, and the
+claim need only hold for all sufficiently large $t$. For $r\ge0$ the
+claim holds **if and only if**
+
+$$
+                r \ge \min\{1,B(a,p)\}.
+$$
+
+This is `SyndromePacking.BranchCode.Blocks.probeBound_iff` in
+[`SyndromeQueries.lean`](../../FTQCLean/FT/Decoding/SyndromeQueries.lean).
+The upper bound uses the same fixed probes and predictor for all laws.
+The converse permits complete knowledge of the law, arbitrary nonlocal
+reads, and unlimited computation. Its one law for each hard matrix also
+covers random mixtures of deterministic rules with the same query cap
+by linearity. Here a probe returns one of the specified syndrome bits,
+without access to a preprocessed summary. Compare
+[Zhao, Yuan and Liu, Appendix C, Lemma C.1](https://arxiv.org/pdf/2612.37329)
+on the total reads of a deterministic decoder required to produce a
+consistent full correction for every valid syndrome.
+
+Use the [branching tree and paired masks](qldpc_syndrome_packing.md#the-sharp-uniform-exponential-base)
+for $L=2mk$ levels. Continue the code with an arbitrary number of clean
+unary levels, so that every nonempty kernel word spans at least the
+requested distance. Under the law `prefixNoise`, with probability
+$\theta=K\min(1,a^{2m}K)^k$ draw a random path with a uniformly random
+$m$-subset of each block of $2m$ levels occupied. Here
+$K=\binom{2m}{m}(p(1-p))^m$. Otherwise introduce no faults.
+
+Complementing all the masks flips the root and changes the syndrome
+only at the random endpoint of the prefix. A fixed set $Q$ can hit
+this endpoint on at most a fraction $|Q|/a^{L-1}$ of the path words.
+Complementation preserves the measure on every remaining pair. Thus
+`fixed_miss` gives
+
+$$
+   \Pr[\text{root error}]
+   \ge \frac{\theta}{2}\left(1-\frac{|Q|}{a^{L-1}}\right).
+$$
+
+Choose $t=L-s-1$ for a fixed $s$ with $a^s\ge2A$. The right-hand
+side is at least $\theta/4$. As $m$ grows, $K^{1/(2m)}$ approaches
+$2\sqrt{p(1-p)}$. For any strictly smaller target base than the one
+in the theorem, first fix $m$ large enough and then take $k$ large
+to overcome every prefactor (`share_offset`). The number of sites
+grows exponentially in the hidden depth. The statement is uniform
+over dimensions and does not impose a rate condition.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.BinarySearch
+lake build FTQCLean.FT.Decoding.BinarySearch FTQCLean.FT.Decoding.SyndromeQueries
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim
