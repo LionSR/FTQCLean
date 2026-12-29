@@ -1173,6 +1173,8 @@ import FTQCLean.Quantum.Channel.FidelityProcessing
 import FTQCLean.Quantum.Channel.FeedbackFidelity
 import FTQCLean.Quantum.Channel.CorrectionAverage
 import FTQCLean.Quantum.Channel.PauliCorrections
+import FTQCLean.Quantum.Channel.CliffordMenu
+import FTQCLean.Quantum.Channel.PauliPreparation
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic
@@ -4683,6 +4685,7 @@ import FTQCLean.Quantum.Code.LocalIndistinguishability
 import FTQCLean.Quantum.State.TraceDistanceExamples
 import FTQCLean.Quantum.State.SpectralCap
 import FTQCLean.Quantum.State.PurificationOverlap
+import FTQCLean.Quantum.State.PurityFidelity
 import FTQCLean.Stabilizer.BPT.Cleaning
 import FTQCLean.Stabilizer.BPT.Correctable
 import FTQCLean.Stabilizer.BPT.Lattice

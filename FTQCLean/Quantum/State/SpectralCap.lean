@@ -37,16 +37,29 @@ theorem overflow_le_traceDistance (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian)
   exact (sub_le_sub_left (hp.re_trace_mul_le_re_trace_mul hc) _).trans
     (re_trace_mul_sub_le_traceDistance hρ hσ ht hp.nonneg h.posPartSupportProj_le_one)
 
+/-- It suffices to bound the signed discrepancy of every binary
+effect. This is the dual form convenient for one-sided estimates. -/
+theorem traceDistance_le_iff_effects (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian)
+    (ht : ρ.trace = σ.trace) {δ : ℝ} :
+    traceDistance ρ σ ≤ δ ↔ ∀ P : Matrix A A ℂ, 0 ≤ P → P ≤ 1 →
+      (P * ρ).trace.re - (P * σ).trace.re ≤ δ := by
+  refine ⟨fun h _ hp hu => (re_trace_mul_sub_le_traceDistance hρ hσ ht hp hu).trans h, ?_⟩
+  intro h
+  have hx := hρ.sub hσ
+  rw [← (re_trace_posPart_eq_traceDistance hρ hσ ht).1, ← hx.posPartSupportProj_mul_self,
+    Matrix.mul_sub, trace_sub, Complex.sub_re]
+  exact h _ hx.posPartSupportProj_posSemidef.nonneg hx.posPartSupportProj_le_one
+
 /-- A one-sided perturbation bound for a common substate `ω`.
 It is useful when only the removed mass is known. -/
 theorem traceDistance_le_of_substate (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian)
     (ht : ρ.trace = σ.trace) (hl : ω ≤ ρ) (hu : ω ≤ σ) :
     traceDistance ρ σ ≤ (ρ - ω).trace.re := by
-  have h := hρ.sub hσ
-  rw [← (re_trace_posPart_eq_traceDistance hρ hσ ht).1, ← h.posPartSupportProj_mul_self]
-  exact (h.posPartSupportProj_posSemidef.re_trace_mul_le_re_trace_mul
-    (sub_le_sub_left hu ρ)).trans ((Matrix.le_iff.mp hl).re_trace_mul_le_of_le_one
-      h.posPartSupportProj_le_one)
+  apply (traceDistance_le_iff_effects hρ hσ ht).mpr
+  intro P hp hu'
+  rw [← Complex.sub_re, ← trace_sub, ← Matrix.mul_sub]
+  exact ((nonneg_iff_posSemidef.mp hp).re_trace_mul_le_re_trace_mul
+    (sub_le_sub_left hu ρ)).trans ((Matrix.le_iff.mp hl).re_trace_mul_le_of_le_one hu')
 
 /-- Clipping to a nonnegative threshold preserves positivity. -/
 theorem PosSemidef.clip (hρ : ρ.PosSemidef) (hc : 0 ≤ c) :
