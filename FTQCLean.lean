@@ -1169,6 +1169,8 @@ import FTQCLean.Quantum.Channel.PreparationTest
 import FTQCLean.Quantum.Channel.FeedbackPath
 import FTQCLean.Quantum.Channel.FeedbackOutput
 import FTQCLean.Quantum.Channel.BellFeedback
+import FTQCLean.Quantum.Channel.FidelityProcessing
+import FTQCLean.Quantum.Channel.FeedbackFidelity
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic
@@ -4678,6 +4680,7 @@ import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability
 import FTQCLean.Quantum.State.TraceDistanceExamples
 import FTQCLean.Quantum.State.SpectralCap
+import FTQCLean.Quantum.State.PurificationOverlap
 import FTQCLean.Stabilizer.BPT.Cleaning
 import FTQCLean.Stabilizer.BPT.Correctable
 import FTQCLean.Stabilizer.BPT.Lattice
