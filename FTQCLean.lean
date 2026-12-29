@@ -5,6 +5,8 @@ import FTQCLean.Binary.BoltzmannTilt
 import FTQCLean.Binary.BoltzmannOdds
 import FTQCLean.Binary.BoltzmannRepetition
 import FTQCLean.Binary.BoltzmannExtremes
+import FTQCLean.Binary.Tricolor
+import FTQCLean.Binary.TricolorEntropy
 import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
@@ -1907,6 +1909,8 @@ import FTQCLean.Stabilizer.BivariateBicycle90
 import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
+import FTQCLean.Stabilizer.CheckTriples
+import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.CheckBudget
 import FTQCLean.Stabilizer.PairTrade
 import FTQCLean.Stabilizer.PairObstruction
@@ -2184,6 +2188,7 @@ import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.EmbedSites
 import FTQCLean.Symplectic.Puncture
+import FTQCLean.Symplectic.PureTransfer
 import FTQCLean.Symplectic.Weight
 import FTQCLean.Symplectic.Restriction
 import FTQCLean.Symplectic.LowWeight

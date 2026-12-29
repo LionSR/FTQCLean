@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.PairTrade
+import FTQCLean.Stabilizer.CheckTriples
 import FTQCLean.Stabilizer.LightBasis
 import FTQCLean.Stabilizer.DegenerateHamming
 import FTQCLean.Circuit.Loss
@@ -32,21 +33,6 @@ theorem Separate.complete (h : Separate g)
   have hm : w ∈ syndromes g := ht.symm ▸ mem_univ w
   obtain ⟨p, _, hp⟩ := mem_image.mp ((mem_insert.mp hm).resolve_left hw)
   exact ⟨p, hp⟩
-
-omit [Fintype ι] in
-private theorem letter_sum_ne [Finite ι] [DecidableEq ι] {i j : ι} (h : i ≠ j) (a b : Fin 3)
-    (p : ι × Fin 3) : letter (i, a) + letter (j, b) - letter p ≠ 0 := by
-  let := Fintype.ofFinite ι
-  intro hh
-  have hx := support_add_subset (letter p) (-letter (j, b))
-  have hy := support_add_subset (letter p) (-letter (i, a))
-  rw [← sub_eq_add_neg] at hx hy
-  nth_rw 1 [← sub_eq_zero.mp hh] at hx hy
-  rw [add_sub_cancel_right] at hx
-  rw [add_sub_cancel_left] at hy
-  have hi : i = p.1 := by simpa [h] using hx
-  have hj : j = p.1 := by simpa [Ne.symm h] using hy
-  exact h (hi.trans hj.symm)
 
 end Symp.Checks
 
