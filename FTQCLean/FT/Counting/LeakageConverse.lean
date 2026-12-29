@@ -90,7 +90,8 @@ structure Layout (N L T m : ℕ) where
   offset : ℕ
   fits : offset + m ≤ T
 
-private def leak (e : Layout N L T m) (i : Fin N) (t : Fin m) : Mech L T :=
+/-- Start one leak at a specified wire and time within a layout. -/
+def leak (e : Layout N L T m) (i : Fin N) (t : Fin m) : Mech L T :=
   .inr (e.wire i, ⟨e.offset + t.val, lt_of_lt_of_le (Nat.add_lt_add_left t.isLt _) e.fits⟩)
 
 /-- Each pair contributes at most one leak. -/
@@ -399,18 +400,22 @@ theorem exists_hard_ensemble_twoRound (hL : 2 ≤ L) (hm : 1 ≤ m)
   · change ((TwoRound.pattern hT le_rfl j).loc i).val.1.val < T - (m + 1) + t.val + ℓ
     omega
 
+/-- A family of disjoint raw leak windows. Marking one wire in a window
+allows all columns assigned to that wire to be activated together. -/
+structure Windows (B : Type*) (N L T ℓ m : ℕ) where
+  row : B → Fin L
+  pattern : ∀ b, Pattern L T (row b)
+  layout : B → Converse.Layout N L T m
+  group : Fin L → Fin N
+  cover : ∀ b i t, (pattern b).loc i ∈ footprint ℓ (Converse.leak (layout b) (group i) t)
+  separate : ∀ b c i i' t t',
+    Converse.leak (layout b) i t = Converse.leak (layout c) i' t' → b = c
 
-/-- **Spacetime converse.** There are `L ⌊(T-1)/m⌋` disjoint choices of row
-and start window. Mixing over these choices gives a linear prefactor in the
-side length and the number of windows, up to saturation at failure `1/2`.
-Take `m = ℓ - 1` when `T ≥ ℓ ≥ 2`. -/
-theorem exists_hard_ensemble_spacetime (hL : 2 ≤ L) (hm : 1 ≤ m)
-    (hmT : m + 1 ≤ T) (hmℓ : m + 1 ≤ ℓ) (hp : 0 ≤ pL) (hs : 2 * (m : ℝ) * pL ≤ 1) :
-    HardEnsemble hL T ℓ pL
-      (min 1 ((L : ℝ) * ((T - 1) / m : ℕ) * (2 * (m : ℝ) * pL) ^ ((L + 3) / 4)) / 2) := by
+/-- Alternate star wires in every row and every disjoint start window.
+Each window has one extra round in which its last faults can act. -/
+def starWindows (hL : 2 ≤ L) (hm : 1 ≤ m) (hmT : m + 1 ≤ T) (hmℓ : m + 1 ≤ ℓ) :
+    Windows (Fin L × Fin ((T - 1) / m)) ((L + 1) / 2) L T ℓ m := by
   let B := Fin L × Fin ((T - 1) / m)
-  have hwin : 1 ≤ (T - 1) / m := (Nat.le_div_iff_mul_le hm).mpr (by omega)
-  have : Nonempty B := ⟨⟨⟨0, by omega⟩, ⟨0, hwin⟩⟩⟩
   let off (b : B) := b.2.val * m
   have fits (b : B) : off b + m + 1 ≤ T := by
     have h := (Nat.le_div_iff_mul_le hm).mp (show b.2.val + 1 ≤ (T - 1) / m from b.2.isLt)
@@ -440,8 +445,22 @@ theorem exists_hard_ensemble_spacetime (hL : 2 ≤ L) (hm : 1 ≤ m)
     rw [mul_comm b.2.val, mul_comm c.2.val, Nat.mul_add_div hm, Nat.mul_add_div hm,
       Nat.div_eq_of_lt t.isLt, Nat.div_eq_of_lt t'.isLt, add_zero, add_zero] at time
     exact time
-  have h := Converse.hard hL hm (row := Prod.fst) P e TwoRound.group cover separate hp hs
+  exact ⟨Prod.fst, P, e, TwoRound.group, cover, separate⟩
+
+/-- **Spacetime converse.** There are `L ⌊(T-1)/m⌋` disjoint choices of row
+and start window. Mixing over these choices gives a linear prefactor in the
+side length and the number of windows, up to saturation at failure `1/2`.
+Take `m = ℓ - 1` when `T ≥ ℓ ≥ 2`. -/
+theorem exists_hard_ensemble_spacetime (hL : 2 ≤ L) (hm : 1 ≤ m)
+    (hmT : m + 1 ≤ T) (hmℓ : m + 1 ≤ ℓ) (hp : 0 ≤ pL) (hs : 2 * (m : ℝ) * pL ≤ 1) :
+    HardEnsemble hL T ℓ pL
+      (min 1 ((L : ℝ) * ((T - 1) / m : ℕ) * (2 * (m : ℝ) * pL) ^ ((L + 3) / 4)) / 2) := by
+  let B := Fin L × Fin ((T - 1) / m)
+  have hwin : 1 ≤ (T - 1) / m := (Nat.le_div_iff_mul_le hm).mpr (by omega)
+  have : Nonempty B := ⟨⟨⟨0, by omega⟩, ⟨0, hwin⟩⟩⟩
+  let w := starWindows hL hm hmT hmℓ
+  have h := Converse.hard hL hm (row := w.row) w.pattern w.layout w.group w.cover w.separate hp hs
   rw [show (L + 3) / 4 = ((L + 1) / 2 + 1) / 2 by omega]
-  simpa only [B, Fintype.card_prod, Fintype.card_fin, Nat.cast_mul, Converse.mass] using h
+  simpa only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul, Converse.mass] using h
 
 end Toric.Extraction.Leakage

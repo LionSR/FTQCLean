@@ -66,7 +66,7 @@ theorem occupied_history (P : Pattern L T j) (S : Finset (Fin L)) :
   ext x
   by_cases h : x ∈ S.image (P.loc) <;> simp [occupiedSites, history, h, -mem_image]
 
-private theorem sum_history (P : Pattern L T j) (S : Finset (Fin L))
+theorem sum_history (P : Pattern L T j) (S : Finset (Fin L))
     {B : Type*} [AddCommMonoid B] (φ : ChargedLocation L T → Fault L → B) :
     ∑ x, fromLabel (P.history S x) (φ x) =
       ∑ i ∈ S, φ (P.loc i) (P.fault i) := by
@@ -93,6 +93,19 @@ theorem records_compl (P : Pattern L T j) (hL : 2 ≤ L)
   rw [sum_history, sum_history, ← CharTwo.add_eq_zero, sum_add_sum_compl]
   exact P.silent hL k a
 
+/-- Complementary histories have a full row of Z errors as their
+binary difference. This holds before choosing a decoder. -/
+theorem z_compl (P : Pattern L T j) (S : Finset (Fin L)) :
+    (evolved (assignedRounds (P.history S)) 1).z +
+      (evolved (assignedRounds (P.history Sᶜ)) 1).z = loops (j,j) (1,0) := by
+  have data (U : Finset (Fin L)) :
+      (evolved (assignedRounds (P.history U)) 1).z =
+      ∑ i ∈ U, (P.fault i).insert.output.z := by
+    change Sector.z.component _ = _
+    rw [assigned_evolved, sum_history]
+    rfl
+  rw [data, data, sum_add_sum_compl, P.sum_z]
+
 /-- Every decoder using just the record fails on at least one half of the pair. -/
 theorem recordFailure_or_compl (P : Pattern L T j) (hL : 2 ≤ L)
     (S : Finset (Fin L)) (D : List (Anc L → F2) → Pauli (Edge L)) :
@@ -105,14 +118,7 @@ theorem recordFailure_or_compl (P : Pattern L T j) (hL : 2 ≤ L)
   have hz' := ((pauliCorrection_iff hL (j,j) (j,j) _ _).mp h₂).2.1
   rw [P.records_compl hL S] at hz
   have he := hz.trans hz'.symm
-  have data (U : Finset (Fin L)) :
-      (evolved (assignedRounds (P.history U)) 1).z =
-      ∑ i ∈ U, (P.fault i).insert.output.z := by
-    change Sector.z.component _ = _
-    rw [assigned_evolved, sum_history]
-    rfl
-  rw [data, data, ← CharTwo.add_eq_zero, ← map_add, sum_add_sum_compl, P.sum_z,
-    winding_loops] at he
+  rw [← CharTwo.add_eq_zero, ← map_add, P.z_compl, winding_loops] at he
   exact one_ne_zero (congrArg Prod.fst he)
 
 /-- Activating the entire pattern is an undetected logical fault. -/

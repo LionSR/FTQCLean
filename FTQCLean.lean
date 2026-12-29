@@ -783,6 +783,15 @@ import FTQCLean.FT.Counting.LeakageIdle
 import FTQCLean.FT.Counting.LeakageTwirl
 import FTQCLean.FT.Counting.ToricErasureRank
 import FTQCLean.FT.Counting.LeakageCollapse
+import FTQCLean.FT.Counting.MechanismFlags
+import FTQCLean.FT.Counting.LeakageFlags
+import FTQCLean.FT.Counting.LeakageFlagSizing
+import FTQCLean.FT.Counting.LeakageIndependent
+import FTQCLean.FT.Counting.LeakageSuperposition
+import FTQCLean.FT.Counting.LeakageIndependentConverse
+import FTQCLean.FT.Counting.LeakageBudget
+import FTQCLean.FT.Counting.LeakageOptimum
+import FTQCLean.FT.Counting.LeakageSharpScaling
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.CutMatching
@@ -1129,6 +1138,9 @@ import FTQCLean.FT.Noise.BoundedReplication
 import FTQCLean.FT.Noise.ErasureInformation
 import FTQCLean.FT.Noise.IndependentDecisions
 import FTQCLean.FT.Noise.IndependentAmbiguity
+import FTQCLean.FT.Noise.ComplementPairs
+import FTQCLean.FT.Noise.BlockAmbiguity
+import FTQCLean.FT.Noise.BinaryRate
 import FTQCLean.FT.Noise.BalancedAlternatives
 import FTQCLean.FT.Noise.OperationCount
 import FTQCLean.FT.Noise.Hamiltonian

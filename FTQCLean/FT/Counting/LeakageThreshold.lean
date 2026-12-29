@@ -94,21 +94,19 @@ private theorem mem_occupiedSites {A : FaultAssignment L T} {i : ChargedLocation
   simp [occupiedSites]
 
 omit [Fintype X] in
-/-- **Witness of a failed minimum-mechanism decoding.** Let the actual history `A` be explained by
-the mechanisms `MA`, and let the estimate `B`, explained by `MB`, have the same complete record and
-the fewest mechanisms among all explained histories with this record. If `A` and `B` differ by a
-logical operator, there is a set `K ⊆ MA ∪ MB` of mechanisms, connected in the overlap graph of
-footprints, with at least half its elements in `MA`, explaining an undetected
-logical history. Keeping this history lets us apply a spatial distance estimate. -/
-theorem exists_logical_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
+/-- **Switch a logical component.** Two explained histories with the same
+record and different logical effects admit a connected overlap component
+on which we can substitute the first explanation for the second without
+changing the record. The component itself also explains a silent logical
+history. This form leaves the decoder's cost function unrestricted. -/
+theorem exists_switch_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
     (A B : FaultAssignment L T) (MA MB : Finset X)
     (hA : Explains fp A MA) (hB : Explains fp B MB)
     (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
-    (minimum : ∀ (F : FaultAssignment L T) (M : Finset X), Explains fp F M →
-      records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 → MB.card ≤ M.card)
     (bad : CircuitLogicalFailure hL A B) :
     ∃ K : Finset X, K ⊆ MA ∪ MB ∧ (graph (detectorOverlap hL T) fp).IsConnectedFinset K ∧
-      K.card ≤ 2 * (K ∩ MA).card ∧
+      (∃ B', Explains fp B' ((MB \ K) ∪ (MA ∩ K)) ∧
+        records hL (assignedRounds B') 1 = records hL (assignedRounds B) 1) ∧
       ∃ F, Explains fp F K ∧
         records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 ∧
         CircuitLogicalFailure hL F (emptyAssignment L T) := by
@@ -211,7 +209,38 @@ theorem exists_logical_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocatio
       obtain ⟨y, hy, hiy⟩ := mem_biUnion.mp (hB (mem_occupiedSites.mpr hb))
       have hyK : y ∉ K := fun h => hiC (mem_biUnion.mpr ⟨y, h, hiy⟩)
       exact mem_biUnion.mpr ⟨y, mem_union_left _ (mem_sdiff.mpr ⟨hy, hyK⟩), hiy⟩
-  have hmin := minimum B' M' hB' (switch_records_eq hL A B C same cut)
+  refine ⟨K, hKsub, hKconn, ⟨B', hB', switch_records_eq hL A B C same cut⟩,
+    componentDifference C A B, ?_,
+    componentDifference_records hL A B C same cut, hF⟩
+  intro i hi
+  by_contra h
+  change i ∉ C at h
+  have hi' := mem_occupiedSites.mp hi
+  simp [componentDifference, h] at hi'
+
+omit [Fintype X] in
+/-- **Witness of a failed minimum-mechanism decoding.** Let the actual history `A` be explained by
+the mechanisms `MA`, and let the estimate `B`, explained by `MB`, have the same complete record and
+the fewest mechanisms among all explained histories with this record. If `A` and `B` differ by a
+logical operator, there is a set `K ⊆ MA ∪ MB` of mechanisms, connected in the overlap graph of
+footprints, with at least half its elements in `MA`, explaining an undetected
+logical history. Keeping this history lets us apply a spatial distance estimate. -/
+theorem exists_logical_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
+    (A B : FaultAssignment L T) (MA MB : Finset X)
+    (hA : Explains fp A MA) (hB : Explains fp B MB)
+    (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
+    (minimum : ∀ (F : FaultAssignment L T) (M : Finset X), Explains fp F M →
+      records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 → MB.card ≤ M.card)
+    (bad : CircuitLogicalFailure hL A B) :
+    ∃ K : Finset X, K ⊆ MA ∪ MB ∧ (graph (detectorOverlap hL T) fp).IsConnectedFinset K ∧
+      K.card ≤ 2 * (K ∩ MA).card ∧
+      ∃ F, Explains fp F K ∧
+        records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 ∧
+        CircuitLogicalFailure hL F (emptyAssignment L T) := by
+  obtain ⟨K, hKsub, hKconn, ⟨B', hB', hr⟩, hF⟩ :=
+    exists_switch_witness hL fp A B MA MB hA hB same bad
+  let M' := (MB \ K) ∪ (MA ∩ K)
+  have hmin := minimum B' M' hB' hr
   have c1 : M'.card ≤ (MB \ K).card + (MA ∩ K).card := card_union_le _ _
   have c2 : (MB \ K).card + (MB ∩ K).card = MB.card := card_sdiff_add_card_inter MB K
   have c3 : K.card ≤ (K ∩ MA).card + (K ∩ MB).card := by
@@ -220,13 +249,7 @@ theorem exists_logical_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocatio
       _ ≤ _ := card_union_le _ _
   rw [inter_comm MA K] at c1
   rw [inter_comm MB K] at c2
-  refine ⟨K, hKsub, hKconn, by omega, componentDifference C A B, ?_,
-    componentDifference_records hL A B C same cut, hF⟩
-  intro i hi
-  by_contra h
-  change i ∉ C at h
-  have hi' := mem_occupiedSites.mp hi
-  simp [componentDifference, h] at hi'
+  exact ⟨K, hKsub, hKconn, by omega, hF⟩
 
 omit [Fintype X] in
 /-- **Witness of a failed minimum-mechanism decoding.** Let the actual history `A` be explained by

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FowlerCircuit.OptimalDistance
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import FTQCLean.FT.Noise.BinaryRate
 
 /-!
 # The leading resource constants in the low-noise limit
@@ -46,21 +46,11 @@ private theorem bit_bounds (hr : 12 ≤ rateLog p) :
 theorem rate_band (hp : 0 < p) (hr : 12 ≤ rateLog p) :
     1 / 2 ^ (2 * bits p + 10) ≤ p ∧ p ≤ 1 / 2 ^ (2 * bits p + 8) := by
   obtain ⟨_,hl,hu⟩ := bit_bounds hr
-  have h2 : 0 < log 2 := log_pos (by norm_num)
-  rw [rateLog,le_div_iff₀ h2] at hl
-  rw [rateLog,div_le_iff₀ h2] at hu
-  rw [one_div,one_div]
-  constructor
-  · have h : p⁻¹ ≤ 2 ^ (2 * bits p + 10) := by
-      rw [← log_le_log_iff (by positivity) (by positivity),log_pow]
-      push_cast
-      exact hu
-    simpa using (inv_le_inv₀ (by positivity) (by positivity)).mpr h
-  · have h : 2 ^ (2 * bits p + 8) ≤ p⁻¹ := by
-      rw [← log_le_log_iff (by positivity) (by positivity),log_pow]
-      push_cast
-      exact hl
-    simpa using (inv_le_inv₀ (by positivity) (by positivity)).mpr h
+  refine BinaryRate.rate_band hp ?_ ?_
+  · push_cast
+    exact hl
+  · push_cast
+    exact hu
 
 theorem unitDistance_works (b : CheckBasis) (hp : 0 < p) (hr : 12 ≤ rateLog p)
     (hh : 0 ≤ h) (hhp : h ≤ p) (T k : ℕ) :
@@ -89,28 +79,6 @@ private theorem width_bounds (b : CheckBasis) (hp : 0 < p) (hr : 12 ≤ rateLog 
   refine ⟨hw.1.trans hmin,?_,?_⟩
   · linarith only [hd',hl,mul_le_mul_of_nonneg_right hl (Nat.cast_nonneg (α := ℝ) d)]
   · linarith only [he,hl,mul_le_mul_of_nonneg_right hu (Nat.cast_nonneg (α := ℝ) d)]
-
-private theorem clog_negligible :
-    Tendsto (fun n : ℕ => (Nat.clog 2 (n + 1) : ℝ) / n) atTop (𝓝 0) := by
-  have hn : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hl : Tendsto (fun n : ℕ => log n / n) atTop (𝓝 0) :=
-    isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hn
-  have hu : Tendsto (fun n : ℕ => log n / n / log 2 + 1 / (n : ℝ)) atTop (𝓝 0) := by
-    simpa using (hl.div_const (log 2)).add (hn.const_div_atTop 1)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hu
-    (Eventually.of_forall fun _ => by positivity) ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hc : Nat.clog 2 (n + 1) ≤ Nat.log 2 n + 1 :=
-    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self (by decide) n)
-  have he : (2 : ℝ) ^ Nat.log 2 n ≤ n := by
-    exact_mod_cast Nat.pow_log_le_self 2 hn.ne'
-  have ht : (Nat.log 2 n : ℝ) ≤ log n / log 2 := by
-    rw [le_div_iff₀ (log_pos (by norm_num)),← log_pow]
-    exact log_le_log (by positivity) he
-  rw [div_right_comm (log n),← add_div]
-  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  exact le_trans (by exact_mod_cast hc : (Nat.clog 2 (n + 1) : ℝ) ≤ (Nat.log 2 n : ℝ) + 1)
-    (by linarith)
 
 private theorem ratio_bounds {N r D j : ℝ} (hr : 12 ≤ r) (hN : 0 < N)
     (hl : 2 * N - 4 - r ≤ (r + 2) * D) (hu : (r - 10) * D ≤ 2 * N + 2 * j + 8 + 2 * r) :
@@ -143,9 +111,7 @@ private theorem tendsto_width (b : CheckBasis)
     SharpCost l P R K D := by
   let N := fun i => demand (R i) (K i)
   let r := fun i => rateLog (P i)
-  have hr : Tendsto r l atTop :=
-    (tendsto_log_atTop.comp (tendsto_inv_nhdsGT_zero.comp hp)).atTop_div_const
-      (log_pos (by norm_num))
+  have hr : Tendsto r l atTop := BinaryRate.tendsto_bits hp
   have hn : ∀ᶠ i in l, 0 < (N i : ℝ) := by
     filter_upwards [hw] with i hi
     have h := hi.1
@@ -156,7 +122,7 @@ private theorem tendsto_width (b : CheckBasis)
       with i h1 h2
     exact le_of_lt ((div_lt_one h1).mp h2)
   have hc : Tendsto (fun i => (Nat.clog 2 (N i + 1) : ℝ) / N i) l (𝓝 0) :=
-    clog_negligible.comp (tendsto_natCast_atTop_iff.mp hN)
+    BinaryRate.clog_negligible.comp (tendsto_natCast_atTop_iff.mp hN)
   have hl : Tendsto (fun i => (2 - 4 / N i - r i / N i) / (1 + 2 / r i)) l (𝓝 2) := by
     have h2 : Tendsto (fun _ : ι => (2 : ℝ)) l (𝓝 2) := tendsto_const_nhds
     simpa [Pi.div_def] using ((h2.sub (hN.const_div_atTop 4)).sub hs).div
