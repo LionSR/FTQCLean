@@ -2662,8 +2662,8 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `CatPerturbations.lean`, `docs/research/rydberg-cat.md`; low-temperature Pauli Gibbs preparation
     strong converses, exact independent-to-repetition binary Gibbs moment transition, and `Ω(√n)`
     thermal spread bounds for single-shot Gallager memories in `F2.Boltzmann.isGreatest_moment`,
-    `StabCode.IsGeneratedBy.traceDistance_cold_rate`, `AtomArray.Preparation.depth_of_gibbs`,
-    `SingleShotCSSFamily.traceDistance_gibbs`, and `SingleShotCSSFamily.exists_gallager_requiresSqrtSpread`
+    `StabCode.IsGeneratedBy.test_cold_rate`, `AtomArray.Preparation.depth_of_gibbs`,
+    `SingleShotCSSFamily.test_gibbs`, and `SingleShotCSSFamily.exists_gallager_requiresSqrtSpread`
     in `Binary/BoltzmannExtremes.lean`, `Stabilizer/Hilbert/ThermalRate.lean`,
     `Machine/RydbergThermal.lean`, `FT/SingleShotThermal.lean`, `SingleShotThermalLimit.lean`,
     `docs/research/qldpc-thermal.md`; quadratic all-code erasure converses for product-driven,
@@ -2691,6 +2691,21 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `BasedComplex.isSingleShotPrep_homProd4_Z`,
     `BasedComplex.toric4D_singleShot_multiRound_bounded_X`, and
     `BasedComplex.toric4D_singleShot_multiRound_bounded_Z` in
-    `Stabilizer/HomologicalSoundness.lean`). Not proved:
+    `Stabilizer/HomologicalSoundness.lean`; plus exact low-noise minimax risk of arbitrary
+    stabilizer codes (`StabCode.tendsto_localRisk`, `StabCode.leadingRisk_eq_count`,
+    `StabCode.leadingRisk_ge_choose`), sparse stabilizer capacity and convergence on fixed-width
+    erasure lines (`PatternLoss.sparse_rate_of_blocks`, `HazardLoss.Line.sparse_below`,
+    `HazardLoss.Line.stabilizer_limit`), worst-case CSS local stochastic threshold bracketing at
+    inverse-square check width `1/w²` (`WindowCode.uniform`, `WindowCode.eventually_not_uniform`,
+    `CSSCode.Thickening.eq_distanceBalancing`, `docs/research/qldpc_window_codes.md`), echoed
+    Rydberg array memory and destructive readout bounds with physical projection timing
+    (`AtomArray.Transport.Echo.Compiled.traceDistance_le_sectors`,
+    `AtomArray.Transport.Echo.Compiled.destructive_distance`), arbitrary-private-outcome and
+    rank-bounded-trajectory pulse converses (`AtomArray.Transport.PhaseNoise.Trial.pulses`,
+    `AtomArray.Transport.PhaseNoise.Trial.gate_pulses`), DKLP §5.1/§6.3 computable `O(L⁶)` toric
+    matching decoder and independent-rate noisy-syndrome thresholds (`Toric.decodeFullC_spec`,
+    `Toric.Spacetime.prob_logicalFailure_le_combine_indep`), and Michael et al. 2016 bosonic
+    binomial approximate loss recovery and `√17` code (`Fock.Binomial.exists_lossRecovery_exp`,
+    `Fock.Sqrt17.corrects_one_loss`, `Fock.Sqrt17.mean_photon`)). Not proved:
     adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
     (`MovesWithin`, see `docs/assumptions.md`).
