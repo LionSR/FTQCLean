@@ -760,6 +760,14 @@ import FTQCLean.FT.MemoryCost
 import FTQCLean.FT.MemoryRedundancy
 import FTQCLean.FT.MemoryProvision
 import FTQCLean.FT.MemoryGrid
+import FTQCLean.FT.MemoryLayer
+import FTQCLean.FT.MemoryPauliLayer
+import FTQCLean.FT.MemoryRateLower
+import FTQCLean.FT.MemoryCollisions
+import FTQCLean.FT.MemoryRateUpper
+import FTQCLean.FT.MemoryFraction
+import FTQCLean.FT.MemoryMargin
+import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking
@@ -1159,6 +1167,7 @@ import FTQCLean.FT.Noise.SharpCount
 import FTQCLean.FT.Noise.SharpAlternatives
 import FTQCLean.FT.Noise.UniformLayer
 import FTQCLean.FT.Noise.CountEntropy
+import FTQCLean.FT.Noise.CountStep
 import FTQCLean.FT.Noise.CountConcentration
 import FTQCLean.FT.Noise.CountVariance
 import FTQCLean.FT.Noise.CountDeviation
@@ -1828,6 +1837,7 @@ import FTQCLean.Stabilizer.SubsystemCleaning
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
+import FTQCLean.Stabilizer.FreeSites
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.GeneratorSubset
@@ -1953,6 +1963,7 @@ import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
 import FTQCLean.Stabilizer.PermLift
 import FTQCLean.Stabilizer.PowerChecks
+import FTQCLean.Stabilizer.WeightedCollisions
 import FTQCLean.Stabilizer.PrimePower
 import FTQCLean.Stabilizer.Qudit
 import FTQCLean.Stabilizer.ShadowEnumerator
@@ -4516,6 +4527,7 @@ import FTQCLean.Quantum.Code.Qudit.Every
 import FTQCLean.Quantum.Code.Qudit.Projective
 import FTQCLean.Quantum.Code.Qudit.VolumeDoubling
 import FTQCLean.Quantum.Code.Qudit.VolumeEstimate
+import FTQCLean.Quantum.Code.Qudit.VolumeDensity
 import FTQCLean.Quantum.Code.Qudit.Redundancy
 import FTQCLean.Quantum.Code.Qudit.RedundancyCheck
 import FTQCLean.Quantum.Code.Qudit.RedundancyBounds
