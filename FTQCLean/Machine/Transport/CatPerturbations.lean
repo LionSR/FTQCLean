@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.PermutationPinching
+import FTQCLean.FT.PermutationDestructive
 import FTQCLean.Machine.Transport.CatAmplitude
 
 /-!
@@ -366,6 +366,32 @@ theorem traceDistance_le_sectors [Nonempty V] (hτ : ∀ j, τ j ≠ j)
       3 * (Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1) := by
   obtain ⟨v⟩ := ‹Nonempty V›
   exact (process E τ cx cz hτ v).traceDistance_le_sectors hd hwA hwB hcA hcB (size v) hψ hc
+    hu hu' hb hz hz' hη ha
+
+/-- Raw shots are retained only to compute the final classical answer.
+No stabilizer measurement is performed after the last noisy round. -/
+def destructive (ψ : (Q → F2) × A → ℂ) :=
+  ∑ y : Fin T → Raw J K V s, Quantum.observe (D.readZ (read y))
+    (ClusterChannels.act (Quantum.evolve
+      (fun t => (E t).row τ cx cz (fun _ => .actual) (y t))) ψ)
+
+/-- Logical Z readout using only the data bits and the transcript.
+The trace distance compares the whole classical-quantum state, including
+the reference, under the same elementary perturbations as the memory.
+The terminal bit measurements themselves are ideal. -/
+theorem destructive_distance [Nonempty V] (hτ : ∀ j, τ j ≠ j)
+    {ψ : (Q → F2) × A → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hc : ClusterChannels.act C.toStabCode.projector ψ = ψ)
+    {w c d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
+    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
+    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
+    (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
+    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w c c)
+      ((s + 2) * 2 * Fintype.card V) 1 u b * z) :
+    traceDistance (destructive E τ cx cz ψ) (Quantum.observe (Quantum.label C) ψ) ≤
+      Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
+  obtain ⟨v⟩ := ‹Nonempty V›
+  exact (process E τ cx cz hτ v).destructive_distance hd hwA hwB hcA hcB (size v) hψ hc
     hu hu' hb hz hz' hη ha
 
 end

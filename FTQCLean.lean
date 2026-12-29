@@ -1122,6 +1122,7 @@ import FTQCLean.FT.PermutationMemory
 import FTQCLean.FT.PermutationPairs
 import FTQCLean.FT.PermutationChannel
 import FTQCLean.FT.PermutationPinching
+import FTQCLean.FT.PermutationDestructive
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy

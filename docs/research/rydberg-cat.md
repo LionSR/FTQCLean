@@ -24,6 +24,9 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Cat.Perturbations.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
   proves the coherent bound for a concrete noisy circuit under local
   unitary errors. Its inputs include no global fault-path inequality.
+* [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
+  uses a single final measurement of each data bit and classical processing.
+  It bounds logical Z readout error jointly with an entangled reference.
 
 ## Construction and cost
 
@@ -284,6 +287,37 @@ just one decoder. On every union of active components both histories
 separately pay for its selected corrections. This doubles the available
 charge per selected vertex in the cluster estimate. Recombining the
 two tests costs $2+1$ in the final bound.
+
+### Destructive logical Z measurement
+
+For readout in a fixed basis one can dispense with the entire ideal
+terminal stabilizer measurement. Measure all data qubits in the Z basis,
+obtaining $x$. Feed $Bx$ into the bit decoder as its terminal check
+word. For the estimated bit displacement $\widehat e$, return the coset
+of $x+\widehat e$ modulo the X stabilizer space. The full quotient
+label is convenient. On codewords only cosets inside the kernel of $B$
+occur, so an independent logical basis can be assigned classically.
+
+The identity [`Design.readZ_exact`](../../FTQCLean/FT/PermutationDestructive.lean)
+holds for any state just before the final step. In a nonzero recovery
+matrix entry, the column word fixes the Z syndrome and the X correction
+shifts its coset by the corresponding decoded amount. Completeness of
+the correctors then gives equality of the entire output state on the
+classical label and the retained reference.
+
+For encoded inputs compare a second experiment in which the label is
+copied coherently *before* the noisy rounds. Both experiments have
+exact amplitude masks. Paired test weights agree whenever both bit
+decoders are correct, including all interference terms between such
+histories. The phase decoder drops out of this comparison entirely.
+[`Cat.Perturbations.destructive_distance`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+therefore bounds the trace distance from the ideal joint classical and
+reference output by $\exp(Mu z^{d_X})-1$ under the sharper single-sector
+budget. Only the X distance $d_X$ is required. This use of the trace
+distance includes changes to probabilities and to conditional reference
+states with their outcome weights. The terminal bit measurements are
+ideal. The result concerns a destructive readout and supplies no
+remaining quantum data block.
 
 ### Which physical perturbations suffice
 
