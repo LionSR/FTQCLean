@@ -104,7 +104,7 @@ $$
   \sum_y \nu(y)\,2^{\lfloor d_H(x,y)/D\rfloor}\le 1 .
 $$
 
-For a compatible set of sites, the compressed moment factors. If $H$ is a compressed singleton pass projection restricted to the code, the corresponding factor is $H(2-H)=1-(1-H)^2\le1$. Color the conflict graph with $D$ colors and use convexity. This part does not use distance. See [`QCode.CheckedBy.doubleMoment_le_one`](../../FTQCLean/Quantum/Code/CompressedMoment.lean) and [`QCode.CheckedBy.sum_pow_hammingDist_le`](../../FTQCLean/Quantum/Code/SpreadMoment.lean).
+For a compatible set of sites, the compressed moment factors. If $H$ is a compressed singleton pass projection restricted to the code, the corresponding factor is $H(2-H)=1-(1-H)^2\le1$. Color the conflict graph with $D$ colors and use convexity. This part does not use distance. See [`QCode.CheckedBy.pairedMoment_le`](../../FTQCLean/Quantum/Code/CompressedMoment.lean) and [`QCode.CheckedBy.sum_pow_hammingDist_le`](../../FTQCLean/Quantum/Code/SpreadMoment.lean).
 
 A [signed degree-$\ell$ filter](../../FTQCLean/ForMathlib/Coding/ExponentialFilter.lean) has value at least $e^{\ell/(40D)}-1$ at zero. On each positive integer $j$ its value lies between $-2^{\lfloor j/D\rfloor}$ and zero. The key extrapolation step bounds growth off a short finite grid by applying Newton interpolation separately in each residue class. Compression of a degree-$\ell$ Hamming polynomial commutes with all protected actions. A positive eigenvalue would need multiplicity at least two, even though the positive part before compression has rank at most one. Thus the projected expectation is nonpositive, giving $e^{\ell/(40D)}\nu(x)\le1$. Since $\nu(x)=P^2$, we obtain
 

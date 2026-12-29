@@ -109,6 +109,18 @@ theorem logicalDimensionGE_withWorkspace (Q : QCode (ι → X)) :
     obtain ⟨B, hb, he⟩ := Q.exists_action hw hw' hx
     exact ⟨dataOp η B *ᵥ v, hinv _ ⟨B, hb, rfl⟩ _ hv, (dataOp_mulVec B v u).trans he⟩
 
+/-- Every detectable error commutes after compression with all logical
+actions preserving the code and its orthogonal complement. -/
+theorem DistGE.commute_logical {s : ℕ}
+    (hd : QCode.DistGE (X := fun _ => X) Q (s + 1))
+    (E : Matrix (ι → X) (ι → X) ℂ) (he : E.opWeight ≤ s) :
+    ∀ B ∈ {B | Commute B Q.projMatrix}, Commute B (Q.projMatrix * E * Q.projMatrix) := by
+  intro B hb
+  obtain ⟨z, hz⟩ := mem_detectable_iff_projMatrix.mp
+    (distGE_iff_opWeight.mp hd E (Nat.lt_succ_of_le he))
+  rw [hz]
+  exact (show Commute B Q.projMatrix from hb).smul_right _
+
 /-- A low-weight error may affect workspace coherently. Every data block
 of its compression is a scalar multiple of the data projector, so it
 commutes with all protected actions. -/
