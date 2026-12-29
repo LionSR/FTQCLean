@@ -1304,8 +1304,10 @@ import FTQCLean.Machine.Transport.NetworkScore
 import FTQCLean.Machine.Transport.ContactLength
 import FTQCLean.Machine.Transport.CoherentLength
 import FTQCLean.Machine.Transport.CZLimit
+import FTQCLean.Machine.Transport.BoundaryWires
 import FTQCLean.Machine.Transport.WireLaw
 import FTQCLean.Machine.Transport.WireScore
+import FTQCLean.Machine.Transport.WireIntervals
 import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks

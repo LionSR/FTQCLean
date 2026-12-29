@@ -72,10 +72,15 @@ def liftLabels (g : δ ↪ A) (W : Labels) : Space :=
   diagonalOff g ⊓ W.comap (onData g)
 
 omit [DecidableEq A] [DecidableEq δ] in
+theorem pairs_compress_eq (g : δ ↪ A) (V : Space) :
+    Symp.pairCount (compressLabels g V) = Symp.pairCount (V ⊓ diagonalOff g) :=
+  Symp.pairCount_map (V ⊓ diagonalOff g) (onData g)
+    (fun _ hv _ hw => form_onData g hv.2 hw.2)
+
+omit [DecidableEq A] [DecidableEq δ] in
 theorem pairs_compress (g : δ ↪ A) (V : Space) :
     Symp.pairCount (compressLabels g V) ≤ Symp.pairCount V := by
-  rw [compressLabels, Symp.pairCount_map (V ⊓ diagonalOff g) (onData g)
-    (fun _ hv _ hw => form_onData g hv.2 hw.2)]
+  rw [pairs_compress_eq]
   exact Symp.pairCount_mono inf_le_left
 
 omit [DecidableEq A] [DecidableEq δ] in

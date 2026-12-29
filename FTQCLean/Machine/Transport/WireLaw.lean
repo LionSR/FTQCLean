@@ -54,26 +54,37 @@ private theorem future_prod (r : List (Op A)) (f : A → Prop → ℝ) :
       simpa [networkProduct, linkFactor] using ih ((Machine params A).next c' o)
   simpa [hu] using network_with_future ν params c T₂ τ c (fun _ => 1) (fun _ => rfl) r f
 
+/-- Joint generating function for any subset of wires. -/
+theorem wire_marginal (l r : List (Op A)) (b : ℝ) (S : Finset A) :
+    ν.sample params c T₂ τ r (fun R => ν.sample params c T₂ τ l
+      (fun L => b ^ (intact L R ∩ S).card)) =
+      ∏ i ∈ S, (1 + (b - 1) * exp (-((elapsed coupled τ l i + remaining coupled τ r i : ℕ) /
+        T₂))) := by
+  classical
+  have he (L R : List (MaskedLayer A)) :
+      b ^ (intact L R ∩ S).card =
+        ∏ i, if i ∈ S ∧ intactPast L i ∧ intactFuture R i then b else 1 := by
+    rw [← prod_filter, prod_const]
+    congr 2
+    ext i
+    simp [and_comm]
+  have hp (R : List (MaskedLayer A)) := past_prod ν params c T₂ τ l
+    (fun i p => if i ∈ S ∧ p ∧ intactFuture R i then b else 1)
+  simp_rw [he, hp]
+  rw [future_prod ν params c T₂ τ r (fun i p =>
+    coinAvg (exp (-(elapsed coupled τ l i / T₂))) (fun q => if i ∈ S ∧ q ∧ p then b else 1))]
+  conv_rhs => rw [← show (univ.filter fun i => i ∈ S) = S by simp, prod_filter]
+  refine prod_congr rfl fun i _ => ?_
+  rw [Nat.cast_add, add_div, neg_add, exp_add]
+  by_cases hi : i ∈ S <;> simp [hi, coinAvg]
+  ring
+
 /-- Generating function of the number of wires surviving a time cut. -/
 theorem wire_moment (l r : List (Op A)) (b : ℝ) :
     ν.sample params c T₂ τ r (fun R => ν.sample params c T₂ τ l
       (fun L => b ^ (intact L R).card)) =
       ∏ i, (1 + (b - 1) * exp (-((elapsed coupled τ l i + remaining coupled τ r i : ℕ) /
         T₂))) := by
-  classical
-  have he (L R : List (MaskedLayer A)) :
-      b ^ (intact L R).card =
-        ∏ i, if intactPast L i ∧ intactFuture R i then b else 1 := by
-    rw [← prod_filter, prod_const]
-    rfl
-  have hp (R : List (MaskedLayer A)) := past_prod ν params c T₂ τ l
-    (fun i p => if p ∧ intactFuture R i then b else 1)
-  simp_rw [he, hp]
-  rw [future_prod ν params c T₂ τ r (fun i p =>
-    coinAvg (exp (-(elapsed coupled τ l i / T₂))) (fun q => if q ∧ p then b else 1))]
-  refine prod_congr rfl fun i _ => ?_
-  rw [Nat.cast_add, add_div, neg_add, exp_add]
-  simp [coinAvg]
-  ring
+  simpa using ν.wire_marginal params c T₂ τ l r b univ
 
 end AtomArray.Transport.PhaseNoise

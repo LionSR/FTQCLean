@@ -89,11 +89,11 @@ theorem score_le_one (L : List (MaskedLayer A)) (M : B → Pauli δ) (g f : δ �
 /-- **Surviving-pair converse.** Losing one quantum pair halves the
 maximum attainable score, regardless of the classical computation
 on the recorded word or which spare bits are used at the end. -/
-theorem surviving_pairs (L : List (MaskedLayer A)) (hM : C.IsGeneratedBy M)
+theorem surviving_data_pairs (L : List (MaskedLayer A)) (hM : C.IsGeneratedBy M)
     (g f : δ ↪ A) (a : A → F2) (s : List F2 → Outside f → B → F2)
     (F : List F2 → Outside f → Pauli δ) :
     2 ^ C.numLogical * mix L (wordScore M g f a s F) ≤
-      2 ^ Symp.pairCount (back L (liftLabels f (Symp.dual C.hat))) := by
+      2 ^ Symp.pairCount (back L (liftLabels f (Symp.dual C.hat)) ⊓ diagonalOff g) := by
   classical
   let V := Symp.dual C.hat
   let U := back L (liftLabels f V)
@@ -122,15 +122,26 @@ theorem surviving_pairs (L : List (MaskedLayer A)) (hM : C.IsGeneratedBy M)
   have ht := (mul_le_mul_of_nonneg_left hs
     (by positivity : (0 : ℝ) ≤ 2 ^ finrank F2 V)).trans (Symp.sum_supported V W _ hD.le hb hz)
   have hv : finrank F2 V = Fintype.card δ + C.numLogical := C.finrank_dual_hat
-  have hw : finrank F2 W ≤ Fintype.card δ + Symp.pairCount U :=
-    (Symp.finrank_le_card_add_pairs _).trans (Nat.add_le_add_left (pairs_compress g U) _)
+  let W' := U ⊓ diagonalOff g
+  have hw : finrank F2 W ≤ Fintype.card δ + Symp.pairCount W' :=
+    (Symp.finrank_le_card_add_pairs _).trans_eq (congrArg _ (pairs_compress_eq g U))
   rw [hv, pow_add] at ht
-  have he : (2 : ℝ) ^ finrank F2 W ≤ 2 ^ Fintype.card δ * 2 ^ Symp.pairCount U := by
+  have he : (2 : ℝ) ^ finrank F2 W ≤ 2 ^ Fintype.card δ * 2 ^ Symp.pairCount W' := by
     rw [← pow_add]
     exact pow_le_pow_right₀ (by norm_num) hw
   apply le_of_mul_le_mul_left _ (show 0 < 2 ^ Fintype.card δ * d * D by positivity)
-  change _ * (2 ^ C.numLogical * mix L S) ≤ _ * 2 ^ Symp.pairCount U
+  change _ * (2 ^ C.numLogical * mix L S) ≤ _ * 2 ^ Symp.pairCount W'
   change _ ≤ d * _ at ht
   linarith only [ht, mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right he hD.le) hd.le]
+
+/-- Dropping the input boundary constraint gives a bound in
+terms of surviving pairs on the full register. -/
+theorem surviving_pairs (L : List (MaskedLayer A)) (hM : C.IsGeneratedBy M)
+    (g f : δ ↪ A) (a : A → F2) (s : List F2 → Outside f → B → F2)
+    (F : List F2 → Outside f → Pauli δ) :
+    2 ^ C.numLogical * mix L (wordScore M g f a s F) ≤
+      2 ^ Symp.pairCount (back L (liftLabels f (Symp.dual C.hat))) :=
+  (surviving_data_pairs L hM g f a s F).trans
+    (pow_le_pow_right₀ (by norm_num) (Symp.pairCount_mono inf_le_left))
 
 end AtomArray.Transport.MaskedLayer

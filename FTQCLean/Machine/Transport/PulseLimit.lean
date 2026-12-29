@@ -99,7 +99,10 @@ theorem PhaseNoise.DephasesFor.free_window (hν : ν.DephasesFor T₂ τ) (hT : 
     (F : List F2 → Outside f → Pauli δ) :
     2 ^ C.numLogical * ν.average params c (l ++ m ++ r') (wordScore M g f r s F) ≤
       (1 + exp (-((m.map τ).sum / T₂))) ^ Fintype.card A := by
-  rw [List.append_assoc, ← card_univ, ← prod_const]
+  rw [List.append_assoc]
+  refine le_trans ?_ (pow_le_pow_right₀ (le_add_of_nonneg_right (exp_pos _).le)
+    (card_le_univ (activeWires g f l (m ++ r'))))
+  rw [← prod_const]
   refine (hν.wire_score hT hM (by norm_num : (1 : ℝ) ≤ 2) le_rfl
     g f r s F params c l (m ++ r')).trans ?_
   refine prod_le_prod₀ (fun _ _ => by positivity) fun i _ => ?_
