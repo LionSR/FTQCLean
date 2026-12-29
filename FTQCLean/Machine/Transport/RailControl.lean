@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Noise.GroupedInteractions
 import FTQCLean.Machine.Transport.Rail
 
 /-!
@@ -174,16 +175,6 @@ theorem writes_fixed {h : Clean L} {G : List (Quantum.Op A)}
   obtain ⟨f, hf, rfl⟩ := hg
   rw [show f = L.get from funext fun i => hf i, List.ofFn_get]
 
-omit [Fintype A] [DecidableEq A] in
-private theorem expand (R : Joint A E) :
-    R = ∑ i, ∑ j, envBlock R i j ⊗ₖ Matrix.single i j (1 : ℂ) := by
-  ext ⟨x, a⟩ ⟨y, b⟩
-  simp only [Matrix.sum_apply]
-  rw [sum_eq_single_of_mem a (mem_univ _)]
-  · simp [Matrix.single_apply, envBlock, mul_ite]
-  · intro i _ hi
-    simp [hi]
-
 omit [DecidableEq E] in
 private theorem absorb (P : Joint A E) (B : Matrix E E ℂ) {S : Finset A}
     (hp : ∀ i j, (envBlock P i j).IsSupportedOn S) (i j : E) :
@@ -201,7 +192,7 @@ def factors (t : Fin L.length) (S : Finset A) : Set (Joint A E) :=
 theorem at_slot (t : Fin L.length) (P : Joint A E) {S : Finset A}
     (hp : ∀ i j, (envBlock P i j).IsSupportedOn S) :
     P * D.op t ∈ Submodule.span ℂ (D.factors t S) := by
-  rw [expand (D.op t), Matrix.mul_sum]
+  rw [PersistentEnv.expand_joint (D.op t), Matrix.mul_sum]
   refine Submodule.sum_mem _ fun i _ => ?_
   rw [Matrix.mul_sum]
   refine Submodule.sum_mem _ fun j _ => ?_
@@ -230,9 +221,13 @@ variable (L : List (Quantum.Op A)) (cell : I → Finset A)
 The same environment participates throughout. -/
 structure Noise where
   w : Fin L.length → I → ℝ
-  act : ∀ t, Couplings cell E (w t)
+  act : ∀ t, PersistentEnv.Burst cell E (w t)
 
 namespace Noise
+
+/-- Embed an ordinary layer of ordered cell interactions at each slot. -/
+def ofCouplings (w : Fin L.length → I → ℝ) (U : ∀ t, Couplings cell E (w t)) :
+    Noise L cell E := ⟨w, fun i => (U i).burst⟩
 
 variable {L cell E} (P : Noise L cell E)
 

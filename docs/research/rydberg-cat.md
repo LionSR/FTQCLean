@@ -987,6 +987,133 @@ These statements apply to arbitrary translated rows on both
 directions of each long motion. The short local work does not
 satisfy the same geometry. Its errors have their own budget.
 
+### Four atoms for a linear gradient
+
+For $n>0$ partner classes the exact minimum number of seats in a
+one-sided integer row canceling constants and linear functions is
+
+$$
+B=3n+1+\left\lfloor \frac{n\bmod 4}{2}\right\rfloor.
+$$
+
+[LinearRow.pack and LinearRow.optimal](../../FTQCLean/Machine/Transport/RailLinear.lean)
+prove attainment and minimality, even allowing more signed
+partners. Seat zero is the primary. Each class has three partners
+at $a,b,a+b$ with signs $-,-,+$. The choices $a=i$, $b=n+l_i$
+use disjoint pairs $(l_i,l_i+i)$ for $i=1,\ldots,n$.
+[SkolemPairs](../../FTQCLean/ForMathlib/Combinatorics/SkolemPairs.lean)
+implements the tables of [Skolem, Theorem 2, p. 58](https://gdz.sub.uni-goettingen.de/download/pdf/PPN35397434X_0005/PPN35397434X_0005.pdf#page=62)
+and [O’Keefe, pp. 80–81](https://journals.msp.org/mscand/article/download/2721/2720/2752).
+For residue three, deleting the pair of largest difference in
+Skolem’s next order gives the required endpoint bound. The pair
+construction and conversion to additive triples are classical.
+
+For the converse, constant cancellation forces odd partner count.
+One partner cannot cancel a slope at a strictly positive offset.
+The sum of all occupied positions must be even by linear
+cancellation. If the $3n$ positive positions are completely filled,
+this requires $n$ to be zero or one modulo four. The result concerns
+this specific stencil definition. It gives no general lower bound on
+physical area, on schemes allowing shared secondary seats, or on
+layouts extending to both sides of a primary.
+
+The residual of the four spins is a mixed second difference with
+steps $3a$ and $3b$. Its sensitivity is at most $9ab$. For the
+seven comparisons, the specialized table
+[LinearRow.nine](../../FTQCLean/Machine/Transport/RailLinear.lean)
+uses 28 seats, five low bits, and gives $\kappa=882$. The simple
+subset-sum layout needs 52 seats, six low bits, and its corresponding
+product bound is $5850$. The new table reduces the linear term
+in the padded size from $32N$ to $16N$, with unchanged active
+atom count and no claim of curvature optimality. I selected the
+table by a finite search. Lean checks the table directly.
+
+### Coherent fields with a finite spatial scale
+
+[FieldBath.field](../../FTQCLean/Machine/Transport/RailFieldBath.lean)
+is one unitary on the array and its bath. In bath sector $b$ it
+applies the entire angle profile $\theta_b$. All sectors are kept
+coherent. At the next slot the bath can be in a different basis
+state or in a superposition, possibly entangled with the array.
+The controlled field at each slot uses the specified register basis.
+The separately budgeted interactions need not preserve this basis.
+
+[Exposure.row](../../FTQCLean/Machine/Transport/RailProcess.lean)
+specifies the physical operations, with raw angle
+profiles on rigid flights and each residual interaction after
+its control.
+The return after projection may depend on the measured primary
+word. For many rounds [Exposure.branch](../../FTQCLean/Machine/Transport/RailProcess.lean)
+identifies every Kraus operator with the one entering the trace
+bounds, for each partner word and final bath index. The incoming
+bath state is independent of the data and reference. The bath
+itself persists across rounds.
+
+The reduction uses three facts.
+
+1. [Stencil.factor_field](../../FTQCLean/Machine/Transport/RailExposure.lean)
+   splits each controlled field exactly into a balanced response
+   and one small rotation per primary controlled by the same bath.
+   The scalar phases of the sectors are retained.
+2. [Exposure.live_card](../../FTQCLean/Machine/Transport/RailExposure.lean)
+   bills at most $D=\max(s+2,1+n_x+n_z)$ primaries to a charge.
+   Away from data, the role and comparison index together with the
+   billed tip identify a primary. At data, the two sets of column
+   ports identify the incident active outputs.
+3. [Burst.combine_actual](../../FTQCLean/FT/Noise/GroupedInteractions.lean)
+   multiplies the grouped residuals in physical order, adding their
+   tag budgets. It also certifies the substitutions in which a
+   fault is marked, even with overlapping supports. There is no
+   factor for the number of bath sectors or parked atoms.
+
+Thus an angle defect at most $\varepsilon$ per primary costs
+$D\varepsilon$ per flight slot. [Exposure.price](../../FTQCLean/Machine/Transport/RailProcess.lean)
+charges no such term at local slots. The original error allowance
+on those slots still applies.
+
+Here is a sufficient scaling rule. Write $M$ for the padded size
+argument of the compiler, $q=\lceil\log_{4^e}M\rceil$, and take an
+order-$k$ stencil of sensitivity $\kappa$ as above. On every flight
+slot, for every primary and every bath index, fit the angle on the
+primary and its active partners by a single function of horizontal
+displacement with
+
+$$
+\|f^{(k)}\|_\infty\le H/\ell^k,\qquad
+\sum_{\rm active}|\theta-f|\le\mu/2^q,\qquad \ell^k\ge 2^q .
+$$
+
+The fit error includes the primary. Different primaries may have
+different fits. The other partners are unrestricted.
+[Stencil.smooth_sample](../../FTQCLean/Machine/Transport/RailSmooth.lean)
+applies at the aligned positions certified along both legs.
+[Stencil.Smooth.add](../../FTQCLean/Machine/Transport/RailSmooth.lean)
+allows sums of samples from changing positions, adding derivative
+bounds and fit errors. There is no model of continuous motion between
+the machine configurations. A physical application must justify
+these bounds for the integrated angles.
+
+Use the earlier per-slot residual allowance, with baseline
+$\gamma/2^q$, extra local cost $\delta$, and extra pulse cost
+$\iota$. By [Exposure.Smooth.budget](../../FTQCLean/Machine/Transport/RailSmooth.lean)
+a sufficient condition for the same threshold with budget $\eta$ is
+
+$$
+\text{tickScale}\,[\gamma+D(\kappa H+\mu)] +
+\text{localLimit}\,\delta+\text{unitaryCount}\,\iota\le\eta.
+$$
+
+For fixed code degrees, comparison count, stencil and hardware
+parameters these coefficients are independent of block length.
+[Stencil.scale](../../FTQCLean/Machine/Transport/RailSmooth.lean)
+gives the sufficient choice $\ell^{2ek}\ge 4^e M$. For example,
+with displacement proportional to duration squared and linear
+gradient cancellation ($e=k=2$), a spatial scale proportional to
+$M^{1/8}$ suffices for fixed $H$. This is a conditional tradeoff.
+Independent dephasing at a fixed rate throughout the flight does
+not obey it. An arbitrarily large exactly balanced component may
+coexist with these errors under the same defect bound.
+
 ## Scope and prior work
 
 * [Kempe, Bacon, Lidar and Whaley, §§II and VI](https://arxiv.org/pdf/quant-ph/0004064)

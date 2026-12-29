@@ -1258,6 +1258,7 @@ import FTQCLean.FT.Noise.AmplitudeMasks
 import FTQCLean.FT.Noise.AmplitudeChoice
 import FTQCLean.FT.Noise.GroupedAmplitude
 import FTQCLean.FT.Noise.SharedBath
+import FTQCLean.FT.Noise.GroupedInteractions
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Exclusive
@@ -1967,7 +1968,13 @@ import FTQCLean.Machine.Transport.RailMoments
 import FTQCLean.Machine.Transport.RailStack
 import FTQCLean.Machine.Transport.RailStencil
 import FTQCLean.Machine.Transport.RailGradient
+import FTQCLean.Machine.Transport.RailFieldBath
+import FTQCLean.Machine.Transport.RailExposure
+import FTQCLean.Machine.Transport.RailProcess
+import FTQCLean.Machine.Transport.RailSmooth
+import FTQCLean.Machine.Transport.RailLinear
 import FTQCLean.Machine.Transport.RailGates
+import FTQCLean.Machine.Transport.RailDrift
 import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.RailCompiler
 import FTQCLean.Machine.Transport.RailArray
@@ -6100,6 +6107,7 @@ import FTQCLean.ForMathlib.Combinatorics.PermPacking
 import FTQCLean.ForMathlib.Combinatorics.ColexClique
 import FTQCLean.ForMathlib.Combinatorics.PairCover
 import FTQCLean.ForMathlib.Combinatorics.SeparatedMoments
+import FTQCLean.ForMathlib.Combinatorics.SkolemPairs
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability
