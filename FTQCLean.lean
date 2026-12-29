@@ -1936,6 +1936,12 @@ import FTQCLean.Stabilizer.ReadoutWork
 import FTQCLean.Stabilizer.DropFixed
 import FTQCLean.Stabilizer.SquareRootUpper
 import FTQCLean.Stabilizer.PayloadPremium
+import FTQCLean.Stabilizer.DoubleSites
+import FTQCLean.Stabilizer.CornerMoment
+import FTQCLean.Stabilizer.VisibleCorners
+import FTQCLean.Stabilizer.PremiumMoment
+import FTQCLean.Stabilizer.LatinTrim
+import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere
@@ -5617,6 +5623,7 @@ import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
 import FTQCLean.ForMathlib.Combinatorics.PermAvoid
+import FTQCLean.ForMathlib.Combinatorics.CappedSquares
 import FTQCLean.ForMathlib.Combinatorics.PermPacking
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull

@@ -12,15 +12,18 @@ $$G(n,k,A)=n+2k+e(k)\quad(n\ge k+2e(k),\ A\ge n-k).$$
 In particular the marginal price of a physical site is exactly one gate.
 Write $t=\lfloor\sqrt{k}\rfloor$ and $s=\lfloor\sqrt{2t}\rfloor$. The finite estimates
 
-$$3k\le e(k)(2e(k)+1),\qquad e(k)\le\min(13t+26,\ 9t+13s+41)$$
+$$225k\le 4e(k)^2+600e(k),\qquad e(k)\le 8t+12s+30$$
 
-give $e(k)=\Theta(\sqrt k)$. The lower bound $n+2k+e(k)$ holds at every
-feasible width and deadline. The upper estimate $n+2k+9t+13s+41$ already
-holds at $n\ge k+3t+5s+16$ for $A\ge n-k$.
+give $e(k)=\Theta(\sqrt k)$ with lower coefficient $7.5$ and upper
+coefficient $8$. This leaves a factor $16/15$ for the leading term in the
+**premium**. The lower bound $n+2k+e(k)$ applies to every feasible width
+and deadline. The upper estimate already holds at $n\ge k+3t+5s+14$ for
+$A\ge n-k$.
 
-For a million logical qubits, 1,003,236 physical sites and at most 3,236 controls,
-3,012,849 gates suffice. At and beyond 1,019,226 physical sites the exact
-one-gate increment applies. See [tests/AncillaCost.lean](../../tests/AncillaCost.lean).
+At one million logical qubits, three trimmed squares of orders 1001, 33 and 5
+use 1,003,118 physical sites and at most 3,118 controls. The optimum is between
+**3,010,544 and 3,011,420 gates**. The exact one-gate increment holds from
+1,016,604 physical sites onward. See [tests/AncillaCost.lean](../../tests/AncillaCost.lean).
 
 ## Proof
 
@@ -29,7 +32,9 @@ one-gate increment applies. See [tests/AncillaCost.lean](../../tests/AncillaCost
    Append a single common site carrying X, Z, Y on the three classes. Each
    pair of rows from different classes meets exactly once on the grid and once
    on the added site. The checks commute and all nonidentity one-site syndromes
-   remain distinct and nonzero. This costs $3b(b+1)$ gates on $b^2+1$ sites.
+   remain distinct and nonzero. The rows sum to zero in
+   phase space. Delete one, reducing the work to $(3b-1)(b+1)$ and guaranteeing
+   at least $(b-1)(b-2)$ logical qubits on $b^2+1$ sites.
 2. **Two squares.** Fill most of $k$ with one square. The remainder is at most
    $2t$, so the rounding loss on the second square costs only $O(k^{1/4})$.
    Discard redundant checks, then add fixed qubits for one gate each.
@@ -47,6 +52,24 @@ one-gate increment applies. See [tests/AncillaCost.lean](../../tests/AncillaCost
    price has one control per row, zero sign gates, and exactly one interaction
    per fixed site.
 
+## Tightening the converse
+
+On the full basis, consider the sites touched at most twice. For a presentation
+at the optimum, every fixed site is touched exactly once. Adjoining one error
+representative per singleton syndrome to the stabilizer therefore spans both
+Pauli axes at every site touched at most twice. This bounds the rank $q$ visible
+on the remaining sites. Keep a corresponding sublist of the original checks.
+Write $f_i$ for the excess of its load at site $i$ above three, clipped at zero,
+and $H=\sum_i f_i$. The rank count and the commutation constraints imply
+
+$$3q+2H\le2e,\quad 6k\le q^2+6e,\quad 9k\le\sum_i f_i^2+24e.$$
+
+The last inequality counts the pairs of locally anticommuting checks that
+must meet again. As $f_i\le q$, their second moment is at most
+$\min(H^2,q^2+(H-q)^2)$. If $3H\le5q$ this makes
+$25\sum_i f_i^2\le(3q+2H)^2$. Otherwise the pair count alone suffices.
+Combining these estimates gives the displayed lower bound on $e$.
+
 These are new work estimates for this model. Lengthening and direct sums use
 the rules of Calderbank, Rains, Shor and Sloane, Theorem 6. Added qubits make
 the padded code degenerate. The argument permits large checks, all-to-all gates,
@@ -63,6 +86,9 @@ It makes no circuit-noise or geometric locality claim.
   [PayloadPremium](../../FTQCLean/Stabilizer/PayloadPremium.lean) prove
   `StabCode.IsGeneratedBy.premium`, `drop_fixed` and
   `StabCode.Work.iff_of_length`.
+* [PremiumMoment](../../FTQCLean/Stabilizer/PremiumMoment.lean) and
+  [TrimBudget](../../FTQCLean/Stabilizer/TrimBudget.lean) prove
+  `StabCode.Work.moments`, `premium_bounds` and `Fits.competitive`.
 * [AncillaCost](../../FTQCLean/FT/Readout/AncillaCost.lean) proves
   `PauliReadout.leastGates_payload`, `leastGates_extra`, `leastGates_squares`
   and `Plan.optimal_structure`.

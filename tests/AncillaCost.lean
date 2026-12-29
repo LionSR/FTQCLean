@@ -4,35 +4,44 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.AncillaCost
+import FTQCLean.Stabilizer.TrimBudget
 
 /-!
 # A million logical qubits with variable physical space
 
-The cost bounds quantify over all sufficiently wide direct
-measurement circuits. The first estimate already applies at
-1,003,236 physical sites. The exact affine law starts no later
-than 1,019,226 such sites.
+Three trimmed squares meet the payload at 1,003,118 physical
+sites. The exact affine law starts no later than 1,016,604 sites.
 -/
 
 open PauliReadout StabCode.Work
 
 namespace AncillaCostTests
 
-theorem price : 1225 ≤ premium 1000000 ∧ premium 1000000 ≤ 9613 := by
-  refine ⟨?_, (premium_upper _).trans (by decide +kernel)⟩
+/-- Use orders 1001, 33 and 5, with four spare logical dimensions. -/
+theorem design : StabCode.Work.Fits 1000000 3118 8302 := by
+  have h₁ : StabCode.Work.Fits 999000 3002 8002 :=
+    .trim (b := 1001) (by decide) (by decide) (by decide) (by decide)
+  have h₂ : StabCode.Work.Fits 992 98 258 :=
+    .trim (b := 33) (by decide) (by decide) (by decide) (by decide)
+  have h₃ : StabCode.Work.Fits 8 18 42 :=
+    .trim (b := 5) (by decide) (by decide) (by decide) (by decide)
+  exact (h₁.add h₂).add h₃
+
+theorem price : 7426 ≤ premium 1000000 ∧ premium 1000000 ≤ 8302 := by
+  refine ⟨?_, design.premium_le⟩
   by_contra! h
-  have hh := (premium_lower 1000000).trans
-    (Nat.mul_le_mul (show premium 1000000 ≤ 1224 by omega)
-      (show 2 * premium 1000000 + 1 ≤ 2449 by omega))
+  have he := Nat.pow_le_pow_left (show premium 1000000 ≤ 7425 by omega) 2
+  have hh := premium_moment_lower 1000000
   omega
 
-theorem compact {A : ℕ} (ha : 3236 ≤ A) :
-    3004461 ≤ leastGates 1003236 1000000 A ∧ leastGates 1003236 1000000 A ≤ 3012849 := by
-  obtain ⟨hl, hu⟩ := leastGates_squares (n := 1003236) (k := 1000000) (by decide +kernel) ha
-  exact ⟨by have := price.1; omega, hu.trans (by decide +kernel)⟩
+theorem compact {A : ℕ} (ha : 3118 ≤ A) :
+    3010544 ≤ leastGates 1003118 1000000 A ∧ leastGates 1003118 1000000 A ≤ 3011420 := by
+  obtain ⟨⟨_, h⟩, hu⟩ := leastGates_spec
+    (direct_of_work ha (design.at_length (n := 1003118) le_rfl))
+  exact ⟨(Nat.add_le_add_left price.1 _).trans h.payload_bound, hu⟩
 
-theorem extra {m A B : ℕ} (ha : 19226 ≤ A) (hb : 19226 + m ≤ B) :
-    leastGates (1019226 + m) 1000000 B = leastGates 1019226 1000000 A + m :=
+theorem extra {m A B : ℕ} (ha : 16604 ≤ A) (hb : 16604 + m ≤ B) :
+    leastGates (1016604 + m) 1000000 B = leastGates 1016604 1000000 A + m :=
   leastGates_extra m (by have := price.2; omega) ha (by omega)
 
 end AncillaCostTests
