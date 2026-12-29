@@ -38,7 +38,9 @@ structure Plan (n : ℕ) where
   clock : h ≤ t
   data : Schedule M a t
   during : data.DuringTree
-  signs : PairClock a b
+  /-- Either a clock for sign gates, or a proof that all signs vanish.
+  The latter permits a zero-length correction stage. -/
+  signs : PairClock a b ⊕ PLift data.Even
 
 namespace Plan
 
@@ -76,16 +78,26 @@ theorem gate_bound : P.gates ≤ P.work + P.controls + P.r ^ 2 := by
   omega
 
 /-- Chronological matrix, including the final product basis change. -/
-noncomputable def matrix := P.data.late P.signs (tree P.a P.h)
+noncomputable def matrix :=
+  P.signs.elim (fun g => P.data.late g (tree P.a P.h))
+    (fun _ => P.data.complete (tree P.a P.h))
 
-theorem unitary : P.matrixᴴ * P.matrix = 1 := P.data.late_unitary _ _
+theorem unitary : P.matrixᴴ * P.matrix = 1 := by
+  unfold matrix
+  cases P.signs
+  · exact P.data.late_unitary _ _
+  exact P.data.complete_unitary _
 
 /-- **Exact syndrome projection for each raw measurement string**,
 including its scalar factor. It holds for all vectors on the data. -/
 theorem extract (ψ : (Fin n → F2) → ℂ) (i : Fin n → F2) (x : Wires P.a → F2) :
     (P.matrix *ᵥ Schedule.start P.M P.a ψ) (i, x) =
       unit (P.controls - P.r) * (synProj P.M (parity P.a x) *ᵥ ψ) i := by
-  rw [matrix, P.data.late_extract _ P.positive (tree_fanout P.capacity), wires_card, controls]
+  have he : P.controls = Fintype.card (Wires P.a) := (wires_card P.a).symm
+  rw [he, matrix]
+  cases P.signs with
+  | inl g => exact P.data.late_extract g P.positive (tree_fanout P.capacity) _ _ _
+  | inr ht => exact ht.down.extract P.positive (tree_fanout P.capacity) _ _ _
 
 end Plan
 

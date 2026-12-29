@@ -6,6 +6,7 @@ import FTQCLean.Binary.BoltzmannOdds
 import FTQCLean.Binary.BoltzmannRepetition
 import FTQCLean.Binary.BoltzmannExtremes
 import FTQCLean.Binary.WeightFloor
+import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
@@ -825,6 +826,12 @@ import FTQCLean.FT.Readout.DepthLower
 import FTQCLean.FT.Readout.DepthOptimum
 import FTQCLean.FT.Readout.FullWidth
 import FTQCLean.FT.Readout.ReadoutScaling
+import FTQCLean.FT.Readout.EvenPlan
+import FTQCLean.FT.Readout.LatinClock
+import FTQCLean.FT.Readout.LatinPlan
+import FTQCLean.FT.Readout.SparseCut
+import FTQCLean.FT.Readout.LatinOptimum
+import FTQCLean.FT.Readout.LatinPowers
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1870,6 +1877,8 @@ import FTQCLean.Stabilizer.FreeReadout
 import FTQCLean.Stabilizer.LightBasis
 import FTQCLean.Stabilizer.CheckEntropy
 import FTQCLean.Stabilizer.PartialCost
+import FTQCLean.Stabilizer.LatinChecks
+import FTQCLean.Stabilizer.SparseIncidence
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere
@@ -4207,6 +4216,7 @@ import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.ForMathlib.Computability.Worklist
 import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.ForMathlib.GroupTheory.AddCharSum
+import FTQCLean.ForMathlib.GroupTheory.UniformFibers
 import FTQCLean.ForMathlib.NumberTheory.SqSubOne
 import FTQCLean.ForMathlib.Matrix.GroupAverage
 import FTQCLean.ForMathlib.Matrix.SpecialUnitary

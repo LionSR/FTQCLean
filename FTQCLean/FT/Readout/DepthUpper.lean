@@ -57,7 +57,7 @@ theorem balanced_plan {S : StabCode (Fin n)} {M : Fin r → Pauli (Fin n)}
   obtain ⟨g⟩ := PairClock.ceil_depth (a := a) hc (fun _ => le_rfl)
   let P : Plan n :=
     ⟨r, S, M, hM, hd, a, h, D + h, r ⌈/⌉ c, fun _ => hc, fun _ => hh,
-      Nat.le_add_left _ _, τ, hτ, g⟩
+      Nat.le_add_left _ _, τ, hτ, .inl g⟩
   have hctrl : P.controls = r * c := by
     change (∑ _ : Fin r, c) = r * c
     simp
