@@ -776,6 +776,14 @@ import FTQCLean.FT.MemoryCollisions
 import FTQCLean.FT.MemoryRateUpper
 import FTQCLean.FT.MemoryFraction
 import FTQCLean.FT.MemoryMargin
+import FTQCLean.FT.MemoryRatePressure
+import FTQCLean.FT.MemoryAdditive
+import FTQCLean.FT.MemoryTilt
+import FTQCLean.FT.MemoryRateBand
+import FTQCLean.FT.MemoryCrowding
+import FTQCLean.FT.MemoryProbe
+import FTQCLean.FT.MemoryOffset
+import FTQCLean.FT.MemoryCritical
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
