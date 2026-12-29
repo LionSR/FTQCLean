@@ -46,7 +46,7 @@ The following were found in the author listing but not read: 2610.06828, 2610.03
 
 ## Summary
 
-The tables below have 102 rows: **done** 49, **restricted** 35, **open** 6, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
+The tables below have 102 rows: **done** 55, **restricted** 31, **open** 4, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
 
 The library already has the counting core of the algorithmic fault-tolerance theorem in `FTQCLean/FT/AFT.lean`. `AFT.zhou_si_theorem_10` reproduces the printed bound `C (p/p₀)^{d/2t}` with the constants of 2406.17653 SI Theorem 10. However, the transversal distance property `d ≤ t·|f|` for logical fault sets enters as the assumed field `AFTModel.dist_spread`.
 
@@ -237,7 +237,7 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 |---|---|---|---|
 | Bravyi–Kitaev 5-to-1 distillation with `[[5,1,3]]` | acceptance `1/6` at the ideal input, quadratic suppression | done | `FaceDistillation.protocol135Output_eq`, `acc5_zero`, `err5_eq_sq_mul`, `tendsto_err5_div_sq` (`Codes/Quantum/Distillation.lean`); `err5_le_sq`, `err5_eq_t_form`, `acc5_strictAntiOn` (`FT/FiveToOneDistillation.lean`) |
 | Threshold fidelity `≈ 0.83` | fixed point of the output map | done | `FaceDistillation.bkThreshold_eq`, `err5_eq_self_iff`, `err5_lt_self_iff_lt_threshold`, `one_sub_bkThreshold_mem` (fidelity in `(0.826, 0.828)`) |
-| `[[7,1,3]]` and `[[17,1,5]]` colour codes | — | restricted | Steane code present; `[[17,1,5]]` absent. Missing: the `[[17,1,5]]` 4.8.8 colour code as a CSS code with `k = 1` and distance `5` |
+| `[[7,1,3]]` and `[[17,1,5]]` colour codes | — | done | `ColorCode2D.tri7` (`tri7_toCSSCode_eq_steane`, `tri7_numLogical`, `tri7_distance`, `tri7_transversalCNOT`, `tri7_transversalH`, `tri7_transversalS`) and the `[[17,1,5]]` 4.8.8 triangular colour code `ColorCode2D.tri17` (`tri17_isDoublyEven`, `tri17_numLogical`, `tri17_xDistance`, `tri17_zDistance`, `tri17_distance`, `tri17_transversalCNOT`, `tri17_transversalH`, `tri17_transversalS`, `tri17_transversalS_logicalX`, `Stabilizer/ColorCode.lean`) |
 | Experimental fidelities | — | excluded | experiment |
 
 ## Follow-ups (theorem environments only)

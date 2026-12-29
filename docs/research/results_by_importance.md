@@ -2089,7 +2089,7 @@ and none of this has been refereed.
 
 The items above cover the dedicated open-problem push. The major formalization results and
 strengthenings merged from the textbook, constant-overhead, code-zoo, and adaptive surface-code
-branches (now all built on `main` across 5,817 modules; see also `docs/strengthenings.md` and
+branches (now all built on `main` across 6,353 modules; see also `docs/strengthenings.md` and
 `docs/new-results/README.md`) are summarized below:
 
 * **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/FowlerCircuit/`).**
@@ -2438,7 +2438,9 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     for nonstationary growing bursts), and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
     and `BernoulliLaplace.centered_le` (`FT/Noise/Finner.lean`, `HarrisMoment.lean`) prove finite
     Bernoulli Finner's inequality and two-sided centered exponential moment comparison via
-    Harris/FKG. Not proved: matching code
+    Harris/FKG, while `KrausFamily.bellAdjoint_cross_le` (`Quantum/Channel/DecoderOverlap.lean`)
+    gives a dimension-free direct Kraus proof of the disjoint decoder-overlap principle
+    (Kondra et al., arXiv:2608.01308, Lemma S4). Not proved: matching code
     constructions, efficient decoder implementation, or unheralded/circuit-level faults.
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
     converses, quadratic/linear distance exponents on basis words and coherent Hamming balls,
@@ -2535,7 +2537,11 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `ProtectionGain.lean`, `FlaggedFamily.lean`, `ForMathlib/Matrix/CauchyBinet.lean`,
     `docs/research/qldpc-error-spaces.md`) determine the maximal seed code `T_e`, bound protected
     dimension by the input logical dimension `k`, and establish matching `Θ_{e,q}(g 2^{g/e})`
-    array-size bounds for prescribed protection gain `g`. Not proved: adaptive
+    array-size bounds for prescribed protection gain `g`; and under component confinement,
+    `StabCode.IsGeneratedBy.cluster_deficit` and `StabCode.IsGeneratedBy.cluster_tail`
+    (`Stabilizer/Hilbert/ClusterPreparation.lean`) prove local-defect-density preparation
+    obstructions and strong tail converses even at extensive total energy and with discarded
+    workspace. Not proved: adaptive
     measurement-and-feedback preparation, or constructing a code family realizing a linear barrier.
   - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, temporal-cut
     basis-change budgets, integrated Hadamard-volume and near-unit-rate dephasing bounds, tilted
@@ -2591,40 +2597,50 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `AtomArray.Transport.PhaseNoise.DephasesFor.readout_tail`, `DephasesFor.readout_demand`,
     `DephasesFor.reliable_readout`, `DephasingStorageGeneral.NormalizedFrame.log_time`,
     `AtomArray.Transport.PhaseNoise.MovesDephase.below_cz_threshold`,
+    `AtomArray.Transport.PhaseNoise.DephasesFor.cz_volume`, `DephasesFor.cz_storage`,
+    `DephasesFor.cz_threshold`,
     `AtomArray.Transport.few_pulses_failure`, and `AtomArray.Transport.fast_frame_failure` control
     surviving Pauli pair-count exponential moments via tilted dephasing masks on an information set,
     retain vanishing error at perfect storage, charge logarithmic reliability directly to recorded
     measurement bits and fixed-noise quantum sign frames, track Pauli observable spaces uniformly
     through conditioned noise and arbitrary record-dependent decoders, invert the Poisson
     readout-tail strong converse into a finite Gaussian-corrected measurement-bit requirement
-    `(d + 1) T ≤ (R + A₀ + √(2 R A₀)) T₂`, and prove exponential failure below `k √d` CZ cost
+    `(d + 1) T ≤ (R + A₀ + √(2 R A₀)) T₂`, bound entangling-gate volume `Ω(k T / T₂)` and
+    short-interval high-rate storage without hardware caps (`Machine/Transport/BoundaryWires.lean`,
+    `WireIntervals.lean`, `WireVolume.lean`), and prove exponential failure below `k √d` CZ cost
     (regardless of available atoms), with too few nonempty Rydberg pulses (even with unlimited local
     controls), and below `√n` time with unlimited records and Pauli frames (complemented by
     multiroot cluster-expansion / complex local-Kraus paired-path local stochasticity, exact
     synthetic Born readout laws, IDLS expected work, sharp Kraus centering, and diamond-norm
-    distance-power bounds for overlapping local channels and encoded logical circuits
+    distance-power bounds for overlapping local channels—including heterogeneous coherent/stochastic
+    per-location budgets—and encoded logical circuits
     `SimpleGraph.sum_pow_card_clusterCover_le`, `Finset.norm_sum_biUnion_le_exp`,
     `SyndromeTransfer.Paths.Bounds.isLocalStochasticSet`, `SyndromeTransfer.Paths.Bounds.norm_sum_bad_le`,
     `SyndromeTransfer.Hybrid.isLocalStochasticSet`, `SyndromeTransfer.Hybrid.traceDistance_le`,
     `SyndromeTransfer.LocalChannel.Noise.recovery`, `SyndromeTransfer.LocalChannel.Noise.diamond`,
+    `SyndromeTransfer.LocalChannel.MixedNoise.recovery`,
+    `SyndromeTransfer.LocalChannel.MixedNoise.diamond`,
     `SyndromeTransfer.LocalChannel.Implements.comp`, `SyndromeTransfer.LocalChannel.Implements.protect`,
     `SyndromeTransfer.ReadoutLaw.expected_cost_le`,
     `SyndromeTransfer.Concentration.ArrayCode.born_models_iff`, `KrausCenter.exists_residual_le_iff`
     in `FT/Counting/ClusterExpansion.lean`, `FT/Decoding/SyndromeTransfer.lean`, `PauliPairs.lean`,
-    `LocalChannelRecovery.lean`, `EncodedRecovery.lean`, `SyndromeRuntime.lean`,
+    `LocalChannelRecovery.lean`, `MixedRecovery.lean`, `EncodedRecovery.lean`, `SyndromeRuntime.lean`,
     `ReadoutConcentration.lean`, `Quantum/Channel/KrausCenter.lean`,
     `docs/research/qldpc_syndrome_transfer.md`; finite-width bidirectional expansion of seven
     matchings `PermutationExpansion.seven_good_count`, `PermutationExpansion.exists_seven` in
     `Classical/LDPC/PermutationExpansion.lean`; expander-matching parallel Bell-pair cat
     verification preserving record distance at every fault weight and compiled to cat-assisted CSS
-    syndrome-extraction instruments and stochastic/paired-bath memory thresholds on the moving atom
-    array in `PermutationCat.exists_verifier`, `PermutationCat.Consistent.same_record`,
+    syndrome-extraction instruments and stochastic/coherent paired-bath memory thresholds on the
+    moving atom array in `PermutationCat.exists_verifier`, `PermutationCat.Consistent.same_record`,
     `PermutationCat.Quantum.Design.threshold`, `PermutationCat.Quantum.Design.paired_bound`,
+    `PermutationCat.Quantum.Execution.traceDistance_le`,
+    `PermutationCat.Quantum.Process.traceDistance_le`, `AmplitudeMasks.dilation`,
     `AtomArray.Transport.Cat.implements`, `AtomArray.Transport.Cat.branch_cat`,
     `AtomArray.Transport.Cat.Array.realize`, `AtomArray.Transport.Cat.Instrument.projective`, and
     `AtomArray.Transport.Cat.Contacts.correct` in `FT/PermutationCat.lean`, `PermutationMemory.lean`,
-    `PermutationPairs.lean`, `Machine/Transport/CatCircuit.lean`, `CatArray.lean`,
-    `CatInstrument.lean`, `CatReadout.lean`; plus universal Edmonds' blossom decoding for
+    `PermutationPairs.lean`, `PermutationChannel.lean`, `FT/Noise/AmplitudeChoice.lean`,
+    `Machine/Transport/CatCircuit.lean`, `CatArray.lean`, `CatInstrument.lean`, `CatReadout.lean`,
+    `docs/research/rydberg-cat.md`; plus universal Edmonds' blossom decoding for
     column-weight-`≤ 2` problems and reliable-product subgraph TVD thresholds at `((24 * e) ^ 2)⁻¹`
     for surface-code transversal Clifford circuits in `DistProblem.isMinWeight_blossomMinWeightDecoder`,
     `AFT.FoldCode.surface_singleProduct_blossom_le`, and
