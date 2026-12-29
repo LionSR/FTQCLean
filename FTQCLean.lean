@@ -1350,6 +1350,7 @@ import FTQCLean.Quantum.Channel.GroupTest
 import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
+import FTQCLean.Quantum.Channel.ReflectionPhase
 import FTQCLean.Quantum.Channel.PhaseGap
 import FTQCLean.Quantum.Channel.PhaseLaw
 import FTQCLean.Quantum.Channel.PhaseRenyi
@@ -1772,7 +1773,9 @@ import FTQCLean.FT.MeasurementFree.ClassicalRepetition
 import FTQCLean.FT.MeasurementFree.SteaneEC
 import FTQCLean.FT.TransversalPower
 import FTQCLean.Quantum.Channel.DiamondNorm
+import FTQCLean.Quantum.Channel.PureDiamond
 import FTQCLean.Quantum.Channel.IndependentNoise
+import FTQCLean.Quantum.Channel.KrausCenter
 import FTQCLean.Quantum.Channel.PhysicalNoise
 import FTQCLean.Quantum.Channel.UnitaryAverages
 import FTQCLean.Quantum.Code.ClassicalCoherentInfo
@@ -4325,9 +4328,16 @@ import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.TransitionWalkCount
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
+import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
+import FTQCLean.FT.Decoding.KrausMasks
+import FTQCLean.FT.Decoding.LocalChannelRecovery
+import FTQCLean.FT.Decoding.EncodedRecovery
+import FTQCLean.FT.Decoding.PropagatedNoise
+import FTQCLean.FT.Decoding.ReadoutConcentration
 import FTQCLean.FT.Decoding.MergedChecks
+import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.PauliPairs
 import FTQCLean.FT.Decoding.ReliableProductSubgraph
@@ -4338,7 +4348,9 @@ import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.SubgraphBlossomThreshold
+import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
+import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates

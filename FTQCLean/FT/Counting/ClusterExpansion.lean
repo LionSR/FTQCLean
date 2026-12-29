@@ -136,6 +136,63 @@ theorem card_outerBoundary_le {Δ : ℕ} (hΔ : ∀ v, #(G.neighborFinset v) ≤
     _ ≤ ∑ _v ∈ K, Δ := sum_le_sum fun v _ => hΔ v
     _ = _ := by rw [sum_const, smul_eq_mul, mul_comm]
 
+open Classical in
+/-- A generating function with arbitrary vertex probabilities. Each cluster cover
+may be charged up to its probability of being open with a closed external boundary. -/
+theorem sum_clusterCover_weight_le {p : V → ℝ} {x : Finset V → ℝ}
+    (hp : ∀ v, 0 ≤ p v) (hp' : ∀ v, p v ≤ 1)
+    (hb : ∀ K, x K ≤ (∏ v ∈ K, p v) * ∏ v ∈ G.outerBoundary K, (1 - p v))
+    (R : Finset V) :
+    ∑ K with G.IsClusterCover R K, x K ≤ ∏ v ∈ R, p v := by
+  let w := faultWeight p
+  have hw : ∀ S, 0 ≤ w S := faultWeight_nonneg hp hp'
+  calc
+    _ ≤ ∑ K with G.IsClusterCover R K, ∑ S with R ⊆ S ∧ G.reachSet S R = K, w S := by
+      refine sum_le_sum fun K hk => ?_
+      have hK := (mem_filter.1 hk).2
+      have hd : Disjoint K (G.outerBoundary K) := disjoint_sdiff
+      refine (hb K).trans ?_
+      rw [← sum_faultWeight_forced _ hd]
+      refine sum_le_sum_of_subset_of_nonneg (fun S hS => ?_) fun S _ _ => hw S
+      have hu := isComponentUnion_iff.2 (mem_filter.1 hS).2
+      exact mem_filter.2 ⟨mem_univ _, hK.subset.trans hu.1, hu.reachSet_eq hK⟩
+    _ = ∑ S with R ⊆ S, w S := by
+      simp_rw [← filter_filter]
+      refine sum_fiberwise_of_maps_to (g := fun S => G.reachSet S R) ?_ _
+      exact fun S hS => mem_filter.2 ⟨mem_univ _, G.isClusterCover_reachSet (mem_filter.1 hS).2⟩
+    _ = _ := sum_faultWeight_superset _ _
+
+open Classical in
+/-- Sum over any collection of connected clusters, charging only vertices which
+can serve as roots. -/
+theorem sum_connected_weight_le {p : V → ℝ} {x : Finset V → ℝ}
+    (hp : ∀ v, 0 ≤ p v) (hp' : ∀ v, p v ≤ 1) (hx : ∀ K, 0 ≤ x K)
+    (hb : ∀ K, x K ≤ (∏ v ∈ K, p v) * ∏ v ∈ G.outerBoundary K, (1 - p v))
+    {A : Finset (Finset V)} {S : Finset V}
+    (hA : ∀ K ∈ A, G.IsConnectedFinset K ∧ ∃ v ∈ S, v ∈ K) :
+    ∑ K ∈ A, x K ≤ ∑ v ∈ S, p v := by
+  have hsub : A ⊆ S.biUnion (fun v => univ.filter (G.IsClusterCover {v})) := by
+    intro K hK
+    obtain ⟨hc, v, hv, hv'⟩ := hA K hK
+    exact mem_biUnion.2 ⟨v, hv, mem_filter.2 ⟨mem_univ _,
+      hc.isClusterCover (singleton_nonempty v) (singleton_subset_iff.2 hv')⟩⟩
+  calc
+    _ ≤ ∑ K ∈ S.biUnion (fun v => univ.filter (G.IsClusterCover {v})), x K :=
+      sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => hx _
+    _ ≤ ∑ v ∈ S, ∑ K with G.IsClusterCover {v} K, x K :=
+      sum_biUnion_le_sum_of_nonneg _ _ _ hx
+    _ ≤ _ := sum_le_sum fun v _ => by simpa using sum_clusterCover_weight_le hp hp' hb {v}
+
+private theorem uniform_charge_le {Δ : ℕ} (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ)
+    {p x : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (hx : 0 ≤ x) (hb : x ≤ p * (1 - p) ^ Δ)
+    (K : Finset V) :
+    x ^ #K ≤ (∏ _v ∈ K, p) * ∏ _v ∈ G.outerBoundary K, (1 - p) := by
+  rw [prod_const, prod_const]
+  refine (pow_le_pow_left₀ hx hb #K).trans ?_
+  rw [mul_pow, ← pow_mul]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (sub_nonneg.mpr hp')
+    (sub_le_self _ hp) (card_outerBoundary_le hΔ K)) (pow_nonneg hp _)
+
 omit [DecidableEq V] in
 open Classical in
 /-- **A multiroot generating function bound.** If `x ≤ p(1-p)^Δ`, summing `x^|K|`
@@ -144,30 +201,8 @@ theorem sum_pow_card_clusterCover_le {Δ : ℕ} (hΔ : ∀ v, #(G.neighborFinset
     {p x : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (hx : 0 ≤ x) (hb : x ≤ p * (1 - p) ^ Δ)
     (R : Finset V) :
     ∑ K with G.IsClusterCover R K, x ^ #K ≤ p ^ #R := by
-  let w := faultWeight (fun _ : V => p)
-  have hw : ∀ S, 0 ≤ w S := faultWeight_nonneg (fun _ => hp) (fun _ => hp')
-  calc
-    _ ≤ ∑ K with G.IsClusterCover R K, ∑ S with R ⊆ S ∧ G.reachSet S R = K, w S := by
-      refine sum_le_sum fun K hk => ?_
-      have hK := (mem_filter.1 hk).2
-      have hd : Disjoint K (G.outerBoundary K) := disjoint_sdiff
-      calc
-        _ ≤ (p * (1 - p) ^ Δ) ^ #K := pow_le_pow_left₀ hx hb _
-        _ ≤ p ^ #K * (1 - p) ^ #(G.outerBoundary K) := by
-          rw [mul_pow, ← pow_mul]
-          exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (sub_nonneg.mpr hp')
-            (sub_le_self _ hp) (card_outerBoundary_le hΔ K)) (pow_nonneg hp _)
-        _ = ∑ S with K ⊆ S ∧ Disjoint (G.outerBoundary K) S, w S := by
-          simp only [w, sum_faultWeight_forced _ hd, prod_const]
-        _ ≤ _ := by
-          refine sum_le_sum_of_subset_of_nonneg (fun S hS => ?_) fun S _ _ => hw S
-          have hu := isComponentUnion_iff.2 (mem_filter.1 hS).2
-          exact mem_filter.2 ⟨mem_univ _, hK.subset.trans hu.1, hu.reachSet_eq hK⟩
-    _ = ∑ S with R ⊆ S, w S := by
-      simp_rw [← filter_filter]
-      refine sum_fiberwise_of_maps_to (g := fun S => G.reachSet S R) ?_ _
-      exact fun S hS => mem_filter.2 ⟨mem_univ _, G.isClusterCover_reachSet (mem_filter.1 hS).2⟩
-    _ = _ := by simp only [w, sum_faultWeight_superset, prod_const]
+  simpa only [prod_const] using sum_clusterCover_weight_le (fun _ => hp) (fun _ => hp')
+    (uniform_charge_le hΔ hp hp' hx hb) R
 
 omit [DecidableEq V] in
 open Classical in
@@ -175,21 +210,13 @@ open Classical in
 theorem sum_pow_card_connected_le {Δ : ℕ} (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ)
     {p x : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (hx : 0 ≤ x) (hb : x ≤ p * (1 - p) ^ Δ) :
     ∑ K with G.IsConnectedFinset K, x ^ #K ≤ Fintype.card V * p := by
-  have hsub : (univ.filter G.IsConnectedFinset) ⊆
-      univ.biUnion (fun v => univ.filter (G.IsClusterCover {v})) := by
-    intro K hK
-    have hc := (mem_filter.1 hK).2
-    obtain ⟨v, hv⟩ := hc.nonempty
-    exact mem_biUnion.2 ⟨v, mem_univ _, mem_filter.2 ⟨mem_univ _,
-      hc.isClusterCover (singleton_nonempty v) (singleton_subset_iff.2 hv)⟩⟩
-  calc
-    _ ≤ ∑ K ∈ univ.biUnion (fun v => univ.filter (G.IsClusterCover {v})), x ^ #K :=
-      sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hx _
-    _ ≤ ∑ v : V, ∑ K with G.IsClusterCover {v} K, x ^ #K :=
-      sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => pow_nonneg hx _
-    _ ≤ ∑ _v : V, p := sum_le_sum fun v _ => by
-      simpa using sum_pow_card_clusterCover_le hΔ hp hp' hx hb {v}
-    _ = _ := by simp
+  rw [← nsmul_eq_mul, ← card_univ, ← sum_const]
+  refine sum_connected_weight_le (fun _ => hp) (fun _ => hp') (fun K => pow_nonneg hx _)
+    (uniform_charge_le hΔ hp hp' hx hb) ?_
+  intro K hK
+  have hc := (mem_filter.1 hK).2
+  obtain ⟨v, hv⟩ := hc.nonempty
+  exact ⟨hc, v, mem_univ _, hv⟩
 
 end SimpleGraph
 
