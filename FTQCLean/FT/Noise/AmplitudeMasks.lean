@@ -173,6 +173,58 @@ theorem bounded_iff :
       exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq
         (inv_mul_cancel₀ (pow_ne_zero 2 hz))
 
+section Comparisons
+
+/-- Changing the split between environment and output by an isometry
+preserves the exact local mask condition. -/
+theorem Bounded.post {S M : Type} [Fintype S] [Fintype M]
+    (hv : Bounded V η) (F : (R → N → ℂ) →ₗ[ℂ] (S → M → ℂ))
+    (hf : ∀ x, mass (F x) = mass x) :
+    Bounded (fun e => F (V e)) η := by
+  intro S T ht
+  obtain ⟨X, hX, hx⟩ := hv S T ht
+  refine ⟨F X, ?_, by rwa [hf]⟩
+  rw [mask, ← map_sum, ← map_smul]
+  exact congrArg F hX
+
+open scoped MatrixOrder
+
+variable [DecidableEq N]
+
+private theorem reflection {P : Matrix N N ℂ} (hp : P.IsHermitian) (h : P * P = P) :
+    Contracts (P + P - 1) := by
+  have hu : (P + P - 1)ᴴ * (P + P - 1) = 1 := by
+    rw [conjTranspose_sub, conjTranspose_add, hp.eq, conjTranspose_one,
+      Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_add,
+      Matrix.add_mul, h]
+    abel
+  intro u w
+  have hb := contracts_of_effect (P := (1 : Matrix N N ℂ)) zero_le_one le_rfl
+    ((P + P - 1) *ᵥ u) w
+  rw [one_mulVec, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hu, one_mulVec] at hb
+  exact hb
+
+omit [DecidableEq L] in
+/-- The trace distance of two complete instruments can be estimated
+by a half-difference of paired weights. The factor one half cancels
+the norm cost of taking the difference. -/
+theorem traceDistance_le_of_half_difference {W : Finset L → R → N → ℂ} {ε : ℝ}
+    (ht : mass (∑ e, V e) = mass (∑ e, W e))
+    (h : ∀ H, Contracts H → ‖∑ ω, (weight V H ω - weight W H ω) / 2‖ ≤ ε) :
+    traceDistance (state V) (state W) ≤ ε := by
+  have he : (state V).trace = (state W).trace := by rw [trace_state, trace_state, ht]
+  have hy := (hermitian V).sub (hermitian W)
+  have hx := h _ (reflection hy.posPartSupportProj_posSemidef.isHermitian
+    hy.posPartSupportProj_mul_posPartSupportProj)
+  rw [← sum_div, sum_sub_distrib, sum_weight, sum_weight, ← trace_sub, ← Matrix.mul_sub,
+    Matrix.sub_mul, Matrix.one_mul, Matrix.add_mul, trace_sub, trace_add,
+    hy.posPartSupportProj_mul_self, trace_sub, he, sub_self, sub_zero, ← two_mul,
+    mul_div_cancel_left₀ _ (by norm_num : (2 : ℂ) ≠ 0)] at hx
+  rw [← (re_trace_posPart_eq_traceDistance (hermitian V) (hermitian W) he).1]
+  exact (Complex.re_le_norm _).trans hx
+
+end Comparisons
+
 end
 
 end AmplitudeMasks

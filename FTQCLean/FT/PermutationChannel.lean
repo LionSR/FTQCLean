@@ -139,9 +139,9 @@ theorem gram {I : Type} [Fintype I] [DecidableEq I] {M : Matrix I I ℂ}
   refine ⟨dot_le hm _, fun hp => ?_⟩
   rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, he hp, one_mulVec]
 
-theorem evolve_bound (U : Fin T → Y → Op Q)
+theorem evolve_bound {X : Type} [Fintype X] [DecidableEq X] (U : Fin T → Y → Matrix X X ℂ)
     (h : ∀ t v, MassBound p (mass fun y => (U t y) *ᵥ v) (star v ⬝ᵥ v))
-    (v : (Q → F2) → ℂ) :
+    (v : X → ℂ) :
     MassBound p (mass fun y : Fin T → Y => (evolve fun t => U t (y t)) *ᵥ v)
       (star v ⬝ᵥ v) := by
   induction T generalizing v with
@@ -163,19 +163,19 @@ theorem reference (U : Y → Op Q)
 
 end MassBound
 
-/-- Repeated instruments with one choice at each elementary location
-in each round. The same assignment of charges is used for the support
-reduction and resource counting. -/
+/-- A substitutable instrument for all the noisy rounds. `L` indexes
+all elementary locations and `Y` the full orthogonal outcome, including
+any final bath index. Only `read y` reaches the classical decoder. -/
 structure Process (D : Design C J K V r) (T : ℕ) (L Y : Type) [Fintype L] [DecidableEq L]
     [Fintype Y] (η : ℝ) where
-  mark : Fin T × L → Site J K Q V r T
-  read : (Fin T → Y) → Record J K V r T
-  row : Fin T → (L → Mode) → Y → Op Q
-  split : ∀ t y, Expands (fun a => row t a y) η
-  probability : ∀ t a v, MassBound (a = fun _ => .actual)
-    (AmplitudeMasks.mass fun y => row t a y *ᵥ v) (star v ⬝ᵥ v)
-  valid : ∀ F y t, ((read y).round (F.image mark) t).allows D.p D.a D.b
-    (row t (fun i => pattern univ F (t, i)) (y t))
+  mark : L → Site J K Q V r T
+  read : Y → Record J K V r T
+  branch : (L → Mode) → Y → Op Q
+  split : ∀ y, Expands (fun a => branch a y) η
+  probability : ∀ a v, MassBound (a = fun _ => .actual)
+    (AmplitudeMasks.mass fun y => branch a y *ᵥ v) (star v ⬝ᵥ v)
+  valid : ∀ F y s, D.recovery (read y) s * branch (pattern univ F) y * C.toStabCode.projector ∈
+    D.responses (read y) s (F.image mark)
 
 namespace Process
 
@@ -185,7 +185,8 @@ private theorem varies_time {t : Fin T} {i : L} {a : Mode → Fin T × L → Mod
   ⟨ha.here, fun j hj => ha.away (t, j) (fun he => hj (congrArg Prod.snd he))⟩
 
 omit [Fintype L] [DecidableEq L] in
-theorem evolve_split (U : Fin T → (L → Mode) → Op Q) (h : ∀ t, Expands (U t) η) :
+theorem evolve_split {B : Type} [Semiring B] [Algebra ℂ B]
+    (U : Fin T → (L → Mode) → B) (h : ∀ t, Expands (U t) η) :
     Expands (fun a : Fin T × L → Mode =>
       evolve (fun t => U t fun i => a (t, i))) η := by
   induction T with
@@ -213,23 +214,54 @@ theorem evolve_split (U : Fin T → (L → Mode) → Op Q) (h : ∀ t, Expands (
       simp_rw [he]
       exact (ih (fun u => U u.succ) (fun u => h u.succ) (t, i) b hb).right _
 
-abbrev Outcome (J K Y : Type) (T : ℕ) := (Fin T → Y) × (J ⊕ K → F2)
+omit [Fintype L] [DecidableEq L] in
+/-- Completeness and contraction for an entire series of instruments
+on the data, or on the data together with a memory. -/
+theorem series_bound {X : Type} [Fintype X] [DecidableEq X]
+    (row : Fin T → (L → Mode) → Y → Matrix X X ℂ)
+    (hp : ∀ t a v, MassBound (a = fun _ => .actual)
+      (mass fun y => row t a y *ᵥ v) (star v ⬝ᵥ v))
+    (a : Fin T × L → Mode) (v : X → ℂ) :
+    MassBound (a = fun _ => .actual)
+      (mass fun y : Fin T → Y => evolve (fun t => row t (fun i => a (t, i)) (y t)) *ᵥ v)
+      (star v ⬝ᵥ v) := by
+  apply MassBound.evolve_bound (fun t => row t fun i => a (t, i))
+  exact fun t w => ⟨(hp t _ w).le, fun ha => (hp t _ w).eq (by rw [ha])⟩
+
+/-- Construct a process from fresh instruments responding to each
+round. A persistent environment is handled by `ofMemory`. -/
+def ofRounds (mark : Fin T × L → Site J K Q V r T)
+    (read : (Fin T → Y) → Record J K V r T)
+    (row : Fin T → (L → Mode) → Y → Op Q)
+    (hs : ∀ t y, Expands (fun a => row t a y) η)
+    (hp : ∀ t a v, MassBound (a = fun _ => .actual)
+      (mass fun y => row t a y *ᵥ v) (star v ⬝ᵥ v))
+    (hv : ∀ F y t, ((read y).round (F.image mark) t).allows D.p D.a D.b
+      (row t (fun i => pattern univ F (t, i)) (y t))) :
+    Process D T (Fin T × L) (Fin T → Y) η where
+  mark := mark
+  read := read
+  branch a y := evolve fun t => row t (fun i => a (t, i)) (y t)
+  split y := evolve_split (fun t m => row t m (y t)) (fun t => hs t _)
+  probability := series_bound row hp
+  valid F y := D.response (hv F y)
+
+abbrev Outcome (J K Y : Type) := Y × (J ⊕ K → F2)
 
 variable (P : Process D T L Y η)
 
 /-- Actual data evolution in a mixed substitution experiment. -/
-def corrected (a : Fin T × L → Mode) (y : Outcome J K Y T) : Op Q :=
-  D.recovery (P.read y.1) y.2 * evolve (fun t => P.row t (fun i => a (t, i)) (y.1 t))
+def corrected (a : L → Mode) (y : Outcome J K Y) : Op Q :=
+  D.recovery (P.read y.1) y.2 * P.branch a y.1
 
-def vectors (ψ : (Q → F2) × A → ℂ) (a : Fin T × L → Mode) (y : Outcome J K Y T) :=
+def vectors (ψ : (Q → F2) × A → ℂ) (a : L → Mode) (y : Outcome J K Y) :=
   act (P.corrected a y) ψ
 
 theorem expands (ψ : (Q → F2) × A → ℂ) : Expands (P.vectors ψ) η := by
   intro l a ha
   apply split_pi
   intro y
-  have h := (evolve_split (fun t m => P.row t m (y.1 t)) (fun t => P.split t _)
-    l a ha).left (D.recovery (P.read y.1) y.2)
+  have h := (P.split y.1 l a ha).left (D.recovery (P.read y.1) y.2)
   rw [Split] at h ⊢
   funext ⟨q, b⟩
   simp only [vectors, corrected, act_apply, Pi.add_apply, Pi.smul_apply, h, add_mulVec,
@@ -238,30 +270,26 @@ theorem expands (ψ : (Q → F2) × A → ℂ) : Expands (P.vectors ψ) η := by
 /-- Erasing the transcript and the final measured syndrome preserves
 the total squared norm for actual gates, and cannot increase it for
 the mixed choices. -/
-theorem mass_vectors (ψ : (Q → F2) × A → ℂ) (a : Fin T × L → Mode) :
+theorem mass_vectors (ψ : (Q → F2) × A → ℂ) (a : L → Mode) :
     MassBound (a = fun _ => .actual) (mass (P.vectors ψ a)) (star ψ ⬝ᵥ ψ) := by
   apply MassBound.reference (P.corrected a)
   intro v
-  let U := fun (t : Fin T) y => P.row t (fun i => a (t, i)) y
-  have h (t : Fin T) (w : (Q → F2) → ℂ) :
-      MassBound (a = fun _ => .actual) (mass fun y => U t y *ᵥ w) (star w ⬝ᵥ w) :=
-    ⟨(P.probability t _ w).le, fun ha => (P.probability t _ w).eq (by rw [ha])⟩
-  refine MassBound.trans (MassBound.of_eq ?_) (MassBound.evolve_bound U h v)
+  refine MassBound.trans (MassBound.of_eq ?_) (P.probability a v)
   rw [mass, mass, Fintype.sum_prod_type]
   refine sum_congr rfl fun y _ => ?_
   have he (w : (Q → F2) → ℂ) : (∑ s, star (D.recovery (P.read y) s *ᵥ w) ⬝ᵥ
       D.recovery (P.read y) s *ᵥ w) = star w ⬝ᵥ w := by
     simp only [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← dotProduct_sum,
       ← sum_mulVec, D.recovery_complete, one_mulVec]
-  simpa only [corrected, ← mulVec_mulVec, U] using he (evolve (fun t => U t (y t)) *ᵥ v)
+  simpa only [corrected, ← mulVec_mulVec] using he (P.branch a y *ᵥ v)
 
 /-- Turn the local primitive substitutions into a single fault expansion. -/
-def execution : Execution D T (Fin T × L) (Outcome J K Y T) where
+def execution : Execution D T L (Outcome J K Y) where
   mark := P.mark
   read y := P.read y.1
   last y := y.2
   op F y := (η : ℂ) ^ #F • (P.corrected (pattern univ F) y * C.toStabCode.projector)
-  valid F y := Submodule.smul_mem _ _ (D.response (P.valid F y.1) y.2)
+  valid F y := Submodule.smul_mem _ _ (P.valid F y.1 y.2)
 
 variable {ψ : (Q → F2) × A → ℂ}
 
@@ -280,6 +308,21 @@ def output (ψ : (Q → F2) × A → ℂ) :=
   ∑ y, vecMulVec (P.vectors ψ (fun _ => .actual) y)
     (star (P.vectors ψ (fun _ => .actual) y))
 
+/-- The normalized exact-mask expansion is equal to the actual
+output on an encoded input, including the reference. -/
+theorem specification (hψ : star ψ ⬝ᵥ ψ = 1) (hc : act C.toStabCode.projector ψ = ψ) :
+    P.execution.output ψ = P.output ψ ∧ mass (∑ F, P.execution.amplitudes ψ F) = 1 ∧
+      Bounded (P.execution.amplitudes ψ) η := by
+  have hx := P.expands ψ
+  have he : (∑ F, P.execution.amplitudes ψ F) = P.vectors ψ (fun _ => .actual) := by
+    rw [P.amplitudes_eq hc, hx.sum]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Execution.output, state, he]
+    rfl
+  · rw [he, (P.mass_vectors ψ _).eq rfl, hψ]
+  · rw [P.amplitudes_eq hc]
+    exact hx.bounded fun a => (Complex.le_def.mp ((P.mass_vectors ψ a).le.trans_eq hψ)).1
+
 theorem traceDistance_le {w c k d : ℕ} {u z b : ℝ} (hd : C.toStabCode.DistGE d)
     (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
     (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
@@ -289,17 +332,9 @@ theorem traceDistance_le {w c k d : ℕ} {u z b : ℝ} (hd : C.toStabCode.DistGE
     (hη : 0 ≤ η) (ha : η ≤ pairBudget (2 * degree w w c c) k u b * z) :
     traceDistance (vecMulVec ψ (star ψ)) (P.output ψ) ≤
       Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
-  have hx := P.expands ψ
-  have he : (∑ F, P.execution.amplitudes ψ F) = P.vectors ψ (fun _ => .actual) := by
-    rw [P.amplitudes_eq hc, hx.sum]
-  have hv : Bounded (P.execution.amplitudes ψ) η := by
-    rw [P.amplitudes_eq hc]
-    exact hx.bounded fun a => (Complex.le_def.mp ((P.mass_vectors ψ a).le.trans_eq hψ)).1
-  have hn : mass (∑ F, P.execution.amplitudes ψ F) = 1 := by
-    rw [he, (P.mass_vectors ψ _).eq rfl, hψ]
-  have h := P.execution.traceDistance_le hd hwA hwB hcA hcB hk hψ hc hn hv hu hu' hb hz hz' hη ha
-  rw [Execution.output, state, he] at h
-  exact h
+  obtain ⟨he, hn, hv⟩ := P.specification hψ hc
+  rw [← he]
+  exact P.execution.traceDistance_le hd hwA hwB hcA hcB hk hψ hc hn hv hu hu' hb hz hz' hη ha
 
 end Process
 

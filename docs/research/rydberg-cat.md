@@ -21,6 +21,12 @@ banks in one round, with no intermediate measurement or rejection.
   [`Execution.traceDistance_le`](../../FTQCLean/FT/PermutationChannel.lean)
   treats coherent interference between fault sets with the same observed
   record and final bath basis state. These results use different hypotheses.
+* [`Cat.Perturbations.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+  proves the coherent bound for a concrete noisy circuit under local
+  unitary errors. Its inputs include no global fault-path inequality.
+* [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
+  uses a single final measurement of each data bit and classical processing.
+  It bounds logical Z readout error jointly with an entangled reference.
 
 ## Construction and cost
 
@@ -152,13 +158,20 @@ Use $T$ rounds, $M=T(n+m_X+m_Z)$ spacetime gadgets, and let
 $w,c$ bound all row and column weights in either matrix. Define
 
 $$
- \Delta=(wc+2(w+1)-1)\max\{wc,2c,2\}.
+ \Delta=(\lfloor wc/2\rfloor+2(w+1)-1)\max\{\lfloor wc/2\rfloor,2c,2\}.
 $$
 
 For one sector there is one vertex for each data qubit and each check
 in each round. Adjacency means sharing a detector. Each detector has
-at most $wc+2(w+1)$ incident gadgets, and a gadget influences at most
-$\max\{wc,2c,2\}$ detectors. The X bank precedes the Z bank. The
+at most $\lfloor wc/2\rfloor+2(w+1)$ incident gadgets, and a gadget
+influences at most $\max\{\lfloor wc/2\rfloor,2c,2\}$ detectors. The
+factor of two in the overlap count follows from commutation. A pair of
+X and Z rows with a common qubit must have a second one. Double counting
+these incidences thus bounds the number of opposite rows touching a row
+by $\lfloor wc/2\rfloor$. With unequal bounds the bit sector uses
+$\lfloor w_Z c_X/2\rfloor$ for the detector and
+$\lfloor w_X c_Z/2\rfloor$ for the spreading gadget.
+The X bank precedes the Z bank. The
 time offset of a spreading check consequently differs between the two
 sectors.
 
@@ -244,6 +257,129 @@ supply these witnesses to the library's
 [`SyndromeTransfer`](../../FTQCLean/FT/Decoding/SyndromeTransfer.lean)
 complex cluster sum. The proof sums all distant faults before taking the
 norm, including when the measurement selects particular decoder reports.
+
+### A sharper estimate for the same circuit
+
+For an instrument that remains contractive on **every** input under the
+mixed gate choices above, use the graph of each sector separately.
+[`Process.traceDistance_le_sectors`](../../FTQCLean/FT/PermutationPinching.lean)
+gives the following alternative. If
+
+$$
+  \eta\le z b\left(\frac{\sqrt{u(1-u)^\Delta}}{(1+b)^k}\right)^3,
+$$
+
+the trace distance is at most $3(\exp(Mu z^d)-1)$. The tradeoff is a
+factor of three in the error estimate. For $\Delta,k>0$, maximizing the
+two independent factors gives $u=1/(\Delta+1)$ and $b=1/(3k-1)$.
+The sufficient strength thus scales as $1/(k\Delta^{3/2})$ at fixed
+$0<z<1$, improving the earlier $1/(k\Delta^2)$. Both estimates are
+available on the concrete circuit below.
+
+Here is why the two decoders can be separated even for coherent amplitudes.
+Label a bit string by its coset modulo the X stabilizers. In every branch
+matrix, keep only entries whose row and column labels agree. This operation
+is called pinching. It is used solely in the proof. A mixed instrument
+remains contractive after pinching because it can be applied to each
+orthogonal input slice and restricted to the corresponding output slice.
+
+Write $W$ for the original paired test weight and $B$ for the paired
+weight after pinching both amplitudes. A trajectory with correct X
+decoding is unchanged by pinching. Consequently $(W-B)/2$ satisfies
+the same mask estimate and vanishes unless at least one history has an
+X discrepancy. A trajectory with correct Z decoding becomes scalar on
+the code after pinching, so $B$ itself vanishes on a centered test
+unless at least one history has a Z discrepancy. Each test now involves
+just one decoder. On every union of active components both histories
+separately pay for its selected corrections. This doubles the available
+charge per selected vertex in the cluster estimate. Recombining the
+two tests costs $2+1$ in the final bound.
+
+### Destructive logical Z measurement
+
+For readout in a fixed basis one can dispense with the entire ideal
+terminal stabilizer measurement. Measure all data qubits in the Z basis,
+obtaining $x$. Feed $Bx$ into the bit decoder as its terminal check
+word. For the estimated bit displacement $\widehat e$, return the coset
+of $x+\widehat e$ modulo the X stabilizer space. The full quotient
+label is convenient. On codewords only cosets inside the kernel of $B$
+occur, so an independent logical basis can be assigned classically.
+
+The identity [`Design.readZ_exact`](../../FTQCLean/FT/PermutationDestructive.lean)
+holds for any state just before the final step. In a nonzero recovery
+matrix entry, the column word fixes the Z syndrome and the X correction
+shifts its coset by the corresponding decoded amount. Completeness of
+the correctors then gives equality of the entire output state on the
+classical label and the retained reference.
+
+For encoded inputs compare a second experiment in which the label is
+copied coherently *before* the noisy rounds. Both experiments have
+exact amplitude masks. Paired test weights agree whenever both bit
+decoders are correct, including all interference terms between such
+histories. The phase decoder drops out of this comparison entirely.
+[`Cat.Perturbations.destructive_distance`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+therefore bounds the trace distance from the ideal joint classical and
+reference output by $\exp(Mu z^{d_X})-1$ under the sharper single-sector
+budget. Only the X distance $d_X$ is required. This use of the trace
+distance includes changes to probabilities and to conditional reference
+states with their outcome weights. The terminal bit measurements are
+ideal. The result concerns a destructive readout and supplies no
+remaining quantum data block.
+
+### Shared bath
+
+[`Process.ofMemory`](../../FTQCLean/FT/PermutationBath.lean) allows the
+bath to stay active across rounds. The initial bath vector is fixed,
+normalized and independent of the data and reference. The noisy row acts
+on the data and bath together. Its matrix blocks between bath basis
+states must meet the same support conditions as a row on the data alone.
+Mixed substitutions must be contractive on all data-bath vectors. These
+conditions give the threshold above with no dimension factor. Intermediate
+bath indices appear in the proof only as sums of amplitudes. The classical
+decoder receives no bath indices. The process constructor for a sequence
+of fresh instruments is `Process.ofRounds`.
+
+For each joint perturbation $U$ the [shared-bath layer](../../FTQCLean/FT/Noise/SharedBath.lean)
+allows any bath contraction $A_0$ with
+
+$$
+  \|U-I\otimes A_0\|_{2\to2}\le\eta .
+$$
+
+In particular, writing $U=\sum_P P\otimes A_P$ in the Hermitian Pauli
+basis, one may choose the identity coefficient. Unitarity implies
+$\sum_P A_P^\dagger A_P=I$, so $A_0$ is contractive. Free bath evolution
+need not be small. This is the discrete interaction model in
+[Aliferis, Gottesman and Preskill, §11, Eqs. 60–61](https://arxiv.org/pdf/quant-ph/0504218).
+Their Eq. 59 is the more abstract condition that only prescribes faults
+on a subset. The exact-mask argument here uses the local substitutions.
+
+### Which physical perturbations suffice
+
+[`CatAmplitude`](../../FTQCLean/Machine/Transport/CatAmplitude.lean)
+proves contraction of each substituted instrument from the elementary
+operators. [`CatPerturbations`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+supplies a specific assignment. All listed errors have $\|U-I\|_{2\to2}\le\eta$.
+The order inside each cut can be chosen arbitrarily and fixed. Identity
+slots are allowed.
+
+* At the Bell cut, two errors per arm may act on the output, reference
+  and all flags of that reference.
+* At comparison cut $j$, one error per reference can affect the reference
+  and all its flags. A second can affect output $p_j(i)$ and its comparison
+  flag, which is the reference itself in the final layer.
+* The contact portion has one error per data qubit after the ideal
+  contact gates. Its support can include all arms coupled to that qubit
+  in either bank. This is an aggregate bound for the data neighborhood.
+  A uniform budget for an entire neighborhood is a stronger restriction
+  than the support-only condition in `Cat.Contacts.correct`.
+
+There are at most $k=16W$ such perturbations at a spacetime gadget.
+The same reference charge can represent several elementary errors.
+The proof counts individual perturbations in the norm calculation.
+Different rounds can use different unitaries. This concrete instantiation
+uses system-only unitaries. The shared-bath norm theorem above is more
+general and requires a separate check of the faulty response spaces.
 
 ## Scope and prior work
 

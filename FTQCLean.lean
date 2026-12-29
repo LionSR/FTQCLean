@@ -941,6 +941,7 @@ import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.AmplitudeMasks
 import FTQCLean.FT.Noise.AmplitudeChoice
+import FTQCLean.FT.Noise.SharedBath
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Exclusive
@@ -1139,6 +1140,9 @@ import FTQCLean.FT.PermutationKraus
 import FTQCLean.FT.PermutationMemory
 import FTQCLean.FT.PermutationPairs
 import FTQCLean.FT.PermutationChannel
+import FTQCLean.FT.PermutationBath
+import FTQCLean.FT.PermutationPinching
+import FTQCLean.FT.PermutationDestructive
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
@@ -1392,6 +1396,8 @@ import FTQCLean.Machine.Transport.CatExposure
 import FTQCLean.Machine.Transport.CatReadout
 import FTQCLean.Machine.Transport.CatArray
 import FTQCLean.Machine.Transport.CatAmplitude
+import FTQCLean.Machine.Transport.CatPerturbations
+import FTQCLean.Machine.Transport.CatBath
 import FTQCLean.Machine.Transport.CatInstrument
 import FTQCLean.Machine.Transport.CatMeasurement
 import FTQCLean.Machine.Transport.Extraction

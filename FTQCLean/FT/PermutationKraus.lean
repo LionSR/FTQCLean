@@ -305,11 +305,11 @@ theorem Round.witness (h : c.allows p a b U)
     exact S.smul_mem _ hx
 
 /-- Time-ordered matrix product, with the earliest round on the right. -/
-def evolve {T : ℕ} (U : Fin T → Op Q) : Op Q := (List.ofFn U).reverse.prod
+def evolve {M : Type} [Monoid M] {T : ℕ} (U : Fin T → M) : M := (List.ofFn U).reverse.prod
 
 omit [Fintype J] [Fintype K] [Fintype V] [DecidableEq J] [DecidableEq K]
-  [DecidableEq V] in
-theorem evolve_succ {T : ℕ} (U : Fin (T + 1) → Op Q) :
+  [DecidableEq V] [Fintype Q] [DecidableEq Q] in
+theorem evolve_succ {M : Type} [Monoid M] {T : ℕ} (U : Fin (T + 1) → M) :
     evolve U = evolve (fun t => U t.succ) * U 0 := by
   simp [evolve, List.ofFn_succ]
 
