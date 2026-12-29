@@ -86,3 +86,59 @@ for $n>1$. The proof in
 [DistanceFourLog.lean](../../FTQCLean/Stabilizer/DistanceFourLog.lean)
 uses an exact binomial recurrence. The log-log correction is
 one-sided. No claim of a matching second-order term is made.
+## The exact leading price
+
+Let $L=\ln n$ and $B=4\ln 2/\sqrt 3$. For all $n>1$,
+
+$$L+\tfrac12\ln L-\ln2-\tfrac12\ln A
+ \ \le\ A r_4(n)\ \le\
+ L+B\sqrt{L/A}+\ln(L+1)+40.$$
+
+In particular
+
+$$\lim_{n\to\infty}\frac{r_4(n)}{\log_2 n}
+ = \frac{\ln 2}{A}=\frac{1}{H_2(1/3)}=1.0889736868\ldots.$$
+
+[DistanceFourScaling.lean](../../FTQCLean/Stabilizer/DistanceFourScaling.lean)
+proves the finite band and the limit. The upper bound here uses
+a large combinatorial matching, whereas the smaller explicit
+tables give the better finite examples above.
+
+### Large matchings
+
+In $3q$ bits, take two disjoint $q$-sets and their union. Each
+of the three parts has $V=\binom{3q}q$ vertices of degree
+$D=\binom{2q}q$. Hash both sets by subset sums in the cyclic group
+of size $6D$. An averaging argument isolates at least half the
+edges from all their neighbors. Choose two offsets to align the
+two labels on a progression-free set in the lower half of the
+group. The absence of progressions forces every mixed additive
+triple of the resulting binary columns to have three equal
+labels. Isolation forces it to be a single edge.
+
+This proves the finite inequality
+$V\,\mathrm{rothNumberNat}(3D)\le72Dm$ for some matching size $m$.
+The result is `F2.Tricolor.from_roth` in
+[TricolorBehrend.lean](../../FTQCLean/Binary/TricolorBehrend.lean).
+[BehrendLog.lean](../../FTQCLean/ForMathlib/Combinatorics/BehrendLog.lean)
+gives a tuned estimate from Mathlib's sphere construction. For
+$u=3q$, [TricolorCapacity.lean](../../FTQCLean/Binary/TricolorCapacity.lean)
+now gives
+
+$$\ln m\ge Au-B\sqrt{u}-\ln(u+1)-11.$$
+
+[TricolorSizing.lean](../../FTQCLean/Binary/TricolorSizing.lean)
+inverts this estimate and handles the integer rounding.
+Any size-$m$ matching in $u$ bits gives all multiples of eight
+up to $8m$ at rank at most $u+8$. Padding the remainder establishes
+the upper bound on the optimum.
+
+The binary matching exponent goes back to Fu and Kleinberg,
+*Improved lower bounds for testing triangle-freeness in Boolean
+functions via fast matrix multiplication*. The proof here adapts
+[Kleinberg, Sawin and Speyer](https://arxiv.org/abs/1607.00047),
+Lemmas 8–12 and Theorems 2 and 13. In their final modulus
+estimate, using the exact binary degree in place of the number
+of vertices improves the displayed square-root coefficient from
+$2\sqrt{2\ln 2\, A}$ to $4\ln 2/\sqrt 3$. The optimal
+second-order term for these matchings remains open here.
