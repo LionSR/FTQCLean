@@ -4228,6 +4228,7 @@ import FTQCLean.FT.CircuitDepolarizingNoise
 import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.FT.BellDistillationProtocol
 import FTQCLean.FT.ConstantOverheadAncilla
+import FTQCLean.FT.Counting.ClusterExpansion
 import FTQCLean.FT.Counting.DKLPCodeMoves
 import FTQCLean.FT.Counting.DKLPEffectiveRates
 import FTQCLean.FT.Counting.DKLPGadgets
