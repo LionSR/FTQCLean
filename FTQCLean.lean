@@ -904,6 +904,7 @@ import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.HamiltonianForm
 import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.ProductMoment
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel
@@ -4692,6 +4693,7 @@ import FTQCLean.Stabilizer.HGPReindex
 import FTQCLean.Stabilizer.HGPShortenExpurgate
 import FTQCLean.Stabilizer.HomologicalReindex
 import FTQCLean.Stabilizer.LocalStochasticSet
+import FTQCLean.Stabilizer.DefectMoments
 import FTQCLean.Stabilizer.OfClassical
 import FTQCLean.Stabilizer.QuantumExpander
 import FTQCLean.Stabilizer.QuantumExpanderDecoder
