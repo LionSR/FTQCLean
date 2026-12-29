@@ -123,15 +123,21 @@ theorem Trace.record (h : Trace late x v m) (hp : PermutationExpansion.Expands p
   rw [he, stepData, stepMask, Matrix.mulVec_sum]
   simp only [changes, sum_add_distrib, atTime_sum]
 
-/-- A deterministic recovery function of the raw observation string only.
-On unattainable shared records the return value is irrelevant. -/
-noncomputable def recover (hp : PermutationExpansion.Expands p) (ha : Harmless P A)
+/-- A Pauli frame from the private flags, raw reports and a terminal
+syndrome. The value on an unattainable shared record is irrelevant. -/
+noncomputable def estimate (hp : PermutationExpansion.Expands p) (ha : Harmless P A)
     (a : Ports A V) (late : Bool) (z : Flags J V r T) (m : Fin T → K → F2)
-    (b : Q → F2) : Q → F2 := by
+    (terminal : K → F2) : Q → F2 := by
   classical
   let R := model hp ha a late z
-  let s := differences m (P.H *ᵥ b)
-  exact if h : ∃ y, R.record y = s then b + total (R.decode s h) else 0
+  let s := differences m terminal
+  exact if h : ∃ y, R.record y = s then total (R.decode s h) else 0
+
+/-- A deterministic recovery function of the raw observation string only. -/
+noncomputable def recover (hp : PermutationExpansion.Expands p) (ha : Harmless P A)
+    (a : Ports A V) (late : Bool) (z : Flags J V r T) (m : Fin T → K → F2)
+    (b : Q → F2) : Q → F2 :=
+  b + estimate hp ha a late z m (P.H *ᵥ b)
 
 /-- Outside the fault-set failure event of `risk`, recovery preserves every
 logical bit. This holds simultaneously for all attainable measurement records
@@ -149,7 +155,8 @@ theorem Trace.recover (h : Trace late x v m) (hp : PermutationExpansion.Expands 
   have hl : R.label x = R.label y :=
     not_not.mp fun hne => hgood ⟨x, y, hx, hm, (h.record hp ha).trans hy.symm, hne⟩
   rw [show Syndrome.recover hp ha a late z m (v (Fin.last T)) = v (Fin.last T) + total y by
-    unfold Syndrome.recover; exact dite_eq_left hz]
+    unfold Syndrome.recover estimate
+    exact congrArg (v (Fin.last T) + ·) (dite_eq_left hz)]
   change (model hp ha a late z).label x = (model hp ha a late z).label y at hl
   rw [label_total, label_total] at hl
   rw [h.terminal, add_assoc (v 0), add_comm _ (v 0), ← add_assoc, F2.vec_add_self,

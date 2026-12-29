@@ -1063,6 +1063,8 @@ import FTQCLean.FT.Counting.BlockPeierls
 import FTQCLean.FT.Decoding.GadgetRecords
 import FTQCLean.FT.PermutationSyndrome
 import FTQCLean.FT.PermutationReadout
+import FTQCLean.FT.PermutationKraus
+import FTQCLean.FT.PermutationMemory
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
