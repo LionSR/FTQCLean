@@ -2152,6 +2152,9 @@ import FTQCLean.Stabilizer.DoubleErasure
 import FTQCLean.Stabilizer.CornerMoment
 import FTQCLean.Stabilizer.VisibleCorners
 import FTQCLean.Stabilizer.PremiumMoment
+import FTQCLean.Stabilizer.CornerParity.Rows
+import FTQCLean.Stabilizer.CornerParity.Occupied
+import FTQCLean.Stabilizer.CornerParity.StarRank
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium
