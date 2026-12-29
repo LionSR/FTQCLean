@@ -197,27 +197,38 @@ theorem charge_le (hw : 0 < w) (hp : 0 ≤ p) (hq : p < 1)
   exact le_of_eq (by ring)
 
 /-- Amortize the first cycle against the reduction in length.
-The offset L is arbitrary, and is retained exactly. -/
+The offset L is arbitrary. With a cutoff of at least two widths the
+first w sites can be removed from the length budget. -/
 theorem budget (hw : 0 < w) (hp : 0 ≤ p) (hq : p < 1)
     (h : (1 - p) * (1 + t) = 1) (ht : 0 ≤ t) (hu : w * t ≤ 1)
-    (hl : 1 ≤ 2 * w * p) (D L : ℝ) (hn : w < n) :
+    (hl : 1 ≤ 2 * w * p) (hD : 2 ≤ D) (L : ℝ) (hn : w < n) :
     ∑ r ∈ range (n + 1), t * mass w t (r - w) * total w t (n - r) *
-      (L + 2 * charge w D r + 2 * tail D * (↑(n - r) : ℝ)) ≤
-      total w t n * (L + 2 * tail D * n) := by
-  let C := L + 2 * tail D * n - 2 * tail D * w
+      (L + 2 * charge w D r + 2 * tail D * (↑(n - r - w) : ℝ)) ≤
+      total w t n * (L + 2 * tail D * (↑(n - w) : ℝ)) := by
+  rcases le_or_gt n (2 * w) with hn' | hn'
+  · conv_rhs => rw [total_recurrence w n t (by omega), sum_mul]
+    refine sum_le_sum fun r hr => ?_
+    have hr' : (r : ℝ) ≤ 2 * w := by
+      exact_mod_cast (Nat.le_of_lt_succ (mem_range.1 hr)).trans hn'
+    have he : charge w D r = 0 := ite_eq_right (not_lt.2
+      (hr'.trans (mul_le_mul_of_nonneg_right hD (Nat.cast_nonneg w))))
+    rw [he, mul_zero, add_zero]
+    refine mul_le_mul_of_nonneg_left (add_le_add_right (mul_le_mul_of_nonneg_left
+      (Nat.cast_le.2 (by omega)) (by have := tail_pos D; positivity)) _)
+      (mul_nonneg (mul_nonneg ht (mass_nonneg ht w _)) (total_nonneg t ht _ _))
+  let C := L + 2 * tail D * (↑(n - w) : ℝ) - 2 * tail D * w
   let a (r) := t * mass w t (r - w) * total w t (n - r)
   calc
     _ ≤ ∑ r ∈ range (n + 1), (a r * C + a r * charge w D r * 2) := by
-      refine sum_le_sum fun r hr => ?_
+      refine sum_le_sum fun r _ => ?_
       unfold a C
       rcases le_or_gt w r with he | he
-      · have hr' := Nat.le_of_lt_succ (mem_range.1 hr)
-        have h₀ := mul_nonneg (mul_nonneg ht (mass_nonneg ht w (r - w)))
+      · have h₀ := mul_nonneg (mul_nonneg ht (mass_nonneg ht w (r - w)))
           (total_nonneg t ht w (n - r))
         rw [mul_assoc _ (charge _ _ _), ← mul_add]
         apply mul_le_mul_of_nonneg_left _ h₀
-        rw [Nat.cast_sub hr']
-        have he' : (w : ℝ) ≤ r := by exact_mod_cast he
+        have he' : (↑(n - r - w) : ℝ) + w ≤ ↑(n - w) := by
+          exact_mod_cast (show n - r - w + w ≤ n - w by omega)
         linarith [mul_le_mul_of_nonneg_left he' (tail_pos D).le]
       simp [Nat.sub_eq_zero_of_le he.le]
     _ ≤ total w t n * C + total w t n * w * tail D * 2 := by
