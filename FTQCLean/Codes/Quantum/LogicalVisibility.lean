@@ -37,6 +37,45 @@ private theorem labels_surjective : Function.Surjective (labels V) := by
     mem_ofSympSubmodule.mpr (by rw [GenPauli.toSymp_ofSymp]; exact v.property)
   exact ⟨Additive.ofMul ⟨_, hv⟩, Subtype.ext (GenPauli.toSymp_ofSymp _)⟩
 
+/-- Tests that depend just on the label are uniform across the subspace. -/
+theorem sum_labels [Fintype ↥(ofSympSubmodule V)] [Fintype ↥V]
+    (G : Symp δ F2 → ℝ) :
+    Fintype.card V * (∑ P : ofSympSubmodule V, G P.val.toSymp) =
+      Fintype.card (ofSympSubmodule V) * ∑ v : V, G v.val := by
+  have h := (labels V).sum_pushforward (labels_surjective V) (fun v => G v.val)
+  rw [Fintype.card_additive, ← Equiv.sum_comp (Additive.ofMul : ofSympSubmodule V ≃ _)] at h
+  exact h
+
+/-- If the transfer coefficients vanish outside `W`, only the fraction
+`2^(dim W - dim V)` of a uniform test can contribute. -/
+theorem sum_supported [Fintype ↥(ofSympSubmodule V)] (W : Submodule F2 (Symp δ F2))
+    (F : ofSympSubmodule V → ℝ) {D : ℝ} (hd : 0 ≤ D)
+    (hb : ∀ P, F P ≤ D) (hz : ∀ P : ofSympSubmodule V, P.val.toSymp ∉ W → F P = 0) :
+    2 ^ finrank F2 V * (∑ P, F P) ≤
+      Fintype.card (ofSympSubmodule V) * ((2 : ℝ) ^ finrank F2 W * D) := by
+  classical
+  let G := fun x => if x ∈ W then D else 0
+  have hs : (∑ v : V, G v.val) ≤ Fintype.card W * D := by
+    let S := (univ : Finset V).filter (fun v => v.val ∈ W)
+    let f : S → W := fun v => ⟨v.val.val, (mem_filter.mp v.property).2⟩
+    have hf : Function.Injective f := fun _ _ h => Subtype.ext (Subtype.ext (congrArg
+      (fun v : W => v.val) h))
+    have hc := Fintype.card_le_of_injective f hf
+    rw [Fintype.card_coe] at hc
+    unfold G
+    rw [← sum_filter, sum_const, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hc) hd
+  have h₀ (P : ofSympSubmodule V) : F P ≤ G P.val.toSymp := by
+    unfold G
+    split
+    · exact hb P
+    · exact (hz P (by assumption)).le
+  have he := ((mul_le_mul_of_nonneg_left (sum_le_sum fun P _ => h₀ P)
+    (Nat.cast_nonneg (Fintype.card V))).trans_eq (sum_labels V G)).trans
+    (mul_le_mul_of_nonneg_left hs (by positivity))
+  simpa only [Module.card_eq_pow_finrank (K := F2) (V := V),
+    Module.card_eq_pow_finrank (K := F2) (V := W), ZMod.card, Nat.cast_pow, Nat.cast_ofNat] using he
+
 open scoped Classical in
 /-- Mean visibility bound for an arbitrary subspace of tested labels. -/
 theorem visibility [Fintype ↥(ofSympSubmodule V)]
@@ -46,8 +85,7 @@ theorem visibility [Fintype ↥(ofSympSubmodule V)]
       Fintype.card (ofSympSubmodule V) * ((1 + a) / 2) ^ pairCount V := by
   let f := L.comp V.subtype
   have hb := f.sum_visibility (pairCount_le_rank V L h) ha ha'
-  have he := (labels V).sum_pushforward (labels_surjective V) (fun v => a ^ hammingNorm (f v))
-  rw [Fintype.card_additive, ← Equiv.sum_comp (Additive.ofMul : ofSympSubmodule V ≃ _)] at he
+  have he := sum_labels V (fun v => a ^ hammingNorm (L v))
   apply le_of_mul_le_mul_left _ (by positivity : (0 : ℝ) < Fintype.card V)
   refine he.le.trans ((mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_)
   exact mul_left_comm _ _ _
