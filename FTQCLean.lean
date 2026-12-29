@@ -3282,6 +3282,13 @@ import FTQCLean.Stabilizer.LDPC.LocalSyndrome
 import FTQCLean.Stabilizer.LDPC.Pivots
 import FTQCLean.Stabilizer.LDPC.ColumnCount
 import FTQCLean.Stabilizer.LDPC.SyndromeGraph
+import FTQCLean.Stabilizer.LDPC.WeightedChecks
+import FTQCLean.Stabilizer.LDPC.FixedSites
+import FTQCLean.Stabilizer.LDPC.UnitSyndromes
+import FTQCLean.Stabilizer.LDPC.Cost
+import FTQCLean.Stabilizer.LDPC.Shortening
+import FTQCLean.Stabilizer.LDPC.Rounds
+import FTQCLean.Stabilizer.LDPC.FiniteBound
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster
