@@ -1088,6 +1088,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet
 import FTQCLean.ForMathlib.LinearAlgebra.LogDetConcave
 import FTQCLean.ForMathlib.LinearAlgebra.TriangularIndependence
 import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
+import FTQCLean.ForMathlib.LinearAlgebra.RowSampling
 import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Combinatorics.Ottaviani
 import FTQCLean.ForMathlib.Combinatorics.LevyInequality
