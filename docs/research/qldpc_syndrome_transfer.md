@@ -269,6 +269,54 @@ inequalities are proved in `SyndromeTransfer.Concentration.ArrayCode`, in
 particular `born`, `necessary` and `mixed_necessary`. The local channel calculation
 is in `ReflectionPhase`.
 
+### A sharp leading term for serial composition
+
+For a density matrix $\rho$, write $e_\rho(\Phi)$ for the entanglement
+infidelity relative to the identity. Let $\Phi=\Phi_1\cdots\Phi_N$ be any
+ordered product of channels on one finite-dimensional register. No locality or
+commutativity is needed. Put $\delta_i=\tfrac12\|\Phi_i-I\|_\diamond$. Then
+
+$$
+ \left|e_\rho(\Phi)-\sum_i e_\rho(\Phi_i)\right|
+ \le \left(\sum_i\delta_i\right)^2-\sum_i\delta_i^2.
+$$
+
+This is `KrausCenter.abs_infidelity_sub_sum_le`. For a short proof, subtract
+the identity and the linear terms from a product $F_1\cdots F_N$ and call the
+result $R$. If $R'$ is the same expression for the tail, then
+$R=F_1R'+(F_1-I)\sum_{i>1}(F_i-I)$. Contractivity of $F_1$ yields the displayed
+bound on $\|R\|_\diamond/2$ by induction. The amplified remainder on a
+purification is Hermitian and traceless, so testing it against the same
+purification costs only half the trace norm. All the single-channel
+infidelities in the formula use that one input.
+
+This gives $U=N\epsilon+N(N-1)\delta^2$ for uniform individual bounds.
+For the row-check array take all $z_\ell=z$ and set
+$\epsilon=(1-\operatorname{Re} z)/2$ and $\delta=|1-z|/2$. These are exact
+parameters. The chosen input attains the worst-case infidelity of **every**
+location. `ArrayCode.composition_born` and `ArrayCode.metrics_necessary` give
+
+$$
+ (1-2(N-1)\delta)U\ \le\ B\ \le\ U,\qquad B\le q^r.
+$$
+
+The relative gap for $U>0$ goes to zero when $N\delta$ goes to zero.
+Indeed $(1-\operatorname{Re} z)/2=(1-|z|^2)/4+|1-z|^2/4$. Apply the
+geometric-sum bound $|1-z^N|\le N|1-z|$ and its reverse with factor
+$1-(N-1)|1-z|/2$ to both $z$ and $|z|^2$. This argument covers all
+complex multipliers in the unit disk, including intermediate noise regimes.
+The leading coefficient is sharp for serial composition. The general
+qLDPC sufficient rate above still has larger constants.
+
+The distinction between linear and quadratic accumulation is established
+in the literature. [Carignan-Dugas, Wallman and Emerson, Theorems 1, 3 and 4](https://arxiv.org/pdf/1610.05296)
+give average gate fidelity bounds using component fidelities and unitarity.
+[Iverson and Preskill, Eq. (89)](https://arxiv.org/pdf/1912.04319) analyze
+linear and quadratic terms for repeated logical channels of a repetition
+code. The estimate here uses individual diamond distances in its cross terms,
+applies separately to each input, and has a finite error estimate for a
+family of syndromes. No optimality at finite accumulated angle is asserted.
+
 ### Randomization and the optimal synthetic law
 
 The previous obstruction concerns a prescribed selection rule. If a synthetic
