@@ -91,6 +91,18 @@ private theorem next_injective {c : Conf ι} {op : Op ι} (hp : Function.Injecti
     omega
   | _ => exact hp
 
+/-- The Raman checker only permits instructions with singleton or empty support. -/
+theorem raman_support {c : Conf ι} {gs : List (CliffordGate ι)}
+    (hv : (Machine params ι).valid c (.raman gs) = true) :
+    ∀ g ∈ gs.map CircuitInstr.gate, g.support.card ≤ 1 := by
+  simp only [Machine, Bool.and_eq_true, List.all_eq_true] at hv
+  intro i hi
+  obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hi
+  have hg' := hv.1 g hg
+  cases g with
+  | pauli P => exact of_decide_eq_true (show decide (P.weight ≤ 1) = true from hg')
+  | _ => simp [isSingleQubitRaman] at hg' ⊢
+
 private theorem step_spec {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
     (hq : Function.Injective (Conf.pos ((Machine params ι).next c op)))
     (hv : (Machine params ι).valid c op = true) :
@@ -104,16 +116,7 @@ private theorem step_spec {c : Conf ι} {op : Op ι} (hp : Function.Injective c.
     simp only [Machine, validRydbergB, Bool.and_eq_true] at hv
     have hd := nodupB_sound hv.1.1
     exact ⟨capacity_pulse hp hd, pulse_branches c.pos hd⟩
-  | raman gs =>
-    refine ⟨Capacity.nil _, AllBranches.local _ ?_⟩
-    simp only [Machine, Bool.and_eq_true, List.all_eq_true] at hv
-    change ∀ g ∈ gs.map CircuitInstr.gate, g.support.card ≤ 1
-    intro i hi
-    obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hi
-    have hg' := hv.1 g hg
-    cases g with
-    | pauli P => exact of_decide_eq_true (show decide (P.weight ≤ 1) = true from hg')
-    | _ => simp [isSingleQubitRaman] at hg' ⊢
+  | raman gs => exact ⟨Capacity.nil _, AllBranches.local _ (raman_support hv)⟩
   | measure qs =>
     refine ⟨Capacity.nil _, AllBranches.local _ ?_⟩
     change ∀ g ∈ qs.map (fun i ↦ CircuitInstr.mpp (Pauli.Z i)), g.support.card ≤ 1
@@ -131,7 +134,7 @@ noncomputable def budget (params : Params) (c : Conf ι) : List (Op ι) → ℕ
   | op :: ops => stepBudget c op + budget params ((Machine params ι).next c op) ops
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem flatten_step (m : Moment ι) (ms : MomentCircuit ι) :
+theorem flatten_step (m : Moment ι) (ms : MomentCircuit ι) :
     MomentCircuit.flatten (if m.isEmpty then ms else m :: ms) = m ++ ms.flatten := by
   cases m <;> simp
 
