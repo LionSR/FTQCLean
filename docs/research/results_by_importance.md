@@ -2415,12 +2415,15 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     under two pair-loss triggers per atom at rate `1/8` (`ceiling < 0.463`, `F_e ≤ exp(-n / 3874)`).
     In addition, `PatternLoss.exists_inverseClasses_ge`, `PatternLoss.error_le_exp`,
     `PatternLoss.exists_fidelity_ge`, `PatternLoss.exists_error_le_moment`,
-    `PatternLoss.Reads.exists_error_le_exp`, and `PatternLoss.Reads.fidelity_le_exp`
+    `PatternLoss.Reads.exists_error_le_exp`, `PatternLoss.Reads.fidelity_le_exp`,
+    `PatternLoss.achievable_of_reads`, and `PatternLoss.capacity_of_reads`
     (`Stabilizer/ErasureMoment.lean`, `FT/Erasure/RandomFidelity.lean`, `ReadMoment.lean`,
-    `ReadChannel.lean`, `FT/Noise/BernoulliTilt.lean`) prove exact erasure-moment,
-    dyadic-interpolation, and fractional-footprint random stabilizer coding guarantees and
-    variance-sensitive paired converses for arbitrary weighted erasure laws (with arbitrary trigger
-    counts and degrees), and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
+    `ReadChannel.lean`, `ReadCapacity.lean`, `Quantum/Channel/PatternCapacity.lean`,
+    `FT/Noise/BernoulliTilt.lean`) prove exact erasure-moment,
+    dyadic-interpolation, and fractional-footprint random stabilizer coding guarantees,
+    variance-sensitive paired converses, and exact `1 - 2ρ` quantum capacity across all
+    trace-preserving quantum encoders for paired correlated erasures of subquadratic read weight
+    (with arbitrary trigger counts, degrees, and non-monotone rules), and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
     and `BernoulliLaplace.centered_le` (`FT/Noise/Finner.lean`, `HarrisMoment.lean`) prove finite
     Bernoulli Finner's inequality and two-sided centered exponential moment comparison via
     Harris/FKG. Not proved: matching code
@@ -2512,13 +2515,13 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     dephasing-mask Pauli contraction, conditioned-noise observable tracking, and nonlinear-decoder
     dephasing bounds (`ForMathlib/Combinatorics/Benes.lean`, `Quantum/Channel/PhaseClock.lean`,
     `PhaseStrong.lean`, `PhaseInterval.lean`, `PhasePeak.lean`, `PhasePenalty.lean`,
-    `Codes/Quantum/PhaseMask.lean`, `MaskContraction.lean`, `PairDynamics.lean`,
+    `Codes/Quantum/PhaseMask.lean`, `MaskContraction.lean`, `MaskSurvival.lean`, `PairDynamics.lean`,
     `Circuit/PauliSpace.lean`, `RecordPull.lean`, `Machine/Transport/Tradeoff.lean`,
     `Time.lean`, `Scaling.lean`, `Robust.lean`, `Exponential.lean`, `Random.lean`, `Velocity.lean`,
     `Good.lean`, `Cumulative.lean`, `Decoder.lean`, `BareStorage.lean`, `CutClocks.lean`,
     `Lifetime.lean`, `Duty.lean`, `HighRate.lean`, `MaskedLayer.lean`, `LabelBoundary.lean`,
     `MaskLaw.lean`, `MaskSample.lean`, `MaskedTransfer.lean`, `ReadoutCost.lean`,
-    `ReadoutTail.lean`, `ReadoutDemand.lean`).*
+    `ReadoutTail.lean`, `ReadoutDemand.lean`, `ReadoutLog.lean`, `CatCircuit.lean`).*
     `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS
     LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps,
     `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
@@ -2555,17 +2558,33 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `T * shannonDemand (2 ^ k) η ≤ (|A| + basisChanges σ) * (T₂ * phasePeak)` (plus the full
     supporting-tangent family, near-unit-rate logarithmic redundancy penalty, and fixed-to-growing
     redundancy crossover), with no decoding-complexity or readout restriction; and
-    `Symp.mask_contraction`, `FlatCircuit.labelsBack_size`, `FlatCircuit.branch_labels`,
-    `FlatCircuit.recordPull_labels`, `AtomArray.Transport.MaskedLayer.mix_labels`, `pairs_compress`,
-    `compression_zero`, `lift_mem`, `AtomArray.Transport.PhaseNoise.DephasesFor.readout_tail`, and
-    `DephasesFor.readout_demand` control surviving Pauli pair-count exponential moments via tilted
-    dephasing masks on an information set, track Pauli observable spaces uniformly through
+    `Symp.mask_contraction`, `Symp.mask_survival`, `FlatCircuit.labelsBack_size`,
+    `FlatCircuit.branch_labels`, `FlatCircuit.recordPull_labels`,
+    `AtomArray.Transport.MaskedLayer.mix_labels`, `pairs_compress`, `compression_zero`, `lift_mem`,
+    `AtomArray.Transport.PhaseNoise.DephasesFor.readout_tail`, `DephasesFor.readout_demand`, and
+    `DephasesFor.reliable_readout` control surviving Pauli pair-count exponential moments via tilted
+    dephasing masks on an information set, retain vanishing error at perfect storage, charge
+    logarithmic reliability directly to recorded measurement bits across unequal exposures and
+    arbitrary terminal classical processing, track Pauli observable spaces uniformly through
     conditioned noise and arbitrary record-dependent decoders, and invert the Poisson readout-tail
     strong converse into a finite Gaussian-corrected measurement-bit requirement
     `(d + 1) T ≤ (R + A₀ + √(2 R A₀)) T₂` in every dephasing window (complemented by multiroot
-    cluster-expansion / complex union bounds `SimpleGraph.sum_pow_card_clusterCover_le`,
-    `Finset.norm_sum_biUnion_le_exp` in `FT/Counting/ClusterExpansion.lean`, and finite-width
-    bidirectional expansion of seven matchings `PermutationExpansion.seven_good_count`,
-    `PermutationExpansion.exists_seven` in `Classical/LDPC/PermutationExpansion.lean`). Not proved:
+    cluster-expansion / complex local-Kraus paired-path local stochasticity and trace-distance
+    transfer `SimpleGraph.sum_pow_card_clusterCover_le`, `Finset.norm_sum_biUnion_le_exp`,
+    `SyndromeTransfer.Paths.Bounds.isLocalStochasticSet`, `SyndromeTransfer.Paths.Bounds.norm_sum_bad_le`,
+    `SyndromeTransfer.Hybrid.isLocalStochasticSet`, `SyndromeTransfer.Hybrid.traceDistance_le` in
+    `FT/Counting/ClusterExpansion.lean`, `FT/Decoding/SyndromeTransfer.lean`, `PauliPairs.lean`;
+    finite-width bidirectional expansion of seven matchings `PermutationExpansion.seven_good_count`,
+    `PermutationExpansion.exists_seven` in `Classical/LDPC/PermutationExpansion.lean`; and
+    expander-matching parallel Bell-pair cat verification preserving record distance at every fault
+    weight and compiled to the atom array in `PermutationCat.exists_verifier`,
+    `PermutationCat.Consistent.same_record`, `AtomArray.Transport.Cat.implements`, and
+    `AtomArray.Transport.Cat.branch_cat` in `FT/PermutationCat.lean`,
+    `Machine/Transport/CatCircuit.lean`; plus universal Edmonds' blossom decoding for column-weight-`≤ 2`
+    problems and reliable-product subgraph TVD thresholds at `((24 * e) ^ 2)⁻¹` for surface-code
+    transversal Clifford circuits in `DistProblem.isMinWeight_blossomMinWeightDecoder`,
+    `AFT.FoldCode.surface_singleProduct_blossom_le`, and
+    `AFT.FoldCode.surface_exists_blossomSubgraph_tvDist_le` in
+    `FT/Decoding/SubgraphBlossomThreshold.lean`). Not proved:
     adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
     (`MovesWithin`, see `docs/assumptions.md`).
