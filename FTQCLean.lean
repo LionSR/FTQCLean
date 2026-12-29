@@ -1366,6 +1366,7 @@ import FTQCLean.Machine.Transport.CatReadout
 import FTQCLean.Machine.Transport.CatArray
 import FTQCLean.Machine.Transport.CatAmplitude
 import FTQCLean.Machine.Transport.CatPerturbations
+import FTQCLean.Machine.Transport.CatBath
 import FTQCLean.Machine.Transport.CatInstrument
 import FTQCLean.Machine.Transport.CatMeasurement
 import FTQCLean.Machine.Transport.Extraction
