@@ -1030,6 +1030,7 @@ import FTQCLean.ForMathlib.Coding.KraftConverse
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
 import FTQCLean.ForMathlib.Coding.BlockCoding
 import FTQCLean.ForMathlib.Coding.ShannonEntropy
+import FTQCLean.ForMathlib.Coding.EntropyOverlap
 import FTQCLean.ForMathlib.Coding.EntropyCalculus
 import FTQCLean.ForMathlib.Coding.Shearer
 import FTQCLean.ForMathlib.Coding.TypeClasses
@@ -1165,6 +1166,8 @@ import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Channel.PreparationTest
+import FTQCLean.Quantum.Channel.FeedbackPath
+import FTQCLean.Quantum.Channel.FeedbackOutput
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic
