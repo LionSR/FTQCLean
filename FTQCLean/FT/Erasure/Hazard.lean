@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.ForcedFaults
+import FTQCLean.FT.Erasure.DisjointPairing
 
 /-!
 # Independent hazards with overlapping sets of lost qubits
@@ -112,13 +112,8 @@ theorem loss_prob (p : β → ℝ) (i : ι) :
 
 theorem expected_card [Fintype ι] (p : β → ℝ) :
     ∑ E, faultWeight p E * ((lost H E).card : ℝ) = ∑ i, rate H p i := by
-  have h (E : Finset β) : ((lost H E).card : ℝ) =
-      ∑ i, if i ∈ lost H E then (1 : ℝ) else 0 := by
-    rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul, mul_one]
-  simp_rw [h, mul_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun i _ => ?_
-  simp only [mul_ite, mul_one, mul_zero, ← sum_filter, loss_prob]
+  rw [PatternLoss.sum_siteRate]
+  exact sum_congr rfl fun i _ => loss_prob H p i
 
 omit [DecidableEq β] in
 theorem rate_uniform (p : ℝ) {r : ℕ} {i : ι} (h : (incident H i).card = r) :

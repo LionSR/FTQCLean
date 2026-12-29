@@ -39,14 +39,11 @@ variable [Fintype β]
 /-- The expected number of lost qubits counts the rate of each group once per qubit. -/
 theorem expected_card (r : β → ℝ) :
     ∑ E, faultWeight r E * ((sites b E).card : ℝ) = ∑ i, r (b i) := by
-  have h (E : Finset β) : ((sites b E).card : ℝ) = ∑ i, if b i ∈ E then (1 : ℝ) else 0 := by
-    rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
-    rfl
-  simp_rw [h, mul_sum]
-  rw [sum_comm]
+  classical
+  rw [PatternLoss.sum_siteRate]
   refine sum_congr rfl fun i _ => ?_
-  simp_rw [mul_ite, mul_one, mul_zero, ← sum_filter]
-  simpa only [singleton_subset_iff, prod_singleton] using sum_faultWeight_superset r {b i}
+  simpa only [PatternLoss.siteRate, mem_sites, singleton_subset_iff, prod_singleton] using
+    sum_faultWeight_superset r {b i}
 
 variable [DecidableEq ι]
 

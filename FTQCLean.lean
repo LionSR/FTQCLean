@@ -944,6 +944,7 @@ import FTQCLean.FT.Erasure.HazardCoupling
 import FTQCLean.FT.Erasure.PatternRank
 import FTQCLean.FT.Erasure.PatternChannel
 import FTQCLean.FT.Erasure.PatternMoment
+import FTQCLean.FT.Erasure.ReadMoment
 import FTQCLean.FT.Erasure.PatternConverse
 import FTQCLean.FT.Erasure.HazardCheck
 import FTQCLean.FT.Erasure.HazardRate
@@ -953,6 +954,7 @@ import FTQCLean.FT.Erasure.PairGateLoss
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Noise.Finner
 import FTQCLean.FT.Noise.HarrisMoment
+import FTQCLean.FT.Noise.BernoulliTilt
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckViews
 import FTQCLean.FT.Erasure.CheckClasses
@@ -970,6 +972,7 @@ import FTQCLean.FT.Erasure.Rate
 import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.OptimalDecoder
 import FTQCLean.FT.Erasure.RandomFidelity
+import FTQCLean.FT.Erasure.ReadChannel
 import FTQCLean.FT.Erasure.StrongConverse
 import FTQCLean.FT.Erasure.Separation
 import FTQCLean.FT.Erasure.CommStrongConverse
