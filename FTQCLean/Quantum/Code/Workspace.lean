@@ -36,9 +36,9 @@ def withWorkspace (Q : QCode (ι → X)) (η : Type*) : QCode (ι ⊕ η → X) 
 variable [Fintype ι] [DecidableEq ι] [Fintype η] [DecidableEq η] [Fintype X] [DecidableEq X]
     {Q : QCode (ι → X)}
 
-private theorem dataOp_fixes (M : Matrix (ι → X) (ι → X) ℂ) (v : (ι ⊕ η → X) → ℂ) :
-    dataOp η M *ᵥ v = v ↔ ∀ u : η → X,
-      M *ᵥ (fun x => v (Sum.elim x u)) = (fun x => v (Sum.elim x u)) := by
+theorem dataOp_mulVec_eq_iff (M : Matrix (ι → X) (ι → X) ℂ) (v w : (ι ⊕ η → X) → ℂ) :
+    dataOp η M *ᵥ v = w ↔ ∀ u : η → X,
+      M *ᵥ (fun x => v (Sum.elim x u)) = (fun x => w (Sum.elim x u)) := by
   constructor
   · intro hv u
     rw [← dataOp_mulVec, hv]
@@ -60,7 +60,7 @@ theorem projMatrix_withWorkspace (Q : QCode (ι → X)) :
     rw [dataOp_mulVec]
     exact Q.projMatrix_mulVec_mem _
   · intro v hv
-    exact (dataOp_fixes _ _).2 fun u => Q.projMatrix_mulVec_of_mem (hv u)
+    exact (dataOp_mulVec_eq_iff _ _ _).2 fun u => Q.projMatrix_mulVec_of_mem (hv u)
 
 /-- The original data checks cut out precisely the desired enlarged code. -/
 theorem CheckedBy.withWorkspace {C : κ → Matrix (ι → X) (ι → X) ℂ}
@@ -72,8 +72,8 @@ theorem CheckedBy.withWorkspace {C : κ → Matrix (ι → X) (ι → X) ℂ}
     rw [← dataOp_mul, ← dataOp_mul, (h.commute i j).eq]
   mem v := by
     constructor
-    · exact fun hv j => (dataOp_fixes _ _).2 fun u => (h.mem _).1 (hv u) j
-    · exact fun hv u => (h.mem _).2 fun j => (dataOp_fixes _ _).1 (hv j) u
+    · exact fun hv j => (dataOp_mulVec_eq_iff _ _ _).2 fun u => (h.mem _).1 (hv u) j
+    · exact fun hv u => (h.mem _).2 fun j => (dataOp_mulVec_eq_iff _ _ _).1 (hv j) u
 
 /-- All data operators preserving both the code and its orthogonal
 complement, extended to act trivially on the workspace. -/

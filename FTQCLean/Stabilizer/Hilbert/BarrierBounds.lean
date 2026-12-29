@@ -53,6 +53,17 @@ theorem IsGeneratedBy.barrierQubits_singleton (hG : S.IsGeneratedBy G)
   rw [← pow_add, Nat.pow_le_pow_iff_right (by decide : 2 ≤ 2)] at ht
   omega
 
+/-- Zero check degree leaves every logical Pauli accessible by a walk
+of height zero. -/
+theorem IsGeneratedBy.degree_pos_of_barrier (hG : S.IsGeneratedBy G)
+    (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) (hk : 0 < S.barrierQubits G b) :
+    0 < δ := by
+  by_contra! hn
+  have := hG.barrierQubits_singleton hδ hk (r := Fintype.card ι) (by
+    rw [Nat.eq_zero_of_le_zero hn, zero_mul]
+    exact Nat.zero_le _)
+  omega
+
 variable {η : Type*} [Fintype η] [DecidableEq η] {s t ℓ : ℕ}
     {U : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ}
 

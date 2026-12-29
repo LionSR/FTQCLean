@@ -91,12 +91,7 @@ private theorem positive (η : Type*) [Fintype η] (hG : S.IsGeneratedBy G)
     0 < δ * s ∧ 0 < (QCode.activeWidth ι η t : ℝ) := by
   have h₁ := hG.barrierQubits_singleton hδ hk (r := 0) (by simp)
   have h₂ := QCode.card_le_activeWidth ι η ht
-  have h₃ : 0 < δ := by
-    by_contra! hn
-    have := hG.barrierQubits_singleton hδ hk (r := Fintype.card ι) (by
-      rw [Nat.eq_zero_of_le_zero hn, zero_mul]
-      exact Nat.zero_le _)
-    omega
+  have h₃ := hG.degree_pos_of_barrier hδ hk
   exact ⟨Nat.mul_pos h₃ hs, Nat.cast_pos.2 (by omega)⟩
 
 /-- **Barrier mean-energy inequality.** One surviving logical pair

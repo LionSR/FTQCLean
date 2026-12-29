@@ -1081,6 +1081,7 @@ import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.LocalConcentration
 import FTQCLean.ForMathlib.Probability.LocalLowerTail
 import FTQCLean.ForMathlib.Probability.GaussianDeficit
+import FTQCLean.ForMathlib.Probability.ExponentialDeficit
 import FTQCLean.ForMathlib.Probability.ColoredMoment
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.LocalEntropy
@@ -1126,6 +1127,7 @@ import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.RydbergPreparation
 import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Machine.RydbergBarrier
+import FTQCLean.Machine.RydbergSparseBarrier
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
@@ -1200,6 +1202,7 @@ import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.LocalBallConverse
 import FTQCLean.Quantum.Code.BandMoment
 import FTQCLean.Quantum.Code.BandConverse
+import FTQCLean.Quantum.Code.BandWorkspace
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
@@ -1339,6 +1342,8 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
+import FTQCLean.Stabilizer.Hilbert.BandPreparation
+import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
 import FTQCLean.Stabilizer.Hilbert.LoopConverse
@@ -1346,6 +1351,7 @@ import FTQCLean.Stabilizer.Hilbert.ErrorDimension
 import FTQCLean.Stabilizer.Hilbert.BarrierBand
 import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
+import FTQCLean.Stabilizer.Hilbert.SparseBarrier
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
