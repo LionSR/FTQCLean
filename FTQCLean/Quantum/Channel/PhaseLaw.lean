@@ -47,6 +47,31 @@ theorem collision_phaseLaw (p : A → ℝ) :
   simp only [sum_bit, ↓reduceIte, one_ne_zero]
   ring
 
+private theorem dephasing_entry (p : ℝ) (x u v : F2) :
+    (dephasingChannel p).op x u v =
+      ((√(if x = 0 then 1 - p else p) : ℝ) : ℂ) *
+        if u = v then (-1) ^ (x * v).val else 0 := by
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
+      simp +contextual [dephasingChannel, KrausFamily.mixture, Matrix.pauliZ, Matrix.diagonal_apply,
+        Matrix.one_apply, ZMod.val_one]
+
+/-- The hidden-word model agrees Kraus operator by Kraus operator with
+the tensor product of the library's physical dephasing channels. -/
+theorem pi_dephasing_op {p : A → ℝ} (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, p i ≤ 1) (x : A → F2) :
+    (KrausFamily.pi fun i => dephasingChannel (p i)).op x =
+      ((√(phaseLaw p x) : ℝ) : ℂ) • Pauli.toMatrix (Pauli.ofZ x) := by
+  ext u v
+  have hs : (-1 : ℂ) ^ (x ⬝ᵥ v).val = ∏ i, (-1 : ℂ) ^ (x i * v i).val := by
+    simp only [← Pauli.phaseChar_toPhase]
+    exact _root_.map_prod (Pauli.phaseChar.compAddMonoidHom F2.toPhase).toMonoidHom
+      (fun i => Multiplicative.ofAdd (x i * v i)) Finset.univ
+  change Matrix.piKron (fun i => (dephasingChannel (p i)).op (x i)) u v = _
+  rw [Matrix.piKron_apply, Matrix.smul_apply, Pauli.toMatrix_apply, phaseLaw,
+    Real.sqrt_prod _ (fun i _ => ite_nonneg (sub_nonneg.mpr (hq i)) (hp i)),
+    Complex.ofReal_prod]
+  simp [dephasing_entry, Finset.prod_mul_distrib, Finset.prod_ite_zero, funext_iff, hs]
+
 namespace HasTestBudget
 
 variable {g : (A → F2) → ℝ} {d b : ℝ}

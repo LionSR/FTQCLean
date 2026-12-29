@@ -52,7 +52,7 @@ private theorem pulse_span (p : A → Point) (ps : List (A × A)) :
     · rwa [span_comm]
     · simp [span_refl]
 
-private theorem causal_step {o : Op A} (hv : (Machine params A).valid c o = true) :
+theorem causal_step {o : Op A} (hv : (Machine params A).valid c o = true) :
     Causal ((Machine params A).emit c o) c.pos (Conf.pos ((Machine params A).next c o))
       (reach (stepLinks c o)) := by
   refine Causal.layer (A := A) (Machine.emit_isDisjoint hv)

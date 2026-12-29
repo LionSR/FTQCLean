@@ -1150,6 +1150,8 @@ import FTQCLean.Machine.Transport.PauliPull
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
+import FTQCLean.Machine.Transport.Interruption
+import FTQCLean.Machine.Transport.Noisy
 import FTQCLean.Machine.Transport.ExactTest
 import FTQCLean.Machine.Transport.Random
 import FTQCLean.Machine.Transport.Time
