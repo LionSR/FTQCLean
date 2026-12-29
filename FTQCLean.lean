@@ -1352,6 +1352,7 @@ import FTQCLean.Stabilizer.Hilbert.ErrorDimension
 import FTQCLean.Stabilizer.Hilbert.LocalDimension
 import FTQCLean.Stabilizer.Hilbert.ErrorProfile
 import FTQCLean.Stabilizer.Hilbert.FlaggedErrors
+import FTQCLean.Stabilizer.Hilbert.FlaggedFamily
 import FTQCLean.Stabilizer.Hilbert.BarrierBand
 import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
@@ -1373,6 +1374,9 @@ import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.ErrorPeriods
+import FTQCLean.Stabilizer.PeriodCovering
+import FTQCLean.Stabilizer.PeriodPacking
+import FTQCLean.Stabilizer.ErrorCopies
 import FTQCLean.Stabilizer.SyndromeWalk
 import FTQCLean.Stabilizer.WalkRefinement
 import FTQCLean.Stabilizer.ErrorLoops
