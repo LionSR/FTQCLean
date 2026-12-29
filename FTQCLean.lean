@@ -1073,6 +1073,8 @@ import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
+import FTQCLean.ForMathlib.Matrix.PinchedComparison
+import FTQCLean.ForMathlib.Matrix.CommutingProduct
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
@@ -1153,6 +1155,9 @@ import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
 import FTQCLean.Quantum.Code.CommutingChecks
+import FTQCLean.Quantum.Code.CheckBand
+import FTQCLean.Quantum.Code.CompatibleTests
+import FTQCLean.Quantum.Code.BandComparison
 import FTQCLean.Quantum.Code.CompressedMoment
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Quantum.Code.Conditions
@@ -1193,6 +1198,8 @@ import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
 import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.LocalBallConverse
+import FTQCLean.Quantum.Code.BandMoment
+import FTQCLean.Quantum.Code.BandConverse
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
