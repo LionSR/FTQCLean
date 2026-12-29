@@ -292,6 +292,7 @@ import FTQCLean.Codes.Quantum.CutOrbit
 import FTQCLean.Codes.Quantum.PairCount
 import FTQCLean.Codes.Quantum.SiteForm
 import FTQCLean.Codes.Quantum.FormFlux
+import FTQCLean.Codes.Quantum.MissingChecks
 import FTQCLean.Codes.Quantum.PairDynamics
 import FTQCLean.Codes.Quantum.PhaseMask
 import FTQCLean.Codes.Quantum.MaskContraction
@@ -1345,6 +1346,7 @@ import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Convolutional
 import FTQCLean.Stabilizer.CutEntanglement
 import FTQCLean.Stabilizer.CutPacking
+import FTQCLean.Stabilizer.CutIncidence
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC

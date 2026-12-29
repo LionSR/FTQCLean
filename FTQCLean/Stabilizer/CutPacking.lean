@@ -79,7 +79,7 @@ end Counting
 
 /-- Complete a subspace from a spanning family by adding at most its codimension
 many vectors. Keeping the original indices preserves the sparsity information. -/
-private theorem complete_from_checks {E κ : Type*} [AddCommGroup E] [Module F2 E]
+theorem complete_from_checks {E κ : Type*} [AddCommGroup E] [Module F2 E]
     [FiniteDimensional F2 E] (f : κ → E) (V W : Submodule F2 E)
     (hV : V = Submodule.span F2 (Set.range f)) (hW : W ≤ V) :
     ∃ J : Finset κ, J.card + finrank F2 W ≤ finrank F2 V ∧
@@ -222,7 +222,8 @@ private def otherBlocks (f : ι → β) (G : κ → Pauli ι) (i : β) (j : κ) 
   ((G j).support.image f).erase i
 
 omit [Fintype β] in
-private theorem mem_image_of_restrict_ne_zero {f : ι → β} {i : β} {P : Pauli ι}
+/-- A nonzero block restriction can be charged to a touched block. -/
+theorem mem_image_of_restrict_ne_zero {f : ι → β} {i : β} {P : Pauli ι}
     (h : Symp.restrict (block f i : Set ι) P.toSymp ≠ 0) :
     i ∈ P.support.image f := by
   by_contra hi
