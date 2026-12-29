@@ -99,4 +99,22 @@ theorem Protects.two_mul_add_one_le_card (h : Q.Protects q K) (hn : Q ≠ ⊥) (
   obtain ⟨_, _, hv, hd, _⟩ := h.exists_subcode hn
   exact two_mul_add_one_le_card_of_distGE (hk.trans hv) hd
 
+/-- **Sharp feasibility criterion.** On the same sites and alphabet,
+a protected space with a nonzero radius-`e` interior exists exactly
+when there is an ordinary quantum code with the indicated parameters.
+The interior need only contain a single nonzero vector. -/
+theorem exists_protected_interior_iff (hq : 0 < q) (hk : 0 < K) :
+    (∃ N : QCode (ι → X), N.Protects q K ∧ N.noiseInterior e ≠ ⊥) ↔
+      ∃ Q : QCode (ι → X), K ≤ finrank ℂ Q ∧ Q.DistGE (2 * e + q + 1) := by
+  constructor
+  · rintro ⟨N, hp, hne⟩
+    obtain ⟨Q, _, hd, hdist, _⟩ := (hp.noiseInterior hq).exists_subcode hne
+    exact ⟨Q, hd, hdist⟩
+  · rintro ⟨Q, hd, hdist⟩
+    have h := hdist.protects.noiseBall
+    refine ⟨Q.noiseBall e, ⟨h.commute, fun V hv hn hi => hd.trans (h.dim V hv hn hi)⟩, ?_⟩
+    intro hbot
+    have hz : Q = ⊥ := eq_bot_iff.2 ((Q.le_noiseInterior_noiseBall e).trans hbot.le)
+    exact (hk.trans_le hd).ne' (Submodule.finrank_eq_zero.2 hz)
+
 end QCode

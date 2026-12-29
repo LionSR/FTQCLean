@@ -59,7 +59,9 @@ theorem LocalGroundSpace.mem_noiseBall_iff (h : Q.LocalGroundSpace (2 * e + q)) 
     C ∈ (Q.noiseBall e).localCommutant q ↔ C ∈ Q.localCommutant (2 * e + q) ∧
       Q.ErrorLift (siteErrors (fun _ : ι => X) e) C C := by
   refine ⟨fun hc => ?_, fun ⟨hc, hl⟩ => hl.mem_noiseBall hc⟩
-  have hb := h.localCommutant_noiseBall_le hq hc
+  have hle := Q.le_noiseInterior_noiseBall e
+  have hb := localCommutant_le_of_interior hq hle
+    (fun _ hd _ => h.preserve_of_le hq hle hd) hc
   refine ⟨hb, hr, ?_⟩
   intro E he v
   refine eq_of_forall_star_dotProduct_eq (Q.projMatrix_mulVec_mem _)
@@ -68,7 +70,7 @@ theorem LocalGroundSpace.mem_noiseBall_iff (h : Q.LocalGroundSpace (2 * e + q)) 
   rw [Q.star_dotProduct_projMatrix_mulVec hu, star_dotProduct_conjTranspose_mulVec,
     Matrix.star_dotProduct_mulVec C, commute_on_noiseBall hd hq hu he,
     Matrix.star_dotProduct_mulVec C u, Q.star_dotProduct_projMatrix_mulVec
-      (h.preserve hq hd hu), star_dotProduct_conjTranspose_mulVec]
+      (h.preserve_of_le hq hle hd hu), star_dotProduct_conjTranspose_mulVec]
 
 /-- Two actions commuting with the single-site compressions are identical
 on the ball once they agree on the initial code. This injectivity does

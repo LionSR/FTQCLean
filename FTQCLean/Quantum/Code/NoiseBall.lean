@@ -65,7 +65,32 @@ theorem Protects.noiseBall (h : Q.Protects (2 * e + q) K) :
     (Q.noiseBall e).Protects q K :=
   Protects.errorSpan h (fun _ he => he)
 
-private theorem commute_on_step (hB : B ∈ (Q.noiseBall e).localCommutant q) (hv : v ∈ Q)
+/-- The largest subspace from which every error on `e` sites
+lands inside the target space. -/
+def noiseInterior (Q : QCode (ι → X)) (e : ℕ) : QCode (ι → X) where
+  carrier := {v | ∀ E ∈ siteErrors (fun _ : ι => X) e, E *ᵥ v ∈ Q}
+  zero_mem' := fun _ _ => by rw [mulVec_zero]; exact Q.zero_mem
+  add_mem' := fun hv hw E he => by rw [mulVec_add]; exact Q.add_mem (hv E he) (hw E he)
+  smul_mem' := fun c _ hv E he => by rw [mulVec_smul]; exact Q.smul_mem c (hv E he)
+
+theorem noiseBall_gc (e : ℕ) :
+    GaloisConnection (fun Q : QCode (ι → X) => Q.noiseBall e) (fun Q => Q.noiseInterior e) := by
+  intro Q N
+  refine ⟨fun h _ hv E he => h (mem_noiseBall he hv), ?_⟩
+  intro h
+  apply Submodule.span_le.mpr
+  rintro _ ⟨E, he, v, hv, rfl⟩
+  exact h hv E he
+
+theorem noiseInterior_le (Q : QCode (ι → X)) (e : ℕ) : Q.noiseInterior e ≤ Q := by
+  intro v hv
+  simpa only [one_mulVec] using hv 1 (one_mem_siteErrors _)
+
+theorem le_noiseInterior_noiseBall (Q : QCode (ι → X)) (e : ℕ) :
+    Q ≤ (Q.noiseBall e).noiseInterior e :=
+  (noiseBall_gc e).le_u_l Q
+
+private theorem commute_on_step (hB : B ∈ Q.localCommutant q) (hv : v ∈ Q.noiseInterior e)
     {a b : ℕ} (ha : a ≤ q) (hab : a + b ≤ e)
     (he : E ∈ siteErrors (fun _ : ι => X) a) (hf : F ∈ siteErrors (fun _ : ι => X) b) :
     B *ᵥ (E *ᵥ (F *ᵥ v)) = E *ᵥ (B *ᵥ (F *ᵥ v)) := by
@@ -73,10 +98,10 @@ private theorem commute_on_step (hB : B ∈ (Q.noiseBall e).localCommutant q) (h
   induction he using Submodule.span_induction with
   | mem E hw =>
     refine commute_on_transition hB (le_trans hw ha)
-      (mem_noiseBall (siteErrors_mono (by omega) hf) hv) ?_
+      (hv F (siteErrors_mono (by omega) hf)) ?_
     rw [mulVec_mulVec]
-    exact mem_noiseBall (siteErrors_mono hab
-      (mul_mem_siteErrors (mem_siteErrors_of_opWeight_le hw) hf)) hv
+    exact hv _ (siteErrors_mono hab
+      (mul_mem_siteErrors (mem_siteErrors_of_opWeight_le hw) hf))
   | zero => simp
   | add _ _ _ _ hx hy => rw [add_mulVec, mulVec_add, hx, hy, add_mulVec]
   | smul _ _ _ hx => rw [smul_mulVec, mulVec_smul, hx, smul_mulVec]
@@ -84,8 +109,8 @@ private theorem commute_on_step (hB : B ∈ (Q.noiseBall e).localCommutant q) (h
 /-- Every logical action commuting with the compressed single-site
 errors propagates through the entire ball, even when the site error
 acting on a given word is nonunitary. -/
-theorem commute_on_noiseBall (hB : B ∈ (Q.noiseBall e).localCommutant q) (hq : 0 < q)
-    (hv : v ∈ Q) (he : E ∈ siteErrors (fun _ : ι => X) e) :
+theorem commute_on_noiseInterior (hB : B ∈ Q.localCommutant q) (hq : 0 < q)
+    (hv : v ∈ Q.noiseInterior e) (he : E ∈ siteErrors (fun _ : ι => X) e) :
     B *ᵥ (E *ᵥ v) = E *ᵥ (B *ᵥ v) := by
   suffices ∀ r ≤ e, ∀ F ∈ siteErrors (fun _ : ι => X) r,
       B *ᵥ (F *ᵥ v) = F *ᵥ (B *ᵥ v) from this e le_rfl E he
@@ -108,5 +133,16 @@ theorem commute_on_noiseBall (hB : B ∈ (Q.noiseBall e).localCommutant q) (hq :
     | zero => simp
     | add _ _ _ _ hx hy => rw [add_mulVec, mulVec_add, hx, hy, add_mulVec]
     | smul _ _ _ hx => rw [smul_mulVec, mulVec_smul, hx, smul_mulVec]
+
+theorem commute_on_noiseBall (hB : B ∈ (Q.noiseBall e).localCommutant q) (hq : 0 < q)
+    (hv : v ∈ Q) (he : E ∈ siteErrors (fun _ : ι => X) e) :
+    B *ᵥ (E *ᵥ v) = E *ᵥ (B *ᵥ v) :=
+  commute_on_noiseInterior hB hq (Q.le_noiseInterior_noiseBall e hv) he
+
+theorem preserve_noiseInterior (hB : B ∈ Q.localCommutant q) (hq : 0 < q)
+    (hv : v ∈ Q.noiseInterior e) : B *ᵥ v ∈ Q.noiseInterior e := by
+  intro E he
+  rw [← commute_on_noiseInterior hB hq hv he]
+  exact mulVec_mem_of_mem_localCommutant hB (hv E he)
 
 end QCode
