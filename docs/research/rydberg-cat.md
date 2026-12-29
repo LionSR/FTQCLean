@@ -33,6 +33,19 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Echo.Compiled.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/EchoEvolution.lean)
   treats arbitrarily large reversible transport phases, imperfect
   refocusing and a noisy return after the detector bits are recorded.
+* [`Rail.Device.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/RailDevice.lean)
+  allows different outbound and inbound common phases on each pair.
+  It accounts for partner faults and reuse through the whole round.
+  [`Rail.realize`](../../FTQCLean/Machine/Transport/RailScale.lean)
+  supplies an array, motion plan and control code for this theorem.
+  [`Rail.Compiled.fixed_local_budget`](../../FTQCLean/Machine/Transport/RailRates.lean)
+  separates local errors from residual errors during long travel.
+  [Coherent bath dynamics](#bath-dynamics-conditioned-on-all-pair-excitations)
+  conditioned jointly on every pair excitation count are also covered.
+* [`Rail.Stencil.realize`](../../FTQCLean/Machine/Transport/RailStencil.lean)
+  compiles signed patterns that also cancel gradients and higher
+  spatial moments. [Two constructions](#two-all-order-choices-of-seats)
+  give explicit small-order patterns and near-quadratic asymptotic width.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -599,8 +612,401 @@ commuting with the travel rotations and the explicit motion,
 projection and residual-noise semantics of this compiler. It does
 not derive pulse errors from laboratory Hamiltonians.
 
+### Paired transport without a time symmetry
+
+A second construction uses a resource the echo avoids, a partner
+atom for each primary during a long trip. It trades additional atoms and
+local gates for a different noise assumption. On each leg the two atoms
+of a pair experience the same integrated $Z$ rotation. Its angle can
+be arbitrarily large and can differ across pairs, across visits and
+between the two legs of a single visit. Even a spatially uniform but
+time varying detuning can violate the echo assumption while meeting
+this one. Pairwise agreement can fail if motion through a spatial
+gradient gives the two atoms different phases.
+
+Initialize a secondary qubit in $|1\rangle$ and apply a CNOT from
+the primary. The two words $|01\rangle,|10\rangle$ acquire phase one
+from $D(\theta)\otimes D(\theta)$ with
+$D(\theta)=\operatorname{diag}(e^{i\theta},e^{-i\theta})$.
+A CZ between two primaries is diagonal and commutes with encoding.
+Uncompute after returning. [Rail.encoded_gate](../../FTQCLean/Machine/Transport/Rail.lean)
+proves the result on the complete fresh input space, including
+spectators. A readout projector on the primary rails also commutes
+with the encoding. The [detector proof](../../FTQCLean/Machine/Transport/RailDetector.lean)
+records the actual word at the turnaround. The final states of the
+partners and the measured atoms go to the partial trace.
+
+The physical challenge is leakage out of the two-dimensional space
+after an imperfect encoding. For example, $|00\rangle$ acquires phase
+$e^{2i\theta}$. There is no small-angle bound for this phase. The
+[control argument](../../FTQCLean/Machine/Transport/RailControl.lean)
+first moves errors through gates on the **full** Hilbert space of
+the array. Each gate preserves the algebra supported on the paid
+primary cells and their assigned partners. This is true of a product
+rotation even on a leaked pair. After the perturbations have moved,
+the ideal sequence can be evaluated on fresh partners.
+
+A further issue is reusing partners that can already be faulty.
+The [reuse condition](../../FTQCLean/Machine/Transport/RailStock.lean)
+requires that if a partner is charged in one use, its primary in every
+other use is also paid. For a fixed fault set, let $Z$ consist of
+all partners assigned to any paid primary. Each nonzero trajectory
+of the secondary register is still fresh outside $Z$. Any word
+differing from the fresh input only on $Z$ is obtained by an $X$
+operator supported on $Z$, so these differences enter the same
+support argument as gate faults. The trajectories are a coherent
+resolution of the identity. There is no physical selection for a
+successful return to the subspace.
+
+[The assignment](../../FTQCLean/Machine/Transport/RailAllocation.lean)
+for seven comparisons has nine stages, eight in the factory and one
+covering all contacts and readout.
+
+| Primary | Number of partners | Use |
+| --- | ---: | --- |
+| Data qubit | 1 | All stages |
+| Output arm | 9 | One per stage |
+| Each of the seven records per arm | 2 | One when written by the arm, one otherwise |
+
+Thus the entire register has $2n+31W(m_X+m_Z)$ atoms. There is no
+partner refresh inside the round. At each tick the
+[physical cells](../../FTQCLean/Machine/Transport/RailProgram.lean)
+include the present primary wires and *all* partners of the charge,
+including dormant ones. The common bath can couple to every cell.
+The norm budget is for each whole cell, so adding atoms can increase
+the norm even if individual atom error rates are unchanged.
+
+[Rail.Device](../../FTQCLean/Machine/Transport/RailDevice.lean)
+proves the same memory and destructive-readout estimates at $k=8W$
+for any control sequence meeting the stage certificates in
+`Rail.Program`. The sum of the strengths at a tag includes the
+preparation of the partners, encoding and decoding errors, exposure
+between pulses and any imperfections in the large common rotations.
+The field and control sequences can change between rounds. As with
+the echo results, large uncompensated errors outside the specified
+intervals and a fixed nonzero residual rate over growing travel times
+are outside the conclusion. Leakage here means leaving the two
+dual-rail words within the qubit Hilbert space. Atom loss and population
+of additional atomic levels require a further model.
+
+### A concrete compiler and error budget for the paired array
+
+[Rail.realize](../../FTQCLean/Machine/Transport/RailScale.lean)
+constructs a single schedule that works for *every* choice of the
+matched phases. It includes spectators in the collision, blockade and
+motion checks. An output arm and its nine partners occupy ten
+positions in a row of sixteen cells. A smaller family uses a subset.
+A [local round trip](../../FTQCLean/Machine/Transport/RailLayout.lean)
+brings the selected partners close enough for one matching of CZs.
+Two Raman layers on the targets turn it into the encoding CNOT.
+Every atom returns home before the long trip.
+
+The long trip [routes entire rows](../../FTQCLean/Machine/Transport/Rigid.lean).
+The assignment never permutes the four low column bits.
+[Fixed separation](../../FTQCLean/Machine/Transport/RailCompiler.lean)
+holds at each intermediate machine configuration, on both legs. A
+[final approach](../../FTQCLean/Machine/Transport/RailMatching.lean)
+moves only selected primaries by two grid units. This is a short,
+unprotected motion. After the primary CZ the schedule undoes the
+approach, returns the rows, and uncomputes the encoding locally.
+For the detector [all rows travel together](../../FTQCLean/Machine/Transport/Excursion.lean)
+and only the ancillary primaries are measured. This uses the model's
+ability to address a subset inside the readout region. An apparatus
+that measures every atom in that region would need a different
+readout route.
+
+[Rail.Program.projective](../../FTQCLean/Machine/Transport/RailInstrument.lean)
+proves the exact selective map $P_\sigma \rho P_\sigma$ for any input
+matrix in the absence of residual errors. It first proves a matrix
+identity for each raw outcome and then sums out **both** the final
+partner word and the final state of the measured register. The Pauli
+frame only uses the bits recorded by the detector.
+
+For the seven comparisons use $M=\max(64,8N)$,
+$q=\lceil\log_{4^e}M\rceil$ and $t=eq$. In the same motion model the
+footprint has at most $72\,4^e M$ points. The step allowance
+$S(48(t+1)+5)+7$ still suffices on this **larger** grid. A long
+matching saves the routing stages for four low bits. In elapsed
+time units let $C$ sum the movement clocks at these four scales.
+With $H_0$ the single-rail allowance [roundTime](../../FTQCLean/Machine/Transport/CatArray.lean)
+on that grid, the bound for elapsed time $H$ is
+
+$$
+H + (16 S - 6) C + 2 c_Z t_{\rm Raman}
+\le H_0 + 2(S+1)(t_{\rm Rydberg} + 2t_{\rm Raman}).
+$$
+
+The more precise identity in `time_account` is for the allowances.
+There are $80+9c_X+7c_Z$ unitary pulse slots and one detector. The
+number of atoms, the grid footprint and the number of clock slots
+are distinct resources.
+
+[Rail.Compiled.fixed_local_budget](../../FTQCLean/Machine/Transport/RailRates.lean)
+connects this schedule to the noisy device. Each move costs one
+residual slot plus its duration in slots. Each pulse is assigned one
+slot for its integrated error. There is also an
+entry slot at each stage and a slot on each side of the detector.
+Allow the following additive envelope for each cell.
+
+| Where | Residual strength per slot |
+| --- | ---: |
+| Long flight | $\gamma / 2^q$ |
+| Short motion, entry or detector | $\gamma / 2^q + \delta$ |
+| Unitary pulse | $\gamma / 2^q + \delta + \epsilon$ |
+
+A sufficient condition for the per-tag bound $\eta$ is
+
+$$
+\mathop{\rm tickScale}\gamma + \mathop{\rm localLimit}\delta
++ (80+9c_X+7c_Z)\epsilon \le \eta .
+$$
+
+Both constants are independent of $N$ for fixed machine parameters
+and column bounds. The [paired field](../../FTQCLean/Machine/Transport/RailPhases.lean)
+can vary arbitrarily in time, independently for each pair, at no cost
+in this inequality. Parked partners can also accumulate arbitrary
+single-qubit $Z$ phases. A scalar convention removes the phase
+of the fresh parked word on every branch. Fixed relative positions
+do **not** imply equal phases. Differential dephasing, including
+possible gradients along the row, is a residual error. Its permitted
+strength per long slot decreases with array size.
+
+### Bath dynamics conditioned on all pair excitations
+
+The matched-phase assumption can be expressed without a classical
+random field. For a computational word $x$ on the complete array,
+write $z(0)=1,z(1)=-1$. At the current pairing, associate one charge
+to each secondary atom $b$,
+
+$$
+q_b(x)=
+\begin{cases}
+z(x_b)+z(x_i) & b\text{ is paired with }i,\\
+z(x_b) & b\text{ is dormant}.
+\end{cases}
+$$
+
+During a long transfer slot allow the interaction
+
+$$
+|x\rangle\otimes|\xi\rangle
+\longmapsto |x\rangle\otimes V_{q(x)}|\xi\rangle .
+$$
+
+Each $V_q$ is an arbitrary unitary on the persistent bath. It can
+depend on the **entire** charge vector. The matrices for successive
+slots or different vectors need not commute. The model includes a
+bath storing information about leaked pairs, and phases from
+interactions between charges on different rows. It excludes a bath
+that can distinguish the two codewords of an intact pair, or that
+flips those codewords. Such perturbations still need to be charged.
+
+The [interpolation proof](../../FTQCLean/Machine/Transport/RailCollective.lean)
+uses the finite set of charge vectors realized by the register.
+Characters $\exp(i t\cdot q)$ separate any two distinct vectors. A
+product of normalized differences isolates each vector on this
+finite set. Thus every bath matrix element lies in the span of the
+old matched-phase controls, up to their scalar convention. The
+expansion is only a device for the support proof. We never sum
+coefficient norms.
+
+[Rail.Device.component](../../FTQCLean/Machine/Transport/RailDevice.lean)
+checks each term through the entire round, including a noisy
+post-detection return. The permitted responses are closed under
+linear combinations. The norm estimate instead uses unitarity of
+the physical interaction before expansion.
+[Rail.Compiled.expose](../../FTQCLean/Machine/Transport/RailRates.lean)
+puts these couplings at every long flight slot of the same schedule.
+The residual rates are definitionally unchanged. Hence this model
+has the same two trace-distance bounds and no bath-dimension
+penalty. The bath is finite, initially independent of the protected
+state and may persist across all rounds.
+
+### Canceling spatial gradients during motion
+
+A pair removes the constant part of a longitudinal field. Four
+atoms can also remove a slope. Put the primary at zero and three
+partners at offsets $a,b,a+b$ with fresh bits $1,1,0$. CNOTs from
+the primary prepare $|0110\rangle$ or $|1001\rangle$. For either
+word the accumulated phase vanishes whenever
+
+$$
+f(0)-f(a)-f(b)+f(a+b)=0.
+$$
+
+Here $f$ is the angle in $\exp(i f Z)$ on this line of the array.
+A different affine function works at every slot and on every row.
+There is no cancellation requirement between the two directions of
+a move. Rotation pulses, close approaches and state preparation
+still count in full.
+
+The [general construction](../../FTQCLean/Machine/Transport/RailStencil.lean)
+uses $m$ partners per reuse class. For a primary with reuse class
+$i$, its active partners have positive integer seats $d_{ib}$ and
+fresh bits $w_b$. A stencil of order $k$ satisfies
+
+$$
+p(x)+\sum_{b=1}^m (-1)^{w_b} p(x+\delta d_{ib})=0
+$$
+
+for every real polynomial of degree below $k$. All seats of a given
+primary, including seats in **different** reuse classes, must be
+distinct. This keeps the noise accounting for dormant atoms intact.
+The actual horizontal offsets are $3d_{ib}$ in the machine units.
+`Stencil.trajectory` proves the offsets of every atom in each
+intermediate configuration of both long legs, including readout.
+`Stencil.polynomial` applies to those coordinates. The physical
+input is a bound or a model for the integrated angles on each slot.
+A sequence of configurations alone does not determine this input.
+
+[Stack.shield](../../FTQCLean/Machine/Transport/RailStack.lean)
+fans out to one secondary per primary per matching, then uncomputes
+after the trip. Each partner stores either a copy of the primary bit
+or its complement. All primary CZs and the primary detector commute
+with this change of basis. The more general charge of an active
+partner $b$ of a primary $a$ is
+
+$$
+z(x_b)-(-1)^{w_b}z(x_a).
+$$
+
+This vanishes on either encoded word. The charge of a parked
+partner remains $z(x_b)$. `Stack.response` allows arbitrary coherent
+bath unitaries conditioned on all these observables, even following
+a fault. Matched scalar rotations are the special case in which
+the angle on $a$ is minus the signed sum of the partner angles.
+Only the residual angle on the primary has to be charged.
+`Stencil.evolution` proves this identity on the entire Hilbert space.
+
+[Stencil.realize](../../FTQCLean/Machine/Transport/RailStencil.lean)
+uses the same decoder tags as the pair construction, so the
+combinatorial factor stays at $8W$ for the seven comparisons.
+If $B$ is the width in seats, set $d=\max(2,\lceil\log_2 B\rceil)$
+and use the preceding footprint formula with this value of $d$.
+Write $H=2(s+2+c_X)+2$, $S=s+2+c_X+c_Z$ and $U=(|J|+|K|)W$.
+The physical costs of this variant include
+
+| Resource | Count or upper bound |
+| --- | ---: |
+| Atoms | $N + m[\,|Q|+(3s+5)U\,]$ |
+| Unitary pulses | $H+(6m+1)S+6m$ |
+| Detector pulses | $1$ |
+| Extra local CNOT matchings over a single partner | $2(S+1)(m-1)$ |
+
+Each additional local matching costs at most $4d+8$ operations
+and `pairTime` in [RailCompiler](../../FTQCLean/Machine/Transport/RailCompiler.lean).
+The comparison is on a grid of the **same** side length. Widening
+the rows can increase the required side length. The [time and
+step bounds](../../FTQCLean/Machine/Transport/RailScale.lean)
+give linear footprint and elapsed time $O(N^{1/(2e)})$ for fixed
+stencil, machine and column bounds. The local noise allowance is
+independent of $N$ under the same restrictions. It can depend
+substantially on the stencil.
+
+### Two all-order choices of seats
+
+* [Mixed differences](../../FTQCLean/Machine/Transport/RailMoments.lean)
+  give an explicit small-order design with $2^k$ active atoms. Put
+  $n=s+3$ and take all nonempty subset sums of
+  $2^j+(2^k-1)i$ for $0\le j<k$, $0\le i<n$. The fresh bit is
+  the parity of the subset size. Reducing the seat minus one
+  modulo $2^k-1$ identifies the subset, after which the class is
+  determined. The width including the primary is
+  $1+(2^k-1)(1+k(n-1))$. With $s=6$ it is 10 for a pair and
+  52 for four atoms. The latter case gives $a=1+3i,b=2+3i$
+  in seats in the four-atom example.
+* [Separated moments](../../FTQCLean/ForMathlib/Combinatorics/SeparatedMoments.lean)
+  and [Stencil.sparse](../../FTQCLean/Machine/Transport/RailStencil.lean)
+  give a shorter asymptotic alternative. For fixed $n$ the number of
+  active atoms is $O(k^2\log k)$ and the width is $k^{2+o(1)}$.
+  This is a finite existence proof. The search can be very large,
+  and the constants in this bound make it unsuitable for small $k$.
+
+For the second construction put $c=\lceil\log_2 n\rceil$,
+$L=\lceil\log_2 k\rceil$, $r=\max(c,4+\lfloor\sqrt{2L}\rfloor)$,
+and $\ell=(c+r)(r+2)$. The proven width is $n2^\ell$ with at most
+$(\ell+2)k^2$ active atoms. Here is why a single set suffices for
+**all** classes, including when the primary position is only
+determined at the end of the search.
+
+1. Choose $N_0=(\ell k+1)k+1$ integers below $2^\ell$ on one
+   digit sphere in dimension $r+2$. Digits are below $2^r$ and
+   the base is $n2^r$. The sphere has enough points by
+   `SeparatedMoments.capacity` and the sum-of-squares pigeonhole
+   bound in Mathlib. No two distinct points can have a weighted
+   average on that sphere with positive integer weights summing
+   to at most $n$. The weighted sums have no carries, and equality
+   of squared norms forces the two vectors to coincide.
+2. Two distinct subsets have the same first $k$ power sums,
+   including the zeroth. Each sum fits in $\ell k+1$ bits. Remove
+   their intersection, assign opposite signs and choose the
+   smallest remaining element $a$ to have positive sign. Translation
+   by $-a$ preserves every moment identity.
+3. Use seats $(i+1)(x-a)$ for all other surviving points $x$.
+   Any collision for two different classes would express a point
+   as a forbidden weighted average of $a$ and another point.
+   This proves the required separation, and dilation preserves
+   the moment identities as well.
+
+The individual ingredients are classical. The height-one polynomial
+and equal-sums formulation, including the Bloch–Pólya upper bound,
+appears in [Borwein and Mossinghoff, pp. 1–2](https://www.cecm.sfu.ca/~pborwein/PAPERS/P153.pdf).
+See [Shapira, Theorem 1](https://www.math.tau.ac.il/~asafico/behrend.pdf#page=2)
+for weighted versions of [Behrend's argument](https://pmc.ncbi.nlm.nih.gov/articles/instance/1078964/pdf/pnas01693-0039.pdf).
+[Sekatski, Wölk and Dür](https://arxiv.org/pdf/1905.06765#page=6)
+use orthogonality to spatial Taylor modes in quantum sensing.
+Here the canceled modes protect a temporary encoding during a
+fault-tolerant measurement circuit. No priority or optimality
+claim is intended.
+
+### Residual phase of a smooth spatial profile
+
+For any order-$k$ pattern let $B$ count seats and put
+$R=3(B-1)/2$ in the machine's length units. Suppose the integrated
+angle on an individual row is the restriction of a $C^k$ function
+$f$ with $|f^{(k)}|\le D_k$. The absolute error angle on the
+primary at each long slot is bounded by
+
+$$
+\varepsilon_{\rm row}
+\le D_k\,\frac{(m+1)R^k}{k!}.
+$$
+
+[Stencil.smooth](../../FTQCLean/Machine/Transport/RailGradient.lean)
+uses a common Taylor polynomial at the midpoint for the whole row.
+The signed terms of lower order cancel. For the explicit subset
+sums, [Stencil.mixed](../../FTQCLean/Machine/Transport/RailGradient.lean)
+gives a second bound
+
+$$
+\varepsilon_{\rm row}
+\le D_k\,3^k\prod_{j=0}^{k-1}\big(2^j+(2^k-1)i\big).
+$$
+
+These statements apply to arbitrary translated rows on both
+directions of each long motion. The short local work does not
+satisfy the same geometry. Its errors have their own budget.
+
 ## Scope and prior work
 
+* [Kempe, Bacon, Lidar and Whaley, §§II and VI](https://arxiv.org/pdf/quant-ph/0004064)
+  develop decoherence-free subspaces for collective noise, including
+  the fixed-excitation construction. [Xue and Xiao, p. 2](https://arxiv.org/pdf/quant-ph/0607175#page=2)
+  explicitly analyze spatially correlated dephasing of optically
+  transported neutral atoms in a cavity gate proposal. Our use of
+  these symmetries is confined to the long flights. The charged
+  operations may leave the protected subspace and the physical
+  channel proof allows arbitrary correlations through the common bath
+  under the stated charge and support conditions.
+* [Ouyang](https://arxiv.org/abs/2010.00538) studies concatenation
+  with a dual-rail code and fault tolerance under collective rotations.
+  [Lai, Liou and Ouyang](https://arxiv.org/abs/2507.10395) develop
+  constant-excitation gates and modified Shor and Steane extraction,
+  including simulations for a distance-three code. Here the encoding
+  is temporary, protects diagonal trips and is interleaved with a
+  specific all-width matching circuit. The repeated-round estimate
+  includes coherent errors on the encoders and the occupied and
+  dormant partner atoms. The dual-rail cancellation itself is standard.
 * [Gottesman, Theorem 3](https://arxiv.org/abs/1310.2984) provides the
   connected-component argument for repeated noisy extraction. Here an
   entire private flag record stays inside its gadget. A gadget can have
