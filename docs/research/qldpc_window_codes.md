@@ -427,11 +427,43 @@ phase in a full basis is thus hidden simultaneously (`Layout.hides`,
 The channel is a correlated mixture of physical phase errors. We make
 no independent-noise claim.
 
+### A transformation for all large check widths
+
+Fix a common bound $u>0$ on both row and column weights in both
+bases of an arbitrary CSS code. Fix $c>1$. Then there are constants
+$M,K$ such that for every sufficiently large $w$ one can choose
+$2b\le w$ and $1\le n\le K\log_2 w$, uniformly over all outer codes
+of width $u$, so that the linked code has
+
+* all four row and column bounds at most $w$,
+* length $N n b^M$, the original $k$ logical qubits, and distances
+  $b^M d_X,n d_Z$,
+* one local stochastic phase law at rate $c/w^2$ with all phases
+  hidden and exact optimal quantum recovery fidelity $2^{-k}$.
+
+See [`WindowCompiler.lean`](../../FTQCLean/FT/Decoding/WindowCompiler.lean),
+`WindowCode.Linked.eventually_transfer`, `Transfer`, `wire_card` and
+`Hidden.attained`. At fixed $w$ the size multiplier is independent of
+length. Thus, for example, an asymptotically good outer CSS family
+would retain positive rate and linear distance, with new constants
+depending on $w$. This implication takes the outer family as input.
+
+Choose an integer $D$ and a real $a>1$ such that $a(D+1)^2\le cD^2$.
+Choose $m\ge4$ so $a^m\ge4Dm$. For every large $w$ take
+$\kappa=\lfloor\log_2(w/(2D))\rfloor$ and
+$h=\lfloor w/2^{\kappa+1}\rfloor$. Then $D\le h<2D$ and
+$2b/w\ge D/(D+1)$. At $p=c/w^2$ this gives $(2b)^2p\ge a$, so
+$\binom{2m}{m}\ge4^m/m$ suffices for the budget above. Here
+$L=2m$, $r=u$ and $q=u(u-1)+1$ are fixed. The only phase bound
+that grows with $w$ is the lifted row weight $un=O(\log w)$.
+The overhead is polynomial in $w$, but both the degree and the
+minimum width for the guarantee can be very large.
+
 ## Verification
 
 ```sh
 lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
-lake build FTQCLean.FT.Decoding.WindowChannel
+lake build FTQCLean.FT.Decoding.WindowCompiler
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
