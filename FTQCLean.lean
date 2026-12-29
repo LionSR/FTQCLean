@@ -1424,6 +1424,9 @@ import FTQCLean.Stabilizer.LogicalFlags
 import FTQCLean.Stabilizer.BarrierShell
 import FTQCLean.Stabilizer.CheckComponents
 import FTQCLean.Stabilizer.ClusterConfinement
+import FTQCLean.Stabilizer.CSSConfinement
+import FTQCLean.Stabilizer.HGPConfinement
+import FTQCLean.Stabilizer.SingleShotConfinement
 import FTQCLean.Stabilizer.LeaderStep
 import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Stabilizer.ClusterScore
