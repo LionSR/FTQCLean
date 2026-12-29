@@ -1485,7 +1485,9 @@ import FTQCLean.FT.Assumptions.DephasingStorageQudit
 import FTQCLean.FT.Assumptions.UnitalQubitClassification
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.ForMathlib.Algebra.EndpointInterpolation
+import FTQCLean.ForMathlib.Algebra.NodalDerivative
 import FTQCLean.ForMathlib.Algebra.SpacedNodes
+import FTQCLean.ForMathlib.Algebra.QuadraticNodes
 import FTQCLean.ForMathlib.Algebra.GridExtrapolation
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
