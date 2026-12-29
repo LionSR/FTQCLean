@@ -1939,6 +1939,8 @@ import FTQCLean.Stabilizer.SilentGrid
 import FTQCLean.Stabilizer.SilentConverse
 import FTQCLean.Stabilizer.SilentSizing
 import FTQCLean.Stabilizer.SilentScaling
+import FTQCLean.Stabilizer.SilentPacking
+import FTQCLean.Stabilizer.SilentMillion
 import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
 import FTQCLean.Stabilizer.DistanceFourLog

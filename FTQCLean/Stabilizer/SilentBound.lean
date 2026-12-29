@@ -25,7 +25,8 @@ namespace StabCode
 
 variable {ι κ α : Type*} [Fintype ι] {S : StabCode ι} {M : κ → Pauli ι}
 
-private theorem collision_forced [DecidableEq ι] (hd : S.DistGE 3)
+/-- An off-site collision on a free restriction forces the corresponding physical pair. -/
+theorem collision_forced [DecidableEq ι] (hd : S.DistGE 3)
     (hm : S.IsGeneratedBy M) (f : α ↪ ι)
     (hf : ∀ v ∈ S.hat, (↑v.support : Set ι) ⊆ Set.range f → v = 0) :
     let g := fun j => comap f (M j).toSymp

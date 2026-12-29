@@ -73,6 +73,50 @@ theorem paired (s : ℕ) :
       ring)
   exact ⟨_, _, _, (full_two.power (Fin (s + 1))).restrict e.injective⟩
 
+private def x3 (v : F2 × F2 × F2) : Fin 3 → F2 := ![v.1, v.2.1, v.2.2]
+
+private def y3 (v : F2 × F2 × F2) : Fin 3 → F2 := ![v.2.1, v.2.2, v.1 + v.2.1]
+
+private theorem full_three : Triangles x3 y3 (x3 + y3) := by
+  refine ⟨fun _ => rfl, ?_, ?_, ?_⟩
+  · change ∀ u v, x3 u = x3 v → u = v
+    decide +kernel
+  · change ∀ u v, y3 u = y3 v → u = v
+    decide +kernel
+  change ∀ u v, (x3 + y3) u = (x3 + y3) v → u = v
+  decide +kernel
+
+private theorem change_size [Fintype A] [Fintype ρ] {n : ℕ}
+    (h : Triangles x y z) (ha : Fintype.card A = 2 ^ (n + 2))
+    (hr : Fintype.card ρ = n + 2) :
+    ∃ x y z : Fin (2 ^ (n + 1)) × Bool → Fin (n + 2) → F2, Triangles x y z := by
+  let e : Fin (2 ^ (n + 1)) × Bool ≃ A :=
+    Fintype.equivOfCardEq (by simp only [Fintype.card_prod, Fintype.card_fin,
+      Fintype.card_bool, ha, pow_succ])
+  let f := (Fintype.equivFinOfCardEq hr).symm
+  have hi : Injective fun v : ρ → F2 => v ∘ f :=
+    fun _ _ he => funext fun i => by
+      obtain ⟨j, rfl⟩ := f.surjective i
+      exact congrFun he j
+  exact ⟨fun i => x (e i) ∘ f, fun i => y (e i) ∘ f, fun i => z (e i) ∘ f,
+    fun i => funext fun j => congrFun (h.add (e i)) (f j),
+    hi.comp (h.left.comp e.injective), hi.comp (h.right.comp e.injective),
+    hi.comp (h.output.comp e.injective)⟩
+
+/-- Use any number of local bits at least two, with no
+rounding loss for an odd address length. -/
+theorem paired_bits (n : ℕ) :
+    ∃ x y z : Fin (2 ^ (n + 1)) × Bool → Fin (n + 2) → F2, Triangles x y z := by
+  have he (t : ℕ) : Fintype.card (Fin t → F2 × F2) = 2 ^ (2 * t) := by
+    rw [pow_mul]
+    simp [F2, ZMod.card]
+  rcases Nat.even_or_odd n with ⟨t, rfl⟩ | ⟨t, rfl⟩
+  · exact (full_two.power (Fin (t + 1))).change_size (by
+      rw [he, show 2 * (t + 1) = t + t + 2 by omega]) (by simp; omega)
+  refine ((full_two.power (Fin t)).prod full_three).change_size ?_ (by simp; omega)
+  rw [Fintype.card_prod, he, show 2 * t + 1 + 2 = 2 * t + 3 by omega, pow_add]
+  simp [F2, ZMod.card]
+
 end Triangles
 
 end F2
