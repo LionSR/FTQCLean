@@ -1082,6 +1082,7 @@ import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.SharpExponent
 import FTQCLean.FT.Counting.BlockPeierls
 import FTQCLean.FT.Decoding.GadgetRecords
+import FTQCLean.FT.Decoding.PairedRecords
 import FTQCLean.FT.PermutationSyndrome
 import FTQCLean.FT.PermutationReadout
 import FTQCLean.FT.PermutationKraus

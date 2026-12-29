@@ -188,6 +188,42 @@ theorem degree_links {M : Matrix D I F2} [DecidableRel (links M).Adj] {r c : ℕ
     (i : I) : #((links M).neighborFinset i) ≤ (r - 1) * c :=
   (⟨M, 0⟩ : DistProblem D Empty I).degree_adjGraph_le hrow hcol i
 
+omit [Fintype I] [Fintype D] in
+theorem logical_clean (i : I) (a b : A i)
+    (h : R.faults i a = ∅) (h' : R.faults i b = ∅) : R.logical i a + R.logical i b = 0 := by
+  obtain ⟨e, hw, -, he⟩ := R.reduce i a b
+  have he0 : e = 0 := hammingNorm_eq_zero.mp (by simpa [h, h'] using hw)
+  exact he.symm.trans (by rw [he0, mulVec_zero])
+
+/-- A detector cannot see a difference on both sides of a cut with a
+clean external boundary. This works for any superset of the active sites. -/
+theorem detector_sum_zero {M : Matrix D I F2} (hm : R.Local M)
+    {x y : ∀ i, A i} (he : R.record x = R.record y) (C : Finset I)
+    (hclosed : ∀ i ∈ C, ∀ j ∉ C, (links M).Adj i j →
+      R.faults j (x j) = ∅ ∧ R.faults j (y j) = ∅) :
+    ∑ i ∈ C, (R.detect i (x i) + R.detect i (y i)) = 0 := by
+  classical
+  let a (i : I) := R.detect i (x i) + R.detect i (y i)
+  have ha : ∑ i, a i = 0 := by
+    unfold a
+    rw [sum_add_distrib, F2.vec_add_eq_zero_iff]
+    exact he
+  change ∑ i ∈ C, a i = 0
+  funext j
+  rw [Finset.sum_apply, Pi.zero_apply]
+  by_cases hhit : ∃ i ∈ C, a i j ≠ 0
+  · obtain ⟨i, hi, hij⟩ := hhit
+    have hm' (k : I) (h : a k j ≠ 0) : M j k ≠ 0 := by
+      intro h0
+      apply h
+      simp only [a, Pi.add_apply, hm k _ (y k) j h0, F2.add_self]
+    have hopen (k : I) (_ : k ∈ univ) (hk : k ∉ C) : a k j = 0 := by
+      by_contra hkj
+      have hh := hclosed i hi k hk ⟨fun h => hk (h ▸ hi), j, hm' i hij, hm' k hkj⟩
+      exact hkj (by simp only [a, Pi.add_apply, R.clean k _ _ hh.1 hh.2, F2.add_self])
+    rw [sum_subset (subset_univ C) hopen, ← Finset.sum_apply, ha, Pi.zero_apply]
+  · exact sum_eq_zero fun i hi => not_not.mp fun h => hhit ⟨i, hi, h⟩
+
 /-- **A failure witnesses a connected concentration of physical faults.**
 No probability law on the private or shared records is used. -/
 theorem witness {M : Matrix D I F2} (hm : R.Local M)
@@ -197,46 +233,20 @@ theorem witness {M : Matrix D I F2} (hm : R.Local M)
   obtain ⟨x, y, hx, hy, he, hl⟩ := hfail
   let U (i : I) := R.faults i (x i) ∪ R.faults i (y i)
   let S := univ.filter fun i => 0 < #(U i)
-  let a (i : I) := R.detect i (x i) + R.detect i (y i)
   let b (i : I) := R.logical i (x i) + R.logical i (y i)
-  have hout (i : I) (hi : i ∉ S) : a i = 0 ∧ b i = 0 := by
+  have hout (i : I) (hi : i ∉ S) : R.faults i (x i) = ∅ ∧ R.faults i (y i) = ∅ := by
     have hu : U i = ∅ := card_eq_zero.mp (by simpa [S] using hi)
-    have h1 : R.faults i (x i) = ∅ := subset_empty.mp (hu ▸ subset_union_left :
-      R.faults i (x i) ⊆ ∅)
-    have h2 : R.faults i (y i) = ∅ := subset_empty.mp (hu ▸ subset_union_right :
-      R.faults i (y i) ⊆ ∅)
-    obtain ⟨e, hw, -, he'⟩ := R.reduce i (x i) (y i)
-    have he0 : e = 0 := hammingNorm_eq_zero.mp (by simpa [h1, h2] using hw)
-    exact ⟨F2.vec_add_eq_zero_iff.mpr (R.clean i _ _ h1 h2),
-      he'.symm.trans (by rw [he0, mulVec_zero])⟩
+    exact ⟨subset_empty.mp (hu ▸ subset_union_left : R.faults i (x i) ⊆ ∅),
+      subset_empty.mp (hu ▸ subset_union_right : R.faults i (y i) ⊆ ∅)⟩
   have hb : ∑ i ∈ S, b i ≠ 0 := by
-    rw [sum_subset (subset_univ S) (fun i _ hi => (hout i hi).2)]
-    unfold b
+    rw [sum_subset (subset_univ S) (fun i _ hi =>
+      R.logical_clean i _ _ (hout i hi).1 (hout i hi).2)]
     rw [sum_add_distrib, Ne, F2.vec_add_eq_zero_iff]
     exact hl
   obtain ⟨C, hCS, hC, hiso, hbC⟩ :=
     (links M).exists_isolated_connected_sum_ne_zero S b hb
-  have ha : ∑ i, a i = 0 := by
-    unfold a
-    rw [sum_add_distrib, F2.vec_add_eq_zero_iff]
-    exact he
-  have haC : ∑ i ∈ C, a i = 0 := by
-    funext j
-    rw [Finset.sum_apply, Pi.zero_apply]
-    by_cases hhit : ∃ i ∈ C, a i j ≠ 0
-    · obtain ⟨i, hi, hij⟩ := hhit
-      have hm' (k : I) (h : a k j ≠ 0) : M j k ≠ 0 := by
-        intro h0
-        apply h
-        simp only [a, Pi.add_apply, hm k _ (y k) j h0, F2.add_self]
-      have hopen (k : I) (_ : k ∈ univ) (hk : k ∉ C) : a k j = 0 := by
-        by_cases hs : k ∈ S
-        · by_contra hkj
-          exact hiso i hi k (mem_sdiff.mpr ⟨hs, hk⟩)
-            ⟨fun h => hk (h ▸ hi), j, hm' i hij, hm' k hkj⟩
-        · rw [(hout k hs).1, Pi.zero_apply]
-      rw [sum_subset (subset_univ C) hopen, ← Finset.sum_apply, ha, Pi.zero_apply]
-    · exact sum_eq_zero fun i hi => not_not.mp fun h => hhit ⟨i, hi, h⟩
+  have haC := R.detector_sum_zero hm he C (fun i hi j hj hadj =>
+    hout j fun hs => hiso i hi j (mem_sdiff.mpr ⟨hs,hj⟩) hadj)
   have hc : 1 ≤ #C := by
     apply card_pos.mpr
     by_contra h
