@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.DiagonalConverse
 import QICLean.Analysis.FunctionalCalculus.SpectralQuadraticForm
 
 /-!
@@ -237,18 +237,10 @@ theorem LogicalDimensionGE.exists_basisMass_ge (h : Q.LogicalDimensionGE L K)
         (star_projMatrix_mulVec_dotProduct Q (U.col x) v).symm
     unfold H
     rw [star_dotProduct_projMatrix_mul_mul_mulVec, Q.projMatrix_mulVec_of_mem hv,
-      ← mulVec_mulVec, ← mulVec_mulVec, star_dotProduct_mulVec]
-    have he' : (star u ⬝ᵥ (diagonal (fun y => (f y : ℂ)) *ᵥ u)).re =
-        ∑ y, Complex.normSq (u y) * f y := by
-      rw [dotProduct, Complex.re_sum]
-      refine sum_congr rfl fun y _ => ?_
-      rw [mulVec_diagonal, Pi.star_apply, mul_left_comm, Complex.star_def,
-        ← Complex.normSq_eq_conj_mul_self, Complex.mul_re]
-      simp [mul_comm]
-    rw [he']
-    refine le_trans ?_ (single_le_sum (f := fun y => Complex.normSq (u y) * f y)
-      (fun y _ => mul_nonneg (Complex.normSq_nonneg _) (hf y)) (mem_univ x))
-    rw [hx, mul_one, he, ← hn, Complex.normSq_apply]
+      re_dotProduct_diagonal]
+    refine le_trans ?_ (single_le_sum (f := fun y => ‖u y‖ ^ 2 * f y)
+      (fun y _ => mul_nonneg (sq_nonneg _) (hf y)) (mem_univ x))
+    rw [hx, mul_one, he, ← hn, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
     exact le_add_of_nonneg_right (mul_self_nonneg _)
   obtain ⟨i, _, hi⟩ := exists_max_image univ hh.eigenvalues ⟨x, mem_univ _⟩
   have hhigh := hh.mul_re_dotProduct_le_of_eigenvalues 1 (hh.eigenvalues i)

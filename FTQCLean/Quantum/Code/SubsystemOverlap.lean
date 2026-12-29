@@ -30,14 +30,15 @@ namespace QCode
 variable {ι X κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
     {U : Matrix (ι → X) (ι → X) ℂ}
 
-private def exceptions (A : Finset ι) (x : ι → X) (b : ℕ) : Finset (ι → X) :=
+/-- Hamming ball on the active input sites with the remaining sites fixed. -/
+def pinnedBall (A : Finset ι) (x : ι → X) (b : ℕ) : Finset (ι → X) :=
   univ.filter fun y => (∀ i ∈ Aᶜ, y i = x i) ∧
     hammingDist (fun i : ↥A => x i) (fun i : ↥A => y i) ≤ b
 
-private theorem card_exceptions_le (A : Finset ι) (x : ι → X) (b : ℕ) :
-    (exceptions A x b).card ≤ hammingBallCard (Fintype.card X) A.card b := by
+theorem card_pinnedBall_le (A : Finset ι) (x : ι → X) (b : ℕ) :
+    (pinnedBall A x b).card ≤ hammingBallCard (Fintype.card X) A.card b := by
   let f (y : ι → X) (i : ↥A) := y i
-  have hinj : Set.InjOn f (exceptions A x b) := by
+  have hinj : Set.InjOn f (pinnedBall A x b) := by
     intro y hy z hz he
     funext i
     by_cases hi : i ∈ A
@@ -51,14 +52,14 @@ private theorem card_exceptions_le (A : Finset ι) (x : ι → X) (b : ℕ) :
 private theorem weighted_input_bound (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X)
     (A : Finset ι) (w : Finset ι → ℝ) (r b : ℕ)
     (hw : ∀ T ⊆ A, b < A.card - T.card → 2 ^ r * (∑ I ∈ T.powerset, w I) ≤ 1)
-    (v : (ι → X) → ℂ) (hv : ∀ y ∈ exceptions A x b, (Uᴴ *ᵥ v) y = 0) :
+    (v : (ι → X) → ℂ) (hv : ∀ y ∈ pinnedBall A x b, (Uᴴ *ᵥ v) y = 0) :
     2 ^ r * (∑ I ∈ A.powerset, w I * (inputTests hU x).mass v (I ∪ Aᶜ)) ≤
       ‖WithLp.toLp 2 v‖ ^ 2 := by
   rw [← (inputTests hU x).mass_empty v]
   simp_rw [inputTests_mass, Finset.mul_sum]
   rw [sum_comm]
   refine sum_le_sum fun y _ => ?_
-  by_cases hy : y ∈ exceptions A x b
+  by_cases hy : y ∈ pinnedBall A x b
   · simp [hv y hy]
   by_cases ho : ∀ i ∈ Aᶜ, y i = x i
   · let T := A.filter fun i => y i = x i
@@ -110,12 +111,12 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
   obtain ⟨u, hu⟩ := exists_compatible_sampling V R N (by omega) hiN hn
     (fun i j hij => ⟨fun a => (hsep i j hij a).imp (· x) (· x),
       fun a => (hsep i j hij a).symm.imp (· x) (· x)⟩)
-  let Y := exceptions V x b
+  let Y := pinnedBall V x b
   let T := Uᴴ.submatrix (fun y : ↥Y => y.val) id
   have ht : T.rank < K := by
     refine lt_of_le_of_lt (rank_le_card_height T) ?_
     rw [Fintype.card_coe]
-    refine (card_exceptions_le V x b).trans_lt ?_
+    refine (card_pinnedBall_le V x b).trans_lt ?_
     exact (LinearCode.hammingBallCard_mono_length _ _
       (le_min (card_le_univ _) hv)).trans_lt hvol
   have hm : ∀ v ∈ Q, 2 ^ r * P.mass v univ ≤ ‖WithLp.toLp 2 v‖ ^ 2 := by

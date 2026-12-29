@@ -24,11 +24,12 @@ namespace QCode
 
 variable {ι X κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
 
-private def basisProjector (x : ι → X) (S : Finset ι) : Matrix (ι → X) (ι → X) ℂ :=
+/-- Projection onto register words agreeing with the specified word on a region. -/
+def basisProjector (x : ι → X) (S : Finset ι) : Matrix (ι → X) (ι → X) ℂ :=
   diagonal fun y => if ∀ i ∈ S, y i = x i then 1 else 0
 
 omit [Fintype X] in
-private theorem basisProjector_supported (x : ι → X) (S : Finset ι) :
+theorem basisProjector_supported (x : ι → X) (S : Finset ι) :
     (basisProjector x S).IsSupportedOn S := by
   constructor
   · rintro y z ⟨i, _, hi⟩
@@ -133,20 +134,25 @@ theorem norm_prepared (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X) :
   rw [he]
   simp [v, PiLp.norm_single]
 
-private theorem commute_inputTests (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X)
-    (A : Matrix (ι → X) (ι → X) ℂ) (i : ι) (hi : i ∉ (Uᴴ * A * U).opSupport) :
-    Commute A ((inputTests hU x).joint {i}) := by
-  have hc := (isSupportedOn_opSupport (Uᴴ * A * U)).commute_of_disjoint
-    (basisProjector_supported x {i}) (by simpa)
+/-- A test on the input commutes with all output observables whose
+backward support is disjoint from its support. -/
+theorem commute_conjugate (hU : U ∈ unitaryGroup (ι → X) ℂ)
+    {A E : Matrix (ι → X) (ι → X) ℂ} (hc : Commute (Uᴴ * A * U) E) :
+    Commute A (U * E * Uᴴ) := by
   have hu : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
-  let E := basisProjector x {i}
   change A * (U * E * Uᴴ) = U * E * Uᴴ * A
   calc
     _ = U * (Uᴴ * A * U * E) * Uᴴ := by
       simp only [Matrix.mul_assoc]
       rw [← Matrix.mul_assoc U Uᴴ, hu, Matrix.one_mul]
-    _ = U * (E * (Uᴴ * A * U)) * Uᴴ := by rw [hc]
+    _ = U * (E * (Uᴴ * A * U)) * Uᴴ := by rw [hc.eq]
     _ = _ := by simp only [Matrix.mul_assoc, hu, Matrix.mul_one]
+
+private theorem commute_inputTests (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X)
+    (A : Matrix (ι → X) (ι → X) ℂ) (i : ι) (hi : i ∉ (Uᴴ * A * U).opSupport) :
+    Commute A ((inputTests hU x).joint {i}) :=
+  commute_conjugate hU ((isSupportedOn_opSupport (Uᴴ * A * U)).commute_of_disjoint
+    (basisProjector_supported x {i}) (by simpa))
 
 /-- A preparation spreads any operator by at most `s` sites per site forward
 and by at most `t` sites per site backward. -/

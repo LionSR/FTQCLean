@@ -1007,6 +1007,7 @@ import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
+import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Coding.KraftConverse
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
@@ -1149,6 +1150,7 @@ import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.DiagonalConverse
 import FTQCLean.Quantum.Code.LogicalSpectrum
 import FTQCLean.Quantum.Code.LogicalTests
 import FTQCLean.Quantum.Code.Singleton
@@ -1157,7 +1159,9 @@ import FTQCLean.Quantum.Code.OverlapDimension
 import FTQCLean.Quantum.Code.MatchingCode
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
+import FTQCLean.Quantum.Code.HammingFilter
 import FTQCLean.Quantum.Code.ConditionalOverlap
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Code.Workspace
