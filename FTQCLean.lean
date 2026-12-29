@@ -2020,6 +2020,10 @@ import FTQCLean.Stabilizer.PasteColumns
 import FTQCLean.Stabilizer.ShortSpreads
 import FTQCLean.Stabilizer.SingleHoles
 import FTQCLean.Stabilizer.SevenSpreads
+import FTQCLean.Stabilizer.SpreadPasting
+import FTQCLean.Stabilizer.SingleExact
+import FTQCLean.Stabilizer.SinglePurity
+import FTQCLean.Stabilizer.SingleSize
 import FTQCLean.Stabilizer.PackedColumns
 import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
