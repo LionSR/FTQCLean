@@ -229,6 +229,76 @@ $f^{4r}\ge1/2$. The Lean results are `Mixed.Budget.target`,
 `Mixed.Budget.uniform`, `LocalChannel.MixedNoise.recovery` and
 `LocalChannel.MixedNoise.diamond` in `SyndromeTransfer`.
 
+### An exact Kraus split with separate energy bounds
+
+Here is a dimension-independent channel lemma useful for distinguishing
+stochastic and coherent faults. For one trace-preserving channel $\Phi$ on
+a finite register let $\delta$ bound its half-diamond distance to the
+identity and $\epsilon<1$ bound its worst-input entanglement infidelity.
+Take the minimizing state $\rho$ of the center argument above and write
+$$
+ c_j=\operatorname{tr}(\rho K_j),\quad f=\sum_j |c_j|^2,\quad
+ B=\sum_j \overline{c_j}K_j,\qquad H=B/f .
+$$
+We have $1-\epsilon\le f\le1$. Split each Kraus operator into two branches,
+with a distinct environment flag for each,
+$$
+ G_j=c_j H,\qquad J_j=K_j-c_j H.
+$$
+The cross terms vanish by $\sum_j\overline{c_j}J_j=0$. This construction
+preserves the channel, trace preservation and the entire centered residual.
+The inequalities from `KrausCenter.exists_principal` are
+$$
+ \begin{aligned}
+ \sum_j J_j^\dagger J_j+\sum_j(G_j-c_j I)^\dagger(G_j-c_j I)&\preceq\epsilon I,\\
+ \sum_j(G_j-c_j I)^\dagger(G_j-c_j I)&\preceq
+ \min\left\{\epsilon,\frac{(2\delta+\epsilon)^2}{1-\epsilon}\right\} I.
+ \end{aligned}
+$$
+The second left-hand side equals $(B-fI)^\dagger(B-fI)/f$.
+For the key estimate (`average_le`) purify $\rho$ as $u$ and an arbitrary
+test state as $v$. Apply $(\Phi-t\,\mathrm{id})\otimes\mathrm{id}$ to
+$|v\rangle\langle u|$ and multiply the result on the right by $u$.
+The output vector is $((B-tI)\otimes I)v$. The dyad has trace norm one.
+This bounds $\|B-tI\|_\infty$ by $\|\Phi-t\,\mathrm{id}\|_\diamond$.
+Use $t=f$ and the triangle inequality. The proof applies in the original
+Kraus representation, even if $K_j$ acts on a small part of a much larger
+register.
+
+[Gottesman, Lemma 1.3](https://www.cs.umd.edu/~dgottesm/QECCbook-2024.pdf)
+and the library's `IndependentNoise.exists_kraus_near_id` bound a leading
+operator and a **sum of squared operator norms** for the other operators.
+Here the complementary cost uses the **operator norm of the sum**
+$\sum_j J_j^\dagger J_j$. Keeping the whole positive operator permits
+a different dimension dependence. The branch $G$ has Kraus rank at most
+one. Its direction is fixed by $\rho$ and need not be the leading Choi
+eigenvector of [Carignan-Dugas et al., Definition 2](https://arxiv.org/abs/1904.08897).
+Both branches remain in the channel.
+
+### Resampling supports with marks
+
+`Gibbs.Frozen.target` gives a second transfer criterion independent of
+the size of the local label alphabet. Each trajectory can mark a set of
+active locations $Z$ in its environment. Every nonzero path in that
+trajectory must contain $Z$. Freeze those support bits. In each refined
+syndrome fiber give every feasible **support** $E$ weight $x^{|E|}$,
+shared equally between its labels. This counts admissible exterior
+supports once, even when a single active gate admits many Pauli labels.
+
+For a cell with physical support $F$ let $L\subseteq F$. Suppose its total
+energy, summed over syndromes and trajectories with $Z\cap L=\varnothing$,
+is at most $\alpha^{|L|}\epsilon^{|F\setminus L|}$. Exchanging cells
+of equal refined syndrome forces $Z\cap (F\setminus E)=\varnothing$.
+The terms on $E\setminus F$, $F\setminus E$ and $E\cap F$ then have
+respective weights $x$, $\alpha/x$ and $\epsilon$. The degree-$g$ graph
+criterion for a synthetic support law of rate $q$ is
+$$
+ x+\epsilon\le q(1-p)^g,\qquad x+\epsilon+\alpha/x\le p(1-p)^g.
+$$
+For example take $x=q/4$, $p=1/[2(g+1)]$. It suffices that
+$4(g+1)q\le1$, $4\epsilon\le q$ and $32(g+1)\alpha\le q$, with
+$q>0$. The conditional mixture over marks is used in the proof alone.
+
 ## When many errors have the same syndrome
 
 The dependence on $D$ and $\Delta+1$ in the target rates is necessary, up to

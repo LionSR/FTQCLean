@@ -16,6 +16,13 @@ vectors of Kraus expectations. The same vector works for every input, with no
 dimensional penalty or change of Kraus representation. Compare Fung and Chau,
 [arXiv:1404.3309, Eq. (12) and Lemma 3](https://arxiv.org/abs/1404.3309), in the
 square-root fidelity convention. The projection argument also includes zero fidelity.
+
+The same vector determines an exact two-branch realization. Compare
+[Gottesman, Lemma 1.3](https://www.cs.umd.edu/~dgottesm/QECCbook-2024.pdf) and
+[Carignan-Dugas et al., Definition 2](https://arxiv.org/abs/1904.08897). We retain
+both branches. The complementary branch is controlled by the operator sum of squares,
+which can be smaller than a sum of squared operator norms. The unmarked component is
+selected by the minimizing input, independently of any eigenbasis of the Choi matrix.
 -/
 
 open Finset Matrix IndependentNoise
@@ -121,6 +128,24 @@ theorem trace_residual_eq (hK : ∑ j, (K j)ᴴ * K j = 1) (hρ : ρ.PosSemidef)
   rw [trace_residual hK hρ ht, norm_sub_sq_real]
   ring
 
+/-- The center can be chosen as the Kraus expectations of a single state.
+This keeps the center accessible through a purification of that state. -/
+theorem exists_state_residual_le [Nonempty k] (hK : ∑ j, (K j)ᴴ * K j = 1) {a : ℝ}
+    (h : ∀ ρ : Matrix k k ℂ, ρ.PosSemidef → ρ.trace = 1 → 1 - ‖center K ρ‖ ^ 2 ≤ a) :
+    ∃ ρ : Matrix k k ℂ, ρ.PosSemidef ∧ ρ.trace = 1 ∧
+      ‖center K ρ‖ ^ 2 ≤ 1 ∧ 1 - ‖center K ρ‖ ^ 2 ≤ a ∧
+      residual K (center K ρ).ofLp ≤ a • (1 : Matrix k k ℂ) := by
+  obtain ⟨ρ, hρ, ht, hmin⟩ := exists_center K
+  have hp := nonneg_iff_posSemidef.mp (residual_nonneg K (center K ρ).ofLp)
+  refine ⟨ρ, hρ, ht, ?_, h ρ hρ ht, (le_smul_one_iff hp.isHermitian).mpr ?_⟩
+  · have h₀ := hρ.re_trace_mul_nonneg hp
+    rw [trace_residual_eq hK hρ ht, sub_self, norm_zero, zero_pow (by decide : 2 ≠ 0),
+      add_zero] at h₀
+    exact sub_nonneg.mp h₀
+  · intro σ hσ hs
+    rw [trace_residual hK hσ hs]
+    linarith [h ρ hρ ht, hmin σ hσ hs]
+
 /-- A scalar split achieving the worst-case infidelity bound while retaining
 at least `1 - a` of the scalar probability. This controls the difference between
 the scalar channel and the identity in addition to controlling the residual. -/
@@ -128,19 +153,9 @@ theorem exists_centered_residual_le [Nonempty k] (hK : ∑ j, (K j)ᴴ * K j = 1
     (h : ∀ ρ : Matrix k k ℂ, ρ.PosSemidef → ρ.trace = 1 → 1 - ‖center K ρ‖ ^ 2 ≤ a) :
     ∃ c : J → ℂ, ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧ 1 - ∑ j, ‖c j‖ ^ 2 ≤ a ∧
       residual K c ≤ a • (1 : Matrix k k ℂ) := by
-  obtain ⟨ρ, hρ, ht, hmin⟩ := exists_center K
-  have hp := nonneg_iff_posSemidef.mp (residual_nonneg K (center K ρ).ofLp)
-  refine ⟨(center K ρ).ofLp, ?_, ?_, (le_smul_one_iff hp.isHermitian).mpr ?_⟩
-  · have h₀ := hρ.re_trace_mul_nonneg hp
-    rw [trace_residual_eq hK hρ ht, sub_self, norm_zero, zero_pow (by decide : 2 ≠ 0),
-      add_zero] at h₀
-    rw [← EuclideanSpace.norm_sq_eq]
-    exact sub_nonneg.mp h₀
-  · rw [← EuclideanSpace.norm_sq_eq]
-    exact h ρ hρ ht
-  · intro σ hσ hs
-    rw [trace_residual hK hσ hs]
-    linarith [h ρ hρ ht, hmin σ hσ hs]
+  obtain ⟨ρ, -, -, hc, hf, he⟩ := exists_state_residual_le hK h
+  exact ⟨(center K ρ).ofLp, by rwa [← EuclideanSpace.norm_sq_eq],
+    by rwa [← EuclideanSpace.norm_sq_eq], he⟩
 
 /-- **Optimal simultaneous scalar approximation.** Any Kraus representation admits a
 scalar split with squared operator error `a` iff entanglement infidelity is bounded by
@@ -249,6 +264,14 @@ theorem exists_residual_le_of_diamond [Nonempty k] (hK : ∑ j, (K j)ᴴ * K j =
   (exists_residual_le_iff hK).mpr fun _ hρ ht =>
     (one_sub_center_sq_le_diamondNorm (E := KrausFamily.mk J K) hK hρ ht).trans h
 
+omit [DecidableEq k] in
+private theorem unit_of_dot {k : Type} [Fintype k] {x : k → ℂ}
+    (hx : star x ⬝ᵥ x = 1) : ‖WithLp.toLp 2 x‖ = 1 := by
+  have h : ‖WithLp.toLp 2 x‖ ^ 2 = 1 := by
+    rw [EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp, sum_norm_sq_eq_re_dotProduct,
+      hx, Complex.one_re]
+  nlinarith [norm_nonneg (WithLp.toLp 2 x)]
+
 /-- For a coherent error the *square* of the half-diamond error suffices as the
 infidelity bound. The estimate is invariant under a global phase on `U`. -/
 theorem one_sub_norm_trace_sq_le_diamond_sq {U : Matrix k k ℂ} (hU : Uᴴ * U = 1)
@@ -264,17 +287,9 @@ theorem one_sub_norm_trace_sq_le_diamond_sq {U : Matrix k k ℂ} (hU : Uᴴ * U 
       one_kronecker_one]
   let u : EuclideanSpace ℂ (k × k) := WithLp.toLp 2 x
   let v : EuclideanSpace ℂ (k × k) := WithLp.toLp 2 (A *ᵥ x)
-  have hnorm (w : EuclideanSpace ℂ (k × k)) (hw : star w.ofLp ⬝ᵥ w.ofLp = 1) : ‖w‖ = 1 := by
-    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct,
-      inner_self_eq_norm_sq_to_K] at hw
-    have h : ‖w‖ ^ 2 = 1 := by
-      apply Complex.ofReal_injective
-      rw [Complex.ofReal_one, Complex.ofReal_pow]
-      exact hw
-    nlinarith [norm_nonneg w]
-  have hu := hnorm u hx
+  have hu : ‖u‖ = 1 := unit_of_dot hx
   have hv : ‖v‖ = 1 := by
-    apply hnorm v
+    apply unit_of_dot (x := v.ofLp)
     change star (A *ᵥ x) ⬝ᵥ (A *ᵥ x) = 1
     rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hA, one_mulVec, hx]
   have he : ⟪u, v⟫_ℂ = (ρ * U).trace := by
@@ -298,6 +313,255 @@ theorem exists_residual_le_of_unitary [Nonempty k] {U : Matrix k k ℂ} (hU : U�
   rw [EuclideanSpace.norm_sq_eq, Fintype.sum_unique]
   exact (one_sub_norm_trace_sq_le_diamond_sq hU hρ ht).trans
     (pow_le_pow_left₀ (div_nonneg (diamondNorm_nonneg _) zero_le_two) h 2)
+
+section Branch
+
+/-- Unnormalized Kraus operator selected by the vector `c` in the environment. -/
+def average (K : J → Matrix k k ℂ) (c : J → ℂ) : Matrix k k ℂ :=
+  ∑ j, star (c j) • K j
+
+private theorem applied_dyad (K : J → Matrix k k ℂ) (c : J → ℂ)
+    {u : k × k → ℂ} (hu : star u ⬝ᵥ u = 1)
+    (hc : ∀ j, star u ⬝ᵥ ((K j ⊗ₖ (1 : Matrix k k ℂ)) *ᵥ u) = c j)
+    (v : k × k → ℂ) (t : ℂ) :
+    blockExt ((KrausFamily.mk J K).map - t • LinearMap.id) k
+        (vecMulVec v (star u)) *ᵥ u =
+      ((average K c - t • 1) ⊗ₖ (1 : Matrix k k ℂ)) *ᵥ v := by
+  have h1 (A : Matrix (k × k) (k × k) ℂ) :
+      (A * vecMulVec v (star u) * Aᴴ) *ᵥ u =
+        star (star u ⬝ᵥ (A *ᵥ u)) • (A *ᵥ v) := by
+    rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, vecMulVec_mulVec]
+    have h : star (A *ᵥ u) ⬝ᵥ u = star (star u ⬝ᵥ (A *ᵥ u)) := by
+      simp [dotProduct, mul_comm]
+    rw [h]
+    ext i
+    exact mul_comm _ _
+  have h2 : (average K c - t • 1) ⊗ₖ (1 : Matrix k k ℂ) =
+      (∑ j, star (c j) • (K j ⊗ₖ (1 : Matrix k k ℂ))) - t • 1 := by
+    have hd : ∀ A B : Matrix k k ℂ, (A - B) ⊗ₖ (1 : Matrix k k ℂ) =
+        A ⊗ₖ (1 : Matrix k k ℂ) - B ⊗ₖ (1 : Matrix k k ℂ) := by
+      intro A B
+      ext i j
+      simp only [kroneckerMap_apply, Matrix.sub_apply, sub_mul]
+    rw [hd, smul_kronecker, one_kronecker_one]
+    congr 1
+    ext i j
+    simp only [average, kroneckerMap_apply, Matrix.sum_apply, Matrix.smul_apply, sum_mul,
+      smul_eq_mul, mul_assoc]
+  rw [blockExt_sub_map, blockExt_smul_map, blockExt_id, sub_mulVec, smul_mulVec,
+    vecMulVec_mulVec, hu, MulOpposite.op_one, one_smul, blockExt_kraus, sum_mulVec, h2,
+    sub_mulVec, sum_mulVec, smul_mulVec, one_mulVec]
+  exact congrArg (· - t • v) (sum_congr rfl fun j _ => by rw [h1, hc, smul_mulVec])
+
+/-- A dimension-independent bound on the environment component chosen by an
+arbitrary input `ρ`. Use a rank-one operator between two different purifications,
+then contract its image on the right with the purification of `ρ`. -/
+theorem average_le (K : J → Matrix k k ℂ) (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) (t : ℂ) :
+    let A := average K (center K ρ).ofLp - t • 1
+    Aᴴ * A ≤ diamondNorm ((KrausFamily.mk J K).map - t • LinearMap.id) ^ 2 •
+      (1 : Matrix k k ℂ) := by
+  obtain ⟨u, hu, hc⟩ := exists_vector hρ ht
+  intro A
+  refine (le_smul_one_iff (isHermitian_conjTranspose_mul_self A)).mpr ?_
+  intro σ hσ hs
+  obtain ⟨v, hv, htest⟩ := exists_vector hσ hs
+  let L := vecMulVec v (star u)
+  have hL : rectangularTraceNorm L = 1 :=
+    rectangularTraceNorm_euclideanOuterProduct_of_unit (WithLp.toLp 2 v) (WithLp.toLp 2 u)
+      (unit_of_dot hv) (unit_of_dot hu)
+  let Φ := (KrausFamily.mk J K).map - t • LinearMap.id
+  have h := sum_norm_sq_mulVec_le_traceNorm (blockExt Φ k L) u
+  have hv' : blockExt Φ k L *ᵥ u = (A ⊗ₖ (1 : Matrix k k ℂ)) *ᵥ v :=
+    applied_dyad K _ hu (fun j => hc (K j)) v t
+  rw [hv', sum_norm_sq_eq_re_dotProduct, sum_norm_sq_eq_re_dotProduct, hu,
+    Complex.one_re, mul_one, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
+    conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul,
+    htest] at h
+  exact h.trans (pow_le_pow_left₀ (rectangularTraceNorm_nonneg _) (le_diamondNorm Φ hL.le) 2)
+
+/-- Two Kraus branches from orthogonally projecting the environment onto a
+direction `c`. Using two copies of the index avoids choosing a basis of the
+orthogonal complement. -/
+def branch (K : J → Matrix k k ℂ) (c : J → ℂ) (H : Matrix k k ℂ)
+    (i : Bool × J) : Matrix k k ℂ :=
+  if i.1 then c i.2 • H else K i.2 - c i.2 • H
+
+/-- The scalar vector after the environmental projection. -/
+def branchCenter (c : J → ℂ) (i : Bool × J) : ℂ := if i.1 then c i.2 else 0
+
+theorem branchCenter_sq (c : J → ℂ) :
+    ∑ i, ‖branchCenter c i‖ ^ 2 = ∑ j, ‖c j‖ ^ 2 := by
+  simp [Fintype.sum_prod_type, branchCenter]
+
+omit [DecidableEq k] [Fintype k] in
+theorem average_sub (K : J → Matrix k k ℂ) (c : J → ℂ) (H : Matrix k k ℂ) :
+    average (fun j => K j - c j • H) c =
+      average K c - ((∑ j, ‖c j‖ ^ 2 : ℝ) : ℂ) • H := by
+  simp only [average, smul_sub, sum_sub_distrib, smul_smul, ← sum_smul,
+    Complex.star_def, Complex.normSq_eq_conj_mul_self.symm, Complex.sq_norm, Complex.ofReal_sum]
+
+omit [DecidableEq k] in
+private theorem split_sandwich {B : J → Matrix k k ℂ} {c : J → ℂ}
+    (hb : average B c = 0) (H X : Matrix k k ℂ) :
+    ∑ j, (B j + c j • H)ᴴ * X * (B j + c j • H) =
+      (∑ j, (B j)ᴴ * X * B j) + ∑ j, (c j • H)ᴴ * X * (c j • H) := by
+  have ha : ∑ j, (c j • H)ᴴ * X * B j = 0 := by
+    calc
+      _ = Hᴴ * X * average B c := by
+        rw [average, Matrix.mul_sum]
+        simp only [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul]
+      _ = _ := by rw [hb, Matrix.mul_zero]
+  have hh : ∑ j, (B j)ᴴ * X * (c j • H) = 0 := by
+    have hc : ∑ j, c j • (B j)ᴴ = 0 := by
+      simpa only [average, conjTranspose_sum, conjTranspose_smul, star_star, conjTranspose_zero]
+        using congrArg Matrix.conjTranspose hb
+    simp only [Matrix.mul_smul, ← Matrix.smul_mul, ← Matrix.sum_mul, hc, Matrix.zero_mul]
+  simp only [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, sum_add_distrib,
+    ha, hh, zero_add, add_zero]
+
+variable {c : J → ℂ} {H : Matrix k k ℂ}
+
+omit [DecidableEq k] in
+/-- Projection in the environment leaves the channel unchanged. -/
+theorem map_branch (h : average (fun j => K j - c j • H) c = 0) :
+    (KrausFamily.mk (Bool × J) (branch K c H)).map = (KrausFamily.mk J K).map := by
+  let B := fun j => K j - c j • H
+  have ha : average (fun j => (B j)ᴴ) (star c) = 0 := by
+    simpa only [average, Pi.star_apply, star_star, conjTranspose_sum, conjTranspose_smul,
+      conjTranspose_zero, B] using congrArg Matrix.conjTranspose h
+  apply LinearMap.ext
+  intro X
+  have he := split_sandwich ha Hᴴ X
+  have hi (j : J) : (B j)ᴴ + star (c j) • Hᴴ = (K j)ᴴ := by
+    simp [B]
+  change ∑ i, branch K c H i * X * (branch K c H i)ᴴ = ∑ j, K j * X * (K j)ᴴ
+  rw [Fintype.sum_prod_type, Fintype.sum_bool, add_comm]
+  simp only [Pi.star_apply, hi, conjTranspose_smul, conjTranspose_conjTranspose, star_star] at he
+  simpa only [branch, Bool.false_eq_true, ite_false, ite_true, B, conjTranspose_smul] using he.symm
+
+omit [DecidableEq k] in
+theorem complete_branch (h : average (fun j => K j - c j • H) c = 0) :
+    ∑ i, (branch K c H i)ᴴ * branch K c H i = ∑ j, (K j)ᴴ * K j := by
+  classical
+  rw [Fintype.sum_prod_type, Fintype.sum_bool, add_comm]
+  simpa only [branch, Bool.false_eq_true, ite_false, ite_true, Matrix.mul_one,
+    sub_add_cancel] using (split_sandwich h H 1).symm
+
+/-- The original residual is exactly the sum of the marked branch energy
+and the remaining unmarked energy. -/
+theorem residual_branch (h : average (fun j => K j - c j • H) c = 0) :
+    residual (branch K c H) (branchCenter c) = residual K c := by
+  have he := split_sandwich h (H - 1) 1
+  have hi (j : J) : K j - c j • H + c j • (H - 1) = K j - c j • 1 := by
+    rw [smul_sub]; abel
+  rw [residual, Fintype.sum_prod_type, Fintype.sum_bool, add_comm]
+  simp only [hi, Matrix.mul_one] at he
+  simp only [smul_sub] at he
+  simpa only [branch, branchCenter, Bool.false_eq_true, ite_false, ite_true, zero_smul,
+    sub_zero, residual] using he.symm
+
+theorem unmarked_energy (K : J → Matrix k k ℂ) (c : J → ℂ) (H : Matrix k k ℂ) :
+    ∑ j, (branch K c H (true, j) - c j • 1)ᴴ * (branch K c H (true, j) - c j • 1) =
+      (∑ j, ‖c j‖ ^ 2) • ((H - 1)ᴴ * (H - 1)) := by
+  rw [sum_smul]
+  refine sum_congr rfl fun j _ => ?_
+  rw [branch, ite_eq_left rfl, ← smul_sub, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
+    smul_smul, Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.sq_norm]
+  ext i l
+  simp [Complex.real_smul]
+
+/-- The Kraus regression coefficient along a nonzero environmental vector. -/
+noncomputable def principal (K : J → Matrix k k ℂ) (c : J → ℂ) : Matrix k k ℂ :=
+  (∑ j, ‖c j‖ ^ 2)⁻¹ • average K c
+
+omit [Fintype k] [DecidableEq k] in
+theorem average_principal (K : J → Matrix k k ℂ) (c : J → ℂ) (hc : 0 < ∑ j, ‖c j‖ ^ 2) :
+    average (fun j => K j - c j • principal K c) c = 0 := by
+  rw [average_sub, Complex.coe_smul, principal, smul_inv_smul₀ hc.ne', sub_self]
+
+private theorem diamond_sub_scalar (K : J → Matrix k k ℂ) (f : ℝ) (hf : f ≤ 1) :
+    diamondNorm ((KrausFamily.mk J K).map - (f : ℂ) • LinearMap.id) ≤
+      diamondNorm ((KrausFamily.mk J K).map - LinearMap.id) + (1 - f) := by
+  have he : (KrausFamily.mk J K).map - (f : ℂ) • LinearMap.id =
+      ((KrausFamily.mk J K).map - LinearMap.id) + ((1 - f : ℝ) : ℂ) • LinearMap.id := by
+    rw [Complex.ofReal_sub, Complex.ofReal_one, sub_smul, one_smul]
+    abel
+  rw [he]
+  refine (diamondNorm_add_le _ _).trans (add_le_add le_rfl ?_)
+  rw [diamondNorm_smul, Complex.norm_of_nonneg (sub_nonneg.mpr hf)]
+  exact mul_le_of_le_one_right (sub_nonneg.mpr hf) diamondNorm_id_le
+
+theorem principal_energy (K : J → Matrix k k ℂ) (hρ : ρ.PosSemidef) (ht : ρ.trace = 1)
+    (hf : ‖center K ρ‖ ^ 2 ≤ 1) (hf' : 0 < ‖center K ρ‖ ^ 2) :
+    let c := (center K ρ).ofLp
+    let f := ‖center K ρ‖ ^ 2
+    let L := branch K c (principal K c)
+    ∑ j, (L (true, j) - c j • 1)ᴴ * (L (true, j) - c j • 1) ≤
+      (f⁻¹ * (diamondNorm ((KrausFamily.mk J K).map - LinearMap.id) + (1 - f)) ^ 2) •
+        (1 : Matrix k k ℂ) := by
+  intro c f L
+  have hcf : ∑ j, ‖c j‖ ^ 2 = f := (EuclideanSpace.norm_sq_eq _).symm
+  have he : principal K c - 1 = f⁻¹ • (average K c - (f : ℂ) • 1) := by
+    rw [principal, hcf, smul_sub, Complex.coe_smul, inv_smul_smul₀ hf'.ne']
+  rw [unmarked_energy, hcf, he, conjTranspose_smul, star_trivial, Matrix.smul_mul,
+    Matrix.mul_smul, smul_inv_smul₀ hf'.ne', mul_smul]
+  refine smul_le_smul_of_nonneg_left ((average_le K hρ ht (f : ℂ)).trans ?_)
+    (inv_nonneg.mpr hf'.le)
+  exact smul_le_smul_of_nonneg_right
+    (pow_le_pow_left₀ (diamondNorm_nonneg _) (diamond_sub_scalar K _ hf) 2)
+    (nonneg_iff_posSemidef.mpr PosSemidef.one)
+
+/-- A site without an environmental mark can be charged either its full
+infidelity or a quadratic function of the errors. -/
+noncomputable def quietEnergy (δ ε : ℝ) : ℝ := min ε ((1 - ε)⁻¹ * (2 * δ + ε) ^ 2)
+
+theorem quietEnergy_nonneg {δ ε : ℝ} (hε : 0 ≤ ε) (hs : ε < 1) :
+    0 ≤ quietEnergy δ ε :=
+  le_min hε (mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr hs.le)) (sq_nonneg _))
+
+theorem unmarked_le_residual (h : average (fun j => K j - c j • H) c = 0) :
+    ∑ j, (branch K c H (true, j) - c j • 1)ᴴ * (branch K c H (true, j) - c j • 1) ≤
+      residual K c := by
+  rw [← residual_branch h, residual, Fintype.sum_prod_type, Fintype.sum_bool]
+  refine le_add_of_le_of_nonneg ?_
+    (sum_nonneg fun _ _ => (posSemidef_conjTranspose_mul_self _).nonneg)
+  simp [branchCenter]
+
+/-- **Two simultaneous Kraus bounds.** For half-diamond error at most `δ`
+and worst-case entanglement infidelity at most `ε < 1`, choose a single
+orthogonal splitting of the environment. The total centered residual has
+energy at most `ε`, and its unmarked part has energy at most `min ε ((2δ+ε)²/(1−ε))`.
+Both are matrix inequalities with no dimension or Kraus-rank factor.
+The branch map and support are obtained from `branch` using linear combinations
+of the original Kraus operators. -/
+theorem exists_principal [Nonempty k] (hK : ∑ j, (K j)ᴴ * K j = 1) {δ ε : ℝ}
+    (hδ : diamondNorm ((KrausFamily.mk J K).map - LinearMap.id) / 2 ≤ δ)
+    (hε : ∀ ρ : Matrix k k ℂ, ρ.PosSemidef → ρ.trace = 1 → 1 - ‖center K ρ‖ ^ 2 ≤ ε)
+    (hε' : ε < 1) :
+    ∃ c : J → ℂ, 0 < ∑ j, ‖c j‖ ^ 2 ∧ ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧
+      residual K c ≤ ε • (1 : Matrix k k ℂ) ∧
+      let L := branch K c (principal K c)
+      ∑ j, (L (true, j) - c j • 1)ᴴ * (L (true, j) - c j • 1) ≤
+        quietEnergy δ ε • (1 : Matrix k k ℂ) := by
+  obtain ⟨ρ, hρ, ht, hf, hf', hr⟩ := exists_state_residual_le hK hε
+  have hpos : 0 < ‖center K ρ‖ ^ 2 := by linarith
+  refine ⟨(center K ρ).ofLp, by rwa [← EuclideanSpace.norm_sq_eq],
+    by rwa [← EuclideanSpace.norm_sq_eq], hr, ?_⟩
+  have hp : 0 < ∑ j, ‖(center K ρ).ofLp j‖ ^ 2 := by rwa [← EuclideanSpace.norm_sq_eq]
+  unfold quietEnergy
+  rcases le_total ε ((1 - ε)⁻¹ * (2 * δ + ε) ^ 2) with h | h
+  · rw [min_eq_left h]
+    exact (unmarked_le_residual (average_principal K _ hp)).trans hr
+  rw [min_eq_right h]
+  refine (principal_energy K hρ ht hf hpos).trans ?_
+  refine smul_le_smul_of_nonneg_right ?_ (nonneg_iff_posSemidef.mpr PosSemidef.one)
+  simp only [← one_div]
+  exact mul_le_mul (one_div_le_one_div_of_le (sub_pos.mpr hε')
+    (show 1 - ε ≤ ‖center K ρ‖ ^ 2 by linarith))
+    (pow_le_pow_left₀ (add_nonneg (diamondNorm_nonneg _) (sub_nonneg.mpr hf)) (by linarith) 2)
+    (sq_nonneg _) (one_div_nonneg.mpr (sub_nonneg.mpr hε'.le))
+
+end Branch
 
 section Composition
 
