@@ -1467,6 +1467,7 @@ import FTQCLean.Machine.Transport.Echo
 import FTQCLean.Machine.Transport.EchoFrame
 import FTQCLean.Machine.Transport.EchoProgram
 import FTQCLean.Machine.Transport.EchoArray
+import FTQCLean.Machine.Transport.EchoEvolution
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
@@ -1489,6 +1490,7 @@ import FTQCLean.Machine.Transport.CatSpectators
 import FTQCLean.Machine.Transport.CatCells
 import FTQCLean.Machine.Transport.CatTimeline
 import FTQCLean.Machine.Transport.ReturnChannel
+import FTQCLean.Machine.Transport.ReturnProcess
 import FTQCLean.Machine.Transport.CatBudget
 import FTQCLean.Machine.Transport.CatClock
 import FTQCLean.Machine.Transport.CatSchedule
