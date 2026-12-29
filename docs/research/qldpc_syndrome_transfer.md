@@ -161,6 +161,35 @@ intermediate registers have different sizes from the endpoints. The bound uses t
 triangle inequality and contractivity on both sides. No hypothesis that the *actual*
 state at an intermediate boundary belongs to the code space is needed.
 
+### Interleaved noise in a gate circuit
+
+Consider $t$ layers of disjoint gates of arity at most $s\ge1$. For ideal full-register
+unitaries $G_i$ supported on the respective gate sets, the actual Kraus operators are
+$K_{ij}G_i$, where $K_{ij}$ describe arbitrary local errors as above. An idle location
+can be included as an identity gate. The product of the ideal gates must implement the
+desired logical isometry on the code. No Clifford hypothesis is required.
+
+`Circuit.effective` and `Effective.implements` in `SyndromeTransfer.LocalChannel` give
+the preceding bound after one ideal recovery, using
+
+$$
+ r=s^t,\qquad D=\sum_{i=0}^{t-1}s^i.
+$$
+
+Conjugate each error by the remaining ideal gates. This preserves the operator strength
+and enlarges its support by at most a factor $s$ per layer. An output site sees at
+most $1+sD_{\rm previous}$ propagated locations because the last ideal layer has at
+most $s$ inputs per output. In contrast, [Han et al., Eqs. (A10)–(A19)](https://arxiv.org/abs/2609.20537)
+use a coloring to obtain depth at most $t s^{2t-1}$ for the propagated coherent
+errors. The bound here requires only the number of locations per output site.
+`Effective.step` also permits a layer with distinct forward and backward influence
+bounds. All physical Kraus locations use a common finite label type, which can be
+padded with zero operators.
+
+This permits parallel gates between distant groups of atoms at the algebraic level.
+It assigns no physical cost to their arrangement, movement or measurement and does
+not construct a fault-tolerant syndrome-extraction circuit.
+
 ## Runtime consequences and the verification boundary
 
 Two distinct routes are available. Both use results of the paper outside Lean.
@@ -217,7 +246,7 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.EncodedRecovery`
+Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.PropagatedNoise`
 from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex
