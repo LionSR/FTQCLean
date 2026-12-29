@@ -958,6 +958,8 @@ import FTQCLean.FT.Readout.PairedLatin.Certificate
 import FTQCLean.FT.Readout.PairedLatin.Budget
 import FTQCLean.FT.Readout.PairedLatin.Prices
 import FTQCLean.FT.Readout.PairedLatin.Obstruction
+import FTQCLean.FT.Readout.PairedLatin.Frontier
+import FTQCLean.FT.Readout.PairedLatin.Limits
 import FTQCLean.FT.Readout.SharingClock
 import FTQCLean.FT.Readout.SharedBlock
 import FTQCLean.FT.Readout.SharedSizing

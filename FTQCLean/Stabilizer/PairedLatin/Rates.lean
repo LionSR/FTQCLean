@@ -51,6 +51,27 @@ theorem slack_bound (he : e ≤ cost k) : slack k e ≤ 216 * k.sqrt.sqrt + 693 
   unfold slack
   omega
 
+/-- A tighter fourth-root bound once the integer fourth root
+passes one thousand. -/
+theorem slack_large (he : e ≤ cost k) (ht : 1000 ≤ k.sqrt.sqrt) :
+    slack k e ≤ 102 * k.sqrt.sqrt := by
+  let t := k.sqrt
+  have hx : 1000 ≤ t.sqrt := ht
+  have hx' := Nat.mul_le_mul_right t.sqrt hx
+  have hh : t < (t.sqrt + 1) ^ 2 := Nat.lt_succ_sqrt' _
+  have hu : 500 * (13 * t).sqrt ≤ 1806 * t.sqrt := by
+    by_contra! h
+    linarith only [Nat.pow_lt_pow_left h (by decide : 2 ≠ 0), Nat.sqrt_le' (13 * t),
+      hx', hx, hh]
+  have hv : 1000 * (2 * (13 * t).sqrt).sqrt ≤ 86 * t.sqrt := by
+    by_contra! h
+    linarith only [Nat.pow_lt_pow_left h (by decide : 2 ≠ 0),
+      Nat.sqrt_le' (2 * (13 * t).sqrt), hu, hx', Nat.zero_le t.sqrt]
+  unfold t at *
+  unfold cost at he
+  unfold slack
+  omega
+
 theorem cost_limit : Tendsto (fun k : ℕ => (cost k : ℝ) / √(k : ℝ)) atTop (𝓝 (23 / 3)) := by
   norm_cast
   refine Nat.tendsto_of_fourth_root_error (a := 3) (b := 23) (c := 216) (d := 333)
