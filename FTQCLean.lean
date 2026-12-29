@@ -1091,6 +1091,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.CourantFischer
 import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation
 import FTQCLean.ForMathlib.LinearAlgebra.SimultaneousTriangularization
+import FTQCLean.ForMathlib.LinearAlgebra.PauliPairs
 import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
@@ -1100,6 +1101,7 @@ import FTQCLean.ForMathlib.Matrix.LinePacking
 import FTQCLean.ForMathlib.Matrix.LineRank
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
+import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
@@ -1136,6 +1138,7 @@ import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
+import FTQCLean.Machine.RydbergPreparation
 import FTQCLean.Machine.Schedule
 import FTQCLean.Machine.Transport.Grid
 import FTQCLean.Machine.Transport.Squares
@@ -1253,6 +1256,7 @@ import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
+import FTQCLean.Quantum.Code.CommutingChecks
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Quantum.Code.Conditions
 import FTQCLean.Quantum.Code.CutRank
@@ -1263,7 +1267,9 @@ import FTQCLean.Quantum.Code.Erasure
 import FTQCLean.Quantum.Code.ErasureRecovery
 import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
+import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.Singleton
+import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
@@ -1314,6 +1320,8 @@ import FTQCLean.Stabilizer.ColorCodeTri91
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Convolutional
+import FTQCLean.Stabilizer.CutEntanglement
+import FTQCLean.Stabilizer.CutPacking
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
@@ -1373,7 +1381,11 @@ import FTQCLean.Stabilizer.HGPSingleShotFGL
 import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
 import FTQCLean.Stabilizer.HGPSmallSetFlipRobust
+import FTQCLean.Stabilizer.Hilbert.BlockConverse
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
+import FTQCLean.Stabilizer.Hilbert.CutOverlap
+import FTQCLean.Stabilizer.Hilbert.CutSpectrum
+import FTQCLean.Stabilizer.Hilbert.CutSyndrome
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
@@ -1381,6 +1393,8 @@ import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
+import FTQCLean.Stabilizer.Hilbert.SyndromeMass
+import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding
