@@ -60,7 +60,7 @@ theorem local_hamming_bound (hd : ∀ v ∈ dual U, weight v < 2 * t + 1 → v �
   classical
   have hc : Fintype.card {i // i ∉ W} = Fintype.card ι - #W := by
     rw [Fintype.card_subtype_compl (· ∈ W), Fintype.card_coe]
-  have h := hamming_bound (t := t) (by rwa [hc]) (mem_map_puncture_of_weight_lt hd W)
+  have h := hamming_bound_binary (t := t) (by rwa [hc]) (mem_map_puncture_of_weight_lt hd W)
   rw [hc] at h
   exact (Nat.mul_le_mul_left (2 ^ localRank U W) h).trans_eq (by
     rw [← pow_add, add_comm, localRank, finrank_puncture_add])

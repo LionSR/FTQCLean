@@ -97,7 +97,7 @@ theorem hamming_and_perfect (ht : 1 ≤ t) (hn : 6 * t ≤ Fintype.card ι + 1)
 
 /-- Arbitrary check spaces including degenerate and nonisotropic spaces.
 Radius zero is included. -/
-theorem hamming_bound (hn : 6 * t ≤ Fintype.card ι + 1)
+theorem hamming_bound_binary (hn : 6 * t ≤ Fintype.card ι + 1)
     (hd : ∀ v ∈ dual U, weight v < 2 * t + 1 → v ∈ U) :
     volume t (Fintype.card ι) ≤ 2 ^ finrank F2 U := by
   rcases Nat.eq_zero_or_pos t with rfl | ht
@@ -117,6 +117,6 @@ theorem hamming_bound_of_six_mul_sub_one_le (hd : C.DistGE (2 * t + 1))
     (hn : 6 * t ≤ Fintype.card ι + 1) :
     2 ^ C.numLogical * QCode.volume t (Fintype.card ι) ≤ 2 ^ (Fintype.card ι + C.ebits) := by
   rw [← C.numLogical_add_finrank, pow_add]
-  exact Nat.mul_le_mul_left _ (Symp.hamming_bound hn (distGE_iff_mem_V.mp hd))
+  exact Nat.mul_le_mul_left _ (Symp.hamming_bound_binary hn (distGE_iff_mem_V.mp hd))
 
 end EAQECC

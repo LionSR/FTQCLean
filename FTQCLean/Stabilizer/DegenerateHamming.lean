@@ -51,7 +51,7 @@ theorem rains_odd_all (hk : 1 ≤ S.numLogical) (hd : S.DistGE (2 * t + 1)) :
 degeneracy (Zhang–Chen, arXiv:2606.15558, Theorem 1). -/
 theorem hamming_bound_rank (hk : 1 ≤ S.numLogical) (hd : S.DistGE (2 * t + 1)) :
     volume t (Fintype.card ι) ≤ 2 ^ S.rank :=
-  Symp.hamming_bound (rains_odd_all hk hd) (distGE_iff_symp.mp hd)
+  Symp.hamming_bound_binary (rains_odd_all hk hd) (distGE_iff_symp.mp hd)
 
 /-- No low-weight stabilizer can occur at equality for radii one and two.
 This also handles the five-qubit endpoint without a classification. -/

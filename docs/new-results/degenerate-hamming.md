@@ -51,7 +51,7 @@ A circuit still needs its own scheduling and fault-propagation analysis.
    original checks. `Symp.liXing` uses this inequality in the
    MacWilliams transform. The squared Lloyd polynomial and the binary
    inequalities used for [Zhang and Chen, Theorem 1](https://arxiv.org/abs/2606.15558)
-   give `Symp.hamming_bound` at lengths $m\ge6t-1$. This also proves
+   give `Symp.hamming_bound_binary` at lengths $m\ge6t-1$. This also proves
    `EAQECC.hamming_bound_of_six_mul_sub_one_le` for degenerate binary
    entanglement-assisted codes, $2^k V_t(m)\le2^{m+c}$ with $c$ ebits.
 3. Taking the support of one small check proves (18) for $n\ge8t-1$.
