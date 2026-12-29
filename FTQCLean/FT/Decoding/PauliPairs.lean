@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Decoding.SyndromeTransfer
+import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.LocationChannels
 
 /-!
@@ -321,13 +321,11 @@ theorem PairBound.traceDistance_le [DecidableEq N] (h : PairBound near C x A η)
     traceDistance (vecMulVec ψ (star ψ)) (outState x A) ≤
       Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
   refine traceDistance_le_of_centered_form hψ h.normalized fun H hH hz => ?_
-  have heq : ∑ ω ∈ (pairs near C).bad G d, weight x H A ω = ∑ ω, weight x H A ω := by
-    refine sum_subset (subset_univ _) fun ω _ hω => ?_
-    by_contra hw
-    obtain ⟨b, c, h₁, h₂⟩ := hg ω (live_of_weight_ne hw) hω
-    exact hw (by simp [weight, h₁, h₂, star_smul, mulVec_smul, smul_dotProduct,
-      dotProduct_smul, hz])
-  rw [← sum_weight, ← heq]
-  exact (h.bounds hl hb hH).norm_sum_bad_le hr d
+  rw [← sum_weight]
+  refine (h.bounds hl hb hH).norm_sum_total_le hr d fun ω hω => ?_
+  by_contra hw
+  obtain ⟨b, c, h₁, h₂⟩ := hg ω (live_of_weight_ne hw) hω
+  exact hw (by simp [weight, h₁, h₂, star_smul, mulVec_smul, smul_dotProduct,
+    dotProduct_smul, hz])
 
 end SyndromeTransfer

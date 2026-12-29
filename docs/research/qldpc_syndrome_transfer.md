@@ -56,7 +56,8 @@ with the maximum over density matrices. A sufficient condition is that the chann
 half-diamond distance from identity is at most $A^2 z^{2r}$. **For unitary locations
 a half-diamond distance at most $A z^r$ suffices.** The metrics in Lean are on the
 embedded channel. The same support and logical bounds below hold, with parameter $z$.
-They are `SyndromeTransfer.LocalChannel.Noise.recovery` with `Rates.paired`.
+They are `SyndromeTransfer.LocalChannel.Noise.recovery` with `Rates.paired` or
+`Rates.locations` below.
 For $D,r\ge1$, one can take $u=1/(\Delta+1)$ for $\Delta>0$ and $a=1/(3Dr-1)$.
 All estimates are finite block inequalities.
 
@@ -75,6 +76,51 @@ remains pure, so the trace distance is exactly the square root of the infidelity
 The expansion uses supported Pauli strings to certify correction and keeps the whole
 operator remainder together in norm estimates. Trace preservation contracts the
 unmarked locations in circuit order. This avoids a factor for the number of Pauli labels.
+
+### Improved dependence on gate size
+
+The same theorem admits a second choice of $A$, implemented as `Rates.locations`.
+For $0\le s\le1$ and $2Ds\le u$ take
+
+$$
+ c=\big((1-u)(1-s)^{2D}\big)^{\Delta+1},
+ \qquad A=s(\sqrt{uc}\,c)^r.
+$$
+
+For example take $D\ge1$, $0<\alpha<1$, $u=\alpha/(\Delta+1)$ and $s=u/(2D)$.
+Bernoulli's inequality gives $c\ge(1-\alpha)^2$, so `Rates.explicit` allows
+
+$$
+ A=\frac{\alpha}{2D(\Delta+1)}
+   \left((1-\alpha)^3\sqrt{\frac{\alpha}{\Delta+1}}\right)^r.
+$$
+
+This sufficient amplitude scales as $D^{-1}(\Delta+1)^{-1-r/2}$ for fixed $r$.
+The qubit-only counting argument with $u\asymp1/(\Delta+1)$ and
+$a=1/(3Dr-1)$ instead gives $D^{-1}(\Delta+1)^{-3r/2}$ for fixed $r$.
+Neither formula is claimed to be sharp. To target a particular readout rate $q$
+with $6r(\Delta+1)q\le 1$, `Rates.target` gives a convenient finite condition
+
+$$
+ 24Dr(\Delta+1)\eta\le q^{r/2},\qquad
+ u=\frac1{6r(\Delta+1)},\qquad z=\sqrt{6r(\Delta+1)q},
+$$
+
+where $\eta$ is the square root of the worst-input entanglement infidelity, or
+any upper bound on it. Here $r,D\ge1$. This is the choice $\alpha=1/(6r)$.
+
+The counting graph has one vertex for each reported qubit and one per fault
+location on each side. Connect two vertices when their sets of affected qubits
+meet or touch across a check. A union of whole components projects to a union
+of whole active qubit components. Hence if there are $j$ marked fault locations
+in that union, it has at most $rj/2$ reported qubits. It also fixes exactly the
+observed fault mask. For counting only, independently mark qubits with probability
+$u$ and locations with probability $s$. Closing all marks in the external
+boundary costs at most one factor $c$ per qubit in the projection. A marked
+location therefore pays for its entire footprint for a single factor $s c^r$.
+The root estimate uses $u$ for each prescribed qubit. In the unrooted estimate
+each relevant component has a fault with a nonempty footprint and there are
+at most $2Dn$ such candidate fault locations.
 
 ## A finite theorem for one-qubit channels
 
@@ -234,7 +280,9 @@ coherent and general strengths. Here the respective powers are $d/r$ in unitary
 half-diamond strength and $d/(2r)$ for general channels. This comparison concerns
 the powers at small noise, with different constants and finite-size forms. Keeping
 both sides of the density matrix separate gives a distance power in the coherent amplitude
-and permits a rooted estimate on measured supports. The half-diamond estimate compares\nthe recovered encoded channel with the ideal encoder itself. Any final trace-preserving\ndecoder that inverts the ideal encoder preserves the inequality by contractivity.
+and permits a rooted estimate on measured supports. The half-diamond estimate compares
+the recovered encoded channel with the ideal encoder itself. Any final trace-preserving
+decoder that inverts the ideal encoder preserves the inequality by contractivity.
 [Huang, Doherty and Flammia, arXiv:1805.08227](https://arxiv.org/abs/1805.08227)
 already obtain distance-power suppression for coherent noise for fixed codes. The issue
 for growing families is control of the prefactor and the base uniformly in $n$.

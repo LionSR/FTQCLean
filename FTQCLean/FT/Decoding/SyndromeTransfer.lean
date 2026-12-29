@@ -39,7 +39,7 @@ structure Paths (Ω L V : Type*) where
 /-- The auxiliary probability `p` counts cluster covers. The factor `z` pays for required
 faults, and `t` pays for the cluster volume. `m` is the number of copies of the error,
 `D` bounds locations per qubit, `r` bounds qubits per location and `Δ` bounds graph degree. -/
-structure Rates (Δ D r m : ℕ) (a p z : ℝ) : Prop where
+structure SiteRates (Δ D r m : ℕ) (a p z : ℝ) : Prop where
   ha : 0 ≤ a
   hp : 0 ≤ p
   hp' : p ≤ 1
@@ -62,10 +62,10 @@ theorem budget_pos (Δ D r : ℕ) {p b : ℝ} (hp : 0 < p) (hp' : p < 1) (hb : 0
 /-- An explicit sufficient rate for both the support rate `p z²` and the logical
 exponent `z^d`. In particular, for fixed sparsity, depth and arity, the allowed amplitude
 is a positive constant times `z^r`. -/
-theorem Rates.paired {Δ D r : ℕ} {η b p z : ℝ}
+theorem SiteRates.paired {Δ D r : ℕ} {η b p z : ℝ}
     (hp : 0 ≤ p) (hp' : p ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
     (hη : 0 ≤ η) (ha : η ≤ budget Δ D r p b * z ^ r) :
-    Rates Δ (2 * D) r 2 η p z := by
+    SiteRates Δ (2 * D) r 2 η p z := by
   let x := p * (1 - p) ^ Δ
   have hx : 0 ≤ x := mul_nonneg hp (pow_nonneg (sub_nonneg.2 hp') _)
   have hx' : x ≤ 1 := (mul_le_of_le_one_right hp
@@ -239,7 +239,7 @@ theorem CylinderBound.norm_sum_fiber_le (hn : P.CylinderBound w a) {E : Finset �
 conditions, provided they only use the report and the faults seen in the closed neighborhood.
 `d` is any lower bound on the incidences needed by the event. -/
 theorem Bounds.norm_sum_componentUnion_le (h : P.Bounds G w Δ D r m a)
-    (hr : Rates Δ D r m a p z) {E : Finset Ω} {d : ℕ}
+    (hr : SiteRates Δ D r m a p z) {E : Finset Ω} {d : ℕ}
     (hc : ∀ ω ∈ E, G.IsComponentUnion (P.active ω) K)
     (he : ∀ ω ∈ E, ∀ ω', P.Agree (K ∪ G.outerBoundary K) ω ω' → ω' ∈ E)
     (hd : ∀ ω ∈ E, w ω ≠ 0 → d ≤ P.cost ω K) :
@@ -289,8 +289,8 @@ theorem Bounds.norm_sum_componentUnion_le (h : P.Bounds G w Δ D r m a)
 
 /-- **Rooted transfer.** The total weight reporting every qubit of `R` has norm at most
 `(p z^m)^|R|`. Only a single component union is needed on each path. -/
-theorem Bounds.norm_sum_report_le (h : P.Bounds G w Δ D r m a)
-    (hr : Rates Δ D r m a p z) (R : Finset V) :
+theorem Bounds.site_report_le (h : P.Bounds G w Δ D r m a)
+    (hr : SiteRates Δ D r m a p z) (R : Finset V) :
     ‖∑ ω with R ⊆ P.report ω, w ω‖ ≤ (p * z ^ m) ^ #R := by
   classical
   let x := p * (1 - p) ^ Δ
@@ -322,15 +322,6 @@ theorem Bounds.norm_sum_report_le (h : P.Bounds G w Δ D r m a)
       (sum_pow_card_clusterCover_le h.degree hr.hp hr.hp' hx le_rfl R) (pow_nonneg hr.hz _)
     _ = _ := by rw [mul_pow, pow_mul, mul_comm]
 
-/-- The rooted bound applies to a readout law obtained by summing the paths. -/
-theorem Bounds.isLocalStochasticSet (h : P.Bounds G w Δ D r m a)
-    (hr : Rates Δ D r m a p z) {S : Type*} [Fintype S] {μ : S → ℝ} {C : S → Finset V}
-    (hμ : ∀ R, ∑ s with R ⊆ C s, μ s = (∑ ω with R ⊆ P.report ω, w ω).re) :
-    SmallSetFlip.IsLocalStochasticSet μ C (p * z ^ m) := by
-  intro R
-  rw [hμ]
-  exact (Complex.re_le_norm _).trans (h.norm_sum_report_le hr R)
-
 variable (P G)
 
 /-- Paths with `K` as a connected component carrying at least `d` fault incidences. -/
@@ -360,7 +351,7 @@ open scoped Classical in
 /-- For the intersection of any nonempty family of bad-component events, the component
 volumes and the required costs add. Overlapping distinct components give an empty event. -/
 theorem Bounds.norm_sum_inf'_badAt_le (h : P.Bounds G w Δ D r m a)
-    (hr : Rates Δ D r m a p z) (d : ℕ) {T : Finset (Finset V)} (ht : T.Nonempty) :
+    (hr : SiteRates Δ D r m a p z) (d : ℕ) {T : Finset (Finset V)} (ht : T.Nonempty) :
     ‖∑ ω ∈ T.inf' ht (P.badAt G d), w ω‖ ≤
       ∏ K ∈ T, z ^ d * (p * (1 - p) ^ Δ) ^ #K := by
   classical
@@ -409,7 +400,7 @@ theorem Bounds.norm_sum_inf'_badAt_le (h : P.Bounds G w Δ D r m a)
 /-- **Unrooted transfer.** Despite possibly complex weights, the total weight of paths with
 a large component is bounded by inclusion-exclusion over connected components. -/
 theorem Bounds.norm_sum_bad_le (h : P.Bounds G w Δ D r m a)
-    (hr : Rates Δ D r m a p z) (d : ℕ) :
+    (hr : SiteRates Δ D r m a p z) (d : ℕ) :
     ‖∑ ω ∈ P.bad G d, w ω‖ ≤ Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
   classical
   have hz := hr.hz
