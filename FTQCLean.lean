@@ -1063,6 +1063,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
+import FTQCLean.ForMathlib.Matrix.Reflections
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
@@ -1146,6 +1147,8 @@ import FTQCLean.Pauli.Weight
 import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.KrausFamily
+import FTQCLean.Quantum.Channel.InstrumentTest
+import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.Operations
