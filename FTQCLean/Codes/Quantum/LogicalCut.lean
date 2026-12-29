@@ -62,39 +62,57 @@ theorem logicalDim_cover (C : StabCode ι) (U V : Finset ι) :
   have := C.logicalDim_add_logicalDim_compl U
   omega
 
-/-- If `U` is correctable, joining it to `V` adds at most one independent logical
-operator per independent common syndrome shift. -/
+/-- The gain in logical dimension from joining disjoint regions is at most the
+number of independent common syndrome shifts across the cut. -/
 theorem IsGeneratedBy.logicalDim_union_le (hM : C.IsGeneratedBy M)
-    (hd : Disjoint U V) (hc : C.CorrectsErasure U) :
-    C.logicalDim (↑(U ∪ V : Finset ι) : Set ι) ≤ C.logicalDim V + shiftRank C M U V := by
+    (hd : Disjoint U V) :
+    C.logicalDim (↑(U ∪ V : Finset ι) : Set ι) ≤
+      C.logicalDim U + C.logicalDim V + shiftRank C M U V := by
   let N := normalizersOn C (U ∪ V)
-  let H := checksOn C (U ∪ V)
-  have h₁ : N ⊓ LinearMap.ker (cutShift M U) ≤ H ⊔ normalizersOn C V := by
+  have h₁ : N ⊓ LinearMap.ker (cutShift M U) ≤ normalizersOn C U ⊔ normalizersOn C V := by
     intro v hv
     have hv' : v ∈ N := hv.1
     have he := eq_restrict_add_restrict hd (Set.Subset.refl _) hv'.2
     have hz := LinearMap.mem_ker.mp hv.2
     rw [cutShift_eq, hM.syndrome_eq_zero_iff, mem_normalizer_iff_toSymp,
       Pauli.toSymp_herm] at hz
-    have hu := restrict_mem_supported (U : Set ι) v
-    have hs := correctsErasure_iff_symp.mp hc ⟨hz, hu⟩
     have ht : restrict (V : Set ι) v ∈ dual C.hat := by
       have h := hv'.1
       rw [he] at h
       exact (Submodule.add_mem_iff_right _ hz).mp h
     exact Submodule.mem_sup.mpr
-      ⟨_, ⟨hs, supported_mono (coe_subset.mpr subset_union_left) hu⟩,
-        _, ⟨ht, restrict_mem_supported _ _⟩, he.symm⟩
-  have h₂ : checksOn C V ≤ H ⊓ normalizersOn C V :=
-    le_inf (inf_le_inf_left _ (supported_mono (coe_subset.mpr subset_union_right)))
-      (C.hat_inf_le_dual_inf_set _)
+      ⟨_, ⟨hz, restrict_mem_supported _ _⟩, _, ⟨ht, restrict_mem_supported _ _⟩, he.symm⟩
+  have h₂ : checksOn C U ⊔ checksOn C V ≤ checksOn C (U ∪ V) :=
+    sup_le (inf_le_inf_left _ (supported_mono (coe_subset.mpr subset_union_left)))
+      (inf_le_inf_left _ (supported_mono (coe_subset.mpr subset_union_right)))
+  have h₃ : checksOn C U ⊓ checksOn C V ≤ normalizersOn C U ⊓ normalizersOn C V :=
+    inf_le_inf (C.hat_inf_le_dual_inf_set _) (C.hat_inf_le_dual_inf_set _)
   have e₁ := Submodule.finrank_mono h₁
   have e₂ := Submodule.finrank_mono h₂
-  have e₃ := Submodule.finrank_sup_add_finrank_inf_eq H (normalizersOn C V)
+  have e₃ := Submodule.finrank_mono h₃
   have e₄ := N.finrank_map_add_finrank_inf_ker (cutShift M U)
-  have e₅ := C.logicalDim_add (↑(U ∪ V : Finset ι) : Set ι)
-  have e₆ := C.logicalDim_add V
-  simp only [shiftRank, H, N, checksOn, normalizersOn] at e₁ e₂ e₃ e₄ ⊢
+  have e₅ := Submodule.finrank_sup_add_finrank_inf_eq (normalizersOn C U) (normalizersOn C V)
+  have e₆ := Submodule.finrank_sup_add_finrank_inf_eq (checksOn C U) (checksOn C V)
+  have e₇ := C.logicalDim_add (↑(U ∪ V : Finset ι) : Set ι)
+  have e₈ := C.logicalDim_add U
+  have e₉ := C.logicalDim_add V
+  simp only [shiftRank, N, checksOn, normalizersOn] at e₁ e₂ e₃ e₄ e₅ e₆ ⊢
+  omega
+
+/-- Quantitative collar inequality. Only the interior and the outside have to
+be separated for the shift term to be small. -/
+theorem IsGeneratedBy.logicalDim_collar (hM : C.IsGeneratedBy M) (h : U ⊆ V) :
+    C.logicalDim V ≤ C.logicalDim U + C.logicalDim (↑(V \ U : Finset ι) : Set ι) +
+      shiftRank C M U Vᶜ := by
+  have hd : Disjoint U Vᶜ := disjoint_compl_right.mono_left h
+  have he : U ∪ Vᶜ = (V \ U)ᶜ := by
+    ext i
+    simp only [mem_union, mem_compl, mem_sdiff]
+    tauto
+  have h₁ := hM.logicalDim_union_le hd
+  rw [he] at h₁
+  have h₂ := C.logicalDim_add_logicalDim_compl (V \ U)
+  have h₃ := C.logicalDim_add_logicalDim_compl V
   omega
 
 end StabCode

@@ -26,9 +26,30 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {pos : ι → Point}
 /-- The maximum-coordinate distance between two qubits in a given placement. -/
 def spacing (pos : ι → Point) (i j : ι) : ℕ := span (pos i, pos j)
 
+theorem span_comm (p q : Point) : span (p, q) = span (q, p) := by
+  simp only [span]
+  omega
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem spacing_comm (pos : ι → Point) (i j : ι) : spacing pos i j = spacing pos j i :=
+  span_comm _ _
+
 omit [Fintype ι] [DecidableEq ι] in
 theorem spacing_self (pos : ι → Point) (i : ι) : spacing pos i i = 0 := by
   simp [spacing, span]
+
+/-- Count a shell of width `w`, including the case of an empty interior. -/
+theorem shell_small {L : ℕ} (hdw : 4 * w ^ 2 < d) (hL : 4 * w * (L - w) < d) :
+    L ^ 2 - (L - 2 * w) ^ 2 < d := by
+  by_cases h : L ≤ 2 * w
+  · exact (Nat.sub_le _ _).trans_lt ((Nat.pow_le_pow_left h 2).trans_lt
+      (by simpa [mul_pow] using hdw))
+  have hi : L ^ 2 = (L - 2 * w) ^ 2 + 4 * w * (L - w) := by
+    have h1 : L - w = (L - 2 * w) + w := by omega
+    have h2 : L = (L - 2 * w) + 2 * w := by omega
+    rw [h1, show L ^ 2 = (L - 2 * w + 2 * w) ^ 2 by rw [← h2]]
+    ring
+  omega
 
 /-- Peel a width-`w` collar. A shell costs exactly `4w(L-w)` lattice points at side `L ≥ 2w`. -/
 theorem corrects_square (hp : Function.Injective pos) (hs : Splits (spacing pos) (w + 1) S)
@@ -57,12 +78,7 @@ theorem corrects_square (hp : Function.Injective pos) (hs : Splits (spacing pos)
       refine (card_sites_le hp _).trans_lt ?_
       rw [card_sdiff_of_subset hsub, show V = square z L from rfl,
         show U = square z' (L - 2 * w) from rfl, card_square, card_square]
-      have hi : L ^ 2 = (L - 2 * w) ^ 2 + 4 * w * (L - w) := by
-        have h1 : L - w = (L - 2 * w) + w := by omega
-        have h2 : L = (L - 2 * w) + 2 * w := by omega
-        rw [h1, show L ^ 2 = (L - 2 * w + 2 * w) ^ 2 by rw [← h2]]
-        ring
-      omega
+      exact shell_small hdw hL
     have he : sites pos U ∪ sites pos (V \ U) = sites pos V := by
       ext i
       simp only [mem_union, mem_sites, mem_sdiff]

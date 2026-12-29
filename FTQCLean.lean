@@ -278,6 +278,7 @@ import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
 import FTQCLean.Codes.Quantum.SparseShifts
 import FTQCLean.Codes.Quantum.CutColors
+import FTQCLean.Codes.Quantum.ColorPieces
 import FTQCLean.Codes.Quantum.SyndromeProjection
 import FTQCLean.Codes.Quantum.ShiftBound
 import FTQCLean.Codes.Quantum.SurfaceCodes
@@ -1118,6 +1119,9 @@ import FTQCLean.Machine.Transport.Tradeoff
 import FTQCLean.Machine.Transport.Operations
 import FTQCLean.Machine.Transport.Capacity
 import FTQCLean.Machine.Transport.Tiling
+import FTQCLean.Machine.Transport.Rings
+import FTQCLean.Machine.Transport.RingTiling
+import FTQCLean.Machine.Transport.RingPacking
 import FTQCLean.Machine.Transport.Cones
 import FTQCLean.Machine.Transport.Packing
 import FTQCLean.Machine.Transport.ShiftPacking

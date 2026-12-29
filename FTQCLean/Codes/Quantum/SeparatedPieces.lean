@@ -90,8 +90,9 @@ theorem StabCode.IsGeneratedBy.logicalDim_pieces (hM : C.IsGeneratedBy M)
     have hne := card_pos.mp (show 0 < U.card by omega)
     have hv := ih (A \ U) (sdiff_ssubset hu hne) (ha.mono sdiff_subset)
     have hc := StabCode.correctsErasure_of_card_lt hd hsmall
-    have hl := hM.logicalDim_union_le (disjoint_sdiff (s := U) (t := A)) hc
-    rw [union_sdiff_of_subset hu] at hl
+    have hl := hM.logicalDim_union_le (disjoint_sdiff (s := U) (t := A))
+    rw [union_sdiff_of_subset hu, StabCode.isCorrectable_iff_logicalDim_eq_zero.mp
+      (StabCode.correctsErasure_iff_symp.mp hc), zero_add] at hl
     have hl' := hl.trans (Nat.add_le_add_left (hr U (A \ U) disjoint_sdiff hs) _)
     nlinarith only [Nat.mul_le_mul_left d hl', hv, Nat.mul_le_mul_right R hbig,
       congrArg (fun n ↦ 2 * n * R) (card_sdiff_add_card_eq_card hu)]

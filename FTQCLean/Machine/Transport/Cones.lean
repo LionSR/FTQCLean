@@ -21,10 +21,6 @@ namespace AtomArray.Transport
 
 theorem span_refl (p : Point) : span (p, p) = 0 := by simp [span]
 
-theorem span_comm (p q : Point) : span (p, q) = span (q, p) := by
-  simp only [span]
-  omega
-
 theorem span_triangle (p q s : Point) : span (p, s) ≤ span (p, q) + span (q, s) := by
   simp only [span]
   omega
