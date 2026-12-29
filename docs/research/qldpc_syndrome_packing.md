@@ -95,6 +95,52 @@ distinction between a point probability and the superset inequalities in
 Xu et al., Lemma 18, Eqs. (19) and (31). The counterexample concerns the
 lemma in isolation. It does not refute their batched extraction theorem.
 
+## Concentration of the correction itself
+
+Write $E$ for the faults and $C$ for the reported minimum-weight
+correction. In the same noise range $4a^2p(1-p)\le 1$, with $a\ge1$,
+the correction obeys a **linear** rate
+
+$$
+  \Pr[T\subseteq C]\le (p+v)^{|T|},\qquad
+  v=\frac{2ap}{1+\sqrt{1-4a^2p(1-p)}}.
+$$
+
+In particular $p+v\le (2a+1)p$, and its leading coefficient as $p$
+tends to zero at fixed width is $a+1$. This coefficient cannot
+decrease. A single parity check on $a+1$ sites has a correction
+marginal as high as $\min(1,(a+1)p)$ for every fixed minimum-weight
+tie rule. These statements are `minWeight_correction`,
+`minWeight_correction_linear` and `Parity.correction_optimal` in
+[`ResidualPacking.lean`](../../FTQCLean/FT/Decoding/ResidualPacking.lean).
+The finite-noise optimum across all check matrices remains open here.
+
+For the proof split $T$ into $K=T\cap E$ and $S=T\setminus E$. On
+success of the event $T\subseteq C$, the residual $E\triangle C$
+misses $K$ and covers $S$. Select a minimal kernel completion $D$ of
+$S$ in the residual. For $0<v\le1$, weight a fault inside $D$ by
+$v^{-1}$ and a clean site there by $v$. The product is at least one
+because at least half of $D$ is faulty. Requiring the whole of $K$
+to be faulty and all of $S$ to be clean, the probability for fixed
+$K,S,D$ is therefore at most
+
+$$
+    p^{|K|}v^{|S|}\big((1-p)v+p/v\big)^{|D\setminus S|}.
+$$
+
+Expand each remaining factor as $v+(v^{-1}-v)1_{\{i\in E\}}$ and
+apply local stochasticity including the required sites $K$. This
+step does not condition on them. Summing over $D$ costs no additional
+factor when $a((1-p)v+p/v)\le1$. Summing over $K\subseteq T$ gives
+the result. The displayed $v$ is the smaller root for $p>0$.
+
+The same calculation allows site-dependent input rates $p_i$ and
+decision costs $\log b_i$ for any $b_i\ge1$. If the prices
+$(1-p_i)/b_i+p_i b_i$ sum to at most one on the unselected sites of
+an available violated check at every branching step, the correction
+has site rates $p_i+1/b_i$ (`pinned_moment`, `pinned_residual`,
+`pinned_correction` and `minCost_correction`).
+
 ## From local tests to logical failure
 
 For a binary detection problem let $L$ be any linear observable on residual
@@ -235,6 +281,11 @@ all local stochastic correlations and the error of one specified bit.
 The converse uses a concrete correlated distribution. No conclusion about
 a universal threshold for full quantum recovery or about the failure of
 a particular experimental noise process follows from this bit estimate.
+
+The [fixed-depth binary search](qldpc_local_search.md) attains the
+same exponential base using at most $\sum_{j<d-1}b^j$ syndrome bits
+chosen in advance. Its comparison to the preferred correction also
+covers detectors with low-weight stabilizers.
 
 ## A classical decoding problem inside a hypergraph product
 

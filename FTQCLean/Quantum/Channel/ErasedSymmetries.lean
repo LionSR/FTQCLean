@@ -59,6 +59,23 @@ theorem sum_normSq_trace_mul_le (L : τ → Matrix k k ℂ)
     Complex.sub_re, Complex.ofReal_re] at hpos
   exact sub_nonneg.1 (nonneg_of_mul_nonneg_right hpos (by positivity))
 
+/-- For a trace-preserving channel, the entanglement fidelities after
+precomposing with orthogonal input transformations sum to at most one.
+The transformations need not be invisible to the channel. -/
+theorem sum_entFidelity_precomp_le {K : KrausFamily k k} (hK : K.IsTP)
+    (L : τ → Matrix k k ℂ)
+    (ho : ∀ i j, ((L i)ᴴ * L j).trace = if i = j then (Fintype.card k : ℂ) else 0) :
+    ∑ i, entFidelity (K.precomp (L i)).map ≤ 1 := by
+  have heff : ∑ a, ((K.op a)ᴴ * K.op a).trace.re = Fintype.card k := by
+    rw [← Complex.re_sum, ← Matrix.trace_sum]
+    change K.effect.trace.re = _
+    rw [KrausFamily.isTP_iff_effect_eq_one.1 hK, trace_one, Complex.natCast_re]
+  simp_rw [entFidelity_map]
+  change (∑ i, (∑ a, Complex.normSq (K.op a * L i).trace) / (Fintype.card k : ℝ) ^ 2) ≤ 1
+  rw [← sum_div, sum_comm, div_le_iff₀ (by positivity : 0 < (Fintype.card k : ℝ) ^ 2)]
+  apply (sum_le_sum fun a _ => sum_normSq_trace_mul_le L ho (K.op a)).trans
+  rw [← mul_sum, heff, sq, one_mul]
+
 /-- **Fidelity bound from invisible symmetries.** Each orthogonal input transformation
 with the same output uses the same share of the total entanglement fidelity budget. -/
 theorem card_mul_entFidelity_le_one {K : KrausFamily k k} (hK : K.IsTP)
@@ -66,27 +83,9 @@ theorem card_mul_entFidelity_le_one {K : KrausFamily k k} (hK : K.IsTP)
     (ho : ∀ i j, ((L i)ᴴ * L j).trace = if i = j then (Fintype.card k : ℂ) else 0)
     (hs : ∀ i ρ, K.map (L i * ρ * (L i)ᴴ) = K.map ρ) :
     (Fintype.card τ : ℝ) * entFidelity K.map ≤ 1 := by
-  have hi (i : τ) : entFidelity K.map =
-      (∑ a, Complex.normSq (K.op a * L i).trace) / (Fintype.card k : ℝ) ^ 2 := by
-    let T : KrausFamily k k := ⟨K.Index, fun a => K.op a * L i⟩
-    have he : T.map = K.map := by
-      refine LinearMap.ext fun ρ => ?_
-      rw [← hs i ρ, KrausFamily.map_apply, KrausFamily.map_apply]
-      change (∑ a : K.Index, K.op a * L i * ρ * (K.op a * L i)ᴴ) = _
-      simp only [conjTranspose_mul, Matrix.mul_assoc]
-    rw [← he, entFidelity_map]
-  have heff : ∑ a, ((K.op a)ᴴ * K.op a).trace.re = Fintype.card k := by
-    rw [← Complex.re_sum, ← Matrix.trace_sum]
-    change K.effect.trace.re = _
-    rw [KrausFamily.isTP_iff_effect_eq_one.1 hK, trace_one, Complex.natCast_re]
-  calc
-    _ = ∑ _ : τ, entFidelity K.map := by rw [sum_const, card_univ, nsmul_eq_mul]
-    _ = ∑ i, (∑ a, Complex.normSq (K.op a * L i).trace) / (Fintype.card k : ℝ) ^ 2 :=
-      sum_congr rfl fun i _ => hi i
-    _ ≤ 1 := by
-      rw [← sum_div, sum_comm, div_le_iff₀ (by positivity : 0 < (Fintype.card k : ℝ) ^ 2)]
-      apply (sum_le_sum fun a _ => sum_normSq_trace_mul_le L ho (K.op a)).trans
-      rw [← mul_sum, heff, sq, one_mul]
+  have he (i : τ) : (K.precomp (L i)).map = K.map :=
+    LinearMap.ext fun ρ => (KrausFamily.map_precomp _ _ _).trans (hs i ρ)
+  simpa only [he, sum_const, card_univ, nsmul_eq_mul] using sum_entFidelity_precomp_le hK L ho
 
 end Capacity
 

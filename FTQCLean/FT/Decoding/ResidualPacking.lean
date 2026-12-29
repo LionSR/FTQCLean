@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.SyndromePacking
 import FTQCLean.FT.Counting.PeierlsResidual
+import FTQCLean.FT.Counting.MatchingWeights
 import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Postselection.Gap
 
@@ -16,7 +17,11 @@ of a minimum-cost residual has at least half its cost in faults, even
 when it is just part of a connected component. The extension argument
 in `SyndromePacking` then handles arbitrary prescribed sites.
 
-This gives a small-noise replacement for Xu et al., arXiv:2510.06159v1,
+The correction itself obeys a stronger linear-in-noise bound. A tilted
+moment with required clean and faulty sites controls the newly introduced
+part of its support and the part already present in the noise separately.
+
+The residual result gives a small-noise replacement for Xu et al., arXiv:2510.06159v1,
 Supplementary Information S1 C, Lemma 18. No column weight bound is used.
 -/
 
@@ -144,6 +149,238 @@ theorem minWeight_residual (hd : dec.IsMinWeight) (hρ : IsLocalStochastic ρ fu
     IsLocalStochasticSet ρ (residual dec) (2 * Real.sqrt (u * (1 - u))) :=
   (minWeight_law hd hρ hu hu').localStochastic hH (by positivity) hs
 
+/-! ## The support of the decoder's correction -/
+
+/-- The correction, prior to adding the physical error. -/
+def correction (dec : Decoder P) (F : Finset V) :=
+  F2.support (dec.decode (P.H *ᵥ F2.indicator F))
+
+/-- Moment bound with a set of required faults outside the sites of the
+moment. No division by the probability of the required event is needed. -/
+theorem pinned_moment (hρ : IsLocalStochastic ρ p) {K S : Finset V} (hKS : Disjoint K S)
+    {f : V → ℝ} (hf : ∀ i, 0 ≤ f i) :
+    ∑ F with K ⊆ F, ρ F * ∏ i ∈ S, (1 + if i ∈ F then f i else 0) ≤
+      (∏ i ∈ K, p i) * ∏ i ∈ S, (1 + p i * f i) := by
+  have term (F U : Finset V) : (∏ i ∈ U, if i ∈ F then f i else 0) =
+      if U ⊆ F then ∏ i ∈ U, f i else 0 := by
+    by_cases H : U ⊆ F
+    · rw [ite_eq_left H]
+      exact prod_congr rfl fun i hi => ite_eq_left (H hi)
+    · rw [ite_eq_right H]
+      obtain ⟨i, hi, hn⟩ := not_subset.mp H
+      exact prod_eq_zero hi (ite_eq_right hn)
+  simp_rw [prod_one_add, Finset.mul_sum]
+  rw [sum_comm]
+  apply sum_le_sum
+  intro U hU
+  simp_rw [term, mul_ite, mul_zero]
+  rw [← sum_filter, filter_filter, ← Finset.sum_mul, prod_mul_distrib, ← mul_assoc,
+    ← prod_union (hKS.mono_right (mem_powerset.mp hU))]
+  simp_rw [← union_subset_iff]
+  exact mul_le_mul_of_nonneg_right (hρ.sum_superset_le _) (prod_nonneg fun i _ => hf i)
+
+variable {b : V → ℝ} {K S D : Finset V}
+
+/-- Require the sites of `K` to be faults, those of `S` to be clean,
+and the kernel word `D` to occur in the residual. The forced clean
+sites in `D` contribute only their inverse weights. -/
+theorem pinned_residual (hρ : IsLocalStochastic ρ p) (hb : ∀ i, 1 ≤ b i)
+    (hd : dec.IsMinCost (fun i => Real.log (b i))) (hD : fiber P.H 0 D)
+    (hKD : Disjoint K D) (hS : S ⊆ D) :
+    ∑ F with K ⊆ F ∧ Disjoint S F ∧ D ⊆ residual dec F, ρ F ≤
+      (∏ i ∈ K, p i) * ∏ i ∈ D,
+        if i ∈ S then (b i)⁻¹ else (1 - p i) / b i + p i * b i := by
+  have hp (i : V) : 0 < b i := zero_lt_one.trans_le (hb i)
+  let f i := b i ^ 2 - 1
+  have hf (i) : 0 ≤ f i := sub_nonneg.mpr (one_le_pow₀ (hb i))
+  have hm := pinned_moment hρ (hKS := hKD.mono_right (sdiff_subset (t := S))) hf
+  have he : (∏ i ∈ D, if i ∈ S then (b i)⁻¹ else (1 - p i) / b i + p i * b i) *
+      (∏ i ∈ D, b i) = ∏ i ∈ D \ S, (1 + p i * f i) := by
+    rw [← prod_mul_distrib, ← prod_sdiff hS]
+    suffices (∏ i ∈ S, (if i ∈ S then (b i)⁻¹ else (1 - p i) / b i + p i * b i) * b i) = 1 by
+      rw [this, mul_one]
+      refine prod_congr rfl fun i hi => ?_
+      rw [ite_eq_right (mem_sdiff.mp hi).2]
+      unfold f
+      rw [add_mul, div_mul_cancel₀ _ (hp i).ne']
+      ring
+    exact prod_eq_one fun i hi => by rw [ite_eq_left hi, inv_mul_cancel₀ (hp i).ne']
+  apply le_of_mul_le_mul_right _ (prod_pos (s := D) fun i _ => hp i)
+  rw [mul_assoc, he]
+  refine le_trans ?_ hm
+  rw [Finset.sum_mul, ← filter_filter, sum_filter]
+  refine sum_le_sum fun F _ => ?_
+  split
+  next hF =>
+    obtain ⟨hF, hsub⟩ := hF
+    have hle := hd.cost_le_two_mul (fun i => Real.log_nonneg (hb i)) (F2.indicator F)
+      (s := D) (fun _ hi => (F2.mem_support (f := dec.residualOfSet F)).mp (hsub hi)) hD
+    have hs : (D.filter fun i => F2.indicator F i ≠ 0) =
+        (D \ S).filter fun i => i ∈ F := by
+      ext i
+      simp only [mem_filter, mem_sdiff, F2.indicator_apply]
+      by_cases hi : i ∈ F
+      · simp [hi, disjoint_right.mp hF hi]
+      · simp [hi]
+    rw [hs, Finset.mul_sum] at hle
+    have h := Real.exp_le_exp.mpr hle
+    simp only [Real.exp_sum, Real.exp_log (hp _), two_mul, Real.exp_add, ← sq] at h
+    refine mul_le_mul_of_nonneg_left (h.trans_eq ?_) (hρ.nonneg F)
+    rw [prod_filter]
+    exact prod_congr rfl fun i _ => by by_cases hi : i ∈ F <;> simp [hi, f]
+  next =>
+    exact mul_nonneg (hρ.nonneg F) (prod_nonneg fun i _ =>
+      add_nonneg zero_le_one (ite_nonneg (hf i) le_rfl))
+
+/-- Pin the intersection `K` between faults and corrections and a set
+`S` of newly introduced sites. The extension sum charges no additional
+price if each violated check can branch within the moment budget. -/
+theorem pinned_correction (hρ : IsLocalStochastic ρ p) (hb : ∀ i, 1 ≤ b i)
+    (hd : dec.IsMinCost (fun i => Real.log (b i)))
+    (h : Branches (fiber P.H 0) (fun i => (1 - p i) / b i + p i * b i) S) (K : Finset V) :
+    ∑ F with K ⊆ F ∧ Disjoint K (residual dec F) ∧ Disjoint S F ∧ S ⊆ residual dec F, ρ F ≤
+      (∏ i ∈ K, p i) * ∏ i ∈ S, (b i)⁻¹ := by
+  let q i := if i ∈ S then (b i)⁻¹ else (1 - p i) / b i + p i * b i
+  have hq (i) : 0 ≤ q i := by
+    unfold q
+    split
+    · exact inv_nonneg.mpr (zero_le_one.trans (hb i))
+    · simpa using LabelledCycles.factor_nonneg (c := 1) (hρ.rate_nonneg i) (hb i)
+  have h' : Branches (fiber P.H 0) q S := by
+    intro U hu hn
+    obtain ⟨L, hl, hsum, hhit⟩ := h U hu hn
+    refine ⟨L, hl, ?_, hhit⟩
+    exact le_trans (le_of_eq (sum_congr rfl fun i hi =>
+      ite_eq_right (fun hs => disjoint_left.mp hl hi (hu hs)))) hsum
+  let 𝒟 := (completions (fiber P.H 0) S).filter fun D => Disjoint K D
+  let E := fun D => univ.filter fun F => K ⊆ F ∧ Disjoint S F ∧ D ⊆ residual dec F
+  have hs : (univ.filter fun F => K ⊆ F ∧ Disjoint K (residual dec F) ∧
+      Disjoint S F ∧ S ⊆ residual dec F) ⊆ 𝒟.biUnion E := by
+    intro F hF
+    obtain ⟨hK, hK', hS, hS'⟩ := (mem_filter.mp hF).2
+    obtain ⟨D, hD, hsub⟩ := exists_completion hS' (residual_closed hd.1 F)
+    exact mem_biUnion.mpr ⟨D, mem_filter.mpr ⟨hD, hK'.mono_right hsub⟩,
+      mem_filter.mpr ⟨mem_univ _, hK, hS, hsub⟩⟩
+  refine (sum_le_sum_of_subset_of_nonneg hs (fun F _ _ => hρ.nonneg F)).trans
+    ((sum_biUnion_le_sum_of_nonneg _ E _ hρ.nonneg).trans ?_)
+  calc
+    _ ≤ ∑ D ∈ 𝒟, (∏ i ∈ K, p i) * ∏ i ∈ D, q i := by
+      refine sum_le_sum fun D hD => ?_
+      obtain ⟨hm, hk⟩ := mem_filter.mp hD
+      obtain ⟨hS, hd', -⟩ := mem_completions.mp hm
+      exact pinned_residual hρ hb hd hd' hk hS
+    _ ≤ (∏ i ∈ K, p i) * ∏ i ∈ S, q i := by
+      rw [← Finset.mul_sum]
+      refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => hρ.rate_nonneg i)
+      exact (sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+        (fun _ _ _ => prod_nonneg fun i _ => hq i)).trans (h'.bound hq)
+    _ = _ := by
+      congr 1
+      exact prod_congr rfl fun _ hi => ite_eq_left hi
+
+/-- **Local stochastic correction for nonuniform decision costs.**
+Choose site multipliers `b i ≥ 1` whose logarithms are the costs. To
+cover a prescribed set of correction sites, sum over its intersection
+with the actual faults. Each site costs `p i` if it was a fault and
+`1 / b i` if it was clean. -/
+theorem minCost_correction (hρ : IsLocalStochastic ρ p) (hb : ∀ i, 1 ≤ b i)
+    (hd : dec.IsMinCost (fun i => Real.log (b i)))
+    (h : ∀ S, Branches (fiber P.H 0) (fun i => (1 - p i) / b i + p i * b i) S)
+    (T : Finset V) :
+    ∑ F with T ⊆ correction dec F, ρ F ≤ ∏ i ∈ T, (p i + (b i)⁻¹) := by
+  let E := fun K => univ.filter fun F => K ⊆ F ∧ Disjoint K (residual dec F) ∧
+    Disjoint (T \ K) F ∧ T \ K ⊆ residual dec F
+  have hs : (univ.filter fun F => T ⊆ correction dec F) ⊆ T.powerset.biUnion E := by
+    intro F hF
+    have ht := (mem_filter.mp hF).2
+    have he (i) (hi : i ∈ T) : i ∈ residual dec F ↔ i ∉ F := by
+      have hc := F2.mem_support_iff_eq_one.mp (ht hi)
+      rw [residual, F2.mem_support_iff_eq_one, Decoder.residualOfSet, Pi.add_apply, hc]
+      simp only [F2.indicator_apply, add_eq_right, ite_eq_right_iff, one_ne_zero, imp_false]
+    refine mem_biUnion.mpr ⟨T ∩ F, mem_powerset.mpr inter_subset_left,
+      mem_filter.mpr ⟨mem_univ _, inter_subset_right, disjoint_left.mpr ?_,
+        disjoint_left.mpr ?_, ?_⟩⟩
+    · intro i hi
+      exact fun hr => (he i (mem_inter.mp hi).1).mp hr (mem_inter.mp hi).2
+    · intro i hi hf
+      exact (mem_sdiff.mp hi).2 (mem_inter.mpr ⟨(mem_sdiff.mp hi).1, hf⟩)
+    · intro i hi
+      obtain ⟨ht, hn⟩ := mem_sdiff.mp hi
+      exact (he i ht).mpr fun hf => hn (mem_inter.mpr ⟨ht, hf⟩)
+  rw [prod_add]
+  exact (sum_le_sum_of_subset_of_nonneg hs (fun F _ _ => hρ.nonneg F)).trans
+    ((sum_biUnion_le_sum_of_nonneg _ E _ hρ.nonneg).trans
+      (sum_le_sum fun K _ => pinned_correction hρ hb hd (h _) K))
+
+/-- A convenient scalar condition for the uniform-cost case. -/
+theorem minWeight_correction_of_le (hd : dec.IsMinWeight)
+    (hρ : IsLocalStochastic ρ fun _ => u) (hH : P.H.RowWeightLe (a + 1))
+    (hu : 0 ≤ u) {v : ℝ} (hv : 0 < v) (hv' : v ≤ 1)
+    (hs : a * ((1 - u) * v ^ 2 + u) ≤ v) :
+    IsLocalStochasticSet ρ (correction dec) (u + v) := by
+  have hb : 1 ≤ v⁻¹ := (one_le_inv₀ hv).mpr hv'
+  have hcost := (minWeight_one hd).const_mul (Real.log_nonneg hb)
+  simp only [mul_one] at hcost
+  have hq : 0 ≤ (1 - u) / v⁻¹ + u * v⁻¹ := by
+    simpa using LabelledCycles.factor_nonneg (c := 1) hu hb
+  have hq' : a * ((1 - u) / v⁻¹ + u * v⁻¹) ≤ 1 := by
+    apply le_of_mul_le_mul_right _ hv
+    rw [one_mul, mul_assoc, add_mul, div_inv_eq_mul, mul_assoc u, inv_mul_cancel₀ hv.ne',
+      mul_one, mul_assoc, ← sq]
+    exact hs
+  intro T
+  simpa only [inv_inv, prod_const] using
+    minCost_correction hρ (b := fun _ => v⁻¹) (fun _ => hb) hcost
+      (kernel_branches hH hq hq') T
+
+/-- **Linear-in-noise bound on minimum-weight corrections.** For row
+weight `a + 1` the leading coefficient is `a + 1`. The smaller root
+of the moment constraint is written to avoid cancellation near zero.
+Compare `Parity.correction_optimal` for sharpness of the coefficient. -/
+theorem minWeight_correction (hd : dec.IsMinWeight) (hρ : IsLocalStochastic ρ fun _ => u)
+    (hH : P.H.RowWeightLe (a + 1)) (ha : 0 < a) (hu : 0 ≤ u) (hu' : u ≤ 1 / 2)
+    (hs : 4 * (a : ℝ) ^ 2 * u * (1 - u) ≤ 1) :
+    IsLocalStochasticSet ρ (correction dec)
+      (u + 2 * a * u / (1 + Real.sqrt (1 - 4 * (a : ℝ) ^ 2 * u * (1 - u)))) := by
+  rcases hu.eq_or_lt with rfl | hu
+  · intro T
+    rcases T.eq_empty_or_nonempty with rfl | hT
+    · simp [hρ.sum_eq_one]
+    refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ (fun F _ _ => hρ.nonneg F))
+      (hρ.sum_nonempty_le.trans ?_)
+    · intro F hF
+      refine mem_filter.mpr ⟨mem_univ _, ne_empty_iff_nonempty.mp fun hf => ?_⟩
+      have hs := (mem_filter.mp hF).2
+      have hz := hd.2 0 0 rfl
+      have he : dec.decode 0 = 0 := by simpa using hz
+      have he' : F2.indicator F = (0 : V → F2) := by ext; simp [hf, F2.indicator_apply]
+      obtain ⟨i, hi⟩ := hT
+      simpa [correction, he', he] using hs hi
+    · simp [hT.ne_empty]
+  let r := Real.sqrt (1 - 4 * (a : ℝ) ^ 2 * u * (1 - u))
+  have hr : 0 ≤ r := Real.sqrt_nonneg _
+  have hr2 : r ^ 2 = 1 - 4 * (a : ℝ) ^ 2 * u * (1 - u) := Real.sq_sqrt (by linarith)
+  refine minWeight_correction_of_le hd hρ hH hu.le (by positivity) ?_ ?_
+  · rw [div_le_iff₀ (by positivity), one_mul]
+    have hm := mul_nonneg (show 0 ≤ (a : ℝ) ^ 2 * u by positivity)
+      (show 0 ≤ 1 - 2 * u by linarith)
+    have h1 : (2 * a * u) ^ 2 ≤ 1 := by nlinarith
+    change 2 * a * u ≤ 1 + r
+    nlinarith
+  · change a * ((1 - u) * (2 * a * u / (1 + r)) ^ 2 + u) ≤ 2 * a * u / (1 + r)
+    apply le_of_eq
+    field_simp
+    nlinarith
+
+/-- A simpler bound, at most twice the sharp leading coefficient. -/
+theorem minWeight_correction_linear (hd : dec.IsMinWeight)
+    (hρ : IsLocalStochastic ρ fun _ => u) (hH : P.H.RowWeightLe (a + 1))
+    (ha : 0 < a) (hu : 0 ≤ u) (hu' : u ≤ 1 / 2) (hs : 4 * (a : ℝ) ^ 2 * u * (1 - u) ≤ 1) :
+    IsLocalStochasticSet ρ (correction dec) ((2 * a + 1) * u) := by
+  refine (minWeight_correction hd hρ hH ha hu hu' hs).mono_rate (by positivity) ?_
+  rw [add_mul, one_mul, add_comm u]
+  exact add_le_add_left (div_le_self (by positivity) (by simp [Real.sqrt_nonneg])) u
+
 namespace Parity
 
 /-- A single parity check. -/
@@ -258,6 +495,27 @@ theorem odd_optimal (J : Finset V) (hp : ∀ i, 0 ≤ p i) :
   exact le_min ((sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
     (fun F _ _ => hρ.nonneg F)).trans_eq hρ.sum_eq_one)
     ((prob_le_capacity _ hρ).trans_eq (capacity_eq _ _))
+
+/-- **Sharpness at leading order.** For one parity row, whichever site is
+corrected when the check fires can have correction probability up to the
+sum of all input rates, capped at one. -/
+theorem correction_optimal [Nonempty V] (d : Decoder (problem V)) (hd : d.IsMinWeight) :
+    ∃ i : V, ∀ p : V → ℝ, (∀ j, 0 ≤ p j) →
+      IsGreatest {b : ℝ | ∃ ρ, IsLocalStochastic ρ p ∧
+        (∑ F with i ∈ correction d F, ρ F) = b} (min 1 (∑ j, p j)) := by
+  obtain ⟨i, h₁, h₀⟩ := site d hd
+  refine ⟨i, fun p hp => ?_⟩
+  have he (F : Finset V) : i ∈ correction d F ↔ fiber (check univ) 1 F := by
+    rw [correction, fiber]
+    change i ∈ F2.support (d.decode (check univ *ᵥ F2.indicator F)) ↔ _
+    generalize check univ *ᵥ F2.indicator F = s
+    rcases F2.eq_zero_or_eq_one (s ()) with h | h
+    · rw [show s = 0 from funext fun x => by cases x; exact h]
+      simp [h₀]
+    · rw [show s = 1 from funext fun x => by cases x; exact h]
+      simp [h₁]
+  simp_rw [he]
+  exact odd_optimal _ hp
 
 /-- The worst decoding-site marginal for any minimum-weight tie rule
 is exactly the sum of the other rates capped at one. -/

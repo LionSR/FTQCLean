@@ -92,6 +92,94 @@ theorem source_read (u : Fin k → State b L) (i : Fin k) (a : Fin L) :
 
 def trajectory (u : Fin k → State b L) := windows (2 * L) (k * L) (source u)
 
+
+/-- A nonempty prescribed mask may use the whole label space.
+An untouched block receives no such credit. -/
+structure MaskBudget (N : ℝ) (μ : Finset (Fin L) → ℝ) (p : ℝ) : Prop where
+  nonneg : ∀ T, 0 ≤ μ T
+  total : ∑ T, μ T = 1
+  rate : 0 ≤ p
+  bound : ∀ U, U ≠ ∅ → (∑ T with U ⊆ T, μ T) ≤ N * p ^ #U
+
+/-- The single strip uses a full word of `L` symbols per label. -/
+abbrev Budget (b : ℕ) (μ : Finset (Fin L) → ℝ) (p : ℝ) :=
+  MaskBudget ((b : ℝ) ^ L) μ p
+
+namespace MaskBudget
+
+variable {I Q W : Type*} [Fintype I] [Fintype Q] {μ : Finset (Fin L) → ℝ} {p : ℝ}
+
+abbrev Draw (I Q : Type*) (L : ℕ) := (I → Q) × (I → Finset (Fin L))
+
+noncomputable def mass (μ : Finset (Fin L) → ℝ) (a : Draw I Q L) :=
+  (∏ i, μ (a.2 i)) / (Fintype.card Q : ℝ) ^ Fintype.card I
+
+theorem mass_nn (h : MaskBudget (Fintype.card Q) μ p) (a : Draw I Q L) :
+    0 ≤ mass μ a :=
+  div_nonneg (prod_nonneg fun _ _ => h.nonneg _) (by positivity)
+
+theorem sum_mass [Nonempty Q] [DecidableEq I] (h : MaskBudget (Fintype.card Q) μ p) :
+    ∑ a : Draw I Q L, mass μ a = 1 := by
+  have he : ∑ A : I → Finset (Fin L), ∏ i, μ (A i) = 1 := by
+    simpa only [h.total, prod_const_one] using (Fintype.prod_sum (fun _ : I => μ)).symm
+  rw [Fintype.sum_prod_type]
+  simp only [mass, ← Finset.sum_div, he, sum_const, card_univ, nsmul_eq_mul]
+  rw [Fintype.card_fun, Nat.cast_pow, mul_one, div_self (by positivity)]
+
+variable [Nonempty Q] [DecidableEq I]
+
+private theorem packed (h : MaskBudget (Fintype.card Q) μ p) (u : I → Q)
+    (T : I → Finset (Fin L)) :
+    ∑ a ∈ Fintype.piFinset (fun i => if T i = ∅ then univ else {u i}) ×ˢ
+        Fintype.piFinset (fun i => univ.filter (fun A => T i ⊆ A)),
+      mass μ a ≤ p ^ (∑ i, #(T i)) := by
+  have he : ∑ A ∈ Fintype.piFinset (fun i => univ.filter (fun A => T i ⊆ A)),
+      ∏ i, μ (A i) = ∏ i, ∑ A with T i ⊆ A, μ A := by
+    rw [prod_univ_sum]
+  rw [sum_product]
+  simp only [mass, ← Finset.sum_div, he, sum_const, nsmul_eq_mul]
+  rw [Fintype.card_piFinset, Nat.cast_prod, div_le_iff₀ (by positivity),
+    ← prod_mul_distrib, ← prod_pow_eq_pow_sum,
+    show (Fintype.card Q : ℝ) ^ Fintype.card I = ∏ _ : I, (Fintype.card Q : ℝ) by simp,
+    ← prod_mul_distrib]
+  refine prod_le_prod₀ ?_ ?_
+  · intro i _
+    exact mul_nonneg (Nat.cast_nonneg _) (sum_nonneg fun _ _ => h.nonneg _)
+  · intro i _
+    by_cases hi : T i = ∅
+    · simp [hi, h.total]
+    · rw [ite_eq_right hi, card_singleton, Nat.cast_one, one_mul, mul_comm (p ^ _)]
+      exact h.bound _ hi
+
+/-- Independent uniform labels and independent masks suffice. The map
+to the actual fault set can depend jointly on all the labels. For any
+possible set of prescribed sites, count their layer offsets by block.
+Each touched block's label must be determined by those sites. -/
+theorem assigned [DecidableEq W] (h : MaskBudget (Fintype.card Q) μ p)
+    (E : Draw I Q L → Finset W) (T : Finset W → I → Finset (Fin L))
+    (count : ∀ D a, D ⊆ E a → ∑ i, #(T D i) = #D)
+    (marked : ∀ D a, D ⊆ E a → ∀ i, T D i ⊆ a.2 i)
+    (determines : ∀ D a a', D ⊆ E a → D ⊆ E a' → ∀ i, T D i ≠ ∅ → a.1 i = a'.1 i) :
+    IsLocalStochasticSet (mass μ) E p := by
+  intro D
+  by_cases hn : (univ.filter fun a => D ⊆ E a).Nonempty
+  · obtain ⟨a, ha⟩ := hn
+    have hw := (mem_filter.mp ha).2
+    have hb := h.packed a.1 (T D)
+    rw [count D a hw] at hb
+    refine (sum_le_sum_of_subset_of_nonneg ?_ (fun z _ _ => h.mass_nn z)).trans hb
+    intro z hz
+    have hu := (mem_filter.mp hz).2
+    refine mem_product.mpr ⟨Fintype.mem_piFinset.mpr (fun i => ?_),
+      Fintype.mem_piFinset.mpr (fun i => mem_filter.mpr ⟨mem_univ _, marked D z hu i⟩)⟩
+    split
+    · exact mem_univ _
+    · exact mem_singleton.mpr (determines D z a hu hw i ‹_›)
+  · rw [not_nonempty_iff_eq_empty.mp hn, sum_empty]
+    exact pow_nonneg h.rate _
+
+end MaskBudget
+
 variable [NeZero L]
 
 /-- A single register value anywhere in the block reveals that block's
@@ -141,14 +229,6 @@ def marks (a : Sample b k L) := pattern a.1 (flatten a.2)
 noncomputable def weight (μ : Finset (Fin L) → ℝ) (a : Sample b k L) :=
   product (fun _ => μ) a.2 / ((b : ℝ) ^ L) ^ k
 
-/-- A nonempty prescribed mask may use all of the branching factor.
-There is no branching credit for an untouched block. -/
-structure Budget (b : ℕ) (μ : Finset (Fin L) → ℝ) (p : ℝ) : Prop where
-  nonneg : ∀ T, 0 ≤ μ T
-  total : ∑ T, μ T = 1
-  rate : 0 ≤ p
-  bound : ∀ U, U ≠ ∅ → (∑ T with U ⊆ T, μ T) ≤ (b : ℝ) ^ L * p ^ #U
-
 variable {μ : Finset (Fin L) → ℝ} {p : ℝ} [NeZero b]
 
 omit [NeZero L] [NeZero b] in
@@ -158,56 +238,32 @@ theorem Budget.nn (h : Budget b μ p) (a : Sample b k L) : 0 ≤ weight μ a :=
 omit [NeZero L] in
 theorem Budget.normalized (h : Budget b μ p) (k : ℕ) :
     ∑ a : Sample b k L, weight μ a = 1 := by
-  have he : ∑ A : Fin k → Finset (Fin L), product (fun _ => μ) A = 1 := by
-    simpa only [product, h.total, prod_const_one] using
-      (Fintype.prod_sum (fun _ : Fin k => μ)).symm
-  rw [Fintype.sum_prod_type]
-  simp only [weight, ← Finset.sum_div, he, sum_const, card_univ, nsmul_eq_mul]
-  have hc : Fintype.card (Fin k → State b L) = (b ^ L) ^ k := by simp [State, ZMod.card]
-  rw [hc, Nat.cast_pow, Nat.cast_pow, mul_one, div_self (by have := NeZero.pos b; positivity)]
-
-omit [NeZero L] in
-private theorem Budget.packed (h : Budget b μ p) (u : Fin k → State b L)
-    (T : Finset (Fin (k * L))) :
-    ∑ a ∈ Fintype.piFinset (fun i => if slice T i = ∅ then univ else {u i}) ×ˢ
-        (univ.filter fun A => T ⊆ flatten A), weight μ a ≤ p ^ #T := by
-  rw [sum_product]
-  simp only [weight, ← Finset.sum_div, product_sum, sum_const, nsmul_eq_mul]
-  rw [Fintype.card_piFinset, Nat.cast_prod, div_le_iff₀ (by have := NeZero.pos b; positivity),
-    ← prod_mul_distrib, ← sum_card_slice T, ← prod_pow_eq_pow_sum,
-    show ((b : ℝ) ^ L) ^ k = ∏ _ : Fin k, (b : ℝ) ^ L by simp, ← prod_mul_distrib]
-  refine prod_le_prod₀ ?_ ?_
-  · intro i _
-    exact mul_nonneg (Nat.cast_nonneg _) (sum_nonneg fun _ _ => h.nonneg _)
-  · intro i _
-    by_cases hi : slice T i = ∅
-    · simp [hi, State, ZMod.card, h.total]
-    · rw [ite_eq_right hi, card_singleton, Nat.cast_one, one_mul, mul_comm (p ^ _)]
-      exact h.bound _ hi
+  have hu : MaskBudget (Fintype.card (State b L)) μ p := by
+    simpa only [State, Fintype.card_fun, Fintype.card_fin, ZMod.card, Nat.cast_pow] using h
+  simpa only [MaskBudget.mass, State, Fintype.card_fun, Fintype.card_fin, ZMod.card, Nat.cast_pow,
+    weight, product] using hu.sum_mass (I := Fin k)
 
 theorem Budget.localStochastic (h : Budget b μ p) (k : ℕ) :
     IsLocalStochasticSet (weight (b := b) (k := k) μ) marks p := by
-  intro D
-  by_cases hn : (univ.filter fun a : Sample b k L => D ⊆ marks a).Nonempty
-  · obtain ⟨a, ha⟩ := hn
-    have hw := (mem_filter.mp ha).2
+  have hu : MaskBudget (Fintype.card (State b L)) μ p := by
+    simpa only [State, Fintype.card_fun, Fintype.card_fin, ZMod.card, Nat.cast_pow] using h
+  have he : weight (b := b) (k := k) μ =
+      MaskBudget.mass (I := Fin k) (Q := State b L) μ := by
+    funext a
+    simp only [weight, product, MaskBudget.mass, State, Fintype.card_fun, Fintype.card_fin,
+      ZMod.card, Nat.cast_pow]
+  rw [he]
+  refine hu.assigned marks (fun D => slice (D.image Prod.fst)) ?_ ?_ ?_
+  · intro D a hw
     have hin : Set.InjOn Prod.fst (D : Set (Site b (2 * L) (k * L))) := by
-      intro x hx y hy he
-      refine Prod.ext he ?_
+      intro x hx y hy hh
+      refine Prod.ext hh ?_
       exact (mem_pattern.mp (hw hx)).2.symm.trans
-        ((congrArg (trajectory a.1) he).trans (mem_pattern.mp (hw hy)).2)
-    have hb := h.packed a.1 (D.image Prod.fst)
-    rw [card_image_of_injOn hin] at hb
-    refine (sum_le_sum_of_subset_of_nonneg ?_ (fun z _ _ => h.nn z)).trans hb
-    intro z hz
-    have hu := (mem_filter.mp hz).2
-    refine mem_product.mpr ⟨Fintype.mem_piFinset.mpr (fun i => ?_),
-      mem_filter.mpr ⟨mem_univ _, image_subset_iff.mpr fun v hv => (mem_pattern.mp (hu hv)).1⟩⟩
-    split
-    · exact mem_univ _
-    · exact mem_singleton.mpr (determined hu hw i ‹_›)
-  · rw [not_nonempty_iff_eq_empty.mp hn, sum_empty]
-    exact pow_nonneg h.rate _
+        ((congrArg (trajectory a.1) hh).trans (mem_pattern.mp (hw hy)).2)
+    rw [sum_card_slice, card_image_of_injOn hin]
+  · exact fun _ _ hw => subset_flatten.mp
+      (image_subset_iff.mpr fun _ hx => (mem_pattern.mp (hw hx)).1)
+  · exact fun _ _ _ hu hv => determined hu hv
 
 /-- Probability of a marked support. -/
 noncomputable def law (b k : ℕ) [NeZero b] (μ : Finset (Fin L) → ℝ)
@@ -231,9 +287,10 @@ theorem budget_of_gain (hp : 0 ≤ p) (hp' : p ≤ 1) (hg : 1 ≤ gain b m p) :
 omit [NeZero b] in
 /-- At low rates, the full marked half of a block is the tightest
 constraint. This removes the Bernoulli conditioning loss. -/
-theorem budget_sparse_iff (hm : 0 < m) (hp : 0 < p) (hmp : 2 * (m : ℝ) * p ≤ 1) :
-    Budget b (balanced m) p ↔
-      1 ≤ (b : ℝ) ^ (2 * m) * m.centralBinom * p ^ m := by
+theorem MaskBudget.sparse_iff {N : ℝ} (hN : 0 ≤ N) (hm : 0 < m) (hp : 0 < p)
+    (hmp : 2 * (m : ℝ) * p ≤ 1) :
+    MaskBudget N (balanced m) p ↔
+      1 ≤ N * m.centralBinom * p ^ m := by
   have hc : 0 < (m.centralBinom : ℝ) := Nat.cast_pos.mpr (Nat.centralBinom_pos _)
   have hn (x) : 0 ≤ balanced m x := ite_nonneg (by positivity) le_rfl
   constructor
@@ -274,6 +331,12 @@ theorem budget_sparse_iff (hm : 0 < m) (hp : 0 < p) (hmp : 2 * (m : ℝ) * p ≤
       · intro T hT
         have := card_le_card (mem_filter.mp hT).2
         exact ite_eq_right (by omega)
+
+omit [NeZero b] in
+theorem budget_sparse_iff (hm : 0 < m) (hp : 0 < p) (hmp : 2 * (m : ℝ) * p ≤ 1) :
+    Budget b (balanced m) p ↔
+      1 ≤ (b : ℝ) ^ (2 * m) * m.centralBinom * p ^ m :=
+  MaskBudget.sparse_iff (by positivity) hm hp hmp
 
 /-! ## The hidden logical phase -/
 

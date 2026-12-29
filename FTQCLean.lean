@@ -2416,6 +2416,7 @@ import FTQCLean.Stabilizer.LogicalRestriction
 import FTQCLean.Stabilizer.BlockRepetition
 import FTQCLean.Stabilizer.BinaryPlane
 import FTQCLean.Stabilizer.MLDecoding
+import FTQCLean.Stabilizer.PauliRecovery
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.SympLinearProgram
 import FTQCLean.Stabilizer.Normalizer
@@ -3996,6 +3997,8 @@ import FTQCLean.Stabilizer.LiftedExpanderLowerBound
 import FTQCLean.Stabilizer.LiftedExpanderRandom
 import FTQCLean.Stabilizer.MajoranaCSS
 import FTQCLean.Stabilizer.WindowCode
+import FTQCLean.Stabilizer.LinkedWindows
+import FTQCLean.Stabilizer.WindowChecks
 import FTQCLean.Stabilizer.XYZProduct
 import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Stabilizer.BalancedKunneth
@@ -5374,6 +5377,7 @@ import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.TransitionWalkCount
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
+import FTQCLean.FT.Decoding.BinarySearch
 import FTQCLean.FT.Decoding.BranchCode
 import FTQCLean.FT.Decoding.BranchNoise
 import FTQCLean.FT.Decoding.BranchThreshold
@@ -5387,9 +5391,12 @@ import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.LocalChannelRecovery
 import FTQCLean.FT.Decoding.EncodedRecovery
 import FTQCLean.FT.Decoding.MixedRecovery
+import FTQCLean.FT.Decoding.ObservableQueries
 import FTQCLean.FT.Decoding.PhaseSymmetry
+import FTQCLean.FT.Decoding.ParallelPhase
 import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
+import FTQCLean.FT.Decoding.QuietQueries
 import FTQCLean.FT.Decoding.ReadoutConcentration
 import FTQCLean.FT.Decoding.RepetitionTransfer
 import FTQCLean.FT.Decoding.ResidualPacking
@@ -5406,12 +5413,17 @@ import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.SubgraphBlossomThreshold
 import FTQCLean.FT.Decoding.SyndromePacking
+import FTQCLean.FT.Decoding.SyndromeQueries
 import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.Decoding.ToricCNOTLocalStochastic
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.Decoding.WindowNoise
+import FTQCLean.FT.Decoding.WindowSchedule
+import FTQCLean.FT.Decoding.WindowChannel
+import FTQCLean.FT.Decoding.WindowCompiler
+import FTQCLean.FT.Decoding.WindowFamilies
 import FTQCLean.FT.Decoding.WindowThreshold
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates
