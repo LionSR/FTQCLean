@@ -79,6 +79,18 @@ private theorem gram_sum (Y : H → I → M) :
   refine sum_congr rfl fun x _ => ?_
   rw [sum_comm]
 
+/-- Average over any copies with the same overlap against the target on
+each branch. The Gram entries retain their signs. -/
+theorem lineWeight_gram (Z X : I → M) (Y : H → I → M)
+    (hs : ∀ x i, hsPair (Z i) (Y x i) = hsPair (Z i) (X i)) :
+    (Fintype.card H : ℝ) * ((Fintype.card H : ℝ) * ∑ i, lineWeight (Z i) (X i)) ≤
+      ∑ x, ∑ y, (∑ i, hsPair (Y x i) (Y y i)).re := by
+  rw [← gram_sum, Finset.mul_sum, Finset.mul_sum]
+  refine sum_le_sum fun i _ => le_trans ?_ (lineWeight_le (Z i) _)
+  simp only [lineWeight, hsPair_sum_right, hs, sum_const, card_univ, nsmul_eq_mul, norm_mul,
+    Complex.norm_natCast]
+  exact le_of_eq (by ring)
+
 /-- Suppose every copy of a family preserves its pairing with the target.
 If each Gram row of the copies has at most `a` potentially nonzero entries,
 the total test weight is bounded by `a / |H|` times the energy per copy. -/
@@ -92,14 +104,8 @@ theorem lineWeight_sparse_gram [Nonempty H] (Z : M) (X : I → M) (Y : H → I �
   let n : ℝ := Fintype.card H
   apply le_of_mul_le_mul_left _ (show 0 < n from Nat.cast_pos.mpr Fintype.card_pos)
   calc
-    _ = ∑ i, lineWeight Z (∑ x, Y x i) := by
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine sum_congr rfl fun i _ => ?_
-      simp only [lineWeight, hsPair_sum_right, hs, sum_const, card_univ, nsmul_eq_mul, norm_mul,
-        Complex.norm_natCast, n]
-      ring
-    _ ≤ ∑ i, ‖∑ x, Y x i‖ ^ 2 := sum_le_sum fun _ _ => lineWeight_le _ _
-    _ = ∑ x, ∑ y, (∑ i, hsPair (Y x i) (Y y i)).re := gram_sum Y
+    _ ≤ ∑ x, ∑ y, (∑ i, hsPair (Y x i) (Y y i)).re :=
+      lineWeight_gram (fun _ => Z) X Y hs
     _ ≤ ∑ _ : H, (a : ℝ) * T := by
       refine sum_le_sum fun x _ => ?_
       calc

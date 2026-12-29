@@ -283,6 +283,7 @@ import FTQCLean.Codes.Quantum.FrameRecords
 import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
+import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.PhaseCut
 import FTQCLean.Codes.Quantum.LogicalCut
@@ -1194,6 +1195,7 @@ import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Quantum.Channel.InstrumentTest
 import FTQCLean.Quantum.Channel.UnitaryTransfer
+import FTQCLean.Quantum.Channel.GroupTest
 import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
@@ -3307,6 +3309,7 @@ import FTQCLean.Binary.ClusterRadius
 import FTQCLean.Cert.BitCheck
 import FTQCLean.Circuit.GateSupport
 import FTQCLean.Classical.CharacterSum
+import FTQCLean.Classical.Visibility
 import FTQCLean.Classical.LDPC.FlipDecoderTime
 import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
 import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
