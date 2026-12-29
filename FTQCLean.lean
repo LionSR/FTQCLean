@@ -4221,6 +4221,7 @@ import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MergedChecks
+import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.FT.Decoding.MultiRound
 import FTQCLean.FT.Decoding.PauliPairs
 import FTQCLean.FT.Decoding.SSFWitness
