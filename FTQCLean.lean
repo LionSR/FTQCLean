@@ -6,6 +6,7 @@ import FTQCLean.Binary.BoltzmannOdds
 import FTQCLean.Binary.BoltzmannRepetition
 import FTQCLean.Binary.BoltzmannExtremes
 import FTQCLean.Binary.WeightFloor
+import FTQCLean.Binary.SyndromeEntropy
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
@@ -1807,6 +1808,11 @@ import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckBudget
+import FTQCLean.Stabilizer.FreeReadout
+import FTQCLean.Stabilizer.LightBasis
+import FTQCLean.Stabilizer.CheckEntropy
+import FTQCLean.Stabilizer.CheckDensity
+import FTQCLean.Stabilizer.DyadicChecks
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
 import FTQCLean.Classical.DualTensorCodes
@@ -2017,6 +2023,7 @@ import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Stabilizer.ClusterScore
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
+import FTQCLean.Symplectic.EmbedSites
 import FTQCLean.Symplectic.Puncture
 import FTQCLean.Symplectic.Weight
 import FTQCLean.Symplectic.Restriction
@@ -4104,6 +4111,7 @@ import FTQCLean.Cert.ParitySearchSound
 import FTQCLean.Circuit.GateSupport
 import FTQCLean.Classical.CharacterSum
 import FTQCLean.Classical.Visibility
+import FTQCLean.Classical.PositiveSpectrum
 import FTQCLean.Classical.LDPC.FlipDecoderTime
 import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
 import FTQCLean.ForMathlib.GroupTheory.CayleyBilinear
