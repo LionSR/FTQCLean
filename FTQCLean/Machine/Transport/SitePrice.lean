@@ -98,15 +98,7 @@ theorem Split.requires (K : κ.Split ν params)
       intro R ha t ht
       let m := blockWidth (Fintype.card δ) d w
       have he := common_demand hd hd' hG hw inf_le_left ht (network_checks hr ha f C) _ hP
-      have hi : ∑ V ∈ P.parts, crossings (wireNetwork params c σ R) V =
-          ((wireNetwork params c σ R).map (incidences P)).sum := by
-        generalize wireNetwork params c σ R = E
-        induction E with
-        | nil => simp [crossings]
-        | cons e E ih =>
-          unfold crossings at ih ⊢
-          simp only [List.map_cons, List.sum_cons, sum_add_distrib, ih, incidences]
-      rw [hi] at he
+      rw [sum_crossings_eq] at he
       have hv : survivingDemand (Fintype.card δ) C.numLogical d w 0 ≤
           ((wireNetwork params c σ R).map (incidences P)).sum + m * t := by
         simp only [survivingDemand, m, Nat.mul_zero, Nat.sub_zero] at he ⊢

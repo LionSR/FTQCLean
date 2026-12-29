@@ -58,14 +58,25 @@ theorem mem_tilePart (U : Finset Point) (L : ℕ) (s : ℕ × ℕ) (x y : Point)
     y ∈ (tileParts U L s).part x ↔ x ∈ U ∧ y ∈ U ∧ tile L s x = tile L s y := by
   rw [tileParts, Finpartition.mem_part_ofSetSetoid_iff_rel, Setoid.ker_def]
 
-theorem tileParts_card (hL : 0 < L) (s : ℕ × ℕ) (hV : V ∈ (tileParts U L s).parts) :
-    V.card ≤ L ^ 2 := by
+theorem tileParts_subset (hL : 0 < L) (s : ℕ × ℕ) (hV : V ∈ (tileParts U L s).parts) :
+    ∃ z, V ⊆ square z L := by
   obtain ⟨x, hx⟩ := (tileParts U L s).nonempty_of_mem_parts hV
-  rw [← card_square (corner L s (tile L s x)) L]
-  apply card_le_card
-  intro y hy
+  refine ⟨corner L s (tile L s x), fun y hy => ?_⟩
   rw [← (tileParts U L s).part_eq_of_mem hV hx, mem_tilePart] at hy
   exact (mem_square_corner hL s _ _).mpr hy.2.2.symm
+
+theorem tileParts_card (hL : 0 < L) (s : ℕ × ℕ) (hV : V ∈ (tileParts U L s).parts) :
+    V.card ≤ L ^ 2 := by
+  obtain ⟨z, hz⟩ := tileParts_subset hL s hV
+  exact (card_le_card hz).trans_eq (card_square z L)
+
+theorem sum_crossings_eq (P : Finpartition U) (E : List Link) :
+    ∑ V ∈ P.parts, crossings E V = (E.map (incidences P)).sum := by
+  induction E with
+  | nil => simp [crossings]
+  | cons e E ih =>
+    unfold crossings at ih ⊢
+    simp only [List.map_cons, List.sum_cons, sum_add_distrib, ih, incidences]
 
 theorem tileParts_incidence (U : Finset Point) (L : ℕ) (s : ℕ × ℕ) (e : Link) :
     incidences (tileParts U L s) e ≤ crosses U e +

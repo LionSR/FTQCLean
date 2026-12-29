@@ -21,12 +21,12 @@ namespace AtomArray.Transport.LinkMeasure
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {pos : ι → Point} {d : ℕ}
   {U : Finset Point} {μ : LinkMeasure} {B k : ℝ}
 
-private def Covers (pos : ι → Point) (μ : LinkMeasure) (d : ℕ) (U : Finset Point)
+def Covers (pos : ι → Point) (μ : LinkMeasure) (d : ℕ) (U : Finset Point)
     (m : ℝ) : Prop :=
   ∃ P : Finpartition U, Light pos d P.parts (sites pos U) ∧
     d * (∑ V ∈ P.parts, μ.boundary V) ≤ m
 
-private theorem Covers.single (hm : Monotone μ) (hu : (sites pos U).card < d)
+theorem Covers.single (hm : Monotone μ) (hu : (sites pos U).card < d)
     {m : ℝ} (hv : 0 ≤ m) : Covers pos μ d U (d * μ.boundary U + m) := by
   let P : Finpartition U := ⊤
   obtain ⟨he, hd⟩ := sites_partition pos P
@@ -37,7 +37,7 @@ private theorem Covers.single (hm : Monotone μ) (hu : (sites pos U).card < d)
   simpa using sum_le_sum_of_subset_of_nonneg (Finpartition.parts_top_subset U)
     (f := μ.boundary) (fun _ _ _ => cost_nonneg hm _)
 
-private theorem Covers.combine (P : Finpartition U) {m : Finset Point → ℝ}
+theorem Covers.combine (P : Finpartition U) {m : Finset Point → ℝ}
     (h : ∀ V ∈ P.parts, Covers pos μ d V (m V)) :
     Covers pos μ d U (∑ V ∈ P.parts, m V) := by
   choose Q hq hc using h
@@ -65,7 +65,7 @@ private theorem Covers.refine (P : Finpartition U) (x : ℝ)
     (card_biUnion hd.2).symm.trans (congrArg card hd.1)
   rwa [sum_add_distrib, ← mul_sum, ← mul_sum, ← Nat.cast_sum, he] at hc
 
-private theorem Covers.mono {m n : ℝ} (h : Covers pos μ d U m) (hl : m ≤ n) :
+theorem Covers.mono {m n : ℝ} (h : Covers pos μ d U m) (hl : m ≤ n) :
     Covers pos μ d U n := by
   obtain ⟨P, hp, hc⟩ := h
   exact ⟨P, hp, hc.trans hl⟩

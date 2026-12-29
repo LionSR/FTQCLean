@@ -1279,6 +1279,8 @@ import FTQCLean.Machine.Transport.Cells
 import FTQCLean.Machine.Transport.TileCuts
 import FTQCLean.Machine.Transport.LocalWork
 import FTQCLean.Machine.Transport.AdaptiveWork
+import FTQCLean.Machine.Transport.ClippedWork
+import FTQCLean.Machine.Transport.Radial
 import FTQCLean.Machine.Transport.Merging
 import FTQCLean.Machine.Transport.CutSlack
 import FTQCLean.Machine.Transport.PartitionBound

@@ -80,12 +80,11 @@ private theorem shifted_cost (hm : Monotone μ) (hL : 0 < L) (U : Finset Point) 
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   exact_mod_cast shifted_incidence U hL e
 
-/-- For some shift the increase in crossing price is at most twice
-the local work divided by the tile side. This also works for a region
-that is sparse, disconnected, or has a large outer boundary. -/
-theorem split (hm : Monotone μ) (hL : 0 < L) (U : Finset Point) :
-    ∃ P : Finpartition U, (∀ V ∈ P.parts, V.card ≤ L ^ 2) ∧
-      L * (∑ V ∈ P.parts, μ.boundary V) ≤ L * μ.boundary U + 2 * μ.outgoing U := by
+/-- The shift can be chosen within the specified tile family, retaining
+the diameter bound as well as controlling total crossing cost. -/
+theorem split_grid (hm : Monotone μ) (hL : 0 < L) (U : Finset Point) :
+    ∃ s, L * (∑ V ∈ (tileParts U L s).parts, μ.boundary V) ≤
+      L * μ.boundary U + 2 * μ.outgoing U := by
   let T := range L ×ˢ range L
   have ht : T.Nonempty := (nonempty_range_iff.mpr hL.ne').product (nonempty_range_iff.mpr hL.ne')
   have hs : (∑ s ∈ T, (L : ℝ) * μ.cost (incidences (tileParts U L s))) ≤
@@ -94,8 +93,16 @@ theorem split (hm : Monotone μ) (hL : 0 < L) (U : Finset Point) :
       Nat.cast_pow]
     exact (mul_le_mul_of_nonneg_left (shifted_cost hm hL U) (Nat.cast_nonneg _)).trans_eq (by ring)
   obtain ⟨s, _, h⟩ := exists_le_of_sum_le ht hs
-  refine ⟨tileParts U L s, fun _ hV => tileParts_card hL s hV, ?_⟩
-  rwa [← incidence_cost]
+  exact ⟨s, by rwa [← incidence_cost]⟩
+
+/-- For some shift the increase in crossing price is at most twice
+the local work divided by the tile side. This also works for a region
+that is sparse, disconnected, or has a large outer boundary. -/
+theorem split (hm : Monotone μ) (hL : 0 < L) (U : Finset Point) :
+    ∃ P : Finpartition U, (∀ V ∈ P.parts, V.card ≤ L ^ 2) ∧
+      L * (∑ V ∈ P.parts, μ.boundary V) ≤ L * μ.boundary U + 2 * μ.outgoing U := by
+  obtain ⟨s, h⟩ := split_grid hm hL U
+  exact ⟨tileParts U L s, fun _ hV => tileParts_card hL s hV, h⟩
 
 end LinkMeasure
 
