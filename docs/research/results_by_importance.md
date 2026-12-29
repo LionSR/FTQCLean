@@ -45,9 +45,12 @@ and none of this has been refereed.
    `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
    (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
 
-0b. **Nemec–Tansuwannont's strengthened Hamming bound for degenerate codes holds at `t = 2` for
-   every `n`, completely proved in Lean.** `StabCode.degenerate_hamming_two`
-   (Stabilizer/DegenerateHammingAll + DegenerateHammingTwo): every degenerate `[[n, k, 5]]`
+0b. **Nemec–Tansuwannont's strengthened Hamming bound for degenerate codes holds for EVERY length
+   `n` and EVERY radius `t`, completely proved in Lean.** `StabCode.degenerate_hamming`
+   (`Stabilizer/DegenerateHamming.lean`, [write-up](../new-results/degenerate-hamming.md)) proves
+   their eq. (18) for every length and radius (including `k = 0`) by puncturing a small stabilizer
+   and applying a symplectic Hamming bound on the complement with short-length bounds. Independently,
+   `StabCode.degenerate_hamming_two` (Stabilizer/DegenerateHammingAll + DegenerateHammingTwo): every degenerate `[[n, k, 5]]`
    stabilizer code on any finite number `n` of qubits (a nonidentity stabilizer element of weight
    at most 4) satisfies `2^(k+1) Σ_{i≤2} 3^i C(n−4, i) ≤ 2^n`, their eq. (18) at `t = 2`
    (arXiv:2306.00048, Corollary 1). They prove it for `n ≥ N(2) = 60` and ask to "prove
@@ -61,10 +64,13 @@ and none of this has been refereed.
    `2^(k+m) Σ_{i≤t} 3^i C(n − 2tm, i) ≤ 2^n` (`StabCode.exists_disjoint_degenerate_hamming`),
    followed by step-4 strong induction. The same file also proves Corollary 2 (`t = 1`) for every
    `n` (`StabCode.degenerate_hamming_one`) and Corollary 1 asymptotically for every `t ≥ 1`
-   (`StabCode.degenerate_hamming_asymptotic`). Not in Lean: short lengths `n < N(t)` for `t ≥ 3`.
+   (`StabCode.degenerate_hamming_asymptotic`). Not in Lean: nonadditive degenerate codes.
 
-0c. **The quantum Hamming bound holds for every qubit code, of every distance and length, checked
-   in Lean** (`QCode.hamming_bound_qubit`; with Rains's Thm 15 for every `t`, both parities; see
+0c. **The quantum Hamming bound holds for every qubit AND qudit code (`q ≥ 2`), of every distance
+   and length, checked in Lean** (`QCode.quditHammingBound_three`, `QCode.quditHammingBound_all'`
+   in `Quantum/Code/Qudit/Qutrit.lean`, [write-up](../new-results/qutrit-hamming.md), closing the
+   middle length range of Zhang–Chen arXiv:2606.22538v2 eq. (8) for qutrits `q = 3`; and for qubits
+   `QCode.hamming_bound_qubit`, with Rains's Thm 15 for every `t`, both parities; see
    the Gottesman §7.3 bullet below). The first step was distance at most 8: `QCode.hamming_bound_three`, `_four`, `_five`, `_six`, `_seven`, `_eight`
    (Quantum/Code/LiXing, HammingFive, HammingSmall, about 1290 lines). For `d = 5`: every qubit code
    `Q` (any subspace, not necessarily stabilizer, degenerate or not) with `dim Q ≥ 2` and distance
@@ -2706,6 +2712,48 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     matching decoder and independent-rate noisy-syndrome thresholds (`Toric.decodeFullC_spec`,
     `Toric.Spacetime.prob_logicalFailure_le_combine_indep`), and Michael et al. 2016 bosonic
     binomial approximate loss recovery and `√17` code (`Fock.Binomial.exists_lossRecovery_exp`,
-    `Fock.Sqrt17.corrects_one_loss`, `Fock.Sqrt17.mean_photon`)). Not proved:
-    adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
-    (`MovesWithin`, see `docs/assumptions.md`).
+    `Fock.Sqrt17.corrects_one_loss`, `Fock.Sqrt17.mean_photon`); plus the Cycle 15 milestones:
+    completion of the qudit quantum Hamming bound for all `q ≥ 2` via the qutrit middle range
+    (`QCode.quditHammingBound_three`, `QCode.quditHammingBound_all'`, `docs/new-results/qutrit-hamming.md`),
+    exact certification of Zhao et al. Table A1 `[[1152, 580, 12]]` (`ApmZhaoTableA1.numLogical_eq`,
+    `ApmZhaoTableA1.distance_eq_twelve`, `docs/new-results/zhao-1152.md`), unconditional constant-overhead
+    linear-distance quantum Tanner codes at every fixed rate `0 < R < 1` via weighted mixing and explicit
+    fixed-degree `SL_3(𝔽_p)` Cayley expanders (`QuantumTanner.RatioFamily.constant_overhead`,
+    `SLThree.exists_fixed_degree`, `docs/new-results/tanner-ratio.md`), full Nemec–Tansuwannont for all
+    lengths and radii (`StabCode.degenerate_hamming`), strong quantum erasure converse and finite sizing
+    (`Capacity.erasureChannel_strong_converse`), Fowler first-passage circuit thresholds (`0.001082` 8-step,
+    `0.00141` 6-step, `0.00229` ion-trap, `FowlerCircuit.eightStep_tvDist_firstPassage`,
+    `FowlerCircuit.sixStep_tvDist_firstPassage`, `FowlerCircuit.short_ionTrap_tvDist`,
+    `FowlerCircuit.Sizing.optimal_and_unit_scaling`), sharp `ℓ⁻¹` leakage lifetime scaling and 4× coarse-flag
+    wire savings (`Toric.Extraction.Leakage.sideFor`, `docs/new-results/leakage-scaling.md`, `leakage-flags.md`),
+    exact minimax decoding LP, iceberg cut gap, and exact unrotated surface-code leading bit-flip counts
+    (`StabCode.minimax_local`, `StabCode.minimax_masks`, `Zoo.Iceberg.localRisk_code`, `Zoo.Iceberg.cut_gap`,
+    `HGP.criticalLoss_surfaceCode_firstBitFlip`, `criticalLoss_surfaceCode_bitFlip`,
+    `StabCode.CriticalLoss.tendsto_iidOptimum`, `docs/paper-gaps/unrotated_surface_leading_count.tex`),
+    shallow feedback entropy converses (`Matrix.TestAgainst.feedback_entropy`,
+    `StabCode.IsGeneratedBy.energy_feedback`, `SingleShotCSSFamily.feedback_gibbs`,
+    `docs/research/qldpc-feedback.md`), flat-output simultaneous diamond/entanglement recovery, exact
+    diamond-norm quantum capacity equivalence, mean-half-loss zero-capacity classification, tensor-stable
+    local separation, wide-pulse continuum stabilizer capacity, and unflagged row-fault decoding
+    (`Capacity.recoveryOptimum_of_flat`, `Capacity.recoveryOptimum_exp_coherent`,
+    `Capacity.quantumCapacityDiamond_eq`, `PatternLoss.HalfLoss.capacity_zero_iff`,
+    `PatternLoss.strictLocal_powers_iff`, `HazardLoss.Line.continuum_limit`,
+    `HazardLoss.Line.continuum_uniform`, `StabCode.CorrectsAvoiding.robust_decoder`,
+    `StabCode.CorrectsAvoiding.amplify`), predetermined-query local search, stretched-exponential critical-width
+    decoding, and distribution-free randomized Pauli table dominance (`SyndromePacking.BinarySearch.wrong_bit`,
+    `SyndromePacking.BinarySearch.truncated_fail`, `SyndromePacking.Critical.failProb`,
+    `SyndromePacking.Critical.eventually_small`, `StabCode.PauliRecovery.Model.robust_iff`,
+    `StabCode.PauliRecovery.Model.optimal`), paired/dual-rail Rydberg transport and signed spatial-gradient
+    stencils under coherent bath-controlled fields (`AtomArray.Transport.Rail.Device.traceDistance_le_sectors`,
+    `Rail.realize`, `Rail.Stencil.realize`, `Rail.Exposure.branch`, `Rail.Exposure.Smooth.budget`),
+    adaptive moving-array extraction converses under arbitrary spatial correlations and unit-score
+    check-weight-free bounds (`AtomArray.Transport.PhaseNoise.Protocol.extraction_mean`,
+    `extraction_counts`, `extraction_time`, `extraction_marginal`, `extraction_distance`,
+    `LinearDemand.counts`), and gate-level adaptive post-selected Clifford circuits for Bravyi–Kitaev
+    Theorems 1 & 2 (`DistillationCircuit.bk_theorem1_cliffordCircuit`,
+    `DistillationCircuit.bk_theorem1_cliffordCircuit_universal`,
+    `DistillationCircuit.bk_theorem2_cliffordCircuit`,
+    `DistillationCircuit.bk_theorem2_cliffordCircuit_universal`, resolving
+    `docs/paper-gaps/bk05_thresholds_assembly.tex`)). Not proved:
+    adaptive schedules with general collective bath memory or leakage; physical motion laws are external
+    hypotheses (`MovesWithin`, see `docs/assumptions.md`).

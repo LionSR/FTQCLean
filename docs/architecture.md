@@ -14,11 +14,11 @@ FTQCLean 是 QICLean（有限维量子信道）、TNLean（张量网络）之后
 
 ## 2. 目录
 
-各目录的内容见 [README](../README.md) 的表。模块数（2026 年 12 月，共 6,579 个子模块文件，`FTQCLean.lean` 可达 6,577 个模块，另有 3 个 `Stabilizer/DHLV` 文件在 `tools/check_modules.py` 的例外列表里）：FT 4672，Stabilizer 428，Codes 337，Quantum 284，ForMathlib 210，Classical 203，Machine 189，Clifford 74，Binary 58，Circuit 40，Crypto 31，Pauli 25，Symplectic 16，Semantics 7，Cert 5。
+各目录的内容见 [README](../README.md) 的表。模块数（2026 年 12 月，共 7,512 个子模块文件，`FTQCLean.lean` 可达 7,510 个模块，另有 3 个 `Stabilizer/DHLV` 文件在 `tools/check_modules.py` 的例外列表里）：FT 5033，Stabilizer 695，Quantum 378，Codes 349，Machine 289，ForMathlib 261，Classical 210，Binary 88，Clifford 74，Circuit 40，Crypto 31，Pauli 25，Symplectic 22，Cert 10，Semantics 7。
 
 - 目录按主题分，不是导入层：`Stabilizer`、`Quantum`、`Codes`、`FT` 之间互相导入。`FT/AharonovBenOr` 有自己的[说明](../FTQCLean/FT/AharonovBenOr/README.md)。
 - `Binary`、`Symplectic`、`Pauli`、`Classical`、`Cert`、`ForMathlib` 的文件不直接导入 QICLean。直接导入它的是 `FT`、`Quantum`、`Circuit`、`Stabilizer`、`Codes`、`Crypto`、`Semantics`、`Clifford`、`Machine`。
-- `ForMathlib` 放一般数学，供以后提交给 Mathlib。全部 210 个文件均只依赖 Mathlib（无非 `ForMathlib` 的 `FTQCLean` 导入）。
+- `ForMathlib` 放一般数学，供以后提交给 Mathlib。全部 261 个文件均只依赖 Mathlib（无非 `ForMathlib` 的 `FTQCLean` 导入）。
 
 ## 3. 仍然有效的决定
 
@@ -59,7 +59,7 @@ FTQCLean 是 QICLean（有限维量子信道）、TNLean（张量网络）之后
 
 ### 限度
 
-穷举不能给出 [[1152,580]] 码的距离下界：权重低于 12 的候选约有 1.1×10²⁶ 个。现有的下界 4 来自结构性论证（`ApmZhao1152.four_le_distance`）。更好的下界要靠结构性定理。
+穷举不能给出 `[[1152,580]]` 码的距离下界：权重低于 12 的候选约有 1.1×10²⁶ 个。对 Zhao 等人表 A1（`P = 96`）的仿射映射，结构化/群论与内核检查的组合已精确认证其全部参数为 `[[1152,580,12]]`（`ApmZhaoTableA1.numLogical_eq`、`ApmZhaoTableA1.distance_eq_twelve`，见 [zhao-1152.md](new-results/zhao-1152.md)）；另一组不同仿射映射的 `ApmZhao1152` 距离为 6（早期结构下界为 `ApmZhao1152.four_le_distance`）。
 
 ## 5. 与上游的关系
 
