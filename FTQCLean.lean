@@ -1173,9 +1173,13 @@ import FTQCLean.Quantum.Channel.FeedbackPath
 import FTQCLean.Quantum.Channel.FeedbackOutput
 import FTQCLean.Quantum.Channel.BellFeedback
 import FTQCLean.Quantum.Channel.FidelityProcessing
+import FTQCLean.Quantum.Channel.ProtectedInput
+import FTQCLean.Quantum.Channel.BellMass
 import FTQCLean.Quantum.Channel.FeedbackFidelity
 import FTQCLean.Quantum.Channel.CorrectionAverage
 import FTQCLean.Quantum.Channel.PauliCorrections
+import FTQCLean.Quantum.Channel.BellReadout
+import FTQCLean.Quantum.Channel.BellRecovery
 import FTQCLean.Quantum.Channel.CliffordMenu
 import FTQCLean.Quantum.Channel.PauliPreparation
 import FTQCLean.Quantum.Channel.Recovery

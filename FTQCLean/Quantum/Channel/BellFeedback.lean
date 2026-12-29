@@ -147,14 +147,12 @@ theorem CanPrepare.le_cap (h : CanPrepare U σ) :
   refine (sum_le_sum fun i (_ : i ∈ univ) => hτ.le_uniform i).trans_eq ?_
   rw [sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, div_eq_mul_inv]
 
-/-- A normalized output admits a complete measurement with exactly
-the prescribed alphabet. Zero effects are allowed. -/
-theorem CanPrepare.realize [Nonempty A] (h : CanPrepare U σ) (ht : σ.trace = 1) :
-    ∃ K : Ω → Matrix A A ℂ, ∑ i, (K i)ᴴ * K i = 1 ∧
-      ∑ i, branch (U i) (K i) = σ := by
-  obtain ⟨τ, hτ, rfl⟩ := h
+/-- A normalized ensemble admits a complete measurement preserving
+each branch, including those of weight zero. -/
+theorem Ensemble.realize [Nonempty A] (hτ : Ensemble U τ) (ht : (∑ i, τ i).trace = 1) :
+    ∃ K : Ω → Matrix A A ℂ, ∑ i, (K i)ᴴ * K i = 1 ∧ ∀ i, branch (U i) (K i) = τ i := by
   obtain ⟨hu, K, hk, hb⟩ := ensemble_iff.mp hτ
-  refine ⟨K, ?_, sum_congr rfl fun i _ => hb i⟩
+  refine ⟨K, ?_, hb⟩
   have he (i) : (τ i).trace = (Fintype.card A : ℂ)⁻¹ * ((K i)ᴴ * K i).trace := by
     have hu' : (U i)ᴴ * U i = 1 := (hu i).1
     rw [← hb, branch_eq, trace_smul, trace_mul_comm, ← Matrix.mul_assoc, hu',
@@ -167,5 +165,14 @@ theorem CanPrepare.realize [Nonempty A] (h : CanPrepare U σ) (ht : σ.trace = 1
   apply Eq.symm
   rw [← sub_eq_zero, ← (le_iff.mp hk).trace_eq_zero_iff, trace_sub,
     trace_one, trace_sum, ht, sub_self]
+
+/-- A normalized output admits a complete measurement with exactly
+the prescribed alphabet. Zero effects are allowed. -/
+theorem CanPrepare.realize [Nonempty A] (h : CanPrepare U σ) (ht : σ.trace = 1) :
+    ∃ K : Ω → Matrix A A ℂ, ∑ i, (K i)ᴴ * K i = 1 ∧
+      ∑ i, branch (U i) (K i) = σ := by
+  obtain ⟨τ, hτ, rfl⟩ := h
+  obtain ⟨K, hk, hb⟩ := hτ.realize ht
+  exact ⟨K, hk, sum_congr rfl fun i _ => hb i⟩
 
 end BellPair

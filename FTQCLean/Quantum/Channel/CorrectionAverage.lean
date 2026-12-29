@@ -105,6 +105,17 @@ theorem Invariant.fidelity_iff [Nonempty A] (hi : Invariant U)
   rw [hi.transfer h] at hl
   simpa only [ω, (averageUndo U).map_smul_of_tower, averageUndo_one hu] using hl
 
+/-- A uniform ensemble achieves every feasible inverse average.
+In particular each successful message can give exactly the same
+normalized state, even for mixed targets. -/
+theorem uniform_ensemble (hu : ∀ i, U i ∈ unitaryGroup A ℂ) (hp : ρ.PosSemidef)
+    (h : averageUndo U ρ ≤ (Fintype.card A : ℝ)⁻¹ • (1 : Matrix A A ℂ)) :
+    Ensemble U (fun _ => (Fintype.card Ω : ℝ)⁻¹ • ρ) ∧
+      (∑ _ : Ω, (Fintype.card Ω : ℝ)⁻¹ • ρ) = ρ := by
+  refine ⟨⟨hu, fun _ => hp.smul (by positivity), ?_⟩, ?_⟩
+  · simpa only [averageUndo_apply, Matrix.mul_smul, Matrix.smul_mul, Finset.smul_sum] using h
+  · rw [sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ, smul_inv_smul₀ (by positivity)]
+
 /-- **Exact postselection criterion.** The target may be
 subnormalized. Its trace is the total success probability. -/
 theorem Invariant.canPrepare_iff (hi : Invariant U) (hu : ∀ i, U i ∈ unitaryGroup A ℂ)
@@ -115,9 +126,19 @@ theorem Invariant.canPrepare_iff (hi : Invariant U) (hu : ∀ i, U i ∈ unitary
     have hs := Transfer.of_undo hu h.positive
     have hh := averageUndo_mono U h.marginal
     rwa [hi.transfer hs, (averageUndo U).map_smul_of_tower, averageUndo_one hu] at hh
-  · intro h
-    refine ⟨fun _ => (Fintype.card Ω : ℝ)⁻¹ • ρ, ⟨hu, fun _ => hp.smul (by positivity), ?_⟩, ?_⟩
-    · simpa only [averageUndo_apply, Matrix.mul_smul, Matrix.smul_mul, Finset.smul_sum] using h
-    · rw [sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ, smul_inv_smul₀ (by positivity)]
+  · exact fun h => ⟨_, uniform_ensemble hu hp h⟩
+
+/-- A normalized feasible target of an invariant menu admits a
+complete measurement with identical outputs in all branches. -/
+theorem CanPrepare.realize_uniform [Nonempty A] (h : CanPrepare U ρ)
+    (hi : Invariant U) (ht : ρ.trace = 1) :
+    ∃ K : Ω → Matrix A A ℂ, ∑ i, (K i)ᴴ * K i = 1 ∧
+      ∀ i, branch (U i) (K i) = (Fintype.card Ω : ℝ)⁻¹ • ρ := by
+  have hu : ∀ i, U i ∈ unitaryGroup A ℂ := by
+    obtain ⟨_, hτ, _⟩ := h
+    exact hτ.unitary
+  obtain ⟨he, hs⟩ := uniform_ensemble hu h.posSemidef
+    ((hi.canPrepare_iff hu h.posSemidef).mp h)
+  exact he.realize (by rwa [hs])
 
 end BellPair
