@@ -926,6 +926,7 @@ import FTQCLean.FT.MemoryGridScale
 import FTQCLean.FT.MemoryFew
 import FTQCLean.FT.MemoryGridRun
 import FTQCLean.FT.MemorySingle
+import FTQCLean.FT.MemorySingleExact
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking
@@ -2024,6 +2025,7 @@ import FTQCLean.Stabilizer.SpreadPasting
 import FTQCLean.Stabilizer.SingleExact
 import FTQCLean.Stabilizer.SinglePurity
 import FTQCLean.Stabilizer.SingleSize
+import FTQCLean.Stabilizer.SingleDensity
 import FTQCLean.Stabilizer.PackedColumns
 import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
