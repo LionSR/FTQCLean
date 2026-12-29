@@ -4236,6 +4236,7 @@ import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.LocalChannelRecovery
 import FTQCLean.FT.Decoding.EncodedRecovery
 import FTQCLean.FT.Decoding.MixedRecovery
+import FTQCLean.FT.Decoding.PhaseSymmetry
 import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.ReadoutConcentration
@@ -4256,6 +4257,7 @@ import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.Decoding.ToricDecodingDegree
+import FTQCLean.FT.Decoding.WindowNoise
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates
 import FTQCLean.FT.ExRec.HilbertMemoryOverhead
