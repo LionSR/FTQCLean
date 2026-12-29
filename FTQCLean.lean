@@ -1123,6 +1123,8 @@ import FTQCLean.Machine.Transport.Coherent
 import FTQCLean.Machine.Transport.Records
 import FTQCLean.Machine.Transport.Extraction
 import FTQCLean.Machine.Transport.Powers
+import FTQCLean.Machine.Transport.Scaling
+import FTQCLean.Machine.Transport.Basis
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
