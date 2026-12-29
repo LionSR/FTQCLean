@@ -15,15 +15,16 @@ Write $t=\lfloor\sqrt{k}\rfloor$ and $s=\lfloor\sqrt{2t}\rfloor$. The finite est
 $$225k\le 4e(k)^2+600e(k),\qquad e(k)\le 8t+12s+30$$
 
 give $e(k)=\Theta(\sqrt k)$ with lower coefficient $7.5$ and upper
-coefficient $8$. This leaves a factor $16/15$ for the leading term in the
-**premium**. The lower bound $n+2k+e(k)$ applies to every feasible width
+coefficient $8$. The [paired Latin construction and parity bound](paired-latin.md)
+close this gap at $23/3$ and reduce the sufficient length for the exact price law. The lower bound $n+2k+e(k)$ applies to every feasible width
 and deadline. The upper estimate already holds at $n\ge k+3t+5s+14$ for
 $A\ge n-k$.
 
 At one million logical qubits, three trimmed squares of orders 1001, 33 and 5
 use 1,003,118 physical sites and at most 3,118 controls. The optimum is between
-**3,010,544 and 3,011,420 gates**. The exact one-gate increment holds from
-1,016,604 physical sites onward. See [tests/AncillaCost.lean](../../tests/AncillaCost.lean).
+**3,010,696 and 3,011,420 gates** using the parity bound for the lower endpoint.
+The compressed one-gate increment holds from 1,003,699 physical sites onward,
+improving on 1,016,604 from the first compression argument. See [tests/AncillaCost.lean](../../tests/AncillaCost.lean).
 
 ## Proof
 

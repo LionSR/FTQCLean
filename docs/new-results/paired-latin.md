@@ -1,0 +1,151 @@
+# The sharp gate premium at distance three
+
+How much does a direct syndrome measurement cost when a block can
+have more sites than the shortest possible code? Let $n$ count data sites
+and $k$ the required logical qubits. In the [direct model](readout-circuit.md),
+a check pays for each data interaction. Fanout and sign corrections also
+count toward the total number of two-qubit gates.
+
+Write $e(k)$ for the least possible excess over $n+2k$, optimizing over
+all lengths. The [affine price law](ancilla-cost.md) identifies this
+quantity with a minimum over stabilizer bases. The following results
+for this model are new in this library.
+
+$$\boxed{\displaystyle e(k)=\frac{23}{3}\sqrt k+O(k^{1/4}).}$$
+
+The coefficient closes the interval $[7.5,8]$ left by the second moment
+and the trimmed Latin square. A single construction also achieves
+$3\sqrt k+O(k^{1/4})$ spare sites and $3\sqrt k+O(1)$ layers.
+The leading saving relative to the trimmed square is $1/24$ of the
+premium. The terms $n+2k$ are unchanged.
+
+## Finite budgets
+
+Set $t=\lfloor\sqrt k\rfloor$, $s=\lfloor\sqrt{13t}\rfloor$,
+$v=\lfloor\sqrt{2s}\rfloor$. For every $k$ put
+
+$$R=3t+3s+5v+15,\qquad E=\lfloor23t/3\rfloor+9s+12v+39.$$
+
+* Every feasible direct circuit obeys $G\ge n+2k+e(k)$, with
+  $529k\le9(e(k)+3)^2+1564e(k)$ and $23t\le3e(k)+270$.
+  This includes degenerate codes, redundant checks and arbitrarily
+  many copies of their control wires.
+* At $n\ge k+R$ with at most $n-k$ controls, $G\le n+2k+E$ suffices.
+  The number of two-qubit layers is at most $3t+1$ for $t\ge1536$
+  and at most $3t+12$ otherwise. No fanout or sign correction is needed.
+
+Individual panel dimensions often give smaller budgets. In the table,
+the first gate column is necessary at the stated length even with
+unlimited time and control wires. The last one is sufficient at the
+stated deadline using at most one control per spare site.
+
+| Payload | Spare sites | Layers | Gates necessary | Gates sufficient |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,027,521 | 3,043 | 3,043 | 3,093,289 | 3,093,429 |
+| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,675,565 | 3,000,010,701,246 |
+
+The [Lean examples](../../tests/PairedLatin.lean) give a single $26\times26$
+panel for the first line. The second uses half-dimensions $(394,423)$
+and $(2,2)$, with a remainder of 8,666,646 logical qubits served by
+trimmed squares of orders 2,945, 51 and 4. At the second length the
+general two-square bound is 3,000,011,025,986 gates. The new certificate
+saves 324,740 gates relative to that bound.
+
+## Where the coefficient comes from
+
+**Construction.** Use a $3u$ by $3u$ board and $3u+1$ symbols. The
+row, column and symbol checks all touch a common site, in three distinct
+Pauli classes. A square normally gives a triangle of three checks at
+each cell. Here $2u$ cells carry just the row and column checks. An
+extended Latin coloring prevents repeated pairs and leaves prescribed
+omissions of symbols. These omissions are filled by further two-check
+sites, triangles and stars. At a star, two leaves carry identical
+local Pauli values and the center carries a different one.
+
+The extra panels are disjoint rectangles of even side lengths $2a_j,2b_j$,
+each at least four. Put $u=2\sum_j a_jb_j$ and $h=2\sum_j(a_j+b_j)$.
+For $u\ge 4h+4$, the prescribed coloring exists. The proof selects
+matchings for the heavily constrained symbols, then partitions the
+residual edges with degree quotas and factors the resulting regular
+bipartite graphs. The panel sites supply the remaining pairs of
+anticommuting rows. Every required pair is accounted for twice.
+The one-error syndromes are nonzero and distinct.
+
+For $J$ panels, the simultaneous counts are
+
+$$n=9u^2+7u+1+J,\quad k=9u^2-2u+J,\quad G\le27u^2+26u+1+h.$$
+
+Thus $G-n-2k\le23u+h-3J$. One nearly square rectangle and one
+small correction rectangle make $h=O(\sqrt u)$ for every sufficiently
+large even $u$. The uneven end of a payload takes only two more
+trimmed blocks of total payload $O(\sqrt k)$.
+
+**Clock.** The common site requires $9u+1$ distinct interaction
+times for the full list. Numbering the checks and using modular slots
+for the cells leaves intervals for the omitted symbols and panels.
+At each site, interacting pairs with nonzero local commutator appear
+in the same relative order. Global commutation cancels the resulting
+signs. The clock attains $9u+1$ layers when $u\ge10$. Passing to a
+basis preserves the upper bound. This exact obstruction belongs to the
+specified list of rows. A different basis need not share it.
+
+**Converse.** Take a basis realizing the minimum. Delete singly
+touched sites and write $r$ for physical redundancy on the remaining
+register. Project off the doubly touched sites and stars, retaining
+$q$ rows independent on the complement. Let $L$ be their largest site
+load and $z$ the smallest of the three nonidentity Pauli classes there.
+Let $B$ sum the positive parts of the original loads minus three
+at every other site. Then $3z\le L\le q\le r$. With $e=e(k)$,
+
+$$\begin{aligned}
+ 2r+q+2(L+B)&\le 2(e+3),\\
+ 6r+4q+5L+2B+z&\le 6(e+3),\\
+ 6k&\le q^2+6e,\\
+ 9k&\le L^2+\min(B^2,LB)+24e,\\
+ 6k&\le 3z(L-z)+2B^2+36e.
+\end{aligned}$$
+
+The second inequality counts odd degrees in the local anticommutation
+graphs. Every row that has odd degree at one site must have odd degree
+elsewhere. In the last inequality each triangle covered by the peak
+uses two edges crossing the cut at its smallest Pauli class. When
+$5B\le L$, weighting the moment and cut bounds in proportions $21:2$
+cancels the first-order loss from unequal classes. For larger $B$ the
+capacity and capped moment suffice. Keeping $r$ separate gives a second
+useful quadratic inequality,
+
+$$784k\le36(e+3-r)^2+2464e.$$
+
+Consequently, given **any** upper bound $e\le E$, the unconstrained
+minimum is exactly $n+2k+e(k)$ as soon as $A\ge n-k$ controls are
+available and the spare sites number at least
+
+$$\min\left(2E,\ E+3-\left\lceil
+\frac{\lfloor\sqrt{\max(0,784k-2464E)}\rfloor}{6}\right\rceil\right).$$
+
+This sufficient allowance has leading coefficient three when
+$E=(23/3)\sqrt k+O(k^{1/4})$. In particular $E=8302$ at a million
+logical qubits gives 3,699 spare sites, down from 16,604. No particular
+deadline is imposed on a circuit attaining the exact minimum.
+
+## Lean entry points
+
+* [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
+  [Budget](../../FTQCLean/Stabilizer/PairedLatin/Budget.lean) give the
+  integer designs, including `Symp.Checks.PairedLatin.Plan.two` and
+  `StabCode.Work.Fits.paired`.
+* [Certificate](../../FTQCLean/FT/Readout/PairedLatin/Certificate.lean),
+  [timing budgets](../../FTQCLean/FT/Readout/PairedLatin/Budget.lean)
+  and [prices](../../FTQCLean/FT/Readout/PairedLatin/Prices.lean)
+  prove `PauliReadout.PairedLatin.common_obstruction`,
+  `PauliReadout.Direct.paired`, `paired_prices` and `leastGates_compressed`.
+* [Converse](../../FTQCLean/Stabilizer/CornerParity/Converse.lean),
+  [Rigidity](../../FTQCLean/Stabilizer/CornerParity/Rigidity.lean) and
+  [Compression](../../FTQCLean/Stabilizer/CornerParity/Compression.lean)
+  prove `StabCode.Work.premium_parity`, `CoreProfile.rigidity`,
+  `CoreProfile.compression` and `iff_of_allowance`.
+
+The design is an existence proof using finite matchings. The estimates
+assume ideal all-to-all operations and concern two-qubit gates. They
+exclude geometric routing, noisy extraction and decoder latency. The exact
+finite optimum is not computed for arbitrary payloads.
