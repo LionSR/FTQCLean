@@ -1,4 +1,12 @@
-# A sparse CSS code on a sliding window
+# How check width limits a uniform CSS threshold
+
+With perfect syndrome and correlated local stochastic phase faults, the
+rate allowing reliable minimum-weight recovery across all width-$w$
+CSS codes of square-root distance scales as $1/w^2$. A family built
+from sliding windows gives an obstruction at that order even for
+a decoder with unlimited computation and full knowledge of the law.
+The constants leave a factor of four. Here the width bounds every row
+and column of each check matrix separately.
 
 The [tree construction](qldpc_syndrome_packing.md) separates a fixed
 bit from its syndrome by a large number of possible error paths. Its
@@ -158,10 +166,54 @@ and any logical translation symmetry lifts intact (`hides`).
 The [single-column argument](qldpc_syndrome_packing.md) uses the same
 maps before phase checks of $C$ are added.
 
+## Threshold as a function of width
+
+Set $L=2m$, $M=2L$, $W=b^M$. For any integer $t\ge 1$ take
+$d=tLW$ layers and balance with an open repetition code of length $tL$.
+Take the first column for the extra phase checks and for the fault law.
+The resulting code has
+
+$$
+  N=dW(2tL-1)\le 2d^2,\qquad k=1,\qquad d_X=d_Z=d.
+$$
+
+Its bit checks have row weight at most $2b+2$ and column weight at
+most $2$. The corresponding phase bounds are $\max(4,8m)$ and
+$\max(2+8m,2b)$. These are `Balanced.parameters`, `size` and `degree`
+in [`WindowThreshold.lean`](../../FTQCLean/FT/Decoding/WindowThreshold.lean).
+The one-column law hides a nontrivial phase at every $t$ under the
+same one-block condition (`Balanced.attack`, `Balanced.failure`).
+
+The precise comparison uses `WindowCode.Uniform w p`. For all sufficiently
+large $d$, every width-$w$ CSS code with $N\le 2d^2$ and both distances
+at least $d$, and every local stochastic phase law of rate $p$, must
+admit a phase-syndrome decoder with failure probability below $1/2$.
+
+* **Sufficiency.** For $w\ge2$ and $0\le p\le1/2$ write
+  $r=2(w-1)\sqrt{p(1-p)}$. At $r<1$ the minimum-weight failure bound
+  $Nr^d/((w-1)d)$ vanishes uniformly. In particular $4w^2p\le1$
+  suffices (`uniform_of_lt`, `uniform`). See
+  [circuit counting](qldpc_syndrome_packing.md) for the proof and
+  comparison with [Dumer, Kovalev and Pryadko, Theorem 2](https://arxiv.org/pdf/1412.6172).
+* **Obstruction.** For each $c>1$, at all sufficiently large integer
+  widths $w$, `Uniform w p` fails whenever $w^2p\ge c$
+  (`eventually_not_uniform`). Choose $1<r<c$ and fix $m$ so
+  $r^m\binom{2m}{m}\ge4^m$. For $b=\lfloor(w-2)/2\rfloor$ and
+  $p_0=c/w^2$, eventually $(2b)^2p_0\ge r$ and $2mp_0\le 1$.
+  Thus the sparse one-block test holds at $p_0$, independently of $t$.
+  For a small finite choice, $m=1$ works at $p=1/(2b^2)$
+  with width $2b+2$ for every $b\ge4$ (`not_uniform_small`).
+
+The order of quantifiers matters. First fix $w$, then let $d$ grow.
+Constants in the required size can depend strongly on $w$. The bounds
+do not determine a sharp leading constant, a threshold for a particular
+family under independent noise, or a runtime guarantee for the
+minimum-weight optimization.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.WindowNoise FTQCLean.Stabilizer.Thickening
+lake build FTQCLean.FT.Decoding.WindowThreshold
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
