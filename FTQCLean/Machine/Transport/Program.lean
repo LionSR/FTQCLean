@@ -108,19 +108,50 @@ theorem Implements.mono (h : Implements params u F W p q m D T) (hD : D ≤ D') 
   obtain ⟨σ, tr, hr, hq, he, hm, hw, hx, hd, ht⟩ := h
   exact ⟨σ, tr, hr, hq, he, hm, hw, hx, hd.trans hD, ht.trans hT⟩
 
+/-- An implementation retaining the actual machine operations and trace.
+The trace matters for noise models that also charge empty moments. -/
+structure Implementation (params : Params) (u : ℕ) (F : ℕ → ℕ) (W : Finset Point)
+    (p q : A → Point) (m : FlatCircuit A) where
+  ops : List (Op A)
+  trace : Trace (Machine params A)
+  run : Schedule.run (Machine params A) (layout params p) ops = some trace
+  final : trace.finalConf = layout params q
+  emits : trace.moments.flatten = m
+  moves : MovesWithin params (layout params p) ops u F
+  confined : Confined params (layout params p) ops W
+  translations : Translations params (layout params p) ops
+
+theorem Implements.exists_implementation (h : Implements params u F W p q m D T) :
+    ∃ x : Implementation params u F W p q m, x.ops.length ≤ D ∧ x.trace.totalDur ≤ T := by
+  obtain ⟨σ, tr, hr, hq, he, hm, hw, hx, hd, ht⟩ := h
+  exact ⟨⟨σ, tr, hr, hq, he, hm, hw, hx⟩, hd, ht⟩
+
+theorem Implementation.implements (x : Implementation params u F W p q m)
+    (hd : x.ops.length ≤ D) (ht : x.trace.totalDur ≤ T) :
+    Implements params u F W p q m D T :=
+  ⟨x.ops, x.trace, x.run, x.final, x.emits, x.moves, x.confined, x.translations, hd, ht⟩
+
+/-- Sequential composition preserves the selected operations, including all moves. -/
+def Implementation.append (x : Implementation params u F W p q m)
+    (y : Implementation params u F W q r n) : Implementation params u F W p r (m ++ n) where
+  ops := x.ops ++ y.ops
+  trace := ⟨x.trace.moments ++ y.trace.moments,
+    x.trace.totalDur + y.trace.totalDur, y.trace.finalConf⟩
+  run := Schedule.run_append x.run (x.final.symm ▸ y.run)
+  final := y.final
+  emits := List.flatten_append.trans (congrArg₂ List.append x.emits y.emits)
+  moves := Schedule.steps_append x.run (P := MoveLimit u F) x.moves (x.final.symm ▸ y.moves)
+  confined := confined_append x.run x.confined (x.final.symm ▸ y.confined)
+  translations := Schedule.steps_append x.run (P := Selective) x.translations
+    (x.final.symm ▸ y.translations)
+
 theorem Implements.append (h : Implements params u F W p q m D T)
     (h' : Implements params u F W q r n D' T') :
     Implements params u F W p r (m ++ n) (D + D') (T + T') := by
-  obtain ⟨σ, tr, hr, hq, he, hm, hw, hx, hd, ht⟩ := h
-  obtain ⟨τ, tr', hr', hrq, he', hm', hw', hx', hd', ht'⟩ := h'
-  refine ⟨σ ++ τ, _, Schedule.run_append hr (hq.symm ▸ hr'), hrq, ?_,
-    Schedule.steps_append hr (P := MoveLimit u F) hm (hq.symm ▸ hm'),
-    confined_append hr hw (hq.symm ▸ hw'),
-    Schedule.steps_append hr (P := Selective) hx (hq.symm ▸ hx'), ?_, Nat.add_le_add ht ht'⟩
-  · rw [← he, ← he']
-    exact List.flatten_append
-  · rw [List.length_append]
-    exact Nat.add_le_add hd hd'
+  obtain ⟨x, hd, ht⟩ := h.exists_implementation
+  obtain ⟨y, hd', ht'⟩ := h'.exists_implementation
+  exact (x.append y).implements (List.length_append.trans_le (Nat.add_le_add hd hd'))
+    (Nat.add_le_add ht ht')
 
 /-- A valid primitive operation, including an explicit displacement check for a move. -/
 theorem Implements.single {op : Op A} (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
