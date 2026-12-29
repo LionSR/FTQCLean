@@ -1160,6 +1160,9 @@ import FTQCLean.ForMathlib.Combinatorics.SRGIntegrality
 import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Combinatorics.Bonami
 import FTQCLean.ForMathlib.Combinatorics.KKL
+import FTQCLean.ForMathlib.Combinatorics.EndpointApproximation
+import FTQCLean.ForMathlib.Combinatorics.SignedCube
+import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality
 import FTQCLean.ForMathlib.Combinatorics.Talagrand
@@ -2008,6 +2011,7 @@ import FTQCLean.FT.Assumptions.SpreadGadgets
 import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.NoCloningCapacity
 import FTQCLean.Quantum.Code.ApproximateQEC
+import FTQCLean.Quantum.Channel.DecoderOverlap
 import FTQCLean.Quantum.Code.OperatorQEC
 import FTQCLean.Quantum.NoiselessSubsystem
 import FTQCLean.Stabilizer.BaconShorExtraction
