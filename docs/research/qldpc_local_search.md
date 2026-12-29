@@ -250,10 +250,84 @@ give decoding time guarantees with confinement assumptions. The
 all-zero budget alone gives neither a bound on work after an alert
 nor a whole-register latency estimate.
 
+## Local access to a logical frame
+
+The single-bit distance of a site on a stabilizer may be very small.
+To estimate signs of logical operators, it suffices to preserve
+distance against errors that actually change their signs.
+
+Let $L$ be a binary matrix, with nonzero columns contained in $I$.
+The desired output is the whole vector $L1_E$. Suppose
+$Hf=0,\ Lf\ne0$ implies $|f|\ge d$. For each $i\in I$ choose any
+depth $t_i$. Take the union $Q$ of the comparison queries from these
+sites. The following results are in
+[`ObservableQueries.lean`](../../FTQCLean/FT/Decoding/ObservableQueries.lean),
+relative to `SyndromePacking.Observable`. They use the same $a,M_t,B$
+as above.
+
+1. `probes_le` gives $|Q|\le\sum_{i\in I} M_{t_i}$. For a common depth
+   $t$, discarding all checks outside $Q$ preserves logical distance
+   through $\min(d,t+1)$ (`distance`).
+2. `predict` computes a minimum-weight solution for the retained checks
+   by the executable binary decoder, and applies $L$. Under
+   $0\le p\le1/2$ and $B(a,p)\le1$, the probability of **any** wrong
+   output is at most
+   $$
+   \frac{1}{a}\sum_{i\in I} B(a,p)^{\min(d,t_i+1)}.
+   $$
+   This is `fixed`. There is no assumption on column weight or output
+   dimension. This algorithm has an access bound and can require
+   exponential computation.
+3. Under $ap\le1$, accepting a completely quiet response on $Q$ as
+   evidence for $L1_E=0$ has joint miss probability at most
+   $\sum_{i\in I}(ap)^{\min(d,t_i+1)}/a$ (`quiet`).
+4. For a computation cap, `capped` instead estimates each site in $I$
+   directly by the depth-$t_i$ comparison, then combines the answers
+   linearly. It uses the same $Q$. With the correction-rate hypothesis
+   above, `capped_error` gives
+   $$
+   \Pr[\text{any output error}]
+   \le \frac{|I|}{a} B(a,p)^d+
+       \frac{1}{a}\sum_{i\in I} B(a,q)^{t_i+1}.
+   $$
+   Evaluating the needed bits separately costs at most
+   $\sum_{i\in I}\sum_{j=0}^{t_i}(2a)^j$ comparisons by `calls_le`.
+   For fixed $a$ and sufficiently small $p$, logarithmic depth in
+   $|I|$ thus permits polynomial computation in that support size.
+   The Lean version computes a matrix-vector product after defining
+   a function on the full site type. The restriction to $I$ uses
+   `Supported.congr`.
+
+**Why the distance survives.** Decompose any undetected word of the
+restricted matrix which changes $L$ into disjoint minimal kernel
+supports, or circuits. Some circuit $C$ must change $L$. Pick
+$i\in C\cap I$. Since its queried syndrome vanishes, starting at $i$
+finds a fully occupied leaf inside $C$. If $|C|\le t_i$, the search
+must have stopped at an actual kernel word of $H$. By minimality for
+the queried checks this leaf is $C$ itself, so $|C|\ge d$. Thus
+$|C|\ge\min(d,t_i+1)$. Apply the
+[rooted circuit bound](qldpc_syndrome_packing.md) once per starting
+site. For the quiet case the circuit is contained in the physical
+faults. For the restricted minimum-weight rule it is contained in the
+residual, which admits the half-occupation estimate. The proof also
+allows unequal depths.
+
+**CSS interpretation.** Let $H$ generate the $X$ checks, and take as
+rows of $L$ any chosen $X$ operators commuting with the $Z$ checks.
+For $Z$ faults, $L1_E$ records the signs to update in the Pauli frame.
+The code's $Z$ distance suffices (`css_distance`). If only a known
+subset of sites can be faulty, delete the other columns of both
+matrices before counting support and row weight. This preserves the
+distance guarantee and exactly preserves the risk (`sites_distance`,
+`sites_error`). The single logical Pauli version is `sign_upper`.
+The output is a set of frame signs. A procedure for measuring the
+logical operators, or a consistent physical correction, may require
+additional operations.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.QuietQueries
+lake build FTQCLean.FT.Decoding.ObservableQueries
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim
