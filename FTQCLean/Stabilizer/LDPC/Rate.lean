@@ -59,7 +59,9 @@ theorem rate_le {ι κ : Type*} [Fintype ι] {S : StabCode ι} {M : κ → Pauli
       ceiling w + (8 * (w : ℝ) + 4) / (q * ((w : ℝ) ^ 2 + 2 * w + 2)) :=
   ratio hw hq (logical_bound hw hq hM hg hd hl)
 
-private theorem superlog {n d : ℕ → ℕ}
+/-- The real superlogarithmic growth condition dominates any fixed multiple of
+one plus the integer binary logarithm, including at small block lengths. -/
+theorem eventually_log_cutoff_lt {n d : ℕ → ℕ}
     (h : Tendsto (fun i => (d i : ℝ) / Real.log ((n i : ℝ) + 2)) atTop atTop) (c : ℕ) :
     ∀ᶠ i in atTop, c * (Nat.log 2 (n i + 1) + 1) < d i := by
   have h2 : 0 < Real.log 2 := Real.log_pos one_lt_two
@@ -100,7 +102,8 @@ theorem limsup_rate_le {ι κ : ℕ → Type*} [∀ i, Fintype (ι i)]
     rw [div_le_iff₀ (by positivity)]
     linarith only [(div_lt_iff₀ (by positivity)).1 hq]
   apply limsup_le_of_le (isCoboundedUnder_le_of_le _ (x := 0) (fun _ => by positivity))
-  filter_upwards [superlog (n := fun i => Fintype.card (ι i)) h (factor w q)] with i hi
+  filter_upwards [eventually_log_cutoff_lt (n := fun i => Fintype.card (ι i)) h
+    (factor w q)] with i hi
   exact (rate_le hw hq' (hM i) (hg i) (hd i) hi).trans (add_le_add_right he _)
 
 end CheckWeight

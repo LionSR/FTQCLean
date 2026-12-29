@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.CheckClasses
+import FTQCLean.Stabilizer.GeneratorSubset
 import FTQCLean.FT.Noise.BinomialExcess
 
 /-!
@@ -156,20 +157,14 @@ theorem meanSurviving_ge_of_generated (S : StabCode ι) {M : κ → Pauli ι}
     {w : ℕ} (hw : ∀ i, (blocks b (M i).toSymp).card ≤ w)
     {a : ℕ} (ha : ∀ j, 2 * (sites b {j}).card ≤ a) (t : ℕ) :
     checkFloor p w a t S.rank (Fintype.card β) ≤ meanSurviving b S (fun _ => p) := by
-  let U := Set.range fun i => (M i).toSymp
-  have he : S.hat = span F2 U := hM.hat_eq
-  obtain ⟨v, hv, _, hli⟩ := exists_fun_fin_finrank_span_eq F2 U
-  have hm (i : Fin (finrank F2 (span F2 U))) : v i ∈ S.hat := by
-    rw [he]
-    exact subset_span (hv i)
-  have hw' (i : Fin (finrank F2 (span F2 U))) : (blocks b (v i)).card ≤ w := by
-    obtain ⟨j, h⟩ := hv i
-    rw [← h]
-    exact hw j
-  have h := meanSurviving_ge_checkFloor b v S hm hli hp hp' hw'
+  obtain ⟨u, he, hli⟩ := hM.exists_hat_basis
+  let v (i : Fin S.rank) := (M (u i)).toSymp
+  have hm (i : Fin S.rank) : v i ∈ S.hat := by
+    rw [← he]
+    exact subset_span (Set.mem_range_self (f := v) i)
+  have h := meanSurviving_ge_checkFloor b v S hm hli hp hp' (fun i => hw (u i))
     (fun j => (localRank_le b v j).trans (ha j)) t
-  rw [Fintype.card_fin, ← he] at h
-  exact h
+  rwa [Fintype.card_fin] at h
 
 omit [Fintype κ] [DecidableEq ι] in
 /-- **Finite-length mean leakage bound** for an arbitrary generating list. -/

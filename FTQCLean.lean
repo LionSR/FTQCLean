@@ -1215,6 +1215,7 @@ import FTQCLean.Stabilizer.Floquet
 import FTQCLean.Stabilizer.Frame
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.Generators
+import FTQCLean.Stabilizer.GeneratorSubset
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.QuantumExpanderCodes
@@ -3304,6 +3305,8 @@ import FTQCLean.Stabilizer.LDPC.MixedCount
 import FTQCLean.Stabilizer.LDPC.Mixed
 import FTQCLean.Stabilizer.LDPC.OuterBound
 import FTQCLean.Stabilizer.LDPC.BinaryRate
+import FTQCLean.Stabilizer.LDPC.LabelBound
+import FTQCLean.Stabilizer.LDPC.Asymptotic
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster
