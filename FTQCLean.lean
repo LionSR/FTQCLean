@@ -1362,6 +1362,8 @@ import FTQCLean.Machine.Transport.RailControl
 import FTQCLean.Machine.Transport.RailDetector
 import FTQCLean.Machine.Transport.RailStock
 import FTQCLean.Machine.Transport.RailAllocation
+import FTQCLean.Machine.Transport.RailProgram
+import FTQCLean.Machine.Transport.RailDevice
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers

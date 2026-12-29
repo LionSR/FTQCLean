@@ -33,6 +33,9 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Echo.Compiled.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/EchoEvolution.lean)
   treats arbitrarily large reversible transport phases, imperfect
   refocusing and a noisy return after the detector bits are recorded.
+* [`Rail.Device.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/RailDevice.lean)
+  allows different outbound and inbound common phases on each pair.
+  It accounts for partner faults and reuse through the whole round.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -599,8 +602,94 @@ commuting with the travel rotations and the explicit motion,
 projection and residual-noise semantics of this compiler. It does
 not derive pulse errors from laboratory Hamiltonians.
 
+### Paired transport without a time symmetry
+
+A second construction uses a resource the echo avoids, a partner
+atom for each primary during a long trip. It trades additional atoms and
+local gates for a different noise assumption. On each leg the two atoms
+of a pair experience the same integrated $Z$ rotation. Its angle can
+be arbitrarily large and can differ across pairs, across visits and
+between the two legs of a single visit. Even a spatially uniform but
+time varying detuning can violate the echo assumption while meeting
+this one. Pairwise agreement can fail if motion through a spatial
+gradient gives the two atoms different phases.
+
+Initialize a secondary qubit in $|1\rangle$ and apply a CNOT from
+the primary. The two words $|01\rangle,|10\rangle$ acquire phase one
+from $D(\theta)\otimes D(\theta)$ with
+$D(\theta)=\operatorname{diag}(e^{i\theta},e^{-i\theta})$.
+A CZ between two primaries is diagonal and commutes with encoding.
+Uncompute after returning. [Rail.encoded_gate](../../FTQCLean/Machine/Transport/Rail.lean)
+proves the result on the complete fresh input space, including
+spectators. A readout projector on the primary rails also commutes
+with the encoding. The [detector proof](../../FTQCLean/Machine/Transport/RailDetector.lean)
+records the actual word at the turnaround. The final states of the
+partners and the measured atoms go to the partial trace.
+
+The physical challenge is leakage out of the two-dimensional space
+after an imperfect encoding. For example, $|00\rangle$ acquires phase
+$e^{2i\theta}$. There is no small-angle bound for this phase. The
+[control argument](../../FTQCLean/Machine/Transport/RailControl.lean)
+first moves errors through gates on the **full** Hilbert space of
+the array. Each gate preserves the algebra supported on the paid
+primary cells and their assigned partners. This is true of a product
+rotation even on a leaked pair. After the perturbations have moved,
+the ideal sequence can be evaluated on fresh partners.
+
+A further issue is reusing partners that can already be faulty.
+The [reuse condition](../../FTQCLean/Machine/Transport/RailStock.lean)
+requires that if a partner is charged in one use, its primary in every
+other use is also paid. For a fixed fault set, let $Z$ consist of
+all partners assigned to any paid primary. Each nonzero trajectory
+of the secondary register is still fresh outside $Z$. Any word
+differing from the fresh input only on $Z$ is obtained by an $X$
+operator supported on $Z$, so these differences enter the same
+support argument as gate faults. The trajectories are a coherent
+resolution of the identity. There is no physical selection for a
+successful return to the subspace.
+
+[The assignment](../../FTQCLean/Machine/Transport/RailAllocation.lean)
+for seven comparisons has nine stages, eight in the factory and one
+covering all contacts and readout.
+
+| Primary | Number of partners | Use |
+| --- | ---: | --- |
+| Data qubit | 1 | All stages |
+| Output arm | 9 | One per stage |
+| Each of the seven records per arm | 2 | One when written by the arm, one otherwise |
+
+Thus the entire register has $2n+31W(m_X+m_Z)$ atoms. There is no
+partner refresh inside the round. At each tick the
+[physical cells](../../FTQCLean/Machine/Transport/RailProgram.lean)
+include the present primary wires and *all* partners of the charge,
+including dormant ones. The common bath can couple to every cell.
+The norm budget is for each whole cell, so adding atoms can increase
+the norm even if individual atom error rates are unchanged.
+
+[Rail.Device](../../FTQCLean/Machine/Transport/RailDevice.lean)
+proves the same memory and destructive-readout estimates at $k=8W$
+for any control sequence meeting the stage certificates in
+`Rail.Program`. The sum of the strengths at a tag includes the
+preparation of the partners, encoding and decoding errors, exposure
+between pulses and any imperfections in the large common rotations.
+The field and control sequences can change between rounds. As with
+the echo results, large uncompensated errors outside the specified
+intervals and a fixed nonzero residual rate over growing travel times
+are outside the conclusion. Leakage here means leaving the two
+dual-rail words within the qubit Hilbert space. Atom loss and population
+of additional atomic levels require a further model.
+
 ## Scope and prior work
 
+* [Ouyang](https://arxiv.org/abs/2010.00538) studies concatenation
+  with a dual-rail code and fault tolerance under collective rotations.
+  [Lai, Liou and Ouyang](https://arxiv.org/abs/2507.10395) develop
+  constant-excitation gates and modified Shor and Steane extraction,
+  including simulations for a distance-three code. Here the encoding
+  is temporary, protects diagonal trips and is interleaved with a
+  specific all-width matching circuit. The repeated-round estimate
+  includes coherent errors on the encoders and the occupied and
+  dormant partner atoms. The dual-rail cancellation itself is standard.
 * [Gottesman, Theorem 3](https://arxiv.org/abs/1310.2984) provides the
   connected-component argument for repeated noisy extraction. Here an
   entire private flag record stays inside its gadget. A gadget can have
