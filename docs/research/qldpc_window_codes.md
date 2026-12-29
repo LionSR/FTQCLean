@@ -351,11 +351,50 @@ with these additional constraints. This application seeks controlled
 sparsity while multiplying both distances. The formulas can increase
 check weight and the overhead can be very large.
 
+### Synchronizing paths while keeping labels private
+
+Suppose each bit check is assigned one of $q$ colors with each color
+class supported on disjoint sets. Assign distinct ports $a=0,\ldots,r-1$
+to its incident wires. Greedy coloring works for $q=r(c-1)+1$
+([`WindowSchedule.lean`](../../FTQCLean/FT/Decoding/WindowSchedule.lean),
+`Layout.exists_layout`).
+
+Write $b=2^\kappa h$, where $\kappa,h\ge 1$. Use blocks of $L$ layers,
+$T=\kappa L$, $M=(2r+2)L$, $B=2rT+2$, $n=qBL$. At color $i$ put the
+checks at layer $t_i=(iB+1)L$. Each wire in each block gets its own
+label with $T-1$ bits and $L-1$ symbols of size $h$. Thus a label has
+exactly $b^L/(2h)$ possibilities (`label_card`).
+
+Here is the packing argument. A position of the infinite string
+contains $\kappa$ consecutive bit slots. Identify corresponding slots
+on wires of the same check throughout its window. Relative to the
+anchor $\kappa t_i$, assign each block $0\le j<B$ a string of $T-1$
+slots, starting at
+
+$$
+ \begin{cases}
+   T+(2a+j)T & j<2,\\
+   \kappa M+(j-2)(T-1) & j\ge 2.
+ \end{cases}
+$$
+
+The first two blocks fit by the distinct ports. The remaining blocks
+are private, ending just at the next anchor since
+$\kappa M+(B-2)(T-1)=BT$. No two requests coincide after the
+identifications (`key_injective`). Each layer in the block sees the
+whole string (`slot_visible`). To store each of the $L-1$ extra
+symbols, use one of the disjoint runs of $\kappa$ slots in the
+string. Exactly one slot in a run starts an alphabet symbol. Put the
+extra symbol there. Thus the resulting paths obey the strip checks,
+agree at the links, and a state observed anywhere in a block determines
+the full label on that wire and block (`route`, `synced`,
+`determined`). The paths may use other blocks' data as well.
+
 ## Verification
 
 ```sh
 lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
-lake build FTQCLean.Stabilizer.WindowChecks
+lake build FTQCLean.FT.Decoding.WindowSchedule
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
