@@ -342,6 +342,62 @@ rate is exactly $B^{1/r}/w$**. This distinction is relevant to runtime because
 the synthetic law need only reproduce the decoder's input. `Models.transfer`
 is the general transfer theorem for this purpose.
 
+### A general randomized construction
+
+For **independent one-qubit channels** the improvement is not confined to
+disjoint rows. Let $f_i=1-\sum_j|\operatorname{tr}(K_{ij})/2|^2$.
+The theorem `SyndromeTransfer.Gibbs.independent_models` gives a synthetic
+local stochastic law of rate $q$ for the exact readout if
+$$
+ 0<q,\qquad 8(\Delta+1)q\le1,\qquad
+ 120(\Delta+1)\max_i f_i\le q .
+$$
+Here $\Delta$ can be the actual maximum co-check degree. In the one-row
+example with a single layer of coherent rotations, $\Delta+1=w$,
+$f_i=\sin^2\theta$ and the optimal rate is $\sin^2(w\theta)/w$.
+Its ratio to $w f_i$ tends to one for small $w\theta$. This gives a
+matching degree power at low noise for an arbitrary synthetic law. It
+does not imply sharpness for stochastic errors or for logical error.
+
+The representative is sampled conditionally on $s$ from **all** Pauli labels
+with that syndrome, with weights $x^{|\operatorname{supp} e|}$ for
+$x=2q/15$. This is the conditional law of a depolarizing prior with total
+nonidentity probability $3x/(1+3x)$ per qubit. The measured probabilities
+remain those of the original channel. No sampler, posterior oracle or decoder
+tie-breaking rule is required by the resulting transfer.
+
+Here is why the conditioning costs only one degree factor. Write $Z(D)$ for
+the sum of prior weights in a set of labels $D$ and $m(D)$ for the squared
+norm of the sum of their physical path amplitudes, including the Kraus and
+reference coordinates. Within each syndrome fiber the proposal probability
+is the prior weight times $m/Z$ on that fiber. Cauchy–Schwarz bounds this
+ratio by the sum of the ratios on any partition, with zero for empty cells.
+
+Fix a proposed label $e$ covering $R$. For a physical label $u$ in the same
+fiber expose the components $K$ of the union of their supports meeting $R$.
+Write $E,F$ for their supports on $K$. Both supports avoid the external
+boundary of $K$. The triples $(K,E,F)$ partition the physical labels for
+fixed $e$. For each nonempty physical cell fix one $u$. Replace the inside
+of $e$ by that of $u$. The syndrome is unchanged because no check crosses
+between these components and the remaining active sites. The resulting label
+in the physical cell, together with the at most $3^{|E|}$ possible colors
+on $E$, recovers $e$. Its weight changes by $x^{|F|-|E|}$. Thus summing
+over proposals cancels the denominator for the physical cell.
+
+For the remaining numerator, `Gibbs.energy_cell` bounds the sum over
+syndromes by $\alpha^{|F|}$ with $\alpha=3\max_i f_i$. This is a bound on
+coherently summed amplitudes, using the channel on every unrestricted qubit.
+For fixed $K$, summing over $E,F$ with $R\subseteq E$, $E\cup F=K$ costs
+$$
+ a^{|R|}(a+\alpha/x)^{|K\setminus R|},\qquad
+ a=3x(1+\alpha/x).
+$$
+Apply the rooted percolation estimate with $p=1/[2(\Delta+1)]$.
+The two required inequalities are $a\le q(1-p)^\Delta$ and
+$a+\alpha/x\le p(1-p)^\Delta$. These give the displayed constants in
+`Gibbs.Local.target`. The argument is general for any local syndrome map
+with the stated cell energy bound.
+
 ## A finite theorem for one-qubit channels
 
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
@@ -461,14 +517,16 @@ not construct a fault-tolerant syndrome-extraction circuit.
 
 Two distinct routes are available. Both use results of the paper outside Lean.
 
-* **Transfer of all the published stochastic guarantees.** Take $q=u z^2$ or $q=u z$ at most
+* **Transfer of all the published stochastic guarantees.** Take any synthetic rate $q$ at most
   $1/[8(e\Delta)^7]$ for the paper's bounds $w,b\ge2$. Theorems 1 and 3 of Zhao,
   Yuan and Liu apply verbatim to the representative distribution. In particular, expected
   sequential work is $O(n)$ and expected parallel time is $O(\log n)$. For the stated
-  runtime tails take $q>0$. The same input distributions are seen by the decoder.
+  runtime tails take $q>0$. This route includes `Gibbs.independent_models`.
+  It therefore allows one-qubit infidelity of order $\Delta^{-8}$ and coherent
+  rotation amplitude of order $\Delta^{-4}$ even for the published tails.
 * **A larger sufficient rate for the means via a direct work estimate.** Let $W_k$ be
   the vertices lying in connected sets of size at least $k$ at least half occupied by
-  the representative. For $\xi>1$, $0\le\sigma\le1$, $q\le\sigma^2$ and
+  the **minimum-weight correction**. For $\xi>1$, $0\le\sigma\le1$, $q\le\sigma^2$ and
   $2\xi\sigma\le v(1-v)^\Delta$, Lean proves
   $$
     \mathbb E\left[\sum_{k=1}^n \xi^k |W_k|\right]
@@ -486,7 +544,11 @@ Two distinct routes are available. Both use results of the paper outside Lean.
   half-diamond strength of order $\Delta^{-4}$. In the infidelity parameter alone,
   the sufficient rate is of order $\Delta^{-8}$. This comparison
   is with applying the published time bound to the representative distribution. The
-  larger rate here comes with a mean bound only.
+  larger rate here comes with a mean bound only. Eq. (B17) uses the support of
+  the minimum-weight correction. The estimate for an arbitrary randomized
+  representative cannot be substituted directly into that equation.
+  `Models.expected_cost_le` requires a pointwise bound for every input Pauli
+  with that syndrome.
 
 The formal statements `ReadoutLaw.eq_pushforward`, `ReadoutLaw.transfer`,
 `expected_scaleWork_le` and `ReadoutLaw.expected_cost_le` are in the namespace

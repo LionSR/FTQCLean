@@ -57,6 +57,20 @@ theorem degree_coCheck_le [Fintype κ] {w b : ℕ}
       exact Nat.sub_le_sub_right (hw k) _
     _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right _ (hb v)
 
+/-- The difference of any two equal-syndrome Pauli labels has zero syndrome
+separately on each union of components of a common support bound. -/
+theorem syn_restrict_add_eq_zero (hs : syn M e = syn M f)
+    (he : Symp.support e ⊆ Q) (hf : Symp.support f ⊆ Q)
+    (hK : (coCheck M).IsComponentUnion Q K) : syn M (restrict K (e + f)) = 0 := by
+  funext k
+  refine form_restrict_of_separation ?_ fun i hi hig j hj hjv => ?_
+  · have h2 : ∀ a : F2, a + a = 0 := by decide
+    rw [map_add, show Symp.form (M k).toSymp e = Symp.form (M k).toSymp f from
+      congrFun hs k, h2]
+  · by_cases hij : i = j
+    · exact hij ▸ hi
+    exact hK.2 hi ((union_subset he hf) (Symp.support_add_subset _ _ hjv)) ⟨hij, k, hig, hj⟩
+
 /-- A minimum-weight representative is locally minimal on any union of components in
 a set containing it and an alternative representative of the same syndrome. -/
 theorem local_minimum (hC : IsMinWeight M C) (hs : syn M e = s)
@@ -64,21 +78,14 @@ theorem local_minimum (hC : IsMinWeight M C) (hs : syn M e = s)
     (hK : (coCheck M).IsComponentUnion Q K) :
     syn M (restrict K (e + C s)) = 0 ∧ #(K ∩ Symp.support (C s)) ≤ #(K ∩ Symp.support e) := by
   have hs' : syn M (C s) = s := by subst s; exact hC.syn_eq e
-  have hz : ∀ k, Symp.form (M k).toSymp (restrict K (e + C s)) = 0 := by
-    intro k
-    refine form_restrict_of_separation ?_ fun i hi hig j hj hjv => ?_
-    · have h2 : ∀ a : F2, a + a = 0 := by decide
-      rw [map_add, show Symp.form (M k).toSymp e = s k from congrFun hs k,
-        show Symp.form (M k).toSymp (C s) = s k from congrFun hs' k, h2]
-    · by_cases hij : i = j
-      · exact hij ▸ hi
-      exact hK.2 hi ((union_subset he hc) (Symp.support_add_subset _ _ hjv)) ⟨hij, k, hig, hj⟩
-  refine ⟨funext hz, ?_⟩
+  have hz := syn_restrict_add_eq_zero (hs.trans hs'.symm) he hc hK
+  refine ⟨hz, ?_⟩
   rw [inter_comm K, inter_comm K]
   refine card_inter_le_of_replacement ?_
   have hsyn : syn M (C s + restrict K (e + C s)) = s := by
     funext k
-    rw [syn, map_add, hz, add_zero]
+    rw [syn, map_add, show Symp.form (M k).toSymp (restrict K (e + C s)) = 0 from
+      congrFun hz k, add_zero]
     exact congrFun hs' k
   simpa only [hsyn] using hC.weight_le (C s + restrict K (e + C s))
 
@@ -357,6 +364,20 @@ variable {B : Type} [Fintype B] [DecidableEq B] {φ : (V → F2) × B → ℂ}
 noncomputable def productKraus (K : V → J → Matrix F2 F2 ℂ) (j : V → J) :
     Matrix (V → F2) (V → F2) ℂ := piKron fun v => K v (j v)
 
+/-- Replacing a subset of independent channels by deterministic Paulis
+preserves normalization of the measurement and correction instrument. -/
+theorem independent_hybrid (j₀ : J) (C : (κ → F2) → Symp V F2) (hM : S.IsGeneratedBy M)
+    (hφ1 : star φ ⬝ᵥ φ = 1) (hK : ∀ v, IsKrausFamily (K v)) :
+    Hybrid j₀ (ClusterChannels.vec M C φ) (fun v j => coef (K v j)) := by
+  intro T y
+  refine normalized_vec (fun k => S.isHermitian (hM.mem k))
+    (fun i j => S.commute (hM.mem i) (hM.mem j)) C hφ1 fun i => ?_
+  by_cases hi : i ∈ T
+  · simp only [hi, ite_true]
+    exact isKrausFamily_pauliFamily _ _
+  · simp only [hi, ite_false, op_coef]
+    exact hK i
+
 omit [DecidableEq J] in
 /-- **Independent-channel recovery.** Ideal syndrome readout after arbitrary independent
 one-qubit channels admits a locally stochastic Pauli representative at rate `p z²`.
@@ -389,15 +410,8 @@ theorem independent_recovery [Nonempty J] (hM : S.IsGeneratedBy M) (hC : IsMinWe
     have hs := support_err_subset (ω := u) (Φ := faults u)
       fun i hi => by simpa [faults] using hi
     exact ⟨v, mem_inter.2 ⟨mem_singleton_self _, hs hv⟩⟩
-  have hh : Hybrid j₀ (ClusterChannels.vec M C φ) A := by
-    intro T y
-    refine normalized_vec (fun k => S.isHermitian (hM.mem k))
-      (fun i j => S.commute (hM.mem i) (hM.mem j)) C hφ1 fun i => ?_
-    by_cases hi : i ∈ T
-    · simp only [hi, ite_true]
-      exact isKrausFamily_pauliFamily _ _
-    · simp only [hi, ite_false, A, op_coef]
-      exact hK i
+  have hh : Hybrid j₀ (ClusterChannels.vec M C φ) A :=
+    independent_hybrid j₀ C hM hφ1 hK
   have ho (j : V → J) (s) : out (ClusterChannels.vec M C φ) (fun v => A v (j v)) s =
       act (correct M C s * productKraus K j) φ := by
     simp only [A, out_vec, op_coef, productKraus]

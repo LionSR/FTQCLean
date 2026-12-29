@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.SyndromeRuntime
 
 /-!
@@ -495,6 +496,216 @@ theorem Local.target (hl : Local G σ) (hΔ : ∀ v, #(G.neighborFinset v) ≤ �
   refine hl.stochastic hΔ A hα hen hx hp (by linarith) hq.le ?_ ?_
   · linarith [mul_le_mul_of_nonneg_left hc hp.le]
   · linarith [mul_le_mul_of_nonneg_left hc hq.le]
+
+section Physical
+
+open Matrix LocationChannels
+open scoped ComplexOrder MatrixOrder
+
+variable {J N : Type} [Fintype J] [Fintype N] {η : ℝ}
+  {X : (V → Y) → S → N → ℂ} {A : V → J → Y → ℂ}
+
+/-- A Pauli path only contributes to its own syndrome. Keep the Kraus indices and
+the output basis as a single coordinate of its amplitude vector. -/
+def coeff (σ : (V → Y) → S) (X : (V → Y) → S → N → ℂ) (A : V → J → Y → ℂ)
+    (u : V → Y) (i : (V → J) × N) : ℂ :=
+  (∏ v, A v (i.1 v) (u v)) * X u (σ u) i.2
+
+omit [Fintype Y] [Fintype J] in
+theorem prod_mask (A : V → J → Y → ℂ) (j : V → J) (u : V → Y)
+    (hF : F ⊆ K) :
+    (∏ v, mask A K F v (j v) (u v)) =
+      if faults u ∩ K = F then ∏ v, A v (j v) (u v) else 0 := by
+  have h : faults u ∩ K = F ↔ ∀ v ∈ K, (u v ≠ 0 ↔ v ∈ F) := by
+    constructor
+    · intro h v hv
+      simp [← h, faults, hv]
+    · intro h
+      ext v
+      by_cases hv : v ∈ K
+      · simpa [faults, hv] using h v hv
+      · simp [hv, show v ∉ F from fun hd => hv (hF hd)]
+  split
+  next he =>
+    refine prod_congr rfl fun v _ => ?_
+    by_cases hv : v ∈ K
+    · simp only [mask, hv, ite_true, h.mp he v hv]
+    · simp [mask, hv]
+  next he =>
+    rw [h] at he
+    obtain ⟨v, hv'⟩ := not_forall.mp he
+    obtain ⟨hv, ht⟩ := not_imp.mp hv'
+    exact prod_eq_zero (mem_univ v) (by simp only [mask, hv, ite_true, ht, ite_false])
+
+omit [Fintype S] [DecidableEq Y] [Fintype Y] [Zero Y] in
+theorem mass_readout (hd : ∀ u s, X u s ≠ 0 → σ u = s) (A : V → J → Y → ℂ)
+    (D : Finset (V → Y)) (s : S) :
+    mass (coeff σ X A) (D.filter fun u => σ u = s) =
+      ∑ j : V → J, let v := ∑ u ∈ D, (∏ i, A i (j i) (u i)) • X u s
+                   (star v ⬝ᵥ v).re := by
+  rw [mass, Fintype.sum_prod_type]
+  refine sum_congr rfl fun j _ => ?_
+  dsimp only
+  simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def,
+    ← Complex.normSq_eq_conj_mul_self, Complex.ofReal_re, Complex.sq_norm]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_filter, Finset.sum_apply]
+  apply congrArg Complex.normSq
+  refine sum_congr rfl fun u _ => ?_
+  by_cases hu : σ u = s
+  · simp [hu, coeff]
+  · have hz : X u s = 0 := by by_contra h; exact hu (hd _ _ h)
+    simp [hu, hz]
+
+omit [Fintype S] in
+theorem cell_pattern (G : SimpleGraph V) [DecidableRel G.Adj] (σ : (V → Y) → S) (s : S)
+    (hF : F ⊆ K) :
+    cell G σ s K F =
+      ((univ.filter fun u => faults u ∩ (K ∪ G.outerBoundary K) = F).filter fun u => σ u = s) := by
+  ext u
+  simp only [mem_cell, mem_filter, mem_univ, true_and]
+  rw [and_comm (a := _ = F) (b := σ u = s)]
+  refine and_congr_right fun _ => ⟨?_, ?_⟩
+  · rintro ⟨h, hd⟩
+    rw [inter_union_distrib_left, h, disjoint_iff_inter_eq_empty.mp hd.symm, union_empty]
+  · intro h
+    constructor
+    · calc
+        _ = faults u ∩ (K ∪ G.outerBoundary K) ∩ K := by
+          rw [inter_assoc, inter_eq_right.mpr subset_union_left]
+        _ = F := by rw [h, inter_eq_left.mpr hF]
+    · refine disjoint_left.mpr fun v hv hu => (mem_outerBoundary.mp hv).2 (hF ?_)
+      rw [← h]
+      exact mem_inter.mpr ⟨hu, mem_union_right _ hv⟩
+
+omit [Fintype S] in
+theorem mass_cell (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hd : ∀ u s, X u s ≠ 0 → σ u = s) (A : V → J → Y → ℂ)
+    (hF : F ⊆ K) (s : S) :
+    mass (coeff σ X A) (cell G σ s K F) =
+      readout X (mask A (K ∪ G.outerBoundary K) F) s := by
+  rw [cell_pattern _ _ _ hF, mass_readout hd, readout]
+  refine sum_congr rfl fun j _ => ?_
+  have hFK : F ⊆ K ∪ G.outerBoundary K := hF.trans subset_union_left
+  simp only [out, prod_mask A j _ hFK,
+    ite_smul, zero_smul, sum_filter]
+
+omit [DecidableEq S] in
+/-- The energy of an exact mask costs one squared amplitude per active site.
+The size of the mask outside those sites is irrelevant. -/
+theorem energy_mask [DecidableEq J] {j₀ : J} (hn : Hybrid j₀ X A)
+    (ha : ∀ v, Small (A v) η) (hF : F ⊆ K) :
+    energy X (mask A K F) ≤ (η ^ 2) ^ #F := by
+  classical
+  have h1 : Contracts (1 : Matrix N N ℂ) :=
+    contracts_of_effect (nonneg_iff_posSemidef.2 PosSemidef.one) le_rfl
+  have hf := norm_form_le_of_replacements j₀ h1 K (fun u => (hn K u).subnormalized)
+    (fun l => block (A l) (l ∈ F) (l ∈ F))
+  have hG : (fun l q => if l ∈ K then block (A l) (l ∈ F) (l ∈ F) q
+      else gram (A l) (A l) q) =
+      (fun l => gram (mask A K F l) (mask A K F l)) :=
+    funext fun l => funext fun q => (gram_mask _ _ _ _ _ _).symm
+  rw [hG] at hf
+  refine le_trans ?_ ((Complex.re_le_norm _).trans (hf.trans ?_))
+  · rw [form_gram, sum_comm]
+    simp only [energy, readout, Complex.re_sum, one_mulVec, le_refl]
+  · refine (prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => norm_nonneg _)
+      fun l _ => (ha l).sum_norm_block_le (l ∈ F) (l ∈ F)).trans ?_
+    rw [prod_mul_distrib, prod_ite_mem, inter_eq_right.mpr hF, prod_const,
+      ← sq, pow_right_comm]
+
+theorem energy_cell [DecidableEq J] {j₀ : J} (hn : Hybrid j₀ X A)
+    (ha : ∀ v, Small (A v) η) (hd : ∀ u s, X u s ≠ 0 → σ u = s)
+    (G : SimpleGraph V) [DecidableRel G.Adj] (hF : F ⊆ K) :
+    ∑ s, mass (coeff σ X A) (cell G σ s K F) ≤ (η ^ 2) ^ #F := by
+  simp only [mass_cell _ hd A hF]
+  exact energy_mask hn ha (hF.trans subset_union_left)
+
+omit [Fintype S] in
+theorem law_readout (hd : ∀ u s, X u s ≠ 0 → σ u = s) (A : V → J → Y → ℂ)
+    (hx : 0 < x) (s : S) :
+    readout X A s = ∑ u with σ u = s, law σ (coeff σ X A) (prior x) u := by
+  rw [sum_law (prior_pos hx), mass_readout hd]
+  rfl
+
+theorem sum_one (hd : ∀ u s, X u s ≠ 0 → σ u = s) (hn : Normalized X A) (hx : 0 < x) :
+    ∑ u, law σ (coeff σ X A) (prior x) u = 1 := by
+  rw [← sum_fiberwise (s := univ) σ]
+  simp only [← law_readout hd A hx]
+  exact sum_readout hn
+
+open ClusterChannels ClusterBound ClusterDecoding
+
+variable {κ : Type} {M : κ → Pauli V}
+
+omit [DecidableEq V] in
+theorem faults_eq (u : V → F2 × F2) : faults u = Symp.support (err u) := by
+  ext v
+  simp [faults, Symp.mem_support, err, Prod.ext_iff]
+  tauto
+
+omit [Fintype V] in
+theorem err_splice (K : Finset V) (u e : V → F2 × F2) :
+    err (splice K u e) = err e + restrict K (err e + err u) := by
+  have h2 : ∀ a : F2, a + a = 0 := by decide
+  funext j
+  rcases j with v | v <;> by_cases hv : v ∈ K <;>
+    simp [err, splice, ClusterDecoding.restrict, hv, ← add_assoc, h2]
+
+/-- Pauli syndrome fibers are closed under exchange on components of the
+co-check graph, independently of the signs and redundancy of the checks. -/
+theorem local_syn (M : κ → Pauli V) : Local (coCheck M) (fun u => syn M (err u)) := by
+  intro e u hs K hK
+  rw [faults_eq, faults_eq] at hK
+  have hz := syn_restrict_add_eq_zero hs subset_union_left subset_union_right hK
+  dsimp only
+  rw [err_splice]
+  funext k
+  rw [syn, map_add, show Symp.form (M k).toSymp (restrict K (err e + err u)) = 0 from
+    congrFun hz k, add_zero]
+  rfl
+
+variable [Fintype κ] {B : Type} [Fintype B] [DecidableEq B]
+  {φ : (V → F2) × B → ℂ} {code : StabCode V} {L : V → J → Matrix F2 F2 ℂ}
+
+/-- **A randomized Pauli model for independent channels.** For ideal check readout
+on any code state with reference, the synthetic local-stochastic rate can be
+taken proportional to `(Δ + 1)` times the one-qubit entanglement infidelity.
+There is no decoder hypothesis and no need to sample the representative. -/
+theorem independent_models [Nonempty J] (hM : code.IsGeneratedBy M)
+    (hφ1 : star φ ⬝ᵥ φ = 1) (hφ : ∀ a, (fun b => φ (b, a)) ∈ code.codeSpace)
+    (hΔ : ∀ v, #((coCheck M).neighborFinset v) ≤ Δ)
+    (hL : ∀ v, IsKrausFamily (L v)) (hq : 0 < q)
+    (hq' : 8 * (Δ + 1 : ℝ) * q ≤ 1)
+    (he : ∀ v, 120 * (Δ + 1 : ℝ) * infidelity (L v) ≤ q) :
+    Models M (syndromeLaw M (productKraus L) φ) q := by
+  classical
+  obtain ⟨j₀⟩ := ‹Nonempty J›
+  let σ := fun u => syn M (err u)
+  let X := ClusterChannels.vec M 0 φ
+  let A := fun v j => coef (L v j)
+  let η := Real.sqrt (q / (40 * (Δ + 1 : ℝ)))
+  have hη : η ^ 2 = q / (40 * (Δ + 1 : ℝ)) := Real.sq_sqrt (by positivity)
+  have ha : ∀ v, Small (A v) η := by
+    intro v
+    apply small_of_infidelity (hL v) (Real.sqrt_nonneg _)
+    rw [hη, le_div_iff₀ (by positivity)]
+    linarith [he v]
+  have hn : Hybrid j₀ X A := independent_hybrid j₀ 0 hM hφ1 hL
+  have hd : ∀ u s, X u s ≠ 0 → σ u = s := fun _ _ => syn_of_vec_ne hM hφ
+  have hx : 0 < 2 * q / 15 := by positivity
+  have ho (j : V → J) (s) : out X (fun v => A v (j v)) s =
+      act (correct M 0 s * productKraus L j) φ := by
+    simp only [X, A, out_vec, op_coef, productKraus]
+  rw [← readout_eq_syndromeLaw ho]
+  refine Models.of_sample (F := err) (law_nonneg (prior_pos hx) σ (coeff σ X A))
+    (sum_one hd hn.normalized hx) ?_ (law_readout hd A hx)
+  simp only [← faults_eq]
+  refine (local_syn M).target hΔ _ (by decide) (sq_nonneg η)
+    (fun _ _ h => energy_cell hn ha hd _ h) hq hq' ?_
+  rw [hη, mul_div_cancel₀ _ (by positivity)]
+
+end Physical
 
 end Gibbs
 
