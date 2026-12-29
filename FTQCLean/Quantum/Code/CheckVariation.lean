@@ -24,7 +24,7 @@ namespace QCode
 variable {ι X κ Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
     [Fintype κ] [DecidableEq κ] [Fintype Ω] {Q : QCode (ι → X)} {P : JointTests κ (ι → X)}
     {V : Ω → QCode (ι → X)} {F : Ω → Finset κ} {U : Matrix (ι → X) (ι → X) ℂ}
-    {s t w δ r K : ℕ}
+    {s t w δ : ℕ} {g : ℝ}
 
 /-- How many checks can change at one input and how many inputs can
 affect each check. -/
@@ -48,12 +48,11 @@ namespace CheckBand
 /-- **Variation by deletion.** The supports of the comparisons can
 depend on the input, the circuit and the check measurements. -/
 theorem variation (hP : (⊤ : QCode (ι → X)).CheckBand P univ V F)
-    (hp : Q.Protects s K) (h : Spread U s t)
-    (hk : hammingBallCard (Fintype.card X) (Fintype.card ι) r < K)
+    (hp : Q.InputGap U g) (h : Spread U s t)
     (f : Finset κ → ℝ) (hf : ∀ y, f (F y) ≠ 0 → V y ≤ Q) (x : ι → X) :
     let D := P.affected (inputTests h.unitary x)
     let p := fun y => ‖WithLp.toLp 2 ((V y).projMatrix *ᵥ U.col x)‖ ^ 2
-    (r + 1 : ℝ) * ∑ y, p y * f (F y) ^ 2 ≤
+    g * ∑ y, p y * f (F y) ^ 2 ≤
       ∑ y, p y * ∑ i, (f (F y) - f (F y \ D i)) ^ 2 := by
   intro D p
   let I := inputTests h.unitary x
@@ -76,7 +75,7 @@ theorem variation (hP : (⊤ : QCode (ι → X)).CheckBand P univ V F)
   have hv (i) : I.joint {i} *ᵥ (reweight V F (g i) *ᵥ U.col x) =
       reweight V F (g i) *ᵥ U.col x := by
     rw [mulVec_mulVec, ← (hc i).eq, ← mulVec_mulVec, hi]
-  have ht := hp.variation h hk x (reweight_mem hf (U.col x)) _ hv
+  have ht := hp.variation h.unitary x (reweight_mem hf (U.col x)) _ hv
   simp only [← sub_mulVec, reweight_sub, hP.norm_sq_reweight, Pi.sub_apply] at ht
   rw [sum_comm] at ht
   conv_rhs => simp only [Finset.mul_sum]
