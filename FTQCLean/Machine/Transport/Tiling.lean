@@ -86,7 +86,7 @@ theorem mem_trim {i : ι} {s : ℕ × ℕ} :
     i ∈ trim pos p w s ↔ tile p s (pos i) = tile p s (pos i + ((w : ℤ), (w : ℤ))) := by
   simp [trim]
 
-private theorem trim_eq (hp : 0 < p) (s : ℕ × ℕ) (pos : ι → Point) (w : ℕ) :
+theorem trim_eq (hp : 0 < p) (s : ℕ × ℕ) (pos : ι → Point) (w : ℕ) :
     trim pos p w s = (occupied pos p s).biUnion
       (fun t ↦ sites pos (square (corner p s t) (p - w))) := by
   have side (i : ι) (t : Point) :
@@ -116,6 +116,20 @@ private theorem far_coord (hp : 0 < p) (hw : w ≤ p) (a b i j s : ℤ)
   · have := hl _ _ h
     omega
 
+omit [DecidableEq ι] in
+/-- Disjoint tiles have well-separated interiors. -/
+theorem interiors_separated (pos : ι → Point) (hp : 0 < p) (hw : w ≤ p)
+    (s : ℕ × ℕ) {t t' : Point} (hne : t ≠ t') :
+    IsSeparated (spacing pos) (w + 1)
+      (sites pos (square (corner p s t) (p - w)))
+      (sites pos (square (corner p s t') (p - w))) := by
+  intro i hi j hj
+  simp only [mem_sites, square, mem_product, mem_Ico, corner] at hi hj
+  by_cases hx : t.1 = t'.1
+  · have hy : t.2 ≠ t'.2 := fun hy ↦ hne (Prod.ext hx hy)
+    exact (far_coord hp hw _ _ _ _ _ hi.2 hj.2 hy).trans (le_max_right _ _)
+  · exact (far_coord hp hw _ _ _ _ _ hi.1 hj.1 hx).trans (le_max_left _ _)
+
 /-- A union of interiors is correctable whenever individual squares of that side are. -/
 theorem corrects_trim (hs : Splits (spacing pos) (w + 1) S) (hp : 0 < p) (hw : w ≤ p)
     (hc : ∀ z, S.CorrectsErasure (sites pos (square z (p - w)))) (s : ℕ × ℕ) :
@@ -123,12 +137,7 @@ theorem corrects_trim (hs : Splits (spacing pos) (w + 1) S) (hp : 0 < p) (hw : w
   rw [trim_eq hp]
   refine hs.correctsErasure_biUnion_of_separated (spacing_self _) (by omega)
     _ _ (fun _ _ ↦ hc _) ?_
-  intro t _ t' _ hne i hi j hj
-  simp only [mem_sites, square, mem_product, mem_Ico, corner] at hi hj
-  by_cases hx : t.1 = t'.1
-  · have hy : t.2 ≠ t'.2 := fun hy ↦ hne (Prod.ext hx hy)
-    exact (far_coord hp hw _ _ _ _ _ hi.2 hj.2 hy).trans (le_max_right _ _)
-  · exact (far_coord hp hw _ _ _ _ _ hi.1 hj.1 hx).trans (le_max_left _ _)
+  exact fun _ _ _ _ hne ↦ interiors_separated pos hp hw s hne
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem tile_offset (x : Point) (b p : ℕ) (s : ℕ × ℕ) :
