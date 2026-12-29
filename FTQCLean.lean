@@ -954,6 +954,7 @@ import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
+import FTQCLean.FT.Erasure.LinePositive
 import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
