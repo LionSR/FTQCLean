@@ -869,6 +869,11 @@ import FTQCLean.FT.Readout.OverlapBudget
 import FTQCLean.FT.Readout.VariableSlots
 import FTQCLean.FT.Readout.CopyCapacity
 import FTQCLean.FT.Readout.Staggered
+import FTQCLean.FT.Readout.Reserved
+import FTQCLean.FT.Readout.SwitchSites
+import FTQCLean.FT.Readout.SwitchClock
+import FTQCLean.FT.Readout.SwitchOrder
+import FTQCLean.FT.Readout.SwitchPlan
 import FTQCLean.FT.Readout.PipelineCost
 import FTQCLean.FT.Readout.PairClock
 import FTQCLean.FT.Readout.LateSigns
@@ -896,6 +901,7 @@ import FTQCLean.FT.Readout.LatinCurve
 import FTQCLean.FT.Readout.LatinSlack
 import FTQCLean.FT.Readout.LatinLaw
 import FTQCLean.FT.Readout.Diagonal
+import FTQCLean.FT.Readout.PackedPrice
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
 import FTQCLean.FT.Readout.LayerOptima
