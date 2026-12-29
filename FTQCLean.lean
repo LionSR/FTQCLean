@@ -1059,6 +1059,8 @@ import FTQCLean.FT.Threshold.SteaneWiringCNOT
 import FTQCLean.FT.Threshold.SteaneWiringSites
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.SharpExponent
+import FTQCLean.FT.Counting.BlockPeierls
+import FTQCLean.FT.Decoding.GadgetRecords
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
@@ -1247,6 +1249,7 @@ import FTQCLean.Machine.Transport.Coherent
 import FTQCLean.Machine.Transport.Records
 import FTQCLean.Machine.Transport.CatCircuit
 import FTQCLean.Machine.Transport.CatNoise
+import FTQCLean.Machine.Transport.CatMeasurement
 import FTQCLean.Machine.Transport.Extraction
 import FTQCLean.Machine.Transport.Powers
 import FTQCLean.Machine.Transport.Scaling
