@@ -1126,6 +1126,7 @@ import FTQCLean.Machine.Transport.Observables
 import FTQCLean.Machine.Transport.Input
 import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.Robust
+import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.ExactTest
 import FTQCLean.Machine.Transport.Random
 import FTQCLean.Machine.Transport.Time

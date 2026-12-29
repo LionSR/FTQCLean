@@ -53,11 +53,15 @@ theorem dataFamily_transfer (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2) 
       (initAncilla g a)ᴴ, compress_initAncilla]
   rfl
 
-/-- Separated data outputs have independent transfer coefficients for suitable
-complementary input sets, even if the initial and final data labels differ. -/
-theorem Causal.factors (h : Causal m p q L) (g f : δ ↪ A) (a : A → F2) :
-    (dataFamily m g f a univ).FactorsAt (spacing (q ∘ f)) (2 * L + 1) := by
-  intro U V he
+/-- Partition the data inputs by the first backward cone. This partition agrees
+with the output cut on both regions whenever matched data labels are close. -/
+theorem Causal.factor_cut (h : Causal m p q L) (g f : δ ↪ A) (a : A → F2)
+    {U V : Finset δ} (he : IsSeparated (spacing (q ∘ f)) (2 * L + 1) U V) :
+    ∃ W : Finset δ, ((∀ i, span (p (g i), q (f i)) ≤ L) → U ⊆ W ∧ V ⊆ Wᶜ) ∧
+      ∀ ⦃P Q R T : D⦄, P.IsSupportedOn U → Q.IsSupportedOn V →
+        R.IsSupportedOn W → T.IsSupportedOn Wᶜ →
+        (Fintype.card (δ → F2) : ℂ) * (dataFamily m g f a univ).transfer (P * Q) (R * T) =
+          (dataFamily m g f a univ).transfer P R * (dataFamily m g f a univ).transfer Q T := by
   have he' : IsSeparated (spacing q) (2 * L + 1) (U.map f) (V.map f) := by
     intro i hi j hj
     obtain ⟨x, hx, rfl⟩ := mem_map.mp hi
@@ -74,7 +78,13 @@ theorem Causal.factors (h : Causal m p q L) (g f : δ ↪ A) (a : A → F2) :
     intro i hi
     obtain ⟨j, hj, rfl⟩ := mem_map.mp hi
     exact mem_compl.mpr fun hj' => mem_compl.mp hj (mem_filter.mpr ⟨mem_univ _, hj'⟩)
-  refine ⟨W, ?_⟩
+  refine ⟨W, ?_, ?_⟩
+  · intro hm
+    constructor
+    · exact fun i hi => mem_filter.mpr ⟨mem_univ _,
+        mem_cone.mpr ⟨f i, mem_map_of_mem f hi, hm i⟩⟩
+    · exact fun i hi => mem_compl.mpr fun h' => disjoint_left.mp hd (mem_filter.mp h').2
+        (mem_cone.mpr ⟨f i, mem_map_of_mem f hi, hm i⟩)
   intro P Q R T hp hq hr ht
   have hP := placeData_support f hp
   have hQ := placeData_support f hq
@@ -90,5 +100,13 @@ theorem Causal.factors (h : Causal m p q L) (g f : δ ↪ A) (a : A → F2) :
     Matrix.mul_assoc _ (m.pull (placeData f Q))]
   exact basisTrace_product g a (hX.mul hR.conjTranspose) (hY.mul hT.conjTranspose)
     disjoint_compl_right
+
+/-- Separated data outputs have independent transfer coefficients for suitable
+complementary input sets, even if the initial and final data labels differ. -/
+theorem Causal.factors (h : Causal m p q L) (g f : δ ↪ A) (a : A → F2) :
+    (dataFamily m g f a univ).FactorsAt (spacing (q ∘ f)) (2 * L + 1) := by
+  intro U V he
+  obtain ⟨W, _, hf⟩ := h.factor_cut g f a he
+  exact ⟨W, hf⟩
 
 end AtomArray.Transport
