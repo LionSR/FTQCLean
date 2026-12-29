@@ -2226,8 +2226,16 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   multi-level concatenated towers.
 * **Algorithmic fault tolerance, DKLP circuit audit, complexity, braiding, and the Error Correction Zoo.**
   `TimedCircuit.tvDist_withExtraction_depolarizing_le` proves transversal CSS AFT with one
-  syndrome-extraction round per logical step, and `AFT.SurfaceMidProgram.tvDist_born_le_adaptive`
-  proves adaptive surface-code mid-circuit Born laws. `DKLPRates.propagate_printedPair` exposes the
+  syndrome-extraction round per logical step, `AFT.SurfaceMidProgram.tvDist_born_le_adaptive`
+  proves adaptive surface-code mid-circuit Born laws, and
+  `AFT.SectorCircuit.backProp_zero_of_reliable`, `dist_le_card_of_subChecks_eq_zero`,
+  `card_subEnds_le_two`, `card_filter_mem_subEnds_le_seven`,
+  `mergedDegree_subEnds_le_five_mul_add_seven`, `AFT.surfaceSector_reliableProductSubgraph`, and
+  `AFT.FoldCode.surface_reliableProductSubgraph` (`FT/Decoding/ReliableProductSubgraph.lean`) prove
+  Cain et al.'s Lemmas *reliable initialization*, *completeness of the subgraph*, *matchable
+  decoding subgraph* (edge degree `≤ 2`), check degree `≤ 7`, and *Reduced number of syndrome
+  rounds* (`≤ 5r + 7`) directly from surface-code transversal CNOT, fold-`H`, and fold-`S`
+  circuits (`docs/paper-gaps/cain25_reduced_rounds.tex` resolved). `DKLPRates.propagate_printedPair` exposes the
   broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_patternLaw_of_attribution`
   removes "`+ h.o.`" from local-stochastic attribution and
   `Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear` proves an explicit

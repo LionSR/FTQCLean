@@ -4261,6 +4261,7 @@ import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MultiRound
+import FTQCLean.FT.Decoding.ReliableProductSubgraph
 import FTQCLean.FT.Decoding.SSFWitness
 import FTQCLean.FT.Decoding.SSFWitnessComponents
 import FTQCLean.FT.Decoding.SSFWitnessDeterministic
