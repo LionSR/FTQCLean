@@ -308,6 +308,7 @@ import FTQCLean.Codes.Quantum.SparseShifts
 import FTQCLean.Codes.Quantum.CutColors
 import FTQCLean.Codes.Quantum.ColorPieces
 import FTQCLean.Codes.Quantum.SyndromeProjection
+import FTQCLean.Codes.Quantum.SyndromeLaw
 import FTQCLean.Codes.Quantum.ShiftBound
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
@@ -1204,6 +1205,7 @@ import FTQCLean.Machine.Transport.WireIntervals
 import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks
+import FTQCLean.Machine.Transport.HiddenChecks
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
 import FTQCLean.Machine.Transport.ReadoutCost

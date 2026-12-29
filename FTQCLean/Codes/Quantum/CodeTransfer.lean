@@ -38,6 +38,14 @@ reports is irrelevant to the reference test. -/
 noncomputable def Pauli.syndromeRep (M : B → Pauli ι) (s : B → F2) : Pauli ι :=
   if h : s ∈ Set.range (syndrome M) then h.choose else 1
 
+/-- Expanding the code projector in the stabilizer basis, with no normalization left. -/
+theorem StabCode.scaled_projector (C : StabCode ι) [Fintype C] :
+    (2 : ℂ) ^ C.rank • C.projector = ∑ P : C, toMatrix P.val := by
+  classical
+  rw [StabCode.projector, C.card_eq, Nat.cast_pow, Nat.cast_ofNat, smul_smul,
+    mul_inv_cancel₀ (by positivity), one_smul]
+  exact sum_subtype _ (by simp) _
+
 namespace StabCode.IsGeneratedBy
 
 private theorem rep_fix (hM : C.IsGeneratedBy M) (s : B → F2) :
@@ -88,13 +96,8 @@ private theorem sector_weight (hM : C.IsGeneratedBy M) (s : B → F2) (X : D) :
 private theorem transfer_sum (C : StabCode ι) [Fintype C] (H : KrausFamily (ι → F2) (ι → F2)) :
     2 ^ C.rank * (H.adjoint.map C.projector).trace.re =
       ∑ P : C, (H.transfer (toMatrix P.val) (toMatrix 1)).re := by
-  classical
-  have e : (2 : ℂ) ^ C.rank • C.projector = ∑ P : C, toMatrix P.val := by
-    rw [StabCode.projector, C.card_eq, Nat.cast_pow, Nat.cast_ofNat, smul_smul,
-      mul_inv_cancel₀ (by positivity), one_smul]
-    exact sum_subtype _ (by simp) _
   rw [← Complex.re_ofReal_mul, Complex.ofReal_pow, Complex.ofReal_ofNat, ← smul_eq_mul,
-    ← Matrix.trace_smul, ← map_smul, e, map_sum, Matrix.trace_sum, Complex.re_sum]
+    ← Matrix.trace_smul, ← map_smul, C.scaled_projector, map_sum, Matrix.trace_sum, Complex.re_sum]
   simp only [KrausFamily.transfer, map_one, conjTranspose_one, Matrix.mul_one]
 
 /-- **Output stabilizer test.** The right side uses a Pauli determined only

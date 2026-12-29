@@ -45,6 +45,40 @@ private theorem corrected_record (m : FlatCircuit A) (g f : δ ↪ A) (a : A →
     Matrix.mul_smul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
   rfl
 
+private theorem mean_pull (L : List (MaskedLayer A)) (f : δ ↪ A)
+    (F : List F2 → Outside f → Pauli δ) {W : Set (Symp δ F2)}
+    {P : Pauli δ} (hp : P.toSymp ∈ W) :
+    mix L (fun m => recordPull m (terminal f F P)) ∈ pauliSpan (origins L (liftSet f W)) :=
+  mix_span L fun _ => Submodule.sum_mem _ fun _ _ =>
+    Submodule.smul_mem _ _ (lift_mem_span _ _ hp)
+
+/-- A computational input has zero expectation against a corrected Pauli
+unless a path reaches its output label from some diagonal label. -/
+theorem basis_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) (x : δ → F2) {P : Pauli δ}
+    (h : ∀ v ∈ origins L (liftSet f {P.toSymp}), Symp.x v ≠ 0) :
+    mix L (fun m => ((corrected m g f a F).adjoint.map (toMatrix P) x x).re) = 0 := by
+  let e : Mat →ₗ[ℝ] ℝ :=
+    { toFun := fun X => (X (fill g a x) (fill g a x)).re
+      map_add' := by intros; simp
+      map_smul' := by intros; simp }
+  simp only [corrected_record, compress_initAncilla]
+  change mix L (fun m => e (recordPull m (terminal f F P))) = 0
+  rw [mix_map]
+  have hv := mean_pull L f F (W := {P.toSymp}) (P := P) rfl
+  suffices hi : ∀ Y ∈ pauliSpan (origins L (liftSet f {P.toSymp})),
+      Y (fill g a x) (fill g a x) = 0 from congrArg Complex.re (hi _ hv)
+  intro X hx
+  refine Submodule.span_induction (p := fun Y _ => Y (fill g a x) (fill g a x) = 0)
+    ?_ (by simp) ?_ ?_ hx
+  · rintro _ ⟨Q, hq, rfl⟩
+    rw [toMatrix_apply, ite_eq_right]
+    simpa using h _ hq
+  · intro Y Z _ _ hy hz
+    rw [Matrix.add_apply, hy, hz, add_zero]
+  · intro z Y _ hy
+    rw [Matrix.smul_apply, hy, smul_zero]
+
 private theorem probe (g : δ ↪ A) (a : A → F2) (P : Pauli δ) (X : Mat) :
     PhaseNoise.transferProbe g a P X =
       ((initAncilla g a)ᴴ * X * initAncilla g a * (toMatrix P)ᴴ).trace.re := by
@@ -65,10 +99,8 @@ theorem transfer_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → 
       ((corrected m g f a F).transfer (toMatrix P) (toMatrix R)).re =
         PhaseNoise.transferProbe g a R (recordPull m (terminal f F P)) := by
     rw [KrausFamily.transfer, corrected_record, probe]
-  have hv (w : List F2) : terminal f F P w ∈ pauliSpan (liftSet f W) :=
-    Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (lift_mem_span _ _ hp)
   simp only [he]
-  rw [mix_map, probe, compressSet_zero _ _ hz (mix_span L hv), Complex.zero_re]
+  rw [mix_map, probe, compressSet_zero _ _ hz (mean_pull L f F hp), Complex.zero_re]
 
 private theorem absent (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
     (F : List F2 → Outside f → Pauli δ) {W : Submodule F2 (Symp δ F2)}
