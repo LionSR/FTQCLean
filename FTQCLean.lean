@@ -773,6 +773,12 @@ import FTQCLean.FT.MemorySteps
 import FTQCLean.FT.MemoryRun
 import FTQCLean.FT.MemoryScale
 import FTQCLean.FT.MemoryPowerNoise
+import FTQCLean.FT.MemoryAligned
+import FTQCLean.FT.MemorySparse
+import FTQCLean.FT.MemoryGridScale
+import FTQCLean.FT.MemoryFew
+import FTQCLean.FT.MemoryGridRun
+import FTQCLean.FT.MemorySingle
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking

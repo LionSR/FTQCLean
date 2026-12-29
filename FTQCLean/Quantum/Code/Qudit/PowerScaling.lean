@@ -58,7 +58,8 @@ private theorem normalized (hq : 2 ≤ q)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds herr
     (h.mono fun _ h => h.1) (h.mono fun _ h => h.2)
 
-private theorem count_limit (hq : 2 ≤ q) (ht : Tendsto T l atTop) :
+/-- Paid moments per correctable error for a growing radius. -/
+theorem count_limit (hq : 2 ≤ q) (ht : Tendsto T l atTop) :
     Tendsto (fun i => (count q 2 (T i) : ℝ) / T i) l (𝓝 (2 - 2 / (q : ℝ) ^ 2)) := by
   have ht' : Tendsto (fun i => (T i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp ht
   let c := 2 - 2 / (q : ℝ) ^ 2
