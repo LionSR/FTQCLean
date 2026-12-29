@@ -92,11 +92,25 @@ qubit-controlled `V` on `ℂ^d`, the Choi vector has Schmidt coefficients `(1 ±
 is positive whenever `tr V ≠ 0`; this note checks only `V = diag(1, 1, −1)`. Whether the SUM gate
 satisfies Theorem 5 was not checked here.
 
-Status: proved in Lean in `FTQCLean/Quantum/GateRobustness.lean`:
-`GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)` via
-exact integer witness `16 W = Γ(3qq†)` and four-term product decompositions) and
-`GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
-(`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` via the exact Schmidt-basis four-product decomposition
-and partial-transpose spectral witness `W_opt = Γ(|v_-⟩⟨v_-|) = ½(P₃ − |w_+⟩⟨w_+|)`). Not proved
-in Lean: the general Vidal–Tarrach formula for arbitrary pure states, and HN's Theorems 1–3, which
-are used as the definitions of the Choi states of trace-preserving (separable) operations.
+Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
+`FTQCLean/Quantum/VidalTarrach.lean`, and `FTQCLean/Quantum/HarrowNielsenOps.lean`:
+- `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
+  `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
+  (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
+- `VidalTarrach.stateRob_pure_eq`, `VidalTarrach.globalStateRob_pure_eq`,
+  `VidalTarrach.stateRob_pure_eq_sum_sqrt_eigenvalues`, and
+  `VidalTarrach.globalStateRob_pure_eq_stateRob`: the general Vidal–Tarrach formula
+  `R(|ψ⟩⟨ψ|) = R_g(|ψ⟩⟨ψ|) = (∑ s_k)² − 1` for every finite-dimensional pure bipartite state.
+- `HarrowNielsen.isCP_iff_choiState_posSemidef`, `HarrowNielsen.isCPTP_iff_isChoiTP`,
+  `HarrowNielsen.isSepCPTP_iff_mem_sep_and_refMarg`,
+  `HarrowNielsen.isSepCP_add_smul_iff_mix_mem_sep`, `HarrowNielsen.stateRob_le_opSepRob`,
+  `HarrowNielsen.globalStateRob_le_opGlobalRob`, and
+  `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`: HN's Theorems 1–3, eq. (51),
+  eqs. (73)–(74), and the strict separation `2√2/3 < 1 = R_g(U) = R_s(U)` directly on operational
+  Kraus-operator quantum operations.
+- `HarrowNielsen.stateRob_choiState_cGate`, `HarrowNielsen.opSepRob_cGate_le_one`, and
+  `HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`: for every qubit-controlled unitary `C-V`
+  on `ℂ² ⊗ ℂ^d`, `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)`, `R_s(C-V) ≤ 1`, and equality
+  `R = R_g = R_s = 1` whenever `tr V = 0`.
+Not proved in Lean: strict separation `R(ρ(C-V)) < R_g(C-V)` for arbitrary `tr V ≠ 0` controlled
+unitaries beyond `V = diag(1, 1, −1)`.

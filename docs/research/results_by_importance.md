@@ -98,24 +98,35 @@ and none of this has been refereed.
    does not characterize.
 
 0e. **Harrow–Nielsen's gate robustnesses are not determined by the Choi state: both (73) and (74)
-   are strict, with exact Choi-state robustness `R(ρ(U)) = 2√2/3`.** `GateRobustness.stateRob_eq`
-   and `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob` (Quantum/GateRobustness, 1,243
-   lines): Harrow–Nielsen (quant-ph/0301108, §V.B) prove `R(ρ(E)) ≤ R_s(E)` (73) and
-   `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and "suspect that the answer is,
-   in general, 'no', in both cases"; for two qubits equality holds (their Theorem 5). For the
-   qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled `diag(1, 1, −1)`), proved in Lean:
-   `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` (alongside the rational certificate
-   `GateRobustness.stateRob_lt_globalRob_eq_sepRob`). Exact Choi-state upper bound: four-product
-   decomposition on the Schmidt basis `|ψ(U)⟩ = √(2/3)|g⟩|e⟩ + √(1/3)|h⟩|f⟩`
-   (`GateRobustness.stateRob_le_exact`); exact lower bound: partial-transpose spectral witness
-   `W_opt = Γ(|v_-⟩⟨v_-|) = ½(P₃ − |w_+⟩⟨w_+|)` (`GateRobustness.le_stateRob_exact`). Global/separable
-   lower bound: an integer decomposable witness `W`, nonnegative on separable states and at most
-   16 on Choi states of trace-preserving maps, with `tr(W ρ(U)) = −16`; upper bound: explicit
-   four-product decomposition. Trace preservation and separability of operations enter through
-   HN's Theorems 2–3 (Choi characterizations), used as definitions. Paper and refereeing:
-   `hn_gate_robustness.md`, `referee_hn_robustness.md` (for a qubit-controlled `V`, the gap closes
-   exactly when `tr V = 0`). Harrow–Lowe (arXiv:2403.01018) relax to Choi states without settling
-   the question; no other answer found.
+   are strict, proved directly on Kraus-operator quantum operations alongside HN Theorems 1–3,
+   general Vidal–Tarrach, and the qubit-controlled unitary family.**
+   `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`
+   (`Quantum/GateRobustness`, `Quantum/VidalTarrach`, `Quantum/HarrowNielsenOps`): Harrow–Nielsen
+   (quant-ph/0301108, §V.B) prove `R(ρ(E)) ≤ R_s(E)` (73) and `R(ρ(U)) ≤ R_g(U)` (74), ask
+   whether they hold with equality, and "suspect that the answer is, in general, 'no', in both
+   cases"; for two qubits equality holds (their Theorem 5). For the qubit–qutrit gate
+   `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled `diag(1, 1, −1)`), proved in Lean:
+   `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` both in Choi form
+   (`GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`, alongside the rational certificate
+   `GateRobustness.stateRob_lt_globalRob_eq_sepRob`) and directly on operational Kraus channels
+   (`HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`). In addition,
+   `Quantum/VidalTarrach.lean` proves the general Vidal–Tarrach formula
+   `R(|ψ⟩⟨ψ|) = R_g(|ψ⟩⟨ψ|) = (∑ s_k)² − 1` for every finite-dimensional pure bipartite state
+   (`VidalTarrach.stateRob_pure_eq`, `VidalTarrach.globalStateRob_pure_eq`,
+   `VidalTarrach.stateRob_pure_eq_sum_sqrt_eigenvalues`,
+   `VidalTarrach.globalStateRob_pure_eq_stateRob`); `Quantum/HarrowNielsenOps.lean` proves HN's
+   Theorems 1–3 (`HarrowNielsen.isCP_iff_choiState_posSemidef`,
+   `HarrowNielsen.isCPTP_iff_isChoiTP`, `HarrowNielsen.isSepCPTP_iff_mem_sep_and_refMarg`),
+   eq. (51) (`HarrowNielsen.isSepCP_add_smul_iff_mix_mem_sep`), and eqs. (73)–(74)
+   (`HarrowNielsen.stateRob_le_opSepRob`, `HarrowNielsen.globalStateRob_le_opGlobalRob`) directly
+   for bipartite Kraus operations; and for every qubit-controlled unitary `C-V` on `ℂ² ⊗ ℂ^d` it
+   proves `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)` (`HarrowNielsen.stateRob_choiState_cGate`),
+   `R_s(C-V) ≤ 1` (`HarrowNielsen.opSepRob_cGate_le_one`), and
+   `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = 1` whenever `tr V = 0`
+   (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`). Not proved in Lean: strict separation
+   for arbitrary `tr V ≠ 0` controlled unitaries beyond `V = diag(1, 1, −1)`. Paper and
+   refereeing: `hn_gate_robustness.md`, `referee_hn_robustness.md`. Harrow–Lowe
+   (arXiv:2403.01018) relax to Choi states without settling the question; no other answer found.
 
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`

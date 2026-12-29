@@ -3532,6 +3532,8 @@ import FTQCLean.Quantum.Code.RainsGeneral
 import FTQCLean.Quantum.Code.RainsGeneralEight
 import FTQCLean.Quantum.Code.RainsGeneralNine
 import FTQCLean.Quantum.GateRobustness
+import FTQCLean.Quantum.VidalTarrach
+import FTQCLean.Quantum.HarrowNielsenOps
 import FTQCLean.FT.SweepRule.Async.Dual
 import FTQCLean.Quantum.Code.HammingCrude
 import FTQCLean.FT.Postselection.RepetitionInstance
