@@ -1152,6 +1152,8 @@ import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
 import FTQCLean.Machine.Transport.Interruption
 import FTQCLean.Machine.Transport.Noisy
+import FTQCLean.Machine.Transport.Memory
+import FTQCLean.Machine.Transport.Velocity
 import FTQCLean.Machine.Transport.ExactTest
 import FTQCLean.Machine.Transport.Random
 import FTQCLean.Machine.Transport.Time
@@ -1196,6 +1198,7 @@ import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
 import FTQCLean.Quantum.Channel.PhaseGap
 import FTQCLean.Quantum.Channel.PhaseLaw
+import FTQCLean.Quantum.Channel.PhaseContrast
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.Operations
