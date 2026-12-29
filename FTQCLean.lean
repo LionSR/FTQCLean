@@ -1163,7 +1163,11 @@ import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.ErrorSpan
 import FTQCLean.Quantum.Code.LocalCommutant
+import FTQCLean.Quantum.Code.NoiseBall
+import FTQCLean.Quantum.Code.NoiseConverse
+import FTQCLean.Quantum.Code.NoiseActions
 import FTQCLean.Quantum.Code.DiagonalConverse
 import FTQCLean.Quantum.Code.LogicalSpectrum
 import FTQCLean.Quantum.Code.LogicalTests

@@ -41,7 +41,6 @@ theorem SyndromeWalk.commute_on_sector (h : SyndromeWalk G A q s P t)
     have hf : toMatrix F *ᵥ v ∈ syndromeSpace G u :=
       h.endpoint ▸ toMatrix_mulVec_mem_syndromeSpace F hv
     have hc := QCode.commute_on_transition hb ((opWeight_toMatrix E).trans_le hE)
-      (by rw [conjTranspose_toMatrix, ← map_mul, inv_mul_cancel, map_one])
       (syndromeSpace_le_band G hu hf)
       (syndromeSpace_le_band G he (toMatrix_mulVec_mem_syndromeSpace E hf))
     rw [map_mul, ← mulVec_mulVec, ← mulVec_mulVec, hc, ih]

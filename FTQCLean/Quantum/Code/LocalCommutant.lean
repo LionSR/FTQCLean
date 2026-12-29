@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.ErrorSpan
 import FTQCLean.Quantum.Register.Support
 
 /-!
@@ -51,36 +51,55 @@ theorem protects_iff :
 variable {B E : Matrix (ι → X) (ι → X) ℂ} {v : (ι → X) → ℂ}
 
 theorem mulVec_mem_of_mem_localCommutant (hB : B ∈ Q.localCommutant q) (hv : v ∈ Q) :
-    B *ᵥ v ∈ Q := by
-  rw [← Submodule.projMatrix_mulVec_eq_self_iff, mulVec_mulVec,
-    ← (commute_of_mem_localCommutant hB).eq, ← mulVec_mulVec, Q.projMatrix_mulVec_of_mem hv]
+    B *ᵥ v ∈ Q :=
+  mulVec_mem_of_commute_projMatrix (commute_of_mem_localCommutant hB) hv
+
+theorem conjTranspose_mem_localCommutant (hB : B ∈ Q.localCommutant q) :
+    Bᴴ ∈ Q.localCommutant q := by
+  intro F hF
+  have h := congrArg Matrix.conjTranspose (hB Fᴴ (by rwa [opWeight_conjTranspose])).eq.symm
+  simpa only [Commute, SemiconjBy, conjTranspose_mul, Submodule.conjTranspose_projMatrix,
+    conjTranspose_conjTranspose, Matrix.mul_assoc] using h
+
+/-- The whole linear span of the allowed errors commutes after compression. -/
+theorem commute_siteErrors (hB : B ∈ Q.localCommutant q)
+    (he : E ∈ siteErrors (fun _ : ι => X) q) :
+    Commute B (Q.projMatrix * E * Q.projMatrix) := by
+  rw [siteErrors_eq_span] at he
+  induction he using Submodule.span_induction with
+  | mem _ hm => exact hB _ hm
+  | zero => simp
+  | add _ _ _ _ hx hy =>
+    rw [Matrix.mul_add, Matrix.add_mul]
+    exact hx.add_right hy
+  | smul c _ _ hx =>
+    rw [Matrix.mul_smul, Matrix.smul_mul]
+    exact hx.smul_right c
 
 /-- Commutation with the compressed errors gives exact commutation
-on every allowed transition. If a local unitary takes `v` into the
-code, it does the same for the whole orbit of `v`. Applying the reverse
-transition rules out any component lost under projection. -/
+on every allowed transition. Whenever a local operator takes `v` into
+the code, it does the same for the whole orbit of `v`. This follows
+by testing the leakage with the compression of `Eᴴ * E`. -/
 theorem commute_on_transition (hB : B ∈ Q.localCommutant q) (hE : E.opWeight ≤ q)
-    (hu : Eᴴ * E = 1) (hv : v ∈ Q) (he : E *ᵥ v ∈ Q) :
+    (hv : v ∈ Q) (he : E *ᵥ v ∈ Q) :
     B *ᵥ (E *ᵥ v) = E *ᵥ (B *ᵥ v) := by
-  have aux {F : Matrix (ι → X) (ι → X) ℂ} {x : (ι → X) → ℂ}
-      (hf : F.opWeight ≤ q) (hx : x ∈ Q) (hy : F *ᵥ x ∈ Q) :
-      Q.projMatrix *ᵥ (F *ᵥ (B *ᵥ x)) = B *ᵥ (F *ᵥ x) := by
-    have hh := congrArg (fun M => M *ᵥ x) (hB F hf).eq.symm
-    simpa only [← mulVec_mulVec, Q.projMatrix_mulVec_of_mem hx,
-      Q.projMatrix_mulVec_of_mem hy,
-      Q.projMatrix_mulVec_of_mem (mulVec_mem_of_mem_localCommutant hB hx)] using hh
-  have hp := aux hE hv he
-  have hinv : Eᴴ *ᵥ (E *ᵥ v) = v := by rw [mulVec_mulVec, hu, one_mulVec]
-  have back := aux (F := Eᴴ) (by rwa [opWeight_conjTranspose]) he (hinv.symm ▸ hv)
-  rw [hinv] at back
+  have hb := commute_of_mem_localCommutant hB
+  have hp := commute_on_compression hb (hB E hE) hv
+  rw [Q.projMatrix_mulVec_of_mem he] at hp
+  have hf := commute_on_compression hb (hB Eᴴ (by rwa [opWeight_conjTranspose])) he
+  have hs := isSupportedOn_opSupport E
+  have ht := commute_on_compression hb
+    (hB (Eᴴ * E) ((hs.conjTranspose.mul hs).opWeight_le.trans hE)) hv
+  rw [show Eᴴ *ᵥ (E *ᵥ v) = (Eᴴ * E) *ᵥ v from mulVec_mulVec _ _ _] at hf
   have hw := mulVec_mem_of_mem_localCommutant hB hv
   have hy := mulVec_mem_of_mem_localCommutant hB he
   symm
   rw [← sub_eq_zero, ← star_dotProduct_self_eq_zero, star_sub, sub_dotProduct,
-    dotProduct_sub, dotProduct_sub, star_mulVec_dotProduct_mulVec, hu, one_mulVec,
-    ← star_dotProduct_conjTranspose_mulVec E, ← Q.star_dotProduct_projMatrix_mulVec hw
-      (Eᴴ *ᵥ (B *ᵥ (E *ᵥ v))), back,
-    ← Q.star_dotProduct_projMatrix_mulVec hy (E *ᵥ (B *ᵥ v)), hp, sub_self, sub_self, sub_self]
+    dotProduct_sub, dotProduct_sub, star_mulVec_dotProduct_mulVec,
+    ← star_dotProduct_conjTranspose_mulVec E,
+    ← Q.star_dotProduct_projMatrix_mulVec hw ((Eᴴ * E) *ᵥ (B *ᵥ v)), ← ht, hf,
+    Q.star_dotProduct_projMatrix_mulVec hw, ← Q.star_dotProduct_projMatrix_mulVec hy
+      (E *ᵥ (B *ᵥ v)), ← hp, sub_self, sub_self, sub_self]
 
 /-- A protected dimension is bounded by the size of the orbit of any
 nonzero codeword. The containing subspace need not be invariant. -/
