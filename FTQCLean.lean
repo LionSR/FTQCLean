@@ -1380,6 +1380,7 @@ import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.Hilbert.DecoderScore
 import FTQCLean.Stabilizer.Hilbert.DecoderProfile
+import FTQCLean.Stabilizer.Hilbert.RobustDecoding
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
@@ -1613,6 +1614,7 @@ import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.ForMathlib.Analysis.JensenTelescope
 import FTQCLean.ForMathlib.Analysis.PackingDuality
+import FTQCLean.ForMathlib.Analysis.ListPacking
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
