@@ -1172,6 +1172,7 @@ import FTQCLean.Quantum.Code.ChebyshevCode
 import FTQCLean.Quantum.Code.PairedWeights
 import FTQCLean.Quantum.Code.PairedMixing
 import FTQCLean.Quantum.Code.PairedCode
+import FTQCLean.Quantum.Code.PairedGrid
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
