@@ -902,6 +902,8 @@ import FTQCLean.FT.Readout.LatinSlack
 import FTQCLean.FT.Readout.LatinLaw
 import FTQCLean.FT.Readout.Diagonal
 import FTQCLean.FT.Readout.PackedPrice
+import FTQCLean.FT.Readout.PackedClock
+import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
 import FTQCLean.FT.Readout.LayerOptima
