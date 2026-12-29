@@ -305,7 +305,7 @@ theorem joint_cylinder {A : Fin n → J → Y → ℂ} (hA : ∀ l, gram (A l) (
     (near : V → Finset (Fin n)) (C : R → Finset V) :
     (joint near C).CylinderBound (weight x P A) a := by
   intro U T ht F
-  change ‖∑ ω with (joint near C).faults ω ∩ _ = T ∧ C ω.2.2 ∈ F, weight x P A ω‖ ≤ _
+  change ‖∑ ω with (joint near C).faults ω ∩ _ = T ∧ C ω.2.2 ∈ F, weight x P A ω‖ ≤ a ^ #T
   rw [sum_weight_joint ht (fun s => C s ∈ F) hA]
   refine (norm_form_le hL hP hψ hx _ _).trans ?_
   let S := (joint (Y := Y) near C).seen U

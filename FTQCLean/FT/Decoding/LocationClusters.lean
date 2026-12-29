@@ -153,18 +153,46 @@ theorem Agree.marked_componentUnion
       exact mem_union_right _ (mem_outerBoundary.mpr ⟨⟨_, h₀, hadj.resolve_left hvu⟩, h'⟩)
     exact h.2 hx ((he.mark_iff h₁ hu).mpr hy) ⟨hne, v, hv, u, hu, hadj⟩
 
-/-- The two vertex types can have different auxiliary opening probabilities. -/
-def price (u s : ℝ) : V ⊕ L → ℝ := Sum.elim (fun _ => u) (fun _ => s)
+/-- Weights for a graph of physical locations. A qubit and a location open with
+auxiliary probabilities `u` and `s l`. Each location has a maximum footprint `width l`
+and a charge `mass l`, which need not agree. For instance a location with two changed
+sides can be charged twice while its boundary is closed only once. -/
+structure MarkWeights (L : Type*) where
+  u : ℝ
+  s : L → ℝ
+  width : L → ℕ
+  mass : L → ℕ
+  b : ℝ
+  c : ℝ
+  t : ℝ
+
+/-- The percolation comparison uses different probabilities on the two vertex types. -/
+def MarkWeights.price (W : MarkWeights L) : V ⊕ L → ℝ := Sum.elim (fun _ => W.u) W.s
+
+/-- The weight after budgeting for the external boundary. -/
+noncomputable def MarkWeights.bill (W : MarkWeights L) (K : Finset (V ⊕ L)) : ℝ :=
+  ∏ x ∈ K, Sum.elim (fun _ => W.u * W.c) (fun l => W.s l * W.c ^ W.width l) x
+
+/-- Activity allowed for one prescribed fault. -/
+noncomputable def MarkWeights.activity (W : MarkWeights L) (z : ℝ) (l : L) : ℝ :=
+  (W.s l * W.c ^ W.width l) * (z * W.t) ^ W.mass l
 
 omit [DecidableEq V] [DecidableEq L] [Fintype V] in
-theorem prod_price (u s : ℝ) (K : Finset (V ⊕ L)) :
-    ∏ x ∈ K, price u s x = u ^ #K.toLeft * s ^ #K.toRight := by
+theorem MarkWeights.bill_eq (W : MarkWeights L) (K : Finset (V ⊕ L)) :
+    W.bill K = (W.u * W.c) ^ #K.toLeft * ∏ l ∈ K.toRight, W.s l * W.c ^ W.width l := by
+  rw [bill, prod_sum_eq_prod_toLeft_mul_prod_toRight]
+  simp only [Sum.elim_inl, Sum.elim_inr, prod_const]
+
+omit [DecidableEq V] [DecidableEq L] [Fintype V] in
+theorem MarkWeights.prod_price (W : MarkWeights L) (K : Finset (V ⊕ L)) :
+    ∏ x ∈ K, W.price x = W.u ^ #K.toLeft * ∏ l ∈ K.toRight, W.s l := by
   rw [prod_sum_eq_prod_toLeft_mul_prod_toRight]
   simp only [price, Sum.elim_inl, Sum.elim_inr, prod_const]
 
 omit [DecidableEq V] [DecidableEq L] [Fintype V] in
-theorem prod_one_sub_price (u s : ℝ) (K : Finset (V ⊕ L)) :
-    ∏ x ∈ K, (1 - price u s x) = (1 - u) ^ #K.toLeft * (1 - s) ^ #K.toRight := by
+theorem MarkWeights.prod_one_sub_price (W : MarkWeights L) (K : Finset (V ⊕ L)) :
+    ∏ x ∈ K, (1 - W.price x) =
+      (1 - W.u) ^ #K.toLeft * ∏ l ∈ K.toRight, (1 - W.s l) := by
   rw [prod_sum_eq_prod_toLeft_mul_prod_toRight]
   simp only [price, Sum.elim_inl, Sum.elim_inr, prod_const]
 
@@ -180,18 +208,355 @@ theorem footprint_boundary {y : V ⊕ L} (hy : y ∈ (P.overlap G).outerBoundary
   have hvu : v ≠ u := fun heq => h' (heq ▸ h₀)
   exact mem_union_right _ (mem_outerBoundary.mpr ⟨⟨_, h₀, hadj.resolve_left hvu⟩, h'⟩)
 
-variable [Fintype Ω] {w : Ω → ℂ} {Δ D r m : ℕ} {a p z u s : ℝ}
+variable [Fintype Ω] {w : Ω → ℂ} {Δ D r m : ℕ} {a p z u s t : ℝ} {W : MarkWeights L}
+
+/-- Weighted form of the cluster criterion. On a closed set of qubits the sum of
+the charges of distinct faults pays for every reported qubit `m` times. Incident
+probabilities need only obey a sum and a local product bound. The two numbers `b,c`
+budget for closing, respectively, locations incident to one qubit and all marks
+in a closed qubit neighborhood. -/
+structure Weighted (P : Paths Ω L V) (G : SimpleGraph V) [DecidableRel G.Adj]
+    (w : Ω → ℂ) (Δ m : ℕ) (p z : ℝ) (W : MarkWeights L) : Prop where
+  degree : ∀ v, #(G.neighborFinset v) ≤ Δ
+  spread : ∀ l, #(P.footprint (.inr l)) ≤ W.width l
+  hz : 0 ≤ z
+  hz' : z ≤ 1
+  hu : 0 ≤ W.u
+  hu' : W.u ≤ 1
+  hs : ∀ l, 0 ≤ W.s l
+  hs' : ∀ l, W.s l ≤ 1
+  hb : 0 ≤ W.b
+  hb' : W.b ≤ 1
+  hc : 0 ≤ W.c
+  close : W.c ≤ ((1 - W.u) * W.b) ^ (Δ + 1)
+  ht : 0 ≤ W.t
+  ht' : W.t ≤ 1
+  hm : 0 < m
+  roots : ∀ v, ∑ l ∈ P.touch v, W.s l ≤ p
+  boundary : ∀ v, ∀ A ⊆ P.touch v, W.b ≤ ∏ l ∈ A, (1 - W.s l)
+  site : W.t ^ m ≤ W.u * W.c
+  noise : P.PatternBound w (fun A => ∏ l ∈ A, W.activity z l)
+  local_min : ∀ ω, w ω ≠ 0 → ∀ K, G.IsComponentUnion (P.active ω) K →
+    m * #(K ∩ P.report ω) ≤ ∑ l ∈ P.faults ω ∩ P.seen K, W.mass l
 
 omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
-theorem Bounds.card_project_le (h : P.Bounds G w Δ D r m a) (K : Finset (V ⊕ L)) :
-    #(P.project K) ≤ #K.toLeft + r * #K.toRight := by
+theorem Weighted.card_project_le (h : P.Weighted G w Δ m p z W) (K : Finset (V ⊕ L)) :
+    #(P.project K) ≤ #K.toLeft + ∑ l ∈ K.toRight, W.width l := by
   refine card_biUnion_le.trans ?_
   rw [sum_sum_eq_sum_toLeft_add_sum_toRight]
-  apply Nat.add_le_add
-  · simp only [footprint, card_singleton, sum_const, smul_eq_mul, mul_one, le_refl]
-  · calc
-      _ ≤ ∑ _l ∈ K.toRight, r := sum_le_sum fun l _ => h.spread l
-      _ = r * #K.toRight := by rw [sum_const, smul_eq_mul, mul_comm]
+  refine Nat.add_le_add ?_ (sum_le_sum fun l _ => h.spread l)
+  simp [footprint]
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+theorem Weighted.close_seen (h : P.Weighted G w Δ m p z W) (U : Finset V)
+    {A : Finset L} (ha : A ⊆ P.seen U) :
+    W.b ^ #U ≤ ∏ l ∈ A, (1 - W.s l) := by
+  induction U using Finset.induction_on generalizing A with
+  | empty =>
+    have he : A = ∅ := subset_empty.mp (by simpa [seen] using ha)
+    simp [he]
+  | @insert v U hv ih =>
+    let B := A ∩ P.touch v
+    have hsub : A \ B ⊆ P.seen U := by
+      intro l hl
+      obtain ⟨hl, hn⟩ := mem_sdiff.mp hl
+      have ht : l ∉ P.touch v := fun ht => hn (mem_inter.mpr ⟨hl, ht⟩)
+      exact (mem_union.mp (show l ∈ P.touch v ∪ P.seen U by
+        simpa only [seen, biUnion_insert] using ha hl)).resolve_left ht
+    rw [card_insert_of_notMem hv, pow_succ, ← prod_sdiff (show B ⊆ A from inter_subset_left)]
+    exact mul_le_mul (ih hsub) (h.boundary v B inter_subset_right) h.hb
+      (prod_nonneg fun _ _ => sub_nonneg.mpr (h.hs' _))
+
+/-- A location pays the boundary price for its entire footprint but is opened only once. -/
+theorem Weighted.boundary_price (h : P.Weighted G w Δ m p z W) (K : Finset (V ⊕ L)) :
+    W.c ^ (#K.toLeft + ∑ l ∈ K.toRight, W.width l) ≤
+      ∏ x ∈ (P.overlap G).outerBoundary K, (1 - W.price x) := by
+  let U := P.project K ∪ G.outerBoundary (P.project K)
+  let B := (P.overlap G).outerBoundary K
+  have hl : B.toLeft ⊆ U := by
+    intro v hv
+    obtain ⟨v', hv', he⟩ := footprint_boundary (P := P) (G := G) (mem_toLeft.mp hv)
+    exact (mem_singleton.mp hv') ▸ he
+  have hr : B.toRight ⊆ P.seen U := by
+    intro l hl
+    obtain ⟨v, hv, he⟩ := footprint_boundary (P := P) (G := G) (mem_toRight.mp hl)
+    exact mem_biUnion.mpr ⟨v, he, (mem_filter.mp hv).2⟩
+  have hv : #U ≤ (Δ + 1) * (#K.toLeft + ∑ l ∈ K.toRight, W.width l) := by
+    refine (card_union_le _ _).trans ?_
+    refine (Nat.add_le_add le_rfl (card_outerBoundary_le h.degree (P.project K))).trans ?_
+    rw [Nat.add_comm, ← Nat.succ_mul]
+    exact Nat.mul_le_mul_left _ (h.card_project_le K)
+  refine (pow_le_pow_left₀ h.hc h.close _).trans ?_
+  rw [← pow_mul, mul_pow, MarkWeights.prod_one_sub_price]
+  have h₁ := sub_nonneg.mpr h.hu'
+  exact mul_le_mul
+    (pow_le_pow_of_le_one h₁ (sub_le_self _ h.hu) ((card_le_card hl).trans hv))
+    ((pow_le_pow_of_le_one h.hb h.hb' hv).trans (h.close_seen U hr))
+    (pow_nonneg h.hb _) (pow_nonneg h₁ _)
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+theorem Weighted.bill_nonneg (h : P.Weighted G w Δ m p z W) (K : Finset (V ⊕ L)) :
+    0 ≤ W.bill K := by
+  rw [MarkWeights.bill_eq]
+  exact mul_nonneg (pow_nonneg (mul_nonneg h.hu h.hc) _)
+    (prod_nonneg fun l _ => mul_nonneg (h.hs l) (pow_nonneg h.hc _))
+
+theorem Weighted.bill_le (h : P.Weighted G w Δ m p z W) (K : Finset (V ⊕ L)) :
+    W.bill K ≤ (∏ x ∈ K, W.price x) *
+      ∏ x ∈ (P.overlap G).outerBoundary K, (1 - W.price x) := by
+  rw [MarkWeights.bill_eq, MarkWeights.prod_price, mul_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
+  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left
+    (h.boundary_price K) (mul_nonneg (pow_nonneg h.hu _) (prod_nonneg fun l _ => h.hs l)))
+  rw [pow_add]
+  ring
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+/-- On a prescribed union of marked components the marked locations are exactly
+the observed faults. The cylinder estimate retains the sum of the actual charges. -/
+theorem Weighted.norm_sum_marked_le (h : P.Weighted G w Δ m p z W) {E : Finset Ω} {d : ℕ}
+    (hc : ∀ ω ∈ E, (P.overlap G).IsComponentUnion (P.marks ω) K)
+    (he : ∀ ω ∈ E, ∀ ω', P.Agree (P.project K ∪ G.outerBoundary (P.project K)) ω ω' →
+      ω' ∈ E)
+    (hd : ∀ ω ∈ E, w ω ≠ 0 → d ≤ ∑ l ∈ K.toRight, W.mass l) :
+    ‖∑ ω ∈ E, w ω‖ ≤ z ^ d * W.bill K := by
+  have hz := h.hz
+  by_cases hE : ∃ ω ∈ E, w ω ≠ 0
+  swap
+  · rw [sum_eq_zero (fun ω hω => by_contra fun hw => hE ⟨ω, hω, hw⟩), norm_zero]
+    exact mul_nonneg (pow_nonneg hz _) (h.bill_nonneg _)
+  obtain ⟨ω, hω, hw⟩ := hE
+  have hcω := hc ω hω
+  let U := P.project K ∪ G.outerBoundary (P.project K)
+  have hf : K.toRight ⊆ P.seen U := by rw [← right_eq_closed hcω]; exact inter_subset_right
+  have hm := h.noise.norm_sum_fiber_le he hf
+  rw [filter_eq_self.mpr (fun i hi => right_eq_closed (hc i hi))] at hm
+  have hmin : m * #K.toLeft ≤ ∑ l ∈ K.toRight, W.mass l := by
+    rw [left_eq hcω, right_eq hcω]
+    exact h.local_min _ hw _ (project_componentUnion hcω)
+  refine hm.trans ?_
+  rw [MarkWeights.bill_eq]
+  calc
+    _ = z ^ (∑ l ∈ K.toRight, W.mass l) * W.t ^ (∑ l ∈ K.toRight, W.mass l) *
+        (∏ l ∈ K.toRight, W.s l * W.c ^ W.width l) := by
+      unfold MarkWeights.activity
+      rw [prod_mul_distrib, prod_pow_eq_pow_sum, mul_pow, mul_comm]
+    _ ≤ _ := by
+      rw [← mul_assoc]
+      refine mul_le_mul_of_nonneg_right (mul_le_mul
+        (pow_le_pow_of_le_one hz h.hz' (hd ω hω hw)) ?_
+        (pow_nonneg h.ht _) (pow_nonneg hz _))
+        (prod_nonneg fun l _ => mul_nonneg (h.hs l) (pow_nonneg h.hc _))
+      refine (pow_le_pow_of_le_one h.ht h.ht' hmin).trans ?_
+      rw [pow_mul]
+      exact pow_le_pow_left₀ (pow_nonneg h.ht m) h.site _
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+theorem Weighted.price_nonneg (h : P.Weighted G w Δ m p z W) (x : V ⊕ L) :
+    0 ≤ W.price x := by
+  cases x
+  · exact h.hu
+  · exact h.hs _
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+theorem Weighted.price_le (h : P.Weighted G w Δ m p z W) (x : V ⊕ L) :
+    W.price x ≤ 1 := by
+  cases x
+  · exact h.hu'
+  · exact h.hs' _
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+/-- The auxiliary site probability `u` pays for all reported roots, including roots
+which are also exposed to faults. -/
+theorem Weighted.marked_report_le [Finite L] (h : P.Weighted G w Δ m p z W) (R : Finset V) :
+    ‖∑ ω with R ⊆ P.report ω, w ω‖ ≤ (W.u * z ^ m) ^ #R := by
+  classical
+  let _ := Fintype.ofFinite L
+  let H := P.overlap G
+  let X := R.disjSum (∅ : Finset L)
+  let F := univ.filter fun ω => R ⊆ P.report ω
+  let A := univ.filter (H.IsClusterCover X)
+  let reach := fun ω => H.reachSet (P.marks ω) X
+  have hmap : ∀ ω ∈ F, reach ω ∈ A := by
+    intro ω hω
+    exact mem_filter.mpr ⟨mem_univ _, H.isClusterCover_reachSet
+      (disjSum_mono (mem_filter.mp hω).2 (empty_subset _))⟩
+  rw [← sum_fiberwise_of_maps_to hmap w]
+  refine (norm_sum_le _ _).trans ?_
+  calc
+    _ ≤ ∑ K ∈ A, z ^ (m * #R) * W.bill K := by
+      refine sum_le_sum fun K hK => ?_
+      have hc : ∀ ω ∈ F.filter (fun ω => reach ω = K), H.IsComponentUnion (P.marks ω) K :=
+        fun ω hω => (mem_filter.mp hω).2 ▸ H.isComponentUnion_reachSet _ _
+      refine h.norm_sum_marked_le hc ?_ ?_
+      · intro ω hω ω' he
+        exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, he.1 ▸
+          (mem_filter.mp (mem_filter.mp hω).1).2⟩,
+          (he.marked_componentUnion Subset.rfl (hc ω hω)).reachSet_eq (mem_filter.mp hK).2⟩
+      · intro ω hω hw
+        have hsub : R ⊆ K.toLeft := fun v hv =>
+          mem_toLeft.mpr ((mem_filter.mp hK).2.subset (inl_mem_disjSum.mpr hv))
+        refine (Nat.mul_le_mul_left m (card_le_card hsub)).trans ?_
+        rw [left_eq (hc ω hω), right_eq (hc ω hω)]
+        exact h.local_min _ hw _ (project_componentUnion (hc ω hω))
+    _ ≤ z ^ (m * #R) * ∏ x ∈ X, W.price x := by
+      rw [← mul_sum]
+      exact mul_le_mul_of_nonneg_left
+        (sum_clusterCover_weight_le h.price_nonneg h.price_le h.bill_le X)
+        (pow_nonneg h.hz _)
+    _ = _ := by simp only [X, MarkWeights.prod_price, toLeft_disjSum, toRight_disjSum, prod_empty,
+      mul_one, mul_pow, pow_mul, mul_comm]
+
+variable {d : ℕ}
+
+/-- A qubit component receiving at least `d` units of charge. Each location is
+counted only once in this component, even if it has many qubits there. -/
+def Heavy (P : Paths Ω L V) (G : SimpleGraph V) [DecidableRel G.Adj] (mass : L → ℕ)
+    (d : ℕ) (ω : Ω) : Prop :=
+  ∃ Y ∈ G.componentsIn (P.active ω), d ≤ ∑ l ∈ P.faults ω ∩ P.seen Y, mass l
+
+open scoped Classical in
+/-- Candidate large components must touch a qubit. Empty error locations are harmless. -/
+noncomputable def candidates (P : Paths Ω L V) (G : SimpleGraph V) (mass : L → ℕ) (d : ℕ) :
+    Finset (Finset (V ⊕ L)) :=
+  univ.filter fun K => (P.overlap G).IsConnectedFinset K ∧
+    (∃ l ∈ P.seen univ, l ∈ K.toRight) ∧ d ≤ ∑ l ∈ K.toRight, mass l
+
+/-- Paths with the exact component `K` in the marked graph. -/
+noncomputable def hasMark (P : Paths Ω L V) (G : SimpleGraph V) (K : Finset (V ⊕ L)) :
+    Finset Ω :=
+  univ.filter fun ω => K ∈ (P.overlap G).componentsIn (P.marks ω)
+
+omit [DecidableRel (P.overlap G).Adj] in
+open scoped Classical in
+theorem Weighted.heavy_candidates (h : P.Weighted G w Δ m p z W)
+    {ω : Ω} (hw : w ω ≠ 0) (hω : P.Heavy G W.mass d ω) :
+    ω ∈ (P.candidates G W.mass d).biUnion (P.hasMark G) := by
+  classical
+  obtain ⟨Y, hY, hd⟩ := hω
+  obtain ⟨hy, hc⟩ := mem_componentsIn.mp hY
+  obtain ⟨v, hv⟩ := hy.nonempty
+  have hact := hc.1 hv
+  rw [← P.project_marks] at hact
+  obtain ⟨x, hx, hxv⟩ := mem_biUnion.mp hact
+  let K := (P.overlap G).compIn (P.marks ω) x
+  have hk : (P.overlap G).IsComponentUnion (P.marks ω) K :=
+    (P.overlap G).isComponentUnion_compIn _ _
+  have hkv : v ∈ P.project K := mem_biUnion.mpr ⟨x, self_mem_compIn hx, hxv⟩
+  have hcon : (P.overlap G).IsConnectedFinset K := isConnectedFinset_compIn hx
+  have hsub : Y ⊆ P.project K := by
+    intro u hu
+    exact (project_componentUnion hk).compIn_subset hkv (mem_compIn.mpr ⟨hc.1 hv, hc.1 hu,
+      (hy.preconnected ⟨v, hv⟩ ⟨u, hu⟩).induce_mono (fun _ h' => hc.1 h')⟩)
+  have hcost : d ≤ ∑ l ∈ K.toRight, W.mass l := by
+    rw [right_eq hk]
+    refine hd.trans (sum_le_sum_of_subset fun l hl => ?_)
+    obtain ⟨hl, hseen⟩ := mem_inter.mp hl
+    obtain ⟨v, hv, ht⟩ := mem_biUnion.mp hseen
+    exact mem_inter.mpr ⟨hl, mem_biUnion.mpr ⟨v, hsub hv, ht⟩⟩
+  have hp : K.toRight.Nonempty := by
+    obtain ⟨y, hy⟩ := hcon.nonempty
+    cases y with
+    | inr l => exact ⟨l, mem_toRight.mpr hy⟩
+    | inl u =>
+      have hmin := h.local_min _ hw _ (project_componentUnion hk)
+      rw [← left_eq hk, ← right_eq hk] at hmin
+      have hp := (Nat.mul_pos h.hm (card_pos.mpr ⟨u, mem_toLeft.mpr hy⟩)).trans_le hmin
+      by_contra hn
+      rw [not_nonempty_iff_eq_empty.mp hn, sum_empty] at hp
+      exact (lt_irrefl _ hp)
+  obtain ⟨l, hl⟩ := hp
+  have hl' := (mem_inter.mp (inr_mem_disjSum.mp (hk.1 (mem_toRight.mp hl)))).2
+  exact mem_biUnion.mpr ⟨K, mem_filter.mpr ⟨mem_univ _, hcon, ⟨l, hl', hl⟩, hcost⟩,
+    mem_filter.mpr ⟨mem_univ _, mem_componentsIn.mpr ⟨hcon, hk⟩⟩⟩
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+open scoped Classical in
+theorem Weighted.intersection_le (h : P.Weighted G w Δ m p z W)
+    {T : Finset (Finset (V ⊕ L))}
+    (hd : ∀ K ∈ T, d ≤ ∑ l ∈ K.toRight, W.mass l) (hT : T.Nonempty) :
+    ‖∑ ω ∈ T.inf' hT (P.hasMark G), w ω‖ ≤ ∏ K ∈ T, z ^ d * W.bill K := by
+  let E := T.inf' hT (P.hasMark G)
+  let X := T.biUnion id
+  have he (ω) : ω ∈ E ↔ ∀ K ∈ T, K ∈ (P.overlap G).componentsIn (P.marks ω) := by
+    simp only [E, mem_inf', hasMark, mem_filter, mem_univ, true_and]
+  by_cases hem : E.Nonempty
+  swap
+  · rw [show T.inf' hT (P.hasMark G) = ∅ from not_nonempty_iff_eq_empty.mp hem,
+      sum_empty, norm_zero]
+    exact prod_nonneg fun _ _ => mul_nonneg (pow_nonneg h.hz _) (h.bill_nonneg _)
+  obtain ⟨ω₀, hω₀⟩ := hem
+  have hp : (T : Set (Finset (V ⊕ L))).PairwiseDisjoint id :=
+    ((P.overlap G).pairwiseDisjoint_componentsIn (P.marks ω₀)).subset
+      fun _ hk => (he _).mp hω₀ _ hk
+  have hsum : ∑ l ∈ X.toRight, W.mass l = ∑ K ∈ T, ∑ l ∈ K.toRight, W.mass l := by
+    have heq : X.toRight = T.biUnion toRight := by
+      ext l
+      simp only [X, mem_toRight, mem_biUnion, id_eq]
+    rw [heq]
+    exact sum_biUnion (fun K hK J hJ hne => disjoint_left.mpr fun _ h₁ h₂ =>
+      disjoint_left.mp (hp hK hJ hne) (mem_toRight.mp h₁) (mem_toRight.mp h₂))
+  have hb : ∏ K ∈ T, W.bill K = W.bill X := by
+    unfold MarkWeights.bill X
+    exact (prod_biUnion hp).symm
+  rw [prod_mul_distrib, prod_const, ← pow_mul, hb]
+  refine h.norm_sum_marked_le ?_ ?_ ?_
+  · intro ω hω
+    have hc : ∀ K ∈ T, (P.overlap G).IsComponentUnion (P.marks ω) K := fun K hk =>
+      (mem_componentsIn.mp ((he ω).mp hω K hk)).2
+    constructor
+    · intro x hx
+      obtain ⟨K, hk, hx⟩ := mem_biUnion.mp hx
+      exact (hc K hk).1 hx
+    · intro x y hx hy he'
+      obtain ⟨K, hk, hx⟩ := mem_biUnion.mp hx
+      exact mem_biUnion.mpr ⟨K, hk, (hc K hk).2 hx hy he'⟩
+  · intro ω hω ω' hag
+    refine (he ω').mpr fun K hk => ?_
+    obtain ⟨hcon, hc⟩ := mem_componentsIn.mp ((he ω).mp hω K hk)
+    exact mem_componentsIn.mpr ⟨hcon, hag.marked_componentUnion (subset_biUnion_of_mem id hk) hc⟩
+  · intro _ _ _
+    rw [hsum]
+    exact (show d * #T = ∑ _K ∈ T, d by rw [sum_const, smul_eq_mul, mul_comm]).le.trans
+      (sum_le_sum hd)
+
+omit [DecidableRel (P.overlap G).Adj] in
+/-- The total weight of candidate roots uses just the sum of probabilities incident
+on each qubit. Empty locations can never serve as roots. -/
+theorem Weighted.sum_candidate_le (h : P.Weighted G w Δ m p z W) (d : ℕ) :
+    ∑ K ∈ P.candidates G W.mass d, W.bill K ≤ Fintype.card V * p := by
+  classical
+  let B := (∅ : Finset V).disjSum (P.seen univ)
+  calc
+    _ ≤ ∑ x ∈ B, W.price x := by
+      refine sum_connected_weight_le h.price_nonneg h.price_le h.bill_nonneg h.bill_le ?_
+      intro K hK
+      obtain ⟨-, hc, ⟨l, hl, hl'⟩, -⟩ := mem_filter.mp hK
+      exact ⟨hc, .inr l, inr_mem_disjSum.mpr hl, mem_toRight.mp hl'⟩
+    _ = ∑ l ∈ P.seen univ, W.s l := by
+      simp only [B, sum_disjSum, sum_empty, zero_add, MarkWeights.price, Sum.elim_inr]
+    _ ≤ ∑ v, ∑ l ∈ P.touch v, W.s l := sum_biUnion_le_sum_of_nonneg _ _ _ h.hs
+    _ ≤ ∑ _v : V, p := sum_le_sum fun v _ => h.roots v
+    _ = _ := by rw [sum_const, nsmul_eq_mul, card_univ]
+
+omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
+/-- Location-counted bound for a centered test. The witness is a qubit component
+receiving at least `d` units of charge. -/
+theorem Weighted.marked_total_le [Finite L] (h : P.Weighted G w Δ m p z W) (d : ℕ)
+    (hgood : ∀ ω, ¬P.Heavy G W.mass d ω → w ω = 0) :
+    ‖∑ ω, w ω‖ ≤ Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
+  classical
+  let _ := Fintype.ofFinite L
+  have he : ∑ ω ∈ (P.candidates G W.mass d).biUnion (P.hasMark G), w ω = ∑ ω, w ω := by
+    refine sum_subset (subset_univ _) fun ω _ hn => ?_
+    by_contra hw
+    exact hn (h.heavy_candidates hw (by_contra (fun hω => hw (hgood ω hω))))
+  rw [← he]
+  refine (norm_sum_biUnion_le_exp _ _ w (fun K => z ^ d * W.bill K)
+    (fun K _ => mul_nonneg (pow_nonneg h.hz _) (h.bill_nonneg K))
+    (fun _ ht hn => h.intersection_le (fun _ hk => (mem_filter.mp (ht hk)).2.2.2) hn)).trans ?_
+  rw [← mul_sum]
+  exact sub_le_sub (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (h.sum_candidate_le d)
+    (pow_nonneg h.hz _))) le_rfl
 
 /-- Cost of closing a neighborhood of one exposed qubit. -/
 noncomputable def closure (Δ D : ℕ) (u s : ℝ) : ℝ :=
@@ -203,36 +568,6 @@ theorem closure_mem {Δ D : ℕ} (hu : 0 ≤ u) (hu' : u ≤ 1) (hs : 0 ≤ s) (
   have h₂ := sub_nonneg.mpr hs'
   exact ⟨by unfold closure; positivity, pow_le_one₀ (by positivity)
     ((mul_le_of_le_one_right h₁ (pow_le_one₀ h₂ (sub_le_self _ hs))).trans (sub_le_self _ hu))⟩
-
-/-- Joint probability cost of the boundary, charging the whole footprint of a
-location, with only one factor of `s` for opening that location. -/
-theorem Bounds.boundary_price (h : P.Bounds G w Δ D r m a) (hu : 0 ≤ u) (hu' : u ≤ 1)
-    (hs : 0 ≤ s) (hs' : s ≤ 1) (K : Finset (V ⊕ L)) :
-    closure Δ D u s ^ (#K.toLeft + r * #K.toRight) ≤
-      ∏ x ∈ (P.overlap G).outerBoundary K, (1 - price u s x) := by
-  let U := P.project K ∪ G.outerBoundary (P.project K)
-  let B := (P.overlap G).outerBoundary K
-  have hl : B.toLeft ⊆ U := by
-    intro v hv
-    obtain ⟨v', hv', he⟩ := footprint_boundary (P := P) (G := G) (mem_toLeft.mp hv)
-    exact (mem_singleton.mp hv') ▸ he
-  have hr : B.toRight ⊆ P.seen U := by
-    intro l hl
-    obtain ⟨v, hv, he⟩ := footprint_boundary (P := P) (G := G) (mem_toRight.mp hl)
-    exact mem_biUnion.mpr ⟨v, he, (mem_filter.mp hv).2⟩
-  have hv : #U ≤ (Δ + 1) * (#K.toLeft + r * #K.toRight) := by
-    refine (card_union_le _ _).trans ?_
-    refine (Nat.add_le_add le_rfl (card_outerBoundary_le h.degree (P.project K))).trans ?_
-    rw [Nat.add_comm, ← Nat.succ_mul]
-    exact Nat.mul_le_mul_left _ (h.card_project_le K)
-  rw [closure, ← pow_mul, mul_pow, ← pow_mul, prod_one_sub_price]
-  have h₁ := sub_nonneg.mpr hu'
-  have h₂ := sub_nonneg.mpr hs'
-  exact mul_le_mul
-    (pow_le_pow_of_le_one h₁ (sub_le_self _ hu) ((card_le_card hl).trans hv))
-    (pow_le_pow_of_le_one h₂ (sub_le_self _ hs)
-      ((card_le_card hr).trans ((h.card_seen_le _).trans (Nat.mul_le_mul_left _ hv))))
-    (by positivity) (by positivity)
 
 /-- A choice of auxiliary probabilities `u,s` for sites and locations. The upper bound
 `p` pays for possible roots per physical site. The variable `t` charges for reported
@@ -253,275 +588,60 @@ structure MarkRate (Δ D r m : ℕ) (a p z u s t : ℝ) : Prop where
   site : t ^ m ≤ u * closure Δ D u s
   fault : a ≤ s * (z * t * closure Δ D u s) ^ r
 
-/-- Product of the two weights after budgeting for the external boundary. -/
-noncomputable def bill (Δ D r : ℕ) (u s : ℝ) (K : Finset (V ⊕ L)) : ℝ :=
-  ∏ x ∈ K, price (u * closure Δ D u s) (s * closure Δ D u s ^ r) x
-
-variable {t : ℝ}
-
-omit [Fintype L] [DecidableRel (P.overlap G).Adj] [DecidableEq V] [DecidableEq L]
-  [Fintype V] in
-theorem MarkRate.bill_nonneg (hr : MarkRate Δ D r m a p z u s t) (K : Finset (V ⊕ L)) :
-    0 ≤ bill Δ D r u s K := by
-  have h₀ := (closure_mem (Δ := Δ) (D := D) hr.hu hr.hu' hr.hs hr.hs').1
-  have hu := hr.hu
-  have hs := hr.hs
-  rw [bill, prod_price]
-  positivity
-
-theorem Bounds.bill_le (h : P.Bounds G w Δ D r m a) (hr : MarkRate Δ D r m a p z u s t)
-    (K : Finset (V ⊕ L)) :
-    bill Δ D r u s K ≤ (∏ x ∈ K, price u s x) *
-      ∏ x ∈ (P.overlap G).outerBoundary K, (1 - price u s x) := by
-  have hu := hr.hu
-  have hs := hr.hs
-  rw [bill, prod_price, prod_price, mul_pow, mul_pow, ← pow_mul]
-  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left
-    (h.boundary_price hu hr.hu' hs hr.hs' K) (by positivity))
-  rw [pow_add]
-  ring
+/-- Uniform weights recover the bounded arity and bounded incidence theorem. -/
+noncomputable def uniformWeights (Δ D r : ℕ) (u s t : ℝ) : MarkWeights L :=
+  ⟨u, fun _ => s, fun _ => r, fun _ => r, (1 - s) ^ D, closure Δ D u s, t⟩
 
 omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
-/-- On a prescribed union of marked components there is a *single* cylinder:
-the marked locations are exactly the observed faults. -/
-theorem Bounds.norm_sum_marked_le (h : P.Bounds G w Δ D r m a)
-    (hr : MarkRate Δ D r m a p z u s t) {E : Finset Ω} {d : ℕ}
-    (hc : ∀ ω ∈ E, (P.overlap G).IsComponentUnion (P.marks ω) K)
-    (he : ∀ ω ∈ E, ∀ ω', P.Agree (P.project K ∪ G.outerBoundary (P.project K)) ω ω' →
-      ω' ∈ E)
-    (hd : ∀ ω ∈ E, w ω ≠ 0 → d ≤ r * #K.toRight) :
-    ‖∑ ω ∈ E, w ω‖ ≤ z ^ d * bill Δ D r u s K := by
-  have hz := hr.hz
-  by_cases hE : ∃ ω ∈ E, w ω ≠ 0
-  swap
-  · rw [sum_eq_zero (fun ω hω => by_contra fun hw => hE ⟨ω, hω, hw⟩), norm_zero]
-    exact mul_nonneg (pow_nonneg hz _) (hr.bill_nonneg _)
-  obtain ⟨ω, hω, hw⟩ := hE
-  have hcω := hc ω hω
-  let U := P.project K ∪ G.outerBoundary (P.project K)
-  have hf : K.toRight ⊆ P.seen U := by rw [← right_eq_closed hcω]; exact inter_subset_right
-  have hm := h.noise.norm_sum_fiber_le he hf
-  rw [filter_eq_self.mpr (fun i hi => right_eq_closed (hc i hi))] at hm
-  have hmin : m * #K.toLeft ≤ r * #K.toRight := by
-    rw [left_eq hcω, right_eq hcω]
-    exact (h.local_min _ hw _ (project_componentUnion hcω)).trans (h.cost_le _ _)
-  have hs := hr.hs
-  have ht := hr.ht
-  have hb := (closure_mem (Δ := Δ) (D := D) hr.hu hr.hu' hr.hs hr.hs').1
-  refine hm.trans ((pow_le_pow_left₀ hr.ha hr.fault _).trans ?_)
-  rw [bill, prod_price]
-  calc
-    _ = z ^ (r * #K.toRight) * t ^ (r * #K.toRight) *
-        (s * closure Δ D u s ^ r) ^ #K.toRight := by
-      rw [mul_pow, ← pow_mul, mul_pow, mul_pow, mul_pow, ← pow_mul]
-      ring
-    _ ≤ _ := by
-      rw [← mul_assoc]
-      gcongr ?_ * ?_ * _
-      · exact pow_le_pow_of_le_one hz hr.hz' (hd ω hω hw)
-      · refine (pow_le_pow_of_le_one ht hr.ht' hmin).trans ?_
-        rw [pow_mul]
-        exact pow_le_pow_left₀ (pow_nonneg ht m) hr.site _
-
-omit [DecidableEq V] [DecidableEq L] [Fintype V] [Fintype L] in
-theorem MarkRate.price_nonneg (hr : MarkRate Δ D r m a p z u s t) (x : V ⊕ L) :
-    0 ≤ price u s x := by
-  cases x
-  · exact hr.hu
-  · exact hr.hs
-
-omit [DecidableEq V] [DecidableEq L] [Fintype V] [Fintype L] in
-theorem MarkRate.price_le (hr : MarkRate Δ D r m a p z u s t) (x : V ⊕ L) :
-    price u s x ≤ 1 := by
-  cases x
-  · exact hr.hu'
-  · exact hr.hs'
+theorem Bounds.weighted (h : P.Bounds G w Δ D r m a) (hr : MarkRate Δ D r m a p z u s t) :
+    P.Weighted G w Δ m (D * s) z (uniformWeights Δ D r u s t) := by
+  have h₁ := sub_nonneg.mpr hr.hs'
+  refine ⟨h.degree, h.spread, hr.hz, hr.hz', hr.hu, hr.hu', fun _ => hr.hs, fun _ => hr.hs',
+    pow_nonneg h₁ D, pow_le_one₀ h₁ (sub_le_self 1 hr.hs),
+    (closure_mem hr.hu hr.hu' hr.hs hr.hs').1, le_rfl, hr.ht, hr.ht', hr.hm, ?_, ?_,
+    hr.site, ?_, ?_⟩
+  · intro v
+    simp only [uniformWeights, sum_const, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast h.size v) hr.hs
+  · intro v A hA
+    simp only [uniformWeights, prod_const]
+    exact pow_le_pow_of_le_one h₁ (sub_le_self _ hr.hs) ((card_le_card hA).trans (h.size v))
+  · intro U J hJ B
+    refine (h.noise U J hJ B).trans ?_
+    simp only [MarkWeights.activity, uniformWeights, prod_const]
+    refine pow_le_pow_left₀ hr.ha (hr.fault.trans_eq ?_) _
+    rw [mul_pow]
+    ring
+  · intro ω hw K hK
+    simp only [uniformWeights, sum_const, smul_eq_mul, Nat.mul_comm _ r]
+    exact (h.local_min ω hw K hK).trans (h.cost_le _ _)
 
 omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
-/-- The auxiliary site probability `u` pays for all reported roots, including roots
-which are also exposed to faults. -/
+/-- The auxiliary site probability `u` pays for all reported roots. -/
 theorem Bounds.marked_report_le [Finite L] (h : P.Bounds G w Δ D r m a)
     (hr : MarkRate Δ D r m a p z u s t) (R : Finset V) :
-    ‖∑ ω with R ⊆ P.report ω, w ω‖ ≤ (u * z ^ m) ^ #R := by
-  classical
-  let _ := Fintype.ofFinite L
-  let H := P.overlap G
-  let X := R.disjSum (∅ : Finset L)
-  let F := univ.filter fun ω => R ⊆ P.report ω
-  let A := univ.filter (H.IsClusterCover X)
-  let reach := fun ω => H.reachSet (P.marks ω) X
-  have hmap : ∀ ω ∈ F, reach ω ∈ A := by
-    intro ω hω
-    exact mem_filter.mpr ⟨mem_univ _, H.isClusterCover_reachSet
-      (disjSum_mono (mem_filter.mp hω).2 (empty_subset _))⟩
-  rw [← sum_fiberwise_of_maps_to hmap w]
-  refine (norm_sum_le _ _).trans ?_
-  calc
-    _ ≤ ∑ K ∈ A, z ^ (m * #R) * bill Δ D r u s K := by
-      refine sum_le_sum fun K hK => ?_
-      have hc : ∀ ω ∈ F.filter (fun ω => reach ω = K), H.IsComponentUnion (P.marks ω) K :=
-        fun ω hω => (mem_filter.mp hω).2 ▸ H.isComponentUnion_reachSet _ _
-      refine h.norm_sum_marked_le hr hc ?_ ?_
-      · intro ω hω ω' he
-        exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, he.1 ▸
-          (mem_filter.mp (mem_filter.mp hω).1).2⟩,
-          (he.marked_componentUnion Subset.rfl (hc ω hω)).reachSet_eq (mem_filter.mp hK).2⟩
-      · intro ω hω hw
-        have hsub : R ⊆ K.toLeft := fun v hv =>
-          mem_toLeft.mpr ((mem_filter.mp hK).2.subset (inl_mem_disjSum.mpr hv))
-        refine (Nat.mul_le_mul_left m (card_le_card hsub)).trans ?_
-        rw [left_eq (hc ω hω), right_eq (hc ω hω)]
-        exact (h.local_min _ hw _ (project_componentUnion (hc ω hω))).trans (h.cost_le _ _)
-    _ ≤ z ^ (m * #R) * ∏ x ∈ X, price u s x := by
-      rw [← mul_sum]
-      exact mul_le_mul_of_nonneg_left
-        (sum_clusterCover_weight_le hr.price_nonneg hr.price_le (h.bill_le hr) X)
-        (pow_nonneg hr.hz _)
-    _ = _ := by simp only [X, prod_price, toLeft_disjSum, toRight_disjSum, card_empty,
-      pow_zero, mul_one, mul_pow, pow_mul, mul_comm]
-
-variable {d : ℕ}
-
-open scoped Classical in
-/-- Candidate large components must touch a qubit. Empty error locations are harmless. -/
-noncomputable def candidates (P : Paths Ω L V) (G : SimpleGraph V) (r d : ℕ) :
-    Finset (Finset (V ⊕ L)) :=
-  univ.filter fun K => (P.overlap G).IsConnectedFinset K ∧
-    (∃ l ∈ P.seen univ, l ∈ K.toRight) ∧ d ≤ r * #K.toRight
-
-/-- Paths with the exact component `K` in the marked graph. -/
-noncomputable def hasMark (P : Paths Ω L V) (G : SimpleGraph V) (K : Finset (V ⊕ L)) :
-    Finset Ω :=
-  univ.filter fun ω => K ∈ (P.overlap G).componentsIn (P.marks ω)
-
-omit [DecidableRel (P.overlap G).Adj] in
-open scoped Classical in
-theorem Bounds.bad_subset_candidates (h : P.Bounds G w Δ D r m a) (hm : 0 < m) :
-    (P.bad G d).filter (fun ω => w ω ≠ 0) ⊆ (P.candidates G r d).biUnion (P.hasMark G) := by
-  classical
-  intro ω hω
-  obtain ⟨hω, hw⟩ := mem_filter.mp hω
-  obtain ⟨Y, hY, hd⟩ := mem_bad.mp hω
-  obtain ⟨hy, hc⟩ := mem_componentsIn.mp hY
-  obtain ⟨v, hv⟩ := hy.nonempty
-  have hact := hc.1 hv
-  rw [← P.project_marks] at hact
-  obtain ⟨x, hx, hxv⟩ := mem_biUnion.mp hact
-  let K := (P.overlap G).compIn (P.marks ω) x
-  have hk : (P.overlap G).IsComponentUnion (P.marks ω) K :=
-    (P.overlap G).isComponentUnion_compIn _ _
-  have hkv : v ∈ P.project K := mem_biUnion.mpr ⟨x, self_mem_compIn hx, hxv⟩
-  have hcon : (P.overlap G).IsConnectedFinset K := isConnectedFinset_compIn hx
-  have hsub : Y ⊆ P.project K := by
-    intro u hu
-    exact (project_componentUnion hk).compIn_subset hkv (mem_compIn.mpr ⟨hc.1 hv, hc.1 hu,
-      (hy.preconnected ⟨v, hv⟩ ⟨u, hu⟩).induce_mono (fun _ h' => hc.1 h')⟩)
-  have hcost : P.cost ω Y ≤ r * #K.toRight := by
-    rw [right_eq hk]
-    exact (sum_le_sum_of_subset hsub).trans (h.cost_le ω _)
-  have hpos : 0 < P.cost ω Y := by
-    have hpos := (Nat.mul_pos hm (card_pos.mpr hy.nonempty)).trans_le (h.volume_le hw hc)
-    exact Nat.pos_of_mul_pos_left hpos
-  obtain ⟨l, hl⟩ := card_pos.mp (Nat.pos_of_mul_pos_left (hpos.trans_le hcost))
-  have hl' := (mem_inter.mp (inr_mem_disjSum.mp (hk.1 (mem_toRight.mp hl)))).2
-  exact mem_biUnion.mpr ⟨K, mem_filter.mpr ⟨mem_univ _, hcon, ⟨l, hl', hl⟩, hd.trans hcost⟩,
-    mem_filter.mpr ⟨mem_univ _, mem_componentsIn.mpr ⟨hcon, hk⟩⟩⟩
+    ‖∑ ω with R ⊆ P.report ω, w ω‖ ≤ (u * z ^ m) ^ #R :=
+  (h.weighted hr).marked_report_le R
 
 omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
-open scoped Classical in
-theorem Bounds.intersection_le (h : P.Bounds G w Δ D r m a)
-    (hr : MarkRate Δ D r m a p z u s t) {T : Finset (Finset (V ⊕ L))}
-    (hd : ∀ K ∈ T, d ≤ r * #K.toRight) (hT : T.Nonempty) :
-    ‖∑ ω ∈ T.inf' hT (P.hasMark G), w ω‖ ≤ ∏ K ∈ T, z ^ d * bill Δ D r u s K := by
-  let E := T.inf' hT (P.hasMark G)
-  let X := T.biUnion id
-  have he (ω) : ω ∈ E ↔ ∀ K ∈ T, K ∈ (P.overlap G).componentsIn (P.marks ω) := by
-    simp only [E, mem_inf', hasMark, mem_filter, mem_univ, true_and]
-  by_cases hem : E.Nonempty
-  swap
-  · rw [show T.inf' hT (P.hasMark G) = ∅ from not_nonempty_iff_eq_empty.mp hem,
-      sum_empty, norm_zero]
-    exact prod_nonneg fun _ _ => mul_nonneg (pow_nonneg hr.hz _) (hr.bill_nonneg _)
-  obtain ⟨ω₀, hω₀⟩ := hem
-  have hp : (T : Set (Finset (V ⊕ L))).PairwiseDisjoint id :=
-    ((P.overlap G).pairwiseDisjoint_componentsIn (P.marks ω₀)).subset
-      fun _ hk => (he _).mp hω₀ _ hk
-  have hsum : #X.toRight = ∑ K ∈ T, #K.toRight := by
-    have heq : X.toRight = T.biUnion toRight := by
-      ext l
-      simp only [X, mem_toRight, mem_biUnion, id_eq]
-    rw [heq]
-    exact card_biUnion (fun K hK J hJ hne => disjoint_left.mpr fun _ h₁ h₂ =>
-      disjoint_left.mp (hp hK hJ hne) (mem_toRight.mp h₁) (mem_toRight.mp h₂))
-  have hb : ∏ K ∈ T, bill Δ D r u s K = bill Δ D r u s X := by
-    unfold bill X
-    exact (prod_biUnion hp).symm
-  rw [prod_mul_distrib, prod_const, ← pow_mul, hb]
-  refine h.norm_sum_marked_le hr ?_ ?_ ?_
-  · intro ω hω
-    have hc : ∀ K ∈ T, (P.overlap G).IsComponentUnion (P.marks ω) K := fun K hk =>
-      (mem_componentsIn.mp ((he ω).mp hω K hk)).2
-    constructor
-    · intro x hx
-      obtain ⟨K, hk, hx⟩ := mem_biUnion.mp hx
-      exact (hc K hk).1 hx
-    · intro x y hx hy he'
-      obtain ⟨K, hk, hx⟩ := mem_biUnion.mp hx
-      exact mem_biUnion.mpr ⟨K, hk, (hc K hk).2 hx hy he'⟩
-  · intro ω hω ω' hag
-    refine (he ω').mpr fun K hk => ?_
-    obtain ⟨hcon, hc⟩ := mem_componentsIn.mp ((he ω).mp hω K hk)
-    exact mem_componentsIn.mpr ⟨hcon, hag.marked_componentUnion (subset_biUnion_of_mem id hk) hc⟩
-  · intro _ _ _
-    rw [hsum, Finset.mul_sum]
-    exact (show d * #T = ∑ _K ∈ T, d by rw [sum_const, smul_eq_mul, mul_comm]).le.trans
-      (sum_le_sum hd)
-
-omit [DecidableRel (P.overlap G).Adj] in
-/-- Only nonempty locations can serve as roots of candidate bad components.
-Their number is at most `D` per site in the entire register. -/
-theorem Bounds.sum_candidate_le (h : P.Bounds G w Δ D r m a)
-    (hr : MarkRate Δ D r m a p z u s t) (d : ℕ) :
-    ∑ K ∈ P.candidates G r d, bill Δ D r u s K ≤ Fintype.card V * (D * s) := by
-  classical
-  let B := (∅ : Finset V).disjSum (P.seen univ)
-  calc
-    _ ≤ ∑ x ∈ B, price u s x := by
-      refine sum_connected_weight_le hr.price_nonneg hr.price_le hr.bill_nonneg
-        (h.bill_le hr) ?_
-      intro K hK
-      obtain ⟨-, hc, ⟨l, hl, hl'⟩, -⟩ := mem_filter.mp hK
-      exact ⟨hc, .inr l, inr_mem_disjSum.mpr hl, mem_toRight.mp hl'⟩
-    _ = #(P.seen univ) * s := by
-      simp only [B, sum_disjSum, sum_empty, zero_add, price, Sum.elim_inr, sum_const, nsmul_eq_mul]
-    _ ≤ _ := by
-      have hc := h.card_seen_le univ
-      rw [card_univ, Nat.mul_comm] at hc
-      rw [← mul_assoc]
-      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hc) hr.hs
+/-- The lower bound on charge may be rounded up to the next multiple of `r`. -/
+theorem Bounds.marked_total_le_of_round [Finite L] (h : P.Bounds G w Δ D r m a)
+    (hr : MarkRate Δ D r m a p z u s t) (d d' : ℕ) (hround : ∀ n, d ≤ r * n → d' ≤ r * n)
+    (hgood : ∀ ω, ω ∉ P.bad G d → w ω = 0) :
+    ‖∑ ω, w ω‖ ≤ Real.exp (z ^ d' * (Fintype.card V * (D * s))) - 1 := by
+  refine (h.weighted hr).marked_total_le d' fun ω hω => hgood ω fun hbad => ?_
+  obtain ⟨Y, hY, hd⟩ := mem_bad.mp hbad
+  refine hω ⟨Y, hY, ?_⟩
+  simp only [uniformWeights, sum_const, smul_eq_mul, Nat.mul_comm _ r]
+  exact hround _ (hd.trans (h.cost_le _ _))
 
 omit [Fintype L] [DecidableRel (P.overlap G).Adj] in
-/-- Location-counted bound on any centered test supported on bad paths. It is enough
-that the test vanishes on good paths, since the marked components can be larger
-than the original qubit components. -/
+/-- Location-counted estimate for a centered test vanishing on good paths. -/
 theorem Bounds.marked_total_le [Finite L] (h : P.Bounds G w Δ D r m a)
     (hr : MarkRate Δ D r m a p z u s t) (d : ℕ)
     (hgood : ∀ ω, ω ∉ P.bad G d → w ω = 0) :
-    ‖∑ ω, w ω‖ ≤ Real.exp (z ^ d * (Fintype.card V * (D * s))) - 1 := by
-  classical
-  let _ := Fintype.ofFinite L
-  have he : ∑ ω ∈ (P.candidates G r d).biUnion (P.hasMark G), w ω = ∑ ω, w ω := by
-    refine sum_subset (subset_univ _) fun ω _ hn => ?_
-    by_contra hw
-    exact hn (h.bad_subset_candidates hr.hm
-      (mem_filter.mpr ⟨by_contra (fun hω => hw (hgood ω hω)), hw⟩))
-  rw [← he]
-  refine (norm_sum_biUnion_le_exp _ _ w (fun K => z ^ d * bill Δ D r u s K)
-    (fun K _ => mul_nonneg (pow_nonneg hr.hz _) (hr.bill_nonneg K))
-    (fun _ ht hn => h.intersection_le hr (fun _ hk => (mem_filter.mp (ht hk)).2.2.2) hn)).trans ?_
-  rw [← mul_sum]
-  exact sub_le_sub (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (h.sum_candidate_le hr d)
-    (pow_nonneg hr.hz _))) le_rfl
+    ‖∑ ω, w ω‖ ≤ Real.exp (z ^ d * (Fintype.card V * (D * s))) - 1 :=
+  h.marked_total_le_of_round hr d d (fun _ he => he) hgood
 
 end Paths
 

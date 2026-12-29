@@ -104,10 +104,13 @@ variable [Fintype Ω] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- The noise assumption only refers to *sums*. On any observed set of locations,
 fix the exact pattern `J` and select any collection `B` of reported supports.
-After summing over all remaining paths the absolute value is at most `a^|J|`. -/
-def CylinderBound (w : Ω → ℂ) (a : ℝ) : Prop :=
+After summing over all remaining paths the absolute value is at most `value J`. -/
+def PatternBound (w : Ω → ℂ) (value : Finset L → ℝ) : Prop :=
   ∀ U : Finset V, ∀ J ⊆ P.seen U, ∀ B : Finset (Finset V),
-    ‖∑ ω with P.faults ω ∩ P.seen U = J ∧ P.report ω ∈ B, w ω‖ ≤ a ^ #J
+    ‖∑ ω with P.faults ω ∩ P.seen U = J ∧ P.report ω ∈ B, w ω‖ ≤ value J
+
+/-- Uniform price per prescribed faulty location. -/
+abbrev CylinderBound (w : Ω → ℂ) (a : ℝ) : Prop := P.PatternBound w fun J => a ^ #J
 
 /-- Checkable hypotheses for the transfer. The last inequality is local minimality of the
 reported correction, counted once per copy. It is needed only on paths of nonzero weight. -/
@@ -217,10 +220,11 @@ end
 omit [Fintype V] in
 /-- A fiber of an event determined by the report and local faults is a cylinder with an
 outcome test. This is where interference between distant paths is retained. -/
-theorem CylinderBound.norm_sum_fiber_le (hn : P.CylinderBound w a) {E : Finset Ω}
+theorem PatternBound.norm_sum_fiber_le {value : Finset L → ℝ} (hn : P.PatternBound w value)
+    {E : Finset Ω}
     (he : ∀ ω ∈ E, ∀ ω', P.Agree U ω ω' → ω' ∈ E)
     {J : Finset L} (hJ : J ⊆ P.seen U) :
-    ‖∑ ω ∈ E with P.faults ω ∩ P.seen U = J, w ω‖ ≤ a ^ #J := by
+    ‖∑ ω ∈ E with P.faults ω ∩ P.seen U = J, w ω‖ ≤ value J := by
   classical
   let A := E.filter fun ω => P.faults ω ∩ P.seen U = J
   have heq : A = univ.filter fun ω =>
