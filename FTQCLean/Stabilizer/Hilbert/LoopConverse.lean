@@ -122,26 +122,39 @@ theorem exists_joint_sector [Finite κ] {η : Type*} [Finite η] {T : η → Pau
 
 variable [Finite κ]
 
+/-- Test protection against any binary space of Paulis whose actions on a
+populated sector intertwine the local commutant. Their classes need
+only normalize this sector. -/
+theorem le_of_protects_on_sector {Q : QCode (ι → F2)} {L : Submodule F2 (Symp ι F2)}
+    (hH : ∀ i, (G i).IsHermitian) (hc : ∀ i j, Commute (G i) (G j))
+    (h : Q.Protects q K) (hs : syndromeSpace G s ≤ Q) (hn : syndromeSpace G s ≠ ⊥)
+    (hl : ∀ P : Pauli ι, P.toSymp ∈ L → syndrome G P = 0)
+    (ha : ∀ P : Pauli ι, P.toSymp ∈ L → ∀ B ∈ Q.localCommutant q,
+      ∀ v ∈ syndromeSpace G s, B *ᵥ (toMatrix P *ᵥ v) = toMatrix P *ᵥ (B *ᵥ v)) :
+    K ≤ 2 ^ ebitNum (dual L) := by
+  obtain ⟨S, hS, he⟩ := exists_isotropic_stabilizer L
+  obtain ⟨T, hT⟩ := S.exists_isBasis
+  have ht := hT.isGeneratedBy
+  have hj (j) : (T j).toSymp ∈ L := hS (StabCode.toSymp_mem_hat (ht.mem j))
+  have hm : ∀ i j, Commute (G i) (T j) :=
+    fun i j => syndrome_eq_zero_iff.1 (hl _ (hj j)) i
+  obtain ⟨y, v, hv, hy, hne⟩ := exists_joint_sector hH hc ht.isHermitian ht.commute hm hn
+  rw [← he, ← hT.finrank_syndromeSpace y]
+  apply QCode.Protects.le_finrank_of_orbit h (hs hv) hne
+  intro B hb j
+  rw [← ha _ (hj j) B hb v hv, hy j, mulVec_smul]
+
 /-- **Universal converse.** The loop algebra at any populated sector
 bounds the protected dimension of the entire accepted band. -/
 theorem le_of_protects_band (hH : ∀ i, (G i).IsHermitian)
     (hc : ∀ i j, Commute (G i) (G j)) (h : (syndromeBand G A).Protects q K)
     (hs : s ∈ A) (hn : syndromeSpace G s ≠ ⊥) :
     K ≤ 2 ^ ebitNum (dual (loopSpace G A q s)) := by
-  obtain ⟨S, hS, he⟩ := exists_isotropic_stabilizer (loopSpace G A q s)
-  obtain ⟨T, hT⟩ := S.exists_isBasis
-  have ht := hT.isGeneratedBy
-  have hl (j) : (T j).toSymp ∈ loopSpace G A q s := hS (StabCode.toSymp_mem_hat (ht.mem j))
-  have hm : ∀ i j, Commute (G i) (T j) := by
-    intro i j
-    obtain ⟨P, hp, hp'⟩ := mem_loopSpace.1 (hl j)
-    have h0 : syndrome G (T j) = 0 := (syndrome_congr G hp'.symm).trans hp.syndrome_eq_zero
-    exact syndrome_eq_zero_iff.1 h0 i
-  obtain ⟨y, v, hv, hy, hne⟩ := exists_joint_sector hH hc ht.isHermitian ht.commute hm hn
-  rw [← he, ← hT.finrank_syndromeSpace y]
-  apply QCode.Protects.le_finrank_of_orbit h (syndromeSpace_le_band G hs hv) hne
-  intro B hb j
-  rw [← commute_on_loopSpace (hl j) hb hv, hy j, mulVec_smul]
+  refine le_of_protects_on_sector hH hc h (syndromeSpace_le_band G hs) hn ?_
+    (fun _ hp _ hb _ hv => commute_on_loopSpace hp hb hv)
+  intro P hp
+  obtain ⟨F, hf, he⟩ := mem_loopSpace.1 hp
+  exact (syndrome_congr G he.symm).trans hf.syndrome_eq_zero
 
 /-- **Exact protected dimension from loops.** If each check is realizable
 up to phase by a loop in every populated sector, the optimal protected
