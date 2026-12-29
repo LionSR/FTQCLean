@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.CyclePeierls
-import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.ProductMoment
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.Linarith
 
@@ -265,25 +265,6 @@ theorem half_weight_of_minCost [Finite ι] (ends : ι → V × V) (bd : V → Pr
 
 /-! ### One fixed relative polygon -/
 
-private theorem prod_moment_le' [Fintype ι] {w : Finset ι → ℝ} {p : ι → ℝ}
-    (noise : IsLocalStochastic w p) (S : Finset ι) (u : ι → ℝ) (hu : ∀ i, 0 ≤ u i) :
-    ∑ F, w F * ∏ i ∈ S, (1 + if i ∈ F then u i else 0) ≤ ∏ i ∈ S, (1 + p i * u i) := by
-  have term (F U : Finset ι) : (∏ i ∈ U, if i ∈ F then u i else 0) =
-      if U ⊆ F then ∏ i ∈ U, u i else 0 := by
-    by_cases H : U ⊆ F
-    · rw [ite_eq_left H]
-      exact prod_congr rfl fun i hi => ite_eq_left (H hi)
-    · rw [ite_eq_right H]
-      obtain ⟨i, hi, hn⟩ := not_subset.mp H
-      exact prod_eq_zero hi (ite_eq_right hn)
-  simp_rw [prod_one_add, Finset.mul_sum]
-  rw [sum_comm]
-  apply sum_le_sum
-  intro U _
-  simp_rw [term, mul_ite, mul_zero]
-  rw [← sum_filter, ← Finset.sum_mul, prod_mul_distrib]
-  exact mul_le_mul_of_nonneg_right (noise.sum_superset_le U) (prod_nonneg fun i _ => hu i)
-
 /-- The probability that a fixed set `S` carries at least half of its cost on the faults is at
 most a product of per-label moment factors, for local stochastic noise and any base `b ≥ 1`
 (DKLP §5.2, the bound `Prob(H, V) ≤ 2^(H+V) (p̃^H q̃^V)^(1/2)`). -/
@@ -307,7 +288,7 @@ theorem sum_heavy_le [Fintype ι] {w : Finset ι → ℝ} {p : ι → ℝ}
         exact expand.symm
   have moment : (∑ F with labelCost c S ≤ 2 * labelCost c (S ∩ F), w F) * b ^ labelCost c S ≤
       ∏ i ∈ S, (1 + p i * u i) := by
-    apply le_trans _ (prod_moment_le' noise S u hu)
+    apply le_trans _ (noise.prod_moment_le S u hu)
     rw [Finset.sum_mul, sum_filter]
     apply sum_le_sum
     intro F _

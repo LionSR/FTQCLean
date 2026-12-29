@@ -1,5 +1,8 @@
 import FTQCLean.Binary.EdmondsMatching
 import FTQCLean.Binary.F2
+import FTQCLean.Binary.Boltzmann
+import FTQCLean.Binary.BoltzmannTilt
+import FTQCLean.Binary.BoltzmannOdds
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
@@ -1011,6 +1014,7 @@ import FTQCLean.FT.Erasure.LineCapacity
 import FTQCLean.FT.Erasure.StrongConverse
 import FTQCLean.FT.Erasure.Separation
 import FTQCLean.FT.Erasure.CommStrongConverse
+import FTQCLean.FT.Noise.ProductMoment
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel
@@ -5023,6 +5027,7 @@ import FTQCLean.Stabilizer.HGPReindex
 import FTQCLean.Stabilizer.HGPShortenExpurgate
 import FTQCLean.Stabilizer.HomologicalReindex
 import FTQCLean.Stabilizer.LocalStochasticSet
+import FTQCLean.Stabilizer.DefectMoments
 import FTQCLean.Stabilizer.OfClassical
 import FTQCLean.Stabilizer.QuantumExpander
 import FTQCLean.Stabilizer.QuantumExpanderDecoder
