@@ -1,0 +1,282 @@
+# Permutation cats for a CSS memory on a reconfigurable array
+
+This note describes one construction and its noise model. The target is
+an arbitrary binary CSS code specified by generator matrices $A,B$ with
+$AB^{\mathsf T}=0$. Dependent generators, different weights, padding
+and either number of check rows are allowed. The circuit measures both
+banks in one round, with no intermediate measurement or rejection.
+
+## What to look at first
+
+* [The complete measurement](../../FTQCLean/Machine/Transport/CatInstrument.lean)
+  proves `AtomArray.Transport.Cat.Instrument.projective` for every input matrix
+  and every syndrome. The underlying flat circuit and array resources are in
+  [`Cat.Array`](../../FTQCLean/Machine/Transport/CatArray.lean).
+* [`Cat.Contacts.correct`](../../FTQCLean/Machine/Transport/CatReadout.lean)
+  proves exact correction on every branch of any number of noisy rounds
+  with fewer than $d/2$ charged faults. $d$ is the CSS code distance.
+  An ideal terminal syndrome is included in the quantum recovery.
+* [`Design.threshold`](../../FTQCLean/FT/PermutationMemory.lean) bounds the
+  probability of a set of charged faults admitting **any** bad record.
+  [`Execution.traceDistance_le`](../../FTQCLean/FT/PermutationChannel.lean)
+  treats coherent interference between fault sets with the same observed
+  record and final bath basis state. These results use different hypotheses.
+
+## Construction and cost
+
+Let $W>0$ cover every row weight. At each check use $W$ Bell pairs.
+One qubit of each pair is an output arm, the other a reference. Pick seven
+permutations $p_j$ on the arms. Compare reference $i$ to arm $p_j(i)$
+for every $j$. For the first six comparisons write both bits by CNOT
+into a zero flag. Stagger the reference writes by a cyclic shift on six
+indices. In each of these six layers, every output and every reference
+has a distinct target. The last comparison writes directly into the
+reference. The flags and final references are measured in the Z basis.
+
+| Resource per row | Cost |
+| --- | ---: |
+| Output arms | $W$ |
+| Additional ancillas | $7W$ |
+| CNOTs through verification | $W+12W+W=14W$ |
+| Two-qubit matching layers through verification | $8$ |
+| Postselection | None |
+
+The circuit proofs are [`gate_count`, `branch` and `branch_cat`](../../FTQCLean/Machine/Transport/CatCircuit.lean).
+The matching count excludes the data contacts, single-qubit gates and movement.
+Use one distinct arm per nonzero entry of a row. For each column schedule
+its nonzero entries in distinct slots, first CNOTs for $A$, then CZs
+for $B$. All arms can be measured in X at the end. No conflict coloring
+of the row graph is needed. Use positive column bounds $c_X,c_Z$.
+For $n$ data and $m_X,m_Z$ rows the simultaneous register size and
+number of matchings are
+
+$$
+N=n+8W(m_X+m_Z),\qquad S=8+c_X+c_Z.
+$$
+
+`Cat.Array.exists_plan` proves existence at all widths. `Cat.Array.realize`
+takes the library's `Zoned` machine and a move allowance $v t^e$ with
+positive integer $e$. For spacing parameter $u$ choose an integer
+$h\ge t_{\rm move}$ with $6u\,2^{e-1}\le v h^e$.
+For $N>0$ the footprint has at most $72\,4^e N$ points and all atoms
+return to the given layout. With $t=e\lceil\log_{4^e}N\rceil$, the
+implementation has $S(48(t+1)+5)+7$ machine steps and elapsed time $H$
+satisfying
+
+$$
+H^{2e}\le \mathop{\rm roundScale}(\mathrm{params},e,h,S)^{2e}\,4^e N .
+$$
+
+A growing movement clock separates a threshold per charged location from
+a threshold per unit time. The theorem does not assert that the error of
+a long move or wait stays uniformly small.
+
+## Why every width works
+
+Write $R(U)=U\cup\bigcup_j p_j(U)$. The sufficient condition is
+
+$$
+ |R(U)\setminus U|\ \ge\ \min\{|U|,(W-|U|)/2\}\quad\text{for every }U.
+$$
+
+[`PermutationExpansion.seven_good_count`](../../FTQCLean/Classical/LDPC/PermutationExpansion.lean)
+proves that at least $7/8$ of ordered seven-tuples satisfy this condition
+both forward and backward. The proof uses exact finite binomial ratios.
+For a boundary of size $a<k=|U|$ with $2k+a\le W$, the union estimate is
+
+$$
+\binom{W-k}{a}\binom{k+a}{k}^{7}\big/\binom Wk^{6}.
+$$
+
+It suffices to consider the largest admissible $a$. At fixed $k$
+the worst case is $W=3k-1,\ a=k-1$, with bound
+$(3/4)^{k-1}/64$. Look backwards from the unreached points to handle
+the other cuts. The expansion test is decidable by finite enumeration.
+No efficient uniform certification algorithm is claimed. For bounded
+check weight the choice can be made once and reused in every row and round.
+
+## Why distance survives
+
+A reference charge can spoil its Bell preparation and all comparisons
+at that reference. Each output-side CNOT has a separate charge. Its
+fault can corrupt its flag and change its control together. Consider
+two computational trajectories with the same observed flags. A changed
+output is paid for once. Its differing values before and after the faulty
+gate also witness both sides of the comparison. When the gate leaves its
+output unchanged, the same fault can instead be assigned to the faulty
+comparison. [`Consistent.same_record`](../../FTQCLean/FT/PermutationCat.lean)
+uses expansion to pay for all remaining minority outputs. The Hamming
+difference modulo a global complement costs at most the size of the
+**union** of the two fault sets.
+
+The global complement acts as a stabilizer on the data. A separate
+minimum-cost decision on each cat can double the cost. Retaining its
+random flags and comparing histories subject to all detector constraints
+avoids that loss. [`CatMeasurement`](../../FTQCLean/Machine/Transport/CatMeasurement.lean)
+also gives the stand-alone filter result. For the quantum memory the
+decoder sees the flags and row parities in every round and one terminal
+syndrome. It minimizes a count of charges with this transcript in each
+CSS sector, with fixed tie breaking. There is no assumption of efficient
+classical decoding.
+
+The support reduction has three parts.
+
+1. [`CatNoise`](../../FTQCLean/Machine/Transport/CatNoise.lean) and
+   [`CatBatch`](../../FTQCLean/Machine/Transport/CatBatch.lean) permit
+   arbitrary joint matrices on the union of the specified faulty wires
+   at each factory cut. A clean row flip symmetry is retained even if
+   other rows are noisy.
+2. A data charge exposes that qubit and its partner arms in both banks.
+   [`CatExposure`](../../FTQCLean/Machine/Transport/CatExposure.lean)
+   pushes interleaved contact faults to the end within this region.
+   [`CatReadout`](../../FTQCLean/Machine/Transport/CatReadout.lean)
+   contracts the resulting measured state. The Pauli span accounts for
+   measurement toggles and data errors on the same charge.
+3. [`PermutationKraus`](../../FTQCLean/FT/PermutationKraus.lean) and
+   [`PermutationMemory`](../../FTQCLean/FT/PermutationMemory.lean)
+   extract an actual history witnessing any violation of a linear
+   constraint. On a good set, every corrected branch on the code equals
+   a scalar times its projector. The scalar is independent of the
+   logical input. This remains true for sums in the response subspace.
+
+With no faults the flags fix an arm string in each row up to complement.
+The virtual frame removes its Pauli byproduct and adjusts the Z reports
+for the earlier X contacts. Summing the corrected raw outcomes for
+syndrome $\sigma$ gives exactly $P_\sigma\rho P_\sigma$, including
+the case $P_\sigma=0$. This selective identity uses completeness of the
+actual measurement and holds even on inputs outside the code.
+
+## Two noise bounds
+
+Use $T$ rounds, $M=T(n+m_X+m_Z)$ spacetime gadgets, and let
+$w,c$ bound all row and column weights in either matrix. Define
+
+$$
+ \Delta=(wc+2(w+1)-1)\max\{wc,2c,2\}.
+$$
+
+For one sector there is one vertex for each data qubit and each check
+in each round. Adjacency means sharing a detector. Each detector has
+at most $wc+2(w+1)$ incident gadgets, and a gadget influences at most
+$\max\{wc,2c,2\}$ detectors. The X bank precedes the Z bank. The
+time offset of a spreading check consequently differs between the two
+sectors.
+
+### Stochastic locations
+
+Elementary faults need only satisfy a local stochastic upper bound,
+allowing correlations. Map each relevant elementary fault to one charge.
+The sum of rates mapping to any one charge is at most $\varepsilon$.
+Each gadget has space for $K=8W$ charges. Set $L=e\Delta$,
+$q=2eK\varepsilon$, with $e=\exp(1)$ here. For $d\ge1$
+and $L^2 q<1$, the probability of any uncorrectable support is at most
+
+$$
+ \frac{2M}{L-1}
+ \frac{L^d q^{\lceil d/2\rceil}
+       +L^{d+1} q^{\lceil(d+1)/2\rceil}}{1-L^2q}.
+$$
+
+[`GadgetRecords.witness`](../../FTQCLean/FT/Decoding/GadgetRecords.lean)
+splices explanations on a connected component. A failure needs at least
+$\lceil\max\{d,j\}/2\rceil$ faults among at most $Kj$ charges
+on $j$ connected vertices. [`BlockPeierls`](../../FTQCLean/FT/Counting/BlockPeierls.lean)
+counts these without making a vertex for every elementary location.
+The bound vanishes when $M(L\sqrt q)^d\to0$ for fixed $L,q$.
+Its constants are sufficient bounds. They should not be used as
+estimates of experimental performance.
+
+### Coherent amplitudes
+
+Let $V_F(y)$ be a corrected vector for fault set $F$, with fixed
+measurement record and final environment index $y$, for a normalized
+encoded input with arbitrary finite reference. The actual reduced output
+is formed by summing over $F$ coherently, then tracing out $y$.
+Assume normalization and the [exact amplitude mask condition](../../FTQCLean/FT/Noise/AmplitudeMasks.lean)
+
+$$
+ \sum_y\left\|\sum_{F:F\cap S=U} V_F(y)\right\|^2
+ \le \eta^{2|U|} \qquad (U\subseteq S).
+$$
+
+Here $S$ is any set of elementary locations. This is a condition on
+a sum with both prescribed faults and prescribed ideal locations.
+A bound only on sums over supersets would require a separate conversion.
+The common final index permits memory in the bath. Support in the physical
+response space and the norm bounds must still be justified for the noise
+in question.
+
+Take a common graph of both sectors with degree at most $D=2\Delta$.
+Let $k$ bound the number of elementary locations at any one gadget
+on **one** side. For $0<u<1,\ b>0,\ 0\le z<1$, if
+
+$$
+ \eta\le z b\left(\frac{u(1-u)^D}{(1+b)^{2k}}\right)^2,
+$$
+
+the recovered trace distance from the input is at most
+$\exp(Mu z^d)-1$. For $D,k>0$ the choices $u=1/(D+1)$
+and $b=1/(4k-1)$ maximize this sufficient budget at fixed $z$.
+The power $d$ is an amplitude exponent. Comparing it to a stochastic
+probability exponent requires a relation between the two noise models.
+
+The key is to retain a **pair** of actual histories with common transcript.
+For each sector the chosen explanation is no costlier on a union of active
+components than either of those two histories. If the first history
+disagrees logically with the decoder, the second can pay for the
+decoder's share of the distance witness. This works even when both
+histories have the same logical error. A centered measurement test
+annihilates pairs where both operators are scalar on the code.
+[`PairedRecords`](../../FTQCLean/FT/Decoding/PairedRecords.lean)
+and [`PermutationPairs`](../../FTQCLean/FT/PermutationPairs.lean)
+supply these witnesses to the library's
+[`SyndromeTransfer`](../../FTQCLean/FT/Decoding/SyndromeTransfer.lean)
+complex cluster sum. The proof sums all distant faults before taking the
+norm, including when the measurement selects particular decoder reports.
+
+## Scope and prior work
+
+* [Gottesman, Theorem 3](https://arxiv.org/abs/1310.2984) provides the
+  connected-component argument for repeated noisy extraction. Here an
+  entire private flag record stays inside its gadget. A gadget can have
+  many realizations without their number entering the combinatorial count.
+* [Khesin et al., SpiderCat, Table 1 and §§3–5](https://arxiv.org/html/2603.05391v1)
+  already give linear-size, constant-depth fault-tolerant cats at arbitrary
+  weights. Their depth-three Ramanujan construction has published CNOT and
+  ancillary upper bounds of $37.4W,30.4W$ at selected widths and
+  $5\cdot10^6W,4\cdot10^6W$ for all widths. The present $14W,7W$
+  counts trade more layers for smaller explicit all-width bounds. Their
+  recursive and fixed-fault constructions have different tradeoffs.
+  The verification criterion here compares histories on **every** common
+  random record. These comparisons do not establish optimality.
+* [Peham, Weilandt and Wille](https://arxiv.org/abs/2601.03343) optimize
+  cat wiring at bounded fault distances with at most $3W-2$ CNOTs.
+  [Forlivesi et al., Theorems 1–4](https://arxiv.org/html/2604.17339v1)
+  allow one cat qubit to contact two data qubits and diagnose the hooks.
+  [Manes and Claes](https://arxiv.org/abs/2308.15520) give a simpler
+  distance-preserving option for hypergraph product codes.
+  [Nguyen et al.](https://arxiv.org/abs/2608.19917) exploit product
+  structure for low-depth enumeration of parity-check circuits.
+* [Han et al., Appendix C, Theorems 18–19](https://arxiv.org/html/2609.20537v1)
+  treat coherent and local-channel code-capacity thresholds.
+  [Zhao et al., Theorems 1–2](https://arxiv.org/html/2612.22323v1)
+  treat general local circuit noise with single-shot correction under
+  confinement conditions and efficient decoders for particular families.
+  The construction here uses a full spacetime minimum decoder and an
+  explicit repeated extraction circuit. It makes no single-shot claim.
+* [Xu et al.](https://arxiv.org/abs/2308.08648) construct an array
+  architecture using qLDPC product structure and simulate physical noise.
+  [Pattison et al.](https://arxiv.org/abs/2303.04798) protect long
+  communication by concatenating with a local inner code. The array
+  construction here allows general CSS incidence matrices, but its
+  threshold has a uniform charge budget as an input.
+
+An implementation also needs fresh zeroed ancillary inputs each round,
+stable classical processing of the retained record, and a justification
+for mapping physical noise to the specified cuts. Loss, leakage, unintended
+blockade interactions, refill duration and per-clock dephasing are not
+automatically covered. The [destructive readout](../../FTQCLean/FT/PermutationReadout.lean)
+can compute the final check sum from a measured data word in one sector,
+with terminal bit errors charged to data. The quantum memory theorem
+uses an ideal terminal recovery. No claim of an efficient universal
+logical gate architecture follows from these memory bounds.
