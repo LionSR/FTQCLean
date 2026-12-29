@@ -936,6 +936,7 @@ import FTQCLean.FT.Erasure.LogicalMoment
 import FTQCLean.FT.Erasure.Rate
 import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.OptimalDecoder
+import FTQCLean.FT.Erasure.RandomFidelity
 import FTQCLean.FT.Erasure.StrongConverse
 import FTQCLean.FT.Erasure.Separation
 import FTQCLean.FT.Noise.Hamiltonian
@@ -1231,6 +1232,7 @@ import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
 import FTQCLean.Stabilizer.ErasureRank
+import FTQCLean.Stabilizer.ErasureMoment
 import FTQCLean.Stabilizer.ErasureFidelity
 import FTQCLean.Stabilizer.FlatReduction
 import FTQCLean.Stabilizer.SubsystemCleaning
