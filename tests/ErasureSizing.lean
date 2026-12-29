@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.ErasureSizing
+import FTQCLean.Quantum.Channel.ErasureBlock
 
 /-!
 # One thousand logical qubits at 1% erasure
@@ -46,6 +46,11 @@ theorem necessary {n : ℕ}
   have h₂ := second.lower (n := n) (by decide) (by decide) (k := 1000) (by decide)
   rw [show ((1 : ℕ) : ℝ) / ((100 : ℕ) : ℝ) = 1 / 100 by norm_num] at h₁ h₂
   exact h₂ C hC (h₁ C hC hn)
+
+theorem optimum :
+    1080 ≤ Erasure.minimum 1000 40 (1 / 100) ∧ Erasure.minimum 1000 40 (1 / 100) ≤ 1086 := by
+  obtain ⟨C,hC⟩ := Erasure.minimum_valid 1000 40 (p := 1 / 100) (by norm_num) (by norm_num)
+  exact ⟨necessary C hC,Erasure.minimum_le sufficient⟩
 
 /-- The error bound of `exists_capacityCode_erasureChannel_fidelity_ge`
 using the exact tail, without applying Chebyshev. -/

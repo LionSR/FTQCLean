@@ -2136,6 +2136,7 @@ import FTQCLean.ForMathlib.Analysis.CouplingCircle
 import FTQCLean.ForMathlib.Analysis.CouplingPowers
 import FTQCLean.ForMathlib.Analysis.CouplingMoment
 import FTQCLean.ForMathlib.Analysis.CouplingDecay
+import FTQCLean.ForMathlib.Analysis.BernoulliShift
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
@@ -2372,6 +2373,13 @@ import FTQCLean.Quantum.Channel.ErasureStrongConverse
 import FTQCLean.Quantum.Channel.ErasureFiniteConverse
 import FTQCLean.Quantum.Channel.ErasureMargin
 import FTQCLean.Quantum.Channel.ErasureSizing
+import FTQCLean.Quantum.Channel.ErasureTilt
+import FTQCLean.Quantum.Channel.ErasureOptimum
+import FTQCLean.Quantum.Channel.ErasureFluctuation
+import FTQCLean.Quantum.Channel.ErasureBlock
+import FTQCLean.Quantum.Channel.ErasureWidth
+import FTQCLean.Quantum.Channel.ErasureHalf
+import FTQCLean.Quantum.Channel.ErasureScaling
 import FTQCLean.Quantum.Channel.ErasureConverse
 import FTQCLean.Quantum.Channel.ErasureOverlap
 import FTQCLean.Quantum.Channel.CoupledErasure
