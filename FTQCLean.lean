@@ -1100,6 +1100,9 @@ import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
+import FTQCLean.Machine.Transport.Grid
+import FTQCLean.Machine.Transport.Squares
+import FTQCLean.Machine.Transport.Tradeoff
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
@@ -1129,6 +1132,7 @@ import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Quantum.Code.Conditions
+import FTQCLean.Quantum.Code.CutRank
 import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Equivalence
