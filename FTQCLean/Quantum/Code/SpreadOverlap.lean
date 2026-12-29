@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.CommutingChecks
 import FTQCLean.Quantum.Code.Distance
+import FTQCLean.Quantum.Register.CommonSupport
 import QICLean.Analysis.Isometry.UnitaryMulVecInner
 
 /-!
@@ -238,14 +239,26 @@ private theorem Spread.conflicts (h : Spread U s t) (x : ι → X) (A : κ → F
   intro i hi
   exact by_contra fun hn => (mem_filter.1 hi).2 (commute_inputTests h.unitary x (C a) i hn)
 
-/-- All but at most `m t w` input tests commute with every check, for
-`m` checks. The remaining tests have bounded conflict neighborhoods.
-The bound on their number does not charge unused workspace. -/
+/-- Pulling a whole operator algebra back through the preparation requires
+at most `t` input sites per output site. The same set works for every
+observable of the given output region. -/
+theorem Spread.backward_support (h : Spread U s t) (S : Finset ι) :
+    ∃ T : Finset ι, T.card ≤ t * S.card ∧
+      ∀ E : Matrix (ι → X) (ι → X) ℂ, E.IsSupportedOn S → (Uᴴ * E * U).IsSupportedOn T := by
+  let L : Matrix (ι → X) (ι → X) ℂ →ₗ[ℂ] Matrix (ι → X) (ι → X) ℂ :=
+    { toFun := fun E => Uᴴ * E * U
+      map_add' := fun A B => by rw [Matrix.mul_add, Matrix.add_mul]
+      map_smul' := fun c E => by rw [Matrix.mul_smul, Matrix.smul_mul]; rfl }
+  exact Matrix.exists_support_image_of_opWeight_le L h.backward S
+
+/-- The inputs that can disturb a check are confined to the backward cone
+of the checked sites. The bound charges neither extra checks on the same
+sites nor unused workspace. -/
 theorem Spread.exists_active (h : Spread U s t) (x : ι → X) (A : κ → Finset ι)
     (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
     let R (i a) := Commute (C a) ((inputTests h.unitary x).joint {i})
-    ∃ (V : Finset ι) (N : ι → Finset ι), V.card ≤ Fintype.card κ * (t * w) ∧
+    ∃ (V : Finset ι) (N : ι → Finset ι), V.card ≤ t * (univ.biUnion A).card ∧
       (∀ i, i ∉ V → ∀ a, R i a) ∧ (∀ i, i ∈ N i) ∧
       (∀ i, (N i).card ≤ 1 + s * δ * (t * w - 1)) ∧
       ∀ i j, j ∉ N i → ∀ a, R i a ∨ R j a := by
@@ -253,14 +266,13 @@ theorem Spread.exists_active (h : Spread U s t) (x : ι → X) (A : κ → Finse
   intro R
   obtain ⟨hf, hb⟩ := h.conflicts x A hs hw hδ
   obtain ⟨N, hi, hn, hsep⟩ := neighborhoods R hf hb
-  let B (a : κ) := univ.filter fun i => ¬ R i a
-  refine ⟨univ.biUnion B, N, ?_, ?_, hi, hn, hsep⟩
-  · refine card_biUnion_le.trans ?_
-    rw [← card_univ, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum fun a _ => hb a
-  · intro i hi' a
-    exact by_contra fun he => hi' (mem_biUnion.2 ⟨a, mem_univ _,
-      mem_filter.2 ⟨mem_univ _, he⟩⟩)
+  obtain ⟨V, hv, hv'⟩ := h.backward_support (univ.biUnion A)
+  refine ⟨V, N, hv, ?_, hi, hn, hsep⟩
+  intro i hi' a
+  have ha := (hs a).mono (show A a ⊆ univ.biUnion A from
+    fun _ ha => mem_biUnion.2 ⟨a, mem_univ _, ha⟩)
+  exact commute_inputTests h.unitary x (C a) i fun him =>
+    hi' (opSupport_subset_iff.2 (hv' (C a) ha) him)
 
 /-- **Reverse local dependence.** Measuring commuting tests of bounded
 weight and degree on a prepared state gives small dependency neighborhoods.

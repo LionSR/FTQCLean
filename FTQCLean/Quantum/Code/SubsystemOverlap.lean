@@ -7,6 +7,7 @@ import FTQCLean.Classical.RandomRobustPuncture
 import FTQCLean.ForMathlib.Probability.IndependentSampling
 import FTQCLean.Quantum.Code.LogicalTests
 import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.Workspace
 
 /-!
 # Overlap of a shallow preparation with a logical subsystem
@@ -99,7 +100,7 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
     (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s → ∀ B ∈ L,
       Commute B (Q.projMatrix * E * Q.projMatrix))
     (hvol : hammingBallCard (Fintype.card X)
-      (min (Fintype.card ι) (Fintype.card κ * (t * w))) b < K)
+      (min (Fintype.card ι) (t * (univ.biUnion A).card)) b < K)
     (hr : 3 * (1 + s * δ * (t * w - 1)) * r ≤ b + 1) (x : ι → X) :
     2 ^ r * ‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2 ≤ 1 := by
   classical
@@ -135,5 +136,38 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
   have ho := P.mul_projector_le_of_mass_le (by positivity) hm (prepared U x)
     (inputTests_apply h.unitary x)
   simpa only [norm_prepared h.unitary, one_pow] using ho
+
+variable {η : Type*} [Fintype η] [DecidableEq η]
+
+/-- **Arbitrary discarded workspace.** Test the code on the data register
+only after unitary preparation on the joint input. No dimension or entropy
+penalty for the workspace appears. For `n` data sites, the ball is on at
+most `t n` input sites, regardless of the number of auxiliary sites. -/
+theorem CheckedBy.mul_prepared_dataOp_le (hQ : Q.CheckedBy C) (A : κ → Finset ι)
+    (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
+    (hδ : ∀ i, #{a | i ∈ A a} ≤ δ)
+    {W : Matrix (ι ⊕ η → X) (ι ⊕ η → X) ℂ} (h : Spread W s t)
+    (hd : QCode.DistGE (X := fun _ => X) Q (s + 1))
+    (hvol : hammingBallCard (Fintype.card X) (t * Fintype.card ι) b < Module.finrank ℂ Q)
+    (hr : 3 * (1 + s * δ * (t * w - 1)) * r ≤ b + 1) (x : ι ⊕ η → X) :
+    2 ^ r * ‖toEuclideanLin (dataOp η Q.projMatrix) (prepared W x)‖ ^ 2 ≤ 1 := by
+  let A' (a : κ) : Finset (ι ⊕ η) := (A a).image Sum.inl
+  have hw' (a : κ) : (A' a).card ≤ w := card_image_le.trans (hw a)
+  have hδ' (i : ι ⊕ η) : #{a | i ∈ A' a} ≤ δ := by
+    cases i with
+    | inl i => simpa [A'] using hδ i
+    | inr j => simp [A']
+  have hcard : (univ.biUnion A').card ≤ Fintype.card ι := by
+    have hs' : univ.biUnion A' ⊆ (univ : Finset ι).image Sum.inl := by
+      intro i hi
+      obtain ⟨a, _, ha⟩ := mem_biUnion.1 hi
+      obtain ⟨j, _, rfl⟩ := mem_image.1 ha
+      exact mem_image_of_mem _ (mem_univ j)
+    exact (card_le_card hs').trans (card_image_le.trans_eq card_univ)
+  rw [← projMatrix_withWorkspace]
+  exact hQ.withWorkspace.mul_prepared_le_of_logicalDimensionGE
+    Q.logicalDimensionGE_withWorkspace A' (fun a => (hs a).dataOp) hw' hδ' h
+    hd.commute_withWorkspace ((LinearCode.hammingBallCard_mono_length _ _
+      ((min_le_right _ _).trans (Nat.mul_le_mul_left _ hcard))).trans_lt hvol) hr x
 
 end QCode
