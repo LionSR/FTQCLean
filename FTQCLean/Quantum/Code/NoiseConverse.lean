@@ -30,7 +30,9 @@ variable {ι X : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X
     {Q : QCode (ι → X)} {e q K : ℕ} {u v : (ι → X) → ℂ}
     {B C H : Matrix (ι → X) (ι → X) ℂ}
 
-private theorem move_local (hB : B ∈ Q.localCommutant q)
+/-- A local commutant action passes through the matrix elements of any
+linear combination of allowed errors between codewords. -/
+theorem move_local (hB : B ∈ Q.localCommutant q)
     (hu : u ∈ Q) (hv : v ∈ Q) (hh : H ∈ siteErrors (fun _ : ι => X) q) :
     star u ⬝ᵥ (H *ᵥ (B *ᵥ v)) = star (Bᴴ *ᵥ u) ⬝ᵥ (H *ᵥ v) := by
   have hw := mulVec_mem_of_mem_localCommutant hB hv

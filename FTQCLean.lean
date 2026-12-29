@@ -1167,6 +1167,8 @@ import FTQCLean.Quantum.Code.ErrorSpan
 import FTQCLean.Quantum.Code.LocalCommutant
 import FTQCLean.Quantum.Code.NoiseBall
 import FTQCLean.Quantum.Code.NoiseConverse
+import FTQCLean.Quantum.Code.ProtectedSubcode
+import FTQCLean.Quantum.Code.ProtectedPreparation
 import FTQCLean.Quantum.Code.NoiseActions
 import FTQCLean.Quantum.Code.DiagonalConverse
 import FTQCLean.Quantum.Code.LogicalSpectrum
