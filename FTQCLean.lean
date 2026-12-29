@@ -777,6 +777,8 @@ import FTQCLean.FT.MemoryGrid
 import FTQCLean.FT.MemoryLayer
 import FTQCLean.FT.MemoryPauliLayer
 import FTQCLean.FT.MemoryDirectSum
+import FTQCLean.FT.MemorySupports
+import FTQCLean.FT.MemoryObstructions
 import FTQCLean.FT.MemorySphere
 import FTQCLean.FT.MemoryRateLower
 import FTQCLean.FT.MemoryCollisions
@@ -1265,6 +1267,8 @@ import FTQCLean.FT.Noise.IndependentGroups
 import FTQCLean.FT.Noise.BalancedMask
 import FTQCLean.FT.Noise.DisjointExperiments
 import FTQCLean.FT.Noise.DisjointRisk
+import FTQCLean.FT.Noise.AntichainRisk
+import FTQCLean.FT.Noise.MinimalRisk
 import FTQCLean.FT.Noise.BinaryInformation
 import FTQCLean.FT.Noise.BoundedReplication
 import FTQCLean.FT.Noise.ErasureInformation
@@ -1901,6 +1905,7 @@ import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckBudget
+import FTQCLean.Stabilizer.PairTrade
 import FTQCLean.Stabilizer.CheckRealization
 import FTQCLean.Stabilizer.PasteColumns
 import FTQCLean.Stabilizer.ShortSpreads
