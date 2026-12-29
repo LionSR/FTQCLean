@@ -1023,6 +1023,7 @@ import FTQCLean.ForMathlib.Coding.RateDistortion
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
+import FTQCLean.ForMathlib.Combinatorics.Benes
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
@@ -1109,6 +1110,9 @@ import FTQCLean.Machine.Transport.Execution
 import FTQCLean.Machine.Transport.Data
 import FTQCLean.Machine.Transport.Instrument
 import FTQCLean.Machine.Transport.Time
+import FTQCLean.Machine.Transport.Program
+import FTQCLean.Machine.Transport.Switch
+import FTQCLean.Machine.Transport.Routing
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
