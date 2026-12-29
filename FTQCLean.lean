@@ -1611,6 +1611,7 @@ import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.ForMathlib.Analysis.JensenTelescope
+import FTQCLean.ForMathlib.Analysis.PackingDuality
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
@@ -1788,6 +1789,8 @@ import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.DecoderScore
 import FTQCLean.Quantum.Channel.DecoderDiamond
 import FTQCLean.Quantum.Channel.DecoderAverage
+import FTQCLean.Quantum.Channel.IdentityComponent
+import FTQCLean.Quantum.Channel.WeightedInverse
 import FTQCLean.Quantum.Channel.NoCloningCapacity
 import FTQCLean.Quantum.Code.ApproximateQEC
 import FTQCLean.Quantum.Code.OperatorQEC
