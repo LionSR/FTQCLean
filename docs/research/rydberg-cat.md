@@ -21,6 +21,9 @@ banks in one round, with no intermediate measurement or rejection.
   [`Execution.traceDistance_le`](../../FTQCLean/FT/PermutationChannel.lean)
   treats coherent interference between fault sets with the same observed
   record and final bath basis state. These results use different hypotheses.
+* [`Cat.Perturbations.traceDistance_le`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+  proves the coherent bound for a concrete noisy circuit under local
+  unitary errors. Its inputs include no global fault-path inequality.
 
 ## Construction and cost
 
@@ -244,6 +247,33 @@ supply these witnesses to the library's
 [`SyndromeTransfer`](../../FTQCLean/FT/Decoding/SyndromeTransfer.lean)
 complex cluster sum. The proof sums all distant faults before taking the
 norm, including when the measurement selects particular decoder reports.
+
+### Which physical perturbations suffice
+
+[`CatAmplitude`](../../FTQCLean/Machine/Transport/CatAmplitude.lean)
+proves contraction of each substituted instrument from the elementary
+operators. [`CatPerturbations`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+supplies a specific assignment. All listed errors have $\|U-I\|_{2\to2}\le\eta$.
+The order inside each cut can be chosen arbitrarily and fixed. Identity
+slots are allowed.
+
+* At the Bell cut, two errors per arm may act on the output, reference
+  and all flags of that reference.
+* At comparison cut $j$, one error per reference can affect the reference
+  and all its flags. A second can affect output $p_j(i)$ and its comparison
+  flag, which is the reference itself in the final layer.
+* The contact portion has one error per data qubit after the ideal
+  contact gates. Its support can include all arms coupled to that qubit
+  in either bank. This is an aggregate bound for the data neighborhood.
+  A uniform budget for an entire neighborhood is a stronger restriction
+  than the support-only condition in `Cat.Contacts.correct`.
+
+There are at most $k=16W$ such perturbations at a spacetime gadget.
+The same reference charge can represent several elementary errors.
+The proof counts individual perturbations in the norm calculation.
+Different rounds can use different unitaries. This concrete instantiation
+uses system-only unitaries. The shared-bath norm theorem above is more
+general and requires a separate check of the faulty response spaces.
 
 ## Scope and prior work
 
