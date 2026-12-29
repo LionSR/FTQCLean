@@ -36,6 +36,7 @@ import FTQCLean.Circuit.LocalPull
 import FTQCLean.Circuit.PauliPull
 import FTQCLean.Circuit.RecordParity
 import FTQCLean.Circuit.PauliPath
+import FTQCLean.Circuit.LabelPath
 import FTQCLean.Circuit.PauliSpace
 import FTQCLean.Circuit.RecordPull
 import FTQCLean.Circuit.ZBack
