@@ -1153,6 +1153,7 @@ import FTQCLean.Quantum.Code.LogicalSpectrum
 import FTQCLean.Quantum.Code.LogicalTests
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.ProductOverlap
+import FTQCLean.Quantum.Code.MatchingCode
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.ConditionalOverlap
