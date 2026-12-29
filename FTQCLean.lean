@@ -4443,6 +4443,7 @@ import FTQCLean.FT.Decoding.SubgraphBlossomThreshold
 import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.LocationClusters
+import FTQCLean.FT.Decoding.ToricCNOTLocalStochastic
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates

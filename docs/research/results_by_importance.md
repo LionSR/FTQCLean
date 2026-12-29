@@ -2629,6 +2629,9 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     for surface-code transversal Clifford circuits in `DistProblem.isMinWeight_blossomMinWeightDecoder`,
     `AFT.FoldCode.surface_singleProduct_blossom_le`, and
     `AFT.FoldCode.surface_exists_blossomSubgraph_tvDist_le` in
-    `FT/Decoding/SubgraphBlossomThreshold.lean`). Not proved:
+    `FT/Decoding/SubgraphBlossomThreshold.lean`, and concrete Edmonds' blossom `O(p)`
+    local-stochastic transversal-CNOT error propagation on the 3D toric spacetime block in
+    `Toric.Spacetime.toricCNOT_blossom_localStochastic` in
+    `FT/Decoding/ToricCNOTLocalStochastic.lean`). Not proved:
     adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
     (`MovesWithin`, see `docs/assumptions.md`).
