@@ -33,9 +33,9 @@ noncomputable def postselect (f : δ ↪ ι) (a : ι → F2) (ψ : (ι → F2) �
     (δ → F2) → ℂ := ψ ∘ fill f a
 
 /-- Fixing the ancilla indices can only reduce a cut rank. -/
-theorem Pays.project (h : Pays p E ψ) (f : δ ↪ ι) (a : ι → F2) :
-    Pays (p ∘ f) E (postselect f a ψ) := by
-  intro U
+theorem cutRank_postselect (p : ι → Point) (f : δ ↪ ι) (a : ι → F2) (ψ : (ι → F2) → ℂ)
+    (U : Finset Point) :
+    cutRank (sites (p ∘ f) U) (postselect f a ψ) ≤ cutRank (sites p U) ψ := by
   let S := sites (p ∘ f) U
   let T := sites p U
   let e := Register.cut (fun _ : δ ↦ F2) S
@@ -63,7 +63,12 @@ theorem Pays.project (h : Pays p E ψ) (f : δ ↪ ι) (a : ι → F2) :
           Function.extend_apply' _ _ i hi]
   change (cutMatrix S _).rank ≤ _
   rw [he]
-  exact (rank_submatrix_le ..).trans (h U)
+  exact rank_submatrix_le ..
+
+/-- A postselected data vector satisfies the same crossing budget. -/
+theorem Pays.project (h : Pays p E ψ) (f : δ ↪ ι) (a : ι → F2) :
+    Pays (p ∘ f) E (postselect f a ψ) :=
+  fun U => (cutRank_postselect p f a ψ U).trans (h U)
 
 /-- An individual data Kraus operator. Fix the input ancillas, the full measurement record
 (in `K`) and the final ancilla basis outcome. The data carriers may change. -/

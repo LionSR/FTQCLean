@@ -36,18 +36,17 @@ noncomputable def placementFactor (N n k d : ℕ) : ℝ :=
 theorem factor_ge (N n k d : ℕ) : 1 ≤ placementFactor N n k d :=
   le_add_of_nonneg_right (by positivity)
 
-private theorem pulse_budget (hb : 2 * B ≤ N * P) (hn : 0 < n) (hk : 0 < k)
-    (h : BelowThreshold params D N n k d P) :
-    1152 * (transportRange params D) ^ 2 * B * P * n ≤ ((k : ℝ) / 2) ^ 2 * d ∧
-    selection params D B (k / 2) ≤ placementFactor N n k d := by
-  unfold BelowThreshold at h
+theorem pulse_budget {X : ℝ} (hb : 2 * B ≤ N * P) (hn : 0 < n) (hk : 0 < X)
+    (h : 2304 * (transportRange params D) ^ 2 * P ^ 2 * N * n ≤ X ^ 2 * d) :
+    1152 * (transportRange params D) ^ 2 * B * P * n ≤ (X / 2) ^ 2 * d ∧
+    selection params D B (X / 2) ≤ 1 + N * X * d / (12 * n) := by
   let J := transportRange params D
   have he : (2 : ℝ) * B ≤ N * (P : ℝ) := by exact_mod_cast hb
   constructor
   · have h₁ := mul_le_mul_of_nonneg_left he (by positivity : 0 ≤ J ^ 2 * P * n)
     unfold J at h₁
     linarith only [h₁, h]
-  rw [selection, placementFactor]
+  rw [selection]
   apply add_le_add le_rfl
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   have h₁ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) he 2)
@@ -59,14 +58,13 @@ private theorem pulse_budget (hb : 2 * B ≤ N * P) (hn : 0 < n) (hk : 0 < k)
   unfold J at h₁ h₃
   linarith only [h₁, h₂, h₃]
 
-private theorem pulse_exponent {z : ℕ} (hd : 0 < d) (hdn : d ≤ n) (hz : k ≤ z) :
-    (k : ℝ) * d / (16 * n) ≤ ((z : ℝ) - k / 2) / (4 * (1 + n / (d : ℝ))) := by
+theorem pulse_exponent {X z : ℝ} (hd : 0 < d) (hdn : d ≤ n) (hX : 0 ≤ X) (hz : X ≤ z) :
+    X * d / (16 * n) ≤ (z - X / 2) / (4 * (1 + n / (d : ℝ))) := by
   have hn := hd.trans_le hdn
   have h₀ : (d : ℝ) ≤ n := Nat.cast_le.mpr hdn
-  have h₁ : (k : ℝ) ≤ z := Nat.cast_le.mpr hz
   field_simp
-  linarith only [mul_le_mul_of_nonneg_left h₀ (Nat.cast_nonneg k),
-    mul_le_mul_of_nonneg_right h₁ (Nat.cast_nonneg n)]
+  linarith only [mul_le_mul_of_nonneg_left h₀ hX,
+    mul_le_mul_of_nonneg_right hz (Nat.cast_nonneg n)]
 
 /-- **Pulse-only strong converse.** There is no bound on adaptation
 rounds, record length, array diameter or the number of idle sites.
@@ -95,14 +93,15 @@ theorem pulse_deficit (hl : Legal K u H c prog)
     rw [mul_comm]
     exact (gate_count_le_pulses hr).trans (Nat.mul_le_mul_left _ h₁)
   have hB : 2 * B ≤ Fintype.card A * P := by rw [mul_comm]; exact Nat.div_mul_le_self ..
-  obtain ⟨hc, hs⟩ := pulse_budget hB hn hk' h
+  obtain ⟨hc, hs⟩ := pulse_budget hB hn (Nat.cast_pos.mpr hk') h
   obtain ⟨M, hM⟩ := C.exists_isBasis
   have hw : ∀ i, (M i).support.card ≤ n := fun _ => card_le_univ _
   have hz := surviving_lower (k := k) (width_pos hd hd' hk' hM.isGeneratedBy hw)
   refine (gate_pulse_deficit (f := f) hl hk hu hH hD hD' hp hsep hd hd' hk'
     hM.isGeneratedBy hw hb (by positivity) hc).mono ?_
   have hl : 0 < log 2 := log_pos (by norm_num)
-  exact sub_le_sub (pulse_exponent (by omega) hdn hz)
+  exact sub_le_sub (pulse_exponent (by omega) hdn (Nat.cast_nonneg k)
+    (Nat.cast_le.mpr hz))
     (div_le_div_of_nonneg_right (log_le_log (by unfold selection; positivity) hs) hl.le)
 
 end AtomArray.Transport.PhaseNoise.Feedback
