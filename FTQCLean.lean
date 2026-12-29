@@ -289,6 +289,7 @@ import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
 import FTQCLean.Codes.Quantum.PairCount
+import FTQCLean.Codes.Quantum.SiteForm
 import FTQCLean.Codes.Quantum.PairDynamics
 import FTQCLean.Codes.Quantum.PhaseMask
 import FTQCLean.Codes.Quantum.MaskContraction
@@ -1168,6 +1169,8 @@ import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.PauliPull
 import FTQCLean.Machine.Transport.LabelBoundary
 import FTQCLean.Machine.Transport.MaskedLayer
+import FTQCLean.Machine.Transport.WireForm
+import FTQCLean.Machine.Transport.WireCut
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
