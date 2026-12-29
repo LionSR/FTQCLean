@@ -102,24 +102,26 @@ private theorem common_shifts {L : ℕ} (hL : 0 < L) (x y : ℤ) :
   · rw [show (x - y).natAbs = (y - x).natAbs by omega]
     simpa only [eq_comm] using common_shifts_le hL h
 
+theorem sum_common {L : ℕ} (hL : 0 < L) (e : Link) :
+    (∑ s ∈ range L ×ˢ range L, if tile L s e.1 = tile L s e.2 then 1 else 0 : ℕ) =
+      (L - (e.1.1 - e.2.1).natAbs) * (L - (e.1.2 - e.2.2).natAbs) := by
+  rw [← common_shifts hL, ← common_shifts hL, sum_product, sum_mul]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [tile, Prod.ext_iff]
+  split_ifs <;> first | rfl | tauto
+
 theorem sum_separated {L : ℕ} (hL : 0 < L) (e : Link) :
     (∑ s ∈ range L ×ˢ range L, if tile L s e.1 = tile L s e.2 then 0 else 1 : ℕ) =
       separated L e := by
-  have he : (∑ s ∈ range L ×ˢ range L, if tile L s e.1 = tile L s e.2 then 1 else 0 : ℕ) =
-      (L - (e.1.1 - e.2.1).natAbs) * (L - (e.1.2 - e.2.2).natAbs) := by
-    rw [← common_shifts hL, ← common_shifts hL, sum_product, sum_mul]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun j _ ↦ ?_
-    simp only [tile, Prod.ext_iff]
-    split_ifs <;> first | rfl | tauto
   have hboth : (∑ s ∈ range L ×ˢ range L, if tile L s e.1 = tile L s e.2 then 0 else 1 : ℕ) +
       (∑ s ∈ range L ×ˢ range L, if tile L s e.1 = tile L s e.2 then 1 else 0 : ℕ) = L ^ 2 := by
     rw [← sum_add_distrib]
     calc
       _ = ∑ _s ∈ range L ×ˢ range L, (1 : ℕ) := sum_congr rfl fun s _ ↦ by split <;> rfl
       _ = L ^ 2 := by simp [pow_two]
-  rw [he] at hboth
+  rw [sum_common hL] at hboth
   unfold separated
   omega
 

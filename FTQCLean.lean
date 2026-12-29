@@ -1106,6 +1106,8 @@ import FTQCLean.Machine.Transport.Squares
 import FTQCLean.Machine.Transport.Tradeoff
 import FTQCLean.Machine.Transport.Operations
 import FTQCLean.Machine.Transport.Capacity
+import FTQCLean.Machine.Transport.Tiling
+import FTQCLean.Machine.Transport.Packing
 import FTQCLean.Machine.Transport.Execution
 import FTQCLean.Machine.Transport.Data
 import FTQCLean.Machine.Transport.Instrument
