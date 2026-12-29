@@ -8,6 +8,7 @@ import FTQCLean.Binary.BoltzmannExtremes
 import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
+import FTQCLean.Binary.BitEntropy
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
@@ -842,6 +843,13 @@ import FTQCLean.FT.Readout.LatinLimits
 import FTQCLean.FT.Readout.LatinCurve
 import FTQCLean.FT.Readout.LatinSlack
 import FTQCLean.FT.Readout.LatinLaw
+import FTQCLean.FT.Readout.Diagonal
+import FTQCLean.FT.Readout.LayerCost
+import FTQCLean.FT.Readout.LayerTime
+import FTQCLean.FT.Readout.LayerOptima
+import FTQCLean.FT.Readout.LogBudget
+import FTQCLean.FT.Readout.DoubleLog
+import FTQCLean.FT.Readout.FiniteBudget
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1889,6 +1897,16 @@ import FTQCLean.Stabilizer.CheckEntropy
 import FTQCLean.Stabilizer.PartialCost
 import FTQCLean.Stabilizer.LatinChecks
 import FTQCLean.Stabilizer.SparseIncidence
+import FTQCLean.Stabilizer.ColumnPacket
+import FTQCLean.Stabilizer.ColumnEmbed
+import FTQCLean.Stabilizer.PacketUnion
+import FTQCLean.Stabilizer.PacketFamily
+import FTQCLean.Stabilizer.LayerEntropy
+import FTQCLean.Stabilizer.LayerWindow
+import FTQCLean.Stabilizer.LayerScale
+import FTQCLean.Stabilizer.EntropyProfile
+import FTQCLean.Stabilizer.LayerRigidity
+import FTQCLean.Stabilizer.SuperlogLayers
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere
@@ -2273,6 +2291,8 @@ import FTQCLean.ForMathlib.Analysis.CouplingDecay
 import FTQCLean.ForMathlib.Analysis.FiniteChernoff
 import FTQCLean.ForMathlib.Analysis.BernoulliShift
 import FTQCLean.ForMathlib.Analysis.BernoulliBounds
+import FTQCLean.ForMathlib.Analysis.BinaryPinsker
+import FTQCLean.ForMathlib.Analysis.RareEntropy
 import FTQCLean.ForMathlib.Analysis.FiniteCLT
 import FTQCLean.ForMathlib.Analysis.NormalTail
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
@@ -5567,6 +5587,8 @@ import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
 import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
+import FTQCLean.ForMathlib.Combinatorics.PermAvoid
+import FTQCLean.ForMathlib.Combinatorics.PermPacking
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability
