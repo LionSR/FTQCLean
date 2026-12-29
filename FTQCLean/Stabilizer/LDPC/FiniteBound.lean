@@ -24,7 +24,7 @@ namespace WeightedChecks
 
 variable (C : WeightedChecks ι w l)
 
-theorem low_protected (hl : (2 * m + 1) * T ≤ l) : Protected C.g (C.low T) (2 * m + 1) := by
+theorem low_protected {L : ℕ} (hl : L * T ≤ l) : Protected C.g (C.low T) L := by
   intro v hv hw hz
   refine C.detects v (hv.trans (filter_subset _ _)) ?_ hz
   calc
