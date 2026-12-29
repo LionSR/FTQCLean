@@ -5625,6 +5625,7 @@ import FTQCLean.FT.LatticeSurgeryInjection
 import FTQCLean.FT.LatticeSurgerySmoothMergeSplit
 import FTQCLean.FT.LatticeSurgerySmoothSeam
 import FTQCLean.FT.LatticeSurgerySmoothSplit
+import FTQCLean.FT.DistillationCliffordCircuit
 import FTQCLean.FT.MagicM
 import FTQCLean.FT.MagicStateUniversality
 import FTQCLean.FT.MagicStateUniversalityT
