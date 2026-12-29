@@ -942,6 +942,7 @@ import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.AmplitudeMasks
 import FTQCLean.FT.Noise.AmplitudeChoice
+import FTQCLean.FT.Noise.GroupedAmplitude
 import FTQCLean.FT.Noise.SharedBath
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.EventProb
@@ -1414,6 +1415,9 @@ import FTQCLean.Machine.Transport.Program
 import FTQCLean.Machine.Transport.Switch
 import FTQCLean.Machine.Transport.Routing
 import FTQCLean.Machine.Transport.Matching
+import FTQCLean.Machine.Transport.Retrace
+import FTQCLean.Machine.Transport.Echo
+import FTQCLean.Machine.Transport.EchoFrame
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
@@ -1431,6 +1435,13 @@ import FTQCLean.Machine.Transport.CatArray
 import FTQCLean.Machine.Transport.CatAmplitude
 import FTQCLean.Machine.Transport.CatPerturbations
 import FTQCLean.Machine.Transport.CatBath
+import FTQCLean.Machine.Transport.CatBathCircuit
+import FTQCLean.Machine.Transport.CatSpectators
+import FTQCLean.Machine.Transport.CatCells
+import FTQCLean.Machine.Transport.CatTimeline
+import FTQCLean.Machine.Transport.CatBudget
+import FTQCLean.Machine.Transport.CatClock
+import FTQCLean.Machine.Transport.CatSchedule
 import FTQCLean.Machine.Transport.CatInstrument
 import FTQCLean.Machine.Transport.CatMeasurement
 import FTQCLean.Machine.Transport.Extraction

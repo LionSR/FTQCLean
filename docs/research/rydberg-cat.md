@@ -24,6 +24,12 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Cat.Perturbations.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
   proves the coherent bound for a concrete noisy circuit under local
   unitary errors. Its inputs include no global fault-path inequality.
+* [`Cat.Bath.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatBathCircuit.lean)
+  allows a common environment in all gate perturbations, including
+  separate noise before the contacts and after each contact matching.
+* [`Timeline.Plan.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatBudget.lean)
+  covers every cell of the array during gates, moves and waits. The budget
+  is the sum of the local strengths at a decoder tag in one round.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -66,7 +72,7 @@ positive integer $e$. For spacing parameter $u$ choose an integer
 $h\ge t_{\rm move}$ with $6u\,2^{e-1}\le v h^e$.
 For $N>0$ the footprint has at most $72\,4^e N$ points and all atoms
 return to the given layout. With $t=e\lceil\log_{4^e}N\rceil$, the
-implementation has $S(48(t+1)+5)+7$ machine steps and elapsed time $H$
+implementation has at most $S(48(t+1)+5)+7$ machine steps and elapsed time $H$
 satisfying
 
 $$
@@ -377,9 +383,122 @@ slots are allowed.
 There are at most $k=16W$ such perturbations at a spacetime gadget.
 The same reference charge can represent several elementary errors.
 The proof counts individual perturbations in the norm calculation.
-Different rounds can use different unitaries. This concrete instantiation
-uses system-only unitaries. The shared-bath norm theorem above is more
-general and requires a separate check of the faulty response spaces.
+Different rounds can use different unitaries.
+
+The [bath circuit](../../FTQCLean/Machine/Transport/CatBathCircuit.lean)
+keeps the same factory cuts and replaces the aggregate data perturbation
+by a sequence. One joint perturbation for each qubit (including idles)
+is allowed before the first contact and after **each** contact matching.
+Each can touch that qubit, its partner arms and the shared bath.
+There are at most
+
+$$
+  k=\max\{16W,1+c_X+c_Z\}
+$$
+
+elementary locations per gadget. This time count affects the amplitude
+budget even though multiple faults on one data qubit in one round
+require a single charge at the decoder. In the model with these
+locations, the local hypotheses for $U,A_0$ suffice for both the sharper
+quantum memory bound and the destructive readout bound. The last
+perturbation on each data qubit can include a noisy rotation or a
+bath coupling immediately before the ideal basis measurement.
+
+The proof in [CatBath](../../FTQCLean/Machine/Transport/CatBath.lean)
+takes a block of the entire noisy preparation between two bath basis
+states. It belongs to the span of the preparations allowed by the
+marked locations. The same holds for the interleaved contacts. The
+product of the two blocks is summed over the common intermediate
+index, then contracted with the observed ancilla outcome. Norm control
+is proved separately on the joint instrument, before expanding any
+bath indices.
+
+This version leaves data spectators noiseless during preparation and
+omits further perturbations of unused arms or flags during contacts.
+The following version includes these wires.
+
+### A noisy timeline for the checked schedule
+
+[The compiler](../../FTQCLean/Machine/Transport/CatSchedule.lean)
+retains a concrete list of machine operations. `Compiled.checked`
+checks the whole schedule, with the moves back to the starting layout,
+using the standard machine semantics. The [timeline](../../FTQCLean/Machine/Transport/CatTimeline.lean)
+allocates one tick for issuing each operation and one per elapsed unit.
+Its length is exactly the number of operations plus the elapsed duration.
+The ideal unitary action of each operation precedes its noise slots.
+For the dedicated readout interval all the slots, including the
+return journey, precede an ideal measurement in this noise model.
+One must separately justify that convention for the hardware.
+
+At each tick, every [cell](../../FTQCLean/Machine/Transport/CatCells.lean)
+can undergo an ordered interaction with a common finite bath. All
+wires are covered. In preparation, a data cell is one spectator qubit.
+Ancilla cells follow the matching, with idle flags at their reference.
+During contacts a data cell comprises a qubit and all its incident arms.
+The remaining ancillas also have cells. These choices let a two-qubit
+gate fail jointly on both endpoints. They also permit correlated
+perturbations within a larger cell. The hypothesis is an operator-norm
+bound for the **whole** cell interaction against a bath contraction.
+
+Assign each elementary coupling $\ell$ a strength $w_\ell$ and one
+decoder tag $f(\ell)$ in its round. All slots on a given data qubit
+share one tag. A check has one tag per reference and one per output
+comparison. For a budget $\eta$ assume
+
+$$
+  \max_i \sum_{\ell:\,f(\ell)=i} w_\ell \le \eta .
+$$
+
+[`Grouped.expands`](../../FTQCLean/FT/Noise/GroupedAmplitude.lean)
+proves the substitution law at this scale. Subtract the all-ideal
+choice at a tag from the all-actual one by telescoping over its slots.
+Each summand has one normalized difference and every other slot is
+actual or ideal. The coefficients after division by $\eta$ sum to at
+most one, so the substitution is contractive. The ordering for this
+subtraction does not reorder the physical operators. In particular
+interleaved tags can use the same bath. The zero-budget case is included.
+
+[The resulting process](../../FTQCLean/Machine/Transport/CatBudget.lean)
+has **exactly** the same actual branches as the original timeline.
+The bounds for quantum recovery and destructive logical Z readout
+apply with $k=8W$ for seven permutations. Only the number of distinct
+tags at a check enters $k$. All the waiting and repeated faults on a
+tag enter the integrated strength. This is a different tradeoff from
+counting every coupling in $k$ and using a uniform per-coupling norm.
+
+### Separating gates from time
+
+[`Plan.budget`](../../FTQCLean/Machine/Transport/CatClock.lean)
+provides a sufficient local rule. Put zero error allowance on a cell
+with no wires. Such an interaction acts on the bath alone and can use
+its entire bath unitary as the neutral factor. For each nonempty cell
+at tick $j$ allow
+
+$$
+   \gamma + \epsilon\, \mathbf 1_{\{\text{gate moment at }j\}} + a_j ,
+$$
+
+where $a_j\ge0$ can charge distinguished events such as preparation
+or detector errors. The profile can leave room for larger pulse errors
+than errors in a wait. Nonempty cells at a fixed tick have distinct
+tags. With $D$ operations, elapsed duration $H$, and $P$ nonempty gate
+moments before readout the resulting sufficient condition is
+
+$$
+   (D+H)\gamma+P\epsilon+\sum_j a_j\le \eta .
+$$
+
+[The same compiled round](../../FTQCLean/Machine/Transport/CatSchedule.lean)
+satisfies the bounds in the construction section and
+$P\le 26+3c_X+c_Z$, with at most one further readout pulse.
+Indeed each routed CZ matching costs at most one nonempty moment,
+each CNOT matching at most three. There are two other sets of
+Hadamards. The moves themselves are silent. Thus $P$ stays bounded at
+bounded column degree. For fixed hardware parameters, bounded weights
+and degrees, an exposure rate of order $N^{-1/(2e)}$ with small enough
+prefactor suffices alongside a fixed positive pulse allowance. This
+sufficient scaling concerns operator-norm deviations in the timeline
+model. It is not a statement about a measured dephasing probability.
 
 ## Scope and prior work
 
