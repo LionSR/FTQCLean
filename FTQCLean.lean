@@ -912,8 +912,10 @@ import FTQCLean.FT.Noise.RunAvoidance
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Erasure.DisjointPairing
 import FTQCLean.FT.Erasure.Hazard
+import FTQCLean.FT.Erasure.GuardedLoss
 import FTQCLean.FT.Erasure.HazardCoupling
 import FTQCLean.FT.Erasure.PatternRank
+import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
 import FTQCLean.FT.Erasure.PatternMoment
 import FTQCLean.FT.Erasure.ReadMoment
