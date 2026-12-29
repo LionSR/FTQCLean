@@ -3289,6 +3289,8 @@ import FTQCLean.Stabilizer.LDPC.Cost
 import FTQCLean.Stabilizer.LDPC.Shortening
 import FTQCLean.Stabilizer.LDPC.Rounds
 import FTQCLean.Stabilizer.LDPC.FiniteBound
+import FTQCLean.Stabilizer.LDPC.Distance
+import FTQCLean.Stabilizer.LDPC.Rate
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster
