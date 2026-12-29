@@ -258,25 +258,32 @@ theorem Local.prior_le (hl : Local G σ) (hk : E ∪ F = K) (hu : u ∈ cell G �
         Nat.cast_pow, mul_pow]
       ring
 
-theorem Local.cell_le (hl : Local G σ) (hk : E ∪ F = K) (hx : 0 < x)
-    (A : (V → Y) → I → ℂ) (s : S) :
-    (∑ e ∈ cell G σ s K E, prior x e) * score A (prior x) (cell G σ s K F) ≤
-      ((Fintype.card {y : Y // y ≠ 0} : ℝ) * x) ^ #E *
-        (x⁻¹ ^ #F * mass A (cell G σ s K F)) := by
-  rcases (cell G σ s K F).eq_empty_or_nonempty with h | ⟨u, hu⟩
-  · simp [h, score, mass]
-  rw [← sum_mul_score (prior_pos hx) _ (cell G σ s K F), ← mul_assoc, ← mul_assoc]
-  refine mul_le_mul_of_nonneg_right ?_ (score_nonneg (prior_pos hx) _ _)
-  rw [mul_right_comm, inv_pow, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hx _)]
-  exact hl.prior_le hk hu hx
+variable {w : (V → Y) → ℝ} {C : Finset V → Finset V → ℝ}
 
-theorem score_cover (he : σ e = s) (hR : R ⊆ faults e) (hx : 0 < x)
+/-- A comparison of prior masses on two cells of the same fiber, uniformly
+over everything outside the region. The charge may be zero on incompatible
+pairs of supports. -/
+def Exchange (G : SimpleGraph V) [DecidableRel G.Adj] (σ : (V → Y) → S)
+    (w : (V → Y) → ℝ) (C : Finset V → Finset V → ℝ) : Prop :=
+  ∀ ⦃E F K : Finset V⦄ ⦃s : S⦄, E ∪ F = K → (cell G σ s K F).Nonempty →
+    ∑ e ∈ cell G σ s K E, w e ≤ C E F * ∑ e ∈ cell G σ s K F, w e
+
+theorem Exchange.cell_le (h : Exchange G σ w C) (hk : E ∪ F = K) (hw : ∀ e, 0 < w e)
+    (A : (V → Y) → I → ℂ) (s : S) :
+    (∑ e ∈ cell G σ s K E, w e) * score A w (cell G σ s K F) ≤
+      C E F * mass A (cell G σ s K F) := by
+  rcases (cell G σ s K F).eq_empty_or_nonempty with he | hn
+  · simp [he, score, mass]
+  rw [← sum_mul_score hw _ (cell G σ s K F), ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (h hk hn) (score_nonneg hw _ _)
+
+theorem score_cover (he : σ e = s) (hR : R ⊆ faults e) (hw : ∀ e, 0 < w e)
     (A : (V → Y) → I → ℂ) :
-    score A (prior x) (univ.filter fun u => σ u = s) ≤
+    score A w (univ.filter fun u => σ u = s) ≤
       ∑ t ∈ triples G R with e ∈ cell G σ s t.1 t.2.1,
-        score A (prior x) (cell G σ s t.1 t.2.2) := by
+        score A w (cell G σ s t.1 t.2.2) := by
   let B := (triples G R).filter (fun t => e ∈ cell G σ s t.1 t.2.1)
-  refine score_partition A (prior_pos hx) (univ.filter fun u => σ u = s) B
+  refine score_partition A hw (univ.filter fun u => σ u = s) B
     (fun t => cell G σ s t.1 t.2.2)
     (fun t _ u hu => mem_filter.mpr ⟨mem_univ _, (mem_cell.mp hu).1⟩) ?_
   intro u hu
@@ -285,19 +292,19 @@ theorem score_cover (he : σ e = s) (hR : R ⊆ faults e) (hx : 0 < x)
 
 /-- The contribution of one syndrome to a support event, after swapping the
 proposal with the active part of the physical path. -/
-theorem Local.fiber_le (hl : Local G σ) (hx : 0 < x) (A : (V → Y) → I → ℂ)
+theorem Exchange.fiber_le (h : Exchange G σ w C) (hw : ∀ e, 0 < w e)
+    (A : (V → Y) → I → ℂ)
     (R : Finset V) (s : S) :
-    ∑ e with σ e = s ∧ R ⊆ faults e, law σ A (prior x) e ≤
-      ∑ t ∈ triples G R, ((Fintype.card {y : Y // y ≠ 0} : ℝ) * x) ^ #t.2.1 *
-        (x⁻¹ ^ #t.2.2 * mass A (cell G σ s t.1 t.2.2)) := by
+    ∑ e with σ e = s ∧ R ⊆ faults e, law σ A w e ≤
+      ∑ t ∈ triples G R, C t.2.1 t.2.2 * mass A (cell G σ s t.1 t.2.2) := by
   let D := univ.filter fun e => σ e = s ∧ R ⊆ faults e
-  let c := fun t : Triple V => score A (prior x) (cell G σ s t.1 t.2.2)
+  let c := fun t : Triple V => score A w (cell G σ s t.1 t.2.2)
   calc
-    _ ≤ ∑ e ∈ D, ∑ t ∈ triples G R with e ∈ cell G σ s t.1 t.2.1, prior x e * c t := by
+    _ ≤ ∑ e ∈ D, ∑ t ∈ triples G R with e ∈ cell G σ s t.1 t.2.1, w e * c t := by
       refine sum_le_sum fun e he => ?_
       obtain ⟨hs, hR⟩ := (mem_filter.mp he).2
       rw [law, hs, ← mul_sum]
-      exact mul_le_mul_of_nonneg_left (score_cover (G := G) hs hR hx A) (prior_pos hx e).le
+      exact mul_le_mul_of_nonneg_left (score_cover (G := G) hs hR hw A) (hw e).le
     _ ≤ _ := by
       conv_lhs => enter [2, e]; rw [sum_filter]
       rw [sum_comm]
@@ -305,11 +312,130 @@ theorem Local.fiber_le (hl : Local G σ) (hx : 0 < x) (A : (V → Y) → I → �
       obtain ⟨K, E, F⟩ := t
       obtain ⟨-, -, hk⟩ := mem_triples.mp ht
       rw [← sum_filter, ← sum_mul]
-      refine le_trans ?_ (hl.cell_le hk hx A s)
+      refine le_trans ?_ (h.cell_le hk hw A s)
       exact mul_le_mul_of_nonneg_right
         (sum_le_sum_of_subset_of_nonneg (fun _ h => (mem_filter.mp h).2)
-          (fun e _ _ => (prior_pos hx e).le))
-        (score_nonneg (prior_pos hx) _ _)
+          (fun e _ _ => (hw e).le))
+        (score_nonneg hw _ _)
+
+theorem Local.product_exchange (hl : Local G σ) (hx : 0 < x) :
+    Exchange G σ (prior x) (fun E F =>
+      ((Fintype.card {y : Y // y ≠ 0} : ℝ) * x) ^ #E * x⁻¹ ^ #F) := by
+  rintro E F K s hk ⟨u, hu⟩
+  dsimp only
+  rw [mul_right_comm, inv_pow, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hx _)]
+  exact hl.prior_le hk hu hx
+
+/-- Labels with the same outcome and support. -/
+def classOf (σ : (V → Y) → S) (e : V → Y) : Finset (V → Y) :=
+  univ.filter fun u => σ u = σ e ∧ faults u = faults e
+
+theorem classOf_nonempty (σ : (V → Y) → S) (e : V → Y) :
+    (classOf σ e).Nonempty := ⟨e, by simp [classOf]⟩
+
+/-- Split the weight equally among labels of the same support in each
+outcome fiber. This prior gives a dimension-independent exchange bound. -/
+noncomputable def supportPrior (σ : (V → Y) → S) (x : ℝ) (e : V → Y) : ℝ :=
+  prior x e / #(classOf σ e)
+
+theorem supportPrior_pos (σ : (V → Y) → S) (hx : 0 < x) (e : V → Y) :
+    0 < supportPrior σ x e :=
+  div_pos (prior_pos hx _) (Nat.cast_pos.mpr (card_pos.mpr (classOf_nonempty σ e)))
+
+theorem sum_classOf (σ : (V → Y) → S) (x : ℝ) (e : V → Y) :
+    ∑ u ∈ classOf σ e, supportPrior σ x u = x ^ #(faults e) := by
+  have he : (#(classOf σ e) : ℝ) ≠ 0 :=
+    (Nat.cast_pos.mpr (card_pos.mpr (classOf_nonempty σ e))).ne'
+  calc
+    _ = ∑ _u ∈ classOf σ e, x ^ #(faults e) / (#(classOf σ e) : ℝ) := by
+      refine sum_congr rfl fun u hu => ?_
+      obtain ⟨hs, hf⟩ := (mem_filter.mp hu).2
+      simp only [supportPrior, prior, classOf, hs, hf]
+    _ = _ := by rw [sum_const, nsmul_eq_mul, mul_div_cancel₀ _ he]
+
+theorem cell_class (he : e ∈ cell G σ s K E) :
+    ((cell G σ s K E).filter fun u => faults u \ K = faults e \ K) = classOf σ e := by
+  obtain ⟨hs, hf, hd⟩ := mem_cell.mp he
+  ext u
+  simp only [mem_filter, mem_cell, classOf, mem_univ, true_and]
+  constructor
+  · rintro ⟨⟨hs', hf', -⟩, he'⟩
+    exact ⟨hs'.trans hs.symm, by
+      calc
+        _ = faults u \ K ∪ faults u ∩ K := (sdiff_union_inter _ _).symm
+        _ = faults e := by rw [he', hf', ← hf, sdiff_union_inter]⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨⟨ha.trans hs, hb ▸ hf, hb ▸ hd⟩, by rw [hb]⟩
+
+/-- Summing over a cell counts each admissible exterior support just once. -/
+theorem sum_supportPrior (G : SimpleGraph V) [DecidableRel G.Adj] (σ : (V → Y) → S)
+    (x : ℝ) (s : S) (K E : Finset V) :
+    ∑ e ∈ cell G σ s K E, supportPrior σ x e =
+      (∑ T ∈ (cell G σ s K E).image (fun e => faults e \ K), x ^ #T) * x ^ #E := by
+  rw [sum_mul]
+  symm
+  refine sum_image' _ fun e he => ?_
+  rw [cell_class he, sum_classOf, ← pow_add, ← (mem_cell.mp he).2.1,
+    card_sdiff_add_card_inter]
+
+/-- The exchange costs only the ratio of support weights, independent of
+the number of Pauli labels acting on a location. -/
+theorem Local.support_exchange (hl : Local G σ) (hx : 0 < x) :
+    Exchange G σ (supportPrior σ x) (fun E F => x ^ #E / x ^ #F) := by
+  rintro E F K s hk ⟨u, hu⟩
+  have hsub : (cell G σ s K E).image (fun e => faults e \ K) ⊆
+      (cell G σ s K F).image (fun e => faults e \ K) := by
+    intro Q hQ
+    obtain ⟨e, he, rfl⟩ := mem_image.mp hQ
+    exact mem_image.mpr ⟨_, hl.splice_mem he hu hk, (faults_splice K u e).2⟩
+  rw [sum_supportPrior, sum_supportPrior]
+  refine (mul_le_mul_of_nonneg_right
+    (sum_le_sum_of_subset_of_nonneg hsub (f := fun T => x ^ #T)
+      (fun _ _ _ => pow_nonneg hx.le _)) (pow_nonneg hx.le #E)).trans_eq ?_
+  field_simp
+
+/-- A trajectory may reveal part of the support in addition to the measured
+syndrome. The synthetic proposal must respect those marks. -/
+def marked (σ : (V → Y) → S) (Z : Finset V) (u : V → Y) := (σ u, faults u ∩ Z)
+
+omit [Fintype Y] [DecidableEq S] [DecidableRel G.Adj] in
+theorem Local.marked (hl : Local G σ) (Z : Finset V) :
+    Local G (Gibbs.marked σ Z) := by
+  intro e u he K hK
+  obtain ⟨hs, hz⟩ := Prod.mk.inj he
+  refine Prod.ext (hl _ _ hs _ hK) ?_
+  change faults (splice K u e) ∩ Z = faults e ∩ Z
+  have hf (a : V → Y) (i : V) : i ∈ faults a ↔ a i ≠ 0 := by simp [faults]
+  ext v
+  by_cases hv : v ∈ K
+  · simpa only [mem_inter, hf, splice, hv, ite_true] using
+      (Finset.ext_iff.mp hz v).symm
+  · simp only [mem_inter, hf, splice, hv, ite_false]
+
+theorem marked_disjoint {Z T : Finset V}
+    (he : e ∈ cell G (Gibbs.marked σ Z) (s, T) K E)
+    (hu : u ∈ cell G (Gibbs.marked σ Z) (s, T) K F) : Disjoint Z (F \ E) := by
+  obtain ⟨he₁, he₂, -⟩ := mem_cell.mp he
+  obtain ⟨hu₁, hu₂, -⟩ := mem_cell.mp hu
+  have hz : faults u ∩ Z = faults e ∩ Z := congrArg Prod.snd (hu₁.trans he₁.symm)
+  rw [← he₂, ← hu₂]
+  refine disjoint_left.mpr fun v hv h => ?_
+  obtain ⟨hu', hn⟩ := mem_sdiff.mp h
+  obtain ⟨hu'', hk⟩ := mem_inter.mp hu'
+  exact hn (mem_inter.mpr ⟨(mem_inter.mp (show v ∈ faults e ∩ Z by
+    rw [← hz]; exact mem_inter.mpr ⟨hu'', hv⟩)).1, hk⟩)
+
+theorem Local.marked_exchange (hl : Local G σ) (hx : 0 < x) (Z : Finset V) :
+    Exchange G (Gibbs.marked σ Z) (supportPrior (Gibbs.marked σ Z) x)
+      (fun E F => if Disjoint Z (F \ E) then x ^ #E / x ^ #F else 0) := by
+  rintro E F K ⟨s, T⟩ hk ⟨u, hu⟩
+  dsimp only
+  by_cases h : Disjoint Z (F \ E)
+  · rw [ite_eq_left h]
+    exact (hl.marked Z).support_exchange hx hk ⟨u, hu⟩
+  · have he : cell G (Gibbs.marked σ Z) (s, T) K E = ∅ :=
+      eq_empty_iff_forall_notMem.mpr fun _ he => h (marked_disjoint he hu)
+    rw [he, sum_empty, ite_eq_right h, zero_mul]
 
 omit [Fintype V] in
 /-- A weighted subset sum with mandatory sites. -/
@@ -339,61 +465,95 @@ theorem sum_mandatory (h : R ⊆ K) (a b : ℝ) :
       · rw [← prod_const]
         exact prod_congr rfl fun v hv => by simp [g, (mem_sdiff.mp hv).2]
 
-/-- Sum the two colors of a covered region. A root must be in `E`. At every other
-site at least one of `E,F` must be present. -/
-theorem sum_colors (h : R ⊆ K) (a b : ℝ) :
+/-- Activity for the three possibilities on a site of a covered region.
+In particular, a shared site need not pay the product of the two prices. -/
+noncomputable def activity (a b d : ℝ) (E F : Finset V) : ℝ :=
+  a ^ #(E \ F) * b ^ #(F \ E) * d ^ #(E ∩ F)
+
+omit [Fintype V] in
+theorem activity_product (a b : ℝ) (E F : Finset V) :
+    activity a b (a * b) E F = a ^ #E * b ^ #F := by
+  unfold activity
+  rw [mul_pow, mul_mul_mul_comm, ← pow_add, card_sdiff_add_card_inter,
+    inter_comm E F, ← pow_add, card_sdiff_add_card_inter]
+
+/-- Sum over physical supports at fixed proposal support. -/
+theorem sum_physical (hE : E ⊆ K) (a b d : ℝ) :
+    ∑ F with E ∪ F = K, activity a b d E F = (a + d) ^ #E * b ^ #(K \ E) := by
+  have he : (a + d) ^ #E = ∑ T ∈ E.powerset, d ^ #T * a ^ #(E \ T) := by
+    simpa only [prod_const, add_comm d a] using prod_add (fun _ => d) (fun _ => a) E
+  rw [he, sum_mul]
+  refine sum_bij' (fun F _ => E ∩ F) (fun T _ => K \ E ∪ T)
+    (fun _ _ => mem_powerset.mpr inter_subset_left) ?_ ?_ ?_ ?_
+  · intro T hT
+    have ht := mem_powerset.mp hT
+    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+    ext v
+    simp only [mem_union, mem_sdiff]
+    exact ⟨fun h => h.elim (@hE v) (fun h' => h'.elim And.left fun a => hE (ht a)),
+      fun hv => or_iff_not_imp_left.mpr fun hn => .inl ⟨hv, hn⟩⟩
+  · intro F hF
+    rw [← (mem_filter.mp hF).2]
+    ext v
+    simp only [mem_union, mem_inter, mem_sdiff]
+    tauto
+  · intro T hT
+    ext v
+    simp only [mem_inter, mem_union, mem_sdiff]
+    have ht : v ∈ T → v ∈ E := fun h => mem_powerset.mp hT h
+    tauto
+  · intro F hF
+    have hs : K \ E = F \ E := by
+      rw [← (mem_filter.mp hF).2]
+      ext v
+      simp only [mem_sdiff, mem_union]
+      tauto
+    have ht : E \ (E ∩ F) = E \ F := by
+      ext v
+      simp only [mem_sdiff, mem_inter]
+      tauto
+    rw [activity, hs, ht]
+    ring
+
+/-- A root must belong to the proposal. At every other site one or both
+supports must be present. -/
+theorem sum_colors (h : R ⊆ K) (a b d : ℝ) :
     ∑ E : Finset V, ∑ F : Finset V,
-      (if R ⊆ E ∧ E ∪ F = K then a ^ #E * b ^ #F else 0) =
-        (a * (b + 1)) ^ #R * (a * (b + 1) + b) ^ #(K \ R) := by
-  rw [← sum_mandatory h (a * (b + 1)) b]
+      (if R ⊆ E ∧ E ∪ F = K then activity a b d E F else 0) =
+        (a + d) ^ #R * (a + d + b) ^ #(K \ R) := by
+  rw [← sum_mandatory h (a + d) b]
   have he : (K.powerset.filter (R ⊆ ·)) = univ.filter (fun E => E ⊆ K ∧ R ⊆ E) := by
     ext E
     simp
   rw [he, sum_filter]
   refine sum_congr rfl fun E _ => ?_
   by_cases hE : E ⊆ K ∧ R ⊆ E
-  · have hF : (univ.filter (fun F => R ⊆ E ∧ E ∪ F = K)) =
-        K.powerset.filter (K \ E ⊆ ·) := by
-      ext F
-      simp only [mem_filter, mem_univ, true_and, hE.2, mem_powerset]
-      constructor
-      · rintro rfl
-        exact ⟨subset_union_right, fun _ hv =>
-          (mem_union.mp (mem_sdiff.mp hv).1).resolve_left (mem_sdiff.mp hv).2⟩
-      · rintro ⟨hf, hd⟩
-        exact Subset.antisymm (union_subset hE.1 hf) fun v hv => by
-          by_cases he' : v ∈ E
-          · exact mem_union_left _ he'
-          · exact mem_union_right _ (hd (mem_sdiff.mpr ⟨hv, he'⟩))
-    rw [ite_eq_left hE, ← sum_filter, hF, ← mul_sum]
-    have hf := sum_mandatory (show K \ E ⊆ K from sdiff_subset) b 1
-    simp only [one_pow, mul_one, Finset.sdiff_sdiff_eq_self hE.1] at hf
-    rw [hf, mul_pow]
-    ring
+  · rw [ite_eq_left hE, ← sum_physical hE.1, sum_filter]
+    simp only [hE.2, true_and]
   · rw [ite_eq_right hE]
     refine sum_eq_zero fun F _ => ite_eq_right fun h' => hE ⟨?_, h'.1⟩
     rw [← h'.2]
     exact subset_union_left
 
 open scoped Classical in
-theorem sum_triples (G : SimpleGraph V) (R : Finset V) (a b : ℝ) :
-    ∑ t ∈ triples G R, a ^ #t.2.1 * b ^ #t.2.2 =
+theorem sum_triples (G : SimpleGraph V) (R : Finset V) (a b d : ℝ) :
+    ∑ t ∈ triples G R, activity a b d t.2.1 t.2.2 =
       ∑ K with G.IsClusterCover R K,
-        (a * (b + 1)) ^ #R * (a * (b + 1) + b) ^ #(K \ R) := by
+        (a + d) ^ #R * (a + d + b) ^ #(K \ R) := by
   simp only [triples, Triple, sum_filter, Fintype.sum_prod_type]
   refine sum_congr rfl fun K _ => ?_
   by_cases h : G.IsClusterCover R K
   · simp only [h, true_and, ite_true]
-    exact sum_colors h.subset _ _
+    exact sum_colors h.subset _ _ _
   · simp [h]
 
-variable {Δ : ℕ} {p q a b α : ℝ}
+variable {Δ : ℕ} {p q a b d α : ℝ}
 
-theorem sum_triples_le (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ)
-    (hp : 0 < p) (hp' : p ≤ 1) (hq : 0 ≤ q) (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (h : a * (b + 1) + b ≤ p * (1 - p) ^ Δ)
-    (hr : a * (b + 1) ≤ q * (1 - p) ^ Δ) (R : Finset V) :
-    ∑ t ∈ triples G R, a ^ #t.2.1 * b ^ #t.2.2 ≤ q ^ #R := by
+theorem sum_activity_le (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ)
+    (hp : 0 < p) (hp' : p ≤ 1) (hq : 0 ≤ q) (ha : 0 ≤ a) (hb : 0 ≤ b) (hd : 0 ≤ d)
+    (h : a + d + b ≤ p * (1 - p) ^ Δ)
+    (hr : a + d ≤ q * (1 - p) ^ Δ) (R : Finset V) :
+    ∑ t ∈ triples G R, activity a b d t.2.1 t.2.2 ≤ q ^ #R := by
   classical
   let c := p * (1 - p) ^ Δ
   have hc : 0 ≤ c := mul_nonneg hp.le (pow_nonneg (sub_nonneg.mpr hp') _)
@@ -405,19 +565,43 @@ theorem sum_triples_le (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ)
   rw [mul_sum]
   refine sum_le_sum fun K hk => ?_
   have hs := (mem_filter.mp hk).2.subset
-  have hz : a * (b + 1) * p ≤ q * c := by
+  have hz : (a + d) * p ≤ q * c := by
     unfold c
     exact (mul_le_mul_of_nonneg_right hr hp.le).trans_eq (by ring)
   calc
-    _ = (a * (b + 1) * p) ^ #R * (a * (b + 1) + b) ^ #(K \ R) := by
-      rw [mul_pow (a * (b + 1)) p]; ring
+    _ = ((a + d) * p) ^ #R * ((a + d) + b) ^ #(K \ R) := by
+      rw [mul_pow ((a + d)) p]; ring
     _ ≤ (q * c) ^ #R * c ^ #(K \ R) :=
       mul_le_mul (pow_le_pow_left₀ (by positivity) hz _)
         (pow_le_pow_left₀ (by positivity) h _) (by positivity) (by positivity)
     _ = _ := by
       rw [mul_pow, mul_assoc, ← pow_add, Nat.add_comm, card_sdiff_add_card_eq_card hs]
 
+theorem sum_triples_le (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ)
+    (hp : 0 < p) (hp' : p ≤ 1) (hq : 0 ≤ q) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : a * (b + 1) + b ≤ p * (1 - p) ^ Δ)
+    (hr : a * (b + 1) ≤ q * (1 - p) ^ Δ) (R : Finset V) :
+    ∑ t ∈ triples G R, a ^ #t.2.1 * b ^ #t.2.2 ≤ q ^ #R := by
+  have hh : a + a * b = a * (b + 1) := by ring
+  simp only [← activity_product]
+  exact sum_activity_le hΔ hp hp' hq ha hb (mul_nonneg ha hb)
+    (by rw [hh]; exact h) (by rw [hh]; exact hr) R
+
 variable [Fintype S]
+
+/-- A generic support estimate from the cellwise comparison of priors. -/
+theorem Exchange.support_le (h : Exchange G σ w C) (hw : ∀ e, 0 < w e)
+    (A : (V → Y) → I → ℂ) (R : Finset V) :
+    ∑ e with R ⊆ faults e, law σ A w e ≤
+      ∑ t ∈ triples G R, C t.2.1 t.2.2 * ∑ s, mass A (cell G σ s t.1 t.2.2) := by
+  rw [← sum_fiberwise _ σ]
+  simp only [mul_sum]
+  rw [sum_comm (s := triples G R)]
+  refine sum_le_sum fun s _ => ?_
+  have he : ((univ.filter fun e => R ⊆ faults e).filter fun e => σ e = s) =
+      univ.filter (fun e => σ e = s ∧ R ⊆ faults e) := by ext; simp [and_comm]
+  rw [he]
+  exact h.fiber_le hw A R s
 
 /-- **Randomized support transfer.** Conditional on the actual syndrome, the
 product prior with weight `x` per nonzero label yields a locally stochastic
@@ -434,22 +618,16 @@ theorem Local.stochastic (hl : Local G σ) (hΔ : ∀ v, #(G.neighborFinset v) �
   intro R
   let c := (Fintype.card {y : Y // y ≠ 0} : ℝ) * x
   have hc : 0 ≤ c := by unfold c; positivity
-  rw [← sum_fiberwise _ σ]
   calc
-    _ ≤ ∑ s, ∑ t ∈ triples G R, c ^ #t.2.1 *
-        (x⁻¹ ^ #t.2.2 * mass A (cell G σ s t.1 t.2.2)) := by
-      refine sum_le_sum fun s _ => ?_
-      have he : ((univ.filter fun e => R ⊆ faults e).filter fun e => σ e = s) =
-          univ.filter (fun e => σ e = s ∧ R ⊆ faults e) := by ext; simp [and_comm]
-      rw [he]
-      exact hl.fiber_le hx A R s
+    _ ≤ ∑ t ∈ triples G R, c ^ #t.2.1 *
+        (x⁻¹ ^ #t.2.2 * ∑ s, mass A (cell G σ s t.1 t.2.2)) := by
+      simpa only [c, mul_assoc] using
+        (hl.product_exchange hx).support_le (prior_pos hx) A R
     _ ≤ ∑ t ∈ triples G R, c ^ #t.2.1 * (α / x) ^ #t.2.2 := by
-      rw [sum_comm]
       refine sum_le_sum fun t ht => ?_
       obtain ⟨K, E, F⟩ := t
       obtain ⟨-, -, hk⟩ := mem_triples.mp ht
       have hf : F ⊆ K := hk ▸ subset_union_right
-      simp only [← mul_sum]
       refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hc _)
       rw [div_eq_mul_inv, mul_pow, mul_comm (α ^ #F)]
       exact mul_le_mul_of_nonneg_left (hen K F hf) (by positivity)
@@ -496,6 +674,153 @@ theorem Local.target (hl : Local G σ) (hΔ : ∀ v, #(G.neighborFinset v) ≤ �
   refine hl.stochastic hΔ A hα hen hx hp (by linarith) hq.le ?_ ?_
   · linarith [mul_le_mul_of_nonneg_left hc hp.le]
   · linarith [mul_le_mul_of_nonneg_left hc hq.le]
+
+section Trajectories
+
+variable {J : Type} [Fintype J] {Z : J → Finset V} {A : J → (V → Y) → I → ℂ}
+
+/-- Freeze all marked sites in each Kraus trajectory before resampling the
+support. Only the marginal over the unobserved trajectories is reported. -/
+noncomputable def mixture (σ : (V → Y) → S) (Z : J → Finset V) (x : ℝ)
+    (A : J → (V → Y) → I → ℂ) (u : V → Y) : ℝ :=
+  ∑ j, law (marked σ (Z j)) (A j) (supportPrior (marked σ (Z j)) x) u
+
+omit [Fintype S] in
+theorem mixture_nonneg (σ : (V → Y) → S) (Z : J → Finset V) (hx : 0 < x)
+    (A : J → (V → Y) → I → ℂ) (u : V → Y) : 0 ≤ mixture σ Z x A u :=
+  sum_nonneg fun _ _ => law_nonneg (supportPrior_pos _ hx) _ _ _
+
+/-- All marked sites must be active on physical paths of nonzero amplitude.
+Consequently measuring the marks does not remove interference. -/
+def Frozen (Z : J → Finset V) (A : J → (V → Y) → I → ℂ) : Prop :=
+  ∀ j u, A j u ≠ 0 → Z j ⊆ faults u
+
+omit [Fintype J] [Fintype Y] in
+theorem Frozen.split (hz : Frozen Z A) (j : J) (D : Finset (V → Y)) :
+    ∑ T : Finset V, mass (A j) (D.filter fun u => faults u ∩ Z j = T) =
+      mass (A j) D := by
+  have ha (u) (h : faults u ∩ Z j ≠ Z j) : A j u = 0 :=
+    by_contra fun h' => h (inter_eq_right.mpr (hz j u h'))
+  rw [sum_eq_single_of_mem (Z j) (mem_univ _)]
+  · refine sum_congr rfl fun i _ => ?_
+    have h := sum_subset (filter_subset (fun u => faults u ∩ Z j = Z j) D)
+      (f := fun u => A j u i) fun u hu hn =>
+        congrFun (ha u fun he => hn (mem_filter.mpr ⟨hu, he⟩)) i
+    rw [h]
+  · intro T _ ht
+    have h (i : I) :
+        ∑ u ∈ D with faults u ∩ Z j = T, A j u i = 0 :=
+      sum_eq_zero fun u hu => congrFun (ha u ((mem_filter.mp hu).2.trans_ne ht)) i
+    simp [mass, h]
+
+omit [Fintype S] in
+theorem Frozen.pushforward (hz : Frozen Z A) (σ : (V → Y) → S) (hx : 0 < x) (s : S) :
+    ∑ u with σ u = s, mixture σ Z x A u =
+      ∑ j, mass (A j) (univ.filter fun u => σ u = s) := by
+  unfold mixture
+  rw [sum_comm]
+  refine sum_congr rfl fun j _ => ?_
+  rw [← sum_fiberwise _ (fun u => faults u ∩ Z j), ← hz.split j]
+  refine sum_congr rfl fun T _ => ?_
+  have h : ((univ.filter fun u => σ u = s).filter fun u => faults u ∩ Z j = T) =
+      univ.filter fun u => marked σ (Z j) u = (s, T) := by
+    ext u
+    simp [marked]
+  rw [h, sum_law (supportPrior_pos _ hx)]
+
+omit [Fintype J] in
+theorem Frozen.cell (hz : Frozen Z A) (j : J) (G : SimpleGraph V) [DecidableRel G.Adj]
+    (σ : (V → Y) → S) (K F : Finset V) :
+    ∑ p, mass (A j) (Gibbs.cell G (marked σ (Z j)) p K F) =
+      ∑ s, mass (A j) (Gibbs.cell G σ s K F) := by
+  rw [Fintype.sum_prod_type]
+  refine sum_congr rfl fun s _ => ?_
+  rw [← hz.split j (Gibbs.cell G σ s K F)]
+  refine sum_congr rfl fun T _ => congrArg (mass (A j)) ?_
+  ext u
+  simp only [mem_filter, mem_cell, marked, Prod.mk.injEq]
+  tauto
+
+theorem Frozen.mixture_le (hz : Frozen Z A) (hl : Local G σ) (hx : 0 < x)
+    (R : Finset V) :
+    ∑ u with R ⊆ faults u, mixture σ Z x A u ≤
+      ∑ t ∈ triples G R, (x ^ #t.2.1 / x ^ #t.2.2) *
+        ∑ j with Disjoint (Z j) (t.2.2 \ t.2.1),
+          ∑ s, mass (A j) (Gibbs.cell G σ s t.1 t.2.2) := by
+  unfold mixture
+  rw [sum_comm]
+  simp only [mul_sum, sum_filter, mul_ite, mul_zero]
+  rw [sum_comm (s := triples G R)]
+  refine sum_le_sum fun j _ => ?_
+  have hu := (hl.marked_exchange hx (Z j)).support_le (supportPrior_pos _ hx) (A j) R
+  simp only [sum_filter, hz.cell, ite_mul, zero_mul] at hu
+  simpa only [← mul_sum] using hu
+
+variable {ε : ℝ}
+
+/-- On a selected set `L` of active locations we exclude any marks. Prices
+`α` and `ε` are for unmarked and unrestricted *energies*, respectively. -/
+def Energy (G : SimpleGraph V) [DecidableRel G.Adj] (σ : (V → Y) → S)
+    (Z : J → Finset V) (A : J → (V → Y) → I → ℂ) (α ε : ℝ) : Prop :=
+  ∀ K F L : Finset V, F ⊆ K → L ⊆ F →
+    ∑ j with Disjoint (Z j) L, ∑ s, mass (A j) (cell G σ s K F) ≤ α ^ #L * ε ^ #(F \ L)
+
+omit [Fintype V] in
+theorem activity_eq (E F : Finset V) (hx : 0 < x) (α ε : ℝ) :
+    x ^ #E / x ^ #F * (α ^ #(F \ E) * ε ^ #(F \ (F \ E))) =
+      activity x (α / x) ε E F := by
+  have hi : F \ (F \ E) = E ∩ F := by
+    ext v
+    simp only [mem_sdiff, mem_inter]
+    tauto
+  unfold activity
+  rw [hi, ← card_sdiff_add_card_inter E F, ← card_sdiff_add_card_inter F E,
+    inter_comm F E, pow_add, pow_add, div_pow]
+  field_simp
+
+/-- **Dimension-free support transfer for marked trajectories.** A site in
+both paths pays its total energy price. A physical site outside the proposal
+pays only for its unmarked part, with a penalty `1/x`. -/
+theorem Frozen.stochastic (hz : Frozen Z A) (hl : Local G σ)
+    (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ) (hen : Energy G σ Z A α ε)
+    (hα : 0 ≤ α) (hε : 0 ≤ ε) (hx : 0 < x) (hp : 0 < p) (hp' : p ≤ 1) (hq : 0 ≤ q)
+    (h : x + ε + α / x ≤ p * (1 - p) ^ Δ) (hr : x + ε ≤ q * (1 - p) ^ Δ) :
+    SmallSetFlip.IsLocalStochasticSet (mixture σ Z x A) faults q := by
+  intro R
+  refine (hz.mixture_le hl hx R).trans (le_trans ?_
+    (sum_activity_le hΔ hp hp' hq hx.le (div_nonneg hα hx.le) hε h hr R))
+  refine sum_le_sum fun t ht => ?_
+  obtain ⟨K, E, F⟩ := t
+  obtain ⟨-, -, hk⟩ := mem_triples.mp ht
+  have hf : F ⊆ K := hk ▸ subset_union_right
+  exact (mul_le_mul_of_nonneg_left (hen K F (F \ E) hf sdiff_subset)
+    (show 0 ≤ x ^ #E / x ^ #F by positivity)).trans_eq (activity_eq _ _ hx _ _)
+
+/-- Explicit target rate. The total energy is charged at constant cost.
+Only the energy of the unmarked branch needs an inverse degree factor. -/
+theorem Frozen.target (hz : Frozen Z A) (hl : Local G σ)
+    (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ) (hen : Energy G σ Z A α ε)
+    (hα : 0 ≤ α) (hε : 0 ≤ ε) (hq : 0 < q) (hq' : 4 * (Δ + 1 : ℝ) * q ≤ 1)
+    (he : 4 * ε ≤ q) (ha : 32 * (Δ + 1 : ℝ) * α ≤ q) :
+    SmallSetFlip.IsLocalStochasticSet (mixture σ Z (q / 4) A) faults q := by
+  let p := (2 * (Δ + 1 : ℝ))⁻¹
+  have hp : 0 < p := by unfold p; positivity
+  have hp' : p ≤ 1 / 2 := by
+    unfold p
+    field_simp
+    linarith [Nat.cast_nonneg (α := ℝ) Δ]
+  have hq₀ : q ≤ p / 2 := by unfold p; field_simp; linarith
+  have hb : α / (q / 4) ≤ p / 4 := by unfold p; field_simp; linarith
+  have hc : 1 / 2 ≤ (1 - p) ^ Δ := by
+    have hi : (2 * (Δ + 1 : ℝ)) * p = 1 := mul_inv_cancel₀ (by positivity)
+    have h := one_add_mul_le_pow (show -2 ≤ -p by linarith) Δ
+    rw [← sub_eq_add_neg] at h
+    linarith
+  refine hz.stochastic hl hΔ hen hα hε (by positivity) hp (by linarith) hq.le ?_ ?_
+  · linarith [mul_le_mul_of_nonneg_left hc hp.le]
+  · linarith [mul_le_mul_of_nonneg_left hc hq.le]
+
+end Trajectories
 
 section Physical
 
