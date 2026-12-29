@@ -928,6 +928,7 @@ import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Location.FaultExpansion
 import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Noise.Amplitude
+import FTQCLean.FT.Noise.AmplitudeMasks
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Exclusive
