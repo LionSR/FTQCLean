@@ -39,6 +39,37 @@ graph balls. A circuit of $D$ layers with disjoint supports per layer is one ins
 The operators are on the entire register with the identity on untouched qubits.
 The joint channel is their composition, with a separate environment for each location.
 
+### Syndrome law for runtime analysis
+
+The model with the best uniform dependence on degree and incidence here is
+`SyndromeTransfer.LocalChannel.MixedNoise.models`. Let $\delta$ bound the
+half-diamond distance to the identity at every gate and let $\epsilon$ bound
+the worst-input entanglement infidelity. For $D,r\ge1$ and $0<q\le1$, put
+$$
+ \alpha=\min\{\epsilon,(2\delta+\epsilon)^2/(1-\epsilon)\}.
+$$
+An **exact locally stochastic Pauli model** of the measured syndrome at
+site rate $q$ exists whenever
+$$
+ \max\{4D\epsilon,\;32r(\Delta+1)D^2\alpha\}
+     \le q^r\le \frac{1}{4r(\Delta+1)}.
+$$
+The inequalities imply $\epsilon<1$. For weak noise at fixed $r$, the two
+terms have the distinct scales $D\epsilon$ and $D^2(\Delta+1)\delta^2$.
+An arbitrary decoder can run on the physical syndrome. There is no extra
+sampling step or need for access to the noise environment. The synthetic
+model is a probability witness and can use different representatives of
+one syndrome. Its rate need not hold for the deterministic correction itself.
+
+The proof uses the [environment split](#an-exact-kraus-split-with-separate-energy-bounds),
+[resampling](#resampling-supports-with-marks) and
+[projection to qubits](#from-faulty-locations-to-covered-qubits) below.
+The separate [mixed recovery estimate](#a-single-budget-for-coherent-and-stochastic-noise)
+bounds the actual corrected channel and the support of a particular
+minimum-weight correction, with stronger hypotheses.
+
+### Starting point for deterministic correction
+
 Choose $0<u<1$, $a>0$, $0\le z\le1$, and write
 
 $$
@@ -323,6 +354,32 @@ the whole footprint has probability $Dp$, so this criterion is sharp.
 For equal degree bounds $V$ in both directions, $p\le s^V$ gives rate
 $2s$ since $V\le 2^V$. This improves the earlier $2^V s$ neighborhood
 bound in the library, which remains available as a corollary.
+
+### Combining the three bounds
+
+The graph of locations joins two gates touched by the same check.
+A closed neighborhood has size at most $r(\Delta+1)D$, by taking the
+closed qubit neighborhoods of a single footprint, then all incident
+locations. An empty footprint gives an isolated vertex. Since a given
+check meets at most one component of the active union, exchanging that
+component of two paths with the same syndrome preserves the syndrome.
+
+Expand each split channel as a scalar plus supported Pauli terms.
+Every occurrence of $J_j$ must carry a non-scalar **label** because its
+scalar coefficient is set to zero. The full supported Pauli set, including
+the identity, remains available in this part. Mark exactly these locations.
+At a site of $L$ in the resampling bound, only residuals of $G_j$ are
+allowed. Sum the adjoint squares there at cost $\alpha$. At the other
+active locations use both branches at cost $\epsilon$. An inactive
+constrained gate costs $f\le1$. Unrestricted locations use the entire
+trace-preserving map. Induction over the ordered product, followed by
+summing the syndrome instrument, gives `MarkedExpansion.energy`.
+
+Apply the resampling bound with location rate $t=q^r/D$ and
+$g+1=r(\Delta+1)D$. Its three constraints on $t,\epsilon,\alpha$ give
+the displayed conditions of `MixedNoise.models`. Projecting back to
+qubits costs only $Dt=q^r$. Equality of the physical readout follows
+from `syndromeLaw_congr`, which treats arbitrary finite references.
 
 ## When many errors have the same syndrome
 
@@ -616,9 +673,11 @@ Two distinct routes are available. Both use results of the paper outside Lean.
   $1/[8(e\Delta)^7]$ for the paper's bounds $w,b\ge2$. Theorems 1 and 3 of Zhao,
   Yuan and Liu apply verbatim to the representative distribution. In particular, expected
   sequential work is $O(n)$ and expected parallel time is $O(\log n)$. For the stated
-  runtime tails take $q>0$. This route includes `Gibbs.independent_models`.
-  It therefore allows one-qubit infidelity of order $\Delta^{-8}$ and coherent
-  rotation amplitude of order $\Delta^{-4}$ even for the published tails.
+  runtime tails take $q>0$. Applying `MixedNoise.models` with fixed $r$ allows
+  $\epsilon=O(\Delta^{-7r}/D)$ and $\delta=O(\Delta^{-(7r+1)/2}/D)$
+  with sufficiently small constants. Thus at $r=D=1$ the stochastic
+  strength can be of order $\Delta^{-7}$, and the coherent amplitude can
+  be of order $\Delta^{-4}$, including for the published tails.
 * **A larger sufficient rate for the means via a direct work estimate.** Let $W_k$ be
   the vertices lying in connected sets of size at least $k$ at least half occupied by
   the **minimum-weight correction**. For $\xi>1$, $0\le\sigma\le1$, $q\le\sigma^2$ and
@@ -675,7 +734,7 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.PropagatedNoise FTQCLean.FT.Decoding.MixedRecovery FTQCLean.FT.Decoding.ReadoutConcentration`
+Run `lake build FTQCLean.FT.Decoding.GibbsChannels FTQCLean.FT.Decoding.ReadoutConcentration`
 from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex
