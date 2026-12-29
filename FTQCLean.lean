@@ -909,6 +909,7 @@ import FTQCLean.FT.Noise.DisjointCoupling
 import FTQCLean.FT.Noise.OrderedConflicts
 import FTQCLean.FT.Noise.SequentialCoupling
 import FTQCLean.FT.Noise.RunAvoidance
+import FTQCLean.FT.Noise.RunCover
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Erasure.DisjointPairing
 import FTQCLean.FT.Erasure.Hazard
@@ -952,6 +953,7 @@ import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
+import FTQCLean.FT.Erasure.LineZero
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity
 import FTQCLean.FT.Erasure.StrongConverse
@@ -1676,6 +1678,7 @@ import FTQCLean.Quantum.Channel.TransposeRecovery
 import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
 import FTQCLean.Quantum.Channel.ErasureConverse
+import FTQCLean.Quantum.Channel.ErasureOverlap
 import FTQCLean.Quantum.Channel.CoupledErasure
 import FTQCLean.Quantum.Channel.PatternCapacity
 import FTQCLean.FT.ExRec.HilbertCodeSim
