@@ -22,7 +22,9 @@ namespace PatternLoss.CommonBound
 variable {ι Ω Ξ : Type*} [Fintype ι] [DecidableEq ι] [Fintype Ω] [Fintype Ξ]
     {X : Ω → Finset ι} {Y : Ξ → Finset ι} {u : Ω → ℝ} {v : Ξ → ℝ} {b : ℝ}
 
-private theorem covered (E F A B : Finset ι) :
+/-- A common survivor after changing both loss patterns either survived
+before or was recovered by one of the two changes. -/
+theorem covered (E F A B : Finset ι) :
     (#(A ∪ B)ᶜ : ℝ) ≤ #(E ∪ F)ᶜ + (#(E \ A) : ℝ) + #(F \ B) := by
   have h : (A ∪ B)ᶜ ⊆ (E ∪ F)ᶜ ∪ (E \ A) ∪ (F \ B) := by
     intro i hi
@@ -34,7 +36,7 @@ private theorem covered (E F A B : Finset ι) :
 omit [Fintype Ω] in
 /-- Every dual test admits a larger dual test with a one-sided
 Lipschitz bound. The envelope is the maximum of f(a) − 2L|E ∖ X(a)|. -/
-private theorem envelope [Finite Ω] [Nonempty Ω] (X : Ω → Finset ι) {L : ℝ} (hL : 0 ≤ L) {f : Ω → ℝ}
+theorem envelope [Finite Ω] [Nonempty Ω] (X : Ω → Finset ι) {L : ℝ} (hL : 0 ≤ L) {f : Ω → ℝ}
     (hf : ∀ a b, f a + f b ≤ 2 * #(X a ∪ X b)ᶜ * L) :
     ∃ g : Finset ι → ℝ, (∀ a, f a ≤ g (X a)) ∧ Antitone g ∧
       Monotone (fun E => g E + 2 * E.card * L) ∧
