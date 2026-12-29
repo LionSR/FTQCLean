@@ -854,6 +854,8 @@ import FTQCLean.FT.Readout.CappedGates
 import FTQCLean.FT.Readout.PowerCosts
 import FTQCLean.FT.Readout.StepSavings
 import FTQCLean.FT.Readout.AncillaCost
+import FTQCLean.FT.Readout.BatchClock
+import FTQCLean.FT.Readout.DeadlineCost
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1942,6 +1944,9 @@ import FTQCLean.Stabilizer.VisibleCorners
 import FTQCLean.Stabilizer.PremiumMoment
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
+import FTQCLean.Stabilizer.PeakPremium
+import FTQCLean.Stabilizer.CheckBatches
+import FTQCLean.Stabilizer.DeadlineBlocks
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere

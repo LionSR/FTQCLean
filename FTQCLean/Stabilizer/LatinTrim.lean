@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.LatinCorner
-import FTQCLean.Stabilizer.ReadoutWork
+import FTQCLean.Stabilizer.CheckBatches
 
 /-!
 # Saving one full Latin row
@@ -61,10 +61,26 @@ theorem trim_separate [Finite X] [Nontrivial X] (a : Row 1 X) :
   rw [separate_iff, span_erase square_zero, ← separate_iff]
   exact square_separate
 
-/-- **Trimmed square.** For example, `b=3` gives ten sites, two
-logical qubits or more and 32 incidences. -/
-theorem trim_work {b k : ℕ} (hb : 2 ≤ b) (hk : k + 3 * b ≤ b ^ 2 + 2) :
-    StabCode.Work (b ^ 2 + 1) k 3 ((3 * b - 1) * (b + 1)) := by
+/-- Within a color, every pair commutes on every site. The
+batch load is controlled by one check, even at the corner. -/
+theorem square_batches : Batches (square (X := X)) 3 (Fintype.card X + 1) := by
+  refine ⟨fun j => j.1.2, fun j => (square_weight j).le, ?_, ?_⟩
+  · intro i d
+    apply le_trans _ (Nat.le_succ _)
+    rw [← Fintype.card_coe]
+    apply Fintype.card_le_of_injective (fun j => j.val.2)
+    intro j k he
+    have hj := (mem_filter.mp j.property).2.1
+    have hk := (mem_filter.mp k.property).2.1
+    exact Subtype.ext (Prod.ext (Prod.ext (Subsingleton.elim _ _) (hj.trans hk.symm)) he)
+  rintro (i | i) j k h
+  · simp only [Corners.cross, square, sumElim, mk_inl, mk_inr, Sum.elim_inl, checks, x_mk, z_mk, h]
+    split_ifs <;> simp [F2.add_self]
+  simp [Corners.cross, square, sumElim, corner, h, F2.add_self]
+
+/-- The trimmed family has a parallel certificate. -/
+theorem trim_batched {b k : ℕ} (hb : 2 ≤ b) (hk : k + 3 * b ≤ b ^ 2 + 2) :
+    StabCode.Batched (b ^ 2 + 1) k 3 (b + 1) ((3 * b - 1) * (b + 1)) := by
   let : NeZero b := ⟨by omega⟩
   let : Nontrivial (Fin b) := Fintype.one_lt_card_iff_nontrivial.mp (by simp; omega)
   let a : Row 1 (Fin b) := ((0, 0), 0)
@@ -76,14 +92,28 @@ theorem trim_work {b k : ℕ} (hb : 2 ≤ b) (hk : k + 3 * b ≤ b ^ 2 + 2) :
       Fintype.card_fin]
   have hn : Fintype.card (Site 1 (Fin b) ⊕ Unit) = b ^ 2 + 1 := by
     rw [Fintype.card_sum, site_card, Fintype.card_fin, mul_one]; rfl
-  refine StabCode.Work.of_span hn hm.hat_eq hd ?_ ?_
+  refine StabCode.Batched.of_span hn hm.hat_eq hd ?_ ?_ ?_
   · have hh := S.rank_add_numLogical
     have hr := hm.rank_le_card
     rw [hn] at hh
     rw [hcard] at hr
     omega
-  simp only [he, square_weight, Fintype.card_fin, sum_const, card_univ, hcard, smul_eq_mul,
-    le_refl]
+  · simp only [he, square_weight, Fintype.card_fin, sum_const, card_univ, hcard, smul_eq_mul,
+      le_refl]
+  simp only [he]
+  have hv := (square_batches (X := Fin b)).sublist (Equiv.refl _)
+    (Function.Embedding.subtype (fun j => j ≠ a))
+  rw [Fintype.card_fin] at hv
+  have hr (v : Symp (Site 1 (Fin b) ⊕ Unit) F2) : Symp.reindex (Equiv.refl _) v = v := by
+    ext (i | i) <;> rfl
+  simpa only [hr, Function.Embedding.coe_subtype] using hv
+
+/-- **Trimmed square.** For example, `b=3` gives ten sites, two
+logical qubits or more and 32 incidences. -/
+theorem trim_work {b k : ℕ} (hb : 2 ≤ b) (hk : k + 3 * b ≤ b ^ 2 + 2) :
+    StabCode.Work (b ^ 2 + 1) k 3 ((3 * b - 1) * (b + 1)) := by
+  obtain ⟨S, M, hm, hd, hl, hw, _⟩ := trim_batched hb hk
+  exact ⟨S, M, hm, hd, hl, hw⟩
 
 end Latin
 

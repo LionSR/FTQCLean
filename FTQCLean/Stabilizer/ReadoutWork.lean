@@ -42,10 +42,14 @@ theorem of_rows {S : StabCode (Fin n)} {M : κ → Pauli (Fin n)}
 
 /-- Reindex arbitrary symplectic generating rows without losing
 the distance test, including when there are low-weight checks. -/
-theorem of_span {S : StabCode ι} {g : κ → Symp ι F2} (hn : Fintype.card ι = n)
+theorem numbered_basis {S : StabCode ι} {g : κ → Symp ι F2} (hn : Fintype.card ι = n)
     (hs : S.hat = Submodule.span F2 (Set.range g))
     (hd : S.DistGE d) (hk : k ≤ S.numLogical)
-    (hg : ∑ j, weight (g j) ≤ G) : Work n k d G := by
+    (hg : ∑ j, weight (g j) ≤ G) :
+    ∃ (T : StabCode (Fin n)) (M : Fin T.rank → Pauli (Fin n)),
+      T.IsBasis M ∧ T.DistGE d ∧ k ≤ T.numLogical ∧ ∑ j, (M j).weight ≤ G ∧
+      ∃ (p : ι ≃ Fin n) (a : Fin T.rank ↪ κ),
+        ∀ j, (M j).toSymp = Symp.reindex p (g (a j)) := by
   classical
   let e := Fintype.equivFinOfCardEq hn
   let f := (Symp.reindex e : Symp ι F2 ≃ₗ[F2] Symp (Fin n) F2)
@@ -56,7 +60,8 @@ theorem of_span {S : StabCode ι} {g : κ → Symp ι F2} (hn : Fintype.card ι 
   have he : T.hat = S.hat.map f.toLinearMap := by
     rw [hM.hat_eq, funext ht, hs, Submodule.map_span, ← Set.range_comp]
     rfl
-  apply of_rows hM
+  obtain ⟨a, ha, hw⟩ := hM.exists_basis_embedding
+  refine ⟨T, M ∘ a, ha, ?_, ?_, hw.trans ?_, e, a, fun j => ht _⟩
   · rw [distGE_iff_symp, he]
     intro v hv hw
     refine ⟨f.symm v, distGE_iff_symp.mp hd _ (mem_dual.mpr ?_) ?_, f.apply_symm_apply _⟩
@@ -74,17 +79,28 @@ theorem of_span {S : StabCode ι} {g : κ → Symp ι F2} (hn : Fintype.card ι 
     omega
   simpa only [GenPauli.weight_def, ht, f, weight_reindex] using hg
 
-/-- A direct sum with the sum of the two work budgets. -/
-theorem add (h : Work n k d G) (h' : Work m l d H) : Work (n + m) (k + l) d (G + H) := by
-  obtain ⟨S, M, hm, hd, hk, hg⟩ := h
-  obtain ⟨T, N, hw, he, hl, hh⟩ := h'
-  let a := fun i => (M i).toSymp
-  let b := fun j => (N j).toSymp
-  let f := Sum.elim (fun i => sumElim (a i) (0 : Symp (Fin m) F2))
-    (fun j => sumElim (0 : Symp (Fin n) F2) (b j))
-  refine of_span (S := S.directSum T) (g := f) (by simp) ?_
-    (by simpa using distGE_directSum hd he) (by rw [numLogical_directSum]; omega) ?_
-  · rw [hat_directSum, sumHat, hm.isGeneratedBy.hat_eq, hw.isGeneratedBy.hat_eq,
+/-- Forget the individual row correspondence. -/
+theorem of_span {S : StabCode ι} {g : κ → Symp ι F2} (hn : Fintype.card ι = n)
+    (hs : S.hat = Submodule.span F2 (Set.range g))
+    (hd : S.DistGE d) (hk : k ≤ S.numLogical)
+    (hg : ∑ j, weight (g j) ≤ G) : Work n k d G := by
+  obtain ⟨S, M, hm, hd, hk, hg, _⟩ := numbered_basis hn hs hd hk hg
+  exact ⟨S, M, hm, hd, hk, hg⟩
+
+/-- Two presentations on disjoint sites and disjoint rows. -/
+def blockRows {ρ τ : Type*} (a : κ → Symp ι F2) (b : τ → Symp ρ F2) :
+    κ ⊕ τ → Symp (ι ⊕ ρ) F2 :=
+  Sum.elim (fun i => sumElim (a i) 0) (fun j => sumElim 0 (b j))
+
+theorem block_span {ρ τ : Type*} [Fintype ρ] [Fintype τ]
+    {S : StabCode ι} {M : κ → Pauli ι} {T : StabCode ρ} {N : τ → Pauli ρ}
+    (hm : S.IsGeneratedBy M) (hw : T.IsGeneratedBy N)
+    (hg : ∑ j, (M j).weight ≤ G) (hh : ∑ j, (N j).weight ≤ H) :
+    let f := blockRows (fun i => (M i).toSymp) (fun j => (N j).toSymp)
+    (S.directSum T).hat = Submodule.span F2 (Set.range f) ∧ (∑ j, weight (f j)) ≤ G + H := by
+  dsimp only
+  constructor
+  · rw [hat_directSum, sumHat, hm.hat_eq, hw.hat_eq,
       ← LinearMap.span_inl_union_inr, Submodule.map_span, Set.image_union, ← Set.range_comp,
       ← Set.range_comp, ← Set.range_comp, ← Set.range_comp]
     congr 1
@@ -96,9 +112,17 @@ theorem add (h : Work n k d G) (h' : Work m l d H) : Work (n + m) (k + l) d (G +
     rintro ⟨i | j, rfl⟩
     · exact .inl ⟨i, rfl⟩
     exact .inr ⟨j, rfl⟩
-  simp only [Fintype.sum_sum_type, f, Sum.elim_inl, Sum.elim_inr, weight_sumElim,
+  simp only [Fintype.sum_sum_type, blockRows, Sum.elim_inl, Sum.elim_inr, weight_sumElim,
     weight_zero, zero_add, add_zero]
   exact Nat.add_le_add hg hh
+
+/-- A direct sum with the sum of the two work budgets. -/
+theorem add (h : Work n k d G) (h' : Work m l d H) : Work (n + m) (k + l) d (G + H) := by
+  obtain ⟨S, M, hm, hd, hk, hg⟩ := h
+  obtain ⟨T, N, hw, he, hl, hh⟩ := h'
+  obtain ⟨hs, hp⟩ := block_span hm.isGeneratedBy hw.isGeneratedBy hg hh
+  exact of_span (by simp) hs (by simpa using distGE_directSum hd he)
+    (by rw [numLogical_directSum]; omega) hp
 
 /-- One fixed qubit costs just one incidence. -/
 theorem fixed (d : ℕ) : Work 1 0 d 1 := by
