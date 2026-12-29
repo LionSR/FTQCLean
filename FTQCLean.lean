@@ -1329,10 +1329,14 @@ import FTQCLean.Machine.Transport.CoherentLength
 import FTQCLean.Machine.Transport.WireBudget
 import FTQCLean.Machine.Transport.WirePrice
 import FTQCLean.Machine.Transport.FeedbackNetwork
+import FTQCLean.Machine.Transport.LaunchWork
+import FTQCLean.Machine.Transport.SpatialMoment
 import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.FeedbackCharge
 import FTQCLean.Machine.Transport.FeedbackReadout
+import FTQCLean.Machine.Transport.HistoryLaw
+import FTQCLean.Machine.Transport.LayoutCost
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse

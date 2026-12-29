@@ -28,6 +28,19 @@ variable {A Ω δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ]
 
 local notation "Test" => Ω → List (Op A) → List (MaskedLayer A) → List F2 → ℝ
 
+theorem Path.demand [DecidableEq δ] {σ : List (Op A)} {R : List (MaskedLayer A)}
+    {r : List F2} {ω : Ω}
+    {tr : Trace (Machine params A)} (hpath : Path K c prog ω σ R r)
+    (hr : Schedule.run (Machine params A) c σ = some tr)
+    (hd : C.DistGE d) (hd' : 0 < d) (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w)
+    (f : δ ↪ A) :
+    let t := C.rank - finrank F2 (checks R f C)
+    CutDemand (Conf.pos tr.finalConf ∘ f) (wireNetwork params c σ R) d
+      (survivingDemand (Fintype.card δ) C.numLogical d w t) := by
+  intro t
+  have ht : C.rank ≤ finrank F2 (checks R f C) + t := by unfold t; omega
+  exact common_demand hd hd' hG hw inf_le_left ht (network_checks hr hpath.aligned f C)
+
 private theorem cost_of_path {σ : List (Op A)} {R : List (MaskedLayer A)} {r : List F2} {ω : Ω}
     (hl : Legal K u H c prog) (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hd : C.DistGE d) (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w)
@@ -41,8 +54,7 @@ private theorem cost_of_path {σ : List (Op A)} {R : List (MaskedLayer A)} {r : 
   intro t
   obtain ⟨tr, hr⟩ := hpath.run hl
   have hj := (run_spec hp hsep hr).1.comp f.injective
-  have ht : C.rank ≤ finrank F2 (checks R f C) + t := by unfold t; omega
-  have hc := common_demand hd (by omega) hG hw inf_le_left ht (network_checks hr hpath.aligned f C)
+  have hc := hpath.demand hr hd (by omega) hG hw f
   have hb := hc.separated_bound hj hℓ hdℓ
   have h₁ : survivingDemand (Fintype.card δ) C.numLogical d w 0 * s ≤
       (((wireNetwork params c σ R).map (separated l)).sum : ℝ) * (2 * s / l ^ 2) + t * η := by

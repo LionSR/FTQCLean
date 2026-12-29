@@ -135,12 +135,11 @@ theorem density_nonneg (pos : ι → Point) (d t : ℕ) (p : Point) :
   div_nonneg (sum_nonneg fun _ _ => radial_nonneg ..) (Nat.cast_nonneg _)
 
 theorem total_density (pos : ι → Point) (d t : ℕ) (U : Finset Point) :
-    ∑ p ∈ U, radialDensity pos d t p ≤ 8 * (2 : ℝ) ^ t * Fintype.card ι / d := by
+    ∑ p ∈ U, radialDensity pos d t p ≤ 8 * ((2 : ℝ) ^ t - 1) * Fintype.card ι / d := by
   unfold radialDensity
   rw [← sum_div, sum_comm]
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-  refine (sum_le_sum fun i _ => (sum_radial U (pos i) t).trans
-    (mul_le_mul_of_nonneg_left (sub_le_self _ zero_le_one) (by norm_num : (0 : ℝ) ≤ 8))).trans_eq ?_
+  refine (sum_le_sum fun i _ => sum_radial U (pos i) t).trans_eq ?_
   simp [nsmul_eq_mul, mul_comm]
 
 theorem radial_price_le (pos : ι → Point) (d t : ℕ) (e : Link) :

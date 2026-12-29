@@ -21,46 +21,49 @@ namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A] {params : Params}
   {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {c : Conf A} {prog : Feedback A Ω}
-  {K : κ.Split ν params} {T₂ α β : ℝ} {u : ℕ} {H : ℕ → ℕ} {g : Link → ℝ}
+  {K : κ.Split ν params} {T₂ : ℝ} {α β : Point → ℝ} {u : ℕ} {H : ℕ → ℕ} {g : Link → ℝ}
   {w : A → Point → ℝ} {b : A → ℝ}
 
 local notation "Layers" => List (MaskedLayer A)
 
-/-- Log cost of the actual gates on this branch. -/
-noncomputable def gatePrice (α β : ℝ) (σ : List (Op A)) : ℝ :=
-  (σ.map czCount).sum * (α + 2 * log (1 + β))
+/-- Sum of the charges at the contact positions along a schedule. -/
+noncomputable def pathCost (params : Params) (α β : Point → ℝ) (c : Conf A) :
+    List (Op A) → ℝ
+  | [] => 0
+  | o :: σ => endpointCost α β c o + pathCost params α β ((Machine params A).next c o) σ
 
-private noncomputable def value (params : Params) (g : Link → ℝ) (α β : ℝ) (w : A → Point → ℝ)
+private noncomputable def value (params : Params) (g : Link → ℝ) (α β : Point → ℝ)
+    (w : A → Point → ℝ)
     (c : Conf A) (x : A → F2) (L : Layers) (r : List F2)
     (σ : List (Op A)) (R : Layers) (s : List F2) : ℝ :=
-  exp (-gatePrice α β σ) * liveProduct params g w c σ R * recordMass (L ++ R) x (r ++ s)
+  exp (-pathCost params α β c σ) * liveProduct params g w c σ R * recordMass (L ++ R) x (r ++ s)
 
-private theorem value_cons (K : κ.Split ν params) (hg : LinkPrice params u H T₂ α β g)
+private theorem value_cons (K : κ.Split ν params) (hg : SitePrice params u H T₂ α β g)
     (w : A → Point → ℝ) (c : Conf A) (x : A → F2) (L : Layers) (r : List F2)
     (o : Op A) (j : A → F2) (a : List F2) (σ : List (Op A)) (R : Layers) (s : List F2) :
     value params g α β w c x L r (o :: σ) (K.layer c o j :: R) (a ++ s) =
-      exp (-(czCount o * (α + 2 * log (1 + β)))) * ((contacts c.pos o).map g).prod *
+      exp (-(endpointCost α β c o)) * ((contacts c.pos o).map g).prod *
         (∏ i ∈ coupled o, w i (c.pos i)) *
         value params g α β (advanceWeight g c o j w) ((Machine params A).next c o) x
           (L ++ [K.layer c o j]) (r ++ a) σ R s := by
-  simp only [value, gatePrice, List.map_cons, List.sum_cons, Nat.cast_add, add_mul, neg_add,
+  simp only [value, pathCost, neg_add,
     exp_add, K.liveProduct_cons g hg.self, List.append_assoc, List.singleton_append]
   ring
 
 private theorem continuation (hl : Legal K u H c prog)
     (hk : κ.OnMovers T₂) (hH : ∀ i j, H i + H j ≤ H (i + j))
-    (hg : LinkPrice params u H T₂ α β g) (h : Pending u H T₂ c w b)
+    (hg : SitePrice params u H T₂ α β g) (h : Pending u H T₂ c w b)
     (x : A → F2) (L : Layers) (r : List F2) :
     collect K c prog (fun _ => value params g α β w c x L r) ≤
       (∏ i, (1 + b i)) * recordMass L x r := by
   induction hl generalizing w b L r with
   | stop =>
-    simp only [collect, value, gatePrice, List.map_nil, List.sum_nil, Nat.cast_zero, zero_mul,
+    simp only [collect, value, pathCost,
       neg_zero, exp_zero, one_mul, liveProduct_nil, List.append_nil]
     exact mul_le_mul_of_nonneg_right
       (prod_le_prod₀ (fun _ _ => h.nonneg ..) (fun i _ => h.close i)) (recordMass_nonneg ..)
   | @act c o next hv hm _ ih =>
-    let z := czCount o * (α + 2 * log (1 + β))
+    let z := endpointCost α β c o
     let p := exp (-z) * ((contacts c.pos o).map g).prod * ∏ i ∈ coupled o, w i (c.pos i)
     let b' (j : A → F2) (i : A) := advanceBudget params T₂ β c o b i (j i)
     let U (j : A → F2) := ∏ i, (1 + b' j i)
@@ -89,14 +92,40 @@ private theorem continuation (hl : Legal K u H c prog)
 /-- **Adaptive network product.** Charge a realized history for its own
 gate count. Both contacts and future trajectories can be changed in
 response to earlier measurement outcomes and dephasing flags. -/
-theorem network_product (hl : Legal K u H c prog)
+theorem site_product (hl : Legal K u H c prog)
     (hk : κ.OnMovers T₂) (hH : ∀ i j, H i + H j ≤ H (i + j))
-    (hg : LinkPrice params u H T₂ α β g) (x : A → F2) :
-    collect K c prog (fun _ σ R s => exp (-gatePrice α β σ) *
+    (hg : SitePrice params u H T₂ α β g) (x : A → F2) :
+    collect K c prog (fun _ σ R s => exp (-pathCost params α β c σ) *
       ((wireNetwork params c σ R).map g).prod * recordMass R x s) ≤ 1 := by
   have h : Pending u H T₂ c (fun _ _ => 1) (fun _ => 0) :=
     ⟨fun _ _ => zero_le_one, fun _ => le_rfl, by intros; simp⟩
   refine le_trans ?_ ((continuation hl hk hH hg h x [] []).trans_eq (by simp))
   exact collect_le _ _ _ _ _ fun _ _ _ _ _ => by simp [value, liveProduct_one]
+
+/-- Log cost of the actual gates on this branch. -/
+noncomputable def gatePrice (α β : ℝ) (σ : List (Op A)) : ℝ :=
+  (σ.map czCount).sum * (α + 2 * log (1 + β))
+
+private theorem uniform_cost {σ : List (Op A)} {tr : Trace (Machine params A)}
+    (hr : Schedule.run (Machine params A) c σ = some tr) (a b : ℝ) :
+    pathCost params (fun _ => a / 2) (fun _ => b) c σ = gatePrice a b σ := by
+  induction σ generalizing c tr with
+  | nil => simp [pathCost, gatePrice]
+  | cons o σ ih =>
+    obtain ⟨hv, tr', hr', _⟩ := Schedule.run_cons_eq_some hr
+    rw [pathCost, ih hr', endpointCost, sum_const, nsmul_eq_mul, card_coupled hv]
+    simp only [gatePrice, List.map_cons, List.sum_cons, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
+    ring
+
+/-- Constant pricing depends only on the realized gate count. -/
+theorem network_product {a b : ℝ} (hl : Legal K u H c prog)
+    (hk : κ.OnMovers T₂) (hH : ∀ i j, H i + H j ≤ H (i + j))
+    (hg : LinkPrice params u H T₂ a b g) (x : A → F2) :
+    collect K c prog (fun _ σ R s => exp (-gatePrice a b σ) *
+      ((wireNetwork params c σ R).map g).prod * recordMass R x s) ≤ 1 := by
+  refine le_trans (collect_le K c prog _ _ ?_) (site_product hl hk hH hg x)
+  intro ω σ R s hpath
+  obtain ⟨tr, hr⟩ := hpath.run hl
+  rw [uniform_cost hr a b]
 
 end AtomArray.Transport.PhaseNoise.Feedback
