@@ -29,20 +29,34 @@ def contacts (p : A → Point) : Op A → List Link
   | .rydberg ps => pulseLinks p ps
   | _ => []
 
+/-- Only the matching of each legal Rydberg pulse is prescribed.
+All other operations allow arbitrary single-site instruments. -/
+def matchingPairs : Op A → List (A × A)
+  | .rydberg ps => ps
+  | _ => []
+
+theorem matchingPairs_links {params : Params} {c : Conf A} {o : Op A}
+    (hv : (Machine params A).valid c o = true) {p : A → Point}
+    (hp : ∀ i ∈ coupled o, p i = c.pos i) :
+    pulseLinks p (matchingPairs o) = contacts c.pos o := by
+  cases o with
+  | rydberg ps =>
+    simp only [Machine, validRydbergB, Bool.and_eq_true] at hv
+    rw [coupled, interactions_rydberg (nodupB_sound hv.1.1)] at hp
+    rw [matchingPairs, contacts, pulseLinks, pulseLinks]
+    refine List.map_congr_left fun x hx => ?_
+    rw [hp x.1 (List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨x, hx, by simp⟩)),
+      hp x.2 (List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨x, hx, by simp⟩))]
+  | _ => rfl
+
 theorem contact_flux (hv : (Machine params A).valid c o = true) (U : Finset Point)
     {p : A → Point} (hp : ∀ i ∈ coupled o, p i = c.pos i)
     {v w : Family} (e : ∀ j, LabelPath ((Machine params A).emit c o) (v j) (w j)) :
     FormFlux (crossings (contacts c.pos o) U) (cutTable p U v) (cutTable p U w) := by
   by_cases ho : ∃ ps, o = .rydberg ps
   · obtain ⟨ps, rfl⟩ := ho
-    simp only [Machine, validRydbergB, Bool.and_eq_true] at hv
-    rw [coupled, interactions_rydberg (nodupB_sound hv.1.1)] at hp
-    have he : contacts c.pos (.rydberg ps) = pulseLinks p ps := by
-      rw [contacts, pulseLinks, pulseLinks]
-      refine List.map_congr_left fun x hx => ?_
-      rw [hp x.1 (List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨x, hx, by simp⟩)),
-        hp x.2 (List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨x, hx, by simp⟩))]
-    rw [he]
+    have he := (matchingPairs_links hv hp).symm
+    rw [he, matchingPairs]
     exact pulse_flux _ _ _ e
   have he : contacts c.pos o = [] ∧ czCount o = 0 := by
     cases o <;> simp_all [contacts, czCount]

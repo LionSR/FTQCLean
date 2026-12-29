@@ -1312,6 +1312,11 @@ import FTQCLean.Machine.Transport.WireCount
 import FTQCLean.Machine.Transport.PulseFlux
 import FTQCLean.Machine.Transport.WireFlux
 import FTQCLean.Machine.Transport.WireNetwork
+import FTQCLean.Machine.Transport.BrokenSites
+import FTQCLean.Machine.Transport.ContactRank
+import FTQCLean.Machine.Transport.Trajectory
+import FTQCLean.Machine.Transport.RankScore
+import FTQCLean.Machine.Transport.RankDemand
 import FTQCLean.Machine.Transport.NetworkChecks
 import FTQCLean.Machine.Transport.NetworkDemand
 import FTQCLean.Machine.Transport.SiteLaw
@@ -1657,6 +1662,7 @@ import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.CutOverlap
 import FTQCLean.Stabilizer.Hilbert.CutSpectrum
 import FTQCLean.Stabilizer.Hilbert.CutSyndrome
+import FTQCLean.Stabilizer.Hilbert.CutRepair
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
