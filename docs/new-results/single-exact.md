@@ -60,7 +60,7 @@ To compute a table, build the imported modules once, then run
 prints CSV and accepts several input sizes.
 
 ```sh
-lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.Stabilizer.SingleDensity
+lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.FT.Readout.WireTime FTQCLean.Stabilizer.SingleDensity
 lake env lean --run tools/single_budget.lean length 38 39 40
 lake env lean --run tools/single_budget.lean payload 1000 1000000 1000000000000
 lake env lean --run tools/single_budget.lean rate 34 100 390 1000

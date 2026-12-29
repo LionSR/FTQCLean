@@ -78,7 +78,7 @@ checks both branches of the probability formula.
 connects exact rational arithmetic to the real-valued risk criterion.
 
 ```sh
-lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.Stabilizer.SingleDensity
+lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.FT.Readout.WireTime FTQCLean.Stabilizer.SingleDensity
 lake env lean --run tools/single_budget.lean risk 699048 1000000 1 10000000000
 lake env lean --run tools/single_budget.lean lifetime 699048 1 10000000000 1 100
 lake env lean --run tools/single_budget.lean joint 699048 300952 12000000 1 10000000000 1 100

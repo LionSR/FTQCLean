@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.SingleDensity
 import FTQCLean.Stabilizer.SingleSize
 import FTQCLean.FT.MemoryPackedPlan
+import FTQCLean.FT.Readout.WireTime
 
 /-!
 # One-error block sizing and readout prices
@@ -25,7 +26,7 @@ private def usage : String :=
   length N ...       maximum payload for N sites\n\
   payload K ...      shortest block for K logical qubits\n\
   rate A ...         shortest positive block at rate >= 1 - 1/A, A >= 2\n\
-  rank R ...         longest one-error block and fastest readout, R >= 16\n\
+  rank R ...         longest block, fastest readout and least wire-time, R >= 16\n\
   deadline N T ...   direct readout for N sites at each deadline T\n\
   hardware N A G     fastest direct readout with A controls, G gates\n\
   joint N A G P Q E F  fastest readout and maximum lifetime\n\
@@ -61,13 +62,17 @@ private def sizeTable (mode : String) (ns : List ℕ) : IO Unit := do
 
 private def ranks (rs : List ℕ) : IO Unit := do
   if rs.any (· < 16) then failUsage "Each R must be at least 16."
-  IO.println "checks,sites,logical,check_weight,site_load,first_layers,controls,two_qubit_gates"
+  IO.println ("checks,sites,logical,check_weight,site_load,first_layers,controls," ++
+    "two_qubit_gates,total_wires,min_wire_layers,extra_wire_layers_per_late_layer_at_least")
   for r in rs do
     let n := packedLength r
     let w := packedWeight r
     let t := firstClock r
-    let (a, g) := rowPrice r w t
-    IO.println s!"{r},{n},{n-r},{w},{packedDegree r},{t},{a},{g}"
+    let c := firstCopies r w
+    let a := r * c
+    let g := r * (w + (c - 1))
+    let start := s!"{r},{n},{n-r},{w},{packedDegree r},{t},{a},{g}"
+    IO.println s!"{start},{n+a},{wireTime n r w},{wireSlope n r w}"
 
 private def clocks (n : ℕ) (ts : List ℕ) : IO Unit := do
   let (r, w) ← packed n false

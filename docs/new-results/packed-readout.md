@@ -78,7 +78,7 @@ these statements together with the maximum storage lifetime.
 prints CSV. The following commands also test the even ranks.
 
 ```sh
-lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.Stabilizer.SingleDensity
+lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.FT.Readout.WireTime FTQCLean.Stabilizer.SingleDensity
 lake env lean --run tools/single_budget.lean rank 16 21 22 63 64 65
 lake env lean --run tools/single_budget.lean deadline 699048 33 34 35 50 51 72
 lake env lean --run tools/single_budget.lean hardware 699048 300952 11200000
@@ -105,6 +105,54 @@ $E(G_*-rw)/(rn)$ tend to $3/4$. The finite inequalities still
 apply at the serial endpoint where the two costs separate. See
 [Productive.lean](../../FTQCLean/FT/Readout/Productive.lean)
 and [PackedCurve.lean](../../FTQCLean/FT/Readout/PackedCurve.lean).
+
+## Pricing a fixed machine
+
+Let $b=\min(\lfloor A/r\rfloor,\lfloor G/r\rfloor-w+1)\ge1$.
+The fastest depth is either
+$\max(L,\ell(\min(b,w))+\lceil w/b\rceil)$ or one tick less.
+If $rb/n\to s$ for any finite $s\ge0$, the optimum $T_*$ satisfies
+
+$$\frac{T_*b}{n}\longrightarrow\max(2s,s+3/4).$$
+
+This includes the serial case and all intermediate sublinear
+allocations. In particular if $A/n\to u$ and $(G-rw)/n\to v$
+are positive and finite, $s=\min(u,v)$ and
+
+$$T_*/r\longrightarrow\max(2,1+3/(4s)).$$
+
+Thus the smaller budget determines the leading depth until both
+reach three quarters of the data size. Further hardware cannot
+improve that coefficient. See [HardwareEnvelope.lean](../../FTQCLean/FT/Readout/HardwareEnvelope.lean)
+and [HardwareCurve.lean](../../FTQCLean/FT/Readout/HardwareCurve.lean).
+
+## The cheapest wire-time is at the first clock
+
+Charge all allocated wires for every two-qubit layer, including
+time when a data qubit is idle. Put
+
+$$C=\left\lceil\frac{w-2^{q+1}}{d-2}\right\rceil,\quad
+V_*=(n+rC)L,\qquad m=n-rC-rL.$$
+
+At the fastest clock the row price is exactly $C$. For **every**
+feasible pair of controls and layers, with no gate cap,
+
+$$(n+A)T\ge V_*+m(T-L),\qquad m\ge n/32.$$
+
+Hence $V_*$ is the exact minimum. Equality with $V_*$ requires
+both $T=L$ and $A=rC$. At 699,048 sites, this is 43,264,830
+wire-layers with a penalty of at least 124,887 per tick of delay
+relative to the optimum. As $r$ grows, $V_*/(rn)\to 7/2$.
+These are allocated qubit-layers, separate from the gate count.
+
+The proof keeps the same cut $q+1$ in the copy tree even when
+time increases. It gives
+$(d-2)(C-1)<(d-2+T-L)c$ at the later minimum $c$.
+Using $L\le 2(d-2)$ bounds the total savings in control time.
+See [FirstWidth.lean](../../FTQCLean/FT/Readout/FirstWidth.lean),
+[WireTime.lean](../../FTQCLean/FT/Readout/WireTime.lean)
+and [the tests](../../tests/WireTime.lean). The `rank` command
+reports the exact minimum and the lower bound $m$.
 
 ## Why independent row costs are attainable
 
