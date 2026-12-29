@@ -83,12 +83,12 @@ private theorem projected [Finite κ] (hm : S.IsGeneratedBy M) (D : Finset ι) :
 
 /-- **The visible check list.** On the retained rows the number
 of clean sites still differs from the payload by at most the
-number of doubly touched sites and the visible rank. -/
-theorem IsGeneratedBy.visible_corners (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
-    (D : Finset ι) (hs : singles M ⊆ D) (hl : ∀ i ∈ D, siteLoad (fun j => (M j).toSymp) i ≤ 2)
-    (hf : ∀ i ∈ D, ∀ t, letter (i, t) ∈ S.hat → i ∈ singles M) :
+number of removed nonfixed sites and the visible rank. -/
+theorem IsGeneratedBy.visible_register (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (D : Finset ι) (hs : singles M ⊆ D) :
     ∃ (q : ℕ) (e : Fin q ↪ κ) (U : Finset ι),
-      q + #(singles M) ≤ S.rank ∧ q + 2 * #D ≤ S.rank + Fintype.card κ ∧
+      q + #(singles M) ≤ S.rank ∧
+      q = finrank F2 (S.hat.map (comap (fun i : ↥(Dᶜ) => i.val))) ∧
       Clean (fun j => (M (e j)).toSymp) U ∧ S.numLogical + #(singles M) ≤ #U + #D + q := by
   obtain ⟨I, hi, hI, hh⟩ := free_outside hm hd hs
   obtain ⟨q, e, hq, he⟩ := projected hm D
@@ -105,7 +105,7 @@ theorem IsGeneratedBy.visible_corners (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     exact j.property
   obtain ⟨U, hu, hc⟩ := clean_of_restriction (g := g) f hsep
   rw [Fintype.card_coe, Fintype.card_fin] at hc
-  refine ⟨q, e, U, ?_, hq.symm ▸ hm.double_rank hd D hl hf, hu, by omega⟩
+  refine ⟨q, e, U, ?_, hq, hu, by omega⟩
   let a : ↥(Dᶜ) ↪ ι := Function.Embedding.subtype _
   have h₁ (i : ι) (h : i ∈ singles M) (j : ↥(Dᶜ)) : a j ≠ i :=
     fun hx => mem_compl.mp j.property (show a j ∈ D from hx.symm ▸ hs h)
@@ -115,5 +115,17 @@ theorem IsGeneratedBy.visible_corners (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
   rw [LinearMap.range_domRestrict] at hx
   rw [hq]
   exact hx
+
+/-- **The visible check list.** On the retained rows the number
+of clean sites still differs from the payload by at most the
+number of doubly touched sites and the visible rank. -/
+theorem IsGeneratedBy.visible_corners (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (D : Finset ι) (hs : singles M ⊆ D) (hl : ∀ i ∈ D, siteLoad (fun j => (M j).toSymp) i ≤ 2)
+    (hf : ∀ i ∈ D, ∀ t, letter (i, t) ∈ S.hat → i ∈ singles M) :
+    ∃ (q : ℕ) (e : Fin q ↪ κ) (U : Finset ι),
+      q + #(singles M) ≤ S.rank ∧ q + 2 * #D ≤ S.rank + Fintype.card κ ∧
+      Clean (fun j => (M (e j)).toSymp) U ∧ S.numLogical + #(singles M) ≤ #U + #D + q := by
+  obtain ⟨q, e, U, hr, hq, hu, hk⟩ := hm.visible_register hd D hs
+  exact ⟨q, e, U, hr, hq.symm ▸ hm.double_rank hd D hl hf, hu, hk⟩
 
 end StabCode

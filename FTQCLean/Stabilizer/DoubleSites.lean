@@ -53,7 +53,7 @@ theorem sum_axes {D : Finset ι} {v : Symp ι F2} (hv : v ∈ supported (D : Set
   exact he
 
 omit [Fintype ι] in
-private theorem axes_generate {V : Submodule F2 (Symp ι F2)} {D : Finset ι}
+theorem supported_le_of_axes {V : Submodule F2 (Symp ι F2)} {D : Finset ι}
     (h : ∀ i ∈ D, letter (i, 0) ∈ V ∧ letter (i, 1) ∈ V) :
     supported (D : Set ι) ≤ V := by
   intro v hv
@@ -62,7 +62,7 @@ private theorem axes_generate {V : Submodule F2 (Symp ι F2)} {D : Finset ι}
     (V.smul_mem _ (h i hi).2))
 
 omit [Fintype ι] in
-private theorem third (i : ι) : letter (i, 0) + letter (i, 1) = letter (i, 2) := by
+theorem letter_third (i : ι) : letter (i, 0) + letter (i, 1) = letter (i, 2) := by
   ext (j | j) <;> simp [letter]
 
 omit [Fintype κ] in
@@ -76,23 +76,28 @@ theorem IsGeneratedBy.equal_columns (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
   rw [weight_neg, weight_letter, weight_letter] at hh
   omega
 
-/-- One extra vector per row suffices for all singleton labels.
+/-- One extra vector per selected row suffices for the corresponding
+singleton labels.
 Zero labels already lie in the stabilizer. -/
-theorem IsGeneratedBy.light_space (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) :
-    ∃ V : Submodule F2 (Symp ι F2), S.hat ≤ V ∧ finrank F2 V ≤ S.rank + Fintype.card κ ∧
-      ∀ p, #(labels (fun j => (M j).toSymp) p) ≤ 1 → letter p ∈ V := by
+theorem IsGeneratedBy.light_space_on (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (T : Finset κ) :
+    ∃ V : Submodule F2 (Symp ι F2), S.hat ≤ V ∧ finrank F2 V ≤ S.rank + #T ∧
+      ∀ p, #(labels (fun j => (M j).toSymp) p) ≤ 1 →
+        labels (fun j => (M j).toSymp) p ⊆ T → letter p ∈ V := by
   classical
   let g (j : κ) := (M j).toSymp
-  have hr (j : κ) : ∃ v, ∀ p, labels g p = {j} → letter p - v ∈ S.hat := by
-    by_cases h : ∃ q, labels g q = {j}
+  have hr (j : ↥T) : ∃ v, ∀ p, labels g p = {j.val} → letter p - v ∈ S.hat := by
+    by_cases h : ∃ q, labels g q = {j.val}
     · obtain ⟨q, hq⟩ := h
       exact ⟨letter q, fun p hp => hm.equal_columns hd (labels_injective (hp.trans hq.symm))⟩
     exact ⟨0, fun p hp => (h ⟨p, hp⟩).elim⟩
   choose v hv using hr
   let W := Submodule.span F2 (Set.range v)
-  refine ⟨S.hat ⊔ W, le_sup_left, ?_, fun p hp => ?_⟩
+  refine ⟨S.hat ⊔ W, le_sup_left, ?_, fun p hp ht => ?_⟩
   · have hh := Submodule.finrank_sup_add_finrank_inf_eq S.hat W
-    have hw : finrank F2 W ≤ Fintype.card κ := finrank_range_le_card _
+    have hw : finrank F2 W ≤ #T := by
+      rw [← Fintype.card_coe T]
+      exact finrank_range_le_card _
     rw [rank]
     omega
   rcases Nat.eq_zero_or_pos (#(labels g p)) with h | h
@@ -101,15 +106,24 @@ theorem IsGeneratedBy.light_space (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) :
     rw [hm.hat_eq, mem_dual_iff, readout_letter]
     exact hammingNorm_eq_zero.mp h
   obtain ⟨j, hj⟩ := card_eq_one.mp (hp.antisymm h)
-  exact Submodule.mem_sup.mpr ⟨_, hv j p hj, _, Submodule.subset_span (Set.mem_range_self j),
+  let a : ↥T := ⟨j, ht (by rw [hj]; simp)⟩
+  exact Submodule.mem_sup.mpr ⟨_, hv a p hj, _, Submodule.subset_span (Set.mem_range_self a),
     sub_add_cancel _ _⟩
+
+/-- One extra vector per row suffices for all singleton labels.
+Zero labels already lie in the stabilizer. -/
+theorem IsGeneratedBy.light_space (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) :
+    ∃ V : Submodule F2 (Symp ι F2), S.hat ≤ V ∧ finrank F2 V ≤ S.rank + Fintype.card κ ∧
+      ∀ p, #(labels (fun j => (M j).toSymp) p) ≤ 1 → letter p ∈ V := by
+  obtain ⟨V, hs, hv, hp⟩ := hm.light_space_on hd univ
+  exact ⟨V, hs, by simpa using hv, fun p h => hp p h (subset_univ _)⟩
 
 /-- Spanning all letters of syndrome weight at most one suffices
 for the two Pauli axes of a nonfixed site touched at most twice. -/
-theorem IsGeneratedBy.light_axes (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+theorem IsGeneratedBy.light_axes_at (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     {V : Submodule F2 (Symp ι F2)}
-    (hp : ∀ p, #(labels (fun j => (M j).toSymp) p) ≤ 1 → letter p ∈ V)
-    (i : ι) (hl : siteLoad (fun j => (M j).toSymp) i ≤ 2)
+    (i : ι) (hp : ∀ t, #(labels (fun j => (M j).toSymp) (i, t)) ≤ 1 → letter (i, t) ∈ V)
+    (hl : siteLoad (fun j => (M j).toSymp) i ≤ 2)
     (hf : ∀ t, letter (i, t) ∈ S.hat → i ∈ singles M) :
     letter (i, 0) ∈ V ∧ letter (i, 1) ∈ V := by
   let g := fun j => (M j).toSymp
@@ -131,11 +145,39 @@ theorem IsGeneratedBy.light_axes (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
   rcases ha with h | h | h
   · exact ⟨hx 0 h.1, hx 1 h.2⟩
   · have hh := V.sub_mem (hx 2 h.2) (hx 0 h.1)
-    rw [← third, add_sub_cancel_left] at hh
+    rw [← letter_third, add_sub_cancel_left] at hh
     exact ⟨hx 0 h.1, hh⟩
   have hh := V.sub_mem (hx 2 h.2) (hx 1 h.1)
-  rw [← third, add_sub_cancel_right] at hh
+  rw [← letter_third, add_sub_cancel_right] at hh
   exact ⟨hh, hx 1 h.1⟩
+
+/-- Spanning all letters of syndrome weight at most one suffices
+for the two Pauli axes of a nonfixed site touched at most twice. -/
+theorem IsGeneratedBy.light_axes (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    {V : Submodule F2 (Symp ι F2)}
+    (hp : ∀ p, #(labels (fun j => (M j).toSymp) p) ≤ 1 → letter p ∈ V)
+    (i : ι) (hl : siteLoad (fun j => (M j).toSymp) i ≤ 2)
+    (hf : ∀ t, letter (i, t) ∈ S.hat → i ∈ singles M) :
+    letter (i, 0) ∈ V ∧ letter (i, 1) ∈ V := by
+  exact hm.light_axes_at hd i (fun t => hp (i, t)) hl hf
+
+omit [Fintype κ] in
+/-- A space containing both axes on `D` must pay their dimensions
+in addition to the visible rank on its complement. -/
+theorem rank_off_supported (D : Finset ι) {V : Submodule F2 (Symp ι F2)}
+    (hs : S.hat ≤ V) (hu : supported (D : Set ι) ≤ V) :
+    finrank F2 (S.hat.map (comap (fun i : ↥(Dᶜ) => i.val))) + 2 * #D ≤
+      finrank F2 V := by
+  let f := comap (K := F2) (fun i : ↥(Dᶜ) => i.val)
+  have hk : supported (D : Set ι) ≤ V ⊓ LinearMap.ker f := by
+    refine le_inf hu fun v h => LinearMap.mem_ker.mpr ?_
+    ext (i | i)
+    · exact (mem_supported.mp h i.val (mem_compl.mp i.property)).1
+    exact (mem_supported.mp h i.val (mem_compl.mp i.property)).2
+  have he := Submodule.finrank_mono hk
+  rw [finrank_supported] at he
+  exact (Nat.add_le_add (Submodule.finrank_mono (Submodule.map_mono (f := f) hs)) he).trans
+    (V.finrank_map_add_finrank_inf_ker f).le
 
 /-- **Loss of visible rank.** The check list may be redundant.
 The only excluded sites are fixed qubits touched exactly twice. -/
@@ -146,18 +188,9 @@ theorem IsGeneratedBy.double_rank (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
       S.rank + Fintype.card κ := by
   obtain ⟨V, hs, hv, hp⟩ := hm.light_space hd
   have hu : supported (D : Set ι) ≤ V := by
-    apply axes_generate
+    apply supported_le_of_axes
     intro i hi
     exact hm.light_axes hd hp i (hl i hi) (hf i hi)
-  let f := comap (K := F2) (fun i : ↥(Dᶜ) => i.val)
-  have hk : supported (D : Set ι) ≤ V ⊓ LinearMap.ker f := by
-    refine le_inf hu fun v h => LinearMap.mem_ker.mpr ?_
-    ext (i | i)
-    · exact (mem_supported.mp h i.val (mem_compl.mp i.property)).1
-    exact (mem_supported.mp h i.val (mem_compl.mp i.property)).2
-  have he := Submodule.finrank_mono hk
-  rw [finrank_supported] at he
-  exact (Nat.add_le_add (Submodule.finrank_mono (Submodule.map_mono (f := f) hs)) he).trans
-    ((V.finrank_map_add_finrank_inf_ker f).le.trans hv)
+  exact (rank_off_supported D hs hu).trans hv
 
 end StabCode
