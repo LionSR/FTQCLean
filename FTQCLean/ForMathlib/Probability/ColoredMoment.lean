@@ -4,56 +4,53 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Basic.Real.Basic
-import Mathlib.Tactic.Linarith
+import FTQCLean.ForMathlib.Probability.LocalEntropy
 
 /-!
 # Exponential moments from compatible colour classes
 
-It suffices to control `2^(number of events)` on each compatible set
-to control `2^⌊(total number of events)/D⌋` on all coordinates, where
-`D` bounds the closed conflict degree. There is no factor `D` in front.
+It suffices to control `a^(number of events)` on each compatible set
+to control `2^⌊(total number of events)/(qD)⌋` on all coordinates, where
+`D` bounds the closed conflict degree and `a^q ≥ 2`. There is no factor `D` in front.
 Only a finite nonnegative measure is needed.
 -/
 
-open Finset
+open Finset Real
 
 namespace Finset
 
-private theorem tangent_pow_two (k n : ℕ) :
-    (1 + (n : ℝ) - k) * 2 ^ k ≤ 2 ^ n := by
-  by_cases hn : n < k
-  · have h : (n : ℝ) + 1 ≤ k := by exact_mod_cast hn
-    exact (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)).trans (by positivity)
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
-  have hh : 1 + (m : ℝ) ≤ 2 ^ m := by
-    exact_mod_cast (show 1 + m ≤ 2 ^ m by have := Nat.lt_two_pow_self (n := m); omega)
-  rw [Nat.cast_add, pow_add, mul_comm (2 ^ k)]
-  exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-
-private theorem pow_two_card_div {ι : Type*} {D : ℕ} (c : ι → Fin D) (A : Finset ι) :
-    (D : ℝ) * 2 ^ (A.card / D) ≤ ∑ i, (2 : ℝ) ^ #{j ∈ A | c j = i} := by
-  let k := A.card / D
-  have he : A.card = ∑ i, #{j ∈ A | c j = i} :=
-    card_eq_sum_card_fiberwise (fun _ _ => mem_univ _)
-  have hle : (D : ℝ) * k ≤ ∑ i, (#{j ∈ A | c j = i} : ℝ) := by
-    exact_mod_cast (Nat.mul_div_le A.card D).trans_eq he
-  refine le_trans ?_ (sum_le_sum (s := univ) fun i _ => tangent_pow_two k
-    #{j ∈ A | c j = i})
-  rw [← sum_mul, sum_sub_distrib, sum_add_distrib, sum_const, sum_const, card_univ,
-    Fintype.card_fin, nsmul_eq_mul, nsmul_eq_mul]
-  exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+private theorem pow_two_card_div {ι : Type*} {D q : ℕ} {a : ℝ}
+    (ha : 1 ≤ a) (hq : 2 ≤ a ^ q) (c : ι → Fin D) (A : Finset ι) :
+    (D : ℝ) * 2 ^ (A.card / (q * D)) ≤ ∑ i, a ^ #{j ∈ A | c j = i} := by
+  let k := A.card / (q * D)
+  let n (i : Fin D) := #{j ∈ A | c j = i}
+  have he : A.card = ∑ i, n i := card_eq_sum_card_fiberwise (fun _ _ => mem_univ _)
+  have hle : (D : ℝ) * ↑(q * k) ≤ ∑ i, (n i : ℝ) := by
+    have ht : D * (q * k) ≤ ∑ i, n i := by
+      rw [← he, ← Nat.mul_assoc, Nat.mul_comm D]
+      exact Nat.mul_div_le _ _
+    exact_mod_cast ht
+  have ha' : 0 < a := zero_lt_one.trans_le ha
+  have h : (D : ℝ) * exp (↑(q * k) * log a) ≤ ∑ i, exp (n i * log a) := by
+    have ht := mul_exp_le_sum_mul_exp univ (fun _ : Fin D => 1) (fun i => n i * log a)
+      (fun _ _ => zero_le_one) (↑(q * k) * log a) (by
+        simpa only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
+          one_mul, ← mul_assoc, ← sum_mul] using mul_le_mul_of_nonneg_right hle (log_nonneg ha))
+    simpa only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, one_mul] using ht
+  simp only [Real.exp_natCast_mul, exp_log ha'] at h
+  refine le_trans ?_ h
+  rw [pow_mul]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) hq _) (Nat.cast_nonneg _)
 
 /-- Integral exponential moment bound via a greedy proper colouring. -/
 theorem sum_pow_two_card_div_le {ι Ω : Type*} [Finite ι] [DecidableEq ι] [Fintype Ω]
-    {D : ℕ} (hd : 0 < D) (R : ι → ι → Prop)
+    {D q : ℕ} {a : ℝ} (ha : 1 ≤ a) (hq : 2 ≤ a ^ q) (hd : 0 < D) (R : ι → ι → Prop)
     (hs : ∀ i j, R i j → R j i) (N : ι → Finset ι)
     (hi : ∀ i, i ∈ N i) (hn : ∀ i, (N i).card ≤ D) (hr : ∀ i j, j ∉ N i → R i j)
     (A : Ω → Finset ι) (μ : Ω → ℝ) (hμ : ∀ y, 0 ≤ μ y)
     {B : ℝ} (hb : ∀ S : Finset ι, (S : Set ι).Pairwise R →
-      ∑ y, μ y * 2 ^ (A y ∩ S).card ≤ B) :
-    ∑ y, μ y * 2 ^ ((A y).card / D) ≤ B := by
+      ∑ y, μ y * a ^ (A y ∩ S).card ≤ B) :
+    ∑ y, μ y * 2 ^ ((A y).card / (q * D)) ≤ B := by
   classical
   let := Fintype.ofFinite ι
   obtain _ | m := D
@@ -83,11 +80,11 @@ theorem sum_pow_two_card_div_le {ι Ω : Type*} [Finite ι] [DecidableEq ι] [Fi
     ext j
     simp [S]
   calc
-    _ ≤ ∑ y, ∑ i, μ y * 2 ^ (A y ∩ S i).card := by
+    _ ≤ ∑ y, ∑ i, μ y * a ^ (A y ∩ S i).card := by
       refine sum_le_sum fun y _ => ?_
       simp only [he, ← Finset.mul_sum]
       rw [mul_left_comm]
-      exact mul_le_mul_of_nonneg_left (pow_two_card_div c (A y)) (hμ y)
+      exact mul_le_mul_of_nonneg_left (pow_two_card_div ha hq c (A y)) (hμ y)
     _ ≤ ∑ _ : Fin (m + 1), B := by
       rw [sum_comm]
       exact sum_le_sum fun i _ => hb _ (hS i)
