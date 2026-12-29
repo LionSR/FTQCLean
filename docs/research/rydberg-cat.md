@@ -466,6 +466,40 @@ tags at a check enters $k$. All the waiting and repeated faults on a
 tag enter the integrated strength. This is a different tradeoff from
 counting every coupling in $k$ and using a uniform per-coupling norm.
 
+### Separating gates from time
+
+[`Plan.budget`](../../FTQCLean/Machine/Transport/CatClock.lean)
+provides a sufficient local rule. Put zero error allowance on a cell
+with no wires. Such an interaction acts on the bath alone and can use
+its entire bath unitary as the neutral factor. For each nonempty cell
+at tick $j$ allow
+
+$$
+   \gamma + \epsilon\, \mathbf 1_{\{\text{gate moment at }j\}} + a_j ,
+$$
+
+where $a_j\ge0$ can charge distinguished events such as preparation
+or detector errors. The profile can leave room for larger pulse errors
+than errors in a wait. Nonempty cells at a fixed tick have distinct
+tags. With $D$ operations, elapsed duration $H$, and $P$ nonempty gate
+moments before readout the resulting sufficient condition is
+
+$$
+   (D+H)\gamma+P\epsilon+\sum_j a_j\le \eta .
+$$
+
+[The same compiled round](../../FTQCLean/Machine/Transport/CatSchedule.lean)
+satisfies the bounds in the construction section and
+$P\le 26+3c_X+c_Z$, with at most one further readout pulse.
+Indeed each routed CZ matching costs at most one nonempty moment,
+each CNOT matching at most three. There are two other sets of
+Hadamards. The moves themselves are silent. Thus $P$ stays bounded at
+bounded column degree. For fixed hardware parameters, bounded weights
+and degrees, an exposure rate of order $N^{-1/(2e)}$ with small enough
+prefactor suffices alongside a fixed positive pulse allowance. This
+sufficient scaling concerns operator-norm deviations in the timeline
+model. It is not a statement about a measured dephasing probability.
+
 ## Scope and prior work
 
 * [Gottesman, Theorem 3](https://arxiv.org/abs/1310.2984) provides the

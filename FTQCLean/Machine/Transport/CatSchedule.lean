@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Machine.Transport.CatTimeline
+import FTQCLean.Machine.Transport.CatClock
 
 /-!
 # A checked machine schedule as an input to the noise theorem
@@ -61,6 +61,28 @@ theorem flatten_expand (hr : _root_.Schedule.run M c σ = some tr) :
     obtain ⟨_, r, h, rfl⟩ := _root_.Schedule.run_cons_eq_some hr
     rw [expand, List.flatten_cons, List.flatten_append, replicate_nil, List.nil_append, ih h]
     cases M.emit c op <;> simp
+
+private theorem erase_waits {I : Type} (n : ℕ) :
+    MomentCircuit.eraseEmpty (List.replicate n ([] : FlatCircuit I)) = [] := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [List.replicate_succ, MomentCircuit.eraseEmpty_cons]; exact ih
+
+theorem erase_expand (hr : _root_.Schedule.run M c σ = some tr) :
+    MomentCircuit.eraseEmpty (expand M c σ) = tr.moments := by
+  induction σ generalizing c tr with
+  | nil =>
+    simp only [_root_.Schedule.run, Option.some.injEq] at hr
+    subst tr
+    rfl
+  | cons op ops ih =>
+    obtain ⟨_, r, h, rfl⟩ := _root_.Schedule.run_cons_eq_some hr
+    have he : MomentCircuit.eraseEmpty (List.replicate (M.dur c op) [] ++
+        expand M (M.next c op) ops) = r.moments := by
+      unfold MomentCircuit.eraseEmpty
+      rw [List.filter_append]
+      exact (congrArg₂ List.append (erase_waits _) (ih h)).trans (List.nil_append _)
+    rw [expand, MomentCircuit.eraseEmpty_cons, he]
 
 end Expansion
 
@@ -163,6 +185,18 @@ theorem count : R.plan.ticks = R.ops.length + R.time := by
     Finset.sum_add_distrib, Finset.sum_ite_eq', mem_univ, ite_true, ops, time, count_steps]
   omega
 
+/-- Independent accounting of the nonempty moments before measurement.
+In particular, moving the atoms does not expend any gate allowance. -/
+theorem pulses :
+    R.plan.pulses = ∑ i, (R.piece i).trace.moments.length := by
+  rw [Timeline.Plan.pulses_eq]
+  refine sum_congr rfl fun i _ => ?_
+  change (MomentCircuit.eraseEmpty (timed (R.piece i) ++ List.replicate _ [])).length = _
+  unfold MomentCircuit.eraseEmpty
+  rw [List.filter_append]
+  exact congrArg List.length ((congrArg₂ List.append
+    (erase_expand (R.piece i).run) (erase_waits _)).trans (List.append_nil _))
+
 end Compiled
 
 /-- One allowance `a` per routed matching and two extra Raman
@@ -178,6 +212,21 @@ theorem total (s n a b : ℕ) :
   simp only [Fin.cons_zero, Fin.cons_succ, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
   ring
 
+/-- Nonempty moments during the unmeasured part of the circuit. -/
+def gateCount (s nx nz : ℕ) := (s + 2 + nx) * 3 + nz + 2
+
+def gateAllowance (s nx nz : ℕ) : Fin (s + 3) → ℕ :=
+  Fin.snoc (Fin.cons 4 (fun _ => 3)) (nx * 3 + nz + 1)
+
+theorem gateCount_eq (s nx nz : ℕ) :
+    ∑ i, gateAllowance s nx nz i = gateCount s nx nz := by
+  rw [Fin.sum_univ_castSucc]
+  simp only [gateAllowance, Fin.snoc_last, Fin.snoc_castSucc]
+  rw [Fin.sum_univ_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ, sum_const, card_univ, Fintype.card_fin,
+    smul_eq_mul, gateCount]
+  ring
+
 section Build
 
 variable (h : ArraySpec params t u F clock) (layout : Register J K Q V s ↪ Slot (t + 1))
@@ -185,29 +234,32 @@ variable (h : ArraySpec params t u F clock) (layout : Register J K Q V s ↪ Slo
 
 include h hN hτ in
 theorem phase (i : Fin (s + 3)) :
-    Implements params u F (footprint t) (centre layout) (centre layout) (gates D τ cx cz i)
+    Pulsed params u F (footprint t) (centre layout) (centre layout) (gates D τ cx cz i)
       (allowance s (nx + nz) (48 * (t + 1) + 5) 1 i)
-      (allowance s (nx + nz) (layerTime params t clock) params.tRaman i) := by
+      (allowance s (nx + nz) (layerTime params t clock) params.tRaman i)
+      (gateAllowance s nx nz i) := by
   let U := Tips J K V
   let p := Batch.parallel (J ⊕ K) D.p
   have hc := fun i => square_subset_footprint t (centre_mem layout i)
   cases i using Fin.lastCases with
   | cast i =>
-    rw [gates, Fin.snoc_castSucc, allowance, Fin.snoc_castSucc, allowance, Fin.snoc_castSucc]
+    rw [gates, Fin.snoc_castSucc, allowance, Fin.snoc_castSucc, allowance, Fin.snoc_castSucc,
+      gateAllowance, Fin.snoc_castSucc]
     cases i using Fin.cases with
     | zero =>
       have hh := Implements.hadamards (params := params) (u := u) (F := F) hc
         ((xSites_nodup (Q := U) (X := U) (Z := Fin s × U)).map Sum.inr_injective)
-      have hb := h.toGridSpec.controlled (square_subset_footprint t) layout hN
+      have hb := h.toGridSpec.pulsed_controlled (square_subset_footprint t) layout hN
         (Cat.Array.liftPairs_matching (Q := Q) (bell_matching (V := U) (s := s)))
-      exact hh.append hb
+      exact hh.pulsed.append hb
     | succ j =>
-      exact h.toGridSpec.controlled (square_subset_footprint t) layout hN
+      exact h.toGridSpec.pulsed_controlled (square_subset_footprint t) layout hN
         (Cat.Array.liftPairs_matching (Cat.Array.disjoint p τ hτ j))
   | last =>
-    rw [gates, Fin.snoc_last, allowance, Fin.snoc_last, allowance, Fin.snoc_last]
-    exact (Contacts.implements_circuit D.a D.b cx cz h.toGridSpec layout hN).append
-      (Implements.hadamards hc (xSites_nodup (Q := Q) (X := U) (Z := Record U s)))
+    rw [gates, Fin.snoc_last, allowance, Fin.snoc_last, allowance, Fin.snoc_last,
+      gateAllowance, Fin.snoc_last]
+    exact (Contacts.pulsed_circuit D.a D.b cx cz h.toGridSpec layout hN).append
+      (Implements.hadamards hc (xSites_nodup (Q := Q) (X := U) (Z := Record U s))).pulsed
 
 include h hN hτ in
 /-- Compile the entire program into actual machine operations, with
@@ -215,11 +267,12 @@ separate step and duration bounds for the same program. -/
 theorem compile :
     ∃ R : Compiled D τ cx cz params u F (footprint t) (centre layout),
       R.ops.length ≤ (s + 2 + nx + nz) * (48 * (t + 1) + 5) + 7 ∧
-      R.time ≤ roundTime params t (s + 2 + nx + nz) clock := by
-  choose P hd ht using fun i => (phase D τ cx cz h layout hN hτ i).exists_implementation
-  obtain ⟨M,hm,ht'⟩ := (h.readoutLayer layout
-    (auxiliary_nodup (Q := Q) (B := W (Tips J K V) s))).exists_implementation
-  refine ⟨⟨P,M⟩, ?_, ?_⟩
+      R.time ≤ roundTime params t (s + 2 + nx + nz) clock ∧
+      R.plan.pulses ≤ gateCount s nx nz ∧ R.readout.trace.moments.length ≤ 1 := by
+  choose P hd ht hb using phase D τ cx cz h layout hN hτ
+  obtain ⟨M,hm,ht',hb'⟩ := h.pulsed_readout layout
+    (auxiliary_nodup (Q := Q) (B := W (Tips J K V) s))
+  refine ⟨⟨P,M⟩, ?_, ?_, ?_, hb'⟩
   · rw [Compiled.ops, List.length_append, count_steps]
     have he := sum_le_sum (fun i (_ : i ∈ univ) => hd i)
     rw [total, ← Nat.add_assoc] at he
@@ -227,6 +280,8 @@ theorem compile :
   · have he := sum_le_sum (fun i (_ : i ∈ univ) => ht i)
     rw [total, ← Nat.add_assoc] at he
     exact (Nat.add_le_add he ht').trans_eq (by unfold roundTime; ring)
+  · rw [Compiled.pulses, ← gateCount_eq]
+    exact sum_le_sum fun i _ => hb i
 
 end Build
 
@@ -242,18 +297,19 @@ theorem realize {v e h : ℕ} (hz : Zoned params) (he : 0 < e)
         (R : Compiled D τ cx cz params u (fun x => v * x ^ e) Z pos),
       Function.Injective pos ∧ (∀ i, pos i ∈ Z) ∧ Z.card ≤ 72 * (4 ^ e * N) ∧
       R.ops.length ≤ S * (48 * (t + 1) + 5) + 7 ∧
-      R.time ^ (2 * e) ≤ roundScale params e h S ^ (2 * e) * (4 ^ e * N) := by
+      R.time ^ (2 * e) ≤ roundScale params e h S ^ (2 * e) * (4 ^ e * N) ∧
+      R.plan.pulses ≤ gateCount s nx nz ∧ R.readout.trace.moments.length ≤ 1 := by
   let t := bitsPerSide e (Fintype.card (Register J K Q V s))
   obtain ⟨hn,hc⟩ := cells_bound he hN
   have hslot : Fintype.card (Register J K Q V s) ≤ Fintype.card (Slot (t + 1)) := by
     rw [show Fintype.card (Slot (t + 1)) = 4 ^ (t + 1) by simp [Slot, ← mul_pow]]
     exact hn.trans (Nat.pow_le_pow_right (by decide) (Nat.le_succ t))
   obtain ⟨layout⟩ := Function.Embedding.nonempty_of_card_le hslot
-  obtain ⟨R,hsteps,ht⟩ := compile D τ cx cz (hz.array he hs hr t) layout hn hτ
+  obtain ⟨R,hsteps,ht,hb⟩ := compile D τ cx cz (hz.array he hs hr t) layout hn hτ
   exact ⟨centre layout, footprint t, R, centre_injective layout,
     fun i => square_subset_footprint t (centre_mem layout i),
     (card_footprint t).trans (Nat.mul_le_mul_left _ hc), hsteps,
-    (Nat.pow_le_pow_left ht _).trans (roundTime_pow_le he hN _ _ _)⟩
+    (Nat.pow_le_pow_left ht _).trans (roundTime_pow_le he hN _ _ _), hb⟩
 
 end
 
