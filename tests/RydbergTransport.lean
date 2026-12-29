@@ -5,7 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.CZLimit
-import FTQCLean.Machine.Transport.GatePulse
+import FTQCLean.Machine.Transport.FeedbackReadout
+import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.WireVolume
 
 /-! # Two pulses, two translated atoms and one cut -/
@@ -59,5 +60,74 @@ example {T : ℝ} (hT : 0 < T) :
     SiteLaw.openTo, nextContact, cut, crosses, hps]
   simp [SiteLaw.movingOnly, pulse, coupled, contacts, AtomArray.Machine, start, finish]
   norm_num
+
+-- With no contacts, even an arbitrary word of moves, measurements and local
+-- gates followed by a Pauli frame can put at most half the mass on [[4,2,2]].
+example {T : ℝ} (hT : 0 < T) (σ : List (Op A)) {tr : Trace (AtomArray.Machine params A)}
+    (hr : Schedule.run (AtomArray.Machine params A) start σ = some tr)
+    (hm : MovesWithin params start σ 1 (fun t => 2 * t ^ 1)) (hz : (σ.map czCount).sum = 0)
+    (g f : A ↪ A) (a : A → F2) (F : List F2 → Outside f → Pauli A) (x : A → F2) :
+    evolve (SiteLaw.movingOnly A hT).independent params start σ
+      (errorTest (Zoo.Iceberg.code 2) 0 g f a F x) ≤ 1 / 2 := by
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  obtain ⟨G, hG⟩ := (Zoo.Iceberg.code 2).exists_isBasis
+  have hw : ∀ i, (G i).support.card ≤ 4 := fun i =>
+    (card_le_univ _).trans (by rw [Fintype.card_fin])
+  have H := ((SiteLaw.movingOnly A hT).independentSplit params).spatial_deficit (f := f)
+    ((SiteLaw.movingOnly_exposes hT).power_bounded hT hm (by decide) (by decide))
+    (by unfold coherentLength; positivity) hr (by decide +kernel) (by decide)
+    hd le_rfl (by rw [hk]; decide) hG.isGeneratedBy hw (y := 0) le_rfl
+    (by simp [spatialCost, hz])
+  rw [hk, Fintype.card_fin] at H
+  norm_num [blockWidth, survivingDemand] at H
+  simpa [exp_neg, exp_log (by norm_num : (0 : ℝ) < 2), one_div] using
+    (H.ball hG.isGeneratedBy hw 0 g a F x).entropy zero_le_one le_rfl (by norm_num)
+
+-- The pulse on the rejected branch is real and legal. Only histories
+-- without it contribute to the joint score.
+private def flagged : Feedback A Bool :=
+  .act (.move finish 7) fun j _ =>
+    if j 2 = 0 then .stop true else .act pulse fun _ _ => .stop false
+
+private theorem flagged_legal {T : ℝ} (hT : 0 < T) :
+    Feedback.Legal ((SiteLaw.movingOnly A hT).independentSplit params)
+      1 (fun t => 2 * t ^ 1) start flagged := by
+  refine .act (by decide +kernel) (by unfold MoveLimit; decide +kernel) fun j a => ?_
+  split
+  · exact .stop ..
+  exact .act (by decide +kernel) trivial (fun _ _ => .stop ..)
+
+example {T : ℝ} (hT : 0 < T) {B : Type}
+    (M : B → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (f : Bool → A ↪ A) (a : A → F2)
+    (report : ∀ ω, List F2 → Outside (f ω) → B → F2)
+    (F : ∀ ω, List F2 → Outside (f ω) → Pauli A) :
+    Feedback.accepted ((SiteLaw.movingOnly A hT).independentSplit params)
+      start flagged (· = true) (Feedback.extractionTest M g f a report F) ≤ 1 / 2 := by
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw : ∀ i, (M i).support.card ≤ 4 := fun i =>
+    (card_le_univ _).trans (by rw [Fintype.card_fin])
+  have H : Feedback.Deficit ((SiteLaw.movingOnly A hT).independentSplit params)
+      start flagged (· = true) (Zoo.Iceberg.code 2) f 1 := by
+    refine Feedback.few_cz (flagged_legal hT) (SiteLaw.movingOnly_exposes hT)
+      (by decide) (fun i j => by simp [mul_add])
+      (power_envelope (by decide) (by decide) hT)
+      (by unfold coherentLength; positivity) (by decide +kernel) (by decide)
+      hd (by rw [hk]; decide) hM hw (l := 1) (by decide) (by decide) f _ ?_
+    intro ω σ R r hp hok
+    cases hp with
+    | act j _ tail =>
+      dsimp only at tail
+      split at tail
+      · cases tail
+        norm_num [hk, blockWidth, survivingDemand, czCount]
+      cases tail with
+      | act _ _ last => cases last; contradiction
+  simpa [exp_neg, exp_log (by norm_num : (0 : ℝ) < 2), one_div] using
+    H.extraction hM g a report F
 
 end RydbergTransportRegression

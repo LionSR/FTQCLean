@@ -91,8 +91,8 @@ noncomputable def path : PauliPath δ A where
         Symp.mk 0 (h.mask f v)) = _
     rw [Symp.mk_add, Symp.mk_add, add_zero, add_zero, Symp.form_mk, add_dotProduct,
       dotProduct_add, dotProduct_extend, dotProduct_extend, dotProduct_comm (h.mask f u),
-      MagicRealize.extend_dotProduct, MagicRealize.extend_dotProduct, mask_zero, mask_zero,
-      dotProduct_zero, dotProduct_zero, add_zero, add_zero, Symp.form_apply]
+      Function.Embedding.extend_dotProduct, Function.Embedding.extend_dotProduct,
+      mask_zero, mask_zero, dotProduct_zero, dotProduct_zero, add_zero, add_zero, Symp.form_apply]
 
 theorem tracked : (h.path f).Tracks (fun P => toMatrix (h.observable f P)) := by
   intro P

@@ -44,6 +44,7 @@ import FTQCLean.Circuit.PauliPath
 import FTQCLean.Circuit.LabelPath
 import FTQCLean.Circuit.PauliSpace
 import FTQCLean.Circuit.RecordPull
+import FTQCLean.Circuit.RecordEffect
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -316,6 +317,7 @@ import FTQCLean.Codes.Quantum.CutColors
 import FTQCLean.Codes.Quantum.ColorPieces
 import FTQCLean.Codes.Quantum.SyndromeProjection
 import FTQCLean.Codes.Quantum.SyndromeLaw
+import FTQCLean.Codes.Quantum.ErrorProbability
 import FTQCLean.Codes.Quantum.ShiftBound
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
@@ -1234,6 +1236,7 @@ import FTQCLean.ForMathlib.Matrix.CoherenceNSP
 import FTQCLean.ForMathlib.Matrix.WelchBound
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
+import FTQCLean.ForMathlib.LinearAlgebra.ZeroExtension
 import FTQCLean.ForMathlib.LinearAlgebra.CourantFischer
 import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation
@@ -1319,6 +1322,8 @@ import FTQCLean.Machine.Transport.Cells
 import FTQCLean.Machine.Transport.TileCuts
 import FTQCLean.Machine.Transport.LocalWork
 import FTQCLean.Machine.Transport.AdaptiveWork
+import FTQCLean.Machine.Transport.ClippedWork
+import FTQCLean.Machine.Transport.Radial
 import FTQCLean.Machine.Transport.Merging
 import FTQCLean.Machine.Transport.CutSlack
 import FTQCLean.Machine.Transport.PartitionBound
@@ -1343,6 +1348,7 @@ import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.PauliPull
 import FTQCLean.Machine.Transport.LabelBoundary
 import FTQCLean.Machine.Transport.MaskedLayer
+import FTQCLean.Machine.Transport.HistoryMass
 import FTQCLean.Machine.Transport.WireForm
 import FTQCLean.Machine.Transport.WireCut
 import FTQCLean.Machine.Transport.WireCount
@@ -1353,7 +1359,9 @@ import FTQCLean.Machine.Transport.NetworkChecks
 import FTQCLean.Machine.Transport.NetworkDemand
 import FTQCLean.Machine.Transport.SiteLaw
 import FTQCLean.Machine.Transport.SiteSample
+import FTQCLean.Machine.Transport.Feedback
 import FTQCLean.Machine.Transport.NetworkLaw
+import FTQCLean.Machine.Transport.WireForward
 import FTQCLean.Machine.Transport.NetworkScore
 import FTQCLean.Machine.Transport.SiteLoad
 import FTQCLean.Machine.Transport.SitePrice
@@ -1361,8 +1369,21 @@ import FTQCLean.Machine.Transport.ContactLength
 import FTQCLean.Machine.Transport.BoundedLinks
 import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.CoherentLength
+import FTQCLean.Machine.Transport.WireBudget
+import FTQCLean.Machine.Transport.WirePrice
+import FTQCLean.Machine.Transport.FeedbackNetwork
+import FTQCLean.Machine.Transport.LaunchWork
+import FTQCLean.Machine.Transport.SpatialMoment
+import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
+import FTQCLean.Machine.Transport.FeedbackCharge
+import FTQCLean.Machine.Transport.FeedbackReadout
+import FTQCLean.Machine.Transport.HistoryLaw
+import FTQCLean.Machine.Transport.LayoutCost
+import FTQCLean.Machine.Transport.FeedbackFilter
+import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse
+import FTQCLean.Machine.Transport.SpatialCost
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.BoundaryWires
 import FTQCLean.Machine.Transport.WireLaw
@@ -1372,8 +1393,13 @@ import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks
 import FTQCLean.Machine.Transport.HiddenChecks
+import FTQCLean.Machine.Transport.Postselection
+import FTQCLean.Machine.Transport.ErrorBall
 import FTQCLean.Machine.Transport.CheckBound
 import FTQCLean.Machine.Transport.DefectCharge
+import FTQCLean.Machine.Transport.ErrorCharge
+import FTQCLean.Machine.Transport.RepairLimit
+import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.DefectTail
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
@@ -1717,6 +1743,7 @@ import FTQCLean.Stabilizer.Hilbert.ThermalSyndromes
 import FTQCLean.Stabilizer.Hilbert.SyndromeTest
 import FTQCLean.Stabilizer.Hilbert.EnergyFeedback
 import FTQCLean.Stabilizer.Hilbert.CheckHamiltonian
+import FTQCLean.Stabilizer.Hilbert.ErrorVolume
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
@@ -1769,6 +1796,7 @@ import FTQCLean.Stabilizer.ErrorCopies
 import FTQCLean.Stabilizer.SyndromeWalk
 import FTQCLean.Stabilizer.WalkRefinement
 import FTQCLean.Stabilizer.ErrorLoops
+import FTQCLean.Stabilizer.SyndromeVolume
 import FTQCLean.Stabilizer.LogicalCentralizer
 import FTQCLean.Stabilizer.LogicalBarrier
 import FTQCLean.Stabilizer.LogicalDistance
@@ -2948,6 +2976,7 @@ import FTQCLean.Codes.Quantum.Triorthogonal
 import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BinaryHammingPhase
+import FTQCLean.Codes.Quantum.HammingFilter
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.Cube832Gates
 import FTQCLean.Codes.Quantum.GHZ

@@ -21,7 +21,7 @@ namespace AtomArray.Transport
 variable {A : Type} [Fintype A] [DecidableEq A] {params : Params}
   {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)} {o : Op A}
 
-private theorem charge_contacts (hv : (Machine params A).valid c o = true) (χ : Point → ℝ) :
+theorem charge_contacts (hv : (Machine params A).valid c o = true) (χ : Point → ℝ) :
     ((contacts c.pos o).map fun e => χ e.1 + χ e.2).sum = ∑ i ∈ coupled o, χ (c.pos i) := by
   by_cases ho : ∃ ps, o = .rydberg ps
   · obtain ⟨ps, rfl⟩ := ho

@@ -25,7 +25,7 @@ variable {A δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq �
   {C : StabCode δ} {f : δ ↪ A} {η : ℝ} {T : FlatCircuit A → ℝ}
   {G : J → Pauli δ} {w d : ℕ}
 
-private theorem unit_price (s : ℝ) {z : ℝ} (h₀ : 0 ≤ z) (h₁ : z ≤ 2) :
+theorem unit_price (s : ℝ) {z : ℝ} (h₀ : 0 ≤ z) (h₁ : z ≤ 2) :
     exp (z * s) - 1 ≤ slope s * z := by
   have h := convexOn_exp.2 (Set.mem_univ (2 * s)) (Set.mem_univ 0)
     (by positivity : 0 ≤ z / 2) (by linarith : 0 ≤ 1 - z / 2) (by ring)
@@ -98,15 +98,7 @@ theorem Split.requires (K : κ.Split ν params)
       intro R ha t ht
       let m := blockWidth (Fintype.card δ) d w
       have he := common_demand hd hd' hG hw inf_le_left ht (network_checks hr ha f C) _ hP
-      have hi : ∑ V ∈ P.parts, crossings (wireNetwork params c σ R) V =
-          ((wireNetwork params c σ R).map (incidences P)).sum := by
-        generalize wireNetwork params c σ R = E
-        induction E with
-        | nil => simp [crossings]
-        | cons e E ih =>
-          unfold crossings at ih ⊢
-          simp only [List.map_cons, List.sum_cons, sum_add_distrib, ih, incidences]
-      rw [hi] at he
+      rw [sum_crossings_eq] at he
       have hv : survivingDemand (Fintype.card δ) C.numLogical d w 0 ≤
           ((wireNetwork params c σ R).map (incidences P)).sum + m * t := by
         simp only [survivingDemand, m, Nat.mul_zero, Nat.sub_zero] at he ⊢

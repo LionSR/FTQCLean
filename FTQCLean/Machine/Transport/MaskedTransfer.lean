@@ -18,10 +18,20 @@ in that space contribute to the transfer sum.
 
 open Matrix Finset Pauli FlatCircuit KrausFamily Module
 
-namespace AtomArray.Transport.MaskedLayer
+namespace AtomArray.Transport
 
-variable {A δ B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {C : StabCode δ} {M : B → Pauli δ} {f : δ ↪ A}
+variable {A δ : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
+
+/-- The frame-corrected subchannel on a single public word. The outside
+basis readout is still available to the frame. -/
+noncomputable abbrev atWord (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) (s : List F2) :=
+  (dataFamily m g f a (univ.filter fun r => List.ofFn r = s)).unframe fun i =>
+    F (List.ofFn i.1.val) i.2
+
+namespace MaskedLayer
+
+variable {B : Type} {C : StabCode δ} {M : B → Pauli δ} {f : δ ↪ A}
 
 local notation "Mat" => Matrix (A → F2) (A → F2) ℂ
 
@@ -30,12 +40,13 @@ private noncomputable def terminal (f : δ ↪ A) (F : List F2 → Outside f →
   ∑ b, (-1 : ℂ) ^ (Symp.form (F w b).toSymp P.toSymp).val •
     (initAncilla f (pad f b) * toMatrix P * (initAncilla f (pad f b))ᴴ)
 
-private theorem corrected_record (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2)
-    (F : List F2 → Outside f → Pauli δ) (P : Pauli δ) :
-    (corrected m g f a F).adjoint.map (toMatrix P) =
-      (initAncilla g a)ᴴ * recordPull m (terminal f F P) * initAncilla g a := by
-  rw [corrected, adjoint_unframe, recordPull]
-  let S := (univ : Finset (Fin m.numMeas → F2))
+private theorem selected_pull (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) (P : Pauli δ) (S : Finset (Fin m.numMeas → F2)) :
+    ((dataFamily m g f a S).unframe fun i => F (List.ofFn i.1.val) i.2).adjoint.map (toMatrix P) =
+      (initAncilla g a)ᴴ *
+        (∑ r ∈ S, (m.branchOp r)ᴴ * terminal f F P (List.ofFn r) * m.branchOp r) *
+        initAncilla g a := by
+  rw [adjoint_unframe]
   let K := fun i : S × Outside f => dataOp (m.branchOp i.1.val) g f a (pad f i.2)
   change (∑ i : S × Outside f,
     (-1 : ℂ) ^ (Symp.form (F (List.ofFn i.1.val) i.2).toSymp P.toSymp).val •
@@ -45,32 +56,37 @@ private theorem corrected_record (m : FlatCircuit A) (g f : δ ↪ A) (a : A →
     Matrix.mul_smul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
   rfl
 
+private theorem corrected_record (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) (P : Pauli δ) :
+    (corrected m g f a F).adjoint.map (toMatrix P) =
+      (initAncilla g a)ᴴ * recordPull m (terminal f F P) * initAncilla g a :=
+  selected_pull m g f a F P univ
+
+private theorem terminal_mem (f : δ ↪ A) (F : List F2 → Outside f → Pauli δ)
+    {W : Set (Symp δ F2)} {P : Pauli δ} (hp : P.toSymp ∈ W) (s : List F2) :
+    terminal f F P s ∈ pauliSpan (liftSet f W) :=
+  Submodule.sum_mem _ fun _ _ => Submodule.smul_mem _ _ (lift_mem_span _ _ hp)
+
 private theorem mean_pull (L : List (MaskedLayer A)) (f : δ ↪ A)
     (F : List F2 → Outside f → Pauli δ) {W : Set (Symp δ F2)}
     {P : Pauli δ} (hp : P.toSymp ∈ W) :
     mix L (fun m => recordPull m (terminal f F P)) ∈ pauliSpan (origins L (liftSet f W)) :=
-  mix_span L fun _ => Submodule.sum_mem _ fun _ _ =>
-    Submodule.smul_mem _ _ (lift_mem_span _ _ hp)
+  mix_span L (terminal_mem f F hp)
 
-/-- A computational input has zero expectation against a corrected Pauli
-unless a path reaches its output label from some diagonal label. -/
-theorem basis_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
-    (F : List F2 → Outside f → Pauli δ) (x : δ → F2) {P : Pauli δ}
-    (h : ∀ v ∈ origins L (liftSet f {P.toSymp}), Symp.x v ≠ 0) :
-    mix L (fun m => ((corrected m g f a F).adjoint.map (toMatrix P) x x).re) = 0 := by
+private theorem diagonal_zero (L : List (MaskedLayer A)) (y : A → F2)
+    {Z : List F2 → Mat} {W : Set (Symp A F2)}
+    (hZ : ∀ s, Z s ∈ pauliSpan W) (h : ∀ v ∈ origins L W, Symp.x v ≠ 0) :
+    mix L (fun m => (recordPull m Z y y).re) = 0 := by
   let e : Mat →ₗ[ℝ] ℝ :=
-    { toFun := fun X => (X (fill g a x) (fill g a x)).re
+    { toFun := fun X => (X y y).re
       map_add' := by intros; simp
       map_smul' := by intros; simp }
-  simp only [corrected_record, compress_initAncilla]
-  change mix L (fun m => e (recordPull m (terminal f F P))) = 0
+  change mix L (fun m => e (recordPull m Z)) = 0
   rw [mix_map]
-  have hv := mean_pull L f F (W := {P.toSymp}) (P := P) rfl
-  suffices hi : ∀ Y ∈ pauliSpan (origins L (liftSet f {P.toSymp})),
-      Y (fill g a x) (fill g a x) = 0 from congrArg Complex.re (hi _ hv)
+  suffices hi : ∀ Y ∈ pauliSpan (origins L W), Y y y = 0 from
+    congrArg Complex.re (hi _ (mix_span L hZ))
   intro X hx
-  refine Submodule.span_induction (p := fun Y _ => Y (fill g a x) (fill g a x) = 0)
-    ?_ (by simp) ?_ ?_ hx
+  refine Submodule.span_induction (p := fun Y _ => Y y y = 0) ?_ (by simp) ?_ ?_ hx
   · rintro _ ⟨Q, hq, rfl⟩
     rw [toMatrix_apply, ite_eq_right]
     simpa using h _ hq
@@ -78,6 +94,34 @@ theorem basis_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
     rw [Matrix.add_apply, hy, hz, add_zero]
   · intro z Y _ hy
     rw [Matrix.smul_apply, hy, smul_zero]
+
+/-- A computational input has zero expectation against a corrected Pauli
+unless a path reaches its output label from some diagonal label. -/
+theorem basis_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) (x : δ → F2) {P : Pauli δ}
+    (h : ∀ v ∈ origins L (liftSet f {P.toSymp}), Symp.x v ≠ 0) :
+    mix L (fun m => ((corrected m g f a F).adjoint.map (toMatrix P) x x).re) = 0 := by
+  simp only [corrected_record, compress_initAncilla, Matrix.submatrix_apply]
+  exact diagonal_zero L _ (terminal_mem f F rfl) h
+
+/-- Even postselection on an exact public word cannot supply a missing
+Pauli direction. The subchannel is left unnormalized. -/
+theorem atWord_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) (x : δ → F2) (s : List F2) {P : Pauli δ}
+    (h : ∀ v ∈ origins L (liftSet f {P.toSymp}), Symp.x v ≠ 0) :
+    mix L (fun m => ((atWord m g f a F s).adjoint.map (toMatrix P) x x).re) = 0 := by
+  let Z (w : List F2) := if w = s then terminal f F P w else 0
+  have he (m : FlatCircuit A) : (atWord m g f a F s).adjoint.map (toMatrix P) =
+      (initAncilla g a)ᴴ * recordPull m Z * initAncilla g a := by
+    rw [atWord, selected_pull, recordPull, sum_filter]
+    simp only [Z, mul_ite, Matrix.mul_zero, ite_mul, Matrix.zero_mul]
+  simp only [he, compress_initAncilla, Matrix.submatrix_apply]
+  refine diagonal_zero L _ (Z := Z) ?_ h
+  intro w
+  unfold Z
+  split
+  · exact terminal_mem f F rfl _
+  exact Submodule.zero_mem _
 
 private theorem probe (g : δ ↪ A) (a : A → F2) (P : Pauli δ) (X : Mat) :
     PhaseNoise.transferProbe g a P X =
@@ -176,4 +220,6 @@ theorem surviving_pairs (L : List (MaskedLayer A)) (hM : C.IsGeneratedBy M)
   (surviving_data_pairs L hM g f a s F).trans
     (pow_le_pow_right₀ (by norm_num) (Symp.pairCount_mono inf_le_left))
 
-end AtomArray.Transport.MaskedLayer
+end MaskedLayer
+
+end AtomArray.Transport

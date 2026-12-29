@@ -48,7 +48,7 @@ theorem contacts_length (hv : (Machine params A).valid c o = true)
     exact gate_length (hv.1.2 p hp).2
   | _ => simp [contacts] at he
 
-private theorem one_step (hm : MoveLimit u H c o) (i : A) :
+theorem MoveLimit.step_length (hm : MoveLimit u H c o) (i : A) :
     u * length (c.pos i, Conf.pos ((Machine params A).next c o) i) ≤ H (moving o) := by
   cases o with
   | move q t =>
@@ -129,7 +129,7 @@ theorem MovesWithin.next_contact (hm : MovesWithin params c σ u H)
     have hp : MoveLimit u H c o := hm ⟨0, by simp⟩
     refine ⟨moving o + t, (Nat.mul_le_mul_left u hl).trans ?_, ?_⟩
     · rw [mul_add]
-      exact (Nat.add_le_add (one_step hp i) ht).trans (hH _ _)
+      exact (Nat.add_le_add (hp.step_length i) ht).trans (hH _ _)
     rw [Nat.cast_add, add_div, neg_add, exp_add]
     exact mul_le_mul hs hv (κ.openTo_nonneg ..) (exp_pos _).le
 

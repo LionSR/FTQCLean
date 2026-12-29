@@ -60,7 +60,7 @@ theorem exp_small (hs : 0 ≤ s) (h : 2 * s ≤ log 2) :
     linarith only [mul_le_mul_of_nonneg_right log_two_gt_d9.le hs, hs]
   linarith only [ht, hu]
 
-private theorem cost_exponent {x D m k g l t : ℝ} (hη : 0 < η) (hη' : η ≤ log 2)
+theorem cost_exponent {x D m k g l t : ℝ} (hη : 0 < η) (hη' : η ≤ log 2)
     (hD : 0 ≤ D) (hm : 2 ≤ m) (hg : 0 ≤ g) (hl : 0 < l)
     (h : 2 * g * (x + 3 * D) + m * t * l ≤ k * l) :
     let s := η / m

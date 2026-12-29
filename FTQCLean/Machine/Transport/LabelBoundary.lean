@@ -59,8 +59,8 @@ private theorem form_onData (g : δ ↪ A) {v w : Symp A F2}
   rw [Symp.form_mk, Symp.form_apply]
   congr 1
   · rw [dotProduct_comm]
-    conv_rhs => rw [dotProduct_comm, he w hw, MagicRealize.extend_dotProduct]
-  conv_rhs => rw [he v hv, MagicRealize.extend_dotProduct]
+    conv_rhs => rw [dotProduct_comm, he w hw, Function.Embedding.extend_dotProduct]
+  conv_rhs => rw [he v hv, Function.Embedding.extend_dotProduct]
 
 /-- Data labels seen after compressing a space of physical observables. -/
 def compressLabels (g : δ ↪ A) (V : Space) : Labels :=

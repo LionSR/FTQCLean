@@ -100,6 +100,22 @@ private theorem transfer_sum (C : StabCode ι) [Fintype C] (H : KrausFamily (ι 
     ← Matrix.trace_smul, ← map_smul, C.scaled_projector, map_sum, Matrix.trace_sum, Complex.re_sum]
   simp only [KrausFamily.transfer, map_one, conjTranspose_one, Matrix.mul_one]
 
+/-- The code-space test on maximally mixed input dominates the framed
+extraction score even on a selected branch. -/
+theorem frameScore_le_projector (hM : C.IsGeneratedBy M) (K : KrausFamily (ι → F2) (ι → F2))
+    (s : K.Index → B → F2) (F : K.Index → Pauli ι) :
+    let H := K.unframe fun i => F i * syndromeRep M (s i)
+    (Fintype.card (ι → F2) : ℝ) * K.frameScore M s F ≤
+      (H.adjoint.map C.projector).trace.re := by
+  classical
+  intro H
+  rw [KrausFamily.frameScore, KrausFamily.instrumentScore, mul_div_cancel₀ _ (by positivity)]
+  rw [KrausFamily.map_apply, Matrix.trace_sum, Complex.re_sum]
+  simp only [H, KrausFamily.adjoint, KrausFamily.unframe, conjTranspose_conjTranspose]
+  refine sum_le_sum fun i _ => ?_
+  rw [map_mul, conjTranspose_mul (toMatrix _) (toMatrix _), Matrix.mul_assoc (toMatrix _)ᴴ]
+  exact hM.sector_weight _ _
+
 /-- **Output stabilizer test.** The right side uses a Pauli determined only
 by the reported frame and syndrome. No hidden index needs to be decoded. -/
 theorem code_transfer (hM : C.IsGeneratedBy M) (K : KrausFamily (ι → F2) (ι → F2))
@@ -109,16 +125,8 @@ theorem code_transfer (hM : C.IsGeneratedBy M) (K : KrausFamily (ι → F2) (ι 
       ∑ P : C, (H.transfer (toMatrix P.val) (toMatrix 1)).re := by
   classical
   intro H
-  have ht : (Fintype.card (ι → F2) : ℝ) * K.frameScore M s F ≤
-      (H.adjoint.map C.projector).trace.re := by
-    rw [KrausFamily.frameScore, KrausFamily.instrumentScore, mul_div_cancel₀ _ (by positivity)]
-    rw [KrausFamily.map_apply, Matrix.trace_sum, Complex.re_sum]
-    simp only [H, KrausFamily.adjoint, KrausFamily.unframe, conjTranspose_conjTranspose]
-    refine sum_le_sum fun i _ => ?_
-    rw [map_mul, conjTranspose_mul (toMatrix _) (toMatrix _), Matrix.mul_assoc (toMatrix _)ᴴ]
-    exact hM.sector_weight _ _
   rw [mul_assoc]
-  refine (mul_le_mul_of_nonneg_left ht (by positivity)).trans_eq ?_
-  exact transfer_sum C H
+  exact (mul_le_mul_of_nonneg_left (hM.frameScore_le_projector K s F)
+    (by positivity : (0 : ℝ) ≤ 2 ^ C.rank)).trans_eq (transfer_sum C H)
 
 end StabCode.IsGeneratedBy

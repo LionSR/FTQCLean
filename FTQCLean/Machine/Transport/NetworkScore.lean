@@ -26,7 +26,7 @@ variable {A δ B J : Type} [Fintype A] [DecidableEq A] [Fintype δ]
   {C : StabCode δ} {M : B → Pauli δ} {G : J → Pauli δ} {w d l : ℕ}
   {f : δ ↪ A} {η : ℝ} {T : FlatCircuit A → ℝ}
 
-private theorem exp_prod (z : Link → ℕ) (u : ℝ) (E : List Link) :
+theorem exp_prod (z : Link → ℕ) (u : ℝ) (E : List Link) :
     exp ((E.map z).sum * u) = (E.map fun e => exp (z e * u)).prod := by
   induction E with
   | nil => simp
@@ -80,7 +80,7 @@ of the side-`l` tiling. Every link costs at most `exp (2 * u)`. -/
 noncomputable def tileWeight (l : ℕ) (u : ℝ) (e : Link) : ℝ :=
   exp (separated l e * (2 * u / l ^ 2))
 
-private theorem price_arithmetic {k m t y : ℕ} {u : ℝ} (hl : 0 < l)
+theorem price_arithmetic {k m t y : ℕ} {u : ℝ} (hl : 0 < l)
     (hu : 0 ≤ u) (hm : m * u ≤ η)
     (h : (k - m * t) * l ^ 2 ≤ 2 * y) :
     k * u ≤ y * (2 * u / l ^ 2) + t * η := by

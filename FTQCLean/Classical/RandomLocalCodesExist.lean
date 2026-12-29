@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.RandomLocalCodes
+import FTQCLean.ForMathlib.Coding.BallGrowth
 import FTQCLean.Binary.F2
 
 /-!
@@ -52,24 +53,7 @@ universe u
 `0 ≤ λ ≤ 1`. -/
 theorem hammingBallCard_two_mul_pow_le (n d : ℕ) {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     (hammingBallCard 2 n d : ℝ) * t ^ d ≤ (1 + t) ^ n := by
-  have hsum : (1 + t) ^ n = ∑ j ∈ range (max d n + 1), t ^ j * (n.choose j : ℝ) := by
-    rw [add_comm, add_pow]
-    simp only [one_pow, mul_one]
-    refine sum_subset (range_subset_range.2 (Nat.succ_le_succ (le_max_right _ _)))
-      fun j _ hjn => ?_
-    simp only [mem_range, not_lt] at hjn
-    rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
-  rw [hsum, hammingBallCard]
-  push_cast
-  rw [sum_mul]
-  calc ∑ j ∈ range (d + 1), (1 : ℝ) ^ j * (n.choose j : ℝ) * t ^ d
-      ≤ ∑ j ∈ range (d + 1), t ^ j * (n.choose j : ℝ) := by
-        refine sum_le_sum fun j hj => ?_
-        rw [one_pow, one_mul, mul_comm]
-        exact mul_le_mul_of_nonneg_right
-          (pow_le_pow_of_le_one h0 h1 (by simpa [Nat.lt_succ_iff] using hj)) (Nat.cast_nonneg _)
-    _ ≤ _ := sum_le_sum_of_subset_of_nonneg
-        (range_subset_range.2 (Nat.succ_le_succ (le_max_left _ _))) fun _ _ _ => by positivity
+  simpa using hammingBallCard_mul_pow_le 2 n d h0 h1
 
 /-- A crude bound for binary Hamming balls: `V₂(N, w) ≤ (N + 1)^w`. -/
 theorem hammingBallCard_two_le (N w : ℕ) : hammingBallCard 2 N w ≤ (N + 1) ^ w := by
