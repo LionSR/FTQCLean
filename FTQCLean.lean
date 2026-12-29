@@ -1009,7 +1009,9 @@ import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
+import FTQCLean.ForMathlib.Coding.TransitionFilter
 import FTQCLean.ForMathlib.Coding.ExtremalWeights
+import FTQCLean.ForMathlib.Coding.ClippedMoment
 import FTQCLean.ForMathlib.Coding.DiscreteFilter
 import FTQCLean.ForMathlib.Coding.QuadraticFilter
 import FTQCLean.ForMathlib.Coding.ExponentialFilter
@@ -1168,6 +1170,8 @@ import FTQCLean.Quantum.Code.OverlapDimension
 import FTQCLean.Quantum.Code.MatchingCode
 import FTQCLean.Quantum.Code.DickeInterpolation
 import FTQCLean.Quantum.Code.WeightOverlap
+import FTQCLean.Quantum.Code.ShellTransition
+import FTQCLean.Quantum.Code.VacuumConverse
 import FTQCLean.Quantum.Code.ChebyshevCode
 import FTQCLean.Quantum.Code.PairedWeights
 import FTQCLean.Quantum.Code.PairedMixing
