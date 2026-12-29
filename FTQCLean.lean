@@ -798,6 +798,10 @@ import FTQCLean.FT.MemoryPauliLayer
 import FTQCLean.FT.MemoryDirectSum
 import FTQCLean.FT.MemorySupports
 import FTQCLean.FT.MemoryFlagged
+import FTQCLean.FT.MemorySilentRun
+import FTQCLean.FT.MemorySilentRisk
+import FTQCLean.FT.MemoryProtectedRank
+import FTQCLean.FT.MemorySilentMillion
 import FTQCLean.FT.MemoryObstructions
 import FTQCLean.FT.MemoryPerfect
 import FTQCLean.FT.MemoryPerfectSize
