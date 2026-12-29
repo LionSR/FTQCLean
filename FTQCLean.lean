@@ -955,6 +955,7 @@ import FTQCLean.FT.Readout.PairedLatin.MainWindow
 import FTQCLean.FT.Readout.PairedLatin.Flanks
 import FTQCLean.FT.Readout.PairedLatin.Panels
 import FTQCLean.FT.Readout.PairedLatin.Certificate
+import FTQCLean.FT.Readout.PairedLatin.Budget
 import FTQCLean.FT.Readout.SharingClock
 import FTQCLean.FT.Readout.SharedBlock
 import FTQCLean.FT.Readout.SharedSizing
@@ -2152,6 +2153,7 @@ import FTQCLean.Stabilizer.PairedLatin.CommonSite
 import FTQCLean.Stabilizer.PairedLatin.Code
 import FTQCLean.Stabilizer.PairedLatin.Rectangles
 import FTQCLean.Stabilizer.PairedLatin.Packing
+import FTQCLean.Stabilizer.PairedLatin.Plan
 import FTQCLean.Stabilizer.PairedLatin.Budget
 import FTQCLean.Stabilizer.ReadoutWork
 import FTQCLean.Stabilizer.DropFixed
