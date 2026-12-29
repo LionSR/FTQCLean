@@ -2157,6 +2157,7 @@ import FTQCLean.Stabilizer.PairedLatin.Rectangles
 import FTQCLean.Stabilizer.PairedLatin.Packing
 import FTQCLean.Stabilizer.PairedLatin.Plan
 import FTQCLean.Stabilizer.PairedLatin.Budget
+import FTQCLean.Stabilizer.PairedLatin.Rates
 import FTQCLean.Stabilizer.ReadoutWork
 import FTQCLean.Stabilizer.DropFixed
 import FTQCLean.Stabilizer.SquareRootUpper
@@ -2177,6 +2178,7 @@ import FTQCLean.Stabilizer.CornerParity.Converse
 import FTQCLean.Stabilizer.CornerParity.Rigidity
 import FTQCLean.Stabilizer.CornerParity.Reduction
 import FTQCLean.Stabilizer.CornerParity.Compression
+import FTQCLean.Stabilizer.CornerParity.Onset
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium
@@ -2571,6 +2573,7 @@ import FTQCLean.ForMathlib.Analysis.CouplingDecay
 import FTQCLean.ForMathlib.Analysis.FiniteChernoff
 import FTQCLean.ForMathlib.Analysis.BernoulliShift
 import FTQCLean.ForMathlib.Analysis.BernoulliBounds
+import FTQCLean.ForMathlib.Analysis.FourthRootError
 import FTQCLean.ForMathlib.Analysis.BinaryPinsker
 import FTQCLean.ForMathlib.Analysis.RareEntropy
 import FTQCLean.ForMathlib.Analysis.FiniteCLT
