@@ -1066,6 +1066,8 @@ import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
+import FTQCLean.ForMathlib.Probability.LocalConcentration
+import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
