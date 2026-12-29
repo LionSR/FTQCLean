@@ -31,7 +31,8 @@ variable {ι X κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableE
     {U : Matrix (ι → X) (ι → X) ℂ}
     {Q : QCode (ι → X)} {C : κ → Matrix (ι → X) (ι → X) ℂ}
 
-private def failures (x y : ι → X) : Finset ι := univ.filter fun i => x i ≠ y i
+/-- Input sites where the measured word differs from a reference. -/
+def failures (x y : ι → X) : Finset ι := univ.filter fun i => x i ≠ y i
 
 private noncomputable def tilt (U : Matrix (ι → X) (ι → X) ℂ) (x : ι → X)
     (a : ℝ) (S : Finset ι) : Matrix (ι → X) (ι → X) ℂ :=
@@ -91,6 +92,24 @@ private theorem tilt_singleton (hu : U ∈ unitaryGroup (ι → X) ℂ) (x : ι 
   rw [tilt, he]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
     Matrix.sub_mul, Matrix.mul_one, show U * Uᴴ = 1 from Unitary.mul_star_self_of_mem hu]
+
+/-- The product of singleton input rewards is diagonal in the prepared
+basis, with one factor for each disagreement in the selected set. -/
+theorem noncommProd_inputTests (hu : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X)
+    (u : ℝ) (f : ι → Matrix (ι → X) (ι → X) ℂ)
+    (hf : ∀ i, f i = 1 + u • (1 - (inputTests hu x).joint {i}))
+    (S : Finset ι) (hs : (S : Set ι).Pairwise (Function.onFun Commute f)) :
+    S.noncommProd f hs = U * diagonal
+      (fun y => ((1 + u : ℝ) : ℂ) ^ (failures x y ∩ S).card) * Uᴴ := by
+  change _ = tilt U x (1 + u) S
+  induction S using Finset.induction_on with
+  | empty =>
+    simp [tilt, diagonal_one, show U * Uᴴ = 1 from Unitary.mul_star_self_of_mem hu]
+  | insert i S hi ih =>
+    rw [noncommProd_insert_of_notMem _ _ _ _ hi, ih, tilt_insert hu x _ i S hi, tilt_singleton hu,
+      hf, Complex.ofReal_add, Complex.ofReal_one, add_smul, one_smul,
+      Complex.coe_smul]
+    abel_nf
 
 private theorem tilt_pair (hu : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X)
     {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 2) :
@@ -192,7 +211,7 @@ private theorem CheckedBy.compatible_moment_le (hQ : Q.CheckedBy C)
 variable [Fintype κ] {s t w δ : ℕ}
 
 omit [Finite κ] in
-private theorem Spread.color_bound (h : Spread U s t) (A : κ → Finset ι)
+theorem Spread.color_bound (h : Spread U s t) (A : κ → Finset ι)
     (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) (x : ι → X)
     {q : ℕ} {a M : ℝ} (ha : 1 ≤ a) (hq : 2 ≤ a ^ q) (v : (ι → X) → ℂ)

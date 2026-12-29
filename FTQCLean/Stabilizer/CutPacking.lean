@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.CutEntanglement
+import FTQCLean.Stabilizer.LogicalCentralizer
 
 /-!
 # Packing the forced ebits of many correctable blocks into few cuts
@@ -79,7 +80,7 @@ end Counting
 
 /-- Complete a subspace from a spanning family by adding at most its codimension
 many vectors. Keeping the original indices preserves the sparsity information. -/
-private theorem complete_from_checks {E κ : Type*} [AddCommGroup E] [Module F2 E]
+theorem complete_from_checks {E κ : Type*} [AddCommGroup E] [Module F2 E]
     [FiniteDimensional F2 E] (f : κ → E) (V W : Submodule F2 E)
     (hV : V = Submodule.span F2 (Set.range f)) (hW : W ≤ V) :
     ∃ J : Finset κ, J.card + finrank F2 W ≤ finrank F2 V ∧
@@ -178,22 +179,6 @@ private theorem choose_cut_checks (hG : S.IsGeneratedBy G) (A : Finset ι) :
   unfold cutEbits
   omega
 
-omit [DecidableEq ι] in
-private theorem ebitNum_eq_of_sup_radical {U V : Submodule F2 (Symp ι F2)}
-    (h : U ⊔ radical V = V) : ebitNum U = ebitNum V := by
-  have hu : U ≤ V := le_sup_left.trans_eq h
-  have he : radical U = U ⊓ radical V := by
-    refine le_antisymm (le_inf (radical_le _) (le_inf ((radical_le _).trans hu) ?_))
-      (le_inf inf_le_left (inf_le_right.trans ((radical_le_dual _).trans (dual_le_dual hu))))
-    have hd := congrArg dual h
-    rw [dual_sup, dual_radical] at hd
-    exact (le_inf (radical_le_dual _) ((radical_le _).trans (hu.trans le_sup_left))).trans_eq hd
-  have hs := Submodule.finrank_sup_add_finrank_inf_eq U (radical V)
-  rw [h, ← he] at hs
-  have hU := finrank_eq_radical_add_two_mul_ebitNum U
-  have hV := finrank_eq_radical_add_two_mul_ebitNum V
-  omega
-
 /-- **Sparse witness for a cut.** A cut forcing `e` ebits already does so
 for a subset of exactly `2e` of the given checks. They are independent as
 global checks, even when the original family has redundant checks. -/
@@ -222,7 +207,8 @@ private def otherBlocks (f : ι → β) (G : κ → Pauli ι) (i : β) (j : κ) 
   ((G j).support.image f).erase i
 
 omit [Fintype β] in
-private theorem mem_image_of_restrict_ne_zero {f : ι → β} {i : β} {P : Pauli ι}
+/-- A nonzero block restriction can be charged to a touched block. -/
+theorem mem_image_of_restrict_ne_zero {f : ι → β} {i : β} {P : Pauli ι}
     (h : Symp.restrict (block f i : Set ι) P.toSymp ≠ 0) :
     i ∈ P.support.image f := by
   by_contra hi

@@ -4,6 +4,8 @@ Research note by Codex (GPT-6), December 2026. The finite inequalities and const
 
 The physical test is to prepare a state, ignore any workspace, and measure the original commuting checks on the data. How much probability can land on an allowed syndrome, or on *any* of the syndromes with few violations? The answer can remain exponentially small when an elementary union bound over those syndromes gives no information.
 
+For coherent syndrome lists, partial loss of logical qubits and a width-independent pulse bound from a single protected pair, see [Which logical qubits survive an energy window?](qldpc-barriers.md).
+
 ## Main result for atom arrays
 
 Consider a qubit stabilizer code with $k$ logical qubits, distance at least $d$ and a generating family of checks of weight at most $w$ and degree at most $\delta$. The family may contain dependencies. Choose any desired signs $z$, including incompatible ones. Let $E$ be the expected number of checks disagreeing with $z$ and let $P_b$ be the probability of at most $b$ disagreements. Each check has unit penalty.

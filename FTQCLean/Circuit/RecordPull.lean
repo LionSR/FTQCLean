@@ -40,6 +40,12 @@ theorem recordPull_append (m n : FlatCircuit A) (Z : List F2 → Mat) :
   simp only [recordPull, branchOp_splitRecord_symm, split_word, conjTranspose_mul, Matrix.mul_sum,
     Matrix.sum_mul, Matrix.mul_assoc]
 
+theorem recordPull_span {m : FlatCircuit A} (hm : m.MeasHermitian)
+    {V : Set (Symp A F2)} {Z : List F2 → Mat}
+    (hz : ∀ w, Z w ∈ pauliSpan V) :
+    recordPull m Z ∈ pauliSpan (m.sources V) :=
+  Submodule.sum_mem _ fun r _ => branch_span hm r (hz _)
+
 theorem recordPull_labels {m : FlatCircuit A} (hm : m.MeasHermitian)
     {V : Submodule F2 (Symp A F2)} {Z : List F2 → Mat}
     (hz : ∀ w, Z w ∈ pauliSpace V) :

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.Transport.Interruption
+import FTQCLean.Pauli.Lift
 
 /-!
 # Phase noise in an array schedule
@@ -30,6 +31,23 @@ structure PhaseNoise (A : Type) [Fintype A] [DecidableEq A] where
   nonneg (o x) : 0 ≤ weight o x
   total (o) : ∑ x, weight o x = 1
 
+open Pauli Matrix in
+/-- An arbitrarily large phase-flip pattern is a product of one-site
+operators, even if its classical distribution is highly correlated. -/
+theorem AllBranches.phase (p : A → Point) (x : A → F2) : AllBranches p p [] [kick x] := by
+  have h : Acts p p [] (toMatrix (ofZ x)) := by
+    refine ofZ_induction (p := fun P => Acts p p [] (toMatrix P)) ?_ ?_ x
+    · rw [map_one]
+      exact Acts.one p
+    intro P j hP
+    have hz : (toMatrix (Z j)).IsSupportedOn {j} := by
+      simpa only [GenPauli.support_Z] using isSupportedOn_toMatrix (Z j)
+    rw [map_mul]
+    exact (Acts.single p hz (by simp)).comp hP
+  intro r
+  change Acts p p [] (1 * toMatrix (ofZ x))
+  rwa [Matrix.one_mul]
+
 namespace PhaseNoise
 
 /-- Expectation of any final statistic of the noisy flat circuit.
@@ -53,23 +71,26 @@ theorem max_weighted (o : Op A) (f : H → ℝ) :
 
 /-- One realization attains at least the mean with exactly the same
 readout length and with the checked trajectory's propagation bound. -/
-theorem realized (hr : Schedule.run (Machine params A) c σ = some tr) (F : FlatCircuit A → ℝ) :
+theorem realized_with_links (hr : Schedule.run (Machine params A) c σ = some tr)
+    (F : FlatCircuit A → ℝ) :
     ∃ m, Causal m c.pos (Conf.pos tr.finalConf) (radius params c σ) ∧
-      m.numMeas = tr.moments.flatten.numMeas ∧ ν.average params c σ F ≤ F m := by
+      m.numMeas = tr.moments.flatten.numMeas ∧ ν.average params c σ F ≤ F m ∧
+      (Function.Injective c.pos → 0 < params.minSep →
+        AllBranches c.pos (Conf.pos tr.finalConf) (links params c σ) m) := by
   induction σ generalizing c tr F with
   | nil =>
     refine ⟨_, run_causal hr, rfl, ?_⟩
     simp only [Schedule.run, Option.some.injEq] at hr
     subst tr
-    exact le_rfl
+    exact ⟨le_rfl, fun _ _ _ => Acts.one c.pos⟩
   | cons o os ih =>
     obtain ⟨hv, tr', hr', rfl⟩ := Schedule.run_cons_eq_some hr
     let E : FlatCircuit A := (Machine params A).emit c o
     let c' : Conf A := (Machine params A).next c o
     obtain ⟨x, hx⟩ := ν.max_weighted o fun x =>
       ν.average params c' os (fun n => F (E ++ kick x :: n))
-    obtain ⟨n, hn, hlen, hscore⟩ := ih hr' fun n => F (E ++ kick x :: n)
-    refine ⟨E ++ kick x :: n, ?_, ?_, hx.trans hscore⟩
+    obtain ⟨n, hn, hlen, hscore, hlinks⟩ := ih hr' fun n => F (E ++ kick x :: n)
+    refine ⟨E ++ kick x :: n, ?_, ?_, hx.trans hscore, ?_⟩
     · have hk := (Causal.phase (Conf.pos c') x).append hn
       rw [zero_add] at hk
       exact (causal_step hv).append hk
@@ -77,6 +98,17 @@ theorem realized (hr : Schedule.run (Machine params A) c σ = some tr) (F : Flat
       change E.numMeas + n.numMeas = _
       rw [hlen, flatten_step, numMeas_append]
       rfl
+    intro hp hs
+    have hq := next_injective hp hs hv
+    exact (step_spec hp hq hv).2.append
+      ((AllBranches.phase (Conf.pos c') x).append (hlinks hq hs))
+
+/-- A realization attaining at least the mean, without geometric hypotheses. -/
+theorem realized (hr : Schedule.run (Machine params A) c σ = some tr) (F : FlatCircuit A → ℝ) :
+    ∃ m, Causal m c.pos (Conf.pos tr.finalConf) (radius params c σ) ∧
+      m.numMeas = tr.moments.flatten.numMeas ∧ ν.average params c σ F ≤ F m := by
+  obtain ⟨m, h, hl, hs, _⟩ := ν.realized_with_links hr F
+  exact ⟨m, h, hl, hs⟩
 
 private theorem average_budget {d W : ℝ} (F : H → FlatCircuit A → ℝ)
     (h : ∀ m : FlatCircuit A, m.MeasHermitian → HasTestBudget d W (fun x => F x m)) :

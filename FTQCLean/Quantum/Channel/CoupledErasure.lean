@@ -3,15 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.ErasureConverse
-import FTQCLean.FT.Erasure.DisjointPairing
+import FTQCLean.Quantum.Channel.ErasureOverlap
 import FTQCLean.FT.Erasure.PatternChannel
 
 /-!
 # Coherent information of paired erasure laws
 
-An erasure law need not be a product over sites. It suffices to couple
-two copies so that their erased sites are disjoint. The encoder may be
+An erasure law need not be a product over sites. It suffices to bound
+the number of common survivors in two coupled copies. The encoder may be
 any trace-preserving quantum channel. No stabilizer structure is used.
 
 This extends the pairing argument for the memoryless erasure channel
@@ -49,7 +48,33 @@ theorem channel_map_weight {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a) :
   exact sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2]
 
 variable {n M : ℕ} [NeZero M] {loss : Ω → Finset (Fin n)} {w : Ω → ℝ}
-  (Q : ErasurePairing loss w) (hw : ∀ a, 0 ≤ w a) (hn : ∑ a, w a = 1)
+  {b : ℝ} (Q : ErasurePairing loss w) (hw : ∀ a, 0 ≤ w a) (hn : ∑ a, w a = 1)
+
+include hw in
+/-- Coherent information is bounded by a dual certificate on the
+number of common survivors. -/
+theorem CommonBound.coherent_le (h : CommonBound loss w b)
+    {enc : KrausFamily (Fin M) (Fin n → α)} (he : enc.IsTP) :
+    -refCondEntropy (blockExt (channel loss w).map (Fin M)
+        (blockExt enc.map (Fin M) (maxEntState (Fin M)))) ≤
+      b * Real.log (Fintype.card α) := by
+  have hpos (E) : 0 ≤ weight loss w E := sum_nonneg fun a _ => hw a
+  rw [neg_refCondEntropy_flagged_eq hpos (channel_map_weight loss hw) he, sum_weight]
+  exact h (erasureCoherent (codeVector enc)) _
+    (log_natCast_nonneg _)
+    (erasureCoherent_add_le_union (norm_codeVector enc he))
+
+include hw hn in
+/-- **Finite operational converse with overlapping losses.** -/
+theorem CommonBound.log_le [Nonempty α] (h : CommonBound loss w b)
+    {enc : KrausFamily (Fin M) (Fin n → α)}
+    {dec : KrausFamily (Fin n → Option α) (Fin M)} (he : enc.IsTP) (hd : dec.IsTP) :
+    (1 - 2 * √(1 - fidelity loss w enc dec)) * Real.log M ≤
+      b * Real.log (Fintype.card α) + 3 := by
+  have h₀ := log_le_of_channel (channel_isTP loss hw hn) he hd
+  have h₁ := h.coherent_le hw he
+  unfold fidelity
+  linarith only [h₀, h₁]
 
 include Q hw hn in
 /-- **Coherent-information converse for a disjoint pairing.** Neither
@@ -58,11 +83,7 @@ theorem coherent_le {enc : KrausFamily (Fin M) (Fin n → α)} (he : enc.IsTP) :
     -refCondEntropy (blockExt (channel loss w).map (Fin M)
         (blockExt enc.map (Fin M) (maxEntState (Fin M)))) ≤
       (n - 2 * ∑ a, w a * (loss a).card) * Real.log (Fintype.card α) := by
-  have hpos (E) : 0 ≤ weight loss w E := sum_nonneg fun a _ => hw a
-  rw [neg_refCondEntropy_flagged_eq hpos (channel_map_weight loss hw) he, sum_weight]
-  have h := Q.sum_le hn (erasureCoherent (codeVector enc)) (L := Real.log (Fintype.card α))
-    fun _ _ hsub => erasureCoherent_add_le (norm_codeVector enc he) hsub
-  simpa only [Fintype.card_fin] using h
+  simpa only [Fintype.card_fin] using (Q.commonBound hn).coherent_le hw he
 
 include Q hw hn in
 /-- **Operational converse.** An arbitrary quantum encoder of dimension M
@@ -71,9 +92,6 @@ theorem log_le [Nonempty α] {enc : KrausFamily (Fin M) (Fin n → α)}
     {dec : KrausFamily (Fin n → Option α) (Fin M)} (he : enc.IsTP) (hd : dec.IsTP) :
     (1 - 2 * √(1 - fidelity loss w enc dec)) * Real.log M ≤
       (n - 2 * ∑ a, w a * (loss a).card) * Real.log (Fintype.card α) + 3 := by
-  have h := log_le_of_channel (channel_isTP loss hw hn) he hd
-  have h' := coherent_le Q hw hn he
-  unfold fidelity
-  linarith only [h, h']
+  simpa only [Fintype.card_fin] using (Q.commonBound hn).log_le hw hn he hd
 
 end PatternLoss

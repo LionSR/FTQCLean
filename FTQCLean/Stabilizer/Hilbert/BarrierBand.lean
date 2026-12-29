@@ -66,10 +66,7 @@ theorem IsGeneratedBy.le_of_protects_energyWindow (hG : S.IsGeneratedBy G)
     containsBall_energyWindow hδ (by simpa using hr)
   have hl : S.hat ⊔ loopSpace G (energyWindow 0 a) 1 0 ≤ loopSpace G (energyWindow 0 a) q 0 := by
     refine sup_le ?_ ?_
-    · rw [hG.hat_eq, Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      exact (SyndromeWalk.bridge hq hc hc (hw i)
-        (by rw [zero_add, hG.syndrome_eq_zero_iff]; exact S.le_normalizer (hG.mem i))).mem_loopSpace
+    · exact (hG.hat_le_shortNormalizer hw).trans (hG.shortNormalizer_le_loopSpace hq hc)
     · rintro _ ⟨P, hp, rfl⟩
       exact (hp.mono (Subset.refl _) hq).mem_loopSpace
   have hn : syndromeSpace G 0 ≠ ⊥ := by rw [hG.syndromeSpace_zero]; exact S.codeSpace_ne_bot

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Decoding.SyndromeTransfer
+import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.LocationChannels
 
 /-!
@@ -242,6 +242,17 @@ theorem Hybrid.cylinderBound [DecidableEq V] (h : Hybrid j₀ x A) (ha : ∀ l, 
   exact (norm_form_le_of_replacements j₀ hH _ (fun y =>
     subnormalized_select (h _ y) _) _).trans (prod_norm_block_le ha ht)
 
+/-- The channel input to the two transfer estimates. One can verify this by bounding
+Pauli columns, or by bounding whole Kraus operators on the two sides at once. -/
+structure PairBound (near : V → Finset Loc) (C : R → Finset V)
+    (x : (Loc → Lab) → R → N → ℂ) (A : Loc → J → Lab → ℂ) (η : ℝ) [DecidableEq V] : Prop where
+  normalized : Normalized x A
+  cylinder : ∀ H, Contracts H → (pairs near C).CylinderBound (weight x H A) η
+
+theorem Hybrid.pairBound [DecidableEq V] (h : Hybrid j₀ x A) (ha : ∀ l, Small (A l) η)
+    (near : V → Finset Loc) (C : R → Finset V) : PairBound near C x A η :=
+  ⟨h.normalized, fun _ hH => h.cylinderBound ha hH _ _⟩
+
 variable [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {Δ D r d : ℕ} {p z : ℝ} {ψ : N → ℂ}
 
@@ -274,7 +285,8 @@ def Restores (G : SimpleGraph V) (near : V → Finset Loc) (C : R → Finset V)
   ∀ ω, Live x ω → ω ∉ (pairs near C).bad G d →
     ∃ b c : ℂ, x ω.1 ω.2.2 = b • ψ ∧ x ω.2.1 ω.2.2 = c • ψ
 
-theorem Hybrid.bounds (h : Hybrid j₀ x A) (ha : ∀ l, Small (A l) η)
+omit [DecidableEq J] in
+theorem PairBound.bounds (h : PairBound near C x A η)
     (hl : Layout G near Δ D r) (hb : Balanced G near C x) (hH : Contracts H) :
     (pairs near C).Bounds G (weight x H A) Δ (2 * D) r 2 η where
   degree := hl.degree
@@ -283,38 +295,50 @@ theorem Hybrid.bounds (h : Hybrid j₀ x A) (ha : ∀ l, Small (A l) η)
     exact Nat.add_le_add (hl.size v) (hl.size v)
   spread := by
     rintro (l | l) <;> simpa [pairs] using hl.spread l
-  noise := h.cylinderBound ha hH _ _
+  noise := h.cylinder _ hH
   local_min _ hw := hb _ (live_of_weight_ne hw)
 
+omit [DecidableEq J] in
 open scoped MatrixOrder in
 /-- **Readout transfer for a circuit.** The reported set is locally stochastic, with
 rate quadratic in the activity parameter `z`. The distance does not enter this result. -/
-theorem Hybrid.isLocalStochasticSet (h : Hybrid j₀ x A)
-    (ha : ∀ l, Small (A l) η) (hl : Layout G near Δ D r) (hb : Balanced G near C x)
+theorem PairBound.isLocalStochasticSet (h : PairBound near C x A η)
+    (hl : Layout G near Δ D r) (hb : Balanced G near C x)
     (hr : Rates Δ (2 * D) r 2 η p z) :
     SmallSetFlip.IsLocalStochasticSet (readout x A) C (p * z ^ 2) := by
   classical
   have h1 : Contracts (1 : Matrix N N ℂ) :=
     contracts_of_effect (nonneg_iff_posSemidef.2 PosSemidef.one) le_rfl
-  exact (h.bounds ha hl hb h1).isLocalStochasticSet hr fun R =>
+  exact (h.bounds hl hb h1).isLocalStochasticSet hr fun R =>
     sum_readout_filter x A (fun s => R ⊆ C s)
+
+omit [DecidableEq Lab] [Zero Lab] in
+/-- A centered test vanishes term by term on all restored histories. This applies
+to either convention for charging a location with errors on both sides. -/
+theorem traceDistance_le_of_bounds [DecidableEq N] {L : Type} [Finite L] [DecidableEq L]
+    {P : Paths (PairPath Loc Lab R) L V} {m : ℕ} (hn : Normalized x A)
+    (h : ∀ H, Contracts H → P.Bounds G (weight x H A) Δ D r m η)
+    (hr : Rates Δ D r m η p z) (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hg : ∀ ω, Live x ω → ω ∉ P.bad G d →
+      ∃ b c : ℂ, x ω.1 ω.2.2 = b • ψ ∧ x ω.2.1 ω.2.2 = c • ψ) :
+    traceDistance (vecMulVec ψ (star ψ)) (outState x A) ≤
+      Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
+  refine traceDistance_le_of_centered_form hψ hn fun H hH hz => ?_
+  rw [← sum_weight]
+  refine (h H hH).norm_sum_total_le hr d fun ω hω => ?_
+  by_contra hw
+  obtain ⟨b, c, h₁, h₂⟩ := hg ω (live_of_weight_ne hw) hω
+  exact hw (by simp [weight, h₁, h₂, star_smul, mulVec_smul, smul_dotProduct,
+    dotProduct_smul, hz])
 
 /-- **Trace-distance transfer for a circuit.** On good pairs a centered test vanishes
 term by term. The estimate on all remaining pairs costs one copy of the unrooted bound. -/
-theorem Hybrid.traceDistance_le [DecidableEq N] (h : Hybrid j₀ x A)
-    (ha : ∀ l, Small (A l) η) (hl : Layout G near Δ D r) (hb : Balanced G near C x)
+theorem PairBound.traceDistance_le [DecidableEq N] (h : PairBound near C x A η)
+    (hl : Layout G near Δ D r) (hb : Balanced G near C x)
     (hr : Rates Δ (2 * D) r 2 η p z) (hψ : star ψ ⬝ᵥ ψ = 1)
     (hg : Restores G near C x ψ d) :
     traceDistance (vecMulVec ψ (star ψ)) (outState x A) ≤
       Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
-  refine traceDistance_le_of_centered_form hψ h.normalized fun H hH hz => ?_
-  have heq : ∑ ω ∈ (pairs near C).bad G d, weight x H A ω = ∑ ω, weight x H A ω := by
-    refine sum_subset (subset_univ _) fun ω _ hω => ?_
-    by_contra hw
-    obtain ⟨b, c, h₁, h₂⟩ := hg ω (live_of_weight_ne hw) hω
-    exact hw (by simp [weight, h₁, h₂, star_smul, mulVec_smul, smul_dotProduct,
-      dotProduct_smul, hz])
-  rw [← sum_weight, ← heq]
-  exact (h.bounds ha hl hb hH).norm_sum_bad_le hr d
+  exact traceDistance_le_of_bounds h.normalized (fun _ => h.bounds hl hb) hr hψ hg
 
 end SyndromeTransfer

@@ -45,6 +45,37 @@ section Direct
 variable {ι Ω : Type} [Fintype ι] [DecidableEq ι] [Fintype Ω]
   (loss : Ω → Finset ι) {w : Ω → ℝ}
 
+/-- Logical qubits left after subtracting the mean number of logical
+Pauli bits available to the erasure environment. -/
+noncomputable def netLogical (S : StabCode ι) (w : Ω → ℝ) : ℝ :=
+  S.numLogical - meanLogical loss S w
+
+omit [DecidableEq ι] in
+theorem netLogical_le (S : StabCode ι) (hw : ∀ a, 0 ≤ w a) :
+    netLogical loss S w ≤ S.numLogical :=
+  sub_le_self _ (sum_nonneg fun a _ => mul_nonneg (hw a) (Nat.cast_nonneg _))
+
+/-- An outer code on any initial logical register attains the entire family of exponential
+bounds on its error. Choose the parameter after choosing the code. -/
+theorem exists_refinement_error_le_moment (T : StabCode ι) {k : ℕ} (hk : k ≤ T.numLogical)
+    (hw : ∀ a, 0 ≤ w a) (hs : ∑ a, w a = 1) :
+    ∃ (S : StabCode ι) (_ : T ≤ S) (_ : S.numLogical = k)
+      (U : Encoder S.codeSpace (Fin (2 ^ k))) (D : KrausFamily (ι → Option F2) (Fin (2 ^ k))),
+      D.IsTP ∧ ∀ t : ℝ, 0 ≤ t → t ≤ log 2 →
+        1 - fidelity loss w (KrausFamily.single U.toMatrix) D ≤
+          exp (t * (k - (T.numLogical : ℝ))) *
+          ∑ a, w a * exp (t * T.logicalCount (loss a)) := by
+  obtain ⟨S, hT, hkS, U, D, hd, hf⟩ := exists_refinement_fidelity_ge loss T hk hw
+  refine ⟨S, hT, hkS, U, D, hd, fun t ht ht' => ?_⟩
+  refine (sub_le_sub_left hf 1).trans ?_
+  rw [← hs, ← sum_sub_distrib, mul_sum]
+  refine sum_le_sum fun a _ => ?_
+  have h := mul_le_mul_of_nonneg_left (refinement_error_le_exp T hk (loss a) ht ht') (hw a)
+  rw [mul_sub, mul_one] at h
+  simpa only [one_mul, mul_left_comm (exp _) (w a), ← exp_add,
+    show t * (k - (T.numLogical : ℝ)) + t * T.logicalCount (loss a) =
+      t * (T.logicalCount (loss a) + k - (T.numLogical : ℝ)) by ring] using h
+
 /-- A single stabilizer code attains the entire family of exponential
 bounds on its error. Choose the parameter after choosing the code. -/
 theorem exists_error_le_moment {k : ℕ} (hk : k ≤ Fintype.card ι)
@@ -55,16 +86,11 @@ theorem exists_error_le_moment {k : ℕ} (hk : k ≤ Fintype.card ι)
         1 - fidelity loss w (KrausFamily.single U.toMatrix) D ≤
           exp (t * (k - (Fintype.card ι : ℝ))) *
           ∑ a, w a * exp ((2 * t) * (loss a).card) := by
-  obtain ⟨S, hkS, U, D, hd, hf⟩ := exists_fidelity_ge loss hk hw
+  obtain ⟨S, _, hkS, U, D, hd, hf⟩ := exists_refinement_error_le_moment loss
+    (⊥ : StabCode ι) (k := k) (by simpa [StabCode.numLogical]) hw hs
   refine ⟨S, hkS, U, D, hd, fun t ht ht' => ?_⟩
-  refine (sub_le_sub_left hf 1).trans ?_
-  rw [← hs, ← sum_sub_distrib, mul_sum]
-  refine sum_le_sum fun a _ => ?_
-  have h := mul_le_mul_of_nonneg_left (error_le_exp hk (loss a).card ht ht') (hw a)
-  rw [mul_sub, mul_one] at h
-  simpa only [one_mul, mul_left_comm (exp _) (w a), ← exp_add,
-    show t * (k - (Fintype.card ι : ℝ)) + 2 * t * (loss a).card =
-      t * (2 * (loss a).card + k - (Fintype.card ι : ℝ)) by ring] using h
+  simpa only [StabCode.numLogical, StabCode.rank_bot, Nat.sub_zero, StabCode.logicalCount_bot,
+    Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc t (2 : ℝ), mul_comm t (2 : ℝ)] using hf t ht ht'
 
 end Direct
 
@@ -97,6 +123,50 @@ theorem exists_error_le_exp (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1)
     (exp_pos _).le).trans ?_
   rw [← exp_add, exp_le_exp]
   linarith only [mul_le_mul_of_nonneg_left hgap ht]
+
+/-- Starting from any inner stabilizer, one can protect all but the
+mean leakage plus a margin L. The refined code preserves every signed
+check. No disjoint coupling of the losses is needed. -/
+theorem exists_refinement_le_exp (T : StabCode ι) (hm : Monotone loss)
+    (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1)
+    {k : ℕ} {L : ℝ} (hL : 0 ≤ L)
+    (hgap : (k : ℝ) + L ≤ netLogical loss T (faultWeight p)) :
+    ∃ (S : StabCode ι) (_ : T ≤ S) (_ : S.numLogical = k)
+      (U : Encoder S.codeSpace (Fin (2 ^ k))) (D : KrausFamily (ι → Option F2) (Fin (2 ^ k))),
+      D.IsTP ∧ 1 - fidelity loss (faultWeight p) (KrausFamily.single U.toMatrix) D ≤
+        exp (-(4 * L ^ 2) / (9 * ∑ i, b i)) := by
+  have hk := hgap.trans (netLogical_le loss T (faultWeight_nonneg hp hp'))
+  have hkn : (k : ℝ) ≤ T.numLogical := by linarith only [hk, hL]
+  have hn : (T.numLogical : ℝ) ≤ Fintype.card ι :=
+    Nat.cast_le.2 (Nat.sub_le _ _)
+  obtain ⟨S, hT, hkS, U, D, hd, hf⟩ := exists_refinement_error_le_moment loss T
+    (Nat.cast_le.1 hkn) (faultWeight_nonneg hp hp') (sum_faultWeight p)
+  have hl : L ≤ ∑ i, b i := by linarith only [Nat.cast_nonneg (α := ℝ) k, hk, hn, h.card_le_sum]
+  refine ⟨S, hT, hkS, U, D, hd, optimize hL hl ?_⟩
+  intro t ht ht'
+  refine (hf t ht ht').trans ?_
+  refine (mul_le_mul_of_nonneg_left (h.logical_moment_le T hm hp hp' t)
+    (exp_pos _).le).trans ?_
+  rw [← exp_add, exp_le_exp]
+  unfold netLogical at hgap
+  linarith only [mul_le_mul_of_nonneg_left hgap ht]
+
+/-- The matching lower-tail estimate for any stabilizer and any
+decoder, without a disjoint pairing. -/
+theorem fidelity_le_of_mean {K : Type} [Fintype K] [DecidableEq K]
+    {S : StabCode ι} (hm : Monotone loss)
+    (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1)
+    {L : ℝ} (hL : 0 ≤ L) (hn : L ≤ Fintype.card ι)
+    (hl : L ≤ meanLogical loss S (faultWeight p))
+    (U : Encoder S.codeSpace K) {D : KrausFamily (ι → Option F2) K} (hd : D.IsTP) :
+    fidelity loss (faultWeight p) (KrausFamily.single U.toMatrix) D ≤
+      exp (-(4 * L ^ 2) / (9 * ∑ i, b i)) := by
+  refine optimize hL (hn.trans h.card_le_sum) fun t ht ht' => ?_
+  refine (fidelity_le loss (faultWeight_nonneg hp hp') U hd).trans ?_
+  refine (inverseClasses_le_laplace loss S (faultWeight_nonneg hp hp') ht').trans ?_
+  refine (h.logical_moment_le S hm hp hp' (-t)).trans (exp_le_exp.2 ?_)
+  rw [neg_sq]
+  linarith only [mul_le_mul_of_nonneg_left hl ht]
 
 /-- **Stabilizer converse.** Under a disjoint pairing, any positive
 lower bound on mean leakage gives a variance-sensitive exponent. -/

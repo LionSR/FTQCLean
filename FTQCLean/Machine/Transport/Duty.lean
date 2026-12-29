@@ -39,19 +39,12 @@ theorem DephasesFor.integrate (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
     (hcap : ∀ x : ℝ, 0 ≤ x → x * w x ≤ K + x * b) :
     ((σ.map τ).sum : ℝ) * (D - Fintype.card A * b) ≤
       (Fintype.card A + (basisChanges σ : ℝ)) * (T₂ * K) := by
-  refine basis_budget τ (fun t => w (t / T₂) - b) ?_ l σ r ?_
-  · intro t
-    have ht := mul_le_mul_of_nonneg_left (hcap (t / T₂) (by positivity)) hT.le
-    have he : T₂ * (t / T₂) = t := mul_div_cancel₀ _ hT.ne'
-    rw [mul_add, ← mul_assoc, he, ← mul_assoc, he] at ht
-    linarith only [ht]
+  refine event_time changes τ hT w l σ r hcap ?_
   intro u v he
   rw [he] at hs
   obtain ⟨m, n, hm, hn, hu⟩ := hν.cut hT params c u v
     (F := wordScore M g f a s F) (fun _ _ h => h.score M g f a s F)
-  have hh := hcut _ _ (phase_interruption hm hn hM g f a s F) (hs.trans hu)
-  rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
-  exact sub_le_sub hh le_rfl
+  exact hcut _ _ (phase_interruption hm hn hM g f a s F) (hs.trans hu)
 
 /-- Each atom supplies the ordinary Shannon capacity of the dephasing
 channel covering its entire interval between adjacent basis changes. -/

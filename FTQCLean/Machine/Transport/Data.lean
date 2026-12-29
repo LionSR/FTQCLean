@@ -81,16 +81,23 @@ theorem Acts.dataColumn (h : Acts p q E K) (g f : δ ↪ ι) (a b : ι → F2) (
   rw [mulVec_single_one] at h1
   exact h1
 
+/-- Any demand on the partitions of the output data register gives a
+space versus parallel transport tradeoff. -/
+theorem Capacity.cut_budget (h : Capacity E N H) {pos : δ → Point}
+    (hc : CutDemand pos E d k) (hd : 2 ≤ d) (hp : Function.Injective pos) :
+    k ^ 2 * d ≤ 108 * Fintype.card δ * N * H ^ 2 := by
+  refine (hc.work_bound hd hp h.boundaryBound).trans ?_
+  refine (Nat.mul_le_mul_left _ h.work_le).trans ?_
+  exact le_of_eq (by ring)
+
 /-- **The displacement budget of a codeword.** Here `δ` is the data register, `N` counts all
 physical atoms, and `H` measures parallel transport. This bound uses neither CSS structure
 nor a bound on the degree or weight of checks. -/
 theorem Capacity.budget_bound (h : Capacity E N H) {pos : δ → Point} {φ : (δ → F2) → ℂ}
     (hφ : Pays pos E φ) (hc : φ ∈ Q) (hne : φ ≠ 0) (hk : 2 ^ k ≤ Module.finrank ℂ Q)
     (hd : Q.DistGE d) (hd' : 2 ≤ d) (hp : Function.Injective pos) :
-    k ^ 2 * d ≤ 108 * Fintype.card δ * N * H ^ 2 := by
-  refine (hφ.work_bound hc hne hk hd hd' hp h.boundaryBound).trans ?_
-  refine (Nat.mul_le_mul_left _ h.work_le).trans ?_
-  exact le_of_eq (by ring)
+    k ^ 2 * d ≤ 108 * Fintype.card δ * N * H ^ 2 :=
+  h.cut_budget (hφ.cutDemand hc hne hk hd) hd' hp
 
 section Run
 
