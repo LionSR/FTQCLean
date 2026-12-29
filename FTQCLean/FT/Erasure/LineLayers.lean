@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.SurvivorProfile
 import FTQCLean.FT.Erasure.LineCapacity
-import FTQCLean.FT.Erasure.LineUpper
+import FTQCLean.FT.Erasure.LineCritical
 
 /-!
 # Two independent layers on a line
@@ -70,14 +70,16 @@ theorem commonBound_layers (n : ℕ) (hw : 0 < w) (hu : 0 ≤ u) (hv : 0 ≤ v)
 
 /-- Upper bound in logical-site units per site. In the intermediate
 regime the first layer is at the pairing threshold. The second layer
-supplies exactly the remaining triggers. -/
+supplies exactly the remaining triggers. Take the best of this layer
+bound, the survival comparison and the near-critical renewal bound. -/
 noncomputable def ceiling (w : ℕ) (p : ℝ) : ℝ :=
   if 2 * w * p ≤ 1 then 2 * (1 - p) ^ w - 1
   else if 1 ≤ (w + 1 : ℝ) * p then 0
   else
     let u := 1 / (2 * w : ℝ)
     let v := (p - u) / (1 - u)
-    min ((2 * (1 - u) ^ w - 1) * (2 * (1 - v) ^ w - 1)) (survivalBound w p)
+    min (min ((2 * (1 - u) ^ w - 1) * (2 * (1 - v) ^ w - 1)) (survivalBound w p))
+      (criticalBound w p)
 
 private theorem factor_nonneg (hw : 0 < w) (hp : 0 ≤ p) (ha : 2 * w * p ≤ 1) :
     0 ≤ 2 * (1 - p) ^ w - 1 := by
@@ -117,19 +119,33 @@ theorem ceiling_spec (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1) :
     unfold v
     field_simp
     ring
-  refine ⟨le_min (mul_nonneg (factor_nonneg hw hu hu₁.le) (factor_nonneg hw hv hv₁))
-    (survivalBound_nonneg _ _), fun n => ?_⟩
+  have hw₂ : 2 ≤ w := by
+    by_contra! he
+    rw [show w = 1 by omega, Nat.cast_one] at ha hb
+    linarith
+  refine ⟨le_min (le_min (mul_nonneg (factor_nonneg hw hu hu₁.le)
+    (factor_nonneg hw hv hv₁)) (survivalBound_nonneg _ _)) (criticalBound_nonneg _ _),
+    fun n => ?_⟩
   have h := commonBound_layers n hw hu hv hu₁.le hv₁
   rw [he] at h
   rw [min_def]
   split
-  · exact h
-  exact commonBound_survival n hw hp hp'
+  · rw [min_def]
+    split
+    · exact h
+    exact commonBound_survival n hw hp hp'
+  exact commonBound_critical n hw₂ hp hp'
 
 /-- At width two and p = 7/25 the two-layer term beats both the
 pairing threshold value 1/8 and the covering comparison. -/
 theorem ceiling_example : ceiling 2 (7 / 25) = 527 / 5000 ∧
     ceiling 2 (7 / 25) < min (1 / 8) (survivalBound 2 (7 / 25)) := by
-  norm_num [ceiling, survivalBound, min_def, max_def]
+  have he : 527 / 5000 ≤ criticalBound 2 (7 / 25) := by
+    have hs : Real.sqrt (4 / 25) = 2 / 5 := by
+      rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]
+      norm_num
+    norm_num [criticalBound, hs, Renewal.tail, max_def]
+    linarith only [Real.add_one_le_exp (-(5 / 48))]
+  norm_num [ceiling, survivalBound, max_def, min_eq_left he]
 
 end HazardLoss.Line
