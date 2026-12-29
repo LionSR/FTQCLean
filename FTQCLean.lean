@@ -951,6 +951,7 @@ import FTQCLean.FT.Erasure.ReadChannel
 import FTQCLean.FT.Erasure.RestrictionFidelity
 import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.RestrictionCapacity
+import FTQCLean.FT.Erasure.SurvivorOrder
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
@@ -958,6 +959,7 @@ import FTQCLean.FT.Erasure.LinePositive
 import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
+import FTQCLean.FT.Erasure.LineUpper
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity
 import FTQCLean.FT.Erasure.StrongConverse

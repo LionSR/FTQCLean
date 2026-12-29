@@ -61,6 +61,10 @@ theorem CommonBound.nonneg {loss : Ω → Finset ι} {w : Ω → ℝ} {b : ℝ}
     (h : CommonBound loss w b) : 0 ≤ b := by
   simpa using h (fun _ => 0) 1 zero_le_one (fun _ _ => by simp)
 
+theorem CommonBound.mono {loss : Ω → Finset ι} {w : Ω → ℝ} {b c : ℝ}
+    (h : CommonBound loss w b) (hbc : b ≤ c) : CommonBound loss w c :=
+  fun f L hL hf => (h f L hL hf).trans (mul_le_mul_of_nonneg_right hbc hL)
+
 end PatternLoss
 
 /-- When two copies can avoid erasing any common sites, the bound is
