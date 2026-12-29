@@ -33,10 +33,11 @@ theorem placeData_toMatrix (f : δ ↪ A) (P : Pauli δ) :
 it flips an initialized bit. -/
 theorem compress_pauli (g : δ ↪ A) (a : A → F2) (P : Pauli A) :
     (toMatrix P).submatrix (fill g a) (fill g a) = 0 ∨
-      ∃ E : Pauli δ, (toMatrix P).submatrix (fill g a) (fill g a) = toMatrix E := by
+      ∃ E : Pauli δ, (toMatrix P).submatrix (fill g a) (fill g a) = toMatrix E ∧
+        (∀ i ∉ univ.map g, P.x i = 0) ∧ E.toSymp = Symp.mk (P.x ∘ g) (P.z ∘ g) := by
   by_cases hp : ∀ i ∉ univ.map g, P.x i = 0
   · right
-    refine ⟨signed (P.z ⬝ᵥ fill g a 0) ⟨P.x ∘ g, P.z ∘ g, P.phase⟩, ?_⟩
+    refine ⟨signed (P.z ⬝ᵥ fill g a 0) ⟨P.x ∘ g, P.z ∘ g, P.phase⟩, ?_, hp, toSymp_signed _ _⟩
     have h₁ (x y : δ → F2) : fill g a x = fill g a y + P.x ↔ x = y + P.x ∘ g := by
       constructor
       · intro h
@@ -81,6 +82,6 @@ theorem dataFamily_pauli {m : FlatCircuit A} (h : m.MeasHermitian) (g f : δ ↪
   rcases FlatCircuit.pull_pauli h ⟨fill f 0 P.x, fill f 0 P.z, P.phase⟩ with hz | hQ
   · exact Or.inl (by rw [hz]; rfl)
   rw [hQ]
-  exact compress_pauli g a _
+  exact (compress_pauli g a _).imp_right fun ⟨E, he, _⟩ => ⟨E, he⟩
 
 end AtomArray.Transport

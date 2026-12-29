@@ -28,27 +28,31 @@ theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
   rw [Fintype.sum_unique, Matrix.one_mul, Matrix.mul_assoc, ← he, ← Matrix.mul_assoc, hu,
     Matrix.one_mul]
 
+/-- A single recorded outcome preserves just the commuting part. -/
+theorem project_pauli {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli ι) (b : F2) :
+    (measProj P b)ᴴ * toMatrix E * measProj P b =
+      if Symp.form E.toSymp P.toSymp = 0 then toMatrix E * measProj P b else 0 := by
+  rw [(measProj_isHermitian hp _).eq, measProj_mul_toMatrix, Matrix.mul_assoc]
+  rcases F2.eq_zero_or_eq_one (Symp.form E.toSymp P.toSymp) with h0 | h1
+  · rw [ite_eq_left h0, h0, add_zero, measProj_mul_self hp]
+  have ho : measProj P (b + 1) * measProj P b = 0 := by
+    rw [measProj, signed_add_one, toMatrix_neg, Matrix.smul_mul,
+      Matrix.add_mul, Matrix.one_mul, Matrix.neg_mul, toMatrix_signed_mul_measProj hp,
+      add_neg_cancel, smul_zero]
+  rw [ite_eq_right (ne_zero_of_eq_one h1), h1, ho, Matrix.mul_zero]
+
 theorem pull_measurement {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli ι) :
     pull [.mpp P] (toMatrix E) =
       if Symp.form E.toSymp P.toSymp = 0 then toMatrix E else 0 := by
   rw [pull_apply]
-  rcases F2.eq_zero_or_eq_one (Symp.form E.toSymp P.toSymp) with h0 | h1
-  · rw [ite_eq_left h0]
-    have hu := pull_one (show MeasHermitian [.mpp P] from ⟨hp, trivial⟩)
+  simp only [branchOp, Matrix.one_mul, project_pauli hp]
+  split_ifs with hh
+  · have hu := pull_one (show MeasHermitian [.mpp P] from ⟨hp, trivial⟩)
     rw [pull_apply] at hu
-    conv_rhs => rw [← Matrix.mul_one (toMatrix E), ← hu, Matrix.mul_sum]
-    refine sum_congr rfl fun r _ => ?_
     simp only [branchOp, Matrix.one_mul, Matrix.mul_one, (measProj_isHermitian hp _).eq,
-      measProj_mul_toMatrix, h0, add_zero, Matrix.mul_assoc]
-  rw [ite_eq_right (ne_zero_of_eq_one h1)]
-  refine sum_eq_zero fun r _ => ?_
-  simp only [branchOp, Matrix.one_mul, (measProj_isHermitian hp _).eq, measProj_mul_toMatrix,
-    h1, Matrix.mul_assoc]
-  have ho (b : F2) : measProj P (b + 1) * measProj P b = 0 := by
-    rw [measProj, signed_add_one, toMatrix_neg, Matrix.smul_mul,
-      Matrix.add_mul, Matrix.one_mul, Matrix.neg_mul, toMatrix_signed_mul_measProj hp,
-      add_neg_cancel, smul_zero]
-  rw [ho, Matrix.mul_zero]
+      measProj_mul_self hp] at hu
+    rw [← Matrix.mul_sum, hu, Matrix.mul_one]
+  exact sum_const_zero
 
 /-- The same Clifford suffix acts on every surviving Pauli. A measurement
 can remove a term, but does not change this candidate action. -/

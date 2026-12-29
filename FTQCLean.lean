@@ -36,6 +36,8 @@ import FTQCLean.Circuit.LocalPull
 import FTQCLean.Circuit.PauliPull
 import FTQCLean.Circuit.RecordParity
 import FTQCLean.Circuit.PauliPath
+import FTQCLean.Circuit.PauliSpace
+import FTQCLean.Circuit.RecordPull
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -1155,6 +1157,8 @@ import FTQCLean.Machine.Transport.Observables
 import FTQCLean.Machine.Transport.Input
 import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.PauliPull
+import FTQCLean.Machine.Transport.LabelBoundary
+import FTQCLean.Machine.Transport.MaskedLayer
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
