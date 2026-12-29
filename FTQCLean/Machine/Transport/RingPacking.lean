@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Machine.Transport.Packing
 import FTQCLean.Machine.Transport.RingTiling
 import FTQCLean.Machine.Transport.SparsePacking
 
@@ -73,5 +74,54 @@ theorem ring_dimension (hinj : Function.Injective pos) (hM : C.IsGeneratedBy M)
     obtain ⟨hi, hn⟩ := mem_sdiff.mp hi
     have : level p w s (pos i) % 2 ≠ 1 := fun h => hn (mem_filter.mpr ⟨hi, h⟩)
     omega
+
+/-- **Exponential-scale version of both planar constraints.** Passing the distance
+threshold forces a shared rank proportional to the whole logical dimension for
+bounded-weight checks. The rate constraint has a continuous deficit term. -/
+theorem ring_packing (hinj : Function.Injective pos) (hM : C.IsGeneratedBy M)
+    (hd : C.DistGE d) (hd' : 2 ≤ d)
+    (hr : ∀ X Y, Disjoint X Y → IsSeparated (spacing pos) (w + 1) X Y →
+      shiftRank C M X Y ≤ R) :
+    let K := min (2 * Fintype.card ι + d) (d * (2 * C.checkWeightBound + 1))
+    (d ^ 2 ≤ 8 * w ^ 2 * Fintype.card ι ∨ 2 * d * C.numLogical ≤ K * R) ∧
+      C.numLogical * d ^ 2 ≤ d * (K * R) + 32 * w ^ 4 * Fintype.card ι := by
+  let K := min (2 * Fintype.card ι + d) (d * (2 * C.checkWeightBound + 1))
+  by_cases hdw : 4 * w ^ 2 < d
+  · let P := collarPitch d w
+    obtain ⟨hp, hw, hL, h0, hl⟩ := collarPitch_spec hd' w
+    have hb (s : ℕ × ℕ) : d * C.logicalDim (trim pos P w s) ≤ K * R :=
+      ring_dimension hinj hM hd hp hw hdw hL h0 hr s
+    constructor
+    · by_cases hk : 2 * d * C.numLogical ≤ K * R
+      · exact Or.inr hk
+      apply Or.inl
+      refine scale_distance hp hl (single_tiling (pos := pos) hp hw ?_)
+      intro s
+      let A := trim pos P w s
+      by_contra! h
+      have hh : Aᶜ.card < d := by
+        have := card_compl_add_card A
+        change Fintype.card ι < d + A.card at h
+        omega
+      have hc : C.IsCorrectable (↑(Aᶜ : Finset ι) : Set ι) :=
+        StabCode.correctsErasure_iff_symp.mp (StabCode.correctsErasure_of_card_lt hd hh)
+      have he : C.logicalDim (↑A : Set ι) = 2 * C.numLogical := by
+        simpa only [compl_compl] using hc.logicalDim_compl (M := Aᶜ)
+      apply hk
+      rw [mul_comm 2 d, mul_assoc, ← he]
+      exact hb s
+    · have h : d * C.numLogical * P ^ 2 ≤ K * R * P ^ 2 + 2 * d * w ^ 2 * Fintype.card ι := by
+        have hh := paired_dimension (m := d) (b := K * R) (a := 0) (pos := pos)
+          (C := C) hp hw (fun s => by simpa only [zero_mul, add_zero] using hb s)
+        simpa only [zero_mul, add_zero] using hh
+      have hr' := scale_rate hp hl h
+      apply Nat.le_of_mul_le_mul_left _ (show 0 < d by omega)
+      change d * (C.numLogical * d ^ 2) ≤
+        d * (d * (K * R) + 32 * w ^ 4 * Fintype.card ι)
+      nlinarith only [hr']
+  by_cases hk : 0 < C.numLogical
+  · obtain ⟨h₁, h₂⟩ := large_gap_bounds hd hk (le_of_not_gt hdw)
+    exact ⟨Or.inl h₁, h₂.trans (Nat.le_add_left _ _)⟩
+  simp [Nat.eq_zero_of_not_pos hk]
 
 end AtomArray.Transport
