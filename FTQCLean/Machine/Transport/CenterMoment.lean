@@ -68,19 +68,20 @@ theorem launches_sparse (hr : Schedule.run (Machine params A) c σ = some tr)
 /-- **One predictable description per successful history.** Its
 length is bounded in terms of the data only. The number of available
 letters depends on the launch budget and grid scale only. -/
-theorem sparse_surplus (hr : Schedule.run (Machine params A) c σ = some tr)
+theorem sparse_surplus {p : ℕ} (hr : Schedule.run (Machine params A) c σ = some tr)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hM : 2 * (σ.map czCount).sum ≤ M) (hL : (σ.map pulsing).sum ≤ L)
-    (hd : 2 ≤ d) (hj : Function.Injective pos) (hD : 0 ≤ D)
+    (hpkt : 2 * (σ.map czCount).sum ≤ p) (hd : 2 ≤ d)
+    (hj : Function.Injective pos) (hD : 0 ≤ D)
     {R : List (MaskedLayer A)} (hc : CutDemand pos (wireNetwork params c σ R) d k) (t : ℕ) :
     let n := Fintype.card ι
-    ∃ V ∈ CenterLetter.catalog t M (n / d),
+    ∃ V ∈ CenterLetter.catalog t p (n / d),
       (k : ℝ) - 4 * transportRange params D * centerWork t M L (n / d) ≤
         4 * surplus params D
           (centerDensity t (CenterLetter.decode V (launchLog params c σ))) c σ R := by
   intro n
   obtain ⟨W, _, hw, hs⟩ := sparse_scales pos (show 0 < d by omega)
-  obtain ⟨V, hv, he⟩ := CenterLetter.encode t ((length_launchLog hr).trans_le hM) W
+  obtain ⟨V, hv, he⟩ := CenterLetter.encode t ((length_launchLog hr).trans_le hpkt) W
   refine ⟨V, CenterLetter.mem_catalog.mpr (hv.trans hw), ?_⟩
   rw [surplus_congr hr he, surplus]
   have hl := mul_le_mul_of_nonneg_left (launches_sparse hr hp hsep hM hL hw t)

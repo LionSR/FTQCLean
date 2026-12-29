@@ -47,7 +47,8 @@ theorem sparse (h : Trial K u H V c P v)
     centerDensity t (CenterLetter.decode V X)
   let F (V : Finset (CenterLetter t M)) : Statistic A Ω := fun _ σ R _ =>
     exp (a * surplus params D (W V (launchLog params c σ)) c σ R)
-  refine h.from_moment hb hc fun prog hprog => ?_
+  have ht : Trial K u H (fun ω => 1 * V ω) c P v := by simpa
+  refine ht.from_moment (W := fun _ => 1) (fun _ => zero_le_one) hb hc fun prog hprog => ?_
   refine ⟨∑ V ∈ CenterLetter.catalog t M s, F V, ?_, ?_⟩
   · rw [map_sum]
     have he (V : Finset (CenterLetter t M)) : mean K c prog 0 (F V) ≤ 1 :=
@@ -60,9 +61,10 @@ theorem sparse (h : Trial K u H V c P v)
   have hn (V : Finset (CenterLetter t M)) : 0 ≤ F V ω σ R z := (exp_pos _).le
   refine ⟨sum_nonneg fun V _ => hn V, ?_⟩
   intro hω hv tr hr k hcut
+  rw [mul_one]
   obtain ⟨hM, hL⟩ := hcost ω σ R hω hv ⟨tr, hr⟩
   have hj := (run_spec hp hsep hr).1.comp (f ω).injective
-  obtain ⟨V, he, hx⟩ := sparse_surplus hr hp hsep hM hL hd hj hD' hcut t
+  obtain ⟨V, he, hx⟩ := sparse_surplus hr hp hsep hM hL hM hd hj hD' hcut t
   refine le_trans ?_ (single_le_sum (f := fun V => F V ω σ R z) (fun V _ => hn V) he)
   apply exp_le_exp.mpr
   refine (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hx hm'.le)

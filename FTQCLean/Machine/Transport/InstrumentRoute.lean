@@ -49,17 +49,20 @@ private theorem conditional_le (hη : 0 ≤ η)
   exact (le_mul_of_one_le_left (mul_nonneg hs.positive.le (hs.nonneg _))
     (one_le_exp_iff.mpr (mul_nonneg (by positivity) hη))).trans hc
 
-/-- **Success versus realized transport.** The packing argument may
-use check weight, distance, or any stronger spatial demand estimate. -/
-theorem Valid.transport_price (hv : Valid params r u H c p) (κ : SiteLaw A)
-    (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
-    (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r) (hd : 2 ≤ d) (hη : 0 ≤ η)
-    (hdisc : 0 < x) (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
+/-- Separate the price from the test. The trial uses the weighted
+score and its cut demand concerns the original, unweighted score. -/
+theorem Valid.weighted_trial (hv : Valid params r u H c p) (κ : SiteLaw A)
+    (W : List (Op A) → ℝ) (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r)
+    (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
     (hpack : ∀ (pos : δ → Point) E z,
       (∀ U, exp (C.cutEbits (sites pos U) * η) * z ≤ 2 ^ (β + r * crossings E U)) →
-        ScoreDemand pos E d Z m (2 ^ β) z)
-    (hW : RoutePrice params c u H (Fintype.card δ) d m Z y W) :
-    exp ((Z - y) / m * log 2) * weighted W κ params f T p c X ≤ 2 ^ β / x := by
+        ScoreDemand pos E d Z m (2 ^ β) z) :
+    let K := κ.independentSplit params
+    let g := fun z : List (Op A) × Ω => f z.2
+    let V := conditional (Protocol.logged (fun _ => T))
+    let P := Branch K g (record p []) c X
+    Trial K u H (fun t => W t.out.1 * V t) c P (weighted W κ params f T p c X) ∧
+    Trial.Demands params c P V (fun t => g t.out) d Z (2 ^ β / x) m := by
   let K := κ.independentSplit params
   let g := fun z : List (Op A) × Ω => f z.2
   let T₀ : Result g I → ℝ := Protocol.logged (fun _ => T)
@@ -73,6 +76,21 @@ theorem Valid.transport_price (hv : Valid params r u H c p) (κ : SiteLaw A)
     funext t
     exact mul_div_assoc _ _ _
   rw [he] at ht
+  exact ⟨ht, hc⟩
+
+/-- **Success versus realized transport.** The packing argument may
+use check weight, distance, or any stronger spatial demand estimate. -/
+theorem Valid.transport_price (hv : Valid params r u H c p) (κ : SiteLaw A)
+    (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
+    (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r) (hd : 2 ≤ d) (hη : 0 ≤ η)
+    (hdisc : 0 < x) (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
+    (hpack : ∀ (pos : δ → Point) E z,
+      (∀ U, exp (C.cutEbits (sites pos U) * η) * z ≤ 2 ^ (β + r * crossings E U)) →
+        ScoreDemand pos E d Z m (2 ^ β) z)
+    (hW : RoutePrice params c u H (Fintype.card δ) d m Z y W) :
+    exp ((Z - y) / m * log 2) * weighted W κ params f T p c X ≤ 2 ^ β / x := by
+  obtain ⟨ht, hc⟩ := hv.weighted_trial κ W hX hx hr hT hpack
+  let T₀ := Protocol.logged (fun _ => T)
   refine ht.route hp hsep hd (by positivity)
     (conditional_le hη (T := T₀) (fun z a => hT z.2 a)) hc (fun _ => hW.nonneg _) ?_
   intro t σ R h hm tr hr k hk

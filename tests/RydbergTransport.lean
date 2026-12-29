@@ -13,6 +13,7 @@ import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.JointRecovery
 import FTQCLean.Machine.Transport.Latency
+import FTQCLean.Machine.Transport.MeanReadout
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.SparseReadout
@@ -462,6 +463,30 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
     (by decide) (by rw [hk]; decide) hM g a f s F (by simp)
   norm_num [hk, max_def] at hh ⊢
   exact hh
+
+-- Measure the two resources on precisely the histories passing
+-- the framed test. With four atoms the weight parameter is three.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    let κ := SiteLaw.movingOnly A hτ
+    let T := extraction M f s F
+    let X := initAncilla g a
+    let B := observed.givenPass κ f T X fun σ => 2 * ((σ.map czCount).sum : ℝ)
+    let L := observed.givenPass κ f T X fun σ => ((σ.map pulsing).sum : ℝ)
+    let z := meanDemand params (coherentLength 1 2 1 T₂) 1 3 4 2 B L
+    exp ((2 - z) / 24 * log 2) * observed.score κ f T X ≤ 1 := by
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
+    (Finset.card_le_univ _).trans (by decide)
+  have h := observed.extraction_mean hτ (SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
+    (by decide) hM g a f s F (Resources.active params readStart)
+  simpa only [Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
+    show (8 : ℝ) * ((max 1 3 : ℕ) : ℝ) = 24 by norm_num,
+    show ((2 * 2 - 2 : ℕ) : ℝ) = 2 by norm_num] using h
 
 -- One data error and one wrong check can pass a joint test that
 -- neither mechanism can pass alone. The first Z check is repeated.

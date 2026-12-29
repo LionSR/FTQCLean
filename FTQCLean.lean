@@ -1227,6 +1227,7 @@ import FTQCLean.ForMathlib.Probability.ColoredMoment
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.LocalEntropy
 import FTQCLean.ForMathlib.Probability.IndependentSampling
+import FTQCLean.ForMathlib.Probability.SubsetPrior
 import FTQCLean.ForMathlib.Probability.CollisionSampling
 import FTQCLean.ForMathlib.Probability.ConditionalSampling
 import FTQCLean.ForMathlib.Probability.CollisionBound
@@ -1341,6 +1342,7 @@ import FTQCLean.Machine.Transport.LaunchWork
 import FTQCLean.Machine.Transport.SpatialMoment
 import FTQCLean.Machine.Transport.CenterMoment
 import FTQCLean.Machine.Transport.CenterEntropy
+import FTQCLean.Machine.Transport.CenterPrefix
 import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.FeedbackCharge
@@ -1360,6 +1362,7 @@ import FTQCLean.Machine.Transport.TrialMoment
 import FTQCLean.Machine.Transport.TrialGate
 import FTQCLean.Machine.Transport.TrialSparse
 import FTQCLean.Machine.Transport.TrialJoint
+import FTQCLean.Machine.Transport.TrialMixture
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.BornSample
 import FTQCLean.Machine.Transport.InstrumentTree
@@ -1385,6 +1388,9 @@ import FTQCLean.Machine.Transport.RoutePrice
 import FTQCLean.Machine.Transport.InstrumentRoute
 import FTQCLean.Machine.Transport.ProtocolMoment
 import FTQCLean.Machine.Transport.Latency
+import FTQCLean.Machine.Transport.InstrumentMixture
+import FTQCLean.Machine.Transport.MeanJoint
+import FTQCLean.Machine.Transport.MeanReadout
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse

@@ -29,6 +29,23 @@ variable {A Ω δ I J B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [Decida
   {f : Ω → δ ↪ A} {X : Matrix (A → F2) I ℂ} {T : Result f I → ℝ}
   {C : StabCode δ} {G : J → Pauli δ} {M : B → Pauli δ} {η q x τ : ℝ}
 
+/-- Transfer a weighted test on the controller with public flags to a
+conditional mean under the ordinary unobserved dephasing channel. -/
+theorem from_discount {m a b : ℝ} (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+    (hT : ∀ z, 0 ≤ T z) (ht : ∀ ω i, BornTest (fun Y => T ⟨ω, i, Y⟩))
+    (g : List (Op A) → ℝ)
+    (h : exp (q / m * log 2) * weighted
+      (fun σ => exp (-(a / m * log 2) * g σ)) κ params f T p.refineFlags c X ≤ b) :
+    exp ((q - a * p.givenPass κ f T X g) / m * log 2) * p.score κ f T X ≤ b := by
+  let μ := -(a / m * log 2)
+  have hle := p.tilt κ hT X g μ
+  rw [p.mass_eq κ (fun σ ω y => (ht ω y).scale (exp (μ * g σ)))] at hle
+  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left hle (exp_pos _).le).trans h)
+  rw [← mul_assoc, ← exp_add]
+  congr 2
+  unfold μ
+  ring
+
 /-- Pass from a schedule-dependent discount to a constraint on the
 conditional mean, without a union bound over stopping times. -/
 theorem mean_price (p : Protocol params Ω r u H c) (κ : SiteLaw A)
@@ -44,17 +61,10 @@ theorem mean_price (p : Protocol params Ω r u H c) (κ : SiteLaw A)
       (fun σ => exp (-(a / (8 * w) * log 2) * g σ))) :
     exp ((q - a * p.givenPass κ f T X g) / (8 * w) * log 2) * p.score κ f T X ≤
       2 ^ β / x := by
-  let μ := -(a / (8 * w) * log 2)
-  have hle := p.tilt κ (T := T) (fun t => (hT t.out t.bits).nonneg _) X g μ
-  rw [p.mass_eq κ (fun σ ω y => (ht ω y).scale (exp (μ * g σ)))] at hle
+  apply p.from_discount κ (fun t => (hT t.out t.bits).nonneg _) ht
   have h := p.valid.sparse_route κ hp hsep hr hd hd' hG hw hw' hX hx hη hebit hdisc hT
-    (y := 0) (W := fun σ => exp (μ * g σ)) (by rw [zero_div]; exact hW)
-  rw [sub_zero] at h
-  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left hle (exp_pos _).le).trans h)
-  rw [← mul_assoc, ← exp_add]
-  congr 2
-  unfold μ
-  ring
+    (y := 0) (W := fun σ => exp (-(a / (8 * w) * log 2) * g σ)) (by rw [zero_div]; exact hW)
+  rwa [sub_zero] at h
 
 /-- **Mean transport before success, with sparse motion.** A schedule
 moving only a few atoms pays its actual total link length. Averaging

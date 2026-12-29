@@ -26,6 +26,31 @@ the physical range. -/
 noncomputable def checkRange (params : Params) (D : ℝ) (r w : ℕ) : ℝ :=
   4 * r * Feedback.transportRange params D + (max r w : ℕ) / log 2
 
+/-- One choice of bit penalty works for both fixed and mean pulse
+budgets. Keep the physical range in units of logical demand. -/
+theorem check_calibration (params : Params) (D : ℝ) {r k : ℕ} (w : ℕ)
+    {q η : ℝ} (hr : 1 ≤ r) (hebit : q * log 2 ≤ k * η) :
+    let m := (4 : ℝ) * (max r w : ℕ) / r
+    4 ≤ m ∧ 4 * w ≤ m * r ∧ spatialCharge params D m * r = checkRange params D r w ∧
+      q / (2 * r) * (r * log 2) ≤ k * η / 2 := by
+  let m := (4 : ℝ) * (max r w : ℕ) / r
+  have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
+  have hw₀ : (r : ℝ) ≤ (max r w : ℕ) := by exact_mod_cast le_max_left r w
+  have hw₁ : (w : ℝ) ≤ (max r w : ℕ) := by exact_mod_cast le_max_right r w
+  have hm : 4 ≤ m := (le_div_iff₀ hr').mpr (by gcongr)
+  have hm' : 4 * w ≤ m * r := by
+    unfold m
+    rw [div_mul_cancel₀ _ hr'.ne']
+    gcongr
+  have hj : spatialCharge params D m * r = checkRange params D r w := by
+    unfold spatialCharge checkRange m
+    have : 0 < log 2 := log_pos (by norm_num)
+    field_simp
+  have hs : q / (2 * r) * (r * log 2) ≤ k * η / 2 := by
+    rw [show q / (2 * r) * (r * log 2) = q * log 2 / 2 by field_simp]
+    exact div_le_div_of_nonneg_right hebit (by norm_num)
+  exact ⟨hm, hm', hj, hs⟩
+
 namespace InstrumentTree
 
 variable {A Ω δ I J B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
@@ -50,21 +75,8 @@ theorem Valid.rate [Fintype I] (hv : Valid params r u (fun t => v * t ^ e) c p)
   let m := (4 : ℝ) * (max r w : ℕ) / r
   let D := coherentLength u v e T₂
   have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
-  have hw₀ : (r : ℝ) ≤ (max r w : ℕ) := by exact_mod_cast le_max_left r w
-  have hw₁ : (w : ℝ) ≤ (max r w : ℕ) := by exact_mod_cast le_max_right r w
-  have hw₂ := hr'.trans_le hw₀
-  have hm : 4 ≤ m := (le_div_iff₀ hr').mpr (by gcongr)
-  have hm' : 4 * w ≤ m * r := by
-    unfold m
-    rw [div_mul_cancel₀ _ hr'.ne']
-    gcongr
-  have hj : spatialCharge params D m * r = checkRange params D r w := by
-    unfold spatialCharge checkRange m
-    have : 0 < log 2 := log_pos (by norm_num)
-    field_simp
-  have hs : q / (2 * r) * (r * log 2) ≤ C.numLogical * η / 2 := by
-    rw [show q / (2 * r) * (r * log 2) = q * log 2 / 2 by field_simp]
-    exact div_le_div_of_nonneg_right hebit (by norm_num)
+  have hw₂ : 0 < ((max r w : ℕ) : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le hr (le_max_left _ _))
+  obtain ⟨hm, hm', hj, hs⟩ := check_calibration params D w hr hebit
   rw [show q / (16 * (max r w : ℕ)) = (q / (2 * r) - q / (4 * r)) / m by
     unfold m; field_simp; ring]
   refine hv.byPulse_sparse hτ hκ hu he hp hsep hX hx hr hd hG hw hw' hη hs hd'

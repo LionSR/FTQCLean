@@ -36,6 +36,35 @@ noncomputable def givenPass (p : Protocol params Ω r u H c) (κ : SiteLaw A)
   mass κ f (fun σ t => g σ * T t) p [] X / mass κ f (fun _ => T) p [] X
 
 omit [Fintype I] in
+/-- Score-weighted conditional means are linear in the statistic.
+This remains true at zero score under the convention above. -/
+theorem givenPass_linear (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+    (f : Ω → δ ↪ A) (T : Result f I → ℝ) (X : Matrix (A → F2) I ℂ)
+    (a b : ℝ) (g h : List (Op A) → ℝ) :
+    p.givenPass κ f T X (fun σ => a * g σ + b * h σ) =
+      a * p.givenPass κ f T X g + b * p.givenPass κ f T X h := by
+  unfold givenPass
+  rw [← mul_div_assoc, ← mul_div_assoc, ← add_div]
+  refine congrArg (· / _) ?_
+  suffices ∀ s, mass κ f (fun σ t => (a * g σ + b * h σ) * T t) p s X =
+      a * mass κ f (fun σ t => g σ * T t) p s X +
+      b * mass κ f (fun σ t => h σ * T t) p s X from this []
+  induction p generalizing X with
+  | stop ω =>
+    intro s
+    simp only [mass, add_mul, mul_assoc, sum_add_distrib, mul_sum]
+  | act o K _ _ _ _ ih =>
+    intro s
+    simp only [mass, ih, mul_sum, sum_add_distrib]
+
+omit [Fintype I] in
+theorem givenPass_mul (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+    (f : Ω → δ ↪ A) (T : Result f I → ℝ) (X : Matrix (A → F2) I ℂ)
+    (a : ℝ) (g : List (Op A) → ℝ) :
+    p.givenPass κ f T X (fun σ => a * g σ) = a * p.givenPass κ f T X g := by
+  simpa only [zero_mul, add_zero] using p.givenPass_linear κ f T X a 0 g g
+
+omit [Fintype I] in
 /-- Affine comparisons of tests pass through the adaptive protocol. -/
 theorem affine (p : Protocol params Ω r u H c) (κ : SiteLaw A)
     {P Q S : List (Op A) → Result f I → ℝ} {a b : ℝ}
@@ -49,6 +78,12 @@ theorem affine (p : Protocol params Ω r u H c) (κ : SiteLaw A)
   | act o K _ _ _ _ ih =>
     simp only [mass, mul_sum, ← sum_add_distrib]
     exact sum_le_sum fun i _ => sum_le_sum fun _ _ => ih i _ _
+
+theorem score_nonneg (p : Protocol params Ω r u H c) (κ : SiteLaw A) {T : Result f I → ℝ}
+    (hT : ∀ t, 0 ≤ T t) (X : Matrix (A → F2) I ℂ) : 0 ≤ p.score κ f T X := by
+  apply div_nonneg _ (sq_nonneg _)
+  simpa only [zero_mul, add_zero] using p.affine κ (P := fun _ => T) (Q := fun _ => T)
+    (S := fun _ => T) (a := 0) (b := 0) (fun _ t => by simpa using hT t) [] X
 
 /-- Conditional Jensen inequality with no finite-support assumption
 on the result type. Only the actual experiment needs to be finite. -/
