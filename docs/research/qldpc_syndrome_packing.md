@@ -261,7 +261,8 @@ $$
 
 For $r<1$ this beats any prescribed $C r^{2mk}$ at sufficiently large
 $k$ (`share_beats`). At $B=1$ this excludes a uniform exponential decay.
-It does not decide whether a slower decay holds at equality.
+A separate [critical decoder](qldpc_critical_decoding.md) gives
+stretched-exponential decay at equality for $b\ge2$.
 
 If $B>1$, choose $m$ with $A>1$ and then $s$ with $A^s K\ge1$.
 For every $D>0$, the choices $t=sD$, $k=(s+1)D$ keep $\theta=K$,
