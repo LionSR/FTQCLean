@@ -1311,6 +1311,7 @@ import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
+import FTQCLean.Stabilizer.Hilbert.SyndromeCollision
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.CollisionBound
 import FTQCLean.ForMathlib.Probability.IndependentSampling
 import Mathlib.InformationTheory.Hamming
 import Mathlib.Data.Fintype.Pi
@@ -81,4 +82,68 @@ theorem pair_exp_le (h : CompatibleSampling univ R D w)
   split <;> ring
 
 end CompatibleSampling
+
+open Real
+
+/-- The sum of pairwise incidences is at most twice the number of
+incidences with a fixed center. The mean estimate pays only for the
+sites hit per erroneous coordinate. The tail estimate pays the conflict
+degree on the probability exponent. -/
+theorem CollisionBound.hamming [DecidableEq κ] [Fintype X] {D p g k : ℕ}
+    {F : κ → Finset ι} {μ : (κ → X) → ℝ}
+    (h : CollisionBound μ (fun y z => ((diffSites F y z).card : ℝ) / D)
+      (2 ^ k) (3 * D * p))
+    (hμ : ∀ y, 0 ≤ μ y) (h1 : ∑ y, μ y = 1) (hD : 0 < D) (hp : 0 < p)
+    (hF : ∀ j, (F j).card ≤ g) (x : κ → X) :
+    k * log 2 ≤ 6 * (p : ℝ) * g * (∑ y, μ y * hammingDist x y) ∧
+      ∀ r b : ℕ, 3 * p * (D * r + 3 * g * b) ≤ k →
+        2 ^ r * (∑ y with hammingDist x y ≤ b, μ y) ≤ 1 := by
+  have hs (y z) : (diffSites F y z).card ≤ g * hammingDist x y + g * hammingDist x z :=
+    ((card_le_card (diffSites_triangle F x y z)).trans (card_union_le _ _)).trans
+      (Nat.add_le_add (card_diffSites_le hF x y) (card_diffSites_le hF x z))
+  have hD' : 0 < (D : ℝ) := by positivity
+  constructor
+  · have he := h.log_le_mean hμ (by positivity) h1
+    rw [Real.log_pow] at he
+    have hmean : (∑ y, μ y * ∑ z, μ z * ((diffSites F y z).card / (D : ℝ))) ≤
+        2 * g / (D : ℝ) * ∑ y, μ y * hammingDist x y := by
+      let c (y) := ((g : ℝ) / D) * hammingDist x y
+      have hle (y z) : (diffSites F y z).card / (D : ℝ) ≤ c y + c z := by
+        have hh : ((diffSites F y z).card : ℝ) ≤
+            (g : ℝ) * hammingDist x y + g * hammingDist x z := by exact_mod_cast hs y z
+        refine (div_le_div_of_nonneg_right hh hD'.le).trans_eq ?_
+        unfold c
+        ring
+      refine (sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (sum_le_sum fun z _ =>
+        mul_le_mul_of_nonneg_left (hle y z) (hμ z)) (hμ y)).trans_eq ?_
+      simp only [mul_add, sum_add_distrib, ← Finset.sum_mul, h1, one_mul]
+      simp only [c, mul_left_comm (μ _), ← Finset.mul_sum]
+      ring
+    refine he.trans ((mul_le_mul_of_nonneg_left hmean (Nat.cast_nonneg _)).trans_eq ?_)
+    push_cast
+    field_simp
+    ring
+  · intro r b hk
+    have hr : ((3 * D * p : ℕ) : ℝ) *
+        (r * log 2 + (2 * (g : ℝ) * b) / D) ≤ log (2 ^ k) := by
+      have hk' : 3 * (p : ℝ) * (D * r + 3 * (g : ℝ) * b) ≤ k := by exact_mod_cast hk
+      have hlog : (2 : ℝ) ≤ 3 * log 2 := by linarith [Real.log_two_gt_d9]
+      rw [log_pow]
+      push_cast
+      refine le_trans ?_ (mul_le_mul_of_nonneg_right hk' (by linarith : 0 ≤ log 2))
+      rw [mul_add, ← mul_div_assoc,
+        show 3 * (D : ℝ) * p * (2 * g * b) / D = 3 * p * (g : ℝ) * b * 2 by
+          field_simp]
+      linarith [mul_le_mul_of_nonneg_left hlog
+        (by positivity : (0 : ℝ) ≤ 3 * (p : ℝ) * g * b)]
+    have ht (y) (hy : hammingDist x y ≤ b) (z) (hz : hammingDist x z ≤ b) :
+        ((diffSites F y z).card : ℝ) / D ≤ 2 * g * (b : ℝ) / D := by
+      refine div_le_div_of_nonneg_right ?_ hD'.le
+      exact_mod_cast (hs y z).trans ((Nat.add_le_add (Nat.mul_le_mul_left g hy)
+        (Nat.mul_le_mul_left g hz)).trans_eq (by ring))
+    have hh := h.mul_mass_le hμ (by positivity) (by positivity)
+      (univ.filter fun y => hammingDist x y ≤ b)
+      (fun y hy z hz => ht y (mem_filter.1 hy).2 z (mem_filter.1 hz).2) hr
+    rwa [exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2)] at hh
+
 end Finset
