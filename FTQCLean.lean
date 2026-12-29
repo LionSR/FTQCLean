@@ -1232,6 +1232,7 @@ import FTQCLean.Quantum.Register.Dicke
 import FTQCLean.Quantum.Register.DickeTransition
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Quantum.Register.Workspace
+import FTQCLean.Quantum.Register.DataState
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
@@ -1355,6 +1356,8 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
+import FTQCLean.Stabilizer.Hilbert.ThermalSyndromes
+import FTQCLean.Stabilizer.Hilbert.CheckHamiltonian
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
@@ -4694,6 +4697,7 @@ import FTQCLean.Stabilizer.HGPShortenExpurgate
 import FTQCLean.Stabilizer.HomologicalReindex
 import FTQCLean.Stabilizer.LocalStochasticSet
 import FTQCLean.Stabilizer.DefectMoments
+import FTQCLean.Stabilizer.DefectPeierls
 import FTQCLean.Stabilizer.OfClassical
 import FTQCLean.Stabilizer.QuantumExpander
 import FTQCLean.Stabilizer.QuantumExpanderDecoder

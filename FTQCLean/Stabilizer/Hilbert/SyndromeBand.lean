@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.Workspace
+import FTQCLean.Quantum.Register.DataState
 
 /-!
 # Coherent acceptance of a set of syndromes
@@ -84,27 +85,12 @@ theorem projMatrix_syndromeBand_mulVec [DecidableEq (κ → F2)]
 
 variable [Fintype η] [DecidableEq η]
 
-private theorem band_expectation (Q : QCode (ι → F2)) (φ : EuclideanSpace ℂ (ι ⊕ η → F2)) :
-    ‖toEuclideanLin (dataOp η Q.projMatrix) φ‖ ^ 2 =
-      (star φ.ofLp ⬝ᵥ (dataOp η Q.projMatrix *ᵥ φ.ofLp)).re := by
-  refine (re_star_dotProduct_self_eq_norm_sq (dataOp η Q.projMatrix *ᵥ φ.ofLp)).symm.trans ?_
-  rw [star_mulVec_dotProduct_mulVec,
-    dataOp_conjTranspose, Submodule.conjTranspose_projMatrix, ← dataOp_mul,
-    Submodule.projMatrix_mul_self]
-  rfl
-
 /-- Coherent band acceptance has the mass of all its outcomes together. -/
 theorem sum_syndromeMass_inl_eq (hH : ∀ i, (G i).IsHermitian) (A : Finset (κ → F2))
     (φ : EuclideanSpace ℂ (ι ⊕ η → F2)) :
     ∑ s ∈ A, syndromeMass (fun i => GenPauli.inl (G i)) φ s =
       ‖toEuclideanLin (dataOp η (syndromeBand G A).projMatrix) φ‖ ^ 2 := by
-  have he : dataOp η (syndromeBand G A).projMatrix =
-      ∑ s ∈ A, dataOp η (syndromeSpace G s).projMatrix := by
-    rw [projMatrix_syndromeBand hH]
-    ext x y
-    simp only [dataOp_apply, Matrix.sum_apply]
-    split_ifs <;> simp
-  simp only [syndromeMass_inl, band_expectation]
-  rw [he, sum_mulVec, dotProduct_sum, Complex.re_sum]
+  simp only [syndromeMass_inl, ← Matrix.re_trace_projMatrix_mul_dataState]
+  rw [projMatrix_syndromeBand hH, Matrix.sum_mul, Matrix.trace_sum, Complex.re_sum]
 
 end Pauli
