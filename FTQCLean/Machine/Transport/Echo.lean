@@ -231,6 +231,36 @@ def implement : Implementation params u F W p p (circuit m) :=
   ((v.trip.out.append v.gate).append (invert (start v.gate))).append
     (v.trip.back.append (invert (start v.trip.out)))
 
+theorem gate_zero (f : Field A) : f.phase v.gate = 0 := by
+  have he := v.emits
+  have hz (c : Conf A) (o : Op A)
+      (h : ((Machine params A).emit (layout params v.site) o).isEmpty ≠ true) :
+      f.legAngle c o = 0 := by
+    cases o <;> first | rfl | exact (h rfl).elim
+  unfold Field.phase
+  suffices ∀ os : List (Op A),
+      (∀ o ∈ os, ((Machine params A).emit (layout params v.site) o).isEmpty ≠ true) →
+      ∀ c, f.angle params c os = 0 from this _ he _
+  intro os ho c
+  induction os generalizing c with
+  | nil => rfl
+  | cons o os ih =>
+    rw [Field.angle, hz c o (ho o List.mem_cons_self), zero_add]
+    exact ih (fun r hr => ho r (List.mem_cons_of_mem _ hr)) _
+
+theorem invert_zero (f : Field A) (hp : ∀ i, p i ∈ W) :
+    f.phase (invert (params := params) (u := u) (F := F) hp) = 0 := by
+  exact add_zero (0 : A → ℝ)
+
+/-- Account for every move, including stationary spectators, in the
+checked list of operations. Both trips have the same integrated phase. -/
+theorem movement (f : Field A) :
+    f.phase (implement v) = f.phase v.trip.out + f.phase v.trip.back := by
+  let a := (v.trip.out.append v.gate).append (invert (start v.gate))
+  let b := v.trip.back.append (invert (start v.trip.out))
+  exact (f.phase_append a b).trans (by
+    simp only [a, b, Field.phase_append, gate_zero, invert_zero, add_zero])
+
 theorem steps : (implement v).ops.length = v.steps + 2 := by
   change ((v.trip.out.ops ++ v.gate.ops ++ [pulse A]) ++
     (v.trip.back.ops ++ [pulse A])).length = 2 * v.trip.out.ops.length + v.gate.ops.length + 2

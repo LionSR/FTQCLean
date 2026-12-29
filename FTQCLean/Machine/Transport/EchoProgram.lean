@@ -104,6 +104,17 @@ theorem checked (hp : ∀ i, p i ∈ W) (a : Inst) :
     exact ⟨Implementation.single hp hp hv rfl trivial trivial,rfl,rfl⟩
   | cz ps v => exact ⟨implement v,rfl,rfl⟩
 
+theorem movement (f : Field A) (a : Inst) :
+    f.angle params (layout params p) a.operations =
+      (a.beats.map fun g => g.phase f).sum := by
+  cases a with
+  | h =>
+    change (0 : A → ℝ) + 0 = 0 + 0
+    rfl
+  | cz ps v =>
+    change f.phase (implement v) = f.phase v.trip.out + (0 + (f.phase v.trip.back + 0))
+    rw [Echo.movement, add_zero, zero_add]
+
 end Instruction
 
 /-- A program at a fixed home placement. -/
@@ -169,6 +180,18 @@ theorem checked (hp : ∀ i, p i ∈ W) :
     refine ⟨x.append y, ?_, ?_⟩
     · exact congrArg₂ List.append hx hy
     · exact congrArg₂ Nat.add hx' hy'
+
+/-- Every physical move contributes to the angles in the beat list. -/
+theorem movement (hp : ∀ i, p i ∈ W) (f : Field A) :
+    f.angle params (layout params p) a.ops =
+      (a.beats.map fun g => g.phase f).sum := by
+  induction a with
+  | nil => rfl
+  | cons a l ih =>
+    obtain ⟨x,hx,_⟩ := a.checked hp
+    change f.angle params (layout params p) (a.operations ++ ops l) =
+      ((a.beats ++ beats l).map fun g => g.phase f).sum
+    rw [← hx, f.angle_append x.run, x.final, hx, ih, a.movement, List.map_append, List.sum_append]
 
 end Program
 

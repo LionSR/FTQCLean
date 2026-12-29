@@ -104,6 +104,7 @@ private theorem split_pulse (σ : List (Op A)) (tr : Trace (Machine params A))
     (hs : Translations params (layout params p) σ) (h : tr.moments.length ≤ 1) :
     ∃ (z : A → Point) (x : Trip params u F W p z)
         (g : Implementation params u F W z z tr.moments.flatten) (y : Trip params u F W z q),
+      (∀ o ∈ g.ops, ((Machine params A).emit (layout params z) o).isEmpty ≠ true) ∧
       g.ops.length ≤ tr.moments.length ∧
       x.out.ops.length + g.ops.length + y.out.ops.length ≤ σ.length ∧
       x.out.trace.totalDur + g.trace.totalDur + y.out.trace.totalDur ≤ tr.totalDur := by
@@ -114,7 +115,7 @@ private theorem split_pulse (σ : List (Op A)) (tr : Trace (Machine params A))
     have he : p = q := congrArg Conf.pos hf
     subst q
     exact ⟨p,Trip.stay (hw 0), Implementation.nil (hw 0), Trip.stay (hw 0),
-      le_rfl,le_rfl,le_rfl⟩
+      (fun _ ho => by cases ho),le_rfl,le_rfl,le_rfl⟩
   | cons o os ih =>
     obtain ⟨hv,R,hrest,rfl⟩ := Schedule.run_cons_eq_some hr
     let M := Machine params A
@@ -138,7 +139,7 @@ private theorem split_pulse (σ : List (Op A)) (tr : Trace (Machine params A))
     have hn : M.next c o = layout params z := Trip.next o
     change Schedule.run M (M.next c o) os = some R at hrest
     rw [hn] at hrest hm' hw' hs'
-    obtain ⟨t,x,g,y,hg,hL,hT⟩ := ih R hrest hf hm' hw' hs' h'
+    obtain ⟨t,x,g,y,hpulse,hg,hL,hT⟩ := ih R hrest hf hm' hw' hs' h'
     have hd : MoveLimit u F c o := hm 0
     have ht : Selective c o := hs 0
     by_cases he : l.isEmpty = true
@@ -149,12 +150,13 @@ private theorem split_pulse (σ : List (Op A)) (tr : Trace (Machine params A))
       have he' : B = R.moments := ite_eq_left he
       change ∃ (q' : A → Point) (a₁ : Trip params u F W p q')
           (a₂ : Implementation params u F W q' q' B.flatten) (a₃ : Trip params u F W q' q),
+        (∀ o ∈ a₂.ops, (M.emit (layout params q') o).isEmpty ≠ true) ∧
         a₂.ops.length ≤ B.length ∧
         a₁.out.ops.length + a₂.ops.length + a₃.out.ops.length ≤ os.length + 1 ∧
         a₁.out.trace.totalDur + a₂.trace.totalDur + a₃.out.trace.totalDur ≤
           M.dur c o + R.totalDur
       rw [he']
-      refine ⟨t,a.append x,g,y,hg,?_,?_⟩
+      refine ⟨t,a.append x,g,y,hpulse,hg,?_,?_⟩
       · rw [Trip.steps]
         omega
       · rw [Trip.time]
@@ -172,6 +174,7 @@ private theorem split_pulse (σ : List (Op A)) (tr : Trace (Machine params A))
       have hh : B = [l] := by rw [he',hr']
       change ∃ (q' : A → Point) (a₁ : Trip params u F W p q')
           (a₂ : Implementation params u F W q' q' B.flatten) (a₃ : Trip params u F W q' q),
+        (∀ o ∈ a₂.ops, (M.emit (layout params q') o).isEmpty ≠ true) ∧
         a₂.ops.length ≤ B.length ∧
         a₁.out.ops.length + a₂.ops.length + a₃.out.ops.length ≤ os.length + 1 ∧
         a₁.out.trace.totalDur + a₂.trace.totalDur + a₃.out.trace.totalDur ≤
@@ -182,7 +185,11 @@ private theorem split_pulse (σ : List (Op A)) (tr : Trace (Machine params A))
       rw [hf',hh]
       generalize z = z' at x hL hT hpz
       subst z'
-      refine ⟨p,Trip.stay (hw 0),a,x.append y,le_rfl,?_,?_⟩
+      refine ⟨p,Trip.stay (hw 0),a,x.append y,?_,le_rfl,?_,?_⟩
+      · intro o' ho'
+        change o' ∈ [o] at ho'
+        obtain rfl := List.mem_singleton.mp ho'
+        exact he
       · rw [Trip.steps]
         change 0 + 1 + _ ≤ _
         omega
@@ -198,6 +205,7 @@ structure Visit (params : Params) (u : ℕ) (F : ℕ → ℕ) (W : Finset Point)
   trip : Trip params u F W p site
   gate : Implementation params u F W site site m
   single : gate.ops.length ≤ 1
+  emits : ∀ o ∈ gate.ops, ((Machine params A).emit (layout params site) o).isEmpty ≠ true
 
 namespace Visit
 
@@ -218,16 +226,17 @@ routes in both directions. No extra waits are needed. -/
 theorem Pulsed.visit (h : Pulsed params u F W p p m D T 1) :
     ∃ v : Visit params u F W p m, v.steps ≤ 2 * D ∧ v.time ≤ T := by
   obtain ⟨a,ha,hb,hc⟩ := h
-  obtain ⟨z,x,g,y,hg,hL,hT⟩ := split_pulse _ _ a.run a.final a.moves a.confined a.translations hc
+  obtain ⟨z,x,g,y,hpulse,hg,hL,hT⟩ :=
+    split_pulse _ _ a.run a.final a.moves a.confined a.translations hc
   rw [← a.emits]
   by_cases he : x.out.trace.totalDur ≤ y.out.trace.totalDur
-  · refine ⟨⟨z,x,g,hg.trans hc⟩,?_,?_⟩
+  · refine ⟨⟨z,x,g,hg.trans hc,hpulse⟩,?_,?_⟩
     · change 2 * x.out.ops.length + g.ops.length ≤ _
       omega
     · change 2 * x.out.trace.totalDur + g.trace.totalDur ≤ _
       omega
   · obtain ⟨hl,ht⟩ := y.paired.cost
-    refine ⟨⟨z,y.reverse,g,hg.trans hc⟩,?_,?_⟩
+    refine ⟨⟨z,y.reverse,g,hg.trans hc,hpulse⟩,?_,?_⟩
     · change 2 * y.back.ops.length + g.ops.length ≤ _
       omega
     · change 2 * y.back.trace.totalDur + g.trace.totalDur ≤ _
