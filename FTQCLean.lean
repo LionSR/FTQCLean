@@ -927,6 +927,7 @@ import FTQCLean.FT.Erasure.HazardRate
 import FTQCLean.FT.Erasure.HazardChannel
 import FTQCLean.FT.Erasure.HazardConverse
 import FTQCLean.FT.Erasure.PairGateLoss
+import FTQCLean.FT.Erasure.PairCapacity
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Noise.Finner
 import FTQCLean.FT.Noise.HarrisMoment
