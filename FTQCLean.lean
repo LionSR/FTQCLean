@@ -2136,6 +2136,7 @@ import FTQCLean.ForMathlib.Analysis.CouplingCircle
 import FTQCLean.ForMathlib.Analysis.CouplingPowers
 import FTQCLean.ForMathlib.Analysis.CouplingMoment
 import FTQCLean.ForMathlib.Analysis.CouplingDecay
+import FTQCLean.ForMathlib.Analysis.FiniteChernoff
 import FTQCLean.ForMathlib.Analysis.BernoulliShift
 import FTQCLean.ForMathlib.Analysis.FiniteCLT
 import FTQCLean.ForMathlib.Analysis.NormalTail
@@ -2372,6 +2373,9 @@ import FTQCLean.Quantum.Channel.AccessPair
 import FTQCLean.Quantum.Channel.AccessFidelity
 import FTQCLean.Quantum.Channel.AccessConverse
 import FTQCLean.Quantum.Channel.ErasureStrongConverse
+import FTQCLean.Quantum.Channel.AccessSelection
+import FTQCLean.Quantum.Channel.SelectionConverse
+import FTQCLean.Quantum.Channel.SymmetricStrongConverse
 import FTQCLean.Quantum.Channel.ErasureFiniteConverse
 import FTQCLean.Quantum.Channel.ErasureMargin
 import FTQCLean.Quantum.Channel.ErasureSizing
