@@ -60,19 +60,26 @@ private theorem space_power (hs : 9 ≤ s) : 3 * (s + 3) ^ 2 ≤ 2 ^ s := by
     rw [pow_succ 2 s]
     nlinarith
 
-/-- Powers of two from `256` onward require at most `2s+6` checks. -/
-theorem leastRank_five_dyadic (hs : 8 ≤ s) :
-    leastRank (2 ^ s) 5 ≤ 2 * circleDegree s := by
+/-- Room for a commuting dyadic subfamily in the chosen circle. -/
+theorem circleDegree_room (hs : 8 ≤ s) :
+    circleDegree s ^ 2 < 2 ^ s ∧
+      3 * (2 ^ s + circleDegree s ^ 2) ≤ 2 ^ circleDegree s + 1 := by
   rcases eq_or_lt_of_le hs with rfl | hs
-  · exact leastRank_five_circle_pow (circleDegree_odd 8) (by decide) (by decide)
+  · decide
   have hp := space_power hs
   have hpos : 0 < 2 ^ s := by positivity
   have hc := Nat.pow_le_pow_left (circleDegree_bounds s).2 2
-  apply leastRank_five_circle_pow (circleDegree_odd s) (by omega)
+  refine ⟨by omega, ?_⟩
   have hb : 2 ^ (s + 2) ≤ 2 ^ circleDegree s :=
     Nat.pow_le_pow_right (by decide) (circleDegree_bounds s).1
   rw [pow_add, show 2 ^ 2 = 4 by rfl] at hb
   omega
+
+/-- Powers of two from `256` onward require at most `2s+6` checks. -/
+theorem leastRank_five_dyadic (hs : 8 ≤ s) :
+    leastRank (2 ^ s) 5 ≤ 2 * circleDegree s := by
+  exact leastRank_five_circle_pow (circleDegree_odd s) (circleDegree_room hs).1
+    (circleDegree_room hs).2
 
 /-- New uniform stabilizer bound with a six-bit even-length
 overhead and a possible extra bit for odd length. -/

@@ -1952,6 +1952,9 @@ import FTQCLean.Stabilizer.PairedChecks
 import FTQCLean.Stabilizer.SidonShortening
 import FTQCLean.Stabilizer.SidonQuaternary
 import FTQCLean.Stabilizer.DistanceFiveSpace
+import FTQCLean.Stabilizer.PriorityRegion
+import FTQCLean.Stabilizer.PriorityOverlay
+import FTQCLean.Stabilizer.PriorityGrid
 import FTQCLean.Stabilizer.SilentPairs
 import FTQCLean.Stabilizer.CollisionTriangles
 import FTQCLean.Stabilizer.SilentBound
@@ -1968,6 +1971,9 @@ import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
 import FTQCLean.Stabilizer.DistanceFourLog
 import FTQCLean.Stabilizer.TaggedTriples
+import FTQCLean.Stabilizer.AddressPackets
+import FTQCLean.Stabilizer.PacketAssembly
+import FTQCLean.Stabilizer.PacketLengths
 import FTQCLean.Stabilizer.TripleBoxes
 import FTQCLean.Stabilizer.DistanceFourGrid
 import FTQCLean.Stabilizer.DistanceFourSpace
