@@ -37,6 +37,12 @@ def Compatible (F : Finset Ω) (z : D → F2) : Prop :=
 def Mismatch (F : Finset Ω) (z : D → F2) : Prop :=
   ∃ x, R.Fits x F ∧ ∃ h : R.record x = z, R.label x ≠ R.label (R.decode z ⟨x, h⟩)
 
+theorem Mismatch.failure {R : GadgetRecords P A D Ω} {F : Finset Ω} {z : D → F2}
+    (h : R.Mismatch F z) : R.Failure F := by
+  obtain ⟨x,hx,hz,hne⟩ := h
+  obtain ⟨hy,hm⟩ := R.decode_spec z ⟨x,hz⟩
+  exact ⟨x,_,hx,hm,hz.trans hy.symm,hne⟩
+
 /-- Put gadget indices into a common graph. -/
 def exposed (e : I ≃ V) (F : Finset Ω) : Finset V :=
   univ.filter fun v => (R.bank (e.symm v) ∩ F).Nonempty

@@ -281,6 +281,13 @@ theorem valid_allows (hτ : ∀ j, τ j ≠ j) (h : Valid D cx cz X F) (t : Fin 
   allows D.p τ D.a D.b cx cz hτ (h t).1
     ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩ (h t).2
 
+/-- The full restricted branch belongs to the response subspace used
+for sums of amplitudes on one measurement transcript. -/
+theorem response (hτ : ∀ j, τ j ≠ j) (h : Valid D cx cz X F) (σ : J ⊕ K → F2) :
+    D.recovery (observed X) σ * Quantum.evolve (matrices D τ X) *
+      C.toStabCode.projector ∈ D.responses (observed X) σ F :=
+  D.response (valid_allows D τ cx cz X hτ h) σ
+
 /-- **Coherent fault tolerance of the physical branches.** The excluded
 sets have the bound in `Quantum.Design.threshold`, with no assumptions
 on which transcript or Kraus branch occurs on the remaining sets. -/

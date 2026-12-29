@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.PermutationSyndrome
+import FTQCLean.FT.Decoding.PairedRecords
 
 /-!
 # Destructive memory readout with random cat flags
@@ -139,21 +140,20 @@ noncomputable def recover (hp : PermutationExpansion.Expands p) (ha : Harmless P
     (b : Q → F2) : Q → F2 :=
   b + estimate hp ha a late z m (P.H *ᵥ b)
 
-/-- Outside the fault-set failure event of `risk`, recovery preserves every
-logical bit. This holds simultaneously for all attainable measurement records
-on the given set and all initial words of zero syndrome. -/
-theorem Trace.recover (h : Trace late x v m) (hp : PermutationExpansion.Expands p)
+/-- A fixed public transcript and terminal checksum suffice for recovery.
+This hypothesis permits errors on different transcripts of the same fault set. -/
+theorem Trace.recover_record (h : Trace late x v m) (hp : PermutationExpansion.Expands p)
     (ha : Harmless P A) {F : Finset (Site J K Q V r T)}
-    (hx : (model hp ha a late z).Fits x F) (hgood : ¬ (model hp ha a late z).Failure F) :
+    (hx : (model hp ha a late z).Fits x F)
+    (hgood : ¬ (model hp ha a late z).Mismatch F (differences m (P.H *ᵥ v (Fin.last T)))) :
     P.L *ᵥ (Syndrome.recover hp ha a late z m (v (Fin.last T)) + v 0) = 0 := by
   classical
   let R := model hp ha a late z
   let s := differences m (P.H *ᵥ v (Fin.last T))
   have hz : ∃ y, R.record y = s := ⟨x, h.record hp ha⟩
   let y := R.decode s hz
-  obtain ⟨hy, hm⟩ := R.decode_spec s hz
   have hl : R.label x = R.label y :=
-    not_not.mp fun hne => hgood ⟨x, y, hx, hm, (h.record hp ha).trans hy.symm, hne⟩
+    not_not.mp fun hne => hgood ⟨x, hx, h.record hp ha, hne⟩
   rw [show Syndrome.recover hp ha a late z m (v (Fin.last T)) = v (Fin.last T) + total y by
     unfold Syndrome.recover estimate
     exact congrArg (v (Fin.last T) + ·) (dite_eq_left hz)]
@@ -162,6 +162,15 @@ theorem Trace.recover (h : Trace late x v m) (hp : PermutationExpansion.Expands 
   rw [h.terminal, add_assoc (v 0), add_comm _ (v 0), ← add_assoc, F2.vec_add_self,
     zero_add, Matrix.mulVec_add, F2.vec_add_eq_zero_iff]
   exact hl
+
+/-- Outside the fault-set failure event of `risk`, recovery preserves every
+logical bit. This holds simultaneously for all attainable measurement records
+on the given set and all initial words of zero syndrome. -/
+theorem Trace.recover (h : Trace late x v m) (hp : PermutationExpansion.Expands p)
+    (ha : Harmless P A) {F : Finset (Site J K Q V r T)}
+    (hx : (model hp ha a late z).Fits x F) (hgood : ¬ (model hp ha a late z).Failure F) :
+    P.L *ᵥ (Syndrome.recover hp ha a late z m (v (Fin.last T)) + v 0) = 0 :=
+  h.recover_record hp ha hx fun hm => hgood hm.failure
 
 variable {F : Finset (Site J K Q V r T)}
 
@@ -269,6 +278,19 @@ theorem Run.trace (h : Run p a P late F z v m) (hp : PermutationExpansion.Expand
     change l ∈ (localSet F i).map (tag i) at hl
     obtain ⟨l', hl', rfl⟩ := mem_map.mp hl
     exact mem_localSet.mp hl'
+
+theorem Run.compatible (h : Run p a P late F z v m) (hp : PermutationExpansion.Expands p)
+    (ha : Harmless P A) :
+    (model hp ha a late z).Compatible F (differences m (P.H *ᵥ v (Fin.last T))) := by
+  obtain ⟨x, ht, hx⟩ := h.trace hp ha
+  exact ⟨x,hx,ht.record hp ha⟩
+
+theorem Run.recover_record (h : Run p a P late F z v m) (hp : PermutationExpansion.Expands p)
+    (ha : Harmless P A)
+    (hg : ¬ (model hp ha a late z).Mismatch F (differences m (P.H *ᵥ v (Fin.last T)))) :
+    P.L *ᵥ (Syndrome.recover hp ha a late z m (v (Fin.last T)) + v 0) = 0 := by
+  obtain ⟨x, ht, hx⟩ := h.trace hp ha
+  exact ht.recover_record hp ha hx hg
 
 theorem Run.recover (h : Run p a P late F z v m) (hp : PermutationExpansion.Expands p)
     (ha : Harmless P A) (hgood : ¬ (model hp ha a late z).Failure F) :

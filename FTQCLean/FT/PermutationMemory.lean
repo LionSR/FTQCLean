@@ -149,22 +149,59 @@ def Good (o : Record J K V r T) (F : Finset (Site J K Q V r T)) : Prop :=
   ¬ (model D.hp D.x_safe D.a false o.x).Failure F ∧
   ¬ (model D.hp D.z_safe D.b true o.z).Failure (opposite F)
 
-/-- The observed frame cancels both parts of the error modulo the full
-CSS stabilizer. This holds for every surviving Pauli path. -/
-theorem corrected_mem (h0 : E 0 = 1)
+/-- The two observed detector words must be explainable on this
+specified set of faults whenever the corresponding amplitude is nonzero. -/
+def Possible (o : Record J K V r T) (s : J ⊕ K → F2)
+    (F : Finset (Site J K Q V r T)) : Prop :=
+  (model D.hp D.x_safe D.a false o.x).Compatible F (differences o.mz (s ∘ Sum.inr)) ∧
+  (model D.hp D.z_safe D.b true o.z).Compatible (opposite F) (differences o.mx (s ∘ Sum.inl))
+
+/-- A failure for a particular record and the decoder actually used. -/
+def Mismatch (o : Record J K V r T) (s : J ⊕ K → F2)
+    (F : Finset (Site J K Q V r T)) : Prop :=
+  (model D.hp D.x_safe D.a false o.x).Mismatch F (differences o.mz (s ∘ Sum.inr)) ∨
+  (model D.hp D.z_safe D.b true o.z).Mismatch (opposite F) (differences o.mx (s ∘ Sum.inl))
+
+theorem good_record (hg : D.Good o F) (s : J ⊕ K → F2) : ¬ D.Mismatch o s F :=
+  fun h => h.elim (fun hx => hg.1 hx.failure) (fun hz => hg.2 hz.failure)
+
+theorem corrected_record (h0 : E 0 = 1)
     (h : ∀ t : Fin T, (o.round F t).Step D.p D.a D.b (E t.castSucc) (E t.succ))
-    (hg : D.Good o F) :
+    (hg : ¬ D.Mismatch o
+      (Sum.elim (D.A *ᵥ (E (Fin.last T)).z) (D.B *ᵥ (E (Fin.last T)).x)) F) :
     let P := E (Fin.last T)
     D.frame o (Sum.elim (D.A *ᵥ P.z) (D.B *ᵥ P.x)) + P.toSymp ∈ C.toStabCode.hat := by
   obtain ⟨hx, hz⟩ := D.runs h0 h
-  have hcx := hx.recover D.hp D.x_safe hg.1
-  have hcz := hz.recover D.hp D.z_safe hg.2
+  have hcx := hx.recover_record D.hp D.x_safe (fun h => hg (Or.inl h))
+  have hcz := hz.recover_record D.hp D.z_safe (fun h => hg (Or.inr h))
   simp only [h0, GenPauli.one_x, GenPauli.one_z, add_zero] at hcx hcz
   refine CSSCode.mem_hat_toStabCode.mpr ⟨?_, ?_⟩
   · rw [add_comm]
     exact (C.xDistProblem_L_mulVec_eq_zero_iff D.B _).mp hcx
   · rw [add_comm]
     exact (C.zDistProblem_L_mulVec_eq_zero_iff D.A _).mp hcz
+
+/-- The observed frame cancels both parts of the error modulo the full
+CSS stabilizer. This holds for every surviving Pauli path. -/
+theorem corrected_mem (h0 : E 0 = 1)
+    (h : ∀ t : Fin T, (o.round F t).Step D.p D.a D.b (E t.castSucc) (E t.succ))
+    (hg : D.Good o F) :
+    let P := E (Fin.last T)
+    D.frame o (Sum.elim (D.A *ᵥ P.z) (D.B *ᵥ P.x)) + P.toSymp ∈ C.toStabCode.hat :=
+  D.corrected_record h0 h (D.good_record hg _)
+
+/-- There is no contribution from a Pauli trajectory with a different
+terminal syndrome. -/
+theorem recovery_zero (o : Record J K V r T) (P : Pauli Q) {s : J ⊕ K → F2}
+    (hs : s ≠ Sum.elim (D.A *ᵥ P.z) (D.B *ᵥ P.x)) :
+    D.recovery o s * image C P = 0 := by
+  have hm := image_mem D.hA D.hB P
+  apply Matrix.mulVecLin_injective
+  refine LinearMap.ext fun ψ => ?_
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.zero_mulVec,
+    recovery, ClusterChannels.correct, Matrix.mul_assoc, ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, ClusterChannels.projMatrix_mulVec_eq_zero
+      (fun i => C.toStabCode.isHermitian (D.check_mem i)) hs (hm ψ), Matrix.mulVec_zero]
 
 /-- An error cancelled up to a stabilizer admits the *same* recovery
 operator for the entire code, with zero contribution on every other
@@ -194,13 +231,57 @@ theorem recover_image (o : Record J K V r T) (P : Pauli Q)
       ← Matrix.mulVec_mulVec, Submodule.projMatrix_mulVec_of_mem _ hsψ,
       ClusterChannels.mat, image, ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
       ← map_mul, hc _ hψ]
-  · refine ⟨0, ?_⟩
-    apply Matrix.mulVecLin_injective
-    refine LinearMap.ext fun ψ => ?_
-    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, zero_smul, Matrix.zero_mulVec,
-      recovery, ClusterChannels.correct, Matrix.mul_assoc, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, ClusterChannels.projMatrix_mulVec_eq_zero
-        (fun i => C.toStabCode.isHermitian (D.check_mem i)) hs (hm ψ), Matrix.mulVec_zero]
+  · exact ⟨0, by rw [zero_smul, D.recovery_zero o P hs]⟩
+
+/-- Span of corrected many-round branches, including arbitrary bath
+matrix elements and linear combinations of trajectories with the same
+record. The input projector is part of the definition. -/
+def responses (o : Record J K V r T) (s : J ⊕ K → F2)
+    (F : Finset (Site J K Q V r T)) : Submodule ℂ (Op Q) :=
+  Submodule.span ℂ {U | ∃ M : Fin T → Op Q, (∀ t, (o.round F t).allows D.p D.a D.b (M t)) ∧
+    U = D.recovery o s * evolve M * C.toStabCode.projector}
+
+theorem response {M : Fin T → Op Q} (h : ∀ t, (o.round F t).allows D.p D.a D.b (M t))
+    (s : J ⊕ K → F2) :
+    D.recovery o s * evolve M * C.toStabCode.projector ∈ D.responses o s F :=
+  Submodule.subset_span ⟨_,h,rfl⟩
+
+variable {U : Op Q} {s : J ⊕ K → F2}
+
+/-- A response violating any linear constraint has a witness whose
+Pauli path realizes the *specified* terminal syndrome. -/
+theorem response_witness (hu : U ∈ D.responses o s F)
+    {L : Submodule ℂ (Op Q)} (hn : U ∉ L) :
+    ∃ E : Fin (T + 1) → Pauli Q, E 0 = 1 ∧
+      (∀ t : Fin T, (o.round F t).Step D.p D.a D.b (E t.castSucc) (E t.succ)) ∧
+      s = Sum.elim (D.A *ᵥ (E (Fin.last T)).z) (D.B *ᵥ (E (Fin.last T)).x) ∧
+      D.recovery o s * image C (E (Fin.last T)) ∉ L := by
+  by_contra hbad
+  apply hn
+  suffices h : D.responses o s F ≤ L from h hu
+  apply Submodule.span_le.mpr
+  rintro _ ⟨M,h,rfl⟩
+  rw [Matrix.mul_assoc]
+  by_contra he
+  have h1 : image C 1 = C.toStabCode.projector := by simp [image]
+  rw [← h1] at he
+  obtain ⟨E, h0, hE, hx⟩ := evolve_witness h D.hA D.hB he
+  apply hbad
+  refine ⟨E, h0, hE, ?_, hx⟩
+  by_contra hs
+  exact hx ((D.recovery_zero o _ hs).symm ▸ L.zero_mem)
+
+theorem possible (hu : U ∈ D.responses o s F) (hn : U ≠ 0) : D.Possible o s F := by
+  obtain ⟨E,h0,hE,rfl,-⟩ := D.response_witness hu (L := ⊥) (by simpa using hn)
+  obtain ⟨hx,hz⟩ := D.runs h0 hE
+  exact ⟨hx.compatible D.hp D.x_safe, hz.compatible D.hp D.z_safe⟩
+
+theorem scalar (hu : U ∈ D.responses o s F) (hg : ¬ D.Mismatch o s F) :
+    ∃ c : ℂ, U = c • C.toStabCode.projector := by
+  simp_rw [eq_comm (a := U), ← Submodule.mem_span_singleton]
+  by_contra hn
+  obtain ⟨E,h0,hE,rfl,hbad⟩ := D.response_witness hu hn
+  exact hbad (D.recover_image o _ (D.corrected_record h0 hE hg) _)
 
 /-- **Coherent recovery.** After an arbitrary number of noisy rounds,
 on every good set of charged faults the corrected Kraus matrix restricted
@@ -210,15 +291,8 @@ theorem coherent {M : Fin T → Op Q}
     (h : ∀ t, (o.round F t).allows D.p D.a D.b (M t))
     (hg : D.Good o F) (s : J ⊕ K → F2) :
     ∃ c : ℂ, D.recovery o s * evolve M * C.toStabCode.projector =
-      c • C.toStabCode.projector := by
-  simp_rw [eq_comm (a := _ * C.toStabCode.projector), ← Submodule.mem_span_singleton]
-  rw [Matrix.mul_assoc]
-  by_contra hn
-  have h1 : image C 1 = C.toStabCode.projector := by simp [image]
-  rw [← h1] at hn
-  obtain ⟨E, h0, he, hbad⟩ := evolve_witness h D.hA D.hB hn
-  rw [h1] at hbad
-  exact hbad (D.recover_image o _ (D.corrected_mem h0 he hg) s)
+      c • C.toStabCode.projector :=
+  D.scalar (D.response h s) (D.good_record hg s)
 
 /-- Every flag record is good below half the original distance of
 the quantum code. -/
