@@ -1354,6 +1354,7 @@ import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
+import FTQCLean.Stabilizer.Hilbert.ClusterPreparation
 import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
@@ -1406,6 +1407,7 @@ import FTQCLean.Stabilizer.CheckComponents
 import FTQCLean.Stabilizer.ClusterConfinement
 import FTQCLean.Stabilizer.LeaderStep
 import FTQCLean.Stabilizer.ClusterLoops
+import FTQCLean.Stabilizer.ClusterScore
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight

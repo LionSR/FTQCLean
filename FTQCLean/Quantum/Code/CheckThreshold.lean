@@ -23,21 +23,19 @@ namespace QCode.CheckBand
 variable {ι X κ Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
     [Fintype κ] [DecidableEq κ] [Fintype Ω] {Q : QCode (ι → X)} {P : JointTests κ (ι → X)}
     {V : Ω → QCode (ι → X)} {F : Ω → Finset κ} {U : Matrix (ι → X) (ι → X) ℂ}
-    {s t w δ r K : ℕ} {c : Finset κ → ℝ} {b : ℝ}
+    {s t w δ : ℕ} {g : ℝ} {c : Finset κ → ℝ} {b : ℝ}
 
 /-- **Threshold estimate for any protected sublevel set.**
-The optional Hamming ball fitting below the protected dimension
-improves the coefficient by `r+1`. -/
+The Hamming energy gap `g` divides the variance coefficient. -/
 theorem threshold (hP : (⊤ : QCode (ι → X)).CheckBand P univ V F)
     (T : κ → Finset ι) (hs : ∀ k, (P.joint {k}).IsSupportedOn (T k))
     (hw : ∀ k, (T k).card ≤ w) (hδ : ∀ i, #{k | i ∈ T k} ≤ δ)
     (hc : IsUnitXOS c) (hQ : ∀ y, c (F y) < b → V y ≤ Q)
-    (hp : Q.Protects s K) (h : Spread U s t)
-    (hk : hammingBallCard (Fintype.card X) (Fintype.card ι) r < K)
+    (hp : Q.InputGap U g) (h : Spread U s t) (hg : 0 < g)
     (x : ι → X) :
     let p := fun y => ‖WithLp.toLp 2 ((V y).projMatrix *ᵥ U.col x)‖ ^ 2
     DeficitBound p (fun y => c (F y))
-      (↑(s * δ) * ↑(t * w) / (r + 1 : ℝ)) ↑(s * δ) b := by
+      (↑(s * δ) * ↑(t * w) / g) ↑(s * δ) b := by
   intro p
   refine ⟨fun _ => sq_nonneg _, fun _ => hc.nonneg _, by positivity,
     Nat.cast_nonneg _, fun z hz hz' => ?_⟩
@@ -49,8 +47,8 @@ theorem threshold (hP : (⊤ : QCode (ι → X)).CheckBand P univ V F)
   let D := P.affected (inputTests h.unitary x)
   obtain ⟨ha, hb⟩ := h.affected_bounds T hs hw hδ x
   rw [div_mul_eq_mul_div]
-  apply (le_div_iff₀' (by positivity : 0 < (r + 1 : ℝ))).2
-  refine (hP.variation hp h hk f hf x).trans ?_
+  apply (le_div_iff₀' hg).2
+  refine (hP.variation hp h f hf x).trans ?_
   rw [sum_filter, mul_sum]
   refine sum_le_sum fun y _ => (mul_le_mul_of_nonneg_left
     (hc.sum_sq_threshold_le (F y) D ha hb hz) (sq_nonneg _)).trans ?_

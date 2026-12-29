@@ -20,7 +20,7 @@ open Matrix Pauli Finset
 namespace StabCode
 
 variable {ι η κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype η] [DecidableEq η]
-    [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : κ → Pauli ι} {w δ s t K : ℕ}
+    [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : κ → Pauli ι} {w δ s t K ℓ : ℕ}
     {U : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ} {b : ℝ}
     {A : Finset (κ → F2)} {c : Finset κ → ℝ}
 
@@ -28,11 +28,12 @@ variable {ι η κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype η] [Decidabl
 Only the score sublevel set has to lie in the protected band. -/
 theorem IsGeneratedBy.syndrome_deficit (hG : S.IsGeneratedBy G)
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
-    (h : QCode.Spread U s t) (hp : (syndromeBand G A).Protects s K) (hk : 2 ≤ K)
+    (h : QCode.Spread U s t) (hp : (syndromeBand G A).Protects s K)
+    (hk : hammingBallCard 2 (QCode.activeWidth ι η t) ℓ < K)
     (x : ι ⊕ η → F2) (z : κ → F2) (hc : IsUnitXOS c)
     (ha : ∀ y, c (QCode.failures z y) < b → y ∈ A) :
     DeficitBound (syndromeMass (fun j => GenPauli.inl (G j)) (QCode.prepared U x))
-      (fun y => c (QCode.failures z y)) (↑(s * δ) * ↑(t * w)) ↑(s * δ) b := by
+      (fun y => c (QCode.failures z y)) (↑(s * δ) * ↑(t * w) / (ℓ + 1 : ℝ)) ↑(s * δ) b := by
   obtain ⟨P, T, hB, hs, hw', hδ'⟩ := hG.data_checkBand (η := η) univ z hw hδ
   have he : (syndromeBand G univ).withWorkspace η = ⊤ := by
     have ht : syndromeBand G univ = ⊤ := by
@@ -43,14 +44,15 @@ theorem IsGeneratedBy.syndrome_deficit (hG : S.IsGeneratedBy G)
   have hh (y) (hy : c (QCode.failures z y) < b) :
       (syndromeSpace G y).withWorkspace η ≤ (syndromeBand G A).withWorkspace η :=
     fun _ hv u => Submodule.mem_iSup_of_mem y (Submodule.mem_iSup_of_mem (ha _ hy) (hv u))
-  have hv := hB.threshold T hs hw' hδ' hc hh hp.withWorkspace h
-    (r := 0) (by rw [hammingBallCard_zero]; exact hk) x
+  have hcard : Fintype.card F2 = 2 := by simp [F2, ZMod.card]
+  have hgap := hp.workspace_gap h (r := ℓ) (by rwa [hcard])
+  have hv := hB.threshold T hs hw' hδ' hc hh hgap h (by positivity) x
   have heq (y) :
       syndromeMass (fun j => GenPauli.inl (G j)) (QCode.prepared U x) y =
         ‖WithLp.toLp 2 (((syndromeSpace G y).withWorkspace η).projMatrix *ᵥ U.col x)‖ ^ 2 := by
     rw [syndromeMass_eq, syndromeSpace_inl]
     rfl
   rw [funext heq]
-  simpa only [Nat.cast_zero, zero_add, div_one] using hv
+  exact hv
 
 end StabCode
