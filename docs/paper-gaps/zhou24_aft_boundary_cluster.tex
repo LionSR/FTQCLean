@@ -63,21 +63,41 @@ level of Pauli operators modulo phases (\leanid{AFT.foldH},
 \leanid{AFT.foldS}): they preserve the stabilizer, its normalizer and the
 symplectic form, act as logical $H$ and $S$, and have spread $1$ and $2$
 (\leanid{AFT.surface_foldH_logical}, \leanid{AFT.surface_foldS_logical},
-\leanid{AFT.card_pairSupport_foldS_le}). The distance property for circuits
-containing them is not proved.
+\leanid{AFT.card_pairSupport_foldS_le}).
 
-The deviation is a scope restriction. The declarations concerned are
+The joint-frame distance property for layers that exchange or couple the two
+sectors (CNOT, fold-$H$ and fold-$S$) is now proved on fold-symmetric CSS
+codes in \texttt{FTQCLean/FT/AFTJoint.lean} and
+\texttt{FTQCLean/FT/AFTJointLayers.lean}: $t = 1$ in virtual coordinates
+(\leanid{AFT.JointCircuit.dist_spread}) and $d \le 2|f|$ ($t = 2$) in
+physical qubit positions (\leanid{AFT.JointCircuit.dist_spread_two}),
+giving SI Theorem~10 and SI Theorem~11 in Born-rule form on the surface code
+with no layer hypothesis (\leanid{AFT.FoldCode.surface_tvDist_born_le},
+\leanid{AFT.FoldCode.surface_tvDist_born_le_si11}), as well as at every
+stage of circuits with mid-circuit measurements and fresh blocks
+(\leanid{AFT.MidSchedule.dist_spread_at},
+\texttt{FTQCLean/FT/AFTMidCircuit.lean}). Separately, for transversal CSS
+circuits without $H$ or $S$ gates, circuit-level syndrome extraction (one
+noisy extraction round per step under circuit-level local stochastic or
+depolarizing noise) is proved in \texttt{FTQCLean/FT/AlgorithmicFT/Threshold.lean}
+(\leanid{TimedCircuit.tvDist_withExtraction_le},
+\leanid{TimedCircuit.tvDist_withExtraction_depolarizing_le}).
+
+What remains open is combining circuit-level syndrome extraction with
+sector-mixing ($H$, $S$ and fold-transversal) layers, and general transversal
+Clifford gates beyond fold-symmetric CSS codes. The earlier declarations
+carrying the sector-only or ideal-extraction restriction are
 \leanid{AFT.SectorCircuit.dist_spread}, \leanid{AFT.SectorCircuit.aftModel},
 \leanid{AFT.SectorCircuit.tvDist_le_zhou},
 \leanid{AFT.surfaceSector_tvDist_le},
 \leanid{AFT.CNOTCircuit.xSector_tvDist_le},
-\leanid{AFT.CNOTCircuit.zSector_tvDist_le} and the fold declarations
-above.
+\leanid{AFT.CNOTCircuit.zSector_tvDist_le},
+\leanid{AFT.JointCircuit.dist_spread_two} and the fold declarations above.
 
 \section{Elimination}
-Extend the sector model to layers that exchange the sectors ($H$) or
-couple them ($S$), with the detectors of the source for these gates, and
-prove the distance property for the two sectors jointly.
+Combine the joint-frame fold-gate distance proof with circuit-level syndrome
+extraction, and extend beyond fold-symmetric CSS codes to arbitrary
+transversal Clifford gates on general CSS LDPC codes.
 
 \begin{thebibliography}{1}
 \bibitem{Z25}

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.Quantum.Code.Conditions
+import Mathlib.Data.Finset.NoncommProd
 
 /-!
 # Local tests on a quantum code
@@ -36,6 +37,35 @@ namespace JointTests
 
 variable {ι n : Type*} [DecidableEq ι] [Fintype n] [DecidableEq n]
   (P : JointTests ι n)
+
+/-- A commuting family of orthogonal projectors defines simultaneous
+tests on arbitrary subfamilies, with the given single-test projections. -/
+theorem exists_of_commute {C : ι → Matrix n n ℂ}
+    (hh : ∀ i, (C i).IsHermitian) (hi : ∀ i, C i * C i = C i)
+    (hc : ∀ i j, Commute (C i) (C j)) :
+    ∃ P : JointTests ι n, ∀ i, P.joint {i} = C i := by
+  let A (S : Finset ι) := S.noncommProd C fun i _ j _ _ => hc i j
+  have hi' (i : ι) (S : Finset ι) (h : i ∉ S) : A (insert i S) = C i * A S :=
+    noncommProd_insert_of_notMem _ _ _ _ h
+  have hmul (i : ι) (S : Finset ι) : C i * A S = A (insert i S) := by
+    by_cases h : i ∈ S
+    · rw [insert_eq_of_mem h, ← insert_erase h, hi' i _ (notMem_erase _ _),
+        ← Matrix.mul_assoc, hi]
+    · exact (hi' i S h).symm
+  have h0 : A ∅ = 1 := noncommProd_empty _ _
+  refine ⟨⟨A, h0, ?_, ?_⟩, fun i => noncommProd_singleton i C⟩
+  · intro S T
+    induction S using Finset.induction_on with
+    | empty => rw [h0, Matrix.one_mul, empty_union]
+    | insert i S his ih => rw [hi' i S his, Matrix.mul_assoc, ih, hmul, insert_union]
+  · intro S
+    induction S using Finset.induction_on with
+    | empty => rw [h0, IsHermitian, conjTranspose_one]
+    | insert i S his ih =>
+      have hr : A (insert i S) = A S * C i :=
+        noncommProd_insert_of_notMem' _ _ _ _ his
+      rw [IsHermitian, hi' i S his, conjTranspose_mul, ih.eq, (hh i).eq,
+        ← hr, hi' i S his]
 
 /-- Joint success mass, including the squared norm of the input. -/
 noncomputable def mass (ψ : n → ℂ) (S : Finset ι) : ℝ :=
@@ -105,6 +135,19 @@ theorem finrank_le_rank_of_likely
   have hz : P.joint L *ᵥ ψ.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hψ)
   simp [mass, hz] at hpos
 
+/-- A test fixing the input preserves the amplitude of its code
+projection along the input, even if the operators do not commute. -/
+theorem inner_joint_projection (Q : QCode n) (φ : EuclideanSpace ℂ n)
+    {I : Finset ι} (hφ : P.joint I *ᵥ φ.ofLp = φ.ofLp) :
+    let ψ := toEuclideanLin Q.projMatrix φ
+    ⟪WithLp.toLp 2 (P.joint I *ᵥ ψ.ofLp), φ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
+  intro ψ
+  rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
+    dotProduct_comm, dotProduct_comm (WithLp.ofLp ψ)]
+  change star (P.joint I *ᵥ ψ.ofLp) ⬝ᵥ φ.ofLp = _
+  rw [← star_dotProduct_conjTranspose_mulVec, (P.hermitian I).eq, hφ]
+  exact (Q.star_dotProduct_projMatrix_mulVec (Q.projMatrix_mulVec_mem φ.ofLp) φ.ofLp).symm
+
 variable [Fintype ι]
 
 /-- Suppose each untested input can carry at most `b` qubits. At least
@@ -136,18 +179,15 @@ theorem finrank_mul_mass_pow_le
       rw [← P.mass_empty, pow_mul (P.mass ψ ∅) (4 * D * D)]
       exact pow_le_pow_left₀ (mul_nonneg (by positivity) (pow_nonneg (h.nonneg _) _)) hpow _
 
-private theorem normSq_projector_le_mass_mul_normSq (Q : QCode n) (φ : EuclideanSpace ℂ n)
+/-- The code projection of a state passing every test has a large component
+in the successful subspace, by Cauchy–Schwarz. -/
+theorem normSq_projector_le_mass_mul_normSq (Q : QCode n) (φ : EuclideanSpace ℂ n)
     (hφ : P.joint univ *ᵥ φ.ofLp = φ.ofLp) :
     let ψ := toEuclideanLin Q.projMatrix φ
     (‖ψ‖ ^ 2) ^ 2 ≤ P.mass ψ.ofLp univ * ‖φ‖ ^ 2 := by
   let ψ := toEuclideanLin Q.projMatrix φ
   let u := WithLp.toLp 2 (P.joint univ *ᵥ ψ.ofLp)
-  have he : ⟪u, φ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
-      dotProduct_comm, dotProduct_comm (WithLp.ofLp ψ)]
-    change star (P.joint univ *ᵥ ψ.ofLp) ⬝ᵥ φ.ofLp = _
-    rw [← star_dotProduct_conjTranspose_mulVec, (P.hermitian _).eq, hφ]
-    exact (Q.star_dotProduct_projMatrix_mulVec (Q.projMatrix_mulVec_mem φ.ofLp) φ.ofLp).symm
+  have he : ⟪u, φ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := inner_joint_projection Q φ hφ
   have h := pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm (𝕜 := ℂ) u φ) 2
   rw [he, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
     abs_of_nonneg (norm_nonneg _), mul_pow] at h

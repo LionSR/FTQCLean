@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.ErasureAchievability
-import FTQCLean.Stabilizer.HashingBound
+import FTQCLean.Stabilizer.ErasureMoment
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 
@@ -19,8 +19,8 @@ stabilizer codes (Gottesman, Chapter 19):
   sites as soon as no nontrivial logical operator (no class of `N̂(S) \ Ŝ`) is supported on `T`
   (`StabCode.detects_supportedOperators_codeSpace`, from Theorem 3.4 and the fact that the Pauli
   matrices supported on `T` span the operators supported on `T`).
-* **Counting codes.** At most `4^{|T|}` classes are supported on `T`
-  (`StabCode.card_filter_support_subset_le`), and each nonzero class is a nontrivial logical
+* **Counting codes.** Exactly `4^{|T|}` classes are supported on `T`
+  (`StabCode.card_filter_support_subset`), and each nonzero class is a nontrivial logical
   operator of at most the fraction `2^k / 2^n` of the `[[n, k]]` codes
   (`StabCode.card_logical_mul_le`, from eq. (7.3)). Averaging over the codes, some `[[n, k]]`
   code fails on a random erasure pattern with probability at most `P(|E| > t) + 4^t 2^k / 2^n`
@@ -76,26 +76,8 @@ theorem detects_supportedOperators_codeSpace {S : StabCode ι} {T : Finset ι}
 
 /-- At most `4^{|T|}` symplectic vectors are supported on `T`. -/
 theorem card_filter_support_subset_le (T : Finset ι) :
-    #(univ.filter fun v : Symp ι F2 ↦ Symp.support v ⊆ T) ≤ 4 ^ #T := by
-  have h : #(univ.filter fun v : Symp ι F2 ↦ Symp.support v ⊆ T) ≤
-      Fintype.card (T ⊕ T → F2) := by
-    refine Finset.card_le_card_of_injOn (fun v j ↦ v (Sum.map Subtype.val Subtype.val j))
-      (fun _ _ ↦ Finset.mem_coe.2 (Finset.mem_univ _)) ?_
-    intro v hv w hw hvw
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
-    funext j
-    rcases j with i | i
-    · by_cases hi : i ∈ T
-      · exact congrFun hvw (Sum.inl ⟨i, hi⟩)
-      · rw [(Symp.notMem_support.1 fun h ↦ hi (hv h)).1,
-          (Symp.notMem_support.1 fun h ↦ hi (hw h)).1]
-    · by_cases hi : i ∈ T
-      · exact congrFun hvw (Sum.inr ⟨i, hi⟩)
-      · rw [(Symp.notMem_support.1 fun h ↦ hi (hv h)).2,
-          (Symp.notMem_support.1 fun h ↦ hi (hw h)).2]
-  refine h.trans (le_of_eq ?_)
-  rw [Fintype.card_fun, Fintype.card_sum, Fintype.card_coe, ZMod.card, ← two_mul, pow_mul]
-  norm_num
+    #(univ.filter fun v : Symp ι F2 ↦ Symp.support v ⊆ T) ≤ 4 ^ #T :=
+  (card_filter_support_subset T).le
 
 open scoped Classical in
 /-- **Random stabilizer codes against random erasures** (Bennett–DiVincenzo–Smolin 1997, with
@@ -106,7 +88,7 @@ with probability `p`.
 
 The proof averages over all `[[n, k]]` codes: a set `T` of at most `t` sites supports at most
 `4^t` classes, each a nontrivial logical operator for at most the fraction `2^k / 2^n` of the
-codes (`StabCode.card_logical_mul_le`). -/
+codes. Apply `StabCode.exists_logical_moment_le` with zero weight on the large sets. -/
 theorem exists_numLogical_eq_sum_erasureWeight_le {k : ℕ} (hk : k ≤ Fintype.card ι) {p : ℝ}
     (hp : 0 ≤ p) (hp1 : p ≤ 1) (t : ℕ) :
     ∃ S : StabCode ι, S.numLogical = k ∧
@@ -114,78 +96,44 @@ theorem exists_numLogical_eq_sum_erasureWeight_le {k : ℕ} (hk : k ≤ Fintype.
           v ∈ Symp.dual S.hat ∧ v ∉ S.hat), Capacity.erasureWeight p T ≤
         ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), Capacity.erasureWeight p T +
           4 ^ t * 2 ^ k / 2 ^ Fintype.card ι := by
-  let : Fintype (StabCode ι) := Fintype.ofFinite _
-  set n := Fintype.card ι
-  set 𝒞 : Finset (StabCode ι) := univ.filter fun S ↦ S.numLogical = k with h𝒞
-  set w : Finset ι → ℝ := Capacity.erasureWeight p
-  have hw0 : ∀ T, 0 ≤ w T := Capacity.erasureWeight_nonneg hp hp1
-  set L : Symp ι F2 → Finset (StabCode ι) := fun v ↦
-    𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat with hL
-  -- a fixed class is a nontrivial logical operator of few codes
-  have hv : ∀ v, (#(L v) : ℝ) ≤ #𝒞 * (2 ^ k / 2 ^ n) := by
-    intro v
-    rw [mul_div_assoc', le_div_iff₀ (by positivity)]
-    by_cases h0 : v = 0
-    · rw [show L v = ∅ from Finset.filter_eq_empty_iff.2 fun S _ h ↦ h.2 (h0 ▸ zero_mem _),
-        Finset.card_empty, Nat.cast_zero, zero_mul]
-      positivity
-    · have := card_logical_mul_le hk h0
-      simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype, hL, h𝒞, Finset.filter_filter]
-        using this
-  -- the union bound for one code, over the classes supported on the small sets
-  have hS : ∀ S ∈ 𝒞, ∑ T ∈ univ.filter (fun T : Finset ι ↦ ∃ v : Symp ι F2,
-      Symp.support v ⊆ T ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat), w T ≤
-      ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T +
-        ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
-          ∑ v ∈ univ.filter (fun v : Symp ι F2 ↦ Symp.support v ⊆ T),
-            if S ∈ L v then w T else 0 := by
-    intro S hS
-    rw [Finset.sum_filter, ← Finset.sum_filter_add_sum_filter_not univ fun T : Finset ι ↦ t < #T]
-    refine add_le_add (Finset.sum_le_sum fun T _ ↦ ?_) (Finset.sum_le_sum fun T _ ↦ ?_)
-    · split_ifs
-      exacts [le_rfl, hw0 T]
-    · have h0 : ∀ v ∈ univ.filter (fun v : Symp ι F2 ↦ Symp.support v ⊆ T),
-          0 ≤ if S ∈ L v then w T else 0 := fun v _ ↦ ite_nonneg (hw0 T) le_rfl
-      split_ifs with h
-      · obtain ⟨v, hvT, hvS⟩ := h
-        refine le_trans ?_ (Finset.single_le_sum h0 (Finset.mem_filter.2 ⟨mem_univ v, hvT⟩))
-        rw [ite_eq_left (Finset.mem_filter.2 ⟨hS, hvS⟩)]
-      · exact Finset.sum_nonneg h0
-  -- averaging over the codes
-  have hne : 𝒞.Nonempty := by
-    rw [← Finset.card_pos, h𝒞, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-    exact Nat.pos_of_ne_zero (card_numLogical_ne_zero hk)
-  have hsumw : ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T), w T ≤ 1 := by
-    rw [← Capacity.sum_erasureWeight (ι := ι) p]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun T _ _ ↦ hw0 T
-  obtain ⟨S, hS𝒞, h⟩ := Finset.exists_le_of_sum_le hne
-    (g := fun _ ↦ ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T + 4 ^ t * 2 ^ k / 2 ^ n)
-    ((Finset.sum_le_sum hS).trans (by
-      rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
-      rw [Finset.sum_comm (s := 𝒞) (t := univ.filter fun T : Finset ι ↦ ¬ t < #T)]
-      refine add_le_add_right ?_ _
-      calc _ = ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
-              ∑ v ∈ univ.filter (fun v : Symp ι F2 ↦ Symp.support v ⊆ T), #(L v) * w T := by
-            refine Finset.sum_congr rfl fun T _ ↦ ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun v _ ↦ ?_
-            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Finset.filter_mem_eq_inter,
-              Finset.inter_eq_right.2 (Finset.filter_subset _ _)]
-        _ ≤ ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
-              #𝒞 * (4 ^ t * 2 ^ k / 2 ^ n) * w T := by
-            refine Finset.sum_le_sum fun T hT ↦ ?_
-            have hV : (#(univ.filter fun v : Symp ι F2 ↦ Symp.support v ⊆ T) : ℝ) ≤ 4 ^ t := by
-              exact_mod_cast (card_filter_support_subset_le T).trans
-                (Nat.pow_le_pow_right (by norm_num) (not_lt.1 (Finset.mem_filter.1 hT).2))
-            rw [← Finset.sum_mul]
-            refine mul_le_mul_of_nonneg_right ?_ (hw0 T)
-            calc _ ≤ _ := Finset.sum_le_card_nsmul _ _ _ fun v _ ↦ hv v
-              _ ≤ 4 ^ t * (#𝒞 * (2 ^ k / 2 ^ n) : ℝ) := by rw [nsmul_eq_mul]; gcongr
-              _ = _ := by ring
-        _ ≤ _ := by
-            rw [← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
-            exact mul_le_of_le_one_right (by positivity) hsumw))
-  exact ⟨S, (Finset.mem_filter.1 hS𝒞).2, h⟩
+  let w := Capacity.erasureWeight (ι := ι) p
+  have hw : ∀ T, 0 ≤ w T := Capacity.erasureWeight_nonneg hp hp1
+  let u (T : Finset ι) := if t < #T then 0 else w T
+  have hu : ∀ T, 0 ≤ u T := fun T => ite_nonneg le_rfl (hw T)
+  obtain ⟨S, hS, h⟩ := exists_logical_moment_le hk id hu
+  refine ⟨S, hS, ?_⟩
+  let B : ℝ := 4 ^ t * 2 ^ k / 2 ^ Fintype.card ι
+  have hB : ∑ T, u T * erasureMoment (Fintype.card ι) k T.card ≤ B := by
+    calc
+      _ ≤ ∑ T, w T * B := by
+        refine sum_le_sum fun T _ => ?_
+        dsimp only [u, B]
+        split_ifs with ht
+        · rw [zero_mul]
+          exact mul_nonneg (hw T) (by positivity)
+        refine mul_le_mul_of_nonneg_left ((erasureMoment_le hk _).trans ?_) (hw T)
+        gcongr
+        · norm_num
+        · exact not_lt.1 ht
+      _ = B := by rw [← sum_mul, show ∑ T, w T = 1 from Capacity.sum_erasureWeight p, one_mul]
+  rw [sum_filter, sum_filter]
+  refine le_trans ?_ (add_le_add (le_refl _) (h.trans hB))
+  rw [← sum_add_distrib]
+  refine sum_le_sum fun T _ => ?_
+  have h₀ := hw T
+  dsimp only [id, u, w] at h₀ ⊢
+  split_ifs with hbad ht ht'
+  · simp
+  · obtain ⟨v, hv, hvN, hvS⟩ := hbad
+    have hg : 1 ≤ S.logicalCount T := Nat.pos_of_ne_zero fun h0 =>
+      hvS ((correctsErasure_iff_symp.1 ((S.logicalCount_eq_zero_iff T).1 h0))
+        ⟨hvN, Symp.mem_supported_iff.2 (coe_subset.2 hv)⟩)
+    rw [zero_add]
+    refine le_mul_of_one_le_right h₀ ?_
+    have : (2 : ℝ) ^ 1 ≤ 2 ^ S.logicalCount T := pow_le_pow_right₀ (by norm_num) hg
+    linarith
+  · simpa using h₀
+  · exact add_nonneg le_rfl (mul_nonneg h₀ (sub_nonneg.2 (one_le_pow₀ (by norm_num))))
 
 end StabCode
 

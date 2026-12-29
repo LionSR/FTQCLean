@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 52 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 49 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -122,14 +122,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *scope-restriction.* Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized
 
-## [cain25_local_stochastic_cnot](paper-gaps/cain25_local_stochastic_cnot.tex)
-
-*scope-restriction.* Local stochastic errors through one transversal CNOT: the counting argument without the toric block
-
-## [cain25_reduced_rounds](paper-gaps/cain25_reduced_rounds.tex)
-
-*scope-restriction.* Reduced number of syndrome rounds: the merge step without the circuit
-
 ## [dklp02_hook_mechanisms](paper-gaps/dklp02_hook_mechanisms.tex)
 
 *scope-restriction.* Hook errors in the counting bound: one rate for all fault mechanisms
@@ -209,10 +201,6 @@ Proved so far: `HGPSSF.exists_good_flip23`.
 ## [menon25_tricycle_codes_scope](paper-gaps/menon25_tricycle_codes_scope.tex)
 
 *false-source.* Tricycle codes: what is formalized
-
-## [pattison24_bell_distillation_scope](paper-gaps/pattison24_bell_distillation_scope.tex)
-
-*scope-restriction.* Concatenated Bell-pair distillation: what is formalized
 
 ## [thm15_2_clause_i](paper-gaps/thm15_2_clause_i.tex)
 

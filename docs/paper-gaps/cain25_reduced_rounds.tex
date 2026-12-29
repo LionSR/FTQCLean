@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Cain et al.~\cite{C25}, Appendix \emph{Proof details}, Lemma \emph{Reduced
@@ -64,21 +64,52 @@ $4r+6\le5r+7$ and edge degree at most two. The declarations are
 \leanid{Toric.Spacetime.DecodingGraph.mergedDegree_le_five_mul_add_seven},
 in \texttt{FTQCLean/FT/Decoding/ToricDecodingDegree.lean}.
 
-\section{Scope restriction: the circuit facts}
-For a surface-code transversal Clifford circuit, part (a), the two degree
-bounds of the decoding subgraph of a reliable product, still enters the
-general statement as hypotheses: edge degree at most two and check degree at
-most seven. The toric memory instance above is not that lemma: it has no
-transversal gates (whose check convention produces the third measurement
-error at a check), no boundaries, and no reliable-product subgraph. The edge
-degree bound for circuits is the content of Lemma \emph{matchable decoding
-subgraph}, which is itself not formalized.
-
-\section{Elimination}
-The memory case is done. Derive both bounds for the decoding subgraph of a reliable product of a
-surface-code transversal Clifford circuit, once that subgraph is constructed
-(Lemma \emph{matchable decoding subgraph}), and instantiate
-\leanid{DecodingMerge.mergedDegree_le_five_mul_add_seven}.
+\section{Resolution: the reliable-product decoding subgraph of surface-code transversal Clifford circuits}
+Both degree bounds of part~(a) and the reliable-product decoding subgraph
+itself (Lemmas \emph{reliable initialization}, \emph{completeness of the
+subgraph}, \emph{matchable decoding subgraph}, and \emph{Reduced number of
+syndrome rounds}) are now derived directly from the circuit model in
+\texttt{FTQCLean/FT/Decoding/ReliableProductSubgraph.lean}:
+\begin{itemize}
+\item For any transversal sector circuit (\leanid{AFT.SectorCircuit}) and
+  final block-support vector $a$, backward propagation
+  \leanid{AFT.SectorCircuit.backProp} defines the reliable-product decoding
+  subgraph on checks \leanid{AFT.SectorCircuit.subChecks} with incidence map
+  \leanid{AFT.SectorCircuit.subEnds}.
+\item \leanid{AFT.SectorCircuit.backProp_zero_of_reliable} proves Lemma
+  \emph{reliable initialization}: for every reliable output parity $c$, the
+  backward-propagated support vanishes on every frame block at time~$0$, so
+  every check in the subgraph is an active deterministic detector
+  (\leanid{AFT.SectorCircuit.active_of_backProp_ne_zero}).
+\item \leanid{AFT.SectorCircuit.check_mulVec_final_eq_sum_subChecks},
+  \leanid{AFT.SectorCircuit.dist_le_card_of_subChecks_eq_zero}, and
+  \leanid{AFT.SectorCircuit.dist_le_hammingNorm_of_subChecks_eq_zero} prove
+  Lemma \emph{completeness of the subgraph}: any fault configuration that
+  triggers no check in the subgraph and flips the logical product touches at
+  least $d$ distinct qubit positions inside the subgraph (hence has weight
+  $\ge d$).
+\item \leanid{AFT.SectorCircuit.card_subEnds_le_two} proves Lemma
+  \emph{matchable decoding subgraph}: when check column weight is $\le 2$
+  and every transversal layer has column weight $\le 2$, every fault
+  mechanism triggers at most $2$ checks in the subgraph (for a readout error
+  at round $s$, if $K\le 2$ active checks at round $s+1$ read it, then by
+  the backward recurrence its own check at round $s$ is active iff $K$ is
+  odd, giving $(K\bmod 2)+K\le 2$ for all $K\in\{0,1,2\}$).
+\item \leanid{AFT.SectorCircuit.card_filter_mem_subEnds_le_seven} proves
+  check degree $\le 7$ ($\le 4$ data errors and $\le 3$ measurement errors)
+  when check row weight is $\le 4$ and layer row weight is $\le 2$, and
+  \leanid{AFT.SectorCircuit.mergedDegree_subEnds_le_five_mul_add_seven}
+  instantiates \leanid{DecodingMerge.mergedDegree_le_five_mul_add_seven} to
+  obtain merged check degree $\le 5r+7$ and merged edge degree $\le 2$.
+\item \leanid{AFT.surfaceSector_reliableProductSubgraph} and
+  \leanid{AFT.FoldCode.surface_reliableProductSubgraph} instantiate all five
+  properties unconditionally for surface-code transversal sector circuits
+  and for full surface-code joint-frame transversal Clifford circuits
+  (\leanid{AFT.surfaceFoldCode}) built from arbitrary lists of transversal
+  CNOT, fold-$H$, and fold-$S$ layers, with no degree or layer hypothesis
+  left (in the phenomenological data-and-readout noise model of
+  \texttt{FT/AFTJointLayers.lean}, with ideal syndrome extraction).
+\end{itemize}
 
 \begin{thebibliography}{1}
 \bibitem{C25}

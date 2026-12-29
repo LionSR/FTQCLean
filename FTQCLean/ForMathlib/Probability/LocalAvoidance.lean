@@ -56,8 +56,9 @@ private theorem drop_le (h : LocalAvoidance F N p) (S T : Finset ι) :
 private theorem conditional (h : LocalAvoidance F N p)
     (hd : 0 < D) (hn : ∀ i, (N i).card ≤ D) {L : Finset ι}
     (hl : ∀ i ∈ L, 4 * (D : ℝ) * (1 - p i) ≤ 1)
-    (S : Finset ι) (hs : S ⊆ L) (i : ι) (hi : i ∈ L) :
-    2 * (D : ℝ) * (F S - F (insert i S)) ≤ F S := by
+    (S : Finset ι) (hs : S ⊆ L) (i : ι) :
+    (i ∈ L → 2 * (D : ℝ) * (F S - F (insert i S)) ≤ F S) ∧
+      (p i ≤ 1 → F S - F (insert i S) ≤ 2 * (1 - p i) * F S) := by
   have hD : (0 : ℝ) < D := by exact_mod_cast hd
   induction S using Finset.strongInductionOn generalizing i with
   | _ S ih =>
@@ -78,16 +79,19 @@ private theorem conditional (h : LocalAvoidance F N p)
             mul_le_mul_of_nonneg_left (by simpa only [hu] using h.drop_le T B) (by positivity)
           _ ≤ ∑ _j ∈ B, F T := by
             rw [Finset.mul_sum]
-            exact sum_le_sum fun j hj => ih T ht (hT.trans hs) j (hs (mem_inter.1 hj).1)
+            exact sum_le_sum fun j hj => (ih T ht (hT.trans hs) j).1 (hs (mem_inter.1 hj).1)
           _ = B.card * F T := by simp
           _ ≤ _ := mul_le_mul_of_nonneg_right hb (h.nonneg T)
       apply (mul_le_mul_iff_right₀ hD).mp
       linarith
     have hfail : F S - F (insert i S) ≤ F T - F (insert i T) := h.failure i hT
     rw [h.remote i T sdiff_disjoint] at hfail
-    have h1 := mul_le_mul_of_nonneg_right (hl i hi) (h.nonneg T)
-    have h2 := mul_le_mul_of_nonneg_left hfail hD.le
-    linarith
+    constructor
+    · intro hi
+      linarith [mul_le_mul_of_nonneg_right (hl i hi) (h.nonneg T),
+        mul_le_mul_of_nonneg_left hfail hD.le]
+    · intro hp
+      linarith [mul_le_mul_of_nonneg_left hF (sub_nonneg.mpr hp)]
 
 /-- **Symmetric local lemma.** A family of sufficiently reliable tests
 can all succeed. A bound on the size of each closed neighborhood suffices. -/
@@ -99,11 +103,25 @@ theorem pos (h : LocalAvoidance F N p) (h0 : 0 < F ∅)
     | empty => exact h0
     | insert i S _ ih =>
       have hs' : S ⊆ L := (subset_insert i S).trans hs
-      have hcond := h.conditional hd hn hl S hs' i (hs (mem_insert_self _ _))
+      have hcond := (h.conditional hd hn hl S hs' i).1 (hs (mem_insert_self _ _))
       have hD : (1 : ℝ) ≤ D := by exact_mod_cast hd
       have hle : F (insert i S) ≤ F S := h.antitone (subset_insert i S)
       nlinarith [ih hs', mul_nonneg (sub_nonneg.2 hD) (sub_nonneg.2 hle)]
   exact he L Subset.rfl
+
+/-- A quantitative form of local avoidance. The cost of imposing a
+test of any reliability is controlled by its own failure probability
+even after conditioning on any collection of reliable tests. -/
+theorem conditional_le (h : LocalAvoidance F N p) (h0 : F ∅ = 1)
+    (hd : 0 < D) (hn : ∀ i, (N i).card ≤ D) {L : Finset ι}
+    (hl : ∀ i ∈ L, 4 * (D : ℝ) * (1 - p i) ≤ 1)
+    (S : Finset ι) (hs : S ⊆ L) (i : ι) :
+    F S - F (insert i S) ≤ 2 * (1 - p i) * F S := by
+  apply (h.conditional hd hn hl S hs i).2
+  have he := h.remote i ∅ (by simp)
+  rw [h0, mul_one] at he
+  rw [← he, ← h0]
+  exact h.antitone (empty_subset _)
 
 private theorem half_pow {x y : ℝ} {m : ℕ} (hm : 0 < m) (hx : 0 ≤ x)
     (hy : 0 ≤ y) (h : y ≤ (m : ℝ) * (y - x)) : 2 * x ^ m ≤ y ^ m := by

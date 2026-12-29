@@ -87,13 +87,21 @@ the hypothesis of Theorem 5. In the operator Schmidt decomposition
 `U = I ⊗ (I+V)/2 + Z ⊗ (I−V)/2` the operators `(I±V)/2` are not proportional to unitaries. For a
 qubit-controlled `V` on `ℂ^d`, the Choi vector has Schmidt coefficients `(1 ± |c|)/2` with
 `c = tr V/d`. So `R(ρ(U)) = √(1 − |c|²)`, and the four-phase construction above gives
-`R_s(U) ≤ 1`. The two agree, so equality holds, exactly when `tr V = 0`. For
-`V = diag(1, 1, −1)` this gives `c = 1/3` and `R(ρ(U)) = 2√2/3`. The referee states that the gap
-is positive whenever `tr V ≠ 0`; this note checks only `V = diag(1, 1, −1)`. Whether the SUM gate
-satisfies Theorem 5 was not checked here.
+`R_s(U) ≤ 1`. The two agree, so equality holds, exactly when `tr V = 0`. For `V = diag(1, 1, −1)` this gives `c = 1/3` and `R(ρ(U)) = 2√2/3`. As the referee notes (§5),
+for `d = 2` Theorem 5 forces equality even when `tr V ≠ 0`, while for `d ≥ 3` a gap can appear;
+`FTQCLean/Quantum/HarrowNielsenControlled.lean` now proves the general invariant-subspace
+compression bound `R(ρ(C-V')) ≤ R_g(C-V)` and spectral-diameter bound `‖λ − μ‖ / 2 ≤ R_g(C-V)`,
+yielding exact strict separation `R(ρ(C-V)) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless
+unitary with opposite eigenvalues (covering all three `d = 3` examples and every non-traceless
+reflection in every `d ≥ 3`) as well as strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V)`
+for every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` in every `d ≥ 3`. The qudit SUM
+gate `|a, b⟩ ↦ |a, b + a mod d⟩` does satisfy Theorem 5 for every `d ≥ 1` (both even and odd)
+via the discrete chirp unitary Schmidt decomposition proved in
+`FTQCLean/Quantum/HarrowNielsenThm5.lean`, giving `R(ρ(SUM_d)) = R_g(SUM_d) = R_s(SUM_d) = d − 1`.
 
 Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
-`FTQCLean/Quantum/VidalTarrach.lean`, and `FTQCLean/Quantum/HarrowNielsenOps.lean`:
+`FTQCLean/Quantum/VidalTarrach.lean`, `FTQCLean/Quantum/HarrowNielsenOps.lean`,
+`FTQCLean/Quantum/HarrowNielsenThm5.lean`, and `FTQCLean/Quantum/HarrowNielsenControlled.lean`:
 - `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
   `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
   (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
@@ -112,5 +120,26 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`: for every qubit-controlled unitary `C-V`
   on `ℂ² ⊗ ℂ^d`, `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)`, `R_s(C-V) ≤ 1`, and equality
   `R = R_g = R_s = 1` whenever `tr V = 0`.
-Not proved in Lean: strict separation `R(ρ(C-V)) < R_g(C-V)` for arbitrary `tr V ≠ 0` controlled
-unitaries beyond `V = diag(1, 1, −1)`.
+- `HarrowNielsen.localUnitary_equiv_robustness`, `HarrowNielsen.robustness_eq_of_unitary_schmidt`,
+  `HarrowNielsen.quditSUM_robustness_eq`, `HarrowNielsen.pauliDiag2_robustness_eq`,
+  `HarrowNielsen.pauliDiag2_localUnitary_robustness_eq`, and `HarrowNielsen.swap2_robustness_eq`:
+  local-unitary invariance, HN Theorem 5, exact robustness `d − 1` for qudit SUM gates
+  `HarrowNielsen.quditSUM` for every `d ≥ 1` (both even and odd), exact robustness
+  `(∑ ‖c_μ‖)² − 1` for Pauli-diagonal two-qubit gates and all locally equivalent gates, and
+  `R = R_g = R_s = 3` for two-qubit SWAP.
+- `HarrowNielsen.stateRob_choiState_cGate_le_opGlobalRob_of_isometry`,
+  `HarrowNielsen.half_norm_sub_eigenvalue_le_opGlobalRob_cGate`,
+  `HarrowNielsen.cGate_opRob_eq_one_of_opposite_eigenvalues`,
+  `HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
+  `HarrowNielsen.cGate_strict_sep_of_diag_opposite`,
+  `HarrowNielsen.cGate_strict_sep_of_single_phase`, and
+  `HarrowNielsen.cGate_twoQubit_robustness_eq`: invariant-subspace compression bound,
+  spectral-diameter lower bound `‖λ − μ‖ / 2 ≤ R_g(C-V)`, conceptual (certificate-free) exact
+  strict separation `√(1 − (‖tr V‖/d)²) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless
+  unitary with opposite eigenvalues, strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V)`
+  for every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` in every `d ≥ 3`, and
+  sharpness at `d = 2` (`R = R_g = R_s = √(1 − (‖tr V‖/2)²)` for every `V ∈ U(2)`), establishing
+  `d = 3` (`ℂ² ⊗ ℂ³`) as the exact minimal target dimension for strict separation among
+  qubit-controlled unitaries.
+Not proved in Lean: exact `R_g(C-V)` for general `V` outside the opposite-eigenvalue and
+single-phase families; the Cartan decomposition of arbitrary `U ∈ U(4)` into Pauli-diagonal form.

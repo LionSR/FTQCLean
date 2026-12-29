@@ -102,11 +102,11 @@ theorem connected_of_irred {δ : ι → ι → ℕ} (hδ : ∀ x y, δ x y = δ 
   have h3 : A ∈ ({γ} : Finset (Finset ι)) := h2 ▸ mem_insert_self _ _
   exact hAγ (mem_singleton.1 h3)
 
-/-- **The parts of an error without syndrome have no syndrome**, if checks are local. -/
-theorem form_restrict {δ : ι → ι → ℕ} {v g : Symp ι F2} {D : Finset (Finset ι)}
-    (hD : IsDecomp (apart δ) (Symp.support v) D)
-    (hg : ∀ i ∈ Symp.support g, ∀ j ∈ Symp.support g, δ i j ≤ 1) (h : Symp.form g v = 0)
-    {γ : Finset ι} (hγ : γ ∈ D) : Symp.form g (restrict γ v) = 0 := by
+/-- Restriction preserves a zero check when the check cannot meet both the chosen set
+and the remaining support. This form does not require a metric or a full partition. -/
+theorem form_restrict_of_separation {v g : Symp ι F2} {γ : Finset ι} (h : Symp.form g v = 0)
+    (hsep : ∀ i ∈ γ, i ∈ Symp.support g → ∀ j ∈ Symp.support g, j ∈ Symp.support v → j ∈ γ) :
+    Symp.form g (restrict γ v) = 0 := by
   have h0 : ∀ i, i ∉ Symp.support g → Symp.x g i = 0 ∧ Symp.z g i = 0 := fun i hi => by
     rw [Symp.mem_support, not_or, not_not, not_not] at hi; exact hi
   have hv0 : ∀ i, i ∉ Symp.support v → Symp.x v i = 0 ∧ Symp.z v i = 0 := fun i hi => by
@@ -116,13 +116,7 @@ theorem form_restrict {δ : ι → ι → ℕ} {v g : Symp ι F2} {D : Finset (F
     obtain ⟨i, hi, hig⟩ := hm
     have h1 : ∀ j ∈ Symp.support g, j ∈ γ ∨ j ∉ Symp.support v := by
       intro j hj
-      by_contra hno
-      push Not at hno
-      obtain ⟨γ', hγ', hj'⟩ := (hD.mem_iff j).1 hno.2
-      have hne : γ ≠ γ' := fun e => hno.1 (e ▸ hj')
-      have := hD.far γ hγ γ' hγ' hne i hi j hj'
-      have := hg i hig j hj
-      omega
+      exact or_iff_not_imp_right.2 fun hv => hsep i hi hig j hj (not_not.1 hv)
     rw [← h, Symp.form_apply, Symp.form_apply]
     congr 1 <;> refine sum_congr rfl fun j _ => ?_
     · by_cases hj : j ∈ Symp.support g
@@ -148,12 +142,50 @@ theorem form_restrict {δ : ι → ι → ℕ} {v g : Symp ι F2} {D : Finset (F
       · simp [restrict, hj]
     rw [e1, e2, sub_zero]
 
+/-- **The parts of an error without syndrome have no syndrome**, if checks are local. -/
+theorem form_restrict {δ : ι → ι → ℕ} {v g : Symp ι F2} {D : Finset (Finset ι)}
+    (hD : IsDecomp (apart δ) (Symp.support v) D)
+    (hg : ∀ i ∈ Symp.support g, ∀ j ∈ Symp.support g, δ i j ≤ 1) (h : Symp.form g v = 0)
+    {γ : Finset ι} (hγ : γ ∈ D) : Symp.form g (restrict γ v) = 0 := by
+  refine form_restrict_of_separation h fun i hi hig j hj hv => ?_
+  obtain ⟨γ', hγ', hj'⟩ := (hD.mem_iff j).1 hv
+  by_contra hno
+  have hne : γ ≠ γ' := fun e => hno (e ▸ hj')
+  exact (hD.far γ hγ γ' hγ' hne i hi j hj').not_ge (hg i hig j hj)
+
 /-- A distance of the qubits for which checks are local. -/
 structure IsLocal {κ : Type*} (δ : ι → ι → ℕ) (M : κ → Pauli ι) : Prop where
   self : ∀ x, δ x x = 0
   symm : ∀ x y, δ x y = δ y x
   triangle : ∀ x y z, δ x z ≤ δ x y + δ y z
   check : ∀ k, ∀ i ∈ Symp.support (M k).toSymp, ∀ j ∈ Symp.support (M k).toSymp, δ i j ≤ 1
+
+/-- Replacing a correction `e'` by the error `e` on `γ` cannot shorten a minimum-weight
+correction when the replacement preserves the syndrome. Cancel the unchanged part. -/
+theorem card_inter_le_of_replacement {e e' : Symp ι F2} {γ : Finset ι}
+    (h : Symp.weight e' ≤ Symp.weight (e' + restrict γ (e + e'))) :
+    #(Symp.support e' ∩ γ) ≤ #(Symp.support e ∩ γ) := by
+  set v := e + e' with hv
+  have h5 : Symp.support (e' + restrict γ v) ⊆
+      (Symp.support e' \ γ) ∪ (Symp.support e ∩ γ) := by
+    intro i hi
+    by_cases hiγ : i ∈ γ
+    · refine mem_union_right _ (mem_inter.2 ⟨?_, hiγ⟩)
+      have key : ∀ a b : F2, b + (a + b) = a := by decide
+      rw [Symp.mem_support] at hi ⊢
+      simp only [Pi.add_apply, restrict, Symp.mk_inl, Symp.mk_inr, hiγ, ite_true, hv,
+        Symp.x_apply, Symp.z_apply, key] at hi
+      exact hi
+    · refine mem_union_left _ (mem_sdiff.2 ⟨?_, hiγ⟩)
+      rw [Symp.mem_support] at hi ⊢
+      simpa [restrict, hiγ] using hi
+  have h6 : #(Symp.support e') = #(Symp.support e' \ γ) + #(Symp.support e' ∩ γ) := by
+    rw [add_comm, card_inter_add_card_sdiff]
+  have h7 : #(Symp.support (e' + restrict γ v)) ≤
+      #(Symp.support e' \ γ) + #(Symp.support e ∩ γ) :=
+    (card_le_card h5).trans (card_union_le _ _)
+  change #(Symp.support e') ≤ #(Symp.support (e' + restrict γ v)) at h
+  omega
 
 omit [DecidableEq ι] in
 /-- **Minimum-weight decoding of clusters.** The error `e` is on the sites in `Φ`; all clusters of
@@ -181,13 +213,9 @@ theorem add_mem_hat {κ : Type*} {S : StabCode ι} {M : κ → Pauli ι} (hM : S
     rw [support_restrict]; exact inter_eq_left.2 (hE.subset hγ)
   refine StabCode.distGE_iff_symp.1 hd _ ?_ ?_
   · -- it commutes with all stabilizers
-    rw [Symp.mem_dual, hM.hat_eq]
-    intro u hu
-    induction hu using Submodule.span_induction with
-    | mem u hu => obtain ⟨k, rfl⟩ := hu; exact hsγ k
-    | zero => rw [map_zero, LinearMap.zero_apply]
-    | add u u' _ _ h h' => rw [map_add, LinearMap.add_apply, h, h', add_zero]
-    | smul a u _ h => rw [map_smul, LinearMap.smul_apply, h, smul_zero]
+    rw [hM.hat_eq, Symp.mem_dual_span]
+    rintro _ ⟨k, rfl⟩
+    exact hsγ k
   · -- it has fewer than `d` sites
     change #(Symp.support (restrict γ v)) < d
     rw [hsupp]
@@ -197,24 +225,7 @@ theorem add_mem_hat {κ : Type*} {S : StabCode ι} {M : κ → Pauli ι} (hM : S
       fun T hT => (hr T hT).trans hbig
     -- replace the correction on `γ` by the error
     have h4 := hmin (e' + restrict γ v) fun k => by rw [map_add, hsγ, add_zero]
-    have h5 : Symp.support (e' + restrict γ v) ⊆
-        (Symp.support e' \ γ) ∪ (Symp.support e ∩ γ) := by
-      intro i hi
-      by_cases hiγ : i ∈ γ
-      · refine mem_union_right _ (mem_inter.2 ⟨?_, hiγ⟩)
-        have key : ∀ a b : F2, b + (a + b) = a := by decide
-        rw [Symp.mem_support] at hi ⊢
-        simp only [Pi.add_apply, restrict, Symp.mk_inl, Symp.mk_inr, hiγ, ite_true, hv,
-          Symp.x_apply, Symp.z_apply, key] at hi
-        exact hi
-      · refine mem_union_left _ (mem_sdiff.2 ⟨?_, hiγ⟩)
-        rw [Symp.mem_support] at hi ⊢
-        simpa [restrict, hiγ] using hi
-    have h6 : #(Symp.support e') = #(Symp.support e' \ γ) + #(Symp.support e' ∩ γ) := by
-      rw [add_comm, card_inter_add_card_sdiff]
-    have h7 : #(Symp.support (e' + restrict γ v)) ≤
-        #(Symp.support e' \ γ) + #(Symp.support e ∩ γ) :=
-      (card_le_card h5).trans (card_union_le _ _)
+    have h5 := card_inter_le_of_replacement (e := e) (e' := e') (γ := γ) h4
     have h8 : γ ⊆ (Symp.support e ∩ γ) ∪ (Symp.support e' ∩ γ) := by
       intro i hiγ
       have h9 := Symp.support_add_subset e e' (hE.subset hγ hiγ)
@@ -223,7 +234,6 @@ theorem add_mem_hat {κ : Type*} {S : StabCode ι} {M : κ → Pauli ι} (hM : S
     have h9 := (card_le_card h8).trans (card_union_le _ _)
     have h10 : #(Symp.support e ∩ γ) ≤ #(Φ ∩ γ) := card_le_card (inter_subset_inter_right he)
     have h11 := card_pos.2 (hE.nonempty γ hγ)
-    change #(Symp.support e') ≤ #(Symp.support (e' + restrict γ v)) at h4
     omega
 
 end ClusterDecoding

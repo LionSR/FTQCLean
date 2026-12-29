@@ -98,15 +98,17 @@ and none of this has been refereed.
    does not characterize.
 
 0e. **Harrow–Nielsen's gate robustnesses are not determined by the Choi state: both (73) and (74)
-   are strict, proved directly on Kraus-operator quantum operations alongside HN Theorems 1–3,
-   general Vidal–Tarrach, and the qubit-controlled unitary family.**
+   are strict, proved directly on Kraus-operator quantum operations alongside HN Theorems 1–3 and
+   5, general Vidal–Tarrach, qudit SUM gates, Pauli-diagonal two-qubit gates, and qubit-controlled
+   unitaries.**
    `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`
-   (`Quantum/GateRobustness`, `Quantum/VidalTarrach`, `Quantum/HarrowNielsenOps`): Harrow–Nielsen
-   (quant-ph/0301108, §V.B) prove `R(ρ(E)) ≤ R_s(E)` (73) and `R(ρ(U)) ≤ R_g(U)` (74), ask
-   whether they hold with equality, and "suspect that the answer is, in general, 'no', in both
-   cases"; for two qubits equality holds (their Theorem 5). For the qubit–qutrit gate
-   `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled `diag(1, 1, −1)`), proved in Lean:
-   `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` both in Choi form
+   (`Quantum/GateRobustness`, `Quantum/VidalTarrach`, `Quantum/HarrowNielsenOps`,
+   `Quantum/HarrowNielsenThm5`, `Quantum/HarrowNielsenControlled`): Harrow–Nielsen
+   (quant-ph/0301108, §V.B) prove
+   `R(ρ(E)) ≤ R_s(E)` (73) and `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and
+   "suspect that the answer is, in general, 'no', in both cases"; for two qubits equality holds
+   (their Theorem 5). For the qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled
+   `diag(1, 1, −1)`), proved in Lean: `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` both in Choi form
    (`GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`, alongside the rational certificate
    `GateRobustness.stateRob_lt_globalRob_eq_sepRob`) and directly on operational Kraus channels
    (`HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`). In addition,
@@ -119,14 +121,38 @@ and none of this has been refereed.
    `HarrowNielsen.isCPTP_iff_isChoiTP`, `HarrowNielsen.isSepCPTP_iff_mem_sep_and_refMarg`),
    eq. (51) (`HarrowNielsen.isSepCP_add_smul_iff_mix_mem_sep`), and eqs. (73)–(74)
    (`HarrowNielsen.stateRob_le_opSepRob`, `HarrowNielsen.globalStateRob_le_opGlobalRob`) directly
-   for bipartite Kraus operations; and for every qubit-controlled unitary `C-V` on `ℂ² ⊗ ℂ^d` it
+   for bipartite Kraus operations, and for every qubit-controlled unitary `C-V` on `ℂ² ⊗ ℂ^d`
    proves `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)` (`HarrowNielsen.stateRob_choiState_cGate`),
    `R_s(C-V) ≤ 1` (`HarrowNielsen.opSepRob_cGate_le_one`), and
    `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = 1` whenever `tr V = 0`
-   (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`). Not proved in Lean: strict separation
-   for arbitrary `tr V ≠ 0` controlled unitaries beyond `V = diag(1, 1, −1)`. Paper and
-   refereeing: `hn_gate_robustness.md`, `referee_hn_robustness.md`. Harrow–Lowe
-   (arXiv:2403.01018) relax to Choi states without settling the question; no other answer found.
+   (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`); `Quantum/HarrowNielsenThm5.lean`
+   proves local-unitary invariance (`HarrowNielsen.localUnitary_equiv_robustness`), HN Theorem 5
+   (`HarrowNielsen.robustness_eq_of_unitary_schmidt`), exact robustness `R = R_g = R_s = d − 1`
+   for the qudit SUM gate `HarrowNielsen.quditSUM` for every `d ≥ 1` via a discrete chirp unitary
+   Schmidt decomposition (`HarrowNielsen.quditSUM_robustness_eq`, settling the note's question on
+   SUM gates for both even and odd `d`), exact robustness `(∑ ‖c_μ‖)² − 1` for every
+   Pauli-diagonal two-qubit unitary and all locally equivalent gates
+   (`HarrowNielsen.pauliDiag2_robustness_eq`,
+   `HarrowNielsen.pauliDiag2_localUnitary_robustness_eq`), and `R = R_g = R_s = 3` for two-qubit
+   SWAP (`HarrowNielsen.swap2_robustness_eq`); and `Quantum/HarrowNielsenControlled.lean` proves
+   the invariant-subspace compression bound `R(ρ(C-V')) ≤ R_g(C-V)`
+   (`HarrowNielsen.stateRob_choiState_cGate_le_opGlobalRob_of_isometry`) and spectral-diameter
+   lower bound `‖λ − μ‖ / 2 ≤ R_g(C-V)` (`HarrowNielsen.half_norm_sub_eigenvalue_le_opGlobalRob_cGate`),
+   giving conceptual (certificate-free) exact strict separations
+   `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless unitary
+   with opposite eigenvalues (`HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
+   `HarrowNielsen.cGate_strict_sep_of_diag_opposite`, covering every non-traceless reflection in
+   every `d ≥ 3` and all three `d = 3` examples `diag(1, 1, −1)`, `diag(1, −1, −1)`,
+   `diag(1, i, −1)`), strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V) ≤ R_s(C-V) ≤ 1` for
+   every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` (`‖λ‖ = 1, λ ≠ 1`) in every
+   dimension `d ≥ 3` (`HarrowNielsen.cGate_strict_sep_of_single_phase`), and sharpness at `d = 2`:
+   for every `V ∈ U(2)`, `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = √(1 − (‖tr V‖/2)²)`
+   (`HarrowNielsen.cGate_twoQubit_robustness_eq`), proving `d = 3` is the exact minimal target
+   dimension for strict separation among qubit-controlled unitaries. Not proved in Lean: exact
+   `R_g(C-V)` for general `V` outside the opposite-eigenvalue and single-phase families; the
+   Cartan decomposition of arbitrary `U ∈ U(4)` into Pauli-diagonal form. Paper and refereeing: `hn_gate_robustness.md`,
+   `referee_hn_robustness.md`. Harrow–Lowe (arXiv:2403.01018) relax to Choi states without
+   settling the question; no other answer found.
 
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
@@ -2063,7 +2089,7 @@ and none of this has been refereed.
 
 The items above cover the dedicated open-problem push. The major formalization results and
 strengthenings merged from the textbook, constant-overhead, code-zoo, and adaptive surface-code
-branches (now all built on `main` across 5,817 modules; see also `docs/strengthenings.md` and
+branches (now all built on `main` across 6,364 modules; see also `docs/strengthenings.md` and
 `docs/new-results/README.md`) are summarized below:
 
 * **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/FowlerCircuit/`).**
@@ -2160,9 +2186,17 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   (`Codes/Quantum/BravyiHaahSubroutine.lean`) composes the Fig. Tgate teleportation end-to-end with
   the Bravyi–Haah §4 subroutine on twirled noisy magic states
   (`docs/paper-gaps/bh12_subroutine_noise.tex` resolved), and
-  `BellDistillation.overhead_le_three` / `BellDistillation.yield_ge_one_third`
-  (`FT/ConcatenatedBellDistillation.lean`) prove Property 2 (`E[K/N] ≥ 1/3`) of concatenated
-  Bell-pair distillation uniformly in the concatenation level.
+  `BellDistillation.concat_levelError_le`, `BellDistillation.concat_blockErr_le`,
+  `BellDistillation.concat_overhead_le_three`, `BellDistillation.concat_yield_ge_one_third`, and
+  `BellDistillation.concat_retry_stochDom` (`FT/BellDistillationProtocol.lean`, building on
+  `FT/ConcatenatedBellDistillation.lean`) model the quantum `[[2m, 2m - 2, 2]]` iceberg Bell-pair
+  protocol with explicit bilateral CNOT unencoding (`BellDistillation.unencodeMat_kronecker_bellDiag`,
+  `BellDistillation.unencode_edPostSelState`, `BellDistillation.ed_round_bounds_of_prod`), formalize
+  Appendix A subset and `ℕ`-valued stochastic dominance (`BellDistillation.prodBern_stochDom_of_le`,
+  `BellDistillation.StochDomNat.{tsum_mul_le, expectation_le, conv, iterConv_dom, compound}`,
+  `BellDistillation.attemptProb_stochDomNat`), and prove Theorem `thm:constant-overhead`
+  unconditionally (doubly exponential decay, expected overhead `≤ 3` / yield `≥ 1/3`, and memory
+  growth, resolving `docs/paper-gaps/pattison24_bell_distillation_scope.tex`).
 * **Bosonic codes: qudit binomial codes and GKP lattice constructions (`FTQCLean/Codes/Bosonic/BinomialQudit.lean`,
   `GKPScaledCSS.lean`, `GKPTensorExact.lean`).** Formalizes Michael et al.'s qudit binomial codes,
   Appendix C extended binomial identities (`Fock.extBinom_generating`,
@@ -2192,8 +2226,16 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   multi-level concatenated towers.
 * **Algorithmic fault tolerance, DKLP circuit audit, complexity, braiding, and the Error Correction Zoo.**
   `TimedCircuit.tvDist_withExtraction_depolarizing_le` proves transversal CSS AFT with one
-  syndrome-extraction round per logical step, and `AFT.SurfaceMidProgram.tvDist_born_le_adaptive`
-  proves adaptive surface-code mid-circuit Born laws. `DKLPRates.propagate_printedPair` exposes the
+  syndrome-extraction round per logical step, `AFT.SurfaceMidProgram.tvDist_born_le_adaptive`
+  proves adaptive surface-code mid-circuit Born laws, and
+  `AFT.SectorCircuit.backProp_zero_of_reliable`, `dist_le_card_of_subChecks_eq_zero`,
+  `card_subEnds_le_two`, `card_filter_mem_subEnds_le_seven`,
+  `mergedDegree_subEnds_le_five_mul_add_seven`, `AFT.surfaceSector_reliableProductSubgraph`, and
+  `AFT.FoldCode.surface_reliableProductSubgraph` (`FT/Decoding/ReliableProductSubgraph.lean`) prove
+  Cain et al.'s Lemmas *reliable initialization*, *completeness of the subgraph*, *matchable
+  decoding subgraph* (edge degree `≤ 2`), check degree `≤ 7`, and *Reduced number of syndrome
+  rounds* (`≤ 5r + 7`) directly from surface-code transversal CNOT, fold-`H`, and fold-`S`
+  circuits (`docs/paper-gaps/cain25_reduced_rounds.tex` resolved). `DKLPRates.propagate_printedPair` exposes the
   broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_patternLaw_of_attribution`
   removes "`+ h.o.`" from local-stochastic attribution and
   `Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear` proves an explicit
@@ -2294,3 +2336,328 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   `Real.strictMonoOn_mul_binEntropy_div`, `HGPSSF.ltz_lemma8_printed_bound_insufficient`,
   `HGPSSF.ltz_lemma8_case4_printed_false`, and `HGPSSF.FGL.cond_prob_lt_two_mul_joint` resolve
   `docs/paper-gaps/expander_codes_corrections.tex`.
+* **General stabilizer LDPC rate ceilings, correlated flagged erasure strong converses,
+  workspace-independent preparation converses, and neutral-atom transport/dephasing bounds.**
+  - *General stabilizer and label-sensitive LDPC rate ceilings beating Mergen Theorem 6
+    (`Stabilizer/LDPC/Asymptotic.lean`, `GrowingRate.lean`, `CSSRate.lean`, `Corollaries.lean`,
+    `Rate.lean`, `docs/research/check-weight-rate.md`).* `CheckWeight.generalCeiling_lt_mergen`,
+    `CheckWeight.limsup_general`, `CheckWeight.limsup_labels`, `CheckWeight.growing_bound`,
+    `CheckWeight.weight_four`, `CheckWeight.limsup_growing`, `CSSCode.ofCheck_weight_four`,
+    `CSSCode.ofCheck_limsup_growing`, `CSSCode.ofCheck_limsup_superlog`,
+    `CheckWeight.dist_le_log_of_general_rate_gt`, `CheckWeight.dist_le_exp_of_weight_four_twoLabels`,
+    `CheckWeight.limsup_general_lt_mergen`, `CheckWeight.tendsto_rate_zero_of_weight_four_twoLabels`,
+    `CSSCode.ofCheck_dist_le_exp_of_weight_four`, and
+    `CSSCode.ofCheck_tendsto_rate_zero_of_weight_four` (alongside the single-stage `w ≥ 3` bounds
+    `CheckWeight.ceiling_lt`, `CheckWeight.rate_le`, `CheckWeight.dist_le_log_of_rate_gt`,
+    `CheckWeight.limsup_rate_le`, `CheckWeight.limsup_rate_lt_mergen`,
+    `CheckWeight.tendsto_rate_zero_of_weight_three`) prove that for checks of weight `≤ w`
+    (`w ≥ 4`) and three-label site density `δ = limsup c/n`, growing distance forces
+    `limsup (k / n) ≤ (w - 4 + δ)/w` (giving exact rate limit `k / n → 0` for weight-4 CSS /
+    two-label families as `d → ∞`, `(4t + 8)k ≤ 10n` for `3^t < d`, and finite distance ceiling
+    `d ≤ 3^(⌊5n/(2k)⌋ - 1)` at `w = 4` with no column-weight bound, removing the column-weight
+    factor in Hsieh–Li–Lin Theorem 7.2), while superlogarithmic distance `d / log(n + 2) → ∞`
+    forces `limsup (k / n) ≤ min((w - 3)(2w - 3)/(2w² + w + 4), ((w - 4)(w - 2) + (w - 1) δ)/(w² + 2))`
+    — strictly improving Mergen Theorem 6's `(w - 3)/(w + 2)` for every `w ≥ 4` (e.g. `1/8` at
+    `w = 4`, with finite logarithmic barrier at `generalCeiling w`), recovering Mergen Corollary 2
+    and Theorem 5 for CSS / two-label families (`δ = 0`), and giving `k / n → 0` at `w = 3`.
+    Redundant generators, arbitrary column degrees, and degenerate codes are allowed. Not proved:
+    tightness of the general ceiling, ruling out positive-rate general weight-4 codes at growing
+    distance, or `d = O(log n)` for the superlogarithmic bounds.
+  - *Correlated flagged erasure optimal decoder, arbitrary-pattern bounded-step concentration,
+    local commutation recovery, and finite strong converse beating Delfosse–Zémor Theorem 3.8
+    (`FT/Erasure/PatternChannel.lean`, `PatternMoment.lean`, `OptimalDecoder.lean`, `Rate.lean`,
+    `StrongConverse.lean`, `ProjectedLoss.lean`, `CommutationProfile.lean`, `RecoveryFloor.lean`,
+    `RecoveryRate.lean`, `RecoveryConverse.lean`, `Separation.lean`, `CommStrongConverse.lean`,
+    `docs/research/erasure-loss-classes.md`).* `StabCode.exists_optimal_flagDecoder`,
+    `PatternLoss.fidelity_le`, `PatternLoss.optimal_fidelity`, and `GroupLoss.optimal_fidelity`
+    prove the exact universal optimal entanglement fidelity `E[2^(-g(A))]` across all finite
+    flagged-erasure pattern laws (even when distinct outcomes share the same erasure flags) via
+    scaled transpose recovery for any encoder (Mao–Fang, arXiv:2611.24054, Lemmas 2.1–2.2). For
+    arbitrary monotone bounded-step pattern laws (`PatternLoss.Bounded`, each trigger `j` adding
+    `≤ b j` lost sites), `PatternLoss.Bounded.inverseClasses_le_product` and
+    `PatternLoss.Bounded.inverseClasses_le_exp` prove Bernoulli–Laplace and exponential strong
+    converses `≤ exp(-L² / (8 cost b r))` directly from any certified mean-leakage lower bound `L`. Combining local commutation recovery with singleton loss-class nullity,
+    `GroupLoss.recoveryBase_lt_delfosseZemor`, `GroupLoss.recoveryBase_two`,
+    `GroupLoss.fidelity_le_exp_at_delfosseZemor_all`, and
+    `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor_all` strictly beat `R_DZ(p, w)` and prove
+    exponential fidelity decay at `R = R_DZ(p, w)` for **every** `w ≥ 2`, `B ≥ 1`, and `0 < p < 1/2`
+    (with no `w p ≥ 1` or distance hypothesis; also `GroupLoss.rateCeiling_lt_delfosseZemor_of_le_mul`,
+    `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor`, and `GroupLoss.fidelity_le_exp_at_delfosseZemor`
+    for singleton loss classes alone across `B γ ≤ w p`). At `w = 6`,
+    `GroupLoss.weightSix_separation`, `GroupLoss.entFidelity_iid_weightSix`, and
+    `GroupLoss.entFidelity_iid_weightSix_distTwo` push `p = 1/5` below `0.4834` with
+    `F_e ≤ exp(-n / 46200)` unconditionally and `exp(-n / 11600)` at `d ≥ 2`, while
+    `GroupLoss.weightSix_third_separation`, `GroupLoss.entFidelity_iid_weightSix_third`, and
+    `GroupLoss.entFidelity_iid_weightSix_third_distTwo` cross `3/10` at `p = 1/3` (requiring both
+    corrections simultaneously) with `F_e ≤ exp(-n / 236000000)` unconditionally and
+    `exp(-n / 59000000)` at `d ≥ 2`. At `w = 4, p = 1/10`, where `w(1 - R_DZ) < 2` so singleton
+    loss classes alone do not improve `R_DZ > 0.5201`, `GroupLoss.weightFour_tenth_separation`,
+    `GroupLoss.entFidelity_iid_weightFour_tenth`, `GroupLoss.entFidelity_iid_weightFour_tenth_distTwo`,
+    `GroupLoss.entFidelity_iid_weightFour_tenth_rate45`, and
+    `GroupLoss.entFidelity_iid_weightFour_tenth_rate45_distTwo` give `recoveryBase = 207/457 < 0.453`
+    (`exp(-n / 11000)` / `exp(-n / 2710)` at rate `1/2`) and `recoveryCeiling < 0.4203`
+    (`exp(-n / 78000)` / `exp(-n / 19500)` even at rate `9/20 = 0.45`). Beyond disjoint-group
+    models, `ShearerMeasure.exists_law` (`ForMathlib/Combinatorics/ShearerMeasure.lean`),
+    `FaultCoupling.exists_law` (`FT/Noise/DisjointCoupling.lean`),
+    `ErasurePairing.sum_supermodular_le` (`FT/Erasure/DisjointPairing.lean`),
+    `HazardLoss.Admissible.paired`, `HazardLoss.paired_uniform` (`FT/Erasure/HazardCoupling.lean`),
+    and `PatternLoss.meanLogical_ge` (`FT/Erasure/PatternRank.lean`) couple arbitrary overlapping
+    physical loss triggers via Shearer's hard-core measure with explicit conditional marginal bounds
+    `η` to prove supermodular stabilizer-rank leakage lower bounds; `PatternLoss.coherent_le` and
+    `PatternLoss.log_le` (`Quantum/Channel/CoupledErasure.lean`) extend the paired erasure converse
+    to arbitrary trace-preserving quantum encoders (non-stabilizer included), while
+    `PatternLoss.Bounded.fidelity_le_exp`, `PatternLoss.Bounded.fidelity_le_of_density`
+    (`FT/Erasure/PatternConverse.lean`), `HazardLoss.fidelity_le_of_rate`,
+    `HazardLoss.fidelity_le_regular` (`FT/Erasure/HazardChannel.lean`, `HazardCheck.lean`,
+    `HazardRate.lean`, `HazardConverse.lean`), and `HazardLoss.pair_separation`,
+    `HazardLoss.fidelity_le_pair_weightSix` (`FT/Erasure/PairGateLoss.lean`) prove finite exponential
+    strong converses for overlapping hazards—excluding rate `1/2` for weight-6 stabilizer codes
+    under two pair-loss triggers per atom at rate `1/8` (`ceiling < 0.463`, `F_e ≤ exp(-n / 3874)`).
+    In addition, `PatternLoss.exists_inverseClasses_ge`, `PatternLoss.error_le_exp`,
+    `PatternLoss.exists_fidelity_ge`, `PatternLoss.exists_error_le_moment`,
+    `PatternLoss.Reads.exists_error_le_exp`, `PatternLoss.Reads.fidelity_le_exp`,
+    `PatternLoss.achievable_of_reads`, `PatternLoss.capacity_of_reads`,
+    `PatternLoss.stabilizer_capacity_of_reads`, `HazardLoss.Line.capacity`,
+    `HazardLoss.Line.eventually_paired_iff`, `HazardLoss.Line.positive_capacity_iff`,
+    `HazardLoss.Line.capacity_zero`, `HazardLoss.Line.positive_capacity_iff_margin`,
+    `HazardLoss.Line.achievable_pair`, and `HazardLoss.Ring.capacity`
+    (`Stabilizer/ErasureMoment.lean`, `BlockRepetition.lean`, `LogicalRestriction.lean`,
+    `FT/Erasure/RandomFidelity.lean`, `ReadMoment.lean`, `ReadChannel.lean`,
+    `ReadCapacity.lean`, `RestrictionCapacity.lean`, `LineCapacity.lean`, `LineThreshold.lean`,
+    `LinePositive.lean`, `LineZero.lean`, `LineScaling.lean`, `PairCapacity.lean`,
+    `Quantum/Channel/PatternCapacity.lean`, `ErasureOverlap.lean`,
+    `FT/Noise/BernoulliTilt.lean`, `SequentialCoupling.lean`, `RunCover.lean`,
+    `RunAvoidance.lean`, `docs/research/overlapping-erasure-capacity.md`) prove exact
+    erasure-moment, dyadic-interpolation, and fractional-footprint random stabilizer coding
+    guarantees, variance-sensitive paired converses, exact `1 - 2ρ` quantum capacity across all
+    trace-preserving quantum encoders for paired correlated erasures of subquadratic read weight,
+    stabilizer capacity for monotone correlated families, and the sharp two-threshold
+    characterization of width-`w` sliding erasures on an open line (`2wp ≤ 1` exact capacity
+    `2(1-p)^w - 1`, `2wp > 1` disjoint pairing fails, `(w+1)p < 1` strictly positive stabilizer
+    rate, `(w+1)p ≥ 1` zero unrestricted quantum capacity, plus `positive_capacity_iff_margin`
+    for nonstationary growing bursts), and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
+    and `BernoulliLaplace.centered_le` (`FT/Noise/Finner.lean`, `HarrisMoment.lean`) prove finite
+    Bernoulli Finner's inequality and two-sided centered exponential moment comparison via
+    Harris/FKG, while `KrausFamily.bellAdjoint_cross_le`, `ErasedTest.overlap_le`, and
+    `PatternLoss.fidelity_cube_le` (`Quantum/Channel/DecoderOverlap.lean`, `ErasedTests.lean`,
+    `FT/Erasure/PatternCube.lean`) give a direct Kraus proof of the common-survivor decoder-overlap
+    principle and a cube-of-erasures entanglement-fidelity bound for arbitrary trace-preserving
+    quantum codes and decoders (Kondra et al., arXiv:2608.01308, Lemmas S1–S4). Not proved: matching code
+    constructions, efficient decoder implementation, or unheralded/circuit-level faults.
+  - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
+    converses, quadratic/linear distance exponents on basis words and coherent Hamming balls,
+    syndrome-band acceptance bounds, closed-walk exact protected dimension, and sharp `Θ(d²/N)`
+    vacuum-loss matching (`ForMathlib/Coding/ShellFilter.lean`,
+    `ForMathlib/Probability/GaussianDeficit.lean`, `Machine/RydbergPreparation.lean`,
+    `RydbergEnergy.lean`, `RydbergBallConverse.lean`, `RydbergBarrier.lean`,
+    `Stabilizer/SyndromeWalk.lean`, `ErrorLoops.lean`, `WalkRefinement.lean`,
+    `LogicalBarrier.lean`, `LogicalCentralizer.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
+    `BlockConverse.lean`, `SyndromeBand.lean`, `LoopAction.lean`, `LoopDimension.lean`,
+    `LoopConverse.lean`, `ErrorDimension.lean`, `BarrierBand.lean`, `BarrierBounds.lean`,
+    `BarrierEnergy.lean`, `Quantum/Code/CommutingChecks.lean`,
+    `LocalCommutant.lean`, `ErrorSpan.lean`, `NoiseBall.lean`, `NoiseActions.lean`,
+    `NoiseConverse.lean`, `ProtectedSubcode.lean`, `ProtectedPreparation.lean`,
+    `DistanceConverse.lean`,
+    `BallTest.lean`, `SpreadMoment.lean`, `LocalDistanceConverse.lean`, `LocalBallConverse.lean`,
+    `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`, `ChebyshevCode.lean`,
+    `PairedGrid.lean`, `VacuumConverse.lean`, `ShellTest.lean`, `SectorCollision.lean`,
+    `docs/research/qldpc-preparation.md`).* Generalizing conflict-graph factorization and
+    entanglement-depth converses (`QCode.CheckedBy`, compare Bravyi–Lee–Li–Yoshida,
+    arXiv:2405.01332, Lemma 2(i) and Theorems 1, 3(i); Anshu–Nirkhe, arXiv:2011.02044, Lemma 14 &
+    Theorem 20), `AtomArray.Preparation.finrank_mul_prepared_pow_le`,
+    `AtomArray.Preparation.distance_or_data_energy`,
+    `AtomArray.Preparation.exp_mul_data_syndromeMass_le`,
+    `AtomArray.Preparation.data_distance_energy`,
+    `StabCode.IsGeneratedBy.mul_data_syndromeMass_pow_le`,
+    `StabCode.IsGeneratedBy.data_energy_converse`, and
+    `StabCode.IsGeneratedBy.data_distance_energy` prove rate-independent, workspace-size-independent
+    preparation converses forcing mean energy `Ω(k + d)` (with depth factor `(h + 1) 2^h`) and
+    `≤ 2^(-r)` probability of `≤ b` violations in `k + d`, even for `k = 1`;
+    `StabCode.IsGeneratedBy.block_syndrome_converse`,
+    `StabCode.IsGeneratedBy.mul_normSq_projector_le_of_blockRankProd`, and
+    `StabCode.IsGeneratedBy.mul_syndromeBallMass_le_of_blockRankProd` prove exponential strong converses
+    from block Schmidt-rank products across correctable blocks. `QCode.DistGE.exp_mul_prepared_le`,
+    `QCode.DistGE.exp_mul_prepared_dataOp_le`, `QCode.DistGE.exp_mul_ball_le`,
+    `QCode.DistGE.exp_mul_ball_dataOp_le`, `QCode.LogicalDimensionGE.exp_mul_prepared_dataOp_le`,
+    and `QCode.LogicalDimensionGE.exp_mul_ball_dataOp_le` prove prefactor-free quadratic distance
+    exponents `exp(-⌊d/s⌋² / (8 t n))` on basis states and `exp(-⌊d/s⌋² / (16 t n)) · 2^(6 R)` on
+    arbitrary coherent Hamming balls of radius `R` (even dimension 2, with arbitrary discarded
+    workspace, protected logical subsystems, and no ball-volume hypothesis). Combining
+    `BallTest.lean` with weighted Hamming-moment transfer (`QCode.CheckedBy.weighted_hammingDist_le`)
+    and coherent syndrome-band decomposition (`Pauli.sum_syndromeMass_inl_eq`),
+    `QCode.CheckedBy.exp_mul_prepared_le`, `QCode.CheckedBy.exp_mul_prepared_dataOp_le`,
+    `QCode.CheckedBy.exp_mul_ball_le`, `QCode.CheckedBy.exp_mul_ball_dataOp_le`,
+    `StabCode.IsGeneratedBy.exp_mul_ball_data_syndromeMass_le`,
+    `AtomArray.Preparation.exp_mul_ball_data_syndromeMass_le`,
+    `StabCode.IsGeneratedBy.exp_mul_ball_data_syndromeBand_le`,
+    `StabCode.IsGeneratedBy.exp_mul_ball_data_syndromeBand_quadratic_le`,
+    `AtomArray.Preparation.exp_mul_ball_data_syndromeBand_le`, and
+    `AtomArray.Preparation.exp_mul_ball_data_syndromeBand_quadratic_le` prove length-free linear
+    distance exponents `exp(-ℓ / (80 D))` on basis states and `exp(-ℓ / (640 D)) · 2^(3 R)` on
+    arbitrary coherent Hamming balls of radius `R` for arbitrary sparse commuting-projector codes,
+    stabilizer syndromes, arbitrary finite syndrome bands `A` (both LDPC linear and locality-free
+    quadratic exponents), and `h`-pulse Rydberg preparations with unlimited discarded workspace and
+    no sparsity threshold or rate hypothesis. `QCode.DistGE.vacuum_rejection` (`1 - P ≥ 2 m² / (N - 2 + 10 m²)`
+    via `QCode.DistGE.two_shell_converse` and `QCode.LogicalDimensionGE.mul_shell_le_moment`) is
+    matched up to constants by paired-Dicke binary codes `QCode.exists_pairedCode` (`N (1 - P) ≤ 42 d²`
+    for `N ≥ (16 d² + 1)(d + 3)`), establishing optimal `Θ(d²/N)` loss. `QCode.basisOverlap_cover`,
+    `QCode.DistGE.basisOverlap_le`, `QCode.DistGE.finrank_le_length_of_basisOverlap_eq`,
+    `QCode.exists_degree_one_sharp`, `Dicke.chebyshevCode_bounds`, and
+    `QCode.JointTests.sector_collision` prove sharp overlap bounds `m · P + 2 ≤ m`, distance-2
+    dimension rigidity (`K ≤ n`), tight `(w - 2) log w` exponent matching at check degree 1, exact
+    Chebyshev vacuum-gap codes, and two-copy sector collision bounds; for arbitrary (even
+    disconnected) stabilizer syndrome bands `syndromeBand G A` and Gottesman's weight-`e` coherent
+    error space under weight-`q` local errors, `Pauli.protects_of_loopSpace`,
+    `Pauli.le_of_protects_band`, `Pauli.protects_band_iff`, `StabCode.DistGE.protects_errorSpace`,
+    and `StabCode.protects_errorSpace_iff` determine the exact protected dimension from the loop
+    centralizer / `shortNormalizer (2 * e + q)`; and for arbitrary (even non-commuting) local
+    ground spaces and general quantum codes, `QCode.Protects.noiseInterior`,
+    `QCode.protects_noiseBall_iff_interior`, `QCode.LocalGroundSpace.protects_noiseBall_iff`,
+    `QCode.Protects.exists_subcode`, `QCode.protects_full_iff`,
+    `QCode.LocalGroundSpace.protects_full_noiseBall_iff`, `QCode.exists_protected_interior_iff`,
+    `QCode.Protects.prepared_overlap`, `QCode.Protects.ball_overlap`, and
+    `QCode.DistGE.noisy_overlap` prove exact `2e` coherent noise transfer, Schur extraction of a
+    concrete distance-`(q + 1)` subcode, exact feasibility iff with shifted-distance codes
+    `2e + q + 1`, and two-sided coherent preparation error bounds allowing radius-`r` input balls
+    and up to `e` coherent output errors simultaneously with unlimited discarded workspace; and
+    whenever a protected logical pair survives single-site walks up to barrier height `b`,
+    `AtomArray.Preparation.barrier_energy` and `AtomArray.Preparation.depth_of_barrier` prove
+    Gaussian low-energy tails and mean energy `≥ b / 2 - O(δ 2^h √N)`, forcing
+    `b² ≤ 10 δ² min(8^h n, 4^h m)` (logarithmic Rydberg pulse depth even with unlimited discarded
+    workspace and no minimum code-distance or check-weight bound); at bounded check weight `w`,
+    `AtomArray.Preparation.depth_of_sparse_barrier`, `depth_of_sparse_barrier_ball`,
+    `StabCode.IsGeneratedBy.barrier_le_energy_sqrt`, `QCode.CheckBand.threshold`,
+    `Finset.IsUnitXOS.sum_sq_decrease_le`, and `Finset.DeficitBound.le_mean_add_sqrt`
+    (`Machine/RydbergSparseBarrier.lean`, `Stabilizer/Hilbert/BarrierDeficit.lean`,
+    `Quantum/Code/CheckThreshold.lean`, `ForMathlib/Probability/BlockDeletion.lean`,
+    `ThresholdDeficit.lean`, `docs/research/qldpc-barriers.md`) prove width-independent square-root
+    barrier deficits and `Ω(log(b + 1))` pulse depth at any sublinear barrier scale; and for
+    coherent radius-`e` stabilizer error spaces, `StabCode.errorSpan_le_iff_le_errorSeed`,
+    `StabCode.protects_errorSpace_iff_seed`, `StabCode.protects_errorSpace_le`,
+    `StabCode.protected_ball_length`, and `StabCode.exists_errorSeparation`
+    (`Stabilizer/Hilbert/ErrorSeed.lean`, `ErrorProfile.lean`, `PeriodProtection.lean`,
+    `ProtectionGain.lean`, `FlaggedFamily.lean`, `ForMathlib/Matrix/CauchyBinet.lean`,
+    `docs/research/qldpc-error-spaces.md`) determine the maximal seed code `T_e`, bound protected
+    dimension by the input logical dimension `k`, and establish matching `Θ_{e,q}(g 2^{g/e})`
+    array-size bounds for prescribed protection gain `g`; and under component confinement,
+    `StabCode.IsGeneratedBy.cluster_deficit` and `StabCode.IsGeneratedBy.cluster_tail`
+    (`Stabilizer/Hilbert/ClusterPreparation.lean`) prove local-defect-density preparation
+    obstructions and strong tail converses even at extensive total energy and with discarded
+    workspace, while `F2.Boltzmann.shifted_partition_le`, `F2.Boltzmann.local_stochastic`, and
+    `F2.Boltzmann.hasLocalMoment` (`Binary/Boltzmann.lean`, `Stabilizer/DefectMoments.lean`) prove
+    uniform Boltzmann partition comparison and local exponential moment bounds for binary subgroups
+    with arbitrary redundancies. Not proved: adaptive
+    measurement-and-feedback preparation, or constructing a code family realizing a linear barrier.
+  - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, temporal-cut
+    basis-change budgets, integrated Hadamard-volume and near-unit-rate dephasing bounds, tilted
+    dephasing-mask Pauli contraction, conditioned-noise observable tracking, and nonlinear-decoder
+    dephasing bounds (`ForMathlib/Combinatorics/Benes.lean`, `Quantum/Channel/PhaseClock.lean`,
+    `PhaseStrong.lean`, `PhaseInterval.lean`, `PhasePeak.lean`, `PhasePenalty.lean`,
+    `Codes/Quantum/PhaseMask.lean`, `MaskContraction.lean`, `MaskSurvival.lean`, `PairDynamics.lean`,
+    `Circuit/PauliSpace.lean`, `RecordPull.lean`, `Machine/Transport/Tradeoff.lean`,
+    `Time.lean`, `Scaling.lean`, `Robust.lean`, `Exponential.lean`, `Random.lean`, `Velocity.lean`,
+    `Good.lean`, `Cumulative.lean`, `Decoder.lean`, `BareStorage.lean`, `CutClocks.lean`,
+    `Lifetime.lean`, `Duty.lean`, `HighRate.lean`, `MaskedLayer.lean`, `LabelBoundary.lean`,
+    `MaskLaw.lean`, `MaskSample.lean`, `MaskedTransfer.lean`, `ReadoutCost.lean`,
+    `ReadoutTail.lean`, `ReadoutDemand.lean`, `ReadoutLog.lean`, `CatCircuit.lean`).*
+    `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS
+    LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps,
+    `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
+    `AtomArray.Transport.Pays.separated_bound`, `Pays.clipped_bound`, `Pays.adaptive_bound`,
+    `Pays.work_bound` (`k² d ≤ 27 B n W`), `AtomArray.Transport.syndrome_time_bound`, and
+    `AtomArray.Transport.extraction_lower` (`u² k² d ≤ 108 n N v² T^(2e)`) allow arbitrary nonuniform
+    ancillas; `AtomArray.Transport.Causal.score_bound`, `AtomArray.Transport.robust_time_bound`,
+    `AtomArray.Transport.Causal.exponential`, `AtomArray.Transport.exponential_time_bound`, and
+    `AtomArray.Transport.randomized_exponential_time` drop exactness and ancilla-count dependence,
+    proving exponential strong converses at arbitrary success scales `q = 2^(-(t+1))` (with extensive
+    exponent in `k` at bounded check weight) and arbitrary input-independent randomness (compare
+    Chu–Jiang, arXiv:2609.39705v3, App. E.7, Thm. 38 and Baspin–Fawzi–Shayeghi, arXiv:2302.04317,
+    Thms. 23–24). Under finite coherence `T₂`, `AtomArray.Transport.PhaseNoise.MovesDephase.linear`,
+    `AtomArray.Transport.noisy_time_bound`, `AtomArray.Transport.noisy_readout_time_bound`,
+    `AtomArray.Transport.fast_failure`, and `AtomArray.Transport.fast_readout_failure` linearize any
+    power-law `t^e` motion cap into an effective velocity limit and prove exponential failure below
+    `Ω(√n)` time at fixed atom overhead; `AtomArray.Transport.PhaseNoise.Damped.frame_bound`,
+    `Damped.decoder_bound`, `Damped.decoder_demand`, and `Damped.syndrome_bound` charge one bare-qubit
+    dephasing penalty per logical qubit beyond any `r`-bit nonlinear decoder budget, independently of
+    atom count, attained with exact equality on unencoded registers under arbitrarily subdivided
+    storage by `AtomArray.Transport.PhaseNoise.storage_bare` (via `KrausFamily.clockLaw_add`).
+    Extending to nonidentical phase rates and schedules with interleaved basis changes,
+    `KrausFamily.HasTestBudget.phase_dispersion` and `KrausFamily.HasTestBudget.shannon` prove a
+    closed finite-blocklength Shannon/dispersion strong converse against any test budget `1/d`;
+    `AtomArray.Transport.PhaseNoise.DephasesFor.cut` concentrates each atom's dephasing between
+    adjacent basis changes into a single product phase law at any temporal cut; and
+    `AtomArray.Transport.basis_budget` integrates any additive cut constraint over a schedule window
+    to bound `(Fintype.card A + basisChanges σ)`. Combining `basis_budget` with the certified peak
+    dephasing capacity per interval `KrausFamily.interval_le_peak`, `KrausFamily.phasePeak_bounds`
+    (`0.098996 ≤ phasePeak ≤ 0.098997`), and `KrausFamily.phasePeak_seven` (`7 * phasePeak < log 2`),
+    `AtomArray.Transport.PhaseNoise.DephasesFor.integrate`, `DephasesFor.duty`,
+    `DephasesFor.tangent`, `DephasesFor.high_rate`, and `DephasesFor.crossover` bound the sum of
+    atoms plus individual Hadamards in every contiguous schedule window by
+    `T * shannonDemand (2 ^ k) η ≤ (|A| + basisChanges σ) * (T₂ * phasePeak)` (plus the full
+    supporting-tangent family, near-unit-rate logarithmic redundancy penalty, and fixed-to-growing
+    redundancy crossover), with no decoding-complexity or readout restriction; and
+    `Symp.mask_contraction`, `Symp.mask_survival`, `FlatCircuit.labelsBack_size`,
+    `FlatCircuit.branch_labels`, `FlatCircuit.recordPull_labels`,
+    `AtomArray.Transport.MaskedLayer.mix_labels`, `pairs_compress`, `compression_zero`, `lift_mem`,
+    `AtomArray.Transport.PhaseNoise.DephasesFor.readout_tail`, `DephasesFor.readout_demand`,
+    `DephasesFor.reliable_readout`, `DephasingStorageGeneral.NormalizedFrame.log_time`,
+    `AtomArray.Transport.PhaseNoise.MovesDephase.below_cz_threshold`,
+    `AtomArray.Transport.PhaseNoise.SiteLaw.Split.below_cz_threshold`,
+    `AtomArray.Transport.PhaseNoise.DephasesFor.cz_volume`, `DephasesFor.cz_storage`,
+    `DephasesFor.cz_threshold`,
+    `AtomArray.Transport.few_pulses_failure`, and `AtomArray.Transport.fast_frame_failure` control
+    surviving Pauli pair-count exponential moments via tilted dephasing masks on an information set,
+    retain vanishing error at perfect storage, charge logarithmic reliability directly to recorded
+    measurement bits and fixed-noise quantum sign frames, track Pauli observable spaces uniformly
+    through conditioned noise and arbitrary record-dependent decoders, invert the Poisson
+    readout-tail strong converse into a finite Gaussian-corrected measurement-bit requirement
+    `(d + 1) T ≤ (R + A₀ + √(2 R A₀)) T₂`, bound entangling-gate volume `Ω(k T / T₂)` and
+    short-interval high-rate storage without hardware caps (`Machine/Transport/BoundaryWires.lean`,
+    `WireIntervals.lean`, `WireVolume.lean`), and prove exponential failure below `k √d` CZ cost
+    (regardless of available atoms, even when only displaced atoms dephase, `SiteCZ.lean`), with too few nonempty Rydberg pulses (even with unlimited local
+    controls), and below `√n` time with unlimited records and Pauli frames (complemented by
+    multiroot cluster-expansion / complex local-Kraus paired-path local stochasticity, exact
+    synthetic Born readout laws, IDLS expected work, sharp Kraus centering, serial infidelity
+    accumulation, and diamond-norm
+    distance-power bounds for overlapping local channels—including heterogeneous coherent/stochastic
+    per-location budgets—and encoded logical circuits
+    `SimpleGraph.sum_pow_card_clusterCover_le`, `Finset.norm_sum_biUnion_le_exp`,
+    `SyndromeTransfer.Paths.Bounds.isLocalStochasticSet`, `SyndromeTransfer.Paths.Bounds.norm_sum_bad_le`,
+    `SyndromeTransfer.Hybrid.isLocalStochasticSet`, `SyndromeTransfer.Hybrid.traceDistance_le`,
+    `SyndromeTransfer.LocalChannel.Noise.recovery`, `SyndromeTransfer.LocalChannel.Noise.diamond`,
+    `SyndromeTransfer.LocalChannel.MixedNoise.recovery`,
+    `SyndromeTransfer.LocalChannel.MixedNoise.diamond`,
+    `SyndromeTransfer.LocalChannel.Implements.comp`, `SyndromeTransfer.LocalChannel.Implements.protect`,
+    `SyndromeTransfer.ReadoutLaw.expected_cost_le`,
+    `SyndromeTransfer.Concentration.ArrayCode.born_models_iff`,
+    `SyndromeTransfer.Concentration.ArrayCode.metrics_necessary`, `KrausCenter.exists_residual_le_iff`,
+    `KrausCenter.abs_infidelity_sub_sum_le`
+    in `FT/Counting/ClusterExpansion.lean`, `FT/Decoding/SyndromeTransfer.lean`, `PauliPairs.lean`,
+    `LocalChannelRecovery.lean`, `MixedRecovery.lean`, `EncodedRecovery.lean`, `SyndromeRuntime.lean`,
+    `ReadoutConcentration.lean`, `Quantum/Channel/KrausCenter.lean`,
+    `docs/research/qldpc_syndrome_transfer.md`; finite-width bidirectional expansion of seven
+    matchings `PermutationExpansion.seven_good_count`, `PermutationExpansion.exists_seven` in
+    `Classical/LDPC/PermutationExpansion.lean`; expander-matching parallel Bell-pair cat
+    verification preserving record distance at every fault weight and compiled to cat-assisted CSS
+    syndrome-extraction instruments and stochastic/coherent paired-bath memory thresholds on the
+    moving atom array in `PermutationCat.exists_verifier`, `PermutationCat.Consistent.same_record`,
+    `PermutationCat.Quantum.Design.threshold`, `PermutationCat.Quantum.Design.paired_bound`,
+    `PermutationCat.Quantum.Execution.traceDistance_le`,
+    `PermutationCat.Quantum.Process.traceDistance_le`, `AmplitudeMasks.dilation`,
+    `AtomArray.Transport.Cat.Amplitude.Layer.expands`,
+    `AtomArray.Transport.Cat.implements`, `AtomArray.Transport.Cat.branch_cat`,
+    `AtomArray.Transport.Cat.Array.realize`, `AtomArray.Transport.Cat.Instrument.projective`, and
+    `AtomArray.Transport.Cat.Contacts.correct` in `FT/PermutationCat.lean`, `PermutationMemory.lean`,
+    `PermutationPairs.lean`, `PermutationChannel.lean`, `FT/Noise/AmplitudeChoice.lean`,
+    `Machine/Transport/CatCircuit.lean`, `CatArray.lean`, `CatAmplitude.lean`, `CatInstrument.lean`,
+    `CatReadout.lean`, `docs/research/rydberg-cat.md`; plus universal Edmonds' blossom decoding for
+    column-weight-`≤ 2` problems and reliable-product subgraph TVD thresholds at `((24 * e) ^ 2)⁻¹`
+    for surface-code transversal Clifford circuits in `DistProblem.isMinWeight_blossomMinWeightDecoder`,
+    `AFT.FoldCode.surface_singleProduct_blossom_le`, and
+    `AFT.FoldCode.surface_exists_blossomSubgraph_tvDist_le` in
+    `FT/Decoding/SubgraphBlossomThreshold.lean`, and concrete Edmonds' blossom `O(p)`
+    local-stochastic transversal-CNOT error propagation on the 3D toric spacetime block in
+    `Toric.Spacetime.toricCNOT_blossom_localStochastic` in
+    `FT/Decoding/ToricCNOTLocalStochastic.lean`). Not proved:
+    adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
+    (`MovesWithin`, see `docs/assumptions.md`).

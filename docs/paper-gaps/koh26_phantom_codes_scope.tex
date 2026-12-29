@@ -154,12 +154,29 @@ in-block layers and exactly $d$ transversal layers.
   \leanid{CSSCode.MultiBlock.Achievable.reindex}.
 \end{itemize}
 
-\textbf{Scope restriction (the depth model).} The depth is counted in the matrix
-model above: a transversal layer has physical depth one and an in-block layer
-zero. The step from an in-block layer on many blocks to one physical layer of
-qubit permutations is the single-block statement
-\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock} applied to each block; the
-library does not assemble the physical circuit on all blocks.
+\textbf{Physical assembly (resolved).} The earlier scope restriction that depth
+was counted only in the matrix model \leanid{CSSCode.MultiBlock.Achievable} is
+now eliminated in \texttt{FTQCLean/Codes/PhantomInterblockHilbert.lean}:
+\leanid{CSSCode.IsLogicalBasis.multiEncoder} constructs the multi-block
+tensor-product encoder across $\beta$ copies of $C$ (with orthogonal logical
+columns \leanid{CSSCode.IsLogicalBasis.star_multiEncoder_col_dotProduct_eq_zero});
+\leanid{CSSCode.MultiBlock.IsDepthOneCNOTLayer} certifies that every physical
+$\mathrm{CNOT}$ gate in a layer acts on pairwise-disjoint physical qubits;
+\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_permQubits_of_isInBlock}
+realizes every in-block layer as a single global physical qubit permutation
+(depth~$0$); \leanid{CSSCode.MultiBlock.exists_depthOneCNOTLayer_of_isTransversal}
+realizes every transversal layer as a single depth-$1$ layer of
+pairwise-disjoint physical $\mathrm{CNOT}$ gates; and
+\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_achievable}
+assembles every \leanid{CSSCode.MultiBlock.Achievable}~$d$~$X$ into an explicit
+physical multi-block circuit \leanid{CSSCode.MultiBlock.PhysMultiCircuit} of
+physical $\mathrm{CNOT}$ depth~$d$ satisfying
+$U_{\mathrm{phys}} E_{\mathrm{multi}} = E_{\mathrm{multi}} L(X)$ on the
+multi-block Hilbert space (yielding
+\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isBlockUpper},
+\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isLogicalPerm},
+\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_up_to_perm},
+and \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isUnit}).
 
 \section{Interblock depth for $2^a$ blocks: the general case}
 The general part is proved in the same matrix model (module
@@ -184,8 +201,11 @@ the residual permutations of the halves are moved to the left through the
 lower triangular factor, which stays lower triangular with identity diagonal
 after conjugation by a block-diagonal permutation
 (\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable_sum}). The
-depths add to $2\cdot2^a + 4(2^a-1) + 2\cdot 2^a = 4(2^{a+1}-1)$. The scope
-restriction on the depth model above applies.
+depths add to $2\cdot2^a + 4(2^a-1) + 2\cdot 2^a = 4(2^{a+1}-1)$, and
+\texttt{FTQCLean/Codes/PhantomInterblockHilbert.lean} assembles the full
+multi-block circuit directly on the multi-block physical Hilbert space
+(\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_up_to_perm},
+\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isUnit}).
 
 Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} is now
 formalized and strictly sharpened in
@@ -289,6 +309,22 @@ that code.
   (\leanid{CSSCode.MultiBlock.achievable_of_isLogicalPerm},
   \leanid{CSSCode.MultiBlock.achievable_of_isUnit},
   \texttt{FTQCLean/Codes/PhantomInterblockPerm.lean}).
+\item Physical Hilbert-space assembly of the multi-block depth model for every
+  phantom CSS code: alternating global physical qubit permutations (depth~$0$)
+  and depth-$1$ layers of pairwise-disjoint physical $\mathrm{CNOT}$ gates
+  realizing unidirectional circuits in depth $2(2^a-1)$, logical permutations
+  in depth $8k$ independent of block count, general circuits up to a logical
+  permutation in depth $4(2^a-1)$, and permutation-free general circuits in
+  depth $4(2^a-1)+8k$
+  (\leanid{CSSCode.IsLogicalBasis.multiEncoder},
+  \leanid{CSSCode.MultiBlock.IsDepthOneCNOTLayer},
+  \leanid{CSSCode.MultiBlock.PhysMultiCircuit},
+  \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_achievable},
+  \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isBlockUpper},
+  \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isLogicalPerm},
+  \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_up_to_perm},
+  \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isUnit},
+  \texttt{FTQCLean/Codes/PhantomInterblockHilbert.lean}).
 \item Phantomness of the balanced $[[64,4,8]]$ code (Section~7). Module:
   \texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}.
 \item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
@@ -326,11 +362,9 @@ that code.
 
 \section{Not formalized}
 \begin{itemize}
-\item Assembly of the multi-block matrix depth model into physical qubit
-  circuits (the single-block in-block step is
-  \leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}).
-\item The minimal gate set remark, and the enumeration and SAT results
-  (numerical).
+\item Non-CSS logical bases (Remark
+  \texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis}), the minimal
+  gate set remark, and the enumeration and SAT results (numerical).
 \end{itemize}
 
 \begin{thebibliography}{1}

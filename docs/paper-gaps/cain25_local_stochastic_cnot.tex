@@ -3,15 +3,14 @@
 \usepackage[colorlinks=true,urlcolor=blue]{hyperref}
 \newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
 
-\title{Local stochastic errors through one transversal CNOT: the counting
-argument without the toric block}
+\title{Local stochastic errors through one transversal CNOT on toric blocks (resolved)}
 \author{}
 \date{}
 
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Cain et al.~\cite{C25}, Appendix \emph{Bounding error propagation in a single
@@ -88,24 +87,52 @@ $|s|\ge\frac25|K|$ and $|K|\ge\frac53w$, hence a rate of order $p^{1/3}$, not
 $O(p)$. The formalization takes the inequality the chain uses,
 $2|K|\le3|K\cap F|$.
 
-\section{Scope restriction: the toric block is not modelled}
-The toric spacetime block, the minimum weight matching decoder of
-$\bar Z_1$, the stabilizer $s$ and the projection $\Pi$ are not constructed.
-The structural facts of the proof enter as hypotheses on the propagated error
-$P$: (i) $P$ lies in the target slice; (ii) every nonempty $A\subseteq P$ has
-a connected cover $K$ in $H$ whose part $s$ in $G_1$ satisfies
-$|s|\ge\frac23|K|$; (iii) at least half of $s$ is faulty. These are the
-minimality argument, the inequality of the previous section and the
-half-weight property of minimum weight matching in the paper. The event that
-$s$ fails to be a stabilizer (decoding of $\bar Z_1$ fails) is not
-separated out.
-
-\section{Elimination}
-Construct the projected error $\Pi(s)$ of the toric spacetime block
-(\texttt{FTQCLean/Codes/Quantum/ToricSpacetime.lean}) through one
-transversal CNOT (\texttt{FTQCLean/FT/Counting/ToricTransversalCNOT.lean}),
-prove (i)--(iii) for minimum weight decoding, and instantiate
-\leanid{AFT.OneCNOT.isLocalStochasticSet_propagated}.
+\section{Resolution on the toric spacetime block (2026-12-29)}
+The scope restriction is now eliminated in
+\texttt{FTQCLean/FT/Decoding/ToricCNOTLocalStochastic.lean}:
+\begin{itemize}
+\item Concrete Edmonds' blossom minimum-weight decoders are wired directly to
+  both the $3$D toric spacetime block (\leanid{Toric.Spacetime.windingProblem},
+  degree $\le 10$, \leanid{Toric.Spacetime.spacetimeBlossomDecoder},
+  \leanid{Toric.Spacetime.isMinWeight_spacetimeBlossomDecoder}) and the $2$D
+  spatial star-check slice (\leanid{Toric.Spacetime.spatialProblem}, degree
+  $\le 6$, \leanid{Toric.Spacetime.spatialBlossomDecoder},
+  \leanid{Toric.Spacetime.isMinWeight_spatialBlossomDecoder}), joined at a
+  CNOT slice $t_0 : \mathrm{Fin}\,T$ by \leanid{Toric.Spacetime.cnotAttach}
+  ($a=2$, $c=4$) into \leanid{Toric.Spacetime.cnotJoinGraph} of degree
+  $z=14$.
+\item Each connected component $C$ of the closed decoding residual
+  $s = f + \mathrm{dec}_1(H f)$ in the spacetime adjacency graph is itself
+  closed, so its before-CNOT data error (\leanid{Toric.Spacetime.beforeChain})
+  and after-CNOT data error (\leanid{Toric.Spacetime.afterChain}) share spatial
+  boundary equal to the crossing readout edges $(s|_C).\mathrm{readout}\,t_0$.
+  Projecting each component to its minimum-weight $2$D matching chain
+  \leanid{Toric.Spacetime.compProj} proves
+  $2|\Pi(C)| \le |C|$ (\leanid{Toric.Spacetime.two_mul_card_support_compProj_le}),
+  connectivity of $C \sqcup \mathrm{supp}(\Pi(C))$ in
+  \leanid{Toric.Spacetime.cnotJoinGraph}
+  (\leanid{Toric.Spacetime.isConnectedFinset_compUnion}), and exact spatial
+  $Z$-stabilizer equivalence
+  $\mathrm{beforeChain}(s|_C, t_0) + \Pi(C) \in (\mathrm{toricCode}\,L)\,C_Z$
+  whenever $|C| < L$
+  (\leanid{Toric.Spacetime.beforeChain_add_compProj_mem_C_Z}).
+\item Instantiating \leanid{AFT.OneCNOT.isLocalStochasticSet_propagated}
+  proves unconditionally that for every local stochastic fault law of rate
+  $0 \le p \le (32 e^3 \cdot 14^3)^{-1}$, the effective projected error
+  \leanid{Toric.Spacetime.propagatedChain} (and union support
+  \leanid{Toric.Spacetime.propagatedSupp}) is local stochastic of rate
+  $4 e^3 \cdot 14^2 p = 784 e^3 p$
+  (\leanid{Toric.Spacetime.toricCNOT_propagatedSupp_isLocalStochastic},
+  \leanid{Toric.Spacetime.toricCNOT_propagatedChain_isLocalStochastic}), and
+  agrees modulo $(\mathrm{toricCode}\,L)\,C_Z$ with the exact physical
+  accumulated error copied across the CNOT outside a failure event of
+  probability at most
+  $(3 T L^2 / (10 e))(20 e \sqrt p)^L / (1 - 20 e \sqrt p)$
+  (\leanid{Toric.Spacetime.toricCNOT_accumulated_add_propagatedChain_mem_C_Z},
+  \leanid{Toric.Spacetime.toricCNOT_prob_not_equiv_stabilizer_le}, and the
+  concrete Edmonds' blossom assembly
+  \leanid{Toric.Spacetime.toricCNOT_blossom_localStochastic}).
+\end{itemize}
 
 \begin{thebibliography}{1}
 \bibitem{C25}

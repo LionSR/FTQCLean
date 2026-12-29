@@ -173,25 +173,24 @@ theorem flagEmbed_kron_orth {S T : Finset (Fin n)} (h : S ≠ T) :
   rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
     conjTranspose_flagEmbed_mul_of_ne h, zero_kronecker]
 
-/-- **The coherent information of the erasure channel splits over the erasure patterns.** For
-a state `τ` of `n` inputs and a reference `R`, the conditional entropy `S(R | B)` of the output
-of `E_p^{⊗n}` is the average over the erasure patterns `S` of the conditional entropy of the
-reference given the unerased inputs: the flags are orthogonal, so the entropy of the output is
-the entropy of the pattern plus the average entropy of the blocks, for `RB` and for `B` alike. -/
-theorem refCondEntropy_blockExt_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
+/-- Orthogonal erasure flags split conditional entropy for every
+distribution of patterns. Correlations between sites are allowed. -/
+theorem refCondEntropy_blockExt_flagged {w : Finset (Fin n) → ℝ}
+    (hw : ∀ S, 0 ≤ w S) {N : KrausFamily (Fin n → α) (Fin n → Option α)}
+    (hN : N.map = ∑ S : Finset (Fin n), (w S : ℂ) • (flaggedErasure (α := α) S).map)
     {τ : Matrix ((Fin n → α) × R) ((Fin n → α) × R) ℂ} (hτ : τ.PosSemidef) (htr : τ.trace = 1) :
-    refCondEntropy (blockExt ((erasureChannel α p).tensorPow n).map R τ) =
-      ∑ S : Finset (Fin n), erasureWeight p S *
+    refCondEntropy (blockExt N.map R τ) =
+      ∑ S : Finset (Fin n), w S *
         refCondEntropy (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ) := by
-  have hdec : blockExt ((erasureChannel α p).tensorPow n).map R τ =
-      ∑ S : Finset (Fin n), erasureWeight p S • ((flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) *
+  have hdec : blockExt N.map R τ =
+      ∑ S : Finset (Fin n), w S • ((flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) *
         blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ *
         (flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ))ᴴ) := by
-    rw [KrausFamily.tensorPow, map_pi_erasureChannel hp hp1, IndependentNoise.blockExt_sum_map]
+    rw [hN, IndependentNoise.blockExt_sum_map]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
     rw [IndependentNoise.blockExt_smul_map, blockExt_flaggedErasure, Complex.coe_smul]
-  have hdecR : ptrR (blockExt ((erasureChannel α p).tensorPow n).map R τ) =
-      ∑ S : Finset (Fin n), erasureWeight p S • (flagEmbed (α := α) S *
+  have hdecR : ptrR (blockExt N.map R τ) =
+      ∑ S : Finset (Fin n), w S • (flagEmbed (α := α) S *
         ptrR (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ) *
         (flagEmbed (α := α) S)ᴴ) := by
     rw [hdec, ptrR_sum]
@@ -203,7 +202,6 @@ theorem refCondEntropy_blockExt_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p
   have htrS : ∀ S : Finset (Fin n),
       (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ).trace = 1 :=
     fun S ↦ by rw [trace_blockExt_of_isTP (KrausFamily.isTP_traceOut S), htr]
-  have hw : ∀ S : Finset (Fin n), 0 ≤ erasureWeight p S := erasureWeight_nonneg hp hp1
   rw [refCondEntropy, hdecR, hdec,
     traceEntropy_sum_isometry_conj (c := fun S : Finset (Fin n) ↦ ({i // i ∉ S} → α) × R)
       (fun S ↦ flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) flagEmbed_kron_isometry
@@ -217,6 +215,19 @@ theorem refCondEntropy_blockExt_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [refCondEntropy]
   ring
+
+/-- **The coherent information of the erasure channel splits over the erasure patterns.** For
+a state `τ` of `n` inputs and a reference `R`, the conditional entropy `S(R | B)` of the output
+of `E_p^{⊗n}` is the average over the erasure patterns `S` of the conditional entropy of the
+reference given the unerased inputs: the flags are orthogonal, so the entropy of the output is
+the entropy of the pattern plus the average entropy of the blocks, for `RB` and for `B` alike. -/
+theorem refCondEntropy_blockExt_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
+    {τ : Matrix ((Fin n → α) × R) ((Fin n → α) × R) ℂ} (hτ : τ.PosSemidef) (htr : τ.trace = 1) :
+    refCondEntropy (blockExt ((erasureChannel α p).tensorPow n).map R τ) =
+      ∑ S : Finset (Fin n), erasureWeight p S *
+        refCondEntropy (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ) :=
+  refCondEntropy_blockExt_flagged (erasureWeight_nonneg hp hp1)
+    (map_pi_erasureChannel hp hp1) hτ htr
 
 end Flags
 
@@ -749,6 +760,28 @@ section Converse
 
 variable {n M : ℕ} {α : Type} [Fintype α] [DecidableEq α]
 
+/-- Average coherent information for a maximally entangled reference
+and an arbitrary flag law. -/
+theorem neg_refCondEntropy_flagged_eq [NeZero M] {w : Finset (Fin n) → ℝ}
+    (hw : ∀ S, 0 ≤ w S) {N : KrausFamily (Fin n → α) (Fin n → Option α)}
+    (hN : N.map = ∑ S : Finset (Fin n), (w S : ℂ) • (flaggedErasure (α := α) S).map)
+    {enc : KrausFamily (Fin M) (Fin n → α)} (henc : enc.IsTP) :
+    -refCondEntropy (blockExt N.map (Fin M)
+        (blockExt enc.map (Fin M) (maxEntState (Fin M)))) =
+      ∑ S, w S * erasureCoherent (codeVector enc) S := by
+  have hτ : (blockExt enc.map (Fin M) (maxEntState (Fin M))).PosSemidef := by
+    refine IndependentNoise.posSemidef_blockExt _ ?_
+    rw [maxEntState]
+    exact posSemidef_self_mul_conjTranspose _
+  have htr : (blockExt enc.map (Fin M) (maxEntState (Fin M))).trace = 1 := by
+    rw [trace_blockExt_of_isTP henc, trace_maxEntState_fin]
+  rw [refCondEntropy_blockExt_flagged hw hN hτ htr]
+  have h : ∀ S : Finset (Fin n), refCondEntropy
+      (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map (Fin M)
+        (blockExt enc.map (Fin M) (maxEntState (Fin M)))) = -erasureCoherent (codeVector enc) S :=
+    fun S ↦ refCondEntropy_erasedState enc S
+  simp_rw [h, mul_neg, Finset.sum_neg_distrib, neg_neg]
+
 /-- **The coherent information of `n` uses of the erasure channel is at most
 `(1 - 2p) n log d`**, for `p ≤ 1/2`, when the input is an encoded half of a maximally entangled
 state. -/
@@ -757,18 +790,9 @@ theorem neg_refCondEntropy_erasureChannel_le [NeZero M] {p : ℝ} (hp : 0 ≤ p)
     -refCondEntropy (blockExt ((erasureChannel α p).tensorPow n).map (Fin M)
         (blockExt enc.map (Fin M) (maxEntState (Fin M)))) ≤
       (1 - 2 * p) * n * Real.log (Fintype.card α) := by
-  have hτ : (blockExt enc.map (Fin M) (maxEntState (Fin M))).PosSemidef := by
-    refine IndependentNoise.posSemidef_blockExt _ ?_
-    rw [maxEntState]
-    exact posSemidef_self_mul_conjTranspose _
-  have htr : (blockExt enc.map (Fin M) (maxEntState (Fin M))).trace = 1 := by
-    rw [trace_blockExt_of_isTP henc, trace_maxEntState_fin]
-  rw [refCondEntropy_blockExt_erasureChannel hp (by linarith) hτ htr]
-  have h : ∀ S : Finset (Fin n), refCondEntropy
-      (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map (Fin M)
-        (blockExt enc.map (Fin M) (maxEntState (Fin M)))) = -erasureCoherent (codeVector enc) S :=
-    fun S ↦ refCondEntropy_erasedState enc S
-  simp_rw [h, mul_neg, Finset.sum_neg_distrib, neg_neg]
+  have hp1 : p ≤ 1 := by linarith
+  rw [neg_refCondEntropy_flagged_eq (erasureWeight_nonneg hp hp1)
+    (N := (erasureChannel α p).tensorPow n) (map_pi_erasureChannel hp hp1) henc]
   have hpair := sum_erasureWeight_mul_le_of_pairing hp hp2 (erasureCoherent (codeVector enc))
     (L := Real.log (Fintype.card α)) fun H E hEH ↦ erasureCoherent_add_le
       (norm_codeVector enc henc) hEH
@@ -785,27 +809,27 @@ theorem CapacityCode.log_le_erasureChannel [Nonempty α] [NeZero M] {p : ℝ} (h
   have h2 := neg_refCondEntropy_erasureChannel_le hp hp2 C.isTP_enc
   linarith
 
-/-- **From one-code bounds to a rate bound.** Suppose that for every `ε > 0` and all large `n`
+/-- **One-code bounds on a subsequence.** For every `ε > 0` and arbitrarily large `n`
 there are a dimension `M` with `log₂ M / n ≥ R - ε` and a fidelity `F ≥ 1 - ε` such that
 `(1 - 2 √(1 - F)) log M ≤ n L + 3` whenever `M ≥ 1`, for a constant `L ≥ 0`. Then
 `R ≤ L / log 2`. -/
-theorem le_div_log_two_of_code_bound {L R : ℝ} (hL : 0 ≤ L)
-    (hR : ∀ ε > 0, ∃ n₀ : ℕ, ∀ n ≥ n₀, ∃ M : ℕ, R - ε ≤ Real.logb 2 M / n ∧
+theorem le_div_log_two_of_frequent_code_bound {L R : ℝ} (hL : 0 ≤ L)
+    (hR : ∀ ε > 0, ∃ᶠ n : ℕ in Filter.atTop, ∃ M : ℕ, R - ε ≤ Real.logb 2 M / n ∧
       ∃ F : ℝ, 1 - ε ≤ F ∧ (0 < M → (1 - 2 * √(1 - F)) * Real.log M ≤ n * L + 3)) :
     R ≤ L / Real.log 2 := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   -- first `n → ∞` for a fixed `ε`
   have key : ∀ ε, 0 < ε → ε ≤ 1 / 4 → (1 - 2 * √ε) * (R - ε) * Real.log 2 ≤ L := by
     intro ε hε hε4
-    obtain ⟨n₀, hn₀⟩ := hR ε hε
     have hs : 0 ≤ 1 - 2 * √ε := by
       have : √ε ≤ 1 / 2 := Real.sqrt_le_iff.2 ⟨by norm_num, by linarith⟩
       linarith
     have hlim : Filter.Tendsto (fun n : ℕ => L + 3 / (n : ℝ)) Filter.atTop (nhds L) := by
       simpa using (tendsto_const_div_atTop_nhds_zero_nat (3 : ℝ)).const_add L
-    refine ge_of_tendsto hlim ((Filter.eventually_ge_atTop (n₀ + 1)).mono fun n hn => ?_)
-    obtain ⟨M, hrate, F, hF, hcode⟩ := hn₀ n (by omega)
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+    refine ge_of_tendsto_of_frequently hlim
+      (((hR ε hε).and_eventually (Filter.eventually_gt_atTop 0)).mono ?_)
+    rintro n ⟨⟨M, hrate, F, hF, hcode⟩, hn⟩
+    have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
     rcases Nat.eq_zero_or_pos M with rfl | hM
     · have hneg : R - ε ≤ 0 := by simpa using hrate
       exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hs hneg)
@@ -826,6 +850,17 @@ theorem le_div_log_two_of_code_bound {L R : ℝ} (hL : 0 ≤ L)
   rw [Real.sqrt_zero, mul_zero, sub_zero, sub_zero, one_mul] at hlim
   refine (le_div_iff₀ hlog2).2 (le_of_tendsto hlim ?_)
   filter_upwards [Ioc_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 4)] with ε h using key ε h.1 h.2
+
+/-- **From one-code bounds to a rate bound.** Suppose that for every `ε > 0` and all large `n`
+there are a dimension `M` with `log₂ M / n ≥ R - ε` and a fidelity `F ≥ 1 - ε` such that
+`(1 - 2 √(1 - F)) log M ≤ n L + 3` whenever `M ≥ 1`, for a constant `L ≥ 0`. Then
+`R ≤ L / log 2`. -/
+theorem le_div_log_two_of_code_bound {L R : ℝ} (hL : 0 ≤ L)
+    (hR : ∀ ε > 0, ∃ n₀ : ℕ, ∀ n ≥ n₀, ∃ M : ℕ, R - ε ≤ Real.logb 2 M / n ∧
+      ∃ F : ℝ, 1 - ε ≤ F ∧ (0 < M → (1 - 2 * √(1 - F)) * Real.log M ≤ n * L + 3)) :
+    R ≤ L / Real.log 2 := by
+  exact le_div_log_two_of_frequent_code_bound hL fun ε hε =>
+    (Filter.eventually_atTop.2 (hR ε hε)).frequently
 
 /-- **The converse for the erasure channel** (Bennett–DiVincenzo–Smolin 1997): for
 `0 ≤ p ≤ 1/2` every achievable rate of `E_p` on a `d`-dimensional system is at most

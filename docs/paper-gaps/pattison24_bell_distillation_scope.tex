@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The source}
 Reference~\cite{B24} distils Bell pairs by a concatenation of error-detecting
@@ -19,10 +19,12 @@ and an attempt is retried until no error is detected (Definition
 \texttt{defn:ed-distillation}). Theorem \texttt{thm:constant-overhead} states
 three properties: the level-$\ell$ error rate decays doubly exponentially
 (property 1), the expected yield is at least $1/3$ (property 2), and the
-memory grows as $\ell\,4^\ell(\ell!)^2$ (property 3). Appendix
-\emph{BDSW-2EPP} analyses the two-to-one recurrence protocol, and Appendix
-\emph{Miscellaneous Bounds} collects elementary inequalities. Module:
-\texttt{FTQCLean/FT/ConcatenatedBellDistillation.lean}.
+memory grows as $\ell\,4^\ell(\ell!)^2$ (property 3). Appendix~A develops
+stochastic-dominance bounds for independent product distributions and retry
+trees, Appendix \emph{BDSW-2EPP} analyses the two-to-one recurrence protocol,
+and Appendix \emph{Miscellaneous Bounds} collects elementary inequalities.
+Modules: \texttt{FTQCLean/FT/ConcatenatedBellDistillation.lean} and
+\texttt{FTQCLean/FT/BellDistillationProtocol.lean}.
 
 \section{Formalized}
 \begin{itemize}
@@ -34,25 +36,66 @@ memory grows as $\ell\,4^\ell(\ell!)^2$ (property 3). Appendix
   \leanid{BellDistillation.exp_sub_one_sub_le},
   \leanid{BellDistillation.error_recurrence},
   \leanid{BellDistillation.prod_rpow_le}).
-\item Proposition \texttt{prop:ed-distillation-error-rate}: for $n\ge 4$
-  independent errors of rate $p\le 1/(2n)$,
-  $\Pr(|E|\ge2)/\Pr(|E|=0)\le (np/(1-p))^2$
-  (\leanid{BellDistillation.probAtLeastTwo_eq},
-  \leanid{BellDistillation.probAtLeastTwo_div_le}).
+\item Appendix~A stochastic dominance on subset laws and $\mathbb N$-valued
+  retry counts (\texttt{BellDistillationProtocol.lean}): subset stochastic
+  dominance for product Bernoulli error supports
+  (\leanid{BellDistillation.prodBern_stochDom_of_le},
+  \leanid{BellDistillation.sum_pauliProdDist_errorSupp}), and
+  $\mathbb N$-valued stochastic dominance \leanid{BellDistillation.StochDomNat}
+  preserving monotone expectations
+  (\leanid{BellDistillation.StochDomNat.tsum_mul_le},
+  \leanid{BellDistillation.StochDomNat.expectation_le}), geometric attempt
+  counts (\leanid{BellDistillation.attemptProb_stochDomNat}), discrete
+  convolutions, iterated convolutions and compound random sums
+  (\leanid{BellDistillation.StochDomNat.conv},
+  \leanid{BellDistillation.StochDomNat.iterConv_dom},
+  \leanid{BellDistillation.iterConv_stochDomNat_mono},
+  \leanid{BellDistillation.StochDomNat.compound}).
+\item The quantum $[[2m, 2m-2, 2]]$ iceberg Bell-pair distillation protocol
+  (Definition \texttt{defn:ed-distillation},
+  \texttt{BellDistillationProtocol.lean}): the stabilizer generators
+  $X^{\otimes 2m}$ and $Z^{\otimes 2m}$
+  (\leanid{BellDistillation.edGenerators_isGeneratedBy}), exact syndrome and
+  distance-$2$ error detection
+  (\leanid{BellDistillation.sympSyndrome_edGenerators_eq_zero_iff},
+  \leanid{BellDistillation.sympSyndrome_edGenerators_ne_zero_of_card_eq_one}),
+  the explicit bilateral CNOT unencoding unitary on Pauli-diagonal Bell-pair
+  density matrices (\leanid{BellDistillation.unencodeMat_mem_unitaryGroup},
+  \leanid{BellDistillation.exists_unencodeMat_conj_herm},
+  \leanid{BellDistillation.unencodeMat_kronecker_bellDiag},
+  \leanid{BellDistillation.unencode_edPostSelState}), the characterization of
+  logical-error-free syndrome-zero errors
+  (\leanid{BellDistillation.mem_iceberg_hat_iff},
+  \leanid{BellDistillation.edOutMass_zero_eq_sum_mem_hat}), and the
+  single-round conditional error and overhead bounds
+  (\leanid{BellDistillation.edCondErrProb_le},
+  \leanid{BellDistillation.one_sub_edPairOutDist_zero_le},
+  \leanid{BellDistillation.ed_round_bounds_of_prod}, alongside the
+  combinatorial forms \leanid{BellDistillation.probAtLeastTwo_eq},
+  \leanid{BellDistillation.probAtLeastTwo_div_le}, and
+  \leanid{BellDistillation.ed_overhead_le}).
 \item The mean of the attempt count, $1/(1-p_{\mathrm{fail}})$, and its tail
   $p_{\mathrm{fail}}^{m-1}$ (\leanid{BellDistillation.expectedAttempts_eq},
-  \leanid{BellDistillation.attemptTail_eq}); Proposition
-  \texttt{prop:ed-overhead} (\leanid{BellDistillation.ed_overhead_le}).
+  \leanid{BellDistillation.attemptTail_eq}).
 \item The sixteen-event table of the two-to-one protocol and the output
   Pauli channel (\leanid{BellDistillation.TwoEPP.acceptProb_eq},
   \leanid{BellDistillation.TwoEPP.outWeight_eq}).
-\item Property 1, $p_\ell\le (544p)^{2^\ell}/34$, under the per-level bound as
-  hypothesis (\leanid{BellDistillation.levelError_le}), Property 2, expected
+\item Unconditional Theorem \texttt{thm:constant-overhead} for the recursive
+  quantum interleaved Bell-diagonal protocol
+  (\leanid{BellDistillation.concatDist}, discharging the per-level recurrence
+  hypothesis of \leanid{BellDistillation.levelError_le}): Property~1, doubly
+  exponential decay $p_\ell \le (544p_0)^{2^\ell}/34$ both per output pair
+  (\leanid{BellDistillation.concat_levelError_le}) and for the entire
+  $(4(\ell+1)^2-2)$-pair output block
+  (\leanid{BellDistillation.concat_blockErr_le}); Property~2, expected
   overhead at most $3$ and expected yield at least $1/3$ uniformly in $\ell$
-  (\leanid{BellDistillation.prod_codeRateOverhead_le},
-  \leanid{BellDistillation.overhead_le_three},
-  \leanid{BellDistillation.yield_ge_one_third}), and Property 3
-  (\leanid{BellDistillation.memory_le}).
+  (\leanid{BellDistillation.concat_overhead_le_three},
+  \leanid{BellDistillation.concat_yield_ge_one_third}, plus per-level retry
+  stochastic dominance \leanid{BellDistillation.concat_retry_stochDom},
+  building on \leanid{BellDistillation.prod_codeRateOverhead_le},
+  \leanid{BellDistillation.overhead_le_three} and
+  \leanid{BellDistillation.yield_ge_one_third}); and Property~3, memory
+  growth (\leanid{BellDistillation.memory_le}).
 \end{itemize}
 
 \section{Corrected (false-source): the tail of the attempt count}
@@ -78,24 +121,16 @@ ordering $p_Z\le p_X$, $p_Z\le p_Y$
 compares the two rates through an inequality in the wrong direction; the
 formal proof derives the decrease from $p_Z < \varepsilon$ instead.
 
-\section{Scope restriction: the protocol level}
-The quantum protocol is not modelled. Its probabilistic content enters as
-follows: in Proposition \texttt{prop:ed-distillation-error-rate} the rows are
-independent and an undetected error needs at least two faulty rows, as in the
-source's proof; in property 1 the per-level bound
-$p_\ell\le\Pr(|E|\ge2)/\Pr(|E|=0)$ is a hypothesis of
-\leanid{BellDistillation.levelError_le}, the source obtaining it by applying
-Proposition \texttt{prop:ed-distillation-error-rate} at every level.
-
-\section{Not formalized}
-\begin{itemize}
-\item The stochastic-dominance lemmas of Appendix~A, which reduce correlated
-  errors of the physical protocol to the independent model above.
-\end{itemize}
-
-\section{Elimination}
-Model the distillation round as a map on Pauli-diagonal Bell-pair states and
-derive the per-level bound and stochastic-dominance reduction from it.
+\section{Resolution}
+The quantum protocol, Appendix~A stochastic-dominance closure, and all three
+properties of Theorem \texttt{thm:constant-overhead} are now formalized in
+\texttt{FTQCLean/FT/BellDistillationProtocol.lean} with ideal local Clifford
+gates and Pauli-diagonal Bell-pair inputs (matching the standard entanglement
+distillation model of~\cite{B24}, with level-$\ell$ inputs drawn from
+independent interleaved level-$(\ell-1)$ blocks). The expected yield bound
+\leanid{BellDistillation.concat_yield_ge_one_third} bounds the reciprocal of
+the product of per-level expected overheads; the full multi-level joint
+stopping-time process and noisy local gates are not modelled.
 
 \begin{thebibliography}{1}
 \bibitem{B24}
