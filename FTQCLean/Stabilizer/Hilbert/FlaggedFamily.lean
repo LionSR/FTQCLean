@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.ErrorCopies
+import FTQCLean.Stabilizer.Hilbert.PeriodProtection
 import FTQCLean.Stabilizer.Hilbert.FlaggedErrors
 import FTQCLean.Codes.Quantum.SurfaceCodes
 
@@ -13,8 +14,8 @@ import FTQCLean.Codes.Quantum.SurfaceCodes
 Start with independent copies of a distance-`d` one-qubit code.
 The flags eliminate all protected pairs of the input at weight
 `2*e+q`. The error space at radius `e` protects exactly one qubit
-per original copy at weight `q`. This holds whenever `2*e+q < d`
-and there are more copies than errors. The explicit family uses
+per original copy at weight `q`. This holds whenever `2*e+q < d`,
+even for a single copy. The explicit family uses
 the rotated surface codes already in the library. Its additional
 checks are long.
 -/
@@ -46,7 +47,7 @@ structure ErrorSeparation (T R : StabCode ι) (e q g : ℕ) : Prop where
 /-- The separation holds for every choice of a one-qubit starting code. -/
 theorem exists_errorSeparation_of_code {S : StabCode ι} (hk : S.numLogical = 1)
     (hd : S.DistGE d) (hm : 2 * e + q < d) (he : 0 < e) (hq : 0 < q)
-    (hg : e < g) (hb : g ≤ e * b) :
+    (hb : g ≤ e * b) :
     ∃ T R : StabCode (Site (ι × Fin g) (Index (Fin e) (Fin b))),
       T.rank = R.rank + e * b ∧ T.ErrorSeparation R e q g := by
   let C := S.copies (Fin g)
@@ -54,13 +55,11 @@ theorem exists_errorSeparation_of_code {S : StabCode ι} (hk : S.numLogical = 1)
   have hd' : C.DistGE (2 * e + q + 1) := fun P hp hw =>
     hd.copies (Fin g) P hp (hw.trans_le hm)
   have hf : C.distanceQubits (2 * e + q) = g := distanceQubits_eq_iff.2 hd' |>.trans hc
-  have hs : C.errorSeed {P | P.weight ≤ e} = C :=
-    errorSeed_copies S (by simpa using hg)
   obtain ⟨T, R, hle, hr, hR, hT, heq, hp⟩ :=
     C.exists_equal_errorSpaces (μ := Fin e) (κ := Fin b) (by simpa [hc] using hb)
   refine ⟨T, R, by simpa using hr, hle, fun r h => heq r (by simpa using h), hT _ (by omega)
     (by rw [Fintype.card_fin]; omega), (hR _ (by omega)).trans hf, fun K => ?_⟩
-  rw [hp e q K (Fintype.card_fin _).le (by omega) hq, protects_errorSpace_iff_seed hq, hs, hf]
+  rw [hp e q K (Fintype.card_fin _).le (by omega) hq, hd'.protects_errorSpace_iff hq, hc]
 
 /-- The smallest odd integer strictly greater than `2*e+q`. -/
 def flagDistance (e q : ℕ) := 2 * (e + (q + 1) / 2) + 1
@@ -78,7 +77,7 @@ theorem card_flagRegister (e q g b : ℕ) :
 
 /-- **Arbitrarily large exact gaps at any fixed radius and local weight.**
 With `b = ⌈g/e⌉`, the length is of order `g * 2^(g/e)` for fixed `e,q`. -/
-theorem exists_errorSeparation (he : 0 < e) (hq : 0 < q) (hg : e < g) (hb : g ≤ e * b) :
+theorem exists_errorSeparation (he : 0 < e) (hq : 0 < q) (hb : g ≤ e * b) :
     ∃ T R : StabCode (FlagRegister e q g b),
       T.rank = R.rank + e * b ∧ T.ErrorSeparation R e q g := by
   let m := e + (q + 1) / 2
@@ -86,6 +85,6 @@ theorem exists_errorSeparation (he : 0 < e) (hq : 0 < q) (hg : e < g) (hb : g �
     rw [← le_distance_iff, rotatedSurfaceCode_distance]
     simp
   exact exists_errorSeparation_of_code (rotatedSurfaceCode_numLogical m) hd
-    (by unfold m; omega) he hq hg hb
+    (by unfold m; omega) he hq hb
 
 end StabCode

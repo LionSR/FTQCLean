@@ -22,14 +22,7 @@ open Symp Module
 
 namespace StabCode
 
-variable {ι : Type*} [Fintype ι] {S T : StabCode ι} {e m q t : ℕ}
-
-theorem shortNormalizer_anti (h : T.hat ≤ S.hat) (m : ℕ) :
-    S.shortNormalizer m ≤ T.shortNormalizer m := by
-  apply Submodule.span_mono
-  rintro _ ⟨P, hp, hw, rfl⟩
-  exact ⟨P, mem_normalizer_iff_toSymp.2
-    (dual_le_dual h (mem_normalizer_iff_toSymp.1 hp)), hw, rfl⟩
+variable {ι : Type*} [Fintype ι] {S T : StabCode ι} {e q t : ℕ}
 
 /-- Only stabilizer directions outside the enlarged short-error
 space can contribute a new protected pair. -/

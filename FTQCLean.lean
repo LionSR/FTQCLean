@@ -1357,6 +1357,7 @@ import FTQCLean.Stabilizer.Hilbert.ErrorProfile
 import FTQCLean.Stabilizer.Hilbert.FlaggedErrors
 import FTQCLean.Stabilizer.Hilbert.FlaggedFamily
 import FTQCLean.Stabilizer.Hilbert.ProtectionGain
+import FTQCLean.Stabilizer.Hilbert.PeriodProtection
 import FTQCLean.Stabilizer.Hilbert.BarrierBand
 import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
@@ -1379,6 +1380,7 @@ import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.ErrorPeriods
 import FTQCLean.Stabilizer.PeriodCovering
+import FTQCLean.Stabilizer.PeriodLift
 import FTQCLean.Stabilizer.PeriodBounds
 import FTQCLean.Stabilizer.PeriodVolume
 import FTQCLean.Stabilizer.PeriodPacking
@@ -1402,6 +1404,8 @@ import FTQCLean.Symplectic.SyndromeFlags
 import FTQCLean.Symplectic.FlagCover
 import FTQCLean.Symplectic.FlagKernel
 import FTQCLean.Symplectic.InformationSites
+import FTQCLean.Symplectic.DisjointLifts
+import FTQCLean.Symplectic.PairingRank
 import FTQCLean.Symplectic.PauliVolume
 import FTQCLean.Symplectic.Distance
 import FTQCLean.Codes.Quantum.Distillation

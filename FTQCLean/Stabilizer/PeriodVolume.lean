@@ -82,11 +82,8 @@ theorem exists_distinguishable_sites (S : StabCode ι) (hm : 2 * e ≤ m) :
     rw [weight_neg]
     omega
   rw [← Submodule.mem_bot (R := F2), ← hd, protectedPaulis, dual_dual]
-  refine ⟨le_sup_right (b := S.shortNormalizer m) ?_,
+  exact ⟨le_sup_right (b := S.shortNormalizer m) (mem_shortNormalizer hn hw),
     (supported (A : Set ι) : Submodule F2 (Symp ι F2)).sub_mem hp hq⟩
-  obtain ⟨P, he⟩ := GenPauli.toSymp_surjective (φ := F2.toPhase) (p - q)
-  exact Submodule.subset_span ⟨P, mem_normalizer_iff_toSymp.2 (he.symm ▸ hn),
-    by rwa [GenPauli.weight_def, he], he⟩
 
 /-- **Period and protection tradeoff.** The volume factor is the
 full quaternary ball on the protected number of qubits. -/

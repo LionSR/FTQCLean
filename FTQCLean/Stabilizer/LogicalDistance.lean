@@ -23,6 +23,18 @@ namespace StabCode
 variable {ι κ : Type*} [Fintype ι] {S : StabCode ι} {G : κ → Pauli ι}
     {A : Finset (κ → F2)} {m q r b δ : ℕ}
 
+theorem shortNormalizer_anti {T : StabCode ι} (h : T.hat ≤ S.hat) (m : ℕ) :
+    S.shortNormalizer m ≤ T.shortNormalizer m := by
+  apply Submodule.span_mono
+  rintro _ ⟨P, hp, hw, rfl⟩
+  exact ⟨P, mem_normalizer_iff_toSymp.2
+    (dual_le_dual h (mem_normalizer_iff_toSymp.1 hp)), hw, rfl⟩
+
+theorem mem_shortNormalizer {u : Symp ι F2} (hu : u ∈ dual S.hat) (hw : weight u ≤ m) :
+    u ∈ S.shortNormalizer m := by
+  obtain ⟨P, rfl⟩ := GenPauli.toSymp_surjective (φ := F2.toPhase) u
+  exact Submodule.subset_span ⟨P, mem_normalizer_iff_toSymp.2 hu, hw, rfl⟩
+
 theorem shortNormalizer_le_dual (S : StabCode ι) (m : ℕ) :
     S.shortNormalizer m ≤ dual S.hat := by
   rw [shortNormalizer, Submodule.span_le]
