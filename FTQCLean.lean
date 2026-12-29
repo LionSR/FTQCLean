@@ -978,6 +978,8 @@ import FTQCLean.FT.Erasure.LineSample
 import FTQCLean.FT.Erasure.LineSparse
 import FTQCLean.FT.Erasure.LineCells
 import FTQCLean.FT.Erasure.LineRobustness
+import FTQCLean.FT.Erasure.LineLift
+import FTQCLean.FT.Erasure.LineUniform
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
