@@ -7,6 +7,8 @@ import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
+import FTQCLean.Machine.Transport.InstrumentExtraction
+import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.WireVolume
@@ -293,5 +295,30 @@ example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
   rw [exp_neg, ← mul_one (exp _)⁻¹, ← div_eq_inv_mul, le_div_iff₀ (exp_pos _),
     mul_comm]
   exact hh
+
+open InstrumentTree
+open scoped Matrix.Norms.Frobenius
+
+-- After a move a private measurement outcome and the flags control
+-- whether to fire a pulse. The early mass must count exactly the
+-- histories on which no pulse is fired, regardless of the reference.
+example {I : Type} [Fintype I] (κ : SiteLaw A)
+    (M : (A → F2) → KrausFamily (A → F2) (A → F2))
+    (fire : ∀ j, (M j).Index → Bool) (X : Matrix (A → F2) I ℂ) :
+    let f : Bool → Fin 2 ↪ A := fun b => if b then right else left
+    let p : InstrumentTree A Bool := .act (.move finish 7) M fun j i =>
+      if fire j i then .act pulse M (fun _ _ => .stop true) else .stop false
+    byPulse κ params f (fun y => ‖y.amplitude‖ ^ 2) 0 p start X =
+      (∑ j, κ.masks start (.move finish 7) j *
+        ∑ i, if fire j i then 0 else ‖(M j).op i * X‖ ^ 2) / ‖X‖ ^ 2 := by
+  intro f p
+  unfold byPulse p
+  rw [record, integrate]
+  refine congrArg (· / ‖X‖ ^ 2) (sum_congr rfl fun j _ => ?_)
+  refine congrArg (_ * ·) (sum_congr rfl fun i _ => ?_)
+  cases h : fire j i
+  · simp only [Bool.false_eq_true, ↓reduceIte, record, integrate, early]
+    exact (outsideReadout_tp (f false)).sum_frobenius_sq_mul _
+  simp [record, integrate, early, pulse, pulsing]
 
 end RydbergTransportRegression

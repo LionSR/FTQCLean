@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Analysis.Complex.ExponentialBounds
 import FTQCLean.Stabilizer.Hilbert.CutRepair
 import FTQCLean.Stabilizer.LogicalBarrier
 
@@ -91,6 +92,63 @@ theorem energy [Fintype I] [DecidableEq I] (hG : C.IsGeneratedBy G)
   dsimp only [projectionScore]
   rw [exp_natCast_mul, ← mul_div_assoc, ← sum_syndromeMass_eq hG.isHermitian]
   exact normalize (by positivity) h
+
+/-- Any list of at most `b` syndromes pays at most `b` in the
+undiscounted bound. The test is one coherent projection. -/
+theorem list [Finite I] (hG : C.IsGeneratedBy G) (z : (δ → F2) → ℂ)
+    (L : Finset (I → F2)) {b : ℕ} (hb : 0 < b) (hl : L.card ≤ b) :
+    RankScore C z (log 2) ((b : ℝ)⁻¹ * projectionScore (syndromeBand G L) z) := by
+  classical
+  refine ⟨by unfold projectionScore; positivity, fun D => ?_⟩
+  let φ : EuclideanSpace ℂ (δ → F2) := WithLp.toLp 2 z
+  obtain ⟨J, _, hJ⟩ := hG.exists_syndromeMass_cut_bound D
+  have h := hJ φ L
+  rw [sum_syndromeMass_eq hG.isHermitian] at h
+  rw [exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2)]
+  dsimp only [projectionScore]
+  rw [← mul_div_assoc]
+  refine normalize (by positivity) ?_
+  rw [mul_left_comm, inv_mul_le_iff₀ (by positivity)]
+  exact h.trans (mul_le_mul_of_nonneg_right
+    (Nat.cast_le.mpr (card_image_le.trans hl)) (by positivity))
+
+/-- The global four-letter ball is useful even for dense checks.
+It preserves the full extraction exponent. -/
+theorem volume (hG : C.IsGeneratedBy G) (z : (δ → F2) → ℂ) (a : ℕ) :
+    RankScore C z (log 2) ((hammingBallCard 4 (Fintype.card δ) a : ℝ)⁻¹ *
+      projectionScore (C.errorSpace a) z) := by
+  classical
+  obtain ⟨J, hJ⟩ := hG.exists_basis_subset
+  let M (j : J) := G j
+  have hm : C.IsGeneratedBy M := hJ.isGeneratedBy
+  rw [hm.errorSpace_eq_band]
+  refine list hm _ _ (hammingBallCard_pos ..) ?_
+  exact (card_errorSyndromes_le_of_weight (G := M)
+    (fun i => card_le_univ (M i).support) a).trans
+      (hammingBallCard_mono_length _ _ (min_le_left ..))
+
+/-- A uniform price per physical error. Only the weight enters it. -/
+theorem sparse (hG : C.IsGeneratedBy G) (hw : ∀ i, (G i).support.card ≤ w) (hw' : 0 < w)
+    (z : (δ → F2) → ℂ) (a : ℕ) :
+    RankScore C z (log 2 / 2) (((24 * (w : ℝ)) ^ a)⁻¹ * projectionScore (C.errorSpace a) z) := by
+  rw [← inv_pow]
+  have ht : 1 ≤ (24 : ℝ) * w := by
+    have : (1 : ℝ) ≤ w := by exact_mod_cast hw'
+    linarith
+  apply repair hG hw z a (by positivity) (inv_le_one_of_one_le₀ ht)
+  have he : (6 : ℝ) * w * (24 * (w : ℝ))⁻¹ = 1 / 4 := by field_simp; ring
+  rw [he]
+  linarith [log_two_gt_d9]
+
+/-- A uniform price per wrong check, independent of the number or
+weight of the checks. -/
+theorem checks [Fintype I] [DecidableEq I] (hG : C.IsGeneratedBy G)
+    (z : (δ → F2) → ℂ) (s : I → F2) (a : ℕ) :
+    RankScore C z (log 2 / 2) (((8 : ℝ) ^ a)⁻¹ *
+      projectionScore (syndromeBand G (energyWindow s a)) z) := by
+  rw [← inv_pow]
+  have hl := log_two_gt_d9
+  exact energy hG z s a (by norm_num) (by linarith) (by linarith)
 
 end RankScore
 

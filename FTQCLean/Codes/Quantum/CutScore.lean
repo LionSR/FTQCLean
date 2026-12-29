@@ -19,7 +19,8 @@ energies, independent of the number of branches.
 open Matrix Finset Pauli ManyBody
 open scoped Matrix.Norms.Frobenius
 
-private theorem norm_sq_cols {I : Type} [Fintype I] (X : Matrix I I ℂ) :
+/-- The squared Frobenius norm resolved in the reference basis. -/
+theorem Matrix.frobenius_sq_cols {I J : Type} [Fintype I] [Fintype J] (X : Matrix I J ℂ) :
     ‖X‖ ^ 2 = ∑ j, ‖(WithLp.toLp 2 (X.col j) : EuclideanSpace ℂ I)‖ ^ 2 := by
   rw [Matrix.frobenius_norm_def, ← Real.sqrt_eq_rpow, Real.sq_sqrt (by positivity), sum_comm]
   simp only [EuclideanSpace.norm_sq_eq, Matrix.col_apply, Real.rpow_two]
@@ -53,12 +54,22 @@ theorem IsGeneratedBy.frameLine_le (hM : C.IsGeneratedBy M) (A : Finset ι)
     exact fun b => toMatrix_mulVec_mem_syndromeSpace F
       ((syndromeSpace M s).projMatrix_mulVec_mem _) b
   refine (mul_le_mul_of_nonneg_left (lineWeight_le_proj _ P X hfix) (by positivity)).trans ?_
-  rw [norm_sq_cols, mul_sum]
+  rw [frobenius_sq_cols, mul_sum]
   refine sum_le_sum fun j _ => ?_
   rw [Matrix.col_mul_eq_mulVec_col]
   have hh := hJ.mul_syndromeMass_le_cutRank A (WithLp.toLp 2 (X.col j)) t
   rw [syndromeMass_eq] at hh
   exact hh
+
+/-- Uniform charge for all columns of one refined Kraus operator.
+No trace-preservation condition on the branch is required. -/
+theorem IsGeneratedBy.frameLine_cut_bound (hM : C.IsGeneratedBy M) (A : Finset ι)
+    (s : B → F2) (F : Pauli ι) (X : D) {m : ℕ}
+    (hc : ∀ x, cutRank (X := fun _ => F2) A (X.col x) ≤ 2 ^ m) :
+    2 ^ C.cutEbits A * lineWeight (frameLine M s F) X ≤ 2 ^ m * ‖X‖ ^ 2 := by
+  refine (hM.frameLine_le A s F X).trans ?_
+  rw [frobenius_sq_cols, mul_sum]
+  exact sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (by exact_mod_cast hc j) (sq_nonneg _)
 
 end StabCode
 
@@ -72,7 +83,4 @@ theorem KrausFamily.IsTP.cut_score {ι B : Type} [Fintype ι] [DecidableEq ι]
     2 ^ C.cutEbits A * K.frameScore M s F ≤ 2 ^ m := by
   rw [K.frameScore_eq, KrausFamily.instrumentScore, ← mul_div_assoc,
     div_le_iff₀ (by positivity), ← hK.sum_sq_norm, mul_sum, mul_sum]
-  refine sum_le_sum fun i _ => (hM.frameLine_le A (s i) (F i) (K.op i)).trans ?_
-  rw [norm_sq_cols, mul_sum]
-  exact sum_le_sum fun j _ => mul_le_mul_of_nonneg_right
-    (by exact_mod_cast hc i j) (sq_nonneg _)
+  exact sum_le_sum fun i _ => hM.frameLine_cut_bound A (s i) (F i) (K.op i) (hc i)
