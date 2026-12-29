@@ -130,7 +130,30 @@ theorem pairwiseDisjoint_block (f : ι → β) (I : Finset β) :
   intro i _ j _ hij
   exact Finset.disjoint_left.2 fun _ hi hj => hij ((mem_block.1 hi).symm.trans (mem_block.1 hj))
 
-variable [Fintype β] [DecidableEq ι] {S : StabCode ι} {G : κ → Pauli ι}
+variable {S : StabCode ι} {G : κ → Pauli ι}
+
+private theorem IsGeneratedBy.exists_subfamily (hG : S.IsGeneratedBy G) (J : Finset κ) :
+    ∃ T : StabCode ι, T ≤ S ∧ T.IsGeneratedBy (fun j : ↥J => G j) := by
+  let M : ↥J → Pauli ι := fun j => G j
+  have hs : Subgroup.closure (Set.range M) ≤ S.toSubgroup := by
+    rw [Subgroup.closure_le]
+    rintro _ ⟨j, rfl⟩
+    exact hG.mem j
+  exact ⟨ofChecks M (fun h => S.neg_one_notMem (hs h)), hs, rfl⟩
+
+/-- Select a basis among the supplied checks, preserving the original
+supports. Even an infinite generating family admits such a finite subfamily. -/
+theorem IsGeneratedBy.exists_basis_subset (hG : S.IsGeneratedBy G) :
+    ∃ J : Finset κ, S.IsBasis (fun j : ↥J => G j) := by
+  obtain ⟨J, hj, _, hfill⟩ := complete_from_checks _ _ ⊥ hG.hat_eq bot_le
+  obtain ⟨T, hs, hT⟩ := hG.exists_subfamily J
+  have he : T = S := eq_of_le_of_hat_le hs (hfill _ bot_le fun j hj' =>
+    toSymp_mem_hat (hT.mem ⟨j, hj'⟩))
+  subst T
+  refine ⟨J, hT.isBasis_of_card_eq (le_antisymm ?_ hT.rank_le_card)⟩
+  simpa [rank] using hj
+
+variable [Fintype β] [DecidableEq ι]
 
 theorem numLogical_le_sum_block_cutEbits (S : StabCode ι) (f : ι → β)
     (hc : ∀ i, S.IsCorrectable (block f i : Set ι)) :
@@ -178,13 +201,7 @@ theorem IsGeneratedBy.exists_cut_basis (hG : S.IsGeneratedBy G) (A : Finset ι) 
     ∃ (J : Finset κ) (T : StabCode ι), J.card = 2 * S.cutEbits A ∧
       T.IsBasis (fun j : ↥J => G j) ∧ T.cutEbits A = S.cutEbits A := by
   obtain ⟨J, hj, _, hfill⟩ := choose_cut_checks hG A
-  let M : ↥J → Pauli ι := fun j => G j
-  have hs : Subgroup.closure (Set.range M) ≤ S.toSubgroup := by
-    rw [Subgroup.closure_le]
-    rintro _ ⟨j, rfl⟩
-    exact hG.mem j
-  let T := ofChecks M (fun h => S.neg_one_notMem (hs h))
-  have hT : T.IsGeneratedBy M := rfl
+  obtain ⟨T, hs, hT⟩ := hG.exists_subfamily J
   have hspan : T.cutSpace A ⊔ radical (S.cutSpace A) = S.cutSpace A := by
     refine le_antisymm (sup_le (Submodule.map_mono (hat_mono (show T ≤ S from hs)))
       (radical_le _)) (hfill _ le_sup_right ?_)

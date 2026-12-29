@@ -28,6 +28,24 @@ noncomputable def Pauli.syndromeBallMass [Fintype κ] [DecidableEq κ] (G : κ �
     (φ : EuclideanSpace ℂ (ι → F2)) (z : κ → F2) (b : ℕ) : ℝ :=
   ∑ s : κ → F2 with hammingDist z s ≤ b, syndromeMass G φ s
 
+/-- Restricting an accepted list to a subfamily cannot increase the error
+count. Use the ball volume of the smaller alphabet product. -/
+theorem card_image_restrict_hammingBall_le {X : Type*} [Fintype X] [DecidableEq X]
+    [Fintype κ] [DecidableEq κ] (J : Finset κ) (z : κ → X) (b : ℕ) :
+    ((univ.filter fun s : κ → X => hammingDist z s ≤ b).image fun s => fun j : ↥J => s j).card ≤
+      hammingBallCard (Fintype.card X) J.card b := by
+  let L := univ.filter fun s : κ → X => hammingDist z s ≤ b
+  let r (s : κ → X) (j : ↥J) := s j
+  have hs : L.image r ⊆ univ.filter fun t => hammingDist (r z) t ≤ b := by
+    intro t ht
+    obtain ⟨s, hs, rfl⟩ := mem_image.1 ht
+    refine mem_filter.2 ⟨mem_univ _, le_trans ?_ (mem_filter.1 hs).2⟩
+    exact card_le_card_of_injOn Subtype.val
+      (fun _ hi => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hi).2⟩) Subtype.val_injective.injOn
+  have hc := card_le_card hs
+  rw [card_hammingDist_le, Fintype.card_coe] at hc
+  exact hc
+
 namespace StabCode
 
 variable {S : StabCode ι} {G : κ → Pauli ι}
@@ -78,19 +96,9 @@ theorem IsGeneratedBy.mul_syndromeBallMass_le [Fintype κ] [DecidableEq κ]
       (hammingBallCard 2 (2 * S.cutEbits A) b : ℝ) *
         (cutRank (X := fun _ => F2) A φ * ‖φ‖ ^ 2) := by
   obtain ⟨J, hJ, h⟩ := hG.exists_syndromeMass_cut_bound A
-  let L := univ.filter fun s : κ → F2 => hammingDist z s ≤ b
-  let r (s : κ → F2) (j : ↥J) := s j
-  have hs : L.image r ⊆ univ.filter fun t => hammingDist (r z) t ≤ b := by
-    intro t ht
-    obtain ⟨s, hs, rfl⟩ := mem_image.1 ht
-    refine mem_filter.2 ⟨mem_univ _, le_trans ?_ (mem_filter.1 hs).2⟩
-    exact card_le_card_of_injOn Subtype.val
-      (fun _ hi => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hi).2⟩) Subtype.val_injective.injOn
-  have hc := card_le_card hs
-  rw [card_hammingDist_le, Fintype.card_coe, hJ, ZMod.card] at hc
-  exact (h φ L).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (by positivity))
-
-
+  have hc := card_image_restrict_hammingBall_le J z b
+  rw [hJ, ZMod.card] at hc
+  exact (h φ _).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (by positivity))
 
 /-- A generating-function form of the tail estimate. Taking `x = 0` at
 radius zero gives the sharp code test. Taking `x > 0` trades part of the

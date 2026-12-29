@@ -1267,6 +1267,7 @@ import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
+import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding
