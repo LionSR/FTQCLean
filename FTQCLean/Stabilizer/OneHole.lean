@@ -43,7 +43,7 @@ theorem support_cycleBits (v : Symp ι F2) : (cycleBits v).support = v.support :
 variable [DecidableEq ι] {G : Finset (Finset ι)}
 
 /-- The sum of all labels on any family of supports is zero. -/
-theorem sum_labels (G : Finset (Finset ι)) :
+theorem sum_support_labels (G : Finset (Finset ι)) :
     ∑ v : Symp ι F2 with v.support ∈ G, v = 0 := by
   let A := univ.filter (fun v : Symp ι F2 => v.support ∈ G)
   have he : ∑ v ∈ A, cycleBits v = ∑ v ∈ A, v :=
@@ -86,7 +86,7 @@ theorem no_one_hole (hr : 3 ≤ Fintype.card κ) (h₀ : ∅ ∈ G)
   have hz : 0 ∈ D := mem_image.mpr ⟨0, by simp [A, h₀], map_zero _⟩
   have hs : ∑ u ∈ D, u = 0 := by
     rw [show D = A.image (readout g) from rfl, sum_image hi, ← map_sum]
-    rw [show ∑ v ∈ A, v = 0 from sum_labels G, map_zero]
+    rw [show ∑ v ∈ A, v = 0 from sum_support_labels G, map_zero]
   have hu : GramZero (univ : Finset (κ → F2)) := by
     simpa using (show GramZero (∅ : Finset (κ → F2)) by intro i j; simp).complement hr
   intro hc
