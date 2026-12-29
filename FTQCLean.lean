@@ -1174,6 +1174,7 @@ import FTQCLean.Machine.Transport.WireCut
 import FTQCLean.Machine.Transport.WireCount
 import FTQCLean.Machine.Transport.WireLaw
 import FTQCLean.Machine.Transport.WireScore
+import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
