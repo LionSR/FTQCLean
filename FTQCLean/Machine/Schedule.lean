@@ -298,22 +298,28 @@ def pairwiseB {α : Type*} (r : α → α → Bool) : List α → Bool
   | [] => true
   | a :: l => l.all (r a) && pairwiseB r l
 
-theorem pairwiseB_sound {α : Type*} {r : α → α → Bool} {l : List α}
-    (h : pairwiseB r l = true) : l.Pairwise (fun a b => r a b = true) := by
+theorem pairwiseB_iff {α : Type*} {r : α → α → Bool} {l : List α} :
+    pairwiseB r l = true ↔ l.Pairwise (fun a b => r a b = true) := by
   induction l with
-  | nil => exact List.Pairwise.nil
+  | nil => simp [pairwiseB]
   | cons a l ih =>
-    simp only [pairwiseB, Bool.and_eq_true, List.all_eq_true] at h
-    exact List.pairwise_cons.2 ⟨h.1, ih h.2⟩
+    simp only [pairwiseB, Bool.and_eq_true, List.all_eq_true, List.pairwise_cons, ih]
+
+theorem pairwiseB_sound {α : Type*} {r : α → α → Bool} {l : List α}
+    (h : pairwiseB r l = true) : l.Pairwise (fun a b => r a b = true) :=
+  pairwiseB_iff.mp h
 
 /-- Computable duplicate-free (`List.Nodup`) check. -/
 def nodupB {α : Type*} [DecidableEq α] (l : List α) : Bool :=
   pairwiseB (fun a b => decide (a ≠ b)) l
 
+theorem nodupB_iff {α : Type*} [DecidableEq α] {l : List α} :
+    nodupB l = true ↔ l.Nodup := by
+  simp only [nodupB, pairwiseB_iff, decide_eq_true_eq, List.Nodup]
+
 theorem nodupB_sound {α : Type*} [DecidableEq α] {l : List α} (h : nodupB l = true) :
-    l.Nodup := by
-  have hp := pairwiseB_sound h
-  exact hp.imp fun hab => of_decide_eq_true hab
+    l.Nodup :=
+  nodupB_iff.mp h
 
 /-- Remove the first occurrence of `a` from `l`, returning `none` if `a` is absent. -/
 def eraseFirst {α : Type*} [DecidableEq α] (a : α) : List α → Option (List α)
@@ -382,6 +388,16 @@ def isDisjointB (m : Moment Q) : Bool :=
 
 theorem isDisjointB_sound {m : Moment Q} (h : isDisjointB m = true) : m.IsDisjoint :=
   (pairwiseB_sound h).imp fun hab => disjointSupportB_sound hab
+
+theorem isDisjointB_iff {m : Moment Q} : isDisjointB m = true ↔ m.IsDisjoint := by
+  refine ⟨isDisjointB_sound, fun h => pairwiseB_iff.mpr (h.imp fun {a b} hab => ?_)⟩
+  apply decide_eq_true
+  intro i
+  by_cases ha : a.touchesB i = true
+  · have hb : b.touchesB i ≠ true := fun hb =>
+      Finset.disjoint_left.mp hab ((a.touchesB_eq_true i).mp ha) ((b.touchesB_eq_true i).mp hb)
+    simp [hb]
+  · simp [ha]
 
 /-- Computable moment-equivalence check for two layered moment circuits. -/
 def momentEquivB : MomentCircuit Q → MomentCircuit Q → Bool
@@ -1477,7 +1493,8 @@ theorem gridMove_valid {r c : ℕ} {xs xs' : Fin r → ℤ} {ys ys' : Fin c → 
     · exact Or.inl (Or.inl (Or.inr ⟨hxs q.1 p.1 hlt, hxs' q.1 p.1 hlt⟩))
 
 omit [Fintype Q] in
-private theorem flatMap_pairs_nodup_props {pairs : List (Q × Q)}
+/-- A matching of distinct endpoints consists of non-diagonal, mutually disjoint pairs. -/
+theorem flatMap_pairs_nodup_props {pairs : List (Q × Q)}
     (hnodup : (pairs.flatMap fun p => [p.1, p.2]).Nodup) :
     (∀ p ∈ pairs, p.1 ≠ p.2) ∧
     pairs.Pairwise (fun p₁ p₂ => Disjoint ({p₁.1, p₁.2} : Finset Q) ({p₂.1, p₂.2} : Finset Q)) := by

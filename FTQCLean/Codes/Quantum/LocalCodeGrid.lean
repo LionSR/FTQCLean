@@ -17,6 +17,11 @@ the two union lemmas of Bravyi, Poulin and Terhal for such codes in an arbitrary
 * if `M₂` is a correctable collar of width `r` around a correctable region `M₁`, then `M₁ ∪ M₂` is
   correctable (`LocalCode.correctsErasure_union_of_collar`).
 
+Both arguments only require that a normalizer supported on separated sets
+splits into normalizers (`LocalCode.Splits`). This formulation also applies when the
+separation comes from a measurement circuit. See C.-T. Chu and L. Jiang, arXiv:2609.39705,
+Appendix E.7.
+
 On the `D`-dimensional grid `Fin D → Fin L` with the `ℓ^∞` distance `LocalCode.gridDist`, growing
 a cube shell by shell gives the cube lemma: a cube of side `2 T r` is correctable as soon as
 `2 D r (2 T r)^(D - 1) < d` (`LocalCode.correctsErasure_cube`), since every shell is a union of
@@ -131,17 +136,27 @@ theorem restrict_mem_dual_hat {r : ℕ} {S : StabCode ι} (hloc : IsLocal dist r
   · have hgv : Symp.form g.toSymp v = 0 := hv g.toSymp (StabCode.toSymp_mem_hat hgS)
     rwa [hUV, map_add, hzero g V h, add_zero] at hgv
 
-/-- **Separated union lemma.** The union of two `r`-separated correctable regions of a range-`r`
-local code is correctable. -/
-theorem correctsErasure_union_of_separated (hrefl : ∀ p, dist p p = 0) {r : ℕ}
-    {S : StabCode ι} (hloc : IsLocal dist r S) (hr : 1 ≤ r) {U V : Finset ι}
+/-- A normalizer supported on separated regions can be restricted to either component.
+This property can be tested directly on the channel of a syndrome measurement. -/
+def Splits (dist : ι → ι → ℕ) (r : ℕ) (S : StabCode ι) : Prop :=
+  ∀ ⦃U V : Finset ι⦄, IsSeparated dist r U V → ∀ ⦃v : Symp ι F2⦄, v ∈ Symp.dual S.hat →
+    v = Symp.restrict (U : Set ι) v + Symp.restrict (V : Set ι) v →
+    Symp.restrict (U : Set ι) v ∈ Symp.dual S.hat
+
+theorem IsLocal.splits {r : ℕ} {S : StabCode ι} (h : IsLocal dist r S) : Splits dist r S :=
+  fun _ _ hsep _ hv he ↦ restrict_mem_dual_hat h hsep hv he
+
+/-- **Separated union lemma.** The union of two `r`-separated correctable regions of a code
+whose normalizers split across the gap is correctable. -/
+theorem Splits.correctsErasure_union_of_separated (hrefl : ∀ p, dist p p = 0) {r : ℕ}
+    {S : StabCode ι} (hloc : Splits dist r S) (hr : 1 ≤ r) {U V : Finset ι}
     (hU : S.CorrectsErasure U) (hV : S.CorrectsErasure V) (hsep : IsSeparated dist r U V) :
     S.CorrectsErasure (U ∪ V) := by
   rw [StabCode.correctsErasure_iff_symp]
   intro v ⟨hvD, hvUV⟩
   have hsplit := eq_restrict_add_restrict (hsep.disjoint hrefl hr) subset_rfl hvUV
   have hvU : Symp.restrict (U : Set ι) v ∈ S.hat := StabCode.correctsErasure_iff_symp.1 hU
-    ⟨restrict_mem_dual_hat hloc hsep hvD hsplit, Symp.restrict_mem_supported _ _⟩
+    ⟨hloc hsep hvD hsplit, Symp.restrict_mem_supported _ _⟩
   have hvV : Symp.restrict (V : Set ι) v ∈ S.hat := by
     refine StabCode.correctsErasure_iff_symp.1 hV ⟨?_, Symp.restrict_mem_supported _ _⟩
     rw [eq_sub_iff_add_eq'.2 hsplit.symm]
@@ -149,9 +164,17 @@ theorem correctsErasure_union_of_separated (hrefl : ∀ p, dist p p = 0) {r : �
   rw [hsplit]
   exact add_mem hvU hvV
 
+/-- **Separated union lemma.** The union of two `r`-separated correctable regions of a range-`r`
+local code is correctable. -/
+theorem correctsErasure_union_of_separated (hrefl : ∀ p, dist p p = 0) {r : ℕ}
+    {S : StabCode ι} (hloc : IsLocal dist r S) (hr : 1 ≤ r) {U V : Finset ι}
+    (hU : S.CorrectsErasure U) (hV : S.CorrectsErasure V) (hsep : IsSeparated dist r U V) :
+    S.CorrectsErasure (U ∪ V) :=
+  Splits.correctsErasure_union_of_separated hrefl hloc.splits hr hU hV hsep
+
 /-- **Separated union lemma, finite families.** -/
-theorem correctsErasure_biUnion_of_separated (hrefl : ∀ p, dist p p = 0) {α : Type*} {r : ℕ}
-    {S : StabCode ι} (hloc : IsLocal dist r S) (hr : 1 ≤ r)
+theorem Splits.correctsErasure_biUnion_of_separated (hrefl : ∀ p, dist p p = 0) {α : Type*} {r : ℕ}
+    {S : StabCode ι} (hloc : Splits dist r S) (hr : 1 ≤ r)
     (I : Finset α) (F : α → Finset ι)
     (hcorr : ∀ i ∈ I, S.CorrectsErasure (F i))
     (hsep : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → IsSeparated dist r (F i) (F j)) :
@@ -173,12 +196,21 @@ theorem correctsErasure_biUnion_of_separated (hrefl : ∀ p, dist p p = 0) {α :
       obtain ⟨j, hjI, hqj⟩ := Finset.mem_biUnion.1 hq
       exact hsep a (Finset.mem_insert_self a I) j (Finset.mem_insert_of_mem hjI)
         (fun h => ha (h ▸ hjI)) p hp q hqj
-    exact correctsErasure_union_of_separated hrefl hloc hr hFa hFI hsep'
+    exact Splits.correctsErasure_union_of_separated hrefl hloc hr hFa hFI hsep'
+
+/-- **Separated union lemma, finite families.** -/
+theorem correctsErasure_biUnion_of_separated (hrefl : ∀ p, dist p p = 0) {α : Type*} {r : ℕ}
+    {S : StabCode ι} (hloc : IsLocal dist r S) (hr : 1 ≤ r)
+    (I : Finset α) (F : α → Finset ι)
+    (hcorr : ∀ i ∈ I, S.CorrectsErasure (F i))
+    (hsep : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → IsSeparated dist r (F i) (F j)) :
+    S.CorrectsErasure (I.biUnion F) :=
+  Splits.correctsErasure_biUnion_of_separated hrefl hloc.splits hr I F hcorr hsep
 
 /-- **Expansion lemma.** If `M₁` and `M₂` are correctable and `M₂` is a collar of width `r`
 separating `M₁` from the complement of `M₁ ∪ M₂`, then `M₁ ∪ M₂` is correctable. -/
-theorem correctsErasure_union_of_collar {r : ℕ} {S : StabCode ι}
-    (hloc : IsLocal dist r S) {M₁ M₂ : Finset ι}
+theorem Splits.correctsErasure_union_of_collar {r : ℕ} {S : StabCode ι}
+    (hloc : Splits dist r S) {M₁ M₂ : Finset ι}
     (hM₁ : S.CorrectsErasure M₁) (hM₂ : S.CorrectsErasure M₂)
     (hcollar : IsSeparated dist r M₁ (M₁ ∪ M₂)ᶜ) :
     S.CorrectsErasure (M₁ ∪ M₂) := by
@@ -199,12 +231,21 @@ theorem correctsErasure_union_of_collar {r : ℕ} {S : StabCode ι}
     (disjoint_compl_right.mono_left Finset.subset_union_left) (fun p hp => by
       by_cases h : p ∈ M₁ <;> simp_all) hw'M₂
   have hw₁ : Symp.restrict (M₁ : Set ι) w' ∈ S.hat := StabCode.correctsErasure_iff_symp.1 hM₁
-    ⟨restrict_mem_dual_hat hloc hcollar hw'D hsplit, Symp.restrict_mem_supported _ _⟩
+    ⟨hloc hcollar hw'D hsplit, Symp.restrict_mem_supported _ _⟩
   have hout : Symp.form (Symp.restrict (((M₁ ∪ M₂)ᶜ : Finset ι) : Set ι) w') v = 0 :=
     Symp.form_eq_zero_of_disjoint (Finset.disjoint_coe.2 disjoint_compl_left)
       (Symp.restrict_mem_supported _ _) hvM
   rw [← hsw, map_add, LinearMap.add_apply, hvD s hs, zero_add, hsplit, map_add,
     LinearMap.add_apply, hvD _ hw₁, hout, add_zero]
+
+/-- **Expansion lemma.** If `M₁` and `M₂` are correctable and `M₂` is a collar of width `r`
+separating `M₁` from the complement of `M₁ ∪ M₂`, then `M₁ ∪ M₂` is correctable. -/
+theorem correctsErasure_union_of_collar {r : ℕ} {S : StabCode ι}
+    (hloc : IsLocal dist r S) {M₁ M₂ : Finset ι}
+    (hM₁ : S.CorrectsErasure M₁) (hM₂ : S.CorrectsErasure M₂)
+    (hcollar : IsSeparated dist r M₁ (M₁ ∪ M₂)ᶜ) :
+    S.CorrectsErasure (M₁ ∪ M₂) :=
+  Splits.correctsErasure_union_of_collar hloc.splits hM₁ hM₂ hcollar
 
 end Metric
 
