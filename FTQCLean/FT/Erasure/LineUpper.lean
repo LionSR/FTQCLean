@@ -23,7 +23,8 @@ namespace HazardLoss.Line
 
 variable {m w : ℕ} {p u : ℝ}
 
-private theorem power_cost (hu : p ≤ u) (hu' : u ≤ 1) (m : ℕ) :
+/-- Change of a site survival probability under an increase in the trigger rate. -/
+theorem power_cost (hu : p ≤ u) (hu' : u ≤ 1) (m : ℕ) :
     (1 - p) ^ m - (1 - u) ^ m ≤ (u - p) * m * (1 - p) ^ (m - 1) := by
   have h := (le_abs_self _).trans (abs_pow_sub_pow_le (1 - p) (1 - u) m)
   rwa [show (1 - p) - (1 - u) = u - p by ring, abs_of_nonneg (sub_nonneg.2 hu),

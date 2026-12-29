@@ -977,6 +977,7 @@ import FTQCLean.FT.Erasure.LineTiling
 import FTQCLean.FT.Erasure.LineSample
 import FTQCLean.FT.Erasure.LineSparse
 import FTQCLean.FT.Erasure.LineCells
+import FTQCLean.FT.Erasure.LineRobustness
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
