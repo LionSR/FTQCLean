@@ -1539,6 +1539,13 @@ import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
 import FTQCLean.ForMathlib.Combinatorics.Benes
 import FTQCLean.ForMathlib.Combinatorics.DisjointQuotas
 import FTQCLean.ForMathlib.Combinatorics.MandatoryQuotas
+import FTQCLean.ForMathlib.Combinatorics.DenseFactors
+import FTQCLean.ForMathlib.Combinatorics.PartialLatin
+import FTQCLean.ForMathlib.Combinatorics.LatinRegular
+import FTQCLean.ForMathlib.Combinatorics.LatinDeficit
+import FTQCLean.ForMathlib.Combinatorics.LatinOmissions
+import FTQCLean.ForMathlib.Combinatorics.DenseMatching
+import FTQCLean.ForMathlib.Combinatorics.LatinPrescribed
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
