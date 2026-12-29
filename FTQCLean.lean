@@ -28,6 +28,7 @@ import FTQCLean.Binary.TriangleDensity
 import FTQCLean.Binary.TriangleCounting
 import FTQCLean.Binary.TriangleRemoval
 import FTQCLean.Binary.WeightFloor
+import FTQCLean.Binary.GramGap
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
 import FTQCLean.Binary.BitEntropy
@@ -2017,6 +2018,8 @@ import FTQCLean.Stabilizer.PairObstruction
 import FTQCLean.Stabilizer.CheckRealization
 import FTQCLean.Stabilizer.PasteColumns
 import FTQCLean.Stabilizer.ShortSpreads
+import FTQCLean.Stabilizer.SingleHoles
+import FTQCLean.Stabilizer.SevenSpreads
 import FTQCLean.Stabilizer.PackedColumns
 import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
