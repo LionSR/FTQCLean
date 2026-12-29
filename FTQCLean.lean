@@ -2028,6 +2028,8 @@ import FTQCLean.Stabilizer.SevenHoles
 import FTQCLean.Stabilizer.SevenSpreads
 import FTQCLean.Stabilizer.SpreadPasting
 import FTQCLean.Stabilizer.SingleExact
+import FTQCLean.Stabilizer.HoleWeights
+import FTQCLean.Stabilizer.PackedWeight
 import FTQCLean.Stabilizer.SinglePurity
 import FTQCLean.Stabilizer.SingleSize
 import FTQCLean.Stabilizer.SingleDensity
