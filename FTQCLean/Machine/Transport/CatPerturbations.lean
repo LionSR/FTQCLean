@@ -308,17 +308,14 @@ variable (E : Fin T → Errors D η) (τ : Perm (Fin s))
 
 /-- The same circuit with prescribed choices at the elementary slots. -/
 def process (hτ : ∀ j, τ j ≠ j) (v₀ : V) :
-    Quantum.Process D T (Slot J K Q V s) (Raw J K V s) η where
-  mark := mark v₀
-  read := read
-  row t := (E t).row τ cx cz
-  split t := (E t).split τ cx cz
-  probability t := (E t).probability τ cx cz
-  valid F y t := (E t).valid τ cx cz hτ v₀ F y t
+    Quantum.Process D T (Fin T × Slot J K Q V s) (Fin T → Raw J K V s) η :=
+  Quantum.Process.ofRounds (mark v₀) read (fun t => (E t).row τ cx cz)
+    (fun t => (E t).split τ cx cz) (fun t => (E t).probability τ cx cz)
+    (fun F y t => (E t).valid τ cx cz hτ v₀ F y t)
 
 /-- Physical branch followed by ideal terminal recovery. All elementary
 operations are the supplied unitaries. There is no fault pattern here. -/
-def corrected (y : Quantum.Process.Outcome J K (Raw J K V s) T) :=
+def corrected (y : Quantum.Process.Outcome J K (Fin T → Raw J K V s)) :=
   D.recovery (read y.1) y.2 * Quantum.evolve
     (fun t => (E t).row τ cx cz (fun _ => .actual) (y.1 t))
 

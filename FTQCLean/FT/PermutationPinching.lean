@@ -395,8 +395,7 @@ theorem diagonal_bounded (hψ : star ψ ⬝ᵥ ψ = 1) (hc : act C.toStabCode.pr
     intro l a ha
     apply split_pi
     intro y
-    have h := (evolve_split (fun t m => P.row t m (y.1 t)) (fun t => P.split t _)
-      l a ha).left (D.recovery (P.read y.1) y.2)
+    have h := (P.split y.1 l a ha).left (D.recovery (P.read y.1) y.2)
     have h' := h.map (pinch C)
     rw [Split] at h' ⊢
     funext ⟨q, b⟩

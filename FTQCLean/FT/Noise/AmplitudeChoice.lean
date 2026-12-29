@@ -194,30 +194,31 @@ open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 variable [DecidableEq N] {U V : Matrix N N ℂ}
 
-/-- A unitary error in the interaction frame of a gate. -/
-def piece (U : Matrix N N ℂ) (η : ℝ) : Mode → Matrix N N ℂ
+/-- Split a unitary around an arbitrary contraction. In particular a
+bath can act on its own at zero cost, even when far from the identity. -/
+def relative (U V : Matrix N N ℂ) (η : ℝ) : Mode → Matrix N N ℂ
   | .actual => U
-  | .ideal => 1
-  | .fault => (η : ℂ)⁻¹ • (U - 1)
+  | .ideal => V
+  | .fault => (η : ℂ)⁻¹ • (U - V)
 
-theorem piece_split (he : ‖U - 1‖ ≤ η) : Split (piece U η) η := by
+theorem relative_split (he : ‖U - V‖ ≤ η) : Split (relative U V η) η := by
   unfold Split
-  simp only [piece]
+  simp only [relative]
   by_cases h : η = 0
   · rw [h] at he
     simp [h, sub_eq_zero.mp (norm_le_zero_iff.mp he)]
   rw [smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr h), one_smul, add_sub_cancel]
 
-theorem piece_le (hu : Uᴴ * U = 1) (he : ‖U - 1‖ ≤ η) (m : Mode) :
-    (piece U η m)ᴴ * piece U η m ≤ 1 := by
+theorem relative_le (hu : Uᴴ * U = 1) (hv : Vᴴ * V ≤ 1) (he : ‖U - V‖ ≤ η) (m : Mode) :
+    (relative U V η m)ᴴ * relative U V η m ≤ 1 := by
   cases m with
-  | ideal => simp [piece]
+  | ideal => exact hv
   | actual => exact hu.le
   | fault =>
-    set A := piece U η .fault
+    set A := relative U V η .fault
     have hη : 0 ≤ η := (norm_nonneg _).trans he
     have ha : ‖A‖ ≤ 1 := by
-      rw [show A = (η : ℂ)⁻¹ • (U - 1) from rfl, norm_smul, norm_inv,
+      rw [show A = (η : ℂ)⁻¹ • (U - V) from rfl, norm_smul, norm_inv,
         Complex.norm_of_nonneg hη]
       by_cases h : η = 0
       · simp [h]
@@ -226,6 +227,16 @@ theorem piece_le (hu : Uᴴ * U = 1) (he : ‖U - 1‖ ≤ η) (m : Mode) :
       (nonneg_iff_posSemidef.mpr (posSemidef_conjTranspose_mul_self _))).mp
     rw [← Matrix.star_eq_conjTranspose, CStarRing.norm_star_mul_self]
     exact (mul_le_of_le_one_right (norm_nonneg _) ha).trans ha
+
+/-- A unitary error in the interaction frame of a gate. -/
+def piece (U : Matrix N N ℂ) (η : ℝ) := relative U 1 η
+
+theorem piece_split (he : ‖U - 1‖ ≤ η) : Split (piece U η) η :=
+  relative_split he
+
+theorem piece_le (hu : Uᴴ * U = 1) (he : ‖U - 1‖ ≤ η) (m : Mode) :
+    (piece U η m)ᴴ * piece U η m ≤ 1 :=
+  relative_le hu (by simp) he m
 
 theorem gram_mul_le (hu : Uᴴ * U ≤ 1) (hv : Vᴴ * V ≤ 1) :
     (U * V)ᴴ * (U * V) ≤ 1 := by

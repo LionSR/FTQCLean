@@ -326,6 +326,34 @@ states with their outcome weights. The terminal bit measurements are
 ideal. The result concerns a destructive readout and supplies no
 remaining quantum data block.
 
+### Shared bath
+
+[`Process.ofMemory`](../../FTQCLean/FT/PermutationBath.lean) allows the
+bath to stay active across rounds. The initial bath vector is fixed,
+normalized and independent of the data and reference. The noisy row acts
+on the data and bath together. Its matrix blocks between bath basis
+states must meet the same support conditions as a row on the data alone.
+Mixed substitutions must be contractive on all data-bath vectors. These
+conditions give the threshold above with no dimension factor. Intermediate
+bath indices appear in the proof only as sums of amplitudes. The classical
+decoder receives no bath indices. The process constructor for a sequence
+of fresh instruments is `Process.ofRounds`.
+
+For each joint perturbation $U$ the [shared-bath layer](../../FTQCLean/FT/Noise/SharedBath.lean)
+allows any bath contraction $A_0$ with
+
+$$
+  \|U-I\otimes A_0\|_{2\to2}\le\eta .
+$$
+
+In particular, writing $U=\sum_P P\otimes A_P$ in the Hermitian Pauli
+basis, one may choose the identity coefficient. Unitarity implies
+$\sum_P A_P^\dagger A_P=I$, so $A_0$ is contractive. Free bath evolution
+need not be small. This is the discrete interaction model in
+[Aliferis, Gottesman and Preskill, §11, Eqs. 60–61](https://arxiv.org/pdf/quant-ph/0504218).
+Their Eq. 59 is the more abstract condition that only prescribes faults
+on a subset. The exact-mask argument here uses the local substitutions.
+
 ### Which physical perturbations suffice
 
 [`CatAmplitude`](../../FTQCLean/Machine/Transport/CatAmplitude.lean)

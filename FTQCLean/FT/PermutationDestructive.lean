@@ -193,7 +193,7 @@ namespace Process
 variable (P : Process D T L Y η) (ψ : (Q → F2) × A → ℂ)
 
 /-- The actual operation immediately before computational-basis readout. -/
-def raw (y : Fin T → Y) := evolve (fun t => P.row t (fun _ => .actual) (y t))
+def raw (y : Y) := P.branch (fun _ => .actual) y
 
 /-- Actual output without terminal syndrome extraction or quantum
 recovery. Only the classical label and the reference are retained. -/
