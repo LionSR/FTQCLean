@@ -92,7 +92,7 @@ theorem map_pi_channel (κ : Type) [Fintype κ] [DecidableEq κ] (X : Ω → Fin
     smul_eq_mul, flagged_single]
   rw [Fintype.prod_sum]
   refine sum_congr rfl fun a _ => ?_
-  rw [prod_mul_distrib, Fintype.prod_boole, productWeight, Complex.ofReal_prod]
+  rw [prod_mul_distrib, Fintype.prod_boole, productWeight, DiscreteEntropy.iid, Complex.ofReal_prod]
   simp only [compatible_parallel]
 
 section Information

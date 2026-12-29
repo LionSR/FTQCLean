@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.SupportOdds
+import FTQCLean.ForMathlib.Coding.ChannelCoding
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -26,18 +27,17 @@ def parallel (κ : Type) [Fintype κ] (X : Ω → Finset ι) (a : κ → Ω) : F
   univ.filter fun x => x.1 ∈ X (a x.2)
 
 /-- Independent column weights. -/
-noncomputable def productWeight (κ : Type) [Fintype κ] (u : Ω → ℝ) (a : κ → Ω) : ℝ :=
-  ∏ k, u (a k)
+noncomputable abbrev productWeight (κ : Type) [Fintype κ] (u : Ω → ℝ) : (κ → Ω) → ℝ :=
+  DiscreteEntropy.iid u
 
 variable (κ)
 
 omit [DecidableEq κ] [Fintype Ω] in
 theorem productWeight_nonneg (hu : ∀ a, 0 ≤ u a) (a : κ → Ω) :
-    0 ≤ productWeight κ u a := prod_nonneg fun _ _ => hu _
+    0 ≤ productWeight κ u a := DiscreteEntropy.iid_nonneg hu a
 
-theorem sum_productWeight (hu : ∑ a, u a = 1) : ∑ a, productWeight κ u a = 1 := by
-  simpa only [productWeight, hu, prod_const_one] using
-    (Fintype.prod_sum (fun _ : κ => u)).symm
+theorem sum_productWeight (hu : ∑ a, u a = 1) : ∑ a, productWeight κ u a = 1 :=
+  DiscreteEntropy.sum_iid hu
 
 variable {κ}
 
@@ -59,13 +59,14 @@ theorem parallel_mass (X : Ω → Finset ι) (u : Ω → ℝ) (T : Finset (ι ×
   simp_rw [sum_filter]
   rw [Fintype.prod_sum]
   refine sum_congr rfl fun a _ => ?_
+  unfold productWeight DiscreteEntropy.iid
   rw [Fintype.prod_ite_zero]
   have he : T ⊆ parallel κ X a ↔ ∀ k, ({i | (i, k) ∈ T} : Finset ι) ⊆ X (a k) := by
     constructor
     · exact fun h k i hi => mem_parallel.mp (h (mem_filter.mp hi).2)
     rintro h ⟨i, k⟩ hi
     exact mem_parallel.mpr (h k (mem_filter.mpr ⟨mem_univ _, hi⟩))
-  simp only [he, productWeight]
+  simp only [he]
 
 theorem productWeight_marginal (hu : ∑ a, u a = 1) (k : κ) (f : Ω → ℝ) :
     ∑ a, productWeight κ u a * f (a k) = ∑ b, u b * f b := by
@@ -73,7 +74,7 @@ theorem productWeight_marginal (hu : ∑ a, u a = 1) (k : κ) (f : Ω → ℝ) :
   have ha (a : κ → Ω) : (∏ j, u (a j) * (if j = k then f (a j) else 1)) =
       productWeight κ u a * f (a k) := by
     rw [prod_mul_distrib, prod_ite_eq']
-    simp [productWeight]
+    simp [productWeight, DiscreteEntropy.iid]
   have hb (j : κ) : (∑ b, u b * (if j = k then f b else 1)) =
       if j = k then ∑ b, u b * f b else 1 := by
     by_cases hj : j = k <;> simp [hj, hu]

@@ -935,6 +935,9 @@ import FTQCLean.FT.Erasure.QuantumOptimum
 import FTQCLean.FT.Erasure.ComplementSymmetry
 import FTQCLean.Stabilizer.PairChecks
 import FTQCLean.FT.Erasure.HalfLoss
+import FTQCLean.FT.Noise.SharpDifferences
+import FTQCLean.FT.Erasure.RepeatedPattern
+import FTQCLean.Quantum.Channel.PatternCodes
 import FTQCLean.FT.Erasure.LineSeparation
 import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
