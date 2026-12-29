@@ -1160,6 +1160,7 @@ import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.ProductOverlap
 import FTQCLean.Quantum.Code.OverlapDimension
 import FTQCLean.Quantum.Code.MatchingCode
+import FTQCLean.Quantum.Code.DickeInterpolation
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.HammingOperator
@@ -1171,6 +1172,7 @@ import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Code.Workspace
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.CommonSupport
+import FTQCLean.Quantum.Register.Dicke
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Quantum.Register.Workspace
 import FTQCLean.Semantics.CircuitBridge
@@ -1470,6 +1472,7 @@ import FTQCLean.FT.Assumptions.DephasingStorageAchievability
 import FTQCLean.FT.Assumptions.DephasingStorageQudit
 import FTQCLean.FT.Assumptions.UnitalQubitClassification
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
+import FTQCLean.ForMathlib.Algebra.EndpointInterpolation
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold
