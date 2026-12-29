@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.CZLimit
-import FTQCLean.Machine.Transport.GatePulse
+import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.WireVolume
 
 /-! # Two pulses, two translated atoms and one cut -/
@@ -59,5 +59,30 @@ example {T : ℝ} (hT : 0 < T) :
     SiteLaw.openTo, nextContact, cut, crosses, hps]
   simp [SiteLaw.movingOnly, pulse, coupled, contacts, AtomArray.Machine, start, finish]
   norm_num
+
+
+-- With no contacts, even an arbitrary word of moves, measurements and local
+-- gates followed by a Pauli frame can put at most half the mass on [[4,2,2]].
+example {T : ℝ} (hT : 0 < T) (σ : List (Op A)) {tr : Trace (AtomArray.Machine params A)}
+    (hr : Schedule.run (AtomArray.Machine params A) start σ = some tr)
+    (hm : MovesWithin params start σ 1 (fun t => 2 * t ^ 1)) (hz : (σ.map czCount).sum = 0)
+    (g f : A ↪ A) (a : A → F2) (F : List F2 → Outside f → Pauli A) (x : A → F2) :
+    evolve (SiteLaw.movingOnly A hT).independent params start σ
+      (errorTest (Zoo.Iceberg.code 2) 0 g f a F x) ≤ 1 / 2 := by
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  obtain ⟨G, hG⟩ := (Zoo.Iceberg.code 2).exists_isBasis
+  have hw : ∀ i, (G i).support.card ≤ 4 := fun i =>
+    (card_le_univ _).trans (by rw [Fintype.card_fin])
+  have H := ((SiteLaw.movingOnly A hT).independentSplit params).spatial_deficit (f := f)
+    ((SiteLaw.movingOnly_exposes hT).power_bounded hT hm (by decide) (by decide))
+    (by unfold coherentLength; positivity) hr (by decide +kernel) (by decide)
+    hd le_rfl (by rw [hk]; decide) hG.isGeneratedBy hw (y := 0) le_rfl
+    (by simp [spatialCost, hz])
+  rw [hk, Fintype.card_fin] at H
+  norm_num [blockWidth, survivingDemand] at H
+  simpa [exp_neg, exp_log (by norm_num : (0 : ℝ) < 2), one_div] using
+    H.error_entropy zero_le_one hG.isGeneratedBy hw g a F x (r := 0) (by norm_num)
 
 end RydbergTransportRegression

@@ -1322,6 +1322,7 @@ import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.CoherentLength
 import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.GatePulse
+import FTQCLean.Machine.Transport.SpatialCost
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.BoundaryWires
 import FTQCLean.Machine.Transport.WireLaw
@@ -1336,6 +1337,7 @@ import FTQCLean.Machine.Transport.CheckBound
 import FTQCLean.Machine.Transport.DefectCharge
 import FTQCLean.Machine.Transport.ErrorCharge
 import FTQCLean.Machine.Transport.RepairLimit
+import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.DefectTail
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
