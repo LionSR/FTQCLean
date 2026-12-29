@@ -10,6 +10,8 @@ import FTQCLean.Binary.TricolorEntropy
 import FTQCLean.Binary.AlternatingTriples
 import FTQCLean.Binary.LineMatching
 import FTQCLean.Binary.ThirdLayer
+import FTQCLean.Binary.TricolorProducts
+import FTQCLean.Binary.TricolorTables
 import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
@@ -1916,6 +1918,10 @@ import FTQCLean.Stabilizer.CheckTriples
 import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
 import FTQCLean.Stabilizer.DistanceFourLog
+import FTQCLean.Stabilizer.TaggedTriples
+import FTQCLean.Stabilizer.TripleBoxes
+import FTQCLean.Stabilizer.DistanceFourGrid
+import FTQCLean.Stabilizer.DistanceFourSpace
 import FTQCLean.Stabilizer.CheckBudget
 import FTQCLean.Stabilizer.PairTrade
 import FTQCLean.Stabilizer.PairObstruction
@@ -2006,6 +2012,7 @@ import FTQCLean.Stabilizer.ClusterSearch
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.GottesmanFamily
 import FTQCLean.Stabilizer.PropagationRules
+import FTQCLean.Stabilizer.RankOptimum
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.SyndromeSearch
 import FTQCLean.Stabilizer.ColorCodeTri49

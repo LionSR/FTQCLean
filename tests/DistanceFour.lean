@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.DistanceFourVolume
+import FTQCLean.Stabilizer.DistanceFourSpace
 
 /-!
 # Minimum number of independent checks for detecting triples
@@ -41,5 +41,27 @@ theorem trillion {S : StabCode (Fin 1000000000000)} (h : S.DistGE 4) :
     (by simp) ?_, by decide⟩
   simp only [Fintype.card_fin, volume, sum_range_succ, sum_range_zero, choose_fast]
   decide +kernel
+
+open StabCode F2.Tricolor
+
+theorem thousand_band : 14 ≤ leastRank 1000 4 ∧ leastRank 1000 4 ≤ 18 := by
+  obtain ⟨S, hs, hd⟩ := leastRank_attained 1000 4
+  obtain ⟨T, ht, he⟩ := four_slab (m := 3) six (n := 1000) (by decide) (by decide)
+  exact ⟨(thousand hd).1.trans_eq hs, (leastRank_le he).trans ht⟩
+
+theorem million_band : 25 ≤ leastRank 1000000 4 ∧ leastRank 1000000 4 ≤ 32 := by
+  obtain ⟨S, hs, hd⟩ := leastRank_attained 1000000 4
+  exact ⟨(million hd).1.trans_eq hs,
+    leastRank_four_sixteen (t := 5) (by decide) (by decide) (by decide)⟩
+
+theorem trillion_band : 47 ≤ leastRank 1000000000000 4 ∧ leastRank 1000000000000 4 ≤ 62 := by
+  obtain ⟨S, hs, hd⟩ := leastRank_attained 1000000000000 4
+  exact ⟨(trillion hd).1.trans_eq hs,
+    leastRank_four_sixteen (t := 10) (by decide) (by decide) (by decide)⟩
+
+/-- A concrete logical payload, including the stabilizer itself. -/
+theorem million_code :
+    ∃ S : StabCode (Fin 1000000), S.numLogical = 999968 ∧ S.DistGE 4 :=
+  leastRank_iff.mp (Nat.add_le_add_right million_band.2 999968)
 
 end DistanceFourTests
