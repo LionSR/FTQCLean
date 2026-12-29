@@ -5530,6 +5530,9 @@ import FTQCLean.FT.Decoding.BranchNoise
 import FTQCLean.FT.Decoding.BranchThreshold
 import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.CircuitPacking
+import FTQCLean.FT.Decoding.CriticalDecoding
+import FTQCLean.FT.Decoding.CriticalTilt
+import FTQCLean.FT.Decoding.FrameThreshold
 import FTQCLean.FT.Decoding.GibbsChannels
 import FTQCLean.FT.Decoding.GibbsTransfer
 import FTQCLean.FT.Decoding.Greedy
@@ -5541,6 +5544,7 @@ import FTQCLean.FT.Decoding.MixedRecovery
 import FTQCLean.FT.Decoding.ObservableQueries
 import FTQCLean.FT.Decoding.PhaseSymmetry
 import FTQCLean.FT.Decoding.ParallelPhase
+import FTQCLean.FT.Decoding.ProductQueries
 import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.QuietQueries
