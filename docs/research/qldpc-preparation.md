@@ -143,7 +143,26 @@ $$
  (N-d-4(d-1)^2)(1-P)\le R\le (N-d+R)(1-P).
 $$
 
-Thus $1-P\sim R/N$ when $d^3=o(N)$. The right inequality comes from a more general converse requiring only **one** nonzero codeword vanishing on weights below $d$. The construction answers the high-overlap question in that class. It leaves a factor of order $d$ between the unconditional quadratic loss and the example when the distance grows. The constructed codes have no sparse-check guarantee.
+Thus $1-P\sim R/N$ when $d^3=o(N)$. The right inequality comes from a more general converse requiring only **one** nonzero codeword vanishing on weights below $d$. The construction answers the high-overlap question in that class.
+
+### Removing the factor of distance from the loss
+
+The preceding class pays for excluding all low weights. For unrestricted binary quantum codes, [`QCode.exists_pairedCode`](../../FTQCLean/Quantum/Code/PairedGrid.lean) proves a different scaling. **For every $d\ge2$ and $N\ge(16d^2+1)(d+3)$ there exists an $N$-qubit code of dimension two and exact distance $d$ with**
+
+$$
+ N(1-P)\le42d^2 .
+$$
+
+The general distance converse above also applies to these codes at $s=t=1$. Thus the order of the optimal loss is $d^2/N$ in this length range. This improves the distance dependence in the example with a vacuum gap and goes beyond the fixed-parameter vanishing loss in [Bravyi et al., Appendix E](https://arxiv.org/pdf/2405.01332). Neither family has a sparse-check guarantee. The optimal constant and the best length cutoff are open here.
+
+Take $L=\lfloor (N-d-3)/d^2\rfloor$ and $a_i=L i^2$ for $0\le i\le d$. Form three Dicke levels at each node, $a_i,a_i+2,a_i+d+3$. Only the first two can communicate at weight at most $d$.
+
+* Let $\lambda_i$ be the barycentric weights of the grid normalized at $i=0$. Set $R(a)=\sqrt{\binom N{a+2}/\binom N a}$, $u_i=R(a_i)/R(0)$ and $t_i=|\lambda_i|u_i$. Place amplitude $\sqrt{t_i}$ at the first level of column zero and $\operatorname{sgn}(\lambda_i)\sqrt{t_i}$ at the second level of column one.
+* For an error $E$ of weight at most $d$, $R(a)\langle D_a|E|D_{a+2}\rangle$ is a polynomial of degree at most the support size. The logical cross term tests its degree-$d$ coefficient. This vanishes below distance $d$. A [local matrix unit](../../FTQCLean/Quantum/Register/DickeTransition.lean) attains that degree since the polynomial is nonzero at zero and has the top $d$ input weights as roots.
+* Put $b_i=a_i+d+3$. Choose signed weights $q_j$ on the third levels such that for every polynomial of degree at most $d$,
+  $\sum_j q_j p(b_j)=\sum_i t_i(p(a_i+2)-p(a_i))$.
+  Split the positive and negative parts of $q$ between the two columns as extra populations. This matches all diagonal moments. [`Dicke.Paired.distance`](../../FTQCLean/Quantum/Code/PairedCode.lean) proves the exact distance. The vacuum probability is the reciprocal of $\sum_i t_i+\sum_j\max(q_j,0)$.
+* [On the quadratic grid](../../FTQCLean/ForMathlib/Algebra/QuadraticNodes.lean), $|\lambda_i|\le2$ and the reciprocal distance row sums are at most $4/L$. Also $\sum_{i>0}u_i\le4/L$. To bound the cost of the correction, use the single interpolant with values $\operatorname{sgn}(q_j)$ on the third levels. [Barycentric differentiation](../../FTQCLean/ForMathlib/Algebra/NodalDerivative.lean) controls the change in $\lambda_i p$ over each pair. [`Lagrange.positive_correction_le`](../../FTQCLean/ForMathlib/Algebra/MomentCorrection.lean) then gives $\sum_j\max(q_j,0)\le(32/L)(1+4/L)$. Thus the column mass is at most $1+42/L$.
 
 ## A separate bound from stabilizer cuts
 
@@ -168,6 +187,7 @@ tools/lake.sh build FTQCLean.Machine.RydbergEnergy \
   FTQCLean.Stabilizer.Hilbert.BlockConverse \
   FTQCLean.Quantum.Code.DistanceConverse \
   FTQCLean.Quantum.Code.ChebyshevCode \
+  FTQCLean.Quantum.Code.PairedGrid \
   FTQCLean.Quantum.Code.LocalSharpness \
   FTQCLean.Quantum.Code.OverlapDimension
 python3 tools/check_modules.py
