@@ -24,6 +24,20 @@ noncomputable def inverseClasses {ι Ω : Type*} [Fintype ι] [Fintype Ω]
     (loss : Ω → Finset ι) (S : StabCode ι) (p : Ω → ℝ) : ℝ :=
   ∑ a, p a * ((2 : ℝ) ^ S.logicalCount (loss a))⁻¹
 
+private theorem inv_le_exp {t : ℝ} (ht : t ≤ log 2) (d : ℕ) :
+    ((2 : ℝ) ^ d)⁻¹ ≤ exp (-t * d) := by
+  rw [show ((2 : ℝ) ^ d)⁻¹ = exp (-log 2 * d) by
+    rw [neg_mul, exp_neg, mul_comm, exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2)]]
+  exact exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg ht) (by positivity))
+
+/-- The negative exponential transform bounds the inverse number of
+classes at every parameter up to log 2. -/
+theorem inverseClasses_le_laplace {ι Ω : Type*} [Fintype ι] [Fintype Ω]
+    (loss : Ω → Finset ι) (S : StabCode ι) {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a)
+    {t : ℝ} (ht : t ≤ log 2) :
+    inverseClasses loss S w ≤ ∑ a, w a * exp (-t * S.logicalCount (loss a)) :=
+  sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (inv_le_exp ht _) (hw a)
+
 variable {ι β : Type*} [DecidableEq β] {loss : Finset β → Finset ι} {b : β → ℕ}
 
 /-- A deterministic growth bound for each trigger. -/
@@ -97,12 +111,6 @@ private theorem logical_step (j : β) (E : Finset β) :
   exact_mod_cast (show S.logicalCount (loss (insert j E)) ≤
     S.logicalCount (loss E) + 2 * b j by omega)
 
-private theorem inv_le_exp {t : ℝ} (ht : t ≤ log 2) (d : ℕ) :
-    ((2 : ℝ) ^ d)⁻¹ ≤ exp (-t * d) := by
-  rw [show ((2 : ℝ) ^ d)⁻¹ = exp (-log 2 * d) by
-    rw [neg_mul, exp_neg, mul_comm, exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2)]]
-  exact exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg ht) (by positivity))
-
 include h in
 /-- An exact product of the individual Bernoulli factors. The parameter `t` is free
 up to `log 2` so one may optimize for a particular set of group sizes and rates. -/
@@ -113,8 +121,7 @@ theorem inverseClasses_le_product {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' 
       ∏ j, BernoulliLaplace.factor (r j) (t * (2 * b j)) := by
   apply le_trans _ (BernoulliLaplace.sum_exp_le hr hr' (f := fun E =>
     (S.logicalCount (loss E) : ℝ)) (h.logical_step S) ht)
-  exact sum_le_sum fun E _ => mul_le_mul_of_nonneg_left (inv_le_exp ht' _)
-    (faultWeight_nonneg hr hr' E)
+  exact inverseClasses_le_laplace loss S (faultWeight_nonneg hr hr') ht'
 
 include h in
 /-- **Exponential converse.** Any certified nonnegative lower bound on mean leakage
@@ -140,8 +147,7 @@ theorem inverseClasses_le_exp {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : �
     exact sum_congr rfl fun j _ => by ring
   rw [hs] at hm
   apply le_trans _ (hm.trans (exp_le_exp.2 ?_))
-  · exact sum_le_sum fun E _ => mul_le_mul_of_nonneg_left (inv_le_exp ht' _)
-      (faultWeight_nonneg hr hr' E)
+  · exact inverseClasses_le_laplace loss S (faultWeight_nonneg hr hr') ht'
   · apply le_trans (add_le_add_left (mul_le_mul_of_nonpos_left hl (neg_nonpos.2 ht)) _)
     rcases hc.eq_or_lt with h₀ | h₁
     · simp [t, ← h₀]
