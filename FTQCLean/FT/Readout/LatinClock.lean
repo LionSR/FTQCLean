@@ -106,20 +106,31 @@ theorem timetable (hu : 2 ≤ u) (hp : Surjective π)
   have he := f.injective (add_right_cancel h)
   exact e.injective (Prod.ext he (hj'.symm.trans (by rwa [he])))
 
+/-- Any assignment depending only on the bank and the additive
+shift class preserves the sign cancellation, even if it compresses
+classes into the same physical tick. -/
+theorem sign_free_classes {T : ℕ} {H : Type*} [AddCommGroup H] [Fintype H]
+    (φ : Site u X →+ H) {σ : Bank u → H → Fin T}
+    (hd : 2 * Fintype.card (X × X × H) ∣ Fintype.card (Site u X))
+    (hm : ∀ j, (M j).toSymp = Symp.reindex p (checks (e j)))
+    {τ : Schedule M (fun _ => c) T}
+    (ht : ∀ j i, (τ.link j i).2 = σ (e j).1 (φ (p.symm i))) : τ.Even := by
+  intro j k _
+  let g (a b : X) (t : H) :=
+    if σ (e j).1 t < σ (e k).1 t then
+      (if a = (e j).2 then zz (e j).1.2 else 0) * (if b = (e k).2 then xx (e k).1.2 else 0) +
+      (if b = (e k).2 then zz (e k).1.2 else 0) * (if a = (e j).2 then xx (e j).1.2 else 0)
+    else 0
+  refine (Fintype.sum_equiv p.symm _ _ ?_).trans (pair_sum_dvd hd φ (e j).1 (e k).1 g)
+  intro i
+  simp only [Schedule.tick, ht, ← GenPauli.x_toSymp, ← GenPauli.z_toSymp, hm]
+  rfl
+
 theorem sign_free (hu : 2 ≤ u) (hb : 2 ∣ Fintype.card X) (hd : d ∣ Fintype.card X)
     (hm : ∀ j, (M j).toSymp = Symp.reindex p (checks (e j)))
     {τ : Schedule M (fun _ => c) d} (ht : ∀ j i, (τ.link j i).2 = tick p e π f j i) :
     τ.Even := by
-  intro j k _
-  have hd' : Fintype.card (Fin d) ∣ Fintype.card X := by rwa [Fintype.card_fin]
-  let g (a b : X) (t : Fin d) :=
-    if f (e j).1 + t < f (e k).1 + t then
-      (if a = (e j).2 then zz (e j).1.2 else 0) * (if b = (e k).2 then xx (e k).1.2 else 0) +
-      (if b = (e k).2 then zz (e k).1.2 else 0) * (if a = (e j).2 then xx (e j).1.2 else 0)
-    else 0
-  refine (Fintype.sum_equiv p.symm _ _ ?_).trans (pair_sum hu hb hd' (shift π) (e j).1 (e k).1 g)
-  intro i
-  simp only [Schedule.tick, ht, ← GenPauli.x_toSymp, ← GenPauli.z_toSymp, hm]
-  rfl
+  refine sign_free_classes (shift π) (σ := fun i t => f i + t) (pair_dvd hu hb ?_) hm ht
+  rwa [Fintype.card_fin]
 
 end PauliReadout.Latin

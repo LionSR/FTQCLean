@@ -60,7 +60,7 @@ theorem allowance_le {u : ℕ} (hu : 0 < u) (hr : 3 * (2 * u - 1) ≤ r + 1) :
   unfold allowance
   omega
 
-private theorem exp_dom (u : ℕ) (hu : 1 ≤ u) : 18 * u ^ 2 ≤ 27 ^ u := by
+theorem latin_exp_dom (u : ℕ) (hu : 1 ≤ u) : 18 * u ^ 2 ≤ 27 ^ u := by
   induction u, hu using Nat.le_induction with
   | base => decide
   | succ u hu ih =>
@@ -75,7 +75,7 @@ theorem allowance_latin {u b : ℕ} (hu : 1 ≤ u) (hb : 2 ≤ b) :
   have hh := saving_blocks hb (show 2 * u - 1 ≤ 3 * u * b by omega)
   rw [Nat.sub_add_cancel (by omega : 1 ≤ 2 * u), pow_mul] at hh
   have hl : 18 * u ^ 2 * b ≤ 27 ^ u * b ^ (2 * u - 1) :=
-    Nat.mul_le_mul (exp_dom _ hu) (Nat.le_self_pow (by omega) _)
+    Nat.mul_le_mul (latin_exp_dom _ hu) (Nat.le_self_pow (by omega) _)
   have hv : 2 * (3 * u * (3 * u * b)) ≤ 27 ^ u * b ^ (2 * u - 1) :=
     le_trans (le_of_eq (by ring)) hl
   unfold allowance

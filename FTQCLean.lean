@@ -832,6 +832,16 @@ import FTQCLean.FT.Readout.LatinPlan
 import FTQCLean.FT.Readout.SparseCut
 import FTQCLean.FT.Readout.LatinOptimum
 import FTQCLean.FT.Readout.LatinPowers
+import FTQCLean.FT.Readout.LatinBooking
+import FTQCLean.FT.Readout.LatinCosets
+import FTQCLean.FT.Readout.LatinOverlap
+import FTQCLean.FT.Readout.LatinFast
+import FTQCLean.FT.Readout.LatinSpeed
+import FTQCLean.FT.Readout.LatinPrice
+import FTQCLean.FT.Readout.LatinLimits
+import FTQCLean.FT.Readout.LatinCurve
+import FTQCLean.FT.Readout.LatinSlack
+import FTQCLean.FT.Readout.LatinLaw
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps

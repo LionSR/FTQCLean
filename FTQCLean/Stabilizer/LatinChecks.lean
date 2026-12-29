@@ -158,6 +158,27 @@ theorem row_load (j : Row u X) :
   rw [weight, hh, AddMonoidHom.fiber_mul_card_of_surjective (label_onto _), site_card]
 
 omit [DecidableEq X] in
+/-- The order of the phase group may be as large as
+`b^(2u-2)/2` when the divisibility condition holds. -/
+theorem pair_sum_dvd {H : Type*} [AddCommGroup H] [Fintype H]
+    (hd : 2 * Fintype.card (X × X × H) ∣ Fintype.card (Site u X))
+    (φ : Site u X →+ H) (i j : Bank u) (f : X → X → H → F2) :
+    ∑ w, f (label i w) (label j w) (φ w) = 0 := by
+  exact ((label i).prod ((label j).prod φ)).sum_comp_eq_zero_of_dvd hd
+    (fun p => f p.1 p.2.1 p.2.2) (fun _ => by rw [two_nsmul, F2.add_self])
+
+omit [DecidableEq X] [AddCommGroup X] in
+theorem pair_dvd {H : Type*} [Fintype H] (hu : 2 ≤ u)
+    (hb : 2 ∣ Fintype.card X) (hh : Fintype.card H ∣ Fintype.card X) :
+    2 * Fintype.card (X × X × H) ∣ Fintype.card (Site u X) := by
+  let b := Fintype.card X
+  rw [site_card, Fintype.card_prod, Fintype.card_prod]
+  apply dvd_trans _ (pow_dvd_pow b (by omega : 4 ≤ 2 * u))
+  change 2 * (b * (b * Fintype.card H)) ∣ b ^ 4
+  rw [show b ^ 4 = b * (b * (b * b)) by ring, mul_left_comm 2, mul_left_comm 2]
+  exact Nat.mul_dvd_mul_left _ (Nat.mul_dvd_mul_left _ (Nat.mul_dvd_mul hb hh))
+
+omit [DecidableEq X] in
 /-- **Pair cancellation, including a clock shift.** Every function
 of two addresses and one additive shift has even fibers. Thus
 ordering the data interactions by this shift preserves the signs. -/
@@ -165,15 +186,7 @@ theorem pair_sum {H : Type*} [AddCommGroup H] [Fintype H] (hu : 2 ≤ u)
     (hb : 2 ∣ Fintype.card X) (hh : Fintype.card H ∣ Fintype.card X)
     (φ : Site u X →+ H) (i j : Bank u) (f : X → X → H → F2) :
     ∑ w, f (label i w) (label j w) (φ w) = 0 := by
-  let b := Fintype.card X
-  have hd : 2 * Fintype.card (X × X × H) ∣ Fintype.card (Site u X) := by
-    rw [site_card, Fintype.card_prod, Fintype.card_prod]
-    apply dvd_trans _ (pow_dvd_pow b (by omega : 4 ≤ 2 * u))
-    change 2 * (b * (b * Fintype.card H)) ∣ b ^ 4
-    rw [show b ^ 4 = b * (b * (b * b)) by ring, mul_left_comm 2, mul_left_comm 2]
-    exact Nat.mul_dvd_mul_left _ (Nat.mul_dvd_mul_left _ (Nat.mul_dvd_mul hb hh))
-  exact ((label i).prod ((label j).prod φ)).sum_comp_eq_zero_of_dvd hd
-    (fun p => f p.1 p.2.1 p.2.2) (fun _ => by rw [two_nsmul, F2.add_self])
+  exact pair_sum_dvd (pair_dvd hu hb hh) φ i j f
 
 theorem orthogonal (hu : 2 ≤ u) (hb : 2 ∣ Fintype.card X) (j k : Row u X) :
     form (checks j) (checks k) = 0 := by

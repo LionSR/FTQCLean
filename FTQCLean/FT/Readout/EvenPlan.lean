@@ -54,17 +54,22 @@ theorem Plan.no_signs {P : Plan n} (he : P.data.Even) : P.corrections = 0 := by
 
 /-- No CZ gates or layers are needed. The gate count includes every
 copying CNOT as well as every incidence. -/
+theorem Direct.of_even_during {S : StabCode (Fin n)} {k : ℕ} (hM : S.IsGeneratedBy M)
+    (hd : S.DistGE 3) (hk : k ≤ S.numLogical) (ha : ∀ j, 0 < a j) (hw : ∀ j, a j ≤ 2 ^ h)
+    {τ : Schedule M a d} (ht : h ≤ d) (hs : τ.DuringTree) (he : τ.Even) :
+    Direct n k (∑ j, a j) ((∑ j, (M j).weight) + (∑ j, a j) - r) d := by
+  let P : Plan n :=
+    ⟨r, S, M, hM, hd, a, h, d, 0, ha, hw, ht, τ, hs, .inr ⟨he⟩⟩
+  refine ⟨P, hk, le_rfl, ?_, le_rfl⟩
+  have hh := P.gate_count
+  rw [Plan.no_signs (P := P) he, add_zero] at hh
+  change P.gates ≤ P.work + P.controls - P.r
+  omega
+
 theorem Direct.of_even {S : StabCode (Fin n)} {k : ℕ} (hM : S.IsGeneratedBy M)
     (hd : S.DistGE 3) (hk : k ≤ S.numLogical) (ha : ∀ j, 0 < a j) (hw : ∀ j, a j ≤ 2 ^ h)
     {τ : Schedule M a d} (he : τ.Even) :
-    Direct n k (∑ j, a j) ((∑ j, (M j).weight) + (∑ j, a j) - r) (h + d) := by
-  let P : Plan n :=
-    ⟨r, S, M, hM, hd, a, h, h + d, 0, ha, hw, Nat.le_add_right _ _, τ.delay h,
-      τ.delay_during hw, .inr ⟨he.delay h⟩⟩
-  refine ⟨P, hk, le_rfl, ?_, le_rfl⟩
-  have hh := P.gate_count
-  rw [Plan.no_signs (P := P) (he.delay h), add_zero] at hh
-  change P.gates ≤ P.work + P.controls - P.r
-  omega
+    Direct n k (∑ j, a j) ((∑ j, (M j).weight) + (∑ j, a j) - r) (h + d) :=
+  of_even_during hM hd hk ha hw (Nat.le_add_right _ _) (τ.delay_during hw) (he.delay h)
 
 end PauliReadout
