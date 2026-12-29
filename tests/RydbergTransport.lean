@@ -12,6 +12,7 @@ import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.JointRecovery
+import FTQCLean.Machine.Transport.Latency
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.SparseReadout
@@ -396,6 +397,35 @@ example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
   refine sum_eq_zero fun b _ => ?_
   erw [ite_eq_right h]
   simp [Protocol.mass, pulsing]
+
+-- Conditional latency is two ticks for the CZ arm and eight ticks
+-- for the move arm. The zero-pulse subscore isolates the move arm.
+example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
+    (f : Bool → Fin 2 ↪ A) (T : Result f I → ℝ) (h : observed.score κ f T X ≠ 0) :
+    observed.givenPass κ f T X
+      (fun σ => ((σ.map ((AtomArray.Machine params A).dur readStart)).sum : ℝ)) =
+      2 + 6 * (observed.byPulse κ f T 0 X / observed.score κ f T X) := by
+  unfold Protocol.score at h
+  obtain ⟨hm, hn⟩ := (div_ne_zero_iff.mp h)
+  unfold Protocol.givenPass Protocol.byPulse Protocol.byCost Protocol.score
+  rw [div_div_div_cancel_right₀ hn, ← mul_div_assoc, add_div' _ _ _ hm, div_left_inj₀ hm]
+  unfold observed Protocol.emit
+  simp only [Protocol.mass, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun _ _ => ?_
+  by_cases hi : List.ofFn i = [0]
+  · erw [ite_eq_left hi]
+    simp only [Protocol.mass, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
+    change (8 : ℕ) * _ = (2 : ℝ) * _ + 6 * (if (0 : ℕ) ≤ 0 then _ else 0)
+    rw [ite_eq_left le_rfl]
+    push_cast
+    ring
+  erw [ite_eq_right hi]
+  simp only [Protocol.mass, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
+  change (2 : ℕ) * _ = (2 : ℝ) * _ + 6 * (if (1 : ℕ) ≤ 0 then _ else 0)
+  rw [ite_eq_right (by decide : ¬ (1 : ℕ) ≤ 0)]
+  norm_num
 
 -- Nontrivial Choi bound before the first pair gate. The controller
 -- and target use arbitrary classical decoding of the reported bit.

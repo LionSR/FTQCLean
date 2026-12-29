@@ -1379,6 +1379,12 @@ import FTQCLean.Machine.Transport.Perform
 import FTQCLean.Machine.Transport.Protocol
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.JointRecovery
+import FTQCLean.Machine.Transport.WireRoute
+import FTQCLean.Machine.Transport.TrialRoute
+import FTQCLean.Machine.Transport.RoutePrice
+import FTQCLean.Machine.Transport.InstrumentRoute
+import FTQCLean.Machine.Transport.ProtocolMoment
+import FTQCLean.Machine.Transport.Latency
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse
