@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.LogicalMoment
 import FTQCLean.FT.Erasure.Rate
+import FTQCLean.FT.Erasure.PatternConverse
 
 /-!
 # A finite strong converse for erasures of independent groups
@@ -31,7 +32,7 @@ theorem fidelity_le_exp {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP)
     {L : ℝ} (hL : 0 ≤ L) (hl : L ≤ meanLogical b S r) :
     fidelity b r U D ≤ exp (-(L ^ 2) / (8 * cost b r)) :=
-  (fidelity_le b hr hr' U hD).trans (inverseClasses_le_exp b S hr hr' hL hl)
+  (sites_bounded b).fidelity_le_exp hr hr' U hD hL hl
 
 /-- Uniform group loss with a bound on the number of qubits per group. -/
 theorem fidelity_le_of_density {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
@@ -39,22 +40,9 @@ theorem fidelity_le_of_density {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP)
     {δ : ℝ} (hδ : 0 ≤ δ) (hl : δ * Fintype.card ι ≤ meanLogical b S (fun _ => p)) :
     fidelity b (fun _ => p) U D ≤ exp (-(Fintype.card ι * δ ^ 2) / (8 * p * B)) := by
-  refine (fidelity_le_exp b (fun _ => hp) (fun _ => hp') U hD (by positivity) hl).trans
-    (exp_le_exp.mpr ?_)
-  have hv := cost_le b hp hB
-  have hm := hl.trans (meanLogical_le_cost b S (fun _ => hp) (fun _ => hp'))
-  rcases hδ.eq_or_lt with h | h
-  · simp [← h]
-  rcases (Nat.cast_nonneg (α := ℝ) (Fintype.card ι)).eq_or_lt with hn | hn
-  · simp [← hn]
-  have hpos : 0 < cost b (fun _ => p) := by linarith only [hm, mul_pos h hn]
-  rw [neg_div, neg_div, neg_le_neg_iff]
-  calc
-    _ = (δ * Fintype.card ι) ^ 2 / (8 * (p * B * Fintype.card ι)) := by
-      rw [← mul_assoc (8 : ℝ), ← mul_assoc (8 : ℝ),
-        show (δ * Fintype.card ι) ^ 2 = Fintype.card ι * δ ^ 2 * Fintype.card ι by ring,
-        mul_div_mul_right _ _ hn.ne']
-    _ ≤ _ := div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by gcongr)
+  rw [mul_assoc (8 : ℝ)]
+  exact (sites_bounded b).fidelity_le_of_density (fun _ => hp) (fun _ => hp') U hD
+    (cost_le b hp hB) hδ hl
 
 variable {κ : Type*}
 

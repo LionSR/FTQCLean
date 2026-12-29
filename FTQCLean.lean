@@ -913,6 +913,11 @@ import FTQCLean.FT.Erasure.HazardCoupling
 import FTQCLean.FT.Erasure.PatternRank
 import FTQCLean.FT.Erasure.PatternChannel
 import FTQCLean.FT.Erasure.PatternMoment
+import FTQCLean.FT.Erasure.PatternConverse
+import FTQCLean.FT.Erasure.HazardCheck
+import FTQCLean.FT.Erasure.HazardRate
+import FTQCLean.FT.Erasure.HazardChannel
+import FTQCLean.FT.Erasure.HazardConverse
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckViews
@@ -1651,6 +1656,7 @@ import FTQCLean.Quantum.Channel.TransposeRecovery
 import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
 import FTQCLean.Quantum.Channel.ErasureConverse
+import FTQCLean.Quantum.Channel.CoupledErasure
 import FTQCLean.FT.ExRec.HilbertCodeSim
 import FTQCLean.FT.ExRec.HilbertMultiBlock
 import FTQCLean.FT.ExRec.HilbertTInjection
