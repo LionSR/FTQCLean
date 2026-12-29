@@ -107,8 +107,8 @@ variable {κ params} {ν : Conf A → PhaseNoise A} (K : κ.Split ν params)
 /-- Pathwise update of the outstanding and completed link weights. -/
 theorem step_product (c' : Conf A) (g : Link → ℝ) (hg : ∀ p, g (p, p) = 1)
     (o : Op A) (r : List (Op A)) (f : A → Prop → ℝ) (j : A → F2)
-    (R : List (MaskedLayer A)) :
-    let B := K.layer c' o j
+    {B : MaskedLayer A} (he : B.gates = (Machine params A).emit c' o)
+    (hm : B.mask = j) (R : List (MaskedLayer A)) :
     let d := (Machine params A).next c' o
     let q := nextContact params d r
     (∏ i, f i (intactFuture (B :: R) i)) * ((wireNetwork params c' (o :: r) (B :: R)).map g).prod =
@@ -116,18 +116,17 @@ theorem step_product (c' : Conf A) (g : Link → ℝ) (hg : ∀ p, g (p, p) = 1)
       ((∏ i, wireStep (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i) (intactFuture R i)) *
         ((wireNetwork params d r R).map g).prod) := by
   classical
-  intro B d q
+  intro d q
   let p := nextContact params c' (o :: r)
   have hs (i : A) :
       f i (intactFuture (B :: R) i) * g (p i, intactEnd B R p q i) =
         wireStep (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i) (intactFuture R i) := by
     have he : intactFuture (B :: R) i = (i ∈ coupled o ∨ j i = 0 ∧ intactFuture R i) := by
       rw [propext (intactFuture_cons ..)]
-      unfold B
-      rw [K.emits, K.mask_eq, ← interactions_emit params c' o]
+      rw [he, hm, ← interactions_emit params c' o]
       rfl
     rw [he, wireStep]
-    have hb : B.mask i = j i := congrFun (K.mask_eq ..) i
+    have hb : B.mask i = j i := congrFun hm i
     have hp : p i = if i ∈ coupled o then c'.pos i else q i := rfl
     by_cases hi : i ∈ coupled o <;> by_cases h : j i = 0 ∧ intactFuture R i <;>
       simp only [intactEnd, hb, hp, hi, h, true_and, false_and, ite_false, ite_true, hg]
@@ -178,7 +177,9 @@ theorem network_with_future (g : Link → ℝ) (hg : ∀ p, g (p, p) = 1)
     let H := fun j => ∏ i, coinAvg (κ.openTo params d r i) (h j i)
     rw [draw]
     have hs (j : A → F2) := ih d (h j)
-    simp_rw [step_product K c g hg o r f]
+    have hw (j : A → F2) :=
+      step_product c g hg o r f j (K.emits c o j) (K.mask_eq c o j)
+    simp_rw [hw]
     change (∑ j, κ.masks c o j * K.draw d r (fun R =>
       x * ((∏ i, h j i (intactFuture R i)) * ((wireNetwork params d r R).map g).prod))) = _
     simp_rw [draw_mul, hs]

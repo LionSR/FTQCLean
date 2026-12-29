@@ -4,10 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
+import FTQCLean.Machine.Transport.Attempt
+import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
+import FTQCLean.Machine.Transport.FixedCount
+import FTQCLean.Machine.Transport.InstrumentExtraction
+import FTQCLean.Machine.Transport.InstrumentGate
+import FTQCLean.Machine.Transport.InstrumentRecovery
+import FTQCLean.Machine.Transport.InstrumentSparse
+import FTQCLean.Machine.Transport.JointRecovery
+import FTQCLean.Machine.Transport.Latency
+import FTQCLean.Machine.Transport.MeanReadout
+import FTQCLean.Machine.Transport.MarginalReadout
+import FTQCLean.Machine.Transport.SharedFlags
+import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
+import FTQCLean.Machine.Transport.SparseReadout
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.WireVolume
 
@@ -42,6 +56,23 @@ example : (Schedule.run (AtomArray.Machine params A) start ops).isSome := by dec
 
 -- The input and output each contribute two live intervals and the bulk contributes four.
 example : wireIntervals left right [] ops [] = 8 := by decide +kernel
+
+-- Eight paired endpoints, including the downstream pair after a move.
+-- One predictable letter must reproduce a posterior choice of center
+-- on the entire schedule, for every survival pattern and every range.
+open Feedback in
+example (w : Point) :
+    ∃ V ∈ CenterLetter.catalog 2 8 1, ∀ (D : ℝ) (R : List (MaskedLayer A)),
+      surplus params D
+        (centerDensity 2 (CenterLetter.decode V (launchLog params start ops))) start ops R =
+      surplus params D (centerDensity 2 {w}) start ops R := by
+  have hs : (Schedule.run (AtomArray.Machine params A) start ops).isSome := by decide +kernel
+  obtain ⟨tr, hr⟩ := Option.isSome_iff_exists.mp hs
+  have hM : (launchLog params start ops).length ≤ 8 := by
+    rw [length_launchLog hr]
+    decide +kernel
+  obtain ⟨V, hv, he⟩ := CenterLetter.encode 2 hM {w}
+  exact ⟨V, CenterLetter.mem_catalog.mpr (by simpa using hv), surplus_congr hr he⟩
 
 -- Width four is sharp for the smallest nontrivial member of the iceberg family.
 example : survivingDemand 4 (Zoo.Iceberg.code 2).numLogical
@@ -94,7 +125,7 @@ private def flagged : Feedback A Bool :=
     if j 2 = 0 then .stop true else .act pulse fun _ _ => .stop false
 
 private theorem flagged_legal {T : ℝ} (hT : 0 < T) :
-    Feedback.Legal ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.Legal ((SiteLaw.movingOnly A hT).product.reference params)
       1 (fun t => 2 * t ^ 1) start flagged := by
   refine .act (by decide +kernel) (by unfold MoveLimit; decide +kernel) fun j a => ?_
   split
@@ -106,14 +137,14 @@ example {T : ℝ} (hT : 0 < T) {B : Type}
     (g : A ↪ A) (f : Bool → A ↪ A) (a : A → F2)
     (report : ∀ ω, List F2 → Outside (f ω) → B → F2)
     (F : ∀ ω, List F2 → Outside (f ω) → Pauli A) :
-    Feedback.accepted ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.accepted ((SiteLaw.movingOnly A hT).product.reference params)
       start flagged (· = true) (Feedback.extractionTest M g f a report F) ≤ 1 / 2 := by
   have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
   have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
     StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
   have hw : ∀ i, (M i).support.card ≤ 4 := fun i =>
     (card_le_univ _).trans (by rw [Fintype.card_fin])
-  have H : Feedback.Deficit ((SiteLaw.movingOnly A hT).independentSplit params)
+  have H : Feedback.Deficit ((SiteLaw.movingOnly A hT).product.reference params)
       start flagged (· = true) (Zoo.Iceberg.code 2) f 1 := by
     refine Feedback.few_cz (flagged_legal hT) (SiteLaw.movingOnly_exposes hT)
       (by decide) (fun i j => by simp [mul_add])
@@ -147,7 +178,7 @@ private def probe : Feedback A (Option Bool) :=
     else .act (.rydberg [(0, 1)]) fun _ _ => .stop none
 
 private theorem probe_legal {T : ℝ} (hT : 0 < T) :
-    Feedback.Legal ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.Legal ((SiteLaw.movingOnly A hT).product.reference params)
       1 (fun t => 2 * t ^ 1) readStart probe := by
   refine .act (by decide +kernel) trivial fun j a => ?_
   split
@@ -158,7 +189,7 @@ private theorem probe_legal {T : ℝ} (hT : 0 < T) :
   exact .act (by decide +kernel) trivial (fun _ _ => .stop ..)
 
 private theorem probe_gates {T : ℝ} (hT : 0 < T) (ω σ R r)
-    (hp : Feedback.Path ((SiteLaw.movingOnly A hT).independentSplit params)
+    (hp : Feedback.Path ((SiteLaw.movingOnly A hT).product.reference params)
       readStart probe ω σ R r) (ho : ω ≠ none) : (σ.map czCount).sum ≤ 0 := by
   cases hp with
   | act _ _ tail =>
@@ -177,7 +208,7 @@ private theorem probe_gates {T : ℝ} (hT : 0 < T) (ω σ R r)
 -- The over-budget pulse can be removed without changing the score
 -- on the two accepted layouts. This is exact for every leaf test.
 example {T : ℝ} (hT : 0 < T) (V : Feedback.LeafTest A (Option Bool)) :
-    let K := (SiteLaw.movingOnly A hT).independentSplit params
+    let K := (SiteLaw.movingOnly A hT).product.reference params
     Feedback.accepted K readStart (Feedback.cap none 0 probe) (· ≠ none) V =
       Feedback.accepted K readStart probe (· ≠ none) V := by
   intro K
@@ -188,7 +219,7 @@ example {T : ℝ} (hT : 0 < T) (V : Feedback.LeafTest A (Option Bool)) :
 
 -- The multiscale proof applies even though two final layouts are possible.
 example {T : ℝ} (hT : 0 < T) (f : Option Bool → A ↪ A) :
-    Feedback.Deficit ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.Deficit ((SiteLaw.movingOnly A hT).product.reference params)
       readStart probe (· ≠ none) (Zoo.Iceberg.code 2) f (1 / 3) := by
   have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
   have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
@@ -262,7 +293,7 @@ example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
     (p : (A → F2) → I → ℝ) (hn : ∀ j i, 0 ≤ p j i) (hs : ∀ j, ∑ i, p j i = 1)
     (z : (A → F2) → I → (A → F2) → ℂ) (f : (A → F2) × I → A ↪ A)
     (hz : ∀ j i, Delivered 1 0 [.move finish 7]
-      [((SiteLaw.movingOnly A hT).independentSplit params).layer start (.move finish 7) j]
+      [((SiteLaw.movingOnly A hT).product.reference params).layer start (.move finish 7) j]
       (f (j, i)) (z j i)) :
     (∑ j, (SiteLaw.movingOnly A hT).masks start (.move finish 7) j *
       ∑ i, p j i * projectionScore (Zoo.Iceberg.code 2).codeSpace (z j i)) ≤
@@ -270,7 +301,7 @@ example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
   let V (ω : (A → F2) × I) := projectionScore (Zoo.Iceberg.code 2).codeSpace (z ω.1 ω.2)
   let P : LeafRule A ((A → F2) × I) := fun ω σ R =>
     σ = [.move finish 7] ∧ Delivered 1 0 σ R (f ω) (z ω.1 ω.2)
-  let K := (SiteLaw.movingOnly A hT).independentSplit params
+  let K := (SiteLaw.movingOnly A hT).product.reference params
   have ht : Trial K 1 (fun t => 2 * t ^ 1) V start P
       (∑ j, (SiteLaw.movingOnly A hT).masks start (.move finish 7) j *
         ∑ i, p j i * V (j, i)) := by
@@ -293,5 +324,315 @@ example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
   rw [exp_neg, ← mul_one (exp _)⁻¹, ← div_eq_inv_mul, le_div_iff₀ (exp_pos _),
     mul_comm]
   exact hh
+
+open InstrumentTree
+open scoped Matrix.Norms.Frobenius
+
+-- After a move a private measurement outcome and the flags control
+-- whether to fire a pulse. The early mass must count exactly the
+-- histories on which no pulse is fired, regardless of the reference.
+example {I : Type} [Fintype I] (κ : SiteLaw A)
+    (M : (A → F2) → KrausFamily (A → F2) (A → F2))
+    (fire : ∀ j, (M j).Index → Bool) (X : Matrix (A → F2) I ℂ) :
+    let f : Bool → Fin 2 ↪ A := fun b => if b then right else left
+    let p : InstrumentTree A Bool := .act (.move finish 7) M fun j i =>
+      if fire j i then .act pulse M (fun _ _ => .stop true) else .stop false
+    byPulse κ params f (fun y => ‖y.amplitude‖ ^ 2) 0 p start X =
+      (∑ j, κ.masks start (.move finish 7) j *
+        ∑ i, if fire j i then 0 else ‖(M j).op i * X‖ ^ 2) / ‖X‖ ^ 2 := by
+  intro f p
+  unfold byPulse byCost p
+  rw [record, integrate]
+  refine congrArg (· / ‖X‖ ^ 2) (sum_congr rfl fun j _ => ?_)
+  refine congrArg (_ * ·) (sum_congr rfl fun i _ => ?_)
+  cases h : fire j i
+  · simp only [Bool.false_eq_true, ↓reduceIte, record, integrate, early]
+    exact (outsideReadout_tp (f false)).sum_frobenius_sq_mul _
+  simp [record, integrate, early, pulse, pulsing]
+
+-- This controller sees the machine's measured bit. It never sees
+-- the dephasing environment. One arm uses transport, the other a CZ.
+private noncomputable def observed : Protocol params Bool 1 1 (fun t => 2 * t ^ 1) readStart :=
+  Protocol.emit (o := .measure [3]) (by decide +kernel) trivial fun word =>
+    if List.ofFn word = [0] then
+      Protocol.emit (o := .move shifted 7) (by decide +kernel)
+        (by unfold MoveLimit; decide +kernel) fun _ => .stop true
+    else
+      Protocol.emit (o := .rydberg [(0, 1)]) (by decide +kernel) trivial fun _ => .stop false
+
+example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
+    (f : Bool → Fin 2 ↪ A) (F : ∀ ω, Outside (f ω) → Pauli (Fin 2))
+    (Q : ∀ ω, Outside (f ω) → QCode (Fin 2 → F2)) (L : ℕ) :
+    observed.byPulse κ f (projection f F Q) L X =
+      InstrumentTree.byPulse κ params f (projection f F Q) L observed.refineFlags readStart X :=
+  observed.byPulse_eq κ (fun ω a =>
+    (Matrix.BornTest.frobenius.pre (Q ω a).projMatrix).pre (Pauli.toMatrix (F ω a))) _ _
+
+-- The probability of returning before the first pulse must equal
+-- the Born probability of the first measurement yielding zero.
+example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
+    (f : Bool → Fin 2 ↪ A) :
+    let m : FlatCircuit A := (AtomArray.Machine params A).emit readStart (.measure [3])
+    observed.byPulse κ f (fun y => ‖y.amplitude‖ ^ 2) 0 X =
+      (∑ i : Fin (FlatCircuit.numMeas m) → F2,
+        if List.ofFn i = [0] then ‖FlatCircuit.branchOp m i * X‖ ^ 2 else 0) / ‖X‖ ^ 2 := by
+  have ht (c : Conf A) (o : Op A) : (Protocol.dephase κ c o).IsTP :=
+    KrausFamily.isTP_pi fun i => isTP_dephasingChannel
+      (by linarith only [κ.le_one c o i]) (by linarith only [κ.nonneg c o i])
+  intro m
+  unfold Protocol.byPulse Protocol.byCost observed
+  unfold Protocol.emit
+  simp only [Protocol.mass]
+  refine congrArg (· / ‖X‖ ^ 2) (sum_congr rfl fun i _ => ?_)
+  by_cases h : List.ofFn i = [0]
+  · rw [ite_eq_left h]
+    refine Eq.trans ?_ ((ht readStart (.measure [3])).sum_frobenius_sq_mul
+      (FlatCircuit.branchOp m i * X))
+    refine sum_congr rfl fun b _ => ?_
+    erw [ite_eq_left h]
+    let c := (AtomArray.Machine params A).next readStart (.measure [3])
+    let q : Protocol params Bool 1 1 (fun t => 2 * t ^ 1) c :=
+      Protocol.emit (o := .move shifted 7) (by decide +kernel)
+        (by unfold MoveLimit; decide +kernel) fun _ => .stop true
+    refine Eq.trans ?_ (q.total κ f [.measure [3]] _)
+    simp only [q, Protocol.emit, Protocol.mass, List.cons_append, List.nil_append,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, pulsing, add_zero, le_refl,
+      ↓reduceIte]
+    rfl
+  rw [ite_eq_right h]
+  refine sum_eq_zero fun b _ => ?_
+  erw [ite_eq_right h]
+  simp [Protocol.mass, pulsing]
+
+-- Conditional latency is two ticks for the CZ arm and eight ticks
+-- for the move arm. The zero-pulse subscore isolates the move arm.
+example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
+    (f : Bool → Fin 2 ↪ A) (T : Result f I → ℝ) (h : observed.score κ f T X ≠ 0) :
+    observed.givenPass κ f T X
+      (fun σ => ((σ.map ((AtomArray.Machine params A).dur readStart)).sum : ℝ)) =
+      2 + 6 * (observed.byPulse κ f T 0 X / observed.score κ f T X) := by
+  unfold Protocol.score at h
+  obtain ⟨hm, hn⟩ := (div_ne_zero_iff.mp h)
+  unfold Protocol.givenPass Protocol.byPulse Protocol.byCost Protocol.score
+  rw [div_div_div_cancel_right₀ hn, ← mul_div_assoc, add_div' _ _ _ hm, div_left_inj₀ hm]
+  unfold observed Protocol.emit
+  simp only [Protocol.mass, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun _ _ => ?_
+  by_cases hi : List.ofFn i = [0]
+  · erw [ite_eq_left hi]
+    simp only [Protocol.mass, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
+    change (8 : ℕ) * _ = (2 : ℝ) * _ + 6 * (if (0 : ℕ) ≤ 0 then _ else 0)
+    rw [ite_eq_left le_rfl]
+    push_cast
+    ring
+  erw [ite_eq_right hi]
+  simp only [Protocol.mass, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
+  change (2 : ℕ) * _ = (2 : ℝ) * _ + 6 * (if (1 : ℕ) ≤ 0 then _ else 0)
+  rw [ite_eq_right (by decide : ¬ (1 : ℕ) ≤ 0)]
+  norm_num
+
+-- Nontrivial Choi bound before the first pair gate. The controller
+-- and target use arbitrary classical decoding of the reported bit.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    exp (1 / 12 * log 2) *
+      observed.byCost czCount (SiteLaw.movingOnly A hτ) f (extraction M f s F) 0
+        (initAncilla g a) ≤ 1 ∧
+    exp (1 / 24 * log 2) *
+      observed.byPulse (SiteLaw.movingOnly A hτ) f (extraction M f s F) 0
+        (initAncilla g a) ≤ 1 := by
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
+    (Finset.card_le_univ _).trans (by decide)
+  constructor
+  · rw [observed.byCost_eq czCount _ (fun ω b => Matrix.BornTest.line
+      (Pauli.frameLine M (s ω b) (F ω b)))]
+    have hh := observed.valid.byGate_le (L := 0) (Z := 1) (m := 12) (l := 1)
+      (T := extraction M f s F) (κ := (SiteLaw.movingOnly A hτ).product)
+      hτ (SiteLaw.movingOnly_exposes hτ) (by decide) (by decide)
+      (by decide +kernel) (by decide) (Seed.bell g a) (bell_ne_zero g a) le_rfl hd hM hw (by decide)
+      (log_nonneg (by norm_num))
+      (by norm_num [Zoo.Iceberg.numLogical_code (m := 2) (by decide)])
+      (by norm_num) (by norm_num) zero_lt_one (fun ω b => MatrixScore.frame hM (s ω b) (F ω b))
+      (by decide) (by decide)
+    simpa only [Nat.cast_zero, mul_zero, zero_div, sub_zero, pow_zero, div_one] using hh
+  rw [observed.byPulse_eq _ (fun ω b => Matrix.BornTest.line
+    (Pauli.frameLine M (s ω b) (F ω b)))]
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hh := observed.valid.sparse_extraction (L := 0) (κ := (SiteLaw.movingOnly A hτ).product)
+    hτ (SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
+    (by decide) (by rw [hk]; decide) hM g a f s F (by simp)
+  norm_num [hk, max_def] at hh ⊢
+  exact hh
+
+-- Measure the two resources on precisely the histories passing
+-- the framed test. With four atoms the weight parameter is three.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    let κ := SiteLaw.movingOnly A hτ
+    let T := extraction M f s F
+    let X := initAncilla g a
+    let B := observed.givenPass κ f T X fun σ => 2 * ((σ.map czCount).sum : ℝ)
+    let L := observed.givenPass κ f T X fun σ => ((σ.map pulsing).sum : ℝ)
+    let z := meanDemand params (coherentLength 1 2 1 T₂) 1 3 4 2 B L
+    exp ((2 - z) / 24 * log 2) * observed.score κ f T X ≤ 1 := by
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
+    (Finset.card_le_univ _).trans (by decide)
+  have h := observed.extraction_mean (κ := (SiteLaw.movingOnly A hτ).product) hτ
+    (SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
+    (by decide) hM g a f s F (Resources.active params readStart)
+  simpa only [Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
+    show (8 : ℝ) * ((max 1 3 : ℕ) : ℝ) = 24 by norm_num,
+    show ((2 * 2 - 2 : ℕ) : ℝ) = 2 by norm_num] using h
+
+-- Two movers, one survivor. Both single-site visibilities are one
+-- half and the joint coherence vanishes, so the flags are dependent.
+open UniformSurvivors in
+example :
+    let μ := law ({2, 3} : Finset A) 1
+    intactMass μ {2} = 1 / 2 ∧ intactMass μ {3} = 1 / 2 ∧ intactMass μ {2, 3} = 0 := by
+  dsimp only
+  rw [intact, intact, intact]
+  have h₁ : #(({2, 3} : Finset A).powersetCard 1) = 2 := by decide +kernel
+  have h₂ : #((({2, 3} : Finset A).powersetCard 1).filter ({2} ∩ {2, 3} ⊆ ·)) = 1 :=
+    by decide +kernel
+  have h₃ : #((({2, 3} : Finset A).powersetCard 1).filter ({3} ∩ {2, 3} ⊆ ·)) = 1 :=
+    by decide +kernel
+  have h₄ : #((({2, 3} : Finset A).powersetCard 1).filter ({2, 3} ∩ {2, 3} ⊆ ·)) = 0 :=
+    by decide +kernel
+  rw [← card_powersetCard, h₁, h₂, h₃, h₄]
+  norm_num
+
+-- Shared survival saturates both single-atom visibility bounds, yet
+-- violates the product bound for the pair at every positive T₂.
+example {T₂ : ℝ} (hτ : 0 < T₂) :
+    let κ := SiteLaw.movingOnly A hτ
+    let o := Op.move finish 7
+    κ.shared.marginal.OnMovers T₂ ∧
+      ¬ JointSurvival (κ.shared.masks start o) (κ.keep start o) := by
+  intro κ o
+  refine ⟨by rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ, fun H => ?_⟩
+  have hf : κ.keep start o 2 = exp (-(7 / T₂)) ∧ κ.keep start o 3 = exp (-(7 / T₂)) := by
+    simp [κ, o, SiteLaw.movingOnly, start, finish]
+  have hm (i : A) (hi : i ∈ ({2, 3} : Finset A)) : κ.keep start o 2 ≤ κ.keep start o i := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl <;> simp [hf.1, hf.2]
+  have h := H {2, 3}
+  rw [κ.shared_intact start o _ 2 (by simp) hm, prod_insert (by decide +kernel),
+    prod_singleton, hf.1, hf.2] at h
+  exact (mul_lt_of_lt_one_right (exp_pos _) (exp_lt_one_iff.mpr (by
+    exact neg_neg_of_pos (by positivity : 0 < (7 : ℝ) / T₂)))).not_ge h
+
+-- In a high-rate family the mean pulse count grows at least as
+-- sqrt(d), even with a common survival flag for every moving atom.
+example {A' δ Ω J : Type} [Fintype A'] [DecidableEq A'] [Fintype δ] [DecidableEq δ]
+    {c : Conf A'} {u v e w d : ℕ} {T₂ : ℝ} {C : StabCode δ}
+    (p : Protocol params Ω 1 u (fun t => v * t ^ e) c)
+    (hτ : 0 < T₂) (hu : 0 < u) (he : 0 < e) (hp : Function.Injective c.pos)
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (M : J → Pauli δ) (hM : C.IsGeneratedBy M)
+    (hw : ∀ j, (M j).support.card ≤ w + 1) (hw' : 0 < w) (hk : 16 * w ≤ C.numLogical)
+    (g : δ ↪ A') (a : A' → F2) (f : Ω → δ ↪ A')
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli δ) :
+    let κ := (SiteLaw.movingOnly A' hτ).shared
+    let X := initAncilla g a
+    let T := extraction M f s F
+    1 / 2 ≤ p.score κ f T X →
+      Nat.sqrt (d - 1) * (C.numLogical : ℝ) / 8 ≤
+        (contactLength params + 2 * coherentLength u v e T₂) * Fintype.card A' *
+          p.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ)) := by
+  intro κ X T h
+  have hh := p.extraction_marginal κ hτ
+    (by unfold κ; rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ)
+    hu he hp (by decide) le_rfl hd hd' hM hw hw' hM g a f s F (Resources.capacity params c)
+  dsimp only at hh
+  rw [p.expected_mul, Nat.cast_one, one_mul, ← mul_assoc] at hh
+  have hkw : (16 : ℝ) * w ≤ C.numLogical := by exact_mod_cast hk
+  have hε : scoreFloor C.numLogical w ≤ 1 / 4 := by
+    have hx : (2 : ℝ) ≤ C.numLogical / (8 * (w : ℝ)) := by
+      rw [le_div_iff₀ (by positivity)]; linarith
+    refine (exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_neg hx)
+      (log_nonneg (by norm_num : 1 ≤ (2 : ℝ))))).trans_eq ?_
+    rw [neg_mul, exp_neg, two_mul, exp_add, exp_log (by norm_num)]
+    norm_num
+  have h₁ : C.numLogical / (2 : ℝ) ≤ ((C.numLogical - 8 * w : ℕ) : ℝ) := by
+    rw [Nat.cast_sub (by omega), Nat.cast_mul, Nat.cast_ofNat]
+    linarith
+  have h₂ : 1 / 4 ≤ p.score κ f T X - scoreFloor C.numLogical w := by linarith
+  refine le_trans ?_ hh
+  exact (show Nat.sqrt (d - 1) * (C.numLogical : ℝ) / 8 =
+    Nat.sqrt (d - 1) * (C.numLogical / (2 : ℝ)) * (1 / 4) by ring).trans_le
+    (mul_le_mul (mul_le_mul_of_nonneg_left h₁ (by positivity)) h₂ (by norm_num) (by positivity))
+
+-- Observe the costs on the sixteen basis inputs, including failed
+-- attempts. Use a fixed number of survivors instead of independent
+-- dephasing. The success score still refers to the Bell experiment.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    let κ := UniformSurvivors.movingOnly A hτ
+    let T := extraction M f s F
+    let X := initAncilla g a
+    let avg := fun C : Op A → ℕ =>
+      (∑ x : A → F2, observed.expected κ (Matrix.single (fill g a x) () 1)
+        (fun σ => ((σ.map C).sum : ℝ))) / 16
+    attemptDemand 2 3 (observed.score κ f T X) ≤
+      meanDemand params (coherentLength 1 2 1 T₂) 1 3 4 2 (2 * avg czCount) (avg pulsing) := by
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
+    (Finset.card_le_univ _).trans (by decide)
+  have h := observed.extraction_counts (κ := UniformSurvivors.movingOnly A hτ) hτ
+    (SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
+    (by decide) hM g a f s F
+  have hcard : Fintype.card (A → F2) = 16 := by
+    rw [Fintype.card_fun]
+    decide +kernel
+  simpa only [Protocol.expected_basis, hcard, Nat.cast_ofNat,
+    Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
+    show max 1 3 = (3 : ℕ) by decide, show 2 * 2 - 2 = (2 : ℕ) by decide] using h
+
+-- One data error and one wrong check can pass a joint test that
+-- neither mechanism can pass alone. The first Z check is repeated.
+open Pauli in
+example :
+    let G : Fin 3 → Pauli (Fin 2) := ![Pauli.Z 0, Pauli.Z 0, Pauli.Z 1]
+    let t : Fin 3 → F2 := ![1, 1, 1]
+    t ∈ faultWindow G 0 1 1 ∧ t ∉ faultWindow G 0 0 1 ∧ t ∉ faultWindow G 0 1 0 := by
+  intro G t
+  refine ⟨?_, ?_, ?_⟩
+  · exact mem_image₂.mpr ⟨![0, 0, 1], mem_energyWindow.mpr (by decide +kernel),
+      syndrome G (Pauli.X 0), mem_errorSyndromes.mpr
+        ⟨Pauli.X 0, (GenPauli.weight_X _).le, rfl⟩, by unfold G t; decide +kernel⟩
+  · rw [faultWindow_no_data, mem_energyWindow]
+    unfold t
+    decide +kernel
+  rw [faultWindow_no_checks]
+  intro h
+  obtain ⟨E, hw, he⟩ := mem_errorSyndromes.mp h
+  have hs (i : Fin 2) (j : Fin 3) (hj : G j = Pauli.Z i) (ht : t j = 1) : i ∈ E.support := by
+    by_contra hn
+    have hc : syndrome G E j = 0 := syndrome_apply_eq_zero_iff.mpr (by
+      rw [hj]
+      exact GenPauli.commute_of_disjoint (Set.disjoint_singleton_left.mpr hn)
+        (GenPauli.Z_mem_supportedOn (Set.mem_singleton _))
+        (GenPauli.mem_supportedOn_iff_support.mpr (Set.Subset.refl _)))
+    rw [he, ht] at hc
+    exact one_ne_zero hc
+  rw [GenPauli.weight_eq_card_support] at hw
+  exact (by decide : (0 : Fin 2) ≠ 1)
+    (card_le_one_iff.mp hw (hs 0 0 rfl rfl) (hs 1 2 rfl rfl))
 
 end RydbergTransportRegression

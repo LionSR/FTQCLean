@@ -82,13 +82,14 @@ private theorem sum_merged_le (E : List Link) (c : ↥F → Fin k) :
   rw [hc, ← sum_attach F]
   exact le_rfl
 
-/-- Arbitrary number `k` of merged colors. With checks of weight at
-most `w+1`, the fractional loss before paying for the `k` allowances is
-at most `2w/k`. No qubit degree bound or independence is needed. -/
-theorem CutSlack.low_weight (h : CutSlack pos E C t) (hd : C.DistGE d)
+/-- Merge a light partition into `k` groups. Only the sum of cut
+ebits matters, and the total number of crossings cannot increase.
+The merged groups themselves need not be correctable. -/
+theorem Light.grouped (hf : Light pos d F univ) (E : List Link) (hd : C.DistGE d)
     (hM : C.IsGeneratedBy M) (hw : ∀ j, (M j).support.card ≤ w + 1) (hk : 0 < k) :
-    CutDemand pos E d (((k - 2 * w) * C.numLogical + k - 1) / k - k * t) := by
-  intro F hf
+    ∃ V : Fin k → Finset Point,
+      (k - 2 * w) * C.numLogical ≤ k * ∑ a, C.cutEbits (sites pos (V a)) ∧
+      (∑ a, crossings E (V a)) ≤ ∑ U ∈ F, crossings E U := by
   obtain ⟨f, hf'⟩ := hf.label
   have hc (i : ↥F) : C.IsCorrectable (block f i : Set ι) := by
     rw [hf' i]
@@ -103,13 +104,23 @@ theorem CutSlack.low_weight (h : CutSlack pos E C t) (hd : C.DistGE d)
     rintro ⟨i, hi, hj⟩
     have hj' : j ∈ block f i := by rw [hf' i]; exact mem_sites.mpr hj
     rwa [mem_block.mp hj']
+  refine ⟨fun a => (block c a).biUnion Subtype.val, ?_, sum_merged_le E c⟩
+  simp only [he] at hm
+  exact (Nat.mul_le_mul_left _ (C.numLogical_le_sum_block_cutEbits f hc)).trans hm
+
+/-- Arbitrary number `k` of merged colors. With checks of weight at
+most `w+1`, the fractional loss before paying for the `k` allowances is
+at most `2w/k`. No qubit degree bound or independence is needed. -/
+theorem CutSlack.low_weight (h : CutSlack pos E C t) (hd : C.DistGE d)
+    (hM : C.IsGeneratedBy M) (hw : ∀ j, (M j).support.card ≤ w + 1) (hk : 0 < k) :
+    CutDemand pos E d (((k - 2 * w) * C.numLogical + k - 1) / k - k * t) := by
+  intro F hf
+  obtain ⟨V, hm, he⟩ := hf.grouped E hd hM hw hk
   have ht : (k - 2 * w) * C.numLogical ≤ k * ((∑ U ∈ F, crossings E U) + k * t) := by
-    refine (Nat.mul_le_mul_left _ (C.numLogical_le_sum_block_cutEbits f hc)).trans
-      (hm.trans (Nat.mul_le_mul_left k ?_))
-    simp only [he]
-    refine (sum_le_sum fun a _ => h ((block c a).biUnion Subtype.val)).trans ?_
+    refine hm.trans (Nat.mul_le_mul_left k ?_)
+    refine (sum_le_sum (s := univ) fun a _ => h (V a)).trans ?_
     rw [sum_add_distrib, sum_const, smul_eq_mul, card_univ, Fintype.card_fin]
-    exact Nat.add_le_add_right (sum_merged_le E c) _
+    exact Nat.add_le_add_right he _
   rw [Nat.sub_le_iff_le_add, ← Nat.lt_succ_iff, Nat.div_lt_iff_lt_mul hk, mul_comm _ k,
     Nat.mul_succ]
   omega

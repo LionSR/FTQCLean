@@ -19,18 +19,18 @@ open Real Finset AtomArray.Transport.PhaseNoise.Feedback
 namespace AtomArray.Transport.PhaseNoise.Trial
 
 variable {A Ω δ : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {u B d L : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
+  {params : Params} {κ : JointLaw A}
+  {K : κ.Records params} {u B d L : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω} {v X D T₂ y b : ℝ} {f : Ω → δ ↪ A}
 
 /-- The demand guarantee used at every positive-score leaf.
 The physical path and alignment checks are supplied by the controller. -/
 def Demands (params : Params) (c : Conf A) (P : LeafRule A Ω) (V : Ω → ℝ)
-    (f : Ω → δ ↪ A) (d : ℕ) (X b : ℝ) : Prop :=
+    (f : Ω → δ ↪ A) (d : ℕ) (X b : ℝ)
+    (m : ℝ := 4 * (1 + Fintype.card δ / (d : ℝ))) : Prop :=
   ∀ ω σ R, P ω σ R → 0 < V ω → Aligned params c σ R →
     ∀ tr, Schedule.run (Machine params A) c σ = some tr →
-      ScoreDemand (Conf.pos tr.finalConf ∘ f ω) (wireNetwork params c σ R) d X
-        (4 * (1 + Fintype.card δ / (d : ℝ))) b (V ω)
+      ScoreDemand (Conf.pos tr.finalConf ∘ f ω) (wireNetwork params c σ R) d X m b (V ω)
 
 theorem nonneg (h : Trial K u H V c P v) (hV : ∀ ω, 0 ≤ V ω) : 0 ≤ v := by
   induction h with

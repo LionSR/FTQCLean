@@ -20,12 +20,12 @@ open Finset Real
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A] {params : Params} {c : Conf A}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {K : κ.Split ν params} {prog : Feedback A Ω}
+  {κ : JointLaw A} {K : κ.Records params} {prog : Feedback A Ω}
   {T₂ D : ℝ} {u B : ℕ} {H : ℕ → ℕ}
 
 /-- Every path ends in a finite set of sites. Its cardinality will not
 enter the estimate. -/
-theorem finite_outputs (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) :
+theorem finite_outputs (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) :
     ∃ U : Finset Point, ∀ ω σ R r, Path K c prog ω σ R r →
       ∀ tr : Trace (Machine params A), Schedule.run (Machine params A) c σ = some tr →
         ∀ i, Conf.pos tr.finalConf i ∈ U := by

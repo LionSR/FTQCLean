@@ -60,7 +60,7 @@ theorem Projects.code (h : Projects P V f r β (fun _ => C.codeSpace)) (hr : 1 �
     exact le_rfl
   exact fun _ z => by rw [one_mul]; exact RankScore.code C z
 
-private theorem half_demand (hr : 1 ≤ r) (k : ℕ) :
+theorem half_demand (hr : 1 ≤ r) (k : ℕ) :
     (k / (2 * (r : ℝ))) * (r * log 2) ≤ k * (log 2 / 2) := by
   have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
   field_simp
@@ -71,17 +71,10 @@ theorem Projects.repair (h : Projects P V f r β (fun _ => C.errorSpace a))
     (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
     (hG : C.IsGeneratedBy G) (hw : ∀ i, (G i).support.card ≤ w) (hw' : 0 < w) :
     Demands params c P V f d (C.numLogical / (2 * (r : ℝ))) (2 ^ β * (24 * (w : ℝ)) ^ a) := by
-  have ht : 1 ≤ (24 : ℝ) * w := by
-    have : (1 : ℝ) ≤ w := by exact_mod_cast hw'
-    linarith
-  rw [← div_inv_eq_mul ((2 : ℝ) ^ β), ← inv_pow]
-  have hl := log_two_gt_d9
-  apply h.demands hr hd hd' (by linarith : 0 ≤ log 2 / 2) (by positivity) (half_demand hr _)
-  intro ω z
-  apply RankScore.repair hG hw z a (by positivity) (inv_le_one_of_one_le₀ ht)
-  have he : (6 : ℝ) * w * (24 * (w : ℝ))⁻¹ = 1 / 4 := by field_simp; ring
-  rw [he]
-  linarith
+  rw [← div_inv_eq_mul ((2 : ℝ) ^ β)]
+  apply h.demands hr hd hd' (by linarith [log_two_gt_d9] : 0 ≤ log 2 / 2)
+    (by positivity) (half_demand hr _)
+  exact fun _ z => RankScore.sparse hG hw hw' z a
 
 /-- Test around any adaptively chosen syndrome, allowing `a` failed
 checks, without a weight or degree bound. -/
@@ -89,10 +82,9 @@ theorem Projects.energy [Fintype I] [DecidableEq I] {s : Ω → I → F2}
     (h : Projects P V f r β (fun ω => Pauli.syndromeBand G (Pauli.energyWindow (s ω) a)))
     (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d) (hG : C.IsGeneratedBy G) :
     Demands params c P V f d (C.numLogical / (2 * (r : ℝ))) (2 ^ β * 8 ^ a) := by
-  rw [← div_inv_eq_mul ((2 : ℝ) ^ β), ← inv_pow]
-  have hl := log_two_gt_d9
-  apply h.demands hr hd hd' (by linarith : 0 ≤ log 2 / 2) (by positivity) (half_demand hr _)
-  intro ω z
-  exact RankScore.energy hG z (s ω) a (by norm_num) (by linarith) (by linarith)
+  rw [← div_inv_eq_mul ((2 : ℝ) ^ β)]
+  apply h.demands hr hd hd' (by linarith [log_two_gt_d9] : 0 ≤ log 2 / 2)
+    (by positivity) (half_demand hr _)
+  exact fun ω z => RankScore.checks hG z (s ω) a
 
 end AtomArray.Transport.PhaseNoise.Trial

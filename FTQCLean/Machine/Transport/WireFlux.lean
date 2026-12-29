@@ -29,12 +29,6 @@ def contacts (p : A → Point) : Op A → List Link
   | .rydberg ps => pulseLinks p ps
   | _ => []
 
-/-- Only the matching of each legal Rydberg pulse is prescribed.
-All other operations allow arbitrary single-site instruments. -/
-def matchingPairs : Op A → List (A × A)
-  | .rydberg ps => ps
-  | _ => []
-
 theorem matchingPairs_links {params : Params} {c : Conf A} {o : Op A}
     (hv : (Machine params A).valid c o = true) {p : A → Point}
     (hp : ∀ i ∈ coupled o, p i = c.pos i) :

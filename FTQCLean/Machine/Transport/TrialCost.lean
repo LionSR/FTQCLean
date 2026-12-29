@@ -20,8 +20,8 @@ open Real Finset AtomArray.Transport.PhaseNoise.Feedback AtomArray.Transport.Mas
 namespace AtomArray.Transport.PhaseNoise.Trial
 
 variable {A Ω δ : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {u B d t : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
+  {params : Params} {κ : JointLaw A}
+  {K : κ.Records params} {u B d t : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω} {v X D T₂ y b : ℝ} {f : Ω → δ ↪ A}
 
 private theorem capped (h : Trial K u H V c P v) (hV : ∀ ω, 0 ≤ V ω)
@@ -51,7 +51,7 @@ private theorem capped (h : Trial K u H V c P v) (hV : ∀ ω, 0 ≤ V ω)
     ((hV ω).lt_of_ne (hh ω).symm) (hp'.run hl),
     fun _ _ _ _ hp' _ => hp _ _ _ _ hp', he 0⟩
 
-private theorem shift_score {x k m z : ℝ} (hb : 0 < b)
+theorem shift_score {x k m z : ℝ} (hb : 0 < b)
     (h : exp ((x - k) / m * log 2) * z ≤ b) (y : ℝ) :
     exp ((x - y) / m * log 2) / b * z ≤ exp ((k - y) / m * log 2) := by
   rw [div_mul_eq_mul_div, div_le_iff₀ hb]

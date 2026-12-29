@@ -20,7 +20,7 @@ open Real Finset AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A] {params : Params} {c : Conf A}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {K : κ.Split ν params} {prog : Feedback A Ω}
+  {κ : JointLaw A} {K : κ.Records params} {prog : Feedback A Ω}
   {T₂ s D : ℝ} {u : ℕ} {H : ℕ → ℕ} {a : Point → ℝ}
 
 /-- One endpoint and one outgoing wire, measured at a tilt up to `log 2`. -/
@@ -81,21 +81,41 @@ noncomputable def surplus (params : Params) (D : ℝ) (a : Point → ℝ) (c : C
   ((wireNetwork params c σ R).map (clipped a)).sum -
     transportRange params D * launches params a c σ
 
+/-- A launch-dependent density can be used in the exponential moment
+if further launches never change the price at a visited point. -/
+theorem predictable_moment {a : List Point → Point → ℝ} (hl : Legal K u H c prog)
+    (hk : κ.OnMovers T₂) (hu : 0 < u) (hH : ∀ i j, H i + H j ≤ H (i + j))
+    (hD : ∀ t : ℕ, H t * exp (-(t / T₂)) ≤ u * D) (hD' : 0 ≤ D)
+    (ha : ∀ X p, 0 ≤ a X p)
+    (hfix : ∀ X Y p, p ∈ X → a (X ++ Y) p = a X p)
+    (hs : 0 ≤ s) (hs' : s ≤ log 2) (x : A → F2) :
+    collect K c prog (fun _ σ R r =>
+      exp (s * surplus params D (a (launchLog params c σ)) c σ R) * recordMass R x r) ≤ 1 := by
+  let q : PredictablePrice params u H T₂ := {
+    α := fun X p => s * contactLength params * a X p
+    β := fun X p => 3 / 2 * s * D * a X p
+    g := fun X e => exp (s * clipped (a X) e)
+    price := fun X => quote params hu hD (ha X) hs hs'
+    stable := fun X Y p hp => by simp [clipped, hfix X Y p hp] }
+  refine le_trans (collect_le K c prog _ _ ?_) (predictable_product hl hk hH q x)
+  intro ω σ R r _
+  let z := a (launchLog params c σ)
+  dsimp only [q]
+  refine mul_le_mul_of_nonneg_right ?_ (recordMass_nonneg ..)
+  have he (E : List Link) :
+      (E.map fun e => exp (s * clipped z e)).prod = exp (s * (E.map (clipped z)).sum) := by
+    rw [← List.sum_map_mul_left, exp_list_sum, List.map_map]
+    rfl
+  rw [he, ← exp_add, exp_le_exp, surplus]
+  linarith only [debit params c σ (ha (launchLog params c σ)) hs hD']
+
 theorem spatial_moment (hl : Legal K u H c prog)
     (hk : κ.OnMovers T₂) (hu : 0 < u) (hH : ∀ i j, H i + H j ≤ H (i + j))
     (hD : ∀ t : ℕ, H t * exp (-(t / T₂)) ≤ u * D) (hD' : 0 ≤ D)
     (ha : ∀ p, 0 ≤ a p) (hs : 0 ≤ s) (hs' : s ≤ log 2) (x : A → F2) :
     collect K c prog (fun _ σ R r => exp (s * surplus params D a c σ R) *
       recordMass R x r) ≤ 1 := by
-  refine le_trans (collect_le K c prog _ _ ?_)
-    (site_product hl hk hH (quote params hu hD ha hs hs') x)
-  intro ω σ R r _
-  refine mul_le_mul_of_nonneg_right ?_ (recordMass_nonneg ..)
-  have he (E : List Link) :
-      (E.map fun e => exp (s * clipped a e)).prod = exp (s * (E.map (clipped a)).sum) := by
-    rw [← List.sum_map_mul_left, exp_list_sum, List.map_map]
-    rfl
-  rw [he, ← exp_add, exp_le_exp, surplus]
-  linarith only [debit params c σ ha hs hD']
+  exact predictable_moment (a := fun _ => a) hl hk hu hH hD hD'
+    (fun _ => ha) (fun _ _ _ _ => rfl) hs hs' x
 
 end AtomArray.Transport.PhaseNoise.Feedback

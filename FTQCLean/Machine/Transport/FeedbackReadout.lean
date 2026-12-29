@@ -23,13 +23,13 @@ namespace AtomArray.Transport.PhaseNoise.Feedback
 open MaskedLayer
 
 variable {A Ω δ B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {M : B → Pauli δ} {q : ℝ}
 
 local notation "Test" => Ω → List (Op A) → List (MaskedLayer A) → List F2 → ℝ
 
-theorem collect_sum {I : Type} [Fintype I] (K : κ.Split ν params) (c : Conf A)
+theorem collect_sum {I : Type} [Fintype I] (K : κ.Records params) (c : Conf A)
     (prog : Feedback A Ω) (T : I → Test) :
     collect K c prog (fun ω σ R r => ∑ i, T i ω σ R r) =
       ∑ i, collect K c prog (T i) := by
@@ -52,7 +52,7 @@ noncomputable def observe (g : δ ↪ A) (f : Ω → δ ↪ A) (a : A → F2)
 
 /-- A test dominated by the trace on every input has total accepted
 mass at most one, regardless of the stopping rule. -/
-theorem observe_le_one (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
+theorem observe_le_one (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
     (g : δ ↪ A) (f : Ω → δ ↪ A) (a : A → F2) (F : ∀ ω, List F2 → Outside (f ω) → Pauli δ)
     (x : δ → F2) (T : KrausFamily (δ → F2) (δ → F2) → ℝ)
     (h : ∀ J, T J ≤ (J.adjoint.map 1 x x).re) :

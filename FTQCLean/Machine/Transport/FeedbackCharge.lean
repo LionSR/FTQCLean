@@ -22,7 +22,7 @@ namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ]
   {params : Params} {c : Conf A} {prog : Feedback A Ω}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {K : κ.Split ν params}
+  {κ : JointLaw A} {K : κ.Records params}
   {u l d w : ℕ} {H : ℕ → ℕ} {T₂ D η s q : ℝ}
   {C : StabCode δ} {G : J → Pauli δ}
 
@@ -122,14 +122,14 @@ abbrev LeafTest (A Ω : Type) [Fintype A] [DecidableEq A] :=
 
 open scoped Classical in
 /-- Joint score of a heralding event and a test, with no renormalization. -/
-noncomputable def accepted (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω)
+noncomputable def accepted (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω)
     (ok : Ω → Prop) (T : LeafTest A Ω) : ℝ :=
   collect K c prog (fun ω _ R r => if ok ω then T ω R r else 0)
 
 /-- The protocol pays at least `q` independent bits on all tests with an
 exponential bound per missing stabilizer direction. Different accepted
 results can route the data to different carriers. -/
-def Deficit (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
+def Deficit (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
     (C : StabCode δ) (f : Ω → δ ↪ A) (q : ℝ) : Prop :=
   ∀ ⦃η b : ℝ⦄, 0 < η → η ≤ log 2 → ∀ (x : A → F2) (T : LeafTest A Ω),
     (∀ ω R r, ok ω →

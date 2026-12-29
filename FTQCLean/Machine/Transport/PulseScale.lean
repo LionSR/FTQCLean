@@ -20,18 +20,17 @@ open Real
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {G : I → Pauli δ}
   {u B P t w d n : ℕ} {H : ℕ → ℕ} {y D T₂ : ℝ}
 
-private theorem balance_scale {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hy : 0 < y)
+/-- Choose a single grid scale for simultaneous uniform and local
+charges. The nontrivial regime already pays for the full local term. -/
+theorem balance_large {a b y : ℝ} (hy : 0 < y) (hlarge : y < a)
     (h : 9 * a * b ≤ 2 * y ^ 2) :
-    ∃ t : ℕ, a * ((2 : ℝ) ^ t)⁻¹ + b * (2 ^ t - 1) ≤ y ∧
-      (2 ^ t - 1) * y ≤ 3 * a := by
-  by_cases hsmall : a ≤ y
-  · exact ⟨0, by simp [hsmall], by simpa using ha⟩
-  have ha' := hy.trans (not_le.mp hsmall)
+    ∃ t : ℕ, a * ((2 : ℝ) ^ t)⁻¹ + b * 2 ^ t ≤ y ∧ 2 ^ t * y ≤ 3 * a := by
+  have ha' := hy.trans hlarge
   have hv : 1 ≤ 3 * a / y := (le_div_iff₀ hy).mpr (by linarith)
   obtain ⟨t, hl, hu⟩ := exists_nat_pow_near hv (by norm_num : (1 : ℝ) < 2)
   rw [le_div_iff₀ hy] at hl
@@ -40,11 +39,19 @@ private theorem balance_scale {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hy : 0 
   have he : a + b * (2 ^ t) ^ 2 ≤ y * 2 ^ t := by
     apply le_of_mul_le_mul_left _ (by positivity : 0 < 9 * a)
     linarith only [hj, mul_le_mul_of_nonneg_right h (sq_nonneg ((2 : ℝ) ^ t))]
-  refine ⟨t, ?_, by linarith⟩
-  refine le_trans (add_le_add le_rfl
-    (mul_le_mul_of_nonneg_left (sub_le_self _ zero_le_one) hb)) ?_
+  refine ⟨t, ?_, hl⟩
   rw [← div_eq_mul_inv, ← le_sub_iff_add_le, div_le_iff₀ (by positivity)]
   linarith only [he]
+
+private theorem balance_scale {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hy : 0 < y)
+    (h : 9 * a * b ≤ 2 * y ^ 2) :
+    ∃ t : ℕ, a * ((2 : ℝ) ^ t)⁻¹ + b * (2 ^ t - 1) ≤ y ∧
+      (2 ^ t - 1) * y ≤ 3 * a := by
+  by_cases hsmall : a ≤ y
+  · exact ⟨0, by simp [hsmall], by simpa using ha⟩
+  obtain ⟨t, ht, hs⟩ := balance_large hy (not_le.mp hsmall) h
+  exact ⟨t, (add_le_add le_rfl
+    (mul_le_mul_of_nonneg_left (sub_le_self _ zero_le_one) hb)).trans ht, by linarith⟩
 
 /-- Multiplicative penalty for choosing the output after observing the history. -/
 noncomputable def selection (params : Params) (D : ℝ) (B : ℕ) (y : ℝ) : ℝ :=
@@ -84,7 +91,7 @@ theorem scale_budget (hD : 0 ≤ D) (hd : 0 < d) (hy : 0 < y)
     _ = _ := by ring
 
 /-- A cap on both gate count and pulse count, on accepted histories only. -/
-def Bounded (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω)
+def Bounded (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω)
     (ok : Ω → Prop) (B P : ℕ) : Prop :=
   ∀ ω σ R r, Path K c prog ω σ R r → ok ω →
     (σ.map czCount).sum ≤ B ∧ (σ.map pulsing).sum ≤ P
