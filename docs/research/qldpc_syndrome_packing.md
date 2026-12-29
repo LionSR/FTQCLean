@@ -152,10 +152,41 @@ majority of faults on a path forces every minimum-weight decoder to miss
 the root (`BranchCode.majority`). These are statements about a binary
 observable and do not assume a quantum code with two protected sectors.
 
+## An explicit law against every predictor
+
+Use depth $n=2mk$ and branch on the first $h=2mt$ levels, with $0\le t\le k$.
+Choose a uniform path and select exactly $m$ of the $2m$ levels in each
+block uniformly, independently between blocks. Put
+
+$$
+ K=\binom{2m}{m}(p(1-p))^m,\quad
+ A=b^{2m}K,\quad
+ \theta=K\min(1,A^t K^{k-t}).
+$$
+
+With probability $\theta$ use the selected sites as faults. Otherwise use
+no faults. [`BranchNoise.lean`](../../FTQCLean/FT/Decoding/BranchNoise.lean)
+proves that this law is local stochastic at rate $p$, and that every
+syndrome-only prediction of the root bit misses with probability at least
+$\theta/2$ (`BranchCode.Blocks.noise_ls` and `BranchCode.Blocks.miss`).
+The law is fixed before choosing the predictor. Hence the same bound applies
+to mixtures with independent random seeds, by averaging.
+
+To check the rate, any nonempty required set with deepest level $j$
+fixes a path prefix of length $\min(j,h)$. The sites must also occupy
+distinct levels. Within each block the mask is independent Bernoulli
+noise conditioned on a weight of $m$, an event of probability $K$.
+For each block up to and including the last required block we can pay
+a factor $1/K$. The choice of $\theta$ covers the cost remaining after
+the prefix probability $b^{-\min(j,h)}$. Only one prefix inequality per
+block is needed. Finally, the mask distribution is invariant under
+complementation on the path, which gives the factor $1/2$. The path here
+is latent. The observer sees only the syndrome.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.BranchCode
+lake build FTQCLean.FT.Decoding.BranchNoise
 ```
 
 The results above are available via `import FTQCLean`. They were developed
