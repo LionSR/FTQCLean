@@ -1568,6 +1568,7 @@ import FTQCLean.Crypto.BB84Classical
 import FTQCLean.Crypto.BB84Security
 import FTQCLean.FT.Assumptions.PowerLawThreshold
 import FTQCLean.FT.Assumptions.KBodyThreshold
+import FTQCLean.FT.Assumptions.KBodyContinuumLimit
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.MeasurementFree.LevelReduction
 import FTQCLean.Stabilizer.GraphMeasurement
@@ -3636,6 +3637,7 @@ import FTQCLean.FT.Generic.KitStabAdaptStep
 import FTQCLean.FT.Generic.KitStabAdaptSupp
 import FTQCLean.FT.Generic.KitStabAdaptTime
 import FTQCLean.FT.Generic.KitStabCollective
+import FTQCLean.FT.Generic.KitStabKBody
 import FTQCLean.FT.LatticeSurgeryMergeOutcomes
 import FTQCLean.FT.Noise.AdversarialExamples
 import FTQCLean.FT.Noise.HamiltonianCollective

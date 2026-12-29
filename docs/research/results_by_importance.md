@@ -1173,7 +1173,20 @@ and none of this has been refereed.
    `2mα` (his Corollary 1 gives about `4.72 mα`); `kbody_rate_four_m_alpha`: for `f_k = k!` the rate
    is `4mα`, uniformly in the largest term size, where his Corollary 2 needs `f_k ≤ k!/k^p` with
    `p > 1`. `kbody_threshold`, `kbody_tower`, `kbody_tower_factorial`: the threshold through the
-   level-reduction tower, as for `akp_tower` (level reductions a hypothesis). Not found in the
+   level-reduction tower, as for `akp_tower` (level reductions a hypothesis). Furthermore,
+   `FT/Assumptions/KBodyContinuumLimit.lean` proves the continuum limit `Δ = 1/K → 0` (Preskill's
+   eqs. (18)–(21)) in any `C*`-algebra (`NonMarkovianLimit.preskill_theorem1_collectiveW`,
+   `NonMarkovianLimit.kbody_rate_two_m_alpha_collectiveW`,
+   `NonMarkovianLimit.kbody_rate_four_m_alpha_collectiveW`) and derives the per-qubit/per-location
+   bound directly from Preskill's ordered Hamiltonian `H_SB = ∑_k (1/k!) ∑_{i₁…i_k} H^{(k)}` and
+   literal eq. (4) (`KBodyThreshold.sum_ordered_eq_sum_subsets`,
+   `KBodyThreshold.sum_subset_norm_le_of_eq4`, `KBodyThreshold.sum_ordered_avg_le_of_eq4`);
+   `FT/Generic/KitStabKBody.lean` lifts all three to end-to-end continuous-time universal
+   fault-tolerant threshold theorems for every stabilizer code (`k ≥ 1`, `d ≥ 2t + 1`, `t ≥ 1`),
+   time-integrable `k`-body Hamiltonians, infinite-dimensional baths, and arbitrary unbounded bath
+   dynamics (`HilbertMB.StabKit.threshold_preskill_prep_gateSet`,
+   `HilbertMB.StabKit.threshold_kbody_prep_gateSet`,
+   `HilbertMB.StabKit.threshold_kbody_factorial_prep_gateSet`). Not found in the
    sources checked. With random Pauli frames around `Z`-type `k`-body terms
    (`KBodyPhases.sum_errorProbK_superset_le`): if `Σ_{T∋a} |J_T| ε^{−#(T∩S)} ≤ 1` on `S`, then
    `P(E ⊇ S) ≤ (eε)^{2#S}`: the rate is squared, only the part of a term inside `S` is charged, and
