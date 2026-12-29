@@ -18,7 +18,7 @@ namespace FlatCircuit
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-private theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
+theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
     pull [.gate g] (toMatrix E) = toMatrix (g.toPauliAut⁻¹ E) := by
   have he := g.toMatrix_mul_toMatrix (g.toPauliAut⁻¹ E)
   rw [← g.toPauliAut_apply, PauliAut.apply_inv_apply] at he
@@ -28,7 +28,7 @@ private theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
   rw [Fintype.sum_unique, Matrix.one_mul, Matrix.mul_assoc, ← he, ← Matrix.mul_assoc, hu,
     Matrix.one_mul]
 
-private theorem pull_measurement {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli ι) :
+theorem pull_measurement {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli ι) :
     pull [.mpp P] (toMatrix E) =
       if Symp.form E.toSymp P.toSymp = 0 then toMatrix E else 0 := by
   rw [pull_apply]
@@ -50,24 +50,31 @@ private theorem pull_measurement {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli 
       add_neg_cancel, smul_zero]
   rw [ho, Matrix.mul_zero]
 
-/-- Pulling a Pauli observable through the unconditional circuit yields a
-Pauli observable or the zero operator, with no scalar attenuation. -/
+/-- The same Clifford suffix acts on every surviving Pauli. A measurement
+can remove a term, but does not change this candidate action. -/
+def pullAut : FlatCircuit ι → PauliAut ι
+  | [] => 1
+  | .gate g :: m => g.toPauliAut⁻¹ * pullAut m
+  | .mpp _ :: m => pullAut m
+
+/-- Pulling an observable through an unconditional circuit either kills
+it or implements the common inverse Clifford action. -/
 theorem pull_pauli {m : FlatCircuit ι} (h : m.MeasHermitian) (E : Pauli ι) :
-    m.pull (toMatrix E) = 0 ∨ ∃ P : Pauli ι, m.pull (toMatrix E) = toMatrix P := by
+    m.pull (toMatrix E) = 0 ∨ m.pull (toMatrix E) = toMatrix (m.pullAut E) := by
   induction m with
-  | nil => exact Or.inr ⟨E, pull_nil _⟩
+  | nil => exact Or.inr (pull_nil _)
   | cons g m ih =>
     obtain ⟨hg, hm⟩ := (measHermitian_append_iff [g] m).mp h
     rw [show g :: m = [g] ++ m from rfl, pull_append]
-    rcases ih hm with h0 | ⟨P, hp⟩
+    rcases ih hm with h0 | hp
     · exact Or.inl (by rw [h0, map_zero])
     rw [hp]
     cases g with
-    | gate g => exact Or.inr ⟨_, pull_gate g P⟩
+    | gate g => exact Or.inr (pull_gate g _)
     | mpp G =>
       rw [pull_measurement hg.1]
       split_ifs
-      · exact Or.inr ⟨P, rfl⟩
+      · exact Or.inr rfl
       exact Or.inl rfl
 
 end FlatCircuit

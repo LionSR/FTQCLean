@@ -72,7 +72,7 @@ variable {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine 
   {u v R e : ℕ}
 
 omit [DecidableEq (B → F2)] in
-private theorem time_of_bits {b : ℕ} (hp : Function.Injective c.pos) (hs : 0 < params.minSep)
+theorem time_of_bits {b : ℕ} (hp : Function.Injective c.pos) (hs : 0 < params.minSep)
     (hr : Schedule.run (Machine params A) c σ = some tr) (hM : C.IsGeneratedBy M)
     (hd : C.DistGE d) (hd' : 2 ≤ d) (he : 0 < e)
     (hm : MovesWithin params c σ u (fun τ => v * τ ^ e))

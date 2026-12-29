@@ -78,9 +78,9 @@ theorem dataFamily_pauli {m : FlatCircuit A} (h : m.MeasHermitian) (g f : δ ↪
     (dataFamily m g f a univ).adjoint.map (toMatrix P) = 0 ∨
       ∃ E : Pauli δ, (dataFamily m g f a univ).adjoint.map (toMatrix P) = toMatrix E := by
   rw [dataFamily_adjoint, placeData_toMatrix, compress_initAncilla]
-  rcases FlatCircuit.pull_pauli h ⟨fill f 0 P.x, fill f 0 P.z, P.phase⟩ with hz | ⟨Q, hQ⟩
+  rcases FlatCircuit.pull_pauli h ⟨fill f 0 P.x, fill f 0 P.z, P.phase⟩ with hz | hQ
   · exact Or.inl (by rw [hz]; rfl)
   rw [hQ]
-  exact compress_pauli g a Q
+  exact compress_pauli g a _
 
 end AtomArray.Transport
