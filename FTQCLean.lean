@@ -1369,6 +1369,7 @@ import FTQCLean.Machine.Transport.RailDevice
 import FTQCLean.Machine.Transport.RailLayout
 import FTQCLean.Machine.Transport.RailPhases
 import FTQCLean.Machine.Transport.RailGates
+import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
@@ -1389,6 +1390,7 @@ import FTQCLean.Machine.Transport.CatBath
 import FTQCLean.Machine.Transport.CatBathCircuit
 import FTQCLean.Machine.Transport.CatSpectators
 import FTQCLean.Machine.Transport.CatCells
+import FTQCLean.Machine.Transport.CatLayers
 import FTQCLean.Machine.Transport.CatTimeline
 import FTQCLean.Machine.Transport.ReturnChannel
 import FTQCLean.Machine.Transport.ReturnProcess
