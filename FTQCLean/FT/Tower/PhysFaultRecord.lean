@@ -242,7 +242,7 @@ theorem bf_prog_cellA (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hi : E.live t i = true)
     {a : CX ⊕ CZ} (ha : rdS sec a = true) :
     bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r
-      (E.cellA t i a (lastStep E.xFirst.two_le))) =
+      (E.cellA t i a (lastStep E.evenOrder.two_le))) =
       (∑ q, cssH E.HX E.HZ a q *
         (blin (E.chain.mat sec t) (dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) t)
           (i, q) +
@@ -263,7 +263,7 @@ of the check `c` of `HX` of a live block `i` in round `t` is the engine's `measu
 theorem phys_measuredX (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     {i : Fin B} (hi : E.live t i = true) (c : CX) :
     bf ((run E.basis E.prog (fun l => (F l).1) 0 0).r
-      (E.cellA t i (.inl c) (lastStep E.xFirst.two_le))) =
+      (E.cellA t i (.inl c) (lastStep E.evenOrder.two_le))) =
       measuredG (bdiag E.HX) (stagger E.slot E.τX) (fun t => blin (E.chain.mat false t))
         (E.errX F).1 t (i, c) := by
   have h := E.bf_prog_cellA false F hF hL
@@ -285,7 +285,7 @@ of the check `c` of `HZ` of a live block `i` in round `t` is the engine's `measu
 theorem phys_measuredZ (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     {i : Fin B} (hi : E.live t i = true) (c : CZ) :
     bf ((run (fun l => !E.basis l) E.prog (fun l => (F l).2) 0 0).r
-      (E.cellA t i (.inr c) (lastStep E.xFirst.two_le))) =
+      (E.cellA t i (.inr c) (lastStep E.evenOrder.two_le))) =
       measuredG (bdiag E.HZ) (stagger E.slot E.τZ) (fun t => blin (E.chain.mat false t).transpose)
         (E.errZ F).1 t (i, c) := by
   have h := E.bf_prog_cellA true F hF hL

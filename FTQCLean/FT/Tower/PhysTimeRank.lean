@@ -235,7 +235,7 @@ theorem decX_congr (decS : (Fin B × CX → F2) → (Fin B × CX → F2) × (Fin
   have hσ : ∀ t : Fin T, (t : ℕ) < m.1 → E.synX rec t = E.synX rec' t := fun t ht => by
     funext ic
     unfold synX
-    rw [h (E.cellA t ic.1 (.inl ic.2) (lastStep E.xFirst.two_le)) ht.le]
+    rw [h (E.cellA t ic.1 (.inl ic.2) (lastStep E.evenOrder.two_le)) ht.le]
   have hr : E.rawR rec m = E.rawR rec' m := funext fun q => by
     unfold rawR
     rw [h (E.lR m.1 m.2 q) le_rfl]
@@ -252,7 +252,7 @@ theorem decZ_congr (decS : (Fin B × CZ → F2) → (Fin B × CZ → F2) × (Fin
   have hσ : ∀ t : Fin T, (t : ℕ) < m.1 → E.synZ rec t = E.synZ rec' t := fun t ht => by
     funext ic
     unfold synZ
-    rw [h (E.cellA t ic.1 (.inr ic.2) (lastStep E.xFirst.two_le)) ht.le]
+    rw [h (E.cellA t ic.1 (.inr ic.2) (lastStep E.evenOrder.two_le)) ht.le]
   have hr : E.rawR rec m = E.rawR rec' m := funext fun q => by
     unfold rawR
     rw [h (E.lR m.1 m.2 q) le_rfl]

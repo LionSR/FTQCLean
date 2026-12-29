@@ -128,15 +128,15 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem basis_cellA_inl_last (t : Fin T) (i : Fin B) (c : CX) :
-    E.basis (E.cellA t i (.inl c) (lastStep E.xFirst.two_le)) = false := by
-  have := E.xFirst.two_le
+    E.basis (E.cellA t i (.inl c) (lastStep E.evenOrder.two_le)) = false := by
+  have := E.evenOrder.two_le
   simp only [basis, cellA, ancBasis, Sum.isLeft_inl, ite_true]
   exact decide_eq_false fun h => h.2 (by rw [lastStep_val]; omega)
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem basis_cellA_inr_last (t : Fin T) (i : Fin B) (c : CZ) :
-    E.basis (E.cellA t i (.inr c) (lastStep E.xFirst.two_le)) = true := by
-  have := E.xFirst.two_le
+    E.basis (E.cellA t i (.inr c) (lastStep E.evenOrder.two_le)) = true := by
+  have := E.evenOrder.two_le
   simp only [basis, cellA, ancBasis, Sum.isLeft_inr, Bool.false_eq_true, ite_false]
   exact decide_eq_true (Or.inr (by rw [lastStep_val]; omega))
 
@@ -206,11 +206,11 @@ theorem bf_ext_record (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bo
 
 /-- **The measured `X`-sector syndromes of a record**, set to `0` on blocks that are not live. -/
 def synX (rec : E.Lab → Bool) (t : Fin T) (ic : Fin B × CX) : F2 :=
-  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inl ic.2) (lastStep E.xFirst.two_le))) else 0
+  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inl ic.2) (lastStep E.evenOrder.two_le))) else 0
 
 /-- **The measured `Z`-sector syndromes of a record**, set to `0` on blocks that are not live. -/
 def synZ (rec : E.Lab → Bool) (t : Fin T) (ic : Fin B × CZ) : F2 :=
-  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inr ic.2) (lastStep E.xFirst.two_le))) else 0
+  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inr ic.2) (lastStep E.evenOrder.two_le))) else 0
 
 /-- The read-out bits of block `m.2` at the round boundary `m.1` in a record. -/
 def rawR (rec : E.Lab → Bool) (m : Fin (T + 1) × Fin B) (q : Q) : F2 :=
@@ -281,7 +281,7 @@ of live blocks are `0`, and the Bell read-outs have zero syndrome (Gottesman
 `arXiv:1310.2984v3`, §§5–6: the blocks hold code states in the absence of faults). -/
 structure IdealRec (rec : E.Lab → Bool) : Prop where
   syn : ∀ (t : Fin T) (i : Fin B) (a : CX ⊕ CZ), E.live t i = true →
-    rec (E.cellA t i a (lastStep E.xFirst.two_le)) = false
+    rec (E.cellA t i a (lastStep E.evenOrder.two_le)) = false
   bellX : ∀ k, E.HX *ᵥ E.rawR rec (E.chain.measTime k, (E.chain.gate k).anc₁) = 0
   bellZ : ∀ k, E.HZ *ᵥ E.rawR rec (E.chain.measTime k, (E.chain.gate k).data) = 0
 

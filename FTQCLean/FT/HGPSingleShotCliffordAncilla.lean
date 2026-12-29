@@ -811,7 +811,7 @@ theorem constant_overhead_cliffProtocol_physIn (F : SingleShotCSSFamily κ ι D 
   exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)
            τX := slotFst τX
            τZ := slotSnd τZ
-           xFirst := hx
+           evenOrder := hx.toEvenOrder
            finalBasis := fun _ => false }⟩
 
 end SingleShotCSSFamily

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.Tower.ExtractionProgramCSS
+import FTQCLean.FT.Tower.ExtractionEvenOrder
 import FTQCLean.FT.Tower.CSSLine
 
 /-!
@@ -22,7 +23,7 @@ qubits `Fin B × Q` and a fresh ancilla for every check, block and round.
 The data of a run (`SingleShotBlocks.Phys.Spec`) are a chain of teleported gates, the initial
 pairs of blocks, the CSS codes of the `Nt + Ni` pairs (ancilla pairs of the gates first, then the
 initial pairs, as `SingleShotCSS.CSSProtocol.code`), the checks `HX`, `HZ`, the extraction slot
-(`ExtractionSchedule.XFirst`), and the slot of every block. A block is **live** in round `t`
+(`ExtractionSchedule.EvenOrder`), and the slot of every block. A block is **live** in round `t`
 (`Spec.live`) from the round its pair is injected until its transversal measurement: initial
 pair `j` in round `period j`, during the steps of the chain without gates, and the ancilla pair of
 gate `k` in round `start + period k` (`Spec.pairRound`). From its injection on, a block is
@@ -80,15 +81,15 @@ A fault pattern on all of `Spec.Lab` is restricted to them.
 The circuit itself, the distinctness of its labels, the preparation of every qubit before use and
 the frame of the circuit are in `FTQCLean.FT.Tower.PhysCircuitLaw`.
 
-**Scope restriction (bare ancillas, `X` sector first; sequential gates):** in this circuit the
+**Scope restriction (bare ancillas; sequential gates):** in this circuit the
 pairs of blocks are prepared by noiseless encoding networks followed by fault-free waits, which
 carry the residual errors of the towers as Pauli faults. This circuit gives the reading of the
 records by the controller (`SingleShotBlocks.Phys.Spec.physOut_record_eq_teleOut`); the bound is
 stated on the composite circuit, in which the outputs of the faulted towers are the pairs
 (`SingleShotBlocks.Phys.Spec.tvDist_towerLawIn_le`, `FTQCLean.FT.HGPSingleShotTowerLawIn`). The
-syndrome is extracted with one bare ancilla per check,
-every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot, not
-with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
+syndrome is extracted with one bare ancilla per check under any even-overlap ordering schedule
+(`ExtractionSchedule.EvenOrder`, subsuming `X`-first, `Z`-first, and layered non-overlapping
+schedules), not with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after another
 (no simultaneous gates, Section 8).
 
@@ -283,7 +284,7 @@ rounds, the `Ni` initial pairs of distinct blocks `(init₁ j, init₂ j)`, the 
 `Nt + Ni` pairs (the ancilla pair of gate `k` at `Fin.castAdd Ni k`, the initial pair `j` at
 `Fin.natAdd Nt j`) with pivot bases whose encoding networks prepare them, the checks `HX`
 (`Z`-type, reading `X` errors) and `HZ` (`X`-type, reading `Z` errors) of the code of the blocks,
-the `XFirst` extraction slot of `S₀` steps given by `τX`, `τZ`, the slot of each block among
+the `EvenOrder` extraction slot of `S₀` steps given by `τX`, `τZ`, the slot of each block among
 `s` slots, and the basis of the transversal measurement of each block after the last round. -/
 structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] where
   /-- The chain of teleported gates. -/
@@ -316,7 +317,7 @@ structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] wh
   τX : CX → Q → Fin S₀
   /-- The steps of the `CNOT`s of the checks `HZ` in a slot. -/
   τZ : CZ → Q → Fin S₀
-  xFirst : XFirst HX HZ τX τZ
+  evenOrder : EvenOrder HX HZ τX τZ
   /-- The basis of the transversal measurement of each block after the last round: `true` for
   the `X` basis, `false` for the `Z` basis. -/
   finalBasis : Fin B → Bool

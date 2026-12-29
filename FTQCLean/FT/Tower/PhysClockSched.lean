@@ -374,7 +374,7 @@ theorem pairwise_slotProg (P₀ : ℕ) (t : Fin T) (i : Fin B) :
     (List.pairwise_lt_range (n := E.S₀)).imp fun hk x hx y hy _ _ _ _ _ => ?_⟩
   · split_ifs with h
     · exact pairwise_clockBefore_of_suppDisj
-        ((pairwise_layer E.xFirst.sched.valid (E.slotLab_injective t i) _).imp And.left)
+        ((pairwise_layer E.evenOrder.sched.valid (E.slotLab_injective t i) _).imp And.left)
     · exact List.Pairwise.nil
   · rename_i k k'
     split_ifs at hx hy with h h'

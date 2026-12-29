@@ -58,8 +58,8 @@ composite differs as follows.
 * The gates are logical CSS gates (`HGPCSSGate`), each acting on its block by its map `Me`, and
   the links transversal `CNOT`s between two blocks; there is no supply of magic states.
 * The gates are sequential, one per period.
-* The syndromes are extracted with bare ancillas, the `X` checks first
-  (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
+* The syndromes are extracted with bare ancillas under any even-overlap ordering schedule
+  (`ExtractionSchedule.EvenOrder`; `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
 * Classical computation (decoding, frame updates) takes no time step and no location.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,

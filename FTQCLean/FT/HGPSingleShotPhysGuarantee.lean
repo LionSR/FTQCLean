@@ -97,8 +97,8 @@ statements here differ as follows.
   preparations of the protocol, and compares with the signed logical law of the pair states.
 * The gates and the towers run one after the other, on a well-formed schedule with at least one
   gate.
-* The syndromes are extracted with bare ancillas, the `X` checks first
-  (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
+* The syndromes are extracted with bare ancillas under any even-overlap ordering schedule
+  (`ExtractionSchedule.EvenOrder`; `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
 * The final read-outs are at points at the end on occupied blocks.
 * The codes of the initial pairs have no syndrome (`InitSynFree`); in `PhysBoundIn`, the
   preparations have no syndrome (`PairPrep.SynFree`).
@@ -1296,7 +1296,7 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
     exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)
              τX := slotFst τX
              τZ := slotSnd τZ
-             xFirst := hx
+             evenOrder := hx.toEvenOrder
              finalBasis := fun _ => false }⟩
   · have g := h6 Nt Ni hNi tele link hlink G i₁ i₂ V0
     exact { g with

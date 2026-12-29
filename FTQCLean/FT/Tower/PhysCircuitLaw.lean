@@ -22,12 +22,12 @@ every label of the circuit occurs), and transfers the frame of the circuit class
 * `SingleShotBlocks.Phys.Spec.xRun_circ_r`, `Spec.zRun_circ_r`, `Spec.record_circ`: the runs and
   the record of the circuit are those of the program on all labels.
 
-**Scope restriction (bare ancillas, `X` sector first; sequential gates):** the circuit is that
+**Scope restriction (bare ancillas; sequential gates):** the circuit is that
 of `FTQCLean.FT.Tower.PhysCircuit`: noiseless encoding networks of the pairs followed by
-fault-free waits carrying the residual errors of the towers, one bare ancilla per check with the
-`Z`-type `CNOT`s of a slot first, not the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`,
-Section 5), see `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`; gates teleported one
-after another.
+fault-free waits carrying the residual errors of the towers, one bare ancilla per check under any
+even-overlap ordering schedule (`ExtractionSchedule.EvenOrder`), not the cat-state ancillas of
+Gottesman (`arXiv:1310.2984v3`, Section 5), see
+`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`; gates teleported one after another.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5–7.
@@ -379,7 +379,7 @@ theorem nodup_idleStep (t : Fin T) (i : Fin B) (J : ℕ) :
 
 omit [DecidableEq CX] [DecidableEq CZ] in
 theorem nodup_extBlk (t : Fin T) (i : Fin B) : ((E.extBlk t i).map Prod.fst).Nodup := by
-  have hS := E.xFirst
+  have hS := E.evenOrder
   have hσ := add_one_mul (E.slot i : ℕ) E.S₀
   have hpre := nodup_fst_flatMap (List.nodup_range (n := E.slot i * E.S₀)) (E.idleStep t i)
     (key := id) Function.injective_id E.labJ (fun J x hx => by
@@ -393,7 +393,7 @@ theorem nodup_extBlk (t : Fin T) (i : Fin B) : ((E.extBlk t i).map Prod.fst).Nod
       obtain ⟨q, h, hq⟩ := fst_idleStep hx
       rw [hq]
       rfl) fun J => E.nodup_idleStep t i _
-  have hslot := slotProg_nodup_css (W := slotQubits t i) hS (E.slotLab_injective t i)
+  have hslot := slotProg_nodup_of_evenOrder (W := slotQubits t i) hS (E.slotLab_injective t i)
   refine nodup_fst_append (nodup_fst_append hpre hslot (fun l => E.zone (E.slot i) l = 0)
     ?_ ?_) hpost (fun l => E.zone (E.slot i) l ≤ 1) ?_ ?_
   · intro x hx
@@ -611,7 +611,7 @@ theorem prepFirst_roundProg {S : Set (Qubit B T Q CX CZ)} (hS : ∀ iq, Sum.inl 
   · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ => prepFirst_waitProg _ _ _ _
   · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ => prepFirst_append'
       (prepFirst_append' (prepFirst_flatMap fun J _ => hI i J)
-        (prepFirst_slotProg_css E.xFirst fun q => hS _))
+        (prepFirst_slotProg_of_evenOrder E.evenOrder fun q => hS _))
       (prepFirst_flatMap fun J _ => hI i _)
 
 omit [DecidableEq CX] [DecidableEq CZ] in

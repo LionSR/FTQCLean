@@ -25,8 +25,8 @@ The physical circuit of a protocol `Pr` (`CSSProtocol.physSpec`) has the chain o
 the scaffold codes of the pairs, the initial pairs and the slots of `Pr`, the checks of `hgp H H`,
 and the data `CSSProtocol.PhysData`: a pivot basis of the scaffold code of every pair (the encoding
 network of the intermediate circuit `Spec.circ`, which the composite circuit does not run), an
-extraction slot of `Pr.S₀` steps with the `X` checks first (`ExtractionSchedule.XFirst`), and the
-basis of the final measurement of every block.
+extraction slot of `Pr.S₀` steps with even-overlap ordering (`ExtractionSchedule.EvenOrder`), and
+the basis of the final measurement of every block.
 
 ## The noise
 
@@ -61,11 +61,11 @@ no operation of the circuit are counted but their faults do not act.
 (`FTQCLean/FT/HGPSingleShotTowerLawMenu.lean`), with the restrictions of
 `FTQCLean/FT/HGPSingleShotTowerLaw.lean`: Pauli faults with an adversary's
 kernel that depends on the fault set only, the Pauli frames of the towers applied as a shift of the
-controller's record, syndromes extracted with bare ancillas, the `X` checks first
-(`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), the gates run one after the other, the
-outputs of the towers are the qubits of the blocks without transfer locations, and classical
-computation takes no time step and no location; in addition, the initial preparations of the data
-qubits carry no counted location (`docs/paper-gaps/gottesman_unencoding.tex`).
+controller's record, syndromes extracted with bare ancillas under any even-overlap ordering
+schedule (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), the gates run one after the
+other, the outputs of the towers are the qubits of the blocks without transfer locations, and
+classical computation takes no time step and no location; in addition, the initial preparations of
+the data qubits carry no counted location (`docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -90,10 +90,10 @@ variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 /-! ### The physical circuit of a protocol -/
 
 /-- **The data of the physical circuit of a protocol not fixed by the protocol**: a pivot basis
-of the scaffold code of every pair, which fixes its encoding network, an extraction slot of `Pr.S₀`
-steps with every `CNOT` of the `Z`-type checks `hgpHX H H` before every `CNOT` of the `X`-type
-checks `hgpHZ H H` (`ExtractionSchedule.XFirst`), and the basis of the final measurement of every
-block (`false`: the `Z` basis, `true`: the `X` basis). -/
+of the scaffold code of every pair, which fixes its encoding network, an even-overlap bare-ancilla
+extraction slot of `Pr.S₀` steps (`ExtractionSchedule.EvenOrder`, subsuming `X`-first, `Z`-first,
+and layered schedules), and the basis of the final measurement of every block (`false`: the `Z`
+basis, `true`: the `X` basis). -/
 structure PhysData where
   /-- A pivot basis of the code of each pair. -/
   enc : ∀ c, PivotBasis (Pr.code c)
@@ -101,7 +101,7 @@ structure PhysData where
   τX : κ × ι → Qb κ ι → Fin Pr.S₀
   /-- The steps of the `CNOT`s of the checks `hgpHZ H H` in a slot. -/
   τZ : ι × κ → Qb κ ι → Fin Pr.S₀
-  xFirst : XFirst (hgpHX H H) (hgpHZ H H) τX τZ
+  evenOrder : EvenOrder (hgpHX H H) (hgpHZ H H) τX τZ
   /-- The basis of the final measurement of each block: `false` for `Z`, `true` for `X`. -/
   finalBasis : Fin B → Bool
 
@@ -127,7 +127,7 @@ def physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : P
   slot := modSlot Pr.s_pos B
   τX := d.τX
   τZ := d.τZ
-  xFirst := d.xFirst
+  evenOrder := d.evenOrder
   finalBasis := d.finalBasis
 
 /-- **The codes of the initial pairs have no syndrome on either block**: the `X` words of the
@@ -152,20 +152,23 @@ theorem pairSynFree_physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.
 
 /-! ### The spreads and multiplicities of the counted cells -/
 
-/-- **The `X` spreads of the counted cells are at most `2 D`** (`PhysEff.card_effX_le`). -/
+/-- **The `X` spreads of the counted cells are at most `2 D`**
+(`PhysEff.card_effX_le_of_evenOrder`). -/
 theorem card_effXE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData) (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s) :
     #((Pr.physSpec hinj d).effXE l) ≤ 2 * D :=
-  (PhysEff.card_effX_le d.xFirst (PhysEff.card_row_hgpHZ_le hcn hrn) l).trans
+  (PhysEff.card_effX_le_of_evenOrder d.evenOrder (PhysEff.card_row_hgpHZ_le hcn hrn) l).trans
     (le_of_eq (by omega))
 
-/-- **The `Z` spreads of the counted cells are at most `2 D`** (`PhysEff.card_effZ_le`). -/
+/-- **The `Z` spreads of the counted cells are at most `2 D`**
+(`PhysEff.card_effZ_le_of_evenOrder`). -/
 theorem card_effZE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData) (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s) :
     #((Pr.physSpec hinj d).effZE l) ≤ 2 * D :=
-  (PhysEff.card_effZ_le d.xFirst (card_row_hgpHX_le hcn hrn) l).trans (le_of_eq (by omega))
+  (PhysEff.card_effZ_le_of_evenOrder d.evenOrder (card_row_hgpHX_le hcn hrn) l).trans
+    (le_of_eq (by omega))
 
 /-- The size of a filter of `univ` does not depend on the instances used to form it. -/
 theorem card_filter_univ_congr {α : Type*} (p : α → Prop) (f₁ f₂ : Fintype α)
@@ -174,15 +177,16 @@ theorem card_filter_univ_congr {α : Type*} (p : α → Prop) (f₁ f₂ : Finty
   rw [Subsingleton.elim f₁ f₂, Subsingleton.elim i₁ i₂]
 
 open Classical in
-/-- **The `X` multiplicities of the counted cells are at most `S₀`** (`PhysEff.mult_effX_le`,
-`Phys.Spec.partner_injective`). -/
+/-- **The `X` multiplicities of the counted cells are at most `S₀`**
+(`PhysEff.mult_effX_le_of_evenOrder`, `Phys.Spec.partner_injective`). -/
 theorem mult_effXE_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData) (e : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι))
       ((Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀) Pr.rounds) :
     #(univ.filter fun l => e ∈ (Pr.physSpec hinj d).effXE l) ≤ Pr.S₀ :=
   (card_filter_univ_congr _ _ _ _ _).trans_le
-    (PhysEff.mult_effX_le (slot := modSlot Pr.s_pos B) (live := (Pr.physSpec hinj d).live)
-      (isTgt := (Pr.physSpec hinj d).isTgt) d.xFirst (Pr.physSpec hinj d).partner_injective e)
+    (PhysEff.mult_effX_le_of_evenOrder (slot := modSlot Pr.s_pos B)
+      (live := (Pr.physSpec hinj d).live) (isTgt := (Pr.physSpec hinj d).isTgt)
+      d.evenOrder (Pr.physSpec hinj d).partner_injective e)
 
 open Classical in
 /-- **The `Z` multiplicities of the counted cells are at most `S₀`**. -/
@@ -191,8 +195,9 @@ theorem mult_effZE_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂
       ((Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀) Pr.rounds) :
     #(univ.filter fun l => e ∈ (Pr.physSpec hinj d).effZE l) ≤ Pr.S₀ :=
   (card_filter_univ_congr _ _ _ _ _).trans_le
-    (PhysEff.mult_effZ_le (slot := modSlot Pr.s_pos B) (live := (Pr.physSpec hinj d).live)
-      (isTgt := (Pr.physSpec hinj d).isTgt) d.xFirst (Pr.physSpec hinj d).partner_injective e)
+    (PhysEff.mult_effZ_le_of_evenOrder (slot := modSlot Pr.s_pos B)
+      (live := (Pr.physSpec hinj d).live) (isTgt := (Pr.physSpec hinj d).isTgt)
+      d.evenOrder (Pr.physSpec hinj d).partner_injective e)
 
 /-- **The `X` spreads of the counted locations are at most `2 D`**: those of the engine cells
 (`card_effXE_le`) and of the boundary waits, a single data flip
@@ -227,7 +232,7 @@ theorem mult_effXC_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂
     ((Pr.physSpec hinj d).card_filter_elim_bwEff_le (Pr.physSpec hinj d).effXE
       (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hinj d e))
       (fun i q t => (card_filter_univ_congr _ _ _ _ _).trans_le
-        (PhysEff.card_eff_last_le_one d.xFirst.compatX id i q t)) d.xFirst.two_le e)
+        (PhysEff.card_eff_last_le_one d.evenOrder.compatX id i q t)) d.evenOrder.two_le e)
 
 open Classical in
 /-- **The `Z` multiplicities of the counted locations are at most `S₀`**. -/
@@ -239,7 +244,7 @@ theorem mult_effZC_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂
     ((Pr.physSpec hinj d).card_filter_elim_bwEff_le (Pr.physSpec hinj d).effZE
       (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hinj d e))
       (fun i q t => (card_filter_univ_congr _ _ _ _ _).trans_le
-        (PhysEff.card_eff_last_le_one d.xFirst.compatZ Sum.swap i q t)) d.xFirst.two_le e)
+        (PhysEff.card_eff_last_le_one d.evenOrder.compatZ Sum.swap i q t)) d.evenOrder.two_le e)
 
 /-! ### The counted locations -/
 

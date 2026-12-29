@@ -376,9 +376,9 @@ theorem run_prog_r_of_mem (γ ω : E.Lab → Bool) {n : ℕ} (hn : n ≤ T) {l :
 omit [DecidableEq CX] [DecidableEq CZ] in
 /-- The measurement of every ancilla of a live block is a label of its extraction. -/
 theorem cellA_last_mem_extBlk (t : Fin T) (i : Fin B) (a : CX ⊕ CZ) :
-    E.cellA t i a (lastStep E.xFirst.two_le) ∈ (E.extBlk t i).map Prod.fst := by
-  have hs := E.xFirst.sched
-  have hna : ¬ AncBusy (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (lastStep E.xFirst.two_le) a :=
+    E.cellA t i a (lastStep E.evenOrder.two_le) ∈ (E.extBlk t i).map Prod.fst := by
+  have hs := E.evenOrder.sched
+  have hna : ¬ AncBusy (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (lastStep E.evenOrder.two_le) a :=
     fun ⟨q, hq, he⟩ => by
       have := hs.last a q hq
       rw [he, lastStep_val] at this
@@ -413,13 +413,14 @@ theorem eq_false_of_bf_eq_zero {b : Bool} (h : bf b = 0) : b = false := by
 theorem run_prog_r_synX (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (c : CX) : (run E.basis E.prog 0 ω 0).r
-      (E.cellA t i (.inl c) (lastStep E.xFirst.two_le)) = false := by
+      (E.cellA t i (.inl c) (lastStep E.evenOrder.two_le)) = false := by
   have hmem := E.cellA_last_mem_extBlk t i (.inl c)
   rw [E.run_prog_r_of_mem _ ω t.isLt (E.mem_roundsUpTo_of_mem_extBlk hl hmem),
     E.run_initSeg_roundsUpTo_succ _ _ t.isLt, run_roundProg,
     (E.run_extSeg_local _ ω _ _ hl).2 _ hmem, E.run_extBlk]
   exact eq_false_of_bf_eq_zero
-    (((slot_run_zero_x E.xFirst (E.slotLab_injective t i) (E.slotBasis t i) ω _).1 c).trans
+    (((slot_run_zero_x_of_evenOrder E.evenOrder (E.slotLab_injective t i)
+        (E.slotBasis t i) ω _).1 c).trans
       (congrFun (E.mulVec_blockBits_gateBody_x hcomm hc ω t.isLt hl) c))
 
 /-- **The `X`-type syndrome records of a run without faults are zero**: the record of every
@@ -427,13 +428,14 @@ check of `HZ` of a live block. -/
 theorem run_prog_r_synZ (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (c : CZ) : (run (fun l => !E.basis l) E.prog 0 ω 0).r
-      (E.cellA t i (.inr c) (lastStep E.xFirst.two_le)) = false := by
+      (E.cellA t i (.inr c) (lastStep E.evenOrder.two_le)) = false := by
   have hmem := E.cellA_last_mem_extBlk t i (.inr c)
   rw [E.run_prog_r_of_mem _ ω t.isLt (E.mem_roundsUpTo_of_mem_extBlk hl hmem),
     E.run_initSeg_roundsUpTo_succ _ _ t.isLt, run_roundProg,
     (E.run_extSeg_local _ ω _ _ hl).2 _ hmem, E.run_extBlk]
   exact eq_false_of_bf_eq_zero
-    (((slot_run_zero_z E.xFirst hcomm (E.slotLab_injective t i) (E.slotBasis t i) ω _).1 c).trans
+    (((slot_run_zero_z_of_evenOrder E.evenOrder hcomm (E.slotLab_injective t i)
+        (E.slotBasis t i) ω _).1 c).trans
       (congrFun (E.mulVec_blockBits_gateBody_z hcomm hc ω t.isLt hl) c))
 
 theorem ext_zero_fst {Out : Type} (rdo : (E.Lab → Bool) → Out) :
@@ -455,21 +457,21 @@ theorem record_circ_syn (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) {Out : Type} (rdo : (E.Lab → Bool) → Out)
     (ω : (E.circ rdo).L → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (a : CX ⊕ CZ) (l : (E.circ rdo).L)
-    (hla : l.val = E.cellA t i a (lastStep E.xFirst.two_le)) :
+    (hla : l.val = E.cellA t i a (lastStep E.evenOrder.two_le)) :
     (E.circ rdo).record 0 ω l = false := by
   rw [E.record_circ, hla]
   rcases a with c | c
-  · have hb : E.basis (E.cellA t i (.inl c) (lastStep E.xFirst.two_le)) = false :=
-      ancBasis_of_end (rd := Sum.isLeft) (j := lastStep E.xFirst.two_le) (Sum.inl c : CX ⊕ CZ)
-        (Or.inr (by rw [lastStep_val]; have := E.xFirst.two_le; omega))
-        (Or.inl (by rw [lastStep_val]; have := E.xFirst.two_le; omega))
+  · have hb : E.basis (E.cellA t i (.inl c) (lastStep E.evenOrder.two_le)) = false :=
+      ancBasis_of_end (rd := Sum.isLeft) (j := lastStep E.evenOrder.two_le) (Sum.inl c : CX ⊕ CZ)
+        (Or.inr (by rw [lastStep_val]; have := E.evenOrder.two_le; omega))
+        (Or.inl (by rw [lastStep_val]; have := E.evenOrder.two_le; omega))
     simp only [hb, Bool.false_eq_true, ↓reduceIte]
     rw [E.ext_zero_fst rdo]
     exact E.run_prog_r_synX hcomm hc _ t hl c
-  · have hb : E.basis (E.cellA t i (.inr c) (lastStep E.xFirst.two_le)) = true :=
-      ancBasis_of_end (rd := Sum.isLeft) (j := lastStep E.xFirst.two_le) (Sum.inr c : CX ⊕ CZ)
-        (Or.inr (by rw [lastStep_val]; have := E.xFirst.two_le; omega))
-        (Or.inl (by rw [lastStep_val]; have := E.xFirst.two_le; omega))
+  · have hb : E.basis (E.cellA t i (.inr c) (lastStep E.evenOrder.two_le)) = true :=
+      ancBasis_of_end (rd := Sum.isLeft) (j := lastStep E.evenOrder.two_le) (Sum.inr c : CX ⊕ CZ)
+        (Or.inr (by rw [lastStep_val]; have := E.evenOrder.two_le; omega))
+        (Or.inl (by rw [lastStep_val]; have := E.evenOrder.two_le; omega))
     simp only [hb, ↓reduceIte]
     rw [E.ext_zero_snd rdo]
     exact E.run_prog_r_synZ hcomm hc _ t hl c

@@ -124,8 +124,9 @@ theorem idealRec_record_zero (hd : E.DataLive) (hcomm : ∀ c c', ∑ q, E.HX c 
     (hc : E.PairSynFree)
     (ω : (E.circ rdo).L → Bool) : E.IdealRec (CSSLine.ext ((E.circ rdo).record 0 ω)) where
   syn t i a hl := by
-    by_cases h : E.cellA t i a (lastStep E.xFirst.two_le) ∈ E.labs
-    · have e1 : CSSLine.ext ((E.circ rdo).record 0 ω) (E.cellA t i a (lastStep E.xFirst.two_le)) =
+    by_cases h : E.cellA t i a (lastStep E.evenOrder.two_le) ∈ E.labs
+    · have e1 : CSSLine.ext ((E.circ rdo).record 0 ω)
+          (E.cellA t i a (lastStep E.evenOrder.two_le)) =
           (E.circ rdo).record 0 ω ⟨_, h⟩ := by
         simp [CSSLine.ext, h]
       exact e1.trans (E.record_circ_syn hcomm hc rdo ω t hl a ⟨_, h⟩ rfl)

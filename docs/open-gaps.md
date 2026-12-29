@@ -166,7 +166,7 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 ## [gottesman_bare_ancilla_extraction](paper-gaps/gottesman_bare_ancilla_extraction.tex)
 
-*scope-restriction.* Bare-ancilla syndrome extraction reading the $X$ sector first
+*scope-restriction.* Bare-ancilla syndrome extraction (even-overlap ordering)
 
 ## [gottesman_errata](paper-gaps/gottesman_errata.tex)
 

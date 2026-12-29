@@ -764,24 +764,24 @@ theorem run_extSeg_local (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B 
 /-- The stabilizer the extraction of block `i` in round `t` adds in the `X` picture: the
 combination of the `X`-type checks with the preparation bits of their ancillas. -/
 def extX (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) : Q → F2 :=
-  fun q => ∑ c, E.HZ c q * bf (ω (E.cellA t i (.inr c) (firstStep E.xFirst.two_le)))
+  fun q => ∑ c, E.HZ c q * bf (ω (E.cellA t i (.inr c) (firstStep E.evenOrder.two_le)))
 
 /-- The stabilizer the extraction of block `i` in round `t` adds in the `Z` picture. -/
 def extZ (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) : Q → F2 :=
-  fun q => ∑ c, E.HX c q * bf (ω (E.cellA t i (.inl c) (firstStep E.xFirst.two_le)))
+  fun q => ∑ c, E.HX c q * bf (ω (E.cellA t i (.inl c) (firstStep E.evenOrder.two_le)))
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] in
 theorem extX_mem (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) :
     E.extX ω t i ∈ LinearCode.ofGenerator E.HZ :=
   LinearCode.mem_ofGenerator.2 ⟨fun c => bf (ω (E.cellA t i (.inr c)
-    (firstStep E.xFirst.two_le))), funext fun q => by
+    (firstStep E.evenOrder.two_le))), funext fun q => by
       simp [extX, Matrix.vecMul, dotProduct, mul_comm]⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CZ] in
 theorem extZ_mem (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) :
     E.extZ ω t i ∈ LinearCode.ofGenerator E.HX :=
   LinearCode.mem_ofGenerator.2 ⟨fun c => bf (ω (E.cellA t i (.inl c)
-    (firstStep E.xFirst.two_le))), funext fun q => by
+    (firstStep E.evenOrder.two_le))), funext fun q => by
       simp [extZ, Matrix.vecMul, dotProduct, mul_comm]⟩
 
 /-- **The extraction in the `X` picture** adds the stabilizer `extX` to a live block. -/
@@ -790,7 +790,8 @@ theorem blockBits_extSeg_x (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T
     blockBits (run E.basis (E.extSeg t) 0 ω s) i = blockBits s i + E.extX ω t i := by
   funext q
   rw [blockBits, (E.run_extSeg_local _ ω t s hl).1 q, E.run_extBlk]
-  exact (slot_run_zero_x E.xFirst (E.slotLab_injective t i) (E.slotBasis t i) ω s).2 q
+  exact (slot_run_zero_x_of_evenOrder E.evenOrder (E.slotLab_injective t i)
+    (E.slotBasis t i) ω s).2 q
 
 /-- **The extraction in the `Z` picture** adds the stabilizer `extZ` to a live block. -/
 theorem blockBits_extSeg_z (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool)
@@ -798,7 +799,8 @@ theorem blockBits_extSeg_z (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (
     blockBits (run (fun l => !E.basis l) (E.extSeg t) 0 ω s) i = blockBits s i + E.extZ ω t i := by
   funext q
   rw [blockBits, (E.run_extSeg_local _ ω t s hl).1 q, E.run_extBlk]
-  exact (slot_run_zero_z E.xFirst hcomm (E.slotLab_injective t i) (E.slotBasis t i) ω s).2 q
+  exact (slot_run_zero_z_of_evenOrder E.evenOrder hcomm (E.slotLab_injective t i)
+    (E.slotBasis t i) ω s).2 q
 
 end Spec
 

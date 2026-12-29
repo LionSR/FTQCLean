@@ -377,7 +377,7 @@ noncomputable def outFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fi
     (a : CX ⊕ CZ) : F2 :=
   if E.live t i then
     (∑ j : Fin E.S₀ with j.val < E.S₀ - 1, bf (E.pfl sec F (E.cellA t i a j)).1.1) +
-      bf (E.pfl sec F (E.cellA t i a (lastStep E.xFirst.two_le))).2
+      bf (E.pfl sec F (E.cellA t i a (lastStep E.evenOrder.two_le))).2
   else 0
 
 /-- **The flips of the counted locations** in the picture `sec`, with the outcome flips `out` of

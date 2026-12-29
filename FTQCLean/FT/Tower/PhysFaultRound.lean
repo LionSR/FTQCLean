@@ -112,7 +112,7 @@ theorem bf_run_extBlk_dat (t : Fin T) (i : Fin B) (q : Q) (s : PSt (Qubit B T Q 
   have h := toF_run_slotProg_dat (H := cssH E.HX E.HZ) (τ := cssτ E.τX E.τZ)
     (lab := E.slotLab t i) (W := slotQubits t i) (rd := rdS sec) (F := E.pfl sec F) (ω := 0)
     (s := run (E.pbas sec) ((List.range (E.slot i * E.S₀)).flatMap (E.idleStep t i))
-      (E.pfl sec F) 0 s) E.xFirst.sched (E.slotLab_injective t i) (E.pbas_slotLab sec t i) q
+      (E.pfl sec F) 0 s) E.evenOrder.sched (E.slotLab_injective t i) (E.pbas_slotLab sec t i) q
   simp only [toF_apply] at h
   have h' := E.bf_run_idle sec F t i q (fun J => J) (E.slot i * E.S₀) s
   change bf (_ : Bool) = _ at h
@@ -170,14 +170,14 @@ and the flips of the slot before its `CNOT`, plus the faults on the ancilla. -/
 theorem bf_run_extSeg_rec (t : Fin T) {i : Fin B} (hi : E.live t i = true) {a : CX ⊕ CZ}
     (ha : rdS sec a = true) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
     bf ((run (E.pbas sec) (E.extSeg t) (E.pfl sec F) 0 s).r
-      (E.cellA t i a (lastStep E.xFirst.two_le))) =
+      (E.cellA t i a (lastStep E.evenOrder.two_le))) =
       (∑ q, cssH E.HX E.HZ a q * (bf (s.v (.inl (i, q))) +
           ∑ J ∈ range (E.slot i * E.S₀), E.idleFlip sec F t i q J +
           ∑ j : Fin E.S₀ with j.val < (cssτ E.τX E.τZ a q).val,
             dataFlip (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (E.slotLab t i) (rdS sec)
               (E.pfl sec F) 0 j q)) +
         (∑ j : Fin E.S₀ with j.val < E.S₀ - 1, bf (E.pfl sec F (E.cellA t i a j)).1.1) +
-        bf (E.pfl sec F (E.cellA t i a (lastStep E.xFirst.two_le))).2 := by
+        bf (E.pfl sec F (E.cellA t i a (lastStep E.evenOrder.two_le))).2 := by
   unfold extSeg
   rw [run_flatMap_r_local (E.supp_extBlk t) (blockQ_disj t) ?_ (List.nodup_finRange B) s
     (List.mem_finRange i), ite_eq_left hi]
@@ -187,7 +187,7 @@ theorem bf_run_extSeg_rec (t : Fin T) {i : Fin B} (hi : E.live t i = true) {a : 
       have h := bf_run_slotProg_rec (H := cssH E.HX E.HZ) (τ := cssτ E.τX E.τZ)
         (lab := E.slotLab t i) (W := slotQubits t i) (rd := rdS sec) (F := E.pfl sec F) (ω := 0)
         (s := run (E.pbas sec) ((List.range (E.slot i * E.S₀)).flatMap (E.idleStep t i))
-          (E.pfl sec F) 0 s) E.xFirst.sched (E.slotLab_injective t i) (E.pbas_slotLab sec t i) ha
+          (E.pfl sec F) 0 s) E.evenOrder.sched (E.slotLab_injective t i) (E.pbas_slotLab sec t i) ha
       refine h.trans ?_
       simp only [toF_apply]
       congr 2

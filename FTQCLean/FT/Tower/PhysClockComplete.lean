@@ -338,7 +338,7 @@ theorem eq_cellA_of_mem_supp_prog {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x 
     E.live t i = true ∧ ∃ j : Fin E.S₀, x.1 = E.cellA t i a j ∧
       (x.2 = ancOp (slotQubits t i) j a ∨
         (0 < (j : ℕ) ∧ (j : ℕ) + 1 < E.S₀ ∧ ∃ r h, x.2 = .cnot (.inr (t, i, a)) r h)) := by
-  have hS := E.xFirst.sched
+  have hS := E.evenOrder.sched
   rcases List.mem_append.1 hx with hx | hx
   · rcases List.mem_append.1 hx with hx | hx
     · obtain ⟨iq, -, rfl⟩ := List.mem_map.1 hx
@@ -403,7 +403,7 @@ theorem eq_zero_of_ancOp_eq_prep {t : Fin T} {i : Fin B} {a : CX ⊕ CZ} {j : Fi
 the lifetime started by its preparation at the first step of its slot, labelled by the ancilla
 cell `Spec.cellA t i a 0`. -/
 def ancName (t : Fin T) (i : Fin B) (a : CX ⊕ CZ) : E.Name :=
-  (.inr (t, i, a), some (E.cellA t i a (firstStep E.xFirst.two_le)))
+  (.inr (t, i, a), some (E.cellA t i a (firstStep E.evenOrder.two_le)))
 
 /-- **A syndrome ancilla has one lifetime** (Gottesman `arXiv:1310.2984v3`, line 113: a fresh
 qubit is introduced by a preparation location): every name of the ancilla of check `a` of block
@@ -425,25 +425,25 @@ theorem eq_ancName_of_mem_supp_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.prog
     rwa [← (Prod.mk.inj he).1]
   obtain ⟨hlive, j, hj, -⟩ := E.eq_cellA_of_mem_supp_prog hx₀ hq
   -- the preparation of the ancilla at the first step of its slot
-  have hna : ¬ AncBusy (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (firstStep E.xFirst.two_le) a :=
+  have hna : ¬ AncBusy (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (firstStep E.evenOrder.two_le) a :=
     fun ⟨q, hH, hτ⟩ => by
-      have h := E.xFirst.sched.pos a q hH
+      have h := E.evenOrder.sched.pos a q hH
       rw [hτ, firstStep_val] at h
       exact lt_irrefl 0 h
-  have hop : ancOp (slotQubits (Q := Q) t i) (firstStep E.xFirst.two_le) a =
+  have hop : ancOp (slotQubits (Q := Q) t i) (firstStep E.evenOrder.two_le) a =
       .prep (.inr (t, i, a)) := by
     simp [ancOp, slotQubits]
-  have hprep : (E.cellA t i a (firstStep E.xFirst.two_le), Op.prep (.inr (t, i, a))) ∈ E.prog :=
+  have hprep : (E.cellA t i a (firstStep E.evenOrder.two_le), Op.prep (.inr (t, i, a))) ∈ E.prog :=
     hop ▸ E.mem_prog_of_mem_extBlk hlive (E.mem_extBlk_of_mem_layer
       (mem_layer_anc _ _ (E.slotLab t i) (slotQubits t i) hna))
   -- every preparation of the ancilla is that one
   have hprep' : ∀ l, (l, Op.prep (.inr (t, i, a))) ∈ E.prog →
-      l = E.cellA t i a (firstStep E.xFirst.two_le) := fun l hl => by
+      l = E.cellA t i a (firstStep E.evenOrder.two_le) := fun l hl => by
     obtain ⟨-, j', hj', h⟩ := E.eq_cellA_of_mem_supp_prog hl (List.mem_singleton_self _)
     simp only at hj' h
     subst hj'
     rcases h with h | ⟨_, _, _, _, h⟩
-    · rw [show j' = firstStep E.xFirst.two_le from Fin.ext (E.eq_zero_of_ancOp_eq_prep h.symm)]
+    · rw [show j' = firstStep E.evenOrder.two_le from Fin.ext (E.eq_zero_of_ancOp_eq_prep h.symm)]
     · cases h
   have hname : ∀ l, o = some l → (l, Op.prep (.inr (t, i, a))) ∈ E.prog →
       ((.inr (t, i, a) : Qubit B T Q CX CZ), o) = E.ancName t i a := fun l ho hl => by
@@ -451,9 +451,9 @@ theorem eq_ancName_of_mem_supp_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.prog
     rfl
   by_cases hj0 : (j : ℕ) = 0
   · -- the operation is the preparation
-    have hj0' : j = firstStep E.xFirst.two_le := Fin.ext hj0
+    have hj0' : j = firstStep E.evenOrder.two_le := Fin.ext hj0
     rw [hj0'] at hj
-    have he : x₀ = (E.cellA t i a (firstStep E.xFirst.two_le), Op.prep (.inr (t, i, a))) :=
+    have he : x₀ = (E.cellA t i a (firstStep E.evenOrder.two_le), Op.prep (.inr (t, i, a))) :=
       List.inj_on_of_nodup_map E.nodup_prog hx₀ hprep hj
     subst he
     have h0 := snd_eq_of_mem_unfoldFrom_prep hxu (n := (.inr (t, i, a), g (.inr (t, i, a)))) rfl
@@ -470,7 +470,7 @@ theorem eq_ancName_of_mem_supp_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.prog
           E.clockTime 0 y.1 ≤ E.clockTime 0 z.1 :=
       (E.pairwise_prog_clockTime_le 0).imp_of_mem fun hy hz h hqy hqz =>
         (h ⟨_, hqy, hqz⟩ (hpair _ hy hqy) (hpair _ hz hqz)).1
-    have hlt : E.clockTime 0 (E.cellA t i a (firstStep E.xFirst.two_le)) <
+    have hlt : E.clockTime 0 (E.cellA t i a (firstStep E.evenOrder.two_le)) <
         E.clockTime 0 (x₀.1, x₀.2.tagged g).1 := by
       simp only [hj, clockTime_cellA, firstStep_val]
       omega
@@ -499,9 +499,9 @@ theorem exists_progJ_anc {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) {n : E.Na
     (hn : n ∈ x.2.supp) {t : Fin T} {i : Fin B} {a : CX ⊕ CZ} (ha : n.1 = .inr (t, i, a)) :
     n = E.ancName t i a ∧
       (∀ y ∈ E.progJ, n ∈ y.2.supp → ∃ j : Fin E.S₀, y.1 = E.cellA t i a j) ∧
-      (∃ A R, E.progJ = A ++ (E.cellA t i a (firstStep E.xFirst.two_le), .prep n) :: R ∧
+      (∃ A R, E.progJ = A ++ (E.cellA t i a (firstStep E.evenOrder.two_le), .prep n) :: R ∧
         ∀ y ∈ A, n ∉ y.2.supp) ∧
-      (∃ A R, E.progJ = A ++ (E.cellA t i a (lastStep E.xFirst.two_le), .meas n) :: R ∧
+      (∃ A R, E.progJ = A ++ (E.cellA t i a (lastStep E.evenOrder.two_le), .meas n) :: R ∧
         ∀ y ∈ R, n ∉ y.2.supp) ∧
       ∀ j : Fin E.S₀, ∃ y ∈ E.progJ, y.1 = E.cellA t i a j ∧ n ∈ y.2.supp := by
   have hnA := E.eq_ancName_of_mem_supp_progJ hx hn ha
@@ -545,7 +545,7 @@ theorem exists_progJ_anc {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) {n : E.Na
     · refine ⟨g, ?_, hn2⟩
       rwa [hyc, h] at hy
     · omega
-  have h2 := E.xFirst.two_le
+  have h2 := E.evenOrder.two_le
   have hpw := E.pairwise_progJ_clockTime 0
   refine ⟨hnA, fun y hy hny => (hlab y hy hny).2, ?_, ?_, fun j => ?_⟩
   · -- the preparation, first on `n`
