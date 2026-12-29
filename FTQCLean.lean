@@ -17,6 +17,11 @@ import FTQCLean.Binary.TricolorSelection
 import FTQCLean.Binary.TricolorBehrend
 import FTQCLean.Binary.TricolorCapacity
 import FTQCLean.Binary.TricolorSizing
+import FTQCLean.Binary.SplitHash
+import FTQCLean.Binary.DiagonalTriples
+import FTQCLean.Binary.TriangleIsolation
+import FTQCLean.Binary.TriangleDensity
+import FTQCLean.Binary.TriangleCounting
 import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
