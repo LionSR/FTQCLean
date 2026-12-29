@@ -1187,6 +1187,8 @@ import FTQCLean.Stabilizer.ColorCodeTri91
 import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Convolutional
+import FTQCLean.Stabilizer.CutEntanglement
+import FTQCLean.Stabilizer.CutPacking
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
