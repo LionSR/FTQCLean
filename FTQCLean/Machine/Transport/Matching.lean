@@ -87,7 +87,7 @@ structure GridSpec (params : Params) (t u : ℕ) (F ticks : ℕ → ℕ) : Prop 
   clock : ∀ j < t + 1, params.tMove ≤ ticks j ∧ 2 * u * (3 * 2 ^ j) ≤ F (ticks j)
 
 omit [Fintype A] [DecidableEq A] in
-private theorem owners (hd : (ps.flatMap fun p ↦ [p.1, p.2]).Nodup) :
+theorem matching_owners (hd : (ps.flatMap fun p ↦ [p.1, p.2]).Nodup) :
     ∃ r : A → A, (∀ i j, (i, j) ∈ ps → i ≠ j ∧ r i = i ∧ r j = i) ∧
       ∀ i j, i ≠ j → r i = r j → (i, j) ∈ ps ∨ (j, i) ∈ ps := by
   classical
@@ -128,7 +128,7 @@ private theorem owners (hd : (ps.flatMap fun p ↦ [p.1, p.2]).Nodup) :
       exact hi
     · exact False.elim (hij (Prod.mk.inj (unique _ _ hi hj (r i) (by simp) (by simp [he]))).2)
 
-private theorem apart {a b : Point}
+theorem distSq_of_gap {a b : Point}
     (h : 3 ≤ (a.1 - b.1).natAbs ∨ 3 ≤ (a.2 - b.2).natAbs) : 9 ≤ distSq a b := by
   have hs (x : ℤ) (hx : 3 ≤ x.natAbs) : 9 ≤ x ^ 2 := by
     rw [← Int.natAbs_sq]
@@ -147,7 +147,7 @@ private theorem GridSpec.pack (h : GridSpec params t u F ticks)
       (∀ a, z a ∈ W) ∧
       Implements params u F W (centre q) z [] 1 (ticks 0) ∧
       Implements params u F W z (centre q) [] 1 (ticks 0) := by
-  obtain ⟨r, hr, hr'⟩ := owners hd
+  obtain ⟨r, hr, hr'⟩ := matching_owners hd
   let x := fun i ↦ (p (r i)).1.val
   let y := fun i ↦ (p (r i)).2.val
   let b := fun i ↦ if r i = i then 0 else 1
@@ -201,7 +201,7 @@ private theorem GridSpec.pack (h : GridSpec params t u F ticks)
           · exact ⟨_, hi, by simp⟩
         exact Bool.false_ne_true (hm.symm.trans hn)
       have hcoord : x i = x j → y i ≠ y j := fun hi hj ↦ hdiff (hxy hi hj)
-      refine h.safe.trans_le (apart ?_)
+      refine h.safe.trans_le (distSq_of_gap ?_)
       have := hb i
       have := hb j
       simp only [z]
