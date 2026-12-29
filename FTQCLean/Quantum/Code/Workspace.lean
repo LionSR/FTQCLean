@@ -106,22 +106,8 @@ theorem logicalDimensionGE_withWorkspace (Q : QCode (ι → X)) :
       exact hz (he ▸ h')
     refine le_trans (Submodule.finrank_mono ?_) (Submodule.finrank_map_le f V)
     intro x hx
-    let B := vecMulVec x (star (f v))
-    have hb : Commute B Q.projMatrix := by
-      change vecMulVec x (star (f v)) * Q.projMatrix = Q.projMatrix * vecMulVec x (star (f v))
-      have hstar : star (f v) ᵥ* Q.projMatrix = star (f v) := by
-        simpa only [star_mulVec, Submodule.conjTranspose_projMatrix] using
-          congrArg star (Q.projMatrix_mulVec_of_mem hw)
-      rw [vecMulVec_mul, mul_vecMulVec, Q.projMatrix_mulVec_of_mem hx, hstar]
-    have hB : B *ᵥ f v ∈ V.map f := by
-      exact ⟨dataOp η B *ᵥ v, hinv _ ⟨B, hb, rfl⟩ _ hv, dataOp_mulVec B v u⟩
-    have hc : star (f v) ⬝ᵥ f v ≠ 0 := mt star_dotProduct_self_eq_zero.1 hw'
-    apply ((V.map f).smul_mem_iff hc).1
-    have he : B *ᵥ f v = (star (f v) ⬝ᵥ f v) • x := by
-      rw [show B = vecMulVec x (star (f v)) from rfl, vecMulVec_mulVec]
-      ext i
-      exact mul_comm _ _
-    rwa [← he]
+    obtain ⟨B, hb, he⟩ := Q.exists_action hw hw' hx
+    exact ⟨dataOp η B *ᵥ v, hinv _ ⟨B, hb, rfl⟩ _ hv, (dataOp_mulVec B v u).trans he⟩
 
 /-- A low-weight error may affect workspace coherently. Every data block
 of its compression is a scalar multiple of the data projector, so it

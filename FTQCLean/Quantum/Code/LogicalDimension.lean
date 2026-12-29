@@ -37,6 +37,36 @@ structure LogicalDimensionGE (Q : QCode n) (L : Set (Matrix n n ℂ)) (K : ℕ) 
   dim : ∀ V : QCode n, V ≤ Q → V ≠ ⊥ →
     (∀ B ∈ L, ∀ x ∈ V, B *ᵥ x ∈ V) → K ≤ finrank ℂ V
 
+/-- Logical actions can send any nonzero codeword to any codeword.
+The rank-one extension vanishes on the orthogonal complement. -/
+theorem exists_action (Q : QCode n) {v w : n → ℂ} (hv : v ∈ Q) (hn : v ≠ 0) (hw : w ∈ Q) :
+    ∃ B : Matrix n n ℂ, Commute B Q.projMatrix ∧ B *ᵥ v = w := by
+  let A := vecMulVec w (star v)
+  have ha : Commute A Q.projMatrix := by
+    change vecMulVec w (star v) * Q.projMatrix = Q.projMatrix * vecMulVec w (star v)
+    have hstar : star v ᵥ* Q.projMatrix = star v := by
+      simpa only [star_mulVec, Submodule.conjTranspose_projMatrix] using
+        congrArg star (Q.projMatrix_mulVec_of_mem hv)
+    rw [vecMulVec_mul, mul_vecMulVec, Q.projMatrix_mulVec_of_mem hw, hstar]
+  have hc : star v ⬝ᵥ v ≠ 0 := mt star_dotProduct_self_eq_zero.1 hn
+  refine ⟨(star v ⬝ᵥ v)⁻¹ • A, ha.smul_left _, ?_⟩
+  have he : A *ᵥ v = (star v ⬝ᵥ v) • w := by
+    rw [show A = vecMulVec w (star v) from rfl, vecMulVec_mulVec]
+    ext i
+    exact mul_comm _ _
+  rw [smul_mulVec, he, inv_smul_smul₀ hc]
+
+/-- A code protects its full dimension under its own logical actions. -/
+theorem logicalDimensionGE_self (Q : QCode n) :
+    Q.LogicalDimensionGE {B | Commute B Q.projMatrix} (finrank ℂ Q) := by
+  refine ⟨fun _ h => h, ?_⟩
+  intro V hne hv hi
+  obtain ⟨v, hv', hn⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hv
+  apply Submodule.finrank_mono
+  intro w hw
+  obtain ⟨B, hb, he⟩ := Q.exists_action (hne hv') hn hw
+  exact he ▸ hi B hb v hv'
+
 /-- Every nonzero eigenspace of an observable supported on the code and
 commuting with the logical actions still carries the logical dimension.
 Its orthogonal projection also commutes with the actions. -/

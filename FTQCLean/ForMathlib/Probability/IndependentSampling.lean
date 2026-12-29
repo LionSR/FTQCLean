@@ -16,7 +16,8 @@ import Mathlib.Tactic.Positivity
 Sample a pairwise compatible set with probability proportional to
 `q ^ card` (the hard-core distribution), taking `q = 1/D` for a bound
 `D` on the number of conflicts. Adding a site to the available sites
-increases the partition function by a factor at least `1 + 1/(3D)`.
+increases the partition function by a factor between `1 + 1/(3D)`
+and `1 + 1/D`.
 In particular, every set of `3Dr` or more sites is missed with probability
 at most `2^(-r)`. One distribution works for all such sets at once.
 -/
@@ -58,6 +59,8 @@ structure CompatibleSampling (A : Finset ι) (R : ι → ι → Prop) (D : ℕ)
   total : ∑ I ∈ A.powerset, w I = 1
   avoid : ∀ T ⊆ A, (1 + (3 * (D : ℝ))⁻¹) ^ (A.card - T.card) *
     (∑ I ∈ T.powerset, w I) ≤ 1
+  avoid_lower : ∀ T ⊆ A, 1 ≤ (1 + (D : ℝ)⁻¹) ^ (A.card - T.card) *
+    (∑ I ∈ T.powerset, w I)
   hit : ∀ T ⊆ A, (T : Set ι).Pairwise R →
     1 ≤ (3 * (D : ℝ)) ^ T.card * (∑ I ∈ A.powerset with T ⊆ I, w I)
 
@@ -135,7 +138,7 @@ theorem exists_compatible_sampling (A : Finset ι) (R : ι → ι → Prop)
     unfold Z
     rw [Finset.mul_sum, sum_congr rfl he]
     exact sum_le_sum_of_subset_of_nonneg (powerset_mono.2 ht) fun _ _ _ => hu _
-  refine ⟨fun I => u I / Z A, fun I => div_nonneg (hu I) (hz A).le, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun I => u I / Z A, fun I => div_nonneg (hu I) (hz A).le, ?_, ?_, ?_, ?_, ?_⟩
   · intro I hI
     by_contra he
     simp [u, he] at hI
@@ -148,6 +151,9 @@ theorem exists_compatible_sampling (A : Finset ι) (R : ι → ι → Prop)
       exact neg_le_neg (lower S i hi)
     simpa only [mul_neg, neg_le_neg_iff] using
       prod_step (f := fun S => -Z S) (by linarith) hl A T ht
+  · intro T ht
+    rw [← Finset.sum_div, ← mul_div_assoc, le_div_iff₀ (hz A), one_mul]
+    exact prod_step (by positivity) upper A T ht
   · intro T ht hp
     let S := A \ T.biUnion N
     have hsa : S ⊆ A := sdiff_subset
