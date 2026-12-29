@@ -119,11 +119,11 @@ square, for any bath:
 \toprule
 Rung & Statement & Outcome \\
 \midrule
-R1 & $\Prob(S\subseteq F)\le c\prod\varepsilon_\ell^2$, best $c$ & proved, $c=1$, optimal; Lean \\
-R2 & thresholds in the library towers & proved (conditional on Prop.~\ref{prop:mixture}); Lean \\
-R3 & noisy twirl gates & Pauli-independent: proved (paper); Pauli-dependent: refuted; Lean \\
-R4 & biased noise, phase code & proved (abstract tests); Lean \\
-R5 & power law: $z>D/2$ instead of $z>D$ & refuted (two counterexamples); squared AKP: proved \\
+R1 & $\Prob(S\subseteq F)\le c\prod\varepsilon_\ell^2$, best $c$ & proved, $c=1$, optimal; Lean (incl.\ cont.-time Ham.) \\
+R2 & thresholds in the library towers & proved (incl.\ raw lab-frame cont.-time Ham.); Lean \\
+R3 & noisy twirl gates & Pauli-indep.: proved; Pauli-dep.: refuted; Lean \\
+R4 & biased noise, phase code & proved (abstract \& biased cont.-time Ham.); Lean \\
+R5 & power law: $z>D/2$ instead of $z>D$ & refuted (Ex.~\ref{ex:shared}, Thm.~\ref{thm:star} in Lean); squared AKP: proved \\
 R6 & Gaussian baths & conditional corollary; sharper forms open \\
 \bottomrule
 \end{tabular}
@@ -206,11 +206,16 @@ $S$ of locations of the step (for $S=\emptyset$ this says $\|E_j\|\le1$).
 In the Hamiltonian models of~\cite{tb,agp,akp,np,gottesman}, $W_\Omega$ is the
 inclusion--exclusion sum of the evolutions in which the perturbation is switched off at the
 locations outside subsets of $\Omega$. ``Acting trivially'' expresses that such an operator acts
-at $\kappa\notin\Omega$ only through the ideal gate, which is part of $G_j$ and not of $E_j$; the
-library's Hamiltonian expansions (\lean{NonMarkovianLimit.limitW},
-\lean{PowerLawThreshold.coverWeight}) are of this form, but we have not formalized the
-identification of their commutation with test Paulis, and it is a hypothesis of our theorems
-(Section~\ref{sec:notproved}). The simplest instance is a single location with
+at $\kappa\notin\Omega$ only through the ideal gate, which is part of $G_j$ and not of $E_j$. For
+continuous-time Hermitian matrix Hamiltonians, \lean{TwirledHamiltonianLocal.lean} proves both the
+exact lab-frame separation $U_{\mathrm{lab},j}=(G_j\otimes\one)E_j$
+(\lean{labEvol\_eq\_ideal\_mul\_error}, \lean{labTwirledRunOp\_eq\_twirledRunOp}) and that the
+single-step limit operators \lean{NonMarkovianLimit.limitW} satisfy Definition~\ref{def:local}
+(\lean{isLocalExpansion\_hamExpansion}, \lean{isLocallyBounded\_hamExpansion},
+\lean{conjTranspose\_mul\_sum\_hamExpansion}, \lean{actsTriviallyAt\_interTerm\_of\_decomp}). For
+the power-law expansion (\lean{PowerLawThreshold.coverWeight}) and continuous-time Gaussian baths
+(Section~\ref{sec:gauss}), locality remains a hypothesis (Section~\ref{sec:notproved}). The
+simplest instance is a single location with
 $E=\one\otimes A_0+\sum_{v\ne0}\sigma_v\otimes A_v$ and $W_\emptyset=\one\otimes A_0$,
 $W_{\{\kappa\}}=E-W_\emptyset$; then $\varepsilon$ is exactly AGP's noise strength
 $\eta=\|X\otimes A_1+Y\otimes A_2+Z\otimes A_3\|$ of~\cite[eq.~(61)]{agp}.
@@ -570,12 +575,24 @@ protocol is bad with probability below $p_T$. (Lean: \lean{phaseCode\_sum\_isBad
 \lean{phaseCode\_sum\_isBad\_lt\_of\_inDerivedRegion}.)
 \end{corollary}
 
-For a Hamiltonian $H=H_Z+H_\perp$ whose $Z$-type couplings $H_Z$ have strength $\eta_Z$ and
-other couplings $\eta_\perp$, one expects $a_X=\eta_\perp$ and $a_Z=\eta_Z+\eta_\perp$ (a $Y$
-fault is of both kinds), provided the interaction picture preserves the $Z$-type couplings
-(bias-preserving gates). We have not formalized this expansion. Twirling all Paulis does not
-destroy the bias: twirling preserves the Pauli probabilities $\sum_v\|A_v\varphi\|^2$ of each
-type.
+For a continuous-time biased Hamiltonian $H=H_B+\sum_a(H_{Z,a}+H_{\perp,a})$ whose $Z$-type
+couplings $H_{Z,a}$ have strength $\eta_Z$ (commuting with all $Z$-type test Paulis, even at their
+own location) and whose other couplings $H_{\perp,a}$ have strength $\eta_\perp$, we obtain
+$a_Z=M(\eta_Z+\eta_\perp)$ and $a_X=M\eta_\perp$ ($M$ the maximum number of coupling terms per
+location; $M=1$ gives $a_Z=\eta_Z+\eta_\perp$, $a_X=\eta_\perp$) without assuming a joint local
+expansion on $L\oplus L$ (which fails for $Y$ faults): we apply \lean{NonMarkovianLimit.limitW}
+twice to the \emph{same} step unitary $E_j$—once expanding $H_{Z,a}+H_{\perp,a}$ for $T_X$
+(phase faults) and once absorbing $\sum_a H_{Z,a}$ into the unperturbed generator and expanding
+only $H_{\perp,a}$ for $T_Z$ (non-phase faults)—and combine the resulting pure-\lean{inl} and
+singleton-\lean{inr} tail bounds over the malignant family \lean{PhaseCodeThreshold.malFamily}.
+This is formalized for both interaction-picture and bias-preserving lab-frame Hamiltonians in
+\lean{TwirledHamiltonianLocal.lean} (\lean{biasedHamiltonian\_phase\_superset\_le},
+\lean{biasedHamiltonian\_nonPhase\_superset\_le},
+\lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian},
+\lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian\_one},
+\lean{phaseCode\_sum\_isBad\_lt\_of\_biasedHamiltonian},
+\lean{phaseCode\_sum\_isBad\_le\_of\_biasedLabHamiltonian}). Twirling all Paulis does not destroy
+the bias: twirling preserves the Pauli probabilities $\sum_v\|A_v\varphi\|^2$ of each type.
 
 \section{Power-law noise (R5)}\label{sec:powerlaw}
 
@@ -748,19 +765,20 @@ Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
 \item \textbf{Circuit-level Born identification for towers.} Proposition~\ref{prop:mixture}
   (\lean{twirledRun\_bornProb\_re\_eq}) and Theorem~\ref{thm:adaptive}
   (\lean{adaptive\_twirled\_prob\_le}, \lean{adaptive\_twirled\_cond\_prob\_le}) are formalized
-  in \lean{TwirledHamiltonianMixture.lean}, and \lean{steane\_twirledRun\_statDist\_le\_of\_amp}
-  / \lean{agp\_twirledRun\_statDist\_le\_of\_amp} apply them directly to the physical Born-rule
-  distribution of a twirled matrix run; what remains as a hypothesis (\lean{hborn}) is the
+  in \lean{TwirledHamiltonianMixture.lean}, and \lean{steane\_twirledRun\_statDist\_le\_of\_labHamiltonian}
+  / \lean{agp\_twirledRun\_statDist\_le\_of\_labHamiltonian} in \lean{TwirledHamiltonianLocal.lean}
+  apply them directly to the physical Born-rule distribution of a raw lab-frame continuous-time
+  Hamiltonian run (\lean{labTwirledRunOp}); what remains as a hypothesis (\lean{hborn}) is the
   compilation bridge identifying each Pauli-path system evolution $P_\sigma$ with the tower's
   abstract circuit semantics \lean{bornLaw (fault $\sigma$)}.
-\item \textbf{Locality of Hamiltonian expansions.} That the fault-path expansions of a
-  Hamiltonian evolution (switched-off evolutions in the interaction picture, continuous time)
-  are local in the sense of Definition~\ref{def:local} is a hypothesis (\lean{IsLocalExpansion}).
-  The library proves the norm bounds (\lean{NonMarkovianLimit.isLocallyBounded\_limitW},
-  \lean{PowerLawThreshold.akp\_isLocallyBounded}) but not the commutation with test Paulis
-  required here, and the separation of the ideal gate $G_j$ from $E_j$.
-\item \textbf{R4}: the biased Hamiltonian expansion with $a_Z=\eta_Z+\eta_\perp$, $a_X=\eta_\perp$
-  is not formalized; the Lean corollary is for abstract test sets.
+\item \textbf{Locality of power-law and Gaussian expansions.} For local continuous-time
+  Hermitian matrix Hamiltonians (both interaction-picture and lab-frame $H_S+H_B+H_{SB}$),
+  Definition~\ref{def:local} and the separation of $G_j$ from $E_j$ are now proved in
+  \lean{TwirledHamiltonianLocal.lean} (\lean{isLocalExpansion\_hamExpansion},
+  \lean{labEvol\_eq\_ideal\_mul\_error}, \lean{actsTriviallyAt\_interTerm\_of\_decomp}), as is the
+  R4 biased continuous-time Hamiltonian expansion with $a_Z=M(\eta_Z+\eta_\perp)$ and
+  $a_X=M\eta_\perp$. Locality of the power-law expansion (\lean{PowerLawThreshold.coverWeight})
+  and of the continuous-time Ng--Preskill Gaussian expansion remains unformalized.
 \item \textbf{R5}: the geometric power-law remark (for $D/2<z<D$) is a sketch; whether
   $D/2<z\le D$ allows fault tolerance by another route is open. (Both Example~\ref{ex:shared} and
   Theorem~\ref{thm:star} are now formalized in \lean{TwirledHamiltonianMixture.lean}.)
@@ -800,6 +818,24 @@ All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom 
   (\lean{sharedBath\_twirled\_faultProb}), and Theorem~\ref{thm:star}
   (\lean{commonMode\_twirled\_prob\_eq}, \lean{commonMode\_twirled\_prob\_ge},
   \lean{commonMode\_marginal\_le}).
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianLocal.lean}: single-step \lean{limitW}
+  commutation and unitarity (\lean{NonMarkovianLimit.commute\_limitW\_one},
+  \lean{sum\_limitW\_one\_mem\_unitary}), continuous-time interaction-picture locality and local
+  boundedness (\lean{isLocalExpansion\_hamExpansion}, \lean{isLocallyBounded\_hamExpansion},
+  \lean{isLocalStochastic\_faultLaw\_of\_hamiltonian},
+  \lean{steane\_twirledRun\_statDist\_le\_of\_hamiltonian},
+  \lean{agp\_twirledRun\_statDist\_le\_of\_hamiltonian}), exact lab-frame interaction-picture
+  factorization and subalgebra locality (\lean{labEvol\_eq\_ideal\_mul\_error},
+  \lean{actsTriviallyAt\_interTerm\_of\_decomp}, \lean{labTwirledRunOp\_eq\_twirledRunOp},
+  \lean{isLocalStochastic\_faultLaw\_of\_labHamiltonian},
+  \lean{steane\_twirledRun\_statDist\_le\_of\_labHamiltonian},
+  \lean{agp\_twirledRun\_statDist\_le\_of\_labHamiltonian}), and the R4 biased continuous-time
+  Hamiltonian two-expansion bounds (\lean{biasedHamiltonian\_phase\_superset\_le},
+  \lean{biasedHamiltonian\_nonPhase\_superset\_le},
+  \lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian},
+  \lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian\_one},
+  \lean{phaseCode\_sum\_isBad\_lt\_of\_biasedHamiltonian},
+  \lean{phaseCode\_sum\_isBad\_le\_of\_biasedLabHamiltonian}).
 \end{itemize}
 
 \begin{thebibliography}{99}
