@@ -282,6 +282,11 @@ The converse uses a concrete correlated distribution. No conclusion about
 a universal threshold for full quantum recovery or about the failure of
 a particular experimental noise process follows from this bit estimate.
 
+The [fixed-depth binary search](qldpc_local_search.md) attains the
+same exponential base using at most $\sum_{j<d-1}b^j$ syndrome bits
+chosen in advance. Its comparison to the preferred correction also
+covers detectors with low-weight stabilizers.
+
 ## A classical decoding problem inside a hypergraph product
 
 Let $A,B$ be arbitrary binary check matrices, $By=0$ and $y_j=1$.
