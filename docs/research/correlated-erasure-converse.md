@@ -15,23 +15,27 @@ The direct codes are qubit stabilizer codes with unrestricted check weight.
 ## A uniform upper bound on success
 
 Set $R(s)=2(1-s)^w-1$, $u=1/(2w)$, $v=(p-u)/(1-u)$.
+For $m=1-(w+1)p>0$, define the [renewal bound](renewal-covering-transition.md)
+$B(m)=1008\exp[-\max\{1/(24\sqrt m),1/(12288m)\}]$.
 The [upper bound on the rate](../../FTQCLean/FT/Erasure/LineLayers.lean) is
 
 $$
 C=\begin{cases}
 R(p) & 2wp\le1,\\
 0 & (w+1)p\ge1,\\
-\min\big\{2[(1-p)^w-(w/(w+1))^w]_+,\,R(u)R(v)\big\}&\text{otherwise}.
+\min\big\{2[(1-p)^w-(w/(w+1))^w]_+,\,R(u)R(v),\,B(m)\big\}&\text{otherwise}.
 \end{cases}
 $$
 
 At $w=1,p=1/2$ the two applicable formulas agree. The intermediate
-bound combines a comparison to the covering threshold with a
-[two-layer construction](../../FTQCLean/FT/Erasure/SurvivorProfile.lean).
+bound combines a comparison to the covering threshold, a
+[two-layer construction](../../FTQCLean/FT/Erasure/SurvivorProfile.lean)
+and the renewal bound.
 Superimposing independent layers multiplies their sitewise bounds on
 common survivors. For instance, $w=2,p=7/25$ gives $C=527/5000$,
 below both the pairing-endpoint plateau $1/8$ and the covering
-comparison. Equality with capacity in the intermediate regime is open.
+comparison. Near covering, $B(m)$ decays faster than every power of
+$m$. Equality with capacity in the intermediate regime is open.
 
 [Theorem `fidelity_le_excess`](../../FTQCLean/FT/Erasure/LineExponent.lean)
 holds for every $n,w\ge1$, $0\le p\le1$ and $0\le\delta\le1$.

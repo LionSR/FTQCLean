@@ -37,7 +37,10 @@ The finite correction in common survivors is at most $2(w-1)$.
 [Multiplying two layer bounds](correlated-erasure-converse.md)
 tightens this comparison for some intermediate rates. The same note gives
 the uniform quadratic strong converse and matching exponential scales
-on both sides of capacity in the pairing regime.
+on both sides of capacity in the pairing regime. The [renewal exchange
+bound](renewal-covering-transition.md) determines the order of the
+logarithm of inverse capacity near the covering transition for all
+widths of at least two.
 
 **Example.** For $w=2$, $p=3/10$, the bulk site loss is 51 percent.
 Three-site repetition contributes $q^4+3q^2-2q^3-1=241/10000$ net
