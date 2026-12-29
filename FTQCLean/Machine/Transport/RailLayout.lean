@@ -32,6 +32,7 @@ structure Rows (A B : Type) (t d : ℕ) where
   unique : Function.Injective (fun b => (house b, seat b))
   x : A → ℕ
   y : A → ℕ
+  aligned : ∀ i, 2 ^ d ∣ x i
   width : ∀ i, x i + 2 ^ d ≤ 2 ^ (t + 1)
   height : ∀ i, y i < 2 ^ t
   separate : ∀ i j, i ≠ j →
@@ -53,7 +54,7 @@ theorem place [Fintype A] (house : B → A) (seat : B → ℕ)
     exact hn
   obtain ⟨p⟩ := Function.Embedding.nonempty_of_card_le hh
   refine ⟨⟨house,seat,hp,hs,hi,fun a => 2 ^ d * (p a).1.val,
-    fun a => (p a).2.val,?_,fun a => (p a).2.isLt,?_⟩,rfl,rfl⟩
+    fun a => (p a).2.val,fun _ => dvd_mul_right _ _,?_,fun a => (p a).2.isLt,?_⟩,rfl,rfl⟩
   · intro a
     rw [← Nat.mul_succ, ← he]
     exact Nat.mul_le_mul_left _ (p a).1.isLt
@@ -237,15 +238,6 @@ theorem sweep_cross {i j : A ⊕ B} (hne : i ≠ j) (k : ℕ) :
   · have := p.gap hg
     omega
 
-private theorem apart {a b : Point}
-    (h : 3 ≤ (a.1 - b.1).natAbs ∨ 3 ≤ (a.2 - b.2).natAbs) : 9 ≤ distSq a b := by
-  have hs (x : ℤ) (hx : 3 ≤ x.natAbs) : 9 ≤ x ^ 2 := by
-    rw [← Int.natAbs_sq]
-    exact_mod_cast Nat.pow_le_pow_left hx 2
-  rcases h with h | h
-  · exact (hs _ h).trans (le_add_of_nonneg_right (sq_nonneg _))
-  · exact (hs _ h).trans (le_add_of_nonneg_left (sq_nonneg _))
-
 include hs in
 theorem close {i j : A ⊕ B} (hg : p.group i = p.group j)
     (hm : moving e i) (ho : p.slide e 0 i = p.slide e 0 j) (hne : i ≠ j) :
@@ -262,7 +254,7 @@ omit [Fintype B] in
 include hs in
 theorem other_pairs {i j : A ⊕ B} (hne : i ≠ j) (hm : inPairsB (links e) i j = false) :
     9 ≤ distSq (p.shifted e 0 i) (p.shifted e 0 j) := by
-  refine apart ?_
+  refine distSq_of_gap ?_
   have hi := p.slide_lt e 0 i
   have hj := p.slide_lt e 0 j
   have h₁ := side_le e i
