@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.AmplitudeChoice
+import FTQCLean.FT.Noise.GroupedAmplitude
 import FTQCLean.FT.PersistentEnvironment
 
 /-!
@@ -64,7 +64,7 @@ theorem coefficient_le {A : Joint Q E} (ha : Aᴴ * A = 1) (v : Symp Q F2) :
 
 /-- The order is part of the implementation, even for interactions
 on disjoint sets of qubits. The bath may be common to all of them. -/
-structure Layer (S : L → Finset Q) (E : Type) [Fintype E] [DecidableEq E] (η : ℝ) where
+structure Couplings (S : L → Finset Q) (E : Type) [Fintype E] [DecidableEq E] (w : L → ℝ) where
   order : List L
   once : order.Nodup
   all : ∀ l, l ∈ order
@@ -73,17 +73,21 @@ structure Layer (S : L → Finset Q) (E : Type) [Fintype E] [DecidableEq E] (η 
   support : ∀ l, U l ∈ interactionsOn (S l)
   unitary : ∀ l, (U l)ᴴ * U l = 1
   contract : ∀ l, (neutral l)ᴴ * neutral l ≤ 1
-  small : ∀ l, ‖U l - (1 ⊗ₖ neutral l)‖ ≤ η
+  small : ∀ l, ‖U l - (1 ⊗ₖ neutral l)‖ ≤ w l
 
-namespace Layer
+/-- The homogeneous case. -/
+abbrev Layer (S : L → Finset Q) (E : Type) [Fintype E] [DecidableEq E] (η : ℝ) :=
+  Couplings S E (fun _ => η)
 
-variable {S : L → Finset Q} (P : Layer S E η)
+namespace Couplings
 
-def step (l : L) := relative (P.U l) (1 ⊗ₖ P.neutral l) η
+variable {S : L → Finset Q} {w : L → ℝ} (P : Couplings S E w)
+
+def step (l : L) := relative (P.U l) (1 ⊗ₖ P.neutral l) (w l)
 
 def eval (a : L → Mode) := ordered P.step P.order a
 
-theorem expands : Expands P.eval η :=
+theorem varies : Grouped.Varying P.eval w :=
   fun l _ ha => ordered_split _ (relative_split (P.small l)) ha P.once (P.all l)
 
 theorem gram (a : L → Mode) : (P.eval a)ᴴ * P.eval a ≤ 1 :=
@@ -103,7 +107,7 @@ private theorem step_support (l : L) (m : Mode) {Z : Finset Q} (h : m ≠ .ideal
   | ideal => exact hn
   | fault =>
     have hu := (supported_block (P.support l) i j).mono (h (by decide))
-    exact (hu.sub hn).smul ((η : ℂ)⁻¹)
+    exact (hu.sub hn).smul ((w l : ℂ)⁻¹)
 
 /-- After making any substitutions, every environment block acts
 only on the union of the nonideal supports. The intermediate bath
@@ -123,10 +127,39 @@ theorem block_support {a : L → Mode} {Z : Finset Q} (h : ∀ l, a l ≠ .ideal
 /-- The strength can be measured by the norm of the *sum* of all
 nonidentity system Pauli components of the perturbation. -/
 def ofPauli [Fintype L] (U : L → Joint Q E) (hs : ∀ l, U l ∈ interactionsOn (S l))
-    (hu : ∀ l, (U l)ᴴ * U l = 1) (he : ∀ l, ‖U l - (1 ⊗ₖ envCoeff (U l) 0)‖ ≤ η) :
-    Layer S E η :=
+    (hu : ∀ l, (U l)ᴴ * U l = 1) (he : ∀ l, ‖U l - (1 ⊗ₖ envCoeff (U l) 0)‖ ≤ w l) :
+    Couplings S E w :=
   ⟨univ.toList, nodup_toList _, fun _ => mem_toList.mpr (mem_univ _), U,
     fun l => envCoeff (U l) 0, hs, hu, fun l => coefficient_le (hu l) _, he⟩
+
+include P in
+theorem nonneg (l : L) : 0 ≤ w l := (norm_nonneg _).trans (P.small l)
+
+end Couplings
+
+namespace Layer
+
+variable {S : L → Finset Q} (P : Layer S E η)
+
+abbrev step := Couplings.step P
+
+abbrev eval := Couplings.eval P
+
+theorem expands : Expands P.eval η := P.varies
+
+theorem gram (a : L → Mode) : (P.eval a)ᴴ * P.eval a ≤ 1 := Couplings.gram P a
+
+theorem full : (P.eval fun _ => .actual)ᴴ * P.eval (fun _ => .actual) = 1 :=
+  Couplings.full P
+
+theorem block_support {a : L → Mode} {Z : Finset Q} (h : ∀ l, a l ≠ .ideal → S l ⊆ Z)
+    (i j : E) : (envBlock (P.eval a) i j).IsSupportedOn Z :=
+  Couplings.block_support P h i j
+
+def ofPauli [Fintype L] (U : L → Joint Q E) (hs : ∀ l, U l ∈ interactionsOn (S l))
+    (hu : ∀ l, (U l)ᴴ * U l = 1) (he : ∀ l, ‖U l - (1 ⊗ₖ envCoeff (U l) 0)‖ ≤ η) :
+    Layer S E η :=
+  Couplings.ofPauli U hs hu he
 
 end Layer
 

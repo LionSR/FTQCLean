@@ -261,27 +261,38 @@ theorem circuit :
   rw [List.flatten_flatten, List.map_ofFn, ← gates_eq, layers]
   exact congrArg List.flatten (congrArg List.ofFn (funext fun i => L.emits i))
 
-/-- A possibly different sequence of physical perturbations for every
-tick, with the same bath maintained throughout. -/
-abbrev Errors (E : Type) [Fintype E] [DecidableEq E] (η : ℝ) :=
-  ∀ d : L.Tick, PersistentEnv.Layer (locations D d.1) E η
+/-- Couplings can depend on the tick and cell. The bath is common to
+all of them. -/
+abbrev Noise (E : Type) [Fintype E] [DecidableEq E]
+    (w : L.Tick → Index Q (Tips J K V) → ℝ) :=
+  ∀ d : L.Tick, PersistentEnv.Couplings (locations D d.1) E (w d)
 
-variable (P : L.Errors E η)
+/-- The homogeneous case. -/
+abbrev Errors (E : Type) [Fintype E] [DecidableEq E] (η : ℝ) :=
+  L.Noise E (fun _ _ => η)
+
+variable {w : L.Tick → Index Q (Tips J K V) → ℝ} (P : L.Noise E w)
 
 def factor (a : L.Location → Mode) (t : Fin (s + 3)) :=
   Bath.execute (L.step t).get fun u => (P ⟨t,u⟩).eval fun i => a (⟨t,u⟩,i)
 
-def row (a : L.Location → Mode) (y : Raw J K V s) :=
-  shot y (evolve (L.factor P a))
+def unitary (a : L.Location → Mode) := evolve (L.factor P a)
 
-theorem split (y : Raw J K V s) : Expands (fun a => L.row P a y) η := by
+def row (a : L.Location → Mode) (y : Raw J K V s) :=
+  shot y (L.unitary P a)
+
+theorem varies : Grouped.Varying (L.unitary P) (Function.uncurry w) := by
   rintro ⟨⟨t,u⟩, i⟩ a ha
-  refine (evolve_one (fun m => L.factor P (a m)) t ?_ ?_).map (shot y)
-  · refine Bath.execute_split (L.step t).get (fun w => (P ⟨t,w⟩).eval)
-      (fun w => (P ⟨t,w⟩).expands) (u,i) (fun m x => a m (⟨t,x.1⟩,x.2)) ?_
-    refine ⟨ha.here, ?_⟩
-    rintro ⟨v,j⟩ hj
-    exact ha.away _ (by simpa using hj)
+  refine evolve_one (fun m => L.factor P (a m)) t ?_ ?_
+  · refine evolve_one (fun m v => (P ⟨t,v⟩).eval (fun r => a m (⟨t,v⟩,r)) *
+      (zeroOp ((L.step t).get v) ⊗ₖ 1)) u ?_ ?_
+    · refine ((P ⟨t,u⟩).varies i (fun m r => a m (⟨t,u⟩,r)) ?_).right _
+      exact ⟨ha.here, fun j hj => ha.away _ (by simpa using hj)⟩
+    · intro v hv m
+      have h : (fun j => a m (⟨t,v⟩,j)) = fun j => a .actual (⟨t,v⟩,j) := by
+        funext j
+        exact ha.away _ (by simp [hv]) _
+      rw [h]
   · intro r hr m
     have h (v : Fin (L.step r).length) :
         (fun j => a m (⟨r,v⟩,j)) = fun j => a .actual (⟨r,v⟩,j) := by
@@ -289,12 +300,15 @@ theorem split (y : Raw J K V s) : Expands (fun a => L.row P a y) η := by
       exact ha.away _ (fun e => hr (congrArg (fun x : L.Location => x.1.1) e)) _
     simp_rw [factor, h]
 
-theorem probability (hτ : ∀ j, τ j ≠ j) (a : L.Location → Mode) (v : (Q → F2) × E → ℂ) :
-    MassBound (a = fun _ => .actual) (mass fun y => L.row P a y *ᵥ v) (star v ⬝ᵥ v) := by
-  suffices h : ∀ t, (L.factor P a t)ᴴ * L.factor P a t ≤ 1 ∧
-      (a = (fun _ => .actual) → (L.factor P a t)ᴴ * L.factor P a t = 1) by
-    obtain ⟨h₁,h₂⟩ := evolve_gram _ h
-    exact shot_bound h₁ h₂ v
+theorem split (U : L.Errors E η) (y : Raw J K V s) :
+    Expands (fun a => L.row U a y) η := by
+  intro l a ha
+  exact (L.varies U l a ha).map (shot y)
+
+theorem gram (hτ : ∀ j, τ j ≠ j) (a : L.Location → Mode) :
+    (L.unitary P a)ᴴ * L.unitary P a ≤ 1 ∧
+      (a = (fun _ => .actual) → (L.unitary P a)ᴴ * L.unitary P a = 1) := by
+  refine evolve_gram _ ?_
   intro t
   apply Bath.execute_gram
   · exact moment_unmeasured _ (L.layers_at t)
@@ -303,6 +317,10 @@ theorem probability (hτ : ∀ j, τ j ≠ j) (a : L.Location → Mode) (v : (Q 
   · intro h u
     subst a
     exact (P ⟨t,u⟩).full
+
+theorem probability (hτ : ∀ j, τ j ≠ j) (a : L.Location → Mode) (v : (Q → F2) × E → ℂ) :
+    MassBound (a = fun _ => .actual) (mass fun y => L.row P a y *ᵥ v) (star v ⬝ᵥ v) :=
+  shot_bound (L.gram P hτ a).1 (L.gram P hτ a).2 v
 
 theorem allows (hτ : ∀ j, τ j ≠ j) (a : L.Location → Mode)
     (c : Quantum.Round J K Q V (s + 1)) (y : Raw J K V s)
@@ -339,24 +357,32 @@ theorem size (v₀ : V) (i : Node J K Q T) :
   have h := card_le_card_of_injOn f (fun _ _ => mem_univ _) hi
   simpa [L.card_tick, mul_assoc] using h
 
-theorem valid (hτ : ∀ j, τ j ≠ j) (v₀ : V)
-    (F : Finset (Fin T × L.Location)) (y : Fin T → Raw J K V s) (t : Fin T) (i j : E) :
-    ((Perturbations.read y).round (F.image (L.mark v₀)) t).allows D.p D.a D.b
-      (envBlock (L.row P (fun u => pattern univ F (t,u)) (y t)) i j) := by
-  have h (l) (hl : pattern univ F (t,l) ≠ .ideal) :
-      L.mark v₀ (t,l) ∈ F.image (L.mark v₀) := by
-    refine mem_image_of_mem _ ?_
-    by_contra he
-    exact hl (by simp [pattern,he])
+/-- Any substitution with nonideal cells paid by the specified tags
+is a valid branch. This includes simultaneous grouped substitutions. -/
+theorem allowed_marks (hτ : ∀ j, τ j ≠ j) (v₀ : V)
+    (F : Finset (Site J K Q V (s + 1) T)) (y : Fin T → Raw J K V s) (t : Fin T)
+    (a : L.Location → Mode) (h : ∀ l, a l ≠ .ideal → L.mark v₀ (t, l) ∈ F) (i j : E) :
+    ((Perturbations.read y).round F t).allows D.p D.a D.b
+      (envBlock (L.row P a (y t)) i j) := by
   refine L.allows P hτ _ _ _ ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
     ?_ i j
   rintro d (u | q) hl
   · exact Perturbations.charged (o := Perturbations.read y) (Perturbations.charge (cut d.1) u)
       (h (d,.inl u) hl)
   · intro hok
-    have ha : Sum.inl v₀ ∈ localSet (F.image (L.mark v₀)) (t, Sum.inr (Sum.inl q)) :=
+    have ha : Sum.inl v₀ ∈ localSet F (t, Sum.inr (Sum.inl q)) :=
       mem_localSet.mpr (h (d,.inr q) hl)
     exact notMem_empty _ (hok ▸ ha)
+
+theorem valid (hτ : ∀ j, τ j ≠ j) (v₀ : V)
+    (F : Finset (Fin T × L.Location)) (y : Fin T → Raw J K V s) (t : Fin T) (i j : E) :
+    ((Perturbations.read y).round (F.image (L.mark v₀)) t).allows D.p D.a D.b
+      (envBlock (L.row P (fun u => pattern univ F (t,u)) (y t)) i j) := by
+  refine L.allowed_marks P hτ v₀ _ y t _ ?_ i j
+  intro l hl
+  refine mem_image_of_mem _ ?_
+  by_contra he
+  exact hl (by simp [pattern,he])
 
 variable (P : Fin T → L.Errors E η) (ξ : E → ℂ)
 
