@@ -292,6 +292,7 @@ import FTQCLean.Codes.Quantum.PairCount
 import FTQCLean.Codes.Quantum.PairDynamics
 import FTQCLean.Codes.Quantum.PhaseMask
 import FTQCLean.Codes.Quantum.MaskContraction
+import FTQCLean.Codes.Quantum.MaskSurvival
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.PhaseCut
@@ -1165,6 +1166,7 @@ import FTQCLean.Machine.Transport.MaskSample
 import FTQCLean.Machine.Transport.ReadoutCost
 import FTQCLean.Machine.Transport.ReadoutTail
 import FTQCLean.Machine.Transport.ReadoutDemand
+import FTQCLean.Machine.Transport.ReadoutLog
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
