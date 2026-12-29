@@ -1382,6 +1382,12 @@ import FTQCLean.Machine.Transport.FeedbackCharge
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.HistoryLaw
 import FTQCLean.Machine.Transport.LayoutCost
+import FTQCLean.Machine.Transport.CenterCost
+import FTQCLean.Machine.Transport.AdaptivePulse
+import FTQCLean.Machine.Transport.FeedbackCap
+import FTQCLean.Machine.Transport.PulseScale
+import FTQCLean.Machine.Transport.PulseThreshold
+import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse

@@ -44,6 +44,12 @@ theorem power_envelope (hu : 0 < u) (he : 0 < e) (hT : 0 < T₂) (t : ℕ) :
     mul_div_cancel₀ _ (by positivity)]
   exact mul_le_mul_of_nonneg_left h₂ (by positivity)
 
+/-- Power-law travel envelopes are superadditive for positive integer exponents. -/
+theorem travel_power_add (v : ℕ) (he : 0 < e) (i j : ℕ) :
+    v * i ^ e + v * j ^ e ≤ v * (i + j) ^ e := by
+  rw [← mul_add]
+  exact Nat.mul_le_mul_left _ (pow_add_pow_le (Nat.zero_le _) (Nat.zero_le _) he.ne')
+
 namespace PhaseNoise
 
 variable {κ : SiteLaw A}
@@ -52,10 +58,7 @@ variable {κ : SiteLaw A}
 theorem SiteLaw.OnMovers.power_bounded (hκ : κ.OnMovers T₂) (hT : 0 < T₂)
     (hm : MovesWithin params c σ u (fun t => v * t ^ e)) (hu : 0 < u) (he : 0 < e) :
     κ.BoundedLinks params c (coherentLength u v e T₂) σ := by
-  refine hκ.bounded hm hu ?_ (power_envelope hu he hT)
-  intro x y
-  rw [← mul_add]
-  exact Nat.mul_le_mul_left _ (pow_add_pow_le (Nat.zero_le _) (Nat.zero_le _) he.ne')
+  exact hκ.bounded hm hu (travel_power_add v he) (power_envelope hu he hT)
 
 theorem separation {p : Link} (hl : 0 < l) :
     (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ 1 ∧

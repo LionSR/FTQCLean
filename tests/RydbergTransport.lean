@@ -7,6 +7,7 @@ import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
+import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.WireVolume
 
 /-! # Two pulses, two translated atoms and one cut -/
@@ -129,5 +130,80 @@ example {T : ℝ} (hT : 0 < T) {B : Type}
       | act _ _ last => cases last; contradiction
   simpa [exp_neg, exp_log (by norm_num : (0 : ℝ) < 2), one_div] using
     H.extraction hM g a report F
+
+-- Fluorescence of atom 3 determines whether to attempt a move or to
+-- execute a pulse and reject. After the move, the public flag on atom
+-- 2 decides whether to keep the new layout or return to the old one.
+private def row : A → Point := ![(0, 0), (1, 0), (4, 0), (5, 100)]
+private def shifted : A → Point := ![(0, 0), (1, 0), (5, 0), (6, 100)]
+private def readStart : Conf A := ⟨row, params.zoneOf ∘ row⟩
+
+private def probe : Feedback A (Option Bool) :=
+  .act (.measure [3]) fun _ word =>
+    if word = [0] then .act (.move shifted 7) fun j _ =>
+      if j 2 = 0 then .stop (some true)
+      else .act (.move row 7) fun _ _ => .stop (some false)
+    else .act (.rydberg [(0, 1)]) fun _ _ => .stop none
+
+private theorem probe_legal {T : ℝ} (hT : 0 < T) :
+    Feedback.Legal ((SiteLaw.movingOnly A hT).independentSplit params)
+      1 (fun t => 2 * t ^ 1) readStart probe := by
+  refine .act (by decide +kernel) trivial fun j a => ?_
+  split
+  · refine .act (by decide +kernel) (by unfold MoveLimit; decide +kernel) fun i b => ?_
+    split
+    · exact .stop ..
+    exact .act (by decide +kernel) (by unfold MoveLimit; decide +kernel) (fun _ _ => .stop ..)
+  exact .act (by decide +kernel) trivial (fun _ _ => .stop ..)
+
+private theorem probe_gates {T : ℝ} (hT : 0 < T) (ω σ R r)
+    (hp : Feedback.Path ((SiteLaw.movingOnly A hT).independentSplit params)
+      readStart probe ω σ R r) (ho : ω ≠ none) : (σ.map czCount).sum ≤ 0 := by
+  cases hp with
+  | act _ _ tail =>
+    dsimp only at tail
+    split at tail
+    · cases tail with
+      | act _ _ next =>
+        dsimp only at next
+        split at next
+        · cases next; exact le_rfl
+        cases next with
+        | act _ _ last => cases last; exact le_rfl
+    cases tail with
+    | act _ _ last => cases last; contradiction
+
+-- The over-budget pulse can be removed without changing the score
+-- on the two accepted layouts. This is exact for every leaf test.
+example {T : ℝ} (hT : 0 < T) (V : Feedback.LeafTest A (Option Bool)) :
+    let K := (SiteLaw.movingOnly A hT).independentSplit params
+    Feedback.accepted K readStart (Feedback.cap none 0 probe) (· ≠ none) V =
+      Feedback.accepted K readStart probe (· ≠ none) V := by
+  intro K
+  unfold Feedback.accepted
+  refine Feedback.collect_cap _ _ _ (by simp) ?_
+  intro ω σ R r hp hgt
+  exact ite_eq_right fun ho => (not_lt.mpr (probe_gates hT ω σ R r hp ho)) hgt
+
+-- The multiscale proof applies even though two final layouts are possible.
+example {T : ℝ} (hT : 0 < T) (f : Option Bool → A ↪ A) :
+    Feedback.Deficit ((SiteLaw.movingOnly A hT).independentSplit params)
+      readStart probe (· ≠ none) (Zoo.Iceberg.code 2) f (1 / 3) := by
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  obtain ⟨G, hG⟩ := (Zoo.Iceberg.code 2).exists_isBasis
+  have hw : ∀ i, (G i).support.card ≤ 4 := fun i =>
+    (card_le_univ _).trans (by rw [Fintype.card_fin])
+  have hh := Feedback.placement_deficit (f := f) (probe_legal hT) (SiteLaw.movingOnly_exposes hT)
+    (by decide) (travel_power_add 2 (by decide)) (power_envelope (by decide) (by decide) hT)
+    (by unfold coherentLength; positivity) (by decide +kernel) (by decide)
+    hd le_rfl (by rw [hk]; decide) hG.isGeneratedBy hw (ok := (· ≠ none))
+    (probe_gates hT) (t := 0) (y := 0) (by
+      intro ω σ R r hp ho
+      have hz := Nat.eq_zero_of_le_zero (probe_gates hT ω σ R r hp ho)
+      simp [Feedback.weightedLaunches, hz])
+  norm_num [Feedback.placementDeficit, Feedback.centerFactor, hk, survivingDemand, blockWidth] at hh
+  exact hh
 
 end RydbergTransportRegression

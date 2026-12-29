@@ -90,45 +90,56 @@ theorem BallEstimate.repair (h : BallEstimate n w r q P) (hq : 0 < q)
   rw [← inv_div, log_inv] at hr
   linarith only [hr, hc, mul_le_mul_of_nonneg_left log_two_gt_d9.le hq.le, hq]
 
-/-- A deficit caused by supporting only half the required logical count
-rules out a radius of order `k d / (n log (48 n² / (k d)))`. -/
-theorem BallEstimate.half_cost {δ : Type} [Fintype δ] {C : StabCode δ} {d : ℕ}
-    (h : BallEstimate (Fintype.card δ) w r
-      (((C.numLogical : ℝ) - C.numLogical / 2) * d / (2 * Fintype.card δ)) P)
+/-- An additive bit penalty corresponds to a multiplicative loss on
+the test probability. This remains true for all tilts up to `log 2`. -/
+theorem BallEstimate.rescale {b : ℝ} (h : BallEstimate n w r (q - log b / log 2) P)
+    (hb : 1 ≤ b) : BallEstimate n w r q (b⁻¹ * P) := by
+  have hb' := zero_lt_one.trans_le hb
+  have hl : 0 < log 2 := log_pos (by norm_num)
+  have h₀ := div_nonneg (log_nonneg hb) hl.le
+  refine ⟨(inv_mul_le_iff₀ hb').mpr (by rw [mul_one]; exact h.le_one.trans hb), ?_⟩
+  intro η z hη hη' hc
+  rw [inv_mul_le_iff₀ hb']
+  refine (h.charge hη hη' hc).trans ?_
+  conv_rhs => lhs; rw [← exp_log hb']
+  rw [← exp_add, exp_le_exp]
+  have hh := mul_le_mul_of_nonneg_left hη' h₀
+  rw [div_mul_cancel₀ _ hl.ne'] at hh
+  linarith
+
+/-- A deficit proportional to `k d / n` excludes physical repair up to
+a radius of order `k d / (n log (n² / (k d)))`. -/
+theorem BallEstimate.distance_cost {δ : Type} [Fintype δ] {C : StabCode δ} {d : ℕ} {b : ℝ}
+    (h : BallEstimate (Fintype.card δ) w r q P)
     (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
-    (hr : r * log (48 * (Fintype.card δ : ℝ) ^ 2 / (C.numLogical * (d : ℝ))) ≤
-      C.numLogical * (d : ℝ) / (24 * Fintype.card δ)) :
-    P ≤ exp (-(C.numLogical * (d : ℝ) / (16 * Fintype.card δ))) := by
+    (hb : 1 ≤ b) (he : q = C.numLogical * (d : ℝ) / (b * Fintype.card δ))
+    (hr : r * log (12 * b * (Fintype.card δ : ℝ) ^ 2 / (C.numLogical * (d : ℝ))) ≤
+      C.numLogical * (d : ℝ) / (6 * b * Fintype.card δ)) :
+    P ≤ exp (-(C.numLogical * (d : ℝ) / (4 * b * Fintype.card δ))) := by
   let n : ℝ := Fintype.card δ
   let k : ℝ := C.numLogical
-  let q := k * d / (4 * n)
   have hk' : 0 < k := Nat.cast_pos.mpr hk
   have hd₀ : 0 < d := by omega
   have hkn : k ≤ n := Nat.cast_le.mpr (by have := C.rank_add_numLogical; omega)
   have hn := hk'.trans_le hkn
-  have hdn : (d : ℝ) ≤ n := by
-    apply Nat.cast_le.mpr
-    obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd₀.ne'
-    have := StabCode.singleton_bound hk hd
-    omega
-  have hq : 0 < q := by unfold q; positivity
+  have hdn : (d : ℝ) ≤ n := Nat.cast_le.mpr (Nat.cast_le.mp
+    ((StabCode.le_distance_iff.mpr hd).trans (StabCode.distance_le_card hk.ne')))
+  change q = k * d / (b * n) at he
+  have hb' := zero_lt_one.trans_le hb
+  have hq : 0 < q := by rw [he]; positivity
   have hqn : q ≤ n := by
-    rw [show q = k * d / (4 * n) from rfl, div_le_iff₀ (by positivity)]
-    nlinarith only [mul_le_mul hkn hdn (by positivity) hn.le, sq_nonneg n]
-  have H : BallEstimate (Fintype.card δ) w r q P := by
-    convert h using 1
-    unfold q k n
-    ring
+    rw [he, div_le_iff₀ (by positivity)]
+    exact mul_le_mul hkn (hdn.trans (le_mul_of_one_le_left hn.le hb)) (by positivity) hn.le
   have hr' : r * log (12 * n / q) ≤ q / 6 := by
-    rw [show 12 * n / q = 48 * n ^ 2 / (k * d) by unfold q; field_simp; ring,
-      show q / 6 = k * d / (24 * n) by unfold q; ring]
+    rw [show 12 * n / q = 12 * b * n ^ 2 / (k * d) by rw [he]; field_simp,
+      show q / 6 = k * d / (6 * b * n) by rw [he]; ring]
     exact hr
-  refine (H.repair hq ?_).trans_eq ?_
+  refine (h.repair hq ?_).trans_eq ?_
   · exact (mul_le_mul_of_nonneg_left (log_le_log (by positivity)
       (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
         (max_le hqn (min_le_left ..)) (by norm_num)) hq.le)) (Nat.cast_nonneg _)).trans hr'
-  change exp (-(q / 4)) = exp (-(k * d / (16 * n)))
-  unfold q
+  change exp (-(q / 4)) = exp (-(k * d / (4 * b * n)))
+  rw [he]
   congr 1
   ring
 
