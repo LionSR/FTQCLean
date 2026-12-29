@@ -209,12 +209,12 @@ variable {J : Type} [Fintype J] [DecidableEq J] [Fintype Lab] [Fintype N]
   {j₀ : J} {A : Loc → J → Lab → ℂ} {Δ D r : ℕ} {η p z : ℝ}
 
 omit [DecidableEq J] in
-theorem PauliResponse.readoutLaw (hx : PauliResponse S M C near x ψ)
-    (hC : IsMinWeight M C) (h : PairBound near (reported C) x A η)
-    (hl : Layout (coCheck M) near Δ D r) (hr : Rates Δ (2 * D) r 2 η p z) :
-    ReadoutLaw M C (readout x A) (p * z ^ 2) where
+theorem PauliResponse.readoutLaw_of_support (hx : PauliResponse S M C near x ψ)
+    (hC : IsMinWeight M C) (hn : Normalized x A) {q : ℝ}
+    (hs : SmallSetFlip.IsLocalStochasticSet (readout x A) (reported C) q) :
+    ReadoutLaw M C (readout x A) q where
   nonneg := readout_nonneg _ _
-  total := sum_readout h.normalized
+  total := sum_readout hn
   consistent s hs := by
     by_contra hne
     have hv : ∀ u, x u s = 0 := by
@@ -223,7 +223,14 @@ theorem PauliResponse.readoutLaw (hx : PauliResponse S M C near x ψ)
       obtain ⟨e, rfl, _⟩ := hx u s hne'
       exact hne (hC.syn_eq e)
     exact hs (by simp [readout, out, hv])
-  stochastic := h.isLocalStochasticSet hl (hx.balanced hC) hr
+  stochastic := hs
+
+omit [DecidableEq J] in
+theorem PauliResponse.readoutLaw (hx : PauliResponse S M C near x ψ)
+    (hC : IsMinWeight M C) (h : PairBound near (reported C) x A η)
+    (hl : Layout (coCheck M) near Δ D r) (hr : Rates Δ (2 * D) r 2 η p z) :
+    ReadoutLaw M C (readout x A) (p * z ^ 2) :=
+  hx.readoutLaw_of_support hC h.normalized (h.isLocalStochasticSet hl (hx.balanced hC) hr)
 
 section Physical
 

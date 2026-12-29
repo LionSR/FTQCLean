@@ -126,12 +126,13 @@ variable {I : Type} [Fintype I] [DecidableEq I]
 
 /-- The ordered product of the selected operators. Index zero is the leftmost factor,
 so the circuit acts from the last index down to zero on column vectors. -/
-def ordered {n : ℕ} (O : Fin n → J → Matrix I I ℂ) (u : Fin n → J) : Matrix I I ℂ :=
+def ordered {A : Type} [Monoid A] {n : ℕ} (O : Fin n → J → A) (u : Fin n → J) : A :=
   (List.ofFn fun l => O l (u l)).prod
 
 omit [DecidableEq Lab] [Zero Lab] in
 /-- Multilinearity with fixed order. No commutation of overlapping gates is used. -/
-theorem ordered_sum {n : ℕ} (O : Fin n → Lab → Matrix I I ℂ) (a : Fin n → Lab → ℂ) :
+theorem ordered_sum {A : Type} [Semiring A] [Algebra ℂ A] {n : ℕ} (O : Fin n → Lab → A)
+    (a : Fin n → Lab → ℂ) :
     (List.ofFn fun l => ∑ y, a l y • O l y).prod =
       ∑ u : Fin n → Lab, (∏ l, a l (u l)) • ordered O u := by
   classical
@@ -145,7 +146,7 @@ theorem ordered_sum {n : ℕ} (O : Fin n → Lab → Matrix I I ℂ) (a : Fin n 
     rw [Finset.mul_sum]
     refine sum_congr rfl fun u _ => ?_
     simp only [Fin.consEquiv_apply, ordered, Fin.prod_univ_succ, List.ofFn_succ, List.prod_cons,
-      Fin.cons_zero, Fin.cons_succ, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+      Fin.cons_zero, Fin.cons_succ, smul_mul_assoc, mul_smul_comm, smul_smul]
     rw [mul_comm _ (a 0 y)]
 
 omit [DecidableEq I] in

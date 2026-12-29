@@ -4220,6 +4220,7 @@ import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.TransitionWalkCount
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
+import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.Greedy
 import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.KrausMasks

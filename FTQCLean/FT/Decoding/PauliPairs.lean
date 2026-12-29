@@ -312,6 +312,25 @@ theorem PairBound.isLocalStochasticSet (h : PairBound near C x A η)
   exact (h.bounds hl hb h1).isLocalStochasticSet hr fun R =>
     sum_readout_filter x A (fun s => R ⊆ C s)
 
+omit [DecidableEq Lab] [Zero Lab] in
+/-- A centered test vanishes term by term on all restored histories. This applies
+to either convention for charging a location with errors on both sides. -/
+theorem traceDistance_le_of_bounds [DecidableEq N] {L : Type} [Finite L] [DecidableEq L]
+    {P : Paths (PairPath Loc Lab R) L V} {m : ℕ} (hn : Normalized x A)
+    (h : ∀ H, Contracts H → P.Bounds G (weight x H A) Δ D r m η)
+    (hr : Rates Δ D r m η p z) (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hg : ∀ ω, Live x ω → ω ∉ P.bad G d →
+      ∃ b c : ℂ, x ω.1 ω.2.2 = b • ψ ∧ x ω.2.1 ω.2.2 = c • ψ) :
+    traceDistance (vecMulVec ψ (star ψ)) (outState x A) ≤
+      Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
+  refine traceDistance_le_of_centered_form hψ hn fun H hH hz => ?_
+  rw [← sum_weight]
+  refine (h H hH).norm_sum_total_le hr d fun ω hω => ?_
+  by_contra hw
+  obtain ⟨b, c, h₁, h₂⟩ := hg ω (live_of_weight_ne hw) hω
+  exact hw (by simp [weight, h₁, h₂, star_smul, mulVec_smul, smul_dotProduct,
+    dotProduct_smul, hz])
+
 /-- **Trace-distance transfer for a circuit.** On good pairs a centered test vanishes
 term by term. The estimate on all remaining pairs costs one copy of the unrooted bound. -/
 theorem PairBound.traceDistance_le [DecidableEq N] (h : PairBound near C x A η)
@@ -320,12 +339,6 @@ theorem PairBound.traceDistance_le [DecidableEq N] (h : PairBound near C x A η)
     (hg : Restores G near C x ψ d) :
     traceDistance (vecMulVec ψ (star ψ)) (outState x A) ≤
       Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
-  refine traceDistance_le_of_centered_form hψ h.normalized fun H hH hz => ?_
-  rw [← sum_weight]
-  refine (h.bounds hl hb hH).norm_sum_total_le hr d fun ω hω => ?_
-  by_contra hw
-  obtain ⟨b, c, h₁, h₂⟩ := hg ω (live_of_weight_ne hw) hω
-  exact hw (by simp [weight, h₁, h₂, star_smul, mulVec_smul, smul_dotProduct,
-    dotProduct_smul, hz])
+  exact traceDistance_le_of_bounds h.normalized (fun _ => h.bounds hl hb) hr hψ hg
 
 end SyndromeTransfer
