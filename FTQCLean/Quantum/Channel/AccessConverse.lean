@@ -39,9 +39,9 @@ accessible registers and the Kraus index types may vary. -/
 def vectors (x : Fin n → A) :=
   response (Register.cut X (L x)) (D x) (input enc)
 
-theorem mean_score [Nonempty K] (μ : A → ℝ) :
-    bracket (input enc) (fun i => ∑ x, (weight μ x : ℂ) * vectors enc L D x i) =
-      (↑((Fintype.card K : ℝ) ^ 2 * ∑ x, weight μ x * score enc (L x) (D x)) : ℂ) := by
+theorem weighted_score [Nonempty K] (w : (Fin n → A) → ℝ) :
+    bracket (input enc) (fun i => ∑ x, (w x : ℂ) * vectors enc L D x i) =
+      (↑((Fintype.card K : ℝ) ^ 2 * ∑ x, w x * score enc (L x) (D x)) : ℂ) := by
   have h (x : Fin n → A) :
       bracket (input enc) (vectors enc L D x) =
         ↑((Fintype.card K : ℝ) ^ 2 * score enc (L x) (D x)) := by
@@ -50,19 +50,33 @@ theorem mean_score [Nonempty K] (μ : A → ℝ) :
   simp_rw [map_sum,map_mul,Complex.conj_ofReal,mul_sum]
   rw [sum_comm,Complex.ofReal_sum]
   refine sum_congr rfl fun x _ => ?_
-  simp_rw [mul_left_comm _ (weight μ x : ℂ), ← mul_sum,h]
+  simp_rw [mul_left_comm _ (w x : ℂ), ← mul_sum,h]
   push_cast
   ring
 
 variable {enc D}
 
-theorem mean_score_sq [Nonempty K] (he : enc.IsTP) (μ : A → ℝ) :
-    (Fintype.card K : ℝ) ^ 3 * (∑ x, weight μ x * score enc (L x) (D x)) ^ 2 ≤
-      ∑ i, ‖∑ x, (weight μ x : ℂ) * vectors enc L D x i‖ ^ 2 := by
-  have hh := cauchy (input enc) (fun i => ∑ x, (weight μ x : ℂ) * vectors enc L D x i)
-  rw [mean_score enc L D μ,Complex.norm_real,Real.norm_eq_abs,sq_abs,input_energy he] at hh
+theorem weighted_score_sq [Nonempty K] (he : enc.IsTP) (w : (Fin n → A) → ℝ) :
+    (Fintype.card K : ℝ) ^ 3 * (∑ x, w x * score enc (L x) (D x)) ^ 2 ≤
+      ∑ i, ‖∑ x, (w x : ℂ) * vectors enc L D x i‖ ^ 2 := by
+  have hh := cauchy (input enc) (fun i => ∑ x, (w x : ℂ) * vectors enc L D x i)
+  rw [weighted_score enc L D w,Complex.norm_real,Real.norm_eq_abs,sq_abs,input_energy he] at hh
   apply le_of_mul_le_mul_left _ (by positivity : (0 : ℝ) < Fintype.card K)
   exact le_trans (le_of_eq (by ring)) hh
+
+variable (enc D)
+
+theorem mean_score [Nonempty K] (μ : A → ℝ) :
+    bracket (input enc) (fun i => ∑ x, (weight μ x : ℂ) * vectors enc L D x i) =
+      (↑((Fintype.card K : ℝ) ^ 2 * ∑ x, weight μ x * score enc (L x) (D x)) : ℂ) :=
+  weighted_score enc L D (weight μ)
+
+variable {enc D}
+
+theorem mean_score_sq [Nonempty K] (he : enc.IsTP) (μ : A → ℝ) :
+    (Fintype.card K : ℝ) ^ 3 * (∑ x, weight μ x * score enc (L x) (D x)) ^ 2 ≤
+      ∑ i, ‖∑ x, (weight μ x : ℂ) * vectors enc L D x i‖ ^ 2 :=
+  weighted_score_sq L he (weight μ)
 
 omit [Fintype A] in
 /-- Pairwise bounds in the normalization of the product-coupling theorem. -/

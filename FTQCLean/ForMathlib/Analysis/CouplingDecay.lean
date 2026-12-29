@@ -57,8 +57,11 @@ theorem Controlled.tilted (h : Controlled c R B v) (hb : 0 < B) (hs : 0 ≤ s) (
   refine (h.pairs x y).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hb.le)
   simpa using mul_le_mul_of_nonpos_right hs' ha
 
-theorem Controlled.segment (h : Controlled c R B v) (hb : 0 < B) (hs : 0 ≤ s) (hs' : s ≤ 1)
-    (ht : 0 ≤ t) (ht' : t ≤ 1) :
+/-- Real interpolation can also be used outside the convex combination
+interval, provided the interpolated kernel stays nonnegative. -/
+theorem Controlled.segment_of_nonneg (h : Controlled c R B v) (hb : 0 < B)
+    (hs : 0 ≤ s) (hs' : s ≤ 1)
+    (ht : ∀ a b, 0 ≤ mix J t a b) :
     ‖(interpolant J v).eval (t : ℂ)‖ ≤ B * (moment J c R t s) ^ n := by
   have he (x y : Fin n → A) :
       ‖jointWeight J t x y‖ = ∏ i, mix J t (x i) (y i) := by
@@ -66,14 +69,19 @@ theorem Controlled.segment (h : Controlled c R B v) (hb : 0 < B) (hs : 0 ≤ s) 
     refine prod_congr rfl fun i _ => ?_
     have eq (a b : A) : kernel J t a b = (mix J t a b : ℂ) := by
       simp [kernel,mix]
-    rw [eq,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (mix_nonneg J ht ht' _ _)]
+    rw [eq,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (ht _ _)]
   rw [eval_interpolant,← moment_mul,mul_sum]
   refine (norm_sum_le _ _).trans (sum_le_sum fun x _ => ?_)
   rw [mul_sum]
   refine (norm_sum_le _ _).trans (sum_le_sum fun y _ => ?_)
   rw [norm_mul,he,mul_left_comm B]
   exact mul_le_mul_of_nonneg_left (h.tilted hb hs hs' x y)
-    (prod_nonneg fun _ _ => mix_nonneg J ht ht' _ _)
+    (prod_nonneg fun _ _ => ht _ _)
+
+theorem Controlled.segment (h : Controlled c R B v) (hb : 0 < B) (hs : 0 ≤ s) (hs' : s ≤ 1)
+    (ht : 0 ≤ t) (ht' : t ≤ 1) :
+    ‖(interpolant J v).eval (t : ℂ)‖ ≤ B * (moment J c R t s) ^ n :=
+  h.segment_of_nonneg J hb hs hs' (mix_nonneg J ht ht')
 
 theorem sum_weight (ht : ∑ a, μ a = 1) (n : ℕ) :
     ∑ x : Fin n → A, weight μ x = 1 := by
