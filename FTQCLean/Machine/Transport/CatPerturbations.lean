@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.PermutationPinching
 import FTQCLean.Machine.Transport.CatAmplitude
 
 /-!
@@ -347,6 +348,24 @@ theorem traceDistance_le [Nonempty V] (hτ : ∀ j, τ j ≠ j)
       Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
   obtain ⟨v⟩ := ‹Nonempty V›
   exact (process E τ cx cz hτ v).traceDistance_le hd hwA hwB hcA hcB (size v) hψ hc
+    hu hu' hb hz hz' hη ha
+
+/-- **Sharper physical bound by separating the CSS tests.** A factor
+three in the final trace estimate buys inverse-degree exponent `3/2`
+on the single-sector graph. The implementation is unchanged. -/
+theorem traceDistance_le_sectors [Nonempty V] (hτ : ∀ j, τ j ≠ j)
+    {ψ : (Q → F2) × A → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hc : ClusterChannels.act C.toStabCode.projector ψ = ψ)
+    {w c d : ℕ} {u z b : ℝ} (hd : C.toStabCode.DistGE d)
+    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
+    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
+    (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
+    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w c c)
+      ((s + 2) * 2 * Fintype.card V) 1 u b * z) :
+    traceDistance (vecMulVec ψ (star ψ)) (output E τ cx cz ψ) ≤
+      3 * (Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1) := by
+  obtain ⟨v⟩ := ‹Nonempty V›
+  exact (process E τ cx cz hτ v).traceDistance_le_sectors hd hwA hwB hcA hcB (size v) hψ hc
     hu hu' hb hz hz' hη ha
 
 end

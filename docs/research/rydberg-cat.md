@@ -21,7 +21,7 @@ banks in one round, with no intermediate measurement or rejection.
   [`Execution.traceDistance_le`](../../FTQCLean/FT/PermutationChannel.lean)
   treats coherent interference between fault sets with the same observed
   record and final bath basis state. These results use different hypotheses.
-* [`Cat.Perturbations.traceDistance_le`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+* [`Cat.Perturbations.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
   proves the coherent bound for a concrete noisy circuit under local
   unitary errors. Its inputs include no global fault-path inequality.
 
@@ -247,6 +247,43 @@ supply these witnesses to the library's
 [`SyndromeTransfer`](../../FTQCLean/FT/Decoding/SyndromeTransfer.lean)
 complex cluster sum. The proof sums all distant faults before taking the
 norm, including when the measurement selects particular decoder reports.
+
+### A sharper estimate for the same circuit
+
+For an instrument that remains contractive on **every** input under the
+mixed gate choices above, use the graph of each sector separately.
+[`Process.traceDistance_le_sectors`](../../FTQCLean/FT/PermutationPinching.lean)
+gives the following alternative. If
+
+$$
+  \eta\le z b\left(\frac{\sqrt{u(1-u)^\Delta}}{(1+b)^k}\right)^3,
+$$
+
+the trace distance is at most $3(\exp(Mu z^d)-1)$. The tradeoff is a
+factor of three in the error estimate. For $\Delta,k>0$, maximizing the
+two independent factors gives $u=1/(\Delta+1)$ and $b=1/(3k-1)$.
+The sufficient strength thus scales as $1/(k\Delta^{3/2})$ at fixed
+$0<z<1$, improving the earlier $1/(k\Delta^2)$. Both estimates are
+available on the concrete circuit below.
+
+Here is why the two decoders can be separated even for coherent amplitudes.
+Label a bit string by its coset modulo the X stabilizers. In every branch
+matrix, keep only entries whose row and column labels agree. This operation
+is called pinching. It is used solely in the proof. A mixed instrument
+remains contractive after pinching because it can be applied to each
+orthogonal input slice and restricted to the corresponding output slice.
+
+Write $W$ for the original paired test weight and $B$ for the paired
+weight after pinching both amplitudes. A trajectory with correct X
+decoding is unchanged by pinching. Consequently $(W-B)/2$ satisfies
+the same mask estimate and vanishes unless at least one history has an
+X discrepancy. A trajectory with correct Z decoding becomes scalar on
+the code after pinching, so $B$ itself vanishes on a centered test
+unless at least one history has a Z discrepancy. Each test now involves
+just one decoder. On every union of active components both histories
+separately pay for its selected corrections. This doubles the available
+charge per selected vertex in the cluster estimate. Recombining the
+two tests costs $2+1$ in the final bound.
 
 ### Which physical perturbations suffice
 

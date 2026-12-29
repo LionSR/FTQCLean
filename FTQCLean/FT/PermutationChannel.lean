@@ -280,6 +280,21 @@ def output (ψ : (Q → F2) × A → ℂ) :=
   ∑ y, vecMulVec (P.vectors ψ (fun _ => .actual) y)
     (star (P.vectors ψ (fun _ => .actual) y))
 
+/-- The normalized exact-mask expansion is equal to the actual
+output on an encoded input, including the reference. -/
+theorem specification (hψ : star ψ ⬝ᵥ ψ = 1) (hc : act C.toStabCode.projector ψ = ψ) :
+    P.execution.output ψ = P.output ψ ∧ mass (∑ F, P.execution.amplitudes ψ F) = 1 ∧
+      Bounded (P.execution.amplitudes ψ) η := by
+  have hx := P.expands ψ
+  have he : (∑ F, P.execution.amplitudes ψ F) = P.vectors ψ (fun _ => .actual) := by
+    rw [P.amplitudes_eq hc, hx.sum]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Execution.output, state, he]
+    rfl
+  · rw [he, (P.mass_vectors ψ _).eq rfl, hψ]
+  · rw [P.amplitudes_eq hc]
+    exact hx.bounded fun a => (Complex.le_def.mp ((P.mass_vectors ψ a).le.trans_eq hψ)).1
+
 theorem traceDistance_le {w c k d : ℕ} {u z b : ℝ} (hd : C.toStabCode.DistGE d)
     (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
     (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
@@ -289,17 +304,9 @@ theorem traceDistance_le {w c k d : ℕ} {u z b : ℝ} (hd : C.toStabCode.DistGE
     (hη : 0 ≤ η) (ha : η ≤ pairBudget (2 * degree w w c c) k u b * z) :
     traceDistance (vecMulVec ψ (star ψ)) (P.output ψ) ≤
       Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
-  have hx := P.expands ψ
-  have he : (∑ F, P.execution.amplitudes ψ F) = P.vectors ψ (fun _ => .actual) := by
-    rw [P.amplitudes_eq hc, hx.sum]
-  have hv : Bounded (P.execution.amplitudes ψ) η := by
-    rw [P.amplitudes_eq hc]
-    exact hx.bounded fun a => (Complex.le_def.mp ((P.mass_vectors ψ a).le.trans_eq hψ)).1
-  have hn : mass (∑ F, P.execution.amplitudes ψ F) = 1 := by
-    rw [he, (P.mass_vectors ψ _).eq rfl, hψ]
-  have h := P.execution.traceDistance_le hd hwA hwB hcA hcB hk hψ hc hn hv hu hu' hb hz hz' hη ha
-  rw [Execution.output, state, he] at h
-  exact h
+  obtain ⟨he, hn, hv⟩ := P.specification hψ hc
+  rw [← he]
+  exact P.execution.traceDistance_le hd hwA hwB hcA hcB hk hψ hc hn hv hu hu' hb hz hz' hη ha
 
 end Process
 
