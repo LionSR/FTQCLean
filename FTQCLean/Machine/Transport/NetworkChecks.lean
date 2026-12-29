@@ -81,15 +81,13 @@ theorem network_slack (hr : Schedule.run (Machine params A) c σ = some tr)
   rw [StabCode.rank] at hl
   omega
 
-/-- Conditional on a fixed mask. All of the classical record, including
-terminal ancillary readouts, is available to the postprocessor. -/
-theorem mix_slack (hr : Schedule.run (Machine params A) c σ = some tr)
-    (ha : Aligned params c σ L) (hM : C.IsGeneratedBy M)
+/-- A strict threshold gives a rounded bound on the *common* missing
+check rank, simultaneously for all cuts. -/
+theorem mix_rank (hM : C.IsGeneratedBy M)
     (g f : δ ↪ A) (a : A → F2) (s : List F2 → Outside f → B → F2)
     (F : List F2 → Outside f → Pauli δ)
     (hs : 1 < 2 ^ (t + 1) * mix L (wordScore M g f a s F)) :
-    CutSlack (Conf.pos tr.finalConf ∘ f) (wireNetwork params c σ L) C t := by
-  apply network_slack hr ha
+    C.rank ≤ finrank F2 (checks L f C) + t := by
   by_contra! h
   have hb := surviving_checks L hM g f a s F
   have hn := nonneg_of_mul_nonneg_right (zero_lt_one.trans hs).le (by positivity)
@@ -100,5 +98,15 @@ theorem mix_slack (hr : Schedule.run (Machine params A) c σ = some tr)
     _ ≤ _ := by
       rw [← mul_assoc, ← pow_add]
       exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (by omega)) hn
+
+/-- Conditional on a fixed mask. All of the classical record, including
+terminal ancillary readouts, is available to the postprocessor. -/
+theorem mix_slack (hr : Schedule.run (Machine params A) c σ = some tr)
+    (ha : Aligned params c σ L) (hM : C.IsGeneratedBy M)
+    (g f : δ ↪ A) (a : A → F2) (s : List F2 → Outside f → B → F2)
+    (F : List F2 → Outside f → Pauli δ)
+    (hs : 1 < 2 ^ (t + 1) * mix L (wordScore M g f a s F)) :
+    CutSlack (Conf.pos tr.finalConf ∘ f) (wireNetwork params c σ L) C t :=
+  network_slack hr ha f (mix_rank hM g f a s F hs)
 
 end AtomArray.Transport

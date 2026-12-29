@@ -55,7 +55,8 @@ private theorem crossings_biUnion (E : List Link) (G : Finset β) (U : β → Fi
     rw [biUnion_insert, sum_insert ha]
     exact (crossings_union ..).trans (Nat.add_le_add_left ih _)
 
-private theorem Light.label (hf : Light pos d F univ) :
+/-- Each data site lies in a unique part of a light partition. -/
+theorem Light.label (hf : Light pos d F univ) :
     ∃ f : ι → ↥F, ∀ i, block f i = sites pos i.val := by
   classical
   have hl (j : ι) : ∃ i : ↥F, j ∈ sites pos i.val := by
