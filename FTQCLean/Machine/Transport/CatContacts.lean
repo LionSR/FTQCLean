@@ -195,19 +195,40 @@ theorem schedule_slice (z : Bool) (ψ : (Wire Q U R → F2) → ℂ) (u : U → 
   · exact cnot_slice a c e t ψ u v
   · exact cz_slice a c e t ψ u v
 
-/-- Number of matching slots is exactly the supplied column bound. The
-conservative time estimate also charges Z contacts for target Raman pulses. -/
+theorem pulsed_layers {I : Type} [Fintype I] [DecidableEq I]
+    {params : Params} {u D T B : ℕ} {F : ℕ → ℕ} {R : Finset Point} {q : I → Point}
+    (hq : ∀ i, q i ∈ R) (L : Fin n → FlatCircuit I)
+    (h : ∀ j, Pulsed params u F R q q (L j) D T B) :
+    Pulsed params u F R q q (layers L) (n * D) (n * T) (n * B) := by
+  induction n with
+  | zero =>
+    rw [zero_mul, zero_mul, zero_mul]
+    exact (Implements.nil hq).silent
+  | succ n ih =>
+    rw [layers_succ, Nat.succ_mul, Nat.succ_mul, Nat.succ_mul, add_comm _ D, add_comm _ T,
+      add_comm _ B]
+    exact (h 0).append (ih _ (fun j => h j.succ))
+
+/-- Each X matching uses at most three nonempty moments, each Z
+matching only one. The elapsed time bound charges both for three. -/
+theorem pulsed {t u : ℕ} {F ticks : ℕ → ℕ} {params : Params}
+    (h : GridSpec params t u F ticks) (layout : Wire Q U R ↪ Slot (t + 1))
+    (hN : Fintype.card (Wire Q U R) ≤ 4 ^ t) (z : Bool) :
+    Pulsed params u F (footprint t) (centre layout) (centre layout) (schedule a c e z R)
+      (n * (48 * (t + 1) + 5)) (n * layerTime params t ticks) (n * if z then 1 else 3) := by
+  refine pulsed_layers (fun i => square_subset_footprint t (centre_mem layout i))
+    _ (fun i => ?_)
+  cases z
+  · exact h.pulsed_controlled (square_subset_footprint t) layout hN (matching a c e i)
+  · exact (h.pulsed_matching (square_subset_footprint t) layout hN (matching a c e i)).mono
+      (by omega) (by unfold layerTime; omega) le_rfl
+
 theorem implements {t u : ℕ} {F ticks : ℕ → ℕ} {params : Params}
     (h : GridSpec params t u F ticks) (layout : Wire Q U R ↪ Slot (t + 1))
     (hN : Fintype.card (Wire Q U R) ≤ 4 ^ t) (z : Bool) :
     Implements params u F (footprint t) (centre layout) (centre layout) (schedule a c e z R)
-      (n * (48 * (t + 1) + 5)) (n * layerTime params t ticks) := by
-  refine implements_layers (fun i => square_subset_footprint t (centre_mem layout i))
-    _ (fun i => ?_)
-  cases z
-  · exact h.controlled (square_subset_footprint t) layout hN (matching a c e i)
-  · exact (h.matching (square_subset_footprint t) layout hN (matching a c e i)).mono
-      (by omega) (by unfold layerTime; omega)
+      (n * (48 * (t + 1) + 5)) (n * layerTime params t ticks) :=
+  (pulsed a c e h layout hN z).implements
 
 end SingleBank
 
@@ -273,13 +294,22 @@ theorem measure_circuit {Ψ : (Wire Q (Tips J K V) R → F2) → ℂ} {ψ : (Q �
     Matrix.smul_mulVec, ← Matrix.mulVec_mulVec]
   simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
 
+theorem pulsed_circuit {t u : ℕ} {F ticks : ℕ → ℕ} {params : Params}
+    (h : GridSpec params t u F ticks) (layout : Wire Q (Tips J K V) R ↪ Slot (t + 1))
+    (hN : Fintype.card (Wire Q (Tips J K V) R) ≤ 4 ^ t) :
+    Pulsed params u F (footprint t) (centre layout) (centre layout) (circuit a b cx cz R)
+      ((nx + nz) * (48 * (t + 1) + 5)) ((nx + nz) * layerTime params t ticks)
+      (nx * 3 + nz) := by
+  rw [Nat.add_mul, Nat.add_mul]
+  simpa [circuit] using (pulsed a cx xArm h layout hN false).append
+    (pulsed b cz zArm h layout hN true)
+
 theorem implements_circuit {t u : ℕ} {F ticks : ℕ → ℕ} {params : Params}
     (h : GridSpec params t u F ticks) (layout : Wire Q (Tips J K V) R ↪ Slot (t + 1))
     (hN : Fintype.card (Wire Q (Tips J K V) R) ≤ 4 ^ t) :
     Implements params u F (footprint t) (centre layout) (centre layout) (circuit a b cx cz R)
-      ((nx + nz) * (48 * (t + 1) + 5)) ((nx + nz) * layerTime params t ticks) := by
-  rw [Nat.add_mul, Nat.add_mul]
-  exact (implements a cx xArm h layout hN false).append (implements b cz zArm h layout hN true)
+      ((nx + nz) * (48 * (t + 1) + 5)) ((nx + nz) * layerTime params t ticks) :=
+  (pulsed_circuit a b cx cz h layout hN).implements
 
 end Both
 

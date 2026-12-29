@@ -27,6 +27,9 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Cat.Bath.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatBathCircuit.lean)
   allows a common environment in all gate perturbations, including
   separate noise before the contacts and after each contact matching.
+* [`Timeline.Plan.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatBudget.lean)
+  covers every cell of the array during gates, moves and waits. The budget
+  is the sum of the local strengths at a decoder tag in one round.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -69,7 +72,7 @@ positive integer $e$. For spacing parameter $u$ choose an integer
 $h\ge t_{\rm move}$ with $6u\,2^{e-1}\le v h^e$.
 For $N>0$ the footprint has at most $72\,4^e N$ points and all atoms
 return to the given layout. With $t=e\lceil\log_{4^e}N\rceil$, the
-implementation has $S(48(t+1)+5)+7$ machine steps and elapsed time $H$
+implementation has at most $S(48(t+1)+5)+7$ machine steps and elapsed time $H$
 satisfying
 
 $$
@@ -410,11 +413,58 @@ index, then contracted with the observed ancilla outcome. Norm control
 is proved separately on the joint instrument, before expanding any
 bath indices.
 
-The cuts specify allowed times and supports. Data are spectators during
-factory preparation. After preparation, the noise can involve the
-contacted arms. No further independent perturbations of the flag wires
-or unused arms are inserted. An arbitrary temporally interleaved model
-of dephasing on every atom would require a further reduction.
+This version leaves data spectators noiseless during preparation and
+omits further perturbations of unused arms or flags during contacts.
+The following version includes these wires.
+
+### A noisy timeline for the checked schedule
+
+[The compiler](../../FTQCLean/Machine/Transport/CatSchedule.lean)
+retains a concrete list of machine operations. `Compiled.checked`
+checks the whole schedule, with the moves back to the starting layout,
+using the standard machine semantics. The [timeline](../../FTQCLean/Machine/Transport/CatTimeline.lean)
+allocates one tick for issuing each operation and one per elapsed unit.
+Its length is exactly the number of operations plus the elapsed duration.
+The ideal unitary action of each operation precedes its noise slots.
+For the dedicated readout interval all the slots, including the
+return journey, precede an ideal measurement in this noise model.
+One must separately justify that convention for the hardware.
+
+At each tick, every [cell](../../FTQCLean/Machine/Transport/CatCells.lean)
+can undergo an ordered interaction with a common finite bath. All
+wires are covered. In preparation, a data cell is one spectator qubit.
+Ancilla cells follow the matching, with idle flags at their reference.
+During contacts a data cell comprises a qubit and all its incident arms.
+The remaining ancillas also have cells. These choices let a two-qubit
+gate fail jointly on both endpoints. They also permit correlated
+perturbations within a larger cell. The hypothesis is an operator-norm
+bound for the **whole** cell interaction against a bath contraction.
+
+Assign each elementary coupling $\ell$ a strength $w_\ell$ and one
+decoder tag $f(\ell)$ in its round. All slots on a given data qubit
+share one tag. A check has one tag per reference and one per output
+comparison. For a budget $\eta$ assume
+
+$$
+  \max_i \sum_{\ell:\,f(\ell)=i} w_\ell \le \eta .
+$$
+
+[`Grouped.expands`](../../FTQCLean/FT/Noise/GroupedAmplitude.lean)
+proves the substitution law at this scale. Subtract the all-ideal
+choice at a tag from the all-actual one by telescoping over its slots.
+Each summand has one normalized difference and every other slot is
+actual or ideal. The coefficients after division by $\eta$ sum to at
+most one, so the substitution is contractive. The ordering for this
+subtraction does not reorder the physical operators. In particular
+interleaved tags can use the same bath. The zero-budget case is included.
+
+[The resulting process](../../FTQCLean/Machine/Transport/CatBudget.lean)
+has **exactly** the same actual branches as the original timeline.
+The bounds for quantum recovery and destructive logical Z readout
+apply with $k=8W$ for seven permutations. Only the number of distinct
+tags at a check enters $k$. All the waiting and repeated faults on a
+tag enter the integrated strength. This is a different tradeoff from
+counting every coupling in $k$ and using a uniform per-coupling norm.
 
 ## Scope and prior work
 
