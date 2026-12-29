@@ -1369,6 +1369,7 @@ import FTQCLean.Machine.Transport.RailInstrument
 import FTQCLean.Machine.Transport.RailDevice
 import FTQCLean.Machine.Transport.RailLayout
 import FTQCLean.Machine.Transport.RailPhases
+import FTQCLean.Machine.Transport.RailCollective
 import FTQCLean.Machine.Transport.RailGates
 import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.RailCompiler
