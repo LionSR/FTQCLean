@@ -93,8 +93,7 @@ Rung & Statement & Status\\
 \midrule
 R1 & Frame reduction, error $\ge\Lambda_{t_P}$, damaged direction at every step, block
   reduction, entropy budget (Theorem~\ref{thm:frame}); commutation of all noise
-  (Remark~\ref{rem:static}) & proved (paper); classical part, damaged-direction algebra, and
-  pigeonhole in Lean\\
+  (Remark~\ref{rem:static}) & proved; formalized in Lean\\
 R1 & Corrections to the project's working notes (Remark~\ref{rem:hints}) & done\\
 R2 & Per-step conjecture for $\Lambda$ (hint form) & \textbf{refuted} (Example~\ref{ex:mix},
   Lean)\\
@@ -641,7 +640,9 @@ coherence, has to be compared with the damage.
 Modules \lean{FTQCLean.FT.Assumptions.DephasingStorageClifford} and
 \lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordExtra} (namespace
 \lean{DephasingStorageClifford}; imports Mathlib only), together with
-\lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordAch} (namespace
+\lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordFrame} (namespace
+\lean{DephasingStorageGeneral}; quantum density-matrix frame reduction for
+Theorem~\ref{thm:frame}) and \lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordAch} (namespace
 \lean{DephasingStorage}; pure Clifford achievability in \lean{storageState}). Frames live in any
 finite additive group $V$ (for the protocol $V=\F^r$); where the shift must be an involution,
 $t+t=0$ is a hypothesis. Definitions: \lean{lam}, \lean{tv}, \lean{leCam} ($\Lambda,\delta,\beta$),
@@ -662,6 +663,16 @@ Lean & Statement\\
 \lean{tv\_conv\_le}, \lean{leCam\_conv\_le} & product rules (iv)\\
 \lean{exists\_logical\_in\_image\_commMatrix}, \lean{exists\_logical\_damaged\_third} &
   damaged direction \& $T\le3T_P$ (Theorem~\ref{thm:frame}(d))\\
+\lean{storageState\_frameMix}, \lean{stateEntropy\_frameMix} &
+  frame dynamics $\rho_\tau=\sum_sP_\tau(s)\rho_\tau^{(s)}$ \& entropy identity (Theorem~\ref{thm:frame}(a))\\
+\lean{onRef\_comm\_conj\_unitary}, \lean{onRef\_pY\_sign}, \lean{onRef\_conj\_stabState} &
+  invariant logical shifts $t_Y=t_X+t_Z$ \& $P_R\rho_\tau^{(s)}P_R=\rho_\tau^{(s+t_P)}$ (Theorem~\ref{thm:frame}(b))\\
+\lean{lam\_le\_one\_sub\_bellFidelity\_frameMix} &
+  fidelity lower bound $\varepsilon\ge\Lambda_{t_P}(P_T)$ for all CPTP decoders (Theorem~\ref{thm:frame}(c))\\
+\lean{exists\_minimal\_subset\_sum\_linearIndependent}, \lean{block\_reduction} &
+  minimal linearly independent block $B_\tau$ \& entropy/functional monotonicity (Theorem~\ref{thm:frame}(e))\\
+\lean{sum\_shannonEntropy\_increment\_le}, \lean{sum\_shannonEntropy\_frameMix\_budget} &
+  classical and quantum entropy budgets $\le r\log2-H(P_0)=(n+1)\log2-S(\rho_0)$ (Theorem~\ref{thm:frame}(f))\\
 \lean{tv\_runSteps\_le\_genie}, \lean{leCam\_stepNoise\_decrement\_ge} &
   Genie bound (Theorem~\ref{thm:genie}) \& Proposition~\ref{prop:partial}(a)\\
 \lean{parseval}, \lean{tv\_runSteps\_le\_fourier} &
@@ -690,8 +701,7 @@ Lean & Statement\\
 \bottomrule
 \end{tabular}
 \end{center}
-Not formalized: the quantum density-matrix stabilizer reduction of Theorem~\ref{thm:frame}(a)--(c),(e)--(f)
-and the numerics.
+Not formalized: the exploratory numerics (Section~\ref{sec:numerics}).
 The conjectures appear only as hypotheses of the \lean{storage\_bound} theorems.
 
 \section{Numerics}\label{sec:numerics}

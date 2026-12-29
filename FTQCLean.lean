@@ -1414,6 +1414,7 @@ import FTQCLean.FT.Assumptions.DephasingStorageBGH
 import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import FTQCLean.FT.Assumptions.DephasingStorageCliffordExtra
 import FTQCLean.FT.Assumptions.DephasingStorageCliffordAch
+import FTQCLean.FT.Assumptions.DephasingStorageCliffordFrame
 import FTQCLean.FT.Assumptions.DephasingStorageGeneral
 import FTQCLean.FT.Assumptions.DephasingStorageGeneralExtra
 import FTQCLean.FT.Assumptions.DephasingStorageSpinCode
