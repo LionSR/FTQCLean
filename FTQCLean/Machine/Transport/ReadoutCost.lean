@@ -53,17 +53,24 @@ private theorem weight_gates (hb : 1 ≤ b) (g : ℕ) (E : FlatCircuit A) (V : S
   rw [pairWeight, ite_eq_right h]
   exact mul_nonneg (by positivity) (pairWeight_nonneg hb g V)
 
-private theorem weight_step (ν : PhaseNoise A) (hT : 0 < T₂) (hb : 1 ≤ b) (g : ℕ)
-    (params : Params) (c : Conf A) (τ : Op A → ℕ) (o : Op A)
+/-- A lower bound on the exponential contraction rate at each exposure time. -/
+def MaskRate (A : Type) [Fintype A] [DecidableEq A] (T₂ b : ℝ) (g : ℕ) (w : ℕ → ℝ) : Prop :=
+  ∀ (t : ℕ) (V : Submodule F2 (Symp A F2)),
+    ∑ j, maskLaw A T₂ t j * pairWeight b g (dephase j V) ≤ exp (-w t) * pairWeight b g V
+
+variable {g : ℕ} {w : ℕ → ℝ}
+
+private theorem weight_step (ν : PhaseNoise A) (hT : 0 < T₂) (hb : 1 ≤ b)
+    (hw : MaskRate A T₂ b g w) (params : Params) (c : Conf A) (τ : Op A → ℕ) (o : Op A)
     (L : List (MaskedLayer A)) (V : Space) :
     (∑ j, maskLaw A T₂ (τ o) j *
       pairWeight b g (back (ν.conditioned params c τ o j :: L) V)) ≤
       (b ^ numMeas ((Machine params A).emit c o) *
-        exp (-(1 - 1 / b) * (τ o / T₂) * g)) * pairWeight b g (back L V) := by
+        exp (-w (τ o))) * pairWeight b g (back L V) := by
   have hb' := zero_lt_one.trans_le hb
   rw [mul_assoc]
   refine le_trans ?_ (mul_le_mul_of_nonneg_left
-    (mask_contraction hb (show 0 ≤ (τ o : ℝ) / T₂ by positivity) g (back L V)) (by positivity))
+    (hw (τ o) (back L V)) (by positivity))
   rw [Finset.mul_sum]
   refine sum_le_sum fun j _ => ?_
   rw [mul_left_comm]
@@ -72,30 +79,31 @@ private theorem weight_step (ν : PhaseNoise A) (hT : 0 < T₂) (hb : 1 ≤ b) (
     (mask_nonneg hT _ _)
 
 /-- Exponential moment after a window with a prescribed space at its end. -/
-theorem sample_weight (ν : PhaseNoise A) (hT : 0 < T₂) (hb : 1 ≤ b) (g : ℕ)
-    (params : Params) (c : Conf A) (τ : Op A → ℕ) (σ : List (Op A)) (V : Space) :
+theorem sample_weight (ν : PhaseNoise A) (hT : 0 < T₂) (hb : 1 ≤ b)
+    (hw : MaskRate A T₂ b g w) (params : Params) (c : Conf A) (τ : Op A → ℕ)
+    (σ : List (Op A)) (V : Space) :
     ν.sample params c T₂ τ σ (fun L => pairWeight b g (back L V)) ≤
-      b ^ readouts params c σ * exp (-(1 - 1 / b) * ((σ.map τ).sum / T₂) * g) *
+      b ^ readouts params c σ * exp (-((σ.map τ).map w).sum) *
         pairWeight b g V := by
   have hb' := zero_lt_one.trans_le hb
   induction σ with
   | nil =>
     simp only [sample, back, List.foldr_nil, show readouts params c [] = 0 from rfl,
       List.map_nil, List.sum_nil, pow_zero,
-      Nat.cast_zero, zero_div, mul_zero, zero_mul, exp_zero, one_mul, le_refl]
+      neg_zero, exp_zero, one_mul, le_refl]
   | cons o σ ih =>
     rw [sample]
     refine (ν.sample_le params c σ hT _ _
-      (fun L => weight_step ν hT hb g params c τ o L V)).trans ?_
+      (fun L => weight_step ν hT hb hw params c τ o L V)).trans ?_
     have h := ν.sample_affine params c T₂ τ σ 0
-      (b ^ numMeas ((Machine params A).emit c o) * exp (-(1 - 1 / b) * (τ o / T₂) * g))
+      (b ^ numMeas ((Machine params A).emit c o) * exp (-w (τ o)))
       (fun L => pairWeight b g (back L V))
     simp only [zero_add] at h
     rw [h]
     refine (mul_le_mul_of_nonneg_left ih (by positivity)).trans_eq ?_
     rw [show readouts params c (o :: σ) = numMeas ((Machine params A).emit c o) +
-      readouts params c σ from rfl, pow_add, List.map_cons, List.sum_cons,
-      Nat.cast_add, add_div, mul_add, add_mul, exp_add]
+      readouts params c σ from rfl, pow_add, List.map_cons,
+      List.map_cons, List.sum_cons, neg_add, exp_add]
     ring
 
 end PhaseNoise
