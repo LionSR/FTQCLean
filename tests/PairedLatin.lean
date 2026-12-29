@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.PairedLatin.Prices
+import FTQCLean.FT.Readout.PairedLatin.Limits
 
 /-!
 # Finite prices at and between paired Latin block sizes
@@ -65,5 +65,21 @@ example {n A : ℕ} (hn : 1000003025650 ≤ n) (ha : n - 1000000000000 ≤ A) :
   leastGates_compressed trillion_price.2
     ((by decide +kernel : 1000000000000 + allowance 1000000000000 7692258 ≤ 1000003025650).trans hn)
     ha
+
+/-- Even with arbitrary interleaving, a trillion logical
+qubits at this work price require all three resources. -/
+theorem trillion_limits {n A T : ℕ}
+    (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7692258) T) :
+    2998652 ≤ T ∧ 2998652 ≤ A ∧ 2998652 ≤ n - 1000000000000 :=
+  h.resources_ge (b := 88904) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- The interval contains the true optimum over lengths and
+control counts, with a difference of 1,337 layers. -/
+example : 2998652 ≤ depthAtPremium 1000000000000 7692258 ∧
+    depthAtPremium 1000000000000 7692258 ≤ 2999989 := by
+  obtain ⟨n, A, h⟩ := depthAtPremium_spec trillion_price.2
+  refine ⟨(trillion_limits h.relaxed).1, ?_⟩
+  exact Direct.depth_le (n := 1000003008988) (k := 1000000000000)
+    (A := 3008988) (e := 7692258) trillion
 
 end PairedLatinTests

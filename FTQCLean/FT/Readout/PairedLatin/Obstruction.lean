@@ -66,6 +66,23 @@ theorem Relaxed.near_optimum (h : Relaxed n k A (n + 2 * k + e) T)
   rw [Nat.sub_eq_zero_of_le (by omega : 3 * k.sqrt ≤ u), mul_zero]
   omega
 
+/-- A finite certificate for all three lower bounds. The
+parameter `b` bounds off-peak work via the parity quadratic. -/
+theorem Relaxed.resources_ge (h : Relaxed n k A (n + 2 * k + e) T) {b u : ℕ}
+    (hd : (747 * (e + 3)) ^ 2 + 250 ^ 2 * 1564 * e < 250 ^ 2 * 529 * k)
+    (hb : 9 * (e + 3) ^ 2 + 70 * b ^ 2 + 1564 * e < 529 * k + 6 * (e + 3) * b)
+    (hu : (u - 1) ^ 2 + (b - 1) ^ 2 + 24 * e < 9 * k) :
+    u ≤ T ∧ u ≤ A ∧ u ≤ n - k := by
+  obtain ⟨_, _, L, B, _, hp, hl⟩ := h.profile (by omega)
+  have he := hp.off_peak_lt hd hb
+  have hx : u ≤ L := by
+    by_contra! hh
+    have ha := Nat.pow_le_pow_left (show L ≤ u - 1 by omega) 2
+    have hc := Nat.pow_le_pow_left (show B ≤ b - 1 by omega) 2
+    have := hp.moment
+    omega
+  omega
+
 /-- A work gap of at most `c` times the fourth root forces
 a depth shortfall of at most a constant, even with unlimited
 controls. The same is true of controls and physical redundancy. -/

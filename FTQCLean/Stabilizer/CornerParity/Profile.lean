@@ -35,21 +35,29 @@ variable {k e q L B z : ℕ} (h : CornerProfile k e q L B z)
 
 include h
 
-private theorem concentrated (hb : 5 * B ≤ L) :
-    529 * k ≤ 9 * (e + 3) ^ 2 + 1564 * e := by
+/-- The cost of off-peak excess, keeping the quadratic term.
+The left side minus the quadratic correction is increasing
+up to the turnover at `3(e+3)/70`. -/
+theorem off_peak :
+    529 * k + 6 * (e + 3) * B ≤ 9 * (e + 3) ^ 2 + 70 * B ^ 2 + 1564 * e := by
   have hz := h.narrow
-  have hh := Nat.pow_le_pow_left (show 45 * L + 6 * B + 3 * z ≤ 18 * (e + 3) by
+  have hw : 45 * L + 6 * B + 3 * z ≤ 18 * (e + 3) := by
     have := h.load
     have := h.parity
-    omega) 2
+    omega
   have ht := h.cut
   have he : 3 * z * (L - z) + 3 * z * z = 3 * z * L := by
     rw [← Nat.mul_add, Nat.sub_add_cancel (by omega)]
-  have hc : 6 * k + 3 * z * z ≤ 3 * z * L + 2 * B ^ 2 + 36 * e := by omega
-  have hs : 2116 * (9 * k) ≤ (45 * L + 6 * B + 3 * z) ^ 2 + 56304 * e := by
-    linarith only [h.moment, hc, Nat.mul_le_mul_left B hb,
-      sq_nonneg ((L : ℤ) - 3 * z), Nat.zero_le (z * B), Nat.zero_le (B ^ 2)]
-  linarith only [hh, hs]
+  have hs : 2116 * (9 * k) ≤ (45 * L + 3 * z) ^ 2 + 2484 * B ^ 2 + 56304 * e := by
+    linarith only [h.moment, ht, he, sq_nonneg ((L : ℤ) - 3 * z)]
+  have hu : 18 * (e + 3) - 6 * B + 6 * B = 18 * (e + 3) := Nat.sub_add_cancel (by omega)
+  have hh := Nat.pow_le_pow_left (show 45 * L + 3 * z ≤ 18 * (e + 3) - 6 * B by omega) 2
+  linarith only [hs, hh, congrArg (fun x => x ^ 2) hu, congrArg (fun x => x * B) hu]
+
+private theorem concentrated (hb : 5 * B ≤ L) :
+    529 * k ≤ 9 * (e + 3) ^ 2 + 1564 * e := by
+  have hh : 70 * B ≤ 6 * (e + 3) := by have := h.load; have := h.work; omega
+  linarith only [h.off_peak, Nat.mul_le_mul_right B hh]
 
 private theorem spread (hl : L ≤ 10 * B) (hu : 5 * B ≤ 4 * L) :
     250 ^ 2 * 529 * k ≤ (747 * (e + 3)) ^ 2 + 250 ^ 2 * 1564 * e := by
@@ -80,6 +88,19 @@ theorem dispersed (hb : L ≤ 10 * B) :
   rcases le_total (5 * B) (4 * L) with hu | hu
   · exact h.spread hb hu
   exact h.diffuse hu
+
+/-- A certificate that fewer than `b` units of work in excess
+of three can lie off the peak. Both tests are numerical and
+avoid a square root of a discriminant. -/
+theorem off_peak_lt {b : ℕ}
+    (hd : (747 * (e + 3)) ^ 2 + 250 ^ 2 * 1564 * e < 250 ^ 2 * 529 * k)
+    (hb : 9 * (e + 3) ^ 2 + 70 * b ^ 2 + 1564 * e < 529 * k + 6 * (e + 3) * b) :
+    B < b := by
+  have hu : 10 * B ≤ L := le_of_not_ge fun h' => hd.not_ge (h.dispersed h')
+  by_contra! he
+  have ha : 70 * ((B : ℤ) + b) ≤ 6 * (e + 3) := by have := h.load; have := h.work; omega
+  have hl : (b : ℤ) ≤ B := by omega
+  linarith only [h.off_peak, hb, mul_nonneg (sub_nonneg.mpr ha) (sub_nonneg.mpr hl)]
 
 /-- **The premium inequality.** It has a constant additive
 rounding loss after taking square roots. -/

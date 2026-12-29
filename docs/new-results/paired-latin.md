@@ -51,6 +51,37 @@ trimmed squares of orders 2,945, 51 and 4. At the second length the
 general two-square bound is 3,000,011,025,986 gates. The new certificate
 saves 324,740 gates relative to that bound.
 
+At this trillion-qubit payload, give every competing design the same premium
+of 7,692,258 above its own $n+2k$. **It needs at least 2,998,652 layers,
+2,998,652 control wires and 2,998,652 spare sites.** The time gap to the
+construction is at most 1,337 layers, under 0.045%. The converse even
+allows arbitrary interleaving and free sign corrections. It follows from
+a bound of 88,903 on the total excess off the peak and the second
+moment inequality below.
+
+## Minimum time, space and total wires
+
+The real limits also hold for optima taken over all physical lengths.
+At the displayed gate budget $E$, the fastest depth is
+$3\sqrt{k}+O(1)$. At any budget between the exact optimum $e(k)$
+and $E$, the minimum total number of wires is
+$k+(6+o(1))\sqrt{k}$ when the deadline is unrestricted. This counts
+the spare code sites and all control wires together.
+
+For a finite version, put $D=3e+360-23t$ at a feasible premium $e$
+and $u=\min(T,A,n-k)$ for the layer and control budgets $T,A$.
+If $11D\le t$, then
+
+$$3t\le u+D,\qquad 9k\le u^2+9D^2+24e,\qquad
+5t\max(0,3t-u)\le9D^2+24e.$$
+
+A fourth-root bound on $D$ therefore limits the possible saving
+in layers to a constant. The proof first restricts to a basis,
+then deletes fixed sites without increasing any of the charges.
+The same restricted-list obstruction thus applies to the original
+clock. The last two bounds use the concentration of the work
+at one site.
+
 ## Where the coefficient comes from
 
 **Construction.** Use a $3u$ by $3u$ board and $3u+1$ symbols. The
@@ -128,6 +159,10 @@ $E=(23/3)\sqrt k+O(k^{1/4})$. In particular $E=8302$ at a million
 logical qubits gives 3,699 spare sites, down from 16,604. No particular
 deadline is imposed on a circuit attaining the exact minimum.
 
+The *least* spare space from which that price law holds is
+asymptotic to $3\sqrt k$. Its lower bound follows from the same
+concentrated peak. The allowance above proves the upper bound.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -144,6 +179,12 @@ deadline is imposed on a circuit attaining the exact minimum.
   [Compression](../../FTQCLean/Stabilizer/CornerParity/Compression.lean)
   prove `StabCode.Work.premium_parity`, `CoreProfile.rigidity`,
   `CoreProfile.compression` and `iff_of_allowance`.
+* [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
+  [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
+  `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,
+  `wiresAtPremium_limit`, `freeExcess_limit` and `deadlineGates_limit`.
+  The finite converse in [Obstruction](../../FTQCLean/FT/Readout/PairedLatin/Obstruction.lean)
+  includes `PauliReadout.Relaxed.resources_ge`.
 
 The design is an existence proof using finite matchings. The estimates
 assume ideal all-to-all operations and concern two-qubit gates. They
