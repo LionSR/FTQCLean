@@ -75,7 +75,7 @@ private theorem law_sum {α : ℝ} (Z : Ω → Finset Y) (hΩ : 0 < Fintype.card
     mul_div_cancel₀ _ e]
   simp
 
-private theorem law_event {α : ℝ} (Z : Ω → Finset Y) (P : Finset Y → Prop)
+theorem law_event {α : ℝ} (Z : Ω → Finset Y) (P : Finset Y → Prop)
     [DecidablePred P] :
     ∑ S with P S, law α Z S = (if P ∅ then 1 - α else 0) +
       ((univ.filter fun z => P (Z z)).card : ℝ) * (α / Fintype.card Ω) := by
@@ -83,7 +83,7 @@ private theorem law_event {α : ℝ} (Z : Ω → Finset Y) (P : Finset Y → Pro
   rw [sum_add_distrib, sum_ite_eq', sum_mapLaw, sum_const, nsmul_eq_mul]
   simp
 
-private theorem law_local {p : Y → ℝ} (hp : ∀ i, 0 ≤ p i)
+theorem law_local {p : Y → ℝ} (hp : ∀ i, 0 ≤ p i)
     (label : B × X → Y) (inj : Function.Injective label)
     (A : Ω → Finset X) (h : 0 < Fintype.card (B × Ω)) {α r : ℝ}
     (ha : 0 ≤ α) (ha' : α ≤ 1) (har : α ≤ Fintype.card B * r)

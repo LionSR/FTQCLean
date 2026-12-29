@@ -756,6 +756,10 @@ import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.RowCut
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.LogBlockSizing
+import FTQCLean.FT.MemoryCost
+import FTQCLean.FT.MemoryRedundancy
+import FTQCLean.FT.MemoryProvision
+import FTQCLean.FT.MemoryGrid
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking
@@ -1152,6 +1156,9 @@ import FTQCLean.FT.Noise.ComplementPairs
 import FTQCLean.FT.Noise.BlockAmbiguity
 import FTQCLean.FT.Noise.BinaryRate
 import FTQCLean.FT.Noise.SharpCount
+import FTQCLean.FT.Noise.SharpAlternatives
+import FTQCLean.FT.Noise.UniformLayer
+import FTQCLean.FT.Noise.CountEntropy
 import FTQCLean.FT.Noise.CountConcentration
 import FTQCLean.FT.Noise.CountVariance
 import FTQCLean.FT.Noise.CountDeviation
@@ -1945,6 +1952,7 @@ import FTQCLean.Stabilizer.MLDecoding
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
 import FTQCLean.Stabilizer.PermLift
+import FTQCLean.Stabilizer.PowerChecks
 import FTQCLean.Stabilizer.PrimePower
 import FTQCLean.Stabilizer.Qudit
 import FTQCLean.Stabilizer.ShadowEnumerator
@@ -2143,6 +2151,7 @@ import FTQCLean.ForMathlib.Analysis.CouplingMoment
 import FTQCLean.ForMathlib.Analysis.CouplingDecay
 import FTQCLean.ForMathlib.Analysis.FiniteChernoff
 import FTQCLean.ForMathlib.Analysis.BernoulliShift
+import FTQCLean.ForMathlib.Analysis.BernoulliBounds
 import FTQCLean.ForMathlib.Analysis.FiniteCLT
 import FTQCLean.ForMathlib.Analysis.NormalTail
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
