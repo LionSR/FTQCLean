@@ -809,6 +809,7 @@ import FTQCLean.FT.MemorySilentScaling
 import FTQCLean.FT.MemorySilentMillion
 import FTQCLean.FT.MemoryAnswerRank
 import FTQCLean.FT.MemorySupportPacking
+import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.MemoryAnswerScaling
 import FTQCLean.FT.MemoryFlagRatio
 import FTQCLean.FT.MemoryAnswerMillion
@@ -1325,6 +1326,7 @@ import FTQCLean.FT.Noise.CountDeviation
 import FTQCLean.FT.Noise.CountRadius
 import FTQCLean.FT.Noise.SparseReports
 import FTQCLean.FT.Noise.BallRisk
+import FTQCLean.FT.Noise.LayerRemainder
 import FTQCLean.FT.Noise.ReportSizing
 import FTQCLean.FT.Noise.ReportGrowth
 import FTQCLean.FT.Noise.ReportRadius

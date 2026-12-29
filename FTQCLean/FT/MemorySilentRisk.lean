@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MemorySilentRun
+import FTQCLean.FT.Noise.LayerRemainder
 
 /-!
 # Quantitative prices of flags and silent errors
@@ -16,32 +17,6 @@ the rejected runs or imposing any independence assumptions.
 -/
 
 open Finset IsLocalStochastic IsLocalStochastic.Count
-
-namespace IsLocalStochastic
-
-variable {X : Type*} [Fintype X] [DecidableEq X] {t : ℕ}
-
-omit [Fintype X] [DecidableEq X] in
-/-- Cost of any constant-size witness family. -/
-theorem cost_layer {H : Finset (Finset X)} (hh : ∀ U ∈ H, #U = t) (p : ℝ) :
-    cost H p = #H * p ^ t := by
-  unfold cost
-  rw [sum_congr rfl (fun U h => congrArg (fun a : ℕ => p ^ a) (hh U h)),
-    sum_const, nsmul_eq_mul]
-
-omit [DecidableEq X] in
-theorem cost_full_layer (X : Type*) [Fintype X] (t : ℕ) (p : ℝ) :
-    cost ((univ : Finset X).powersetCard t) p = (Fintype.card X).choose t * p ^ t := by
-  rw [cost_layer (t := t) (fun U h => (mem_powersetCard.mp h).2), card_powersetCard, card_univ]
-
-theorem EventBudget.layer (t : ℕ) (p : ℝ) :
-    EventBudget (fun U : Finset X => t ≤ #U) p ((Fintype.card X).choose t * p ^ t) := by
-  apply of_cover (H := (univ : Finset X).powersetCard t) _ (cost_full_layer X t p).le
-  intro U hu
-  obtain ⟨V, hv, he⟩ := exists_subset_card_eq hu
-  exact ⟨V, mem_powersetCard.mpr ⟨subset_univ _, he⟩, hv⟩
-
-end IsLocalStochastic
 
 namespace StabCode.Memory
 
