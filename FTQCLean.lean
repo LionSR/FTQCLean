@@ -784,6 +784,9 @@ import FTQCLean.FT.MemoryCrowding
 import FTQCLean.FT.MemoryProbe
 import FTQCLean.FT.MemoryOffset
 import FTQCLean.FT.MemoryCritical
+import FTQCLean.FT.MemoryRows
+import FTQCLean.FT.MemoryDensity
+import FTQCLean.FT.MemoryIncidences
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1825,6 +1828,7 @@ import FTQCLean.Stabilizer.CheckEntropy
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere
+import FTQCLean.Stabilizer.HeavyChecks
 import FTQCLean.Stabilizer.DyadicChecks
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
