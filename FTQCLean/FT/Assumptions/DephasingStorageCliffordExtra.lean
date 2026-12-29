@@ -2052,4 +2052,284 @@ theorem clifford_storage_time_theta_upper {c C : ℝ} (hc : 0 < c) :
 
 end ConditionalTheorem
 
+/-! ### Block reduction and classical entropy budget (Theorem `thm:frame`(e),(f)) -/
+
+section BlockReduction
+
+open Real
+
+private lemma neg_mul_log_le_tangent {t c : ℝ} (ht : 0 ≤ t) (hc : 0 < c) :
+    -(t * log t) ≤ -(t * log c) + c - t := by
+  rcases eq_or_lt_of_le ht with rfl | htpos
+  · simp [hc.le]
+  · have h := Real.log_le_sub_one_of_pos (div_pos hc htpos)
+    have hmul := mul_le_mul_of_nonneg_left h htpos.le
+    rw [Real.log_div hc.ne' htpos.ne', mul_sub, mul_sub, mul_div_cancel₀ _ htpos.ne',
+      mul_one] at hmul
+    linarith
+
+/-- Convolution with any probability law `Q` cannot decrease Shannon entropy:
+`H(P) ≤ H(P * Q)`. -/
+theorem shannonEntropy_le_conv {V : Type*} [AddCommGroup V] [Fintype V]
+    {P Q : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hQ0 : ∀ x, 0 ≤ Q x) (hQsum : ∑ x, Q x = 1) :
+    shannonEntropy P ≤ shannonEntropy (conv P Q) := by
+  have hpoint : ∀ y : V,
+      ∑ z : V, Q z * (-(P (y - z) * log (P (y - z)))) ≤
+        -(conv P Q y * log (conv P Q y)) := by
+    intro y
+    have hconv : conv P Q y = ∑ z : V, Q z * P (y - z) := by
+      rw [conv_comm]; rfl
+    have hc0 : 0 ≤ conv P Q y := conv_nonneg hP0 hQ0 y
+    rcases eq_or_lt_of_le hc0 with hc_eq | hc_pos
+    · rw [← hc_eq, zero_mul, neg_zero]
+      have hzero : ∀ z : V, Q z * P (y - z) = 0 := fun z =>
+        (Finset.sum_eq_zero_iff_of_nonneg fun w _ => mul_nonneg (hQ0 w) (hP0 (y - w))).mp
+          (hconv.symm.trans hc_eq.symm) z (Finset.mem_univ z)
+      refine le_of_eq (Finset.sum_eq_zero fun z _ => ?_)
+      rcases mul_eq_zero.mp (hzero z) with hq | hp
+      · simp [hq]
+      · simp [hp]
+    · calc ∑ z : V, Q z * (-(P (y - z) * log (P (y - z))))
+          ≤ ∑ z : V, Q z * (-(P (y - z) * log (conv P Q y)) + conv P Q y - P (y - z)) :=
+            Finset.sum_le_sum fun z _ =>
+              mul_le_mul_of_nonneg_left (neg_mul_log_le_tangent (hP0 (y - z)) hc_pos) (hQ0 z)
+        _ = -(∑ z : V, Q z * P (y - z)) * log (conv P Q y) +
+            conv P Q y * (∑ z : V, Q z) - ∑ z : V, Q z * P (y - z) := by
+            simp only [mul_sub, mul_add, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+              Finset.mul_sum]
+            congr 1
+            · congr 1
+              · rw [neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
+                refine Finset.sum_congr rfl fun z _ => by ring
+              · refine Finset.sum_congr rfl fun z _ => by ring
+        _ = -(conv P Q y * log (conv P Q y)) := by
+            rw [← hconv, hQsum, mul_one]; ring
+  calc shannonEntropy P
+      = (∑ z : V, Q z) * shannonEntropy P := by rw [hQsum, one_mul]
+    _ = ∑ z : V, Q z * ∑ y : V, -(P (y - z) * log (P (y - z))) := by
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun z _ => ?_
+        congr 1
+        unfold shannonEntropy
+        simp only [Real.negMulLog, neg_mul]
+        exact (sum_sub_shift (fun u => -(P u * log (P u))) z).symm
+    _ = ∑ y : V, ∑ z : V, Q z * (-(P (y - z) * log (P (y - z)))) := by
+        simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
+    _ ≤ ∑ y : V, -(conv P Q y * log (conv P Q y)) :=
+        Finset.sum_le_sum fun y _ => hpoint y
+    _ = shannonEntropy (conv P Q) := by
+        unfold shannonEntropy; simp only [Real.negMulLog, neg_mul]
+
+/-- Upper bound on Shannon entropy by `log |V|`. -/
+theorem shannonEntropy_le_log_card {V : Type*} [Fintype V] [Nonempty V]
+    {P : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
+    shannonEntropy P ≤ log (Fintype.card V : ℝ) := by
+  set N : ℝ := (Fintype.card V : ℝ)
+  have hN : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
+  have hinv : 0 < N⁻¹ := inv_pos.mpr hN
+  calc shannonEntropy P
+      = ∑ y : V, -(P y * log (P y)) := by unfold shannonEntropy; simp only [Real.negMulLog, neg_mul]
+    _ ≤ ∑ y : V, (-(P y * log N⁻¹) + N⁻¹ - P y) :=
+        Finset.sum_le_sum fun y _ => neg_mul_log_le_tangent (hP0 y) hinv
+    _ = (∑ y : V, P y) * log N + N * N⁻¹ - ∑ y : V, P y := by
+        simp only [Real.log_inv, mul_neg, neg_neg, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+          Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Finset.sum_mul, N]
+    _ = log N := by rw [hPsum, one_mul, mul_inv_cancel₀ hN.ne']; ring
+
+/-- On `Fin r → ZMod 2`, Shannon entropy is at most `r * log 2`. -/
+theorem shannonEntropy_le_mul_log_two {r : ℕ} {P : (Fin r → ZMod 2) → ℝ}
+    (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
+    shannonEntropy P ≤ (r : ℝ) * log 2 := by
+  have h := shannonEntropy_le_log_card hP0 hPsum
+  have hcard : (Fintype.card (Fin r → ZMod 2) : ℝ) = (2 : ℝ) ^ r := by
+    simp [Fintype.card_pi, ZMod.card]
+  rw [hcard, Real.log_pow] at h
+  exact h
+
+/-- Splitting a noise layer `M : Fin n → V` along any subset `J : Finset (Fin n)` factors
+`stepNoise p M P` as `conv (stepNoise p B P) (layerLaw p R)` where `B` lists the columns in `J`
+and `R` lists the columns in `Jᶜ`. -/
+theorem stepNoise_eq_conv_subset_compl {V : Type*} [AddCommGroup V] [Fintype V] [DecidableEq V]
+    (h2 : ∀ x : V, x + x = 0) {n : ℕ} (p : ℝ) (M : Fin n → V) (J : Finset (Fin n)) (P : V → ℝ) :
+    let B : Fin J.card → V := fun i => M (J.equivFin.symm i).val
+    let R : Fin Jᶜ.card → V := fun i => M (Jᶜ.equivFin.symm i).val
+    stepNoise p M P = conv (stepNoise p B P) (layerLaw p R) := by
+  intro B R
+  let fB : Fin J.card → Fin n := fun i => (J.equivFin.symm i).val
+  let fR : Fin Jᶜ.card → Fin n := fun i => (Jᶜ.equivFin.symm i).val
+  have hfB_inj : Function.Injective fB := fun a b h =>
+    J.equivFin.symm.injective (Subtype.ext h)
+  have hfR_inj : Function.Injective fR := fun a b h =>
+    Jᶜ.equivFin.symm.injective (Subtype.ext h)
+  have hnodup_l : (List.finRange n).Nodup := List.nodup_finRange n
+  have hnodup_r : ((List.finRange J.card).map fB ++ (List.finRange Jᶜ.card).map fR).Nodup := by
+    rw [List.nodup_append]
+    refine ⟨(List.nodup_finRange _).map hfB_inj, (List.nodup_finRange _).map hfR_inj, ?_⟩
+    intro a ha b hb hab
+    subst hab
+    rw [List.mem_map] at ha hb
+    obtain ⟨i, _, hi⟩ := ha
+    obtain ⟨j, _, hj⟩ := hb
+    have h1 : a ∈ J := hi ▸ (J.equivFin.symm i).property
+    have h2' : a ∈ Jᶜ := hj ▸ (Jᶜ.equivFin.symm j).property
+    exact (Finset.mem_compl.mp h2') h1
+  have hperm_idx : (List.finRange n).Perm
+      ((List.finRange J.card).map fB ++ (List.finRange Jᶜ.card).map fR) := by
+    rw [List.perm_ext_iff_of_nodup hnodup_l hnodup_r]
+    intro a
+    simp only [List.mem_finRange, true_iff, List.mem_append, List.mem_map, true_and]
+    by_cases ha : a ∈ J
+    · left
+      refine ⟨J.equivFin ⟨a, ha⟩, ?_⟩
+      simp [fB]
+    · right
+      have hac : a ∈ Jᶜ := Finset.mem_compl.mpr ha
+      refine ⟨Jᶜ.equivFin ⟨a, hac⟩, ?_⟩
+      simp [fR]
+  have hperm : (List.ofFn M).Perm (List.ofFn B ++ List.ofFn R) := by
+    have hmap := hperm_idx.map M
+    simpa only [List.ofFn_eq_map, List.map_append, List.map_map, Function.comp_def, B, R, fB, fR]
+      using hmap
+  calc stepNoise p M P
+      = listNoise p (List.ofFn M) P := rfl
+    _ = listNoise p (List.ofFn B ++ List.ofFn R) P := listNoise_perm p hperm P
+    _ = listNoise p (List.ofFn R) (stepNoise p B P) := listNoise_append p _ _ P
+    _ = listNoise p (List.ofFn R) (conv (stepNoise p B P) deltaZero) := by rw [conv_deltaZero]
+    _ = conv (stepNoise p B P) (layerLaw p R) := listNoise_conv h2 p (List.ofFn R) _ deltaZero
+
+/-- Data-processing monotonicity of total variation `tv t` under convolution with any probability
+law `Q`. -/
+theorem tv_conv_le_left {V : Type*} [AddCommGroup V] [Fintype V] (t : V)
+    {P Q : V → ℝ} (hPsum : ∑ x, P x = 1) (hQ0 : ∀ x, 0 ≤ Q x) (hQsum : ∑ x, Q x = 1) :
+    tv t (conv P Q) ≤ tv t P := by
+  have hconv_sum : ∑ y, conv P Q y = 1 := by rw [sum_conv, hPsum, hQsum, mul_one]
+  rw [tv_eq_one_sub_two_lam hconv_sum, tv_eq_one_sub_two_lam hPsum]
+  have hlam := lam_conv_ge t P hQ0 hQsum
+  linarith
+
+/-- **Theorem `thm:frame`(e) (minimal linearly independent block)**
+(`docs/new-results/bgh-log-clifford.tex`): if `t` lies in the `ZMod 2`-column span of
+`M : Fin n → (Fin r → ZMod 2)`, then there is a subset `J : Finset (Fin n)` of minimum
+cardinality with `∑ j ∈ J, M j = t`, and the columns `(M j)_{j ∈ J}` are linearly independent
+over `ZMod 2`. -/
+theorem exists_minimal_subset_sum_linearIndependent {r n : ℕ}
+    (M : Fin n → (Fin r → ZMod 2)) (t : Fin r → ZMod 2)
+    (ht : ∃ v : Fin n → ZMod 2, ∑ j : Fin n, v j • M j = t) :
+    ∃ J : Finset (Fin n),
+      ∑ i : Fin J.card, M (J.equivFin.symm i).val = t ∧
+      LinearIndependent (ZMod 2) (fun i : Fin J.card => M (J.equivFin.symm i).val) := by
+  classical
+  obtain ⟨v, hv⟩ := ht
+  let S : Finset (Finset (Fin n)) :=
+    Finset.univ.filter fun J => ∑ j ∈ J, M j = t
+  have hS : S.Nonempty := by
+    refine ⟨Finset.univ.filter fun j => v j = 1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    rw [← hv]
+    have hterm : ∀ j : Fin n, v j • M j = if v j = 1 then M j else 0 := fun j => by
+      rcases zmod2_cases (v j) with h0 | h1
+      · simp [h0]
+      · simp [h1]
+    simp_rw [hterm, ← Finset.sum_filter]
+  obtain ⟨J, hJmem, hJmin⟩ := Finset.exists_min_image S Finset.card hS
+  have hJsum : ∑ j ∈ J, M j = t := (Finset.mem_filter.mp hJmem).2
+  let B : Fin J.card → (Fin r → ZMod 2) := fun i => M (J.equivFin.symm i).val
+  have hBsum : ∑ i : Fin J.card, B i = t := by
+    have h1 : ∑ i : Fin J.card, B i = ∑ x : J, M x.val :=
+      Fintype.sum_equiv J.equivFin.symm _ _ fun _ => rfl
+    rw [h1, Finset.sum_coe_sort J M, hJsum]
+  refine ⟨J, hBsum, Fintype.linearIndependent_iff.mpr ?_⟩
+  intro g hg i₀
+  by_contra hne
+  have hg1 : g i₀ = 1 := (zmod2_cases (g i₀)).resolve_left hne
+  let emb : Fin J.card ↪ Fin n :=
+    ⟨fun i => (J.equivFin.symm i).val, fun a b h => J.equivFin.symm.injective (Subtype.ext h)⟩
+  let K : Finset (Fin n) := (Finset.univ.filter fun i : Fin J.card => g i = 1).map emb
+  have hKJ : K ⊆ J := by
+    intro j hj
+    rcases Finset.mem_map.mp hj with ⟨i, _, rfl⟩
+    exact (J.equivFin.symm i).property
+  have hKne : K.Nonempty :=
+    ⟨emb i₀, Finset.mem_map.mpr ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg1⟩, rfl⟩⟩
+  have hKsum : ∑ j ∈ K, M j = 0 := by
+    calc ∑ j ∈ K, M j
+        = ∑ i : Fin J.card, if g i = 1 then M (emb i) else 0 := by
+          rw [Finset.sum_map, Finset.sum_filter]
+      _ = ∑ i : Fin J.card, g i • M (J.equivFin.symm i).val := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rcases zmod2_cases (g i) with h0 | h1
+          · simp [h0, show (0 : ZMod 2) ≠ 1 from by decide]
+          · simp [h1, emb]; rfl
+      _ = 0 := hg
+  have hJK_sum : ∑ j ∈ J \ K, M j = t := by
+    have hsplit := Finset.sum_sdiff hKJ (f := M)
+    rw [hKsum, add_zero] at hsplit
+    exact hsplit.trans hJsum
+  have hJK_mem : J \ K ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hJK_sum⟩
+  have hle : J.card ≤ (J \ K).card := hJmin (J \ K) hJK_mem
+  have hcard : (J \ K).card = J.card - K.card := by
+    rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hKJ]
+  have hKpos : 0 < K.card := Finset.card_pos.mpr hKne
+  have hKle : K.card ≤ J.card := Finset.card_le_card hKJ
+  omega
+
+/-- **Theorem `thm:frame`(e) (block reduction)** (`docs/new-results/bgh-log-clifford.tex`):
+if `t` lies in the `ZMod 2`-column span of `M : Fin n → (Fin r → ZMod 2)` and `p ∈ [0, 1]`,
+then there is a linearly independent sub-block `B : Fin w → (Fin r → ZMod 2)` of `M` summing
+to `t` such that for every probability law `P`:
+1. every convolution-monotone functional `Ψ` satisfies `Ψ(P * N_M) ≤ Ψ(P * N_B)` (in particular
+   `δ_t(P * N_M) ≤ δ_t(P * N_B)`, `β_t(P * N_M) ≤ β_t(P * N_B)`, and
+   `Λ_t(P * N_B) ≤ Λ_t(P * N_M)`), and
+2. the entropy increment of the sub-block is at most the full-step entropy increment:
+   `H(P * N_B) - H(P) ≤ H(P * N_M) - H(P)`. -/
+theorem block_reduction {r n : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (M : Fin n → (Fin r → ZMod 2)) (t : Fin r → ZMod 2)
+    (ht : ∃ v : Fin n → ZMod 2, ∑ j : Fin n, v j • M j = t) :
+    ∃ (w : ℕ) (B : Fin w → (Fin r → ZMod 2)),
+      (∑ i : Fin w, B i = t) ∧
+      LinearIndependent (ZMod 2) B ∧
+      (∀ (Ψ : ((Fin r → ZMod 2) → ℝ) → ℝ),
+        (∀ P Q, (∀ x, 0 ≤ P x) → (∀ x, 0 ≤ Q x) → ∑ x, Q x = 1 → Ψ (conv P Q) ≤ Ψ P) →
+        ∀ P, (∀ x, 0 ≤ P x) → Ψ (stepNoise p M P) ≤ Ψ (stepNoise p B P)) ∧
+      (∀ P, (∀ x, 0 ≤ P x) → ∑ x, P x = 1 →
+        tv t (stepNoise p M P) ≤ tv t (stepNoise p B P) ∧
+        leCam t (stepNoise p M P) ≤ leCam t (stepNoise p B P) ∧
+        lam t (stepNoise p B P) ≤ lam t (stepNoise p M P) ∧
+        shannonEntropy (stepNoise p B P) - shannonEntropy P ≤
+          shannonEntropy (stepNoise p M P) - shannonEntropy P) := by
+  classical
+  obtain ⟨J, hsum, hind⟩ := exists_minimal_subset_sum_linearIndependent M t ht
+  let B : Fin J.card → (Fin r → ZMod 2) := fun i => M (J.equivFin.symm i).val
+  let R : Fin Jᶜ.card → (Fin r → ZMod 2) := fun i => M (Jᶜ.equivFin.symm i).val
+  have h2 : ∀ x : Fin r → ZMod 2, x + x = 0 := zmod2_add_self
+  have hQ0 : ∀ x, 0 ≤ layerLaw p R x := fun x =>
+    stepNoise_nonneg hp0 hp1 R deltaZero_nonneg x
+  have hQsum : ∑ x, layerLaw p R x = 1 := by
+    unfold layerLaw; rw [sum_stepNoise, sum_deltaZero]
+  refine ⟨J.card, B, hsum, hind, ?_, ?_⟩
+  · intro Ψ hΨ P hP0
+    rw [stepNoise_eq_conv_subset_compl h2 p M J P]
+    exact hΨ (stepNoise p B P) (layerLaw p R) (stepNoise_nonneg hp0 hp1 B hP0) hQ0 hQsum
+  · intro P hP0 hPsum
+    have hB0 : ∀ x, 0 ≤ stepNoise p B P x := stepNoise_nonneg hp0 hp1 B hP0
+    have hBsum : ∑ x, stepNoise p B P x = 1 := by rw [sum_stepNoise, hPsum]
+    rw [stepNoise_eq_conv_subset_compl h2 p M J P]
+    refine ⟨tv_conv_le_left t hBsum hQ0 hQsum,
+      leCam_conv_le_left (h2 t) hB0 hQ0 hQsum,
+      lam_conv_ge t (stepNoise p B P) hQ0 hQsum, ?_⟩
+    have hent := shannonEntropy_le_conv hB0 hQ0 hQsum
+    linarith
+
+/-- **Theorem `thm:frame`(f) (classical entropy budget)** (`docs/new-results/bgh-log-clifford.tex`):
+for any sequence of probability laws `P : ℕ → (Fin r → ZMod 2) → ℝ`, the cumulative Shannon
+entropy increments over `T` steps telescope and are bounded by `r * log 2 - H(P 0)`. -/
+theorem sum_shannonEntropy_increment_le {r T : ℕ} (P : ℕ → (Fin r → ZMod 2) → ℝ)
+    (hPT0 : ∀ x, 0 ≤ P T x) (hPTsum : ∑ x, P T x = 1) :
+    ∑ τ ∈ Finset.range T, (shannonEntropy (P (τ + 1)) - shannonEntropy (P τ)) ≤
+      (r : ℝ) * log 2 - shannonEntropy (P 0) := by
+  rw [Finset.sum_range_sub (fun τ => shannonEntropy (P τ))]
+  have h := shannonEntropy_le_mul_log_two hPT0 hPTsum
+  linarith
+
+end BlockReduction
+
 end DephasingStorageClifford
