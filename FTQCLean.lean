@@ -1183,6 +1183,7 @@ import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
 import FTQCLean.Quantum.Code.LocalDistanceConverse
+import FTQCLean.Quantum.Code.LocalBallConverse
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
