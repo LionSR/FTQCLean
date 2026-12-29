@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 49 of the 279 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 47 of the 279 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -126,10 +126,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *scope-restriction.* Hook errors in the counting bound: one rate for all fault mechanisms
 
-## [dklp02_matching_time](paper-gaps/dklp02_matching_time.tex)
-
-*scope-restriction.* The running time of minimum-weight matching (Section 5.1)
-
 ## [dklp02_path_counting](paper-gaps/dklp02_path_counting.tex)
 
 *scope-restriction.* Explicit constants in the counting bound for minimum-weight decoding
@@ -137,10 +133,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [dklp02_surgery_seams](paper-gaps/dklp02_surgery_seams.tex)
 
 *scope-restriction.* Seam gadgets of lattice surgery: merges, splits and the surgery CNOT
-
-## [dklp02_time_boundary](paper-gaps/dklp02_time_boundary.tex)
-
-*scope-restriction.* Relative chains at a time boundary and at the rough boundaries, and a transversal CNOT
 
 ## [dklp02_window_recovery](paper-gaps/dklp02_window_recovery.tex)
 

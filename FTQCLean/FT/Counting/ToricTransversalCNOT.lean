@@ -22,22 +22,22 @@ with rate `r₁ + r₂` before the gate and `r₂` after it (`isLocalStochastic_
 flips of block 1 alone keep the rate `r₁` (`isLocalStochastic_left`).
 
 For local stochastic noise the rate of a symmetric difference is `r₁ + r₂`: the probability that
-a fixed set lies in `F₁ ∆ F₂` is at most `∏ (r₁ + r₂)`. For independent noise the exact rate is
-`r₁ + r₂ - 2 r₁ r₂`, DKLP's `2p(1 - p)`, which is at most `2p`. The bound on the failure of the
-decoding of block 2 (`prob_logicalFailure_le_combine`) is the memory bound of DKLP §5.3
+a fixed set lies in `F₁ ∆ F₂` is at most `∏ (r₁ + r₂)`. For independent Bernoulli noise
+(`faultWeight r`), `pushforward_combine_faultWeight` proves the exact distributional identity
+`pushforward (combine B) (faultWeight r) = faultWeight (combineRateIndep B r)`, where
+`combineRateIndep B r l = r₁ + r₂ - 2 r₁ r₂` on `B` (equal to DKLP's exact `2p(1 - p)` when
+`r₁ = r₂ = p`) and `r₂` off `B`. The bound on the failure of the decoding of block 2
+(`prob_logicalFailure_le_combine`) is the memory bound of DKLP §5.3
 (`Toric.Spacetime.prob_logicalFailure_le_pathTail`) at any rates `(p', q')` dominating the
-combined rates, in particular at `(2p, 2q)` (`prob_logicalFailure_le_combine_double`). A faulty
-gate is included by raising the rates of the joint distribution on the slice of the gate, as in
-DKLP's "increasing the error probability from `p` to `p + p_CNOT`".
+combined rates, instantiated both at `(2p, 2q)` for general local stochastic noise
+(`prob_logicalFailure_le_combine_double`) and at DKLP's exact printed `(2p(1 - p), 2q(1 - q))`
+for independent noise (`prob_logicalFailure_le_combine_indep`). A faulty gate is included by
+raising the rates of the joint distribution on the slice of the gate, as in DKLP's "increasing the
+error probability from `p` to `p + p_CNOT`".
 
 DKLP assert that the failure probability is monotone in the error rates; this is not proved for
 the decoder, but the counting bound only uses local stochastic rates, which are monotone
 (`IsLocalStochastic.mono`).
-
-**Local fix (rates `2p` for `2p(1 - p)`):** the noise of the two blocks is local stochastic, not
-independent, so the combined rate is `r₁ + r₂` (at most `2p`) instead of DKLP's `2p(1 - p)`; the
-two agree to first order, and `2p(1 - p) ≤ 2p`. Documented in
-`docs/paper-gaps/dklp02_time_boundary.tex`.
 -/
 
 open Finset
@@ -154,6 +154,135 @@ theorem isLocalStochastic_left {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc ⊕ L
   · intro S
     simp
 
+omit [Fintype Loc] in
+/-- The exact combined rate of `(F₁ ∩ B) ∆ F₂` under independent Bernoulli faults with rates `r`:
+`r₁ + r₂ - 2 r₁ r₂` before the gate (`l ∈ B`, equal to `2p(1 - p)` when `r₁ = r₂ = p`) and `r₂`
+after the gate (`l ∉ B`), as in DKLP §6.3. -/
+def combineRateIndep (B : Finset Loc) (r : Loc ⊕ Loc → ℝ) (l : Loc) : ℝ :=
+  if l ∈ B then
+    r (Sum.inl l) * (1 - r (Sum.inr l)) + (1 - r (Sum.inl l)) * r (Sum.inr l)
+  else
+    r (Sum.inr l)
+
+omit [Fintype Loc] in
+theorem combineRateIndep_eq_of_mem {B : Finset Loc} {r : Loc ⊕ Loc → ℝ} {l : Loc} (hl : l ∈ B) :
+    combineRateIndep B r l =
+      r (Sum.inl l) + r (Sum.inr l) - 2 * r (Sum.inl l) * r (Sum.inr l) := by
+  simp only [combineRateIndep, hl, ↓reduceIte]
+  ring
+
+omit [Fintype Loc] in
+theorem combineRateIndep_eq_two_mul {B : Finset Loc} {r : Loc ⊕ Loc → ℝ} {l : Loc} {p : ℝ}
+    (hl : l ∈ B) (h1 : r (Sum.inl l) = p) (h2 : r (Sum.inr l) = p) :
+    combineRateIndep B r l = 2 * p * (1 - p) := by
+  rw [combineRateIndep_eq_of_mem hl, h1, h2]
+  ring
+
+omit [Fintype Loc] in
+theorem combineRateIndep_nonneg {B : Finset Loc} {r : Loc ⊕ Loc → ℝ}
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (l : Loc) :
+    0 ≤ combineRateIndep B r l := by
+  unfold combineRateIndep
+  split_ifs
+  · have h1 := hr0 (Sum.inl l); have h2 := hr1 (Sum.inl l)
+    have h3 := hr0 (Sum.inr l); have h4 := hr1 (Sum.inr l)
+    nlinarith
+  · exact hr0 (Sum.inr l)
+
+omit [Fintype Loc] in
+theorem combineRateIndep_le_one {B : Finset Loc} {r : Loc ⊕ Loc → ℝ}
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (l : Loc) :
+    combineRateIndep B r l ≤ 1 := by
+  unfold combineRateIndep
+  split_ifs
+  · have h1 := hr0 (Sum.inl l); have h2 := hr1 (Sum.inl l)
+    have h3 := hr0 (Sum.inr l); have h4 := hr1 (Sum.inr l)
+    nlinarith
+  · exact hr1 (Sum.inr l)
+
+/-- **Exact push-forward of independent Bernoulli noise under a transversal CNOT** (DKLP §6.3):
+when the two blocks suffer independent faults with rates `r : Loc ⊕ Loc → ℝ`, the combined pattern
+`(F₁ ∩ B) ∆ F₂` of block 2 has exact independent Bernoulli law `faultWeight (combineRateIndep B r)`
+with rate `r₁ + r₂ - 2 r₁ r₂` before the gate (`2p(1 - p)` when `r₁ = r₂ = p`) and `r₂` after it. -/
+theorem pushforward_combine_faultWeight (B : Finset Loc) (r : Loc ⊕ Loc → ℝ) (G : Finset Loc) :
+    pushforward (combine B) (faultWeight r) G = faultWeight (combineRateIndep B r) G := by
+  have hfiber : (univ.filter fun F : Finset (Loc ⊕ Loc) => combine B F = G) =
+      univ.powerset.image (fun F₁ : Finset Loc => F₁.disjSum ((F₁ ∩ B) ∆ G)) := by
+    ext F
+    simp only [mem_filter, mem_univ, true_and, mem_image, mem_powerset, subset_univ]
+    constructor
+    · intro hF
+      refine ⟨left F, ?_⟩
+      ext (l | l)
+      · simp [left]
+      · simp only [inr_mem_disjSum, mem_symmDiff, mem_inter]
+        have hmem : l ∈ (left F ∩ B) ∆ right F ↔ l ∈ G := by rw [← hF]; rfl
+        simp only [mem_symmDiff, mem_inter, right, mem_filter, mem_univ, true_and] at hmem
+        tauto
+    · rintro ⟨F₁, rfl⟩
+      ext l
+      simp only [combine, left, right, mem_symmDiff, mem_inter, mem_filter, mem_univ, true_and,
+        inl_mem_disjSum, inr_mem_disjSum]
+      tauto
+  have hinj : Set.InjOn (fun F₁ : Finset Loc => F₁.disjSum ((F₁ ∩ B) ∆ G))
+      (((univ : Finset Loc).powerset : Finset (Finset Loc)) : Set (Finset Loc)) := by
+    intro F₁ _ F₁' _ h
+    ext l
+    have hl := Finset.ext_iff.mp h (Sum.inl l)
+    simpa only [inl_mem_disjSum] using hl
+  rw [pushforward, hfiber, sum_image hinj]
+  have hterm : ∀ F₁ : Finset Loc,
+      faultWeight r (F₁.disjSum ((F₁ ∩ B) ∆ G)) =
+        (∏ l ∈ F₁, r (Sum.inl l) *
+          (if (l ∈ B ∧ l ∉ G) ∨ (l ∉ B ∧ l ∈ G) then r (Sum.inr l) else 1 - r (Sum.inr l))) *
+        ∏ l ∈ univ \ F₁, (1 - r (Sum.inl l)) *
+          (if l ∈ G then r (Sum.inr l) else 1 - r (Sum.inr l)) := by
+    intro F₁
+    have hfw : faultWeight r (F₁.disjSum ((F₁ ∩ B) ∆ G)) =
+        ∏ a : Loc ⊕ Loc, if a ∈ F₁.disjSum ((F₁ ∩ B) ∆ G) then r a else 1 - r a := by
+      rw [faultWeight, Finset.prod_ite, filter_mem_eq_inter, univ_inter]
+      congr 1
+      refine prod_congr ?_ fun _ _ => rfl
+      ext a; simp
+    rw [hfw, Fintype.prod_sum_type, ← prod_mul_distrib]
+    have hsplit : ∀ f : Loc → ℝ,
+        (∏ l : Loc, f l) = (∏ l ∈ F₁, f l) * ∏ l ∈ univ \ F₁, f l := by
+      intro f
+      rw [← prod_union disjoint_sdiff_self_right, union_sdiff_of_subset (subset_univ F₁)]
+    rw [hsplit]
+    congr 1
+    · refine prod_congr rfl fun l hl => ?_
+      simp only [inl_mem_disjSum, inr_mem_disjSum, hl, ↓reduceIte, mem_symmDiff, mem_inter,
+        true_and]
+      by_cases hB : l ∈ B <;> by_cases hG : l ∈ G <;> simp [hB, hG]
+    · refine prod_congr rfl fun l hl => ?_
+      have hnl : l ∉ F₁ := (mem_sdiff.mp hl).2
+      simp only [inl_mem_disjSum, inr_mem_disjSum, hnl, ↓reduceIte, mem_symmDiff, mem_inter,
+        false_and, false_or, not_false_eq_true, and_true]
+  rw [sum_congr rfl fun F₁ _ => hterm F₁, ← prod_add]
+  have hfwG : faultWeight (combineRateIndep B r) G =
+      ∏ l : Loc, if l ∈ G then combineRateIndep B r l else 1 - combineRateIndep B r l := by
+    rw [faultWeight, Finset.prod_ite, filter_mem_eq_inter, univ_inter]
+    congr 1
+    refine prod_congr ?_ fun _ _ => rfl
+    ext l; simp
+  rw [hfwG]
+  refine prod_congr rfl fun l _ => ?_
+  unfold combineRateIndep
+  by_cases hB : l ∈ B <;> by_cases hG : l ∈ G <;> simp only [hB, hG, ↓reduceIte, not_true_eq_false,
+    not_false_eq_true, and_true, and_false, or_false, or_true] <;> ring
+
+/-- **Exact local-stochastic rates for independent noise under a transversal CNOT** (DKLP §6.3):
+`combineRateIndep B r` (`2p(1 - p)` before the gate and `p` after it for uniform rate `p`). -/
+theorem isLocalStochastic_combine_faultWeight {r : Loc ⊕ Loc → ℝ}
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (B : Finset Loc) :
+    IsLocalStochastic (pushforward (combine B) (faultWeight r)) (combineRateIndep B r) := by
+  have heq : pushforward (combine B) (faultWeight r) = faultWeight (combineRateIndep B r) :=
+    funext (pushforward_combine_faultWeight B r)
+  rw [heq]
+  exact isLocalStochastic_faultWeight (combineRateIndep_nonneg hr0 hr1)
+    (combineRateIndep_le_one hr0 hr1)
+
 end TransversalCNOT
 
 namespace Toric.Spacetime
@@ -207,5 +336,48 @@ theorem prob_logicalFailure_le_combine_double
   unfold combineRate
   rcases l with l | l <;> simp only [Sum.elim_inl, Sum.elim_inr] at h1 h2 h0 ⊢ <;>
     split_ifs <;> linarith
+
+/-- **Exact DKLP §6.3 independent-noise rates `(2p(1 - p), 2q(1 - q))`**. If the two blocks suffer
+independent faults (`faultWeight r`) with data rates `≤ p ≤ 1/2` and readout rates `≤ q ≤ 1/2`,
+then the combined pattern of block 2 has exact independent Bernoulli law with rates at most
+`p' = 2p(1 - p)` on data links and `q' = 2q(1 - q)` on readout links (attained before the gate when
+both blocks have rate `p, q`, and `p ≤ 2p(1 - p), q ≤ 2q(1 - q)` after the gate); decoding block 2
+with costs matched to the odds of `(2p(1 - p), 2q(1 - q))` fails with probability at most
+`(6/5) T L² (10 √m) ^ L / (1 - 10 √m)`, `m = max(p' (1 - p'), q' (1 - q'))`. -/
+theorem prob_logicalFailure_le_combine_indep
+    {r : Location L T ⊕ Location L T → ℝ}
+    (hr0 : ∀ j, 0 ≤ r j) (B : Finset (Location L T)) {p q : ℝ}
+    (hp : p ≤ 1 / 2) (hq : q ≤ 1 / 2)
+    (hrate : ∀ l, r l ≤ Sum.elim (Sum.elim (fun _ => p) fun _ => q)
+      (Sum.elim (fun _ => p) fun _ => q) l)
+    (hL : 2 ≤ L) (cut : Site L) (h v : ℕ) {b : ℝ} (hb : 1 ≤ b)
+    (oh : (2 * p * (1 - p)) * b ^ (2 * h) = 1 - 2 * p * (1 - p))
+    (ov : (2 * q * (1 - q)) * b ^ (2 * v) = 1 - 2 * q * (1 - q))
+    (hr : 10 * Real.sqrt
+      (max ((2 * p * (1 - p)) * (1 - 2 * p * (1 - p)))
+           ((2 * q * (1 - q)) * (1 - 2 * q * (1 - q)))) < 1) :
+    ∑ G with logicalFailure cut h v G, pushforward (combine B) (faultWeight r) G ≤
+      6 / 5 * T * L ^ 2 *
+        (10 * Real.sqrt
+          (max ((2 * p * (1 - p)) * (1 - 2 * p * (1 - p)))
+               ((2 * q * (1 - q)) * (1 - 2 * q * (1 - q))))) ^ L /
+        (1 - 10 * Real.sqrt
+          (max ((2 * p * (1 - p)) * (1 - 2 * p * (1 - p)))
+               ((2 * q * (1 - q)) * (1 - 2 * q * (1 - q))))) := by
+  have hr1 : ∀ j, r j ≤ 1 := by
+    intro j
+    have hj := hrate j
+    rcases j with (l | l) | (l | l) <;> simp only [Sum.elim_inl, Sum.elim_inr] at hj <;> linarith
+  have hls : IsLocalStochastic (pushforward (combine B) (faultWeight r))
+      (Sum.elim (fun _ => 2 * p * (1 - p)) (fun _ => 2 * q * (1 - q))) :=
+    (isLocalStochastic_combine_faultWeight hr0 hr1 B).mono fun l => by
+      have h1 := hrate (Sum.inl l)
+      have h2 := hrate (Sum.inr l)
+      have h01 := hr0 (Sum.inl l)
+      have h02 := hr0 (Sum.inr l)
+      unfold combineRateIndep
+      rcases l with l | l <;> simp only [Sum.elim_inl, Sum.elim_inr] at h1 h2 ⊢ <;>
+        split_ifs <;> nlinarith
+  exact prob_logicalFailure_le_pathTail hls hL cut h v hb oh ov hr
 
 end Toric.Spacetime
