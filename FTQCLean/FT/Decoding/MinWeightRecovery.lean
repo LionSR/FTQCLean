@@ -208,8 +208,9 @@ structure ReadoutLaw (M : κ → Pauli V) (C : (κ → F2) → Symp V F2)
 variable {J : Type} [Fintype J] [DecidableEq J] [Fintype Lab] [Fintype N]
   {j₀ : J} {A : Loc → J → Lab → ℂ} {Δ D r : ℕ} {η p z : ℝ}
 
+omit [DecidableEq J] in
 theorem PauliResponse.readoutLaw (hx : PauliResponse S M C near x ψ)
-    (hC : IsMinWeight M C) (h : Hybrid j₀ x A) (ha : ∀ l, Small (A l) η)
+    (hC : IsMinWeight M C) (h : PairBound near (reported C) x A η)
     (hl : Layout (coCheck M) near Δ D r) (hr : Rates Δ (2 * D) r 2 η p z) :
     ReadoutLaw M C (readout x A) (p * z ^ 2) where
   nonneg := readout_nonneg _ _
@@ -222,7 +223,7 @@ theorem PauliResponse.readoutLaw (hx : PauliResponse S M C near x ψ)
       obtain ⟨e, rfl, _⟩ := hx u s hne'
       exact hne (hC.syn_eq e)
     exact hs (by simp [readout, out, hv])
-  stochastic := h.isLocalStochasticSet ha hl (hx.balanced hC) hr
+  stochastic := h.isLocalStochasticSet hl (hx.balanced hC) hr
 
 section Physical
 
@@ -395,12 +396,13 @@ theorem independent_recovery [Nonempty J] (hM : S.IsGeneratedBy M) (hC : IsMinWe
     simp only [A, out_vec, op_coef, productKraus]
   constructor
   · rw [← readout_eq_syndromeLaw ho]
-    exact hx.readoutLaw hC hh hA hl hr
+    exact hx.readoutLaw hC (hh.pairBound hA _ _) hl hr
   · intro d hd
     have hstate : corrected M C K φ = outState (ClusterChannels.vec M C φ) A := by
       simp only [corrected, outState, ho, productKraus]
     rw [hstate]
-    exact hh.traceDistance_le hA hl (hx.balanced hC) hr hφ1 (hx.restores hM hd hC)
+    exact (hh.pairBound hA _ _).traceDistance_le hl (hx.balanced hC) hr hφ1
+      (hx.restores hM hd hC)
 
 end Independent
 
