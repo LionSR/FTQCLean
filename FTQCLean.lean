@@ -932,6 +932,9 @@ import FTQCLean.FT.Erasure.Parallel
 import FTQCLean.Quantum.Channel.PatternTensor
 import FTQCLean.FT.Erasure.ParallelSeparation
 import FTQCLean.FT.Erasure.QuantumOptimum
+import FTQCLean.FT.Erasure.ComplementSymmetry
+import FTQCLean.Stabilizer.PairChecks
+import FTQCLean.FT.Erasure.HalfLoss
 import FTQCLean.FT.Erasure.LineSeparation
 import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
