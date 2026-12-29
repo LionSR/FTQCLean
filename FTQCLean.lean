@@ -1140,6 +1140,7 @@ import FTQCLean.Machine.RydbergPreparation
 import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Machine.RydbergBarrier
 import FTQCLean.Machine.RydbergSparseBarrier
+import FTQCLean.Machine.RydbergThermal
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
@@ -1372,6 +1373,7 @@ import FTQCLean.Stabilizer.Hilbert.ClusterPreparation
 import FTQCLean.Stabilizer.Hilbert.ClusterDistance
 import FTQCLean.Stabilizer.Hilbert.ThermalPreparation
 import FTQCLean.Stabilizer.Hilbert.ColdPreparation
+import FTQCLean.Stabilizer.Hilbert.ThermalRate
 import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
