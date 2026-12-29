@@ -41,7 +41,7 @@ theorem conjugate_syndromeProjector (M : B → Pauli ι) (s : B → F2) (E : Pau
       Submodule.projMatrix_mulVec_of_mem _ h, Matrix.mulVec_mulVec, ← map_mul,
       mul_inv_cancel, map_one, Matrix.one_mulVec]
 
-private theorem pair_zero_of_shift {M : B → Pauli ι} (h : ∀ j, (M j).IsHermitian)
+theorem pair_zero_of_shift {M : B → Pauli ι} (h : ∀ j, (M j).IsHermitian)
     (s : B → F2) {E : Pauli ι} (hne : syndrome M E ≠ 0) (R : Matrix (ι → F2) (ι → F2) ℂ) :
     hsPair (syndromeSpace M s).projMatrix
       (toMatrix E * (syndromeSpace M s).projMatrix * Rᴴ) = 0 := by
@@ -56,7 +56,7 @@ private theorem pair_zero_of_shift {M : B → Pauli ι} (h : ∀ j, (M j).IsHerm
   exact ClusterChannels.projMatrix_mulVec_eq_zero h hn
     (toMatrix_mulVec_mem_syndromeSpace E (Submodule.projMatrix_mulVec_mem _ _))
 
-private theorem supported_restriction (U : Finset ι) (v : Symp ι F2) :
+theorem supported_restriction (U : Finset ι) (v : Symp ι F2) :
     (toMatrix (herm (Symp.restrict (U : Set ι) v))).IsSupportedOn U := by
   apply (isSupportedOn_toMatrix _).mono
   rw [GenPauli.support_def, toSymp_herm]
@@ -65,7 +65,8 @@ private theorem supported_restriction (U : Finset ι) (v : Symp ι F2) :
 /-- Factor a Hermitian Pauli across any input partition. The global sign is carried
 by the second factor. -/
 theorem split_matrix (W : Finset ι) {E : Pauli ι} (he : (toMatrix E).IsHermitian) :
-    ∃ R S : Matrix (ι → F2) (ι → F2) ℂ, R.IsSupportedOn W ∧ S.IsSupportedOn Wᶜ ∧
+    let R := toMatrix (herm (Symp.restrict (W : Set ι) E.toSymp))
+    ∃ S : Matrix (ι → F2) (ι → F2) ℂ, R.IsSupportedOn W ∧ S.IsSupportedOn Wᶜ ∧
       R.IsHermitian ∧ R * R = 1 ∧ S.IsHermitian ∧ S * S = 1 ∧ toMatrix E = R * S := by
   let A := herm (Symp.restrict (W : Set ι) E.toSymp)
   let B := A * E
@@ -87,7 +88,7 @@ theorem split_matrix (W : Finset ι) {E : Pauli ι} (he : (toMatrix E).IsHermiti
       he.eq, (isHermitian_toMatrix_herm _).eq]
     rw [hab, Matrix.mul_assoc, ← hc, ← Matrix.mul_assoc, ha2,
       Matrix.one_mul]
-  exact ⟨_, _, ha, hb, isHermitian_toMatrix_herm _, ha2, hbH,
+  exact ⟨_, ha, hb, isHermitian_toMatrix_herm _, ha2, hbH,
     toMatrix_mul_self_of_isHermitian (isHermitian_toMatrix_iff.mp hbH), hab⟩
 
 end Pauli
@@ -134,7 +135,8 @@ theorem StabCode.IsGeneratedBy.splits_of_score {S : StabCode ι} {M : B → Paul
     rw [Matrix.IsHermitian, map_mul, conjTranspose_mul, (isHermitian_toMatrix_herm _).eq,
       (isHermitian_toMatrix_herm _).eq]
     exact hpq.symm
-  obtain ⟨R, T, hR, hT, hr, hr2, ht, ht2, heq⟩ := split_matrix W hE
+  let R := toMatrix (herm (Symp.restrict (W : Set ι) (P * Q).toSymp))
+  obtain ⟨T, hR, hT, hr, hr2, ht, ht2, heq⟩ := split_matrix W hE
   refine hscore.not_ge (hK.instrumentScore_le_half
     (isHermitian_toMatrix_herm _) (toMatrix_mul_self_of_isHermitian (isHermitian_herm _))
     (isHermitian_toMatrix_herm _) (toMatrix_mul_self_of_isHermitian (isHermitian_herm _))

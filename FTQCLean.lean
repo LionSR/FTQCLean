@@ -273,6 +273,8 @@ import FTQCLean.Codes.Quantum.ReedMullerHierarchy
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SyndromeLocality
+import FTQCLean.Codes.Quantum.CutSyndromeRank
+import FTQCLean.Codes.Quantum.SyndromeProjection
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
@@ -1158,6 +1160,7 @@ import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Quantum.Channel.InstrumentTest
+import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
