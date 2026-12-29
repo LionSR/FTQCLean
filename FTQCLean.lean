@@ -946,6 +946,7 @@ import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.OptimalDecoder
 import FTQCLean.FT.Erasure.StrongConverse
 import FTQCLean.FT.Erasure.Separation
+import FTQCLean.FT.Erasure.CommStrongConverse
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel

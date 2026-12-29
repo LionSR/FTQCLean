@@ -2344,7 +2344,7 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     superlogarithmic bounds.
   - *Correlated flagged erasure optimal decoder, local commutation recovery, and finite strong
     converse beating Delfosse–Zémor Theorem 3.8 (`FT/Erasure/OptimalDecoder.lean`, `Rate.lean`,
-    `StrongConverse.lean`, `Separation.lean`, `ProjectedLoss.lean`,
+    `StrongConverse.lean`, `Separation.lean`, `ProjectedLoss.lean`, `CommStrongConverse.lean`,
     `docs/research/erasure-loss-classes.md`).* `StabCode.exists_optimal_flagDecoder` and
     `GroupLoss.optimal_fidelity` prove the exact universal optimal entanglement fidelity
     `E[2^(-g(A))]` via scaled transpose recovery for any encoder (Mao–Fang, arXiv:2611.24054,
@@ -2357,10 +2357,22 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `rateCeiling < 0.4951 < 0.5021 < R_DZ` and `F_e ≤ exp(-n / 125000)` for every stabilizer code of
     rate `≥ 1/2`, while `GroupLoss.rateCeiling_lt_delfosseZemor_of_le_mul`,
     `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor`, and
-    `GroupLoss.fidelity_le_exp_at_delfosseZemor` prove strict separation and exponential fidelity
-    decay at `R = R_DZ(p, w)` across the entire infinite regime `B γ ≤ w p` (`0 < p < 1/2`,
-    including all i.i.d. `w ≥ 3`, `p ∈ [1/w, 1/2)`). Not proved: matching code constructions,
-    efficient decoder implementation, or unheralded/circuit-level faults.
+    `GroupLoss.fidelity_le_exp_at_delfosseZemor` prove strict separation across `B γ ≤ w p`.
+    Lifting singleton loss-class nullity directly onto `commCode` (`GroupLoss.meanPart_commCode_ge_checkFloor`,
+    `FT/Erasure/CommStrongConverse.lean`), `GroupLoss.commCeiling_lt_delfosseZemor`,
+    `GroupLoss.commCeiling_two`, `GroupLoss.fidelity_le_exp_at_delfosseZemor_all`, and
+    `GroupLoss.entFidelity_iid_le_exp_at_delfosseZemor_all` strictly beat `R_DZ(p, w)` and prove
+    exponential fidelity decay at `R = R_DZ(p, w)` for **every** `w ≥ 2`, `B ≥ 1`, and `0 < p < 1/2`
+    (with no `w p ≥ 1` or distance hypothesis); `GroupLoss.weightSix_comm_separation`,
+    `GroupLoss.entFidelity_iid_weightSix_comm`, and `GroupLoss.entFidelity_iid_weightSix_comm_distTwo`
+    push `w = 6, p = 1/5` below `0.4834` with `F_e ≤ exp(-n / 47000)` unconditionally and
+    `exp(-n / 12000)` at `d ≥ 2`, while `GroupLoss.weightFour_tenth_separation`,
+    `GroupLoss.entFidelity_iid_weightFour_tenth`, `GroupLoss.entFidelity_iid_weightFour_tenth_distTwo`,
+    and `GroupLoss.entFidelity_iid_weightFour_tenth_rate45` drop `w = 4, p = 1/10` from
+    `R_DZ > 0.5201` to `commCeiling < 0.453` (`exp(-n / 11000)` / `exp(-n / 2710)` at rate `1/2`)
+    and `commRateCeiling < 0.4203` (`exp(-n / 78000)` even at rate `9/20 = 0.45`). Not proved:
+    matching code constructions, efficient decoder implementation, or unheralded/circuit-level
+    faults.
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
     converses, quadratic/linear distance exponents, and sharp `Θ(d²/N)` vacuum-loss matching
     (`Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
