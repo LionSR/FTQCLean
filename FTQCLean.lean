@@ -902,6 +902,7 @@ import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.HamiltonianForm
 import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.TriggerClusters
 import FTQCLean.FT.Noise.Thinning
 import FTQCLean.FT.Noise.InformationSet
 import FTQCLean.FT.Noise.SharedEvents
@@ -976,6 +977,7 @@ import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
 import FTQCLean.FT.Erasure.LineUpper
+import FTQCLean.FT.Erasure.LineCritical
 import FTQCLean.FT.Erasure.LineLayers
 import FTQCLean.FT.Erasure.LineExponent
 import FTQCLean.FT.Erasure.LineDeviation
