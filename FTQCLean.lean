@@ -1476,6 +1476,7 @@ import FTQCLean.Stabilizer.Hilbert.SyndromeCollision
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding
+import FTQCLean.Stabilizer.PauliRecovery
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
 import FTQCLean.Stabilizer.PermLift

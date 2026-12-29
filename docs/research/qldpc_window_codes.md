@@ -116,6 +116,10 @@ correct. In particular every phase decoder succeeds with probability
 at most $2^{-k}$, with equality for every consistent correction using
 a full syndrome (`success_le` and `success`).
 
+For the corresponding phase channel, the
+[Pauli recovery comparison](qldpc_pauli_recovery.md) also relates
+this success probability to unrestricted quantum recovery.
+
 The masks and path produce deliberately correlated faults. There is
 no claim of independent noise or of a specific device realizing the law.
 
