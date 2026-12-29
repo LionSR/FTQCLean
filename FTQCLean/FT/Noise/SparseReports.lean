@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.SharpCount
-import FTQCLean.ForMathlib.Coding.Hamming
+import FTQCLean.ForMathlib.Coding.SupportBall
 import Mathlib.Data.Nat.Log
 
 /-!
@@ -46,18 +46,7 @@ omit [DecidableEq X] in
 theorem card_masks (X : Type*) [Fintype X] (t : ℕ) :
     (univ.filter fun S : Finset X => S.card ≤ t).card =
       hammingBallCard 2 (Fintype.card X) t := by
-  classical
-  rw [hammingBallCard, card_eq_sum_card_fiberwise (f := Finset.card)
-    (t := range (t + 1)) (fun S hS => mem_range.mpr (Nat.lt_succ_of_le (mem_filter.mp hS).2))]
-  refine sum_congr rfl fun i hi => ?_
-  have he : ((univ.filter fun S : Finset X => S.card ≤ t).filter fun S => S.card = i) =
-      univ.powersetCard i := by
-    ext S
-    simp [mem_powersetCard]
-    have := mem_range.mp hi
-    omega
-  rw [he, card_powersetCard, card_univ]
-  simp
+  simpa using card_supportBall (univ : Finset X) t
 
 omit [Fintype X] [DecidableEq X] in
 theorem Code.capacity (C : Code X b) (A : Finset (Finset X))

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MemoryLayer
-import FTQCLean.Stabilizer.HashingBound
+import FTQCLean.Stabilizer.SupportVolume
 
 /-!
 # A full Pauli layer on sites free of stabilizers
@@ -24,21 +24,6 @@ namespace StabCode
 variable {ι κ J B : Type*} [Fintype ι] [DecidableEq ι] [Fintype J] [DecidableEq J]
   [DecidableEq B] {S : StabCode ι} {M : κ → Pauli ι} {p ε : ℝ}
   {block : J → B} {t : ℕ}
-
-/-- There are three choices of Pauli class per nonidentity site. -/
-theorem card_support_eq (I : Finset ι) :
-    #{v : Symp ι F2 | v.support = I} = 3 ^ I.card := by
-  classical
-  let e := Equiv.subtypeEquiv (sympEquivPi (ι := ι)) (p := fun v => v.support = I)
-    (q := fun y => univ.filter (fun i => (0 : ι → F2 × F2) i ≠ y i) = I) (by
-      intro v
-      suffices v.support = univ.filter (fun i => (0 : ι → F2 × F2) i ≠ sympEquivPi v i) by
-        rw [this]
-      ext i
-      simp [Symp.mem_support,Prod.ext_iff,ne_comm]
-      tauto)
-  rw [← Fintype.card_subtype,Fintype.card_congr e,Fintype.card_subtype,card_filter_ne_eq
-    (0 : ι → F2 × F2),Fintype.card_prod,ZMod.card]
 
 namespace Memory
 

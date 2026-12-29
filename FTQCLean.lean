@@ -1453,6 +1453,7 @@ import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.BallGrowth
 import FTQCLean.ForMathlib.Coding.WeightedBall
+import FTQCLean.ForMathlib.Coding.SupportBall
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
 import FTQCLean.ForMathlib.Coding.TransitionFilter
@@ -1955,6 +1956,11 @@ import FTQCLean.Stabilizer.DistanceFiveSpace
 import FTQCLean.Stabilizer.PriorityRegion
 import FTQCLean.Stabilizer.PriorityOverlay
 import FTQCLean.Stabilizer.PriorityGrid
+import FTQCLean.Stabilizer.SupportVolume
+import FTQCLean.Stabilizer.IncidencePacking
+import FTQCLean.Stabilizer.BallIncidence
+import FTQCLean.Stabilizer.LayerRank
+import FTQCLean.Stabilizer.LayerPacking
 import FTQCLean.Stabilizer.SilentPairs
 import FTQCLean.Stabilizer.CollisionTriangles
 import FTQCLean.Stabilizer.SilentBound
@@ -2254,6 +2260,7 @@ import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Stabilizer.ClusterScore
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.CommutingPacking
+import FTQCLean.Symplectic.SupportSeparation
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.EmbedSites
 import FTQCLean.Symplectic.Puncture
