@@ -972,6 +972,7 @@ import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
 import FTQCLean.FT.Erasure.LineUpper
 import FTQCLean.FT.Erasure.LineLayers
+import FTQCLean.FT.Erasure.LineExponent
 import FTQCLean.FT.Erasure.LineScaling
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity

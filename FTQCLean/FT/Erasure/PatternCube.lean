@@ -187,6 +187,14 @@ private theorem pointwise_le_one (hU : U.IsTP) (hD : D.IsTP) (E : Finset ι) :
   rw [hm]
   exact entFidelity_map_le_one ((decoder_tp E hD).comp ((KrausFamily.isTP_traceOut E).comp hU))
 
+/-- The fidelity cap for an arbitrary normalized erasure law. -/
+theorem fidelity_le_one {Ω : Type} [Fintype Ω] (loss : Ω → Finset ι) {w : Ω → ℝ}
+    (hw : ∀ x, 0 ≤ w x) (hm : ∑ x, w x = 1) (hU : U.IsTP) (hD : D.IsTP) :
+    fidelity loss w U D ≤ 1 := by
+  rw [fidelity_eq loss hw]
+  exact (sum_le_sum fun x _ => mul_le_of_le_one_right (hw x)
+    (pointwise_le_one hU hD (loss x))).trans_eq hm
+
 /-- **Linear cost in the number of agreements.** If all near-antipodal
 pairs have at most C common survivors, a slack of 3t sites covers the
 entire signed weight. Applying the fidelity cap first allows an arbitrary
