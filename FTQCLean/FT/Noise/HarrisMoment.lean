@@ -30,6 +30,30 @@ private theorem modular (p : β → ℝ) (A C : Finset β) :
   rw [compl_inter, compl_union, mul_mul_mul_comm, mul_mul_mul_comm (∏ j ∈ A ∩ C, p j),
     mul_comm (∏ j ∈ A ∩ C, p j), prod_union_inter, prod_union_inter]
 
+/-- Under product flags, two increasing events are positively correlated. -/
+theorem prob_inter_ge (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1)
+    (P Q : Finset β → Prop) [DecidablePred P] [DecidablePred Q]
+    (hP : Monotone P) (hQ : Monotone Q) :
+    (∑ A with P A, faultWeight p A) * (∑ A with Q A, faultWeight p A) ≤
+      ∑ A with P A ∧ Q A, faultWeight p A := by
+  let F (A : Finset β) := if P A then (1 : ℝ) else 0
+  let G (A : Finset β) := if Q A then (1 : ℝ) else 0
+  have hm (R : Finset β → Prop) [DecidablePred R] (hR : Monotone R) :
+      Monotone fun A => if R A then (1 : ℝ) else 0 := by
+    intro A C h
+    by_cases ha : R A
+    · simp [ha, hR h ha]
+    simp [ha]
+    split <;> norm_num
+  have h := fkg F G (faultWeight p) (faultWeight_nonneg hp hp')
+    (fun _ => by unfold F; split <;> norm_num) (fun _ => by unfold G; split <;> norm_num)
+    (hm P hP) (hm Q hQ) (fun A C => (modular p A C).le)
+  have he (A) : F A * G A = if P A ∧ Q A then (1 : ℝ) else 0 := by
+    by_cases ha : P A <;> simp [ha, F, G]
+  simp only [he, sum_faultWeight, one_mul, F, G, mul_ite, mul_one, mul_zero,
+    ← sum_filter] at h
+  exact h
+
 /-- Harris's inequality for exponentials of two increasing observables,
 including negative parameters. -/
 theorem exp_assoc_le (hp : ∀ j, 0 ≤ p j) (hp' : ∀ j, p j ≤ 1)

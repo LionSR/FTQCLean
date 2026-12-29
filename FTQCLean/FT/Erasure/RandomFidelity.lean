@@ -74,17 +74,17 @@ private theorem dyadic_le (x : ℝ) (g : ℕ) :
 variable {ι Ω : Type*} [Fintype ι] [Fintype Ω] (loss : Ω → Finset ι)
 
 open StabCode in
-/-- A single code realizes the interpolated first-moment bound, with
+/-- A single refinement realizes the interpolated first-moment bound, with
 arbitrary nonnegative weights on erasure patterns. -/
-theorem exists_inverseClasses_ge {k : ℕ} (hk : k ≤ Fintype.card ι)
+theorem exists_refinement_inverseClasses_ge (T : StabCode ι) {k : ℕ} (hk : k ≤ T.numLogical)
     {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a) :
-    ∃ S : StabCode ι, S.numLogical = k ∧
-      ∑ a, w a * dyadicFidelity (erasureMoment (Fintype.card ι) k (loss a).card) ≤
+    ∃ S : StabCode ι, T ≤ S ∧ S.numLogical = k ∧
+      ∑ a, w a * dyadicFidelity (T.restrictionMoment k (loss a)) ≤
         inverseClasses loss S w := by
-  let x (a : Ω) := erasureMoment (Fintype.card ι) k (loss a).card
+  let x (a : Ω) := T.restrictionMoment k (loss a)
   have hu (a) : 0 ≤ w a * slope (x a) := mul_nonneg (hw _) (slope_nonneg _)
-  obtain ⟨S, hkS, hs⟩ := exists_logical_moment_le hk loss hu
-  refine ⟨S, hkS, ?_⟩
+  obtain ⟨S, hT, hkS, hs⟩ := T.exists_restriction_moment_le hk loss hu
+  refine ⟨S, hT, hkS, ?_⟩
   have hb : (∑ a, w a * dyadicFidelity (x a)) + ∑ a, w a * slope (x a) * x a ≤
       inverseClasses loss S w +
         ∑ a, w a * slope (x a) * ((2 : ℝ) ^ S.logicalCount (loss a) - 1) := by
@@ -96,35 +96,78 @@ theorem exists_inverseClasses_ge {k : ℕ} (hk : k ≤ Fintype.card ι)
   exact le_of_add_le_add_right (hb.trans (add_le_add (le_refl _) hs))
 
 open StabCode in
+/-- A single code realizes the interpolated first-moment bound, with
+arbitrary nonnegative weights on erasure patterns. -/
+theorem exists_inverseClasses_ge {k : ℕ} (hk : k ≤ Fintype.card ι)
+    {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a) :
+    ∃ S : StabCode ι, S.numLogical = k ∧
+      ∑ a, w a * dyadicFidelity (erasureMoment (Fintype.card ι) k (loss a).card) ≤
+        inverseClasses loss S w := by
+  obtain ⟨S, _, hkS, hs⟩ := exists_refinement_inverseClasses_ge loss (⊥ : StabCode ι)
+    (k := k) (by simpa [numLogical]) hw
+  exact ⟨S, hkS, by simpa only [restrictionMoment_bot] using hs⟩
+
+private theorem error_le_exp_aux {x y t : ℝ} (hx : 0 ≤ x)
+    (h : x ≤ exp (log 2 * y)) (ht : 0 ≤ t) (ht' : t ≤ log 2) :
+    1 - dyadicFidelity x ≤ exp (t * y) := by
+  refine (sub_le_sub_left (inv_le_dyadicFidelity hx) 1).trans ?_
+  rcases le_total y 0 with hy | hy
+  · have he : 1 - (1 + x)⁻¹ ≤ x := by
+      rw [sub_le_comm, inv_eq_one_div, le_div_iff₀ (by positivity : 0 < 1 + x)]
+      nlinarith [sq_nonneg x]
+    exact he.trans (h.trans (exp_le_exp.2 (mul_le_mul_of_nonpos_right ht' hy)))
+  exact le_trans (sub_le_self _ (by positivity))
+    (one_le_exp_iff.2 (mul_nonneg ht hy))
+
+open StabCode in
+/-- Exponential estimate in terms of the initial logical dimension
+on the erased region. -/
+theorem refinement_error_le_exp (S : StabCode ι) {k : ℕ} (hk : k ≤ S.numLogical)
+    (E : Finset ι) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ log 2) :
+    1 - dyadicFidelity (S.restrictionMoment k E) ≤
+      exp (t * (S.logicalCount E + k - (S.numLogical : ℝ))) := by
+  refine error_le_exp_aux (S.restrictionMoment_nonneg _ _) ?_ ht ht'
+  rw [mul_sub, mul_add, exp_sub, exp_add, mul_comm _ (S.logicalCount E : ℝ),
+    mul_comm _ (k : ℝ), mul_comm _ (S.numLogical : ℝ), exp_natCast_mul, exp_natCast_mul,
+    exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2), mul_div_assoc]
+  exact mul_le_mul (sub_le_self _ zero_le_one) (logicalFraction_le hk)
+    (logicalFraction_nonneg _ _) (by positivity)
+
+open StabCode in
 /-- Smooth exponential upper bound on the error term. The same code can
 use any t between zero and log 2. -/
 theorem error_le_exp {n k : ℕ} (hk : k ≤ n) (e : ℕ) {t : ℝ}
     (ht : 0 ≤ t) (ht' : t ≤ log 2) :
     1 - dyadicFidelity (erasureMoment n k e) ≤ exp (t * (2 * e + k - n)) := by
-  let x := erasureMoment n k e
-  have hx : 0 ≤ x := erasureMoment_nonneg n k e
-  refine (sub_le_sub_left (inv_le_dyadicFidelity hx) 1).trans ?_
-  by_cases h : 2 * (e : ℝ) + k - n ≤ 0
-  · have he : 1 - (1 + x)⁻¹ ≤ x := by
-      rw [sub_le_comm, inv_eq_one_div, le_div_iff₀ (by positivity : 0 < 1 + x)]
-      nlinarith [sq_nonneg x]
-    apply he.trans
-    refine (erasureMoment_le hk e).trans ?_
-    have ha : exp (log 2 * (2 * e + k - n)) = 4 ^ e * 2 ^ k / 2 ^ n := by
-      have he' : exp (log 2 * 2) = 4 := by
-        rw [mul_two, exp_add, exp_log (by norm_num : (0 : ℝ) < 2)]
-        norm_num
-      rw [mul_sub, mul_add, exp_sub, exp_add, ← mul_assoc, mul_comm _ (e : ℝ),
-        mul_comm _ (k : ℝ), mul_comm _ (n : ℝ), exp_natCast_mul, exp_natCast_mul,
-        exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2), he']
-    rw [← ha]
-    exact exp_le_exp.2 (mul_le_mul_of_nonpos_right ht' h)
-  exact le_trans (sub_le_self _ (by positivity))
-    (one_le_exp_iff.2 (mul_nonneg ht (lt_of_not_ge h).le))
+  refine error_le_exp_aux (erasureMoment_nonneg _ _ _) ?_ ht ht'
+  have he : exp (log 2 * 2) = 4 := by
+    rw [mul_two, exp_add, exp_log (by norm_num : (0 : ℝ) < 2)]
+    norm_num
+  rw [mul_sub, mul_add, exp_sub, exp_add, ← mul_assoc, mul_comm _ (e : ℝ),
+    mul_comm _ (k : ℝ), mul_comm _ (n : ℝ), exp_natCast_mul, exp_natCast_mul,
+    exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2), he]
+  exact erasureMoment_le hk e
 
 section Coding
 
 variable {ι Ω : Type} [Fintype ι] [DecidableEq ι] [Fintype Ω] (loss : Ω → Finset ι)
+
+open StabCode in
+/-- **Finite erasure coding theorem with a prescribed initial stabilizer.**
+The code can be chosen to be a
+stabilizer isometry, with a decoder using only the physical flags. -/
+theorem exists_refinement_fidelity_ge (T : StabCode ι) {k : ℕ} (hk : k ≤ T.numLogical)
+    {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a) :
+    ∃ (S : StabCode ι) (_ : T ≤ S) (_ : S.numLogical = k)
+      (U : Encoder S.codeSpace (Fin (2 ^ k))) (D : KrausFamily (ι → Option F2) (Fin (2 ^ k))),
+      D.IsTP ∧ ∑ a, w a * dyadicFidelity (T.restrictionMoment k (loss a)) ≤
+        fidelity loss w (KrausFamily.single U.toMatrix) D := by
+  obtain ⟨S, hT, hkS, hs⟩ := exists_refinement_inverseClasses_ge loss T hk hw
+  have hM : Module.finrank ℂ S.codeSpace = 2 ^ k := by rw [S.finrank_codeSpace, hkS]
+  obtain ⟨U⟩ := QCode.nonempty_encoder S.codeSpace
+  rw [hM] at U
+  obtain ⟨D, hd, hf⟩ := (optimal_fidelity loss hw U).1
+  exact ⟨S, hT, hkS, U, D, hd, hf.symm ▸ hs⟩
 
 open StabCode in
 /-- **Finite erasure coding theorem.** The code can be chosen to be a
@@ -135,12 +178,9 @@ theorem exists_fidelity_ge {k : ℕ} (hk : k ≤ Fintype.card ι)
       (U : Encoder S.codeSpace (Fin (2 ^ k))) (D : KrausFamily (ι → Option F2) (Fin (2 ^ k))),
       D.IsTP ∧ ∑ a, w a * dyadicFidelity (erasureMoment (Fintype.card ι) k (loss a).card) ≤
         fidelity loss w (KrausFamily.single U.toMatrix) D := by
-  obtain ⟨S, hkS, hs⟩ := exists_inverseClasses_ge loss hk hw
-  have hM : Module.finrank ℂ S.codeSpace = 2 ^ k := by rw [S.finrank_codeSpace, hkS]
-  obtain ⟨U⟩ := QCode.nonempty_encoder S.codeSpace
-  rw [hM] at U
-  obtain ⟨D, hd, hf⟩ := (optimal_fidelity loss hw U).1
-  exact ⟨S, hkS, U, D, hd, hf.symm ▸ hs⟩
+  obtain ⟨S, _, hkS, U, D, hd, hf⟩ := exists_refinement_fidelity_ge loss (⊥ : StabCode ι)
+    (k := k) (by simpa [numLogical]) hw
+  exact ⟨S, hkS, U, D, hd, by simpa only [restrictionMoment_bot] using hf⟩
 
 end Coding
 

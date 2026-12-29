@@ -109,36 +109,51 @@ theorem fraction_le_half {n : ℕ} (Q : ErasurePairing (loss n) (w n))
   exact (sum_le_sum (s := univ) fun i _ => Q.siteRate_le_half hs i).trans_eq (by
     rw [sum_const, nsmul_eq_mul, card_univ, Fintype.card_fin, mul_comm])
 
-/-- **Operational converse.** A disjoint self-coupling at every
-sufficiently large n bounds even unrestricted quantum encoders. -/
+/-- As a code is required at every sufficiently large block length,
+the dual bound need only hold on an unbounded subsequence. -/
+theorem Achievable.le_of_frequent_commonBound (h : Achievable loss w R) (hw : ∀ n a, 0 ≤ w n a)
+    (hs : ∀ n, ∑ a, w n a = 1) (hr : 0 ≤ ρ)
+    (hq : ∃ᶠ n : ℕ in atTop, CommonBound (loss n) (w n) (ρ * n)) : R ≤ ρ := by
+  have hlog : 0 < log 2 := log_pos (by norm_num)
+  suffices R ≤ ρ * log 2 / log 2 by rwa [mul_div_cancel_right₀ _ hlog.ne'] at this
+  refine Capacity.le_div_log_two_of_frequent_code_bound (mul_nonneg hr hlog.le) fun ε hε => ?_
+  refine (hq.and_eventually (h ε hε)).mono ?_
+  rintro n ⟨hq', M, hM, hrate, enc, dec, he, hd, hf⟩
+  let : NeZero M := ⟨hM.ne'⟩
+  refine ⟨M, hrate, _, hf, fun _ => ?_⟩
+  have ht := hq'.log_le (hw n) (hs n) he hd
+  rw [ZMod.card, Nat.cast_ofNat, mul_comm ρ, mul_assoc] at ht
+  exact ht
+
+/-- **Operational converse.** A dual bound on common survivors at
+every sufficiently large n bounds unrestricted quantum encoders. -/
+theorem Achievable.le_of_commonBound (h : Achievable loss w R) (hw : ∀ n a, 0 ≤ w n a)
+    (hs : ∀ n, ∑ a, w n a = 1) {b : ℕ → ℝ}
+    (hq : ∀ᶠ n : ℕ in atTop, CommonBound (loss n) (w n) (b n))
+    (hρ : Tendsto (fun n => b n / n) atTop (𝓝 ρ)) : R ≤ ρ := by
+  have hr : 0 ≤ ρ := ge_of_tendsto hρ
+    (hq.mono fun n hq' => div_nonneg hq'.nonneg (Nat.cast_nonneg _))
+  by_contra! hc
+  let r := (R + ρ) / 2
+  have hr₀ : 0 ≤ r := by unfold r; linarith
+  have hlim : ∀ᶠ n : ℕ in atTop, b n / n < r :=
+    hρ.eventually (gt_mem_nhds (by unfold r; linarith))
+  suffices R ≤ r by unfold r at this; linarith
+  refine h.le_of_frequent_commonBound hw hs hr₀ (Eventually.frequently ?_)
+  filter_upwards [hq, hlim, eventually_gt_atTop 0] with n hq' hfrac hpos
+  exact hq'.mono ((div_lt_iff₀ (by positivity)).1 hfrac).le
+
+/-- In particular a disjoint self-coupling gives the mean-loss bound. -/
 theorem Achievable.le_of_pairing (h : Achievable loss w R) (hw : ∀ n a, 0 ≤ w n a)
     (hs : ∀ n, ∑ a, w n a = 1)
     (hq : ∀ᶠ n : ℕ in atTop, Nonempty (ErasurePairing (loss n) (w n)))
     (hρ : Tendsto (fraction loss w) atTop (𝓝 ρ)) : R ≤ 1 - 2 * ρ := by
-  have hr : ρ ≤ 1 / 2 := le_of_tendsto hρ (hq.mono fun n ⟨Q⟩ => fraction_le_half Q (hs n))
-  by_contra! hc
-  let r := (R + (1 - 2 * ρ)) / 2
-  have hr₀ : 0 ≤ r := by unfold r; linarith
-  have hlog : 0 < log 2 := log_pos (by norm_num)
-  have hlim : ∀ᶠ n : ℕ in atTop, (1 - r) / 2 < fraction loss w n :=
-    hρ.eventually (lt_mem_nhds (by unfold r; linarith))
-  suffices R ≤ r * log 2 / log 2 by
-    rw [mul_div_cancel_right₀ _ hlog.ne'] at this
-    unfold r at this
-    linarith
-  refine Capacity.le_div_log_two_of_code_bound (mul_nonneg hr₀ hlog.le) fun ε hε => ?_
-  apply eventually_atTop.1
-  filter_upwards [h ε hε, hq, hlim, eventually_gt_atTop 0] with n hn hq' hfrac hpos
-  obtain ⟨M, hM, hrate, enc, dec, he, hd, hf⟩ := hn
-  obtain ⟨Q⟩ := hq'
-  let : NeZero M := ⟨hM.ne'⟩
-  refine ⟨M, hrate, _, hf, fun _ => ?_⟩
-  have ht := log_le Q (hw n) (hs n) he hd
-  rw [ZMod.card, Nat.cast_ofNat] at ht
-  rw [fraction, lt_div_iff₀ (by positivity)] at hfrac
-  refine ht.trans (add_le_add_left ?_ _)
-  rw [← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (by linarith) hlog.le
+  refine h.le_of_commonBound hw hs
+    (b := fun n => (n : ℝ) - 2 * ∑ a, w n a * (loss n a).card)
+    (hq.mono fun n ⟨Q⟩ => by simpa only [Fintype.card_fin] using Q.commonBound (hs n)) ?_
+  refine (tendsto_const_nhds.sub (hρ.const_mul 2)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [fraction, sub_div, div_self (by positivity : (n : ℝ) ≠ 0), mul_div_assoc]
 
 end Sequence
 
