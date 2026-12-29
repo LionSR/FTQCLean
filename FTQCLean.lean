@@ -1391,6 +1391,9 @@ import FTQCLean.Machine.Transport.Latency
 import FTQCLean.Machine.Transport.InstrumentMixture
 import FTQCLean.Machine.Transport.MeanJoint
 import FTQCLean.Machine.Transport.MeanReadout
+import FTQCLean.Machine.Transport.ProtocolCost
+import FTQCLean.Machine.Transport.Attempt
+import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse

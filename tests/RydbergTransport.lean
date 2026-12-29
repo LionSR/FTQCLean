@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
+import FTQCLean.Machine.Transport.Attempt
+import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
@@ -487,6 +489,34 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
   simpa only [Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
     show (8 : ℝ) * ((max 1 3 : ℕ) : ℝ) = 24 by norm_num,
     show ((2 * 2 - 2 : ℕ) : ℝ) = 2 by norm_num] using h
+
+-- Observe the costs on the sixteen basis inputs, including failed
+-- attempts. The success score still refers to the Bell experiment.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    let κ := SiteLaw.movingOnly A hτ
+    let T := extraction M f s F
+    let X := initAncilla g a
+    let avg := fun C : Op A → ℕ =>
+      (∑ x : A → F2, observed.expected κ (Matrix.single (fill g a x) () 1)
+        (fun σ => ((σ.map C).sum : ℝ))) / 16
+    attemptDemand 2 3 (observed.score κ f T X) ≤
+      meanDemand params (coherentLength 1 2 1 T₂) 1 3 4 2 (2 * avg czCount) (avg pulsing) := by
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
+    (Finset.card_le_univ _).trans (by decide)
+  have h := observed.extraction_counts hτ (SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
+    (by decide) hM g a f s F
+  have hcard : Fintype.card (A → F2) = 16 := by
+    rw [Fintype.card_fun]
+    decide +kernel
+  simpa only [Protocol.expected_basis, hcard, Nat.cast_ofNat,
+    Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
+    show max 1 3 = (3 : ℕ) by decide, show 2 * 2 - 2 = (2 : ℕ) by decide] using h
 
 -- One data error and one wrong check can pass a joint test that
 -- neither mechanism can pass alone. The first Z check is repeated.

@@ -119,6 +119,34 @@ inequality admits a conditional Jensen argument. For sparse motion,
 `Protocol.transport` keeps the realized geometric mean of total link
 length and accumulated parallel span inside the expectation.
 
+## Costs measured over all attempts
+
+Write $\mathbb E$ for the usual Born expectation, including rejected
+runs, and $a_j(p)=p(k+8j\log_2 p)$, with $a_j(0)=0$.
+Under the respective hypotheses of the two finite laws,
+[`Protocol.extraction_counts` and `Protocol.extraction_time`](../../FTQCLean/Machine/Transport/Attempt.lean)
+give
+
+$$
+a_h(p)\le \min\left\{\frac{4rJ\,\mathbb E B}{\ell},
+\sqrt{576 Q^2\,\mathbb E B\,\mathbb E L\,s_*}\right\},\qquad
+\tau\,a_w(p)\le k\,\mathbb E t.
+$$
+
+Indeed, $p\,\overline C\le\mathbb E C$ for each nonnegative cost,
+and the minimum is homogeneous of degree one in the two counts.
+When $p$ is bounded below by a positive constant, the same asymptotic
+penalties hold per attempt.
+
+**How to measure the costs.** The identity
+[`Protocol.expected_basis`](../../FTQCLean/Machine/Transport/BasisCost.lean)
+allows each expectation on the right to be measured by drawing a
+uniform data bit string, preparing its computational basis state
+with the same ancillas and running the same controller. This holds for
+every real function of the command log. It follows by summing squared
+column norms separately at each leaf. It does not estimate $p$, which
+still requires a test of quantum coherence.
+
 ## Why an adaptive choice of carriers does not avoid the price
 
 1. **From the test to cuts.** Each column of the initial Bell amplitude
@@ -208,7 +236,7 @@ impossibility of fault-tolerant computation.
 Run from the repository root with the pinned Lean toolchain.
 
 ```sh
-tools/lake.sh build FTQCLean.Machine.Transport.MeanReadout FTQCLean.Machine.Transport.JointRecovery
+tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost FTQCLean.Machine.Transport.JointRecovery
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py
