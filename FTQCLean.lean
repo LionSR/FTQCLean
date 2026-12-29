@@ -81,6 +81,7 @@ import FTQCLean.Classical.ExpanderCodes
 import FTQCLean.Classical.TannerCodes
 import FTQCLean.Classical.ABNNR
 import FTQCLean.Classical.ProductCodes
+import FTQCLean.Classical.SystematicProduct
 import FTQCLean.Classical.ZemorDecoder
 import FTQCLean.Classical.BipartiteTanner
 import FTQCLean.Classical.MacWilliams
@@ -1838,8 +1839,10 @@ import FTQCLean.Stabilizer.QuantumTannerMismatch
 import FTQCLean.Stabilizer.QuantumTannerTypes
 import FTQCLean.Stabilizer.QuantumTannerDecomp
 import FTQCLean.Stabilizer.QuantumTannerStall
+import FTQCLean.Stabilizer.QuantumTannerWeighted
 import FTQCLean.Stabilizer.QuantumTannerStallNoisy
 import FTQCLean.Stabilizer.QuantumTannerDecoder
+import FTQCLean.Stabilizer.QuantumTannerRatioDistance
 import FTQCLean.Stabilizer.QuantumTannerDecoderTime
 import FTQCLean.Stabilizer.QuantumTannerDecoderRadius
 import FTQCLean.Stabilizer.QuantumTannerDecoderRegime
@@ -4052,6 +4055,7 @@ import FTQCLean.Classical.CharacterSum
 import FTQCLean.Classical.Visibility
 import FTQCLean.Classical.LDPC.FlipDecoderTime
 import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
+import FTQCLean.ForMathlib.GroupTheory.CayleyBilinear
 import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
 import FTQCLean.ForMathlib.GroupTheory.SLThreeFamily
 import FTQCLean.ForMathlib.GroupTheory.FinitePlaneEnergy

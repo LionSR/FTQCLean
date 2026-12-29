@@ -53,6 +53,90 @@ variable (L L' : Sq A B → G) (P : LinearCode F2 (A × B))
 def placeAt (t : Bool × G) : (A × B → F2) →ₗ[F2] (Sq A B → F2) :=
   bif t.1 then place L' t.2 else place L t.2
 
+section WithBasis
+
+variable (bas : Module.Basis (Fin (Module.finrank F2 P)) F2 P)
+
+/-- **The check matrix** of the vertex types `L`, `L'` with local code `P`: row `(t, i)` is the
+`i`-th basis vector of `P` placed at the vertex `t`. -/
+noncomputable def chkMatWith :
+    Matrix ((Bool × G) × Fin (Module.finrank F2 P)) (Sq A B) F2 :=
+  fun r => placeAt L L' r.1 (bas r.2 : A × B → F2)
+
+omit [Group G] [Fintype G] in
+theorem chkMatWith_row (r : (Bool × G) × Fin (Module.finrank F2 P)) :
+    (chkMatWith L L' P bas).row r =
+      placeAt L L' r.1 (bas r.2 : A × B → F2) :=
+  rfl
+
+omit [Group G] in
+/-- The rows of the check matrix generate the range of the check map. -/
+theorem ofGenerator_chkMatWith :
+    LinearCode.ofGenerator (chkMatWith L L' P bas) = LinearMap.range (checkMap L L' P) := by
+  apply le_antisymm
+  · rw [LinearCode.ofGenerator, Submodule.span_le]
+    rintro _ ⟨⟨⟨b, h⟩, i⟩, rfl⟩
+    rw [chkMatWith_row]
+    cases b
+    · refine ⟨(Pi.single h (bas i), 0), ?_⟩
+      rw [checkMap_apply, Finset.sum_eq_single h
+        (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh']) (by simp)]
+      simp [placeAt]
+    · refine ⟨(0, Pi.single h (bas i)), ?_⟩
+      rw [checkMap_apply, Finset.sum_eq_single (s := Finset.univ) (f := fun h' =>
+          place L' h' ((Pi.single h (bas i) : G → P) h' : A × B → F2)) h
+          (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh']) (by simp)]
+      simp [placeAt]
+  · rintro _ ⟨⟨u, v⟩, rfl⟩
+    rw [checkMap_apply]
+    have key : ∀ (b : Bool) (h : G) (p : P),
+        placeAt L L' (b, h) (p : A × B → F2) ∈ LinearCode.ofGenerator (chkMatWith L L' P bas) := by
+      intro b h p
+      rw [← bas.sum_repr p]
+      simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul]
+      exact Submodule.sum_mem _ fun i _ =>
+        Submodule.smul_mem _ _ (Submodule.subset_span ⟨((b, h), i), rfl⟩)
+    refine Submodule.add_mem _ (Submodule.sum_mem _ fun h _ => ?_)
+      (Submodule.sum_mem _ fun h _ => ?_)
+    · exact key false h (u h)
+    · exact key true h (v h)
+
+omit [Group G] in
+/-- A basis weight bound is also a bound for all the placed checks. -/
+theorem hammingNorm_row_chkMatWith_le {s s' : G → A × B → Sq A B} (hs : IsChart L s)
+    (hs' : IsChart L' s') {w : ℕ} (hw : ∀ i, hammingNorm (bas i : A × B → F2) ≤ w)
+    (r : (Bool × G) × Fin (Module.finrank F2 P)) :
+    hammingNorm ((chkMatWith L L' P bas).row r) ≤ w := by
+  rw [chkMatWith_row]
+  rcases r with ⟨⟨_ | _, h⟩, i⟩
+  · exact (hammingNorm_place hs h _).le.trans (hw i)
+  · exact (hammingNorm_place hs' h _).le.trans (hw i)
+
+omit [Group G] in
+/-- Every qubit is in at most `2 dim P` checks. -/
+theorem hammingNorm_col_chkMatWith_le (q : Sq A B) :
+    hammingNorm ((chkMatWith L L' P bas).col q) ≤ 2 * Module.finrank F2 P := by
+  unfold hammingNorm
+  calc #{r | (chkMatWith L L' P bas).col q r ≠ 0}
+      ≤ #(({(false, L q), (true, L' q)} : Finset (Bool × G)) ×ˢ
+          (Finset.univ : Finset (Fin (Module.finrank F2 P)))) := by
+        refine Finset.card_le_card fun r hr => ?_
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+        rcases r with ⟨⟨_ | _, h⟩, i⟩
+        · have : L q = h := by
+            by_contra hne
+            exact hr (by simp [Matrix.col, chkMatWith, placeAt, place_apply, hne])
+          simp [this]
+        · have : L' q = h := by
+            by_contra hne
+            exact hr (by simp [Matrix.col, chkMatWith, placeAt, place_apply, hne])
+          simp [this]
+    _ ≤ 2 * Module.finrank F2 P := by
+        rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
+        exact Nat.mul_le_mul_right _ (Finset.card_le_two)
+
+end WithBasis
+
 /-- **The check matrix** of the vertex types `L`, `L'` with local code `P`: row `(t, i)` is the
 `i`-th basis vector of `P` placed at the vertex `t`. -/
 noncomputable def chkMat : Matrix ((Bool × G) × Fin (Module.finrank F2 P)) (Sq A B) F2 :=
@@ -67,33 +151,7 @@ omit [Group G] in
 /-- The rows of the check matrix generate the range of the check map. -/
 theorem ofGenerator_chkMat :
     LinearCode.ofGenerator (chkMat L L' P) = LinearMap.range (checkMap L L' P) := by
-  apply le_antisymm
-  · rw [LinearCode.ofGenerator, Submodule.span_le]
-    rintro _ ⟨⟨⟨b, h⟩, i⟩, rfl⟩
-    rw [chkMat_row]
-    cases b
-    · refine ⟨(Pi.single h (Module.finBasis F2 P i), 0), ?_⟩
-      rw [checkMap_apply, Finset.sum_eq_single h
-        (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh']) (by simp)]
-      simp [placeAt]
-    · refine ⟨(0, Pi.single h (Module.finBasis F2 P i)), ?_⟩
-      rw [checkMap_apply, Finset.sum_eq_single (s := Finset.univ) (f := fun h' =>
-          place L' h' ((Pi.single h (Module.finBasis F2 P i) : G → P) h' : A × B → F2)) h
-          (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh']) (by simp)]
-      simp [placeAt]
-  · rintro _ ⟨⟨u, v⟩, rfl⟩
-    rw [checkMap_apply]
-    have key : ∀ (b : Bool) (h : G) (p : P),
-        placeAt L L' (b, h) (p : A × B → F2) ∈ LinearCode.ofGenerator (chkMat L L' P) := by
-      intro b h p
-      rw [← (Module.finBasis F2 P).sum_repr p]
-      simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul]
-      exact Submodule.sum_mem _ fun i _ =>
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨((b, h), i), rfl⟩)
-    refine Submodule.add_mem _ (Submodule.sum_mem _ fun h _ => ?_)
-      (Submodule.sum_mem _ fun h _ => ?_)
-    · exact key false h (u h)
-    · exact key true h (v h)
+  exact ofGenerator_chkMatWith L L' P (Module.finBasis F2 P)
 
 omit [Group G] in
 /-- Every check has weight at most `|A| |B|`. -/
@@ -109,24 +167,7 @@ omit [Group G] in
 /-- Every qubit is in at most `2 dim P` checks. -/
 theorem hammingNorm_col_chkMat_le (q : Sq A B) :
     hammingNorm ((chkMat L L' P).col q) ≤ 2 * Module.finrank F2 P := by
-  unfold hammingNorm
-  calc #{r | (chkMat L L' P).col q r ≠ 0}
-      ≤ #(({(false, L q), (true, L' q)} : Finset (Bool × G)) ×ˢ
-          (Finset.univ : Finset (Fin (Module.finrank F2 P)))) := by
-        refine Finset.card_le_card fun r hr => ?_
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
-        rcases r with ⟨⟨_ | _, h⟩, i⟩
-        · have : L q = h := by
-            by_contra hne
-            exact hr (by simp [Matrix.col, chkMat, placeAt, place_apply, hne])
-          simp [this]
-        · have : L' q = h := by
-            by_contra hne
-            exact hr (by simp [Matrix.col, chkMat, placeAt, place_apply, hne])
-          simp [this]
-    _ ≤ 2 * Module.finrank F2 P := by
-        rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
-        exact Nat.mul_le_mul_right _ (Finset.card_le_two)
+  exact hammingNorm_col_chkMatWith_le L L' P (Module.finBasis F2 P) q
 
 omit [Group G] [DecidableEq G] in
 theorem card_rows (P : LinearCode F2 (A × B)) :
