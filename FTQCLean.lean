@@ -1113,6 +1113,7 @@ import FTQCLean.Machine.Transport.Time
 import FTQCLean.Machine.Transport.Program
 import FTQCLean.Machine.Transport.Switch
 import FTQCLean.Machine.Transport.Routing
+import FTQCLean.Machine.Transport.Matching
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
