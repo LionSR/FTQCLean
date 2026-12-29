@@ -1099,6 +1099,8 @@ import FTQCLean.ForMathlib.Combinatorics.SRGIntegrality
 import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Combinatorics.Bonami
 import FTQCLean.ForMathlib.Combinatorics.KKL
+import FTQCLean.ForMathlib.Combinatorics.EndpointApproximation
+import FTQCLean.ForMathlib.Combinatorics.SignedCube
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality
 import FTQCLean.ForMathlib.Combinatorics.Talagrand
