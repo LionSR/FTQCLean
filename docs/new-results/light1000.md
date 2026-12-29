@@ -22,9 +22,9 @@ This is a new calculation in Lean.
 
 `StabCode.Memory.check_budget_988` proves the same optimum in the
 [perfect-syndrome memory model](memory-sizing.md). With $m>0$ block-rounds,
-$0\le p\le 1$, $\epsilon<1/2$ and
+$0\le p\le 1$, $\epsilon<1$ and
 
-$$m\binom{1000}2 p^2\le\epsilon,\qquad 2\epsilon<mp,$$
+$$m\binom{1000}2 p^2\le\epsilon,\qquad \epsilon<mp,$$
 
 every feasible memory of at most 1,000 physical qubits per block has
 exactly that length and must respect all three lower bounds.

@@ -44,15 +44,17 @@ theorem pow_le_of_mean (ht : t ≤ n) (hp : 0 ≤ p) (hp' : p ≤ 1) (ha : 0 ≤
       (bound_nonneg hp)
     linarith
 
-/-- A layer on one of many disjoint copies. The lower bound holds
-for every event whose complement contains at most half a layer per copy. -/
-theorem exists_layer_law [Nonempty J] (hp : 0 ≤ p) (hp' : p ≤ 1)
+/-- **Exact layer fraction.** A single law works for every event.
+For some copy, the event probability is at least its fraction of
+the layer times the full local-stochastic mass. -/
+theorem exists_layer_fraction [Nonempty J] (hp : 0 ≤ p) (hp' : p ≤ 1)
     (place : J × I → Y) (hi : Function.Injective place) (ht : t ≤ Fintype.card I) :
     let T := (univ : Finset I).powersetCard t
     ∃ w, IsLocalStochastic w (fun _ : Y => p) ∧ ∀ (P : Finset Y → Prop) [DecidablePred P],
-      (∀ j, 2 * (univ.filter fun z : T => ¬ P (z.val.image fun i => place (j,i))).card ≤
-        (Fintype.card I).choose t) →
-      min 1 (Fintype.card J * sharp (Fintype.card I) t p) / 2 ≤ ∑ S with P S, w S := by
+      ∃ j, min 1 (Fintype.card J * sharp (Fintype.card I) t p) *
+        (((Fintype.card I).choose t : ℝ) -
+          (univ.filter fun z : T => ¬ P (z.val.image fun i => place (j,i))).card) ≤
+        (Fintype.card I).choose t * ∑ S with P S, w S := by
   classical
   intro T
   let Ω := ↥T
@@ -71,25 +73,57 @@ theorem exists_layer_law [Nonempty J] (hp : 0 ≤ p) (hp' : p ≤ 1)
     rw [prod_const]
     exact sharp_cover ht le_rfl hp hp' A Subtype.val_injective
       (fun z => (mem_powersetCard.mp z.property).2) hc R
-  intro P _ hP
+  intro P _
   let F (z : J × Ω) := P (placed place A z)
-  have c (j : J) : Fintype.card Ω ≤ 2 * (univ.filter fun z => F (j,z)).card := by
-    have he := card_filter_add_card_filter_not (s := univ) (fun z => F (j,z))
-    rw [card_univ] at he
-    have hu : 2 * (univ.filter fun z => ¬ F (j,z)).card ≤ Fintype.card Ω := hc.ge.trans'
-      (hP j)
-    omega
-  have htot : Fintype.card (J × Ω) ≤ 2 * (univ.filter F).card := by
-    rw [Fintype.card_prod,card_filter,Fintype.sum_prod_type,mul_sum]
-    simpa only [sum_const,card_univ,smul_eq_mul,card_filter] using sum_le_sum
-      (fun j (_ : j ∈ univ) => c j)
-  have hh' : (Fintype.card (J × Ω) : ℝ) ≤ 2 * (univ.filter F).card := by exact_mod_cast htot
-  have hl := mul_le_mul_of_nonneg_right hh'
-    (by positivity : 0 ≤ α / Fintype.card (J × Ω))
-  rw [mul_div_cancel₀ _ (by positivity),mul_assoc] at hl
+  let b (j : J) := (univ.filter fun z => F (j,z)).card
+  obtain ⟨j, _, hj⟩ := exists_min_image univ b univ_nonempty
+  have htot : Fintype.card J * b j ≤ (univ.filter F).card := by
+    rw [card_filter, Fintype.sum_prod_type]
+    have hsum := sum_le_sum hj
+    rw [sum_const, card_univ, smul_eq_mul] at hsum
+    simpa only [b, card_filter] using hsum
+  have he := card_filter_add_card_filter_not (s := univ) (fun z => F (j,z))
+  rw [card_univ, hc] at he
+  have he' : (b j : ℝ) + (univ.filter fun z => ¬ F (j,z)).card =
+      (Fintype.card I).choose t := by exact_mod_cast he
+  refine ⟨j, ?_⟩
   rw [law_event]
-  refine (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr ?_
-  change α ≤ ((if P ∅ then 1 - α else 0) + (univ.filter F).card * (α / _)) * 2
-  split_ifs <;> linarith
+  change α * (((Fintype.card I).choose t : ℝ) - (univ.filter fun z => ¬ F (j,z)).card) ≤
+    (Fintype.card I).choose t * ((if P ∅ then 1 - α else 0) +
+      (univ.filter F).card * (α / Fintype.card (J × Ω)))
+  rw [← eq_sub_of_add_eq he']
+  have hv : (Fintype.card J : ℝ) * b j ≤ (univ.filter F).card := by exact_mod_cast htot
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (le_add_of_nonneg_of_le
+    (by split_ifs <;> linarith : 0 ≤ if P ∅ then 1 - α else 0)
+    (mul_le_mul_of_nonneg_right hv (by positivity : 0 ≤ α / Fintype.card (J × Ω))))
+    (Nat.cast_nonneg _))
+  have hp' : (0 : ℝ) < (Fintype.card I).choose t := by exact_mod_cast Nat.choose_pos ht
+  rw [Fintype.card_prod, hc, Nat.cast_mul]
+  field_simp
+  exact le_rfl
+
+/-- A layer on one of many disjoint copies. The lower bound holds
+for every event whose complement contains at most half a layer per copy. -/
+theorem exists_layer_law [Nonempty J] (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (place : J × I → Y) (hi : Function.Injective place) (ht : t ≤ Fintype.card I) :
+    let T := (univ : Finset I).powersetCard t
+    ∃ w, IsLocalStochastic w (fun _ : Y => p) ∧ ∀ (P : Finset Y → Prop) [DecidablePred P],
+      (∀ j, 2 * (univ.filter fun z : T => ¬ P (z.val.image fun i => place (j,i))).card ≤
+        (Fintype.card I).choose t) →
+      min 1 (Fintype.card J * sharp (Fintype.card I) t p) / 2 ≤ ∑ S with P S, w S := by
+  classical
+  intro T
+  obtain ⟨w, hw, hf⟩ := exists_layer_fraction (t := t) hp hp' place hi ht
+  refine ⟨w, hw, fun P _ hP => ?_⟩
+  obtain ⟨j, hj⟩ := hf P
+  have hb : 2 * ((univ.filter fun z : T =>
+      ¬ P (z.val.image fun i => place (j,i))).card : ℝ) ≤ (Fintype.card I).choose t :=
+    by exact_mod_cast hP j
+  have hr : 0 ≤ sharp (Fintype.card I) t p := bound_nonneg hp
+  have ha : 0 ≤ min 1 (Fintype.card J * sharp (Fintype.card I) t p) :=
+    le_min zero_le_one (by positivity)
+  have hp'' : (0 : ℝ) < (Fintype.card I).choose t := by exact_mod_cast Nat.choose_pos ht
+  apply le_of_mul_le_mul_left _ hp''
+  linarith only [hj, mul_le_mul_of_nonneg_left hb ha]
 
 end IsLocalStochastic.Count

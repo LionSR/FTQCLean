@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.MemoryDirectSum
 import FTQCLean.FT.MemoryProvision
 import FTQCLean.Codes.Quantum.Light1000Optimal
 
@@ -34,14 +35,14 @@ def StoresWithChecks (n k r c w : ℕ) (block : J → B) (p ε : ℝ) : Prop :=
 all three measurement budgets are necessary and sufficient. Applies
 to arbitrary assignments of stages to blocks, and joint decoding. -/
 theorem check_budget_988 [Nonempty J] {p ε : ℝ} {n : ℕ} (hn : n ≤ 1000)
-    (r c w : ℕ) (block : J → B) (hp : 0 ≤ p) (hp' : p ≤ 1) (he : ε < 1 / 2)
-    (hl : 2 * ε < Fintype.card J * p)
+    (r c w : ℕ) (block : J → B) (hp : 0 ≤ p) (hp' : p ≤ 1) (he : ε < 1)
+    (hl : ε < Fintype.card J * p)
     (hu : Fintype.card J * ((1000 : ℕ).choose 2 * p ^ 2) ≤ ε) :
     StoresWithChecks n 988 r c w block p ε ↔
       n = 1000 ∧ 12 ≤ r ∧ 7864 ≤ c ∧ 656 ≤ w := by
   constructor
   · rintro ⟨m, S, M, hM, hk, hrel, hm, hc, hw⟩
-    have hd := hrel.distance hM hp hp' he (t := 1) (by rwa [pow_one])
+    have hd := hrel.distance_sharp hM hp hp' he (t := 1) (by rwa [pow_one])
     have heq : n = 1000 := by
       have hnk := S.rank_add_numLogical
       rw [Fintype.card_fin] at hnk

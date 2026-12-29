@@ -769,6 +769,8 @@ import FTQCLean.FT.MemoryCheckBudget
 import FTQCLean.FT.MemoryGrid
 import FTQCLean.FT.MemoryLayer
 import FTQCLean.FT.MemoryPauliLayer
+import FTQCLean.FT.MemoryDirectSum
+import FTQCLean.FT.MemorySphere
 import FTQCLean.FT.MemoryRateLower
 import FTQCLean.FT.MemoryCollisions
 import FTQCLean.FT.MemoryRateUpper
@@ -1173,6 +1175,7 @@ import FTQCLean.FT.Noise.Majority
 import FTQCLean.FT.Noise.IndependentGroups
 import FTQCLean.FT.Noise.BalancedMask
 import FTQCLean.FT.Noise.DisjointExperiments
+import FTQCLean.FT.Noise.DisjointRisk
 import FTQCLean.FT.Noise.BinaryInformation
 import FTQCLean.FT.Noise.BoundedReplication
 import FTQCLean.FT.Noise.ErasureInformation
@@ -1812,6 +1815,8 @@ import FTQCLean.Stabilizer.FreeReadout
 import FTQCLean.Stabilizer.LightBasis
 import FTQCLean.Stabilizer.CheckEntropy
 import FTQCLean.Stabilizer.CheckDensity
+import FTQCLean.Stabilizer.SphereReadout
+import FTQCLean.Stabilizer.CheckSphere
 import FTQCLean.Stabilizer.DyadicChecks
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
@@ -4476,6 +4481,7 @@ import FTQCLean.FT.SweepRule.Async.Dual
 import FTQCLean.Quantum.Code.HammingCrude
 import FTQCLean.FT.Postselection.RepetitionInstance
 import FTQCLean.Quantum.Code.HammingCrudeBases
+import FTQCLean.Quantum.Code.KrawtchoukBias
 import FTQCLean.Quantum.Code.QHBStage2
 import FTQCLean.FT.Postselection.RepetitionCircuit
 import FTQCLean.FT.Sweep.RandomSignFailure

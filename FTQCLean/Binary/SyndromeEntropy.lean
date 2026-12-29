@@ -141,4 +141,25 @@ theorem log_card_of_partial_injection {T A : Finset α} (hT : T.Nonempty)
     (mul_nonneg (Nat.cast_nonneg (α := ℝ) (Fintype.card κ)) (sub_nonneg.mpr h))
   linarith
 
+/-- The same penalty applies to the absolute biases. The proof
+relabels bit values independently at each output coordinate. -/
+theorem log_card_of_partial_injection_abs {T A : Finset α} (hT : T.Nonempty)
+    (ha : A ⊆ T) {f : α → κ → F2} (hf : Set.InjOn f A)
+    {ε q : ℝ} (he : ε < 1) (hsize : (1 - ε) * #T ≤ (#A : ℝ))
+    (hb : #T * (Fintype.card κ * q) ≤ ∑ j, |∑ x ∈ T, realSign (f x j)|) :
+    log ((1 - ε) * #T) + Fintype.card κ * (max 0 (q - ε)) ^ 2 / 2 ≤
+      Fintype.card κ * log 2 := by
+  let b (j : κ) := ∑ x ∈ T, realSign (f x j)
+  let c (j : κ) : F2 := if 0 ≤ b j then 0 else 1
+  have hi : Set.InjOn (fun x => f x + c) A :=
+    fun _ hx _ hy h => hf hx hy (add_right_cancel h)
+  refine log_card_of_partial_injection hT ha hi he hsize (hb.trans_eq ?_)
+  refine sum_congr rfl fun j _ => ?_
+  simp only [Pi.add_apply, realSign, neg_one_pow_val_add, ← sum_mul]
+  change |b j| = b j * realSign (c j)
+  by_cases hh : 0 ≤ b j
+  · simp [c, hh, realSign, abs_of_nonneg hh]
+  rw [abs_of_neg (lt_of_not_ge hh)]
+  norm_num [c, hh, realSign, F2, ZMod.val_one]
+
 end F2
