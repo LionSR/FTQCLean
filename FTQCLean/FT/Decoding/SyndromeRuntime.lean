@@ -245,6 +245,25 @@ theorem expected_scaleWork_le (hw : ∀ ω, 0 ≤ w ω)
       expected_rootSum_le hw hX hΔ hp hp' hq hσ hσ' hqs hξ0 hsmall v) hc
     _ = _ := by rw [sum_const, card_univ, nsmul_eq_mul]
 
+omit [DecidableRel G.Adj] in
+/-- Integrate an affine bound in scale work on any finite probability space.
+The pointwise premise is needed only on the support of the law. -/
+theorem expected_cost_le (hn : ∀ ω, 0 ≤ w ω) (ht : ∑ ω, w ω = 1)
+    {T : Ω → ℝ} {a b C : ℝ} (hb : 0 ≤ b) (hw : ∑ ω, w ω * scaleWork G (X ω) ξ ≤ C)
+    (hcost : ∀ ω, w ω ≠ 0 → T ω ≤ a + b * scaleWork G (X ω) ξ) :
+    ∑ ω, w ω * T ω ≤ a + b * C := by
+  calc
+    _ ≤ ∑ ω, w ω * (a + b * scaleWork G (X ω) ξ) := by
+      refine sum_le_sum fun ω _ => ?_
+      by_cases hω : w ω = 0
+      · rw [hω, zero_mul, zero_mul]
+      exact mul_le_mul_of_nonneg_left (hcost ω hω) (hn ω)
+    _ = a + b * (∑ ω, w ω * scaleWork G (X ω) ξ) := by
+      simp only [mul_add, sum_add_distrib]
+      rw [← sum_mul, ht, one_mul, mul_sum]
+      exact congrArg (a + ·) (sum_congr rfl fun _ _ => mul_left_comm _ _ _)
+    _ ≤ _ := by gcongr
+
 /-- **Expected cost under a deterministic scale-work envelope.** The constants are
 finite-size. For `n` qubits, Eq. (B17) of Zhao, Yuan and Liu gives `a = C₁ n`, `b = C₂` for
 the sequential implementation. Summed Eq. (B19) gives `a = 0`, `b = C₃ / n` for the parallel
@@ -257,17 +276,28 @@ theorem ReadoutLaw.expected_cost_le (h : ReadoutLaw M C μ q)
     (hcost : ∀ s, syn M (C s) = s → T s ≤ a + b * scaleWork (coCheck M) (reported C s) ξ) :
     ∑ s, μ s * T s ≤ a + b * (ξ / (ξ - 1) * (Fintype.card V * p)) := by
   have hw := expected_scaleWork_le h.nonneg h.stochastic hΔ hp hp' hq hσ hσ' hqs hξ hsmall
-  calc
-    _ ≤ ∑ s, μ s * (a + b * scaleWork (coCheck M) (reported C s) ξ) := by
-      refine sum_le_sum fun s _ => ?_
-      by_cases hs : μ s = 0
-      · rw [hs, zero_mul, zero_mul]
-      exact mul_le_mul_of_nonneg_left (hcost s (h.consistent s hs)) (h.nonneg s)
-    _ = a + b * (∑ s, μ s * scaleWork (coCheck M) (reported C s) ξ) := by
-      simp only [mul_add, sum_add_distrib]
-      rw [← sum_mul, h.total, one_mul, mul_sum]
-      exact congrArg (a + ·) (sum_congr rfl fun _ _ => mul_left_comm _ _ _)
-    _ ≤ _ := by gcongr
+  exact SyndromeTransfer.expected_cost_le h.nonneg h.total hb hw
+    fun s hs => hcost s (h.consistent s hs)
+
+/-- A bound valid for the syndrome of every possible error can use a randomized
+representative. This covers deterministic estimates in terms of the actual error
+as a premise. For the minimum-weight envelope in (B17) and (B19) of
+arXiv:2612.37329 use `ReadoutLaw.expected_cost_le` instead. -/
+theorem Models.expected_cost_le (h : Models M μ q)
+    (hΔ : ∀ v, #((coCheck M).neighborFinset v) ≤ Δ)
+    (hp : 0 ≤ p) (hp' : p ≤ 1) (hq : 0 ≤ q) (hσ : 0 ≤ σ) (hσ' : σ ≤ 1)
+    (hqs : q ≤ σ ^ 2) (hξ : 1 < ξ) (hsmall : ξ * (2 * σ) ≤ p * (1 - p) ^ Δ)
+    {T : (κ → F2) → ℝ} {a b : ℝ} (hb : 0 ≤ b)
+    (hcost : ∀ e, T (syn M e) ≤ a + b * scaleWork (coCheck M) (Symp.support e) ξ) :
+    ∑ s, μ s * T s ≤ a + b * (ξ / (ξ - 1) * (Fintype.card V * p)) := by
+  obtain ⟨ν, hν, rfl⟩ := h
+  have hw := expected_scaleWork_le hν.nonneg hν.stochastic hΔ hp hp' hq hσ hσ' hqs hξ hsmall
+  have he := SyndromeTransfer.expected_cost_le hν.nonneg hν.total hb hw
+    (T := fun e => T (syn M e)) fun e _ => hcost e
+  rw [← sum_fiberwise univ (syn M)] at he
+  refine le_trans (le_of_eq (sum_congr rfl fun s _ => ?_)) he
+  rw [sum_mul]
+  exact sum_congr rfl fun e h => by rw [(mem_filter.mp h).2]
 
 end Work
 

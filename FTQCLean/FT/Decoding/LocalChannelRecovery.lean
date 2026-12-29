@@ -295,6 +295,20 @@ private theorem scalar_complete {I : Type} [Fintype I] [DecidableEq I] (c : J �
   exact (smul_le_smul_of_nonneg_right hc (nonneg_iff_posSemidef.2 PosSemidef.one)).trans_eq
     (one_smul _ _)
 
+/-- The one-location energy inequality before multiplying the mask bounds. -/
+theorem Expansion.local_mask_le (h : Expansion T K η A)
+    (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
+    (U W : Finset (Fin n)) (hw : W ⊆ U) (l : Fin n) :
+    ∑ j, (op (T l) (mask A U W l j))ᴴ * op (T l) (mask A U W l j) ≤
+      (if l ∈ W then η ^ 2 else 1) • (1 : QOp V) := by
+  by_cases hu : l ∈ U
+  · by_cases hl : l ∈ W
+    · simp only [h.op_mask, hu, hl, ite_true]
+      exact h.error l
+    · simp only [h.op_mask, hu, hl, ite_true, ite_false, one_smul]
+      exact scalar_complete _ (h.scalar l)
+  · simp only [h.op_mask, hu, mt (@hw l) hu, ite_false, one_smul, hK, le_refl]
+
 theorem Expansion.mask_le (h : Expansion T K η A) (hK : Noise T K η)
     (U W : Finset (Fin n)) (hw : W ⊆ U) :
     let L := fun l j => op (T l) (mask A U W l j)
@@ -306,14 +320,7 @@ theorem Expansion.mask_le (h : Expansion T K η A) (hK : Noise T K η)
     rw [prod_ite_mem, univ_inter, prod_const, ← pow_mul, Nat.mul_comm, pow_mul]
   rw [← hprod]
   refine ordered_le L b (fun _ => ite_nonneg (sq_nonneg _) zero_le_one) ?_
-  intro l
-  by_cases hu : l ∈ U
-  · by_cases hl : l ∈ W
-    · simp only [L, h.op_mask, hu, hl, ite_true, b]
-      exact h.error l
-    · simp only [L, h.op_mask, hu, hl, ite_true, ite_false, b, one_smul]
-      exact scalar_complete _ (h.scalar l)
-  · simp only [L, h.op_mask, hu, mt (@hw l) hu, ite_false, b, one_smul, hK.complete, le_refl]
+  exact h.local_mask_le hK.complete U W hw
 
 variable [Fintype κ] [DecidableEq κ]
 
