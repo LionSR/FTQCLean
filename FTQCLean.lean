@@ -950,6 +950,8 @@ import FTQCLean.FT.Erasure.ReadChannel
 import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
+import FTQCLean.FT.Erasure.LineProtection
+import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity
 import FTQCLean.FT.Erasure.StrongConverse
