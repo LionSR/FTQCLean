@@ -67,20 +67,36 @@ theorem narrow_le (i : ι) : 3 * narrow g i ≤ siteLoad g i := by
   unfold narrow widest
   omega
 
+/-- Restricting to fewer rows can only reduce the size of
+each of the three local Pauli classes. -/
+theorem class_rows [Fintype τ] (e : τ ↪ κ) (i : ι) (t : Fin 3) :
+    siteLoad (g ∘ e) i - #(labels (g ∘ e) (i, t)) ≤
+      siteLoad g i - #(labels g (i, t)) := by
+  classical
+  have h : #(active (g ∘ e) i \ labels (g ∘ e) (i, t)) ≤ #(active g i \ labels g (i, t)) := by
+    refine card_le_card_of_injOn e (fun j hj => ?_) e.injective.injOn
+    obtain ⟨ha, hb⟩ := mem_sdiff.mp hj
+    exact mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp ha).2⟩,
+      fun hj' => hb (mem_filter.mpr ⟨mem_univ _,
+        by rw [columns_comp]; exact (mem_filter.mp hj').2⟩)⟩
+  rw [card_sdiff_of_subset (label_active _ _ _), card_sdiff_of_subset (label_active _ _ _)] at h
+  exact h
+
+theorem narrow_rows [Fintype τ] (e : τ ↪ κ) (i : ι) :
+    narrow (g ∘ e) i ≤ narrow g i := by
+  unfold narrow
+  have h (t) : siteLoad (g ∘ e) i - widest (g ∘ e) i ≤
+      siteLoad g i - #(labels g (i, t)) :=
+    (Nat.sub_le_sub_left (le_widest _ _ t) _).trans (class_rows g e i t)
+  have := h 0
+  have := h 1
+  have := h 2
+  unfold widest at *
+  omega
+
 theorem oddRows_narrow [Fintype τ] (e : τ ↪ κ) (i : ι) :
     #(oddRows g i) + narrow (g ∘ e) i ≤ siteLoad g i := by
-  classical
-  have hh : ∀ t, siteLoad (g ∘ e) i - #(labels (g ∘ e) (i, t)) ≤
-      siteLoad g i - #(labels g (i, t)) := by
-    intro t
-    have h : #(active (g ∘ e) i \ labels (g ∘ e) (i, t)) ≤ #(active g i \ labels g (i, t)) := by
-      refine card_le_card_of_injOn e (fun j hj => ?_) e.injective.injOn
-      obtain ⟨ha, hb⟩ := mem_sdiff.mp hj
-      exact mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp ha).2⟩,
-        fun hj' => hb (mem_filter.mpr ⟨mem_univ _,
-          by rw [columns_comp]; exact (mem_filter.mp hj').2⟩)⟩
-    rw [card_sdiff_of_subset (label_active _ _ _), card_sdiff_of_subset (label_active _ _ _)] at h
-    exact h
+  have hh := class_rows g e i
   unfold narrow
   rcases oddRows_eq g i with h | ⟨t, ht⟩
   · rw [h.2.2, card_empty]

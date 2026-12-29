@@ -2172,6 +2172,7 @@ import FTQCLean.Stabilizer.CornerParity.Triangles
 import FTQCLean.Stabilizer.CornerParity.Profile
 import FTQCLean.Stabilizer.CornerParity.Peak
 import FTQCLean.Stabilizer.CornerParity.Converse
+import FTQCLean.Stabilizer.CornerParity.Rigidity
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium

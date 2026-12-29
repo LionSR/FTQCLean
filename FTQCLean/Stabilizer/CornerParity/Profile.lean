@@ -51,20 +51,21 @@ private theorem concentrated (hb : 5 * B ≤ L) :
       sq_nonneg ((L : ℤ) - 3 * z), Nat.zero_le (z * B), Nat.zero_le (B ^ 2)]
   linarith only [hh, hs]
 
-private theorem spread (hl : L ≤ 5 * B) (hu : 5 * B ≤ 4 * L) :
-    529 * k ≤ 9 * (e + 3) ^ 2 + 1564 * e := by
+private theorem spread (hl : L ≤ 10 * B) (hu : 5 * B ≤ 4 * L) :
+    250 ^ 2 * 529 * k ≤ (747 * (e + 3)) ^ 2 + 250 ^ 2 * 1564 * e := by
   have hh := Nat.pow_le_pow_left (show 5 * L + 2 * B ≤ 2 * (e + 3) by
     have := h.load
     have := h.work
     omega) 2
-  have hx : 25 * B ^ 2 + 4 * L ^ 2 ≤ 25 * L * B := by
-    have h₁ : (L : ℤ) ≤ 5 * B := by omega
+  have hx : 50 * B ^ 2 + 4 * L ^ 2 ≤ 45 * L * B := by
+    have h₁ : (L : ℤ) ≤ 10 * B := by omega
     have h₂ : 5 * (B : ℤ) ≤ 4 * L := by omega
     linarith only [mul_nonneg (sub_nonneg.mpr h₁) (sub_nonneg.mpr h₂)]
-  linarith only [h.moment, hh, hx, Nat.mul_le_mul_left L hu, Nat.zero_le (L ^ 2), Nat.zero_le e]
+  linarith only [h.moment, hh, hx, Nat.mul_le_mul_left L hu, Nat.zero_le (L ^ 2), Nat.zero_le e,
+    Nat.zero_le (e ^ 2)]
 
 private theorem diffuse (hb : 4 * L ≤ 5 * B) :
-    529 * k ≤ 9 * (e + 3) ^ 2 + 1564 * e := by
+    250 ^ 2 * 529 * k ≤ (747 * (e + 3)) ^ 2 + 250 ^ 2 * 1564 * e := by
   by_cases hq : 22 * q ≤ 7 * (e + 3)
   · linarith only [h.capacity, Nat.pow_le_pow_left hq 2, Nat.zero_le e, Nat.zero_le (e ^ 2)]
   have hh := Nat.pow_le_pow_left (show 44 * (L + B) ≤ 23 * (e + 3) by
@@ -72,14 +73,20 @@ private theorem diffuse (hb : 4 * L ≤ 5 * B) :
     omega) 2
   linarith only [h.capped, hh, Nat.mul_le_mul_right (L + B) hb, Nat.zero_le e, Nat.zero_le (e ^ 2)]
 
+/-- A quantitative gap when the other sites use at least
+one tenth of the peak load in excess interactions. -/
+theorem dispersed (hb : L ≤ 10 * B) :
+    250 ^ 2 * 529 * k ≤ (747 * (e + 3)) ^ 2 + 250 ^ 2 * 1564 * e := by
+  rcases le_total (5 * B) (4 * L) with hu | hu
+  · exact h.spread hb hu
+  exact h.diffuse hu
+
 /-- **The premium inequality.** It has a constant additive
 rounding loss after taking square roots. -/
 theorem bound : 529 * k ≤ 9 * (e + 3) ^ 2 + 1564 * e := by
-  rcases le_total (5 * B) L with hl | hl
-  · exact h.concentrated hl
-  rcases le_total (5 * B) (4 * L) with hu | hu
-  · exact h.spread hl hu
-  exact h.diffuse hu
+  rcases le_total (10 * B) L with hl | hl
+  · exact h.concentrated (by omega)
+  linarith only [h.dispersed hl, Nat.zero_le e, Nat.zero_le (e ^ 2)]
 
 theorem square_bound : 529 * k ≤ 9 * (e + 90) ^ 2 := by
   linarith only [h.bound, Nat.zero_le e]

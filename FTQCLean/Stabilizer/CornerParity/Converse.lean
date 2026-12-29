@@ -31,14 +31,19 @@ structure CoreProfile (k e r q L B z : ℕ) : Prop extends CornerProfile k e q L
   space : 2 * r + q + 2 * (L + B) ≤ 2 * (e + 3)
   balance : 6 * r + 4 * q + 5 * L + 2 * B + z ≤ 6 * (e + 3)
 
-/-- A finite converse for a presentation with no wasted work
-on fixed sites. This hypothesis holds at the optimum. -/
-theorem core_profile {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+/-- The load and narrow class are lower bounds for a particular
+site of the original generator list. The off-site excess is
+charged in full, even on rows invisible after projection. -/
+theorem core_peak {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
     (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
     (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
     (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
-    ∃ q L B z, CoreProfile k e (n - k - #(singles M)) q L B z := by
-  let g := fun j => (M j).toSymp
+    let g := fun j => (M j).toSymp
+    ∃ (p : Fin n) (q L z : ℕ),
+      CoreProfile k e (n - k - #(singles M)) q L (∑ i ∈ univ.erase p, excess g i) z ∧
+      L ≤ siteLoad g p ∧ z ≤ narrow g p ∧
+      q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank := by
+  intro g
   have hr := S.rank_add_numLogical
   rw [Fintype.card_fin] at hr
   have ho (i j) : form (g i) (g j) = 0 :=
@@ -81,11 +86,33 @@ theorem core_profile {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
   have hpay : 3 * q + 2 * (∑ i, excess a i) ≤ 2 * e := by omega
   have htri : k ≤ #(triangles a U) + e := by omega
   have hpar : 10 * q + 5 * excess a p + 2 * B + narrow a p ≤ 6 * e + 3 := by omega
-  refine ⟨q, siteLoad a p, B, narrow a p,
-    CornerProfile.of_peak hu ha p (fun i => hp i (mem_univ _)) htri hpay hpar ?_,
-    by omega, by omega, by omega⟩
-  rw [Fintype.card_fin]
-  omega
+  have ha' : CornerProfile k e q (siteLoad a p) B (narrow a p) := by
+    apply CornerProfile.of_peak hu ha p (fun i => hp i (mem_univ _)) htri hpay hpar
+    rw [Fintype.card_fin]
+    omega
+  let C := ∑ i ∈ univ.erase p, excess g i
+  have hc : excess g p + C = ∑ i, excess g i := add_sum_erase _ _ (mem_univ _)
+  have hbc : B ≤ C := hsum _
+  have hd' : CornerProfile k e q (siteLoad a p) C (narrow a p) := by
+    refine ⟨ha'.load, ha'.narrow, ?_, ?_, ha'.capacity,
+      ha'.moment.trans ?_, ha'.capped.trans ?_, ha'.cut.trans ?_⟩
+    · omega
+    · omega
+    · gcongr
+    · gcongr
+    gcongr
+  refine ⟨p, q, siteLoad a p, narrow a p, ⟨hd', ?_, ?_, ?_⟩,
+    siteLoad_rows g u p, narrow_rows g u p, ?_⟩ <;> omega
+
+/-- A finite converse for a presentation with no wasted work
+on fixed sites. This hypothesis holds at the optimum. -/
+theorem core_profile {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+    (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
+    (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
+    (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
+    ∃ q L B z, CoreProfile k e (n - k - #(singles M)) q L B z := by
+  obtain ⟨_, _, _, _, h, -⟩ := core_peak hm hd hk hg hf hn
+  exact ⟨_, _, _, _, h⟩
 
 /-- **The gate premium is at least `(23/3)√k - 90`.** A
 version before completing the square gives a better finite
