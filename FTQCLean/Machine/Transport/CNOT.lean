@@ -57,17 +57,18 @@ theorem numMeas_controlled (ps : List (A × A)) : (controlled ps).numMeas = 0 :=
       split_ifs <;> exact ih
   simp [controlled, FlatCircuit.numMeas_append, numMeas_hadamards, h]
 
-theorem GridSpec.controlled (h : GridSpec params t u F ticks) (p : A ↪ Slot (t + 1))
+theorem GridSpec.controlled (h : GridSpec params t u F ticks) {W : Finset Point}
+    (hW : square 0 (3 * 2 ^ (t + 1)) ⊆ W) (p : A ↪ Slot (t + 1))
     (hN : Fintype.card A ≤ 4 ^ t) (hd : (ps.flatMap fun e ↦ [e.1, e.2]).Nodup) :
-    Implements params u F (footprint t) (centre p) (centre p) (Transport.controlled ps)
+    Implements params u F W (centre p) (centre p) (Transport.controlled ps)
       (48 * (t + 1) + 5) (layerTime params t ticks) := by
   have hs : (ps.map Prod.snd).Nodup := by
     rw [List.Nodup, List.pairwise_map]
     refine (flatMap_pairs_nodup_props hd).2.imp fun {e f} h he ↦ ?_
     exact disjoint_left.mp h (show e.2 ∈ ({e.1, e.2} : Finset A) by simp) (by rw [he]; simp)
   have hh := Implements.hadamards (params := params) (u := u) (F := F)
-    (fun i ↦ square_subset_footprint t (centre_mem p i)) hs
-  have hc := h.matching (square_subset_footprint t) p hN hd
+    (fun i ↦ hW (centre_mem p i)) hs
+  have hc := h.matching hW p hN hd
   exact ((hh.append hc).append hh).mono (by omega) (by unfold layerTime; omega)
 
 private theorem supported {U : Finset A}

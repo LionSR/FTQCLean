@@ -1116,6 +1116,10 @@ import FTQCLean.Machine.Transport.Routing
 import FTQCLean.Machine.Transport.Matching
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
+import FTQCLean.Machine.Transport.Layers
+import FTQCLean.Machine.Transport.Ancillas
+import FTQCLean.Machine.Transport.Sectors
+import FTQCLean.Machine.Transport.Coherent
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
