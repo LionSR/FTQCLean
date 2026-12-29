@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.LinePoissonCapacity
+import FTQCLean.FT.Erasure.LineFive
 
 /-!
 # Onset of a stabilizer advantage in the wide-pulse limit
 
 The excess over the bare rate is nondecreasing in the trigger density.
 The first strict improvement occurs above a single critical intensity,
-which lies between the pairing endpoint and a finite repetition-code
+which lies between the pairing endpoint and a finite two-check
 witness. The gain is already strict at a loss fraction of 24/49.
 -/
 
@@ -64,28 +65,19 @@ theorem continuum_gain_iff (hθ : 0 ≤ θ) :
   rintro ⟨d, m, hd, hm, hp⟩
   exact (lt_add_of_pos_left _ hp).trans_le (h.1 ⟨d, m, hd, hm, rfl⟩)
 
-/-- At density 2 log(7/5), the limiting bare rate is 1/49, and
-three-site repetition at resolution two improves it by at least 2/7203. -/
+/-- At density 2 log(7/5) the loss probability is 24/49 and the
+two-check gain is at least 114/84035 above the bare rate of 1/49. -/
 theorem continuum_gain_example :
     2 * exp (-(2 * log (7 / 5))) - 1 = 1 / 49 ∧
-    1 / 49 + 2 / 7203 ≤ continuumRate (2 * log (7 / 5)) := by
+    1 / 49 + 114 / 84035 ≤ continuumRate (2 * log (7 / 5)) := by
   have hθ : 0 ≤ 2 * log (7 / 5) := mul_nonneg zero_le_two (log_nonneg (by norm_num))
-  have hp : poisson (2 * log (7 / 5)) 2 = 2 / 7 := by
-    unfold poisson
-    rw [Nat.cast_ofNat, mul_div_cancel_left₀ _ (by norm_num), exp_neg, exp_log (by norm_num)]
+  have hq : exp (-(2 * log (7 / 5) / 2)) = 5 / 7 := by
+    rw [mul_div_cancel_left₀ _ (by norm_num), exp_neg, exp_log (by norm_num)]
     norm_num
-  constructor
-  · rw [← poisson_survival (by decide : 0 < 2), hp]
+  have he : 2 * exp (-(2 * log (7 / 5))) - 1 = 1 / 49 := by
+    rw [← poisson_survival (by decide : 0 < 2), poisson, Nat.cast_ofNat, sub_sub_cancel, hq]
     norm_num
-  have hu := poisson_le_continuum hθ (by decide : 0 < 2)
-  rw [hp] at hu
-  refine le_trans ?_ hu
-  refine (stabilizer_limit (by decide : 0 < 2) (by norm_num : (0 : ℝ) ≤ 2 / 7)
-    (by norm_num)).2.2 ?_
-  refine achievable_repetition (m := 3) (by decide) (by decide) (by norm_num) (by norm_num)
-    (by norm_num) ?_
-  rw [repetitionGain_three (by norm_num)]
-  norm_num
+  exact ⟨he, le_trans (by rw [hq, he]; norm_num) (continuum_five_site hθ)⟩
 
 /-- Last density at which the limiting bare rate is optimal among stabilizers. -/
 noncomputable def gainThreshold : ℝ :=
@@ -95,16 +87,20 @@ noncomputable def gainThreshold : ℝ :=
 the bare formula is exact for stabilizer encoders. Above it the gain is
 strict and has a finite witness. The exact threshold remains open. -/
 theorem gain_transition :
-    1 / 2 ≤ gainThreshold ∧ gainThreshold < 2 * log (7 / 5) ∧
+    1 / 2 ≤ gainThreshold ∧ gainThreshold < 2 * log (109 / 78) ∧
     ∀ θ : ℝ, 0 ≤ θ → (continuumRate θ = 2 * exp (-θ) - 1 ↔ θ ≤ gainThreshold) := by
   let A := {θ : ℝ | 0 ≤ θ ∧ continuumRate θ ≤ 2 * exp (-θ) - 1}
   have h₀ : (1 / 2 : ℝ) ∈ A := ⟨by norm_num, (continuum_paired (by norm_num) le_rfl).le⟩
-  have hθ : 0 ≤ 2 * log (7 / 5) := mul_nonneg zero_le_two (log_nonneg (by norm_num))
-  have hupper (t : ℝ) (ht : t ∈ A) : t < 2 * log (7 / 5) := by
+  have hθ : 0 ≤ 2 * log (109 / 78) := mul_nonneg zero_le_two (log_nonneg (by norm_num))
+  have hgain : 2 * exp (-(2 * log (109 / 78))) - 1 < continuumRate (2 * log (109 / 78)) := by
+    refine lt_of_lt_of_le ?_ (continuum_five_site hθ)
+    apply lt_add_of_pos_right
+    rw [mul_div_cancel_left₀ _ (by norm_num), exp_neg, exp_log (by norm_num)]
+    norm_num
+  have hupper (t : ℝ) (ht : t ∈ A) : t < 2 * log (109 / 78) := by
     by_contra! h
-    obtain ⟨he, hc⟩ := continuum_gain_example
-    linarith only [he, hc, ht.2, continuum_advantage_mono hθ h]
-  have hb : BddAbove A := ⟨2 * log (7 / 5), fun t ht => (hupper t ht).le⟩
+    linarith only [hgain, ht.2, continuum_advantage_mono hθ h]
+  have hb : BddAbove A := ⟨2 * log (109 / 78), fun t ht => (hupper t ht).le⟩
   have hc : ContinuousOn continuumRate (Set.Ici 0) := by
     refine Metric.continuousOn_iff.mpr fun t ht ε hε => ⟨ε / 2, by positivity, ?_⟩
     intro u hu h

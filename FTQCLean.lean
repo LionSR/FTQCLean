@@ -991,6 +991,8 @@ import FTQCLean.FT.Erasure.LineRefinement
 import FTQCLean.FT.Erasure.LinePoisson
 import FTQCLean.FT.Erasure.LinePoissonCapacity
 import FTQCLean.FT.Erasure.LineAdvantage
+import FTQCLean.FT.Erasure.LineStationary
+import FTQCLean.FT.Erasure.LineFive
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
@@ -1392,6 +1394,7 @@ import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.LogicalRestriction
 import FTQCLean.Stabilizer.BlockRepetition
+import FTQCLean.Stabilizer.BinaryPlane
 import FTQCLean.Stabilizer.MLDecoding
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
