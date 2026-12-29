@@ -86,26 +86,26 @@ theorem diamond_le_of_recovered (U : Encoder S.codeSpace k) {L : I → QOp V} {�
   exact h _ (encoded_norm U hx) (encoded_mem U x)
 
 variable {n : ℕ} {J : Type} [Fintype J] {T : Fin n → Finset V} {K : Fin n → J → QOp V}
-  {η : ℝ}
+  {η : ℝ} {mode : Charge}
 
 /-- The ordered local noise and ideal recovery together are trace preserving. -/
-theorem Noise.process_isTP (hK : Noise T K η) (hM : S.IsGeneratedBy M) :
+theorem Noise.process_isTP (hK : Noise T K η mode) (hM : S.IsGeneratedBy M) :
     (process M C (ordered K)).IsTP :=
   LocalChannel.process_isTP hM (FT.sum_conjTranspose_mul_prod_ofFn n K hK.complete)
 
 /-- **Uniform encoded-channel estimate.** Compare the whole encoder followed by ordered
 local noise and ideal minimum-weight recovery to the ideal encoder in half-diamond
 distance. There is no factor for the number of encoded qubits. -/
-theorem Noise.diamond (hK : Noise T K η) (U : Encoder S.codeSpace k)
+theorem Noise.diamond (hK : Noise T K η mode) (U : Encoder S.codeSpace k)
     (hM : S.IsGeneratedBy M) (hC : IsMinWeight M C)
     {w b D r : ℕ} (hw : ∀ i, Symp.weight (M i).toSymp ≤ w)
     (hb : ∀ v, #{i | v ∈ Symp.support (M i).toSymp} ≤ b)
     (hD : ∀ v, #(near T v) ≤ D) (hr : ∀ l, #(T l) ≤ r)
-    {p z : ℝ} (hrate : Rates (b * (w - 1)) (2 * D) r 2 η p z)
+    {p z : ℝ} (hrate : Rates (b * (w - 1)) (mode.copies * D) r mode.copies η p z)
     {d : ℕ} (hd : S.DistGE d) :
     diamondNorm ((process M C (ordered K)).map ∘ₗ (KrausFamily.single U.toMatrix).map -
       (KrausFamily.single U.toMatrix).map) / 2 ≤
-      Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
+      Real.exp (z ^ mode.distance d * (Fintype.card V * p)) - 1 := by
   refine diamond_le_of_recovered U (sub_nonneg.mpr (Real.one_le_exp_iff.mpr ?_))
     fun ψ hψ hs => (hK.recovery hM hC hψ hs hw hb hD hr hrate).2 d hd
   exact mul_nonneg (pow_nonneg hrate.hz _) (mul_nonneg (Nat.cast_nonneg _) hrate.hp)

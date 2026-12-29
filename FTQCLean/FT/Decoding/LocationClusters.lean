@@ -578,6 +578,33 @@ theorem Rates.locations (hp : 0 ≤ p) (hp' : p ≤ 1) (hs : 0 ≤ s) (hs' : s �
 
 variable {α q : ℝ}
 
+private theorem closure_lower (hD : 1 ≤ D) (hα : 0 ≤ α) (hα' : α ≤ 1)
+    (hp : p * (Δ + 1 : ℕ) = α) :
+    let s := p / D
+    0 ≤ p ∧ p ≤ 1 ∧ 0 ≤ s ∧ s ≤ 1 ∧ D * s = p ∧
+      (1 - α) ^ 2 ≤ Paths.closure Δ D p s := by
+  intro s
+  have hd : 1 ≤ (↑D : ℝ) := by exact_mod_cast hD
+  have hd' : 0 < (D : ℝ) := lt_of_lt_of_le zero_lt_one hd
+  have hΔ : 1 ≤ (↑(Δ + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos Δ
+  have hΔ' : 0 < (↑(Δ + 1 : ℕ) : ℝ) := by positivity
+  have hp0 : 0 ≤ p := nonneg_of_mul_nonneg_left (hp ▸ hα : 0 ≤ p * (Δ + 1 : ℕ)) hΔ'
+  have hp1 : p ≤ 1 := (le_mul_of_one_le_right hp0 hΔ).trans (hp.le.trans hα')
+  have hs : 0 ≤ s := div_nonneg hp0 hd'.le
+  have hs' : s ≤ 1 := (div_le_self hp0 hd).trans hp1
+  have hroot : (D : ℝ) * s = p := mul_div_cancel₀ _ hd'.ne'
+  refine ⟨hp0, hp1, hs, hs', hroot, ?_⟩
+  have hpow (x : ℝ) (n : ℕ) (hx : x ≤ 1) (he : (n : ℝ) * x = α) :
+      1 - α ≤ (1 - x) ^ n := by
+    rw [sub_eq_add_neg 1 x]
+    have hb := one_add_mul_le_pow (show -2 ≤ -x by linarith) n
+    rw [mul_neg, he] at hb
+    exact hb
+  rw [Paths.closure, mul_pow, ← pow_mul, sq]
+  refine mul_le_mul (hpow _ _ hp1 ((mul_comm _ _).trans hp)) (hpow _ _ hs' ?_)
+    (sub_nonneg.mpr hα') (pow_nonneg (sub_nonneg.mpr hp1) _)
+  rw [Nat.cast_mul, mul_comm (↑D : ℝ), mul_assoc, hroot, mul_comm, hp]
+
 /-- A dimension-free explicit specialization. For fixed `α` in the open unit interval
 take `p = α / (Δ+1)`. The amplitude budget has only one factor of the incidence
 and a power `1 + r/2` of the degree plus one in the denominator. -/
@@ -586,30 +613,11 @@ theorem Rates.explicit (hD : 1 ≤ D) (hα : 0 ≤ α) (hα' : α ≤ 1)
     (ha : η ≤ p / (2 * D) * ((1 - α) ^ 3 * Real.sqrt p * z) ^ r) :
     Rates Δ (2 * D) r 2 η p z := by
   let s := p / (2 * D)
-  have hd : 1 ≤ (↑D : ℝ) := by exact_mod_cast hD
-  have hden : 1 ≤ 2 * (D : ℝ) := by linarith
-  have hd' : 0 < 2 * (D : ℝ) := lt_of_lt_of_le zero_lt_one hden
-  have hΔ : 1 ≤ (↑(Δ + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos Δ
-  have hΔ' : 0 < (↑(Δ + 1 : ℕ) : ℝ) := by positivity
-  have hp0 : 0 ≤ p := nonneg_of_mul_nonneg_left (hp ▸ hα : 0 ≤ p * (Δ + 1 : ℕ)) hΔ'
-  have hp1 : p ≤ 1 := (le_mul_of_one_le_right hp0 hΔ).trans (hp.le.trans hα')
-  have hs : 0 ≤ s := div_nonneg hp0 hd'.le
-  have hs' : s ≤ 1 := (div_le_self hp0 hden).trans hp1
-  have hroot : (↑(2 * D : ℕ) : ℝ) * s = p := by
-    push_cast
-    exact mul_div_cancel₀ _ hd'.ne'
-  refine Rates.locations hp0 hp1 hs hs' hroot.le hz hz' hη (ha.trans ?_)
-  have hpow (x : ℝ) (n : ℕ) (hx : x ≤ 1) (he : (n : ℝ) * x = α) :
-      1 - α ≤ (1 - x) ^ n := by
-    rw [sub_eq_add_neg 1 x]
-    have hb := one_add_mul_le_pow (show -2 ≤ -x by linarith) n
-    rw [mul_neg, he] at hb
-    exact hb
-  have hc : (1 - α) ^ 2 ≤ Paths.closure Δ (2 * D) p s := by
-    rw [Paths.closure, mul_pow, ← pow_mul, sq]
-    refine mul_le_mul (hpow _ _ hp1 ((mul_comm _ _).trans hp)) (hpow _ _ hs' ?_)
-      (sub_nonneg.mpr hα') (pow_nonneg (sub_nonneg.mpr hp1) _)
-    rw [Nat.cast_mul, mul_comm (↑(2 * D : ℕ) : ℝ), mul_assoc, hroot, mul_comm, hp]
+  have hm := closure_lower (D := 2 * D) (by omega) hα hα' hp
+  dsimp only at hm
+  rw [Nat.cast_mul, Nat.cast_ofNat] at hm
+  obtain ⟨hp0, hp1, hs, hs', hroot, hc⟩ := hm
+  refine Rates.locations hp0 hp1 hs hs' (by push_cast; exact hroot.le) hz hz' hη (ha.trans ?_)
   let c := Paths.closure Δ (2 * D) p s
   have hc0 : 0 ≤ c := (sq_nonneg _).trans hc
   have hroot' : 1 - α ≤ Real.sqrt c := (Real.le_sqrt (sub_nonneg.mpr hα') hc0).mpr hc
@@ -671,6 +679,68 @@ theorem Rates.target (hD : 1 ≤ D) (hr : 1 ≤ r) (hq : 0 ≤ q)
       linarith
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (mul_le_mul_of_nonneg_right hpow (by positivity)) (by positivity)
+
+/-- Whole-location estimate for a channel difference. The physical strength
+`a` is the *full* diamond distance at each location. -/
+theorem Rates.channel (hp : 0 ≤ p) (hp' : p ≤ 1) (hs : 0 ≤ s) (hs' : s ≤ 1)
+    (hroot : (D : ℝ) * s ≤ p) (hz : 0 ≤ z) (hz' : z ≤ 1) (ha : 0 ≤ a)
+    (h : a ≤ s * (p * z * Paths.closure Δ D p s ^ 2) ^ r) :
+    Rates Δ D r 1 a p z := by
+  let c := Paths.closure Δ D p s
+  have hc : 0 ≤ c ∧ c ≤ 1 := Paths.closure_mem hp hp' hs hs'
+  refine .marked (u := p) (s := s) (t := p * c)
+    ⟨ha, hz, hz', hp, hp', hs, hs', mul_nonneg hp hc.1, ?_, by decide, hroot,
+      le_rfl, ?_, h.trans_eq ?_⟩
+  · exact (mul_le_of_le_one_right hp hc.2).trans hp'
+  · rw [pow_one]
+  · change s * (p * z * c ^ 2) ^ r = s * (z * (p * c) * c) ^ r
+    ring
+
+/-- Target rate `q` with a bound on the local half-diamond distance `δ`. Compared
+with taking the square root of the infidelity and applying `Rates.target`, only one
+power of the degree and location incidence is needed. -/
+theorem Rates.channel_target {δ : ℝ} (hD : 1 ≤ D) (hr : 1 ≤ r) (hq : 0 ≤ q)
+    (hq' : 8 * r * (Δ + 1 : ℝ) * q ≤ 1) (hδ : 0 ≤ δ)
+    (ha : 32 * D * r * (Δ + 1 : ℝ) * δ ≤ q ^ r) :
+    let p := (8 * r * (Δ + 1 : ℝ))⁻¹
+    let z := 8 * r * (Δ + 1 : ℝ) * q
+    p * z ^ 1 = q ∧ Rates Δ (1 * D) r 1 (2 * δ) p z := by
+  intro p z
+  let α := (8 * (r : ℝ))⁻¹
+  have hd : 1 ≤ (↑D : ℝ) := by exact_mod_cast hD
+  have hr' : 1 ≤ (↑r : ℝ) := by exact_mod_cast hr
+  have hα : 0 ≤ α := by unfold α; positivity
+  have hα' : α ≤ 1 := inv_le_one_of_one_le₀ (by linarith : 1 ≤ 8 * (r : ℝ))
+  have hp : p * (Δ + 1 : ℕ) = α := by
+    unfold p α
+    push_cast
+    field_simp
+  have he : p * z = q := inv_mul_cancel_left₀ (by positivity) _
+  obtain ⟨hp0, hp1, hs, hs', hroot, hc⟩ := closure_lower hD hα hα' hp
+  rw [pow_one, he, one_mul]
+  refine ⟨rfl, Rates.channel hp0 hp1 hs hs' hroot.le (by unfold z; positivity) hq'
+    (by positivity) ?_⟩
+  have hpow : (2 : ℝ)⁻¹ ≤ (1 - α) ^ (4 * r) := by
+    have hb := one_add_mul_le_pow (show -2 ≤ -α by linarith) (4 * r)
+    have he' : (↑(4 * r : ℕ) : ℝ) * α = 2⁻¹ := by
+      unfold α
+      push_cast
+      field_simp
+      ring
+    rw [mul_neg, he'] at hb
+    rw [sub_eq_add_neg]
+    linarith
+  rw [he, mul_pow]
+  calc
+    _ ≤ p / D * (q ^ r * 2⁻¹) := by
+      unfold p
+      field_simp
+      linarith
+    _ ≤ _ := by
+      refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+        (hpow.trans ?_) (pow_nonneg hq _)) hs
+      rw [pow_mul, show 4 = 2 * 2 from rfl, pow_mul]
+      exact pow_le_pow_left₀ (sq_nonneg _) (pow_le_pow_left₀ (sq_nonneg _) hc _) _
 
 namespace Paths
 

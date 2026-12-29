@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Decoding.KrausMasks
+import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Quantum.Channel.KrausCenter
@@ -35,15 +35,48 @@ namespace LocalChannel
 variable {V κ J B : Type} [Fintype V] [DecidableEq V] [Fintype J]
   {n : ℕ} {T : Fin n → Finset V} {K : Fin n → J → QOp V} {η : ℝ}
 
-/-- Local trace preservation, support and a bound on the non-scalar part in the given
-Kraus representation. The scalar vector can be chosen separately at each location. -/
-structure Noise (T : Fin n → Finset V) (K : Fin n → J → QOp V) (η : ℝ) : Prop where
+open IndependentNoise
+
+/-- Two ways of charging error locations in a matrix element. In the paired
+convention, each nonzero side costs one amplitude. In the joint convention, each
+location that is nonzero on either side costs one channel difference. -/
+inductive Charge
+  | paired
+  | joint
+
+/-- Copies of each location in the fault expansion, also the multiplicity with which
+each reported site is charged. -/
+def Charge.copies : Charge → ℕ
+  | .paired => 2
+  | .joint => 1
+
+/-- Minimum number of faulty site incidences on a dangerous component. -/
+def Charge.distance (d : ℕ) : Charge → ℕ
+  | .paired => d
+  | .joint => (d + 1) / 2
+
+/-- Paired amplitude or full diamond strength. -/
+def Charge.small (K : J → QOp V) (η : ℝ) : Charge → Prop
+  | .paired => ∃ c : J → ℂ, ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧
+      ∑ j, (K j - c j • 1)ᴴ * (K j - c j • 1) ≤ η ^ 2 • (1 : QOp V)
+  | .joint => diamondNorm ((KrausFamily.mk J K).map - LinearMap.id) ≤ η
+
+/-- Local trace preservation, support and a bound on the strength at each location.
+The paired convention allows a separate scalar vector at each location. -/
+structure Noise (T : Fin n → Finset V) (K : Fin n → J → QOp V) (η : ℝ)
+    (mode : Charge := .paired) : Prop where
   complete : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1
   support : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l)
-  small : ∀ l, ∃ c : J → ℂ, ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧
-    ∑ j, (K l j - c j • 1)ᴴ * (K l j - c j • 1) ≤ η ^ 2 • (1 : QOp V)
+  small : ∀ l, mode.small (K l) η
 
-open IndependentNoise
+/-- Use the local half-diamond distance directly, charging the location only once. -/
+theorem Noise.of_channel (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
+    (hs : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l))
+    (h : ∀ l, diamondNorm ((KrausFamily.mk J (K l)).map - LinearMap.id) / 2 ≤ η) :
+    Noise T K (2 * η) .joint := by
+  refine ⟨hK, hs, fun l => ?_⟩
+  rw [Charge.small]
+  linarith [h l]
 
 /-- Worst-input entanglement infidelity parameterization, with no factor for dimension. -/
 theorem Noise.of_infidelity (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
@@ -189,6 +222,26 @@ theorem Noise.expansion (h : Noise T K η) :
   · simpa only [hA] using hc
   · simpa only [hA] using he
 
+/-- For a channel difference, choose the coefficient of the identity label to
+give exactly the identity channel when both labels are zero. The full local Pauli
+basis remains available in the other labels, including another copy of the identity. -/
+theorem Noise.joint_expansion (h : Noise T K η .joint) :
+    ∃ A : Fin n → J → Option (Pauli V) → ℂ,
+      (∀ l j, op (T l) (A l j) = K l j) ∧ ∀ l, gram (A l) (A l) 0 = 1 := by
+  classical
+  have hn (l : Fin n) : Nonempty J := by
+    by_contra! he
+    have := h.complete l
+    simp at this
+  let i (l : Fin n) := Classical.choice (hn l)
+  choose A hA hsum using fun l j =>
+    exists_coefficients (h.support l j) (if j = i l then 1 else 0)
+  refine ⟨A, fun l j => ?_, fun l => ?_⟩
+  · rw [op, Fintype.sum_option, hsum, hA, localPauli, map_one]
+    abel
+  · change ∑ j, A l j none * star (A l j none) = 1
+    simp [hA]
+
 variable {A : Fin n → J → Option (Pauli V) → ℂ}
 
 theorem Expansion.op_mask (h : Expansion T K η A) (U W : Finset (Fin n))
@@ -261,6 +314,37 @@ theorem Expansion.pairBound (h : Expansion T K η A) (hK : Noise T K η)
     intro j s
     exact out_response _ _ _ _ _ _
 
+/-- Recombine the full local coefficients and the instrument on the output to
+certify the one-charge estimate. -/
+theorem Noise.joint_cylinder (hK : Noise T K η .joint)
+    (hA : ∀ l j, op (T l) (A l j) = K l j) (ha : ∀ l, gram (A l) (A l) 0 = 1)
+    (hM : S.IsGeneratedBy M) (hψ : star ψ ⬝ᵥ ψ = 1)
+    {H : Matrix ((V → F2) × B) ((V → F2) × B) ℂ} (hH : Contracts H) :
+    (ChannelMasks.joint (near T) (reported C)).CylinderBound
+      (weight (response M C ψ T) H A) η := by
+  let O := fun l y => Pauli.toMatrix (localPauli (T l) y)
+  let L := fun s => correct M C s ⊗ₖ (1 : Matrix B B ℂ)
+  have he (l) : ChannelMasks.combo (O l) (gram (A l) (A l)) =
+      (KrausFamily.mk J (K l)).map := by
+    rw [ChannelMasks.combo_gram]
+    exact congrArg (fun f => (KrausFamily.mk J f).map) (funext (hA l))
+  refine ChannelMasks.joint_cylinder ha (O := O) (L := L) ?_ ?_ hH hψ ?_ ?_ ?_ _ _
+  · intro l
+    exact map_one Pauli.toMatrix
+  · simp only [L, conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
+      Matrix.one_mul, sum_kronecker_one, sum_correct hM.isHermitian hM.commute,
+      one_kronecker_one]
+  · intro u s
+    rw [response, act, mulVec_mulVec, ← mul_kronecker_mul, Matrix.one_mul, history,
+      map_list_prod, List.map_ofFn]
+    rfl
+  · intro l
+    rw [he]
+    exact diamondNorm_map_le_one (hK.complete l)
+  · intro l
+    rw [he]
+    exact hK.small l
+
 /-- The actual joint output of the full Kraus family after ideal measurement
 and syndrome-dependent correction. -/
 noncomputable def recovered {I : Type} [Fintype I] (M : κ → Pauli V)
@@ -272,20 +356,34 @@ noncomputable def recovered {I : Type} [Fintype I] (M : κ → Pauli V)
 /-- **Ordered local channel theorem.** Let an arbitrary sequence of local Kraus
 channels act before ideal measurement. Each location touches at most `r` sites and
 each site sees at most `D` locations. The ideal syndrome distribution is exactly that
-of locally stochastic Pauli errors at rate `p z²`, and the corrected state has a uniform
-distance bound in `z^d` for any input with reference. See `Rates.paired` for an explicit
-admissible amplitude proportional to `z^r`. -/
-theorem Noise.recovery (hK : Noise T K η) (hM : S.IsGeneratedBy M) (hC : IsMinWeight M C)
+of locally stochastic Pauli errors. The corrected state has a uniform distance bound
+for any input with a reference.
+
+The paired bound has report rate `p z²` and distance exponent `d`, at amplitude
+strength `η`. The joint bound has rate `p z` and exponent `⌈d/2⌉`, at full diamond
+strength `η`. Both use one rate condition for all input states. -/
+theorem Noise.recovery {mode : Charge} (hK : Noise T K η mode)
+    (hM : S.IsGeneratedBy M) (hC : IsMinWeight M C)
     (hψ1 : star ψ ⬝ᵥ ψ = 1) (hψ : ∀ a, (fun b => ψ (b, a)) ∈ S.codeSpace)
     {w b D r : ℕ} (hw : ∀ k, Symp.weight (M k).toSymp ≤ w)
     (hb : ∀ v, #{k | v ∈ Symp.support (M k).toSymp} ≤ b)
     (hD : ∀ v, #(near T v) ≤ D) (hr : ∀ l, #(T l) ≤ r)
-    {p z : ℝ} (hrate : Rates (b * (w - 1)) (2 * D) r 2 η p z) :
-    ReadoutLaw M C (syndromeLaw M (ordered K) ψ) (p * z ^ 2) ∧
+    {p z : ℝ} (hrate : Rates (b * (w - 1)) (mode.copies * D) r mode.copies η p z) :
+    ReadoutLaw M C (syndromeLaw M (ordered K) ψ) (p * z ^ mode.copies) ∧
     ∀ d, S.DistGE d → traceDistance (vecMulVec ψ (star ψ)) (recovered M C (ordered K) ψ) ≤
-      Real.exp (z ^ d * (Fintype.card V * p)) - 1 := by
+      Real.exp (z ^ mode.distance d * (Fintype.card V * p)) - 1 := by
   classical
-  obtain ⟨A, hA⟩ := hK.expansion
+  have ha : ∃ A : Fin n → J → Option (Pauli V) → ℂ,
+      (∀ l j, op (T l) (A l j) = K l j) ∧
+        match mode with
+        | .paired => Expansion T K η A
+        | .joint => ∀ l, gram (A l) (A l) 0 = 1 := by
+    cases mode with
+    | paired =>
+      obtain ⟨A, hA⟩ := hK.expansion
+      exact ⟨A, hA.full, hA⟩
+    | joint => exact hK.joint_expansion
+  obtain ⟨A, hfull, hA⟩ := ha
   have hl : Layout (coCheck M) (near T) (b * (w - 1)) D r := {
     degree := degree_coCheck_le hw hb
     size := hD
@@ -293,18 +391,33 @@ theorem Noise.recovery (hK : Noise T K η) (hM : S.IsGeneratedBy M) (hC : IsMinW
       simpa only [near, mem_filter, mem_univ, true_and, filter_mem_eq_inter, univ_inter]
         using hr l }
   have hp := pauliResponse (T := T) (C := C) hM hψ
-  have hpair := hA.pairBound (C := C) hK hM hψ1 hrate.ha
   have ho (j : Fin n → J) (s) : out (response M C ψ T) (fun l => A l (j l)) s =
       act (correct M C s * ordered K j) ψ := by
-    simp only [out_response, hA.full, ordered]
-  constructor
-  · rw [← readout_eq_syndromeLaw ho]
-    exact hp.readoutLaw hC hpair hl hrate
-  · intro d hd
-    have heq : recovered M C (ordered K) ψ = outState (response M C ψ T) A := by
-      simp only [recovered, outState, ho]
-    rw [heq]
-    exact hpair.traceDistance_le hl (hp.balanced hC) hrate hψ1 (hp.restores hM hd hC)
+    simp only [out_response, hfull, ordered]
+  have heq : recovered M C (ordered K) ψ = outState (response M C ψ T) A := by
+    simp only [recovered, outState, ho]
+  rw [heq, ← readout_eq_syndromeLaw ho]
+  cases mode with
+  | paired =>
+    change Expansion T K η A at hA
+    have hpair := hA.pairBound (C := C) hK hM hψ1 hrate.ha
+    exact ⟨hp.readoutLaw hC hpair hl hrate, fun d hd =>
+      hpair.traceDistance_le hl (hp.balanced hC) hrate hψ1 (hp.restores hM hd hC)⟩
+  | joint =>
+    simp only [Charge.copies, one_mul] at hrate
+    have hn := normalized_of_complete hM hψ1 ho
+      (FT.sum_conjTranspose_mul_prod_ofFn n K hK.complete)
+    have hb' (H) (hH : Contracts H) :=
+      ChannelMasks.joint_bounds hl (hp.balanced hC) (hK.joint_cylinder hfull hA hM hψ1 hH)
+    constructor
+    · refine hp.readoutLaw_of_support hC hn ?_
+      have h1 : Contracts (1 : Matrix ((V → F2) × B) ((V → F2) × B) ℂ) :=
+        contracts_of_effect (nonneg_iff_posSemidef.2 PosSemidef.one) le_rfl
+      exact (hb' _ h1).isLocalStochasticSet hrate fun R =>
+        sum_readout_filter _ _ (fun s => R ⊆ reported C s)
+    · intro d hd
+      exact traceDistance_le_of_bounds hn hb' hrate hψ1
+        (ChannelMasks.joint_restores (hp.restores hM hd hC))
 
 omit [Fintype V] in
 /-- A partition into `D` layers with disjoint supports in each gives the incidence bound.

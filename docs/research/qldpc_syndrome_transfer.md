@@ -122,6 +122,49 @@ The root estimate uses $u$ for each prescribed qubit. In the unrooted estimate
 each relevant component has a fault with a nonempty footprint and there are
 at most $2Dn$ such candidate fault locations.
 
+### Charging a whole channel difference
+
+There is a second expansion for arbitrary local channels. Put
+$\delta=\max_\ell \tfrac12\|\Phi_\ell-I\|_\diamond$, using the embedded channels.
+For $0\le u,z,s\le1$ and $Ds\le u$, define
+$$
+ c=((1-u)(1-s)^D)^{\Delta+1}.
+$$
+If $2\delta\le s(u z c^2)^r$, `Rates.channel` and the `.joint` case of
+`Noise.recovery` give
+$$
+  q=u z,\qquad
+  \tfrac12\|\mathcal P\mathcal V-\mathcal V\|_\diamond
+       \le \exp(nu z^{\lceil d/2\rceil})-1,
+$$
+where $\mathcal V$ encodes and $\mathcal P$ applies the noise and ideal recovery.
+Here and below $q$ is a locally stochastic rate for the *reported support*. For
+$r,D\ge 1$ a convenient sufficient condition from `Rates.channel_target` is
+$$
+  8r(\Delta+1)q\le1,\qquad 32Dr(\Delta+1)\delta\le q^r,\qquad
+  u=\frac{1}{8r(\Delta+1)},\qquad z=8r(\Delta+1)q .
+$$
+
+To see where the linear dependence on $\delta$ enters, reserve a special identity
+label and expand each Kraus operator with a prescribed coefficient on that label.
+The vector of these coefficients has squared norm exactly one. The remaining
+labels include the identity as well. On the two sides of a matrix element,
+declare the location faulty if **either** label differs from the special label.
+On summing the labels, a fixed clean location gives $I$, a fixed faulty one gives
+$\Phi_\ell-I$, and an unrestricted one gives $\Phi_\ell$. Thus the entire sum
+for an exact pattern with $j$ faulty locations costs at most $(2\delta)^j$,
+even after selecting outcomes. The proof in `ChannelMasks.joint_cylinder` uses
+the singular value decomposition for the selected expectation, which is a
+contraction on the full trace class. The expanded terms may have either sign or
+be complex.
+
+Counting a location once keeps the active set fixed and can at worst halve its
+incidence count. Local minimality therefore still pays once for each reported
+qubit. A dangerous component needs at least $\lceil d/2\rceil$ incidences. In
+the same counting graph there are now at most $Dn$ candidate fault locations.
+The paired convention remains useful for a small *amplitude*, particularly
+coherent noise.
+
 ## A finite theorem for one-qubit channels
 
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
@@ -186,6 +229,7 @@ The estimate is conservative and can exceed one for a finite block.
 
 For any encoder $V$ onto the code, let $\mathcal V$ be its channel. If $\mathcal P$
 is ordered noise followed by ideal recovery, `LocalChannel.Noise.diamond` proves
+the joint estimate above and, in the paired convention,
 
 $$
  \tfrac12\|\mathcal P\mathcal V-\mathcal V\|_\diamond
@@ -222,7 +266,7 @@ $$
  r=s^t,\qquad D=\sum_{i=0}^{t-1}s^i.
 $$
 
-Conjugate each error by the remaining ideal gates. This preserves the operator strength
+Conjugate each error by the remaining ideal gates. This preserves either strength bound
 and enlarges its support by at most a factor $s$ per layer. An output site sees at
 most $1+sD_{\rm previous}$ propagated locations because the last ideal layer has at
 most $s$ inputs per output. In contrast, [Han et al., Eqs. (A10)–(A19)](https://arxiv.org/abs/2609.20537)
@@ -240,7 +284,7 @@ not construct a fault-tolerant syndrome-extraction circuit.
 
 Two distinct routes are available. Both use results of the paper outside Lean.
 
-* **Transfer of all the published stochastic guarantees.** Take $q=u z^2$ at most
+* **Transfer of all the published stochastic guarantees.** Take $q=u z^2$ or $q=u z$ at most
   $1/[8(e\Delta)^7]$ for the paper's bounds $w,b\ge2$. Theorems 1 and 3 of Zhao,
   Yuan and Liu apply verbatim to the representative distribution. In particular, expected
   sequential work is $O(n)$ and expected parallel time is $O(\log n)$. For the stated
@@ -258,9 +302,12 @@ Two distinct routes are available. Both use results of the paper outside Lean.
   and (B19) of the paper with $\xi=2^{1/16}(e\Delta)^2$ or absorb their strictly smaller
   base into this one. They charge the sum above with constant coefficient sequentially
   and coefficient $O(1/n)$ on parallel fallback. This gives the same mean running times
-  when $q\le [v(1-v)^\Delta/(2\xi)]^2$. Taking $u=v=1/(\Delta+1)$ gives an allowed
-  **representative** rate of order $\Delta^{-6}$ and a sufficient **physical**
-  infidelity of order $\Delta^{-8}$ in the independent-channel estimate. This comparison
+  when $q\le [v(1-v)^\Delta/(2\xi)]^2$. Taking $v=1/(\Delta+1)$ gives an allowed
+  **representative** rate of order $\Delta^{-6}$. For one-qubit locations and fixed
+  incidence, `Rates.channel_target` then allows half-diamond strength of order
+  $\Delta^{-7}$ for general channels. For coherent errors, `Rates.target` allows
+  half-diamond strength of order $\Delta^{-4}$. In the infidelity parameter alone,
+  the sufficient rate is of order $\Delta^{-8}$. This comparison
   is with applying the published time bound to the representative distribution. The
   larger rate here comes with a mean bound only.
 
@@ -277,7 +324,7 @@ prove minimum-weight logical-error thresholds against bounded-depth local cohere
 CPTP noise by a connected-component expansion. Their setup allows multiqubit locations.
 Their Eqs. (C38), (C40), (C46) and (C47) have distance powers $d/(2r)$ in the
 coherent and general strengths. Here the respective powers are $d/r$ in unitary
-half-diamond strength and $d/(2r)$ for general channels. This comparison concerns
+half-diamond strength and $\lceil d/2\rceil/r$ in the direct channel estimate. This comparison concerns
 the powers at small noise, with different constants and finite-size forms. Keeping
 both sides of the density matrix separate gives a distance power in the coherent amplitude
 and permits a rooted estimate on measured supports. The half-diamond estimate compares

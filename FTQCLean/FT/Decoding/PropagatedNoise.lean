@@ -25,7 +25,7 @@ namespace SyndromeTransfer.LocalChannel
 
 variable {V J : Type} [Fintype V] [DecidableEq V] [Fintype J]
   {m n D r f b : ℕ} {T : Fin m → Finset V} {S : Fin n → Finset V}
-  {K : Fin m → J → QOp V} {L : Fin n → J → QOp V} {η : ℝ}
+  {K : Fin m → J → QOp V} {L : Fin n → J → QOp V} {η : ℝ} {mode : Charge}
 
 /-- A bound on operator propagation. `R v` lists the allowed outputs for input site
 `v`. The forward and backward cardinality bounds need not coincide. -/
@@ -88,8 +88,8 @@ theorem chain_append (K : Fin m → J → QOp V) (L : Fin n → J → QOp V) :
     ordered (Fin.append K L) (Fin.append u v) * x * (ordered (Fin.append K L) (Fin.append u v))ᴴ
   rw [ordered_append]
 
-theorem Noise.append (hK : Noise T K η) (hL : Noise S L η) :
-    Noise (Fin.append T S) (Fin.append K L) η := by
+theorem Noise.append (hK : Noise T K η mode) (hL : Noise S L η mode) :
+    Noise (Fin.append T S) (Fin.append K L) η mode := by
   constructor
   · intro i
     refine Fin.addCases (fun j => ?_) (fun j => ?_) i
@@ -140,10 +140,41 @@ private theorem sum_push (hU : Uᴴ * U = 1) (A : J → QOp V) :
   simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc Uᴴ U, hU, Matrix.one_mul]
 
+/-- Conjugation cannot increase the diamond distance to the identity. -/
+theorem diamondNorm_push_le (hU : Uᴴ * U = 1) (K : Fin m → J → QOp V) (i : Fin m) :
+    diamondNorm ((KrausFamily.mk J (push U K i)).map - LinearMap.id) ≤
+      diamondNorm ((KrausFamily.mk J (K i)).map - LinearMap.id) := by
+  have hu := mul_eq_one_comm.mp hU
+  let F := (KrausFamily.single U).map
+  let G := (KrausFamily.single Uᴴ).map
+  let E := (KrausFamily.mk J (K i)).map - LinearMap.id
+  have hf : diamondNorm F ≤ 1 := diamondNorm_map_le_one
+    ((Fintype.sum_unique (ι := Unit) _).trans hU)
+  have hg : diamondNorm G ≤ 1 := diamondNorm_map_le_one
+    ((Fintype.sum_unique (ι := Unit) _).trans (by
+      change (Uᴴ)ᴴ * Uᴴ = 1
+      rw [conjTranspose_conjTranspose, hu]))
+  have he : (KrausFamily.mk J (push U K i)).map - LinearMap.id = F ∘ₗ (E ∘ₗ G) := by
+    apply LinearMap.ext
+    intro X
+    simp only [F, G, E, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply,
+      KrausFamily.map_single, conjTranspose_conjTranspose, Matrix.mul_sub, Matrix.sub_mul]
+    have hclean : U * (Uᴴ * X * U) * Uᴴ = X := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, hu, Matrix.mul_one, ← Matrix.mul_assoc, hu,
+        Matrix.one_mul]
+    rw [hclean, KrausFamily.map_apply, KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
+    refine congrArg (· - X) (sum_congr rfl fun j _ => ?_)
+    change U * K i j * Uᴴ * X * (U * K i j * Uᴴ)ᴴ = U * (K i j * _ * (K i j)ᴴ) * Uᴴ
+    simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+  rw [he]
+  exact (diamondNorm_comp_le F _).trans
+    ((mul_le_of_le_one_left (diamondNorm_nonneg _) hf).trans
+      ((diamondNorm_comp_le E G).trans (mul_le_of_le_one_right (diamondNorm_nonneg _) hg)))
+
 /-- Conjugating *every* Kraus operator by the same ideal unitary preserves the
 operator-valued strength, with new supports given by the forward influence sets. -/
-theorem Noise.push (hK : Noise T K η) (h : Influence U R f b) :
-    Noise (fun i => (T i).biUnion R) (LocalChannel.push U K) η := by
+theorem Noise.push (hK : Noise T K η mode) (h : Influence U R f b) :
+    Noise (fun i => (T i).biUnion R) (LocalChannel.push U K) η mode := by
   have hU := h.isometry
   have hu := mul_eq_one_comm.mp hU
   constructor
@@ -152,33 +183,37 @@ theorem Noise.push (hK : Noise T K η) (h : Influence U R f b) :
     rw [sum_push hU (K i), hK.complete, Matrix.mul_one, hu]
   · exact fun i j => h.support _ _ (hK.support i j)
   · intro i
-    obtain ⟨c, hc, he⟩ := hK.small i
-    refine ⟨c, hc, ?_⟩
-    have hd (j : J) : LocalChannel.push U K i j - c j • 1 =
-        U * (K i j - c j • 1) * Uᴴ := by
-      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hu]
-      rfl
-    simp_rw [hd]
-    rw [sum_push hU (fun j => K i j - c j • 1)]
-    have hm := (Matrix.le_iff.mp he).mul_mul_conjTranspose_same U
-    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hu] at hm
-    exact Matrix.le_iff.mpr hm
+    cases mode with
+    | joint => exact (diamondNorm_push_le hU K i).trans (hK.small i)
+    | paired =>
+      obtain ⟨c, hc, he⟩ := hK.small i
+      refine ⟨c, hc, ?_⟩
+      have hd (j : J) : LocalChannel.push U K i j - c j • 1 =
+          U * (K i j - c j • 1) * Uᴴ := by
+        rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hu]
+        rfl
+      simp_rw [hd]
+      rw [sum_push hU (fun j => K i j - c j • 1)]
+      have hm := (Matrix.le_iff.mp he).mul_mul_conjTranspose_same U
+      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+        Matrix.mul_one, hu] at hm
+      exact Matrix.le_iff.mpr hm
 
 /-- Exact decomposition of a noisy implementation `P` into the ideal unitary `W`
 followed by a sequence of local errors of arity at most `r`, with at most `D` of
 them meeting any site. `J` is the common Kraus label set for a single location. -/
 structure Effective (J : Type) [Fintype J] (P : KrausFamily (V → F2) (V → F2))
-    (W : QOp V) (D r : ℕ) (η : ℝ) : Prop where
+    (W : QOp V) (D r : ℕ) (η : ℝ) (mode : Charge := .paired) : Prop where
   isometry : Wᴴ * W = 1
   decomp : ∃ (m : ℕ) (T : Fin m → Finset V) (K : Fin m → J → QOp V),
-    Noise T K η ∧ (∀ v, #(near T v) ≤ D) ∧ (∀ i, #(T i) ≤ r) ∧
+    Noise T K η mode ∧ (∀ v, #(near T v) ≤ D) ∧ (∀ i, #(T i) ≤ r) ∧
     P.map = (chain K).map ∘ₗ (KrausFamily.single W).map
 
 variable {P : KrausFamily (V → F2) (V → F2)} {W : QOp V}
 
 /-- A noiseless starting point, with no error locations. -/
 theorem Effective.start (J : Type) [Fintype J] (hW : Wᴴ * W = 1) (η : ℝ) :
-    Effective J (KrausFamily.single W) W 0 1 η := by
+    Effective J (KrausFamily.single W) W 0 1 η mode := by
   let T : Fin 0 → Finset V := Fin.elim0
   let K : Fin 0 → J → QOp V := Fin.elim0
   refine ⟨hW, 0, T, K, ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0⟩, ?_,
@@ -193,10 +228,10 @@ theorem Effective.start (J : Type) [Fintype J] (hW : Wᴴ * W = 1) (η : ℝ) :
 /-- One layer with arbitrary bounded influence, followed by an arbitrary ordered
 noise layer. For a disjoint layer with `f = b = s` and `d = 1` this yields the recurrences
 `D' = 1 + s D` and `r' = max s (r s)`. -/
-theorem Effective.step (h : Effective J P W D r η) (hU : Influence U R f b)
-    {d s : ℕ} (hL : Noise S L η) (hd : ∀ v, #(near S v) ≤ d) (hs : ∀ i, #(S i) ≤ s) :
+theorem Effective.step (h : Effective J P W D r η mode) (hU : Influence U R f b)
+    {d s : ℕ} (hL : Noise S L η mode) (hd : ∀ v, #(near S v) ≤ d) (hs : ∀ i, #(S i) ≤ s) :
     Effective J ((chain L).comp ((KrausFamily.single U).comp P)) (U * W)
-      (d + b * D) (max s (r * f)) η := by
+      (d + b * D) (max s (r * f)) η mode := by
   obtain ⟨m, T, K, hK, hD, hr, he⟩ := h.decomp
   refine ⟨?_, n + m, _, _, hL.append (hK.push hU), ?_, ?_, ?_⟩
   · rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ, hU.isometry,
@@ -222,8 +257,8 @@ theorem Effective.step (h : Effective J P W D r η) (hU : Influence U R f b)
 
 /-- The support and incidence estimates can be weakened without changing the
 physical description of the process. -/
-theorem Effective.mono (h : Effective J P W D r η) {D' r' : ℕ} (hD : D ≤ D') (hr : r ≤ r') :
-    Effective J P W D' r' η := by
+theorem Effective.mono (h : Effective J P W D r η mode) {D' r' : ℕ} (hD : D ≤ D') (hr : r ≤ r') :
+    Effective J P W D' r' η mode := by
   obtain ⟨m, T, K, hK, hd, hs, he⟩ := h.decomp
   exact ⟨h.isometry, m, T, K, hK, fun v => (hd v).trans hD, fun i => (hs i).trans hr, he⟩
 
@@ -321,7 +356,7 @@ theorem Layer.influence (h : Layer T G r) : Influence (List.ofFn G).prod (mates 
 
 /-- For disjoint supports, applying a local noise channel after each gate is
 exactly the same as applying all the noise channels after the ideal layer. -/
-theorem Layer.interleaved (h : Layer T G r) (hK : Noise T K η) (u : Fin m → J) :
+theorem Layer.interleaved (h : Layer T G r) (hK : Noise T K η mode) (u : Fin m → J) :
     ordered (fun i j => K i j * G i) u = ordered K u * (List.ofFn G).prod := by
   induction m with
   | zero => simp [ordered]
@@ -330,7 +365,7 @@ theorem Layer.interleaved (h : Layer T G r) (hK : Noise T K η) (u : Fin m → J
       ⟨h.arity, fun i => h.size i.succ, fun i j hn =>
         h.disjoint _ _ (Fin.succ_injective _ |>.ne hn),
         fun i => h.unitary i.succ, fun i => h.support i.succ⟩
-    have hk : Noise (fun i : Fin m => T i.succ) (fun i => K i.succ) η :=
+    have hk : Noise (fun i : Fin m => T i.succ) (fun i => K i.succ) η mode :=
       ⟨fun i => hK.complete i.succ, fun i => hK.support i.succ, fun i => hK.small i.succ⟩
     have hi := ih ht hk (fun i => u i.succ)
     have hc : Commute (G 0) (List.ofFn fun i : Fin m => K i.succ (u i.succ)).prod := by
@@ -352,7 +387,7 @@ noncomputable def noisy (G : Fin m → QOp V) (K : Fin m → J → QOp V) :
     KrausFamily (V → F2) (V → F2) :=
   chain fun i j => K i j * G i
 
-theorem Layer.noisy_map (h : Layer T G r) (hK : Noise T K η) :
+theorem Layer.noisy_map (h : Layer T G r) (hK : Noise T K η mode) :
     (noisy G K).map = (chain K).map ∘ₗ (KrausFamily.single (List.ofFn G).prod).map := by
   refine LinearMap.ext fun x => ?_
   rw [LinearMap.comp_apply, KrausFamily.map_single]
@@ -364,10 +399,10 @@ theorem Layer.noisy_map (h : Layer T G r) (hK : Noise T K η) :
   simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 /-- Depth-dependent incidence estimate for adding a disjoint noisy layer. -/
-theorem Effective.layer {t : ℕ} (h : Effective J P W (∑ i ∈ range t, r ^ i) (r ^ t) η)
-    (hg : Layer T G r) (hK : Noise T K η) :
+theorem Effective.layer {t : ℕ} (h : Effective J P W (∑ i ∈ range t, r ^ i) (r ^ t) η mode)
+    (hg : Layer T G r) (hK : Noise T K η mode) :
     Effective J ((noisy G K).comp P) ((List.ofFn G).prod * W)
-      (∑ i ∈ range (t + 1), r ^ i) (r ^ (t + 1)) η := by
+      (∑ i ∈ range (t + 1), r ^ i) (r ^ (t + 1)) η mode := by
   have hd : ∀ v, #(near T v) ≤ 1 :=
     near_le_of_layers (fun _ => (0 : Fin 1)) (fun i j _ => hg.disjoint i j)
   have hs := h.step hg.influence hK hd hg.size
@@ -386,16 +421,16 @@ theorem Effective.layer {t : ℕ} (h : Effective J P W (∑ i ∈ range t, r ^ i
 /-- A finite sequence of actual noisy layers, each specified gate by gate. The index
 `t` is depth. The pair of outputs comprises the noisy channel and the ideal unitary. -/
 inductive Circuit (J : Type) [Fintype J] (V : Type) [Fintype V] [DecidableEq V]
-    (r : ℕ) (η : ℝ) : ℕ → KrausFamily (V → F2) (V → F2) → QOp V → Prop
-  | empty : Circuit J V r η 0 (KrausFamily.single 1) 1
+    (r : ℕ) (η : ℝ) (mode : Charge) : ℕ → KrausFamily (V → F2) (V → F2) → QOp V → Prop
+  | empty : Circuit J V r η mode 0 (KrausFamily.single 1) 1
   | next {t m : ℕ} {P : KrausFamily (V → F2) (V → F2)} {W : QOp V}
       {T : Fin m → Finset V} {G : Fin m → QOp V} {K : Fin m → J → QOp V}
-      (prev : Circuit J V r η t P W) (hg : Layer T G r) (hk : Noise T K η) :
-      Circuit J V r η (t + 1) ((noisy G K).comp P) ((List.ofFn G).prod * W)
+      (prev : Circuit J V r η mode t P W) (hg : Layer T G r) (hk : Noise T K η mode) :
+      Circuit J V r η mode (t + 1) ((noisy G K).comp P) ((List.ofFn G).prod * W)
 
 /-- No reordering or recoloring of the propagated errors is required. -/
-theorem Circuit.effective {t : ℕ} (h : Circuit J V r η t P W) :
-    Effective J P W (∑ i ∈ range t, r ^ i) (r ^ t) η := by
+theorem Circuit.effective {t : ℕ} (h : Circuit J V r η mode t P W) :
+    Effective J P W (∑ i ∈ range t, r ^ i) (r ^ t) η mode := by
   induction h with
   | empty =>
     rw [pow_zero, range_zero, sum_empty]
@@ -412,16 +447,16 @@ variable {κ k l : Type} [Fintype κ] [DecidableEq κ] [Fintype k] [DecidableEq 
 isometry `Y`, the actual noisy circuit followed by ideal syndrome recovery implements
 `Y` with a finite half-diamond error. Apply to `Circuit.effective` for a depth-`t`
 circuit and to `Implements.comp` for a sequence of such protected operations. -/
-theorem Effective.implements (h : Effective J P W D r η) (Uin : Encoder A k)
+theorem Effective.implements (h : Effective J P W D r η mode) (Uin : Encoder A k)
     (Uout : Encoder B.codeSpace l) {Y : Matrix l k ℂ}
     (hY : Yᴴ * Y = 1) (hideal : W * Uin.toMatrix = Uout.toMatrix * Y)
     (hM : B.IsGeneratedBy M) (hC : IsMinWeight M C)
     {w a : ℕ} (hw : ∀ i, Symp.weight (M i).toSymp ≤ w)
     (ha : ∀ v, #{i | v ∈ Symp.support (M i).toSymp} ≤ a)
-    {p z : ℝ} (hrate : Rates (a * (w - 1)) (2 * D) r 2 η p z)
+    {p z : ℝ} (hrate : Rates (a * (w - 1)) (mode.copies * D) r mode.copies η p z)
     {d : ℕ} (hd : B.DistGE d) :
     Implements Uin Uout ((KrausFamily.mk (κ → F2) (correct M C)).comp P)
-      (KrausFamily.single Y) (Real.exp (z ^ d * (Fintype.card V * p)) - 1) := by
+      (KrausFamily.single Y) (Real.exp (z ^ mode.distance d * (Fintype.card V * p)) - 1) := by
   obtain ⟨m, T, K, hK, hD, hr, he⟩ := h.decomp
   have hi := Implements.isometry h.isometry hY hideal
   have hi' := hi.protect (hK.process_isTP hM) (hK.diamond Uout hM hC hw ha hD hr hrate hd)
