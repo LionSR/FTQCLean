@@ -19,10 +19,11 @@ open Finset Real Module AtomArray.Transport.MaskedLayer
 
 namespace AtomArray.Transport.PhaseNoise.SiteLaw
 
-variable {A δ B J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
+variable {A δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
   {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)}
   {ν : Conf A → PhaseNoise A} {κ : SiteLaw A} {s k : ℝ}
-  {C : StabCode δ} {M : B → Pauli δ} {G : J → Pauli δ} {w d : ℕ}
+  {C : StabCode δ} {f : δ ↪ A} {η : ℝ} {T : FlatCircuit A → ℝ}
+  {G : J → Pauli δ} {w d : ℕ}
 
 private theorem unit_price (s : ℝ) {z : ℝ} (h₀ : 0 ≤ z) (h₁ : z ≤ 2) :
     exp (z * s) - 1 ≤ slope s * z := by
@@ -85,16 +86,14 @@ light partition. It can therefore be used to choose the partition. -/
 theorem Split.requires (K : κ.Split ν params)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hs : 0 ≤ s)
-    (hs' : blockWidth (Fintype.card δ) d w * s ≤ log 2)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hd' : 0 < d) (hG : C.IsGeneratedBy G)
+    (hs' : blockWidth (Fintype.card δ) d w * s ≤ η)
+    (hT : CheckBound C f η T) (hd : C.DistGE d) (hd' : 0 < d) (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w)
-    {g f : δ ↪ A} {a : A → F2} {r : List F2 → Outside f → B → F2}
-    {F : List F2 → Outside f → Pauli δ}
     (hscore : exp k ≤ exp (survivingDemand (Fintype.card δ) C.numLogical d w 0 * s) *
-      evolve ν params c σ (wordScore M g f a r F)) (U : Finset Point) :
+      evolve ν params c σ T) (U : Finset Point) :
     LinkMeasure.Requires (Conf.pos tr.finalConf ∘ f) (κ.traffic params c s σ) d U k := by
   intro P hP
-  have ht := K.price_test (c := c) (σ := σ) hM g f a r F (incidences P)
+  have ht := K.price_test (c := c) (σ := σ) hT (incidences P)
     (incidences_same P) s (survivingDemand (Fintype.card δ) C.numLogical d w 0 * s) (by
       intro R ha t ht
       let m := blockWidth (Fintype.card δ) d w

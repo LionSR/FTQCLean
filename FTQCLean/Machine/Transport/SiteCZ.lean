@@ -20,28 +20,28 @@ open Finset Real
 
 namespace AtomArray.Transport.PhaseNoise
 
-variable {A δ B J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
+variable {A δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ]
   {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)}
   {ν : Conf A → PhaseNoise A} {κ : SiteLaw A} {D s : ℝ}
-  {C : StabCode δ} {M : B → Pauli δ} {G : J → Pauli δ} {w d l : ℕ}
+  {C : StabCode δ} {f : δ ↪ A} {η : ℝ} {T : FlatCircuit A → ℝ}
+  {G : J → Pauli δ} {w d l : ℕ}
 
-/-- **Entangling-gate converse.** Any tilt satisfying `0 ≤ m s ≤ log 2`
+/-- **Entangling-gate converse.** Any tilt satisfying `0 ≤ m s ≤ η`
 can be used, where `m` is the effective block width. In particular, the
 constant per gate approaches `2 (contactLength + 2 D)` after division
 of the exponent by `s` and multiplication by `l` at small positive tilt. -/
 theorem SiteLaw.Split.cz_limit (K : κ.Split ν params)
     (hlk : κ.BoundedLinks params c D σ)
     (hr : Schedule.run (Machine params A) c σ = some tr)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hG : C.IsGeneratedBy G)
+    (hT : CheckBound C f η T) (hd : C.DistGE d) (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w) (hl : 0 < l) (hl' : l ^ 2 < d)
-    (hs : 0 ≤ s) (hs' : blockWidth (Fintype.card δ) d w * s ≤ log 2)
-    (g f : δ ↪ A) (hp : Function.Injective (Conf.pos tr.finalConf ∘ f))
-    (a : A → F2) (r : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ) :
-    evolve ν params c σ (wordScore M g f a r F) ≤
+    (hs : 0 ≤ s) (hs' : blockWidth (Fintype.card δ) d w * s ≤ η)
+    (hp : Function.Injective (Conf.pos tr.finalConf ∘ f)) :
+    evolve ν params c σ T ≤
       exp ((σ.map czCount).sum * ((2 * s * contactLength params + 2 * (exp (2 * s) - 1) * D) /
         l) - survivingDemand (Fintype.card δ) C.numLogical d w 0 * s) := by
   rw [exp_sub, le_div_iff₀ (exp_pos _), mul_comm]
-  exact (K.network_tiles hr hM hd hG hw hl hl' hs hs' g f hp a r F).trans
+  exact (K.network_tiles hr hT hd hG hw hl hl' hs hs' hp).trans
     (hlk.network_bound hr hs hl)
 
 theorem exp_small (hs : 0 ≤ s) (h : 2 * s ≤ log 2) :
@@ -60,16 +60,16 @@ theorem exp_small (hs : 0 ≤ s) (h : 2 * s ≤ log 2) :
     linarith only [mul_le_mul_of_nonneg_right log_two_gt_d9.le hs, hs]
   linarith only [ht, hu]
 
-private theorem cost_exponent {x D m k g l t : ℝ}
+private theorem cost_exponent {x D m k g l t : ℝ} (hη : 0 < η) (hη' : η ≤ log 2)
     (hD : 0 ≤ D) (hm : 2 ≤ m) (hg : 0 ≤ g) (hl : 0 < l)
     (h : 2 * g * (x + 3 * D) + m * t * l ≤ k * l) :
-    let s := log 2 / m
-    g * ((2 * s * x + 2 * (exp (2 * s) - 1) * D) / l) - k * s ≤ -(t * log 2) := by
+    let s := η / m
+    g * ((2 * s * x + 2 * (exp (2 * s) - 1) * D) / l) - k * s ≤ -(t * η) := by
   intro s
   have hm' : 0 < m := by linarith
-  have hs : 0 ≤ s := div_nonneg (log_nonneg (by norm_num)) hm'.le
-  have he : m * s = log 2 := mul_div_cancel₀ _ hm'.ne'
-  have ht := exp_small hs ((mul_le_mul_of_nonneg_right hm hs).trans_eq he)
+  have hs : 0 ≤ s := div_nonneg hη.le hm'.le
+  have he : m * s = η := mul_div_cancel₀ _ hm'.ne'
+  have ht := exp_small hs (((mul_le_mul_of_nonneg_right hm hs).trans_eq he).trans hη')
   have hp : 2 * s * x + 2 * (exp (2 * s) - 1) * D ≤ 2 * s * (x + 3 * D) := by
     linarith only [mul_le_mul_of_nonneg_right ht hD]
   refine (sub_le_sub (mul_le_mul_of_nonneg_left
@@ -77,7 +77,6 @@ private theorem cost_exponent {x D m k g l t : ℝ}
   rw [← mul_div_assoc, sub_le_iff_le_add, div_le_iff₀ hl, ← he]
   linarith only [mul_le_mul_of_nonneg_right h hs]
 
-omit [DecidableEq δ] in
 theorem width_pos (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
     (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w) :
     3 ≤ blockWidth (Fintype.card δ) d w := by
@@ -100,31 +99,30 @@ theorem surviving_lower {n k d w : ℕ} (h : 3 ≤ blockWidth n d w) :
   have h' := Nat.mul_le_mul_right k (Nat.sub_le m 2)
   omega
 
-/-- For every deficit of `m·l` in the weighted budget, even the
-corrected syndrome score is reduced by a factor of two. -/
+/-- Every deficit of `m·l` in the weighted budget costs `η` in log score. -/
 theorem SiteLaw.Split.few_cz_failure (K : κ.Split ν params)
     (hlk : κ.BoundedLinks params c D σ) (hD : 0 ≤ D)
     (hr : Schedule.run (Machine params A) c σ = some tr)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hk : 0 < C.numLogical)
+    (hd : C.DistGE d) (hk : 0 < C.numLogical)
     (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w) (hl : 0 < l) (hl' : l ^ 2 < d)
-    (g f : δ ↪ A) (hp : Function.Injective (Conf.pos tr.finalConf ∘ f))
-    (a : A → F2) (r : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ)
+    (hp : Function.Injective (Conf.pos tr.finalConf ∘ f))
     {t : ℝ} (hcost : 2 * ((σ.map czCount).sum : ℝ) *
         (contactLength params + 3 * D) +
       blockWidth (Fintype.card δ) d w * t * l ≤
       survivingDemand (Fintype.card δ) C.numLogical d w 0 * (l : ℝ)) :
-    evolve ν params c σ (wordScore M g f a r F) ≤ exp (-(t * log 2)) := by
+    CheckDeficit C f (evolve ν params c σ) t := by
+  intro η T hT
   let m := blockWidth (Fintype.card δ) d w
   have hl₂ : 0 < l ^ 2 := by positivity
   have hm₃ : 3 ≤ m := width_pos hd (by omega) hk hG hw
   have hm : 2 ≤ (m : ℝ) := by exact_mod_cast (show 2 ≤ m by omega)
   have hm' : 0 < (m : ℝ) := by linarith
-  let s := log 2 / m
-  have hs : 0 ≤ s := div_nonneg (log_nonneg (by norm_num)) hm'.le
-  have heq : (m : ℝ) * s = log 2 := mul_div_cancel₀ _ hm'.ne'
-  exact (K.cz_limit hlk hr hM hd hG hw hl hl' hs heq.le g f hp a r F).trans
-    (exp_le_exp.mpr (cost_exponent hD hm
+  let s := η / m
+  have hs : 0 ≤ s := div_nonneg hT.pos.le hm'.le
+  have heq : (m : ℝ) * s = η := mul_div_cancel₀ _ hm'.ne'
+  exact (K.cz_limit hlk hr hT hd hG hw hl hl' hs heq.le hp).trans
+    (exp_le_exp.mpr (cost_exponent hT.pos hT.le_log_two hD hm
       (by positivity) (by positivity) hcost))
 
 /-- **Exponential strong converse.** The threshold is proportional
@@ -133,16 +131,15 @@ weight or `n/d` stays bounded. No bound on ancillary atoms is needed. -/
 theorem SiteLaw.Split.below_cz_threshold (K : κ.Split ν params)
     (hlk : κ.BoundedLinks params c D σ) (hD : 0 ≤ D)
     (hr : Schedule.run (Machine params A) c σ = some tr)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hk : 0 < C.numLogical)
+    (hd : C.DistGE d) (hk : 0 < C.numLogical)
     (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w) (hl : 0 < l) (hl' : l ^ 2 < d)
-    (g f : δ ↪ A) (hp : Function.Injective (Conf.pos tr.finalConf ∘ f))
-    (a : A → F2) (r : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ)
+    (hp : Function.Injective (Conf.pos tr.finalConf ∘ f))
     (hcost : 4 * ((σ.map czCount).sum : ℝ) *
       (contactLength params + 3 * D) ≤ C.numLogical * (l : ℝ)) :
-    evolve ν params c σ (wordScore M g f a r F) ≤
-      exp (-(C.numLogical / (2 * (blockWidth (Fintype.card δ) d w : ℝ)) * log 2)) := by
-  apply K.few_cz_failure hlk hD hr hM hd hk hG hw hl hl' g f hp a r F
+    CheckDeficit C f (evolve ν params c σ)
+      (C.numLogical / (2 * (blockWidth (Fintype.card δ) d w : ℝ))) := by
+  apply K.few_cz_failure hlk hD hr hd hk hG hw hl hl' hp
   let m := blockWidth (Fintype.card δ) d w
   have hl₂ : 0 < l ^ 2 := by positivity
   have hm₃ : 3 ≤ m := width_pos hd (by omega) hk hG hw

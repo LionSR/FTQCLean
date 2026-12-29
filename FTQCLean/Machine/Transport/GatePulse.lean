@@ -19,28 +19,28 @@ open Finset Real
 
 namespace AtomArray.Transport.PhaseNoise.SiteLaw
 
-variable {A δ B J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
+variable {A δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ]
   {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)}
   {ν : Conf A → PhaseNoise A} {κ : SiteLaw A} {s D k : ℝ}
-  {C : StabCode δ} {M : B → Pauli δ} {G : J → Pauli δ} {w d : ℕ}
-  {g f : δ ↪ A} {a : A → F2} {r : List F2 → Outside f → B → F2}
-  {F : List F2 → Outside f → Pauli δ}
+  {C : StabCode δ} {G : J → Pauli δ} {w d : ℕ}
+  {f : δ ↪ A} {η : ℝ} {T : FlatCircuit A → ℝ}
 
 /-- **Gate-pulse tradeoff at every admissible tilt.** One mean
 coherent length bound suffices for arbitrarily long trajectories.
-A reported syndrome and frame may use all terminal bits. -/
+This holds for any test with a known per-check charge. -/
 theorem Split.gate_pulse (K : κ.Split ν params)
     (hlk : κ.BoundedLinks params c D σ) (hD : 0 ≤ D)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
-    (hs : 0 ≤ s) (hs' : blockWidth (Fintype.card δ) d w * s ≤ log 2)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hd' : 2 ≤ d)
+    (hs : 0 ≤ s) (hs' : blockWidth (Fintype.card δ) d w * s ≤ η)
+    (hT : CheckBound C f η T) (hd : C.DistGE d) (hd' : 2 ≤ d)
     (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w)
     (hk : 0 ≤ k)
     (hscore : exp k ≤ exp (survivingDemand (Fintype.card δ) C.numLogical d w 0 * s) *
-      evolve ν params c σ (wordScore M g f a r F)) :
+      evolve ν params c σ T) :
     k ^ 2 * d ≤ 36 * ((σ.map czCount).sum : ℝ) * (σ.map pulsing).sum * Fintype.card δ *
       (s * contactLength params + (exp (2 * s) - 1) * D) ^ 2 := by
+  classical
   let pos := Conf.pos tr.finalConf ∘ f
   have hpos : Function.Injective pos := (run_spec hp hsep hr).1.comp f.injective
   obtain ⟨V, hV⟩ := κ.finite_traffic params c s σ
@@ -49,7 +49,7 @@ theorem Split.gate_pulse (K : κ.Split ν params)
     ext i
     exact iff_of_true (mem_sites.mpr (mem_union_right _ (mem_image_of_mem _ (mem_univ i))))
       (mem_univ _)
-  have hwk := K.requires hr hs hs' hM hd (by omega) hG hw hscore U
+  have hwk := K.requires hr hs hs' hT hd (by omega) hG hw hscore U
   have h₁ := κ.traffic_mono params c hs σ
   have h₂ := perAtom_nonneg params hs hD
   have hc := hwk.work_bound hd' hpos h₁ hk
@@ -68,37 +68,41 @@ private theorem price_le (params : Params) (hD : 0 ≤ D) (hs : 0 ≤ s) (hs' : 
     (by linarith only [mul_le_mul_of_nonneg_right (exp_small hs hs') hD]) _
 
 /-- If the joint budget can meet an incidence demand of at most `k`,
-every further deficit of `m` costs one bit of score. -/
+every further deficit of `m` costs `η` in log score. -/
 theorem Split.gate_pulse_score (K : κ.Split ν params)
     (hlk : κ.BoundedLinks params c D σ) (hD : 0 ≤ D)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
     (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w)
     (hk' : 0 ≤ k)
     (hbudget : 36 * ((σ.map czCount).sum : ℝ) * (σ.map pulsing).sum * Fintype.card δ *
-      (contactLength params + 3 * D) ^ 2 ≤ k ^ 2 * d)
-    (g f : δ ↪ A) (a : A → F2) (r : List F2 → Outside f → B → F2)
-    (F : List F2 → Outside f → Pauli δ) :
-    evolve ν params c σ (wordScore M g f a r F) ≤
-      exp ((k - survivingDemand (Fintype.card δ) C.numLogical d w 0) *
-        (log 2 / blockWidth (Fintype.card δ) d w)) := by
+      (contactLength params + 3 * D) ^ 2 ≤ k ^ 2 * d) :
+    CheckDeficit C f (evolve ν params c σ)
+      ((survivingDemand (Fintype.card δ) C.numLogical d w 0 - k) /
+        blockWidth (Fintype.card δ) d w) := by
+  intro η T hT
   let m := blockWidth (Fintype.card δ) d w
   let R := survivingDemand (Fintype.card δ) C.numLogical d w 0
-  let s := log 2 / m
+  let s := η / m
   have hw' : 3 ≤ m := width_pos hd hd' hk hG hw
   have hm : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
-  have hs : 0 < s := div_pos (log_pos (by norm_num)) hm
-  have heq : (m : ℝ) * s = log 2 := mul_div_cancel₀ _ hm.ne'
+  have hs : 0 < s := div_pos hT.pos hm
+  have heq : (m : ℝ) * s = η := mul_div_cancel₀ _ hm.ne'
   have hlog : 2 * s ≤ log 2 :=
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast (show 2 ≤ m by omega) : 2 ≤ (m : ℝ))
-      hs.le).trans_eq heq
-  let S := evolve ν params c σ (wordScore M g f a r F)
+    ((mul_le_mul_of_nonneg_right (by exact_mod_cast (show 2 ≤ m by omega) : 2 ≤ (m : ℝ))
+      hs.le).trans_eq heq).trans hT.le_log_two
+  let S := evolve ν params c σ T
   by_contra! h
   have hS : 0 < S := (exp_pos _).trans h
   let x := R * s + log S
   have hx : k * s < x := by
-    have h' : exp ((k - R) * s) < S := h
+    have h' : exp ((k - R) * s) < S := by
+      refine lt_of_eq_of_lt ?_ h
+      change exp ((k - R) * s) = exp (-(((R : ℝ) - k) / m * η))
+      unfold s
+      congr 1
+      ring
     rw [← lt_log_iff_exp_lt hS] at h'
     unfold x
     linarith only [h']
@@ -106,7 +110,7 @@ theorem Split.gate_pulse_score (K : κ.Split ν params)
   have hscore : exp x ≤ exp (R * s) * S := by
     unfold x
     rw [exp_add, exp_log hS]
-  have ht := K.gate_pulse hlk hD hr hp hsep hs.le heq.le hM hd hd' hG hw
+  have ht := K.gate_pulse hlk hD hr hp hsep hs.le heq.le hT hd hd' hG hw
     (hx'.trans hx.le) hscore
   have ht' := ht.trans (mul_le_mul_of_nonneg_left (price_le params hD hs.le hlog)
     (by positivity))
@@ -122,15 +126,14 @@ theorem Split.below_pulse_threshold (K : κ.Split ν params)
     (hlk : κ.BoundedLinks params c D σ) (hD : 0 ≤ D)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
-    (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
     (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w)
     (hbudget : 72 * (Fintype.card A : ℝ) * Fintype.card δ *
       ((σ.map pulsing).sum : ℝ) ^ 2 * (contactLength params + 3 * D) ^ 2 ≤
-        (C.numLogical : ℝ) ^ 2 * d)
-    (g f : δ ↪ A) (a : A → F2) (r : List F2 → Outside f → B → F2)
-    (F : List F2 → Outside f → Pauli δ) :
-    evolve ν params c σ (wordScore M g f a r F) ≤
-      exp (-(C.numLogical / (2 * (blockWidth (Fintype.card δ) d w : ℝ)) * log 2)) := by
+        (C.numLogical : ℝ) ^ 2 * d) :
+    CheckDeficit C f (evolve ν params c σ)
+      (C.numLogical / (2 * (blockWidth (Fintype.card δ) d w : ℝ))) := by
+  intro η T hT
   have hi : 2 * ((σ.map czCount).sum : ℝ) ≤ Fintype.card A * ((σ.map pulsing).sum : ℝ) := by
     exact_mod_cast gate_count_le_pulses hr
   have hb : 36 * ((σ.map czCount).sum : ℝ) * (σ.map pulsing).sum * Fintype.card δ *
@@ -138,13 +141,13 @@ theorem Split.below_pulse_threshold (K : κ.Split ν params)
     linarith only [hbudget, mul_le_mul_of_nonneg_right hi
       (by positivity : 0 ≤ ((σ.map pulsing).sum : ℝ) * Fintype.card δ *
         (contactLength params + 3 * D) ^ 2)]
-  refine (K.gate_pulse_score hlk hD hr hp hsep hM hd hd' hk hG hw (by positivity)
-    hb g f a r F).trans (exp_le_exp.mpr ?_)
+  refine (K.gate_pulse_score hlk hD hr hp hsep hd hd' hk hG hw (by positivity)
+    hb hT).trans (exp_le_exp.mpr ?_)
   have hh : (C.numLogical : ℝ) ≤ survivingDemand (Fintype.card δ) C.numLogical d w 0 := by
     exact_mod_cast surviving_lower (k := C.numLogical) (width_pos hd hd' hk hG hw)
-  have hs : 0 ≤ log 2 / (blockWidth (Fintype.card δ) d w : ℝ) :=
-    div_nonneg (log_nonneg (by norm_num)) (Nat.cast_nonneg _)
-  refine (mul_le_mul_of_nonneg_right (sub_le_sub le_rfl hh) hs).trans_eq ?_
-  ring
+  rw [neg_le_neg_iff]
+  apply mul_le_mul_of_nonneg_right _ hT.pos.le
+  rw [← div_div]
+  exact div_le_div_of_nonneg_right (by linarith) (Nat.cast_nonneg _)
 
 end AtomArray.Transport.PhaseNoise.SiteLaw

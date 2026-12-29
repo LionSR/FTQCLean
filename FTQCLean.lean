@@ -1206,6 +1206,8 @@ import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks
 import FTQCLean.Machine.Transport.HiddenChecks
+import FTQCLean.Machine.Transport.CheckBound
+import FTQCLean.Machine.Transport.DefectCharge
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
 import FTQCLean.Machine.Transport.ReadoutCost
