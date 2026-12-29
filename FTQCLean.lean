@@ -938,6 +938,8 @@ import FTQCLean.FT.Erasure.HalfLoss
 import FTQCLean.FT.Noise.SharpDifferences
 import FTQCLean.FT.Erasure.RepeatedPattern
 import FTQCLean.Quantum.Channel.PatternCodes
+import FTQCLean.FT.Erasure.RepeatedRate
+import FTQCLean.FT.Erasure.PatternCapacity
 import FTQCLean.FT.Erasure.LineSeparation
 import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
