@@ -142,17 +142,36 @@ private theorem IsGeneratedBy.exists_subfamily (hG : S.IsGeneratedBy G) (J : Fin
     exact hG.mem j
   exact ⟨ofChecks M (fun h => S.neg_one_notMem (hs h)), hs, rfl⟩
 
+/-- Select a basis modulo any prescribed subspace, retaining original check indices.
+The selected checks themselves generate a stabilizer with no nontrivial label in `V`. -/
+theorem IsGeneratedBy.exists_basis_mod (hG : S.IsGeneratedBy G) (V : Submodule F2 (Symp ι F2)) :
+    ∃ (J : Finset κ) (T : StabCode ι), T ≤ S ∧ T.IsBasis (fun j : ↥J => G j) ∧
+      Disjoint T.hat V ∧ S.hat ≤ T.hat ⊔ V ∧ J.card + finrank F2 ↥(S.hat ⊓ V) = S.rank := by
+  let W := S.hat ⊓ V
+  obtain ⟨J, hj, _, hfill⟩ := complete_from_checks _ _ W hG.hat_eq inf_le_left
+  obtain ⟨T, hs, hT⟩ := hG.exists_subfamily J
+  have he : T.hat ⊔ W = S.hat := le_antisymm (sup_le (hat_mono hs) inf_le_left)
+    (hfill _ le_sup_right fun j hj' => Submodule.mem_sup_left (toSymp_mem_hat (hT.mem ⟨j, hj'⟩)))
+  have hd := Submodule.finrank_sup_add_finrank_inf_eq T.hat W
+  rw [he, show T.hat ⊓ W = T.hat ⊓ V by
+    rw [← inf_assoc, inf_eq_left.mpr (hat_mono hs)]] at hd
+  have ht := hT.rank_le_card
+  rw [rank, Fintype.card_coe] at ht
+  refine ⟨J, T, hs, hT.isBasis_of_card_eq ?_, ?_, he.ge.trans (sup_le_sup_left inf_le_right _), ?_⟩
+  · rw [Fintype.card_coe, rank]
+    omega
+  · rw [disjoint_iff, ← Submodule.finrank_eq_zero]
+    omega
+  · change J.card + finrank F2 W = finrank F2 S.hat
+    omega
+
 /-- Select a basis among the supplied checks, preserving the original
 supports. Even an infinite generating family admits such a finite subfamily. -/
 theorem IsGeneratedBy.exists_basis_subset (hG : S.IsGeneratedBy G) :
     ∃ J : Finset κ, S.IsBasis (fun j : ↥J => G j) := by
-  obtain ⟨J, hj, _, hfill⟩ := complete_from_checks _ _ ⊥ hG.hat_eq bot_le
-  obtain ⟨T, hs, hT⟩ := hG.exists_subfamily J
-  have he : T = S := eq_of_le_of_hat_le hs (hfill _ bot_le fun j hj' =>
-    toSymp_mem_hat (hT.mem ⟨j, hj'⟩))
-  subst T
-  refine ⟨J, hT.isBasis_of_card_eq (le_antisymm ?_ hT.rank_le_card)⟩
-  simpa [rank] using hj
+  obtain ⟨J, T, hs, hT, _, he, _⟩ := hG.exists_basis_mod ⊥
+  rw [sup_bot_eq] at he
+  exact ⟨J, eq_of_le_of_hat_le hs he ▸ hT⟩
 
 variable [Fintype β] [DecidableEq ι]
 

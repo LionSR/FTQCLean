@@ -315,6 +315,7 @@ import FTQCLean.Codes.Quantum.SparseShifts
 import FTQCLean.Codes.Quantum.CutColors
 import FTQCLean.Codes.Quantum.ColorPieces
 import FTQCLean.Codes.Quantum.SyndromeProjection
+import FTQCLean.Codes.Quantum.SyndromeLaw
 import FTQCLean.Codes.Quantum.ShiftBound
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
@@ -1294,6 +1295,9 @@ import FTQCLean.Machine.Schedule
 import FTQCLean.Machine.Transport.Grid
 import FTQCLean.Machine.Transport.Squares
 import FTQCLean.Machine.Transport.Cells
+import FTQCLean.Machine.Transport.TileCuts
+import FTQCLean.Machine.Transport.LocalWork
+import FTQCLean.Machine.Transport.AdaptiveWork
 import FTQCLean.Machine.Transport.Merging
 import FTQCLean.Machine.Transport.CutSlack
 import FTQCLean.Machine.Transport.PartitionBound
@@ -1330,9 +1334,14 @@ import FTQCLean.Machine.Transport.SiteLaw
 import FTQCLean.Machine.Transport.SiteSample
 import FTQCLean.Machine.Transport.NetworkLaw
 import FTQCLean.Machine.Transport.NetworkScore
+import FTQCLean.Machine.Transport.SiteLoad
+import FTQCLean.Machine.Transport.SitePrice
 import FTQCLean.Machine.Transport.ContactLength
+import FTQCLean.Machine.Transport.BoundedLinks
+import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.CoherentLength
 import FTQCLean.Machine.Transport.SiteCZ
+import FTQCLean.Machine.Transport.GatePulse
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.BoundaryWires
 import FTQCLean.Machine.Transport.WireLaw
@@ -1341,6 +1350,10 @@ import FTQCLean.Machine.Transport.WireIntervals
 import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks
+import FTQCLean.Machine.Transport.HiddenChecks
+import FTQCLean.Machine.Transport.CheckBound
+import FTQCLean.Machine.Transport.DefectCharge
+import FTQCLean.Machine.Transport.DefectTail
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
 import FTQCLean.Machine.Transport.ReadoutCost
