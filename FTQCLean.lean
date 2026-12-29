@@ -1838,6 +1838,7 @@ import FTQCLean.Stabilizer.CutIncidence
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
+import FTQCLean.Stabilizer.EAHamming
 import FTQCLean.Stabilizer.LogicalCounting
 import FTQCLean.Stabilizer.ErasureRank
 import FTQCLean.Stabilizer.ErasureMoment
@@ -1971,6 +1972,7 @@ import FTQCLean.Stabilizer.LogicalRestriction
 import FTQCLean.Stabilizer.BlockRepetition
 import FTQCLean.Stabilizer.MLDecoding
 import FTQCLean.Stabilizer.MacWilliams
+import FTQCLean.Stabilizer.SympLinearProgram
 import FTQCLean.Stabilizer.Normalizer
 import FTQCLean.Stabilizer.PermLift
 import FTQCLean.Stabilizer.PowerChecks
@@ -2007,6 +2009,7 @@ import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Stabilizer.ClusterScore
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
+import FTQCLean.Symplectic.Puncture
 import FTQCLean.Symplectic.Weight
 import FTQCLean.Symplectic.Restriction
 import FTQCLean.Symplectic.LowWeight
@@ -3083,12 +3086,16 @@ import FTQCLean.FT.Postselection.MemorylessPostselection
 import FTQCLean.FT.SweepRule.Async.Zones
 import FTQCLean.Stabilizer.DegenerateHammingAll
 import FTQCLean.Stabilizer.DegenerateHammingTwo
+import FTQCLean.Stabilizer.LocalHamming
+import FTQCLean.Stabilizer.DegenerateHamming
 import FTQCLean.FT.SweepRule.Async.BadBoxes
 import FTQCLean.Quantum.Code.LiXing
 import FTQCLean.FT.SweepRule.Async.Threshold
 import FTQCLean.Quantum.Code.HammingFive
 import FTQCLean.Clifford.NoisyGates.BiEntanglingCNOT
 import FTQCLean.Quantum.Code.HammingSmall
+import FTQCLean.Quantum.Code.HammingKernel
+import FTQCLean.Quantum.Code.PuncturedVolume
 import FTQCLean.Codes.Quantum.FaceDistillationErrors
 import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
 import FTQCLean.FT.Assumptions.CoherentPauliMixture

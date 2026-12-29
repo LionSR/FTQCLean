@@ -27,9 +27,9 @@ This file proves eq. (18) at `t = 2` for every `n ≤ 59`
 is the source's definition ("its stabilizer group S contains a non-identity element of weight less
 than d") at `d = 5`. The distance is `DistGE 5`, at least `5`.
 
-**What is in Lean and what is not.** Lean proves the range `n ≤ 59`. The range `n ≥ 60` is Nemec
-and Tansuwannont's paper proof and is not formalized here. Together they give Corollary 1 at
-`t = 2` for every `n`.
+The certificates below give a finite, independent proof. See
+`StabCode.degenerate_hamming` in `DegenerateHamming.lean` for the general
+proof of (18) at every radius and length.
 
 **Proof.**
 * `n ≤ 10`: no `[[n, k ≥ 1, 5]]` stabilizer code exists (`StabCode.rains_odd`), and `k = 0` is
@@ -496,8 +496,8 @@ open DegenerateHammingTwo in
 /-- **Nemec–Tansuwannont, Corollary 1 (arXiv:2306.00048), at `t = 2`, for `n ≤ 59`.** A
 stabilizer code on `n ≤ 59` qubits with distance at least `5` that has a nonidentity element of
 weight at most `4` satisfies `2 ^ (k + 1) * ∑_{i ≤ 2} 3 ^ i * (n - 4 choose i) ≤ 2 ^ n`, that is
-`k ≤ n - 1 - log₂ ∑_{i ≤ 2} 3 ^ i (n - 4 choose i)`, their eq. (18). The source proves it for
-`n ≥ 60`; that part is not formalized. -/
+`k ≤ n - 1 - log₂ ∑_{i ≤ 2} 3 ^ i (n - 4 choose i)`, their eq. (18).
+See `StabCode.degenerate_hamming` for all lengths and radii. -/
 theorem degenerate_hamming_two_of_card_le_59 (S : StabCode ι) (hn : Fintype.card ι ≤ 59)
     (hd : S.DistGE 5) (hdeg : S.IsDegenerateFor 2) :
     2 ^ (S.numLogical + 1) * ∑ i ∈ range 3, 3 ^ i * (Fintype.card ι - 4).choose i ≤

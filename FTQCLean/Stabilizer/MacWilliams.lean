@@ -412,7 +412,7 @@ private theorem pairingDual_image_sympToWord (V : Submodule F2 (Symp ι F2)) :
 
 /-- The MacWilliams identity in `ℤ` for any subspace `V` of `Symp ι F2` and its symplectic
 dual `Symp.dual V`. -/
-private theorem symp_macWilliams_int (V : Submodule F2 (Symp ι F2)) (j : ℕ) :
+theorem symp_macWilliams_int (V : Submodule F2 (Symp ι F2)) (j : ℕ) :
     (2 ^ finrank F2 V : ℤ) *
       ({v : Symp ι F2 | v ∈ Symp.dual V ∧ Symp.weight v = j}.ncard : ℤ) =
       ∑ i ∈ range (Fintype.card ι + 1),
