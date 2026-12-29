@@ -668,18 +668,25 @@ Lean & Statement\\
   $O(n/p)$ storage bound for all $\varepsilon<1/2$ (Theorem~\ref{thm:fourier})\\
 \lean{leCam\_stepNoise\_le\_of\_uniform\_sym} &
   $\beta'\le(1-2p)^2\beta$ for uniform $\bar P$ (Proposition~\ref{prop:partial}(c))\\
+\lean{leCam\_eq\_expected\_sq\_postBias}, \lean{leCam\_sub\_conv\_eq\_expected\_condVar} &
+  $\beta_t(P)-\beta_t(P*Q)=\mathbb{E}[\operatorname{Var}(\Delta(X)\mid X+F)]$ (Proposition~\ref{prop:partial}(b))\\
+\lean{leCam\_sub\_stepNoise\_eq\_expected\_condVar} &
+  Proposition~\ref{prop:partial}(b) for a protocol noise layer\\
 \lean{perStep\_lam\_conjecture\_false} &
   explicit R2 refutation for $\Lambda$ (Example~\ref{ex:mix})\\
 \lean{Real.le\_exp\_neg\_sum\_of\_le\_mul\_one\_sub}, \lean{Real.nat\_mul\_exp\_neg\_le\_sum} & telescoping and Jensen\\
-\lean{storage\_bound\_of\_step} & per-step hypothesis $\Rightarrow$
-  $T\log(cpT/(8\varepsilon))\le CE/p$\\
-\lean{storage\_bound\_of\_step\_persp} & the same from the perspective form, with $2C$\\
+\lean{storage\_bound\_of\_step}, \lean{storage\_bound\_of\_step\_persp} &
+  per-step hypothesis $\Rightarrow$ $T\log(cpT/(8\varepsilon))\le CE/p$ (and perspective form)\\
+\lean{storage\_bound\_of\_window} &
+  windowed form $(mK)\log(cp(mK)/(8\varepsilon))\le CE/p$ (Theorem~\ref{thm:cond})\\
+\lean{clifford\_storage\_bound\_of\_third}, \lean{clifford\_storage\_time\_theta\_upper} &
+  $T\le 3T'\Rightarrow T\log(cpT/(24\varepsilon))\le 3CE/p$ and $O(n/(p\log(n/\varepsilon)))$ (Theorem~\ref{thm:cond})\\
 \bottomrule
 \end{tabular}
 \end{center}
 Not formalized: the quantum density-matrix stabilizer reduction of Theorem~\ref{thm:frame}(a)--(c),(e)--(f),
-Proposition~\ref{prop:partial}(b), Proposition~\ref{prop:ach}, and the numerics.
-The conjectures appear only as hypotheses of the two \lean{storage\_bound} theorems.
+Proposition~\ref{prop:ach}, and the numerics.
+The conjectures appear only as hypotheses of the \lean{storage\_bound} theorems.
 
 \section{Numerics}\label{sec:numerics}
 

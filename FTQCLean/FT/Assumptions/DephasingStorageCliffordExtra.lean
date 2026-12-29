@@ -1763,4 +1763,293 @@ theorem perStep_lam_conjecture_false {c C : ℝ} (hc : 0 < c) (hC : 0 ≤ C) :
 
 end ExampleMix
 
+/-! ### Proposition `prop:partial`(b): Conditional variance identity for `β - β'` -/
+
+section CondVarIdentity
+
+variable {V : Type*} [AddCommGroup V] [Fintype V]
+
+/-- The `t`-symmetrized law `Pbar(y) = (P(y) + P(y + t)) / 2`. -/
+noncomputable def symLaw (t : V) (P : V → ℝ) (y : V) : ℝ :=
+  (P y + P (y + t)) / 2
+
+/-- The posterior bias `Δ(y) = (P(y) - P(y + t)) / (P(y) + P(y + t))` (`0` where the denominator
+vanishes). -/
+noncomputable def postBias (t : V) (P : V → ℝ) (y : V) : ℝ :=
+  if P y + P (y + t) = 0 then 0 else (P y - P (y + t)) / (P y + P (y + t))
+
+omit [Fintype V] in
+lemma symLaw_mul_postBias {t : V} {P : V → ℝ} (hP : ∀ y, 0 ≤ P y) (y : V) :
+    symLaw t P y * postBias t P y = (P y - P (y + t)) / 2 := by
+  unfold symLaw postBias
+  by_cases h0 : P y + P (y + t) = 0
+  · have h1 : P y = 0 := by linarith [hP y, hP (y + t)]
+    have h2 : P (y + t) = 0 := by linarith [hP y, hP (y + t)]
+    simp [h1, h2]
+  · rw [ite_eq_right h0]
+    field_simp [h0]
+
+omit [Fintype V] in
+lemma symLaw_mul_postBias_sq {t : V} {P : V → ℝ} (y : V) :
+    symLaw t P y * postBias t P y ^ 2 = (1 / 2) * ((P y - P (y + t)) ^ 2 / (P y + P (y + t))) := by
+  unfold symLaw postBias
+  by_cases h0 : P y + P (y + t) = 0
+  · simp [h0]
+  · rw [ite_eq_right h0]
+    field_simp [h0]
+
+/-- `β_t(P) = E_{X ∼ Pbar}[Δ(X)²]`. -/
+theorem leCam_eq_expected_sq_postBias {t : V} {P : V → ℝ} :
+    leCam t P = ∑ x : V, symLaw t P x * postBias t P x ^ 2 := by
+  unfold leCam
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun x _ => (symLaw_mul_postBias_sq x).symm
+
+/-- `conv (symLaw t P) Q = symLaw t (conv P Q)` for every `t` (`t + t = 0`). -/
+lemma conv_symLaw {t : V} (ht : t + t = 0) (P Q : V → ℝ) (z : V) :
+    conv (symLaw t P) Q z = symLaw t (conv P Q) z := by
+  obtain ⟨h1, _, h3⟩ := conv_shift_sums ht P Q z
+  change ∑ x, (P x + P (x + t)) / 2 * Q (z - x) = (conv P Q z + conv P Q (z + t)) / 2
+  rw [h3, conv]
+  have h : ∑ x, (P x + P (x + t)) / 2 * Q (z - x) =
+      (∑ x, P x * Q (z - x) + ∑ x, P (x + t) * Q (z - x)) / 2 := by
+    rw [← Finset.sum_add_distrib, div_eq_mul_inv, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x _ => by ring
+  rw [h, h1]
+
+/-- Conditional expectation identity: `∑ x, Pbar(x) Q(z - x) Δ(x) = (Pbar * Q)(z) Δ'(z)`. -/
+lemma sum_symLaw_mul_postBias_eq {t : V} (ht : t + t = 0) {P Q : V → ℝ}
+    (hP : ∀ y, 0 ≤ P y) (hQ : ∀ y, 0 ≤ Q y) (z : V) :
+    ∑ x : V, symLaw t P x * Q (z - x) * postBias t P x =
+      symLaw t (conv P Q) z * postBias t (conv P Q) z := by
+  have hPQ : ∀ y, 0 ≤ conv P Q y := fun y =>
+    Finset.sum_nonneg fun x _ => mul_nonneg (hP x) (hQ (y - x))
+  rw [symLaw_mul_postBias hPQ z]
+  obtain ⟨h1, _, h3⟩ := conv_shift_sums ht P Q z
+  rw [h3]
+  have hterm : ∀ x : V, symLaw t P x * Q (z - x) * postBias t P x =
+      (P x * Q (z - x) - P (x + t) * Q (z - x)) * (2 : ℝ)⁻¹ := fun x => by
+    calc symLaw t P x * Q (z - x) * postBias t P x
+        = (symLaw t P x * postBias t P x) * Q (z - x) := by ring
+      _ = ((P x - P (x + t)) / 2) * Q (z - x) := by rw [symLaw_mul_postBias hP x]
+      _ = (P x * Q (z - x) - P (x + t) * Q (z - x)) * (2 : ℝ)⁻¹ := by ring
+  simp_rw [hterm, ← Finset.sum_mul, Finset.sum_sub_distrib, h1, conv, div_eq_mul_inv]
+
+/-- **Proposition `prop:partial`(b)** (`docs/new-results/bgh-log-clifford.tex`): for independent
+`X ∼ Pbar` and `F ∼ Q` (`∑ Q = 1`) and any involution `t` (`t + t = 0`),
+`β_t(P) - β_t(P * Q) = E[Var(Δ(X) | X + F)] = ∑_{z, x} Pbar(x) Q(z - x) (Δ(x) - Δ'(z))²`. -/
+theorem leCam_sub_conv_eq_expected_condVar {t : V} (ht : t + t = 0) {P Q : V → ℝ}
+    (hP : ∀ y, 0 ≤ P y) (hQ : ∀ y, 0 ≤ Q y) (hQ1 : ∑ y, Q y = 1) :
+    leCam t P - leCam t (conv P Q) =
+      ∑ z : V, ∑ x : V,
+        symLaw t P x * Q (z - x) * (postBias t P x - postBias t (conv P Q) z) ^ 2 := by
+  rw [leCam_eq_expected_sq_postBias, leCam_eq_expected_sq_postBias]
+  have hexp : ∀ z : V,
+      ∑ x : V, symLaw t P x * Q (z - x) * (postBias t P x - postBias t (conv P Q) z) ^ 2 =
+      (∑ x : V, symLaw t P x * Q (z - x) * postBias t P x ^ 2) -
+        symLaw t (conv P Q) z * postBias t (conv P Q) z ^ 2 := fun z => by
+    have h1 : ∀ x : V,
+        symLaw t P x * Q (z - x) * (postBias t P x - postBias t (conv P Q) z) ^ 2 =
+        symLaw t P x * Q (z - x) * postBias t P x ^ 2 -
+          2 * postBias t (conv P Q) z * (symLaw t P x * Q (z - x) * postBias t P x) +
+          postBias t (conv P Q) z ^ 2 * (symLaw t P x * Q (z - x)) := fun x => by ring
+    simp_rw [h1, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      sum_symLaw_mul_postBias_eq ht hP hQ z]
+    have hbar : ∑ x : V, symLaw t P x * Q (z - x) = symLaw t (conv P Q) z := conv_symLaw ht P Q z
+    rw [hbar]
+    ring
+  simp_rw [hexp, Finset.sum_sub_distrib]
+  congr 1
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  have hpull : ∑ z : V, symLaw t P x * Q (z - x) * postBias t P x ^ 2 =
+      symLaw t P x * postBias t P x ^ 2 * ∑ z : V, Q (z - x) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun z _ => by ring
+  rw [hpull, sum_sub_shift Q x, hQ1, mul_one]
+
+/-- **Proposition `prop:partial`(b) for a protocol noise layer `stepNoise p M`**:
+`β_t(P) - β_t(P * N_M) = E[Var(Δ(X) | X + F)]` with `X ∼ Pbar` and `F ∼ layerLaw p M`. -/
+theorem leCam_sub_stepNoise_eq_expected_condVar [DecidableEq V] (h2 : ∀ x : V, x + x = 0)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {n : ℕ} (M : Fin n → V) (t : V)
+    {P : V → ℝ} (hP : ∀ y, 0 ≤ P y) :
+    leCam t P - leCam t (stepNoise p M P) =
+      ∑ z : V, ∑ x : V,
+        symLaw t P x * layerLaw p M (z - x) *
+          (postBias t P x - postBias t (stepNoise p M P) z) ^ 2 := by
+  have hQ0 : ∀ y, 0 ≤ layerLaw p M y :=
+    stepNoise_nonneg hp0 hp1 M fun y => by unfold deltaZero; split_ifs <;> norm_num
+  have hQ1 : ∑ y : V, layerLaw p M y = 1 := by
+    unfold layerLaw
+    rw [sum_stepNoise]
+    simp [deltaZero]
+  rw [stepNoise_eq_conv h2 p M P]
+  exact leCam_sub_conv_eq_expected_condVar (h2 t) hP hQ0 hQ1
+
+end CondVarIdentity
+
+/-! ### Theorem `thm:cond`: Full `T`, windowed form, and `O(n / (p log(n / ε)))` upper bound -/
+
+section ConditionalTheorem
+
+/-- **Theorem `thm:cond` (windowed form)** (`docs/new-results/bgh-log-clifford.tex`): if `m ≥ 1`
+consecutive `K`-step windows (`K ≥ 1`) satisfy
+`β (k + 1) ≤ β k * (1 - c * p * K * exp (-C * e k / (p * K)))` with `∑ e k ≤ E` and
+`(1 - β m) / 4 ≤ ε < 1 / 8`, then `(m * K) * log (c * p * (m * K) / (8 * ε)) ≤ C * E / p`. -/
+theorem storage_bound_of_window {m K : ℕ} (hm : 0 < m) (hK : 0 < K) {β e : ℕ → ℝ}
+    {c C p E ε : ℝ} (hc : 0 < c) (hC : 0 ≤ C) (hp : 0 < p) (hcpK : c * p * K ≤ 1)
+    (hβ0 : β 0 ≤ 1) (he : ∀ k, 0 ≤ e k)
+    (hstep : ∀ k < m, β (k + 1) ≤ β k * (1 - c * p * K * exp (-(C * e k / (p * K)))))
+    (hE : ∑ k ∈ Finset.range m, e k ≤ E) (hε : (1 - β m) / 4 ≤ ε) (hε8 : ε < 1 / 8) :
+    ((m * K : ℕ) : ℝ) * log (c * p * ((m * K : ℕ) : ℝ) / (8 * ε)) ≤ C * E / p := by
+  have hKpos : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK
+  have hpK : 0 < p * (K : ℝ) := mul_pos hp hKpos
+  have hcpK' : c * (p * (K : ℝ)) ≤ 1 := by linarith
+  have hstep' : ∀ k < m,
+      β (k + 1) ≤ β k * (1 - c * (p * (K : ℝ)) * exp (-(C * e k / (p * (K : ℝ))))) := by
+    intro k hk
+    have h1 := hstep k hk
+    have heq : c * p * (K : ℝ) = c * (p * (K : ℝ)) := by ring
+    rwa [← heq]
+  have h := storage_bound_of_step hm hc hC hpK hcpK' hβ0 he hstep' hE hε hε8
+  have hmul := mul_le_mul_of_nonneg_right h hKpos.le
+  have hL : (m : ℝ) * log (c * (p * (K : ℝ)) * (m : ℝ) / (8 * ε)) * (K : ℝ) =
+      ((m * K : ℕ) : ℝ) * log (c * p * ((m * K : ℕ) : ℝ) / (8 * ε)) := by
+    have harg : c * (p * (K : ℝ)) * (m : ℝ) / (8 * ε) =
+        c * p * ((m * K : ℕ) : ℝ) / (8 * ε) := by rw [Nat.cast_mul]; ring
+    rw [harg, Nat.cast_mul]; ring
+  have hR : C * E / (p * (K : ℝ)) * (K : ℝ) = C * E / p := by
+    field_simp [hp.ne', hKpos.ne']
+  linarith
+
+/-- **Theorem `thm:cond` (combining `T ≤ 3 T'` with the per-step bound)**: if `T' ≥ T / 3`
+damaged steps satisfy `T' * log (c * p * T' / (8 * ε)) ≤ C * E / p`, then
+`T * log (c * p * T / (24 * ε)) ≤ 3 * C * E / p`. -/
+theorem clifford_storage_bound_of_third {T T' : ℕ} (h3 : T ≤ 3 * T')
+    {c C p E ε : ℝ} (hc : 0 < c) (hC : 0 ≤ C) (hp : 0 < p) (hE : 0 ≤ E) (hε : 0 < ε)
+    (hbound : (T' : ℝ) * log (c * p * (T' : ℝ) / (8 * ε)) ≤ C * E / p) :
+    (T : ℝ) * log (c * p * (T : ℝ) / (24 * ε)) ≤ 3 * C * E / p := by
+  by_cases hlog : log (c * p * (T : ℝ) / (24 * ε)) ≤ 0
+  · have hT0 : 0 ≤ (T : ℝ) := Nat.cast_nonneg T
+    have hL : (T : ℝ) * log (c * p * (T : ℝ) / (24 * ε)) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos hT0 hlog
+    have hR : 0 ≤ 3 * C * E / p := by positivity
+    linarith
+  · push Not at hlog
+    have hTpos : 0 < (T : ℝ) := by
+      by_contra h
+      push Not at h
+      have hT0 : (T : ℝ) = 0 := le_antisymm h (Nat.cast_nonneg T)
+      rw [hT0] at hlog; simp at hlog
+    have h3R : (T : ℝ) / 3 ≤ (T' : ℝ) := by
+      have : (T : ℝ) ≤ 3 * (T' : ℝ) := by exact_mod_cast h3
+      linarith
+    have harg_pos : 0 < c * p * (T : ℝ) / (24 * ε) := by positivity
+    have harg_eq : c * p * ((T : ℝ) / 3) / (8 * ε) = c * p * (T : ℝ) / (24 * ε) := by ring
+    have harg_le : c * p * (T : ℝ) / (24 * ε) ≤ c * p * (T' : ℝ) / (8 * ε) := by
+      rw [← harg_eq]
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h3R (by positivity))
+        (by positivity)
+    have hlog_le : log (c * p * (T : ℝ) / (24 * ε)) ≤ log (c * p * (T' : ℝ) / (8 * ε)) :=
+      Real.log_le_log harg_pos harg_le
+    have hprod : ((T : ℝ) / 3) * log (c * p * (T : ℝ) / (24 * ε)) ≤
+        (T' : ℝ) * log (c * p * (T' : ℝ) / (8 * ε)) :=
+      mul_le_mul h3R hlog_le hlog.le (by positivity)
+    have h3CE : 3 * (C * E / p) = 3 * C * E / p := by ring
+    linarith
+
+/-- **Theorem `thm:cond` (asymptotic `O(n / (p log(n / ε)))` upper bound)**: for any `c > 0`
+and `C`, there exist constants `A > 0` and `N₀ ≥ 2` such that whenever `n ≥ 1`,
+`n / ε ≥ N₀`, `p > 0`, `ε > 0`, and `T_eff : ℝ` (`0 ≤ T_eff`) satisfies
+`T_eff * log (c * p * T_eff / (24 * ε)) ≤ 3 * C * (2 * n * log 2) / p`, we have
+`T_eff ≤ A * n / (p * log (n / ε))`. -/
+theorem clifford_storage_time_theta_upper {c C : ℝ} (hc : 0 < c) :
+    ∃ (A N₀ : ℝ), 0 < A ∧ 2 ≤ N₀ ∧
+      ∀ {n : ℕ} {p ε T_eff : ℝ},
+        1 ≤ n → 0 < p → 0 < ε → 0 ≤ T_eff → N₀ ≤ (n : ℝ) / ε →
+        T_eff * log (c * p * T_eff / (24 * ε)) ≤ 3 * C * (2 * (n : ℝ) * log 2) / p →
+        T_eff ≤ A * (n : ℝ) / (p * log ((n : ℝ) / ε)) := by
+  let N₀ : ℝ := max (Real.exp 2) ((96 / c) ^ 4)
+  let A : ℝ := max 1 (12 * C * Real.log 2)
+  refine ⟨A, N₀, by positivity, ?_, ?_⟩
+  · have h2 : (2 : ℝ) ≤ Real.exp 2 := by have := Real.add_one_le_exp (2 : ℝ); linarith
+    exact h2.trans (le_max_left _ _)
+  · intro n p ε T_eff hn hp hε hT0 hN₀ hbound
+    set x : ℝ := (n : ℝ) / ε
+    have hx_pos : 0 < x := by
+      have hn0 : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
+      positivity
+    have hlog_pos : 0 < Real.log x := by
+      have hge : Real.exp 2 ≤ x := (le_max_left _ _).trans hN₀
+      have : 2 ≤ Real.log x := by
+        calc (2 : ℝ) = Real.log (Real.exp 2) := (Real.log_exp 2).symm
+          _ ≤ Real.log x := Real.log_le_log (Real.exp_pos 2) hge
+      linarith
+    by_cases hbig : T_eff ≤ (n : ℝ) / (p * Real.log x)
+    · have hA1 : 1 ≤ A := le_max_left _ _
+      have hpos : 0 ≤ (n : ℝ) / (p * Real.log x) := by positivity
+      have h1 : (n : ℝ) / (p * Real.log x) ≤ A * (n : ℝ) / (p * Real.log x) := by
+        rw [mul_div_assoc]; exact le_mul_of_one_le_left hpos hA1
+      exact hbig.trans h1
+    · push Not at hbig
+      have hN₀_le : (96 / c) ^ 4 ≤ x := (le_max_right _ _).trans hN₀
+      have hlogx_le : Real.log x ≤ 4 * x ^ (1 / 4 : ℝ) := by
+        have h1 : Real.log (x ^ (1 / 4 : ℝ)) ≤ x ^ (1 / 4 : ℝ) :=
+          le_trans (Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hx_pos _)) (by linarith)
+        rw [Real.log_rpow hx_pos] at h1
+        linarith
+      have hx14 : 96 / c ≤ x ^ (1 / 4 : ℝ) := by
+        have h1 : ((96 / c) ^ 4) ^ (1 / 4 : ℝ) ≤ x ^ (1 / 4 : ℝ) :=
+          Real.rpow_le_rpow (by positivity) hN₀_le (by norm_num)
+        have h2 : ((96 / c) ^ 4) ^ (1 / 4 : ℝ) = 96 / c := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
+        rwa [h2] at h1
+      have hsqrt_le : Real.sqrt x ≤ (c / 24) * x / Real.log x := by
+        rw [le_div_iff₀ hlog_pos, Real.sqrt_eq_rpow]
+        have hpow : x ^ (1 / 2 : ℝ) * x ^ (1 / 4 : ℝ) * x ^ (1 / 4 : ℝ) = x := by
+          rw [← Real.rpow_add hx_pos, ← Real.rpow_add hx_pos]; norm_num
+        have h1 : x ^ (1 / 2 : ℝ) * Real.log x ≤ x ^ (1 / 2 : ℝ) * (4 * x ^ (1 / 4 : ℝ)) :=
+          mul_le_mul_of_nonneg_left hlogx_le (Real.rpow_nonneg hx_pos.le _)
+        have h2 : x ^ (1 / 2 : ℝ) * (4 * x ^ (1 / 4 : ℝ)) ≤ (c / 24) * x := by
+          have h0 : 0 ≤ x ^ (1 / 2 : ℝ) * x ^ (1 / 4 : ℝ) := by positivity
+          have hc96 : 4 ≤ (c / 24) * x ^ (1 / 4 : ℝ) := by
+            have := mul_le_mul_of_nonneg_left hx14 (by positivity : (0 : ℝ) ≤ c / 24)
+            have hmul : (c / 24) * (96 / c) = 4 := by field_simp [hc.ne']; ring
+            linarith
+          calc x ^ (1 / 2 : ℝ) * (4 * x ^ (1 / 4 : ℝ))
+              = 4 * (x ^ (1 / 2 : ℝ) * x ^ (1 / 4 : ℝ)) := by ring
+            _ ≤ ((c / 24) * x ^ (1 / 4 : ℝ)) * (x ^ (1 / 2 : ℝ) * x ^ (1 / 4 : ℝ)) :=
+                mul_le_mul_of_nonneg_right hc96 h0
+            _ = (c / 24) * (x ^ (1 / 2 : ℝ) * x ^ (1 / 4 : ℝ) * x ^ (1 / 4 : ℝ)) := by ring
+            _ = (c / 24) * x := by rw [hpow]
+        exact h1.trans h2
+      have harg : Real.sqrt x ≤ c * p * T_eff / (24 * ε) := by
+        have h1 : (c / 24) * x / Real.log x < c * p * T_eff / (24 * ε) := by
+          have h2 : (n : ℝ) / Real.log x < p * T_eff := by
+            rw [div_lt_iff₀ hlog_pos]
+            rw [div_lt_iff₀ (mul_pos hp hlog_pos)] at hbig
+            linarith
+          have h3 : (c / (24 * ε)) * ((n : ℝ) / Real.log x) < (c / (24 * ε)) * (p * T_eff) :=
+            mul_lt_mul_of_pos_left h2 (by positivity)
+          calc (c / 24) * x / Real.log x
+              = (c / (24 * ε)) * ((n : ℝ) / Real.log x) := by simp only [x]; ring
+            _ < (c / (24 * ε)) * (p * T_eff) := h3
+            _ = c * p * T_eff / (24 * ε) := by ring
+        exact hsqrt_le.trans h1.le
+      have hlog_arg : Real.log x / 2 ≤ Real.log (c * p * T_eff / (24 * ε)) := by
+        calc Real.log x / 2 = Real.log (Real.sqrt x) := (Real.log_sqrt hx_pos.le).symm
+          _ ≤ Real.log (c * p * T_eff / (24 * ε)) :=
+              Real.log_le_log (Real.sqrt_pos.mpr hx_pos) harg
+      have hTlog : T_eff * (Real.log x / 2) ≤ 3 * C * (2 * (n : ℝ) * Real.log 2) / p :=
+        (mul_le_mul_of_nonneg_left hlog_arg hT0).trans hbound
+      have hTle : T_eff ≤ (12 * C * Real.log 2) * (n : ℝ) / (p * Real.log x) := by
+        rw [le_div_iff₀ (mul_pos hp hlog_pos)]
+        have hmul := mul_le_mul_of_nonneg_right hTlog hp.le
+        rw [div_mul_cancel₀ _ hp.ne'] at hmul
+        linarith
+      refine hTle.trans (div_le_div_of_nonneg_right ?_ (mul_pos hp hlog_pos).le)
+      exact mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+
+end ConditionalTheorem
+
 end DephasingStorageClifford
