@@ -291,6 +291,7 @@ import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
 import FTQCLean.Codes.Quantum.PairCount
 import FTQCLean.Codes.Quantum.SiteForm
+import FTQCLean.Codes.Quantum.FormFlux
 import FTQCLean.Codes.Quantum.PairDynamics
 import FTQCLean.Codes.Quantum.PhaseMask
 import FTQCLean.Codes.Quantum.MaskContraction

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.PairCount
+import FTQCLean.Codes.Quantum.PairDynamics
 import FTQCLean.Stabilizer.EAQECC
 
 /-!
@@ -33,7 +33,8 @@ theorem form_eq_sum_siteForm (v w : Symp A F2) :
 qubits, there are at most that many independent anticommuting pairs.
 This factors the linear form through a subspace of dimension `2 |S|`,
 even when `f` itself is an arbitrary choice function. -/
-theorem pairCount_le_sites (V : Submodule F2 (Symp A F2)) (f : V → Symp A F2)
+theorem pairCount_le_sites {I : Type} [Fintype I] (V : Submodule F2 (Symp I F2))
+    (f : V → Symp A F2)
     (S : Finset A) (hf : ∀ v w : V, form v.val w.val = form (f v) (f w))
     (hs : ∀ i ∉ S, ∀ v w, siteForm i (f v) (f w) = 0) :
     pairCount V ≤ S.card := by
@@ -66,6 +67,28 @@ theorem pairCount_le_sites (V : Submodule F2 (Symp A F2)) (f : V → Symp A F2)
   have hr := T.finrank_range_add_finrank_ker
   rw [hk] at hr
   unfold pairCount
+  omega
+
+/-- Losing `t` directions before a restriction costs at most `t`
+noncommuting pairs on the restricted set. This follows by monotonicity
+on the *duals*, then rank–nullity on the original spaces. -/
+theorem pairCount_map_loss {I : Type} [Finite I] {U V : Submodule F2 (Symp I F2)}
+    (h : U ≤ V) (r : Symp I F2 →ₗ[F2] Symp A F2) :
+    pairCount (V.map r) + finrank F2 U ≤ pairCount (U.map r) + finrank F2 V := by
+  let := Fintype.ofFinite I
+  have hm := pairCount_mono (dual_le_dual (Submodule.map_mono (f := r) h))
+  unfold pairCount at *
+  rw [dual_dual, dual_dual, inf_comm (dual (V.map r)), inf_comm (dual (U.map r))] at hm
+  have := finrank_add_finrank_dual (U.map r)
+  have := finrank_add_finrank_dual (V.map r)
+  have := Submodule.finrank_mono (inf_le_right : U.map r ⊓ dual (U.map r) ≤ dual (U.map r))
+  have := Submodule.finrank_mono (inf_le_right : V.map r ⊓ dual (V.map r) ≤ dual (V.map r))
+  have := Submodule.finrank_mono h
+  have := Submodule.finrank_mono (inf_le_left : U.map r ⊓ dual (U.map r) ≤ U.map r)
+  have := Submodule.finrank_mono (inf_le_left : V.map r ⊓ dual (V.map r) ≤ V.map r)
+  have := U.finrank_map_add_finrank_inf_ker r
+  have := V.finrank_map_add_finrank_inf_ker r
+  have := Submodule.finrank_mono (inf_le_inf_right (LinearMap.ker r) h)
   omega
 
 end Symp
