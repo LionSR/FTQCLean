@@ -944,7 +944,13 @@ import FTQCLean.FT.Readout.BatchClock
 import FTQCLean.FT.Readout.DeadlineCost
 import FTQCLean.FT.Readout.ActiveControls
 import FTQCLean.FT.Readout.CheckClock
+import FTQCLean.FT.Readout.OrderedBooking
 import FTQCLean.FT.Readout.ParallelBlocks
+import FTQCLean.FT.Readout.PairedLatin.Slots
+import FTQCLean.FT.Readout.PairedLatin.Numbering
+import FTQCLean.FT.Readout.PairedLatin.Axes
+import FTQCLean.FT.Readout.PairedLatin.SymbolSlots
+import FTQCLean.FT.Readout.PairedLatin.Booking
 import FTQCLean.FT.Readout.SharingClock
 import FTQCLean.FT.Readout.SharedBlock
 import FTQCLean.FT.Readout.SharedSizing
