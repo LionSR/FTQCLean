@@ -1188,6 +1188,7 @@ import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
 import FTQCLean.Quantum.Code.CommutingChecks
+import FTQCLean.Quantum.Code.LogicalConnectivity
 import FTQCLean.Quantum.Code.CheckBand
 import FTQCLean.Quantum.Code.WeightedChecks
 import FTQCLean.Quantum.Code.CheckVariation
@@ -1198,6 +1199,9 @@ import FTQCLean.Quantum.Code.CompressedMoment
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Quantum.Code.Conditions
 import FTQCLean.Quantum.Code.Distance
+import FTQCLean.Quantum.Code.LogicalRegions
+import FTQCLean.Quantum.Code.LogicalCuts
+import FTQCLean.Quantum.Code.WeightedLogicalCuts
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Quantum.Code.Erasure

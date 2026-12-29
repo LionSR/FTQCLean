@@ -89,7 +89,7 @@ private theorem project_between [DecidableEq n] (h : Q.CheckedBy C) (v w : n →
 /-- Compression to the code is multiplicative on a separated pair of
 operators. Each check must commute with at least one member of the pair. -/
 theorem compress_mul [DecidableEq n] (h : Q.CheckedBy C) (A B : Matrix n n ℂ)
-    (ha : A.IsHermitian) (hs : ∀ a, Commute (C a) A ∨ Commute (C a) B) :
+    (hs : ∀ a, Commute (C a) A ∨ Commute (C a) B) :
     Q.projMatrix * (A * B) * Q.projMatrix =
       Q.projMatrix * A * Q.projMatrix * (Q.projMatrix * B * Q.projMatrix) := by
   have hfix (a : κ) (M : Matrix n n ℂ) (hc : Commute (C a) M) (x : n → ℂ) :
@@ -97,12 +97,15 @@ theorem compress_mul [DecidableEq n] (h : Q.CheckedBy C) (A B : Matrix n n ℂ)
     rw [mulVec_mulVec, hc.eq, ← mulVec_mulVec, (h.mem _).1 (Q.projMatrix_mulVec_mem x) a]
   apply ext_of_star_dotProduct_mulVec
   intro x y
-  have he := h.project_between (A *ᵥ (Q.projMatrix *ᵥ x)) (B *ᵥ (Q.projMatrix *ᵥ y))
-    (fun a => (hs a).imp (fun hc => hfix a _ hc x) (fun hc => hfix a _ hc y))
-  rw [star_dotProduct_projMatrix_mul_mul_mulVec, ← mulVec_mulVec, star_dotProduct_mulVec, ha.eq]
+  have ht (a : κ) (hc : Commute (C a) A) : Commute (C a) Aᴴ := by
+    simpa only [Commute, SemiconjBy, conjTranspose_mul, (h.hermitian a).eq] using
+      congrArg Matrix.conjTranspose hc.eq.symm
+  have he := h.project_between (Aᴴ *ᵥ (Q.projMatrix *ᵥ x)) (B *ᵥ (Q.projMatrix *ᵥ y))
+    (fun a => (hs a).imp (fun hc => hfix a _ (ht a hc) x) (fun hc => hfix a _ hc y))
+  rw [star_dotProduct_projMatrix_mul_mul_mulVec, ← mulVec_mulVec, star_dotProduct_mulVec]
   simp only [← mulVec_mulVec, star_dotProduct_mulVec Q.projMatrix,
     Submodule.conjTranspose_projMatrix]
-  rw [star_dotProduct_mulVec A, ha.eq,
+  rw [star_dotProduct_mulVec A,
     Q.projMatrix_mulVec_of_mem (Q.projMatrix_mulVec_mem (B *ᵥ (Q.projMatrix *ᵥ y)))]
   exact he.symm
 
@@ -136,7 +139,7 @@ theorem commute_compress_joint (h : Q.CheckedBy C) {B : Matrix n n ℂ}
       apply or_iff_not_imp_left.2
       intro hn
       exact commute_joint S fun j hj => ((hs.2 j hj).1 a).resolve_left hn
-    rw [← singleton_union, ← P.union, h.compress_mul _ _ (P.hermitian _) hc]
+    rw [← singleton_union, ← P.union, h.compress_mul _ _ hc]
     exact (ht i).mul_right (ih hs.1)
 
 /-- **Local dependence of detectable tests.** A neighborhood only has to
