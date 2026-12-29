@@ -138,12 +138,9 @@ private theorem resolved {g f : δ ↪ A} {a b : A → F2}
     {K : Matrix (A → F2) (A → F2) ℂ} {P : Matrix (δ → F2) (δ → F2) ℂ}
     (h : K * initAncilla g a = initAncilla f b * P) (c : Outside f) :
     dataOp K g f a (pad f c) = if c = fun i ↦ b i.val then P else 0 := by
-  have he : K * initAncilla g a = K.submatrix id (fill g a) := by
-    simpa [initAncilla] using
-      (Matrix.submatrix_mul K 1 id id (fill g a) Function.bijective_id).symm
   ext x y
   change K.submatrix id (fill g a) (fill f (pad f c) x) y = _
-  rw [← he, h]
+  rw [← mul_initAncilla, h]
   simp [initAncilla, Matrix.mul_apply, Matrix.one_apply, fill_pad_eq, ite_and, ite_mul,
     Matrix.ite_apply]
 

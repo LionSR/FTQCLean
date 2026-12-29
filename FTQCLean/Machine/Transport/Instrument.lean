@@ -59,6 +59,11 @@ def pad (f : δ ↪ A) (b : Outside f) (i : A) : F2 :=
 noncomputable def initAncilla (g : δ ↪ A) (a : A → F2) : Matrix (A → F2) (δ → F2) ℂ :=
   (1 : Matrix (A → F2) (A → F2) ℂ).submatrix id (fill g a)
 
+omit [Fintype δ] [DecidableEq δ] in
+theorem mul_initAncilla (g : δ ↪ A) (a : A → F2) (X : Matrix (A → F2) (A → F2) ℂ) :
+    X * initAncilla g a = X.submatrix id (fill g a) := by
+  simpa [initAncilla] using (submatrix_mul X 1 id id (fill g a) Function.bijective_id).symm
+
 /-- Relabel a data configuration by the actual physical carriers. -/
 noncomputable def relabel (f : δ ↪ A) (x : δ → F2) : {i // i ∈ univ.map f} → F2 :=
   fun i ↦ fill f 0 x i
@@ -90,11 +95,8 @@ private theorem dataOp_entry (K : Matrix (A → F2) (A → F2) ℂ) (g f : δ �
     (ρ : Matrix (δ → F2) (δ → F2) ℂ) (x y : δ → F2) :
     (dataOp K g f a b * ρ * (dataOp K g f a b)ᴴ) x y =
       (K * (initAncilla g a * ρ * (initAncilla g a)ᴴ) * Kᴴ) (fill f b x) (fill f b y) := by
-  have hk : K * initAncilla g a = K.submatrix id (fill g a) := by
-    simpa [initAncilla] using
-      (Matrix.submatrix_mul K 1 id id (fill g a) Function.bijective_id).symm
   rw [← Matrix.mul_assoc K, ← Matrix.mul_assoc K, Matrix.mul_assoc _ _ Kᴴ,
-    ← conjTranspose_mul, hk]
+    ← conjTranspose_mul, mul_initAncilla]
   simp only [dataOp, Matrix.mul_apply, conjTranspose_apply, submatrix_apply, id_eq]
 
 /-- The data operation is exactly initialization, summation over accepted record maps,

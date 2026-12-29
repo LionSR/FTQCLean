@@ -1115,6 +1115,10 @@ import FTQCLean.Machine.Transport.Packing
 import FTQCLean.Machine.Transport.Execution
 import FTQCLean.Machine.Transport.Data
 import FTQCLean.Machine.Transport.Instrument
+import FTQCLean.Machine.Transport.Propagation
+import FTQCLean.Machine.Transport.Observables
+import FTQCLean.Machine.Transport.Input
+import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.Time
 import FTQCLean.Machine.Transport.Program
 import FTQCLean.Machine.Transport.Switch
