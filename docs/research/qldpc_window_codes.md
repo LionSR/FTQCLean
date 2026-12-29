@@ -298,11 +298,64 @@ description alone does not bound the phase-check weights.
   lower bounds are attained by the longitudinal paths and transverse
   sections applied to minimum outer logical representatives.
 
+### Sparse phase checks for linked strips
+
+Suppose the intervals $[t_x,t_x+M)$ of checks on the same wire are
+disjoint. If the outer phase matrix has row and column weights at most
+$a$ and $h$, respectively, [`WindowChecks.lean`](../../FTQCLean/Stabilizer/WindowChecks.lean)
+gives explicit phase generators of weights at most
+
+$$
+   w_Z' \le \max(8M,na), \qquad q_Z' \le 2M(1+2r+4M)+h .
+$$
+
+Here $r$ bounds the original bit row weight. In particular the phase
+weights have no factor $b^M$. Use the straight lift of each phase row
+and three kinds of combinations of strip moves.
+
+1. Keep a move if no check on its wire sees its absolute position.
+2. Otherwise pair the move with the same move on another wire of the
+   unique check that sees it.
+3. At any one check on one wire, take the four moves around a square
+   of the state register, using any two positions in the check interval.
+
+Each strip move occurs in at most $1+2r+4M$ combinations. For a
+specified corner of a square, the second register digit determines the
+whole square. Each site occurs in at most $2M$ strip moves. The row
+index types contain inactive zero rows so that the matrix definitions
+require no preprocessing. Dropping zero rows gives at most $N' q_Z'$
+phase checks by counting incidences.
+
+For completeness take the dot products of a bit word with every
+strip move. At an active position they are independent of the wire
+by the pair condition. For each coordinate $d$ they have the form
+$\Delta_d F_d(s)=F_d(s)+F_d(s+e_d)$, where $F_d$ is a sum over
+layers seeing that position. The squares assert equality of the mixed
+differences. This alone would miss periods on a torus. The separate
+primitives $F_d$ ensure that all periods vanish. The lemma `integrate`
+combines the primitives one coordinate at a time. Subtracting the
+resulting linear combination of linked bit rows makes the word
+orthogonal to **every** strip move. By duality the mixed rows span
+exactly the strip moves in the kernel of the link matrix (`mix`,
+`inner_span`). Lifting the readout accounts for the remaining outer
+phase stabilizers (`generated`). The bounds are `generators_rows` and
+`generators_cols`.
+
+The use of separate layers for incident checks is related to
+[Hastings, Lemma 2 and Choosing Heights](https://arxiv.org/pdf/2102.10030)
+and [Sabo et al., equations (12)–(17) and Figure 3](https://arxiv.org/pdf/2402.05228).
+Those constructions retain checks at selected heights of a repetition
+product. Here every selected layer carries checks separately at all
+register states, and the paired and square moves repair commutation
+with these additional constraints. This application seeks controlled
+sparsity while multiplying both distances. The formulas can increase
+check weight and the overhead can be very large.
+
 ## Verification
 
 ```sh
 lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
-lake build FTQCLean.Stabilizer.LinkedWindows
+lake build FTQCLean.Stabilizer.WindowChecks
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
