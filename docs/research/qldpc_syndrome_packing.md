@@ -135,10 +135,27 @@ through each possible root saves a factor $d$ for a block. The finite bound
 also holds at $a q=1$, where it can be uninformative. The stated estimates
 concern a minimum-weight decision, with no assumption of efficient search.
 
+## A family for testing the single-bit bound
+
+[`BranchCode.lean`](../../FTQCLean/FT/Decoding/BranchCode.lean) gives a tree
+with $n$ levels, branching $b$ times at each level before $h$, then continuing
+along unary chains. Here $n$ denotes **depth**, and the number of sites can
+be exponential in $h$. Every nonterminal bit must equal the parity of its
+children. Each row has weight at most $b+1$ and each column at most two.
+
+Each root-to-leaf path is a kernel word. Every kernel word that contains the
+root must visit all $n$ levels, so the root has distance exactly $n$.
+Even a nonzero word avoiding the root has weight at least $n-h$.
+A fault pattern on a path and its complement on the same path have identical
+syndromes and opposite root bits (`BranchCode.ambiguous`). Any strict
+majority of faults on a path forces every minimum-weight decoder to miss
+the root (`BranchCode.majority`). These are statements about a binary
+observable and do not assume a quantum code with two protected sectors.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.CircuitPacking
+lake build FTQCLean.FT.Decoding.BranchCode
 ```
 
 The results above are available via `import FTQCLean`. They were developed

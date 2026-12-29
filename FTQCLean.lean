@@ -4222,6 +4222,7 @@ import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.TransitionWalkCount
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
+import FTQCLean.FT.Decoding.BranchCode
 import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.CircuitPacking
 import FTQCLean.FT.Decoding.GibbsChannels
