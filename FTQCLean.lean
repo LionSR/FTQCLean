@@ -1246,6 +1246,7 @@ import FTQCLean.Machine.Transport.Sectors
 import FTQCLean.Machine.Transport.Coherent
 import FTQCLean.Machine.Transport.Records
 import FTQCLean.Machine.Transport.CatCircuit
+import FTQCLean.Machine.Transport.CatNoise
 import FTQCLean.Machine.Transport.Extraction
 import FTQCLean.Machine.Transport.Powers
 import FTQCLean.Machine.Transport.Scaling
