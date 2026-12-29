@@ -114,13 +114,21 @@ is floating-point, and exact rational dual certificates are the next step.
 3. **(Base, known.) Gottesman, thesis §7.3, `t = 1`** for stabilizer codes (≤ 600 lines). This is
    library work only, since Yu–Lai–Oh already cover general codes at `d = 3`.
 
-## 5. Result: Nemec–Tansuwannont, Corollary 1, at `t = 2`, for `n ≤ 59` (Lean)
+## 5. Result: Nemec–Tansuwannont, Corollary 1 at `t = 2` and Corollary 2 at `t = 1`, for every `n` (Lean)
 
-`StabCode.degenerate_hamming_two_of_card_le_59` (`FTQCLean/Stabilizer/DegenerateHammingTwo.lean`):
-every stabilizer code on `n ≤ 59` qubits with distance at least 5 and a nonidentity stabilizer
-element of weight at most 4 satisfies `2^(k+1) ∑_{i ≤ 2} 3^i C(n − 4, i) ≤ 2^n`. This is their
-eq. (18) at `t = 2`. With their paper proof for `n ≥ 60`, Corollary 1 holds at `t = 2` for every
-`n`. The part `n ≥ 60` is not in Lean.
+`StabCode.degenerate_hamming_two` (`FTQCLean/Stabilizer/DegenerateHammingAll.lean`, combining
+`StabCode.degenerate_hamming_two_of_card_le_59` in `DegenerateHammingTwo.lean` with
+`StabCode.degenerate_hamming_two_of_card_ge_57`): every stabilizer code on **any** `n` qubits with
+distance at least 5 and a nonidentity stabilizer element of weight at most 4 satisfies
+`2^(k+1) ∑_{i ≤ 2} 3^i C(n − 4, i) ≤ 2^n` (their eq. (18) at `t = 2`). The same file also proves
+the general disjoint-stabilizer packing bound (`StabCode.exists_disjoint_degenerate_hamming`),
+Corollary 1 asymptotically for every `t ≥ 1` (`StabCode.degenerate_hamming_asymptotic`), and
+Corollary 2 (`t = 1`, `d = 3`) for every `n` (`StabCode.degenerate_hamming_one`).
+
+- **`n ≥ 57` (`t = 2`), `n ≥ 11` (`t = 1`), and general `t ≥ 1`.** Taking a maximal pairwise
+  support-disjoint family of `m ≥ 1` low-weight stabilizers gives `2^(k+m) V_t(n − 2tm) ≤ 2^n`,
+  and step-`2t` induction (with Bernoulli's ratio inequality for general `t ≥ 1`) establishes
+  `2 V_t(n − 2t) ≤ 2^m V_t(n − 2tm)` for all `n ≥ N(t)` (with `N(2) = 57 < 60` and `N(1) = 11`).
 
 - **`n ≤ 10`.** Vacuous for `k ≥ 1`: Rains (`StabCode.rains_odd`) gives `n ≥ 11` at distance 5.
   For `k = 0` it is arithmetic, with `n ≥ 1` because the code is degenerate.

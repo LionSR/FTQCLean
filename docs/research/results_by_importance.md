@@ -46,17 +46,22 @@ and none of this has been refereed.
    (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
 
 0b. **Nemec–Tansuwannont's strengthened Hamming bound for degenerate codes holds at `t = 2` for
-   every `n`, the case they asked for.** `StabCode.degenerate_hamming_two_of_card_le_59`
-   (Stabilizer/DegenerateHammingTwo, 530 lines with data): every degenerate `[[n, k, 5]]` stabilizer
-   code on `n ≤ 59` qubits (a nonidentity stabilizer element of weight at most 4) satisfies
-   `2^(k+1) Σ_{i≤2} 3^i C(n−4, i) ≤ 2^n`, their eq. (18) at `t = 2` (arXiv:2306.00048,
-   Corollary 1). They prove it for `n ≥ N(2) = 60` and ask to "prove Corollary 1 holds for all n for
-   values of t > 1". Proof: `n ≤ 10` is vacuous by Rains's bound at distance 5; for
-   `11 ≤ n ≤ 59`, a least violating `k` is reduced to by moving logical operators into the
-   stabilizer, and the shadow linear program with a degeneracy constraint is refuted by an exact
-   integer certificate for each `n`, checked by the kernel. The degeneracy constraint is needed at
-   `n = 26, 27, 35–39, 47–58`. Not in Lean: `n ≥ 60` (their analytic proof, so the full `t = 2` case
-   combines the two); `t ≥ 3`.
+   every `n`, completely proved in Lean.** `StabCode.degenerate_hamming_two`
+   (Stabilizer/DegenerateHammingAll + DegenerateHammingTwo): every degenerate `[[n, k, 5]]`
+   stabilizer code on any finite number `n` of qubits (a nonidentity stabilizer element of weight
+   at most 4) satisfies `2^(k+1) Σ_{i≤2} 3^i C(n−4, i) ≤ 2^n`, their eq. (18) at `t = 2`
+   (arXiv:2306.00048, Corollary 1). They prove it for `n ≥ N(2) = 60` and ask to "prove
+   Corollary 1 holds for all n for values of t > 1". Proof: for `n ≤ 59`
+   (`StabCode.degenerate_hamming_two_of_card_le_59`), `n ≤ 10` is vacuous by Rains's bound at
+   distance 5, and for `11 ≤ n ≤ 59`, a least violating `k` is reduced to by moving logical
+   operators into the stabilizer and refuted by an exact integer certificate of the shadow LP
+   with the degeneracy constraint (needed at `n = 26, 27, 35–39, 47–58`); for `n ≥ 57`
+   (`StabCode.degenerate_hamming_two_of_card_ge_57`, improving `N(2) = 60` to `57`), a maximal
+   pairwise support-disjoint family of `m ≥ 1` low-weight stabilizers gives
+   `2^(k+m) Σ_{i≤t} 3^i C(n − 2tm, i) ≤ 2^n` (`StabCode.exists_disjoint_degenerate_hamming`),
+   followed by step-4 strong induction. The same file also proves Corollary 2 (`t = 1`) for every
+   `n` (`StabCode.degenerate_hamming_one`) and Corollary 1 asymptotically for every `t ≥ 1`
+   (`StabCode.degenerate_hamming_asymptotic`). Not in Lean: short lengths `n < N(t)` for `t ≥ 3`.
 
 0c. **The quantum Hamming bound holds for every qubit code, of every distance and length, checked
    in Lean** (`QCode.hamming_bound_qubit`; with Rains's Thm 15 for every `t`, both parities; see
