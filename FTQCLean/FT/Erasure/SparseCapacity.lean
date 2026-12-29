@@ -77,21 +77,29 @@ theorem sparse_rate_of_blocks (hr : 14 ≤ r) (hm : 0 < m)
   rw [Nat.mul_right_comm (size r)] at hfit
   exact (Nat.le_mul_of_pos_right _ hm).trans hfit
 
-/-- At most 28/r of the inner rate is spent on outer checks. -/
-theorem outer_rate_margin (hr : 14 ≤ r) (hm : 0 < m)
-    {δ : ℝ} (hδ : 28 < δ * r) (hk : (R + δ) * m ≤ T.numLogical) :
-    R * ((size r * m : ℕ) : ℝ) < ((payload r * T.numLogical : ℕ) : ℝ) := by
-  have hc : (T.numLogical : ℝ) ≤ m := by
-    exact_mod_cast (show T.numLogical ≤ m from (Nat.sub_le _ _).trans (Fintype.card_fin _).le)
+/-- Rate margin for m copies of a register with at most d logical
+qubits per copy, expressed in qubits per copy. -/
+theorem outer_rate_margin_of_le {k d : ℕ} (hr : 14 ≤ r) (hm : 0 < m)
+    {δ : ℝ} (hδ : 28 * (d : ℝ) < δ * r) (hk : (R + δ) * m ≤ k)
+    (hc : (k : ℝ) ≤ (m : ℝ) * d) :
+    R * ((size r * m : ℕ) : ℝ) < ((payload r * k : ℕ) : ℝ) := by
   have hs : (0 : ℝ) < size r := Nat.cast_pos.mpr (size_pos hr)
   have hr' : (0 : ℝ) < r := Nat.cast_pos.mpr (by omega)
   have hb : (r : ℝ) * size r ≤ r * (payload r : ℝ) + 28 * size r := by
     exact_mod_cast redundancy hr
   push_cast
   apply lt_of_mul_lt_mul_left _ hr'.le
-  linarith only [mul_le_mul_of_nonneg_right hb (Nat.cast_nonneg T.numLogical),
+  linarith only [mul_le_mul_of_nonneg_right hb (Nat.cast_nonneg k),
     mul_le_mul_of_nonneg_left hc (show 0 ≤ 28 * (size r : ℝ) by positivity),
     mul_lt_mul_of_pos_right hδ (show 0 < m * (size r : ℝ) by positivity),
     mul_le_mul_of_nonneg_right hk (show 0 ≤ r * (size r : ℝ) by positivity)]
+
+/-- At most 28/r of the inner rate is spent on outer checks. -/
+theorem outer_rate_margin (hr : 14 ≤ r) (hm : 0 < m)
+    {δ : ℝ} (hδ : 28 < δ * r) (hk : (R + δ) * m ≤ T.numLogical) :
+    R * ((size r * m : ℕ) : ℝ) < ((payload r * T.numLogical : ℕ) : ℝ) := by
+  have hc : (T.numLogical : ℝ) ≤ m := by
+    exact_mod_cast (show T.numLogical ≤ m from (Nat.sub_le _ _).trans (Fintype.card_fin _).le)
+  exact outer_rate_margin_of_le (d := 1) hr hm (by simpa using hδ) hk (by simpa using hc)
 
 end PatternLoss
