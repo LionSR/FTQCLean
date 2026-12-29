@@ -971,6 +971,9 @@ import FTQCLean.FT.Erasure.HazardProduct
 import FTQCLean.FT.Erasure.BadBlocks
 import FTQCLean.FT.Erasure.SparseBlocks
 import FTQCLean.FT.Erasure.SquarePacking
+import FTQCLean.FT.Erasure.SparseCapacity
+import FTQCLean.FT.Erasure.LineBuffered
+import FTQCLean.FT.Erasure.LineTiling
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
