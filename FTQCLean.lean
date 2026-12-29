@@ -4233,6 +4233,7 @@ import FTQCLean.FT.Decoding.BranchNoise
 import FTQCLean.FT.Decoding.BranchThreshold
 import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.CircuitPacking
+import FTQCLean.FT.Decoding.FrameThreshold
 import FTQCLean.FT.Decoding.GibbsChannels
 import FTQCLean.FT.Decoding.GibbsTransfer
 import FTQCLean.FT.Decoding.Greedy

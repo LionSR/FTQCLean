@@ -371,10 +371,60 @@ sites are allowed to fail because this law still qualifies. The upper
 bound with $a$ counts **active row width** and would use $a+2$ in
 place of $a$ for faults on both qubit blocks.
 
+## Exact thresholds for growing logical weight
+
+Take $a\ge2$, $0\le p\le 1/2$, $g>1$, and any function
+$f:\mathbb N\to\mathbb N$. At scale $n$, allow any minimum-weight
+logical $X$ of weight $2n\le M\le g^n$, in any CSS code with
+$d_X=M$ and $d_Z\ge M+f(M)$. A known set of possible $Z$ fault
+locations meets any $X$ check in at most $a+1$ sites. Each raw
+syndrome bit accessed costs one query.
+
+Is error at most $\epsilon$ achievable for each $\epsilon>0$, uniformly
+for all sufficiently large $n$, with at most $A_\epsilon M a^n$
+queries? The algorithm may know the entire local stochastic law.
+In [`FrameThreshold.lean`](../../FTQCLean/FT/Decoding/FrameThreshold.lean),
+`SyndromePacking.Frame.Uniform` formalizes this question. The answer
+depends on how the probes are charged.
+
+| Query model | Regime | Necessary and sufficient |
+|---|---|---|
+| One fixed set of probes | All stated parameters | $g B(a,p)\le 1$ (`fixed_iff`) |
+| Only probes on all-zero input count | $B(a,p)<1$ | $g a p\le 1$ (`quiet_iff`) |
+
+The positive results include equality in the growth condition. Increase
+the query depth to $n+s$, where $s$ is a constant depending on the
+target error. The upper bounds above give an error of order
+$M R^{n+s}$ for the corresponding base $R$. For the second model,
+perform a full minimum-weight recovery on any alert. Its additional
+error is at most $M B(a,p)^{M+f(M)}/a$, vanishing below the transition.
+This procedure can be costly on nonzero inputs. Neither entry in the
+table is a bound on the total computation or the parallel depth.
+
+For the negative results, choose $M=\lfloor g^n\rfloor$ and apply the
+product test with a sufficiently long unary tail. For fixed probes,
+choose a balanced prefix with $a^{L-1}\ge 2 A_\epsilon a^n$ whose mass
+exceeds $4g^{-n}$ (`share_offset`). This is possible at arbitrarily
+large $n$ if $g B(a,p)>1$. For the all-zero input use the clipped
+geometric experiment in each column. At depth $t$ write
+$$
+ Z=p^{t+1}\big(a^t+M_t(1-ap)\big),\qquad D=p^{t+1}(1-ap).
+$$
+Here $M_t$ counts the full earlier levels as above. The law puts
+mass $\alpha Z$ on each column, keeping total mass
+$M\alpha Z=\min(1/2,MZ)$. The loss is at least
+$\alpha(MZ-D|Q|)$ for every all-zero query set $Q$, regardless of
+further work on an alert (`ProductSlice.Queries.quiet`). If $g a p>1$
+and $ap<1$, take $t=n+s$ with $a^s\ge 2 A_\epsilon$. Then
+$MZ\ge M p(ap)^t$ eventually exceeds $1/2$, while
+$D |Q|\le MZ/2$. Both constructions force error at least $1/4$.
+For $B(a,p)>1$, the untruncated ambiguous-mask example already gives
+an error floor with unrestricted probes (`Uniform.base_le`).
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.ProductQueries
+lake build FTQCLean.FT.Decoding.FrameThreshold
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim

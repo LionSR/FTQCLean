@@ -452,4 +452,88 @@ theorem fixed {m k N : ℕ} [NeZero b] [NeZero (k * (2 * m))] [NeZero N]
   have hb := NeZero.pos b
   exact le_of_eq (by field_simp)
 
+section QuietProduct
+
+open Quiet Quiet.Tree
+
+variable {t T N : ℕ} [NeZero b]
+
+/-- Mass needed per column to realize the exact affine bound on the
+quiet branch, after clipping its heavy endpoints. -/
+noncomputable def budget (b t : ℕ) (p : ℝ) : ℝ :=
+  p ^ (t + 1) * ((b : ℝ) ^ t + full b t * (1 - b * p))
+
+/-- Probability carried by an individual endpoint at depth `t`. -/
+noncomputable def slope (b t : ℕ) (p : ℝ) : ℝ := p ^ (t + 1) * (1 - b * p)
+
+omit [NeZero b] in
+theorem affine (b t : ℕ) (q p : ℝ) :
+    budget b t p - slope b t p * q = value b t (q - full b t) p := by
+  unfold budget slope value
+  ring
+
+noncomputable def stopped (b t : ℕ) [NeZero b] (h : T + 2 ≤ N) (p : ℝ) :=
+  active b (T + 2) (fun j => pad h (Iic j)) (clip b t p) p
+
+theorem stopped_part (h : T + 2 ≤ N) (hf : Fits b t T p) (hp : 0 ≤ p)
+    (hp' : p ≤ 1) (hq : b * p ≤ 1) : Part (stopped b t h p) (budget b t p) p := by
+  have hw := active_part ((mask T hp hp' hq).pad h) (clip_nonneg t hp hq)
+    (clip_le hf hp hp' hq)
+  rw [clip_sum _ _ hf.depth, full_succ, Nat.cast_add, Nat.cast_pow, mul_pow, pow_succ,
+    pow_succ] at hw
+  unfold stopped
+  convert hw using 1
+  unfold budget
+  rw [pow_succ]
+  ring
+
+variable [NeZero N]
+
+theorem stopped_loss (h : T + 2 ≤ N) (hf : Fits b t T p) (hp : 0 ≤ p)
+    (hp' : p ≤ 1) (hq : b * p ≤ 1) (Q : Finset (Node b N (T + 2))) :
+    budget b t p - slope b t p * #Q ≤
+      loss (H b N _) (root b N _) (stopped b t h p) Q := by
+  rw [affine, loss, stopped, active_prob]
+  refine (clipped h hf hp hp' hq Q).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  refine sum_le_sum_of_subset_of_nonneg ?_ (fun a _ _ => clip_nonneg t hp hq a.2)
+  intro a ha
+  refine mem_filter.mpr ⟨mem_univ _, ?_, fun x hx => endpoint_quiet h a ?_⟩
+  · refine mem_pattern.mpr ⟨mem_pad.mpr ⟨by simp [root], mem_Iic.mpr ?_⟩,
+      mem_path.mp (root_mem _ _)⟩
+    exact Fin.zero_le _
+  · exact fun he => (mem_filter.mp ha).2 (he.symm ▸ hx)
+
+/-- The affine bound on all-zero transcripts scales across columns.
+The factor `α` enforces that at least half of the probability remains
+on the empty error, with no rescaling when total mass fits. -/
+theorem quiet (h : T + 2 ≤ N) (hf : Fits b t T p) (hp : 0 ≤ p)
+    (hp' : p ≤ 1) (hq : b * p ≤ 1) (ℓ : ℕ) :
+    ∃ (r : ℕ) (A : Matrix (Fin r) (Node b N (T + 2)) F2)
+      (ρ : Finset (Node b N (T + 2) × Fin (ℓ + 1)) → ℝ) (α : ℝ),
+      Test A (root b N _) b (N - (T + 2)) ℓ ∧
+      IsLocalStochastic ρ (fun _ => p) ∧ 0 ≤ α ∧
+      (ℓ + 1 : ℝ) * (α * budget b t p) = min (1 / 2) ((ℓ + 1 : ℝ) * budget b t p) ∧
+      ∀ Q δ, OnZero Q δ →
+        α * ((ℓ + 1 : ℝ) * budget b t p - slope b t p * #Q) ≤
+          signRisk (hgpHX A (openRepCheck ℓ)) (logical (Fin r) (root b N _) ℓ)
+            (push Function.Embedding.inl ρ) δ := by
+  obtain ⟨r, A, e, he, ht⟩ := build_tree b N (T + 2) ℓ
+  obtain ⟨α, ha, ha', hα⟩ := scale (2 * (ℓ + 1)) (budget b t p)
+  have hh : (ℓ + 1 : ℝ) * (α * budget b t p) = min (1 / 2) ((ℓ + 1 : ℝ) * budget b t p) := by
+    rw [← mul_right_inj' (show (2 : ℝ) ≠ 0 by norm_num), mul_min_of_nonneg _ _ (by norm_num),
+      ← mul_assoc 2, ← mul_assoc 2 (ℓ + 1 : ℝ) (budget b t p), hα]
+    norm_num
+  have hs : Fintype.card (Fin (ℓ + 1)) * (α * budget b t p) ≤ 1 / 2 := by
+    rw [Fintype.card_fin, Nat.cast_add, Nat.cast_one, hh]
+    exact min_le_left _ _
+  have hμ := stopped_part h hf hp hp' hq
+  refine ⟨r, A, _, α, ht, hμ.localStochastic hp ha ha' (hs.trans (by norm_num)),
+    ha, hh, fun Q δ hc => ?_⟩
+  have hd : 0 ≤ slope b t p := mul_nonneg (by positivity) (sub_nonneg.mpr hq)
+  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+    quiet_lower he (openRepCheck ℓ) (root b N _) hμ ha hs le_rfl hd
+      (stopped_loss h hf hp hp' hq) hc
+
+end QuietProduct
+
 end ProductSlice.Queries
