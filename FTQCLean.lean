@@ -3291,6 +3291,13 @@ import FTQCLean.Stabilizer.LDPC.Rounds
 import FTQCLean.Stabilizer.LDPC.FiniteBound
 import FTQCLean.Stabilizer.LDPC.Distance
 import FTQCLean.Stabilizer.LDPC.Rate
+import FTQCLean.Stabilizer.LDPC.Complement
+import FTQCLean.Stabilizer.LDPC.Directions
+import FTQCLean.Stabilizer.LDPC.Frame
+import FTQCLean.Stabilizer.LDPC.Orthogonal
+import FTQCLean.Stabilizer.LDPC.Palette
+import FTQCLean.Stabilizer.LDPC.LocalCount
+import FTQCLean.Stabilizer.LDPC.Split
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster
