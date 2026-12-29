@@ -2140,6 +2140,9 @@ import FTQCLean.Stabilizer.PairedLatin.LargePieces
 import FTQCLean.Stabilizer.PairedLatin.Panels
 import FTQCLean.Stabilizer.PairedLatin.CommonSite
 import FTQCLean.Stabilizer.PairedLatin.Code
+import FTQCLean.Stabilizer.PairedLatin.Rectangles
+import FTQCLean.Stabilizer.PairedLatin.Packing
+import FTQCLean.Stabilizer.PairedLatin.Budget
 import FTQCLean.Stabilizer.ReadoutWork
 import FTQCLean.Stabilizer.DropFixed
 import FTQCLean.Stabilizer.SquareRootUpper
