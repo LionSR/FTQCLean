@@ -813,6 +813,7 @@ import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.MemoryCliqueTrade
 import FTQCLean.FT.MemoryPairTrade
 import FTQCLean.FT.MemoryPairScaling
+import FTQCLean.FT.MemoryPairMillion
 import FTQCLean.FT.MemoryLabeled
 import FTQCLean.FT.MemoryShortPrice
 import FTQCLean.FT.MemoryStarLower
