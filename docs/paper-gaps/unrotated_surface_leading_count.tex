@@ -1,0 +1,62 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\providecommand{\gapnote}[2]{\noindent\textit{#1, #2}\par}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Which sites can fail in the unrotated surface-code count?}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{clarification}{resolved}
+
+\paragraph{Scope of the formula.}
+Regev, Dilley and Bennink, \href{https://arxiv.org/abs/2605.03054v3}
+{arXiv:2605.03054v3}, write their error model with $d^2$ trials in
+Eq.~(1) and give $d\binom{d}{t}$ in Eq.~(4) for the unrotated code,
+where $d=2t-1\ge3$. The standard open square constructed from two length-$d$
+repetition chains has two blocks of data sites, of sizes $d^2$ and
+$(d-1)^2$. This makes the choice of trials consequential.
+
+\paragraph{Two precise statements.}
+Assume exact syndrome information, independent $X$ faults of probability
+$p$ at each eligible data site, and optimal recovery. At fixed $d$, the
+coefficient of $p^t$ in the low-noise logical error probability is
+\[
+\begin{array}{ll}
+ d\binom{d}{t} & \text{if only the first block can fail},\\[4pt]
+ [d+(d-1)^2]\binom{d}{t} & \text{if both blocks can fail}.
+\end{array}
+\]
+Thus Eq.~(4) gives the exact first-block count. Applying it to all
+data sites omits a contribution already present at the first nonzero
+order. At $d=3$ the two numbers are $9$ and $21$. These results do
+not determine which site set the authors intended.
+
+\paragraph{Why minimum paths alone miss faults.}
+A logical path of length $d+1=2t$ can split into two errors of the
+same weight $t$, with identical syndrome and different logical action.
+On this patch such a path can move between adjacent rows using a
+single site of the second block. Choose the $t$ columns of an error
+on the first block, an adjacent pair of rows, a direction and a cut
+between two consecutive chosen columns. Realize the move just after the
+left column of the cut. The complementary error contains the turning
+site. This pairs $2(d-1)(t-1)\binom{d}{t}$ distinct first-block errors
+with equally many distinct errors meeting both blocks. The same
+first-block errors cover all remaining ambiguities after the straight
+ones are accounted for. This matching and cover avoid double counting
+equivalent choices of the turn.
+
+\raggedright\small
+\paragraph{Formal statements.}
+In \leanid{FTQCLean/Stabilizer/Hilbert/}, see
+\leanid{HGP.criticalLoss_surfaceCode_firstBitFlip} in
+\leanid{HGPFirstBlock.lean} and
+\leanid{criticalLoss_surfaceCode_bitFlip} in
+\leanid{SurfaceIndependentLoss.lean}.
+The lower bound applies to every quantum recovery and the upper bound
+uses one fixed decoder. The resulting limit is
+\leanid{StabCode.CriticalLoss.tendsto_iidOptimum} in
+\leanid{IndependentLoss.lean}.
+\end{document}
