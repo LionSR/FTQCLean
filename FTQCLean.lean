@@ -2123,6 +2123,15 @@ import FTQCLean.Stabilizer.PowerLayout
 import FTQCLean.Stabilizer.IsolatedWork
 import FTQCLean.Stabilizer.SquareRootWork
 import FTQCLean.Stabilizer.LatinCorner
+import FTQCLean.Stabilizer.PairedLatin.Board
+import FTQCLean.Stabilizer.PairedLatin.Chords
+import FTQCLean.Stabilizer.PairedLatin.Omitted
+import FTQCLean.Stabilizer.PairedLatin.Addresses
+import FTQCLean.Stabilizer.PairedLatin.Edges
+import FTQCLean.Stabilizer.PairedLatin.Blueprint
+import FTQCLean.Stabilizer.PairedLatin.Coverage
+import FTQCLean.Stabilizer.PairedLatin.EdgeBijection
+import FTQCLean.Stabilizer.PairedLatin.Singletons
 import FTQCLean.Stabilizer.ReadoutWork
 import FTQCLean.Stabilizer.DropFixed
 import FTQCLean.Stabilizer.SquareRootUpper
