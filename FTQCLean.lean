@@ -19,6 +19,7 @@ import FTQCLean.Binary.TricolorCapacity
 import FTQCLean.Binary.TricolorSizing
 import FTQCLean.Binary.SplitHash
 import FTQCLean.Binary.DiagonalTriples
+import FTQCLean.Binary.TriangleProducts
 import FTQCLean.Binary.TriangleIsolation
 import FTQCLean.Binary.TriangleDensity
 import FTQCLean.Binary.TriangleCounting
@@ -1932,6 +1933,9 @@ import FTQCLean.Stabilizer.CheckTriples
 import FTQCLean.Stabilizer.SilentPairs
 import FTQCLean.Stabilizer.CollisionTriangles
 import FTQCLean.Stabilizer.SilentBound
+import FTQCLean.Stabilizer.SilentRank
+import FTQCLean.Stabilizer.TaggedBlocks
+import FTQCLean.Stabilizer.SilentGrid
 import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
 import FTQCLean.Stabilizer.DistanceFourLog
