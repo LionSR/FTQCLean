@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.Hilbert.RobustDecoding
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Counting.CutPacking
 
 /-!
 # Exact error under random fault masks
@@ -29,24 +30,6 @@ variable {ι B I κ : Type} [Fintype ι] [DecidableEq ι] [Fintype B] [Decidable
     {V : Encoder S.codeSpace B} {U : I → Pauli ι}
     [DecidableEq κ] {C : I → Finset κ} {b : Finset κ → ℝ}
     {F : Finset κ → Finset ι} {r : ℝ}
-
-/-- The column indexed by `A` counts rows whose masks include `A`. -/
-noncomputable def maskCharge (C : I → Finset κ) (i : I) (A : Finset κ) : ℝ :=
-  if A ⊆ C i then 1 else 0
-
-theorem maskCharge_nonneg (C : I → Finset κ) (i : I) (A : Finset κ) :
-    0 ≤ maskCharge C i A := by unfold maskCharge; split <;> norm_num
-
-theorem maskCharge_budget (hc : ∃ i, C i = ∅) (hb : ∀ A, 0 ≤ b A) (he : b ∅ = 1) :
-    Budget (maskCharge C) b := by
-  obtain ⟨i, hi⟩ := hc
-  exact ⟨maskCharge_nonneg _, hb, ∅, i, he, fun _ => by simp [maskCharge],
-    fun A hA => by simp [maskCharge, hi, hA]⟩
-
-theorem packs_maskCharge_iff [Fintype I] {w : I → ℝ} :
-    Packs (maskCharge C) b w ↔
-    (∀ i, 0 ≤ w i) ∧ ∀ A, ∑ i with A ⊆ C i, w i ≤ b A := by
-  simp only [Packs, maskCharge, mul_ite, mul_one, mul_zero, sum_filter]
 
 /-- Arbitrary quantum faults on a random footprint, hidden from
 the decoder. Even two samples with the same footprint may have
