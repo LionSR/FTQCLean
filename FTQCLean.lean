@@ -297,6 +297,7 @@ import FTQCLean.Codes.Quantum.MaskContraction
 import FTQCLean.Codes.Quantum.MaskSurvival
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
+import FTQCLean.Codes.Quantum.CodeTransfer
 import FTQCLean.Codes.Quantum.CutScore
 import FTQCLean.Codes.Quantum.PhaseCut
 import FTQCLean.Codes.Quantum.LogicalCut
@@ -1177,6 +1178,7 @@ import FTQCLean.Machine.Transport.WireLaw
 import FTQCLean.Machine.Transport.WireScore
 import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
+import FTQCLean.Machine.Transport.VisibleChecks
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
 import FTQCLean.Machine.Transport.ReadoutCost

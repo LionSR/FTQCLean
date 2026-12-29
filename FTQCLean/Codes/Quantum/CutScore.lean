@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.FrameScore
+import FTQCLean.Codes.Quantum.CodeTransfer
 import FTQCLean.Stabilizer.Hilbert.CutSyndrome
 
 /-!
@@ -52,12 +52,7 @@ theorem IsGeneratedBy.frameLine_le (hM : C.IsGeneratedBy M) (A : Finset ι)
     rw [← Matrix.mulVec_single_one, frameLine, ← Matrix.mulVec_mulVec]
     exact fun b => toMatrix_mulVec_mem_syndromeSpace F
       ((syndromeSpace M s).projMatrix_mulVec_mem _) b
-  have he : hsPair P (Q.projMatrix * X) = hsPair P X := by
-    rw [hsPair, hsPair, ← Matrix.mul_assoc, ← Q.conjTranspose_projMatrix,
-      ← conjTranspose_mul, hfix]
-  have hw : lineWeight P X ≤ ‖Q.projMatrix * X‖ ^ 2 := by
-    simpa only [lineWeight, he] using lineWeight_le P (Q.projMatrix * X)
-  refine (mul_le_mul_of_nonneg_left hw (by positivity)).trans ?_
+  refine (mul_le_mul_of_nonneg_left (lineWeight_le_proj _ P X hfix) (by positivity)).trans ?_
   rw [norm_sq_cols, mul_sum]
   refine sum_le_sum fun j _ => ?_
   rw [Matrix.col_mul_eq_mulVec_col]
