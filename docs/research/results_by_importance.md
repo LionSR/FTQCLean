@@ -103,7 +103,8 @@ and none of this has been refereed.
    unitaries.**
    `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`
    (`Quantum/GateRobustness`, `Quantum/VidalTarrach`, `Quantum/HarrowNielsenOps`,
-   `Quantum/HarrowNielsenThm5`): Harrow–Nielsen (quant-ph/0301108, §V.B) prove
+   `Quantum/HarrowNielsenThm5`, `Quantum/HarrowNielsenControlled`): Harrow–Nielsen
+   (quant-ph/0301108, §V.B) prove
    `R(ρ(E)) ≤ R_s(E)` (73) and `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and
    "suspect that the answer is, in general, 'no', in both cases"; for two qubits equality holds
    (their Theorem 5). For the qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled
@@ -124,7 +125,7 @@ and none of this has been refereed.
    proves `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)` (`HarrowNielsen.stateRob_choiState_cGate`),
    `R_s(C-V) ≤ 1` (`HarrowNielsen.opSepRob_cGate_le_one`), and
    `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = 1` whenever `tr V = 0`
-   (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`); and `Quantum/HarrowNielsenThm5.lean`
+   (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`); `Quantum/HarrowNielsenThm5.lean`
    proves local-unitary invariance (`HarrowNielsen.localUnitary_equiv_robustness`), HN Theorem 5
    (`HarrowNielsen.robustness_eq_of_unitary_schmidt`), exact robustness `R = R_g = R_s = d − 1`
    for the qudit SUM gate `HarrowNielsen.quditSUM` for every `d ≥ 1` via a discrete chirp unitary
@@ -133,9 +134,21 @@ and none of this has been refereed.
    Pauli-diagonal two-qubit unitary and all locally equivalent gates
    (`HarrowNielsen.pauliDiag2_robustness_eq`,
    `HarrowNielsen.pauliDiag2_localUnitary_robustness_eq`), and `R = R_g = R_s = 3` for two-qubit
-   SWAP (`HarrowNielsen.swap2_robustness_eq`). Not proved in Lean: strict separation for arbitrary
-   `tr V ≠ 0` controlled unitaries beyond `V = diag(1, 1, −1)`; the Cartan decomposition of
-   arbitrary `U ∈ U(4)` into Pauli-diagonal form. Paper and refereeing: `hn_gate_robustness.md`,
+   SWAP (`HarrowNielsen.swap2_robustness_eq`); and `Quantum/HarrowNielsenControlled.lean` proves
+   the invariant-subspace compression bound `R(ρ(C-V')) ≤ R_g(C-V)`
+   (`HarrowNielsen.stateRob_choiState_cGate_le_opGlobalRob_of_isometry`) and spectral-diameter
+   lower bound `‖λ − μ‖ / 2 ≤ R_g(C-V)` (`HarrowNielsen.half_norm_sub_eigenvalue_le_opGlobalRob_cGate`),
+   giving conceptual (certificate-free) exact strict separations
+   `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless unitary
+   with opposite eigenvalues (`HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
+   `HarrowNielsen.cGate_strict_sep_of_diag_opposite`, covering every non-traceless reflection in
+   every `d ≥ 3` and all three `d = 3` examples `diag(1, 1, −1)`, `diag(1, −1, −1)`,
+   `diag(1, i, −1)`) as well as strict separation
+   `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V) ≤ R_s(C-V) ≤ 1` for every nontrivial controlled-phase gate
+   `V = diag(λ, 1, …, 1)` (`‖λ‖ = 1, λ ≠ 1`) in every dimension `d ≥ 3`
+   (`HarrowNielsen.cGate_strict_sep_of_single_phase`). Not proved in Lean: exact `R_g(C-V)` for
+   general `V` outside the opposite-eigenvalue and single-phase families; the Cartan decomposition
+   of arbitrary `U ∈ U(4)` into Pauli-diagonal form. Paper and refereeing: `hn_gate_robustness.md`,
    `referee_hn_robustness.md`. Harrow–Lowe (arXiv:2403.01018) relax to Choi states without
    settling the question; no other answer found.
 
