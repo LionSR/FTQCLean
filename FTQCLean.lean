@@ -1078,6 +1078,7 @@ import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.LocalConcentration
 import FTQCLean.ForMathlib.Probability.LocalLowerTail
+import FTQCLean.ForMathlib.Probability.GaussianDeficit
 import FTQCLean.ForMathlib.Probability.ColoredMoment
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.LocalEntropy
@@ -1122,6 +1123,7 @@ import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.RydbergPreparation
 import FTQCLean.Machine.RydbergEnergy
+import FTQCLean.Machine.RydbergBarrier
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
@@ -1334,6 +1336,9 @@ import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
 import FTQCLean.Stabilizer.Hilbert.LoopConverse
 import FTQCLean.Stabilizer.Hilbert.ErrorDimension
+import FTQCLean.Stabilizer.Hilbert.BarrierBand
+import FTQCLean.Stabilizer.Hilbert.BarrierBounds
+import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
@@ -1352,6 +1357,8 @@ import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.SyndromeWalk
 import FTQCLean.Stabilizer.WalkRefinement
 import FTQCLean.Stabilizer.ErrorLoops
+import FTQCLean.Stabilizer.LogicalCentralizer
+import FTQCLean.Stabilizer.LogicalBarrier
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
