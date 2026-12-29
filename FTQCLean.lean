@@ -1210,6 +1210,7 @@ import FTQCLean.Quantum.Code.PairedCode
 import FTQCLean.Quantum.Code.PairedGrid
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.MixedPreparation
 import FTQCLean.Quantum.Code.SpreadMoment
 import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.LocalBallConverse
@@ -1357,11 +1358,13 @@ import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 import FTQCLean.Stabilizer.Hilbert.ThermalSyndromes
+import FTQCLean.Stabilizer.Hilbert.SyndromeTest
 import FTQCLean.Stabilizer.Hilbert.CheckHamiltonian
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
 import FTQCLean.Stabilizer.Hilbert.ClusterPreparation
+import FTQCLean.Stabilizer.Hilbert.ClusterDistance
 import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
