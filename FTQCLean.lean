@@ -1119,6 +1119,9 @@ import FTQCLean.Machine.Transport.Propagation
 import FTQCLean.Machine.Transport.Observables
 import FTQCLean.Machine.Transport.Input
 import FTQCLean.Machine.Transport.Transfer
+import FTQCLean.Machine.Transport.Robust
+import FTQCLean.Machine.Transport.ExactTest
+import FTQCLean.Machine.Transport.Random
 import FTQCLean.Machine.Transport.Time
 import FTQCLean.Machine.Transport.Program
 import FTQCLean.Machine.Transport.Switch
