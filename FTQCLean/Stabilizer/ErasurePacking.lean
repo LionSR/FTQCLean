@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.LogicalCounting
+import FTQCLean.Stabilizer.ErasureRank
 
 /-!
 # Exact logical ambiguity of a stabilizer erasure
@@ -77,43 +77,12 @@ namespace StabCode
 
 variable {ι : Type*} [Fintype ι] (S : StabCode ι)
 
-/-- Enlarging the erased region cannot decrease the number of
-independent logical Pauli labels it supports. -/
-theorem logicalCount_mono : Monotone S.logicalCount := by
-  intro A B hab
-  let V := Symp.dual S.hat
-  have h : S.hat ≤ V := S.hat_le_dual
-  have e (R : Finset ι) := Submodule.finrank_sup_add_finrank_inf_eq S.hat
-    (V ⊓ Symp.supported (R : Set ι))
-  have ea := e A
-  have eb := e B
-  rw [← inf_assoc, inf_eq_left.mpr h] at ea eb
-  have hm := Submodule.finrank_mono
-    (sup_le_sup_left (inf_le_inf (le_refl V) (Symp.supported_mono (K := F2)
-      (show (A : Set ι) ⊆ B from hab))) S.hat)
-  unfold V at ea eb hm
-  unfold logicalCount
-  omega
-
 /-- Increasing the erasure by one site introduces at most two
 independent logical Pauli coordinates, including for degenerate codes. -/
 theorem logicalCount_add_card_le {A B : Finset ι} (h : A ⊆ B) :
     S.logicalCount B + 2 * A.card ≤ S.logicalCount A + 2 * B.card := by
-  let T := Symp.dual S.hat ⊓ Symp.supported (B : Set ι)
-  have hs := Symp.supported_mono (K := F2) (show (A : Set ι) ⊆ B from h)
-  have hsup := Submodule.finrank_mono
-    (show T ⊔ Symp.supported (A : Set ι) ≤ Symp.supported (B : Set ι) from
-      sup_le inf_le_right hs)
-  have hdim := Submodule.finrank_sup_add_finrank_inf_eq T (Symp.supported (A : Set ι))
-  have he : T ⊓ Symp.supported (A : Set ι) = Symp.dual S.hat ⊓ Symp.supported (A : Set ι) := by
-    unfold T
-    rw [inf_assoc, inf_eq_right.mpr hs]
-  have hstab := Submodule.finrank_mono (inf_le_inf_left S.hat hs)
-  have hsub := Submodule.finrank_mono (S.hat_inf_le_dual_inf B)
-  rw [Symp.finrank_supported] at hsup
-  rw [Symp.finrank_supported, he] at hdim
-  unfold T at hsup hdim
-  unfold logicalCount
+  have := S.logicalCount_le_add_of_subset h
+  have := card_le_card h
   omega
 
 variable [DecidableEq ι] {R : Type*}
