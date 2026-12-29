@@ -1137,7 +1137,10 @@ import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
+import FTQCLean.Machine.BellLayout
 import FTQCLean.Machine.RydbergPreparation
+import FTQCLean.Machine.BellPulse
+import FTQCLean.Machine.PauliReply
 import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Machine.RydbergBarrier
 import FTQCLean.Machine.RydbergSparseBarrier
