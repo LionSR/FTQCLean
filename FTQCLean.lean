@@ -54,6 +54,7 @@ import FTQCLean.Classical.LDPC.GallagerCode
 import FTQCLean.Classical.LDPC.FullRank
 import FTQCLean.Classical.LDPC.FlipDecoder
 import FTQCLean.Classical.LDPC.GallagerExpansion
+import FTQCLean.Classical.LDPC.PermutationExpansion
 import FTQCLean.Classical.LDPC.GallagerLinear
 import FTQCLean.Classical.LDPC.SingleShot
 import FTQCLean.Classical.LDPC.SingleShotLocal
