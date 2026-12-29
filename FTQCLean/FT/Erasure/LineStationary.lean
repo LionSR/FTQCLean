@@ -48,29 +48,32 @@ theorem expected_clipped (m w : ℕ) (p : ℝ) :
 noncomputable def stationaryScore (m w : ℕ) (p : ℝ) : ℝ :=
   stabilizerOptimum (lost (clipped m w)) (faultWeight fun _ => p) / m
 
+/-- The internal-trigger loss law is smaller in stochastic order. -/
+theorem open_le_clipped (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (f : Finset (Fin m) → ℝ) (hf : Monotone f) :
+    ∑ A, faultWeight (fun _ => p) A * f (lost (window m w) A) ≤
+    ∑ A, faultWeight (fun _ => p) A * f (lost (clipped m w) A) := by
+  let e : Fin (m + 1 - w) ↪ Fin (m + (w - 1)) :=
+    ⟨fun j => ⟨j.val + (w - 1), by omega⟩, fun _ _ h => Fin.ext (Nat.add_right_cancel
+      (congrArg Fin.val h))⟩
+  have he := sum_faultWeight_comp e (fun _ => p) (fun A => f (lost (window m w) A))
+  simp only [Function.comp_def] at he
+  rw [← he]
+  refine sum_le_sum fun A _ => mul_le_mul_of_nonneg_left (hf ?_)
+    (faultWeight_nonneg (fun _ => hp) (fun _ => hp') A)
+  intro i hi
+  obtain ⟨j, hj, hji⟩ := (mem_lost _).mp hi
+  rw [mem_window] at hji
+  exact (mem_lost _).mpr ⟨e j, (mem_filter.mp hj).2, mem_clipped.mpr (by
+    rw [show (e j).val = j.val + (w - 1) from rfl]; omega)⟩
+
 /-- Restoring the exterior triggers only increases the advantage over
 the bare rate. It can only decrease the absolute finite score. -/
 theorem stationaryScore_bounds (hm : 0 < m) (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1) :
     advantage m w p + (2 * (1 - p) ^ w - 1) ≤ stationaryScore m w p ∧
     stationaryScore m w p ≤ score m w p := by
-  let e : Fin (m + 1 - w) ↪ Fin (m + (w - 1)) :=
-    ⟨fun j => ⟨j.val + (w - 1), by omega⟩, fun _ _ h => Fin.ext (Nat.add_right_cancel
-      (congrArg Fin.val h))⟩
-  have ho (f : Finset (Fin m) → ℝ) (hf : Monotone f) :
-      ∑ A, faultWeight (fun _ => p) A * f (lost (window m w) A) ≤
-      ∑ A, faultWeight (fun _ => p) A * f (lost (clipped m w) A) := by
-    have he := sum_faultWeight_comp e (fun _ => p) (fun A => f (lost (window m w) A))
-    simp only [Function.comp_def] at he
-    rw [← he]
-    refine sum_le_sum fun A _ => mul_le_mul_of_nonneg_left (hf ?_)
-      (faultWeight_nonneg (fun _ => hp) (fun _ => hp') A)
-    intro i hi
-    obtain ⟨j, hj, hji⟩ := (mem_lost _).mp hi
-    rw [mem_window] at hji
-    exact (mem_lost _).mpr ⟨e j, (mem_filter.mp hj).2, mem_clipped.mpr (by
-      rw [show (e j).val = j.val + (w - 1) from rfl]; omega)⟩
   have hb := stabilizerOptimum_order (X := lost (window m w)) (Y := lost (clipped m w))
-    (u := faultWeight fun _ => p) (v := faultWeight fun _ => p) ho
+    (u := faultWeight fun _ => p) (v := faultWeight fun _ => p) (open_le_clipped hw hp hp')
   rw [expected_clipped, expected_card] at hb
   refine ⟨?_, div_le_div_of_nonneg_right hb.1 (Nat.cast_nonneg m)⟩
   unfold advantage score stationaryScore

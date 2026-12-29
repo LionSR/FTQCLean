@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.LinePoissonCapacity
-import FTQCLean.FT.Erasure.LineFive
+import FTQCLean.FT.Erasure.LineWitnessRank
 
 /-!
 # Onset of a stabilizer advantage in the wide-pulse limit
@@ -93,10 +93,7 @@ theorem gain_transition :
   have h₀ : (1 / 2 : ℝ) ∈ A := ⟨by norm_num, (continuum_paired (by norm_num) le_rfl).le⟩
   have hθ : 0 ≤ 2 * log (109 / 78) := mul_nonneg zero_le_two (log_nonneg (by norm_num))
   have hgain : 2 * exp (-(2 * log (109 / 78))) - 1 < continuumRate (2 * log (109 / 78)) := by
-    refine lt_of_lt_of_le ?_ (continuum_five_site hθ)
-    apply lt_add_of_pos_right
-    rw [mul_div_cancel_left₀ _ (by norm_num), exp_neg, exp_log (by norm_num)]
-    norm_num
+    exact (witnessRanks_nonempty hθ).mp ⟨_, two_mem_witnessRanks⟩
   have hupper (t : ℝ) (ht : t ∈ A) : t < 2 * log (109 / 78) := by
     by_contra! h
     linarith only [hgain, ht.2, continuum_advantage_mono hθ h]
