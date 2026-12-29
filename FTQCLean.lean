@@ -1163,6 +1163,7 @@ import FTQCLean.Quantum.Code.OverlapDimension
 import FTQCLean.Quantum.Code.MatchingCode
 import FTQCLean.Quantum.Code.DickeInterpolation
 import FTQCLean.Quantum.Code.WeightOverlap
+import FTQCLean.Quantum.Code.ChebyshevCode
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.HammingOperator
