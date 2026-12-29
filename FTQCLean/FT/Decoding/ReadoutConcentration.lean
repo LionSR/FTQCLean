@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.MixedRecovery
-import FTQCLean.FT.Decoding.SyndromeRuntime
+import FTQCLean.FT.Decoding.RepetitionTransfer
+import FTQCLean.FT.Noise.FaultSetBound
 import FTQCLean.Quantum.Channel.ReflectionPhase
 import FTQCLean.Stabilizer.CSS
 
@@ -201,14 +202,9 @@ def fired (s : Fin r ⊕ Empty → F2) : Finset (Fin r) := univ.filter fun i => 
 /-- Any Pauli with syndrome `s` touches each fired row. -/
 theorem fired_subset (e : Symp (Fin r × Fin w) F2) :
     fired (syn (checks r w) e) ⊆ e.support.image Prod.fst := by
-  let P : Pauli (Fin r × Fin w) := GenPauli.ofSymp e
-  have hp : syn (checks r w) e = Pauli.syndrome (checks r w) P := by
-    funext i
-    rw [Pauli.syndrome_apply, show P.toSymp = e from GenPauli.toSymp_ofSymp e]
-    rfl
-  rw [hp, checks, CSSCode.syndrome_checkGenerators]
+  rw [checks, Columns.syn_css]
   intro i hi
-  have ha : (rows r w *ᵥ P.z) i ≠ 0 := (mem_filter.mp hi).2
+  have ha : (rows r w *ᵥ e.z) i ≠ 0 := (mem_filter.mp hi).2
   rw [rows_apply] at ha
   obtain ⟨j, _, hj⟩ := exists_ne_zero_of_sum_ne_zero ha
   exact mem_image.mpr ⟨(i, j), Symp.mem_support.mpr (Or.inr hj), rfl⟩
@@ -514,39 +510,8 @@ synthetic law. Necessity applies to any Pauli labels, independent of the decoder
 theorem fired_of_models (h : Models (checks r w) μ q) :
     SmallSetFlip.IsLocalStochasticSet μ fired (w * q) := by
   obtain ⟨ν, hν, rfl⟩ := h
-  intro R
-  let M := checks r w
-  let X := fun g : R → Fin w => univ.image (fun i : R => (i.val, g i))
-  let E := fun g => univ.filter fun e : Symp (Fin r × Fin w) F2 => X g ⊆ e.support
-  have hb : (univ.filter fun e => R ⊆ fired (syn M e)) ⊆ univ.biUnion E := by
-    intro e he
-    have hs : R ⊆ e.support.image Prod.fst := Subset.trans (mem_filter.mp he).2 (fired_subset e)
-    have ht (i : R) : ∃ j, (i.val, j) ∈ e.support := by
-      obtain ⟨⟨k, j⟩, hk, hki⟩ := mem_image.mp (hs i.property)
-      exact ⟨j, (show k = i.val from hki) ▸ hk⟩
-    choose g hg using ht
-    exact mem_biUnion.mpr ⟨g, mem_univ _, mem_filter.mpr ⟨mem_univ _,
-      image_subset_iff.mpr fun i _ => hg i⟩⟩
-  have he : ∑ s with R ⊆ fired s, ∑ e with syn M e = s, ν e =
-      ∑ e with R ⊆ fired (syn M e), ν e := by
-    rw [sum_filter, sum_filter (p := fun e => R ⊆ fired (syn M e)),
-      ← sum_fiberwise univ (syn M) (fun e => if R ⊆ fired (syn M e) then ν e else 0)]
-    refine sum_congr rfl fun s _ => ?_
-    by_cases hs : R ⊆ fired s
-    · rw [ite_eq_left hs]
-      exact sum_congr rfl fun e h => by rw [(mem_filter.mp h).2, ite_eq_left hs]
-    · rw [ite_eq_right hs]
-      exact (sum_eq_zero fun e h => by rw [(mem_filter.mp h).2, ite_eq_right hs]).symm
-  rw [he]
-  refine (sum_le_sum_of_subset_of_nonneg hb (fun _ _ _ => hν.nonneg _)).trans
-    ((sum_biUnion_le_sum_of_nonneg _ E ν hν.nonneg).trans ?_)
-  calc
-    _ ≤ ∑ _ : R → Fin w, q ^ #R := by
-      refine sum_le_sum fun g _ => (hν.stochastic (X g)).trans_eq ?_
-      have hin : Function.Injective (fun i : R => (i.val, g i)) :=
-        fun _ _ h => Subtype.ext (congrArg Prod.fst h)
-      simp only [X, card_image_of_injective _ hin, card_univ, Fintype.card_coe]
-    _ = _ := by simp [mul_pow]
+  rw [SmallSetFlip.IsLocalStochasticSet.pushforward_iff]
+  exact Copies.project (Equiv.refl _) hν.nonneg hν.stochastic fired_subset
 
 /-- Put one `Z` in a uniformly chosen column of each fired row. -/
 def scatter (p : (Fin r ⊕ Empty → F2) × (Fin r → Fin w)) :
@@ -555,69 +520,11 @@ def scatter (p : (Fin r ⊕ Empty → F2) × (Fin r → Fin w)) :
 
 theorem syn_scatter (s : Fin r ⊕ Empty → F2) (f : Fin r → Fin w) :
     syn (checks r w) (scatter (s, f)) = s := by
-  let e := scatter (s, f)
-  let P : Pauli (Fin r × Fin w) := GenPauli.ofSymp e
-  have he : syn (checks r w) e = Pauli.syndrome (checks r w) P := by
-    funext i
-    rw [Pauli.syndrome_apply, show P.toSymp = e from GenPauli.toSymp_ofSymp e]
-    rfl
-  rw [he, checks, CSSCode.syndrome_checkGenerators]
+  rw [checks, Columns.syn_css]
   funext i
   rcases i with i | i
-  · change (rows r w *ᵥ P.z) i = s (.inl i)
-    rw [rows_apply]
-    change (∑ j : Fin w, if f i = j then s (.inl i) else 0) = _
-    simp
+  · simp [rows_apply, scatter]
   · exact i.elim
-
-/-- Column choices which can contain the given sites. -/
-def choices (R : Finset (Fin r × Fin w)) :=
-  univ.filter fun f : Fin r → Fin w => ∀ v ∈ R, f v.1 = v.2
-
-theorem subset_scatter (s : Fin r ⊕ Empty → F2) (f : Fin r → Fin w)
-    (R : Finset (Fin r × Fin w)) :
-    R ⊆ Symp.support (scatter (s, f)) ↔ R.image Prod.fst ⊆ fired s ∧ f ∈ choices R := by
-  rw [image_subset_iff, choices, mem_filter, and_iff_right (mem_univ _)]
-  have he (v : Fin r × Fin w) : v ∈ Symp.support (scatter (s, f)) ↔
-      v.1 ∈ fired s ∧ f v.1 = v.2 := by
-    rw [Symp.mem_support]
-    change ((0 : F2) ≠ 0 ∨ (if f v.1 = v.2 then s (.inl v.1) else 0) ≠ 0) ↔ _
-    by_cases h : f v.1 = v.2 <;> simp [h, fired]
-  exact ⟨fun h => ⟨fun v hv => ((he v).mp (h hv)).1, fun v hv => ((he v).mp (h hv)).2⟩,
-    fun h v hv => (he v).2 ⟨h.1 v hv, h.2 v hv⟩⟩
-
-theorem choices_card {R : Finset (Fin r × Fin w)} (hR : (choices R).Nonempty) :
-    #(R.image Prod.fst) = #R ∧ #(choices R) * w ^ #R = w ^ r := by
-  obtain ⟨f, hf⟩ := hR
-  have hs := (mem_filter.mp hf).2
-  have hin : Set.InjOn Prod.fst (R : Set (Fin r × Fin w)) := fun a ha b hb e =>
-    Prod.ext e ((hs _ ha).symm.trans ((congrArg f e).trans (hs _ hb)))
-  let A := R.image Prod.fst
-  have hc := card_image_of_injOn hin
-  have he : choices R = Fintype.piFinset
-      (fun i => if i ∈ A then {f i} else (univ : Finset (Fin w))) := by
-    ext g
-    rw [choices, mem_filter, and_iff_right (mem_univ _), Fintype.mem_piFinset]
-    constructor
-    · intro h i
-      by_cases hi : i ∈ A
-      · rw [ite_eq_left hi, mem_singleton]
-        obtain ⟨v, hv, rfl⟩ := mem_image.mp hi
-        exact (h v hv).trans (hs v hv).symm
-      · rw [ite_eq_right hi]; exact mem_univ _
-    · intro h v hv
-      have hg := h v.1
-      rw [ite_eq_left (show v.1 ∈ A from mem_image_of_mem _ hv), mem_singleton] at hg
-      exact hg.trans (hs v hv)
-  refine ⟨hc, ?_⟩
-  rw [he, Fintype.card_piFinset]
-  have hcard (i) : #(if i ∈ A then {f i} else (univ : Finset (Fin w))) =
-      if i ∈ A then 1 else w := by split <;> simp
-  simp_rw [hcard]
-  rw [prod_ite, prod_const_one, one_mul, prod_const, filter_notMem_eq_sdiff,
-    card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, ← pow_add,
-    ← hc, Nat.sub_add_cancel]
-  simpa using card_le_univ A
 
 /-- **Sharp stochastic transfer criterion for disjoint parity checks.**
 A Pauli law with rate `q` exists exactly when the fired rows are locally stochastic
@@ -625,42 +532,15 @@ at rate `w q`. The construction uses one independent uniform column per row. -/
 theorem models_iff [NeZero w] (hn : ∀ s, 0 ≤ μ s) (ht : ∑ s, μ s = 1) (hq : 0 ≤ q) :
     Models (checks r w) μ q ↔ SmallSetFlip.IsLocalStochasticSet μ fired (w * q) := by
   refine ⟨fired_of_models, fun h => ?_⟩
-  let ρ := fun p : (Fin r ⊕ Empty → F2) × (Fin r → Fin w) => μ p.1 / (w : ℝ) ^ r
-  have hw : 0 < (w : ℝ) ^ r := pow_pos (by exact_mod_cast NeZero.pos w) _
-  have hm (s : Fin r ⊕ Empty → F2) : ∑ f : Fin r → Fin w, ρ (s, f) = μ s := by
-    dsimp only [ρ]
-    rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
-      nsmul_eq_mul, Nat.cast_pow]
-    exact mul_div_cancel₀ _ hw.ne'
-  refine Models.of_sample (F := scatter) (ρ := ρ)
-    (fun _ => div_nonneg (hn _) hw.le) ?_ ?_ ?_
-  · rw [Fintype.sum_prod_type, sum_congr rfl (fun i _ => hm i), ht]
-  · intro R
-    have he : ∑ p with R ⊆ Symp.support (scatter p), ρ p =
-        #(choices R) / (w : ℝ) ^ r * ∑ s with R.image Prod.fst ⊆ fired s, μ s := by
-      rw [sum_filter, Fintype.sum_prod_type, sum_filter, mul_sum]
-      refine sum_congr rfl fun s _ => ?_
-      simp only [subset_scatter]
-      by_cases hs : R.image Prod.fst ⊆ fired s
-      · simp only [hs, true_and, ite_true, ← sum_filter, filter_mem_eq_inter, univ_inter]
-        dsimp only [ρ]
-        rw [sum_const, nsmul_eq_mul]
-        ring
-      · simp [hs]
-    rw [he]
-    by_cases hR : (choices R).Nonempty
-    · obtain ⟨hc, he⟩ := choices_card hR
-      refine (mul_le_mul_of_nonneg_left (h (R.image Prod.fst)) (by positivity)).trans_eq ?_
-      rw [hc, mul_pow]
-      have he' : (↑(#(choices R)) : ℝ) * (w : ℝ) ^ #R = (w : ℝ) ^ r := by exact_mod_cast he
-      rw [← mul_assoc, div_mul_eq_mul_div, he', div_self hw.ne', one_mul]
-    · rw [not_nonempty_iff_eq_empty.mp hR, card_empty, Nat.cast_zero, zero_div, zero_mul]
-      exact pow_nonneg hq _
+  refine Copies.models (Equiv.refl _) hn ht hq h id ?_
+    (fun s f => scatter (s, f)) syn_scatter ?_
   · intro s
-    rw [sum_filter, Fintype.sum_prod_type]
-    simp only [syn_scatter]
-    rw [sum_eq_single_of_mem s (mem_univ _) (fun t _ h => by simp [h])]
-    simp [hm]
+    simp [sum_filter]
+  · intro s f v hv
+    by_cases he : f v.1 = v.2
+    · refine ⟨mem_filter.mpr ⟨mem_univ _, ?_⟩, he⟩
+      simpa [scatter, he] using hv
+    · simp [scatter, he] at hv
 
 private theorem two_support_iff {A : Type} [DecidableEq A]
     (Y : (Fin r ⊕ Empty → F2) → Finset A) (h₀ : Y 0 = ∅) (h₁ : #(Y 1) = r)

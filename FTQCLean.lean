@@ -1639,6 +1639,7 @@ import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.GeneratorSubset
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.PhaseRepeat
 import FTQCLean.Stabilizer.QuantumExpanderCodes
 import FTQCLean.Stabilizer.QuantumTanner
 import FTQCLean.Stabilizer.QuantumTannerExpansion
@@ -4536,7 +4537,11 @@ import FTQCLean.FT.Counting.ToricWindowedClusters
 import FTQCLean.FT.Counting.TransitionWalkCount
 import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
+import FTQCLean.FT.Decoding.BranchCode
+import FTQCLean.FT.Decoding.BranchNoise
+import FTQCLean.FT.Decoding.BranchThreshold
 import FTQCLean.FT.Decoding.ChannelMasks
+import FTQCLean.FT.Decoding.CircuitPacking
 import FTQCLean.FT.Decoding.GibbsChannels
 import FTQCLean.FT.Decoding.GibbsTransfer
 import FTQCLean.FT.Decoding.Greedy
@@ -4545,8 +4550,11 @@ import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.LocalChannelRecovery
 import FTQCLean.FT.Decoding.EncodedRecovery
 import FTQCLean.FT.Decoding.MixedRecovery
+import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.ReadoutConcentration
+import FTQCLean.FT.Decoding.RepetitionTransfer
+import FTQCLean.FT.Decoding.ResidualPacking
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.FT.Decoding.MultiRound
@@ -4559,6 +4567,7 @@ import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
 import FTQCLean.FT.Decoding.SubgraphBlossomThreshold
+import FTQCLean.FT.Decoding.SyndromePacking
 import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.LocationClusters
