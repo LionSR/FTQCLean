@@ -107,7 +107,9 @@ theorem opWeight_toMatrix (χ : AddChar A ℂ) (hψ : (χ.compAddMonoidHom φ).I
       ((isSupportedOn_toMatrix_iff χ hψ P _).mp (Matrix.isSupportedOn_opSupport _))
   rw [Matrix.opWeight, hsupp, weight_eq_card_support]
 
-private theorem trace_toMatrix_mul_eq_zero_of_not_subset (χ : AddChar A ℂ)
+/-- A Pauli with support extending outside a region is trace-orthogonal to every
+operator on that region. -/
+theorem trace_toMatrix_mul_eq_zero_of_not_subset (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) {P : GenPauli ι φ} {T : Finset ι}
     (hP : ¬ P.support ⊆ T) {M : Matrix (ι → K) (ι → K) ℂ}
     (hM : Matrix.IsSupportedOn (X := fun _ : ι => K) M T) :
