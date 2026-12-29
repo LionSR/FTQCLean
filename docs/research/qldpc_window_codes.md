@@ -459,11 +459,63 @@ that grows with $w$ is the lifted row weight $un=O(\log w)$.
 The overhead is polynomial in $w$, but both the degree and the
 minimum width for the guarantee can be very large.
 
+### Unconditional positive rate and a prescribed distance prefactor
+
+For every integer $g\ge 1$ and real $c>1$ there are constants $K,M$
+such that, for all sufficiently large fixed $w$ and every $w^2p\ge c$,
+there are arbitrarily large width-$w$ CSS codes with
+
+$$
+    \frac{k}{N}\ge\frac{1}{K\lfloor\log_2 w\rfloor w^M},\qquad
+    d_X,d_Z\ge d,\qquad d^2\ge gN,
+$$
+
+and a local stochastic phase law of rate $p$ with the **same** optimal
+fidelity $2^{-k}$ and half diamond error $1-2^{-k}$. In particular the
+optimal fidelity vanishes exponentially in length at each fixed width.
+See `Obstruction` and `positive_rate` in
+[`WindowFamilies.lean`](../../FTQCLean/FT/Decoding/WindowFamilies.lean).
+The lower bound on rate deteriorates with width. Choosing $g$ changes
+the required width and the constants. This does not prove growth
+faster than $\sqrt N$ at one fixed width.
+
+1. Extract independent check rows from two classical codes supplied
+   by `LinearCode.exists_good_config`, of lengths $400x$ and $400y$.
+   They have rate at least $1/2$, relative distance at least $1/200$,
+   row weight at most $16$ and column weight at most $8$. Their
+   [Tillich–Zémor product, Theorem 15 and Lemmas 16–17](https://arxiv.org/pdf/0903.0566)
+   has width at most $24$, length at most $200000xy$, at least
+   $40000xy$ logical qubits and distances at least $2y,2x$ in the
+   two sectors (`classical_block`, `rectangular`).
+2. The finite CSS Gilbert–Varshamov bound gives a
+   $[[32s,16s,\ge s]]$ inner code. Use
+   $\sum_{j<s}\binom{32s}{j}\le 17^{32s}/16^{31s}\le 2^{7s}$.
+   See `volume`, `inner_block` and
+   [Calderbank–Shor, Section IV](https://arxiv.org/pdf/quant-ph/9512032)
+   for the counting principle.
+3. Interleave $16s$ copies of the product, one qubit per copy per
+   inner block. Compare [Yamasaki–Koashi, Appendix B and Theorem 3](https://arxiv.org/pdf/2207.08826v3).
+   We use lower bounds on the distances. Each outer check is lifted
+   separately through each logical vector. A site participates in
+   at most $24\cdot 16s$ lifted checks and at most $32s$ inner checks
+   per basis. Lifted row weights are bounded by $24\cdot 32s$.
+   The resulting width is at most $768s$ (`Sparse.interleave`, `outer`).
+4. Fix $s=1600000g+1$ and apply the transformation above at input
+   width $768s$. Once $w,b,M,n$ are fixed, take $x=b^Mt$, $y=nt$
+   for an arbitrary positive integer $t$. Write $F=nb^M$. After
+   linking, $N\le 6400000F^2t^2s$, $k\ge640000Ft^2s$, and both
+   distances are at least $2Fts$. These yield the claimed bounds
+   (`obstruct`).
+
+Both counting steps are existence arguments. The construction of
+checks and noise from the chosen codes is specified, but no efficient
+selection algorithm for the codes is required or proved here.
+
 ## Verification
 
 ```sh
 lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
-lake build FTQCLean.FT.Decoding.WindowCompiler
+lake build FTQCLean.FT.Decoding.WindowFamilies
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
