@@ -1327,6 +1327,7 @@ import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
 import FTQCLean.Stabilizer.Hilbert.LoopConverse
+import FTQCLean.Stabilizer.Hilbert.ErrorDimension
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
@@ -1343,6 +1344,8 @@ import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Stabilizer.SyndromeWalk
+import FTQCLean.Stabilizer.WalkRefinement
+import FTQCLean.Stabilizer.ErrorLoops
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
