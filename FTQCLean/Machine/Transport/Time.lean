@@ -40,15 +40,16 @@ def moving : Op A → ℕ
   | .move _ t => t
   | _ => 0
 
-/-- One global pulse executes a matching in parallel. -/
+/-- One global pulse executes a nonempty matching in parallel.
+Exclude empty pulses, which may otherwise be inserted for free. -/
 def pulsing : Op A → ℕ
-  | .rydberg _ => 1
+  | .rydberg (_ :: _) => 1
   | _ => 0
 
 /-- Charge only operations capable of carrying entanglement between sites. -/
 def transportCharge (u R : ℕ) (F : ℕ → ℕ) : Op A → ℕ
   | .move _ t => F t
-  | .rydberg _ => u * R
+  | .rydberg (_ :: _) => u * R
   | _ => 0
 
 private theorem stepBudget_le {op : Op A}
@@ -66,7 +67,9 @@ private theorem stepBudget_le {op : Op A}
       exact hm i
     · simp [not_nonempty_iff_eq_empty.mp hn]
   | rydberg ps =>
-    refine Nat.mul_le_mul_left u (show reach (pulseLinks c.pos ps) ≤ R from ?_)
+    rcases ps with _ | ⟨p, ps⟩
+    · simp [stepBudget, pulseLinks, reach, transportCharge]
+    refine Nat.mul_le_mul_left u (show reach (pulseLinks c.pos (p :: ps)) ≤ R from ?_)
     simp only [Machine, validRydbergB, Bool.and_eq_true, List.all_eq_true,
       decide_eq_true_eq] at hv
     refine reach_le.mpr fun a ha ↦ ?_
@@ -98,8 +101,11 @@ theorem budget_le_active (hr : Schedule.run (Machine params A) c σ = some tr)
   induction σ with
   | nil => simp
   | cons op os ih =>
-    cases op <;> simp only [List.map_cons, List.sum_cons, moving, pulsing, transportCharge,
-      pow_one, mul_add, mul_zero, mul_one] at ih ⊢ <;> omega
+    cases op
+    case' rydberg ps => cases ps
+    all_goals simp only [List.map_cons, List.sum_cons, moving, pulsing, transportCharge,
+      pow_one, mul_add, mul_zero, mul_one] at ih ⊢
+    all_goals omega
 
 /-- **Per-step time law.** This retains the full duration profile. For instance, a constant
 `F` gives a parallel depth bound and a quadratic `F` charges the sum of squared durations. -/
@@ -115,7 +121,9 @@ theorem budget_le_sum (hr : Schedule.run (Machine params A) c σ = some tr)
     refine Nat.add_le_add ?_ (ih (c := (Machine params A).next c op))
     cases op with
     | move => exact le_rfl
-    | rydberg => exact hg
+    | rydberg ps => cases ps with
+      | nil => exact Nat.zero_le _
+      | cons => exact hg
     | _ => exact Nat.zero_le _
 
 private theorem sum_pow_le (l : List ℕ) (he : 0 < e) :
