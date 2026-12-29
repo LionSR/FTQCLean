@@ -46,49 +46,49 @@ private theorem integrate (a v φ : ℕ → ℝ) (σ : ℕ → ℕ) (hσ : ∀ j
   congr 1
   exact sum_congr rfl fun i hi => by rw [← sum_mul, hφ i (mem_range.1 hi)]
 
-private theorem first_order (hw : 2 ≤ w) (ht : 0 ≤ t) (h : w * t ≤ 1)
-    (hs : 24 * (1 - w * t) * (r : ℝ) ^ 2 ≤ (w : ℝ) ^ 2)
+/-- The distribution of the run length dominates that of the gap
+within a cycle, expressed in cumulative weights. -/
+def Dominates (w r : ℕ) (a : ℕ → ℝ) : Prop :=
+  ∀ i < r - w, (∑ j ∈ range (i + 1), a j) +
+    (∑ j ∈ range (r - 2 * w - i), a j) ≤ ∑ j ∈ range (r - w), a j
+
+private theorem first_order {a : ℕ → ℝ} (hs : Dominates w r a)
     (v : ℕ → ℝ) (hv : ∀ i < r - w, v (i + 1) ≤ v i) :
-    ∑ i ∈ range (r - w), count w t i * v i ≤
-      ∑ i ∈ range (r - w), count w t i * v (r - 2 * w - i) := by
+    ∑ i ∈ range (r - w), a i * v i ≤
+      ∑ i ∈ range (r - w), a i * v (r - 2 * w - i) := by
   let m := r - w
   let l := r - 2 * w
   have h₁ (i : ℕ) (hi : i < m) :
-      mass w t (i + 1) = ∑ j ∈ range m, if j ≤ i then count w t j else 0 := by
+      (∑ k ∈ range (i + 1), a k) = ∑ j ∈ range m, if j ≤ i then a j else 0 := by
     rw [← sum_filter]
     have he : (range m).filter (fun j => j ≤ i) = range (i + 1) := by
       ext j
       simp only [mem_filter, mem_range]
       omega
-    rw [he, mass]
+    rw [he]
   have hl : l ≤ m := by unfold l m; omega
-  have h₂ (i : ℕ) (_hi : i < m) : mass w t m - mass w t (l - i) =
-      ∑ j ∈ range m, if l - j ≤ i then count w t j else 0 := by
-    rw [← sum_filter, mass, mass, ← sum_Ico_eq_sub (count w t) (show l - i ≤ m by omega)]
+  have h₂ (i : ℕ) (_hi : i < m) : (∑ k ∈ range m, a k) - (∑ k ∈ range (l - i), a k) =
+      ∑ j ∈ range m, if l - j ≤ i then a j else 0 := by
+    rw [← sum_filter, ← sum_Ico_eq_sub a (show l - i ≤ m by omega)]
     congr 1
     ext j
     simp only [mem_filter, mem_Ico, mem_range]
     omega
-  have a := integrate (count w t) v (fun i => mass w t (i + 1)) id (fun _ h => h.le) h₁
-  have b := integrate (count w t) v (fun i => mass w t m - mass w t (l - i))
+  have ha := integrate a v (fun i => (∑ k ∈ range (i + 1), a k)) id (fun _ h => h.le) h₁
+  have b := integrate a v (fun i => (∑ k ∈ range m, a k) - (∑ k ∈ range (l - i), a k))
     (fun i => l - i) (fun _ _ => by omega) h₂
-  refine le_trans a.le (le_trans ?_ b.ge)
+  refine le_trans ha.le (le_trans ?_ b.ge)
   refine add_le_add_right (sum_le_sum fun i hi => ?_) _
   have hi' : i < r - w := mem_range.1 hi
   refine mul_le_mul_of_nonneg_right ?_ (sub_nonneg.2 (hv i hi'))
-  have hh := order hw ht h hs (i + w) (by omega)
-  rw [show i + w + 1 - w = i + 1 by omega, show r - (i + w) - w = l - i by
-    unfold l; omega] at hh
-  exact le_sub_iff_add_le.2 hh
+  exact le_sub_iff_add_le.2 (hs i hi')
 
-/-- **Short cycles admit complete coverage.** Two opposite orientations
-with the same length r can be compared using only pairs of runs that
-cover the entire cycle. The two functions can be arbitrary. -/
-theorem pair (hw : 2 ≤ w) (ht : 0 ≤ t) (h : w * t ≤ 1)
-    (hs : 24 * (1 - w * t) * (r : ℝ) ^ 2 ≤ (w : ℝ) ^ 2)
-    (f g : ℕ → ℝ)
+/-- Compare two sets of payoffs using any nonnegative weights
+with the prefix domination property. -/
+theorem pair_of_dominates (hw : 0 < w) {a : ℕ → ℝ} (ha : ∀ i < r - w, 0 ≤ a i)
+    (hs : Dominates w r a) (f g : ℕ → ℝ)
     (hfg : ∀ i < r - w, ∀ j < r - w, r ≤ w + i + (w + j) → f i + g j ≤ L) :
-    ∑ i ∈ range (r - w), count w t i * (f i + g i) ≤ mass w t (r - w) * L := by
+    ∑ i ∈ range (r - w), a i * (f i + g i) ≤ (∑ i ∈ range (r - w), a i) * L := by
   by_cases he : r ≤ w
   · simp [Nat.sub_eq_zero_of_le he]
   let m := r - w
@@ -107,11 +107,26 @@ theorem pair (hw : 2 ≤ w) (ht : 0 ≤ t) (h : w * t ≤ 1)
     omega
   simp_rw [mul_add, sum_add_distrib]
   refine le_trans (add_le_add_left (le_trans (sum_le_sum fun i hi =>
-    mul_le_mul_of_nonneg_left (hf _ (mem_range.1 hi)) (count_nonneg ht _ _))
-    (first_order hw ht h hs v hv)) _) ?_
-  rw [← sum_add_distrib, mass, sum_mul]
+    mul_le_mul_of_nonneg_left (hf _ (mem_range.1 hi)) (ha _ (mem_range.1 hi)))
+    (first_order hs v hv)) _) ?_
+  rw [← sum_add_distrib, sum_mul]
   refine sum_le_sum fun i hi => ?_
   rw [← mul_add]
-  exact mul_le_mul_of_nonneg_left (hg i (mem_range.1 hi)) (count_nonneg ht _ _)
+  exact mul_le_mul_of_nonneg_left (hg i (mem_range.1 hi)) (ha _ (mem_range.1 hi))
+
+/-- **Short cycles admit complete coverage.** Two opposite orientations
+with the same length r can be compared using only pairs of runs that
+cover the entire cycle. The two functions can be arbitrary. -/
+theorem pair (hw : 2 ≤ w) (ht : 0 ≤ t) (h : w * t ≤ 1)
+    (hs : 24 * (1 - w * t) * (r : ℝ) ^ 2 ≤ (w : ℝ) ^ 2)
+    (f g : ℕ → ℝ)
+    (hfg : ∀ i < r - w, ∀ j < r - w, r ≤ w + i + (w + j) → f i + g j ≤ L) :
+    ∑ i ∈ range (r - w), count w t i * (f i + g i) ≤ mass w t (r - w) * L := by
+  refine pair_of_dominates (a := count w t) (by omega) (fun _ _ => count_nonneg ht _ _) ?_ f g hfg
+  intro i hi
+  have hh := order hw ht h hs (i + w) (by omega)
+  rw [show i + w + 1 - w = i + 1 by omega,
+    show r - (i + w) - w = r - 2 * w - i by omega] at hh
+  exact hh
 
 end Renewal

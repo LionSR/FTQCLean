@@ -159,7 +159,7 @@ private theorem lower_initial (hw : 2 ≤ w) (hn : n + 1 ≤ w) :
     (show 0 ≤ (w : ℝ) + 1 by positivity), mul_nonneg (by positivity : 0 ≤ (w : ℝ) + 1) h,
     mul_nonneg (sub_nonneg.2 hw') (show 0 ≤ (w : ℝ) - 1 by linarith), hd]
 
-private theorem lower (hw : 2 ≤ w) (hn : 0 < n) :
+theorem mass_lower (hw : 2 ≤ w) (hn : 0 < n) :
     2 * (n : ℝ) + ((w : ℝ) - 1) / 2 ≤ (w + 1 : ℝ) * mass w (1 / w) n := by
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -240,7 +240,7 @@ theorem order (hw : 2 ≤ w) (ht : 0 ≤ t) (h : w * t ≤ 1) {r : ℕ}
     linarith only [hsmall, mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (mul_nonneg (Nat.cast_nonneg w) hn) hm 2) (sub_nonneg.2 h)]
   have hd' := (perturb hw₀ ht h (r - w)).trans hd
-  have hl := lower hw hc
+  have hl := mass_lower hw hc
   have hl' := mass_upper hw₀ ht h (j + 1 - w)
   have hr' := mass_upper hw₀ ht h (r - j - w)
   rw [Nat.cast_sub (by omega : w ≤ r)] at hl
