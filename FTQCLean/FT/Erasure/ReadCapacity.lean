@@ -22,7 +22,8 @@ open scoped Topology
 
 namespace PatternLoss
 
-private theorem error_small {n A δ : ℝ} (hn : 0 < n) (ha : 0 < A) (hd : 0 < δ)
+/-- An explicit sufficient block size for the quadratic error bound. -/
+theorem read_error_small {n A δ : ℝ} (hn : 0 < n) (ha : 0 < A) (hd : 0 < δ)
     (h : A / n ^ 2 < δ ^ 3 / 9) :
     exp (-(4 * (δ / 2 * n) ^ 2) / (9 * A)) ≤ δ := by
   rw [neg_div, exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
@@ -58,7 +59,7 @@ theorem achievable_of_reads :
   have hlo := hread.card_le_sum
   rw [Fintype.card_fin] at hlo
   rw [fraction, div_lt_iff₀ hn'] at hmean
-  have he := error_small hn' (hn'.trans_le hlo) hδ hcost
+  have he := read_error_small hn' (hn'.trans_le hlo) hδ hcost
   obtain ⟨S, _, U, D, hd, hf⟩ := hread.exists_error_le_exp (hp n) (hp' n)
     (k := k) (by rwa [Fintype.card_fin]) (show 0 ≤ δ / 2 * n by positivity)
     (by rw [Fintype.card_fin]; linarith only [hmean, hk'])
