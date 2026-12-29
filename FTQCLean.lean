@@ -1120,6 +1120,9 @@ import FTQCLean.Machine.Transport.Layers
 import FTQCLean.Machine.Transport.Ancillas
 import FTQCLean.Machine.Transport.Sectors
 import FTQCLean.Machine.Transport.Coherent
+import FTQCLean.Machine.Transport.Records
+import FTQCLean.Machine.Transport.Extraction
+import FTQCLean.Machine.Transport.Powers
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
