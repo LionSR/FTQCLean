@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PackedClock
-import FTQCLean.FT.Readout.CriticalTest
+import FTQCLean.FT.Readout.SevenPeak
 import FTQCLean.FT.Readout.PipelineCost
 
 /-!
@@ -65,7 +65,7 @@ def packedQuote (n T : ℕ) : Option (ℕ × ℕ) :=
   let w := (3 * n + 1) / 4
   let c := copiesNeeded w T
   if PackedWeight n r w ∧
-      ((Nat.clog 2 w < T ∧ SwitchRoom n r w c (r ⌈/⌉ c) T) ∨ CriticalTest n r w c T) then
+      ((Nat.clog 2 w < T ∧ SwitchRoom n r w c (r ⌈/⌉ c) T) ∨ EarlyTest n r w c T) then
     some (rowPrice r w T)
   else none
 

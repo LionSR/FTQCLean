@@ -73,20 +73,20 @@ theorem TailCap.bound (h : TailCap n r w d s z)
   linarith only [hl, he, hd, hh, congrArg (· * s) hc, congrArg (· * #Y) ht]
 
 /-- Uniform expansion test when at most `B` entries per row
-are missing. Up to `r-3` rows, any one row suffices. Larger
-subfamilies omit at most two rows. Their unseen sites would
+are missing. Up to `r-4` rows, any one row suffices. Larger
+subfamilies omit at most three rows. Their unseen sites would
 violate the local work bound. -/
 structure Broad (n r w c B s : ℕ) : Prop where
   total : r * c ≤ n
-  single : (r - 3) * c + B ≤ w
-  slope : 4 < 3 * s
+  single : (r - 4) * c + B ≤ w
+  slope : 6 < 3 * s
   union : let y := n - r * c
-          2 * (r * B + 2 * y) + saving r s ≤ (3 * y + 1) * s
+          2 * (r * B + 3 * y) + saving r s ≤ (3 * y + 1) * s
 
 /-- Minimum incidence count on any set of missing sites. -/
 private theorem unseen {V : Fin r → Finset (Fin n)} (J : Finset (Fin r))
-    (hJ : #(Jᶜ) ≤ 2) (hv : ∀ j, #((M j).support \ V j) ≤ B) :
-    ∑ i ∈ (J.biUnion V)ᶜ, #(rows M i) ≤ r * B + 2 * #(J.biUnion V)ᶜ := by
+    (hJ : #(Jᶜ) ≤ 3) (hv : ∀ j, #((M j).support \ V j) ≤ B) :
+    ∑ i ∈ (J.biUnion V)ᶜ, #(rows M i) ≤ r * B + 3 * #(J.biUnion V)ᶜ := by
   let Y := (J.biUnion V)ᶜ
   let f := fun j => #(Y.filter fun i => i ∈ (M j).support)
   have hh : ∑ i ∈ Y, #(rows M i) = ∑ j, f j := by
@@ -113,13 +113,13 @@ theorem Broad.hall (h : Broad n r w c B s)
     (J : Finset (Fin r)) : #J * c ≤ #(J.biUnion V) := by
   rcases J.eq_empty_or_nonempty with he | ⟨j, hj⟩
   · simp [he]
-  by_cases ht : #J ≤ r - 3
+  by_cases ht : #J ≤ r - 4
   · have hh := (Nat.add_le_add_right (Nat.mul_le_mul_right c ht) B).trans h.single
     have hu := card_le_card_sdiff_add_card (s := (M j).support) (t := V j)
     rw [← GenPauli.weight_eq_card_support, hw] at hu
     have := hv j
     exact le_trans (by omega : #J * c ≤ #(V j)) (card_le_card (subset_biUnion_of_mem V hj))
-  have hj' : #Jᶜ ≤ 2 := by rw [card_compl, Fintype.card_fin]; omega
+  have hj' : #Jᶜ ≤ 3 := by rw [card_compl, Fintype.card_fin]; omega
   have hu := unseen J hj' hv
   have hh := local_work hm (J.biUnion V)ᶜ s
   have hl := h.union

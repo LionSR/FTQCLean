@@ -27,13 +27,13 @@ variable (p : SwitchSites M)
 
 /-- On the ordinary graph at least one incidence has disappeared
 at a private site and at least two at a shared site. -/
-theorem residual (hr : r ≤ D + 3)
+theorem residual (hr : ∀ i, #(rows M i) ≤ D + 3)
     (hp : ∀ j u, if u.2 = true ∧ j ≠ u.1 then
       p.site j u ∉ crowded M (D + 3) else p.site j u ∉ crowded M (D + 2)) :
     Residual M p.allSites D p.ordinary (2 * r) (D + 3) := by
   have hsub (j : Fin r) : p.ordinary j ⊆ (M j).support := sdiff_subset
-  refine ⟨hsub, fun j => ?_, fun i => (card_le_univ _).trans (by rwa [Fintype.card_fin]),
-    fun i hi => ?_⟩
+  refine ⟨hsub, fun j => ?_,
+    fun i => (card_le_card (pending_sub hsub i)).trans (hr i), fun i hi => ?_⟩
   · rw [ordinary, sdiff_sdiff_self_left, inter_eq_right.mpr (p.belongs j), p.block_size]
   obtain ⟨j, _, hj⟩ := mem_biUnion.mp hi
   obtain ⟨u, _, rfl⟩ := mem_image.mp hj
@@ -69,7 +69,7 @@ theorem residual (hr : r ≤ D + 3)
 /-- Existence of a switch layout whose special sites require
 no further access on any of the three selected ticks. -/
 theorem critical {S : StabCode (Fin n)} (h : PackedWeight n r w)
-    (hm : S.IsBasis M) (hd : S.DistGE 3) (hk : n - r ≤ S.numLogical) (hr : r ≤ D + 3)
+    (hm : S.IsBasis M) (hd : S.DistGE 3) (hk : n - r ≤ S.numLogical) (hr : ∀ i, #(rows M i) ≤ D + 3)
     (hu : 2 * r ^ 2 + #(crowded M (D + 2)) ≤ w)
     (hv : 2 * n + 2 * r ^ 2 + #(crowded M (D + 3)) ≤ 3 * w) :
     ∃ p : SwitchSites M, Residual M p.allSites D p.ordinary (2 * r) (D + 3) := by

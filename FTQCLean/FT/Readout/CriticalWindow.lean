@@ -38,29 +38,33 @@ theorem LoadBound.bound {M : Fin r → Pauli (Fin n)}
     simp [he]
   exact ht.bound hm hw
 
-/-- A test using only the length, rank, check weight, fanout,
-clock and four thresholds on the binary cube. The thresholds
-`s,t,u,v` control expansion and the three successive tail bounds. -/
-def CriticalWindow (n r w c D h s t u v : ℕ) : Prop :=
+/-- Common numerical conditions. The maximum data load and the
+number of sites at that load may be supplied by the construction. -/
+def PeakWindow (n r w c D h s t u : ℕ) : Prop :=
   let a := slots c h
-  0 < D ∧ r ≤ D + 3 ∧ r ≤ c ∧ c ≤ 2 ^ (h + 1) ∧ w ≤ (D + 2) * c + a ∧
+  0 < D ∧ r ≤ c ∧ c ≤ 2 ^ (h + 1) ∧ w ≤ (D + 2) * c + a ∧
     2 * r ^ 2 ≤ w ∧ 2 * n + 2 * r ^ 2 ≤ 3 * w ∧
     Broad n r w c (2 * r + a + c + 2 * r ^ 2) s ∧
     LoadBound n r w (D + 1) t ((D + 1) * (c - r)) ∧
-    LoadBound n r w (D + 2) u (min ((D + 2) * (c - r)) (w - 2 * r ^ 2)) ∧
-    LoadBound n r w (D + 3) v (min ((D + 3) * a) (3 * w - (2 * n + 2 * r ^ 2)))
+    LoadBound n r w (D + 2) u (min ((D + 2) * (c - r)) (w - 2 * r ^ 2))
+
+def lastCapacity (n r w c D h : ℕ) : ℕ :=
+  min ((D + 3) * slots c h) (3 * w - (2 * n + 2 * r ^ 2))
 
 /-- **Three critical ticks suffice.** Both the width and the
 gate count are at the independent row prices. -/
-theorem CriticalWindow.direct (hx : CriticalWindow n r w c D h s t u v)
-    (hp : PackedWeight n r w) :
+theorem PeakWindow.direct {M : Fin r → Pauli (Fin n)} {S : StabCode (Fin n)}
+    (hx : PeakWindow n r w c D h s t u)
+    (hp : PackedWeight n r w) (hm : S.IsBasis M) (hd : S.DistGE 3)
+    (hk : n - r ≤ S.numLogical) (he : ∀ j, (M j).weight = w)
+    (hr : ∀ i, #(rows M i) ≤ D + 3)
+    (h₃ : #(crowded M (D + 3)) ≤ lastCapacity n r w c D h) :
     Direct n (n - r) (r * c) (r * (w + (c - 1))) (D + (h + 1) + 2) := by
-  obtain ⟨hD, hr, hc, hh, hw, hu, hv, hb, h₁, h₂, h₃⟩ := hx
-  obtain ⟨S, M, hm, hd, hk, he⟩ := hp.exists_basis
+  obtain ⟨hD, hc, hh, hw, hu, hv, hb, h₁, h₂⟩ := hx
   have hs := hm.isGeneratedBy.separate hd (hp.pure hd hk)
   have ha := h₁.bound hs he
   obtain ⟨ha₂, ha₂'⟩ := le_min_iff.mp (h₂.bound hs he)
-  obtain ⟨ha₃, ha₃'⟩ := le_min_iff.mp (h₃.bound hs he)
+  obtain ⟨ha₃, ha₃'⟩ := le_min_iff.mp h₃
   obtain ⟨p, hres⟩ := SwitchSites.critical hp hm hd hk hr (by omega) (by omega)
   have hc' : 0 < c := by have := hp.rank_ge; omega
   obtain ⟨τ, ht, hz⟩ := p.critical_schedule hres hs he hD hc' hc hh le_rfl hw hb ha₃ ha₂ ha
@@ -72,6 +76,21 @@ theorem CriticalWindow.direct (hx : CriticalWindow n r w c D h s t u v)
     have := Nat.mul_le_mul_left r hc'
     omega
   simpa only [he, sum_const, card_univ, Fintype.card_fin, smul_eq_mul, hg] using hn
+
+/-- A test using only the length, rank, check weight, fanout,
+clock and four thresholds on the binary cube. The thresholds
+`s,t,u,v` control expansion and the three successive tail bounds. -/
+def CriticalWindow (n r w c D h s t u v : ℕ) : Prop :=
+  PeakWindow n r w c D h s t u ∧ r ≤ D + 3 ∧
+    LoadBound n r w (D + 3) v (lastCapacity n r w c D h)
+
+theorem CriticalWindow.direct (hx : CriticalWindow n r w c D h s t u v)
+    (hp : PackedWeight n r w) :
+    Direct n (n - r) (r * c) (r * (w + (c - 1))) (D + (h + 1) + 2) := by
+  obtain ⟨S, M, hm, hd, hk, he⟩ := hp.exists_basis
+  obtain ⟨hw, hr, h₃⟩ := hx
+  exact hw.direct hp hm hd hk he (fun i => (card_le_univ _).trans (by rwa [Fintype.card_fin]))
+    (h₃.bound (hm.isGeneratedBy.separate hd (hp.pure hd hk)) he)
 
 /-- **The complete two-budget test** even at the final doubling
 layer, with no assumption on the purity of competitors. -/

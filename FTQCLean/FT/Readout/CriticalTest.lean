@@ -35,11 +35,15 @@ instance : Decidable (TailCap n r w d s z) :=
 instance : Decidable (LoadBound n r w d s z) := by unfold LoadBound; infer_instance
 
 instance {B : ℕ} : Decidable (Broad n r w c B s) :=
-  decidable_of_iff (r * c ≤ n ∧ (r - 3) * c + B ≤ w ∧ 4 < 3 * s ∧
-    2 * (r * B + 2 * (n - r * c)) + quickSum r s ≤ (3 * (n - r * c) + 1) * s) (by
+  decidable_of_iff (r * c ≤ n ∧ (r - 4) * c + B ≤ w ∧ 6 < 3 * s ∧
+    2 * (r * B + 3 * (n - r * c)) + quickSum r s ≤ (3 * (n - r * c) + 1) * s) (by
       rw [quickSum_eq]
       exact ⟨fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩,
         fun h => ⟨h.total, h.single, h.slope, h.union⟩⟩)
+
+instance : Decidable (PeakWindow n r w c D h s t u) := by
+  unfold PeakWindow
+  infer_instance
 
 instance : Decidable (CriticalWindow n r w c D h s t u v) := by
   unfold CriticalWindow

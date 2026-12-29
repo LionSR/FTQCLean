@@ -47,9 +47,14 @@ example : leastGates 40 33 7 = 210 := packed_gates small le_rfl
 example : leastGates 699048 699027 699048 = 11010006 :=
   packed_gates seven (by decide)
 
-example : leastWeight 699048 699027 = 524286 ∧ 20 ≤ leastDegree 699048 699027 ∧
-    leastDegree 699048 699027 ≤ 21 :=
-  packed_peaks seven (by decide) (by decide +kernel)
+example : leastWeight 699048 699027 = 524286 ∧ leastDegree 699048 699027 = 20 ∧
+    Caps 699048 699027 20 524286 :=
+  seven_peaks seven (by decide)
+
+example : leastDegree 40 33 = 6 := (seven_peaks small (by decide)).2.1
+
+example : leastDegree 8 3 = 4 :=
+  (seven_peaks (n := 8) (r := 5) (w := 6) (by decide +kernel) (by decide)).2.1
 
 example : leastWeight 1398101 1398079 = 1048576 ∧ leastDegree 1398101 1398079 = 22 := by
   obtain ⟨hw, hl, hu⟩ := packed_peaks full (d := 22) (by decide) (by decide +kernel)
@@ -113,14 +118,19 @@ example {A G T : ℕ} : Direct 1398101 1398079 A G T ↔
     37 ≤ T ∧ (rowPrice 22 1048576 T).1 ≤ A ∧ (rowPrice 22 1048576 T).2 ≤ G :=
   perfect_deadlines (q := 15) fullRange full (by decide) (by decide)
 
-theorem sevenRange : DeadlineRange 699048 21 524286 35 3 := by decide +kernel
+example : PackedWeight.peakCount 21 = 9627 := by decide +kernel
+example : SevenTest 699048 21 524286 27307 34 := by decide +kernel
+example : packedQuote 699048 34 = some (573447, 11583432) := by decide +kernel
 
-example {T : ℕ} (ht : 35 ≤ T) :
+theorem sevenRange : DeadlineRange 699048 21 524286 34 4 := by decide +kernel
+
+example {T : ℕ} (ht : 34 ≤ T) :
     leastControls 699048 699027 T = (rowPrice 21 524286 T).1 ∧
       leastGatesAt 699048 699027 T = (rowPrice 21 524286 T).2 :=
   sevenRange.prices seven ht
 
-example {A G T : ℕ} (h : Direct 699048 699027 A G T) : 34 ≤ T :=
-  h.packed_delay seven (d := 20) (q := 14) (by decide) (by decide +kernel) (by decide)
+example {A G T : ℕ} : Direct 699048 699027 A G T ↔
+    34 ≤ T ∧ (rowPrice 21 524286 T).1 ≤ A ∧ (rowPrice 21 524286 T).2 ≤ G :=
+  all_deadlines (q := 14) (d := 20) sevenRange seven (by decide) (by decide +kernel) (by decide)
 
 end SingleNearTests

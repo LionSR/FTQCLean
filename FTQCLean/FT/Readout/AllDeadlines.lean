@@ -76,7 +76,7 @@ theorem LaterClocks.direct (h : LaterClocks n r w L) (hp : PackedWeight n r w) (
 monotonicity argument takes over at `L+m`. -/
 def DeadlineRange (n r w L m : ℕ) : Prop :=
   LaterClocks n r w (L + m) ∧
-    ∀ j ∈ range m, CriticalTest n r w (copiesNeeded w (L + j)) (L + j)
+    ∀ j ∈ range m, EarlyTest n r w (copiesNeeded w (L + j)) (L + j)
 
 instance : Decidable (DeadlineRange n r w L m) := by unfold DeadlineRange; infer_instance
 
