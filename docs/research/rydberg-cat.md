@@ -24,6 +24,9 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Cat.Perturbations.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
   proves the coherent bound for a concrete noisy circuit under local
   unitary errors. Its inputs include no global fault-path inequality.
+* [`Cat.Bath.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatBathCircuit.lean)
+  allows a common environment in all gate perturbations, including
+  separate noise before the contacts and after each contact matching.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -377,9 +380,41 @@ slots are allowed.
 There are at most $k=16W$ such perturbations at a spacetime gadget.
 The same reference charge can represent several elementary errors.
 The proof counts individual perturbations in the norm calculation.
-Different rounds can use different unitaries. This concrete instantiation
-uses system-only unitaries. The shared-bath norm theorem above is more
-general and requires a separate check of the faulty response spaces.
+Different rounds can use different unitaries.
+
+The [bath circuit](../../FTQCLean/Machine/Transport/CatBathCircuit.lean)
+keeps the same factory cuts and replaces the aggregate data perturbation
+by a sequence. One joint perturbation for each qubit (including idles)
+is allowed before the first contact and after **each** contact matching.
+Each can touch that qubit, its partner arms and the shared bath.
+There are at most
+
+$$
+  k=\max\{16W,1+c_X+c_Z\}
+$$
+
+elementary locations per gadget. This time count affects the amplitude
+budget even though multiple faults on one data qubit in one round
+require a single charge at the decoder. In the model with these
+locations, the local hypotheses for $U,A_0$ suffice for both the sharper
+quantum memory bound and the destructive readout bound. The last
+perturbation on each data qubit can include a noisy rotation or a
+bath coupling immediately before the ideal basis measurement.
+
+The proof in [CatBath](../../FTQCLean/Machine/Transport/CatBath.lean)
+takes a block of the entire noisy preparation between two bath basis
+states. It belongs to the span of the preparations allowed by the
+marked locations. The same holds for the interleaved contacts. The
+product of the two blocks is summed over the common intermediate
+index, then contracted with the observed ancilla outcome. Norm control
+is proved separately on the joint instrument, before expanding any
+bath indices.
+
+The cuts specify allowed times and supports. Data are spectators during
+factory preparation. After preparation, the noise can involve the
+contacted arms. No further independent perturbations of the flag wires
+or unused arms are inserted. An arbitrary temporally interleaved model
+of dephasing on every atom would require a further reduction.
 
 ## Scope and prior work
 
