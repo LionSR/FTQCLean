@@ -962,6 +962,7 @@ import FTQCLean.FT.Noise.OrderedConflicts
 import FTQCLean.FT.Noise.SequentialCoupling
 import FTQCLean.FT.Noise.RunAvoidance
 import FTQCLean.FT.Noise.IndependentBlocks
+import FTQCLean.FT.Noise.BlockMarginal
 import FTQCLean.FT.Noise.RunCover
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Erasure.DisjointPairing
@@ -1018,6 +1019,7 @@ import FTQCLean.FT.Erasure.GroupedConverse
 import FTQCLean.FT.Erasure.GroupedGap
 import FTQCLean.FT.Erasure.HazardPacking
 import FTQCLean.FT.Erasure.HazardProduct
+import FTQCLean.FT.Erasure.BadBlocks
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
@@ -3316,6 +3318,11 @@ import FTQCLean.Stabilizer.HorizontalSplitBalancing
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.InterleavedIteration
 import FTQCLean.Stabilizer.StabInterleavedConcatenation
+import FTQCLean.Stabilizer.LDPC.BoundedChecks
+import FTQCLean.Stabilizer.LDPC.Interleave
+import FTQCLean.Stabilizer.LDPC.ErasureClusters
+import FTQCLean.Stabilizer.LDPC.GallagerOuter
+import FTQCLean.Stabilizer.LDPC.Padding
 import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.KunnethHomology
 import FTQCLean.Stabilizer.KunnethSystole
