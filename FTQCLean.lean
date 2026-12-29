@@ -755,6 +755,7 @@ import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.RowCut
 import FTQCLean.FT.ConstantOverhead
+import FTQCLean.FT.LogBlockSizing
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking
@@ -2453,6 +2454,7 @@ import FTQCLean.FT.ConstantOverheadCSS
 import FTQCLean.FT.QuantumTannerOverhead
 import FTQCLean.FT.QuantumTannerRandomLocal
 import FTQCLean.FT.QuantumTannerUnconditional
+import FTQCLean.FT.QuantumTannerScaling
 import FTQCLean.FT.QuantumTannerSingleShotRandom
 import FTQCLean.FT.RandomLDPCFamily
 import FTQCLean.FT.RandomLDPCFlipThreshold
