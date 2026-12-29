@@ -166,7 +166,9 @@ theorem finrank_mul_mass_pow_le
       rw [← P.mass_empty, pow_mul (P.mass ψ ∅) (4 * D * D)]
       exact pow_le_pow_left₀ (mul_nonneg (by positivity) (pow_nonneg (h.nonneg _) _)) hpow _
 
-private theorem normSq_projector_le_mass_mul_normSq (Q : QCode n) (φ : EuclideanSpace ℂ n)
+/-- The code projection of a state passing every test has a large component
+in the successful subspace, by Cauchy–Schwarz. -/
+theorem normSq_projector_le_mass_mul_normSq (Q : QCode n) (φ : EuclideanSpace ℂ n)
     (hφ : P.joint univ *ᵥ φ.ofLp = φ.ofLp) :
     let ψ := toEuclideanLin Q.projMatrix φ
     (‖ψ‖ ^ 2) ^ 2 ≤ P.mass ψ.ofLp univ * ‖φ‖ ^ 2 := by

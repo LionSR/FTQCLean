@@ -1068,6 +1068,7 @@ import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.LocalConcentration
 import FTQCLean.ForMathlib.Probability.HammingConcentration
+import FTQCLean.ForMathlib.Probability.IndependentSampling
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
@@ -1144,8 +1145,11 @@ import FTQCLean.Quantum.Code.ErasureRecovery
 import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.LocalTests
+import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.LogicalTests
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support

@@ -95,7 +95,23 @@ private theorem rank_inputTests_le (hU : U ∈ unitaryGroup (ι → X) ℂ) (x :
   exact (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans
     ((rank_basisProjector_le x S).trans (Nat.pow_le_pow_left hb _)))
 
-private theorem inputTests_apply (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X) :
+/-- Joint input tests accept exactly the input-basis outcomes that agree
+with the prescribed word on the tested coordinates. -/
+theorem inputTests_mass (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X)
+    (v : (ι → X) → ℂ) (I : Finset ι) :
+    (inputTests hU x).mass v I =
+      ∑ y, if ∀ i ∈ I, y i = x i then ‖(Uᴴ *ᵥ v) y‖ ^ 2 else 0 := by
+  let w := basisProjector x I *ᵥ (Uᴴ *ᵥ v)
+  have he : ‖WithLp.toLp 2 (U *ᵥ w)‖ = ‖WithLp.toLp 2 w‖ :=
+    Matrix.norm_eq_of_mulVec_eq hU rfl
+  change ‖WithLp.toLp 2 ((U * basisProjector x I * Uᴴ) *ᵥ v)‖ ^ 2 = _
+  rw [← mulVec_mulVec, ← mulVec_mulVec, he, EuclideanSpace.norm_sq_eq]
+  refine sum_congr rfl fun y _ => ?_
+  simp only [w, basisProjector, mulVec_diagonal]
+  split <;> simp
+
+/-- A prepared basis word passes every transported input test. -/
+theorem inputTests_apply (hU : U ∈ unitaryGroup (ι → X) ℂ) (x : ι → X) :
     (inputTests hU x).joint univ *ᵥ U.col x = U.col x := by
   have hu : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   change (U * basisProjector x univ * Uᴴ) *ᵥ _ = _
@@ -153,6 +169,12 @@ theorem Spread.mul {V : Matrix (ι → X) (ι → X) ℂ} {s t u v : ℕ}
 theorem Spread.one : Spread (1 : Matrix (ι → X) (ι → X) ℂ) 1 1 :=
   ⟨one_mem _, fun E => by simp, fun E => by simp⟩
 
+/-- A transported singleton test has weight at most the forward spread. -/
+theorem Spread.inputTest_weight {s t : ℕ} (h : Spread U s t) (x : ι → X) (i : ι) :
+    ((inputTests h.unitary x).joint {i}).opWeight ≤ s :=
+  (h.forward (basisProjector x {i})).trans (by
+    simpa using Nat.mul_le_mul_left s (basisProjector_supported x {i}).opWeight_le)
+
 variable [Fintype κ] {s t w δ : ℕ} {C : κ → Matrix (ι → X) (ι → X) ℂ}
 
 /-- Passing from a bipartite conflict graph to closed neighborhoods
@@ -205,9 +227,7 @@ private theorem Spread.conflicts (h : Spread U s t) (x : ι → X) (A : κ → F
       apply (hs a).commute_of_disjoint (isSupportedOn_opSupport (E i))
       exact disjoint_left.2 fun q hq hq' =>
         h' (mem_biUnion.2 ⟨q, hq', mem_filter.2 ⟨mem_univ _, hq⟩⟩)
-    have he : (E i).opWeight ≤ s :=
-      (h.forward (basisProjector x {i})).trans (by
-        simpa using Nat.mul_le_mul_left s (basisProjector_supported x {i}).opWeight_le)
+    have he : (E i).opWeight ≤ s := h.inputTest_weight x i
     refine ((card_le_card hsub).trans card_biUnion_le).trans ?_
     calc
       _ ≤ ∑ _q ∈ (E i).opSupport, δ := sum_le_sum fun q _ => hδ q
@@ -217,6 +237,30 @@ private theorem Spread.conflicts (h : Spread U s t) (x : ι → X) (A : κ → F
   refine ⟨hF, fun a => le_trans (card_le_card ?_) (hB a)⟩
   intro i hi
   exact by_contra fun hn => (mem_filter.1 hi).2 (commute_inputTests h.unitary x (C a) i hn)
+
+/-- All but at most `m t w` input tests commute with every check, for
+`m` checks. The remaining tests have bounded conflict neighborhoods.
+The bound on their number does not charge unused workspace. -/
+theorem Spread.exists_active (h : Spread U s t) (x : ι → X) (A : κ → Finset ι)
+    (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
+    (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
+    let R (i a) := Commute (C a) ((inputTests h.unitary x).joint {i})
+    ∃ (V : Finset ι) (N : ι → Finset ι), V.card ≤ Fintype.card κ * (t * w) ∧
+      (∀ i, i ∉ V → ∀ a, R i a) ∧ (∀ i, i ∈ N i) ∧
+      (∀ i, (N i).card ≤ 1 + s * δ * (t * w - 1)) ∧
+      ∀ i j, j ∉ N i → ∀ a, R i a ∨ R j a := by
+  classical
+  intro R
+  obtain ⟨hf, hb⟩ := h.conflicts x A hs hw hδ
+  obtain ⟨N, hi, hn, hsep⟩ := neighborhoods R hf hb
+  let B (a : κ) := univ.filter fun i => ¬ R i a
+  refine ⟨univ.biUnion B, N, ?_, ?_, hi, hn, hsep⟩
+  · refine card_biUnion_le.trans ?_
+    rw [← card_univ, ← smul_eq_mul, ← sum_const]
+    exact sum_le_sum fun a _ => hb a
+  · intro i hi' a
+    exact by_contra fun he => hi' (mem_biUnion.2 ⟨a, mem_univ _,
+      mem_filter.2 ⟨mem_univ _, he⟩⟩)
 
 /-- **Reverse local dependence.** Measuring commuting tests of bounded
 weight and degree on a prepared state gives small dependency neighborhoods.
@@ -255,15 +299,10 @@ theorem CheckedBy.finrank_mul_prepared_pow_le {Q : QCode (ι → X)} (hQ : Q.Che
     let D := 1 + s * δ * (t * w - 1)
     (finrank ℂ Q : ℝ) * (‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2) ^
       (4 * D * D * b) ≤ 1 := by
-  classical
-  obtain ⟨hf, hback⟩ := h.conflicts x A hs hw hδ
-  obtain ⟨N, hi, hn, hsep⟩ := neighborhoods
-    (fun i a => Commute (C a) ((inputTests h.unitary x).joint {i})) hf hback
+  obtain ⟨_, N, _, _, hi, hn, hsep⟩ := h.exists_active x A hs hw hδ
   have hdet (i : ι) : (inputTests h.unitary x).joint {i} ∈ Q.detectable := by
     apply (distGE_iff_opWeight.1 hd) _
-    have h1 := (h.forward (basisProjector x {i})).trans
-      (Nat.mul_le_mul_left s (basisProjector_supported x {i}).opWeight_le)
-    simpa [inputTests] using Nat.lt_succ_of_le h1
+    exact Nat.lt_succ_of_le (h.inputTest_weight x i)
   have hmain := hQ.finrank_mul_projector_pow_le hdet hsep (by omega) hn hi hb
     (rank_inputTests_le h.unitary x hX) (prepared U x) (inputTests_apply h.unitary x)
   simpa only [norm_prepared h.unitary, one_pow] using hmain
