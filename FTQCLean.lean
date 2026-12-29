@@ -958,6 +958,7 @@ import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.SurvivorOrder
 import FTQCLean.FT.Erasure.SurvivorProduct
 import FTQCLean.FT.Erasure.GroupedConverse
+import FTQCLean.FT.Erasure.GroupedGap
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
