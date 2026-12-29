@@ -37,44 +37,28 @@ private theorem complement_size (hd : S.DistGE d) (hk : 0 < S.numLogical)
     (StabCode.correctsErasure_iff_symp.mp hB) (by simp)
   exact hk.not_ge (by simpa using he)
 
-private theorem double_gap_size {A B C : Finset ι} (hA : S.CorrectsErasure A)
-    (hB : S.CorrectsErasure B) (hc : A ∩ B ⊆ C) :
-    S.numLogical + A.card + B.card ≤ Fintype.card ι + C.card := by
-  have h := StabCode.numLogical_le_card_of_cover (S := S) (A := A) (B := B)
-    (C := (A ∪ B)ᶜ) (StabCode.correctsErasure_iff_symp.mp hA)
-    (StabCode.correctsErasure_iff_symp.mp hB) (union_compl _)
-  have := card_compl_add_card (A ∪ B)
-  have := card_union_add_card_inter A B
-  have := card_le_card hc
-  omega
-
 omit [DecidableEq ι] in
 /-- Two correctable tilings with offset `(w,w)`. Each shift is counted once. -/
 theorem paired_tilings (hd : S.DistGE d) (hk : 0 < S.numLogical) (hp : 0 < p)
-    (hw : 2 * w ≤ p) (hc : ∀ s, S.CorrectsErasure (trim pos p w s)) :
+    (hw : w ≤ p) (hc : ∀ s, S.CorrectsErasure (trim pos p w s)) :
     d * p ≤ 2 * w * Fintype.card ι ∧
     S.numLogical * p ^ 2 ≤ 2 * w ^ 2 * Fintype.card ι := by
   classical
-  have hs (v : ℕ) : ∑ s ∈ range p ×ˢ range p, (trim pos p v s).card =
-      Fintype.card ι * (p - v) ^ 2 := by
-    simpa only [show ((0, 0) : ℕ × ℕ) = 0 from rfl, add_zero] using sum_trim pos hp v 0
-  have h1 := sum_le_sum (s := range p ×ˢ range p) fun s _ ↦ complement_size hd hk (hc s)
-  have h2 := sum_le_sum (s := range p ×ˢ range p) fun s _ ↦
-    double_gap_size (hc s) (hc (s + (w, w))) (inter_trim_subset pos p w s)
-  simp only [sum_add_distrib, hs, sum_trim pos hp, sum_const, card_product, card_range,
-    smul_eq_mul] at h1 h2
-  have ht : p - w = p - 2 * w + w := by omega
-  have he : p = p - 2 * w + 2 * w := by omega
   constructor
-  · apply Nat.le_of_mul_le_mul_right _ hp
-    rw [ht] at h1
-    generalize p - 2 * w = q at h1 he
-    rw [he] at h1 ⊢
-    nlinarith only [h1, Nat.zero_le (w ^ 2 * Fintype.card ι)]
-  · rw [ht] at h2
-    generalize p - 2 * w = q at h2 he
-    rw [he] at h2 ⊢
-    nlinarith only [h2]
+  · have h := sum_le_sum (s := range p ×ˢ range p) fun s _ ↦ complement_size hd hk (hc s)
+    simp only [sum_add_distrib, sum_trim_zero pos hp, sum_const, card_product, card_range,
+      smul_eq_mul] at h
+    apply Nat.le_of_mul_le_mul_right _ hp
+    have he : p = p - w + w := by omega
+    generalize p - w = q at h he
+    rw [he] at h ⊢
+    nlinarith only [h, Nat.zero_le (w ^ 2 * Fintype.card ι)]
+  · refine le_trans ?_ (sum_double_gap pos hp hw)
+    rw [mul_comm, show p ^ 2 = (range p ×ˢ range p).card by simp [pow_two],
+      ← smul_eq_mul, ← sum_const]
+    exact sum_le_sum fun s _ ↦ StabCode.numLogical_le_card_of_cover
+      (StabCode.correctsErasure_iff_symp.mp (hc s))
+      (StabCode.correctsErasure_iff_symp.mp (hc (s + (w, w)))) (union_compl _)
 
 /-- **Finite-size separation bound.** The pitch includes the outer strips of the
 largest correctable squares obtained by the collar argument. -/
@@ -86,7 +70,8 @@ theorem pitch_bound (hp : Function.Injective pos) (hs : Splits (spacing pos) (w 
   let P := 2 * w + (d - 1) / (4 * w)
   have hP : 2 * w ≤ P := Nat.le_add_right _ _
   have hp' : 0 < P := by omega
-  refine paired_tilings hd hk hp' hP (pos := pos) (corrects_trim hs hp' (by omega) ?_)
+  refine paired_tilings hd hk hp' (by omega : w ≤ P) (pos := pos)
+    (corrects_trim hs hp' (by omega) ?_)
   intro z
   refine corrects_square hp hs hd hw hdw z _ ?_
   have heq : P - w - w = (d - 1) / (4 * w) := by unfold P; omega
@@ -106,7 +91,7 @@ theorem split_bound (hp : Function.Injective pos) (hs : Splits (spacing pos) (w 
       intro z
       apply StabCode.correctsErasure_of_card_lt hd
       exact (card_sites_le hp _).trans_lt (by rw [card_square, h]; omega)
-    have hh := (paired_tilings hd hk (p := 1) (by decide) (by omega : 2 * w ≤ 1)
+    have hh := (paired_tilings hd hk (p := 1) (by decide) (by omega : w ≤ 1)
       (corrects_trim hs (by decide) (by omega) hc)).2
     simp [h, hk.ne'] at hh
   by_cases hdw : 4 * w ^ 2 < d

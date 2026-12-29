@@ -165,6 +165,11 @@ theorem sum_trim (pos : ι → Point) (hp : 0 < p) (w b : ℕ) :
   have hx (a : ℤ) : (a - (a + w)).natAbs = w := by omega
   simpa only [Prod.fst_add, Prod.snd_add, hx, pow_two] using hh
 
+omit [DecidableEq ι] in
+theorem sum_trim_zero (pos : ι → Point) (hp : 0 < p) (w : ℕ) :
+    ∑ s ∈ range p ×ˢ range p, (trim pos p w s).card = Fintype.card ι * (p - w) ^ 2 := by
+  simpa only [show ((0, 0) : ℕ × ℕ) = 0 from rfl, add_zero] using sum_trim pos hp w 0
+
 theorem inter_trim_subset (pos : ι → Point) (p w : ℕ) (s : ℕ × ℕ) :
     trim pos p w s ∩ trim pos p w (s + (w, w)) ⊆ trim pos p (2 * w) s := by
   intro i hi
@@ -172,5 +177,32 @@ theorem inter_trim_subset (pos : ι → Point) (p w : ℕ) (s : ℕ × ℕ) :
   rw [mem_trim, hi.1, hi.2]
   congr 1
   ext <;> simp <;> omega
+
+/-- Pair each tiling with its diagonal offset. Averaged over one period, the
+uncovered region occupies at most two gap squares per tile. -/
+theorem sum_double_gap (pos : ι → Point) (hp : 0 < p) (hw : w ≤ p) :
+    ∑ s ∈ range p ×ˢ range p, (trim pos p w s ∪ trim pos p w (s + (w, w)))ᶜ.card ≤
+      2 * w ^ 2 * Fintype.card ι := by
+  have gap (A B C : Finset ι) (hc : A ∩ B ⊆ C) :
+      (A ∪ B)ᶜ.card + A.card + B.card ≤ Fintype.card ι + C.card := by
+    have := card_compl_add_card (A ∪ B)
+    have := card_union_add_card_inter A B
+    have := card_le_card hc
+    omega
+  have h := sum_le_sum (s := range p ×ˢ range p) fun s _ ↦
+    gap _ _ _ (inter_trim_subset pos p w s)
+  simp only [sum_add_distrib, sum_trim_zero pos hp, sum_trim pos hp, sum_const, card_product,
+    card_range, smul_eq_mul] at h
+  suffices e : p * p + (p - 2 * w) ^ 2 ≤ 2 * (p - w) ^ 2 + 2 * w ^ 2 by
+    nlinarith only [h, Nat.mul_le_mul_right (Fintype.card ι) e]
+  have he : p - w + w = p := by omega
+  generalize p - w = l at he ⊢
+  by_cases hw' : 2 * w ≤ p
+  · have hl : p - 2 * w + w = l := by omega
+    generalize p - 2 * w = q at hl ⊢
+    rw [← he, ← hl]
+    exact le_of_eq (by ring)
+  · rw [Nat.sub_eq_zero_of_le (by omega : p ≤ 2 * w), ← he]
+    nlinarith only [sq_nonneg ((l : ℤ) - w)]
 
 end AtomArray.Transport
