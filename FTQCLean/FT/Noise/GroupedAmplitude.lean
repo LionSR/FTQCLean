@@ -261,6 +261,60 @@ theorem gram (G : (L → Mode) → Matrix N N ℂ) (hg : ∀ b, (G b)ᴴ * G b �
 
 end Operators
 
+section Instruments
+
+open scoped ComplexOrder
+
+variable {N R : Type} [Fintype N] [Fintype R]
+
+private theorem dot_norm {M : Type} [Fintype M] (v : M → ℂ) :
+    star v ⬝ᵥ v = ((‖WithLp.toLp 2 v‖ ^ 2 : ℝ) : ℂ) := by
+  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K]
+  push_cast
+  rfl
+
+/-- Stack the amplitudes of all the outputs of an instrument. -/
+private def stack (v : N → ℂ) :
+    (R → Matrix N N ℂ) →ₗ[ℂ] EuclideanSpace ℂ (R × N) where
+  toFun a := WithLp.toLp 2 (fun p => (a p.1 *ᵥ v) p.2)
+  map_add' := by
+    intro a b
+    ext p
+    simp [Matrix.add_mulVec]
+  map_smul' := by
+    intro k a
+    ext p
+    simp [Matrix.smul_mulVec]
+
+private theorem stack_le (A : R → Matrix N N ℂ) (v : N → ℂ) :
+    mass (fun y => A y *ᵥ v) ≤ star v ⬝ᵥ v ↔ ‖stack v A‖ ≤ ‖WithLp.toLp 2 v‖ := by
+  let u := fun p : R × N => (A p.1 *ᵥ v) p.2
+  have he : mass (fun y => A y *ᵥ v) = star u ⬝ᵥ u := by
+    simp only [mass, dotProduct, Fintype.sum_prod_type]
+    rfl
+  rw [he, dot_norm, dot_norm, Complex.real_le_real]
+  exact sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)
+
+/-- Grouping interleaved pulse faults preserves the bound on the *sum*
+of all branch probabilities, even when further noisy gates follow the
+measurement. Bounding each output separately could cost an exponential
+factor in the number of measured bits. -/
+theorem instrument (U : (L → Mode) → R → Matrix N N ℂ)
+    (hu : ∀ b v, mass (fun y => U b y *ᵥ v) ≤ star v ⬝ᵥ v)
+    (hη : 0 ≤ η) (hq : ∀ l, 0 ≤ q l) (h : ∀ i, load f q i ≤ η) (a : I → Mode)
+    (v : N → ℂ) :
+    mass (fun y => group f q U η a y *ᵥ v) ≤ star v ⬝ᵥ v := by
+  rw [stack_le, group, map_sum]
+  refine (norm_sum_le _ _).trans ((sum_le_sum (g := fun d => coeff f q η a d * ‖WithLp.toLp 2 v‖)
+    fun d _ => ?_).trans ?_)
+  · have hn := nonneg f q hη hq a d
+    rw [map_smul, norm_smul, Complex.norm_of_nonneg hn]
+    exact mul_le_mul_of_nonneg_left ((stack_le _ _).mp (hu _ v)) hn
+  · rw [← Finset.sum_mul]
+    exact mul_le_of_le_one_left (norm_nonneg _) (total f q hη hq h a)
+
+end Instruments
+
 end
 
 end AmplitudeMasks.Grouped
