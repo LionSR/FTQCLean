@@ -1,0 +1,220 @@
+# How much communication must a successful syndrome measurement buy?
+
+A controller can measure part of a register, move different atoms depending
+on the outcomes, reject bad histories and even choose the output carriers
+at the end. Can it return a good quantum LDPC syndrome measurement cheaply
+on the runs that work?
+
+For a constant-rate, linear-distance family with bounded check weight,
+fixed hardware parameters and constant test success, the finite bounds
+below give two different answers.
+
+* With perfect memory, a power-$e$ displacement law and $N=O(n)$ atoms,
+  successful runs take $\Omega(n^{1/(2e)})$ time on average.
+* With fixed coherence time on **moving atoms only**, successful runs
+  use $\Omega(n^{3/2})$ pair operations on average, even with unlimited
+  spare atoms. They use $\Omega(n/\sqrt N)$ nonempty matching pulses on
+  average. At linear space and fixed positive pulse duration this implies
+  $\Omega(\sqrt n)$ time, including under quadratic displacement.
+
+These are consequences of finite inequalities. The hypotheses, constants
+and meaning of success matter.
+
+## Experiment
+
+Take an $[[n,k,\ge d]]$ stabilizer code with $d\ge 2$. Some generating
+family must have check weights at most $w+1$, with $w\ge 1$. The family
+actually reported can be different and can contain redundant generators.
+No bound on column weight is needed.
+
+The register consists of $N$ atoms at distinct sites of the integer plane.
+The [machine checker](../../FTQCLean/Machine/Schedule.lean) enforces the
+operation and separation rules. Additionally, each move of duration $t$
+must satisfy $2u\|\Delta x_i\|_\infty\le v t^e$ for every atom, with
+positive integers $u,e$ and a nonnegative integer $v$. The cases $e=1,2$ describe a speed limit and a
+quadratic distance budget, respectively. This is an assumption on the
+endpoints and duration. It does not model the continuous path between traps.
+
+A [protocol](../../FTQCLean/Machine/Transport/Protocol.lean) is a finite
+adaptive tree. A step chooses a checked command and a trace-preserving
+instrument with a [rank charge](../../FTQCLean/Machine/Transport/Perform.lean)
+of $r\ge 1$ bits per crossing pair on each Kraus outcome. The emitted
+CZ matching has $r=1$. General two-site instruments can use $r=2$.
+The next step can depend on the observed outcome. An independent
+single-site dephasing channel acts after each command. Its visibility
+can depend on the configuration, command and atom. Visibility one is
+the identity. Classical processing and storage of the transcript are free.
+
+Start with a Bell pair from each data input to an untouched reference.
+Initialize the other atoms in a computational basis state. The controller
+selects an output embedding and may use the final measurement of discarded
+atoms to report a syndrome $s$ and a Pauli frame $F$. Test the joint data
+and reference against the line obtained by vectorizing $F\Pi_s$, where
+$\Pi_s$ projects onto the reported sector. An inconsistent report scores
+zero. For a branch amplitude matrix $Y$ the raw contribution is
+
+$$
+T(Y)=\frac{|\operatorname{Tr}((F\Pi_s)^\dagger Y)|^2}{\|F\Pi_s\|_F^2}.
+$$
+
+The [normalized score and conditional mean](../../FTQCLean/Machine/Transport/ProtocolMoment.lean)
+are $p=\sum T(Y)/2^n$ and $\overline C=\sum C\,T(Y)/\sum T(Y)$.
+The sums include all Kraus outcomes, including hidden environmental ones.
+This is conditioning on passing the quantum test. A classical herald by
+itself can overstate performance. At zero score the conditional mean is
+defined to be zero and the inequalities are vacuous. The test checks
+preservation of the reference as well as the report. It gives an
+average-case necessary condition, with no worst-case error guarantee.
+
+## Two finite laws
+
+Write $h=\max(r,w)$, $\ell=\lfloor\sqrt{d-1}\rfloor$ and
+$s_*=\lfloor n/d\rfloor$.
+
+**Mean gate and pulse costs.** Suppose the visibility of every displaced
+atom is at most $\exp(-t/T_2)$ on a move of duration $t$, with $T_2>0$.
+Stationary atoms may be perfect. This is the
+[on-movers hypothesis](../../FTQCLean/Machine/Transport/ContactLength.lean).
+Write $R_2$ for the machine's squared gate radius and define
+
+$$
+D=\frac vu\left(\frac{e T_2}{\exp(1)}\right)^e,\qquad
+J=\left\lfloor\sqrt{2\max(0,R_2)}\right\rfloor+\frac32 D,\qquad
+Q=4rJ+\frac h{\ln 2}.
+$$
+
+Let $B$ count launched endpoints, twice the number of pairs, and $L$
+count nonempty Rydberg pulses. In the namespace
+`AtomArray.Transport.PhaseNoise`, [`Protocol.extraction_mean`](../../FTQCLean/Machine/Transport/MeanReadout.lean)
+proves
+
+$$
+p\,2^{(k-z)/(8h)}\le 1,\qquad
+z=\min\left\{\frac{4rJ\overline B}{\ell},
+\sqrt{576 Q^2\,\overline B\,\overline L\,s_*}\right\}.
+$$
+
+Use `Resources.active` for the realized costs. The choice
+`Resources.capacity` replaces $\overline B$ by $N\overline L$.
+Both means use the same test and no independence between the counts
+is required. For $p>0$ each term in the minimum must pay at least
+$k-8h\log_2(1/p)$. The asymptotic consequences above follow by substitution.
+
+**Mean time with arbitrary visibility.** Suppose a nonnegative integer $R$ satisfies
+$R_2\le R^2$ and $uR\le v\,t_{\rm Rydberg}^e$. The pulse must have
+time to cover its own interaction radius in the chosen units. For every
+real $\tau>0$ with $432r^2 nN v^2\tau^{2e}\le u^2 k^2 d$,
+[`Protocol.extraction_latency`](../../FTQCLean/Machine/Transport/Latency.lean)
+proves
+
+$$
+p\, 2^{k(1-\overline t/\tau)/(8w)}\le 1.
+$$
+
+The clock is the sum of all machine durations. This controls the first
+moment even for $e>1$. In units of $\tau$, a run of length $x\le 1$
+can spend at most the fraction $x^e\le x$ of the budget. A longer run
+is covered by the unit cap on the test. The resulting exponential
+inequality admits a conditional Jensen argument. For sparse motion,
+`Protocol.transport` keeps the realized geometric mean of total link
+length and accumulated parallel span inside the expectation.
+
+## Why an adaptive choice of carriers does not avoid the price
+
+1. **From the test to cuts.** Each column of the initial Bell amplitude
+   matrix is a product vector. A crossing contact multiplies Schmidt rank
+   by at most $2^r$. Stabilizer cut entanglement bounds the mass the
+   resulting columns can place on the reported line. A grouping argument
+   for [bounded-weight checks](../../FTQCLean/Machine/Transport/RankDemand.lean)
+   retains half the logical demand while charging the log of the score
+   only $O(w)$ times. The bound is uniform over generating families.
+2. **From a channel to wires.** Decompose dephasing as keeping a wire
+   or measuring it in the computational basis. [`Protocol.mass_eq`](../../FTQCLean/Machine/Transport/ProtocolLaw.lean)
+   preserves the expectation of quadratic tests, including tests depending
+   on the schedule. In the refined experiment the controller may even
+   learn the flags and use them on later steps. Only an unbroken segment
+   between successive contacts can carry quantum entanglement. Its useful
+   length is controlled by $D$ through the envelope of
+   $(v/u)t^e\exp(-t/T_2)$.
+3. **From unknown locations to a predictable price.** At most $s_*$
+   disjoint dense squares are needed at the output. Record a center by
+   the first launch index close enough to matter and its offset from
+   that launch. A later index cannot change any price already charged.
+   This makes an exponential-moment inequality valid for each
+   [fixed description](../../FTQCLean/Machine/Transport/CenterCode.lean).
+4. **Remove the deadline.** At scale $a=2^j$, sample each possible
+   letter independently with odds $1/(64a^3)$. Letters past the end
+   of the actual log are irrelevant and sum out. The
+   [price of the visible letters](../../FTQCLean/Machine/Transport/CenterPrefix.lean)
+   is at most $\exp((B/a+32aLs_*)/4)$ on that history. This auxiliary
+   randomness is only a proof device. It gives one
+   [exponential bound](../../FTQCLean/Machine/Transport/TrialMixture.lean)
+   for all stopping times of the finite tree. Apply Jensen and choose
+   a scale using the [two conditional means](../../FTQCLean/Machine/Transport/MeanJoint.lean).
+
+## What if recovery may leave faults?
+
+The [joint recovery test](../../FTQCLean/Machine/Transport/JointRecovery.lean)
+allows up to $a$ data Pauli errors and $b$ incorrect check bits at the
+same time. It accepts their full linear span, including coherent
+superpositions. This uses the
+[fault window](../../FTQCLean/Stabilizer/Hilbert/FaultBand.lean) for
+the finite check family defining the test. The reported result and
+Pauli correction can depend on the record.
+
+For a nonzero input with every column of cut rank at most $2^\beta$,
+$k>0$, and $9216Q^2 N L_0^2 s_*\le k^2$, `Protocol.joint_recovery` gives
+
+$$
+\Pr[\text{pass and return by pulse }L_0]\le
+2^{\beta-k/(32h)}\,[36(w+1)]^a\,12^b.
+$$
+
+This is a subspace test. It only asks whether the output lies in the
+allowed band, so the bound can rule out even a weak form of recovery.
+It gives no guarantee of logical fidelity for a protocol that clears it.
+
+## Prior results and scope
+
+The Bell-reference test, cut-rank argument and the square-root depth
+scale have precedents. [Delfosse, Beverland and Tremblay](https://arxiv.org/abs/2109.14599)
+study Clifford measurements on connectivity graphs.
+[Baspin, Fawzi and Shayeghi](https://arxiv.org/abs/2302.04317) treat
+low-dimensional local operations with free classical processing.
+[Chu and Jiang, Corollary 15 and Appendix A.4](https://arxiv.org/html/2609.39705v3)
+give a reference-test converse for approximate adaptive extraction on
+a fixed graph. Their Lemma 27 also relates exact tests to Pauli frames.
+[Xu et al., Fig. 2 and Methods](https://arxiv.org/html/2308.08648v1)
+analyze shuttling times, including the square-root duration of a
+cubic-spline move, and discuss the large-size cost of idling.
+
+The contribution here is an explicit moving-array converse combining
+random stopping, output-dependent cuts, conditional costs and a noise
+assumption restricted to displaced atoms. These hypotheses differ from
+those in the fixed-graph results. The finite inequalities are proved
+in Lean. Priority over the literature is not established.
+
+The model does not charge classical communication or impose a particular
+tweezer control architecture. The independent dephasing assumption does
+not cover collective phase drift, leakage or a bath with memory. A full
+round of reference-preserving extraction, preparing a codeword, and
+maintaining an already encoded memory are distinct tasks. A fresh Bell
+input cannot be assumed at every step of an ongoing storage experiment.
+In particular the bounds alone imply no general noise threshold or
+impossibility of fault-tolerant computation.
+
+## Reproduce
+
+Run from the repository root with the pinned Lean toolchain.
+
+```sh
+tools/lake.sh build FTQCLean.Machine.Transport.MeanReadout FTQCLean.Machine.Transport.JointRecovery
+tools/lake.sh lean tests/RydbergTransport.lean
+python3 tools/check_modules.py
+python3 tools/check_doc_names.py
+```
+
+The [regression](../../tests/RydbergTransport.lean) includes an adaptive
+four-atom experiment with a two-tick CZ arm and an eight-tick move arm,
+a framed test on the $[[4,2,2]]$ code and a joint fault that cannot be
+explained by either of the separate single-fault allowances.
