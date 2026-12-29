@@ -4264,6 +4264,7 @@ import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.Decoding.WindowNoise
 import FTQCLean.FT.Decoding.WindowSchedule
+import FTQCLean.FT.Decoding.WindowChannel
 import FTQCLean.FT.Decoding.WindowThreshold
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates

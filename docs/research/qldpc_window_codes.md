@@ -390,11 +390,48 @@ agree at the links, and a state observed anywhere in a block determines
 the full label on that wire and block (`route`, `synced`,
 `determined`). The paths may use other blocks' data as well.
 
+### A single phase channel on all the logical qubits
+
+Choose $L=2m$ and give each block of each wire an independent uniform
+label. Independently select a uniform $m$-subset of its $2m$ layers.
+Place faults at the selected states along the synchronized paths.
+[`WindowChannel.lean`](../../FTQCLean/FT/Decoding/WindowChannel.lean),
+`Layout.attack`, proves the following finite criterion. If
+
+$$
+  0 < 2mp \le 1, \qquad
+  \binom{2m}{m} (b^2p)^m \ge 2h,
+$$
+
+then the law is local stochastic at rate $p$. For every encoder onto
+the code space the **maximum** entanglement fidelity of an unrestricted
+quantum recovery is $2^{-k}$ and the **minimum** half diamond distance
+from the identity is $1-2^{-k}$. One recovery attains both. Here $k$
+counts logical qubits, while $\kappa$ counts bits per alphabet symbol.
+
+To see the local stochastic property, any achievable prescribed set
+of sites has at most one site per wire and layer. Each touched block
+fixes its label, costing a factor $2h/b^L$. It also requires a known
+subset of its mask. Multiply those bounds over blocks. The second
+inequality is the exact balanced-mask budget at this label size
+(`MaskBudget.sparse_iff`, `Layout.budget`). The local stochastic
+conclusion is sufficient, since prescribing a site can constrain other
+blocks too (`MaskBudget.assigned`).
+
+Complementing the masks of every block of every wire in an outer
+logical phase preserves the weight and adds the corresponding path.
+The path is equivalent to the straight lift modulo stabilizers. Every
+phase in a full basis is thus hidden simultaneously (`Layout.hides`,
+`Layout.register`). The quantum claim follows by
+[optimal recovery of Pauli channels](qldpc_pauli_recovery.md).
+The channel is a correlated mixture of physical phase errors. We make
+no independent-noise claim.
+
 ## Verification
 
 ```sh
 lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
-lake build FTQCLean.FT.Decoding.WindowSchedule
+lake build FTQCLean.FT.Decoding.WindowChannel
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
