@@ -5,6 +5,7 @@ import FTQCLean.Binary.BoltzmannTilt
 import FTQCLean.Binary.BoltzmannOdds
 import FTQCLean.Binary.BoltzmannRepetition
 import FTQCLean.Binary.BoltzmannExtremes
+import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
@@ -21,6 +22,8 @@ import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.Checker
+import FTQCLean.Cert.BitPrimitives
+import FTQCLean.Cert.SyndromeColumns
 import FTQCLean.Cert.PackedCircuit
 import FTQCLean.Cert.RotatedSurfaceCircuit
 import FTQCLean.Cert.FastDecide
@@ -288,6 +291,8 @@ import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.ReedMullerTriorthogonal
 import FTQCLean.Codes.Quantum.ReedMullerHierarchy
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Light1000
+import FTQCLean.Codes.Quantum.Light1000Optimal
 import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SyndromeLocality
 import FTQCLean.Codes.Quantum.FactorZero
@@ -759,6 +764,7 @@ import FTQCLean.FT.LogBlockSizing
 import FTQCLean.FT.MemoryCost
 import FTQCLean.FT.MemoryRedundancy
 import FTQCLean.FT.MemoryProvision
+import FTQCLean.FT.MemoryCheckBudget
 import FTQCLean.FT.MemoryGrid
 import FTQCLean.FT.MemoryLayer
 import FTQCLean.FT.MemoryPauliLayer
@@ -1799,6 +1805,8 @@ import FTQCLean.Stabilizer.BivariateBicycle144
 import FTQCLean.Stabilizer.BivariateBicycle90
 import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
+import FTQCLean.Stabilizer.CheckColumns
+import FTQCLean.Stabilizer.CheckBudget
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
 import FTQCLean.Classical.DualTensorCodes
@@ -3087,6 +3095,7 @@ import FTQCLean.FT.SweepRule.Async.Zones
 import FTQCLean.Stabilizer.DegenerateHammingAll
 import FTQCLean.Stabilizer.DegenerateHammingTwo
 import FTQCLean.Stabilizer.LocalHamming
+import FTQCLean.Stabilizer.PurePuncture
 import FTQCLean.Stabilizer.DegenerateHamming
 import FTQCLean.FT.SweepRule.Async.BadBoxes
 import FTQCLean.Quantum.Code.LiXing
