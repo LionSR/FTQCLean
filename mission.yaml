@@ -81,13 +81,13 @@ tasks:
     title: Quantum Tanner codes without assumptions
     kind: formal
     paper: arxiv/2202.13641
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerRandomLocal.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerUnconditional.lean
     summary: >-
-      The library proves constant overhead for these codes if the expander graphs exist: left-right Cayley complexes
-      with generator sets of a fixed size Δ, s⁸ ≤ Δ ≤ 2s⁸, and λ² ≤ 4Δ. The random local codes are constructed. The
-      complexes of Dinur, Evra, Livne, Lubotzky and Mozes over PSL₂(q^i), with Ramanujan Cayley graphs of degree q + 1,
-      satisfy this on paper. Their spectral bound rests on the Ramanujan conjecture (Deligne), which Mathlib lacks.
-      Construct such complexes and prove their expansion, or follow another route (docs/paper-gaps/lz22_expander_hypothesis.tex).
+      Done. QuantumTanner.RatioFamily.constant_overhead constructs codes at every fixed rate
+      between zero and one, with linear distance and a positive circuit threshold. The graph
+      construction uses SLThree.exists_fixed_degree and the distance proof uses weighted mixing.
+      There is no graph assumption. The stronger spectral estimate λ² ≤ 4Δ for the original
+      QuantumTannerExpanders remains open. See docs/new-results/tanner-ratio.md.
       Done when: the theorem on constant overhead has no assumption about graphs.
     why: Codes with constant rate and linear distance, and a simpler proof than the first one.
     adds: Explicit expander graphs, which many other codes use.
