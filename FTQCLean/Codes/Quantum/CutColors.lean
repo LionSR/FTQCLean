@@ -20,7 +20,32 @@ open Finset Module LinearMap LocalCode
 variable {ι B α : Type} [Fintype ι] [DecidableEq ι] {C : StabCode ι} {M : B → Pauli ι}
   {A : Finset ι} {D R : ℕ}
 
-namespace StabCode.IsGeneratedBy
+namespace StabCode
+
+omit [DecidableEq ι] in
+/-- Least positive uniform weight bound over all presentations of this stabilizer.
+The positivity convention charges one even for the trivial group. -/
+noncomputable def checkWeightBound (C : StabCode ι) : ℕ :=
+  sInf {D : ℕ | 0 < D ∧ ∃ (B : Type) (M : B → Pauli ι),
+    C.IsGeneratedBy M ∧ ∀ j, (M j).weight ≤ D}
+
+omit [DecidableEq ι] in
+theorem IsGeneratedBy.checkWeightBound_le (hM : C.IsGeneratedBy M) (hD : 0 < D)
+    (hw : ∀ j, (M j).weight ≤ D) : C.checkWeightBound ≤ D :=
+  Nat.sInf_le ⟨hD, B, M, hM, hw⟩
+
+omit [DecidableEq ι] in
+theorem checkWeightBound_spec (C : StabCode ι) :
+    0 < C.checkWeightBound ∧ ∃ (B : Type) (M : B → Pauli ι),
+      C.IsGeneratedBy M ∧ ∀ j, (M j).weight ≤ C.checkWeightBound := by
+  have hn : {D : ℕ | 0 < D ∧ ∃ (B : Type) (M : B → Pauli ι),
+      C.IsGeneratedBy M ∧ ∀ j, (M j).weight ≤ D}.Nonempty := by
+    obtain ⟨M, hM⟩ := C.exists_isBasis
+    exact ⟨Fintype.card ι + 1, by omega, _, M, hM.isGeneratedBy,
+      fun j => (M j).weight_le_card.trans (Nat.le_succ _)⟩
+  exact Nat.sInf_mem hn
+
+namespace IsGeneratedBy
 
 /-- Shared shift rank is intrinsic to the stabilizer, independently of the choice
 of generators or redundant reported checks. -/
@@ -97,4 +122,6 @@ theorem logicalDim_colors (hM : C.IsGeneratedBy M) (hD : 0 < D)
   exact Nat.le_of_add_le_add_right
     (((C.logicalDim_add A).trans he.symm).le.trans (Nat.add_le_add hp hk))
 
-end StabCode.IsGeneratedBy
+end IsGeneratedBy
+
+end StabCode

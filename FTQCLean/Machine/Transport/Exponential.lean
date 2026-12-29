@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.Transport.Robust
-import FTQCLean.Machine.Transport.ShiftPacking
+import FTQCLean.Machine.Transport.SparsePacking
 import FTQCLean.Codes.Quantum.ShiftBound
 
 /-!
@@ -12,8 +12,9 @@ import FTQCLean.Codes.Quantum.ShiftBound
 
 Each independent shared syndrome shift forces a factor of two in the test when
 the data carriers match. With arbitrary reassignment, each pair of independent
-shifts suffices. Combining this with two offset tilings gives an exponential
-strong converse for constant-rate, linear-distance stabilizer codes.
+shifts suffices. Two offset tilings force an exponent of order `kd/n` at
+squared radius below a small constant times `kd/n`. For bounded check weight
+the exponent improves to order `k`, even for sublinear distance.
 -/
 
 open Finset LocalCode
@@ -41,14 +42,15 @@ data labels or `b = 1` when every label stays within the propagation radius. -/
 theorem Causal.exponential (h : Causal m p q L) (hp : Function.Injective (q ∘ f))
     (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hd' : 2 ≤ d)
     (hb : 0 < b) (hc : (∀ i, span (p (g i), q (f i)) ≤ L) ∨ 2 ≤ b)
-    (ht : 2 * b * t * Fintype.card δ + 8 * L ^ 2 * Fintype.card δ < d * C.numLogical)
+    (ht : min (2 * Fintype.card δ) (d * C.checkWeightBound) * (b * t) +
+      8 * L ^ 2 * Fintype.card δ < d * C.numLogical)
     (report : Reporter B m f) :
     2 ^ (t + 1) * syndromeScore M m g f a report ≤ 1 := by
   by_contra! hs
   apply ht.not_ge
   suffices hr : ∀ U V, Disjoint U V → IsSeparated (spacing (q ∘ f)) (2 * L + 1) U V →
       shiftRank C M U V ≤ b * t by
-    exact (shift_packing hp hM hd hd' hr).trans_eq (by ring)
+    exact (intrinsic_packing hp hM hd hd' hr).trans_eq (by ring)
   intro U V huv he
   by_contra! hn
   obtain ⟨W, hw, hf⟩ := h.factor_cut g f a he
@@ -73,7 +75,7 @@ theorem exponential_time_bound (hp : Function.Injective c.pos) (hs : 0 < params.
     (hm : MovesWithin params c σ u (fun τ => v * τ ^ e))
     (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ v * params.tRydberg ^ e)
     (hb : 0 < b) (hc : g = f ∨ 2 ≤ b)
-    (ht : u ^ 2 * (2 * b * t * Fintype.card δ) +
+    (ht : u ^ 2 * (min (2 * Fintype.card δ) (d * C.checkWeightBound) * (b * t)) +
       8 * v ^ 2 * tr.totalDur ^ (2 * e) * Fintype.card δ < u ^ 2 * (d * C.numLogical))
     (report : Reporter B tr.moments.flatten f) :
     2 ^ (t + 1) * syndromeScore M tr.moments.flatten g f a report ≤ 1 := by

@@ -86,17 +86,19 @@ theorem mem_trim {i : ι} {s : ℕ × ℕ} :
     i ∈ trim pos p w s ↔ tile p s (pos i) = tile p s (pos i + ((w : ℤ), (w : ℤ))) := by
   simp [trim]
 
+omit [Fintype ι] [DecidableEq ι] in
+theorem mem_trimmed_square (hp : 0 < p) (s : ℕ × ℕ) (w : ℕ) (x t : Point) :
+    x ∈ square (corner p s t) (p - w) ↔
+      tile p s x = t ∧ tile p s (x + ((w : ℤ), (w : ℤ))) = t := by
+  rw [← mem_square_corner hp, ← mem_square_corner hp]
+  simp only [square, mem_product, mem_Ico, Prod.fst_add, Prod.snd_add]
+  omega
+
 theorem trim_eq (hp : 0 < p) (s : ℕ × ℕ) (pos : ι → Point) (w : ℕ) :
     trim pos p w s = (occupied pos p s).biUnion
       (fun t ↦ sites pos (square (corner p s t) (p - w))) := by
-  have side (i : ι) (t : Point) :
-      pos i ∈ square (corner p s t) (p - w) ↔
-        tile p s (pos i) = t ∧ tile p s (pos i + ((w : ℤ), (w : ℤ))) = t := by
-    rw [← mem_square_corner hp, ← mem_square_corner hp]
-    simp only [square, mem_product, mem_Ico, Prod.fst_add, Prod.snd_add]
-    omega
   ext i
-  simp only [mem_trim, mem_biUnion, mem_sites, side]
+  simp only [mem_trim, mem_biUnion, mem_sites, mem_trimmed_square hp]
   constructor
   · intro h
     exact ⟨_, mem_image_of_mem _ (mem_univ i), rfl, h.symm⟩

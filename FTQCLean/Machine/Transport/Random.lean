@@ -112,7 +112,8 @@ theorem randomized_exponential_time {t b : ℕ}
     let η := (∑ i, p i *
       syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)) - q
     let T := (1 - q) * ∑ i, p i * (tr i).totalDur
-    ((u ^ 2 * (d * C.numLogical - 2 * b * t * Fintype.card δ) : ℕ) : ℝ) * η ^ (2 * e) ≤
+    let a := min (2 * Fintype.card δ) (d * C.checkWeightBound)
+    ((u ^ 2 * (d * C.numLogical - a * (b * t)) : ℕ) : ℝ) * η ^ (2 * e) ≤
       ((8 * v ^ 2 * Fintype.card δ : ℕ) : ℝ) * T ^ (2 * e) := by
   let s := fun i => syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)
   have h1 (i : I) : s i ≤ 1 :=

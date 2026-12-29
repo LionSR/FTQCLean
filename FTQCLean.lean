@@ -1121,6 +1121,7 @@ import FTQCLean.Machine.Transport.Tiling
 import FTQCLean.Machine.Transport.Cones
 import FTQCLean.Machine.Transport.Packing
 import FTQCLean.Machine.Transport.ShiftPacking
+import FTQCLean.Machine.Transport.SparsePacking
 import FTQCLean.Machine.Transport.Execution
 import FTQCLean.Machine.Transport.Data
 import FTQCLean.Machine.Transport.Instrument
