@@ -138,4 +138,29 @@ theorem opWeight_dataBlock_le (E : Matrix (ι ⊕ η → X) (ι ⊕ η → X) �
   exact card_le_card_of_injOn Sum.inl (fun _ hi => (mem_filter.1 hi).2)
     Sum.inl_injective.injOn
 
+omit [Fintype X] in
+/-- Extending a local family by the identity preserves check size and
+degree. The union of the extended supports uses only data sites. -/
+theorem exists_dataOp_supports {κ : Type*} [Fintype κ] (η : Type*) [Fintype η]
+    [DecidableEq η] {C : κ → Matrix (ι → X) (ι → X) ℂ} {w δ : ℕ}
+    (A : κ → Finset ι) (hs : ∀ a, (C a).IsSupportedOn (A a))
+    (hw : ∀ a, (A a).card ≤ w) (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
+    ∃ A' : κ → Finset (ι ⊕ η), (∀ a, (dataOp η (C a)).IsSupportedOn (A' a)) ∧
+      (∀ a, (A' a).card ≤ w) ∧ (∀ i, #{a | i ∈ A' a} ≤ δ) ∧
+      (univ.biUnion A').card ≤ Fintype.card ι := by
+  let A' (a : κ) : Finset (ι ⊕ η) := (A a).image Sum.inl
+  have hw' (a : κ) : (A' a).card ≤ w := card_image_le.trans (hw a)
+  have hδ' (i : ι ⊕ η) : #{a | i ∈ A' a} ≤ δ := by
+    cases i with
+    | inl i => simpa [A'] using hδ i
+    | inr j => simp [A']
+  have hcard : (univ.biUnion A').card ≤ Fintype.card ι := by
+    have hs' : univ.biUnion A' ⊆ (univ : Finset ι).image Sum.inl := by
+      intro i hi
+      obtain ⟨a, _, ha⟩ := mem_biUnion.1 hi
+      obtain ⟨j, _, rfl⟩ := mem_image.1 ha
+      exact mem_image_of_mem _ (mem_univ j)
+    exact (card_le_card hs').trans (card_image_le.trans_eq card_univ)
+  exact ⟨A', fun a => (hs a).dataOp, hw', hδ', hcard⟩
+
 end Matrix

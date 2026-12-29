@@ -37,6 +37,52 @@ structure LogicalDimensionGE (Q : QCode n) (L : Set (Matrix n n ℂ)) (K : ℕ) 
   dim : ∀ V : QCode n, V ≤ Q → V ≠ ⊥ →
     (∀ B ∈ L, ∀ x ∈ V, B *ᵥ x ∈ V) → K ≤ finrank ℂ V
 
+/-- Every nonzero eigenspace of an observable supported on the code and
+commuting with the logical actions still carries the logical dimension.
+Its orthogonal projection also commutes with the actions. -/
+theorem LogicalDimensionGE.exists_eigenspace (h : Q.LogicalDimensionGE L K)
+    {H : Matrix n n ℂ} (hh : H.IsHermitian) (hr : ∀ v, H *ᵥ v ∈ Q)
+    (hc : ∀ B ∈ L, Commute B H) (i : n) (hi : hh.eigenvalues i ≠ 0) :
+    ∃ V : QCode n, V ≤ Q ∧ V ≠ ⊥ ∧ K ≤ finrank ℂ V ∧
+      (∀ v ∈ V, H *ᵥ v = (hh.eigenvalues i : ℂ) • v) ∧ ∀ B ∈ L, Commute B V.projMatrix := by
+  let c : ℂ := hh.eigenvalues i
+  let V : QCode n := Module.End.eigenspace H.mulVecLin c
+  have he (v : n → ℂ) : v ∈ V ↔ H *ᵥ v = c • v := Module.End.mem_eigenspace_iff
+  have hv : V ≠ ⊥ := by
+    let v := (hh.eigenvectorBasis i).ofLp
+    have hv' : v ∈ V := by
+      rw [he]
+      unfold v c
+      rw [hh.mulVec_eigenvectorBasis, RCLike.real_smul_eq_coe_smul (K := ℂ)]
+      rfl
+    intro hz
+    rw [hz, Submodule.mem_bot] at hv'
+    exact hh.eigenvectorBasis.orthonormal.ne_zero i (by ext j; exact congrFun hv' j)
+  have hq : V ≤ Q := by
+    intro v hV
+    apply (Q.smul_mem_iff (show c ≠ 0 from Complex.ofReal_ne_zero.2 hi)).1
+    rw [← (he v).1 hV]
+    exact hr _
+  have stable (B : Matrix n n ℂ) (hb : Commute B H) (v : n → ℂ) (hv' : v ∈ V) :
+      B *ᵥ v ∈ V := by
+    rw [he, mulVec_mulVec, ← hb.eq, ← mulVec_mulVec, (he v).1 hv', mulVec_smul]
+  have hp (B : Matrix n n ℂ) (hb : Commute B H) :
+      V.projMatrix * B * V.projMatrix = B * V.projMatrix := by
+    apply Matrix.ext_iff_mulVec.2
+    intro v
+    rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+    exact V.projMatrix_mulVec_of_mem (stable B hb _ (V.projMatrix_mulVec_mem _))
+  refine ⟨V, hq, hv, h.dim V hq hv (fun B hb => stable B (hc B hb)), fun v => (he v).1, ?_⟩
+  intro B hb
+  have hb' : Commute Bᴴ H := by
+    have ht := congrArg Matrix.conjTranspose (hc B hb).eq
+    rw [conjTranspose_mul, conjTranspose_mul, hh.eq] at ht
+    exact ht.symm
+  have ht := congrArg Matrix.conjTranspose (hp Bᴴ hb')
+  simp only [conjTranspose_mul, conjTranspose_conjTranspose, Submodule.conjTranspose_projMatrix,
+    ← Matrix.mul_assoc] at ht
+  exact (hp B (hc B hb)).symm.trans ht
+
 /-- **Logical degeneracy excludes low-rank negative exceptions.** The
 exceptional directions are specified by the kernel of a short matrix
 of linear tests. No choice of logical or workspace basis is needed. -/
@@ -53,30 +99,11 @@ theorem LogicalDimensionGE.posSemidef_compress (h : Q.LogicalDimensionGE L K)
   apply hh.posSemidef_iff_eigenvalues_nonneg.2
   intro i
   by_contra! hneg
-  let c : ℂ := hh.eigenvalues i
-  let V : QCode n := Module.End.eigenspace H.mulVecLin c
-  have he (v : n → ℂ) : v ∈ V ↔ H *ᵥ v = c • v := Module.End.mem_eigenspace_iff
-  have hv : V ≠ ⊥ := by
-    let v := (hh.eigenvectorBasis i).ofLp
-    have hv' : v ∈ V := by
-      rw [he]
-      unfold v c
-      rw [hh.mulVec_eigenvectorBasis, RCLike.real_smul_eq_coe_smul (K := ℂ)]
-      rfl
-    intro hz
-    rw [hz, Submodule.mem_bot] at hv'
-    exact hh.eigenvectorBasis.orthonormal.ne_zero i (by ext j; exact congrFun hv' j)
-  have hq : V ≤ Q := by
-    intro v hV
-    have hne : c ≠ 0 := Complex.ofReal_ne_zero.2 hneg.ne
-    apply (Q.smul_mem_iff hne).1
-    rw [← (he v).1 hV]
+  have hmul (v : n → ℂ) : H *ᵥ v ∈ Q := by
     unfold H
     rw [← mulVec_mulVec, ← mulVec_mulVec]
     exact Q.projMatrix_mulVec_mem _
-  have hd : K ≤ finrank ℂ V := by
-    refine h.dim V hq hv fun B hB v hV => (he _).2 ?_
-    rw [mulVec_mulVec, ← (hc B hB).eq, ← mulVec_mulVec, (he v).1 hV, mulVec_smul]
+  obtain ⟨V, hq, _, hd, he, _⟩ := h.exists_eigenspace hh hmul hc i hneg.ne
   have hi : finrank ℂ V ≤ T.rank := by
     let f := T.mulVecLin.rangeRestrict.comp V.subtype
     rw [← finrank_range_mulVecLin]
@@ -95,8 +122,8 @@ theorem LogicalDimensionGE.posSemidef_compress (h : Q.LogicalDimensionGE L K)
       exact hn (Subtype.ext (congrArg WithLp.ofLp hz'))
     have hnrm : (star v.val ⬝ᵥ v.val).re = ‖WithLp.toLp 2 v.val‖ ^ 2 :=
       re_star_dotProduct_self_eq_norm_sq _
-    rw [(he _).1 v.property, dotProduct_smul, smul_eq_mul, Complex.mul_re, hnrm] at hpos
-    simp only [c, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hpos
+    rw [he _ v.property, dotProduct_smul, smul_eq_mul, Complex.mul_re, hnrm] at hpos
+    simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hpos
     exact (mul_neg_of_neg_of_pos hneg (by positivity)).not_ge hpos
   exact (hr.not_ge (hd.trans hi))
 

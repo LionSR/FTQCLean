@@ -106,9 +106,10 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
   classical
   let P := inputTests h.unitary x
   let R (i j : ι) := ∀ a, Commute (C a) (P.joint {i}) ∨ Commute (C a) (P.joint {j})
-  obtain ⟨V, N, hv, he, hiN, hn, hsep⟩ := h.exists_active x A hs hw hδ
+  obtain ⟨V, N, hv, he, hiN, hn, hsep⟩ := h.exists_active A hs hw hδ
   obtain ⟨u, hu⟩ := exists_compatible_sampling V R N (by omega) hiN hn
-    (fun i j hij => ⟨hsep i j hij, fun a => (hsep i j hij a).symm⟩)
+    (fun i j hij => ⟨fun a => (hsep i j hij a).imp (· x) (· x),
+      fun a => (hsep i j hij a).symm.imp (· x) (· x)⟩)
   let Y := exceptions V x b
   let T := Uᴴ.submatrix (fun y : ↥Y => y.val) id
   have ht : T.rank < K := by
@@ -127,8 +128,8 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
       rcases mem_union.1 hi with hi | hi
       · rcases mem_union.1 hj with hj | hj
         · exact hu.pairwise I hw' hi hj hij a
-        · exact Or.inr (he j (mem_compl.1 hj) a)
-      · exact Or.inl (he i (mem_compl.1 hi) a)
+        · exact Or.inr (he j (mem_compl.1 hj) a x)
+      · exact Or.inl (he i (mem_compl.1 hi) a x)
     · intro v hv'
       exact weighted_input_bound h.unitary x V u r b
         (fun W hW hB => hu.miss (by omega) W hW r (hr.trans hB)) v
@@ -151,22 +152,10 @@ theorem CheckedBy.mul_prepared_dataOp_le (hQ : Q.CheckedBy C) (A : κ → Finset
     (hvol : hammingBallCard (Fintype.card X) (t * Fintype.card ι) b < Module.finrank ℂ Q)
     (hr : 3 * (1 + s * δ * (t * w - 1)) * r ≤ b + 1) (x : ι ⊕ η → X) :
     2 ^ r * ‖toEuclideanLin (dataOp η Q.projMatrix) (prepared W x)‖ ^ 2 ≤ 1 := by
-  let A' (a : κ) : Finset (ι ⊕ η) := (A a).image Sum.inl
-  have hw' (a : κ) : (A' a).card ≤ w := card_image_le.trans (hw a)
-  have hδ' (i : ι ⊕ η) : #{a | i ∈ A' a} ≤ δ := by
-    cases i with
-    | inl i => simpa [A'] using hδ i
-    | inr j => simp [A']
-  have hcard : (univ.biUnion A').card ≤ Fintype.card ι := by
-    have hs' : univ.biUnion A' ⊆ (univ : Finset ι).image Sum.inl := by
-      intro i hi
-      obtain ⟨a, _, ha⟩ := mem_biUnion.1 hi
-      obtain ⟨j, _, rfl⟩ := mem_image.1 ha
-      exact mem_image_of_mem _ (mem_univ j)
-    exact (card_le_card hs').trans (card_image_le.trans_eq card_univ)
+  obtain ⟨A', hs', hw', hδ', hcard⟩ := exists_dataOp_supports η A hs hw hδ
   rw [← projMatrix_withWorkspace]
   exact hQ.withWorkspace.mul_prepared_le_of_logicalDimensionGE
-    Q.logicalDimensionGE_withWorkspace A' (fun a => (hs a).dataOp) hw' hδ' h
+    Q.logicalDimensionGE_withWorkspace A' hs' hw' hδ' h
     hd.commute_withWorkspace ((LinearCode.hammingBallCard_mono_length _ _
       ((min_le_right _ _).trans (Nat.mul_le_mul_left _ hcard))).trans_lt hvol) hr x
 

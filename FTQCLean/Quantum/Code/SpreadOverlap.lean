@@ -210,34 +210,40 @@ private theorem neighborhoods {α β : Type*} [Fintype α] [Fintype β]
 open scoped Classical in
 /-- One input test conflicts with at most `sδ` checks by forward spread,
 and one check conflicts with at most `tw` input tests by backward spread. -/
-private theorem Spread.conflicts (h : Spread U s t) (x : ι → X) (A : κ → Finset ι)
+private theorem Spread.conflicts (h : Spread U s t) (A : κ → Finset ι)
     (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
-    (∀ i, #{a | ¬ Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ s * δ) ∧
-      ∀ a, #{i | ¬ Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ t * w := by
+    (∀ i, #{a | ¬ ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ s * δ) ∧
+      ∀ a, #{i | ¬ ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ t * w := by
   classical
-  let E (i : ι) := (inputTests h.unitary x).joint {i}
-  let F (i : ι) := univ.filter fun a => ¬ Commute (C a) (E i)
+  let E (i : ι) (x : ι → X) := (inputTests h.unitary x).joint {i}
+  let F (i : ι) := univ.filter fun a => ¬ ∀ x, Commute (C a) (E i x)
+  let L : Matrix (ι → X) (ι → X) ℂ →ₗ[ℂ] Matrix (ι → X) (ι → X) ℂ :=
+    { toFun := fun E => U * E * Uᴴ
+      map_add' := fun A B => by rw [Matrix.mul_add, Matrix.add_mul]
+      map_smul' := fun c E => by rw [Matrix.mul_smul, Matrix.smul_mul]; rfl }
   let B (a : κ) := (Uᴴ * C a * U).opSupport
   have hF (i : ι) : (F i).card ≤ s * δ := by
     let J (q : ι) := univ.filter fun a => q ∈ A a
-    have hsub : F i ⊆ (E i).opSupport.biUnion J := by
+    obtain ⟨T, ht, ht'⟩ := Matrix.exists_support_image_of_opWeight_le L h.forward {i}
+    rw [card_singleton, mul_one] at ht
+    have hsub : F i ⊆ T.biUnion J := by
       intro a ha
       by_contra h'
       apply (mem_filter.1 ha).2
-      apply (hs a).commute_of_disjoint (isSupportedOn_opSupport (E i))
+      intro x
+      apply (hs a).commute_of_disjoint (ht' _ (basisProjector_supported x {i}))
       exact disjoint_left.2 fun q hq hq' =>
         h' (mem_biUnion.2 ⟨q, hq', mem_filter.2 ⟨mem_univ _, hq⟩⟩)
-    have he : (E i).opWeight ≤ s := h.inputTest_weight x i
     refine ((card_le_card hsub).trans card_biUnion_le).trans ?_
     calc
-      _ ≤ ∑ _q ∈ (E i).opSupport, δ := sum_le_sum fun q _ => hδ q
-      _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right δ he
+      _ ≤ ∑ _q ∈ T, δ := sum_le_sum fun q _ => hδ q
+      _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right δ ht
   have hB (a : κ) : (B a).card ≤ t * w :=
     (h.backward (C a)).trans (Nat.mul_le_mul_left _ ((hs a).opWeight_le.trans (hw a)))
   refine ⟨hF, fun a => le_trans (card_le_card ?_) (hB a)⟩
   intro i hi
-  exact by_contra fun hn => (mem_filter.1 hi).2 (commute_inputTests h.unitary x (C a) i hn)
+  exact by_contra fun hn => (mem_filter.1 hi).2 (fun x => commute_inputTests h.unitary x (C a) i hn)
 
 /-- Pulling a whole operator algebra back through the preparation requires
 at most `t` input sites per output site. The same set works for every
@@ -253,22 +259,22 @@ theorem Spread.backward_support (h : Spread U s t) (S : Finset ι) :
 
 /-- The inputs that can disturb a check are confined to the backward cone
 of the checked sites. The bound charges neither extra checks on the same
-sites nor unused workspace. -/
-theorem Spread.exists_active (h : Spread U s t) (x : ι → X) (A : κ → Finset ι)
+sites nor unused workspace. The conflict graph works for all input words. -/
+theorem Spread.exists_active (h : Spread U s t) (A : κ → Finset ι)
     (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
-    let R (i a) := Commute (C a) ((inputTests h.unitary x).joint {i})
+    let R (i a) := ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})
     ∃ (V : Finset ι) (N : ι → Finset ι), V.card ≤ t * (univ.biUnion A).card ∧
       (∀ i, i ∉ V → ∀ a, R i a) ∧ (∀ i, i ∈ N i) ∧
       (∀ i, (N i).card ≤ 1 + s * δ * (t * w - 1)) ∧
       ∀ i j, j ∉ N i → ∀ a, R i a ∨ R j a := by
   classical
   intro R
-  obtain ⟨hf, hb⟩ := h.conflicts x A hs hw hδ
+  obtain ⟨hf, hb⟩ := h.conflicts A hs hw hδ
   obtain ⟨N, hi, hn, hsep⟩ := neighborhoods R hf hb
   obtain ⟨V, hv, hv'⟩ := h.backward_support (univ.biUnion A)
   refine ⟨V, N, hv, ?_, hi, hn, hsep⟩
-  intro i hi' a
+  intro i hi' a x
   have ha := (hs a).mono (show A a ⊆ univ.biUnion A from
     fun _ ha => mem_biUnion.2 ⟨a, mem_univ _, ha⟩)
   exact commute_inputTests h.unitary x (C a) i fun him =>
@@ -285,9 +291,9 @@ theorem Spread.localAvoidance [DecidableEq κ] (h : Spread U s t) (x : ι → X)
       ∃ p : κ → ℝ, Finset.LocalAvoidance (P.mass (U.col x)) N p := by
   classical
   let E := inputTests h.unitary x
-  obtain ⟨hf, hb⟩ := h.conflicts x A (C := fun a => P.joint {a}) hs hw hδ
+  obtain ⟨hf, hb⟩ := h.conflicts A (C := fun a => P.joint {a}) hs hw hδ
   obtain ⟨N, hi, hn, hsep⟩ := neighborhoods
-    (fun a i => Commute (P.joint {a}) (E.joint {i})) hb hf
+    (fun a i => ∀ z, Commute (P.joint {a}) ((inputTests h.unitary z).joint {i})) hb hf
   have hr : finrank ℂ (LinearMap.range (E.joint univ).mulVecLin) ≤ 1 := by
     rw [finrank_range_mulVecLin]
     apply (rank_mul_le_left _ _).trans
@@ -295,7 +301,7 @@ theorem Spread.localAvoidance [DecidableEq κ] (h : Spread U s t) (x : ι → X)
     exact (rank_basisProjector_le x univ).trans (by simp)
   obtain ⟨p, hp⟩ := E.checkedBy.localAvoidance (P := P) (N := N)
     (fun i => mem_detectable_of_finrank_le_one hr _) (fun a b hab i =>
-      (hsep a b hab i).imp Commute.symm Commute.symm)
+      (hsep a b hab i).imp (fun e => (e x).symm) (fun e => (e x).symm))
   exact ⟨N, hi, hn, p, hp _ ⟨U.col x, inputTests_apply h.unitary x⟩⟩
 
 /-- **Geometric entanglement from the code dimension.** A commuting-projector
@@ -311,11 +317,12 @@ theorem CheckedBy.finrank_mul_prepared_pow_le {Q : QCode (ι → X)} (hQ : Q.Che
     let D := 1 + s * δ * (t * w - 1)
     (finrank ℂ Q : ℝ) * (‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2) ^
       (4 * D * D * b) ≤ 1 := by
-  obtain ⟨_, N, _, _, hi, hn, hsep⟩ := h.exists_active x A hs hw hδ
+  obtain ⟨_, N, _, _, hi, hn, hsep⟩ := h.exists_active A hs hw hδ
   have hdet (i : ι) : (inputTests h.unitary x).joint {i} ∈ Q.detectable := by
     apply (distGE_iff_opWeight.1 hd) _
     exact Nat.lt_succ_of_le (h.inputTest_weight x i)
-  have hmain := hQ.finrank_mul_projector_pow_le hdet hsep (by omega) hn hi hb
+  have hmain := hQ.finrank_mul_projector_pow_le hdet
+    (fun i j hij a => (hsep i j hij a).imp (· x) (· x)) (by omega) hn hi hb
     (rank_inputTests_le h.unitary x hX) (prepared U x) (inputTests_apply h.unitary x)
   simpa only [norm_prepared h.unitary, one_pow] using hmain
 

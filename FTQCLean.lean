@@ -1147,10 +1147,12 @@ import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.LogicalSpectrum
 import FTQCLean.Quantum.Code.LogicalTests
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SubsystemOverlap
+import FTQCLean.Quantum.Code.ConditionalOverlap
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Code.Workspace
 import FTQCLean.Quantum.Register.Basic
