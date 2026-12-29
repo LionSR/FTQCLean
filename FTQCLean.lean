@@ -1367,6 +1367,8 @@ import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
 import FTQCLean.Stabilizer.Hilbert.ClusterPreparation
 import FTQCLean.Stabilizer.Hilbert.ClusterDistance
+import FTQCLean.Stabilizer.Hilbert.ThermalPreparation
+import FTQCLean.Stabilizer.Hilbert.ColdPreparation
 import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
