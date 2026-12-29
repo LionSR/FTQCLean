@@ -1303,6 +1303,7 @@ import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.LogicalDimension
+import FTQCLean.Quantum.Code.LocalCommutant
 import FTQCLean.Quantum.Code.DiagonalConverse
 import FTQCLean.Quantum.Code.LogicalSpectrum
 import FTQCLean.Quantum.Code.LogicalTests
@@ -1467,6 +1468,9 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
+import FTQCLean.Stabilizer.Hilbert.LoopAction
+import FTQCLean.Stabilizer.Hilbert.LoopDimension
+import FTQCLean.Stabilizer.Hilbert.LoopConverse
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
@@ -1482,6 +1486,7 @@ import FTQCLean.Stabilizer.Qudit
 import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
+import FTQCLean.Stabilizer.SyndromeWalk
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
