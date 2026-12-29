@@ -187,15 +187,19 @@ theorem pattern_iff (ht : T ⊆ S.disjSum S) (ω : PairPath Loc Lab R) :
       · simpa [pairs, faults, hl] using (h l hl).2
       · simp [hl, mt hs hl]
 
-/-- The sum over a cylinder is exactly an expectation with masked local Gram matrices
-on the observed set, unmodified channels elsewhere, and a selected set of outcomes. -/
-theorem sum_weight_pattern (ht : T ⊆ S.disjSum S) (B : R → Prop) [DecidablePred B] :
-    ∑ ω with (pairs near C).faults ω ∩ S.disjSum S = T ∧ B ω.2.2, weight x H A ω =
+omit [Zero Lab] [DecidableEq Lab] in
+/-- If a path predicate is a conjunction of local tests, summing over the
+restricted paths is the same as zeroing the rejected Gram entries. -/
+theorem sum_weight_of_tests {E : PairPath Loc Lab R → Prop} [DecidablePred E]
+    (B : R → Prop) [DecidablePred B] (g : Loc → Lab × Lab → Prop)
+    [∀ l, DecidablePred (g l)]
+    (he : ∀ ω, E ω ↔ ∀ l ∈ S, g l (ω.1 l, ω.2.1 l)) :
+    ∑ ω with E ω ∧ B ω.2.2, weight x H A ω =
       form (select x B) H (fun l q => if l ∈ S then
-        block (A l) (l ∈ T.toLeft) (l ∈ T.toRight) q else gram (A l) (A l) q) := by
+        if g l q then gram (A l) (A l) q else 0 else gram (A l) (A l) q) := by
   simp only [sum_filter, PairPath, Fintype.sum_prod_type, form, mul_sum]
   refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => sum_congr rfl fun s _ => ?_
-  simp only [pattern_iff ht]
+  simp only [he]
   by_cases hs : B s
   swap
   · simp [select, hs]
@@ -203,11 +207,20 @@ theorem sum_weight_pattern (ht : T ⊆ S.disjSum S) (B : R → Prop) [DecidableP
   split_ifs with h
   · refine congrArg (· * _) (prod_congr rfl fun l _ => ?_)
     by_cases hl : l ∈ S
-    · simp only [hl, ite_true, block, (h l hl).1, (h l hl).2, iff_self, and_self]
+    · simp only [hl, h l hl, ite_true]
     · simp only [hl, ite_false]
   · simp only [not_forall] at h
     obtain ⟨l, hl, h⟩ := h
-    rw [prod_eq_zero (mem_univ l) (by simp only [hl, ite_true, block, ite_eq_right h]), zero_mul]
+    rw [prod_eq_zero (mem_univ l) (by simp only [hl, ite_true, ite_eq_right h]), zero_mul]
+
+/-- The sum over a cylinder is exactly an expectation with masked local Gram matrices
+on the observed set, unmodified channels elsewhere, and a selected set of outcomes. -/
+theorem sum_weight_pattern (ht : T ⊆ S.disjSum S) (B : R → Prop) [DecidablePred B] :
+    ∑ ω with (pairs near C).faults ω ∩ S.disjSum S = T ∧ B ω.2.2, weight x H A ω =
+      form (select x B) H (fun l q => if l ∈ S then
+        block (A l) (l ∈ T.toLeft) (l ∈ T.toRight) q else gram (A l) (A l) q) := by
+  exact sum_weight_of_tests B
+    (fun l q => (q.1 ≠ 0 ↔ l ∈ T.toLeft) ∧ (q.2 ≠ 0 ↔ l ∈ T.toRight)) (pattern_iff ht)
 
 omit [Fintype Loc] in
 theorem prod_norm_block_le (ha : ∀ l, Small (A l) η) (ht : T ⊆ S.disjSum S) :

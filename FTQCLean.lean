@@ -4442,6 +4442,7 @@ import FTQCLean.FT.Decoding.IntegerProgram
 import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.LocalChannelRecovery
 import FTQCLean.FT.Decoding.EncodedRecovery
+import FTQCLean.FT.Decoding.MixedRecovery
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.ReadoutConcentration
 import FTQCLean.FT.Decoding.MergedChecks

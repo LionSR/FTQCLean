@@ -104,10 +104,13 @@ variable [Fintype Ω] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- The noise assumption only refers to *sums*. On any observed set of locations,
 fix the exact pattern `J` and select any collection `B` of reported supports.
-After summing over all remaining paths the absolute value is at most `a^|J|`. -/
-def CylinderBound (w : Ω → ℂ) (a : ℝ) : Prop :=
+After summing over all remaining paths the absolute value is at most `value J`. -/
+def PatternBound (w : Ω → ℂ) (value : Finset L → ℝ) : Prop :=
   ∀ U : Finset V, ∀ J ⊆ P.seen U, ∀ B : Finset (Finset V),
-    ‖∑ ω with P.faults ω ∩ P.seen U = J ∧ P.report ω ∈ B, w ω‖ ≤ a ^ #J
+    ‖∑ ω with P.faults ω ∩ P.seen U = J ∧ P.report ω ∈ B, w ω‖ ≤ value J
+
+/-- Uniform price per prescribed faulty location. -/
+abbrev CylinderBound (w : Ω → ℂ) (a : ℝ) : Prop := P.PatternBound w fun J => a ^ #J
 
 /-- Checkable hypotheses for the transfer. The last inequality is local minimality of the
 reported correction, counted once per copy. It is needed only on paths of nonzero weight. -/
@@ -129,8 +132,11 @@ theorem Bounds.card_seen_le (h : P.Bounds G w Δ D r m a) (K : Finset V) :
     _ ≤ ∑ _v ∈ K, D := sum_le_sum fun v _ => h.size v
     _ = _ := by rw [sum_const, smul_eq_mul, mul_comm]
 
-theorem Bounds.cost_le (h : P.Bounds G w Δ D r m a) (ω : Ω) (K : Finset V) :
-    P.cost ω K ≤ r * #(P.faults ω ∩ P.seen K) := by
+omit [Fintype Ω] [DecidableEq V] in
+/-- The actual widths of the faulty locations bound their total number of incidences. -/
+theorem cost_le_sum {width : L → ℕ} (h : ∀ l, #{v | l ∈ P.touch v} ≤ width l)
+    (ω : Ω) (K : Finset V) :
+    P.cost ω K ≤ ∑ l ∈ P.faults ω ∩ P.seen K, width l := by
   let J := P.faults ω ∩ P.seen K
   have hJ (v) (hv : v ∈ K) : P.touch v ∩ P.faults ω = J.filter (· ∈ P.touch v) := by
     ext l
@@ -142,9 +148,13 @@ theorem Bounds.cost_le (h : P.Bounds G w Δ D r m a) (ω : Ω) (K : Finset V) :
     _ = ∑ l ∈ J, #(K.filter fun v => l ∈ P.touch v) := by
       simp only [card_filter]
       rw [sum_comm]
-    _ ≤ ∑ _l ∈ J, r := sum_le_sum fun l _ =>
-      (card_le_card (filter_subset_filter _ (subset_univ K))).trans (h.spread l)
-    _ = _ := by rw [sum_const, smul_eq_mul, mul_comm]
+    _ ≤ ∑ l ∈ J, width l := sum_le_sum fun l _ =>
+      (card_le_card (filter_subset_filter _ (subset_univ K))).trans (h l)
+
+theorem Bounds.cost_le (h : P.Bounds G w Δ D r m a) (ω : Ω) (K : Finset V) :
+    P.cost ω K ≤ r * #(P.faults ω ∩ P.seen K) := by
+  simpa only [sum_const, smul_eq_mul, Nat.mul_comm _ r] using
+    (cost_le_sum (P := P) (width := fun _ => r) h.spread ω K)
 
 theorem Bounds.volume_le (h : P.Bounds G w Δ D r m a) {ω : Ω} (hw : w ω ≠ 0)
     {K : Finset V} (hK : G.IsComponentUnion (P.active ω) K) :
@@ -217,10 +227,11 @@ end
 omit [Fintype V] in
 /-- A fiber of an event determined by the report and local faults is a cylinder with an
 outcome test. This is where interference between distant paths is retained. -/
-theorem CylinderBound.norm_sum_fiber_le (hn : P.CylinderBound w a) {E : Finset Ω}
+theorem PatternBound.norm_sum_fiber_le {value : Finset L → ℝ} (hn : P.PatternBound w value)
+    {E : Finset Ω}
     (he : ∀ ω ∈ E, ∀ ω', P.Agree U ω ω' → ω' ∈ E)
     {J : Finset L} (hJ : J ⊆ P.seen U) :
-    ‖∑ ω ∈ E with P.faults ω ∩ P.seen U = J, w ω‖ ≤ a ^ #J := by
+    ‖∑ ω ∈ E with P.faults ω ∩ P.seen U = J, w ω‖ ≤ value J := by
   classical
   let A := E.filter fun ω => P.faults ω ∩ P.seen U = J
   have heq : A = univ.filter fun ω =>

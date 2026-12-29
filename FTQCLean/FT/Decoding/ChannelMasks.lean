@@ -210,29 +210,12 @@ theorem sum_weight_joint {S T : Finset Loc} (ht : T ⊆ S) (b : R → Prop) [Dec
     ∑ ω with (joint near C).faults ω ∩ S = T ∧ b ω.2.2, weight y H A ω =
       form (select y b) H (fun l => if l ∈ S then
         if l ∈ T then gram (A l) (A l) - idGram else idGram else gram (A l) (A l)) := by
-  simp only [sum_filter, PairPath, Fintype.sum_prod_type, form, mul_sum]
-  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => sum_congr rfl fun s _ => ?_
-  simp only [joint_pattern ht]
-  by_cases hs : b s
-  swap
-  · simp [select, hs]
-  simp only [weight, hs, and_true, select, ite_true]
-  split_ifs with h
-  · refine congrArg (· * _) (prod_congr rfl fun l _ => ?_)
-    by_cases hl : l ∈ S
-    · by_cases ht' : l ∈ T
-      · simp [hl, ht', idGram, (h l hl).2 ht']
-      · have he := not_not.mp (mt (h l hl).1 ht')
-        simp [hl, ht', idGram, he, hA]
-    · simp only [hl, ite_false]
-  · simp only [not_forall] at h
-    obtain ⟨l, hl, h⟩ := h
-    refine (congrArg (· * _) (prod_eq_zero (mem_univ l) ?_)).trans (zero_mul _) |>.symm
-    by_cases ht' : l ∈ T
-    · have he : (u l, v l) = 0 := by simpa [ht'] using h
-      simp [hl, ht', idGram, he, hA]
-    · have he : (u l, v l) ≠ 0 := by simpa [ht'] using h
-      simp [hl, ht', idGram, he]
+  rw [sum_weight_of_tests b (fun l q => q ≠ 0 ↔ l ∈ T) (joint_pattern ht)]
+  congr 1
+  funext l q
+  by_cases hl : l ∈ S
+  · by_cases ht' : l ∈ T <;> by_cases hq : q = 0 <;> simp [hl, ht', hq, idGram, hA]
+  · simp only [hl, ite_false]
 
 variable [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {Δ D' r d : ℕ} {a : ℝ} {y : (Loc → Y) → R → N → ℂ} {A : Loc → J → Y → ℂ}
@@ -305,7 +288,7 @@ theorem joint_cylinder {A : Fin n → J → Y → ℂ} (hA : ∀ l, gram (A l) (
     (near : V → Finset (Fin n)) (C : R → Finset V) :
     (joint near C).CylinderBound (weight x P A) a := by
   intro U T ht F
-  change ‖∑ ω with (joint near C).faults ω ∩ _ = T ∧ C ω.2.2 ∈ F, weight x P A ω‖ ≤ _
+  change ‖∑ ω with (joint near C).faults ω ∩ _ = T ∧ C ω.2.2 ∈ F, weight x P A ω‖ ≤ a ^ #T
   rw [sum_weight_joint ht (fun s => C s ∈ F) hA]
   refine (norm_form_le hL hP hψ hx _ _).trans ?_
   let S := (joint (Y := Y) near C).seen U
