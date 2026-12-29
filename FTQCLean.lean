@@ -908,6 +908,7 @@ import FTQCLean.FT.Noise.SharedEvents
 import FTQCLean.FT.Noise.DisjointCoupling
 import FTQCLean.FT.Noise.OrderedConflicts
 import FTQCLean.FT.Noise.SequentialCoupling
+import FTQCLean.FT.Noise.RunAvoidance
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Erasure.DisjointPairing
 import FTQCLean.FT.Erasure.Hazard
@@ -946,6 +947,7 @@ import FTQCLean.FT.Erasure.RandomFidelity
 import FTQCLean.FT.Erasure.ReadChannel
 import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.LineLoss
+import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity
 import FTQCLean.FT.Erasure.StrongConverse
