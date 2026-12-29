@@ -30,6 +30,9 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Timeline.Plan.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/CatBudget.lean)
   covers every cell of the array during gates, moves and waits. The budget
   is the sum of the local strengths at a decoder tag in one round.
+* [`Echo.Compiled.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/EchoEvolution.lean)
+  treats arbitrarily large reversible transport phases, imperfect
+  refocusing and a noisy return after the detector bits are recorded.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -499,6 +502,102 @@ and degrees, an exposure rate of order $N^{-1/(2e)}$ with small enough
 prefactor suffices alongside a fixed positive pulse allowance. This
 sufficient scaling concerns operator-norm deviations in the timeline
 model. It is not a statement about a measured dephasing probability.
+
+### Refocusing a reversible but arbitrarily large field
+
+There is a different regime in which a long journey need not use up
+the norm budget. Consider one-body phase rotations on **every** atom,
+including stationary spectators. On a machine move from $p$ to $q$ of
+duration $t$ assign site $i$ an unknown angle
+$\theta_i(p_i,q_i,t)=\theta_i(q_i,p_i,t)$. Sum these angles along a
+journey. The two computational basis states acquire opposite phases.
+No estimate, common value across sites or smallness bound is required.
+The field must repeat on paired legs. It can change between the
+preparation stages and between rounds. The contact stage and readout
+use one such field per round.
+
+[Retrace](../../FTQCLean/Machine/Transport/Retrace.lean) takes a
+one-pulse route and chooses the faster of the trips from home to the
+pulse site or back. It checks the reverse path, including the
+noncrossing constraints, with each leg's original duration. This can
+double the step count but does not increase the original travel time.
+[The echo](../../FTQCLean/Machine/Transport/Echo.lean) adds a global
+Raman $X$ at the remote site after the central operation, then another
+at home. Write $D$ for the product of the outbound phase rotations
+and $G$ for the diagonal CZ matching or a computational readout
+projector. Since $XDX=D^\dagger$ and $[G,D]=0$, the net branch is
+
+$$
+X D X G D = G .
+$$
+
+The two Hadamard layers turning CZ into CNOT stay at home. The
+[compiler](../../FTQCLean/Machine/Transport/EchoProgram.lean) charges
+five pulses per CNOT matching, three per CZ matching and three for the
+readout trip. Empty matchings can waste some of this allowance.
+[The complete array result](../../FTQCLean/Machine/Transport/EchoArray.lean)
+proves the same selective ideal measurement as above, on every input,
+with the same footprint and at most twice the earlier step and time
+bounds. More precisely, the time bound increases by
+$2(S+1)t_{\rm Raman}$, and the number of pulse opportunities satisfies
+
+$$
+P_{\rm echo}\le 45 + 5c_X + 3c_Z .
+$$
+
+This cancellation survives **noisy** refocusing in the following sense.
+[Product-frame conjugation](../../FTQCLean/Machine/Transport/EchoFrame.lean)
+carries the actual residual perturbations to perturbations of the
+unrefocused circuit, preserving support and norm allowances on the
+same shared bath. The intermediate frame can be arbitrarily far from
+the identity. No physical inverse of the unknown phase is required.
+
+[The noisy evolution](../../FTQCLean/Machine/Transport/EchoEvolution.lean)
+places a residual cell layer after each unitary pulse and a detector
+layer immediately before projection. In particular the two final
+refocusing pulses occur **after** the classical record is made.
+Let $S_y$ select the ancilla word $y$, $V$ be the noisy evolution up
+to projection and $K$ insert fresh zero ancillas. If the subsequent
+joint evolution is $M_y$, then the branch on data and bath is
+
+$$
+  S_z M_y S_y^\dagger S_y V K .
+$$
+
+The [return channel](../../FTQCLean/Machine/Transport/ReturnChannel.lean)
+retains $y$ for decoding and traces out $z$. It allows arbitrary
+unitaries on the measured ancillas and bath alone at each return
+pulse. Each further bounded residual can touch one data qubit,
+all measured ancillas and the bath. Taking any $z,y$ block preserves
+the data support. Thus disturbances to the same data qubit during
+its preparation waits, partner gates and return need only one
+decoder tag in [the joint process](../../FTQCLean/Machine/Transport/ReturnProcess.lean).
+Stacking all outcome amplitudes into one Euclidean vector preserves
+the total probability bound under grouped substitutions. No factor
+for the number of readout strings appears.
+
+The theorems `Echo.Compiled.traceDistance_le_sectors` and
+`Echo.Compiled.destructive_distance` give the sharper bounds above
+with $k=8W$. For example, the sufficient uniform pulse condition is
+$(45+5c_X+3c_Z)\epsilon\le\eta$, using zero on empty cells.
+This permits a fixed positive pulse strength at bounded weights and
+degrees, even with unbounded reversible phases per journey. It still
+requires bounded *residual* errors. Additional irreversible dephasing,
+time asymmetry, noncommuting fields and intercell interactions need
+separate estimates. The timing model retains the measured ancillas
+until discard and presumes reliable storage of the classical record.
+Equipment that ejects measured atoms or prevents subsequent pulses
+requires a separate hardware mapping.
+
+[Simultaneous transport and refocusing have experimental precedent](https://eapg.mit.edu/wp-content/uploads/2022/10/Q-Processor-coherent-transport-Nature-Bluvstein.pdf#page=7).
+Bluvstein et al. describe composite decoupling sequences during atom
+transport in their Methods. [Ng, Lidar and Preskill](https://arxiv.org/pdf/0911.3202)
+analyze fault tolerance under dynamical decoupling, including finite
+pulse widths and Hamiltonian estimates for residual errors.
+The result here concerns a symmetric one-body phase model, gates
+commuting with the travel rotations and the explicit motion,
+projection and residual-noise semantics of this compiler. It does
+not derive pulse errors from laboratory Hamiltonians.
 
 ## Scope and prior work
 

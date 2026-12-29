@@ -1356,6 +1356,7 @@ import FTQCLean.Machine.Transport.Echo
 import FTQCLean.Machine.Transport.EchoFrame
 import FTQCLean.Machine.Transport.EchoProgram
 import FTQCLean.Machine.Transport.EchoArray
+import FTQCLean.Machine.Transport.EchoEvolution
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
