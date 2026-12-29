@@ -84,12 +84,13 @@ orthogonality of one row to all the rows of the second matrix bounds the
 single-column mass of the latter. The row mass relation is the equality
 of the two normalized row marginals. -/
 private theorem column_bound (u v : m → n → ℂ) (x : m) (y : n) (P : ℝ)
-    (hp : 1 ≤ 2 * P) (hu : Complex.normSq (u x y) = P ^ 2) (hv : v x y = 0)
+    (hp : 0 < P) (hu : Complex.normSq (u x y) = P ^ 2) (hv : v x y = 0)
     (ho : ∀ i, ∑ j, v i j * star (u x j) = 0)
     (hr : (∑ j, Complex.normSq (u x j)) * (∑ i, ∑ j, Complex.normSq (v i j)) =
       P * ∑ j, Complex.normSq (v x j)) :
-    P * (∑ i, ∑ j, Complex.normSq (v i j)) + (∑ i, Complex.normSq (v i y)) ≤
-      ∑ j, Complex.normSq (v x j) := by
+    let T := ∑ i, ∑ j, Complex.normSq (v i j)
+    let B := ∑ j, Complex.normSq (v x j)
+    P * T ≤ B ∧ P * (∑ i, Complex.normSq (v i y)) ≤ (1 - P) * (B - P * T) := by
   classical
   let A := ∑ j, Complex.normSq (u x j)
   let B (i : m) := ∑ j, Complex.normSq (v i j)
@@ -100,27 +101,28 @@ private theorem column_bound (u v : m → n → ℂ) (x : m) (y : n) (P : ℝ)
     rw [← hu]
     exact sum_erase_add univ _ (mem_univ y)
   have ht : 0 ≤ T := sum_nonneg fun i _ => sum_nonneg fun j _ => Complex.normSq_nonneg _
-  have hp' : 0 < P := by linarith
   change A * T = P * B x at hr
   have hb : P * T ≤ B x := by
-    apply (mul_le_mul_iff_right₀ hp').1
+    apply (mul_le_mul_iff_right₀ hp).1
     linarith [mul_nonneg hc ht, congrArg (· * T) ha]
-  have hs : (∑ i ∈ univ.erase x, B i) ≤ P * T := by
+  have hs : (∑ i ∈ univ.erase x, B i) ≤ (1 - P) * T := by
     have he : (∑ i ∈ univ.erase x, B i) + B x = T := sum_erase_add _ _ (mem_univ x)
-    linarith [mul_le_mul_of_nonneg_right hp ht]
+    linarith
   have hv' : ∑ i, Complex.normSq (v i y) = ∑ i ∈ univ.erase x, Complex.normSq (v i y) := by
     rw [← sum_erase_add univ _ (mem_univ x), hv]
     simp
-  have hle : P ^ 2 * (∑ i, Complex.normSq (v i y)) ≤ c * (P * T) := by
+  have hle : P ^ 2 * (∑ i, Complex.normSq (v i y)) ≤ c * ((1 - P) * T) := by
     rw [hv', Finset.mul_sum]
     refine le_trans ?_ (mul_le_mul_of_nonneg_left hs hc)
     rw [Finset.mul_sum]
     refine sum_le_sum fun i _ => ?_
     rw [← hu]
     exact orthogonal_row (u x) (v i) y (ho i)
-  change P * T + _ ≤ B x
-  apply (mul_le_mul_iff_right₀ (show 0 < P ^ 2 by positivity)).1
-  linarith [congrArg (· * (P * T)) ha, congrArg (P * ·) hr]
+  refine ⟨hb, ?_⟩
+  change P * _ ≤ (1 - P) * (B x - P * T)
+  apply (mul_le_mul_iff_right₀ hp).1
+  have hct : c * T = P * (B x - P * T) := by linarith [congrArg (· * T) ha]
+  linarith [congrArg ((1 - P) * ·) hct]
 
 variable {ι X : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
   {Q : QCode (ι → X)} {x : ι → X} {S : Finset ι}
@@ -140,14 +142,16 @@ private theorem agreement_cut (μ : (ι → X) → ℝ) (x : ι → X) (S : Fins
   · rw [agreementMass, sum_filter, ← e.symm.sum_comp, Fintype.sum_prod_type]
     simp only [h₂, Equiv.apply_symm_apply, sum_ite_eq, mem_univ, ite_true]
 
-/-- If the code overlap is at least one half, the agreement mass of a
-codeword vanishing at the chosen input controls its agreement on the
-complement. This holds for each correctable region separately. -/
-theorem Detects.basisOverlap_add_compl_le (h : Q.Detects (supportedOperators (fun _ => X) S))
-    (hp : 1 ≤ 2 * Q.basisOverlap x) {v : (ι → X) → ℂ} (hv : v ∈ Q) (hvx : v x = 0) :
+/-- A codeword vanishing at the chosen input must often agree with it
+on a correctable region. Any excess over the code overlap controls the
+probability of agreement on the complement. -/
+theorem Detects.basisOverlap_compl (h : Q.Detects (supportedOperators (fun _ => X) S))
+    (hp : 0 < Q.basisOverlap x) {v : (ι → X) → ℂ} (hv : v ∈ Q) (hvx : v x = 0) :
     let μ := fun y => Complex.normSq (v y)
-    Q.basisOverlap x * (∑ y, μ y) + agreementMass μ x Sᶜ ≤ agreementMass μ x S := by
-  intro μ
+    let P := Q.basisOverlap x
+    P * (∑ y, μ y) ≤ agreementMass μ x S ∧
+      P * agreementMass μ x Sᶜ ≤ (1 - P) * (agreementMass μ x S - P * (∑ y, μ y)) := by
+  intro μ P
   let u := Q.projMatrix.col x
   have hu : u ∈ Q := by
     rw [show u = _ from (mulVec_single_one Q.projMatrix x).symm]
@@ -212,34 +216,79 @@ private theorem agree_cover_count (A : β → Finset ι) (hA : ∀ i, ∃ j, i �
   have h₂ : 0 < #{j | ∀ i ∈ (A j)ᶜ, x i = y i} := card_pos.mpr ⟨j, hc⟩
   omega
 
-private theorem sum_agreement_cover (A : β → Finset ι) (hA : ∀ i, ∃ j, i ∈ A j)
-    (μ : (ι → X) → ℝ) (hn : ∀ y, 0 ≤ μ y) (hz : μ x = 0) :
-    (∑ j, agreementMass μ x (A j)) + 2 * (∑ y, μ y) ≤
-      (Fintype.card β : ℝ) * (∑ y, μ y) + ∑ j, agreementMass μ x (A j)ᶜ := by
-  simp only [agreementMass, sum_filter, mul_sum]
-  rw [sum_comm, sum_comm (s := (univ : Finset β)) (t := (univ : Finset (ι → X)))
-    (f := fun j y => if ∀ i ∈ (A j)ᶜ, x i = y i then μ y else 0),
-    ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_le_sum fun y _ => ?_
-  by_cases hy : x = y
-  · simp [← hy, hz]
-  have hc : (#{j | ∀ i ∈ A j, x i = y i} : ℝ) + 2 ≤
-      (Fintype.card β : ℝ) + (#{j | ∀ i ∈ (A j)ᶜ, x i = y i} : ℝ) := by
-    exact_mod_cast agree_cover_count A hA hy
-  simpa only [add_mul, ← nsmul_eq_mul, ← sum_const, sum_filter] using
-    mul_le_mul_of_nonneg_right hc (hn y)
-
 omit [DecidableEq n] [Fintype n] in
-private theorem exists_zero_at {R : QCode n} (hR : 2 ≤ finrank ℂ R) (z : n) :
-    ∃ v ∈ R, v z = 0 ∧ v ≠ 0 := by
-  let f : R →ₗ[ℂ] ℂ := (LinearMap.proj z).comp R.subtype
+/-- A code can avoid any list of fewer basis words than its dimension. -/
+theorem exists_avoiding {γ : Type*} [Fintype γ] {R : QCode n}
+    (z : γ → n) (hR : Fintype.card γ < finrank ℂ R) :
+    ∃ v ∈ R, (∀ i, v (z i) = 0) ∧ v ≠ 0 := by
+  let f : R →ₗ[ℂ] (γ → ℂ) := LinearMap.pi fun i => (LinearMap.proj (z i)).comp R.subtype
   have hker : LinearMap.ker f ≠ ⊥ := by
     intro h
     have hh := LinearMap.finrank_le_finrank_of_injective (LinearMap.ker_eq_bot.mp h)
-    rw [Module.finrank_self] at hh
+    rw [Module.finrank_pi] at hh
     omega
   obtain ⟨v, hv, hv'⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  exact ⟨v, v.property, hv, fun he => hv' (Subtype.ext he)⟩
+  exact ⟨v, v.property, fun i => congrFun (LinearMap.mem_ker.mp hv) i,
+    fun he => hv' (Subtype.ext he)⟩
+
+/-- A cost for disagreement on a region, with an additional charge if
+all disagreements are confined to that region. -/
+noncomputable def regionalCost (x y : ι → X) (S : Finset ι) (a b : ℝ) : ℝ :=
+  a - (if ∀ i ∈ S, x i = y i then a else 0) + (if ∀ i ∈ Sᶜ, x i = y i then b else 0)
+
+private theorem regionalCost_le (h : Q.Detects (supportedOperators (fun _ => X) S))
+    (hp : 0 < Q.basisOverlap x) {v : (ι → X) → ℂ} (hv : v ∈ Q) (hvx : v x = 0)
+    {a b : ℝ} (hb : 0 ≤ b) (hc : (1 - Q.basisOverlap x) * b ≤ Q.basisOverlap x * a) :
+    let μ := fun y => Complex.normSq (v y)
+    ∑ y, regionalCost x y S a b * μ y ≤ (1 - Q.basisOverlap x) * a * ∑ y, μ y := by
+  intro μ
+  obtain ⟨hl, hu⟩ := h.basisOverlap_compl hp hv hvx
+  change Q.basisOverlap x * (∑ y, μ y) ≤ agreementMass μ x S at hl
+  change Q.basisOverlap x * agreementMass μ x Sᶜ ≤
+    (1 - Q.basisOverlap x) * (agreementMass μ x S - Q.basisOverlap x * (∑ y, μ y)) at hu
+  have hs (S : Finset ι) (w : ℝ) :
+      (∑ y, (if ∀ i ∈ S, x i = y i then w else 0) * μ y) = w * agreementMass μ x S := by
+    simp only [agreementMass, sum_filter, mul_sum, ite_mul, mul_ite, zero_mul, mul_zero]
+  simp only [regionalCost, add_mul, sub_mul, sum_add_distrib, sum_sub_distrib, hs, ← mul_sum]
+  apply (mul_le_mul_iff_right₀ hp).1
+  linarith [mul_le_mul_of_nonneg_right hu hb,
+    mul_le_mul_of_nonneg_right hc (sub_nonneg.mpr hl)]
+
+/-- **Weighted product-overlap bound.** Suppose that outside a list
+of fewer than `K` configurations, every word incurs cost at least `r`.
+Each region must be correctable. Its cost is `a` for a disagreement on
+it and an additional `b` for agreement everywhere else, with
+`(1−P)b ≤ P a`. Then `r ≤ (1−P) ∑ a`. The exceptional list must
+contain the chosen word. -/
+theorem basisOverlap_weighted {γ : Type*} [Fintype γ] (z : γ → (ι → X))
+    (hk : Fintype.card γ < finrank ℂ Q) (hx : x ∈ Set.range z)
+    (A : β → Finset ι) (hd : ∀ j, Q.Detects (supportedOperators (fun _ => X) (A j)))
+    (hp : 0 < Q.basisOverlap x) (a b : β → ℝ) (hb : ∀ i, 0 ≤ b i)
+    (hc : ∀ i, (1 - Q.basisOverlap x) * b i ≤ Q.basisOverlap x * a i)
+    {r : ℝ} (hr : ∀ y ∉ Set.range z, r ≤ ∑ j, regionalCost x y (A j) (a j) (b j)) :
+    r ≤ (1 - Q.basisOverlap x) * ∑ j, a j := by
+  obtain ⟨v, hv, hvz, hv₀⟩ := exists_avoiding z hk
+  have hz (y : ι → X) (hy : y ∈ Set.range z) : v y = 0 := by
+    obtain ⟨i, rfl⟩ := hy
+    exact hvz i
+  let μ := fun y => Complex.normSq (v y)
+  have hn : ∀ y, 0 ≤ μ y := fun _ => Complex.normSq_nonneg _
+  have ht : 0 < ∑ y, μ y := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hv₀
+    exact sum_pos' (fun _ _ => hn _) ⟨i, mem_univ _, (hn i).lt_of_ne
+      (fun he => hi (Complex.normSq_eq_zero.mp he.symm))⟩
+  apply (mul_le_mul_iff_left₀ ht).1
+  calc
+    _ ≤ ∑ y, (∑ j, regionalCost x y (A j) (a j) (b j)) * μ y := by
+      rw [mul_sum]
+      refine sum_le_sum fun y _ => ?_
+      by_cases hy : y ∈ Set.range z
+      · simp [μ, hz y hy]
+      · exact mul_le_mul_of_nonneg_right (hr y hy) (hn y)
+    _ ≤ _ := by
+      simp only [sum_mul]
+      rw [sum_comm, mul_sum univ a _, sum_mul]
+      exact sum_le_sum fun i _ => regionalCost_le (hd i) hp hv (hz _ hx) (hb i) (hc i)
 
 /-- On any nontrivial quantum code, the squared overlap of a basis word
 with the whole code is at most `1 − 2/m` if there is a cover by `m ≥ 4`
@@ -251,19 +300,19 @@ theorem basisOverlap_cover (hk : 2 ≤ finrank ℂ Q) (A : β → Finset ι)
     (hp : 4 ≤ Fintype.card β ∨ 1 ≤ 2 * Q.basisOverlap x) :
     (Fintype.card β : ℝ) * Q.basisOverlap x + 2 ≤ Fintype.card β := by
   by_cases h : 1 ≤ 2 * Q.basisOverlap x
-  · obtain ⟨v, hv, hvx, hv₀⟩ := exists_zero_at hk x
-    let μ := fun y => Complex.normSq (v y)
-    have hn : ∀ y, 0 ≤ μ y := fun _ => Complex.normSq_nonneg _
-    have ht : 0 < ∑ y, μ y := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp hv₀
-      exact sum_pos' (fun _ _ => hn _) ⟨i, mem_univ _, (hn i).lt_of_ne
-        (fun he => hi (Complex.normSq_eq_zero.mp he.symm))⟩
-    have hle := sum_agreement_cover A hA μ hn (show μ x = 0 by simp [μ, hvx])
-    have hsum := sum_le_sum (s := univ) (fun j _ =>
-      (hd j).basisOverlap_add_compl_le h hv hvx)
-    change ∑ j, (Q.basisOverlap x * (∑ y, μ y) + agreementMass μ x (A j)ᶜ) ≤ _ at hsum
-    rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at hsum
-    apply (mul_le_mul_iff_left₀ ht).1
+  · have hh := basisOverlap_weighted (Q := Q) (fun _ : Unit => x)
+      (by rw [Fintype.card_unit]; exact hk)
+      (show x ∈ Set.range (fun _ : Unit => x) from ⟨(), rfl⟩) A hd (by linarith)
+      (fun _ => 1) (fun _ => 1) (fun _ => zero_le_one) (fun _ => by linarith)
+      (r := 2) (by
+        intro y hy
+        have hc : (#{j | ∀ i ∈ A j, x i = y i} : ℝ) + 2 ≤
+            (Fintype.card β : ℝ) + (#{j | ∀ i ∈ (A j)ᶜ, x i = y i} : ℝ) := by
+          exact_mod_cast agree_cover_count A hA (show x ≠ y from fun h => hy ⟨(), h⟩)
+        simp only [regionalCost, sum_add_distrib, sum_sub_distrib, sum_boole, sum_const,
+          nsmul_eq_mul, mul_one, card_univ]
+        linarith)
+    simp only [sum_const, nsmul_eq_mul, mul_one, card_univ] at hh
     linarith
   · have hh : (4 : ℝ) ≤ Fintype.card β := by exact_mod_cast hp.resolve_right h
     linarith [mul_le_mul_of_nonneg_left (le_of_not_ge h) (Nat.cast_nonneg
