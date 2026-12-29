@@ -97,10 +97,71 @@ See `CSSCode.HidesPhase.predict` and `failure` in
 The masks and path produce deliberately correlated faults. There is
 no claim of independent noise or of a specific device realizing the law.
 
+## Distance balancing with selectable phase checks
+
+The library already formalizes distance balancing for a based chain
+complex in [`DistanceBalancing.lean`](../../FTQCLean/Stabilizer/DistanceBalancing.lean)
+and [`DistanceBalancingCount.lean`](../../FTQCLean/Stabilizer/DistanceBalancingCount.lean).
+The presentation in
+[`Thickening.lean`](../../FTQCLean/Stabilizer/Thickening.lean) works
+directly with CSS operators and returns the same code on based inputs
+(`CSSCode.Thickening.eq_distanceBalancing`). Its purpose is to track
+decoding risks, logical classes and the freedom to move checks.
+
+Let $C$ have bit and phase check matrices $A,D$, respectively.
+Let $B$ be a classical check matrix. The product has two blocks with
+$n_C n_B$ and $r_A r_B$ sites, where $r$ counts check rows. Use the
+usual hypergraph product bit checks for $A,B$. Use its phase checks
+as well, together with copies of each row $a$ of $D$ in the first
+block at columns $J_a$.
+
+Assume $\ker A^T=0$ **or** $\ker B^T=0$. Each $J_a$ can be any
+information set of $\ker B$, independently for each row. In particular,
+for a repetition factor one can select any single column per row.
+If $k_B>0$ then
+
+$$
+  k'=k_C k_B,\qquad d_X'=d_X(C)d_B,\qquad d_Z'=d_Z(C).
+$$
+
+See `generated`, `ofCheck_eq`, `numLogical`, `xDistance` and `zDistance`.
+When $k_B=0$ the dimension formula gives no logical qubits, where
+the library assigns infinite logical distance. The nonzero condition
+makes explicit the use of a nonzero classical word to represent a
+phase logical. These distance and dimension formulas come from
+[Evra, Kaufman and Zémor, Definition 4.1 and Theorem 4.2](https://arxiv.org/pdf/2004.07935)
+in the library's orientation. Compare
+[Hastings, Section II and Lemma 2](https://arxiv.org/pdf/2102.10030)
+for heights with a repetition factor.
+
+The selected copies contribute exactly
+$\#\{a:D_{av}\ne0,\ j\in J_a\}$ to the phase degree at $(v,j)$.
+The other phase checks contribute the weight of column $j$ of $B$.
+The auxiliary sites have phase degree equal to the corresponding
+row weight of $A$ (`col_phase`, `col_aux`, `sparsity`).
+
+The proof uses the following characterization. A zero-syndrome phase
+operator $e$ is a stabilizer precisely when its first block, contracted
+against each $y\in\ker B$, gives a phase stabilizer of $C$. Testing
+the canonical words of a single information set suffices (`mem_z_iff`).
+The paired logical bit operators are products $x\otimes y$, and
+the logical phases occupy information columns (`basis`). The weight
+lower bound follows because pairing each column with a fixed phase
+logical produces a classical word. Every nonzero symbol in that word
+requires a nontrivial bit operator of $C$ in its column.
+
+For an error confined to a column $j$ with some $y_j=1$, $By=0$,
+contraction against $y$ transfers any successful correction back
+to $C$. Conversely, placement lifts any successful correction of $C$.
+Thus the two optimal phase decoding risks agree (`recoverable_iff`),
+and any logical translation symmetry lifts intact (`hides`).
+The [single-column argument](qldpc_syndrome_packing.md) uses the same
+maps before phase checks of $C$ are added.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.WindowNoise
+lake build FTQCLean.FT.Decoding.WindowNoise FTQCLean.Stabilizer.Thickening
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority

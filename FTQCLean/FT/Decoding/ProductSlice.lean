@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.PeierlsResidual
-import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.HGPLogicalBasis
 import FTQCLean.Stabilizer.LocalStochasticSet
 
 /-!
@@ -40,8 +40,8 @@ def coord (X Y : Type*) (j : W) : V ↪ Q V X W Y :=
 theorem coord_apply (j : W) (v : V) : coord X Y j v = Sum.inl (v, j) := rfl
 
 /-- Place a word on column `j`. -/
-def place [DecidableEq W] (X Y : Type*) (j : W) (f : V → F2) : Q V X W Y → F2 :=
-  Sum.elim (fun u => if u.2 = j then f u.1 else 0) 0
+abbrev place [DecidableEq W] (X Y : Type*) (j : W) (f : V → F2) : Q V X W Y → F2 :=
+  hgpLogicalZ X Y f j
 
 /-- Only one column of the measured syndrome can fire. -/
 def lift [DecidableEq W] (j : W) (s : X → F2) (x : X × W) := if x.2 = j then s x.1 else 0
@@ -58,7 +58,7 @@ theorem project_add [Fintype W] (y : W → F2) (e f : Q V X W Y → F2) :
 theorem project_place [Fintype W] [DecidableEq W] (X Y : Type*) {j : W} {y : W → F2}
     (hj : y j = 1) (f : V → F2) : project y (place X Y j f) = f := by
   funext v
-  simp [project, place, ite_mul, hj]
+  simp [project, place, hgpLogicalZ, ite_mul, hj]
 
 theorem place_indicator [DecidableEq V] [DecidableEq W] [DecidableEq X] [DecidableEq Y]
     (j : W) (D : Finset V) :
@@ -67,9 +67,9 @@ theorem place_indicator [DecidableEq V] [DecidableEq W] [DecidableEq X] [Decidab
   rcases q with ⟨v, i⟩ | z
   · by_cases h : i = j
     · subst i
-      simp [place, mem_map]
-    · simp [place, mem_map, h, Ne.symm h]
-  · simp [place, mem_map]
+      simp [place, hgpLogicalZ, mem_map]
+    · simp [place, hgpLogicalZ, mem_map, h, Ne.symm h]
+  · simp [place, hgpLogicalZ, mem_map]
 
 section Embed
 
@@ -145,7 +145,7 @@ theorem syndrome_place (j : W) (f : V → F2) :
     hgpHX A B *ᵥ place X Y j f = lift j (A *ᵥ f) := by
   funext ⟨x, i⟩
   rw [syndrome]
-  by_cases h : i = j <;> simp [place, lift, h, mulVec, dotProduct]
+  by_cases h : i = j <;> simp [place, hgpLogicalZ, lift, h, mulVec, dotProduct]
 
 theorem syndrome_project {y : W → F2} (hy : B *ᵥ y = 0) (e : Q V X W Y → F2) (x : X) :
     (A *ᵥ project y e) x = ∑ j, (hgpHX A B *ᵥ e) (x, j) * y j := by

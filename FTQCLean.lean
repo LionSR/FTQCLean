@@ -2956,6 +2956,7 @@ import FTQCLean.Stabilizer.StabInterleavedConcatenation
 import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.KunnethHomology
 import FTQCLean.Stabilizer.KunnethSystole
+import FTQCLean.Stabilizer.Thickening
 import FTQCLean.Stabilizer.ToricDistance
 import FTQCLean.Stabilizer.ColumnWeight
 import FTQCLean.Stabilizer.HexacodeState
