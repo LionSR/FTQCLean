@@ -796,6 +796,7 @@ import FTQCLean.FT.MemoryLayer
 import FTQCLean.FT.MemoryPauliLayer
 import FTQCLean.FT.MemoryDirectSum
 import FTQCLean.FT.MemorySupports
+import FTQCLean.FT.MemoryFlagged
 import FTQCLean.FT.MemoryObstructions
 import FTQCLean.FT.MemoryPerfect
 import FTQCLean.FT.MemoryPerfectSize
@@ -1928,6 +1929,7 @@ import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckTriples
+import FTQCLean.Stabilizer.SilentPairs
 import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
 import FTQCLean.Stabilizer.DistanceFourLog
