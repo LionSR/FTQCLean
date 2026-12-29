@@ -4296,6 +4296,8 @@ import FTQCLean.FT.Schema.PhaseTeleport
 import FTQCLean.FT.Schema.PhaseTeleportChain
 import FTQCLean.FT.SingleShotFailUniform
 import FTQCLean.FT.SingleShotFamily
+import FTQCLean.FT.SingleShotThermal
+import FTQCLean.FT.SingleShotThermalLimit
 import FTQCLean.FT.SingleShotInject
 import FTQCLean.FT.SingleShotInjectSteane
 import FTQCLean.FT.SingleShotJointNoise
