@@ -36,6 +36,10 @@ banks in one round, with no intermediate measurement or rejection.
 * [`Rail.Device.traceDistance_le_sectors`](../../FTQCLean/Machine/Transport/RailDevice.lean)
   allows different outbound and inbound common phases on each pair.
   It accounts for partner faults and reuse through the whole round.
+  [`Rail.realize`](../../FTQCLean/Machine/Transport/RailScale.lean)
+  supplies an array, motion plan and control code for this theorem.
+  [`Rail.Compiled.fixed_local_budget`](../../FTQCLean/Machine/Transport/RailRates.lean)
+  separates local errors from residual errors during long travel.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -678,6 +682,88 @@ intervals and a fixed nonzero residual rate over growing travel times
 are outside the conclusion. Leakage here means leaving the two
 dual-rail words within the qubit Hilbert space. Atom loss and population
 of additional atomic levels require a further model.
+
+### A concrete compiler and error budget for the paired array
+
+[Rail.realize](../../FTQCLean/Machine/Transport/RailScale.lean)
+constructs a single schedule that works for *every* choice of the
+matched phases. It includes spectators in the collision, blockade and
+motion checks. An output arm and its nine partners occupy ten
+positions in a row of sixteen cells. A smaller family uses a subset.
+A [local round trip](../../FTQCLean/Machine/Transport/RailLayout.lean)
+brings the selected partners close enough for one matching of CZs.
+Two Raman layers on the targets turn it into the encoding CNOT.
+Every atom returns home before the long trip.
+
+The long trip [routes entire rows](../../FTQCLean/Machine/Transport/Rigid.lean).
+The assignment never permutes the four low column bits.
+[Fixed separation](../../FTQCLean/Machine/Transport/RailCompiler.lean)
+holds at each intermediate machine configuration, on both legs. A
+[final approach](../../FTQCLean/Machine/Transport/RailMatching.lean)
+moves only selected primaries by two grid units. This is a short,
+unprotected motion. After the primary CZ the schedule undoes the
+approach, returns the rows, and uncomputes the encoding locally.
+For the detector [all rows travel together](../../FTQCLean/Machine/Transport/Excursion.lean)
+and only the ancillary primaries are measured. This uses the model's
+ability to address a subset inside the readout region. An apparatus
+that measures every atom in that region would need a different
+readout route.
+
+[Rail.Program.projective](../../FTQCLean/Machine/Transport/RailInstrument.lean)
+proves the exact selective map $P_\sigma \rho P_\sigma$ for any input
+matrix in the absence of residual errors. It first proves a matrix
+identity for each raw outcome and then sums out **both** the final
+partner word and the final state of the measured register. The Pauli
+frame only uses the bits recorded by the detector.
+
+For the seven comparisons use $M=\max(64,8N)$,
+$q=\lceil\log_{4^e}M\rceil$ and $t=eq$. In the same motion model the
+footprint has at most $72\,4^e M$ points. The step allowance
+$S(48(t+1)+5)+7$ still suffices on this **larger** grid. A long
+matching saves the routing stages for four low bits. In elapsed
+time units let $C$ sum the movement clocks at these four scales.
+With $H_0$ the single-rail allowance [roundTime](../../FTQCLean/Machine/Transport/CatArray.lean)
+on that grid, the bound for elapsed time $H$ is
+
+$$
+H + (16 S - 6) C + 2 c_Z t_{\rm Raman}
+\le H_0 + 2(S+1)(t_{\rm Rydberg} + 2t_{\rm Raman}).
+$$
+
+The more precise identity in `time_account` is for the allowances.
+There are $80+9c_X+7c_Z$ unitary pulse slots and one detector. The
+number of atoms, the grid footprint and the number of clock slots
+are distinct resources.
+
+[Rail.Compiled.fixed_local_budget](../../FTQCLean/Machine/Transport/RailRates.lean)
+connects this schedule to the noisy device. Each move costs one
+residual slot plus its duration in slots. Each pulse is assigned one
+slot for its integrated error. There is also an
+entry slot at each stage and a slot on each side of the detector.
+Allow the following additive envelope for each cell.
+
+| Where | Residual strength per slot |
+| --- | ---: |
+| Long flight | $\gamma / 2^q$ |
+| Short motion, entry or detector | $\gamma / 2^q + \delta$ |
+| Unitary pulse | $\gamma / 2^q + \delta + \epsilon$ |
+
+A sufficient condition for the per-tag bound $\eta$ is
+
+$$
+\mathop{\rm tickScale}\gamma + \mathop{\rm localLimit}\delta
++ (80+9c_X+7c_Z)\epsilon \le \eta .
+$$
+
+Both constants are independent of $N$ for fixed machine parameters
+and column bounds. The [paired field](../../FTQCLean/Machine/Transport/RailPhases.lean)
+can vary arbitrarily in time, independently for each pair, at no cost
+in this inequality. Parked partners can also accumulate arbitrary
+single-qubit $Z$ phases. A scalar convention removes the phase
+of the fresh parked word on every branch. Fixed relative positions
+do **not** imply equal phases. Differential dephasing, including
+possible gradients along the row, is a residual error. Its permitted
+strength per long slot decreases with array size.
 
 ## Scope and prior work
 
