@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Decoding.LocalChannelRecovery
+import FTQCLean.FT.Decoding.MixedRecovery
 import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.Quantum.Channel.ReflectionPhase
 import FTQCLean.Stabilizer.CSS
@@ -379,6 +379,14 @@ theorem amplitude_noise {z : Fin (w * D) → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1)
     rw [(sectors _ _).residual (hz i)]
     exact smul_le_smul_of_nonneg_right (ha i) (nonneg_iff_posSemidef.2 PosSemidef.one)
 
+/-- Both local metrics in `MixedNoise` for the same Kraus representation. -/
+theorem mixed_noise {z : Fin (w * D) → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1) :
+    LocalChannel.MixedNoise (patches r w D) (channels r w D z)
+      (fun i => ‖z i - 1‖ / 2) (fun i => (1 - (z i).re) / 2) :=
+  ⟨fun i => (sectors _ _).complete (hz i), fun i => supported r (index w D i) (z i),
+    fun i => div_le_div_of_nonneg_right ((sectors _ _).diamond_le (hz i)) zero_le_two,
+    fun i => (sectors _ _).infidelity_le (hz i)⟩
+
 section Full
 
 variable [NeZero r] [NeZero w]
@@ -432,6 +440,51 @@ theorem exact_strength (r : ℕ) [NeZero r] (j : Fin w) {z : ℂ} (hz : ‖z‖ 
     have hh := congrArg (star (state r w) ⬝ᵥ ·) he
     rw [dotProduct_sub, state_unit, ho, sub_zero, dotProduct_zero] at hh
     exact one_ne_zero hh
+
+/-- The common code state attains the worst-input entanglement infidelity
+for **each** column separately. -/
+theorem exact_infidelity (r : ℕ) [NeZero r] (j : Fin w) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    1 - ‖KrausCenter.center (op (sector r j) z)
+      (vecMulVec (state r w) (star (state r w)))‖ ^ 2 = (1 - z.re) / 2 := by
+  have hs : state r w ∈ Pauli.syndromeSpace (checks r w) 0 := by
+    rw [(generated _ _).syndromeSpace_zero]
+    exact state_mem _ _
+  have ho := Pauli.star_dotProduct_eq_zero_of_mem_syndromeSpace (generated r w).isHermitian
+    zero_ne_one hs (signal_mem r w)
+  refine infidelity_balanced hz ?_ ?_
+  · rw [trace_vecMulVec, dotProduct_comm, state_unit]
+  · rw [trace_vecMulVec_mul, sector, positive, smul_mulVec, add_mulVec, one_mulVec,
+      flip_state, dotProduct_smul, dotProduct_add, state_unit, ho, add_zero, smul_eq_mul,
+      mul_one, one_div]
+
+/-- The array realizes the leading term of the general channel composition bound
+in an actual syndrome probability. The local parameters are attained by
+`exact_strength` and `exact_infidelity`. -/
+theorem composition_born {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    let N : ℝ := (w * D : ℕ)
+    let δ := ‖z - 1‖ / 2
+    let ε := (1 - z.re) / 2
+    let U := N * ε + N * (N - 1) * δ ^ 2
+    let B := syndromeLaw (checks r w) (ordered (channels r w D fun _ => z)) (input (state r w)) 1
+    (1 - 2 * (N - 1) * δ) * U ≤ B ∧ B ≤ U := by
+  dsimp only
+  rw [born (fun _ => hz), prod_const, card_univ, Fintype.card_fin]
+  exact composition_bounds hz _
+
+/-- Necessary support rate in the very same parameters as `Mixed.Budget.uniform`.
+The estimate is informative when `2(N-1)δ < 1`. -/
+theorem metrics_necessary {z : ℂ} (hz : ‖z‖ ≤ 1)
+    {C : (Fin r ⊕ Empty → F2) → Symp (Fin r × Fin w) F2} {q : ℝ}
+    (hC : IsMinWeight (checks r w) C)
+    (hq : SmallSetFlip.IsLocalStochasticSet (syndromeLaw (checks r w)
+      (ordered (channels r w D fun _ => z)) (input (state r w))) (reported C) q) :
+    let N : ℝ := (w * D : ℕ)
+    let δ := ‖z - 1‖ / 2
+    let ε := (1 - z.re) / 2
+    (1 - 2 * (N - 1) * δ) * (N * ε + N * (N - 1) * δ ^ 2) ≤ q ^ r :=
+  (composition_born (r := r) (w := w) (D := D) hz).1.trans
+    (report_lower hC (fun _ => sum_nonneg fun _ _ =>
+      (Complex.nonneg_iff.mp (star_dotProduct_self_nonneg _)).1) hq)
 
 /-- **Simultaneous obstruction from stochastic and coherent parts.** The local
 channel has half-diamond distance at most `p + θ` by `ReflectionPhase.chord_multiplier_le`.

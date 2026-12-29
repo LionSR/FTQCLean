@@ -204,11 +204,13 @@ theorem traceDistance_le_half_diamondNorm (Φ : Matrix k k ℂ →ₗ[ℂ] Matri
       rw [rectangularTraceNorm_eq_re_trace_of_posSemidef hp, htP, Complex.one_re])
   rwa [blockExt_sub_map, blockExt_id] at htest
 
-/-- Testing the amplified channel against the input purification gives the exact
-factor `1/2` for a trace-preserving map. -/
-theorem one_sub_center_sq_le_diamondNorm {E : KrausFamily k k} (hE : E.IsTP)
-    (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
-    1 - ‖center E.op ρ‖ ^ 2 ≤ diamondNorm (E.map - LinearMap.id) / 2 := by
+omit [DecidableEq k] in
+/-- A single rank-one test for the entanglement fidelities of every channel
+on a given input. -/
+theorem purified_test (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
+    ∃ P : Matrix (k × k) (k × k) ℂ, IsStarProjection P ∧ P.trace = 1 ∧
+      ∀ E : KrausFamily k k, (P * blockExt E.map k P).trace.re = ‖center E.op ρ‖ ^ 2 := by
+  classical
   obtain ⟨x, hx, htest⟩ := exists_vector hρ ht
   let P := vecMulVec x (star x)
   have hp : P.PosSemidef := posSemidef_vecMulVec_self_star x
@@ -217,11 +219,21 @@ theorem one_sub_center_sq_le_diamondNorm {E : KrausFamily k k} (hE : E.IsTP)
     unfold P
     rw [vecMulVec_mul_vecMulVec, hx, one_smul]
   have hproj : IsStarProjection P := ⟨hi, hp.isHermitian⟩
-  have he : (P * blockExt E.map k P).trace.re = ‖center E.op ρ‖ ^ 2 := by
-    rw [blockExt_kraus, Matrix.mul_sum, trace_sum, Complex.re_sum, EuclideanSpace.norm_sq_eq]
-    refine sum_congr rfl fun j _ => ?_
-    rw [trace_projector_mul_sandwich, htest]
-    rfl
+  refine ⟨P, hproj, htP, fun E => ?_⟩
+  rw [blockExt_kraus, Matrix.mul_sum, trace_sum, Complex.re_sum, EuclideanSpace.norm_sq_eq]
+  refine sum_congr rfl fun j _ => ?_
+  rw [trace_projector_mul_sandwich, htest]
+  rfl
+
+/-- Testing the amplified channel against the input purification gives the exact
+factor `1/2` for a trace-preserving map. -/
+theorem one_sub_center_sq_le_diamondNorm {E : KrausFamily k k} (hE : E.IsTP)
+    (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
+    1 - ‖center E.op ρ‖ ^ 2 ≤ diamondNorm (E.map - LinearMap.id) / 2 := by
+  obtain ⟨P, hproj, htP, htest⟩ := purified_test hρ ht
+  have hp := nonneg_iff_posSemidef.mp hproj.nonneg
+  have hi : P * P = P := hproj.isIdempotentElem
+  have he := htest E
   have htr : P.trace = (blockExt E.map k P).trace := by
     rw [← KrausFamily.map_ampl, KrausFamily.trace_map (hE.ampl k)]
   have h := re_trace_mul_sub_le_traceDistance hp.isHermitian
@@ -286,5 +298,129 @@ theorem exists_residual_le_of_unitary [Nonempty k] {U : Matrix k k ℂ} (hU : U�
   rw [EuclideanSpace.norm_sq_eq, Fintype.sum_unique]
   exact (one_sub_norm_trace_sq_le_diamond_sq hU hρ ht).trans
     (pow_le_pow_left₀ (div_nonneg (diamondNorm_nonneg _) zero_le_two) h 2)
+
+section Composition
+
+variable {n : ℕ}
+
+/-- A contractive product differs from its linear expansion by at most the sum
+of pairwise products of the individual errors. All higher-order interactions
+are included, without any smallness hypothesis or additional exponential. -/
+theorem diamondNorm_linear_remainder (F : Fin n → Module.End ℂ (Matrix k k ℂ))
+    {δ : Fin n → ℝ} (hc : ∀ i, diamondNorm (F i) ≤ 1)
+    (h : ∀ i, diamondNorm (F i - 1) / 2 ≤ δ i) :
+    diamondNorm ((List.ofFn F).prod - 1 - ∑ i, (F i - 1)) / 2 ≤
+      (∑ i, δ i) ^ 2 - ∑ i, (δ i) ^ 2 := by
+  induction n with
+  | zero =>
+    simp only [List.ofFn_zero, List.prod_nil, sub_self, Fin.sum_univ_zero,
+      diamondNorm_zero, zero_div, zero_pow (by decide : 2 ≠ 0), le_refl]
+  | succ n ih =>
+    let G := fun i : Fin n => F i.succ
+    let X := (List.ofFn G).prod
+    let Y := ∑ i, (G i - 1)
+    let B := ∑ i : Fin n, δ i.succ
+    have hδ (i) : 0 ≤ δ i := (div_nonneg (diamondNorm_nonneg _) zero_le_two).trans (h i)
+    have ih' : diamondNorm (X - 1 - Y) / 2 ≤ B ^ 2 - ∑ i : Fin n, δ i.succ ^ 2 :=
+      ih G (fun i => hc i.succ) fun i => h i.succ
+    have hY : diamondNorm Y ≤ 2 * B := by
+      refine (diamondNorm_sum_le _ _).trans ?_
+      rw [show B = ∑ i : Fin n, δ i.succ from rfl, mul_sum]
+      exact sum_le_sum fun i _ => by change diamondNorm (F i.succ - 1) ≤ _; linarith [h i.succ]
+    have h₁ : diamondNorm (F 0 * (X - 1 - Y)) ≤ diamondNorm (X - 1 - Y) :=
+      (diamondNorm_comp_le (F 0) _).trans
+        (mul_le_of_le_one_left (diamondNorm_nonneg _) (hc 0))
+    have h₂ : diamondNorm ((F 0 - 1) * Y) ≤ (2 * δ 0) * (2 * B) :=
+      (diamondNorm_comp_le (F 0 - 1) Y).trans (mul_le_mul (by linarith [h 0]) hY
+        (diamondNorm_nonneg _) (mul_nonneg zero_le_two (hδ 0)))
+    rw [List.ofFn_succ, List.prod_cons, Fin.sum_univ_succ, Fin.sum_univ_succ,
+      Fin.sum_univ_succ]
+    change diamondNorm (F 0 * X - 1 - (F 0 - 1 + Y)) / 2 ≤
+      (δ 0 + B) ^ 2 - (δ 0 ^ 2 + ∑ i : Fin n, δ i.succ ^ 2)
+    rw [show F 0 * X - 1 - (F 0 - 1 + Y) =
+        F 0 * (X - 1 - Y) + (F 0 - 1) * Y by noncomm_ring]
+    refine (div_le_div_of_nonneg_right
+      ((diamondNorm_add_le _ _).trans (add_le_add h₁ h₂)) zero_le_two).trans ?_
+    linarith
+
+private theorem abs_re_trace_le {X P : Matrix k k ℂ} (hX : X.IsHermitian)
+    (ht : X.trace = 0) (hP : IsStarProjection P) :
+    |(P * X).trace.re| ≤ rectangularTraceNorm X / 2 := by
+  have he : X.trace = (0 : Matrix k k ℂ).trace := ht.trans (trace_zero _ _).symm
+  have h₁ := re_trace_mul_sub_le_traceDistance hX isHermitian_zero he hP.nonneg hP.le_one
+  have h₂ := re_trace_mul_sub_le_traceDistance isHermitian_zero hX he.symm hP.nonneg hP.le_one
+  rw [traceDistance_comm] at h₂
+  simp only [Matrix.mul_zero, trace_zero, Complex.zero_re, traceDistance, sub_zero,
+    ← rectangularTraceNorm_eq_re_trace_abs] at h₁ h₂
+  exact abs_le.mpr ⟨by linarith, h₁⟩
+
+/-- **Nonasymptotic infidelity composition law.** At any input the discrepancy
+between the entanglement infidelity of a serial composition and the sum of the
+individual infidelities is at most twice the sum of pairwise products of
+half-diamond distances. No commutation or common eigenbasis is required. -/
+theorem abs_infidelity_sub_sum_le (E : Fin n → KrausFamily k k) (A : KrausFamily k k)
+    (hE : ∀ i, (E i).IsTP) (hA : A.IsTP)
+    (he : A.map = (List.ofFn fun i => (E i).map).prod)
+    {δ : Fin n → ℝ} (hδ : ∀ i, diamondNorm ((E i).map - LinearMap.id) / 2 ≤ δ i)
+    (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
+    |(1 - ‖center A.op ρ‖ ^ 2) - ∑ i, (1 - ‖center (E i).op ρ‖ ^ 2)| ≤
+      (∑ i, δ i) ^ 2 - ∑ i, δ i ^ 2 := by
+  obtain ⟨P, hP, htP, htest⟩ := purified_test hρ ht
+  have hp := nonneg_iff_posSemidef.mp hP.nonneg
+  let X (F : KrausFamily k k) := blockExt F.map k P - P
+  have hX (F) : (X F).IsHermitian :=
+    (posSemidef_blockExt F hp).isHermitian.sub hp.isHermitian
+  have htX (F : KrausFamily k k) (h : F.IsTP) : (X F).trace = 0 := by
+    unfold X
+    rw [trace_sub, ← KrausFamily.map_ampl, KrausFamily.trace_map (h.ampl k), sub_self]
+  have hx (F) : (P * X F).trace.re = ‖center F.op ρ‖ ^ 2 - 1 := by
+    unfold X
+    rw [Matrix.mul_sub, show P * P = P from hP.isIdempotentElem, trace_sub, htP,
+      Complex.sub_re, htest, Complex.one_re]
+  let Z := X A - ∑ i, X (E i)
+  have hZ : Z.IsHermitian := by
+    refine (hX A).sub ?_
+    rw [IsHermitian, conjTranspose_sum]
+    exact sum_congr rfl fun i _ => (hX (E i)).eq
+  have htZ : Z.trace = 0 := by
+    simp only [Z, trace_sub, trace_sum, htX A hA, fun i => htX (E i) (hE i),
+      sum_const_zero, sub_zero]
+  have hz := abs_re_trace_le hZ htZ hP
+  have hz' : (P * Z).trace.re = -((1 - ‖center A.op ρ‖ ^ 2) -
+      ∑ i, (1 - ‖center (E i).op ρ‖ ^ 2)) := by
+    unfold Z
+    rw [Matrix.mul_sub, trace_sub, Complex.sub_re, hx, Matrix.mul_sum, trace_sum,
+      Complex.re_sum]
+    simp only [hx, sum_sub_distrib]
+    ring
+  rw [hz', abs_neg] at hz
+  have hb := diamondNorm_linear_remainder (fun i => (E i).map)
+    (fun i => diamondNorm_map_le_one (hE i)) hδ
+  rw [← he] at hb
+  refine hz.trans (le_trans ?_ hb)
+  refine div_le_div_of_nonneg_right ?_ zero_le_two
+  have htest' := le_diamondNorm (A.map - LinearMap.id - ∑ i, ((E i).map - LinearMap.id))
+    (show rectangularTraceNorm P ≤ 1 by
+      rw [rectangularTraceNorm_eq_re_trace_of_posSemidef hp, htP, Complex.one_re])
+  simp only [blockExt_sub_map, blockExt_sum_map, blockExt_id] at htest'
+  exact htest'
+
+/-- Uniform version. At most `n ε + n(n-1) δ²` entanglement infidelity for
+`n` operations with individual infidelity at most `ε` and half-diamond distance
+at most `δ`. The infidelity hypotheses need only hold at the tested input. -/
+theorem infidelity_prod_le (E : Fin n → KrausFamily k k) (A : KrausFamily k k)
+    (hE : ∀ i, (E i).IsTP) (hA : A.IsTP)
+    (he : A.map = (List.ofFn fun i => (E i).map).prod)
+    {δ ε : ℝ} (hδ : ∀ i, diamondNorm ((E i).map - LinearMap.id) / 2 ≤ δ)
+    (hρ : ρ.PosSemidef) (ht : ρ.trace = 1)
+    (hε : ∀ i, 1 - ‖center (E i).op ρ‖ ^ 2 ≤ ε) :
+    1 - ‖center A.op ρ‖ ^ 2 ≤ n * ε + (n : ℝ) * (n - 1 : ℝ) * δ ^ 2 := by
+  have h := (le_abs_self _).trans
+    (abs_infidelity_sub_sum_le E A hE hA he (δ := fun _ => δ) hδ hρ ht)
+  have hs := sum_le_sum (s := univ) fun i _ => hε i
+  simp only [sum_const, nsmul_eq_mul, card_univ, Fintype.card_fin] at h hs
+  linarith
+
+end Composition
 
 end KrausCenter

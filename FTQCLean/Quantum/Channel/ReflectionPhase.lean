@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.DiamondNorm
+import FTQCLean.Quantum.Channel.KrausCenter
 
 /-!
 # Dephasing between two orthogonal sectors
@@ -193,6 +193,29 @@ theorem Sectors.residual (h : Sectors E) (hz : ‖z‖ ≤ 1) :
   simp
   ring
 
+/-- A dimension-independent bound on the worst-case entanglement infidelity. -/
+theorem Sectors.infidelity_le [Nonempty I] (h : Sectors E) (hz : ‖z‖ ≤ 1)
+    (ρ : Matrix I I ℂ) (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) :
+    1 - ‖KrausCenter.center (op E z) ρ‖ ^ 2 ≤ (1 - z.re) / 2 := by
+  refine (KrausCenter.exists_residual_le_iff (h.complete hz)).mp
+    ⟨scalar z, ?_, (h.residual hz).le⟩ ρ hρ ht
+  rw [scalar_mass hz]
+  linarith [(Complex.re_le_norm z).trans hz]
+
+/-- Equality at every input with equal population on the two sectors. -/
+theorem infidelity_balanced (hz : ‖z‖ ≤ 1) {ρ : Matrix I I ℂ} (ht : ρ.trace = 1)
+    (he : (ρ * E).trace = 1 / 2) :
+    1 - ‖KrausCenter.center (op E z) ρ‖ ^ 2 = (1 - z.re) / 2 := by
+  have hc : (KrausCenter.center (op E z) ρ).ofLp = scalar z := by
+    funext j
+    cases j <;> simp only [KrausCenter.center, WithLp.ofLp_toLp, op, scalar, split, Matrix.mul_add,
+      Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, trace_add, trace_smul, trace_sub,
+      he, ht, smul_eq_mul] <;> ring
+  rw [EuclideanSpace.norm_sq_eq]
+  change 1 - ∑ j, ‖(KrausCenter.center (op E z) ρ).ofLp j‖ ^ 2 = _
+  rw [hc, scalar_mass hz]
+  ring
+
 /-- An off-diagonal rank-one input witnesses equality when both sectors occur. -/
 theorem Sectors.diamond_eq (h : Sectors E) (hz : ‖z‖ ≤ 1) {u v : I → ℂ}
     (hu : u ≠ 0) (hv : v ≠ 0) (heu : E *ᵥ u = u) (hev : E *ᵥ v = 0) :
@@ -316,6 +339,99 @@ theorem accumulation {n : ℕ} (hp : 0 ≤ p) (hp' : p ≤ 1 / 2)
     (sq_nonneg _) (pow_nonneg hx n)
   rw [re_multiplier_pow]
   linarith
+
+private theorem chord_bounds {𝕜 : Type} [RCLike 𝕜] {u : 𝕜} (hu : ‖u‖ ≤ 1) (n : ℕ) :
+    (1 - (n - 1 : ℝ) * (‖u - 1‖ / 2)) * (n * ‖u - 1‖) ≤ ‖u ^ n - 1‖ ∧
+      ‖u ^ n - 1‖ ≤ n * ‖u - 1‖ := by
+  have hsum (m : ℕ) : ‖∑ i ∈ range m, u ^ i‖ ≤ m := by
+    refine (norm_sum_le _ _).trans ?_
+    refine (sum_le_sum (fun i (_ : i ∈ range m) => show ‖u ^ i‖ ≤ 1 by
+      rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hu)).trans_eq ?_
+    simp
+  have hub (m : ℕ) : ‖u ^ m - 1‖ ≤ m * ‖u - 1‖ := by
+    rw [← geom_sum_mul, norm_mul]
+    exact mul_le_mul_of_nonneg_right (hsum _) (norm_nonneg _)
+  refine ⟨?_, hub _⟩
+  have herr (m : ℕ) :
+      ‖(∑ i ∈ range m, u ^ i) - m‖ ≤ m * (m - 1 : ℝ) * (‖u - 1‖ / 2) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [sum_range_succ, Nat.cast_succ, Nat.cast_succ, add_sub_add_comm]
+      refine (norm_add_le _ _).trans ((add_le_add ih (hub m)).trans ?_)
+      linarith
+  have hlow := norm_sub_norm_le (n : 𝕜) (∑ i ∈ range n, u ^ i)
+  rw [norm_sub_rev, RCLike.norm_natCast] at hlow
+  rw [← geom_sum_mul, norm_mul, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (by linarith [herr n]) (norm_nonneg _)
+
+theorem infidelity_split (z : ℂ) :
+    (1 - z.re) / 2 = (1 - ‖z‖ ^ 2) / 4 + (‖z - 1‖ / 2) ^ 2 := by
+  rw [div_pow, Complex.sq_norm (z - 1), Complex.normSq_sub, ← Complex.sq_norm z,
+    Complex.normSq_one,
+    map_one, mul_one]
+  ring
+
+/-- **Finite near-saturation of the general composition bound.** For every
+multiplier in the unit disk, the leading expression `Nε + N(N-1)δ²` has a
+relative error at most `2(N-1)δ` before saturation. This includes arbitrary
+mixtures of rotation and reflection noise. -/
+theorem composition_bounds (hz : ‖z‖ ≤ 1) (n : ℕ) :
+    let δ := ‖z - 1‖ / 2
+    let ε := (1 - z.re) / 2
+    let U := n * ε + (n : ℝ) * (n - 1 : ℝ) * δ ^ 2
+    (1 - 2 * (n - 1 : ℝ) * δ) * U ≤ (1 - (z ^ n).re) / 2 ∧
+      (1 - (z ^ n).re) / 2 ≤ U := by
+  intro δ ε U
+  have hδ : 0 ≤ δ := div_nonneg (norm_nonneg _) zero_le_two
+  let x := ‖z‖ ^ 2
+  have hx : 0 ≤ x := sq_nonneg _
+  have hx' : x ≤ 1 := pow_le_one₀ (norm_nonneg _) hz
+  have ha : 1 - x ≤ 4 * δ := by
+    have hb := norm_sub_norm_le (1 : ℂ) z
+    rw [norm_one, norm_sub_rev] at hb
+    unfold x δ
+    nlinarith [sq_nonneg (1 - ‖z‖)]
+  have hu : U = (n * (1 - x)) / 4 + (n * δ) ^ 2 := by
+    unfold U ε
+    rw [infidelity_split]
+    unfold x δ
+    ring
+  obtain ⟨h₁, h₂⟩ := chord_bounds (u := x) (by rwa [Real.norm_of_nonneg hx]) n
+  have hreal (m : ℕ) : ‖x ^ m - 1‖ = 1 - x ^ m := by
+    rw [norm_sub_rev, Real.norm_of_nonneg (sub_nonneg.mpr (pow_le_one₀ hx hx'))]
+  rw [hreal, norm_sub_rev x, Real.norm_of_nonneg (sub_nonneg.mpr hx')] at h₁ h₂
+  obtain ⟨h₃, h₄⟩ := chord_bounds hz n
+  have ht : ‖z ^ n‖ ^ 2 = x ^ n := by rw [norm_pow, ← pow_mul, Nat.mul_comm, pow_mul]
+  rw [hu, infidelity_split (z ^ n), ht]
+  constructor
+  · by_cases hn : n = 0
+    · simp [hn]
+    have hn' : 0 ≤ (n - 1 : ℝ) := sub_nonneg.mpr (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn)
+    by_cases h : 0 ≤ 1 - 2 * (n - 1 : ℝ) * δ
+    swap
+    · have hu₀ := sub_nonneg.mpr hx'
+      exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) (by positivity)).trans
+        (add_nonneg (div_nonneg (sub_nonneg.mpr (pow_le_one₀ hx hx')) (by norm_num)) (sq_nonneg _))
+    rw [mul_add]
+    refine add_le_add ?_ ?_
+    · have hh : 1 - 2 * (n - 1 : ℝ) * δ ≤ 1 - (n - 1 : ℝ) * ((1 - x) / 2) := by
+        linarith [mul_le_mul_of_nonneg_left ha hn']
+      have hle := (mul_le_mul_of_nonneg_right hh
+        (mul_nonneg (Nat.cast_nonneg n) (sub_nonneg.mpr hx'))).trans h₁
+      linarith
+    · have hf : 0 ≤ 1 - (n - 1 : ℝ) * δ := by linarith
+      have ht' : 1 - 2 * (n - 1 : ℝ) * δ ≤ (1 - (n - 1 : ℝ) * δ) ^ 2 := by
+        linarith [sq_nonneg ((n - 1 : ℝ) * δ)]
+      refine (mul_le_mul_of_nonneg_right ht' (sq_nonneg _)).trans ?_
+      rw [← mul_pow]
+      refine pow_le_pow_left₀ (by positivity) ?_ _
+      unfold δ
+      linarith
+  · refine add_le_add (div_le_div_of_nonneg_right h₂ (by norm_num)) ?_
+    refine pow_le_pow_left₀ (by positivity) ?_ _
+    unfold δ
+    linarith
 
 end
 
