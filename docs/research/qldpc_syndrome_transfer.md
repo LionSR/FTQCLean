@@ -165,6 +165,46 @@ the same counting graph there are now at most $Dn$ candidate fault locations.
 The paired convention remains useful for a small *amplitude*, particularly
 coherent noise.
 
+## When many errors have the same syndrome
+
+The dependence on $D$ and $\Delta+1$ in the target rates is necessary, up to
+constants at fixed $r$, for a **deterministic minimum-weight representative**.
+Consider an $r$ by $w$ register with one $X$-parity check on each row. Thus
+$b=1$ and $\Delta=w-1$. Use the product of row cat states as input and $D$
+independent locations on each column. Each location acts on $r$ qubits. There
+are $N=wD$ locations altogether. All column reflections $P_j=\prod_i Z_{ij}$
+interchange the input and one common orthogonal state, whose syndrome is all ones.
+
+For a reflection $P$, put $E=(I+P)/2$ and $F=I-E$. The Kraus operators
+$z E+F,\sqrt{1-|z|^2}E$ multiply the off-diagonal block $E\rho F$ by $z$.
+The half-diamond distance is exactly $|1-z|/2$ when both sectors occur.
+The probability that all checks fire is
+$$
+ B=\frac{1-\operatorname{Re}\prod_{\ell=1}^N z_\ell}{2}.
+$$
+Every minimum-weight correction of this syndrome has weight $r$, so its chosen
+support has probability at least $B$ and any reported rate must obey $q^r\ge B$.
+
+Take $z=(1-2p)e^{2i\theta}$ at each location. This is a rotation and an independent
+reflection with probability $p$. The squared half-diamond distance is
+$p^2+(1-2p)\sin^2\theta$ and a scalar split has squared residual
+$p+(1-2p)\sin^2\theta$. For $0\le p\le1/2$, $Np\le1/4$ and
+$0\le N\theta\le\pi/2$ with $\theta\ge0$, the finite lower bound is
+$$
+ q^r\ \ge\
+ \frac{1-(1-2p)^N}{2}+(1-2p)^N\sin^2(N\theta)
+ \ \ge\ \frac{Np+(2N\theta/\pi)^2}{2}.
+$$
+Consequently the pure stochastic and pure coherent endpoints require respectively
+$p=O(q^r/[D(\Delta+1)])$ and
+$\theta=O(q^{r/2}/[D(\Delta+1)])$ in this regime. This tests the readout claim,
+which is uniform over codes and inputs. The example has a low-distance code.
+It gives no converse for logical failure or for the running time of a decoder.
+The stabilizer checks, physical supports, exact syndrome probability and the
+inequalities are proved in `SyndromeTransfer.Concentration.ArrayCode`, in
+particular `born`, `necessary` and `mixed_necessary`. The local channel calculation
+is in `ReflectionPhase`.
+
 ## A finite theorem for one-qubit channels
 
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
@@ -341,7 +381,7 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.PropagatedNoise`
+Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.PropagatedNoise FTQCLean.FT.Decoding.ReadoutConcentration`
 from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex

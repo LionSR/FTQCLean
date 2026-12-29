@@ -1273,6 +1273,7 @@ import FTQCLean.Quantum.Channel.GroupTest
 import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
+import FTQCLean.Quantum.Channel.ReflectionPhase
 import FTQCLean.Quantum.Channel.PhaseGap
 import FTQCLean.Quantum.Channel.PhaseLaw
 import FTQCLean.Quantum.Channel.PhaseRenyi
@@ -4227,6 +4228,7 @@ import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.LocalChannelRecovery
 import FTQCLean.FT.Decoding.EncodedRecovery
 import FTQCLean.FT.Decoding.PropagatedNoise
+import FTQCLean.FT.Decoding.ReadoutConcentration
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.FT.Decoding.MultiRound
