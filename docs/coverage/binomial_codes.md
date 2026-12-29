@@ -41,19 +41,19 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 |---|---|---|
 | The channel has the Kraus operators (15) and they are complete (Appendix D) | narrower | The operators (15) are complete: `Fock.sum_lossKraus`, on the truncated space. That they solve the master equation is missing |
 | The master equation (13) has the solution (14) | missing | Needs the differential equation for the semigroup |
-| Without a jump, code (2) changes by (16) | missing | Checked by hand |
-| `U₀` of (17) is unitary and restores the state to first order | missing | Checked by hand |
-| Recovery of code (2) up to `O((κδt)²)`, (18) | missing | `FTQCLean.Quantum.Code.ApproximateQEC` has the general criterion, no bosonic instance |
-| Splitting (19) of `E_ℓ` with remainder `O((κδt)^{L+1/2})` | source | The order holds for `ℓ = 1`. For `ℓ ≥ 2` the first dropped term is of order `L + 1 - ℓ/2`; the final result (25) is not affected. The expansion also drops the factor `e^{ℓκδt/2}` that comes from moving `a^ℓ` to the left |
-| `⟨W_σ\|B_ℓ† B_ℓ\|W_σ'⟩ = β_ℓ δ_σσ'`, (22a) | source | Exact for `ℓ ≥ 1`. For `ℓ = 0`, `B₀† B₀` has degree `2L` in `n`, and the equality holds up to `O((κδt)^{L+1})`: for code (2) the two values differ in second order |
-| Recovery up to `O((κδt)^{L+1})`, (25) | missing | The main statement of the section (400 lines or more) |
+| Without a jump, code (2) changes by (16) | proved | `Fock.Binomial.kitten_noJump_exact`, `Fock.Binomial.kittenOrth` (`BinomialApproxRecovery.lean`) |
+| `U₀` of (17) is unitary and restores the state to first order | proved | `Fock.Binomial.kittenNoJumpUnitary_unitary`, `Fock.Binomial.kittenNoJumpUnitary_mulVec_noJump`, `Fock.Binomial.kitten_noJump_exact_unitary_recovery` (`BinomialApproxRecovery.lean`, restoring the no-jump state to all orders in `x`) |
+| Recovery of code (2) up to `O((κδt)²)`, (18) | proved | `Fock.Binomial.exists_lossRecovery_exp` at `N = S = L = 1` (`BinomialApproxRecovery.lean`, with explicit CPTP recovery `Fock.SpacedCode.lossRecovery`) |
+| Splitting (19) of `E_ℓ` with remainder `O((κδt)^{L+1/2})` | source | The order holds for `ℓ = 1`. For `ℓ ≥ 2` the first dropped term is of order `L + 1 - ℓ/2`; the final result (25) is not affected (`Fock.Binomial.exists_lossRecovery_exp`). The expansion also drops the factor `e^{ℓκδt/2}` that comes from moving `a^ℓ` to the left (`Fock.lossKraus_eq`) |
+| `⟨W_σ\|B_ℓ† B_ℓ\|W_σ'⟩ = β_ℓ δ_σσ'`, (22a) | source | Exact when `ℓ + 2k ≤ L` (`Fock.SpacedCode.eq22a_poly_exact`). For `ℓ = 0`, `B₀† B₀` has degree `2L` in `n`: for code (2) the two values are `1 - 2x + 2x²` and `1 - 2x + x²` (`Fock.Binomial.kitten_B0_word_zero`, `Fock.Binomial.kitten_B0_word_one`, `Fock.Binomial.kitten_eq22a_ne_at_zero`). The exact weights agree up to `O((κδt)^{L+1})` (`Fock.SpacedCode.abs_lossWeight_sub_le`) |
+| Recovery up to `O((κδt)^{L+1})`, (25) | proved | `Fock.SpacedCode.entFidelity_lossRecovery_ge`, `Fock.SpacedCode.exists_lossRecovery_exp`, `Fock.Binomial.exists_lossRecovery_exp`, and qudit extension `Fock.BinomialQudit.exists_lossRecovery_exp` (`BinomialApproxRecovery.lean`, explicit CPTP recovery with non-asymptotic infidelity bound `≤ x^(L+1) (2^L + 1/2) (M / (L+1)!)` for all `x ≥ 0`) |
 
 ## Section IV: performance
 
 | Assertion | Status | Lean, or what is missing |
 |---|---|---|
 | `n̄ = (L + 1)²/2` for `S = N = L` | proved | `Fock.Binomial.mean_photon` |
-| `P_{L+1}/δt ~ κ (κδt)^L L^{L+1}`, (26) | source | The factor `⟨(a†)^{L+1} a^{L+1}⟩/(L+1)!` also grows by an exponential in `L`: it is `2.30 L^{L+1}` for `L = 2` and `102 L^{L+1}` for `L = 10` |
+| `P_{L+1}/δt ~ κ (κδt)^L L^{L+1}`, (26) | source | The factor `⟨(a†)^{L+1} a^{L+1}⟩/(L+1)!` also grows by an exponential in `L`: proved in `Fock.Binomial.lossTailCoeff_two` (`= (147/64) · 2³ ≈ 2.30 · 2³` at `L = 2`) and `Fock.Binomial.lossTailCoeff_ge_exp` (`≥ ((e/2)^(L+1) / (2e(L+1))) · L^(L+1)` for every `L ≥ 1`) |
 | For fixed `δt` a finite `L` is optimal | missing | Follows from the growth of the factor above |
 | `L = 1` beats the naive code for `δt ≲ 0.4/κ`, larger codes win below `0.2/κ` (Fig. 2) | missing | Recomputed numerically: the curves cross between `0.35` and `0.4` and between `0.15` and `0.2` |
 
@@ -69,9 +69,9 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 | The permutation-invariant codes (33) tend to the binomial codes, (34) | missing | A limit `M → ∞` |
 | The GKP code corrects shifts `\|u\|, \|v\| ≤ √π/2` | source | The inequality has to be strict: the shifts by `±√π/2` differ by a logical operator. The strict statement is `GKP.sub_mem_of_distGE` with `GKP.squareCode_distGE` |
 | Commutators and group commutator in Appendix G (two-mode control) | source | The group commutator gives `e^{-[A,B]δt²}`; two commutators with `σ` have slips of sign and of a factor 2; the dephasing phase misses an `i` |
-| The `√17` code is orthogonal and has mean 1.56; it corrects `{1, a}` | missing | Checked by hand (100 lines) |
-| The matrix element `⟨W\|E₀† E₁\|W'⟩` of the `√17` code | source | The sign: the value is `+2 (κδt)^{3/2} √(5 - √17)`, since `E₀` contributes `-κδt n/2` |
-| Coefficient of `v \|E¹_↓⟩` in the state after a jump | source | It is `1 + \|u\|² γ₁ κδt`, with a plus sign |
+| The `√17` code is orthogonal and has mean 1.56; it corrects `{1, a}` | proved | `Fock.Sqrt17.word_orthonormal`, `Fock.Sqrt17.mean_photon`, `Fock.Sqrt17.mean_photon_bounds`, `Fock.Sqrt17.corrects_one_loss` (`Sqrt17Code.lean`) |
+| The matrix element `⟨W\|E₀† E₁\|W'⟩` of the `√17` code | source | Corrected and proved (`Sqrt17Code.lean`): `Fock.Sqrt17.star_word0_lossKraus_dotProduct_word1` gives `√(1 - e^(-x)) · (2/3) √(5 - √17) · (1 - e^(-3x))` with leading term `+2 (κδt)^{3/2} √(5 - √17)` (`Fock.Sqrt17.leading_E0_E1_overlap`), positive for `x > 0` |
+| Coefficient of `v \|E¹_↓⟩` in the state after a jump | source | Corrected and proved (`Sqrt17Code.lean`): `1 + \|u\|² γ₁ κδt` with a plus sign (`Fock.Sqrt17.gamma1_eq`, `Fock.Sqrt17.jumpErr_dotProduct_lossKraus`, `Fock.Sqrt17.jump_state_firstOrder_coeffs`) |
 | The `√21` code has mean 1.79 and second-order rate 2.33, against 3 and 5.25 for the binomial code with `N = 1`, `S = 2` | missing | Checked by hand (100 lines) |
 
 ## Sections VI, VII and Appendices A to F

@@ -246,6 +246,7 @@ import FTQCLean.Codes.Bosonic.GKPLattice
 import FTQCLean.Codes.Bosonic.Fock
 import FTQCLean.Codes.Bosonic.PhotonLossChannel
 import FTQCLean.Codes.Bosonic.Binomial
+import FTQCLean.Codes.Bosonic.BinomialApproxRecovery
 import FTQCLean.Codes.Bosonic.BinomialDephasing
 import FTQCLean.Codes.Bosonic.BinomialGain
 import FTQCLean.Codes.Bosonic.BinomialExamples
@@ -272,6 +273,7 @@ import FTQCLean.Codes.Bosonic.GKPTensor
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
 import FTQCLean.Codes.Bosonic.SpacedRotation
+import FTQCLean.Codes.Bosonic.Sqrt17Code
 import FTQCLean.Codes.Bosonic.Displacement
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4

@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 47 of the 279 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 46 of the 279 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -109,10 +109,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [be21_errata](paper-gaps/be21_errata.tex)
 
 *scope-restriction.* Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}
-
-## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
-
-*local-correction.* Local corrections to the paper on binomial codes
 
 ## [bk05_thresholds_assembly](paper-gaps/bk05_thresholds_assembly.tex)
 

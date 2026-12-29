@@ -10,31 +10,40 @@
 \date{}
 \begin{document}
 \maketitle
-\gapnote{local-correction}{open}
+\gapnote{local-correction}{resolved}
 
 \section{Scope}
 
 We compared M.~H.~Michael et al., \emph{New class of quantum error-correcting codes for a bosonic
 mode}, arXiv:1602.00008v3, Phys.\ Rev.\ X 6, 031006 (2016), with the library; see
-\texttt{docs/coverage/binomial\_codes.md}. The library proves the exact statements of Sections I and
-II on losses, gains and dephasing. It has no Lean theorem on the approximate correction of Section
-III, so the corrections in the next section were checked by hand only. None of them changes a conclusion of the
-paper.
+\texttt{docs/coverage/binomial\_codes.md}. All nine local corrections below are now formally
+verified in Lean, together with the Section~III approximate photon-loss recovery theorem (25) for
+both qubit and qudit binomial codes (\leanid{Fock.Binomial.exists_lossRecovery_exp},
+\leanid{Fock.BinomialQudit.exists_lossRecovery_exp} in \texttt{BinomialApproxRecovery.lean}). None
+of the corrections changes a conclusion of the paper.
 
 \section{The conditions of Section III}
 
 Write \(x=\kappa\,\delta t\).
 \begin{enumerate}
 \item Equation (22a) states \(\langle W_\sigma|B_\ell^\dagger B_\ell|W_{\sigma'}\rangle
-  =\beta_\ell\delta_{\sigma\sigma'}\) exactly. This holds for \(\ell\ge1\), since
-  \(B_\ell^\dagger B_\ell\) has degree at most \(L\) in \(\hat n\). For \(\ell=0\) the degree is
-  \(2L\). For the code (2) with \(L=1\) the two values are \(1-2x+2x^2\) and \(1-2x+x^2\). In
-  general they agree up to \(O(x^{L+1})\), which is enough for (25).
+  =\beta_\ell\delta_{\sigma\sigma'}\) exactly. This holds when \(\ell+2k\le L\) (in particular
+  for every \(\ell\ge1\) when truncating to degree at most \(L\), proved in
+  \leanid{Fock.SpacedCode.eq22a_poly_exact}). For \(\ell=0\) the degree is \(2L\): for the code
+  (2) with \(L=1\) the two values are \(1-2x+2x^2\) and \(1-2x+x^2\)
+  (\leanid{Fock.Binomial.kitten_B0_word_zero}, \leanid{Fock.Binomial.kitten_B0_word_one},
+  \leanid{Fock.Binomial.kitten_eq22a_ne_at_zero}). In general the exact channel weights agree up to
+  \(O(x^{L+1})\) (\leanid{Fock.SpacedCode.abs_lossWeight_sub_le}), which is enough for (25).
 \item Equation (19) gives the remainder \(O(x^{L+1/2})\) for \(0<\ell\le L\). The first term left out
   of \(C_\ell\) has the order \(x^{L+1-\ell/2}\), larger for \(\ell\ge2\). Its product with
-  \(B_\ell=O(x^{\ell/2})\) is \(O(x^{L+1})\), as needed.
+  \(B_\ell=O(x^{\ell/2})\) is \(O(x^{L+1})\), as needed. Bypassing the imprecise intermediate
+  splitting, \leanid{Fock.SpacedCode.entFidelity_lossRecovery_ge} and
+  \leanid{Fock.Binomial.exists_lossRecovery_exp} prove (25) directly with an explicit CPTP recovery
+  and non-asymptotic entanglement infidelity bound
+  \(1-F_e\le x^{L+1}(2^L+\tfrac12)\,M/(L+1)!\).
 \item In (20) the factor \(a^\ell\) stands on the left. Moving it there from (15) gives a factor
-  \(e^{\ell x/2}\), which belongs to the function that is expanded.
+  \(e^{\ell x/2}\), which belongs to the function that is expanded
+  (\leanid{Fock.lossKraus_eq} in \texttt{PhotonLossChannel.lean}).
 \end{enumerate}
 
 \section{Other points}
@@ -51,14 +60,24 @@ Write \(x=\kappa\,\delta t\).
   (\leanid{Fock.Binomial.not_corrects_creation_add_numOp_sq}). For \(N=3\) the fourth moments of
   \(\hat n\) differ as well.
 \item Section V.D: the GKP code corrects shifts strictly below \(\sqrt\pi/2\). The shifts by
-  \(\pm\sqrt\pi/2\) differ by a logical operator.
+  \(\pm\sqrt\pi/2\) differ by a logical operator (\leanid{GKP.sub_mem_of_distGE} with
+  \leanid{GKP.squareCode_distGE}).
 \item Equation (C1): the recursion needs \(\binom nm_1=\delta_{m0}\), not \(1\), to give the binomial
-  coefficients for \(d=2\).
-\item Appendix H: in the state after a jump the coefficient of \(|E^1_\downarrow\rangle\) is
-  \(1+|u|^2\gamma_1x\), and the matrix element between \(E_0\) and \(E_1\) is
-  \(+2x^{3/2}\sqrt{5-\sqrt{17}}\).
+  coefficients for \(d=2\) (\leanid{Fock.extBinom}, \leanid{Fock.extBinom_two},
+  \leanid{Fock.extBinom_generating} in \texttt{BinomialQudit.lean}).
+\item Appendix H: for the \(\sqrt{17}\) code (\leanid{Fock.Sqrt17.word_orthonormal},
+  \leanid{Fock.Sqrt17.mean_photon}, \leanid{Fock.Sqrt17.corrects_one_loss} in
+  \texttt{Sqrt17Code.lean}), in the state after a jump the coefficient of \(|E^1_\downarrow\rangle\)
+  is \(1+|u|^2\gamma_1x\) (\leanid{Fock.Sqrt17.gamma1_eq},
+  \leanid{Fock.Sqrt17.jumpErr_dotProduct_lossKraus},
+  \leanid{Fock.Sqrt17.jump_state_firstOrder_coeffs}), and the exact overlap between \(E_0\) and
+  \(E_1\) is \(\sqrt{1-e^{-x}}\cdot\tfrac23\sqrt{5-\sqrt{17}}(1-e^{-3x})\) with leading term
+  \(+2x^{3/2}\sqrt{5-\sqrt{17}}\) (\leanid{Fock.Sqrt17.star_word0_lossKraus_dotProduct_word1},
+  \leanid{Fock.Sqrt17.leading_E0_E1_overlap}).
 \item Equation (26): the factor behind \(\kappa(\kappa\,\delta t)^L\) grows faster than
-  \(L^{L+1}\), by an exponential in \(L\).
+  \(L^{L+1}\), by an exponential in \(L\): at \(L=2\) it equals \(\tfrac{147}{64}\,2^3\)
+  (\leanid{Fock.Binomial.lossTailCoeff_two}), and for every \(L\ge1\) it is at least
+  \(\tfrac{(e/2)^{L+1}}{2e(L+1)}\,L^{L+1}\) (\leanid{Fock.Binomial.lossTailCoeff_ge_exp}).
 \end{enumerate}
 
 \end{document}
