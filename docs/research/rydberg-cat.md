@@ -206,6 +206,17 @@ The common final index permits memory in the bath. Support in the physical
 response space and the norm bounds must still be justified for the noise
 in question.
 
+[`AmplitudeMasks.dilation`](../../FTQCLean/FT/Noise/AmplitudeChoice.lean)
+gives a sufficient condition on a finite dilation. Include each elementary
+location once in a fixed order. In the interaction frame let $U_i$ be
+its joint unitary perturbation, with $\|U_i-I\|_{2\to 2}\le\eta$.
+Use a normalized input and an isometric final decomposition into records.
+In an exact restriction, each specified fault inserts $U_i-I$, each
+specified healthy location inserts the identity, and all unrestricted
+locations retain $U_i$. Noncommuting products and a shared bath are
+allowed. This proves the norm condition independently of the support
+argument, which must use the same expansion.
+
 Take a common graph of both sectors with degree at most $D=2\Delta$.
 Let $k$ bound the number of elementary locations at any one gadget
 on **one** side. For $0<u<1,\ b>0,\ 0\le z<1$, if
