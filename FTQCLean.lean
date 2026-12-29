@@ -1142,6 +1142,9 @@ import FTQCLean.Machine.RydbergPreparation
 import FTQCLean.Machine.Schedule
 import FTQCLean.Machine.Transport.Grid
 import FTQCLean.Machine.Transport.Squares
+import FTQCLean.Machine.Transport.Cells
+import FTQCLean.Machine.Transport.Merging
+import FTQCLean.Machine.Transport.PartitionBound
 import FTQCLean.Machine.Transport.Tradeoff
 import FTQCLean.Machine.Transport.Operations
 import FTQCLean.Machine.Transport.Capacity
