@@ -37,25 +37,27 @@ variable {J K Q V E : Type} {s T nx nz : ℕ} {η : ℝ}
 set_option synthInstance.maxSize 2048
 
 local notation "A" => Register J K Q V s
-local notation "B" => Stock Q (Tips J K V) s
-local notation "R" => Array Q (Tips J K V) s
+variable {σ : Supply Q (Tips J K V) s}
+
+local notation "B" => σ.Atom
+local notation "R" => A ⊕ B
 local notation "I" => Tag J K Q V s
 local notation "X" => Reading (W (Tips J K V) s) B
 
-def reports (y : Fin T → Reading (W (Tips J K V) s) (Stock Q (Tips J K V) s)) :=
+def reports {Z : Type} (y : Fin T → Reading (W (Tips J K V) s) Z) :=
   read fun t => (y t).1
 
 /-- For each coherent control, a span of possible system operations.
 Any independent selection from the spans' generating sets must still
 be certified as a complete program. -/
-structure Drives (L : Program D τ cx cz) (E : Type) [Fintype E] [DecidableEq E] where
+structure Drives (L : Program D τ cx cz σ) (E : Type) [Fintype E] [DecidableEq E] where
   pre : ∀ t, Drive (L.stage t) E
   post : Raw J K V s → Drive L.back E
   certified : ∀ y (M : Fin (s + 3) → List (Quantum.Op R)) N,
     (∀ t, (pre t).Writes (M t)) → (post y).Writes N →
-    ∃ P : Program D τ cx cz, P.stage = M ∧ P.back = N
+    ∃ P : Program D τ cx cz σ, P.stage = M ∧ P.back = N
 
-def Drives.fixed (L : Program D τ cx cz) (E : Type) [Fintype E] [DecidableEq E] :
+def Drives.fixed (L : Program D τ cx cz σ) (E : Type) [Fintype E] [DecidableEq E] :
     Drives L E where
   pre t := Drive.fixed E (L.unitary t)
   post _ := Drive.fixed E L.returned
@@ -64,15 +66,15 @@ def Drives.fixed (L : Program D τ cx cz) (E : Type) [Fintype E] [DecidableEq E]
 
 /-- The residual return interactions may depend on the actual
 detector record, with a common envelope for their strengths. -/
-structure Device (L : Program D τ cx cz) (v₀ : V) (E : Type) [Fintype E] [DecidableEq E] where
-  pre : ∀ t, Noise (L.stage t) (cell D v₀ t) E
-  post : Raw J K V s → Noise L.back (cell D v₀ (Fin.last (s + 2))) E
+structure Device (L : Program D τ cx cz σ) (v₀ : V) (E : Type) [Fintype E] [DecidableEq E] where
+  pre : ∀ t, Noise (L.stage t) (cell σ D v₀ t) E
+  post : Raw J K V s → Noise L.back (cell σ D v₀ (Fin.last (s + 2))) E
   same : ∀ y, (post y).w = (post 0).w
   drive : Drives L E := Drives.fixed L E
 
 namespace Device
 
-variable {L : Program D τ cx cz} {v₀ : V} (P : Device L v₀ E)
+variable {L : Program D τ cx cz σ} {v₀ : V} (P : Device L v₀ E)
 
 def rates : L.Slot → ℝ
   | (.inl ⟨t,u⟩, i) => (P.pre t).w u i
@@ -92,7 +94,7 @@ def after (a : L.Slot → Mode) (y : Raw J K V s) :=
   (P.post y).applyTo (P.drive.post y).op fun x => a (.inr x.1, x.2)
 
 def row (a : L.Slot → Mode) (x : X) : Joint Q E :=
-  Rail.finish (P.before a) (P.after a) x
+  Rail.finish (P.before a) (P.after a) σ.fresh x
 
 theorem probability (a : L.Slot → Mode) (v : (Q → F2) × E → ℂ) :
     MassBound (a = fun _ => .actual) (mass fun x => P.row a x *ᵥ v) (star v ⬝ᵥ v) := by
@@ -103,7 +105,7 @@ theorem probability (a : L.Slot → Mode) (v : (Q → F2) × E → ℂ) :
     rintro rfl
     exact ((P.pre t).applyTo_gram _ (P.drive.pre t).unitary _).2 rfl
   simp only [row, Rail.finish, ← mulVec_mulVec]
-  refine (resolve_bound _ _ hu.1 hu.2
+  refine (resolve_bound _ _ _ hu.1 hu.2
     (fun y => ((P.post y).applyTo_gram _ (P.drive.post y).unitary _).1) ?_ _).trans
     (Bath.prepare_bound (1 : Joint (W (Tips J K V) s) E) (by simp) (by simp) v)
   rintro y rfl
@@ -158,10 +160,10 @@ theorem varying : Grouped.Varying P.row P.rates := by
     rfl
 
 /-- Algebraic insertion of the ideal return controls. -/
-def extended (M : Program D τ cx cz) (H : Fin (s + 3) → Joint R E) (t : Fin (s + 3)) :=
+def extended (M : Program D τ cx cz σ) (H : Fin (s + 3) → Joint R E) (t : Fin (s + 3)) :=
   (total (ending s M.back t) ⊗ₖ 1) * H t
 
-theorem extend_eq (M : Program D τ cx cz) (H : Fin (s + 3) → Joint R E) :
+theorem extend_eq (M : Program D τ cx cz σ) (H : Fin (s + 3) → Joint R E) :
     (total M.back ⊗ₖ 1) * evolve H = evolve (extended M H) := by
   rw [Spectators.evolve_last, Spectators.evolve_last (extended M H)]
   simp only [extended, ending, Fin.snoc_castSucc, Fin.snoc_last, total, List.reverse_nil,
@@ -173,23 +175,23 @@ terms need no size bound. -/
 theorem component (hτ : ∀ i, τ i ≠ i)
     (F : Finset (Site J K Q V (s + 1) T)) (y : Fin T → X) (t : Fin T)
     (H : Fin (s + 3) → Joint R E) (N : Joint R E)
-    (hpre : ∀ r, H r ∈ (P.drive.pre r).realizes (regionAt D ((reports y).round F t) r))
+    (hpre : ∀ r, H r ∈ (P.drive.pre r).realizes (regionAt σ D ((reports y).round F t) r))
     (hpost : N ∈ (P.drive.post (y t).1).realizes
-      (regionAt D ((reports y).round F t) (Fin.last (s + 2)))) (i j : E) :
+      (regionAt σ D ((reports y).round F t) (Fin.last (s + 2)))) (i j : E) :
     ((reports y).round F t).allows D.p D.a D.b
-      (envBlock (Rail.finish (evolve H) (fun _ => N) (y t)) i j) := by
+      (envBlock (Rail.finish (evolve H) (fun _ => N) σ.fresh (y t)) i j) := by
   let c := (reports y).round F t
   choose G hG hg using hpre
   obtain ⟨B', hB, hb⟩ := hpost
   obtain ⟨M, rfl, rfl⟩ := P.drive.certified _ _ _ hG hB
-  refine accepted (evolve H) N (hb (M.after c)) M.returned M.commutes
+  refine accepted (evolve H) N σ.fresh (hb (M.after c)) M.returned M.commutes
     (damaged_subset D _ _ _) _ ?_ i j
   intro w i j
   rw [extend_eq]
   let K := Submodule.comap ((envBlockLM i j).comp (shot (y t).1))
     (Submodule.span ℂ {M | c.Term D.p D.a D.b M})
-  change Timeline.tailBlock (evolve (extended M H)) 1 w ∈ K
-  refine trajectories (held D c) (marked D (charges c) c.ok)
+  change Timeline.tailBlock (evolve (extended M H)) σ.fresh w ∈ K
+  refine trajectories (held σ D c) (marked D (charges c) c.ok)
     (fun r => M.stage r ++ ending s M.back r) (fun r => zeroOp (gates D τ cx cz r))
     (extended M H) (fun r => (M.before hτ c r).append (M.last c r)) M.ideal
     (fun r => outgoing_support (hg r (M.before hτ c r)) (M.last c r)) K ?_ (fun _ _ => rfl) w
@@ -206,18 +208,18 @@ theorem allowed (hτ : ∀ i, τ i ≠ i)
     ((reports y).round F t).allows D.p D.a D.b (envBlock (P.row a (y t)) i j) := by
   let c := (reports y).round F t
   let K := Submodule.comap (envBlockLM i j) (Submodule.span ℂ {M | c.Term D.p D.a D.b M})
-  change P.after a (y t).1 ∈ K.comap (afterLM (P.before a) (y t))
+  change P.after a (y t).1 ∈ K.comap (afterLM (P.before a) σ.fresh (y t))
   refine (Submodule.span_le.mpr ?_) ((P.post (y t).1).applyTo_span (P.drive.post (y t).1)
-    (S := regionAt D c (Fin.last (s + 2))) (a := fun x => a (.inr x.1, x.2))
-    (fun u l hl => cell_subset D v₀ (reports y) (h _ _ hl) _))
+    (S := regionAt σ D c (Fin.last (s + 2))) (a := fun x => a (.inr x.1, x.2))
+    (fun u l hl => cell_subset σ D v₀ (reports y) (h _ _ hl) _))
   intro N hN
-  change P.before a ∈ K.comap (beforeLM (y t) N)
+  change P.before a ∈ K.comap (beforeLM σ.fresh (y t) N)
   refine Spectators.evolve_span (P.stage a)
-    (fun r => (P.drive.pre r).realizes (regionAt D c r)) ?_
+    (fun r => (P.drive.pre r).realizes (regionAt σ D c r)) ?_
     (fun H hH => P.component hτ F y t H N hH hN i j)
   intro r
   exact (P.pre r).applyTo_span _ (a := fun x => a (.inl ⟨r, x.1⟩, x.2))
-    (fun u l hl => cell_subset D v₀ (reports y) (h _ _ hl) _)
+    (fun u l hl => cell_subset σ D v₀ (reports y) (h _ _ hl) _)
 
 /-- Total norm allowance at each decoder tag over the whole round. -/
 def Budget (η : ℝ) : Prop := ∀ i : I, ∑ d : L.Tick, P.rates (d, i) ≤ η
@@ -268,7 +270,7 @@ theorem valid (hτ : ∀ i, τ i ≠ i)
 
 section Memory
 
-variable {schedule : Fin T → Program D τ cx cz}
+variable {schedule : Fin T → Program D τ cx cz σ}
   (P : ∀ t, Device (schedule t) v₀ E) (ξ : E → ℂ)
   (hξ : star ξ ⬝ᵥ ξ = 1) (hτ : ∀ i, τ i ≠ i)
   (hη : 0 ≤ η) (hw : ∀ t, (P t).Budget η)

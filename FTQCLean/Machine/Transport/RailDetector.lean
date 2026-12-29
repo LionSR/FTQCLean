@@ -138,13 +138,15 @@ abbrev Reading (U B : Type) := (U → F2) × (B → F2) × (U → F2)
 
 variable (F : Joint ((Q ⊕ U) ⊕ B) E) (R : (U → F2) → Joint ((Q ⊕ U) ⊕ B) E)
 
+variable (fresh : B → F2)
+
 def resolve (x : Reading U B) : Matrix ((Q → F2) × E) ((Q ⊕ U → F2) × E) ℂ :=
-  (select Q x.2.2 ⊗ₖ 1) * tailBlock (R x.1 * (detector Q B x.1 ⊗ₖ 1) * F) 1 x.2.1
+  (select Q x.2.2 ⊗ₖ 1) * tailBlock (R x.1 * (detector Q B x.1 ⊗ₖ 1) * F) fresh x.2.1
 
 theorem resolve_bound {p : Prop} (hf : Fᴴ * F ≤ 1) (hf' : p → Fᴴ * F = 1)
     (hr : ∀ y, (R y)ᴴ * R y ≤ 1) (hr' : ∀ y, p → (R y)ᴴ * R y = 1)
     (v : (Q ⊕ U → F2) × E → ℂ) :
-    MassBound p (mass fun x => resolve F R x *ᵥ v) (star v ⬝ᵥ v) := by
+    MassBound p (mass fun x => resolve F R fresh x *ᵥ v) (star v ⬝ᵥ v) := by
   rw [mass, Fintype.sum_prod_type]
   simp only [Fintype.sum_prod_type, resolve, tailBlock, ← mulVec_mulVec]
   have hs := @select_mass
@@ -158,12 +160,12 @@ theorem resolve_bound {p : Prop} (hf : Fᴴ * F ≤ 1) (hf' : p → Fᴴ * F = 1
     Matrix.one_mul, one_kronecker_one, one_mulVec]
 
 def finish (x : Reading U B) : Joint Q E :=
-  resolve F R x * Cat.Bath.prepare Q 1
+  resolve F R fresh x * Cat.Bath.prepare Q 1
 
 /-- Insert a virtual resolution at the end of the ideal return.
 No extra measurement occurs in the device. -/
 theorem resolve_split (x : Reading U B) :
-    finish F R x = ∑ w, returning (tailBlock F 1 w) (tailBlock (R x.1) w x.2.1)
+    finish F R fresh x = ∑ w, returning (tailBlock F fresh w) (tailBlock (R x.1) w x.2.1)
       (x.1, x.2.2) := by
   rw [finish, resolve, tailBlock_mul]
   simp only [detector, tailBlock_lift, Matrix.mul_sum, Matrix.sum_mul]
@@ -178,8 +180,8 @@ theorem resolve_split (x : Reading U B) :
 support calculation. The returned perturbation is on the full register. -/
 theorem extract (G : Quantum.Op ((Q ⊕ U) ⊕ B)) (hg : Gᴴ * G = 1)
     (hc : ∀ y, Commute G (detector Q B y)) (x : Reading U B) :
-    finish F R x =
-      finish ((G ⊗ₖ 1) * F) (fun y => R y * (Gᴴ ⊗ₖ 1)) x := by
+    finish F R fresh x =
+      finish ((G ⊗ₖ 1) * F) (fun y => R y * (Gᴴ ⊗ₖ 1)) fresh x := by
   have he : Gᴴ * detector Q B x.1 * G = detector Q B x.1 := by
     rw [Matrix.mul_assoc, ← (hc x.1).eq, ← Matrix.mul_assoc, hg, Matrix.one_mul]
   have hh : R x.1 * (Gᴴ ⊗ₖ 1) * (detector Q B x.1 ⊗ₖ 1) * ((G ⊗ₖ 1) * F) =
@@ -191,13 +193,13 @@ theorem extract (G : Quantum.Op ((Q ⊕ U) ⊕ B)) (hg : Gᴴ * G = 1)
 
 def beforeLM (x : Reading U B) (N : Joint ((Q ⊕ U) ⊕ B) E) :
     Joint ((Q ⊕ U) ⊕ B) E →ₗ[ℂ] Joint Q E where
-  toFun H := finish H (fun _ => N) x
+  toFun H := finish H (fun _ => N) fresh x
   map_add' H G := by simp only [finish, resolve, tailBlock, Matrix.mul_add, Matrix.add_mul]
   map_smul' r H := by
     simp only [finish, resolve, tailBlock, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
 
 def afterLM (x : Reading U B) : Joint ((Q ⊕ U) ⊕ B) E →ₗ[ℂ] Joint Q E where
-  toFun N := finish F (fun _ => N) x
+  toFun N := finish F (fun _ => N) fresh x
   map_add' H G := by simp only [finish, resolve, tailBlock, Matrix.mul_add, Matrix.add_mul]
   map_smul' r H := by
     simp only [finish, resolve, tailBlock, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
@@ -245,14 +247,14 @@ variable {J K V : Type} [Fintype J] [Fintype K] [Fintype V]
 
 /-- The support test for the last interval with an intervening
 measurement. `x.1` is the only word that matters to the decoder. -/
-theorem accepted (F R : Joint ((Q ⊕ U) ⊕ B) E)
+theorem accepted (F R : Joint ((Q ⊕ U) ⊕ B) E) (fresh : B → F2)
     (hr : FollowedBy (S.disjSum T) M R) (hu : Clean M)
     (hd : ∀ y, Commute (total M) (detector Q B y))
     (hs : S ⊆ (damaged c.ok).disjSum univ)
     (x : Reading U B) (h : ∀ w i j, c.allows p a b
-      (envBlock (shot x.1 (tailBlock ((total M ⊗ₖ 1) * F) 1 w)) i j)) (i j : E) :
-    c.allows p a b (envBlock (finish F (fun _ => R) x) i j) := by
-  rw [extract _ _ _ hu.gram hd, resolve_split]
+      (envBlock (shot x.1 (tailBlock ((total M ⊗ₖ 1) * F) fresh w)) i j)) (i j : E) :
+    c.allows p a b (envBlock (finish F (fun _ => R) fresh x) i j) := by
+  rw [extract _ _ _ _ hu.gram hd, resolve_split]
   change PersistentEnv.envBlockLM i j _ ∈ Submodule.span ℂ _
   rw [map_sum]
   refine Submodule.sum_mem _ fun w _ => returning_allowed x.1 x.2.2 (h w) ?_ _ _

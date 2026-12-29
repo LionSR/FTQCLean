@@ -297,11 +297,11 @@ variable {E} [Fintype B] [DecidableEq B]
 
 /-- An ideal implementation must restore the secondary word. Only
 the input, not the output, has to be fresh in a noisy run. -/
-def Carries (G : Quantum.Op A) (L : List (Quantum.Op (A ⊕ B))) : Prop :=
-  total L * (select A (1 : B → F2))ᴴ = (select A (1 : B → F2))ᴴ * G
+def Carries (G : Quantum.Op A) (L : List (Quantum.Op (A ⊕ B))) (w : B → F2 := 1) : Prop :=
+  total L * (select A w)ᴴ = (select A w)ᴴ * G
 
 theorem Carries.append {G H : Quantum.Op A} {L M : List (Quantum.Op (A ⊕ B))}
-    (h : Carries G L) (g : Carries H M) : Carries (H * G) (L ++ M) := by
+    {w : B → F2} (h : Carries G L w) (g : Carries H M w) : Carries (H * G) (L ++ M) w := by
   rw [Carries, total_append, Matrix.mul_assoc, h, ← Matrix.mul_assoc, g, Matrix.mul_assoc]
 
 variable {L : List (Quantum.Op (A ⊕ B))} {cell : I → Finset (A ⊕ B)}

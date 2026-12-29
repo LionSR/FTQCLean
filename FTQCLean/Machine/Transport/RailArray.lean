@@ -114,8 +114,10 @@ def program (f : Fin (s + 3) → ℕ → Field A B) (g : ℕ → Field A B) : Pr
   unitary t := Code.clean _ _ (L.valid t)
   returned := Code.clean _ _ (Code.valid_inbound _ _ _ _)
   ideal t := L.carries t _ _
-  stable t _ _ hc he := Code.preserves _ _ (L.stable t hc he)
-  localBack _ _ he := Code.preserves _ _ (Code.stable_inbound _ _ _ _ he)
+  stable t _ _ hc he := Code.preserves _ _
+    (L.stable t hc (fun i => he i _ rfl))
+  localBack _ _ he := Code.preserves _ _
+    (Code.stable_inbound _ _ _ _ (fun i => he i _ rfl))
   commutes := Code.commutes_detector _ _ _ _ _
 
 def piece (t : Fin (s + 3)) := (L.build t).execute (L.source t)

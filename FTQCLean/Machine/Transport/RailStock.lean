@@ -49,12 +49,14 @@ theorem Compatible.matching {e : Fin n → A ↪ B} {S : Fin n → Finset A}
     exact mem_biUnion.mpr ⟨t,mem_univ _,mem_map_of_mem (e t) hi⟩
 
 /-- Only partners outside the charged reserve require freshness. -/
-def Available (T : Finset B) (x : B → F2) : Prop := ∀ j, j ∉ T → x j = 1
+def Available (T : Finset B) (x fresh : B → F2) : Prop := ∀ j, j ∉ T → x j = fresh j
 
-private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Available T x) :
+variable {fresh : B → F2}
+
+private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Available T x fresh) :
     ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
-      (select A x)ᴴ = H * (select A (1 : B → F2))ᴴ := by
-  let v : A ⊕ B → F2 := Sum.elim 0 (x + 1)
+      (select A x)ᴴ = H * (select A fresh)ᴴ := by
+  let v : A ⊕ B → F2 := Sum.elim 0 (x + fresh)
   let P : Pauli (A ⊕ B) := Pauli.ofX v
   refine ⟨(Pauli.toMatrix P)ᴴ, ?_, ?_⟩
   · refine ((Pauli.isSupportedOn_toMatrix P).mono ?_).conjTranspose
@@ -69,9 +71,12 @@ private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Avail
     refine LinearMap.ext fun f => ?_
     rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec]
     funext d
-    have he : Sum.elim d (1 : B → F2) + v = Sum.elim d x := by
+    have he : Sum.elim d fresh + v = Sum.elim d x := by
       funext i
-      cases i <;> simp [v, add_left_comm, F2.add_self]
+      rcases i with a | b
+      · exact add_zero _
+      change fresh b + (x b + fresh b) = x b
+      rw [add_left_comm, F2.add_self, add_zero]
     rw [select_mulVec, select_mulVec, Pauli.toMatrix_ofX_mulVec_apply, he]
 
 /-- A single stage has the right support on the full physical array. -/
@@ -84,11 +89,11 @@ section One
 variable {T : Finset B} {S : Finset A} {L : List (Quantum.Op (A ⊕ B))}
   {F : Joint (A ⊕ B) E} {x : B → F2} {G : Quantum.Op A}
 
-theorem ConfinedTo.block (h : ConfinedTo T S L F) (hg : Carries G L)
-    (hk : Preserves (S.disjSum T) L) (hx : Available T x)
+theorem ConfinedTo.block (h : ConfinedTo T S L F) (hg : Carries G L fresh)
+    (hk : Preserves (S.disjSum T) L) (hx : Available T x fresh)
     (z : B → F2) (i j : E) :
     ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
-        envBlock (tailBlock F x z) i j = select A z * H * (select A (1 : B → F2))ᴴ * G := by
+        envBlock (tailBlock F x z) i j = select A z * H * (select A fresh)ᴴ * G := by
   obtain ⟨X,hX,hx'⟩ := fix_word S hx
   obtain ⟨H,hh,he⟩ := h i j
   have hl : Keeps (S.disjSum T) (total L) := by
@@ -100,23 +105,23 @@ theorem ConfinedTo.block (h : ConfinedTo T S L F) (hg : Carries G L)
     ← Matrix.mul_assoc (total L), hmove, Matrix.mul_assoc Y, hg]
   simp only [Matrix.mul_assoc]
 
-theorem ConfinedTo.project (h : ConfinedTo T S L F) (hg : Carries G L)
-    (hk : Preserves (S.disjSum T) L) (hx : Available T x)
+theorem ConfinedTo.project (h : ConfinedTo T S L F) (hg : Carries G L fresh)
+    (hk : Preserves (S.disjSum T) L) (hx : Available T x fresh)
     (z : B → F2) (i j : E) :
     ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock (tailBlock F x z) i j = H * G := by
   obtain ⟨H,hh,he⟩ := h.block hg hk hx z i j
-  exact ⟨_, select_support (hh.mono (disjSum_mono (Subset.refl _) (subset_univ _))) z 1, he⟩
+  exact ⟨_, select_support (hh.mono (disjSum_mono (Subset.refl _) (subset_univ _))) z fresh, he⟩
 
 /-- Any path spoiling an unpaid future partner has zero amplitude. -/
-theorem ConfinedTo.untouched (h : ConfinedTo T S L F) (hg : Carries G L)
-    (hk : Preserves (S.disjSum T) L) (hx : Available T x)
-    {z : B → F2} (hz : ¬ Available T z) : tailBlock F x z = 0 := by
+theorem ConfinedTo.untouched (h : ConfinedTo T S L F) (hg : Carries G L fresh)
+    (hk : Preserves (S.disjSum T) L) (hx : Available T x fresh)
+    {z : B → F2} (hz : ¬ Available T z fresh) : tailBlock F x z = 0 := by
   unfold Available at hz
   push Not at hz
   obtain ⟨b,hs,hb⟩ := hz
   ext ⟨d,i⟩ ⟨a,j⟩
   obtain ⟨H,hh,he⟩ := h.block hg hk hx z i j
-  have hz' : select A z * H * (select A (1 : B → F2))ᴴ = 0 := by
+  have hz' : select A z * H * (select A fresh)ᴴ = 0 := by
     ext u v
     rw [select_entry]
     exact hh.apply_eq_zero (v := .inr b) (fun h => hs (inr_mem_disjSum.mp h)) hb
@@ -145,13 +150,13 @@ theorem trajectories (T : Finset B) (S : Fin n → Finset A)
     (L : Fin n → List (Quantum.Op (A ⊕ B))) (G : Fin n → Quantum.Op A)
     (F : Fin n → Joint (A ⊕ B) E)
     (hk : ∀ t, Preserves ((S t).disjSum T) (L t))
-    (hg : ∀ t, Carries (G t) (L t))
+    (hg : ∀ t, Carries (G t) (L t) fresh)
     (hf : ∀ t, ConfinedTo T (S t) (L t) (F t))
     (K : Submodule ℂ (Joint A E))
     (h : ∀ H : Fin n → Joint A E,
       (∀ t i j, ∃ N : Quantum.Op A, N.IsSupportedOn (S t) ∧ envBlock (H t) i j = N * G t) →
       evolve H ∈ K)
-    {x : B → F2} (hx : Available T x) (z : B → F2) :
+    {x : B → F2} (hx : Available T x fresh) (z : B → F2) :
     tailBlock (evolve F) x z ∈ K := by
   induction n generalizing x K with
   | zero =>
@@ -165,7 +170,7 @@ theorem trajectories (T : Finset B) (S : Fin n → Finset A)
   | succ n ih =>
     rw [evolve_succ, tailBlock_mul]
     refine K.sum_mem fun w _ => ?_
-    by_cases hw : Available T w
+    by_cases hw : Available T w fresh
     · let B₀ := tailBlock (F 0) x w
       let K' := K.comap (PersistentEnv.sandwich 1 B₀)
       have ht := ih (fun t => S t.succ) (fun t => L t.succ)

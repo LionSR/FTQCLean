@@ -54,9 +54,9 @@ theorem project (z y : B → F2) :
 
 theorem restored {n : ℕ} {G : Fin n → FlatCircuit A}
     {L : Fin n → List (Quantum.Op (A ⊕ B))}
-    (h : ∀ i, Carries (zeroOp (G i)) (L i)) :
-    evolve (fun i => total (L i)) * (select A (1 : B → F2))ᴴ =
-      (select A (1 : B → F2))ᴴ * zeroOp (Cat.layers G) := by
+    {fresh : B → F2} (h : ∀ i, Carries (zeroOp (G i)) (L i) fresh) :
+    evolve (fun i => total (L i)) * (select A fresh)ᴴ =
+      (select A fresh)ᴴ * zeroOp (Cat.layers G) := by
   induction n with
   | zero =>
     change 1 * _ = _ * 1
@@ -77,27 +77,29 @@ variable {J K Q V : Type} {s nx nz : ℕ}
 set_option synthInstance.maxSize 2048
 
 local notation "A" => Register J K Q V s
-local notation "B" => Stock Q (Tips J K V) s
+variable {σ₀ : Supply Q (Tips J K V) s}
+
+local notation "B" => σ₀.Atom
 
 namespace Program
 
-variable (L : Program D τ cx cz)
+variable (L : Program D τ cx cz σ₀)
 
 def evolution := evolve fun i => total (L.stage i)
 
 theorem reset :
-    total L.back * L.evolution * (select A (1 : B → F2))ᴴ =
-      (select A (1 : B → F2))ᴴ * zeroOp (Cat.Array.unitaryPart D.p τ D.a D.b cx cz) := by
+    total L.back * L.evolution * (select A σ₀.fresh)ᴴ =
+      (select A σ₀.fresh)ᴴ * zeroOp (Cat.Array.unitaryPart D.p τ D.a D.b cx cz) := by
   rw [← gates_eq, ← restored L.ideal, evolution, Spectators.evolve_last,
     Spectators.evolve_last (fun i => total (L.stage i ++ ending s L.back i)),
     ← Matrix.mul_assoc (total L.back)]
   simp only [ending, Fin.snoc_last, Fin.snoc_castSucc, List.append_nil, total_append]
 
 def branch (y : Raw J K V s) :=
-  total L.back * detector Q B y * L.evolution * (select A (1 : B → F2))ᴴ
+  total L.back * detector Q B y * L.evolution * (select A σ₀.fresh)ᴴ
 
 theorem returns (y : Raw J K V s) :
-    L.branch y = (select A (1 : B → F2))ᴴ *
+    L.branch y = (select A σ₀.fresh)ᴴ *
       (Cat.Array.program D.p τ D.a D.b cx cz).branchOp
         (Cat.Array.outcomes D.p τ D.a D.b cx cz y) := by
   let m := Cat.Array.unitaryPart D.p τ D.a D.b cx cz
@@ -118,10 +120,10 @@ def data (y : Raw J K V s) (w : B → F2) (z : Raw J K V s) : Quantum.Op Q :=
   select Q z * (select A w * (L.branch y * initAncilla .inl 0))
 
 theorem data_eq (hτ : ∀ j, τ j ≠ j) (y : Raw J K V s) (w : B → F2) (z : Raw J K V s) :
-    L.data y w z = if w = 1 ∧ z = y then Cat.Array.data D.p τ D.a D.b cx cz y else 0 := by
+    L.data y w z = if w = σ₀.fresh ∧ z = y then Cat.Array.data D.p τ D.a D.b cx cz y else 0 := by
   rw [data, L.returns, Matrix.mul_assoc _ _ (initAncilla .inl 0),
     Cat.Array.branch_data _ _ _ _ _ _ hτ, fresh_aux, ← Matrix.mul_assoc (select A w), project]
-  by_cases h : w = 1
+  by_cases h : w = σ₀.fresh
   · rw [ite_eq_left h, Matrix.one_mul, ← Matrix.mul_assoc, project]
     by_cases hz : z = y <;> simp [h, hz]
   · simp [h]
@@ -139,7 +141,7 @@ theorem projective (hτ : ∀ j, τ j ≠ j) (σ : J ⊕ K → F2) (ρ : Quantum
     (Instrument.factor_corrected D.p τ D.a D.b cx cz D.hp hτ hAB)
     (Instrument.complete_corrected D.p τ D.a D.b cx cz hτ) σ ρ]
   refine sum_congr rfl fun y _ => ?_
-  rw [sum_eq_single (1 : B → F2)]
+  rw [sum_eq_single σ₀.fresh]
   · rw [sum_eq_single y]
     · simp only [L.data_eq hτ, and_self, ite_true, Instrument.corrected]
     · intro z _ hz
