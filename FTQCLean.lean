@@ -1388,6 +1388,8 @@ import FTQCLean.Stabilizer.Hilbert.MaskMinimax
 import FTQCLean.Stabilizer.Hilbert.LogicalSplits
 import FTQCLean.Stabilizer.Hilbert.CutMinimax
 import FTQCLean.Stabilizer.Hilbert.LeadingRisk
+import FTQCLean.Stabilizer.Hilbert.LeadingPrices
+import FTQCLean.Stabilizer.Hilbert.CriticalRegions
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing

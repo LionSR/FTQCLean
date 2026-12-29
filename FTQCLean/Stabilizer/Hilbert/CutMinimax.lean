@@ -25,7 +25,8 @@ variable {ι B : Type} [Fintype ι] [DecidableEq ι] [Fintype B] [DecidableEq B]
     {S : StabCode ι} {z b : Finset ι → ℝ} {V : Encoder S.codeSpace B}
 
 omit [DecidableEq ι] in
-private theorem pair_rivals {P Q : Pauli ι}
+/-- Two errors with a nontrivial relative logical action form a rival list. -/
+theorem pair_rivals {P Q : Pauli ι}
     (hs : P⁻¹ * Q ∈ S.normalizer) (ha : (P⁻¹ * Q).toSymp ∉ S.hat) :
     S.Rivals id {P, Q} := by
   have he := syndrome_coset_iff.mpr hs
