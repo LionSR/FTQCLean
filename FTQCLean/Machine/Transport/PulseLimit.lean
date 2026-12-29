@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.Transport.WireScore
+import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.FramedTime
 
 /-!
@@ -67,20 +68,11 @@ private theorem free_interval {l m r : List (Op A)}
     (hm : ∀ o ∈ m, pulsing o = 0) (τ : Op A → ℕ) (i : A) :
     (m.map τ).sum ≤ remaining coupled τ (m ++ r) i := by
   have h (o : Op A) (ho : o ∈ m) : coupled o = ∅ := by
-    have hz := hm o ho
-    have hc : czCount o = 0 := by
-      cases o with
-      | rydberg ps =>
-        cases ps with
-        | nil => rfl
-        | cons => exact False.elim (one_ne_zero hz)
-      | _ => rfl
     have h' : o ∈ l ++ m ++ r := by simp [ho]
     obtain ⟨k, hk⟩ := List.mem_iff_get.mp h'
-    apply card_eq_zero.mp
-    rw [← hk] at hc ⊢
-    exact (card_coupled (Schedule.run_all_valid _ _ _ hr k)).trans
-      ((congrArg (2 * ·) hc).trans (mul_zero _))
+    have h₀ := hm o ho
+    rw [← hk] at h₀ ⊢
+    exact coupled_free (Schedule.run_all_valid _ _ _ hr k) h₀
   clear hr hm
   induction m with
   | nil => exact Nat.zero_le _

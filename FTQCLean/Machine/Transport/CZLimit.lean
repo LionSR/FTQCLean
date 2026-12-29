@@ -39,7 +39,8 @@ theorem moving_only_failure (hT : 0 < T₂)
     evolve (SiteLaw.movingOnly A hT).independent params c σ (wordScore M g f a r F) ≤
       exp (-(C.numLogical / (2 * (blockWidth (Fintype.card δ) d w : ℝ)) * log 2)) := by
   exact ((SiteLaw.movingOnly A hT).independentSplit params).below_cz_threshold
-    (SiteLaw.movingOnly_exposes hT) hT hr hm hu he hM hd hk hG hw hl hl' g f hp a r F hcost
+    ((SiteLaw.movingOnly_exposes hT).power_bounded hT hm hu he)
+    (by unfold coherentLength; positivity) hr hM hd hk hG hw hl hl' g f hp a r F hcost
 
 /-- Uniform clocks at least as large as the duration of the moves. -/
 theorem DephasesFor.cz_limit (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
@@ -56,7 +57,8 @@ theorem DephasesFor.cz_limit (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
       exp ((σ.map czCount).sum * ((2 * s * contactLength params + 2 * (exp (2 * s) - 1) * D) /
         l) - survivingDemand (Fintype.card δ) C.numLogical d w 0 * s) := by
   simpa only [evolve_const] using (hν.split hT params).cz_limit
-    (SiteLaw.uniform_exposes hT hτ) hr hm hu hH hD hM hd hG hw hl hl' hs hs' g f hp a r F
+    ((SiteLaw.uniform_exposes hT hτ).bounded hm hu hH hD) hr hM hd hG hw hl hl' hs hs'
+    g f hp a r F
 
 /-- The homogeneous dephasing model with a power-law motion cap. -/
 theorem MovesDephase.cz_limit (hν : ν.MovesDephase T₂) (hT : 0 < T₂)
@@ -71,8 +73,8 @@ theorem MovesDephase.cz_limit (hν : ν.MovesDephase T₂) (hT : 0 < T₂)
       exp ((σ.map czCount).sum *
         ((2 * s * contactLength params + 2 * (exp (2 * s) - 1) * coherentLength u v e T₂) / l)
         - survivingDemand (Fintype.card δ) C.numLogical d w 0 * s) := by
-  simpa only [evolve_const] using (hν.dephasesFor.split hT params).power_limit
-    (SiteLaw.uniform_exposes hT (fun _ => le_rfl)) hT hr hm hu he hM hd hG hw hl hl'
+  simpa only [evolve_const] using (hν.dephasesFor.split hT params).cz_limit
+    ((SiteLaw.uniform_exposes hT (fun _ => le_rfl)).power_bounded hT hm hu he) hr hM hd hG hw hl hl'
     hs hs' g f hp a r F
 
 /-- Exponential penalty for a given budget deficit. -/
@@ -90,7 +92,8 @@ theorem MovesDephase.few_cz_failure (hν : ν.MovesDephase T₂) (hT : 0 < T₂)
       survivingDemand (Fintype.card δ) C.numLogical d w 0 * (l : ℝ)) :
     ν.average params c σ (wordScore M g f a r F) ≤ exp (-(t * log 2)) := by
   simpa only [evolve_const] using (hν.dephasesFor.split hT params).few_cz_failure
-    (SiteLaw.uniform_exposes hT (fun _ => le_rfl)) hT hr hmoves hu he hM hd hk hG hw hl hl'
+    ((SiteLaw.uniform_exposes hT (fun _ => le_rfl)).power_bounded hT hmoves hu he)
+    (by unfold coherentLength; positivity) hr hM hd hk hG hw hl hl'
     g f hp a r F hcost
 
 /-- Exponential failure at less than half the required coherent length. -/
@@ -107,7 +110,8 @@ theorem MovesDephase.below_cz_threshold (hν : ν.MovesDephase T₂) (hT : 0 < T
     ν.average params c σ (wordScore M g f a r F) ≤
       exp (-(C.numLogical / (2 * (blockWidth (Fintype.card δ) d w : ℝ)) * log 2)) := by
   simpa only [evolve_const] using (hν.dephasesFor.split hT params).below_cz_threshold
-    (SiteLaw.uniform_exposes hT (fun _ => le_rfl)) hT hr hm hu he hM hd hk hG hw hl hl'
+    ((SiteLaw.uniform_exposes hT (fun _ => le_rfl)).power_bounded hT hm hu he)
+    (by unfold coherentLength; positivity) hr hM hd hk hG hw hl hl'
     g f hp a r F hcost
 
 end AtomArray.Transport.PhaseNoise

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Machine.Transport.ContactLength
-import FTQCLean.Machine.Transport.NetworkScore
+import FTQCLean.Machine.Transport.SiteBudget
+import FTQCLean.Machine.Transport.SitePrice
 
 /-!
 # Maximum coherent travel per interaction
@@ -20,7 +20,7 @@ open Finset Real
 namespace AtomArray.Transport
 
 variable {A : Type} [Fintype A] [DecidableEq A]
-  {params : Params} {c : Conf A} {σ : List (Op A)} {o : Op A}
+  {params : Params} {c : Conf A} {σ : List (Op A)}
   {u v e l : ℕ} {s T₂ D : ℝ} {H : ℕ → ℕ}
 
 /-- The coherence length for the travel model `2 u span ≤ v t^e`.
@@ -48,6 +48,15 @@ namespace PhaseNoise
 
 variable {κ : SiteLaw A}
 
+/-- Power-law motion, with stationary sites allowed to be noiseless. -/
+theorem SiteLaw.OnMovers.power_bounded (hκ : κ.OnMovers T₂) (hT : 0 < T₂)
+    (hm : MovesWithin params c σ u (fun t => v * t ^ e)) (hu : 0 < u) (he : 0 < e) :
+    κ.BoundedLinks params c (coherentLength u v e T₂) σ := by
+  refine hκ.bounded hm hu ?_ (power_envelope hu he hT)
+  intro x y
+  rw [← mul_add]
+  exact Nat.mul_le_mul_left _ (pow_add_pow_le (Nat.zero_le _) (Nat.zero_le _) he.ne')
+
 private theorem separation {p : Link} (hl : 0 < l) :
     (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ 1 ∧
     (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ length p / (l : ℝ) := by
@@ -61,74 +70,44 @@ private theorem separation {p : Link} (hl : 0 < l) :
     (Nat.mul_le_mul_right l hb).trans_eq (by ring)
   exact_mod_cast hc
 
-private theorem chord (hs : 0 ≤ s) (hl : 0 < l) (p : Link) :
-    tileWeight l s p - 1 ≤ (exp (2 * s) - 1) * (length p / (l : ℝ)) := by
-  let y := (separated l p : ℝ) / (l : ℝ) ^ 2
-  obtain ⟨h₀, h₁⟩ := separation (p := p) hl
-  have hy : 0 ≤ y := by unfold y; positivity
-  have hz : 0 ≤ exp (2 * s) - 1 := sub_nonneg.mpr (one_le_exp_iff.mpr (by positivity))
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left h₁ hz)
-  have hx := convexOn_exp.2 (Set.mem_univ (2 * s)) (Set.mem_univ 0) hy
-    (sub_nonneg.mpr h₀) (by unfold y; ring)
-  have he : tileWeight l s p = exp (y * (2 * s) + (1 - y) * 0) := by
-    rw [tileWeight]
-    unfold y
+/-- **Price per gate from coherent length alone.** The tilt prices a
+CZ deterministically. Each of its two outgoing intervals is charged
+at the slope of the chord on twice the tilt. -/
+theorem SiteLaw.BoundedLinks.network_bound {tr : Trace (Machine params A)}
+    (hκ : κ.BoundedLinks params c D σ)
+    (hr : Schedule.run (Machine params A) c σ = some tr)
+    (hs : 0 ≤ s) (hl : 0 < l) :
+    κ.networkProduct params c (tileWeight l s) σ ≤
+      exp ((σ.map czCount).sum * ((2 * s * contactLength params + 2 * (exp (2 * s) - 1) * D) /
+        l)) := by
+  let z := fun e => (2 : ℝ) * ((separated l e : ℝ) / (l : ℝ) ^ 2)
+  have hz (e : Link) : z e.swap = z e := by
+    have hx : (e.2.1 - e.1.1).natAbs = (e.1.1 - e.2.1).natAbs := by omega
+    have hy : (e.2.2 - e.1.2).natAbs = (e.1.2 - e.2.2).natAbs := by omega
+    simp only [z, separated, Prod.fst_swap, Prod.snd_swap, hx, hy]
+  have hz' (e : Link) : z e ≤ 2 :=
+    mul_le_of_le_one_right (by norm_num) (separation (p := e) hl).1
+  have he : tileWeight l s = fun e => exp (z e * s) := by
+    funext e
+    unfold tileWeight z
     congr 1
     ring
-  simp only [smul_eq_mul, exp_zero] at hx
   rw [he]
-  change _ ≤ _ * y
-  change exp (y * (2 * s) + (1 - y) * 0) ≤ y * exp (2 * s) + (1 - y) * 1 at hx
-  linarith only [hx]
+  refine (κ.price params c σ hs z hz (fun e => by unfold z; positivity) hz').trans
+    (exp_le_exp.mpr ?_)
+  have hw : z ≤ (2 / (l : ℝ)) • fun e => (length e : ℝ) := by
+    intro e
+    refine (mul_le_mul_of_nonneg_left (separation (p := e) hl).2
+      (by norm_num : (0 : ℝ) ≤ 2)).trans_eq ?_
+    rw [Pi.smul_apply, smul_eq_mul]
+    ring
+  refine (κ.traffic_mono params c hs σ hw).trans ?_
+  rw [map_smul, smul_eq_mul]
+  refine (mul_le_mul_of_nonneg_left (hκ.total hr hs) (by positivity : (0 : ℝ) ≤ 2 / l)).trans_eq ?_
+  unfold perAtom slope
+  ring
 
-theorem linkFactor_bound (hm : MovesWithin params c (o :: σ) u H)
-    (hu : 0 < u) (hH : ∀ a b, H a + H b ≤ H (a + b)) (hκ : κ.OnMovers T₂)
-    (hD : ∀ t : ℕ, H t * exp (-(t / T₂)) ≤ u * D)
-    (hs : 0 ≤ s) (hl : 0 < l) {i : A} (hi : i ∈ coupled o) :
-    κ.linkFactor params c (tileWeight l s) o σ i ≤ exp ((exp (2 * s) - 1) * D / l) := by
-  let q := nextContact params ((Machine params A).next c o) σ
-  let p := (c.pos i, q i)
-  obtain ⟨t, ht, hk⟩ := hm.segment hH hκ hi
-  have hh : (u : ℝ) * length p ≤ H t := by exact_mod_cast ht
-  have hv : (length p : ℝ) * κ.survival params c o σ i ≤ D := by
-    apply le_of_mul_le_mul_left _ (by positivity : 0 < (u : ℝ))
-    rw [← mul_assoc]
-    exact (mul_le_mul hh hk (κ.survival_nonneg ..) (by positivity)).trans (hD t)
-  have hz : 0 ≤ exp (2 * s) - 1 := sub_nonneg.mpr (one_le_exp_iff.mpr (by positivity))
-  refine le_trans ?_ (add_one_le_exp _)
-  rw [SiteLaw.linkFactor, add_comm, add_le_add_iff_right]
-  refine (mul_le_mul_of_nonneg_right (chord hs hl p) (κ.survival_nonneg ..)).trans ?_
-  refine le_trans ?_ (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hv hz) (by positivity))
-  change _ * κ.survival params c o σ i ≤ _
-  exact le_of_eq (by ring)
-
-private theorem contact_product (hv : (Machine params A).valid c o = true)
-    (hs : 0 ≤ s) (hl : 0 < l) :
-    let P := ((contacts c.pos o).map (tileWeight l s)).prod
-    0 ≤ P ∧ P ≤ exp (czCount o * (2 * s * contactLength params / l)) := by
-  have he : czCount o = (contacts c.pos o).length := by
-    cases o <;> simp [czCount, contacts, pulseLinks]
-  have hh (p : Link) (hp : p ∈ contacts c.pos o) :
-      tileWeight l s p ≤ exp (2 * s * contactLength params / l) := by
-    have hx : (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ contactLength params / (l : ℝ) :=
-      (separation hl).2.trans (div_le_div_of_nonneg_right
-        (Nat.cast_le.mpr (contacts_length hv hp)) (by positivity))
-    apply exp_le_exp.mpr
-    convert mul_le_mul_of_nonneg_left hx (by positivity : 0 ≤ 2 * s) using 1 <;> ring
-  rw [he]
-  generalize contacts c.pos o = E at hh ⊢
-  induction E with
-  | nil => simp
-  | cons p E ih =>
-    obtain ⟨h₁, h₂⟩ := ih fun q hq => hh q (List.mem_cons_of_mem _ hq)
-    simp only [List.map_cons, List.prod_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
-    refine ⟨mul_nonneg (exp_pos _).le h₁, ?_⟩
-    rw [add_mul, one_mul, add_comm, exp_add]
-    exact mul_le_mul (hh p (List.mem_cons_self ..)) h₂ h₁ (exp_pos _).le
-
-/-- **Uniform price per CZ.** If `D` bounds coherent link length,
-a gate pays its contact and at most two outgoing intervals. All
-other operations contribute through the exposure, never the count. -/
+/-- The speed or acceleration model gives a uniform coherent length. -/
 theorem network_bound {tr : Trace (Machine params A)}
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hm : MovesWithin params c σ u H) (hu : 0 < u)
@@ -137,28 +116,8 @@ theorem network_bound {tr : Trace (Machine params A)}
     (hs : 0 ≤ s) (hl : 0 < l) :
     κ.networkProduct params c (tileWeight l s) σ ≤
       exp ((σ.map czCount).sum * ((2 * s * contactLength params + 2 * (exp (2 * s) - 1) * D) /
-        l)) := by
-  induction σ generalizing c tr with
-  | nil => simp [SiteLaw.networkProduct]
-  | cons o r ih =>
-    obtain ⟨hv, tr', hr', _⟩ := Schedule.run_cons_eq_some hr
-    have htail := ih hr' fun i => hm i.succ
-    obtain ⟨h₁, hc⟩ := contact_product hv hs hl
-    let F := κ.linkFactor params c (tileWeight l s) o r
-    have hf (i : A) (_ : i ∈ coupled o) : 0 ≤ F i := by
-      apply add_nonneg zero_le_one
-      exact mul_nonneg (sub_nonneg.mpr (one_le_exp_iff.mpr (by positivity)))
-        (κ.survival_nonneg ..)
-    have hw := Finset.prod_le_prod₀ hf fun i hi => linkFactor_bound hm hu hH hκ hD hs hl hi
-    rw [prod_const, ← exp_natCast_mul, card_coupled hv, Nat.cast_mul, Nat.cast_ofNat] at hw
-    have h₂ := Finset.prod_nonneg hf
-    rw [SiteLaw.networkProduct]
-    refine (mul_le_mul_of_nonneg_left htail (mul_nonneg h₁ h₂)).trans ?_
-    have hh := mul_le_mul hc hw h₂ (exp_pos _).le
-    refine (mul_le_mul_of_nonneg_right hh (exp_pos _).le).trans_eq ?_
-    rw [← exp_add, ← exp_add, List.map_cons, List.sum_cons, Nat.cast_add]
-    congr 1
-    ring
+        l)) :=
+  (hκ.bounded hm hu hH hD).network_bound hr hs hl
 
 end PhaseNoise
 

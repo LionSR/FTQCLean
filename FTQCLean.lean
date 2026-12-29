@@ -1191,8 +1191,11 @@ import FTQCLean.Machine.Transport.NetworkScore
 import FTQCLean.Machine.Transport.SiteLoad
 import FTQCLean.Machine.Transport.SitePrice
 import FTQCLean.Machine.Transport.ContactLength
+import FTQCLean.Machine.Transport.BoundedLinks
+import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.CoherentLength
 import FTQCLean.Machine.Transport.SiteCZ
+import FTQCLean.Machine.Transport.GatePulse
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.BoundaryWires
 import FTQCLean.Machine.Transport.WireLaw
