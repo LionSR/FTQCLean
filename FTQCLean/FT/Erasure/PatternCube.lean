@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
+import FTQCLean.ForMathlib.Combinatorics.EndpointVariation
 import FTQCLean.Quantum.Channel.ErasedTests
 import FTQCLean.FT.Erasure.PatternChannel
 
@@ -171,5 +172,59 @@ theorem fidelity_cube_le [DecidableEq k] [Nonempty k] {n t : ℕ} (ht : t ≤ n)
   simp_rw [score_eq, ← Finset.sum_div]
   rw [div_le_iff₀ (by positivity)]
   exact h₃.trans_eq (by ring)
+
+open Real
+
+variable [DecidableEq k]
+
+private theorem pointwise_le_one (hU : U.IsTP) (hD : D.IsTP) (E : Finset ι) :
+    entFidelity (D.map ∘ₗ (flaggedErasure E).map ∘ₗ U.map) ≤ 1 := by
+  let T := KrausFamily.traceOut (X := fun _ : ι => α) E
+  have hm : D.map ∘ₗ (flaggedErasure E).map ∘ₗ U.map =
+      ((decoder E D).comp (T.comp U)).map :=
+    LinearMap.ext fun ρ => by
+      simp only [LinearMap.comp_apply, decoder, flaggedErasure, T, KrausFamily.map_comp]
+  rw [hm]
+  exact entFidelity_map_le_one ((decoder_tp E hD).comp ((KrausFamily.isTP_traceOut E).comp hU))
+
+/-- **Linear cost in the number of agreements.** If all near-antipodal
+pairs have at most C common survivors, a slack of 3t sites covers the
+entire signed weight. Applying the fidelity cap first allows an arbitrary
+Laplace parameter η between zero and the log alphabet size. -/
+theorem fidelity_cube_exp [Nonempty k] {n t : ℕ} (ht : t ≤ n)
+    (hU : U.IsTP) (hD : D.IsTP) (loss : (Fin n → Bool) → Finset ι)
+    {C K η : ℝ} (hd : 2 ≤ Fintype.card α)
+    (hc : ∀ x z, wt z ≤ t → (#(loss x ∪ loss (opposite x z))ᶜ : ℝ) ≤ C)
+    (hK : K * log (Fintype.card α) ≤ log (Fintype.card k)) (hη : 0 ≤ η)
+    (hη' : η ≤ log (Fintype.card α)) :
+    ∑ x, entFidelity (D.map ∘ₗ (flaggedErasure (loss x)).map ∘ₗ U.map) ≤
+      2 ^ n * (SignedCube.error n t + exp (η * (C + 3 * t - K))) := by
+  rcases le_total 0 (C + 3 * t - K) with h | h
+  · refine (sum_le_sum fun x _ => pointwise_le_one hU hD (loss x)).trans ?_
+    simp only [sum_const, card_univ, nsmul_eq_mul, Fintype.card_fun, Fintype.card_fin,
+      Fintype.card_bool, Nat.cast_pow, Nat.cast_ofNat]
+    exact mul_le_mul_of_nonneg_left ((one_le_exp_iff.2 (mul_nonneg hη h)).trans
+      (le_add_of_nonneg_left (exp_pos _).le)) (by positivity)
+  let d := (Fintype.card α : ℝ)
+  let M := (Fintype.card k : ℝ)
+  have hd' : (2 : ℝ) ≤ d := by unfold d; exact_mod_cast hd
+  have hd₀ : 0 < d := by linarith
+  have hM : 0 < M := by unfold M; positivity
+  have hdim (x z) (hz : wt z ≤ t) : min M (d ^ #(loss x ∪ loss (opposite x z))ᶜ) ≤
+      M * exp ((C - K) * log d) := by
+    refine (min_le_right _ _).trans ?_
+    rw [← exp_log (pow_pos hd₀ _), ← exp_log hM, ← exp_add, log_pow]
+    change K * log d ≤ log M at hK
+    exact exp_le_exp.2 (by
+      linarith only [hK, mul_le_mul_of_nonneg_right (hc x z hz) (hη.trans hη')])
+  have hm : ∑ z, |coeff n t z| ≤ exp ((3 * (t : ℝ)) * log d) := by
+    rw [show 3 * (t : ℝ) = ((3 * t : ℕ) : ℝ) by norm_cast, exp_natCast_mul, exp_log hd₀, pow_mul]
+    exact (sum_abs_le ht).trans (pow_le_pow_left₀ (by norm_num)
+      ((by norm_num : (8 : ℝ) ≤ 2 ^ 3).trans (pow_le_pow_left₀ (by norm_num) hd' 3)) t)
+  refine (fidelity_cube_le ht hU hD loss (exp_pos _).le hdim).trans
+    (mul_le_mul_of_nonneg_left (add_le_add le_rfl
+      ((mul_le_mul_of_nonneg_left hm (exp_pos _).le).trans ?_)) (by positivity))
+  rw [← exp_add]
+  exact exp_le_exp.2 (by linarith only [mul_le_mul_of_nonpos_right hη' h])
 
 end PatternLoss
