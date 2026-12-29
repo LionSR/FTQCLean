@@ -1119,6 +1119,8 @@ import FTQCLean.ForMathlib.Combinatorics.SignedCube
 import FTQCLean.ForMathlib.Combinatorics.EndpointVariation
 import FTQCLean.ForMathlib.Combinatorics.ProductApprox
 import FTQCLean.ForMathlib.Combinatorics.ProductOverlap
+import FTQCLean.ForMathlib.Combinatorics.RenewalOrder
+import FTQCLean.ForMathlib.Combinatorics.RenewalPair
 import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality
