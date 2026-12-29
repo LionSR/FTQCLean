@@ -45,6 +45,27 @@ private theorem score_chord {a b D ε x m t : ℝ} (hab : a < b)
   linarith only [mul_le_mul_of_nonneg_left he hD, mul_le_mul_of_nonneg_left ha hp,
     mul_le_mul_of_nonneg_left hb hq, ht, congrArg (· * (D * ε)) hs]
 
+/-- A bound by both one and a single exponential has an exact affine
+majorant. It meets the exponential at zero traffic and at saturation. -/
+theorem score_secant {q m t y : ℝ} (hq : 0 < q) (hm : 0 < m) (ht : 0 ≤ t)
+    (hy : y ≤ 1) (h : exp ((q - t) / m * log 2) * y ≤ 1) :
+    let ε := exp (-q / m * log 2)
+    q / (1 - ε) * (y - ε) ≤ t := by
+  intro ε
+  have he : 0 < 1 - ε := sub_pos.mpr (exp_lt_one_iff.mpr
+    (mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos (neg_neg_of_pos hq) hm)
+      (log_pos (by norm_num))))
+  have heq : q / (1 - ε) * (1 - ε) = q := div_mul_cancel₀ _ he.ne'
+  rcases le_total q t with hqt | hqt
+  · exact (mul_le_mul_of_nonneg_left (sub_le_sub hy le_rfl)
+      (div_nonneg hq.le he.le)).trans (heq.trans_le hqt)
+  rw [mul_comm, ← le_div_iff₀ (exp_pos _), one_div, ← exp_neg, ← neg_mul,
+    ← neg_div, neg_sub] at h
+  refine (mul_le_mul_of_nonneg_left (sub_le_sub h le_rfl)
+    (div_nonneg hq.le he.le)).trans (score_chord hq ht hqt (by positivity) ?_ ?_)
+  · rw [zero_sub, show exp (-q / m * log 2) = ε from rfl, sub_self, mul_zero]
+  rw [sub_self, zero_div, zero_mul, exp_zero, heq]
+
 private theorem score_half {a b : ℝ} (ha : 0 < a) (hb : b ≤ -a) :
     exp (b / a * log 2) ≤ 1 / 2 := by
   have h : b / a ≤ -1 := (div_le_iff₀ ha).mpr (by linarith only [hb])

@@ -7,6 +7,7 @@ import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.Attempt
 import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.CZLimit
+import FTQCLean.Machine.Transport.DistanceReadout
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.FixedCount
@@ -534,8 +535,8 @@ example {T₂ : ℝ} (hτ : 0 < T₂) :
   exact (mul_lt_of_lt_one_right (exp_pos _) (exp_lt_one_iff.mpr (by
     exact neg_neg_of_pos (by positivity : 0 < (7 : ℝ) / T₂)))).not_ge h
 
--- In a high-rate family the mean pulse count grows at least as
--- sqrt(d), even with a common survival flag for every moving atom.
+-- Shared thresholds still force both pulse-count bounds, including
+-- the stronger one for many spare atoms and sublinear distance.
 example {A' δ Ω J : Type} [Fintype A'] [DecidableEq A'] [Fintype δ] [DecidableEq δ]
     {c : Conf A'} {u v e w d : ℕ} {T₂ : ℝ} {C : StabCode δ}
     (p : Protocol params Ω 1 u (fun t => v * t ^ e) c)
@@ -547,13 +548,19 @@ example {A' δ Ω J : Type} [Fintype A'] [DecidableEq A'] [Fintype δ] [Decidabl
     let κ := (SiteLaw.movingOnly A' hτ).shared
     let X := initAncilla g a
     let T := extraction M f s F
+    let L := p.expected κ X fun σ => ((σ.map pulsing).sum : ℝ)
+    let R := max (contactLength params : ℝ) (coherentLength u v e (3 * T₂))
     1 / 2 ≤ p.score κ f T X →
       Nat.sqrt (d - 1) * (C.numLogical : ℝ) / 8 ≤
-        (contactLength params + 2 * coherentLength u v e T₂) * Fintype.card A' *
-          p.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ)) := by
-  intro κ X T h
-  have hh := p.extraction_marginal κ hτ
-    (by unfold κ; rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ)
+        (contactLength params + 2 * coherentLength u v e T₂) * Fintype.card A' * L ∧
+      C.numLogical / (8 : ℝ) ≤
+        60 * R * √(Fintype.card δ / (d : ℝ) * Fintype.card A') * L := by
+  intro κ X T L R h
+  have he' : κ.marginal.OnMovers T₂ := by
+    unfold κ
+    rw [SiteLaw.shared_marginal]
+    exact SiteLaw.movingOnly_exposes hτ
+  have hh := p.extraction_marginal κ hτ he'
     hu he hp (by decide) le_rfl hd hd' hM hw hw' hM g a f s F (Resources.capacity params c)
   dsimp only at hh
   rw [p.expected_mul, Nat.cast_one, one_mul, ← mul_assoc] at hh
@@ -569,10 +576,62 @@ example {A' δ Ω J : Type} [Fintype A'] [DecidableEq A'] [Fintype δ] [Decidabl
     rw [Nat.cast_sub (by omega), Nat.cast_mul, Nat.cast_ofNat]
     linarith
   have h₂ : 1 / 4 ≤ p.score κ f T X - scoreFloor C.numLogical w := by linarith
+  have ha : C.numLogical / (8 : ℝ) ≤
+      ((C.numLogical - 8 * w : ℕ) : ℝ) * (p.score κ f T X - scoreFloor C.numLogical w) :=
+    (show C.numLogical / (8 : ℝ) = C.numLogical / (2 : ℝ) * (1 / 4) by ring).trans_le
+      (mul_le_mul h₁ h₂ (by norm_num) (by positivity))
+  constructor
+  · refine le_trans ?_ hh
+    linarith only [mul_le_mul_of_nonneg_left ha
+      (Nat.cast_nonneg (α := ℝ) (Nat.sqrt (d - 1)))]
+  have hL : 0 ≤ L := by
+    unfold L
+    rw [p.expected_eq κ f]
+    exact (p.cost_le κ X (T := fun y : Result f (δ → F2) => ‖y.amplitude‖ ^ 2)
+      (fun y => ⟨by positivity, le_rfl⟩)
+      (g := fun σ => ((σ.map pulsing).sum : ℝ)) (fun _ => by positivity)).1
+  have ht := p.extraction_tradeoff κ hτ he'
+    hu he hp (by decide) le_rfl hd hd' hM hw hw' hM g a f s F (Resources.capacity params c)
+  dsimp only at ht
+  rw [p.expected_mul, Nat.cast_one, mul_one] at ht
+  refine ha.trans (ht.trans_eq ?_)
+  change 60 * R * √(Fintype.card δ / (d : ℝ) * (Fintype.card A' * L) * L) = _
+  rw [show Fintype.card δ / (d : ℝ) * (Fintype.card A' * L) * L =
+      Fintype.card δ / (d : ℝ) * Fintype.card A' * L ^ 2 by ring,
+    sqrt_mul (by positivity), sqrt_sq hL, ← mul_assoc]
+
+-- The distance-only price remains informative on [[4,2,2]], where
+-- the k - 8w charge vanishes. The residual has square one half.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    let κ := (SiteLaw.movingOnly A hτ).shared
+    let X := initAncilla g a
+    let T := extraction M f s F
+    3 / 4 ≤ observed.score κ f T X →
+      1 / 4 ≤ marginalLimit params 1 2 1 1 4 2 T₂
+        (observed.expected κ X (fun σ => 2 * ((σ.map czCount).sum : ℝ)))
+        (observed.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ))) := by
+  intro κ X T h
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hh := observed.extraction_distance κ hτ
+    (by unfold κ; rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl
+    (by rw [hk]; decide) hM g a f s F (Resources.active params readStart)
+  simp only [hk, A, Fintype.card_fin, Nat.cast_ofNat,
+    show 2 * 2 - 2 = (2 : ℕ) by decide,
+    show max 1 (2 * 4 / 2) = (4 : ℕ) by decide] at hh
+  have he : residualScore 4 2 ^ 2 = 1 / 2 := by
+    rw [residualScore, sq, ← exp_add, show -(2 : ℝ) / 4 * log 2 + -2 / 4 * log 2 =
+      -log 2 by ring, exp_neg, exp_log (by norm_num), one_div]
+  have hl : residualScore 4 2 ≤ 5 / 7 := by nlinarith only [he]
   refine le_trans ?_ hh
-  exact (show Nat.sqrt (d - 1) * (C.numLogical : ℝ) / 8 =
-    Nat.sqrt (d - 1) * (C.numLogical / (2 : ℝ)) * (1 / 4) by ring).trans_le
-    (mul_le_mul (mul_le_mul_of_nonneg_left h₁ (by positivity)) h₂ (by norm_num) (by positivity))
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith only [hl] : 0 < 1 - residualScore 4 2)]
+  change 1 / 4 * (1 - residualScore 4 2) ≤ 2 * (observed.score κ f T X - residualScore 4 2)
+  linarith only [h, hl]
 
 -- Observe the costs on the sixteen basis inputs, including failed
 -- attempts. Use a fixed number of survivors instead of independent

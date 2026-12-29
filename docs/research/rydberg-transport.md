@@ -226,6 +226,92 @@ adaptive stopping. Thus $2\,\mathbb E W\le(R+2D)\,\mathbb E B$.
 The Lean proof uses a signed payoff to combine the two estimates
 on the same adaptive tree.
 
+### Spare atoms and the pulse count
+
+Single-site caps also imply the
+[mean tradeoff](../../FTQCLean/Machine/Transport/MarginalReadout.lean)
+proved by `Protocol.extraction_tradeoff`. Write
+$G=\max\{R,D(3T_2)\}$, where $D(T_2)=D$ above. Then
+
+$$
+(k-8w)_+\,(p-\epsilon)
+\ \le\ 60rG\sqrt{(n/d)\,\mathbb E B\,\mathbb E L}.
+$$
+
+In particular for $k\ge16w$ and $p\ge1/2$,
+
+$$
+k/8\ \le\ 60rG\sqrt{(n/d)N}\,\mathbb E L.
+$$
+
+At constant rate and fixed hardware parameters, the pulse count
+is therefore $\Omega(\sqrt{nd/N})$. Both mean-count penalties survive
+arbitrary correlations within a command. For the earlier guarantees on
+the **conditional** means, the joint survival hypothesis still applies.
+
+**Why the third moment helps.** In one resolved history let $E$ be
+the multiset of contacts and intact links. For $G>0$, put
+$M=\sum_{e\in E}(\mathrm{length}(e)/G)^3$. The
+[cubic wire bound](../../FTQCLean/Machine/Transport/CubicMoment.lean)
+gives $\mathbb E M\le 3\,\mathbb E B/2$ because one gate accounts
+for a contact and two outgoing wires. Each wire is discounted by the
+probability that it survives its time in motion. Taking a cube root
+of this discount replaces $T_2$ by $3T_2$ in the displacement envelope.
+
+Fix an outer side $K=2^t$. To charge the length $l$ at subdivision
+side $h\le K$, use
+
+$$
+3K l/h\ \le\ G\left((l/G)^3+2(K/h)^{3/2}\right).
+$$
+
+The same cubic term works at every scale. Extra site charges are
+needed only within squares holding at least $d$ outputs. Divide the
+charge among the outputs by counting each with weight $1/d$.
+[Summing the price increments](../../FTQCLean/Machine/Transport/CubicKernel.lean)
+over the dyadic neighborhoods of one output costs at most $25K^2$
+per matching. This uses that a square of side $h$ contains at most
+$h^2$ occupied sites and that $3/2<2$. The final layout and the
+surviving lengths can be arbitrarily dependent.
+
+With $X=3(k-8w)_+(p-\epsilon)/(4rG)$ the resulting
+[per-scale inequality](../../FTQCLean/Machine/Transport/CubicPrice.lean) is
+
+$$
+X \le \frac{9\,\mathbb E B}{2K}+100(n/d)K\,\mathbb E L.
+$$
+
+The last term can be dropped at $K=1$. Balancing over dyadic sides
+[after taking the means](../../FTQCLean/Machine/Transport/CubicRate.lean)
+gives the coefficient $60$, with the zero-range case by continuity.
+No count of possible layouts enters this proof.
+
+### A bound that does not use check weight
+
+For any stabilizer code with $k>0$ define
+$m=\max(1,\lfloor 2n/d\rfloor)$ and $\epsilon_d=2^{-k/m}$.
+The [distance-only bound](../../FTQCLean/Machine/Transport/DistanceReadout.lean)
+uses no sparse presentation of the code. Both estimates hold at once,
+
+$$
+\frac{k(p-\epsilon_d)}{1-\epsilon_d}\ \le\
+\min\left\{
+\frac{r(R+2D)\mathbb E B}{\ell},\
+60rG\sqrt{(n/d)\,\mathbb E B\,\mathbb E L}
+\right\}.
+$$
+
+The right side is called `marginalLimit` in Lean. Coarsen the light
+tiles into at most $m$ correctable groups. For $j$ required crossings
+the single-history bound is $y\le \min(1,2^{(rj-k)/m})$. The
+[secant](../../FTQCLean/Machine/Transport/ScoreChord.lean) interpolates
+between $0$ and $k$ crossing bits. This charges all $k$ bits at unit
+score. For example, on the $[[4,2,2]]$ code, $\epsilon_d=1/\sqrt2$.
+A score of $3/4$ forces the displayed minimum to be at least $1/4$,
+even though $k-8w$ is negative. For a constant-rate code with growing
+distance the residual is exponentially small in the distance. The
+bounded-weight form can make it exponentially small in the block size.
+
 ## Why an adaptive choice of carriers does not avoid the price
 
 1. **From the test to cuts.** Each column of the initial Bell amplitude
@@ -297,7 +383,9 @@ cubic-spline move, and discuss the large-size cost of idling.
 
 The contribution here is an explicit moving-array converse combining
 random stopping, output-dependent cuts, conditional costs and a noise
-assumption restricted to displaced atoms. These hypotheses differ from
+assumption restricted to displaced atoms. The third-moment argument
+removes the joint survival hypothesis for the two mean-count penalties
+on all attempts. These hypotheses differ from
 those in the fixed-graph results. The finite inequalities are proved
 in Lean. Priority over the literature is not established.
 
@@ -318,6 +406,7 @@ Run from the repository root with the pinned Lean toolchain.
 tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost
 tools/lake.sh build FTQCLean.Machine.Transport.JointRecovery FTQCLean.Machine.Transport.FixedCount
 tools/lake.sh build FTQCLean.Machine.Transport.MarginalReadout FTQCLean.Machine.Transport.SharedFlags
+tools/lake.sh build FTQCLean.Machine.Transport.DistanceReadout
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py
@@ -327,5 +416,5 @@ The [regression](../../tests/RydbergTransport.lean) includes an adaptive
 four-atom experiment with a two-tick CZ arm and an eight-tick move arm,
 a framed test on the $[[4,2,2]]$ code and a joint fault that cannot be
 explained by either of the separate single-fault allowances. It also
-checks the shared-threshold example and the $\ell k/8$ consequence
-for arbitrary codes and CZ charge.
+checks the shared-threshold example and both pulse-count consequences
+for arbitrary codes with $k\ge16w$, score at least $1/2$ and CZ charge.
