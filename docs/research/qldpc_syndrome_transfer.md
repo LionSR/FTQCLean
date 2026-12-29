@@ -165,6 +165,70 @@ the same counting graph there are now at most $Dn$ candidate fault locations.
 The paired convention remains useful for a small *amplitude*, particularly
 coherent noise.
 
+### A single budget for coherent and stochastic noise
+
+A gate can have a small coherent rotation and a nonzero stochastic error at
+the same time. Optimizing over the previous two bounds separately can miss
+the correct scaling when many such gates touch a qubit. For each gate $\ell$,
+let $k_\ell\le r$ bound its footprint, $\delta_\ell$ bound its half-diamond
+distance from the identity and $\epsilon_\ell$ bound its worst-input
+entanglement infidelity. Write $T_v$ for the locations touching qubit $v$.
+Take $r\ge1$ and $0<q\le u=1/[8r(\Delta+1)]$. A sufficient condition is
+
+$$
+ \max_v\sum_{\ell\in T_v}
+ \left(\frac{2\delta_\ell+2\epsilon_\ell}{q^{k_\ell/2}}+
+        \frac{\epsilon_\ell}{q^{k_\ell}}\right)
+ \le \frac{1}{16r(\Delta+1)}.
+$$
+
+Then the observed correction is locally stochastic at rate $q$, and the
+encoded half-diamond error is at most
+$\exp(nu(q/u)^{d/2})-1$. In particular there is no need to charge all
+one-qubit operations at the rate of the largest gate, or all locations at
+the strength of the noisiest one. With common bounds $\delta,\epsilon$ and
+at most $D$ locations per site, a simpler sufficient inequality is
+
+$$
+  [32Dr(\Delta+1)(\delta+\epsilon)]^2 + 32Dr(\Delta+1)\epsilon \le q^r.
+$$
+
+For the proof use the closest Kraus expectation vector $c$ and put
+$R_j=K_j-c_j I$, $m=\|c\|^2$. Then $0\le1-m\le\epsilon$ and
+$\sum_j R_j^\dagger R_j\le\epsilon I$. Group all local pairs of Pauli
+labels into three disjoint events before taking norms.
+
+* Both labels scalar give $m\,\mathrm{id}$.
+* Both labels residual give the completely positive map
+  $\Psi(X)=\sum_j R_j X R_j^\dagger$ with $\|\Psi\|_\diamond\le\epsilon$.
+* Exactly one residual, including both orientations in the same sum, gives
+  $(\Phi-\mathrm{id})+(1-m)\,\mathrm{id}-\Psi$. Its diamond norm is at most
+  $2\delta+2\epsilon$.
+
+An unrestricted gate still gives $\Phi$. Thus the product bound for exact
+patterns uses the corresponding norms without enumerating individual Pauli
+strings. In the auxiliary graph put a mark of charge $k_\ell$ or $2k_\ell$
+for a single or double change. Use the same footprint in either case. The
+sum of charges in a component dominates the two-sided cost, and a double
+change only pays once for its boundary.
+
+More generally, take $0\le u,z\le1$, $q=u z^2$ and
+$f=(1-u)^{\Delta+1}$. Choose nonnegative prices $s_{\ell,1},s_{\ell,2}$
+with $\sum_{\ell\in T_v}(s_{\ell,1}+s_{\ell,2})\le u$ for each $v$.
+The sufficient conditions before simplifying constants are
+
+$$
+ 2\delta_\ell+2\epsilon_\ell\le
+     s_{\ell,1}(\sqrt q\,f^3)^{k_\ell},\qquad
+ \epsilon_\ell\le s_{\ell,2}(q f^4)^{k_\ell}.
+$$
+
+The product bound for closing incident marks follows from
+$\prod_i (1-s_i)\ge1-\sum_i s_i$. The earlier explicit choice gives
+$f^{4r}\ge1/2$. The Lean results are `Mixed.Budget.target`,
+`Mixed.Budget.uniform`, `LocalChannel.MixedNoise.recovery` and
+`LocalChannel.MixedNoise.diamond` in `SyndromeTransfer`.
+
 ## When many errors have the same syndrome
 
 The dependence on $D$ and $\Delta+1$ in the target rates is necessary, up to
@@ -406,7 +470,7 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.PropagatedNoise FTQCLean.FT.Decoding.ReadoutConcentration`
+Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.PropagatedNoise FTQCLean.FT.Decoding.MixedRecovery FTQCLean.FT.Decoding.ReadoutConcentration`
 from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex
