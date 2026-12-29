@@ -10,6 +10,7 @@ import FTQCLean.Quantum.Channel.IndependentNoise
 /-!
 # The Choi-line test depends only on the reported instrument
 
+Compare Chu and Jiang, arXiv:2609.39705v3, Appendix A.4 and Corollary 15.
 The Choi state uses a normalized maximally entangled input. Projecting each output
 onto the vectorized target and summing over the reported labels gives exactly
 `KrausFamily.instrumentScore`. The test is independent of the Kraus representation

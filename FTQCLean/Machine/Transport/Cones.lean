@@ -21,10 +21,6 @@ namespace AtomArray.Transport
 
 theorem span_refl (p : Point) : span (p, p) = 0 := by simp [span]
 
-theorem span_comm (p q : Point) : span (p, q) = span (q, p) := by
-  simp only [span]
-  omega
-
 theorem span_triangle (p q s : Point) : span (p, s) ≤ span (p, q) + span (q, s) := by
   simp only [span]
   omega
@@ -64,9 +60,10 @@ theorem cone_disjoint (p : A → Point) (h : IsSeparated (spacing q) (2 * R + 1)
 
 variable [DecidableEq A]
 
-/-- Two locality requirements, on single observables and on products. A channel
-that merely preserves support can still correlate separated regions. -/
+/-- A displacement bound and two locality requirements, on single observables
+and on products. Preserving support alone can still correlate distant regions. -/
 structure Causal (m : FlatCircuit A) (p q : A → Point) (R : ℕ) : Prop where
+  travel : ∀ i, span (p i, q i) ≤ R
   hermitian : m.MeasHermitian
   support : ∀ ⦃U : Finset A⦄ ⦃P : Matrix (A → F2) (A → F2) ℂ⦄,
     P.IsSupportedOn U → (m.pull P).IsSupportedOn (cone p q R U)
@@ -76,6 +73,7 @@ structure Causal (m : FlatCircuit A) (p q : A → Point) (R : ℕ) : Prop where
 
 theorem Causal.append (h : Causal m p q R) (h' : Causal n q s L) :
     Causal (m ++ n) p s (R + L) where
+  travel i := (span_triangle _ _ _).trans (Nat.add_le_add (h.travel i) (h'.travel i))
   hermitian := (FlatCircuit.measHermitian_append_iff _ _).mpr ⟨h.hermitian, h'.hermitian⟩
   support U P hp := by
     rw [FlatCircuit.pull_append]
@@ -93,6 +91,7 @@ theorem Causal.layer (hd : Moment.IsDisjoint m) (hh : m.MeasHermitian)
     (hm : ∀ i, span (p i, q i) ≤ R)
     (hg : ∀ g ∈ m, ∀ i ∈ g.support, ∀ j ∈ g.support, span (p i, q j) ≤ R) :
     Causal m p q R where
+  travel := hm
   hermitian := hh
   support U P hp := by
     refine FlatCircuit.pull_supported hd hh hp (fun i hi => mem_cone.mpr ⟨i, hi, hm i⟩) ?_

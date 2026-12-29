@@ -26,9 +26,30 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {pos : ι → Point}
 /-- The maximum-coordinate distance between two qubits in a given placement. -/
 def spacing (pos : ι → Point) (i j : ι) : ℕ := span (pos i, pos j)
 
+theorem span_comm (p q : Point) : span (p, q) = span (q, p) := by
+  simp only [span]
+  omega
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem spacing_comm (pos : ι → Point) (i j : ι) : spacing pos i j = spacing pos j i :=
+  span_comm _ _
+
 omit [Fintype ι] [DecidableEq ι] in
 theorem spacing_self (pos : ι → Point) (i : ι) : spacing pos i i = 0 := by
   simp [spacing, span]
+
+/-- Count a shell of width `w`, including the case of an empty interior. -/
+theorem shell_small {L : ℕ} (hdw : 4 * w ^ 2 < d) (hL : 4 * w * (L - w) < d) :
+    L ^ 2 - (L - 2 * w) ^ 2 < d := by
+  by_cases h : L ≤ 2 * w
+  · exact (Nat.sub_le _ _).trans_lt ((Nat.pow_le_pow_left h 2).trans_lt
+      (by simpa [mul_pow] using hdw))
+  have hi : L ^ 2 = (L - 2 * w) ^ 2 + 4 * w * (L - w) := by
+    have h1 : L - w = (L - 2 * w) + w := by omega
+    have h2 : L = (L - 2 * w) + 2 * w := by omega
+    rw [h1, show L ^ 2 = (L - 2 * w + 2 * w) ^ 2 by rw [← h2]]
+    ring
+  omega
 
 /-- Peel a width-`w` collar. A shell costs exactly `4w(L-w)` lattice points at side `L ≥ 2w`. -/
 theorem corrects_square (hp : Function.Injective pos) (hs : Splits (spacing pos) (w + 1) S)
@@ -57,12 +78,7 @@ theorem corrects_square (hp : Function.Injective pos) (hs : Splits (spacing pos)
       refine (card_sites_le hp _).trans_lt ?_
       rw [card_sdiff_of_subset hsub, show V = square z L from rfl,
         show U = square z' (L - 2 * w) from rfl, card_square, card_square]
-      have hi : L ^ 2 = (L - 2 * w) ^ 2 + 4 * w * (L - w) := by
-        have h1 : L - w = (L - 2 * w) + w := by omega
-        have h2 : L = (L - 2 * w) + 2 * w := by omega
-        rw [h1, show L ^ 2 = (L - 2 * w + 2 * w) ^ 2 by rw [← h2]]
-        ring
-      omega
+      exact shell_small hdw hL
     have he : sites pos U ∪ sites pos (V \ U) = sites pos V := by
       ext i
       simp only [mem_union, mem_sites, mem_sdiff]
@@ -86,17 +102,19 @@ theorem mem_trim {i : ι} {s : ℕ × ℕ} :
     i ∈ trim pos p w s ↔ tile p s (pos i) = tile p s (pos i + ((w : ℤ), (w : ℤ))) := by
   simp [trim]
 
-private theorem trim_eq (hp : 0 < p) (s : ℕ × ℕ) (pos : ι → Point) (w : ℕ) :
+omit [Fintype ι] [DecidableEq ι] in
+theorem mem_trimmed_square (hp : 0 < p) (s : ℕ × ℕ) (w : ℕ) (x t : Point) :
+    x ∈ square (corner p s t) (p - w) ↔
+      tile p s x = t ∧ tile p s (x + ((w : ℤ), (w : ℤ))) = t := by
+  rw [← mem_square_corner hp, ← mem_square_corner hp]
+  simp only [square, mem_product, mem_Ico, Prod.fst_add, Prod.snd_add]
+  omega
+
+theorem trim_eq (hp : 0 < p) (s : ℕ × ℕ) (pos : ι → Point) (w : ℕ) :
     trim pos p w s = (occupied pos p s).biUnion
       (fun t ↦ sites pos (square (corner p s t) (p - w))) := by
-  have side (i : ι) (t : Point) :
-      pos i ∈ square (corner p s t) (p - w) ↔
-        tile p s (pos i) = t ∧ tile p s (pos i + ((w : ℤ), (w : ℤ))) = t := by
-    rw [← mem_square_corner hp, ← mem_square_corner hp]
-    simp only [square, mem_product, mem_Ico, Prod.fst_add, Prod.snd_add]
-    omega
   ext i
-  simp only [mem_trim, mem_biUnion, mem_sites, side]
+  simp only [mem_trim, mem_biUnion, mem_sites, mem_trimmed_square hp]
   constructor
   · intro h
     exact ⟨_, mem_image_of_mem _ (mem_univ i), rfl, h.symm⟩
@@ -116,6 +134,20 @@ private theorem far_coord (hp : 0 < p) (hw : w ≤ p) (a b i j s : ℤ)
   · have := hl _ _ h
     omega
 
+omit [DecidableEq ι] in
+/-- Disjoint tiles have well-separated interiors. -/
+theorem interiors_separated (pos : ι → Point) (hp : 0 < p) (hw : w ≤ p)
+    (s : ℕ × ℕ) {t t' : Point} (hne : t ≠ t') :
+    IsSeparated (spacing pos) (w + 1)
+      (sites pos (square (corner p s t) (p - w)))
+      (sites pos (square (corner p s t') (p - w))) := by
+  intro i hi j hj
+  simp only [mem_sites, square, mem_product, mem_Ico, corner] at hi hj
+  by_cases hx : t.1 = t'.1
+  · have hy : t.2 ≠ t'.2 := fun hy ↦ hne (Prod.ext hx hy)
+    exact (far_coord hp hw _ _ _ _ _ hi.2 hj.2 hy).trans (le_max_right _ _)
+  · exact (far_coord hp hw _ _ _ _ _ hi.1 hj.1 hx).trans (le_max_left _ _)
+
 /-- A union of interiors is correctable whenever individual squares of that side are. -/
 theorem corrects_trim (hs : Splits (spacing pos) (w + 1) S) (hp : 0 < p) (hw : w ≤ p)
     (hc : ∀ z, S.CorrectsErasure (sites pos (square z (p - w)))) (s : ℕ × ℕ) :
@@ -123,12 +155,7 @@ theorem corrects_trim (hs : Splits (spacing pos) (w + 1) S) (hp : 0 < p) (hw : w
   rw [trim_eq hp]
   refine hs.correctsErasure_biUnion_of_separated (spacing_self _) (by omega)
     _ _ (fun _ _ ↦ hc _) ?_
-  intro t _ t' _ hne i hi j hj
-  simp only [mem_sites, square, mem_product, mem_Ico, corner] at hi hj
-  by_cases hx : t.1 = t'.1
-  · have hy : t.2 ≠ t'.2 := fun hy ↦ hne (Prod.ext hx hy)
-    exact (far_coord hp hw _ _ _ _ _ hi.2 hj.2 hy).trans (le_max_right _ _)
-  · exact (far_coord hp hw _ _ _ _ _ hi.1 hj.1 hx).trans (le_max_left _ _)
+  exact fun _ _ _ _ hne ↦ interiors_separated pos hp hw s hne
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem tile_offset (x : Point) (b p : ℕ) (s : ℕ × ℕ) :
@@ -156,6 +183,11 @@ theorem sum_trim (pos : ι → Point) (hp : 0 < p) (w b : ℕ) :
   have hx (a : ℤ) : (a - (a + w)).natAbs = w := by omega
   simpa only [Prod.fst_add, Prod.snd_add, hx, pow_two] using hh
 
+omit [DecidableEq ι] in
+theorem sum_trim_zero (pos : ι → Point) (hp : 0 < p) (w : ℕ) :
+    ∑ s ∈ range p ×ˢ range p, (trim pos p w s).card = Fintype.card ι * (p - w) ^ 2 := by
+  simpa only [show ((0, 0) : ℕ × ℕ) = 0 from rfl, add_zero] using sum_trim pos hp w 0
+
 theorem inter_trim_subset (pos : ι → Point) (p w : ℕ) (s : ℕ × ℕ) :
     trim pos p w s ∩ trim pos p w (s + (w, w)) ⊆ trim pos p (2 * w) s := by
   intro i hi
@@ -163,5 +195,32 @@ theorem inter_trim_subset (pos : ι → Point) (p w : ℕ) (s : ℕ × ℕ) :
   rw [mem_trim, hi.1, hi.2]
   congr 1
   ext <;> simp <;> omega
+
+/-- Pair each tiling with its diagonal offset. Averaged over one period, the
+uncovered region occupies at most two gap squares per tile. -/
+theorem sum_double_gap (pos : ι → Point) (hp : 0 < p) (hw : w ≤ p) :
+    ∑ s ∈ range p ×ˢ range p, (trim pos p w s ∪ trim pos p w (s + (w, w)))ᶜ.card ≤
+      2 * w ^ 2 * Fintype.card ι := by
+  have gap (A B C : Finset ι) (hc : A ∩ B ⊆ C) :
+      (A ∪ B)ᶜ.card + A.card + B.card ≤ Fintype.card ι + C.card := by
+    have := card_compl_add_card (A ∪ B)
+    have := card_union_add_card_inter A B
+    have := card_le_card hc
+    omega
+  have h := sum_le_sum (s := range p ×ˢ range p) fun s _ ↦
+    gap _ _ _ (inter_trim_subset pos p w s)
+  simp only [sum_add_distrib, sum_trim_zero pos hp, sum_trim pos hp, sum_const, card_product,
+    card_range, smul_eq_mul] at h
+  suffices e : p * p + (p - 2 * w) ^ 2 ≤ 2 * (p - w) ^ 2 + 2 * w ^ 2 by
+    nlinarith only [h, Nat.mul_le_mul_right (Fintype.card ι) e]
+  have he : p - w + w = p := by omega
+  generalize p - w = l at he ⊢
+  by_cases hw' : 2 * w ≤ p
+  · have hl : p - 2 * w + w = l := by omega
+    generalize p - 2 * w = q at hl ⊢
+    rw [← he, ← hl]
+    exact le_of_eq (by ring)
+  · rw [Nat.sub_eq_zero_of_le (by omega : p ≤ 2 * w), ← he]
+    nlinarith only [sq_nonneg ((l : ℤ) - w)]
 
 end AtomArray.Transport

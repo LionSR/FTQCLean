@@ -9,7 +9,8 @@ import FTQCLean.Quantum.Channel.KrausFamily
 /-!
 # A two-observable converse for projective instruments
 
-The input is maximally entangled with a reference. Each reported label specifies one
+Following the reference test of Chu and Jiang, arXiv:2609.39705v3, Appendix A.4,
+the input is maximally entangled with a reference. Each reported label specifies one
 target Choi vector. The score is the total probability of passing the corresponding
 rank-one test. We work first in Kraus coordinates, allowing even the refined Kraus
 index to determine the label. See `InstrumentChoi` for the representation by output maps.
@@ -44,12 +45,7 @@ theorem IsTP.sum_sq_norm [DecidableEq ι] {K : KrausFamily ι ι} (hK : K.IsTP) 
 theorem IsTP.instrumentScore_le_one [DecidableEq ι] [Nonempty ι] {K : KrausFamily ι ι}
     (hK : K.IsTP) (target : K.Index → M) : K.instrumentScore target ≤ 1 := by
   rw [instrumentScore, div_le_one (by positivity), ← hK.sum_sq_norm]
-  refine sum_le_sum fun i _ => ?_
-  by_cases ht : target i = 0
-  · simp [lineWeight, ht]
-  rw [lineWeight, div_le_iff₀ (pow_pos (norm_pos_iff.mpr ht) 2), mul_comm]
-  simpa only [mul_pow] using
-    pow_le_pow_left₀ (norm_nonneg _) (norm_hsPair_le (target i) (K.op i)) 2
+  exact sum_le_sum fun _ _ => lineWeight_le _ _
 
 /-- Unnormalized transfer coefficient for output observable `P` and input observable `R`. -/
 noncomputable def transfer (K : KrausFamily ι ι) (P R : M) : ℂ :=
@@ -86,26 +82,14 @@ theorem reflection_twoSided [DecidableEq ι] {P R : M}
     rw [Matrix.trace_mul_comm R]
     simp only [Matrix.mul_assoc]
 
-private theorem transfer_eq_moment (K : KrausFamily ι ι) (P R : M)
-    (hp : IsHSReflection (twoSided P R)) :
-    K.transfer P R = (moment (twoSided P R) K.op : ℂ) := by
-  rw [transfer, map_apply, Matrix.sum_mul, Matrix.trace_sum, moment, Complex.ofReal_sum]
+theorem transfer_eq_coefficient (K : KrausFamily ι ι) (P R : M) :
+    K.transfer P R = coefficient (twoSided P R) K.op := by
+  rw [transfer, map_apply, Matrix.sum_mul, Matrix.trace_sum, coefficient]
   refine sum_congr rfl fun i _ => ?_
   change (((K.op i)ᴴ * P * ((K.op i)ᴴ)ᴴ) * Rᴴ).trace = _
   rw [conjTranspose_conjTranspose, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc P,
     ← twoSided_apply]
-  change hsPair (K.op i) (twoSided P R (K.op i)) = _
-  symm
-  apply Complex.conj_eq_iff_re.mp
-  rw [← Complex.star_def, hsPair, ← Matrix.trace_conjTranspose, conjTranspose_mul,
-    conjTranspose_conjTranspose]
-  exact hp.adj _ _
-
-private theorem reflection_comp {A B : Matrix ι ι ℂ →+ Matrix ι ι ℂ}
-    (ha : IsHSReflection A) (hb : IsHSReflection B) (hab : Function.Commute A B) :
-    IsHSReflection (A.comp B) where
-  inv X := by simp only [AddMonoidHom.comp_apply, ← hab (B X), hb.inv, ha.inv]
-  adj X Y := by rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, ha.adj, hb.adj, hab Y]
+  rfl
 
 /-- If two normalized transfer coefficients factor, the score against any targets
 that the two reflections carry to the same orthogonal line is at most one half.
@@ -124,10 +108,8 @@ theorem IsTP.instrumentScore_le_half [DecidableEq ι] [Nonempty ι] {K : KrausFa
   have ha := reflection_twoSided hp hp2 hr hr2
   have hb := reflection_twoSided hq hq2 hs hs2
   have hab := twoSided_commute hcomm hcomm'
-  have hc := reflection_comp ha hb hab
-  rw [← twoSided_mul] at hc
-  rw [transfer_eq_moment _ _ _ ha, transfer_eq_moment _ _ _ hb, transfer_eq_moment _ _ _ hc,
-    twoSided_mul] at hprod
+  rw [transfer_eq_coefficient, transfer_eq_coefficient, transfer_eq_coefficient,
+    twoSided_mul, (ha.comp hb hab).coefficient_eq, ha.coefficient_eq, hb.coefficient_eq] at hprod
   have he (i : K.Index) : twoSided P R (target i) = twoSided Q S (target i) := by
     have h := hfix i
     rw [← twoSided_apply, twoSided_mul, AddMonoidHom.comp_apply] at h
