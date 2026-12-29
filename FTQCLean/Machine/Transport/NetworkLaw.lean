@@ -127,7 +127,7 @@ private theorem step_factor (c' : Conf A) (g : Link → ℝ) (o : Op A) (r : Lis
   by_cases hi : i ∈ coupled o <;>
     simp [hi, carry, linkFactor, q, add_div, exp_add, mul_comm]
 
-private theorem sample_mul (r : List (Op A)) (x : ℝ) (F : List (MaskedLayer A) → ℝ) :
+theorem sample_mul (r : List (Op A)) (x : ℝ) (F : List (MaskedLayer A) → ℝ) :
     ν.sample params c T₂ τ r (fun R => x * F R) = x * ν.sample params c T₂ τ r F := by
   simpa only [zero_add] using ν.sample_affine params c T₂ τ r 0 x F
 
