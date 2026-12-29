@@ -21,7 +21,9 @@ has size at most `B = max 1 (4^h w δ)`. Each check can disturb at most
 workspace, the mean energy satisfies `k log 2 ≤ 6 p 2^h w E` and the
 probability of observing at most `b` violations is at most `2^(-r)`
 for `3 p (B r + 3 · 2^h w b) ≤ k`. The distance exponent applies
-independently when the code protects at least one qubit.
+independently when the code protects at least one qubit. For
+`ℓ = ⌊(d−1)/2^h⌋` and `q = ⌈log₂(8B)⌉`, distance alone forces
+`ℓ ≤ 112 B q E` with an exponential tail below the same mean scale.
 -/
 
 open Finset Matrix Pauli
@@ -113,5 +115,34 @@ theorem Preparation.exp_mul_data_syndromeMass_le (prep : Preparation h W)
   have hD : 1 + 2 ^ h * δ * (2 ^ h * w - 1) ≤ B := pulse_neighborhood_le h w δ
   gcongr
   exact syndromeMass_nonneg _ _ _
+
+/-- **Distance-only mean and tail.** A single logical qubit suffices.
+There are no conditions on the signs, the number of checks, the amount
+of workspace or the rate. At fixed depth and sparsity the forced energy
+is linear in the distance. -/
+theorem Preparation.data_distance_energy (prep : Preparation h W)
+    (hG : S.IsGeneratedBy G) (hw : ∀ j, (G j).weight ≤ w)
+    (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) (hd : S.DistGE (d + 1))
+    (hk : 0 < S.numLogical) (x : ι ⊕ η → F2) (z : κ → F2) :
+    let B := max 1 (4 ^ h * w * δ)
+    let q := Nat.clog 2 (8 * B)
+    let C := fun j => (GenPauli.inl (G j) : Pauli (ι ⊕ η))
+    let φ := QCode.prepared W x
+    ((d / 2 ^ h : ℕ) : ℝ) ≤ 112 * (B : ℝ) * q * checkEnergy C φ z ∧
+      ∀ r b : ℕ, 168 * B * q * (B * r + b) ≤ d / 2 ^ h →
+        2 ^ r * syndromeBallMass C φ z b ≤ 1 := by
+  intro B q C φ
+  have hD : 1 + 2 ^ h * δ * (2 ^ h * w - 1) ≤ B := pulse_neighborhood_le h w δ
+  have hM : 1 + 2 ^ h * w * (2 ^ h * δ - 1) ≤ B := by
+    unfold B
+    rw [mul_right_comm (4 ^ h)]
+    exact pulse_neighborhood_le h δ w
+  have hq : 8 * B ≤ 2 ^ q := Nat.le_pow_clog (by norm_num) _
+  obtain ⟨he, ht⟩ := hG.data_distance_energy hw hδ prep.spread
+    (hd.anti (Nat.succ_le_succ (Nat.mul_div_le d (2 ^ h)))) hk
+    ((Nat.mul_le_mul_left _ hM).trans hq) x z
+  refine ⟨he.trans ?_, fun r b hr => ht r b (le_trans (by gcongr) hr)⟩
+  have h₀ := checkEnergy_nonneg C φ z
+  gcongr
 
 end AtomArray

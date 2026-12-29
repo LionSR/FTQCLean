@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.LocalLowerTail
 import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Stabilizer.Hilbert.SyndromeCollision
 import FTQCLean.Stabilizer.Hilbert.Workspace
@@ -82,6 +83,21 @@ theorem IsGeneratedBy.exp_mul_data_syndromeMass_le (hG : S.IsGeneratedBy G)
   rw [hm]
   exact Nat.le_self_pow (by omega) _
 
+private theorem inl_sparsity (η : Type*) [Fintype η] [DecidableEq η]
+    (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) :
+    let B := fun j => (GenPauli.inl (G j) : Pauli (ι ⊕ η))
+    (∀ j, (B j).weight ≤ w) ∧ (∀ i, #{j | i ∈ (B j).support} ≤ δ) := by
+  intro B
+  constructor
+  · intro j
+    change (GenPauli.inl (G j) : Pauli (ι ⊕ η)).support.card ≤ _
+    rw [support_inl]
+    exact card_image_le.trans (hw j)
+  · intro i
+    cases i with
+    | inl i => simpa [B, support_inl] using hδ i
+    | inr j => simp [B, support_inl]
+
 variable [DecidableEq κ]
 
 /-- **Full collision kernel with discarded workspace.** Individual
@@ -99,14 +115,7 @@ theorem IsGeneratedBy.data_syndrome_collision (hG : S.IsGeneratedBy G)
         (fun y z => ((diffSites F y z).card : ℝ) / D) (2 ^ S.numLogical) (3 * D * p) := by
   intro D B F
   have hB : (S.withWorkspace η).IsGeneratedBy B := hG.withWorkspace
-  have hw' (j : κ) : (B j).weight ≤ w := by
-    change (GenPauli.inl (G j) : Pauli (ι ⊕ η)).support.card ≤ _
-    rw [support_inl]
-    exact card_image_le.trans (hw j)
-  have hδ' (i : ι ⊕ η) : #{j | i ∈ (B j).support} ≤ δ := by
-    cases i with
-    | inl i => simpa [B, support_inl] using hδ i
-    | inr j => simp [B, support_inl]
+  obtain ⟨hw', hδ'⟩ := inl_sparsity η hw hδ
   rw [← Nat.cast_ofNat (R := ℝ) (n := 2), ← Nat.cast_pow]
   refine hB.syndrome_collision_of_logicalDimensionGE hw' hδ' h ?_ hp x
   intro y hy
@@ -146,5 +155,52 @@ theorem IsGeneratedBy.data_energy_converse (hG : S.IsGeneratedBy G)
   have h1 := sum_syndromeMass hB.isHermitian hB.commute (QCode.prepared U x)
   rw [QCode.norm_prepared h.unitary, one_pow] at h1
   exact hk.hamming (syndromeMass_nonneg _ _) h1 (by omega) (p_pos s t w δ hp) hf z
+
+/-- **Distance forces energy even for a single logical qubit.**
+The two overlap graphs have respective closed neighborhood sizes `D`
+on input observations and `M` on checks. Only a logarithm of `M`
+enters the mean and the admissible radius of the tail. -/
+theorem IsGeneratedBy.data_distance_energy (hG : S.IsGeneratedBy G)
+    (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
+    (h : QCode.Spread U s t) {ℓ : ℕ} (hd : S.DistGE (s * ℓ + 1))
+    (hk : 0 < S.numLogical) (hp : 8 * (1 + t * w * (s * δ - 1)) ≤ 2 ^ p)
+    (x : ι ⊕ η → F2) (z : κ → F2) :
+    let D := 1 + s * δ * (t * w - 1)
+    let M := 1 + t * w * (s * δ - 1)
+    let B := fun j => (GenPauli.inl (G j) : Pauli (ι ⊕ η))
+    let φ := QCode.prepared U x
+    (ℓ : ℝ) ≤ 112 * (D : ℝ) * p * checkEnergy B φ z ∧
+      ∀ r b : ℕ, 168 * D * p * (M * r + b) ≤ ℓ →
+        2 ^ r * syndromeBallMass B φ z b ≤ 1 := by
+  intro D M B φ
+  have hD : 0 < D := by unfold D; omega
+  have hM : 0 < M := by unfold M; omega
+  have hB : (S.withWorkspace η).IsGeneratedBy B := hG.withWorkspace
+  obtain ⟨hw', hδ'⟩ := inl_sparsity η hw hδ
+  obtain ⟨N, hi, hn, _, ha⟩ := hB.syndrome_localAvoidance hw' hδ' h x z
+  have h0 : ∑ y, syndromeMass B φ y = 1 := by
+    rw [sum_syndromeMass hB.isHermitian hB.commute, QCode.norm_prepared h.unitary, one_pow]
+  have hmax (y : κ → F2) : 2 ^ ℓ * syndromeMass B φ y ^ (56 * D) ≤ 1 := by
+    have he := hG.exp_mul_data_syndromeMass_le hw hδ h hd hk x y
+    have hb := pow_le_one₀ (mul_nonneg (Real.exp_pos _).le (syndromeMass_nonneg _ _ _))
+      he (n := 56 * D)
+    rw [mul_pow, ← Real.exp_natCast_mul] at hb
+    refine le_trans ?_ hb
+    refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg (syndromeMass_nonneg _ _ _) _)
+    rw [show (2 : ℝ) ^ ℓ = Real.exp (ℓ * Real.log 2) by
+      rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)], Real.exp_le_exp]
+    change _ ≤ ((56 * D : ℕ) : ℝ) * ((ℓ : ℝ) / (80 * D))
+    push_cast
+    field_simp
+    linarith [mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (Nat.cast_nonneg (α := ℝ) ℓ)]
+  have hcard : Fintype.card F2 ≤ 2 := by simp [F2, ZMod.card]
+  constructor
+  · have he := ha.bits_le_mean hcard (syndromeMass_nonneg _ _) h0 hM hn hmax hp
+    unfold checkEnergy
+    push_cast at he
+    linarith
+  · intro r b hr
+    exact ha.mul_hammingBall_le_of_bits hcard (syndromeMass_nonneg _ _) h0 hM hn hi
+      (by positivity : 0 < 56 * D) hmax hp r b (by rwa [← mul_assoc 3 56])
 
 end StabCode
