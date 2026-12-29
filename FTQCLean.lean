@@ -2132,6 +2132,14 @@ import FTQCLean.Stabilizer.PairedLatin.Blueprint
 import FTQCLean.Stabilizer.PairedLatin.Coverage
 import FTQCLean.Stabilizer.PairedLatin.EdgeBijection
 import FTQCLean.Stabilizer.PairedLatin.Singletons
+import FTQCLean.Stabilizer.PairedLatin.Pieces
+import FTQCLean.Stabilizer.PairedLatin.LightPieces
+import FTQCLean.Stabilizer.PairedLatin.LightLabels
+import FTQCLean.Stabilizer.PairedLatin.Assembly
+import FTQCLean.Stabilizer.PairedLatin.LargePieces
+import FTQCLean.Stabilizer.PairedLatin.Panels
+import FTQCLean.Stabilizer.PairedLatin.CommonSite
+import FTQCLean.Stabilizer.PairedLatin.Code
 import FTQCLean.Stabilizer.ReadoutWork
 import FTQCLean.Stabilizer.DropFixed
 import FTQCLean.Stabilizer.SquareRootUpper
