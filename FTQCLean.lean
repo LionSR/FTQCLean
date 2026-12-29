@@ -1360,6 +1360,8 @@ import FTQCLean.FT.PercolationUpperBound
 import FTQCLean.FT.PercolationUpperBoundExtra
 import FTQCLean.FT.PercolationUpperBoundCoupling
 import FTQCLean.FT.PercolationUpperBoundEncoded
+import FTQCLean.FT.PercolationUpperBoundClusterTail
+import FTQCLean.FT.PercolationUpperBoundSim
 import FTQCLean.Quantum.Code.QuditEnumerator
 import FTQCLean.Quantum.Code.WeylFourier
 import FTQCLean.Quantum.Code.WeylBound

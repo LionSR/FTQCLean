@@ -691,14 +691,46 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
     logarithmic survival-time bound \lean{FixedScheduleCircuit.encodedChannel\_survivalTime\_le}
     ($T\le\log(2km/\varepsilon)/\log(1/((2k-1)a))$).
   \end{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBoundClusterTail.lean}:
+  \begin{itemize}
+  \item Cluster-size exponential tail of Theorem~\ref{thm:sim}: adaptive edge-exploration
+    exponential-moment bound (\lean{Explore.sum\_faultWeight\_mul\_pow\_hits\_le},
+    \lean{Explore.prob\_hits\_ge\_le}), deterministic BFS exploration tree
+    (\lean{MultiGraph.bfsExplore}, \lean{MultiGraph.sub\_one\_le\_hits\_bfsExplore}), binary
+    relative entropy (\lean{binKL}, \lean{binKL\_pos}), sharp cluster-size tail at exponent
+    $(D-1)\mathrm{KL}(1/(D-1)\,\|\,a)$ for $D\ge3$
+    (\lean{MultiGraph.prob\_card\_openCluster\_ge\_le\_sharp}), unified tail for all $D\ge2$ and
+    $0<\theta<(D-1)\mathrm{KL}(1/(D-1)\,\|\,a)$ (\lean{MultiGraph.prob\_card\_openCluster\_ge\_le}),
+    and the union bound over all $N$ vertices (\lean{MultiGraph.prob\_exists\_openCluster\_gt\_le}).
+  \end{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBoundSim.lean}:
+  \begin{itemize}
+  \item Classical block-tensor simulation of Theorem~\ref{thm:sim} for arbitrary
+    \lean{FixedScheduleCircuit}s: exact joint measurement-outcome distribution and coin expansion
+    (\lean{FixedScheduleCircuit.outcomeProb\_eq\_sum\_faultWeight},
+    \lean{FixedScheduleCircuit.isProbDist\_outcomeProb}), size-$s$ truncated simulator with exact
+    total variation distance equal to the abort probability and exact conditional agreement
+    (\lean{FixedScheduleCircuit.isProbDist\_truncOutcomeDist},
+    \lean{FixedScheduleCircuit.statDist\_truncOutcomeDist\_eq\_abortProb},
+    \lean{FixedScheduleCircuit.truncOutcomeDist\_cond\_eq}), exact multi-block tensor-product
+    factorization into cluster-local density matrices on $\le ks$ qubits
+    (\lean{FixedScheduleCircuit.card\_blockQubits\_le},
+    \lean{FixedScheduleCircuit.statePrefixBranchGiven\_eq\_prod\_blockState},
+    \lean{FixedScheduleCircuit.trace\_stateOfBranchGiven\_eq\_prod\_blockState},
+    \lean{FixedScheduleCircuit.outcomeProbGiven\_eq\_sum\_prod\_blockState}), and the end-to-end
+    simulation theorem with polynomial block Hilbert-space dimension
+    $2^{|B|}\le 2^k(\max(1,CN/\varepsilon))^{k\log 2/\theta}$
+    (\lean{FixedScheduleCircuit.classical\_simulation\_tvDist\_le}).
+  \end{itemize}
 \end{itemize}
 \textbf{Not formalized:}
 \begin{itemize}
 \item Theorem~\ref{thm:brick} (Kesten);
-\item Theorem~\ref{thm:sim} (classical simulation algorithm);
+\item a concrete bit-level/Turing-machine runtime model for executing the block-tensor
+  simulation loop of Theorem~\ref{thm:sim};
 \item all SDP, SAW, and Monte Carlo numerics.
 \end{itemize}
-All eight modules are imported by \lean{FTQCLean.lean}, compile without \lean{sorry}, and depend
+All ten modules are imported by \lean{FTQCLean.lean}, compile without \lean{sorry}, and depend
 only on \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
 
 \section{Relation to prior work}\label{sec:prior}
@@ -788,9 +820,9 @@ is weak evidence; experts may know of such statements.
   the embedding would merge clusters.
 \item Whether the dephasing threshold for 1D memory is nearer $3.5\%$ or $25\%$.
 \item Lower bounds on the time for which classical information survives are not studied.
-\item In Lean, Kesten's theorem (Theorem~\ref{thm:brick}), the classical simulation algorithm
-  (Theorem~\ref{thm:sim}), the SDP values, the SAW counts, and the Monte Carlo numerics are not
-  formalized.
+\item In Lean, Kesten's theorem (Theorem~\ref{thm:brick}), a bit-level runtime model for
+  executing the block-tensor simulation loop of Theorem~\ref{thm:sim}, the SDP values, the SAW
+  counts, and the Monte Carlo numerics are not formalized.
 \end{itemize}
 
 \end{document}
