@@ -1930,6 +1930,8 @@ import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckTriples
 import FTQCLean.Stabilizer.SilentPairs
+import FTQCLean.Stabilizer.CollisionTriangles
+import FTQCLean.Stabilizer.SilentBound
 import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
 import FTQCLean.Stabilizer.DistanceFourLog

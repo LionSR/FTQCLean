@@ -139,4 +139,38 @@ theorem counting (h : Triangles x y z) :
   rw [mul_add, ← mul_assoc, he]
   linarith only [h.log_bound, congrArg (fun a => (Fintype.card ρ : ℝ) * a) gap_log]
 
+/-- Any rational upper estimate `(a+b)/b ≥ C₂` gives a
+certificate with natural-number powers only. -/
+theorem power_bound [Nonempty I] (h : Triangles x y z) {a b : ℕ}
+    (hab : (b : ℝ) ≤ a * gap) (ha : b ≤ a) :
+    Fintype.card I ^ (a + b) ≤ (2 ^ Fintype.card ρ) ^ (a - b) * count x y z ^ b := by
+  classical
+  have hw : 0 < count x y z := (card_pos.mpr univ_nonempty).trans_le (h.card_le _)
+  have hp := Fintype.card_pos (α := I)
+  have hu : Fintype.card I ≤ 2 ^ Fintype.card ρ := by
+    simpa [F2, ZMod.card] using Fintype.card_le_of_injective x h.left
+  have hh := log_le_log (by positivity) (Nat.cast_le (α := ℝ) |>.mpr hu)
+  rw [Nat.cast_pow, Nat.cast_ofNat, log_pow] at hh
+  apply Nat.cast_le (α := ℝ) |>.mp
+  push_cast
+  apply (log_le_log_iff (by positivity) (by positivity)).mp
+  rw [log_pow, log_mul (by positivity) (by positivity), log_pow, log_pow, log_pow,
+    Nat.cast_add, Nat.cast_sub ha]
+  apply le_of_mul_le_mul_left _ gap_pos
+  have h₁ := mul_le_mul_of_nonneg_right hab (sub_nonneg.mpr hh)
+  have h₂ := mul_le_mul_of_nonneg_left h.log_bound (Nat.cast_nonneg (α := ℝ) b)
+  have h₃ := congrArg (fun v => (b : ℝ) * Fintype.card ρ * v) gap_log
+  linarith only [h₁, h₂, h₃]
+
+/-- Integer-only variant with exponent `53/4 = 13.25`,
+within `0.011` of the sharp removal exponent. -/
+theorem integer_bound [Nonempty I] (h : Triangles x y z) :
+    Fintype.card I ^ 53 ≤ (2 ^ Fintype.card ρ) ^ 45 * count x y z ^ 4 := by
+  refine h.power_bound (a := 49) (b := 4) ?_ (by decide)
+  have hh : 4 / 49 < gap := by
+    rw [gap, lt_sub_comm, div_lt_iff₀ (by linarith [log_two_gt_d9]), Tricolor.rate_eq]
+    linarith [log_two_gt_d9, log_three_lt_d9]
+  push_cast
+  linarith
+
 end F2.Triangles
