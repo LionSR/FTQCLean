@@ -4054,6 +4054,17 @@ import FTQCLean.Classical.LDPC.FlipDecoderTime
 import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
 import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
 import FTQCLean.ForMathlib.GroupTheory.SLThreeFamily
+import FTQCLean.ForMathlib.GroupTheory.FinitePlaneEnergy
+import FTQCLean.ForMathlib.GroupTheory.PlaneTranslations
+import FTQCLean.ForMathlib.GroupTheory.PlaneSectors
+import FTQCLean.ForMathlib.GroupTheory.PlaneRelativeGap
+import FTQCLean.ForMathlib.GroupTheory.CayleyVariance
+import FTQCLean.ForMathlib.GroupTheory.SLThreePlane
+import FTQCLean.ForMathlib.GroupTheory.SLThreeElimination
+import FTQCLean.ForMathlib.GroupTheory.SLThreeGap
+import FTQCLean.ForMathlib.GroupTheory.CayleySeparation
+import FTQCLean.ForMathlib.GroupTheory.SLThreeDistinct
+import FTQCLean.ForMathlib.GroupTheory.FixedDegreeCayley
 import FTQCLean.ForMathlib.LinearAlgebra.TensorComplexExact
 import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Matrix.BasisMap
