@@ -110,15 +110,18 @@ theorem belongs (j : Fin r) : p.block j ⊆ (M j).support :=
 theorem includes (j : Fin r) : p.block j ⊆ p.allSites :=
   subset_biUnion_of_mem p.block (mem_univ j)
 
-omit [DecidableEq ι] in
-/-- A uniform sufficient condition for simultaneous choices. -/
-theorem exists_of_clashes (hw : ∀ j, 2 * r ^ 2 ≤ (M j).weight)
-    (hc : ∀ j k, j < k → 2 * r ^ 2 ≤ #(clashes (M j) (M k))) :
-    Nonempty (SwitchSites M) := by
+/-- Additional exclusion lists on the private and shared sites.
+A common site can tolerate a larger load because two gates there
+will be scheduled outside the ordinary clock. -/
+theorem exists_avoiding (U V : Finset ι)
+    (hw : ∀ j, 2 * r ^ 2 ≤ #((M j).support \ U))
+    (hc : ∀ j k, j < k → 2 * r ^ 2 ≤ #(clashes (M j) (M k) \ V)) :
+    ∃ p : SwitchSites M, ∀ j u, if u.2 = true ∧ j ≠ u.1 then
+      p.site j u ∉ V else p.site j u ∉ U := by
   classical
   let A := Fin r × Fin r × Bool
   let W : A → Finset ι := fun x => if x.1 < x.2.1 ∧ x.2.2 = true then
-    clashes (M x.1) (M x.2.1) else (M x.1).support
+    clashes (M x.1) (M x.2.1) \ V else (M x.1).support \ U
   have hh (X : Finset A) : #X ≤ #(X.biUnion W) := by
     rcases X.eq_empty_or_nonempty with he | ⟨x, hx⟩
     · simp [he]
@@ -136,8 +139,26 @@ theorem exists_of_clashes (hw : ∀ j, 2 * r ^ 2 ≤ (M j).weight)
   have hs (j k : Fin r) (hj : j < k) :
       localBit (M j) (M k) (f (j, k, true)) = 1 := by
     have ht := hm (j, k, true)
-    simpa [W, hj, clashes] using ht
-  refine ⟨site, ?_, ?_, ?_, ?_⟩
+    simp only [W, hj, and_self, ↓reduceIte, mem_sdiff, clashes, mem_filter] at ht
+    exact ht.1.2
+  have he (x : A) : if x.1 < x.2.1 ∧ x.2.2 = true then f x ∉ V else f x ∉ U := by
+    have ht := hm x
+    unfold W at ht
+    split <;> rename_i h
+    · rw [ite_eq_left h] at ht
+      exact (mem_sdiff.mp ht).2
+    rw [ite_eq_right h] at ht
+    exact (mem_sdiff.mp ht).2
+  have hp (j : Fin r) (u : Fin r × Bool) : if u.2 = true ∧ j ≠ u.1 then
+      site j u ∉ V else site j u ∉ U := by
+    rcases u with ⟨k, a⟩
+    rcases lt_trichotomy j k with hl | rfl | hl
+    · simpa [site, ix, hl, hl.ne, hl.not_gt] using he (j, k, a)
+    · simpa [site, ix] using he (j, j, a)
+    cases a
+    · simpa [site, ix] using he (j, k, false)
+    simpa [site, ix, hl, hl.ne'] using he (k, j, true)
+  refine ⟨⟨site, ?_, ?_, ?_, ?_⟩, hp⟩
   · rintro j ⟨k, b⟩
     dsimp only [site, ix]
     split
@@ -146,7 +167,9 @@ theorem exists_of_clashes (hw : ∀ j, 2 * r ^ 2 ≤ (M j).weight)
     by_cases h : j < k ∧ b = true
     · obtain ⟨hlt, rfl⟩ := h
       exact localBit_left (ne_zero_of_eq_one (hs j k hlt))
-    simpa [W, h] using hm (j, k, b)
+    have ht := hm (j, k, b)
+    simp only [W, h, ↓reduceIte, mem_sdiff] at ht
+    exact ht.1
   · intro j k
     rcases lt_trichotomy j k with hl | rfl | hl
     · simp [site, ix, hl, hl.not_gt]
@@ -158,6 +181,16 @@ theorem exists_of_clashes (hw : ∀ j, 2 * r ^ 2 ≤ (M j).weight)
   have hh' := hf he
   dsimp only [ix] at hh'
   split_ifs at hh' <;> simp only [Prod.mk.injEq] at hh' ⊢ <;> grind
+
+omit [DecidableEq ι] in
+/-- A uniform sufficient condition for simultaneous choices. -/
+theorem exists_of_clashes (hw : ∀ j, 2 * r ^ 2 ≤ (M j).weight)
+    (hc : ∀ j k, j < k → 2 * r ^ 2 ≤ #(clashes (M j) (M k))) :
+    Nonempty (SwitchSites M) := by
+  classical
+  obtain ⟨p, _⟩ := exists_avoiding (M := M) ∅ ∅ (by simpa [GenPauli.weight_eq_card_support]
+    using hw) (by simpa using hc)
+  exact ⟨p⟩
 
 end SwitchSites
 end PauliReadout

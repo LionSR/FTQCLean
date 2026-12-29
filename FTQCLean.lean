@@ -905,6 +905,10 @@ import FTQCLean.FT.Readout.Diagonal
 import FTQCLean.FT.Readout.PackedPrice
 import FTQCLean.FT.Readout.PackedClock
 import FTQCLean.FT.Readout.PackedQuote
+import FTQCLean.FT.Readout.CrowdedSites
+import FTQCLean.FT.Readout.CrowdStep
+import FTQCLean.FT.Readout.CriticalClock
+import FTQCLean.FT.Readout.CriticalSites
 import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
@@ -1514,6 +1518,7 @@ import FTQCLean.ForMathlib.Combinatorics.DisjointShell
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
 import FTQCLean.ForMathlib.Combinatorics.Benes
 import FTQCLean.ForMathlib.Combinatorics.DisjointQuotas
+import FTQCLean.ForMathlib.Combinatorics.MandatoryQuotas
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
