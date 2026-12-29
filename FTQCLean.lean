@@ -807,6 +807,7 @@ import FTQCLean.FT.MemoryPowerPacking
 import FTQCLean.FT.MemorySilentScaling
 import FTQCLean.FT.MemorySilentMillion
 import FTQCLean.FT.MemoryAnswerRank
+import FTQCLean.FT.MemorySupportPacking
 import FTQCLean.FT.MemoryAnswerScaling
 import FTQCLean.FT.MemoryFlagRatio
 import FTQCLean.FT.MemoryAnswerMillion
@@ -1322,6 +1323,7 @@ import FTQCLean.FT.Noise.CountVariance
 import FTQCLean.FT.Noise.CountDeviation
 import FTQCLean.FT.Noise.CountRadius
 import FTQCLean.FT.Noise.SparseReports
+import FTQCLean.FT.Noise.BallRisk
 import FTQCLean.FT.Noise.ReportSizing
 import FTQCLean.FT.Noise.ReportGrowth
 import FTQCLean.FT.Noise.ReportRadius
@@ -1943,6 +1945,7 @@ import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckTriples
 import FTQCLean.Stabilizer.CheckSidon
+import FTQCLean.Stabilizer.JointSupports
 import FTQCLean.Stabilizer.CheckSelection
 import FTQCLean.Stabilizer.SidonFamily
 import FTQCLean.Stabilizer.PairedChecks
@@ -2244,6 +2247,7 @@ import FTQCLean.Stabilizer.LeaderStep
 import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Stabilizer.ClusterScore
 import FTQCLean.Symplectic.Basic
+import FTQCLean.Symplectic.CommutingPacking
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.EmbedSites
 import FTQCLean.Symplectic.Puncture
