@@ -990,6 +990,7 @@ import FTQCLean.FT.Erasure.LineDensity
 import FTQCLean.FT.Erasure.LineRefinement
 import FTQCLean.FT.Erasure.LinePoisson
 import FTQCLean.FT.Erasure.LinePoissonCapacity
+import FTQCLean.FT.Erasure.LineAdvantage
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
