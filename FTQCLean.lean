@@ -951,6 +951,10 @@ import FTQCLean.FT.Readout.PairedLatin.Numbering
 import FTQCLean.FT.Readout.PairedLatin.Axes
 import FTQCLean.FT.Readout.PairedLatin.SymbolSlots
 import FTQCLean.FT.Readout.PairedLatin.Booking
+import FTQCLean.FT.Readout.PairedLatin.MainWindow
+import FTQCLean.FT.Readout.PairedLatin.Flanks
+import FTQCLean.FT.Readout.PairedLatin.Panels
+import FTQCLean.FT.Readout.PairedLatin.Certificate
 import FTQCLean.FT.Readout.SharingClock
 import FTQCLean.FT.Readout.SharedBlock
 import FTQCLean.FT.Readout.SharedSizing
