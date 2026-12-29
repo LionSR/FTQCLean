@@ -1123,6 +1123,7 @@ import FTQCLean.ForMathlib.Combinatorics.RenewalOrder
 import FTQCLean.ForMathlib.Combinatorics.RenewalPair
 import FTQCLean.ForMathlib.Combinatorics.RenewalWords
 import FTQCLean.ForMathlib.Combinatorics.RenewalClusters
+import FTQCLean.ForMathlib.Combinatorics.RenewalTail
 import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality
