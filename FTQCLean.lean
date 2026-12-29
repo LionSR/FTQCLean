@@ -942,6 +942,7 @@ import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.OptimalDecoder
 import FTQCLean.FT.Erasure.RandomFidelity
 import FTQCLean.FT.Erasure.ReadChannel
+import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.StrongConverse
 import FTQCLean.FT.Erasure.Separation
 import FTQCLean.FT.Noise.Hamiltonian
@@ -1665,6 +1666,7 @@ import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
 import FTQCLean.Quantum.Channel.ErasureConverse
 import FTQCLean.Quantum.Channel.CoupledErasure
+import FTQCLean.Quantum.Channel.PatternCapacity
 import FTQCLean.FT.ExRec.HilbertCodeSim
 import FTQCLean.FT.ExRec.HilbertMultiBlock
 import FTQCLean.FT.ExRec.HilbertTInjection
