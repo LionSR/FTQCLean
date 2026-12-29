@@ -1371,6 +1371,7 @@ import FTQCLean.Machine.Transport.InstrumentTime
 import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.InstrumentExtraction
+import FTQCLean.Machine.Transport.SparseReadout
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.Pinching
 import FTQCLean.Machine.Transport.PinchLaw

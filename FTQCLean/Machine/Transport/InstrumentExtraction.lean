@@ -47,6 +47,12 @@ theorem norm_bell (g : δ ↪ A) (a : A → F2) :
   apply Complex.ofReal_injective
   rw [Complex.ofReal_pow, Complex.ofReal_natCast, hz, trace_mul_comm, ht, trace_one]
 
+omit [Fintype δ] [DecidableEq A] [DecidableEq δ] in
+theorem bell_ne_zero (g : δ ↪ A) (a : A → F2) : initAncilla g a ≠ 0 := by
+  intro h
+  have he := congrArg (fun X : Matrix (A → F2) (δ → F2) ℂ => X (fill g a 0) 0) h
+  simp [initAncilla, Matrix.one_apply] at he
+
 /-- Raw mass of the framed Choi test. A zero-dimensional target
 sector contributes zero. -/
 noncomputable def extraction (M : J → Pauli δ) (f : Ω → δ ↪ A)
@@ -72,14 +78,11 @@ theorem Valid.extraction_le (hv : Valid params r u (fun t => v * t ^ e) c p)
       byPulse κ params f (extraction M f s F) L p c (initAncilla g a) ≤
       1 + Fintype.card A * Z * d / (12 * n) := by
   have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
-  have hx : initAncilla g a ≠ 0 := by
-    have : 0 < ‖initAncilla g a‖ ^ 2 := by rw [norm_bell]; positivity
-    exact fun h => by simp [h] at this
   have hz : C.numLogical / (r : ℝ) * (r * log 2) ≤ C.numLogical * log 2 := by
     field_simp
     exact le_rfl
   simpa only [pow_zero, div_one, one_mul] using
-    hv.byPulse_le hτ hκ hu he hp hsep (Seed.bell g a) hx hr hd hd'
+    hv.byPulse_le hτ hκ hu he hp hsep (Seed.bell g a) (bell_ne_zero g a) hr hd hd'
       (log_nonneg (by norm_num)) hz (by positivity) zero_lt_one
       (T := extraction M f s F) (fun ω b => MatrixScore.frame hM (s ω b) (F ω b)) hcap
 

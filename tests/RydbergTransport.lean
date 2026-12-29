@@ -13,6 +13,7 @@ import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
+import FTQCLean.Machine.Transport.SparseReadout
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.WireVolume
 
@@ -403,23 +404,32 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
     (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
     exp (1 / 12 * log 2) *
       observed.byCost czCount (SiteLaw.movingOnly A hτ) f (extraction M f s F) 0
+        (initAncilla g a) ≤ 1 ∧
+    exp (1 / 24 * log 2) *
+      observed.byPulse (SiteLaw.movingOnly A hτ) f (extraction M f s F) 0
         (initAncilla g a) ≤ 1 := by
-  rw [observed.byCost_eq czCount _ (fun ω b => Matrix.BornTest.line
-    (Pauli.frameLine M (s ω b) (F ω b)))]
   have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
     StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
-  have hx : initAncilla g a ≠ 0 := by
-    have : 0 < ‖initAncilla g a‖ ^ 2 := by rw [norm_bell]; positivity
-    exact fun h => by simp [h] at this
   have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
     (Finset.card_le_univ _).trans (by decide)
-  have hh := observed.valid.byGate_le (L := 0) (Z := 1) (m := 12) (l := 1)
-    (T := extraction M f s F) hτ (SiteLaw.movingOnly_exposes hτ) (by decide) (by decide)
-    (by decide +kernel) (by decide) (Seed.bell g a) hx le_rfl hd hM hw (by decide)
-    (log_nonneg (by norm_num))
-    (by norm_num [Zoo.Iceberg.numLogical_code (m := 2) (by decide)])
-    (by norm_num) (by norm_num) zero_lt_one (fun ω b => MatrixScore.frame hM (s ω b) (F ω b))
-    (by decide) (by decide)
-  simpa only [Nat.cast_zero, mul_zero, zero_div, sub_zero, pow_zero, div_one] using hh
+  constructor
+  · rw [observed.byCost_eq czCount _ (fun ω b => Matrix.BornTest.line
+      (Pauli.frameLine M (s ω b) (F ω b)))]
+    have hh := observed.valid.byGate_le (L := 0) (Z := 1) (m := 12) (l := 1)
+      (T := extraction M f s F) hτ (SiteLaw.movingOnly_exposes hτ) (by decide) (by decide)
+      (by decide +kernel) (by decide) (Seed.bell g a) (bell_ne_zero g a) le_rfl hd hM hw (by decide)
+      (log_nonneg (by norm_num))
+      (by norm_num [Zoo.Iceberg.numLogical_code (m := 2) (by decide)])
+      (by norm_num) (by norm_num) zero_lt_one (fun ω b => MatrixScore.frame hM (s ω b) (F ω b))
+      (by decide) (by decide)
+    simpa only [Nat.cast_zero, mul_zero, zero_div, sub_zero, pow_zero, div_one] using hh
+  rw [observed.byPulse_eq _ (fun ω b => Matrix.BornTest.line
+    (Pauli.frameLine M (s ω b) (F ω b)))]
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hh := observed.valid.sparse_extraction (L := 0) hτ (SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
+    (by decide) (by rw [hk]; decide) hM g a f s F (by simp)
+  norm_num [hk, max_def] at hh ⊢
+  exact hh
 
 end RydbergTransportRegression
