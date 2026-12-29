@@ -1058,6 +1058,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.CourantFischer
 import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation
 import FTQCLean.ForMathlib.LinearAlgebra.SimultaneousTriangularization
+import FTQCLean.ForMathlib.LinearAlgebra.PauliPairs
 import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
@@ -1249,6 +1250,8 @@ import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
 import FTQCLean.Stabilizer.HGPSmallSetFlipRobust
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
+import FTQCLean.Stabilizer.Hilbert.CutOverlap
+import FTQCLean.Stabilizer.Hilbert.CutSpectrum
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
