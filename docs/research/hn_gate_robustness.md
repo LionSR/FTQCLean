@@ -87,13 +87,15 @@ the hypothesis of Theorem 5. In the operator Schmidt decomposition
 `U = I ⊗ (I+V)/2 + Z ⊗ (I−V)/2` the operators `(I±V)/2` are not proportional to unitaries. For a
 qubit-controlled `V` on `ℂ^d`, the Choi vector has Schmidt coefficients `(1 ± |c|)/2` with
 `c = tr V/d`. So `R(ρ(U)) = √(1 − |c|²)`, and the four-phase construction above gives
-`R_s(U) ≤ 1`. The two agree, so equality holds, exactly when `tr V = 0`. For
-`V = diag(1, 1, −1)` this gives `c = 1/3` and `R(ρ(U)) = 2√2/3`. The referee states that the gap
-is positive whenever `tr V ≠ 0`; this note checks only `V = diag(1, 1, −1)`. Whether the SUM gate
-satisfies Theorem 5 was not checked here.
+`R_s(U) ≤ 1`. The two agree, so equality holds, exactly when `tr V = 0`. For `V = diag(1, 1, −1)` this gives `c = 1/3` and `R(ρ(U)) = 2√2/3`. The referee states that the
+gap is positive whenever `tr V ≠ 0`; this note checks only `V = diag(1, 1, −1)`. The qudit SUM
+gate `|a, b⟩ ↦ |a, b + a mod d⟩` does satisfy Theorem 5 for every `d ≥ 1` (both even and odd)
+via the discrete chirp unitary Schmidt decomposition proved in
+`FTQCLean/Quantum/HarrowNielsenThm5.lean`, giving `R(ρ(SUM_d)) = R_g(SUM_d) = R_s(SUM_d) = d − 1`.
 
 Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
-`FTQCLean/Quantum/VidalTarrach.lean`, and `FTQCLean/Quantum/HarrowNielsenOps.lean`:
+`FTQCLean/Quantum/VidalTarrach.lean`, `FTQCLean/Quantum/HarrowNielsenOps.lean`, and
+`FTQCLean/Quantum/HarrowNielsenThm5.lean`:
 - `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
   `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
   (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
@@ -112,5 +114,13 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`: for every qubit-controlled unitary `C-V`
   on `ℂ² ⊗ ℂ^d`, `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)`, `R_s(C-V) ≤ 1`, and equality
   `R = R_g = R_s = 1` whenever `tr V = 0`.
+- `HarrowNielsen.localUnitary_equiv_robustness`, `HarrowNielsen.robustness_eq_of_unitary_schmidt`,
+  `HarrowNielsen.quditSUM_robustness_eq`, `HarrowNielsen.pauliDiag2_robustness_eq`,
+  `HarrowNielsen.pauliDiag2_localUnitary_robustness_eq`, and `HarrowNielsen.swap2_robustness_eq`:
+  local-unitary invariance, HN Theorem 5, exact robustness `d − 1` for qudit SUM gates
+  `HarrowNielsen.quditSUM` for every `d ≥ 1` (both even and odd), exact robustness
+  `(∑ ‖c_μ‖)² − 1` for Pauli-diagonal two-qubit gates and all locally equivalent gates, and
+  `R = R_g = R_s = 3` for two-qubit SWAP.
 Not proved in Lean: strict separation `R(ρ(C-V)) < R_g(C-V)` for arbitrary `tr V ≠ 0` controlled
-unitaries beyond `V = diag(1, 1, −1)`.
+unitaries beyond `V = diag(1, 1, −1)`; the Cartan decomposition of arbitrary `U ∈ U(4)` into
+Pauli-diagonal form.

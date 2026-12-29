@@ -7,39 +7,26 @@ import FTQCLean.Quantum.GateRobustness
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
-# General Vidal–Tarrach robustness and Harrow–Nielsen operational gate robustness
+# General Vidal–Tarrach robustness of entanglement for finite-dimensional pure states
 
-This file proves:
+This file proves the Vidal–Tarrach exact formula for the robustness of entanglement of arbitrary
+finite-dimensional bipartite pure states (G. Vidal and R. Tarrach, *Robustness of entanglement*,
+Phys. Rev. A 59, 141 (1999), eq. (16); A. W. Harrow and M. A. Nielsen, *Robustness of quantum
+gates in the presence of noise*, arXiv:quant-ph/0301108, Phys. Rev. A 68, 012308 (2003),
+eqs. (41) and (43)):
 
-1. **Vidal–Tarrach exact robustness of entanglement for arbitrary finite-dimensional pure states**
-   (G. Vidal and R. Tarrach, *Robustness of entanglement*, Phys. Rev. A 59, 141 (1999), eq. (16);
-   A. W. Harrow and M. A. Nielsen, *Robustness of quantum gates in the presence of noise*,
-   arXiv:quant-ph/0301108, Phys. Rev. A 68, 012308 (2003), eqs. (41) and (43)):
-   for every normalized bipartite pure state `|ψ⟩ = ∑ k, s_k |e_k⟩|f_k⟩` on `A × B`, both the
-   separable robustness `R(|ψ⟩⟨ψ|)` and the global state robustness `R_g(|ψ⟩⟨ψ|)` equal
-   `(∑ k, s_k)² - 1` (`VidalTarrach.stateRob_pure_eq`, `VidalTarrach.globalStateRob_pure_eq`),
-   and every normalized pure state admits a Schmidt decomposition (`VidalTarrach.exists_schmidt`),
-   yielding the intrinsic eigenvalue formula `VidalTarrach.stateRob_pure_eq_sum_sqrt_eigenvalues`.
+* `VidalTarrach.explicit_mix_mem_sep_pure` and `VidalTarrach.exists_mix_mem_sep_pure`:
+  explicit four-phase separable decomposition achieving `t = (∑ k, s_k)² - 1`;
+* `VidalTarrach.stateRob_pure_eq` and `VidalTarrach.globalStateRob_pure_eq`:
+  for every normalized bipartite pure state `|ψ⟩ = ∑ k, s_k |e_k⟩|f_k⟩` on `A × B`, both
+  `R(|ψ⟩⟨ψ|)` and `R_g(|ψ⟩⟨ψ|)` equal `(∑ k, s_k)² - 1`;
+* `VidalTarrach.exists_schmidt`: every normalized pure state admits a Schmidt decomposition;
+* `VidalTarrach.stateRob_pure_eq_sum_sqrt_eigenvalues` and
+  `VidalTarrach.globalStateRob_pure_eq_stateRob`: intrinsic eigenvalue formulation
+  `R_g(|ψ⟩⟨ψ|) = R(|ψ⟩⟨ψ|) = (∑ a, √λ_a)² - 1`.
 
-2. **Harrow–Nielsen Theorems 1–3 and eq. (51)** (Choi characterizations of completely positive,
-   trace-preserving, and separable operations on `A × B`):
-   * `HarrowNielsen.isCP_iff_choiState_posSemidef` (Theorem 1 / Choi's theorem);
-   * `HarrowNielsen.isCPTP_iff_isChoiTP` (Theorem 2);
-   * `HarrowNielsen.isSepCPTP_iff_mem_sep_and_refMarg` (Theorem 3);
-   * `HarrowNielsen.isSepCP_add_smul_iff_mix_mem_sep` (eq. (51)).
-
-3. **Operational Harrow–Nielsen separation for `GateRobustness.gateU`**:
-   defining `opGlobalRob` and `opSepRob` directly over Kraus-operator CPTP / separable-CPTP
-   operations `F`, `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob` proves
-   `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` without assuming HN's Theorems 1–3 as definitions.
-
-4. **General qubit-controlled unitary family** `C-V = |0⟩⟨0| ⊗ I + |1⟩⟨1| ⊗ V` on `ℂ² ⊗ ℂ^d`:
-   * `HarrowNielsen.stateRob_choiState_cGate`:
-     `R(ρ(C-V)) = R_g(ρ(C-V)) = √(1 - (‖tr V‖ / d)²)`;
-   * `HarrowNielsen.opSepRob_cGate_le_one`: `R_s(C-V) ≤ 1` via an explicit four-phase product
-     Kraus decomposition;
-   * `HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`: whenever `tr V = 0` (e.g., `CNOT`,
-     `CZ`, controlled qutrit shift `CX₃`, controlled `Z₃`), `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = 1`.
+See `FTQCLean.Quantum.HarrowNielsenOps` and `FTQCLean.Quantum.HarrowNielsenThm5` for the
+corresponding operational gate-robustness theorems (Harrow–Nielsen Theorems 1–3 and 5).
 -/
 
 open Matrix Finset
@@ -441,16 +428,21 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
     simp_rw [hinner]
     rw [← Finset.sum_filter]
 
-/-- **Vidal–Tarrach optimal separable decomposition**: for any normalized bipartite pure state
-with Schmidt decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩`, `t = (∑ k, s_k)² - 1 ≥ 0` admits an
-explicit separable state `σ ∈ Sep A B` with `mix (pureMat ψ) σ t ∈ Sep A B`. -/
-theorem exists_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
+/-- **Explicit Vidal–Tarrach optimal separable decomposition**: for any normalized bipartite pure
+state with Schmidt decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩` and `t = (∑ k, s_k)² - 1`, the explicit
+state `σ` equal to `pureMat ψ` (when `t = 0`) or
+`(1 / t) • ∑_{j ≠ k} (s_j s_k) • |e_j f_k⟩⟨e_j f_k|` (when `0 < t`) belongs to `Sep A B` and
+satisfies `mix (pureMat ψ) σ t ∈ Sep A B`. -/
+theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
-    0 ≤ (∑ k : κ, s k) ^ 2 - 1 ∧
-      ∃ σ ∈ Sep A B,
-        mix (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ ((∑ k : κ, s k) ^ 2 - 1) ∈
-          Sep A B := by
+    let ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
+    let t : ℝ := (∑ k : κ, s k) ^ 2 - 1
+    let σ : Matrix (A × B) (A × B) ℂ :=
+      if t = 0 then pureMat ψ
+      else (1 / t) • ∑ j : κ, ∑ k ∈ Finset.univ.erase j,
+        (s j * s k) • pureMat (tvec (e j) (f k))
+    0 ≤ t ∧ σ ∈ Sep A B ∧ mix (pureMat ψ) σ t ∈ Sep A B := by
   set ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
   set S : ℝ := ∑ k : κ, s k
   set t : ℝ := S ^ 2 - 1
@@ -570,8 +562,10 @@ theorem exists_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : 
     have hS1 : S ^ 2 = 1 := by linarith
     have hpsi_sep : pureMat ψ ∈ Sep A B := by
       simpa [hoff_zero, hS1] using hnorm_mem
-    refine ⟨ht0, pureMat ψ, hpsi_sep, ?_⟩
-    simpa [mix, ← ht_zero] using hpsi_sep
+    have htz : t = 0 := ht_zero.symm
+    refine ⟨ht0, ?_, ?_⟩
+    · simpa [htz] using hpsi_sep
+    · simpa [htz, mix] using hpsi_sep
   · let σOpt : Matrix (A × B) (A × B) ℂ := (1 / t) • offMat
     have hσ_mem : σOpt ∈ Sep A B := by
       let pairs : Finset (κ × κ) := Finset.univ.filter fun p => p.1 ≠ p.2
@@ -600,16 +594,32 @@ theorem exists_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : 
         rw [herase, Finset.sum_filter]
         refine Finset.sum_congr rfl fun k _ => by by_cases h : j = k <;> simp [h, Ne.symm]
       rw [hnum, div_self ht_pos.ne']
-    refine ⟨ht0, σOpt, hσ_mem, ?_⟩
-    have hmix_eq : mix (pureMat ψ) σOpt t = (1 / S ^ 2 : ℝ) • (pureMat ψ + offMat) := by
-      rw [mix, ht1, smul_add, smul_smul]
-      congr 1
-      have hcoef : t / S ^ 2 * (1 / t) = 1 / S ^ 2 := by
-        have htne : t ≠ 0 := ht_pos.ne'
-        field_simp
-      rw [hcoef]
-    rw [hmix_eq]
-    exact hnorm_mem
+    have htne : t ≠ 0 := ht_pos.ne'
+    refine ⟨ht0, ?_, ?_⟩
+    · simp only [htne, ↓reduceIte]
+      exact hσ_mem
+    · simp only [htne, ↓reduceIte]
+      have hmix_eq : mix (pureMat ψ) σOpt t = (1 / S ^ 2 : ℝ) • (pureMat ψ + offMat) := by
+        rw [mix, ht1, smul_add, smul_smul]
+        congr 1
+        have hcoef : t / S ^ 2 * (1 / t) = 1 / S ^ 2 := by field_simp
+        rw [hcoef]
+      change mix (pureMat ψ) σOpt t ∈ Sep A B
+      rw [hmix_eq]
+      exact hnorm_mem
+
+/-- **Vidal–Tarrach optimal separable decomposition**: for any normalized bipartite pure state
+with Schmidt decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩`, `t = (∑ k, s_k)² - 1 ≥ 0` admits an
+explicit separable state `σ ∈ Sep A B` with `mix (pureMat ψ) σ t ∈ Sep A B`. -/
+theorem exists_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
+    {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
+    {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
+    0 ≤ (∑ k : κ, s k) ^ 2 - 1 ∧
+      ∃ σ ∈ Sep A B,
+        mix (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ ((∑ k : κ, s k) ^ 2 - 1) ∈
+          Sep A B := by
+  have h := explicit_mix_mem_sep_pure hs hs2 he hf
+  exact ⟨h.1, _, h.2.1, h.2.2⟩
 
 /-- **Vidal–Tarrach upper bound**: for any normalized bipartite pure state with Schmidt
 decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩`, `R(|ψ⟩⟨ψ|) ≤ (∑ k, s_k)² - 1`. -/
