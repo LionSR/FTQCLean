@@ -73,36 +73,6 @@ noncomputable def coeff (n t : ℕ) (z : Fin n → Bool) : ℝ :=
 theorem coeff_zero {z : Fin n → Bool} (hz : t < wt z) : coeff n t z = 0 := by
   rw [coeff, fhat, sum_high (kernel_deg n t) z hz, zero_div]
 
-private theorem abs_coeff_le (t : ℕ) (z : Fin n → Bool) : |coeff n t z| ≤ 1 := by
-  rw [coeff, fhat, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ n),
-    div_le_iff₀ (by positivity), one_mul]
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  refine (sum_le_sum (g := fun _ => (1 : ℝ)) (fun x _ => ?_)).trans_eq ?_
-  · rw [abs_mul, abs_char, mul_one]
-    exact abs_kernel_le _ (wt_le _)
-  simp
-
-private theorem weight_sum (x : ℝ) (n : ℕ) :
-    ∑ z : Fin n → Bool, x ^ wt z = (1 + x) ^ n := by
-  induction n with
-  | zero => simp [wt]
-  | succ n ih =>
-    rw [Bonami.sum_cons]
-    simp only [wt_cons, Bool.false_eq_true, ↓reduceIte, zero_add, pow_add,
-      sum_add_distrib, ← mul_sum, ih, pow_succ']
-    ring
-
-/-- A convenient bound on the sum of absolute coefficients. -/
-theorem sum_abs_le (n t : ℕ) {x : ℝ} (hx : 0 < x) (hx' : x ≤ 1) :
-    ∑ z, |coeff n t z| ≤ (1 + x) ^ n / x ^ t := by
-  rw [le_div_iff₀ (by positivity), sum_mul, ← weight_sum]
-  refine sum_le_sum fun z _ => ?_
-  rcases le_or_gt (wt z) t with h | h
-  · exact (mul_le_of_le_one_left (by positivity : 0 ≤ x ^ t) (abs_coeff_le t z)).trans
-      (pow_le_pow_of_le_one hx.le hx' h)
-  rw [coeff_zero h, abs_zero, zero_mul]
-  exact pow_nonneg hx.le _
-
 /-- Exchange the two choices in every coordinate except z. -/
 def opposite (x z : Fin n → Bool) (i : Fin n) : Bool :=
   xor (xor (x i) (z i)) true
@@ -149,6 +119,25 @@ private theorem signed_parseval (f : (Fin n → Bool) → ℝ) (t : ℕ) :
 /-- Spectral error of the signed average. -/
 noncomputable def error (n t : ℕ) : ℝ :=
   exp (-((t + 1 : ℝ) ^ 2) / (2 * (n + t + 1)))
+
+/-- Round a prescribed fractional Hamming radius down. This gives
+spectral error exponentially small in the square of that fraction. -/
+theorem exists_radius {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ' : ρ < 1) (n : ℕ) :
+    ∃ t : ℕ, t ≤ n ∧ (t : ℝ) ≤ ρ * n ∧ error n t ≤ exp (-ρ ^ 2 * n / 4) := by
+  let t := ⌊ρ * n⌋₊
+  have ht : (t : ℝ) ≤ ρ * n := Nat.floor_le (by positivity)
+  have hn : (t : ℝ) ≤ n := ht.trans (mul_le_of_le_one_left (Nat.cast_nonneg _) hρ'.le)
+  refine ⟨t, Nat.cast_le.1 hn, ht, exp_le_exp.2 ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn'
+  · norm_num [show t = 0 by simpa using hn]
+  have hi : (t : ℝ) + 1 ≤ n := by
+    have h : (t : ℝ) < n := ht.trans_lt (mul_lt_of_lt_one_left (by positivity) hρ')
+    exact_mod_cast (show t + 1 ≤ n from Nat.cast_lt.1 h)
+  have he := pow_le_pow_left₀ (by positivity : 0 ≤ ρ * n) (Nat.lt_floor_add_one (ρ * n)).le 2
+  rw [div_le_iff₀ (by positivity)]
+  change (ρ * n) ^ 2 ≤ (t + 1 : ℝ) ^ 2 at he
+  linarith only [he, mul_le_mul_of_nonneg_left hi
+    (show (0 : ℝ) ≤ ρ ^ 2 * n by positivity)]
 
 private theorem spectral (ht : t ≤ n) (y : Fin n → Bool) :
     (if y = zero then (1 : ℝ) else 0) ≤

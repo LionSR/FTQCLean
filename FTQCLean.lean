@@ -976,6 +976,7 @@ import FTQCLean.FT.Erasure.HazardConverse
 import FTQCLean.FT.Erasure.PairGateLoss
 import FTQCLean.FT.Erasure.PairCapacity
 import FTQCLean.FT.Noise.BernoulliLaplace
+import FTQCLean.FT.Noise.SwapFlags
 import FTQCLean.FT.Noise.Finner
 import FTQCLean.FT.Noise.HarrisMoment
 import FTQCLean.FT.Noise.BernoulliTilt
@@ -1001,6 +1002,14 @@ import FTQCLean.FT.Erasure.RestrictionFidelity
 import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.SurvivorOrder
+import FTQCLean.FT.Erasure.SurvivorDistance
+import FTQCLean.FT.Erasure.PatternProduct
+import FTQCLean.FT.Erasure.SurvivorProfile
+import FTQCLean.FT.Erasure.SurvivorProduct
+import FTQCLean.FT.Erasure.GroupedConverse
+import FTQCLean.FT.Erasure.GroupedGap
+import FTQCLean.FT.Erasure.HazardPacking
+import FTQCLean.FT.Erasure.HazardProduct
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
@@ -1011,6 +1020,8 @@ import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
 import FTQCLean.FT.Erasure.LineUpper
+import FTQCLean.FT.Erasure.LineLayers
+import FTQCLean.FT.Erasure.LineExponent
 import FTQCLean.FT.Erasure.LineScaling
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity
@@ -1172,6 +1183,9 @@ import FTQCLean.ForMathlib.Combinatorics.Bonami
 import FTQCLean.ForMathlib.Combinatorics.KKL
 import FTQCLean.ForMathlib.Combinatorics.EndpointApproximation
 import FTQCLean.ForMathlib.Combinatorics.SignedCube
+import FTQCLean.ForMathlib.Combinatorics.EndpointVariation
+import FTQCLean.ForMathlib.Combinatorics.ProductApprox
+import FTQCLean.ForMathlib.Combinatorics.ProductOverlap
 import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality

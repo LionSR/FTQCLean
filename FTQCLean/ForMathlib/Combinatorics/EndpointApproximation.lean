@@ -52,7 +52,8 @@ private theorem diff_div (f : ℕ → ℝ) (b : ℝ) (t k : ℕ) :
   | zero => rfl
   | succ t ih => rw [diff_succ, diff_succ, ih, ih, sub_div]
 
-private theorem diff_mul_linear (a : ℝ) (f : ℕ → ℝ) (t k : ℕ) :
+/-- Leibniz rule when one factor is affine. -/
+theorem diff_mul_linear (a : ℝ) (f : ℕ → ℝ) (t k : ℕ) :
     step^[t + 1] (fun i => (a - i) * f i) k =
       (a - k) * step^[t + 1] f k + (t + 1 : ℝ) * step^[t] f (k + 1) := by
   induction t generalizing k with
@@ -147,10 +148,11 @@ private theorem reproduce (hl : ∀ i, 0 < i → i < t → f i = 0)
     simp_rw [diff_shift] at hi
     rw [hi, h₁, zero_mul]
 
-private noncomputable def product (n t k : ℕ) : ℝ :=
+/-- The seed of the endpoint projection, vanishing at two strings of grid points. -/
+noncomputable def product (n t k : ℕ) : ℝ :=
   (∏ i ∈ range t, ((i : ℝ) + 1 - k)) * ∏ i ∈ range (t + 1), ((n : ℝ) + i + 1 - k)
 
-private theorem product_pos (n t : ℕ) : 0 < product n t 0 := by
+theorem product_pos (n t : ℕ) : 0 < product n t 0 := by
   simp only [product, Nat.cast_zero, sub_zero]
   exact mul_pos (prod_pos fun i _ => by positivity) (prod_pos fun i _ => by positivity)
 
