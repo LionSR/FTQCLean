@@ -41,7 +41,17 @@ theorem radial_comm (t : ℕ) (x p : Point) : radial t x p = radial t p x := by
   | succ j ih =>
     rw [radial, radial, ih, span_comm x p]
 
-private theorem radial_near (j : ℕ) (hj : j < t) (x p : Point)
+/-- Outside the truncation radius a center has no effect. -/
+theorem radial_far {x p : Point} (hx : 2 ^ t ≤ span (x, p)) : radial t x p = 0 := by
+  induction t with
+  | zero => rfl
+  | succ j ih =>
+    rw [radial, ite_eq_right hx.not_gt, add_zero]
+    exact ih ((Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_succ j)).trans hx)
+
+/-- Below a dyadic scale the kernel restores the missing inverse
+distance, including the uniform price at the outer scale. -/
+theorem radial_near (j : ℕ) (hj : j < t) (x p : Point)
     (hx : span (x, p) < 2 ^ (j + 1)) :
     ((2 : ℝ) ^ j)⁻¹ ≤ ((2 : ℝ) ^ t)⁻¹ + radial t x p := by
   induction t with
@@ -92,13 +102,16 @@ noncomputable def radialPrice (pos : ι → Point) (d t : ℕ) (e : Link) : ℝ 
   min 1 (clipped (fun _ => ((2 : ℝ) ^ t)⁻¹) e +
     (∑ i, clipped (radial t (pos i)) e) / d)
 
+theorem span_of_mem_square {p x y : Point} {l : ℕ} (hx : x ∈ square p l)
+    (hy : y ∈ square p l) : span (x, y) < l := by
+  simp only [square, mem_product, mem_Ico, span] at hx hy ⊢
+  omega
+
 private theorem price_near (j : ℕ) (hj : j < t) (p : Point) (e : Link)
     (he : e.1 ∈ square p (2 ^ (j + 1))) (x : Point) (hx : x ∈ square p (2 ^ (j + 1))) :
     min 1 (((2 : ℝ) ^ j)⁻¹ * length e) ≤
       clipped (fun _ => ((2 : ℝ) ^ t)⁻¹) e + clipped (radial t x) e := by
-  have hn : span (x, e.1) < 2 ^ (j + 1) := by
-    simp only [square, mem_product, mem_Ico, span] at he hx ⊢
-    omega
+  have hn := span_of_mem_square hx he
   have hr := mul_le_mul_of_nonneg_right (radial_near j hj x e.1 hn) (Nat.cast_nonneg (α := ℝ)
     (length e))
   rw [add_mul] at hr

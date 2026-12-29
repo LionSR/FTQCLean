@@ -74,6 +74,7 @@ theorem Valid.byGate_le (hv : Valid params r u (fun t => v * t ^ e) c p)
   obtain ⟨ht, hc, hb⟩ := hv.sparse_cost κ czCount L hX hx hr hd hG hw hw' hη hZ
     (by linarith : 0 < m) hm' hT
   exact ht.gates hκ hu (travel_power_add v he) (power_envelope hu he hτ)
-    (by unfold coherentLength; positivity) hp hsep hl hs hb hm (by positivity) hc
+    (by unfold coherentLength; positivity) hp hsep hl hs
+    (fun _ _ _ hp hv _ => hb _ _ _ hp hv) hm (by positivity) hc
 
 end AtomArray.Transport.PhaseNoise.InstrumentTree

@@ -52,7 +52,8 @@ theorem gates (h : Trial K u H V c P v)
     (hk : κ.OnMovers T₂) (hu : 0 < u) (hH : ∀ i j, H i + H j ≤ H (i + j))
     (hD : ∀ j : ℕ, H j * exp (-(j / T₂)) ≤ u * D) (hD' : 0 ≤ D)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep) (hl : 0 < l) (hs : l ^ 2 < d)
-    (hB : ∀ ω σ R, P ω σ R → 0 < V ω → (σ.map czCount).sum ≤ B)
+    (hB : ∀ ω σ R, P ω σ R → 0 < V ω →
+      (∃ tr, Schedule.run (Machine params A) c σ = some tr) → (σ.map czCount).sum ≤ B)
     (hm : 2 ≤ m) (hb : 0 < b) (hc : Demands params c P V f d X b m) :
     exp ((X - 4 * transportRange params D * B / l) / m * log 2) * v ≤ b := by
   have hm' : 0 < m := by linarith
@@ -73,7 +74,7 @@ theorem gates (h : Trial K u H V c P v)
   have he : (k : ℝ) - 4 * transportRange params D * B / l ≤
       2 * surplus params D a c σ R := by
     have hw := hcut.constant hj hl hs
-    have hcap := mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (hB ω σ R hω hv))
+    have hcap := mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (hB ω σ R hω hv ⟨tr, hr⟩))
       (mul_nonneg (range_nonneg params hD') (inv_nonneg.mpr (Nat.cast_nonneg (α := ℝ) l)))
     unfold surplus a
     rw [launches_const hr, div_eq_mul_inv]

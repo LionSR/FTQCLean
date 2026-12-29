@@ -10,6 +10,7 @@ import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentRecovery
+import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.TrialReadout
@@ -46,6 +47,23 @@ example : (Schedule.run (AtomArray.Machine params A) start ops).isSome := by dec
 
 -- The input and output each contribute two live intervals and the bulk contributes four.
 example : wireIntervals left right [] ops [] = 8 := by decide +kernel
+
+-- Eight paired endpoints, including the downstream pair after a move.
+-- One predictable letter must reproduce a posterior choice of center
+-- on the entire schedule, for every survival pattern and every range.
+open Feedback in
+example (w : Point) :
+    ∃ V ∈ CenterLetter.catalog 2 8 1, ∀ (D : ℝ) (R : List (MaskedLayer A)),
+      surplus params D
+        (centerDensity 2 (CenterLetter.decode V (launchLog params start ops))) start ops R =
+      surplus params D (centerDensity 2 {w}) start ops R := by
+  have hs : (Schedule.run (AtomArray.Machine params A) start ops).isSome := by decide +kernel
+  obtain ⟨tr, hr⟩ := Option.isSome_iff_exists.mp hs
+  have hM : (launchLog params start ops).length ≤ 8 := by
+    rw [length_launchLog hr]
+    decide +kernel
+  obtain ⟨V, hv, he⟩ := CenterLetter.encode 2 hM {w}
+  exact ⟨V, CenterLetter.mem_catalog.mpr (by simpa using hv), surplus_congr hr he⟩
 
 -- Width four is sharp for the smallest nontrivial member of the iceberg family.
 example : survivingDemand 4 (Zoo.Iceberg.code 2).numLogical

@@ -1292,6 +1292,8 @@ import FTQCLean.Machine.Transport.Rings
 import FTQCLean.Machine.Transport.RingTiling
 import FTQCLean.Machine.Transport.RingPacking
 import FTQCLean.Machine.Transport.Cones
+import FTQCLean.Machine.Transport.DenseSquares
+import FTQCLean.Machine.Transport.CenterCode
 import FTQCLean.Machine.Transport.Packing
 import FTQCLean.Machine.Transport.ShiftPacking
 import FTQCLean.Machine.Transport.SparsePacking
@@ -1333,9 +1335,12 @@ import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.CoherentLength
 import FTQCLean.Machine.Transport.WireBudget
 import FTQCLean.Machine.Transport.WirePrice
+import FTQCLean.Machine.Transport.LaunchLog
 import FTQCLean.Machine.Transport.FeedbackNetwork
 import FTQCLean.Machine.Transport.LaunchWork
 import FTQCLean.Machine.Transport.SpatialMoment
+import FTQCLean.Machine.Transport.CenterMoment
+import FTQCLean.Machine.Transport.CenterEntropy
 import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.FeedbackCharge
@@ -1353,6 +1358,8 @@ import FTQCLean.Machine.Transport.TrialCost
 import FTQCLean.Machine.Transport.TrialPulse
 import FTQCLean.Machine.Transport.TrialMoment
 import FTQCLean.Machine.Transport.TrialGate
+import FTQCLean.Machine.Transport.TrialSparse
+import FTQCLean.Machine.Transport.TrialJoint
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.BornSample
 import FTQCLean.Machine.Transport.InstrumentTree
@@ -1362,6 +1369,7 @@ import FTQCLean.Machine.Transport.ScoreFrame
 import FTQCLean.Machine.Transport.InstrumentLimit
 import FTQCLean.Machine.Transport.InstrumentTime
 import FTQCLean.Machine.Transport.InstrumentGate
+import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.Pinching
