@@ -190,14 +190,28 @@ structure Round.Step (c : Round J K Q V r) (p : Fin r → Perm V)
   x : c.x.Step p a c.ok E.x E'.x E.z
   z : c.z.Step p b c.ok E.z E'.z E'.x
 
+/-- A joint cat wave function on both banks, contracted against
+the tip readout bras. Arbitrary correlations are allowed. -/
+def joint (a : Ports A V) (b : Ports B V) (w : Arms J V → Arms K V → ℂ) : Op Q :=
+  ∑ u, couple Pauli.ofZ b (w u) * Pauli.toMatrix (Pauli.ofX (push a u))
+
+/-- Grouping by the opposite bank exposes interference during the
+first half, without imposing independence of the two cat preparations. -/
+theorem joint_eq (a : Ports A V) (b : Ports B V) (w : Arms J V → Arms K V → ℂ) :
+    joint a b w = ∑ v, Pauli.toMatrix (Pauli.ofZ (push b v)) *
+      couple Pauli.ofX a (fun u => w u v) := by
+  simp only [joint, couple, Matrix.sum_mul, Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul]
+  rw [sum_comm]
+
 /-- Pauli term of the contact faults, propagated to the end. The cat
 amplitudes may depend on this term and may carry arbitrary phases. -/
 def Round.Term (c : Round J K Q V r) (p : Fin r → Perm V) (a : Ports A V)
     (b : Ports B V) (U : Op Q) : Prop :=
-  ∃ wx wz D, Bank p A c.x.faults c.ok c.x.flags c.x.reports wx ∧
-    Bank p B c.z.faults c.ok c.z.flags c.z.reports wz ∧
-    (∀ q, c.ok q → (D : Pauli Q).x q = 0 ∧ D.z q = 0) ∧
-    U = Pauli.toMatrix D * (couple Pauli.ofZ b wz * couple Pauli.ofX a wx)
+  ∃ (w : Arms J V → Arms K V → ℂ) (D : Pauli Q),
+    (∀ v, Bank p A c.x.faults c.ok c.x.flags c.x.reports (fun u => w u v)) ∧
+    (∀ u, Bank p B c.z.faults c.ok c.z.flags c.z.reports (w u)) ∧
+    (∀ q, c.ok q → D.x q = 0 ∧ D.z q = 0) ∧
+    U = Pauli.toMatrix D * joint a b w
 
 /-- Coherent sums, including sums of terms with distinct contact
 errors and correlated ancilla amplitudes. -/
@@ -218,21 +232,33 @@ theorem Round.Term.witness (h : c.Term p a b U)
     (hA : LinearCode.ofGenerator A = C.C_X) (hB : LinearCode.ofGenerator B = C.C_Z)
     {E : Pauli Q} (hn : R * (U * image C E) ∉ S) :
     ∃ E', c.Step p a b E E' ∧ R * image C E' ∉ S := by
-  obtain ⟨wx, wz, D, hx, hz, hD, rfl⟩ := h
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc R, ← Matrix.mul_assoc] at hn
+  obtain ⟨w, D, hx, hz, hD, rfl⟩ := h
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc R] at hn
   have hrx : ∀ j, Clean A c.x.faults c.ok j → c.x.reports j = (A *ᵥ E.z) j := by
     intro j hj
-    refine hx.report (a := a) (g := Pauli.ofX) GenPauli.ofX_add
-      (fun j => image_eigen hA hB E (.inl j)) ?_ hj
-    intro he
-    rw [he, Matrix.mul_zero] at hn
-    exact hn S.zero_mem
-  obtain ⟨u, hu, hn'⟩ := couple_witness hn
+    by_contra hbad
+    apply hn
+    rw [joint_eq, Matrix.sum_mul, Matrix.mul_sum]
+    refine S.sum_mem fun v _ => ?_
+    have he : couple Pauli.ofX a (fun u => w u v) * image C E = 0 := by
+      by_contra hne
+      exact hbad ((hx v).report GenPauli.ofX_add
+        (fun j => image_eigen hA hB E (.inl j)) hne hj)
+    rw [Matrix.mul_assoc (Pauli.toMatrix _), he, Matrix.mul_zero, Matrix.mul_zero]
+    exact S.zero_mem
+  have hw : ∃ u, R * Pauli.toMatrix D * (couple Pauli.ofZ b (w u) *
+      image C ((Pauli.ofX (push a u) : Pauli Q) * E)) ∉ S := by
+    by_contra! hw
+    apply hn
+    rw [joint, Matrix.sum_mul, Matrix.mul_sum]
+    refine S.sum_mem fun u _ => ?_
+    rw [Matrix.mul_assoc (couple Pauli.ofZ b (w u)), ← image_mul]
+    exact hw u
+  obtain ⟨u, hn'⟩ := hw
   let E₁ := (Pauli.ofX (push a u) : Pauli Q) * E
-  rw [← image_mul, Matrix.mul_assoc] at hn'
   have hrz : ∀ k, Clean B c.z.faults c.ok k → c.z.reports k = (B *ᵥ E₁.x) k := by
     intro k hk
-    refine hz.report (a := b) (g := Pauli.ofZ) GenPauli.ofZ_add
+    refine (hz u).report (a := b) (g := Pauli.ofZ) GenPauli.ofZ_add
       (fun k => image_eigen hA hB E₁ (.inr k)) ?_ hk
     intro he
     rw [he, Matrix.mul_zero] at hn'
@@ -242,10 +268,10 @@ theorem Round.Term.witness (h : c.Term p a b U)
   have hx' (q : Q) (hq : c.ok q) : E'.x q = E₁.x q := by
     simp [E', (hD q hq).1]
   refine ⟨E', ⟨⟨?_, hrx⟩, ⟨?_, ?_⟩⟩, ?_⟩
-  · choose X hX hout using hx.path u hu
+  · choose X hX hout using (hx v).path u hv
     refine ⟨X, hX, fun q hq => ?_⟩
     simp [hx' q hq, E₁, push, Finset.sum_apply, hout, add_comm]
-  · choose X hX hout using hz.path v hv
+  · choose X hX hout using (hz u).path v hv
     refine ⟨X, hX, fun q hq => ?_⟩
     simp [E', E₁, push, (hD q hq).2, Finset.sum_apply, hout, add_comm]
   · intro k hk

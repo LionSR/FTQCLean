@@ -109,6 +109,51 @@ private theorem cascade_empty (L : Fin n → FlatCircuit A)
     exact ⟨b * c, by rw [hb, hc, Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.mulVec_smul,
       smul_smul, layers_succ, zeroOp_append, mulVec_mulVec]⟩
 
+/-- Invariance under flipping a set of computational bits. -/
+def SymmetricAt (ψ : (A → F2) → ℂ) (u : A → F2) : Prop := ∀ x, ψ (x + u) = ψ x
+
+theorem SymmetricAt.mulVec {ψ : (A → F2) → ℂ} {u : A → F2} (h : SymmetricAt ψ u)
+    {S : Finset A} {E : Matrix (A → F2) (A → F2) ℂ} (hE : E.IsSupportedOn S)
+    (hu : ∀ i ∈ S, u i = 0) : SymmetricAt (E *ᵥ ψ) u := by
+  intro x
+  rw [Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct,
+    ← Equiv.sum_comp (Equiv.addRight u)]
+  refine sum_congr rfl fun y _ => ?_
+  simp only [Equiv.coe_addRight, h y]
+  congr 1
+  exact hE.apply_eq (fun i hi => by simp [hu i hi]) (fun i hi => by simp [hu i hi])
+    (fun i _ => by simp)
+
+/-- A flip symmetry supported in an isolated clean block survives
+arbitrary joint faults elsewhere. The allowed flips need only be closed
+under propagating backwards through the ideal pulses. -/
+theorem cascade_symmetry (L : Fin n → FlatCircuit A)
+    (E : Fin n → Matrix (A → F2) (A → F2) ℂ) (S : Fin n → Finset A)
+    (hE : ∀ j, (E j).IsSupportedOn (S j))
+    (f : Fin n → (A → F2) → A → F2) (hf : ∀ j, Function.Involutive (f j))
+    (hadd : ∀ j x y, f j (x + y) = f j x + f j y)
+    (hL : ∀ j (v : (A → F2) → ℂ) y, (zeroOp (L j) *ᵥ v) y = v (f j y))
+    (D : (A → F2) → Prop)
+    (hD : ∀ j u, D u → D (f j u)) (hs : ∀ j u, D u → ∀ i ∈ S j, u i = 0)
+    (ψ φ : (A → F2) → ℂ) (hφ : ∀ u, D u → SymmetricAt ψ u → SymmetricAt φ u)
+    (u : A → F2) (hu : D u) (h : SymmetricAt (cascade L (fun _ => 1) ψ) u) :
+    SymmetricAt (cascade L E φ) u := by
+  induction n generalizing ψ φ with
+  | zero => exact hφ u hu h
+  | succ n ih =>
+    rw [cascade_succ, Matrix.one_mulVec] at h
+    rw [cascade_succ]
+    refine ih _ _ (fun j => S j.succ) (fun j => hE j.succ) (fun j => f j.succ)
+      (fun j => hf j.succ) (fun j => hadd j.succ) (fun j => hL j.succ)
+      (fun j => hD j.succ) (fun j => hs j.succ) _ _ ?_ h
+    intro v hv hv'
+    have h0 : SymmetricAt ψ (f 0 v) := by
+      intro x
+      simpa only [hL, hadd, hf 0 x] using hv' (f 0 x)
+    apply SymmetricAt.mulVec _ (hE 0) (hs 0 v hv)
+    intro x
+    rw [hL, hL, hadd, hφ _ (hD 0 v hv) h0]
+
 end Cascade
 
 variable {V : Type} {s : ℕ}
@@ -144,6 +189,14 @@ theorem pull_involutive (j : Fin (s + 1)) : Function.Involutive (pull p τ j) :=
 theorem pull_output (j : Fin (s + 1)) (x : W V s → F2) (i : V) :
     pull p τ j x (.inl i) = x (.inl i) := by
   cases j using Fin.lastCases <;> simp [pull, wires]
+
+theorem pull_add (j : Fin (s + 1)) (x y : W V s → F2) :
+    pull p τ j (x + y) = pull p τ j x + pull p τ j y := by
+  funext w
+  cases j using Fin.lastCases <;> rcases w with i | i | ⟨k, i⟩ <;>
+    simp [pull, wires, delta]
+  all_goals try split_ifs
+  all_goals abel
 
 variable [Fintype V] [DecidableEq V]
 

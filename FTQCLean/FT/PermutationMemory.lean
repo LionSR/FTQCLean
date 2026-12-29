@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.PermutationKraus
 import FTQCLean.FT.ClusterChannels
+import FTQCLean.FT.Noise.Pushforward
 
 /-!
 # Distance-preserving CSS quantum memory from parallel permutation cats
@@ -241,6 +242,96 @@ theorem correct {M : Fin T → Op Q}
     ∃ c : ℂ, D.recovery o s * evolve M * C.toStabCode.projector =
       c • C.toStabCode.projector :=
   D.coherent h (D.good_of_lt_half hd hf o) s
+
+/-- A physical fault set on which some allowed corrected branch could
+fail to be proportional to the identity on the code. -/
+def Failure (F : Finset (Site J K Q V r T)) : Prop :=
+  ∃ (o : Record J K V r T) (M : Fin T → Op Q) (s : J ⊕ K → F2),
+    (∀ t, (o.round F t).allows D.p D.a D.b (M t)) ∧
+    ¬ ∃ c : ℂ, D.recovery o s * evolve M * C.toStabCode.projector =
+      c • C.toStabCode.projector
+
+variable {Ω : Type} [Fintype Ω] [DecidableEq Ω]
+
+/-- Each elementary fault is charged to at most one site, which can
+group many locations. Uncharged locations must be harmless. -/
+def failureWeight (mark : Ω → Option (Site J K Q V r T)) (μ : Finset Ω → ℝ) : ℝ := by
+  classical
+  exact ∑ Φ with D.Failure (labelSet mark Φ), μ Φ
+
+omit [Fintype Q] [Fintype J] [Fintype K] [Fintype V] [DecidableEq Q] [DecidableEq J]
+  [DecidableEq K] [DecidableEq V] [Fintype Ω] [DecidableEq Ω] in
+private theorem swap_some (o : Option (Site J K Q V r T)) (s : Site K J Q V r T) :
+    o.map swapSites = some s ↔ o = some (swapSites.symm s) := by
+  cases o with
+  | none => simp
+  | some x => simp only [Option.map_some, Option.some.injEq, Equiv.eq_symm_apply]
+
+omit [DecidableEq Ω] in
+/-- Union bound on the *same* fault realization in the two sectors.
+The two decoders may be arbitrarily correlated. -/
+theorem failureWeight_le (mark : Ω → Option (Site J K Q V r T)) {μ : Finset Ω → ℝ}
+    (hμ : ∀ Φ, 0 ≤ μ Φ) :
+    D.failureWeight mark μ ≤
+      risk D.hp D.x_safe D.a false (pushWeight mark μ) +
+        risk D.hp D.z_safe D.b true (pushWeight (fun l => (mark l).map swapSites) μ) := by
+  classical
+  have hop (Φ : Finset Ω) : opposite (labelSet mark Φ) =
+      labelSet (fun l => (mark l).map swapSites) Φ := by
+    ext s
+    simp only [opposite, mem_map_equiv, mem_labelSet, swap_some]
+  unfold failureWeight risk
+  rw [sum_pushWeight, sum_pushWeight, sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
+  refine sum_le_sum fun Φ _ => ?_
+  have hp := hμ Φ
+  by_cases hf : D.Failure (labelSet mark Φ)
+  · rw [ite_eq_left hf]
+    obtain ⟨o, M, s, h, hne⟩ := hf
+    by_cases hx : ∃ z, (model D.hp D.x_safe D.a false z).Failure (labelSet mark Φ)
+    · rw [ite_eq_left hx]
+      exact le_add_of_nonneg_right (by split <;> positivity)
+    rw [ite_eq_right hx, zero_add, ite_eq_left]
+    refine ⟨o.z, ?_⟩
+    rw [← hop]
+    exact not_not.mp fun hz => hne (D.coherent h ⟨fun hx' => hx ⟨o.x, hx'⟩, hz⟩ s)
+  · rw [ite_eq_right hf]
+    split_ifs <;> positivity
+
+/-- **Local stochastic threshold for coherent quantum recovery.** The
+rate parameter bounds the total elementary fault rate assigned to any
+single tag. The two banks here use common row and column upper bounds.
+For asymmetric bounds use `failureWeight_le` and `Syndrome.risk_le`
+separately. All Paulis on a bad data wire are covered with one charge. -/
+theorem threshold (mark : Ω → Option (Site J K Q V r T)) {μ : Finset Ω → ℝ}
+    {p : Ω → ℝ} {ε : ℝ} {d w c : ℕ}
+    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ k, hammingNorm (D.B k) ≤ w)
+    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
+    (hd : C.toStabCode.DistGE d) (hd1 : 1 ≤ d) (hμ : IsLocalStochastic μ p)
+    (hε : 0 ≤ ε) (hmark : ∀ i, linkRate mark p i ≤ ε)
+    (hr : (Real.exp 1 * (degree w w c c : ℝ)) ^ 2 *
+      (2 * Real.exp 1 * (↑((r + 1) * Fintype.card V) : ℝ) * ε) < 1) :
+    D.failureWeight mark μ ≤
+      2 * BlockPeierls.bound (Fintype.card (Node J K Q T)) (Real.exp 1 * degree w w c c)
+        (2 * Real.exp 1 * (↑((r + 1) * Fintype.card V) : ℝ) * ε) d := by
+  obtain ⟨hx, hz⟩ := CSSCode.distGE_toStabCode_iff.mp hd
+  refine (D.failureWeight_le mark hμ.nonneg).trans ?_
+  rw [two_mul]
+  refine add_le_add (risk_le D.hp D.x_safe D.a false hwA hwB hcA hcB
+    ((C.distGE_xDistProblem_iff D.hB d).mpr hx) hd1
+    ((hμ.pushWeight mark).mono hmark) hε hr) ?_
+  have he : Fintype.card (Node J K Q T) = Fintype.card (Node K J Q T) :=
+    Fintype.card_congr (Equiv.prodCongr (Equiv.refl _) exchange)
+  rw [he]
+  refine risk_le D.hp D.z_safe D.b true hwB hwA hcB hcA
+    ((C.distGE_zDistProblem_iff D.hA d).mpr hz) hd1
+    ((hμ.pushWeight _).mono ?_) hε hr
+  intro s
+  refine le_of_eq_of_le ?_ (hmark (swapSites.symm s))
+  unfold linkRate
+  refine sum_congr ?_ fun _ _ => rfl
+  ext l
+  simp only [mem_filter, mem_univ, true_and]
+  exact swap_some _ _
 
 end Design
 
