@@ -196,15 +196,21 @@ variable {C : CSSCode Q} (D : Design C J K V r) (f g : Ω → Finset L)
 
 /-- The graph sees the faults on both sides of a common observed outcome.
 The two copies of the *same* elementary location count separately. -/
-def Design.paths : SyndromeTransfer.Paths Ω (L ⊕ L) (Node J K Q T) where
+def reportPaths (dec : Ω → Finset (Node J K Q T)) :
+    SyndromeTransfer.Paths Ω (L ⊕ L) (Node J K Q T) where
   touch i := (near mark i).disjSum (near mark i)
   faults ω := (f ω).disjSum (g ω)
-  report ω := D.report (o ω) (s ω)
+  report := dec
+
+def Design.paths : SyndromeTransfer.Paths Ω (L ⊕ L) (Node J K Q T) :=
+  reportPaths mark f g (fun ω => D.report (o ω) (s ω))
+
+variable (dec : Ω → Finset (Node J K Q T))
 
 private theorem active_contains (ω : Ω) :
-    exposed ((f ω).image mark) ⊆ (D.paths mark f g o s).active ω ∧
-    exposed ((g ω).image mark) ⊆ (D.paths mark f g o s).active ω ∧
-    D.report (o ω) (s ω) ⊆ (D.paths mark f g o s).active ω := by
+    exposed ((f ω).image mark) ⊆ (reportPaths mark f g dec).active ω ∧
+    exposed ((g ω).image mark) ⊆ (reportPaths mark f g dec).active ω ∧
+    dec ω ⊆ (reportPaths mark f g dec).active ω := by
   refine ⟨?_,?_, fun i hi => (SyndromeTransfer.Paths.mem_active _).mpr (Or.inl hi)⟩
   · intro i hi
     obtain ⟨_,hh⟩ := mem_filter.mp hi
@@ -221,17 +227,22 @@ private theorem active_contains (ω : Ω) :
     exact (SyndromeTransfer.Paths.mem_active _).mpr (Or.inr ⟨.inr j,
       mem_inter.mpr ⟨inr_mem_disjSum.mpr h1, inr_mem_disjSum.mpr h2⟩⟩)
 
-theorem Design.tally_le_cost (ω : Ω) (S : Finset (Node J K Q T)) :
+omit [Fintype J] [Fintype K] [Fintype Q] in
+theorem tally_le_cost (ω : Ω) (S : Finset (Node J K Q T)) :
     tally ((f ω).image mark) S + tally ((g ω).image mark) S ≤
-      (D.paths mark f g o s).cost ω S := by
+      (reportPaths mark f g dec).cost ω S := by
   rw [tally, tally, ← sum_add_distrib]
   refine sum_le_sum fun i _ => ?_
-  have he : (D.paths mark f g o s).touch i ∩ (D.paths mark f g o s).faults ω =
+  have he : (reportPaths mark f g dec).touch i ∩ (reportPaths mark f g dec).faults ω =
       (near mark i ∩ f ω).disjSum (near mark i ∩ g ω) := by
-    ext (l | l) <;> simp [Design.paths]
+    ext (l | l) <;> simp [reportPaths]
   rw [he, card_disjSum]
   exact Nat.add_le_add ((card_le_card (exposes mark (f ω) i)).trans card_image_le)
     ((card_le_card (exposes mark (g ω) i)).trans card_image_le)
+
+theorem Design.tally_le_cost (ω : Ω) (S : Finset (Node J K Q T)) :
+    tally ((f ω).image mark) S + tally ((g ω).image mark) S ≤ (D.paths mark f g o s).cost ω S :=
+  PermutationCat.Quantum.tally_le_cost mark f g _ ω S
 
 variable [Fintype Ω] {w c k d : ℕ} {η u z b : ℝ} {weight : Ω → ℂ}
 
@@ -247,15 +258,16 @@ theorem Design.bounds [DecidableRel (D.graph T).Adj]
     (D.paths mark f g o s).Bounds (D.graph T) weight (2 * degree w w c c) (2 * k) 1 1 η where
   degree := D.degree_graph hwA hwB hcA hcB
   size i := by
-    rw [Design.paths, card_disjSum, two_mul]
+    rw [Design.paths, reportPaths, card_disjSum, two_mul]
     exact Nat.add_le_add (hk i) (hk i)
   spread := by
-    rintro (l | l) <;> simp only [Design.paths, inl_mem_disjSum, inr_mem_disjSum, mem_near]
+    rintro (l | l) <;>
+      simp only [Design.paths, reportPaths, inl_mem_disjSum, inr_mem_disjSum, mem_near]
     all_goals
       exact card_le_one.mpr fun _ hi _ hj => (mem_filter.mp hi).2.symm.trans (mem_filter.mp hj).2
   noise := hn
   local_min ω hω S hS := by
-    obtain ⟨h1,h2,h3⟩ := active_contains mark D f g o s ω
+    obtain ⟨h1,h2,h3⟩ := active_contains mark f g (fun w => D.report (o w) (s w)) ω
     obtain ⟨hx,hz⟩ := hl ω hω
     rw [one_mul]
     exact (D.report_le hx hz h1 h2 h3 hS).trans (D.tally_le_cost mark f g o s ω S)
@@ -292,7 +304,7 @@ theorem Design.paired_bound (hd : C.toStabCode.DistGE d)
   have he : ∑ ω ∈ P.bad (D.graph T) d, weight ω = ∑ ω, weight ω := by
     refine sum_subset (subset_univ _) fun ω _ hω => ?_
     by_contra hw
-    obtain ⟨h1,h2,h3⟩ := active_contains mark D f g o s ω
+    obtain ⟨h1,h2,h3⟩ := active_contains mark f g (fun w => D.report (o w) (s w)) ω
     obtain ⟨hx,hz⟩ := hl ω hw
     apply hω
     apply SyndromeTransfer.Paths.mem_bad.mpr
@@ -317,6 +329,79 @@ theorem Design.paired_bound (hd : C.toStabCode.DistGE d)
       b * (z * (x / (1 + b) ^ (2 * k)) ^ 2) ^ 1
     ring
   · rw [pow_one, mul_div_cancel₀ _ (by positivity)]
+
+section Sector
+
+variable {O : Type} [Fintype O] {A : Matrix J Q F2} {P : DistProblem K O Q}
+  {p : Fin r → Perm V} (hp : PermutationExpansion.Expands p)
+  (ha : Harmless P A) (a : Ports A V) (late : Bool)
+
+def sectorReport (χ : Flags J V r T) (y : Detector K T → F2) :=
+  (model hp ha a late χ).selected (Equiv.refl _) y
+
+/-- A test supported on discrepancies of just one CSS sector can use
+the single detector graph. Its selected correction is paid for twice,
+once from each trajectory, even with faulty syndrome measurements. -/
+theorem sector_bound (χ : Ω → Flags J V r T) (y : Ω → Detector K T → F2)
+    (hd : P.DistGE d)
+    (hwA : ∀ j, hammingNorm (A j) ≤ w) (hwH : ∀ k, hammingNorm (P.H k) ≤ w)
+    (hcA : ∀ q, hammingNorm (A.col q) ≤ c) (hcH : ∀ q, hammingNorm (P.H.col q) ≤ c)
+    (hk : ∀ i, #(near mark i) ≤ k)
+    (hn : (reportPaths mark f g (fun ω => sectorReport hp ha a late (χ ω) (y ω))).CylinderBound
+      weight η)
+    (hl : ∀ ω, weight ω ≠ 0 →
+      (model hp ha a late (χ ω)).Compatible ((f ω).image mark) (y ω) ∧
+      (model hp ha a late (χ ω)).Compatible ((g ω).image mark) (y ω))
+    (hm : ∀ ω, weight ω ≠ 0 →
+      (model hp ha a late (χ ω)).Mismatch ((f ω).image mark) (y ω) ∨
+      (model hp ha a late (χ ω)).Mismatch ((g ω).image mark) (y ω))
+    (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
+    (hη : 0 ≤ η) (hr : η ≤ SyndromeTransfer.budget (degree w w c c) k 1 u b * z) :
+    ‖∑ ω, weight ω‖ ≤ Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
+  classical
+  let G := links (incidence (T := T) A P.H late)
+  let rep := fun ω => sectorReport hp ha a late (χ ω) (y ω)
+  let X := reportPaths mark f g rep
+  have hadj : ∀ ⦃i j⦄, G.Adj i j → G.Adj ((Equiv.refl _) i) ((Equiv.refl _) j) :=
+    fun _ _ h => h
+  have hlocal (ω) (hω : weight ω ≠ 0) (S) (hS : G.IsComponentUnion (X.active ω) S) :
+      2 * #(S ∩ X.report ω) ≤ X.cost ω S := by
+    obtain ⟨h₁, h₂, h₃⟩ := active_contains mark f g rep ω
+    obtain ⟨hF, hG⟩ := hl ω hω
+    have h₄ := (model hp ha a late (χ ω)).selected_le (model_local _ _ _ _ _) hadj hF h₁ h₃ hS
+    have h₅ := (model hp ha a late (χ ω)).selected_le (model_local _ _ _ _ _) hadj hG h₂ h₃ hS
+    rw [two_mul]
+    exact (Nat.add_le_add h₄ h₅).trans
+      (tally_le_cost mark f g rep ω S)
+  have hx : X.Bounds G weight (degree w w c c) (2 * k) 1 2 η := by
+    refine ⟨degree_links (incidence_row hwH hcA late) (incidence_col hwA hcH late),
+      ?_, ?_, hn, hlocal⟩
+    · intro i
+      rw [show X.touch i = (near mark i).disjSum (near mark i) from rfl, card_disjSum, two_mul]
+      exact Nat.add_le_add (hk i) (hk i)
+    · rintro (l | l) <;> simp only [X, reportPaths, inl_mem_disjSum, inr_mem_disjSum, mem_near]
+      all_goals
+        exact card_le_one.mpr fun _ hi _ hj => (mem_filter.mp hi).2.symm.trans (mem_filter.mp hj).2
+  have he : ∑ ω ∈ X.bad G d, weight ω = ∑ ω, weight ω := by
+    refine sum_subset (subset_univ _) fun ω _ hω => ?_
+    by_contra hw
+    obtain ⟨h₁, h₂, h₃⟩ := active_contains mark f g rep ω
+    obtain ⟨hF, hG⟩ := hl ω hw
+    apply hω
+    apply SyndromeTransfer.Paths.mem_bad.mpr
+    rcases hm ω hw with h' | h'
+    · obtain ⟨S, hS, hc⟩ := (model hp ha a late (χ ω)).paired_distance
+        (model_local _ _ _ _ _) hadj hd h' hG h₁ h₂ h₃
+      exact ⟨S, hS, hc.trans (tally_le_cost mark f g rep ω S)⟩
+    · obtain ⟨S, hS, hc⟩ := (model hp ha a late (χ ω)).paired_distance
+        (model_local _ _ _ _ _) hadj hd h' hF h₂ h₁ h₃
+      rw [add_comm] at hc
+      exact ⟨S, hS, hc.trans (tally_le_cost mark f g rep ω S)⟩
+  rw [← he]
+  exact hx.norm_sum_bad_le (SyndromeTransfer.SiteRates.paired hu hu' hb hz hz' hη
+    (by rw [pow_one]; exact hr)) d
+
+end Sector
 
 end Locations
 
