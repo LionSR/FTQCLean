@@ -1981,6 +1981,7 @@ import FTQCLean.Stabilizer.LayerPivots
 import FTQCLean.Stabilizer.LayerAlternative
 import FTQCLean.Stabilizer.StarLayer
 import FTQCLean.Stabilizer.LayerDegree
+import FTQCLean.Stabilizer.StarRigidity
 import FTQCLean.Stabilizer.PairSpace
 import FTQCLean.Stabilizer.PairScaling
 import FTQCLean.Stabilizer.PriorityFill

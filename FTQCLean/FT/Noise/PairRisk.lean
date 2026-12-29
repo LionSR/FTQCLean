@@ -31,15 +31,26 @@ theorem twice_choose (n : ℕ) : n.choose 2 * 2 = n * (n - 1) := by
   | zero => decide
   | succ n => simpa using (Nat.add_one_mul_choose_eq n 1).symm
 
+/-- Uniform mass that fits both the first and second moments. -/
+noncomputable def pairShare (n : ℕ) (p : ℝ) :=
+  min (p ^ 2) (p / ((n - 1 : ℕ) : ℝ))
+
+theorem pairShare_pos (hn : 2 ≤ n) (hp : 0 < p) : 0 < pairShare n p := by
+  have : 0 < n - 1 := by omega
+  unfold pairShare
+  positivity
+
 /-- Equal-mass witness for the two-set minimax price. -/
-theorem pair_unit (hn : 2 ≤ n) (hp : 0 ≤ p) :
-    ∃ x : ℝ, 0 ≤ x ∧ x ≤ p ^ 2 ∧ ((n - 1 : ℕ) : ℝ) * x ≤ p ∧
-      pairPrice n p ≤ n.choose 2 * x := by
+theorem pairShare_bound (hn : 2 ≤ n) (hp : 0 ≤ p) :
+    0 ≤ pairShare n p ∧ pairShare n p ≤ p ^ 2 ∧ ((n - 1 : ℕ) : ℝ) * pairShare n p ≤ p ∧
+      pairPrice n p ≤ n.choose 2 * pairShare n p := by
   let m : ℝ := ((n - 1 : ℕ) : ℝ)
   have hm : 0 < m := by unfold m; exact_mod_cast (by omega : 0 < n - 1)
-  refine ⟨min (p ^ 2) (p / m), by positivity, min_le_left _ _, ?_, ?_⟩
+  unfold pairShare
+  refine ⟨by positivity, min_le_left _ _, ?_, ?_⟩
   · rw [mul_comm]
     exact (le_div_iff₀ hm).mp (min_le_right _ _)
+  change pairPrice n p ≤ n.choose 2 * min (p ^ 2) (p / m)
   unfold pairPrice
   rw [mul_min_of_nonneg _ _ (Nat.cast_nonneg _)]
   have he : (n.choose 2 : ℝ) * 2 = n * m := by unfold m; exact_mod_cast twice_choose n
@@ -149,7 +160,8 @@ theorem EventBudget.pairs (hP : EventBudget P p ε) (he : ε < 1) (hp : 0 ≤ p)
     (hs : H ⊆ (Bᶜ).powersetCard 2) (hf : ∀ U ∈ H, P U)
     (hc : (Fintype.card X).choose 2 ≤ B.card * (Fintype.card X - 1) + H.card) :
     pairPrice (Fintype.card X) p ≤ ε := by
-  obtain ⟨x, hx, hx', hy, hq⟩ := pair_unit hn hp
+  let x := pairShare (Fintype.card X) p
+  obtain ⟨hx, hx', hy, hq⟩ := pairShare_bound hn hp
   let y := ((Fintype.card X - 1 : ℕ) : ℝ) * x
   have hy' : 0 ≤ y := by unfold y; positivity
   have hh' := hP.mixed_pairs he hp hb hs hf hx hx'

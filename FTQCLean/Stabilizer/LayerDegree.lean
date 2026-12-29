@@ -63,24 +63,32 @@ namespace StabCode
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
   {X : Finset ι} {A : Finset (Finset ι)}
 
+/-- At low rank, collisions can only occur along a single
+binary dimension. The protected singles need not fill the block. -/
+theorem CorrectsFamily.short_one (h : S.CorrectsFamily (X.supportBall 1 ∪ A))
+    (hl : 18 ≤ #X) (hr : 2 ^ S.rank < 4 * (1 + 3 * (#X - 8))) :
+    finrank F2 (shortSpan S.hat 4) ≤ 1 := by
+  have hh : S.CorrectsFamily (X.supportBall 1) :=
+    fun U hu V hv => h U (mem_union_left _ hu) V (mem_union_left _ hv)
+  have hd : IncidenceLE (X.supportBall 1) 3 := by simpa [volume] using incidence_ball X 0
+  have hv : labelCount (X.supportBall 1) = 1 + 3 * #X := by
+    rw [labelCount_ball]; simp [volume, sum_range_succ]
+  by_contra! hn
+  apply hr.not_ge
+  apply hh.separates.short_price (fun _ hu => (mem_supportBall.mp hu).2) hd
+    (k := 2) (w := 4) (L := 3) (v := 1 + 3 * (#X - 8)) hn (by omega)
+  norm_num
+  omega
+
 /-- A short check can only save addresses in proportion to
 the number of pairs touching its binary pivot. -/
 theorem CorrectsFamily.degree (h : S.CorrectsFamily (X.supportBall 1 ∪ A))
     (ha : A ⊆ X.powersetCard 2) (hl : 18 ≤ #X)
     (hr : 2 ^ S.rank < 4 * (1 + 3 * (#X - 8))) :
     ∃ i, 1 + 3 * #X + 9 * #A ≤ 2 ^ S.rank + 2 * (1 + 3 * #(A.filter (i ∈ ·))) := by
-  have hh : S.CorrectsFamily (X.supportBall 1) :=
-    fun U hu V hv => h U (mem_union_left _ hu) V (mem_union_left _ hv)
-  have hd : IncidenceLE (X.supportBall 1) 3 := by simpa [volume] using incidence_ball X 0
   have hv : labelCount (X.supportBall 1) = 1 + 3 * #X := by
     rw [labelCount_ball]; simp [volume, sum_range_succ]
-  have hk : finrank F2 (shortSpan S.hat 4) ≤ 1 := by
-    by_contra! hn
-    apply hr.not_ge
-    apply hh.separates.short_price (fun _ hu => (mem_supportBall.mp hu).2) hd
-      (k := 2) (w := 4) (L := 3) (v := 1 + 3 * (#X - 8)) hn (by omega)
-    norm_num
-    omega
+  have hk := h.short_one hl hr
   have hi : X.supportBall 1 ∪ A ⊆ X.supportBall 2 := by
     rw [supportBall_step _ 1]
     exact union_subset_union Subset.rfl ha

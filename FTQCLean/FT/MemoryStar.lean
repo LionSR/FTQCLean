@@ -114,4 +114,31 @@ theorem star_schedule_iff [Nonempty J] (block : J → B) (hr : 5 ≤ r)
   intro w hw _ _
   exact (sum_le_univ_sum_of_nonneg hw.nonneg).trans (hw.sum_eq_one.le.trans h₁)
 
+variable {κ : Type*} {M : κ → Pauli ι} {block : J → B}
+
+/-- A schedule attaining the optimum below saturation necessarily
+has a fixed site. Redundant syndrome generators are permitted. -/
+theorem Reliable.star_fixed [Nonempty J] (h : Reliable S M block p ε)
+    (hm : S.IsGeneratedBy M) (hp : 0 < p) (hp' : p ≤ 1) (he : ε < 1)
+    (hn : 128 ≤ Fintype.card ι) (hr : 2 ^ S.rank + 4 ≤ 6 * Fintype.card ι)
+    (ht : ε ≤ Fintype.card J * pairPrice (Fintype.card ι - 1) p) :
+    ∃ z ∈ S.hat, Symp.weight z = 1 := by
+  obtain ⟨P, hP, hc⟩ := (reliable_iff_cover hm he).mp h
+  have ha : (1 : ℝ) ≤ Fintype.card J := by exact_mod_cast Fintype.card_pos (α := J)
+  exact hP.fixed hc hp hp' ((div_lt_one (by positivity)).mpr (he.trans_le ha)) hn hr
+    ((div_le_iff₀' (by positivity)).mpr ht)
+
+/-- The cost of excluding a fixed site survives arbitrary
+joint processing, multiplied by the number of block-rounds. -/
+theorem Reliable.star_unfixed [Nonempty J] (h : Reliable S M block p ε)
+    (hm : S.IsGeneratedBy M) (hp : 0 ≤ p) (hp' : p ≤ 1) (he : ε < 1)
+    (hn : 128 ≤ Fintype.card ι) (hr : 2 ^ S.rank + 4 ≤ 6 * Fintype.card ι)
+    (hf : ∀ z ∈ S.hat, Symp.weight z ≠ 1) :
+    Fintype.card J * (pairPrice (Fintype.card ι - 1) p +
+      (((Fintype.card ι - 2) / 8 : ℕ) : ℝ) * pairShare (Fintype.card ι - 1) p) ≤ ε := by
+  obtain ⟨P, hP, hc⟩ := (reliable_iff_cover hm he).mp h
+  have ha : (1 : ℝ) ≤ Fintype.card J := by exact_mod_cast Fintype.card_pos (α := J)
+  exact (le_div_iff₀' (by positivity)).mp
+    (hP.unfixed hc hp hp' ((div_lt_one (by positivity)).mpr (he.trans_le ha)) hn hr hf)
+
 end StabCode.Memory
