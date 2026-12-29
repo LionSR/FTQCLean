@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.PatternProduct
 import FTQCLean.FT.Erasure.Hazard
-import FTQCLean.FT.Noise.FaultWeightMarginal
+import FTQCLean.FT.Noise.BlockMarginal
 
 /-!
 # Grouping overlapping erasure hazards
@@ -17,32 +17,6 @@ of the entire loss process.
 -/
 
 open Finset Real PatternLoss
-
-section Flags
-
-variable {γ β : Type*} [Fintype γ] [DecidableEq γ] [Fintype β] [DecidableEq β]
-
-private def flagRows : Finset (γ × β) ≃ (γ → Finset β) where
-  toFun z i := univ.filter fun j => (i, j) ∈ z
-  invFun x := univ.filter fun a => a.2 ∈ x a.1
-  left_inv z := by ext ⟨i, j⟩; simp
-  right_inv x := by ext i j; simp
-
-/-- Select each flag from the independent copy indexed by its group.
-The selected flags have the original product law. -/
-theorem sum_faultWeight_groups (p : β → ℝ) (group : β → γ) (f : Finset β → ℝ) :
-    ∑ x : γ → Finset β, (∏ i, faultWeight p (x i)) *
-        f (univ.filter fun j => j ∈ x (group j)) =
-      ∑ T, faultWeight p T * f T := by
-  let e : β ↪ γ × β := ⟨fun j => (group j, j), fun _ _ h => congrArg Prod.snd h⟩
-  let q (a : γ × β) := p a.2
-  refine Eq.trans ?_ (sum_faultWeight_comp e q f)
-  rw [← Equiv.sum_comp flagRows]
-  refine sum_congr rfl fun z _ => ?_
-  have he (j) : e j = (group j, j) := rfl
-  simp [faultWeight_eq_prod, Fintype.prod_prod_type, flagRows, q, he]
-
-end Flags
 
 namespace HazardLoss
 
