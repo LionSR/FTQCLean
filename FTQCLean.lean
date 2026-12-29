@@ -756,6 +756,8 @@ import FTQCLean.FT.CircuitTV.RowCut
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
+import FTQCLean.FT.Counting.CutPacking
+import FTQCLean.FT.Counting.LeadingMasks
 import FTQCLean.FT.Counting.FractionPeierls
 import FTQCLean.FT.Counting.MinCostDecoder
 import FTQCLean.FT.Counting.Peierls
@@ -1561,6 +1563,7 @@ import FTQCLean.Quantum.Code.CutRank
 import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.LogicalRegions
 import FTQCLean.Quantum.Code.LogicalCuts
+import FTQCLean.Quantum.Code.CutRecovery
 import FTQCLean.Quantum.Code.WeightedLogicalCuts
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Quantum.Code.Equivalence
@@ -1748,6 +1751,12 @@ import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.Hilbert.DecoderScore
 import FTQCLean.Stabilizer.Hilbert.DecoderProfile
 import FTQCLean.Stabilizer.Hilbert.RobustDecoding
+import FTQCLean.Stabilizer.Hilbert.MaskMinimax
+import FTQCLean.Stabilizer.Hilbert.LogicalSplits
+import FTQCLean.Stabilizer.Hilbert.CutMinimax
+import FTQCLean.Stabilizer.Hilbert.LeadingRisk
+import FTQCLean.Stabilizer.Hilbert.LeadingPrices
+import FTQCLean.Stabilizer.Hilbert.CriticalRegions
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing

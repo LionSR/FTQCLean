@@ -53,13 +53,50 @@ theorem Budget.exists_equal_lists (h : Budget M b) (C : Finset I → Prop) :
     linarith [L.pos]
 
 omit [Fintype I] in
-theorem Covers.list (hz : Covers (demand C M) z) {T : Finset I} (ht : C T) (hn : 2 ≤ T.card) :
-    (T.card : ℝ) - 1 ≤ ∑ i ∈ T, ∑ j, z j * M i j := by
-  let L : Contest C := ⟨T, ht, hn⟩
-  have hl := hz.2 L
-  simp only [demand, ← mul_div_assoc, ← sum_div, Finset.mul_sum] at hl
-  rw [le_div_iff₀ L.pos, one_mul, sum_comm] at hl
-  exact hl
+theorem listCover_iff : Covers (demand C M) z ↔ (∀ j, 0 ≤ z j) ∧
+    ∀ T, C T → 2 ≤ T.card → (T.card : ℝ) - 1 ≤ ∑ i ∈ T, ∑ j, z j * M i j := by
+  simp only [Covers, demand, ← mul_div_assoc, ← sum_div, Finset.mul_sum,
+    le_div_iff₀ (Contest.pos _), one_mul]
+  refine and_congr_right fun _ => ⟨fun h T ht hn => ?_, fun h L => ?_⟩
+  · rw [sum_comm]
+    exact h ⟨T, ht, hn⟩
+  · rw [sum_comm]
+    exact h _ L.property.1 L.property.2
+
+omit [Fintype I] in
+private theorem sum_pairs (f : I → ℝ) {T : Finset I} (ht : 2 ≤ T.card)
+    (h : ∀ i ∈ T, ∀ j ∈ T, i ≠ j → 1 ≤ f i + f j) : (T.card : ℝ) ≤ 2 * ∑ i ∈ T, f i := by
+  classical
+  have hb (i) (hi : i ∈ T) :
+      (T.card : ℝ) - 1 ≤ (T.card - 2 : ℝ) * f i + ∑ j ∈ T, f j := by
+    have he : ∑ _ ∈ T.erase i, (1 : ℝ) ≤ ∑ j ∈ T.erase i, (f i + f j) :=
+      sum_le_sum fun j hj => h i hi j (mem_erase.mp hj).2 (mem_erase.mp hj).1.symm
+    rw [sum_add_distrib, sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul,
+      card_erase_of_mem hi, Nat.cast_sub (by omega), Nat.cast_one] at he
+    rw [← add_sum_erase _ _ hi]
+    linarith
+  have hm := sum_le_sum hb
+  rw [sum_add_distrib, sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul, ← Finset.mul_sum] at hm
+  exact le_of_mul_le_mul_left (by linarith) (show 0 < (T.card : ℝ) - 1 by
+    exact sub_pos.mpr (by exact_mod_cast show 1 < T.card from ht))
+
+omit [Fintype I] in
+/-- Pair constraints suffice after a factor approaching two.
+The maximum list size controls the exact conversion factor. -/
+theorem listCover_of_pairs {m : ℝ} (hm : 1 ≤ m)
+    (hT : ∀ T, C T → (T.card : ℝ) ≤ m) (hz : ∀ j, 0 ≤ z j)
+    (hp : ∀ T, C T → ∀ i ∈ T, ∀ k ∈ T, i ≠ k →
+      1 ≤ (∑ j, z j * M i j) + ∑ j, z j * M k j) :
+    Covers (demand C M) (fun j => 2 * (1 - 1 / m) * z j) := by
+  have h₀ : 0 < m := by linarith
+  have h₁ := sub_nonneg.mpr ((div_le_one h₀).mpr hm)
+  refine listCover_iff.mpr ⟨fun j => mul_nonneg (mul_nonneg (by norm_num) h₁) (hz j),
+    fun T ht hn => ?_⟩
+  have h := sum_pairs _ hn (hp T ht)
+  have hl := (div_le_one h₀).mpr (hT T ht)
+  simp only [mul_assoc, ← Finset.mul_sum]
+  rw [← mul_one_div] at hl
+  linarith [mul_le_mul_of_nonneg_left h h₁]
 
 omit [Fintype I] in
 theorem Covers.scores (hz : Covers (demand C M) z) (hm : ∀ i j, 0 ≤ M i j)
@@ -76,7 +113,7 @@ theorem Covers.scores (hz : Covers (demand C M) z) (hm : ∀ i j, 0 ≤ M i j)
     · exact max_eq_right (sub_nonpos.mpr (le_of_not_ge ‹_›))
   rw [he, sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one]
   by_cases hl : 2 ≤ U.card
-  · have h := hz.list (hc (filter_subset _ _) ht) hl
+  · have h := (listCover_iff.mp hz).2 U (hc (filter_subset _ _) ht) hl
     change (U.card : ℝ) - 1 ≤ ∑ i ∈ U, f i at h
     linarith
   · have h : (U.card : ℝ) ≤ 1 := by exact_mod_cast show U.card ≤ 1 by omega

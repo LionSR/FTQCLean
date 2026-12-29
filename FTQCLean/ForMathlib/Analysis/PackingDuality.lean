@@ -146,4 +146,19 @@ theorem exists_equal (hm : ∀ i j, 0 ≤ M i j) (hb : ∀ j, 0 ≤ b j) (hr : �
   rw [sum_congr rfl (fun j _ => hcost j)]
   exact he.trans_eq (by simpa using (hsum (fun _ => 1)).symm)
 
+/-- Maximum total mass, used with explicit attainment certificates. -/
+noncomputable def optimum (M : I → J → ℝ) (b : J → ℝ) : ℝ :=
+  sSup {x | ∃ p, Packs M b p ∧ ∑ i, p i = x}
+
+theorem optimum_eq (hp : Packs M b p) (hz : Covers M z) (he : ∑ i, p i = ∑ j, z j * b j) :
+    optimum M b = ∑ i, p i :=
+  IsGreatest.csSup_eq ⟨⟨p, hp, rfl⟩, fun _ ⟨_, h, eq⟩ =>
+    eq.ge.trans ((weak h hz).trans he.ge)⟩
+
+theorem attainment (hm : ∀ i j, 0 ≤ M i j) (hb : ∀ j, 0 ≤ b j) (hr : ∀ i, ∃ j, 0 < M i j) :
+    ∃ p z, Packs M b p ∧ Covers M z ∧ ∑ i, p i = optimum M b ∧ ∑ j, z j * b j = optimum M b := by
+  obtain ⟨p, z, hp, hz, he⟩ := exists_equal hm hb hr
+  have h := (optimum_eq hp hz he).symm
+  exact ⟨p, z, hp, hz, h, he.symm.trans h⟩
+
 end FinitePacking
