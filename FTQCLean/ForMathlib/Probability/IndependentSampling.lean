@@ -39,7 +39,7 @@ private theorem prod_step {f : Finset ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
   simpa only [sdiff_union_of_subset ht, card_sdiff_of_subset ht] using
     aux (S \ T) sdiff_disjoint
 
-private theorem activity_pow_le (hd : 0 < D) :
+theorem _root_.Real.one_add_inv_natCast_pow_le_three (hd : 0 < D) :
     (1 + (D : ℝ)⁻¹) ^ D ≤ 3 := by
   have hd' : (0 : ℝ) < D := by exact_mod_cast hd
   have hc : 1 + (D : ℝ)⁻¹ ≤ Real.exp (D : ℝ)⁻¹ := by
@@ -49,16 +49,42 @@ private theorem activity_pow_le (hd : 0 < D) :
   rw [← Real.exp_natCast_mul, mul_inv_cancel₀ hd'.ne']
   exact Real.exp_one_lt_three.le
 
-omit [DecidableEq ι] in
+/-- The hard-core law gives one distribution that both avoids large sets
+rarely and includes each fixed compatible set with substantial probability. -/
+structure CompatibleSampling (A : Finset ι) (R : ι → ι → Prop) (D : ℕ)
+    (w : Finset ι → ℝ) : Prop where
+  nonneg : ∀ I, 0 ≤ w I
+  pairwise : ∀ I, w I ≠ 0 → (I : Set ι).Pairwise R
+  total : ∑ I ∈ A.powerset, w I = 1
+  avoid : ∀ T ⊆ A, (1 + (3 * (D : ℝ))⁻¹) ^ (A.card - T.card) *
+    (∑ I ∈ T.powerset, w I) ≤ 1
+  hit : ∀ T ⊆ A, (T : Set ι).Pairwise R →
+    1 ≤ (3 * (D : ℝ)) ^ T.card * (∑ I ∈ A.powerset with T ⊆ I, w I)
+
+theorem two_le_sampling_pow (hd : 0 < D) :
+    2 ≤ (1 + (3 * (D : ℝ))⁻¹) ^ (3 * D) := by
+  have hb := one_add_mul_le_pow (a := (3 * (D : ℝ))⁻¹) (by
+    linarith [inv_pos.2 (by positivity : 0 < 3 * (D : ℝ))]) (3 * D)
+  push_cast at hb
+  rwa [mul_inv_cancel₀ (by positivity : 3 * (D : ℝ) ≠ 0), one_add_one_eq_two] at hb
+
+theorem CompatibleSampling.miss {A : Finset ι} {R : ι → ι → Prop} {w : Finset ι → ℝ}
+    (h : CompatibleSampling A R D w) (hd : 0 < D) (T : Finset ι) (ht : T ⊆ A)
+    (r : ℕ) (hr : 3 * D * r ≤ A.card - T.card) :
+    2 ^ r * (∑ I ∈ T.powerset, w I) ≤ 1 := by
+  refine le_trans ?_ (h.avoid T ht)
+  refine mul_le_mul_of_nonneg_right ?_ (sum_nonneg fun I _ => h.nonneg I)
+  refine (pow_le_pow_left₀ (by norm_num) (two_le_sampling_pow hd) r).trans ?_
+  rw [← pow_mul]
+  exact pow_le_pow_right₀ (le_add_of_nonneg_right (by positivity)) hr
+
 /-- A distribution on pairwise compatible subsets with a uniform bound
-on the probability of missing any prescribed collection of sites. The
+on the probabilities of including and missing prescribed sites. The
 relation need not be reflexive. Only distinct sites are tested. -/
 theorem exists_compatible_sampling (A : Finset ι) (R : ι → ι → Prop)
-    (N : ι → Finset ι) (hd : 0 < D) (hn : ∀ i, (N i).card ≤ D)
+    (N : ι → Finset ι) (hd : 0 < D) (hi : ∀ i, i ∈ N i) (hn : ∀ i, (N i).card ≤ D)
     (hs : ∀ i j, j ∉ N i → R i j ∧ R j i) :
-    ∃ w : Finset ι → ℝ, (∀ I, 0 ≤ w I) ∧ (∀ I, w I ≠ 0 → (I : Set ι).Pairwise R) ∧
-      (∑ I ∈ A.powerset, w I) = 1 ∧ ∀ T ⊆ A, ∀ r : ℕ, 3 * D * r ≤ A.card - T.card →
-        2 ^ r * (∑ I ∈ T.powerset, w I) ≤ 1 := by
+    ∃ w : Finset ι → ℝ, CompatibleSampling A R D w := by
   classical
   let q := (D : ℝ)⁻¹
   have hd' : (0 : ℝ) < D := by exact_mod_cast hd
@@ -90,7 +116,7 @@ theorem exists_compatible_sampling (A : Finset ι) (R : ι → ι → Prop)
       refine (prod_step (by positivity) upper S T ht).trans ?_
       have he : 1 ≤ 1 + q := le_add_of_nonneg_right hq.le
       exact mul_le_mul_of_nonneg_right
-        ((pow_le_pow_right₀ he ht').trans (activity_pow_le hd)) (hz T).le
+        ((pow_le_pow_right₀ he ht').trans (Real.one_add_inv_natCast_pow_le_three hd)) (hz T).le
     have hle : (3 * (D : ℝ))⁻¹ * Z S ≤ q * Z T := by
       refine (mul_le_mul_of_nonneg_left h3 (by positivity : 0 ≤ (3 * (D : ℝ))⁻¹)).trans ?_
       rw [← mul_assoc, mul_inv, mul_right_comm (3 : ℝ)⁻¹ (D : ℝ)⁻¹,
@@ -109,26 +135,61 @@ theorem exists_compatible_sampling (A : Finset ι) (R : ι → ι → Prop)
     unfold Z
     rw [Finset.mul_sum, sum_congr rfl he]
     exact sum_le_sum_of_subset_of_nonneg (powerset_mono.2 ht) fun _ _ _ => hu _
-  refine ⟨fun I => u I / Z A, fun I => div_nonneg (hu I) (hz A).le, ?_, ?_, ?_⟩
+  refine ⟨fun I => u I / Z A, fun I => div_nonneg (hu I) (hz A).le, ?_, ?_, ?_, ?_⟩
   · intro I hI
     by_contra he
     simp [u, he] at hI
   · rw [← Finset.sum_div]
     exact div_self (hz A).ne'
-  · intro T ht r hr
-    have h2 : 2 ≤ c ^ (3 * D) := by
-      have hb := one_add_mul_le_pow (a := (3 * (D : ℝ))⁻¹) (by
-        linarith [inv_pos.2 (by positivity : 0 < 3 * (D : ℝ))]) (3 * D)
-      push_cast at hb
-      rwa [mul_inv_cancel₀ (by positivity : 3 * (D : ℝ) ≠ 0), one_add_one_eq_two] at hb
-    have hpow : 2 ^ r ≤ c ^ (A.card - T.card) := (pow_le_pow_left₀ (by norm_num) h2 r).trans
-      (by rw [← pow_mul]; exact pow_le_pow_right₀ hc hr)
+  · intro T ht
     rw [← Finset.sum_div, ← mul_div_assoc, div_le_iff₀ (hz A), one_mul]
-    refine (mul_le_mul_of_nonneg_right hpow (hz T).le).trans ?_
     have hl (S : Finset ι) (i : ι) (hi : i ∉ S) : -Z (insert i S) ≤ c * -Z S := by
       rw [mul_neg]
       exact neg_le_neg (lower S i hi)
     simpa only [mul_neg, neg_le_neg_iff] using
       prod_step (f := fun S => -Z S) (by linarith) hl A T ht
+  · intro T ht hp
+    let S := A \ T.biUnion N
+    have hsa : S ⊆ A := sdiff_subset
+    have hcard : A.card - S.card ≤ D * T.card := by
+      have hst : S.card + (A ∩ T.biUnion N).card = A.card := card_sdiff_add_card_inter _ _
+      have hN : (T.biUnion N).card ≤ D * T.card := by
+        refine card_biUnion_le.trans ((sum_le_sum fun i _ => hn i).trans ?_)
+        rw [sum_const, smul_eq_mul, mul_comm]
+      have h' : (A ∩ T.biUnion N).card ≤ D * T.card :=
+        (card_le_card inter_subset_right).trans hN
+      omega
+    have h3 : Z A ≤ 3 ^ T.card * Z S := by
+      refine (prod_step (by positivity) upper A S hsa).trans ?_
+      refine mul_le_mul_of_nonneg_right ?_ (hz _).le
+      refine (pow_le_pow_right₀ (le_add_of_nonneg_right hq.le) hcard).trans ?_
+      rw [pow_mul]
+      exact pow_le_pow_left₀ (by positivity) (Real.one_add_inv_natCast_pow_le_three hd) _
+    have hj (I : Finset ι) (hI : I ∈ S.powerset) : Disjoint T I :=
+      disjoint_left.2 fun i ht' hi' => (mem_sdiff.1 (mem_powerset.1 hI hi')).2
+        (mem_biUnion.2 ⟨i, ht', hi i⟩)
+    have hsub : q ^ T.card * Z S ≤ ∑ I ∈ A.powerset with T ⊆ I, u I := by
+      unfold Z
+      rw [Finset.mul_sum]
+      refine sum_le_sum_of_injOn (fun I => T ∪ I) ?_ ?_ ?_ (fun I _ _ => hu I)
+      · intro I hI J hJ hIJ
+        exact (union_sdiff_cancel_left (hj I hI)).symm.trans
+          ((congrArg (· \ T) hIJ).trans (union_sdiff_cancel_left (hj J hJ)))
+      · intro J hJ
+        obtain ⟨I, hI, rfl⟩ := mem_image.1 hJ
+        exact mem_filter.2 ⟨mem_powerset.2 (union_subset ht ((mem_powerset.1 hI).trans hsa)),
+          subset_union_left⟩
+      · intro I hI
+        have hc : ∀ i ∈ (T : Set ι), ∀ j ∈ (I : Set ι), i ≠ j → R i j ∧ R j i :=
+          fun i hti j hij _ => hs i j fun he =>
+            (mem_sdiff.1 (mem_powerset.1 hI hij)).2 (mem_biUnion.2 ⟨i, hti, he⟩)
+        unfold u
+        rw [coe_union, Set.pairwise_union, and_iff_left hc, and_iff_right hp,
+          card_union_of_disjoint (hj _ hI), pow_add]
+        split <;> simp
+    rw [← Finset.sum_div, ← mul_div_assoc, le_div_iff₀ (hz A), one_mul]
+    refine h3.trans (le_trans ?_ (mul_le_mul_of_nonneg_left hsub (by positivity)))
+    rw [← mul_assoc, ← mul_pow, mul_assoc, show (D : ℝ) * q = 1 from mul_inv_cancel₀ hd'.ne',
+      mul_one]
 
 end Finset

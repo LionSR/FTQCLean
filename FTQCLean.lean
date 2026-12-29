@@ -1069,6 +1069,7 @@ import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.LocalConcentration
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.IndependentSampling
+import FTQCLean.ForMathlib.Probability.ConditionalSampling
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
@@ -1277,6 +1278,7 @@ import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
+import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
 import FTQCLean.Stabilizer.Homological

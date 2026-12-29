@@ -106,8 +106,8 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
   classical
   let P := inputTests h.unitary x
   let R (i j : ι) := ∀ a, Commute (C a) (P.joint {i}) ∨ Commute (C a) (P.joint {j})
-  obtain ⟨V, N, hv, he, _, hn, hsep⟩ := h.exists_active x A hs hw hδ
-  obtain ⟨u, hu, hp, h1, hbound⟩ := exists_compatible_sampling V R N (by omega) hn
+  obtain ⟨V, N, hv, he, hiN, hn, hsep⟩ := h.exists_active x A hs hw hδ
+  obtain ⟨u, hu⟩ := exists_compatible_sampling V R N (by omega) hiN hn
     (fun i j hij => ⟨hsep i j hij, fun a => (hsep i j hij a).symm⟩)
   let Y := exceptions V x b
   let T := Uᴴ.submatrix (fun y : ↥Y => y.val) id
@@ -119,19 +119,19 @@ theorem CheckedBy.mul_prepared_le_of_logicalDimensionGE (hQ : Q.CheckedBy C)
       (le_min (card_le_univ _) hv)).trans_lt hvol
   have hm : ∀ v ∈ Q, 2 ^ r * P.mass v univ ≤ ‖WithLp.toLp 2 v‖ ^ 2 := by
     refine hL.mass_le_of_average P V.powerset (fun I => I ∪ Vᶜ) u
-      (fun I _ => hu I) h1 ?_ T ht (by positivity) ?_
+      (fun I _ => hu.nonneg I) hu.total ?_ T ht (by positivity) ?_
     · intro I _ hw' B hb
       apply hQ.commute_compress_joint (P := P) (hL.commute B hb)
         (fun i => hd _ (h.inputTest_weight x i) B hb)
       intro i hi j hj hij a
       rcases mem_union.1 hi with hi | hi
       · rcases mem_union.1 hj with hj | hj
-        · exact hp I hw' hi hj hij a
+        · exact hu.pairwise I hw' hi hj hij a
         · exact Or.inr (he j (mem_compl.1 hj) a)
       · exact Or.inl (he i (mem_compl.1 hi) a)
     · intro v hv'
       exact weighted_input_bound h.unitary x V u r b
-        (fun W hW hB => hbound W hW r (hr.trans hB)) v
+        (fun W hW hB => hu.miss (by omega) W hW r (hr.trans hB)) v
         (fun y hy => congrFun hv' ⟨y, hy⟩)
   have ho := P.mul_projector_le_of_mass_le (by positivity) hm (prepared U x)
     (inputTests_apply h.unitary x)
