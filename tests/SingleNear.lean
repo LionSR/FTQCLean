@@ -119,7 +119,7 @@ example {A G T : ℕ} : Direct 1398101 1398079 A G T ↔
   perfect_deadlines (q := 15) fullRange full (by decide) (by decide)
 
 example : PackedWeight.peakCount 21 = 9627 := by decide +kernel
-example : SevenTest 699048 21 524286 27307 34 := by decide +kernel
+example : PivotTest 699048 21 524286 27307 34 := by decide +kernel
 example : packedQuote 699048 34 = some (573447, 11583432) := by decide +kernel
 
 theorem sevenRange : DeadlineRange 699048 21 524286 34 4 := by decide +kernel

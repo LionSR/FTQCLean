@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.PivotCode
+import FTQCLean.Stabilizer.PivotPerfect
 import FTQCLean.FT.Readout.CriticalTest
 
 /-!
@@ -55,30 +55,82 @@ theorem seven_peaks (hp : PackedWeight n r w) (he : 2 ^ r = 3 * n + 8) :
   subst n
   omega
 
-/-- Test for the first possible clock with a seven-hole table.
-The full-load layer of the pivot construction needs only
-`PackedWeight.peakCount r` early slots. -/
-def SevenTest (n r w c T : ℕ) : Prop :=
+/-- Optimal site load at the longest block of each rank. -/
+def packedDegree (r : ℕ) := 2 * (r / 2)
+
+/-- Bound on the number of sites hitting the peak in the
+prescribed measurement bases. -/
+def packedTail (r : ℕ) :=
+  if r % 2 = 0 then 2 ^ ((r - 2) / 2) else PackedWeight.peakCount r
+
+theorem packed_degree (hp : PackedWeight n r w) :
+    leastDegree n (n - r) = packedDegree r := by
+  unfold packedDegree
+  rcases hp.size with he | he
+  · obtain ⟨_, hl, hu⟩ := packed_peaks hp (d := r)
+      (by have := hp.rank_ge; omega) (by rw [Nat.choose_self, he]; omega)
+    have := hp.full_rank he
+    omega
+  rw [(seven_peaks hp he).2.1]
+  have := hp.seven_rank he
+  omega
+
+/-- One basis satisfying all three estimates. -/
+theorem packed_basis (hp : PackedWeight n r w) :
+    ∃ (S : StabCode (Fin n)) (M : Fin r → Pauli (Fin n)), S.IsBasis M ∧ S.DistGE 3 ∧
+      n - r ≤ S.numLogical ∧ (∀ j, (M j).weight = w) ∧
+      (∀ i, #(rows M i) ≤ packedDegree r) ∧
+      #(crowded M (packedDegree r)) ≤ packedTail r := by
+  unfold packedDegree packedTail
+  rcases hp.size with he | he
+  · have := hp.full_rank he
+    rw [ite_eq_left (by omega : r % 2 = 0), show 2 * (r / 2) = r by omega]
+    obtain ⟨S, M, hm, hd, hk, hw, ht⟩ := hp.full_basis he
+    exact ⟨S, M, hm, hd, hk, hw, fun i => (card_le_univ _).trans_eq (Fintype.card_fin _), ht⟩
+  have := hp.seven_rank he
+  rw [ite_eq_right (by omega : ¬ r % 2 = 0), show 2 * (r / 2) = r - 1 by omega]
+  exact hp.seven_basis he
+
+/-- Only when the first possible deadline leaves no slack on
+a busiest site do we need the exact construction's tail bound. -/
+def PivotWindow (n r w c D h s t u : ℕ) : Prop :=
+  packedDegree r ≤ D + 3 ∧
+    (packedDegree r < D + 3 ∨ packedTail r ≤ lastCapacity n r w c D h) ∧
+    PeakWindow n r w c D h s t u
+
+instance {s t u : ℕ} : Decidable (PivotWindow n r w c D h s t u) := by
+  unfold PivotWindow
+  infer_instance
+
+theorem PivotWindow.direct {s t u : ℕ} (ht : PivotWindow n r w c D h s t u)
+    (hp : PackedWeight n r w) :
+    Direct n (n - r) (r * c) (r * (w + (c - 1))) (D + (h + 1) + 2) := by
+  obtain ⟨S, M, hm, hd, hk, hw, hi, hl⟩ := packed_basis hp
+  obtain ⟨hr, hz, hb⟩ := ht
+  refine hb.direct hp hm hd hk hw (fun i => (hi i).trans hr) ?_
+  rcases hz with hz | hz
+  · have hh : crowded M (D + 3) = ∅ :=
+      filter_eq_empty_iff.mpr fun i _ he => hz.not_ge (he.trans (hi i))
+    simp [hh]
+  exact (card_le_card (show crowded M (D + 3) ⊆ crowded M (packedDegree r) from fun i he =>
+    mem_filter.mpr ⟨mem_univ _, hr.trans (mem_filter.mp he).2⟩)).trans (hl.trans hz)
+
+/-- Test the chosen basis by the same binary thresholds as
+`CriticalTest`. The peak estimate uses the projective construction. -/
+def PivotTest (n r w c T : ℕ) : Prop :=
   let h := Nat.clog 2 c - 1
   let D := T - (h + 3)
-  2 ^ r = 3 * n + 8 ∧ T = D + (h + 1) + 2 ∧ r = D + 4 ∧
-    PackedWeight.peakCount r ≤ lastCapacity n r w c D h ∧
-    PeakWindow n r w c D h (r / 2 - 2) (tailLevel (D + 1)) (tailLevel (D + 2))
+  T = D + (h + 1) + 2 ∧
+    PivotWindow n r w c D h (r / 2 - 2) (tailLevel (D + 1)) (tailLevel (D + 2))
 
-instance : Decidable (SevenTest n r w c T) := by unfold SevenTest; infer_instance
+instance : Decidable (PivotTest n r w c T) := by unfold PivotTest; infer_instance
 
-theorem SevenTest.direct (ht : SevenTest n r w c T) (hp : PackedWeight n r w) :
-    Direct n (n - r) (r * c) (r * (w + (c - 1))) T := by
-  let h := Nat.clog 2 c - 1
-  let D := T - (h + 3)
-  obtain ⟨he, hT, hr, hz, hb⟩ := ht
-  obtain ⟨S, M, hm, hd, hk, hw, hi, hl⟩ := hp.seven_basis he
-  have hh : r - 1 = D + 3 := by change r = D + 4 at hr; omega
-  rw [hh] at hi hl
-  exact (hb.direct hp hm hd hk hw hi (hl.trans hz)).mono le_rfl le_rfl le_rfl hT.ge
+theorem PivotTest.direct (ht : PivotTest n r w c T) (hp : PackedWeight n r w) :
+    Direct n (n - r) (r * c) (r * (w + (c - 1))) T :=
+  (ht.2.direct hp).mono le_rfl le_rfl le_rfl ht.1.ge
 
 /-- Numerical test for a critical scheduling window of either kind. -/
-def EarlyTest (n r w c T : ℕ) : Prop := CriticalTest n r w c T ∨ SevenTest n r w c T
+def EarlyTest (n r w c T : ℕ) : Prop := PivotTest n r w c T ∨ CriticalTest n r w c T
 
 instance : Decidable (EarlyTest n r w c T) := by unfold EarlyTest; infer_instance
 

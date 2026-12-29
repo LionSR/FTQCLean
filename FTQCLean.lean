@@ -913,6 +913,8 @@ import FTQCLean.FT.Readout.CriticalWindow
 import FTQCLean.FT.Readout.CriticalTest
 import FTQCLean.FT.Readout.SevenPeak
 import FTQCLean.FT.Readout.AllDeadlines
+import FTQCLean.FT.Readout.FirstClock
+import FTQCLean.FT.Readout.FiniteClocks
 import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
@@ -2060,6 +2062,7 @@ import FTQCLean.Stabilizer.PivotWords
 import FTQCLean.Stabilizer.PivotArray
 import FTQCLean.Stabilizer.PivotTail
 import FTQCLean.Stabilizer.PivotCode
+import FTQCLean.Stabilizer.PivotPerfect
 import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
 import FTQCLean.Stabilizer.LightBasis
