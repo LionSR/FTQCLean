@@ -1372,6 +1372,8 @@ import FTQCLean.Stabilizer.WalkRefinement
 import FTQCLean.Stabilizer.ErrorLoops
 import FTQCLean.Stabilizer.LogicalCentralizer
 import FTQCLean.Stabilizer.LogicalBarrier
+import FTQCLean.Stabilizer.LogicalDistance
+import FTQCLean.Stabilizer.BarrierShell
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
