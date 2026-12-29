@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Machine.Transport.Robust
+import FTQCLean.Machine.Transport.Exponential
 
 /-!
 # Expected duration with input-independent randomness
@@ -90,5 +90,40 @@ theorem randomized_time_bound (p : I → ℝ) (hp : ∀ i, 0 ≤ p i) (hp' : ∑
     hd hk hd' he (hm i) hR hg
   dsimp only [s] at ht
   refine ⟨mean_power h₂ ?_ ?_, mean_power h₄ ?_ ?_⟩ <;> linarith only [hscore, ht]
+
+/-- **Expected time at arbitrary success scales.** For mean pass probability `s`
+above `q = 2^(-(t+1))`, multiply the deterministic time bound at this threshold by
+`(s-q)/(1-q)`. Each seed may use a different layout and a different schedule. -/
+theorem randomized_exponential_time {t b : ℕ}
+    (p : I → ℝ) (hp : ∀ i, 0 ≤ p i) (hp' : ∑ i, p i = 1)
+    (c : I → Conf A) (σ : I → List (Op A)) (tr : I → Trace (Machine params A))
+    (g f : I → δ ↪ A) (a : I → A → F2)
+    (report : ∀ i, Reporter B (tr i).moments.flatten (f i))
+    (hc : ∀ i, Function.Injective (c i).pos) (hs : 0 < params.minSep)
+    (hr : ∀ i, Schedule.run (Machine params A) (c i) (σ i) = some (tr i))
+    (hM : C.IsGeneratedBy M)
+    (hscore : 1 / 2 ^ (t + 1) < ∑ i, p i *
+      syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i))
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (he : 0 < e)
+    (hm : ∀ i, MovesWithin params (c i) (σ i) u (fun t => v * t ^ e))
+    (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ v * params.tRydberg ^ e)
+    (hb : 0 < b) (hf : ∀ i, g i = f i ∨ 2 ≤ b) :
+    let q := 1 / (2 : ℝ) ^ (t + 1)
+    let η := (∑ i, p i *
+      syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)) - q
+    let T := (1 - q) * ∑ i, p i * (tr i).totalDur
+    ((u ^ 2 * (d * C.numLogical - 2 * b * t * Fintype.card δ) : ℕ) : ℝ) * η ^ (2 * e) ≤
+      ((8 * v ^ 2 * Fintype.card δ : ℕ) : ℝ) * T ^ (2 * e) := by
+  let s := fun i => syndromeScore M (tr i).moments.flatten (g i) (f i) (a i) (report i)
+  have h1 (i : I) : s i ≤ 1 :=
+    (dataFamily_isTP (run_causal (hr i)).hermitian (g i) (f i) (a i)).instrumentScore_le_one _
+  obtain ⟨i, hi, ht⟩ := exists_seed p s (fun i => (tr i).totalDur) hp hp' h1
+    (fun _ => Nat.cast_nonneg _) hscore
+  refine mean_power ?_ (sub_nonneg.mpr hscore.le) ht
+  rw [Nat.mul_sub, Nat.sub_le_iff_le_add', mul_right_comm (8 * v ^ 2)]
+  by_contra! h
+  have h' := exponential_time_bound (hc i) hs (hr i) hM hd hd' he (hm i) hR hg
+    hb (hf i) h (a := a i) (report i)
+  exact hi.not_ge ((le_div_iff₀' (by positivity)).mpr h')
 
 end AtomArray.Transport
