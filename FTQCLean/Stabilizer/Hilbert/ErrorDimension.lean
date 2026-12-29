@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.ErrorLoops
+import FTQCLean.Stabilizer.LogicalCentralizer
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.LoopConverse
 
@@ -26,13 +27,6 @@ namespace StabCode
 variable {ι κ : Type*} [Fintype ι] {S : StabCode ι} {G : κ → Pauli ι}
     {q e m d K : ℕ}
 
-theorem ebitNum_dual_hat (S : StabCode ι) : ebitNum (dual S.hat) = S.numLogical := by
-  have h := finrank_eq_radical_add_two_mul_ebitNum (dual S.hat)
-  rw [radical_dual, radical_eq_self_iff.2 S.isIsotropic_hat, S.finrank_dual_hat] at h
-  have he := S.rank_add_numLogical
-  rw [rank] at he
-  omega
-
 /-- It suffices for a generating family to fit the short-weight budget. -/
 theorem IsGeneratedBy.hat_le_shortNormalizer (hG : S.IsGeneratedBy G)
     (hw : ∀ i, (G i).weight ≤ m) : S.hat ≤ S.shortNormalizer m := by
@@ -46,12 +40,12 @@ variable [DecidableEq ι]
 bound on protected dimension. Only the Pauli classes matter. -/
 theorem IsGeneratedBy.protects_band_of_le [Finite κ] (hG : S.IsGeneratedBy G)
     {A : Finset (κ → F2)} {L : Submodule F2 (Symp ι F2)} (hs : S.hat ≤ L)
-    (hl : ∀ s ∈ A, loopSpace G A q s ≤ L) :
+    (hl : ∀ s ∈ A, syndromeSpace G s ≠ ⊥ → loopSpace G A q s ≤ L) :
     (syndromeBand G A).Protects q (2 ^ ebitNum (dual L)) := by
   apply protects_of_loopSpace hG.isHermitian hG.commute
-  intro s h _
+  intro s h hn
   exact ⟨dual L, fun _ hp => hG.syndrome_eq_zero_iff.2
-    (mem_normalizer_iff_toSymp.2 (dual_le_dual hs hp)), dual_le_dual (hl s h), le_rfl⟩
+    (mem_normalizer_iff_toSymp.2 (dual_le_dual hs hp)), dual_le_dual (hl s h hn), le_rfl⟩
 
 theorem IsGeneratedBy.errorSpace_eq_band [Fintype κ] (hG : S.IsGeneratedBy G) (e : ℕ) :
     S.errorSpace e = syndromeBand G (errorSyndromes G e) := by
@@ -64,7 +58,7 @@ theorem IsGeneratedBy.protects_of_shortNormalizer [Fintype κ] (hG : S.IsGenerat
     {A : Finset (κ → F2)} (ha : A ⊆ errorSyndromes G e)
     {L : Submodule F2 (Symp ι F2)} (hs : S.hat ≤ L) (hl : S.shortNormalizer (2 * e + q) ≤ L) :
     (syndromeBand G A).Protects q (2 ^ ebitNum (dual L)) :=
-  hG.protects_band_of_le hs fun _ h => (hG.loopSpace_le_shortNormalizer ha h).trans hl
+  hG.protects_band_of_le hs fun _ h _ => (hG.loopSpace_le_shortNormalizer ha h).trans hl
 
 /-- **Full logical protection of a noisy output.** Up to `e` arbitrary
 output errors consume at most `2*e` units of the distance budget. -/
