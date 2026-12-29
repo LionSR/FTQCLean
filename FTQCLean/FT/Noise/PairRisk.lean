@@ -77,15 +77,14 @@ private theorem weighted_zero {t : ℕ} (hs : H ⊆ B.powersetCard t)
   refine sum_eq_zero fun S hS => ite_eq_right (fun hi => ?_)
   exact hr ((mem_filter.mp hS).2.trans (mem_powersetCard.mp (hs hi)).1)
 
-theorem EventBudget.pairs (hP : EventBudget P p ε) (he : ε < 1) (hp : 0 ≤ p)
-    (hn : 2 ≤ Fintype.card X) (hb : ∀ i ∈ B, P {i})
-    (hs : H ⊆ (Bᶜ).powersetCard 2) (hf : ∀ U ∈ H, P U)
-    (hc : (Fintype.card X).choose 2 ≤ B.card * (Fintype.card X - 1) + H.card) :
-    pairPrice (Fintype.card X) p ≤ ε := by
+/-- A joint test on singletons in a sacrificed region and
+pairs wholly outside that region. Independent nonnegative
+prices may be used on the two components. -/
+theorem EventBudget.mixed_pairs (hP : EventBudget P p ε) (he : ε < 1) (hp : 0 ≤ p)
+    (hb : ∀ i ∈ B, P {i}) (hs : H ⊆ (Bᶜ).powersetCard 2) (hf : ∀ U ∈ H, P U)
+    (hx : 0 ≤ x) (hx' : x ≤ p ^ 2) (hm : ((#Bᶜ - 1 : ℕ) : ℝ) * x ≤ p)
+    (hy' : 0 ≤ y) (hy : y ≤ p) : #B * y + #H * x ≤ ε := by
   classical
-  obtain ⟨x, hx, hx', hy, hq⟩ := pair_unit hn hp
-  let y := ((Fintype.card X - 1 : ℕ) : ℝ) * x
-  have hy' : 0 ≤ y := by unfold y; positivity
   let W := B.powersetCard 1
   let w (S : Finset X) := (if S ∈ W then y else 0) + if S ∈ H then x else 0
   have hw (S) : 0 ≤ w S := by unfold w; split_ifs <;> positivity
@@ -106,8 +105,7 @@ theorem EventBudget.pairs (hP : EventBudget P p ε) (he : ε < 1) (hp : 0 ≤ p)
     intro i hi hu
     rcases (by omega : i = 1 ∨ i = 2) with rfl | rfl
     · rw [show 2 - 1 = 1 by rfl, Nat.choose_one_right, pow_one]
-      exact le_trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr
-        (Nat.sub_le_sub_right (card_le_univ Bᶜ) 1)) hx) hy
+      exact hm
     simpa using hx'
   have hh := hP.unnormalized he hw hw'
   have hh' : ∑ S, w S ≤ ε := by
@@ -125,6 +123,19 @@ theorem EventBudget.pairs (hP : EventBudget P p ε) (he : ε < 1) (hp : 0 ≤ p)
       simp [w, hv, show U ∉ H from fun hm => hu (hf _ hm)]
   simp only [w, sum_add_distrib, ← sum_filter, filter_mem_eq_inter, univ_inter, sum_const,
     nsmul_eq_mul, W, card_powersetCard, Nat.choose_one_right] at hh'
+  exact hh'
+
+theorem EventBudget.pairs (hP : EventBudget P p ε) (he : ε < 1) (hp : 0 ≤ p)
+    (hn : 2 ≤ Fintype.card X) (hb : ∀ i ∈ B, P {i})
+    (hs : H ⊆ (Bᶜ).powersetCard 2) (hf : ∀ U ∈ H, P U)
+    (hc : (Fintype.card X).choose 2 ≤ B.card * (Fintype.card X - 1) + H.card) :
+    pairPrice (Fintype.card X) p ≤ ε := by
+  obtain ⟨x, hx, hx', hy, hq⟩ := pair_unit hn hp
+  let y := ((Fintype.card X - 1 : ℕ) : ℝ) * x
+  have hy' : 0 ≤ y := by unfold y; positivity
+  have hh' := hP.mixed_pairs he hp hb hs hf hx hx'
+    ((mul_le_mul_of_nonneg_right (Nat.cast_le.mpr
+      (Nat.sub_le_sub_right (card_le_univ Bᶜ) 1)) hx).trans hy) hy' hy
   refine hq.trans (le_trans ?_ hh')
   have h := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ) |>.mpr hc) hx
   rw [Nat.cast_add, Nat.cast_mul, add_mul, mul_assoc] at h

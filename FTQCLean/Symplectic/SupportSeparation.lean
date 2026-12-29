@@ -55,14 +55,16 @@ theorem SeparatesSupports.packing [Fintype K] (h : SeparatesSupports U G) :
   simpa only [Fintype.card_coe] using
     commuting_packing hi hc (fun i j => h _ (hm i) _ (hm j))
 
-theorem SeparatesLabels.packing [Fintype K] (h : SeparatesLabels U G) :
-    #{v : Symp ι K | v.support ∈ G} ≤ Fintype.card K ^ finrank K U := by
+omit [DecidableEq ι] [DecidableEq K] in
+/-- Any set of labels without syndrome collisions. -/
+theorem packing_of_labels [Fintype K] {X : Finset (Symp ι K)}
+    (h : ∀ v ∈ X, ∀ w ∈ X, v - w ∈ dual U → v = w) :
+    #X ≤ Fintype.card K ^ finrank K U := by
   classical
-  let X := univ.filter fun v : Symp ι K => v.support ∈ G
   let f : X → (Symp ι K ⧸ dual U) := fun v => (dual U).mkQ v.val
   have hi : Function.Injective f := by
     intro v w he
-    exact Subtype.ext (h _ (mem_filter.mp v.property).2 _ (mem_filter.mp w.property).2
+    exact Subtype.ext (h _ v.property _ w.property
       ((Submodule.Quotient.eq _).mp he))
   have he : finrank K (Symp ι K ⧸ dual U) = finrank K U := by
     have h₁ := (dual U).finrank_quotient_add_finrank
@@ -74,6 +76,12 @@ theorem SeparatesLabels.packing [Fintype K] (h : SeparatesLabels U G) :
   rw [Module.natCard_eq_pow_finrank (K := K) (V := Symp ι K ⧸ dual U), he,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_coe] at hh
   exact hh
+
+theorem SeparatesLabels.packing [Fintype K] (h : SeparatesLabels U G) :
+    #{v : Symp ι K | v.support ∈ G} ≤ Fintype.card K ^ finrank K U := by
+  classical
+  exact packing_of_labels (U := U) fun v hv w hw =>
+    h v (mem_filter.mp hv).2 w (mem_filter.mp hw).2
 
 /-- Erase the coordinates in `R` in both halves of all the checks. -/
 def away (R : Finset ι) : Symp ι K →ₗ[K] Symp ι K := restrict (R : Set ι)ᶜ

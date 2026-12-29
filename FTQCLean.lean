@@ -812,6 +812,9 @@ import FTQCLean.FT.MemorySupportPacking
 import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.MemoryCliqueTrade
 import FTQCLean.FT.MemoryPairTrade
+import FTQCLean.FT.MemoryPairScaling
+import FTQCLean.FT.MemoryLabeled
+import FTQCLean.FT.MemoryPairBalance
 import FTQCLean.FT.MemoryAnswerScaling
 import FTQCLean.FT.MemoryFlagRatio
 import FTQCLean.FT.MemoryAnswerMillion
@@ -1963,9 +1966,14 @@ import FTQCLean.Stabilizer.PriorityOverlay
 import FTQCLean.Stabilizer.PriorityGrid
 import FTQCLean.Stabilizer.SupportVolume
 import FTQCLean.Stabilizer.IncidencePacking
+import FTQCLean.Stabilizer.IncidenceAlternative
+import FTQCLean.Stabilizer.BitVolume
+import FTQCLean.Stabilizer.ShortSpan
+import FTQCLean.Stabilizer.PivotPacking
 import FTQCLean.Stabilizer.BallIncidence
 import FTQCLean.Stabilizer.LayerRank
 import FTQCLean.Stabilizer.LayerPacking
+import FTQCLean.Stabilizer.LayerPivots
 import FTQCLean.Stabilizer.LayerAlternative
 import FTQCLean.Stabilizer.PairSpace
 import FTQCLean.Stabilizer.PairScaling
