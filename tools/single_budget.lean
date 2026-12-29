@@ -5,8 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.SingleDensity
 import FTQCLean.Stabilizer.SingleSize
-import FTQCLean.FT.MemoryNearPrice
-import FTQCLean.FT.Readout.PackedQuote
+import FTQCLean.FT.MemoryPackedPlan
 
 /-!
 # One-error block sizing and readout prices
@@ -14,7 +13,9 @@ import FTQCLean.FT.Readout.PackedQuote
 Run `lake env lean --run tools/single_budget.lean --help`.
 All rows are CSV. The deadline mode distinguishes exact prices
 from one-sided bounds. A lower bound alone gives no assurance
-that the deadline is feasible. See `docs/new-results/single-exact.md`.
+that the deadline is feasible. The precise tests are
+`exact_budgets`, `fastestWith_spec` and `direct_lifetime_iff`.
+See `docs/new-results/packed-readout.md`.
 -/
 
 open StabCode StabCode.Memory PauliReadout
@@ -24,10 +25,14 @@ private def usage : String :=
   length N ...       maximum payload for N sites\n\
   payload K ...      shortest block for K logical qubits\n\
   rate A ...         shortest positive block at rate >= 1 - 1/A, A >= 2\n\
+  rank R ...         longest one-error block and fastest readout, R >= 16\n\
   deadline N T ...   direct readout for N sites at each deadline T\n\
+  hardware N A G     fastest direct readout with A controls, G gates\n\
+  joint N A G P Q E F  fastest readout and maximum lifetime\n\
   risk N J P Q       minimum failure budget on J block-rounds, p = P/Q\n\
   lifetime N P Q E F maximum block-rounds at p = P/Q, failure budget E/F\n\
-  The last three modes use perfect or seven-hole lengths at maximum payload.\n\
+  The last five modes use perfect or seven-hole lengths at maximum payload.\n\
+  Hardware and joint use rank >= 16. A excludes data. G counts two-qubit gates.\n\
   Risk and lifetime require N >= 40. All arguments are unsigned integers."
 
 private def failUsage {α : Type} (message : String) : IO α :=
@@ -54,14 +59,42 @@ private def sizeTable (mode : String) (ns : List ℕ) : IO Unit := do
     let r := singleRank n
     IO.println s!"{mode},{m},{n},{r},{n-r}"
 
+private def ranks (rs : List ℕ) : IO Unit := do
+  if rs.any (· < 16) then failUsage "Each R must be at least 16."
+  IO.println "checks,sites,logical,check_weight,site_load,first_layers,controls,two_qubit_gates"
+  for r in rs do
+    let n := packedLength r
+    let w := packedWeight r
+    let t := firstClock r
+    let (a, g) := rowPrice r w t
+    IO.println s!"{r},{n},{n-r},{w},{packedDegree r},{t},{a},{g}"
+
 private def clocks (n : ℕ) (ts : List ℕ) : IO Unit := do
   let (r, w) ← packed n false
   IO.println "sites,logical,checks,check_weight,layers,controls,two_qubit_gates,status"
   for t in ts do
-    let (price, status) := match packedQuote n t with
-      | some price => (price, "exact")
-      | none => (rowPrice r w t, "lower_bound_only")
-    IO.println s!"{n},{n-r},{r},{w},{t},{price.1},{price.2},{status}"
+    let start := s!"{n},{n-r},{r},{w},{t}"
+    if 8 ≤ r && t < firstClock r then
+      IO.println s!"{start},,,impossible"
+    else
+      let cert := 16 ≤ r || (packedQuote n t).isSome
+      let status := if cert then "exact" else "lower_bound_only"
+      let (a, g) := rowPrice r w t
+      IO.println s!"{start},{a},{g},{status}"
+
+private def hardware (n a g : ℕ) (life : Option ℕ := none) : IO Unit := do
+  let (r, w) ← packed n false
+  if r < 16 then failUsage "Use a block with at least 16 checks."
+  let head := "sites,logical,checks,control_cap,gate_cap,status,layers,controls,two_qubit_gates"
+  let extra := if life.isSome then ",max_block_rounds" else ""
+  IO.println (head ++ extra)
+  let start := s!"{n},{n-r},{r},{a},{g}"
+  match fastestWith r w a g with
+  | none => IO.println (s!"{start},impossible,,," ++ if life.isSome then "," else "")
+  | some t =>
+    let (ca, cg) := rowPrice r w t
+    let suffix := life.elim "" fun j => s!",{j}"
+    IO.println s!"{start},exact,{t},{ca},{cg}{suffix}"
 
 private def riskTable (n j u v : ℕ) : IO Unit := do
   let (r, _) ← packed n true
@@ -84,7 +117,12 @@ def main (args : List String) : IO Unit := do
     let xs ← rest.mapM parse
     match mode, xs with
     | "length", _ :: _ | "payload", _ :: _ | "rate", _ :: _ => sizeTable mode xs
+    | "rank", r :: rs => ranks (r :: rs)
     | "deadline", n :: t :: ts => clocks n (t :: ts)
+    | "hardware", [n, a, g] => hardware n a g
+    | "joint", [n, a, g, u, v, e, f] =>
+      unless 0 < u && u ≤ v && e < f do failUsage "Use 0 < P <= Q and E < F."
+      hardware n a g (some (nearLifetime n ((u : ℚ) / v) ((e : ℚ) / f)))
     | "risk", [n, j, u, v] => riskTable n j u v
     | "lifetime", [n, u, v, e, f] => lifetimeTable n u v e f
     | _, _ => failUsage "Unknown mode or wrong number of arguments."
