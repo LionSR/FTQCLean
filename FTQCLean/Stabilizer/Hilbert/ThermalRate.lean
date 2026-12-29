@@ -68,14 +68,14 @@ namespace StabCode
 
 variable {ι κ η : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     [Fintype η] [DecidableEq η] {G : κ → Pauli ι} {S : StabCode ι}
-    {σ : Matrix (ι → F2) (ι → F2) ℂ} {J : κ → ℝ}
+    {J : κ → ℝ}
     {s w δ r m j : ℕ} {α β C d : ℝ}
 
 /-- **Thermal strong converse at symmetric spread.** At fixed positive
 protected rate and fixed sparsity, one can take constant `C` and
 `d = 2`. At sublinear radius one can instead raise `d` in proportion
 to `n/(r+1)` and keep `C` constant. -/
-theorem IsGeneratedBy.traceDistance_cold_rate (hG : S.IsGeneratedBy G)
+theorem IsGeneratedBy.test_cold_rate (hG : S.IsGeneratedBy G)
     (hw : ∀ i, (G i).weight ≤ w) (hδ : ∀ i, #{k | i ∈ (G k).support} ≤ δ)
     (h : ConfinesComponents G r m α) (hα : 0 < α)
     (hJ : ∀ i, 1 ≤ J i) (hβ : 0 ≤ β)
@@ -84,12 +84,12 @@ theorem IsGeneratedBy.traceDistance_cold_rate (hG : S.IsGeneratedBy G)
     (hd : 0 < d) (hC : 0 < C)
     (he : d * δ * w * α * (r + 1) ≤
       8 * QCode.rateGap (Fintype.card ι) (S.distanceQubits r) * C ^ 2)
-    (hs₀ : 0 < s) (hs : 4 * s ≤ r) (hσ : σ ∈ QCode.spreadStates ι η F2 s s)
+    (hs₀ : 0 < s) (hs : 4 * s ≤ r)
     (hj : 16 * j * s * (C + δ) ≤ α * (r + 1)) :
-    1 - Fintype.card ι / (2 : ℝ) ^ r - 1 / d ^ j ≤
-      traceDistance ((checkHamiltonian G J).gibbsState β) σ := by
+    TestAgainst ((checkHamiltonian G J).gibbsState β) (QCode.spreadStates ι η F2 s s)
+      (Fintype.card ι / (2 : ℝ) ^ r) (1 / d ^ j) := by
   have hv := QCode.VolumeGap.of_rate ι η s hk
-  refine hG.traceDistance_cold hw hδ h hα hJ hβ hc (by omega) hs hv hσ hd
+  refine hG.test_cold hw hδ h hα hJ hβ hc (by omega) hs hv hd
     (R := s * C) (by positivity) ?_ ?_
   · linarith only [mul_le_mul_of_nonneg_left he (sq_nonneg (s : ℝ))]
   · linarith only [hj]

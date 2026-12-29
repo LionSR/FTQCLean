@@ -21,7 +21,7 @@ namespace StabCode
 
 variable {ι κ η : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     [Fintype η] [DecidableEq η] {G : κ → Pauli ι} {S : StabCode ι}
-    {ρ σ : Matrix (ι → F2) (ι → F2) ℂ}
+    {ρ : Matrix (ι → F2) (ι → F2) ℂ}
     {s t w δ Δ r m j : ℕ} {α a b d R θ ν g : ℝ}
     {J : κ → ℝ} {β : ℝ}
 
@@ -40,18 +40,18 @@ private theorem densityError_le {q : ℝ} (hd : 1 ≤ Δ) (hq : 0 ≤ q) (hq' : 
 two-qubit circuit take `s = t = 2^h`. If `g = r+1` is admissible and
 `d = 2`, one may take `R` proportional to `2^h` and `j` proportional
 to `r/2^h`. A smaller protected volume still gives a bound. -/
-theorem IsGeneratedBy.traceDistance_cold (hG : S.IsGeneratedBy G)
+theorem IsGeneratedBy.test_cold (hG : S.IsGeneratedBy G)
     (hw : ∀ i, (G i).weight ≤ w) (hδ : ∀ i, #{k | i ∈ (G k).support} ≤ δ)
     (h : ConfinesComponents G r m α) (hα : 0 < α)
     (hJ : ∀ i, 1 ≤ J i) (hβ : 0 ≤ β)
     (hc : 2 * exp 1 * ↑(max 1 (δ * (w - 1))) * 2 ^ δ ≤ exp (β * (α / 16)))
     (hm : 2 * (m + s) ≤ r) (hs : 4 * s ≤ r)
     (hk : QCode.VolumeGap ι η F2 s t (2 ^ S.distanceQubits r) g)
-    (hσ : σ ∈ QCode.spreadStates ι η F2 s t) (hd : 0 < d) (hR : 0 < R)
+    (hd : 0 < d) (hR : 0 < R)
     (he : d * s * δ * t * w * α * (r + 1) ≤ 8 * g * R ^ 2)
     (hj : 16 * j * (R + s * δ) ≤ α * (r + 1)) :
-    1 - Fintype.card ι / (2 : ℝ) ^ r - 1 / d ^ j ≤
-      traceDistance ((checkHamiltonian G J).gibbsState β) σ := by
+    TestAgainst ((checkHamiltonian G J).gibbsState β) (QCode.spreadStates ι η F2 s t)
+      (Fintype.card ι / (2 : ℝ) ^ r) (1 / d ^ j) := by
   let Δ := max 1 (δ * (w - 1))
   have ha : 4 * (α / 8) * (r + 1) ≤ α * (r + 1 - 2 * (s : ℝ)) := by
     have hs' : 4 * (s : ℝ) ≤ r := by exact_mod_cast hs
@@ -71,8 +71,8 @@ theorem IsGeneratedBy.traceDistance_cold (hG : S.IsGeneratedBy G)
     rw [← exp_add, add_neg_cancel, exp_zero, div_le_iff₀ (by positivity)]
     linarith only [exp_pos (-β)]
   have hb := densityError_le (Δ := Δ) (le_max_left _ _) hq₀ hq (Fintype.card ι) r
-  refine le_trans (sub_le_sub (sub_le_sub_left hb 1) le_rfl) ?_
-  refine hG.traceDistance_gibbs hw hδ h hα.le hm ha hk hσ (by positivity) hR hd ?_ ?_
+  refine TestAgainst.mono ?_ hb le_rfl
+  refine hG.test_gibbs hw hδ h hα.le hm ha hk (by positivity) hR hd ?_ ?_
     (exp_pos _).le hl hβ ht hv (le_refl Δ) (hq.trans_lt (by norm_num))
   · push_cast
     rw [div_mul_eq_mul_div, ← mul_div_assoc, div_le_iff₀ hk.pos]

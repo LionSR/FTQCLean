@@ -70,7 +70,8 @@ theorem requiresSqrtSpread (F : SingleShotCSSFamily κ ι D R) : F.RequiresSqrtS
   intro η _ _ s J β σ hJ hβ hs hσ ht
   have hu : (F.width m : ℝ) < thermalScale D R * s := by
     by_contra! hl
-    have hp := F.traceDistance_gibbs m hJ hβ (j := 1) one_pos hs (by simpa using hl) hσ
+    have hp := (F.test_gibbs (η := η) m hJ hβ (j := 1) one_pos hs
+      (by simpa using hl)).traceDistance hσ
     apply hm.not_ge
     simpa using hp.trans ht
   have hW : (11 + 10 * (D : ℝ)) * (m + 1) ≤ F.width m := by exact_mod_cast F.width_ge m

@@ -36,14 +36,14 @@ $$
  16 j s(C+\delta)\le \alpha(r+1).
 $$
 
-Then [`StabCode.IsGeneratedBy.traceDistance_cold_rate`](../../FTQCLean/Stabilizer/Hilbert/ThermalRate.lean) proves
+Then [`StabCode.IsGeneratedBy.test_cold_rate`](../../FTQCLean/Stabilizer/Hilbert/ThermalRate.lean) proves
 
 $$
  \boxed{\quad D_{\rm tr}(\rho_\beta,\sigma)
        \ \ge\ 1-n2^{-r}-d^{-j}.\quad}
 $$
 
-Here $D_{\rm tr}$ is half the trace norm of the difference. The two errors come from rejecting a thermal sample and accepting a prepared sample. The measurement is an information-theoretic witness. The proof gives no efficient algorithm for finding the densest connected region.
+Here $D_{\rm tr}$ is half the trace norm of the difference. The two errors come from rejecting a thermal sample and accepting a prepared sample. The Lean conclusion provides a common binary measurement with both error bounds. Apply [`Matrix.TestAgainst.traceDistance`](../../FTQCLean/Quantum/Channel/PreparationTest.lean) to get the displayed inequality. The measurement is an information-theoretic witness. The proof gives no efficient algorithm for finding the densest connected region.
 
 **Rydberg arrays.** The [pulse model](../../FTQCLean/Machine/RydbergPreparation.lean) permits a fresh configuration for each matching CZ pulse and arbitrary layers of one-qubit unitaries for free. It imposes no price for rearranging the atoms. For $h$ pulses use $s=2^h$. If a preparation beats the displayed lower bound in trace distance, [`AtomArray.Preparation.depth_of_gibbs`](../../FTQCLean/Machine/RydbergThermal.lean) forces
 
@@ -68,7 +68,7 @@ $$
  \qquad \beta_0=100\log\!\left(2e\max(1,2D(2D-1))\,2^{2D}\right).
 $$
 
-These are conservative sufficient constants. For all $J_i\ge1$, $\beta\ge\beta_0$, $s,j\ge1$ with $Ljs\le W$, [`SingleShotCSSFamily.traceDistance_gibbs`](../../FTQCLean/FT/SingleShotThermal.lean) proves
+These are conservative sufficient constants. For all $J_i\ge1$, $\beta\ge\beta_0$, $s,j\ge1$ with $Ljs\le W$, [`SingleShotCSSFamily.test_gibbs`](../../FTQCLean/FT/SingleShotThermal.lean) proves
 
 $$
  D_{\rm tr}(\rho_\beta,\sigma)\ \ge\
@@ -182,7 +182,7 @@ $$
  \qquad q=e\Delta\,\nu^\delta e^{-\theta b}<1.
 $$
 
-Subtract this error and $d^{-j}$ from one to get [`StabCode.IsGeneratedBy.traceDistance_of_localMoment`](../../FTQCLean/Stabilizer/Hilbert/ClusterDistance.lean). The test uses no independence. For example, [local stochastic defects](../../FTQCLean/Stabilizer/DefectMoments.lean) with parameter $p$ allow $\nu=1+p(e^\theta-1)$. For Gibbs states [`StabCode.IsGeneratedBy.traceDistance_gibbs`](../../FTQCLean/Stabilizer/Hilbert/ThermalPreparation.lean) allows $\nu=(1+e^\theta z)/(1+z)$ for $e^\theta z^2\le1$ and $w_i\le z\le1$. The stated cold bound uses $z=e^{-\beta}$, $\theta=\beta$, $\nu=2$, giving $q\le1/2$.
+Subtract this error and $d^{-j}$ from one to get [`StabCode.IsGeneratedBy.test_of_localMoment`](../../FTQCLean/Stabilizer/Hilbert/ClusterDistance.lean). The test uses no independence. For example, [local stochastic defects](../../FTQCLean/Stabilizer/DefectMoments.lean) with parameter $p$ allow $\nu=1+p(e^\theta-1)$. For Gibbs states [`StabCode.IsGeneratedBy.test_gibbs`](../../FTQCLean/Stabilizer/Hilbert/ThermalPreparation.lean) allows $\nu=(1+e^\theta z)/(1+z)$ for $e^\theta z^2\le1$ and $w_i\le z\le1$. The stated cold bound uses $z=e^{-\beta}$, $\theta=\beta$, $\nu=2$, giving $q\le1/2$.
 
 ## Relation to earlier work and open problems
 

@@ -1164,6 +1164,7 @@ import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.Operations
+import FTQCLean.Quantum.Channel.PreparationTest
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic
