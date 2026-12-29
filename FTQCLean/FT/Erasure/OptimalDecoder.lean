@@ -86,6 +86,26 @@ theorem exists_optimal_flagDecoder (U : Encoder S.codeSpace k) :
 
 end StabCode
 
+namespace PatternLoss
+
+variable {ι Ω k : Type} [Fintype ι] [DecidableEq ι] [Fintype Ω] [Fintype k] [DecidableEq k]
+  (loss : Ω → Finset ι) {S : StabCode ι}
+
+/-- The optimal entanglement fidelity for arbitrary patterns, even when
+different outcomes give the same erasure flags. -/
+theorem optimal_fidelity {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a) (U : Encoder S.codeSpace k) :
+    IsGreatest {x : ℝ | ∃ D : KrausFamily (ι → Option F2) k,
+      D.IsTP ∧ fidelity loss w (KrausFamily.single U.toMatrix) D = x}
+        (inverseClasses loss S w) := by
+  obtain ⟨D, hd, hf⟩ := StabCode.exists_optimal_flagDecoder U
+  refine ⟨⟨D, hd, ?_⟩, ?_⟩
+  · rw [fidelity_eq loss hw]
+    exact sum_congr rfl fun a _ => by rw [hf]
+  · rintro _ ⟨D', hd', rfl⟩
+    exact fidelity_le loss hw U hd'
+
+end PatternLoss
+
 namespace GroupLoss
 
 variable {ι β k : Type} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β]
@@ -95,12 +115,7 @@ variable {ι β k : Type} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableE
 theorem optimal_fidelity {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r j ≤ 1)
     (U : Encoder S.codeSpace k) :
     IsGreatest {x : ℝ | ∃ D : KrausFamily (ι → Option F2) k,
-      D.IsTP ∧ fidelity b r U D = x} (inverseClasses b S r) := by
-  obtain ⟨D, hd, hf⟩ := StabCode.exists_optimal_flagDecoder U
-  refine ⟨⟨D, hd, ?_⟩, ?_⟩
-  · rw [fidelity_eq b hr hr']
-    exact sum_congr rfl fun E _ => by rw [hf]
-  · rintro _ ⟨D', hd', rfl⟩
-    exact fidelity_le b hr hr' U hd'
+      D.IsTP ∧ fidelity b r U D = x} (inverseClasses b S r) :=
+  PatternLoss.optimal_fidelity (sites b) (faultWeight_nonneg hr hr') U
 
 end GroupLoss

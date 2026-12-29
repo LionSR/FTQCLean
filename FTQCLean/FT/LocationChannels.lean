@@ -93,22 +93,36 @@ def Contracts (H : Matrix N N ℂ) : Prop :=
 def Normalized (x : (Loc → Lab) → R → N → ℂ) (a : Loc → J → Lab → ℂ) : Prop :=
   ∑ j : Loc → J, ∑ r, star (out x (fun l => a l (j l)) r) ⬝ᵥ out x (fun l => a l (j l)) r = 1
 
+/-- The total output probability on the input is at most one. This permits selecting any
+set of the reported outcomes. -/
+def Subnormalized (x : (Loc → Lab) → R → N → ℂ) (a : Loc → J → Lab → ℂ) : Prop :=
+  (∑ j : Loc → J, ∑ r, star (out x (fun l => a l (j l)) r) ⬝ᵥ
+    out x (fun l => a l (j l)) r).re ≤ 1
+
 omit [Zero Lab] [DecidableEq Lab] in
-theorem norm_form_gram_le (hH : Contracts H) {a b : Loc → J → Lab → ℂ}
-    (ha : Normalized x a) (hb : Normalized x b) :
+theorem Normalized.subnormalized {a : Loc → J → Lab → ℂ} (h : Normalized x a) :
+    Subnormalized x a := by rw [Subnormalized, h, Complex.one_re]
+
+omit [Zero Lab] [DecidableEq Lab] in
+theorem norm_form_gram_le_of_subnormalized (hH : Contracts H) {a b : Loc → J → Lab → ℂ}
+    (ha : Subnormalized x a) (hb : Subnormalized x b) :
     ‖form x H (fun l => gram (a l) (b l))‖ ≤ 1 := by
   rw [form_gram]
-  have h1 := congrArg Complex.re ha
-  have h2 := congrArg Complex.re hb
-  simp only [Complex.re_sum, Complex.one_re] at h1 h2
+  simp only [Subnormalized, Complex.re_sum] at ha hb
   calc _ ≤ ∑ j : Loc → J, ∑ r, ((star (out x (fun l => a l (j l)) r) ⬝ᵥ
           out x (fun l => a l (j l)) r).re + (star (out x (fun l => b l (j l)) r) ⬝ᵥ
             out x (fun l => b l (j l)) r).re) / 2 :=
         (norm_sum_le _ _).trans (sum_le_sum fun j _ => (norm_sum_le _ _).trans
           (sum_le_sum fun r _ => hH _ _))
-    _ = 1 := by
-        simp only [← sum_div, sum_add_distrib, h1, h2]
-        norm_num
+    _ ≤ 1 := by
+        simp only [← sum_div, sum_add_distrib]
+        linarith
+
+omit [Zero Lab] [DecidableEq Lab] in
+theorem norm_form_gram_le (hH : Contracts H) {a b : Loc → J → Lab → ℂ}
+    (ha : Normalized x a) (hb : Normalized x b) :
+    ‖form x H (fun l => gram (a l) (b l))‖ ≤ 1 :=
+  norm_form_gram_le_of_subnormalized hH ha.subnormalized hb.subnormalized
 
 /-- The family with the single operator `P y`. -/
 def pauliFamily [DecidableEq J] (j₀ : J) (y : Lab) : J → Lab → ℂ :=
@@ -122,18 +136,19 @@ theorem gram_pauliFamily [DecidableEq J] (j₀ : J) (y y' : Lab) (q : Lab × Lab
   obtain ⟨q1, q2⟩ := q
   by_cases h1 : q1 = y <;> by_cases h2 : q2 = y' <;> simp [h1, h2]
 
-/-- **Differences to the identity**: if at the locations in `S` the channel is replaced by its
-difference to the identity, expectation values are at most `p ^ #S`. -/
-theorem norm_form_le [DecidableEq J] (j₀ : J) (hH : Contracts H) {a : Loc → J → Lab → ℂ}
-    (hnorm : ∀ (S : Finset Loc) (y : Loc → Lab),
-      Normalized x fun l => if l ∈ S then pauliFamily j₀ (y l) else a l) {p : ℝ}
-    (hp : ∀ l, ∑ q, ‖gram (a l) (a l) q - idGram q‖ ≤ p) (S : Finset Loc) :
-    ‖form x H (fun l q => if l ∈ S then gram (a l) (a l) q - idGram q else gram (a l) (a l) q)‖ ≤
-      p ^ #S := by
+/-- Bound an arbitrary replacement of the local Gram matrices on `S`. All the other
+locations and all retained outcomes are summed before taking the norm. -/
+theorem norm_form_le_of_replacements [DecidableEq J] (j₀ : J) (hH : Contracts H)
+    {a : Loc → J → Lab → ℂ} (S : Finset Loc)
+    (hnorm : ∀ y : Loc → Lab,
+      Subnormalized x fun l => if l ∈ S then pauliFamily j₀ (y l) else a l)
+    (c : Loc → Lab × Lab → ℂ) :
+    ‖form x H (fun l q => if l ∈ S then c l q else gram (a l) (a l) q)‖ ≤
+      ∏ l ∈ S, ∑ q, ‖c l q‖ := by
   set e : Loc → Lab × Lab → ℂ := fun l q =>
-    if l ∈ S then gram (a l) (a l) q - idGram q else idGram q with he
+    if l ∈ S then c l q else idGram q with he
   let F : (Loc → Lab) → Loc → J → Lab → ℂ := fun y l => if l ∈ S then pauliFamily j₀ (y l) else a l
-  have h1 : ∀ l q, (if l ∈ S then gram (a l) (a l) q - idGram q else gram (a l) (a l) q) =
+  have h1 : ∀ l q, (if l ∈ S then c l q else gram (a l) (a l) q) =
       ∑ y : Lab × Lab, e l y *
         gram (if l ∈ S then pauliFamily j₀ y.1 else a l)
           (if l ∈ S then pauliFamily j₀ y.2 else a l) q := by
@@ -145,12 +160,12 @@ theorem norm_form_le [DecidableEq J] (j₀ : J) (hH : Contracts H) {a : Loc → 
     · simp only [hl, ite_false, he, idGram]
       rw [sum_eq_single_of_mem 0 (mem_univ _) fun y _ hy => by simp [hy]]
       simp
-  have h2 : form x H (fun l q => if l ∈ S then gram (a l) (a l) q - idGram q
+  have h2 : form x H (fun l q => if l ∈ S then c l q
       else gram (a l) (a l) q) = ∑ y : Loc → Lab × Lab, (∏ l, e l (y l)) *
         form x H (fun l => gram (F (fun l => (y l).1) l) (F (fun l => (y l).2) l)) := by
     unfold form
-    have h3 : ∀ ω ω' : Loc → Lab, (∏ l, (if l ∈ S then gram (a l) (a l) (ω l, ω' l) -
-        idGram (ω l, ω' l) else gram (a l) (a l) (ω l, ω' l))) *
+    have h3 : ∀ ω ω' : Loc → Lab, (∏ l, (if l ∈ S then c l (ω l, ω' l)
+        else gram (a l) (a l) (ω l, ω' l))) *
           ∑ r, star (x ω' r) ⬝ᵥ H *ᵥ x ω r = ∑ y : Loc → Lab × Lab, (∏ l, e l (y l)) *
             ((∏ l, gram (F (fun l => (y l).1) l) (F (fun l => (y l).2) l) (ω l, ω' l)) *
               ∑ r, star (x ω' r) ⬝ᵥ H *ᵥ x ω r) := by
@@ -169,16 +184,28 @@ theorem norm_form_le [DecidableEq J] (j₀ : J) (hH : Contracts H) {a : Loc → 
         refine (norm_sum_le _ _).trans (sum_le_sum fun y _ => ?_)
         rw [norm_mul, norm_prod]
         exact mul_le_of_le_one_right (prod_nonneg fun _ _ => norm_nonneg _)
-          (norm_form_gram_le hH (hnorm S _) (hnorm S _))
+          (norm_form_gram_le_of_subnormalized hH (hnorm _) (hnorm _))
     _ = ∏ l, ∑ q, ‖e l q‖ := by rw [prod_univ_sum, Fintype.piFinset_univ]
-    _ ≤ ∏ l, if l ∈ S then p else 1 := by
-        refine prod_le_prod₀ (fun l _ => sum_nonneg fun q _ => norm_nonneg _) fun l _ => ?_
-        by_cases hl : l ∈ S
-        · simp only [he, hl, ite_true]; exact hp l
-        · simp only [he, hl, ite_false, idGram]
+    _ = ∏ l ∈ S, ∑ q, ‖c l q‖ := by
+        refine (prod_subset (subset_univ S) (f := fun l => ∑ q, ‖e l q‖) ?_).symm.trans ?_
+        · intro l _ hl
+          simp only [he, hl, ite_false, idGram]
           rw [sum_eq_single_of_mem 0 (mem_univ _) fun y _ hy => by simp [hy]]
           simp
-    _ = p ^ #S := by rw [prod_ite_mem, univ_inter, prod_const]
+        · exact prod_congr rfl fun l hl => by simp [he, hl]
+
+/-- **Differences to the identity**: if at the locations in `S` the channel is replaced by its
+difference to the identity, expectation values are at most `p ^ #S`. -/
+theorem norm_form_le [DecidableEq J] (j₀ : J) (hH : Contracts H) {a : Loc → J → Lab → ℂ}
+    (hnorm : ∀ (S : Finset Loc) (y : Loc → Lab),
+      Normalized x fun l => if l ∈ S then pauliFamily j₀ (y l) else a l) {p : ℝ}
+    (hp : ∀ l, ∑ q, ‖gram (a l) (a l) q - idGram q‖ ≤ p) (S : Finset Loc) :
+    ‖form x H (fun l q => if l ∈ S then gram (a l) (a l) q - idGram q else gram (a l) (a l) q)‖ ≤
+      p ^ #S := by
+  refine (norm_form_le_of_replacements j₀ hH S (fun y => (hnorm S y).subnormalized)
+    (fun l q => gram (a l) (a l) q - idGram q)).trans ?_
+  rw [← prod_const]
+  exact prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => norm_nonneg _) fun l _ => hp l
 
 /-! ### Fault paths -/
 
@@ -361,16 +388,43 @@ noncomputable def outState [DecidableEq J] (x : (Loc → Lab) → R → N → �
   ∑ j : Loc → J, ∑ r, vecMulVec (out x (fun l => a l (j l)) r)
     (star (out x (fun l => a l (j l)) r))
 
-/-- **The output is close to the input**, if the event that a set of faults is bad has an expansion
-of weight `ε`. -/
-theorem traceDistance_le_of_expands [DecidableEq J] (j₀ : J) {ψ : N → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) {a : Loc → J → Lab → ℂ}
-    (hnorm : ∀ (S : Finset Loc) (y : Loc → Lab),
-      Normalized x fun l => if l ∈ S then pauliFamily j₀ (y l) else a l) {p : ℝ}
-    (hp : ∀ l, ∑ q, ‖gram (a l) (a l) q - idGram q‖ ≤ p)
-    {Bad : Finset Loc → Prop} {ε : ℝ} (hbad : Expands p Set.univ (fun Φ => ind (Bad Φ)) ε)
-    (hgood : ∀ Φ, ¬ Bad Φ → ∀ ω : Loc → Lab, (∀ l ∉ Φ, ω l = 0) → ∀ r, ∃ c : ℂ, x ω r = c • ψ) :
-    traceDistance (vecMulVec ψ (star ψ)) (outState x a) ≤ 2 * ε := by
+/-- Subtracting the expectation of an effect from it leaves a contraction. -/
+theorem contracts_centered_of_effect {P : Matrix N N ℂ} (h0 : 0 ≤ P) (h1 : P ≤ 1)
+    {ψ : N → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    Contracts (P - (star ψ ⬝ᵥ P *ᵥ ψ) • (1 : Matrix N N ℂ)) := by
+  let c := star ψ ⬝ᵥ P *ᵥ ψ
+  have hc : 0 ≤ c := (nonneg_iff_posSemidef.1 h0).dotProduct_mulVec_nonneg _
+  have hc' : 0 ≤ 1 - c := by
+    have hh := (nonneg_iff_posSemidef.1 (sub_nonneg.2 h1)).dotProduct_mulVec_nonneg ψ
+    rwa [sub_mulVec, one_mulVec, dotProduct_sub, hψ] at hh
+  have hsum : ‖1 - c‖ + ‖c‖ = 1 := by
+    have h' := congrArg Complex.re (Complex.norm_of_nonneg' hc')
+    have h := congrArg Complex.re (Complex.norm_of_nonneg' hc)
+    simp only [Complex.ofReal_re, Complex.sub_re, Complex.one_re] at h h'
+    linarith
+  have hP := contracts_of_effect h0 h1
+  have hQ := contracts_of_effect (sub_nonneg.2 h1) (sub_le_self _ h0)
+  intro u w
+  change ‖star w ⬝ᵥ (P - c • 1) *ᵥ u‖ ≤ _
+  have heq : P - c • 1 = (1 - c) • P - c • (1 - P) := by
+    rw [sub_smul, one_smul, smul_sub]
+    abel
+  rw [heq, sub_mulVec, smul_mulVec, smul_mulVec, dotProduct_sub,
+    dotProduct_smul, dotProduct_smul]
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul, norm_smul]
+  refine (add_le_add (mul_le_mul_of_nonneg_left (hP u w) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_left (hQ u w) (norm_nonneg _))).trans ?_
+  rw [← add_mul, hsum, one_mul]
+
+omit [Zero Lab] [DecidableEq Lab] in
+/-- To bound the trace distance it suffices to test contractions of zero expectation in
+the input. Centering the optimal effect avoids a factor of two in bad-path estimates. -/
+theorem traceDistance_le_of_centered_form [DecidableEq J] {ψ : N → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    {a : Loc → J → Lab → ℂ} (hn : Normalized x a) {ε : ℝ}
+    (hbound : ∀ H, Contracts H → star ψ ⬝ᵥ H *ᵥ ψ = 0 →
+      ‖form x H (fun l => gram (a l) (a l))‖ ≤ ε) :
+    traceDistance (vecMulVec ψ (star ψ)) (outState x a) ≤ ε := by
   have hpure : ∀ (P : Matrix N N ℂ) (φ : N → ℂ), (P * vecMulVec φ (star φ)).trace =
       star φ ⬝ᵥ P *ᵥ φ := by
     intro P φ
@@ -388,24 +442,45 @@ theorem traceDistance_le_of_expands [DecidableEq J] (j₀ : J) {ψ : N → ℂ}
     unfold outState Matrix.IsHermitian
     simp only [conjTranspose_sum]
     exact sum_congr rfl fun j _ => sum_congr rfl fun r _ => hherm _
-  have hc1 : Contracts (1 : Matrix N N ℂ) :=
-    contracts_of_effect (nonneg_iff_posSemidef.2 PosSemidef.one) le_rfl
   have ht : (vecMulVec ψ (star ψ)).trace = (outState x a).trace := by
     have h1 := hform 1
     rw [Matrix.one_mul, form_gram] at h1
-    have h2 := hnorm ∅ 0
-    simp only [notMem_empty, ite_false] at h2
     rw [h1, trace_vecMulVec, dotProduct_comm, hψ]
     simp only [one_mulVec]
-    exact h2.symm
+    exact hn.symm
   have hY := (hherm ψ).sub hρ
   set P := hY.posPartSupportProj
-  have hP := contracts_of_effect (nonneg_iff_posSemidef.2 hY.posPartSupportProj_posSemidef)
-    hY.posPartSupportProj_le_one
+  let c := star ψ ⬝ᵥ P *ᵥ ψ
+  have hP := contracts_centered_of_effect (nonneg_iff_posSemidef.2 hY.posPartSupportProj_posSemidef)
+    hY.posPartSupportProj_le_one hψ
+  have hz : star ψ ⬝ᵥ (P - c • 1) *ᵥ ψ = 0 := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, hψ, smul_eq_mul,
+      mul_one, sub_self]
+  have h5 := hbound _ hP hz
+  have htr : (outState x a).trace = 1 := by rw [← ht, trace_vecMulVec, dotProduct_comm, hψ]
+  rw [← hform, sub_mul, smul_mul, Matrix.one_mul, trace_sub, trace_smul, htr, smul_eq_mul,
+    mul_one, norm_sub_rev] at h5
+  rw [← hpure, ← trace_sub, ← Matrix.mul_sub] at h5
   rw [← (re_trace_posPart_eq_traceDistance (hherm ψ) hρ ht).1, ← hY.posPartSupportProj_mul_self]
-  have h5 := norm_sub_le_of_expands j₀ hψ hP hc1 hnorm hp hbad hgood
-  rw [← hform, ← hpure, ← trace_sub, ← Matrix.mul_sub] at h5
   exact (Complex.re_le_norm _).trans h5
+
+/-- **The output is close to the input**, if the event that a set of faults is bad has an expansion
+of weight `ε`. -/
+theorem traceDistance_le_of_expands [DecidableEq J] (j₀ : J) {ψ : N → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) {a : Loc → J → Lab → ℂ}
+    (hnorm : ∀ (S : Finset Loc) (y : Loc → Lab),
+      Normalized x fun l => if l ∈ S then pauliFamily j₀ (y l) else a l) {p : ℝ}
+    (hp : ∀ l, ∑ q, ‖gram (a l) (a l) q - idGram q‖ ≤ p)
+    {Bad : Finset Loc → Prop} {ε : ℝ} (hbad : Expands p Set.univ (fun Φ => ind (Bad Φ)) ε)
+    (hgood : ∀ Φ, ¬ Bad Φ → ∀ ω : Loc → Lab, (∀ l ∉ Φ, ω l = 0) → ∀ r, ∃ c : ℂ, x ω r = c • ψ) :
+    traceDistance (vecMulVec ψ (star ψ)) (outState x a) ≤ 2 * ε := by
+  have hn := hnorm ∅ 0
+  simp only [notMem_empty, ite_false] at hn
+  refine traceDistance_le_of_centered_form hψ hn fun _ hP hz => ?_
+  have hc1 : Contracts (1 : Matrix N N ℂ) :=
+    contracts_of_effect (nonneg_iff_posSemidef.2 PosSemidef.one) le_rfl
+  simpa only [hz, zero_sub, norm_neg] using
+    norm_sub_le_of_expands j₀ hψ hP hc1 hnorm hp hbad hgood
 
 end Trace
 

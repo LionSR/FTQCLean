@@ -298,6 +298,83 @@ section CodeBound
 
 variable {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
 
+/-- The coherent-information bound for one use of an arbitrary block channel.
+The encoder and decoder are arbitrary trace-preserving Kraus families. -/
+theorem log_le_of_channel [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) {M : ℕ}
+    [NeZero M] {enc : KrausFamily (Fin M) α} {dec : KrausFamily β (Fin M)}
+    (henc : enc.IsTP) (hdec : dec.IsTP) :
+    Real.log M ≤ -refCondEntropy (blockExt N.map (Fin M)
+        (blockExt enc.map (Fin M) (maxEntState (Fin M)))) +
+      2 * √(1 - entFidelity (dec.map ∘ₗ N.map ∘ₗ enc.map)) * Real.log M + 3 := by
+  set F := entFidelity (dec.map ∘ₗ N.map ∘ₗ enc.map) with hFdef
+  have : Nonempty β := hN.nonempty_target
+  set Φ := maxEntState (Fin M) with hΦdef
+  set τ := blockExt enc.map (Fin M) Φ with hτdef
+  set ω := blockExt N.map (Fin M) τ with hωdef
+  set σ := blockExt dec.map (Fin M) ω with hσdef
+  have hΦ : Φ.PosSemidef := maxEntState_posSemidef _
+  have hτ : τ.PosSemidef := IndependentNoise.posSemidef_blockExt _ hΦ
+  have hω : ω.PosSemidef := IndependentNoise.posSemidef_blockExt _ hτ
+  have hσ : σ.PosSemidef := IndependentNoise.posSemidef_blockExt _ hω
+  have hσch : σ = blockExt (dec.map ∘ₗ N.map ∘ₗ enc.map) (Fin M) Φ := by
+    rw [IndependentNoise.blockExt_comp, IndependentNoise.blockExt_comp]
+  have hM : (0 : ℝ) < M := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne M))
+  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M)
+  have hlogM : 0 ≤ Real.log M := Real.log_nonneg hM1
+  have htrΦ : Φ.trace = 1 := trace_maxEntState_fin M
+  have htrσ : σ.trace = 1 := by
+    rw [hσdef, trace_blockExt_of_isTP hdec, hωdef,
+      trace_blockExt_of_isTP hN, hτdef,
+      trace_blockExt_of_isTP henc, htrΦ]
+  -- data processing
+  have hdp : refCondEntropy ω ≤ refCondEntropy σ := refCondEntropy_le_blockExt hdec hω
+  -- the fidelity is the overlap with the maximally entangled state
+  have hF : maxEntangledOverlap M σ = F := by
+    rw [maxEntangledOverlap_def, ← maxEntState_fin_eq_omegaProj, ← hΦdef, Matrix.trace_mul_comm,
+      hσch, hΦdef, trace_blockExt_maxEntState_mul, hFdef, entFidelity,
+      Fintype.card_fin]
+    rw [show ((M : ℂ))⁻¹ ^ 2 = (((M : ℝ) ^ 2)⁻¹ : ℝ) by push_cast; ring, Complex.re_ofReal_mul,
+      inv_mul_eq_div]
+  have hch : dec.map ∘ₗ N.map ∘ₗ enc.map = ((dec.comp N).comp enc).map := by
+    refine LinearMap.ext fun ρ ↦ ?_
+    rw [KrausFamily.map_comp, KrausFamily.map_comp]
+    rfl
+  have hF0 : 0 ≤ F := by
+    rw [hFdef, hch]
+    exact entFidelity_map_nonneg _
+  have hF1 : F ≤ 1 := by
+    rw [hFdef, hch]
+    exact entFidelity_map_le_one ((hdec.comp hN).comp henc)
+  -- continuity
+  set e := Equiv.prodComm (Fin M) (Fin M)
+  have hcont := ConditionalMovement.QuantumSSA.conditional_continuity
+    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef e hσ)
+    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef e hΦ)
+    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, htrσ, Complex.one_re])
+    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, htrΦ, Complex.one_re])
+  rw [← refCondEntropy_eq_conditionalEntropy hσ.isHermitian,
+    ← refCondEntropy_eq_conditionalEntropy hΦ.isHermitian,
+    show refCondEntropy Φ = -Real.log M by rw [hΦdef, refCondEntropy_maxEntState, Fintype.card_fin],
+    Fintype.card_fin] at hcont
+  set T := ConditionalMovement.QuantumSSA.traceDistance (reindexHom e σ) (reindexHom e Φ)
+    with hTdef
+  have hT : T ≤ √(1 - F) := by
+    have h1 : T = rectangularTraceNorm (σ - Φ) / 2 := by
+      rw [hTdef, ConditionalMovement.QuantumSSA.traceDistance, ← map_sub,
+        ← rectangularTraceNorm_eq_re_trace_abs]
+      change rectangularTraceNorm (reindex e e (σ - Φ)) / 2 = _
+      rw [rectangularTraceNorm_reindex]
+    have h2 := rectangularTraceNorm_sub_omegaProj_le_two_sqrt
+      (Nat.pos_of_ne_zero (NeZero.ne M)) hσ htrσ
+    rw [← maxEntState_fin_eq_omegaProj, ← hΦdef, hF] at h2
+    linarith
+  have hT0 : 0 ≤ T := ConditionalMovement.QuantumSSA.traceDistance_nonneg _ _
+  have hT1 : T ≤ 1 := hT.trans (Real.sqrt_le_one.2 (by linarith))
+  have hη := negMulLog_sub_negMulLog_one_add_le hT0 hT1
+  have habs := (abs_le.1 hcont).2
+  have h2T : 2 * T * Real.log M ≤ 2 * √(1 - F) * Real.log M := by gcongr
+  linarith
+
 /-- **The coherent-information bound for one code** (Barnum–Nielsen–Schumacher;
 Barnum–Knill–Nielsen 2000). Let `C` be a code of dimension `M` for `n` uses of the channel `N`,
 with entanglement fidelity `F`, and let `ω` be the output of `N^{⊗n}` when the encoder is fed
@@ -314,68 +391,8 @@ theorem CapacityCode.log_le [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) 
     [NeZero M] (C : CapacityCode N n M) :
     Real.log M ≤ -refCondEntropy (blockExt (N.tensorPow n).map (Fin M)
         (blockExt C.enc.map (Fin M) (maxEntState (Fin M)))) +
-      2 * √(1 - C.fidelity) * Real.log M + 3 := by
-  have : Nonempty β := hN.nonempty_target
-  set Φ := maxEntState (Fin M) with hΦdef
-  set τ := blockExt C.enc.map (Fin M) Φ with hτdef
-  set ω := blockExt (N.tensorPow n).map (Fin M) τ with hωdef
-  set σ := blockExt C.dec.map (Fin M) ω with hσdef
-  have hΦ : Φ.PosSemidef := maxEntState_posSemidef _
-  have hτ : τ.PosSemidef := IndependentNoise.posSemidef_blockExt _ hΦ
-  have hω : ω.PosSemidef := IndependentNoise.posSemidef_blockExt _ hτ
-  have hσ : σ.PosSemidef := IndependentNoise.posSemidef_blockExt _ hω
-  have hσch : σ = blockExt C.channel (Fin M) Φ := by
-    rw [CapacityCode.channel, IndependentNoise.blockExt_comp, IndependentNoise.blockExt_comp]
-  have hM : (0 : ℝ) < M := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne M))
-  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M)
-  have hlogM : 0 ≤ Real.log M := Real.log_nonneg hM1
-  have htrΦ : Φ.trace = 1 := trace_maxEntState_fin M
-  have htrσ : σ.trace = 1 := by
-    rw [hσdef, trace_blockExt_of_isTP C.isTP_dec, hωdef,
-      trace_blockExt_of_isTP (KrausFamily.isTP_tensorPow hN n), hτdef,
-      trace_blockExt_of_isTP C.isTP_enc, htrΦ]
-  -- data processing
-  have hdp : refCondEntropy ω ≤ refCondEntropy σ := refCondEntropy_le_blockExt C.isTP_dec hω
-  -- the fidelity is the overlap with the maximally entangled state
-  have hF : maxEntangledOverlap M σ = C.fidelity := by
-    rw [maxEntangledOverlap_def, ← maxEntState_fin_eq_omegaProj, ← hΦdef, Matrix.trace_mul_comm,
-      hσch, hΦdef, trace_blockExt_maxEntState_mul, CapacityCode.fidelity, entFidelity,
-      Fintype.card_fin]
-    rw [show ((M : ℂ))⁻¹ ^ 2 = (((M : ℝ) ^ 2)⁻¹ : ℝ) by push_cast; ring, Complex.re_ofReal_mul,
-      inv_mul_eq_div]
-  have hF0 : 0 ≤ C.fidelity := by
-    rw [CapacityCode.fidelity, C.channel_eq]
-    exact entFidelity_map_nonneg _
-  have hF1 : C.fidelity ≤ 1 := C.fidelity_le_one hN
-  -- continuity
-  set e := Equiv.prodComm (Fin M) (Fin M)
-  have hcont := ConditionalMovement.QuantumSSA.conditional_continuity
-    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef e hσ)
-    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef e hΦ)
-    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, htrσ, Complex.one_re])
-    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, htrΦ, Complex.one_re])
-  rw [← refCondEntropy_eq_conditionalEntropy hσ.isHermitian,
-    ← refCondEntropy_eq_conditionalEntropy hΦ.isHermitian,
-    show refCondEntropy Φ = -Real.log M by rw [hΦdef, refCondEntropy_maxEntState, Fintype.card_fin],
-    Fintype.card_fin] at hcont
-  set T := ConditionalMovement.QuantumSSA.traceDistance (reindexHom e σ) (reindexHom e Φ)
-    with hTdef
-  have hT : T ≤ √(1 - C.fidelity) := by
-    have h1 : T = rectangularTraceNorm (σ - Φ) / 2 := by
-      rw [hTdef, ConditionalMovement.QuantumSSA.traceDistance, ← map_sub,
-        ← rectangularTraceNorm_eq_re_trace_abs]
-      change rectangularTraceNorm (reindex e e (σ - Φ)) / 2 = _
-      rw [rectangularTraceNorm_reindex]
-    have h2 := rectangularTraceNorm_sub_omegaProj_le_two_sqrt
-      (Nat.pos_of_ne_zero (NeZero.ne M)) hσ htrσ
-    rw [← maxEntState_fin_eq_omegaProj, ← hΦdef, hF] at h2
-    linarith
-  have hT0 : 0 ≤ T := ConditionalMovement.QuantumSSA.traceDistance_nonneg _ _
-  have hT1 : T ≤ 1 := hT.trans (Real.sqrt_le_one.2 (by linarith))
-  have hη := negMulLog_sub_negMulLog_one_add_le hT0 hT1
-  have habs := (abs_le.1 hcont).2
-  have h2T : 2 * T * Real.log M ≤ 2 * √(1 - C.fidelity) * Real.log M := by gcongr
-  linarith
+      2 * √(1 - C.fidelity) * Real.log M + 3 :=
+  log_le_of_channel (KrausFamily.isTP_tensorPow hN n) C.isTP_enc C.isTP_dec
 
 end CodeBound
 
