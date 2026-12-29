@@ -102,11 +102,11 @@ theorem triangle (hu : Clean g U) (hi : i ∈ U) (hl : siteLoad g i = 3) :
   have := clean_sizes hu hi
   omega
 
-/-- Each label at such a site identifies a pair of locally
-anticommuting rows. -/
-theorem triangle_pair [DecidableEq κ] (hu : Clean g U) (hi : i ∈ U) (hl : siteLoad g i = 3)
-    (t : Fin 3) :
-    ∃ j k, labels g (i, t) = {j, k} ∧ cross g i j k ≠ 0 := by
+/-- The three label pairs have the same three vertices. -/
+theorem triangle_vertices [DecidableEq κ] (hu : Clean g U) (hi : i ∈ U)
+    (hl : siteLoad g i = 3) :
+    ∃ a b c, labels g (i, 0) = {a, c} ∧ labels g (i, 1) = {b, c} ∧
+      labels g (i, 2) = {a, b} ∧ cross g i a c ≠ 0 ∧ cross g i b c ≠ 0 ∧ cross g i a b ≠ 0 := by
   obtain ⟨hx, hz, hy⟩ := triangle hu hi hl
   obtain ⟨a, ha⟩ := card_eq_one.mp hx
   obtain ⟨b, hb⟩ := card_eq_one.mp hz
@@ -114,12 +114,20 @@ theorem triangle_pair [DecidableEq κ] (hu : Clean g U) (hi : i ∈ U) (hl : sit
   obtain ⟨ha₁, ha₂⟩ := (mem_filter.mp (show a ∈ xr g i by rw [ha]; simp)).2
   obtain ⟨hb₁, hb₂⟩ := (mem_filter.mp (show b ∈ zr g i by rw [hb]; simp)).2
   obtain ⟨hc₁, hc₂⟩ := (mem_filter.mp (show c ∈ yr g i by rw [hc]; simp)).2
+  refine ⟨a, b, c, (x_label g i).trans (by rw [ha, hc, singleton_union]),
+    (z_label g i).trans (by rw [hb, hc, singleton_union]),
+    (y_label g i).trans (by rw [ha, hb, singleton_union]), ?_⟩
+  simp [cross, ha₁, ha₂, hb₁, hb₂, hc₁, hc₂]
+
+/-- Each label at such a site identifies a pair of locally
+anticommuting rows. -/
+theorem triangle_pair [DecidableEq κ] (hu : Clean g U) (hi : i ∈ U) (hl : siteLoad g i = 3)
+    (t : Fin 3) :
+    ∃ j k, labels g (i, t) = {j, k} ∧ cross g i j k ≠ 0 := by
+  obtain ⟨a, b, c, hx, hz, hy, ha, hb, hc⟩ := triangle_vertices hu hi hl
   fin_cases t
-  · exact ⟨a, c, (x_label g i).trans (by rw [ha, hc, singleton_union]),
-      by simp [cross, ha₁, ha₂, hc₁, hc₂]⟩
-  · exact ⟨b, c, (z_label g i).trans (by rw [hb, hc, singleton_union]),
-      by simp [cross, hb₁, hb₂, hc₁, hc₂]⟩
-  exact ⟨a, b, (y_label g i).trans (by rw [ha, hb, singleton_union]),
-    by simp [cross, ha₁, ha₂, hb₁, hb₂]⟩
+  · exact ⟨a, c, hx, ha⟩
+  · exact ⟨b, c, hz, hb⟩
+  exact ⟨a, b, hy, hc⟩
 
 end Symp.Checks.Corners
