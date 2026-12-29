@@ -186,7 +186,7 @@ variable [Fintype κ] {s t w δ : ℕ} {C : κ → Matrix (ι → X) (ι → X) 
 
 /-- Passing from a bipartite conflict graph to closed neighborhoods
 on one part. The same estimate applies with the two parts exchanged. -/
-private theorem neighborhoods {α β : Type*} [Fintype α] [Fintype β]
+theorem exists_conflict_neighborhoods {α β : Type*} [Fintype α] [Fintype β]
     (R : α → β → Prop) [DecidableRel R] {a b : ℕ}
     (hf : ∀ i, #{j | ¬ R i j} ≤ a) (hb' : ∀ j, #{i | ¬ R i j} ≤ b) :
     ∃ N : α → Finset α, (∀ i, i ∈ N i) ∧ (∀ i, (N i).card ≤ 1 + a * (b - 1)) ∧
@@ -216,7 +216,7 @@ private theorem neighborhoods {α β : Type*} [Fintype α] [Fintype β]
 open scoped Classical in
 /-- One input test conflicts with at most `sδ` checks by forward spread,
 and one check conflicts with at most `tw` input tests by backward spread. -/
-private theorem Spread.conflicts (h : Spread U s t) (A : κ → Finset ι)
+theorem Spread.conflicts (h : Spread U s t) (A : κ → Finset ι)
     (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
     (∀ i, #{a | ¬ ∀ x, Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ s * δ) ∧
@@ -277,7 +277,7 @@ theorem Spread.exists_active (h : Spread U s t) (A : κ → Finset ι)
   classical
   intro R
   obtain ⟨hf, hb⟩ := h.conflicts A hs hw hδ
-  obtain ⟨N, hi, hn, hsep⟩ := neighborhoods R hf hb
+  obtain ⟨N, hi, hn, hsep⟩ := exists_conflict_neighborhoods R hf hb
   obtain ⟨V, hv, hv'⟩ := h.backward_support (univ.biUnion A)
   refine ⟨V, N, hv, ?_, hi, hn, hsep⟩
   intro i hi' a x
@@ -298,7 +298,7 @@ theorem Spread.localAvoidance [DecidableEq κ] (h : Spread U s t) (x : ι → X)
   classical
   let E := inputTests h.unitary x
   obtain ⟨hf, hb⟩ := h.conflicts A (C := fun a => P.joint {a}) hs hw hδ
-  obtain ⟨N, hi, hn, hsep⟩ := neighborhoods
+  obtain ⟨N, hi, hn, hsep⟩ := exists_conflict_neighborhoods
     (fun a i => ∀ z, Commute (P.joint {a}) ((inputTests h.unitary z).joint {i})) hb hf
   have hr : finrank ℂ (LinearMap.range (E.joint univ).mulVecLin) ≤ 1 := by
     rw [finrank_range_mulVecLin]

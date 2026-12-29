@@ -35,6 +35,15 @@ variable {ι X κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableE
     {Q : QCode (ι → X)} {L : Set (Matrix (ι → X) (ι → X) ℂ)}
     {K D q p : ℕ} {N : ι → Finset ι} {R : ι → ι → Prop}
 
+theorem sampling_power_pos (hd : 0 < D) (hq : 2 ≤ q) (hp : 3 * D * q ≤ 2 ^ p) :
+    3 * D * p ≠ 0 := by
+  have hpos : p ≠ 0 := by
+    rintro rfl
+    rw [pow_zero] at hp
+    have hle := Nat.mul_le_mul (Nat.mul_le_mul_left 3 hd) hq
+    omega
+  positivity
+
 private theorem average_tests (hu : U ∈ unitaryGroup (ι → X) ℂ) (w : Finset ι → ℝ)
     (x : ι → X) :
     U * diagonal (fun y => (matchProb w x y : ℂ)) * Uᴴ =
@@ -53,6 +62,54 @@ private theorem average_tests (hu : U ∈ unitaryGroup (ι → X) ℂ) (w : Fins
     rw [Matrix.mul_smul, Matrix.smul_mul]
     rfl
 
+/-- Average partial tests on any (possibly unnormalized) vector in the
+protected subspace. The same sampling law may be used on many mutually
+orthogonal logical sectors, even if their logical actions differ. -/
+theorem LogicalDimensionGE.mul_average_mass_pow_le (hL : Q.LogicalDimensionGE L K)
+    (hu : U ∈ unitaryGroup (ι → X) ℂ) {w : Finset ι → ℝ}
+    (hw : CompatibleSampling univ R D w)
+    (hd : 0 < D) (hi : ∀ i, i ∈ N i) (hn : ∀ i, (N i).card ≤ D)
+    (hs : ∀ i j, j ∉ N i → R i j ∧ R j i) (hX : Fintype.card X ≤ q) (hq : 2 ≤ q)
+    (hc : ∀ I : Finset ι, (I : Set ι).Pairwise R → ∀ y B, B ∈ L →
+      Commute B (Q.projMatrix * (inputTests hu y).joint I * Q.projMatrix))
+    (hp : 3 * D * q ≤ 2 ^ p) (x : ι → X) {v : (ι → X) → ℂ} (hv : v ∈ Q) :
+    (K : ℝ) * (∑ I ∈ (univ : Finset ι).powerset, w I * (inputTests hu x).mass v I) ^
+      (3 * D * p) ≤ (‖WithLp.toLp 2 v‖ ^ 2) ^ (3 * D * p) := by
+  have : Nonempty (ι → X) := ⟨x⟩
+  have hcomm (B : Matrix (ι → X) (ι → X) ℂ) (hb : B ∈ L) :
+      Commute B (Q.projMatrix * (U * diagonal (fun y => (matchProb w x y : ℂ)) * Uᴴ) *
+        Q.projMatrix) := by
+    rw [average_tests hu, Matrix.mul_sum, Matrix.sum_mul]
+    refine Commute.sum_right _ _ _ fun I _ => ?_
+    by_cases hI : w I = 0
+    · simp [hI]
+    rw [Matrix.mul_smul, Matrix.smul_mul]
+    exact (hc I (hw.pairwise I hI) x B hb).smul_right _
+  let M := ∑ I ∈ (univ : Finset ι).powerset, w I * (inputTests hu x).mass v I
+  have hM : 0 ≤ M := sum_nonneg fun I _ => mul_nonneg (hw.nonneg I) (sq_nonneg _)
+  rcases hM.eq_or_lt with he | hv'
+  · rw [← show 0 = ∑ I ∈ (univ : Finset ι).powerset, w I * (inputTests hu x).mass v I
+      from he, zero_pow (sampling_power_pos hd hq hp), mul_zero]
+    positivity
+  have hm : (star v ⬝ᵥ ((U * diagonal (fun y => (matchProb w x y : ℂ)) * Uᴴ) *ᵥ v)).re =
+      M := by
+    rw [average_tests hu, Matrix.sum_mulVec, dotProduct_sum, Complex.re_sum]
+    refine sum_congr rfl fun I _ => ?_
+    rw [smul_mulVec, dotProduct_smul, ← JointTests.ofReal_mass, smul_eq_mul,
+      ← Complex.ofReal_mul, Complex.ofReal_re]
+  obtain ⟨V, hqv, hne, hV, hle⟩ := hL.exists_basisMass_ge U (matchProb w x)
+    hv hcomm (hm.symm ▸ hv')
+  rw [hm] at hle
+  refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hM hle _)
+    (Nat.cast_nonneg K)).trans ?_
+  rw [mul_pow, ← mul_assoc]
+  refine mul_le_of_le_one_left (by positivity) ?_
+  refine hw.mul_matchProb_pow_le hd hi hn hs hX hq (Nat.cast_nonneg _) (V.basisMass_nonneg U)
+    (sum_basisMass hne hu) ?_ x hp
+  intro I hI y
+  exact hL.mul_basisMass_le_sum hqv hV U (fun z => ∀ i ∈ I, z i = y i) (hc I hI y)
+    y (fun _ _ => rfl)
+
 /-- **Subspace preparation converse for compatible input observations.**
 It suffices that compression of each compatible partial observation
 commutes with all protected logical actions. -/
@@ -65,33 +122,27 @@ theorem LogicalDimensionGE.mul_prepared_pow_le (hL : Q.LogicalDimensionGE L K)
     (hp : 3 * D * q ≤ 2 ^ p) (x : ι → X) :
     (K : ℝ) * (‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2) ^ (3 * D * p) ≤ 1 := by
   obtain ⟨w, hw⟩ := exists_compatible_sampling univ R N hd hi hn hs
-  have hcomm (B : Matrix (ι → X) (ι → X) ℂ) (hb : B ∈ L) :
-      Commute B (Q.projMatrix * (U * diagonal (fun y => (matchProb w x y : ℂ)) * Uᴴ) *
-        Q.projMatrix) := by
-    rw [average_tests hu, Matrix.mul_sum, Matrix.sum_mul]
-    refine Commute.sum_right _ _ _ fun I _ => ?_
-    by_cases hI : w I = 0
-    · simp [hI]
-    rw [Matrix.mul_smul, Matrix.smul_mul]
-    exact (hc I (hw.pairwise I hI) x B hb).smul_right _
-  change (K : ℝ) * (‖WithLp.toLp 2 (Q.projMatrix *ᵥ U.col x)‖ ^ 2) ^ (3 * D * p) ≤ 1
-  rcases (sq_nonneg ‖WithLp.toLp 2 (Q.projMatrix *ᵥ U.col x)‖).eq_or_lt with he | hv
-  · have hpos : p ≠ 0 := by
-      rintro rfl
-      rw [pow_zero] at hp
-      have hle := Nat.mul_le_mul (Nat.mul_le_mul_left 3 hd) hq
-      omega
-    rw [← he, zero_pow (by positivity : 3 * D * p ≠ 0), mul_zero]
-    exact zero_le_one
-  obtain ⟨V, hqv, hne, hV, hle⟩ := hL.exists_basisMass_ge U (matchProb w x)
-    (hw.matchProb_nonneg x) x (hw.matchProb_self x) hcomm hv
-  refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hv.le hle _)
-    (Nat.cast_nonneg K)).trans ?_
-  refine hw.mul_matchProb_pow_le hd hi hn hs hX hq (Nat.cast_nonneg _) (V.basisMass_nonneg U)
-    (sum_basisMass hne hu) ?_ x hp
-  intro I hI y
-  exact hL.mul_basisMass_le_sum hqv hV U (fun z => ∀ i ∈ I, z i = y i) (hc I hI y)
-    y (fun _ _ => rfl)
+  let φ := prepared U x
+  let ψ := toEuclideanLin Q.projMatrix φ
+  let m := 3 * D * p
+  change (K : ℝ) * (‖ψ‖ ^ 2) ^ m ≤ 1
+  by_cases hz : ψ = 0
+  · simp [hz, zero_pow (show m ≠ 0 from sampling_power_pos hd hq hp)]
+  have ht := hL.mul_average_mass_pow_le hu hw hd hi hn hs hX hq hc hp x
+    (show ψ.ofLp ∈ Q from Q.projMatrix_mulVec_mem _)
+  have hpass := JointTests.normSq_projector_le_mass_mul_normSq Q φ (inputTests_apply hu x)
+  dsimp only at hpass
+  have hφ : ‖φ‖ = 1 := norm_prepared hu x
+  rw [hφ, one_pow, mul_one] at hpass
+  have hm : (‖ψ‖ ^ 2) ^ 2 ≤ ∑ I ∈ (univ : Finset ι).powerset,
+      w I * (inputTests hu x).mass ψ.ofLp I := by
+    rw [← one_mul ((‖ψ‖ ^ 2) ^ 2), ← hw.total, Finset.sum_mul]
+    exact sum_le_sum fun I _ => mul_le_mul_of_nonneg_left
+      (hpass.trans ((inputTests hu x).mass_antitone _ (subset_univ I))) (hw.nonneg I)
+  apply (mul_le_mul_iff_left₀ (by positivity : 0 < (‖ψ‖ ^ 2) ^ m)).mp
+  rw [one_mul, mul_assoc, ← mul_pow, ← sq]
+  exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) hm _)
+    (Nat.cast_nonneg K)).trans ht
 
 variable [Fintype κ] {s t w δ : ℕ} {C : κ → Matrix (ι → X) (ι → X) ℂ}
 

@@ -203,19 +203,17 @@ theorem LogicalDimensionGE.mul_basisMass_le_sum (h : Q.LogicalDimensionGE L K)
   simp only [basisMass, ← mul_div_assoc, ← Finset.sum_div]
   exact div_le_div_of_nonneg_right ht (Nat.cast_nonneg _)
 
-/-- **From an average on invariant subspaces to a worst-case projection.**
-Suppose a nonnegative diagonal test accepts the designated basis input
-with certainty and its compression commutes with the logical actions.
-Then the projection probability of the input is at most the average
-acceptance on some nonzero reducing subspace, unless the projection
-vanishes. -/
-theorem LogicalDimensionGE.exists_basisMass_ge (h : Q.LogicalDimensionGE L K)
-    (U : Matrix n n ℂ) (f : n → ℝ) (hf : ∀ y, 0 ≤ f y) (x : n) (hx : f x = 1)
+/-- A test whose compression commutes with the logical actions has a
+reducing subspace with average acceptance at least the Rayleigh quotient
+of any given codeword with positive acceptance. -/
+theorem LogicalDimensionGE.exists_basisMass_ge [Nonempty n] (h : Q.LogicalDimensionGE L K)
+    (U : Matrix n n ℂ) (f : n → ℝ) {v : n → ℂ} (hv : v ∈ Q)
     (hc : ∀ B ∈ L, Commute B (Q.projMatrix * (U * diagonal (fun y => (f y : ℂ)) * Uᴴ) *
       Q.projMatrix))
-    (hp : 0 < ‖WithLp.toLp 2 (Q.projMatrix *ᵥ U.col x)‖ ^ 2) :
+    (hp : 0 < (star v ⬝ᵥ ((U * diagonal (fun y => (f y : ℂ)) * Uᴴ) *ᵥ v)).re) :
     ∃ V : QCode n, V ≤ Q ∧ V ≠ ⊥ ∧ (∀ B ∈ L, Commute B V.projMatrix) ∧
-      ‖WithLp.toLp 2 (Q.projMatrix *ᵥ U.col x)‖ ^ 2 ≤ ∑ y, V.basisMass U y * f y := by
+      (star v ⬝ᵥ ((U * diagonal (fun y => (f y : ℂ)) * Uᴴ) *ᵥ v)).re ≤
+        (∑ y, V.basisMass U y * f y) * ‖WithLp.toLp 2 v‖ ^ 2 := by
   let H := Q.projMatrix * (U * diagonal (fun y => (f y : ℂ)) * Uᴴ) * Q.projMatrix
   have hh : H.IsHermitian := by
     simp only [H, IsHermitian, conjTranspose_mul, conjTranspose_conjTranspose,
@@ -225,31 +223,20 @@ theorem LogicalDimensionGE.exists_basisMass_ge (h : Q.LogicalDimensionGE L K)
     unfold H
     rw [← mulVec_mulVec, ← mulVec_mulVec]
     exact Q.projMatrix_mulVec_mem _
-  let v := Q.projMatrix *ᵥ U.col x
-  let p := ‖WithLp.toLp 2 v‖ ^ 2
-  have hn : (star v ⬝ᵥ v).re = p := re_star_dotProduct_self_eq_norm_sq _
-  have hv : v ∈ Q := Q.projMatrix_mulVec_mem _
-  have hlow : p * p ≤ (star v ⬝ᵥ (H *ᵥ v)).re := by
-    let u := Uᴴ *ᵥ v
-    have he : u x = star v ⬝ᵥ v := by
-      change star (U.col x) ⬝ᵥ v = _
-      simpa only [Q.projMatrix_mulVec_of_mem hv] using
-        (star_projMatrix_mulVec_dotProduct Q (U.col x) v).symm
-    unfold H
-    rw [star_dotProduct_projMatrix_mul_mul_mulVec, Q.projMatrix_mulVec_of_mem hv,
-      re_dotProduct_diagonal]
-    refine le_trans ?_ (single_le_sum (f := fun y => ‖u y‖ ^ 2 * f y)
-      (fun y _ => mul_nonneg (sq_nonneg _) (hf y)) (mem_univ x))
-    rw [hx, mul_one, he, ← hn, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-    exact le_add_of_nonneg_right (mul_self_nonneg _)
-  obtain ⟨i, _, hi⟩ := exists_max_image univ hh.eigenvalues ⟨x, mem_univ _⟩
+  obtain ⟨i, _, hi⟩ := exists_max_image univ hh.eigenvalues univ_nonempty
   have hhigh := hh.mul_re_dotProduct_le_of_eigenvalues 1 (hh.eigenvalues i)
     (fun j => by rw [one_mul]; exact hi j (mem_univ _)) v
+  have hn : (star v ⬝ᵥ v).re = ‖WithLp.toLp 2 v‖ ^ 2 := re_star_dotProduct_self_eq_norm_sq _
   rw [one_mul, hn] at hhigh
-  have hle := (mul_le_mul_iff_left₀ hp).1 (hlow.trans hhigh)
-  obtain ⟨V, hq, hne, _, hv', hcomm⟩ := h.exists_eigenspace hh hr hc i (hp.trans_le hle).ne'
-  refine ⟨V, hq, hne, hcomm, ?_⟩
-  rw [sum_basisMass_mul_of_eigenvalue hq hne U f hv']
-  exact hle
+  unfold H at hhigh
+  rw [star_dotProduct_projMatrix_mul_mul_mulVec, Q.projMatrix_mulVec_of_mem hv] at hhigh
+  have hne : hh.eigenvalues i ≠ 0 := by
+    intro he
+    rw [he, zero_mul] at hhigh
+    exact hp.not_ge hhigh
+  obtain ⟨V, hq, hV, _, hv', hcomm⟩ := h.exists_eigenspace hh hr hc i hne
+  refine ⟨V, hq, hV, hcomm, ?_⟩
+  rw [sum_basisMass_mul_of_eigenvalue hq hV U f hv']
+  exact hhigh
 
 end QCode

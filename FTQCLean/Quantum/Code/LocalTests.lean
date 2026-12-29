@@ -135,6 +135,19 @@ theorem finrank_le_rank_of_likely
   have hz : P.joint L *ᵥ ψ.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hψ)
   simp [mass, hz] at hpos
 
+/-- A test fixing the input preserves the amplitude of its code
+projection along the input, even if the operators do not commute. -/
+theorem inner_joint_projection (Q : QCode n) (φ : EuclideanSpace ℂ n)
+    {I : Finset ι} (hφ : P.joint I *ᵥ φ.ofLp = φ.ofLp) :
+    let ψ := toEuclideanLin Q.projMatrix φ
+    ⟪WithLp.toLp 2 (P.joint I *ᵥ ψ.ofLp), φ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
+  intro ψ
+  rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
+    dotProduct_comm, dotProduct_comm (WithLp.ofLp ψ)]
+  change star (P.joint I *ᵥ ψ.ofLp) ⬝ᵥ φ.ofLp = _
+  rw [← star_dotProduct_conjTranspose_mulVec, (P.hermitian I).eq, hφ]
+  exact (Q.star_dotProduct_projMatrix_mulVec (Q.projMatrix_mulVec_mem φ.ofLp) φ.ofLp).symm
+
 variable [Fintype ι]
 
 /-- Suppose each untested input can carry at most `b` qubits. At least
@@ -174,12 +187,7 @@ theorem normSq_projector_le_mass_mul_normSq (Q : QCode n) (φ : EuclideanSpace �
     (‖ψ‖ ^ 2) ^ 2 ≤ P.mass ψ.ofLp univ * ‖φ‖ ^ 2 := by
   let ψ := toEuclideanLin Q.projMatrix φ
   let u := WithLp.toLp 2 (P.joint univ *ᵥ ψ.ofLp)
-  have he : ⟪u, φ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
-      dotProduct_comm, dotProduct_comm (WithLp.ofLp ψ)]
-    change star (P.joint univ *ᵥ ψ.ofLp) ⬝ᵥ φ.ofLp = _
-    rw [← star_dotProduct_conjTranspose_mulVec, (P.hermitian _).eq, hφ]
-    exact (Q.star_dotProduct_projMatrix_mulVec (Q.projMatrix_mulVec_mem φ.ofLp) φ.ofLp).symm
+  have he : ⟪u, φ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := inner_joint_projection Q φ hφ
   have h := pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm (𝕜 := ℂ) u φ) 2
   rw [he, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
     abs_of_nonneg (norm_nonneg _), mul_pow] at h

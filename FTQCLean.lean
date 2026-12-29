@@ -1078,7 +1078,9 @@ import FTQCLean.ForMathlib.Probability.ColoredMoment
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.LocalEntropy
 import FTQCLean.ForMathlib.Probability.IndependentSampling
+import FTQCLean.ForMathlib.Probability.CollisionSampling
 import FTQCLean.ForMathlib.Probability.ConditionalSampling
+import FTQCLean.ForMathlib.Probability.CollisionBound
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
@@ -1176,6 +1178,7 @@ import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
 import FTQCLean.Quantum.Code.DistanceConverse
 import FTQCLean.Quantum.Code.ConditionalOverlap
+import FTQCLean.Quantum.Code.SectorCollision
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Code.Workspace
 import FTQCLean.Quantum.Register.Basic
