@@ -41,6 +41,31 @@ theorem marginal_mem (h : LocalAvoidance F N p) (h0 : F ∅ = 1) (i : ι) :
   rw [← he, ← h0]
   exact ⟨h.nonneg _, h.antitone (empty_subset _)⟩
 
+/-- The joint cost of requiring all reliable tests, charged according
+to their individual failure rates. -/
+theorem reliable_cost (h : LocalAvoidance F N p) (h0 : F ∅ = 1)
+    (hd : 0 < D) (hn : ∀ i, (N i).card ≤ D) (S : Finset ι)
+    (hl : ∀ i ∈ S, 4 * (D : ℝ) * (1 - p i) ≤ 1) :
+    1 ≤ F S * ∏ i ∈ S, (1 + 4 * (1 - p i)) := by
+  have hD : (1 : ℝ) ≤ D := by exact_mod_cast hd
+  have hp (i : ι) : 0 ≤ 1 - p i := sub_nonneg.2 (h.marginal_mem h0 i).2
+  induction S using Finset.induction_on with
+  | empty => simp [h0]
+  | insert i S hi ih =>
+    have hs := subset_insert i S
+    have hf := h.conditional_le h0 hd hn hl S hs i
+    have hle : 4 * (1 - p i) ≤ 1 := by
+      linarith [hl i (mem_insert_self _ _), mul_le_mul_of_nonneg_right hD (hp i)]
+    have he : F S ≤ F (insert i S) * (1 + 4 * (1 - p i)) := by
+      have h1 := mul_le_mul_of_nonneg_left hf
+        (show 0 ≤ 1 + 4 * (1 - p i) by linarith [hp i])
+      have h2 := mul_le_mul_of_nonneg_right hle
+        (mul_nonneg (hp i) (h.nonneg S))
+      linarith
+    rw [prod_insert hi, ← mul_assoc]
+    exact (ih (fun j hj => hl j (hs hj))).trans (mul_le_mul_of_nonneg_right he
+      (prod_nonneg fun j _ => by linarith [hp j]))
+
 /-- There is a collection of reliable coordinates on which joint success,
 followed by uniform guessing of all other coordinates, costs at most the
 displayed product. -/
@@ -56,24 +81,14 @@ theorem exists_mul_prod_ge (h : LocalAvoidance F N p) (h0 : F ∅ = 1)
     have hp := sub_nonneg.2 (h.marginal_mem h0 i).2
     unfold c
     positivity
-  have aux (A : Finset ι) (ha : A ⊆ L) : 1 ≤ F A * ∏ i ∈ A, c i := by
-    induction A using Finset.induction_on with
-    | empty => simp [h0]
-    | insert i A hi ih =>
-      have ha' := (subset_insert i A).trans ha
-      have hi' := ha (mem_insert_self i A)
-      have hp := sub_nonneg.2 (h.marginal_mem h0 i).2
-      have hci : c i ≤ 2 := by unfold c; linarith [hl i hi']
-      have h1 : 1 ≤ c i * (1 - 2 * (1 - p i)) := by
-        have h2 : 2 * (1 - p i) * c i ≤ 2 * (1 - p i) * 2 :=
-          mul_le_mul_of_nonneg_left hci (by positivity)
-        unfold c at *
-        linarith [mul_le_mul_of_nonneg_right hD hp]
-      have h2 : F A ≤ F (insert i A) * c i := by
-        have h3 := h.conditional_le h0 hd hn hl A ha' i hi'
-        linarith [mul_le_mul_of_nonneg_left h3 (hc i), mul_le_mul_of_nonneg_right h1 (h.nonneg A)]
-      rw [prod_insert hi, ← mul_assoc]
-      exact (ih ha').trans (mul_le_mul_of_nonneg_right h2 (prod_nonneg fun j _ => hc j))
+  have aux : 1 ≤ F L * ∏ i ∈ L, c i := by
+    refine (h.reliable_cost h0 hd hn L hl).trans (mul_le_mul_of_nonneg_left
+      (prod_le_prod₀ ?_ ?_) (h.nonneg _))
+    · intro i _
+      linarith [(h.marginal_mem h0 i).2]
+    · intro i _
+      unfold c
+      linarith [mul_le_mul_of_nonneg_right hD (sub_nonneg.2 (h.marginal_mem h0 i).2)]
   have high : 2 ^ (S.card - L.card) ≤ ∏ i ∈ S \ L, c i := by
     rw [← card_sdiff_of_subset hL, ← prod_const]
     refine prod_le_prod₀ (fun _ _ => by norm_num) fun i hi => ?_
@@ -85,7 +100,7 @@ theorem exists_mul_prod_ge (h : LocalAvoidance F N p) (h0 : F ∅ = 1)
   refine ⟨L, hL, ?_⟩
   calc
     _ ≤ (∏ i ∈ S \ L, c i) * (F L * ∏ i ∈ L, c i) :=
-      high.trans (le_mul_of_one_le_right (prod_nonneg fun i _ => hc i) (aux L Subset.rfl))
+      high.trans (le_mul_of_one_le_right (prod_nonneg fun i _ => hc i) aux)
     _ = _ := by rw [mul_left_comm, prod_sdiff hL]
 
 /-- Small cylinder probabilities force a large aggregate error cost. For
@@ -124,7 +139,7 @@ private theorem halfMoment_antitone (h : LocalAvoidance F N p) : Antitone (halfM
     div_le_iff₀ (by positivity), ← mul_assoc, div_mul_cancel₀ _ (by positivity)]
   linarith
 
-private theorem halfMoment_remote (h : LocalAvoidance F N p)
+theorem halfMoment_remote (h : LocalAvoidance F N p)
     (i : ι) (S : Finset ι) (hi : i ∉ S) (hs : Disjoint S (N i)) :
     halfMoment F (insert i S) = (1 + p i) / 2 * halfMoment F S := by
   have he (T : Finset ι) (ht : T ∈ S.powerset) : F (insert i T) = p i * F T :=

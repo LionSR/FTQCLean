@@ -1067,7 +1067,9 @@ import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.LocalConcentration
+import FTQCLean.ForMathlib.Probability.LocalLowerTail
 import FTQCLean.ForMathlib.Probability.HammingConcentration
+import FTQCLean.ForMathlib.Probability.LocalEntropy
 import FTQCLean.ForMathlib.Probability.IndependentSampling
 import FTQCLean.ForMathlib.Probability.ConditionalSampling
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion

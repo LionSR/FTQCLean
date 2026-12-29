@@ -60,22 +60,30 @@ private theorem cylinder_bound (hX : Fintype.card X ≤ 2) (hμ : ∀ y, 0 ≤ �
     _ ≤ (B.card : ℝ) ^ a := mul_le_of_le_one_right (by positivity) (hmax y)
     _ ≤ _ := pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast hc) _
 
-/-- Average success over a random half of the coordinates. Each disagreement
-must be untested, costing a factor of two. -/
-theorem halfMoment_agreementMass (μ : (ι → X) → ℝ) (z : ι → X) :
-    halfMoment (agreementMass μ z) univ = ∑ y, μ y / 2 ^ hammingDist z y := by
+/-- Average joint success over a random subset of the selected coordinates.
+Each disagreement on those coordinates must be untested. -/
+theorem halfMoment_agreementMass_on (μ : (ι → X) → ℝ) (z : ι → X) (I : Finset ι) :
+    halfMoment (agreementMass μ z) I = ∑ y, μ y / 2 ^ #{i ∈ I | z i ≠ y i} := by
   unfold halfMoment agreementMass
   simp only [sum_filter]
   rw [Finset.sum_comm, Finset.sum_div]
   refine sum_congr rfl fun y _ => ?_
-  let A := univ.filter fun i => z i = y i
-  have hA : A.card + hammingDist z y = (univ : Finset ι).card :=
+  let A := I.filter fun i => z i = y i
+  have hA : A.card + #{i ∈ I | z i ≠ y i} = I.card :=
     card_filter_add_card_filter_not (fun i => z i = y i)
-  have hs : (univ : Finset ι).powerset.filter (fun T => ∀ i ∈ T, z i = y i) = A.powerset := by
+  have hs : I.powerset.filter (fun T => ∀ i ∈ T, z i = y i) = A.powerset := by
     ext T
-    simp [Finset.subset_iff, A]
+    simp only [mem_filter, mem_powerset, Finset.subset_iff, A]
+    exact ⟨fun h i hi => ⟨h.1 hi, h.2 i hi⟩, fun h => ⟨fun i hi => (h hi).1,
+      fun i hi => (h hi).2⟩⟩
   rw [← sum_filter, hs, sum_const, card_powerset, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat,
     ← hA, pow_add, mul_div_mul_left _ _ (by positivity : (2 : ℝ) ^ A.card ≠ 0)]
+
+/-- With all coordinates available for sampling this is the probability
+generating function of the Hamming distance evaluated at one half. -/
+theorem halfMoment_agreementMass (μ : (ι → X) → ℝ) (z : ι → X) :
+    halfMoment (agreementMass μ z) univ = ∑ y, μ y / 2 ^ hammingDist z y :=
+  halfMoment_agreementMass_on μ z univ
 
 /-- **Length-free Hamming tail from small atoms.** The tolerated radius is
 paid once in the exponent, without a logarithmic factor in the word length. -/
