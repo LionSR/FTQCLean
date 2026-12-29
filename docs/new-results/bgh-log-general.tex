@@ -686,15 +686,18 @@ search exhaustively.
   tensorization to the functional $\Lsum$.
 \item In Lean: Lemma~\ref{lem:func}(i)--(viii), general quantum Pinsker's inequality,
   Proposition~\ref{prop:floor}, Lemma~\ref{lem:dec}, Corollary~\ref{cor:exact},
-  Theorem~\ref{thm:cond} (the windowed hypothesis as an explicit assumption), and
-  Corollary~\ref{cor:theta}. Not formalized: Propositions~\ref{prop:band} and~\ref{prop:spin},
-  and all numerics.
+  Theorem~\ref{thm:cond} (the windowed hypothesis as an explicit assumption),
+  Corollary~\ref{cor:theta}, and Proposition~\ref{prop:spin} (spin-coherent code,
+  exact logical $Z^{\otimes n}$, explicit Kraus CPTP decoder achieving $F_S$, algebraic
+  infidelity bound, and coherence bound). Not formalized: Proposition~\ref{prop:band}
+  (computer-assisted) and all numerics.
 \end{itemize}
 
 \section*{Lean declarations}
 
-In \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean} and
-\lean{FTQCLean/FT/Assumptions/DephasingStorageGeneralExtra.lean}, namespace
+In \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean},
+\lean{FTQCLean/FT/Assumptions/DephasingStorageGeneralExtra.lean}, and
+\lean{FTQCLean/FT/Assumptions/DephasingStorageSpinCode.lean}, namespace
 \lean{DephasingStorageGeneral}. They depend only on \lean{propext}, \lean{Classical.choice} and
 \lean{Quot.sound}.
 
@@ -728,6 +731,15 @@ Declaration & Content\\
 \lean{helstrom\_dephN\_sub\_ge\_of\_exact\_logical} & Corollary~\ref{cor:exact}\\
 \lean{helstrom\_frameState\_eq\_lam} & Lemma~\ref{lem:func}(viii)\\
 \lean{storage\_time\_theta\_upper} & Corollary~\ref{cor:theta}\\
+\lean{spinKet0\_norm\_sq}, \lean{spinKet1\_norm\_sq}, \lean{spinState\_exact\_logical\_Z} &
+  spin-coherent code orthonormality \& exact logical $Z^{\otimes n}$\\
+\lean{isKrausCPTP\_spinDecoder}, \lean{bellFidelity\_spinDecoder\_ge} &
+  explicit decoder achieving $F_S$ (Proposition~\ref{prop:spin})\\
+\lean{one\_sub\_spinFidelityFormula\_le} &
+  $1-F_S\le 2u^2/((1-v^2)(1-u))$ (Proposition~\ref{prop:spin})\\
+\lean{spinState\_coherence\_le\_tight}, \lean{spinState\_coherence\_le} &
+  $D(\psi\|\E\psi)\le n h(\sin^2\theta)/(1-v) \le \cdots + v$ (Proposition~\ref{prop:spin})\\
+\lean{proposition\_spin} & combined statement of Proposition~\ref{prop:spin}\\
 \bottomrule
 \end{tabular}
 \end{center}

@@ -1415,6 +1415,7 @@ import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import FTQCLean.FT.Assumptions.DephasingStorageCliffordExtra
 import FTQCLean.FT.Assumptions.DephasingStorageGeneral
 import FTQCLean.FT.Assumptions.DephasingStorageGeneralExtra
+import FTQCLean.FT.Assumptions.DephasingStorageSpinCode
 import FTQCLean.FT.Assumptions.PauliThreeWeightDecay
 import FTQCLean.FT.Assumptions.DephasingStorageAchievability
 import FTQCLean.FT.Assumptions.DephasingStorageQudit
