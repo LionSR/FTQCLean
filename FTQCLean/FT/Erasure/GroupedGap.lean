@@ -70,21 +70,9 @@ namespace Refresh
 private theorem spectral_gap {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (n : ℕ) :
     ∃ t : ℕ, t ≤ n ∧ (t : ℝ) ≤ 2 * θ * n / 3 ∧
       SignedCube.error n t ≤ exp (-θ ^ 2 * n / 9) := by
-  let t := ⌊2 * θ * n / 3⌋₊
-  have ht : (t : ℝ) ≤ 2 * θ * n / 3 := Nat.floor_le (by positivity)
-  have hn : (t : ℝ) ≤ n := by nlinarith [Nat.cast_nonneg (α := ℝ) n]
-  refine ⟨t, Nat.cast_le.1 hn, ht, exp_le_exp.2 ?_⟩
-  rcases n.eq_zero_or_pos with rfl | hn'
-  · norm_num [show t = 0 by simpa using hn]
-  have hi : (t : ℝ) + 1 ≤ n := by
-    have h : (t : ℝ) < n := by nlinarith [show (0 : ℝ) < n by positivity]
-    exact_mod_cast (show t + 1 ≤ n from Nat.cast_lt.1 h)
-  have he := pow_le_pow_left₀ (by positivity : 0 ≤ 2 * θ * n / 3)
-    (Nat.lt_floor_add_one (2 * θ * n / 3)).le 2
-  rw [div_le_iff₀ (by positivity)]
-  change (2 * θ * n / 3) ^ 2 ≤ (t + 1 : ℝ) ^ 2 at he
-  linarith only [he, mul_le_mul_of_nonneg_left hi
-    (show (0 : ℝ) ≤ θ ^ 2 * n by positivity)]
+  obtain ⟨t, ht, ha, hs⟩ := SignedCube.exists_radius
+    (by positivity : 0 ≤ 2 * θ / 3) (by linarith) n
+  exact ⟨t, ht, by linarith only [ha], hs.trans_eq (by congr 1; ring)⟩
 
 private theorem moment_gap {θ B η t n r b K : ℝ} (hB : 0 ≤ B)
     (hη : 0 ≤ η) (he : η * B = θ / 2) (hn : 0 ≤ n) (ht : t ≤ 2 * θ * n / 3)

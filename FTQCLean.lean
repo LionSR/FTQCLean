@@ -957,6 +957,7 @@ import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.SurvivorOrder
 import FTQCLean.FT.Erasure.SurvivorDistance
+import FTQCLean.FT.Erasure.PatternProduct
 import FTQCLean.FT.Erasure.SurvivorProfile
 import FTQCLean.FT.Erasure.SurvivorProduct
 import FTQCLean.FT.Erasure.GroupedConverse

@@ -120,6 +120,25 @@ private theorem signed_parseval (f : (Fin n → Bool) → ℝ) (t : ℕ) :
 noncomputable def error (n t : ℕ) : ℝ :=
   exp (-((t + 1 : ℝ) ^ 2) / (2 * (n + t + 1)))
 
+/-- Round a prescribed fractional Hamming radius down. This gives
+spectral error exponentially small in the square of that fraction. -/
+theorem exists_radius {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ' : ρ < 1) (n : ℕ) :
+    ∃ t : ℕ, t ≤ n ∧ (t : ℝ) ≤ ρ * n ∧ error n t ≤ exp (-ρ ^ 2 * n / 4) := by
+  let t := ⌊ρ * n⌋₊
+  have ht : (t : ℝ) ≤ ρ * n := Nat.floor_le (by positivity)
+  have hn : (t : ℝ) ≤ n := ht.trans (mul_le_of_le_one_left (Nat.cast_nonneg _) hρ'.le)
+  refine ⟨t, Nat.cast_le.1 hn, ht, exp_le_exp.2 ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn'
+  · norm_num [show t = 0 by simpa using hn]
+  have hi : (t : ℝ) + 1 ≤ n := by
+    have h : (t : ℝ) < n := ht.trans_lt (mul_lt_of_lt_one_left (by positivity) hρ')
+    exact_mod_cast (show t + 1 ≤ n from Nat.cast_lt.1 h)
+  have he := pow_le_pow_left₀ (by positivity : 0 ≤ ρ * n) (Nat.lt_floor_add_one (ρ * n)).le 2
+  rw [div_le_iff₀ (by positivity)]
+  change (ρ * n) ^ 2 ≤ (t + 1 : ℝ) ^ 2 at he
+  linarith only [he, mul_le_mul_of_nonneg_left hi
+    (show (0 : ℝ) ≤ ρ ^ 2 * n by positivity)]
+
 private theorem spectral (ht : t ≤ n) (y : Fin n → Bool) :
     (if y = zero then (1 : ℝ) else 0) ≤
       error n t + χ (fun _ => true) y * kernel n t (wt y) := by
