@@ -906,6 +906,8 @@ import FTQCLean.FT.Noise.Thinning
 import FTQCLean.FT.Noise.InformationSet
 import FTQCLean.FT.Noise.SharedEvents
 import FTQCLean.FT.Noise.DisjointCoupling
+import FTQCLean.FT.Noise.OrderedConflicts
+import FTQCLean.FT.Noise.SequentialCoupling
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Erasure.DisjointPairing
 import FTQCLean.FT.Erasure.Hazard
