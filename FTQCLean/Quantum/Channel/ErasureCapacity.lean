@@ -80,44 +80,31 @@ theorem card_filter_support_subset_le (T : Finset ι) :
   (card_filter_support_subset T).le
 
 open scoped Classical in
-/-- **Random stabilizer codes against random erasures** (Bennett–DiVincenzo–Smolin 1997, with
-the counting of Gottesman, eq. (7.3)). For every `k ≤ n` and every threshold `t`, some
-`[[n, k]]` stabilizer code has a nontrivial logical operator supported on the erased set only
-with probability at most `P(|E| > t) + 4^t 2^k / 2^n`, when each site is erased independently
-with probability `p`.
-
-The proof averages over all `[[n, k]]` codes: a set `T` of at most `t` sites supports at most
-`4^t` classes, each a nontrivial logical operator for at most the fraction `2^k / 2^n` of the
-codes. Apply `StabCode.exists_logical_moment_le` with zero weight on the large sets. -/
-theorem exists_numLogical_eq_sum_erasureWeight_le {k : ℕ} (hk : k ≤ Fintype.card ι) {p : ℝ}
+/-- **Layer-sensitive random coding bound with the exact first moment.**
+Refinement of the counting argument in Gottesman, eq. (7.3). Keep the
+logical moment separately on each erasure layer below the cutoff. -/
+theorem exists_numLogical_eq_sum_erasureWeight_moment_le {k : ℕ} (hk : k ≤ Fintype.card ι) {p : ℝ}
     (hp : 0 ≤ p) (hp1 : p ≤ 1) (t : ℕ) :
     ∃ S : StabCode ι, S.numLogical = k ∧
       ∑ T ∈ univ.filter (fun T : Finset ι ↦ ∃ v : Symp ι F2, Symp.support v ⊆ T ∧
           v ∈ Symp.dual S.hat ∧ v ∉ S.hat), Capacity.erasureWeight p T ≤
         ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), Capacity.erasureWeight p T +
-          4 ^ t * 2 ^ k / 2 ^ Fintype.card ι := by
+          ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+            Capacity.erasureWeight p T * erasureMoment (Fintype.card ι) k T.card := by
   let w := Capacity.erasureWeight (ι := ι) p
   have hw : ∀ T, 0 ≤ w T := Capacity.erasureWeight_nonneg hp hp1
   let u (T : Finset ι) := if t < #T then 0 else w T
   have hu : ∀ T, 0 ≤ u T := fun T => ite_nonneg le_rfl (hw T)
   obtain ⟨S, hS, h⟩ := exists_logical_moment_le hk id hu
   refine ⟨S, hS, ?_⟩
-  let B : ℝ := 4 ^ t * 2 ^ k / 2 ^ Fintype.card ι
-  have hB : ∑ T, u T * erasureMoment (Fintype.card ι) k T.card ≤ B := by
-    calc
-      _ ≤ ∑ T, w T * B := by
-        refine sum_le_sum fun T _ => ?_
-        dsimp only [u, B]
-        split_ifs with ht
-        · rw [zero_mul]
-          exact mul_nonneg (hw T) (by positivity)
-        refine mul_le_mul_of_nonneg_left ((erasureMoment_le hk _).trans ?_) (hw T)
-        gcongr
-        · norm_num
-        · exact not_lt.1 ht
-      _ = B := by rw [← sum_mul, show ∑ T, w T = 1 from Capacity.sum_erasureWeight p, one_mul]
+  have hB : ∑ T, u T * erasureMoment (Fintype.card ι) k T.card =
+      ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+        Capacity.erasureWeight p T * erasureMoment (Fintype.card ι) k T.card := by
+    rw [sum_filter]
+    refine sum_congr rfl fun T _ => ?_
+    by_cases ht : t < #T <;> simp [u, w, ht]
   rw [sum_filter, sum_filter]
-  refine le_trans ?_ (add_le_add (le_refl _) (h.trans hB))
+  refine le_trans ?_ (add_le_add (le_refl _) (h.trans_eq hB))
   rw [← sum_add_distrib]
   refine sum_le_sum fun T _ => ?_
   have h₀ := hw T
@@ -134,6 +121,59 @@ theorem exists_numLogical_eq_sum_erasureWeight_le {k : ℕ} (hk : k ≤ Fintype.
     linarith
   · simpa using h₀
   · exact add_nonneg le_rfl (mul_nonneg h₀ (sub_nonneg.2 (one_le_pow₀ (by norm_num))))
+
+open scoped Classical in
+/-- **Layer-sensitive random coding bound.** Refinement of the counting
+argument from Gottesman, eq. (7.3). Each layer below the cutoff is charged
+for its own supported classes. -/
+theorem exists_numLogical_eq_sum_erasureWeight_weighted_le {k : ℕ} (hk : k ≤ Fintype.card ι) {p : ℝ}
+    (hp : 0 ≤ p) (hp1 : p ≤ 1) (t : ℕ) :
+    ∃ S : StabCode ι, S.numLogical = k ∧
+      ∑ T ∈ univ.filter (fun T : Finset ι ↦ ∃ v : Symp ι F2, Symp.support v ⊆ T ∧
+          v ∈ Symp.dual S.hat ∧ v ∉ S.hat), Capacity.erasureWeight p T ≤
+        ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), Capacity.erasureWeight p T +
+          ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+            (4 ^ #T * 2 ^ k / 2 ^ Fintype.card ι) * Capacity.erasureWeight p T := by
+  obtain ⟨S, hS, h⟩ := exists_numLogical_eq_sum_erasureWeight_moment_le hk hp hp1 t
+  refine ⟨S, hS, h.trans (add_le_add le_rfl (sum_le_sum fun T _ => ?_))⟩
+  rw [mul_comm (Capacity.erasureWeight p T)]
+  exact mul_le_mul_of_nonneg_right (erasureMoment_le hk _) (Capacity.erasureWeight_nonneg hp hp1 T)
+
+theorem sum_erasureWeight_small_le (k : ℕ) {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (t : ℕ) :
+    ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+      (4 ^ #T * 2 ^ k / 2 ^ Fintype.card ι) * Capacity.erasureWeight p T ≤
+      4 ^ t * 2 ^ k / 2 ^ Fintype.card ι := by
+  have hsumw : ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T), Capacity.erasureWeight p T ≤ 1 := by
+    rw [← Capacity.sum_erasureWeight (ι := ι) p]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      fun T _ _ ↦ Capacity.erasureWeight_nonneg hp hp1 T
+  refine le_trans ?_ (mul_le_of_le_one_right (by positivity) hsumw)
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun T hT ↦ mul_le_mul_of_nonneg_right ?_
+    (Capacity.erasureWeight_nonneg hp hp1 T)
+  have := not_lt.1 (Finset.mem_filter.1 hT).2
+  gcongr
+  norm_num
+
+open scoped Classical in
+/-- **Random stabilizer codes against random erasures** (Bennett–DiVincenzo–Smolin 1997, with
+the counting of Gottesman, eq. (7.3)). For every `k ≤ n` and every threshold `t`, some
+`[[n, k]]` stabilizer code has a nontrivial logical operator supported on the erased set only
+with probability at most `P(|E| > t) + 4^t 2^k / 2^n`, when each site is erased independently
+with probability `p`.
+
+The proof averages over all `[[n, k]]` codes: a set `T` of at most `t` sites supports at most
+`4^t` classes, each a nontrivial logical operator for at most the fraction `2^k / 2^n` of the
+codes. Apply `StabCode.exists_logical_moment_le` with zero weight on the large sets. -/
+theorem exists_numLogical_eq_sum_erasureWeight_le {k : ℕ} (hk : k ≤ Fintype.card ι) {p : ℝ}
+    (hp : 0 ≤ p) (hp1 : p ≤ 1) (t : ℕ) :
+    ∃ S : StabCode ι, S.numLogical = k ∧
+      ∑ T ∈ univ.filter (fun T : Finset ι ↦ ∃ v : Symp ι F2, Symp.support v ⊆ T ∧
+          v ∈ Symp.dual S.hat ∧ v ∉ S.hat), Capacity.erasureWeight p T ≤
+        ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), Capacity.erasureWeight p T +
+          4 ^ t * 2 ^ k / 2 ^ Fintype.card ι := by
+  obtain ⟨S, hS, h⟩ := exists_numLogical_eq_sum_erasureWeight_weighted_le hk hp hp1 t
+  exact ⟨S, hS, h.trans (add_le_add_right (sum_erasureWeight_small_le k hp hp1 t) _)⟩
 
 end StabCode
 
@@ -215,17 +255,15 @@ end Concentration
 section Achievability
 
 open scoped Classical in
-/-- **Random stabilizer codes on the erasure channel, at finite length.** For every `k ≤ n` and
-every threshold `t` there is a code for `n` uses of the qubit erasure channel `E_p` of dimension
-`2^k` whose entanglement fidelity is at least `1 - P(|E| > t) - 4^t 2^k / 2^n`, where `E` is the
-random erased set. The code is a stabilizer code with no nontrivial logical operator supported on
-most erasure patterns, with the flag decoder. -/
-theorem exists_capacityCode_erasureChannel_fidelity_ge {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
+/-- **Weighted finite-length achievability.** The small-set error term keeps
+the individual weights of all erasure layers. -/
+theorem exists_capacityCode_erasureChannel_weighted {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     {n k : ℕ} (hk : k ≤ n) (t : ℕ) :
     ∃ C : CapacityCode (erasureChannel F2 p) n (2 ^ k),
       1 - (∑ T ∈ univ.filter (fun T : Finset (Fin n) ↦ t < #T), erasureWeight p T +
-        4 ^ t * 2 ^ k / 2 ^ n) ≤ C.fidelity := by
-  obtain ⟨S, hSk, hS⟩ := StabCode.exists_numLogical_eq_sum_erasureWeight_le (ι := Fin n)
+        ∑ T ∈ univ.filter (fun T : Finset (Fin n) ↦ ¬ t < #T),
+          (4 ^ #T * 2 ^ k / 2 ^ n) * erasureWeight p T) ≤ C.fidelity := by
+  obtain ⟨S, hSk, hS⟩ := StabCode.exists_numLogical_eq_sum_erasureWeight_weighted_le (ι := Fin n)
     (k := k) (by rwa [Fintype.card_fin]) hp hp1 t
   rw [Fintype.card_fin] at hS
   have hM : Module.finrank ℂ S.codeSpace = 2 ^ k := by rw [S.finrank_codeSpace, hSk]
@@ -249,6 +287,22 @@ theorem exists_capacityCode_erasureChannel_fidelity_ge {p : ℝ} (hp : 0 ≤ p) 
   have hsplit := Finset.sum_filter_add_sum_filter_not univ bad (erasureWeight p)
   rw [sum_erasureWeight] at hsplit
   linarith
+
+open scoped Classical in
+/-- **Random stabilizer codes on the erasure channel, at finite length.** For every `k ≤ n` and
+every threshold `t` there is a code for `n` uses of the qubit erasure channel `E_p` of dimension
+`2^k` whose entanglement fidelity is at least `1 - P(|E| > t) - 4^t 2^k / 2^n`, where `E` is the
+random erased set. The code is a stabilizer code with no nontrivial logical operator supported on
+most erasure patterns, with the flag decoder. -/
+theorem exists_capacityCode_erasureChannel_fidelity_ge {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
+    {n k : ℕ} (hk : k ≤ n) (t : ℕ) :
+    ∃ C : CapacityCode (erasureChannel F2 p) n (2 ^ k),
+      1 - (∑ T ∈ univ.filter (fun T : Finset (Fin n) ↦ t < #T), erasureWeight p T +
+        4 ^ t * 2 ^ k / 2 ^ n) ≤ C.fidelity := by
+  obtain ⟨C, hC⟩ := exists_capacityCode_erasureChannel_weighted hp hp1 hk t
+  have h := StabCode.sum_erasureWeight_small_le (ι := Fin n) k hp hp1 t
+  rw [Fintype.card_fin] at h
+  exact ⟨C, (sub_le_sub_left (add_le_add_right h _) _).trans hC⟩
 
 /-- **Achievability for the erasure channel** (Bennett–DiVincenzo–Smolin 1997): the rate
 `1 - 2p` is achievable on the qubit erasure channel `E_p`, with random stabilizer codes and the

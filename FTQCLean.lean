@@ -1151,6 +1151,7 @@ import FTQCLean.FT.Noise.BlockAmbiguity
 import FTQCLean.FT.Noise.BinaryRate
 import FTQCLean.FT.Noise.SharpCount
 import FTQCLean.FT.Noise.CountConcentration
+import FTQCLean.FT.Noise.CountVariance
 import FTQCLean.FT.Noise.CountDeviation
 import FTQCLean.FT.Noise.CountRadius
 import FTQCLean.FT.Noise.SparseReports
@@ -1309,6 +1310,7 @@ import FTQCLean.ForMathlib.Coding.DataProcessing
 import FTQCLean.ForMathlib.Coding.RateDistortion
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
+import FTQCLean.ForMathlib.Combinatorics.DisjointShell
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
 import FTQCLean.ForMathlib.Combinatorics.Benes
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
@@ -2127,6 +2129,13 @@ import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.ForMathlib.Analysis.JensenTelescope
 import FTQCLean.ForMathlib.Analysis.PackingDuality
 import FTQCLean.ForMathlib.Analysis.ListPacking
+import FTQCLean.ForMathlib.Analysis.DiskSampling
+import FTQCLean.ForMathlib.Analysis.GridSampling
+import FTQCLean.ForMathlib.Analysis.DiskDecay
+import FTQCLean.ForMathlib.Analysis.CouplingCircle
+import FTQCLean.ForMathlib.Analysis.CouplingPowers
+import FTQCLean.ForMathlib.Analysis.CouplingMoment
+import FTQCLean.ForMathlib.Analysis.CouplingDecay
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
@@ -2353,6 +2362,16 @@ import FTQCLean.Quantum.Channel.ErasedSymmetries
 import FTQCLean.Quantum.Channel.TransposeRecovery
 import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
+import FTQCLean.Quantum.Channel.AccessEnergy
+import FTQCLean.Quantum.Channel.AccessOverlap
+import FTQCLean.Quantum.Channel.AccessRegions
+import FTQCLean.Quantum.Channel.AccessPair
+import FTQCLean.Quantum.Channel.AccessFidelity
+import FTQCLean.Quantum.Channel.AccessConverse
+import FTQCLean.Quantum.Channel.ErasureStrongConverse
+import FTQCLean.Quantum.Channel.ErasureFiniteConverse
+import FTQCLean.Quantum.Channel.ErasureMargin
+import FTQCLean.Quantum.Channel.ErasureSizing
 import FTQCLean.Quantum.Channel.ErasureConverse
 import FTQCLean.Quantum.Channel.ErasureOverlap
 import FTQCLean.Quantum.Channel.CoupledErasure
