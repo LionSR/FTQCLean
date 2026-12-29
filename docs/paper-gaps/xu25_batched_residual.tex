@@ -1,0 +1,64 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Minimum-weight residuals in batched syndrome extraction}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\paragraph{Statement.}
+Q.~Xu et al., \emph{Batched high-rate logical operations for quantum LDPC codes},
+\href{https://arxiv.org/pdf/2510.06159v1}{arXiv:2510.06159v1}, Supplementary
+Information S1~C, Lemma~18, assert that a minimum-weight correction to a
+binary error of local stochastic rate $p$ leaves a residual of local stochastic
+rate at most $2\sqrt p$. No sparsity or small-noise condition is imposed in
+the lemma. Equation~(31) estimates the probability of one \emph{exact}
+residual. Definition~12, Eq.~(19), requires an upper bound on the sum over
+\emph{all residuals containing} each prescribed set. Also, a minimum can be
+tied, so the overlap with the error is at least half and can equal half.
+
+\paragraph{Counterexample.}
+Take one all-ones check on $n\ge 6$ sites. Any deterministic minimum-weight
+decoder returns a singleton $\{i\}$ for syndrome one. Choose the input
+uniformly from the other $n-1$ singletons. The noise has local stochastic
+rate $1/(n-1)$ but every residual contains $i$, and $2/\sqrt{n-1}<1$.
+More generally, the marginal at $i$ is the probability of odd parity off
+$i$. At heterogeneous rates $p_j$ the maximum is
+$\min(1,\sum_{j\ne i}p_j)$, attained by singletons and the empty set.
+
+\paragraph{Repair.}
+For $0\le p\le1/2$, put $q=2\sqrt{p(1-p)}$. If the maximum row weight
+is at most $a+1$ and $a q\le1$, the full local stochastic conclusion
+holds with rate $q$. Indeed, let $E$ be the input, $C$ its correction
+and $R=E\mathbin{\triangle} C$. For every $D\subseteq R$ with vanishing
+syndrome we have $|D|\le 2|D\cap E|$ by comparing $C$ with
+$C\mathbin{\triangle}D$. For fixed such kernel support $D$ the Chernoff
+bound gives $\Pr[D\subseteq R]\le q^{|D|}$. It uses only
+$\mathbb E[t^{|D\cap E|}]\le(1+p(t-1))^{|D|}$ for $t\ge1$,
+by expansion in powers of $t-1$.
+
+Given any $T\subseteq R$, choose a kernel subset of $R$ minimal among
+those containing $T$. The sum of $q^{|D|}$ over all such minimal
+extensions of $T$ in the ambient system is at most $q^{|T|}$.
+Induct on $n-|T|$. If $T$ has nonzero syndrome, pick a violated row.
+It already contains a site of $T$. Every extension adds one of at
+most $a$ possible new sites in that row. Minimality persists after
+prescribing the added site. This gives at most $a q^{|T|+1}$ in
+total. A union bound now handles the required superset event.
+
+\paragraph{Scope and formalization.}
+This resolves the statement of Lemma~18 under the stated row and rate
+conditions. It does not by itself decide the downstream Theorem~14.
+In the namespace \leanid{SyndromePacking},
+\leanid{Parity.optimal}, \leanid{Parity.counterexample} and
+\leanid{minWeight_residual} in
+\leanid{FTQCLean/FT/Decoding/ResidualPacking.lean} give the maximum,
+counterexample and repair. The branching inequality
+\leanid{Branches.bound} is in \leanid{SyndromePacking.lean}.
+\end{document}

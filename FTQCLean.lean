@@ -4234,6 +4234,7 @@ import FTQCLean.FT.Decoding.MixedRecovery
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.ReadoutConcentration
 import FTQCLean.FT.Decoding.RepetitionTransfer
+import FTQCLean.FT.Decoding.ResidualPacking
 import FTQCLean.FT.Decoding.MergedChecks
 import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.FT.Decoding.MultiRound

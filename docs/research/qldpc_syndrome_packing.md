@@ -63,10 +63,42 @@ It does not enumerate connected components in a graph of co-occurring sites.
 The extremal formula is a finite sum, which in general can have exponentially
 many terms. No efficient algorithm to evaluate that sum is assumed or proved.
 
+## Minimum-weight residuals
+
+Let $R$ be the symmetric difference of the fault set and the support of a
+minimum-weight correction for $H$. For $0\le p\le 1/2$ set $q=2\sqrt{p(1-p)}$.
+If $H$ has row weight at most $a+1$ and $a q\le 1$, then
+
+$$
+  \Pr[T\subseteq R]\le q^{|T|}\qquad\text{for every }T.
+$$
+
+See `SyndromePacking.minWeight_residual` in
+[`ResidualPacking.lean`](../../FTQCLean/FT/Decoding/ResidualPacking.lean).
+This also holds with arbitrary ties. For a fixed *kernel* subset $D$ of the
+residual, comparing the correction with its translate by $D$ forces at least
+half of $D$ to lie on faults. The local stochastic moment bound gives
+$q^{|D|}$ for that event without any row restriction. It suffices to sum over
+minimal kernel extensions of $T$, using `kernel_branches`. This avoids both
+a connected-set count and any degree bound on the columns. The same argument
+allows integer decision costs $c_i$ with site-dependent prices
+$(1-p_i)b^{-c_i}+p_i b^{c_i}$ for $b\ge1$, whenever the remaining prices
+in a violated row sum to at most one (`minCost_law`, `KernelLaw.subset_le`).
+
+The row restriction matters. For a single all-ones check on $n$ sites,
+every fixed minimum-weight decoder picks some site $i$ on odd parity. The
+worst possible residual marginal at $i$ is $\min(1,(n-1)p)$
+(`Parity.optimal`), which exceeds $2\sqrt p$ already at
+$p=1/(n-1)$ for every $n\ge6$ (`Parity.counterexample`).
+The [source note](../paper-gaps/xu25_batched_residual.tex) details the
+distinction between a point probability and the superset inequalities in
+Xu et al., Lemma 18, Eqs. (19) and (31). The counterexample concerns the
+lemma in isolation. It does not refute their batched extraction theorem.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.SyndromePacking
+lake build FTQCLean.FT.Decoding.SyndromePacking FTQCLean.FT.Decoding.ResidualPacking
 ```
 
 The results above are available via `import FTQCLean`. They were developed
