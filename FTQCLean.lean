@@ -1171,6 +1171,9 @@ import FTQCLean.Machine.Transport.LabelBoundary
 import FTQCLean.Machine.Transport.MaskedLayer
 import FTQCLean.Machine.Transport.WireForm
 import FTQCLean.Machine.Transport.WireCut
+import FTQCLean.Machine.Transport.WireCount
+import FTQCLean.Machine.Transport.WireLaw
+import FTQCLean.Machine.Transport.WireScore
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
