@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.FirstClock
+import FTQCLean.Stabilizer.PackedLength
 
 /-!
 # Exact budgets in the initial range of ranks
@@ -16,19 +17,6 @@ enumerated in the kernel.
 open Finset StabCode
 
 namespace PauliReadout
-
-/-- The longest one-error block of rank `r` for `r ≥ 4`. -/
-def packedLength (r : ℕ) := (2 ^ r - (if r % 2 = 0 then 1 else 8)) / 3
-
-theorem packed_length {n r w : ℕ} (hp : PackedWeight n r w) : packedLength r = n := by
-  unfold packedLength
-  rcases hp.size with he | he
-  · have := hp.full_rank he
-    rw [ite_eq_left (by omega : r % 2 = 0)]
-    omega
-  have := hp.seven_rank he
-  rw [ite_eq_right (by omega : r % 2 ≠ 0)]
-  omega
 
 private def smallTest (r : ℕ) :=
   DeadlineRange (packedLength r) r ((3 * packedLength r + 1) / 4) (firstClock r) 4

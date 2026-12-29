@@ -814,6 +814,7 @@ import FTQCLean.FT.MemoryPadding
 import FTQCLean.FT.MemoryPairGraph
 import FTQCLean.FT.MemoryNear
 import FTQCLean.FT.MemoryNearPrice
+import FTQCLean.FT.MemoryPackedPlan
 import FTQCLean.FT.MemorySupportPacking
 import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.MemoryCliqueTrade
@@ -920,6 +921,7 @@ import FTQCLean.FT.Readout.ClockScale
 import FTQCLean.FT.Readout.TightRow
 import FTQCLean.FT.Readout.TightSites
 import FTQCLean.FT.Readout.ExactClocks
+import FTQCLean.FT.Readout.InverseClock
 import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
@@ -2068,6 +2070,7 @@ import FTQCLean.Stabilizer.PivotArray
 import FTQCLean.Stabilizer.PivotTail
 import FTQCLean.Stabilizer.PivotCode
 import FTQCLean.Stabilizer.PivotPerfect
+import FTQCLean.Stabilizer.PackedLength
 import FTQCLean.Stabilizer.PackedFamily
 import FTQCLean.Stabilizer.FreeReadout
 import FTQCLean.Stabilizer.LightBasis
