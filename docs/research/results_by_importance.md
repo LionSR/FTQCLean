@@ -2627,30 +2627,55 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `SyndromeTransfer.LocalChannel.Noise.recovery`, `SyndromeTransfer.LocalChannel.Noise.diamond`,
     `SyndromeTransfer.LocalChannel.MixedNoise.recovery`,
     `SyndromeTransfer.LocalChannel.MixedNoise.diamond`,
+    `SyndromeTransfer.LocalChannel.Noise.recovery`,
+    `SyndromeTransfer.LocalChannel.models_of_trajectories`,
+    `SyndromeTransfer.LocalChannel.MixedNoise.models`,
     `SyndromeTransfer.LocalChannel.Implements.comp`, `SyndromeTransfer.LocalChannel.Implements.protect`,
     `SyndromeTransfer.ReadoutLaw.expected_cost_le`,
     `SyndromeTransfer.Concentration.ArrayCode.born_models_iff`,
     `SyndromeTransfer.Concentration.ArrayCode.metrics_necessary`, `KrausCenter.exists_residual_le_iff`,
     `KrausCenter.abs_infidelity_sub_sum_le`
     in `FT/Counting/ClusterExpansion.lean`, `FT/Decoding/SyndromeTransfer.lean`, `PauliPairs.lean`,
+    `GibbsChannels.lean`, `GibbsTransfer.lean`,
     `LocalChannelRecovery.lean`, `MixedRecovery.lean`, `EncodedRecovery.lean`, `SyndromeRuntime.lean`,
     `ReadoutConcentration.lean`, `Quantum/Channel/KrausCenter.lean`,
     `docs/research/qldpc_syndrome_transfer.md`; finite-width bidirectional expansion of seven
     matchings `PermutationExpansion.seven_good_count`, `PermutationExpansion.exists_seven` in
     `Classical/LDPC/PermutationExpansion.lean`; expander-matching parallel Bell-pair cat
     verification preserving record distance at every fault weight and compiled to cat-assisted CSS
-    syndrome-extraction instruments and stochastic/coherent paired-bath memory thresholds on the
-    moving atom array in `PermutationCat.exists_verifier`, `PermutationCat.Consistent.same_record`,
-    `PermutationCat.Quantum.Design.threshold`, `PermutationCat.Quantum.Design.paired_bound`,
-    `PermutationCat.Quantum.Execution.traceDistance_le`,
+    syndrome-extraction instruments and stochastic/coherent paired-bath memory thresholds (including
+    coherent bath-path preservation, explicit coherent gate-strength thresholds, and destructive
+    logical-`Z` readout) on the moving atom array in `PermutationCat.exists_verifier`,
+    `PermutationCat.Consistent.same_record`, `PermutationCat.Quantum.Design.threshold`,
+    `PermutationCat.Quantum.Design.paired_bound`, `PermutationCat.Quantum.Execution.traceDistance_le`,
     `PermutationCat.Quantum.Process.traceDistance_le`, `AmplitudeMasks.dilation`,
     `AtomArray.Transport.Cat.Amplitude.Layer.expands`,
     `AtomArray.Transport.Cat.implements`, `AtomArray.Transport.Cat.branch_cat`,
-    `AtomArray.Transport.Cat.Array.realize`, `AtomArray.Transport.Cat.Instrument.projective`, and
-    `AtomArray.Transport.Cat.Contacts.correct` in `FT/PermutationCat.lean`, `PermutationMemory.lean`,
-    `PermutationPairs.lean`, `PermutationChannel.lean`, `FT/Noise/AmplitudeChoice.lean`,
-    `Machine/Transport/CatCircuit.lean`, `CatArray.lean`, `CatAmplitude.lean`, `CatInstrument.lean`,
-    `CatReadout.lean`, `docs/research/rydberg-cat.md`; plus universal Edmonds' blossom decoding for
+    `AtomArray.Transport.Cat.Array.realize`, `AtomArray.Transport.Cat.Instrument.projective`,
+    `AtomArray.Transport.Cat.Contacts.correct`,
+    `AtomArray.Transport.Cat.Perturbations.traceDistance_le_sectors`, and
+    `AtomArray.Transport.Cat.Perturbations.destructive_distance` in `FT/PermutationCat.lean`,
+    `PermutationMemory.lean`, `PermutationPairs.lean`, `PermutationChannel.lean`,
+    `PermutationBath.lean`, `PermutationDestructive.lean`, `PermutationPinching.lean`,
+    `FT/Noise/AmplitudeChoice.lean`, `FT/Noise/SharedBath.lean`, `Machine/Transport/CatCircuit.lean`,
+    `CatArray.lean`, `CatAmplitude.lean`, `CatInstrument.lean`, `CatReadout.lean`, `CatBath.lean`,
+    `CatPerturbations.lean`, `docs/research/rydberg-cat.md`; low-temperature Pauli Gibbs preparation
+    strong converses, exact independent-to-repetition binary Gibbs moment transition, and `Ω(√n)`
+    thermal spread bounds for single-shot Gallager memories in `F2.Boltzmann.isGreatest_moment`,
+    `StabCode.IsGeneratedBy.traceDistance_cold_rate`, `AtomArray.Preparation.depth_of_gibbs`,
+    `SingleShotCSSFamily.traceDistance_gibbs`, and `SingleShotCSSFamily.exists_gallager_requiresSqrtSpread`
+    in `Binary/BoltzmannExtremes.lean`, `Stabilizer/Hilbert/ThermalRate.lean`,
+    `Machine/RydbergThermal.lean`, `FT/SingleShotThermal.lean`, `SingleShotThermalLimit.lean`,
+    `docs/research/qldpc-thermal.md`; quadratic all-code erasure converses for product-driven,
+    grouped-hazard, and sliding-window line erasures in `PatternLoss.CommonBound.fidelity_sq_le`,
+    `HazardLoss.fidelity_le_groups`, and `HazardLoss.Line.fidelity_le_blocks` in
+    `FT/Erasure/PatternProduct.lean`, `HazardProduct.lean`, `LineExponent.lean`; unified
+    check-deficit low-energy tails, adaptive gate-pulse thresholds, and local-work quadratic
+    separator bounds in `AtomArray.Transport.CheckDeficit.low_energy`,
+    `AtomArray.Transport.CheckDeficit.mean`,
+    `AtomArray.Transport.PhaseNoise.SiteLaw.Split.below_pulse_threshold`, and
+    `AtomArray.Transport.LinkMeasure.Requires.work_bound` in `Machine/Transport/DefectTail.lean`,
+    `GatePulse.lean`, `AdaptiveWork.lean`; plus universal Edmonds' blossom decoding for
     column-weight-`≤ 2` problems and reliable-product subgraph TVD thresholds at `((24 * e) ^ 2)⁻¹`
     for surface-code transversal Clifford circuits in `DistProblem.isMinWeight_blossomMinWeightDecoder`,
     `AFT.FoldCode.surface_singleProduct_blossom_le`, and
@@ -2660,10 +2685,11 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Toric.Spacetime.toricCNOT_blossom_localStochastic` in
     `FT/Decoding/ToricCNOTLocalStochastic.lean`, and Campbell's general homological-product cubic
     soundness (`f(x) = x³/4`), arbitrary 4D homological-product single-shot preparation in both
-    sectors, exact `L²` distance of the 4D toric code, and unconditional multi-round single-shot
-    stability for both `X` and `Z` errors in `BasedComplex.isSound_tensor_cubic`,
-    `BasedComplex.isSingleShotPrep_homProd4_X`, `BasedComplex.isSingleShotPrep_homProd4_Z`,
-    `BasedComplex.distance_toric4D_css`, `BasedComplex.toric4D_singleShot_multiRound_bounded_X`, and
+    sectors, and unconditional multi-round single-shot stability for both `X` and `Z` errors in the
+    4D toric code (using `BasedComplex.distance_toric4D_css` from `Stabilizer/ToricDistance.lean`)
+    in `BasedComplex.isSound_tensor_cubic`, `BasedComplex.isSingleShotPrep_homProd4_X`,
+    `BasedComplex.isSingleShotPrep_homProd4_Z`,
+    `BasedComplex.toric4D_singleShot_multiRound_bounded_X`, and
     `BasedComplex.toric4D_singleShot_multiRound_bounded_Z` in
     `Stabilizer/HomologicalSoundness.lean`). Not proved:
     adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
