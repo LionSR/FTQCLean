@@ -295,6 +295,7 @@ import FTQCLean.Codes.Quantum.MaskContraction
 import FTQCLean.Codes.Quantum.MaskSurvival
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
+import FTQCLean.Codes.Quantum.CutScore
 import FTQCLean.Codes.Quantum.PhaseCut
 import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
