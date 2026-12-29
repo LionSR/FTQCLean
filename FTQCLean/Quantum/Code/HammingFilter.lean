@@ -30,33 +30,45 @@ variable {ι X : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X
     {Q : QCode (ι → X)} {L : Set (Matrix (ι → X) (ι → X) ℂ)} {K s t b N : ℕ}
     {U : Matrix (ι → X) (ι → X) ℂ} {A : Finset ι}
 
-private theorem commute_pinned_filter (h : Spread U s t) (x z : ι → X)
+private theorem commute_pinned_filter {R : Finset ι} (h : Spread U s t) (x z : ι → X)
     (p : Polynomial ℝ) {B : Matrix (ι → X) (ι → X) ℂ}
-    (hq : (Uᴴ * Q.projMatrix * U).IsSupportedOn A) (hb : (Uᴴ * B * U).IsSupportedOn A)
-    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * p.natDegree →
+    (hq : (Uᴴ * Q.projMatrix * U).IsSupportedOn R) (hb : (Uᴴ * B * U).IsSupportedOn R)
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * ((R \ A).card + p.natDegree) →
       Commute B (Q.projMatrix * E * Q.projMatrix)) :
     let f := fun y => if ∀ i ∈ Aᶜ, y i = z i then p.eval (hammingOn A x y : ℝ) else 0
     Commute B (Q.projMatrix * (U * diagonal (fun y => (f y : ℂ)) * Uᴴ) * Q.projMatrix) := by
   intro f
-  let J := basisProjector z Aᶜ
+  let J := basisProjector z (Aᶜ \ R)
+  let M := basisProjector z (R \ A)
   let H := diagonal (fun y => ((p.eval (hammingOn A x y : ℝ) : ℝ) : ℂ))
-  have he : diagonal (fun y => (f y : ℂ)) = J * H := by
-    unfold J H basisProjector
-    rw [diagonal_mul_diagonal]
+  have he : diagonal (fun y => (f y : ℂ)) = J * (M * H) := by
+    unfold J M H basisProjector
+    rw [diagonal_mul_diagonal, diagonal_mul_diagonal]
     congr 1
     funext y
-    unfold f
-    split <;> simp
-  have hj : J.IsSupportedOn Aᶜ := basisProjector_supported z Aᶜ
+    have hp : (∀ i ∈ Aᶜ, y i = z i) ↔
+        (∀ i ∈ Aᶜ \ R, y i = z i) ∧ (∀ i ∈ R \ A, y i = z i) := by
+      constructor
+      · exact fun h => ⟨fun i hi => h i (mem_sdiff.mp hi).1,
+          fun i hi => h i (mem_compl.mpr (mem_sdiff.mp hi).2)⟩
+      · intro h i hi
+        by_cases hr : i ∈ R
+        · exact h.2 i (mem_sdiff.mpr ⟨hr, mem_compl.mp hi⟩)
+        · exact h.1 i (mem_sdiff.mpr ⟨hi, hr⟩)
+    simp only [f, hp, ite_and]
+    split_ifs <;> simp
+  have hj := basisProjector_supported z (Aᶜ \ R)
   have h₁ : Commute Q.projMatrix (U * J * Uᴴ) :=
-    commute_conjugate h.unitary (hq.commute_of_disjoint hj disjoint_compl_right)
+    commute_conjugate h.unitary (hq.commute_of_disjoint hj disjoint_sdiff)
   have h₂ : Commute B (U * J * Uᴴ) :=
-    commute_conjugate h.unitary (hb.commute_of_disjoint hj disjoint_compl_right)
-  have h₃ : Commute B (Q.projMatrix * (U * H * Uᴴ) * Q.projMatrix) :=
+    commute_conjugate h.unitary (hb.commute_of_disjoint hj disjoint_sdiff)
+  have h₃ : Commute B (Q.projMatrix * (U * (M * H) * Uᴴ) * Q.projMatrix) :=
     commute_compress_of_siteErrors hd
-      (h.conjugate_mem_siteErrors (diagonal_hammingOn_eval_mem A x p))
+      (h.conjugate_mem_siteErrors (mul_mem_siteErrors
+        ((basisProjector_supported z (R \ A)).mem_siteErrors le_rfl)
+        (diagonal_hammingOn_eval_mem A x p)))
   have hu : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem h.unitary
-  have hu' : U * (J * H) * Uᴴ = (U * J * Uᴴ) * (U * H * Uᴴ) := by
+  have hu' : U * (J * (M * H)) * Uᴴ = (U * J * Uᴴ) * (U * (M * H) * Uᴴ) := by
     rw [Matrix.mul_assoc (U * J) Uᴴ, ← Matrix.mul_assoc Uᴴ, ← Matrix.mul_assoc Uᴴ,
       hu, Matrix.one_mul]
     simp only [Matrix.mul_assoc]
@@ -65,18 +77,18 @@ private theorem commute_pinned_filter (h : Spread U s t) (x z : ι → X)
 
 /-- A polynomial in Hamming distance with nonpositive values outside
 a small Hamming ball has nonpositive expectation on every codeword.
-The active inputs need only support the backward images of the code
-projector and protected actions. -/
-theorem LogicalDimensionGE.sum_hamming_nonpos (hL : Q.LogicalDimensionGE L K)
-    (h : Spread U s t) (hq : (Uᴴ * Q.projMatrix * U).IsSupportedOn A)
-    (ha : ∀ B ∈ L, (Uᴴ * B * U).IsSupportedOn A)
+Test only the words that disagree on each omitted active site.
+Pinning each such site costs one additional unit of degree. -/
+theorem LogicalDimensionGE.sum_hamming_nonpos_on {R : Finset ι} (hL : Q.LogicalDimensionGE L K)
+    (h : Spread U s t) (hq : (Uᴴ * Q.projMatrix * U).IsSupportedOn R)
+    (ha : ∀ B ∈ L, (Uᴴ * B * U).IsSupportedOn R)
     (hvol : hammingBallCard (Fintype.card X) A.card b < K)
     (p : Polynomial ℝ)
-    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * p.natDegree → ∀ B ∈ L,
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * ((R \ A).card + p.natDegree) → ∀ B ∈ L,
       Commute B (Q.projMatrix * E * Q.projMatrix))
     (hp : ∀ r : ℕ, b < r → r ≤ A.card → p.eval (r : ℝ) ≤ 0) (x : ι → X)
     (v : (ι → X) → ℂ) (hv : v ∈ Q) :
-    ∑ y, ‖(Uᴴ *ᵥ v) y‖ ^ 2 * p.eval (hammingOn A x y : ℝ) ≤ 0 := by
+    ∑ y with ∀ i ∈ R \ A, x i ≠ y i, ‖(Uᴴ *ᵥ v) y‖ ^ 2 * p.eval (hammingOn A x y : ℝ) ≤ 0 := by
   let e := Register.cut (fun _ : ι => X) A
   let Z := {i // i ∉ A} → X
   let word (z : Z) := e.symm ((e x).1, z)
@@ -92,7 +104,7 @@ theorem LogicalDimensionGE.sum_hamming_nonpos (hL : Q.LogicalDimensionGE L K)
       change hammingDist (e (word z)).1 (e y).1 = hammingDist (e x).1 (e y).1
       rw [hz]
     have hc (B : Matrix (ι → X) (ι → X) ℂ) (hb : B ∈ L) :=
-      commute_pinned_filter h x (word z) p hq (ha B hb) (fun E he => hd E he B hb)
+      commute_pinned_filter (A := A) h x (word z) p hq (ha B hb) (fun E he => hd E he B hb)
     simp only [hiff] at hc
     refine hL.sum_nonpos_of_exceptions U (fun y => if (e y).2 = z then g y else 0)
       hc (pinnedBall A (word z) b) ((card_pinnedBall_le _ _ _).trans_lt hvol) ?_ v hv
@@ -102,9 +114,36 @@ theorem LogicalDimensionGE.sum_hamming_nonpos (hL : Q.LogicalDimensionGE L K)
       refine hp _ (lt_of_not_ge fun hle => hy ?_) (hammingOn_le _ _ _)
       exact mem_filter.mpr ⟨mem_univ _, (hiff y).mpr he, (hh y).le.trans hle⟩
     · exact le_rfl
-  have ht := sum_nonpos (s := univ) fun z _ => hsum z
+  let T := univ.filter fun z : Z => ∀ i ∈ R \ A, x i ≠ word z i
+  have ht := sum_nonpos (s := T) fun z _ => hsum z
   rw [sum_comm] at ht
-  simpa only [← Finset.mul_sum, sum_ite_eq, mem_univ, ite_true] using ht
+  have iff_mem (y : ι → X) : (e y).2 ∈ T ↔ ∀ i ∈ R \ A, x i ≠ y i := by
+    have hh : ∀ i ∉ A, y i = word (e y).2 i := by
+      rw [← Register.cut_snd_eq_iff]
+      change (e y).2 = (e (word (e y).2)).2
+      rw [hz]
+    unfold T
+    rw [mem_filter, and_iff_right (mem_univ _)]
+    refine forall_congr' fun i => forall_congr' fun hi => ?_
+    rw [← hh i (mem_sdiff.mp hi).2]
+  simp only [sum_ite_eq, iff_mem, mul_ite, mul_zero, ← sum_filter] at ht
+  exact ht
+
+/-- A polynomial in Hamming distance with nonpositive values outside
+a small Hamming ball has nonpositive expectation on every codeword.
+The active inputs need only support the backward images of the code
+projector and protected actions. -/
+theorem LogicalDimensionGE.sum_hamming_nonpos (hL : Q.LogicalDimensionGE L K)
+    (h : Spread U s t) (hq : (Uᴴ * Q.projMatrix * U).IsSupportedOn A)
+    (ha : ∀ B ∈ L, (Uᴴ * B * U).IsSupportedOn A)
+    (hvol : hammingBallCard (Fintype.card X) A.card b < K)
+    (p : Polynomial ℝ)
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s * p.natDegree → ∀ B ∈ L,
+      Commute B (Q.projMatrix * E * Q.projMatrix))
+    (hp : ∀ r : ℕ, b < r → r ≤ A.card → p.eval (r : ℝ) ≤ 0) (x : ι → X)
+    (v : (ι → X) → ℂ) (hv : v ∈ Q) :
+    ∑ y, ‖(Uᴴ *ᵥ v) y‖ ^ 2 * p.eval (hammingOn A x y : ℝ) ≤ 0 := by
+  simpa using hL.sum_hamming_nonpos_on h hq ha hvol p (by simpa using hd) hp x v hv
 
 /-- Bound the overlap of any superposition on which the polynomial
 test takes values at least `a`. The test must be nonnegative on the

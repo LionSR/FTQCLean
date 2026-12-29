@@ -15,13 +15,15 @@ product layers faces a dichotomy. Either `2^h` reaches the code distance,
 or preparing a state with few syndrome defects has exponentially small
 probability in the number of logical qubits at fixed depth and sparsity.
 
-For check weight `w` and degree `δ`, both closed conflict neighborhoods
-have size at most `B = max 1 (4^h w δ)`. The main statement
-`AtomArray.Preparation.distance_or_data_energy` allows arbitrary discarded
-workspace. With `p = ⌈log₂(8B)⌉`, the mean energy is at least `k/(6Bp²)`
-and even the probability of observing at most `b` violations is at most
-`2^(-r)` for `9 B p² (B r + b) ≤ k`. See
-`StabCode.IsGeneratedBy.data_energy_converse` for asymmetric constants.
+For check weight `w` and degree `δ`, the input conflict neighborhood
+has size at most `B = max 1 (4^h w δ)`. Each check can disturb at most
+`2^h w` inputs. Write `p = ⌈log₂(6B)⌉`. Even with unlimited discarded
+workspace, the mean energy satisfies `k log 2 ≤ 6 p 2^h w E` and the
+probability of observing at most `b` violations is at most `2^(-r)`
+for `3 p (B r + 3 · 2^h w b) ≤ k`. The distance exponent applies
+independently when the code protects at least one qubit. For
+`ℓ = ⌊(d−1)/2^h⌋` and `q = ⌈log₂(8B)⌉`, distance alone forces
+`ℓ ≤ 112 B q E` with an exponential tail below the same mean scale.
 -/
 
 open Finset Matrix Pauli
@@ -46,109 +48,101 @@ private theorem pulse_neighborhood_le (h w δ : ℕ) :
   rw [← he]
   exact neighborhood_le _ _
 
-private theorem mul_le_of_power {p : ℝ} {L k b r : ℕ} (hp : 0 ≤ p) (hL : 0 < L)
-    (hk : L * (r + b) ≤ k) (h : 2 ^ k * (p / 2 ^ b) ^ L ≤ 1) : 2 ^ r * p ≤ 1 := by
-  apply (pow_le_one_iff_of_nonneg (by positivity) hL.ne').1
-  calc
-    _ = 2 ^ (L * (r + b)) * (p / 2 ^ b) ^ L := by
-      rw [Nat.mul_comm, pow_mul, ← mul_pow, pow_add, mul_assoc,
-        mul_div_cancel₀ _ (by positivity)]
-    _ ≤ 2 ^ k * (p / 2 ^ b) ^ L := mul_le_mul_of_nonneg_right
-      (pow_le_pow_right₀ (by norm_num) hk) (by positivity)
-    _ ≤ _ := h
-
-/-- **Pulse-depth dichotomy for a sparse stabilizer Hamiltonian.** If the
-distance exceeds the forward cone, the mean number of violations is at
-least `k log(2) / (16 B³)`. For `32 B⁴ (r+b) ≤ k`, the probability of
-observing at most `b` violations is at most `2^(-r)`. Here `B = max 1 (4^h w δ)`.
-Both bounds hold for the original checks, with any target signs. -/
-theorem Preparation.distance_or_energy (p : Preparation h U) (hG : S.IsGeneratedBy G)
+/-- **Pulse-depth dichotomy for a sparse stabilizer Hamiltonian.**
+The center need not be a possible syndrome. At zero radius the
+probability estimate bounds an individual syndrome. -/
+theorem Preparation.distance_or_energy (prep : Preparation h U) (hG : S.IsGeneratedBy G)
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
     (hd : S.DistGE d) (x : ι → F2) (z : κ → F2) :
     let B := max 1 (4 ^ h * w * δ)
+    let p := Nat.clog 2 (6 * B)
+    let φ := QCode.prepared U x
     d ≤ 2 ^ h ∨
-      (S.numLogical * Real.log 2 ≤ 16 * (B : ℝ) ^ 3 * checkEnergy G (QCode.prepared U x) z) ∧
-      ∀ r b : ℕ, 32 * B ^ 4 * (r + b) ≤ S.numLogical →
-        2 ^ r * syndromeBallMass G (QCode.prepared U x) z b ≤ 1 := by
-  intro B
+      (S.numLogical * Real.log 2 ≤ 6 * (p : ℝ) * (2 ^ h * w : ℕ) * checkEnergy G φ z) ∧
+      ∀ r b : ℕ, 3 * p * (B * r + 3 * (2 ^ h * w) * b) ≤ S.numLogical →
+        2 ^ r * syndromeBallMass G φ z b ≤ 1 := by
+  intro B p φ
   apply or_iff_not_imp_left.2
   intro hlt
-  have hd' := hd.anti (show 2 ^ h + 1 ≤ d by omega)
-  let D := 1 + 2 ^ h * δ * (2 ^ h * w - 1)
-  let M := 1 + 2 ^ h * w * (2 ^ h * δ - 1)
-  have hD : D ≤ B := pulse_neighborhood_le h w δ
-  have hM : M ≤ B := by
-    have he := pulse_neighborhood_le h δ w
-    rwa [mul_right_comm (4 ^ h)] at he
-  constructor
-  · refine (hG.log_two_mul_numLogical_le_checkEnergy hw hδ p.spread hd' x z).trans ?_
-    apply mul_le_mul_of_nonneg_right _ (checkEnergy_nonneg _ _ _)
-    change 16 * (M : ℝ) * (D : ℝ) ^ 2 ≤ _
-    rw [show (B : ℝ) ^ 3 = B * (B : ℝ) ^ 2 by ring, ← mul_assoc]
-    gcongr
-  · intro r b hk
-    apply mul_le_of_power (L := 32 * M ^ 2 * D ^ 2)
-      (sum_nonneg fun _ _ => syndromeMass_nonneg _ _ _) (by unfold M D; positivity)
-      _ (hG.mul_syndromeBallMass_div_pow_le hw hδ p.spread hd' x z b)
-    refine le_trans ?_ hk
-    rw [show B ^ 4 = B ^ 2 * B ^ 2 by ring, ← mul_assoc]
-    gcongr
+  have hD := pulse_neighborhood_le h w δ
+  have hp : 6 * B ≤ 2 ^ p := Nat.le_pow_clog (by norm_num) _
+  obtain ⟨he, ht⟩ := hG.energy_converse hw hδ prep.spread
+    (hd.anti (show 2 ^ h + 1 ≤ d by omega)) ((Nat.mul_le_mul_left _ hD).trans hp) x z
+  exact ⟨he, fun r b hk => ht r b (le_trans (by gcongr) hk)⟩
+
+variable {η : Type*} [Fintype η] [DecidableEq η]
+    {W : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ}
 
 /-- **Pulse-depth, energy and postselection with arbitrary discarded qubits.**
 An `h`-pulse preparation uses arbitrary local unitaries and can change
-configuration freely. Unless the forward cone reaches distance `d`,
-the following three conclusions hold on the data alone. They bound the
-probability of any prescribed syndrome, the expected number of violations,
-and the probability of observing few violations. -/
-theorem Preparation.distance_or_data_energy {η : Type*} [Fintype η] [DecidableEq η]
-    {W : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ} (prep : Preparation h W)
+configuration freely. Every check acts on data alone. -/
+theorem Preparation.distance_or_data_energy (prep : Preparation h W)
     (hG : S.IsGeneratedBy G) (hw : ∀ j, (G j).weight ≤ w)
     (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) (hd : S.DistGE d)
     (x : ι ⊕ η → F2) (z : κ → F2) :
     let B := max 1 (4 ^ h * w * δ)
-    let p := Nat.clog 2 (8 * B)
+    let p := Nat.clog 2 (6 * B)
     let C := fun j => (GenPauli.inl (G j) : Pauli (ι ⊕ η))
     let φ := QCode.prepared W x
     d ≤ 2 ^ h ∨
-      (∀ r : ℕ, 3 * B * p * r ≤ S.numLogical → 2 ^ r * syndromeMass C φ z ≤ 1) ∧
-      ((S.numLogical : ℝ) ≤ 6 * B * (p : ℝ) ^ 2 * checkEnergy C φ z) ∧
-      ∀ r b : ℕ, 9 * B * p ^ 2 * (B * r + b) ≤ S.numLogical →
+      (S.numLogical * Real.log 2 ≤ 6 * (p : ℝ) * (2 ^ h * w : ℕ) * checkEnergy C φ z) ∧
+      ∀ r b : ℕ, 3 * p * (B * r + 3 * (2 ^ h * w) * b) ≤ S.numLogical →
         2 ^ r * syndromeBallMass C φ z b ≤ 1 := by
   intro B p C φ
   apply or_iff_not_imp_left.2
   intro hlt
-  have hd' := hd.anti (show 2 ^ h + 1 ≤ d by omega)
-  let D := 1 + 2 ^ h * δ * (2 ^ h * w - 1)
-  let M := 1 + 2 ^ h * w * (2 ^ h * δ - 1)
-  have hD : D ≤ B := pulse_neighborhood_le h w δ
-  have hM : M ≤ B := by
-    have he := pulse_neighborhood_le h δ w
-    rwa [mul_right_comm (4 ^ h)] at he
-  have hp : 8 * B ≤ 2 ^ p := Nat.le_pow_clog (by norm_num) _
-  have hp' : 0 < p := Nat.pos_of_ne_zero fun hz => by
-    rw [hz, pow_zero] at hp
-    unfold B at hp
-    omega
-  have hf : 6 * D ≤ 2 ^ p := by omega
-  have hb : 8 * M ≤ 2 ^ p := by omega
-  obtain ⟨hme, ht⟩ := hG.data_energy_converse hw hδ prep.spread hd' hf hb x z
-  refine ⟨?_, hme.trans ?_, ?_⟩
-  · intro r hr
-    have he := hG.mul_data_syndromeMass_pow_le hw hδ prep.spread hd' hf x z
-    apply mul_le_of_power (L := 3 * D * p) (k := S.numLogical) (b := 0)
-      (syndromeMass_nonneg _ _ _) (by unfold D; positivity)
-    · rw [Nat.add_zero]
-      exact le_trans (by gcongr) hr
-    · simpa only [pow_zero, div_one] using he
-  · apply mul_le_mul_of_nonneg_right _ (checkEnergy_nonneg _ _ _)
-    change 6 * (D : ℝ) * p * p ≤ _
-    rw [sq, ← mul_assoc (6 * (B : ℝ))]
-    gcongr
-  · intro r b hr
-    apply ht r b
-    change 9 * D * p * p * (M * r + b) ≤ _
-    refine le_trans ?_ hr
-    rw [sq, ← mul_assoc (9 * B)]
-    gcongr
+  have hD := pulse_neighborhood_le h w δ
+  have hp : 6 * B ≤ 2 ^ p := Nat.le_pow_clog (by norm_num) _
+  obtain ⟨he, ht⟩ := hG.data_energy_converse hw hδ prep.spread
+    (hd.anti (show 2 ^ h + 1 ≤ d by omega)) ((Nat.mul_le_mul_left _ hD).trans hp) x z
+  exact ⟨he, fun r b hk => ht r b (le_trans (by gcongr) hk)⟩
+
+omit [DecidableEq κ] in
+/-- **Distance-only exponential bound for any individual syndrome.**
+This applies in particular to constant-dimensional codes with growing
+distance, for which the logical-dimension bound alone gives a constant. -/
+theorem Preparation.exp_mul_data_syndromeMass_le (prep : Preparation h W)
+    (hG : S.IsGeneratedBy G) (hw : ∀ j, (G j).weight ≤ w)
+    (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) (hd : S.DistGE (d + 1))
+    (hk : 0 < S.numLogical) (x : ι ⊕ η → F2) (z : κ → F2) :
+    let B := max 1 (4 ^ h * w * δ)
+    Real.exp (((d / 2 ^ h : ℕ) : ℝ) / (80 * B)) *
+      syndromeMass (fun j => GenPauli.inl (G j)) (QCode.prepared W x) z ≤ 1 := by
+  intro B
+  have he := hG.exp_mul_data_syndromeMass_le hw hδ prep.spread
+    (hd.anti (Nat.succ_le_succ (Nat.mul_div_le d (2 ^ h)))) hk x z
+  refine le_trans ?_ he
+  have hD : 1 + 2 ^ h * δ * (2 ^ h * w - 1) ≤ B := pulse_neighborhood_le h w δ
+  gcongr
+  exact syndromeMass_nonneg _ _ _
+
+/-- **Distance-only mean and tail.** A single logical qubit suffices.
+There are no conditions on the signs, the number of checks, the amount
+of workspace or the rate. At fixed depth and sparsity the forced energy
+is linear in the distance. -/
+theorem Preparation.data_distance_energy (prep : Preparation h W)
+    (hG : S.IsGeneratedBy G) (hw : ∀ j, (G j).weight ≤ w)
+    (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) (hd : S.DistGE (d + 1))
+    (hk : 0 < S.numLogical) (x : ι ⊕ η → F2) (z : κ → F2) :
+    let B := max 1 (4 ^ h * w * δ)
+    let q := Nat.clog 2 (8 * B)
+    let C := fun j => (GenPauli.inl (G j) : Pauli (ι ⊕ η))
+    let φ := QCode.prepared W x
+    ((d / 2 ^ h : ℕ) : ℝ) ≤ 112 * (B : ℝ) * q * checkEnergy C φ z ∧
+      ∀ r b : ℕ, 168 * B * q * (B * r + b) ≤ d / 2 ^ h →
+        2 ^ r * syndromeBallMass C φ z b ≤ 1 := by
+  intro B q C φ
+  have hD : 1 + 2 ^ h * δ * (2 ^ h * w - 1) ≤ B := pulse_neighborhood_le h w δ
+  have hM : 1 + 2 ^ h * w * (2 ^ h * δ - 1) ≤ B := by
+    unfold B
+    rw [mul_right_comm (4 ^ h)]
+    exact pulse_neighborhood_le h δ w
+  have hq : 8 * B ≤ 2 ^ q := Nat.le_pow_clog (by norm_num) _
+  obtain ⟨he, ht⟩ := hG.data_distance_energy hw hδ prep.spread
+    (hd.anti (Nat.succ_le_succ (Nat.mul_div_le d (2 ^ h)))) hk
+    ((Nat.mul_le_mul_left _ hM).trans hq) x z
+  refine ⟨he.trans ?_, fun r b hr => ht r b (le_trans (by gcongr) hr)⟩
+  have h₀ := checkEnergy_nonneg C φ z
+  gcongr
 
 end AtomArray

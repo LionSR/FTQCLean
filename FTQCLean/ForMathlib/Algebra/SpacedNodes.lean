@@ -54,7 +54,7 @@ private theorem one_sub_sum {α : Type*} (s : Finset α) (f : α → ℝ)
     refine le_trans ?_ (mul_le_mul_of_nonneg_left (ih hs) (sub_nonneg.mpr h₀.2))
     nlinarith [mul_nonneg h₀.1 (sum_nonneg (fun j hj => (hs j hj).1))]
 
-private theorem sum_inv_sq (n : ℕ) :
+theorem sum_inv_sq (n : ℕ) :
     ∑ j ∈ Ico 1 (n + 1), 1 / (j : ℝ) ^ 2 ≤ 2 := by
   let f (j : ℕ) := -2 / (j : ℝ)
   have hh (j : ℕ) (hj : j ∈ Ico 1 (n + 1)) :
@@ -70,7 +70,7 @@ private theorem sum_inv_sq (n : ℕ) :
   have h : f (n + 1) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by norm_num) (by positivity)
   simpa [f] using h
 
-private theorem sum_offsets (i : Fin n) :
+theorem sum_offsets (i : Fin n) :
     ∑ j ∈ univ.erase i, 1 / ((j.val : ℝ) - i.val) ^ 2 ≤ 4 := by
   rw [← sum_filter_add_sum_filter_not _ (fun j => i < j)]
   refine (add_le_add (le_trans ?_ (sum_inv_sq n)) (le_trans ?_ (sum_inv_sq n))).trans

@@ -1043,7 +1043,10 @@ import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
+import FTQCLean.ForMathlib.Coding.TransitionFilter
+import FTQCLean.ForMathlib.Coding.BinomialFilter
 import FTQCLean.ForMathlib.Coding.ExtremalWeights
+import FTQCLean.ForMathlib.Coding.ClippedMoment
 import FTQCLean.ForMathlib.Coding.DiscreteFilter
 import FTQCLean.ForMathlib.Coding.QuadraticFilter
 import FTQCLean.ForMathlib.Coding.ExponentialFilter
@@ -1255,7 +1258,13 @@ import FTQCLean.Quantum.Code.OverlapDimension
 import FTQCLean.Quantum.Code.MatchingCode
 import FTQCLean.Quantum.Code.DickeInterpolation
 import FTQCLean.Quantum.Code.WeightOverlap
+import FTQCLean.Quantum.Code.ShellTransition
+import FTQCLean.Quantum.Code.VacuumConverse
 import FTQCLean.Quantum.Code.ChebyshevCode
+import FTQCLean.Quantum.Code.PairedWeights
+import FTQCLean.Quantum.Code.PairedMixing
+import FTQCLean.Quantum.Code.PairedCode
+import FTQCLean.Quantum.Code.PairedGrid
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
@@ -1263,6 +1272,7 @@ import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
+import FTQCLean.Quantum.Code.ShellTest
 import FTQCLean.Quantum.Code.DistanceConverse
 import FTQCLean.Quantum.Code.ConditionalOverlap
 import FTQCLean.Quantum.Code.SectorCollision
@@ -1271,6 +1281,7 @@ import FTQCLean.Quantum.Code.Workspace
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.CommonSupport
 import FTQCLean.Quantum.Register.Dicke
+import FTQCLean.Quantum.Register.DickeTransition
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Quantum.Register.Workspace
 import FTQCLean.Semantics.CircuitBridge
@@ -1401,6 +1412,7 @@ import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
+import FTQCLean.Stabilizer.Hilbert.SyndromeCollision
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding
@@ -1574,7 +1586,10 @@ import FTQCLean.FT.Assumptions.DephasingStorageQudit
 import FTQCLean.FT.Assumptions.UnitalQubitClassification
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.ForMathlib.Algebra.EndpointInterpolation
+import FTQCLean.ForMathlib.Algebra.NodalDerivative
+import FTQCLean.ForMathlib.Algebra.MomentCorrection
 import FTQCLean.ForMathlib.Algebra.SpacedNodes
+import FTQCLean.ForMathlib.Algebra.QuadraticNodes
 import FTQCLean.ForMathlib.Algebra.GridExtrapolation
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian

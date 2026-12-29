@@ -8,17 +8,14 @@ import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
 
 /-!
-# Energy and a length-free tail for unitary preparation of sparse stabilizer codes
+# Energy and local dependence of stabilizer measurements
 
-Use the conflict graph in both directions. The input tests on a codeword
-bound every syndrome atom. Conversely, on the prepared state, a check is
-independent of the checks that have no conflicting input test in common.
-Combining the two estimates gives a lower bound proportional to the number
-of logical qubits on the expected number of violations, and an exponential
-bound for observing too few violations.
-
-The checks can be redundant, and the target can be any syndrome. The
-result needs no lower bound on the rate and no Clifford hypothesis.
+The energy counts failed generators relative to arbitrary signs. It
+equals the sum of the individual failure probabilities even for
+redundant checks. Conversely to testing the prepared input on a
+codeword, test the code checks on the prepared input. Checks that
+cannot disturb any common input observation have a useful independence
+property on the prepared state.
 -/
 
 open Finset Matrix
@@ -124,44 +121,5 @@ theorem IsGeneratedBy.syndrome_localAvoidance (hG : S.IsGeneratedBy G)
   unfold QCode.prepared
   rw [agreementMass_syndromeMass hG.isHermitian hG.commute z P hp]
   exact h.localAvoidance x P (fun j => (G j).support) hs hw hδ
-
-/-- **Extensive energy at fixed spread and positive rate.** More generally,
-the number of logical qubits controls the energy without a rate hypothesis.
-The two neighborhood bounds are for input tests and output checks. -/
-theorem IsGeneratedBy.log_two_mul_numLogical_le_checkEnergy (hG : S.IsGeneratedBy G)
-    (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
-    (h : QCode.Spread U s t) (hd : S.DistGE (s + 1)) (x : ι → F2) (z : κ → F2) :
-    let D := 1 + s * δ * (t * w - 1)
-    let M := 1 + t * w * (s * δ - 1)
-    S.numLogical * Real.log 2 ≤ 16 * (M : ℝ) * D ^ 2 * checkEnergy G (QCode.prepared U x) z := by
-  obtain ⟨N, _, hn, p, hp⟩ := hG.syndrome_localAvoidance hw hδ h x z
-  have h0 := sum_syndromeMass hG.isHermitian hG.commute (QCode.prepared U x)
-  rw [QCode.norm_prepared h.unitary, one_pow] at h0
-  have he := hp.log_two_mul_le_mean le_rfl (syndromeMass_nonneg _ _) h0
-    (by omega) hn (hG.mul_syndromeMass_pow_le hw hδ h hd x)
-  apply he.trans
-  unfold checkEnergy
-  push_cast
-  exact le_of_eq (by ring)
-
-/-- **Length-free low-energy tail.** The tolerated radius costs one bit
-per violation in the exponent, independent of the stabilizer rank or the
-total number of checks. This can be stronger than the ball-volume bound
-for families of vanishing rate. -/
-theorem IsGeneratedBy.mul_syndromeBallMass_div_pow_le (hG : S.IsGeneratedBy G)
-    (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
-    (h : QCode.Spread U s t) (hd : S.DistGE (s + 1)) (x : ι → F2) (z : κ → F2) (b : ℕ) :
-    let D := 1 + s * δ * (t * w - 1)
-    let M := 1 + t * w * (s * δ - 1)
-    2 ^ S.numLogical * (syndromeBallMass G (QCode.prepared U x) z b / 2 ^ b) ^
-      (32 * M ^ 2 * D ^ 2) ≤ 1 := by
-  obtain ⟨N, hi, hn, p, hp⟩ := hG.syndrome_localAvoidance hw hδ h x z
-  have h0 := sum_syndromeMass hG.isHermitian hG.commute (QCode.prepared U x)
-  rw [QCode.norm_prepared h.unitary, one_pow] at h0
-  have he := hp.hammingBall_le le_rfl (syndromeMass_nonneg _ _) h0
-    (by omega) hn hi (hG.mul_syndromeMass_pow_le hw hδ h hd x) b
-  have hw' (M D : ℕ) : M * (8 * M) * (4 * D * D) = 32 * M ^ 2 * D ^ 2 := by ring
-  rw [hw'] at he
-  exact he
 
 end StabCode

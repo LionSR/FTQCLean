@@ -48,6 +48,10 @@ theorem dataOp_apply (M : Matrix (ι → X) (ι → X) ℂ) (x y : ι ⊕ η →
       M (fun i => x (.inl i)) (fun i => y (.inl i)) else 0 := by
   simp [dataOp, sumKron_apply, Matrix.one_apply]
 
+@[simp] theorem dataOp_zero : dataOp η (0 : Matrix (ι → X) (ι → X) ℂ) = 0 := by
+  ext x y
+  simp [dataOp_apply]
+
 theorem dataOp_elim (M : Matrix (ι → X) (ι → X) ℂ) (x y : ι → X) (u v : η → X) :
     dataOp η M (Sum.elim x u) (Sum.elim y v) = if u = v then M x y else 0 := by
   rw [dataOp_apply]

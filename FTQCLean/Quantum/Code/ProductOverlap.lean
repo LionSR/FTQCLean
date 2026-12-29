@@ -63,7 +63,8 @@ theorem basisOverlap_eq_norm_sq (Q : QCode n) (x : n) :
 private theorem orthogonal_row (u v : n → ℂ) (x : n)
     (ho : ∑ j, v j * star (u j) = 0) :
     Complex.normSq (u x) * Complex.normSq (v x) ≤
-      (∑ j ∈ univ.erase x, Complex.normSq (u j)) * ∑ j, Complex.normSq (v j) := by
+      (∑ j ∈ univ.erase x, Complex.normSq (u j)) *
+        ∑ j ∈ univ.erase x, Complex.normSq (v j) := by
   let S := univ.erase x
   have hsum := sum_erase_add univ (fun j => v j * star (u j)) (mem_univ x)
   rw [ho, add_eq_zero_iff_eq_neg] at hsum
@@ -72,9 +73,36 @@ private theorem orthogonal_row (u v : n → ℂ) (x : n)
     simpa only [S, hsum, norm_neg, norm_mul, norm_star, mul_comm] using hh
   simp only [Complex.normSq_eq_norm_sq, ← mul_pow]
   refine (pow_le_pow_left₀ (by positivity) hle 2).trans ?_
-  refine (sum_mul_sq_le_sq_mul_sq S (fun j => ‖u j‖) (fun j => ‖v j‖)).trans ?_
-  exact mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg (subset_univ _)
-    fun _ _ _ => sq_nonneg _) (sum_nonneg fun _ _ => sq_nonneg _)
+  exact sum_mul_sq_le_sq_mul_sq S (fun j => ‖u j‖) (fun j => ‖v j‖)
+
+/-- A basis probability is between zero and one. -/
+theorem basisOverlap_mem (Q : QCode n) (x : n) : Q.basisOverlap x ∈ Set.Icc (0 : ℝ) 1 := by
+  have h : Complex.normSq (Q.projMatrix x x) ≤ ∑ y, Complex.normSq (Q.projMatrix y x) :=
+    single_le_sum (f := fun y => Complex.normSq (Q.projMatrix y x))
+      (fun y _ => Complex.normSq_nonneg _) (mem_univ x)
+  rw [projMatrix_apply_self, Complex.normSq_ofReal, ← basisOverlap_eq_sum] at h
+  constructor <;> nlinarith
+
+/-- If the projection of a vector has zero amplitude at a word, the
+vector's amplitude there is controlled by the rejection of that word. -/
+theorem normSq_le_rejection_mul {Q : QCode n} {x : n} {w : n → ℂ}
+    (h : (Q.projMatrix *ᵥ w) x = 0) :
+    Complex.normSq (w x) ≤ (1 - Q.basisOverlap x) * ∑ y, Complex.normSq (w y) := by
+  have hs := sum_erase_add univ (fun i => Complex.normSq (w i)) (mem_univ x)
+  rcases (Q.basisOverlap_mem x).1.eq_or_lt with hp | hp
+  · rw [← hp, sub_zero, one_mul]
+    exact single_le_sum (f := fun i => Complex.normSq (w i))
+      (fun i _ => Complex.normSq_nonneg _) (mem_univ x)
+  have ho : ∑ j, w j * star (Q.projMatrix j x) = 0 := by
+    simp_rw [← conjTranspose_apply, Q.conjTranspose_projMatrix, mul_comm (w _)]
+    exact h
+  have ht := orthogonal_row (fun j => Q.projMatrix j x) w x ho
+  have hu := sum_erase_add univ (fun j => Complex.normSq (Q.projMatrix j x)) (mem_univ x)
+  rw [← basisOverlap_eq_sum, projMatrix_apply_self, Complex.normSq_ofReal] at hu
+  rw [projMatrix_apply_self, Complex.normSq_ofReal, eq_sub_of_add_eq hu,
+    eq_sub_of_add_eq hs] at ht
+  apply (mul_le_mul_iff_right₀ hp).mp
+  linarith
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
@@ -117,7 +145,9 @@ private theorem column_bound (u v : m → n → ℂ) (x : m) (y : n) (P : ℝ)
     rw [Finset.mul_sum]
     refine sum_le_sum fun i _ => ?_
     rw [← hu]
-    exact orthogonal_row (u x) (v i) y (ho i)
+    refine (orthogonal_row (u x) (v i) y (ho i)).trans ?_
+    exact mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg (subset_univ _)
+      fun _ _ _ => Complex.normSq_nonneg _) hc
   refine ⟨hb, ?_⟩
   change P * _ ≤ (1 - P) * (B x - P * T)
   apply (mul_le_mul_iff_right₀ hp).1
