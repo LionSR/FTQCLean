@@ -27,12 +27,12 @@ variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ] [Fintype I]
 
 /-- Ordinary expected cost under the Born probabilities, including
 every failed or aborted history. No choice of data output is required. -/
-noncomputable def expected (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+noncomputable def expected (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (X : Matrix (A → F2) I ℂ) (g : List (Op A) → ℝ) : ℝ :=
   mass κ (fun _ => Function.Embedding.refl A) (fun σ y => g σ * ‖y.amplitude‖ ^ 2) p [] X /
     ‖X‖ ^ 2
 
-private theorem mass_full [DecidableEq δ] (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+private theorem mass_full [DecidableEq δ] (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (f : Ω → δ ↪ A) (X : Matrix (A → F2) I ℂ) (g : List (Op A) → ℝ) (s : List (Op A)) :
     mass κ (fun _ => Function.Embedding.refl A) (fun σ y => g σ * ‖y.amplitude‖ ^ 2) p s X =
       mass κ f (fun σ y => g σ * ‖y.amplitude‖ ^ 2) p s X := by
@@ -45,12 +45,12 @@ private theorem mass_full [DecidableEq δ] (p : Protocol params Ω r u H c) (κ 
     simp only [mass]
     exact sum_congr rfl fun i _ => sum_congr rfl fun _ _ => ih i _ _
 
-theorem expected_eq [DecidableEq δ] (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem expected_eq [DecidableEq δ] (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (f : Ω → δ ↪ A) (X : Matrix (A → F2) I ℂ) (g : List (Op A) → ℝ) :
     p.expected κ X g = p.givenPass κ f (fun y => ‖y.amplitude‖ ^ 2) X g := by
   rw [expected, givenPass, p.mass_full κ f, p.total]
 
-theorem expected_mul (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem expected_mul (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (X : Matrix (A → F2) I ℂ) (a : ℝ) (g : List (Op A) → ℝ) :
     p.expected κ X (fun σ => a * g σ) = a * p.expected κ X g := by
   let f := fun _ : Ω => Function.Embedding.refl A
@@ -58,7 +58,7 @@ theorem expected_mul (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 
 /-- Compare test-conditioned cost to unconditional cost. There is
 no lower bound on the passing probability, even implicitly. -/
-theorem cost_le [DecidableEq δ] (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem cost_le [DecidableEq δ] (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (X : Matrix (A → F2) I ℂ) (hT : ∀ y, 0 ≤ T y ∧ T y ≤ ‖y.amplitude‖ ^ 2)
     (hg : ∀ σ, 0 ≤ g σ) :
     0 ≤ p.givenPass κ f T X g ∧

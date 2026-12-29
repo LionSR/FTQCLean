@@ -20,8 +20,8 @@ open scoped Matrix.Norms.Frobenius
 namespace AtomArray.Transport.PhaseNoise.InstrumentTree
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {r β d u v e L : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {r β d u v e L : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
   {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ} {T : Result f I → ℝ}
   {C : StabCode δ} {η Z x T₂ : ℝ}
 
@@ -74,14 +74,14 @@ theorem Branch.cost_le {cost : Op A → ℕ} {σ : List (Op A)} {R : List (Maske
   exact hlate
 
 /-- Input-normalized mass passing `T` by cost `L`. -/
-noncomputable def byCost (cost : Op A → ℕ) (κ : SiteLaw A) (params : Params) (f : Ω → δ ↪ A)
+noncomputable def byCost (cost : Op A → ℕ) (κ : JointLaw A) (params : Params) (f : Ω → δ ↪ A)
     (T : Result f I → ℝ) (L : ℕ) (p : InstrumentTree A Ω) (c : Conf A)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
   integrate κ params (fun z : List (Op A) × Ω => f z.2) (early cost L T) (record p []) c X /
     ‖X‖ ^ 2
 
 /-- Input-normalized mass passing `T` by pulse `L`. -/
-noncomputable def byPulse (κ : SiteLaw A) (params : Params) (f : Ω → δ ↪ A)
+noncomputable def byPulse (κ : JointLaw A) (params : Params) (f : Ω → δ ↪ A)
     (T : Result f I → ℝ) (L : ℕ) (p : InstrumentTree A Ω) (c : Conf A)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
   byCost pulsing κ params f T L p c X

@@ -8,7 +8,7 @@ import FTQCLean.Machine.Transport.HistoryLaw
 /-!
 # A causal experiment with private outcomes
 
-An operation is chosen before its independent flags are drawn. Between
+An operation is chosen before its flags are drawn. Between
 operations one may sample any finite distribution, conditional on the
 whole past, including the latest flags. This covers classical randomness
 and the conditional Born probabilities of arbitrary private instruments.
@@ -26,7 +26,7 @@ open Finset AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A] {params : Params}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
+  {κ : JointLaw A}
 
 /-- An admissibility test on a complete flagged history and its result. -/
 abbrev LeafRule (A Ω : Type) [Fintype A] [DecidableEq A] :=
@@ -35,7 +35,7 @@ abbrev LeafRule (A Ω : Type) [Fintype A] [DecidableEq A] :=
 /-- Finite adaptive experiments with leaf score `V`, admissibility
 relation `P` and total expected score `v`. The masks may be public.
 The probability law in `sample` is completely unrestricted. -/
-inductive Trial (K : κ.Split ν params) (u : ℕ) (H : ℕ → ℕ) (V : Ω → ℝ) :
+inductive Trial (K : κ.Records params) (u : ℕ) (H : ℕ → ℕ) (V : Ω → ℝ) :
     Conf A → LeafRule A Ω → ℝ → Prop where
   | stop {c : Conf A} {P : LeafRule A Ω} (ω : Ω) (hp : P ω [] []) :
       Trial K u H V c P (V ω)
@@ -54,7 +54,7 @@ namespace Trial
 
 open Feedback
 
-variable {K : κ.Split ν params} {u : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
+variable {K : κ.Records params} {u : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω} {v : ℝ}
 
 private theorem select_outcome {I : Type} [Fintype I] {p : I → ℝ}

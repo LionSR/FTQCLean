@@ -9,7 +9,7 @@ import FTQCLean.Machine.Transport.Trajectory
 /-!
 # Adaptive instruments on physical atoms
 
-Choose a legal operation, draw its independent movement flags, and
+Choose a legal operation, draw its movement flags, and
 apply any complete quantum instrument obeying that contact and break
 pattern. Both the flags and the full Kraus index may control every
 subsequent action. The tree ends by choosing the data carriers and
@@ -32,8 +32,8 @@ inductive InstrumentTree (A Ω : Type) : Type 1 where
 namespace InstrumentTree
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {r u : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {r u : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
   {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ}
 
 /-- The quantum part is specified by matrices. The matching, movement
@@ -59,7 +59,7 @@ structure Result (f : Ω → δ ↪ A) (I : Type) where
 
 /-- Sum an unnormalized test over all leaves. Setting the test to
 squared Frobenius norm gives the total Born mass. -/
-noncomputable def integrate (κ : SiteLaw A) (params : Params) (f : Ω → δ ↪ A)
+noncomputable def integrate (κ : JointLaw A) (params : Params) (f : Ω → δ ↪ A)
     (T : Result f I → ℝ) :
     InstrumentTree A Ω → Conf A → Matrix (A → F2) I ℂ → ℝ
   | .stop ω, _, X =>
@@ -69,7 +69,7 @@ noncomputable def integrate (κ : SiteLaw A) (params : Params) (f : Ω → δ �
       integrate κ params f T (next j i) ((Machine params A).next c o) ((M j).op i * X)
 
 /-- Complete execution paths with the actual terminal output. -/
-inductive Branch (K : κ.Split ν params) (f : Ω → δ ↪ A) :
+inductive Branch (K : κ.Records params) (f : Ω → δ ↪ A) :
     InstrumentTree A Ω → Conf A → Matrix (A → F2) I ℂ → Result f I →
       List (Op A) → List (MaskedLayer A) → Prop where
   | stop (c : Conf A) (X : Matrix (A → F2) I ℂ) (ω : Ω) (a : Outside (f ω)) :
@@ -102,7 +102,7 @@ variable [Fintype I]
 
 /-- **Normalization of the entire adaptive instrument**, including
 unbounded classical control and location-dependent final discard. -/
-theorem Valid.total (hv : Valid params r u H c p) (κ : SiteLaw A) (f : Ω → δ ↪ A)
+theorem Valid.total (hv : Valid params r u H c p) (κ : JointLaw A) (f : Ω → δ ↪ A)
     (X : Matrix (A → F2) I ℂ) :
     integrate κ params f (fun y => ‖y.amplitude‖ ^ 2) p c X = ‖X‖ ^ 2 := by
   induction hv generalizing X with
@@ -110,7 +110,7 @@ theorem Valid.total (hv : Valid params r u H c p) (κ : SiteLaw A) (f : Ω → �
   | @act c o M next _ _ ht _ _ ih =>
     rw [integrate]
     simp only [ih, fun j => (ht j).sum_frobenius_sq_mul X]
-    rw [← Finset.sum_mul, SiteLaw.masks, KrausFamily.sum_phaseLaw, one_mul]
+    rw [← Finset.sum_mul, κ.masks_total, one_mul]
 
 end InstrumentTree
 

@@ -1378,6 +1378,12 @@ import FTQCLean.Machine.Transport.SparseReadout
 import FTQCLean.Machine.Transport.InstrumentRecovery
 import FTQCLean.Machine.Transport.Pinching
 import FTQCLean.Machine.Transport.PinchLaw
+import FTQCLean.Machine.Transport.JointSurvival
+import FTQCLean.Machine.Transport.JointLaw
+import FTQCLean.Machine.Transport.MaskChannel
+import FTQCLean.Machine.Transport.UniformSurvivors
+import FTQCLean.Machine.Transport.FixedCount
+import FTQCLean.Machine.Transport.MarginalFlags
 import FTQCLean.Machine.Transport.Perform
 import FTQCLean.Machine.Transport.Protocol
 import FTQCLean.Machine.Transport.ProtocolLaw

@@ -9,7 +9,7 @@ import FTQCLean.Quantum.Channel.BornTest
 /-!
 # Protocols driven only by observed outcomes
 
-After each chosen operation, independent dephasing acts on the atoms.
+After each chosen operation, the specified dephasing channel acts on the atoms.
 The next operation may depend on the outcome of the chosen instrument
 but has no access to the dephasing environment. A legal protocol has
 a realization as a valid instrument with extra outcomes ignored.
@@ -49,14 +49,14 @@ noncomputable def emit (hv : (Machine params A).valid c o = true) (hm : MoveLimi
     Protocol params Ω 1 u H c :=
   .act o _ hv hm (.emit hv) next
 
-/-- Independent dephasing with the given off-diagonal visibilities. -/
-noncomputable def dephase (κ : SiteLaw A) (c : Conf A) (o : Op A) :=
-  KrausFamily.pi fun i => dephasingChannel ((1 - κ.keep c o i) / 2)
+/-- Dephasing with the given joint visibility law. -/
+noncomputable def dephase (κ : JointLaw A) (c : Conf A) (o : Op A) :=
+  κ.channel c o
 
 /-- Sum the unnormalized test on the standard dephasing channel.
 The environmental index `b` affects the quantum state but is absent
 from the control flow. The test can also see the command log. -/
-noncomputable def mass (κ : SiteLaw A) (f : Ω → δ ↪ A)
+noncomputable def mass (κ : JointLaw A) (f : Ω → δ ↪ A)
     (T : List (Op A) → Result f I → ℝ) :
     {c : Conf A} → Protocol params Ω r u H c → List (Op A) → Mat → ℝ
   | _, .stop ω, s, X =>
@@ -81,7 +81,7 @@ theorem valid (p : Protocol params Ω r u H c) :
 
 variable [Fintype I] [DecidableEq δ]
 
-theorem born (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem born (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (ht : ∀ s ω a, BornTest (fun Y => T s ⟨ω, a, Y⟩)) (s : List (Op A)) :
     BornTest (mass κ f T p s) := by
   change BornTest (fun X => mass κ f T p s X)

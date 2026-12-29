@@ -19,14 +19,13 @@ open Finset Real
 namespace AtomArray.Transport.PhaseNoise
 
 variable {A : Type} [Fintype A] [DecidableEq A] {params : Params}
-  {c : Conf A} {o : Op A} {κ : SiteLaw A} {T₂ : ℝ} {α β : Point → ℝ}
+  {c : Conf A} {o : Op A} {κ : JointLaw A} {T₂ : ℝ} {α β : Point → ℝ}
   {u : ℕ} {H : ℕ → ℕ} {g : Link → ℝ} {w : A → Point → ℝ} {b : A → ℝ}
 
 private theorem Pending.site (h : Pending u H T₂ c w b)
     (hk : κ.OnMovers T₂) (hb : ∀ p, 0 ≤ β p) (params : Params) (o : Op A) (i : A) :
     let a := κ.keep c o i
-    let v := a * (1 + advanceBudget params T₂ β c o b i 0) +
-      (1 - a) * (1 + advanceBudget params T₂ β c o b i 1)
+    let v := 1 + a * advanceBudget params T₂ β c o b i 0
     0 ≤ v ∧ (if i ∈ coupled o then w i (c.pos i) else 1) * v ≤
       (if i ∈ coupled o then 1 + β (c.pos i) else 1) * (1 + b i) := by
   intro a v
@@ -35,7 +34,7 @@ private theorem Pending.site (h : Pending u H T₂ c w b)
   have hi := h.budget i
   have hβ := hb (c.pos i)
   by_cases hc : i ∈ coupled o
-  · have he : v = 1 + a * β (c.pos i) := by simp [v, advanceBudget, hc]; ring
+  · have he : v = 1 + a * β (c.pos i) := by simp [v, advanceBudget, hc]
     rw [he, ite_eq_left hc, ite_eq_left hc, mul_comm (w _ _)]
     exact ⟨by positivity, mul_le_mul (by nlinarith) (h.close i)
       (h.nonneg i _) (by positivity)⟩
@@ -52,11 +51,23 @@ theorem Pending.average (h : Pending u H T₂ c w b) (hk : κ.OnMovers T₂) (hb
     (∏ i ∈ coupled o, w i (c.pos i)) *
       (∑ j, κ.masks c o j * ∏ i, (1 + advanceBudget params T₂ β c o b i (j i))) ≤
         (∏ i ∈ coupled o, (1 + β (c.pos i))) * ∏ i, (1 + b i) := by
-  rw [SiteLaw.masks, visibility_prod (κ.keep c o) (fun i j =>
-    1 + advanceBudget params T₂ β c o b i j), ← univ_inter (coupled o),
+  let f := fun i => advanceBudget params T₂ β c o b i 0
+  have hf (i) : 0 ≤ f i := by
+    simp only [f, advanceBudget, ↓reduceIte]
+    split
+    · exact hb _
+    exact mul_nonneg (h.budget i) (exp_pos _).le
+  have ht (i : A) (j : F2) :
+      advanceBudget params T₂ β c o b i j = if j = 0 then f i else 0 := by
+    by_cases hj : j = 0 <;> simp [f, advanceBudget, hj]
+  simp_rw [ht]
+  refine (mul_le_mul_of_nonneg_left
+    ((κ.survival c o).product (fun _ => zero_le_one) hf)
+    (prod_nonneg fun _ _ => h.nonneg ..)).trans ?_
+  rw [← univ_inter (coupled o),
     ← filter_mem_eq_inter, prod_filter, prod_filter, ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_le_prod₀ (fun i _ => mul_nonneg ?_ (h.site hk hb params o i).1)
-    (fun i _ => (h.site hk hb params o i).2)
+  refine prod_le_prod₀ (fun i _ => mul_nonneg ?_ (h.site (κ := κ) hk hb params o i).1)
+    (fun i _ => (h.site (κ := κ) hk hb params o i).2)
   split
   · exact h.nonneg ..
   exact zero_le_one
@@ -89,7 +100,7 @@ theorem SitePrice.step (hg : SitePrice params u H T₂ α β g) (hk : κ.OnMover
     exact prod_congr rfl fun i _ => exp_log (add_pos_of_pos_of_nonneg zero_lt_one (hg.budget _))
   rw [mul_assoc]
   refine (mul_le_mul_of_nonneg_left
-    (h.average hk hg.budget params o) (hg.contact_nonneg c o)).trans ?_
+    (h.average (κ := κ) hk hg.budget params o) (hg.contact_nonneg c o)).trans ?_
   rw [← mul_assoc, endpointCost, sum_add_distrib, exp_add, he]
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hh
     (prod_nonneg fun _ _ => add_nonneg zero_le_one (hg.budget _)))

@@ -24,13 +24,13 @@ variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ] [Fintype I]
   {params : Params} {c : Conf A} {r u : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
 
 /-- Mean score of an experiment with a possible reference. -/
-noncomputable def score (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+noncomputable def score (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (f : Ω → δ ↪ A) (T : Result f I → ℝ) (X : Matrix (A → F2) I ℂ) : ℝ :=
   mass κ f (fun _ => T) p [] X / ‖X‖ ^ 2
 
 /-- Conditional mean of an arbitrary statistic of the executed commands,
 weighted by the terminal test. At zero success it is defined to be zero. -/
-noncomputable def givenPass (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+noncomputable def givenPass (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (f : Ω → δ ↪ A) (T : Result f I → ℝ) (X : Matrix (A → F2) I ℂ)
     (g : List (Op A) → ℝ) : ℝ :=
   mass κ f (fun σ t => g σ * T t) p [] X / mass κ f (fun _ => T) p [] X
@@ -38,7 +38,7 @@ noncomputable def givenPass (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 omit [Fintype I] in
 /-- Score-weighted conditional means are linear in the statistic.
 This remains true at zero score under the convention above. -/
-theorem givenPass_linear (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem givenPass_linear (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (f : Ω → δ ↪ A) (T : Result f I → ℝ) (X : Matrix (A → F2) I ℂ)
     (a b : ℝ) (g h : List (Op A) → ℝ) :
     p.givenPass κ f T X (fun σ => a * g σ + b * h σ) =
@@ -58,7 +58,7 @@ theorem givenPass_linear (p : Protocol params Ω r u H c) (κ : SiteLaw A)
     simp only [mass, ih, mul_sum, sum_add_distrib]
 
 omit [Fintype I] in
-theorem givenPass_mul (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem givenPass_mul (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (f : Ω → δ ↪ A) (T : Result f I → ℝ) (X : Matrix (A → F2) I ℂ)
     (a : ℝ) (g : List (Op A) → ℝ) :
     p.givenPass κ f T X (fun σ => a * g σ) = a * p.givenPass κ f T X g := by
@@ -66,7 +66,7 @@ theorem givenPass_mul (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 
 omit [Fintype I] in
 /-- Affine comparisons of tests pass through the adaptive protocol. -/
-theorem affine (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem affine (p : Protocol params Ω r u H c) (κ : JointLaw A)
     {P Q S : List (Op A) → Result f I → ℝ} {a b : ℝ}
     (hle : ∀ σ t, a * P σ t + b * Q σ t ≤ S σ t)
     (s : List (Op A)) (X : Matrix (A → F2) I ℂ) :
@@ -79,7 +79,7 @@ theorem affine (p : Protocol params Ω r u H c) (κ : SiteLaw A)
     simp only [mass, mul_sum, ← sum_add_distrib]
     exact sum_le_sum fun i _ => sum_le_sum fun _ _ => ih i _ _
 
-theorem score_nonneg (p : Protocol params Ω r u H c) (κ : SiteLaw A) {T : Result f I → ℝ}
+theorem score_nonneg (p : Protocol params Ω r u H c) (κ : JointLaw A) {T : Result f I → ℝ}
     (hT : ∀ t, 0 ≤ T t) (X : Matrix (A → F2) I ℂ) : 0 ≤ p.score κ f T X := by
   apply div_nonneg _ (sq_nonneg _)
   simpa only [zero_mul, add_zero] using p.affine κ (P := fun _ => T) (Q := fun _ => T)
@@ -87,7 +87,7 @@ theorem score_nonneg (p : Protocol params Ω r u H c) (κ : SiteLaw A) {T : Resu
 
 /-- Conditional Jensen inequality with no finite-support assumption
 on the result type. Only the actual experiment needs to be finite. -/
-theorem tilt (p : Protocol params Ω r u H c) (κ : SiteLaw A) {T : Result f I → ℝ}
+theorem tilt (p : Protocol params Ω r u H c) (κ : JointLaw A) {T : Result f I → ℝ}
     (hT : ∀ t, 0 ≤ T t) (X : Matrix (A → F2) I ℂ) (g : List (Op A) → ℝ) (μ : ℝ) :
     exp (μ * p.givenPass κ f T X g) * p.score κ f T X ≤
       mass κ f (fun σ t => exp (μ * g σ) * T t) p [] X / ‖X‖ ^ 2 := by

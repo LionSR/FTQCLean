@@ -22,8 +22,8 @@ open scoped Matrix.Norms.Frobenius
 namespace AtomArray.Transport.PhaseNoise.InstrumentTree
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {r β d u v e L : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {r β d u v e L : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
   {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ} {T : Result f I → ℝ}
   {C : StabCode δ} {η Z x T₂ : ℝ}
 
@@ -42,7 +42,7 @@ variable [Fintype I]
 
 /-- Convert a pointwise rule for packing cut ebits into a score bound
 on every positive-probability trajectory of the instrument. -/
-theorem Valid.charge {m : ℝ} (hv : Valid params r u H c p) (K : κ.Split ν params)
+theorem Valid.charge {m : ℝ} (hv : Valid params r u H c p) (K : κ.Records params)
     (hX : Seed β X) (hr : 1 ≤ r)
     (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
     (hpack : ∀ (pos : δ → Point) E z,
@@ -71,7 +71,7 @@ theorem Valid.charge {m : ℝ} (hv : Valid params r u H c p) (K : κ.Split ν pa
 
 /-- One simultaneous rank cap on the entire set of reference
 columns gives a spatial demand for the normalized test. -/
-theorem Valid.demands (hv : Valid params r u H c p) (K : κ.Split ν params)
+theorem Valid.demands (hv : Valid params r u H c p) (K : κ.Records params)
     (hX : Seed β X) (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
     (hη : 0 ≤ η) (hZ : Z * (r * log 2) ≤ C.numLogical * η)
     (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩)) :
@@ -89,7 +89,7 @@ theorem Valid.pulses (hv : Valid params r u (fun t => v * t ^ e) c p)
     (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 2 ≤ d)
     (hη : 0 ≤ η) (hZ : Z * (r * log 2) ≤ C.numLogical * η) (hZ' : 0 < Z)
     (hdisc : 0 < x) (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
-    (hL : ∀ y σ R, Branch (κ.independentSplit params) f p c X y σ R →
+    (hL : ∀ y σ R, Branch (κ.reference params) f p c X y σ R →
       0 < T y → (σ.map pulsing).sum ≤ L)
     (hcap : 2304 * (Feedback.transportRange params (coherentLength u v e T₂)) ^ 2 *
       L ^ 2 * Fintype.card A * Fintype.card δ ≤ Z ^ 2 * d) :
@@ -105,7 +105,7 @@ theorem Valid.pulses (hv : Valid params r u (fun t => v * t ^ e) c p)
   have hz : ∀ y, y.amplitude = 0 → T y = 0 := by
     rintro ⟨ω, a, Y⟩ rfl
     exact (hT ω a).zero
-  have ht := hv.trial (κ.independentSplit params) hz hx
+  have ht := hv.trial (κ.reference params) hz hx
   refine ht.pulses (fun y => div_nonneg ((hT y.out y.bits).nonneg _) (sq_nonneg _))
     hκ hu (travel_power_add v he) (power_envelope hu he hτ)
     (by unfold coherentLength; positivity) hp hsep hd' hdn ?_ hZ' hcap (by positivity)

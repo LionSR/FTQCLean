@@ -31,7 +31,7 @@ variable {A Ω δ I J B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [Decida
 
 /-- Transfer a weighted test on the controller with public flags to a
 conditional mean under the ordinary unobserved dephasing channel. -/
-theorem from_discount {m a b : ℝ} (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem from_discount {m a b : ℝ} (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (hT : ∀ z, 0 ≤ T z) (ht : ∀ ω i, BornTest (fun Y => T ⟨ω, i, Y⟩))
     (g : List (Op A) → ℝ)
     (h : exp (q / m * log 2) * weighted
@@ -48,7 +48,7 @@ theorem from_discount {m a b : ℝ} (p : Protocol params Ω r u H c) (κ : SiteL
 
 /-- Pass from a schedule-dependent discount to a constraint on the
 conditional mean, without a union bound over stopping times. -/
-theorem mean_price (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem mean_price (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 2 ≤ d) (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w + 1) (hw' : 0 < w)
@@ -70,7 +70,7 @@ theorem mean_price (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 moving only a few atoms pays its actual total link length. Averaging
 the geometric mean retains the correlation between work and parallel
 displacement. The move law and dephasing rate are arbitrary. -/
-theorem transport (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem transport (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 2 ≤ d) (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w + 1) (hw' : 0 < w)
@@ -95,7 +95,7 @@ theorem transport (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 from an unentangled seed, mean latency is at least `τ` whenever the
 displayed space-time condition holds with positive `q` and `x = 1`.
 For soft tests or postselection the loss is logarithmic in the score. -/
-theorem latency (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : SiteLaw A)
+theorem latency (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hu : 0 < u) (he : 0 < e) (hR : params.rGate2 ≤ (R : ℤ) ^ 2)
     (hg : u * R ≤ v * params.tRydberg ^ e)
@@ -127,7 +127,7 @@ theorem latency (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : SiteLa
 in Bell pairs and test the reported sector and Pauli frame jointly.
 This uses only the maximum check weight of a generating family, which
 may differ from the checks actually reported. -/
-theorem extraction_latency (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : SiteLaw A)
+theorem extraction_latency (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hu : 0 < u) (he : 0 < e) (hR : params.rGate2 ≤ (R : ℤ) ^ 2)
     (hg : u * R ≤ v * params.tRydberg ^ e)

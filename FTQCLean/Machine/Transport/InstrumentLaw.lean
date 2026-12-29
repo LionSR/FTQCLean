@@ -20,11 +20,11 @@ open scoped Matrix.Norms.Frobenius
 namespace AtomArray.Transport.PhaseNoise.InstrumentTree
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
   {r u : ℕ} {H : ℕ → ℕ} {f : Ω → δ ↪ A}
   {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ} {T : Result f I → ℝ}
 
-theorem integrate_zero (κ : SiteLaw A) (params : Params) (p : InstrumentTree A Ω)
+theorem integrate_zero (κ : JointLaw A) (params : Params) (p : InstrumentTree A Ω)
     (c : Conf A) (hz : ∀ y, y.amplitude = 0 → T y = 0) :
     integrate κ params f T p c 0 = 0 := by
   induction p generalizing c with
@@ -47,7 +47,7 @@ noncomputable def conditional (T : Result f I → ℝ) (y : Result f I) : ℝ :=
 /-- **Exact conditional law of a resolved quantum experiment.**
 The only condition on the test is that the zero vector contributes
 zero. No independence of instrument outcomes is assumed. -/
-theorem Valid.trial (hv : Valid params r u H c p) (K : κ.Split ν params)
+theorem Valid.trial (hv : Valid params r u H c p) (K : κ.Records params)
     (hz : ∀ y, y.amplitude = 0 → T y = 0) (hx : X ≠ 0) :
     Trial K u H (conditional T) c (Branch K f p c X)
       (integrate κ params f T p c X / ‖X‖ ^ 2) := by

@@ -40,10 +40,11 @@ adaptive tree. A step chooses a checked command and a trace-preserving
 instrument with a [rank charge](../../FTQCLean/Machine/Transport/Perform.lean)
 of $r\ge 1$ bits per crossing pair on each Kraus outcome. The emitted
 CZ matching has $r=1$. General two-site instruments can use $r=2$.
-The next step can depend on the observed outcome. An independent
-single-site dephasing channel acts after each command. Its visibility
-can depend on the configuration, command and atom. Visibility one is
-the identity. Classical processing and storage of the transcript are free.
+The next step can depend on the observed outcome. After each command
+a fresh mask can dephase a random subset of the atoms completely in
+the computational basis. The physical channel averages over these
+masks and hides the basis outcomes. Its law can depend on the
+configuration and command. Classical processing and storage are free.
 
 Start with a Bell pair from each data input to an untouched reference.
 Initialize the other atoms in a computational basis state. The controller
@@ -66,13 +67,45 @@ defined to be zero and the inequalities are vacuous. The test checks
 preservation of the reference as well as the report. It gives an
 average-case necessary condition, with no worst-case error guarantee.
 
+## Which correlations are allowed?
+
+For each configuration and chosen command, let $O$ be the random set
+of atoms whose phase survives. Write $q_i\in[0,1]$ for visibility caps.
+The [joint survival condition](../../FTQCLean/Machine/Transport/JointSurvival.lean)
+is
+
+$$
+\Pr[S\subseteq O]\ \le\ \prod_{i\in S} q_i
+\qquad\text{for every subset }S.
+$$
+
+[`SiteLaw.product`](../../FTQCLean/Machine/Transport/JointLaw.lean)
+realizes independent dephasing with equality. The condition allows
+dependent masks. For example, in
+[`UniformSurvivors.movingOnly`](../../FTQCLean/Machine/Transport/FixedCount.lean)
+choose exactly $\lfloor m q\rfloor$ of the $m$ movers uniformly without
+replacement, with $q=\exp(-t/T_2)$. All stationary wires are perfect.
+The [hypergeometric calculation](../../FTQCLean/Machine/Transport/UniformSurvivors.lean)
+bounds the survival of a specified set of $s$ movers by $q^s$.
+With two movers and one survivor each single-site visibility is $1/2$,
+while the coherence differing on both sites is zero.
+
+[`JointLaw.channel_entry`](../../FTQCLean/Machine/Transport/MaskChannel.lean)
+identifies the multiplier of $\rho_{xy}$ with the survival probability
+of $\{i:x_i\ne y_i\}$. In this model, joint survival can therefore be
+checked on the physical map independently of its Kraus representation.
+Bounding single-atom visibilities alone need not bound all these
+multipliers. The product moment proof expands the pending budgets as
+a sum of nonnegative coefficients times simultaneous survival indicators.
+No probabilities of mixed patterns of survival and failure are needed.
+
 ## Two finite laws
 
 Write $h=\max(r,w)$, $\ell=\lfloor\sqrt{d-1}\rfloor$ and
 $s_*=\lfloor n/d\rfloor$.
 
-**Mean gate and pulse costs.** Suppose the visibility of every displaced
-atom is at most $\exp(-t/T_2)$ on a move of duration $t$, with $T_2>0$.
+**Mean gate and pulse costs.** Suppose the joint survival condition
+holds with a cap on every displaced atom of at most $\exp(-t/T_2)$ on a move of duration $t$, with $T_2>0$.
 Stationary atoms may be perfect. This is the
 [on-movers hypothesis](../../FTQCLean/Machine/Transport/ContactLength.lean).
 Write $R_2$ for the machine's squared gate radius and define
@@ -223,8 +256,8 @@ those in the fixed-graph results. The finite inequalities are proved
 in Lean. Priority over the literature is not established.
 
 The model does not charge classical communication or impose a particular
-tweezer control architecture. The independent dephasing assumption does
-not cover collective phase drift, leakage or a bath with memory. A full
+tweezer control architecture. The random-subset dephasing model
+excludes general collective phase drift, leakage and a bath with memory. A full
 round of reference-preserving extraction, preparing a codeword, and
 maintaining an already encoded memory are distinct tasks. A fresh Bell
 input cannot be assumed at every step of an ongoing storage experiment.
@@ -236,7 +269,8 @@ impossibility of fault-tolerant computation.
 Run from the repository root with the pinned Lean toolchain.
 
 ```sh
-tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost FTQCLean.Machine.Transport.JointRecovery
+tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost
+tools/lake.sh build FTQCLean.Machine.Transport.JointRecovery FTQCLean.Machine.Transport.FixedCount
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py

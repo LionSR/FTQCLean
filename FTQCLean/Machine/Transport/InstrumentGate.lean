@@ -21,21 +21,21 @@ open scoped Matrix.Norms.Frobenius
 namespace AtomArray.Transport.PhaseNoise.InstrumentTree
 
 variable {A Ω δ I J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ] [Fintype I]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {r β d u v e L l w : ℕ} {H : ℕ → ℕ}
+  {params : Params} {c : Conf A} {κ : JointLaw A} {r β d u v e L l w : ℕ} {H : ℕ → ℕ}
   {f : Ω → δ ↪ A} {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ} {T : Result f I → ℝ}
   {C : StabCode δ} {G : J → Pauli δ} {η Z x T₂ m : ℝ}
 
 /-- Charge only successful paths in a bounded-weight code experiment.
 The passive classical log handles pulses, pair gates and other costs
 in the same way. -/
-theorem Valid.sparse_cost (hv : Valid params r u H c p) (κ : SiteLaw A)
+theorem Valid.sparse_cost (hv : Valid params r u H c p) (κ : JointLaw A)
     (cost : Op A → ℕ) (L : ℕ)
     (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r) (hd : C.DistGE d)
     (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w + 1) (hw' : 0 < w)
     (hη : 0 ≤ η) (hZ : Z * (r * log 2) ≤ C.numLogical * η / 2)
     (hm : 0 < m) (hm' : 4 * w ≤ m * r)
     (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩)) :
-    let K := κ.independentSplit params
+    let K := κ.reference params
     let g := fun z : List (Op A) × Ω => f z.2
     let V := conditional (early cost L T)
     let P := Branch K g (record p []) c X

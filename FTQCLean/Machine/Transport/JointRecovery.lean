@@ -24,7 +24,7 @@ open InstrumentTree
 
 variable {A Ω δ I J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
   [Fintype I] [Fintype J] [DecidableEq J]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {r β d u v e L w : ℕ}
+  {params : Params} {c : Conf A} {κ : JointLaw A} {r β d u v e L w : ℕ}
   {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ}
   {C : StabCode δ} {G : J → Pauli δ} {q x y T₂ : ℝ}
 

@@ -20,8 +20,8 @@ open Real Finset
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {G : I → Pauli δ}
   {u B P d n k N e v r : ℕ} {H : ℕ → ℕ} {D T₂ : ℝ}
 

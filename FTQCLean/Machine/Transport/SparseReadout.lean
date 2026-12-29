@@ -54,7 +54,7 @@ theorem check_calibration (params : Params) (D : ℝ) {r k : ℕ} (w : ℕ)
 namespace InstrumentTree
 
 variable {A Ω δ I J B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {r β d u v e L w : ℕ}
+  {params : Params} {c : Conf A} {κ : JointLaw A} {r β d u v e L w : ℕ}
   {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ} {f : Ω → δ ↪ A} {T : Result f I → ℝ}
   {C : StabCode δ} {G : J → Pauli δ} {M : B → Pauli δ} {η q x T₂ : ℝ}
 

@@ -62,7 +62,7 @@ namespace Protocol
 open InstrumentTree
 
 variable {A Ω δ I J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {r d u v e R w : ℕ}
+  {params : Params} {c : Conf A} {κ : JointLaw A} {r d u v e R w : ℕ}
   {C : StabCode δ} {G : J → Pauli δ} {M : I → Pauli δ} {τ T₂ : ℝ}
 
 /-- **Unconditional pair and pulse costs.** Both means use the Born
@@ -98,7 +98,7 @@ theorem extraction_counts (p : Protocol params Ω r u (fun t => v * t ^ e) c)
 /-- **Unconditional elapsed time.** Even if all memory is perfect,
 the full run must pay for the accepted demand at the power-law
 transport rate. -/
-theorem extraction_time (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : SiteLaw A)
+theorem extraction_time (p : Protocol params Ω r u (fun t => v * t ^ e) c) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hu : 0 < u) (he : 0 < e) (hR : params.rGate2 ≤ (R : ℤ) ^ 2)
     (hg : u * R ≤ v * params.tRydberg ^ e)

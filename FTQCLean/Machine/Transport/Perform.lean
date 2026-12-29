@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.Transport.PinchLaw
+import FTQCLean.Machine.Transport.InstrumentTree
 
 /-!
-# Performing an instrument with independent phase noise
+# Performing an instrument with a phase-noise mask
 
 Apply a trace-preserving instrument on a matching, then dephase.
 In this refinement the controller may see both the movement flags and

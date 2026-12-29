@@ -60,8 +60,8 @@ theorem outsideReadout_col (f : δ ↪ A) (a : Outside f)
 
 namespace PhaseNoise.Trial
 
-variable {Ω : Type} {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {u : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
+variable {Ω : Type} {params : Params} {κ : JointLaw A}
+  {K : κ.Records params} {u : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω}
 
 private theorem restrict_sum [Fintype I] (p : I → Prop) [DecidablePred p]

@@ -23,11 +23,11 @@ namespace AtomArray.Transport.PhaseNoise
 open Feedback
 
 variable {A Ω δ : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {u d : ℕ} {H : ℕ → ℕ} {V W : Ω → ℝ}
+  {params : Params} {κ : JointLaw A}
+  {K : κ.Records params} {u d : ℕ} {H : ℕ → ℕ} {V W : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω} {v X D T₂ m b y : ℝ} {f : Ω → δ ↪ A}
 
-private theorem horizon (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) :
+private theorem horizon (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) :
     ∃ p : ℕ, ∀ ω σ R z, Path K c prog ω σ R z → 2 * (σ.map czCount).sum ≤ p := by
   induction prog generalizing c with
   | stop ω =>

@@ -35,7 +35,7 @@ variable [Fintype I] [DecidableEq δ]
 /-- **Refinement identity** with arbitrary classical control and an
 arbitrary finite reference. The two sides use different Kraus
 decompositions after each command, including after measurements. -/
-theorem mass_eq (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem mass_eq (p : Protocol params Ω r u H c) (κ : JointLaw A)
     {T : List (Op A) → Result f I → ℝ} (ht : ∀ s ω a, BornTest (fun Y => T s ⟨ω, a, Y⟩))
     (s : List (Op A)) (X : Matrix (A → F2) I ℂ) :
     mass κ f T p s X =
@@ -69,7 +69,7 @@ theorem mass_eq (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 
 /-- Normalization for the ordinary noisy protocol, including its
 measurements, adaptive locations and final discard. -/
-theorem total (p : Protocol params Ω r u H c) (κ : SiteLaw A) (f : Ω → δ ↪ A)
+theorem total (p : Protocol params Ω r u H c) (κ : JointLaw A) (f : Ω → δ ↪ A)
     (s : List (Op A)) (X : Matrix (A → F2) I ℂ) :
     mass κ f (fun _ y => ‖y.amplitude‖ ^ 2) p s X = ‖X‖ ^ 2 := by
   rw [p.mass_eq κ (fun _ _ _ => BornTest.frobenius)]
@@ -78,13 +78,13 @@ theorem total (p : Protocol params Ω r u H c) (κ : SiteLaw A) (f : Ω → δ �
 /-- Joint mass of the requested outcome before the deadline, normalized
 by the input. No postselection denominator is used. -/
 noncomputable def byCost (p : Protocol params Ω r u H c) (cost : Op A → ℕ)
-    (κ : SiteLaw A) (f : Ω → δ ↪ A) (T : Result f I → ℝ) (L : ℕ)
+    (κ : JointLaw A) (f : Ω → δ ↪ A) (T : Result f I → ℝ) (L : ℕ)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
   mass κ f (fun s y => if (s.map cost).sum ≤ L then T y else 0) p [] X / ‖X‖ ^ 2
 
 /-- Transfer any cost bound for the enhanced controller to
 the standard noise model. -/
-theorem byCost_eq (p : Protocol params Ω r u H c) (cost : Op A → ℕ) (κ : SiteLaw A)
+theorem byCost_eq (p : Protocol params Ω r u H c) (cost : Op A → ℕ) (κ : JointLaw A)
     {T : Result f I → ℝ} (ht : ∀ ω a, BornTest (fun Y => T ⟨ω, a, Y⟩))
     (L : ℕ) (X : Matrix (A → F2) I ℂ) :
     p.byCost cost κ f T L X = InstrumentTree.byCost cost κ params f T L p.refineFlags c X := by
@@ -99,13 +99,13 @@ theorem byCost_eq (p : Protocol params Ω r u H c) (cost : Op A → ℕ) (κ : S
 /-- Joint mass of the requested outcome before the deadline, normalized
 by the input. No postselection denominator is used. -/
 noncomputable def byPulse (p : Protocol params Ω r u H c)
-    (κ : SiteLaw A) (f : Ω → δ ↪ A) (T : Result f I → ℝ) (L : ℕ)
+    (κ : JointLaw A) (f : Ω → δ ↪ A) (T : Result f I → ℝ) (L : ℕ)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
   p.byCost pulsing κ f T L X
 
 /-- Transfer any early-time bound for the enhanced controller to
 the standard noise model. -/
-theorem byPulse_eq (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem byPulse_eq (p : Protocol params Ω r u H c) (κ : JointLaw A)
     {T : Result f I → ℝ} (ht : ∀ ω a, BornTest (fun Y => T ⟨ω, a, Y⟩))
     (L : ℕ) (X : Matrix (A → F2) I ℂ) :
     p.byPulse κ f T L X = InstrumentTree.byPulse κ params f T L p.refineFlags c X := by

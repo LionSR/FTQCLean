@@ -20,8 +20,8 @@ open Real Finset AtomArray.Transport.PhaseNoise.Feedback
 namespace AtomArray.Transport.PhaseNoise.Trial
 
 variable {A Ω δ : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {u d : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
+  {params : Params} {κ : JointLaw A}
+  {K : κ.Records params} {u d : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω} {v X m b y z : ℝ} {f : Ω → δ ↪ A}
 
 /-- Only positive-score paths enter the pointwise comparison. -/

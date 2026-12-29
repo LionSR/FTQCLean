@@ -19,8 +19,8 @@ open Real Finset
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ B : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {G : B → Pauli δ}
   {y T₂ : ℝ} {u v e d w r : ℕ}
 
@@ -81,19 +81,19 @@ variable [DecidableEq δ]
 of acceptance and passing the coherent radius-`r` test is exponentially
 small in `k d / n` for the explicit range below. -/
 theorem moving_only_repair (hT : 0 < T₂)
-    (hl : Legal ((SiteLaw.movingOnly A hT).independentSplit params) u
+    (hl : Legal ((SiteLaw.movingOnly A hT).product.reference params) u
       (fun t => v * t ^ e) c prog) (hu : 0 < u) (he : 0 < e)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
     (hbudget : ∀ ω σ R s,
-      Path ((SiteLaw.movingOnly A hT).independentSplit params) c prog ω σ R s → ok ω →
+      Path ((SiteLaw.movingOnly A hT).product.reference params) c prog ω σ R s → ok ω →
       8 * ((σ.map czCount).sum : ℝ) *
         (contactLength params + 3 * coherentLength u v e T₂) ≤ C.numLogical * √d)
     (hr : r * log (48 * (Fintype.card δ : ℝ) ^ 2 / (C.numLogical * (d : ℝ))) ≤
       C.numLogical * (d : ℝ) / (24 * Fintype.card δ))
     (g : δ ↪ A) (f : Ω → δ ↪ A) (a : A → F2)
     (F : ∀ ω, List F2 → Outside (f ω) → Pauli δ) (x : δ → F2) :
-    accepted ((SiteLaw.movingOnly A hT).independentSplit params) c prog ok
+    accepted ((SiteLaw.movingOnly A hT).product.reference params) c prog ok
       (observe g f a F fun J => J.errorProbability C r x) ≤
       exp (-(C.numLogical * (d : ℝ) / (16 * Fintype.card δ))) := by
   have H := distance_deficit (f := f) (ok := ok) hT (SiteLaw.movingOnly_exposes hT)

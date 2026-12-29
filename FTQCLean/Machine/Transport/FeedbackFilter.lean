@@ -21,8 +21,8 @@ namespace AtomArray.Transport.PhaseNoise.Feedback
 open MaskedLayer
 
 variable {A Ω δ B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {G : B → Pauli δ} {q : ℝ} {w : ℕ}
 
 /-- **Heralded physical repair.** With effective deficit `q`, acceptance

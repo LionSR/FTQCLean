@@ -23,7 +23,7 @@ namespace AtomArray.Transport.PhaseNoise.Protocol
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype I] [Fintype δ] [DecidableEq δ]
   {params : Params} {c : Conf A} {r u : ℕ} {H : ℕ → ℕ}
 
-private theorem columns (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+private theorem columns (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (X : Matrix (A → F2) I ℂ) (g : List (Op A) → ℝ) (s : List (Op A)) :
     let f := fun _ : Ω => Function.Embedding.refl A
     mass κ f (fun σ y => g σ * ‖y.amplitude‖ ^ 2) p s X =
@@ -54,7 +54,7 @@ private theorem columns (p : Protocol params Ω r u H c) (κ : SiteLaw A)
 /-- **Exact sampling identity for ordinary costs.** There is no
 assertion that a reference-preserving quantum fidelity can itself
 be estimated with these classical inputs. -/
-theorem expected_basis (p : Protocol params Ω r u H c) (κ : SiteLaw A)
+theorem expected_basis (p : Protocol params Ω r u H c) (κ : JointLaw A)
     (g : δ ↪ A) (a : A → F2) (cost : List (Op A) → ℝ) :
     p.expected κ (initAncilla g a) cost =
       (∑ x : δ → F2, p.expected κ (single (fill g a x) () 1) cost) /

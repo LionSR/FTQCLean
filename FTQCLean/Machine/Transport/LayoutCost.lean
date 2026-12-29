@@ -18,8 +18,8 @@ open Finset Module Real AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ B : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {G : B → Pauli δ}
   {u t w d : ℕ} {H : ℕ → ℕ} {y D T₂ : ℝ}
 
@@ -32,7 +32,7 @@ theorem dyadic_nonneg (t : ℕ) : 0 ≤ (2 : ℝ) ^ t - 1 :=
   sub_nonneg.mpr (one_le_pow₀ (by norm_num))
 
 /-- The final atom names may vary, as may all intermediate locations. -/
-def Layout (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
+def Layout (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
     (f : Ω → δ ↪ A) (pos : δ → Point) : Prop :=
   ∀ ω σ R r, Path K c prog ω σ R r → ok ω →
     ∀ tr : Trace (Machine params A), Schedule.run (Machine params A) c σ = some tr →

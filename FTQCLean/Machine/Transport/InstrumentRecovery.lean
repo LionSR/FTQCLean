@@ -22,7 +22,7 @@ open scoped Matrix.Norms.Frobenius
 namespace AtomArray.Transport.PhaseNoise.InstrumentTree
 
 variable {A Ω δ I J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  [Fintype I] {params : Params} {c : Conf A} {κ : SiteLaw A}
+  [Fintype I] {params : Params} {c : Conf A} {κ : JointLaw A}
   {r β d u v e L : ℕ} {p : InstrumentTree A Ω} {X : Matrix (A → F2) I ℂ}
   {C : StabCode δ} {G : J → Pauli δ} {b η Z T₂ : ℝ}
 

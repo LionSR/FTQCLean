@@ -20,8 +20,8 @@ open Finset Real AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A] {params : Params}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {c : Conf A} {prog : Feedback A Ω}
-  {K : κ.Split ν params} {T₂ : ℝ} {α β : Point → ℝ} {u : ℕ} {H : ℕ → ℕ} {g : Link → ℝ}
+  {κ : JointLaw A} {c : Conf A} {prog : Feedback A Ω}
+  {K : κ.Records params} {T₂ : ℝ} {α β : Point → ℝ} {u : ℕ} {H : ℕ → ℕ} {g : Link → ℝ}
   {w : A → Point → ℝ} {b : A → ℝ}
 
 local notation "Layers" => List (MaskedLayer A)
@@ -40,7 +40,7 @@ private noncomputable def value (q : PredictablePrice params u H T₂)
   exp (-pathCost params (q.α X) (q.β X) c σ) * liveProduct params (q.g X) w c σ R *
     recordMass (L ++ R) x (r ++ s)
 
-private theorem value_cons {o : Op A} (K : κ.Split ν params)
+private theorem value_cons {o : Op A} (K : κ.Records params)
     (q : PredictablePrice params u H T₂) (ξ : List Point)
     (w : A → Point → ℝ) (x : A → F2) (L : Layers) (r : List F2)
     (hv : (Machine params A).valid c o = true) (j : A → F2)

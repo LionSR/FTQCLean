@@ -19,8 +19,8 @@ open Real Finset KrausFamily
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {C : StabCode δ} {M : I → Pauli δ} {u v e d P : ℕ} {T₂ : ℝ}
 
 /-- **Operational adaptive pulse converse.** For positive rate and

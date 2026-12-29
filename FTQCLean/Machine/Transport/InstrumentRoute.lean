@@ -26,7 +26,7 @@ variable {A Ω δ I J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [Decidabl
   {C : StabCode δ} {G : J → Pauli δ} {η Z x m y : ℝ} {W : List (Op A) → ℝ}
 
 /-- Expected score, multiplied on each history by its own price. -/
-noncomputable def weighted (W : List (Op A) → ℝ) (κ : SiteLaw A) (params : Params)
+noncomputable def weighted (W : List (Op A) → ℝ) (κ : JointLaw A) (params : Params)
     (f : Ω → δ ↪ A) (T : Result f I → ℝ) (p : InstrumentTree A Ω) (c : Conf A)
     (X : Matrix (A → F2) I ℂ) : ℝ :=
   integrate κ params (fun z : List (Op A) × Ω => f z.2)
@@ -51,19 +51,19 @@ private theorem conditional_le (hη : 0 ≤ η)
 
 /-- Separate the price from the test. The trial uses the weighted
 score and its cut demand concerns the original, unweighted score. -/
-theorem Valid.weighted_trial (hv : Valid params r u H c p) (κ : SiteLaw A)
+theorem Valid.weighted_trial (hv : Valid params r u H c p) (κ : JointLaw A)
     (W : List (Op A) → ℝ) (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r)
     (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
     (hpack : ∀ (pos : δ → Point) E z,
       (∀ U, exp (C.cutEbits (sites pos U) * η) * z ≤ 2 ^ (β + r * crossings E U)) →
         ScoreDemand pos E d Z m (2 ^ β) z) :
-    let K := κ.independentSplit params
+    let K := κ.reference params
     let g := fun z : List (Op A) × Ω => f z.2
     let V := conditional (Protocol.logged (fun _ => T))
     let P := Branch K g (record p []) c X
     Trial K u H (fun t => W t.out.1 * V t) c P (weighted W κ params f T p c X) ∧
     Trial.Demands params c P V (fun t => g t.out) d Z (2 ^ β / x) m := by
-  let K := κ.independentSplit params
+  let K := κ.reference params
   let g := fun z : List (Op A) × Ω => f z.2
   let T₀ : Result g I → ℝ := Protocol.logged (fun _ => T)
   let T₁ : Result g I → ℝ := Protocol.logged (fun σ t => W σ * T t)
@@ -80,7 +80,7 @@ theorem Valid.weighted_trial (hv : Valid params r u H c p) (κ : SiteLaw A)
 
 /-- **Success versus realized transport.** The packing argument may
 use check weight, distance, or any stronger spatial demand estimate. -/
-theorem Valid.transport_price (hv : Valid params r u H c p) (κ : SiteLaw A)
+theorem Valid.transport_price (hv : Valid params r u H c p) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hX : Seed β X) (hx : X ≠ 0) (hr : 1 ≤ r) (hd : 2 ≤ d) (hη : 0 ≤ η)
     (hdisc : 0 < x) (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩))
@@ -98,7 +98,7 @@ theorem Valid.transport_price (hv : Valid params r u H c p) (κ : SiteLaw A)
   exact hW.cost σ hm tr hr k hk
 
 omit [DecidableEq δ] in
-theorem weighted_deadline (κ : SiteLaw A) (cost : Op A → ℕ) :
+theorem weighted_deadline (κ : JointLaw A) (cost : Op A → ℕ) :
     weighted (fun σ => if (σ.map cost).sum ≤ L then 1 else 0) κ params f T p c X =
       byCost cost κ params f T L p c X := by
   have he : Protocol.logged (fun σ t => (if (σ.map cost).sum ≤ L then 1 else 0) * T t) =
@@ -111,7 +111,7 @@ theorem weighted_deadline (κ : SiteLaw A) (cost : Op A → ℕ) :
 /-- Charge the physical budget against `y` bits of logical demand.
 Every remaining `8 w` bits cost one bit of success probability.
 There is no dephasing or gate-count assumption in this bound. -/
-theorem Valid.sparse_route {q : ℝ} (hv : Valid params r u H c p) (κ : SiteLaw A)
+theorem Valid.sparse_route {q : ℝ} (hv : Valid params r u H c p) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 2 ≤ d) (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w + 1) (hw' : 0 < w)
@@ -134,7 +134,7 @@ theorem Valid.sparse_route {q : ℝ} (hv : Valid params r u H c p) (κ : SiteLaw
 /-- **Time converse at bounded check weight.** The velocity or acceleration
 limit applies on all moves. The duration cap is only an event in the
 joint probability on the left. All later outcomes are unconstrained. -/
-theorem Valid.byTime {q : ℝ} (hv : Valid params r u (fun t => v * t ^ e) c p) (κ : SiteLaw A)
+theorem Valid.byTime {q : ℝ} (hv : Valid params r u (fun t => v * t ^ e) c p) (κ : JointLaw A)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hu : 0 < u) (he : 0 < e) (hR : params.rGate2 ≤ (R : ℤ) ^ 2)
     (hg : u * R ≤ v * params.tRydberg ^ e)

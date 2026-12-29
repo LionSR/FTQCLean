@@ -21,7 +21,7 @@ open Real
 namespace AtomArray.Transport.PhaseNoise
 
 variable {A Ω δ : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {K : κ.Split ν params}
+  {params : Params} {κ : JointLaw A} {K : κ.Records params}
   {u d : ℕ} {H : ℕ → ℕ} {c : Conf A} {σ : List (Op A)} {R : List (MaskedLayer A)}
 
 theorem Feedback.Path.moves {prog : Feedback A Ω} {ω : Ω} {s : List F2}

@@ -20,8 +20,8 @@ open Real
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ I : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {G : I → Pauli δ}
   {u B P t w d n : ℕ} {H : ℕ → ℕ} {y D T₂ : ℝ}
 
@@ -91,7 +91,7 @@ theorem scale_budget (hD : 0 ≤ D) (hd : 0 < d) (hy : 0 < y)
     _ = _ := by ring
 
 /-- A cap on both gate count and pulse count, on accepted histories only. -/
-def Bounded (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω)
+def Bounded (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω)
     (ok : Ω → Prop) (B P : ℕ) : Prop :=
   ∀ ω σ R r, Path K c prog ω σ R r → ok ω →
     (σ.map czCount).sum ≤ B ∧ (σ.map pulsing).sum ≤ P

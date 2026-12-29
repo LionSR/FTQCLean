@@ -20,7 +20,7 @@ open Real Finset AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A] {params : Params} {c : Conf A}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A} {K : κ.Split ν params} {prog : Feedback A Ω}
+  {κ : JointLaw A} {K : κ.Records params} {prog : Feedback A Ω}
   {T₂ s D : ℝ} {u : ℕ} {H : ℕ → ℕ} {a : Point → ℝ}
 
 /-- One endpoint and one outgoing wire, measured at a tilt up to `log 2`. -/

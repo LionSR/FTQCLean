@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Machine.Transport.InstrumentTree
+import FTQCLean.Machine.Transport.BrokenSites
+import FTQCLean.Quantum.Channel.Operations
 
 /-!
 # Resolving a phase-noise flag as local measurement

@@ -41,8 +41,8 @@ theorem CutDemand.constant (h : CutDemand pos E d k) (hp : Function.Injective po
 namespace PhaseNoise.Trial
 
 variable {A Ω : Type} [Fintype A] [DecidableEq A]
-  {params : Params} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {u B : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
+  {params : Params} {κ : JointLaw A}
+  {K : κ.Records params} {u B : ℕ} {H : ℕ → ℕ} {V : Ω → ℝ}
   {c : Conf A} {P : LeafRule A Ω} {v X m D T₂ b : ℝ} {f : Ω → δ ↪ A}
 
 /-- **Gate bound for arbitrary adaptive trajectories** with bit penalty

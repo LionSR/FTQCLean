@@ -9,6 +9,7 @@ import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
+import FTQCLean.Machine.Transport.FixedCount
 import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentGate
 import FTQCLean.Machine.Transport.InstrumentRecovery
@@ -122,7 +123,7 @@ private def flagged : Feedback A Bool :=
     if j 2 = 0 then .stop true else .act pulse fun _ _ => .stop false
 
 private theorem flagged_legal {T : ℝ} (hT : 0 < T) :
-    Feedback.Legal ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.Legal ((SiteLaw.movingOnly A hT).product.reference params)
       1 (fun t => 2 * t ^ 1) start flagged := by
   refine .act (by decide +kernel) (by unfold MoveLimit; decide +kernel) fun j a => ?_
   split
@@ -134,14 +135,14 @@ example {T : ℝ} (hT : 0 < T) {B : Type}
     (g : A ↪ A) (f : Bool → A ↪ A) (a : A → F2)
     (report : ∀ ω, List F2 → Outside (f ω) → B → F2)
     (F : ∀ ω, List F2 → Outside (f ω) → Pauli A) :
-    Feedback.accepted ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.accepted ((SiteLaw.movingOnly A hT).product.reference params)
       start flagged (· = true) (Feedback.extractionTest M g f a report F) ≤ 1 / 2 := by
   have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
   have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
     StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
   have hw : ∀ i, (M i).support.card ≤ 4 := fun i =>
     (card_le_univ _).trans (by rw [Fintype.card_fin])
-  have H : Feedback.Deficit ((SiteLaw.movingOnly A hT).independentSplit params)
+  have H : Feedback.Deficit ((SiteLaw.movingOnly A hT).product.reference params)
       start flagged (· = true) (Zoo.Iceberg.code 2) f 1 := by
     refine Feedback.few_cz (flagged_legal hT) (SiteLaw.movingOnly_exposes hT)
       (by decide) (fun i j => by simp [mul_add])
@@ -175,7 +176,7 @@ private def probe : Feedback A (Option Bool) :=
     else .act (.rydberg [(0, 1)]) fun _ _ => .stop none
 
 private theorem probe_legal {T : ℝ} (hT : 0 < T) :
-    Feedback.Legal ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.Legal ((SiteLaw.movingOnly A hT).product.reference params)
       1 (fun t => 2 * t ^ 1) readStart probe := by
   refine .act (by decide +kernel) trivial fun j a => ?_
   split
@@ -186,7 +187,7 @@ private theorem probe_legal {T : ℝ} (hT : 0 < T) :
   exact .act (by decide +kernel) trivial (fun _ _ => .stop ..)
 
 private theorem probe_gates {T : ℝ} (hT : 0 < T) (ω σ R r)
-    (hp : Feedback.Path ((SiteLaw.movingOnly A hT).independentSplit params)
+    (hp : Feedback.Path ((SiteLaw.movingOnly A hT).product.reference params)
       readStart probe ω σ R r) (ho : ω ≠ none) : (σ.map czCount).sum ≤ 0 := by
   cases hp with
   | act _ _ tail =>
@@ -205,7 +206,7 @@ private theorem probe_gates {T : ℝ} (hT : 0 < T) (ω σ R r)
 -- The over-budget pulse can be removed without changing the score
 -- on the two accepted layouts. This is exact for every leaf test.
 example {T : ℝ} (hT : 0 < T) (V : Feedback.LeafTest A (Option Bool)) :
-    let K := (SiteLaw.movingOnly A hT).independentSplit params
+    let K := (SiteLaw.movingOnly A hT).product.reference params
     Feedback.accepted K readStart (Feedback.cap none 0 probe) (· ≠ none) V =
       Feedback.accepted K readStart probe (· ≠ none) V := by
   intro K
@@ -216,7 +217,7 @@ example {T : ℝ} (hT : 0 < T) (V : Feedback.LeafTest A (Option Bool)) :
 
 -- The multiscale proof applies even though two final layouts are possible.
 example {T : ℝ} (hT : 0 < T) (f : Option Bool → A ↪ A) :
-    Feedback.Deficit ((SiteLaw.movingOnly A hT).independentSplit params)
+    Feedback.Deficit ((SiteLaw.movingOnly A hT).product.reference params)
       readStart probe (· ≠ none) (Zoo.Iceberg.code 2) f (1 / 3) := by
   have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
   have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
@@ -290,7 +291,7 @@ example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
     (p : (A → F2) → I → ℝ) (hn : ∀ j i, 0 ≤ p j i) (hs : ∀ j, ∑ i, p j i = 1)
     (z : (A → F2) → I → (A → F2) → ℂ) (f : (A → F2) × I → A ↪ A)
     (hz : ∀ j i, Delivered 1 0 [.move finish 7]
-      [((SiteLaw.movingOnly A hT).independentSplit params).layer start (.move finish 7) j]
+      [((SiteLaw.movingOnly A hT).product.reference params).layer start (.move finish 7) j]
       (f (j, i)) (z j i)) :
     (∑ j, (SiteLaw.movingOnly A hT).masks start (.move finish 7) j *
       ∑ i, p j i * projectionScore (Zoo.Iceberg.code 2).codeSpace (z j i)) ≤
@@ -298,7 +299,7 @@ example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
   let V (ω : (A → F2) × I) := projectionScore (Zoo.Iceberg.code 2).codeSpace (z ω.1 ω.2)
   let P : LeafRule A ((A → F2) × I) := fun ω σ R =>
     σ = [.move finish 7] ∧ Delivered 1 0 σ R (f ω) (z ω.1 ω.2)
-  let K := (SiteLaw.movingOnly A hT).independentSplit params
+  let K := (SiteLaw.movingOnly A hT).product.reference params
   have ht : Trial K 1 (fun t => 2 * t ^ 1) V start P
       (∑ j, (SiteLaw.movingOnly A hT).masks start (.move finish 7) j *
         ∑ i, p j i * V (j, i)) := by
@@ -450,7 +451,8 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
   · rw [observed.byCost_eq czCount _ (fun ω b => Matrix.BornTest.line
       (Pauli.frameLine M (s ω b) (F ω b)))]
     have hh := observed.valid.byGate_le (L := 0) (Z := 1) (m := 12) (l := 1)
-      (T := extraction M f s F) hτ (SiteLaw.movingOnly_exposes hτ) (by decide) (by decide)
+      (T := extraction M f s F) (κ := (SiteLaw.movingOnly A hτ).product)
+      hτ (SiteLaw.movingOnly_exposes hτ) (by decide) (by decide)
       (by decide +kernel) (by decide) (Seed.bell g a) (bell_ne_zero g a) le_rfl hd hM hw (by decide)
       (log_nonneg (by norm_num))
       (by norm_num [Zoo.Iceberg.numLogical_code (m := 2) (by decide)])
@@ -460,7 +462,8 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
   rw [observed.byPulse_eq _ (fun ω b => Matrix.BornTest.line
     (Pauli.frameLine M (s ω b) (F ω b)))]
   have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
-  have hh := observed.valid.sparse_extraction (L := 0) hτ (SiteLaw.movingOnly_exposes hτ)
+  have hh := observed.valid.sparse_extraction (L := 0) (κ := (SiteLaw.movingOnly A hτ).product)
+    hτ (SiteLaw.movingOnly_exposes hτ)
     (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
     (by decide) (by rw [hk]; decide) hM g a f s F (by simp)
   norm_num [hk, max_def] at hh ⊢
@@ -483,20 +486,40 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
     StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
   have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
     (Finset.card_le_univ _).trans (by decide)
-  have h := observed.extraction_mean hτ (SiteLaw.movingOnly_exposes hτ)
+  have h := observed.extraction_mean (κ := (SiteLaw.movingOnly A hτ).product) hτ
+    (SiteLaw.movingOnly_exposes hτ)
     (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
     (by decide) hM g a f s F (Resources.active params readStart)
   simpa only [Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
     show (8 : ℝ) * ((max 1 3 : ℕ) : ℝ) = 24 by norm_num,
     show ((2 * 2 - 2 : ℕ) : ℝ) = 2 by norm_num] using h
 
+-- Two movers, one survivor. Both single-site visibilities are one
+-- half and the joint coherence vanishes, so the flags are dependent.
+open UniformSurvivors in
+example :
+    let μ := law ({2, 3} : Finset A) 1
+    intactMass μ {2} = 1 / 2 ∧ intactMass μ {3} = 1 / 2 ∧ intactMass μ {2, 3} = 0 := by
+  dsimp only
+  rw [intact, intact, intact]
+  have h₁ : #(({2, 3} : Finset A).powersetCard 1) = 2 := by decide +kernel
+  have h₂ : #((({2, 3} : Finset A).powersetCard 1).filter ({2} ∩ {2, 3} ⊆ ·)) = 1 :=
+    by decide +kernel
+  have h₃ : #((({2, 3} : Finset A).powersetCard 1).filter ({3} ∩ {2, 3} ⊆ ·)) = 1 :=
+    by decide +kernel
+  have h₄ : #((({2, 3} : Finset A).powersetCard 1).filter ({2, 3} ∩ {2, 3} ⊆ ·)) = 0 :=
+    by decide +kernel
+  rw [← card_powersetCard, h₁, h₂, h₃, h₄]
+  norm_num
+
 -- Observe the costs on the sixteen basis inputs, including failed
--- attempts. The success score still refers to the Bell experiment.
+-- attempts. Use a fixed number of survivors instead of independent
+-- dephasing. The success score still refers to the Bell experiment.
 example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
     (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
     (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
     (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
-    let κ := SiteLaw.movingOnly A hτ
+    let κ := UniformSurvivors.movingOnly A hτ
     let T := extraction M f s F
     let X := initAncilla g a
     let avg := fun C : Op A → ℕ =>
@@ -508,7 +531,8 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
     StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
   have hw (j : J) : (M j).support.card ≤ 3 + 1 :=
     (Finset.card_le_univ _).trans (by decide)
-  have h := observed.extraction_counts hτ (SiteLaw.movingOnly_exposes hτ)
+  have h := observed.extraction_counts (κ := UniformSurvivors.movingOnly A hτ) hτ
+    (SiteLaw.movingOnly_exposes hτ)
     (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl hM hw
     (by decide) hM g a f s F
   have hcard : Fintype.card (A → F2) = 16 := by

@@ -19,22 +19,22 @@ open Finset Real Module AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise.Feedback
 
 variable {A Ω δ : Type} [Fintype A] [DecidableEq A] [Fintype δ]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
-  {K : κ.Split ν params} {prog : Feedback A Ω} {ok : Ω → Prop}
+  {params : Params} {c : Conf A} {κ : JointLaw A}
+  {K : κ.Records params} {prog : Feedback A Ω} {ok : Ω → Prop}
   {f : Ω → δ ↪ A} {C : StabCode δ} {q : ℝ}
 
 /-- A function of the result, actual operations, flags and measurement word. -/
 abbrev Statistic (A Ω : Type) [Fintype A] [DecidableEq A] :=
   Ω → List (Op A) → List (MaskedLayer A) → List F2 → ℝ
 
-theorem collect_add (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω)
+theorem collect_add (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω)
     (F G : Statistic A Ω) :
     collect K c prog (fun ω σ R r => F ω σ R r + G ω σ R r) =
       collect K c prog F + collect K c prog G := by
   simpa [Fintype.sum_bool] using collect_sum K c prog (fun i : Bool => if i then F else G)
 
 /-- Normalized expectation on histories for a fixed basis input. -/
-noncomputable def mean (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) (x : A → F2) :
+noncomputable def mean (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) (x : A → F2) :
     Statistic A Ω →ₗ[ℝ] ℝ where
   toFun F := collect K c prog fun ω σ R r => F ω σ R r * recordMass R x r
   map_add' F G := by
@@ -44,7 +44,7 @@ noncomputable def mean (K : κ.Split ν params) (c : Conf A) (prog : Feedback A 
     simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, RingHom.id_apply]
     exact collect_mul K c prog b _
 
-theorem mean_const (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) (x : A → F2)
+theorem mean_const (K : κ.Records params) (c : Conf A) (prog : Feedback A Ω) (x : A → F2)
     (b : ℝ) : mean K c prog x (fun _ _ _ _ => b) = b := by
   change collect K c prog (fun _ _ R r => b * recordMass R x r) = b
   rw [collect_mul, normalized, mul_one]

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Machine.Transport.NetworkLaw
+import FTQCLean.Machine.Transport.JointLaw
 
 /-!
 # A forward recursion for the pruned interaction network
@@ -20,7 +20,7 @@ open Finset AtomArray.Transport.MaskedLayer
 namespace AtomArray.Transport.PhaseNoise
 
 variable {A : Type} [Fintype A] [DecidableEq A] {params : Params}
-  {κ : SiteLaw A} {ν : Conf A → PhaseNoise A}
+  {κ : JointLaw A}
 
 /-- A mask at the current intervention acts on the outgoing segment. -/
 noncomputable def advanceWeight (g : Link → ℝ) (c : Conf A) (o : Op A) (j : A → F2)
@@ -45,7 +45,7 @@ theorem liveProduct_nil (params : Params) (g : Link → ℝ) (w : A → Point �
   simp [liveProduct, intactFuture, nextContact, wireNetwork]
 
 /-- Close the segments meeting this pulse, then propagate the remaining weights. -/
-theorem SiteLaw.Split.liveProduct_cons (K : κ.Split ν params) (g : Link → ℝ)
+theorem JointLaw.Records.liveProduct_cons (K : κ.Records params) (g : Link → ℝ)
     (hg : ∀ p, g (p, p) = 1) (w : A → Point → ℝ)
     (c : Conf A) (o : Op A) (j : A → F2) (r : List (Op A)) (R : List (MaskedLayer A)) :
     liveProduct params g w c (o :: r) (K.layer c o j :: R) =
@@ -54,7 +54,7 @@ theorem SiteLaw.Split.liveProduct_cons (K : κ.Split ν params) (g : Link → �
   classical
   let p := nextContact params c (o :: r)
   let f (i : A) (P : Prop) := if P then w i (p i) else 1
-  have h := SiteLaw.step_product K c g hg o r f j R
+  have h := SiteLaw.step_product c g hg o r f j (K.emits c o j) (K.mask_eq c o j) R
   refine h.trans ?_
   unfold liveProduct
   rw [mul_assoc, ← mul_assoc (∏ _i ∈ coupled o, _), ← univ_inter (coupled o),

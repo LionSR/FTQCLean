@@ -22,7 +22,7 @@ namespace AtomArray.Transport.PhaseNoise
 open Feedback InstrumentTree
 
 variable {A Ω δ I J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ] [Fintype I]
-  {params : Params} {c : Conf A} {κ : SiteLaw A} {r β d u v e w : ℕ}
+  {params : Params} {c : Conf A} {κ : JointLaw A} {r β d u v e w : ℕ}
   {f : Ω → δ ↪ A} {X : Matrix (A → F2) I ℂ} {T : Result f I → ℝ}
   {C : StabCode δ} {G : J → Pauli δ} {η Z x m T₂ : ℝ} {g : List (Op A) → ℝ}
   {B L : List (Op A) → ℝ} {Y : ℝ}
