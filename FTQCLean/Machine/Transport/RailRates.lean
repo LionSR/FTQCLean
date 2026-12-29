@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.Transport.RailScale
 import FTQCLean.Machine.Transport.RailDevice
+import FTQCLean.Machine.Transport.RailCollective
 
 /-!
 # A residual error profile for the paired array
@@ -71,6 +72,38 @@ variable {r : Array Q (Tips J K V) s → Array Q (Tips J K V) s → Prop}
   {p : Array Q (Tips J K V) s → Point} (L : Compiled D τ cx cz params u F Z r p)
 
 variable (f : Fin (s + 3) → ℕ → Signal J K Q V s) (g : ℕ → Signal J K Q V s)
+
+
+section Coherent
+
+open Collective (Response)
+
+variable {E : Type} [Fintype E] [DecidableEq E]
+  (outward : ∀ t : Fin (s + 3), ℕ → Response
+    (allocate t : Register J K Q V s ↪ Stock Q (Tips J K V) s) E)
+  (inward : Raw J K V s → ℕ → Response
+    (allocate (Fin.last (s + 2)) : Register J K Q V s ↪ Stock Q (Tips J K V) s) E)
+
+/-- Joint, possibly noncommuting bath unitaries conditioned on
+the full vector of active pair charges and dormant bits. These
+replace the nominal phase histories at every protected slot. -/
+def collective : Drives (L.program f g) E where
+  pre t := Collective.drive _ (f t) _ (L.valid t) (outward t)
+  post y := Collective.drive _ g _ (Code.valid_inbound _ _ _ _) (inward y)
+  certified y M N h₁ h₂ := by
+    choose f' hf using fun t => Collective.written _ _ _ _ _ (h₁ t)
+    obtain ⟨g', hg⟩ := Collective.written _ _ _ _ _ h₂
+    exact ⟨L.program f' g', funext hf, hg⟩
+
+/-- Keep every residual interaction, replacing the control on
+long flights only. The return response may depend on the detector. -/
+def expose {v₀ : V} (P : Device (L.program f g) v₀ E) : Device (L.program f g) v₀ E :=
+  { P with drive := L.collective f g outward inward }
+
+theorem exposure_budget {v₀ : V} (P : Device (L.program f g) v₀ E) (η : ℝ) :
+    (L.expose f g outward inward P).Budget η ↔ P.Budget η := Iff.rfl
+
+end Coherent
 
 def cycle : (L.program f g).Tick → Cycle A B
   | .inl ⟨t,i⟩ =>

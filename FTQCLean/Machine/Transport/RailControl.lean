@@ -136,6 +136,93 @@ theorem push (G : Fin n → Quantum.Op A) (P : Fin n → Joint A E) {S : Finset 
       rw [he, Cat.Bath.envBlock_right, Matrix.mul_assoc, ← Matrix.mul_assoc (evolve R),
         hmove, Matrix.mul_assoc, Matrix.mul_assoc]
 
+section Driven
+
+variable {L : List (Quantum.Op A)}
+
+def FollowedBy (S : Finset A) (L : List (Quantum.Op A)) (F : Joint A E) : Prop :=
+  ∀ i j, ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock F i j = H * total L
+
+/-- A list of physical controls with a common environment. Its
+allowed classical choices may vary independently from slot to slot. -/
+structure Drive (L : List (Quantum.Op A)) (E : Type) [Fintype E] [DecidableEq E] where
+  op : Fin L.length → Joint A E
+  unitary : ∀ t, (op t)ᴴ * op t = 1
+  alphabet : Fin L.length → Set (Quantum.Op A)
+  blocks : ∀ t i j, envBlock (op t) i j ∈ Submodule.span ℂ (alphabet t)
+
+namespace Drive
+
+variable (D : Drive L E)
+
+def Writes (G : List (Quantum.Op A)) : Prop :=
+  ∃ f : Fin L.length → Quantum.Op A, (∀ t, f t ∈ D.alphabet t) ∧ G = List.ofFn f
+
+def realizes (S : Finset A) : Set (Joint A E) :=
+  {F | ∃ G, D.Writes G ∧ (Preserves S G → FollowedBy S G F)}
+
+def fixed (E : Type) [Fintype E] [DecidableEq E] (h : Clean L) : Drive L E where
+  op i := L.get i ⊗ₖ 1
+  unitary t := Cat.Bath.lift_gram (h _ (List.get_mem _ t))
+  alphabet i := {L.get i}
+  blocks t i j := by
+    rw [envBlock_kronecker]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
+
+theorem writes_fixed {h : Clean L} {G : List (Quantum.Op A)}
+    (hg : (fixed E h).Writes G) : G = L := by
+  obtain ⟨f, hf, rfl⟩ := hg
+  rw [show f = L.get from funext fun i => hf i, List.ofFn_get]
+
+omit [Fintype A] [DecidableEq A] in
+private theorem expand (R : Joint A E) :
+    R = ∑ i, ∑ j, envBlock R i j ⊗ₖ Matrix.single i j (1 : ℂ) := by
+  ext ⟨x, a⟩ ⟨y, b⟩
+  simp only [Matrix.sum_apply]
+  rw [sum_eq_single_of_mem a (mem_univ _)]
+  · simp [Matrix.single_apply, envBlock, mul_ite]
+  · intro i _ hi
+    simp [hi]
+
+omit [DecidableEq E] in
+private theorem absorb (P : Joint A E) (B : Matrix E E ℂ) {S : Finset A}
+    (hp : ∀ i j, (envBlock P i j).IsSupportedOn S) (i j : E) :
+    (envBlock (P * (1 ⊗ₖ B)) i j).IsSupportedOn S := by
+  rw [envBlock_mul]
+  change _ ∈ supportedOperators (fun _ : A => F2) S
+  refine sum_mem fun k _ => ?_
+  rw [envBlock_kronecker]
+  exact (hp _ _).mul ((Matrix.isSupportedOn_one S).smul _)
+
+def factors (t : Fin L.length) (S : Finset A) : Set (Joint A E) :=
+  {F | ∃ G ∈ D.alphabet t, ∃ P : Joint A E,
+    (∀ i j, (envBlock P i j).IsSupportedOn S) ∧ F = P * (G ⊗ₖ 1)}
+
+theorem at_slot (t : Fin L.length) (P : Joint A E) {S : Finset A}
+    (hp : ∀ i j, (envBlock P i j).IsSupportedOn S) :
+    P * D.op t ∈ Submodule.span ℂ (D.factors t S) := by
+  rw [expand (D.op t), Matrix.mul_sum]
+  refine Submodule.sum_mem _ fun i _ => ?_
+  rw [Matrix.mul_sum]
+  refine Submodule.sum_mem _ fun j _ => ?_
+  have h := D.blocks t i j
+  generalize envBlock (D.op t) i j = X at h ⊢
+  induction h using Submodule.span_induction with
+  | mem x hx =>
+    refine Submodule.subset_span ⟨x, hx, _, absorb P (Matrix.single i j 1) hp, ?_⟩
+    rw [Matrix.mul_assoc, ← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [add_kronecker, Matrix.mul_add]
+    exact Submodule.add_mem _ hx hy
+  | smul c x _ hx =>
+    rw [smul_kronecker, Matrix.mul_smul]
+    exact Submodule.smul_mem _ _ hx
+
+end Drive
+
+end Driven
+
 variable (L : List (Quantum.Op A)) (cell : I → Finset A)
   (E : Type) [Fintype E] [DecidableEq E]
 
@@ -149,28 +236,51 @@ namespace Noise
 
 variable {L cell E} (P : Noise L cell E)
 
-def run (a : Fin L.length × I → Mode) : Joint A E :=
-  evolve fun t => (P.act t).eval (fun i => a (t, i)) * (L.get t ⊗ₖ 1)
+def applyTo (op : Fin L.length → Joint A E) (a : Fin L.length × I → Mode) : Joint A E :=
+  evolve fun t => (P.act t).eval (fun i => a (t, i)) * op t
 
-theorem varying : Grouped.Varying P.run (Function.uncurry P.w) := by
+theorem applyTo_varies (op : Fin L.length → Joint A E) :
+    Grouped.Varying (P.applyTo op) (Function.uncurry P.w) := by
   rintro ⟨t,i⟩ a ha
-  refine Cat.Timeline.evolve_one (fun m v => (P.act v).eval (fun j => a m (v,j)) *
-    (L.get v ⊗ₖ 1)) t ?_ ?_
-  · refine ((P.act t).varies i (fun m j => a m (t,j)) ?_).right _
+  refine Cat.Timeline.evolve_one (fun m v => (P.act v).eval (fun j => a m (v, j)) *
+    op v) t ?_ ?_
+  · refine ((P.act t).varies i (fun m j => a m (t, j)) ?_).right _
     exact ⟨ha.here, fun j hj => ha.away _ (by simpa using hj)⟩
   · intro v hv m
-    have h : (fun j => a m (v,j)) = fun j => a .actual (v,j) :=
+    have h : (fun j => a m (v, j)) = fun j => a .actual (v, j) :=
       funext fun j => ha.away _ (by simp [hv]) _
     rw [h]
 
-theorem gram (h : Clean L) (a : Fin L.length × I → Mode) :
-    (P.run a)ᴴ * P.run a ≤ 1 ∧ (a = (fun _ => .actual) → (P.run a)ᴴ * P.run a = 1) := by
+theorem applyTo_gram (op : Fin L.length → Joint A E) (hg : ∀ t, (op t)ᴴ * op t = 1)
+    (a : Fin L.length × I → Mode) :
+    (P.applyTo op a)ᴴ * P.applyTo op a ≤ 1 ∧
+    (a = (fun _ => .actual) → (P.applyTo op a)ᴴ * P.applyTo op a = 1) := by
   refine Cat.Timeline.evolve_gram _ ?_
   intro t
-  have hg := Cat.Bath.lift_gram (E := E) (h _ (List.get_mem L t))
-  refine ⟨gram_mul_le ((P.act t).gram _) hg.le, ?_⟩
+  refine ⟨gram_mul_le ((P.act t).gram _) (hg t).le, ?_⟩
   rintro rfl
-  exact Cat.Bath.gram_mul (P.act t).full hg
+  exact Cat.Bath.gram_mul (P.act t).full (hg t)
+
+theorem applyTo_span (D : Drive L E) {S : Finset A} {a : Fin L.length × I → Mode}
+    (h : ∀ t i, a (t, i) ≠ .ideal → cell i ⊆ S) :
+    P.applyTo D.op a ∈ Submodule.span ℂ (D.realizes S) := by
+  refine Cat.Spectators.evolve_span _ (fun t => D.factors t S)
+    (fun t => D.at_slot _ _ ((P.act t).block_support (h t))) ?_
+  intro M hM
+  choose G hG R hR he using hM
+  refine Submodule.subset_span ⟨List.ofFn G, ⟨G, hG, rfl⟩, ?_⟩
+  intro hk i j
+  rw [funext he]
+  exact push G R (fun t => hk _ (List.mem_ofFn.mpr ⟨t, rfl⟩)) hR i j
+
+def run := P.applyTo (fun t => L.get t ⊗ₖ 1)
+
+theorem varying : Grouped.Varying P.run (Function.uncurry P.w) :=
+  P.applyTo_varies _
+
+theorem gram (h : Clean L) (a : Fin L.length × I → Mode) :
+    (P.run a)ᴴ * P.run a ≤ 1 ∧ (a = (fun _ => .actual) → (P.run a)ᴴ * P.run a = 1) :=
+  P.applyTo_gram _ (fun t => Cat.Bath.lift_gram (h _ (List.get_mem L t))) a
 
 theorem support {S : Finset A} (hc : Preserves S L) {a : Fin L.length × I → Mode}
     (h : ∀ t i, a (t, i) ≠ .ideal → cell i ⊆ S) (i j : E) :

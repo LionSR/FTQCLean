@@ -189,34 +189,44 @@ theorem extract (G : Quantum.Op ((Q ⊕ U) ⊕ B)) (hg : Gᴴ * G = 1)
       ← mul_kronecker_mul, he, Matrix.one_mul, Matrix.one_mul]
   rw [finish, finish, resolve, resolve, hh]
 
+def beforeLM (x : Reading U B) (N : Joint ((Q ⊕ U) ⊕ B) E) :
+    Joint ((Q ⊕ U) ⊕ B) E →ₗ[ℂ] Joint Q E where
+  toFun H := finish H (fun _ => N) x
+  map_add' H G := by simp only [finish, resolve, tailBlock, Matrix.mul_add, Matrix.add_mul]
+  map_smul' r H := by
+    simp only [finish, resolve, tailBlock, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
+
+def afterLM (x : Reading U B) : Joint ((Q ⊕ U) ⊕ B) E →ₗ[ℂ] Joint Q E where
+  toFun N := finish F (fun _ => N) x
+  map_add' H G := by simp only [finish, resolve, tailBlock, Matrix.mul_add, Matrix.add_mul]
+  map_smul' r H := by
+    simp only [finish, resolve, tailBlock, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
+
 end Return
 
 section Support
 
-variable {L M : List (Quantum.Op (A ⊕ B))} {cell : I → Finset (A ⊕ B)}
+variable {L M : List (Quantum.Op (A ⊕ B))} {P : Joint (A ⊕ B) E}
   {S : Finset A} {T : Finset B}
 
-theorem residual_support (P : Noise M cell E) (hc : Preserves (S.disjSum T) M)
-    (hc' : Clean M) {a : Fin M.length × I → Mode}
-    (h : ∀ t k, a (t, k) ≠ .ideal → cell k ⊆ S.disjSum T) (w z : B → F2) (i j : E) :
-    (envBlock (tailBlock (P.run a * ((total M)ᴴ ⊗ₖ 1)) w z) i j).IsSupportedOn S := by
-  obtain ⟨H,hh,he⟩ := P.support hc h i j
+theorem residual_support (h : FollowedBy (S.disjSum T) M P)
+    (hc : Clean M) (w z : B → F2) (i j : E) :
+    (envBlock (tailBlock (P * ((total M)ᴴ ⊗ₖ 1)) w z) i j).IsSupportedOn S := by
+  obtain ⟨H, hh, he⟩ := h i j
   rw [tailBlock_entry, Cat.Bath.envBlock_right, he, Matrix.mul_assoc H,
-    mul_eq_one_comm.mp hc'.gram, Matrix.mul_one]
+    mul_eq_one_comm.mp hc.gram, Matrix.mul_one]
   exact select_support (hh.mono (disjSum_mono (Subset.refl _) (subset_univ _))) _ _
 
-theorem outgoing_support (P : Noise L cell E) (hc : Preserves (S.disjSum T) L)
-    (hc' : Preserves (S.disjSum T) M)
-    {a : Fin L.length × I → Mode} (h : ∀ t k, a (t, k) ≠ .ideal → cell k ⊆ S.disjSum T)
-    (i j : E) :
-    ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
-      envBlock ((total M ⊗ₖ 1) * P.run a) i j = H * total (L ++ M) := by
-  obtain ⟨H,hh,he⟩ := P.support hc h i j
+theorem outgoing_support (h : FollowedBy (S.disjSum T) L P)
+    (hc : Preserves (S.disjSum T) M) :
+    FollowedBy (S.disjSum T) (L ++ M) ((total M ⊗ₖ 1) * P) := by
+  intro i j
+  obtain ⟨H, hh, he⟩ := h i j
   have hk : Keeps (S.disjSum T) (total M) := by
     rw [total_get]
-    exact Keeps.all fun t => hc' _ (List.get_mem M t)
-  obtain ⟨N,hn,hn'⟩ := hk hh
-  refine ⟨N,hn,?_⟩
+    exact Keeps.all fun t => hc _ (List.get_mem M t)
+  obtain ⟨N, hn, hn'⟩ := hk hh
+  refine ⟨N, hn, ?_⟩
   rw [envBlock_kronecker_one_mul, he, ← Matrix.mul_assoc (total M),
     hn', Matrix.mul_assoc N, total_append]
 
@@ -230,24 +240,23 @@ variable {J K V : Type} [Fintype J] [Fintype K] [Fintype V]
   [DecidableEq J] [DecidableEq K] [DecidableEq V] {r : ℕ}
   {A : Matrix J Q F2} {Z : Matrix K Q F2} {p : Fin r → Perm V}
   {a : Syndrome.Ports A V} {b : Syndrome.Ports Z V} {c : Quantum.Round J K Q V r}
-  {L M : List (Quantum.Op ((Q ⊕ U) ⊕ B))}
-  {cell : I → Finset ((Q ⊕ U) ⊕ B)} {S : Finset (Q ⊕ U)} {T : Finset B}
+  {M : List (Quantum.Op ((Q ⊕ U) ⊕ B))}
+  {S : Finset (Q ⊕ U)} {T : Finset B}
 
 /-- The support test for the last interval with an intervening
 measurement. `x.1` is the only word that matters to the decoder. -/
-theorem accepted (F : Joint ((Q ⊕ U) ⊕ B) E) (R : (U → F2) → Noise M cell E)
-    (hc' : Preserves (S.disjSum T) M) (hu : Clean M)
+theorem accepted (F R : Joint ((Q ⊕ U) ⊕ B) E)
+    (hr : FollowedBy (S.disjSum T) M R) (hu : Clean M)
     (hd : ∀ y, Commute (total M) (detector Q B y))
     (hs : S ⊆ (damaged c.ok).disjSum univ)
-    {g : Fin M.length × I → Mode} (hr : ∀ t k, g (t, k) ≠ .ideal → cell k ⊆ S.disjSum T)
     (x : Reading U B) (h : ∀ w i j, c.allows p a b
       (envBlock (shot x.1 (tailBlock ((total M ⊗ₖ 1) * F) 1 w)) i j)) (i j : E) :
-    c.allows p a b (envBlock (finish F (fun y => (R y).run g) x) i j) := by
+    c.allows p a b (envBlock (finish F (fun _ => R) x) i j) := by
   rw [extract _ _ _ hu.gram hd, resolve_split]
   change PersistentEnv.envBlockLM i j _ ∈ Submodule.span ℂ _
   rw [map_sum]
   refine Submodule.sum_mem _ fun w _ => returning_allowed x.1 x.2.2 (h w) ?_ _ _
-  exact fun u v => (residual_support (R x.1) hc' hu hr w x.2.1 u v).mono hs
+  exact fun u v => (residual_support hr hu w x.2.1 u v).mono hs
 
 end Accepted
 

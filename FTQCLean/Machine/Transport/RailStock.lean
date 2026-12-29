@@ -75,10 +75,9 @@ private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Avail
     rw [select_mulVec, select_mulVec, Pauli.toMatrix_ofX_mulVec_apply, he]
 
 /-- A single stage has the right support on the full physical array. -/
-def ConfinedTo (T : Finset B) (S : Finset A) (L : List (Quantum.Op (A ⊕ B)))
+abbrev ConfinedTo (T : Finset B) (S : Finset A) (L : List (Quantum.Op (A ⊕ B)))
     (F : Joint (A ⊕ B) E) : Prop :=
-  ∀ i j, ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
-    envBlock F i j = H * total L
+  FollowedBy (S.disjSum T) L F
 
 section One
 

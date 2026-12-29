@@ -40,6 +40,8 @@ banks in one round, with no intermediate measurement or rejection.
   supplies an array, motion plan and control code for this theorem.
   [`Rail.Compiled.fixed_local_budget`](../../FTQCLean/Machine/Transport/RailRates.lean)
   separates local errors from residual errors during long travel.
+  [Coherent bath dynamics](#bath-dynamics-conditioned-on-all-pair-excitations)
+  conditioned jointly on every pair excitation count are also covered.
 * [`Process.destructive_distance`](../../FTQCLean/FT/PermutationDestructive.lean)
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
@@ -765,8 +767,68 @@ do **not** imply equal phases. Differential dephasing, including
 possible gradients along the row, is a residual error. Its permitted
 strength per long slot decreases with array size.
 
+### Bath dynamics conditioned on all pair excitations
+
+The matched-phase assumption can be expressed without a classical
+random field. For a computational word $x$ on the complete array,
+write $z(0)=1,z(1)=-1$. At the current pairing, associate one charge
+to each secondary atom $b$,
+
+$$
+q_b(x)=
+\begin{cases}
+z(x_b)+z(x_i) & b\text{ is paired with }i,\\
+z(x_b) & b\text{ is dormant}.
+\end{cases}
+$$
+
+During a long transfer slot allow the interaction
+
+$$
+|x\rangle\otimes|\xi\rangle
+\longmapsto |x\rangle\otimes V_{q(x)}|\xi\rangle .
+$$
+
+Each $V_q$ is an arbitrary unitary on the persistent bath. It can
+depend on the **entire** charge vector. The matrices for successive
+slots or different vectors need not commute. The model includes a
+bath storing information about leaked pairs, and phases from
+interactions between charges on different rows. It excludes a bath
+that can distinguish the two codewords of an intact pair, or that
+flips those codewords. Such perturbations still need to be charged.
+
+The [interpolation proof](../../FTQCLean/Machine/Transport/RailCollective.lean)
+uses the finite set of charge vectors realized by the register.
+Characters $\exp(i t\cdot q)$ separate any two distinct vectors. A
+product of normalized differences isolates each vector on this
+finite set. Thus every bath matrix element lies in the span of the
+old matched-phase controls, up to their scalar convention. The
+expansion is only a device for the support proof. We never sum
+coefficient norms.
+
+[Rail.Device.component](../../FTQCLean/Machine/Transport/RailDevice.lean)
+checks each term through the entire round, including a noisy
+post-detection return. The permitted responses are closed under
+linear combinations. The norm estimate instead uses unitarity of
+the physical interaction before expansion.
+[Rail.Compiled.expose](../../FTQCLean/Machine/Transport/RailRates.lean)
+puts these couplings at every long flight slot of the same schedule.
+The residual rates are definitionally unchanged. Hence this model
+has the same two trace-distance bounds and no bath-dimension
+penalty. The bath is finite, initially independent of the protected
+state and may persist across all rounds.
+
 ## Scope and prior work
 
+* [Kempe, Bacon, Lidar and Whaley, §§II and VI](https://arxiv.org/pdf/quant-ph/0004064)
+  develop decoherence-free subspaces for collective noise, including
+  the fixed-excitation construction. [Xue and Xiao, p. 2](https://arxiv.org/pdf/quant-ph/0607175#page=2)
+  explicitly analyze spatially correlated dephasing of optically
+  transported neutral atoms in a cavity gate proposal. Our use of
+  these symmetries is confined to the long flights. The charged
+  operations may leave the protected subspace and the physical
+  channel proof allows arbitrary correlations through the common bath
+  under the stated charge and support conditions.
 * [Ouyang](https://arxiv.org/abs/2010.00538) studies concatenation
   with a dual-rail code and fault tolerance under collective rotations.
   [Lai, Liou and Ouyang](https://arxiv.org/abs/2507.10395) develop

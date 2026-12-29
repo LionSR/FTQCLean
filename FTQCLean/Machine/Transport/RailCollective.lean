@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 
-import FTQCLean.Machine.Transport.RailPhases
+import FTQCLean.Machine.Transport.RailGates
 
 /-!
 # Coherent collective dephasing on the full moving register
@@ -223,6 +223,71 @@ theorem allowed (V : (B → ℝ) → Matrix E E ℂ) (i j : E) :
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 end Pairs
+
+/-- The bath may undergo a different unitary for every joint vector
+of pair charges and parked spins at every time. -/
+structure Response (e : A ↪ B) (E : Type) [Fintype E] [DecidableEq E] where
+  V : (B → ℝ) → Matrix E E ℂ
+  unitary : ∀ x, (V (count e x))ᴴ * V (count e x) = 1
+
+variable [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
+  [Fintype E] [DecidableEq E] {e : A ↪ B}
+
+namespace Response
+
+variable (C : Response e E)
+
+/-- An ideal control at a slot, before charged residual noise. -/
+def op : Cycle A B → Joint (A ⊕ B) E
+  | .flight => coupling (count e) C.V
+  | .wait => 1 ⊗ₖ 1
+  | .pulse m => zeroOp m ⊗ₖ 1
+
+theorem clean {L : Code A B} (h : L.Valid) (x : Cycle A B) (hx : x ∈ L) :
+    (C.op x)ᴴ * C.op x = 1 := by
+  cases x with
+  | wait => simp [op]
+  | flight => exact gram _ _ C.unitary
+  | pulse m => exact Cat.Bath.lift_gram (Cat.Amplitude.gram_zeroOp _ (h m hx))
+
+theorem span (x : Cycle A B) (i j : E) :
+    envBlock (C.op x) i j ∈ Submodule.span ℂ (Set.range fun f => x.op e f) := by
+  let f : Field A B := ⟨0, 0⟩
+  cases x with
+  | flight => exact allowed _ _ i j
+  | wait | pulse =>
+    rw [op, PersistentEnv.envBlock_kronecker]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨f, rfl⟩)
+
+end Response
+
+variable (e : A ↪ B) (f : ℕ → Field A B) (L : Code A B)
+  (h : L.Valid) (C : ℕ → Response e E)
+
+def slot (i : Fin (Code.run e f L).length) : Cycle A B :=
+  L.get (Fin.cast (Code.run_length e f L) i)
+
+def drive (h : L.Valid) (C : ℕ → Response e E) : Drive (Code.run e f L) E where
+  op i := (C i).op (slot e f L i)
+  unitary i := (C i).clean h _ (List.get_mem _ _)
+  alphabet i := Set.range fun g => (slot e f L i).op e g
+  blocks i := (C i).span _
+
+theorem written {G : List (Quantum.Op (A ⊕ B))} (hG : (drive e f L h C).Writes G) :
+    ∃ g, Code.run e g L = G := by
+  obtain ⟨U, hU, rfl⟩ := hG
+  change ∀ i, ∃ v, (slot e f L i).op e v = U i at hU
+  choose v hv using hU
+  let g := fun i => if h : i < (Code.run e f L).length then v ⟨i, h⟩ else f i
+  refine ⟨g, List.ext_getElem ?_ ?_⟩
+  · rw [List.length_ofFn, Code.run_length, Code.run_length]
+  · intro i hi hj
+    have hs : i < (Code.run e f L).length := by simpa only [List.length_ofFn] using hj
+    rw [List.getElem_ofFn]
+    refine (List.getElem_mapIdx (l := L) (f := fun i a => a.op e (g i))
+      (i := i) (h := hi)).trans ?_
+    simp only [g, dite_eq_left hs]
+    exact hv ⟨i, hs⟩
 
 end Collective
 
