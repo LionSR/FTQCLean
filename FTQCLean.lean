@@ -938,6 +938,13 @@ import FTQCLean.FT.Erasure.HalfLoss
 import FTQCLean.FT.Noise.SharpDifferences
 import FTQCLean.FT.Erasure.RepeatedPattern
 import FTQCLean.Quantum.Channel.PatternCodes
+import FTQCLean.Quantum.Channel.DiamondFidelity
+import FTQCLean.Quantum.Channel.IdentityBranch
+import FTQCLean.Quantum.Channel.KrausSupport
+import FTQCLean.Quantum.Channel.FlatConverse
+import FTQCLean.Quantum.Channel.DiamondRecovery
+import FTQCLean.Quantum.Channel.FlatRecovery
+import FTQCLean.Quantum.Channel.FlatRecoveryEntropy
 import FTQCLean.FT.Erasure.RepeatedRate
 import FTQCLean.FT.Erasure.PatternCapacity
 import FTQCLean.FT.Erasure.LineSeparation
