@@ -1378,6 +1378,8 @@ import FTQCLean.Stabilizer.Hilbert.CutSyndrome
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
+import FTQCLean.Stabilizer.Hilbert.DecoderScore
+import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
@@ -1783,6 +1785,9 @@ import FTQCLean.Stabilizer.MBQCCluster
 import FTQCLean.FT.Assumptions.ErrorClass
 import FTQCLean.FT.Assumptions.SpreadGadgets
 import FTQCLean.Quantum.Channel.Capacity
+import FTQCLean.Quantum.Channel.DecoderScore
+import FTQCLean.Quantum.Channel.DecoderDiamond
+import FTQCLean.Quantum.Channel.DecoderAverage
 import FTQCLean.Quantum.Channel.NoCloningCapacity
 import FTQCLean.Quantum.Code.ApproximateQEC
 import FTQCLean.Quantum.Code.OperatorQEC
