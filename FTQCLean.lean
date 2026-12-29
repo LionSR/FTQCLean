@@ -935,6 +935,8 @@ import FTQCLean.FT.Erasure.QuantumOptimum
 import FTQCLean.FT.Erasure.ComplementSymmetry
 import FTQCLean.Stabilizer.PairChecks
 import FTQCLean.FT.Erasure.HalfLoss
+import FTQCLean.Stabilizer.SoftProjector
+import FTQCLean.FT.Erasure.ErasureSaddle
 import FTQCLean.FT.Noise.SharpDifferences
 import FTQCLean.FT.Erasure.RepeatedPattern
 import FTQCLean.Quantum.Channel.PatternCodes
@@ -4706,6 +4708,8 @@ import FTQCLean.Quantum.Register.PauliReduction
 import FTQCLean.Quantum.Register.ReducedOrder
 import FTQCLean.Quantum.Register.LocalPurity
 import FTQCLean.Quantum.State.EntropyDeficit
+import FTQCLean.Quantum.State.DepolarizedFlat
+import FTQCLean.Quantum.State.ParityDeficit
 import FTQCLean.Quantum.State.TraceDistanceExamples
 import FTQCLean.Stabilizer.BPT.Cleaning
 import FTQCLean.Stabilizer.BPT.Correctable
