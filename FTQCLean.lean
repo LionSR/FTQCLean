@@ -283,6 +283,7 @@ import FTQCLean.Codes.Quantum.FrameRecords
 import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
+import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
 import FTQCLean.Codes.Quantum.SparseShifts
