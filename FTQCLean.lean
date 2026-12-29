@@ -1171,6 +1171,8 @@ import FTQCLean.Quantum.Channel.FeedbackOutput
 import FTQCLean.Quantum.Channel.BellFeedback
 import FTQCLean.Quantum.Channel.FidelityProcessing
 import FTQCLean.Quantum.Channel.FeedbackFidelity
+import FTQCLean.Quantum.Channel.CorrectionAverage
+import FTQCLean.Quantum.Channel.PauliCorrections
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic

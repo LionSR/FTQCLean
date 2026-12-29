@@ -60,6 +60,15 @@ theorem symm (h : Transfer U ρ σ) : Transfer (fun i => (U i)ᴴ) σ ρ := by
     rw [conjTranspose_conjTranspose, ← Matrix.mul_assoc, ← Matrix.mul_assoc, he,
       Matrix.one_mul, Matrix.mul_assoc, he, Matrix.mul_one]
 
+theorem of_undo (hu : ∀ i, U i ∈ unitaryGroup A ℂ)
+    (hp : ∀ i, (τ i).PosSemidef) :
+    Transfer U (∑ i, (U i)ᴴ * τ i * U i) (∑ i, τ i) := by
+  refine ⟨hu, fun i => (U i)ᴴ * τ i * U i,
+    fun i => (hp i).conjTranspose_mul_mul_same _, rfl, sum_congr rfl fun i _ => ?_⟩
+  have he : U i * (U i)ᴴ = 1 := (hu i).2
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, he, Matrix.one_mul,
+    Matrix.mul_assoc, he, Matrix.mul_one]
+
 /-- A transfer of one state can be lifted to a transfer of another
 without decreasing their fidelity. The ensemble is allowed to
 change while the menu stays fixed. -/
@@ -122,24 +131,11 @@ theorem canPrepare_iff_transfer [Nonempty A] (ht : σ.trace = 1) :
     CanPrepare U σ ↔ Transfer U ((Fintype.card A : ℝ)⁻¹ • (1 : Matrix A A ℂ)) σ := by
   constructor
   · rintro ⟨τ, h, rfl⟩
-    let ξ := fun i => (U i)ᴴ * τ i * U i
-    have ht' : (∑ i, ξ i).trace = 1 := by
-      rw [← ht, trace_sum, trace_sum]
-      apply sum_congr rfl
-      intro i _
-      unfold ξ
-      rw [trace_mul_cycle, show U i * (U i)ᴴ = 1 from (h.unitary i).2, Matrix.one_mul]
-    refine ⟨h.unitary, ξ, fun i => (h.positive i).conjTranspose_mul_mul_same _, ?_,
-      sum_congr rfl fun i _ => ?_⟩
-    · apply Eq.symm
-      apply sub_eq_zero.mp
-      apply (Matrix.le_iff.mp h.marginal).trace_eq_zero_iff.mp
-      change (((Fintype.card A : ℝ)⁻¹ • (1 : Matrix A A ℂ)) - ∑ i, ξ i).trace = 0
-      rw [trace_sub, uniform_trace, ht', sub_self]
-    · have hu : U i * (U i)ᴴ = 1 := (h.unitary i).2
-      unfold ξ
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hu, Matrix.one_mul,
-        Matrix.mul_assoc, hu, Matrix.mul_one]
+    have hs := Transfer.of_undo h.unitary h.positive
+    have he := (Matrix.le_iff.mp h.marginal).trace_eq_zero_iff.mp (by
+      rw [trace_sub, uniform_trace, hs.trace_eq, ht, sub_self])
+    rw [sub_eq_zero.mp he]
+    exact hs
   · intro h
     obtain ⟨_, ξ, hp, he, hm⟩ := h.symm
     refine ⟨ξ, ⟨h.1, hp, ?_⟩, he⟩
