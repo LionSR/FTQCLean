@@ -1361,6 +1361,11 @@ import FTQCLean.Machine.Transport.InstrumentLimit
 import FTQCLean.Machine.Transport.InstrumentTime
 import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentRecovery
+import FTQCLean.Machine.Transport.Pinching
+import FTQCLean.Machine.Transport.PinchLaw
+import FTQCLean.Machine.Transport.Perform
+import FTQCLean.Machine.Transport.Protocol
+import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse
@@ -1467,6 +1472,7 @@ import FTQCLean.Quantum.Channel.UnitaryTransfer
 import FTQCLean.Quantum.Channel.GroupTest
 import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
+import FTQCLean.Quantum.Channel.BornTest
 import FTQCLean.Quantum.Channel.KrausLine
 import FTQCLean.Quantum.Channel.ReflectionPhase
 import FTQCLean.Quantum.Channel.PhaseGap

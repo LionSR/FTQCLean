@@ -9,6 +9,7 @@ import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.InstrumentExtraction
 import FTQCLean.Machine.Transport.InstrumentRecovery
+import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.WireVolume
@@ -320,5 +321,59 @@ example {I : Type} [Fintype I] (κ : SiteLaw A)
   · simp only [Bool.false_eq_true, ↓reduceIte, record, integrate, early]
     exact (outsideReadout_tp (f false)).sum_frobenius_sq_mul _
   simp [record, integrate, early, pulse, pulsing]
+
+-- This controller sees the machine's measured bit. It never sees
+-- the dephasing environment. One arm uses transport, the other a CZ.
+private noncomputable def observed : Protocol params Bool 1 1 (fun t => 2 * t ^ 1) readStart :=
+  Protocol.emit (o := .measure [3]) (by decide +kernel) trivial fun word =>
+    if List.ofFn word = [0] then
+      Protocol.emit (o := .move shifted 7) (by decide +kernel)
+        (by unfold MoveLimit; decide +kernel) fun _ => .stop true
+    else
+      Protocol.emit (o := .rydberg [(0, 1)]) (by decide +kernel) trivial fun _ => .stop false
+
+example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
+    (f : Bool → Fin 2 ↪ A) (F : ∀ ω, Outside (f ω) → Pauli (Fin 2))
+    (Q : ∀ ω, Outside (f ω) → QCode (Fin 2 → F2)) (L : ℕ) :
+    observed.byPulse κ f (projection f F Q) L X =
+      InstrumentTree.byPulse κ params f (projection f F Q) L observed.refineFlags readStart X :=
+  observed.byPulse_eq κ (fun ω a =>
+    (Matrix.BornTest.frobenius.pre (Q ω a).projMatrix).pre (Pauli.toMatrix (F ω a))) _ _
+
+-- The probability of returning before the first pulse must equal
+-- the Born probability of the first measurement yielding zero.
+example (κ : SiteLaw A) {I : Type} [Fintype I] (X : Matrix (A → F2) I ℂ)
+    (f : Bool → Fin 2 ↪ A) :
+    let m : FlatCircuit A := (AtomArray.Machine params A).emit readStart (.measure [3])
+    observed.byPulse κ f (fun y => ‖y.amplitude‖ ^ 2) 0 X =
+      (∑ i : Fin (FlatCircuit.numMeas m) → F2,
+        if List.ofFn i = [0] then ‖FlatCircuit.branchOp m i * X‖ ^ 2 else 0) / ‖X‖ ^ 2 := by
+  have ht (c : Conf A) (o : Op A) : (Protocol.dephase κ c o).IsTP :=
+    KrausFamily.isTP_pi fun i => isTP_dephasingChannel
+      (by linarith only [κ.le_one c o i]) (by linarith only [κ.nonneg c o i])
+  intro m
+  unfold Protocol.byPulse observed
+  unfold Protocol.emit
+  simp only [Protocol.mass]
+  refine congrArg (· / ‖X‖ ^ 2) (sum_congr rfl fun i _ => ?_)
+  by_cases h : List.ofFn i = [0]
+  · rw [ite_eq_left h]
+    refine Eq.trans ?_ ((ht readStart (.measure [3])).sum_frobenius_sq_mul
+      (FlatCircuit.branchOp m i * X))
+    refine sum_congr rfl fun b _ => ?_
+    erw [ite_eq_left h]
+    let c := (AtomArray.Machine params A).next readStart (.measure [3])
+    let q : Protocol params Bool 1 1 (fun t => 2 * t ^ 1) c :=
+      Protocol.emit (o := .move shifted 7) (by decide +kernel)
+        (by unfold MoveLimit; decide +kernel) fun _ => .stop true
+    refine Eq.trans ?_ (q.total κ f [.measure [3]] _)
+    simp only [q, Protocol.emit, Protocol.mass, List.cons_append, List.nil_append,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, pulsing, add_zero, le_refl,
+      ↓reduceIte]
+    rfl
+  rw [ite_eq_right h]
+  refine sum_eq_zero fun b _ => ?_
+  erw [ite_eq_right h]
+  simp [Protocol.mass, pulsing]
 
 end RydbergTransportRegression
