@@ -41,20 +41,24 @@ theorem conjugate_syndromeProjector (M : B → Pauli ι) (s : B → F2) (E : Pau
       Submodule.projMatrix_mulVec_of_mem _ h, Matrix.mulVec_mulVec, ← map_mul,
       mul_inv_cancel, map_one, Matrix.one_mulVec]
 
-theorem pair_zero_of_shift {M : B → Pauli ι} (h : ∀ j, (M j).IsHermitian)
-    (s : B → F2) {E : Pauli ι} (hne : syndrome M E ≠ 0) (R : Matrix (ι → F2) (ι → F2) ℂ) :
-    hsPair (syndromeSpace M s).projMatrix
-      (toMatrix E * (syndromeSpace M s).projMatrix * Rᴴ) = 0 := by
+/-- A nonzero syndrome shift has no matrix block inside a single sector. -/
+theorem sandwich_zero_of_shift {M : B → Pauli ι} (h : ∀ j, (M j).IsHermitian)
+    (s : B → F2) {E : Pauli ι} (hne : syndrome M E ≠ 0) :
+    (syndromeSpace M s).projMatrix * (toMatrix E * (syndromeSpace M s).projMatrix) = 0 := by
   have hn : s ≠ s + syndrome M E := fun he => hne (add_left_cancel ((add_zero s).trans he)).symm
-  rw [hsPair, Submodule.conjTranspose_projMatrix, ← Matrix.mul_assoc]
-  suffices (syndromeSpace M s).projMatrix * (toMatrix E * (syndromeSpace M s).projMatrix) = 0 by
-    rw [this, Matrix.zero_mul, Matrix.trace_zero]
   apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun ψ => ?_
   rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.zero_mulVec, ← Matrix.mulVec_mulVec]
   rw [← Matrix.mulVec_mulVec]
   exact ClusterChannels.projMatrix_mulVec_eq_zero h hn
     (toMatrix_mulVec_mem_syndromeSpace E (Submodule.projMatrix_mulVec_mem _ _))
+
+theorem pair_zero_of_shift {M : B → Pauli ι} (h : ∀ j, (M j).IsHermitian)
+    (s : B → F2) {E : Pauli ι} (hne : syndrome M E ≠ 0) (R : Matrix (ι → F2) (ι → F2) ℂ) :
+    hsPair (syndromeSpace M s).projMatrix
+      (toMatrix E * (syndromeSpace M s).projMatrix * Rᴴ) = 0 := by
+  rw [hsPair, Submodule.conjTranspose_projMatrix, ← Matrix.mul_assoc,
+    sandwich_zero_of_shift h s hne, Matrix.zero_mul, Matrix.trace_zero]
 
 theorem supported_restriction (U : Finset ι) (v : Symp ι F2) :
     (toMatrix (herm (Symp.restrict (U : Set ι) v))).IsSupportedOn U := by

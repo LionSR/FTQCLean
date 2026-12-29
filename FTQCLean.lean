@@ -275,6 +275,8 @@ import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SyndromeLocality
 import FTQCLean.Codes.Quantum.FactorZero
 import FTQCLean.Codes.Quantum.CutSyndromeRank
+import FTQCLean.Codes.Quantum.FramedSyndrome
+import FTQCLean.Codes.Quantum.FrameParity
 import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
 import FTQCLean.Codes.Quantum.SparseShifts
