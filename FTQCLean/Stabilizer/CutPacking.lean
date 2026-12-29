@@ -139,6 +139,67 @@ theorem numLogical_le_sum_block_cutEbits (S : StabCode ι) (f : ι → β)
   ext q
   simp
 
+private theorem choose_cut_checks (hG : S.IsGeneratedBy G) (A : Finset ι) :
+    ∃ J : Finset κ, J.card ≤ 2 * S.cutEbits A ∧
+      (∀ j ∈ J, Symp.restrict (A : Set ι) (G j).toSymp ≠ 0) ∧
+      ∀ U : Submodule F2 (Symp ι F2), radical (S.cutSpace A) ≤ U →
+        (∀ j ∈ J, Symp.restrict (A : Set ι) (G j).toSymp ∈ U) →
+        S.cutSpace A ≤ U := by
+  let r := Symp.restrict (K := F2) (A : Set ι)
+  have hspan : S.cutSpace A = Submodule.span F2 (Set.range fun j => r (G j).toSymp) := by
+    rw [cutSpace, hG.hat_eq, Submodule.map_span, ← Set.range_comp]
+    rfl
+  obtain ⟨J, hj, hne, hfill⟩ := complete_from_checks _ _ _ hspan (radical_le _)
+  refine ⟨J, ?_, hne, hfill⟩
+  have h := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace A)
+  unfold cutEbits
+  omega
+
+omit [DecidableEq ι] in
+private theorem ebitNum_eq_of_sup_radical {U V : Submodule F2 (Symp ι F2)}
+    (h : U ⊔ radical V = V) : ebitNum U = ebitNum V := by
+  have hu : U ≤ V := le_sup_left.trans_eq h
+  have he : radical U = U ⊓ radical V := by
+    refine le_antisymm (le_inf (radical_le _) (le_inf ((radical_le _).trans hu) ?_))
+      (le_inf inf_le_left (inf_le_right.trans ((radical_le_dual _).trans (dual_le_dual hu))))
+    have hd := congrArg dual h
+    rw [dual_sup, dual_radical] at hd
+    exact (le_inf (radical_le_dual _) ((radical_le _).trans (hu.trans le_sup_left))).trans_eq hd
+  have hs := Submodule.finrank_sup_add_finrank_inf_eq U (radical V)
+  rw [h, ← he] at hs
+  have hU := finrank_eq_radical_add_two_mul_ebitNum U
+  have hV := finrank_eq_radical_add_two_mul_ebitNum V
+  omega
+
+/-- **Sparse witness for a cut.** A cut forcing `e` ebits already does so
+for a subset of exactly `2e` of the given checks. They are independent as
+global checks, even when the original family has redundant checks. -/
+theorem IsGeneratedBy.exists_cut_basis (hG : S.IsGeneratedBy G) (A : Finset ι) :
+    ∃ (J : Finset κ) (T : StabCode ι), J.card = 2 * S.cutEbits A ∧
+      T.IsBasis (fun j : ↥J => G j) ∧ T.cutEbits A = S.cutEbits A := by
+  obtain ⟨J, hj, _, hfill⟩ := choose_cut_checks hG A
+  let M : ↥J → Pauli ι := fun j => G j
+  have hs : Subgroup.closure (Set.range M) ≤ S.toSubgroup := by
+    rw [Subgroup.closure_le]
+    rintro _ ⟨j, rfl⟩
+    exact hG.mem j
+  let T := ofChecks M (fun h => S.neg_one_notMem (hs h))
+  have hT : T.IsGeneratedBy M := rfl
+  have hspan : T.cutSpace A ⊔ radical (S.cutSpace A) = S.cutSpace A := by
+    refine le_antisymm (sup_le (Submodule.map_mono (hat_mono (show T ≤ S from hs)))
+      (radical_le _)) (hfill _ le_sup_right ?_)
+    intro j hj'
+    exact Submodule.mem_sup_left ⟨_, mem_hat.2 ⟨_, hT.mem ⟨j, hj'⟩, rfl⟩, rfl⟩
+  have he : T.cutEbits A = S.cutEbits A := ebitNum_eq_of_sup_radical hspan
+  have hm : finrank F2 (T.cutSpace A) ≤ T.rank := Submodule.finrank_map_le _ _
+  have hd := finrank_eq_radical_add_two_mul_ebitNum (T.cutSpace A)
+  have hTcard := hT.rank_le_card
+  rw [Fintype.card_coe] at hTcard
+  change _ = _ + 2 * T.cutEbits A at hd
+  refine ⟨J, T, by omega, hT.isBasis_of_card_eq ?_, he⟩
+  rw [Fintype.card_coe]
+  omega
+
 omit [Fintype β] in
 private def otherBlocks (f : ι → β) (G : κ → Pauli ι) (i : β) (j : κ) : Finset β :=
   ((G j).support.image f).erase i
@@ -180,18 +241,9 @@ private theorem choose_restrictions (hG : S.IsGeneratedBy G) (f : ι → β) (i 
       ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (block f i : Set ι) ≤ U →
         (∀ j ∈ J, Symp.restrict (block f i : Set ι) (G j).toSymp ∈ U) →
         S.cutSpace (block f i) ≤ U := by
-  let r := Symp.restrict (K := F2) (block f i : Set ι)
-  have hspan : S.cutSpace (block f i) =
-      Submodule.span F2 (Set.range fun j => r (G j).toSymp) := by
-    rw [cutSpace, hG.hat_eq, Submodule.map_span, ← Set.range_comp]
-    rfl
-  obtain ⟨J, hj, hne, hfill⟩ := complete_from_checks _ _ _ hspan
-    (S.inf_supported_le_cutSpace (block f i))
-  refine ⟨J, ?_, fun j h => mem_image_of_restrict_ne_zero (hne j h), hfill⟩
-  have h := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace (block f i))
-  rw [hc.radical_cutSpace] at h
-  unfold cutEbits
-  omega
+  obtain ⟨J, hj, hne, hfill⟩ := choose_cut_checks hG (block f i)
+  rw [hc.radical_cutSpace] at hfill
+  exact ⟨J, hj, fun j h => mem_image_of_restrict_ne_zero (hne j h), hfill⟩
 
 omit [Fintype β] in
 private theorem cutSpace_loss_le (hG : S.IsGeneratedBy G) (f : ι → β) (J : β → Finset κ)

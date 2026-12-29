@@ -1249,9 +1249,11 @@ import FTQCLean.Stabilizer.HGPSingleShotFGL
 import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
 import FTQCLean.Stabilizer.HGPSmallSetFlipRobust
+import FTQCLean.Stabilizer.Hilbert.BlockConverse
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.CutOverlap
 import FTQCLean.Stabilizer.Hilbert.CutSpectrum
+import FTQCLean.Stabilizer.Hilbert.CutSyndrome
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
@@ -1259,6 +1261,7 @@ import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
+import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding
