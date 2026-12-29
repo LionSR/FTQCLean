@@ -36,7 +36,7 @@ def cascade (L : Fin n → FlatCircuit A)
     (E : Fin n → Matrix (A → F2) (A → F2) ℂ) (ψ : (A → F2) → ℂ) :=
   (List.ofFn (fun j : Fin n => j)).foldl (fun v j => E j *ᵥ (zeroOp (L j) *ᵥ v)) ψ
 
-private theorem cascade_succ (L : Fin (n + 1) → FlatCircuit A)
+theorem cascade_succ (L : Fin (n + 1) → FlatCircuit A)
     (E : Fin (n + 1) → Matrix (A → F2) (A → F2) ℂ) (ψ : (A → F2) → ℂ) :
     cascade L E ψ = cascade (fun j : Fin n => L j.succ) (fun j => E j.succ)
       (E 0 *ᵥ (zeroOp (L 0) *ᵥ ψ)) := by
@@ -45,7 +45,7 @@ private theorem cascade_succ (L : Fin (n + 1) → FlatCircuit A)
         (List.ofFn (fun i : Fin n => i)).map Fin.succ by rw [List.map_ofFn]; rfl,
     List.foldl_map]
 
-private theorem cascade_id (L : Fin n → FlatCircuit A) (ψ : (A → F2) → ℂ) :
+theorem cascade_id (L : Fin n → FlatCircuit A) (ψ : (A → F2) → ℂ) :
     cascade L (fun _ => 1) ψ = zeroOp (layers L) *ᵥ ψ := by
   induction n generalizing ψ with
   | zero => exact (Matrix.one_mulVec ψ).symm
