@@ -33,6 +33,7 @@ import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.TimedCore
 import FTQCLean.Circuit.LocalPull
+import FTQCLean.Circuit.PauliPull
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -1138,6 +1139,7 @@ import FTQCLean.Machine.Transport.Propagation
 import FTQCLean.Machine.Transport.Observables
 import FTQCLean.Machine.Transport.Input
 import FTQCLean.Machine.Transport.Transfer
+import FTQCLean.Machine.Transport.PauliPull
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
