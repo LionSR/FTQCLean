@@ -183,10 +183,63 @@ block is needed. Finally, the mask distribution is invariant under
 complementation on the path, which gives the factor $1/2$. The path here
 is latent. The observer sees only the syndrome.
 
+## The sharp uniform exponential base
+
+For integers $b\ge1,c\ge2$ and $0\le p\le1/2$, put
+
+$$
+ B=2b\sqrt{p(1-p)}.
+$$
+
+Fix a nonnegative candidate base $r$. Consider **every** finite binary
+check matrix of row width at most $b+1$ and column width at most $c$,
+and any specified coordinate $i$ such that every kernel word containing
+$i$ has weight at least $d$. For every local stochastic law of rate $p$,
+can the bit at $i$ be inferred from the syndrome with error at most
+$C r^d$, for uniform constants $C$ and $d\ge d_0$?
+We even let the predictor depend on the entire fault law.
+
+**Yes if and only if $r\ge\min(1,B)$.** See
+`SyndromePacking.BranchCode.Blocks.siteBound_iff` in
+[`BranchThreshold.lean`](../../FTQCLean/FT/Decoding/BranchThreshold.lean).
+When $B\le1$ a single minimum-weight rule for every law suffices and
+the prefactor is $1/b$. The converse already works with column weight two.
+
+For the converse, choosing large $m$ makes the block gain satisfy
+$A>r^{2m}$ whenever $0\le r<B$. Indeed $B^{2m}\le mA$ for $m\ge4$
+by the central binomial coefficient bound. Take $t=k$. Then
+
+$$
+ \theta/2=(K/2)\min(1,A)^k.
+$$
+
+For $r<1$ this beats any prescribed $C r^{2mk}$ at sufficiently large
+$k$ (`share_beats`). At $B=1$ this excludes a uniform exponential decay.
+It does not decide whether a slower decay holds at equality.
+
+If $B>1$, choose $m$ with $A>1$ and then $s$ with $A^s K\ge1$.
+For every $D>0$, the choices $t=sD$, $k=(s+1)D$ keep $\theta=K$,
+while the root distance is $2m(s+1)D$ and the weight of **every**
+nonzero kernel word is at least $2mD$. This gives a constant error floor
+$K/2$ while even the classical minimum distance grows
+(`exists_shape`, `constant_share`, `error_floor`).
+
+There is substantial prior art for the numerical factor. In addition to
+the independent CSS estimate above,
+[Richardson, Shokrollahi and Urbanke, *Design of Capacity-Approaching Irregular
+Low-Density Parity-Check Codes* (2001)](https://www.josephboutros.org/ldpc_vs_turbo/ldpc_Richardson_Urbanke_Shokrollahi_ITfeb01.pdf),
+Theorem 5 and Example 11, identify this same stability expression for
+density evolution on the binary symmetric channel at variable degree two
+and check degree $b+1$. The result here concerns arbitrary finite matrices,
+all local stochastic correlations and the error of one specified bit.
+The converse uses a concrete correlated distribution. No conclusion about
+a universal threshold for full quantum recovery or about the failure of
+a particular experimental noise process follows from this bit estimate.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.BranchNoise
+lake build FTQCLean.FT.Decoding.BranchThreshold
 ```
 
 The results above are available via `import FTQCLean`. They were developed

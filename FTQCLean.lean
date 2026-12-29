@@ -4224,6 +4224,7 @@ import FTQCLean.FT.Counting.WindowedClusters
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.FT.Decoding.BranchCode
 import FTQCLean.FT.Decoding.BranchNoise
+import FTQCLean.FT.Decoding.BranchThreshold
 import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.CircuitPacking
 import FTQCLean.FT.Decoding.GibbsChannels
