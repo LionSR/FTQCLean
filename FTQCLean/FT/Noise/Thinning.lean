@@ -67,16 +67,18 @@ theorem sum_faultWeight_inter (u v : α → ℝ) (f : Finset α → ℝ) :
   by_cases hi : i ∈ E <;> simp [h, hi]
   ring
 
-/-- A random subset of a fixed set `U` contributes at most the chord between the empty
-and full values when every inclusion rate is at most `t`. -/
-theorem sum_faultWeight_inter_supermodular_le {f : Finset α → ℝ} (hm : Monotone f)
-    (hs : ∀ A B, f A + f B ≤ f (A ∪ B) + f (A ∩ B))
-    {v : α → ℝ} (hv : ∀ i, 0 ≤ v i) (hv' : ∀ i, v i ≤ 1)
-    {t : ℝ} (U : Finset α) (ht : ∀ i ∈ U, v i ≤ t) :
-    ∑ V, faultWeight v V * f (U ∩ V) ≤ (1 - t) * f ∅ + t * f U := by
+omit [Fintype α] in
+/-- A supermodular function of a random subset lies below the chord
+from the empty set to U. Only an upper bound on each inclusion mass is
+needed. The weights need neither independence nor normalization. -/
+theorem sum_inter_supermodular_le {Ω : Type*} [Fintype Ω] {f : Finset α → ℝ}
+    (hm : Monotone f) (hs : ∀ A B, f A + f B ≤ f (A ∪ B) + f (A ∩ B))
+    (A : Ω → Finset α) {w : Ω → ℝ} (hw : ∀ x, 0 ≤ w x) {t : ℝ}
+    (U : Finset α) (ht : ∀ i ∈ U, (∑ x with i ∈ A x, w x) ≤ t) :
+    ∑ x, w x * f (U ∩ A x) ≤ ((∑ x, w x) - t) * f ∅ + t * f U := by
   induction U using Finset.induction_on with
   | empty =>
-    simp only [empty_inter, ← sum_mul, sum_faultWeight]
+    simp only [empty_inter, ← sum_mul]
     exact le_of_eq (by ring)
   | @insert i U hi ih =>
     let d := f (insert i U) - f U
@@ -100,17 +102,28 @@ theorem sum_faultWeight_inter_supermodular_le {f : Finset α → ℝ} (hm : Mono
           ext a
           by_cases ha : a = i <;> simp [ha, hv]
         simp [h, hv]
-    have hi' : ∑ V : Finset α with i ∈ V, faultWeight v V = v i := by
-      simpa only [singleton_subset_iff, prod_singleton] using sum_faultWeight_superset v {i}
     calc
-      _ ≤ ∑ V, faultWeight v V * (f (U ∩ V) + if i ∈ V then d else 0) :=
-        sum_le_sum fun V _ => mul_le_mul_of_nonneg_left (hstep V) (faultWeight_nonneg hv hv' V)
-      _ = (∑ V, faultWeight v V * f (U ∩ V)) + v i * d := by
-        simp_rw [mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_filter, ← sum_mul, hi']
-      _ ≤ (1 - t) * f ∅ + t * f U + t * d :=
+      _ ≤ ∑ x, w x * (f (U ∩ A x) + if i ∈ A x then d else 0) :=
+        sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (hstep (A x)) (hw x)
+      _ = (∑ x, w x * f (U ∩ A x)) + (∑ x with i ∈ A x, w x) * d := by
+        simp_rw [mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_filter, ← sum_mul]
+      _ ≤ ((∑ x, w x) - t) * f ∅ + t * f U + t * d :=
         add_le_add (ih fun j hj => ht j (mem_insert_of_mem hj))
           (mul_le_mul_of_nonneg_right (ht i (mem_insert_self _ _)) hd)
-      _ = (1 - t) * f ∅ + t * f (insert i U) := by unfold d; ring
+      _ = ((∑ x, w x) - t) * f ∅ + t * f (insert i U) := by unfold d; ring
+
+/-- A random subset of a fixed set `U` contributes at most the chord between the empty
+and full values when every inclusion rate is at most `t`. -/
+theorem sum_faultWeight_inter_supermodular_le {f : Finset α → ℝ} (hm : Monotone f)
+    (hs : ∀ A B, f A + f B ≤ f (A ∪ B) + f (A ∩ B))
+    {v : α → ℝ} (hv : ∀ i, 0 ≤ v i) (hv' : ∀ i, v i ≤ 1)
+    {t : ℝ} (U : Finset α) (ht : ∀ i ∈ U, v i ≤ t) :
+    ∑ V, faultWeight v V * f (U ∩ V) ≤ (1 - t) * f ∅ + t * f U := by
+  have h (i : α) : ∑ V : Finset α with i ∈ V, faultWeight v V = v i := by
+    simpa only [singleton_subset_iff, prod_singleton] using sum_faultWeight_superset v {i}
+  simpa only [sum_faultWeight, id] using
+    sum_inter_supermodular_le hm hs id (faultWeight_nonneg hv hv') U
+      (t := t) (fun i hi => (h i).trans_le (ht i hi))
 
 /-- **Supermodular thinning inequality.** The random sets are independent across locations.
 The function may have arbitrary positive complementarities between locations. -/
