@@ -69,6 +69,30 @@ theorem third_exact (m : ℕ) :
       by positivity
     linarith only [hp]
 
+/-- A matching lower bound within a constant factor. -/
+theorem third_lower (m : ℕ) :
+    exp ((3 * m : ℕ) * rate) ^ 2 ≤ (6 * (m : ℝ) + 1) * ((3 * m).choose m : ℝ) ^ 2 := by
+  induction m with
+  | zero => norm_num
+  | succ m ih =>
+    rw [Nat.mul_succ, Nat.cast_add, add_mul, exp_add, mul_pow, Nat.cast_ofNat,
+      show exp (3 * rate) = 27 / 4 by linarith [exp_three_rate], Nat.cast_succ]
+    let a : ℝ := (2 * (m : ℝ) + 2) * (2 * m + 1)
+    let b : ℝ := 3 * (3 * (m : ℝ) + 1) * (3 * m + 2)
+    have he : (((3 * m + 3).choose (m + 1) : ℕ) : ℝ) * a = ((3 * m).choose m : ℝ) * b := by
+      unfold a b
+      exact_mod_cast recurrence m
+    have ht : (6 * (m : ℝ) + 1) * (27 / 4) ^ 2 * a ^ 2 ≤ (6 * (m + 1) + 1) * b ^ 2 := by
+      have hp : (0 : ℝ) ≤ 9 / 4 *
+          (54 * (m : ℝ) ^ 3 + 171 * (m : ℝ) ^ 2 + 132 * m + 31) := by positivity
+      unfold a b
+      linarith only [hp]
+    apply le_of_mul_le_mul_right _ (sq_pos_of_pos (by unfold a; positivity : 0 < a))
+    refine (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right ih (sq_nonneg _)) (sq_nonneg _)).trans ?_
+    rw [mul_assoc (6 * ((m : ℝ) + 1) + 1), ← mul_pow, he]
+    convert mul_le_mul_of_nonneg_right ht (sq_nonneg ((3 * m).choose m : ℝ)) using 1 <;> ring
+
 theorem exp_rate_sq : 3 ≤ exp rate ^ 2 := by
   have hh := exp_three_rate
   rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, exp_natCast_mul] at hh

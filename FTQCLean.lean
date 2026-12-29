@@ -12,6 +12,10 @@ import FTQCLean.Binary.LineMatching
 import FTQCLean.Binary.ThirdLayer
 import FTQCLean.Binary.TricolorProducts
 import FTQCLean.Binary.TricolorTables
+import FTQCLean.Binary.TricolorLayers
+import FTQCLean.Binary.TricolorSelection
+import FTQCLean.Binary.TricolorBehrend
+import FTQCLean.Binary.TricolorCapacity
 import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
@@ -1451,6 +1455,8 @@ import FTQCLean.ForMathlib.Coding.SteinLemma
 import FTQCLean.ForMathlib.Coding.DataProcessing
 import FTQCLean.ForMathlib.Coding.RateDistortion
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
+import FTQCLean.ForMathlib.Combinatorics.HashIsolation
+import FTQCLean.ForMathlib.Combinatorics.BehrendLog
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.DisjointShell
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
