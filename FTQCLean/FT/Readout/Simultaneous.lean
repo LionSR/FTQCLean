@@ -31,11 +31,11 @@ def ports (a : κ → ℕ) (h : ℕ) (j : κ) (t : Fin d) : Finset (Fin (a j)) :
   else univ
 
 omit [Fintype κ] in
-theorem card_ports (ha : ∀ j, 2 ^ h ≤ a j ∧ a j ≤ 2 ^ (h + 1)) (j : κ) (t : Fin d) :
+theorem card_ports_at (j : κ) (ha : 2 ^ h ≤ a j ∧ a j ≤ 2 ^ (h + 1)) (t : Fin d) :
     #(ports a h j t) = if t.val = 0 then 2 ^ (h + 1) - a j else a j := by
   by_cases ht : t.val = 0
   · rw [ports, ite_eq_left ht, ite_eq_left ht]
-    obtain ⟨hl, hu⟩ := ha j
+    obtain ⟨hl, hu⟩ := ha
     rw [pow_succ] at hu ⊢
     let F := univ.filter fun u : Fin (a j) => a j ≤ u.val + 2 ^ h ∧ u.val < 2 ^ h
     let D := 2 ^ h * 2 - a j
@@ -58,6 +58,11 @@ theorem card_ports (ha : ∀ j, 2 ^ h ≤ a j ∧ a j ≤ 2 ^ (h + 1)) (j : κ) 
     · exact mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩
     exact Fin.ext (by dsimp only; omega)
   simp [ports, ht]
+
+omit [Fintype κ] in
+theorem card_ports (ha : ∀ j, 2 ^ h ≤ a j ∧ a j ≤ 2 ^ (h + 1)) (j : κ) (t : Fin d) :
+    #(ports a h j t) = if t.val = 0 then 2 ^ (h + 1) - a j else a j :=
+  card_ports_at j (ha j) t
 
 /-- No CNOT touches this wire, including as source. -/
 def Layer.idle {X : Type*} (l : Layer X) (u : X) : Prop :=
@@ -151,25 +156,33 @@ private theorem block_commute {X Y : Type*} [Fintype X] [Fintype Y]
   rw [hp v w he, mul_comm]
   simp
 
+/-- Commutation with a control permutation that keeps the controlling
+bit unchanged on every basis input. -/
+theorem gate_commute {r : ℕ} {M : Fin r → Pauli ι} {a : Fin r → ℕ}
+    (s : Schedule M a d) (e : Fin r × ι) (l : Layer (Wires a))
+    (ht : e.2 ∈ (M e.1).support → s.wire e ∉ l.targets) :
+    Commute ((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ Layer.matrix [l]) (s.gate e) := by
+  by_cases he : e.2 ∈ (M e.1).support
+  · apply block_commute
+    intro v w hp
+    have hw : w = (Layer.run [l])⁻¹ v := by
+      apply Eq.symm
+      simpa [Layer.matrix, Equiv.Perm.permMatrix] using hp
+    have hv : v (s.wire e) = w (s.wire e) := by
+      subst w
+      change v (s.wire e) = l.act v (s.wire e)
+      simp [Layer.act, ht he]
+    rw [hv]
+  rw [s.gate_absent e he]
+  exact Commute.one_right _
+
 /-- In addition to the port-disjointness check, the circuit matrices
 commute. Executing the shared tick in either serial order is valid. -/
 theorem Shares.commutes {r : ℕ} {M : Fin r → Pauli ι} {a : Fin r → ℕ}
     {s : Schedule M a d} (hs : s.Shares h)
     (e : Fin r × ι) (ht : (s.tick e).val = 0) :
-    Commute ((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ Layer.matrix [double a (2 ^ h)]) (s.gate e) := by
-  by_cases he : e.2 ∈ (M e.1).support
-  · apply block_commute
-    intro v w hp
-    have hw : w = (Layer.run [double a (2 ^ h)])⁻¹ v := by
-      apply Eq.symm
-      simpa [Layer.matrix, Equiv.Perm.permMatrix] using hp
-    have hv : v (s.wire e) = w (s.wire e) := by
-      subst w
-      change v (s.wire e) = (double a (2 ^ h)).act v (s.wire e)
-      simp [Layer.act, (hs.idle e he ht).1]
-    rw [hv]
-  rw [s.gate_absent e he]
-  exact Commute.one_right _
+    Commute ((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ Layer.matrix [double a (2 ^ h)]) (s.gate e) :=
+  s.gate_commute e _ (fun he => (hs.idle e he ht).1)
 
 end Matrix
 
