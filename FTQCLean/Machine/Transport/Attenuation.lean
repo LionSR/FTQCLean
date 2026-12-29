@@ -25,11 +25,6 @@ variable {A δ : Type} [Fintype A] [DecidableEq A] [Fintype δ]
 
 local notation "H" => A → F2
 
-/-- Time spent moving in this operation. -/
-def moving : Op A → ℕ
-  | .move _ t => t
-  | _ => 0
-
 namespace PhaseNoise
 
 /-- Fourier coefficient of the conditional phase law. -/

@@ -35,10 +35,26 @@ def MovesWithin (params : Params) (c : Conf A) (σ : List (Op A)) (u : ℕ)
     (F : ℕ → ℕ) : Prop :=
   ∀ i : Fin σ.length, MoveLimit u F (Schedule.confAt (Machine params A) c σ i.val) σ[i.val]
 
+/-- Time spent moving in this operation. -/
+def moving : Op A → ℕ
+  | .move _ t => t
+  | _ => 0
+
+/-- One global pulse executes a matching in parallel. -/
+def pulsing : Op A → ℕ
+  | .rydberg _ => 1
+  | _ => 0
+
+/-- Charge only operations capable of carrying entanglement between sites. -/
+def transportCharge (u R : ℕ) (F : ℕ → ℕ) : Op A → ℕ
+  | .move _ t => F t
+  | .rydberg _ => u * R
+  | _ => 0
+
 private theorem stepBudget_le {op : Op A}
     (hv : (Machine params A).valid c op = true) (hm : MoveLimit u F c op)
-    (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ F params.tRydberg) :
-    u * stepBudget c op ≤ F ((Machine params A).dur c op) := by
+    (hR : params.rGate2 ≤ (R : ℤ) ^ 2) :
+    u * stepBudget c op ≤ transportCharge u R F op := by
   cases op with
   | move q t =>
     change u * (2 * reach (moveLinks c.pos q)) ≤ F t
@@ -50,13 +66,40 @@ private theorem stepBudget_le {op : Op A}
       exact hm i
     · simp [not_nonempty_iff_eq_empty.mp hn]
   | rydberg ps =>
-    refine (Nat.mul_le_mul_left u (show reach (pulseLinks c.pos ps) ≤ R from ?_)).trans hg
+    refine Nat.mul_le_mul_left u (show reach (pulseLinks c.pos ps) ≤ R from ?_)
     simp only [Machine, validRydbergB, Bool.and_eq_true, List.all_eq_true,
       decide_eq_true_eq] at hv
     refine reach_le.mpr fun a ha ↦ ?_
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
     exact span_le_of_distSq_le ((hv.1.2 p hp).2.trans hR)
-  | _ => simp [stepBudget]
+  | _ => simp [stepBudget, transportCharge]
+
+/-- The movement law need not constrain the gate radius or vice versa. -/
+theorem budget_le_charge (hr : Schedule.run (Machine params A) c σ = some tr)
+    (hm : MovesWithin params c σ u F) (hR : params.rGate2 ≤ (R : ℤ) ^ 2) :
+    u * budget params c σ ≤ (σ.map (transportCharge u R F)).sum := by
+  induction σ generalizing c tr with
+  | nil => simp [budget]
+  | cons op ops ih =>
+    obtain ⟨hv, tr', hr', -⟩ := Schedule.run_cons_eq_some hr
+    have hh : MoveLimit u F c op := hm ⟨0, by simp⟩
+    have ht : MovesWithin params ((Machine params A).next c op) ops u F := fun i ↦ hm i.succ
+    rw [budget, mul_add]
+    exact Nat.add_le_add (stepBudget_le hv hh hR) (ih hr' ht)
+
+/-- Separate the two possible sources of transport. Other operations
+cost no parallel displacement, regardless of their durations. -/
+theorem budget_le_active (hr : Schedule.run (Machine params A) c σ = some tr)
+    (hm : MovesWithin params c σ u (fun t => v * t ^ 1))
+    (hR : params.rGate2 ≤ (R : ℤ) ^ 2) :
+    u * budget params c σ ≤ v * (σ.map moving).sum + u * R * (σ.map pulsing).sum := by
+  refine (budget_le_charge hr hm hR).trans ?_
+  clear hr hm
+  induction σ with
+  | nil => simp
+  | cons op os ih =>
+    cases op <;> simp only [List.map_cons, List.sum_cons, moving, pulsing, transportCharge,
+      pow_one, mul_add, mul_zero, mul_one] at ih ⊢ <;> omega
 
 /-- **Per-step time law.** This retains the full duration profile. For instance, a constant
 `F` gives a parallel depth bound and a quadratic `F` charges the sum of squared durations. -/
@@ -64,14 +107,16 @@ theorem budget_le_sum (hr : Schedule.run (Machine params A) c σ = some tr)
     (hm : MovesWithin params c σ u F)
     (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ F params.tRydberg) :
     u * budget params c σ ≤ ((Schedule.stepDurs (Machine params A) c σ).map F).sum := by
-  induction σ generalizing c tr with
-  | nil => simp [budget, Schedule.stepDurs]
-  | cons op ops ih =>
-    obtain ⟨hv, tr', hr', -⟩ := Schedule.run_cons_eq_some hr
-    have hh : MoveLimit u F c op := hm ⟨0, by simp⟩
-    have ht : MovesWithin params ((Machine params A).next c op) ops u F := fun i ↦ hm i.succ
-    rw [budget, mul_add]
-    exact Nat.add_le_add (stepBudget_le hv hh hR hg) (ih hr' ht)
+  refine (budget_le_charge hr hm hR).trans ?_
+  clear hr hm
+  induction σ generalizing c with
+  | nil => exact le_rfl
+  | cons op os ih =>
+    refine Nat.add_le_add ?_ (ih (c := (Machine params A).next c op))
+    cases op with
+    | move => exact le_rfl
+    | rydberg => exact hg
+    | _ => exact Nat.zero_le _
 
 private theorem sum_pow_le (l : List ℕ) (he : 0 < e) :
     (l.map fun t ↦ t ^ e).sum ≤ l.sum ^ e := by
@@ -92,6 +137,17 @@ theorem budget_le_time (hr : Schedule.run (Machine params A) c σ = some tr) (he
   rw [List.sum_map_mul_left, Schedule.run_totalDur_eq_sum _ _ _ hr]
   exact Nat.mul_le_mul_left _ (sum_pow_le _ he)
 
+/-- Convert any parallel displacement bound to an elapsed-time bound. -/
+theorem cost_time {k n N H T : ℕ} (h : k ^ 2 * d ≤ 108 * n * N * H ^ 2)
+    (hcost : u * H ≤ v * T ^ e) :
+    u ^ 2 * k ^ 2 * d ≤ 108 * n * N * v ^ 2 * T ^ (2 * e) := by
+  rw [mul_assoc (u ^ 2)]
+  refine (Nat.mul_le_mul_left _ h).trans ?_
+  have ht := Nat.pow_le_pow_left hcost 2
+  rw [mul_pow, mul_pow, ← pow_mul, mul_comm e] at ht
+  rw [mul_left_comm (u ^ 2), mul_assoc _ (v ^ 2)]
+  exact Nat.mul_le_mul_left _ ht
+
 /-- **Space and elapsed time for syndrome extraction.** The accepted map only needs to
 agree with the ideal zero-syndrome map on `1`. For a constant-rate, linear-distance
 stabilizer family on `N = O(n)` atoms and fixed positive physical scales, time is
@@ -110,11 +166,6 @@ theorem syndrome_time_bound (hp : Function.Injective c.pos) (hs : 0 < params.min
     (by rw [hzero, Submodule.projMatrix_mul_self])
     (hzero.symm ▸ QCode.projMatrix_ne_zero C.codeSpace_ne_bot)
     C.finrank_codeSpace.ge (StabCode.distGE_codeSpace_iff.mpr hd) hd'
-  rw [mul_assoc (u ^ 2)]
-  refine (Nat.mul_le_mul_left _ h).trans ?_
-  have ht := Nat.pow_le_pow_left (budget_le_time hr he hm hR hg) 2
-  rw [mul_pow, mul_pow, ← pow_mul, mul_comm e] at ht
-  rw [mul_left_comm (u ^ 2), mul_assoc _ (v ^ 2)]
-  exact Nat.mul_le_mul_left _ ht
+  exact cost_time h (budget_le_time hr he hm hR hg)
 
 end AtomArray.Transport

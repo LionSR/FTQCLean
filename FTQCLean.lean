@@ -1183,6 +1183,7 @@ import FTQCLean.Machine.Transport.SameRecord
 import FTQCLean.Machine.Transport.BasisChanges
 import FTQCLean.Machine.Transport.Noisy
 import FTQCLean.Machine.Transport.FramedCost
+import FTQCLean.Machine.Transport.FramedTime
 import FTQCLean.Machine.Transport.NoiseFold
 import FTQCLean.Machine.Transport.ClockSlide
 import FTQCLean.Machine.Transport.CutClocks
