@@ -32,6 +32,7 @@ import FTQCLean.Circuit.CoherentRecordedTail
 import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.TimedCore
+import FTQCLean.Circuit.LocalPull
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
