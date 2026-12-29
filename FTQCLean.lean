@@ -1369,6 +1369,7 @@ import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 import FTQCLean.Stabilizer.Hilbert.ThermalSyndromes
 import FTQCLean.Stabilizer.Hilbert.SyndromeTest
+import FTQCLean.Stabilizer.Hilbert.EnergyFeedback
 import FTQCLean.Stabilizer.Hilbert.CheckHamiltonian
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation

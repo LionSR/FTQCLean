@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SingleShotThermal
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
+import FTQCLean.Quantum.Channel.FeedbackOutput
 
 /-!
 # A positive-rate single-shot family requiring square-root spread
@@ -82,6 +83,51 @@ theorem requiresSqrtSpread (F : SingleShotCSSFamily κ ι D R) : F.RequiresSqrtS
   have hC := F.sizeConst_pos
   have hp := mul_lt_mul_of_pos_left (hW.trans_lt hu) (show 0 < Real.sqrt F.sizeConst by positivity)
   linarith only [hp, mul_le_mul_of_nonneg_left hN (show 0 ≤ 11 + 10 * (D : ℝ) by positivity)]
+
+/-- **Feedback versus spread at fixed temperature.** For any fixed
+trace error `ε` and positive margin `μ < 1 - ε`, the successful
+responses pay on the scale `(W / (Ls) - 1) log W` up to the success
+penalty `log (a μ)`, in nats. Here `W` grows as the square root of
+the number of data qubits and `L` depends only on degree and rate. -/
+theorem feedback_gibbs (F : SingleShotCSSFamily κ ι D R)
+    {ε μ : ℝ} (hε : 0 ≤ ε) (hμ : 0 < μ) (he : ε + μ < 1) :
+    ∀ᶠ m in atTop,
+    ∀ {η Ω : Type*} [Fintype η] [DecidableEq η] [Fintype Ω] {s : ℕ}
+      {J : (κ m × ι m) ⊕ (ι m × κ m) → ℝ} {β a : ℝ} {d : Ω → ℕ}
+      {σ : Matrix (Qb (κ m) (ι m) → F2) (Qb (κ m) (ι m) → F2) ℂ}
+      {τ : Ω → Matrix (Qb (κ m) (ι m) → F2) (Qb (κ m) (ι m) → F2) ℂ},
+      (∀ i, 1 ≤ J i) → coldThreshold D ≤ β → 0 < s →
+      FeedbackOutput σ (QCode.spreadStates (Qb (κ m) (ι m)) η F2 s s) τ d a →
+      traceDistance ((checkHamiltonian (checks (F.H m)) J).gibbsState β) σ ≤ ε →
+        μ * (log (a * μ) + ((F.width m : ℝ) / (thermalScale D R * s) - 1) * log (F.width m)) ≤
+          DiscreteEntropy.H (responseProb τ a) +
+            2 * ∑ i, responseProb τ a i * log (d i) := by
+  filter_upwards [eventually_separated F he] with m hm
+  intro η Ω _ _ _ s J β a d σ τ hJ hβ hs out ht
+  have hW : (1 : ℝ) ≤ F.width m := by exact_mod_cast F.width_pos m
+  have hw : 0 < (F.width m : ℝ) := zero_lt_one.trans_le hW
+  have hL := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 200) (thermalScale_ge F.one_le_deg R)
+  let j := ⌊(F.width m : ℝ) / (thermalScale D R * s)⌋₊
+  have hj : (F.width m : ℝ) / (thermalScale D R * s) - 1 ≤ j :=
+    sub_le_iff_le_add.mpr (Nat.lt_floor_add_one _).le
+  refine le_trans (mul_le_mul_of_nonneg_left
+    (add_le_add_right (mul_le_mul_of_nonneg_right hj (log_nonneg hW)) _) hμ.le) ?_
+  have ha := out.success
+  by_cases hj' : 0 < j
+  · have hl : thermalScale D R * j * s ≤ F.width m := by
+      rw [mul_right_comm]
+      exact (le_div_iff₀' (by positivity)).mp (Nat.floor_le (by positivity))
+    have h := (F.test_gibbs (η := η) m hJ hβ hj' hs hl).feedback_entropy out hμ.le
+      (by linarith only [hm, ht, one_div_pos.mpr hw]) (by positivity)
+    rwa [one_div, div_inv_eq_mul, log_mul (by positivity) (by positivity), log_pow] at h
+  · have h₀ := DiscreteEntropy.H_nonneg out.prob_nonneg out.sum_prob
+    have h₁ : 0 ≤ ∑ i, responseProb τ a i * log (d i) :=
+      Finset.sum_nonneg fun i _ => mul_nonneg (out.prob_nonneg i)
+        (log_nonneg (by exact_mod_cast (out.pos i).1))
+    rw [Nat.eq_zero_of_not_pos hj', Nat.cast_zero, zero_mul, add_zero]
+    exact le_trans (mul_nonpos_of_nonneg_of_nonpos hμ.le
+      (log_nonpos (by positivity) ((mul_le_of_le_one_left hμ.le out.le_one).trans (by linarith))))
+      (add_nonneg h₀ (by positivity))
 
 /-- **Existence without assuming an expander.** For any `121 ≤ c < r`
 the very same family meets the single-shot memory interface and
