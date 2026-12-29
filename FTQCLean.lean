@@ -976,6 +976,7 @@ import FTQCLean.FT.Erasure.LineBuffered
 import FTQCLean.FT.Erasure.LineTiling
 import FTQCLean.FT.Erasure.LineSample
 import FTQCLean.FT.Erasure.LineSparse
+import FTQCLean.FT.Erasure.LineCells
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
 import FTQCLean.FT.Erasure.LineRepetition
@@ -2851,6 +2852,7 @@ import FTQCLean.Stabilizer.InterleavedIteration
 import FTQCLean.Stabilizer.StabInterleavedConcatenation
 import FTQCLean.Stabilizer.LDPC.BoundedChecks
 import FTQCLean.Stabilizer.LDPC.Interleave
+import FTQCLean.Stabilizer.LDPC.Copies
 import FTQCLean.Stabilizer.LDPC.ErasureClusters
 import FTQCLean.Stabilizer.LDPC.GallagerOuter
 import FTQCLean.Stabilizer.LDPC.Padding
