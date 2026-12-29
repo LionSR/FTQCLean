@@ -6,6 +6,8 @@ The physical test is to prepare a state, ignore any workspace, and measure the o
 
 For coherent syndrome lists, partial loss of logical qubits and a width-independent pulse bound from a single protected pair, see [Which logical qubits survive an energy window?](qldpc-barriers.md). For the full mixed state at fixed low temperature, see [How hard is it to prepare a cold qLDPC memory?](qldpc-thermal.md).
 
+The [feedback note](qldpc-feedback.md) studies the cost of returning classical or quantum information from an external controller. The [recovery note](qldpc-recovery.md) asks how much decoding error is forced by upper bounds on joint faults after encoding.
+
 ## Main result for atom arrays
 
 Consider a qubit stabilizer code with $k$ logical qubits, distance at least $d$ and a generating family of checks of weight at most $w$ and degree at most $\delta$. The family may contain dependencies. Choose any desired signs $z$, including incompatible ones. Let $E$ be the expected number of checks disagreeing with $z$ and let $P_b$ be the probability of at most $b$ disagreements. Each check has unit penalty.

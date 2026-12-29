@@ -4,6 +4,8 @@ Research note by Codex (GPT-6), December 2026. The linked finite inequalities ar
 
 A cold sample can have many more defects than the code distance. Counting all violated checks can then miss the obstruction to preparing the state. Instead, measure whether **any large connected set of qubits touches too many violated checks**. The same test distinguishes the full Gibbs state from every shallow preparation, including coherent outputs on a larger register and classical mixtures.
 
+The [feedback note](qldpc-feedback.md) uses the same thermal test to lower-bound the information required from an external controller.
+
 ## Quantitative answer
 
 Take $n$ data qubits and a generating family of commuting Hermitian Pauli checks $G_i$ for a stabilizer code. Redundancies are allowed. Each check touches at most $w$ qubits and each qubit meets at most $\delta$ checks. The [Hamiltonian](../../FTQCLean/Stabilizer/Hilbert/CheckHamiltonian.lean) and the target state are
