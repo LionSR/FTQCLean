@@ -46,6 +46,7 @@ World* (draft of 7 May 2024), Chapter 20.
 * `CSSCode.numLogical_hgp`: exact logical-qubit count `k₁ * k₂ + k₁ᵀ * k₂ᵀ` (Proposition 14).
 * `rowWeightLe_hgpHX`, `colWeightLe_hgpHX`, `rowWeightLe_hgpHZ`, `colWeightLe_hgpHZ`:
   LDPC sparsity preservation.
+* `hgpBlockWord_notMem_iff`: a cycle is nontrivial iff one of its contractions is nonzero.
 * `CSSCode.min_minDist_le_xDistance_hgp`, `CSSCode.min_minDist_le_zDistance_hgp`,
   `CSSCode.min_minDist_le_distance_hgp`: Tillich–Zémor distance lower bounds (Theorem 15).
 * `CSSCode.xDistance_hgp_le_right`, `CSSCode.xDistance_hgp_le_leftTranspose`,
@@ -624,41 +625,83 @@ private theorem exists_mul_eq_and_mul_eq {K l m n o : Type*} [Field K] [Finite l
     rw [Matrix.add_mul, Matrix.mul_assoc, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc G, h0,
       Matrix.mul_zero, sub_zero, Matrix.sub_mul, add_sub_cancel]
 
-/-- Let `A * H₂ᵀ = H₁ᵀ * B`. If `A` has fewer nonzero entries than the minimum distance of
-`ker H₂`, then the columns of `A` lie in the row space of `H₁`: a combination `x ᵥ* A` with
-`H₁ᵀ`-syndrome zero is a codeword of `ker H₂` of too small weight. -/
-private theorem exists_transpose_mul_eq {r₁ n₁ r₂ n₂ : Type*}
-    [Fintype r₁] [Fintype n₁] [Fintype n₂] [Finite r₂]
+/-- The HGP vector with data blocks `A` and `B`. -/
+def hgpBlockWord {r₁ n₁ r₂ n₂ : Type*} (A : Matrix n₁ n₂ F2) (B : Matrix r₁ r₂ F2) :
+    (n₁ × n₂) ⊕ (r₁ × r₂) → F2 :=
+  Sum.elim (fun p => A p.1 p.2) fun p => B p.1 p.2
+
+/-- The cycle equation on the two blocks. -/
+theorem hgpHZ_mulVec_blockWord {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+    [DecidableEq n₁] [DecidableEq r₂]
+    (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (A : Matrix n₁ n₂ F2) (B : Matrix r₁ r₂ F2) :
+    hgpHZ H₁ H₂ *ᵥ hgpBlockWord A B = 0 ↔ A * H₂ᵀ = H₁ᵀ * B :=
+  hgpHZ_mulVec_eq_zero_iff H₁ H₂ _
+
+/-- Contracting a cycle against a classical word yields a classical word. -/
+theorem hgp_contraction_mulVec {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype n₂]
     {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {A : Matrix n₁ n₂ F2}
-    {B : Matrix r₁ r₂ F2} (hAB : A * H₂ᵀ = H₁ᵀ * B) {d : ℕ}
-    (hd : (d : ℕ∞) ≤ ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2)))
-    (hA : hammingNorm (fun p : n₁ × n₂ => A p.1 p.2) < d) :
+    {B : Matrix r₁ r₂ F2} (hAB : A * H₂ᵀ = H₁ᵀ * B)
+    {x : n₁ → F2} (hx : H₁ *ᵥ x = 0) : H₂ *ᵥ (x ᵥ* A) = 0 := by
+  rw [← vecMul_transpose, vecMul_vecMul, hAB, ← vecMul_vecMul, vecMul_transpose, hx, zero_vecMul]
+
+/-- A linear combination of the rows can only use occupied columns. -/
+theorem Matrix.hammingNorm_vecMul_le_columns {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] (A : Matrix m n F2) (x : m → F2) :
+    hammingNorm (x ᵥ* A) ≤ ((univ.filter fun p : m × n => A p.1 p.2 ≠ 0).image Prod.snd).card := by
+  refine hammingNorm_le_card_of_forall_notMem fun j hj => ?_
+  refine Finset.sum_eq_zero fun i _ => ?_
+  have h0 : A i j = 0 := by
+    by_contra hne
+    exact hj (Finset.mem_image.2 ⟨(i, j), by simpa using hne, rfl⟩)
+  exact mul_eq_zero_of_right _ h0
+
+/-- Vanishing of all row contractions is the column-space condition. -/
+private theorem exists_transpose_mul_eq {r₁ n₁ n₂ : Type*} [Fintype r₁] [Fintype n₁]
+    {H₁ : Matrix r₁ n₁ F2} {A : Matrix n₁ n₂ F2}
+    (h : ∀ x, H₁ *ᵥ x = 0 → x ᵥ* A = 0) :
     ∃ U : Matrix r₁ n₂ F2, H₁ᵀ * U = A := by
   classical
-  have := Fintype.ofFinite r₂
   have hcol : ∀ j₂, ∃ u : r₁ → F2, u ᵥ* H₁ = A.col j₂ := by
     intro j₂
     rw [← LinearCode.mem_ofGenerator, ← LinearCode.dual_ofCheck, LinearCode.mem_dual]
     intro x hx
-    have hker : x ᵥ* A ∈ LinearCode.ofCheck H₂ := by
-      rw [LinearCode.mem_ofCheck, ← vecMul_transpose, vecMul_vecMul, hAB, ← vecMul_vecMul,
-        vecMul_transpose, LinearCode.mem_ofCheck.1 hx, zero_vecMul]
-    have hlt : hammingNorm (x ᵥ* A) < d := by
-      refine lt_of_le_of_lt (le_trans (hammingNorm_le_card_of_forall_notMem
-        (S := {p : n₁ × n₂ | A p.1 p.2 ≠ 0}.toFinset.image Prod.snd) fun j hj => ?_)
-        Finset.card_image_le) (by simpa [hammingNorm] using hA)
-      refine Finset.sum_eq_zero fun i _ => ?_
-      have h0 : A i j = 0 := by
-        by_contra hne
-        exact hj (Finset.mem_image.2 ⟨(i, j), by simpa using hne, rfl⟩)
-      exact mul_eq_zero_of_right _ h0
-    by_contra hne
-    exact absurd ((LinearCode.natCast_le_minDist_iff _).1 hd _ hker
-      fun h => hne (congrFun h j₂)) (not_le.2 hlt)
+    exact congrFun (h x (LinearCode.mem_ofCheck.1 hx)) j₂
   choose u hu using hcol
   refine ⟨Matrix.of fun i₁ j₂ => u j₂ i₁, ?_⟩
   ext j₁ j₂
   simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, mul_comm] using congrFun (hu j₂) j₁
+
+/-- **Logical detection by contractions.** A cycle is nontrivial exactly when
+one of its two Künneth projections gives a nonzero contraction. -/
+theorem hgpBlockWord_notMem_iff {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+    [DecidableEq r₁] [DecidableEq n₂]
+    {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {A : Matrix n₁ n₂ F2}
+    {B : Matrix r₁ r₂ F2} (hAB : A * H₂ᵀ = H₁ᵀ * B) :
+    hgpBlockWord A B ∉ LinearCode.ofGenerator (hgpHX H₁ H₂) ↔
+      (∃ x, H₁ *ᵥ x = 0 ∧ x ᵥ* A ≠ 0) ∨ (∃ y, H₂ᵀ *ᵥ y = 0 ∧ y ᵥ* Bᵀ ≠ 0) := by
+  constructor
+  · contrapose!
+    rintro ⟨hx, hy⟩
+    obtain ⟨U, hU⟩ := exists_transpose_mul_eq hx
+    obtain ⟨V, hV⟩ := exists_transpose_mul_eq hy
+    have hV' : Vᵀ * H₂ᵀ = B := by
+      simpa only [transpose_mul, transpose_transpose] using congrArg transpose hV
+    obtain ⟨W, hW₁, hW₂⟩ := exists_mul_eq_and_mul_eq U Vᵀ (by rw [hU, hV', hAB])
+    exact LinearCode.mem_ofGenerator.mpr ⟨fun q : r₁ × n₂ => W q.1 q.2,
+      (vecMul_hgpHX_eq_iff H₁ H₂ W _).2 ⟨hW₁.trans hU, hW₂.trans hV'⟩⟩
+  · intro h hm
+    obtain ⟨w, hw⟩ := LinearCode.mem_ofGenerator.mp hm
+    let W := Matrix.of fun i j => w (i, j)
+    obtain ⟨hU, hV⟩ : H₁ᵀ * W = A ∧ W * H₂ᵀ = B :=
+      (vecMul_hgpHX_eq_iff H₁ H₂ W _).mp hw
+    rcases h with ⟨x, hx, hn⟩ | ⟨y, hy, hn⟩
+    · exact hn (by rw [← hU, ← vecMul_vecMul, vecMul_transpose, hx, zero_vecMul])
+    · rw [← vecMul_transpose] at hy
+      exact hn (by rw [← hV, transpose_mul, ← vecMul_vecMul, hy, zero_vecMul])
 
 /-- **Tillich–Zémor `X`-distance lower bound:** `min (d(ker H₂), d(ker H₁ᵀ)) ≤ xDistance`. -/
 theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
@@ -675,21 +718,23 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
   set A : Matrix n₁ n₂ F2 := Matrix.of fun j₁ j₂ => v (Sum.inl (j₁, j₂))
   set B : Matrix r₁ r₂ F2 := Matrix.of fun i₁ i₂ => v (Sum.inr (i₁, i₂))
   have hAB : A * H₂ᵀ = H₁ᵀ * B := (hgpHZ_mulVec_eq_zero_iff H₁ H₂ v).1 hv
-  have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
-    funext q; cases q <;> rfl
-  rw [hv', hammingNorm_sum_elim] at hw
-  obtain ⟨U, hU⟩ := exists_transpose_mul_eq hAB hd₂ (by omega)
-  -- the same statement for the transposed matrices
-  obtain ⟨V, hV⟩ := exists_transpose_mul_eq (H₁ := H₂ᵀ) (H₂ := H₁ᵀ) (A := Bᵀ) (B := Aᵀ)
-    (by simpa only [transpose_mul, transpose_transpose] using (congrArg transpose hAB).symm) hd₁t
-    (lt_of_eq_of_lt (hammingNorm_comp_equiv (Equiv.prodComm r₂ r₁) fun p => B p.1 p.2)
-      (lt_of_le_of_lt (Nat.le_add_left _ _) hw))
-  have hV' : Vᵀ * H₂ᵀ = B := by
-    simpa only [transpose_mul, transpose_transpose] using congrArg transpose hV
-  obtain ⟨W, hW₁, hW₂⟩ := exists_mul_eq_and_mul_eq U Vᵀ (by rw [hU, hV', hAB])
-  rw [LinearCode.mem_ofGenerator]
-  exact ⟨fun q : r₁ × n₂ => W q.1 q.2,
-    (vecMul_hgpHX_eq_iff H₁ H₂ W v).2 ⟨hW₁.trans hU, hW₂.trans hV'⟩⟩
+  have hv' : v = hgpBlockWord A B := by funext q; cases q <;> rfl
+  rw [hv', hgpBlockWord, hammingNorm_sum_elim] at hw
+  rw [hv']
+  by_contra hn
+  rcases (hgpBlockWord_notMem_iff hAB).mp hn with ⟨x, hx, he⟩ | ⟨y, hy, he⟩
+  · have hl := (LinearCode.natCast_le_minDist_iff _).mp hd₂ _
+      (LinearCode.mem_ofCheck.mpr (hgp_contraction_mulVec hAB hx)) he
+    exact (not_lt_of_ge (hl.trans ((A.hammingNorm_vecMul_le_columns x).trans
+      Finset.card_image_le))) (lt_of_le_of_lt (Nat.le_add_right _ _) hw)
+  · have hBA : Bᵀ * H₁ = H₂ * Aᵀ := by
+      simpa only [transpose_mul, transpose_transpose] using (congrArg transpose hAB).symm
+    have hl := (LinearCode.natCast_le_minDist_iff _).mp hd₁t _
+      (LinearCode.mem_ofCheck.mpr (hgp_contraction_mulVec (H₁ := H₂ᵀ) (H₂ := H₁ᵀ) hBA hy)) he
+    refine (not_lt_of_ge (hl.trans ((Bᵀ.hammingNorm_vecMul_le_columns y).trans
+      Finset.card_image_le))) ?_
+    exact lt_of_eq_of_lt (hammingNorm_comp_equiv (Equiv.prodComm r₂ r₁) fun p => B p.1 p.2)
+      (lt_of_le_of_lt (Nat.le_add_left _ _) hw)
 
 /-- **Tillich–Zémor `Z`-distance lower bound:** `min (d(ker H₁), d(ker H₂ᵀ)) ≤ zDistance`. -/
 theorem CSSCode.min_minDist_le_zDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
