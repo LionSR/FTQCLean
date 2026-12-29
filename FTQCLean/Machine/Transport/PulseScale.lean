@@ -51,7 +51,7 @@ noncomputable def selection (params : Params) (D : ℝ) (B : ℕ) (y : ℝ) : �
   1 + 384 * log 2 * (transportRange params D) ^ 2 * B ^ 2 / y
 
 omit [Fintype A] [DecidableEq A] in
-private theorem scale_budget (hD : 0 ≤ D) (hd : 0 < d) (hy : 0 < y)
+theorem scale_budget (hD : 0 ≤ D) (hd : 0 < d) (hy : 0 < y)
     (h : 1152 * (transportRange params D) ^ 2 * B * P * n ≤ y ^ 2 * d) :
     ∃ t : ℕ, centerFactor params D B t ≤ selection params D B y ∧
       ∀ σ : List (Op A), (σ.map czCount).sum ≤ B → (σ.map pulsing).sum ≤ P →

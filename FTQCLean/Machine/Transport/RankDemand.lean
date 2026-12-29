@@ -56,11 +56,11 @@ private theorem crossings_empty (E : List Link) : crossings E ∅ = 0 := by
 /-- **Continuous score-to-demand transfer.** The charge per crossing
 is `r` bits. Thus the effective logical demand is `k η / (r log 2)`.
 A pre-entangled resource of `β` bits multiplies the bound by `2 ^ β`. -/
-theorem RankScore.demand (h : RankScore C z η Y) (hη : 0 ≤ η)
+theorem ScoreDemand.of_cut (hη : 0 ≤ η)
     (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
     (hX : X * (r * log 2) ≤ C.numLogical * η)
     (hm : 0 < m) (hm' : ((max 1 (2 * Fintype.card δ / d) : ℕ) : ℝ) ≤ m * r)
-    (hz : ∀ U, cutRank (sites pos U) z ≤ 2 ^ (β + r * crossings E U)) :
+    (hz : ∀ U, exp (C.cutEbits (sites pos U) * η) * Y ≤ 2 ^ (β + r * crossings E U)) :
     ScoreDemand pos E d X m (2 ^ β) Y := by
   have hl : 0 < log 2 := log_pos (by norm_num)
   have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
@@ -70,8 +70,8 @@ theorem RankScore.demand (h : RankScore C z η Y) (hη : 0 ≤ η)
   · let t := β * log 2 - log Y
     have hc (U : Finset Point) : C.cutEbits (sites pos U) * η ≤
         r * log 2 * (crossings E U : ℝ) + t := by
-      have hh := (h.cut (sites pos U)).trans (Nat.cast_le.mpr (hz U))
-      rw [Nat.cast_pow, Nat.cast_ofNat, hpow, ← exp_log hY, ← exp_add, exp_le_exp,
+      have hh := hz U
+      rw [hpow, ← exp_log hY, ← exp_add, exp_le_exp,
         Nat.cast_add, Nat.cast_mul] at hh
       unfold t
       linarith only [hh]
@@ -93,6 +93,18 @@ theorem RankScore.demand (h : RankScore C z η Y) (hη : 0 ≤ η)
     linarith only [h₀]
   exact ⟨0, fun _ _ => Nat.zero_le _, (mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le
     (not_lt.mp hY)).trans (by positivity)⟩
+
+/-- The one-vector case. -/
+theorem RankScore.demand (h : RankScore C z η Y) (hη : 0 ≤ η)
+    (hr : 1 ≤ r) (hd : C.DistGE d) (hd' : 0 < d)
+    (hX : X * (r * log 2) ≤ C.numLogical * η)
+    (hm : 0 < m) (hm' : ((max 1 (2 * Fintype.card δ / d) : ℕ) : ℝ) ≤ m * r)
+    (hz : ∀ U, cutRank (sites pos U) z ≤ 2 ^ (β + r * crossings E U)) :
+    ScoreDemand pos E d X m (2 ^ β) Y := by
+  apply ScoreDemand.of_cut hη hr hd hd' hX hm hm'
+  intro U
+  refine (h.cut (sites pos U)).trans ?_
+  exact_mod_cast hz U
 
 /-- The same bound after adaptive selection of data carriers, local
 feedforward and discarding all other atoms on a fixed run. -/

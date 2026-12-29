@@ -1348,6 +1348,10 @@ import FTQCLean.Machine.Transport.FeedbackCap
 import FTQCLean.Machine.Transport.PulseScale
 import FTQCLean.Machine.Transport.PulseThreshold
 import FTQCLean.Machine.Transport.PulseReadout
+import FTQCLean.Machine.Transport.Trial
+import FTQCLean.Machine.Transport.TrialCost
+import FTQCLean.Machine.Transport.TrialPulse
+import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.FeedbackFilter
 import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse

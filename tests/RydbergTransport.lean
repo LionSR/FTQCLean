@@ -8,7 +8,7 @@ import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.PulseReadout
-import FTQCLean.Machine.Transport.RankDemand
+import FTQCLean.Machine.Transport.TrialReadout
 import FTQCLean.Machine.Transport.WireVolume
 
 /-! # Two pulses, two translated atoms and one cut -/
@@ -254,5 +254,44 @@ example (v : A → F2 → ℂ) (a b : LocalBits → ℂ) (κ : SiteLaw A) :
     (fun _ _ => rfl) cut
   rw [hc, mul_one, pow_one] at hh
   exact hh.trans ((Nat.mul_le_mul_left _ (pays_product _ v cut)).trans_eq (Nat.mul_one _))
+
+-- An arbitrary private outcome distribution may depend on the
+-- movement flags. Neither kind of classical information can prepare
+-- the code for free.
+example {T : ℝ} (hT : 0 < T) {I : Type} [Fintype I]
+    (p : (A → F2) → I → ℝ) (hn : ∀ j i, 0 ≤ p j i) (hs : ∀ j, ∑ i, p j i = 1)
+    (z : (A → F2) → I → (A → F2) → ℂ) (f : (A → F2) × I → A ↪ A)
+    (hz : ∀ j i, Delivered 1 0 [.move finish 7]
+      [((SiteLaw.movingOnly A hT).independentSplit params).layer start (.move finish 7) j]
+      (f (j, i)) (z j i)) :
+    (∑ j, (SiteLaw.movingOnly A hT).masks start (.move finish 7) j *
+      ∑ i, p j i * projectionScore (Zoo.Iceberg.code 2).codeSpace (z j i)) ≤
+        exp (-(1 / 6 * log 2)) := by
+  let V (ω : (A → F2) × I) := projectionScore (Zoo.Iceberg.code 2).codeSpace (z ω.1 ω.2)
+  let P : LeafRule A ((A → F2) × I) := fun ω σ R =>
+    σ = [.move finish 7] ∧ Delivered 1 0 σ R (f ω) (z ω.1 ω.2)
+  let K := (SiteLaw.movingOnly A hT).independentSplit params
+  have ht : Trial K 1 (fun t => 2 * t ^ 1) V start P
+      (∑ j, (SiteLaw.movingOnly A hT).masks start (.move finish 7) j *
+        ∑ i, p j i * V (j, i)) := by
+    refine .act (o := .move finish 7) (v := fun j => ∑ i, p j i * V (j, i))
+      (by decide +kernel) (by unfold MoveLimit; decide +kernel) fun j => ?_
+    exact Trial.sample (p j) (hn j) (hs j) (v := fun i => V (j, i)) fun i =>
+      .stop (j, i) ⟨rfl, hz j i⟩
+  have hq : Trial.Projects P V f 1 0 (fun _ => (Zoo.Iceberg.code 2).codeSpace) :=
+    fun _ _ _ hp _ => ⟨_, hp.2, rfl⟩
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hh := ht.placement (fun ω => (RankScore.code _ _).nonneg)
+    (SiteLaw.movingOnly_exposes hT) (by decide) (travel_power_add 2 (by decide))
+    (power_envelope (by decide) (by decide) hT) (by unfold coherentLength; positivity)
+    (by decide +kernel) (by decide) le_rfl (B := 0) (t := 0) (y := 0)
+    (by intro ω σ R hp _ _; rw [hp.1]; exact le_rfl)
+    (by intro ω σ R hp _ _; simp [hp.1, Feedback.weightedLaunches, czCount])
+    (by positivity) (hq.code le_rfl hd (by decide))
+  norm_num [Feedback.centerFactor, Zoo.Iceberg.numLogical_code (m := 2) (by decide)] at hh
+  rw [exp_neg, ← mul_one (exp _)⁻¹, ← div_eq_inv_mul, le_div_iff₀ (exp_pos _),
+    mul_comm]
+  exact hh
 
 end RydbergTransportRegression

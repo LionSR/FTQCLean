@@ -58,19 +58,18 @@ noncomputable def placementDeficit (params : Params) (D : ℝ) (n k d w B t : �
   ((survivingDemand n k d w 0 : ℝ) - y) / (4 * (1 + n / (d : ℝ))) -
     log (centerFactor params D B t) / log 2
 
-private theorem density_width {n : ℕ} (hd : 0 < d) (w : ℕ) :
-    (blockWidth n d w : ℝ) ≤ 4 * (1 + n / (d : ℝ)) := by
+theorem coarse_width {n : ℕ} (hd : 0 < d) :
+    ((max 1 (2 * n / d) : ℕ) : ℝ) ≤ 4 * (1 + n / (d : ℝ)) := by
   have h : ((2 * n / d : ℕ) : ℝ) ≤ 2 * (n / (d : ℝ)) := by
     rw [← mul_div_assoc, le_div_iff₀ (by positivity)]
     exact_mod_cast Nat.div_mul_le_self (2 * n) d
-  refine (Nat.cast_le.mpr (min_le_right ..)).trans ?_
   rw [Nat.cast_max, Nat.cast_one]
   have := div_nonneg (Nat.cast_nonneg n) (Nat.cast_nonneg (α := ℝ) d)
   exact max_le (by linarith) (by linarith)
 
-private theorem balance_exp {r a b j z : ℝ} (hr : 0 ≤ r)
-    (h : z ≤ 4 * (a + r * b) + 4 * (1 + r) * j) :
-    exp ((z / (4 * (1 + r)) - j) * log 2) ≤
+private theorem balance_exp {r a b z : ℝ} (hr : 0 ≤ r)
+    (h : z ≤ 4 * (a + r * b)) :
+    exp (z / (4 * (1 + r)) * log 2) ≤
       (1 + r)⁻¹ * exp (log 2 * a) + (r / (1 + r)) * exp (log 2 * b) := by
   have hr' : 0 < 1 + r := by positivity
   have hm : (1 + r)⁻¹ + r / (1 + r) = 1 := by field_simp
@@ -104,21 +103,18 @@ private theorem mix_moments (hl : Legal K u H c prog)
 
 private theorem one_surplus [Nonempty δ] [DecidableEq δ]
     {σ : List (Op A)} {R : List (MaskedLayer A)} {tr : Trace (Machine params A)}
-    {pos : δ → Point} {j k : ℕ}
+    {pos : δ → Point} {k : ℕ}
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hp : Function.Injective c.pos) (hsep : 0 < params.minSep)
     (hloc : Function.Injective pos) (hD : 0 ≤ D) (hd : 2 ≤ d)
-    (hc : CutDemand pos (wireNetwork params c σ R) d
-      (survivingDemand (Fintype.card δ) k d w j))
+    (hc : CutDemand pos (wireNetwork params c σ R) d k)
     (hbudget : 4 * transportRange params D * weightedLaunches (Fintype.card δ) d t σ ≤ y) :
     let r := Fintype.card δ / (d : ℝ)
     let a := fun _ : Point => ((2 : ℝ) ^ t)⁻¹
-    ∃ i, ((survivingDemand (Fintype.card δ) k d w 0 : ℝ) - y) ≤
-      4 * (surplus params D a c σ R + r * surplus params D (radial t (pos i)) c σ R) +
-        4 * (1 + r) * j := by
+    ∃ i, (k : ℝ) - y ≤
+      4 * (surplus params D a c σ R + r * surplus params D (radial t (pos i)) c σ R) := by
   intro r a
   obtain ⟨i, hi⟩ := hc.one_center hloc hd t
-  have hd' : 0 < d := by omega
   have h₀ := dyadic_nonneg t
   have h₁ : launches params (radial t (pos i)) c σ ≤
       (σ.map pulsing).sum * (8 * ((2 : ℝ) ^ t - 1)) :=
@@ -132,11 +128,42 @@ private theorem one_surplus [Nonempty δ] [DecidableEq δ]
     ring
   have h₃ := (mul_le_mul_of_nonneg_left h₂ (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4)
     (range_nonneg params hD))).trans hbudget
-  have h₄ := mul_le_mul_of_nonneg_right (density_width (n := Fintype.card δ) hd' w)
-    (Nat.cast_nonneg (α := ℝ) j)
   refine ⟨i, ?_⟩
   unfold surplus r a at *
-  linarith only [hi, h₃, h₄, demand_loss (Fintype.card δ) k d w j]
+  linarith only [hi, h₃]
+
+/-- The spatial moment used for both syndrome-transport and pure-state
+tests. Only paths with positive score require a demand certificate. -/
+theorem placement_mean [DecidableEq δ] [Nonempty δ] {Z : Statistic A Ω}
+    (hl : Legal K u H c prog) (hk : κ.OnMovers T₂) (hu : 0 < u)
+    (hH : ∀ i j, H i + H j ≤ H (i + j))
+    (hD : ∀ j : ℕ, H j * exp (-(j / T₂)) ≤ u * D) (hD' : 0 ≤ D)
+    (hp : Function.Injective c.pos) (hsep : 0 < params.minSep) (hd : 2 ≤ d)
+    (hB : ∀ ω σ R r, Path K c prog ω σ R r → (σ.map czCount).sum ≤ B)
+    (x : A → F2)
+    (hZ : ∀ ω σ R s, Path K c prog ω σ R s → 0 < Z ω σ R s →
+      4 * transportRange params D * weightedLaunches (Fintype.card δ) d t σ ≤ y ∧
+      ∀ tr, Schedule.run (Machine params A) c σ = some tr →
+        ∃ k, CutDemand (Conf.pos tr.finalConf ∘ f ω) (wireNetwork params c σ R) d k ∧
+        Z ω σ R s ≤ exp (((k : ℝ) - y) / (4 * (1 + Fintype.card δ / (d : ℝ))) * log 2)) :
+    mean K c prog x Z ≤ centerFactor params D B t := by
+  let r := Fintype.card δ / (d : ℝ)
+  have hr : 0 ≤ r := by unfold r; positivity
+  obtain ⟨U, hU⟩ := finite_outputs K c prog
+  refine le_trans (mean_le ?_) (mix_moments hl hk hu hH hD hD' hB x U t hr)
+  intro ω σ R s hpath
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hz : 0 < Z ω σ R s
+  · obtain ⟨tr, hrun⟩ := hpath.run hl
+    have hj := (run_spec hp hsep hrun).1.comp (f ω).injective
+    obtain ⟨hb, hc⟩ := hZ ω σ R s hpath hz
+    obtain ⟨k, hcut, he⟩ := hc tr hrun
+    obtain ⟨i, hi⟩ := one_surplus hrun hp hsep hj hD' hd hcut hb
+    refine he.trans ((balance_exp hr hi).trans (add_le_add le_rfl ?_))
+    exact mul_le_mul_of_nonneg_left
+      (envelope_ge params hD' c (hU ω σ R s hpath tr hrun (f ω i)) t ω σ R s) (by positivity)
+  have h₀ := zero_le_one.trans (envelope_ge_one params D c U t ω σ R s)
+  exact (not_lt.mp hz).trans (add_nonneg (by positivity) (mul_nonneg (by positivity) h₀))
 
 /-- **Adaptive output sites.** The controller may change the final
 locations in response to the full observed history. A cap on the
@@ -155,24 +182,23 @@ theorem bounded_placement (hl : Legal K u H c prog)
   classical
   have hn : Nonempty δ :=
     Fintype.card_pos_iff.mp (by have := C.rank_add_numLogical; omega)
-  let r := Fintype.card δ / (d : ℝ)
-  have hr : 0 ≤ r := by unfold r; positivity
   apply deficit_of_moment (zero_lt_one.trans_le (centerFactor_ge params hD' B t))
   intro x
-  obtain ⟨U, hU⟩ := finite_outputs K c prog
-  refine le_trans (mean_le ?_) (mix_moments hl hk hu hH hD hD' hB x U t hr)
-  intro ω σ R s hpath
-  simp only [bitTest, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  split
-  · next hok =>
-    obtain ⟨tr, hrun⟩ := hpath.run hl
-    have hj := (run_spec hp hsep hrun).1.comp (f ω).injective
-    have hc := hpath.demand hrun hd (by omega) hG hw (f ω)
-    obtain ⟨i, hi⟩ := one_surplus hrun hp hsep hj hD' hd' hc (hbudget ω σ R s hpath hok)
-    refine (balance_exp hr hi).trans (add_le_add le_rfl ?_)
-    exact mul_le_mul_of_nonneg_left
-      (envelope_ge params hD' c (hU ω σ R s hpath tr hrun (f ω i)) t ω σ R s) (by positivity)
-  have h₀ := zero_le_one.trans (envelope_ge_one params D c U t ω σ R s)
-  exact add_nonneg (by positivity) (mul_nonneg (by positivity) h₀)
+  apply placement_mean (f := f) (y := y) hl hk hu hH hD hD' hp hsep hd' hB x
+  intro ω σ R s hpath hz
+  have hok : ok ω := by
+    by_contra hn
+    simp [bitTest, hn] at hz
+  refine ⟨hbudget ω σ R s hpath hok, fun tr hrun => ⟨_, hpath.demand hrun hd
+    (by omega) hG hw (f ω), ?_⟩⟩
+  simp only [bitTest, hok, ↓reduceIte]
+  refine exp_le_exp.mpr (mul_le_mul_of_nonneg_right ?_ (log_nonneg (by norm_num)))
+  let j := C.rank - finrank F2 (checks R (f ω) C)
+  let n := Fintype.card δ
+  have hw' : (blockWidth n d w : ℝ) ≤ 4 * (1 + n / (d : ℝ)) :=
+    (Nat.cast_le.mpr (min_le_right ..)).trans (coarse_width (by omega))
+  rw [div_sub' (by positivity), div_le_div_iff_of_pos_right (by positivity)]
+  linarith only [mul_le_mul_of_nonneg_right hw' (Nat.cast_nonneg (α := ℝ) j),
+    demand_loss n C.numLogical d w j]
 
 end AtomArray.Transport.PhaseNoise.Feedback
