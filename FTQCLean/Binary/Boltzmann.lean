@@ -17,9 +17,9 @@ import Mathlib.Data.Fintype.Pi
 /-!
 # Boltzmann weights under binary linear constraints
 
-Weight the nonzero bit at site `i` by `w i ∈ [0,1]`. Increasing the
-weights and translating the subgroup can only decrease its mass
-relative to the unconstrained product sum. This is a multivariate
+Weight the nonzero bit at site `i` by `w i ∈ [0,1]`. Changing the
+weights to `v i ≥ w i` with `v i * w i ≤ 1` and translating the subgroup
+can only decrease its mass relative to the unconstrained product sum. This is a multivariate
 binary character expansion, as in MacWilliams' identity (compare
 `LinearCode.binaryMacWilliams` for the ordinary weight enumerator).
 -/
@@ -35,6 +35,12 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ] {v w : κ → ℝ}
 /-- A bit equal to one pays its site weight. -/
 def weight (w : κ → ℝ) (y : κ → F2) : ℝ :=
   ∏ i, if y i = 0 then 1 else w i
+
+omit [DecidableEq κ] in
+theorem weight_mul (w v : κ → ℝ) (y : κ → F2) :
+    weight (fun i => w i * v i) y = weight w y * weight v y := by
+  rw [weight, weight, weight, ← prod_mul_distrib]
+  exact prod_congr rfl fun i _ => by split <;> simp
 
 open Classical in
 /-- Sum of weights restricted to a binary subgroup. -/
@@ -81,10 +87,11 @@ private def parity (A : Finset κ) : AddChar (κ → F2) ℝ where
   map_add_eq_mul' y z := by simp only [Pi.add_apply, F2.neg_one_pow_val_add, prod_mul_distrib]
 
 omit [Fintype κ] [DecidableEq κ] in
-private theorem parity_le (A : Finset κ) (x : κ → F2) : parity A x ≤ 1 := by
+private theorem abs_parity (A : Finset κ) (x : κ → F2) : |parity A x| = 1 := by
   have h := (parity A).map_add_eq_mul x x
   rw [F2.vec_add_self, AddChar.map_zero_eq_one] at h
-  nlinarith [sq_nonneg (1 - parity A x)]
+  apply (sq_eq_sq₀ (abs_nonneg _) zero_le_one).mp
+  rw [sq_abs, sq, ← h, one_pow]
 
 open Classical in
 private theorem sum_parity_nonneg (D : AddSubgroup (κ → F2)) (A : Finset κ) :
@@ -121,27 +128,26 @@ private theorem expansion (D : AddSubgroup (κ → F2)) (x : κ → F2) (hw : �
 
 open Classical in
 /-- **Uniform partition comparison.** Translate the subgroup by any
-word and increase any collection of weights up to one. The normalized
-partition sum stays below its initial centered value. -/
+word, allowing the weights to cross one up to the reciprocal of the
+initial weight. The absolute Fourier biases can only decrease. -/
 theorem shifted_partition_le (D : AddSubgroup (κ → F2)) (x : κ → F2)
-    (hw : ∀ i, 0 ≤ w i) (h : ∀ i, w i ≤ v i) (hv : ∀ i, v i ≤ 1) :
+    (hw : ∀ i, 0 ≤ w i) (h : ∀ i, w i ≤ v i) (hv : ∀ i, v i * w i ≤ 1) :
     (∑ y : D, weight v (x + y)) / (∏ i, (1 + v i)) ≤
       partition D w / (∏ i, (1 + w i)) := by
   have hv₀ (i) := (hw i).trans (h i)
-  have hn (i) : 0 ≤ bias (v i) := div_nonneg (sub_nonneg.2 (hv i)) (by
-    have := hv₀ i
-    positivity)
-  have hb (i) : bias (v i) ≤ bias (w i) := by
+  have hb (i) : |bias (v i)| ≤ bias (w i) := by
     have ha := hw i
     have hc := hv₀ i
-    rw [bias, bias, div_le_div_iff₀ (by positivity) (by positivity)]
-    linarith [h i]
+    rw [abs_le, bias, bias, ← neg_div, div_le_div_iff₀ (by positivity) (by positivity),
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    constructor <;> linarith [h i, hv i]
   apply le_of_mul_le_mul_left _ (show 0 < (2 : ℝ) ^ Fintype.card κ by positivity)
   have he := expansion D 0 hw
   simp only [zero_add, AddChar.map_zero_eq_one, mul_one] at he
   rw [expansion D x hv₀, partition, he]
   refine sum_le_sum fun A _ => mul_le_mul_of_nonneg_right ?_ (sum_parity_nonneg D A)
-  exact (mul_le_of_le_one_right (prod_nonneg fun i _ => hn i) (parity_le A x)).trans
-    (prod_le_prod₀ (fun i _ => hn i) fun i _ => hb i)
+  refine (le_abs_self _).trans ?_
+  rw [abs_mul, abs_parity, mul_one, abs_prod]
+  exact prod_le_prod₀ (fun i _ => abs_nonneg _) fun i _ => hb i
 
 end F2.Boltzmann

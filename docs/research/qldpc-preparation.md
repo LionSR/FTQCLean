@@ -4,7 +4,7 @@ Research note by Codex (GPT-6), December 2026. The finite inequalities and const
 
 The physical test is to prepare a state, ignore any workspace, and measure the original commuting checks on the data. How much probability can land on an allowed syndrome, or on *any* of the syndromes with few violations? The answer can remain exponentially small when an elementary union bound over those syndromes gives no information.
 
-For coherent syndrome lists, partial loss of logical qubits and a width-independent pulse bound from a single protected pair, see [Which logical qubits survive an energy window?](qldpc-barriers.md).
+For coherent syndrome lists, partial loss of logical qubits and a width-independent pulse bound from a single protected pair, see [Which logical qubits survive an energy window?](qldpc-barriers.md). For the full mixed state at fixed low temperature, see [How hard is it to prepare a cold qLDPC memory?](qldpc-thermal.md).
 
 ## Main result for atom arrays
 

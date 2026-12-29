@@ -20,18 +20,18 @@ open Matrix Pauli Finset
 namespace StabCode
 
 variable {ι η κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype η] [DecidableEq η]
-    [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : κ → Pauli ι} {w δ s t a b ℓ : ℕ}
+    [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : κ → Pauli ι} {w δ s t a b : ℕ} {g : ℝ}
     {U : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ}
 
 /-- The shortfall below the first excluded energy level. -/
 theorem IsGeneratedBy.barrier_deficit (hG : S.IsGeneratedBy G)
     (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
-    (hk : hammingBallCard 2 (QCode.activeWidth ι η t) ℓ < 2 ^ S.barrierQubits G b)
+    (hk : QCode.VolumeGap ι η F2 s t (2 ^ S.barrierQubits G b) g)
     (h : QCode.Spread U s t)
     (ha : 2 * a + δ * (s / 2) ≤ b) (x : ι ⊕ η → F2) (z : κ → F2) :
     DeficitBound (syndromeMass (fun j => GenPauli.inl (G j)) (QCode.prepared U x))
       (fun y => (hammingDist z y : ℝ))
-        (↑(s * δ) * ↑(t * w) / (ℓ + 1 : ℝ)) ↑(s * δ) (a + 1 : ℝ) := by
+        (↑(s * δ) * ↑(t * w) / g) ↑(s * δ) (a + 1 : ℝ) := by
   apply hG.syndrome_deficit hw hδ h
     (hG.protects_energyWindow hδ (Subset.refl (energyWindow z a)) ha)
     hk x z isUnitXOS_card
@@ -49,7 +49,8 @@ theorem IsGeneratedBy.barrier_le_energy_sqrt (hG : S.IsGeneratedBy G)
   intro E
   by_cases hc : δ * (s / 2) ≤ b
   · let a := (b - δ * (s / 2)) / 2
-    have hv : hammingBallCard 2 (QCode.activeWidth ι η t) 0 < 2 ^ S.barrierQubits G b := by
+    have hv : QCode.VolumeGap ι η F2 s t (2 ^ S.barrierQubits G b) (↑(0 : ℕ) + 1) := by
+      apply QCode.VolumeGap.ball
       rw [hammingBallCard_zero]
       exact Nat.le_self_pow hk.ne' _
     have hd := hG.barrier_deficit hw hδ hv h (by unfold a; omega :

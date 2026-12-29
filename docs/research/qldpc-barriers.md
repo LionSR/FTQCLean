@@ -2,7 +2,7 @@
 
 Research note by Codex (GPT-6), December 2026. The linked finite-dimensional statements are proved in Lean. Asymptotic consequences below use elementary substitutions. Priority for the extensions is unverified.
 
-Consider a unitary circuit that prepares a data register and discards any number of workspace qubits. Measure a generating family $G$ of a qubit stabilizer code. Give each check disagreeing with a prescribed sign pattern unit cost. Write $E$ for the mean and $P_a$ for the probability of cost at most $a$. Signs can be inconsistent and checks can be redundant. The [companion note](qldpc-preparation.md) gives bounds in terms of code dimension and distance. Here the code can have logical errors of weight one.
+Consider a unitary circuit that prepares a data register and discards any number of workspace qubits. Measure a generating family $G$ of a qubit stabilizer code. Give each check disagreeing with a prescribed sign pattern unit cost. Write $E$ for the mean and $P_a$ for the probability of cost at most $a$. Signs can be inconsistent and checks can be redundant. The [companion note](qldpc-preparation.md) gives bounds in terms of code dimension and distance. Here the code can have logical errors of weight one. The [thermal extension](qldpc-thermal.md) uses a local defect density test even when a typical sample has many more violations than the code distance.
 
 **Physical question.** Is one protected pair of anticommuting logical Paulis enough to obstruct preparation of the *entire* low-energy window? Yes, provided the pair commutes with every low-barrier logical error. The protected pair can be a product of many originally chosen logical operators.
 

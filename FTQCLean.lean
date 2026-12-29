@@ -3,6 +3,8 @@ import FTQCLean.Binary.F2
 import FTQCLean.Binary.Boltzmann
 import FTQCLean.Binary.BoltzmannTilt
 import FTQCLean.Binary.BoltzmannOdds
+import FTQCLean.Binary.BoltzmannRepetition
+import FTQCLean.Binary.BoltzmannExtremes
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
@@ -1132,6 +1134,7 @@ import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.BallGrowth
+import FTQCLean.ForMathlib.Coding.WeightedBall
 import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
 import FTQCLean.ForMathlib.Coding.TransitionFilter
@@ -1268,6 +1271,7 @@ import FTQCLean.Machine.RydbergBallConverse
 import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Machine.RydbergBarrier
 import FTQCLean.Machine.RydbergSparseBarrier
+import FTQCLean.Machine.RydbergThermal
 import FTQCLean.Machine.Schedule
 import FTQCLean.Machine.Transport.Grid
 import FTQCLean.Machine.Transport.Squares
@@ -1448,6 +1452,7 @@ import FTQCLean.Quantum.Code.LogicalDimension
 import FTQCLean.Quantum.Code.ErrorSpan
 import FTQCLean.Quantum.Code.LocalCommutant
 import FTQCLean.Quantum.Code.ProtectedVariation
+import FTQCLean.Quantum.Code.VolumeGap
 import FTQCLean.Quantum.Code.NoiseBall
 import FTQCLean.Quantum.Code.NoiseConverse
 import FTQCLean.Quantum.Code.ProtectedSubcode
@@ -1471,6 +1476,7 @@ import FTQCLean.Quantum.Code.PairedCode
 import FTQCLean.Quantum.Code.PairedGrid
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.MixedPreparation
 import FTQCLean.Quantum.Code.SpreadMoment
 import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.LocalBallConverse
@@ -1478,6 +1484,7 @@ import FTQCLean.Quantum.Code.BandMoment
 import FTQCLean.Quantum.Code.BandConverse
 import FTQCLean.Quantum.Code.BandWorkspace
 import FTQCLean.Quantum.Code.HammingOperator
+import FTQCLean.Quantum.Code.WeightedEnergy
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
 import FTQCLean.Quantum.Code.ShellTest
@@ -1493,6 +1500,7 @@ import FTQCLean.Quantum.Register.Dicke
 import FTQCLean.Quantum.Register.DickeTransition
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Quantum.Register.Workspace
+import FTQCLean.Quantum.Register.DataState
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
@@ -1622,10 +1630,17 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
+import FTQCLean.Stabilizer.Hilbert.ThermalSyndromes
+import FTQCLean.Stabilizer.Hilbert.SyndromeTest
+import FTQCLean.Stabilizer.Hilbert.CheckHamiltonian
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
 import FTQCLean.Stabilizer.Hilbert.ClusterPreparation
+import FTQCLean.Stabilizer.Hilbert.ClusterDistance
+import FTQCLean.Stabilizer.Hilbert.ThermalPreparation
+import FTQCLean.Stabilizer.Hilbert.ColdPreparation
+import FTQCLean.Stabilizer.Hilbert.ThermalRate
 import FTQCLean.Stabilizer.Hilbert.BandEnergy
 import FTQCLean.Stabilizer.Hilbert.LoopAction
 import FTQCLean.Stabilizer.Hilbert.LoopDimension
@@ -1678,6 +1693,9 @@ import FTQCLean.Stabilizer.LogicalFlags
 import FTQCLean.Stabilizer.BarrierShell
 import FTQCLean.Stabilizer.CheckComponents
 import FTQCLean.Stabilizer.ClusterConfinement
+import FTQCLean.Stabilizer.CSSConfinement
+import FTQCLean.Stabilizer.HGPConfinement
+import FTQCLean.Stabilizer.SingleShotConfinement
 import FTQCLean.Stabilizer.LeaderStep
 import FTQCLean.Stabilizer.ClusterLoops
 import FTQCLean.Stabilizer.ClusterScore
@@ -4618,6 +4636,8 @@ import FTQCLean.FT.Schema.PhaseTeleport
 import FTQCLean.FT.Schema.PhaseTeleportChain
 import FTQCLean.FT.SingleShotFailUniform
 import FTQCLean.FT.SingleShotFamily
+import FTQCLean.FT.SingleShotThermal
+import FTQCLean.FT.SingleShotThermalLimit
 import FTQCLean.FT.SingleShotInject
 import FTQCLean.FT.SingleShotInjectSteane
 import FTQCLean.FT.SingleShotJointNoise
@@ -5035,6 +5055,7 @@ import FTQCLean.Stabilizer.HomologicalReindex
 import FTQCLean.Stabilizer.HomologicalSoundness
 import FTQCLean.Stabilizer.LocalStochasticSet
 import FTQCLean.Stabilizer.DefectMoments
+import FTQCLean.Stabilizer.DefectPeierls
 import FTQCLean.Stabilizer.OfClassical
 import FTQCLean.Stabilizer.QuantumExpander
 import FTQCLean.Stabilizer.QuantumExpanderDecoder

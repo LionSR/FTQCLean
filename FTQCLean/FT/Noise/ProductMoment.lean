@@ -17,22 +17,28 @@ open Finset
 
 variable {ι Ω : Type*} [DecidableEq ι] [Fintype Ω] {p : ι → ℝ}
 
-/-- Expand a multiplicative score into nonnegative multiples of
-joint-containment indicators. -/
-theorem Finset.prod_moment_le_of_superset {w : Ω → ℝ} {X : Ω → Finset ι}
-    (h : ∀ U : Finset ι, ∑ y with U ⊆ X y, w y ≤ ∏ i ∈ U, p i)
-    (S : Finset ι) (u : ι → ℝ) (hu : ∀ i, 0 ≤ u i) :
-    ∑ y, w y * ∏ i ∈ S, (1 + if i ∈ X y then u i else 0) ≤ ∏ i ∈ S, (1 + p i * u i) := by
+/-- Expand a product over a random set in joint containment probabilities. -/
+theorem Finset.prod_moment_eq (w : Ω → ℝ) (X : Ω → Finset ι) (S : Finset ι) (u : ι → ℝ) :
+    ∑ y, w y * ∏ i ∈ S, (1 + if i ∈ X y then u i else 0) =
+      ∑ U ∈ S.powerset, (∑ y with U ⊆ X y, w y) * ∏ i ∈ U, u i := by
   have term (F U : Finset ι) : (∏ i ∈ U, if i ∈ F then u i else 0) =
       if U ⊆ F then ∏ i ∈ U, u i else 0 := by
     rw [prod_ite_zero]
     exact if_congr Iff.rfl rfl rfl
   simp_rw [prod_one_add, Finset.mul_sum]
   rw [sum_comm]
-  apply sum_le_sum
-  intro U _
+  refine sum_congr rfl fun U _ => ?_
   simp_rw [term, mul_ite, mul_zero]
-  rw [← sum_filter, ← Finset.sum_mul, prod_mul_distrib]
+  rw [← sum_filter, ← Finset.sum_mul]
+
+/-- Product domination from joint containment inequalities. -/
+theorem Finset.prod_moment_le_of_superset {w : Ω → ℝ} {X : Ω → Finset ι}
+    (h : ∀ U : Finset ι, ∑ y with U ⊆ X y, w y ≤ ∏ i ∈ U, p i)
+    (S : Finset ι) (u : ι → ℝ) (hu : ∀ i, 0 ≤ u i) :
+    ∑ y, w y * ∏ i ∈ S, (1 + if i ∈ X y then u i else 0) ≤ ∏ i ∈ S, (1 + p i * u i) := by
+  rw [prod_moment_eq, prod_one_add]
+  refine sum_le_sum fun U _ => ?_
+  rw [prod_mul_distrib]
   exact mul_le_mul_of_nonneg_right (h U) (prod_nonneg fun i _ => hu i)
 
 /-- The fault path itself as the random set. -/
