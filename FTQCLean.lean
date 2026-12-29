@@ -1006,6 +1006,8 @@ import FTQCLean.FT.Erasure.HazardPacking
 import FTQCLean.FT.Erasure.HazardProduct
 import FTQCLean.FT.Erasure.BadBlocks
 import FTQCLean.FT.Erasure.DiamondDecoder
+import FTQCLean.Quantum.Channel.BlockPatterns
+import FTQCLean.FT.Erasure.UnflaggedOuter
 import FTQCLean.FT.Erasure.RepeatedSparse
 import FTQCLean.FT.Erasure.SparseBlocks
 import FTQCLean.FT.Erasure.SquarePacking
@@ -2912,6 +2914,8 @@ import FTQCLean.Stabilizer.LDPC.BoundedChecks
 import FTQCLean.Stabilizer.LDPC.Interleave
 import FTQCLean.Stabilizer.LDPC.Copies
 import FTQCLean.Stabilizer.LDPC.ErasureClusters
+import FTQCLean.Stabilizer.LDPC.UnknownClusters
+import FTQCLean.Stabilizer.LDPC.UnflaggedRecovery
 import FTQCLean.Stabilizer.LDPC.GallagerOuter
 import FTQCLean.Stabilizer.LDPC.Padding
 import FTQCLean.Stabilizer.KunnethCross
