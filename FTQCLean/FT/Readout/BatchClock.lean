@@ -21,7 +21,7 @@ namespace PauliReadout
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r n k G c w A : ℕ}
   {M : Fin r → Pauli ι}
 
-private theorem block_lt {j k : Fin c} (hj : j < k) (p q : Fin w) :
+theorem block_lt {j k : Fin c} (hj : j < k) (p q : Fin w) :
     finProdFinEquiv (j, p) < finProdFinEquiv (k, q) := by
   change p.val + w * j.val < q.val + w * k.val
   have hh := Nat.mul_le_mul_left w (show j.val + 1 ≤ k.val from hj)
@@ -29,9 +29,9 @@ private theorem block_lt {j k : Fin c} (hj : j < k) (p q : Fin w) :
   omega
 
 /-- A schedule with one wire per row in exactly the advertised slots. -/
-theorem batch_clock (hm : ∀ j k, Commute (M j) (M k))
+theorem batch_clock_all (hm : ∀ j k, Commute (M j) (M k))
     (hb : Batches (fun j => (M j).toSymp) c w) (hw : 0 < w) :
-    ∃ τ : Schedule M (fun _ => 1) (c * w), τ.Even := by
+    ∃ τ : Schedule M (fun _ => 1) (c * w), ∀ j k, τ.crossing j k = 0 := by
   classical
   obtain ⟨t, hw', hi, he⟩ := hb
   let Q (d : Fin c) (j : Fin r) := if t j = d then M j else 1
@@ -67,7 +67,7 @@ theorem batch_clock (hm : ∀ j k, Commute (M j) (M k))
       rw [ht] at hτ
       exact (f (t k)).data i (mem_rows.mpr (hmem j i _ ht (mem_rows.mp hj)))
         (mem_rows.mpr (hmem k i _ rfl (mem_rows.mp hk))) hτ }
-  refine ⟨τ, fun j k _ => ?_⟩
+  refine ⟨τ, fun j k => ?_⟩
   unfold Schedule.crossing
   rcases lt_trichotomy (t j) (t k) with h | h | h
   · have ht (i : ι) : τ.tick (j, i) < τ.tick (k, i) :=
@@ -83,6 +83,12 @@ theorem batch_clock (hm : ∀ j k, Commute (M j) (M k))
     rfl
   refine sum_eq_zero fun i _ => ite_eq_right (not_lt.mpr (le_of_lt ?_))
   exact block_lt h ((f (t k)).link k i).2 ((f (t j)).link j i).2
+
+theorem batch_clock (hm : ∀ j k, Commute (M j) (M k))
+    (hb : Batches (fun j => (M j).toSymp) c w) (hw : 0 < w) :
+    ∃ τ : Schedule M (fun _ => 1) (c * w), τ.Even := by
+  obtain ⟨τ, ht⟩ := batch_clock_all hm hb hw
+  exact ⟨τ, fun j k _ => ht j k⟩
 
 /-- The depth includes the entire sign and fanout budget, both
 zero for this construction. -/
