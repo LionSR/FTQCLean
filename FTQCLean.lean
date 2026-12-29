@@ -1322,7 +1322,6 @@ import FTQCLean.Quantum.Code.PairedGrid
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.SpreadMoment
-import FTQCLean.Quantum.Code.LocalBallConverse
 import FTQCLean.Quantum.Code.LocalDistanceConverse
 import FTQCLean.Quantum.Code.LocalBallConverse
 import FTQCLean.Quantum.Code.HammingOperator

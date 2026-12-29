@@ -2374,15 +2374,22 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `GroupLoss.entFidelity_iid_weightFour_tenth_rate45`, and
     `GroupLoss.entFidelity_iid_weightFour_tenth_rate45_distTwo` give `recoveryBase = 207/457 < 0.453`
     (`exp(-n / 11000)` / `exp(-n / 2710)` at rate `1/2`) and `recoveryCeiling < 0.4203`
-    (`exp(-n / 78000)` / `exp(-n / 19500)` even at rate `9/20 = 0.45`). Not proved: matching code
+    (`exp(-n / 78000)` / `exp(-n / 19500)` even at rate `9/20 = 0.45`). Beyond disjoint-group
+    models, `ShearerMeasure.exists_law` (`ForMathlib/Combinatorics/ShearerMeasure.lean`),
+    `FaultCoupling.exists_law` (`FT/Noise/DisjointCoupling.lean`),
+    `ErasurePairing.sum_supermodular_le` (`FT/Erasure/DisjointPairing.lean`),
+    `HazardLoss.Admissible.paired`, `HazardLoss.paired_uniform` (`FT/Erasure/HazardCoupling.lean`),
+    and `PatternLoss.meanLogical_ge` (`FT/Erasure/PatternRank.lean`) couple arbitrary overlapping
+    physical loss triggers via Shearer's hard-core measure with explicit conditional marginal bounds
+    `η` to prove supermodular stabilizer-rank leakage lower bounds. Not proved: matching code
     constructions, efficient decoder implementation, or unheralded/circuit-level faults.
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
-    converses, quadratic/linear distance exponents on basis words and coherent Hamming balls, and
-    sharp `Θ(d²/N)` vacuum-loss matching (`ForMathlib/Coding/ShellFilter.lean`,
-    `Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`, `RydbergBallConverse.lean`,
-    `Stabilizer/Hilbert/WorkspaceEnergy.lean`, `BlockConverse.lean`,
-    `Quantum/Code/CommutingChecks.lean`, `DistanceConverse.lean`, `BallTest.lean`,
-    `SpreadMoment.lean`, `LocalDistanceConverse.lean`, `LocalBallConverse.lean`,
+    converses, quadratic/linear distance exponents on basis words and coherent Hamming balls,
+    syndrome-band acceptance bounds, and sharp `Θ(d²/N)` vacuum-loss matching
+    (`ForMathlib/Coding/ShellFilter.lean`, `Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`,
+    `RydbergBallConverse.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`, `BlockConverse.lean`,
+    `SyndromeBand.lean`, `Quantum/Code/CommutingChecks.lean`, `DistanceConverse.lean`,
+    `BallTest.lean`, `SpreadMoment.lean`, `LocalDistanceConverse.lean`, `LocalBallConverse.lean`,
     `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`, `ChebyshevCode.lean`,
     `PairedGrid.lean`, `VacuumConverse.lean`, `ShellTest.lean`, `SectorCollision.lean`,
     `docs/research/qldpc-preparation.md`).* Generalizing conflict-graph factorization and
@@ -2401,20 +2408,27 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `StabCode.IsGeneratedBy.mul_normSq_projector_le_of_blockRankProd`, and
     `StabCode.IsGeneratedBy.mul_syndromeBallMass_le_of_blockRankProd` prove exponential strong converses
     from block Schmidt-rank products across correctable blocks. `QCode.DistGE.exp_mul_prepared_le`,
-    `QCode.DistGE.exp_mul_prepared_dataOp_le`, `QCode.DistGE.exp_mul_ball_le`, and
-    `QCode.DistGE.exp_mul_ball_dataOp_le` prove prefactor-free quadratic distance exponents
-    `exp(-⌊d/s⌋² / (8 t n))` on basis states and `exp(-⌊d/s⌋² / (16 t n)) · 2^(6 R)` on arbitrary
-    coherent Hamming balls of radius `R` (even dimension 2, with arbitrary discarded workspace and
-    no ball-volume hypothesis). Combining `BallTest.lean` with weighted Hamming-moment transfer
-    (`QCode.CheckedBy.weighted_hammingDist_le`), `QCode.CheckedBy.exp_mul_prepared_le`,
-    `QCode.CheckedBy.exp_mul_prepared_dataOp_le`, `QCode.CheckedBy.exp_mul_ball_le`,
-    `QCode.CheckedBy.exp_mul_ball_dataOp_le`,
-    `StabCode.IsGeneratedBy.exp_mul_data_syndromeMass_ball_le`, and
-    `AtomArray.Preparation.exp_mul_data_syndromeMass_ball_le` prove length-free linear distance
-    exponents `exp(-ℓ / (80 D))` on basis states and `exp(-ℓ / (640 D)) · 2^(3 R)` on arbitrary
-    coherent Hamming balls of radius `R` for arbitrary sparse commuting-projector codes, stabilizer
-    syndromes, and `h`-pulse Rydberg preparations with unlimited discarded workspace and no sparsity
-    threshold or rate hypothesis. `QCode.DistGE.vacuum_rejection` (`1 - P ≥ 2 m² / (N - 2 + 10 m²)`
+    `QCode.DistGE.exp_mul_prepared_dataOp_le`, `QCode.DistGE.exp_mul_ball_le`,
+    `QCode.DistGE.exp_mul_ball_dataOp_le`, `QCode.LogicalDimensionGE.exp_mul_prepared_dataOp_le`,
+    and `QCode.LogicalDimensionGE.exp_mul_ball_dataOp_le` prove prefactor-free quadratic distance
+    exponents `exp(-⌊d/s⌋² / (8 t n))` on basis states and `exp(-⌊d/s⌋² / (16 t n)) · 2^(6 R)` on
+    arbitrary coherent Hamming balls of radius `R` (even dimension 2, with arbitrary discarded
+    workspace, protected logical subsystems, and no ball-volume hypothesis). Combining
+    `BallTest.lean` with weighted Hamming-moment transfer (`QCode.CheckedBy.weighted_hammingDist_le`)
+    and coherent syndrome-band decomposition (`Pauli.sum_syndromeMass_inl_eq`),
+    `QCode.CheckedBy.exp_mul_prepared_le`, `QCode.CheckedBy.exp_mul_prepared_dataOp_le`,
+    `QCode.CheckedBy.exp_mul_ball_le`, `QCode.CheckedBy.exp_mul_ball_dataOp_le`,
+    `StabCode.IsGeneratedBy.exp_mul_ball_data_syndromeMass_le`,
+    `AtomArray.Preparation.exp_mul_ball_data_syndromeMass_le`,
+    `StabCode.IsGeneratedBy.exp_mul_ball_data_syndromeBand_le`,
+    `StabCode.IsGeneratedBy.exp_mul_ball_data_syndromeBand_quadratic_le`,
+    `AtomArray.Preparation.exp_mul_ball_data_syndromeBand_le`, and
+    `AtomArray.Preparation.exp_mul_ball_data_syndromeBand_quadratic_le` prove length-free linear
+    distance exponents `exp(-ℓ / (80 D))` on basis states and `exp(-ℓ / (640 D)) · 2^(3 R)` on
+    arbitrary coherent Hamming balls of radius `R` for arbitrary sparse commuting-projector codes,
+    stabilizer syndromes, arbitrary finite syndrome bands `A` (both LDPC linear and locality-free
+    quadratic exponents), and `h`-pulse Rydberg preparations with unlimited discarded workspace and
+    no sparsity threshold or rate hypothesis. `QCode.DistGE.vacuum_rejection` (`1 - P ≥ 2 m² / (N - 2 + 10 m²)`
     via `QCode.DistGE.two_shell_converse` and `QCode.LogicalDimensionGE.mul_shell_le_moment`) is
     matched up to constants by paired-Dicke binary codes `QCode.exists_pairedCode` (`N (1 - P) ≤ 42 d²`
     for `N ≥ (16 d² + 1)(d + 3)`), establishing optimal `Θ(d²/N)` loss. `QCode.basisOverlap_cover`,
@@ -2424,11 +2438,12 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     dimension rigidity (`K ≤ n`), tight `(w - 2) log w` exponent matching at check degree 1, exact
     Chebyshev vacuum-gap codes, and two-copy sector collision bounds. Not proved: adaptive
     measurement-and-feedback preparation.
-  - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, and
-    nonlinear-decoder dephasing bounds (`ForMathlib/Combinatorics/Benes.lean`,
-    `Quantum/Channel/PhaseClock.lean`, `Machine/Transport/Tradeoff.lean`, `Time.lean`, `Scaling.lean`,
-    `Robust.lean`, `Exponential.lean`, `Random.lean`, `Velocity.lean`, `Good.lean`, `Cumulative.lean`,
-    `Decoder.lean`, `BareStorage.lean`).*
+  - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, temporal-cut
+    basis-change budgets, and nonlinear-decoder dephasing bounds
+    (`ForMathlib/Combinatorics/Benes.lean`, `Quantum/Channel/PhaseClock.lean`, `PhaseStrong.lean`,
+    `Machine/Transport/Tradeoff.lean`, `Time.lean`, `Scaling.lean`, `Robust.lean`,
+    `Exponential.lean`, `Random.lean`, `Velocity.lean`, `Good.lean`, `Cumulative.lean`,
+    `Decoder.lean`, `BareStorage.lean`, `CutClocks.lean`, `Lifetime.lean`).*
     `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS
     LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps,
     `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
@@ -2449,6 +2464,13 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `Damped.decoder_bound`, `Damped.decoder_demand`, and `Damped.syndrome_bound` charge one bare-qubit
     dephasing penalty per logical qubit beyond any `r`-bit nonlinear decoder budget, independently of
     atom count, attained with exact equality on unencoded registers under arbitrarily subdivided
-    storage by `AtomArray.Transport.PhaseNoise.storage_bare` (via `KrausFamily.clockLaw_add`). Not
-    proved: adaptive schedules with mid-circuit feedforward; physical motion laws are external
-    hypotheses (`MovesWithin`, see `docs/assumptions.md`).
+    storage by `AtomArray.Transport.PhaseNoise.storage_bare` (via `KrausFamily.clockLaw_add`).
+    Extending to nonidentical phase rates and schedules with interleaved basis changes,
+    `KrausFamily.HasTestBudget.phase_dispersion` and `KrausFamily.HasTestBudget.shannon` prove a
+    closed finite-blocklength Shannon/dispersion strong converse against any test budget `1/d`;
+    `AtomArray.Transport.PhaseNoise.DephasesFor.cut` concentrates each atom's dephasing between
+    adjacent basis changes into a single product phase law at any temporal cut; and
+    `AtomArray.Transport.basis_budget` integrates any additive cut constraint over a schedule window
+    to bound `(Fintype.card A + basisChanges σ)`. Not proved: adaptive schedules with mid-circuit
+    feedforward; physical motion laws are external hypotheses (`MovesWithin`, see
+    `docs/assumptions.md`).
