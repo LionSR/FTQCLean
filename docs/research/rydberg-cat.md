@@ -158,13 +158,20 @@ Use $T$ rounds, $M=T(n+m_X+m_Z)$ spacetime gadgets, and let
 $w,c$ bound all row and column weights in either matrix. Define
 
 $$
- \Delta=(wc+2(w+1)-1)\max\{wc,2c,2\}.
+ \Delta=(\lfloor wc/2\rfloor+2(w+1)-1)\max\{\lfloor wc/2\rfloor,2c,2\}.
 $$
 
 For one sector there is one vertex for each data qubit and each check
 in each round. Adjacency means sharing a detector. Each detector has
-at most $wc+2(w+1)$ incident gadgets, and a gadget influences at most
-$\max\{wc,2c,2\}$ detectors. The X bank precedes the Z bank. The
+at most $\lfloor wc/2\rfloor+2(w+1)$ incident gadgets, and a gadget
+influences at most $\max\{\lfloor wc/2\rfloor,2c,2\}$ detectors. The
+factor of two in the overlap count follows from commutation. A pair of
+X and Z rows with a common qubit must have a second one. Double counting
+these incidences thus bounds the number of opposite rows touching a row
+by $\lfloor wc/2\rfloor$. With unequal bounds the bit sector uses
+$\lfloor w_Z c_X/2\rfloor$ for the detector and
+$\lfloor w_X c_Z/2\rfloor$ for the spreading gadget.
+The X bank precedes the Z bank. The
 time offset of a spreading check consequently differs between the two
 sectors.
 

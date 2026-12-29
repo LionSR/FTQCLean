@@ -382,11 +382,11 @@ The terminal bit measurements themselves are ideal. -/
 theorem destructive_distance [Nonempty V] (hτ : ∀ j, τ j ≠ j)
     {ψ : (Q → F2) × A → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
     (hc : ClusterChannels.act C.toStabCode.projector ψ = ψ)
-    {w c d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
-    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
-    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
+    {w w' c c' d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
+    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w')
+    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c')
     (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
-    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w c c)
+    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w' c c')
       ((s + 2) * 2 * Fintype.card V) 1 u b * z) :
     traceDistance (destructive E τ cx cz ψ) (Quantum.observe (Quantum.label C) ψ) ≤
       Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by

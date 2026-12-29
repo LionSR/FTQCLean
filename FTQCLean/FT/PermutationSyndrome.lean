@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import FTQCLean.FT.PermutationCat
 import FTQCLean.FT.Decoding.GadgetRecords
 
@@ -370,13 +371,32 @@ private theorem mem_overlap {j : J} {k : K} :
   simp [overlap, F2.mem_support, Matrix.col]
 
 omit [Fintype J] [DecidableEq J] [DecidableEq Q] in
+/-- Distinct overlaps between commuting CSS rows consume at least
+two incidences each. Counting incidences alone overestimates both
+parts of the detector degree. -/
 private theorem overlap_card (hA : ∀ j, hammingNorm (A j) ≤ w)
-    (hH : ∀ q, hammingNorm (H.col q) ≤ c') (j : J) :
-    #(overlap A H j) ≤ w * c' := by
-  calc #(overlap A H j)
-      ≤ #(F2.support (A j)) * c' :=
-        BlockPeierls.card_footprint_le (B := fun q => F2.support (H.col q)) hH _
-    _ ≤ w * c' := Nat.mul_le_mul_right _ (hA j)
+    (hH : ∀ q, hammingNorm (H.col q) ≤ c') (ho : ∀ j k, H k ⬝ᵥ A j = 0) (j : J) :
+    #(overlap A H j) ≤ w * c' / 2 := by
+  apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
+  refine le_trans ?_ (Nat.mul_le_mul_right c' (show #(F2.support (A j)) ≤ w from hA j))
+  let _ : ∀ k q, Decidable (H k q ≠ 0) := fun k q => inferInstanceAs (Decidable (H k q ≠ 0))
+  refine card_mul_le_card_mul (fun k q => H k q ≠ 0) ?_ ?_
+  · intro k hk
+    classical
+    obtain ⟨q,hq,hkq⟩ := mem_overlap.mp hk
+    by_contra! hc
+    have he : H k ⬝ᵥ A j = H k q * A j q := by
+      rw [dotProduct]
+      refine Finset.sum_eq_single_of_mem q (mem_univ _) fun b _ hb => ?_
+      by_contra hn
+      obtain ⟨hk',ha'⟩ := mul_ne_zero_iff.mp hn
+      exact hb (card_le_one.mp (Nat.le_of_lt_succ hc)
+        b (mem_filter.mpr ⟨F2.mem_support.mpr ha', hk'⟩)
+        q (mem_filter.mpr ⟨F2.mem_support.mpr hq, hkq⟩))
+    exact mul_ne_zero hkq hq (he.symm.trans (ho j k))
+  · intro q _
+    refine le_trans (card_le_card ?_) (show #(F2.support (H.col q)) ≤ c' from hH q)
+    exact fun k hk => F2.mem_support.mpr (mem_filter.mp hk).2
 
 private theorem time_count (s : Fin (T + 1)) :
     #{t : Fin T | s = t.castSucc ∨ s = t.succ} ≤ 2 := by
@@ -395,8 +415,9 @@ omit [DecidableEq J] [DecidableEq K] [DecidableEq Q] in
 /-- Each detector sees at most one time slice of spreading checks, and at
 most two time slices of data and sensing errors. -/
 theorem incidence_row (hH : ∀ k, hammingNorm (H k) ≤ w')
-    (hA : ∀ q, hammingNorm (A.col q) ≤ c) (late : Bool) (d : Detector K T) :
-    hammingNorm ((incidence A H late).row d) ≤ w' * c + 2 * (w' + 1) := by
+    (hA : ∀ q, hammingNorm (A.col q) ≤ c) (ho : ∀ j k, H k ⬝ᵥ A j = 0)
+    (late : Bool) (d : Detector K T) :
+    hammingNorm ((incidence A H late).row d) ≤ w' * c / 2 + 2 * (w' + 1) := by
   classical
   let T₁ : Finset (Fin T) := {t : Fin T | d.1 = stamp late t}
   let T₂ : Finset (Fin T) := {t : Fin T | d.1 = t.castSucc ∨ d.1 = t.succ}
@@ -419,7 +440,8 @@ theorem incidence_row (hH : ∀ k, hammingNorm (H k) ≤ w')
           (mem_singleton.mpr (by rw [hi'.2]))⟩)
   have ht : #T₁ ≤ 1 := card_le_one.mpr fun _ hi _ hj => stamp_injective late
     ((mem_filter.mp hi).2.symm.trans (mem_filter.mp hj).2)
-  have hx : #X ≤ w' * c := card_image_le.trans (overlap_card hH hA _)
+  have hx : #X ≤ w' * c / 2 := card_image_le.trans
+    (overlap_card hH hA (fun k j => (dotProduct_comm _ _).trans (ho j k)) _)
   have hy : #Y ≤ w' + 1 := (card_union_le _ _).trans
     (Nat.add_le_add (card_image_le.trans (hH d.2)) (le_of_eq (card_singleton _)))
   rw [← F2.card_support]
@@ -432,8 +454,9 @@ omit [Fintype J] [DecidableEq J] [DecidableEq K] [DecidableEq Q] in
 /-- The number of shared detectors seen by any one gadget is independent
 of both the block length and the number of rounds. -/
 theorem incidence_col (hA : ∀ j, hammingNorm (A j) ≤ w)
-    (hH : ∀ q, hammingNorm (H.col q) ≤ c') (late : Bool) (i : Node J K Q T) :
-    hammingNorm ((incidence A H late).col i) ≤ max (w * c') (max (2 * c') 2) := by
+    (hH : ∀ q, hammingNorm (H.col q) ≤ c') (ho : ∀ j k, H k ⬝ᵥ A j = 0)
+    (late : Bool) (i : Node J K Q T) :
+    hammingNorm ((incidence A H late).col i) ≤ max (w * c' / 2) (max (2 * c') 2) := by
   classical
   rw [← F2.card_support]
   rcases i with ⟨t, j | q | k⟩
@@ -445,7 +468,7 @@ theorem incidence_col (hA : ∀ j, hammingNorm (A j) ≤ w)
       exact mem_product.mpr ⟨mem_singleton.mpr h.1, mem_overlap.mpr h.2⟩
     refine (card_le_card hsub).trans (le_max_of_le_left ?_)
     rw [card_product, card_singleton, one_mul]
-    exact overlap_card hA hH _
+    exact overlap_card hA hH ho _
   · have hsub : F2.support ((incidence A H late).col (t, .inr (.inl q))) ⊆
         {t.castSucc, t.succ} ×ˢ F2.support (H.col q) := by
       intro d hd
@@ -476,7 +499,7 @@ variable {J K O Q V : Type} [Fintype J] [Fintype K] [Fintype O] [Fintype Q] [Fin
 /-- A degree bound expressed only through check weights and qubit degrees.
 The unprimed parameters concern spreading checks, the primed the sensing ones. -/
 def degree (w w' c c' : ℕ) :=
-  (w' * c + 2 * (w' + 1) - 1) * max (w * c') (max (2 * c') 2)
+  (w' * c / 2 + 2 * (w' + 1) - 1) * max (w * c' / 2) (max (2 * c') 2)
 
 /-- Sum of the probabilities of physical fault sets on which failure is
 possible, even with adversarial records and tie-breaking. -/
@@ -505,9 +528,10 @@ theorem risk_le (hp : PermutationExpansion.Expands p) (ha : Harmless P A)
   have hΔ : 1 ≤ degree w w' c c' := by
     unfold degree
     exact Nat.mul_pos (by omega) (by omega)
+  have ho (j k) : P.H k ⬝ᵥ A j = 0 := congrFun (ha j).1 k
   exact GadgetRecords.prob_failure_le (fun z => model hp ha a late z)
     (B := bank) (fun _ => rfl) (model_local hp ha a late)
-    (fun i => (card_bank i).le) (incidence_row hw' hc late) (incidence_col hw hc' late)
+    (fun i => (card_bank i).le) (incidence_row hw' hc ho late) (incidence_col hw hc' ho late)
     le_rfl hΔ hd hd1 hμ hε hr
 
 end Threshold

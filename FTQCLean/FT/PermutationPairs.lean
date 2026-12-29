@@ -109,9 +109,11 @@ theorem degree_graph [DecidableRel (D.graph T).Adj] {w c : ℕ}
     exact hj
   refine (card_le_card hsub).trans ((card_union_le _ _).trans ?_)
   rw [card_map, two_mul]
+  have hx (j k) : D.B k ⬝ᵥ D.A j = 0 := congrFun (D.x_safe j).1 k
+  have hz (k j) : D.A j ⬝ᵥ D.B k = 0 := congrFun (D.z_safe k).1 j
   exact Nat.add_le_add
-    (degree_links (incidence_row hwB hcA false) (incidence_col hwA hcB false) i)
-    (degree_links (incidence_row hwA hcB true) (incidence_col hwB hcA true) (mirror i))
+    (degree_links (incidence_row hwB hcA hx false) (incidence_col hwA hcB hx false) i)
+    (degree_links (incidence_row hwA hcB hz true) (incidence_col hwB hcA hz true) (mirror i))
 
 /-- Both decoder decisions are functions of the actual transcript. -/
 def report (o : Record J K V r T) (s : J ⊕ K → F2) : Finset (Node J K Q T) :=
@@ -342,10 +344,10 @@ def sectorReport (χ : Flags J V r T) (y : Detector K T → F2) :=
 /-- A test supported on discrepancies of just one CSS sector can use
 the single detector graph. Its selected correction is paid for twice,
 once from each trajectory, even with faulty syndrome measurements. -/
-theorem sector_bound (χ : Ω → Flags J V r T) (y : Ω → Detector K T → F2)
+theorem sector_bound {w' c' : ℕ} (χ : Ω → Flags J V r T) (y : Ω → Detector K T → F2)
     (hd : P.DistGE d)
-    (hwA : ∀ j, hammingNorm (A j) ≤ w) (hwH : ∀ k, hammingNorm (P.H k) ≤ w)
-    (hcA : ∀ q, hammingNorm (A.col q) ≤ c) (hcH : ∀ q, hammingNorm (P.H.col q) ≤ c)
+    (hwA : ∀ j, hammingNorm (A j) ≤ w) (hwH : ∀ k, hammingNorm (P.H k) ≤ w')
+    (hcA : ∀ q, hammingNorm (A.col q) ≤ c) (hcH : ∀ q, hammingNorm (P.H.col q) ≤ c')
     (hk : ∀ i, #(near mark i) ≤ k)
     (hn : (reportPaths mark f g (fun ω => sectorReport hp ha a late (χ ω) (y ω))).CylinderBound
       weight η)
@@ -356,7 +358,7 @@ theorem sector_bound (χ : Ω → Flags J V r T) (y : Ω → Detector K T → F2
       (model hp ha a late (χ ω)).Mismatch ((f ω).image mark) (y ω) ∨
       (model hp ha a late (χ ω)).Mismatch ((g ω).image mark) (y ω))
     (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
-    (hη : 0 ≤ η) (hr : η ≤ SyndromeTransfer.budget (degree w w c c) k 1 u b * z) :
+    (hη : 0 ≤ η) (hr : η ≤ SyndromeTransfer.budget (degree w w' c c') k 1 u b * z) :
     ‖∑ ω, weight ω‖ ≤ Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
   classical
   let G := links (incidence (T := T) A P.H late)
@@ -373,8 +375,9 @@ theorem sector_bound (χ : Ω → Flags J V r T) (y : Ω → Detector K T → F2
     rw [two_mul]
     exact (Nat.add_le_add h₄ h₅).trans
       (tally_le_cost mark f g rep ω S)
-  have hx : X.Bounds G weight (degree w w c c) (2 * k) 1 2 η := by
-    refine ⟨degree_links (incidence_row hwH hcA late) (incidence_col hwA hcH late),
+  have ho (j k) : P.H k ⬝ᵥ A j = 0 := congrFun (ha j).1 k
+  have hx : X.Bounds G weight (degree w w' c c') (2 * k) 1 2 η := by
+    refine ⟨degree_links (incidence_row hwH hcA ho late) (incidence_col hwA hcH ho late),
       ?_, ?_, hn, hlocal⟩
     · intro i
       rw [show X.touch i = (near mark i).disjSum (near mark i) from rfl, card_disjSum, two_mul]

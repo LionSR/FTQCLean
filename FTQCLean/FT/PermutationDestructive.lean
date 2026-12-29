@@ -337,14 +337,14 @@ private theorem compare (ω : Paths L (R × (Q → F2)))
 /-- Interchange the time of the label measurement at distance cost
 `d`. Only the X distance appears. The amplitudes are bounded on the
 original and label-extended inputs, respectively. -/
-theorem label_distance {w c k d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
-    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
-    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
+theorem label_distance {w w' c c' k d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
+    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w')
+    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c')
     (hk : ∀ i, #(near P.mark i) ≤ k)
     (ht : mass (∑ F, P.amplitudes ψ F) = mass (∑ F, P.amplitudes (copyLabel (label C) ψ) F))
     (hv : Bounded (P.amplitudes ψ) η) (hv' : Bounded (P.amplitudes (copyLabel (label C) ψ)) η)
     (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
-    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w c c) k 1 u b * z) :
+    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w' c c') k 1 u b * z) :
     traceDistance (state (P.lateLabel ψ)) (state (P.earlyLabel ψ)) ≤
       Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
   apply traceDistance_le_of_half_difference
@@ -391,13 +391,13 @@ theorem earlyLabel_eq (hc : act C.toStabCode.projector ψ = ψ) :
 /-- Destructive measurement with arbitrary entangled reference. The
 actual output contains no ideal terminal extraction. Only the distance
 against bit flips is required. -/
-theorem destructive_distance {w c k d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
-    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w)
-    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c)
+theorem destructive_distance {w w' c c' k d : ℕ} {u z b : ℝ} (hd : C.XDistGE d)
+    (hwA : ∀ j, hammingNorm (D.A j) ≤ w) (hwB : ∀ j, hammingNorm (D.B j) ≤ w')
+    (hcA : ∀ q, hammingNorm (D.A.col q) ≤ c) (hcB : ∀ q, hammingNorm (D.B.col q) ≤ c')
     (hk : ∀ i, #(near P.mark i) ≤ k)
     (hψ : star ψ ⬝ᵥ ψ = 1) (hc : act C.toStabCode.projector ψ = ψ)
     (hu : 0 ≤ u) (hu' : u ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
-    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w c c) k 1 u b * z) :
+    (hη : 0 ≤ η) (ha : η ≤ SyndromeTransfer.budget (degree w w' c c') k 1 u b * z) :
     traceDistance (P.destructive ψ) (observe (label C) ψ) ≤
       Real.exp (z ^ d * (Fintype.card (Node J K Q T) * u)) - 1 := by
   obtain ⟨_, hn, hv⟩ := P.specification hψ hc
