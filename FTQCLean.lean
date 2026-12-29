@@ -1379,6 +1379,7 @@ import FTQCLean.Machine.Transport.RailFieldBath
 import FTQCLean.Machine.Transport.RailExposure
 import FTQCLean.Machine.Transport.RailProcess
 import FTQCLean.Machine.Transport.RailSmooth
+import FTQCLean.Machine.Transport.RailLinear
 import FTQCLean.Machine.Transport.RailGates
 import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.RailCompiler
@@ -5014,6 +5015,7 @@ import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
 import FTQCLean.ForMathlib.Combinatorics.SeparatedMoments
+import FTQCLean.ForMathlib.Combinatorics.SkolemPairs
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability

@@ -987,6 +987,47 @@ These statements apply to arbitrary translated rows on both
 directions of each long motion. The short local work does not
 satisfy the same geometry. Its errors have their own budget.
 
+### Four atoms for a linear gradient
+
+For $n>0$ partner classes the exact minimum number of seats in a
+one-sided integer row canceling constants and linear functions is
+
+$$
+B=3n+1+\left\lfloor \frac{n\bmod 4}{2}\right\rfloor.
+$$
+
+[LinearRow.pack and LinearRow.optimal](../../FTQCLean/Machine/Transport/RailLinear.lean)
+prove attainment and minimality, even allowing more signed
+partners. Seat zero is the primary. Each class has three partners
+at $a,b,a+b$ with signs $-,-,+$. The choices $a=i$, $b=n+l_i$
+use disjoint pairs $(l_i,l_i+i)$ for $i=1,\ldots,n$.
+[SkolemPairs](../../FTQCLean/ForMathlib/Combinatorics/SkolemPairs.lean)
+implements the tables of [Skolem, Theorem 2, p. 58](https://gdz.sub.uni-goettingen.de/download/pdf/PPN35397434X_0005/PPN35397434X_0005.pdf#page=62)
+and [O’Keefe, pp. 80–81](https://journals.msp.org/mscand/article/download/2721/2720/2752).
+For residue three, deleting the pair of largest difference in
+Skolem’s next order gives the required endpoint bound. The pair
+construction and conversion to additive triples are classical.
+
+For the converse, constant cancellation forces odd partner count.
+One partner cannot cancel a slope at a strictly positive offset.
+The sum of all occupied positions must be even by linear
+cancellation. If the $3n$ positive positions are completely filled,
+this requires $n$ to be zero or one modulo four. The result concerns
+this specific stencil definition. It gives no general lower bound on
+physical area, on schemes allowing shared secondary seats, or on
+layouts extending to both sides of a primary.
+
+The residual of the four spins is a mixed second difference with
+steps $3a$ and $3b$. Its sensitivity is at most $9ab$. For the
+seven comparisons, the specialized table
+[LinearRow.nine](../../FTQCLean/Machine/Transport/RailLinear.lean)
+uses 28 seats, five low bits, and gives $\kappa=882$. The simple
+subset-sum layout needs 52 seats, six low bits, and its corresponding
+product bound is $5850$. The new table reduces the linear term
+in the padded size from $32N$ to $16N$, with unchanged active
+atom count and no claim of curvature optimality. I selected the
+table by a finite search. Lean checks the table directly.
+
 ### Coherent fields with a finite spatial scale
 
 [FieldBath.field](../../FTQCLean/Machine/Transport/RailFieldBath.lean)
