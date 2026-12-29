@@ -4286,6 +4286,7 @@ import FTQCLean.FT.Decoding.SSFWitnessDeterministic
 import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
+import FTQCLean.FT.Decoding.SubgraphBlossomThreshold
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates
