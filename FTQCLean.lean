@@ -953,6 +953,7 @@ import FTQCLean.FT.Erasure.ReadCapacity
 import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.LineLoss
 import FTQCLean.FT.Erasure.LineThreshold
+import FTQCLean.FT.Erasure.LineRepetition
 import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
@@ -1323,6 +1324,7 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.LogicalRestriction
+import FTQCLean.Stabilizer.BlockRepetition
 import FTQCLean.Stabilizer.MLDecoding
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
