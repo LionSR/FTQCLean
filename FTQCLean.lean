@@ -931,6 +931,7 @@ import FTQCLean.FT.Erasure.PairGateLoss
 import FTQCLean.FT.Erasure.PairCapacity
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Noise.SwapFlags
+import FTQCLean.FT.Noise.FaultChange
 import FTQCLean.FT.Noise.Finner
 import FTQCLean.FT.Noise.HarrisMoment
 import FTQCLean.FT.Noise.BernoulliTilt
@@ -958,6 +959,7 @@ import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.SurvivorOrder
 import FTQCLean.FT.Erasure.SurvivorDistance
 import FTQCLean.FT.Erasure.PatternProduct
+import FTQCLean.FT.Erasure.ChangeOfLaw
 import FTQCLean.FT.Erasure.SurvivorProfile
 import FTQCLean.FT.Erasure.SurvivorProduct
 import FTQCLean.FT.Erasure.GroupedConverse
