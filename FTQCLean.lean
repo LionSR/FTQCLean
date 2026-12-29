@@ -853,6 +853,7 @@ import FTQCLean.FT.Readout.FiniteBudget
 import FTQCLean.FT.Readout.CappedGates
 import FTQCLean.FT.Readout.PowerCosts
 import FTQCLean.FT.Readout.StepSavings
+import FTQCLean.FT.Readout.AncillaCost
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1928,6 +1929,13 @@ import FTQCLean.Stabilizer.ParabolaChecks
 import FTQCLean.Stabilizer.PeakTile
 import FTQCLean.Stabilizer.PowerBand
 import FTQCLean.Stabilizer.PowerLayout
+import FTQCLean.Stabilizer.IsolatedWork
+import FTQCLean.Stabilizer.SquareRootWork
+import FTQCLean.Stabilizer.LatinCorner
+import FTQCLean.Stabilizer.ReadoutWork
+import FTQCLean.Stabilizer.DropFixed
+import FTQCLean.Stabilizer.SquareRootUpper
+import FTQCLean.Stabilizer.PayloadPremium
 import FTQCLean.Stabilizer.CheckDensity
 import FTQCLean.Stabilizer.SphereReadout
 import FTQCLean.Stabilizer.CheckSphere
