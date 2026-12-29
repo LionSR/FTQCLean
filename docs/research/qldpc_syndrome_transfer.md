@@ -29,9 +29,55 @@ in Eq. (2) allows arbitrary error labels conditional on the support. An exact sy
 law suffices for their runtime guarantees. In particular, no Pauli twirl is applied to
 the input or the noise.
 
-## A finite theorem for one-qubit channels
+## Ordered local channel theorem
 
 Let $w$ bound check weight and $b$ bound checks per qubit. Write $\Delta=b(w-1)$.
+Consider any ordered sequence of trace-preserving Kraus channels. The operators of
+each location act on at most $r$ qubits. Each qubit sees at most $D$ locations.
+Supports may overlap, the factors need not commute, and there is no growth condition on
+graph balls. A circuit of $D$ layers with disjoint supports per layer is one instance.
+The operators are on the entire register with the identity on untouched qubits.
+The joint channel is their composition, with a separate environment for each location.
+
+Choose $0<u<1$, $a>0$, $0\le z\le1$, and write
+
+$$
+ x=u(1-u)^\Delta,\qquad
+ A=a\left(\frac{\sqrt{x}}{(1+a)^D}\right)^{3r}.
+$$
+
+For each location take any Kraus representation $K_j$ supported there. Suppose that
+
+$$
+ \max_{\rho}\left(1-\sum_j|\operatorname{tr}(\rho K_j)|^2\right)\le A^2 z^{2r}
+$$
+
+with the maximum over density matrices. A sufficient condition is that the channel's
+half-diamond distance from identity is at most $A^2 z^{2r}$. **For unitary locations
+a half-diamond distance at most $A z^r$ suffices.** The metrics in Lean are on the
+embedded channel. The same support and logical bounds below hold, with parameter $z$.
+They are `SyndromeTransfer.LocalChannel.Noise.recovery` with `Rates.paired`.
+For $D,r\ge1$, one can take $u=1/(\Delta+1)$ for $\Delta>0$ and $a=1/(3Dr-1)$.
+All estimates are finite block inequalities.
+
+The bridge in `KrausCenter.exists_residual_le_iff` is exact. The maximum above is the
+least $t$ for which there is a single vector $c$ with $\sum_j|c_j|^2\le1$ and
+
+$$
+ \sum_j(K_j-c_jI)^\dagger(K_j-c_jI)\preceq t I.
+$$
+
+Project zero onto the compact convex set of vectors $(\operatorname{tr}(\rho K_j))_j$.
+For comparison see [Fung and Chau, Eq. (12) and Lemma 3](https://arxiv.org/abs/1404.3309)
+for the supporting-plane argument in the square-root fidelity convention. Testing on a
+purification proves the two diamond implications. For a unitary the purified output
+remains pure, so the trace distance is exactly the square root of the infidelity.
+The expansion uses supported Pauli strings to certify correction and keeps the whole
+operator remainder together in norm estimates. Trace preservation contracts the
+unmarked locations in circuit order. This avoids a factor for the number of Pauli labels.
+
+## A finite theorem for one-qubit channels
+
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
 $\sum_j K_{ij}^\dagger K_{ij}=I$. The joint noise in this theorem is the tensor product
 of these channels. Set
@@ -129,7 +175,10 @@ distribution has no hypothesis about those algorithms.
 [Han et al., arXiv:2609.20537, Theorems 18 and 19, Appendix C](https://arxiv.org/abs/2609.20537)
 prove minimum-weight logical-error thresholds against bounded-depth local coherent and
 CPTP noise by a connected-component expansion. Their setup allows multiqubit locations.
-The argument here also uses components of the error and correction together. Keeping
+Their Eqs. (C38), (C40), (C46) and (C47) have distance powers $d/(2r)$ in the
+coherent and general strengths. Here the respective powers are $d/r$ in unitary
+half-diamond strength and $d/(2r)$ for general channels. This comparison concerns
+the powers at small noise, with different constants and finite-size forms. Keeping
 both sides of the density matrix separate gives a distance power in the coherent amplitude
 and permits a rooted estimate on measured supports. The formal trace-distance statement
 is for each normalized pure code input with reference. It does not invoke a formal
@@ -145,7 +194,8 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime` from the repository root with
+Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.LocalChannelRecovery`
+from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex
 (GPT-6).

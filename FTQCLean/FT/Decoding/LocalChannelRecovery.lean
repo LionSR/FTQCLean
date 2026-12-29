@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
+import FTQCLean.Quantum.Channel.KrausCenter
 
 /-!
 # Ordered local channels, including overlapping locations
@@ -41,6 +42,30 @@ structure Noise (T : Fin n → Finset V) (K : Fin n → J → QOp V) (η : ℝ) 
   support : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l)
   small : ∀ l, ∃ c : J → ℂ, ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧
     ∑ j, (K l j - c j • 1)ᴴ * (K l j - c j • 1) ≤ η ^ 2 • (1 : QOp V)
+
+open IndependentNoise
+
+/-- Worst-input entanglement infidelity parameterization, with no factor for dimension. -/
+theorem Noise.of_infidelity (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
+    (hs : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l))
+    (h : ∀ l, ∀ ρ : QOp V, ρ.PosSemidef → ρ.trace = 1 →
+      1 - ‖KrausCenter.center (K l) ρ‖ ^ 2 ≤ η ^ 2) : Noise T K η :=
+  ⟨hK, hs, fun l => (KrausCenter.exists_residual_le_iff (hK l)).mpr (h l)⟩
+
+/-- For general channels half-diamond strength `η²` suffices. -/
+theorem Noise.of_diamond (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
+    (hs : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l))
+    (h : ∀ l, diamondNorm ((KrausFamily.mk J (K l)).map - LinearMap.id) / 2 ≤ η ^ 2) :
+    Noise T K η :=
+  ⟨hK, hs, fun l => KrausCenter.exists_residual_le_of_diamond (hK l) (h l)⟩
+
+/-- For coherent noise half-diamond strength `η` suffices. -/
+theorem Noise.of_unitary {U : Fin n → QOp V} (hU : ∀ l, (U l)ᴴ * U l = 1)
+    (hs : ∀ l, Matrix.IsSupportedOn (X := fun _ : V => F2) (U l) (T l))
+    (h : ∀ l, diamondNorm (sandwich (U l) (U l) - LinearMap.id) / 2 ≤ η) :
+    Noise T (fun l (_ : Unit) => U l) η :=
+  ⟨fun l => by simpa using hU l, fun l _ => hs l,
+    fun l => KrausCenter.exists_residual_le_of_unitary (hU l) (h l)⟩
 
 /-- Locations touching a given qubit. -/
 def near (T : Fin n → Finset V) (v : V) := univ.filter fun l => v ∈ T l

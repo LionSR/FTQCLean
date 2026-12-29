@@ -1670,6 +1670,7 @@ import FTQCLean.FT.MeasurementFree.SteaneEC
 import FTQCLean.FT.TransversalPower
 import FTQCLean.Quantum.Channel.DiamondNorm
 import FTQCLean.Quantum.Channel.IndependentNoise
+import FTQCLean.Quantum.Channel.KrausCenter
 import FTQCLean.Quantum.Channel.PhysicalNoise
 import FTQCLean.Quantum.Channel.UnitaryAverages
 import FTQCLean.Quantum.Code.ClassicalCoherentInfo
