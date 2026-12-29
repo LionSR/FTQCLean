@@ -903,11 +903,16 @@ import FTQCLean.FT.Noise.HamiltonianForm
 import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.Thinning
+import FTQCLean.FT.Noise.InformationSet
 import FTQCLean.FT.Noise.SharedEvents
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckClasses
+import FTQCLean.FT.Erasure.Commutation
+import FTQCLean.FT.Erasure.LocalRadical
+import FTQCLean.FT.Erasure.ProjectionRank
+import FTQCLean.FT.Erasure.ProjectedLoss
 import FTQCLean.FT.Erasure.DegreeProfile
 import FTQCLean.FT.Erasure.LogicalMoment
 import FTQCLean.FT.Erasure.Rate
