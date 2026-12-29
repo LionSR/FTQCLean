@@ -36,6 +36,8 @@ import FTQCLean.Circuit.LocalPull
 import FTQCLean.Circuit.PauliPull
 import FTQCLean.Circuit.RecordParity
 import FTQCLean.Circuit.PauliPath
+import FTQCLean.Circuit.PauliSpace
+import FTQCLean.Circuit.RecordPull
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -288,6 +290,9 @@ import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
 import FTQCLean.Codes.Quantum.PairCount
+import FTQCLean.Codes.Quantum.PairDynamics
+import FTQCLean.Codes.Quantum.PhaseMask
+import FTQCLean.Codes.Quantum.MaskContraction
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.PhaseCut
@@ -1219,6 +1224,8 @@ import FTQCLean.Machine.Transport.Observables
 import FTQCLean.Machine.Transport.Input
 import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.PauliPull
+import FTQCLean.Machine.Transport.LabelBoundary
+import FTQCLean.Machine.Transport.MaskedLayer
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
 import FTQCLean.Machine.Transport.Frame
@@ -1231,6 +1238,7 @@ import FTQCLean.Machine.Transport.ClockSlide
 import FTQCLean.Machine.Transport.CutClocks
 import FTQCLean.Machine.Transport.Lifetime
 import FTQCLean.Machine.Transport.Duty
+import FTQCLean.Machine.Transport.HighRate
 import FTQCLean.Machine.Transport.Memory
 import FTQCLean.Machine.Transport.Exposure
 import FTQCLean.Machine.Transport.Attenuation
@@ -1293,6 +1301,7 @@ import FTQCLean.Quantum.Channel.PhaseMGF
 import FTQCLean.Quantum.Channel.PhaseStrong
 import FTQCLean.Quantum.Channel.PhaseInterval
 import FTQCLean.Quantum.Channel.PhasePeak
+import FTQCLean.Quantum.Channel.PhasePenalty
 import FTQCLean.Quantum.Channel.PhaseClock
 import FTQCLean.Quantum.Channel.PhaseContrast
 import FTQCLean.Quantum.Channel.NoCloning
