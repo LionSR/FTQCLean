@@ -1370,6 +1370,7 @@ import FTQCLean.Machine.Transport.RailLayout
 import FTQCLean.Machine.Transport.RailPhases
 import FTQCLean.Machine.Transport.RailGates
 import FTQCLean.Machine.Transport.RailMatching
+import FTQCLean.Machine.Transport.RailCompiler
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
