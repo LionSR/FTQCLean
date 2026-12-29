@@ -942,6 +942,11 @@ import FTQCLean.FT.Erasure.RepeatedPattern
 import FTQCLean.Quantum.Channel.PatternCodes
 import FTQCLean.Quantum.Channel.DiamondFidelity
 import FTQCLean.Quantum.Channel.IdentityBranch
+import FTQCLean.Quantum.Channel.TraceDirection
+import FTQCLean.Quantum.Channel.DiagonalFilter
+import FTQCLean.Quantum.Channel.SubspaceFilter
+import FTQCLean.Quantum.Channel.Expurgation
+import FTQCLean.Quantum.Channel.DiamondCapacity
 import FTQCLean.Quantum.Channel.KrausSupport
 import FTQCLean.Quantum.Channel.FlatConverse
 import FTQCLean.Quantum.Channel.DiamondRecovery
