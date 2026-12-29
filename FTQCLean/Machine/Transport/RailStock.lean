@@ -29,132 +29,98 @@ open Cat.Timeline
 variable {A B E : Type} [Fintype A] [Fintype B] [Fintype E]
   [DecidableEq A] [DecidableEq B] [DecidableEq E] {n : ℕ}
 
-def Fresh (e : A ↪ B) (x : B → F2) : Prop := ∀ i, x (e i) = 1
-
-def Restores (e : A ↪ B) (G : Quantum.Op A) (L : List (Quantum.Op (A ⊕ B))) : Prop :=
-  ∀ x, Fresh e x → total L * (select A x)ᴴ = (select A x)ᴴ * G
-
-theorem Restores.carries {e : A ↪ B} {G : Quantum.Op A} {L : List (Quantum.Op (A ⊕ B))}
-    (h : Restores e G L) : Carries G L := h 1 fun _ => rfl
-
-theorem Restores.append {e : A ↪ B} {G H : Quantum.Op A}
-    {L M : List (Quantum.Op (A ⊕ B))} (h : Restores e G L) (g : Restores e H M) :
-    Restores e (H * G) (L ++ M) := by
-  intro x hx
-  rw [total_append, Matrix.mul_assoc, h x hx, ← Matrix.mul_assoc, g x hx, Matrix.mul_assoc]
-
-theorem ready_select {e : A ↪ B} {x : B → F2} (h : Fresh e x) :
-    ready e * (select A x)ᴴ = (select A x)ᴴ := by
-  ext w d
-  rw [ready, diagonal_mul]
-  by_cases hw : Sum.elim d x = w
-  · subst w
-    unfold Fresh at h
-    simp [h]
-  · simp [select, hw]
-
-theorem Restores.of_ready {e : A ↪ B} {G : Quantum.Op A}
-    {L : List (Quantum.Op (A ⊕ B))} (h : total L * ready e = lift B G * ready e) :
-    Restores e G L := by
-  intro x hx
-  rw [← select_lift, ← ready_select hx, ← Matrix.mul_assoc, h, Matrix.mul_assoc]
-
-/-- If a partner is reused, an earlier charge on it must also pay
-for the subsequent use. Thus a qubit can keep its original partner
-even through a long sequence of distinct matchings. -/
+/-- The allocation only reuses a partner for compatible charges,
+including charges incurred while that partner is dormant. -/
 def Compatible (e : Fin n → A ↪ B) (S : Fin n → Finset A) : Prop :=
-  ∀ t u, t < u → ∀ i j, e t i = e u j → i ∈ S t → j ∈ S u
+  ∀ t u i j, e t i = e u j → i ∈ S t → j ∈ S u
 
-/-- Only unpaid wires require fresh partners. -/
-def Available (e : A ↪ B) (S : Finset A) (x : B → F2) : Prop :=
-  ∀ i, i ∉ S → x (e i) = 1
+def reserve (e : Fin n → A ↪ B) (S : Fin n → Finset A) : Finset B :=
+  univ.biUnion fun t => (S t).map (e t)
 
-private theorem fix_word {e : A ↪ B} {S : Finset A} {x : B → F2} (h : Available e S x) :
-    ∃ y : B → F2, Fresh e y ∧ (∀ j, j ∉ S.map e → y j = x j) ∧
-      ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (includePartners e S) ∧
-        (select A x)ᴴ = H * (select A y)ᴴ := by
-  let y : B → F2 := fun j => if j ∈ S.map e then 1 else x j
-  have hy (j : B) (hj : j ∉ S.map e) : y j = x j := ite_eq_right hj
-  let v : A ⊕ B → F2 := Sum.elim 0 (x + y)
+omit [Fintype A] [DecidableEq A] [Fintype B] in
+theorem Compatible.matching {e : Fin n → A ↪ B} {S : Fin n → Finset A}
+    (h : Compatible e S) (t : Fin n) (i : A) : e t i ∈ reserve e S ↔ i ∈ S t := by
+  constructor
+  · intro hi
+    obtain ⟨u,_,hu⟩ := mem_biUnion.mp hi
+    obtain ⟨j,hj,he⟩ := mem_map.mp hu
+    exact h u t j i he hj
+  · intro hi
+    exact mem_biUnion.mpr ⟨t,mem_univ _,mem_map_of_mem (e t) hi⟩
+
+/-- Only partners outside the charged reserve require freshness. -/
+def Available (T : Finset B) (x : B → F2) : Prop := ∀ j, j ∉ T → x j = 1
+
+private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Available T x) :
+    ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
+      (select A x)ᴴ = H * (select A (1 : B → F2))ᴴ := by
+  let v : A ⊕ B → F2 := Sum.elim 0 (x + 1)
   let P : Pauli (A ⊕ B) := Pauli.ofX v
-  refine ⟨y, ?_, hy, (Pauli.toMatrix P)ᴴ, ?_, ?_⟩
-  · intro i
-    by_cases hi : i ∈ S
-    · exact ite_eq_left (mem_map_of_mem e hi)
-    · simpa [y,hi] using h i hi
+  refine ⟨(Pauli.toMatrix P)ᴴ, ?_, ?_⟩
   · refine ((Pauli.isSupportedOn_toMatrix P).mono ?_).conjTranspose
     rintro (i | j) hp
     · simp [P, GenPauli.mem_support, v] at hp
     · apply inr_mem_disjSum.mpr
       by_contra hj
-      simp [P, GenPauli.mem_support, v, hy j hj, F2.add_self] at hp
+      simp [P, GenPauli.mem_support, v, h j hj, F2.add_self] at hp
   · rw [← Matrix.conjTranspose_mul]
     congr 1
     apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun f => ?_
     rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec]
     funext d
-    have he : Sum.elim d y + v = Sum.elim d x := by
+    have he : Sum.elim d (1 : B → F2) + v = Sum.elim d x := by
       funext i
       cases i <;> simp [v, add_left_comm, F2.add_self]
     rw [select_mulVec, select_mulVec, Pauli.toMatrix_ofX_mulVec_apply, he]
 
 /-- A single stage has the right support on the full physical array. -/
-def ConfinedTo (e : A ↪ B) (S : Finset A) (L : List (Quantum.Op (A ⊕ B)))
+def ConfinedTo (T : Finset B) (S : Finset A) (L : List (Quantum.Op (A ⊕ B)))
     (F : Joint (A ⊕ B) E) : Prop :=
-  ∀ i j, ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (includePartners e S) ∧
+  ∀ i j, ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
     envBlock F i j = H * total L
 
 section One
 
-variable {e e' : A ↪ B} {S : Finset A} {L : List (Quantum.Op (A ⊕ B))}
+variable {T : Finset B} {S : Finset A} {L : List (Quantum.Op (A ⊕ B))}
   {F : Joint (A ⊕ B) E} {x : B → F2} {G : Quantum.Op A}
 
-theorem ConfinedTo.block (h : ConfinedTo e S L F) (hg : Restores e G L)
-    (hk : Preserves (includePartners e S) L) (hx : Available e S x)
+theorem ConfinedTo.block (h : ConfinedTo T S L F) (hg : Carries G L)
+    (hk : Preserves (S.disjSum T) L) (hx : Available T x)
     (z : B → F2) (i j : E) :
-    ∃ y : B → F2, (∀ j, j ∉ S.map e → y j = x j) ∧
-      ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (includePartners e S) ∧
-        envBlock (tailBlock F x z) i j = select A z * H * (select A y)ᴴ * G := by
-  obtain ⟨y,hy,hey,X,hX,hx'⟩ := fix_word hx
+    ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
+        envBlock (tailBlock F x z) i j = select A z * H * (select A (1 : B → F2))ᴴ * G := by
+  obtain ⟨X,hX,hx'⟩ := fix_word S hx
   obtain ⟨H,hh,he⟩ := h i j
-  have hl : Keeps (includePartners e S) (total L) := by
+  have hl : Keeps (S.disjSum T) (total L) := by
     rw [total_get]
     exact Keeps.all fun t => hk _ (List.get_mem L t)
   obtain ⟨Y,hY,hmove⟩ := hl hX
-  refine ⟨y,hey,_,hh.mul hY,?_⟩
+  refine ⟨_,hh.mul hY,?_⟩
   rw [tailBlock_entry, he, hx', Matrix.mul_assoc, Matrix.mul_assoc H,
-    ← Matrix.mul_assoc (total L), hmove, Matrix.mul_assoc Y, hg y hy]
+    ← Matrix.mul_assoc (total L), hmove, Matrix.mul_assoc Y, hg]
   simp only [Matrix.mul_assoc]
 
-theorem ConfinedTo.project (h : ConfinedTo e S L F) (hg : Restores e G L)
-    (hk : Preserves (includePartners e S) L) (hx : Available e S x)
+theorem ConfinedTo.project (h : ConfinedTo T S L F) (hg : Carries G L)
+    (hk : Preserves (S.disjSum T) L) (hx : Available T x)
     (z : B → F2) (i j : E) :
     ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock (tailBlock F x z) i j = H * G := by
-  obtain ⟨y,_,H,hh,he⟩ := h.block hg hk hx z i j
-  exact ⟨_, select_support (hh.mono (disjSum_mono (Subset.refl _) (subset_univ _))) z y, he⟩
+  obtain ⟨H,hh,he⟩ := h.block hg hk hx z i j
+  exact ⟨_, select_support (hh.mono (disjSum_mono (Subset.refl _) (subset_univ _))) z 1, he⟩
 
 /-- Any path spoiling an unpaid future partner has zero amplitude. -/
-theorem ConfinedTo.untouched {S' : Finset A} (h : ConfinedTo e S L F) (hg : Restores e G L)
-    (hk : Preserves (includePartners e S) L)
-    (hd : ∀ i j, e i = e' j → i ∈ S → j ∈ S') (hx : Available e S x)
-    (hx' : Available e' S' x) {z : B → F2} (hz : ¬ Available e' S' z) :
-    tailBlock F x z = 0 := by
+theorem ConfinedTo.untouched (h : ConfinedTo T S L F) (hg : Carries G L)
+    (hk : Preserves (S.disjSum T) L) (hx : Available T x)
+    {z : B → F2} (hz : ¬ Available T z) : tailBlock F x z = 0 := by
   unfold Available at hz
   push Not at hz
   obtain ⟨b,hs,hb⟩ := hz
-  have he' : e' b ∉ S.map e := by
-    intro h
-    obtain ⟨i,hi,he⟩ := mem_map.mp h
-    exact hs (hd i b he hi)
   ext ⟨d,i⟩ ⟨a,j⟩
-  obtain ⟨y,hy,H,hh,he⟩ := h.block hg hk hx z i j
-  have hz' : select A z * H * (select A y)ᴴ = 0 := by
+  obtain ⟨H,hh,he⟩ := h.block hg hk hx z i j
+  have hz' : select A z * H * (select A (1 : B → F2))ᴴ = 0 := by
     ext u v
     rw [select_entry]
-    refine hh.apply_eq_zero (v := .inr (e' b)) (fun h => he' (inr_mem_disjSum.mp h)) ?_
-    change z (e' b) ≠ y (e' b)
-    rwa [hy _ he', hx' b hs]
+    exact hh.apply_eq_zero (v := .inr b) (fun h => hs (inr_mem_disjSum.mp h)) hb
   change envBlock (tailBlock F x z) i j d a = _
   rw [he, hz', Matrix.zero_mul]
   rfl
@@ -176,17 +142,17 @@ theorem tailBlock_one (x z : B → F2) :
 
 /-- Transfer an arbitrary linear condition from logical stage
 operators to the actual, single-supply, physical evolution. -/
-theorem trajectories (e : Fin n → A ↪ B) (S : Fin n → Finset A)
+theorem trajectories (T : Finset B) (S : Fin n → Finset A)
     (L : Fin n → List (Quantum.Op (A ⊕ B))) (G : Fin n → Quantum.Op A)
-    (F : Fin n → Joint (A ⊕ B) E) (hd : Compatible e S)
-    (hk : ∀ t, Preserves (includePartners (e t) (S t)) (L t))
-    (hg : ∀ t, Restores (e t) (G t) (L t))
-    (hf : ∀ t, ConfinedTo (e t) (S t) (L t) (F t))
+    (F : Fin n → Joint (A ⊕ B) E)
+    (hk : ∀ t, Preserves ((S t).disjSum T) (L t))
+    (hg : ∀ t, Carries (G t) (L t))
+    (hf : ∀ t, ConfinedTo T (S t) (L t) (F t))
     (K : Submodule ℂ (Joint A E))
     (h : ∀ H : Fin n → Joint A E,
       (∀ t i j, ∃ N : Quantum.Op A, N.IsSupportedOn (S t) ∧ envBlock (H t) i j = N * G t) →
       evolve H ∈ K)
-    {x : B → F2} (hx : ∀ t, Available (e t) (S t) x) (z : B → F2) :
+    {x : B → F2} (hx : Available T x) (z : B → F2) :
     tailBlock (evolve F) x z ∈ K := by
   induction n generalizing x K with
   | zero =>
@@ -200,12 +166,12 @@ theorem trajectories (e : Fin n → A ↪ B) (S : Fin n → Finset A)
   | succ n ih =>
     rw [evolve_succ, tailBlock_mul]
     refine K.sum_mem fun w _ => ?_
-    by_cases hw : ∀ t : Fin n, Available (e t.succ) (S t.succ) w
+    by_cases hw : Available T w
     · let B₀ := tailBlock (F 0) x w
       let K' := K.comap (PersistentEnv.sandwich 1 B₀)
-      have ht := ih (fun t => e t.succ) (fun t => S t.succ) (fun t => L t.succ)
+      have ht := ih (fun t => S t.succ) (fun t => L t.succ)
         (fun t => G t.succ) (fun t => F t.succ)
-        (fun u v h => hd u.succ v.succ (by simpa using h)) (fun t => hk t.succ)
+        (fun t => hk t.succ)
         (fun t => hg t.succ) (fun t => hf t.succ) K' (fun M hM => ?_) hw
       · change (1 : Joint A E) * _ * B₀ ∈ K at ht
         rw [Matrix.one_mul] at ht
@@ -215,11 +181,9 @@ theorem trajectories (e : Fin n → A ↪ B) (S : Fin n → Finset A)
           change (1 : Joint A E) * evolve M * B₀ ∈ K
           simpa only [Matrix.one_mul, Fin.cons_zero, Fin.cons_succ] using hM'
         · cases t using Fin.cases with
-          | zero => exact (hf 0).project (hg 0) (hk 0) (hx 0) w
+          | zero => exact (hf 0).project (hg 0) (hk 0) hx w
           | succ t => exact hM t
-    · obtain ⟨t, ht⟩ := not_forall.mp hw
-      rw [(hf 0).untouched (hg 0) (hk 0) (hd 0 _ (Fin.succ_pos _)) (hx 0)
-        (hx t.succ) ht, Matrix.mul_zero]
+    · rw [(hf 0).untouched (hg 0) (hk 0) hx hw, Matrix.mul_zero]
       exact K.zero_mem
 
 end
