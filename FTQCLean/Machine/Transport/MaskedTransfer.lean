@@ -53,19 +53,32 @@ private theorem probe (g : δ ↪ A) (a : A → F2) (P : Pauli δ) (X : Mat) :
     compress_initAncilla]
   rfl
 
+/-- A transfer coefficient from `R` to `P` vanishes if the labels cannot
+be joined through the masks and the actual input and output registers.
+Classical processing of the entire recorded word is unrestricted. -/
+theorem transfer_eq_zero (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
+    (F : List F2 → Outside f → Pauli δ) {W : Set (Symp δ F2)}
+    {P R : Pauli δ} (hp : P.toSymp ∈ W)
+    (hz : R.toSymp ∉ compressSet g (origins L (liftSet f W))) :
+    mix L (fun m => ((corrected m g f a F).transfer (toMatrix P) (toMatrix R)).re) = 0 := by
+  have he (m : FlatCircuit A) :
+      ((corrected m g f a F).transfer (toMatrix P) (toMatrix R)).re =
+        PhaseNoise.transferProbe g a R (recordPull m (terminal f F P)) := by
+    rw [KrausFamily.transfer, corrected_record, probe]
+  have hv (w : List F2) : terminal f F P w ∈ pauliSpan (liftSet f W) :=
+    Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (lift_mem_span _ _ hp)
+  simp only [he]
+  rw [mix_map, probe, compressSet_zero _ _ hz (mix_span L hv), Complex.zero_re]
+
 private theorem absent (L : List (MaskedLayer A)) (g f : δ ↪ A) (a : A → F2)
     (F : List F2 → Outside f → Pauli δ) {W : Submodule F2 (Symp δ F2)}
     {P : Pauli δ} (hp : P.toSymp ∈ W)
     (hz : P.toSymp ∉ compressLabels g (back L (liftLabels f W))) :
     mix L (fun m => ((corrected m g f a F).transfer (toMatrix P) (toMatrix P)).re) = 0 := by
-  have he (m : FlatCircuit A) :
-      ((corrected m g f a F).transfer (toMatrix P) (toMatrix P)).re =
-        PhaseNoise.transferProbe g a P (recordPull m (terminal f F P)) := by
-    rw [KrausFamily.transfer, corrected_record, probe]
-  have hv (w : List F2) : terminal f F P w ∈ pauliSpace (liftLabels f W) :=
-    Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (lift_mem _ _ hp)
-  simp only [he]
-  rw [mix_map, probe, compression_zero _ _ hz (mix_labels L hv), Complex.zero_re]
+  apply transfer_eq_zero L g f a F (W := W) hp
+  change P.toSymp ∉ compressSet g (origins L (liftLabels f W))
+  rw [origins_eq_back]
+  exact hz
 
 theorem score_le_one (L : List (MaskedLayer A)) (M : B → Pauli δ) (g f : δ ↪ A) (a : A → F2)
     (s : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ) :
