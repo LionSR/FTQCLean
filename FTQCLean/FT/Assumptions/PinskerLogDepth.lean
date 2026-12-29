@@ -70,10 +70,11 @@ reversible computation*, arXiv:quant-ph/9611028; M. S. Pinsker (1964), and the p
 
 ## Not formalized
 
-Pinsker's inequality against a general reference state `σ` (only `σ = I / D` is needed here),
-and the identification of the register `Fin (d ^ n)` of `EntropyFresh` with the qubit register
+The identification of the register `Fin (d ^ n)` of `EntropyFresh` with the qubit register
 `ι → ZMod 2` of `FTQCLean.FT.UpperBounds` (the statements here are on `Fin (d ^ n)`; a test on a
-subset of sites is an effect `M` on the whole register).
+subset of sites is an effect `M` on the whole register). Pinsker's inequality against a general
+reference state `σ` with `ker σ ⊆ ker ρ` (not needed here, where `σ = I / D`) is proved in
+`FTQCLean.FT.Assumptions.DephasingStorageGeneralExtra` (`DephasingStorageGeneral.quantumPinsker`).
 -/
 
 open Real Finset

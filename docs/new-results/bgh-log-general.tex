@@ -55,8 +55,10 @@ We do not close the gap. We prove:
 \item A conditional theorem: if every window of $K$ steps that ends with $\Lsum\le\lambda_0$
   raises $\Lsum$ by at least $cpK\,e^{-CE/(pK)}$, $E$ the entropy produced in the window, then
   $T\log(cpT/(2\varepsilon))\le C((n+1)\log2-S(\rho_0))/p$, hence
-  $T=O(n/(p\log(n/\varepsilon)))$ (Theorem~\ref{thm:cond}). The deduction, the functional and
-  its properties (i)--(iv) are checked in Lean~4 without \texttt{sorry}.
+  $T=O(n/(p\log(n/\varepsilon)))$ (Theorem~\ref{thm:cond}, Corollary~\ref{cor:theta}).
+  Lemma~\ref{lem:func}(i)--(viii), Proposition~\ref{prop:floor} (via general quantum Pinsker),
+  Lemma~\ref{lem:dec}, Corollary~\ref{cor:exact}, Theorem~\ref{thm:cond}, and
+  Corollary~\ref{cor:theta} are checked in Lean~4 without \texttt{sorry}.
 \item The \emph{per-step} form of the hypothesis ($K=1$) is false for small $p$, for every
   constant $C$: frame states of a long repetition code whose law avoids the middle Hamming
   layers have $\Lsum=0$, produce entropy at once, and are damaged only after several steps
@@ -208,8 +210,13 @@ $Z_{s+t}\psi$, so $\rho$ and $P_R\rho P_R$ are diagonal in the same basis with w
 $P(s)$ and $P(s+t)$.
 \end{proof}
 
-Items (i)--(iv) are in Lean (\lean{helstrom\_nonneg}, \lean{helstrom\_le\_idTensorMap},
-\lean{pauliSum\_le\_two\_mul\_infidelity}, \lean{helstrom\_mix\_logical}). Item (viii) says that
+All eight items (i)--(viii) are in Lean: (i)--(iv) in
+\lean{DephasingStorageGeneral.lean} (\lean{helstrom\_nonneg}, \lean{helstrom\_le\_idTensorMap},
+\lean{pauliSum\_le\_two\_mul\_infidelity}, \lean{helstrom\_mix\_logical}) and (v)--(viii) in
+\lean{DephasingStorageGeneralExtra.lean} (\lean{helstrom\_concave\_sum},
+\lean{pauliSum\_concave\_sum}, \lean{abs\_helstrom\_sub\_le}, \lean{abs\_pauliSum\_sub\_le},
+\lean{pauliSum\_ge\_of\_separable}, \lean{max\_helstrom\_ge\_of\_separable},
+\lean{helstrom\_frameState\_eq\_lam}). Item (viii) says that
 on stabilizer states $\Lambda_P$ is the functional of the Clifford note. Item (vii) shows why
 every conjecture must restrict to small $\Lsum$: a classical--quantum state has $e=0$ (it is a
 fixed point of $\Phi$) and no damage, but $\Lsum\ge0.275$. We take $\lambda_0<0.275$
@@ -677,15 +684,17 @@ search exhaustively.
   computation.
 \item No reduction of general protocols to frame-like ones, and no extension of Gao--Zhao
   tensorization to the functional $\Lsum$.
-\item In Lean: Lemma~\ref{lem:func}(i)--(iv) and Theorem~\ref{thm:cond} (the windowed hypothesis
-  as an explicit assumption). Not formalized: Lemma~\ref{lem:func}(v)--(viii),
-  Proposition~\ref{prop:floor}, Lemma~\ref{lem:dec}, Corollaries~\ref{cor:exact} and
-  \ref{cor:theta}, Propositions~\ref{prop:band} and~\ref{prop:spin}, and all numerics.
+\item In Lean: Lemma~\ref{lem:func}(i)--(viii), general quantum Pinsker's inequality,
+  Proposition~\ref{prop:floor}, Lemma~\ref{lem:dec}, Corollary~\ref{cor:exact},
+  Theorem~\ref{thm:cond} (the windowed hypothesis as an explicit assumption), and
+  Corollary~\ref{cor:theta}. Not formalized: Propositions~\ref{prop:band} and~\ref{prop:spin},
+  and all numerics.
 \end{itemize}
 
 \section*{Lean declarations}
 
-All in \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean}, namespace
+In \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean} and
+\lean{FTQCLean/FT/Assumptions/DephasingStorageGeneralExtra.lean}, namespace
 \lean{DephasingStorageGeneral}. They depend only on \lean{propext}, \lean{Classical.choice} and
 \lean{Quot.sound}.
 
@@ -708,6 +717,17 @@ Declaration & Content\\
 \lean{storageState\_add} & restarting the protocol at time $s$\\
 \lean{WindowedTradeoff} & hypothesis of Conjecture~\ref{conj:window}\\
 \lean{storage\_time\_of\_tradeoff} & Theorem~\ref{thm:cond}\\
+\lean{helstrom\_concave\_sum}, \lean{pauliSum\_concave\_sum} & Lemma~\ref{lem:func}(v)\\
+\lean{abs\_helstrom\_sub\_le}, \lean{abs\_pauliSum\_sub\_le} & Lemma~\ref{lem:func}(vi)\\
+\lean{quantumPinsker} & general quantum Pinsker $2\delta(\rho,\sigma)^2\le D(\rho\|\sigma)$\\
+\lean{traceDistance\_qubit\_pauli}, \lean{bloch\_norm\_sq\_le\_one} & single-qubit Bloch formula\\
+\lean{pauliSum\_ge\_of\_separable}, \lean{max\_helstrom\_ge\_of\_separable} & Lemma~\ref{lem:func}(vii)\\
+\lean{entropy\_floor} & Proposition~\ref{prop:floor}\\
+\lean{dephN\_subgroup\_decomp}, \lean{pauliSum\_dephN\_sub\_ge\_of\_subgroup} & Lemma~\ref{lem:dec}\\
+\lean{muSubgroup\_pair}, \lean{muSubgroup\_coord} & $\mu_{\{0,F\}}=2\mu_{|F|}$, $\mu_{\F^S}=(2p)^{|S|}$\\
+\lean{helstrom\_dephN\_sub\_ge\_of\_exact\_logical} & Corollary~\ref{cor:exact}\\
+\lean{helstrom\_frameState\_eq\_lam} & Lemma~\ref{lem:func}(viii)\\
+\lean{storage\_time\_theta\_upper} & Corollary~\ref{cor:theta}\\
 \bottomrule
 \end{tabular}
 \end{center}
