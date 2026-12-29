@@ -102,6 +102,20 @@ probability at least $1/2$. This allows the decoder to know the law.
 See `CSSCode.HidesPhase.predict` and `failure` in
 [`PhaseSymmetry.lean`](../../FTQCLean/FT/Decoding/PhaseSymmetry.lean).
 
+For a code with $k$ pairs of logical operators, suppose the **same**
+law hides every basis phase. For any syndrome event $T$ and any
+syndrome-dependent guess $g$, `HidesPhase.register` gives
+
+$$
+  \Pr[T,\ g(\text{syndrome})=(e\cdot X_i)_{i=1}^k]=2^{-k}\Pr[T].
+$$
+
+This follows by averaging over the $2^k$ phase translations. Each
+syndrome stays fixed and precisely one translation makes the guess
+correct. In particular every phase decoder succeeds with probability
+at most $2^{-k}$, with equality for every consistent correction using
+a full syndrome (`success_le` and `success`).
+
 The masks and path produce deliberately correlated faults. There is
 no claim of independent noise or of a specific device realizing the law.
 

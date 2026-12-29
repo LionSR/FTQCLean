@@ -130,6 +130,134 @@ theorem failure [Fintype X] (h : C.HidesPhase ρ z) (hn : ∀ D, 0 ≤ ρ D) (ht
   rw [Decoder.residualOfSet, add_dotProduct, add_eq_zero_iff_eq_neg, F2.neg_eq] at he
   exact he.symm
 
+/-! ## Several concealed logical phases -/
+
+variable {K : Type*} [Fintype K] {lx lz : K → V → F2}
+
+/-- Invariance under each basis shift gives invariance under their span.
+The shifts need not be independent for this step. -/
+theorem translate (h : ∀ k, C.HidesPhase ρ (lz k))
+    (f : (V → F2) → ℝ) (hf : ∀ u v, u + v ∈ C.C_Z → f u = f v) (c : K → F2) :
+    ∑ D, ρ D * f (F2.indicator D) =
+      ∑ D, ρ D * f (F2.indicator D + ∑ k, c k • lz k) := by
+  classical
+  suffices ∀ s : Finset K, ∑ D, ρ D * f (F2.indicator D) =
+      ∑ D, ρ D * f (F2.indicator D + ∑ k ∈ s, c k • lz k) from this univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert k s hk ih =>
+    rw [sum_insert hk]
+    rcases F2.eq_zero_or_eq_one (c k) with h0 | h1
+    · simpa only [h0, zero_smul, zero_add] using ih
+    simp only [h1, one_smul]
+    let z' := ∑ i ∈ s, c i • lz i
+    refine ih.trans ?_
+    have he := (h k).invariant (fun u => f (u + z')) (fun u v hu =>
+      hf _ _ (by rw [add_add_add_comm, F2.vec_add_self, add_zero]; exact hu))
+    simpa only [add_assoc, z'] using he
+
+/-- Double-count an arbitrary score over the orbit of the concealed phases. -/
+theorem orbit [DecidableEq K] (h : ∀ k, C.HidesPhase ρ (lz k))
+    (f : (V → F2) → ℝ) (hf : ∀ u v, u + v ∈ C.C_Z → f u = f v) :
+    (2 : ℝ) ^ Fintype.card K * ∑ D, ρ D * f (F2.indicator D) =
+      ∑ D, ρ D * ∑ c : K → F2, f (F2.indicator D + ∑ k, c k • lz k) := by
+  classical
+  conv_rhs =>
+    simp only [mul_sum]
+    rw [sum_comm]
+  simp_rw [← translate h f hf]
+  simp [F2, ZMod.card]
+
+/-- Even after conditioning on any event visible to the syndrome
+observer, no vector of guesses beats uniform guessing. The identity
+is in unnormalized form, including zero-probability events. -/
+theorem register (h : ∀ k, C.HidesPhase ρ (lz k))
+    (b : C.IsLogicalBasis lx lz) (hH : LinearCode.ofGenerator H ≤ C.C_X)
+    (T : (X → F2) → Prop) [DecidablePred T] (δ : (X → F2) → K → F2) :
+    ∑ D with T (H *ᵥ F2.indicator D) ∧
+      δ (H *ᵥ F2.indicator D) = (fun k => F2.indicator D ⬝ᵥ lx k), ρ D =
+        (∑ D with T (H *ᵥ F2.indicator D), ρ D) / 2 ^ Fintype.card K := by
+  classical
+  let signs (u : V → F2) (k : K) := u ⬝ᵥ lx k
+  let f (u : V → F2) : ℝ :=
+    if T (H *ᵥ u) ∧ δ (H *ᵥ u) = signs u then 1 else 0
+  have hf (u v : V → F2) (hu : u + v ∈ C.C_Z) : f u = f v := by
+    have he : signs u = signs v := by
+      funext k
+      have hz := b.dotProduct_lx_eq_zero hu k
+      rw [add_dotProduct, add_eq_zero_iff_eq_neg, F2.neg_eq] at hz
+      exact hz
+    unfold f
+    rw [he, syndrome_eq hH hu]
+  have ho (u : V → F2) : ∑ c : K → F2, f (u + ∑ k, c k • lz k) =
+      if T (H *ᵥ u) then 1 else 0 := by
+    let t := δ (H *ᵥ u) - signs u
+    have he (c : K → F2) : f (u + ∑ k, c k • lz k) =
+        if t = c then (if T (H *ᵥ u) then 1 else 0) else 0 := by
+      have hz := LinearCode.dual_anti hH (C.C_X.dual.sum_mem
+        (fun k (_ : k ∈ univ) => C.C_X.dual.smul_mem (c k) (b.lz_mem k)))
+      rw [LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hz
+      have hs : signs (u + ∑ k, c k • lz k) = signs u + c := by
+        funext k
+        simp only [signs, Pi.add_apply, add_dotProduct, b.dual.sum_smul_dotProduct]
+      unfold f
+      rw [mulVec_add, hz, add_zero, hs, add_comm (signs u)]
+      have eq : (δ (H *ᵥ u) = c + signs u) ↔ t = c := sub_eq_iff_eq_add.symm
+      by_cases hc : t = c <;> simp [eq, hc]
+    simp_rw [he]
+    exact Fintype.sum_ite_eq t _
+  have hh := orbit h f hf
+  simp_rw [ho] at hh
+  rw [eq_div_iff (by positivity), mul_comm]
+  simpa only [f, signs, mul_ite, mul_one, mul_zero, sum_filter] using hh
+
+variable [Fintype X]
+
+/-- No phase decoder can achieve a success probability above `2⁻ᵏ`
+when all `k` basis phases are concealed under the same law. -/
+theorem success_le (h : ∀ k, C.HidesPhase ρ (lz k))
+    (b : C.IsLogicalBasis lx lz) (hn : ∀ D, 0 ≤ ρ D) (ht : ∑ D, ρ D = 1)
+    (hH : LinearCode.ofGenerator H ≤ C.C_X) (dec : Decoder (C.zDistProblem H)) :
+    ∑ D with (C.zDistProblem H).L *ᵥ dec.residualOfSet D = 0, ρ D ≤
+      1 / 2 ^ C.toStabCode.numLogical := by
+  have he := register h b hH (fun _ => True) (fun s k => dec.decode s ⬝ᵥ lx k)
+  simp only [true_and, filter_true, ht, b.card_eq] at he
+  rw [← he]
+  refine sum_le_sum_of_subset_of_nonneg ?_ (fun D _ _ => hn D)
+  intro D hD
+  refine mem_filter.mpr ⟨mem_univ _, funext fun k => ?_⟩
+  have hz := b.dotProduct_lx_eq_zero ((C.zDistProblem_L_mulVec_eq_zero_iff H _).mp
+    (mem_filter.mp hD).2) k
+  rw [Decoder.residualOfSet, add_dotProduct, add_eq_zero_iff_eq_neg, F2.neg_eq] at hz
+  exact hz.symm
+
+/-- With a complete syndrome, every consistent phase decoder attains this bound. -/
+theorem success (h : ∀ k, C.HidesPhase ρ (lz k))
+    (b : C.IsLogicalBasis lx lz) (ht : ∑ D, ρ D = 1) (hH : LinearCode.ofGenerator H = C.C_X)
+    {dec : Decoder (C.zDistProblem H)} (hd : dec.IsConsistent) :
+    ∑ D with (C.zDistProblem H).L *ᵥ dec.residualOfSet D = 0, ρ D =
+      1 / 2 ^ C.toStabCode.numLogical := by
+  have he := register h b hH.le (fun _ => True) (fun s k => dec.decode s ⬝ᵥ lx k)
+  simp only [true_and, filter_true, ht, b.card_eq] at he
+  rw [← he]
+  refine sum_congr (filter_congr fun D _ => ?_) fun _ _ => rfl
+  rw [C.zDistProblem_L_mulVec_eq_zero_iff]
+  have hz : dec.residualOfSet D ∈ C.C_X.dual := by
+    rw [← hH, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck, Decoder.residualOfSet,
+      mulVec_add]
+    exact F2.vec_add_eq_zero_iff.mpr (hd _).symm
+  constructor
+  · intro hu
+    funext k
+    have hx := b.dotProduct_lx_eq_zero hu k
+    rw [Decoder.residualOfSet, add_dotProduct, add_eq_zero_iff_eq_neg, F2.neg_eq] at hx
+    exact hx.symm
+  · intro hu
+    refine b.dual.mem_C_X_of_forall hz fun k => ?_
+    rw [Decoder.residualOfSet, add_dotProduct, add_eq_zero_iff_eq_neg, F2.neg_eq]
+    exact (congrFun hu k).symm
+
 end HidesPhase
 
 end CSSCode
