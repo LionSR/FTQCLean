@@ -324,10 +324,57 @@ The output is a set of frame signs. A procedure for measuring the
 logical operators, or a consistent physical correction, may require
 additional operations.
 
+## Why a logical sign can cost a factor of its weight
+
+For $a\ge1$, width $M\ge1$, and a branching matrix on $N$ levels,
+take $L=2mk\le N$ branching levels followed by unary tails. Delete
+redundant rows and take the hypergraph product with an open repetition
+code of length $M$. The following facts are checked in
+[`ProductQueries.lean`](../../FTQCLean/FT/Decoding/ProductQueries.lean)
+under `ProductSlice.Queries`. The distance and logical operators
+use [Tillich and Zémor, Theorem 15 and Lemma 17](https://arxiv.org/pdf/0903.0566).
+
+* `build_tree` gives $d_X=M$ and $d_Z\ge N-L$. The $X$ checks
+  have row weight at most $a+3$ and column weight at most two.
+  The $Z$ checks have row weight at most four and column weight at
+  most $a+1$. A logical $X$ has support on exactly the $M$ copies of
+  the root, with a conjugate logical $Z$ on one full path.
+* Allow $Z$ faults on the entire first qubit block. This set is
+  known, while the fault pattern and the column are unknown. There
+  are at most $a+1$ potentially faulty sites per $X$ check. Thus
+  `Test.upper` gives risk at most
+  $M B(a,p)^{\min(N-L,t+1)}/a$ on at most $M M_t$ fixed queries
+  under the earlier rate conditions.
+* Let $\theta$ be the balanced prefix mass from the fixed-query
+  converse. `fixed` gives **one** local stochastic law such that
+  every predictor reading a fixed set $Q$ of product syndrome bits
+  has risk at least
+  $$
+     \frac{\min(1,M\theta)}{2}
+       \left(1-\frac{|Q|}{M a^{L-1}}\right).
+  $$
+  In particular when $M\theta\ge1$, fewer than half the indicated
+  probes cannot reduce the error to one quarter. Both distances can
+  grow. This example has exponential size in the hidden depth.
+
+For the lower bound, use the paired prefix experiment with mass
+$\min(\theta,1/M)$ in each possible column and put the rest of the
+probability on the empty set. Only one column is active in a trial.
+A prescribed nonempty subset can be contained in faults in at most
+one column, so the full local stochastic allowance is available there
+(`Part.localStochastic`). Each physical query concerns at most one
+possible source column. Removing redundant rows requires only a
+reindexing, and the logical sign on a single active column is exactly
+the source root error. Thus the linear lower bounds add over columns
+(`risk_eq`, `fixed_lower`). The same lower bound applies if additional
+sites are allowed to fail because this law still qualifies. The upper
+bound with $a$ counts **active row width** and would use $a+2$ in
+place of $a$ for faults on both qubit blocks.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.ObservableQueries
+lake build FTQCLean.FT.Decoding.ProductQueries
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim

@@ -4244,6 +4244,7 @@ import FTQCLean.FT.Decoding.MixedRecovery
 import FTQCLean.FT.Decoding.ObservableQueries
 import FTQCLean.FT.Decoding.PhaseSymmetry
 import FTQCLean.FT.Decoding.ParallelPhase
+import FTQCLean.FT.Decoding.ProductQueries
 import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.QuietQueries
