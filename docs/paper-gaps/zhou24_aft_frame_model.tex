@@ -353,8 +353,14 @@ no branch-wise hypothesis
   \leanid{AFT.FoldCode.surface_mid_tvDist_commit_born_le},
   \texttt{FTQCLean/FT/AFTMidBorn.lean}), with the transversal measurement of
   a block performed at the end of the circuit, the block being noiseless and
-  idle after its measurement time. For adaptive programs the sector record
-  model of a branch is not identified with the Born law of the program.
+  idle after its measurement time. For adaptive surface-code programs the
+  Born-rule law of the adaptive process is likewise proved without any
+  no-signalling hypothesis
+  (\leanid{AFT.SurfaceMidProgram.tvDist_born_le_adaptive},
+  \texttt{FTQCLean/FT/AFTMidAdaptiveBorn.lean},
+  \texttt{FTQCLean/FT/AFTMidAdaptiveCausal.lean}; see the note on
+  adaptivity), still with ideal syndrome extraction and deferred idle
+  measurement.
 \item Magic-state inputs are not modelled.
 \end{enumerate}
 The declarations still carrying the restriction are
