@@ -56,7 +56,8 @@ theorem error_isometry (V : Encoder S.codeSpace B) (P : Pauli ι) :
   rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (toMatrix P)ᴴ, hp,
     Matrix.one_mul, V.isometry]
 
-private theorem same_sector (V : Encoder S.codeSpace B) {P Q : Pauli ι}
+/-- Projecting onto a sector fixes every encoding with that syndrome. -/
+theorem same_sector (V : Encoder S.codeSpace B) {P Q : Pauli ι}
     (hs : P⁻¹ * Q ∈ S.normalizer) :
     toMatrix P * V.toMatrix * (toMatrix P * V.toMatrix)ᴴ * (toMatrix Q * V.toMatrix) =
       toMatrix Q * V.toMatrix := by
@@ -73,7 +74,8 @@ private theorem same_sector (V : Encoder S.codeSpace B) {P Q : Pauli ι}
   rw [← Matrix.mul_assoc (toMatrix P⁻¹), ← map_mul, hm,
     ← Matrix.mul_assoc, ← map_mul, mul_inv_cancel_left]
 
-private theorem distinct_actions (V : Encoder S.codeSpace B) {P Q : Pauli ι}
+/-- Inequivalent Pauli actions are Hilbert–Schmidt orthogonal on an encoder. -/
+theorem distinct_actions (V : Encoder S.codeSpace B) {P Q : Pauli ι}
     (ha : (P⁻¹ * Q).toSymp ∉ S.hat) :
     ((toMatrix P * V.toMatrix)ᴴ * (toMatrix Q * V.toMatrix)).trace = 0 := by
   have he := trace_toMatrix_mul_projector (S := S) (P := P⁻¹ * Q) fun h => (ha h).elim

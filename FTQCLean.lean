@@ -1379,6 +1379,7 @@ import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.Hilbert.DecoderScore
+import FTQCLean.Stabilizer.Hilbert.DecoderProfile
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing

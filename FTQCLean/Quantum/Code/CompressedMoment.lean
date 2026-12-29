@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.CommutingChecks
-import Mathlib.Analysis.Matrix.Order
+import FTQCLean.ForMathlib.Matrix.PinchedComparison
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -45,14 +45,6 @@ private theorem nonneg_compress {A : Matrix n n ℂ} (ha : 0 ≤ A) : 0 ≤ comp
 omit [DecidableEq n] in
 private theorem hermitian_sq_nonneg {A : Matrix n n ℂ} (h : A.IsHermitian) : 0 ≤ A * A := by
   simpa only [h.eq] using (posSemidef_conjTranspose_mul_self A).nonneg
-
-private theorem le_one_of_mul_le {A : Matrix n n ℂ} (h : A.IsHermitian)
-    (hle : A * A ≤ A) : A ≤ 1 := by
-  have h₁ := hermitian_sq_nonneg (isHermitian_one.sub h)
-  apply sub_nonneg.mp
-  calc
-    _ ≤ (1 - A) * (1 - A) + (A - A * A) := add_nonneg h₁ (sub_nonneg.mpr hle)
-    _ = _ := by noncomm_ring
 
 private theorem commute_of_compressed_bound {A B : Matrix n n ℂ} (ha : 0 ≤ A)
     (hb : 0 ≤ B) (h : A * B ≤ 1) : Commute A B := by
@@ -136,7 +128,7 @@ private theorem CheckedBy.paired_bound (hQ : Q.CheckedBy C) (hP : PairedMoment A
   | empty =>
     rw [hP.empty.1, hP.empty.2]
     simp only [compress, Matrix.mul_one, Q.projMatrix_mul_self]
-    exact le_one_of_mul_le Q.conjTranspose_projMatrix Q.projMatrix_mul_self.le
+    exact IsHermitian.le_one_of_mul_le Q.conjTranspose_projMatrix Q.projMatrix_mul_self.le
   | insert i S hi ih =>
     rw [coe_insert, Set.pairwise_insert_of_notMem hi] at hs
     have hc (a : κ) (h : ¬ Commute (C a) (A {i})) :=

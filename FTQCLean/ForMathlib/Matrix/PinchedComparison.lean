@@ -37,6 +37,15 @@ theorem smul_add_mul_conjTranspose_le (hx : 0 ≤ X) (V W : Matrix n n ℂ)
 
 variable [DecidableEq n]
 
+/-- A Hermitian operator dominated by itself upon squaring is a contraction. -/
+theorem IsHermitian.le_one_of_mul_le (h : X.IsHermitian) (hle : X * X ≤ X) : X ≤ 1 := by
+  have h₁ := (posSemidef_self_mul_conjTranspose (1 - X)).nonneg
+  rw [(isHermitian_one.sub h).eq] at h₁
+  apply sub_nonneg.mp
+  calc
+    _ ≤ (1 - X) * (1 - X) + (X - X * X) := add_nonneg h₁ (sub_nonneg.mpr hle)
+    _ = _ := by simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul]; abel
+
 /-- A factor compressed on the successful block and constant on its complement. -/
 noncomputable def pinchedFactor (G X : Matrix n n ℂ) (a c : ℝ) : Matrix n n ℂ :=
   G + (a / (1 + a)) • (G * X * G) + c • (1 - G)
