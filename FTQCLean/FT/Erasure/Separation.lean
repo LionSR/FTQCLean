@@ -3,58 +3,95 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Erasure.StrongConverse
+import FTQCLean.FT.Erasure.RecoveryConverse
 
 /-!
-# Weight six at erasure rate one fifth
+# Two finite separations for checks of weight at most six
 
-The singleton loss-class estimate excludes rate one half where the surviving-generator
-bound alone does not. All arithmetic here uses exact rationals.
+At erasure probability one fifth local recovery already excludes rate
+one half. At one third, the loss classes and local recovery together
+exclude rate three tenths. All comparisons use exact rationals.
 -/
 
 open Finset Real Capacity
 
 namespace GroupLoss
 
-private theorem weightSix_values :
-    rateSlope (1 / 5) 6 2 3 = 347684279653109 / 476837158203125 ∧
-    rateCeiling (1 / 5) 6 2 3 1 = 172134273246867 / 347684279653109 := by
-  have h (z : ℝ) : binomialExcess 3 2 z = z ^ 3 ∧
-      binomialExcess 4 2 z = 4 * z ^ 3 * (1 - z) + 2 * z ^ 4 := by
-    norm_num [binomialExcess.eq_sum, sum_range_succ, Nat.choose]
-    ring
-  simp only [rateCeiling, rateSlope, binomialExcess.slope, (h _).1, (h _).2]
-  norm_num
+private theorem binom_two (z : ℝ) : binomialExcess 3 2 z = z ^ 3 ∧
+    binomialExcess 4 2 z = 4 * z ^ 3 * (1 - z) + 2 * z ^ 4 ∧
+    binomialExcess 5 2 z = 10 * z ^ 3 * (1 - z) ^ 2 + 10 * z ^ 4 * (1 - z) + 3 * z ^ 5 := by
+  norm_num [binomialExcess.eq_sum, sum_range_succ, Nat.choose]
+  constructor <;> ring
 
-/-- Exact separation. The improved ceiling is below `0.4951`, while the
-Delfosse–Zémor ceiling is above `0.5021`. -/
+private theorem fifth_values :
+    recoverySlope (1 / 5) 6 2 3 = 67493617031686 / 95367431640625 ∧
+    recoveryCeiling (1 / 5) 6 2 3 1 = 16311922465734 / 33746808515843 := by
+  simp only [recoveryCeiling, recoverySlope, lineCeiling, lineSlope, binomialExcess.slope,
+    (binom_two _).1, (binom_two _).2.1]
+  norm_num [recoveryGain]
+
+private theorem third_values :
+    recoverySlope (1 / 3) 6 2 4 = 88773333544 / 94143178827 ∧
+    recoveryCeiling (1 / 3) 6 2 4 1 = 39917930225 / 133160000316 := by
+  simp only [recoveryCeiling, recoverySlope, lineCeiling, lineSlope, binomialExcess.slope,
+    (binom_two _).2.1, (binom_two _).2.2]
+  norm_num [recoveryGain]
+
+/-- At p = 1/5, both the base comparison and a nonzero tangent
+separate from the bounded-check Delfosse–Zémor ceiling. -/
 theorem weightSix_separation :
-    rateCeiling (1 / 5) 6 2 3 1 < 4951 / 10000 ∧
-      5021 / 10000 < delfosseZemor (1 / 5) 6 := by
-  rw [weightSix_values.2]
-  norm_num [delfosseZemor]
+    recoveryCeiling (1 / 5) 6 2 3 1 < 4834 / 10000 ∧
+      recoveryBase (1 / 5) 6 = 606 / 1231 ∧ 5021 / 10000 < delfosseZemor (1 / 5) 6 := by
+  rw [fifth_values.2]
+  norm_num [recoveryBase, delfosseZemor]
 
-/-- At erasure probability `1/5`, **every** stabilizer of rate at least `1/2` generated
-by checks of weight at most six has exponentially small entanglement fidelity. -/
-theorem entFidelity_iid_weightSix {ι k : Type} {κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype k] [DecidableEq k] {S : StabCode ι} {M : κ → Pauli ι}
-    (hM : S.IsGeneratedBy M) (hw : ∀ i, (M i).weight ≤ 6)
+/-- At p = 1/3 the fourth line needs both corrections to cross 3/10. -/
+theorem weightSix_third_separation :
+    recoveryCeiling (1 / 3) 6 2 4 1 < 3 / 10 ∧
+      3 / 10 < recoveryBase (1 / 3) 6 ∧ 3 / 10 < rateCeiling (1 / 3) 6 2 4 1 := by
+  rw [third_values.2]
+  simp only [rateCeiling, lineCeiling, lineSlope, binomialExcess.slope,
+    (binom_two _).2.1, (binom_two _).2.2]
+  norm_num [recoveryBase]
+
+variable {ι k : Type} {κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype k] [DecidableEq k]
+    {S : StabCode ι} {M : κ → Pauli ι}
+
+private theorem weightSix_converse (hM : S.IsGeneratedBy M) (hw : ∀ i, (M i).weight ≤ 6)
+    {p R c : ℝ} {t : ℕ} (hp : 0 < p) (hp' : p ≤ 1 / 2)
+    (hR : R * Fintype.card ι ≤ S.numLogical) (h : recoveryCeiling p 6 2 t 1 < R)
+    (hc : 1 / c ≤ (recoverySlope p 6 2 t * (R - recoveryCeiling p 6 2 t 1)) ^ 2 / (32 * p))
+    (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
+    entFidelity (D.map ∘ₗ (KrausFamily.pi fun _ : ι => erasureChannel F2 p).map ∘ₗ
+      (KrausFamily.single U.toMatrix).map) ≤ exp (-(Fintype.card ι : ℝ) / c) := by
+  refine (entFidelity_iid_le_of_recoveryRate (t := t) hM hp hp' (by decide) hw
+    (sub_nonneg.mpr h.le) (by simpa only [add_sub_cancel] using hR) U hD).trans (exp_le_exp.mpr ?_)
+  rw [neg_div, neg_div, neg_le_neg_iff, mul_div_assoc, div_eq_mul_one_div _ c]
+  exact mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg _)
+
+/-- Erasure probability 1/5, coding rate at least 1/2. -/
+theorem entFidelity_iid_weightSix (hM : S.IsGeneratedBy M) (hw : ∀ i, (M i).weight ≤ 6)
     (hR : Fintype.card ι ≤ 2 * S.numLogical)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
     entFidelity (D.map ∘ₗ (KrausFamily.pi fun _ : ι => erasureChannel F2 (1 / 5)).map ∘ₗ
-      (KrausFamily.single U.toMatrix).map) ≤ exp (-(Fintype.card ι : ℝ) / 125000) := by
-  let ε := 1 / 2 - rateCeiling (1 / 5) 6 2 3 1
-  have hε : 0 ≤ ε := by unfold ε; linarith only [weightSix_separation.1]
-  have hg : (rateCeiling (1 / 5) 6 2 3 1 + ε) * Fintype.card ι ≤ S.numLogical := by
-    have hc : (Fintype.card ι : ℝ) ≤ 2 * S.numLogical := by exact_mod_cast hR
-    unfold ε
-    linarith
-  refine (entFidelity_iid_le_of_rate hM (by norm_num : (0 : ℝ) < 1 / 5)
-    (by norm_num) hw hε hg U hD).trans (exp_le_exp.mpr ?_)
-  unfold ε
-  rw [weightSix_values.1, weightSix_values.2]
-  rw [neg_div, neg_div, neg_le_neg_iff, mul_div_assoc, div_eq_mul_one_div _ 125000]
-  exact mul_le_mul_of_nonneg_left (by norm_num) (Nat.cast_nonneg _)
+      (KrausFamily.single U.toMatrix).map) ≤ exp (-(Fintype.card ι : ℝ) / 46200) := by
+  have hc : (Fintype.card ι : ℝ) ≤ 2 * S.numLogical := by exact_mod_cast hR
+  refine weightSix_converse (t := 3) (R := 1 / 2) hM hw (by norm_num) (by norm_num)
+    (by linarith only [hc]) (by linarith only [weightSix_separation.1]) ?_ U hD
+  rw [fifth_values.1, fifth_values.2]
+  norm_num
+
+/-- Erasure probability 1/3, coding rate at least 3/10. -/
+theorem entFidelity_iid_weightSix_third (hM : S.IsGeneratedBy M) (hw : ∀ i, (M i).weight ≤ 6)
+    (hR : 3 * Fintype.card ι ≤ 10 * S.numLogical)
+    (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
+    entFidelity (D.map ∘ₗ (KrausFamily.pi fun _ : ι => erasureChannel F2 (1 / 3)).map ∘ₗ
+      (KrausFamily.single U.toMatrix).map) ≤ exp (-(Fintype.card ι : ℝ) / 236000000) := by
+  have hc : 3 * (Fintype.card ι : ℝ) ≤ 10 * S.numLogical := by exact_mod_cast hR
+  refine weightSix_converse hM hw (by norm_num) (by norm_num)
+    (by linarith only [hc]) weightSix_third_separation.1 ?_ U hD
+  rw [third_values.1, third_values.2]
+  norm_num
 
 /-- Exact algebraic form of the singleton-class improvement criterion over Delfosse–Zémor
 Theorem 3.8 for any group size bound `B ≥ 1` and group density `γ`. -/
