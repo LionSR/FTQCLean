@@ -39,9 +39,10 @@ noncomputable def spatialCost (params : Params) (D : ℝ) (σ : List (Op A)) (n 
 
 namespace PhaseNoise.SiteLaw
 
-private theorem scale_of_gates {L G : ℝ} (hd : 2 ≤ d) (hy : 0 ≤ y)
-    (h : 16 * G ^ 2 * L ^ 2 ≤ y ^ 2 * d) :
-    ∃ l : ℕ, 0 < l ∧ l ^ 2 < d ∧ 2 * G * L ≤ y * (l : ℝ) := by
+/-- A single tile size works for all histories within a given gate budget. -/
+theorem scale_of_gates (hd : 2 ≤ d) (hy : 0 ≤ y) :
+    ∃ l : ℕ, 0 < l ∧ l ^ 2 < d ∧ ∀ ⦃L G : ℝ⦄,
+      16 * G ^ 2 * L ^ 2 ≤ y ^ 2 * d → 2 * G * L ≤ y * (l : ℝ) := by
   let l := Nat.sqrt (d - 1)
   have hl : 0 < l := Nat.le_sqrt.mpr (by omega : 1 * 1 ≤ d - 1)
   refine ⟨l, hl, by rw [pow_two]; exact (Nat.sqrt_le _).trans_lt (by omega), ?_⟩
@@ -49,8 +50,34 @@ private theorem scale_of_gates {L G : ℝ} (hd : 2 ≤ d) (hy : 0 ≤ y)
     have h₁ : d - 1 < (l + 1) ^ 2 := Nat.lt_succ_sqrt' (d - 1)
     exact_mod_cast le_trans (by omega : d ≤ (l + 1) ^ 2)
       (Nat.pow_le_pow_left (by omega : l + 1 ≤ 2 * l) 2)
+  intro L G h
   exact le_of_sq_le_sq (by linarith only [h, mul_le_mul_of_nonneg_left hd' (sq_nonneg y)])
     (by positivity)
+
+/-- Dense generators lose at most `2 n / d` units of demand per missing bit. -/
+theorem distance_le_deficit (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
+    (hy' : y ≤ C.numLogical) :
+    let n := Fintype.card δ
+    ((C.numLogical : ℝ) - y) * d / (2 * n) ≤
+      (survivingDemand n C.numLogical d n 0 - y) / (blockWidth n d n : ℝ) := by
+  intro n
+  let m := blockWidth n d n
+  obtain ⟨M, hM⟩ := C.exists_isBasis
+  have hw : ∀ j, (M j).support.card ≤ n := fun _ => card_le_univ _
+  have hm : 3 ≤ m := width_pos hd hd' hk hM.isGeneratedBy hw
+  have hmd : (m : ℝ) * d ≤ 2 * n := by
+    have he : m ≤ 2 * n / d := by
+      unfold m blockWidth at *
+      omega
+    exact_mod_cast (Nat.le_div_iff_mul_le (by omega : 0 < d)).mp he
+  have hs : (C.numLogical : ℝ) ≤ survivingDemand n C.numLogical d n 0 := by
+    exact_mod_cast surviving_lower (k := C.numLogical) (n := n) (d := d) (w := n) hm
+  have hn : 0 < n := by unfold n; have := C.rank_add_numLogical; omega
+  have hm' : 0 < m := by omega
+  rw [div_le_div_iff₀ (by change 0 < 2 * (n : ℝ); positivity)
+    (by change 0 < (m : ℝ); positivity)]
+  linarith only [mul_le_mul_of_nonneg_left hmd (sub_nonneg.mpr hy'),
+    mul_le_mul_of_nonneg_right hs (Nat.cast_nonneg n)]
 
 /-- Gate count and parallelism control the same deficit for every test. -/
 theorem Split.spatial_deficit (K : κ.Split ν params)
@@ -65,13 +92,13 @@ theorem Split.spatial_deficit (K : κ.Split ν params)
         blockWidth (Fintype.card δ) d w) := by
   rw [spatialCost, min_mul_of_nonneg _ _ (sq_nonneg _), min_le_iff] at hbudget
   rcases hbudget with h | h
-  · obtain ⟨l, hl, hl', hc⟩ := scale_of_gates hd' hy h
+  · obtain ⟨l, hl, hl', hc⟩ := scale_of_gates hd' hy
     apply K.few_cz_failure hlk hD hr hd hk hG hw hl hl'
       ((run_spec hp hsep hr).1.comp f.injective)
     have hm : 0 < (blockWidth (Fintype.card δ) d w : ℝ) := by
       exact_mod_cast lt_of_lt_of_le (by decide : 0 < 3) (width_pos hd hd' hk hG hw)
     rw [mul_div_cancel₀ _ hm.ne']
-    linarith only [hc]
+    linarith only [hc h]
   exact K.gate_pulse_score hlk hD hr hp hsep hd hd' hk hG hw hy h
 
 /-- A deficit independent of the choice, weight and degree of the checks. -/
@@ -84,25 +111,10 @@ theorem Split.distance_deficit (K : κ.Split ν params)
     (hbudget : spatialCost params D σ (Fintype.card δ) ≤ y ^ 2 * d) :
     CheckDeficit C f (evolve ν params c σ)
       (((C.numLogical : ℝ) - y) * d / (2 * Fintype.card δ)) := by
-  let n := Fintype.card δ
-  let m := blockWidth n d n
   obtain ⟨M, hM⟩ := C.exists_isBasis
-  have hw : ∀ j, (M j).support.card ≤ n := fun _ => card_le_univ _
-  have hm : 3 ≤ m := width_pos hd hd' hk hM.isGeneratedBy hw
-  have hmd : (m : ℝ) * d ≤ 2 * n := by
-    have he : m ≤ 2 * n / d := by
-      unfold m blockWidth at *
-      omega
-    exact_mod_cast (Nat.le_div_iff_mul_le (by omega : 0 < d)).mp he
-  have hs : (C.numLogical : ℝ) ≤ survivingDemand n C.numLogical d n 0 := by
-    exact_mod_cast surviving_lower (k := C.numLogical) (n := n) (d := d) (w := n) hm
-  have hn : 0 < n := by unfold n; have := C.rank_add_numLogical; omega
-  have hm' : 0 < m := by omega
-  refine (K.spatial_deficit hlk hD hr hp hsep hd hd' hk hM.isGeneratedBy hw hy hbudget).mono ?_
-  rw [div_le_div_iff₀ (by change 0 < 2 * (n : ℝ); positivity)
-    (by change 0 < (m : ℝ); positivity)]
-  linarith only [mul_le_mul_of_nonneg_left hmd (sub_nonneg.mpr hy'),
-    mul_le_mul_of_nonneg_right hs (Nat.cast_nonneg n)]
+  have hw : ∀ j, (M j).support.card ≤ Fintype.card δ := fun _ => card_le_univ _
+  exact (K.spatial_deficit hlk hD hr hp hsep hd hd' hk hM.isGeneratedBy hw hy hbudget).mono
+    (distance_le_deficit hd hd' hk hy')
 
 end PhaseNoise.SiteLaw
 

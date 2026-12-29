@@ -1331,6 +1331,8 @@ import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.FeedbackCharge
 import FTQCLean.Machine.Transport.FeedbackReadout
+import FTQCLean.Machine.Transport.FeedbackFilter
+import FTQCLean.Machine.Transport.FeedbackLimit
 import FTQCLean.Machine.Transport.GatePulse
 import FTQCLean.Machine.Transport.SpatialCost
 import FTQCLean.Machine.Transport.CZLimit

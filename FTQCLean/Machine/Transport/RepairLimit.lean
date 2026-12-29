@@ -22,12 +22,7 @@ open Real Finset
 
 namespace AtomArray.Transport
 
-open PhaseNoise
-
-variable {A δ B : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
-  {C : StabCode δ} {G : B → Pauli δ} {w r : ℕ} {f : δ ↪ A}
-  {params : Params} {c : Conf A} {σ : List (Op A)} {ν : Conf A → PhaseNoise A}
-  {q : ℝ}
+variable {n w r : ℕ} {q P : ℝ}
 
 private theorem four_tilt {m x : ℝ} (hm : 0 < m) (hx : 0 < x)
     (h : 4 * x ≤ 3 * m) :
@@ -64,39 +59,77 @@ private theorem repair_cost {q m : ℝ} (hq : 0 < q) (hm : 0 ≤ m) :
   ring
 
 /-- **Optimized physical error bound**, with natural logs. At radius zero
-this recovers the full independent-bit exponent. -/
-theorem CheckDeficit.error_entropy (h : CheckDeficit C f (evolve ν params c σ) q)
-    (hq : 0 ≤ q) (hG : C.IsGeneratedBy G) (hw : ∀ i, (G i).support.card ≤ w)
-    (g : δ ↪ A) (a : A → F2) (F : List F2 → Outside f → Pauli δ) (x : δ → F2)
-    (hr : 4 * (r : ℝ) ≤ 3 * min (Fintype.card δ : ℝ) (w * q)) :
-    let m := min (Fintype.card δ : ℝ) (w * q)
-    evolve ν params c σ (errorTest C r g f a F x) ≤
-      exp (m * qaryEntropy 4 (r / m) - q * log 2) := by
-  intro m
+this recovers the full independent-bit exponent. Any upper bound on the
+effective number of sites can be used, in particular `n` or `w*q`. -/
+theorem BallEstimate.entropy (h : BallEstimate n w r q P) (hq : 0 ≤ q) {m : ℝ}
+    (hm : min (n : ℝ) (w * q) ≤ m) (hr : 4 * (r : ℝ) ≤ 3 * m) :
+    P ≤ exp (m * qaryEntropy 4 (r / m) - q * log 2) := by
   rcases r.eq_zero_or_pos with rfl | hpos
-  · simp only [Nat.cast_zero, zero_div, qaryEntropy_zero, mul_zero, zero_sub]
-    refine h (η := log 2) ⟨log_pos (by norm_num), le_rfl, fun L => ?_⟩
-    rw [exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2)]
-    simpa [hammingBallCard] using MaskedLayer.error_ball L hG hw 0 g f a F x
+  · simp only [Nat.cast_zero, zero_div, qaryEntropy_zero, mul_zero]
+    refine h.charge (log_pos (by norm_num)) le_rfl fun t y z _ hy => ?_
+    rw [exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2), exp_zero, one_mul]
+    simpa [hammingBallCard] using hy
   have hx : 0 < (r : ℝ) := by positivity
-  have hm : 0 < m := by change 4 * (r : ℝ) ≤ 3 * m at hr; linarith
-  obtain ⟨p, hp, hp', he⟩ := four_tilt hm hx hr
-  refine (h.error_bound hq hG hw r g a F x hp hp').trans_eq ?_
+  have hm' : 0 < m := by linarith
+  obtain ⟨p, hp, hp', he⟩ := four_tilt hm' hx hr
+  refine (h.exponential hq hp hp').trans (exp_le_exp.mpr ?_)
   rw [← he, sub_right_comm]
+  gcongr
+  exact log_nonneg (by linarith)
 
 /-- **Explicit repair requirement.** Allowing radius at most
 `q / (6 log (12 max 1 (min (n / q) w)))` still costs `exp (-q/4)`. -/
-theorem CheckDeficit.repair (h : CheckDeficit C f (evolve ν params c σ) q)
-    (hq : 0 < q) (hG : C.IsGeneratedBy G) (hw : ∀ i, (G i).support.card ≤ w)
-    (g : δ ↪ A) (a : A → F2) (F : List F2 → Outside f → Pauli δ) (x : δ → F2)
-    (hr : r * log (12 * max q (min (Fintype.card δ : ℝ) (w * q)) / q) ≤ q / 6) :
-    evolve ν params c σ (errorTest C r g f a F x) ≤ exp (-(q / 4)) := by
-  let m := min (Fintype.card δ : ℝ) (w * q)
+theorem BallEstimate.repair (h : BallEstimate n w r q P) (hq : 0 < q)
+    (hr : r * log (12 * max q (min (n : ℝ) (w * q)) / q) ≤ q / 6) :
+    P ≤ exp (-(q / 4)) := by
+  let m := min (n : ℝ) (w * q)
   have hm : 0 ≤ m := by unfold m; positivity
   obtain ⟨hp, hp', hc⟩ := repair_cost hq hm
-  refine (h.error_bound hq.le hG hw r g a F x hp hp').trans (exp_le_exp.mpr ?_)
+  refine (h.exponential hq.le hp hp').trans (exp_le_exp.mpr ?_)
   change r * log (12 * max q m / q) ≤ q / 6 at hr
   rw [← inv_div, log_inv] at hr
   linarith only [hr, hc, mul_le_mul_of_nonneg_left log_two_gt_d9.le hq.le, hq]
+
+/-- A deficit caused by supporting only half the required logical count
+rules out a radius of order `k d / (n log (48 n² / (k d)))`. -/
+theorem BallEstimate.half_cost {δ : Type} [Fintype δ] {C : StabCode δ} {d : ℕ}
+    (h : BallEstimate (Fintype.card δ) w r
+      (((C.numLogical : ℝ) - C.numLogical / 2) * d / (2 * Fintype.card δ)) P)
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (hk : 0 < C.numLogical)
+    (hr : r * log (48 * (Fintype.card δ : ℝ) ^ 2 / (C.numLogical * (d : ℝ))) ≤
+      C.numLogical * (d : ℝ) / (24 * Fintype.card δ)) :
+    P ≤ exp (-(C.numLogical * (d : ℝ) / (16 * Fintype.card δ))) := by
+  let n : ℝ := Fintype.card δ
+  let k : ℝ := C.numLogical
+  let q := k * d / (4 * n)
+  have hk' : 0 < k := Nat.cast_pos.mpr hk
+  have hd₀ : 0 < d := by omega
+  have hkn : k ≤ n := Nat.cast_le.mpr (by have := C.rank_add_numLogical; omega)
+  have hn := hk'.trans_le hkn
+  have hdn : (d : ℝ) ≤ n := by
+    apply Nat.cast_le.mpr
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd₀.ne'
+    have := StabCode.singleton_bound hk hd
+    omega
+  have hq : 0 < q := by unfold q; positivity
+  have hqn : q ≤ n := by
+    rw [show q = k * d / (4 * n) from rfl, div_le_iff₀ (by positivity)]
+    nlinarith only [mul_le_mul hkn hdn (by positivity) hn.le, sq_nonneg n]
+  have H : BallEstimate (Fintype.card δ) w r q P := by
+    convert h using 1
+    unfold q k n
+    ring
+  have hr' : r * log (12 * n / q) ≤ q / 6 := by
+    rw [show 12 * n / q = 48 * n ^ 2 / (k * d) by unfold q; field_simp; ring,
+      show q / 6 = k * d / (24 * n) by unfold q; ring]
+    exact hr
+  refine (H.repair hq ?_).trans_eq ?_
+  · exact (mul_le_mul_of_nonneg_left (log_le_log (by positivity)
+      (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+        (max_le hqn (min_le_left ..)) (by norm_num)) hq.le)) (Nat.cast_nonneg _)).trans hr'
+  change exp (-(q / 4)) = exp (-(k * d / (16 * n)))
+  unfold q
+  congr 1
+  ring
 
 end AtomArray.Transport

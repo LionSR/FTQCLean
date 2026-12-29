@@ -42,11 +42,33 @@ theorem collect_sum {I : Type} [Fintype I] (K : κ.Split ν params) (c : Conf A)
     rw [← mul_sum, sum_comm]
     exact congrArg (κ.masks c o j * ·) (sum_congr rfl fun a _ => ih j _ _ _)
 
+/-- Evaluate a test of the corrected subchannel at the actual public
+word. Hidden phase kicks are averaged before the controller can use
+the result. -/
+noncomputable def observe (g : δ ↪ A) (f : Ω → δ ↪ A) (a : A → F2)
+    (F : ∀ ω, List F2 → Outside (f ω) → Pauli δ)
+    (T : KrausFamily (δ → F2) (δ → F2) → ℝ) : LeafTest A Ω :=
+  fun ω R r => mix R fun m => T (atWord m g (f ω) a (F ω) r)
+
+/-- A test dominated by the trace on every input has total accepted
+mass at most one, regardless of the stopping rule. -/
+theorem observe_le_one (K : κ.Split ν params) (c : Conf A) (prog : Feedback A Ω) (ok : Ω → Prop)
+    (g : δ ↪ A) (f : Ω → δ ↪ A) (a : A → F2) (F : ∀ ω, List F2 → Outside (f ω) → Pauli δ)
+    (x : δ → F2) (T : KrausFamily (δ → F2) (δ → F2) → ℝ)
+    (h : ∀ J, T J ≤ (J.adjoint.map 1 x x).re) :
+    accepted K c prog ok (observe g f a F T) ≤ 1 := by
+  refine le_trans ?_ (normalized K c prog (fill g a x)).le
+  refine collect_le _ _ _ _ _ fun ω σ R r _ => ?_
+  split
+  · refine le_trans ?_ (atWord_visible R g (f ω) a (F ω) x r).mass.le
+    exact mix_le _ _ _ fun _ _ => h _
+  exact recordMass_nonneg ..
+
 /-- Probability of the selected word and a successful code-space test
 on the indicated basis input. -/
 noncomputable def codeTest (C : StabCode δ) (g : δ ↪ A) (f : Ω → δ ↪ A) (a : A → F2)
     (F : ∀ ω, List F2 → Outside (f ω) → Pauli δ) (x : δ → F2) : LeafTest A Ω :=
-  fun ω R r => mix R fun m => ((atWord m g (f ω) a (F ω) r).adjoint.map C.projector x x).re
+  observe g f a F fun J => (J.adjoint.map C.projector x x).re
 
 /-- A heralded output passes the code-space test with joint probability
 at most `2^(-q)` on every basis input. -/
@@ -80,7 +102,7 @@ theorem Deficit.extraction (h : Deficit K c prog ok C f q) (hM : C.IsGeneratedBy
   let H := fun ω r j => F ω r j * syndromeRep M (report ω r j)
   have hp (ω R r) : D * extractionTest M g f a report F ω R r ≤
       ∑ x, codeTest C g f a H x ω R r := by
-    unfold extractionTest codeTest
+    unfold extractionTest codeTest observe
     rw [← mix_mul, ← mix_sum]
     refine mix_le _ _ _ fun m _ => ?_
     have hi := hM.frameScore_le_projector

@@ -83,7 +83,7 @@ example {T : ℝ} (hT : 0 < T) (σ : List (Op A)) {tr : Trace (AtomArray.Machine
   rw [hk, Fintype.card_fin] at H
   norm_num [blockWidth, survivingDemand] at H
   simpa [exp_neg, exp_log (by norm_num : (0 : ℝ) < 2), one_div] using
-    H.error_entropy zero_le_one hG.isGeneratedBy hw g a F x (r := 0) (by norm_num)
+    (H.ball hG.isGeneratedBy hw 0 g a F x).entropy zero_le_one le_rfl (by norm_num)
 
 -- The pulse on the rejected branch is real and legal. Only histories
 -- without it contribute to the joint score.

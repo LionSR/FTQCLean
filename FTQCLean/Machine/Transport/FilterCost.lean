@@ -55,15 +55,8 @@ theorem SiteLaw.Split.filter_tradeoff (K : κ.Split ν params)
     have H : CheckDeficit C f (evolve ν params c σ) q :=
       K.distance_deficit hlk hD hrun hp hsep hd hd' hk hy hky.le hbudget
     obtain ⟨G, hG⟩ := C.exists_isBasis
-    obtain ⟨w, hw⟩ := exists_nat_gt (n / q)
-    have he : min n (↑(max w (Fintype.card δ)) * q) = n := by
-      refine min_eq_left (((div_lt_iff₀ hq).mp hw).le.trans ?_)
-      exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (le_max_left ..)) hq.le
-    have hW : ∀ i, (G i).support.card ≤ max w (Fintype.card δ) :=
-      fun _ => (card_le_univ _).trans (le_max_right ..)
-    have hh := H.error_entropy hq.le hG.isGeneratedBy hW g a F x (r := r) (by rw [he]; exact hr)
-    dsimp only at hh
-    rw [he] at hh
+    have hW : ∀ i, (G i).support.card ≤ Fintype.card δ := fun _ => card_le_univ _
+    have hh := (H.ball hG.isGeneratedBy hW r g a F x).entropy hq.le (min_le_left ..) hr
     have ht := exp_le_exp.mp (hpass.trans hh)
     have hb : q * log 2 ≤ n * qaryEntropy 4 (r / n) + z := by linarith only [ht]
     unfold q at hb
@@ -97,43 +90,12 @@ theorem moving_only_repair (hT : 0 < T₂)
     (g f : δ ↪ A) (a : A → F2) (F : List F2 → Outside f → Pauli δ) (x : δ → F2) :
     evolve (SiteLaw.movingOnly A hT).independent params c σ (errorTest C r g f a F x) ≤
       exp (-(C.numLogical * (d : ℝ) / (16 * Fintype.card δ))) := by
-  let n : ℝ := Fintype.card δ
-  let k : ℝ := C.numLogical
-  let q := k * d / (4 * n)
-  have hk' : 0 < k := Nat.cast_pos.mpr hk
-  have hd₀ : 0 < d := by omega
-  have hkn : k ≤ n := Nat.cast_le.mpr (by have := C.rank_add_numLogical; omega)
-  have hn := hk'.trans_le hkn
-  have hdn : (d : ℝ) ≤ n := by
-    apply Nat.cast_le.mpr
-    obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd₀.ne'
-    have := StabCode.singleton_bound hk hd
-    omega
-  have hq : 0 < q := by unfold q; positivity
-  have hqn : q ≤ n := by
-    rw [show q = k * d / (4 * n) from rfl, div_le_iff₀ (by positivity)]
-    nlinarith only [mul_le_mul hkn hdn (by positivity) hn.le, sq_nonneg n]
   have H := ((SiteLaw.movingOnly A hT).independentSplit params).distance_deficit
     (f := f) ((SiteLaw.movingOnly_exposes hT).power_bounded hT hm hu he)
     (by unfold coherentLength; positivity) hrun hp hsep hd hd' hk
-    (by positivity) (by change k / 2 ≤ k; linarith) hbudget
-  have H' : CheckDeficit C f (evolve (SiteLaw.movingOnly A hT).independent params c σ) q := by
-    convert H using 1
-    unfold q k n
-    ring
+    (by positivity) (half_le_self (Nat.cast_nonneg _)) hbudget
   obtain ⟨G, hG⟩ := C.exists_isBasis
   have hw : ∀ i, (G i).support.card ≤ Fintype.card δ := fun _ => card_le_univ _
-  have hr' : r * log (12 * n / q) ≤ q / 6 := by
-    rw [show 12 * n / q = 48 * n ^ 2 / (k * d) by unfold q; field_simp; ring,
-      show q / 6 = k * d / (24 * n) by unfold q; ring]
-    exact hr
-  refine (H'.repair hq hG.isGeneratedBy hw g a F x ?_).trans_eq ?_
-  · exact (mul_le_mul_of_nonneg_left (log_le_log (by positivity)
-      (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
-        (max_le hqn (min_le_left ..)) (by norm_num)) hq.le)) (Nat.cast_nonneg _)).trans hr'
-  change exp (-(q / 4)) = exp (-(k * d / (16 * n)))
-  unfold q
-  congr 1
-  ring
+  exact (H.ball hG.isGeneratedBy hw r g a F x).half_cost hd hd' hk hr
 
 end AtomArray.Transport.PhaseNoise
