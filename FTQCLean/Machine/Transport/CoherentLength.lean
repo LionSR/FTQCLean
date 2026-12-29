@@ -21,7 +21,7 @@ namespace AtomArray.Transport
 
 variable {A : Type} [Fintype A] [DecidableEq A]
   {params : Params} {c : Conf A} {σ : List (Op A)} {o : Op A}
-  {τ : Op A → ℕ} {u v e l : ℕ} {s T₂ D : ℝ} {H : ℕ → ℕ}
+  {u v e l : ℕ} {s T₂ D : ℝ} {H : ℕ → ℕ}
 
 /-- The coherence length for the travel model `2 u span ≤ v t^e`.
 Manhattan distance is at most twice the span. -/
@@ -45,6 +45,8 @@ theorem power_envelope (hu : 0 < u) (he : 0 < e) (hT : 0 < T₂) (t : ℕ) :
   exact mul_le_mul_of_nonneg_left h₂ (by positivity)
 
 namespace PhaseNoise
+
+variable {κ : SiteLaw A}
 
 private theorem separation {p : Link} (hl : 0 < l) :
     (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ 1 ∧
@@ -80,24 +82,24 @@ private theorem chord (hs : 0 ≤ s) (hl : 0 < l) (p : Link) :
   linarith only [hx]
 
 theorem linkFactor_bound (hm : MovesWithin params c (o :: σ) u H)
-    (hu : 0 < u) (hH : ∀ a b, H a + H b ≤ H (a + b)) (hτ : ∀ o, moving o ≤ τ o)
+    (hu : 0 < u) (hH : ∀ a b, H a + H b ≤ H (a + b)) (hκ : κ.OnMovers T₂)
     (hD : ∀ t : ℕ, H t * exp (-(t / T₂)) ≤ u * D)
     (hs : 0 ≤ s) (hl : 0 < l) {i : A} (hi : i ∈ coupled o) :
-    linkFactor params c T₂ τ (tileWeight l s) o σ i ≤ exp ((exp (2 * s) - 1) * D / l) := by
+    κ.linkFactor params c (tileWeight l s) o σ i ≤ exp ((exp (2 * s) - 1) * D / l) := by
   let q := nextContact params ((Machine params A).next c o) σ
   let p := (c.pos i, q i)
-  let t := τ o + remaining coupled τ σ i
-  have hh : (u : ℝ) * length p ≤ H t := by exact_mod_cast hm.segment hH hτ hi
-  have hv : (length p : ℝ) * exp (-(t / T₂)) ≤ D := by
+  obtain ⟨t, ht, hk⟩ := hm.segment hH hκ hi
+  have hh : (u : ℝ) * length p ≤ H t := by exact_mod_cast ht
+  have hv : (length p : ℝ) * κ.survival params c o σ i ≤ D := by
     apply le_of_mul_le_mul_left _ (by positivity : 0 < (u : ℝ))
     rw [← mul_assoc]
-    exact (mul_le_mul_of_nonneg_right hh (exp_pos _).le).trans (hD t)
+    exact (mul_le_mul hh hk (κ.survival_nonneg ..) (by positivity)).trans (hD t)
   have hz : 0 ≤ exp (2 * s) - 1 := sub_nonneg.mpr (one_le_exp_iff.mpr (by positivity))
   refine le_trans ?_ (add_one_le_exp _)
-  rw [linkFactor, add_comm, add_le_add_iff_right]
-  refine (mul_le_mul_of_nonneg_right (chord hs hl p) (exp_pos _).le).trans ?_
+  rw [SiteLaw.linkFactor, add_comm, add_le_add_iff_right]
+  refine (mul_le_mul_of_nonneg_right (chord hs hl p) (κ.survival_nonneg ..)).trans ?_
   refine le_trans ?_ (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hv hz) (by positivity))
-  change _ * exp (-(t / T₂)) ≤ _
+  change _ * κ.survival params c o σ i ≤ _
   exact le_of_eq (by ring)
 
 private theorem contact_product (hv : (Machine params A).valid c o = true)
@@ -130,26 +132,27 @@ other operations contribute through the exposure, never the count. -/
 theorem network_bound {tr : Trace (Machine params A)}
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hm : MovesWithin params c σ u H) (hu : 0 < u)
-    (hH : ∀ a b, H a + H b ≤ H (a + b)) (hτ : ∀ o, moving o ≤ τ o)
+    (hH : ∀ a b, H a + H b ≤ H (a + b)) (hκ : κ.OnMovers T₂)
     (hD : ∀ t : ℕ, H t * exp (-(t / T₂)) ≤ u * D)
     (hs : 0 ≤ s) (hl : 0 < l) :
-    networkProduct params c T₂ τ (tileWeight l s) σ ≤
+    κ.networkProduct params c (tileWeight l s) σ ≤
       exp ((σ.map czCount).sum * ((2 * s * contactLength params + 2 * (exp (2 * s) - 1) * D) /
         l)) := by
   induction σ generalizing c tr with
-  | nil => simp [networkProduct]
+  | nil => simp [SiteLaw.networkProduct]
   | cons o r ih =>
     obtain ⟨hv, tr', hr', _⟩ := Schedule.run_cons_eq_some hr
     have htail := ih hr' fun i => hm i.succ
     obtain ⟨h₁, hc⟩ := contact_product hv hs hl
-    let F := linkFactor params c T₂ τ (tileWeight l s) o r
+    let F := κ.linkFactor params c (tileWeight l s) o r
     have hf (i : A) (_ : i ∈ coupled o) : 0 ≤ F i := by
       apply add_nonneg zero_le_one
-      exact mul_nonneg (sub_nonneg.mpr (one_le_exp_iff.mpr (by positivity))) (exp_pos _).le
-    have hw := Finset.prod_le_prod₀ hf fun i hi => linkFactor_bound hm hu hH hτ hD hs hl hi
+      exact mul_nonneg (sub_nonneg.mpr (one_le_exp_iff.mpr (by positivity)))
+        (κ.survival_nonneg ..)
+    have hw := Finset.prod_le_prod₀ hf fun i hi => linkFactor_bound hm hu hH hκ hD hs hl hi
     rw [prod_const, ← exp_natCast_mul, card_coupled hv, Nat.cast_mul, Nat.cast_ofNat] at hw
     have h₂ := Finset.prod_nonneg hf
-    rw [networkProduct]
+    rw [SiteLaw.networkProduct]
     refine (mul_le_mul_of_nonneg_left htail (mul_nonneg h₁ h₂)).trans ?_
     have hh := mul_le_mul hc hw h₂ (exp_pos _).le
     refine (mul_le_mul_of_nonneg_right hh (exp_pos _).le).trans_eq ?_

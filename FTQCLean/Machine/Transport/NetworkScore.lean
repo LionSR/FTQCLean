@@ -21,7 +21,7 @@ namespace AtomArray.Transport.PhaseNoise
 
 variable {A δ B J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq δ]
   {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)}
-  {ν : PhaseNoise A} {τ : Op A → ℕ} {T₂ : ℝ}
+  {ν : Conf A → PhaseNoise A} {κ : SiteLaw A}
   {C : StabCode δ} {M : B → Pauli δ} {G : J → Pauli δ} {w d l : ℕ}
 
 private theorem exp_prod (z : Link → ℕ) (u : ℝ) (E : List Link) :
@@ -34,15 +34,15 @@ private theorem exp_prod (z : Link → ℕ) (u : ℝ) (E : List Link) :
 
 /-- Any simultaneous family of conditional linear cost bounds gives a
 multiplicative converse for the original noisy instrument. -/
-theorem DephasesFor.price_test (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
+theorem SiteLaw.Split.price_test (K : κ.Split ν params)
     (hM : C.IsGeneratedBy M) (g f : δ ↪ A) (a : A → F2)
     (s : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ)
     (z : Link → ℕ) (hz : ∀ p, z (p, p) = 0) (u b : ℝ)
     (h : ∀ R, Aligned params c σ R → ∀ t : ℕ, C.rank ≤ finrank F2 (checks R f C) + t →
       b ≤ ((wireNetwork params c σ R).map z).sum * u + t * log 2) :
-    exp b * ν.average params c σ (wordScore M g f a s F) ≤
-      networkProduct params c T₂ τ (fun e => exp (z e * u)) σ := by
-  apply hν.network_test hT _ _ _ _ (fun p => by simp [hz])
+    exp b * evolve ν params c σ (wordScore M g f a s F) ≤
+      κ.networkProduct params c (fun e => exp (z e * u)) σ := by
+  apply K.network_test c _ _ _ _ (fun p => by simp [hz])
   intro R ha
   let m := finrank F2 (checks R f C)
   let t := C.rank - m
@@ -60,16 +60,16 @@ theorem DephasesFor.price_test (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
   exact (mul_le_of_le_one_right (exp_pos b).le hs).trans hb
 
 /-- On a fixed spatial cut, a crossing CZ costs two. Each crossing
-wire costs `1 + exp(-time / T₂)`, and other links cost one. -/
-theorem DephasesFor.network_cut (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
+wire costs one plus its survival probability, and other links cost one. -/
+theorem SiteLaw.Split.network_cut (K : κ.Split ν params)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hM : C.IsGeneratedBy M) (g f : δ ↪ A) (a : A → F2)
     (s : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ)
     (U : Finset Point) :
     2 ^ C.cutEbits (sites (Conf.pos tr.finalConf ∘ f) U) *
-      ν.average params c σ (wordScore M g f a s F) ≤
-      networkProduct params c T₂ τ (fun e => 2 ^ crosses U e) σ := by
-  have he := hν.price_test (params := params) (c := c) (σ := σ) hT hM g f a s F
+      evolve ν params c σ (wordScore M g f a s F) ≤
+      κ.networkProduct params c (fun e => 2 ^ crosses U e) σ := by
+  have he := K.price_test (c := c) (σ := σ) hM g f a s F
     (crosses U) (fun p => by simp [crosses]) (log 2)
     (C.cutEbits (sites (Conf.pos tr.finalConf ∘ f) U) * log 2) (by
       intro R ha t ht
@@ -97,9 +97,9 @@ private theorem price_arithmetic {k m t y : ℕ} {u : ℝ} (hl : 0 < l)
 
 /-- **Exact spatial product converse.** The coefficient of a link uses
 its actual position at the next interaction, or at the output. The noise
-law can charge any operations with independent phase kicks. Only the final
+law may expose different sites independently according to their motion. Only the final
 data placement needs to be injective. -/
-theorem DephasesFor.network_tiles (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
+theorem SiteLaw.Split.network_tiles (K : κ.Split ν params)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hM : C.IsGeneratedBy M) (hd : C.DistGE d) (hG : C.IsGeneratedBy G)
     (hw : ∀ j, (G j).support.card ≤ w) (hl : 0 < l) (hl' : l ^ 2 < d)
@@ -107,9 +107,9 @@ theorem DephasesFor.network_tiles (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂)
     (g f : δ ↪ A) (hp : Function.Injective (Conf.pos tr.finalConf ∘ f))
     (a : A → F2) (s : List F2 → Outside f → B → F2) (F : List F2 → Outside f → Pauli δ) :
     exp (survivingDemand (Fintype.card δ) C.numLogical d w 0 * u) *
-      ν.average params c σ (wordScore M g f a s F) ≤
-      networkProduct params c T₂ τ (tileWeight l u) σ := by
-  apply hν.price_test hT hM g f a s F (separated l)
+      evolve ν params c σ (wordScore M g f a s F) ≤
+      κ.networkProduct params c (tileWeight l u) σ := by
+  apply K.price_test hM g f a s F (separated l)
     (fun p => by simp [separated, sq]) (2 * u / l ^ 2)
   intro R ha t ht
   have hc := common_demand hd (by omega) hG hw inf_le_left ht (network_checks hr ha f C)

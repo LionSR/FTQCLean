@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.Transport.NetworkLaw
+import FTQCLean.Machine.Transport.MaskSample
 
 /-!
 # Product law for uninterrupted wires
@@ -20,7 +21,30 @@ namespace AtomArray.Transport.PhaseNoise
 
 variable {A : Type} [Fintype A] [DecidableEq A]
 
+/-- A product of one-site functions averages independently. -/
+theorem mask_prod (T₂ : ℝ) (t : ℕ) (f : A → F2 → ℝ) :
+    ∑ j, maskLaw A T₂ t j * ∏ i, f i (j i) =
+      ∏ i, (exp (-(t / T₂)) * f i 0 + (1 - exp (-(t / T₂))) * f i 1) := by
+  exact visibility_prod (fun _ => exp (-(t / T₂))) f
+
 variable (ν : PhaseNoise A) (params : Params) (c : Conf A) (T₂ : ℝ) (τ : Op A → ℕ)
+
+theorem sample_mul (r : List (Op A)) (x : ℝ) (F : List (MaskedLayer A) → ℝ) :
+    ν.sample params c T₂ τ r (fun R => x * F R) = x * ν.sample params c T₂ τ r F := by
+  simpa only [zero_add] using ν.sample_affine params c T₂ τ r 0 x F
+
+/-- Pointwise comparison is only needed for lists carrying the specified
+gates, in their original order. -/
+theorem sample_le_aligned (hT : 0 < T₂) (σ : List (Op A)) (F G : List (MaskedLayer A) → ℝ)
+    (h : ∀ R, Aligned params c σ R → F R ≤ G R) :
+    ν.sample params c T₂ τ σ F ≤ ν.sample params c T₂ τ σ G := by
+  induction σ generalizing F G with
+  | nil => exact h [] rfl
+  | cons o σ ih =>
+    rw [sample, sample]
+    refine ih _ _ fun R ha => sum_le_sum fun j _ => mul_le_mul_of_nonneg_left
+      (h _ ?_) (mask_nonneg hT _ _)
+    exact congrArg (List.cons ((Machine params A).emit c o : FlatCircuit A)) ha
 
 private theorem past_prod (l : List (Op A)) (f : A → Prop → ℝ) :
     ν.sample params c T₂ τ l (fun L => ∏ i, f i (intactPast L i)) =
@@ -47,12 +71,23 @@ private theorem past_prod (l : List (Op A)) (f : A → Prop → ℝ) :
 private theorem future_prod (r : List (Op A)) (f : A → Prop → ℝ) :
     ν.sample params c T₂ τ r (fun R => ∏ i, f i (intactFuture R i)) =
       ∏ i, coinAvg (exp (-(remaining coupled τ r i / T₂))) (f i) := by
-  have hu (c' : Conf A) : networkProduct params c' T₂ τ (fun _ => 1) r = 1 := by
-    induction r generalizing c' with
-    | nil => rfl
-    | cons o r ih =>
-      simpa [networkProduct, linkFactor] using ih ((Machine params A).next c' o)
-  simpa [hu] using network_with_future ν params c T₂ τ c (fun _ => 1) (fun _ => rfl) r f
+  induction r generalizing f with
+  | nil => simp [sample, intactFuture, remaining, coinAvg]
+  | cons o r ih =>
+    rw [sample, sample_sum]
+    have he (j : A → F2) (R : List (MaskedLayer A)) (i : A) :
+        intactFuture (ν.conditioned params c τ o j :: R) i =
+          (i ∈ coupled o ∨ j i = 0 ∧ intactFuture R i) := by
+      rw [propext (intactFuture_cons ..), ← interactions_emit params c o]
+      rfl
+    have hstep (j : A → F2) := ih (fun i p => f i (i ∈ coupled o ∨ j i = 0 ∧ p))
+    simp_rw [he, hstep]
+    rw [mask_prod T₂ (τ o) (fun i b =>
+      coinAvg (exp (-(remaining coupled τ r i / T₂))) (fun p => f i (i ∈ coupled o ∨
+        b = 0 ∧ p)))]
+    refine prod_congr rfl fun i _ => ?_
+    rw [remaining_cons]
+    by_cases hi : i ∈ coupled o <;> simp [hi, carry, coinAvg, add_div, exp_add] <;> ring
 
 /-- Joint generating function for any subset of wires. -/
 theorem wire_marginal (l r : List (Op A)) (b : ℝ) (S : Finset A) :

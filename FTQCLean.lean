@@ -1304,10 +1304,13 @@ import FTQCLean.Machine.Transport.WireFlux
 import FTQCLean.Machine.Transport.WireNetwork
 import FTQCLean.Machine.Transport.NetworkChecks
 import FTQCLean.Machine.Transport.NetworkDemand
+import FTQCLean.Machine.Transport.SiteLaw
+import FTQCLean.Machine.Transport.SiteSample
 import FTQCLean.Machine.Transport.NetworkLaw
 import FTQCLean.Machine.Transport.NetworkScore
 import FTQCLean.Machine.Transport.ContactLength
 import FTQCLean.Machine.Transport.CoherentLength
+import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.CZLimit
 import FTQCLean.Machine.Transport.BoundaryWires
 import FTQCLean.Machine.Transport.WireLaw
