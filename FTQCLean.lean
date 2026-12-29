@@ -980,6 +980,7 @@ import FTQCLean.FT.Erasure.OptimumOrder
 import FTQCLean.FT.Erasure.OptimumBlocks
 import FTQCLean.FT.Erasure.LineCells
 import FTQCLean.FT.Erasure.LineRobustness
+import FTQCLean.FT.Erasure.LineBulk
 import FTQCLean.FT.Erasure.LineLift
 import FTQCLean.FT.Erasure.LineUniform
 import FTQCLean.FT.Erasure.LineLoss
