@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.CriticalRegions
+import FTQCLean.Stabilizer.Hilbert.ErrorPrices
 
 /-!
 # Classical syndrome collisions in the leading quantum error
@@ -11,8 +12,8 @@ import FTQCLean.Stabilizer.Hilbert.CriticalRegions
 A table lists distinct supports in a region, up to size `t`. Two
 entries in the same bucket must induce different actions at a common
 syndrome. Thus each bucket forces all but one unit of leading loss.
-This count is tight if tables explain all critical pairs and their
-regions intersect on fewer than `t` qubits.
+The same pricing argument works for a stochastic law and for the
+worst case over local-stochastic errors.
 -/
 
 open Finset FinitePacking
@@ -50,7 +51,7 @@ def Explains (X Y : Finset ι) : Prop :=
     (A.err i).support ⊆ X ∧ (A.err j).support ⊆ Y
 
 open scoped Classical in
-private theorem bucket (k : A.Key) : S.Rivals A.err (A.labels.filter fun i => A.key i = k) := by
+private theorem key_rivals (k : A.Key) : S.Rivals A.err (A.labels.filter fun i => A.key i = k) := by
   constructor
   · intro i hi j hj
     rcases eq_or_ne i j with rfl | hn
@@ -63,52 +64,40 @@ private theorem bucket (k : A.Key) : S.Rivals A.err (A.labels.filter fun i => A.
     obtain ⟨hj, hf⟩ := mem_filter.mp hj
     exact (A.collision i hi j hj (he.trans hf.symm) hn).2
 
-private theorem bucket_le {z : Finset ι → ℝ} (hz : S.LayerPrices t z)
-    (T : Finset A.Label) (hs : T ⊆ A.labels) (h : S.Rivals A.err T) :
-    (T.card : ℝ) - 1 ≤ ∑ i ∈ T, layerCap t z (A.err i).support := by
-  classical
-  have hi : Set.InjOn A.err (T : Set A.Label) := fun _ hp _ hq he =>
-    A.inj (hs hp) (hs hq) (congrArg GenPauli.support he)
-  have hr : S.Rivals id (T.image A.err) := by
-    constructor
-    · intro P hp Q hq
-      obtain ⟨i, ha, rfl⟩ := mem_image.mp hp
-      obtain ⟨j, hb, rfl⟩ := mem_image.mp hq
-      exact h.sector _ ha _ hb
-    · intro P hp Q hq hn
-      obtain ⟨i, ha, rfl⟩ := mem_image.mp hp
-      obtain ⟨j, hb, rfl⟩ := mem_image.mp hq
-      exact h.distinct ha hb (mt (congrArg A.err) hn)
-  have he := hz.rivals _ hr (by
-    intro P hp
-    obtain ⟨i, ha, rfl⟩ := mem_image.mp hp
-    exact A.size _ (hs ha))
-  rwa [card_image_of_injOn hi, sum_image hi] at he
+section
 
-/-- A table is a lower bound supported on the critical masks of its region. -/
-theorem loss_le {z : Finset ι → ℝ} (hz : S.LayerPrices t z) :
-    (A.loss : ℝ) ≤ ∑ X ∈ A.sites.powersetCard t, z X := by
+variable [DecidableEq ι]
+
+/-- Charge a table against any collection of masks paying for its entries. -/
+theorem paid (D : Finset (Finset ι)) {w : Pauli ι → ℝ} (hw : S.ErrorPrices t w)
+    (z : Finset ι → ℝ) (hz : ∀ X, 0 ≤ z X)
+    (hp : ∀ i ∈ A.labels, w (A.err i) ≤
+      if (A.err i).support ∈ D then z (A.err i).support else 0) :
+    (A.loss : ℝ) ≤ ∑ X ∈ D with X ⊆ A.sites, z X := by
   classical
-  let f := fun i => layerCap t z (A.err i).support
   let K := A.labels.image A.key
   have hs : ∀ i ∈ A.labels, A.key i ∈ K := fun _ hi => mem_image_of_mem _ hi
-  have he := sum_le_sum (s := K) fun k _ => A.bucket_le hz _ (filter_subset ..) (A.bucket k)
-  rw [sum_fiberwise_of_maps_to hs f, sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one] at he
+  have he := sum_le_sum (s := K) fun k _ =>
+    hw.reindex (A.key_rivals k) (fun i hi => A.size i (mem_filter.mp hi).1)
+  rw [sum_fiberwise_of_maps_to hs (fun i => w (A.err i)), sum_sub_distrib, sum_const,
+    nsmul_eq_mul, mul_one] at he
   have hc := sum_fiberwise_of_maps_to hs (fun _ => (1 : ℝ))
   simp only [sum_const, nsmul_eq_mul, mul_one] at hc
   rw [hc] at he
   unfold loss
   rw [Nat.cast_sub card_image_le]
-  refine he.trans ?_
-  let H := A.labels.filter fun i => (A.err i).support.card = t
+  refine (he.trans (sum_le_sum hp)).trans ?_
+  let H := A.labels.filter fun i => (A.err i).support ∈ D
   let U := fun i => (A.err i).support
-  have hm : H.image U ⊆ A.sites.powersetCard t := by
+  have hm : H.image U ⊆ D.filter (fun X => X ⊆ A.sites) := by
     intro X hX
     obtain ⟨i, hi, rfl⟩ := mem_image.mp hX
-    exact mem_powersetCard.mpr ⟨A.inside _ (mem_filter.mp hi).1, (mem_filter.mp hi).2⟩
-  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hm fun X _ _ => hz.nonneg X)
+    exact mem_filter.mpr ⟨(mem_filter.mp hi).2, A.inside _ (mem_filter.mp hi).1⟩
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hm fun X _ _ => hz X)
   rw [sum_image (A.inj.mono (show (H : Set A.Label) ⊆ A.labels from filter_subset ..))]
-  simp [H, f, layerCap, sum_filter]
+  simp only [H, sum_filter, le_refl]
+
+end
 
 /-- A minimum-weight representative per key leaves exactly `loss`
 unselected entries. Every unselected entry has size exactly `t`. -/
@@ -165,45 +154,6 @@ theorem blocks (hd : S.DistGE d) (ht : 2 * t ≤ d + 1) :
     obtain ⟨l, _, hl'⟩ := mem_image.mp (hf j hb Y hy hjY hm.2)
     have he' : k = l := Subtype.ext (by rw [← hk, ← hk, hk', hl', he])
     exact hn (hk'.symm.trans ((congrArg rep he').trans hl'))
-
-variable [DecidableEq ι]
-
-/-- **Sum of classical collision deficits.** The tables can overlap
-on sites, but no size-`t` support is charged twice. Only the upper
-bound needs coverage of every critical pair. -/
-theorem leadingRisk_eq_sum {K : Type*} (hd : S.DistGE d) (ht : 2 * t ≤ d + 1)
-    (s : Finset K) (T : K → S.SyndromeTable t)
-    (ho : (s : Set K).Pairwise fun i j => ((T i).sites ∩ (T j).sites).card < t)
-    (hc : ∀ X Y : Finset ι, X.card ≤ t → Y.card ≤ t →
-      ¬ S.codeSpace.logicalRegions.Avoiding (X ∪ Y) → ∃ k ∈ s, (T k).Explains X Y) :
-    S.leadingRisk t = ∑ k ∈ s, ((T k).loss : ℝ) := by
-  classical
-  refine le_antisymm ?_ ?_
-  · choose F hf hs hb using fun k => (T k).blocks hd ht
-    refine le_trans (leadingRisk_le_of_blocks hd ht (s.biUnion F) ?_ ?_) ?_
-    · intro X hx
-      obtain ⟨i, _, hi⟩ := mem_biUnion.mp hx
-      exact hs i _ hi
-    · intro X Y hx hy hu
-      obtain ⟨i, hi, he⟩ := hc X Y hx hy hu
-      exact (hb i _ _ hx hy he).imp (fun h => mem_biUnion.mpr ⟨i, hi, h⟩)
-        (fun h => mem_biUnion.mpr ⟨i, hi, h⟩)
-    · exact_mod_cast (card_biUnion_le.trans_eq (sum_congr rfl fun i _ => hf i))
-  · obtain ⟨z, hz, he⟩ := (leadingRisk_le_iff hd ht).mp le_rfl
-    let B := fun k => (T k).sites.powersetCard t
-    have hh : (s : Set K).PairwiseDisjoint B := by
-      intro i hi j hj hn
-      apply Finset.disjoint_left.mpr
-      intro X hX hY
-      obtain ⟨hs, hw⟩ := mem_powersetCard.mp hX
-      exact (ho hi hj hn).not_ge (hw.ge.trans <| card_le_card
-        (subset_inter hs (mem_powersetCard.mp hY).1))
-    refine (sum_le_sum fun i _ => (T i).loss_le hz).trans (le_trans ?_ he)
-    rw [← sum_biUnion hh]
-    refine sum_le_sum_of_subset_of_nonneg ?_ fun U _ _ => hz.nonneg U
-    intro U hu
-    obtain ⟨i, _, hi⟩ := mem_biUnion.mp hu
-    exact mem_powersetCard.mpr ⟨subset_univ _, (mem_powersetCard.mp hi).2⟩
 
 end SyndromeTable
 
