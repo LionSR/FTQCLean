@@ -284,6 +284,7 @@ import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
 import FTQCLean.Codes.Quantum.FrameScore
+import FTQCLean.Codes.Quantum.PhaseCut
 import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
 import FTQCLean.Codes.Quantum.SparseShifts
@@ -1085,6 +1086,7 @@ import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Matrix.Reflections
 import FTQCLean.ForMathlib.Matrix.LinePacking
+import FTQCLean.ForMathlib.Matrix.LineRank
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
@@ -1190,6 +1192,8 @@ import FTQCLean.Quantum.Channel.UnitaryTransfer
 import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
+import FTQCLean.Quantum.Channel.PhaseGap
+import FTQCLean.Quantum.Channel.PhaseLaw
 import FTQCLean.Quantum.Channel.NoCloning
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.Operations
