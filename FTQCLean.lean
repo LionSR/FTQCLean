@@ -1080,6 +1080,7 @@ import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Matrix.Reflections
+import FTQCLean.ForMathlib.Matrix.LinePacking
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
@@ -1181,6 +1182,7 @@ import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Quantum.Channel.InstrumentTest
+import FTQCLean.Quantum.Channel.UnitaryTransfer
 import FTQCLean.Quantum.Channel.LocalFilters
 import FTQCLean.Quantum.Channel.InstrumentChoi
 import FTQCLean.Quantum.Channel.KrausLine
