@@ -84,6 +84,26 @@ theorem event_budget (B : Op A → Finset A) (τ : Op A → ℕ) (w : ℕ → �
   · exact sum_nonneg fun _ _ => mul_nonneg (by positivity) (hf _)
   exact fun u v he => (h u v he).trans (sum_le_sum fun _ _ => le_max_right _ _)
 
+/-- Integrated bound in units of the physical coherence time. The
+function `w` and its affine upper bound need only hold on nonnegative
+normalized durations. This works for either basis changes or couplings. -/
+theorem event_time (B : Op A → Finset A) (τ : Op A → ℕ) {T₂ b : ℝ}
+    (hT : 0 < T₂) (w : ℝ → ℝ) (l σ r : List (Op A))
+    (hcap : ∀ x : ℝ, 0 ≤ x → x * w x ≤ K + x * b)
+    (hcut : ∀ u v, l ++ σ ++ r = u ++ v →
+      D ≤ ∑ i, w ((elapsed B τ u i + remaining B τ v i : ℕ) / T₂)) :
+    ((σ.map τ).sum : ℝ) * (D - Fintype.card A * b) ≤
+      (Fintype.card A + (countEvents B σ : ℝ)) * (T₂ * K) := by
+  refine event_budget B τ (fun t => w (t / T₂) - b) ?_ l σ r ?_
+  · intro t
+    have ht := mul_le_mul_of_nonneg_left (hcap (t / T₂) (by positivity)) hT.le
+    have he : T₂ * (t / T₂) = t := mul_div_cancel₀ _ hT.ne'
+    rw [mul_add, ← mul_assoc, he, ← mul_assoc, he] at ht
+    linarith only [ht]
+  intro u v he
+  rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
+  exact sub_le_sub (hcut u v he) le_rfl
+
 /-- Number of (layer, atom) pairs undergoing a basis change.
 By `mem_changes`, these are the individual Hadamards on a legal array. -/
 def basisChanges (σ : List (Op A)) : ℕ := countEvents changes σ
