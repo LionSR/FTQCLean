@@ -1101,6 +1101,7 @@ import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
+import FTQCLean.Machine.RydbergPreparation
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
@@ -1141,6 +1142,7 @@ import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.Singleton
+import FTQCLean.Quantum.Code.SpreadOverlap
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
