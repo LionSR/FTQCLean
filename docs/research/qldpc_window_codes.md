@@ -184,6 +184,38 @@ and any logical translation symmetry lifts intact (`hides`).
 The [single-column argument](qldpc_syndrome_packing.md) uses the same
 maps before phase checks of $C$ are added.
 
+## A full register of phases
+
+Now put an independent copy of a base error law on every information
+column. The columns may have different laws but must obey a common
+local stochastic rate $p$. They jointly obey the **same** rate $p$.
+A prescribed set of sites splits into disjoint column slices, so its
+probability is bounded by the product of the individual powers of $p$.
+
+If each law hides every base logical phase, the product law hides
+all $k_C k_B$ logical phases of the thickened code. Indeed, fix the
+other columns and integrate the shift in the remaining column.
+That placement carries stabilizers to stabilizers, and the other
+columns add a fixed word on both sides of the comparison. This gives
+a symmetry of the joint law modulo the product stabilizers. The
+argument works for non-identical, highly correlated laws within
+individual columns.
+
+[`ParallelPhase.lean`](../../FTQCLean/FT/Decoding/ParallelPhase.lean)
+proves these assertions in `parallel_ls`, `parallel_hides` and
+`parallel_basis`. For any isometric encoder onto the code space,
+`HidesPhase.quantum` and `parallel_optimum` give the exact optima
+over all trace-preserving quantum decoders
+
+$$
+ \max_D F_e(D)=2^{-k_C k_B},\qquad
+ \min_D \tfrac12\|\Phi_D-\mathrm{id}\|_\diamond=1-2^{-k_C k_B}.
+$$
+
+A single decoder attains both. Here $\Phi_D$ includes encoding,
+the sampled Pauli channel and recovery, and $F_e$ uses a maximally
+entangled input with its reference.
+
 ## Threshold as a function of width
 
 Set $L=2m$, $M=2L$, $W=b^M$. For any integer $t\ge 1$ take
@@ -231,7 +263,7 @@ minimum-weight optimization.
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.WindowThreshold
+lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
