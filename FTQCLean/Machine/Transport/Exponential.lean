@@ -80,6 +80,36 @@ theorem Causal.exponential (h : Causal m p q L) (hp : Function.Injective (q ∘ 
 variable {params : Params} {c : Conf A} {σ : List (Op A)} {tr : Trace (Machine params A)}
   {u v R e : ℕ}
 
+/-- The three planar constraints when every separated cut has shared syndrome
+rank at most `j`. The physical scale is `(v / u) T ^ e`. -/
+def ShiftTime (C : StabCode δ) (d u v e T j : ℕ) : Prop :=
+  let n := Fintype.card δ
+  let D := C.checkWeightBound
+  let J := min (2 * n) (d * D) * j
+  let K := min (2 * n + d) (d * (2 * D + 1)) * j
+  u ^ 2 * (d * C.numLogical - J) ≤ 8 * n * v ^ 2 * T ^ (2 * e) ∧
+    (K < 2 * d * C.numLogical → u ^ 2 * d ^ 2 ≤ 32 * n * v ^ 2 * T ^ (2 * e)) ∧
+    u ^ 4 * (C.numLogical * d ^ 2 - d * K) ≤ 512 * n * v ^ 4 * T ^ (4 * e)
+
+/-- Convert a bound on every separated shift rank into time constraints. -/
+theorem time_of_rank {j : ℕ} (hp : Function.Injective c.pos) (hs : 0 < params.minSep)
+    (hr : Schedule.run (Machine params A) c σ = some tr) (hM : C.IsGeneratedBy M)
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (he : 0 < e)
+    (hm : MovesWithin params c σ u (fun τ => v * τ ^ e))
+    (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ v * params.tRydberg ^ e)
+    (hj : ∀ U V, Disjoint U V →
+      IsSeparated (spacing ((Conf.pos tr.finalConf) ∘ f)) (2 * radius params c σ + 1) U V →
+      shiftRank C M U V ≤ j) :
+    ShiftTime C d u v e tr.totalDur j := by
+  have hf := (run_spec hp hs hr).1.comp f.injective
+  have h₀ := intrinsic_packing hf hM hd hd' hj
+  obtain ⟨h₁, h₂⟩ := ring_packing hf hM hd hd' hj
+  have hl := (Nat.mul_le_mul_left u radius_le_budget).trans (budget_le_time hr he hm hR hg)
+  refine ⟨scale_radius hl (Nat.sub_le_iff_le_add'.mpr (h₀.trans_eq (by ring))), ?_,
+    scale_radius hl (Nat.sub_le_iff_le_add'.mpr (h₂.trans_eq (by ring)))⟩
+  intro hk
+  exact scale_radius hl ((h₁.resolve_right hk.not_ge).trans_eq (by ring))
+
 /-- **Exponential strong converse in terms of physical time.** Passing with probability
 above `2^(-(t+1))` enforces all three constraints, with the middle one subject to
 a minimum logical dimension. At bounded check weight this gives an exponent linear
@@ -91,28 +121,11 @@ theorem exponential_time_bound (hp : Function.Injective c.pos) (hs : 0 < params.
     (hR : params.rGate2 ≤ (R : ℤ) ^ 2) (hg : u * R ≤ v * params.tRydberg ^ e)
     (hb : 0 < b) (hc : g = f ∨ 2 ≤ b) {report : Reporter B tr.moments.flatten f}
     (hscore : 1 < 2 ^ (t + 1) * syndromeScore M tr.moments.flatten g f a report) :
-    let n := Fintype.card δ
-    let D := C.checkWeightBound
-    let J := min (2 * n) (d * D) * (b * t)
-    let K := min (2 * n + d) (d * (2 * D + 1)) * (b * t)
-    u ^ 2 * (d * C.numLogical - J) ≤ 8 * n * v ^ 2 * tr.totalDur ^ (2 * e) ∧
-      (K < 2 * d * C.numLogical → u ^ 2 * d ^ 2 ≤ 32 * n * v ^ 2 * tr.totalDur ^ (2 * e)) ∧
-      u ^ 4 * (C.numLogical * d ^ 2 - d * K) ≤ 512 * n * v ^ 4 * tr.totalDur ^ (4 * e) := by
+    ShiftTime C d u v e tr.totalDur (b * t) := by
   have h := run_causal hr
-  have hf := (run_spec hp hs hr).1.comp f.injective
   have hc' := hc.imp
     (show g = f → ∀ i, span (c.pos (g i), (Conf.pos tr.finalConf) (f i)) ≤ radius params c σ
       from fun hgf i => by rw [hgf]; exact h.travel _) id
-  have hx := mt (fun ht => h.exponential hf hM hd hd' hb hc' ht report (a := a) (t := t))
-    hscore.not_ge
-  dsimp only at hx
-  push Not at hx
-  have hl := (Nat.mul_le_mul_left u radius_le_budget).trans (budget_le_time hr he hm hR hg)
-  refine ⟨scale_radius hl (Nat.sub_le_iff_le_add'.mpr hx.1), ?_,
-    scale_radius hl (Nat.sub_le_iff_le_add'.mpr hx.2.2)⟩
-  intro hk
-  apply scale_radius hl
-  by_contra! hlt
-  exact hk.not_ge (hx.2.1 hlt)
+  exact time_of_rank hp hs hr hM hd hd' he hm hR hg (h.shiftRank_le hM hb hc' hscore)
 
 end AtomArray.Transport

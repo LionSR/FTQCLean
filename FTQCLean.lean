@@ -278,6 +278,7 @@ import FTQCLean.Codes.Quantum.CutSyndromeRank
 import FTQCLean.Codes.Quantum.FramedSyndrome
 import FTQCLean.Codes.Quantum.FrameParity
 import FTQCLean.Codes.Quantum.FrameUniform
+import FTQCLean.Codes.Quantum.FrameRecords
 import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
 import FTQCLean.Codes.Quantum.SparseShifts
@@ -1139,6 +1140,7 @@ import FTQCLean.Machine.Transport.Input
 import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.Robust
 import FTQCLean.Machine.Transport.Exponential
+import FTQCLean.Machine.Transport.Frame
 import FTQCLean.Machine.Transport.ExactTest
 import FTQCLean.Machine.Transport.Random
 import FTQCLean.Machine.Transport.Time
