@@ -1378,6 +1378,7 @@ import FTQCLean.Machine.Transport.RailGradient
 import FTQCLean.Machine.Transport.RailFieldBath
 import FTQCLean.Machine.Transport.RailExposure
 import FTQCLean.Machine.Transport.RailProcess
+import FTQCLean.Machine.Transport.RailSmooth
 import FTQCLean.Machine.Transport.RailGates
 import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.RailCompiler
