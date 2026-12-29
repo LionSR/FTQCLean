@@ -2380,6 +2380,9 @@ import FTQCLean.Quantum.Channel.ErasureBlock
 import FTQCLean.Quantum.Channel.ErasureWidth
 import FTQCLean.Quantum.Channel.ErasureHalf
 import FTQCLean.Quantum.Channel.ErasureScaling
+import FTQCLean.Quantum.Channel.ErasureError
+import FTQCLean.Quantum.Channel.ErasureExponent
+import FTQCLean.Quantum.Channel.ErasureReliability
 import FTQCLean.Quantum.Channel.ErasureConverse
 import FTQCLean.Quantum.Channel.ErasureOverlap
 import FTQCLean.Quantum.Channel.CoupledErasure

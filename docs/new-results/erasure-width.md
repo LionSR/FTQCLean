@@ -58,3 +58,18 @@ $$\left(\frac{g(N_*)}{g(N_{\rm up})}\right)^2\le
 \frac{E(N_*)}{E(N_{\rm up})}\le 1.$$
 
 This finishes the comparison even when $q$ tends to zero. The large-precision limits do not assert a normal approximation for fixed $l$, and none of the width laws assigns a cost to implementing the selected code or recovery.
+
+## Exponentially small error at a fixed rate
+
+The case of log precision proportional to the block length has a different formula. Fix $0<p\le1/2$. Take any $1\le k\le n$ along a sequence with $n\to\infty$ and $k/n\to R$. Put $r=(1-R)/2$ and let $e_*(n,k,p)$ be the infimum of the entanglement infidelity over all quantum codes. For
+
+$$p\le r\le\frac{4p}{1+3p},$$
+
+the exact reliability exponent is
+
+$$\lim\frac{-\log e_*(n,k,p)}n=D(r\Vert p)
+=r\log\frac rp+(1-r)\log\frac{1-r}{1-p}.$$
+
+For $1/5\le p\le1/2$, this covers all $0\le R\le1-2p$. At rate zero we still require at least one logical qubit. There is no exact-exponent assertion here for $r>4p/(1+3p)$.
+
+The proof is in [ErasureError.lean](../../FTQCLean/Quantum/Channel/ErasureError.lean), [ErasureExponent.lean](../../FTQCLean/Quantum/Channel/ErasureExponent.lean) and [ErasureReliability.lean](../../FTQCLean/Quantum/Channel/ErasureReliability.lean). Write $s=(n-k)/(2n)$. The stabilizer error bound averages $\min(1,4^{J-ns})$. This is bounded by $\exp((J-ns)\lambda)$ with $\lambda$ the log odds shift from $p$ to $r$, exactly when the slope is in $[0,\log 4]$ for all real offsets. Changing measure to $r$ cancels this exponential. The resulting upper bound on error is $\exp(-n[D(r\Vert p)+(s-r)\lambda])$, with no extra power of $n$. Conversely, tilt to $\max(p,s+2/\sqrt n)$. A band of width $\sqrt n$ on each side of its mean lies beyond the cutoff. Half its mass under the new law, the quarter bound for every decoder, and the exact likelihood ratio give the matching limiting exponent. See `Capacity.Erasure.reliability_rate` and `Capacity.Erasure.reliability_full`.
