@@ -155,6 +155,30 @@ theorem slope_mem (k a : ℕ) : 0 ≤ slope k a z ∧ slope k a z ≤ z := by
           sum_faultWeight_superset (fun _ => z) {i}
 
 include hz hz' in
+/-- Reducing the rank threshold by u dominates giving the count u more
+trials, since at most u of the additional trials can succeed. -/
+theorem shift_le {a b u : ℕ} (h : b + u ≤ a) (d : ℕ) :
+    binomialExcess (d + u) a z ≤ binomialExcess d b z := by
+  let B := (univ : Finset (Fin (d + u)))
+  have hB : B.card = d + u := by simp [B]
+  obtain ⟨A, hA, ha⟩ := exists_subset_card_eq (show d ≤ B.card by omega)
+  have hu : (B \ A).card = u := by
+    have := card_sdiff_add_card_eq_card hA
+    omega
+  refine (show binomialExcess (d + u) a z = binomialExcess B.card a z by rw [hB]).le.trans ?_
+  refine le_trans ?_ (show binomialExcess A.card b z = binomialExcess d b z by rw [ha]).le
+  rw [eq_subset, eq_subset]
+  refine sum_le_sum fun V _ => mul_le_mul_of_nonneg_left (Nat.cast_le.2 ?_)
+    (faultWeight_nonneg (fun _ => hz) (fun _ => hz') V)
+  have hs : B ∩ V ⊆ (A ∩ V) ∪ (B \ A) := by
+    intro i hi
+    by_cases hi' : i ∈ A
+    · exact mem_union_left _ (mem_inter.2 ⟨hi', (mem_inter.1 hi).2⟩)
+    exact mem_union_right _ (mem_sdiff.2 ⟨(mem_inter.1 hi).1, hi'⟩)
+  have := (card_le_card hs).trans (card_union_le _ _)
+  omega
+
+include hz hz' in
 /-- **Discrete convexity.** The marginal value increases with the number of trials. -/
 theorem slope_mono (a : ℕ) : Monotone fun k => slope k a z := by
   apply monotone_nat_of_le_succ

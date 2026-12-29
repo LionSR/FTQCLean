@@ -23,7 +23,8 @@ private theorem weightSix_values :
       binomialExcess 4 2 z = 4 * z ^ 3 * (1 - z) + 2 * z ^ 4 := by
     norm_num [binomialExcess.eq_sum, sum_range_succ, Nat.choose]
     ring
-  simp only [rateCeiling, rateSlope, binomialExcess.slope, (h _).1, (h _).2]
+  simp only [rateCeiling, rateSlope, lineCeiling, lineSlope, binomialExcess.slope,
+    (h _).1, (h _).2]
   norm_num
 
 /-- Exact separation. The improved ceiling is below `0.4951`, while the

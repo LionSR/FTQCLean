@@ -22,82 +22,79 @@ open Finset Module Submodule binomialExcess
 
 namespace GroupLoss
 
-variable {ι β κ : Type*} [Fintype ι] [DecidableEq β] (b : ι → β)
-  (g : κ → Symp ι F2) [DecidableEq ι]
+namespace CheckViews
 
-/-- Dimension of the Pauli restrictions to a loss group. -/
+variable {β κ V : Type*} [DecidableEq β] [AddCommGroup V] [Module F2 V]
+  (P : CheckViews β κ V)
+
+/-- Dimension of the restrictions to a loss group. -/
 noncomputable def localRank (j : β) : ℕ :=
-  finrank F2 (span F2 (Set.range (project b {j} ∘ g)))
-
-/-- At most two independent Pauli bits per qubit in a group. -/
-theorem localRank_le (j : β) : localRank b g j ≤ 2 * (sites b {j}).card := by
-  rw [← Symp.finrank_supported]
-  refine Submodule.finrank_mono (span_le.2 ?_)
-  rintro _ ⟨i, rfl⟩
-  exact Symp.restrict_mem_supported _ _
+  finrank F2 (span F2 (Set.range (P.view {j})))
 
 variable [Fintype κ]
 
 /-- The checks that touch a given group. -/
-def incident (j : β) : Finset κ := univ.filter fun i => j ∈ blocks b (g i)
+def incident (j : β) : Finset κ := univ.filter fun i => j ∈ P.flags i
 
 /-- Each occurrence above the local rank supplies an extra surviving dimension. -/
-theorem classMass_singleton_ge [DecidableEq κ] {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
-    {w : ℕ} (hw : ∀ i, (blocks b (g i)).card ≤ w) (j : β) {a : ℕ}
-    (ha : localRank b g j ≤ a) :
-    p * binomialExcess (incident b g j).card a ((1 - p) ^ (w - 1)) ≤
-      classMass b g (fun _ => p) {j} := by
-  let u (i : κ) := ∏ _k ∈ blocks b (g i) \ {j}, (1 - p)
+theorem classMass_singleton_ge [FiniteDimensional F2 V] [DecidableEq κ] {p : ℝ}
+    (hp : 0 ≤ p) (hp' : p ≤ 1)
+    {w : ℕ} (hw : ∀ i, (P.flags i).card ≤ w) (j : β) {a : ℕ}
+    (ha : P.localRank j ≤ a) :
+    p * binomialExcess (P.incident j).card a ((1 - p) ^ (w - 1)) ≤
+      P.classMass (fun _ => p) {j} := by
+  let u (i : κ) := ∏ _k ∈ P.flags i \ {j}, (1 - p)
   have hu (i : κ) : u i ≤ 1 :=
     prod_le_one₀ (fun _ _ => sub_nonneg.2 hp') (fun _ _ => sub_le_self _ hp)
   have hu₀ (i : κ) : 0 ≤ u i := prod_nonneg fun _ _ => sub_nonneg.2 hp'
-  have hz (i : κ) (hi : i ∈ incident b g j) : (1 - p) ^ (w - 1) ≤ u i := by
+  have hz (i : κ) (hi : i ∈ P.incident j) : (1 - p) ^ (w - 1) ≤ u i := by
     unfold u
     rw [prod_const, sdiff_singleton_eq_erase, card_erase_of_mem (mem_filter.1 hi).2]
     exact pow_le_pow_of_le_one (sub_nonneg.2 hp') (sub_le_self _ hp)
       (Nat.sub_le_sub_right (hw i) _)
-  have hs (A : Finset κ) : ((A.card - a : ℕ) : ℝ) ≤ relations b g {j} A := by
-    have hle : span F2 ((project b {j} ∘ g) '' (A : Set κ)) ≤
-        span F2 (Set.range (project b {j} ∘ g)) :=
+  have hs (A : Finset κ) : ((A.card - a : ℕ) : ℝ) ≤ P.relations {j} A := by
+    have hle : span F2 ((P.view {j}) '' (A : Set κ)) ≤
+        span F2 (Set.range (P.view {j})) :=
       span_mono (Set.image_subset_range _ _)
     exact Nat.cast_le.2 (Nat.sub_le_sub_left ((Submodule.finrank_mono hle).trans ha) _)
   simp only [classMass, prod_singleton, singleton_subset_iff]
   refine mul_le_mul_of_nonneg_left ?_ hp
-  apply (le_of_rates (incident b g j) a (pow_nonneg (sub_nonneg.2 hp') _) hu hz).trans
+  apply (le_of_rates (P.incident j) a (pow_nonneg (sub_nonneg.2 hp') _) hu hz).trans
   exact sum_le_sum fun V _ => mul_le_mul_of_nonneg_left (hs _) (faultWeight_nonneg hu₀ hu V)
 
 variable [Fintype β]
 
 /-- **Degree profile bound.** The second term counts cancellations on a single lost
 group, beyond the expected number of directly surviving rows. -/
-theorem meanSurviving_ge_profile (S : StabCode ι) (hmem : ∀ i, g i ∈ S.hat)
-    (hli : LinearIndependent F2 g) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
-    {w : ℕ} (hw : ∀ i, (blocks b (g i)).card ≤ w)
-    {a : β → ℕ} (ha : ∀ j, localRank b g j ≤ a j) :
-    (∑ i, (1 - p) ^ (blocks b (g i)).card) +
-      p * (∑ j, binomialExcess (incident b g j).card (a j) ((1 - p) ^ (w - 1))) ≤
-        meanSurviving b S (fun _ => p) := by
+theorem mean_ge_profile [FiniteDimensional F2 V] {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
+    {w : ℕ} (hw : ∀ i, (P.flags i).card ≤ w)
+    {a : β → ℕ} (ha : ∀ j, P.localRank j ≤ a j) :
+    (∑ i, (1 - p) ^ (P.flags i).card) +
+      p * (∑ j, binomialExcess (P.incident j).card (a j) ((1 - p) ^ (w - 1))) ≤
+        P.meanNullity (fun _ => p) := by
   classical
   let D := (univ : Finset β).image fun j => ({j} : Finset β)
   have h0 : (∅ : Finset β) ∉ D := by simp [D]
-  have h := sum_le_sum_of_subset_of_nonneg (f := classMass b g (fun _ => p))
+  have h := sum_le_sum_of_subset_of_nonneg (f := P.classMass (fun _ => p))
     (subset_univ (insert ∅ D)) (fun E _ _ =>
-      classMass_nonneg b g (fun _ => hp) (fun _ => hp') E)
+      P.classMass_nonneg (fun _ => hp) (fun _ => hp') E)
   rw [sum_insert h0, classMass_empty, sum_image fun _ _ _ _ hxy => singleton_injective hxy] at h
   simp only [prod_const] at h
   rw [mul_sum]
-  apply le_trans _ (h.trans (sum_classMass_le b g S hmem hli (fun _ => hp) (fun _ => hp')))
-  exact add_le_add le_rfl (sum_le_sum fun j _ => classMass_singleton_ge b g hp hp' hw j (ha j))
+  apply le_trans _ (h.trans (P.sum_classMass_le (fun _ => hp) (fun _ => hp')))
+  exact add_le_add le_rfl (sum_le_sum fun j _ => P.classMass_singleton_ge hp hp' hw j (ha j))
 
-omit [DecidableEq ι] in
+omit [Module F2 V] in
 /-- Count incidences by rows or by groups. -/
 theorem sum_incident_card :
-    ∑ j, ((incident b g j).card : ℝ) = ∑ i, ((blocks b (g i)).card : ℝ) := by
-  have h (j : β) : ((incident b g j).card : ℝ) =
-      ∑ i, if j ∈ blocks b (g i) then (1 : ℝ) else 0 := (sum_boole _ _).symm
+    ∑ j, ((P.incident j).card : ℝ) = ∑ i, ((P.flags i).card : ℝ) := by
+  have h (j : β) : ((P.incident j).card : ℝ) =
+      ∑ i, if j ∈ P.flags i then (1 : ℝ) else 0 := (sum_boole _ _).symm
   simp_rw [h]
   rw [sum_comm]
   simp
+
+end CheckViews
 
 /-- Lower bound from a supporting line at any trial count `t`. Here `w` bounds the number
 of groups per check, `a` bounds local rank, `r` counts independent rows and `m` counts
@@ -126,30 +123,55 @@ theorem short_row_bonus {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {w d : ℕ} (hd
     rw [pow_succ, Nat.cast_succ] at ih
     linarith [mul_le_mul_of_nonneg_left h hp]
 
-/-- **Degree-free overlap bound.** Even short rows can be treated as having the maximal
-weight: their higher probability of surviving pays for their missing incidences. -/
-theorem meanSurviving_ge_checkFloor (S : StabCode ι) (hmem : ∀ i, g i ∈ S.hat)
-    (hli : LinearIndependent F2 g) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
-    {w : ℕ} (hw : ∀ i, (blocks b (g i)).card ≤ w)
-    {a : ℕ} (ha : ∀ j, localRank b g j ≤ a) (t : ℕ) :
-    checkFloor p w a t (Fintype.card κ) (Fintype.card β) ≤
-      meanSurviving b S (fun _ => p) := by
+/-- **Degree-free overlap bound.** Shorter rows can be counted as if they
+had maximal weight. Each unit of unused local rank contributes an extra trial
+to the supporting line. -/
+theorem CheckViews.mean_ge_checkFloor {β κ V : Type*} [DecidableEq β] [Fintype β] [Fintype κ]
+    [AddCommGroup V] [Module F2 V] [FiniteDimensional F2 V] (P : CheckViews β κ V)
+    {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {w a : ℕ} (hw : ∀ i, (P.flags i).card ≤ w)
+    (u : β → ℕ) (ha : ∀ j, P.localRank j + u j ≤ a) (t : ℕ) :
+    checkFloor p w a t (Fintype.card κ) (Fintype.card β) +
+      p * slope t a ((1 - p) ^ (w - 1)) * ∑ j, (u j : ℝ) ≤
+        P.meanNullity (fun _ => p) := by
   let z := (1 - p) ^ (w - 1)
   have hz : 0 ≤ z := pow_nonneg (sub_nonneg.2 hp') _
   have hz' : z ≤ 1 := pow_le_one₀ (sub_nonneg.2 hp') (sub_le_self _ hp)
   have h₁ := sum_le_sum (s := univ) fun i _ =>
     short_row_bonus hp hp' (hw i) (slope_mem hz hz' t a).2
   have h₂ := sum_le_sum (s := univ) fun j _ =>
-    tangent hz hz' t (incident b g j).card a
-  simp only [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum,
+    (tangent hz hz' t ((P.incident j).card + u j) a).trans (shift_le hz hz' (ha j) _)
+  simp only [Nat.cast_add, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum,
     sum_sub_distrib] at h₁ h₂
-  rw [sum_incident_card] at h₂
-  apply le_trans _ (meanSurviving_ge_profile b g S hmem hli hp hp' hw (a := fun _ => a) ha)
-  change _ ≤ _ + p * (∑ j, binomialExcess (incident b g j).card a z)
+  rw [P.sum_incident_card] at h₂
+  apply le_trans _ (P.mean_ge_profile hp hp' hw (a := P.localRank) (fun _ => le_rfl))
+  change _ ≤ _ + p * (∑ j, binomialExcess (P.incident j).card (P.localRank j) z)
   simp only [checkFloor, z] at h₁ h₂ ⊢
   linarith only [h₁, mul_le_mul_of_nonneg_left h₂ hp]
 
-omit [Fintype κ] in
+variable {ι β κ : Type*} [Fintype ι] [DecidableEq β] (b : ι → β)
+  (g : κ → Symp ι F2) [DecidableEq ι]
+
+/-- At most two independent Pauli bits per qubit in a group. -/
+theorem localRank_le (j : β) : (stabilizerViews b g).localRank j ≤ 2 * (sites b {j}).card := by
+  rw [← Symp.finrank_supported]
+  refine Submodule.finrank_mono (span_le.2 ?_)
+  rintro _ ⟨i, rfl⟩
+  exact Symp.restrict_mem_supported _ _
+
+variable [Fintype β]
+
+/-- The product of the independent-row estimate and the group loss rates
+gives a correction with no bound on checks per group. -/
+theorem meanSurviving_ge_checkFloor [Fintype κ] (S : StabCode ι) (hmem : ∀ i, g i ∈ S.hat)
+    (hli : LinearIndependent F2 g) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
+    {w : ℕ} (hw : ∀ i, (blocks b (g i)).card ≤ w)
+    {a : ℕ} (ha : ∀ j, (stabilizerViews b g).localRank j ≤ a) (t : ℕ) :
+    checkFloor p w a t (Fintype.card κ) (Fintype.card β) ≤
+      meanSurviving b S (fun _ => p) := by
+  have h := (stabilizerViews b g).mean_ge_checkFloor hp hp' hw (fun _ => 0) ha t
+  simp only [Nat.cast_zero, sum_const_zero, mul_zero, add_zero] at h
+  exact h.trans (meanNullity_le b g S hmem hli (fun _ => hp) (fun _ => hp'))
+
 /-- **Generator form.** A spanning list may contain redundant or repeated checks.
 Only a basis extracted from that list is counted. -/
 theorem meanSurviving_ge_of_generated (S : StabCode ι) {M : κ → Pauli ι}
@@ -166,7 +188,7 @@ theorem meanSurviving_ge_of_generated (S : StabCode ι) {M : κ → Pauli ι}
     (fun j => (localRank_le b v j).trans (ha j)) t
   rwa [Fintype.card_fin] at h
 
-omit [Fintype κ] [DecidableEq ι] in
+omit [DecidableEq ι] in
 /-- **Finite-length mean leakage bound** for an arbitrary generating list. -/
 theorem meanLogical_ge_of_generated (S : StabCode ι) {M : κ → Pauli ι}
     (hM : S.IsGeneratedBy M) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1 / 2)
