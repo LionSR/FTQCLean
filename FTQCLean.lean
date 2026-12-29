@@ -2925,6 +2925,7 @@ import FTQCLean.Stabilizer.LiftedExpanderLowerBound
 import FTQCLean.Stabilizer.LiftedExpanderRandom
 import FTQCLean.Stabilizer.MajoranaCSS
 import FTQCLean.Stabilizer.WindowCode
+import FTQCLean.Stabilizer.LinkedWindows
 import FTQCLean.Stabilizer.XYZProduct
 import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Stabilizer.BalancedKunneth

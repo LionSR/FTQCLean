@@ -100,7 +100,7 @@ theorem phase_ne {a : Face b M n} {v : Site b M n} (h : phase b M n a v ≠ 0) :
   · simp [phase, hi] at h
 
 omit [NeZero b] [NeZero M] in
-private theorem weight_le {V I : Type*} [Fintype V] [Fintype I] {f : V → F2}
+theorem weight_le {V I : Type*} [Fintype V] [Fintype I] {f : V → F2}
     (g : V → I) (h : ∀ u v, f u ≠ 0 → f v ≠ 0 → g u = g v → u = v) :
     hammingNorm f ≤ Fintype.card I := by
   unfold hammingNorm
@@ -265,7 +265,7 @@ theorem in_kernel {x : Site b M n → F2} (hx : x ∈ (code b M n).C_Z.dual) :
   rwa [code, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hx
 
 omit [NeZero M] in
-private theorem invariant (f : State b M → F2) (d : Fin M)
+theorem invariant (f : State b M → F2) (d : Fin M)
     (h : ∀ s, f s = f (step d s)) (s : State b M) :
     f (clear d s) = f s := by
   have ha (k : ℕ) : f (clear d s) = f (Function.update s d (k : ZMod b)) := by

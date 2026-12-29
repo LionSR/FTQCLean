@@ -260,10 +260,49 @@ do not determine a sharp leading constant, a threshold for a particular
 family under independent noise, or a runtime guarantee for the
 minimum-weight optimization.
 
+## Linking strips at the checks of an outer CSS code
+
+There is a different way to combine a strip with a code. Give each
+site of an arbitrary outer CSS code $C$ its own strip. For each outer
+bit check $x$, choose a layer $t_x$. At this layer repeat the outer
+check separately for **each** register value $s$. Keep all internal bit
+checks. Call a word $e$ with zero combined bit syndrome a phase
+stabilizer precisely when the list of wire parities is in $C_Z$.
+
+The code parameters are exact for every choice of layers, with no
+independence assumption on the rows. For an outer code on $N$ sites
+with $k$ logical qubits, the result has
+
+$$
+    N'=n b^M N,\qquad k'=k,\qquad
+    d'_X=b^M d_X,\qquad d'_Z=n d_Z.
+$$
+
+The combined bit checks have row weight at most $\max(2b,r)$ and
+column weight at most $2+c$ for outer row and column weights $r,c$.
+See [`LinkedWindows.lean`](../../FTQCLean/Stabilizer/LinkedWindows.lean),
+`numLogical`, `basis`, `xDistance`, `zDistance` and `checks_rows`. This
+description alone does not bound the phase-check weights.
+
+* Inside the bit kernel, parity in a wire is the same at each layer.
+  Summing the checks at $t_x$ over $s$ proves that the list of parities
+  has zero outer syndrome. Conversely one may use any fixed state for
+  a longitudinal path in each active wire. More generally one can take
+  any collection of paths synchronized at each check, meaning they have
+  a common state at $t_x$ on wires incident to $x$ (`path_kernel`).
+  Reading and lifting are inverses modulo stabilizers (`reduce`).
+* Each occupied outer phase bit requires a phase error in every layer.
+  For bit distance, sum an operator along the constant path of state
+  $s$ in each wire. A nontrivial bit operator gives a nontrivial outer
+  bit operator for **every** $s$. These paths are disjoint. The two
+  lower bounds are attained by the longitudinal paths and transverse
+  sections applied to minimum outer logical representatives.
+
 ## Verification
 
 ```sh
 lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
+lake build FTQCLean.Stabilizer.LinkedWindows
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority
