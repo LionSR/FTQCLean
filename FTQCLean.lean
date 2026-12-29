@@ -1124,6 +1124,9 @@ import FTQCLean.ForMathlib.Combinatorics.ProductOverlap
 import FTQCLean.ForMathlib.Combinatorics.RenewalOrder
 import FTQCLean.ForMathlib.Combinatorics.RenewalBounds
 import FTQCLean.ForMathlib.Combinatorics.RenewalPair
+import FTQCLean.ForMathlib.Combinatorics.RenewalReserve
+import FTQCLean.ForMathlib.Combinatorics.RenewalExchange
+import FTQCLean.ForMathlib.Combinatorics.RenewalCompensation
 import FTQCLean.ForMathlib.Combinatorics.RenewalWords
 import FTQCLean.ForMathlib.Combinatorics.RenewalClusters
 import FTQCLean.ForMathlib.Combinatorics.RenewalTail
