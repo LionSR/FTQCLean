@@ -250,27 +250,15 @@ theorem ball_sparse_le (h : RateRegime E n k) :
   calc 8 * (8 * E) ^ 2 * (2 * linB E n) = 1024 * E ^ 2 * linB E n := by ring
     _ ≤ n := mul_linB_le E n
 
-/-- The entropy of light words is below the exponent of `card_mem_dualTensor_trunc_le`. -/
-theorem ball_weight_le (h : RateRegime E n k) :
-    hammingBallCard 2 (n * n) (linB E n * (linB E n + 1)) * 2 * 32 ≤
+/-- The exponent needed for the union bound on high-rank words. -/
+theorem weight_count_le (h : RateRegime E n k) {w : ℕ}
+    (hV : hammingBallCard 2 (n * n) w ≤ 2 ^ (n * n / (64 * E ^ 2) + 1)) :
+    hammingBallCard 2 (n * n) w * 2 * 32 ≤
       2 ^ (n / (2 * E) * ((linT E n + 2) / 2)) := by
   have hE := h.pos
   have hn := h.large
-  set b := linB E n
   set R := n / (2 * E)
   set j := (linT E n + 2) / 2
-  have hb : 1024 * E ^ 2 * b ≤ n := mul_linB_le E n
-  have hM : 1 ≤ 64 * E ^ 2 := by have : 0 < E ^ 2 := by positivity
-                                 omega
-  have hV := hammingBallCard_two_le_two_pow_div (n := n * n) (d := b * (b + 1)) hM (by
-    have h1 : b * (b + 1) ≤ 2 * (b * b) := by
-      rcases Nat.eq_zero_or_pos b with h0 | h0
-      · simp [h0]
-      · nlinarith
-    calc 8 * (64 * E ^ 2) ^ 2 * (b * (b + 1)) ≤ 8 * (64 * E ^ 2) ^ 2 * (2 * (b * b)) :=
-          Nat.mul_le_mul_left _ h1
-      _ = (256 * E ^ 2 * b) * (256 * E ^ 2 * b) := by ring
-      _ ≤ n * n := Nat.mul_le_mul (by nlinarith) (by nlinarith))
   set u := n * n / (64 * E ^ 2)
   have hu : 64 * E ^ 2 * u ≤ n * n := Nat.mul_div_le _ _
   have hR : n < 2 * E * (R + 1) := Nat.lt_mul_div_succ n (by omega)
@@ -295,6 +283,26 @@ theorem ball_weight_le (h : RateRegime E n k) :
     _ = 2 ^ (u + 7) := by rw [pow_add, pow_add]; norm_num; ring
     _ ≤ _ := Nat.pow_le_pow_right two_pos (by nlinarith)
 
+/-- The entropy of light words is below the exponent of `card_mem_dualTensor_trunc_le`. -/
+theorem ball_weight_le (h : RateRegime E n k) :
+    hammingBallCard 2 (n * n) (linB E n * (linB E n + 1)) * 2 * 32 ≤
+      2 ^ (n / (2 * E) * ((linT E n + 2) / 2)) := by
+  have hE := h.pos
+  set b := linB E n
+  have hb : 1024 * E ^ 2 * b ≤ n := mul_linB_le E n
+  have hM : 1 ≤ 64 * E ^ 2 := by have : 0 < E ^ 2 := by positivity
+                                 omega
+  have hV := hammingBallCard_two_le_two_pow_div (n := n * n) (d := b * (b + 1)) hM (by
+    have h1 : b * (b + 1) ≤ 2 * (b * b) := by
+      rcases Nat.eq_zero_or_pos b with h0 | h0
+      · simp [h0]
+      · nlinarith
+    calc 8 * (64 * E ^ 2) ^ 2 * (b * (b + 1)) ≤ 8 * (64 * E ^ 2) ^ 2 * (2 * (b * b)) :=
+          Nat.mul_le_mul_left _ h1
+      _ = (256 * E ^ 2 * b) * (256 * E ^ 2 * b) := by ring
+      _ ≤ n * n := Nat.mul_le_mul (by nlinarith) (by nlinarith))
+  exact h.weight_count_le hV
+
 end RateRegime
 
 /-! ### Counting -/
@@ -309,37 +317,55 @@ variable {A B : Type u} [Fintype A] [Fintype B] {E n k k₁ k₂ : ℕ}
 def HasFullRank (G : Matrix (Fin k) A F2) : Prop := finrank F2 (ofGenerator G) = k
 
 open scoped Classical in
-/-- Few random kernels fail sparse genericity, at any rate. -/
-theorem card_not_sparseGeneric_ofCheck_rate_le [DecidableEq A] (h : RateRegime E n k)
+theorem card_not_sparseGeneric_ofCheck_rate_le_of_ball [DecidableEq A] {b : ℕ}
+    (hball : hammingBallCard 2 n (2 * b) ≤ 2 ^ (n / (8 * E) + 1))
+    (h : RateRegime E n k)
     (hA : Fintype.card A = n) :
-    #{G : Matrix (Fin k) A F2 | ¬ IsSparseGeneric (ofCheck G) (2 * linB E n) (linT E n)} * 32 ≤
+    #{G : Matrix (Fin k) A F2 | ¬ IsSparseGeneric (ofCheck G) (2 * b) (linT E n)} * 32 ≤
       2 ^ (n * k) := by
   obtain ⟨M, hM, hMe⟩ : ∃ M, M ≤ _ ∧ #{G : Matrix (Fin k) A F2 |
-      ¬ IsSparseGeneric (ofCheck G) (2 * linB E n) (linT E n)} = M :=
+      ¬ IsSparseGeneric (ofCheck G) (2 * b) (linT E n)} = M :=
     ⟨_, card_not_sparseGeneric_ofCheck_le (K := F2) (ι := A) (κ := Fin k) _ _, by congr!⟩
   rw [hMe]
   refine (Nat.mul_le_mul_right _ hM).trans ?_
   simp only [ZMod.card, Fintype.card_fin, hA]
-  exact sum_mul_le_of_term _ _ _ fun d hd => term_check_le h.ball_sparse_le h.ball_exp_le
+  exact sum_mul_le_of_term _ _ _ fun d hd => term_check_le hball h.ball_exp_le
     (by have := h.four_mul_linT_le; omega) h.le_n hd
 
 open scoped Classical in
-/-- Few random row spaces fail sparse genericity, at any rate. -/
-theorem card_not_sparseGeneric_ofGenerator_rate_le [DecidableEq A] (h : RateRegime E n k)
+/-- Few random kernels fail sparse genericity, at any rate. -/
+theorem card_not_sparseGeneric_ofCheck_rate_le [DecidableEq A] (h : RateRegime E n k)
     (hA : Fintype.card A = n) :
-    #{G : Matrix (Fin k) A F2 | ¬ IsSparseGeneric (ofGenerator G) (2 * linB E n) (linT E n)} *
+    #{G : Matrix (Fin k) A F2 | ¬ IsSparseGeneric (ofCheck G) (2 * linB E n) (linT E n)} * 32 ≤
+      2 ^ (n * k) :=
+  card_not_sparseGeneric_ofCheck_rate_le_of_ball h.ball_sparse_le h hA
+
+open scoped Classical in
+theorem card_not_sparseGeneric_ofGenerator_rate_le_of_ball [DecidableEq A] {b : ℕ}
+    (hball : hammingBallCard 2 n (2 * b) ≤ 2 ^ (n / (8 * E) + 1))
+    (h : RateRegime E n k)
+    (hA : Fintype.card A = n) :
+    #{G : Matrix (Fin k) A F2 | ¬ IsSparseGeneric (ofGenerator G) (2 * b) (linT E n)} *
       32 ≤ 2 ^ (n * k) := by
   obtain ⟨M, hM, hMe⟩ : ∃ M, M ≤ _ ∧ #{G : Matrix (Fin k) A F2 |
-      ¬ IsSparseGeneric (ofGenerator G) (2 * linB E n) (linT E n)} = M :=
+      ¬ IsSparseGeneric (ofGenerator G) (2 * b) (linT E n)} = M :=
     ⟨_, card_not_sparseGeneric_ofGenerator_le (K := F2) (ι := A) (κ := Fin k) _ _, by congr!⟩
   rw [hMe]
   refine (Nat.mul_le_mul_right _ hM).trans ?_
   simp only [ZMod.card, Fintype.card_fin, hA]
   have hc := h.compl
   have hk := h.le_n
-  exact sum_mul_le_of_term _ _ _ fun d hd => term_gen_le (r := n - k) hc.ball_sparse_le
+  exact sum_mul_le_of_term _ _ _ fun d hd => term_gen_le (r := n - k) hball
     hc.ball_exp_le (by have := hc.four_mul_linT_le; omega)
     (by have := h.four_mul_linT_le; omega) (by omega) hd
+
+open scoped Classical in
+/-- Few random row spaces fail sparse genericity, at any rate. -/
+theorem card_not_sparseGeneric_ofGenerator_rate_le [DecidableEq A] (h : RateRegime E n k)
+    (hA : Fintype.card A = n) :
+    #{G : Matrix (Fin k) A F2 | ¬ IsSparseGeneric (ofGenerator G) (2 * linB E n) (linT E n)} *
+      32 ≤ 2 ^ (n * k) :=
+  card_not_sparseGeneric_ofGenerator_rate_le_of_ball h.ball_sparse_le h hA
 
 open scoped Classical in
 /-- Few random matrices have dependent rows, at any rate. -/
@@ -365,12 +391,14 @@ theorem card_rank_ne_rate_le [DecidableEq A] (h : RateRegime E n k) (hA : Fintyp
     _ ≤ _ := Nat.mul_le_mul_right _ (Nat.sub_le _ _)
 
 open scoped Classical in
-/-- Few random pairs have a light high-rank word in `ofGenerator G ⊞ ofCheck H`, at any rate. -/
-theorem card_highRank_rate_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime E n k₁)
+theorem card_highRank_rate_le_of_ball [DecidableEq A] [DecidableEq B] {b : ℕ}
+    (hV : hammingBallCard 2 (n * n) (b * (b + 1)) * 2 * 32 ≤
+      2 ^ (n / (2 * E) * ((linT E n + 2) / 2)))
+    (h₁ : RateRegime E n k₁)
     (h₂ : RateRegime E n k₂) (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
     #{p : Matrix (Fin k₁) A F2 × Matrix (Fin k₂) B F2 |
         ∃ x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
-          hammingNorm x ≤ linB E n * (linB E n + 1) ∧ linT E n < finrank F2 (colSpace x)} * 32 ≤
+          hammingNorm x ≤ b * (b + 1) ∧ linT E n < finrank F2 (colSpace x)} * 32 ≤
       2 ^ (n * k₁ + n * k₂) := by
   have hc := h₁.compl
   have hk := h₁.le_n
@@ -381,7 +409,7 @@ theorem card_highRank_rate_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime
   have r2 := h₂.two_mul_div_le
   set P := 2 ^ (n / (2 * E) * ((linT E n + 2) / 2))
   have h := card_exists_highRank_le (K := F2) (ι₁ := A) (ι₂ := B) (κ₁ := Fin k₁) (κ₂ := Fin k₂)
-    (linB E n * (linB E n + 1)) (linT E n) P (2 * 2 ^ (n * k₁ + n * k₂)) fun x hx => by
+    (b * (b + 1)) (linT E n) P (2 * 2 ^ (n * k₁ + n * k₂)) fun x hx => by
       have := card_mem_dualTensor_trunc_le (K := F2) (κ₁ := Fin k₁) (κ₂ := Fin k₂)
         (R := n / (2 * E)) x hA hB (Fintype.card_fin k₁) (Fintype.card_fin k₂) (by omega)
         (by omega) (by omega) (by omega) hx
@@ -390,17 +418,26 @@ theorem card_highRank_rate_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime
   obtain ⟨M, hM, hMe⟩ : ∃ M, M * P ≤ _ ∧
       #{p : Matrix (Fin k₁) A F2 × Matrix (Fin k₂) B F2 |
         ∃ x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
-          hammingNorm x ≤ linB E n * (linB E n + 1) ∧ linT E n < finrank F2 (colSpace x)} = M :=
+          hammingNorm x ≤ b * (b + 1) ∧ linT E n < finrank F2 (colSpace x)} = M :=
     ⟨_, h, by congr!⟩
   rw [hMe]
-  have hV := h₁.ball_weight_le
   refine Nat.le_of_mul_le_mul_right (c := P) ?_ (by positivity)
   calc M * 32 * P = M * P * 32 := by ring
-    _ ≤ hammingBallCard 2 (n * n) (linB E n * (linB E n + 1)) *
+    _ ≤ hammingBallCard 2 (n * n) (b * (b + 1)) *
           (2 * 2 ^ (n * k₁ + n * k₂)) * 32 := Nat.mul_le_mul_right _ hM
     _ = 2 ^ (n * k₁ + n * k₂) *
-          (hammingBallCard 2 (n * n) (linB E n * (linB E n + 1)) * 2 * 32) := by ring
+          (hammingBallCard 2 (n * n) (b * (b + 1)) * 2 * 32) := by ring
     _ ≤ _ := Nat.mul_le_mul_left _ hV
+
+open scoped Classical in
+/-- Few random pairs have a light high-rank word in `ofGenerator G ⊞ ofCheck H`, at any rate. -/
+theorem card_highRank_rate_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime E n k₁)
+    (h₂ : RateRegime E n k₂) (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
+    #{p : Matrix (Fin k₁) A F2 × Matrix (Fin k₂) B F2 |
+        ∃ x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
+          hammingNorm x ≤ linB E n * (linB E n + 1) ∧ linT E n < finrank F2 (colSpace x)} * 32 ≤
+      2 ^ (n * k₁ + n * k₂) :=
+  card_highRank_rate_le_of_ball h₁.ball_weight_le h₁ h₂ hA hB
 
 /-- A rare event for the first factor is rare for the pair. -/
 theorem card_filter_fst_mul_le {α β : Type*} [Fintype α] [Fintype β] (P : α → Prop)
@@ -419,33 +456,35 @@ theorem card_filter_snd_mul_le {α β : Type*} [Fintype α] [Fintype β] (P : β
   exact Nat.mul_le_mul_left _ h
 
 /-- **Linearly robust random pairs**: the matrices have full rank, the four codes are
-sparse-generic, and no light word of either dual tensor code has high rank, with all parameters
-proportional to `n`. -/
-structure LinearRobustPair (E n : ℕ) (G : Matrix (Fin k₁) A F2) (H : Matrix (Fin k₂) B F2) :
-    Prop where
+sparse-generic, and no light word of either dual tensor code has high rank, at a specified
+sparsity scale `b`. By default this is `linB E n`. -/
+structure LinearRobustPair (E n : ℕ) (G : Matrix (Fin k₁) A F2) (H : Matrix (Fin k₂) B F2)
+    (b : ℕ := linB E n) : Prop where
   rankG : HasFullRank G
   rankH : HasFullRank H
-  genG : IsSparseGeneric (ofGenerator G) (2 * linB E n) (linT E n)
-  chkH : IsSparseGeneric (ofCheck H) (2 * linB E n) (linT E n)
-  chkG : IsSparseGeneric (ofCheck G) (2 * linB E n) (linT E n)
-  genH : IsSparseGeneric (ofGenerator H) (2 * linB E n) (linT E n)
+  genG : IsSparseGeneric (ofGenerator G) (2 * b) (linT E n)
+  chkH : IsSparseGeneric (ofCheck H) (2 * b) (linT E n)
+  chkG : IsSparseGeneric (ofCheck G) (2 * b) (linT E n)
+  genH : IsSparseGeneric (ofGenerator H) (2 * b) (linT E n)
   rank : ∀ x ∈ dualTensor (ofGenerator G) (ofCheck H),
-    hammingNorm x ≤ linB E n * (linB E n + 1) → finrank F2 (colSpace x) ≤ linT E n
+    hammingNorm x ≤ b * (b + 1) → finrank F2 (colSpace x) ≤ linT E n
   rank' : ∀ y ∈ dualTensor (ofGenerator H) (ofCheck G),
-    hammingNorm y ≤ linB E n * (linB E n + 1) → finrank F2 (colSpace y) ≤ linT E n
+    hammingNorm y ≤ b * (b + 1) → finrank F2 (colSpace y) ≤ linT E n
 
 open scoped Classical in
-/-- **Most random pairs are linearly robust**: at most a quarter of the pairs of matrices fail
-`LinearRobustPair`. -/
-theorem card_not_linearRobustPair_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime E n k₁)
+theorem card_not_linearRobustPair_le_of_ball [DecidableEq A] [DecidableEq B] {b : ℕ}
+    (hball : hammingBallCard 2 n (2 * b) ≤ 2 ^ (n / (8 * E) + 1))
+    (hV : hammingBallCard 2 (n * n) (b * (b + 1)) * 2 * 32 ≤
+      2 ^ (n / (2 * E) * ((linT E n + 2) / 2)))
+    (h₁ : RateRegime E n k₁)
     (h₂ : RateRegime E n k₂) (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
-    #{p : Matrix (Fin k₁) A F2 × Matrix (Fin k₂) B F2 | ¬ LinearRobustPair E n p.1 p.2} * 4 ≤
+    #{p : Matrix (Fin k₁) A F2 × Matrix (Fin k₂) B F2 | ¬ LinearRobustPair E n p.1 p.2 b} * 4 ≤
       Fintype.card (Matrix (Fin k₁) A F2) * Fintype.card (Matrix (Fin k₂) B F2) := by
   set MA := Matrix (Fin k₁) A F2
   set MB := Matrix (Fin k₂) B F2
-  set a := 2 * linB E n
+  set a := 2 * b
   set t := linT E n
-  set w := linB E n * (linB E n + 1)
+  set w := b * (b + 1)
   have hMA : Fintype.card MA = 2 ^ (n * k₁) := by
     rw [card_matrix, ZMod.card, hA, Fintype.card_fin]
   have hMB : Fintype.card MB = 2 ^ (n * k₂) := by
@@ -469,15 +508,19 @@ theorem card_not_linearRobustPair_le [DecidableEq A] [DecidableEq B] (h₁ : Rat
   have b2 : #E2 * 32 ≤ N :=
     (card_filter_snd_mul_le _ (card_rank_ne_rate_le h₂ hB)).trans hB1
   have b3 : #E3 * 32 ≤ N :=
-    (card_filter_fst_mul_le _ (card_not_sparseGeneric_ofGenerator_rate_le h₁ hA)).trans hA1
+    (card_filter_fst_mul_le _
+      (card_not_sparseGeneric_ofGenerator_rate_le_of_ball hball h₁ hA)).trans hA1
   have b4 : #E4 * 32 ≤ N :=
-    (card_filter_snd_mul_le _ (card_not_sparseGeneric_ofCheck_rate_le h₂ hB)).trans hB1
+    (card_filter_snd_mul_le _
+      (card_not_sparseGeneric_ofCheck_rate_le_of_ball hball h₂ hB)).trans hB1
   have b5 : #E5 * 32 ≤ N :=
-    (card_filter_fst_mul_le _ (card_not_sparseGeneric_ofCheck_rate_le h₁ hA)).trans hA1
+    (card_filter_fst_mul_le _
+      (card_not_sparseGeneric_ofCheck_rate_le_of_ball hball h₁ hA)).trans hA1
   have b6 : #E6 * 32 ≤ N :=
-    (card_filter_snd_mul_le _ (card_not_sparseGeneric_ofGenerator_rate_le h₂ hB)).trans hB1
+    (card_filter_snd_mul_le _
+      (card_not_sparseGeneric_ofGenerator_rate_le_of_ball hball h₂ hB)).trans hB1
   have b7 : #E7 * 32 ≤ N :=
-    (card_highRank_rate_le h₁ h₂ hA hB).trans hN.le
+    (card_highRank_rate_le_of_ball hV h₁ h₂ hA hB).trans hN.le
   have b8 : #E8 * 32 ≤ N := by
     have he : #E8 = #{p : MB × MA | ∃ y ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
           hammingNorm y ≤ w ∧ t < finrank F2 (colSpace y)} :=
@@ -485,8 +528,8 @@ theorem card_not_linearRobustPair_le [DecidableEq A] [DecidableEq B] (h₁ : Rat
         simp only [E8, mem_filter, mem_univ, true_and, Equiv.prodComm_apply, Prod.fst_swap,
           Prod.snd_swap]
     rw [he]
-    exact (card_highRank_rate_le h₂ h₁ hB hA).trans (by rw [add_comm]; exact hN.le)
-  have hsub : ({p : MA × MB | ¬ LinearRobustPair E n p.1 p.2} : Finset _) ⊆
+    exact (card_highRank_rate_le_of_ball hV h₂ h₁ hB hA).trans (by rw [add_comm]; exact hN.le)
+  have hsub : ({p : MA × MB | ¬ LinearRobustPair E n p.1 p.2 b} : Finset _) ⊆
       (E1 ∪ E2 ∪ (E3 ∪ E4)) ∪ (E5 ∪ E6 ∪ (E7 ∪ E8)) := by
     intro p hp
     simp only [E1, E2, E3, E4, E5, E6, E7, E8, mem_union, mem_filter, mem_univ,
@@ -502,6 +545,15 @@ theorem card_not_linearRobustPair_le [DecidableEq A] [DecidableEq B] (h₁ : Rat
   clear_value E1 E2 E3 E4 E5 E6 E7 E8 N
   refine (Nat.mul_le_mul_right 4 (le_of_eq_of_le (by congr!) htot)).trans ?_
   omega
+
+open scoped Classical in
+/-- **Most random pairs are linearly robust**: at most a quarter of the pairs of matrices fail
+`LinearRobustPair`. -/
+theorem card_not_linearRobustPair_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime E n k₁)
+    (h₂ : RateRegime E n k₂) (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
+    #{p : Matrix (Fin k₁) A F2 × Matrix (Fin k₂) B F2 | ¬ LinearRobustPair E n p.1 p.2} * 4 ≤
+      Fintype.card (Matrix (Fin k₁) A F2) * Fintype.card (Matrix (Fin k₂) B F2) :=
+  card_not_linearRobustPair_le_of_ball h₁.ball_sparse_le h₁.ball_weight_le h₁ h₂ hA hB
 
 /-! ### Linear robustness -/
 

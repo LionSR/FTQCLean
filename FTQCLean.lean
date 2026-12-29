@@ -4116,6 +4116,9 @@ import FTQCLean.Stabilizer.LDPC.GrowingRate
 import FTQCLean.Stabilizer.LDPC.CSSRate
 import FTQCLean.Stabilizer.LDPC.Corollaries
 import FTQCLean.Classical.RandomLinearRobust
+import FTQCLean.Classical.SparseBallScale
+import FTQCLean.Classical.LogLinearRobust
+import FTQCLean.Classical.RobustRate
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster
 import FTQCLean.Stabilizer.Trellis
