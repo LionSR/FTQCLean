@@ -123,7 +123,7 @@ R1 & $\Prob(S\subseteq F)\le c\prod\varepsilon_\ell^2$, best $c$ & proved, $c=1$
 R2 & thresholds in the library towers & proved (incl.\ raw lab-frame cont.-time Ham.); Lean \\
 R3 & noisy twirl gates & Pauli-indep.: proved; Pauli-dep.: refuted; Lean \\
 R4 & biased noise, phase code & proved (abstract \& biased cont.-time Ham.); Lean \\
-R5 & power law: $z>D/2$ instead of $z>D$ & refuted (Ex.~\ref{ex:shared}, Thm.~\ref{thm:star} in Lean); squared AKP: proved \\
+R5 & power law: $z>D/2$ instead of $z>D$ & refuted (Ex.~\ref{ex:shared}, Thm.~\ref{thm:star}); squared AKP: proved; Lean \\
 R6 & Gaussian baths & conditional corollary; sharper forms open \\
 \bottomrule
 \end{tabular}
@@ -212,9 +212,12 @@ exact lab-frame separation $U_{\mathrm{lab},j}=(G_j\otimes\one)E_j$
 (\lean{labEvol\_eq\_ideal\_mul\_error}, \lean{labTwirledRunOp\_eq\_twirledRunOp}) and that the
 single-step limit operators \lean{NonMarkovianLimit.limitW} satisfy Definition~\ref{def:local}
 (\lean{isLocalExpansion\_hamExpansion}, \lean{isLocallyBounded\_hamExpansion},
-\lean{conjTranspose\_mul\_sum\_hamExpansion}, \lean{actsTriviallyAt\_interTerm\_of\_decomp}). For
-the power-law expansion (\lean{PowerLawThreshold.coverWeight}) and continuous-time Gaussian baths
-(Section~\ref{sec:gauss}), locality remains a hypothesis (Section~\ref{sec:notproved}). The
+\lean{conjTranspose\_mul\_sum\_hamExpansion}, \lean{actsTriviallyAt\_interTerm\_of\_decomp}).
+\lean{TwirledHamiltonianPowerLaw.lean} proves the same for multi-location ($m$-body) and
+power-law (AKP) continuous-time Hamiltonians via \lean{NonMarkovianLimit.collectiveW}
+(\lean{isLocalExpansion\_collectiveExpansion}, \lean{isLocallyBounded\_collectiveExpansion}).
+For continuous-time Gaussian baths (Section~\ref{sec:gauss}), locality remains a hypothesis
+(Section~\ref{sec:notproved}). The
 simplest instance is a single location with
 $E=\one\otimes A_0+\sum_{v\ne0}\sigma_v\otimes A_v$ and $W_\emptyset=\one\otimes A_0$,
 $W_{\{\kappa\}}=E-W_\emptyset$; then $\varepsilon$ is exactly AGP's noise strength
@@ -603,11 +606,17 @@ single insertion of $H_{ij}$ makes two locations faulty, so their per-location a
 $\varepsilon=\sqrt{C\sum_j\|H_{ij}\|t_0}$ (Ng--Preskill~\cite[eq.~(13)]{np};
 \lean{PowerLawThreshold.akp\_isLocallyBounded}, rate $\sqrt{\mathtt{akpRate}}$).
 
-\paragraph{What twirling gives.} If the AKP expansion is local in the sense of
-Definition~\ref{def:local} at the twirled steps, Theorem~\ref{thm:main} gives local stochastic
-noise with the rate $\varepsilon^2=C\sum_j\|H_{ij}\|t_0$, a probability linear in the row
-sum. The threshold condition becomes $C\sum_j\|H_{ij}\|t_0<p_{\mathrm{th}}$ instead of
-$<\varepsilon_{\mathrm{th}}^2$; with AKP's numbers ($\varepsilon_0\approx10^{-5}$,
+\paragraph{What twirling gives.} For continuous-time pair-coupled and power-law Hamiltonians
+with $\alpha>D$, \lean{TwirledHamiltonianPowerLaw.lean} proves locality, local boundedness, and
+unitarity directly from \lean{NonMarkovianLimit.isLocallyBounded\_collective\_limitW} and
+\lean{PowerLawThreshold.sum\_str\_le}, yielding local stochastic noise with the \emph{linear}
+rate $R=2N\lambda_0\bigl(1+c\sum_r r^{D-1-\alpha}\bigr)$
+(\lean{isLocalStochastic\_faultLaw\_of\_pairHamiltonian},
+\lean{isLocalStochastic\_faultLaw\_of\_powerLawHamiltonian}), and end-to-end Steane
+($R\le 1/327645$) and AGP ($R\le 1/38923$) tower thresholds directly on the raw lab-frame
+twirled evolution (\lean{steane\_twirledRun\_statDist\_le\_of\_powerLawHamiltonian},
+\lean{agp\_twirledRun\_statDist\_le\_of\_powerLawHamiltonian}). The threshold condition becomes
+linear in the row sum instead of quadratic; with AKP's numbers ($\varepsilon_0\approx10^{-5}$,
 $\eta_0\approx10^{-10}$) this is a gain of about $10^5$ in the tolerated coupling. The decay
 condition is still $z>D$.
 
@@ -771,14 +780,12 @@ Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
   Hamiltonian run (\lean{labTwirledRunOp}); what remains as a hypothesis (\lean{hborn}) is the
   compilation bridge identifying each Pauli-path system evolution $P_\sigma$ with the tower's
   abstract circuit semantics \lean{bornLaw (fault $\sigma$)}.
-\item \textbf{Locality of power-law and Gaussian expansions.} For local continuous-time
-  Hermitian matrix Hamiltonians (both interaction-picture and lab-frame $H_S+H_B+H_{SB}$),
-  Definition~\ref{def:local} and the separation of $G_j$ from $E_j$ are now proved in
-  \lean{TwirledHamiltonianLocal.lean} (\lean{isLocalExpansion\_hamExpansion},
-  \lean{labEvol\_eq\_ideal\_mul\_error}, \lean{actsTriviallyAt\_interTerm\_of\_decomp}), as is the
-  R4 biased continuous-time Hamiltonian expansion with $a_Z=M(\eta_Z+\eta_\perp)$ and
-  $a_X=M\eta_\perp$. Locality of the power-law expansion (\lean{PowerLawThreshold.coverWeight})
-  and of the continuous-time Ng--Preskill Gaussian expansion remains unformalized.
+\item \textbf{Locality of Gaussian bath expansions.} For local, biased, $m$-body collective, and
+  power-law ($\alpha>D$) continuous-time Hermitian matrix Hamiltonians (both interaction-picture
+  and lab-frame $H_S+H_B+H_{SB}$), Definition~\ref{def:local} and the separation of $G_j$ from
+  $E_j$ are proved in \lean{TwirledHamiltonianLocal.lean} and
+  \lean{TwirledHamiltonianPowerLaw.lean}. Locality of the continuous-time Ng--Preskill Gaussian
+  expansion remains unformalized.
 \item \textbf{R5}: the geometric power-law remark (for $D/2<z<D$) is a sketch; whether
   $D/2<z\le D$ allows fault tolerance by another route is open. (Both Example~\ref{ex:shared} and
   Theorem~\ref{thm:star} are now formalized in \lean{TwirledHamiltonianMixture.lean}.)
@@ -836,6 +843,15 @@ All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom 
   \lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian\_one},
   \lean{phaseCode\_sum\_isBad\_lt\_of\_biasedHamiltonian},
   \lean{phaseCode\_sum\_isBad\_le\_of\_biasedLabHamiltonian}).
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianPowerLaw.lean}: collective ($m$-body) and
+  power-law (AKP, $\alpha>D$) continuous-time Hamiltonian locality, local boundedness, linear
+  squared-AKP local-stochastic rates, and raw lab-frame Steane/AGP tower thresholds
+  (\lean{isLocalExpansion\_collectiveExpansion}, \lean{isLocallyBounded\_collectiveExpansion},
+  \lean{isLocalStochastic\_faultLaw\_of\_collectiveHamiltonian},
+  \lean{isLocalStochastic\_faultLaw\_of\_pairHamiltonian}, \lean{sum\_pair\_strength\_le},
+  \lean{isLocalStochastic\_faultLaw\_of\_powerLawHamiltonian},
+  \lean{steane\_twirledRun\_statDist\_le\_of\_powerLawHamiltonian},
+  \lean{agp\_twirledRun\_statDist\_le\_of\_powerLawHamiltonian}).
 \end{itemize}
 
 \begin{thebibliography}{99}
