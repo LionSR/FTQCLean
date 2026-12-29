@@ -25,17 +25,24 @@ namespace StabCode
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     {S : StabCode ι} {G : κ → Pauli ι}
 
+/-- The spectral projections of two commuting Pauli checks commute for
+every pair of outcomes. -/
+theorem _root_.Pauli.commute_measProj {P Q : Pauli ι} (h : Commute P Q) (a b : F2) :
+    Commute (measProj P a) (measProj Q b) := by
+  have hc : Commute (signed a P) (signed b Q) :=
+    (GenPauli.commute_congr (toSymp_signed a P) (toSymp_signed b Q)).2 h
+  have hm : Commute (1 + toMatrix (signed a P)) (1 + toMatrix (signed b Q)) :=
+    (Commute.one_left _).add_left ((Commute.one_right _).add_right
+      (GenPauli.toMatrix_commute phaseChar hc))
+  change measProj P a * measProj Q b = measProj Q b * measProj P a
+  simp only [measProj, Matrix.mul_smul, Matrix.smul_mul, hm.eq]
+
 /-- The simultaneous Pauli check test in commuting-projector form. -/
 theorem IsGeneratedBy.checkedBy (hG : S.IsGeneratedBy G) :
     S.codeSpace.CheckedBy (fun a => measProj (G a) 0) where
   hermitian a := measProj_isHermitian (hG.isHermitian a) 0
   idem a := measProj_mul_self (hG.isHermitian a) 0
-  commute a b := by
-    have hm : Commute (1 + toMatrix (G a)) (1 + toMatrix (G b)) :=
-      (Commute.one_left _).add_left ((Commute.one_right _).add_right
-        (GenPauli.toMatrix_commute phaseChar (hG.commute a b)))
-    change measProj (G a) 0 * measProj (G b) 0 = measProj (G b) 0 * measProj (G a) 0
-    simp only [measProj, signed_zero, Matrix.mul_smul, Matrix.smul_mul, hm.eq]
+  commute a b := commute_measProj (hG.commute a b) 0 0
   mem v := by
     rw [hG.mem_codeSpace_iff]
     apply forall_congr'
@@ -110,6 +117,15 @@ theorem IsGeneratedBy.exists_syndromeList_pow_le (hG : S.IsGeneratedBy G)
       mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hp hle n) (by positivity)
     _ = (A.card : ℝ) ^ n * (2 ^ S.numLogical * f z ^ n) := by rw [mul_pow, mul_left_comm]
     _ ≤ (A.card : ℝ) ^ n := mul_le_of_le_one_right (by positivity) hb
+
+/-- Uniform point-mass bound including redundant or impossible syndromes. -/
+theorem IsGeneratedBy.mul_syndromeMass_pow_le (hG : S.IsGeneratedBy G)
+    (hw : ∀ a, (G a).weight ≤ w) (hδ : ∀ i, #{a | i ∈ (G a).support} ≤ δ)
+    (h : QCode.Spread U s t) (hd : S.DistGE (s + 1)) (x : ι → F2) (z : κ → F2) :
+    let D := 1 + s * δ * (t * w - 1)
+    2 ^ S.numLogical * syndromeMass G (QCode.prepared U x) z ^ (4 * D * D) ≤ 1 := by
+  obtain ⟨_, _, hL⟩ := hG.exists_syndromeList_pow_le hw hδ h hd x
+  simpa only [sum_singleton, image_singleton, card_singleton, Nat.cast_one, one_pow] using hL {z}
 
 /-- **Strong low-energy converse.** For any center and allowed number of
 violations, the volume penalty depends on the rank of the check family.

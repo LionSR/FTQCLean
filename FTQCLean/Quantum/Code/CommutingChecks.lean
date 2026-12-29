@@ -30,6 +30,25 @@ structure CheckedBy (Q : QCode n) (C : κ → Matrix n n ℂ) : Prop where
   commute : ∀ a b, Commute (C a) (C b)
   mem : ∀ x, x ∈ Q ↔ ∀ a, C a *ᵥ x = x
 
+/-- The range of the full test is cut out by its individual checks. -/
+theorem JointTests.checkedBy [Fintype ι] [DecidableEq ι] [DecidableEq n] (P : JointTests ι n) :
+    CheckedBy (LinearMap.range (P.joint univ).mulVecLin) (fun i => P.joint {i}) where
+  hermitian i := P.hermitian _
+  idem i := by rw [P.union, union_self]
+  commute i j := by
+    change P.joint {i} * P.joint {j} = _
+    rw [P.union, union_comm, P.union]
+  mem v := by
+    constructor
+    · rintro ⟨w, rfl⟩ i
+      rw [mulVecLin_apply, mulVec_mulVec, P.union, union_eq_right.2 (subset_univ _)]
+    · intro hv
+      have he (S : Finset ι) : P.joint S *ᵥ v = v := by
+        induction S using Finset.induction_on with
+        | empty => rw [P.empty, one_mulVec]
+        | insert i S _ ih => rw [← singleton_union, ← P.union, ← mulVec_mulVec, ih, hv i]
+      exact ⟨v, he univ⟩
+
 namespace CheckedBy
 
 variable {Q : QCode n} {C : κ → Matrix n n ℂ} [Finite κ]

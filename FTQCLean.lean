@@ -1104,6 +1104,7 @@ import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.RydbergPreparation
+import FTQCLean.Machine.RydbergEnergy
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
@@ -1270,6 +1271,7 @@ import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.SpreadSyndrome
+import FTQCLean.Stabilizer.Hilbert.SpreadEnergy
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.MLDecoding

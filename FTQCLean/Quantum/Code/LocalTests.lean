@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.Quantum.Code.Conditions
+import Mathlib.Data.Finset.NoncommProd
 
 /-!
 # Local tests on a quantum code
@@ -36,6 +37,35 @@ namespace JointTests
 
 variable {ι n : Type*} [DecidableEq ι] [Fintype n] [DecidableEq n]
   (P : JointTests ι n)
+
+/-- A commuting family of orthogonal projectors defines simultaneous
+tests on arbitrary subfamilies, with the given single-test projections. -/
+theorem exists_of_commute {C : ι → Matrix n n ℂ}
+    (hh : ∀ i, (C i).IsHermitian) (hi : ∀ i, C i * C i = C i)
+    (hc : ∀ i j, Commute (C i) (C j)) :
+    ∃ P : JointTests ι n, ∀ i, P.joint {i} = C i := by
+  let A (S : Finset ι) := S.noncommProd C fun i _ j _ _ => hc i j
+  have hi' (i : ι) (S : Finset ι) (h : i ∉ S) : A (insert i S) = C i * A S :=
+    noncommProd_insert_of_notMem _ _ _ _ h
+  have hmul (i : ι) (S : Finset ι) : C i * A S = A (insert i S) := by
+    by_cases h : i ∈ S
+    · rw [insert_eq_of_mem h, ← insert_erase h, hi' i _ (notMem_erase _ _),
+        ← Matrix.mul_assoc, hi]
+    · exact (hi' i S h).symm
+  have h0 : A ∅ = 1 := noncommProd_empty _ _
+  refine ⟨⟨A, h0, ?_, ?_⟩, fun i => noncommProd_singleton i C⟩
+  · intro S T
+    induction S using Finset.induction_on with
+    | empty => rw [h0, Matrix.one_mul, empty_union]
+    | insert i S his ih => rw [hi' i S his, Matrix.mul_assoc, ih, hmul, insert_union]
+  · intro S
+    induction S using Finset.induction_on with
+    | empty => rw [h0, IsHermitian, conjTranspose_one]
+    | insert i S his ih =>
+      have hr : A (insert i S) = A S * C i :=
+        noncommProd_insert_of_notMem' _ _ _ _ his
+      rw [IsHermitian, hi' i S his, conjTranspose_mul, ih.eq, (hh i).eq,
+        ← hr, hi' i S his]
 
 /-- Joint success mass, including the squared norm of the input. -/
 noncomputable def mass (ψ : n → ℂ) (S : Finset ι) : ℝ :=

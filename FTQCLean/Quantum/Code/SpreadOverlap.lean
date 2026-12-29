@@ -155,14 +155,43 @@ theorem Spread.one : Spread (1 : Matrix (ι → X) (ι → X) ℂ) 1 1 :=
 
 variable [Fintype κ] {s t w δ : ℕ} {C : κ → Matrix (ι → X) (ι → X) ℂ}
 
-/-- One input test can conflict with at most `sδ` checks. Each of these
-can conflict with at most `tw-1` additional input tests. -/
-private theorem Spread.exists_neighborhoods (h : Spread U s t) (x : ι → X) (A : κ → Finset ι)
+/-- Passing from a bipartite conflict graph to closed neighborhoods
+on one part. The same estimate applies with the two parts exchanged. -/
+private theorem neighborhoods {α β : Type*} [Fintype α] [Fintype β]
+    (R : α → β → Prop) [DecidableRel R] {a b : ℕ}
+    (hf : ∀ i, #{j | ¬ R i j} ≤ a) (hb' : ∀ j, #{i | ¬ R i j} ≤ b) :
+    ∃ N : α → Finset α, (∀ i, i ∈ N i) ∧ (∀ i, (N i).card ≤ 1 + a * (b - 1)) ∧
+      ∀ i j, j ∉ N i → ∀ k, R i k ∨ R j k := by
+  classical
+  let F (i : α) := univ.filter fun j => ¬ R i j
+  let B (j : β) := univ.filter fun i => ¬ R i j
+  have hb (i : α) (k : β) (hk : k ∈ F i) : i ∈ B k :=
+    mem_filter.2 ⟨mem_univ _, (mem_filter.1 hk).2⟩
+  refine ⟨fun i => insert i ((F i).biUnion fun a => (B a).erase i),
+    fun i => mem_insert_self _ _, ?_, ?_⟩
+  · intro i
+    refine (card_insert_le _ _).trans ?_
+    rw [Nat.add_comm 1]
+    refine Nat.add_le_add_right (card_biUnion_le.trans ?_) _
+    calc
+      _ ≤ ∑ _a ∈ F i, (b - 1) := sum_le_sum fun a ha => by
+        rw [card_erase_of_mem (hb i a ha)]
+        exact Nat.sub_le_sub_right (hb' a) _
+      _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right _ (hf i)
+  · intro i j hij a
+    by_contra! hn
+    exact hij (mem_insert_of_mem (mem_biUnion.2 ⟨a, mem_filter.2 ⟨mem_univ _, hn.1⟩,
+      mem_erase.2 ⟨fun he => hij (mem_insert.2 (Or.inl he)),
+        hb j a (mem_filter.2 ⟨mem_univ _, hn.2⟩)⟩⟩))
+
+open scoped Classical in
+/-- One input test conflicts with at most `sδ` checks by forward spread,
+and one check conflicts with at most `tw` input tests by backward spread. -/
+private theorem Spread.conflicts (h : Spread U s t) (x : ι → X) (A : κ → Finset ι)
     (hs : ∀ a, (C a).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
     (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
-    ∃ N : ι → Finset ι, (∀ i, i ∈ N i) ∧ (∀ i, (N i).card ≤ 1 + s * δ * (t * w - 1)) ∧
-      ∀ i j, j ∉ N i → ∀ a, Commute (C a) ((inputTests h.unitary x).joint {i}) ∨
-        Commute (C a) ((inputTests h.unitary x).joint {j}) := by
+    (∀ i, #{a | ¬ Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ s * δ) ∧
+      ∀ a, #{i | ¬ Commute (C a) ((inputTests h.unitary x).joint {i})} ≤ t * w := by
   classical
   let E (i : ι) := (inputTests h.unitary x).joint {i}
   let F (i : ι) := univ.filter fun a => ¬ Commute (C a) (E i)
@@ -185,24 +214,33 @@ private theorem Spread.exists_neighborhoods (h : Spread U s t) (x : ι → X) (A
       _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right δ he
   have hB (a : κ) : (B a).card ≤ t * w :=
     (h.backward (C a)).trans (Nat.mul_le_mul_left _ ((hs a).opWeight_le.trans (hw a)))
-  have hb (i : ι) (a : κ) (ha : a ∈ F i) : i ∈ B a :=
-    by_contra fun hi => (mem_filter.1 ha).2 (commute_inputTests h.unitary x (C a) i hi)
-  refine ⟨fun i => insert i ((F i).biUnion fun a => (B a).erase i),
-    fun i => mem_insert_self _ _, ?_, ?_⟩
-  · intro i
-    refine (card_insert_le _ _).trans ?_
-    rw [Nat.add_comm 1]
-    refine Nat.add_le_add_right (card_biUnion_le.trans ?_) _
-    calc
-      _ ≤ ∑ _a ∈ F i, (t * w - 1) := sum_le_sum fun a ha => by
-        rw [card_erase_of_mem (hb i a ha)]
-        exact Nat.sub_le_sub_right (hB a) _
-      _ ≤ _ := by rw [sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right _ (hF i)
-  · intro i j hij a
-    by_contra! hn
-    exact hij (mem_insert_of_mem (mem_biUnion.2 ⟨a, mem_filter.2 ⟨mem_univ _, hn.1⟩,
-      mem_erase.2 ⟨fun he => hij (mem_insert.2 (Or.inl he)),
-        hb j a (mem_filter.2 ⟨mem_univ _, hn.2⟩)⟩⟩))
+  refine ⟨hF, fun a => le_trans (card_le_card ?_) (hB a)⟩
+  intro i hi
+  exact by_contra fun hn => (mem_filter.1 hi).2 (commute_inputTests h.unitary x (C a) i hn)
+
+/-- **Reverse local dependence.** Measuring commuting tests of bounded
+weight and degree on a prepared state gives small dependency neighborhoods.
+Their sizes use the same bipartite conflicts in the opposite direction. -/
+theorem Spread.localAvoidance [DecidableEq κ] (h : Spread U s t) (x : ι → X)
+    (P : JointTests κ (ι → X)) (A : κ → Finset ι)
+    (hs : ∀ a, (P.joint {a}).IsSupportedOn (A a)) (hw : ∀ a, (A a).card ≤ w)
+    (hδ : ∀ i, #{a | i ∈ A a} ≤ δ) :
+    ∃ N : κ → Finset κ, (∀ i, i ∈ N i) ∧ (∀ i, (N i).card ≤ 1 + t * w * (s * δ - 1)) ∧
+      ∃ p : κ → ℝ, Finset.LocalAvoidance (P.mass (U.col x)) N p := by
+  classical
+  let E := inputTests h.unitary x
+  obtain ⟨hf, hb⟩ := h.conflicts x A (C := fun a => P.joint {a}) hs hw hδ
+  obtain ⟨N, hi, hn, hsep⟩ := neighborhoods
+    (fun a i => Commute (P.joint {a}) (E.joint {i})) hb hf
+  have hr : finrank ℂ (LinearMap.range (E.joint univ).mulVecLin) ≤ 1 := by
+    rw [finrank_range_mulVecLin]
+    apply (rank_mul_le_left _ _).trans
+    apply (rank_mul_le_right _ _).trans
+    exact (rank_basisProjector_le x univ).trans (by simp)
+  obtain ⟨p, hp⟩ := E.checkedBy.localAvoidance (P := P) (N := N)
+    (fun i => mem_detectable_of_finrank_le_one hr _) (fun a b hab i =>
+      (hsep a b hab i).imp Commute.symm Commute.symm)
+  exact ⟨N, hi, hn, p, hp _ ⟨U.col x, inputTests_apply h.unitary x⟩⟩
 
 /-- **Geometric entanglement from the code dimension.** A commuting-projector
 code with check weight `w` and degree `δ` has exponentially small overlap with
@@ -217,7 +255,10 @@ theorem CheckedBy.finrank_mul_prepared_pow_le {Q : QCode (ι → X)} (hQ : Q.Che
     let D := 1 + s * δ * (t * w - 1)
     (finrank ℂ Q : ℝ) * (‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2) ^
       (4 * D * D * b) ≤ 1 := by
-  obtain ⟨N, hi, hn, hsep⟩ := h.exists_neighborhoods x A hs hw hδ
+  classical
+  obtain ⟨hf, hback⟩ := h.conflicts x A hs hw hδ
+  obtain ⟨N, hi, hn, hsep⟩ := neighborhoods
+    (fun i a => Commute (C a) ((inputTests h.unitary x).joint {i})) hf hback
   have hdet (i : ι) : (inputTests h.unitary x).joint {i} ∈ Q.detectable := by
     apply (distGE_iff_opWeight.1 hd) _
     have h1 := (h.forward (basisProjector x {i})).trans
