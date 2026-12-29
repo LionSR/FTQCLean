@@ -1103,6 +1103,9 @@ import FTQCLean.Machine.Schedule
 import FTQCLean.Machine.Transport.Grid
 import FTQCLean.Machine.Transport.Squares
 import FTQCLean.Machine.Transport.Tradeoff
+import FTQCLean.Machine.Transport.Operations
+import FTQCLean.Machine.Transport.Capacity
+import FTQCLean.Machine.Transport.Execution
 import FTQCLean.Pauli.Basic
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Pauli.Hermitian
