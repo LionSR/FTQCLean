@@ -1406,6 +1406,7 @@ import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.GeneratorSubset
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.PhaseRepeat
 import FTQCLean.Stabilizer.QuantumExpanderCodes
 import FTQCLean.Stabilizer.QuantumTanner
 import FTQCLean.Stabilizer.QuantumTannerExpansion

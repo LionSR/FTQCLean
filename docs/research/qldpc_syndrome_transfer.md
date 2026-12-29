@@ -550,6 +550,34 @@ $a+\alpha/x\le p(1-p)^\Delta$. These give the displayed constants in
 `Gibbs.Local.target`. The argument is general for any local syndrome map
 with the stated cell energy bound.
 
+## Repetition blocks on arbitrary outer CSS codes
+
+The rectangular inner code is a familiar construction. See
+[Piedrafita and Renes, Section 2.2](https://arxiv.org/pdf/1704.05857)
+for the fixed $X$ gauge of Bacon–Shor with the top-row and left-column
+logical operators. Here it is applied to each site of an arbitrary outer
+CSS code, keeping track of the measured generators.
+
+In `CSSCode.PhaseRepeat` the map `spread` sends a binary label $z$ to
+$r$ identical rows. Its transpose `parity` sums the rows in each column
+over $\mathbb F_2$. The inner $X$ checks enforce agreement of phase labels
+within each column. The outer $X$ checks act on the top row and the outer
+$Z$ checks are repeated. The new $Z$-stabilizer space is the image of the
+old one under `spread` and the $X$-stabilizer space is the preimage under
+`parity`. Every $X$ logical class has a representative on row zero.
+A $Z$ logical representative fills entire columns.
+
+Applying this construction first in the opposite basis with length $w$
+and then with length $r$ gives `rectangle`. Its parameters are exactly
+$$
+ (n,k,d_X,d_Z)\longmapsto (rwn,k,w d_X,r d_Z).
+$$
+For outer row weights $a,b$ and column weights $c,d$ in the $X,Z$
+matrices, the new bounds are $\max\{wa,2\},r\max\{b,2\}$ and $c+2,d+2$,
+respectively. These are `parameters` and `sparsity`. For fixed positive
+$r,w$ this preserves bounded check weights and participation and any
+positive asymptotic rate and relative distance, with changed constants.
+
 ## A finite theorem for one-qubit channels
 
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
