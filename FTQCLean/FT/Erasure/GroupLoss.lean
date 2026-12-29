@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.Thinning
-import FTQCLean.Stabilizer.ErasureRank
+import FTQCLean.FT.Erasure.PatternRank
 
 /-!
 # Independent group loss
@@ -74,21 +73,8 @@ erased check ranks. -/
 theorem meanLogical_eq (r : β → ℝ) :
     meanLogical b S r = S.numLogical - (Fintype.card ι : ℝ) + 2 * (∑ i, r (b i)) +
       meanSurviving b S r - ∑ E, faultWeight r E * S.stabilizerCount (sites b E) := by
-  have hpoint (E : Finset β) :
-      (S.logicalCount (sites b E) : ℝ) + S.rank + S.stabilizerCount (sites b E) =
-        2 * (sites b E).card + (S.stabilizerCount (sites b E)ᶜ : ℝ) := by
-    exact_mod_cast S.logicalCount_add_rank_add_stabilizerCount (sites b E)
-  have hk : (S.rank : ℝ) + S.numLogical = Fintype.card ι := by
-    exact_mod_cast S.rank_add_numLogical
-  have h := sum_congr (s₁ := univ) rfl fun E _ => congrArg (faultWeight r E * ·) (hpoint E)
-  simp only [mul_add, sum_add_distrib] at h
-  rw [← sum_mul, sum_faultWeight, one_mul] at h
-  have hc : ∑ E, faultWeight r E * (2 * (sites b E).card) = 2 * ∑ i, r (b i) := by
-    rw [← expected_card b r, mul_sum]
-    exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
-  rw [hc] at h
-  unfold meanLogical meanSurviving
-  linarith
+  rw [← expected_card b r]
+  exact PatternLoss.meanLogical_eq (sites b) S (sum_faultWeight r)
 
 /-- **Grouped erasure rank converse.** Under independent group erasures of rates at most
 `p ≤ 1/2` the rank difference costs at least `(1 - 2p)/(1 - p)` times the mean surviving

@@ -907,6 +907,10 @@ import FTQCLean.FT.Noise.InformationSet
 import FTQCLean.FT.Noise.SharedEvents
 import FTQCLean.FT.Noise.DisjointCoupling
 import FTQCLean.FT.Noise.BinomialExcess
+import FTQCLean.FT.Erasure.DisjointPairing
+import FTQCLean.FT.Erasure.Hazard
+import FTQCLean.FT.Erasure.HazardCoupling
+import FTQCLean.FT.Erasure.PatternRank
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckViews
