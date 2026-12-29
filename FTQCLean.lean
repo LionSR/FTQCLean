@@ -9,6 +9,7 @@ import FTQCLean.Binary.Tricolor
 import FTQCLean.Binary.TricolorEntropy
 import FTQCLean.Binary.AlternatingTriples
 import FTQCLean.Binary.LineMatching
+import FTQCLean.Binary.ThirdLayer
 import FTQCLean.Binary.WeightFloor
 import FTQCLean.Binary.ShellCost
 import FTQCLean.Binary.SyndromeEntropy
@@ -1914,6 +1915,7 @@ import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckTriples
 import FTQCLean.Stabilizer.DistanceFourBound
 import FTQCLean.Stabilizer.DistanceFourVolume
+import FTQCLean.Stabilizer.DistanceFourLog
 import FTQCLean.Stabilizer.CheckBudget
 import FTQCLean.Stabilizer.PairTrade
 import FTQCLean.Stabilizer.PairObstruction
