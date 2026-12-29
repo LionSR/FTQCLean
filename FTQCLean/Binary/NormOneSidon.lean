@@ -67,21 +67,24 @@ theorem point_injective (ha : orderOf a = 3 * M) :
     pow_injOn_Iio_orderOf (Set.mem_Iio.mpr (h i b)) (Set.mem_Iio.mpr (h j c)) he
   fin_cases b <;> fin_cases c <;> simp at ht ⊢ <;> omega
 
-/-- One orbit is one binary two-dimensional plane with zero removed. -/
-theorem point_add (ha : orderOf a = 3 * M) (i : Fin M) :
-    point a (i, 0) + point a (i, 1) = point a (i, 2) := by
-  have hi := i.isLt
+omit [CharP K 2] in
+theorem cube_root (ha : orderOf a = 3 * M) (hm : 0 < M) :
+    (a ^ M) ^ 2 + a ^ M + 1 = 0 := by
   have h₁ : a ^ M ≠ 1 := fun he => by
     have hh := orderOf_dvd_of_pow_eq_one he
     rw [ha] at hh
-    have := Nat.le_of_dvd (by omega : 0 < M) hh
+    have := Nat.le_of_dvd hm hh
     omega
   have h₃ : (a ^ M) ^ 3 = 1 := by
     rw [← pow_mul, mul_comm, ← ha, pow_orderOf_eq_one]
-  have h₂ : (a ^ M) ^ 2 + a ^ M + 1 = 0 := by
-    apply mul_left_cancel₀ (sub_ne_zero.mpr h₁)
-    rw [mul_zero]
-    linear_combination h₃
+  apply mul_left_cancel₀ (sub_ne_zero.mpr h₁)
+  rw [mul_zero]
+  linear_combination h₃
+
+/-- One orbit is one binary two-dimensional plane with zero removed. -/
+theorem point_add (ha : orderOf a = 3 * M) (i : Fin M) :
+    point a (i, 0) + point a (i, 1) = point a (i, 2) := by
+  have h₂ := cube_root ha (Nat.zero_lt_of_lt i.isLt)
   have ht : 1 + a ^ M = (a ^ M) ^ 2 :=
     CharTwo.add_eq_zero.mp (by rw [add_comm, ← add_assoc, add_right_comm]; exact h₂)
   simp only [point, Fin.val_zero, Fin.val_one, Fin.val_two, zero_mul, one_mul, add_zero,

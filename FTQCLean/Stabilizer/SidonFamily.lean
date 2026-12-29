@@ -21,12 +21,12 @@ open Module Function NormOneSidon
 
 namespace Symp.Checks.Circle
 
-variable {m M : ℕ} {K : Type*} [Field K] [Algebra F2 K]
-  {a : K} {e : K ≃ₗ[F2] (Fin (2 * m) → F2)}
+variable {m M : ℕ} {K κ : Type*} [Field K] [Algebra F2 K]
+  {a : K} {e : K ≃ₗ[F2] (κ → F2)}
 
 /-- Read the first two elements of every orbit in binary coordinates. -/
-def checks (M : ℕ) (a : K) (e : K ≃ₗ[F2] (Fin (2 * m) → F2)) :
-    Fin (2 * m) → Symp (Fin M) F2 :=
+def checks (M : ℕ) (a : K) (e : K ≃ₗ[F2] (κ → F2)) :
+    κ → Symp (Fin M) F2 :=
   rows (fun i => e (point a (i, 0))) (fun i => e (point a (i, 1)))
 
 variable [CharP K 2]
