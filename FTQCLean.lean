@@ -950,6 +950,7 @@ import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.HamiltonianForm
 import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.TriggerClusters
 import FTQCLean.FT.Noise.Thinning
 import FTQCLean.FT.Noise.InformationSet
 import FTQCLean.FT.Noise.SharedEvents
@@ -979,6 +980,7 @@ import FTQCLean.FT.Erasure.PairGateLoss
 import FTQCLean.FT.Erasure.PairCapacity
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Noise.SwapFlags
+import FTQCLean.FT.Noise.FaultChange
 import FTQCLean.FT.Noise.Finner
 import FTQCLean.FT.Noise.HarrisMoment
 import FTQCLean.FT.Noise.BernoulliTilt
@@ -1006,6 +1008,7 @@ import FTQCLean.FT.Erasure.RestrictionCapacity
 import FTQCLean.FT.Erasure.SurvivorOrder
 import FTQCLean.FT.Erasure.SurvivorDistance
 import FTQCLean.FT.Erasure.PatternProduct
+import FTQCLean.FT.Erasure.ChangeOfLaw
 import FTQCLean.FT.Erasure.SurvivorProfile
 import FTQCLean.FT.Erasure.SurvivorProduct
 import FTQCLean.FT.Erasure.GroupedConverse
@@ -1022,8 +1025,10 @@ import FTQCLean.FT.Erasure.LineProtection
 import FTQCLean.FT.Erasure.LineConverse
 import FTQCLean.FT.Erasure.LineZero
 import FTQCLean.FT.Erasure.LineUpper
+import FTQCLean.FT.Erasure.LineCritical
 import FTQCLean.FT.Erasure.LineLayers
 import FTQCLean.FT.Erasure.LineExponent
+import FTQCLean.FT.Erasure.LineDeviation
 import FTQCLean.FT.Erasure.LineScaling
 import FTQCLean.FT.Erasure.HazardCapacity
 import FTQCLean.FT.Erasure.LineCapacity
@@ -1192,6 +1197,17 @@ import FTQCLean.ForMathlib.Combinatorics.SignedCube
 import FTQCLean.ForMathlib.Combinatorics.EndpointVariation
 import FTQCLean.ForMathlib.Combinatorics.ProductApprox
 import FTQCLean.ForMathlib.Combinatorics.ProductOverlap
+import FTQCLean.ForMathlib.Combinatorics.RenewalOrder
+import FTQCLean.ForMathlib.Combinatorics.RenewalBounds
+import FTQCLean.ForMathlib.Combinatorics.RenewalPair
+import FTQCLean.ForMathlib.Combinatorics.RenewalReserve
+import FTQCLean.ForMathlib.Combinatorics.RenewalExchange
+import FTQCLean.ForMathlib.Combinatorics.RenewalCompensation
+import FTQCLean.ForMathlib.Combinatorics.RenewalWords
+import FTQCLean.ForMathlib.Combinatorics.RenewalClusters
+import FTQCLean.ForMathlib.Combinatorics.RenewalTail
+import FTQCLean.ForMathlib.Combinatorics.RenewalCover
+import FTQCLean.ForMathlib.Combinatorics.RenewalCritical
 import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality

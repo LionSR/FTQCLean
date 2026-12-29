@@ -50,11 +50,13 @@ variable {α k : Type} [Fintype α] [DecidableEq α] [Fintype k] [DecidableEq k]
 /-- Finite block estimate for arbitrary quantum codes. A choice of
 m blocks of B sites costs the remainder plus the local survivor budgets
 and at most two boundary strips per block. -/
-theorem fidelity_le_blocks (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
+theorem fidelity_le_blocks {C : ℝ} (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (hb : CommonBound (lost (window B w)) (faultWeight (fun _ => p))
+      (2 * ((w - 1 : ℕ) : ℝ) + C * B))
     (hB : 0 < B) (hm : m * B ≤ n)
     (hU : U.IsTP) (hD : D.IsTP) (hd : 2 ≤ Fintype.card α)
     {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1)
-    (hK : ((n : ℝ) - m * (B : ℝ) + m * (2 * ((w - 1 : ℕ) : ℝ) + ceiling w p * B) +
+    (hK : ((n : ℝ) - m * (B : ℝ) + m * (2 * ((w - 1 : ℕ) : ℝ) + C * B) +
       θ * (B + 2 : ℝ) * m) * log (Fintype.card α) ≤ log (Fintype.card k)) :
     fidelity (lost (window n w)) (faultWeight (fun _ => p)) U D ≤
       2 * exp (-θ ^ 2 * m / 9) := by
@@ -68,8 +70,8 @@ theorem fidelity_le_blocks (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
   have : NeZero B := ⟨hB.ne'⟩
   refine fidelity_le_packing (fun _ => hp) (fun _ => hp') (blockMap hv) (blockMap he)
     (disjoint_maps hv le_rfl) (disjoint_maps he (by omega)) (fun _ => window B w) ?_
-    (b := fun _ => 2 * ((w - 1 : ℕ) : ℝ) + ceiling w p * B)
-    (fun _ => (ceiling_spec hw hp hp').2 B) hU hD hd hθ hθ' ?_
+    (b := fun _ => 2 * ((w - 1 : ℕ) : ℝ) + C * B)
+    (fun _ => hb) hU hD hd hθ hθ' ?_
   · intro i j x hx
     obtain ⟨a, ha, rfl⟩ := mem_map.1 hx
     rw [mem_window] at ha ⊢
@@ -149,10 +151,12 @@ private theorem exponent {m w n δ : ℝ} (hw : 2 ≤ w) (hm : 0 ≤ m)
 Uniform in array length, window width, trigger probability and
 local dimension. All trigger locations are grouped by start point.
 A group of w+5 starts can affect at most 2w+4 sites. -/
-theorem fidelity_le_excess (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
+theorem fidelity_le_excess_of_common {C : ℝ} (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (hb : ∀ N, CommonBound (lost (window N w)) (faultWeight (fun _ => p))
+      (2 * ((w - 1 : ℕ) : ℝ) + C * N))
     (hU : U.IsTP) (hD : D.IsTP) (hd : 2 ≤ Fintype.card α)
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ ≤ 1)
-    (hK : (ceiling w p + δ) * n * log (Fintype.card α) ≤ log (Fintype.card k)) :
+    (hK : (C + δ) * n * log (Fintype.card α) ≤ log (Fintype.card k)) :
     fidelity (lost (window n w)) (faultWeight (fun _ => p)) U D ≤
       2 * exp (-δ ^ 2 * n / (360 * w)) := by
   rcases le_total (δ ^ 2 * n) (240 * (w : ℝ)) with h | h
@@ -165,7 +169,7 @@ theorem fidelity_le_excess (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
     linarith only [he, log_two_gt_d9]
   by_cases hw₁ : w = 1
   · subst w
-    refine (fidelity_le_blocks (m := n) (B := 1) hw hp hp' (by norm_num) (by simp)
+    refine (fidelity_le_blocks (m := n) (B := 1) hw hp hp' (hb 1) (by norm_num) (by simp)
       hU hD hd (show 0 ≤ δ / 3 by positivity) (by linarith) ?_).trans ?_
     · norm_num
       linarith only [hK]
@@ -174,13 +178,23 @@ theorem fidelity_le_excess (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
       linarith only [mul_nonneg (sq_nonneg δ) (Nat.cast_nonneg (α := ℝ) n)])) (by norm_num)
   have hw₂ : 2 ≤ (w : ℝ) := by exact_mod_cast (show 2 ≤ w by omega)
   obtain ⟨m, g, hc, hl, hu⟩ := group_starts n w
-  obtain ⟨hv, hcost⟩ := scale (C := ceiling w p) hw₂ (Nat.cast_nonneg n) (Nat.cast_nonneg m)
+  obtain ⟨hv, hcost⟩ := scale (C := C) hw₂ (Nat.cast_nonneg n) (Nat.cast_nonneg m)
     hδ hδ' h hu
-  refine (HazardLoss.fidelity_le_groups (fun _ => hp) (fun _ => hp') ((ceiling_spec hw hp hp').2 n)
+  refine (HazardLoss.fidelity_le_groups (fun _ => hp) (fun _ => hp') (hb n)
     g (by positivity) hc (by positivity) hv hU hD hd (show 0 ≤ 5 * δ / 24 by positivity)
     (by linarith) ?_).trans (exponent hw₂ (Nat.cast_nonneg m) h hl)
   rw [Nat.cast_sub hw, Nat.cast_one]
   exact (mul_le_mul_of_nonneg_right hcost (log_nonneg
     (by exact_mod_cast (show 1 ≤ Fintype.card α by omega)))).trans hK
+
+/-- The strongest of the established line ceilings can be used
+at every length, including in the intermediate regime. -/
+theorem fidelity_le_excess (hw : 0 < w) (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (hU : U.IsTP) (hD : D.IsTP) (hd : 2 ≤ Fintype.card α)
+    {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ ≤ 1)
+    (hK : (ceiling w p + δ) * n * log (Fintype.card α) ≤ log (Fintype.card k)) :
+    fidelity (lost (window n w)) (faultWeight (fun _ => p)) U D ≤
+      2 * exp (-δ ^ 2 * n / (360 * w)) :=
+  fidelity_le_excess_of_common hw hp hp' (ceiling_spec hw hp hp').2 hU hD hd hδ hδ' hK
 
 end HazardLoss.Line
