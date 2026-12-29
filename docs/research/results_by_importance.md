@@ -2413,10 +2413,14 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `HazardLoss.fidelity_le_pair_weightSix` (`FT/Erasure/PairGateLoss.lean`) prove finite exponential
     strong converses for overlapping hazards—excluding rate `1/2` for weight-6 stabilizer codes
     under two pair-loss triggers per atom at rate `1/8` (`ceiling < 0.463`, `F_e ≤ exp(-n / 3874)`).
-    In addition, `PatternLoss.exists_inverseClasses_ge`, `PatternLoss.error_le_exp`, and
-    `PatternLoss.exists_fidelity_ge` (`Stabilizer/ErasureMoment.lean`, `FT/Erasure/RandomFidelity.lean`)
-    prove exact erasure-moment and dyadic-interpolation random stabilizer coding guarantees for
-    arbitrary weighted erasure laws, and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
+    In addition, `PatternLoss.exists_inverseClasses_ge`, `PatternLoss.error_le_exp`,
+    `PatternLoss.exists_fidelity_ge`, `PatternLoss.exists_error_le_moment`,
+    `PatternLoss.Reads.exists_error_le_exp`, and `PatternLoss.Reads.fidelity_le_exp`
+    (`Stabilizer/ErasureMoment.lean`, `FT/Erasure/RandomFidelity.lean`, `ReadMoment.lean`,
+    `ReadChannel.lean`, `FT/Noise/BernoulliTilt.lean`) prove exact erasure-moment,
+    dyadic-interpolation, and fractional-footprint random stabilizer coding guarantees and
+    variance-sensitive paired converses for arbitrary weighted erasure laws (with arbitrary trigger
+    counts and degrees), and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
     and `BernoulliLaplace.centered_le` (`FT/Noise/Finner.lean`, `HarrisMoment.lean`) prove finite
     Bernoulli Finner's inequality and two-sided centered exponential moment comparison via
     Harris/FKG. Not proved: matching code
@@ -2424,11 +2428,14 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
     converses, quadratic/linear distance exponents on basis words and coherent Hamming balls,
     syndrome-band acceptance bounds, closed-walk exact protected dimension, and sharp `Θ(d²/N)`
-    vacuum-loss matching (`ForMathlib/Coding/ShellFilter.lean`, `Machine/RydbergPreparation.lean`,
-    `RydbergEnergy.lean`, `RydbergBallConverse.lean`, `Stabilizer/SyndromeWalk.lean`,
-    `ErrorLoops.lean`, `WalkRefinement.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
+    vacuum-loss matching (`ForMathlib/Coding/ShellFilter.lean`,
+    `ForMathlib/Probability/GaussianDeficit.lean`, `Machine/RydbergPreparation.lean`,
+    `RydbergEnergy.lean`, `RydbergBallConverse.lean`, `RydbergBarrier.lean`,
+    `Stabilizer/SyndromeWalk.lean`, `ErrorLoops.lean`, `WalkRefinement.lean`,
+    `LogicalBarrier.lean`, `LogicalCentralizer.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
     `BlockConverse.lean`, `SyndromeBand.lean`, `LoopAction.lean`, `LoopDimension.lean`,
-    `LoopConverse.lean`, `ErrorDimension.lean`, `Quantum/Code/CommutingChecks.lean`,
+    `LoopConverse.lean`, `ErrorDimension.lean`, `BarrierBand.lean`, `BarrierBounds.lean`,
+    `BarrierEnergy.lean`, `Quantum/Code/CommutingChecks.lean`,
     `LocalCommutant.lean`, `ErrorSpan.lean`, `NoiseBall.lean`, `NoiseActions.lean`,
     `NoiseConverse.lean`, `ProtectedSubcode.lean`, `ProtectedPreparation.lean`,
     `DistanceConverse.lean`,
@@ -2493,8 +2500,13 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `QCode.DistGE.noisy_overlap` prove exact `2e` coherent noise transfer, Schur extraction of a
     concrete distance-`(q + 1)` subcode, exact feasibility iff with shifted-distance codes
     `2e + q + 1`, and two-sided coherent preparation error bounds allowing radius-`r` input balls
-    and up to `e` coherent output errors simultaneously with unlimited discarded workspace. Not
-    proved: adaptive measurement-and-feedback preparation.
+    and up to `e` coherent output errors simultaneously with unlimited discarded workspace; and
+    whenever a protected logical pair survives single-site walks up to barrier height `b`,
+    `AtomArray.Preparation.barrier_energy` and `AtomArray.Preparation.depth_of_barrier` prove
+    Gaussian low-energy tails and mean energy `≥ b / 2 - O(δ 2^h √N)`, forcing
+    `b² ≤ 10 δ² min(8^h n, 4^h m)` (logarithmic Rydberg pulse depth even with unlimited discarded
+    workspace and no minimum code-distance or check-weight bound). Not proved: adaptive
+    measurement-and-feedback preparation, or constructing a code family realizing a linear barrier.
   - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, temporal-cut
     basis-change budgets, integrated Hadamard-volume and near-unit-rate dephasing bounds, tilted
     dephasing-mask Pauli contraction, conditioned-noise observable tracking, and nonlinear-decoder
@@ -2504,7 +2516,9 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `Circuit/PauliSpace.lean`, `RecordPull.lean`, `Machine/Transport/Tradeoff.lean`,
     `Time.lean`, `Scaling.lean`, `Robust.lean`, `Exponential.lean`, `Random.lean`, `Velocity.lean`,
     `Good.lean`, `Cumulative.lean`, `Decoder.lean`, `BareStorage.lean`, `CutClocks.lean`,
-    `Lifetime.lean`, `Duty.lean`, `HighRate.lean`, `MaskedLayer.lean`, `LabelBoundary.lean`).*
+    `Lifetime.lean`, `Duty.lean`, `HighRate.lean`, `MaskedLayer.lean`, `LabelBoundary.lean`,
+    `MaskLaw.lean`, `MaskSample.lean`, `MaskedTransfer.lean`, `ReadoutCost.lean`,
+    `ReadoutTail.lean`, `ReadoutDemand.lean`).*
     `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS
     LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps,
     `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
@@ -2543,8 +2557,15 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     redundancy crossover), with no decoding-complexity or readout restriction; and
     `Symp.mask_contraction`, `FlatCircuit.labelsBack_size`, `FlatCircuit.branch_labels`,
     `FlatCircuit.recordPull_labels`, `AtomArray.Transport.MaskedLayer.mix_labels`, `pairs_compress`,
-    `compression_zero`, and `lift_mem` control surviving Pauli pair-count exponential moments via
-    tilted dephasing masks on an information set and track Pauli observable spaces uniformly through
-    conditioned noise and arbitrary record-dependent decoders. Not proved: adaptive schedules with
-    mid-circuit feedforward; physical motion laws are external hypotheses (`MovesWithin`, see
-    `docs/assumptions.md`).
+    `compression_zero`, `lift_mem`, `AtomArray.Transport.PhaseNoise.DephasesFor.readout_tail`, and
+    `DephasesFor.readout_demand` control surviving Pauli pair-count exponential moments via tilted
+    dephasing masks on an information set, track Pauli observable spaces uniformly through
+    conditioned noise and arbitrary record-dependent decoders, and invert the Poisson readout-tail
+    strong converse into a finite Gaussian-corrected measurement-bit requirement
+    `(d + 1) T ≤ (R + A₀ + √(2 R A₀)) T₂` in every dephasing window (complemented by multiroot
+    cluster-expansion / complex union bounds `SimpleGraph.sum_pow_card_clusterCover_le`,
+    `Finset.norm_sum_biUnion_le_exp` in `FT/Counting/ClusterExpansion.lean`, and finite-width
+    bidirectional expansion of seven matchings `PermutationExpansion.seven_good_count`,
+    `PermutationExpansion.exists_seven` in `Classical/LDPC/PermutationExpansion.lean`). Not proved:
+    adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
+    (`MovesWithin`, see `docs/assumptions.md`).
