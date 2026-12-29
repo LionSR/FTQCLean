@@ -578,6 +578,35 @@ respectively. These are `parameters` and `sparsity`. For fixed positive
 $r,w$ this preserves bounded check weights and participation and any
 positive asymptotic rate and relative distance, with changed constants.
 
+### Exact conversion of the optimal model rate
+
+Take a distribution $\mu$ on the rectangular checks for which **only
+the original outer $X$ checks can fire**. Denote its restriction to these
+syndrome bits by $\nu$. For any $0\le q\le1$, `Columns.rectangle_iff`
+in `SyndromeTransfer` gives
+$$
+ \operatorname{Models}(M_{\rm rect},\mu,q)
+ \iff
+ \operatorname{Models}(M_{X,\rm outer},\nu,wq^r).
+$$
+Here the right-hand model need only reproduce the phase syndrome. One
+can delete its bit labels without changing that syndrome. The statement
+permits arbitrary correlations among the outer syndrome bits.
+
+For `height_iff`, every positive-mass label of a physical witness has zero
+inner syndrome. Its phase labels are constant down each column. Requiring
+a set $T$ of columns to have nonzero phase thus costs at most $q^{r|T|}$.
+Conversely, repeating a rate-$q^r$ phase error down whole columns gives a
+rate-$q$ model because every physical target set of size $m$ touches at
+least $m/r$ distinct columns.
+
+For `width_iff`, column parity projects any physical witness to the outer
+phase register. The union bound over the $w$ copies costs a factor of $w$
+per outer site. To reverse it, sample one uniform copy independently at
+each site of any outer witness. A required set containing two copies of
+a site is then impossible. Otherwise the choice probability is $w^{-m}$
+for $m$ required copies and cancels exactly the projection cost.
+
 ## A finite theorem for one-qubit channels
 
 For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
