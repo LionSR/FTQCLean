@@ -39,13 +39,18 @@ theorem fixed_coordinate {i : ι} (h : ∃ t, letter (i, t) ∈ S.hat)
   have hb : x w i = -z w i := add_eq_zero_iff_eq_neg.mp h₂
   rw [ha, hb, neg_mul, neg_mul, ← neg_add, mul_comm (z w i), F2.add_self, neg_zero]
 
-/-- The weight after deleting `U` is exactly the original work
-minus the incidences on `U`. Extracting a basis may save more. -/
-theorem IsGeneratedBy.drop_fixed (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+/-- A stabilizer code on the surviving sites with the original
+check rows restricted coordinate by coordinate. Keeping this
+correspondence allows simultaneous control of work and peak load. -/
+theorem IsGeneratedBy.restrict_fixed (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (U : Finset ι) (hu : ∀ i ∈ U, ∃ t, letter (i, t) ∈ S.hat) :
-    ∃ W, Work (Fintype.card ι - #U) S.numLogical 3 W ∧
-      W + ∑ i ∈ U, siteLoad (fun j => (M j).toSymp) i = ∑ j, (M j).weight := by
+    let g := fun j => comap (fun i : ↥(Uᶜ) => i.val) (M j).toSymp
+    ∃ T : StabCode ↥(Uᶜ), T.hat = Submodule.span F2 (Set.range g) ∧
+      T.DistGE 3 ∧ S.numLogical ≤ T.numLogical ∧
+      (∑ j, weight (g j)) + ∑ i ∈ U, siteLoad (fun j => (M j).toSymp) i =
+        ∑ j, (M j).weight := by
   classical
+  intro g
   let f : ↥(Uᶜ) ↪ ι := Function.Embedding.subtype _
   let V := S.hat.map (comap f)
   have ho : IsIsotropic V := by
@@ -60,9 +65,7 @@ theorem IsGeneratedBy.drop_fixed (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     exact hh
   let T := ofHat V ho
   have ht : T.hat = V := hat_ofHat _ _
-  let g (j : κ) := comap f (M j).toSymp
-  refine ⟨∑ j, weight (g j), Work.of_span (S := T) (g := g)
-    ((Fintype.card_coe _).trans (card_compl U)) ?_ ?_ ?_ le_rfl, ?_⟩
+  refine ⟨T, ?_, ?_, ?_, ?_⟩
   · rw [ht, show V = S.hat.map (comap f) from rfl, hm.hat_eq, Submodule.map_span,
       ← Set.range_comp]
     rfl
@@ -90,7 +93,15 @@ theorem IsGeneratedBy.drop_fixed (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
   congr 1
   refine sum_congr rfl fun i _ => ?_
   simp only [siteLoad, g, mem_support, comap_apply_inl, comap_apply_inr]
-  rfl
+
+/-- The weight after deleting `U` is exactly the original work
+minus the incidences on `U`. Extracting a basis may save more. -/
+theorem IsGeneratedBy.drop_fixed (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (U : Finset ι) (hu : ∀ i ∈ U, ∃ t, letter (i, t) ∈ S.hat) :
+    ∃ W, Work (Fintype.card ι - #U) S.numLogical 3 W ∧
+      W + ∑ i ∈ U, siteLoad (fun j => (M j).toSymp) i = ∑ j, (M j).weight := by
+  obtain ⟨T, hs, ht, hk, hw⟩ := hm.restrict_fixed hd U hu
+  exact ⟨_, Work.of_span ((Fintype.card_coe _).trans (card_compl U)) hs ht hk le_rfl, hw⟩
 
 /-- Any chosen set of singly touched sites can be dropped for
 one gate each. -/
