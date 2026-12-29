@@ -1372,6 +1372,7 @@ import FTQCLean.Machine.Transport.CatBathCircuit
 import FTQCLean.Machine.Transport.CatSpectators
 import FTQCLean.Machine.Transport.CatCells
 import FTQCLean.Machine.Transport.CatTimeline
+import FTQCLean.Machine.Transport.CatBudget
 import FTQCLean.Machine.Transport.CatSchedule
 import FTQCLean.Machine.Transport.CatInstrument
 import FTQCLean.Machine.Transport.CatMeasurement
