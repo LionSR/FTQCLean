@@ -68,7 +68,7 @@ theorem DephasesFor.readout_demand (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂
     (hs : η ≤ ν.average params c (l ++ σ ++ r) (wordScore M g f a s F))
     {d : ℕ} (hd : d < C.numLogical) (hη : 2 ^ d / 2 ^ C.numLogical < η) :
     let R := (Fintype.card A : ℝ) + C.numLogical + readouts params c σ - 2 * (d + 1 : ℝ)
-    let A₀ := -log (η - 2 ^ d / 2 ^ C.numLogical)
+    let A₀ := -log ((η - 2 ^ d / 2 ^ C.numLogical) / (1 - 2 ^ d / 2 ^ C.numLogical))
     (d + 1 : ℝ) * (σ.map τ).sum ≤ (R + A₀ + √(2 * R * A₀)) * T₂ := by
   have hk : C.numLogical ≤ Fintype.card A :=
     (Nat.sub_le _ _).trans (Fintype.card_le_of_embedding g)
@@ -79,13 +79,21 @@ theorem DephasesFor.readout_demand (hν : ν.DephasesFor T₂ τ) (hT : 0 < T₂
     have h₂ : (C.numLogical : ℝ) ≤ Fintype.card A := by exact_mod_cast hk
     linarith only [h₁, h₂, Nat.cast_nonneg (α := ℝ) (readouts params c σ)]) ?_
   intro b hb
-  have hb' := zero_lt_one.trans_le hb
-  have hu := sub_le_iff_le_add'.mpr (hs.trans (hν.readout_tail hT hM hb d g f a s F
-    params c l σ r))
-  have hl := log_le_log (sub_pos.mpr hη) hu
-  rw [log_mul (by positivity) (by positivity), log_div (by positivity) (by positivity),
-    log_exp, log_pow, log_pow] at hl
-  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat, div_eq_mul_inv] at hl ⊢
-  linarith only [hl]
+  let w := fun t : ℕ => (1 - 1 / b) * (t / T₂) * (d + 1 : ℕ)
+  have hw : MaskRate A T₂ b (d + 1) w := by
+    intro t V
+    unfold w
+    rw [← neg_mul, ← neg_mul]
+    exact Symp.mask_contraction hb (by positivity) _ _
+  have hw' (L : List ℕ) :
+      (L.map w).sum = (1 - 1 / b) * ((d + 1 : ℝ) * L.sum / T₂) := by
+    induction L with
+    | nil => simp
+    | cons t L ih =>
+      rw [List.map_cons, List.sum_cons, ih, List.sum_cons, Nat.cast_add]
+      unfold w
+      push_cast
+      ring
+  simpa only [hw', sub_eq_add_neg] using hν.rate_bound hT hM hs hd hη hb hw
 
 end AtomArray.Transport.PhaseNoise
