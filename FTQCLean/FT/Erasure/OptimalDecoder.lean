@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.LogicalMoment
-import FTQCLean.Quantum.Channel.TransposeRecovery
+import FTQCLean.Quantum.Channel.FlatRecovery
 import FTQCLean.Stabilizer.FlatReduction
 
 /-!
@@ -42,11 +42,12 @@ theorem marginalScale_ratio (U : Encoder S.codeSpace k) (E : Finset ι) :
   congr 1
   omega
 
-/-- For one known erasure pattern, the transpose recovery attains the converse. -/
-theorem exists_entFidelity_traceOut_eq (U : Encoder S.codeSpace k) (E : Finset ι) :
+private theorem exists_traceOut_identity (U : Encoder S.codeSpace k) (E : Finset ι) :
     ∃ D : KrausFamily ({i // i ∉ E} → F2) k, D.IsTP ∧
       entFidelity (D.map ∘ₗ (traceOut (X := fun _ : ι => F2) E).map ∘ₗ
-        (KrausFamily.single U.toMatrix).map) = ((2 : ℝ) ^ S.logicalCount E)⁻¹ := by
+        (KrausFamily.single U.toMatrix).map) = ((2 : ℝ) ^ S.logicalCount E)⁻¹ ∧
+      IdentityBranch (D.map ∘ₗ (traceOut (X := fun _ : ι => F2) E).map ∘ₗ
+        (KrausFamily.single U.toMatrix).map) ((2 : ℝ) ^ S.logicalCount E)⁻¹ := by
   let T := traceOut (X := fun _ : ι => F2) E
   let K := T.precomp U.toMatrix
   have hK : K.IsTP := (isTP_traceOut E).precomp U.isometry
@@ -64,13 +65,39 @@ theorem exists_entFidelity_traceOut_eq (U : Encoder S.codeSpace k) (E : Finset �
     rw [complementary_precomp, Matrix.mul_one, ← U.projMatrix_eq, ← S.projector_eq_projMatrix,
       complementary_traceOut]
     exact S.reducedOn_projector_mul_self E
-  obtain ⟨D, hd, hf⟩ := exists_recovery_of_flat hK (S.marginalScale_pos Eᶜ) hb he
+  have ho := recoveryOptimum_of_flat hK (S.marginalScale_pos Eᶜ) (S.marginalScale_pos E) hb he
+  obtain ⟨D, hd, hi, hf, _⟩ := ho.simultaneous
   have hm : K.map = T.map ∘ₗ (KrausFamily.single U.toMatrix).map :=
     LinearMap.ext fun ρ => by
       rw [LinearMap.comp_apply, KrausFamily.map_single]
       exact map_precomp _ _ _
-  rw [hm, marginalScale_ratio U E] at hf
-  exact ⟨D, hd, (entFidelity_traceOut_le U E hd).antisymm hf⟩
+  rw [hm, marginalScale_ratio U E] at hf hi
+  exact ⟨D, hd, hf, hi⟩
+
+/-- For one known erasure pattern, the transpose recovery attains the converse. -/
+theorem exists_entFidelity_traceOut_eq (U : Encoder S.codeSpace k) (E : Finset ι) :
+    ∃ D : KrausFamily ({i // i ∉ E} → F2) k, D.IsTP ∧
+      entFidelity (D.map ∘ₗ (traceOut (X := fun _ : ι => F2) E).map ∘ₗ
+        (KrausFamily.single U.toMatrix).map) = ((2 : ℝ) ^ S.logicalCount E)⁻¹ := by
+  obtain ⟨D, hd, hf, _⟩ := exists_traceOut_identity U E
+  exact ⟨D, hd, hf⟩
+
+/-- The same flag decoder realizes the exact optimal fidelity as
+the weight of a completely positive identity component, simultaneously
+for every erasure set. -/
+theorem exists_identity_flagDecoder (U : Encoder S.codeSpace k) :
+    ∃ D : KrausFamily (ι → Option F2) k, D.IsTP ∧ ∀ E : Finset ι,
+      let Φ := D.map ∘ₗ (flaggedErasure E).map ∘ₗ (KrausFamily.single U.toMatrix).map
+      entFidelity Φ = ((2 : ℝ) ^ S.logicalCount E)⁻¹ ∧
+        IdentityBranch Φ ((2 : ℝ) ^ S.logicalCount E)⁻¹ := by
+  choose D hd hf using exists_traceOut_identity U
+  refine ⟨flagDecoder D, isTP_flagDecoder hd, fun E => ?_⟩
+  have hm : (flagDecoder D).map ∘ₗ (flaggedErasure E).map =
+      (D E).map ∘ₗ (traceOut (X := fun _ : ι => F2) E).map :=
+    LinearMap.ext fun ρ => map_flagDecoder_flaggedErasure D E ρ
+  dsimp only
+  rw [← LinearMap.comp_assoc, hm, LinearMap.comp_assoc]
+  exact hf E
 
 /-- **Universal optimal erasure decoder.** The decoder depends only on the encoder.
 The same decoder is optimal for every distribution of flagged erasure sets. -/
@@ -78,11 +105,8 @@ theorem exists_optimal_flagDecoder (U : Encoder S.codeSpace k) :
     ∃ D : KrausFamily (ι → Option F2) k, D.IsTP ∧ ∀ E : Finset ι,
       entFidelity (D.map ∘ₗ (flaggedErasure E).map ∘ₗ (KrausFamily.single U.toMatrix).map) =
         ((2 : ℝ) ^ S.logicalCount E)⁻¹ := by
-  choose D hd hf using exists_entFidelity_traceOut_eq U
-  refine ⟨flagDecoder D, isTP_flagDecoder hd, fun E => ?_⟩
-  rw [← hf E]
-  congr 1
-  exact LinearMap.ext fun ρ => map_flagDecoder_flaggedErasure D E _
+  obtain ⟨D, hd, hf⟩ := exists_identity_flagDecoder U
+  exact ⟨D, hd, fun E => (hf E).1⟩
 
 end StabCode
 

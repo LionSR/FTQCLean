@@ -1298,11 +1298,18 @@ import FTQCLean.FT.Erasure.QuantumOptimum
 import FTQCLean.FT.Erasure.ComplementSymmetry
 import FTQCLean.Stabilizer.PairChecks
 import FTQCLean.FT.Erasure.HalfLoss
+import FTQCLean.Stabilizer.SoftProjector
+import FTQCLean.FT.Erasure.ErasureSaddle
 import FTQCLean.FT.Noise.SharpDifferences
 import FTQCLean.FT.Erasure.RepeatedPattern
 import FTQCLean.Quantum.Channel.PatternCodes
 import FTQCLean.Quantum.Channel.DiamondFidelity
 import FTQCLean.Quantum.Channel.IdentityBranch
+import FTQCLean.Quantum.Channel.TraceDirection
+import FTQCLean.Quantum.Channel.DiagonalFilter
+import FTQCLean.Quantum.Channel.SubspaceFilter
+import FTQCLean.Quantum.Channel.Expurgation
+import FTQCLean.Quantum.Channel.DiamondCapacity
 import FTQCLean.Quantum.Channel.KrausSupport
 import FTQCLean.Quantum.Channel.FlatConverse
 import FTQCLean.Quantum.Channel.DiamondRecovery
@@ -1361,6 +1368,10 @@ import FTQCLean.FT.Erasure.GroupedGap
 import FTQCLean.FT.Erasure.HazardPacking
 import FTQCLean.FT.Erasure.HazardProduct
 import FTQCLean.FT.Erasure.BadBlocks
+import FTQCLean.FT.Erasure.DiamondDecoder
+import FTQCLean.Quantum.Channel.BlockPatterns
+import FTQCLean.FT.Erasure.UnflaggedOuter
+import FTQCLean.FT.Erasure.RepeatedSparse
 import FTQCLean.FT.Erasure.SparseBlocks
 import FTQCLean.FT.Erasure.SquarePacking
 import FTQCLean.FT.Erasure.SparseCapacity
@@ -4176,6 +4187,8 @@ import FTQCLean.Stabilizer.LDPC.BoundedChecks
 import FTQCLean.Stabilizer.LDPC.Interleave
 import FTQCLean.Stabilizer.LDPC.Copies
 import FTQCLean.Stabilizer.LDPC.ErasureClusters
+import FTQCLean.Stabilizer.LDPC.UnknownClusters
+import FTQCLean.Stabilizer.LDPC.UnflaggedRecovery
 import FTQCLean.Stabilizer.LDPC.GallagerOuter
 import FTQCLean.Stabilizer.LDPC.Padding
 import FTQCLean.Stabilizer.KunnethCross
@@ -6090,6 +6103,8 @@ import FTQCLean.Quantum.Register.PauliReduction
 import FTQCLean.Quantum.Register.ReducedOrder
 import FTQCLean.Quantum.Register.LocalPurity
 import FTQCLean.Quantum.State.EntropyDeficit
+import FTQCLean.Quantum.State.DepolarizedFlat
+import FTQCLean.Quantum.State.ParityDeficit
 import FTQCLean.Quantum.State.TraceDistanceExamples
 import FTQCLean.Quantum.State.SpectralCap
 import FTQCLean.Quantum.State.PurificationOverlap

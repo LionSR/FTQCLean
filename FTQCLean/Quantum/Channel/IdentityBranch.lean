@@ -126,8 +126,12 @@ theorem IdentityBranch.add {Φ : Matrix k k ℂ →ₗ[ℂ] Matrix k k ℂ}
   obtain ⟨N, rfl⟩ := h
   exact ⟨N.sumFamily L, by rw [KrausFamily.map_sumFamily, add_assoc]⟩
 
-theorem IdentityBranch.diamond_le [Nonempty k] {K : KrausFamily k k} (h : IdentityBranch K.map p)
-    (hK : K.IsTP) : diamondNorm (LinearMap.id - K.map) ≤ 2 * (1 - p) := by
+/-- Normalize the residual into a channel, including the case of a
+perfect identity branch. -/
+theorem IdentityBranch.exists_residual [Nonempty k] {K : KrausFamily k k}
+    (h : IdentityBranch K.map p) (hK : K.IsTP) :
+    0 ≤ 1 - p ∧ ∃ L : KrausFamily k k, L.IsTP ∧
+      K.map = (p : ℂ) • LinearMap.id + ((1 - p : ℝ) : ℂ) • L.map := by
   obtain ⟨N, he⟩ := h
   have hn : N.effect = ((1 - p : ℝ) : ℂ) • (1 : Matrix k k ℂ) := by
     refine Matrix.eq_of_forall_trace_mul_eq fun ρ => ?_
@@ -143,11 +147,11 @@ theorem IdentityBranch.diamond_le [Nonempty k] {K : KrausFamily k k} (h : Identi
     rw [KrausFamily.trace_map_eq_trace_effect_mul, Matrix.mul_one, hn, trace_smul,
       smul_eq_mul, Complex.re_ofReal_mul, trace_one, Complex.natCast_re] at h₀
     exact nonneg_of_mul_nonneg_left h₀ (by positivity)
-  rw [diamondNorm_sub_comm]
+  refine ⟨hp, ?_⟩
   rcases hp.eq_or_lt with h₀ | h₀
   · rw [← h₀, Complex.ofReal_zero, zero_smul] at hn
-    rw [he, KrausFamily.map_eq_zero_of_effect_eq_zero hn, add_zero, (sub_eq_zero.mp h₀.symm).symm]
-    simp [diamondNorm_zero]
+    exact ⟨K, hK, by rw [he, KrausFamily.map_eq_zero_of_effect_eq_zero hn, ← h₀,
+      Complex.ofReal_zero, zero_smul]⟩
   let L := scaledAdjoint N.adjoint (1 - p)
   have hL : L.IsTP := by
     have hs : N.adjoint.map 1 = N.effect := by
@@ -155,8 +159,8 @@ theorem IdentityBranch.diamond_le [Nonempty k] {K : KrausFamily k k} (h : Identi
         conjTranspose_conjTranspose, KrausFamily.effect]
     rw [KrausFamily.isTP_iff_effect_eq_one, scaledAdjoint_effect _ h₀.le, hs, hn,
       inv_smul_smul₀ (by exact_mod_cast h₀.ne')]
-  refine diamondNorm_mix_sub_id_le hp hL ?_
-  rw [sub_sub_cancel, he]
+  refine ⟨L, hL, ?_⟩
+  rw [he]
   congr 1
   refine LinearMap.ext fun ρ => ?_
   rw [LinearMap.smul_apply, KrausFamily.map_apply, KrausFamily.map_apply, Finset.smul_sum]
@@ -165,5 +169,11 @@ theorem IdentityBranch.diamond_le [Nonempty k] {K : KrausFamily k k} (h : Identi
     Complex.conj_ofReal, conjTranspose_conjTranspose, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
     ← Complex.ofReal_mul, Real.mul_self_sqrt (inv_nonneg.mpr hp), mul_inv_cancel₀ h₀.ne',
     Complex.ofReal_one, one_smul]
+
+theorem IdentityBranch.diamond_le [Nonempty k] {K : KrausFamily k k} (h : IdentityBranch K.map p)
+    (hK : K.IsTP) : diamondNorm (LinearMap.id - K.map) ≤ 2 * (1 - p) := by
+  obtain ⟨hp, L, hL, he⟩ := h.exists_residual hK
+  rw [diamondNorm_sub_comm]
+  exact diamondNorm_mix_sub_id_le hp hL (by rwa [sub_sub_cancel])
 
 end Capacity
