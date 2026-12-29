@@ -19,6 +19,9 @@ The estimate also holds with sites prescribed inside the final support.
 Application to Xu et al., arXiv:2510.06159, Supplementary Information,
 Section S1 C, Lemma 17, Eqs. (26) and (30). The bound here uses row
 sparsity alone. The exact extremum allows correlated faults.
+The branching step is related to the irreducible-operator enumeration
+of Dumer, Kovalev and Pryadko, arXiv:1412.6172, Eqs. (11)–(12).
+Here the target syndrome and the prescribed support are arbitrary.
 -/
 
 open Finset Matrix SmallSetFlip

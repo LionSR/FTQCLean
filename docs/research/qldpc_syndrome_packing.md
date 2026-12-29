@@ -95,10 +95,50 @@ distinction between a point probability and the superset inequalities in
 Xu et al., Lemma 18, Eqs. (19) and (31). The counterexample concerns the
 lemma in isolation. It does not refute their batched extraction theorem.
 
+## From local tests to logical failure
+
+For a binary detection problem let $L$ be any linear observable on residual
+words, $d>0$ a lower bound on the weight of a kernel word changing $L$, and
+$a\ge1$. Under the same hypotheses as above, on $n$ locations,
+
+$$
+  \Pr[L1_R\ne0]\le\frac{n}{ad}(a q)^d.
+$$
+
+For a specified location $i$ and minimum weight $d_i$ of a kernel word
+containing it, the corresponding bound is
+
+$$
+  \Pr[i\in R]\le\frac{1}{a}(a q)^{d_i}.
+$$
+
+See `minWeight_logical` and `minWeight_site` in
+[`CircuitPacking.lean`](../../FTQCLean/FT/Decoding/CircuitPacking.lean).
+A *circuit* here means a binary matroid circuit, an inclusion-minimal nonempty
+kernel support. Every kernel word splits into disjoint circuits. If its
+observable changes, some circuit changes it. At each site the sum of $a^{-|C|}$
+over circuits $C$ through the site is at most $1/a$, by the extension bound.
+After scaling, assign weight $1/d$ to each site of each dangerous circuit.
+This counts each circuit at least once. More generally any nonnegative
+site weights $g_i$ summing to at least one on every dangerous circuit replace
+$n/d$ by $\sum_i g_i$ (`KernelLaw.logical`). In a CSS code these are
+single-sector bounds. Separate sectors can be combined by a union bound.
+
+[Dumer, Kovalev and Pryadko, arXiv:1412.6172](https://arxiv.org/pdf/1412.6172),
+Lemma 4 and Eqs. (8)–(12), already use the decomposition and violated-check
+branching for irreducible undetectable operators. See also their
+[distance verification algorithm](https://arxiv.org/pdf/1611.07164), Sec. V.
+The factor $a q$ agrees with their Theorem 2, Eq. (5), in one CSS sector
+without erasures. We use the full local stochastic model for that sector.
+Packing all lengths at once avoids a geometric-series penalty, and counting
+through each possible root saves a factor $d$ for a block. The finite bound
+also holds at $a q=1$, where it can be uninformative. The stated estimates
+concern a minimum-weight decision, with no assumption of efficient search.
+
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.SyndromePacking FTQCLean.FT.Decoding.ResidualPacking
+lake build FTQCLean.FT.Decoding.CircuitPacking
 ```
 
 The results above are available via `import FTQCLean`. They were developed
