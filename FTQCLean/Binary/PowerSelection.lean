@@ -96,10 +96,10 @@ theorem degree_equations (v : ι → κ → F2) :
       rw [Fin.sum_univ_eq_sum_range (fun j => 2 ^ j), Nat.geomSum_eq (by decide)]
       simp
 
-/-- A zero-sum subsequence of length exactly `2^k`. -/
-theorem exact_power (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ Fintype.card ι)
-    (hu : Fintype.card ι < 2 * 2 ^ k) :
-    ∃ s : Finset ι, s.card = 2 ^ k ∧ ∀ j, ∑ i ∈ s, v i j = 0 := by
+/-- A nonempty zero sum of length divisible by the requested
+power of two. No upper bound on the ambient list is needed. -/
+theorem divisible_sum (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ Fintype.card ι) :
+    ∃ s : Finset ι, s.card ≠ 0 ∧ 2 ^ k ∣ s.card ∧ ∀ j, ∑ i ∈ s, v i j = 0 := by
   classical
   let Z := {x : ι → F2 // ∀ p, eval x (equations v k p) = 0}
   have hz : ∀ p, eval (0 : ι → F2) (equations v k p) = 0 := by
@@ -113,9 +113,8 @@ theorem exact_power (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ Fin
   have hd : 2 ∣ Fintype.card Z := char_dvd_card_solutions_of_fintype_sum_lt 2
     ((degree_equations v (k := k)).trans_lt (by have := pow_pos (by decide : 0 < 2) k; omega))
   obtain ⟨x, hx⟩ := Fintype.exists_ne_of_one_lt_card (Nat.le_of_dvd hp hd : 1 < _) z
-  refine ⟨active x.val, ?_, fun j => (eval_linear v x.val (k := k) j).symm.trans
+  refine ⟨active x.val, ?_, ?_, fun j => (eval_linear v x.val (k := k) j).symm.trans
     (x.property (.inl j))⟩
-  apply Nat.eq_of_dvd_of_lt_two_mul
   · rw [Ne, card_eq_zero]
     intro he
     apply hx
@@ -124,11 +123,17 @@ theorem exact_power (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ Fin
     by_contra hi
     have : i ∈ active x.val := mem_filter.mpr ⟨mem_univ _, hi⟩
     simp [he] at this
-  · apply divisible
-    intro j hj
-    have hh := x.property (.inr ⟨j, hj⟩)
-    rwa [equations, eval_count, ZMod.natCast_eq_zero_iff] at hh
-  exact (card_le_univ _).trans_lt hu
+  apply divisible
+  intro j hj
+  have hh := x.property (.inr ⟨j, hj⟩)
+  rwa [equations, eval_count, ZMod.natCast_eq_zero_iff] at hh
+
+/-- A zero-sum subsequence of length exactly `2^k`. -/
+theorem exact_power (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ Fintype.card ι)
+    (hu : Fintype.card ι < 2 * 2 ^ k) :
+    ∃ s : Finset ι, s.card = 2 ^ k ∧ ∀ j, ∑ i ∈ s, v i j = 0 := by
+  obtain ⟨s, hs, hd, hz⟩ := divisible_sum v hn
+  exact ⟨s, Nat.eq_of_dvd_of_lt_two_mul hs hd ((card_le_univ _).trans_lt hu), hz⟩
 
 end F2.PowerSelection
 

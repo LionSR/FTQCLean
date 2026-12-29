@@ -7,6 +7,7 @@ import FTQCLean.Binary.BoltzmannRepetition
 import FTQCLean.Binary.BoltzmannExtremes
 import FTQCLean.Binary.NormOneSidon
 import FTQCLean.Binary.PowerSelection
+import FTQCLean.Binary.LongSelection
 import FTQCLean.Binary.Tricolor
 import FTQCLean.Binary.TricolorEntropy
 import FTQCLean.Binary.AlternatingTriples
@@ -1961,6 +1962,11 @@ import FTQCLean.Stabilizer.IncidencePacking
 import FTQCLean.Stabilizer.BallIncidence
 import FTQCLean.Stabilizer.LayerRank
 import FTQCLean.Stabilizer.LayerPacking
+import FTQCLean.Stabilizer.LayerAlternative
+import FTQCLean.Stabilizer.PairSpace
+import FTQCLean.Stabilizer.PriorityFill
+import FTQCLean.Stabilizer.FreePairs
+import FTQCLean.Stabilizer.PriorityMillion
 import FTQCLean.Stabilizer.SilentPairs
 import FTQCLean.Stabilizer.CollisionTriangles
 import FTQCLean.Stabilizer.SilentBound
