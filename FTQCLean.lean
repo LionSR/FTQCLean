@@ -1065,6 +1065,7 @@ import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
+import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
@@ -1128,6 +1129,7 @@ import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
+import FTQCLean.Quantum.Code.CommutingChecks
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Quantum.Code.Conditions
 import FTQCLean.Quantum.Code.Distance
@@ -1137,6 +1139,7 @@ import FTQCLean.Quantum.Code.Erasure
 import FTQCLean.Quantum.Code.ErasureRecovery
 import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Quantum.Code.LinearProgramming
+import FTQCLean.Quantum.Code.LocalTests
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
