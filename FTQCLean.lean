@@ -939,7 +939,15 @@ import FTQCLean.FT.Erasure.HazardCoupling
 import FTQCLean.FT.Erasure.PatternRank
 import FTQCLean.FT.Erasure.PatternChannel
 import FTQCLean.FT.Erasure.PatternMoment
+import FTQCLean.FT.Erasure.PatternConverse
+import FTQCLean.FT.Erasure.HazardCheck
+import FTQCLean.FT.Erasure.HazardRate
+import FTQCLean.FT.Erasure.HazardChannel
+import FTQCLean.FT.Erasure.HazardConverse
+import FTQCLean.FT.Erasure.PairGateLoss
 import FTQCLean.FT.Noise.BernoulliLaplace
+import FTQCLean.FT.Noise.Finner
+import FTQCLean.FT.Noise.HarrisMoment
 import FTQCLean.FT.Erasure.GroupLoss
 import FTQCLean.FT.Erasure.CheckViews
 import FTQCLean.FT.Erasure.CheckClasses
@@ -956,6 +964,7 @@ import FTQCLean.FT.Erasure.LogicalMoment
 import FTQCLean.FT.Erasure.Rate
 import FTQCLean.FT.Erasure.GroupChannel
 import FTQCLean.FT.Erasure.OptimalDecoder
+import FTQCLean.FT.Erasure.RandomFidelity
 import FTQCLean.FT.Erasure.StrongConverse
 import FTQCLean.FT.Erasure.Separation
 import FTQCLean.FT.Erasure.CommStrongConverse
@@ -1406,6 +1415,7 @@ import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
 import FTQCLean.Stabilizer.ErasureRank
+import FTQCLean.Stabilizer.ErasureMoment
 import FTQCLean.Stabilizer.ErasureFidelity
 import FTQCLean.Stabilizer.FlatReduction
 import FTQCLean.Stabilizer.SubsystemCleaning
@@ -1856,6 +1866,7 @@ import FTQCLean.Quantum.Channel.TransposeRecovery
 import FTQCLean.Quantum.Channel.ErasureAchievability
 import FTQCLean.Quantum.Channel.ErasureCapacity
 import FTQCLean.Quantum.Channel.ErasureConverse
+import FTQCLean.Quantum.Channel.CoupledErasure
 import FTQCLean.FT.ExRec.HilbertCodeSim
 import FTQCLean.FT.ExRec.HilbertMultiBlock
 import FTQCLean.FT.ExRec.HilbertTInjection

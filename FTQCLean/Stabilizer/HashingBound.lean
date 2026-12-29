@@ -324,6 +324,44 @@ theorem eq_zero_of_isEmpty [IsEmpty ι] (v : Symp ι F2) : v = 0 := by
   | inl i => exact isEmptyElim i
   | inr i => exact isEmptyElim i
 
+/-- Gottesman (7.3), the exact fraction of binary stabilizer codes with a
+given nonzero logical Pauli. The value is also set to zero for length zero. -/
+noncomputable def logicalFraction (n k : ℕ) : ℝ :=
+  2 ^ (n - k) * (4 ^ k - 1) / (4 ^ n - 1)
+
+theorem logicalFraction_nonneg (n k : ℕ) : 0 ≤ logicalFraction n k :=
+  div_nonneg (mul_nonneg (by positivity) (sub_nonneg.2 (one_le_pow₀ (by norm_num))))
+    (sub_nonneg.2 (one_le_pow₀ (by norm_num)))
+
+theorem logicalFraction_le {n k : ℕ} (hk : k ≤ n) :
+    logicalFraction n k ≤ 2 ^ k / 2 ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [show k = 0 by omega, logicalFraction]
+  have hn' : 0 < (4 : ℝ) ^ n - 1 := sub_pos.2 (one_lt_pow₀ (by norm_num) hn.ne')
+  have ha : (2 : ℝ) ^ n = 2 ^ (n - k) * 2 ^ k := by rw [← pow_add, Nat.sub_add_cancel hk]
+  have heq (m : ℕ) : (4 : ℝ) ^ m = (2 ^ m) ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  rw [logicalFraction, div_le_div_iff₀ hn' (by positivity), heq n, heq k, ha]
+  have h : (1 : ℝ) ≤ (2 ^ (n - k)) ^ 2 := one_le_pow₀ (one_le_pow₀ (by norm_num))
+  linarith only [mul_le_mul_of_nonneg_right h (by positivity : (0 : ℝ) ≤ 2 ^ k)]
+
+/-- The exact count of Gottesman (7.3) in probability form. -/
+theorem card_logical_eq {k : ℕ} (hk : k ≤ Fintype.card ι) {v : Symp ι F2} (hv : v ≠ 0) :
+    (Nat.card {S : StabCode ι // S.numLogical = k ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat} : ℝ) =
+      Nat.card {S : StabCode ι // S.numLogical = k} * logicalFraction (Fintype.card ι) k := by
+  have hn : Fintype.card ι ≠ 0 := fun h => by
+    have : IsEmpty ι := Fintype.card_eq_zero_iff.1 h
+    exact hv (eq_zero_of_isEmpty v)
+  have hn' : 0 < (4 : ℝ) ^ Fintype.card ι - 1 := sub_pos.2 (one_lt_pow₀ (by norm_num) hn)
+  have h := card_sub_one_mul_card_logical hk hv
+  rw [two_pow_add_sub_two_pow_sub hk] at h
+  have h4n : 1 ≤ 4 ^ Fintype.card ι := Nat.one_le_pow _ _ (by norm_num)
+  have h4k : 1 ≤ 4 ^ k := Nat.one_le_pow _ _ (by norm_num)
+  have := congrArg (fun m : ℕ => (m : ℝ)) h
+  push_cast [Nat.cast_sub h4n, Nat.cast_sub h4k] at this
+  rw [logicalFraction, mul_div_assoc', eq_div_iff hn'.ne', mul_comm]
+  exact this
+
 /-- **The fraction of codes for which a fixed error is a nontrivial logical operator.** For a
 nonzero class `v` and `k ≤ n`, at most the fraction `2^k / 2^n = 2^{-(n-k)}` of the `[[n, k]]`
 stabilizer codes have `v ∈ N̂(S) \ Ŝ` (from Gottesman, eq. (7.3): the exact fraction is
@@ -332,46 +370,9 @@ theorem card_logical_mul_le {k : ℕ} (hk : k ≤ Fintype.card ι) {v : Symp ι 
     (Nat.card {S : StabCode ι // S.numLogical = k ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat} : ℝ) *
         2 ^ Fintype.card ι ≤
       Nat.card {S : StabCode ι // S.numLogical = k} * 2 ^ k := by
-  set n := Fintype.card ι
-  have hn : 1 ≤ n := by
-    by_contra h
-    have : IsEmpty ι := Fintype.card_eq_zero_iff.1 (by omega)
-    exact hv (eq_zero_of_isEmpty v)
-  have h := card_sub_one_mul_card_logical hk hv
-  rw [two_pow_add_sub_two_pow_sub hk] at h
-  have h4n : 1 ≤ 4 ^ Fintype.card ι := Nat.one_le_pow _ _ (by norm_num)
-  have h4k : 1 ≤ 4 ^ k := Nat.one_le_pow _ _ (by norm_num)
-  have hR : ((4 : ℝ) ^ n - 1) *
-      Nat.card {S : StabCode ι // S.numLogical = k ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat} =
-      Nat.card {S : StabCode ι // S.numLogical = k} * (2 ^ (n - k) * (4 ^ k - 1)) := by
-    have := congrArg (fun m : ℕ => (m : ℝ)) h
-    push_cast [Nat.cast_sub h4n, Nat.cast_sub h4k] at this
-    exact this
-  set C := (Nat.card {S : StabCode ι // S.numLogical = k ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat} : ℝ)
-  set N := (Nat.card {S : StabCode ι // S.numLogical = k} : ℝ)
-  set a : ℝ := 2 ^ (n - k) with ha
-  set b : ℝ := 2 ^ k with hb
-  have ha1 : 1 ≤ a := one_le_pow₀ (by norm_num)
-  have hb1 : 1 ≤ b := one_le_pow₀ (by norm_num)
-  have h2n : (2 : ℝ) ^ n = a * b := by rw [ha, hb, ← pow_add, Nat.sub_add_cancel hk]
-  have h4n' : (4 : ℝ) ^ n = (a * b) ^ 2 := by
-    rw [← h2n, ← pow_mul, mul_comm, pow_mul]; norm_num
-  have h4k' : (4 : ℝ) ^ k = b ^ 2 := by rw [hb, ← pow_mul, mul_comm, pow_mul]; norm_num
-  rw [h4n', h4k'] at hR
-  rw [h2n]
-  have h2le : (2 : ℝ) ≤ a * b := by
-    have : (2 : ℝ) ^ 1 ≤ 2 ^ n := pow_le_pow_right₀ (by norm_num) hn
-    rw [h2n] at this
-    linarith
-  have hpos : 0 < (a * b) ^ 2 - 1 := by nlinarith
-  have hC0 : 0 ≤ C := Nat.cast_nonneg _
-  have hN0 : 0 ≤ N := Nat.cast_nonneg _
-  refine le_of_mul_le_mul_right ?_ hpos
-  calc C * (a * b) * ((a * b) ^ 2 - 1) = ((a * b) ^ 2 - 1) * C * (a * b) := by ring
-    _ = N * (a * (b ^ 2 - 1)) * (a * b) := by rw [hR]
-    _ ≤ N * b * ((a * b) ^ 2 - 1) := by
-        have : a * (b ^ 2 - 1) * (a * b) ≤ b * ((a * b) ^ 2 - 1) := by nlinarith
-        nlinarith
+  rw [card_logical_eq hk hv, mul_assoc]
+  exact mul_le_mul_of_nonneg_left ((le_div_iff₀ (by positivity)).1
+    (logicalFraction_le hk)) (by positivity)
 
 /-- There are `[[n, k]]` stabilizer codes for every `k ≤ n`. -/
 theorem card_numLogical_ne_zero {k : ℕ} (hk : k ≤ Fintype.card ι) :
