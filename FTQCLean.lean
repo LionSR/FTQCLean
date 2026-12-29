@@ -1131,6 +1131,7 @@ import FTQCLean.ForMathlib.Combinatorics.RenewalWords
 import FTQCLean.ForMathlib.Combinatorics.RenewalClusters
 import FTQCLean.ForMathlib.Combinatorics.RenewalTail
 import FTQCLean.ForMathlib.Combinatorics.RenewalCover
+import FTQCLean.ForMathlib.Combinatorics.RenewalCritical
 import FTQCLean.ForMathlib.Combinatorics.SignedOverlap
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.LevelInequality

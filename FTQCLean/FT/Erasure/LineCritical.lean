@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Erasure.LineUpper
 import FTQCLean.FT.Erasure.GroupedGap
 import FTQCLean.FT.Noise.TriggerClusters
-import FTQCLean.ForMathlib.Combinatorics.RenewalCover
+import FTQCLean.ForMathlib.Combinatorics.RenewalCritical
 
 /-!
 # Quantum rate near the covering threshold
@@ -15,7 +15,7 @@ Pad the line by one slot on each side. All free marks are precisely
 the physical triggers. The forced mark of each oriented renewal word
 can only affect w-1 physical sites at its end. Comparing the two
 orientations gives an exponentially small bulk term in the inverse
-square root of the margin to the covering threshold.
+margin to the covering threshold.
 -/
 
 open Finset PatternLoss Renewal
@@ -136,7 +136,8 @@ private theorem paired_test {g : Finset (Fin n) → ℝ}
 
 private theorem common_renewal (hn : w < n + 2) (hw : 2 ≤ w) (hp : 0 ≤ p) (hq : p < 1)
     (h : (1 - p) * (1 + t) = 1) (ht : 0 < t) (hu : w * t ≤ 1)
-    (hl : 1 ≤ 2 * w * p) (hD : 2 ≤ D) (hs : 24 * (1 - w * t) * D ^ 2 ≤ 1) :
+    (hl : 1 ≤ 2 * w * p) (hD : 2 ≤ D)
+    (hs : 24 * (1 - w * t) * D ^ 2 ≤ 1 ∨ 2048 * (1 - w * t) * D ≤ 1) :
     CommonBound (lost (window n w)) (faultWeight (fun _ => p))
       (2 * ((w - 1 : ℕ) : ℝ) + tail D * n) := by
   refine of_unit (faultWeight_nonneg (fun _ => hp) (fun _ => hq.le)) fun g ha hg => ?_
@@ -145,8 +146,11 @@ private theorem common_renewal (hn : w < n + 2) (hw : 2 ≤ w) (hp : 0 ≤ p) (h
   have href (i : Fin n) : forward n i + backward n i + 1 = 0 + 0 + (n + 2) := by
     rw [forward_apply, backward_apply]
     omega
-  have hf := cover (a := 0) (b := 0) (n := n + 2) (forward n).injective href
-    hw hp hq h ht.le hu hl hD hs _ _ (paired_test hg w)
+  have hf := hs.elim
+    (fun hs' => cover (a := 0) (b := 0) (n := n + 2) (forward n).injective href
+      hw hp hq h ht.le hu hl hD hs' _ _ (paired_test hg w))
+    (fun hs' => cover_linear (a := 0) (b := 0) (n := n + 2) (forward n).injective href
+      hw hp hq h ht.le hu hl hD hs' _ _ (paired_test hg w))
   have hz : 0 < total w t (n + 2) := by
     rw [total, ite_eq_right (by omega : n + 2 ≠ 0), ite_eq_left hn]
     positivity
@@ -156,10 +160,12 @@ private theorem common_renewal (hn : w < n + 2) (hw : 2 ≤ w) (hp : 0 ≤ p) (h
   linarith only [le_of_mul_le_mul_left hb hz, mul_le_mul_of_nonneg_left he (tail_pos D).le]
 
 /-- **Finite near-covering converse.** A margin of at most
-1/(36 D²) leaves at most 1008 exp(-D/4) per bulk site in the dual
+max(1/(36 D²),1/(3072 D)) leaves at most 1008 exp(-D/4) per bulk site in the dual
 common-survivor bound. Valid for every length and all widths at least two. -/
 theorem commonBound_near (n : ℕ) (hw : 2 ≤ w) (hp : 0 ≤ p) (hp' : p ≤ 1)
-    (hD : 2 ≤ D) (hm : 36 * (1 - (w + 1 : ℝ) * p) * D ^ 2 ≤ 1) :
+    (hD : 2 ≤ D)
+    (hm : 36 * (1 - (w + 1 : ℝ) * p) * D ^ 2 ≤ 1 ∨
+      3072 * (1 - (w + 1 : ℝ) * p) * D ≤ 1) :
     CommonBound (lost (window n w)) (faultWeight (fun _ => p))
       (2 * ((w - 1 : ℕ) : ℝ) + tail D * n) := by
   have h₀ := mul_nonneg (tail_pos D).le (Nat.cast_nonneg n)
@@ -175,8 +181,10 @@ theorem commonBound_near (n : ℕ) (hw : 2 ≤ w) (hp : 0 ≤ p) (hp' : p ≤ 1)
   have hw₁ := mul_le_mul_of_nonneg_right hw' hp
   have hq : 2 / 3 ≤ 1 - p := by linarith
   have hq' : 0 < 1 - p := by linarith
-  have hx : 36 * (1 - (w + 1 : ℝ) * p) ≤ 1 :=
-    le_trans (le_mul_of_one_le_right (by linarith) (by nlinarith : 1 ≤ D ^ 2)) hm
+  have hx : 36 * (1 - (w + 1 : ℝ) * p) ≤ 1 := by
+    rcases hm with hm | hm
+    · exact le_trans (le_mul_of_one_le_right (by linarith) (by nlinarith : 1 ≤ D ^ 2)) hm
+    linarith only [h, hm, mul_le_mul_of_nonneg_left hD (sub_nonneg.2 h.le)]
   have hl : 1 ≤ 2 * w * p := by linarith
   have hp₀ : 0 < p := lt_of_le_of_ne hp (by intro he; rw [← he] at hl; linarith)
   refine common_renewal (t := p / (1 - p)) hn hw hp (by linarith) ?_
@@ -185,17 +193,27 @@ theorem commonBound_near (n : ℕ) (hw : 2 ≤ w) (hp : 0 ≤ p) (hp' : p ≤ 1)
     ring
   · rw [← mul_div_assoc, div_le_iff₀ hq']
     linarith
-  apply le_of_mul_le_mul_left _ hq'
   have he : (1 - p) * (1 - w * (p / (1 - p))) = 1 - (w + 1 : ℝ) * p := by
     field_simp
     ring
+  rcases hm with hm | hm
+  · left
+    apply le_of_mul_le_mul_left _ hq'
+    rw [← mul_assoc, mul_left_comm (1 - p), he]
+    linarith only [hm, hq]
+  right
+  apply le_of_mul_le_mul_left _ hq'
   rw [← mul_assoc, mul_left_comm (1 - p), he]
   linarith only [hm, hq]
 
-/-- For positive margin m = 1-(w+1)p the bound is
-1008 exp(-1/(24 √m)). It is zero at or above the threshold. -/
+/-- For positive margin m = 1-(w+1)p, take the smaller of
+1008 exp(-1/(24 √m)) and 1008 exp(-1/(12288 m)).
+The bound is zero at or above the threshold. -/
 noncomputable def criticalBound (w : ℕ) (p : ℝ) : ℝ :=
-  if (w + 1 : ℝ) * p < 1 then tail (1 / (6 * Real.sqrt (1 - (w + 1 : ℝ) * p))) else 0
+  if (w + 1 : ℝ) * p < 1 then
+    let m := 1 - (w + 1 : ℝ) * p
+    tail (max (1 / (6 * Real.sqrt m)) (1 / (3072 * m)))
+  else 0
 
 theorem criticalBound_nonneg (w : ℕ) (p : ℝ) : 0 ≤ criticalBound w p := by
   unfold criticalBound
@@ -213,11 +231,16 @@ theorem commonBound_critical (n : ℕ) (hw : 2 ≤ w) (hp : 0 ≤ p) (hp' : p �
     exact commonBound n (by omega) hp' (le_of_not_gt hm)
   let m := 1 - (w + 1 : ℝ) * p
   have hm₀ : 0 < m := sub_pos.2 hm
-  let d := 1 / (6 * Real.sqrt m)
+  let d := max (1 / (6 * Real.sqrt m)) (1 / (3072 * m))
   rcases le_or_gt 2 d with hd | hd
   · refine commonBound_near n hw hp hp' hd ?_
-    change 36 * m * d ^ 2 ≤ 1
+    change 36 * m * d ^ 2 ≤ 1 ∨ 3072 * m * d ≤ 1
     unfold d
+    rw [max_def]
+    split
+    · right
+      rw [mul_one_div, div_self (by positivity)]
+    left
     rw [div_pow, one_pow, mul_pow, Real.sq_sqrt hm₀.le]
     rw [show (6 : ℝ) ^ 2 = 36 by norm_num, mul_one_div, div_self (by positivity)]
   refine (commonBound_survival n (by omega : 0 < w) hp hp').mono
@@ -230,7 +253,7 @@ theorem commonBound_critical (n : ℕ) (hw : 2 ≤ w) (hp : 0 ≤ p) (hp' : p �
 
 open Filter
 
-/-- **Inverse-square-root exponential ceiling for the quantum rate.**
+/-- **Inverse-margin exponential ceiling for the quantum rate.**
 This holds for arbitrary coding and decoding channels. -/
 theorem le_criticalBound (hw : 2 ≤ w) (hp : 0 ≤ p) (hp' : p ≤ 1) {R : ℝ}
     (ha : Achievable (fun n => lost (window n w)) (fun _ => faultWeight (fun _ => p)) R) :

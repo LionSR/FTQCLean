@@ -54,7 +54,7 @@ theorem span_block (x : ι → ℕ) (hw : 0 < w) (a k : ℕ) :
 
 /-- After matching two runs at opposite ends of the same cycle,
 any uncovered sites belong to the suffix or to a charged cycle. -/
-private theorem leftover (hx : Function.Injective x)
+theorem leftover (hx : Function.Injective x)
     (hxy : ∀ i, x i + y i + 1 = a + b + n) (hw : 0 < w) (hr : r ≤ n)
     (hc : (r : ℝ) ≤ D * w → r ≤ w + k + (w + l)) (E F : Finset ι) :
     (#(block x n a \ ((span (block x w) a k ∪ E) ∪
