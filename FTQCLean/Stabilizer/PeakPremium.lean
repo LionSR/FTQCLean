@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.VisibleCorners
+import FTQCLean.Stabilizer.DoubleErasure
 
 /-!
 # A lower bound coupling the gate premium and the site peak
 
 At small excess `e` above `n+2k`, at most `2e` independent rows
 can remain after restriction to the logical register. The excess
-above load three on the whole block has to fit alongside half
+above load three on the whole block has to fit alongside
 that rank in `e`. The corner moment estimate then forces a peak
 of order `k/e`. The statement is uniform in the physical length,
 including fixed qubits, and allows redundant checks.
@@ -59,55 +60,30 @@ namespace StabCode
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
   {S : StabCode ι} {M : κ → Pauli ι} {D e k : ℕ}
 
-/-- The total excess above load three on the full site set
-shares a budget with every rank unit beyond fixed spectators. -/
+/-- Charge all excess incidences and the entire rank left
+after removing singly touched sites to the gate excess. -/
 theorem IsGeneratedBy.excess_budget (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
-    (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ Fintype.card ι + 2 * k + e) :
-    2 * (∑ i, excess (fun j => (M j).toSymp) i) + S.rank ≤ 2 * e + #(singles M) := by
-  classical
-  obtain ⟨f, hf⟩ := S.exists_free_embedding
+    (hk : k ≤ S.numLogical) :
+    Fintype.card ι + 2 * k + (∑ i, excess (fun j => (M j).toSymp) i) + S.rank ≤
+      (∑ j, (M j).weight) + #(singles M) := by
   let g (j : κ) := (M j).toSymp
-  let a (j : κ) := comap f (g j)
-  obtain ⟨τ, b, hb, he, hl⟩ := exists_linearIndependent' F2 a
-  let := Fintype.ofInjective b hb
-  have hs : Separate (a ∘ b) := by
-    rw [separate_iff, he]
-    exact hm.free_restriction hd f hf
-  have hh : Fintype.card τ + #(singles M) ≤ S.rank := by
-    have h₁ (i : ι) (h : i ∈ singles M) := hm.fixed_of_once hd (mem_filter.mp h).2
-    have h₂ (i : ι) (h : i ∈ singles M) (j) : f j ≠ i := by
-      obtain ⟨t, ht⟩ := h₁ i h
-      intro hij
-      have hz := hf _ ht (by rw [support_letter, coe_singleton]
-                             exact Set.singleton_subset_iff.mpr ⟨j, hij⟩)
-      have := weight_letter (i, t)
-      rw [hz, weight_zero] at this
-      contradiction
-    have h := (Nat.add_le_add_left (fixed_kernel f h₂ h₁) _).trans_eq
-      (LinearMap.finrank_range_add_finrank_ker _)
-    rw [LinearMap.range_domRestrict, hm.hat_eq, Submodule.map_span, ← Set.range_comp] at h
-    rw [← finrank_span_eq_card hl, he, rank, hm.hat_eq]
-    exact h
-  have hd' : #(light a 2) ≤ #(light (a ∘ b) 2) := by
-    let u : τ ↪ κ := ⟨b, hb⟩
-    exact card_le_card fun i hi => mem_filter.mpr
-      ⟨mem_univ _, (siteLoad_rows a u i).trans (mem_filter.mp hi).2⟩
-  have hc : #(light g 2) + S.numLogical ≤ #(light a 2) + Fintype.card ι := by
-    simpa only [Fintype.card_fin] using light_comap g f 2
   have hi := incidence_identity g (hm.touched hd)
   change 3 * Fintype.card ι + ∑ i, excess g i =
     (∑ j, (M j).weight) + #(singles M) + #(light g 2) at hi
-  change 2 * (∑ i, excess g i) + S.rank ≤ _
+  have hh : #(light g 2) ≤ S.rank := hm.double_count hd
   have := S.rank_add_numLogical
-  have := hs.double_budget
+  change Fintype.card ι + 2 * k + (∑ i, excess g i) + S.rank ≤ _
   omega
 
-/-- **Peak versus premium.** In particular, a gate excess
-`e < k/6` forces `(D+21)e ≥ 9k`. -/
-theorem IsGeneratedBy.peak_premium (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
-    (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ Fintype.card ι + 2 * k + e)
-    (hD : ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ D) :
-    9 * k ≤ max 54 (D + 21) * e := by
+/-- A joint certificate of work on active rows and work at
+high-degree sites. It includes both contributions even if the
+presentation has unused, repeated or dependent rows. -/
+theorem IsGeneratedBy.peak_profile (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (hk : k ≤ S.numLogical) (hD : ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ D) :
+    ∃ (q H R : ℕ) (b : Fin q ↪ κ), q ≤ R ∧ R ≤ S.rank ∧
+      Fintype.card ι + 2 * k + H + R ≤ ∑ j, (M j).weight ∧
+      3 * k ≤ (∑ j, (M (b j)).weight) + 3 * q ∧
+      9 * k ≤ (D + 21) * H + 27 * R := by
   classical
   obtain ⟨q, b, U, hq, _, hu, hk'⟩ := hm.visible_corners hd (singles M) (Subset.refl _)
     (fun _ hi => (mem_filter.mp hi).2.trans (by decide : 1 ≤ 2)) (fun _ hi _ _ => hi)
@@ -121,30 +97,46 @@ theorem IsGeneratedBy.peak_premium (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     mem_filter.mpr ⟨mem_univ _, (siteLoad_rows g b i).trans (mem_filter.mp hi).2⟩
   have h₂ : #(light a 1) ≤ #(light a 2) := card_le_card fun i hi =>
     mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2.trans (by decide : 1 ≤ 2)⟩
-  have he : 2 * (∑ i, excess a i) + S.rank ≤ 2 * e + #(singles M) :=
-    (Nat.add_le_add_right (Nat.mul_le_mul_left _ (sum_le_sum fun i _ =>
-      Nat.sub_le_sub_right (siteLoad_rows g b i) 3)) _).trans (hm.excess_budget hd hk hw)
-  let C := max 54 (D + 21)
   let H := ∑ i, excess a i
-  have hl (i : ι) : excess a i + 24 ≤ C := by
-    have h := (siteLoad_rows g b i).trans (hD i)
-    change siteLoad a i ≤ D at h
-    unfold excess C
-    omega
-  have hh : (∑ i, excess a i ^ 2) + 24 * H ≤ C * H := by
+  let R := S.rank - #(singles M)
+  have he : H ≤ ∑ i, excess g i :=
+    sum_le_sum fun i _ => Nat.sub_le_sub_right (siteLoad_rows g b i) 3
+  have hh : (∑ i, excess a i ^ 2) + 24 * H ≤ (D + 21) * H := by
     unfold H
     rw [mul_sum, ← sum_add_distrib, mul_sum]
     refine sum_le_sum fun i _ => ?_
+    by_cases hz : excess a i = 0
+    · simp [hz]
+    have h : siteLoad a i ≤ D := (siteLoad_rows g b i).trans (hD i)
     rw [sq, ← add_mul]
-    exact Nat.mul_le_mul_right _ (hl i)
-  have ht : 9 * k ≤ C * H + 27 * (S.rank - #(singles M)) := by
-    have := moment hu ho
-    have := S.rank_add_numLogical
+    exact Nat.mul_le_mul_right _ (by unfold excess at *; omega)
+  refine ⟨q, H, R, b, by unfold R; omega, Nat.sub_le _ _, ?_, ?_, ?_⟩
+  · have hw : Fintype.card ι + 2 * k + (∑ i, excess g i) + S.rank ≤
+        (∑ j, (M j).weight) + #(singles M) := hm.excess_budget hd hk
+    unfold R
     omega
-  have hr := Nat.mul_le_mul_right (S.rank - #(singles M)) (show 54 ≤ C from le_max_left _ _)
-  have hp := Nat.mul_le_mul_left C (show 2 * H + (S.rank - #(singles M)) ≤ 2 * e by
-    unfold H; omega)
-  change 9 * k ≤ C * e
-  linarith
+  · have hi : 3 * #U ≤ ∑ j, (M (b j)).weight := by
+      have ht := sum_le_sum (s := U) (fun i hi => clean_load hu hi)
+      rw [sum_const, smul_eq_mul, mul_comm] at ht
+      exact ht.trans ((sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)).trans_eq
+        (sum_siteLoad a))
+    omega
+  have := moment hu ho
+  have := S.rank_add_numLogical
+  unfold R
+  omega
+
+/-- **Peak versus premium.** In particular, a gate excess
+`e < k/3` forces `(D+21)e ≥ 9k`. -/
+theorem IsGeneratedBy.peak_premium (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ Fintype.card ι + 2 * k + e)
+    (hD : ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ D) :
+    9 * k ≤ max 27 (D + 21) * e := by
+  obtain ⟨q, H, R, _, _, _, hg, _, ht⟩ := hm.peak_profile hd hk hD
+  refine ht.trans (le_trans ?_ (Nat.mul_le_mul_left (max 27 (D + 21))
+    (show H + R ≤ e by omega)))
+  rw [mul_add]
+  exact Nat.add_le_add (Nat.mul_le_mul_right _ (le_max_right _ _))
+    (Nat.mul_le_mul_right _ (le_max_left _ _))
 
 end StabCode

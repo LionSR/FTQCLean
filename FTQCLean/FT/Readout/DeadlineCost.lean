@@ -37,7 +37,7 @@ theorem deadlineGates_spec (h : Direct n k A G T) :
 /-- **Gate-depth obstruction**, independent of the number of
 controls, the number of fixed qubits or any assumed purity. -/
 theorem Direct.deadline_charge (h : Direct n k A (n + 2 * k + e) T) :
-    9 * k ≤ max 54 (T + 21) * e := by
+    9 * k ≤ max 27 (T + 21) * e := by
   obtain ⟨P, hk, _, hg, ht⟩ := h
   have hh : ∑ j, (P.M j).weight ≤ Fintype.card (Fin n) + 2 * k + e := by
     rw [Fintype.card_fin]
@@ -49,7 +49,7 @@ theorem Direct.deadline_charge (h : Direct n k A (n + 2 * k + e) T) :
   have hd : P.t ≤ T := (Nat.le_add_right P.t P.b).trans ht
   exact (P.data.capacities.2 i).trans hd
 
-theorem Direct.fast_charge (h : Direct n k A (n + 2 * k + e) T) (he : 6 * e < k) :
+theorem Direct.fast_charge (h : Direct n k A (n + 2 * k + e) T) (he : 3 * e < k) :
     9 * k ≤ (T + 21) * e := by
   have hh := h.deadline_charge
   rw [← Nat.mul_max_mul_right] at hh
@@ -81,7 +81,7 @@ the square-root term and the short-deadline term respectively. -/
 theorem deadline_bounds (hT : 18 ≤ T) (hn : k + space k T ≤ n) (ha : n - k ≤ A) :
     ∃ e, deadlineGates n k A T = n + 2 * k + e ∧
       Direct n k A (n + 2 * k + e) T ∧ e ≤ overhead k T ∧ premium k ≤ e ∧
-      225 * k ≤ 4 * e ^ 2 + 600 * e ∧ 9 * k ≤ max 54 (T + 21) * e := by
+      225 * k ≤ 4 * e ^ 2 + 600 * e ∧ 9 * k ≤ max 27 (T + 21) * e := by
   obtain ⟨h, hh⟩ := deadlineGates_spec (deadline_upper hT hn ha)
   have hl := h.payload_bound
   let E := deadlineGates n k A T - (n + 2 * k)
@@ -104,7 +104,7 @@ theorem deadline_order (hT : 34 ≤ T) (hn : k + space k T ≤ n) (ha : n - k �
     have hh : k ≤ e * e := by nlinarith [Nat.le_self_pow (by decide : 2 ≠ 0) e]
     exact (Nat.sqrt_le_sqrt hh).trans_eq (Nat.sqrt_eq e)
   have hd : 3 * (k / T) ≤ e := by
-    have ha := ht.trans (Nat.mul_le_mul_right e (show max 54 (T + 21) ≤ 3 * T by omega))
+    have ha := ht.trans (Nat.mul_le_mul_right e (show max 27 (T + 21) ≤ 3 * T by omega))
     apply Nat.le_of_mul_le_mul_left _ (by omega : 0 < T)
     linarith [Nat.mul_div_le k T]
   have hx : 24 * k / (T - 17) ≤ 48 * (k / T) + 48 := by

@@ -3,12 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.DeadlineCost
+import FTQCLean.FT.Readout.ActiveControls
 
 /-!
 # Two clocks for one million logical qubits
 
-A tenfold deadline cut forces at least 19,736 extra two-qubit
+A tenfold deadline cut forces at least 28,062 extra two-qubit
 gates at the same width, independently of the fast code and
 schedule. Both upper bounds include actual direct clocks.
 -/
@@ -53,17 +53,16 @@ theorem long_price {A G : ℕ} (h : Direct 1031248 1000000 A G 3006) : 3038674 �
   have := Work.premium_moment_lower 1000000
   omega
 
-theorem price {A G : ℕ} (h : Direct 1031248 1000000 A G 300) : 3059286 ≤ G := by
+theorem price {A G : ℕ} (h : Direct 1031248 1000000 A G 300) : 3067612 ≤ G := by
   have hl := h.payload_bound
   have he : G = 1031248 + 2 * 1000000 + (G - 3031248) := by omega
   rw [he] at h
-  have := h.deadline_charge
-  rw [show max 54 (300 + 21) = 321 by decide] at this
+  have := h.copy_charge
   omega
 
 theorem surcharge {A : ℕ} (ha : 31248 ≤ A) :
-    deadlineGates 1031248 1000000 A 3006 + 19736 ≤ deadlineGates 1031248 1000000 A 300 :=
-  (Nat.add_le_add_right (deadlineGates_spec (slow.mono le_rfl ha le_rfl le_rfl)).2 19736).trans
+    deadlineGates 1031248 1000000 A 3006 + 28062 ≤ deadlineGates 1031248 1000000 A 300 :=
+  (Nat.add_le_add_right (deadlineGates_spec (slow.mono le_rfl ha le_rfl le_rfl)).2 28062).trans
     (price (deadlineGates_spec (fast.mono le_rfl ha le_rfl le_rfl)).1)
 
 end DeadlineCostTests

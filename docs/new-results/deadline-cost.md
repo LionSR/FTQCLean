@@ -25,7 +25,7 @@ $$n-k\ \ge\ \left\lfloor\frac{9k}{T-17}\right\rfloor+3t+5s+14.$$
 Then
 
 $$225 k\le4e_T^2+600e_T,\qquad
- 9k\le\max(54,T+21)e_T,\qquad
+ 12k\le(T+30)e_T,\qquad
  e_T\le\left\lfloor\frac{24k}{T-17}\right\rfloor+8t+12s+30.$$
 
 At $T=3(t+4)$ the two floor fractions in the space and gate upper
@@ -38,20 +38,25 @@ the following are checked in [tests/DeadlineCost.lean](../../tests/DeadlineCost.
 | Layers | Lower bound on gates | Sufficient gates | Square orders |
 |---:|---:|---:|---|
 | 3,006 | 3,038,674 | 3,039,550 | 1001, 33, 5 |
-| 300 | 3,059,286 | 3,114,214 | 105 copies of 99, then 44 and 10 |
+| 300 | 3,067,612 | 3,114,214 | 105 copies of 99, then 44 and 10 |
 
-The short deadline forces at least **19,736 additional gates** at every
+The short deadline forces at least **28,062 additional gates** at every
 control budget of 31,248 or more. The longer schedule can also use as
 few as 1,003,118 physical sites, 3,118 controls and 3,011,420 gates.
 
 ## Proof outline
 
-* Count checks visible on the free sites. In the restricted list each
-  site with only two touches consumes two distinct singleton syndromes.
-  The total $H$ of the excess loads above three must fit in the gate
-  excess alongside half the rank left after removing singly touched
-  sites. Bounding the second moment using the deadline now gives
-  $9k\le\max(54,T+21)e_T$.
+* All sites touched at most twice form a **jointly correctable erasure**.
+  To see this, correct single-site errors with singleton syndromes linearly.
+  At each nonfixed site of degree two, two such errors span both axes. On
+  a fixed site the restriction of every normalizer word is a stabilizer.
+  Thus any normalizer word supported on those sites is a stabilizer. In
+  particular, their total number is at most the check rank.
+* Write $R$ for rank beyond singly touched sites and $H$ for excess
+  incidences above three on rows visible off these sites. Let $B$ be the
+  copying cost. The previous count yields $H+R+B\le e_T$. The corner
+  moment gives $9k\le (T+21)H+27R$. The active checks alone must
+  satisfy $3k\le T(R+B)+3R$. Adding gives the displayed obstruction.
 * Three batches suffice for a Latin square of order $b$. Assign $b+1$
   slots in each batch by bipartite edge coloring. The rows in a batch
   commute on every site. Rows of distinct batches have a uniform order
@@ -66,6 +71,9 @@ operations. The proof does not model propagation of circuit faults.
 
 ## Lean statements
 
+* [DoubleErasure](../../FTQCLean/Stabilizer/DoubleErasure.lean) and
+  [ActiveControls](../../FTQCLean/FT/Readout/ActiveControls.lean) prove
+  `StabCode.IsGeneratedBy.corrects_double` and `PauliReadout.Direct.copy_charge`.
 * [PeakPremium](../../FTQCLean/Stabilizer/PeakPremium.lean) proves
   `StabCode.IsGeneratedBy.peak_premium`.
 * [DeadlineBlocks](../../FTQCLean/Stabilizer/DeadlineBlocks.lean) gives

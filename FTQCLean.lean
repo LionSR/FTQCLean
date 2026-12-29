@@ -856,6 +856,7 @@ import FTQCLean.FT.Readout.StepSavings
 import FTQCLean.FT.Readout.AncillaCost
 import FTQCLean.FT.Readout.BatchClock
 import FTQCLean.FT.Readout.DeadlineCost
+import FTQCLean.FT.Readout.ActiveControls
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps
@@ -1939,6 +1940,7 @@ import FTQCLean.Stabilizer.DropFixed
 import FTQCLean.Stabilizer.SquareRootUpper
 import FTQCLean.Stabilizer.PayloadPremium
 import FTQCLean.Stabilizer.DoubleSites
+import FTQCLean.Stabilizer.DoubleErasure
 import FTQCLean.Stabilizer.CornerMoment
 import FTQCLean.Stabilizer.VisibleCorners
 import FTQCLean.Stabilizer.PremiumMoment

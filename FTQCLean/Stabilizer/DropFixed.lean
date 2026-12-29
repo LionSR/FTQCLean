@@ -21,12 +21,13 @@ namespace StabCode
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
   {S : StabCode ι} {M : κ → Pauli ι}
 
-private theorem local_zero {i : ι} (h : ∃ t, letter (i, t) ∈ S.hat)
-    {v w : Symp ι F2} (hv : v ∈ S.hat) (hw : w ∈ S.hat) :
+/-- Any two normalizer words commute locally on each fixed site. -/
+theorem fixed_coordinate {i : ι} (h : ∃ t, letter (i, t) ∈ S.hat)
+    {v w : Symp ι F2} (hv : v ∈ dual S.hat) (hw : w ∈ dual S.hat) :
     x v i * z w i + x w i * z v i = 0 := by
   obtain ⟨t, ht⟩ := h
-  have h₁ := isIsotropic_iff.mp S.isIsotropic_hat _ hv _ ht
-  have h₂ := isIsotropic_iff.mp S.isIsotropic_hat _ hw _ ht
+  have h₁ := mem_dual'.mp hv _ ht
+  have h₂ := mem_dual'.mp hw _ ht
   fin_cases t
   · simp [form_eq_add, letter, dotProduct_single] at h₁ h₂
     simp [h₁, h₂]
@@ -52,7 +53,8 @@ theorem IsGeneratedBy.drop_fixed (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     rintro _ ⟨v, hv, rfl⟩ _ ⟨w, hw, rfl⟩
     have hh := isIsotropic_iff.mp S.isIsotropic_hat _ hv _ hw
     rw [form_eq_add, dotProduct, dotProduct, ← sum_add_distrib,
-      ← sum_add_sum_compl U, sum_eq_zero (fun i hi => local_zero (hu i hi) hv hw),
+      ← sum_add_sum_compl U, sum_eq_zero (fun i hi =>
+        fixed_coordinate (hu i hi) (S.hat_le_dual hv) (S.hat_le_dual hw)),
       zero_add, sum_subtype (F := inferInstanceAs (Fintype ↥(Uᶜ))) Uᶜ (fun _ => Iff.rfl)] at hh
     rw [form_eq_add, dotProduct, dotProduct, ← sum_add_distrib]
     exact hh
