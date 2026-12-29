@@ -136,6 +136,31 @@ The estimate is conservative and can exceed one for a finite block.
    events force disjoint components, so the required costs add. The resulting exponential
    has argument $nu z^d$.
 
+## Logical operations
+
+For any encoder $V$ onto the code, let $\mathcal V$ be its channel. If $\mathcal P$
+is ordered noise followed by ideal recovery, `LocalChannel.Noise.diamond` proves
+
+$$
+ \tfrac12\|\mathcal P\mathcal V-\mathcal V\|_\diamond
+ \le \exp(nu z^d)-1.
+$$
+
+The pure-state reduction `IndependentNoise.half_diamondNorm_le_of_pure` uses the
+reference flags of $(|u\rangle|0\rangle+|v\rangle|1\rangle)/\sqrt2$ for a general
+unit dyad $|u\rangle\langle v|$. The off-diagonal reference block of a Hermitian
+matrix costs at most half its trace norm by splitting into positive and negative
+parts. This cancels the input normalization exactly.
+
+The typed relation `SyndromeTransfer.LocalChannel.Implements` compares a physical
+implementation after input encoding to a logical operation followed by output encoding.
+`Implements.isometry` starts from an exact intertwining identity on the code.
+`Implements.protect` adds the above recovery error after the ideal operation.
+`Implements.comp` adds errors when composing implementations, even when the
+intermediate registers have different sizes from the endpoints. The bound uses the
+triangle inequality and contractivity on both sides. No hypothesis that the *actual*
+state at an intermediate boundary belongs to the code space is needed.
+
 ## Runtime consequences and the verification boundary
 
 Two distinct routes are available. Both use results of the paper outside Lean.
@@ -180,9 +205,7 @@ coherent and general strengths. Here the respective powers are $d/r$ in unitary
 half-diamond strength and $d/(2r)$ for general channels. This comparison concerns
 the powers at small noise, with different constants and finite-size forms. Keeping
 both sides of the density matrix separate gives a distance power in the coherent amplitude
-and permits a rooted estimate on measured supports. The formal trace-distance statement
-is for each normalized pure code input with reference. It does not invoke a formal
-equivalence to a diamond-norm statement.
+and permits a rooted estimate on measured supports. The half-diamond estimate compares\nthe recovered encoded channel with the ideal encoder itself. Any final trace-preserving\ndecoder that inverts the ideal encoder preserves the inequality by contractivity.
 [Huang, Doherty and Flammia, arXiv:1805.08227](https://arxiv.org/abs/1805.08227)
 already obtain distance-power suppression for coherent noise for fixed codes. The issue
 for growing families is control of the prefactor and the base uniformly in $n$.
@@ -194,7 +217,7 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.LocalChannelRecovery`
+Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime FTQCLean.FT.Decoding.EncodedRecovery`
 from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex
