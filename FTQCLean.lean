@@ -1175,6 +1175,10 @@ import FTQCLean.Machine.Transport.MaskedLayer
 import FTQCLean.Machine.Transport.WireForm
 import FTQCLean.Machine.Transport.WireCut
 import FTQCLean.Machine.Transport.WireCount
+import FTQCLean.Machine.Transport.PulseFlux
+import FTQCLean.Machine.Transport.WireFlux
+import FTQCLean.Machine.Transport.WireNetwork
+import FTQCLean.Machine.Transport.NetworkChecks
 import FTQCLean.Machine.Transport.WireLaw
 import FTQCLean.Machine.Transport.WireScore
 import FTQCLean.Machine.Transport.WireVolume

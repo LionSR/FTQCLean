@@ -64,7 +64,8 @@ private theorem past_lift (L : Layers) (V : Space) :
       exact (hf' i ho (g v) (g w)).symm.trans (hg' i hp v w)
     exact at_mask h _ _
 
-private theorem future_zero (R : Layers) (V : Space) (i : A) (hi : ¬intactFuture R i)
+/-- A complete dephasing before the next interaction annihilates the local form. -/
+theorem future_zero (R : Layers) (V : Space) (i : A) (hi : ¬intactFuture R i)
     (v w : ↥(back R V)) : siteForm i v.val w.val = 0 := by
   induction R with
   | nil => exact (hi trivial).elim

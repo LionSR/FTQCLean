@@ -42,7 +42,8 @@ def czCount : Op A → ℕ
   | .rydberg ps => ps.length
   | _ => 0
 
-private theorem matched {ps : List (A × A)} (h : (ps.flatMap fun p => [p.1, p.2]).Nodup) :
+/-- The interactions in a matching are exactly the paired endpoints. -/
+theorem interactions_rydberg {ps : List (A × A)} (h : (ps.flatMap fun p => [p.1, p.2]).Nodup) :
     interactions (emitRydberg ps) = (ps.flatMap fun p => [p.1, p.2]).toFinset := by
   induction ps with
   | nil => rfl
@@ -63,7 +64,7 @@ theorem card_coupled (hv : (Machine params A).valid c o = true) :
   | rydberg ps =>
     simp only [Machine, validRydbergB, Bool.and_eq_true] at hv
     have hd := nodupB_sound hv.1.1
-    rw [coupled, matched hd, List.toFinset_card_of_nodup hd, czCount]
+    rw [coupled, interactions_rydberg hd, List.toFinset_card_of_nodup hd, czCount]
     clear hv hd
     induction ps with
     | nil => rfl
