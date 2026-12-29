@@ -1373,6 +1373,7 @@ import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.RailCompiler
 import FTQCLean.Machine.Transport.RailArray
 import FTQCLean.Machine.Transport.RailScale
+import FTQCLean.Machine.Transport.RailRates
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
