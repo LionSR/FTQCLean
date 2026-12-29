@@ -2395,16 +2395,35 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `HazardLoss.Admissible.paired`, `HazardLoss.paired_uniform` (`FT/Erasure/HazardCoupling.lean`),
     and `PatternLoss.meanLogical_ge` (`FT/Erasure/PatternRank.lean`) couple arbitrary overlapping
     physical loss triggers via Shearer's hard-core measure with explicit conditional marginal bounds
-    `η` to prove supermodular stabilizer-rank leakage lower bounds. Not proved: matching code
+    `η` to prove supermodular stabilizer-rank leakage lower bounds; `PatternLoss.coherent_le` and
+    `PatternLoss.log_le` (`Quantum/Channel/CoupledErasure.lean`) extend the paired erasure converse
+    to arbitrary trace-preserving quantum encoders (non-stabilizer included), while
+    `PatternLoss.Bounded.fidelity_le_exp`, `PatternLoss.Bounded.fidelity_le_of_density`
+    (`FT/Erasure/PatternConverse.lean`), `HazardLoss.fidelity_le_of_rate`,
+    `HazardLoss.fidelity_le_regular` (`FT/Erasure/HazardChannel.lean`, `HazardCheck.lean`,
+    `HazardRate.lean`, `HazardConverse.lean`), and `HazardLoss.pair_separation`,
+    `HazardLoss.fidelity_le_pair_weightSix` (`FT/Erasure/PairGateLoss.lean`) prove finite exponential
+    strong converses for overlapping hazards—excluding rate `1/2` for weight-6 stabilizer codes
+    under two pair-loss triggers per atom at rate `1/8` (`ceiling < 0.463`, `F_e ≤ exp(-n / 3874)`).
+    In addition, `PatternLoss.exists_inverseClasses_ge`, `PatternLoss.error_le_exp`, and
+    `PatternLoss.exists_fidelity_ge` (`Stabilizer/ErasureMoment.lean`, `FT/Erasure/RandomFidelity.lean`)
+    prove exact erasure-moment and dyadic-interpolation random stabilizer coding guarantees for
+    arbitrary weighted erasure laws, and `BernoulliLaplace.finner`, `BernoulliLaplace.exp_assoc_le`,
+    and `BernoulliLaplace.centered_le` (`FT/Noise/Finner.lean`, `HarrisMoment.lean`) prove finite
+    Bernoulli Finner's inequality and two-sided centered exponential moment comparison via
+    Harris/FKG. Not proved: matching code
     constructions, efficient decoder implementation, or unheralded/circuit-level faults.
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
     converses, quadratic/linear distance exponents on basis words and coherent Hamming balls,
     syndrome-band acceptance bounds, closed-walk exact protected dimension, and sharp `Θ(d²/N)`
     vacuum-loss matching (`ForMathlib/Coding/ShellFilter.lean`, `Machine/RydbergPreparation.lean`,
     `RydbergEnergy.lean`, `RydbergBallConverse.lean`, `Stabilizer/SyndromeWalk.lean`,
-    `Stabilizer/Hilbert/WorkspaceEnergy.lean`, `BlockConverse.lean`, `SyndromeBand.lean`,
-    `LoopAction.lean`, `LoopDimension.lean`, `LoopConverse.lean`,
-    `Quantum/Code/CommutingChecks.lean`, `LocalCommutant.lean`, `DistanceConverse.lean`,
+    `ErrorLoops.lean`, `WalkRefinement.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
+    `BlockConverse.lean`, `SyndromeBand.lean`, `LoopAction.lean`, `LoopDimension.lean`,
+    `LoopConverse.lean`, `ErrorDimension.lean`, `Quantum/Code/CommutingChecks.lean`,
+    `LocalCommutant.lean`, `ErrorSpan.lean`, `NoiseBall.lean`, `NoiseActions.lean`,
+    `NoiseConverse.lean`, `ProtectedSubcode.lean`, `ProtectedPreparation.lean`,
+    `DistanceConverse.lean`,
     `BallTest.lean`, `SpreadMoment.lean`, `LocalDistanceConverse.lean`, `LocalBallConverse.lean`,
     `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`, `ChebyshevCode.lean`,
     `PairedGrid.lean`, `VacuumConverse.lean`, `ShellTest.lean`, `SectorCollision.lean`,
@@ -2453,18 +2472,31 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     `QCode.JointTests.sector_collision` prove sharp overlap bounds `m · P + 2 ≤ m`, distance-2
     dimension rigidity (`K ≤ n`), tight `(w - 2) log w` exponent matching at check degree 1, exact
     Chebyshev vacuum-gap codes, and two-copy sector collision bounds; for arbitrary (even
-    disconnected) stabilizer syndrome bands `syndromeBand G A` under weight-`q` local errors,
-    `Pauli.protects_of_loopSpace`, `Pauli.le_of_protects_band`, and `Pauli.protects_band_iff`
-    determine the exact protected dimension as the minimum populated loop-centralizer symplectic
-    rank `2 ^ ebitNum (dual (loopSpace G A q s))` whenever checks are realizable by closed error
-    walks. Not proved: adaptive measurement-and-feedback preparation.
+    disconnected) stabilizer syndrome bands `syndromeBand G A` and Gottesman's weight-`e` coherent
+    error space under weight-`q` local errors, `Pauli.protects_of_loopSpace`,
+    `Pauli.le_of_protects_band`, `Pauli.protects_band_iff`, `StabCode.DistGE.protects_errorSpace`,
+    and `StabCode.protects_errorSpace_iff` determine the exact protected dimension from the loop
+    centralizer / `shortNormalizer (2 * e + q)`; and for arbitrary (even non-commuting) local
+    ground spaces and general quantum codes, `QCode.Protects.noiseInterior`,
+    `QCode.protects_noiseBall_iff_interior`, `QCode.LocalGroundSpace.protects_noiseBall_iff`,
+    `QCode.Protects.exists_subcode`, `QCode.protects_full_iff`,
+    `QCode.LocalGroundSpace.protects_full_noiseBall_iff`, `QCode.exists_protected_interior_iff`,
+    `QCode.Protects.prepared_overlap`, `QCode.Protects.ball_overlap`, and
+    `QCode.DistGE.noisy_overlap` prove exact `2e` coherent noise transfer, Schur extraction of a
+    concrete distance-`(q + 1)` subcode, exact feasibility iff with shifted-distance codes
+    `2e + q + 1`, and two-sided coherent preparation error bounds allowing radius-`r` input balls
+    and up to `e` coherent output errors simultaneously with unlimited discarded workspace. Not
+    proved: adaptive measurement-and-feedback preparation.
   - *Matching neutral-atom syndrome-extraction transport, coherence-limited velocity, temporal-cut
-    basis-change budgets, integrated Hadamard-volume dephasing bounds, and nonlinear-decoder
+    basis-change budgets, integrated Hadamard-volume and near-unit-rate dephasing bounds, tilted
+    dephasing-mask Pauli contraction, conditioned-noise observable tracking, and nonlinear-decoder
     dephasing bounds (`ForMathlib/Combinatorics/Benes.lean`, `Quantum/Channel/PhaseClock.lean`,
-    `PhaseStrong.lean`, `PhaseInterval.lean`, `PhasePeak.lean`, `Machine/Transport/Tradeoff.lean`,
+    `PhaseStrong.lean`, `PhaseInterval.lean`, `PhasePeak.lean`, `PhasePenalty.lean`,
+    `Codes/Quantum/PhaseMask.lean`, `MaskContraction.lean`, `PairDynamics.lean`,
+    `Circuit/PauliSpace.lean`, `RecordPull.lean`, `Machine/Transport/Tradeoff.lean`,
     `Time.lean`, `Scaling.lean`, `Robust.lean`, `Exponential.lean`, `Random.lean`, `Velocity.lean`,
     `Good.lean`, `Cumulative.lean`, `Decoder.lean`, `BareStorage.lean`, `CutClocks.lean`,
-    `Lifetime.lean`, `Duty.lean`).*
+    `Lifetime.lean`, `Duty.lean`, `HighRate.lean`, `MaskedLayer.lean`, `LabelBoundary.lean`).*
     `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS
     LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps,
     `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
@@ -2495,9 +2527,16 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     to bound `(Fintype.card A + basisChanges σ)`. Combining `basis_budget` with the certified peak
     dephasing capacity per interval `KrausFamily.interval_le_peak`, `KrausFamily.phasePeak_bounds`
     (`0.098996 ≤ phasePeak ≤ 0.098997`), and `KrausFamily.phasePeak_seven` (`7 * phasePeak < log 2`),
-    `AtomArray.Transport.PhaseNoise.DephasesFor.integrate`, `DephasesFor.duty`, and
-    `DephasesFor.tangent` bound the sum of atoms plus individual Hadamards in every contiguous
-    schedule window by `T * shannonDemand (2 ^ k) η ≤ (|A| + basisChanges σ) * (T₂ * phasePeak)`
-    (plus the full supporting-tangent family at high rates), with no decoding-complexity or readout
-    restriction. Not proved: adaptive schedules with mid-circuit feedforward; physical motion laws
-    are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).
+    `AtomArray.Transport.PhaseNoise.DephasesFor.integrate`, `DephasesFor.duty`,
+    `DephasesFor.tangent`, `DephasesFor.high_rate`, and `DephasesFor.crossover` bound the sum of
+    atoms plus individual Hadamards in every contiguous schedule window by
+    `T * shannonDemand (2 ^ k) η ≤ (|A| + basisChanges σ) * (T₂ * phasePeak)` (plus the full
+    supporting-tangent family, near-unit-rate logarithmic redundancy penalty, and fixed-to-growing
+    redundancy crossover), with no decoding-complexity or readout restriction; and
+    `Symp.mask_contraction`, `FlatCircuit.labelsBack_size`, `FlatCircuit.branch_labels`,
+    `FlatCircuit.recordPull_labels`, `AtomArray.Transport.MaskedLayer.mix_labels`, `pairs_compress`,
+    `compression_zero`, and `lift_mem` control surviving Pauli pair-count exponential moments via
+    tilted dephasing masks on an information set and track Pauli observable spaces uniformly through
+    conditioned noise and arbitrary record-dependent decoders. Not proved: adaptive schedules with
+    mid-circuit feedforward; physical motion laws are external hypotheses (`MovesWithin`, see
+    `docs/assumptions.md`).
