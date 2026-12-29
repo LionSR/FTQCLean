@@ -905,6 +905,7 @@ import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.Thinning
 import FTQCLean.FT.Noise.InformationSet
 import FTQCLean.FT.Noise.SharedEvents
+import FTQCLean.FT.Noise.DisjointCoupling
 import FTQCLean.FT.Noise.BinomialExcess
 import FTQCLean.FT.Noise.BernoulliLaplace
 import FTQCLean.FT.Erasure.GroupLoss
@@ -1064,6 +1065,7 @@ import FTQCLean.ForMathlib.Combinatorics.StepWords
 import FTQCLean.ForMathlib.Combinatorics.EfronStein
 import FTQCLean.ForMathlib.Combinatorics.KolmogorovMaximal
 import FTQCLean.ForMathlib.Combinatorics.KahnIndependent
+import FTQCLean.ForMathlib.Combinatorics.ShearerMeasure
 import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
 import FTQCLean.ForMathlib.Computability.PolyTimeBinary
 import FTQCLean.ForMathlib.Computability.PolyTimeLists
