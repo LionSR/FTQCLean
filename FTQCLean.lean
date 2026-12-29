@@ -1258,6 +1258,7 @@ import FTQCLean.Machine.Transport.CatContacts
 import FTQCLean.Machine.Transport.CatExposure
 import FTQCLean.Machine.Transport.CatReadout
 import FTQCLean.Machine.Transport.CatArray
+import FTQCLean.Machine.Transport.CatInstrument
 import FTQCLean.Machine.Transport.CatMeasurement
 import FTQCLean.Machine.Transport.Extraction
 import FTQCLean.Machine.Transport.Powers
