@@ -36,7 +36,8 @@ theorem CheckBound.defects (hG : C.IsGeneratedBy G) (g f : δ ↪ A) (a : A → 
 
 namespace PhaseNoise
 
-private theorem evolve_weighted {I : Type} [Fintype I] (w : I → ℝ)
+/-- Hidden phase noise commutes with finite linear combinations of output tests. -/
+theorem evolve_weighted {I : Type} [Fintype I] (w : I → ℝ)
     (U : I → FlatCircuit A → ℝ) :
     evolve ν params c σ (fun m => ∑ i, w i * U i m) =
       ∑ i, w i * evolve ν params c σ (U i) := by

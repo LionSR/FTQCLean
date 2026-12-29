@@ -1334,6 +1334,8 @@ import FTQCLean.Machine.Transport.HiddenChecks
 import FTQCLean.Machine.Transport.ErrorBall
 import FTQCLean.Machine.Transport.CheckBound
 import FTQCLean.Machine.Transport.DefectCharge
+import FTQCLean.Machine.Transport.ErrorCharge
+import FTQCLean.Machine.Transport.RepairLimit
 import FTQCLean.Machine.Transport.DefectTail
 import FTQCLean.Machine.Transport.MaskLaw
 import FTQCLean.Machine.Transport.MaskSample
