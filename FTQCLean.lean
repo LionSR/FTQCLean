@@ -1221,6 +1221,7 @@ import FTQCLean.Machine.Transport.NoiseFold
 import FTQCLean.Machine.Transport.ClockSlide
 import FTQCLean.Machine.Transport.CutClocks
 import FTQCLean.Machine.Transport.Lifetime
+import FTQCLean.Machine.Transport.Duty
 import FTQCLean.Machine.Transport.Memory
 import FTQCLean.Machine.Transport.Exposure
 import FTQCLean.Machine.Transport.Attenuation
@@ -1281,6 +1282,8 @@ import FTQCLean.Quantum.Channel.PhaseRenyi
 import FTQCLean.Quantum.Channel.PhaseInfo
 import FTQCLean.Quantum.Channel.PhaseMGF
 import FTQCLean.Quantum.Channel.PhaseStrong
+import FTQCLean.Quantum.Channel.PhaseInterval
+import FTQCLean.Quantum.Channel.PhasePeak
 import FTQCLean.Quantum.Channel.PhaseClock
 import FTQCLean.Quantum.Channel.PhaseContrast
 import FTQCLean.Quantum.Channel.NoCloning
