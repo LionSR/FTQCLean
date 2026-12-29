@@ -3289,6 +3289,7 @@ import FTQCLean.Stabilizer.LiftedExpanderFullRank
 import FTQCLean.Stabilizer.LiftedExpanderLowerBound
 import FTQCLean.Stabilizer.LiftedExpanderRandom
 import FTQCLean.Stabilizer.MajoranaCSS
+import FTQCLean.Stabilizer.WindowCode
 import FTQCLean.Stabilizer.XYZProduct
 import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Stabilizer.BalancedKunneth
@@ -4608,6 +4609,7 @@ import FTQCLean.FT.Decoding.KrausMasks
 import FTQCLean.FT.Decoding.LocalChannelRecovery
 import FTQCLean.FT.Decoding.EncodedRecovery
 import FTQCLean.FT.Decoding.MixedRecovery
+import FTQCLean.FT.Decoding.PhaseSymmetry
 import FTQCLean.FT.Decoding.ProductSlice
 import FTQCLean.FT.Decoding.PropagatedNoise
 import FTQCLean.FT.Decoding.ReadoutConcentration
@@ -4631,6 +4633,7 @@ import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.Decoding.ToricCNOTLocalStochastic
 import FTQCLean.FT.Decoding.ToricDecodingDegree
+import FTQCLean.FT.Decoding.WindowNoise
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates
 import FTQCLean.FT.ExRec.HilbertMemoryOverhead
