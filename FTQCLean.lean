@@ -3357,6 +3357,7 @@ import FTQCLean.Stabilizer.LDPC.Padding
 import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.KunnethHomology
 import FTQCLean.Stabilizer.KunnethSystole
+import FTQCLean.Stabilizer.Thickening
 import FTQCLean.Stabilizer.ToricDistance
 import FTQCLean.Stabilizer.ColumnWeight
 import FTQCLean.Stabilizer.HexacodeState
@@ -4664,6 +4665,7 @@ import FTQCLean.FT.Decoding.LocationClusters
 import FTQCLean.FT.Decoding.ToricCNOTLocalStochastic
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.Decoding.WindowNoise
+import FTQCLean.FT.Decoding.WindowThreshold
 import FTQCLean.FT.EastinKnillLogicalGroup
 import FTQCLean.FT.ExRec.HilbertMemoryColGates
 import FTQCLean.FT.ExRec.HilbertMemoryOverhead
