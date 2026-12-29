@@ -287,6 +287,9 @@ import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
 import FTQCLean.Codes.Quantum.PairCount
+import FTQCLean.Codes.Quantum.PairDynamics
+import FTQCLean.Codes.Quantum.PhaseMask
+import FTQCLean.Codes.Quantum.MaskContraction
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.PhaseCut
