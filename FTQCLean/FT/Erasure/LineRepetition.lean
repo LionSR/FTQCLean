@@ -138,6 +138,15 @@ def packed (n w : ℕ) (hm : 0 < m) : RepetitionBlocks (Fin ((n - 2 * (w - 1)) /
       rw [Nat.add_mul, one_mul] at he
       omega
 
+theorem packed_interior (hw : 0 < w) (hm : 0 < m)
+    {a : Fin ((n - 2 * (w - 1)) / m)} {i : Fin n}
+    (hi : i ∈ (packed n w hm).block a) : w ≤ i.val + 1 ∧ i.val + w ≤ n := by
+  change i ∈ window n m (start hm a) at hi
+  rw [mem_window] at hi
+  dsimp only [start] at hi
+  have := packed_end hm a
+  omega
+
 /-- Net logical qubits per interior repetition block. -/
 noncomputable def repetitionGain (w : ℕ) (p : ℝ) (m : ℕ) : ℝ :=
   (1 - mass w (p / (1 - p)) (m + w - 1)) * (1 - p) ^ (m + w - 1)
