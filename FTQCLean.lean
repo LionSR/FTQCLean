@@ -25,6 +25,7 @@ import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.Checker
 import FTQCLean.Cert.BitPrimitives
 import FTQCLean.Cert.SyndromeColumns
+import FTQCLean.Cert.Timetable
 import FTQCLean.Cert.PackedCircuit
 import FTQCLean.Cert.RotatedSurfaceCircuit
 import FTQCLean.Cert.FastDecide
@@ -294,6 +295,7 @@ import FTQCLean.Codes.Quantum.ReedMullerHierarchy
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.Light1000
 import FTQCLean.Codes.Quantum.Light1000Optimal
+import FTQCLean.Codes.Quantum.Light1000Clock
 import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SyndromeLocality
 import FTQCLean.Codes.Quantum.FactorZero
@@ -790,6 +792,18 @@ import FTQCLean.FT.MemoryIncidences
 import FTQCLean.FT.Readout.Schedule
 import FTQCLean.FT.Readout.SiteCost
 import FTQCLean.FT.Readout.Budget
+import FTQCLean.FT.Readout.Products
+import FTQCLean.FT.Readout.Letters
+import FTQCLean.FT.Readout.Crossings
+import FTQCLean.FT.Readout.Walsh
+import FTQCLean.FT.Readout.Parity
+import FTQCLean.FT.Readout.Instrument
+import FTQCLean.FT.Readout.Circuit
+import FTQCLean.FT.Readout.Assigned
+import FTQCLean.FT.Readout.Layers
+import FTQCLean.FT.Readout.Fanout
+import FTQCLean.FT.Readout.Preparation
+import FTQCLean.FT.Readout.CompleteClock
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps

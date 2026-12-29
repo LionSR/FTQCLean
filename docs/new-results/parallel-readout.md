@@ -91,3 +91,6 @@ The checker re-reads the serialized output, tests the signs and
 verifies all wire capacities, incidences and Pauli letters. This
 concrete search and its CSV validation are external to the Lean
 proof of the scheduling bounds.
+
+The [complete readout proof](readout-circuit.md) now checks the
+eight-tick timetable and all its phases in the Lean kernel.
