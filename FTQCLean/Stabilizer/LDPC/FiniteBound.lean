@@ -64,16 +64,22 @@ theorem finite_bound (hw : a + 3 ≤ w) (hc : C.total ≤ C.n)
   have hm' : q ^ m * (B.r + 1) < (q + 1) ^ m :=
     lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.add_le_add_right hB.rows_le 1)) hm
   have h := protected_card_le hm' B.weight hf (B.low_protected hl)
+  let P := (B.low T).filter fun i => degree B.g i = 2
+  have hP : P ⊆ B.singletons T := by
+    intro i hi
+    obtain ⟨hi, hdeg⟩ := mem_filter.1 hi
+    exact mem_filter.2 ⟨hi, (hf i hi).unit_nonempty hdeg⟩
   change q * ((5 * w + 2) * (B.low T).card) ≤ q * ((w ^ 2 + w + 1) * B.r) +
-    (w + 1) * ((q + 1) * (B.r + 1)) + q * w * (B.pairs T).card at h
+    (w + 1) * ((q + 1) * (B.r + 1)) + q * w * P.card at h
   let d := C.n - B.n
   have hn : B.n + d = C.n := Nat.add_sub_of_le hB.sites
   have hr : B.r + d = C.r := by have := hB.balance; omega
   have ha : 5 * w + 2 + w * a ≤ w ^ 2 + 2 * w + 2 := by
     linarith only [Nat.mul_le_mul_left w hw]
-  change q * (B.pairs T).card ≤ a * (q * d) + C.n at hp
+  have hp' : q * P.card ≤ a * (q * d) + C.n :=
+    (Nat.mul_le_mul_left q (card_le_card hP)).trans hp
   linarith only [h, Nat.mul_le_mul_left (5 * w + 2) hlow,
-    Nat.mul_le_mul_left w hp, Nat.mul_le_mul_right (q * d) ha,
+    Nat.mul_le_mul_left w hp', Nat.mul_le_mul_right (q * d) ha,
     Nat.mul_le_mul_left (w + 1) hB.rows_le, congrArg (fun x => q * ((5 * w + 2) * x)) hn,
     congrArg (fun x => q * ((w ^ 2 + 2 * w + 2) * x)) hr]
 

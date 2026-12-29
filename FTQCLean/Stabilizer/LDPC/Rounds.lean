@@ -12,7 +12,7 @@ import Mathlib.Data.Nat.Log
 # How many layers of shortening suffice?
 
 Removing a row together with a site creates slack in the final incidence
-inequality. Allow the number of remaining degree-two sites to exceed the
+inequality. Allow the number of remaining sites with unit syndromes to exceed the
 initial tolerance by a multiple of the number of sites already removed. If
 this test fails and the multiple is positive, the next layer makes the
 accumulated savings grow geometrically. Thus logarithmically many layers in the inverse tolerance
@@ -85,7 +85,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {l T N : ℕ} (C : WeightedC
 private theorem layers (hw : 2 ≤ w) (hT : T ≤ l) (hN : C.n ≤ N)
     (hs : w ^ t * (q * N) ≤ (w + a) ^ t * (q * (N - C.n)) + savings w a t * N) :
     ∃ B : WeightedChecks ι w l, C.Shortens B ∧ B.total ≤ (w - 1) ^ t * C.total ∧
-      (∀ i ∈ B.low T, Full B.g i) ∧ q * (B.pairs T).card ≤ a * (q * (N - B.n)) + N := by
+      (∀ i ∈ B.low T, Full B.g i) ∧ q * (B.singletons T).card ≤ a * (q * (N - B.n)) + N := by
   induction t generalizing C with
   | zero =>
     have hz : q * C.n = 0 := by
@@ -94,17 +94,17 @@ private theorem layers (hw : 2 ≤ w) (hT : T ≤ l) (hN : C.n ≤ N)
       rw [mul_add] at he
       omega
     obtain ⟨B, hB, ht, h⟩ := C.clean hT
-    have hb : (B.pairs T).card ≤ C.n :=
+    have hb : (B.singletons T).card ≤ C.n :=
       (card_le_card ((filter_subset _ _).trans (filter_subset _ _))).trans hB.sites
     have := Nat.mul_le_mul_left q hb
     exact ⟨B, hB, by simp [ht], h, by omega⟩
   | succ t ih =>
     obtain ⟨B, hB, ht, h⟩ := C.clean hT
-    by_cases hgood : q * (B.pairs T).card ≤ a * (q * (N - B.n)) + N
+    by_cases hgood : q * (B.singletons T).card ≤ a * (q * (N - B.n)) + N
     · refine ⟨B, hB, ?_, h, hgood⟩
       rw [ht]
       exact Nat.le_mul_of_pos_left _ (pow_pos (by omega) _)
-    obtain ⟨F, hF, hn, hc⟩ := B.shorten_pairs hw h
+    obtain ⟨F, hF, hn, hc⟩ := B.shorten_singletons hw T
     have hFN := hF.sites.trans (hB.sites.trans hN)
     have hstep : (w + a) * (q * (N - C.n)) + N ≤ w * (q * (N - F.n)) := by
       have hle := Nat.mul_le_mul_left q (Nat.sub_le_sub_left hB.sites N)
@@ -125,11 +125,11 @@ private theorem layers (hw : 2 ≤ w) (hT : T ≤ l) (hN : C.n ≤ N)
     rw [pow_succ, mul_assoc, ← ht]
     exact Nat.mul_le_mul_left _ hc
 
-/-- After at most t rounds, all low-cost sites have full local rank. Degree-two
+/-- After at most t rounds, all low-cost sites have full local rank. Unit-syndrome
 exceptions are controlled by the original site count and the number removed. -/
 theorem reduce (hw : 2 ≤ w) (hT : T ≤ l) (hs : q * w ^ t ≤ savings w a t) :
     ∃ B : WeightedChecks ι w l, C.Shortens B ∧ B.total ≤ (w - 1) ^ t * C.total ∧
-      (∀ i ∈ B.low T, Full B.g i) ∧ q * (B.pairs T).card ≤ a * (q * (C.n - B.n)) + C.n := by
+      (∀ i ∈ B.low T, Full B.g i) ∧ q * (B.singletons T).card ≤ a * (q * (C.n - B.n)) + C.n := by
   refine C.layers hw hT le_rfl ?_
   rw [Nat.sub_self, mul_zero, mul_zero, zero_add, ← mul_assoc, mul_comm (w ^ t)]
   exact Nat.mul_le_mul_right _ hs
