@@ -87,9 +87,9 @@ private theorem width_bounds (hm : m = min ℓ T) (hm' : 2 ≤ m)
       (Nat.cast_nonneg L)) (hu'.trans (mul_le_mul_of_nonneg_left (by gcongr) hs))
 
 private theorem ratio_bounds {n r s d j : ℝ} (hr : 22 ≤ r) (hn : 0 < n)
-    (hl : s * (n - 2) ≤ (r + 3) * (d + s))
+    (hl : s * (n - 2) ≤ (r + 4) * (d + 4))
     (hu : (r - 21) * d ≤ s * (n + j + r)) :
-    s * (1 - 2 / n) / (1 + 3 / r) - s * (r / n) ≤ r * d / n ∧
+    s * (1 - 2 / n) / (1 + 4 / r) - 4 * (r / n) ≤ r * d / n ∧
     r * d / n ≤ s * (1 + j / n + r / n) / (1 - 21 / r) := by
   have hr' : 0 < r := by linarith
   have hx : 0 < 1 - 21 / r := sub_pos.mpr ((div_lt_one hr').mpr (by linarith))
@@ -98,14 +98,54 @@ private theorem ratio_bounds {n r s d j : ℝ} (hr : 22 ≤ r) (hn : 0 < n)
 
 variable {ι : Type*} {l : Filter ι} {P : ι → ℝ} {R H M K D : ι → ℕ}
 
+/-- Normalized side and wire cost for any effective bits and demand. -/
+def Normalized (l : Filter ι) (s : ℝ) (r : ι → ℝ) (n D : ι → ℕ) : Prop :=
+  Tendsto (fun i => r i * D i / n i) l (𝓝 s) ∧
+    Tendsto (fun i => (r i / n i) ^ 2 * Fintype.card (Wire (D i))) l (𝓝 (4 * s ^ 2))
+
+/-- A common squeeze for both complete and incomplete reports. -/
+theorem cost_of_bounds {s : ℝ} {r : ι → ℝ} {n : ι → ℕ} (hr : Tendsto r l atTop)
+    (hs : Tendsto (fun i => r i / n i) l (𝓝 0))
+    (hn : ∀ᶠ i in l, 0 < (n i : ℝ))
+    (hd : ∀ᶠ i in l, 22 ≤ r i →
+      s * (n i - 2 : ℝ) ≤ (r i + 4) * (D i + 4 : ℝ) ∧
+      (r i - 21) * D i ≤ s * (n i + (Nat.clog 2 (n i + 1) : ℝ) + r i)) :
+    Normalized l s r n D := by
+  have hn' : Tendsto (fun i => (n i : ℝ)) l atTop := by
+    refine tendsto_atTop_mono' l ?_ hr
+    filter_upwards [hn, hs.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with i h1 h2
+    exact le_of_lt ((div_lt_one h1).mp h2)
+  have hc : Tendsto (fun i => (Nat.clog 2 (n i + 1) : ℝ) / n i) l (𝓝 0) :=
+    BinaryRate.clog_negligible.comp (tendsto_natCast_atTop_iff.mp hn')
+  have hl : Tendsto (fun i => s * (1 - 2 / n i) / (1 + 4 / r i) - 4 * (r i / n i))
+      l (𝓝 s) := by
+    simpa [Pi.div_def] using ((((hn'.const_div_atTop 2).const_sub 1).const_mul s).div
+      ((hr.const_div_atTop 4).const_add 1) (by norm_num)).sub (hs.const_mul 4)
+  have hu : Tendsto (fun i => s * (1 + (Nat.clog 2 (n i + 1) : ℝ) / n i + r i / n i) /
+      (1 - 21 / r i)) l (𝓝 s) := by
+    simpa [Pi.div_def] using (((hc.const_add 1).add hs).const_mul s).div
+      ((hr.const_div_atTop 21).const_sub 1) (by norm_num)
+  have hb : ∀ᶠ i in l, s * (1 - 2 / n i) / (1 + 4 / r i) - 4 * (r i / n i) ≤
+      r i * D i / n i ∧ r i * D i / n i ≤
+        s * (1 + (Nat.clog 2 (n i + 1) : ℝ) / n i + r i / n i) / (1 - 21 / r i) := by
+    filter_upwards [hn, hd, hr.eventually (eventually_ge_atTop 22)] with i nh side rh
+    exact ratio_bounds rh nh (side rh).1 (side rh).2
+  have ht : Tendsto (fun i => r i * D i / n i) l (𝓝 s) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' hl hu (hb.mono fun _ hi => hi.1)
+      (hb.mono fun _ hi => hi.2)
+  refine ⟨ht, ?_⟩
+  apply ((ht.pow 2).const_mul 4).congr
+  intro i
+  rw [card_wire]
+  push_cast
+  change 4 * (r i * D i / n i) ^ 2 = (r i / n i) ^ 2 * (4 * (D i : ℝ) ^ 2)
+  ring
+
 /-- Normalized side and wire cost for a family of memory designs.
 The wire cost counts data and ancillas in the original circuit. -/
 def SharpCost (l : Filter ι) (f : Bool) (R M K D : ι → ℕ) (P : ι → ℝ) : Prop :=
-  let r i := BinaryRate.bits (M i * P i)
-  let n i := demand (R i) (M i) (K i)
-  Tendsto (fun i => r i * D i / n i) l (𝓝 (stride f : ℝ)) ∧
-    Tendsto (fun i => (r i / n i) ^ 2 * Fintype.card (Wire (D i))) l
-      (𝓝 (4 * (stride f : ℝ) ^ 2))
+  Normalized l (stride f) (fun i => BinaryRate.bits (M i * P i))
+    (fun i => demand (R i) (M i) (K i)) D
 
 /-- Regime in which the number of exponent steps grows. Lifetimes,
 precision, number of rounds and rates may all vary jointly. -/
@@ -118,47 +158,17 @@ theorem LowNoise.sized_cost (h : LowNoise l R H M K P)
     (hd : ∀ᶠ i in l, optimum (R i) (H i) f (P i) (K i) ≤ D i ∧
       D i ≤ recommended f (R i) (M i) (K i) (P i)) :
     SharpCost l f R M K D P := by
-  let r i := BinaryRate.bits (M i * P i)
-  let n i := demand (R i) (M i) (K i)
-  let s := (stride f : ℝ)
-  have hr : Tendsto r l atTop := BinaryRate.tendsto_bits h.small
-  have hs : Tendsto (fun i => r i / n i) l (𝓝 0) := h.large
-  have hn : ∀ᶠ i in l, 0 < (n i : ℝ) := by
-    filter_upwards [h.valid] with i hi
+  refine cost_of_bounds (BinaryRate.tendsto_bits h.small) h.large ?_ ?_
+  · filter_upwards [h.valid] with i hi
     have := hi.2.2.2.2
-    exact_mod_cast (by unfold n demand; omega : 0 < n i)
-  have hn' : Tendsto (fun i => (n i : ℝ)) l atTop := by
-    refine tendsto_atTop_mono' l ?_ hr
-    filter_upwards [hn, hs.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with i h1 h2
-    exact le_of_lt ((div_lt_one h1).mp h2)
-  have hc : Tendsto (fun i => (Nat.clog 2 (n i + 1) : ℝ) / n i) l (𝓝 0) :=
-    BinaryRate.clog_negligible.comp (tendsto_natCast_atTop_iff.mp hn')
-  have hl : Tendsto (fun i => s * (1 - 2 / n i) / (1 + 3 / r i) - s * (r i / n i))
-      l (𝓝 s) := by
-    simpa [Pi.div_def] using ((((hn'.const_div_atTop 2).const_sub 1).const_mul s).div
-      ((hr.const_div_atTop 3).const_add 1) (by norm_num)).sub (hs.const_mul s)
-  have hu : Tendsto (fun i => s * (1 + (Nat.clog 2 (n i + 1) : ℝ) / n i + r i / n i) /
-      (1 - 21 / r i)) l (𝓝 s) := by
-    simpa [Pi.div_def] using (((hc.const_add 1).add hs).const_mul s).div
-      ((hr.const_div_atTop 21).const_sub 1) (by norm_num)
-  have hb : ∀ᶠ i in l, s * (1 - 2 / n i) / (1 + 3 / r i) - s * (r i / n i) ≤
-      r i * D i / n i ∧ r i * D i / n i ≤
-        s * (1 + (Nat.clog 2 (n i + 1) : ℝ) / n i + r i / n i) / (1 - 21 / r i) := by
-    filter_upwards [h.valid, hn, hd, hr.eventually (eventually_ge_atTop 22)]
-      with i valid nh side rh
-    obtain ⟨hm, hm', hp, hp', hk⟩ := valid
-    exact ratio_bounds rh nh (width_bounds hm hm' hp hp' hk rh side.1 side.2).1
-      (width_bounds hm hm' hp hp' hk rh side.1 side.2).2
-  have ht : Tendsto (fun i => r i * D i / n i) l (𝓝 s) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le' hl hu (hb.mono fun _ hi => hi.1)
-      (hb.mono fun _ hi => hi.2)
-  refine ⟨ht, ?_⟩
-  apply ((ht.pow 2).const_mul 4).congr
-  intro i
-  rw [card_wire]
-  push_cast
-  change 4 * (r i * D i / n i) ^ 2 = (r i / n i) ^ 2 * (4 * (D i : ℝ) ^ 2)
-  ring
+    exact_mod_cast (by unfold demand; omega : 0 < demand (R i) (M i) (K i))
+  filter_upwards [h.valid, hd] with i valid side rh
+  obtain ⟨hm, hm', hp, hp', hk⟩ := valid
+  obtain ⟨hl,hu⟩ := width_bounds hm hm' hp hp' hk rh side.1 side.2
+  refine ⟨hl.trans ?_,hu⟩
+  have : (stride f : ℝ) ≤ 4 := by cases f <;> norm_num [stride]
+  gcongr
+  linarith
 
 /-- **Sharp cost, for the optimum and the computable design.**
 The two leading side constants are `4` and `2`. The two leading wire

@@ -4,6 +4,8 @@
 divide the optimal leading wire cost by four.** This applies to the
 four-layer toric extraction circuit, including its perfect closing
 syndrome. The advantage can be certified at finite sizes too.
+[Missed reports](leakage-misses.md) give an explicit tradeoff between
+detector reliability and wire savings.
 
 This note extends [the lifetime bound](leakage-scaling.md) and
 [the independent-start converse](independent-leakage.md). The new

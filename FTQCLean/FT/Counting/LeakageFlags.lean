@@ -127,6 +127,34 @@ private theorem prefactor (hL : 2 ≤ L) (T ℓ : ℕ) :
     _ = _ := by field_simp; ring
 
 open Classical in
+/-- Block-level bound. Only the reported blocks and the record are
+observed, and every other mechanism is charged as an unflagged fault. -/
+theorem blocks_le (hL : 2 ≤ L) (A : Ω → FaultAssignment L T)
+    (M : Ω → Finset (Bool × Block L T ℓ)) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
+    (he : ∀ ω, Mechanism.Explains (blockFootprint ℓ) (A ω)
+      (erasureSet (M ω) ∪ pauliSet (M ω)))
+    {pE pP : ℝ} (he' : 0 ≤ pE) (hp : 0 ≤ pP)
+    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (erasurePauliRate pE pP))
+    (hr : Real.exp 1 * 74 * (pE + 2 * Real.sqrt pP) < 1) :
+    ∑ ω with RecordFailure hL (A ω) (recover hL (erasureSet (M ω))), w ω ≤
+      (L : ℝ) * ((T + ℓ - 1) / ℓ : ℕ) / 100 *
+        (Real.exp 1 * 74 * (pE + 2 * Real.sqrt pP)) ^ ((L + 1) / 2) /
+        (1 - Real.exp 1 * 74 * (pE + 2 * Real.sqrt pP)) := by
+  have hp' : pP ≤ 1 := by
+    by_contra! ho
+    have hs := Real.sqrt_lt_sqrt (by norm_num) ho
+    rw [Real.sqrt_one] at hs
+    nlinarith [Real.add_one_le_exp 1, mul_nonneg (Real.exp_pos 1).le he']
+  have h := Mechanism.Flagged.failureMass_le hL (blockFootprint ℓ) A M w hw
+    he he' hp hp' hn (by omega : 1 ≤ (L + 1) / 2) (block_distance hL ℓ)
+    (block_degree_le hL) (by decide) (by simpa using hr)
+  norm_num only [Nat.cast_ofNat] at h
+  refine h.trans ?_
+  exact div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (prefactor hL T ℓ) (by positivity))
+    (sub_nonneg.mpr hr.le)
+
+open Classical in
 /-- **Coarse leakage flags.** All labels on the affected hardware may
 be adversarial. This bound does not require independent mechanisms. -/
 theorem failure_le (hL : 2 ≤ L) (hℓ : 1 ≤ ℓ)
@@ -138,23 +166,8 @@ theorem failure_le (hL : 2 ≤ L) (hℓ : 1 ≤ ℓ)
     ∑ ω with RecordFailure hL (A ω) (recover hL (flags hℓ (M ω))), w ω ≤
       (L : ℝ) * ((T + ℓ - 1) / ℓ : ℕ) / 100 *
         ratio ℓ p pL ^ ((L + 1) / 2) / (1 - ratio ℓ p pL) := by
-  have hp' : (16 * (ℓ : ℝ) + 2) * p ≤ 1 := by
-    by_contra! ho
-    have hs := Real.sqrt_lt_sqrt (by norm_num) ho
-    rw [Real.sqrt_one] at hs
-    unfold ratio at hr
-    nlinarith [Real.add_one_le_exp 1, show 0 ≤ 4 * (ℓ : ℝ) * pL by positivity,
-      mul_nonneg (Real.exp_pos 1).le (show 0 ≤ 4 * (ℓ : ℝ) * pL by positivity)]
-  have h := Mechanism.Flagged.failureMass_le hL (blockFootprint ℓ) A
-    (fun ω => marked hℓ (M ω)) w hw
+  exact blocks_le hL A (fun ω => marked hℓ (M ω)) w hw
     (fun ω => by rw [projections]; exact block_explains hℓ (he ω))
-    (by positivity) (by positivity) hp' (noise hℓ M w hp hl hn)
-    (by omega : 1 ≤ (L + 1) / 2) (block_distance hL ℓ) (block_degree_le hL)
-    (by decide) (by simpa [ratio] using hr)
-  norm_num only [Nat.cast_ofNat] at h
-  refine h.trans ?_
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (prefactor hL T ℓ) (pow_nonneg (ratio_nonneg hl) _))
-    (sub_nonneg.mpr hr.le)
+    (by positivity) (by positivity) (noise hℓ M w hp hl hn) hr
 
 end Toric.Extraction.Leakage.Flags

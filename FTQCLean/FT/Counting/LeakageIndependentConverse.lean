@@ -25,11 +25,6 @@ namespace Toric.Extraction.Leakage
 variable {B : Type} [Fintype B] [DecidableEq B] {N L T ℓ m : ℕ} {hL : 2 ≤ L}
   {f : Bool} {p ε : ℝ}
 
-private theorem prob_nonneg (hp : 0 ≤ p) (hp' : p ≤ 1) (S : Finset (Mech L T)) :
-    0 ≤ faultWeight (rate 0 p) S :=
-  faultWeight_nonneg (fun x => by cases x <;> simp [rate, hp])
-    (fun x => by cases x <;> simp [rate, hp']) S
-
 open Classical in
 /-- A decoder satisfying the universal guarantee must work for
 deterministic labellings of the independent starts. -/
@@ -38,7 +33,7 @@ theorem Guarantees.deterministic {D : Finset (Mech L T) → Idle.Decoder L}
     (A : Finset (Mech L T) → FaultAssignment L T)
     (he : ∀ S, Mechanism.Explains (footprint ℓ) (A S) S) :
     ∑ S with RecordFailure hL (A S) (D S), faultWeight (rate 0 p) S ≤ ε := by
-  apply h _ A id _ (prob_nonneg hp hp') he
+  apply h _ A id _ (pure_nonneg hp hp') he
   funext S
   simp [Mechanism.mechanismLaw, sum_filter]
 
@@ -107,7 +102,7 @@ theorem informed (h : IndependentAt hL T ℓ f p ε) (hp : 0 ≤ p) (hp' : p ≤
   rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
   apply sum_le_sum
   intro S _
-  have hw := prob_nonneg hp hp' S
+  have hw := pure_nonneg hp hp' S
   by_cases hh : ∃ b, sample W.starts S b = univ
   · rcases W.full_fails (hL := hL) S (D S) hh with hf | hf <;>
       simp only [hh, ite_true, hf] <;> split <;> linarith

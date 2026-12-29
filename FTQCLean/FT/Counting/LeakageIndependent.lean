@@ -45,6 +45,11 @@ def IndependentAt (hL : 2 ≤ L) (T ℓ : ℕ) (f : Bool) (p ε : ℝ) : Prop :=
   ∃ D : Finset (Mech L T) → Idle.Decoder L,
     Guarantees hL ℓ p ε (fun M => D (if f then M else ∅))
 
+theorem pure_nonneg (hp : 0 ≤ p) (hp' : p ≤ 1) (S : Finset (Mech L T)) :
+    0 ≤ faultWeight (rate 0 p) S :=
+  faultWeight_nonneg (fun x => by cases x <;> simp [rate, hp])
+    (fun x => by cases x <;> simp [rate, hp']) S
+
 theorem independent_noise {Ω : Type*} [Fintype Ω] {M : Ω → Finset (Mech L T)}
     {w : Ω → ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
     (h : Mechanism.mechanismLaw M w = faultWeight (rate 0 p)) :

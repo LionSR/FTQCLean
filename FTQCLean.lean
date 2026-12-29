@@ -792,6 +792,13 @@ import FTQCLean.FT.Counting.LeakageIndependentConverse
 import FTQCLean.FT.Counting.LeakageBudget
 import FTQCLean.FT.Counting.LeakageOptimum
 import FTQCLean.FT.Counting.LeakageSharpScaling
+import FTQCLean.FT.Counting.LeakagePartial
+import FTQCLean.FT.Counting.LeakageDecision
+import FTQCLean.FT.Counting.LeakageInformation
+import FTQCLean.FT.Counting.LeakageDetection
+import FTQCLean.FT.Counting.LeakageMissBudget
+import FTQCLean.FT.Counting.LeakageMissScaling
+import FTQCLean.FT.Counting.LeakageSavings
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.CutMatching
