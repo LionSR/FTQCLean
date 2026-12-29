@@ -901,6 +901,10 @@ import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.HamiltonianForm
 import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.Thinning
+import FTQCLean.FT.Noise.SharedEvents
+import FTQCLean.FT.Erasure.GroupLoss
+import FTQCLean.FT.Erasure.CheckClasses
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel
@@ -1079,6 +1083,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet
 import FTQCLean.ForMathlib.LinearAlgebra.LogDetConcave
 import FTQCLean.ForMathlib.LinearAlgebra.TriangularIndependence
 import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
+import FTQCLean.ForMathlib.LinearAlgebra.RowNullity
 import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Combinatorics.Ottaviani
 import FTQCLean.ForMathlib.Combinatorics.LevyInequality
@@ -1191,6 +1196,7 @@ import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
+import FTQCLean.Stabilizer.ErasureRank
 import FTQCLean.Stabilizer.SubsystemCleaning
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.Floquet
