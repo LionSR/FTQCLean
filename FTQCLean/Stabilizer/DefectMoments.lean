@@ -13,7 +13,7 @@ import FTQCLean.Stabilizer.LocalStochasticSet
 
 Local stochastic noise gives a moment bound for every tilt above
 one. Linear constraints at thermal equilibrium give a sharper
-bound for tilts that keep the weights at most one.
+bound for tilts up to the reciprocal of the squared weight.
 -/
 
 open Finset
@@ -65,7 +65,7 @@ theorem local_stochastic (D : AddSubgroup (κ → F2)) (hw : ∀ i, 0 ≤ w i)
 
 /-- The tilted bound retains the independent-bit denominator. -/
 theorem hasLocalMoment (D : AddSubgroup (κ → F2)) (hw : ∀ i, 0 ≤ w i)
-    (hz : 0 ≤ z) (hle : ∀ i, w i ≤ z) (hγ : 1 ≤ γ) (h : γ * z ≤ 1) :
+    (hz : 0 ≤ z) (hle : ∀ i, w i ≤ z) (hγ : 1 ≤ γ) (h : γ * z ^ 2 ≤ 1) :
     HasLocalMoment (prob D w) F2.support γ ((1 + γ * z) / (1 + z)) := by
   intro A
   have he (y : κ → F2) : F2.support y ∩ A = A.filter fun i => y i ≠ 0 := by

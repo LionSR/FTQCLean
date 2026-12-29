@@ -3,6 +3,8 @@ import FTQCLean.Binary.F2
 import FTQCLean.Binary.Boltzmann
 import FTQCLean.Binary.BoltzmannTilt
 import FTQCLean.Binary.BoltzmannOdds
+import FTQCLean.Binary.BoltzmannRepetition
+import FTQCLean.Binary.BoltzmannExtremes
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
