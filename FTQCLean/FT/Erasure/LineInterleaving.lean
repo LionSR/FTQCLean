@@ -51,6 +51,15 @@ def column (r : Fin ℓ) : Fin N ↪ Fin n where
 private theorem column_val (r : Fin ℓ) (i : Fin N) :
     (column hn r i).val = (i.val + 1) * ℓ + r.val := rfl
 
+private theorem column_eq {r s : Fin ℓ} {x y : Fin N}
+    (he : column hn r x = column hn s y) : (x, r) = (y, s) := by
+  have h := congrArg Fin.val he
+  rw [column_val, column_val] at h
+  rcases lt_trichotomy x y with hxy | rfl | hxy
+  · exact absurd h (sep r s (Nat.succ_lt_succ hxy)).ne
+  · exact Prod.ext rfl (Fin.ext (Nat.add_left_cancel h))
+  exact absurd h.symm (sep s r (Nat.succ_lt_succ hxy)).ne
+
 /-- Replicate a system of disjoint blocks on all ℓ columns. -/
 def interleave (B : RepetitionBlocks κ (Fin N)) : RepetitionBlocks (κ × Fin ℓ) (Fin n) where
   block a := (B.block a.1).map (column hn a.2)
@@ -61,13 +70,8 @@ def interleave (B : RepetitionBlocks κ (Fin N)) : RepetitionBlocks (κ × Fin �
     refine disjoint_left.2 fun i ha hb => ?_
     obtain ⟨x, hx, rfl⟩ := mem_map.1 ha
     obtain ⟨y, hy, he⟩ := mem_map.1 hb
-    have h := congrArg Fin.val he
-    rw [column_val, column_val] at h
-    rcases lt_trichotomy x y with hxy | rfl | hxy
-    · exact (sep r s (Nat.succ_lt_succ hxy)).ne h.symm
-    · have hrs : s = r := Fin.ext (Nat.add_left_cancel h)
-      exact disjoint_left.1 (B.disjoint (fun h => hab (Prod.ext h hrs.symm))) hx hy
-    exact (sep s r (Nat.succ_lt_succ hxy)).ne h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (column_eq hn he)
+    exact disjoint_left.1 (B.disjoint (fun h => hab (Prod.ext h rfl))) hx hy
 
 variable (hw : 0 < w) (hd : w ≤ d * ℓ)
 
@@ -130,14 +134,35 @@ private theorem loss_column (r : Fin ℓ) (A : Finset (Fin (n + 1 - w)))
   omega
 
 include hn hw hd in
+private theorem column_expectation (r : Fin ℓ) (p : ℝ)
+    (g : Finset (Fin (N + 1 - d)) → ℝ) :
+    (∑ A, faultWeight (fun _ => p) A * g (active (cell hn hw hd r) A)) =
+      ∑ S, faultWeight (fun _ => 1 - (1 - p) ^ ℓ) S * g S := by
+  have hc (k) : (cell hn hw hd r k).card = ℓ := card_window _
+  simpa only [prod_const, hc] using sum_active (cell_disjoint hn hw hd r) (fun _ => p) g
+
+include hn hw hd in
+/-- **Shifted column laws.** Each column has its own coarse flags.
+Their marginals are identical. Joint independence is not required. -/
+theorem column_laws (p : ℝ) :
+    ∃ (e : Fin N × Fin ℓ ↪ Fin n)
+      (B : Fin ℓ → Finset (Fin (n + 1 - w)) → Finset (Fin (N + 1 - d))),
+      (∀ r A (i : Fin N), d ≤ i.val + 1 ∧ i.val + d ≤ N →
+        e (i, r) ∈ lost (window n w) A → i ∈ lost (window N d) (B r A)) ∧
+      ∀ r (g : Finset (Fin (N + 1 - d)) → ℝ),
+        (∑ A, faultWeight (fun _ => p) A * g (B r A)) =
+          ∑ S, faultWeight (fun _ => 1 - (1 - p) ^ ℓ) S * g S := by
+  let e : Fin N × Fin ℓ ↪ Fin n := ⟨fun v => column hn v.2 v.1, fun _ _ h => column_eq hn h⟩
+  exact ⟨e, fun r => active (cell hn hw hd r),
+    fun r A _ => loss_column hn hw hd r A, fun r => column_expectation hn hw hd r p⟩
+
+include hn hw hd in
 private theorem column_probability (r : Fin ℓ) (p : ℝ)
     (P : Finset (Fin (N + 1 - d)) → Prop) [DecidablePred P] :
     (∑ A with P (active (cell hn hw hd r) A), faultWeight (fun _ => p) A) =
       ∑ S with P S, faultWeight (fun _ => 1 - (1 - p) ^ ℓ) S := by
-  have h := sum_active (cell_disjoint hn hw hd r) (fun _ => p)
-    (fun S => if P S then 1 else 0)
-  have hc (k) : (cell hn hw hd r k).card = ℓ := card_window _
-  simpa only [prod_const, hc, mul_ite, mul_one, mul_zero, ← sum_filter] using h
+  simpa only [mul_ite, mul_one, mul_zero, ← sum_filter] using
+    column_expectation hn hw hd r p (fun S => if P S then 1 else 0)
 
 variable {p R : ℝ}
 

@@ -148,26 +148,28 @@ theorem ptrR_sum {m o : Type} [Fintype o] {ι : Type} [Fintype ι]
   simp only [ConditionalMovement.QuantumSSA.ptrR, Matrix.sum_apply]
   exact Finset.sum_comm
 
-theorem blockExt_flaggedErasure (S : Finset (Fin n))
-    (τ : Matrix ((Fin n → α) × R) ((Fin n → α) × R) ℂ) :
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+theorem blockExt_flaggedErasure (S : Finset ι)
+    (τ : Matrix ((ι → α) × R) ((ι → α) × R) ℂ) :
     blockExt (flaggedErasure (α := α) S).map R τ =
       (flagEmbed S ⊗ₖ (1 : Matrix R R ℂ)) *
-        blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ *
+        blockExt (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map R τ *
         (flagEmbed S ⊗ₖ (1 : Matrix R R ℂ))ᴴ := by
   have h : (flaggedErasure (α := α) S).map =
       (KrausFamily.single (flagEmbed (α := α) S)).map ∘ₗ
-        (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map :=
+        (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map :=
     LinearMap.ext fun ρ ↦ by rw [flaggedErasure, KrausFamily.map_comp]; rfl
   rw [h, IndependentNoise.blockExt_comp, IndependentNoise.blockExt_kraus]
   exact Fintype.sum_unique (ι := Unit) _
 
-theorem flagEmbed_kron_isometry (S : Finset (Fin n)) :
+theorem flagEmbed_kron_isometry (S : Finset ι) :
     (flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ))ᴴ *
       (flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) = 1 := by
   rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
     conjTranspose_flagEmbed_mul_self, Matrix.one_mul, one_kronecker_one]
 
-theorem flagEmbed_kron_orth {S T : Finset (Fin n)} (h : S ≠ T) :
+theorem flagEmbed_kron_orth {S T : Finset ι} (h : S ≠ T) :
     (flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ))ᴴ *
       (flagEmbed (α := α) T ⊗ₖ (1 : Matrix R R ℂ)) = 0 := by
   rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
@@ -175,38 +177,38 @@ theorem flagEmbed_kron_orth {S T : Finset (Fin n)} (h : S ≠ T) :
 
 /-- Orthogonal erasure flags split conditional entropy for every
 distribution of patterns. Correlations between sites are allowed. -/
-theorem refCondEntropy_blockExt_flagged {w : Finset (Fin n) → ℝ}
-    (hw : ∀ S, 0 ≤ w S) {N : KrausFamily (Fin n → α) (Fin n → Option α)}
-    (hN : N.map = ∑ S : Finset (Fin n), (w S : ℂ) • (flaggedErasure (α := α) S).map)
-    {τ : Matrix ((Fin n → α) × R) ((Fin n → α) × R) ℂ} (hτ : τ.PosSemidef) (htr : τ.trace = 1) :
+theorem refCondEntropy_blockExt_flagged {w : Finset ι → ℝ}
+    (hw : ∀ S, 0 ≤ w S) {N : KrausFamily (ι → α) (ι → Option α)}
+    (hN : N.map = ∑ S : Finset ι, (w S : ℂ) • (flaggedErasure (α := α) S).map)
+    {τ : Matrix ((ι → α) × R) ((ι → α) × R) ℂ} (hτ : τ.PosSemidef) (htr : τ.trace = 1) :
     refCondEntropy (blockExt N.map R τ) =
-      ∑ S : Finset (Fin n), w S *
-        refCondEntropy (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ) := by
+      ∑ S : Finset ι, w S *
+        refCondEntropy (blockExt (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map R τ) := by
   have hdec : blockExt N.map R τ =
-      ∑ S : Finset (Fin n), w S • ((flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) *
-        blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ *
+      ∑ S : Finset ι, w S • ((flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) *
+        blockExt (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map R τ *
         (flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ))ᴴ) := by
     rw [hN, IndependentNoise.blockExt_sum_map]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
     rw [IndependentNoise.blockExt_smul_map, blockExt_flaggedErasure, Complex.coe_smul]
   have hdecR : ptrR (blockExt N.map R τ) =
-      ∑ S : Finset (Fin n), w S • (flagEmbed (α := α) S *
-        ptrR (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ) *
+      ∑ S : Finset ι, w S • (flagEmbed (α := α) S *
+        ptrR (blockExt (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map R τ) *
         (flagEmbed (α := α) S)ᴴ) := by
     rw [hdec, ptrR_sum]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
     rw [ConditionalMovement.QuantumSSA.ptrR_smul, ptrR_kron_one_conj]
-  have hτS : ∀ S : Finset (Fin n),
-      (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ).PosSemidef :=
+  have hτS : ∀ S : Finset ι,
+      (blockExt (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map R τ).PosSemidef :=
     fun S ↦ IndependentNoise.posSemidef_blockExt _ hτ
-  have htrS : ∀ S : Finset (Fin n),
-      (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R τ).trace = 1 :=
+  have htrS : ∀ S : Finset ι,
+      (blockExt (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map R τ).trace = 1 :=
     fun S ↦ by rw [trace_blockExt_of_isTP (KrausFamily.isTP_traceOut S), htr]
   rw [refCondEntropy, hdecR, hdec,
-    traceEntropy_sum_isometry_conj (c := fun S : Finset (Fin n) ↦ ({i // i ∉ S} → α) × R)
+    traceEntropy_sum_isometry_conj (c := fun S : Finset ι ↦ ({i // i ∉ S} → α) × R)
       (fun S ↦ flagEmbed (α := α) S ⊗ₖ (1 : Matrix R R ℂ)) flagEmbed_kron_isometry
       (fun S T h ↦ flagEmbed_kron_orth h) hw hτS htrS,
-    traceEntropy_sum_isometry_conj (c := fun S : Finset (Fin n) ↦ ({i // i ∉ S} → α))
+    traceEntropy_sum_isometry_conj (c := fun S : Finset ι ↦ ({i // i ∉ S} → α))
       (fun S ↦ flagEmbed (α := α) S) conjTranspose_flagEmbed_mul_self
       (fun S T h ↦ conjTranspose_flagEmbed_mul_of_ne h) hw
       (fun S ↦ ConditionalMovement.QuantumSSA.ptrR_posSemidef (hτS S))

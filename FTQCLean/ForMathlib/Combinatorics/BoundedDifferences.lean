@@ -115,42 +115,49 @@ theorem abs_sum_mul_le {ι : Type*} [Fintype ι] {w z : ι → ℝ} (hw0 : ∀ i
     _ ≤ ∑ i, w i * c := sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hz i) (hw0 i)
     _ = c := by rw [← sum_mul, hw1, one_mul]
 
-/-- **The moment generating function bound** `E e^{l (f - E f)} ≤ e^{l² ∑ cᵢ² / 2}`. -/
-theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
-    ∀ (n : ℕ) (c : Fin n → ℝ) (f : (Fin n → α) → ℝ), BD c f → ∀ l : ℝ,
-      ∑ x, iid r x * exp (l * (f x - ∑ y, iid r y * f y)) ≤ exp (l ^ 2 * (∑ i, c i ^ 2) / 2)
-  | 0, c, f, _, l => by
+/-- **Tensorization of one-coordinate exponential bounds.**
+Each coordinate can use its own directed bound on the change from
+one symbol to another and its own bound on the log moment. Only the
+law of an individual symbol appears in the one-coordinate hypothesis. -/
+theorem mgf_le_of (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
+    ∀ (n : ℕ) (c : Fin n → α → α → ℝ) (b : Fin n → ℝ) (f : (Fin n → α) → ℝ),
+      (∀ x y i, (∀ j, j ≠ i → x j = y j) → f x - f y ≤ c i (x i) (y i)) → ∀ l : ℝ,
+      (∀ i (g : α → ℝ), (∀ x y, g x - g y ≤ c i x y) →
+        ∑ x, r x * exp (l * (g x - ∑ y, r y * g y)) ≤ exp (b i)) →
+      ∑ x, iid r x * exp (l * (f x - ∑ y, iid r y * f y)) ≤ exp (∑ i, b i)
+  | 0, c, b, f, _, l, _ => by
     have h1 : ∀ x : Fin 0 → α, iid r x = 1 := fun x => by simp [iid]
     simp [h1]
-  | n + 1, c, f, hf, l => by
+  | n + 1, c, b, f, hf, l, hstep => by
     set g : α → ℝ := fun a => ∑ y : Fin n → α, iid r y * f (Fin.cons a y)
     set Ef := ∑ y, iid r y * f y
     have hEf : Ef = ∑ a, r a * g a := by
       simp only [Ef, g, Fin.sum_univ_fun_cons, iid_cons, mul_sum, mul_assoc]
-    have hfa : ∀ a, BD (fun i => c i.succ) fun y : Fin n → α => f (Fin.cons a y) := by
-      intro a x y i hxy
-      refine hf _ _ i.succ fun j hj => ?_
+    have hfa (a : α) (x y : Fin n → α) (i : Fin n) (hxy : ∀ j, j ≠ i → x j = y j) :
+        f (Fin.cons a x) - f (Fin.cons a y) ≤ c i.succ (x i) (y i) := by
+      refine (hf _ _ i.succ ?_).trans_eq (by simp)
+      intro j hj
       cases j using Fin.cases with
       | zero => rfl
       | succ k =>
         simp only [Fin.cons_succ]
         exact hxy k fun h => hj (by rw [h])
-    have hg : ∀ a a', |g a - g a'| ≤ c 0 := fun a a' => by
+    have hg (a a' : α) : g a - g a' ≤ c 0 a a' := by
       rw [show g a - g a' = ∑ y : Fin n → α, iid r y * (f (Fin.cons a y) - f (Fin.cons a' y)) by
         simp only [g, mul_sub, sum_sub_distrib]]
-      refine abs_sum_mul_le (iid_nonneg hr0) (sum_iid hr1) fun y => hf _ _ 0 fun j hj => ?_
+      refine (sum_le_sum (fun y _ => mul_le_mul_of_nonneg_left
+        (show f (Fin.cons a y) - f (Fin.cons a' y) ≤ c 0 a a' from ?_)
+          (iid_nonneg hr0 y))).trans_eq (by rw [← sum_mul, sum_iid hr1, one_mul])
+      refine (hf _ _ 0 ?_).trans_eq (by simp)
+      intro j hj
       obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hj
       simp
-    have hZ : ∀ a, |g a - Ef| ≤ c 0 := fun a => by
-      rw [show g a - Ef = ∑ a', r a' * (g a - g a') by
-        simp only [hEf, mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul]]
-      exact abs_sum_mul_le hr0 hr1 (hg a)
-    have hZ0 : ∑ a, r a * (g a - Ef) = 0 := by
-      rw [hEf]
-      simp only [mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul, sub_self]
+    have hZ := hstep 0 g hg
+    rw [← hEf] at hZ
     have hIH : ∀ a, ∑ y : Fin n → α, iid r y * exp (l * (f (Fin.cons a y) - g a)) ≤
-        exp (l ^ 2 * (∑ i : Fin n, c i.succ ^ 2) / 2) := fun a =>
-      mgf_le hr0 hr1 n (fun i => c i.succ) _ (hfa a) l
+        exp (∑ i : Fin n, b i.succ) := fun a =>
+      mgf_le_of hr0 hr1 n (fun i => c i.succ) (fun i => b i.succ) _ (hfa a) l
+        (fun i => hstep i.succ)
     calc ∑ x, iid r x * exp (l * (f x - Ef))
         = ∑ a, r a * exp (l * (g a - Ef)) *
             ∑ y : Fin n → α, iid r y * exp (l * (f (Fin.cons a y) - g a)) := by
@@ -165,15 +172,30 @@ theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
             ring_nf
           rw [this]
           ring
-      _ ≤ ∑ a, r a * exp (l * (g a - Ef)) * exp (l ^ 2 * (∑ i : Fin n, c i.succ ^ 2) / 2) :=
+      _ ≤ ∑ a, r a * exp (l * (g a - Ef)) * exp (∑ i : Fin n, b i.succ) :=
           sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hIH a)
             (mul_nonneg (hr0 a) (exp_pos _).le)
-      _ ≤ exp (l ^ 2 * c 0 ^ 2 / 2) * exp (l ^ 2 * (∑ i : Fin n, c i.succ ^ 2) / 2) := by
+      _ ≤ exp (b 0) * exp (∑ i : Fin n, b i.succ) := by
           rw [← sum_mul]
-          exact mul_le_mul_of_nonneg_right (sum_exp_le hr0 hr1 hZ0 hZ l) (exp_pos _).le
-      _ = exp (l ^ 2 * (∑ i, c i ^ 2) / 2) := by
+          exact mul_le_mul_of_nonneg_right hZ (exp_pos _).le
+      _ = exp (∑ i, b i) := by
           rw [← exp_add, Fin.sum_univ_succ]
-          ring_nf
+
+/-- **The moment generating function bound** `E e^{l (f - E f)} ≤ e^{l² ∑ cᵢ² / 2}`. -/
+theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
+    ∀ (n : ℕ) (c : Fin n → ℝ) (f : (Fin n → α) → ℝ), BD c f → ∀ l : ℝ,
+      ∑ x, iid r x * exp (l * (f x - ∑ y, iid r y * f y)) ≤ exp (l ^ 2 * (∑ i, c i ^ 2) / 2) := by
+  intro n c f hf l
+  rw [mul_sum, sum_div]
+  refine mgf_le_of hr0 hr1 n (fun i _ _ => c i) _ f
+    (fun x y i hxy => (le_abs_self _).trans (hf _ _ _ hxy)) l ?_
+  intro i g hg
+  apply sum_exp_le hr0 hr1
+  · simp only [mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul, sub_self]
+  intro a
+  rw [show g a - ∑ y, r y * g y = ∑ y, r y * (g a - g y) by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul]]
+  exact abs_sum_mul_le hr0 hr1 fun y => abs_le.mpr ⟨by linarith [hg y a], hg a y⟩
 
 /-- **The bounded differences inequality**:
 `Pr[f - E f ≥ t] ≤ exp (-t² / (2 ∑ cᵢ²))`. -/
