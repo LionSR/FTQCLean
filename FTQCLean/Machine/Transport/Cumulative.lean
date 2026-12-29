@@ -3,18 +3,20 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Machine.Transport.AffineTransfer
 import FTQCLean.Machine.Transport.Attenuation
 
 /-!
 # Cumulative dephasing converse for syndrome extraction
 
-For a fixed schedule the best possible reference score without a final
-correction is at most the identity-storage fidelity of the logical qubits
+For a fixed schedule the best possible reference score with affine
+Pauli correction is at most the identity-storage fidelity of the logical qubits
 for the entire charged time. This holds at any array size, even allowing
-the syndrome report to use all discarded bits and the hidden noise pattern.
+the report to use all discarded bits and the hidden noise pattern. A
+partial bound remains when only some correction signs are affine.
 -/
 
-open Finset Matrix Pauli KrausFamily FlatCircuit Real CliffordRelabel
+open Finset Matrix Pauli KrausFamily FlatCircuit Real
 
 namespace AtomArray.Transport
 
@@ -47,18 +49,22 @@ noncomputable def transferProbe (g : δ ↪ A) (a : A → F2) (R : Pauli δ) : P
     simp only [basisTrace, Matrix.smul_mul, Matrix.smul_apply, ← Finset.smul_sum, Complex.smul_re,
       RingHom.id_apply]
 
-theorem transferProbe_apply (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2) (P R : Pauli δ) :
-    transferProbe g a R (m.pull (toMatrix (extP f P))) =
-      ((dataFamily m g f a univ).transfer (toMatrix P) (toMatrix R)).re := by
-  rw [dataFamily_transfer, placeData_toMatrix]
+theorem transferProbe_apply {V : Submodule F2 (Symp δ F2)} {h : AffineFrame δ A}
+    (m : FlatCircuit A) (g f : δ ↪ A) (a : A → F2) {F : List F2 → Outside f → Pauli δ}
+    (ha : h.AgreesOn V F) (P : ofSympSubmodule V) :
+    transferProbe g a P.val (m.parityPull h.bit P.val.toSymp (toMatrix (h.observable f P.val))) =
+      ((corrected m g f a F).transfer (toMatrix P.val) (toMatrix P.val)).re := by
+  rw [ha.transfer (mem_ofSympSubmodule.mp P.property)]
   rfl
 
-theorem transferProbe_bound {m : FlatCircuit A} (hm : m.MeasHermitian)
-    (g f : δ ↪ A) (a : A → F2) (P : Pauli δ) :
-    |transferProbe g a P (m.pull (toMatrix (extP f P)))| ≤ Fintype.card (δ → F2) := by
-  rw [transferProbe_apply]
+theorem transferProbe_bound {V : Submodule F2 (Symp δ F2)} {h : AffineFrame δ A}
+    {m : FlatCircuit A} (hm : m.MeasHermitian) (g f : δ ↪ A) (a : A → F2)
+    {F : List F2 → Outside f → Pauli δ} (ha : h.AgreesOn V F) (P : ofSympSubmodule V) :
+    |transferProbe g a P.val (m.parityPull h.bit P.val.toSymp (toMatrix (h.observable f P.val)))| ≤
+      Fintype.card (δ → F2) := by
+  rw [transferProbe_apply m g f a ha P]
   exact (Complex.abs_re_le_norm _).trans
-    ((dataFamily_isTP hm g f a).norm_transfer_le
+    (((dataFamily_isTP hm g f a).unframe _).norm_transfer_le
       (toMatrix_mem_unitaryGroup _) (toMatrix_mem_unitaryGroup _))
 
 /-- Lift observable bounds to an averaged test. No independence between
@@ -76,32 +82,37 @@ theorem average_test {I : Type} [Fintype I] [Nonempty I] {k : ℕ} {D : ℝ}
   exact mul_le_mul_of_nonneg_right (hX s hs) hD.le
 
 open scoped Classical in
-/-- The entire moving time matters for an uncorrected quantum output.
-Arbitrary classical reporting cannot reverse the attenuation of the
-normalizer. The reporter may even see the hidden Pauli insertions. -/
-theorem Damped.syndrome_bound (hν : ν.Damped T₂ τ) (hT : 0 < T₂)
+/-- Cumulative dephasing converse. On any tested subspace of the
+normalizer whose commutation signs are affine in all readouts, including
+discarded bits, each symplectic pair incurs one bare-qubit penalty.
+The syndrome reporter can even see the hidden noise pattern. -/
+theorem Damped.frame_bound (hν : ν.Damped T₂ τ) (hT : 0 < T₂)
     (hr : Schedule.run (Machine params A) c σ = some tr)
     (hM : C.IsGeneratedBy M) (g f : δ ↪ A) (a : A → F2)
-    (report : ∀ m, Reporter B m f) :
-    ν.average params c σ (fun m => syndromeScore M m g f a (report m)) ≤
-      ((1 + exp (-T₂⁻¹ * (σ.map τ).sum)) / 2) ^ C.numLogical := by
+    (report : ∀ m, Reporter B m f) {F : List F2 → Outside f → Pauli δ}
+    {V : Submodule F2 (Symp δ F2)} {h : AffineFrame δ A}
+    (hv : V ≤ Symp.dual C.hat) (ha : h.AgreesOn V F) :
+    ν.average params c σ (fun m => (corrected m g f a F).instrumentScore
+      (fun i => (syndromeSpace M (report m i.1.val i.2)).projMatrix)) ≤
+      ((1 + exp (-T₂⁻¹ * (σ.map τ).sum)) / 2) ^ Symp.pairCount V := by
   let D := Fintype.card (δ → F2)
-  let N := Fintype.card C.normalizer
-  let F := fun m => syndromeScore M m g f a (report m)
-  let G := fun (P : C.normalizer) (m : FlatCircuit A) =>
-    transferProbe g a P.val (m.pull (toMatrix (extP f P.val)))
-  have ht (m : FlatCircuit A) : (N * D : ℝ) * F m ≤ ∑ P, G P m := by
-    simp only [G, transferProbe_apply, mul_assoc, mul_comm (D : ℝ)]
-    exact hM.normalizer_test (dataFamily m g f a univ) (fun i => report m i.1.val i.2)
-  obtain ⟨X, hX, hx⟩ := hν.attenuation hr C f
-  have he (P : C.normalizer) : ν.average params c σ (G P) ≤ exp (-T₂⁻¹ * X P) * D := by
-    obtain ⟨β, hb, h⟩ := hx P
-    rw [show ν.average params c σ (G P) = _ from h (transferProbe g a P.val)]
+  let N := Fintype.card (ofSympSubmodule V)
+  let S := fun m => (corrected m g f a F).instrumentScore
+    (fun i => (syndromeSpace M (report m i.1.val i.2)).projMatrix)
+  let G := fun (P : ofSympSubmodule V) (m : FlatCircuit A) =>
+    transferProbe g a P.val (m.parityPull h.bit P.val.toSymp (toMatrix (h.observable f P.val)))
+  have ht (m : FlatCircuit A) : (N * D : ℝ) * S m ≤ ∑ P, G P m := by
+    simp only [G, transferProbe_apply m g f a ha, mul_assoc, mul_comm (D : ℝ)]
+    exact hM.subspace_test hv (corrected m g f a F) (fun i => report m i.1.val i.2)
+  obtain ⟨X, hX, hx⟩ := hν.attenuation hr V (h.tracked f) h.bit
+  have he (P : ofSympSubmodule V) : ν.average params c σ (G P) ≤ exp (-T₂⁻¹ * X P) * D := by
+    obtain ⟨β, hb, hβ⟩ := hx P
+    rw [show ν.average params c σ (G P) = _ from hβ (transferProbe g a P.val)]
     refine (le_abs_self _).trans ?_
     rw [abs_mul]
     exact mul_le_mul hb (transferProbe_bound (m := tr.moments.flatten)
-      (run_causal hr).hermitian g f a P.val) (abs_nonneg _) (exp_pos _).le
-  exact ν.average_test params c σ F G ht (by unfold D; positivity) hX (by positivity) he
+      (run_causal hr).hermitian g f a ha P) (abs_nonneg _) (exp_pos _).le
+  exact ν.average_test params c σ S G ht (by unfold D; positivity) hX (by positivity) he
 
 end PhaseNoise
 

@@ -34,6 +34,8 @@ import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.TimedCore
 import FTQCLean.Circuit.LocalPull
 import FTQCLean.Circuit.PauliPull
+import FTQCLean.Circuit.RecordParity
+import FTQCLean.Circuit.PauliPath
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -277,12 +279,14 @@ import FTQCLean.Codes.Quantum.SyndromeLocality
 import FTQCLean.Codes.Quantum.FactorZero
 import FTQCLean.Codes.Quantum.CutSyndromeRank
 import FTQCLean.Codes.Quantum.FramedSyndrome
+import FTQCLean.Codes.Quantum.FrameTransfer
 import FTQCLean.Codes.Quantum.FrameParity
 import FTQCLean.Codes.Quantum.FrameUniform
 import FTQCLean.Codes.Quantum.FrameRecords
 import FTQCLean.Codes.Quantum.UnitaryShifts
 import FTQCLean.Codes.Quantum.FrameOrbit
 import FTQCLean.Codes.Quantum.CutOrbit
+import FTQCLean.Codes.Quantum.PairCount
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.PhaseCut
@@ -1156,7 +1160,11 @@ import FTQCLean.Machine.Transport.Noisy
 import FTQCLean.Machine.Transport.Memory
 import FTQCLean.Machine.Transport.Exposure
 import FTQCLean.Machine.Transport.Attenuation
+import FTQCLean.Machine.Transport.Resolution
+import FTQCLean.Machine.Transport.Affine
+import FTQCLean.Machine.Transport.AffineTransfer
 import FTQCLean.Machine.Transport.Cumulative
+import FTQCLean.Machine.Transport.Decoder
 import FTQCLean.Machine.Transport.Velocity
 import FTQCLean.Machine.Transport.Good
 import FTQCLean.Machine.Transport.ExactTest

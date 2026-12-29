@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.RecordParity
 import FTQCLean.Codes.Quantum.PhaseCut
 import FTQCLean.Machine.Transport.Frame
 
@@ -82,13 +83,6 @@ noncomputable def wordScore (M : B → Pauli δ) (g f : δ ↪ A) (a : H)
     (m : FlatCircuit A) : ℝ :=
   (dataFamily m g f a univ).frameScore M (fun i => s (List.ofFn i.1.val) i.2)
     (fun i => F (List.ofFn i.1.val) i.2)
-
-omit [Fintype A] [DecidableEq A] in
-private theorem split_word (m n : FlatCircuit A) (r : Fin m.numMeas → F2)
-    (s : Fin n.numMeas → F2) :
-    List.ofFn ((splitRecord m n).symm (r, s)) = List.ofFn r ++ List.ofFn s := by
-  rw [← List.ofFn_fin_append]
-  exact (List.ofFn_congr (numMeas_append m n).symm (Fin.append r s)).symm
 
 private abbrev Parts (m n : FlatCircuit A) (f : δ ↪ A) :=
   ((Fin m.numMeas → F2) × (Fin n.numMeas → F2)) × Outside f

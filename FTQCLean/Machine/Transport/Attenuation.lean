@@ -10,12 +10,12 @@ import FTQCLean.Machine.Transport.Memory
 # Observable attenuation in a noisy schedule
 
 The Fourier coefficients of each phase word law multiply the Heisenberg
-signals of the surviving Paulis. A common Clifford suffix determines
+signals of the surviving Paulis. The suffix and the linear record signs determine
 their exposure. The proof averages the full record channel and permits
 arbitrary extra phase noise at steps charged zero time.
 -/
 
-open Finset Matrix Pauli KrausFamily FlatCircuit Real CliffordRelabel
+open Finset Matrix Pauli KrausFamily FlatCircuit Real
 
 namespace AtomArray.Transport
 
@@ -70,67 +70,84 @@ theorem storage_damped (hT : 0 < T₂) : (storage A hT).Damped T₂ idle :=
 /-- Real-linear probe of a full observable. -/
 abbrev Probe (A : Type) := Matrix (A → F2) (A → F2) ℂ →ₗ[ℝ] ℝ
 
-private theorem attenuate_step {o : Op A} {m : FlatCircuit A} (hm : m.MeasHermitian)
-    (P : Pauli A) {β : ℝ}
+local notation "Mat" => Matrix (A → F2) (A → F2) ℂ
+local notation "D" => Symp δ F2
+
+private theorem Damped.factor (hν : ν.Damped T₂ τ) (o : Op A) (T : PauliPath δ A)
+    [Fintype ↥(Symp.dual T.live)] {X : Pauli δ → Mat} (ht : T.Tracks X) (P : Pauli δ) :
+    ∃ γ : ℝ, |γ| ≤ exp (-T₂⁻¹ * (τ o * hammingNorm (T.observe P.toSymp) : ℕ)) ∧
+      ∀ G : Probe A, (∑ x, ν.weight o x * G ((pull [kick x]) (X P))) = γ * G (X P) := by
+  rcases ht P with hz | ⟨hv, Q, he, hq⟩
+  · exact ⟨0, by rw [abs_zero]; exact (exp_pos _).le, fun G => by simp [hz]⟩
+  rw [T.observe_weight hv, ← hq, GenPauli.x_toSymp, he]
+  refine ⟨ν.bias o Q.x, hν o Q.x, fun G => ?_⟩
+  simp only [bias, pull_kick_pauli, map_smul, smul_eq_mul, Finset.sum_mul, mul_assoc]
+
+private theorem attenuate_step {o : Op A} {m : FlatCircuit A} (u : ℕ → D) (v : D)
+    (Z : Mat) {β γ : ℝ}
     (h : ∀ F : Probe A, ν.average params ((Machine params A).next c o) σ
-        (fun n => F (n.pull (toMatrix P))) = β * F (m.pull (toMatrix P))) (F : Probe A) :
+        (fun n => F (n.parityPull (fun i => u (i + numMeas ((Machine params A).emit c o))) v Z)) =
+      β * F (m.parityPull (fun i => u (i + numMeas ((Machine params A).emit c o))) v Z))
+    (hg : let Y := m.parityPull (fun i => u (i + numMeas ((Machine params A).emit c o))) v Z
+      ∀ G : Probe A, (∑ x, ν.weight o x * G ((pull [kick x]) Y)) = γ * G Y)
+    (F : Probe A) :
     let E : FlatCircuit A := (Machine params A).emit c o
-    ν.average params c (o :: σ) (fun n => F (n.pull (toMatrix P))) =
-      ν.bias o (m.pullAut P).x * β * F ((E ++ m).pull (toMatrix P)) := by
+    ν.average params c (o :: σ) (fun n => F (n.parityPull u v Z)) =
+      β * γ * F ((E ++ m).parityPull u v Z) := by
   let E : FlatCircuit A := (Machine params A).emit c o
-  let G : Probe A := F.comp (E.pull.restrictScalars ℝ)
+  let u' := fun i => u (i + E.numMeas)
+  let G : Probe A := F.comp ((E.parityPull u v).restrictScalars ℝ)
   let c' := (Machine params A).next c o
   change (∑ x, ν.weight o x * ν.average params c' σ
-    (fun n => F ((E ++ kick x :: n).pull (toMatrix P)))) =
-      ν.bias o (m.pullAut P).x * β * F ((E ++ m).pull (toMatrix P))
-  rw [pull_append E m, bias, Finset.sum_mul, Finset.sum_mul]
+    (fun n => F ((E ++ kick x :: n).parityPull u v Z))) =
+      β * γ * F ((E ++ m).parityPull u v Z)
+  rw [parityPull_append E m, mul_assoc]
+  change _ = β * (γ * G (m.parityPull u' v Z))
+  erw [← hg G, Finset.mul_sum]
   refine sum_congr rfl fun x _ => ?_
   let J := G.comp ((pull [kick x]).restrictScalars ℝ)
   have he (n : FlatCircuit A) :
-      F ((E ++ kick x :: n).pull (toMatrix P)) = J (n.pull (toMatrix P)) := by
-    rw [pull_append, show kick x :: n = [kick x] ++ n from rfl, pull_append]
+      F ((E ++ kick x :: n).parityPull u v Z) = J (n.parityPull u' v Z) := by
+    rw [parityPull_append, show kick x :: n = [kick x] ++ n from rfl, parityPull_append,
+      parityPull_unrecorded (m := [kick x]) rfl]
     rfl
-  simp only [he, mul_assoc]
-  rw [h J]
-  apply congrArg (ν.weight o x * ·)
-  change β * G ((pull [kick x]) (m.pull (toMatrix P))) =
-    _ * (β * G (m.pull (toMatrix P)))
-  rcases pull_pauli hm P with hz | hp
-  · simp only [hz, map_zero, mul_zero]
-  rw [hp, pull_kick_pauli, map_smul, smul_eq_mul, mul_left_comm]
+  simp only [he]
+  erw [h J, mul_left_comm]
+  rfl
 
-open scoped Classical in
-/-- Cumulative exposure along a successful, fixed schedule. The same
-observable-dependent attenuation works for every real-linear probe.
-The exposure bound is joint over the normalizer. -/
+/-- Cumulative attenuation for linear signs of all measured bits. Each
+observable is attenuated by the same factor for all real-linear probes.
+The exposure bound is joint over the tested Pauli subspace. -/
 theorem Damped.attenuation (hν : ν.Damped T₂ τ)
-    (hr : Schedule.run (Machine params A) c σ = some tr) (C : StabCode δ)
-    [Fintype C.normalizer] (f : δ ↪ A) :
-    ∃ X : C.normalizer → ℕ, Exposed C.numLogical (σ.map τ).sum X ∧
-      ∀ P : C.normalizer, ∃ β : ℝ, |β| ≤ exp (-T₂⁻¹ * X P) ∧
+    (hr : Schedule.run (Machine params A) c σ = some tr)
+    (V : Submodule F2 D) [Fintype ↥(ofSympSubmodule V)]
+    {T : PauliPath δ A} {Z : Pauli δ → Mat} (hz : T.Tracks Z) (u : ℕ → D) :
+    ∃ X : ofSympSubmodule V → ℕ, Exposed (Symp.pairCount V) (σ.map τ).sum X ∧
+      ∀ P : ofSympSubmodule V, ∃ β : ℝ, |β| ≤ exp (-T₂⁻¹ * X P) ∧
         ∀ F : Probe A, ν.average params c σ
-          (fun n => F (n.pull (toMatrix (extP f P.val)))) =
-          β * F (tr.moments.flatten.pull (toMatrix (extP f P.val))) := by
-  induction σ generalizing c tr with
+          (fun n => F (n.parityPull u P.val.toSymp (Z P.val))) =
+          β * F (tr.moments.flatten.parityPull u P.val.toSymp (Z P.val)) := by
+  classical
+  induction σ generalizing c tr u with
   | nil =>
     simp only [Schedule.run, Option.some.injEq] at hr
     subst tr
     exact ⟨_, Exposed.zero _, fun P => ⟨1, by simp, fun F => by rw [one_mul]; rfl⟩⟩
   | cons o os ih =>
     obtain ⟨_, tr', hr', rfl⟩ := Schedule.run_cons_eq_some hr
-    let m : FlatCircuit A := tr'.moments.flatten
-    have hm : m.MeasHermitian := (run_causal hr').hermitian
-    obtain ⟨X, hX, hx⟩ := ih hr'
-    let Y := fun P : C.normalizer => τ o * hammingNorm (m.pullAut (extP f P.val)).x
-    refine ⟨Y + X, (clifford_exposed C f m.pullAut (τ o)).add hX, ?_⟩
+    let u' := fun i => u (i + numMeas ((Machine params A).emit c o))
+    obtain ⟨T', ht⟩ := hz.circuit (run_causal hr').hermitian u'
+    obtain ⟨X, hX, hx⟩ := ih hr' u'
+    refine ⟨_, (path_exposed V T' (τ o)).add hX, ?_⟩
     intro P
     obtain ⟨β, hb, h⟩ := hx P
-    refine ⟨ν.bias o (m.pullAut (extP f P.val)).x * β, ?_, ?_⟩
-    · rw [abs_mul, Pi.add_apply, Nat.cast_add, mul_add, exp_add]
-      exact mul_le_mul (hν o _) hb (abs_nonneg _) (exp_pos _).le
+    obtain ⟨γ, hg, he⟩ := hν.factor o T' ht P.val
+    refine ⟨β * γ, ?_, ?_⟩
+    · rw [abs_mul, Pi.add_apply, Nat.cast_add, mul_add, exp_add, mul_comm |β|]
+      exact mul_le_mul hg hb (abs_nonneg _) (exp_pos _).le
     intro F
     rw [flatten_step]
-    exact attenuate_step (o := o) hm (extP f P.val) h F
+    exact attenuate_step (o := o) u P.val.toSymp (Z P.val) h he F
 
 end PhaseNoise
 

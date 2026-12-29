@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.PauliPath
 import FTQCLean.Codes.Quantum.LogicalVisibility
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
@@ -15,7 +16,7 @@ counts is preserved by addition, with no independence required between
 the exposed sets of observables at different times.
 -/
 
-open Finset Real CliffordRelabel
+open Finset Real Pauli FlatCircuit
 
 namespace AtomArray.Transport
 
@@ -71,18 +72,18 @@ theorem Exposed.add (hx : Exposed k t X) (hy : Exposed k u Y) :
   rw [neg_mul, div_mul_cancel₀ _ (by positivity), neg_mul, div_mul_cancel₀ _ (by positivity),
     ← add_mul, hab, one_mul, neg_mul s]
 
-open scoped Classical in
-/-- Any single interval carrying a Clifford image of the data normalizer
-exposes at least as many directions as an unencoded logical register. -/
-theorem clifford_exposed {A δ : Type} [Fintype A] [Fintype δ] (C : StabCode δ)
-    [Fintype C.normalizer] (f : δ ↪ A)
-    (φ : PauliAut A) (t : ℕ) :
-    Exposed C.numLogical t
-      (fun P : C.normalizer => t * hammingNorm (φ (extP f P.val)).x) := by
+/-- Observing a family of Pauli paths in a single interval exposes
+at least one independent coordinate per tested symplectic pair. -/
+theorem path_exposed {A δ : Type} [Fintype A] [Fintype δ]
+    (V : Submodule F2 (Symp δ F2)) [Fintype ↥(ofSympSubmodule V)]
+    (T : PauliPath δ A) [Fintype ↥(Symp.dual T.live)] (t : ℕ) :
+    Exposed (Symp.pairCount V) t
+      (fun P : ofSympSubmodule V => t * hammingNorm (T.observe P.val.toSymp)) := by
   intro s hs
   have h₁ : exp (-s * t) ≤ 1 :=
     exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hs) (by positivity))
-  refine le_trans (sum_le_sum fun P _ => le_of_eq ?_) (C.clifford_visibility f φ (exp_pos _).le h₁)
+  refine le_trans (sum_le_sum fun P _ => le_of_eq ?_)
+    (Symp.visibility V T.observe T.observe_isotropic (exp_pos _).le h₁)
   rw [Nat.cast_mul, ← Real.exp_natCast_mul]
   congr 1
   ring

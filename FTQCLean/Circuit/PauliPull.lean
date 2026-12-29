@@ -18,7 +18,7 @@ namespace FlatCircuit
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-private theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
+theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
     pull [.gate g] (toMatrix E) = toMatrix (g.toPauliAut⁻¹ E) := by
   have he := g.toMatrix_mul_toMatrix (g.toPauliAut⁻¹ E)
   rw [← g.toPauliAut_apply, PauliAut.apply_inv_apply] at he
@@ -28,7 +28,7 @@ private theorem pull_gate (g : CliffordGate ι) (E : Pauli ι) :
   rw [Fintype.sum_unique, Matrix.one_mul, Matrix.mul_assoc, ← he, ← Matrix.mul_assoc, hu,
     Matrix.one_mul]
 
-private theorem pull_measurement {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli ι) :
+theorem pull_measurement {P : Pauli ι} (hp : P.IsHermitian) (E : Pauli ι) :
     pull [.mpp P] (toMatrix E) =
       if Symp.form E.toSymp P.toSymp = 0 then toMatrix E else 0 := by
   rw [pull_apply]
