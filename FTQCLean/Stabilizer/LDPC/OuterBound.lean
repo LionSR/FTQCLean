@@ -22,7 +22,9 @@ namespace CheckWeight
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   {w q m b l : ℕ} {g : κ → Symp ι F2} {G : Finset ι}
 
-private theorem local_sum (hb : b ≤ 1) (hg : ∀ j, Symp.weight (g j) ≤ w)
+/-- Aggregate incidence with separate terms for unit syndromes and sites
+using all three nonzero labels. -/
+theorem local_incidence (hb : b ≤ 1) (hg : ∀ j, Symp.weight (g j) ≤ w)
     (hG : ∀ i ∈ G, Full g i) :
     (5 + b) * G.card ≤ w * Fintype.card κ + ∑ i ∈ G, width g i +
       (1 + b) * (G.filter fun i => (units g i).Nonempty).card + b * (tricolored g).card := by
@@ -87,7 +89,7 @@ theorem coupled (hw : 4 ≤ w) (hb : b ≤ 1) (hq : 0 < q) (hm' : 0 < m)
     exact lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.add_le_add_right (card_le_univ J) _)) hm
   have hc := hD.mixed hw hb (fun j => hg j) hq hm' hl hmJ
   rw [Fintype.card_coe] at hc
-  refine combine hw hb (card_le_univ J) (local_sum hb hg hG) h₂ h₃ (hc.trans ?_)
+  refine combine hw hb (card_le_univ J) (local_incidence hb hg hG) h₂ h₃ (hc.trans ?_)
   have ht : tricolored (rows g J) ⊆ tricolored g :=
     tricolored_mono g fun _ j _ => ⟨j.val, rfl⟩
   gcongr

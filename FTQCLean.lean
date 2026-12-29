@@ -3307,6 +3307,9 @@ import FTQCLean.Stabilizer.LDPC.OuterBound
 import FTQCLean.Stabilizer.LDPC.BinaryRate
 import FTQCLean.Stabilizer.LDPC.LabelBound
 import FTQCLean.Stabilizer.LDPC.Asymptotic
+import FTQCLean.Stabilizer.LDPC.Growing
+import FTQCLean.Stabilizer.LDPC.GrowingRate
+import FTQCLean.Stabilizer.LDPC.CSSRate
 import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RobustTestability
 import FTQCLean.Stabilizer.ColorCodeCluster

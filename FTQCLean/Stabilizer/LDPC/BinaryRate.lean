@@ -95,15 +95,9 @@ theorem binary_bound {κ : Type} [Fintype κ] {g : κ → Symp ι F2}
       q * b * (margin w b + 2) * (tricolored g).card +
       2 * (w + 2) * (Fintype.card κ + q + 1) + remainder w b * Fintype.card ι := by
   classical
-  let C : WeightedChecks ι w (budget m w q t) :=
-    { Row := κ
-      active := univ
-      g := g
-      cost := fun _ => 1
-      weight := hg
-      detects := fun v hv hv' => hd v hv (by simpa [Symp.weight] using hv') }
-  have hc : C.total ≤ C.n := by simp [C, WeightedChecks.total, WeightedChecks.n]
-  simpa only [C, WeightedChecks.n, WeightedChecks.r, card_univ] using
+  let C := WeightedChecks.unitCost hg hd
+  have hc := (WeightedChecks.total_unitCost hg hd).le
+  simpa only [C, WeightedChecks.unitCost, WeightedChecks.n, WeightedChecks.r, card_univ] using!
     C.coupled_bound hw hb hq hm' ha hc hs hm le_rfl
 
 end CheckWeight

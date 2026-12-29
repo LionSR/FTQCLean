@@ -93,6 +93,51 @@ theorem rate_le_of_labels {ι κ : Type*} [Fintype ι] {S : StabCode ι} {M : κ
   refine ratio_bound (by unfold rowCoeff; positivity) hq hδ hu ?_
   linarith only [logical_label_bound hw hb hq hM hg hd hl]
 
+/-- Pass from eventual density upper bounds to the actual upper limiting
+density. Zero denominators are allowed if the numerator then vanishes. -/
+theorem limsup_density {n u : ℕ → ℕ} (hc : ∀ i, u i ≤ n i)
+    {L : ℝ} {F : ℝ → ℝ} (hF : Continuous F)
+    (h : ∀ δ : ℝ, 0 ≤ δ → (∀ᶠ i in atTop, (u i : ℝ) ≤ δ * n i) → L ≤ F δ) :
+    L ≤ F (limsup (fun i => (u i : ℝ) / n i) atTop) := by
+  let f := fun i => (u i : ℝ) / n i
+  have hb : IsBoundedUnder (· ≤ ·) atTop f := by
+    refine ⟨1, eventually_map.2 (Eventually.of_forall fun i => ?_)⟩
+    dsimp [f]
+    by_cases hn : n i = 0
+    · simp [hn]
+    exact (div_le_one₀ (by positivity)).2 (by exact_mod_cast hc i)
+  have h₀ : 0 ≤ limsup f atTop :=
+    le_limsup_of_frequently_le (Eventually.frequently
+      (Eventually.of_forall fun _ => by unfold f; positivity)) hb
+  refine ge_of_tendsto ((hF.tendsto (limsup f atTop)).mono_left
+    (nhdsWithin_le_nhds (s := Set.Ioi (limsup f atTop)))) ?_
+  filter_upwards [eventually_mem_nhdsWithin] with δ hδ
+  have hδ' : limsup f atTop < δ := hδ
+  apply h δ (h₀.trans hδ'.le)
+  filter_upwards [eventually_lt_of_limsup_lt hδ' hb] with i hi
+  by_cases hn : n i = 0
+  · simpa [hn] using (show (u i : ℝ) ≤ (n i : ℝ) by exact_mod_cast hc i)
+  exact (div_le_iff₀ (by positivity)).1 hi.le
+
+/-- Convert a family of finite inequalities to a limiting ceiling by making
+the error coefficient arbitrarily small. -/
+theorem limsup_slack {k n u : ℕ → ℕ} {r p z x : ℕ} {δ : ℝ} (hr : 0 < r)
+    (hδ : 0 ≤ δ) (hu : ∀ᶠ i in atTop, (u i : ℝ) ≤ δ * n i)
+    (h : ∀ q : ℕ, 0 < q → ∀ᶠ i in atTop,
+      q * (r * k i) ≤ (q * p + x) * n i + q * z * u i) :
+    limsup (fun i => (k i : ℝ) / n i) atTop ≤ ((p : ℝ) + z * δ) / r := by
+  apply le_of_forall_pos_le_add
+  intro ε hε
+  obtain ⟨q, hq⟩ := exists_nat_gt ((x : ℝ) / (ε * r))
+  have hq' : 0 < q := by
+    exact_mod_cast (show (0 : ℝ) < q from lt_of_le_of_lt (by positivity) hq)
+  have he : (x : ℝ) / (q * (r : ℝ)) ≤ ε := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith only [(div_lt_iff₀ (by positivity)).1 hq]
+  apply limsup_le_of_le (isCoboundedUnder_le_of_le _ (x := 0) (fun _ => by positivity))
+  filter_upwards [h q hq', hu] with i hi hu'
+  exact (ratio_bound hr hq' hδ hu' hi).trans (add_le_add_right he _)
+
 section Family
 
 variable {ι κ : ℕ → Type*} [∀ i, Fintype (ι i)]
@@ -106,20 +151,11 @@ private theorem limsup_label_aux {δ : ℝ} (hw : 4 ≤ w) (hb : b ≤ 1)
       ((b * (threeSites (M i)).card : ℕ) : ℝ) ≤ δ * Fintype.card (ι i)) :
     limsup (fun i => ((S i).numLogical : ℝ) / Fintype.card (ι i)) atTop ≤
       ((logicalCoeff w b : ℝ) + ((margin w b + 2 : ℕ) : ℝ) * δ) / rowCoeff w b := by
-  apply le_of_forall_pos_le_add
-  intro ε hε
-  have hr : 0 < (rowCoeff w b : ℝ) := by unfold rowCoeff; positivity
-  obtain ⟨q, hq⟩ := exists_nat_gt ((errorCoeff w b : ℝ) / (ε * rowCoeff w b))
-  have hq' : 0 < q := by
-    exact_mod_cast (show (0 : ℝ) < q from lt_of_le_of_lt (by positivity) hq)
-  have he : (errorCoeff w b : ℝ) / (q * (rowCoeff w b : ℝ)) ≤ ε := by
-    rw [div_le_iff₀ (by positivity)]
-    linarith only [(div_lt_iff₀ (by positivity)).1 hq]
-  apply limsup_le_of_le (isCoboundedUnder_le_of_le _ (x := 0) (fun _ => by positivity))
+  apply limsup_slack (x := errorCoeff w b) (by unfold rowCoeff; positivity) hδ hu
+  intro q hq
   filter_upwards [eventually_log_cutoff_lt (n := fun i => Fintype.card (ι i)) h
-    (cutoff w b q), hu] with i hi hi'
-  exact (rate_le_of_labels hw hb hq' (hM i) (hg i) (hd i) hi hδ hi').trans
-    (add_le_add_right he _)
+    (cutoff w b q)] with i hi
+  linarith only [logical_label_bound hw hb hq (hM i) (hg i) (hd i) hi]
 
 /-- **General binary stabilizer rate theorem.** Superlogarithmic distance
 forces limsup k/n ≤ (w−3)(2w−3)/(2w²+w+4) for check weight at most w.
@@ -150,30 +186,10 @@ theorem limsup_labels (hw : 4 ≤ w) (hM : ∀ i, (S i).IsGeneratedBy (M i))
     limsup (fun i => ((S i).numLogical : ℝ) / Fintype.card (ι i)) atTop ≤
       labelCeiling w (limsup
         (fun i => ((threeSites (M i)).card : ℝ) / Fintype.card (ι i)) atTop) := by
-  let f := fun i => ((threeSites (M i)).card : ℝ) / Fintype.card (ι i)
-  have hb : IsBoundedUnder (· ≤ ·) atTop f := by
-    refine ⟨1, eventually_map.2 (Eventually.of_forall fun i => ?_)⟩
-    have hc := (threeSites (M i)).card_le_univ
-    dsimp [f]
-    by_cases hn : Fintype.card (ι i) = 0
-    · simp [hn]
-    exact (div_le_one₀ (by positivity)).2 (by exact_mod_cast hc)
-  have h₀ : 0 ≤ limsup f atTop :=
-    le_limsup_of_frequently_le (Eventually.frequently
-      (Eventually.of_forall fun _ => by unfold f; positivity)) hb
-  apply le_of_forall_pos_le_add
-  intro ε hε
-  refine (limsup_labels_of_eventually hw hM hg hd h (add_nonneg h₀ hε.le) ?_).trans ?_
-  · filter_upwards [eventually_lt_of_limsup_lt (lt_add_of_pos_right _ hε) hb] with i hi
-    by_cases hn : Fintype.card (ι i) = 0
-    · simpa [hn] using (show ((threeSites (M i)).card : ℝ) ≤ (Fintype.card (ι i) : ℝ)
-        by exact_mod_cast (threeSites (M i)).card_le_univ)
-    exact (div_le_iff₀ (by positivity)).1 hi.le
-  · change labelCeiling w (limsup f atTop + ε) ≤ labelCeiling w (limsup f atTop) + ε
-    unfold labelCeiling
-    field_simp
-    have hp : 0 < (w : ℝ) ^ 2 - w + 3 := by nlinarith [sq_nonneg ((w : ℝ) - 1 / 2)]
-    linarith only [mul_pos hε hp]
+  refine limsup_density (fun i => (threeSites (M i)).card_le_univ) ?_ ?_
+  · unfold labelCeiling
+    fun_prop
+  exact fun _ hδ hu => limsup_labels_of_eventually hw hM hg hd h hδ hu
 
 end Family
 
