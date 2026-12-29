@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PackedClock
+import FTQCLean.FT.Readout.CriticalTest
 import FTQCLean.FT.Readout.PipelineCost
 
 /-!
@@ -63,7 +64,8 @@ def packedQuote (n T : ℕ) : Option (ℕ × ℕ) :=
   let r := singleRank n
   let w := (3 * n + 1) / 4
   let c := copiesNeeded w T
-  if PackedWeight n r w ∧ Nat.clog 2 w < T ∧ SwitchRoom n r w c (r ⌈/⌉ c) T then
+  if PackedWeight n r w ∧
+      ((Nat.clog 2 w < T ∧ SwitchRoom n r w c (r ⌈/⌉ c) T) ∨ CriticalTest n r w c T) then
     some (rowPrice r w T)
   else none
 
@@ -76,7 +78,10 @@ theorem packedQuote_spec {a g : ℕ} (h : packedQuote n T = some (a, g)) :
   split at h
   · rename_i hh
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    exact packed_iff hh.1 hh.2.2 (needed_sufficient hh.2.1) (requires_needed _ _)
+    rcases hh with ⟨hp, ⟨ht, hs⟩ | ht⟩
+    · exact packed_iff hp hs (needed_sufficient ht) (requires_needed _ _)
+    exact ⟨fun hx => hx.rowPrice_le hp, fun h =>
+      (ht.direct hp).mono le_rfl h.1 h.2 le_rfl⟩
   contradiction
 
 end PauliReadout

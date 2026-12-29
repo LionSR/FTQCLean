@@ -909,6 +909,9 @@ import FTQCLean.FT.Readout.CrowdedSites
 import FTQCLean.FT.Readout.CrowdStep
 import FTQCLean.FT.Readout.CriticalClock
 import FTQCLean.FT.Readout.CriticalSites
+import FTQCLean.FT.Readout.CriticalWindow
+import FTQCLean.FT.Readout.CriticalTest
+import FTQCLean.FT.Readout.AllDeadlines
 import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime

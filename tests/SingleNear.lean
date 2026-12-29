@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.AllDeadlines
 import FTQCLean.FT.Readout.PackedQuote
 import FTQCLean.FT.MemoryNearPrice
 import FTQCLean.FT.Readout.PackedPeak
@@ -86,5 +87,40 @@ example : nearLifetime 699048 (1 / 10000000000) (1 / 100) = 4092763 := by
 example : packedQuote 699048 38 = some (469182, 11479167) := by decide +kernel
 
 example : packedQuote 1398101 40 = some (940302, 24008952) := by decide +kernel
+
+theorem fastest : CriticalTest 1398101 22 1048576 49152 37 := by decide +kernel
+
+/-- Even unlimited additional width cannot improve this clock. -/
+example {A : ℕ} (ha : 1081344 ≤ A) : leastDepth 1398101 1398079 A = 37 :=
+  fastest.fastest full (by decide) (by decide +kernel) (by decide +kernel) ha
+
+example : packedQuote 1398101 37 = some (1081344, 24149994) := by decide +kernel
+example : packedQuote 699048 35 = some (543270, 11553255) := by decide +kernel
+
+example {A G : ℕ} : Direct 1398101 1398079 A G 37 ↔ 1081344 ≤ A ∧ 24149994 ≤ G :=
+  packedQuote_spec (n := 1398101) (T := 37) (a := 1081344) (g := 24149994)
+    (by decide +kernel)
+
+example {A G : ℕ} : Direct 699048 699027 A G 35 ↔ 543270 ≤ A ∧ 11553255 ≤ G :=
+  packedQuote_spec (n := 699048) (T := 35) (a := 543270) (g := 11553255)
+    (by decide +kernel)
+
+theorem fullRange : DeadlineRange 1398101 22 1048576 37 3 := by decide +kernel
+
+/-- Every triple of budgets, including impossible deadlines and
+arbitrarily narrow or wide control registers. -/
+example {A G T : ℕ} : Direct 1398101 1398079 A G T ↔
+    37 ≤ T ∧ (rowPrice 22 1048576 T).1 ≤ A ∧ (rowPrice 22 1048576 T).2 ≤ G :=
+  perfect_deadlines (q := 15) fullRange full (by decide) (by decide)
+
+theorem sevenRange : DeadlineRange 699048 21 524286 35 3 := by decide +kernel
+
+example {T : ℕ} (ht : 35 ≤ T) :
+    leastControls 699048 699027 T = (rowPrice 21 524286 T).1 ∧
+      leastGatesAt 699048 699027 T = (rowPrice 21 524286 T).2 :=
+  sevenRange.prices seven ht
+
+example {A G T : ℕ} (h : Direct 699048 699027 A G T) : 34 ≤ T :=
+  h.packed_delay seven (d := 20) (q := 14) (by decide) (by decide +kernel) (by decide)
 
 end SingleNearTests
