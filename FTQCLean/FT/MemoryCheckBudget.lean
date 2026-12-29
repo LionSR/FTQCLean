@@ -43,16 +43,7 @@ theorem check_budget_988 [Nonempty J] {p ε : ℝ} {n : ℕ} (hn : n ≤ 1000)
   constructor
   · rintro ⟨m, S, M, hM, hk, hrel, hm, hc, hw⟩
     have hd := hrel.distance_sharp hM hp hp' he (t := 1) (by rwa [pow_one])
-    have heq : n = 1000 := by
-      have hnk := S.rank_add_numLogical
-      rw [Fintype.card_fin] at hnk
-      by_contra h
-      have hv := hamming_bound_rank (by omega) hd
-      rw [Fintype.card_fin] at hv
-      have hp12 : 2 ^ S.rank ≤ 2 ^ 11 := Nat.pow_le_pow_right (by decide) (by omega)
-      exact (show 2 ^ 11 < QCode.volume 1 988 by
-        norm_num [QCode.volume, sum_range_succ]).not_ge
-        ((QCode.volume_mono 1 (show 988 ≤ n by omega)).trans (hv.trans hp12))
+    have heq := Light1000.only_length hn hk hd
     subst n
     exact ⟨rfl, (Light1000.feasible_iff r c w).mp ⟨m, S, M, hk, hd, hM, hm, hc, hw⟩⟩
   · rintro ⟨rfl, hb⟩

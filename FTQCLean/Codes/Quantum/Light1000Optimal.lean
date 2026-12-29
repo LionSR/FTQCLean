@@ -11,9 +11,10 @@ import FTQCLean.Stabilizer.PurePuncture
 # Optimal check support for one thousand qubits and one correctable error
 
 Maximizing the number of logical qubits gives 988. At this payload,
-12 independent checks, 7,864 total incidences and maximum check weight
-656 are simultaneously optimal. The converse allows redundant checks,
-degeneracy and higher distance. These new results concern the support
+12 independent checks, 7,864 total incidences, maximum check weight
+656 and site loads of seven or eight are jointly attainable. The
+converse allows redundant checks, degeneracy and higher distance.
+These new results concern the support
 of a generating family, with no specified circuit or ancilla model.
 -/
 
@@ -32,6 +33,19 @@ theorem rank_lower (hn : Fintype.card ι = 1000) (hd : S.DistGE 3) : 12 ≤ S.ra
   rw [hn] at hh
   exact (show 2 ^ 11 < QCode.volume 1 1000 by norm_num [QCode.volume, sum_range_succ]).not_ge
     (hh.trans (Nat.pow_le_pow_right (by decide) (by omega)))
+
+/-- The shortest block at this payload has at least 1,000 sites. -/
+theorem only_length {n : ℕ} {T : StabCode (Fin n)} (hn : n ≤ 1000)
+    (hk : 988 ≤ T.numLogical) (hd : T.DistGE 3) : n = 1000 := by
+  have hnk := T.rank_add_numLogical
+  rw [Fintype.card_fin] at hnk
+  by_contra h
+  have hv := StabCode.hamming_bound_rank (S := T) (t := 1) (by omega) hd
+  rw [Fintype.card_fin] at hv
+  have hp12 : 2 ^ T.rank ≤ 2 ^ 11 := Nat.pow_le_pow_right (by decide) (by omega)
+  exact (show 2 ^ 11 < QCode.volume 1 988 by
+    norm_num [QCode.volume, sum_range_succ]).not_ge
+    ((QCode.volume_mono 1 (show 988 ≤ n by omega)).trans (hv.trans hp12))
 
 private theorem rank_eq (hn : Fintype.card ι = 1000) (hk : 988 ≤ S.numLogical)
     (hd : S.DistGE 3) : S.rank = 12 :=
@@ -94,30 +108,37 @@ theorem lower [Fintype κ] {M : κ → Pauli ι} (hn : Fintype.card ι = 1000)
   rw [card_univ, Fintype.card_fin, smul_eq_mul] at hh
   omega
 
-/-- **Attainment by the certified table.** Four rows have weight
-654 and eight have weight 656. No redundant generators are used. -/
+/-- **Attainment by the certified table.** One row has weight
+648 and eleven have weight 656. No redundant generators are used. -/
 theorem achieved :
     ∃ (S : StabCode (Fin 1000)) (M : Fin 12 → Pauli (Fin 1000)),
       S.IsBasis M ∧ S.numLogical = 988 ∧ S.distance = 3 ∧ S.DistGE 3 ∧
-      (∀ j, (M j).weight = if j.val < 4 then 654 else 656) ∧
-      ∑ j, (M j).weight = 7864 := by
+      (∀ j, (M j).weight = if j.val = 0 then 648 else 656) ∧
+      ∑ j, (M j).weight = 7864 ∧
+      ∀ i, let d := #(univ.filter fun j => i ∈ (M j).support); 7 ≤ d ∧ d ≤ 8 := by
   have he : ∃ (S : StabCode (Fin 1000)) (M : Fin 12 → Pauli (Fin 1000)),
       S.IsGeneratedBy M ∧ S.DistGE 3 ∧
-      ∀ j, (M j).weight = if j.val < 4 then 654 else 656 := by
+      (∀ j, (M j).weight = if j.val = 0 then 648 else 656) ∧
+      ∀ i, let d := #(univ.filter fun j => i ∈ (M j).support); 7 ≤ d ∧ d ≤ 8 := by
     have he' : ∃ (S : StabCode (Fin data.length)) (M : Fin 12 → Pauli (Fin data.length)),
         S.IsGeneratedBy M ∧ S.DistGE 3 ∧
-        ∀ j, (M j).weight = if j.val < 4 then 654 else 656 := by
-      obtain ⟨S, M, hM, hd, _, hw⟩ := exists_code verified
-      exact ⟨S, M, hM, hd, fun j => (hw j).trans (row_weights j)⟩
+        (∀ j, (M j).weight = if j.val = 0 then 648 else 656) ∧
+        ∀ i, let d := #(univ.filter fun j => i ∈ (M j).support); 7 ≤ d ∧ d ≤ 8 := by
+      obtain ⟨S, M, hM, hd, _, hm⟩ := exists_matrix_code verified
+      refine ⟨S, M, hM, hd, fun j => ?_, fun i => ?_⟩
+      · rw [GenPauli.weight_def, hm, ← touches_eq, row_weights]
+      dsimp only
+      rw [site_degree hm]
+      exact of_decide_eq_true (List.all_eq_true.mp site_cap _ (List.get_mem _ _))
     rwa [length_data] at he'
-  obtain ⟨S, M, hM, hd, hw⟩ := he
+  obtain ⟨S, M, hM, hd, hw, hi⟩ := he
   have hn := Fintype.card_fin 1000
   have hr := rank_lower hn hd
   have hb := hM.rank_le_card
   rw [Fintype.card_fin] at hb
   have hk : S.numLogical = 988 := by have := S.rank_add_numLogical; omega
   refine ⟨S, M, hM.isBasis_of_card_eq (by rw [Fintype.card_fin]; omega), hk,
-    distance_eq hn hk.ge hd, hd, hw, ?_⟩
+    distance_eq hn hk.ge hd, hd, hw, ?_, hi⟩
   simp_rw [hw]
   decide
 
@@ -138,7 +159,7 @@ theorem feasible_iff (r c w : ℕ) :
     rw [Fintype.card_fin] at hr'
     exact ⟨hr'.trans hr, hc'.trans hc, hj.trans (hw j)⟩
   rintro ⟨hr, hc, hw⟩
-  obtain ⟨S, M, hM, hk, _, hd, hj, he⟩ := achieved
+  obtain ⟨S, M, hM, hk, _, hd, hj, he, -⟩ := achieved
   refine ⟨12, S, M, hk.ge, hd, hM.isGeneratedBy, hr, he.le.trans hc, ?_⟩
   intro i
   rw [hj]

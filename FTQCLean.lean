@@ -787,6 +787,9 @@ import FTQCLean.FT.MemoryCritical
 import FTQCLean.FT.MemoryRows
 import FTQCLean.FT.MemoryDensity
 import FTQCLean.FT.MemoryIncidences
+import FTQCLean.FT.Readout.Schedule
+import FTQCLean.FT.Readout.SiteCost
+import FTQCLean.FT.Readout.Budget
 import FTQCLean.FT.MemoryTruncated
 import FTQCLean.FT.MemoryPenalty
 import FTQCLean.FT.MemorySteps

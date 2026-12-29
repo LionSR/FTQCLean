@@ -185,20 +185,18 @@ theorem check_sound (h : check r L = true) :
   have he := beq_iff_eq.mp (List.all_eq_true.mp h2 i.val (List.mem_range.mpr i.isLt))
   rw [← gram_bit, he, bitAt_zero]
 
-/-- **Soundness, including measurement cost.** The table produces a
-genuine stabilizer on the given sites, with pure distance at least
-three and a generating family realizing the advertised weights. -/
-theorem exists_code (h : check r L = true) :
+/-- The check rows realize the presented binary matrix. -/
+theorem exists_matrix_code (h : check r L = true) :
     ∃ (S : StabCode (Fin L.length)) (M : Fin r → Pauli (Fin L.length)),
       S.IsGeneratedBy M ∧ S.DistGE 3 ∧ ¬ S.IsDegenerateFor 1 ∧
-      ∀ j, (M j).weight = touches j L := by
+      ∀ j, (M j).toSymp = matrix r L j := by
   obtain ⟨hsep, horth⟩ := check_sound h
   obtain ⟨S, M, hM, hm⟩ := exists_generated horth
   have hS : S.hat = Submodule.span F2 (Set.range (matrix r L)) := by
     rw [hM.hat_eq, funext hm]
   have hp := separate_iff.mp hsep
   rw [← hS] at hp
-  refine ⟨S, M, hM, StabCode.distGE_iff_symp.mpr ?_, ?_, ?_⟩
+  refine ⟨S, M, hM, StabCode.distGE_iff_symp.mpr ?_, ?_, hm⟩
   · intro v hv hw
     rw [hp v hv hw]
     exact S.hat.zero_mem
@@ -207,7 +205,24 @@ theorem exists_code (h : check r L = true) :
     obtain ⟨v, hv, rfl⟩ := StabCode.weightCount_pos_iff.mp hcount
     rw [hp v (S.hat_le_dual hv) (by omega), Symp.weight_zero] at hi
     omega
-  · intro j
-    rw [GenPauli.weight_def, hm, touches_eq]
+
+/-- **Soundness, including measurement cost.** The table produces a
+genuine stabilizer on the given sites, with pure distance at least
+three and a generating family realizing the advertised weights. -/
+theorem exists_code (h : check r L = true) :
+    ∃ (S : StabCode (Fin L.length)) (M : Fin r → Pauli (Fin L.length)),
+      S.IsGeneratedBy M ∧ S.DistGE 3 ∧ ¬ S.IsDegenerateFor 1 ∧
+      ∀ j, (M j).weight = touches j L := by
+  obtain ⟨S, M, hM, hd, hp, hm⟩ := exists_matrix_code h
+  exact ⟨S, M, hM, hd, hp, fun j => by rw [GenPauli.weight_def, hm, touches_eq]⟩
+
+/-- The site degree is a population count on two packed masks. -/
+theorem site_degree {M : Fin r → Pauli (Fin L.length)}
+    (hm : ∀ j, (M j).toSymp = matrix r L j) (i : Fin L.length) :
+    #(univ.filter fun j => i ∈ (M j).support) =
+      popcountNat r ((L.get i).1 ||| (L.get i).2) := by
+  rw [popcountNat_eq_hammingNorm]
+  simp only [GenPauli.support_def, hm, Symp.mem_support, matrix, rows, Symp.mk_inl, Symp.mk_inr,
+    vecOfMask, hammingNorm, bitAt_ne_zero_iff, Nat.testBit_or, Bool.or_eq_true]
 
 end FTQCLean.Cert.SyndromeColumns

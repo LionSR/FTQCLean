@@ -9,11 +9,16 @@ across rows.
 | Budget | Minimum | Witness |
 | --- | ---: | --- |
 | Number of measured checks | 12 | Independent generators |
-| Total check support | 7,864 | Four rows of weight 654 and eight of weight 656 |
+| Total check support | 7,864 | One row of weight 648 and eleven of weight 656 |
 | Heaviest check | 656 | Same twelve generators |
+| Most checks on a data qubit | 8 | 136 sites in seven checks and 864 in eight |
 
 `Light1000.feasible_iff` is a joint if-and-only-if theorem. It allows
-arbitrary redundant generating families in the lower bound. The distance
+arbitrary redundant generating families in the lower bound.
+[SiteCost.lean](../../FTQCLean/FT/Readout/SiteCost.lean) proves the fourth
+minimum and the stronger simultaneous result for every nondecreasing
+convex site cost. For example the sum of $\binom{d_i}2$ over sites,
+where $d_i$ counts checks touching site $i$, is minimized at 27,048. The distance
 is exactly three, and the payload is exactly 988. These statements also
 apply when only lower bounds on the payload and distance are imposed.
 This is a new calculation in Lean.
@@ -27,14 +32,15 @@ $0\le p\le 1$, $\epsilon<1$ and
 $$m\binom{1000}2 p^2\le\epsilon,\qquad \epsilon<mp,$$
 
 every feasible memory of at most 1,000 physical qubits per block has
-exactly that length and must respect all three lower bounds.
+exactly that length and must respect all four lower bounds.
 Conversely the displayed budgets suffice for the full run, even with
 the local-stochastic faults allowed to be correlated between rounds.
 The converse allows a joint decoder using the entire history.
 `StabCode.Memory.trillion_check_budget` instantiates
 $m=10^{12}$, $p=10^{-16}$ and $\epsilon=2^{-40}$.
 
-The result prices the Pauli support of one set of generators.
+The [direct interaction schedules](parallel-readout.md) attain
+several exact control and time budgets for these generators.
 It leaves open the gate count, connectivity, ancillas and depth for a
 fault-tolerant implementation. Larger blocks can have different optimal
 measurement costs.
@@ -75,15 +81,19 @@ some row of weight at least $\lceil7864/12\rceil=656$.
 1,000 packed column pairs. The search used all words of weights one
 through six, 488 words of weight seven and three of weight eight.
 Split the twelve bits into three groups of four, least significant first.
-The weight-seven words use the following triples of group weights.
+The initial weight-seven set uses the following triples of group weights.
 
 ```text
 (1,2,4) (2,2,3) (2,3,2) (2,4,1) (3,1,3) (3,3,1) (4,1,2)
 ```
 
-The weight-eight words are the unions of two groups. Partition the
-selected words into triples $a,b,a+b$. A greedy matching and local
-exchanges produced the table. The search and its heuristic are outside
+The weight-eight words are the unions of two groups. To fill an
+eight-step clock, move twelve weight-seven entries away from bit
+zero, redistributing four to each of the next three bits. These
+moves go via other groups. Each exchange swaps the same two bits
+on four words whose XOR is zero, preserving the binary Gram matrix.
+A greedy matching and local exchanges then partition the words into
+triples $a,b,a+b$ with union of supports of size seven or eight. The search and its heuristic are outside
 the proof. `FTQCLean.Cert.SyndromeColumns.exists_code` converts the
 checked list to a stabilizer. The exact distance follows from the pure
 puncturing rule (Calderbank et al., Theorem 6(b)) and
