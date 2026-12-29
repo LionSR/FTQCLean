@@ -1277,6 +1277,7 @@ import FTQCLean.Machine.Transport.Ancillas
 import FTQCLean.Machine.Transport.Sectors
 import FTQCLean.Machine.Transport.Coherent
 import FTQCLean.Machine.Transport.Records
+import FTQCLean.Machine.Transport.CatCircuit
 import FTQCLean.Machine.Transport.Extraction
 import FTQCLean.Machine.Transport.Powers
 import FTQCLean.Machine.Transport.Scaling
@@ -1653,6 +1654,7 @@ import FTQCLean.Binary.BipartiteMatching
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.FT.CatPreparation
+import FTQCLean.FT.PermutationCat
 import FTQCLean.FT.CausalInstrument
 import FTQCLean.FT.CausalProduct
 import FTQCLean.FT.ProductState
