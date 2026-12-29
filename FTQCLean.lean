@@ -5032,6 +5032,7 @@ import FTQCLean.Stabilizer.HGPParameters
 import FTQCLean.Stabilizer.HGPReindex
 import FTQCLean.Stabilizer.HGPShortenExpurgate
 import FTQCLean.Stabilizer.HomologicalReindex
+import FTQCLean.Stabilizer.HomologicalSoundness
 import FTQCLean.Stabilizer.LocalStochasticSet
 import FTQCLean.Stabilizer.DefectMoments
 import FTQCLean.Stabilizer.OfClassical

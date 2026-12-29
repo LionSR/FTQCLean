@@ -46,7 +46,7 @@ The following were found in the author listing but not read: 2610.06828, 2610.03
 
 ## Summary
 
-The tables below have 102 rows: **done** 55, **restricted** 31, **open** 4, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
+The tables below have 102 rows: **done** 56, **restricted** 30, **open** 4, **excluded** 12. Excluded rows group the numerical and experimental results of each paper.
 
 The library already has the counting core of the algorithmic fault-tolerance theorem in `FTQCLean/FT/AFT.lean`. `AFT.zhou_si_theorem_10` reproduces the printed bound `C (p/p₀)^{d/2t}` with the constants of 2406.17653 SI Theorem 10. However, the transversal distance property `d ≤ t·|f|` for logical fault sets enters as the assumed field `AFTModel.dist_spread`.
 
@@ -121,7 +121,7 @@ for `p < p₀`, with the constants of SI Thm 10. For stabilizer circuits this gi
 
 - the single-shot threshold (Quintavalle et al., Thm 2);
 - local stochasticity of circuit noise (Pattison et al., Thm 5.4);
-- Campbell's soundness theorem.
+- Campbell's soundness theorem (now proved in full in `Stabilizer/HomologicalSoundness.lean`).
 
 The exceptions are the loose ancilla-patch proof and the overstated parallel-Clifford theorem listed above.
 
@@ -211,7 +211,7 @@ The exceptions are the loose ancilla-patch proof and the overstated parallel-Cli
 | Thm (parallel Cliffords), `O(k^{3/4})` cycles | — | restricted | overstated, see above. Formalized: the obstruction for generic codes, in a logical stabilizer model: sequences of CSS-preserving gadgets and Pauli measurements keep a CSS stabilizer group CSS and never reach `S|+⟩` (`HGPCliffordGeneration.IsCSS.run`, `run_ne_phasePlus`, `Stabilizer/HGPCliffordGeneration.lean`; `docs/paper-gaps/xu24_hgp_clifford_generation.tex`). On symmetric codes the logical CZ-S is not a CSS map and reaches the non-CSS state `S_{(i,i)}|+⟩|0⟩^{⊗rest}` from a CSS state (`HGPFold.map_logicalCZS_plusZeroState`, `not_isCSSMap_logicalCZS`, `Stabilizer/HGPFoldGadgets.lean`). Generation for symmetric codes, in the logical binary symplectic model with the in-block logical CNOTs as primitives: H-SWAP, CZ-S and the in-block CNOTs generate `Sp(2k, F₂)` on the logical qubits `κ × κ` (`HGPFold.closure_gadgetSet`, `exists_list_prod_eq`, `Stabilizer/HGPFoldGeneration.lean`). Depth count as a counting statement under a cost model: sparse clusters scheduled in `m` rounds (`HGPCliffordDepth.exists_sparse_schedule`), `D (m + 1) ≤ N` dense clusters (`card_dense_mul_le`), total `c₁ √k log k + c₂ √k + a m √k + b D ≤ (4c₁ + c₂ + 2a + b) k^{3/4}` for `k = s²`, `m = ⌈√s⌉` (`depth_le`, `Stabilizer/HGPCliffordDepth.lean`). Scope restrictions: the measurement-based in-block CNOT, transversal `H` with swaps and `|i⟩` preparation are not formalized; the per-step cycle costs are constants of the cost model |
 | Defs. reduced weight, soundness, single-shot preparation | — | done | `FTQC.Greedy.checkReducedWeight`, `isSound_iff_checkReducedWeight_le`, `FTQC.Greedy.IsSingleShotPrep` (`FT/Decoding/Greedy.lean`) |
 | Lemma: soundness gives single-shot preparation with `q = ½ min(t, d_SS)` | proof given | done | `FTQC.Greedy.isSingleShotPrep_of_isSound`, `singleShotDecode_matches_of_isExactBelow`; typos recorded in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex` |
-| Prop. 4D homological product, `q = d₁/2`, `f = x³/4` (cites Campbell) | — | restricted | 4D toric complexes and `IsSound` exist; the product statement is absent. Missing: that the homological product of two 2D complexes with soundness `(t, f)` is sound with `q = d₁/2` and `f(x) = x³/4` |
+| Prop. 4D homological product, `q = d₁/2`, `f = x³/4` (cites Campbell) | — | done | `Matrix.exists_rankFactorization`, `BasedComplex.isExactBelow_tensor`, `isSound_tensor_ofMatrix`, `isSound_tensor_quad`, `isSound_tensor_cubic`, `isSingleShotPrep_tensor_cubic` (Campbell 2019 Thm. 4 / Xu et al. App. D: tensor product of two sound complexes has cubic soundness `f(x) = x³/4` up to `t = min(t_A, t_B)` and single-shot preparation up to `q = min(t_A, t_B) / 2`), `BasedComplex.homProd4`, `isExactBelow_homProd4_X`, `isSound_homProd4_X`, `isSingleShotPrep_homProd4_X`, `isExactBelow_homProd4_Z`, `isSound_homProd4_Z`, `isSingleShotPrep_homProd4_Z` (both `X` and `Z` sectors of arbitrary 4D homological product codes), plus concrete instantiations on the 3D and 4D toric codes: `isExactBelow_toric3D_Z`, `isSound_toric3D_Z`, `isSingleShotPrep_toric3D_Z`, `isExactBelow_toric4D_X`, `isSound_toric4D_X`, `isExactBelow_toric4D_Z`, `isSound_toric4D_Z`, `isSingleShotPrep_toric4D_X`, `isSingleShotPrep_toric4D_Z`, exact distance `zDistance_toric4D_css`, `xDistance_toric4D_css`, `distance_toric4D_css` (`d = L²`), and unconditional multi-round single-shot stability `toric4D_singleShot_multiRound_bounded_X`, `toric4D_singleShot_multiRound_idealFinal_correct_X`, `toric4D_singleShot_multiRound_bounded_Z`, `toric4D_singleShot_multiRound_idealFinal_correct_Z` (`Stabilizer/HomologicalSoundness.lean`) |
 | Resource estimates, quasi-cyclic code tables, numerics | — | excluded | numerics |
 
 ## 2312.03982 (Bluvstein et al.), theory in Methods

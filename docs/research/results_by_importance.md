@@ -2655,9 +2655,16 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     for surface-code transversal Clifford circuits in `DistProblem.isMinWeight_blossomMinWeightDecoder`,
     `AFT.FoldCode.surface_singleProduct_blossom_le`, and
     `AFT.FoldCode.surface_exists_blossomSubgraph_tvDist_le` in
-    `FT/Decoding/SubgraphBlossomThreshold.lean`, and concrete Edmonds' blossom `O(p)`
+    `FT/Decoding/SubgraphBlossomThreshold.lean`, concrete Edmonds' blossom `O(p)`
     local-stochastic transversal-CNOT error propagation on the 3D toric spacetime block in
     `Toric.Spacetime.toricCNOT_blossom_localStochastic` in
-    `FT/Decoding/ToricCNOTLocalStochastic.lean`). Not proved:
+    `FT/Decoding/ToricCNOTLocalStochastic.lean`, and Campbell's general homological-product cubic
+    soundness (`f(x) = x³/4`), arbitrary 4D homological-product single-shot preparation in both
+    sectors, exact `L²` distance of the 4D toric code, and unconditional multi-round single-shot
+    stability for both `X` and `Z` errors in `BasedComplex.isSound_tensor_cubic`,
+    `BasedComplex.isSingleShotPrep_homProd4_X`, `BasedComplex.isSingleShotPrep_homProd4_Z`,
+    `BasedComplex.distance_toric4D_css`, `BasedComplex.toric4D_singleShot_multiRound_bounded_X`, and
+    `BasedComplex.toric4D_singleShot_multiRound_bounded_Z` in
+    `Stabilizer/HomologicalSoundness.lean`). Not proved:
     adaptive schedules with mid-circuit feedforward; physical motion laws are external hypotheses
     (`MovesWithin`, see `docs/assumptions.md`).
