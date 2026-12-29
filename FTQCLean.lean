@@ -768,6 +768,11 @@ import FTQCLean.FT.MemoryRateUpper
 import FTQCLean.FT.MemoryFraction
 import FTQCLean.FT.MemoryMargin
 import FTQCLean.FT.MemoryTruncated
+import FTQCLean.FT.MemoryPenalty
+import FTQCLean.FT.MemorySteps
+import FTQCLean.FT.MemoryRun
+import FTQCLean.FT.MemoryScale
+import FTQCLean.FT.MemoryPowerNoise
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking
