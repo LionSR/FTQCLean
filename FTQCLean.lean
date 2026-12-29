@@ -1145,6 +1145,7 @@ import FTQCLean.Machine.Transport.Grid
 import FTQCLean.Machine.Transport.Squares
 import FTQCLean.Machine.Transport.Cells
 import FTQCLean.Machine.Transport.Merging
+import FTQCLean.Machine.Transport.CutSlack
 import FTQCLean.Machine.Transport.PartitionBound
 import FTQCLean.Machine.Transport.Tradeoff
 import FTQCLean.Machine.Transport.Operations

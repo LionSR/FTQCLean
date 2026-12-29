@@ -77,7 +77,7 @@ noncomputable def stepBudget (c : Conf ι) : Op ι → ℕ
   | .rydberg ps => reach (pulseLinks c.pos ps)
   | _ => 0
 
-private theorem next_injective {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
+theorem next_injective {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
     (hs : 0 < params.minSep) (hv : (Machine params ι).valid c op = true) :
     Function.Injective (Conf.pos ((Machine params ι).next c op)) := by
   cases op with
@@ -103,7 +103,7 @@ theorem raman_support {c : Conf ι} {gs : List (CliffordGate ι)}
   | pauli P => exact of_decide_eq_true (show decide (P.weight ≤ 1) = true from hg')
   | _ => simp [isSingleQubitRaman] at hg' ⊢
 
-private theorem step_spec {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
+theorem step_spec {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
     (hq : Function.Injective (Conf.pos ((Machine params ι).next c op)))
     (hv : (Machine params ι).valid c op = true) :
     Capacity (stepLinks c op) (Fintype.card ι) (stepBudget c op) ∧
