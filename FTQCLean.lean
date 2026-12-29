@@ -1011,6 +1011,7 @@ import FTQCLean.ForMathlib.Coding.HammingFilter
 import FTQCLean.ForMathlib.Coding.ChebyshevFilter
 import FTQCLean.ForMathlib.Coding.TransitionFilter
 import FTQCLean.ForMathlib.Coding.BinomialFilter
+import FTQCLean.ForMathlib.Coding.ShellFilter
 import FTQCLean.ForMathlib.Coding.ExtremalWeights
 import FTQCLean.ForMathlib.Coding.ClippedMoment
 import FTQCLean.ForMathlib.Coding.DiscreteFilter
@@ -1186,6 +1187,7 @@ import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
 import FTQCLean.Quantum.Code.ShellTest
+import FTQCLean.Quantum.Code.BallTest
 import FTQCLean.Quantum.Code.DistanceConverse
 import FTQCLean.Quantum.Code.ConditionalOverlap
 import FTQCLean.Quantum.Code.SectorCollision

@@ -209,25 +209,31 @@ theorem DistGE.mul_projector_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread
     (ψ : EuclideanSpace ℂ (ι → X)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ r) :
     a * ‖toEuclideanLin Q.projMatrix (toEuclideanLin U ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2 := by
   refine Q.logicalDimensionGE_self.mul_projector_le_filter h (isSupportedOn_univ _)
-    (fun _ _ => isSupportedOn_univ _) card_univ.le hvol ?_ F x ψ
+    (fun _ _ => isSupportedOn_univ _) card_univ.le hvol hd.commute_logical F x ψ
     (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
-  intro E he B hb
-  obtain ⟨z, hz⟩ := mem_detectable_iff_projMatrix.mp
-    (distGE_iff_opWeight.mp hd E (Nat.lt_succ_of_le he))
-  rw [hz]
-  exact (show Commute B Q.projMatrix from hb).smul_right _
 
 variable {η : Type*} [Fintype η] [DecidableEq η]
     {W : Matrix (ι ⊕ η → X) (ι ⊕ η → X) ℂ}
 
-/-- **Polynomial preparation bound with discarded workspace.**
-For `n` data sites, length `t n` suffices, even if the number of
-workspace inputs is much larger. -/
-theorem DistGE.mul_dataOp_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread W s t)
-    (hvol : hammingBallCard (Fintype.card X) (t * Fintype.card ι) b < finrank ℂ Q)
-    (F : Polynomial.HammingFilter (t * Fintype.card ι) b r ℓ a c) (x : ι ⊕ η → X)
-    (ψ : EuclideanSpace ℂ (ι ⊕ η → X)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ r) :
-    a * ‖toEuclideanLin (dataOp η Q.projMatrix) (toEuclideanLin W ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2 := by
+/-- Maximum number of input sites needed to support the backward
+image of every data observable under a unitary of backward spread `t`. -/
+def activeWidth (ι η : Type*) [Fintype ι] [Fintype η] (t : ℕ) : ℕ :=
+  min (Fintype.card (ι ⊕ η)) (t * Fintype.card ι)
+
+theorem card_le_activeWidth (ι η : Type*) [Fintype ι] [Fintype η] (ht : 0 < t) :
+    Fintype.card ι ≤ activeWidth ι η t := by
+  unfold activeWidth
+  rw [Fintype.card_sum]
+  exact le_min (Nat.le_add_right _ _) (Nat.le_mul_of_pos_left _ ht)
+
+/-- The backward support of the whole logical algebra on the data
+can be chosen simultaneously. Its size is bounded both by total
+input width and by backward spread times data width. -/
+theorem Spread.data_support (h : Spread W s t) (Q : QCode (ι → X)) :
+    ∃ V : Finset (ι ⊕ η),
+      V.card ≤ activeWidth ι η t ∧
+      (Wᴴ * (Q.withWorkspace η).projMatrix * W).IsSupportedOn V ∧
+      ∀ B ∈ Q.dataActions η, (Wᴴ * B * W).IsSupportedOn V := by
   let S : Finset (ι ⊕ η) := univ.image Sum.inl
   obtain ⟨V, hv, hs⟩ := h.backward_support S
   have he (B : Matrix (ι → X) (ι → X) ℂ) :
@@ -235,12 +241,25 @@ theorem DistGE.mul_dataOp_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread W 
     hs _ (isSupportedOn_univ B).dataOp
   have hn : V.card ≤ t * Fintype.card ι :=
     hv.trans (Nat.mul_le_mul_left _ (card_image_le.trans_eq card_univ))
+  refine ⟨V, le_min (card_le_univ _) hn, ?_, ?_⟩
+  · rw [projMatrix_withWorkspace]
+    exact he _
+  · rintro _ ⟨B, _, rfl⟩
+    exact he _
+
+/-- **Polynomial preparation bound with discarded workspace.**
+For `n` data sites, length `t n` suffices, even if the number of
+workspace inputs is much larger. -/
+theorem DistGE.mul_dataOp_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread W s t)
+    (hvol : hammingBallCard (Fintype.card X) (activeWidth ι η t) b < finrank ℂ Q)
+    (F : Polynomial.HammingFilter (activeWidth ι η t) b r ℓ a c) (x : ι ⊕ η → X)
+    (ψ : EuclideanSpace ℂ (ι ⊕ η → X)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ r) :
+    a * ‖toEuclideanLin (dataOp η Q.projMatrix) (toEuclideanLin W ψ)‖ ^ 2 ≤ c * ‖ψ‖ ^ 2 := by
+  obtain ⟨V, hv, hq, ha⟩ := h.data_support Q
   rw [← projMatrix_withWorkspace]
-  refine Q.logicalDimensionGE_withWorkspace.mul_projector_le_filter h
-    (by rw [projMatrix_withWorkspace]; exact he _) ?_ hn hvol hd.commute_withWorkspace
-    F x ψ (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
-  rintro _ ⟨B, _, rfl⟩
-  exact he B
+  exact Q.logicalDimensionGE_withWorkspace.mul_projector_le_filter h hq ha
+    hv hvol hd.commute_withWorkspace F x ψ
+    (fun y hy => (hammingOn_le_dist _ _ _).trans (hψ y hy))
 
 private theorem single_input (B : Matrix (ι → X) (ι → X) ℂ) (x : ι → X)
     (hh : ∀ ψ : EuclideanSpace ℂ (ι → X), (∀ y, ψ y ≠ 0 → hammingDist x y ≤ 0) →
@@ -265,8 +284,8 @@ theorem DistGE.mul_prepared_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread 
 
 /-- The same single-input bound when only the data register is tested. -/
 theorem DistGE.mul_prepared_dataOp_le_filter (hd : Q.DistGE (s * ℓ + 1)) (h : Spread W s t)
-    (hvol : hammingBallCard (Fintype.card X) (t * Fintype.card ι) b < finrank ℂ Q)
-    (F : Polynomial.HammingFilter (t * Fintype.card ι) b 0 ℓ a c) (x : ι ⊕ η → X) :
+    (hvol : hammingBallCard (Fintype.card X) (activeWidth ι η t) b < finrank ℂ Q)
+    (F : Polynomial.HammingFilter (activeWidth ι η t) b 0 ℓ a c) (x : ι ⊕ η → X) :
     a * ‖toEuclideanLin (dataOp η Q.projMatrix) (prepared W x)‖ ^ 2 ≤ c :=
   single_input _ x (hd.mul_dataOp_le_filter h hvol F x)
 

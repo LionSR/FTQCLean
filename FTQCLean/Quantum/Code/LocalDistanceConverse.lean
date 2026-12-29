@@ -108,13 +108,8 @@ theorem CheckedBy.exp_mul_prepared_le (hQ : Q.CheckedBy C) (A : κ → Finset ι
     (hd : Q.DistGE (s * ℓ + 1)) (hk : 2 ≤ finrank ℂ Q) (x : ι → X) :
     let D := 1 + s * δ * (t * w - 1)
     exp ((ℓ : ℝ) / (80 * D)) * ‖toEuclideanLin Q.projMatrix (prepared U x)‖ ^ 2 ≤ 1 := by
-  refine hQ.exp_mul_prepared_le_of_logicalDimensionGE Q.logicalDimensionGE_self hk A hs hw hδ
-    h ?_ x
-  intro E he B hb
-  obtain ⟨z, hz⟩ := mem_detectable_iff_projMatrix.mp
-    (distGE_iff_opWeight.mp hd E (Nat.lt_succ_of_le he))
-  rw [hz]
-  exact (show Commute B Q.projMatrix from hb).smul_right _
+  exact hQ.exp_mul_prepared_le_of_logicalDimensionGE Q.logicalDimensionGE_self hk A hs hw hδ
+    h hd.commute_logical x
 
 variable {η : Type*} [Fintype η] [DecidableEq η]
     {W : Matrix (ι ⊕ η → X) (ι ⊕ η → X) ℂ}
