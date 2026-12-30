@@ -11,6 +11,11 @@ Read literally, the sentence asks for `θ̂`. But `θ̂ = (6 − 2√2)/7` is gi
 abstract and in Lemma 2, so nothing about it is open. The paragraph is about `θ̃`, and only for
 `θ̃` are the bounds left apart (21% and 34%). The open question is therefore the value of `θ̃`.
 
-Lean: `FTQCLean/Clifford/NoisyGates/WorstCaseNoise.lean` proves `θ̃ ≥ (5 − 2√2)/8 ≈ 27.1%`
-(`Clifford.WorstCaseNoise.le_thetaTilde`). The numerics in
-`docs/research/bcllsu06-worst-case-noise.md` suggest equality. That is not proved.
+Lean: `FTQCLean/Clifford/NoisyGates/WorstCaseNoise.lean` and
+`FTQCLean/Clifford/NoisyGates/WorstCaseNoiseUpper.lean` settle the open question completely,
+proving `θ̃ = (5 − 2√2)/8 ≈ 27.1%` (`Clifford.WorstCaseNoise.thetaTilde_eq`). In addition,
+`FTQCLean/Clifford/NoisyGates/DepolarizingThreshold.lean` formalizes BCLLSU's depolarizing
+threshold `θ̂ = (6 − 2√2)/7 ≈ 45.3%` (`Clifford.WorstCaseNoise.thetaHat_eq`), the Section 5
+bridge `θ̃ ≤ (3/4) θ̂` (`Clifford.WorstCaseNoise.pU_le_three_fourths_pDep`,
+`Clifford.WorstCaseNoise.thetaTilde_le_three_fourths_thetaHat`), and the exact adversarial `T`-gate
+threshold `p_T = (2 − √2)/4 ≈ 14.6%` (`Clifford.WorstCaseNoise.pU_T_eq`).
