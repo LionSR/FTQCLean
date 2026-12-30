@@ -2343,6 +2343,17 @@ import FTQCLean.Stabilizer.CornerParity.Rigidity
 import FTQCLean.Stabilizer.CornerParity.Reduction
 import FTQCLean.Stabilizer.CornerParity.Compression
 import FTQCLean.Stabilizer.CornerParity.Onset
+import FTQCLean.Stabilizer.FourthRoot.Exchange
+import FTQCLean.Stabilizer.FourthRoot.Classes
+import FTQCLean.Stabilizer.FourthRoot.ShortRows
+import FTQCLean.Stabilizer.FourthRoot.Partition
+import FTQCLean.Stabilizer.FourthRoot.Labels
+import FTQCLean.Stabilizer.FourthRoot.Stars
+import FTQCLean.Stabilizer.FourthRoot.Score
+import FTQCLean.Stabilizer.FourthRoot.Balance
+import FTQCLean.Stabilizer.FourthRoot.Weights
+import FTQCLean.Stabilizer.FourthRoot.Colors
+import FTQCLean.Stabilizer.FourthRoot.Pricing
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium
