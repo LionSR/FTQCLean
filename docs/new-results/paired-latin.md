@@ -56,6 +56,11 @@ sharpens the first coefficient to $\sqrt{182}/3$.
 | $3t+1$ | $23t+14u+72p+387$ | $37\sqrt{30}/45$ |
 | $3t+4$ | $23t+12u+72p+494$ | $29\sqrt6/18$ |
 
+For a fixed positive number of layers saved from the first row,
+the [partial-shift construction](#a-sixteenth-root-error-at-shorter-deadlines)
+gets within $O(k^{1/16})$ gates of the optimum with that deadline
+while saving the same number of spare sites and controls.
+
 Each row gives a direct readout with length $k+s$ and at most
 $2s$ total wires above the payload. The ceiling on the premium
 also works at larger lengths with one control per spare site.
@@ -109,49 +114,57 @@ trimmed squares of orders 2,945, 51 and 4. At the second length the
 general two-square bound is 3,000,011,025,986 gates. The new certificate
 saves 324,740 gates relative to that bound.
 
-At this trillion-qubit payload, give every competing design the same premium
-of 7,692,258 above its own $n+2k$. **It needs at least 2,998,652 layers,
-2,998,652 control wires and 2,998,652 spare sites.** The time gap to the
-construction is at most 1,337 layers, under 0.045%. The converse even
-allows arbitrary interleaving and free sign corrections. It follows from
-a bound of 88,903 on the total excess off the peak and the second
-moment inequality below.
+At this trillion-qubit payload, the moment inequality bounds the
+excess off the peak by 88,903 and forces at least 2,998,652 layers
+at the paired premium of 7,692,258 above each circuit's own $n+2k$.
+The sharper [edge test](#the-cost-of-one-fewer-layer) and the
+following constructions narrow that 1,337-layer gap to one.
 
 ## Reusing the same checks at one trillion logical qubits
 
-The [tripartite tests](../../tests/TripartiteLatin.lean) give four
+The [tripartite tests](../../tests/TripartiteLatin.lean) give five
 more choices. For each row the spare-site count, control budget and
 layer budget all equal the first number. The premium is the gate
 budget less $n+2k$ at the indicated length.
 
 | Spare sites, controls and layers | Premium | Total gates |
 | ---: | ---: | ---: |
-| 3,000,001 | 7,669,199 | 3,000,010,669,200 |
-| 2,999,989 | 7,674,651 | 3,000,010,674,640 |
+| 3,000,001 | 7,669,175 | 3,000,010,669,176 |
+| 2,999,989 | 7,674,543 | 3,000,010,674,532 |
 | 2,999,866 | 7,691,799 | 3,000,010,691,665 |
-| 2,999,862 | 7,692,149 | 3,000,010,692,011 |
+| 2,999,859 | 7,692,215 | 3,000,010,692,074 |
+| 2,999,858 | 7,692,291 | 3,000,010,692,149 |
 
 At the same deadline as the earlier paired example, the second
-row saves **8,999 spare sites, 8,999 controls and 26,606 gates**.
-At the original physical length the gate saving is 17,607. The
-last row saves another 127 layers while staying below the earlier
-premium.
+row saves **8,999 spare sites, 8,999 controls and 26,714 gates**.
+At the original physical length the gate saving is 17,715. The
+fourth row saves another 130 layers within the earlier premium.
+The last row saves 131 layers within the earlier total gate budget.
+
+For every premium from 7,692,215 to 7,692,262, including the
+paired budget, **the minimum depth is 2,999,858 or 2,999,859**.
+The same interval holds for spare sites. Every circuit needs at
+least 2,999,858 controls, and the fourth row uses at most
+2,999,859. The wire minimum above payload is between 5,999,716
+and 5,999,718. Physical length is free in all these comparisons.
 
 The first row places the all-length optimal premium in the interval
-**7,667,743 to 7,669,199**. Fix the first length, or cap any
+**7,667,743 to 7,669,175**. Fix the first length, or cap any
 one of spare sites, controls and layers at 3,000,001. The
-necessary premium rises to 7,669,055. At the first length the
-gate interval is now **3,000,010,669,056 to 3,000,010,669,200**,
-a gap of 144 gates.
+necessary premium rises to 7,669,147. At the first length the
+gate interval is now **3,000,010,669,148 to 3,000,010,669,176**,
+a gap of 28 gates.
 
-At a premium of 7,669,199, **the minima are exact**. They are
+At a premium of 7,669,175, **the minima are exact**. They are
 3,000,001 spare sites, 3,000,001 controls, 3,000,001 layers and
 6,000,002 total wires above the payload. Each minimum allows
 the other resources to vary freely. One circuit attains all
 of them. Even a relaxed circuit with 3,000,000 layers would
-need a premium of at least 7,669,860.
+need a premium of at least 7,669,948. At the second row's price,
+the same argument gives exact minima of 2,999,989 for each
+individual resource and 5,999,978 for their combined wire count.
 
-With no deadline, 3,002,591 spare
+With no deadline, 3,002,567 spare
 sites and one control per spare site suffice to reach the exact
 affine price.
 
@@ -178,6 +191,54 @@ The same restricted-list obstruction thus applies to the original
 clock. The last two bounds use the concentration of the work
 at one site.
 
+## How much time and hardware a gate budget buys
+
+Give a circuit of length $n$ a gate budget $n+2k+e(k)$.
+Write $g=e(k)-(23/3)\sqrt k$. Suppose
+$g/k^{1/4}\to+\infty$ and $g/\sqrt k\to0$. In this range the
+inverse law has a **sharp coefficient**. Let $S$ denote the
+least possible depth over all physical lengths. Then
+
+$$3\sqrt k-S\sim\frac{3}{14}\frac{g^2}{\sqrt k}.$$
+
+The same law holds if $S$ is the least number of spare sites,
+the least number of control wires, or the least **common cap**
+on all three. In particular a single circuit achieves the leading
+saving simultaneously. For the minimum total number $W$ of wires
+above the payload, counting spare sites and controls, the saving is
+
+$$6\sqrt k-W\sim\frac{3}{7}\frac{g^2}{\sqrt k}.$$
+
+More generally let $R(b,A,T)$ be a natural-valued cost of $b$
+spare sites, $A$ controls and $T$ layers. Suppose $R(s,s,s)=ws$
+and $R(b,A,T)\ge w\min(b,A,T)$ for some positive integer $w$.
+This covers every nonzero weighted sum with nonnegative integer
+weights, taking $w$ to be their sum. For the minimum $R_*$,
+
+$$3w\sqrt k-R_*\sim\frac{3w}{14}\frac{g^2}{\sqrt k}.$$
+
+To see the threshold, test a saving of
+$\lfloor a g^2/\sqrt k\rfloor$ from $3\lfloor\sqrt k\rfloor$
+for fixed $a>0$. Both ends of the
+[price interval](#growing-savings-and-fixed-savings), after
+subtracting $(23/3)\sqrt k$ and dividing by $g$, tend to
+$\sqrt{42a}/3$. For $a<3/14$ the explicit circuit eventually
+fits the budget. For $a>3/14$ the lower bound eventually rules
+out that saving on even one resource, including for relaxed
+circuits. Squeezing between these trials gives the limits.
+
+For $1/4<\alpha<1/2$ and $c>0$, the integer premium
+$\lfloor(23/3)\sqrt k+c k^\alpha\rfloor$ therefore buys a
+common saving of
+
+$$\left(\frac{3c^2}{14}+o(1)\right) k^{2\alpha-1/2}.$$
+
+For instance the surcharge $2 k^{3/8}$ saves
+$(6/7+o(1))k^{1/4}$ layers, spare sites and controls.
+These statements optimize at a premium relative to each
+circuit's own length. Changing $n$ also changes the total gate
+budget by the same amount.
+
 ## The cost of one fewer layer
 
 For $k\ge2^{32}$, suppose **any one** of spare sites, control wires
@@ -185,9 +246,9 @@ or layers is at most $3t+w$ with $w=0$ or $1$. Write
 
 $$D_w=63(k-t^2)+(98-42w)t.$$
 
-Every direct circuit with premium $e$ must satisfy
+For $w=0$ assume $t\ge71036$. Every direct circuit with premium $e$ must satisfy
 
-$$23t+\left\lceil\sqrt{D_w}\right\rceil\le3e+320.$$
+$$23t+\left\lceil\sqrt{D_w}\right\rceil\le3e+58-10w.$$
 
 This also holds with arbitrary interleaving and free sign repairs.
 The lower bound sees the position between squares. At $k=t^2$,
@@ -204,7 +265,7 @@ specified sufficient value. It does not identify the least premium.
 The same comparison can certify a particular smaller instance,
 as at one trillion above.
 
-Here are two details of the proof.
+The proof uses three facts.
 
 1. Restrict to a basis, remove fixed sites and minimize the work
    among presentations obtained by replacing generators only with
@@ -219,9 +280,34 @@ Here are two details of the proof.
 
 $$252k+1848\ell\le28\ell^2+X^2+36X+672e+8668.$$
 
-The moment and cut bounds control $X$. Losing one unit of peak
-load allows the charge to increase by eleven, too little to
-offset the lost edges. The comparison with the panel formula uses
+3. Project away the doubles and stars, and choose a basis of
+   the restrictions. Two distinct active checks at the peak have
+   a common neighbor in a third class, even after excluding
+   exceptional edges. That neighbor gives two distinct syndrome
+   labels that the basis would identify if it omitted both checks.
+   Hence the projected rank is at least $\ell-1$. The unit cut
+   at the largest class then controls $X$. For a cap $U=3t+1-\rho$
+   write $t+\delta$ for the proposed upper bound on the largest
+   class at $\ell=U$. The cut allows it to grow by at most
+   $U-\ell$. Thus with $Y=6e+22+2(t+\delta)-16U$,
+   one has $X\le Y+18(U-\ell)$. The edge count is strongest
+   for the circuit at $\ell=U$. Substituting $U,Y$ for $\ell,X$
+   gives a necessary inequality on the two budgets.
+
+For the fourth row at one trillion, testing $\rho=144$ and
+$e=7{,}692{,}262$ gives $\delta=147$ and $Y=156{,}176$.
+The edge count fails, so any such circuit needs at least
+2,999,858 units of each resource.
+
+In general, for $t\ge65536+5500\rho$ put
+$c=8+\lfloor3\rho^2/(2t)\rfloor$ and use $\delta=\rho+c$.
+For $D=63(k-t^2)+(56+42\rho)t$ the same argument gives
+
+$$D\le7\rho^2+(3e+40+9\rho+c-23t)^2,\qquad 23t\le3e.$$
+
+A simpler consequence is $23t+\lceil\sqrt D\rceil\le3e+48+10\rho$.
+
+The comparison with the panel formula uses
 $15(U-1)^2\le15D_1+8t$ for $b=t$. The gap $D_0-D_1=42t$
 absorbs the entire eighth-root remainder for the stated threshold.
 
@@ -245,7 +331,7 @@ layer budgets both meet the indicated threshold and, for the
 oscillation result, at least one equals $3t+1$.
 
 Throughout $3k\le3t^2+2t$ and $t\ge65536$, the price of the
-tight design is within $24p+235$ gates of the optimum under
+tight design is within $24p+145$ gates of the optimum under
 that deadline. More precisely,
 
 $$\frac{\sqrt{D_1}}3-115\le f(k)-\frac{23}3\sqrt k
@@ -501,19 +587,30 @@ most 2,994,695,014,156 gates.
 
 ## Sharing the panel with the remainder
 
-For the first trillion-qubit design use a panel of sizes
-$2l,2l,2a+1$ with $l=547$ and $a=336$. Its first two parts are
-indexed by a bit and a residue modulo $l$. Select $z=305$ pairs
-of vertices from the last part. Each selected pair gets a distinct
-cyclic shift $i\mapsto i+j$ from the first part to the second. Use
-a binary Latin square on the three pairs for each $i$ and $j$.
-This gives $4lz=667{,}340$ triangles on existing symbols.
+Take a panel with parts of sizes $2l,2l,2a+1$. The first two
+are indexed by a bit and a residue modulo $l$. Select
+$z=\min(l,a)$ pairs from the third part. Each selected pair
+gets its own cyclic shift $i\mapsto i+j$. At every position
+$(i,j)$ the three pairs of vertices support four triangles,
+with copy bits $\alpha,\alpha\oplus\beta,\beta$.
 
-The remaining edges still admit balanced lists, each of size
-$2l(l+2a-3z+1)$. One $4\times14$ rectangle adds 28 edges per list.
-Two internal squares of orders 6 and 4 add 54 logical qubits. Counting
-all four panels gives $w=333{,}698$, $b=10^6$, $j=4$ and
-$r=667{,}392$ in the formula above.
+Choose any $q$ positions out of the $lz$ available. Keep
+their $4q$ triangles. At every other position put each edge
+in the list indexed by the copy bit of the missing part.
+For each type of edge both lists meet each endpoint once,
+so this preserves the incidence balance. The six returned
+edges per side increase each list length to
+$2l(l+2a+1)-6q$. The panel still costs $4l+2a+1$.
+
+At one trillion logical qubits take $l=523$, $a=376$ and
+$q=166{,}839$. The two lists now have 333,662 edges each.
+Rectangles of sizes $4\times4$ and $4\times6$ add 20 edges
+per list. A square of order 2 adds four internal triangles.
+The resulting design has $w=333{,}682$, $b=10^6$, $j=4$
+and $r=667{,}360$. The finer choice of $q$ saves 24 gates
+at this length. At 2,999,989 layers, changing the board width to
+999,994 and using three batches saves 108 gates compared with
+whole shifts on the board of width 999,988.
 
 Two small integer constructions make the design flexible.
 
@@ -617,6 +714,138 @@ with width $B$ and payload $K=B^2+k+2\rho-b^2-4\rho b$.
 These satisfy $Q(K,B)\le6B$ and $7F(K,B)=V$. This explains
 why the balanced price applies even at the end of the interval.
 
+## A sixteenth-root error at shorter deadlines
+
+Write $t=\lfloor\sqrt k\rfloor$ and save $\rho$ units from the
+budget $3t+1$. Assume $t\ge65536(\rho+1)$. The following bounds
+apply throughout every interval between squares for $\rho\ge1$.
+They also apply at $\rho=0$ when $3k\le3t^2+2t$.
+
+Set $s=3t+1-\rho$, $B=(1+3\rho)(t-\rho)$ and
+$p=\lfloor B^{1/8}\rfloor$. Write
+
+$$D=63(k-t^2)+(56+42\rho)t,\qquad V=D+21\rho^2+70\rho.$$
+
+A direct circuit uses at most $s$ spare sites, controls and layers
+with premium
+
+$$E=\left\lfloor\frac{23t+\lfloor\sqrt V\rfloor+60p+184-5\rho}{3}\right\rfloor.$$
+
+Even when a competing circuit caps just **one** of the three
+resources at $s$, its premium $e$ must satisfy
+
+$$E-e\le 20p+2\rho+77.$$
+
+This applies also to relaxed circuits. Indeed $\lfloor\sqrt V\rfloor
+\le\lfloor\sqrt D\rfloor+\rho$ under the size hypothesis. Combine
+this with $23t+\lceil\sqrt D\rceil\le3e+48+10\rho$.
+For each fixed positive saving this reduces the guaranteed gap
+from $O(k^{1/8})$ to **$O(k^{1/16})$**. The leading fourth-root
+term retains the full variation in $k-t^2$.
+
+| Logical qubits | Saving $\rho$ | Previous uniform premium | New uniform premium | Reduction |
+| ---: | ---: | ---: | ---: | ---: |
+| $2^{32}$ | 0 | 503,594 | 503,222 | 372 |
+| $10^{12}$ | 12 | 7,676,511 | 7,674,756 | 1,755 |
+| $10^{24}$ | 1,000 | 7,666,735,201,284 | 7,666,735,025,313 | 175,971 |
+
+The [individual panels](#reusing-the-same-checks-at-one-trillion-logical-qubits)
+give still smaller prices for specific inputs. All entries compare
+sufficient budgets at identical register length and deadline.
+
+### Reducing the batch count at fixed depth
+
+For positive savings the board can be wider. This also extends
+the range of the upper bound to **$t\ge65536+5500\rho$**, the
+same size hypothesis as in the converse. Take
+
+$$j=\left\lfloor\frac{2\rho-1-\lfloor 2\rho^2/t\rfloor}{7}\right\rfloor,
+\qquad b=t-\rho+2j,\qquad r=\rho-3j.$$
+
+Use a board of width $b$ and $r$ batches per side. Its check
+count $3b+2r+1$ is still $s$. The inequality
+$j+1+\lfloor 2\rho^2/t\rfloor\le 2r$ leaves enough space for the
+triangles even at $k=t^2+2t$. Put $B'=(1+3r)b$,
+$p'=\lfloor (B')^{1/8}\rfloor$ and
+
+$$V'=V-168\rho j+252j^2-266j.$$
+
+Applying the same panel calculation at $t-j$ with $r$ batches
+gives the sufficient premium
+
+$$E'=\left\lfloor\frac{23t+\lfloor\sqrt{V'}\rfloor+60p'+184-5\rho-8j}{3}\right\rfloor.$$
+
+Both $B'\le B$ and $V'\le V$. Thus $E'+\lfloor 8j/3\rfloor\le E$,
+a strict improvement for $\rho\ge4$. For any competitor
+satisfying just one resource cap, the new estimate is
+
+$$E'-e\le20p'+81+\lfloor 23\rho/40\rfloor.$$
+
+Indeed $V'\le D+154\rho$ and $\lfloor\sqrt D\rfloor\ge480\rho$.
+This puts $\lfloor\sqrt{V'}\rfloor$ at most one above
+$\lfloor\sqrt D\rfloor$. On the lower side the squared peak test
+gives $23t+\lfloor\sqrt D\rfloor\le3e+48+9\rho+\lfloor\rho/132\rfloor$.
+For $60p'+194\le\rho$, three times the optimal premium falls
+below $23t+\lfloor\sqrt D\rfloor$ by at least $6\rho$.
+
+| Logical qubits | Saving $\rho$ | Batches per side $r$ | Premium $E'$ | Reduction from $E$ |
+| ---: | ---: | ---: | ---: | ---: |
+| $10^{12}$ | 12 | 3 | 7,674,728 | 28 |
+| $10^{24}$ | 1,000 | 145 | 7,666,735,024,173 | 1,140 |
+| $10^{24}$ | 1,000,000 | 142,861 | 7,668,824,489,514 | 763,507 |
+
+The [Lean tests](../../tests/TripartiteLatin.lean) check the
+first and last comparisons and a deadline of 2,999,832 layers
+for $10^{12}$ logical qubits outside the previous range.
+
+### Rounding at constant cost
+
+On the translated board let $F=9K+8B-9B^2$ with $7F=V$.
+The main panel has parts $x,x,2a+1$. Fix $Y=5x+6a-1$ and use
+
+$$7(3x^2+12xa-2x)=Y^2-(Y-7x)^2.$$
+
+Put $R=\lfloor\sqrt{7F}\rfloor$. Choose $R<Y\le R+6$ with
+$Y+1\equiv4B\bmod6$. Set $z=\lfloor\sqrt{Y^2+2541-7F}\rfloor$.
+Take the largest even $x$ with $B+x\equiv0\bmod3$ and
+$7x+z+1\le Y$. Thus $z+1\le Y-7x\le z+42$ and $a$ is integral.
+The identity gives
+
+$$363\le F+2x-3x^2-12xa\le615+12z.$$
+
+The middle expression is $6d+9g$ where $d$ counts residual
+edge positions per list and $g$ is the residual payload including
+all panel sites. With $W=(B+x)/3$, reserve
+$g=3+3(W\bmod2)+5n$ for $0\le n\le3$, choosing the unique
+$n$ for which $K+2W-B^2-g$ is divisible by four. This is where
+[partial shifts](#sharing-the-panel-with-the-remainder) matter.
+Lean checks that the quotient fits the panel, including at
+$Q=6B$. It also proves $29\le d\le98+2z$ and $d\equiv W\bmod2$.
+
+Two rectangles handle the even part, a six-cycle handles odd
+parity, and $n$ squares of order two finish the payload. The
+remaining length is $O(B^{1/4})$, so the extra vertices cost
+only $O(B^{1/8})$. No additional checks are needed.
+
+### Exact resource minima at the smaller price
+
+Under the same position condition, assume
+
+$$t\ge\max\{65536(\rho+2)^2,\ 49(\rho+2)^3\}.$$
+
+At premium $E$ each individual resource has minimum $s$ and
+the minimum wire count above payload is $2s$. Reducing the
+deadline by one strictly increases the optimal premium across
+all lengths and the optimal gate count at each compatible
+fixed length. For $s=3t$ the new sufficient threshold on $t$
+is 589,824, down from 78,675,968 for the earlier formula.
+
+For a numerical instance, put $L=60p+242+6\rho$. The weaker
+size condition $t\ge65536(\rho+2)$ suffices when
+$L(2\lfloor\sqrt D\rfloor+L)<42t$. The right side is precisely
+the increment of $D$ for the next deadline. In particular
+this test succeeds at $k=10^{12}$ and $\rho=12$.
+
 ## Price of a shorter deadline
 
 Let $m\ge0$, $t=\lfloor\sqrt k\rfloor$ and $s=3t-m$. Write
@@ -626,22 +855,20 @@ $$D=63(k-t^2)+(98+42m)t.$$
 For $t\ge65536(m+2)$, capping **any one** of spare sites,
 control count or depth at $s$ forces
 
-$$23t+\lceil\sqrt D\rceil\le3e+320+38m.$$
+$$23t+\lceil\sqrt D\rceil\le3e+58+10m.$$
 
-The proof bounds the excess mass away from the busiest site by
-$1.1$ times the slack whenever the clock could be competitive.
-The errors in the incidence and moment counts then grow at most
-linearly with $m+1$. Taking $\rho=m+1$ in the construction above
+This follows from the [unit cut and edge count](#the-cost-of-one-fewer-layer).
+Taking $\rho=m+1$ in the construction above
 meets **all three** caps with
 
 $$3e\le23t+\lfloor\sqrt D\rfloor+5m+72\lfloor\sqrt[4]D\rfloor+392.$$
 
 Consequently the batched price exceeds the minimum premium by at
-most $15m+24\lfloor\sqrt[4]D\rfloor+237$ gates. This applies both
+most $5m+24\lfloor\sqrt[4]D\rfloor+150$ gates. This applies both
 with unrestricted physical length and at fixed length $n\ge k+s$
 with at least $n-k$ controls and deadline $s$. For the second
-trillion-qubit example $m=11$, so the lower bound of 7,674,309
-puts the explicit premium within 342 gates of the optimum.
+trillion-qubit example $m=11$, so the lower bound of 7,674,505
+puts the explicit premium within 38 gates of the optimum.
 
 ### Growing savings and fixed savings
 
@@ -651,7 +878,7 @@ bounds on $D$ and the explicit error give
 $$
 (98+42m)t\le D\le(224+42m)t,\qquad
 \left|f(k)-\frac{23}{3}\sqrt k-\frac{\sqrt D}{3}\right|
-   \le24\sqrt[4]D+13m+131.
+   \le24\sqrt[4]D+4m+131.
 $$
 
 If $m=o(t)$ the error divided by $\sqrt D$ tends to zero.
@@ -674,7 +901,7 @@ $$\lim_{k\to\infty}\frac{f(k)-(23/3)\sqrt k}{\sqrt m\,k^{1/4}}
 
 ### Exact minima for a growing range of deadlines
 
-Whenever $60^8(m+2)^6\le k$, the explicit price at $s=3t-m$
+Whenever $56^8(m+2)^6\le k$, the explicit price at $s=3t-m$
 layers is strictly below the minimum price at $s-1$ layers.
 The same obstruction applies to reducing spare sites or controls
 even when the other two budgets are unlimited. Thus at this
@@ -682,10 +909,10 @@ price the minimum depth, controls and spare sites are all $s$,
 and the minimum total wires above payload is $2s$.
 
 To see the strict separation put $p=\lfloor\sqrt[4]{(m+2)t}\rfloor$.
-The hypothesis gives $p\ge60(m+2)$. The combined errors in
-the two integer bounds fit inside $104p$, and
+The hypothesis gives $p\ge56(m+2)$. The combined errors in
+the two integer bounds fit inside $102p$, and
 
-$$(\lfloor\sqrt D\rfloor+104p)^2<D+42t.$$
+$$(\lfloor\sqrt D\rfloor+102p)^2<D+42t.$$
 
 The right side is exactly the demand for one fewer layer.
 This gives a range of order $k^{1/6}$ consecutive strict increases
@@ -730,6 +957,10 @@ in the minimum premium as the deadline decreases.
   [parity](../../FTQCLean/Stabilizer/TripartiteLatin/Parity.lean) and
   [increments](../../FTQCLean/Stabilizer/TripartiteLatin/Increments.lean)
   give `Component.bulk`, `Component.correct` and `Increment.cover`.
+* [Partial shifts](../../FTQCLean/Stabilizer/TripartiteLatin/Partial.lean),
+  [edge exchange](../../FTQCLean/Stabilizer/TripartiteLatin/Exchange.lean)
+  and [flexible panels](../../FTQCLean/Stabilizer/TripartiteLatin/Flexible.lean)
+  give `Layout.exchange` and `Component.flexible`.
 * [Tripartite clock](../../FTQCLean/FT/Readout/TripartiteLatin/Certificate.lean)
   proves `PauliReadout.Paced.of_tripartite` and `Direct.of_tripartite`.
 * [Uniform design](../../FTQCLean/Stabilizer/TripartiteLatin/Uniform.lean),
@@ -759,6 +990,35 @@ in the minimum premium as the deadline decreases.
   give `Window.gap`, `PauliReadout.freeExcess_no_limit`,
   `freeExcess_oscillation` and `deadlineGates_oscillation`.
 
+* [Common neighbors](../../FTQCLean/Stabilizer/FourthRoot/Common.lean),
+  [projected rank](../../FTQCLean/Stabilizer/FourthRoot/VisibleRank.lean),
+  [edge test](../../FTQCLean/Stabilizer/FourthRoot/PeakTest.lean),
+  [sharper price](../../FTQCLean/Stabilizer/FourthRoot/SharpCap.lean)
+  and [resource minima](../../FTQCLean/FT/Readout/PeakPrice.lean)
+  prove `SitePartition.visible_rank`, `StabCode.Work.peak_lower`,
+  `PauliReadout.Relaxed.peak_price` and `exact_at_price`.
+  The [numerical test](../../FTQCLean/FT/Readout/EdgeTest.lean)
+  gives `Relaxed.gates_of_failed_test` and `near_minima`.
+* [Constant-cost rounding](../../FTQCLean/Stabilizer/TripartiteLatin/Contour.lean),
+  [triangle capacity](../../FTQCLean/Stabilizer/TripartiteLatin/Fit.lean)
+  and [small corrections](../../FTQCLean/Stabilizer/TripartiteLatin/Trim.lean)
+  give `Range.contour`, `Contour.fit` and `Component.trim`.
+* [Panel assembly](../../FTQCLean/Stabilizer/TripartiteLatin/Assembly.lean),
+  [budget](../../FTQCLean/Stabilizer/TripartiteLatin/FinePrice.lean)
+  and [interval](../../FTQCLean/Stabilizer/TripartiteLatin/FineWindow.lean)
+  give `Fit.assemble`, `Balanced.design` and `FineWindow.gap`.
+* [Direct circuits](../../FTQCLean/FT/Readout/TripartiteLatin/FinePrice.lean)
+  and [separation](../../FTQCLean/FT/Readout/TripartiteLatin/FineStep.lean)
+  prove `PauliReadout.Direct.fine`, `freeExcess_fine`, `deadlineGates_fine`,
+  `fine_exact`, `freeExcess_fine_step` and `deadlineGates_fine_step`.
+* [Changing the board](../../FTQCLean/Stabilizer/TripartiteLatin/Offset.lean),
+  [translation](../../FTQCLean/Stabilizer/TripartiteLatin/Repriced.lean),
+  [price comparison](../../FTQCLean/Stabilizer/TripartiteLatin/Reduced.lean),
+  [gap](../../FTQCLean/Stabilizer/TripartiteLatin/ReducedWindow.lean)
+  and [readout](../../FTQCLean/FT/Readout/TripartiteLatin/Reduced.lean)
+  give `Offset.design`, `Offset.improves`, `ReducedWindow.saving_bounds`,
+  `PauliReadout.Direct.reduced`, `Relaxed.reduced_gap`, `freeExcess_reduced`,
+  `deadlineGates_reduced` and `reduced_exact`.
 * [Faster converse](../../FTQCLean/Stabilizer/FourthRoot/Faster.lean),
   [price interval](../../FTQCLean/Stabilizer/TripartiteLatin/FastWindow.lean)
   and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)
@@ -771,6 +1031,19 @@ in the minimum premium as the deadline decreases.
   give `FastWindow.price`, `FastWindow.at_position`,
   `PauliReadout.freeExcess_growing`, `deadlineGates_growing`,
   `freeExcess_spectrum` and `deadlineGates_spectrum`.
+* [Inverse scale](../../FTQCLean/Stabilizer/TripartiteLatin/InverseScale.lean)
+  and [threshold](../../FTQCLean/Stabilizer/TripartiteLatin/Crossing.lean)
+  give `IntermediateBudget.price`, `affordable`, `excluded` and `squeeze`.
+* [Resource costs](../../FTQCLean/FT/Readout/TripartiteLatin/Resources.lean),
+  [inverse law](../../FTQCLean/FT/Readout/TripartiteLatin/Inverse.lean)
+  and [limits](../../FTQCLean/FT/Readout/TripartiteLatin/InverseLimits.lean)
+  give `ResourceCost.weighted`, `PauliReadout.resourceAtPremium_limit`,
+  `depthAtPremium_inverse`, `spare_inverse`, `controls_inverse`,
+  `wiresAtPremium_inverse` and `simultaneous_inverse`.
+* [Power budgets](../../FTQCLean/Stabilizer/TripartiteLatin/PowerBudget.lean)
+  and [savings exponents](../../FTQCLean/FT/Readout/TripartiteLatin/PowerBudget.lean)
+  give `PowerBudget.intermediate`, `PauliReadout.resourceAtPremium_power`,
+  `depthAtPremium_power` and `simultaneous_power`.
 * [Separation](../../FTQCLean/Stabilizer/TripartiteLatin/FastSeparation.lean)
   and [optimal resources](../../FTQCLean/FT/Readout/TripartiteLatin/FastOptimal.lean)
   prove `PauliReadout.fast_exact` and `freeExcess_step`.

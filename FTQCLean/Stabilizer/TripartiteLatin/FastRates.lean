@@ -75,7 +75,7 @@ theorem price (h : ∀ᶠ k in atTop, FastWindow k (m k) (f k))
     Real.tendsto_sqrt_atTop.comp (demand_tends m)
   have hr : Tendsto (fun k => √√(fastDemand k (m k) : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp hd
-  have hu := ((hr.const_div_atTop 24).add ((small hm).const_mul 13)).add (hd.const_div_atTop 131)
+  have hu := ((hr.const_div_atTop 24).add ((small hm).const_mul 4)).add (hd.const_div_atTop 131)
   rw [mul_zero, add_zero, add_zero] at hu
   rw [tendsto_iff_dist_tendsto_zero]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hu
@@ -84,13 +84,13 @@ theorem price (h : ∀ᶠ k in atTop, FastWindow k (m k) (f k))
   let x := √(fastDemand k (m k) : ℝ)
   have hx : 0 < x := hp
   have ht : 0 < √x := Real.sqrt_pos.mpr hx
-  change dist (correction k (f k) / x) (1 / 3) ≤ 24 / √x + 13 * (m k / x) + 131 / x
+  change dist (correction k (f k) / x) (1 / 3) ≤ 24 / √x + 4 * (m k / x) + 131 / x
   rw [Real.dist_eq, show correction k (f k) / x - 1 / 3 =
     (correction k (f k) - x / 3) / x by field_simp,
     abs_div, abs_of_pos hx, div_le_iff₀ hx]
   refine hh.error.trans (le_of_eq ?_)
-  change 24 * √x + 13 * (m k : ℝ) + 131 = _
-  rw [add_mul, add_mul, mul_assoc 13, div_mul_cancel₀ _ hx.ne', div_mul_cancel₀ _ hx.ne',
+  change 24 * √x + 4 * (m k : ℝ) + 131 = _
+  rw [add_mul, add_mul, mul_assoc 4, div_mul_cancel₀ _ hx.ne', div_mul_cancel₀ _ hx.ne',
     div_mul_eq_mul_div, div_eq_iff ht.ne' |>.mpr (show 24 * x = 24 * √x * √x by
       rw [mul_assoc, Real.mul_self_sqrt hx.le])]
 

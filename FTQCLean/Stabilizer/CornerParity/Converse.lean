@@ -34,9 +34,9 @@ structure CoreProfile (k e r q L B z : ℕ) : Prop extends CornerProfile k e q L
 /-- The load and narrow class are lower bounds for a particular
 site of the original generator list. The off-site excess is
 charged in full, even on rows invisible after projection.
-The last inequality retains the number of different rows
-incident to sites touched at most twice. -/
-theorem core_peak_occupied {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+The visible dimension is retained so the action of the
+remaining rows can be used to bound the peak. -/
+theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
     (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
     (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
     (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
@@ -45,7 +45,9 @@ theorem core_peak_occupied {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin
       CoreProfile k e (n - k - #(singles M)) q L (∑ i ∈ univ.erase p, excess g i) z ∧
       L ≤ siteLoad g p ∧ z ≤ narrow g p ∧
       q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank ∧
-      q + 2 * #(light g 2) ≤ S.rank + #(occupied g) := by
+      q + 2 * #(light g 2) ≤ S.rank + #(occupied g) ∧
+      q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
+        comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j))) := by
   intro g
   have hr := S.rank_add_numLogical
   rw [Fintype.card_fin] at hr
@@ -105,7 +107,32 @@ theorem core_peak_occupied {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin
     · gcongr
     gcongr
   refine ⟨p, q, siteLoad a p, narrow a p, ⟨hd', ?_, ?_, ?_⟩,
-    siteLoad_rows g u p, narrow_rows g u p, ?_, ?_⟩ <;> omega
+    siteLoad_rows g u p, narrow_rows g u p, ?_, ?_, ?_⟩
+  · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  rw [hdim, hm.hat_eq, Submodule.map_span, ← Set.range_comp]
+  rfl
+
+/-- The load and narrow class are lower bounds for a particular
+site of the original generator list. The off-site excess is
+charged in full, even on rows invisible after projection.
+The last inequality retains the number of different rows
+incident to sites touched at most twice. -/
+theorem core_peak_occupied {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+    (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
+    (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
+    (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
+    let g := fun j => (M j).toSymp
+    ∃ (p : Fin n) (q L z : ℕ),
+      CoreProfile k e (n - k - #(singles M)) q L (∑ i ∈ univ.erase p, excess g i) z ∧
+      L ≤ siteLoad g p ∧ z ≤ narrow g p ∧
+      q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank ∧
+      q + 2 * #(light g 2) ≤ S.rank + #(occupied g) := by
+  obtain ⟨p, q, L, z, h, hl, hz, hr, ho, _⟩ := core_peak_visible hm hd hk hg hf hn
+  exact ⟨p, q, L, z, h, hl, hz, hr, ho⟩
 
 /-- The load and narrow class are lower bounds for a particular
 site of the original generator list. The off-site excess is

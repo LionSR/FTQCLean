@@ -24,7 +24,7 @@ variable {k n A T e m : ℕ}
 
 theorem Relaxed.fast_floor (h : Relaxed n k A (n + 2 * k + e) T)
     (hk : 65536 * (m + 1 + 2) ≤ k.sqrt)
-    (he : 3 * e + 320 + 38 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1) :
+    (he : 3 * e + 58 + 10 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1) :
     3 * k.sqrt - m ≤ min T (min A (n - k)) := by
   by_contra! hn
   have := h.faster_lower hk (by omega)
@@ -33,16 +33,16 @@ theorem Relaxed.fast_floor (h : Relaxed n k A (n + 2 * k + e) T)
 /-- Any sufficient circuit within the price interval certifies
 the separate minima over all lengths. -/
 theorem fast_exact_of_bounds (hk : 65536 * (m + 1 + 2) ≤ k.sqrt)
-    (he : 3 * e + 320 + 38 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1)
+    (he : 3 * e + 58 + 10 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1)
     (hd : let s := 3 * k.sqrt - m
           Direct (k + s) k s (k + s + 2 * k + e) s) :
     spare k e = 3 * k.sqrt - m ∧ depthAtPremium k e = 3 * k.sqrt - m ∧
       wiresAtPremium k e = 2 * (3 * k.sqrt - m) :=
   minima_of_match hd (fun h => h.fast_floor hk he)
 
-/-- All deadlines with `60⁴(m+2)³ ≤ ⌊√k⌋` have an explicit
+/-- All deadlines with `56⁴(m+2)³ ≤ ⌊√k⌋` have an explicit
 price where the three resource minima are attained together. -/
-theorem fast_exact (hk : 60 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
+theorem fast_exact (hk : 56 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
     let e := batchPrice k k.sqrt (m + 1)
     let s := 3 * k.sqrt - m
     spare k e = s ∧ depthAtPremium k e = s ∧ wiresAtPremium k e = 2 * s := by
@@ -52,7 +52,7 @@ theorem fast_exact (hk : 60 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
 
 /-- In particular the optimal gate budget is strictly increasing
 as the requested time goes down, even with free length and width. -/
-theorem freeExcess_step (hk : 60 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
+theorem freeExcess_step (hk : 56 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
     freeExcess k (3 * k.sqrt - m) ≤ batchPrice k k.sqrt (m + 1) ∧
     batchPrice k k.sqrt (m + 1) < freeExcess k (3 * k.sqrt - (m + 1)) := by
   have ht := FastWindow.room_of_cube hk

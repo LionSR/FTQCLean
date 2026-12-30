@@ -3,6 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.PowerBudget
+import FTQCLean.FT.Readout.TripartiteLatin.Reduced
+import FTQCLean.FT.Readout.TripartiteLatin.FineStep
 import FTQCLean.Stabilizer.TripartiteLatin.Cluster
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Savings
@@ -12,10 +15,11 @@ import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
-import FTQCLean.FT.Readout.PeakCap
+import FTQCLean.FT.Readout.EdgeTest
+import FTQCLean.FT.Readout.PeakPrice
 import FTQCLean.Stabilizer.TripartiteLatin.Parity
 import FTQCLean.Stabilizer.TripartiteLatin.Square
-import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
+import FTQCLean.Stabilizer.TripartiteLatin.Flexible
 
 /-!
 # Readout near and at one trillion logical qubits
@@ -43,20 +47,19 @@ example : 7660942 ≤ premium 998228118565 ∧ premium 998228118565 ≤ 7661118 
 
 open PauliReadout
 
-/-- The main panel supplies 667,340 triangles and leaves
-28 edge positions on each side. One rectangle serves these.
-Squares of orders 6 and 4 finish the payload exactly. -/
-theorem compact : Design 1000000000000 1000000 7669199 := by
-  have a := Component.bulk (l := 547) (z := 305) (m := 242) (c := 31) (by decide) rfl
-  have b := Component.one (x := 2) (y := 7) (by decide) (by decide)
-  have c := Component.square (q := 6) (by decide)
-  have d := Component.square (q := 4) (by decide)
+/-- Keep 166,839 groups of four triangles. The two rectangles
+supply the 20 remaining positions on each side. -/
+theorem compact : Design 1000000000000 1000000 7669175 := by
+  have a := Component.flexible (l := 523) (a := 376) (q := 166839) (by decide) (by decide)
+  have b := Component.one (x := 2) (y := 2) (by decide) (by decide)
+  have c := Component.one (x := 2) (y := 3) (by decide) (by decide)
+  have d := Component.square (q := 2) (by decide)
   apply (((a.add b).add c).add d).design <;> decide
 
-theorem trillion : Direct 1000003000001 1000000000000 3000001 3000010669200 3000001 :=
+theorem trillion : Direct 1000003000001 1000000000000 3000001 3000010669176 3000001 :=
   .of_tripartite compact (by decide) (by decide)
 
-theorem trillion_price : 7667743 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7669199 := by
+theorem trillion_price : 7667743 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7669175 := by
   have hh := premium_fourth_lower 1000000000000
   rw [show Nat.sqrt 1000000000000 = 1000000 from Nat.sqrt_eq 1000000,
     show Nat.sqrt (14 * 1000000 - 1) = 3741 by decide +kernel,
@@ -72,78 +75,82 @@ theorem trillion_lower {A G T : ℕ} (h : Relaxed 1000003000001 1000000000000 A 
 private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
 
 private theorem depth_test :
-    3 * 7669199 + 320 < 23 * Nat.sqrt 1000000000000 +
-      (capDemand 1000000000000 0 - 1).sqrt + 1 := by
-  rw [show (capDemand 1000000000000 0 - 1).sqrt = 9899 by decide +kernel, root]
+    3 * 7669175 + 58 < 23 * Nat.sqrt 1000000000000 +
+      (peakDemand 1000000000000 1 - 1).sqrt + 1 := by
+  rw [show (peakDemand 1000000000000 1 - 1).sqrt = 9899 by decide +kernel, root]
   decide
 
 /-- A cap on any one of spare sites, controls or depth
 raises the necessary price, even with free sign repairs. -/
 theorem priced_cap {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 3000001) :
-    n + 2000000000000 + 7669055 ≤ G := by
-  have hh := h.cap_lower (w := 1) (by rw [root]; decide) (by decide) (by rwa [root])
-  rw [show (capDemand 1000000000000 1 - 1).sqrt = 7483 by decide +kernel, root] at hh
-  by_contra! hn
-  have hx : G + 1 ≤ n + 2000000000000 + 7669055 := hn
-  linarith only [hh, hx]
+    n + 2000000000000 + 7669147 ≤ G := by
+  have p : PeakTest 1000000000000 7669146 0 3 14888 := by
+    constructor <;> simp only [slack, root] <;> decide
+  exact h.gates_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by rw [root]; exact hu)
 
 /-- The price on the compact length, allowing any width or time. -/
 theorem compact_gate_interval {A T : ℕ} (ha : 3000001 ≤ A) (ht : 3000001 ≤ T) :
-    3000010669056 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
-    deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669200 := by
+    3000010669148 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
+    deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669176 := by
   obtain ⟨h, hu⟩ := deadlineGates_spec (trillion.mono le_rfl ha le_rfl ht)
   exact ⟨priced_cap h.relaxed (by omega), hu⟩
 
 theorem compact_limits {n A T : ℕ}
-    (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7669199) T) :
+    (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7669175) T) :
     3000001 ≤ T ∧ 3000001 ≤ A ∧ 3000001 ≤ n - 1000000000000 := by
-  have hh := h.resource_floor (w := 0) (by rw [root]; decide) (by decide) depth_test
+  have hh := h.peak_floor (ρ := 1) (by rw [root]; decide) depth_test
   rw [root] at hh
-  exact hh
+  omega
 
 /-- All three minima over arbitrary lengths. -/
 theorem compact_exact :
-    spare 1000000000000 7669199 = 3000001 ∧
-    depthAtPremium 1000000000000 7669199 = 3000001 ∧
-    wiresAtPremium 1000000000000 7669199 = 6000002 := by
-  have hh := exact_minima (k := 1000000000000) (e := 7669199) (by rw [root]; exact trillion)
-    (by rw [root]; decide) depth_test
-  rw [root] at hh
-  exact hh
+    spare 1000000000000 7669175 = 3000001 ∧
+    depthAtPremium 1000000000000 7669175 = 3000001 ∧
+    wiresAtPremium 1000000000000 7669175 = 6000002 := by
+  exact exact_at_price (ρ := 1) trillion (by rw [root]; decide) (by rw [root]) depth_test
 
-example {n A : ℕ} (hn : 1000003002591 ≤ n) (ha : n - 1000000000000 ≤ A) :
+example {n A : ℕ} (hn : 1000003002567 ≤ n) (ha : n - 1000000000000 ≤ A) :
     leastGates n 1000000000000 A = n + 2000000000000 + premium 1000000000000 :=
   leastGates_compressed trillion_price.2
-    ((by decide +kernel : 1000000000000 + allowance 1000000000000 7669199 ≤ 1000003002591).trans hn)
+    ((by decide +kernel : 1000000000000 + allowance 1000000000000 7669175 ≤ 1000003002567).trans hn)
     ha
 
-/-- Keep the earlier deadline while placing twelve batches on
-each axis. The same assignment also works with the earlier length. -/
-theorem same_time : BatchDesign 1000000000000 999988 12 7674651 := by
-  have a := Component.bulk (l := 1798) (z := 93) (m := 1705) (c := 862) (by decide) rfl
-  have b := Component.one (x := 4) (y := 13) (by decide) (by decide)
-  have c := Component.square (q := 18) (by decide)
-  have d := Component.square (q := 5) (by decide)
-  have f := Component.square (q := 2) (by decide)
-  apply ((((a.add b).add c).add d).add (f.add (f.add f))).batches (w := 334528) <;> decide
+/-- Saving six units of board width and adding three batches
+per side gives the earlier deadline with a single rectangle. -/
+theorem same_time : BatchDesign 1000000000000 999994 3 7674543 := by
+  have a := Component.flexible (l := 1645) (a := 1204) (q := 1667215) (by decide) (by decide)
+  have b := Component.one (x := 4) (y := 5) (by decide) (by decide)
+  apply (a.add b).batches (w := 334428) <;> decide
 
-example : Direct 1000002999989 1000000000000 2999989 3000010674640 2999989 :=
+example : Direct 1000002999989 1000000000000 2999989 3000010674532 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-example : Direct 1000003008988 1000000000000 3008988 3000010683639 2999989 :=
+example : Direct 1000003008988 1000000000000 3008988 3000010683531 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-/-- The same deadline forces the premium to within 342 gates
+/-- The same deadline forces the premium to within 38 gates
 of the batched example, even with arbitrary length. -/
 theorem same_time_lower {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 2999989) :
-    n + 2000000000000 + 7674309 ≤ G := by
-  have hh := h.faster_lower (m := 11) (by rw [root]; decide) (by rw [root]; exact hu)
-  rw [show (fastDemand 1000000000000 11 - 1).sqrt = 23664 by decide +kernel, root] at hh
-  by_contra! hn
-  have hx : G + 1 ≤ n + 2000000000000 + 7674309 := hn
-  linarith only [hh, hx]
+    n + 2000000000000 + 7674505 ≤ G := by
+  have p : PeakTest 1000000000000 7674504 12 15 47252 := by
+    constructor <;> simp only [slack, root] <;> decide
+  exact h.gates_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by rw [root]; exact hu)
+
+/-- The same circuit attains all three minimum resources
+at its premium, even when competitors can choose the length. -/
+theorem same_time_exact :
+    spare 1000000000000 7674543 = 2999989 ∧
+    depthAtPremium 1000000000000 7674543 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674543 = 5999978 := by
+  apply exact_at_price (ρ := 13) (s := 2999989)
+    (Direct.of_latin_batches same_time (by decide) (by decide))
+    (by rw [root]; decide) (by rw [root])
+  rw [show (peakDemand 1000000000000 13 - 1).sqrt = 24535 by decide +kernel, root]
+  decide
 
 /-- Save 135 checks, staying within the earlier premium. -/
 theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by
@@ -156,15 +163,41 @@ theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by
 example : Direct 1000002999866 1000000000000 2999866 3000010691665 2999866 :=
   .of_latin_batches faster (by decide) (by decide)
 
-/-- A further four layers still fit at the earlier paired gate allowance. -/
-theorem fastest_example : BatchDesign 1000000000000 999861 139 7692149 := by
-  have a := Component.bulk (l := 5415) (z := 32) (m := 5383) (c := 3740) (by decide) rfl
-  have b := Component.one (x := 12) (y := 19) (by decide) (by decide)
-  have c := Component.square (q := 13) (by decide)
-  have d := Component.square (q := 10) (by decide)
-  apply (((a.add b).add c).add d).batches (w := 336897) <;> decide
+/-- Save 130 layers relative to the paired circuit and
+stay within its premium even at the smaller length. -/
+theorem faster_at_premium : BatchDesign 1000000000000 999928 37 7692215 := by
+  have a := Component.flexible (l := 5617) (a := 3571) (q := 17668575) (by decide) (by decide)
+  have c := Component.square (q := 2) (by decide)
+  have t := c.add c
+  apply (a.add (c.add (t.add t))).batches (w := 337054) <;> decide
 
-example : Direct 1000002999862 1000000000000 2999862 3000010692011 2999862 :=
+theorem short_clock : Direct 1000002999859 1000000000000 2999859 3000010692074 2999859 :=
+  .of_latin_batches faster_at_premium (by decide) (by decide)
+
+/-- At every premium in this interval, including the earlier
+paired price of 7,692,258, the optimal depth and spare count
+are each determined to one unit. -/
+theorem short_clock_minima {e : ℕ} (hl : 7692215 ≤ e) (hu : e ≤ 7692262) :
+    spare 1000000000000 e ∈ Set.Icc 2999858 2999859 ∧
+    depthAtPremium 1000000000000 e ∈ Set.Icc 2999858 2999859 ∧
+    wiresAtPremium 1000000000000 e ∈ Set.Icc 5999716 5999718 := by
+  apply near_minima (k := 1000000000000) (s := 2999858) (e := e)
+    (short_clock.mono le_rfl le_rfl (by omega) le_rfl)
+  intro n A T h
+  have p : PeakTest 1000000000000 7692262 144 147 156176 := by
+    constructor <;> simp only [slack, root] <;> decide
+  have hh := h.peak_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by omega)
+  rw [root] at hh
+  exact hh
+
+/-- Another layer fits within the paired circuit's total gate budget. -/
+theorem fastest_example : BatchDesign 1000000000000 999939 20 7692291 := by
+  have a := Component.flexible (l := 5388) (a := 4003) (q := 20668141) (by decide) (by decide)
+  have b := Component.one (x := 2) (y := 2) (by decide) (by decide)
+  apply ((a.add b).add Component.odd).batches (w := 336905) <;> decide
+
+example : Direct 1000002999858 1000000000000 2999858 3000010692149 2999858 :=
   .of_latin_batches fastest_example (by decide) (by decide)
 
 /-- The first admissible square and the two consecutive payloads
@@ -198,6 +231,99 @@ example : Direct 4295294980 4295098368 196612 12885995317 196612 := by
     show width 4295098368 = 65537 by decide +kernel] at h
   exact .of_tripartite h (by decide) (by decide)
 
+/-- The improved formula saves 372 gates at the first square,
+with the same length, controls and depth. -/
+example : BatchDesign 4294967296 65536 0 503222 := by
+  have h := (Balanced.at_floor (k := 4294967296) (ρ := 0)
+    (by decide +kernel) (by intro _; decide +kernel)).design
+  rwa [show Nat.sqrt 4294967296 = 65536 by decide +kernel,
+    show finePrice 4294967296 65536 0 = 503222 by decide +kernel] at h
+
+/-- Both ends of the first interval covered by the new uniform
+separation test at `3t` layers. -/
+example :
+    spare 347892350976 4524697 = 1769472 ∧
+    depthAtPremium 347892350976 4524697 = 1769472 ∧
+    wiresAtPremium 347892350976 4524697 = 3538944 := by
+  have h := fine_exact (k := 347892350976) (ρ := 1) (by decide +kernel)
+    (by decide +kernel) (by omega)
+  rwa [show Nat.sqrt 347892350976 = 589824 by decide +kernel,
+    show finePrice 347892350976 589824 1 = 4524697 by decide +kernel] at h
+
+example :
+    spare 347893530624 4525995 = 1769472 ∧
+    depthAtPremium 347893530624 4525995 = 1769472 ∧
+    wiresAtPremium 347893530624 4525995 = 3538944 := by
+  have h := fine_exact (k := 347893530624) (ρ := 1) (by decide +kernel)
+    (by decide +kernel) (by omega)
+  rwa [show Nat.sqrt 347893530624 = 589824 by decide +kernel,
+    show finePrice 347893530624 589824 1 = 4525995 by decide +kernel] at h
+
+/-- The generic formula and the hand-sized panel both certify
+the same resource minima at their respective premiums. -/
+example :
+    spare 1000000000000 7674756 = 2999989 ∧
+    depthAtPremium 1000000000000 7674756 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674756 = 5999978 := by
+  have h := Balanced.at_floor (k := 1000000000000) (ρ := 12) (by rw [root]; decide) (by omega)
+  have he := fine_exact_at h (by rw [root]; decide)
+    (FineWindow.step_test h.room (by unfold FineWindow.loss peakDemand; rw [root]; decide +kernel))
+  rwa [root, show finePrice 1000000000000 1000000 12 = 7674756 by decide +kernel] at he
+
+/-- Dropping nine batches per side costs no extra layers. -/
+example :
+    spare 1000000000000 7674728 = 2999989 ∧
+    depthAtPremium 1000000000000 7674728 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674728 = 5999978 := by
+  have he : reducedPrice 1000000000000 12 = 7674728 := by
+    unfold reducedPrice
+    rw [root]
+    decide +kernel
+  have h := reduced_exact_at (k := 1000000000000) (ρ := 12) (by decide) (by rw [root]; decide)
+    (by rw [he]; unfold peakDemand; rw [root]; decide +kernel)
+  rwa [he, root] at h
+
+/-- A deadline beyond the old range. -/
+example : Direct 1000002999832 1000000000000 2999832 3000010694523 2999832 := by
+  have h := Direct.reduced (k := 1000000000000) (ρ := 169) (A := 2999832)
+    (n := 1000002999832) (by decide) (by rw [root]; decide) (by rw [root]) (by decide)
+  rw [root, show reducedPrice 1000000000000 169 = 7694691 by
+    unfold reducedPrice; rw [root]; decide +kernel] at h
+  exact h
+
+/-- At a saving of one million layers the change of board
+lowers the uniform gate budget by 763,507. -/
+example :
+    let k := 10 ^ 24
+    reducedPrice k 1000000 + 763507 = finePrice k 1000000000000 1000000 ∧
+    reducedPrice k 1000000 ≤ freeExcess k (3 * k.sqrt + 1 - 1000000) + 578261 := by
+  intro k
+  have hr : k.sqrt = 1000000000000 := Nat.sqrt_eq 1000000000000
+  have h := (freeExcess_reduced (k := k) (ρ := 1000000) (by decide) (by rw [hr]; decide)).gap
+  have hp : (reducedSpan 1000000000000 1000000).sqrt.sqrt.sqrt = 159 := by decide +kernel
+  simp only [hr, hp, add_assoc] at h
+  simp only [hr]
+  refine ⟨?_, h⟩
+  simp only [reducedPrice, hr]
+  unfold k
+  decide +kernel
+
+example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
+    finePrice k k.sqrt 0 ≤ freeExcess k (3 * k.sqrt + 1) + 20 * k.sqrt.sqrt.sqrt.sqrt + 77 :=
+  tight_fine hk hq
+
+example {k ρ : ℕ} (hp : 0 < ρ) (hk : 65536 * (ρ + 1) ≤ k.sqrt) :
+    finePrice k k.sqrt ρ ≤ freeExcess k (3 * k.sqrt + 1 - ρ) +
+      20 * (span k.sqrt ρ).sqrt.sqrt.sqrt + 2 * ρ + 77 :=
+  (freeExcess_fine (Balanced.at_floor hk (by omega))).gap
+
+example {k ρ n A : ℕ} (hp : 0 < ρ) (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt)
+    (hr : 49 * (ρ + 2) ^ 3 ≤ k.sqrt) (hn : k + (3 * k.sqrt + 1 - ρ) ≤ n) (ha : n - k ≤ A) :
+    let s := 3 * k.sqrt + 1 - ρ
+    deadlineGates n k A s < deadlineGates n k A (s - 1) := by
+  have h := deadlineGates_fine_step ht hr (by omega) hn ha
+  exact h.1.trans_lt h.2
+
 /-- The uniform result applies from the stated eighth power. -/
 example {k : ℕ} (h : 60 ^ 8 ≤ k) :
     spare k (tight k) = 3 * k.sqrt + 1 ∧
@@ -218,7 +344,7 @@ example :
     (Eventually.of_forall fun k => ⟨le_rfl, by omega, le_rfl⟩)
 
 example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
-    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 235 :=
+    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 145 :=
   (freeExcess_window hk).gap hq
 
 /-- At the first clock, even the least price over unrestricted
@@ -242,9 +368,9 @@ example :
 
 /-- Every saving from zero to the indicated scale has
 a strictly higher optimal price for the next layer. -/
-example {k m : ℕ} (h : 60 ^ 8 * (m + 2) ^ 6 ≤ k) :
+example {k m : ℕ} (h : 56 ^ 8 * (m + 2) ^ 6 ≤ k) :
     freeExcess k (3 * k.sqrt - m) < freeExcess k (3 * k.sqrt - (m + 1)) := by
-  have hk : 60 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt := Nat.le_sqrt'.mpr (by
+  have hk : 56 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt := Nat.le_sqrt'.mpr (by
     rw [mul_pow, ← pow_mul, ← pow_mul]
     exact h)
   exact (freeExcess_step hk).1.trans_lt (freeExcess_step hk).2
@@ -269,6 +395,32 @@ example :
   rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
   exact (mul_le_mul_of_nonneg_right Real.nat_sqrt_le_real_sqrt (Real.sqrt_nonneg _)).trans_eq
     (Real.mul_self_sqrt (by positivity))
+
+/-- No change of register length, circuit or schedule can improve
+any weighted sum of these budgets at the compact price. -/
+example (u v z : ℕ) :
+    resourceAtPremium 1000000000000 7669175 (fun b a t => u * b + v * a + z * t) =
+      (u + v + z) * 3000001 := by
+  apply (ResourceCost.weighted u v z).exact_of_match trillion
+  intro n A T h
+  obtain ⟨ht, ha, hn⟩ := compact_limits h
+  omega
+
+/-- Budgeting an extra `2 k^(3/8)` buys a common saving of
+`(6/7 + o(1)) k^(1/4)` in the three resources. -/
+example :
+    Tendsto (fun k : ℕ => (3 * √(k : ℝ) -
+      resourceAtPremium k (powerBudget (3 / 8) 2 k) (fun b a t => max t (max a b))) /
+      (k : ℝ) ^ (1 / 4 : ℝ)) atTop (nhds (6 / 7)) := by
+  convert simultaneous_power (α := 3 / 8) (c := 2) (by norm_num) (by norm_num)
+    (by norm_num) using 1 <;> norm_num
+
+/-- A non-power-law surplus in the same range gives the
+corresponding inverse law for the extra wires. -/
+example {e : ℕ → ℕ} (h : IntermediateBudget e) :
+    Tendsto (fun k : ℕ => (6 * √(k : ℝ) - wiresAtPremium k (e k)) /
+      (correction k (e k) ^ 2 / √(k : ℝ))) atTop (nhds (3 / 7)) :=
+  wiresAtPremium_inverse h
 
 /-- Even unlimited resources do not give a constant next term. -/
 example (x : ℝ) : ¬ Tendsto (scaled premium) atTop (nhds x) :=

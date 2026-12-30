@@ -23,7 +23,7 @@ namespace Symp.Checks.TripartiteLatin
 
 /-- Integer interval at cap `3t-m`. -/
 structure FastWindow (k m e : ℕ) : Prop where
-  lower : 23 * k.sqrt + (fastDemand k m - 1).sqrt + 1 ≤ 3 * e + 320 + 38 * m
+  lower : 23 * k.sqrt + (fastDemand k m - 1).sqrt + 1 ≤ 3 * e + 58 + 10 * m
   upper : e ≤ batchPrice k k.sqrt (m + 1)
 
 namespace FastWindow
@@ -63,7 +63,7 @@ include h
 /-- The price of the explicit circuit is at most this many gates
 above the optimum, even against relaxed competitors at the cap. -/
 theorem gap :
-    batchPrice k k.sqrt (m + 1) ≤ e + 15 * m + 24 * (fastDemand k m).sqrt.sqrt + 237 := by
+    batchPrice k k.sqrt (m + 1) ≤ e + 5 * m + 24 * (fastDemand k m).sqrt.sqrt + 150 := by
   have hx : (fastDemand k m).sqrt ≤ (fastDemand k m - 1).sqrt + 1 := by
     have hh : fastDemand k m - 1 < ((fastDemand k m - 1).sqrt + 1) ^ 2 :=
       Nat.lt_succ_sqrt' _
@@ -77,9 +77,9 @@ theorem gap :
 
 theorem error :
     |correction k e - √(fastDemand k m : ℝ) / 3| ≤
-      24 * √√(fastDemand k m : ℝ) + 13 * (m : ℝ) + 131 := by
+      24 * √√(fastDemand k m : ℝ) + 4 * (m : ℝ) + 131 := by
   let r := (fastDemand k m - 1).sqrt + 1
-  have ht : 23 * (k.sqrt : ℝ) + r ≤ 3 * (e : ℝ) + 320 + 38 * m :=
+  have ht : 23 * (k.sqrt : ℝ) + r ≤ 3 * (e : ℝ) + 58 + 10 * m :=
     by exact_mod_cast h.lower
   have hl : fastDemand k m ≤ r ^ 2 := by
     have : fastDemand k m - 1 < r ^ 2 := Nat.lt_succ_sqrt' _
