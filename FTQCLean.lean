@@ -1106,6 +1106,7 @@ import FTQCLean.FT.FowlerCircuit.ResetThreshold
 import FTQCLean.FT.FowlerCircuit.SmallBlossom
 import FTQCLean.FT.FowlerCircuit.SmallOperatingPoints
 import FTQCLean.FT.FowlerCircuit.SmallThreshold
+import FTQCLean.FT.FowlerCircuit.CostedBlossom
 import FTQCLean.FT.FowlerCircuit.SubdivisionSize
 import FTQCLean.FT.FowlerCircuit.UnitPassage
 import FTQCLean.FT.FowlerCircuit.UnitScaling
