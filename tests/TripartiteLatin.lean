@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.Faster
 import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
@@ -129,6 +130,17 @@ example : Direct 1000002999989 1000000000000 2999989 3000010674640 2999989 :=
 
 example : Direct 1000003008988 1000000000000 3008988 3000010683639 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
+
+/-- The same deadline forces the premium to within 342 gates
+of the batched example, even with arbitrary length. -/
+theorem same_time_lower {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (hu : min T (min A (n - 1000000000000)) ≤ 2999989) :
+    n + 2000000000000 + 7674309 ≤ G := by
+  have hh := h.faster_lower (m := 11) (by rw [root]; decide) (by rw [root]; exact hu)
+  rw [show (fastDemand 1000000000000 11 - 1).sqrt = 23664 by decide +kernel, root] at hh
+  by_contra! hn
+  have hx : G + 1 ≤ n + 2000000000000 + 7674309 := hn
+  linarith only [hh, hx]
 
 /-- Save 135 checks, staying within the earlier premium. -/
 theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by

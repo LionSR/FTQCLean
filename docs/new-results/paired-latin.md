@@ -580,6 +580,32 @@ with width $B$ and payload $K=B^2+k+2\rho-b^2-4\rho b$.
 These satisfy $Q(K,B)\le6B$ and $7F(K,B)=V$. This explains
 why the balanced price applies even at the end of the interval.
 
+## Price of a shorter deadline
+
+Let $m\ge0$, $t=\lfloor\sqrt k\rfloor$ and $s=3t-m$. Write
+
+$$D=63(k-t^2)+(98+42m)t.$$
+
+For $t\ge65536(m+2)$, capping **any one** of spare sites,
+control count or depth at $s$ forces
+
+$$23t+\lceil\sqrt D\rceil\le3e+320+38m.$$
+
+The proof bounds the excess mass away from the busiest site by
+$1.1$ times the slack whenever the clock could be competitive.
+The errors in the incidence and moment counts then grow at most
+linearly with $m+1$. Taking $\rho=m+1$ in the construction above
+meets **all three** caps with
+
+$$3e\le23t+\lfloor\sqrt D\rfloor+5m+72\lfloor\sqrt[4]D\rfloor+392.$$
+
+Consequently the batched price exceeds the minimum premium by at
+most $15m+24\lfloor\sqrt[4]D\rfloor+237$ gates. This applies both
+with unrestricted physical length and at fixed length $n\ge k+s$
+with at least $n-k$ controls and deadline $s$. For the second
+trillion-qubit example $m=11$, so the lower bound of 7,674,309
+puts the explicit premium within 342 gates of the optimum.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -640,6 +666,12 @@ why the balanced price applies even at the end of the interval.
   and [oscillation](../../FTQCLean/FT/Readout/TripartiteLatin/Oscillation.lean)
   give `Window.gap`, `PauliReadout.freeExcess_no_limit`,
   `freeExcess_oscillation` and `deadlineGates_oscillation`.
+
+* [Faster converse](../../FTQCLean/Stabilizer/FourthRoot/Faster.lean),
+  [price interval](../../FTQCLean/Stabilizer/TripartiteLatin/FastWindow.lean)
+  and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)
+  give `PauliReadout.Relaxed.faster_lower`, `Direct.faster`,
+  `freeExcess_faster` and `deadlineGates_faster`.
 
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give

@@ -979,6 +979,7 @@ import FTQCLean.FT.Readout.TripartiteLatin.Panels
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
 import FTQCLean.FT.Readout.TripartiteLatin.Saving
+import FTQCLean.FT.Readout.TripartiteLatin.Faster
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
@@ -2399,6 +2400,8 @@ import FTQCLean.Stabilizer.FourthRoot.Census
 import FTQCLean.Stabilizer.FourthRoot.Concentration
 import FTQCLean.Stabilizer.FourthRoot.Profile
 import FTQCLean.Stabilizer.FourthRoot.Cap
+import FTQCLean.Stabilizer.FourthRoot.Shortfall
+import FTQCLean.Stabilizer.FourthRoot.Faster
 import FTQCLean.Stabilizer.FourthRoot.Lower
 import FTQCLean.Stabilizer.FourthRoot.Rates
 import FTQCLean.Stabilizer.TripartiteLatin.Layout
@@ -2435,6 +2438,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.Uniform
 import FTQCLean.Stabilizer.TripartiteLatin.Budget
 import FTQCLean.Stabilizer.TripartiteLatin.Rebase
 import FTQCLean.Stabilizer.TripartiteLatin.Saving
+import FTQCLean.Stabilizer.TripartiteLatin.FastWindow
 import FTQCLean.Stabilizer.TripartiteLatin.Rates
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Window
