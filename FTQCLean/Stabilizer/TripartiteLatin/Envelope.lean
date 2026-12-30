@@ -31,17 +31,18 @@ theorem unbounded : Tendsto logical atTop atTop := by
   have := Nat.le_self_pow (by decide : 2 ≠ 0) v
   omega
 
+theorem width_le {v : ℕ} (hv : 1 ≤ v) : width v ≤ (logical v).sqrt + 1 := by
+  have hl : width v - 1 ≤ (logical v).sqrt := Nat.le_sqrt.mpr (by
+    have he := Nat.sub_add_cancel (show 1 ≤ width v by unfold width; omega)
+    have hu : 2 * (42 * v ^ 2 + 6 * v) ≤ width v := by unfold width; omega
+    nlinarith only [logical_eq v, hu, he, congrArg (· ^ 2) he, Nat.zero_le (width v - 1)])
+  omega
+
 /-- Even before taking limits, the certified work price
 is within 176 gates of the optimum at every such payload. -/
 theorem gap {v : ℕ} (hv : 1 ≤ v) :
     cost v ≤ StabCode.Work.premium (logical v) + 176 := by
-  have hk := logical_eq v
-  have hb : width v ≤ (logical v).sqrt + 1 := by
-    have hl : width v - 1 ≤ (logical v).sqrt := Nat.le_sqrt.mpr (by
-      have he := Nat.sub_add_cancel (show 1 ≤ width v by unfold width; omega)
-      have hu : 2 * (42 * v ^ 2 + 6 * v) ≤ width v := by unfold width; omega
-      nlinarith only [hk, hu, he, congrArg (· ^ 2) he, Nat.zero_le (width v - 1)])
-    omega
+  have hb := width_le hv
   have ht : 126 * v ^ 2 + 12 * v ≤ (logical v).sqrt + 1 := hb
   have hp : 42 * v + 1 ≤ (14 * (logical v).sqrt - 1).sqrt :=
     Nat.le_sqrt.mpr (Nat.le_sub_of_add_le (by nlinarith only [hv, ht]))

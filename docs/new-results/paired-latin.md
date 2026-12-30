@@ -14,9 +14,9 @@ for this model are new in this library.
 $$\boxed{\displaystyle e(k)=\frac{23}{3}\sqrt k+\Theta(k^{1/4}).}$$
 
 The second term is positive for all sufficiently large payloads.
-It remains of fourth-root order when a deadline allows the paired
-clock below, both when optimizing over all lengths and at
-prescribed lengths with the stated space and control budgets.
+One direct circuit uses at most $3\lfloor\sqrt k\rfloor+1$ spare sites,
+controls and layers simultaneously. Allowing another three of each
+improves the worst-case gate bound.
 
 The best universal lower coefficient of the second term is exact.
 
@@ -24,15 +24,51 @@ $$\boxed{\displaystyle \liminf_{k\to\infty}
 \frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}=\frac{\sqrt{14}}3.}$$
 
 An explicit family is within 176 gates of the optimum for every member.
-The limit inferior does not determine the limit superior.
+The upper bound on the other end of the range is
 
-The leading coefficient closes the interval $[7.5,8]$ left by the second moment
-and the trimmed Latin square. A single construction also achieves
-$3\sqrt k+O(k^{1/4})$ spare sites and $3\sqrt k+O(1)$ layers.
-The leading saving relative to the trimmed square is $1/24$ of the
-premium. The terms $n+2k$ are unchanged.
+$$\limsup_{k\to\infty}
+\frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}
+\le \frac{29\sqrt6}{18}\simeq 3.946.$$
 
-## Finite budgets
+**Both results hold with fixed resources.** Replace $e(k)$ by the
+minimum excess for a given $n$, control budget $A$ and deadline $T$
+as long as $n-k,T\ge 3\lfloor\sqrt k\rfloor+4$ and $A\ge n-k$.
+They also hold with just the deadline and free choice of length
+and controls. The exact limit superior is open.
+
+The leading coefficient closes the interval $[7.5,8]$ left by the second
+moment and the trimmed Latin square. The leading saving relative to
+the trimmed square is $1/24$ of the premium. The terms $n+2k$ are
+unchanged.
+
+## Simultaneous budgets for large payloads
+
+Let $t=\lfloor\sqrt k\rfloor$, $u=\lfloor\sqrt t\rfloor$ and
+$p=\lfloor\sqrt u\rfloor$. For **every $k\ge2^{32}$**, take the same
+budget $s$ for spare sites, controls and layers. The last column
+bounds the limit superior for the resulting premium.
+
+| $s$ | Upper bound on three times the premium | Fourth-root coefficient |
+| ---: | ---: | ---: |
+| $3t+1$ | $23t+14u+72p+387$ | $37\sqrt{30}/45$ |
+| $3t+4$ | $23t+12u+72p+494$ | $29\sqrt6/18$ |
+
+Each row gives a direct readout with length $k+s$ and at most
+$2s$ total wires above the payload. The ceiling on the premium
+also works at larger lengths with one control per spare site.
+For the second row the real-valued upper bound on the premium is
+
+$$\frac{23}3\sqrt{k}+\frac{29\sqrt6}{18}k^{1/4}
+       +24k^{1/8}+166.$$
+
+For example, at 4,295,098,368 logical qubits, one below the next
+square, using the precise formulas below gives 196,609 layers
+and 12,885,995,820 gates. Three more of each resource save 503
+gates. The earlier paired construction below has a fourth-root
+coefficient $9\sqrt{13}\simeq32.45$ in its uniform premium bound
+and requires a fourth-root allowance in the spare-site budget.
+
+## Finite budgets including small payloads
 
 Set $t=\lfloor\sqrt k\rfloor$, $s=\lfloor\sqrt{13t}\rfloor$,
 $v=\lfloor\sqrt{2s}\rfloor$. For every $k$ put
@@ -358,6 +394,52 @@ Two small integer constructions make the design flexible.
   then finish exactly with increments $5,17,26$. The number of
   centers needed is at most $3\sqrt d+6\sqrt{2\sqrt d}+59$.
 
+## Choosing the panel for any large payload
+
+For the first resource budget take $b=t$. For the second take
+$b=t+1$ when $3k>3t^2+4t$, and $b=t$ otherwise. Write
+
+$$Q=3k+4b-3b^2,\qquad F=3Q-4b,\qquad
+  y=\lfloor\sqrt{Q/3}\rfloor.$$
+
+The following bounds include the dependence on the position
+between successive squares. Put
+
+$$
+U=\begin{cases}
+\lfloor\sqrt{7F}\rfloor & Q\le 6b,\\
+8y-\lfloor 2b/y\rfloor & Q>6b.
+\end{cases}
+$$
+
+A sufficient gate premium at width $b$ is
+
+$$\left\lfloor\frac{23b+U}{3}\right\rfloor+
+     24\left\lfloor\sqrt{\lfloor\sqrt b\rfloor}\right\rfloor+129.$$
+
+To see where the two cases come from, choose the even size
+$x=2l$ of each of the first two classes. Round the smaller of
+$y$ and $\lfloor\sqrt{F/7}\rfloor$ down by six to eleven to
+make $w=(b+x)/3$ integral. Divide $k+2w-b^2-54$ by $2x$
+to get $z$ pairs of centers for the internal triangles.
+This leaves
+
+$$54\le g=k+2w-b^2-2xz\le 2x+53.$$
+
+Choose the number $c$ of extra center pairs as large as possible
+while keeping $d=w-x(l-z+2c+1)\ge515$. Each such pair absorbs
+$2x$ positions, so $d\le2x+514$. The exact identity
+
+$$3x^2+12x(z+c)+6d+9g=F+2x$$
+
+bounds the contribution $5x+6(z+c)$ in three times the premium
+by $U+109$. The first case keeps the proportions near $3:3:2$.
+In the second case more centers are needed to serve the internal
+triangles. The remaining edges and payload fit using at most
+$24\lfloor\sqrt{\lfloor\sqrt b\rfloor}\rfloor+94$ additional
+centers. These are among the existing checks, so the clock
+still needs only $3b+1$ layers.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -392,6 +474,16 @@ Two small integer constructions make the design flexible.
   give `Component.bulk`, `Component.correct` and `Increment.cover`.
 * [Tripartite clock](../../FTQCLean/FT/Readout/TripartiteLatin/Certificate.lean)
   proves `PauliReadout.Paced.of_tripartite` and `Direct.of_tripartite`.
+* [Uniform design](../../FTQCLean/Stabilizer/TripartiteLatin/Uniform.lean),
+  [integer budgets](../../FTQCLean/Stabilizer/TripartiteLatin/Budget.lean)
+  and [rates](../../FTQCLean/Stabilizer/TripartiteLatin/Rates.lean)
+  give `Range.design`, `Design.tight`, `Design.economy`,
+  `StabCode.Work.premium_shared` and `premium_fourth_limsup`.
+* [Circuit budgets](../../FTQCLean/FT/Readout/TripartiteLatin/Budget.lean)
+  and [limits](../../FTQCLean/FT/Readout/TripartiteLatin/Limits.lean)
+  give `PauliReadout.simultaneous`, `deadlineGates_tight`,
+  `freeExcess_envelope` and `deadlineGates_envelope`.
+
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
   `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,

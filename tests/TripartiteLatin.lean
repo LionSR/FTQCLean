@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
 import FTQCLean.FT.Readout.FourthRoot
@@ -110,5 +111,48 @@ theorem faster : Design 1000000000000 999955 7692055 := by
 
 example : Direct 1000002999866 1000000000000 2999866 3000010691921 2999866 :=
   .of_tripartite faster (by decide) (by decide)
+
+/-- The first admissible square and the two consecutive payloads
+on opposite sides of the rounding threshold. -/
+example : Design 4294967296 65536 503594 := by
+  have h := Design.tight (k := 4294967296) (by decide +kernel)
+  rwa [show tight 4294967296 = 503594 by decide +kernel,
+    show Nat.sqrt 4294967296 = 65536 by decide +kernel] at h
+
+example : Design 4295054677 65536 503966 := by
+  have h := Design.economy (k := 4295054677) (by decide +kernel)
+  rwa [show economy 4295054677 = 503966 by decide +kernel,
+    show width 4295054677 = 65536 by decide +kernel] at h
+
+example : Design 4295054678 65537 503282 := by
+  have h := Design.economy (k := 4295054678) (by decide +kernel)
+  rwa [show economy 4295054678 = 503282 by decide +kernel,
+    show width 4295054678 = 65537 by decide +kernel] at h
+
+/-- Last payload before the next square. Both designs use
+one control per spare site. -/
+example : Direct 4295294977 4295098368 196609 12885995820 196609 := by
+  have h := Design.tight (k := 4295098368) (by decide +kernel)
+  rw [show tight 4295098368 = 504107 by decide +kernel,
+    show Nat.sqrt 4295098368 = 65536 by decide +kernel] at h
+  exact .of_tripartite h (by decide) (by decide)
+
+example : Direct 4295294980 4295098368 196612 12885995317 196612 := by
+  have h := Design.economy (k := 4295098368) (by decide +kernel)
+  rw [show economy 4295098368 = 503601 by decide +kernel,
+    show width 4295098368 = 65537 by decide +kernel] at h
+  exact .of_tripartite h (by decide) (by decide)
+
+open Filter Real
+
+/-- The optimal lower coefficient persists with fixed
+length and all three resource budgets imposed. -/
+example :
+    let s := fun k : ℕ => 3 * k.sqrt + 4
+    let f := fun k => deadlineGates (k + s k) k (s k) (s k) - (k + s k + 2 * k)
+    liminf (scaled f) atTop = √14 / 3 ∧ limsup (scaled f) atTop ≤ 29 * √6 / 18 := by
+  intro s
+  exact deadlineGates_envelope (n := fun k => k + s k) (A := s) (T := s)
+    (Eventually.of_forall fun k => ⟨le_rfl, by omega, le_rfl⟩)
 
 end TripartiteLatinTests
