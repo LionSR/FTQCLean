@@ -63,7 +63,7 @@ theorem decodeUFC_cost_le (L : ℕ) (erased : Edge L → Bool) (σ : Site L → 
       30 * (L * L) * (Nat.log 2 (3 * (L * L)) + 1) + 306 * (L * L) + 2 := by
   have h := (UnionFind.decodeUFC_spec (toricEnds (L := L)) (fun _ => False)
     (nodup_siteList L) mem_siteList (nodup_edgeList L) mem_edgeList erased σ).1
-  rw [card_site, card_edge] at h
+  rw [card_site_eq, card_edge_eq] at h
   have h3 : L * L + 2 * (L * L) = 3 * (L * L) := by ring
   rw [h3] at h
   have h1 : 10 * (3 * (L * L)) * (Nat.log 2 (3 * (L * L)) + 1) =
@@ -78,7 +78,7 @@ theorem decodeUFXC_cost_le (L : ℕ) (erased : Edge L → Bool) (σ : Site L →
       30 * (L * L) * (Nat.log 2 (3 * (L * L)) + 1) + 306 * (L * L) + 2 := by
   have h := (UnionFind.decodeUFC_spec (plaquetteEnds (L := L)) (fun _ => False)
     (nodup_siteList L) mem_siteList (nodup_edgeList L) mem_edgeList erased σ).1
-  rw [card_site, card_edge] at h
+  rw [card_site_eq, card_edge_eq] at h
   have h3 : L * L + 2 * (L * L) = 3 * (L * L) := by ring
   rw [h3] at h
   have h1 : 10 * (3 * (L * L)) * (Nat.log 2 (3 * (L * L)) + 1) =

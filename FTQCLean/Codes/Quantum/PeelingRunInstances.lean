@@ -96,10 +96,10 @@ def decodeErasurePauliLinearC (L : ℕ) (erased : Edge L → Bool)
   let cz ← decodeErasureLinearC L erased σ.2
   pure (cx, cz)
 
-theorem card_site (L : ℕ) : Fintype.card (Site L) = L * L := by
+theorem card_site_eq (L : ℕ) : Fintype.card (Site L) = L * L := by
   simp [Site]
 
-theorem card_edge (L : ℕ) : Fintype.card (Edge L) = 2 * (L * L) := by
+theorem card_edge_eq (L : ℕ) : Fintype.card (Edge L) = 2 * (L * L) := by
   simp [Edge, Site]; ring
 
 /-- Exact linear-time complexity bound `≤ 46 L²` for `Toric.decodeErasureLinearC`. -/
@@ -107,7 +107,7 @@ theorem decodeErasureLinearC_cost_le (L : ℕ) (erased : Edge L → Bool) (σ : 
     (decodeErasureLinearC L erased σ).cost ≤ 46 * (L * L) := by
   have h := (Peeling.decodeLinearC_spec (toricEnds (L := L)) (fun _ => False)
     (nodup_siteList L) mem_siteList (nodup_edgeList L) mem_edgeList erased σ).2.2.2.1
-  rw [card_site, card_edge] at h
+  rw [card_site_eq, card_edge_eq] at h
   change (Peeling.decodeLinearC (toricEnds (L := L)) (fun _ => False) (siteList L) (edgeList L)
     erased σ).cost ≤ _
   omega
@@ -117,7 +117,7 @@ theorem decodeErasureXLinearC_cost_le (L : ℕ) (erased : Edge L → Bool) (σ :
     (decodeErasureXLinearC L erased σ).cost ≤ 46 * (L * L) := by
   have h := (Peeling.decodeLinearC_spec (plaquetteEnds (L := L)) (fun _ => False)
     (nodup_siteList L) mem_siteList (nodup_edgeList L) mem_edgeList erased σ).2.2.2.1
-  rw [card_site, card_edge] at h
+  rw [card_site_eq, card_edge_eq] at h
   change (Peeling.decodeLinearC (plaquetteEnds (L := L)) (fun _ => False) (siteList L) (edgeList L)
     erased σ).cost ≤ _
   omega
