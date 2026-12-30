@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.CornerParity.Peak
+import FTQCLean.Stabilizer.CornerParity.Pairs
 import FTQCLean.Stabilizer.CornerParity.StarRank
 import FTQCLean.Stabilizer.PayloadPremium
 
@@ -31,12 +31,9 @@ structure CoreProfile (k e r q L B z : ℕ) : Prop extends CornerProfile k e q L
   space : 2 * r + q + 2 * (L + B) ≤ 2 * (e + 3)
   balance : 6 * r + 4 * q + 5 * L + 2 * B + z ≤ 6 * (e + 3)
 
-/-- The load and narrow class are lower bounds for a particular
-site of the original generator list. The off-site excess is
-charged in full, even on rows invisible after projection.
-The visible dimension is retained so the action of the
-remaining rows can be used to bound the peak. -/
-theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+/-- Keep the two-site count on the projected rows as well as
+the profile with the full off-peak charge. -/
+theorem core_peak_pairs {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
     (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
     (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
     (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
@@ -47,7 +44,8 @@ theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin 
       q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank ∧
       q + 2 * #(light g 2) ≤ S.rank + #(occupied g) ∧
       q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
-        comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j))) := by
+        comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j))) ∧
+      ∃ B X, PairProfile k e q L B z X := by
   intro g
   have hr := S.rank_add_numLogical
   rw [Fintype.card_fin] at hr
@@ -91,10 +89,12 @@ theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin 
   have hpay : 3 * q + 2 * (∑ i, excess a i) ≤ 2 * e := by omega
   have htri : k ≤ #(triangles a U) + e := by omega
   have hpar : 10 * q + 5 * excess a p + 2 * B + narrow a p ≤ 6 * e + 3 := by omega
-  have ha' : CornerProfile k e q (siteLoad a p) B (narrow a p) := by
-    apply CornerProfile.of_peak hu ha p (fun i => hp i (mem_univ _)) htri hpay hpar
+  have hg' : 9 * Fintype.card (Fin n) + 6 * (∑ i, excess a i) ≤
+      9 * #(triangles a U) + 3 * #(light a 1) + 6 * #(light a 2) + 15 * e := by
     rw [Fintype.card_fin]
     omega
+  have ha' := CornerProfile.of_peak hu ha p (fun i => hp i (mem_univ _)) htri hpay hpar hg'
+  have hpair := PairProfile.of_peak hu ha (fun i => hp i (mem_univ _)) htri hg' ha'
   let C := ∑ i ∈ univ.erase p, excess g i
   have hc : excess g p + C = ∑ i, excess g i := add_sum_erase _ _ (mem_univ _)
   have hbc : B ≤ C := hsum _
@@ -107,7 +107,7 @@ theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin 
     · gcongr
     gcongr
   refine ⟨p, q, siteLoad a p, narrow a p, ⟨hd', ?_, ?_, ?_⟩,
-    siteLoad_rows g u p, narrow_rows g u p, ?_, ?_, ?_⟩
+    siteLoad_rows g u p, narrow_rows g u p, ?_, ?_, ?_, B, hpair⟩
   · omega
   · omega
   · omega
@@ -115,6 +115,26 @@ theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin 
   · omega
   rw [hdim, hm.hat_eq, Submodule.map_span, ← Set.range_comp]
   rfl
+
+/-- The load and narrow class are lower bounds for a particular
+site of the original generator list. The off-site excess is
+charged in full, even on rows invisible after projection.
+The visible dimension is retained so the action of the
+remaining rows can be used to bound the peak. -/
+theorem core_peak_visible {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+    (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
+    (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
+    (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
+    let g := fun j => (M j).toSymp
+    ∃ (p : Fin n) (q L z : ℕ),
+      CoreProfile k e (n - k - #(singles M)) q L (∑ i ∈ univ.erase p, excess g i) z ∧
+      L ≤ siteLoad g p ∧ z ≤ narrow g p ∧
+      q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank ∧
+      q + 2 * #(light g 2) ≤ S.rank + #(occupied g) ∧
+      q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
+        comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j))) := by
+  obtain ⟨p, q, L, z, h, hl, hz, hs, ho, hv, _⟩ := core_peak_pairs hm hd hk hg hf hn
+  exact ⟨p, q, L, z, h, hl, hz, hs, ho, hv⟩
 
 /-- The load and narrow class are lower bounds for a particular
 site of the original generator list. The off-site excess is

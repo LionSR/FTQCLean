@@ -96,18 +96,18 @@ private theorem local_moment [DecidableEq κ] (hu : Clean g U) (i : ι) :
   have ht : 3 * #(supply g U i) ≤ (excess g i + 3) ^ 2 := by omega
   linarith
 
-/-- The same second-moment charge off one specified site. This
-allows that site to be priced by a sharper geometric argument. -/
-theorem off_moment [DecidableEq κ] (hu : Clean g U) (p : ι) :
+/-- The same second-moment charge on a chosen set. Other sites
+can be priced together by a geometric argument. -/
+theorem moment_on [DecidableEq κ] (hu : Clean g U) (D : Finset ι) :
     9 * #(triangles g U) + 3 * #(light g 1) + 6 * #(light g 2) +
-        3 * (∑ i ∈ univ.erase p, #(supply g U i)) ≤
-      (∑ i ∈ univ.erase p, excess g i ^ 2) + 6 * (∑ i ∈ univ.erase p, excess g i) +
+        3 * (∑ i ∈ D, #(supply g U i)) ≤
+      (∑ i ∈ D, excess g i ^ 2) + 6 * (∑ i ∈ D, excess g i) +
         9 * Fintype.card ι := by
   have h (i) :
       (if i ∈ triangles g U then 9 else 0) + (if siteLoad g i ≤ 1 then 3 else 0) +
-        (if siteLoad g i ≤ 2 then 6 else 0) + 3 * (if i ≠ p then #(supply g U i) else 0) ≤
-        (if i ≠ p then excess g i ^ 2 else 0) + 6 * (if i ≠ p then excess g i else 0) + 9 := by
-    by_cases he : i ≠ p
+        (if siteLoad g i ≤ 2 then 6 else 0) + 3 * (if i ∈ D then #(supply g U i) else 0) ≤
+        (if i ∈ D then excess g i ^ 2 else 0) + 6 * (if i ∈ D then excess g i else 0) + 9 := by
+    by_cases he : i ∈ D
     · simpa only [ite_eq_left he] using local_moment hu i
     simp only [ite_eq_right he]
     by_cases ht : i ∈ triangles g U
@@ -117,9 +117,18 @@ theorem off_moment [DecidableEq κ] (hu : Clean g U) (p : ι) :
     split_ifs <;> omega
   have hh := sum_le_sum (s := univ) fun i _ => h i
   simp only [sum_add_distrib, ← mul_sum, ← sum_filter, filter_mem_eq_inter, univ_inter,
-    sum_const, card_univ, smul_eq_mul, filter_ne'] at hh
+    sum_const, card_univ, smul_eq_mul] at hh
   unfold light
   omega
+
+/-- The same second-moment charge off one specified site. This
+allows that site to be priced by a sharper geometric argument. -/
+theorem off_moment [DecidableEq κ] (hu : Clean g U) (p : ι) :
+    9 * #(triangles g U) + 3 * #(light g 1) + 6 * #(light g 2) +
+        3 * (∑ i ∈ univ.erase p, #(supply g U i)) ≤
+      (∑ i ∈ univ.erase p, excess g i ^ 2) + 6 * (∑ i ∈ univ.erase p, excess g i) +
+        9 * Fintype.card ι :=
+  moment_on hu (univ.erase p)
 
 /-- **Moment charge.** One and two interactions are distinguished
 even when the corresponding labels are not separated. -/

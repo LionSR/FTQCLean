@@ -92,8 +92,8 @@ def triangles (g : κ → Symp ι F2) (U : Finset ι) : Finset ι :=
 /-- **Charging triangle labels.** Commutation supplies a witness
 away from each triangle. Distinctness prevents double charging.
 An exceptional site is allowed to supply all its corners. -/
-theorem charge (hu : Clean g U) (ho : ∀ j k, form (g j) (g k) = 0) :
-    3 * #(triangles g U) ≤ ∑ i, #(supply g U i) := by
+theorem charge_union (hu : Clean g U) (ho : ∀ j k, form (g j) (g k) = 0) :
+    3 * #(triangles g U) ≤ #(univ.biUnion (supply g U)) := by
   let T := triangles g U ×ˢ (univ : Finset (Fin 3))
   have ht : #(T.image (labels g)) = 3 * #(triangles g U) := by
     rw [card_image_of_injOn]
@@ -110,6 +110,11 @@ theorem charge (hu : Clean g U) (ho : ∀ j k, form (g j) (g k) = 0) :
     refine mem_biUnion.mpr ⟨a, mem_univ _, supplied ha' fun haU u h' => ?_⟩
     exact ha (Prod.mk.inj (hu.unique _ _ hi haU (he.trans h'))).1.symm
   rw [← ht]
-  exact (card_le_card hh).trans card_biUnion_le
+  exact card_le_card hh
+
+/-- Charging each supplying site separately. -/
+theorem charge (hu : Clean g U) (ho : ∀ j k, form (g j) (g k) = 0) :
+    3 * #(triangles g U) ≤ ∑ i, #(supply g U i) :=
+  (charge_union hu ho).trans card_biUnion_le
 
 end Symp.Checks.Corners

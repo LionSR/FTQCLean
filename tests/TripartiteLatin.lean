@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.TotalGates.Oscillation
+import FTQCLean.FT.Readout.TotalGates.Cost
 import FTQCLean.FT.Readout.TripartiteLatin.PowerBudget
 import FTQCLean.FT.Readout.TripartiteLatin.Reduced
 import FTQCLean.FT.Readout.TripartiteLatin.FineStep
@@ -199,6 +201,112 @@ theorem fastest_example : BatchDesign 1000000000000 999939 20 7692291 := by
 
 example : Direct 1000002999858 1000000000000 2999858 3000010692149 2999858 :=
   .of_latin_batches fastest_example (by decide) (by decide)
+
+section Total
+
+variable {n A T G w : ℕ} {R : ℕ → ℕ → ℕ → ℕ}
+
+/-- An absolute gate limit, even if a competitor changes length. -/
+theorem compact_total_floor (h : Relaxed n 1000000000000 A G T) (hg : G ≤ 3000010669176) :
+    3000001 ≤ min T (min A (n - 1000000000000)) := by
+  have p : TotalTest 1000000000000 10669176 8200 2999946 := by
+    constructor <;> (try simp only [totalSlack, root]) <;> decide
+  have hx := h.total_peak (ρ := 1) hg p (by rw [root]; decide)
+    (by rw [show (peakDemand 1000000000000 1 - 1).sqrt = 9899 by decide +kernel, root]; decide)
+  rw [root] at hx
+  exact hx
+
+/-- The 28-gate gap at this deadline holds over all lengths. -/
+theorem compact_total_cap (h : Relaxed n 1000000000000 A G T)
+    (hu : min T (min A (n - 1000000000000)) ≤ 3000001) :
+    3000010669148 ≤ G := by
+  by_contra! hn
+  have := compact_total_floor h (by omega)
+  have := priced_cap h hu
+  omega
+
+/-- Freeing all the resources still leaves a 1,432-gate interval. -/
+theorem trillion_total : totalWork 1000000000000 ∈ Set.Icc 3000010667744 3000010669176 := by
+  have hh := trillion.work_bound.totalWork_le
+  refine ⟨?_, hh⟩
+  obtain ⟨_, _, _, hd⟩ := totalWork_iff.mp (le_refl (totalWork 1000000000000))
+  have := compact_total_floor hd.relaxed hh
+  have := hd.relaxed.payload_bound
+  have := trillion_price.1
+  omega
+
+theorem compact_total_exact (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010669176 R = w * 3000001 :=
+  r.total_match trillion (fun h => compact_total_floor h le_rfl)
+
+theorem same_time_total_floor (h : Relaxed n 1000000000000 A G T) (hg : G ≤ 3000010674532) :
+    2999989 ≤ min T (min A (n - 1000000000000)) := by
+  have p : TotalTest 1000000000000 10674532 25400 2999849 := by
+    constructor <;> (try simp only [totalSlack, root]) <;> decide
+  have hx := h.total_peak (ρ := 13) hg p (by rw [root]; decide)
+    (by rw [show (peakDemand 1000000000000 13 - 1).sqrt = 24535 by decide +kernel, root]; decide)
+  rw [root] at hx
+  exact hx
+
+theorem same_time_total_cap (h : Relaxed n 1000000000000 A G T)
+    (hu : min T (min A (n - 1000000000000)) ≤ 2999989) :
+    3000010674494 ≤ G := by
+  by_contra! hn
+  have := same_time_total_floor h (by omega)
+  have := same_time_lower h hu
+  omega
+
+theorem same_time_total_exact (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010674532 R = w * 2999989 :=
+  r.total_match (Direct.of_latin_batches same_time (by decide) (by decide))
+    (fun h => same_time_total_floor h le_rfl)
+
+/-- Two successive peak tests at the same absolute price. -/
+private theorem fast_total_floor (h : Relaxed n 1000000000000 A G T) (hg : G ≤ 3000010692149) :
+    2999833 ≤ min T (min A (n - 1000000000000)) := by
+  have p : TotalTest 1000000000000 10692149 95100 2998449 := by
+    constructor <;> (try simp only [totalSlack, root]) <;> decide
+  have hx := h.total_peak (ρ := 169) hg p (by rw [root]; decide)
+    (by rw [show (peakDemand 1000000000000 169 - 1).sqrt = 84581 by decide +kernel, root]; decide)
+  rw [root] at hx
+  exact hx
+
+theorem short_clock_total (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010692074 R ∈ Set.Icc (w * 2999858) (w * 2999859) := by
+  apply r.total_interval short_clock
+  intro n A T h
+  have := fast_total_floor h (by decide)
+  have p : PeakTest 1000000000000 7692262 144 147 156176 := by
+    constructor <;> simp only [slack, root] <;> decide
+  have hh := h.peak_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by omega)
+  rw [root] at hh
+  exact hh
+
+theorem fastest_total (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010692149 R ∈ Set.Icc (w * 2999857) (w * 2999858) := by
+  apply r.total_interval (Direct.of_latin_batches fastest_example (by decide) (by decide))
+  intro n A T h
+  have := fast_total_floor h le_rfl
+  have p : PeakTest 1000000000000 7692349 145 148 156716 := by
+    constructor <;> simp only [slack, root] <;> decide
+  have hh := h.peak_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by omega)
+  rw [root] at hh
+  exact hh
+
+/-- Hold the entire gate budget of the paired example fixed.
+Save 256 layers, 9,255 controls, 9,255 spare sites and 24 gates. -/
+theorem paired_total_design : BatchDesign 1000000000000 999884 40 7701489 := by
+  have a := Component.flexible (l := 7433) (a := 5342) (q := 38168099) (by decide) (by decide)
+  have b := Component.one (x := 2) (y := 2) (by decide) (by decide)
+  have c := Component.square (q := 2) (by decide)
+  apply ((a.add (b.add b)).add c).batches (w := 338250) <;> decide
+
+theorem paired_total_circuit : Direct 1000002999733 1000000000000 2999733 3000010701222 2999733 :=
+  .of_latin_batches paired_total_design (by decide) (by decide)
+
+end Total
 
 /-- The first admissible square and the two consecutive payloads
 on opposite sides of the rounding threshold. -/
