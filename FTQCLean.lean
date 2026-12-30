@@ -5535,6 +5535,8 @@ import FTQCLean.FT.Counting.Toric4DLocalRule
 import FTQCLean.FT.Counting.ToricCircuitHookThreshold
 import FTQCLean.FT.Counting.ToricConnectiveNumbers
 import FTQCLean.FT.Counting.ToricConnectiveFourCycle
+import FTQCLean.FT.Counting.ToricConnectiveMemoryData
+import FTQCLean.FT.Counting.ToricConnectiveMemory
 import FTQCLean.FT.Counting.ToricHookRegion
 import FTQCLean.FT.Counting.ToricHookTransfer
 import FTQCLean.FT.Counting.ToricLogOddsWindows

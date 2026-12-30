@@ -205,6 +205,40 @@ satisfy $\mu_2 \approx 2.6381585 > 2.638$ and $\mu_3 \approx 4.68404 > 4.684$,
 so the printed 3-decimal truncations slightly undercut the true connective
 constants).
 
+\section{Certified finite-memory SAW bounds: $\mu_2 = 2.745$ ($p\le0.03435$) and $\mu_3 = 4.808$ ($p,q\le0.010934$) (2026-12-30)}
+To push the unconditional bounds significantly closer to the printed estimates,
+\texttt{FTQCLean/FT/Counting/ToricConnectiveMemory.lean} and
+\texttt{FTQCLean/FT/Counting/ToricConnectiveMemoryData.lean} formalize a general
+symmetry-reduced finite-memory self-avoiding walk (SAW) transfer-matrix engine
+(\leanid{MemSAW.SAWCert}, \leanid{MemSAW.SAWCert.card_sawWords_le},
+\leanid{MemSAW.card_simpleCycles_le_of_cert}): any simple path on the 2D torus
+or 3D spacetime lattice ($L\ge3$) has no nonempty subword of zero lattice
+displacement, so it satisfies the memory-$M$ no-loop condition
+\leanid{MemSAW.NoLoop} for every $M\ge1$ uniformly in $L\ge3$. Instantiating
+with kernel-verified (\texttt{by decide}, zero \texttt{native\_decide})
+integer Perron certificates stored in balanced lookup trees gives:
+\begin{itemize}
+\item \emph{2D torus ($L\ge3$, memory $m=8$, $427$ $D_4$-reduced states)}:
+  \leanid{Toric.polygonCountPlane_memory8} proves
+  $\mathrm{PolygonCountPlane}(L, 2.745, 10 L^2)$ unconditionally
+  (\leanid{MemSAW.cert2_ok}), and
+  \leanid{Toric.prob_minWeight_failure_le_of_memory8} /
+  \leanid{Toric.prob_minCorrection_failure_le_of_memory8} prove the
+  minimum-weight logical-failure bound for every $0<p\le0.03435$ ($+20.1\%$
+  over $p\le0.02859$, closing $66\%$ of the gap to $0.0373$).
+\item \emph{3D spacetime lattice ($L\ge3$, memory $m=6$, $123$ $B_3$-reduced states)}:
+  \leanid{Toric.Spacetime.polygonCount_memory6} proves
+  $\mathrm{PolygonCount}(L, T, 4.808, \tfrac12 T L^2)$ unconditionally
+  (\leanid{MemSAW.cert3_ok}), sharpening both the growth rate ($5\to4.808$)
+  and the prefactor ($\tfrac65 T L^2\to\tfrac12 T L^2$).
+  \leanid{Toric.Spacetime.prob_logicalFailure_le_of_memory6} proves the
+  spacetime logical-failure bound for every $0\le p\le0.010934$,
+  $q\le0.010934$ ($+8.3\%$ over $p,q\le0.0101$, closing $64\%$ of the gap to
+  $0.0114$).
+\end{itemize}
+The printed numerical estimates ($\mu_2\le2.638$, $\mu_3\le4.684$) remain
+unproved (and strictly below the true lattice connective constants).
+
 \begin{thebibliography}{1}
 \bibitem{DKLP02}
 E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
