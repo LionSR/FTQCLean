@@ -19,21 +19,58 @@ copies. The volume bound therefore holds for the gauge dimension alone.
 open Matrix OperatorQEC
 open scoped Kronecker
 
+namespace Reliability.ExactMemory.LocalFaults
+
+open Harper
+
+variable {ι A G H : Type} [Fintype ι] [DecidableEq ι] [Fintype A] [DecidableEq A] [Fintype H]
+
+/-- Every error in the allowed span is absorbed by the change of
+gauge. No state of the gauge has been specified. -/
+def Carries (W : Matrix (Word ι) (A × G) ℂ) (V : Matrix (Word ι) (A × H) ℂ)
+    (t : ℕ) : Prop :=
+  ∀ E ∈ siteErrors (fun _ : ι ↦ ZMod 2) t, ∃ B : Matrix H G ℂ,
+    E * W = V * ((1 : Matrix A A ℂ) ⊗ₖ B)
+
+/-- The smallest gauge that represents the whole noisy support can
+absorb every allowed error, including coherent sums. -/
+theorem carries_image [Fintype G] [DecidableEq G] [Nonempty G] [Nonempty A] {t : ℕ}
+    {W : Matrix (Word ι) (A × G) ℂ} {N : KrausFamily (Word ι) (Word ι)}
+    (hw : Wᴴ * W = 1) (hn : N.IsTP) (hc : Correctable N W)
+    (ht : siteErrors (fun _ : ι ↦ ZMod 2) t ≤ Submodule.span ℂ (Set.range N.op)) :
+    ∃ (m : ℕ) (V : Matrix (Word ι) (A × Fin m) ℂ), 0 < m ∧ Vᴴ * V = 1 ∧
+      outputRank W N = Fintype.card A * m ∧ Carries W V t := by
+  obtain ⟨m, V, hm, hv, he, _, B, _, hb, _⟩ := hc.support hw hn
+  have h (i : N.Index) : ∃ K : Matrix (Fin m) G ℂ,
+      (1 : Matrix (Word ι) (Word ι) ℂ) * (N.op i * W) = V * ((1 : Matrix A A ℂ) ⊗ₖ K) := by
+    refine ⟨B.submatrix id (Prod.mk i), ?_⟩
+    rw [Matrix.one_mul]
+    ext x ⟨a, g⟩
+    exact congrArg (fun M ↦ M x (a, i, g)) hb
+  have hall (E) (hE : E ∈ siteErrors (fun _ : ι ↦ ZMod 2) t) :
+      ∃ K : Matrix (Fin m) G ℂ, E * W = V * ((1 : Matrix A A ℂ) ⊗ₖ K) := by
+    simpa only [Matrix.one_mul] using factor_span h (ht hE)
+  exact ⟨m, V, hm, hv, he, hall⟩
+
+end Reliability.ExactMemory.LocalFaults
+
 namespace Reliability.Harper
+
+open ExactMemory.LocalFaults
 
 variable {ι A G H : Type} [Fintype ι] [DecidableEq ι] [Fintype A] [DecidableEq A]
   [Fintype G] [DecidableEq G] [Fintype H] [DecidableEq H] {r t : ℕ}
   {W : Matrix (Word ι) (A × G) ℂ} {V : Matrix (Word ι) (A × H) ℂ}
 
 omit [Fintype A] [Fintype G] in
-private theorem fibre_iso (hw : Wᴴ * W = 1) (a : A) :
+theorem fibre_iso (hw : Wᴴ * W = 1) (a : A) :
     (W.submatrix id (Prod.mk a))ᴴ * W.submatrix id (Prod.mk a) = 1 := by
   ext g k
   have he := congrArg (fun M ↦ M (a, g) (a, k)) hw
   simpa [Matrix.mul_apply, Matrix.one_apply] using he
 
 omit [Fintype G] [DecidableEq G] [DecidableEq H] in
-private theorem fibre_mul {E : Matrix (Word ι) (Word ι) ℂ} {B : Matrix H G ℂ}
+theorem fibre_mul {E : Matrix (Word ι) (Word ι) ℂ} {B : Matrix H G ℂ}
     (h : E * W = V * ((1 : Matrix A A ℂ) ⊗ₖ B)) (a : A) :
     E * W.submatrix id (Prod.mk a) = V.submatrix id (Prod.mk a) * B := by
   ext x g
@@ -43,8 +80,7 @@ private theorem fibre_mul {E : Matrix (Word ι) (Word ι) ℂ} {B : Matrix H G �
 /-- Dimension bound for an error space intertwining two subsystem codes.
 The input and output gauges may have different dimensions. -/
 theorem subsystem_ball [Nonempty A] (hw : Wᴴ * W = 1) (hv : Vᴴ * V = 1)
-    (h : ∀ E ∈ siteErrors (fun _ : ι ↦ ZMod 2) t, ∃ B : Matrix H G ℂ,
-      E * W = V * ((1 : Matrix A A ℂ) ⊗ₖ B))
+    (h : Carries W V t)
     (hr : hammingBallCard 2 (Fintype.card ι) r ≤ Fintype.card G) :
     hammingBallCard 2 (Fintype.card ι) (r + t) ≤ Fintype.card H := by
   obtain ⟨a⟩ := ‹Nonempty A›
@@ -69,16 +105,7 @@ theorem rank_ball [Nonempty A] [Nonempty G] (hw : Wᴴ * W = 1)
     (ht : siteErrors (fun _ : ι ↦ ZMod 2) t ≤ Submodule.span ℂ (Set.range N.op))
     (hr : hammingBallCard 2 (Fintype.card ι) r ≤ Fintype.card G) :
     Fintype.card A * hammingBallCard 2 (Fintype.card ι) (r + t) ≤ outputRank W N := by
-  obtain ⟨m, V, _, hv, he, _, B, _, hb, _⟩ := hc.support hw hn
-  have h (i : N.Index) : ∃ K : Matrix (Fin m) G ℂ,
-      (1 : Matrix (Word ι) (Word ι) ℂ) * (N.op i * W) = V * ((1 : Matrix A A ℂ) ⊗ₖ K) := by
-    refine ⟨B.submatrix id (Prod.mk i), ?_⟩
-    rw [Matrix.one_mul]
-    ext x ⟨a, g⟩
-    exact congrArg (fun M ↦ M x (a, i, g)) hb
-  have hall (E) (hE : E ∈ siteErrors (fun _ : ι ↦ ZMod 2) t) :
-      ∃ K : Matrix (Fin m) G ℂ, E * W = V * ((1 : Matrix A A ℂ) ⊗ₖ K) := by
-    simpa only [Matrix.one_mul] using factor_span h (ht hE)
+  obtain ⟨m, V, _, hv, he, hall⟩ := carries_image hw hn hc ht
   rw [he]
   exact Nat.mul_le_mul_left _ (by simpa using subsystem_ball hw hv hall hr)
 

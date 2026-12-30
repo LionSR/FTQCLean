@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
-import FTQCLean.Quantum.Code.Subsystem.SubspaceSections
+import FTQCLean.Quantum.Code.Subsystem.GaugeBall
 import FTQCLean.Quantum.Register.Workspace
 
 /-!
@@ -110,13 +110,6 @@ private theorem withBall_mul (E : Matrix (Word (ι ⊕ η)) (Word (ι ⊕ η)) �
   simp [mul_ite, Matrix.mul_apply, dataBlock]
 
 variable [Fintype A] [DecidableEq A] [Fintype H]
-
-/-- Every error in the allowed span is absorbed by the change of
-gauge. No state of the gauge has been specified. -/
-def Carries (W : Matrix (Word ι) (A × G) ℂ) (V : Matrix (Word ι) (A × H) ℂ)
-    (t : ℕ) : Prop :=
-  ∀ E ∈ siteErrors (fun _ : ι ↦ ZMod 2) t, ∃ B : Matrix H G ℂ,
-    E * W = V * ((1 : Matrix A A ℂ) ⊗ₖ B)
 
 /-- A joint error on the active and idle sites. A matrix block between
 idle basis words is an allowed error on the active system. Its output
