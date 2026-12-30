@@ -8,7 +8,7 @@ import FTQCLean.FT.Reliability
 /-!
 # Finite examples of the reliability bounds
 
-The two memory tests use the same noise strength, width and target error.
+The damping tests use the same noise strength, width and target error.
 The positive result concerns a classical bit. The impossibility results allow
 any intermediate control channels on the eight qubits.
 -/
@@ -39,6 +39,38 @@ example :
   example841.unitary (by simp [Sites]) (by decide)
 
 end Subsystem
+
+section Clock
+
+open Reliability.ExactMemory Reliability.ExactMemory.MeasuredClock
+
+/-- Four physical qubits. Seven clock advances are possible. Even when
+each control can use the whole register, the eighth round is impossible. -/
+example :
+    Protects Bool 1 (List.replicate 7 (MeasuredClock.round 7)) ∧
+    ¬ Protects Bool 1 (List.replicate 8 (MeasuredClock.round 7)) :=
+  ⟨(lifetime (by decide)).mpr (by decide), fun h ↦
+    (by decide : ¬ 1 + 8 ≤ 7 + 1) ((lifetime (by decide)).mp h)⟩
+
+/-- The same register can store indefinitely with one fresh qubit every
+four rounds. The whole four-round protocol returns the code to itself. -/
+example : Returns Bool 4 ([0, 0, 0, 1].map (supplied 7)) := by
+  apply returns_iff.mpr
+  refine stores_cons.mpr ⟨5, supplied_step_iff.mpr (by decide), ?_⟩
+  refine stores_cons.mpr ⟨6, supplied_step_iff.mpr (by decide), ?_⟩
+  refine stores_cons.mpr ⟨7, supplied_step_iff.mpr (by decide), ?_⟩
+  refine stores_cons.mpr ⟨4, supplied_step_iff.mpr (by decide), ?_⟩
+  exact stores_nil.mpr ⟨fits_iff.mpr (by decide), le_rfl⟩
+
+/-- With seven clock positions the gain is three rounds per fresh qubit.
+The impossibility statement covers all allocations of the supply. -/
+example (n : ℕ) :
+    (∃ ks : List ℕ, ks.length = n ∧ ks.sum ≤ 3 ∧ Protects Bool 2 (ks.map (supplied 6))) ↔
+      n ≤ 14 := by
+  rw [supply_iff (by decide) (by decide)]
+  omega
+
+end Clock
 
 section Damping
 

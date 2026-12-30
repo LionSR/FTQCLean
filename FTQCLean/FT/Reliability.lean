@@ -111,27 +111,42 @@ import FTQCLean.FT.Reliability.Profiles.WeightedDeficit
 import FTQCLean.FT.Reliability.Profiles.WeightedError
 import FTQCLean.FT.Reliability.Profiles.WeightedIntegral
 import FTQCLean.FT.Reliability.Profiles.WeightedSlope
+import FTQCLean.FT.Reliability.Storage.ClockLifetime
+import FTQCLean.FT.Reliability.Storage.ClockSupply
+import FTQCLean.FT.Reliability.Storage.ControlThreshold
+import FTQCLean.FT.Reliability.Storage.ExactControl
+import FTQCLean.FT.Reliability.Storage.GaugeProfile
+import FTQCLean.FT.Reliability.Storage.LeastGauge
+import FTQCLean.FT.Reliability.Storage.MeasuredClock
 import FTQCLean.FT.Reliability.Storage.Memory
 import FTQCLean.FT.Reliability.Storage.MemoryRisk
 import FTQCLean.FT.Reliability.Storage.MemoryWeights
 import FTQCLean.FT.Reliability.Storage.NoiseIncrement
+import FTQCLean.FT.Reliability.Storage.PeriodicControl
 import FTQCLean.FT.Reliability.Storage.PhysicalMemory
 import FTQCLean.FT.Reliability.Storage.Rank
 import FTQCLean.FT.Reliability.Storage.Signs
 import FTQCLean.Quantum.Code.Subsystem.CleanQubit
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
+import FTQCLean.Quantum.Code.Subsystem.GaugeChannel
+import FTQCLean.Quantum.Code.Subsystem.GaugeRank
+import FTQCLean.Quantum.Code.Subsystem.GaugeSupport
+import FTQCLean.Quantum.Code.Subsystem.InvariantGauge
 import FTQCLean.Quantum.Code.Subsystem.MajorityCode
 import FTQCLean.Quantum.Code.Subsystem.MajorityCompression
 import FTQCLean.Quantum.Code.Subsystem.MajorityCoordinates
 import FTQCLean.Quantum.Code.Subsystem.MajoritySize
+import FTQCLean.Quantum.Code.Subsystem.PureEnvironment
+import FTQCLean.Quantum.Code.Subsystem.RecoveryCost
 import FTQCLean.Quantum.Code.Subsystem.SubsystemRecovery
+import FTQCLean.Quantum.Code.Subsystem.UnitaryCriterion
 import FTQCLean.Quantum.Code.Subsystem.UnitaryRecovery
 
 /-!
 # Reliability of noisy quantum circuits
 
-The names below are in the namespace `Reliability`. For a particular theorem,
-one can import just its file.
+Except where indicated, names are relative to `Reliability`. For a particular
+theorem one can import just its file.
 
 ## How many auxiliary qubits must start in a prescribed state?
 
@@ -140,6 +155,21 @@ one can import just its file.
   errors of weight at most ⌊(d−1)/2⌋. See `Quantum/Code/Subsystem/CleanQubit`.
 * `SubsystemDistance.space` excludes zero initialized qubits for a nontrivial
   subsystem of distance at least two. The gauge state may be arbitrary.
+
+## How much information must the controller discard?
+
+* In `OperatorQEC`, `canRestore_iff` characterizes recovery into a prescribed
+  subsystem with a bound on the number of Kraus operators. The theorem
+  `Correctable.continuation` identifies the full subsystem that a later
+  channel must preserve. See `Quantum/Code/Subsystem`.
+* `ExactMemory.stores_iff_evolve` and `ExactMemory.advance_eq` reduce a sequence
+  of exact storage problems to one integer per cut. The channel profile
+  involves an optimization over codes. See `Storage/LeastGauge` and
+  `Storage/GaugeProfile`.
+* `ExactMemory.protects_finite_test` decides indefinite storage for a periodic
+  schedule from one finite horizon. `ExactMemory.MeasuredClock.lifetime`
+  attains the horizon, and `ExactMemory.MeasuredClock.supply_iff` gives the
+  exact gain from a finite supply of pure qubits in this example.
 
 ## How long can a register preserve information?
 

@@ -57,7 +57,12 @@ The subsystem construction in [CleanQubit](../FTQCLean/Quantum/Code/Subsystem/Cl
 counts initialized auxiliary qubits while allowing arbitrary global unitaries.
 The damping bounds in [DampingMemory](../FTQCLean/FT/Reliability/Discrimination/DampingMemory.lean)
 allow global control channels with only the noisy register carried between rounds.
-Neither model charges for synthesizing the controls.
+In [ExactControl](../FTQCLean/FT/Reliability/Storage/ExactControl.lean), the input
+gauge can be arbitrary. The controls are trace preserving on the whole register,
+with a separate Kraus count bound after each prescribed noise channel.
+Only the register persists, and the final decoder is free. The one-channel
+profile minimizes over exact codes. Its evaluation is a separate problem.
+These models do not charge for synthesizing the controls.
 
 ## Assumed in one file and proved in another
 
