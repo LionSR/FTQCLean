@@ -383,6 +383,14 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
 - `Register/Tower.lean`: interleaved lanes `Lanes μ`, the tower `regLevelCompile`, accuracy and
   threshold for `t = 1`, polynomial exRec sizes, and the data qubits `dataEmb` with the Hamming
   space bound.
+- `Register/QuantumCircuit.lean`: lifts every register circuit `C : RCirc κ Out` to a genuine
+  `QICLean` stabilizer circuit `C.toCirc` on `C.Q × κ` qubits for any lane-order-preserving
+  schedule (including lane-after-lane `toCircByLane` and location-by-location `toCircByLoc`),
+  proves `C.toCirc.out (liftFault F) = C.out F` (`RCirc.toCirc_out_eq`), and gives end-to-end
+  physical-vs-logical `QICLean` quantum-circuit accuracy and threshold bounds for `regLevelCompile`
+  (`totalVariationDistance_pauliModel_regLevelCompile_toCirc_le`,
+  `exists_level_pauliModel_regLevelCompile_toCirc`, discharging Restriction 1 of
+  `yk22_registers.tex`).
 
 - `Register/Lanes.lean`: the gadgets of one lane `G.lane a` (the readout of the logical qubit
   `a`) agree with the register gadgets on every fragment, and `frame_of_lanes`
@@ -491,12 +499,15 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
 - `LevelTower/Q15Register.lean`: the register tower of `Q_4` at every level, with no hypothesis:
   `Q15.levelReduces_regLevelCompile`, accuracy `|C₀| (2299440 p)^{2^L} / 2299440`
   (`Q15.regLevelCompile_totalVariationDistance_out_ideal_le`), threshold `1 / 2299440`
-  (`Q15.exists_level_regLevelCompile`, `Q15.regLevelCompile_toleratesRate`); counts `7^L` lanes on
+  (`Q15.exists_level_regLevelCompile`, `Q15.regLevelCompile_toleratesRate`), end-to-end genuine
+  `QICLean` physical-vs-logical quantum-circuit bounds (`Q15.regLevelCompile_pauliModel_toCirc_le`,
+  `Q15.exists_level_pauliModel_regLevelCompile_toCirc`), counts `7^L` lanes on
   `15^L` data qubits (`Q15.card_lanes_eq_rate_mul`), `15 |Q| + 210 |Loc|` qubits after one level
   (`Q15.card_compile_q`), the largest rectangle `891` (`CSS.rectBound_le`, `Q15.rectBound_le`),
   and at most `15^L |Q| + 210 L 891^L |Loc|` qubits after `L` levels.
 
-The scope is in `docs/paper-gaps/yk22_registers.tex`: product lane semantics, uniform
+The scope is in `docs/paper-gaps/yk22_registers.tex` (with product-lane semantics now proved equal
+to the genuine `QICLean` quantum circuit on `Q × κ` in `Register/QuantumCircuit.lean`): uniform
 lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
 derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gadget set of `Q_r`
 constructed (its code-specific checks, fault-free certificates, rules and decoders are hypotheses

@@ -6254,6 +6254,7 @@ import FTQCLean.FT.Tower.Register.NoiselessLogical
 import FTQCLean.FT.Tower.Register.NoiselessSim
 import FTQCLean.FT.Tower.Register.NoiselessSupport
 import FTQCLean.FT.Tower.Register.NoiselessTableau
+import FTQCLean.FT.Tower.Register.QuantumCircuit
 import FTQCLean.FT.Tower.Register.REncoder
 import FTQCLean.FT.Tower.Register.RNumCert
 import FTQCLean.FT.Tower.Register.RNumData

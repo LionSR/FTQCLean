@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.LevelTower.Register
+import FTQCLean.FT.Tower.Register.QuantumCircuit
 import FTQCLean.FT.Tower.Hamming.Q15Register
 
 /-!
@@ -34,8 +35,10 @@ overhead is not constant, which is why Yamasaki–Koashi let `r_l` grow with the
 **Scope restriction (Yamasaki–Koashi, Theorem `general_logical_error_rate` and registers):**
 `t = 1`; the code `Q_4` at every level, not the family `Q_{r_l}` with `r_l` growing;
 non-adaptive stabilizer gadgets with Pauli faults; locations act uniformly on the lanes of their
-registers; product lane semantics (`RCirc.out`); every rectangle uses fresh ancillas, so the
-qubit count is not the width of the circuit. Documented in
+registers; every rectangle uses fresh ancillas, so the qubit count is not the width of the
+circuit. The product-lane semantics is proved equal to the genuine `QICLean` quantum circuit on
+`Q × κ` in `FTQCLean.FT.Tower.Register.QuantumCircuit` (`regLevelCompile_pauliModel_toCirc_le`,
+`exists_level_pauliModel_regLevelCompile_toCirc` below). Documented in
 `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
@@ -132,6 +135,46 @@ theorem regLevelCompile_toleratesRate (C : ∀ k, RCirc (Lanes (fun _ => Fin 7) 
   toleratesRate_regLevelCompile_of_le_const (μ := fun _ => Fin 7) (G := fun _ => rchecks.G)
     (by norm_num) (fun _ => isLaneFT.wellFormed) (fun _ C hC _ hq => levelReduces C hC hq) C hC
     hT hideal hp hθ
+
+/-- **End-to-end quantum-circuit accuracy of the `Q_4` register tower (no hypotheses)**: under
+adversarial local stochastic Pauli noise `ν` of rates at most `p` on the genuine compiled
+physical quantum circuit `(regLevelCompile (fun _ => rchecks.G) L C₀).toPhysicalCirc`, the
+output distribution `ν.out` is within `|C₀| (2299440 p)^{2^L} / 2299440` in total variation
+distance of the genuine `QICLean` ideal quantum circuit `(C₀.toCirc ord).out 0` on
+`C₀.Q × Lanes (fun _ => Fin 7) L` qubits (`7^L` logical qubits per register), for every
+lane-order-preserving schedule `ord` (including `toCircByLane` and `toCircByLoc`). -/
+theorem regLevelCompile_pauliModel_toCirc_le (L : ℕ)
+    (C₀ : RCirc (Lanes (fun _ => Fin 7) L) Out) (hC₀ : C₀.frag.WellFormed)
+    (ord : List (C₀.Loc × Lanes (fun _ => Fin 7) L)) (hnd : ord.Nodup) (hmem : ∀ p, p ∈ ord)
+    (hproj : ∀ i, laneProj i ord = C₀.frag.order) {p : ℝ} (hp : 0 ≤ p)
+    (ν : AdvNoise (pauliModel (regLevelCompile (fun _ => rchecks.G) L C₀).toPhysicalCirc) I)
+    (hν : ∀ l, ν.rate l ≤ p) :
+    statDist ν.out ((C₀.toCirc ord hnd hmem).out 0) ≤
+      Fintype.card C₀.Loc * ((2299440 * p) ^ 2 ^ L / 2299440) := by
+  obtain ⟨ν', hout, hrate⟩ :=
+    RCirc.levelReduces_pauliModel_toPhysicalCirc (regLevelCompile (fun _ => rchecks.G) L C₀) p ν hν
+  rw [← hout, C₀.toCirc_out_zero_eq ord hnd hmem hproj]
+  exact regLevelCompile_totalVariationDistance_out_ideal_le L C₀ hC₀ hp ν' hrate
+
+/-- **End-to-end quantum-circuit threshold `1 / 2299440` of the `Q_4` register tower
+(no hypotheses)** comparing the genuine compiled physical circuit under `pauliModel` directly
+against the genuine ideal logical quantum circuits `C₀.toCircByLoc` and `C₀.toCircByLane` on
+`C₀.Q × Lanes (fun _ => Fin 7) L` physical qubits. -/
+theorem exists_level_pauliModel_regLevelCompile_toCirc {p : ℝ} (hp : 0 ≤ p)
+    (hθ : 2299440 * p < 1) (T : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ L₀ : ℕ, ∀ L, L₀ ≤ L → ∀ C₀ : RCirc (Lanes (fun _ => Fin 7) L) Out, C₀.frag.WellFormed →
+      Fintype.card C₀.Loc ≤ T →
+      ∀ ν : AdvNoise (pauliModel (regLevelCompile (fun _ => rchecks.G) L C₀).toPhysicalCirc) I,
+        (∀ l, ν.rate l ≤ p) →
+        statDist ν.out (C₀.toCircByLoc.out 0) ≤ ε ∧
+          statDist ν.out (C₀.toCircByLane.out 0) ≤ ε := by
+  obtain ⟨L₀, hL₀⟩ := exists_level_regLevelCompile (Out := Out) (I := I) hp hθ T hε
+  refine ⟨L₀, fun L hL C₀ hC₀ hT ν hν => ?_⟩
+  obtain ⟨ν', hout, hrate⟩ :=
+    RCirc.levelReduces_pauliModel_toPhysicalCirc (regLevelCompile (fun _ => rchecks.G) L C₀) p ν hν
+  have hbound := hL₀ L hL C₀ hC₀ hT ν' hrate
+  rw [← hout]
+  exact ⟨by rwa [C₀.toCircByLoc_out_zero_eq], by rwa [C₀.toCircByLane_out_zero_eq]⟩
 
 end Threshold
 

@@ -57,11 +57,13 @@ needs the growing family.
 
 \section{The restrictions}
 \begin{enumerate}
-\item \emph{Product lane semantics.} The output of a register circuit is the
-  product over lanes of the laws of one fragment, with the fault configuration
-  indexed by the register locations, so that faults may be correlated across
-  lanes. It is not proved equal to the output of the quantum circuit on
-  qubits $Q \times \kappa$.
+\item \emph{Product lane semantics (resolved).} The output of a register circuit
+  \leanid{RCirc.out} is defined as the product over lanes of the laws of one
+  fragment, with the fault configuration indexed by the register locations, so
+  that faults may be correlated across lanes. This product semantics is now
+  proved identically equal to the genuine \texttt{QICLean} quantum circuit
+  output on physical qubits $Q \times \kappa$ in
+  \texttt{FTQCLean/FT/Tower/Register/QuantumCircuit.lean} (see below).
 \item \emph{Uniform lanes.} Every location acts in the same way on all lanes
   of its registers. Gates on one logical qubit of a block, and gate
   teleportation, are not expressible: the gadget framework is non-adaptive.
@@ -285,17 +287,38 @@ The declarations concerned are
 \leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq},
 \leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq}.
 
-The precise statement that would remove restriction~1 is the following. Run the
-fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
-each operation $o$ at location $(L, i)$ being $o$ moved to the copy $Q \times \{i\}$;
-place the fault $F_i(L)$ of lane $i$ on that copy. Then the output law of this
-quantum circuit, with outcome map $s \mapsto \mathrm{post}(i \mapsto s(\cdot, i))$, equals
-the product lane law. Two facts give it: the propagated flip at $(L, i)$ equals
-the flip of $F_i$ at $L$ in the fragment (operations on other lanes act on
-disjoint qubits and the faults of other lanes are supported there), and the
-record law of the lifted fragment factors as $\prod_i$ of the record laws of the
-lanes (a product vector stays a product vector under operators supported on one
-copy, and its squared norm is the product of the squared norms).
+\paragraph{Resolution of restriction~1 (2026-12-30).}
+Module \texttt{FTQCLean/FT/Tower/Register/QuantumCircuit.lean} removes
+restriction~1 in full, for \emph{every} lane-order-preserving schedule
+$\mathrm{ord}$ on $\mathrm{Loc} \times \kappa$ (including both the
+lane-after-lane schedule \leanid{RCirc.toCircByLane} and the
+location-by-location parallel register-gate schedule \leanid{RCirc.toCircByLoc}):
+\begin{itemize}
+\item lifting a fragment $P : \mathrm{Frag}\ Q$ to $Q \times \kappa$
+  (\leanid{Frag.liftLanes}) preserves well-formedness
+  (\leanid{Frag.WellFormed.liftLanes}), decouples propagated Pauli flips lane
+  by lane (\leanid{Frag.flip_liftLanes}), identifies admissible faults on
+  $\Phi \times \kappa$ bijectively with lane-wise admissible faults on $\Phi$
+  (\leanid{Frag.adm_liftFault_iff},
+  \leanid{Frag.eq_liftFault_projFault_of_adm}), and factors the ideal record law
+  as $\prod_i P.\mathrm{recLaw}(s'(\cdot, i))$ (\leanid{Frag.recLaw_liftLanes},
+  via \leanid{placeAlong_laneEmb_mulVec_prodVecQ} and \leanid{nsq_prodVecQ});
+\item for every register circuit $C : \mathrm{RCirc}\ \kappa\ \mathrm{Out}$ and
+  every fault assignment $F$, the genuine \texttt{QICLean} quantum-circuit
+  outcome distribution of \leanid{RCirc.toCirc} equals \leanid{RCirc.out}
+  identically (\leanid{RCirc.toCirc_out_eq}, \leanid{RCirc.toCirc_out_eq_of_adm},
+  \leanid{RCirc.toCircByLane_out_eq}, \leanid{RCirc.toCircByLoc_out_eq});
+\item composed with \leanid{RCirc.toPhysicalCirc}
+  (\leanid{RCirc.levelReduces_pauliModel_toPhysicalCirc}), the register tower
+  bounds compare the genuine compiled physical circuit under
+  \leanid{pauliModel} directly against the genuine ideal logical quantum circuit
+  on $Q \times \mathrm{Lanes}\ \mu\ L$ qubits
+  (\leanid{totalVariationDistance_pauliModel_regLevelCompile_toCirc_le},
+  \leanid{exists_level_pauliModel_regLevelCompile_toCirc}, and without
+  hypotheses for $Q_4$ in
+  \leanid{Hamming.Q15.regLevelCompile_pauliModel_toCirc_le} and
+  \leanid{Hamming.Q15.exists_level_pauliModel_regLevelCompile_toCirc}).
+\end{itemize}
 
 \section{Uniformity in $r$}
 The varying family $Q_{r_l}$, $r_l = l + 2$, needs the code-specific checks,
@@ -390,8 +413,10 @@ $S^{1 + 2 M_j}$ above. A uniform proof in $r$ is not within reach of the present
 library; the elimination plan below lists the pieces.
 
 \section{Elimination plan}
-Prove the product law equal to the quantum output on $Q \times \kappa$ (the
-statement above); prove the single-fault checks and rules of the preparation and
+Restriction~1 (product lane semantics equal to the quantum circuit on
+$Q \times \kappa$) is now proved in
+\texttt{FTQCLean/FT/Tower/Register/QuantumCircuit.lean}. Remaining: prove the
+single-fault checks and rules of the preparation and
 error-correction fragments of $Q_r$ generically in $r$ (done for $Q_4$ by
 kernel evaluation of the single-fault sweeps), construct the rules and evaluate the Boolean
 checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
