@@ -18,7 +18,15 @@ It remains of fourth-root order when a deadline allows the paired
 clock below, both when optimizing over all lengths and at
 prescribed lengths with the stated space and control budgets.
 
-The coefficient closes the interval $[7.5,8]$ left by the second moment
+The best universal lower coefficient of the second term is exact.
+
+$$\boxed{\displaystyle \liminf_{k\to\infty}
+\frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}=\frac{\sqrt{14}}3.}$$
+
+An explicit family is within 176 gates of the optimum for every member.
+The limit inferior does not determine the limit superior.
+
+The leading coefficient closes the interval $[7.5,8]$ left by the second moment
 and the trimmed Latin square. A single construction also achieves
 $3\sqrt k+O(k^{1/4})$ spare sites and $3\sqrt k+O(1)$ layers.
 The leading saving relative to the trimmed square is $1/24$ of the
@@ -237,8 +245,50 @@ $$
 e(k)\ge\frac{23}{3}\sqrt{k}+\frac{\sqrt{14}}{3}k^{1/4}-181.
 $$
 
-The proof establishes the order of the correction and leaves its
-best coefficient open.
+## Attaining the fourth-root lower envelope
+
+The equality case $3:3:2$ suggests using a single complete tripartite
+graph for the extra site. An odd degree there can replace an endpoint
+elsewhere. To exploit this, take $s$ stars and $x$ extra endpoints on
+each side. Put $w=s+x$ and use a square of width $b=2w+s$. Delete
+$w+s$ diagonal cells. Of the $b+1$ symbols, $3s$ belong to stars,
+$2x$ are extra endpoints and one is left over.
+
+The graph has $2w$ edges. Split them between rows and columns so
+that each vertex has the same number of omissions on both sides,
+including its possible extra endpoint. Finite matchings then fill the
+other cells. Every deleted diagonal supplies a two-check site and each
+edge of the graph gets a triangle. The inventory has $3w+s$ two-check
+sites, $b^2+w+s$ triangles and $s$ stars. These match all required
+anticommutations one for one. Distinct nonempty error labels give
+distance at least three.
+
+In general, with $j$ extra sites of total load $p$, one gets
+
+$$
+k=b^2-2w+j,\qquad n=k+3b+1,\qquad e(k)\le 8b-w+p-3j.
+$$
+
+For an integer $v\ge1$ use one site with parts of sizes $6v,6v,4v+1$.
+Pair the vertices in each part, leaving one vertex in the third part.
+Between two pairs, put the two parallel edges on one side and the
+two crossed edges on the other. The leftover vertex sends all edges
+to the first part on one side and all edges to the second on the
+other. The $12v$ vertices of odd degree then take their extra
+endpoint on the side with fewer incident edges.
+
+Here $x=6v$, $s=42v^2$, $b=126v^2+12v$ and $p=16v+1$. The premium
+bound becomes $23b/3+14v-2$. In fact for $v\ge3$ it is at most
+
+$$
+\frac{23}{3}\sqrt k+\frac{\sqrt{14}}{3}k^{1/4}.
+$$
+
+Together with the converse this proves the lower envelope. The
+integer bounds differ by at most 176 gates for every $v\ge1$.
+For [the instance $v=89$](../../tests/TripartiteLatin.lean), the
+payload is 998,228,118,565 and the optimal premium lies between
+7,660,942 and 7,661,118.
 
 ## Lean entry points
 
@@ -263,6 +313,11 @@ best coefficient open.
   `StabCode.Work.premium_fourth_lower`, `premium_fourth_theta`,
   `PauliReadout.Relaxed.fourth_lower`, `freeExcess_fourth` and
   `deadlineGates_fourth`.
+* [Panel splitting](../../FTQCLean/Stabilizer/TripartiteLatin/Split.lean),
+  [designs](../../FTQCLean/Stabilizer/TripartiteLatin/Design.lean) and
+  [lower envelope](../../FTQCLean/Stabilizer/TripartiteLatin/Envelope.lean)
+  prove `Symp.Checks.TripartiteLatin.Sharp.design`, `Sharp.gap`,
+  `StabCode.Work.scaled_single` and `premium_fourth_liminf`.
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
   `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,

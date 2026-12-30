@@ -2373,6 +2373,9 @@ import FTQCLean.Stabilizer.TripartiteLatin.EdgeBijection
 import FTQCLean.Stabilizer.TripartiteLatin.Singletons
 import FTQCLean.Stabilizer.TripartiteLatin.Common
 import FTQCLean.Stabilizer.TripartiteLatin.Code
+import FTQCLean.Stabilizer.TripartiteLatin.Split
+import FTQCLean.Stabilizer.TripartiteLatin.Design
+import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium
