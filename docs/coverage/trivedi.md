@@ -29,8 +29,8 @@ is **done** with the correction named, when the paper-gap note listed in
 `docs/trivedi_coverage.md` records it; a degenerate case (zero code, empty family) excluded by a
 library convention is not a restriction.
 
-Status count (recounted by script on 2026-12-16): 257 rows of the tables under
-"Section-by-section status", one status per row; **done** 238, **restricted** 2, **open** 0,
+Status count (recounted by script on 2026-12-30): 257 rows of the tables under
+"Section-by-section status", one status per row; **done** 239, **restricted** 1, **open** 0,
 **excluded** 17.
 
 ## Section-by-section status
@@ -291,7 +291,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | L200–300, level reduction: the encoded circuit simulates the circuit with rate `A p^{t+1}` | **done** | `FT.LevelReduction.ofExRec`, `FT.levelReduces_ofExRec`, `FT.EncodedChain.levelReduces`; for `t = 1` on chains of transversal gates `FT.distThree_levelReduces`, `Steane713.levelReduces` |
 | L300–400, the threshold: concatenation drives the error rate to zero below `p_th` | **done** | `thresholdRate`, `tvDist_le_of_pow_ge`† |
 | L400–503, number of levels and overhead | **done** | `exists_level_tvDist_le_and_card_le`† (corrected count, `docs/paper-gaps/trivedi_concatenation_levels.tex`) |
-| L420, the threshold theorem for every circuit at every level | **restricted** | By concatenation proved for `t = 1` with the Steane gadgets (`FTQCLean.Tower.Steane.steane_toleratesRate`); for general `t` and other codes only the generic level reduction above. For every Clifford+T circuit, with one threshold for all circuits and all `ε`, through the constant-overhead simulation instead of concatenation: `SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit`, `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` (`FT/ThresholdUniversal.lean`; Pauli faults, end-of-circuit `Z`/`X` read-outs, overhead `T ^ {1 + 1/βt}` polylog, `docs/paper-gaps/gottesman_threshold_universal.tex`) |
+| L420, the threshold theorem for every circuit at every level | **done** | Unconditional Hilbert-space concatenated threshold with `O(T polylog(T/ε))` overhead for every stabilizer code (`k ≥ 1`, `d ≥ 2t + 1`, `t ≥ 1`) and every adaptive circuit of instruments (all levels, adversarial CP noise with shared environment): `HilbertMB.StabKit.threshold_stabCode_instrument`, `HilbertMB.StabKit.threshold_regs_stabCode_instrument`, `HilbertMB.StabKit.threshold_tower_regs_instrument` (`FT/Generic/KitStabAdaptive.lean`), plus the Hamiltonian non-Markovian version `HilbertMB.StabKit.threshold_hamiltonian_instrument` (`FT/Generic/KitStabAdaptInstr.lean`). Earlier Pauli-frame Steane (`FTQCLean.Tower.Steane.steane_toleratesRate`) and constant-overhead Gallager HGP (`SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit`, `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` in `FT/ThresholdUniversal.lean`) routes also exist. |
 
 ### Part 3, §2 Designing fault-tolerant gadgets
 
@@ -390,4 +390,3 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Row | State |
 |---|---|
 | Part 2 §5.5 Examples | only one hole and the two planar examples |
-| Part 3 §1.3, threshold for every circuit | by concatenation `t = 1`, Steane gadgets; Clifford+T circuits with Pauli faults through the constant-overhead simulation |
