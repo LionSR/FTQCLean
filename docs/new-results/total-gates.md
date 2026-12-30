@@ -115,7 +115,7 @@ each resource. This saves **256 layers, 9,255 spare sites,
 | Optimal resources | `PauliReadout.ResourceCost.tight_total`, `total_interval` |
 | Scaling | `StabCode.Work.totalWork_bounds`, `totalWork_limit`, `totalWork_theta` |
 | Limit points | `totalWork_single`, `totalWork_oscillation`, `totalWork_spectrum` |
-| Examples | [TripartiteLatin.lean](../../tests/TripartiteLatin.lean), section `Total` |
+| Examples | [TripartiteLatin.lean](../../tests/TripartiteLatin.lean), section **Total** |
 
 These are results in the direct stabilizer readout model. They do
 not include routing, decoding, or noisy operations. The exact
