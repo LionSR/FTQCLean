@@ -46,7 +46,9 @@ unchanged.
 Let $t=\lfloor\sqrt k\rfloor$, $u=\lfloor\sqrt t\rfloor$ and
 $p=\lfloor\sqrt u\rfloor$. For **every $k\ge2^{32}$**, take the same
 budget $s$ for spare sites, controls and layers. The last column
-bounds the limit superior for the resulting premium.
+bounds the limit superior for the resulting premium. The
+[three-batch refinement](#why-the-fourth-root-coefficient-oscillates)
+sharpens the first coefficient to $\sqrt{182}/3$.
 
 | $s$ | Upper bound on three times the premium | Fourth-root coefficient |
 | ---: | ---: | ---: |
@@ -116,7 +118,7 @@ moment inequality below.
 
 ## Reusing the same checks at one trillion logical qubits
 
-The [tripartite tests](../../tests/TripartiteLatin.lean) give three
+The [tripartite tests](../../tests/TripartiteLatin.lean) give four
 more choices. For each row the spare-site count, control budget and
 layer budget all equal the first number. The premium is the gate
 budget less $n+2k$ at the indicated length.
@@ -124,13 +126,14 @@ budget less $n+2k$ at the indicated length.
 | Spare sites, controls and layers | Premium | Total gates |
 | ---: | ---: | ---: |
 | 3,000,001 | 7,669,199 | 3,000,010,669,200 |
-| 2,999,989 | 7,674,741 | 3,000,010,674,730 |
-| 2,999,866 | 7,692,055 | 3,000,010,691,921 |
+| 2,999,989 | 7,674,651 | 3,000,010,674,640 |
+| 2,999,866 | 7,691,799 | 3,000,010,691,665 |
+| 2,999,862 | 7,692,149 | 3,000,010,692,011 |
 
-At the same deadline as the earlier paired example, the middle
-row saves **8,999 spare sites, 8,999 controls and 26,516 gates**.
-At the original physical length the gate saving is 17,517. The
-last row saves another 123 layers while staying below the earlier
+At the same deadline as the earlier paired example, the second
+row saves **8,999 spare sites, 8,999 controls and 26,606 gates**.
+At the original physical length the gate saving is 17,607. The
+last row saves another 127 layers while staying below the earlier
 premium.
 
 The first row places the all-length optimal premium in the interval
@@ -228,11 +231,12 @@ $3t+1$, and put $z_k=(f(k)-(23/3)\sqrt k)/k^{1/4}$. The normalized
 price **does not converge**. In fact
 
 $$\liminf z_k=\frac{\sqrt{56}}3,\qquad
-  \frac{\sqrt{182}}3\le\limsup z_k\le\frac{37\sqrt{30}}{45}.$$
+  \limsup z_k=\frac{\sqrt{182}}3.$$
 
 At squares the lower bound $D_1=56t$ agrees with the panel formula
-up to lower order terms. Just before a square $D_1=182t$. These
-two subsequences force the oscillation. Raising the deadline by
+up to lower order terms. Just before a square $D_1=182t$. Three
+batches of extra edges per side attain this second coefficient.
+These two subsequences realize the two envelopes. Raising the deadline by
 three layers changes the lower limit from $\sqrt{56}/3$ to
 $\sqrt{14}/3$, exactly half. These results also hold at fixed
 lengths with one control per spare site if the spare-site and
@@ -245,6 +249,16 @@ that deadline. More precisely,
 
 $$\frac{\sqrt{D_1}}3-115\le f(k)-\frac{23}3\sqrt k
  \le\frac{\sqrt{D_1}}3+24k^{1/8}+129.$$
+
+At the opposite end, $3k\ge 3t^2+4t$ and $t\ge262144$, the
+three-batch design gives
+
+$$3f(k)\le 23t+\lfloor\sqrt{D_1}\rfloor+144p+468.$$
+
+To see why this suffices for the exact upper limit, take the
+original board for $3k<3t^2+4t$. There $U\le12u$ by the tariff
+estimate below and $12u\le\sqrt{182t}$. In the last third
+$D_1\le182t$, with equality at $k=(t+1)^2-1$.
 
 ## Where the coefficient comes from
 
@@ -522,6 +536,50 @@ $24\lfloor\sqrt{\lfloor\sqrt b\rfloor}\rfloor+94$ additional
 centers. These are among the existing checks, so the clock
 still needs only $3b+1$ layers.
 
+## Saving checks and layers with extra edge batches
+
+Fix a reference width $a$ in the same range as the ordinary
+construction, $3a^2-2a-1\le 3k\le 3a^2+6a$.
+Choose $\rho\ge1$ with $65536(\rho+1)\le a$. Set
+
+$$b=a-\rho,\quad B=(1+3\rho)b,\qquad
+  V=63(k-a^2)+(56+42\rho)a+21\rho^2+70\rho.$$
+
+There is a [direct circuit](../../FTQCLean/FT/Readout/TripartiteLatin/Saving.lean)
+with **$3a+1-\rho$ spare sites, controls and layers** and premium
+at most
+
+$$\left\lfloor\frac{23a+\lfloor\sqrt V\rfloor-5\rho}3\right\rfloor
+  +24\left\lfloor\sqrt{\lfloor\sqrt B\rfloor}\right\rfloor+129.$$
+
+For the last third of the interval above use $a=t+1$ and $\rho=3$.
+This leaves $3t+1$ checks and gives $V=D_1+518$.
+The finite examples also use the direct layout certificate when
+the sufficient size hypothesis on $a$ fails.
+
+The peak has classes of sizes $b,b,b+1+2\rho$. Keep the original
+doubles and stars. Each additional pair of symbols requires one
+extra edge per line, so the two lists have $w+\rho b$ entries
+each. To place them, reserve $\rho$ slots on every line. A swap
+argument permutes the slots until all their endpoints are
+distinct on each line and disjoint from the existing omissions.
+The [packing lemma](../../FTQCLean/ForMathlib/Combinatorics/DisjointBatches.lean)
+only needs a bound on the multiplicity of each endpoint, which follows
+from simplicity of the edge lists.
+
+The first axis handles the additional contacts just after its
+grid window and the second just before its own. Shift the panel
+reservations by $\rho$ ticks. The common site still gives the
+clock length, $3b+1+2\rho$. With $j$ panels of total load $P$
+and $r$ internal triangles the accounting becomes
+
+$$k+2w+2\rho=b^2+2\rho b+j+r,\qquad e\le8b+6\rho-w+P-3j.$$
+
+Since $3(w+\rho b)=B+x$, the old division algorithm applies
+with width $B$ and payload $K=B^2+k+2\rho-b^2-4\rho b$.
+These satisfy $Q(K,B)\le6B$ and $7F(K,B)=V$. This explains
+why the balanced price applies even at the end of the interval.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -574,6 +632,10 @@ still needs only $3b+1$ layers.
   give `PauliReadout.simultaneous`, `deadlineGates_tight`,
   `freeExcess_envelope` and `deadlineGates_envelope`.
 
+* [Change of width](../../FTQCLean/Stabilizer/TripartiteLatin/Rebase.lean),
+  [saving checks](../../FTQCLean/Stabilizer/TripartiteLatin/Saving.lean)
+  and [circuit](../../FTQCLean/FT/Readout/TripartiteLatin/Saving.lean)
+  give `Saving.design`, `PauliReadout.Paced.saving` and `Direct.saving`.
 * [Position in the interval](../../FTQCLean/Stabilizer/TripartiteLatin/Window.lean)
   and [oscillation](../../FTQCLean/FT/Readout/TripartiteLatin/Oscillation.lean)
   give `Window.gap`, `PauliReadout.freeExcess_no_limit`,

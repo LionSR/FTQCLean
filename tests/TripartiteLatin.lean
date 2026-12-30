@@ -114,30 +114,43 @@ example {n A : ℕ} (hn : 1000003002591 ≤ n) (ha : n - 1000000000000 ≤ A) :
     ((by decide +kernel : 1000000000000 + allowance 1000000000000 7669199 ≤ 1000003002591).trans hn)
     ha
 
-/-- Keep the earlier deadline. -/
-theorem same_time : Design 1000000000000 999996 7674741 := by
-  have a := Component.bulk (l := 1524) (z := 1422) (m := 102) (c := 3) (by decide) rfl
-  have b := Component.two (x := 31) (y := 34) (t := 2) (by decide) (by decide) (by decide)
+/-- Keep the earlier deadline while placing twelve batches on
+each axis. The same assignment also works with the earlier length. -/
+theorem same_time : BatchDesign 1000000000000 999988 12 7674651 := by
+  have a := Component.bulk (l := 1798) (z := 93) (m := 1705) (c := 862) (by decide) rfl
+  have b := Component.one (x := 4) (y := 13) (by decide) (by decide)
+  have c := Component.square (q := 18) (by decide)
+  have d := Component.square (q := 5) (by decide)
+  have f := Component.square (q := 2) (by decide)
+  apply ((((a.add b).add c).add d).add (f.add (f.add f))).batches (w := 334528) <;> decide
+
+example : Direct 1000002999989 1000000000000 2999989 3000010674640 2999989 :=
+  .of_latin_batches same_time (by decide) (by decide)
+
+example : Direct 1000003008988 1000000000000 3008988 3000010683639 2999989 :=
+  .of_latin_batches same_time (by decide) (by decide)
+
+/-- Save 135 checks, staying within the earlier premium. -/
+theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by
+  have a := Component.bulk (l := 5086) (z := 34) (m := 5052) (c := 4125) (by decide) rfl
+  have b := Component.one (x := 13) (y := 13) (by decide) (by decide)
   have c := Component.square (q := 12) (by decide)
   have d := Component.square (q := 2) (by decide)
-  apply (((a.add b).add c).add ((d.add d).add (d.add d))).design <;> decide
+  apply (((a.add b).add c).add (d.add d)).batches (w := 336679) <;> decide
 
-example : Direct 1000002999989 1000000000000 2999989 3000010674730 2999989 :=
-  .of_tripartite same_time (by decide) (by decide)
+example : Direct 1000002999866 1000000000000 2999866 3000010691665 2999866 :=
+  .of_latin_batches faster (by decide) (by decide)
 
-example : Direct 1000003008988 1000000000000 3008988 3000010683729 2999989 :=
-  .of_tripartite same_time (by decide) (by decide)
+/-- A further four layers still fit at the earlier paired gate allowance. -/
+theorem fastest_example : BatchDesign 1000000000000 999861 139 7692149 := by
+  have a := Component.bulk (l := 5415) (z := 32) (m := 5383) (c := 3740) (by decide) rfl
+  have b := Component.one (x := 12) (y := 19) (by decide) (by decide)
+  have c := Component.square (q := 13) (by decide)
+  have d := Component.square (q := 10) (by decide)
+  apply (((a.add b).add c).add d).batches (w := 336897) <;> decide
 
-/-- A faster design using an odd width and the six-vertex panel. -/
-theorem faster : Design 1000000000000 999955 7692055 := by
-  have a := Component.bulk (l := 4774) (z := 4748) (m := 26) (c := 4) (by decide) rfl
-  have b := Component.two (x := 33) (y := 35) (t := 2) (by decide) (by decide) (by decide)
-  have c := Component.square (q := 56) (by decide)
-  have d := Component.square (q := 5) (by decide)
-  apply ((((a.add b).add Component.odd).add c).add d).design <;> decide
-
-example : Direct 1000002999866 1000000000000 2999866 3000010691921 2999866 :=
-  .of_tripartite faster (by decide) (by decide)
+example : Direct 1000002999862 1000000000000 2999862 3000010692011 2999862 :=
+  .of_latin_batches fastest_example (by decide) (by decide)
 
 /-- The first admissible square and the two consecutive payloads
 on opposite sides of the rounding threshold. -/
@@ -198,5 +211,18 @@ lengths has different lower and upper limiting coefficients. -/
 example (a : ℝ) :
     ¬Tendsto (scaled fun k => freeExcess k (3 * k.sqrt + 1)) atTop (nhds a) :=
   freeExcess_no_limit a
+
+example :
+    let f := fun k => freeExcess k (3 * k.sqrt + 1)
+    liminf (scaled f) atTop = √56 / 3 ∧ limsup (scaled f) atTop = √182 / 3 :=
+  freeExcess_oscillation
+
+example :
+    let s := fun k : ℕ => 3 * k.sqrt + 1
+    let f := fun k => deadlineGates (k + s k) k (s k) (s k) - (k + s k + 2 * k)
+    liminf (scaled f) atTop = √56 / 3 ∧ limsup (scaled f) atTop = √182 / 3 := by
+  intro s
+  exact deadlineGates_oscillation (n := fun k => k + s k) (A := s) (T := s)
+    (Eventually.of_forall fun k => ⟨by omega, by unfold s; omega⟩)
 
 end TripartiteLatinTests

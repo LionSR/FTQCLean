@@ -80,23 +80,23 @@ namespace StabCode.Work
 
 variable {f : ℕ → ℕ} {a : ℝ}
 
-theorem scaled_upper_limit (a : ℝ) :
-    Tendsto (fun k : ℕ => a + 24 / √√√(k : ℝ) + 166 / √√(k : ℝ)) atTop (𝓝 a) := by
+theorem scaled_upper_limit (a : ℝ) (u : ℝ := 24) (v : ℝ := 166) :
+    Tendsto (fun k : ℕ => a + u / √√√(k : ℝ) + v / √√(k : ℝ)) atTop (𝓝 a) := by
   have ht : Tendsto (fun k : ℕ => √√(k : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   have hu : Tendsto (fun k : ℕ => √√√(k : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp ht
-  simpa using ((hu.const_div_atTop 24).const_add a).add (ht.const_div_atTop 166)
+  simpa using ((hu.const_div_atTop u).const_add a).add (ht.const_div_atTop v)
 
-theorem scaled_upper_step {k : ℕ} (ht : 0 < k)
-    (hk : correction k (f k) ≤ a * √√(k : ℝ) + 24 * √√√(k : ℝ) + 166) :
-    scaled f k ≤ a + 24 / √√√(k : ℝ) + 166 / √√(k : ℝ) := by
+theorem scaled_upper_step {u v : ℝ} {k : ℕ} (ht : 0 < k)
+    (hk : correction k (f k) ≤ a * √√(k : ℝ) + u * √√√(k : ℝ) + v) :
+    scaled f k ≤ a + u / √√√(k : ℝ) + v / √√(k : ℝ) := by
   have hv : 0 < √√(k : ℝ) := by positivity
   have hu : 0 < √√√(k : ℝ) := by positivity
   rw [scaled, div_le_iff₀ hv, add_mul, div_mul_cancel₀ _ hv.ne', add_mul]
-  have hx : 24 / √√√(k : ℝ) * √√(k : ℝ) = 24 * √√√(k : ℝ) := by
-    field_simp
-    nlinarith only [Real.sq_sqrt hv.le]
+  have hx : u / √√√(k : ℝ) * √√(k : ℝ) = u * √√√(k : ℝ) := by
+    conv_lhs => rhs; rw [← Real.sq_sqrt hv.le, sq]
+    rw [← mul_assoc, div_mul_cancel₀ _ hu.ne']
   rwa [hx]
 
 theorem scaled_limsup (hl : ∀ᶠ k in atTop, premium k ≤ f k)

@@ -45,7 +45,7 @@ private theorem corrections {n : ℕ} (hn : n ≤ g) :
   have hh : (2 * n.sqrt).sqrt < b.sqrt.sqrt + 1 := Nat.sqrt_lt'.mpr (by nlinarith)
   omega
 
-private theorem fill :
+theorem fill :
     ∃ a j r, Component a 0 d j r a ∧ 1 + j + r = g ∧ a ≤ 24 * b.sqrt.sqrt + 94 ∧
       j ≤ 3 + a := by
   obtain ⟨h₁, j, r, f, ha, hj, hr⟩ := Component.correct h.space
@@ -57,7 +57,7 @@ private theorem fill :
   unfold n at hi
   omega
 
-private theorem panel :
+theorem panel :
     Component (2 * (z + c) + 1) x (x * (m + 2 * c + 1))
       1 (2 * x * z) (2 * x + 2 * (z + c) + 1) := by
   have hx := h.even

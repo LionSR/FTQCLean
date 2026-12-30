@@ -978,6 +978,7 @@ import FTQCLean.FT.Readout.TripartiteLatin.Triangles
 import FTQCLean.FT.Readout.TripartiteLatin.Panels
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
+import FTQCLean.FT.Readout.TripartiteLatin.Saving
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
@@ -1647,6 +1648,8 @@ import FTQCLean.ForMathlib.Combinatorics.LatinRegular
 import FTQCLean.ForMathlib.Combinatorics.LatinDeficit
 import FTQCLean.ForMathlib.Combinatorics.LatinOmissions
 import FTQCLean.ForMathlib.Combinatorics.DenseMatching
+import FTQCLean.ForMathlib.Combinatorics.DisjointSwap
+import FTQCLean.ForMathlib.Combinatorics.DisjointBatches
 import FTQCLean.ForMathlib.Combinatorics.LatinPrescribed
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
@@ -2402,6 +2405,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.Layout
 import FTQCLean.Stabilizer.TripartiteLatin.Embed
 import FTQCLean.Stabilizer.TripartiteLatin.Extra
 import FTQCLean.Stabilizer.TripartiteLatin.Omissions
+import FTQCLean.Stabilizer.TripartiteLatin.Assignment
 import FTQCLean.Stabilizer.TripartiteLatin.Filling
 import FTQCLean.Stabilizer.TripartiteLatin.Positions
 import FTQCLean.Stabilizer.TripartiteLatin.Blueprint
@@ -2415,6 +2419,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.Design
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.Stabilizer.TripartiteLatin.CombinePairs
 import FTQCLean.Stabilizer.TripartiteLatin.Combine
+import FTQCLean.Stabilizer.TripartiteLatin.BatchDesign
 import FTQCLean.Stabilizer.TripartiteLatin.Plain
 import FTQCLean.Stabilizer.TripartiteLatin.Rectangles
 import FTQCLean.Stabilizer.TripartiteLatin.Square
@@ -2428,9 +2433,12 @@ import FTQCLean.Stabilizer.TripartiteLatin.Allocation
 import FTQCLean.Stabilizer.TripartiteLatin.Tariff
 import FTQCLean.Stabilizer.TripartiteLatin.Uniform
 import FTQCLean.Stabilizer.TripartiteLatin.Budget
+import FTQCLean.Stabilizer.TripartiteLatin.Rebase
+import FTQCLean.Stabilizer.TripartiteLatin.Saving
 import FTQCLean.Stabilizer.TripartiteLatin.Rates
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Window
+import FTQCLean.Stabilizer.TripartiteLatin.LastThird
 import FTQCLean.Stabilizer.TripartiteLatin.Oscillation
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget

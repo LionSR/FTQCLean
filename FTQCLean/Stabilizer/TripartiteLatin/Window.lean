@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Rates
+import FTQCLean.Stabilizer.TripartiteLatin.Saving
 
 /-!
 # A position-dependent fourth-root term
@@ -20,10 +21,12 @@ open Filter Real Topology StabCode.Work
 
 namespace Symp.Checks.TripartiteLatin
 
-/-- The two finite inequalities at the tight resource cap. -/
+/-- The finite inequalities at the tight resource cap. -/
 structure Window (k e : ℕ) : Prop where
   lower : 23 * k.sqrt + (capDemand k 1 - 1).sqrt + 1 ≤ 3 * e + 320
   upper : e ≤ tight k
+  next_width : 262144 ≤ k.sqrt → 3 * k.sqrt ^ 2 + 4 * k.sqrt ≤ 3 * k →
+    e ≤ batchPrice k (k.sqrt + 1) 3
 
 namespace Window
 

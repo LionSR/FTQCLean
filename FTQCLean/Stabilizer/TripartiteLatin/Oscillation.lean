@@ -3,13 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TripartiteLatin.Window
+import FTQCLean.Stabilizer.TripartiteLatin.LastThird
 
 /-!
 # Oscillation of the normalized premium under a tight cap
 
 At square payloads the coefficient is `√56/3`. Immediately
-before the next square it is at least `√182/3`. In particular
+before the next square it tends to `√182/3`. In particular
 the normalized price cannot converge.
 -/
 
@@ -68,38 +68,49 @@ theorem lower_envelope (h : ∀ᶠ k in atTop, Window k (f k)) :
   exact (lower_limit _).liminf_eq.symm.le.trans
     (liminf_le_liminf (lower_all h) hl ⟨_, hh⟩)
 
-theorem upper_envelope_ge (h : ∀ᶠ k in atTop, Window k (f k)) :
-    √182 / 3 ≤ limsup (scaled f) atTop := by
-  have hu : ∀ᶠ k : ℕ in atTop, scaled f k ≤
-      37 * √30 / 45 + 24 / √√√(k : ℝ) + 166 / √√(k : ℝ) := by
-    filter_upwards [h, eventually_large, eventually_gt_atTop 0] with k hh hk ht
-    exact scaled_upper_step ht (tight_correction hk hh.upper)
-  apply le_limsup_of_le ((scaled_upper_limit _).isBoundedUnder_le.mono_le hu)
-  intro b hb
-  let v := fun t : ℕ => t ^ 2 + 2 * t
-  have ht : Tendsto v atTop atTop := tendsto_atTop_mono (f := id)
-    (fun t => show t ≤ t ^ 2 + 2 * t by omega) tendsto_id
-  apply le_of_tendsto ((lower_limit _).comp ht)
-  filter_upwards [ht.eventually h, ht.eventually hb, ht.eventually (eventually_gt_atTop 0)]
-    with t hh he hp
-  have hs : (v t).sqrt = t := by
-    have hl : t ≤ (v t).sqrt := Nat.le_sqrt'.mpr (Nat.le_add_right _ _)
-    have hw : (v t).sqrt < t + 1 := Nat.sqrt_lt'.mpr (by unfold v; nlinarith)
+private theorem upper_all (h : ∀ᶠ k in atTop, Window k (f k)) :
+    ∀ᶠ k : ℕ in atTop, scaled f k ≤
+      √182 / 3 + 48 / √√√(k : ℝ) + 156 / √√(k : ℝ) := by
+  have hs : ∀ᶠ k : ℕ in atTop, 262144 ≤ k.sqrt :=
+    (eventually_ge_atTop (262144 * 262144)).mono fun _ => Nat.le_sqrt.mpr
+  filter_upwards [h, hs, eventually_gt_atTop 0] with k hh hk ht
+  exact scaled_upper_step ht (hh.worst hk)
+
+private theorem end_tends : Tendsto (fun t : ℕ => t ^ 2 + 2 * t) atTop atTop :=
+  tendsto_atTop_mono (f := id) (fun t => show t ≤ t ^ 2 + 2 * t by omega) tendsto_id
+
+/-- The price just below the next square realizes the upper envelope. -/
+theorem before_squares (h : ∀ᶠ k in atTop, Window k (f k)) :
+    Tendsto (fun t : ℕ => scaled f (t ^ 2 + 2 * t)) atTop (𝓝 (√182 / 3)) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' ((lower_limit _).comp end_tends)
+    ((scaled_upper_limit _ 48 156).comp end_tends) ?_ (end_tends.eventually (upper_all h))
+  filter_upwards [end_tends.eventually h, end_tends.eventually (eventually_gt_atTop 0)]
+    with t hh hp
+  have hs : (t ^ 2 + 2 * t).sqrt = t := by
+    have hl : t ≤ (t ^ 2 + 2 * t).sqrt := Nat.le_sqrt'.mpr (Nat.le_add_right _ _)
+    have hw : (t ^ 2 + 2 * t).sqrt < t + 1 := Nat.sqrt_lt'.mpr (by nlinarith)
     omega
-  have hd : 182 * (v t).sqrt ≤ capDemand (v t) 1 := by
+  have hd : 182 * (t ^ 2 + 2 * t).sqrt ≤ capDemand (t ^ 2 + 2 * t) 1 := by
     unfold capDemand
     rw [hs]
-    unfold v
     norm_num
     omega
-  have hh' := scale_bound (f := f) hh hp (by decide) hd
-  simpa using hh'.trans he
+  simpa using scale_bound (f := f) hh hp (by decide) hd
+
+theorem upper_envelope (h : ∀ᶠ k in atTop, Window k (f k)) :
+    limsup (scaled f) atTop = √182 / 3 := by
+  have hb := (scaled_upper_limit (√182 / 3) 48 156).isBoundedUnder_le
+  have hl := (lower_limit _).isBoundedUnder_ge.mono_ge (lower_all h)
+  refine le_antisymm ((limsup_le_limsup (upper_all h) hl.isCoboundedUnder_le hb).trans
+    (scaled_upper_limit _ 48 156).limsup_eq.le) ?_
+  exact le_limsup_of_le (hb.mono_le (upper_all h)) fun _ ha =>
+    le_of_tendsto (before_squares h) (end_tends.eventually ha)
 
 theorem no_limit (h : ∀ᶠ k in atTop, Window k (f k)) (a : ℝ) :
     ¬Tendsto (scaled f) atTop (𝓝 a) := by
   intro ht
   have hl := lower_envelope h
-  have hu := upper_envelope_ge h
+  have hu := upper_envelope h
   rw [ht.liminf_eq] at hl
   rw [ht.limsup_eq] at hu
   have hh : √56 < √182 := Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
