@@ -106,9 +106,10 @@ and none of this has been refereed.
 0e. **Harrow–Nielsen's gate robustnesses are not determined by the Choi state: both (73) and (74)
    are strict with unbounded exponential separation ratio, alongside unconditional `U(4)` Cartan
    Theorem 5, exact controlled and multi-controlled gate robustnesses, qudit `HarrowNielsen.quditSwap` / parallel
-   multiplicativity, the sharp universal `min(|A|², |B|²) − 1` CPTP channel bound, and the full
+   multiplicativity, the sharp universal `min(|A|², |B|²) − 1` CPTP channel bound, the full
    operational calculus (convexity, data processing, serial composition, and exact adversarial noise
-   thresholds).**
+   thresholds), Vidal–Tarrach / Harrow–Nielsen Proposition 3 random robustness, and ancilla
+   operation separability.**
    `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`,
    `HarrowNielsen.twoQubit_robustness_eq`, `HarrowNielsen.cGate_opRob_eq`,
    `HarrowNielsen.cGate_strict_sep_iff`, `HarrowNielsen.multiCGate_opRob_eq`,
@@ -116,13 +117,16 @@ and none of this has been refereed.
    `HarrowNielsen.quditSwap_robustness_eq`, `HarrowNielsen.twoQubit_parallelProd_robustness_eq`,
    `HarrowNielsen.unitary_robustness_chain_and_universal_bound`,
    `HarrowNielsen.cptp_robustness_chain_and_universal_bound`,
-   `HarrowNielsen.one_add_two_mul_opSepRob_comp_le`, and
-   `HarrowNielsen.not_isSepCP_convex_of_lt_opGlobalRob`
+   `HarrowNielsen.one_add_two_mul_opSepRob_comp_le`,
+   `HarrowNielsen.not_isSepCP_convex_of_lt_opGlobalRob`,
+   `HarrowNielsen.opRandomRob_twoQubit_le_eight`,
+   `HarrowNielsen.opRandomRob_cnot_eq_eight`, and
+   `HarrowNielsen.isSepCPTP_iff_forall_ancilla_preserves_sep`
    (`Quantum/GateRobustness`, `Quantum/VidalTarrach`, `Quantum/HarrowNielsenOps`,
    `Quantum/HarrowNielsenThm5`, `Quantum/HarrowNielsenControlled`, `Quantum/TwoQubitCartan`,
    `Quantum/HarrowNielsenControlledExact`, `Quantum/HarrowNielsenMultiControlled`,
    `Quantum/HarrowNielsenQuditSwap`, `Quantum/HarrowNielsenUniversalBound`,
-   `Quantum/HarrowNielsenComposition`): Harrow–Nielsen
+   `Quantum/HarrowNielsenComposition`, `Quantum/HarrowNielsenRandomRob`): Harrow–Nielsen
    (quant-ph/0301108, §V.B) prove
    `R(ρ(E)) ≤ R_s(E)` (73) and `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and
    "suspect that the answer is, in general, 'no', in both cases"; for two qubits equality holds
@@ -130,7 +134,7 @@ and none of this has been refereed.
    `diag(1, 1, −1)`), proved in Lean: `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` both in Choi form
    (`GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`, alongside the rational certificate
    `GateRobustness.stateRob_lt_globalRob_eq_sepRob`) and directly on operational Kraus channels
-   (`HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`). Beyond this witness, the eleven
+   (`HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`). Beyond this witness, the twelve
    modules establish a complete picture:
    - `Quantum/VidalTarrach.lean` proves the general Vidal–Tarrach formula
      `R(|ψ⟩⟨ψ|) = R_g(|ψ⟩⟨ψ|) = (∑ s_k)² − 1` for every finite-dimensional pure bipartite state
@@ -211,9 +215,29 @@ and none of this has been refereed.
      `HarrowNielsen.not_isSepCP_convex_of_lt_opSepRob`,
      `HarrowNielsen.exists_cptp_isSepCPTP_convex_of_gt_opGlobalRob`,
      `HarrowNielsen.exists_sepCPTP_isSepCPTP_convex_of_gt_opSepRob`).
+   - `Quantum/HarrowNielsenRandomRob.lean` proves exact Vidal–Tarrach (1999) eq. (27) pure-state
+     random robustness `R_r(|ψ⟩⟨ψ|) = |A| |B| max_{i ≠ j} (s_i s_j) ≤ |A| |B| / 2`
+     (`HarrowNielsen.randomStateRob_pure_eq`,
+     `HarrowNielsen.randomStateRob_pure_attained_and_le_half_card`), operational equality
+     `R_r(E) = R_r(ρ(E))` (`HarrowNielsen.opRandomRob_eq_randomStateRob_choiState`), universal
+     unitary bound `R_r(U) ≤ |A|² |B|² / 2` (`HarrowNielsen.opRandomRob_unitary_attained_and_le`),
+     Harrow–Nielsen §V.A Proposition 3 (`R_r(U) ≤ 8 = R_r(CNOT)` for every `U ∈ U(4)`, contrasting
+     with `R_r(SWAP) = 4`, `HarrowNielsen.opRandomRob_twoQubit_le_eight`,
+     `HarrowNielsen.opRandomRob_cnot_eq_eight`, `HarrowNielsen.opRandomRob_swap2_eq_four`), exact
+     qudit and controlled random robustnesses (`d²` for `HarrowNielsen.quditSwap`, `d³` for
+     `HarrowNielsen.quditSUM`, `d³ |sin θ| √(cos² θ + sin² θ / d²)` for
+     `HarrowNielsen.quditFracSwap`, `2 |B|² √(1 − (‖tr V‖ / |B|)²)` for `C-V`:
+     `HarrowNielsen.opRandomRob_quditSwap_eq`, `HarrowNielsen.opRandomRob_quditSUM_eq`,
+     `HarrowNielsen.opRandomRob_quditFracSwap_eq`, `HarrowNielsen.opRandomRob_cGate_eq`), exact
+     global-depolarizing operation-separability iff threshold `p ≥ R_r(U) / (1 + R_r(U))`
+     (`HarrowNielsen.isSepCPTP_depolMix_unitary_iff`,
+     `HarrowNielsen.isSepCPTP_depolMix_twoQubit_of_ge_eight_ninths`), and the Harrow–Nielsen §II /
+     Theorem 3 operation-separability theorem with arbitrary finite local ancillas
+     (`HarrowNielsen.isSepCPTP_iff_forall_ancilla_preserves_sep`).
    Not proved in Lean: whether `R_g(U) < R_s(U)` can ever occur for a general non-controlled
-   bipartite unitary `U`, and exact closed-form formulas for arbitrary non-unitary channels `E` or
-   generic non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`. Paper and refereeing:
+   bipartite unitary `U`, exact closed-form formulas for arbitrary non-unitary channels `E` or
+   generic non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`, and the
+   finite-precision bit-complexity part of Harrow–Nielsen Theorem 4. Paper and refereeing:
    `hn_gate_robustness.md`, `referee_hn_robustness.md`. Harrow–Lowe (arXiv:2403.01018) relax to
    Choi states without settling the question; no other answer found.
 

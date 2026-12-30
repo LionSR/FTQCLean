@@ -104,8 +104,9 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
 `FTQCLean/Quantum/HarrowNielsenThm5.lean`, `FTQCLean/Quantum/HarrowNielsenControlled.lean`,
 `FTQCLean/Quantum/TwoQubitCartan.lean`, `FTQCLean/Quantum/HarrowNielsenControlledExact.lean`,
 `FTQCLean/Quantum/HarrowNielsenMultiControlled.lean`, `FTQCLean/Quantum/HarrowNielsenQuditSwap.lean`,
-`FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`, and
-`FTQCLean/Quantum/HarrowNielsenComposition.lean`:
+`FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`,
+`FTQCLean/Quantum/HarrowNielsenComposition.lean`, and
+`FTQCLean/Quantum/HarrowNielsenRandomRob.lean`:
 - `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
   `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
   (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
@@ -210,7 +211,34 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   products); and exact adversarial noise thresholds `R_g(E) / (1 + R_g(E))` and
   `R_s(E) / (1 + R_s(E))` (both impossibility below threshold and explicit achievability above
   threshold).
+- `HarrowNielsen.randomStateRob_pure_eq`,
+  `HarrowNielsen.randomStateRob_pure_attained_and_le_half_card`,
+  `HarrowNielsen.opRandomRob_eq_randomStateRob_choiState`,
+  `HarrowNielsen.opRandomRob_unitary_attained_and_le`,
+  `HarrowNielsen.opRandomRob_twoQubit_le_eight`,
+  `HarrowNielsen.opRandomRob_cnot_eq_eight`,
+  `HarrowNielsen.opRandomRob_swap2_eq_four`,
+  `HarrowNielsen.opRandomRob_quditSwap_eq`,
+  `HarrowNielsen.opRandomRob_quditSUM_eq`,
+  `HarrowNielsen.opRandomRob_quditFracSwap_eq`,
+  `HarrowNielsen.opRandomRob_cGate_eq`,
+  `HarrowNielsen.isSepCPTP_depolMix_unitary_iff`,
+  `HarrowNielsen.isSepCPTP_depolMix_twoQubit_of_ge_eight_ninths`, and
+  `HarrowNielsen.isSepCPTP_iff_forall_ancilla_preserves_sep`
+  (`HarrowNielsenRandomRob.lean`): exact Vidal–Tarrach (1999) eq. (27) pure-state random
+  robustness `R_r(|ψ⟩⟨ψ|) = |A| |B| max_{i ≠ j} (s_i s_j) ≤ |A| |B| / 2`; operational random
+  robustness `R_r(E) = R_r(ρ(E))` (no state-versus-operation gap for random robustness);
+  universal unitary bound `R_r(U) ≤ |A|² |B|² / 2`; Harrow–Nielsen §V.A Proposition 3
+  (optimality of `CNOT`: `R_r(U) ≤ 8 = R_r(CNOT)` for every `U ∈ U(4)`, contrasting with
+  `R_r(SWAP) = 4`); exact qudit and controlled formulas (`d²` for `HarrowNielsen.quditSwap`, `d³`
+  for `HarrowNielsen.quditSUM`, `d³ |sin θ| √(cos² θ + sin² θ / d²)` for
+  `HarrowNielsen.quditFracSwap`, and `2 |B|² √(1 − (‖tr V‖ / |B|)²)` for `C-V`); exact
+  global-depolarizing operation-separability iff threshold `p ≥ R_r(U) / (1 + R_r(U))` (`≥ 8/9`
+  uniformly for every `U ∈ U(4)`); and the Harrow–Nielsen §II / Theorem 3 operation-separability
+  theorem with arbitrary finite local ancillas (`IsSepCPTP E` iff `I_{RA} ⊗ E_{AB} ⊗ I_{RB}`
+  preserves `VidalTarrach.Sep (RA × A) (RB × B)` for all finite nonempty ancillas `RA, RB`).
 
 Not proved in Lean: whether `R_g(U) < R_s(U)` can ever occur for a general non-controlled
-bipartite unitary `U`, and exact closed-form formulas for arbitrary non-unitary channels `E` or
-generic non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`.
+bipartite unitary `U`, exact closed-form formulas for arbitrary non-unitary channels `E` or
+generic non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`, and the
+finite-precision bit-complexity part of Harrow–Nielsen Theorem 4.
