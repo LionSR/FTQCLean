@@ -64,12 +64,6 @@ theorem lt_width [Finite A] [Finite G] (h : SubsystemDistance W d) (hd : 2 ≤ d
   · have hjn : j = n := by unfold n; omega
     simp [p, hjn]
 
-private theorem lower_argument {n : ℕ} (hd : 1 ≤ d) (hn : d < n) :
-    ((d : ℝ) - 1) * √((d : ℝ) / n) ≤ ((d : ℝ) - 1) * Window.angle n d / 2 := by
-  have hh := mul_le_mul_of_nonneg_left (Window.angle_lower hn)
-    (sub_nonneg.mpr (show (1 : ℝ) ≤ d by exact_mod_cast hd))
-  linarith only [hh]
-
 /-- At least half the Hilbert space is occupied, as for a subsystem
 with one clean auxiliary qubit. -/
 theorem one_clean_bound (h : SubsystemDistance W d) (hd : 2 ≤ d)
@@ -82,17 +76,7 @@ theorem one_clean_bound (h : SubsystemDistance W d) (hd : 2 ≤ d)
   have he : (2 : ℝ) ^ Fintype.card ι ≤ 2 * ((Fintype.card A : ℝ) * Fintype.card G) := by
     exact_mod_cast hf
   have hc := (mul_le_mul_iff_left₀ hg).mp (hh.trans he)
-  have hpos : (0 : ℝ) ≤ d - (1 : ℝ) := sub_nonneg.mpr (by exact_mod_cast hd')
-  have hp : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast (show 0 < Fintype.card ι by omega)
-  have hl := lower_argument hd' hn
-  have hq := pow_le_pow_left₀ (by positivity) hl 2
-  have hs := Window.square_lower ((by positivity : 0 ≤ ((d : ℝ) - 1) *
-    √((d : ℝ) / Fintype.card ι)).trans hl)
-  have h₁ : (((d : ℝ) - 1) * √((d : ℝ) / Fintype.card ι)) ^ 2 ≤ 1 := by
-    linarith only [hq, hc, hs]
-  rw [mul_pow, sq_sqrt (by positivity), ← mul_div_assoc, div_le_iff₀ hp, one_mul, mul_comm] at h₁
-  exact_mod_cast (by rwa [Nat.cast_sub hd', Nat.cast_one] :
-    (d : ℝ) * ((↑(d - 1) : ℝ) ^ 2) ≤ (Fintype.card ι : ℝ))
+  exact Window.cubic hd' hn hc
 
 /-- The squared logarithm is in natural units. The constant 4 is inside
 the logarithm and is independent of every code parameter. -/
@@ -105,7 +89,7 @@ theorem redundancy (h : SubsystemDistance W d) (hd : 2 ≤ d) :
   have hpos : (0 : ℝ) ≤ d - (1 : ℝ) := sub_nonneg.mpr (by exact_mod_cast hd')
   have hp : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast (show 0 < Fintype.card ι by omega)
   have hh := Window.log_lower (by positivity) (h.fraction hd' hn)
-  have hl := (mul_le_mul_of_nonneg_left (lower_argument hd' hn)
+  have hl := (mul_le_mul_of_nonneg_left (Window.lower_argument hd' hn)
     (by norm_num : (0 : ℝ) ≤ 2)).trans hh
   have he := pow_le_pow_left₀ (by positivity) hl 2
   rw [mul_pow, mul_pow, sq_sqrt (by positivity), ← mul_div_assoc, ← mul_div_assoc,

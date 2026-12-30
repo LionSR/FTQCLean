@@ -59,4 +59,25 @@ theorem log_lower {a b x : ℝ} (ha : 0 < a) (h : cosh x ^ 2 * a ≤ b) :
   exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (exp_pos x).le hs 2) ha.le).trans
     (by linarith only [h])
 
+theorem lower_argument (hd : 1 ≤ d) (hn : d < n) :
+    ((d : ℝ) - 1) * √((d : ℝ) / n) ≤ ((d : ℝ) - 1) * angle n d / 2 := by
+  have hh := mul_le_mul_of_nonneg_left (angle_lower hn)
+    (sub_nonneg.mpr (show (1 : ℝ) ≤ d by exact_mod_cast hd))
+  linarith only [hh]
+
+/-- The extrapolation factor must fit within a single doubling. -/
+theorem cubic (hd' : 1 ≤ d) (hn : d < n)
+    (hc : cosh (((d : ℝ) - 1) * angle n d / 2) ^ 2 ≤ 2) : d * (d - 1) ^ 2 ≤ n := by
+  have hpos : (0 : ℝ) ≤ d - (1 : ℝ) := sub_nonneg.mpr (by exact_mod_cast hd')
+  have hp : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
+  have hl := lower_argument hd' hn
+  have hq := pow_le_pow_left₀ (by positivity) hl 2
+  have hs := square_lower ((by positivity : 0 ≤ ((d : ℝ) - 1) *
+    √((d : ℝ) / n)).trans hl)
+  have h₁ : (((d : ℝ) - 1) * √((d : ℝ) / n)) ^ 2 ≤ 1 := by
+    linarith only [hq, hc, hs]
+  rw [mul_pow, sq_sqrt (by positivity), ← mul_div_assoc, div_le_iff₀ hp, one_mul, mul_comm] at h₁
+  exact_mod_cast (by rwa [Nat.cast_sub hd', Nat.cast_one] :
+    (d : ℝ) * ((↑(d - 1) : ℝ) ^ 2) ≤ (n : ℝ))
+
 end Reliability.Window

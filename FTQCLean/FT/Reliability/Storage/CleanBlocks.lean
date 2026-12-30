@@ -24,14 +24,12 @@ open Harper
 variable {ι η : Type} [Fintype ι] [DecidableEq ι] [Fintype η] [DecidableEq η]
   {t w g r p : ℕ}
 
-/-- A distance 2t+1 code with one clean auxiliary qubit suffices
-whenever the growing ball on the idle sites has room. -/
-theorem clean_groups (hc : Majority.OneClean ι (2 * t + 1)) (hι : 2 ≤ Fintype.card ι)
-    (hw : 0 < w) (groups : List (List ℕ)) (ht : ∀ l ∈ groups, l.sum ≤ t)
-    (hg : 0 < g) (hi : g ≤ Fintype.card (Majority.Rest ι) *
-      hammingBallCard 2 (Fintype.card η) r)
-    (hb : (r + groups.length * (t + w)) * (2 * w + 1) ≤ w * Fintype.card η) :
-    Reliable F2 (ι ⊕ η) g groups.flatten := by
+/-- The active code doubles its gauge at most, for every allowed
+assignment of errors. -/
+theorem clean_carries (hc : Majority.OneClean ι (2 * t + 1)) (hι : 2 ≤ Fintype.card ι) :
+    ∃ (W : Matrix (Word ι) (F2 × Majority.Rest ι) ℂ)
+      (V : Matrix (Word ι) (F2 × F2 × Majority.Rest ι) ℂ),
+      Wᴴ * W = 1 ∧ Vᴴ * V = 1 ∧ Carries W V t := by
   obtain ⟨U, hu, hdist, he⟩ := hc.unitary hι (Nat.lt_succ_self (2 * t))
   let W := U * ((1 : Matrix F2 F2 ℂ) ⊗ₖ basisInclusion (Majority.start ι))
   have h : Carries W U t := by
@@ -40,7 +38,18 @@ theorem clean_groups (hc : Majority.OneClean ι (2 * t + 1)) (hι : 2 ≤ Fintyp
     refine ⟨B, ?_⟩
     change Uᴴ * E * W = _ at hB
     rw [← hB, ← Matrix.mul_assoc U, ← Matrix.mul_assoc U, hu.2, Matrix.one_mul]
-  exact h.groups hdist.1 hu.1 (by simp [F2, ZMod.card]) hw groups ht hg hi hb
+  exact ⟨W, U, hdist.1, hu.1, h⟩
+
+/-- A distance 2t+1 code with one clean auxiliary qubit suffices
+whenever the growing ball on the idle sites has room. -/
+theorem clean_groups (hc : Majority.OneClean ι (2 * t + 1)) (hι : 2 ≤ Fintype.card ι)
+    (hw : 0 < w) (groups : List (List ℕ)) (ht : ∀ l ∈ groups, l.sum ≤ t)
+    (hg : 0 < g) (hi : g ≤ Fintype.card (Majority.Rest ι) *
+      hammingBallCard 2 (Fintype.card η) r)
+    (hb : (r + groups.length * (t + w)) * (2 * w + 1) ≤ w * Fintype.card η) :
+    Reliable F2 (ι ⊕ η) g groups.flatten := by
+  obtain ⟨W, U, hw', hu, h⟩ := clean_carries hc hι
+  exact h.groups hw' hu (by simp [F2, ZMod.card]) hw groups ht hg hi hb
 
 private theorem flatten_constant (p t : ℕ) :
     (List.replicate p (List.replicate t (1 : ℕ))).flatten =

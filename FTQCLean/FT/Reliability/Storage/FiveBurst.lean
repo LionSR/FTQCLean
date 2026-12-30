@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.FT.Reliability.Storage.BurstProfile
+import FTQCLean.FT.Reliability.Storage.ControlledHistories
 import FTQCLean.FT.Reliability.Storage.RateOptimum
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Stabilizer.Hilbert.Detection
@@ -111,6 +112,13 @@ theorem protects {ks : List ℕ} :
       exact ⟨hg, (cost _).mp (by simpa using hm), hs⟩
     rintro ⟨hg, hk, hs⟩
     exact ⟨1, ⟨hg, by decide, by decide, by simpa using (cost k).mpr hk⟩, rfl, hs⟩
+
+/-- The same criterion holds for arbitrary coherent combinations of
+fault histories with the chosen controls. -/
+theorem defends {ks : List ℕ} :
+    Defends F2 g ((k :: ks).map (fresh (tp (Fin 5) 1))) ↔
+      g = 1 ∧ ∀ j ∈ (k :: ks).dropLast, 4 ≤ j :=
+  defends_iff.trans protects
 
 /-- The optimal period has one round, and the zero potential proves
 that even the mean cost cannot be reduced. -/
