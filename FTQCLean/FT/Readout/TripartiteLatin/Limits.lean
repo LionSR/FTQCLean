@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.TripartiteLatin.Unrestricted
 import FTQCLean.Stabilizer.TripartiteLatin.Rates
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
 
@@ -45,11 +46,14 @@ theorem tight_limsup (h : Admits f 1) : limsup (scaled f) atTop ≤ 37 * √30 /
   filter_upwards [tight_interval h, eventually_large] with k hh hk
   exact tight_correction hk hh.2
 
+theorem economy_interval (h : Admits f 4) :
+    ∀ᶠ k in atTop, premium k ≤ f k ∧ f k ≤ economy k := by
+  filter_upwards [h, eventually_large] with k ht hk
+  exact ht _ _ (Design.economy hk) (by have := width_bound k; omega)
+
 theorem envelope (h : Admits f 4) :
     liminf (scaled f) atTop = √14 / 3 ∧ limsup (scaled f) atTop ≤ 29 * √6 / 18 := by
-  have hh : ∀ᶠ k in atTop, premium k ≤ f k ∧ f k ≤ economy k := by
-    filter_upwards [h, eventually_large] with k ht hk
-    exact ht _ _ (Design.economy hk) (by have := width_bound k; omega)
+  have hh := economy_interval h
   have hl := hh.mono fun _ hx => hx.1
   constructor
   · apply scaled_liminf hl
@@ -58,6 +62,22 @@ theorem envelope (h : Admits f 4) :
   apply scaled_limsup hl
   filter_upwards [hh, eventually_large] with k hu hk
   exact economy_correction hk hu.2
+
+/-- Even with generous caps the fluctuation forced by the
+position of the payload between squares cannot disappear. -/
+theorem Admits.oscillation (h : Admits f 4) :
+    liminf (scaled f) atTop = √14 / 3 ∧ √98 / 6 ≤ limsup (scaled f) atTop ∧
+      limsup (scaled f) atTop ≤ 29 * √6 / 18 := by
+  obtain ⟨hl, hu⟩ := envelope h
+  have hh := economy_interval h
+  exact ⟨hl, position_limsup (hh.mono fun _ => And.left) (hh.mono fun _ => And.right), hu⟩
+
+theorem Admits.no_limit (h : Admits f 4) (x : ℝ) : ¬ Tendsto (scaled f) atTop (nhds x) := by
+  intro ht
+  obtain ⟨hl, hu, _⟩ := h.oscillation
+  rw [ht.liminf_eq] at hl
+  rw [ht.limsup_eq, hl] at hu
+  exact coefficients_differ.not_ge hu
 
 end TripartiteLatin
 

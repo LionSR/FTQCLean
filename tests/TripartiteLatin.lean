@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.TripartiteLatin.Cluster
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Savings
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
@@ -268,5 +269,22 @@ example :
   rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
   exact (mul_le_mul_of_nonneg_right Real.nat_sqrt_le_real_sqrt (Real.sqrt_nonneg _)).trans_eq
     (Real.mul_self_sqrt (by positivity))
+
+/-- Even unlimited resources do not give a constant next term. -/
+example (x : ℝ) : ¬ Tendsto (scaled premium) atTop (nhds x) :=
+  premium_fourth_no_limit x
+
+/-- In particular the coefficient `3/2` occurs along an
+unbounded sequence of globally optimal gate budgets. -/
+example : MapClusterPt (3 / 2 : ℝ) atTop (scaled premium) := by
+  apply premium_cluster
+  · have : √14 ≤ 4 := Real.sqrt_le_iff.mpr ⟨by norm_num, by norm_num⟩
+    linarith
+  have : 9 ≤ √98 := (Real.le_sqrt (by norm_num) (by norm_num)).mpr (by norm_num)
+  linarith
+
+example (x : ℝ) :
+    ¬ Tendsto (scaled fun k => freeExcess k (3 * k.sqrt + 4)) atTop (nhds x) :=
+  (admits_free (d := 4) (T := fun k => 3 * k.sqrt + 4) (.of_forall fun _ => le_rfl)).no_limit x
 
 end TripartiteLatinTests

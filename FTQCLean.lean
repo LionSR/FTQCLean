@@ -2399,10 +2399,12 @@ import FTQCLean.Stabilizer.FourthRoot.Colors
 import FTQCLean.Stabilizer.FourthRoot.Pricing
 import FTQCLean.Stabilizer.FourthRoot.Imbalance
 import FTQCLean.Stabilizer.FourthRoot.Census
+import FTQCLean.Stabilizer.FourthRoot.UnitCut
 import FTQCLean.Stabilizer.FourthRoot.Concentration
 import FTQCLean.Stabilizer.FourthRoot.Profile
 import FTQCLean.Stabilizer.FourthRoot.Cap
 import FTQCLean.Stabilizer.FourthRoot.Shortfall
+import FTQCLean.Stabilizer.FourthRoot.Position
 import FTQCLean.Stabilizer.FourthRoot.Faster
 import FTQCLean.Stabilizer.FourthRoot.Lower
 import FTQCLean.Stabilizer.FourthRoot.Rates
@@ -2445,6 +2447,8 @@ import FTQCLean.Stabilizer.TripartiteLatin.FastRates
 import FTQCLean.Stabilizer.TripartiteLatin.FastSpectrum
 import FTQCLean.Stabilizer.TripartiteLatin.FastSeparation
 import FTQCLean.Stabilizer.TripartiteLatin.Rates
+import FTQCLean.Stabilizer.TripartiteLatin.Unrestricted
+import FTQCLean.Stabilizer.TripartiteLatin.Cluster
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Window
 import FTQCLean.Stabilizer.TripartiteLatin.LastThird
@@ -2918,6 +2922,7 @@ import FTQCLean.ForMathlib.Analysis.FiniteChernoff
 import FTQCLean.ForMathlib.Analysis.BernoulliShift
 import FTQCLean.ForMathlib.Analysis.BernoulliBounds
 import FTQCLean.ForMathlib.Analysis.FourthRootError
+import FTQCLean.ForMathlib.Analysis.ClusterInterval
 import FTQCLean.ForMathlib.Analysis.BinaryPinsker
 import FTQCLean.ForMathlib.Analysis.RareEntropy
 import FTQCLean.ForMathlib.Analysis.FiniteCLT

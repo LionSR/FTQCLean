@@ -24,9 +24,10 @@ $$\boxed{\displaystyle \liminf_{k\to\infty}
 \frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}=\frac{\sqrt{14}}3.}$$
 
 An explicit family is within 176 gates of the optimum for every member.
-The upper bound on the other end of the range is
+The correction [oscillates even without resource caps](#oscillation-with-all-resources-free).
+At the other end of the range,
 
-$$\limsup_{k\to\infty}
+$$\frac{\sqrt{98}}6\le\limsup_{k\to\infty}
 \frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}
 \le \frac{29\sqrt6}{18}\simeq 3.946.$$
 
@@ -259,6 +260,42 @@ To see why this suffices for the exact upper limit, take the
 original board for $3k<3t^2+4t$. There $U\le12u$ by the tariff
 estimate below and $12u\le\sqrt{182t}$. In the last third
 $D_1\le182t$, with equality at $k=(t+1)^2-1$.
+
+## Oscillation with all resources free
+
+Write $t=\lfloor\sqrt k\rfloor$, $v=k-t^2$ and
+$\sigma=3e(k)+360-23t$. For $t\ge2^{21}$ Lean gives
+
+$$\min\{56t+252v,\ 112t-84v\}\le 4\sigma^2.$$
+
+If at most $3t+2$ rows touch the busiest site, use the edge
+count as in the deadline converse. Otherwise at least one
+of its three Pauli classes contains $t+2$ rows. Indeed the
+classes cannot all have size $t+1$ because some vertex has
+odd degree at that site.
+
+Separate the largest class from the rest. Give crossing
+edges weight $1$ and the others weight $-1$. Each triangle
+contributes at most $1$. A double contributes at most $-1$
+plus twice its number of endpoints in this class. Since the
+endpoints are distinct, a class of size $a$ can contribute
+at most $2a$ in those credits. Its own cut score is at least
+$2az-z^2$, where $z$ is a lower bound on all class sizes.
+The resulting inequality supplies the second term in the
+minimum. This argument counts the payload in the triangle
+bound, including when the physical length is unconstrained.
+
+The two terms agree at $k=(6j)^2+j$. On this sequence
+
+$$e(k)\ge\frac{23}3\sqrt k+\frac{\sqrt{98}}6\,k^{1/4}-130.$$
+
+Thus the upper limit is strictly greater than $\sqrt{14}/3$.
+Moreover, **every value between the two limits is a subsequential
+limit**. A circuit serving $k+1$ qubits can serve $k$, so
+$e(k)\le e(k+1)+2$. After normalization the overshoot at a downward
+crossing tends to zero. In particular every coefficient between
+$\sqrt{14}/3$ and $\sqrt{98}/6$ occurs along some sequence of
+optimal unrestricted designs.
 
 ## Where the coefficient comes from
 
@@ -677,6 +714,13 @@ in the minimum premium as the deadline decreases.
   `StabCode.Work.premium_fourth_lower`, `premium_fourth_theta`,
   `PauliReadout.Relaxed.fourth_lower`, `freeExcess_fourth` and
   `deadlineGates_fourth`.
+* [Unit cut](../../FTQCLean/Stabilizer/FourthRoot/UnitCut.lean),
+  [position bound](../../FTQCLean/Stabilizer/FourthRoot/Position.lean),
+  [unrestricted prices](../../FTQCLean/Stabilizer/TripartiteLatin/Unrestricted.lean)
+  and [cluster interval](../../FTQCLean/Stabilizer/TripartiteLatin/Cluster.lean)
+  give `StabCode.Work.premium_position`, `premium_oscillation`,
+  `premium_fourth_no_limit`, `premium_spectrum` and `premium_cluster`.
+
 * [Panel splitting](../../FTQCLean/Stabilizer/TripartiteLatin/Split.lean),
   [designs](../../FTQCLean/Stabilizer/TripartiteLatin/Design.lean) and
   [lower envelope](../../FTQCLean/Stabilizer/TripartiteLatin/Envelope.lean)

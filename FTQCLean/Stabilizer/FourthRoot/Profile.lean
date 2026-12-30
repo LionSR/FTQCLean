@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.FourthRoot.Imbalance
-import FTQCLean.Stabilizer.FourthRoot.Census
+import FTQCLean.Stabilizer.FourthRoot.UnitCut
 import FTQCLean.Stabilizer.FourthRoot.Concentration
 
 /-!
@@ -32,6 +32,9 @@ structure CappedProfile (k e r q L B z l J : ℕ) : Prop extends CoreProfile k e
   net : 2 * B ≤ J
   charge : 6 * r + 4 * q + 5 * l + z + J ≤ 6 * (e + 3)
   imbalance : 56 * k.sqrt ≤ J ^ 2 + 1200 * slack k e + 220 * J
+  one_class : ∀ a, 3 * a ≤ l →
+    168 * ((a + 1) * z) + 840 * l ≤ 84 * (z ^ 2 + k + 2 * (a + 1)) + 336 * e +
+      J ^ 2 + 528 * B + 1464 * (r - l) + 1008
   census : let X := J + 6 * (r - l)
            252 * k + 1848 * l ≤ 28 * l ^ 2 + X ^ 2 + 36 * X + 672 * e + 8668
 
@@ -71,25 +74,30 @@ private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
   rw [← add_sum_erase _ _ (mem_univ p), excess] at hd
   obtain ⟨D, T, S, E, f, hD, hS, hE⟩ := partition_sites hu ho
     (show 3 < siteLoad g p by omega)
-  refine ⟨⟨h, hs, hl, hm.trans hr, hn, hw', ?_, ?_⟩, fun j hj =>
-    lt_of_not_ge fun hj' => hu'.not_ge (short_row_charge ho p hj hj')⟩
-  · have w : ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i) J
+  have w : ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i) J
         (siteLoad g p) (Fintype.card κ) r #D #S (∑ i ∈ E, siteLoad g i) #(shortSites g) :=
       ⟨hp, hs, hc, ha, hl, hr, hm, by omega, hn, hh, by omega, by omega, hE⟩
-    have h₁ := w.separated
-    have h₂ := f.peak_odd_bound
-    have ht' := f.imbalance (by omega) (by omega)
+  have h₁ := w.separated
+  have h₂ := f.peak_odd_bound
+  have h₃ := Nat.sub_add_cancel (hm.trans hr)
+  have h₄ := Nat.sub_add_cancel (show 3 ≤ siteLoad g p by omega)
+  refine ⟨⟨h, hs, hl, hm.trans hr, hn, hw', ?_, ?_, ?_⟩, fun j hj =>
+    lt_of_not_ge fun hj' => hu'.not_ge (short_row_charge ho p hj hj')⟩
+  · have ht' := f.imbalance (by omega) (by omega)
     apply w.price
     unfold J
     rcases ht' with h' | h' | h'
     · exact Or.inl (by omega)
     · exact Or.inr (Or.inl (by omega))
     exact Or.inr (Or.inr (by omega))
+  · intro a hal
+    have hcut := f.large_class hal (by omega) (show 1 ≤ z by omega) hz
+    have hsing := f.singletons
+    dsimp only at hcut
+    linarith only [hi, hcut, hsing, h₃, h₄, hE, hD, hd, hh, hr]
   have ht' := f.census hu.positive
   have h₁ := f.singletons
   have h₂ := pay_lost J (r - siteLoad g p)
-  have h₃ := Nat.sub_add_cancel (hm.trans hr)
-  have h₄ := Nat.sub_add_cancel (show 3 ≤ siteLoad g p by omega)
   dsimp only at ht' ⊢
   unfold J at h₂
   linarith only [hi, ht', h₁, h₂, h₃, h₄, hE, hD, hd, hh, hr]
