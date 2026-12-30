@@ -1238,10 +1238,33 @@ and none of this has been refereed.
      (`FT/Generic/Lemma157SharpRate.lean`) raise the Steane continuous-time Hamiltonian threshold
      to `m η ≤ 1 / 515685` (vs `1 / 15060227` at eq. (15.66) and `1 / 16305440` at
      `steane_cohThreshold`).
-   - *Nearest-neighbour coherent & Hamiltonian towers (`> 125×` to `250,000×`):*
+   - *Scheduled Clifford & universal injected-magic-state Hamiltonian, coherent, late-magic,
+     adversarial CP, and slow-measurement thresholds (`139.6×` Clifford, `> 7.78 × 10¹²×`
+     universal):* `FT/Hamiltonian/ExactRates.lean` proves `QHam.cohWExact < 10¹²` (`139.6×` below
+     `QHam.cohW`, pure + mixed bath: `QHam.exists_uniformTowerReduction_mixed_refined`,
+     `exists_level_statDist_clifford_of_isFaultFamily_refined`) and explicit closed-form
+     `QHam.qUnivExact > 1 / (8 · 10¹²)` (`> 7.78 × 10¹²×` above `1 / (6720 a b)`, `2,235×` even
+     above `1 / (2 · 16 · rateA)`, eliminating both the `16×` concatenation factor and `MalBound`'s
+     spurious `6720 b` factor: `QHam.exists_uniformTowerReduction_univ_ham_mixed_exact`,
+     `exists_level_statDist_gateSet_of_isFFFaultFamily_exact`).
+     `FT/Coherent/InjectExactThreshold.lean` removes `∃ qT > 0` / `∃ pT > 0` across all four
+     universal injected-magic-state suites with `quadBound K 29/37` overhead: independent coherent
+     / over-rotation (`QCohU.threshold_gateSet_inject_overhead_exact`), late magic states
+     (`LateMagic.threshold_word_rot_inject_late_exact`), adversarial local stochastic CP operations
+     (`QHam.pCPExact > 1 / (64 · 10²⁴)`, `pCPPrepExact > 1 / (128 · 10²⁴)`,
+     `QHam.threshold_gateSet_cpNoisyPrep_exact`), and arbitrary-schedule slow measurements
+     (`SlowMeas.slow_gateSet_threshold_cp_exact`, `slow_word_threshold_unoise_exact`).
+   - *Nearest-neighbour coherent, diamond-norm, & Hamiltonian towers (`> 125×` to `6.25 × 10¹⁰×`):*
      `BS5Line.cohStepExact_le_half`, `BS5Line.exists_level_norm_sum_cbadLine_le_exact`
-     (`FT/LineCP/LineAmplitudeExact.lean`) raise the 1D `[[25, 1, 5]]` Bacon–Shor line threshold
-     `250,000×` (`10⁻⁶⁰ → 2.5 × 10⁻⁵⁵`); `HilbertMB.MemTower.rHExact_mul_252_lt_rH` and
+     (`FT/LineCP/LineAmplitudeExact.lean`) and `FT/LineCP5/ExactThreshold.lean` raise the 1D
+     `[[25, 1, 5]]` Bacon–Shor line threshold `250,000×` in amplitude (`10⁻⁶⁰ → 2.5 × 10⁻⁵⁵`) and
+     `6.25 × 10¹⁰×` in eq. (15.31) diamond norm (`10⁻¹²⁰ / 4 → 1.5625 × 10⁻¹¹⁰`) end-to-end across
+     CSS/random-outcome (`BS5Line.exists_level_statDist_line_exact`,
+     `exists_level_statDist_diam_memLine_exact`), universal (`BS5Tower.exists_level_wrongProbU_exact`),
+     raw-magic-state encoding with explicit `K = 64002` (`BS5Inj.isLocallyBounded_sum_cbadJ_exact`),
+     and in-line-distilled Clifford+`T` words (`BS5Fac.threshold_word_coherent_exact`,
+     `threshold_word_diamond_exact`, `threshold_word_statDist_exact`, removing all `∃ K`,
+     `∃ q₀ > 0`, `∃ ε₁ > 0`); `HilbertMB.MemTower.rHExact_mul_252_lt_rH` and
      `HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact` (`FT/LocalCP/HamiltonianExact.lean`)
      raise routed 2D/two-line Hamiltonian thresholds `> 252×` (`≈ 3.7 × 10⁻²⁹ → 9.3 × 10⁻²⁷`);
      and exact fragile-site Möbius representations (`DagExRec.Wiring.hasRepW_subset_badFrag_exact`,
@@ -2911,6 +2934,19 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `HilbertMB.MemTower.FProg.threshold_hamiltonian_layers_safeSwap_exact` in
     `FT/Tower/CoherentExactFrag.lean` and `FT/SafeSwap/ExactThreshold.lean`), together with the
     sharp `3/14` readout-savings law and `O(k^{1/16})` fixed-depth gate gap (`PauliReadout.trial_fits`,
-    `PauliReadout.resourceAtPremium_limit`, `PauliReadout.Direct.fine` from PR #308)). Not proved:
-    adaptive schedules with general collective bath memory or leakage; physical motion laws are external
-    hypotheses (`MovesWithin`, see `docs/assumptions.md`).
+    `PauliReadout.resourceAtPremium_limit`, `PauliReadout.Direct.fine` from PR #308); and the Cycle 20
+    milestones: scheduled Clifford (`139.6×`, `QHam.cohWExact < 10¹²`) and explicit closed-form
+    universal injected-magic-state (`QHam.qUnivExact > 1 / (8 · 10¹²)`, `> 7.78 × 10¹²×` above
+    `1 / (6720 a b)`) Hamiltonian, coherent/over-rotation, late-magic, adversarial CP
+    (`QHam.pCPExact > 1 / (64 · 10²⁴)`), and arbitrary-schedule slow-measurement thresholds
+    (`FT/Hamiltonian/ExactRates.lean`, `FT/Coherent/InjectExactThreshold.lean`), `250,000×`
+    amplitude / `6.25 × 10¹⁰×` diamond-norm 1D nearest-neighbour `[[25, 1, 5]]` universal line
+    thresholds with explicit `K = 64002` and closed-form in-line magic-state distillation
+    (`FT/LineCP5/ExactThreshold.lean`), exact signed logical Pauli and Hilbert-space code-space
+    unitary intertwining `U E = E V` for symmetric HGP fold gadgets (`HGPFold.apply_layers_hgpLogicalEmbed`,
+    `HGPFold.hgpLayer_encoder`, `HGPFold.hgpLayers_encoder` in `FT/HGPFoldLogicalSigns.lean`,
+    discharging Section 5 of `docs/paper-gaps/xu24_hgp_clifford_generation.tex`), together with the
+    PR #309 / #312 / #313 direct-readout advances (`O(k^{1/32})` unequal-panel gate gaps,
+    reweighting invariance, three fourth-root peaks, and exact limiting savings frequencies/means)).
+    Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
+    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).

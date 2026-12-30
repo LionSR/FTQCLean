@@ -53,7 +53,9 @@ gadgets of Table~\texttt{tab:HGP\_gadgets}, excluding translations, generate the
 logical Clifford group}. Section~6 formalizes it in the logical binary
 symplectic model, with the in-block logical CNOTs as primitives. The
 fold-transversal gadgets themselves are formalized at the binary level
-(Section~4) and, for the stabilizer signs, in Section~5.
+(Section~4) and with full signs—both on the stabilizer group and on the
+canonical logical Pauli group, together with the physical Hilbert-space encoder
+intertwining $UE = EV$—in Section~5.
 
 \section{What is formalized}
 Module \texttt{FTQCLean/Stabilizer/HGPCliffordGeneration.lean} works with the
@@ -136,9 +138,45 @@ acquires $i^{H_{ij}+3H_{ij}}=1$. Results:
 H-SWAPs and CZ-Ss preserves the signed stabilizer group) and
 \leanid{HGPFold.hgpFoldCode_detOK} (deterministic detectors).
 
-\textbf{Scope restriction (stabilizer signs).} The signs are proved for the
-stabilizer group. The signs of the logical action are not computed; the
-logical action is the binary one of Section~4, up to a logical Pauli operator.
+\textbf{Logical signs and code-space unitaries (complete).} The earlier
+stabilizer-only sign restriction is completely discharged in
+\texttt{FTQCLean/FT/HGPFoldLogicalSigns.lean}. For any $B$ blocks of
+$\mathrm{HGP}(H,H)$ with a common information set $I$ for $\ker H$, the
+canonical logical basis lifts to an injective group homomorphism of signed
+Pauli groups \leanid{HGPFold.hgpLogicalEmbed}
+(\leanid{HGPFold.hgpLogicalEmbed_injective}) preserving all phases
+$\{\pm 1, \pm i\}$ and commutation relations. Every physical layer of
+transversal CNOT, fold-transversal H-SWAP, and fold-transversal CZ-S acts on
+the embedded logical Paulis with exact $+1$ signs and zero residual logical
+Pauli corrections:
+\begin{itemize}
+\item transversal CNOT: \leanid{HGPFold.apply_cnotLayerGates_logicalX},
+  \leanid{HGPFold.apply_cnotLayerGates_logicalZ};
+\item fold-transversal H-SWAP: \leanid{HGPFold.apply_foldHGates_logicalX}
+  ($\bar X_{b,q}\mapsto\bar Z_{b,q.\mathrm{swap}}$),
+  \leanid{HGPFold.apply_foldHGates_logicalZ}
+  ($\bar Z_{b,q}\mapsto\bar X_{b,q.\mathrm{swap}}$), and
+  \leanid{HGPFold.apply_foldHGates_logicalY}
+  ($\bar Y_{b,q}\mapsto -\bar Y_{b,q.\mathrm{swap}}$);
+\item fold-transversal CZ-S: \leanid{HGPFold.apply_foldSGatesB_logicalZ}
+  (fixes $\bar Z_{b,q}$), \leanid{HGPFold.apply_foldSGatesB_logicalX_offDiag}
+  ($\bar X_{b,(i,j)}\mapsto \bar X_{b,(i,j)}\bar Z_{b,(j,i)}$ for $i\ne j$),
+  \leanid{HGPFold.apply_foldSGatesB_logicalX_diag}
+  ($\bar X_{b,(i,i)}\mapsto \bar Y_{b,(i,i)}$, exact logical $S$), and
+  \leanid{HGPFold.apply_foldSGatesB_logicalY_diag}
+  ($\bar Y_{b,(i,i)}\mapsto -\bar X_{b,(i,i)}$);
+\item full signed intertwining for every layer and every sequence of layers
+  against the logical fold code \leanid{HGPFold.logicalFoldCode}:
+  \leanid{HGPFold.apply_layerGates_hgpLogicalEmbed},
+  \leanid{HGPFold.apply_layers_hgpLogicalEmbed};
+\item Hilbert-space code-space unitary intertwining $UE = EV$ (no Pauli frame,
+  up to a global phase) for every full-row-rank symmetric HGP code and every
+  layer or sequence of layers: \leanid{HGPFold.mapAut_hgpLayer},
+  \leanid{HGPFold.mapAut_hgpLayers}, \leanid{HGPFold.hgpLayer_encoder},
+  \leanid{HGPFold.hgpLayers_encoder}.
+\end{itemize}
+The remaining scope restrictions of this note are those of Sections~6 and~7
+(in-block CNOT GPPM realization and circuit cost model).
 
 \section{Generation in the logical binary symplectic model}
 Module \texttt{FTQCLean/Stabilizer/HGPFoldGeneration.lean} proves, for logical

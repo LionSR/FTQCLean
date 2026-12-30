@@ -35,13 +35,32 @@ Hamiltonian wiring).
   `QCoh.Pruned.exists_level_polylog_statDist_det_pruned`, `1.458×` over `cohX`, `44.4×` over
   `1 / 10484640`).
 * `FTQCLean/FT/Generic/Lemma157SharpRate.lean`, `FTQCLean/FT/LineCP/LineAmplitudeExact.lean`,
-  `FTQCLean/FT/LocalCP/HamiltonianExact.lean`, `FTQCLean/FT/Tower/CoherentExactFrag.lean`, and
-  `FTQCLean/FT/SafeSwap/ExactThreshold.lean`: full Hilbert-space and continuous-time Hamiltonian
-  `Kit` wiring (`> 1 / 515685` for Steane, `> 29.2×` above Gottesman eq. (15.66)), `250,000×`
-  sharper 1D `[[25, 1, 5]]` line threshold (`2.5 × 10⁻⁵⁵`), `> 252×` sharper routed 2D/two-line
-  Hamiltonian threshold (`HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact`), and `> 125×`
-  sharper universal Clifford+`T` safe-SWAP CP & Hamiltonian thresholds on two lines and the 2D
-  square grid (`HilbertMB.MemTower.FProg.threshold_hamiltonian_layers_safeSwap_exact`).
+  `FTQCLean/FT/LineCP5/ExactThreshold.lean`, `FTQCLean/FT/LocalCP/HamiltonianExact.lean`,
+  `FTQCLean/FT/Tower/CoherentExactFrag.lean`, and `FTQCLean/FT/SafeSwap/ExactThreshold.lean`: full
+  Hilbert-space and continuous-time Hamiltonian `Kit` wiring (`> 1 / 515685` for Steane, `> 29.2×`
+  above Gottesman eq. (15.66)), `250,000×` sharper 1D `[[25, 1, 5]]` line amplitude (`2.5 × 10⁻⁵⁵`)
+  and `6.25 × 10¹⁰×` sharper eq. (15.31) diamond-norm (`1.5625 × 10⁻¹¹⁰`) thresholds end-to-end
+  across CSS/random-outcome, universal, raw-magic-state (explicit `K = 64002`), and in-line-distilled
+  Clifford+`T` words (`BS5Fac.threshold_word_coherent_exact`, `threshold_word_diamond_exact`,
+  `threshold_word_statDist_exact`, removing all `∃ K`, `∃ q₀ > 0`, `∃ ε₁ > 0`), `> 252×` sharper
+  routed 2D/two-line Hamiltonian threshold (`HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact`),
+  and `> 125×` sharper universal Clifford+`T` safe-SWAP CP & Hamiltonian thresholds on two lines and
+  the 2D square grid (`HilbertMB.MemTower.FProg.threshold_hamiltonian_layers_safeSwap_exact`).
+* `FTQCLean/FT/Hamiltonian/ExactRates.lean` & `FTQCLean/FT/Coherent/InjectExactThreshold.lean`:
+  scheduled Clifford Hamiltonian tower (`QHam.cohWExact < 10¹²`, `139.6×` sharper than `QHam.cohW`,
+  pure + mixed bath, `QHam.exists_uniformTowerReduction_mixed_refined`,
+  `exists_level_statDist_clifford_of_isFaultFamily_refined`), scheduled universal injected-magic-state
+  tower at explicit closed-form `QHam.qUnivExact > 1 / (8 · 10¹²)` (`> 7.78 × 10¹²×` above
+  `1 / (6720 a b)`, `2,235×` even above `1 / (2 · 16 · rateA)`, eliminating both the `16×`
+  concatenation factor and `MalBound`'s spurious `6720 b` factor,
+  `QHam.exists_uniformTowerReduction_univ_ham_mixed_exact`,
+  `exists_level_statDist_gateSet_of_isFFFaultFamily_exact`), and explicit closed-form universal
+  thresholds with `quadBound K 29/37` overhead removing `∃ qT > 0` / `∃ pT > 0` across all four
+  injected-magic-state suites: independent coherent / over-rotation (`QCohU.*_exact`), late magic
+  states (`LateMagic.*_exact`), adversarial local stochastic CP operations
+  (`QHam.pCPExact > 1 / (64 · 10²⁴)`, `pCPPrepExact > 1 / (128 · 10²⁴)`,
+  `QHam.threshold_gateSet_cpNoisyPrep_exact`), and slow measurements along arbitrary parallel
+  schedules (`SlowMeas.slow_gateSet_threshold_cp_exact`, `slow_word_threshold_unoise_exact`).
 
 ## Where the constant `32 C(A, 2)` comes from
 
