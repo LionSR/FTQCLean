@@ -1002,6 +1002,14 @@ import FTQCLean.FT.Readout.TotalGates.Step
 import FTQCLean.FT.Readout.TotalGates.Savings
 import FTQCLean.FT.Readout.TotalGates.Panels
 import FTQCLean.FT.Readout.TotalGates.Weights
+import FTQCLean.FT.Readout.TotalGates.Critical
+import FTQCLean.FT.Readout.TotalGates.Prefix
+import FTQCLean.FT.Readout.TotalGates.Boundary
+import FTQCLean.FT.Readout.TotalGates.Strip
+import FTQCLean.FT.Readout.TotalGates.Frequency
+import FTQCLean.FT.Readout.TotalGates.ThreeSavings
+import FTQCLean.FT.Readout.TotalGates.Returns
+import FTQCLean.FT.Readout.TotalGates.Mean
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal

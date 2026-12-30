@@ -89,6 +89,11 @@ its total budget.
 
 ## What an extra gate budget buys
 
+At a [fourth-root surcharge](critical-readout.md) above
+$3k+(32/3)\sqrt k$, the optimal savings have an exact limiting
+distribution. For larger surcharges the fourth-root term is
+negligible.
+
 Give every competitor the same total gate count $G(k)$. Let
 $g(k)>0$ eventually, with $k^{1/4}=o(g)$ and $g=o(\sqrt k)$.
 Assume either of the following equivalent estimates.

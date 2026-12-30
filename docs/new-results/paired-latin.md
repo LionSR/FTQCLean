@@ -203,6 +203,10 @@ at one site.
 
 ## How much time and hardware a gate budget buys
 
+At a [fourth-root surcharge](critical-readout.md), whole-unit
+savings have an exact limiting distribution. Larger surcharges
+lead to the following continuous scaling law.
+
 Give a circuit of length $n$ a gate budget $n+2k+e(k)$.
 Write $g=e(k)-(23/3)\sqrt k$. Suppose
 $g/k^{1/4}\to+\infty$ and $g/\sqrt k\to0$. In this range the
