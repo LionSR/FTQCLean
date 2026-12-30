@@ -926,7 +926,12 @@ parked bit is wrong.
 [Shield.Shifts](../../FTQCLean/Machine/Transport/RailDrift.lean)
 carries this identity through a protected CZ visit or detector trip.
 A Z rotation commutes back past CZs and past Hadamards on other
-wires. [Reuse.transfer](../../FTQCLean/Machine/Transport/RailStock.lean)
+wires. [Compiler.drift](../../FTQCLean/Machine/Transport/RailCompiler.lean)
+extends this statement to any list of compiled layers whose primary
+operations commute with rotations on $S$. It represents the resulting
+operation by the ideal circuit with a rotation on $S$ at the input
+and an overall scalar.
+[Reuse.transfer](../../FTQCLean/Machine/Transport/RailStock.lean)
 uses this observation together with a forward bound on possible
 damaged words. Its hypotheses require a support certificate at
 **each** boundary. In particular, a phase cannot in general be
