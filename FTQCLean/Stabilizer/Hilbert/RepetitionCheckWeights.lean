@@ -24,13 +24,17 @@ theorem independent (h : RepBasis H) : LinearIndependent F2 H.row := by
   rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin]
   exact h.rank.symm.trans H.finrank_span_range_row.symm
 
-theorem two_or_four_le (h : RepBasis H) (i : Fin m) :
-    hammingNorm (H.row i) = 2 ∨ 4 ≤ hammingNorm (H.row i) := by
+theorem row_even (h : RepBasis H) (i : Fin m) : 2 ∣ hammingNorm (H.row i) := by
   have hu : H *ᵥ 1 = 0 :=
     (repetition_kernel (Eq.trans h (ofCheck_openRepCheck_eq_span m)) _).mpr (.inr rfl)
   have hp := congrFun hu i
   change H.row i ⬝ᵥ 1 = 0 at hp
   rw [dotProduct_one, sum_zmod_two_eq_hammingNorm, ZMod.natCast_eq_zero_iff] at hp
+  exact hp
+
+theorem two_or_four_le (h : RepBasis H) (i : Fin m) :
+    hammingNorm (H.row i) = 2 ∨ 4 ≤ hammingNorm (H.row i) := by
+  have hp := h.row_even i
   have hh : hammingNorm (H.row i) ≠ 0 := mt hammingNorm_eq_zero.mp (h.independent.ne_zero i)
   omega
 
@@ -70,16 +74,12 @@ theorem links_le (h : RepBasis H) : (links H).card ≤ m := by
   rw [h.card_links]
   simpa using card_filter_le univ (fun i => hammingNorm (H.row i) = 2)
 
-theorem weight_deficit (h : RepBasis H) {w : ℕ} (hw : ColWeightLe H w) :
-    4 * m ≤ (m + 1) * w + 2 * (links H).card := by
+theorem check_mass (h : RepBasis H) :
+    4 * m ≤ ∑ j, hammingNorm (H.col j) + 2 * (links H).card := by
   have hc : ∑ i, hammingNorm (H.row i) = ∑ j, hammingNorm (H.col j) := by
     simp only [hammingNorm, card_filter]
     exact sum_comm
-  have hu : ∑ i, hammingNorm (H.row i) ≤ (m + 1) * w := by
-    rw [hc]
-    simpa using (sum_le_sum (s := univ) (fun i _ => hw i))
-  refine le_trans ?_ (Nat.add_le_add_right hu _)
-  rw [h.card_links, card_filter, mul_sum, ← sum_add_distrib]
+  rw [← hc, h.card_links, card_filter, mul_sum, ← sum_add_distrib]
   have he : 4 * m = ∑ _i : Fin m, 4 := by simp [mul_comm]
   rw [he]
   refine sum_le_sum fun i _ => ?_
@@ -87,5 +87,10 @@ theorem weight_deficit (h : RepBasis H) {w : ℕ} (hw : ColWeightLe H w) :
   · omega
   · have hh := h.two_or_four_le i
     omega
+
+theorem weight_deficit (h : RepBasis H) {w : ℕ} (hw : ColWeightLe H w) :
+    4 * m ≤ (m + 1) * w + 2 * (links H).card := by
+  refine h.check_mass.trans (Nat.add_le_add_right ?_ _)
+  simpa using (sum_le_sum (s := univ) (fun j _ => hw j))
 
 end HGP.RepBasis

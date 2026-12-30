@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.BlossomRun
+import FTQCLean.Binary.BoundaryMatchingRun
 import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 
@@ -38,6 +39,12 @@ matching, given the list of defects and the weights of the graph.
   copies of `m` defects takes at most `160000 m³` operations.
 * `BoundedSurface.Cellulation.runCost_le`: if the surface has at most `c L²` vertices, the count
   `160000 m³` is at most `160000 c³ L⁶`.
+* `BoundedSurface.Cellulation.runDecoderFullC`,
+  `BoundedSurface.Cellulation.runDecoderFullC_spec`,
+  `BoundedSurface.Cellulation.runDecoderFullC_cost_le_L6`: **end-to-end computable `Costed`
+  bounded-surface decoder** (Gottesman §17.2.1–§17.2.2) counting defect extraction, Bellman–Ford
+  shortest paths, Edmonds' blossom matching, and parent-pointer routing, returning a minimum-weight
+  chain with exact defects `D` in `O(L⁶)` total elementary RAM operations.
 -/
 
 open Finset Edmonds
@@ -897,6 +904,134 @@ theorem runCost_le (D : Finset V) {c L : ℕ} (hV : Fintype.card V ≤ c * L ^ 2
   have h : D.card ≤ c * L ^ 2 := (Finset.card_le_univ D).trans hV
   calc 160000 * D.card ^ 3 ≤ 160000 * (c * L ^ 2) ^ 3 := by gcongr
     _ = 160000 * c ^ 3 * L ^ 6 := by ring
+
+section FullCosted
+
+variable {V E : Type} {F : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+  [DecidableEq F] (K : Cellulation V E F)
+
+/-- **End-to-end computable `Costed` bounded-surface matching decoder** (Gottesman
+§17.2.1–§17.2.2): given rough boundaries `R`, exhaustive nodup lists `vList`, `eList`, and
+measured defects `D`, runs `BoundaryMatching.decodeFullC` (defect extraction, Bellman–Ford
+shortest paths, Edmonds' primal-dual blossom algorithm, and parent-pointer routing). -/
+def runDecoderFullC (R : Finset V) (vList : List V) (eList : List E) (D : Finset V) :
+    Costed (E → F2) :=
+  BoundaryMatching.decodeFullC K.ends (· ∈ R) vList eList fun v => if v ∈ D then 1 else 0
+
+omit [DecidableEq E] in
+private theorem relBd_eq_defects_indicator (R : Finset V) (z : E → F2) :
+    Peeling.relBd K.ends (· ∈ R) z = fun v => if v ∈ K.defects R z then 1 else 0 := by
+  funext v
+  simp only [Peeling.relBd_apply, mem_defects]
+  have hbd : (∑ e : E, z e * EndpointPairing.mark (K.ends e).1 (K.ends e).2 v) =
+      BoundedSurface.bd K.ends z v := by
+    simp only [BoundedSurface.bd, BoundedSurface.incid, Matrix.mulVec, dotProduct]
+    exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+  rw [hbd]
+  by_cases hvR : v ∈ R
+  · simp [hvR]
+  · simp only [hvR, not_false_eq_true, true_and, ↓reduceIte]
+    rcases F2.eq_zero_or_eq_one (BoundedSurface.bd K.ends z v) with h0 | h1
+    · simp [h0]
+    · simp [h1]
+
+omit [DecidableEq E] in
+private theorem defects_eq_of_relBd {R D : Finset V} {z : E → F2}
+    (h : Peeling.relBd K.ends (· ∈ R) z = fun v => if v ∈ D then 1 else 0) :
+    K.defects R z = D := by
+  rw [K.relBd_eq_defects_indicator R z] at h
+  ext v
+  have hv := congrFun h v
+  by_cases h1 : v ∈ K.defects R z <;> by_cases h2 : v ∈ D <;> simp [h1, h2] at hv ⊢
+
+private theorem card_defect_indicator_eq (D : Finset V) :
+    Fintype.card (MatchingDecoder.Defect fun v : V => if v ∈ D then (1 : F2) else 0) = D.card := by
+  rw [Fintype.card_subtype]
+  congr 1
+  ext v
+  by_cases h : v ∈ D <;> simp [h]
+
+/-- **End-to-end correctness and polynomial RAM step count of `Cellulation.runDecoderFullC`**
+(Gottesman §17.2.1–§17.2.2, Algorithm 17.6): removes every defect `D`, achieves globally minimum
+Hamming weight, and runs in at most
+`160000 m³ + 12 (m + 1) |V| |E| + 2 m² + 8 (m + 1) |V| + 11 m + |E| + 5` elementary RAM
+operations (`m = D.card`), counting defect extraction, shortest paths, matching, and routing. -/
+theorem runDecoderFullC_spec {R D : Finset V} {z : E → F2} (hz : K.defects R z = D)
+    {vList : List V} (hv_all : ∀ v, v ∈ vList) (hv_nd : vList.Nodup)
+    {eList : List E} (he_all : ∀ e, e ∈ eList) (he_nd : eList.Nodup) :
+    let m := D.card
+    let nV := Fintype.card V
+    let nE := Fintype.card E
+    K.defects R (K.runDecoderFullC R vList eList D).val = D ∧
+      (∀ z', K.defects R z' = D →
+        hammingNorm (K.runDecoderFullC R vList eList D).val ≤ hammingNorm z') ∧
+      (K.runDecoderFullC R vList eList D).cost ≤
+        160000 * m ^ 3 + 12 * (m + 1) * nV * nE + 2 * m ^ 2 +
+          8 * (m + 1) * nV + 11 * m + nE + 5 := by
+  have hrel : Peeling.relBd K.ends (· ∈ R) z = fun v => if v ∈ D then 1 else 0 :=
+    hz ▸ K.relBd_eq_defects_indicator R z
+  obtain ⟨hbd, hmin, hcost⟩ :=
+    BoundaryMatching.decodeFullC_spec hv_all hv_nd he_all he_nd hrel
+  rw [card_defect_indicator_eq D] at hcost
+  refine ⟨K.defects_eq_of_relBd hbd, fun z' hz' => ?_, hcost⟩
+  exact hmin z' (hz' ▸ K.relBd_eq_defects_indicator R z')
+
+/-- **End-to-end `O(L⁶)` RAM complexity on a bounded surface of linear size `L`**
+(Gottesman L16912–16915): if `|V| ≤ c L²` and `|E| ≤ cE L²` (`L ≥ 1`, `c ≥ 1`), the full
+end-to-end decoder `runDecoderFullC` (including defect extraction, Bellman–Ford shortest paths,
+Edmonds' blossom matching, and parent-pointer routing) takes at most
+`(160000 c³ + 24 c² cE + 18 c² + 12 c + cE + 5) L⁶` elementary operations. -/
+theorem runDecoderFullC_cost_le_L6 {R D : Finset V} {vList : List V} (hv_all : ∀ v, v ∈ vList)
+    (hv_nd : vList.Nodup) {eList : List E} (he_all : ∀ e, e ∈ eList) (he_nd : eList.Nodup)
+    {c cE L : ℕ} (hL : 1 ≤ L) (hc : 1 ≤ c)
+    (hV : Fintype.card V ≤ c * L ^ 2) (hE : Fintype.card E ≤ cE * L ^ 2) :
+    (K.runDecoderFullC R vList eList D).cost ≤
+      (160000 * c ^ 3 + 24 * c ^ 2 * cE + 18 * c ^ 2 + 12 * c + cE + 5) * L ^ 6 := by
+  have hcost := BoundaryMatching.decodeFullC_cost_le (ends := K.ends) (O := (· ∈ R))
+    hv_all hv_nd he_all he_nd (fun v => if v ∈ D then 1 else 0)
+  dsimp only at hcost
+  rw [card_defect_indicator_eq D] at hcost
+  set m := D.card
+  set nV := Fintype.card V
+  set nE := Fintype.card E
+  have hm : m ≤ c * L ^ 2 := (Finset.card_le_univ D).trans hV
+  have hL2 : 1 ≤ L ^ 2 := one_le_pow₀ hL
+  have hL4 : L ^ 2 ≤ L ^ 6 := Nat.pow_le_pow_right hL (by decide)
+  have hL4' : L ^ 4 ≤ L ^ 6 := Nat.pow_le_pow_right hL (by decide)
+  have hL6 : 1 ≤ L ^ 6 := one_le_pow₀ hL
+  have hcL2 : 1 ≤ c * L ^ 2 := Nat.mul_pos hc hL2
+  have hm1 : m + 1 ≤ 2 * (c * L ^ 2) := by omega
+  have t1 : 160000 * m ^ 3 ≤ 160000 * c ^ 3 * L ^ 6 := by
+    calc 160000 * m ^ 3 ≤ 160000 * (c * L ^ 2) ^ 3 := by gcongr
+      _ = 160000 * c ^ 3 * L ^ 6 := by ring
+  have t2 : 12 * (m + 1) * nV * nE ≤ 24 * c ^ 2 * cE * L ^ 6 := by
+    calc 12 * (m + 1) * nV * nE ≤ 12 * (2 * (c * L ^ 2)) * (c * L ^ 2) * (cE * L ^ 2) := by
+          gcongr
+      _ = 24 * c ^ 2 * cE * L ^ 6 := by ring
+  have t3 : 2 * m ^ 2 ≤ 2 * c ^ 2 * L ^ 6 := by
+    calc 2 * m ^ 2 ≤ 2 * (c * L ^ 2) ^ 2 := by gcongr
+      _ = 2 * c ^ 2 * L ^ 4 := by ring
+      _ ≤ 2 * c ^ 2 * L ^ 6 := by gcongr
+  have t4 : 8 * (m + 1) * nV ≤ 16 * c ^ 2 * L ^ 6 := by
+    calc 8 * (m + 1) * nV ≤ 8 * (2 * (c * L ^ 2)) * (c * L ^ 2) := by gcongr
+      _ = 16 * c ^ 2 * L ^ 4 := by ring
+      _ ≤ 16 * c ^ 2 * L ^ 6 := by gcongr
+  have t5 : 11 * m ≤ 12 * c * L ^ 6 := by
+    calc 11 * m ≤ 12 * (c * L ^ 2) := by omega
+      _ = 12 * c * L ^ 2 := by ring
+      _ ≤ 12 * c * L ^ 6 := by gcongr
+  have t6 : nE ≤ cE * L ^ 6 := by
+    calc nE ≤ cE * L ^ 2 := hE
+      _ ≤ cE * L ^ 6 := by gcongr
+  have t7 : 5 ≤ 5 * L ^ 6 := by omega
+  have hsum : (160000 * c ^ 3 + 24 * c ^ 2 * cE + 18 * c ^ 2 + 12 * c + cE + 5) * L ^ 6 =
+      160000 * c ^ 3 * L ^ 6 + 24 * c ^ 2 * cE * L ^ 6 + 2 * c ^ 2 * L ^ 6 +
+        16 * c ^ 2 * L ^ 6 + 12 * c * L ^ 6 + cE * L ^ 6 + 5 * L ^ 6 := by ring
+  change (BoundaryMatching.decodeFullC K.ends (· ∈ R) vList eList
+    fun v => if v ∈ D then 1 else 0).cost ≤ _
+  omega
+
+end FullCosted
 
 end Cellulation
 
