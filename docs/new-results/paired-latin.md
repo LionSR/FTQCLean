@@ -35,7 +35,7 @@ $$R=3t+3s+5v+15,\qquad E=\lfloor23t/3\rfloor+9s+12v+39.$$
   $529k\le9(e(k)+3)^2+1564e(k)$ and $23t\le3e(k)+270$.
   This includes degenerate codes, redundant checks and arbitrarily
   many copies of their control wires. The additional inequality
-  $46t+\lfloor\sqrt{2t}\rfloor\le6e(k)+920$ holds even with arbitrary
+  $23t+\lceil\sqrt{14t}\rceil\le3e(k)+514$ holds even with arbitrary
   interleaving and free sign corrections.
 * At $n\ge k+R$ with at most $n-k$ controls, $G\le n+2k+E$ suffices.
   The number of two-qubit layers is at most $3t+1$ for $t\ge1536$
@@ -49,10 +49,10 @@ stated deadline using at most one control per spare site.
 | Payload | Spare sites | Layers | Gates necessary | Gates sufficient |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,027,521 | 3,043 | 3,043 | 3,093,289 | 3,093,429 |
-| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,675,737 | 3,000,010,701,246 |
+| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,676,731 | 3,000,010,701,246 |
 
 At a trillion logical qubits the new lower bound on the premium is
-7,666,749, up from 7,666,577 using the linear inequality alone. This
+7,667,743, up from 7,666,577 using the linear inequality alone. This
 already exceeds the leading term $(23/3)\cdot10^6$.
 
 The [Lean examples](../../tests/PairedLatin.lean) give a single $26\times26$
@@ -194,22 +194,51 @@ At each row the overall degree is even by commutation.
 For $11D\le t$, the odd-degree rows of the peak form two of the
 three Pauli classes. Write $a,b$ for their sizes and $c$ for the third.
 Both $a$ and $b$ differ from $c$, since a row in the first class
-has odd degree $b+c$, and similarly for the second. Two signed edge
-counts now suffice.
+has odd degree $b+c$, and similarly for the second.
 
-* If $b>c$, compare the two rectangles incident to the first class.
-  Their difference is $a(b-c)$. Exchange the first two classes if needed.
-* If $c$ is largest, compare the cut at the third class with twice the
-  rectangle between the other two. The difference is $a(c-b)+b(c-a)$.
+At a site of load $l$ with $o$ odd vertices, let its charge be
+$\max(0,6\max(0,l-3)-o)$. Write $J$ for the sum of these charges
+off the peak. In the second resource inequality above we can replace
+$2B$ by $J\ge 2B$. A second bound controls the number of edges that
+can be paid for at this price. For three classes of sizes $x,y,z$,
 
-In both comparisons the weights sum to at most zero on every triangle.
-Distinct endpoints bound the single-edge contribution. Parity limits
-the number of stars that can touch the two odd classes. The exceptional
-sites enter through the square of the off-peak excess. Together these
-estimates give $t\le 2B^2+400D$. If $2D^2\le t$, the moment and cut
-bounds also give $B+62\le D$. Thus $t\le2(D+100)^2$ for all payloads,
-which implies the displayed integer lower bound. The proof establishes
-the order of the correction and leaves its best coefficient open.
+$$
+(5x+5y+6z)^2-84(xy+yz+zx)=21(x-y)^2+4(x+y-3z)^2.
+$$
+
+Choosing $x,y$ to be the odd classes makes $5x+5y+6z$ at most
+the site's charge plus 18. Equality in the quadratic inequality
+occurs in proportions $3:3:2$. This is why the number of odd
+vertices enters the price.
+
+Two signed counts now suffice. Give the odd classes separate colors.
+Off these classes, distinguish the endpoints of single edges from
+all other rows.
+
+* If $c$ is smallest, give weight 2 to the pair of odd colors and
+  to the pair of remaining colors. Give weight $-4$ to a same-color
+  pair and $-1$ to every other pair. Stars outside the odd set
+  with both leaves among the endpoints can be counted on the same
+  side as the peak. Their edges are distinct from each other and
+  from all peak edges.
+* Otherwise use a cut separating the largest class from the other
+  two. Crossing edges have weight 2 and all other edges have weight
+  $-4$. If $c$ is largest, parity bounds the number of endpoints on
+  the outside of the odd set. If $c$ is in the middle, the largest
+  class exceeds the smallest by at least two.
+
+In both tests every triangle scores at most zero. Each ordering gives
+the same leading bound $56t\le J^2+1200D+220J$. When
+$(D+154)^2\le14t$, the moment and cut inequalities applied twice
+give $J+103\le2D$. These estimates imply $14t\le(D+154)^2$ for all
+payloads, hence the displayed integer bound. In real units,
+
+$$
+e(k)\ge\frac{23}{3}\sqrt{k}+\frac{\sqrt{14}}{3}k^{1/4}-181.
+$$
+
+The proof establishes the order of the correction and leaves its
+best coefficient open.
 
 ## Lean entry points
 

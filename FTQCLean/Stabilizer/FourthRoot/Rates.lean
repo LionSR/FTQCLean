@@ -23,24 +23,22 @@ noncomputable def correction (k e : ℕ) := (e : ℝ) - 23 / 3 * √(k : ℝ)
 
 variable {k e : ℕ}
 
+/-- A real-valued lower bound retaining the fourth-root coefficient. -/
 theorem correction_lower (h : premium k ≤ e) :
-    √2 / 6 * √√(k : ℝ) - 162 ≤ correction k e := by
-  have hl : 46 * (k.sqrt : ℝ) + ((2 * k.sqrt).sqrt : ℝ) ≤ 6 * (e : ℝ) + 920 := by
-    exact_mod_cast (premium_fourth_lower k).trans (by omega : 6 * premium k + 920 ≤ 6 * e + 920)
+    √14 / 3 * √√(k : ℝ) - 181 ≤ correction k e := by
+  let d := slack k (premium k) + 154
+  have hl : 23 * (k.sqrt : ℝ) + d ≤ 3 * (e : ℝ) + 514 := by
+    have := premium_parity_lower k
+    exact_mod_cast (show 23 * k.sqrt + d ≤ 3 * e + 514 by unfold d slack; omega)
   have hh := Real.real_sqrt_le_nat_sqrt_succ (a := k)
-  have hv : √2 * √√(k : ℝ) ≤ ((2 * k.sqrt).sqrt : ℝ) + 3 := by
-    rw [← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
-    have hu := Real.real_sqrt_le_nat_sqrt_succ (a := 2 * k.sqrt)
-    push_cast at hu
-    refine (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hh (by norm_num : (0 : ℝ) ≤ 2))).trans ?_
-    rw [mul_add, mul_one]
-    have ht : √(2 * (k.sqrt : ℝ) + 2) ≤ √(2 * (k.sqrt : ℝ)) + 2 := by
-      refine Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩
-      linarith only [Real.sq_sqrt (by positivity : 0 ≤ 2 * (k.sqrt : ℝ)),
-        Real.sqrt_nonneg (2 * (k.sqrt : ℝ))]
-    linarith only [ht, hu]
+  have hd : 14 * (k.sqrt : ℝ) ≤ (d : ℝ) ^ 2 := by
+    exact_mod_cast (show 14 * k.sqrt ≤ d ^ 2 from premium_fourth_square k)
+  have hv : √14 * √√(k : ℝ) ≤ (d : ℝ) + 4 := by
+    rw [← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 14)]
+    refine Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩
+    linarith only [hh, hd, Nat.cast_nonneg (α := ℝ) d]
   unfold correction
-  linarith
+  linarith only [hl, hv, hh]
 
 theorem correction_upper (h : e ≤ cost k) : correction k e ≤ 72 * √√(k : ℝ) + 111 := by
   have hu : 3 * (e : ℝ) ≤ 23 * (k.sqrt : ℝ) + 216 * (k.sqrt.sqrt : ℝ) + 333 := by
@@ -51,12 +49,12 @@ theorem correction_upper (h : e ≤ cost k) : correction k e ≤ 72 * √√(k :
   linarith
 
 theorem eventually_correction {f : ℕ → ℕ} (h : ∀ᶠ k in atTop, premium k ≤ f k ∧ f k ≤ cost k) :
-    ∀ᶠ k : ℕ in atTop, √√(k : ℝ) / 6 ≤ correction k (f k) ∧
+    ∀ᶠ k : ℕ in atTop, √√(k : ℝ) ≤ correction k (f k) ∧
       correction k (f k) ≤ 73 * √√(k : ℝ) := by
   have ht : Tendsto (fun k : ℕ => √√(k : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [h, ht.eventually (eventually_ge_atTop 2500)] with k hk hx
-  have h₂ : (7 : ℝ) / 5 ≤ √2 :=
+  filter_upwards [h, ht.eventually (eventually_ge_atTop 800)] with k hk hx
+  have h₂ : (37 : ℝ) / 10 ≤ √14 :=
     (Real.le_sqrt (by norm_num) (by norm_num)).mpr (by norm_num)
   have hh := mul_le_mul_of_nonneg_right h₂ (Real.sqrt_nonneg √(k : ℝ))
   constructor
@@ -71,7 +69,7 @@ theorem correction_theta {f : ℕ → ℕ} (h : ∀ᶠ k in atTop, premium k ≤
     filter_upwards [he] with k hk
     have hp : 0 ≤ correction k (f k) := le_trans (by positivity) hk.1
     simpa only [Real.norm_eq_abs, abs_of_nonneg hp, abs_of_nonneg (Real.sqrt_nonneg _)] using hk.2
-  refine IsBigO.of_bound 6 ?_
+  refine IsBigO.of_bound 1 ?_
   filter_upwards [he] with k hk
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
   linarith only [hk.1, le_abs_self (correction k (f k))]

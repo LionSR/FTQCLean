@@ -33,8 +33,10 @@ structure CoreProfile (k e r q L B z : ℕ) : Prop extends CornerProfile k e q L
 
 /-- The load and narrow class are lower bounds for a particular
 site of the original generator list. The off-site excess is
-charged in full, even on rows invisible after projection. -/
-theorem core_peak {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+charged in full, even on rows invisible after projection.
+The last inequality retains the number of different rows
+incident to sites touched at most twice. -/
+theorem core_peak_occupied {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
     (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
     (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
     (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
@@ -42,7 +44,8 @@ theorem core_peak {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
     ∃ (p : Fin n) (q L z : ℕ),
       CoreProfile k e (n - k - #(singles M)) q L (∑ i ∈ univ.erase p, excess g i) z ∧
       L ≤ siteLoad g p ∧ z ≤ narrow g p ∧
-      q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank := by
+      q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank ∧
+      q + 2 * #(light g 2) ≤ S.rank + #(occupied g) := by
   intro g
   have hr := S.rank_add_numLogical
   rw [Fintype.card_fin] at hr
@@ -102,7 +105,22 @@ theorem core_peak {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
     · gcongr
     gcongr
   refine ⟨p, q, siteLoad a p, narrow a p, ⟨hd', ?_, ?_, ?_⟩,
-    siteLoad_rows g u p, narrow_rows g u p, ?_⟩ <;> omega
+    siteLoad_rows g u p, narrow_rows g u p, ?_, ?_⟩ <;> omega
+
+/-- The load and narrow class are lower bounds for a particular
+site of the original generator list. The off-site excess is
+charged in full, even on rows invisible after projection. -/
+theorem core_peak {S : StabCode (Fin n)} {M : Fin S.rank → Pauli (Fin n)}
+    (hm : S.IsGeneratedBy M) (hd : S.DistGE 3) (hk : k ≤ S.numLogical)
+    (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
+    (hf : ∀ i t, letter (i, t) ∈ S.hat → i ∈ singles M) (hn : 0 < n) :
+    let g := fun j => (M j).toSymp
+    ∃ (p : Fin n) (q L z : ℕ),
+      CoreProfile k e (n - k - #(singles M)) q L (∑ i ∈ univ.erase p, excess g i) z ∧
+      L ≤ siteLoad g p ∧ z ≤ narrow g p ∧
+      q + 2 * #(light g 2) + #(stars g) ≤ 2 * S.rank := by
+  obtain ⟨p, q, L, z, h, hl, hz, hr, _⟩ := core_peak_occupied hm hd hk hg hf hn
+  exact ⟨p, q, L, z, h, hl, hz, hr⟩
 
 /-- A finite converse for a presentation with no wasted work
 on fixed sites. This hypothesis holds at the optimum. -/

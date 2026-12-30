@@ -10,8 +10,8 @@ import FTQCLean.Stabilizer.FourthRoot.Classes
 
 Count ordered edges, so a symmetric weight on an undirected
 edge contributes twice. A frame evaluates the sum by three
-rectangles. For bounded weights, a general site costs at most
-four thirds the square of its load.
+rectangles. For weights up to four, a general site costs at most
+eight thirds the square of its load.
 -/
 
 open Finset
@@ -87,10 +87,10 @@ theorem Frame.star_score {a b c : κ} (f : Frame g i {a} {b, c} ∅) (hn : b ≠
   simp [f.score_eq hs, rectangle, hn]
 
 omit [DecidableEq κ] in
-theorem score_bound (g : κ → Symp ι F2) (i : ι) (hs : ∀ j k, w j k = w k j)
-    (hb : ∀ j k, w j k ≤ 2) : 3 * score g w i ≤ 4 * (siteLoad g i : ℤ) ^ 2 := by
+theorem score_bound_four (g : κ → Symp ι F2) (i : ι) (hs : ∀ j k, w j k = w k j)
+    (hb : ∀ j k, w j k ≤ 4) : 3 * score g w i ≤ 8 * (siteLoad g i : ℤ) ^ 2 := by
   classical
-  have hh (X Y : Finset κ) : rectangle w X Y ≤ (#X : ℤ) * #Y * 2 :=
+  have hh (X Y : Finset κ) : rectangle w X Y ≤ (#X : ℤ) * #Y * 4 :=
     (sum_le_sum fun j _ => sum_le_sum fun k _ => hb j k).trans_eq (by simp [mul_assoc])
   have f := Frame.xyz g i
   rw [f.load, f.score_eq hs]

@@ -77,12 +77,14 @@ theorem centers_in (X : Finset κ) :
 
 theorem outside_odd :
     #(D.biUnion (active g) \ oddRows g p) ≤
-      (∑ i ∈ S, #(oddRows g i \ oddRows g p)) + ∑ i ∈ E, siteLoad g i := by
+      (∑ i ∈ S, #(oddRows g i ∩ (D.biUnion (active g) \ oddRows g p))) +
+        ∑ i ∈ E, siteLoad g i := by
   have hs : D.biUnion (active g) \ oddRows g p ⊆
-      S.biUnion (fun i => oddRows g i \ oddRows g p) ∪ E.biUnion (active g) := by
+      S.biUnion (fun i => oddRows g i ∩ (D.biUnion (active g) \ oddRows g p)) ∪
+        E.biUnion (active g) := by
     intro j hj
-    obtain ⟨hj, hp⟩ := mem_sdiff.mp hj
-    obtain ⟨i, hi, hm⟩ := mem_biUnion.mp hj
+    obtain ⟨hw, hp⟩ := mem_sdiff.mp hj
+    obtain ⟨i, hi, hm⟩ := mem_biUnion.mp hw
     obtain ⟨r, hr, h'⟩ := oddRows_repeated g h.commute
       (show j ∈ oddRows g i by rwa [h.edge_odd hi])
     rcases h.cover r with rfl | hr' | hr' | hr' | hr'
@@ -91,7 +93,7 @@ theorem outside_odd :
       exact (disjoint_left.mp (h.endpoints hr' hi hr) h' hm).elim
     · rw [h.tri_even hr'] at h'
       exact (notMem_empty _ h').elim
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨r, hr', mem_sdiff.mpr ⟨h', hp⟩⟩)
+    · exact mem_union_left _ (mem_biUnion.mpr ⟨r, hr', mem_inter.mpr ⟨h', hj⟩⟩)
     exact mem_union_right _ (mem_biUnion.mpr ⟨r, hr', oddRows_subset _ _ h'⟩)
   exact (card_le_card hs).trans ((card_union_le _ _).trans
     (Nat.add_le_add card_biUnion_le card_biUnion_le))
@@ -100,7 +102,7 @@ theorem outside_odd :
 a center in the odd set, or a leaf missing from its complement. -/
 theorem star_budget :
     2 * #D + (∑ i ∈ S, #(centers g i ∩ oddRows g p)) ≤
-      #(oddRows g p) + (∑ i ∈ S, #(oddRows g i \ oddRows g p)) +
+      #(oddRows g p) + (∑ i ∈ S, #(oddRows g i ∩ (D.biUnion (active g) \ oddRows g p))) +
         ∑ i ∈ E, siteLoad g i := by
   have hc := h.centers_in (oddRows g p)
   have hh := h.outside_odd
@@ -110,14 +112,22 @@ theorem star_budget :
   rw [inter_comm] at ht
   omega
 
-theorem peak_odd_bound :
-    2 * #D ≤ #(oddRows g p) + 2 * #S + ∑ i ∈ E, siteLoad g i := by
-  have hh := h.star_budget
-  have hl : (∑ i ∈ S, #(oddRows g i \ oddRows g p)) ≤ ∑ _ ∈ S, 2 := by
-    refine sum_le_sum fun i hi => (card_le_card sdiff_subset).trans ?_
+theorem outside_bound :
+    #(D.biUnion (active g) \ oddRows g p) ≤ 2 * #S + ∑ i ∈ E, siteLoad g i := by
+  have hh := h.outside_odd
+  have hl : (∑ i ∈ S, #(oddRows g i ∩ (D.biUnion (active g) \ oddRows g p))) ≤
+      ∑ _ ∈ S, 2 := by
+    refine sum_le_sum fun i hi => (card_le_card inter_subset_left).trans ?_
     obtain ⟨a, b, c, hn, f⟩ := h.star i hi
     rw [(f.leaves hn).1, card_pair hn]
   rw [sum_const, smul_eq_mul] at hl
+  omega
+
+theorem peak_odd_bound :
+    2 * #D ≤ #(oddRows g p) + 2 * #S + ∑ i ∈ E, siteLoad g i := by
+  have := h.outside_bound
+  have := h.endpoint_count
+  have := card_le_card_sdiff_add_card (s := D.biUnion (active g)) (t := oddRows g p)
   omega
 
 end SitePartition

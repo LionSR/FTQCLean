@@ -4,16 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.FourthRoot.Stars
-import FTQCLean.Stabilizer.FourthRoot.Score
+import FTQCLean.Stabilizer.FourthRoot.Penalty
 
 /-!
 # A signed balance from global commutation
 
-For each pair, the peak and the union of the triangles and
-single edges each contribute zero or one. If they disagree,
-there is an edge at a star or an exceptional site. This
-allows negative as well as positive coefficients in a bound
-for the peak.
+For each pair, consider two collections of sites each containing
+at most one occurrence of that pair. If they disagree, there is
+an occurrence elsewhere. This allows negative as well as positive
+coefficients in a bound for the peak.
 -/
 
 open Finset
@@ -31,89 +30,79 @@ private theorem signed_bound {a b c d : ℕ} (ha : a ≤ b + c + d) (hb : b ≤ 
     ((abs_mul _ _).le.trans (mul_le_mul_of_nonneg_right h (abs_nonneg z)))
   linarith
 
+/-- Each anticommutation edge occurs at most once on these sites. -/
+def SimplePairs (g : κ → Symp ι F2) (V : Finset ι) : Prop :=
+  ∀ i ∈ V, ∀ r ∈ V, ∀ j k, cross g i j k ≠ 0 → cross g r j k ≠ 0 → i = r
+
+omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] in
+private theorem SimplePairs.count_le {V W R : Finset ι}
+    (hs : SimplePairs g V) (ho : ∀ j k, form (g j) (g k) = 0)
+    (hc : ∀ i, i ∈ V ∨ i ∈ W ∨ i ∈ R ∨ i ∈ E) (j k : κ) :
+    let c := fun U : Finset ι => #(U.filter fun i => cross g i j k ≠ 0)
+    c V ≤ c W + c R + c E := by
+  intro c
+  have pos {U : Finset ι} {i : ι} (hi : i ∈ U) (hx : cross g i j k ≠ 0) : 0 < c U :=
+    card_pos.mpr ⟨i, mem_filter.mpr ⟨hi, hx⟩⟩
+  have hm : c V ≤ 1 := card_le_one.mpr fun i hi r hr =>
+    hs i (mem_filter.mp hi).1 r (mem_filter.mp hr).1 j k (mem_filter.mp hi).2 (mem_filter.mp hr).2
+  by_cases ht : 0 < c V
+  · obtain ⟨i, hi⟩ := card_pos.mp ht
+    obtain ⟨hi, he⟩ := mem_filter.mp hi
+    obtain ⟨r, hr, hx⟩ := another g ho he
+    rcases hc r with hv | hw | hu | hf
+    · exact (hr (hs r hv i hi j k hx he)).elim
+    · have := pos hw hx
+      omega
+    · have := pos hu hx
+      omega
+    have := pos hf hx
+    omega
+  omega
+
 namespace SitePartition
 
 variable (h : SitePartition g p D T S E)
 include h
 
-private theorem balance_pair (j k : κ) (z : ℤ) :
-    let m := fun V : Finset ι => (#(V.filter fun i => cross g i j k ≠ 0) : ℤ)
-    m {p} * z ≤ m (D ∪ T) * z + m S * |z| + m E * |z| := by
-  let c (V : Finset ι) := V.filter fun i => cross g i j k ≠ 0
-  have pos {V : Finset ι} {i : ι} (hi : i ∈ V) (hc : cross g i j k ≠ 0) : 0 < #(c V) :=
-    card_pos.mpr ⟨i, mem_filter.mpr ⟨hi, hc⟩⟩
-  apply signed_bound
-  · change #(c {p}) ≤ #(c (D ∪ T)) + #(c S) + #(c E)
-    have hm : #(c {p}) ≤ 1 := (card_filter_le _ _).trans_eq (card_singleton _)
-    by_cases hh : cross g p j k ≠ 0
-    · obtain ⟨i, hi, he⟩ := another g h.commute hh
-      rcases h.cover i with e | hd | ht | hs | hf
-      · exact (hi e).elim
-      · have := pos (mem_union_left T hd) he
-        omega
-      · have := pos (mem_union_right D ht) he
-        omega
-      · have := pos hs he
-        omega
-      have := pos hf he
-      omega
-    unfold c
-    rw [filter_singleton, ite_eq_right hh, card_empty]
-    exact Nat.zero_le _
-  change #(c (D ∪ T)) ≤ #(c {p}) + #(c S) + #(c E)
-  have hm : #(c (D ∪ T)) ≤ 1 := card_le_one.mpr fun _ hi _ hr =>
-    h.repeated_pair (mem_filter.mp hi).1 (mem_filter.mp hr).1 (mem_filter.mp hi).2
-      (mem_filter.mp hr).2
-  by_cases ht : 0 < #(c (D ∪ T))
-  · obtain ⟨i, hi⟩ := card_pos.mp ht
-    obtain ⟨hi, he⟩ := mem_filter.mp hi
-    obtain ⟨r, hr, hc⟩ := another g h.commute he
-    rcases h.cover r with rfl | hd | ht | hs | hf
-    · have := pos (mem_singleton_self _) hc
-      omega
-    · exact (hr (h.repeated_pair (mem_union_left _ hd) hi hc he)).elim
-    · exact (hr (h.repeated_pair (mem_union_right _ ht) hi hc he)).elim
-    · have := pos hs hc
-      omega
-    have := pos hf hc
-    omega
-  omega
-
-/-- Stars and exceptions pay the absolute cost of any imbalance. -/
-theorem balance (w : κ → κ → ℤ) :
-    score g w p ≤ (∑ i ∈ D, score g w i) + (∑ i ∈ T, score g w i) +
-      (∑ i ∈ S, score g (fun j k => |w j k|) i) +
+/-- Compare the edges in `V` with the single edges and triangles.
+The remaining sites in `R` and `E` pay the absolute discrepancy. -/
+theorem balance_on {V R : Finset ι} (hv : SimplePairs g V)
+    (hp : p ∈ V) (hs : ∀ i ∈ S, i ∈ V ∨ i ∈ R) (w : κ → κ → ℤ) :
+    (∑ i ∈ V, score g w i) ≤ (∑ i ∈ D, score g w i) + (∑ i ∈ T, score g w i) +
+      (∑ i ∈ R, score g (fun j k => |w j k|) i) +
       ∑ i ∈ E, score g (fun j k => |w j k|) i := by
+  have hc (i) : i ∈ V ∨ i ∈ D ∪ T ∨ i ∈ R ∨ i ∈ E := by
+    rw [mem_union]
+    rcases h.cover i with rfl | hi | hi | hi | hi
+    · exact Or.inl hp
+    · exact Or.inr (Or.inl (Or.inl hi))
+    · exact Or.inr (Or.inl (Or.inr hi))
+    · have := hs i hi
+      tauto
+    exact Or.inr (Or.inr (Or.inr hi))
+  have ht : SimplePairs g (D ∪ T) := fun _ hi _ hr _ _ => h.repeated_pair hi hr
   have hd : Disjoint D T := by
     refine disjoint_left.mpr fun i hi ht => ?_
     have := h.edge_load hi
     have := h.tri_load ht
     omega
-  rw [← sum_union hd, ← sum_singleton (score g w) p]
+  rw [← sum_union hd]
   simp only [score_sum, ← sum_add_distrib]
-  exact sum_le_sum fun j _ => sum_le_sum fun k _ => h.balance_pair j k (w j k)
+  refine sum_le_sum fun j _ => sum_le_sum fun k _ => ?_
+  have hc' (i) : i ∈ D ∪ T ∨ i ∈ V ∨ i ∈ R ∨ i ∈ E := by rw [or_left_comm]; exact hc i
+  exact signed_bound (hv.count_le h.commute hc j k) (ht.count_le h.commute hc' j k) (w j k)
 
-/-- Use only the **excess** in the quadratic term. All other
-costs of exceptional sites enter linearly. -/
+/-- Retain the quadratic term only on the parity-adjusted
+price. We allow weights up to four in absolute value. -/
 theorem exceptional (w : κ → κ → ℤ) (hs : ∀ j k, w j k = w k j)
-    (hb : ∀ j k, w j k ≤ 2) :
-    3 * (∑ i ∈ E, score g w i) ≤
-      4 * (∑ i ∈ univ.erase p, (excess g i : ℤ)) ^ 2 + 24 * ∑ i ∈ E, (siteLoad g i : ℤ) := by
-  have hc (i : ι) : (siteLoad g i : ℤ) ^ 2 ≤ (excess g i : ℤ) ^ 2 + 6 * siteLoad g i := by
-    unfold excess
-    by_cases he : 3 ≤ siteLoad g i
-    · rw [Int.natCast_sub he]
-      push_cast
-      linarith
-    have h₁ : (siteLoad g i : ℤ) ≤ 6 := by omega
-    have h₂ : (siteLoad g i : ℤ) ^ 2 ≤ 6 * siteLoad g i := by
-      rw [sq]
-      exact mul_le_mul_of_nonneg_right h₁ (by omega)
-    exact h₂.trans (le_add_of_nonneg_left (sq_nonneg _))
-  have hh : 3 * (∑ i ∈ E, score g w i) ≤
-      4 * ∑ i ∈ E, (excess g i : ℤ) ^ 2 + 24 * ∑ i ∈ E, (siteLoad g i : ℤ) := by
+    (hb : ∀ j k, w j k ≤ 4) :
+    21 * (∑ i ∈ E, score g w i) ≤
+      2 * (∑ i ∈ univ.erase p, (penalty g i : ℤ)) ^ 2 +
+      432 * ∑ i ∈ E, (siteLoad g i : ℤ) := by
+  have hh : 21 * (∑ i ∈ E, score g w i) ≤
+      2 * ∑ i ∈ E, (penalty g i : ℤ) ^ 2 + 432 * ∑ i ∈ E, (siteLoad g i : ℤ) := by
     rw [mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
-    exact sum_le_sum fun i _ => by linarith only [hc i, score_bound g i hs hb]
+    exact sum_le_sum fun i _ => score_penalty g i hs hb
   apply hh.trans
   refine add_le_add_left (mul_le_mul_of_nonneg_left ?_ (by decide)) _
   refine le_trans (sum_le_sum_of_subset_of_nonneg h.off fun i _ _ => sq_nonneg _) ?_

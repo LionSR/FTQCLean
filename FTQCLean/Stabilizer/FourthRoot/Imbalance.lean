@@ -6,12 +6,12 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.FourthRoot.Pricing
 
 /-!
-# A positive lower bound on the second moment off the peak
+# A sharp quadratic charge for the imbalance
 
-Suppose the rank, smallest peak class, numbers of single edges
-and stars and load on exceptions are all within a linear error
-of their extremal values. The imbalance in the integral class
-sizes must be paid for by a square of excess elsewhere.
+All three orderings of the peak classes force the same leading
+contribution `56t`. Here `t` will be the integer square root of
+the payload. The remaining costs are linear in the slack and
+the off-peak parity charge.
 -/
 
 open Finset
@@ -27,38 +27,16 @@ namespace SitePartition
 variable (h : SitePartition g p D T S E)
 include h
 
-private theorem larger_odd (f : Frame g p A B C) (hx : oddRows g p = A ∪ B)
-    (hb : #C < #B) :
-    60 * #D ≤ 24 * #A + 36 * #B + 48 * #S +
-      4 * (∑ i ∈ univ.erase p, excess g i) ^ 2 + 48 * ∑ i ∈ E, siteLoad g i := by
-  have hh := h.price_difference f hx
-  have hl : (#A : ℤ) ≤ (#A : ℤ) * ((#B : ℤ) - #C) :=
-    le_mul_of_one_le_right (by omega) (by omega)
-  apply Int.ofNat_le.mp
-  push_cast
-  linarith only [hh, hl]
-
-private theorem larger_even (f : Frame g p A B C) (ha : #A < #C) (hb : #B < #C) :
-    24 * (#A + #B) + 12 * #D ≤ 18 * Fintype.card κ + 24 * #S +
-      4 * (∑ i ∈ univ.erase p, excess g i) ^ 2 + 24 * ∑ i ∈ E, siteLoad g i := by
-  have hh := h.price_cut f
-  have hl : (#A : ℤ) ≤ (#A : ℤ) * ((#C : ℤ) - #B) :=
-    le_mul_of_one_le_right (by omega) (by omega)
-  have hr : (#B : ℤ) ≤ (#B : ℤ) * ((#C : ℤ) - #A) :=
-    le_mul_of_one_le_right (by omega) (by omega)
-  apply Int.ofNat_le.mp
-  push_cast
-  linarith only [hh, hl, hr]
-
-/-- The two price tests cover all possible orderings of the
-three Pauli classes. The term quadratic in excess is essential
-when the tolerances are of lower order than `t`. -/
-theorem imbalance {t d : ℕ} (ht : 11 * d ≤ t) (hp : 0 < t)
-    (hr : 3 * Fintype.card κ ≤ 9 * t + d) (hz : t ≤ narrow g p + 3 * d)
-    (hd : 4 * t ≤ 3 * #D + d) (hs : 3 * #S ≤ t + 17 * d)
-    (he : (∑ i ∈ E, siteLoad g i) ≤ 20 * d) :
-    t ≤ 2 * (∑ i ∈ univ.erase p, excess g i) ^ 2 + 400 * d := by
-  have hn := h.peak_odd_bound
+/-- The geometry needed for the numerical bound. Write `z` for
+a lower bound on each class and `m` for the number of rows. -/
+theorem imbalance (hn : 0 < #(oddRows g p)) (hz : 0 < narrow g p) :
+    let J := ∑ i ∈ univ.erase p, penalty g i
+    let H := ∑ i ∈ E, siteLoad g i
+    let z := narrow g p
+    (588 * #D + 294 * z ≤ 294 * siteLoad g p + 420 * #S + J ^ 2 + 468 * H) ∨
+    (84 * z + 84 * #D ≤ 420 * #S + J ^ 2 + 342 * H) ∨
+    (378 * z + 84 * #D ≤ 126 * Fintype.card κ + 168 * #S + J ^ 2 + 216 * H) := by
+  dsimp only
   rcases oddRows_eq g p with hh | ⟨u, hu⟩
   · rw [hh.2.2, card_empty] at hn
     omega
@@ -66,19 +44,56 @@ theorem imbalance {t d : ℕ} (ht : 11 * d ≤ t) (hp : 0 < t)
   have hA := f.min_le
   have hB := f.rotate.min_le
   have hC := f.rotate.rotate.min_le
-  have hm : siteLoad g p ≤ Fintype.card κ := card_le_univ _
-  rw [f.load] at hm
   have heq := hu.trans hx
   obtain ⟨nb, na⟩ := f.imbalance heq (by omega) (by omega)
-  rcases lt_or_gt_of_ne nb with hb | hb
-  · rcases lt_or_gt_of_ne na with ha | ha
-    · have := h.larger_even f ha hb
-      omega
-    have := h.larger_odd f.swap (heq.trans (union_comm _ _)) ha
-    omega
-  have := h.larger_odd f heq hb
-  omega
+  rcases lt_or_gt_of_ne nb with hb | hb <;> rcases lt_or_gt_of_ne na with ha | ha
+  · have hh := h.price_largest f heq ha hb
+    exact Or.inr (Or.inl (by omega))
+  · exact Or.inr (Or.inr (h.price_middle f.rotate hb ha))
+  · exact Or.inr (Or.inr (h.price_middle f.rotate.rotate.swap ha hb))
+  have hh := h.price_matching f heq ha hb
+  rw [f.load]
+  exact Or.inl (by omega)
 
 end SitePartition
+
+/-- Collect the linear resource estimates separately from the
+nonlinear part. `d` measures the slack, `u` counts the sites
+lost to degeneracies, and `l` is the full load at the peak. -/
+structure ImbalanceData (t d L z B J l m r D S H u : ℕ) : Prop where
+  slack : 90 ≤ d
+  high : 11 * d ≤ t
+  peak : 60 * t ≤ 20 * L + B + 780
+  classes : 12 * t ≤ 3 * L + 3 * z + B + 432
+  full : L ≤ l
+  rows : m ≤ r
+  rank : l ≤ m
+  charge : 6 * r + 4 * L + 5 * l + z + J + 702 ≤ 46 * t + 2 * d
+  net : 2 * B ≤ J
+  lost : u + 2 * l ≤ 2 * m
+  doubles : 6 * r + 3 * l + 3 * B + 351 ≤ 23 * t + d + 3 * D + 3 * u
+  stars : 3 * S + 6 * r + 3 * L + 6 * l + 6 * B + 702 ≤ 46 * t + 2 * d
+  others : H ≤ 4 * B + 3 * u
+
+namespace ImbalanceData
+
+variable {t d L z B J l m r x y H u : ℕ}
+  (w : ImbalanceData t d L z B J l m r x y H u)
+include w
+
+theorem separated : 2 * y + H < 2 * x := by
+  obtain ⟨hd, ht, hp, hc, hl, hm, hr, hj, hb, hu, hx, hy, hh⟩ := w
+  omega
+
+theorem price
+    (h : (588 * x + 294 * z ≤ 294 * l + 420 * y + J ^ 2 + 468 * H) ∨
+      (84 * z + 84 * x ≤ 420 * y + J ^ 2 + 342 * H) ∨
+      (378 * z + 84 * x ≤ 126 * m + 168 * y + J ^ 2 + 216 * H)) :
+    56 * t ≤ J ^ 2 + 1200 * d + 220 * J := by
+  obtain ⟨hd, ht, hp, hc, hl, hm, hr, hj, hb, hu, hx, hy, hh⟩ := w
+  rcases h with h | h | h <;>
+    linarith only [hd, ht, hp, hc, hl, hm, hr, hj, hb, hu, hx, hy, hh, h, Nat.zero_le B]
+
+end ImbalanceData
 
 end Symp.Checks.Corners

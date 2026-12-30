@@ -2351,11 +2351,14 @@ import FTQCLean.Stabilizer.FourthRoot.Partition
 import FTQCLean.Stabilizer.FourthRoot.Labels
 import FTQCLean.Stabilizer.FourthRoot.Stars
 import FTQCLean.Stabilizer.FourthRoot.Score
+import FTQCLean.Stabilizer.FourthRoot.Penalty
 import FTQCLean.Stabilizer.FourthRoot.Balance
+import FTQCLean.Stabilizer.FourthRoot.Selected
 import FTQCLean.Stabilizer.FourthRoot.Weights
 import FTQCLean.Stabilizer.FourthRoot.Colors
 import FTQCLean.Stabilizer.FourthRoot.Pricing
 import FTQCLean.Stabilizer.FourthRoot.Imbalance
+import FTQCLean.Stabilizer.FourthRoot.Concentration
 import FTQCLean.Stabilizer.FourthRoot.Lower
 import FTQCLean.Stabilizer.FourthRoot.Rates
 import FTQCLean.Stabilizer.LatinTrim

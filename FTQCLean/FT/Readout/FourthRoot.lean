@@ -28,7 +28,8 @@ theorem Relaxed.payload_bound (h : Relaxed n k A G T) : n + 2 * k + premium k �
 /-- Finite obstruction in terms of the gate count, without
 auxiliary choices of a code, a peak or an excess parameter. -/
 theorem Relaxed.fourth_lower (h : Relaxed n k A G T) :
-    6 * (n + 2 * k) + 46 * k.sqrt + (2 * k.sqrt).sqrt ≤ 6 * G + 920 := by
+    3 * (n + 2 * k) + 23 * k.sqrt + ((14 * k.sqrt - 1).sqrt + if k.sqrt = 0 then 0 else 1) ≤
+      3 * G + 514 := by
   have := h.payload_bound
   have := premium_fourth_lower k
   omega
