@@ -72,16 +72,20 @@ theorem waiting {E : Matrix (Word ι) (Word ι) ℂ} (h : E ∈ histories (wait 
 
 variable {A : Type} [Fintype A] [DecidableEq A] {g b : ℕ}
 
-/-- Exact correction of all allowed channels by one encoder, one control
-schedule and one decoder. -/
-def Reliable (A ι : Type) [Fintype A] [DecidableEq A] [Fintype ι] [DecidableEq ι]
-    (g : ℕ) (ts : List ℕ) : Prop :=
-  0 < g ∧ ∃ (W : Matrix (Word ι) (A × Fin g) ℂ) (s : Controls ι ts)
-    (D : KrausFamily (Word ι) A), Wᴴ * W = 1 ∧ D.IsTP ∧
+/-- One decoder for all fault channels for the chosen encoder and controls. -/
+def DecodesHistories (W : Matrix (Word ι) (A × Fin g) ℂ) (s : Controls ι ts) : Prop :=
+  ∃ D : KrausFamily (Word ι) A, Wᴴ * W = 1 ∧ D.IsTP ∧
       ∀ R : KrausFamily (Word ι) (Word ι), R.IsTP →
         (∀ i, R.op i ∈ Submodule.span ℂ (histories s)) →
         ∀ ρ : Matrix (A × Fin g) (A × Fin g) ℂ,
           D.map (R.map (W * ρ * Wᴴ)) = traceGauge ρ
+
+/-- Exact correction of all allowed channels by one encoder, one control
+schedule and one decoder. -/
+def Reliable (A ι : Type) [Fintype A] [DecidableEq A] [Fintype ι] [DecidableEq ι]
+    (g : ℕ) (ts : List ℕ) : Prop :=
+  0 < g ∧ ∃ (W : Matrix (Word ι) (A × Fin g) ℂ) (s : Controls ι ts),
+    DecodesHistories W s
 
 /-- Correcting every history in particular corrects the test channel. -/
 theorem Reliable.protects (h : Reliable A ι g ts) : Protects A g (ts.map (round ι)) := by
