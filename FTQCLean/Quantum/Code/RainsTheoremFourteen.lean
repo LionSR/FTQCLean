@@ -36,8 +36,14 @@ no integrality assumption) and every length `n = 6m + l ≥ 1` (`m ≥ 0`, `0 �
   odd `i`) and satisfies `Sh_j = A_j` for every `j`;
 * `QCode.enumerators_eq_of_isPure_six_mul`: **extremal enumerator uniqueness** — any two pure
   `((6m, 1, 2m + 2))` qubit codes (`m ≥ 1`) have identical `A_j`, `B_j`, and `Sh_j`;
-* `StabCode.rains_theorem_fourteen` and `StabCode.even_of_selfDual_six_mul`: the stabilizer-state
-  specializations (`S.numLogical = 0`).
+* `QCode.enumerators_eq_of_isPure_six_mul_add_five`: **extremal enumerator uniqueness** — any
+  two pure `((6m + 5, 1, 2m + 3))` qubit codes (`m ≥ 0`) have identical `A_j`, `B_j`, and `Sh_j`;
+* `StabCode.rains_theorem_fourteen`, `StabCode.even_of_selfDual_six_mul`,
+  `StabCode.evenSubcode_distGE_of_selfDual_six_mul_sub_one`, and
+  `StabCode.distGE_iff_exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one`: the
+  stabilizer-state specializations and the **exact `↔` characterization** of all
+  `[[6m − 1, k ≥ 1, 2m + 1]]` stabilizer codes as the even-weight subcodes of self-dual
+  `[[6m − 1, 0, 2m + 1]]` stabilizer codes for every `m ≥ 1`.
 
 ## Proof overview
 
@@ -951,6 +957,108 @@ theorem enumerators_eq_of_isPure_six_mul {ι₁ ι₂ : Type*}
       Q₂.dualWeightCoeff_eq_weightCoeff_of_finrank_eq_one hK₂ j, hAeq j]
   exact ⟨hAeq, hBeq, hSeq⟩
 
+/-- **Uniqueness of extremal `((6m + 5, 1, 2m + 3))` self-dual enumerators** for every `m ≥ 0`:
+any two pure `((6m + 5, 1, 2m + 3))` qubit quantum codes (additive or nonadditive, including
+`((5, 1, 3))`, `((11, 1, 5))`, `((17, 1, 7))`, `((23, 1, 9))`, …) have identical weight
+enumerator `A_j`, dual weight enumerator `B_j`, and shadow enumerator `Sh_j` for every `j`. -/
+theorem enumerators_eq_of_isPure_six_mul_add_five {ι₁ ι₂ : Type*}
+    [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
+    (Q₁ : QCode (ι₁ → F2)) (Q₂ : QCode (ι₂ → F2)) (m : ℕ)
+    (hn₁ : Fintype.card ι₁ = 6 * m + 5) (hn₂ : Fintype.card ι₂ = 6 * m + 5)
+    (hK₁ : finrank ℂ Q₁ = 1) (hK₂ : finrank ℂ Q₂ = 1)
+    (hp₁ : Q₁.IsPure (2 * m + 3)) (hp₂ : Q₂.IsPure (2 * m + 3)) :
+    (∀ j, Q₁.weightCoeff j = Q₂.weightCoeff j) ∧
+      (∀ j, Q₁.dualWeightCoeff j = Q₂.dualWeightCoeff j) ∧
+      (∀ j, Q₁.shadowCoeff j = Q₂.shadowCoeff j) := by
+  have hSh₁ := Q₁.shadowCoeff_eq_zero_of_isPure_six_mul_add_five m hn₁ hK₁ hp₁
+  have hSh₂ := Q₂.shadowCoeff_eq_zero_of_isPure_six_mul_add_five m hn₂ hK₂ hp₂
+  let ΔS : ℕ → ℝ := fun k =>
+    Q₁.shadowCoeff (6 * m + 5 - 2 * k) - Q₂.shadowCoeff (6 * m + 5 - 2 * k)
+  have hΔS_hi : ∀ k, 2 * m + 2 ≤ k → k ≤ 3 * m + 2 → ΔS k = 0 := by
+    intro k hk1 hk2
+    dsimp [ΔS]
+    rw [hSh₁ (6 * m + 5 - 2 * k) (by omega), hSh₂ (6 * m + 5 - 2 * k) (by omega), sub_self]
+  have hsys : ∀ r < 2 * m + 2, ∑ k ∈ range (2 * m + 2), ΔS k * (k.choose r : ℝ) = 0 := by
+    intro r hr
+    have h1 := Q₁.sum_shadowCoeff_choose_eq_of_isPure_finrank_eq_one hK₁ hp₁ (r := r) (by omega)
+    have h2 := Q₂.sum_shadowCoeff_choose_eq_of_isPure_finrank_eq_one hK₂ hp₂ (r := r) (by omega)
+    rw [hn₁, show (6 * m + 5) / 2 + 1 = 3 * m + 3 by omega] at h1
+    rw [hn₂, show (6 * m + 5) / 2 + 1 = 3 * m + 3 by omega] at h2
+    have heq := mul_left_cancel₀ (pow_ne_zero r (by norm_num : (-1 : ℝ) ≠ 0)) (h1.trans h2.symm)
+    have hsub : ∑ k ∈ range (3 * m + 3), ΔS k * (k.choose r : ℝ) = 0 := by
+      have : ∑ k ∈ range (3 * m + 3), ΔS k * (k.choose r : ℝ) =
+          (∑ k ∈ range (3 * m + 3), Q₁.shadowCoeff (6 * m + 5 - 2 * k) * (k.choose r : ℝ)) -
+          (∑ k ∈ range (3 * m + 3), Q₂.shadowCoeff (6 * m + 5 - 2 * k) * (k.choose r : ℝ)) := by
+        rw [← sum_sub_distrib]; exact sum_congr rfl fun k _ => by dsimp [ΔS]; ring
+      rw [this, heq, sub_self]
+    rw [← hsub]
+    refine Finset.sum_subset (Finset.range_mono (show 2 * m + 2 ≤ 3 * m + 3 by omega)) ?_
+    intro k hk1 hk2
+    rw [mem_range] at hk1 hk2
+    rw [hΔS_hi k (by omega) (by omega), zero_mul]
+  have hΔS_lo : ∀ k < 2 * m + 2, ΔS k = 0 := by
+    suffices hdown : ∀ d < 2 * m + 2, ΔS (2 * m + 1 - d) = 0 by
+      intro k hk
+      simpa [show 2 * m + 1 - (2 * m + 1 - k) = k by omega] using
+        hdown (2 * m + 1 - k) (by omega)
+    intro d
+    induction d using Nat.strongRecOn with
+    | ind d ih =>
+      intro hd
+      have hsum := hsys (2 * m + 1 - d) (by omega)
+      rw [Finset.sum_eq_single (2 * m + 1 - d)] at hsum
+      · simpa [Nat.choose_self] using hsum
+      · intro k hk hne
+        have hkN : k < 2 * m + 2 := mem_range.1 hk
+        by_cases hlt : k < 2 * m + 1 - d
+        · rw [Nat.choose_eq_zero_of_lt hlt]; simp
+        · have hk0 : ΔS k = 0 := by
+            simpa [show 2 * m + 1 - (2 * m + 1 - k) = k by omega] using
+              ih (2 * m + 1 - k) (by omega) (by omega)
+          rw [hk0, zero_mul]
+      · intro hnot; exact absurd (mem_range.2 (by omega)) hnot
+  have hSeq : ∀ j, Q₁.shadowCoeff j = Q₂.shadowCoeff j := by
+    intro j
+    by_cases hj : j ≤ 6 * m + 5
+    · by_cases hpar : j % 2 = 1
+      · set k := (6 * m + 5 - j) / 2
+        have hk : k ≤ 3 * m + 2 := by omega
+        have h0 : ΔS k = 0 := by
+          by_cases hk2 : k < 2 * m + 2
+          · exact hΔS_lo k hk2
+          · exact hΔS_hi k (by omega) hk
+        have := sub_eq_zero.1 h0
+        rwa [show 6 * m + 5 - 2 * k = j by omega] at this
+      · rw [Q₁.shadowCoeff_eq_zero_of_parity_of_finrank_eq_one hK₁ (by omega),
+          Q₂.shadowCoeff_eq_zero_of_parity_of_finrank_eq_one hK₂ (by omega)]
+    · rw [Q₁.shadowCoeff_eq_zero_of_card_lt (by omega),
+        Q₂.shadowCoeff_eq_zero_of_card_lt (by omega)]
+  have hps1 := Q₁.shadow_selfDual_powerSeries_eq hK₁
+  have hps2 := Q₂.shadow_selfDual_powerSeries_eq hK₂
+  rw [hn₁] at hps1
+  rw [hn₂] at hps2
+  have hpsL : ∑ k ∈ range ((6 * m + 5) / 2 + 1),
+        C (Q₁.shadowCoeff (6 * m + 5 - 2 * k)) * (1 - C 3 * X) ^ (2 * k) *
+          d1p ^ (6 * m + 5 - 2 * k) =
+      ∑ k ∈ range ((6 * m + 5) / 2 + 1),
+        C (Q₂.shadowCoeff (6 * m + 5 - 2 * k)) * (1 - C 3 * X) ^ (2 * k) *
+          d1p ^ (6 * m + 5 - 2 * k) :=
+    sum_congr rfl fun k _ => by rw [hSeq]
+  have hpsR := hps1.symm.trans (hpsL.trans hps2)
+  have hAeq : ∀ j, Q₁.weightCoeff j = Q₂.weightCoeff j := by
+    intro j
+    by_cases hj : j ≤ 6 * m + 5
+    · have hc := congrArg (coeff j) hpsR
+      simp only [coeff_C_mul, map_sum, coeff_X_pow, mul_ite, mul_one, mul_zero,
+        sum_ite_eq, mem_range, Nat.lt_succ_of_le hj, ↓reduceIte] at hc
+      exact mul_left_cancel₀ (pow_ne_zero (6 * m + 5) two_ne_zero) hc
+    · rw [Q₁.weightCoeff_eq_zero_of_card_lt (by omega),
+        Q₂.weightCoeff_eq_zero_of_card_lt (by omega)]
+  have hBeq : ∀ j, Q₁.dualWeightCoeff j = Q₂.dualWeightCoeff j := fun j => by
+    rw [Q₁.dualWeightCoeff_eq_weightCoeff_of_finrank_eq_one hK₁ j,
+      Q₂.dualWeightCoeff_eq_weightCoeff_of_finrank_eq_one hK₂ j, hAeq j]
+  exact ⟨hAeq, hBeq, hSeq⟩
+
 end QCode
 
 /-! ### Part 3: Stabilizer-state specialization of Rains' Theorem 14 -/
@@ -1017,5 +1125,175 @@ theorem even_of_selfDual_six_mul (S : StabCode ι) (m : ℕ) (hm : 1 ≤ m)
     rw [weightCount]
     exact (Set.ncard_pos (Set.toFinite _)).2 ⟨P.toSymp, toSymp_mem_hat hP, rfl⟩
   omega
+
+/-- **Converse of Rains' Theorem 15 "Moreover" for every `m ≥ 1` and every stabilizer code**:
+if `C` is a self-dual `[[6m − 1, 0, 2m + 1]]` stabilizer code (`C.numLogical = 0`, every nonzero
+`v ∈ C.hat` has weight `≥ 2m + 1`), and `S` is its even-weight subcode
+(`P ∈ S ↔ P ∈ C ∧ Even P.weight`), then `S` is a `[[6m − 1, 1, 2m + 1]]` stabilizer code
+(`S.numLogical = 1` and `S.DistGE (2 * m + 1)`). -/
+theorem evenSubcode_distGE_of_selfDual_six_mul_sub_one (S C : StabCode ι) (m : ℕ) (hm : 1 ≤ m)
+    (hn : Fintype.card ι = 6 * m - 1) (hCk : C.numLogical = 0)
+    (hCd : ∀ v ∈ C.hat, v ≠ 0 → 2 * m + 1 ≤ Symp.weight v)
+    (hEvenSub : ∀ P : Pauli ι, P ∈ S ↔ P ∈ C ∧ Even P.weight) :
+    S.numLogical = 1 ∧ S.DistGE (2 * m + 1) := by
+  classical
+  have hn' : Fintype.card ι = 6 * (m - 1) + 5 := by omega
+  have hK : finrank ℂ C.codeSpace = 1 := by rw [C.finrank_codeSpace, hCk, pow_zero]
+  have hCselfDual : Symp.dual C.hat = C.hat := by
+    refine Symp.isSelfDual_iff.1 (Symp.isSelfDual_iff_finrank.2 ⟨C.isIsotropic_hat, ?_⟩)
+    have := C.rank_add_numLogical; rw [rank] at this; omega
+  have hCpure : C.codeSpace.IsPure (2 * (m - 1) + 3) := by
+    rw [C.isPure_codeSpace_iff]
+    intro j hj0 hjd
+    have hA0 : C.weightCount j = 0 := by
+      rw [weightCount, Set.ncard_eq_zero (Set.toFinite _), Set.eq_empty_iff_forall_notMem]
+      rintro v ⟨hv, hwt⟩
+      have hv0 : v ≠ 0 := fun h => by rw [h, Symp.weight_zero] at hwt; omega
+      have := hCd v hv hv0
+      omega
+    exact ⟨hA0, by rw [dualWeightCount, hCselfDual]; exact hA0⟩
+  have hShZero : ∀ j ≤ 2 * m, C.shadowCount j = 0 := by
+    intro j hj
+    have hq : C.codeSpace.shadowCoeff j = 0 := by
+      by_cases hj1 : j ≤ 2 * (m - 1) + 1
+      · exact C.codeSpace.shadowCoeff_eq_zero_of_isPure_six_mul_add_five (m - 1) hn' hK hCpure j hj1
+      · exact C.codeSpace.shadowCoeff_eq_zero_of_parity_of_finrank_eq_one hK (by omega)
+    rw [C.shadowCoeff_codeSpace] at hq
+    exact_mod_cast hq
+  -- `S.hat = ker (Symp.weightMod2Linear C.isIsotropic_hat)`
+  have hShat : S.hat =
+      (LinearMap.ker (Symp.weightMod2Linear C.isIsotropic_hat)).map C.hat.subtype := by
+    ext v
+    simp only [mem_hat, Submodule.mem_map, LinearMap.mem_ker, Symp.weightMod2Linear_apply,
+      Submodule.coe_subtype, Symp.weightMod2_eq_zero_iff_even]
+    constructor
+    · rintro ⟨P, hPS, rfl⟩
+      obtain ⟨hPC, hPeven⟩ := (hEvenSub P).1 hPS
+      exact ⟨⟨P.toSymp, toSymp_mem_hat hPC⟩, hPeven, rfl⟩
+    · rintro ⟨⟨w, hw⟩, hweven, rfl⟩
+      obtain ⟨P, hPC, rfl⟩ := mem_hat.1 hw
+      exact ⟨P, (hEvenSub P).2 ⟨hPC, hweven⟩, rfl⟩
+  -- Since `C` has odd length, `C.shadowCount 0 = 0`, so `C.hat` contains an odd-weight vector
+  have hnotAllEven : ∃ x ∈ C.hat, Odd (Symp.weight x) := by
+    by_contra h
+    push Not at h
+    have h0mem : (0 : Symp ι F2) ∈ C.shadow := by
+      rw [StabCode.mem_shadow_iff_weightMod2]
+      intro w hw
+      rw [map_zero, LinearMap.zero_apply, Symp.weightMod2_eq_zero_iff_even.2 (h w hw)]
+    have hpos : 0 < C.shadowCount 0 := by
+      rw [shadowCount]
+      exact (Set.ncard_pos (Set.toFinite _)).2 ⟨0, h0mem, Symp.weight_zero⟩
+    have := hShZero 0 (Nat.zero_le _)
+    omega
+  obtain ⟨x, hxC, hxOdd⟩ := hnotAllEven
+  have hsurj : Function.Surjective (Symp.weightMod2Linear C.isIsotropic_hat) := by
+    intro c
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl
+    · exact ⟨0, map_zero _⟩
+    · exact ⟨⟨x, hxC⟩, Symp.weightMod2_eq_one_iff_odd.2 hxOdd⟩
+  have hSrank : S.rank + 1 = C.rank := by
+    have h1 := LinearMap.finrank_range_add_finrank_ker (Symp.weightMod2Linear C.isIsotropic_hat)
+    rw [LinearMap.range_eq_top.2 hsurj, finrank_top, Module.finrank_self] at h1
+    have hker_eq : finrank F2 S.hat =
+        finrank F2 (LinearMap.ker (Symp.weightMod2Linear C.isIsotropic_hat)) := by
+      rw [hShat, (Submodule.equivMapOfInjective C.hat.subtype Subtype.val_injective _).finrank_eq]
+    rw [rank, rank, hker_eq]; omega
+  have hSk1 : S.numLogical = 1 := by
+    have hC := C.rank_add_numLogical
+    have hS := S.rank_add_numLogical
+    omega
+  -- Every `v ∈ Symp.dual S.hat \ S.hat` lies either in `C.hat \ {0}` or in `C.shadow`
+  have hSdist : S.DistGE (2 * m + 1) := by
+    rw [distGE_iff_symp]
+    intro v hvDual hwt
+    by_contra hvNotS
+    by_cases hvC : v ∈ C.hat
+    · have hv0 : v ≠ 0 := fun h => hvNotS (h ▸ zero_mem _)
+      have := hCd v hvC hv0
+      omega
+    · -- Show `v ∈ C.shadow`
+      have hCsplit : ∀ w ∈ C.hat, w ∈ S.hat ∨ w + x ∈ S.hat := by
+        intro w hw
+        have hSmem : ∀ u ∈ C.hat, u ∈ S.hat ↔ Even (Symp.weight u) := by
+          intro u hu
+          rw [hShat]
+          simp only [Submodule.mem_map, LinearMap.mem_ker, Symp.weightMod2Linear_apply,
+            Submodule.coe_subtype, Symp.weightMod2_eq_zero_iff_even]
+          exact ⟨by rintro ⟨⟨_, _⟩, he, rfl⟩; exact he, fun he => ⟨⟨u, hu⟩, he, rfl⟩⟩
+        by_cases hwe : Even (Symp.weight w)
+        · exact Or.inl ((hSmem w hw).2 hwe)
+        · refine Or.inr ((hSmem (w + x) (Submodule.add_mem _ hw hxC)).2 ?_)
+          rw [← Symp.weightMod2_eq_zero_iff_even, Symp.weightMod2_add,
+            Symp.weightMod2_eq_one_iff_odd.2 (Nat.not_even_iff_odd.1 hwe),
+            Symp.weightMod2_eq_one_iff_odd.2 hxOdd,
+            Symp.isIsotropic_iff.1 C.isIsotropic_hat w hw x hxC]
+          decide
+      have hvx : Symp.form v x = 1 := by
+        have hne : Symp.form v x ≠ 0 := by
+          intro h0
+          have hvDualC : v ∈ Symp.dual C.hat := by
+            rw [Symp.mem_dual]
+            intro w hw
+            rcases hCsplit w hw with hwS | hwxS
+            · exact Symp.mem_dual.1 hvDual w hwS
+            · have h1 := Symp.mem_dual.1 hvDual (w + x) hwxS
+              rw [map_add, LinearMap.add_apply, Symp.form_comm x v, h0, add_zero] at h1
+              exact h1
+          exact hvC (hCselfDual ▸ hvDualC)
+        have h01 : ∀ c : F2, c ≠ 0 → c = 1 := by decide
+        exact h01 _ hne
+      have hvShadow : v ∈ C.shadow := by
+        rw [StabCode.mem_shadow_iff_weightMod2]
+        intro w hw
+        rcases hCsplit w hw with hwS | hwxS
+        · have hwe : Even (Symp.weight w) := by
+            rw [hShat] at hwS
+            obtain ⟨⟨_, _⟩, he, rfl⟩ := Submodule.mem_map.1 hwS
+            exact Symp.weightMod2_eq_zero_iff_even.1 he
+          rw [Symp.weightMod2_eq_zero_iff_even.2 hwe, Symp.form_comm]
+          exact Symp.mem_dual.1 hvDual w hwS
+        · have hwxe : Even (Symp.weight (w + x)) := by
+            rw [hShat] at hwxS
+            obtain ⟨⟨_, _⟩, he, rfl⟩ := Submodule.mem_map.1 hwxS
+            exact Symp.weightMod2_eq_zero_iff_even.1 he
+          have hwo : Symp.weightMod2 w = 1 := by
+            have h1 := Symp.weightMod2_eq_zero_iff_even.2 hwxe
+            rw [Symp.weightMod2_add, Symp.weightMod2_eq_one_iff_odd.2 hxOdd,
+              Symp.isIsotropic_iff.1 C.isIsotropic_hat w hw x hxC, add_zero] at h1
+            generalize Symp.weightMod2 w = a at h1 ⊢; revert a h1; decide
+          have hform : Symp.form v (w + x) = 0 := by
+            rw [Symp.form_comm]; exact Symp.mem_dual.1 hvDual (w + x) hwxS
+          rw [map_add, hvx] at hform
+          rw [hwo]
+          generalize Symp.form v w = b at hform ⊢; revert b hform; decide
+      have hpos : 0 < C.shadowCount (Symp.weight v) := by
+        rw [shadowCount]
+        exact (Set.ncard_pos (Set.toFinite _)).2 ⟨v, hvShadow, rfl⟩
+      have := hShZero (Symp.weight v) (by omega)
+      omega
+  exact ⟨hSk1, hSdist⟩
+
+/-- **Exact `↔` characterization of `[[6m − 1, k ≥ 1, 2m + 1]]` stabilizer codes** (Rains,
+quant-ph/9611001, v2, Theorem 15, "Moreover" + converse): for every `m ≥ 1`, a qubit stabilizer
+code `S` on `6m − 1` qubits has `k ≥ 1` and distance at least `2m + 1` if and only if `S` is
+the even-weight subcode of a self-dual `[[6m − 1, 0, 2m + 1]]` stabilizer code `C`. -/
+theorem distGE_iff_exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one (S : StabCode ι)
+    (m : ℕ) (hm : 1 ≤ m) (hn : Fintype.card ι = 6 * m - 1) :
+    (1 ≤ S.numLogical ∧ S.DistGE (2 * m + 1)) ↔
+      ∃ C : StabCode ι,
+        C.numLogical = 0 ∧
+        (∀ v ∈ C.hat, v ≠ 0 → 2 * m + 1 ≤ Symp.weight v) ∧
+        (∀ P : Pauli ι, P ∈ S ↔ P ∈ C ∧ Even P.weight) := by
+  classical
+  constructor
+  · rintro ⟨hk, hd⟩
+    obtain ⟨_, _, _, C, hCk, _, _, hCd, hEvenSub, _⟩ :=
+      S.exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one m hm hn hk hd
+    exact ⟨C, hCk, hCd, hEvenSub⟩
+  · rintro ⟨C, hCk, hCd, hEvenSub⟩
+    obtain ⟨hSk1, hSd⟩ :=
+      S.evenSubcode_distGE_of_selfDual_six_mul_sub_one C m hm hn hCk hCd hEvenSub
+    exact ⟨by omega, hSd⟩
 
 end StabCode
