@@ -48,6 +48,7 @@ import FTQCLean.Binary.UnionFindWitness
 import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
+import FTQCLean.Codes.Quantum.PeelingRunInstances
 import FTQCLean.Cert.Checker
 import FTQCLean.Cert.BitPrimitives
 import FTQCLean.Cert.SyndromeColumns
@@ -5389,6 +5390,7 @@ import FTQCLean.ForMathlib.Combinatorics.Tseitin
 import FTQCLean.Binary.MatchingDecoder
 import FTQCLean.Binary.MatchingDecoderReduction
 import FTQCLean.Binary.BoundaryMatchingRun
+import FTQCLean.Binary.PeelingRun
 import FTQCLean.Circuit.MaskFlip
 import FTQCLean.Circuit.TransversalCNOTDem
 import FTQCLean.Circuit.TransversalCNOTDemIrreducible
