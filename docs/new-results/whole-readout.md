@@ -118,7 +118,9 @@ At $k=10^{20}$ and $g=k^{3/10}=10^6$, the first row covers
 76,667,666,666. Its allowance can fall by 2,114 gates. The fixed
 total can fall by **2,133 gates**, from 300,000,000,106,667,666,666
 to 300,000,000,106,667,664,533. In both cases every optimum
-stays the same. At $k=10^{36}$ and $g=2k^{1/3}$ the premium
+stays the same. The [inverse price bounds](gate-refund.md)
+also show that a total cut of 2,320 gates is impossible.
+At $k=10^{36}$ and $g=2k^{1/3}$ the premium
 is in the third row and the total is in the fourth. The exact
 gain is one of each resource.
 

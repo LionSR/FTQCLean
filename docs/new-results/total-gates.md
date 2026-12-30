@@ -140,7 +140,8 @@ from $(3/14)k^{1/4}$ to $(6/7)k^{1/4}$.
 For $1/4<\alpha<1/3$ the [rounded formula](whole-readout.md)
 $\lceil 3\sqrt k+7/3-(3/14)g^2/\sqrt k\rceil$ gives all the
 optima per unit of weight on a set of density one. The rounding
-error is asymptotically uniform on $[0,1]$.
+error is asymptotically uniform on $[0,1]$. The [price step](gate-refund.md)
+between adjacent caps is asymptotic to $(7/3)\sqrt k/g$.
 
 For $k^{1/3}=o(g)$ and $g=o(\sqrt k)$ the
 [next order separates the budgets](cubic-readout.md).

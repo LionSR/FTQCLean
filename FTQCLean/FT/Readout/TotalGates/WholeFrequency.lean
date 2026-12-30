@@ -39,10 +39,9 @@ theorem motion : Approx (center g) 3 := by
   push_cast
   ring
 
-private theorem complement {x : ℝ} (hf : Tendsto (fraction P) atTop (𝓝 x)) :
-    Tendsto (fraction (fun k => ¬ P k)) atTop (𝓝 (1 - x)) := by
+theorem fraction_complement (P : ℕ → Prop) :
+    (fun n => 1 - fraction P n) =ᶠ[atTop] fraction (fun k => ¬ P k) := by
   classical
-  apply (hf.const_sub 1).congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hh : Nat.count P n + Nat.count (fun k => ¬ P k) n = n := by
     rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range,
@@ -127,6 +126,7 @@ theorem exceptions (hzero : Tendsto (second g) atTop (𝓝 0)) :
 budgets and all qualifying weights, outside a set of density zero. -/
 theorem match_density (hzero : Tendsto (second g) atTop (𝓝 0)) :
     Tendsto (fraction (Match g)) atTop (𝓝 1) := by
-  simpa using complement (exceptions h hs hzero)
+  have ht := ((exceptions h hs hzero).const_sub 1).congr' (fraction_complement _)
+  simpa using ht
 
 end PauliReadout.Whole

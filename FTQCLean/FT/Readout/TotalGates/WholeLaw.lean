@@ -71,27 +71,37 @@ theorem bounds (p : Measured g f l u) : Band (deviation g f) (-u) (1 - l) := by
 
 include hs
 
-theorem distribution (p : Measured g f l u) (x : ℝ) :
-    Band (fraction (fun k => deviation g f k < x)) (clip (x + l)) (clip (x + u)) := by
+theorem frequency_of_error (p : Measured g f l u) {j : ℕ → ℝ} {a b : ℝ}
+    (hj : Band (fun k => j k - deviation g f k) a b)
+    {P : ℕ → Prop} {x : ℝ} (hl : ∀ k, j k < x → P k) (hu : ∀ k, P k → j k ≤ x) :
+    Band (fraction P) (clip (x + l - b)) (clip (x + u - a)) := by
   constructor
-  · rw [show x + l = l - -x - ((0 : ℕ) : ℝ) by push_cast; ring]
+  · rw [show x + l - b = l - (b - x) - ((0 : ℕ) : ℝ) by push_cast; ring]
     apply lower_frequency h hs
     intro ε he
-    filter_upwards [p ε he] with k hp
+    filter_upwards [p ε he, hj.2 (b + ε) (by linarith)] with k hp ht
     intro hc
-    have ht : (roundedCap g (l - ε) k : ℝ) < center g k - (-x + ε) :=
-      Nat.lt_ceil.mp (show roundedCap g (l - ε) k < roundedCap g (-x + ε) k from hc)
-    unfold deviation
-    linarith only [hp.2, ht, he]
-  rw [show x + u = u - -x - ((0 : ℕ) : ℝ) by push_cast; ring]
+    have hh : (roundedCap g (l - ε) k : ℝ) < center g k - (b - x + ε) :=
+      Nat.lt_ceil.mp (show roundedCap g (l - ε) k < roundedCap g (b - x + ε) k from hc)
+    apply hl
+    unfold deviation at ht
+    linarith only [hp.2, hh, ht]
+  rw [show x + u - a = u - (a - x) - ((0 : ℕ) : ℝ) by push_cast; ring]
   apply upper_frequency h hs
   intro ε he
-  filter_upwards [p ε he] with k hp
+  filter_upwards [p ε he, hj.1 (a - ε) (by linarith)] with k hp ht
   intro hc
-  change roundedCap g (u + ε) k < ⌈center g k - (-x - ε)⌉₊
+  change roundedCap g (u + ε) k < ⌈center g k - (a - x - ε)⌉₊
   apply Nat.lt_ceil.mpr
-  unfold deviation at hc
-  linarith only [hp.1, hc, he]
+  unfold deviation at ht
+  linarith only [hp.1, hu k hc, ht]
+
+theorem distribution (p : Measured g f l u) (x : ℝ) :
+    Band (fraction (fun k => deviation g f k < x)) (clip (x + l)) (clip (x + u)) := by
+  have he : Band (fun k => deviation g f k - deviation g f k) 0 0 :=
+    tendsto_order.mp (by simp)
+  simpa only [sub_zero] using p.frequency_of_error h hs he
+    (P := fun k => deviation g f k < x) (x := x) (fun _ => id) (fun _ he => he.le)
 
 theorem uniform (p : Measured g f 0 0) (x : ℝ) :
     Tendsto (fraction (fun k => deviation g f k < x)) atTop (𝓝 (clip x)) := by
