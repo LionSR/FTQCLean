@@ -1,0 +1,988 @@
+UNFINISHED RESEARCH SNAPSHOT, outside the Lean library and PR #303.
+
+Base for applying this patch: 91a2e8394148772f21b9f88436c6e45abb6c08fb
+The base includes the verified phase and compiler lemmas in PR #303.
+The active library on this archive branch is untouched by this patch.
+
+Intended extension: one output partner bank for the factory and a
+distinct bank for contact, plus an optional number of extra banks.
+The target counts for seven comparisons are 24 atoms per arm with
+one partner per active primary, or 56 with three. This integration
+is unfinished. Do not use these numbers as certified hardware results.
+
+RailAllocation, RailProgram and RailDevice below passed a joint
+targeted build with the PR compiler plus axiom checks on Rack.safe,
+Rack.prior_seat, Rack.key_assign, Rack.full, Rack.full_key, Device.component,
+Device.traceDistance_le_sectors and Device.destructive_distance.
+The remaining adapters are work in progress. RailArray had a parser
+error on the named arguments of Code.wait in drift_body and an unused
+binder in history. The downstream stencil, exposure, gradient, process
+and smoothness changes have not been checked together. A successful
+git apply --check only checks the textual patch.
+
+--- a/FTQCLean/Machine/Transport/RailAllocation.lean
++++ b/FTQCLean/Machine/Transport/RailAllocation.lean
+@@ -8,12 +8,10 @@
+ /-!
+ # Recycling partners during simultaneous syndrome extraction
+
+-Data keep the same partner throughout. Each arm has a separate partner
+-in each stage. Each flag (including a reference used as a flag) has
+-one partner for the output-side comparison and a second partner for
+-all its other activity. For the seven-permutation construction the
+-total including primaries is two atoms per data qubit and 31 per arm.
+-This count is independent of the column weights and routing time.
++Data keep the same partner throughout. Each flag, including a
++reference used as a flag, has separate partners for its two roles.
++Outputs can share a partner across the factory stages if the phases
++they induce can be returned to earlier charged faults.
+ -/
+
+ open Finset Matrix Equiv ConstantOverheadCSS PermutationCat PermutationCat.Syndrome
+@@ -25,17 +23,23 @@
+ open Cat Cat.Cells Cat.Contacts
+ open Cat.Perturbations (charge Cut)
+
+-variable {J K V Q U : Type} {s : ℕ}
+-
+-/-- The dormant partners stay in the same physical array. -/
+-abbrev Stock (Q U : Type) (s : ℕ) := Q ⊕ (Fin (s + 3) × U) ⊕ (Bool × Cat.Record U s)
++variable {J K V Q U : Type} {s extra : ℕ}
++
++/-- An output has a protected bank of its own during contact.
++Before contact it uses between one and `extra + 1` other banks.
++Data and record assignments are independent of this choice. -/
++abbrev Rack (Q U : Type) (s extra : ℕ) :=
++  Q ⊕ (Fin (extra + 2) × U) ⊕ (Bool × Cat.Record U s)
++
++/-- A separate output bank for every stage. -/
++abbrev Stock (Q U : Type) (s : ℕ) := Rack Q U s (s + 1)
+
+ abbrev Array (Q U : Type) (s : ℕ) := (Q ⊕ W U s) ⊕ Stock Q U s
+
+ theorem count [Fintype Q] [Fintype U] :
+     Fintype.card (Array Q U s) =
+       2 * Fintype.card Q + (4 * s + 7) * Fintype.card U := by
+-  simp only [Array, Stock, W, Wire, Cat.Record, Fintype.card_sum, Fintype.card_prod,
++  simp only [Array, Stock, Rack, W, Wire, Cat.Record, Fintype.card_sum, Fintype.card_prod,
+     Fintype.card_bool, Fintype.card_fin]
+   ring
+
+@@ -58,7 +62,7 @@
+     rintro (q | i | r) (q' | i' | r') <;> simp_all
+
+ /-- The primary in the same group as a given partner. -/
+-def primaryOf : Stock Q U s → Q ⊕ W U s
++def primaryOf : Rack Q U s extra → Q ⊕ W U s
+   | .inl q => .inl q
+   | .inr (.inl (_, i)) => .inr (.inl i)
+   | .inr (.inr (_, r)) => .inr (.inr r)
+@@ -67,17 +71,100 @@
+     primaryOf (allocate t w) = w := by rcases w with _ | _ | _ <;> rfl
+
+ /-- Distinct fixed storage positions within the group. -/
+-def level : Stock Q U s → Fin (s + 3)
++def level : Rack Q U s extra → Fin (extra + 2)
+   | .inl _ => 0
+   | .inr (.inl (t,_)) => t
+   | .inr (.inr (b,_)) => if b then 1 else 0
+
+ theorem fixed_layout :
+-    Function.Injective (fun w : Stock Q U s => (primaryOf w, level w)) := by
++    Function.Injective (fun w : Rack Q U s extra => (primaryOf w, level w)) := by
+   rintro (q | ⟨t,i⟩ | ⟨b,r⟩) (q' | ⟨t',i'⟩ | ⟨b',r'⟩)
+   all_goals try cases b
+   all_goals try cases b'
+   all_goals simp [primaryOf, level, and_comm]
++
++namespace Rack
++
++/-- The last seat is dedicated to contact. The first `extra`
++factory visits use separate seats. The rest all share one seat. -/
++def seat (extra : ℕ) (t : Fin (s + 3)) : Fin (extra + 2) :=
++  if t.val = s + 2 then Fin.last (extra + 1)
++  else ⟨min t.val extra, by omega⟩
++
++/-- Decoder stage to which damage at this physical seat is billed,
++including at times when the seat is not in use. A shared seat is
++billed to its first use up to that stage, then to its latest use. -/
++def billAt (u : Fin (s + 3)) (i : Fin (extra + 2)) : Fin (s + 3) :=
++  if i.val = extra + 1 then Fin.last (s + 2)
++  else ⟨min (s + 1) (if i.val = extra then max i.val u.val else i.val), by omega⟩
++
++theorem bill_seat (extra : ℕ) (t : Fin (s + 3)) : billAt t (seat extra t) = t := by
++  apply Fin.ext
++  unfold seat
++  split
++  · simp only [billAt, Fin.val_last, ↓reduceIte]
++    omega
++  · simp only [billAt]
++    split_ifs <;> simp only [Fin.val_last] <;> omega
++
++/-- A charge on the same physical bank is either the current
++charge or an earlier charge in the factory. -/
++theorem prior_seat (extra : ℕ) (u t : Fin (s + 3)) (h : u.val < t.val) :
++    billAt u (seat extra t) = t ∨
++      (billAt u (seat extra t)).val < t.val ∧ t.val < s + 2 := by
++  unfold seat
++  split
++  · left
++    simp only [Fin.ext_iff, billAt, Fin.val_last, ↓reduceIte]
++    omega
++  · simp only [Fin.ext_iff, billAt]
++    split_ifs <;> simp only [Fin.val_last] <;> omega
++
++def assign (extra : ℕ) (t : Fin (s + 3)) : Q ⊕ W U s ↪ Rack Q U s extra where
++  toFun
++    | .inl q => .inl q
++    | .inr (.inl i) => .inr (.inl (seat extra t, i))
++    | .inr (.inr r) => .inr (.inr (useFlag (cut t) r, r))
++  inj' := by
++    rintro (q | i | r) (q' | i' | r') <;> simp_all
++
++def key (t : Fin (s + 3)) : Rack Q U s extra → Stock Q U s
++  | .inl q => .inl q
++  | .inr (.inl (i, a)) => .inr (.inl (billAt t i, a))
++  | .inr (.inr r) => .inr (.inr r)
++
++theorem primary (extra : ℕ) (t : Fin (s + 3)) (a : Q ⊕ W U s) :
++    primaryOf (assign extra t a) = a := by rcases a with _ | _ | _ <;> rfl
++
++theorem key_assign (extra : ℕ) (t : Fin (s + 3)) (a : Q ⊕ W U s) :
++    key t (assign extra t a) = allocate t a := by
++  rcases a with _ | i | _
++  · rfl
++  · exact congrArg (fun j => (Sum.inr (.inl (j,i)) : Stock Q U s)) (bill_seat extra t)
++  · rfl
++
++theorem full (t : Fin (s + 3)) : assign (Q := Q) (U := U) (s + 1) t = allocate t := by
++  have h : seat (s + 1) t = t := by
++    apply Fin.ext
++    simp only [seat]
++    split <;> simp only [Fin.val_last] <;> omega
++  ext a
++  rcases a with _ | i | _
++  · rfl
++  · exact congrArg (fun j => (Sum.inr (.inl (j,i)) : Stock Q U s)) h
++  · rfl
++
++theorem full_key (t : Fin (s + 3)) (a : Rack Q U s (s + 1)) : key t a = a := by
++  rcases a with q | ⟨i,b⟩ | r
++  · rfl
++  · have he : billAt t i = i := by
++      apply Fin.ext
++      simp only [billAt]
++      split_ifs <;> simp only [Fin.val_last] <;> omega
++    simp [key, he]
++  · rfl
++
++end Rack
+
+ private theorem label_flag (p : Fin (s + 1) → Perm U) (c : Cut s) (r : Cat.Record U s) :
+     charge c (owner p c (.inr r)) =
+--- a/FTQCLean/Machine/Transport/RailProgram.lean
++++ b/FTQCLean/Machine/Transport/RailProgram.lean
+@@ -4,13 +4,14 @@
+ Authors: FTQCLean contributors
+ -/
+ import FTQCLean.Machine.Transport.RailAllocation
++import FTQCLean.Machine.Transport.RailDrift
+ import FTQCLean.Machine.Transport.CatBudget
+
+ /-!
+ # A dual-rail round on one physical array
+
+ Every atom is exposed at every time slice. A cell has a current group
+-of primary wires and a fixed set of partners that includes the dormant
++of primary wires and a set of partners that includes the dormant
+ ones. Each cell can couple to a common environment. Reusing a partner
+ does not introduce an additional location in the logical decoder.
+ -/
+@@ -41,7 +42,7 @@
+   Atom : Type
+   finite : Fintype Atom
+   eq : DecidableEq Atom
+-  key : Atom → Stock Q U s
++  key : Fin (s + 3) → Atom → Stock Q U s
+   fresh : Atom → F2
+
+ attribute [instance] Supply.finite Supply.eq
+@@ -51,16 +52,110 @@
+ variable {Q U : Type} {s : ℕ} [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U]
+
+ abbrev dual (Q U : Type) (s : ℕ) [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U] :
+-    Supply Q U s := ⟨Stock Q U s, inferInstance, inferInstance, id, 1⟩
+-
+-def owns (σ : Supply Q U s) (Z : Finset (Stock Q U s)) : Finset σ.Atom :=
+-  open scoped Classical in univ.filter fun i => σ.key i ∈ Z
++    Supply Q U s := ⟨Stock Q U s, inferInstance, inferInstance, fun _ => id, 1⟩
++
++def owns (σ : Supply Q U s) (t : Fin (s + 3)) (Z : Finset (Stock Q U s)) : Finset σ.Atom :=
++  open scoped Classical in univ.filter fun i => σ.key t i ∈ Z
+
+ omit [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U] in
+-theorem mem_owns {σ : Supply Q U s} {Z : Finset (Stock Q U s)} {i : σ.Atom} :
+-    i ∈ σ.owns Z ↔ σ.key i ∈ Z := by simp [owns]
++theorem mem_owns {σ : Supply Q U s} {t : Fin (s + 3)}
++    {Z : Finset (Stock Q U s)} {i : σ.Atom} :
++    i ∈ σ.owns t Z ↔ σ.key t i ∈ Z := by simp [owns]
+
+ end Supply
++
++section Rolling
++
++variable {B U : Type} {n : ℕ}
++
++/-- Partners possibly disturbed strictly before the given cut. -/
++def prior [DecidableEq B] (Z : Fin n → Finset B) (i : Fin (n + 1)) : Finset B :=
++  (univ.filter fun j => j.val < i.val).biUnion Z
++
++theorem mem_prior [DecidableEq B] {Z : Fin n → Finset B} {i : Fin (n + 1)} {b : B} :
++    b ∈ prior Z i ↔ ∃ j, j.val < i.val ∧ b ∈ Z j := by simp [prior]
++
++theorem prior_step [DecidableEq B] (Z : Fin n → Finset B) (t : Fin n) :
++    prior Z t.castSucc ∪ Z t ⊆ prior Z t.succ := by
++  intro b hb
++  rcases mem_union.mp hb with h | h
++  · obtain ⟨j,hj,hb⟩ := mem_prior.mp h
++    exact mem_prior.mpr ⟨j,Nat.lt_succ_of_lt hj,hb⟩
++  · exact mem_prior.mpr ⟨t,Nat.lt_succ_self _,h⟩
++
++/-- Before contact, an output wire with earlier damage can carry
++a phase backward through its intervening control operations. -/
++def shadow {Q : Type} (Z : Fin (s + 3) → Finset (Q ⊕ W U s))
++    (i : Fin (s + 4)) : Finset (Q ⊕ W U s) :=
++  open scoped Classical in
++  (prior Z i).filter fun a => i.val < s + 2 ∧ ∃ u, a = .inr (.inl u)
++
++omit [Fintype Q] [DecidableEq Q] in
++theorem mem_shadow {Z : Fin (s + 3) → Finset (Q ⊕ W U s)} {i : Fin (s + 4)} {a : Q ⊕ W U s} :
++    a ∈ shadow Z i ↔
++      (∃ j, j.val < i.val ∧ a ∈ Z j) ∧ i.val < s + 2 ∧ ∃ u, a = .inr (.inl u) := by
++  classical
++  simp only [shadow, mem_filter, mem_prior]
++
++omit [Fintype Q] in
++theorem backward [DecidableEq U] (Z : Fin (s + 3) → Finset (Q ⊕ W U s)) (t : Fin (s + 3)) :
++    shadow Z t.succ \ Z t ⊆ shadow Z t.castSucc := by
++  intro a ha
++  obtain ⟨hb,hc⟩ := mem_sdiff.mp ha
++  obtain ⟨⟨j,hj,h⟩,hi,hq⟩ := mem_shadow.mp hb
++  have hjt : j ≠ t := by rintro rfl; contradiction
++  change j.val < t.val + 1 at hj
++  change t.val + 1 < s + 2 at hi
++  refine mem_shadow.mpr ⟨⟨j,?_,h⟩,?_,hq⟩ <;> simp only [Fin.val_castSucc] <;> omega
++
++omit [Fintype Q] [DecidableEq Q] in
++theorem shadow_start (Z : Fin (s + 3) → Finset (Q ⊕ W U s)) : shadow Z 0 = ∅ := by
++  ext
++  simp [mem_shadow]
++
++omit [Fintype Q] [DecidableEq Q] in
++theorem shadow_end (Z : Fin (s + 3) → Finset (Q ⊕ W U s)) (i : Fin (s + 4))
++    (h : s + 2 ≤ i.val) : shadow Z i = ∅ := by
++  ext
++  simp [mem_shadow, not_lt.mpr h]
++
++def Supply.paid (σ : Supply Q U s) (Z : Fin (s + 3) → Finset (Q ⊕ W U s))
++    [DecidableEq U] [Fintype U] (t : Fin (s + 3)) : Finset σ.Atom :=
++  σ.owns t (reserve allocate Z)
++
++namespace Rack
++
++omit [Fintype Q] in
++/-- A paid partner can be reused outside its current charge only
++for an output paid earlier and still acting solely as a control. -/
++theorem safe [DecidableEq U] {extra : ℕ}
++    {Z : Fin (s + 3) → Finset (Q ⊕ W U s)} (hz : Compatible allocate Z)
++    {u t : Fin (s + 3)} {a : Q ⊕ W U s} (h : u.val < t.val)
++    (hp : key u (assign extra t a) ∈ reserve allocate Z) (ha : a ∉ Z t) :
++    a ∈ shadow Z t.castSucc := by
++  have hn : allocate t a ∉ reserve allocate Z := mt (hz.matching t a).mp ha
++  rcases a with q | b | r
++  · exact (hn hp).elim
++  · let j := billAt u (seat extra t)
++    have hj : Sum.inr (.inl b) ∈ Z j := (hz.matching j _).mp hp
++    rcases prior_seat extra u t h with he | ⟨hlt,ht⟩
++    · exact (ha ((show j = t from he) ▸ hj)).elim
++    exact mem_shadow.mpr ⟨⟨j,hlt,hj⟩,ht,b,rfl⟩
++  · exact (hn hp).elim
++
++end Rack
++
++theorem prior_constant [DecidableEq B] {Z : Fin n → Finset B}
++    (h : ∀ i j, Z i = Z j) (t : Fin n) {x w : B → F2}
++    (hx : Available (prior Z t.castSucc \ Z t) x w) : x = w := by
++  funext b
++  apply hx
++  intro hb
++  obtain ⟨hp,hn⟩ := mem_sdiff.mp hb
++  obtain ⟨j,_,hj⟩ := mem_prior.mp hp
++  exact hn (h j t ▸ hj)
++
++end Rolling
+
+ set_option synthInstance.maxSize 2048
+
+@@ -90,7 +185,7 @@
+   (univ.filter fun i => bill v₀ t i = l).biUnion (locations D t)
+
+ def cell (t : Fin (s + 3)) (l : I) : Finset R :=
+-  (live D v₀ t l).disjSum (σ.owns (reserve allocate fun u => live D v₀ u l))
++  (live D v₀ t l).disjSum (σ.owns t (reserve allocate fun u => live D v₀ u l))
+
+ theorem live_cover (t : Fin (s + 3)) (w : A) : ∃ l, w ∈ live D v₀ t l := by
+   obtain ⟨i,hi⟩ := cover D t w
+@@ -100,7 +195,7 @@
+   rcases w with i | b
+   · obtain ⟨l,hl⟩ := live_cover D v₀ t i
+     exact ⟨l,inl_mem_disjSum.mpr hl⟩
+-  · obtain ⟨u, i, hi⟩ := used (σ.key b)
++  · obtain ⟨u, i, hi⟩ := used (σ.key t b)
+     obtain ⟨l,hl⟩ := live_cover D v₀ u i
+     refine ⟨l, inr_mem_disjSum.mpr (Supply.mem_owns.mpr ?_)⟩
+     rw [← hi]
+@@ -121,12 +216,12 @@
+     have ha : Sum.inl v₀ ∈ localSet F (t, Sum.inr (Sum.inl q)) := mem_localSet.mpr h
+     exact notMem_empty _ (hok ▸ ha)
+
+-/-- The same set of paid partners works for **all** stages. -/
+-def held (c : Quantum.Round J K Q V (s + 1)) : Finset B :=
+-  σ.owns (reserve allocate (marked D (charges c) c.ok))
++/-- The active and dormant partners charged at this stage. -/
++def held (c : Quantum.Round J K Q V (s + 1)) :=
++  σ.paid (marked D (charges c) c.ok)
+
+ def regionAt (c : Quantum.Round J K Q V (s + 1)) (u : Fin (s + 3)) : Finset R :=
+-  (marked D (charges c) c.ok u).disjSum (held σ D c)
++  (marked D (charges c) c.ok u).disjSum (held σ D c u)
+
+ theorem cell_subset (h : label (t, l) ∈ F) (u : Fin (s + 3)) :
+     cell σ D v₀ u l ⊆ regionAt σ D (o.round F t) u := by
+@@ -137,9 +232,9 @@
+   exact mem_biUnion.mpr ⟨j,hj,map_subset_map.mpr (live_subset D v₀ o h j) hb⟩
+
+ theorem held_iff (c : Quantum.Round J K Q V (s + 1)) (t : Fin (s + 3)) (w : A) (b : B)
+-    (h : σ.key b = allocate t w) :
+-    b ∈ held σ D c ↔ w ∈ marked D (charges c) c.ok t := by
+-  rw [held, Supply.mem_owns, h]
++    (h : σ.key t b = allocate t w) :
++    b ∈ held σ D c t ↔ w ∈ marked D (charges c) c.ok t := by
++  rw [held, Supply.paid, Supply.mem_owns, h]
+   exact (compatible D _ _).matching t w
+
+ end Groups
+@@ -159,10 +254,16 @@
+   ideal : ∀ t, Carries (zeroOp (gates D τ cx cz t))
+     (stage t ++ ending s back t) σ.fresh
+   stable : ∀ t S Z, Closed S (gates D τ cx cz t) →
+-    (∀ w b, σ.key b = allocate t w → (b ∈ Z ↔ w ∈ S)) → Preserves (S.disjSum Z) (stage t)
++    (∀ w b, σ.key t b = allocate t w → (b ∈ Z ↔ w ∈ S)) → Preserves (S.disjSum Z) (stage t)
+   localBack : ∀ (S : Finset A) (Z : Finset σ.Atom),
+-    (∀ w b, σ.key b = allocate (Fin.last (s + 2)) w → (b ∈ Z ↔ w ∈ S)) →
++    (∀ w b, σ.key (Fin.last (s + 2)) b = allocate (Fin.last (s + 2)) w → (b ∈ Z ↔ w ∈ S)) →
+     Preserves (S.disjSum Z) back
++  history : ∀ (c : Quantum.Round J K Q V (s + 1)) (t : Fin (s + 3)),
++    let M := marked D (charges c) c.ok
++    let Z := held σ D c
++    Reuse (M t) (Z t) (prior Z t.castSucc) (prior Z t.succ)
++      (shadow M t.castSucc) (shadow M t.succ)
++      (stage t ++ ending s back t) (zeroOp (gates D τ cx cz t)) σ.fresh
+   commutes : ∀ y, Commute (total back) (detector Q σ.Atom y)
+
+ namespace Program
+--- a/FTQCLean/Machine/Transport/RailDevice.lean
++++ b/FTQCLean/Machine/Transport/RailDevice.lean
+@@ -191,11 +191,15 @@
+   let K := Submodule.comap ((envBlockLM i j).comp (shot (y t).1))
+     (Submodule.span ℂ {M | c.Term D.p D.a D.b M})
+   change Timeline.tailBlock (evolve (extended M H)) σ.fresh w ∈ K
+-  refine trajectories (held σ D c) (marked D (charges c) c.ok)
++  have he := Reuse.transfer (held σ D c) (marked D (charges c) c.ok) (prior (held σ D c))
++    (shadow (marked D (charges c) c.ok))
+     (fun r => M.stage r ++ ending s M.back r) (fun r => zeroOp (gates D τ cx cz r))
+-    (extended M H) (fun r => (M.before hτ c r).append (M.last c r)) M.ideal
+-    (fun r => outgoing_support (hg r (M.before hτ c r)) (M.last c r)) K ?_ (fun _ _ => rfl) w
+-  intro B' hM
++    (extended M H) (fun r => (M.before hτ c r).append (M.last c r)) (M.history c)
++    (fun r => outgoing_support (hg r (M.before hτ c r)) (M.last c r)) K
++    (fun q hq B' hM => ?_) (fun _ _ => rfl) w (OnSites.zero _)
++  · simpa only [Echo.rotation_zero, one_kronecker_one, Matrix.one_mul] using he
++  rw [shadow_start] at hq
++  rw [hq.empty, Echo.rotation_zero, one_kronecker_one, Matrix.mul_one]
+   refine Timeline.joint D τ cx cz c (y t).1 hτ
+     ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩ B' ?_ i j
+   exact fun r u v => Submodule.subset_span (hM r u v)
+--- a/FTQCLean/Machine/Transport/RailArray.lean
++++ b/FTQCLean/Machine/Transport/RailArray.lean
+@@ -42,7 +42,10 @@
+   Field : Type
+   shield : Fin (s + 3) → Shield (Q ⊕ Cat.W U s) stock.Atom Field
+   word : ∀ t, (shield t).word = stock.fresh
+-  owner : ∀ t, ∀ a ∈ (shield t).tracks, ∀ i, stock.key (a i) = allocate t i
++  owner : ∀ t, ∀ a ∈ (shield t).tracks, ∀ i, stock.key t (a i) = allocate t i
++  shifts : ∀ (M : Fin (s + 3) → Finset (Q ⊕ Cat.W U s)), Compatible allocate M →
++    ∀ (t : Fin (s + 3)) x, Available (prior (stock.paid M) t.castSucc \ stock.paid M t)
++      x stock.fresh → (shield t).Shifts x (shadow M t.castSucc)
+   m : ℕ
+   width : ∀ t, (shield t).tracks.length = m
+
+@@ -55,6 +58,10 @@
+   owner t a ha i := by
+     obtain rfl : a = allocate t := List.mem_singleton.mp ha
+     rfl
++  shifts M _ t x hx := by
++    have he := prior_constant (Z := (Supply.dual Q U s).paid M) (fun _ _ => rfl) t hx
++    rw [he]
++    exact Shield.shifts_fresh _ _
+   m := 1
+   width _ := rfl
+
+@@ -106,7 +113,7 @@
+
+ theorem stable (t : Fin (s + 3)) {S : Finset A} {Y : Finset B}
+     (hc : Closed S (gates D τ cx cz t))
+-    (he : ∀ i b, H.stock.key b = allocate t i → (b ∈ Y ↔ i ∈ S)) :
++    (he : ∀ i b, H.stock.key t b = allocate t i → (b ∈ Y ↔ i ∈ S)) :
+     Code.Stable (S.disjSum Y) (L.stage t) := by
+   rw [← Source.phase_gates D τ cx cz L.staggered] at hc
+   refine Code.Stable.append (Code.Stable.append ?_ ((L.build t).stable _ hc
+@@ -142,6 +149,70 @@
+     rw [← H.word tLast]
+     exact Code.carries_detector _ _ _ _ _ _
+
++/-- Hadamards on an output are confined to the boundary stages.
++Within the comparisons the output is only a control. -/
++theorem protected_layers (M : Fin (s + 3) → Finset A) (t : Fin (s + 3)) :
++    ∀ a ∈ L.source t, CommutesAt (shadow M t.castSucc) (zeroOp a.gates) := by
++  cases t using Fin.lastCases with
++  | last =>
++    rw [shadow_end _ _ (by simp)]
++    exact fun _ _ => CommutesAt.empty _
++  | cast i =>
++    cases i using Fin.cases with
++    | zero =>
++      change ∀ a ∈ L.source (0 : Fin (s + 3)), CommutesAt (shadow M 0) (zeroOp a.gates)
++      rw [shadow_start]
++      exact fun _ _ => CommutesAt.empty _
++    | succ j =>
++      let P := Cat.Batch.parallel (J ⊕ K) D.p
++      let ps := Cat.Array.liftPairs Q (Cat.Array.matching P τ j)
++      have hd := Cat.Array.liftPairs_matching (Q := Q) (Cat.Array.disjoint P τ L.staggered j)
++      have ht : ∀ i ∈ shadow M j.succ.castSucc.castSucc, i ∉ ps.map Prod.snd := by
++        intro i hi
++        obtain ⟨_,_,v,rfl⟩ := mem_shadow.mp hi
++        cases j using Fin.lastCases <;>
++          simp [ps, Cat.Array.liftPairs, Cat.Array.matching, Cat.comparePairs, Cat.closePairs,
++            Cat.pairs]
++      rw [source, Source.phase, Fin.snoc_castSucc, Fin.cons_succ]
++      intro a ha
++      simp only [Source.cnot, List.mem_cons, List.not_mem_nil, or_false] at ha
++      rcases ha with rfl | rfl | rfl
++      · exact CommutesAt.hadamards (GateLayer.targets hd) ht
++      · exact CommutesAt.cz _ hd
++      · exact CommutesAt.hadamards (GateLayer.targets hd) ht
++
++include L in
++theorem protected_gates (M : Fin (s + 3) → Finset A) (t : Fin (s + 3)) :
++    CommutesAt (shadow M t.castSucc) (zeroOp (gates D τ cx cz t)) := by
++  rw [← Source.phase_gates D τ cx cz L.staggered]
++  exact Compiler.commutes_at (L.protected_layers M t)
++
++theorem drift_body (M : Fin (s + 3) → Finset A) (t : Fin (s + 3)) (f : ℕ → H.Field)
++    {x : B → F2} (hx : (H.shield t).Shifts x (shadow M t.castSucc)) :
++    Drift (shadow M t.castSucc) (zeroOp (gates D τ cx cz t))
++      (Code.run (H.shield t) f (Code.wait 1 ++ L.body t)) x := by
++  rw [← Source.phase_gates D τ cx cz L.staggered, Code.run_append]
++  obtain ⟨c,θ,hθ,h⟩ := (L.build t).drift hx (L.source t) (L.protected_layers M t)
++    (fun i => f (i + (Code.wait (A := A) (B := B) 1).length))
++  refine ⟨c,θ,hθ,?_⟩
++  rw [Carries, total_append, Code.total_wait, Matrix.mul_one]
++  exact h
++
++theorem drift (M : Fin (s + 3) → Finset A) (t : Fin (s + 3)) (f g : ℕ → H.Field)
++    {x : B → F2} (hx : (H.shield t).Shifts x (shadow M t.castSucc)) :
++    Drift (shadow M t.castSucc) (zeroOp (gates D τ cx cz t))
++      (Code.run (H.shield t) f (L.stage t) ++ ending s (Code.run (H.shield tLast) g L.back) t)
++      x := by
++  cases t using Fin.lastCases with
++  | cast t =>
++    rw [stage, ending, ending, Fin.snoc_castSucc, Fin.snoc_castSucc, List.append_nil,
++      List.append_nil]
++    exact L.drift_body _ _ _ hx
++  | last =>
++    rw [stage, ending, ending, Fin.snoc_last, Fin.snoc_last, Code.run_append, List.append_assoc]
++    rw [← Matrix.one_mul (zeroOp _)]
++    exact (L.drift_body _ _ _ hx).append (hx.detector _ _ _ _ _) (L.protected_gates _ _)
++
+ def program (f : Fin (s + 3) → ℕ → H.Field) (g : ℕ → H.Field) :
+     Program D τ cx cz H.stock where
+   stage t := Code.run (H.shield t) (f t) (L.stage t)
+@@ -153,6 +224,10 @@
+     (L.stable t hc he)
+   localBack _ _ he := Code.preserves _ _
+     (Code.stable_inbound _ _ _ _ (fun a ha i => he i _ (H.owner _ a ha i)))
++  history c t :=
++    ⟨prior_step _ _, backward _ _,
++      fun θ hθ => L.protected_gates _ _ θ (hθ.mono (backward _ _)),
++      fun x hx => L.drift _ _ _ _ (H.shifts _ (compatible D _ _) t x hx)⟩
+   commutes := Code.commutes_detector _ _ _ _ _
+
+ def piece (t : Fin (s + 3)) := (L.build t).execute (L.source t)
+--- a/FTQCLean/Machine/Transport/RailStencil.lean
++++ b/FTQCLean/Machine/Transport/RailStencil.lean
+@@ -50,35 +50,62 @@
+   unique _ _ _ _ h := ⟨Fin.ext (distinct h).2, (distinct h).1⟩
+   balanced p h x δ i := Moment.balanced p h x δ i.val
+
+-variable {M Q U : Type} {n k s t d u : ℕ} [Fintype M]
++variable {M Q U : Type} {n k s t d u extra : ℕ} [Fintype M]
+   [Fintype Q] [Fintype U] [DecidableEq M] [DecidableEq Q] [DecidableEq U]
+
+ namespace Stack
+
+-abbrev SupplyOf (Q U : Type) (s : ℕ) (w : M → F2)
++abbrev SupplyOf (Q U : Type) (s extra : ℕ) (w : M → F2)
+     [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U] : Supply Q U s :=
+-  ⟨M × Stock Q U s, inferInstance, inferInstance, Prod.snd, fresh w⟩
+-
+-abbrev scheme (Q U : Type) (s : ℕ) (w : M → F2)
++  ⟨M × Rack Q U s extra, inferInstance, inferInstance, fun t z => Rack.key t z.2, fresh w⟩
++
++abbrev scheme (Q U : Type) (s extra : ℕ) (w : M → F2)
+     [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U] : Scheme Q U s where
+-  stock := SupplyOf Q U s w
+-  Field := M × Stock Q U s → ℝ
+-  shield t := Stack.shield (allocate t) w
++  stock := SupplyOf Q U s extra w
++  Field := M × Rack Q U s extra → ℝ
++  shield t := Stack.shield (Rack.assign extra t) w
+   word _ := rfl
+   owner t a ha i := by
+     obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
+-    rfl
++    exact Rack.key_assign extra t i
++  shifts Z hz t x hx := by
++    refine Stack.shifts _ _ ?_
++    intro i hi b
++    apply hx (b, Rack.assign extra t i)
++    intro hb
++    obtain ⟨hp,hn⟩ := mem_sdiff.mp hb
++    obtain ⟨u,hu,hu'⟩ := mem_prior.mp hp
++    have hne : i ∉ Z t := by
++      intro h
++      apply hn
++      apply Supply.mem_owns.mpr
++      change Rack.key t (Rack.assign extra t i) ∈ reserve allocate Z
++      rw [Rack.key_assign, hz.matching]
++      exact h
++    exact hi (Rack.safe (extra := extra) hz (u := u) (t := t) hu
++      (Supply.mem_owns.mp hu') hne)
+   m := Fintype.card M
+   width _ := by simp [shield, all]
+
+-abbrev Atoms (Q U : Type) (s : ℕ) (M : Type) := (Q ⊕ W U s) ⊕ (M × Stock Q U s)
++abbrev Atoms (Q U : Type) (s : ℕ) (M : Type) (extra : ℕ := s + 1) :=
++  (Q ⊕ W U s) ⊕ (M × Rack Q U s extra)
+
+ omit [DecidableEq M] [DecidableEq Q] [DecidableEq U] in
+ theorem count :
+-    Fintype.card (Atoms Q U s M) = (Fintype.card Q + (s + 2) * Fintype.card U) +
+-      Fintype.card M * (Fintype.card Q + (3 * s + 5) * Fintype.card U) := by
+-  simp only [Atoms, Stock, W, Wire, Cat.Record, Fintype.card_sum, Fintype.card_prod,
++    Fintype.card (Atoms Q U s M extra) = (Fintype.card Q + (s + 2) * Fintype.card U) +
++      Fintype.card M * (Fintype.card Q + (2 * s + 4 + extra) * Fintype.card U) := by
++  simp only [Atoms, Rack, W, Wire, Cat.Record, Fintype.card_sum, Fintype.card_prod,
+     Fintype.card_bool, Fintype.card_fin]
++  ring
++
++omit [DecidableEq M] [DecidableEq Q] [DecidableEq U] in
++/-- For seven comparisons this is 24 atoms per arm for dual rail
++and 56 for a four-atom active row. The count includes all primaries,
++all records, and every idle partner. -/
++theorem compact_count :
++    Fintype.card (Atoms Q U s M 0) = (1 + Fintype.card M) * Fintype.card Q +
++      (1 + 2 * Fintype.card M) * (s + 2) * Fintype.card U := by
++  rw [count]
+   ring
+
+ end Stack
+@@ -164,19 +191,19 @@
+   (Nat.le_pow_clog (by decide : 1 < (2 : ℕ)) _).trans
+     (Nat.pow_le_pow_right (by decide) (le_max_right _ _))
+
+-variable (S : Stencil M (s + 3) k)
++variable (S : Stencil M (extra + 2) k)
+ local notation "A" => Q ⊕ W U s
+-local notation "B" => M × Stock Q U s
+-local notation "R" => Stack.Atoms Q U s M
++local notation "B" => M × Rack Q U s extra
++local notation "R" => Stack.Atoms Q U s M extra
+
+ def Placed (P : Rows A B t d) :=
+   P.house = primaryOf ∘ Prod.snd ∧ P.seat = fun z => S.seat (level z.2) z.1
+
+ omit [DecidableEq Q] [DecidableEq U] [DecidableEq M] [Fintype Q] [Fintype U] in
+ theorem owner (P : Rows A B t d) (hp : S.Placed P) (i : Fin (s + 3)) (b : M) (j : A) :
+-    P.house (Stack.link (allocate i) b j) = j := by
++    P.house (Stack.link (Rack.assign extra i) b j) = j := by
+   rw [hp.1]
+-  exact primaryOf_allocate i j
++  exact Rack.primary extra i j
+
+ omit [DecidableEq Q] [DecidableEq U] [DecidableEq M] in
+ theorem place (hd : S.bits ≤ t + 1) (hn : 2 ^ S.bits * Fintype.card A ≤ 2 * 4 ^ t) :
+@@ -210,7 +237,8 @@
+     obtain ⟨_,z',hz,rfl⟩ := Schedule.run_cons_eq_some h
+     exact ih (z := z') hz
+
+-variable {params : Params} {F : ℕ → ℕ} {Z : Finset Point} {m : FlatCircuit (Stack.Atoms Q U s M)}
++variable {params : Params} {F : ℕ → ℕ} {Z : Finset Point}
++  {m : FlatCircuit (Stack.Atoms Q U s M extra)}
+
+ theorem trajectory (P : Rows A B t d) (hp : S.Placed P)
+     (v : Excursion params u F Z P.bundle.peers (centre P.layout) m) (l : ℕ) :
+@@ -241,11 +269,11 @@
+ /-- The unprotected part of a general angle profile. Every
+ secondary angle, even on dormant partners, is absorbed exactly. -/
+ def defect (i : Fin (s + 3)) (θ : R → ℝ) : A → ℝ :=
+-  fun a => θ (.inl a) + ∑ b, Collective.spin (S.word b) * θ (.inr (b, allocate i a))
++  fun a => θ (.inl a) + ∑ b, Collective.spin (S.word b) * θ (.inr (b, Rack.assign extra i a))
+
+ omit [DecidableEq Q] [DecidableEq U] [DecidableEq M] [Fintype Q] [Fintype U] in
+ theorem split (i : Fin (s + 3)) (θ : R → ℝ) :
+-    θ = Sum.elim (S.defect i θ) 0 + Stack.profile (allocate i) S.word (θ ∘ Sum.inr) := by
++    θ = Sum.elim (S.defect i θ) 0 + Stack.profile (Rack.assign extra i) S.word (θ ∘ Sum.inr) := by
+   funext a
+   rcases a with a | b <;> simp [defect, Stack.profile]
+
+@@ -255,11 +283,11 @@
+     let x := p (.inl a)
+     S.defect i (sample p f) a = f x.2 x.1 +
+       ∑ b, Collective.spin (S.word b) *
+-        f x.2 (x.1 + 3 * (S.seat (level (allocate i a)) b : ℝ)) := by
++        f x.2 (x.1 + 3 * (S.seat (level (Rack.assign extra i a)) b : ℝ)) := by
+   dsimp only [defect, sample]
+   refine congrArg (_ + ·) (sum_congr rfl fun b _ => ?_)
+-  have he := sub_eq_iff_eq_add.mp (hp b (allocate i a))
+-  rw [primaryOf_allocate, add_comm] at he
++  have he := sub_eq_iff_eq_add.mp (hp b (Rack.assign extra i a))
++  rw [Rack.primary, add_comm] at he
+   simp [he]
+
+ omit [DecidableEq Q] [DecidableEq U] [DecidableEq M] [Fintype Q] [Fintype U] in
+@@ -271,7 +299,7 @@
+   exact S.balanced _ (hf _) _ _ _
+
+ theorem evolution (i : Fin (s + 3)) (θ : R → ℝ) :
+-    let e : A ↪ Stock Q U s := allocate i
++    let e : A ↪ Rack Q U s extra := Rack.assign extra i
+     let t := θ ∘ Sum.inr
+     Echo.rotation θ = Echo.rotation (Sum.elim (S.defect i θ) 0) *
+       (Stack.scalar e S.word t • Stack.field e S.word t) := by
+@@ -282,7 +310,7 @@
+ omit [DecidableEq Q] [DecidableEq U] in
+ theorem polynomial {p : R → Point} (hp : S.Aligned p)
+     (i : Fin (s + 3)) (f : ℤ → ℝ[X]) (hf : ∀ y, (f y).degree < k) :
+-    let e : A ↪ Stock Q U s := allocate i
++    let e : A ↪ Rack Q U s extra := Rack.assign extra i
+     let θ := sample p fun y x => (f y).eval x
+     Echo.rotation θ =
+       Stack.scalar e S.word (θ ∘ Sum.inr) • Stack.field e S.word (θ ∘ Sum.inr) := by
+@@ -310,8 +338,8 @@
+     let t := bitsPerSide e N
+     let g := matchingCount s nx nz
+     let m := Fintype.card M
+-    ∃ (P : Rows Primary (M × Stock Q Y s) t d)
+-      (L : Compiled (Stack.scheme Q Y s S.word) D τ cx cz params u (fun x => v * x ^ e)
++    ∃ (P : Rows Primary (M × Rack Q Y s extra) t d)
++      (L : Compiled (Stack.scheme Q Y s extra S.word) D τ cx cz params u (fun x => v * x ^ e)
+         (footprint t) P.bundle.peers (centre P.layout)),
+       S.Placed P ∧ L.SizedFor (ticks e h) t d ∧ Function.Injective (centre P.layout) ∧
+       (footprint t).card ≤ 72 * (4 ^ e * N) ∧
+@@ -331,7 +359,7 @@
+   obtain ⟨ha,hb⟩ := cells_bound he hm
+   obtain ⟨ht,hn⟩ := footprint_fits hd ha
+   obtain ⟨P,hP⟩ := S.place (Q := Q) (U := Y) ht hn
+-  let H := Stack.scheme Q Y s S.word
++  let H := Stack.scheme Q Y s extra S.word
+   have ha (i) : ∀ a ∈ (H.shield i).tracks, ∀ j, P.house (a j) = j := by
+     intro a ha j
+     obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
+--- a/FTQCLean/Machine/Transport/RailGradient.lean
++++ b/FTQCLean/Machine/Transport/RailGradient.lean
+@@ -123,8 +123,8 @@
+   unfold ε factor
+   ring
+
+-variable {Q U : Type} {s : ℕ}
+-  (S : Stencil M (s + 3) k) {p : Stack.Atoms Q U s M → Point}
++variable {Q U : Type} {s extra : ℕ}
++  (S : Stencil M (extra + 2) k) {p : Stack.Atoms Q U s M extra → Point}
+   (f : ℤ → ℝ → ℝ) {C : ℝ}
+
+ theorem smooth (hp : S.Aligned p) (i : Fin (s + 3)) (hk : 0 < k)
+@@ -134,15 +134,15 @@
+   rw [S.evaluate hp]
+   exact S.error hk (hf _) (hm _) _ _
+
+-theorem mixed {p : Stack.Atoms Q U s (Moment.Branch k) → Point}
+-    (hp : (Moment.stencil k (s + 3)).Aligned p) (i : Fin (s + 3))
++theorem mixed {p : Stack.Atoms Q U s (Moment.Branch k) extra → Point}
++    (hp : (Moment.stencil k (extra + 2)).Aligned p) (i : Fin (s + 3))
+     (hf : ∀ y, ContDiff ℝ k (f y)) (hm : ∀ y x, ‖iteratedDeriv k (f y) x‖ ≤ C)
+     (a : Q ⊕ Cat.W U s) :
+-    ‖(Moment.stencil k (s + 3)).defect i (sample p f) a‖ ≤
+-      C * 3 ^ k * ∏ j : Fin k, (Moment.stride (level (allocate i a)).val j : ℝ) := by
++    ‖(Moment.stencil k (extra + 2)).defect i (sample p f) a‖ ≤
++      C * 3 ^ k * ∏ j : Fin k, (Moment.stride (level (Rack.assign extra i a)).val j : ℝ) := by
+   rw [evaluate _ hp]
+   simpa only [Moment.stencil, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)] using
+-    Moment.error_le (hf (p (.inl a)).2) (hm _) (p (.inl a)).1 3 (level (allocate i a)).val
++    Moment.error_le (hf (p (.inl a)).2) (hm _) (p (.inl a)).1 3 (level (Rack.assign extra i a)).val
+
+ end Stencil
+
+--- a/FTQCLean/Machine/Transport/RailExposure.lean
++++ b/FTQCLean/Machine/Transport/RailExposure.lean
+@@ -182,14 +182,15 @@
+ namespace Stencil
+
+ variable {P M E : Type} [Fintype M] [DecidableEq M] [Fintype P] [DecidableEq P]
+-  [Fintype E] [DecidableEq E] {k : ℕ} (S : Stencil M (s + 3) k)
+-
+-local notation "R" => Stack.Atoms Q P s M
++  [Fintype E] [DecidableEq E] {k extra : ℕ} (S : Stencil M (extra + 2) k)
++
++local notation "R" => Stack.Atoms Q P s M extra
+
+ /-- The balanced part of a field controlled coherently by a bath register. -/
+ def response (θ : E → R → ℝ) :
+-    Collective.Response (Stack.shield (allocate t : Q ⊕ W P s ↪ Stock Q P s) S.word) E where
+-  U := FieldBath.field fun i => Stack.profile (allocate t) S.word (θ i ∘ Sum.inr)
++    Collective.Response
++      (Stack.shield (Rack.assign extra t : Q ⊕ W P s ↪ Rack Q P s extra) S.word) E where
++  U := FieldBath.field fun i => Stack.profile (Rack.assign extra t) S.word (θ i ∘ Sum.inr)
+   unitary := FieldBath.gram _
+   blocks i j := by
+     rw [FieldBath.block]
+@@ -199,7 +200,7 @@
+     · exact Submodule.zero_mem _
+
+ theorem factor_field (θ : E → R → ℝ) :
+-    FieldBath.field θ = FieldBath.field (FieldBath.primary (M × Stock Q P s)
++    FieldBath.field θ = FieldBath.field (FieldBath.primary (M × Rack Q P s extra)
+       fun e => S.defect t (θ e)) * (S.response t θ).U := by
+   rw [response, ← FieldBath.field_add]
+   exact congrArg FieldBath.field (funext fun i => S.split t (θ i))
+--- a/FTQCLean/Machine/Transport/RailProcess.lean
++++ b/FTQCLean/Machine/Transport/RailProcess.lean
+@@ -33,7 +33,7 @@
+
+ variable {Q P M E : Type} [Fintype M] [DecidableEq M] [Fintype P] [DecidableEq P]
+   [Fintype E] [DecidableEq E] [Fintype Q] [DecidableEq Q]
+-  {s k : ℕ}
++  {s k extra : ℕ}
+
+ set_option synthInstance.maxSize 2048
+
+@@ -62,27 +62,27 @@
+
+ namespace Stencil
+
+-local notation "R" => Stack.Atoms Q P s M
+-
+-variable (S : Stencil M (s + 3) k) (t : Fin (s + 3))
+-
+-def cost (θ : E → R → ℝ) : Cycle (Q ⊕ W P s) (M × Stock Q P s) → E → Q ⊕ W P s → ℝ
++local notation "R" => Stack.Atoms Q P s M extra
++
++variable (S : Stencil M (extra + 2) k) (t : Fin (s + 3))
++
++def cost (θ : E → R → ℝ) : Cycle (Q ⊕ W P s) (M × Rack Q P s extra) → E → Q ⊕ W P s → ℝ
+   | .flight => fun e => S.defect t (θ e)
+   | _ => 0
+
+ omit [Fintype E] [Fintype Q] [Fintype P] [DecidableEq E] [DecidableEq Q] [DecidableEq P]
+   [DecidableEq M] in
+-theorem cost_le (θ : E → R → ℝ) {x : Cycle (Q ⊕ W P s) (M × Stock Q P s)}
++theorem cost_le (θ : E → R → ℝ) {x : Cycle (Q ⊕ W P s) (M × Rack Q P s extra)}
+     {ε : ℝ} (h : x = .flight → ∀ i a, ‖S.defect t (θ i) a‖ ≤ ε) (i : E) (a : Q ⊕ W P s) :
+     ‖S.cost t θ x i a‖ ≤ x.billed ε := by
+   cases x with
+   | flight => exact h rfl i a
+   | wait | pulse => simp [cost, Cycle.billed]
+
+-theorem exposure (θ : E → R → ℝ) (x : Cycle (Q ⊕ W P s) (M × Stock Q P s)) :
+-    FieldBath.field (FieldBath.primary (M × Stock Q P s) (S.cost t θ x)) *
++theorem exposure (θ : E → R → ℝ) (x : Cycle (Q ⊕ W P s) (M × Rack Q P s extra)) :
++    FieldBath.field (FieldBath.primary (M × Rack Q P s extra) (S.cost t θ x)) *
+       (S.response t θ).op x = x.exposure θ := by
+-  have hz : FieldBath.primary (M × Stock Q P s) (0 : E → Q ⊕ W P s → ℝ) = 0 := by
++  have hz : FieldBath.primary (M × Rack Q P s extra) (0 : E → Q ⊕ W P s → ℝ) = 0 := by
+     funext _ b
+     cases b <;> rfl
+   cases x with
+@@ -98,17 +98,17 @@
+   [Fintype J] [Fintype K] [Fintype V] [DecidableEq J] [DecidableEq K] [DecidableEq V]
+   {C : CSSCode Q} {D : Quantum.Design C J K V (s + 1)} {v₀ : V} {t : Fin (s + 3)}
+   (cx : Ports D.Aᵀ (Fin nx)) (cz : Ports D.Bᵀ (Fin nz))
+-  (S : Stencil M (s + 3) k)
++  (S : Stencil M (extra + 2) k)
+
+ local notation "A" => Register J K Q V s
+-local notation "B" => M × Stock Q (Tips J K V) s
+-local notation "R" => Stack.Atoms Q (Tips J K V) s M
++local notation "B" => M × Rack Q (Tips J K V) s extra
++local notation "R" => Stack.Atoms Q (Tips J K V) s M extra
+ local notation "I" => Tag J K Q V s
+
+-variable {L : List (Quantum.Op (Stack.Atoms Q (Tips J K V) s M))}
+-  (P : Noise L (cell (Stack.SupplyOf Q (Tips J K V) s S.word) D v₀ t) E)
+-  (x : Fin L.length → Cycle (Register J K Q V s) (M × Stock Q (Tips J K V) s))
+-  (θ : ℕ → E → Stack.Atoms Q (Tips J K V) s M → ℝ)
++variable {L : List (Quantum.Op (Stack.Atoms Q (Tips J K V) s M extra))}
++  (P : Noise L (cell (Stack.SupplyOf Q (Tips J K V) s extra S.word) D v₀ t) E)
++  (x : Fin L.length → Cycle (Register J K Q V s) (M × Rack Q (Tips J K V) s extra))
++  (θ : ℕ → E → Stack.Atoms Q (Tips J K V) s M extra → ℝ)
+   {w : Fin L.length → ℝ} {ε : ℝ} (hw : ∀ i, 0 ≤ w i)
+   (hb : ∀ i l, P.w i l ≤ w i) (he : 0 ≤ ε)
+   (hd : ∀ i, x i = .flight → ∀ e a, ‖S.defect t (θ i e) a‖ ≤ ε)
+@@ -116,7 +116,7 @@
+ abbrev billRate (s nx nz : ℕ) (ε : ℝ) := (max (s + 2) (1 + nx + nz) : ℕ) * ε
+
+ include hw hb he hd in
+-def add : Noise L (cell (Stack.SupplyOf Q (Tips J K V) s S.word) D v₀ t) E where
++def add : Noise L (cell (Stack.SupplyOf Q (Tips J K V) s extra S.word) D v₀ t) E where
+   w i _ := w i + billRate s nx nz ((x i).billed ε)
+   act i :=
+     (P.act i).combine (collect D v₀ t cx cz _ ((x i).billed_nonneg he)
+@@ -141,13 +141,13 @@
+   {C : CSSCode Q} {D : Quantum.Design C J K V (s + 1)} {v₀ : V}
+   {τ : Perm (Fin s)} {cx : Ports D.Aᵀ (Fin nx)} {cz : Ports D.Bᵀ (Fin nz)}
+   {params : Params} {F : ℕ → ℕ} {Z : Finset Point}
+-  {r : Stack.Atoms Q (Tips J K V) s M → Stack.Atoms Q (Tips J K V) s M → Prop}
+-  {p : Stack.Atoms Q (Tips J K V) s M → Point}
+-  {S : Stencil M (s + 3) k}
++  {r : Stack.Atoms Q (Tips J K V) s M extra → Stack.Atoms Q (Tips J K V) s M extra → Prop}
++  {p : Stack.Atoms Q (Tips J K V) s M extra → Point}
++  {S : Stencil M (extra + 2) k}
+
+ local notation "A" => Register J K Q V s
+-local notation "B" => M × Stock Q (Tips J K V) s
+-local notation "R" => Stack.Atoms Q (Tips J K V) s M
++local notation "B" => M × Rack Q (Tips J K V) s extra
++local notation "R" => Stack.Atoms Q (Tips J K V) s M extra
+ local notation "I" => Tag J K Q V s
+ local notation "X" => Reading (W (Tips J K V) s) B
+ local notation "tLast" => Fin.last (s + 2)
+@@ -156,20 +156,20 @@
+ /-- The actual errors and controlled phase integrals in a round.
+ The nominal program only fixes the types indexing the time slices.
+ Each return may depend on the measured primary word. -/
+-structure Exposure (S : Stencil M (s + 3) k)
+-    (L : Compiled (Stack.scheme Q (Tips J K V) s S.word) D τ cx cz params u F Z r p)
++structure Exposure (S : Stencil M (extra + 2) k)
++    (L : Compiled (Stack.scheme Q (Tips J K V) s extra S.word) D τ cx cz params u F Z r p)
+     (v₀ : V) (E : Type) [Fintype E] [DecidableEq E] where
+   pre : ∀ t, Noise ((L.program 0 0).stage t)
+-    (cell (Stack.SupplyOf Q (Tips J K V) s S.word) D v₀ t) E
++    (cell (Stack.SupplyOf Q (Tips J K V) s extra S.word) D v₀ t) E
+   post : Raw J K V s → Noise (L.program 0 0).back
+-    (cell (Stack.SupplyOf Q (Tips J K V) s S.word) D v₀ tLast) E
++    (cell (Stack.SupplyOf Q (Tips J K V) s extra S.word) D v₀ tLast) E
+   same : ∀ y, (post y).w = (post 0).w
+   outbound : Fin (s + 3) → ℕ → E → R → ℝ
+   inbound : Raw J K V s → ℕ → E → R → ℝ
+
+ namespace Exposure
+
+-variable {L : Compiled (Stack.scheme Q (Tips J K V) s S.word) D τ cx cz params u F Z r p}
++variable {L : Compiled (Stack.scheme Q (Tips J K V) s extra S.word) D τ cx cz params u F Z r p}
+   (P : Exposure S L v₀ E)
+
+
+--- a/FTQCLean/Machine/Transport/RailSmooth.lean
++++ b/FTQCLean/Machine/Transport/RailSmooth.lean
+@@ -26,7 +26,7 @@
+
+ open Cat Cat.Contacts
+
+-variable {M Q P : Type} [Fintype M] {n s k : ℕ}
++variable {M Q P : Type} [Fintype M] {n s k extra : ℕ}
+
+ namespace Stencil
+
+@@ -50,18 +50,19 @@
+   · intro f C hf hm i
+     simpa only [zero_add] using S.error hk hf hm 0 i
+
+-variable {S : Stencil M (s + 3) k} {κ C D δ ε : ℝ} {t : Fin (s + 3)}
+-
+-local notation "R" => Stack.Atoms Q P s M
++variable {S : Stencil M (extra + 2) k} {κ C D δ ε : ℝ} {t : Fin (s + 3)}
++
++local notation "R" => Stack.Atoms Q P s M extra
+ local notation "A" => Q ⊕ W P s
+
+ /-- An approximating profile sampled at the active partners of each
+ primary. The fit is independent across primaries. Parked partners
+ are unrestricted. The last bound is the total error of the fit. -/
+-def Smooth (S : Stencil M (s + 3) k) (t : Fin (s + 3)) (C δ : ℝ) (θ : R → ℝ) : Prop :=
++def Smooth (S : Stencil M (extra + 2) k) (t : Fin (s + 3)) (C δ : ℝ) (θ : R → ℝ) : Prop :=
+   ∀ a : A, ∃ f : ℝ → ℝ, ContDiff ℝ k f ∧ (∀ x, ‖iteratedDeriv k f x‖ ≤ C) ∧
+     ‖θ (.inl a) - f 0‖ +
+-      ∑ b, ‖θ (.inr (b, allocate t a)) - f (3 * (S.seat (level (allocate t a)) b : ℝ))‖ ≤ δ
++      ∑ b, ‖θ (.inr (b, Rack.assign extra t a)) -
++        f (3 * (S.seat (level (Rack.assign extra t a)) b : ℝ))‖ ≤ δ
+
+ theorem smooth_sample {p : R → Point} (hp : S.Aligned p) (t : Fin (s + 3))
+     {f : ℤ → ℝ → ℝ} (hf : ∀ y, ContDiff ℝ k (f y))
+@@ -73,13 +74,13 @@
+   · intro x
+     rw [iteratedDeriv_comp_const_add]
+     exact hm _ _
+-  · have h (b : M) : p (.inr (b, allocate t a)) =
+-        p (.inl a) + (3 * (S.seat (level (allocate t a)) b : ℤ), 0) := by
+-      have he := sub_eq_iff_eq_add.mp (hp b (allocate t a))
+-      rwa [primaryOf_allocate, add_comm] at he
++  · have h (b : M) : p (.inr (b, Rack.assign extra t a)) =
++        p (.inl a) + (3 * (S.seat (level (Rack.assign extra t a)) b : ℤ), 0) := by
++      have he := sub_eq_iff_eq_add.mp (hp b (Rack.assign extra t a))
++      rwa [Rack.primary, add_comm] at he
+     simp [u, sample, h]
+
+-variable {θ φ : Stack.Atoms Q P s M → ℝ}
++variable {θ φ : Stack.Atoms Q P s M extra → ℝ}
+
+ private theorem sub_add_le (x y a b : ℝ) :
+     ‖x + y - (a + b)‖ ≤ ‖x - a‖ + ‖y - b‖ := by
+@@ -102,7 +103,7 @@
+ theorem Smooth.le (h : S.Smooth t C δ θ) (hκ : S.Sensitivity κ) (a : A) :
+     ‖S.defect t θ a‖ ≤ κ * C + δ := by
+   obtain ⟨f,hf,hm,hfit⟩ := h a
+-  let i := level (allocate t a)
++  let i := level (Rack.assign extra t a)
+   let z := f 0 + ∑ b, Collective.spin (S.word b) * f (3 * (S.seat i b : ℝ))
+   refine (norm_le_norm_add_norm_sub' (S.defect t θ a) z).trans
+     (add_le_add (hκ.bound hf hm i) (le_trans ?_ hfit))
+@@ -168,12 +169,12 @@
+   {C : CSSCode Q} {D : Quantum.Design C J K V (s + 1)} {v₀ : V}
+   {τ : Perm (Fin s)} {cx : Ports D.Aᵀ (Fin nx)} {cz : Ports D.Bᵀ (Fin nz)}
+   {params : Params} {F : ℕ → ℕ} {Z : Finset Point}
+-  {r : Stack.Atoms Q (Tips J K V) s M → Stack.Atoms Q (Tips J K V) s M → Prop}
+-  {p : Stack.Atoms Q (Tips J K V) s M → Point}
+-  {S : Stencil M (s + 3) k}
+-
+-
+-variable {L : Compiled (Stack.scheme Q (Tips J K V) s S.word) D τ cx cz params u F Z r p}
++  {r : Stack.Atoms Q (Tips J K V) s M extra → Stack.Atoms Q (Tips J K V) s M extra → Prop}
++  {p : Stack.Atoms Q (Tips J K V) s M extra → Point}
++  {S : Stencil M (extra + 2) k}
++
++
++variable {L : Compiled (Stack.scheme Q (Tips J K V) s extra S.word) D τ cx cz params u F Z r p}
+   (P : Exposure S L v₀ E)
+   {q : ℕ} {γ δ ι ℓ μ H κ : ℝ}
+
+End of unapplied research snapshot.
