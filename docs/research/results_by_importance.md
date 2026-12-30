@@ -104,12 +104,19 @@ and none of this has been refereed.
    does not characterize.
 
 0e. **Harrow–Nielsen's gate robustnesses are not determined by the Choi state: both (73) and (74)
-   are strict, proved directly on Kraus-operator quantum operations alongside HN Theorems 1–3 and
-   5, general Vidal–Tarrach, qudit SUM gates, Pauli-diagonal two-qubit gates, and qubit-controlled
-   unitaries.**
-   `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`
+   are strict with unbounded exponential separation ratio, alongside unconditional `U(4)` Cartan
+   Theorem 5, exact controlled and multi-controlled gate robustnesses, qudit `HarrowNielsen.quditSwap` / parallel
+   multiplicativity, and the sharp universal `min(|A|², |B|²) − 1` unitary bound.**
+   `HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`,
+   `HarrowNielsen.twoQubit_robustness_eq`, `HarrowNielsen.cGate_opRob_eq`,
+   `HarrowNielsen.cGate_strict_sep_iff`, `HarrowNielsen.multiCGate_opRob_eq`,
+   `HarrowNielsen.toffoli_strict_sep`, `HarrowNielsen.exists_unitary_stateRob_lt_and_opRob_eq_one`,
+   `HarrowNielsen.quditSwap_robustness_eq`, `HarrowNielsen.twoQubit_parallelProd_robustness_eq`,
+   and `HarrowNielsen.unitary_robustness_chain_and_universal_bound`
    (`Quantum/GateRobustness`, `Quantum/VidalTarrach`, `Quantum/HarrowNielsenOps`,
-   `Quantum/HarrowNielsenThm5`, `Quantum/HarrowNielsenControlled`): Harrow–Nielsen
+   `Quantum/HarrowNielsenThm5`, `Quantum/HarrowNielsenControlled`, `Quantum/TwoQubitCartan`,
+   `Quantum/HarrowNielsenControlledExact`, `Quantum/HarrowNielsenMultiControlled`,
+   `Quantum/HarrowNielsenQuditSwap`, `Quantum/HarrowNielsenUniversalBound`): Harrow–Nielsen
    (quant-ph/0301108, §V.B) prove
    `R(ρ(E)) ≤ R_s(E)` (73) and `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and
    "suspect that the answer is, in general, 'no', in both cases"; for two qubits equality holds
@@ -117,48 +124,72 @@ and none of this has been refereed.
    `diag(1, 1, −1)`), proved in Lean: `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)` both in Choi form
    (`GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`, alongside the rational certificate
    `GateRobustness.stateRob_lt_globalRob_eq_sepRob`) and directly on operational Kraus channels
-   (`HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`). In addition,
-   `Quantum/VidalTarrach.lean` proves the general Vidal–Tarrach formula
-   `R(|ψ⟩⟨ψ|) = R_g(|ψ⟩⟨ψ|) = (∑ s_k)² − 1` for every finite-dimensional pure bipartite state
-   (`VidalTarrach.stateRob_pure_eq`, `VidalTarrach.globalStateRob_pure_eq`,
-   `VidalTarrach.stateRob_pure_eq_sum_sqrt_eigenvalues`,
-   `VidalTarrach.globalStateRob_pure_eq_stateRob`); `Quantum/HarrowNielsenOps.lean` proves HN's
-   Theorems 1–3 (`HarrowNielsen.isCP_iff_choiState_posSemidef`,
-   `HarrowNielsen.isCPTP_iff_isChoiTP`, `HarrowNielsen.isSepCPTP_iff_mem_sep_and_refMarg`),
-   eq. (51) (`HarrowNielsen.isSepCP_add_smul_iff_mix_mem_sep`), and eqs. (73)–(74)
-   (`HarrowNielsen.stateRob_le_opSepRob`, `HarrowNielsen.globalStateRob_le_opGlobalRob`) directly
-   for bipartite Kraus operations, and for every qubit-controlled unitary `C-V` on `ℂ² ⊗ ℂ^d`
-   proves `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)` (`HarrowNielsen.stateRob_choiState_cGate`),
-   `R_s(C-V) ≤ 1` (`HarrowNielsen.opSepRob_cGate_le_one`), and
-   `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = 1` whenever `tr V = 0`
-   (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`); `Quantum/HarrowNielsenThm5.lean`
-   proves local-unitary invariance (`HarrowNielsen.localUnitary_equiv_robustness`), HN Theorem 5
-   (`HarrowNielsen.robustness_eq_of_unitary_schmidt`), exact robustness `R = R_g = R_s = d − 1`
-   for the qudit SUM gate `HarrowNielsen.quditSUM` for every `d ≥ 1` via a discrete chirp unitary
-   Schmidt decomposition (`HarrowNielsen.quditSUM_robustness_eq`, settling the note's question on
-   SUM gates for both even and odd `d`), exact robustness `(∑ ‖c_μ‖)² − 1` for every
-   Pauli-diagonal two-qubit unitary and all locally equivalent gates
-   (`HarrowNielsen.pauliDiag2_robustness_eq`,
-   `HarrowNielsen.pauliDiag2_localUnitary_robustness_eq`), and `R = R_g = R_s = 3` for two-qubit
-   SWAP (`HarrowNielsen.swap2_robustness_eq`); and `Quantum/HarrowNielsenControlled.lean` proves
-   the invariant-subspace compression bound `R(ρ(C-V')) ≤ R_g(C-V)`
-   (`HarrowNielsen.stateRob_choiState_cGate_le_opGlobalRob_of_isometry`) and spectral-diameter
-   lower bound `‖λ − μ‖ / 2 ≤ R_g(C-V)` (`HarrowNielsen.half_norm_sub_eigenvalue_le_opGlobalRob_cGate`),
-   giving conceptual (certificate-free) exact strict separations
-   `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless unitary
-   with opposite eigenvalues (`HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
-   `HarrowNielsen.cGate_strict_sep_of_diag_opposite`, covering every non-traceless reflection in
-   every `d ≥ 3` and all three `d = 3` examples `diag(1, 1, −1)`, `diag(1, −1, −1)`,
-   `diag(1, i, −1)`), strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V) ≤ R_s(C-V) ≤ 1` for
-   every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` (`‖λ‖ = 1, λ ≠ 1`) in every
-   dimension `d ≥ 3` (`HarrowNielsen.cGate_strict_sep_of_single_phase`), and sharpness at `d = 2`:
-   for every `V ∈ U(2)`, `R(ρ(C-V)) = R_g(C-V) = R_s(C-V) = √(1 − (‖tr V‖/2)²)`
-   (`HarrowNielsen.cGate_twoQubit_robustness_eq`), proving `d = 3` is the exact minimal target
-   dimension for strict separation among qubit-controlled unitaries. Not proved in Lean: exact
-   `R_g(C-V)` for general `V` outside the opposite-eigenvalue and single-phase families; the
-   Cartan decomposition of arbitrary `U ∈ U(4)` into Pauli-diagonal form. Paper and refereeing: `hn_gate_robustness.md`,
-   `referee_hn_robustness.md`. Harrow–Lowe (arXiv:2403.01018) relax to Choi states without
-   settling the question; no other answer found.
+   (`HarrowNielsen.opStateRob_exact_lt_opGlobalRob_eq_opSepRob`). Beyond this witness, the ten
+   modules establish a complete picture:
+   - `Quantum/VidalTarrach.lean` proves the general Vidal–Tarrach formula
+     `R(|ψ⟩⟨ψ|) = R_g(|ψ⟩⟨ψ|) = (∑ s_k)² − 1` for every finite-dimensional pure bipartite state
+     (`VidalTarrach.stateRob_pure_eq`, `VidalTarrach.globalStateRob_pure_eq`,
+     `VidalTarrach.stateRob_pure_eq_sum_sqrt_eigenvalues`,
+     `VidalTarrach.globalStateRob_pure_eq_stateRob`).
+   - `Quantum/HarrowNielsenOps.lean` proves HN's Theorems 1–3 (`HarrowNielsen.isCP_iff_choiState_posSemidef`,
+     `HarrowNielsen.isCPTP_iff_isChoiTP`, `HarrowNielsen.isSepCPTP_iff_mem_sep_and_refMarg`),
+     eq. (51) (`HarrowNielsen.isSepCP_add_smul_iff_mix_mem_sep`), and eqs. (73)–(74)
+     (`HarrowNielsen.stateRob_le_opSepRob`, `HarrowNielsen.globalStateRob_le_opGlobalRob`) directly
+     for bipartite Kraus operations, plus `R(ρ(C-V)) = √(1 − (‖tr V‖/d)²)`
+     (`HarrowNielsen.stateRob_choiState_cGate`), `R_s(C-V) ≤ 1` (`HarrowNielsen.opSepRob_cGate_le_one`),
+     and `R = R_g = R_s = 1` whenever `tr V = 0` (`HarrowNielsen.cGate_robustness_eq_one_of_trace_zero`).
+   - `Quantum/HarrowNielsenThm5.lean` and `Quantum/TwoQubitCartan.lean` prove local-unitary
+     invariance (`HarrowNielsen.localUnitary_equiv_robustness`), HN Theorem 5
+     (`HarrowNielsen.robustness_eq_of_unitary_schmidt`), exact `R = R_g = R_s = d − 1` for
+     `HarrowNielsen.quditSUM` for every `d ≥ 1` (`HarrowNielsen.quditSUM_robustness_eq`), the full
+     Cartan (KAK / Kraus–Cirac) decomposition of every `U ∈ U(4)` via the magic basis and
+     `S³ × S³ → SO(4)` surjectivity (`HarrowNielsen.exists_cartan_decomp`), and unconditional HN
+     Theorem 5 `R(ρ(U)) = R_g(U) = R_s(U) ≤ 3` for **every** two-qubit unitary `U ∈ U(4)`
+     (`HarrowNielsen.twoQubit_robustness_eq`, `HarrowNielsen.twoQubit_robustness_le_three`,
+     attained at `3` by `HarrowNielsen.swap2_robustness_eq`).
+   - `Quantum/HarrowNielsenControlled.lean` and `Quantum/HarrowNielsenControlledExact.lean`
+     completely solve **every** qubit-controlled unitary `C-V` in every finite dimension
+     `d = |B| ≥ 1`: exact operational robustness `R_g(C-V) = R_s(C-V) = √(1 − (numRangeDistZero V)²)`
+     (`HarrowNielsen.cGate_opRob_eq`, `HarrowNielsen.cGate_opGlobalRob_eq_opSepRob`), exact
+     coordinate-free iff classification `R(ρ(C-V)) = R_g(C-V) ↔ star z • V + z • Vᴴ = (2 * ‖z‖²) • 1`
+     (`z = tr V / d`, `HarrowNielsen.cGate_stateRob_eq_opGlobalRob_iff`,
+     `HarrowNielsen.cGate_strict_sep_iff`), universal strict separation for odd `d` with non-scalar
+     non-traceless `V` (`HarrowNielsen.cGate_strict_sep_of_odd_card`), exact `‖1 − λ‖ / 2` for
+     every single-phase gate (`HarrowNielsen.cGate_single_phase_exact_rob`), and sharpness at
+     `d = 2` (`HarrowNielsen.cGate_twoQubit_robustness_eq`).
+   - `Quantum/HarrowNielsenMultiControlled.lean` solves every multi-controlled unitary
+     `multiCGate a₀ V` on `ℂ^A ⊗ ℂ^B` (`|A| ≥ 2`): exact
+     `R(ρ(C_A-V)) = (2 √(|A| − 1) / |A|) √(1 − (‖tr V‖ / |B|)²)`
+     (`HarrowNielsen.stateRob_choiState_multiCGate`), exact
+     `R_g(C_A-V) = R_s(C_A-V) = √(1 − (numRangeDistZero V)²)` (`HarrowNielsen.multiCGate_opRob_eq`),
+     universal strict separation for every `|A| ≥ 3` and every non-scalar `V`
+     (`HarrowNielsen.multiCGate_strict_sep_of_three_le`), 3-qubit Toffoli & `CCZ` separation
+     `√3 / 2 < 1` (`HarrowNielsen.toffoli_strict_sep`, `HarrowNielsen.ccz_strict_sep`), and `C^k-X`
+     exponential decay `2 √(2^k − 1) / 2^k → 0` vs `R_g = R_s = 1`, proving the ratio
+     `R_g(U) / R(ρ(U))` is unbounded (`HarrowNielsen.multiCNOT_exponential_sep`,
+     `HarrowNielsen.exists_unitary_stateRob_lt_and_opRob_eq_one`).
+   - `Quantum/HarrowNielsenQuditSwap.lean` proves exact robustness `(∑ ‖c_p‖)² − 1` for
+     Weyl–Heisenberg diagonal unitaries in every `d ≥ 1` (`HarrowNielsen.weylDiag_robustness_eq`),
+     exact `d² − 1` for `d`-dimensional `HarrowNielsen.quditSwap` (`HarrowNielsen.quditSwap_robustness_eq`), exact
+     continuous robustness for fractional `SWAP` `HarrowNielsen.quditFracSwap`
+     (`HarrowNielsen.quditFracSwap_robustness_eq`), and unconditional exact multiplicativity
+     `1 + R_s(U₁ ⊗_par U₂) = (1 + R_s(U₁))(1 + R_s(U₂))` (with `R(ρ) = R_g = R_s`) for parallel
+     products of unitary-Schmidt gates and arbitrary pairs `U₁, U₂ ∈ U(4)`
+     (`HarrowNielsen.parallelProd_unitary_schmidt_robustness_eq`,
+     `HarrowNielsen.twoQubit_parallelProd_robustness_eq`).
+   - `Quantum/HarrowNielsenUniversalBound.lean` proves the general `4^{|ι|}`-phase polarization
+     identity (`HarrowNielsen.multi_four_phase_polarization`), unconditional feasibility and the
+     sharp universal bound `0 ≤ R(ρ(U)) ≤ R_g(U) ≤ R_s(U) ≤ min(|A|², |B|²) − 1` for **every**
+     bipartite unitary `U ∈ U(A × B)` (`HarrowNielsen.unitary_robustness_chain_and_universal_bound`),
+     universal `R_s ≤ |A| − 1` and trace-orthogonal equality `|A| − 1` for quantum multiplexors
+     (`HarrowNielsen.opSepRob_blockDiagGate_le`, `HarrowNielsen.blockDiagGate_orth_robustness_eq`),
+     and `R_s ≤ min(|A|, |B|) − 1` for every bipartite diagonal unitary
+     (`HarrowNielsen.opSepRob_diagGate_le`).
+   Not proved in Lean: whether `R_g(U) < R_s(U)` can ever occur for a general non-controlled
+   bipartite unitary `U`, and exact formulas for arbitrary non-unitary channels `E` or generic
+   non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`. Paper and refereeing:
+   `hn_gate_robustness.md`, `referee_hn_robustness.md`. Harrow–Lowe (arXiv:2403.01018) relax to
+   Choi states without settling the question; no other answer found.
 
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`

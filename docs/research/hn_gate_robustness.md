@@ -101,7 +101,10 @@ via the discrete chirp unitary Schmidt decomposition proved in
 
 Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
 `FTQCLean/Quantum/VidalTarrach.lean`, `FTQCLean/Quantum/HarrowNielsenOps.lean`,
-`FTQCLean/Quantum/HarrowNielsenThm5.lean`, and `FTQCLean/Quantum/HarrowNielsenControlled.lean`:
+`FTQCLean/Quantum/HarrowNielsenThm5.lean`, `FTQCLean/Quantum/HarrowNielsenControlled.lean`,
+`FTQCLean/Quantum/TwoQubitCartan.lean`, `FTQCLean/Quantum/HarrowNielsenControlledExact.lean`,
+`FTQCLean/Quantum/HarrowNielsenMultiControlled.lean`, `FTQCLean/Quantum/HarrowNielsenQuditSwap.lean`,
+and `FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`:
 - `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
   `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
   (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
@@ -127,19 +130,65 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.quditSUM` for every `d ≥ 1` (both even and odd), exact robustness
   `(∑ ‖c_μ‖)² − 1` for Pauli-diagonal two-qubit gates and all locally equivalent gates, and
   `R = R_g = R_s = 3` for two-qubit SWAP.
+- `HarrowNielsen.exists_cartan_decomp`, `HarrowNielsen.twoQubit_robustness_eq`, and
+  `HarrowNielsen.twoQubit_robustness_le_three` (`TwoQubitCartan.lean`): full Cartan (KAK /
+  Kraus–Cirac) decomposition of every `U ∈ U(4)` via the magic basis and `S³ × S³ → SO(4)`
+  surjectivity, giving unconditional HN Theorem 5 `R(ρ(U)) = R_g(U) = R_s(U) ≤ 3` for **every**
+  two-qubit unitary `U ∈ U(4)`.
 - `HarrowNielsen.stateRob_choiState_cGate_le_opGlobalRob_of_isometry`,
   `HarrowNielsen.half_norm_sub_eigenvalue_le_opGlobalRob_cGate`,
   `HarrowNielsen.cGate_opRob_eq_one_of_opposite_eigenvalues`,
   `HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
   `HarrowNielsen.cGate_strict_sep_of_diag_opposite`,
   `HarrowNielsen.cGate_strict_sep_of_single_phase`, and
-  `HarrowNielsen.cGate_twoQubit_robustness_eq`: invariant-subspace compression bound,
-  spectral-diameter lower bound `‖λ − μ‖ / 2 ≤ R_g(C-V)`, conceptual (certificate-free) exact
-  strict separation `√(1 − (‖tr V‖/d)²) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless
-  unitary with opposite eigenvalues, strict separation `R(ρ(C-V)) < ‖1 − λ‖ / 2 ≤ R_g(C-V)`
-  for every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` in every `d ≥ 3`, and
-  sharpness at `d = 2` (`R = R_g = R_s = √(1 − (‖tr V‖/2)²)` for every `V ∈ U(2)`), establishing
-  `d = 3` (`ℂ² ⊗ ℂ³`) as the exact minimal target dimension for strict separation among
-  qubit-controlled unitaries.
-Not proved in Lean: exact `R_g(C-V)` for general `V` outside the opposite-eigenvalue and
-single-phase families; the Cartan decomposition of arbitrary `U ∈ U(4)` into Pauli-diagonal form.
+  `HarrowNielsen.cGate_twoQubit_robustness_eq` (`HarrowNielsenControlled.lean`), now superseded and
+  completed for **every** qubit-controlled unitary `C-V` in every finite dimension `d = |B| ≥ 1` by
+  `HarrowNielsenControlledExact.lean`:
+  - `HarrowNielsen.cGate_opRob_eq` and `HarrowNielsen.cGate_opGlobalRob_eq_opSepRob`: exact
+    operational robustness `R_g(C-V) = R_s(C-V) = √(1 − (numRangeDistZero V)²)`, where
+    `HarrowNielsen.numRangeDistZero V = inf {‖⟨x|V|x⟩‖ : ‖x‖ = 1} = dist(0, conv(spec V))`.
+  - `HarrowNielsen.cGate_stateRob_eq_opGlobalRob_iff` and `HarrowNielsen.cGate_strict_sep_iff`:
+    complete coordinate-free characterization of equality (`z = tr(V) / |B|`):
+    `R(ρ(C-V)) = R_g(C-V) ↔ star z • V + z • Vᴴ = (2 * ‖z‖²) • 1`.
+  - `HarrowNielsen.cGate_strict_sep_of_odd_card` and `HarrowNielsen.cGate_single_phase_exact_rob`:
+    for every odd `|B|`, every non-scalar, non-traceless `V ∈ U(B)` gives strict separation
+    `R(ρ(C-V)) < R_g(C-V) = R_s(C-V)`; for every single-phase gate `V = diag(λ, 1, …, 1)` (`d ≥ 2`),
+    `R_g(C-V) = R_s(C-V) = ‖1 − λ‖ / 2` exactly.
+- `HarrowNielsen.stateRob_pure_two_branch_general`, `HarrowNielsen.stateRob_choiState_multiCGate`,
+  `HarrowNielsen.multiCGate_opRob_eq`, `HarrowNielsen.multiCGate_strict_sep_of_three_le`,
+  `HarrowNielsen.toffoli_strict_sep`, `HarrowNielsen.ccz_strict_sep`,
+  `HarrowNielsen.multiCNOT_exponential_sep`, and
+  `HarrowNielsen.exists_unitary_stateRob_lt_and_opRob_eq_one`
+  (`HarrowNielsenMultiControlled.lean`): complete solution for arbitrary multi-controlled unitaries
+  `multiCGate a₀ V = (1 − |a₀⟩⟨a₀|) ⊗ I_B + |a₀⟩⟨a₀| ⊗ V` on `ℂ^A ⊗ ℂ^B` (`|A| ≥ 2`):
+  `R(ρ(C_A-V)) = (2 √(|A| − 1) / |A|) √(1 − (‖tr V‖ / |B|)²)` and
+  `R_g(C_A-V) = R_s(C_A-V) = √(1 − (numRangeDistZero V)²)`. For every `|A| ≥ 3` and every
+  non-scalar `V ∈ U(B)` (even qubit target `|B| = 2` and `tr V = 0`), strict separation holds;
+  already on 3 qubits, both Toffoli (`CCX`) and `CCZ` give `R(ρ) = √3 / 2 < 1 = R_g = R_s`; and
+  for `C^k-X` (`k ≥ 2`), `R(ρ(C^k-X)) = 2 √(2^k − 1) / 2^k → 0` exponentially while
+  `R_g = R_s = 1`, proving that the separation ratio `R_g(U) / R(ρ(U))` is unbounded.
+- `HarrowNielsen.weylDiag_robustness_eq`, `HarrowNielsen.quditSwap_robustness_eq`,
+  `HarrowNielsen.quditFracSwap_robustness_eq`,
+  `HarrowNielsen.parallelProd_unitary_schmidt_robustness_eq`, and
+  `HarrowNielsen.twoQubit_parallelProd_robustness_eq` (`HarrowNielsenQuditSwap.lean`): exact
+  robustness `(∑ ‖c_p‖)² − 1` for Weyl–Heisenberg diagonal unitaries in every dimension `d ≥ 1`,
+  exact `R(ρ) = R_g = R_s = d² − 1` for `d`-dimensional `HarrowNielsen.quditSwap`, exact continuous curve
+  `(√(cos² θ + sin² θ / d²) + ((d² − 1) / d) |sin θ|)² − 1` for fractional `SWAP` / exchange
+  `HarrowNielsen.quditFracSwap` (`e^{i θ SWAP_d}`), and unconditional exact multiplicativity
+  `1 + R_s(U₁ ⊗_par U₂) = (1 + R_s(U₁)) (1 + R_s(U₂))` (with `R(ρ) = R_g = R_s`) for parallel
+  products of unitary-Schmidt gates and for **every** pair of arbitrary two-qubit unitaries
+  `U₁, U₂ ∈ U(4)`.
+- `HarrowNielsen.multi_four_phase_polarization`,
+  `HarrowNielsen.unitary_robustness_chain_and_universal_bound`,
+  `HarrowNielsen.opSepRob_blockDiagGate_le`, `HarrowNielsen.blockDiagGate_orth_robustness_eq`,
+  and `HarrowNielsen.opSepRob_diagGate_le` (`HarrowNielsenUniversalBound.lean`): general
+  `4^{|ι|}`-phase polarization identity; unconditional universal feasibility and sharp upper bound
+  `0 ≤ R(ρ(U)) ≤ R_g(U) ≤ R_s(U) ≤ min(|A|², |B|²) − 1` for **every** bipartite unitary
+  `U ∈ U(A × B)` in every finite dimension (attained by `HarrowNielsen.quditSwap`); universal upper bound
+  `R_s(blockDiagGate V) ≤ |A| − 1` for every quantum multiplexor (with exact equality `|A| − 1`
+  when the branches are mutually trace-orthogonal); and universal upper bound
+  `R_s(diagonal φ) ≤ min(|A|, |B|) − 1` for every bipartite diagonal unitary.
+
+Not proved in Lean: whether `R_g(U) < R_s(U)` can ever occur for a general non-controlled
+bipartite unitary `U`, and exact formulas for arbitrary non-unitary channels `E` or generic
+non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`.
