@@ -165,6 +165,7 @@ theorem card_qubit_zero_eq (m : ℕ) : Fintype.card (Qubit m 0) = (2 * m + 1) ^ 
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   ring
 
+open Classical in
 private theorem card_baseVert_le_box {Obs ι : Type} [Fintype Obs] [Fintype ι]
     {P : DistProblem (Det m T) Obs ι} {G : MatchingGraph P Point}
     (hpos : G.pos = detPos)
@@ -186,7 +187,8 @@ private theorem card_baseVert_le_box {Obs ι : Type} [Fintype Obs] [Fintype ι]
       have h3 := d.2.2.isLt
       simp only [detPos]
       omega
-    · exact hbox μ e (by simpa using he) v.val (Sym2.mem_toFinset.mp hve)
+    · exact hbox μ e (by simpa using he) v.val
+        ((@Sym2.mem_toFinset _ (Classical.decEq _) _ _).mp hve)
   let emb : BaseVert G ↪ Fin (T + 2) × Fin (m + 2) × Fin (m + 1) :=
     ⟨fun v => (⟨v.val.1.toNat, by have := (hmem v).1; omega⟩,
       ⟨v.val.2.1.toNat, by have := (hmem v).2.1; omega⟩,
@@ -252,8 +254,14 @@ private theorem hasOp_present_opRep {n : ℕ} {op : TimedOp (Qubit m T)}
       simp only [HasOp, IsMeasured] at hop
       simp only [opRep, Present]; omega
   | cnot c t =>
-    cases c <;> cases t <;> simp only [HasOp, HasCNOT] at hop <;>
-      first | exact hop.elim | (simp only [opRep, Present]; try omega)
+    cases c with
+    | h _ _ | v _ _ => trivial
+    | xa r _ _ =>
+      cases t <;> simp only [HasOp, HasCNOT] at hop
+      · simp only [opRep, Present]; omega
+      · simp only [opRep, Present]; omega
+    | za r _ _ =>
+      cases t <;> exact False.elim hop
 
 private def collapseQubit : Qubit m T → Qubit m 0
   | .h X Y => .h X Y
