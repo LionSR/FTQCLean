@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.TotalGates.Thirds
 import FTQCLean.FT.Readout.EdgeTest
 import FTQCLean.FT.Readout.TotalGates.Weights
 import FTQCLean.FT.Readout.TripartiteLatin.PanelStep
@@ -53,6 +54,18 @@ theorem compact : BatchDesign 1000000000000 1000000 0 7669171 := by
 
 theorem trillion : Direct 1000003000001 1000000000000 3000001 3000010669172 3000001 :=
   .of_latin_batches compact (by decide) (by decide)
+
+/-- Against all register lengths the gaps are at most 1,317 gates in
+premium and 1,316 in total cost. -/
+theorem trillion_intervals :
+    premium 1000000000000 ∈ Set.Icc 7667854 7669171 ∧
+    totalWork 1000000000000 ∈ Set.Icc 3000010667856 3000010669172 := by
+  have hk : 65536 ≤ Nat.sqrt 1000000000000 := by rw [root]; decide
+  have hp := premium_thirds_lower hk
+  have hg := totalWork_thirds hk
+  rw [root, show positionRoot 1000000000000 = 3742 by decide +kernel] at hp hg
+  have := trillion.payload_bound
+  exact ⟨⟨by omega, by omega⟩, by omega, trillion.work_bound.totalWork_le⟩
 
 /-- Only a single unequal panel, with 681 and 687 vertex pairs. -/
 theorem one_panel : BatchDesign 1000000000000 999999 1 7669965 := by

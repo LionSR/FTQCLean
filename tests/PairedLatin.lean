@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.FourthRoot.Thirds
 import FTQCLean.FT.Readout.PairedLatin.Limits
 import FTQCLean.FT.Readout.FourthRoot
 
@@ -53,18 +54,17 @@ theorem trillion : Direct 1000003008988 1000000000000 3008988 3000010701246 2999
     (by decide : 3 * 2946 ≤ 2999989)
   exact (mainBlock.add hr (by decide)).direct (by decide) (by decide) (by decide)
 
-/-- The fourth-root obstruction adds 1,166 gates to the earlier linear lower bound. -/
-theorem trillion_price : 7667743 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7692258 := by
-  have hh := premium_fourth_lower 1000000000000
-  rw [show Nat.sqrt 1000000000000 = 1000000 from Nat.sqrt_eq 1000000,
-    show Nat.sqrt (14 * 1000000 - 1) = 3741 by decide +kernel,
-    ite_eq_right (by decide : ¬(1000000 : ℕ) = 0)] at hh
+/-- The fourth-root obstruction adds 1,277 gates to the earlier linear lower bound. -/
+theorem trillion_price : 7667854 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7692258 := by
+  have hr : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
+  have hh := premium_uniform_lower (k := 1000000000000) (by rw [hr]; decide)
+  rw [hr, show Nat.sqrt (14 * 1000000 - 1) = 3741 by decide +kernel] at hh
   have := trillion.payload_bound
   omega
 
 /-- Even with free sign corrections and unlimited controls. -/
 example {A G T : ℕ} (h : Relaxed 1000003008988 1000000000000 A G T) :
-    3000010676731 ≤ G := by
+    3000010676842 ≤ G := by
   have := h.payload_bound
   have := trillion_price.1
   omega

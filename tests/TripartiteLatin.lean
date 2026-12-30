@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.TotalGates.Thirds
 import FTQCLean.FT.Readout.TotalGates.Savings
 import FTQCLean.FT.Readout.TotalGates.Step
 import FTQCLean.FT.Readout.TotalGates.EdgeTest
@@ -31,7 +32,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.Flexible
 # Readout near and at one trillion logical qubits
 
 An explicit panel with classes of sizes 534, 534 and 357 leaves
-a gap of at most 176 gates to the optimum over all lengths.
+a gap of at most 64 gates in premium and 66 in total work.
 -/
 
 open Symp.Checks.TripartiteLatin StabCode.Work
@@ -47,9 +48,13 @@ example : StabCode.Work 998231115908 998228118565 3 2994695014156 :=
 example : PauliReadout.Direct 998231115908 998228118565 2997343 2994695014156 2997343 :=
   .of_tripartite panel (by decide) (by decide)
 
-example : 7660942 ≤ premium 998228118565 ∧ premium 998228118565 ≤ 7661118 := by
-  have h : 7661118 ≤ premium 998228118565 + 176 := Sharp.gap (v := 89) (by decide)
+example : 7661054 ≤ premium 998228118565 ∧ premium 998228118565 ≤ 7661118 := by
+  have h : 7661118 ≤ premium 998228118565 + 64 := Sharp.premium_gap (v := 89) (by decide)
   exact ⟨by omega, panel.fits.premium_le⟩
+
+example : totalWork 998228118565 ∈ Set.Icc 2994695014090 2994695014156 := by
+  have h : 2994695014156 ≤ totalWork 998228118565 + 66 := Sharp.total_gap (v := 89) (by decide)
+  exact ⟨by omega, panel.work.totalWork_le⟩
 
 open PauliReadout
 
@@ -65,20 +70,21 @@ theorem compact : Design 1000000000000 1000000 7669175 := by
 theorem trillion : Direct 1000003000001 1000000000000 3000001 3000010669176 3000001 :=
   .of_tripartite compact (by decide) (by decide)
 
-theorem trillion_price : 7667743 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7669175 := by
-  have hh := premium_fourth_lower 1000000000000
-  rw [show Nat.sqrt 1000000000000 = 1000000 from Nat.sqrt_eq 1000000,
-    show Nat.sqrt (14 * 1000000 - 1) = 3741 by decide +kernel,
-    ite_eq_right (by decide : ¬(1000000 : ℕ) = 0)] at hh
+private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
+
+theorem trillion_price : 7667854 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7669175 := by
+  have hh := premium_uniform_lower (k := 1000000000000) (by rw [root]; decide)
+  rw [root, show Nat.sqrt (14 * 1000000 - 1) = 3741 by decide +kernel] at hh
   exact ⟨by omega, compact.fits.premium_le⟩
 
-theorem trillion_lower {A G T : ℕ} (h : Relaxed 1000003000001 1000000000000 A G T) :
-    3000010667744 ≤ G := by
-  have := h.payload_bound
-  have := trillion_price.1
+private theorem total_floor : 3000010667856 ≤ totalWork 1000000000000 := by
+  have hh := totalWork_thirds (k := 1000000000000) (by rw [root]; decide)
+  rw [root, show positionRoot 1000000000000 = 3742 by decide +kernel] at hh
   omega
 
-private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
+theorem trillion_lower {n A G T : ℕ} (h : Relaxed n 1000000000000 A G T) :
+    3000010667856 ≤ G :=
+  total_floor.trans h.total_work.totalWork_le
 
 private theorem depth_test :
     3 * 7669175 + 58 < 23 * Nat.sqrt 1000000000000 +
@@ -229,15 +235,9 @@ theorem compact_total_cap (h : Relaxed n 1000000000000 A G T)
   have := priced_cap h hu
   omega
 
-/-- Freeing all the resources still leaves a 1,432-gate interval. -/
-theorem trillion_total : totalWork 1000000000000 ∈ Set.Icc 3000010667744 3000010669176 := by
-  have hh := trillion.work_bound.totalWork_le
-  refine ⟨?_, hh⟩
-  obtain ⟨_, _, _, hd⟩ := totalWork_iff.mp (le_refl (totalWork 1000000000000))
-  have := compact_total_floor hd.relaxed hh
-  have := hd.relaxed.payload_bound
-  have := trillion_price.1
-  omega
+/-- With all resources free this layout leaves a 1,320-gate interval. -/
+theorem trillion_total : totalWork 1000000000000 ∈ Set.Icc 3000010667856 3000010669176 :=
+  ⟨total_floor, trillion.work_bound.totalWork_le⟩
 
 theorem compact_total_exact (r : ResourceCost R w) :
     resourceAtGates 1000000000000 3000010669176 R = w * 3000001 :=
