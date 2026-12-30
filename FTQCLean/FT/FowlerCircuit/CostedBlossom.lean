@@ -266,9 +266,11 @@ private theorem collapseQubit_injOn_present (n : ℕ) :
   intro q₁ hq₁ q₂ hq₂ heq
   cases q₁ <;> cases q₂ <;> simp only [collapseQubit] at heq <;>
     simp only [Set.mem_ofPred_eq, Present] at hq₁ hq₂
-  all_goals
-    cases heq
-    first | rfl | (congr 1; exact Fin.ext (by omega))
+  all_goals cases heq
+  · rfl
+  · rfl
+  · congr 1; exact Fin.ext (by omega)
+  · congr 1; exact Fin.ext (by omega)
 
 private theorem card_circuit_ops_le (b : CheckBasis) (m T : ℕ) (n : ℕ) :
     ((circuit b m T).ops n).card ≤ (2 * m + 1) ^ 2 := by
@@ -383,10 +385,7 @@ theorem card_baseEdge_repeatedGraph_le (b : CheckBasis) (m T : ℕ)
           (by simp [TimedOp.support])
       have hb_eq : s₁.val.2.1 = s₂.val.2.1 := by injection heq_op
       apply Subtype.ext
-      rcases s₁.val with ⟨n₁, b₁, q₁⟩
-      rcases s₂.val with ⟨n₂, b₂, q₂⟩
-      simp only at hstep hb_eq hq
-      subst hstep; subst hb_eq; subst hq; rfl
+      exact Prod.ext hstep (Prod.ext hb_eq hq)
     calc rightActive.card ≤ Fintype.card (Fin (repeatedCircuit b m T).N × Qubit m 0) :=
           Finset.card_le_card_of_injOn (fun s : S => (s.val.1, s.val.2.2))
             (fun _ _ => mem_univ _) hinj
