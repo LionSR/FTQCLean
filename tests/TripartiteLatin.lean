@@ -15,7 +15,7 @@ import FTQCLean.FT.Readout.TripartiteLatin.Certificate
 import FTQCLean.FT.Readout.PeakPrice
 import FTQCLean.Stabilizer.TripartiteLatin.Parity
 import FTQCLean.Stabilizer.TripartiteLatin.Square
-import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
+import FTQCLean.Stabilizer.TripartiteLatin.Flexible
 
 /-!
 # Readout near and at one trillion logical qubits
@@ -43,20 +43,19 @@ example : 7660942 ≤ premium 998228118565 ∧ premium 998228118565 ≤ 7661118 
 
 open PauliReadout
 
-/-- The main panel supplies 667,340 triangles and leaves
-28 edge positions on each side. One rectangle serves these.
-Squares of orders 6 and 4 finish the payload exactly. -/
-theorem compact : Design 1000000000000 1000000 7669199 := by
-  have a := Component.bulk (l := 547) (z := 305) (m := 242) (c := 31) (by decide) rfl
-  have b := Component.one (x := 2) (y := 7) (by decide) (by decide)
-  have c := Component.square (q := 6) (by decide)
-  have d := Component.square (q := 4) (by decide)
+/-- Keep 166,839 groups of four triangles. The two rectangles
+supply the 20 remaining positions on each side. -/
+theorem compact : Design 1000000000000 1000000 7669175 := by
+  have a := Component.flexible (l := 523) (a := 376) (q := 166839) (by decide) (by decide)
+  have b := Component.one (x := 2) (y := 2) (by decide) (by decide)
+  have c := Component.one (x := 2) (y := 3) (by decide) (by decide)
+  have d := Component.square (q := 2) (by decide)
   apply (((a.add b).add c).add d).design <;> decide
 
-theorem trillion : Direct 1000003000001 1000000000000 3000001 3000010669200 3000001 :=
+theorem trillion : Direct 1000003000001 1000000000000 3000001 3000010669176 3000001 :=
   .of_tripartite compact (by decide) (by decide)
 
-theorem trillion_price : 7667743 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7669199 := by
+theorem trillion_price : 7667743 ≤ premium 1000000000000 ∧ premium 1000000000000 ≤ 7669175 := by
   have hh := premium_fourth_lower 1000000000000
   rw [show Nat.sqrt 1000000000000 = 1000000 from Nat.sqrt_eq 1000000,
     show Nat.sqrt (14 * 1000000 - 1) = 3741 by decide +kernel,
@@ -72,7 +71,7 @@ theorem trillion_lower {A G T : ℕ} (h : Relaxed 1000003000001 1000000000000 A 
 private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
 
 private theorem depth_test :
-    3 * 7669199 + 62 < 23 * Nat.sqrt 1000000000000 +
+    3 * 7669175 + 62 < 23 * Nat.sqrt 1000000000000 +
       (peakDemand 1000000000000 1 - 1).sqrt + 1 := by
   rw [show (peakDemand 1000000000000 1 - 1).sqrt = 9899 by decide +kernel, root]
   decide
@@ -91,12 +90,12 @@ theorem priced_cap {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
 /-- The price on the compact length, allowing any width or time. -/
 theorem compact_gate_interval {A T : ℕ} (ha : 3000001 ≤ A) (ht : 3000001 ≤ T) :
     3000010669146 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
-    deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669200 := by
+    deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669176 := by
   obtain ⟨h, hu⟩ := deadlineGates_spec (trillion.mono le_rfl ha le_rfl ht)
   exact ⟨priced_cap h.relaxed (by omega), hu⟩
 
 theorem compact_limits {n A T : ℕ}
-    (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7669199) T) :
+    (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7669175) T) :
     3000001 ≤ T ∧ 3000001 ≤ A ∧ 3000001 ≤ n - 1000000000000 := by
   have hh := h.peak_floor (ρ := 1) (by rw [root]; decide) depth_test
   rw [root] at hh
@@ -104,34 +103,32 @@ theorem compact_limits {n A T : ℕ}
 
 /-- All three minima over arbitrary lengths. -/
 theorem compact_exact :
-    spare 1000000000000 7669199 = 3000001 ∧
-    depthAtPremium 1000000000000 7669199 = 3000001 ∧
-    wiresAtPremium 1000000000000 7669199 = 6000002 := by
+    spare 1000000000000 7669175 = 3000001 ∧
+    depthAtPremium 1000000000000 7669175 = 3000001 ∧
+    wiresAtPremium 1000000000000 7669175 = 6000002 := by
   exact exact_at_price (ρ := 1) trillion (by rw [root]; decide) (by rw [root]) depth_test
 
-example {n A : ℕ} (hn : 1000003002591 ≤ n) (ha : n - 1000000000000 ≤ A) :
+example {n A : ℕ} (hn : 1000003002567 ≤ n) (ha : n - 1000000000000 ≤ A) :
     leastGates n 1000000000000 A = n + 2000000000000 + premium 1000000000000 :=
   leastGates_compressed trillion_price.2
-    ((by decide +kernel : 1000000000000 + allowance 1000000000000 7669199 ≤ 1000003002591).trans hn)
+    ((by decide +kernel : 1000000000000 + allowance 1000000000000 7669175 ≤ 1000003002567).trans hn)
     ha
 
 /-- Keep the earlier deadline while placing twelve batches on
 each axis. The same assignment also works with the earlier length. -/
-theorem same_time : BatchDesign 1000000000000 999988 12 7674651 := by
-  have a := Component.bulk (l := 1798) (z := 93) (m := 1705) (c := 862) (by decide) rfl
-  have b := Component.one (x := 4) (y := 13) (by decide) (by decide)
-  have c := Component.square (q := 18) (by decide)
-  have d := Component.square (q := 5) (by decide)
-  have f := Component.square (q := 2) (by decide)
-  apply ((((a.add b).add c).add d).add (f.add (f.add f))).batches (w := 334528) <;> decide
+theorem same_time : BatchDesign 1000000000000 999988 12 7674557 := by
+  have a := Component.flexible (l := 1612) (a := 1262) (q := 167241) (by decide) (by decide)
+  have b := Component.one (x := 3) (y := 3) (by decide) (by decide)
+  have c := Component.square (q := 2) (by decide)
+  apply ((a.add b).add (c.add c)).batches (w := 334404) <;> decide
 
-example : Direct 1000002999989 1000000000000 2999989 3000010674640 2999989 :=
+example : Direct 1000002999989 1000000000000 2999989 3000010674546 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-example : Direct 1000003008988 1000000000000 3008988 3000010683639 2999989 :=
+example : Direct 1000003008988 1000000000000 3008988 3000010683545 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-/-- The same deadline forces the premium to within 157 gates
+/-- The same deadline forces the premium to within 63 gates
 of the batched example, even with arbitrary length. -/
 theorem same_time_lower {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 2999989) :
@@ -145,9 +142,9 @@ theorem same_time_lower {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
 /-- The same circuit attains all three minimum resources
 at its premium, even when competitors can choose the length. -/
 theorem same_time_exact :
-    spare 1000000000000 7674651 = 2999989 ∧
-    depthAtPremium 1000000000000 7674651 = 2999989 ∧
-    wiresAtPremium 1000000000000 7674651 = 5999978 := by
+    spare 1000000000000 7674557 = 2999989 ∧
+    depthAtPremium 1000000000000 7674557 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674557 = 5999978 := by
   apply exact_at_price (ρ := 13) (s := 2999989)
     (Direct.of_latin_batches same_time (by decide) (by decide))
     (by rw [root]; decide) (by rw [root])
@@ -165,15 +162,26 @@ theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by
 example : Direct 1000002999866 1000000000000 2999866 3000010691665 2999866 :=
   .of_latin_batches faster (by decide) (by decide)
 
-/-- A further four layers still fit at the earlier paired gate allowance. -/
-theorem fastest_example : BatchDesign 1000000000000 999861 139 7692149 := by
-  have a := Component.bulk (l := 5415) (z := 32) (m := 5383) (c := 3740) (by decide) rfl
-  have b := Component.one (x := 12) (y := 19) (by decide) (by decide)
-  have c := Component.square (q := 13) (by decide)
-  have d := Component.square (q := 10) (by decide)
-  apply (((a.add b).add c).add d).batches (w := 336897) <;> decide
+/-- Save 128 layers relative to the paired circuit and
+stay within its premium even at the smaller length. -/
+theorem faster_at_premium : BatchDesign 1000000000000 999860 140 7692173 := by
+  have a := Component.flexible (l := 5801) (a := 3191) (q := 173544) (by decide) (by decide)
+  have b := Component.one (x := 5) (y := 5) (by decide) (by decide)
+  have c := Component.square (q := 2) (by decide)
+  apply ((a.add b).add (c.add c)).batches (w := 337154) <;> decide
 
-example : Direct 1000002999862 1000000000000 2999862 3000010692011 2999862 :=
+example : Direct 1000002999861 1000000000000 2999861 3000010692034 2999861 :=
+  .of_latin_batches faster_at_premium (by decide) (by decide)
+
+/-- Another layer fits within the paired circuit's total gate budget. -/
+theorem fastest_example : BatchDesign 1000000000000 999859 141 7692287 := by
+  have a := Component.flexible (l := 5248) (a := 4157) (q := 173394) (by decide) (by decide)
+  have b := Component.one (x := 2) (y := 5) (by decide) (by decide)
+  have c := Component.square (q := 12) (by decide)
+  have d := Component.square (q := 2) (by decide)
+  apply (((a.add b).add c).add (d.add d)).batches (w := 336785) <;> decide
+
+example : Direct 1000002999860 1000000000000 2999860 3000010692147 2999860 :=
   .of_latin_batches fastest_example (by decide) (by decide)
 
 /-- The first admissible square and the two consecutive payloads

@@ -119,32 +119,33 @@ moment inequality below.
 
 ## Reusing the same checks at one trillion logical qubits
 
-The [tripartite tests](../../tests/TripartiteLatin.lean) give four
+The [tripartite tests](../../tests/TripartiteLatin.lean) give five
 more choices. For each row the spare-site count, control budget and
 layer budget all equal the first number. The premium is the gate
 budget less $n+2k$ at the indicated length.
 
 | Spare sites, controls and layers | Premium | Total gates |
 | ---: | ---: | ---: |
-| 3,000,001 | 7,669,199 | 3,000,010,669,200 |
-| 2,999,989 | 7,674,651 | 3,000,010,674,640 |
+| 3,000,001 | 7,669,175 | 3,000,010,669,176 |
+| 2,999,989 | 7,674,557 | 3,000,010,674,546 |
 | 2,999,866 | 7,691,799 | 3,000,010,691,665 |
-| 2,999,862 | 7,692,149 | 3,000,010,692,011 |
+| 2,999,861 | 7,692,173 | 3,000,010,692,034 |
+| 2,999,860 | 7,692,287 | 3,000,010,692,147 |
 
 At the same deadline as the earlier paired example, the second
-row saves **8,999 spare sites, 8,999 controls and 26,606 gates**.
-At the original physical length the gate saving is 17,607. The
-last row saves another 127 layers while staying below the earlier
-premium.
+row saves **8,999 spare sites, 8,999 controls and 26,700 gates**.
+At the original physical length the gate saving is 17,701. The
+fourth row saves another 128 layers within the earlier premium.
+The last row saves 129 layers within the earlier total gate budget.
 
 The first row places the all-length optimal premium in the interval
-**7,667,743 to 7,669,199**. Fix the first length, or cap any
+**7,667,743 to 7,669,175**. Fix the first length, or cap any
 one of spare sites, controls and layers at 3,000,001. The
 necessary premium rises to 7,669,145. At the first length the
-gate interval is now **3,000,010,669,146 to 3,000,010,669,200**,
-a gap of 54 gates.
+gate interval is now **3,000,010,669,146 to 3,000,010,669,176**,
+a gap of 30 gates.
 
-At a premium of 7,669,199, **the minima are exact**. They are
+At a premium of 7,669,175, **the minima are exact**. They are
 3,000,001 spare sites, 3,000,001 controls, 3,000,001 layers and
 6,000,002 total wires above the payload. Each minimum allows
 the other resources to vary freely. One circuit attains all
@@ -153,7 +154,7 @@ need a premium of at least 7,669,946. At the second row's price,
 the same argument gives exact minima of 2,999,989 for each
 individual resource and 5,999,978 for their combined wire count.
 
-With no deadline, 3,002,591 spare
+With no deadline, 3,002,567 spare
 sites and one control per spare site suffice to reach the exact
 affine price.
 
@@ -511,19 +512,28 @@ most 2,994,695,014,156 gates.
 
 ## Sharing the panel with the remainder
 
-For the first trillion-qubit design use a panel of sizes
-$2l,2l,2a+1$ with $l=547$ and $a=336$. Its first two parts are
-indexed by a bit and a residue modulo $l$. Select $z=305$ pairs
-of vertices from the last part. Each selected pair gets a distinct
-cyclic shift $i\mapsto i+j$ from the first part to the second. Use
-a binary Latin square on the three pairs for each $i$ and $j$.
-This gives $4lz=667{,}340$ triangles on existing symbols.
+Take a panel with parts of sizes $2l,2l,2a+1$. The first two
+are indexed by a bit and a residue modulo $l$. Select
+$z=\min(l,a)$ pairs from the third part. Each selected pair
+gets its own cyclic shift $i\mapsto i+j$. At every position
+$(i,j)$ the three pairs of vertices support four triangles,
+with copy bits $\alpha,\alpha\oplus\beta,\beta$.
 
-The remaining edges still admit balanced lists, each of size
-$2l(l+2a-3z+1)$. One $4\times14$ rectangle adds 28 edges per list.
-Two internal squares of orders 6 and 4 add 54 logical qubits. Counting
-all four panels gives $w=333{,}698$, $b=10^6$, $j=4$ and
-$r=667{,}392$ in the formula above.
+Choose any $q$ positions out of the $lz$ available. Keep
+their $4q$ triangles. At every other position put each edge
+in the list indexed by the copy bit of the missing part.
+For each type of edge both lists meet each endpoint once,
+so this preserves the incidence balance. The six returned
+edges per side increase each list length to
+$2l(l+2a+1)-6q$. The panel still costs $4l+2a+1$.
+
+At one trillion logical qubits take $l=523$, $a=376$ and
+$q=166{,}839$. The two lists now have 333,662 edges each.
+Rectangles of sizes $4\times4$ and $4\times6$ add 20 edges
+per list. A square of order 2 adds four internal triangles.
+The resulting design has $w=333{,}682$, $b=10^6$, $j=4$
+and $r=667{,}360$. The finer choice of $q$ saves 24 gates
+at this length and 94 gates at the 2,999,989-layer deadline.
 
 Two small integer constructions make the design flexible.
 
@@ -651,7 +661,7 @@ most $6m+24\lfloor\sqrt[4]D\rfloor+151$ gates. This applies both
 with unrestricted physical length and at fixed length $n\ge k+s$
 with at least $n-k$ controls and deadline $s$. For the second
 trillion-qubit example $m=11$, so the lower bound of 7,674,494
-puts the explicit premium within 157 gates of the optimum.
+puts the explicit premium within 63 gates of the optimum.
 
 ### Growing savings and fixed savings
 
@@ -740,6 +750,10 @@ in the minimum premium as the deadline decreases.
   [parity](../../FTQCLean/Stabilizer/TripartiteLatin/Parity.lean) and
   [increments](../../FTQCLean/Stabilizer/TripartiteLatin/Increments.lean)
   give `Component.bulk`, `Component.correct` and `Increment.cover`.
+* [Partial shifts](../../FTQCLean/Stabilizer/TripartiteLatin/Partial.lean),
+  [edge exchange](../../FTQCLean/Stabilizer/TripartiteLatin/Exchange.lean)
+  and [flexible panels](../../FTQCLean/Stabilizer/TripartiteLatin/Flexible.lean)
+  give `Layout.exchange` and `Component.flexible`.
 * [Tripartite clock](../../FTQCLean/FT/Readout/TripartiteLatin/Certificate.lean)
   proves `PauliReadout.Paced.of_tripartite` and `Direct.of_tripartite`.
 * [Uniform design](../../FTQCLean/Stabilizer/TripartiteLatin/Uniform.lean),

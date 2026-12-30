@@ -2440,6 +2440,9 @@ import FTQCLean.Stabilizer.TripartiteLatin.Increments
 import FTQCLean.Stabilizer.TripartiteLatin.Shifts
 import FTQCLean.Stabilizer.TripartiteLatin.Residual
 import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
+import FTQCLean.Stabilizer.TripartiteLatin.Partial
+import FTQCLean.Stabilizer.TripartiteLatin.Exchange
+import FTQCLean.Stabilizer.TripartiteLatin.Flexible
 import FTQCLean.Stabilizer.TripartiteLatin.Rounding
 import FTQCLean.Stabilizer.TripartiteLatin.Allocation
 import FTQCLean.Stabilizer.TripartiteLatin.Tariff
