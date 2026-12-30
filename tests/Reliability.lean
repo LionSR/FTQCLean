@@ -38,6 +38,15 @@ example :
         Uᴴ * E * W = (1 : Matrix F2 F2 ℂ) ⊗ₖ B :=
   example841.unitary (by simp [Sites]) (by decide)
 
+/-- Even codes with no stabilizer structure need at least 810 sites
+to reach distance ten with one clean auxiliary qubit. -/
+example {ι G : Type} [Fintype ι] [DecidableEq ι] [Fintype G] [DecidableEq G] [Nonempty G]
+    {W : Matrix (ι → F2) (F2 × G) ℂ} (hd : SubsystemDistance W 10)
+    (hf : 2 ^ Fintype.card ι ≤ 4 * Fintype.card G) : 810 ≤ Fintype.card ι := by
+  apply hd.one_clean_bound (by decide)
+  rw [show Fintype.card F2 = 2 from ZMod.card _]
+  omega
+
 end Subsystem
 
 section UnknownSites
@@ -75,6 +84,47 @@ with no locality assumption on the passive decoder. -/
 example : ∀ᶠ T : ℕ in Filter.atTop, ∀ (ι : Type) [Fintype ι] [DecidableEq ι],
     Passive F2 ι 1 (List.replicate T 1) → (2.99 : ℝ) * minimumWidth T < Fintype.card ι :=
   width_saving (by norm_num)
+
+/-- Four bursts are too few, although the volume bound alone permits
+this duration and the individual Rains bounds permit four equal bursts. -/
+example {ι : Type} [Fintype ι] [DecidableEq ι] (hi : Fintype.card ι = 2097152)
+    {ts : List ℕ} (ht : ts.sum = 1041000)
+    {s : Controls ι ts} {W : Matrix (Harper.Word ι) (F2 × Fin 1) ℂ}
+    (h : DecodesHistories W s) : 4 ≤ s.interventions := by
+  by_contra! hle
+  have he : s.interventions + 1 ≤ 4 := by omega
+  have hh := h.duration Nat.one_pos
+    ((Nat.mul_le_mul_left _ (Nat.pow_le_pow_left he 6)).trans (by rw [hi]))
+  have hl := hh.trans (Nat.mul_le_mul_right _
+    (Nat.pow_le_pow_left (by omega : s.interventions + 2 ≤ 5) 3))
+  rw [hi, ht] at hl
+  exact (by decide : ¬ 2097152 ≤ 5 ^ 3 * (2097152 - 2 * 1041000)) hl
+
+open Reliability.ExactMemory
+
+/-- On five sites one cannot anticipate the second reset by supplying
+its budget in the first round. The two schedules cost the same. -/
+example :
+    Defends F2 1 ([4, 4, 0].map (fresh (tp (Fin 5) 1))) ∧
+    ¬ Defends F2 1 ([5, 3, 0].map (fresh (tp (Fin 5) 1))) := by
+  rw [Five.defends, Five.defends]
+  decide
+
+/-- On 841 sites one clean qubit each time suffices. No other gauge
+qubit ever has to be initialized. -/
+example (k : ℕ) :
+    (∀ n, Defends F2 (Fintype.card (Rest (Sites (Fin 28))))
+      (List.replicate n (fresh (tp (Sites (Fin 28)) 1) k))) ↔ 0 < k :=
+  clean_supply_iff example841 (by simp [Sites]) Nat.one_pos Fintype.card_pos le_rfl
+
+/-- On 512 sites a fresh qubit between bursts of four faults does not
+suffice even for a single logical qubit with pure initial auxiliaries. -/
+example {ι : Type} [Fintype ι] [DecidableEq ι] (hi : Fintype.card ι = 512) :
+    ¬ ∀ n, Defends F2 1 (List.replicate n (fresh (tp ι 4) 1)) := by
+  intro h
+  have hh := repeated_width h (by decide)
+  rw [hi] at hh
+  exact (by decide : ¬ (2 * 4 + 1) * (2 * 4) ^ 2 ≤ 512) hh
 
 end UnknownSites
 
