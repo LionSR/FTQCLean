@@ -169,6 +169,52 @@ model of a split.
   flipped link has a faulty source; failure is witnessed with
   $\mathrm{walkBound}(12d^3,5,d,k\,p^{1/2})$ when $10\sqrt{k\,p^{1/2}}<1$
   (\leanid{SurfaceComputation.IsNoisyGrowthSector.witnessed}); a growth sector is the case $k=1$.
+\item \textbf{Data-error transport and concrete CNOT fault sources for planar code growth}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthTransport.lean}). Symplectic adjointness of
+  \leanid{PlanarGrowth.colCnots} and \leanid{PlanarGrowth.rowCnots}
+  (\leanid{PlanarGrowth.colZ_dotProduct_colX}, \leanid{PlanarGrowth.rowZ_dotProduct_rowX})
+  gives exact syndrome transport of arbitrary pre-growth data errors and fresh-qubit initialization
+  errors across both schedules in both Pauli sectors (\leanid{PlanarGrowth.checkZ_colX_old},
+  \leanid{PlanarGrowth.checkZ_colX_new}, \leanid{PlanarGrowth.checkX_colZ_old_interior},
+  \leanid{PlanarGrowth.checkX_colZ_old_last}, \leanid{PlanarGrowth.checkX_colZ_new},
+  \leanid{PlanarGrowth.checkZ_rowX_old_interior}, \leanid{PlanarGrowth.checkZ_rowX_old_last},
+  \leanid{PlanarGrowth.checkZ_rowX_new}, \leanid{PlanarGrowth.checkX_rowZ_old},
+  \leanid{PlanarGrowth.checkX_rowZ_new}) with exact preservation of logical parities and zero
+  leakage from fresh qubits (\leanid{PlanarGrowth.zBar_dotProduct_colX},
+  \leanid{PlanarGrowth.xBar_dotProduct_colZ}, \leanid{PlanarGrowth.zBar_dotProduct_rowX},
+  \leanid{PlanarGrowth.xBar_dotProduct_rowZ}). Every two-qubit $X$-fault immediately after any
+  CNOT gate of \leanid{PlanarGrowth.colCnots} or \leanid{PlanarGrowth.rowCnots}, propagated
+  through the remaining suffix of the growth schedule, is equivalent modulo a single new boundary
+  $X$-stabilizer to an $X$-error supported in an explicit two-qubit footprint
+  (\leanid{PlanarGrowth.colGatePropX_mod_C_X_supported},
+  \leanid{PlanarGrowth.rowGatePropX_mod_C_X_supported},
+  \leanid{PlanarGrowth.card_colGateXFootprint_le},
+  \leanid{PlanarGrowth.card_rowGateXFootprint_le}), with every qubit covered by at most $3$ gates
+  of \leanid{PlanarGrowth.colCnots} and $2$ of \leanid{PlanarGrowth.rowCnots}
+  (\leanid{PlanarGrowth.card_colGateXFootprint_mem_le},
+  \leanid{PlanarGrowth.card_rowGateXFootprint_mem_le}). Building the physical fault locations
+  directly from the spacetime links and concrete \leanid{PlanarGrowth.ColGate}/\leanid{PlanarGrowth.RowGate}
+  gates derives \leanid{SurfaceComputation.IsNoisyGrowthSector}~$4$ and its witnessed path bound
+  directly from the CNOT schedule (\leanid{PlanarGrowth.card_concreteSrc_le_four},
+  \leanid{PlanarGrowth.card_concreteSrc_mult_le_two},
+  \leanid{PlanarGrowth.isNoisyGrowthSector_of_schedule},
+  \leanid{PlanarGrowth.witnessed_of_schedule}).
+\item \textbf{Physical $\bar X\bar X$ split and its decoded outcome}
+  (\texttt{FTQCLean/FT/Counting/SplitXXDecodedOutcome.lean}). Conjugating the physical
+  $\bar Z\bar Z$ merge-then-split protocol by the code-space involution \leanid{SurfaceDual.dual}
+  yields the physical $\bar X\bar X$ split on two \leanid{surfaceCode} patches with onsite
+  $X$-type Pauli frame \leanid{LatticeSurgery.Seam.SplitXX.frameX} along the two facing rough rows
+  (\leanid{LatticeSurgery.Seam.SplitXX.frameMaskXX_geometry}), exact $\bar X_1\bar X_2$ parity
+  projector branches (\leanid{LatticeSurgery.Seam.SplitXX.protocolBranchXX_eq_smul}) and
+  parity-resolved L\"uders channel (\leanid{LatticeSurgery.Seam.SplitXX.parity_channel_XX}).
+  Correcting with a decoded bridge word $t+\delta$ gives the actual corrected branch followed by
+  the physical $X$-type Pauli $\mathrm{frameX}(\delta)$
+  (\leanid{LatticeSurgery.Seam.SplitXX.decoded_branch},
+  \leanid{LatticeSurgery.Seam.SplitXX.decoded_branch_eq_smul}), whose outgoing $Z$-check signs
+  are $\mathrm{zSign}(\delta)$, nonzero for every $\delta\ne 0$
+  (\leanid{LatticeSurgery.Seam.SplitXX.decoded_Z},
+  \leanid{LatticeSurgery.Seam.SplitXX.exists_zSign_eq_one}), while every old $X$-check stays $+1$
+  (\leanid{LatticeSurgery.Seam.SplitXX.decoded_X}).
 \item \textbf{Standard circuits}
   (\texttt{FTQCLean/FT/Counting/SurgeryFrameStandard.lean}). A circuit given by gadget kinds
   (memory, preparation, readout, CNOT), regions and discrepancy bits only
@@ -220,37 +266,39 @@ A scope restriction, not an error of the source.
   terminal flips (after the split) have no counterpart in the seam readout model.
 \item Growth (local fix, parallel rows): DKLP grow the code by single plaquette and site
   moves; the formalization applies the moves of one column (or row) in two parallel CNOT layers.
-  The Clifford and the resulting code are the same. Scope restriction: the boundary moves only
-  between syndrome rounds. The detector marks of each round are identified with the checks of
-  the code of that round (\texttt{RectSpacetimeCode.lean}), but data errors are not transported
-  across the growth CNOT layers (only the exact span statements of \texttt{PlanarGrowthMoves}),
-  so the decoder of a growth sector is still stated on the time-dependent graph. Faults inside
-  the CNOT layers enter only as a hypothesis: the sources of each link and their bounded degree
-  (\leanid{SurfaceComputation.IsNoisyGrowthSector}) are assumed, not derived from the CNOT
-  schedule.
+  The Clifford and the resulting code are the same. Data-error and initialization-error transport
+  across \leanid{PlanarGrowth.colCnots} and \leanid{PlanarGrowth.rowCnots}, suffix fault
+  propagation modulo new boundary $X$-stabilizers, and the concrete derivation of
+  \leanid{SurfaceComputation.IsNoisyGrowthSector}~$4$ from the CNOT schedule are now proved in
+  \texttt{PlanarGrowthTransport.lean} (\leanid{PlanarGrowth.isNoisyGrowthSector_of_schedule},
+  \leanid{PlanarGrowth.witnessed_of_schedule}). Remaining scope restriction: the boundary moves
+  only between syndrome rounds, and the decoder of a growth sector is still stated on the
+  time-dependent spacetime graph rather than directly on a compiled noisy circuit transcript of
+  the full multi-round growth protocol.
 \item In standard circuits the CNOT kind uses the CNOT injection, whose split bits are still
-  defined (item~3). For the library's physical $\bar Z\bar Z$ split (bridge readout with word $t$
-  and Pauli frame $\mathrm{frame}(t)$) the decoded outcome is derived
-  (\texttt{SplitDecodedOutcome.lean}): correcting with a decoded word $t+\delta$ gives the actual
-  corrected branch followed by the physical Pauli $\mathrm{frame}(\delta)$
-  (\leanid{LatticeSurgery.Seam.Split.decoded_branch}), whose $X$-check signs on the incoming code
-  space are $\mathrm{xSign}(\delta)$, nonzero for $\delta\ne0$
-  (\leanid{LatticeSurgery.Seam.Split.decoded_X},
-  \leanid{LatticeSurgery.Seam.Split.exists_xSign_eq_one}). A split decoding error is therefore a
-  $Z$-type data error with syndrome on the outgoing patches, not a logical Pauli; this identity is
-  not fed into the Pauli-frame class, which still charges a split bit as a logical injection, and
-  no physical $\bar X\bar X$ split was found in the library.
+  defined (item~3). For both the physical $\bar Z\bar Z$ split
+  (\texttt{SplitDecodedOutcome.lean}, \leanid{LatticeSurgery.Seam.Split.decoded_branch},
+  \leanid{LatticeSurgery.Seam.Split.decoded_X},
+  \leanid{LatticeSurgery.Seam.Split.exists_xSign_eq_one}) and the dual physical $\bar X\bar X$
+  split (\texttt{SplitXXDecodedOutcome.lean}, \leanid{LatticeSurgery.Seam.SplitXX.decoded_branch},
+  \leanid{LatticeSurgery.Seam.SplitXX.decoded_Z},
+  \leanid{LatticeSurgery.Seam.SplitXX.exists_zSign_eq_one}), correcting with a decoded bridge
+  word $t+\delta$ yields the ideal corrected branch followed by a physical data error
+  ($Z$-type $\mathrm{frame}(\delta)$ for $\bar Z\bar Z$; $X$-type $\mathrm{frameX}(\delta)$ for
+  $\bar X\bar X$) with nonzero outgoing syndrome for every $\delta\ne 0$, rather than a logical
+  Pauli; these identities are not yet fed into the Pauli-frame class, which still charges a split
+  bit as a logical injection.
 \end{enumerate}
 
 \section{Elimination plan}
 State a seam readout model of a merge followed by its split (the graph is derived:
 \texttt{SeamRectangle.lean}) and identify its minimum-cost decoder with the decoder of
-\leanid{SurfaceComputation.IsSeamPatchMemory}; derive the frame injection of the split bits from a decoded-outcome
-form of the split (done for the physical $\bar Z\bar Z$ split: a wrong bridge word leaves the
-data error $\mathrm{frame}(\delta)$, which belongs to the next memory gadget of the outgoing
-patches, so the class should charge it there rather than as a logical bit); compare the selector \texttt{detector} of the detector model; transport data errors
-across the growth CNOT layers by the symplectic maps \texttt{colX}, \texttt{colZ},
-\texttt{rowX}, \texttt{rowZ}, and derive the fault sources of
-\leanid{SurfaceComputation.IsNoisyGrowthSector} from the CNOT schedule.
+\leanid{SurfaceComputation.IsSeamPatchMemory}; feed the derived decoded-outcome identities of
+both physical splits (\texttt{SplitDecodedOutcome.lean} and \texttt{SplitXXDecodedOutcome.lean})
+into the Pauli-frame class so that a wrong bridge word is charged to the next memory gadget of
+the outgoing patches rather than as a logical injection; compare the selector \texttt{detector}
+of the detector model; and wire the transported single-step syndromes and concrete CNOT fault
+sources of \texttt{PlanarGrowthTransport.lean} into an end-to-end compiled multi-round growth
+circuit transcript.
 
 \end{document}

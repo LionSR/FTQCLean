@@ -5787,6 +5787,7 @@ import FTQCLean.FT.Counting.MergedPatchMemory
 import FTQCLean.FT.Counting.PlanarGrowthFaults
 import FTQCLean.FT.Counting.PlanarGrowthGadget
 import FTQCLean.FT.Counting.PlanarGrowthMoves
+import FTQCLean.FT.Counting.PlanarGrowthTransport
 import FTQCLean.FT.Counting.PlanarSpacetimeCode
 import FTQCLean.FT.Counting.PlanarSpacetimeRecord
 import FTQCLean.FT.Counting.RectSpacetimeCode
@@ -5797,6 +5798,7 @@ import FTQCLean.FT.Counting.SeamSplitGadget
 import FTQCLean.FT.Counting.SmoothSeamGadget
 import FTQCLean.FT.Counting.SpacetimeGaugeModel
 import FTQCLean.FT.Counting.SplitDecodedOutcome
+import FTQCLean.FT.Counting.SplitXXDecodedOutcome
 import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.SurfaceGadgetPaths
 import FTQCLean.FT.Counting.SurgeryCNOTGadget

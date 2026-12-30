@@ -106,6 +106,29 @@ theorem ltz_lemma8_printed_bound_insufficient :
         nA + nB - Xb - Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) :=
   ⟨3, 3, 1, 1, 1, 1, 1, 1, by omega⟩
 
+/-- **Local counterexample to the printed reduced-weight argument of LTZ Lemma 8 (ii) when
+`Δ_A ≠ Δ_B`** (Leverrier–Tillich–Zémor, arXiv:1504.00822, Appendix B, case 4;
+`docs/paper-gaps/ltz15_lemma8_unequal_degrees.tex`).
+
+With `Δ_A = 7`, `Δ_B = 73`, `X = 20`, `Z = 24`, `X̄ = 29`, `Y = 5`, `T = 2`, `Ȳ = 0`, all local
+hypotheses of LTZ Lemma 8 hold (`X + Z + X̄ = Δ_B`, `Y + T + Ȳ = Δ_A`, `3 Z < Δ_B`, `3 T < Δ_A`,
+reducedness `2 (X + Y) ≤ Δ_A + Δ_B`), yet none of the three candidate flips of Appendix B
+simultaneously certifies both (i) syndrome drop `≥ |e₁| / 3` and (ii) worst-case reduced-weight
+non-increase `w_R(e + e₁) ≤ |e|`:
+* flipping `x = x_a ∪ x_b` has worst-case drop `∂ = -15 < (X + Y) / 3` (fails (i));
+* flipping `x̄ = x̄_a ∪ x̄_b` or `x ∪ χ` has both worst-case representative weight changes strictly
+  positive (`X̄ + Ȳ = 29 > 0` and `-(X + Y) + (Z + T) = 1 > 0`, failing (ii)). -/
+theorem ltz_lemma8_unequal_degrees_counterexample :
+    ∃ nA nB X Y Z T Xb Yb : ℤ,
+      0 ≤ X ∧ 0 ≤ Y ∧ 0 ≤ Z ∧ 0 ≤ T ∧ 0 ≤ Xb ∧ 0 ≤ Yb ∧
+      X + Z + Xb = nB ∧ Y + T + Yb = nA ∧
+      3 * Z + 1 ≤ nB ∧ 3 * T + 1 ≤ nA ∧
+      2 * (X + Y) ≤ nA + nB ∧
+      3 * (X * Yb + Xb * Y - X * T - Y * Z) < X + Y ∧
+      0 < Xb + Yb ∧
+      0 < -(X + Y) + (Z + T) :=
+  ⟨7, 73, 20, 5, 24, 2, 29, 0, by omega⟩
+
 /-- **Local correction to LTZ, Lemma 8 (misprint 2, corrected identity)**: the formal equality in
 case 4 of the proof of Lemma 8 of Leverrier–Tillich–Zémor (arXiv:1504.00822) is
 `(1 - z)(1 - t) - t(1 - z) - z(1 - t) = 3(2/3 - z)(2/3 - t) - 1/3`. -/
