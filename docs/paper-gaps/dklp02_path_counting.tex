@@ -236,6 +236,37 @@ integer Perron certificates stored in balanced lookup trees gives:
   $q\le0.010934$ ($+8.3\%$ over $p,q\le0.0101$, closing $64\%$ of the gap to
   $0.0114$).
 \end{itemize}
+
+\section{Forbidden-offset SAW automata: 2D $m=12$ ($p\le0.03523$) and 3D $m=10$ ($p,q\le0.011153$) (2026-12-30)}
+\texttt{FTQCLean/FT/Counting/ToricConnectiveForb.lean} (with kernel-verified
+tables in \texttt{ToricConnectiveForb2DData.lean} and
+\texttt{ToricConnectiveForb3DData.lean}) compresses full-history finite-memory
+automata by $5$--$10\times$ via a generic symmetry-reduced forbidden-offset
+automaton engine (\leanid{ForbSAW.ForbCert},
+\leanid{ForbSAW.ForbCert.run_sound_of_allNoLoop},
+\leanid{ForbSAW.ForbCert.card_acc_le},
+\leanid{ForbSAW.card_simpleCycles_le_of_forbCert}): each state records only
+reachable previously-visited relative offset vectors (with arbitrary sound
+pruning) rather than full step histories. Instantiating with pure kernel
+\texttt{by decide} certificates (zero \texttt{native\_decide}) yields:
+\begin{itemize}
+\item \emph{2D torus ($L\ge3$, memory $m=12$, $1{,}907$ $D_4$-reduced states)}:
+  \leanid{Toric.polygonCountPlane_memory12} proves
+  $\mathrm{PolygonCountPlane}(L, 2.712, 20 L^2)$ unconditionally
+  (\leanid{ForbSAW.checkForbRow2_all}), and
+  \leanid{Toric.prob_minWeight_failure_le_of_memory12} /
+  \leanid{Toric.prob_minCorrection_failure_le_of_memory12} prove the
+  minimum-weight logical-failure bound for every $0<p\le0.03523$ ($+23.2\%$
+  over $p\le0.02859$, closing $76.3\%$ of the gap to $0.0373$).
+\item \emph{3D spacetime lattice ($L\ge3$, memory $m=10$, $3{,}084$ $B_3$-reduced states)}:
+  \leanid{Toric.Spacetime.polygonCount_memory10} proves
+  $\mathrm{PolygonCount}(L, T, 4.761, \tfrac23 T L^2)$ unconditionally
+  (\leanid{ForbSAW.checkForbRow3_all}), and
+  \leanid{Toric.Spacetime.prob_logicalFailure_le_of_memory10} proves the
+  spacetime logical-failure bound for every $0\le p\le0.011153$,
+  $q\le0.011153$ ($+10.4\%$ over $p,q\le0.0101$, closing $81\%$ of the gap to
+  $0.0114$, while keeping the prefactor $\tfrac23 T L^2 < \tfrac65 T L^2$).
+\end{itemize}
 The printed numerical estimates ($\mu_2\le2.638$, $\mu_3\le4.684$) remain
 unproved (and strictly below the true lattice connective constants).
 

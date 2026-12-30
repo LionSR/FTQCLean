@@ -1014,7 +1014,7 @@ private theorem execStep_step2_zpow :
       · simp only [List.map_cons, wordDisp, add3]
         rw [← Equiv.Perm.mul_apply, ← zpow_add, add_comm]
 
-private theorem execStep_step2_loop (pref : List (Fin 4)) (u v : Site L)
+theorem execStep_step2_loop (pref : List (Fin 4)) (u v : Site L)
     (es : List (Sym2 (Site L)))
     (h0 : wordDisp disp2 (pref.map Fin.val) = (0, 0, 0))
     (hex : FourCycleWalk.execStep (step2 (L := L)) u pref = some (v, es)) : v = u := by
@@ -1022,7 +1022,7 @@ private theorem execStep_step2_loop (pref : List (Fin 4)) (u v : Site L)
   rw [h0] at h
   simpa using h
 
-private theorem step2_of_edge' (e : Edge L) (u v : Site L)
+theorem step2_of_edge' (e : Edge L) (u v : Site L)
     (h : LabelledCycles.footprint edgeEnds e = s(u, v)) :
     ∃ d : Fin 4, step2 d u = some v := by
   rcases e with ⟨a, b⟩ | ⟨a, b⟩
@@ -1180,7 +1180,7 @@ private theorem execStep_step3_zpow :
       · rw [ht2, ht1]
         simp only [List.map_cons, wordDisp, add3]; ring
 
-private theorem execStep_step3_loop (pref : List (Fin 6)) (u v : Fin (T + 1) × Site L)
+theorem execStep_step3_loop (pref : List (Fin 6)) (u v : Fin (T + 1) × Site L)
     (es : List (Sym2 (Fin (T + 1) × Site L)))
     (h0 : wordDisp disp3 (pref.map Fin.val) = (0, 0, 0))
     (hex : FourCycleWalk.execStep (step3 (L := L) (T := T)) u pref = some (v, es)) : v = u := by
@@ -1192,7 +1192,7 @@ private theorem execStep_step3_loop (pref : List (Fin 6)) (u v : Fin (T + 1) × 
   · simpa using hx
   · simpa using hy
 
-private theorem step3_of_link' (l : Location L T) (u v : Fin (T + 1) × Site L)
+theorem step3_of_link' (l : Location L T) (u v : Fin (T + 1) × Site L)
     (h : LabelledCycles.footprint linkEnds l = s(u, v)) :
     ∃ d : Fin 6, step3 d u = some v := by
   rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩
@@ -1211,14 +1211,14 @@ private theorem step3_of_link' (l : Location L T) (u v : Fin (T + 1) × Site L)
     · refine ⟨⟨5, by decide⟩, ?_⟩
       dsimp [step3]; simp [Fin.ext_iff]
 
-private def startVerts' (L T : ℕ) : Finset (Fin (T + 1) × Site L) :=
+def startVerts' (L T : ℕ) : Finset (Fin (T + 1) × Site L) :=
   (univ : Finset (Fin T × Site L)).image fun p => (p.1.castSucc, p.2)
 
-private theorem mem_startVerts' (l : Location L T) : (linkEnds l).1 ∈ startVerts' L T := by
+theorem mem_startVerts' (l : Location L T) : (linkEnds l).1 ∈ startVerts' L T := by
   rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ <;>
     exact mem_image.2 ⟨⟨t, _⟩, mem_univ _, rfl⟩
 
-private theorem card_startVerts' : (startVerts' L T).card = T * L ^ 2 := by
+theorem card_startVerts' : (startVerts' L T).card = T * L ^ 2 := by
   rw [startVerts', Finset.card_image_of_injective]
   · simp [Site, sq]
   · intro p₁ p₂ h

@@ -5537,6 +5537,9 @@ import FTQCLean.FT.Counting.ToricConnectiveNumbers
 import FTQCLean.FT.Counting.ToricConnectiveFourCycle
 import FTQCLean.FT.Counting.ToricConnectiveMemoryData
 import FTQCLean.FT.Counting.ToricConnectiveMemory
+import FTQCLean.FT.Counting.ToricConnectiveForb2DData
+import FTQCLean.FT.Counting.ToricConnectiveForb3DData
+import FTQCLean.FT.Counting.ToricConnectiveForb
 import FTQCLean.FT.Counting.ToricHookRegion
 import FTQCLean.FT.Counting.ToricHookTransfer
 import FTQCLean.FT.Counting.ToricLogOddsWindows
