@@ -3755,6 +3755,7 @@ import FTQCLean.FT.Assumptions.BiasedHamiltonian
 import FTQCLean.Quantum.FluxToffoli
 import FTQCLean.FT.Assumptions.BiasedCoherentExRec
 import FTQCLean.FT.Assumptions.MalignantPairsAmplitude
+import FTQCLean.FT.Assumptions.MalignantPairsOverlapping
 import FTQCLean.FT.Assumptions.DiagonalCircuit
 import FTQCLean.FT.BrokenChecks
 import FTQCLean.FT.Assumptions.DiagonalCircuitRounds
@@ -3765,6 +3766,7 @@ import FTQCLean.FT.Tower.CoherentExactCoeff
 import FTQCLean.FT.Sweep.NoisyProcessors
 import FTQCLean.FT.Assumptions.DiagonalCircuitRepeat
 import FTQCLean.FT.Tower.CoherentCliffordExact
+import FTQCLean.FT.Tower.CoherentCSSSemantic
 import FTQCLean.FT.Assumptions.DiagonalCircuitEC
 import FTQCLean.FT.PairPhases
 import FTQCLean.FT.KBodyPhases
@@ -4543,6 +4545,7 @@ import FTQCLean.FT.Generic.Lemma157Run
 import FTQCLean.FT.Generic.Lemma157Segment
 import FTQCLean.FT.Generic.Lemma157Step
 import FTQCLean.FT.Generic.Lemma157BookRate
+import FTQCLean.FT.Generic.Lemma157SharpRate
 import FTQCLean.FT.Generic.Lemma157Threshold
 import FTQCLean.FT.Generic.Lemma157Tower
 import FTQCLean.FT.Generic.KitHamiltonianModel
