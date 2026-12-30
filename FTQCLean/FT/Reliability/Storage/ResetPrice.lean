@@ -51,19 +51,22 @@ theorem intercept_nonneg (hp : 0 < p) (hp' : p < 1) : 0 ≤ intercept p := by
   rw [binEntropy_two_inv] at hh
   simpa only [intercept, sub_nonneg, one_div] using hh
 
+theorem intercept_eq (hp : 0 < p) (hp' : p < 1) :
+    2 * intercept p = log (1 / (4 * p * (1 - p))) := by
+  have h : 0 < 1 - p := sub_pos.mpr hp'
+  simp only [intercept, slope, binEntropy, log_inv]
+  rw [log_div one_ne_zero (by positivity), log_one,
+    log_mul (by positivity) h.ne', log_mul (by norm_num) hp.ne',
+    show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
+  push_cast
+  ring
+
 /-- The gap at one half is at most quadratic as the bias tends to
 one half. -/
 theorem intercept_upper (hp : 0 < p) (hp' : p < 1) :
     2 * intercept p ≤ (1 - 2 * p) ^ 2 / (4 * p * (1 - p)) := by
   have h : 0 < 1 - p := sub_pos.mpr hp'
-  have he : 2 * intercept p = log (1 / (4 * p * (1 - p))) := by
-    simp only [intercept, slope, binEntropy, log_inv]
-    rw [log_div one_ne_zero (by positivity), log_one,
-      log_mul (by positivity) h.ne', log_mul (by norm_num) hp.ne',
-      show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
-    push_cast
-    ring
-  rw [he]
+  rw [intercept_eq hp hp']
   refine (log_le_sub_one_of_pos (by positivity)).trans ?_
   field_simp
   linarith
