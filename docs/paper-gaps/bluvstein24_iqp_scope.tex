@@ -230,8 +230,60 @@ $\theta$ (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparsePhase_le},
 \texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}). For $\theta = 1$ the
 amplitudes are those of the ensemble without additional gates.
 
-Not formalized: the sharp constant of the depth threshold and the general
-statistical-mechanics model of~\cite{H24}.
+\emph{Exact sharp anticoncentration threshold at $\ell_c = n\ln n$}
+(\texttt{FTQCLean/FT/IQPSparseSharpThreshold.lean}).
+The constant gap $[1/2, 30]$ above is now closed to the exact sharp phase
+transition at $\ell_c = n\ln n$, strictly improving both the $30\,n\ln n$
+bound above and the source's $\frac{11}{4}n\log_2 n \approx 3.967\,n\ln n$
+threshold by nearly a factor of $4$:
+\begin{itemize}
+\item \emph{Upper bound above $n\ln n$.} Splitting strings with
+  $\mathrm{pqw}(S) > 0$ by their most frequent non-identity letter into
+  three regimes and bounding the bulk via the bivariate generating function
+  $\sum_S u^{\mathrm{cnt}_c(S)} v^{\mathrm{dev}_c(S)} = (1 + u + 2v)^n$
+  (\leanid{IQP.Sparse.sum_pow_cnt_mul_pow_dev}) yields the explicit
+  non-asymptotic bound (\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le_sharp}):
+  for $0 < \delta < 1/2$, $\alpha = \delta^2/(8\ln(16/\delta^2))$, and
+  $y = e^{-(1-\delta)\ell/(n-1)}$,
+  \[
+    2^n\,\mathbb E\sum_x p(x)^2 \le 3 - 2^{1-n}
+    + 3\bigl((1+y)^n - 1\bigr) + 2^n e^{-\alpha^2\ell} + 3 e^{-\delta^2 n/8}.
+  \]
+  Hence for every $\eta > 0$ and $\ell(n) \ge (1+\eta)n\ln n$,
+  $2^n\,\mathbb E\sum_x p(x)^2 \to 3$ ($\bar\chi \to 2$,
+  \leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparse_le_sharp},
+  \leanid{IQP.Sparse.tendsto_two_pow_mul_avgCollisionSparse_of_gt_one}),
+  strictly subsuming the source's $\frac{11}{4}n\log_2 n$ depth
+  (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparse_le_of_hangleiter_depth}),
+  and transferring uniformly to arbitrary additional diagonal phases
+  (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparsePhase_le_sharp})
+  and degree-$d$ phase polynomials
+  (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparseWith_le_sharp}).
+\item \emph{Matching lower bound below $n\ln n$ and failure at criticality.}
+  Applying Jensen's inequality separately to each of the $3n$ single-defect
+  families (one qubit of letter $c$, remaining $n-1$ qubits in $\{0, a\}$)
+  gives, for every $n \ge 2$ and $\ell \ge 0$,
+  \[
+    2^n\,\mathbb E\sum_x p(x)^2 \ge 3 - \frac{6n^2 + 2}{2^n}
+    + 3n\Bigl(1 - \frac{1}{n}\Bigr)^{\ell}
+  \]
+  (\leanid{IQP.Sparse.sharp_lower_bound_pow},
+  \leanid{IQP.Sparse.sharp_lower_bound_exp}). Consequently,
+  $2^n\,\mathbb E\sum_x p(x)^2 \le 3 + \varepsilon$ forces
+  $\ell \ge (n-1)\ln(3n / (\varepsilon + (6n^2+2)2^{-n}))$
+  (\leanid{IQP.Sparse.sharp_le_depth_of_two_pow_mul_avgCollisionSparse_le});
+  for every $\eta > 0$ and $\ell(n) \le (1-\eta)n\ln n$,
+  $2^n\,\mathbb E\sum_x p(x)^2 \to +\infty$
+  (\leanid{IQP.Sparse.tendsto_two_pow_mul_avgCollisionSparse_atTop_of_lt_one});
+  and even at the critical depth $\ell(n) \le n\ln n$,
+  $2^n\,\mathbb E\sum_x p(x)^2 \ge 5$ ($\bar\chi \ge 4$) eventually
+  (\leanid{IQP.Sparse.eventually_five_le_at_critical_depth}).
+  The complete phase transition is packaged in
+  \leanid{IQP.Sparse.sharp_anticoncentration_phase_transition}.
+\end{itemize}
+
+Not formalized: the general statistical-mechanics model of~\cite{H24} and the
+numerical convergence of the random hypercube ensemble to the uniform ensemble.
 
 \section{Formalized}
 \begin{itemize}
@@ -247,11 +299,14 @@ statistical-mechanics model of~\cite{H24}.
 \item Exact second moments and anticoncentration of the uniform ensembles
   (\leanid{IQP.avgCollisionCubic_eq}, \leanid{IQP.avgProbSq_eq},
   \leanid{IQP.anticoncentration}, \texttt{FTQCLean/FT/IQPCubicCollision.lean}).
-\item The exact second moment of the sparse ensemble, anticoncentration at
-  depth $30\,n\log(12n/\varepsilon)$, necessity of depth of order $n\log n$,
-  exponential divergence and failure of $\Omega(2^n)$ at linear depth, the
-  refutation of the printed rate, and the corollary with additional diagonal
-  gates of arbitrary phases (Section~4; \texttt{FTQCLean/FT/IQPSparseDepth.lean},
+\item The exact second moment of the sparse ensemble, the exact sharp
+  anticoncentration phase transition at $\ell_c = n\ln n$ (subsuming
+  $\frac{11}{4}n\log_2 n$, with matching lower bound, failure at criticality,
+  and uniform transfer to arbitrary diagonal phases), exponential divergence
+  and failure of $\Omega(2^n)$ at linear depth, the refutation of the printed
+  rate, and the corollary with additional diagonal gates of arbitrary phases
+  (Section~4; \texttt{FTQCLean/FT/IQPSparseSharpThreshold.lean},
+  \texttt{FTQCLean/FT/IQPSparseDepth.lean},
   \texttt{FTQCLean/FT/IQPSparseDivergence.lean},
   \texttt{FTQCLean/FT/IQPSparseDegreeD.lean},
   \texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}).

@@ -19,11 +19,13 @@ restriction (\leanid{ExtractionSchedule.XFirst}) has been replaced throughout th
 fault effects, and the full single-shot physical engine (\leanid{SingleShotBlocks.Phys.Spec},
 \leanid{SingleShotCSS.CSSProtocol.PhysData}) by the exact necessary and sufficient even-overlap
 ordering condition \leanid{ExtractionSchedule.EvenOrder} (subsuming $X$-first, $Z$-first, and
-layered non-overlapping generator schedules; \leanid{HGPSSF.exists_evenOrder_hgp_threeD} in
-\texttt{FTQCLean/FT/HGPFastExtraction.lean} now supplies a concrete depth-$(3D+2)$ witness via
-K\"onig bipartite edge colouring, cutting the $6D$ slot depth and multiplicity of
-\leanid{HGPSSF.exists_xfirst_hgp} nearly in half and beating even the $4D+1$ greedy interleaved
-benchmark for $D\ge 2$). The source measures
+layered non-overlapping generator schedules; \texttt{FTQCLean/FT/HGPFastExtraction.lean} now
+supplies both a depth-$(3D+2)$ staggered witness \leanid{HGPSSF.exists_evenOrder_hgp_threeD} and a
+palindromic degree-optimal witness \leanid{HGPSSF.exists_evenOrder_hgp_twoD} of depth
+$2D+(D\bmod 2)+2$—matching the exact degree lower bound
+\leanid{ExtractionSchedule.EvenOrder.row_weight_add_two_le_X} at $2D+2$ for every even $D\ge 2$,
+\leanid{HGPSSF.exists_evenOrder_hgp_twoD_of_even}, and cutting the $6D$ slot depth and
+multiplicity of \leanid{HGPSSF.exists_xfirst_hgp} by nearly $3\times$). The source measures
 each generator with a verified cat state (Shor's method) and mentions the bare-ancilla method as an
 alternative with a smaller threshold; the remaining restriction changes constants (the fault
 spread, the multiplicity of a coordinate, and the absence of the post-selection factor
@@ -185,16 +187,27 @@ spread ($\le\max(2,r)$), and multiplicity ($\le S_0$) bounds for every \leanid{E
 
 What remains for the source's extraction is Shor's verified cat-state ancillas, with the
 post-selection factor $1/(1-pA)$, which the circuit formalism of the development does not model.
-The constant-depth question for bare-ancilla slots on $\mathrm{hgp}(H,H)$ is now resolved in
-\texttt{FTQCLean/FT/HGPFastExtraction.lean}: K\"onig's bipartite edge-colouring theorem gives
-depth-$D$ factor schedules (\leanid{ExtractionSchedule.exists_valid_konig}), yielding a staggered
+The constant-depth question for bare-ancilla slots on $\mathrm{hgp}(H,H)$ is now resolved down to
+the exact degree lower bound in \texttt{FTQCLean/FT/HGPFastExtraction.lean}:
+\leanid{ExtractionSchedule.EvenOrder.row_weight_add_two_le_X} and
+\leanid{ExtractionSchedule.EvenOrder.row_weight_add_two_le_Z} prove that every
+\leanid{EvenOrder} slot has depth at least $\mathrm{rowWeight}+2$; K\"onig's bipartite
+edge-colouring theorem gives depth-$D$ factor schedules
+(\leanid{ExtractionSchedule.exists_valid_konig}), yielding a staggered
 \leanid{ExtractionSchedule.EvenOrder} slot of depth $2D_1+D_2+2$ for arbitrary
-$\mathrm{hgp}(H_1,H_2)$ (\leanid{HGPSSF.exists_evenOrder_hgp_asym}), depth $S_0=3D+2$ for
-$\mathrm{hgp}(H,H)$ (\leanid{HGPSSF.exists_evenOrder_hgp_threeD}, strictly below $6D$ for $D\ge 1$
-and below the $4D+1$ greedy interleaved estimate for $D\ge 2$), a strictly \leanid{XFirst} slot of
-depth $4D+2$ (\leanid{HGPSSF.exists_xfirst_hgp_fourD}), reduced multiplicity $K'=3D+2$ in
-\leanid{PhysEff.exists_hgp_eff_threeD}, and the full constant-overhead physical protocol with
-$S_0=K'=3D+2$ (\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys_threeD}). The physical circuit
+$\mathrm{hgp}(H_1,H_2)$ (\leanid{HGPSSF.exists_evenOrder_hgp_asym}) and $S_0=3D+2$ for
+$\mathrm{hgp}(H,H)$ (\leanid{HGPSSF.exists_evenOrder_hgp_threeD}), a strictly \leanid{XFirst} slot
+of depth $4D+2$ (\leanid{HGPSSF.exists_xfirst_hgp_fourD}), and a \textbf{palindromic} reversal-symmetric
+\leanid{EvenOrder} slot (matching Tremblay--Delfosse--Beverland, arXiv:2109.14609, Theorem~1) of
+depth $D_1+D_2+(D_1\bmod 2)+2$ for arbitrary $\mathrm{hgp}(H_1,H_2)$
+(\leanid{HGPSSF.exists_evenOrder_hgp_palindromic_asym}) and $S_0=2D+(D\bmod 2)+2$ for
+$\mathrm{hgp}(H,H)$ (\leanid{HGPSSF.exists_evenOrder_hgp_twoD}, exact degree-optimal $2D+2$ for
+every even $D\ge 2$ in \leanid{HGPSSF.exists_evenOrder_hgp_twoD_of_even}, strictly below $3D+2$
+for every $D\ge 2$ in \leanid{HGPSSF.twoD_mod_add_two_lt_threeD}), wired end-to-end into reduced
+multiplicity $K'=2D+(D\bmod 2)+2$ in \leanid{PhysEff.exists_hgp_eff_twoD} (alongside
+\leanid{PhysEff.exists_hgp_eff_threeD}) and the full constant-overhead physical protocol with
+$S_0=K'=2D+(D\bmod 2)+2$ (\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys_twoD},
+alongside \leanid{SingleShotCSSFamily.constant_overhead_protocol_phys_threeD}). The physical circuit
 of the whole engine (gate steps, read-out, the staggered slots of all blocks), whose locations
 these effects are for, is assembled from the slot program and realises the engine's records
 (the section on the statement formalized). The scope restriction on the extraction is cited by

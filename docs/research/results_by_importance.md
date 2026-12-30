@@ -2947,6 +2947,35 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `HGPFold.hgpLayer_encoder`, `HGPFold.hgpLayers_encoder` in `FT/HGPFoldLogicalSigns.lean`,
     discharging Section 5 of `docs/paper-gaps/xu24_hgp_clifford_generation.tex`), together with the
     PR #309 / #312 / #313 direct-readout advances (`O(k^{1/32})` unequal-panel gate gaps,
-    reweighting invariance, three fourth-root peaks, and exact limiting savings frequencies/means)).
+    reweighting invariance, three fourth-root peaks, and exact limiting savings frequencies/means);
+    and the Cycle 21 milestones: exact sharp anticoncentration phase transition at `ℓ_c = n ln n`
+    for sparse random IQP circuits (`IQP.Sparse.sharp_anticoncentration_phase_transition`,
+    `two_pow_mul_avgCollisionSparse_le_sharp`, `eventually_two_pow_mul_avgCollisionSparse_le_of_hangleiter_depth`,
+    `eventually_two_pow_mul_avgCollisionSparsePhase_le_sharp`, `sharp_lower_bound_pow`,
+    `eventually_five_le_at_critical_depth` in `FT/IQPSparseSharpThreshold.lean`, beating Hangleiter
+    et al.'s `(11/4) n log₂ n` by nearly `4×` and closing the sharp-constant gap in
+    `docs/paper-gaps/bluvstein24_iqp_scope.tex`), non-CSS logical bases (qubit permutations realizing
+    logical `CZ`) and minimal generating gate sets with sharp optimality lower bounds (`< k` CNOTs /
+    `1` generator) for phantom CSS codes (`CSSCode.IsLogicalBasis.nonCSSEncoder`,
+    `PhantomIn.exists_permQubits_mul_nonCSSEncoder_eq_cz`, `Cube832.exists_qubitPerm_nonCSS_cz`,
+    `phantomIn_of_stronglyConnected`, `phantomIn_iff_cyclePerm_and_cnot`,
+    `Matrix.not_all_transvections_of_card_lt`, `Matrix.not_all_transvections_of_single_gen` in
+    `Codes/PhantomNonCSS.lean`, closing all non-numerical gaps in
+    `docs/paper-gaps/koh26_phantom_codes_scope.tex`), Hilbert-space measurement-based in-block
+    `CNOT` (`1/8` uniform branch probability, CPTP completeness, corner-ancilla pure-`Z`/pure-`X`
+    row/column GPPM geometry) packaged with fold-transversal gadgets into full Hilbert-space
+    Clifford generation for symmetric HGP codes (`HGPFold.hgp_inBlock_mbCNOT_exact`,
+    `hgp_inBlock_mbCNOT_prob`, `hgp_clifford_generators_hilbert` in `FT/HGPInBlockCNOT.lean`),
+    physical mask-code realization of Step 4 of Alg. `alg:HGP_grid_PPMs`, end-to-end 3-block GPPM
+    readout, and Step 4 single-round fault distance `≥ d` (`HGPMask.maskCode`, `maskMap`,
+    `min_minDist_le_distance_maskCode`, `maskStep_realizes_step4`, `gppm_threeBlock_readout`,
+    `le_faultDist_maskStep` in `Codes/HGPMaskCode.lean`, closing the mask-code realization gap in
+    `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`), palindromic degree-optimal `EvenOrder`
+    HGP bare-ancilla extraction slots of depth `2D + (D % 2) + 2` (`2D + 2` exact degree optimum
+    for even `D ≥ 2`, matching Tremblay–Delfosse–Beverland Thm. 1) wired into the full
+    constant-overhead physical protocol (`ExtractionSchedule.EvenOrder.row_weight_add_two_le_X`,
+    `HGPSSF.exists_evenOrder_hgp_twoD`, `exists_evenOrder_hgp_twoD_of_even`,
+    `PhysEff.exists_hgp_eff_twoD`, `SingleShotCSSFamily.constant_overhead_protocol_phys_twoD` in
+    `FT/HGPFastExtraction.lean`), together with PR #315's whole-unit direct-readout ceiling law).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).

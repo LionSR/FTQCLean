@@ -51,10 +51,12 @@ earlier $[[8,3,2]]$ statement \leanid{Cube832.exists_qubitPerm_mul_encoder} is
 recovered as a corollary (\leanid{Cube832.exists_qubitPerm_mul_encoder'}).
 Module: \texttt{FTQCLean/Codes/PhantomHilbert.lean}.
 
-The definition \leanid{CSSCode.IsPhantom} uses CSS logical bases only, as the
+The definition \leanid{CSSCode.IsPhantom} uses CSS logical bases, as the
 source does in its appendix; Remark
-\texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis} (non-CSS bases)
-is not formalized.
+\texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis} (non-CSS
+logical bases yielding logical $\mathrm{CZ}$ gates from qubit permutations)
+and the minimal generating gate-set remark are now formalized in
+\texttt{FTQCLean/Codes/PhantomNonCSS.lean} (Section~8).
 
 \section{Local fix: sector nondegeneracy in the Hamming bound}
 The proof of Theorem \texttt{thm:phantom\_css\_hamming\_bound} packs the
@@ -358,13 +360,50 @@ that code.
   which is $2$ for $D\ge3$ and $1$ for $D = 2$
   (\leanid{CSSCode.distance_puncturedHypercubeCode_succ}). Module:
   \texttt{FTQCLean/Codes/PhantomPuncturedDistance.lean}.
+\item Non-CSS logical bases (Remark
+  \texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis}) and minimal
+  generating gate sets with sharp optimality bounds in
+  \texttt{FTQCLean/Codes/PhantomNonCSS.lean}:
+  \begin{itemize}
+  \item Conjugating the $b$-th logical qubit of a CSS logical basis by a
+    logical Hadamard produces a non-CSS encoder
+    \leanid{CSSCode.IsLogicalBasis.nonCSSEncoder} whose columns lie in the
+    code space (\leanid{CSSCode.IsLogicalBasis.nonCSSEncoder_col_mem_codeSpace})
+    and are orthonormal up to the same constant
+    (\leanid{CSSCode.IsLogicalBasis.conjTranspose_encoder_mul_encoder},
+    \leanid{CSSCode.IsLogicalBasis.star_nonCSSEncoder_col_dotProduct_eq_zero}).
+    In this non-CSS logical basis, the same physical qubit permutation that
+    implements logical $\mathrm{CNOT}_{ab}$ in the CSS basis implements
+    logical $\mathrm{CZ}_{ab}$ on the code space
+    (\leanid{CSSCode.IsLogicalBasis.permQubits_mul_nonCSSEncoder_eq_cz},
+    \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_permQubits_mul_nonCSSEncoder_eq_cz}),
+    instantiated for every hypercube code $\mathrm{QRM}(0, D-2, D)$
+    (\leanid{CSSCode.hypercube_exists_permQubits_nonCSS_cz}) and $[[8,3,2]]$
+    (\leanid{Cube832.exists_qubitPerm_nonCSS_cz}), with the symplectic witness
+    \leanid{CSSCode.czMatrix_not_blockDiag} and
+    \leanid{CSSCode.symplectic_conj_cnot_eq_cz}.
+  \item Minimal generating gate sets for $\mathrm{GL}(k, \mathbb F_2)$ via
+    $(T_{ab} T_{bc})^2 = T_{ac}$ (\leanid{Matrix.transvection_mul_transvection_sq})
+    and permutation conjugation (\leanid{Matrix.permMatrix_conj_transvection}):
+    phantomness is certified by any strongly connected digraph of logical
+    $\mathrm{CNOT}$s
+    (\leanid{CSSCode.IsLogicalBasis.phantomIn_of_stronglyConnected}), by a
+    $k$-cycle of $k$ directed $\mathrm{CNOT}$s
+    (\leanid{CSSCode.IsLogicalBasis.phantomIn_of_cycle}), by a $2(k-1)$-gate
+    bidirectional star (\leanid{CSSCode.IsLogicalBasis.phantomIn_of_star}),
+    and by the exact $2$-generator characterization: cyclic shift plus
+    $\mathrm{CNOT}_{0\to 1}$
+    (\leanid{CSSCode.IsLogicalBasis.phantomIn_iff_cyclePerm_and_cnot}).
+    Sharp optimality lower bounds prove that for $k \ge 2$, strictly fewer
+    than $k$ directed $\mathrm{CNOT}$s never generate $\mathrm{GL}(k, \mathbb F_2)$
+    (\leanid{Matrix.not_all_transvections_of_card_lt}) and no single matrix
+    generator ever suffices (\leanid{Matrix.not_all_transvections_of_single_gen}).
+  \end{itemize}
 \end{itemize}
 
 \section{Not formalized}
 \begin{itemize}
-\item Non-CSS logical bases (Remark
-  \texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis}), the minimal
-  gate set remark, and the enumeration and SAT results (numerical).
+\item The numerical code enumeration and SAT search results.
 \end{itemize}
 
 \begin{thebibliography}{1}

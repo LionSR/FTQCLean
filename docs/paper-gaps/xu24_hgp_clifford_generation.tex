@@ -50,12 +50,14 @@ $\lvert i\rangle$ preparation from \cite[Secs.~\texttt{sec:transversal\_H},
 
 The corrected statement is: \emph{on a symmetric HGP code ($H_1 = H_2$) the
 gadgets of Table~\texttt{tab:HGP\_gadgets}, excluding translations, generate the
-logical Clifford group}. Section~6 formalizes it in the logical binary
-symplectic model, with the in-block logical CNOTs as primitives. The
-fold-transversal gadgets themselves are formalized at the binary level
-(Section~4) and with full signs—both on the stabilizer group and on the
-canonical logical Pauli group, together with the physical Hilbert-space encoder
-intertwining $UE = EV$—in Section~5.
+logical Clifford group}. Section~6 formalizes both the logical binary
+symplectic generation and the full Hilbert-space measurement-based in-block
+$\mathrm{CNOT}$ realization of \cite[Fig.~\texttt{fig:Clifford\_circuits}(c)]{X24}
+using row/column pure-$Z$/pure-$X$ GPPMs and a corner ancilla on $B = 2$ blocks
+of any full-row-rank symmetric HGP code. The fold-transversal gadgets themselves
+are formalized at the binary level (Section~4) and with full signs—both on the
+stabilizer group and on the canonical logical Pauli group, together with the
+physical Hilbert-space encoder intertwining $UE = EV$—in Section~5.
 
 \section{What is formalized}
 Module \texttt{FTQCLean/Stabilizer/HGPCliffordGeneration.lean} works with the
@@ -175,8 +177,9 @@ Pauli corrections:
   \leanid{HGPFold.mapAut_hgpLayers}, \leanid{HGPFold.hgpLayer_encoder},
   \leanid{HGPFold.hgpLayers_encoder}.
 \end{itemize}
-The remaining scope restrictions of this note are those of Sections~6 and~7
-(in-block CNOT GPPM realization and circuit cost model).
+The remaining scope restrictions of this note are those of Section~7
+(circuit cost model) and the alternative transversal-H / $\lvert i\rangle$
+routes noted in Section~6.
 
 \section{Generation in the logical binary symplectic model}
 Module \texttt{FTQCLean/Stabilizer/HGPFoldGeneration.lean} proves, for logical
@@ -195,12 +198,53 @@ is the phase gate $S_b$; CNOT conjugations move it to any qubit; conjugation
 by H-SWAP gives upper-triangular transvections $U_q$, and $H_q=U_qS_qU_q$;
 then the generation of $\mathrm{Sp}(2k,\mathbb F_2)$ by $H$, $S$ and CNOT.
 
-\textbf{Scope restriction (logical model, in-block CNOTs as primitives).} The
-in-block logical CNOTs are primitives. The source realizes them by the
-measurement-based CNOT of \cite[Fig.~\texttt{fig:Clifford\_circuits}(c)]{X24}
-with GPPMs and teleportation through ancilla blocks; this realization is not
-formalized. Neither are the source's routes through transversal Hadamards
-with swaps and $\lvert i\rangle$ preparation.
+\textbf{Hilbert-space measurement-based in-block $\mathrm{CNOT}$ realization
+(resolved).} Module \texttt{FTQCLean/FT/HGPInBlockCNOT.lean} discharges the
+earlier in-block $\mathrm{CNOT}$ primitive restriction by formalizing
+\cite[Fig.~\texttt{fig:Clifford\_circuits}(c)]{X24} directly on the physical
+Hilbert space:
+\begin{itemize}
+\item For any stabilizer code on $\kappa$ logical qubits with a signed logical
+  Pauli embedding and orthonormal code-space encoder $E$, the three-measurement
+  protocol $\Pi_{Z_{\mathrm{anc}}}^{m_3} \Pi_{X_{\mathrm{anc}} X_t}^{m_2}
+  \Pi_{Z_c Z_{\mathrm{anc}}}^{m_1}$ with conditional Pauli feedback
+  $X_t^{m_1} Z_c^{m_2} Z_c^{m_3}$ (\leanid{HGPFold.mbCNOTLogOp},
+  \leanid{HGPFold.mbCNOTPhysOp}) satisfies
+  $M_{\mathrm{phys}}(m_1, m_2, m_3)\,E = E\,M_{\mathrm{log}}(m_1, m_2, m_3)$
+  (\leanid{HGPFold.mbCNOTPhysOp_mul_encoderMatrix}), acts as exact
+  $\tfrac{1}{2\sqrt{2}}\,\mathrm{CNOT}_{c\to t}$ on every logical state
+  paired with an ancilla in $\lvert +\rangle_L$
+  (\leanid{HGPFold.mbCNOTPhysOp_exact_on_plus}) or $\lvert 0\rangle_L$
+  followed by $H_{\mathrm{anc}}$ (\leanid{HGPFold.mbCNOTPhysOp_exact_from_zero}),
+  occurs with exact uniform branch probability $1/8$ for all eight outcomes
+  (\leanid{HGPFold.mbCNOTPhysOp_prob_eq_one_eighth}), forms a complete CPTP
+  family $\sum_{m_1,m_2,m_3} M^\dagger M = 1$
+  (\leanid{HGPFold.sum_conjTranspose_mbCNOTPhysOp_mul_self}), and preserves the
+  code space (\leanid{HGPFold.mbCNOTPhysOp_mulVec_mem_codeSpace}).
+\item Instantiated on $B = 2$ blocks of any full-row-rank symmetric HGP code
+  $\mathrm{HGP}(H, H)$ using the corner ancilla
+  \leanid{HGPFold.hgpCornerAnc} $= (1, (q_1.1, q_2.2))$ on block~$1$, the
+  three measurements are pure-$Z$ row/column and pure-$X$ row/column GPPMs
+  (\leanid{HGPFold.hgp_inBlock_zz_pureZ},
+  \leanid{HGPFold.hgp_inBlock_xx_pureX},
+  \leanid{HGPFold.hgp_inBlock_zAnc_pureZ}), giving exact logical
+  $\mathrm{CNOT}_{q_1\to q_2}$ on block~$0$ with branch probability $1/8$
+  (\leanid{HGPFold.hgp_inBlock_mbCNOT_exact},
+  \leanid{HGPFold.hgp_inBlock_mbCNOT_prob}).
+\item \leanid{HGPFold.hgp_clifford_generators_hilbert} packages the
+  symplectic generation theorem (\leanid{HGPFold.closure_gadgetSet}), the
+  fold-transversal H-SWAP / CZ-S / transversal-CNOT Hilbert-space unitaries
+  (\leanid{HGPFold.hgpLayer_encoder}), and the measurement-based in-block
+  $\mathrm{CNOT}$ (\leanid{HGPFold.hgp_inBlock_mbCNOT_exact}) into one unified
+  Hilbert-space Clifford-generation statement for every full-row-rank
+  symmetric HGP code.
+\end{itemize}
+What remains unformalized in Section~6 are the source's alternative routes
+through transversal Hadamards with swaps and $\lvert i\rangle$ preparation,
+and the physical realization of the individual GPPM projectors as
+homomorphic-measurement Kraus channels (their stabilizer-class and
+mask-code realizations are proved in \texttt{Codes/HGPMaskCode.lean} and
+\texttt{Stabilizer/HGPGridPPMReadout.lean}).
 
 \section{The depth count}
 The second claim, $O(k^{3/4})$ logical cycles for a layer of $\Theta(k)$

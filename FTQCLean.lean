@@ -1295,6 +1295,7 @@ import FTQCLean.FT.IQPSparseDegreeD
 import FTQCLean.FT.IQPSparseDepth
 import FTQCLean.FT.IQPSparseDiagonalPhase
 import FTQCLean.FT.IQPSparseDivergence
+import FTQCLean.FT.IQPSparseSharpThreshold
 import FTQCLean.FT.IQPXEB
 import FTQCLean.FT.LatticeSurgeryAncillaMerge
 import FTQCLean.FT.LatticeSurgeryMergeIsometry
@@ -4131,6 +4132,7 @@ import FTQCLean.Codes.PhantomInterblockHilbert
 import FTQCLean.Codes.PhantomInterblockMulti
 import FTQCLean.Codes.PhantomInterblockPerm
 import FTQCLean.Codes.PhantomMatrixSum
+import FTQCLean.Codes.PhantomNonCSS
 import FTQCLean.Codes.PhantomPuncturedDistance
 import FTQCLean.Codes.PhantomPuncturedHypercube
 import FTQCLean.Codes.PhantomQRM
@@ -5677,6 +5679,7 @@ import FTQCLean.Codes.Families.Gottesman
 import FTQCLean.Codes.GroupAlgebraNorm
 import FTQCLean.Codes.HGPGridPPMFaultDistance
 import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
+import FTQCLean.Codes.HGPMaskCode
 import FTQCLean.Codes.HomomorphicMeasurementFaultDistance
 import FTQCLean.Codes.Quantum.AlternatingBoundary
 import FTQCLean.Codes.Quantum.CSSExamples
@@ -5902,6 +5905,7 @@ import FTQCLean.FT.Gadget.VerifiedPrep
 import FTQCLean.FT.HGPFastExtraction
 import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPFoldLogicalSigns
+import FTQCLean.FT.HGPInBlockCNOT
 import FTQCLean.FT.HGPSingleShotAdaptiveCard
 import FTQCLean.FT.HGPSingleShotAdaptiveCompile
 import FTQCLean.FT.HGPSingleShotAdaptivePair

@@ -147,11 +147,71 @@ product over the grid
 (\leanid{HorizontalHyperedges.ppmMap_mulVec_gridAncillaZ},
 \leanid{HorizontalHyperedges.canonicalX_dotProduct_gridZ}).
 
-Scope restriction (mask-code realization): step 4 is modelled as the direct
-measurement of the listed logical $X$ classes of the ancilla. Their
-realization with the mask code and vertical homomorphic gadgets, its fault
-tolerance and the outcome bookkeeping are not formalized; the row
-hyperedges are assumed pairwise disjoint, as in the source.
+\textbf{Physical mask-code realization of Step 4 (resolved at the level of
+classes and single-round fault distance).} Module
+\texttt{FTQCLean/Codes/HGPMaskCode.lean} replaces the abstract direct logical
+measurement of Step~4 with the physical mask code
+$Q_M = \mathrm{hgp}(A', B_M)$ where $B_M = \begin{pmatrix} B \\ H_{\mathrm{mask}}
+\end{pmatrix}$ (\leanid{HGPMask.maskCheck}, \leanid{HGPMask.maskCode})
+augments $B$ by one parity check $\sum_{b\in F_s} e_b$ per row hyperedge
+$F_s\subseteq I_B$:
+\begin{itemize}
+\item \emph{Classical and quantum mask-code parameters.} Expurgation preserves
+  distance (\leanid{HGPMask.minDist_le_minDist_maskCheck}); for nonempty
+  pairwise disjoint $F_s\subseteq I_B$, $\ker B_M^T$ introduces no new
+  dependencies (\leanid{HGPMask.ker_maskCheck_transpose},
+  \leanid{HGPMask.minDist_transpose_le_maskCheck},
+  \leanid{HGPMask.finrank_ofCheck_maskCheck_transpose_eq}); deleting one
+  chosen root $\mathrm{root}_F(s)\in F_s$ per row hyperedge from $I_B$ gives
+  an exact information set \leanid{HGPMask.maskInfoSet} of $\ker B_M$
+  (\leanid{HGPMask.isInfoSet_maskCheck},
+  \leanid{HGPMask.finrank_ofCheck_maskCheck_add}) whose canonical basis
+  vectors are precisely $b^B_b + b^B_{\mathrm{root}_F(s)}$ for
+  $b\in F_s\setminus\{\mathrm{root}_F(s)\}$ and $b^B_b$ for
+  $b\notin\bigcup_s F_s$ (\leanid{HGPMask.infoVec_maskCheck_of_mem},
+  \leanid{HGPMask.infoVec_maskCheck_of_notMem}). Consequently $Q_M$ has
+  logical count $k(Q_M) + |\tau||\sigma| = |\tau||I_B|$ when $\ker B^T = 0$
+  (\leanid{HGPMask.numLogical_maskCode}) and preserves the full
+  Tillich--Z\'emor distance lower bound of the data code
+  (\leanid{HGPMask.min_minDist_le_distance_maskCode}).
+\item \emph{Vertical homomorphic CNOT and physical Step 4 / 3-block GPPM
+  protocol.} The vertical homomorphic CNOT
+  \leanid{HGPMask.maskMap} from $Q_M$ to $Q_A = \mathrm{hgp}(A', B)$
+  preserves the joint stabilizer (\leanid{HGPMask.mapAut_homCNOT_maskMap}),
+  carries every mask $X$-logical onto the exact \leanid{HorizontalHyperedges.IsMaskX}
+  generators of $Q_A$ (\leanid{HGPMask.maskMap_transpose_mulVec_maskLogicalX_of_mem},
+  \leanid{HGPMask.maskMap_transpose_mulVec_maskLogicalX_of_notMem}), maps
+  every grid ancilla operator $\sum_{b\in F_s}\bar Z'_{t,b}$ into a
+  $Z$-stabilizer of $Q_M$
+  (\leanid{HGPMask.maskMap_mulVec_gridAncillaZ_mem_C_Z}) so that the
+  back-copied $Z$ cancels identically on $Q_M$ prepared in $\lvert\bar+\rangle$,
+  and does not increase Hamming weight in either direction
+  (\leanid{HGPMask.hammingNorm_maskMap_mulVec_le},
+  \leanid{HGPMask.hammingNorm_maskMap_transpose_mulVec_le}).
+  Through dual transversal $X$-readout
+  (\leanid{StabCode.mem_foldl_measureHat_sourceX},
+  \leanid{StabCode.mem_foldl_measureHat_sourceX_targetZ_cancel}),
+  \leanid{HGPMask.maskStep_realizes_step4} realizes Step~4 physically on
+  $Q_M\oplus Q_A$, and \leanid{HGPMask.gppm_threeBlock_readout} (with
+  \leanid{HGPMask.mapAut_homCNOT_step4}, \leanid{HGPMask.mapAut_homCNOT_step5})
+  composes physical Steps~4 and~5 end-to-end on $(Q_D\oplus Q_M)\oplus Q_A$
+  to read out every grid product $\prod_{(a,b)\in E_t\times F_s}\bar Z_{a,b}$
+  jointly with no abstract logical-measurement primitives.
+\item \emph{Single-round fault distance of Step 4.} In the fault model of
+  \cite[Prop.~\emph{fd}]{S26} (with $X$/$Z$ roles exchanged for $X$-readout),
+  \leanid{HGPMask.zFaultDist_maskStep_eq_min},
+  \leanid{HGPMask.le_zFaultDist_maskStep},
+  \leanid{HGPMask.le_xFaultDist_maskStep}, and
+  \leanid{HGPMask.le_faultDist_maskStep} prove that reading out any mask
+  $X$-logical has combined fault distance at least
+  $\min(d(\ker A), d(\ker B), d(\ker A^T), d(\ker B^T))$, which is
+  $d = \min(d_A, d_B)$ for full-rank $A, B$.
+\end{itemize}
+Remaining scope restrictions: the readout is modelled at the level of
+stabilizer classes (outcomes and Pauli frames are not tracked), the row
+hyperedges are pairwise disjoint as in the source, and the fault distance is
+the single-round model of Prop.~\emph{fd} for one read-out logical (multi-round
+ancilla preparation is not modelled).
 
 \section{Homomorphic measurement: the bound $d_Z\le d$}
 In the proof of Prop.~\emph{fd} of \cite{S26}, the bound $d_Z\le d$ is
@@ -361,9 +421,10 @@ syndrome-and-data error clusters. Only the adversarial multi-round model
 above is formalized; confinement alone does not make one adversarial round
 contract unless the confinement constant exceeds one, which is why the
 source uses the stochastic argument.
-\item The mask-code realization of step 4 of the GPPM algorithm, and the
-fault distance of the PPM gadgets over the $d$ rounds of ancilla
-preparation.
+\item The fault distance of the PPM gadgets over the $d$ rounds of ancilla
+preparation and outcome/Pauli-frame bookkeeping (the physical mask-code
+realization of step~4 and its single-round fault distance $\ge d$ are now
+formalized in \texttt{FTQCLean/Codes/HGPMaskCode.lean}).
 \item The stochastic threshold of the small-set-flip decoder under
 syndrome noise for local stochastic noise \cite{FGL18}.
 \end{itemize}
@@ -377,8 +438,8 @@ X_C$ in its stabilizer group, its logical count and its dressed distance.
 The completeness of the ancilla logical basis of \cite[\S III]{X24} is
 proved (\leanid{HorizontalHyperedges.isInfoSet_rootSet},
 \leanid{HorizontalHyperedges.card_ancillaLogical_eq_numLogical}). The
-remaining scope restrictions are removed by formalizing the mask code with
-its vertical gadgets, the outcome bookkeeping of the transversal readout,
+remaining scope restrictions are removed by formalizing the outcome
+bookkeeping of the transversal readout, multi-round ancilla preparation,
 and a stochastic noise model for the repeated rounds.
 
 \begin{thebibliography}{5}
