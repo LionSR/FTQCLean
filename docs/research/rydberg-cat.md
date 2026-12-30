@@ -50,6 +50,25 @@ banks in one round, with no intermediate measurement or rejection.
   uses a single final measurement of each data bit and classical processing.
   It bounds logical Z readout error jointly with an entangled reference.
 
+## Reading the fault-tolerance claim
+
+For comparison, let $W$ bound the row weights and let $d$ be the
+distance of the input CSS code. The first three rows below concern
+the same seven-comparison circuit. The fourth gives a sufficient
+physical condition for applying the third.
+
+| Question | What is certified | What the statement assumes |
+| --- | --- | --- |
+| Can we prepare every width? | [Seven permutations](../../FTQCLean/Classical/LDPC/PermutationExpansion.lean) suffice at every width. At least $7/8$ of ordered seven-tuples work. | The existence proof gives no efficient deterministic finder. |
+| Which fault sets are correctable? | [Fewer than $d/2$ charges](../../FTQCLean/Machine/Transport/CatReadout.lean) suffice, including correlated damage inside each charge. | A minimum-cost explanation of the complete record and an ideal terminal syndrome for quantum recovery. |
+| What survives coherent interference? | [The trace error](#a-sharper-estimate-for-the-same-circuit) is at most $3(\exp(Mu z^d)-1)$ for $M$ spacetime nodes. | The per-tag bound on the integrated perturbations, a sector degree bound and $k=8W$ locations per node. |
+| When can growing travel times fit that budget? | [Smooth collective fields](#coherent-fields-with-a-finite-spatial-scale) can be separated from the residuals with a signed row of atoms. | A bound on the spatial derivatives of the integrated field and on the remaining noncollective errors along the path. |
+
+For a classical logical Z result the
+[destructive variant](#destructive-logical-z-measurement) needs only
+the X-sector distance and replaces the terminal syndrome by individual
+data measurements. It does not deliver an encoded output state.
+
 ## Construction and cost
 
 Let $W>0$ cover every row weight. At each check use $W$ Bell pairs.
@@ -877,6 +896,50 @@ a fault. Matched scalar rotations are the special case in which
 the angle on $a$ is minus the signed sum of the partner angles.
 Only the residual angle on the primary has to be charged.
 `Stencil.evolution` proves this identity on the entire Hilbert space.
+
+### What a damaged partner can leave behind
+
+The fixed assignment above protects every later use of a paid
+partner with the same charge. To understand when that requirement
+can be relaxed, resolve the partner register in computational words.
+This is an identity inside the amplitude calculation. It neither
+measures the register nor discards interference.
+
+Suppose primary $i$ controls the partners $(m,e(i))$, with intended
+bits $w_m$ and actual input word $x$. Set $z(b)=(-1)^b$. For one
+balanced flight with angles $t$, the additional primary rotation is
+
+$
+ \theta_i = \sum_m t_{m,e(i)}
+       \left[z(x_{m,e(i)})-z(w_m)\right].
+$
+
+Indeed, after fanout the secondary spin is the product of its
+incoming spin and the primary spin. Subtracting the designated
+response leaves the displayed coefficient of that primary spin.
+[Stack.split_signal and Stack.shifts](../../FTQCLean/Machine/Transport/RailStack.lean)
+prove the operator identity including the complex scalar from the
+parked atoms. No bound on any angle is needed. If the active bits
+are correct off $S$, then $\theta$ vanishes off $S$, even if every
+parked bit is wrong.
+
+[Shield.Shifts](../../FTQCLean/Machine/Transport/RailDrift.lean)
+carries this identity through a protected CZ visit or detector trip.
+A Z rotation commutes back past CZs and past Hadamards on other
+wires. [Compiler.drift](../../FTQCLean/Machine/Transport/RailCompiler.lean)
+extends this statement to any list of compiled layers whose primary
+operations commute with rotations on $S$. It represents the resulting
+operation by the ideal circuit with a rotation on $S$ at the input
+and an overall scalar.
+[Reuse.transfer](../../FTQCLean/Machine/Transport/RailStock.lean)
+uses this observation together with a forward bound on possible
+damaged words. Its hypotheses require a support certificate at
+**each** boundary. In particular, a phase cannot in general be
+pushed back through a Hadamard on its own wire. The identity alone
+does not justify reusing arbitrary atoms or reducing the register
+count in the table.
+
+### Resource bounds for a signed row
 
 [Stencil.realize](../../FTQCLean/Machine/Transport/RailStencil.lean)
 uses the same decoder tags as the pair construction, so the
