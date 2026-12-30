@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
+import FTQCLean.Quantum.Code.Subsystem.SubsystemRecovery
 
 /-!
 # A single encoding unitary whose adjoint corrects the errors
@@ -34,15 +35,9 @@ theorem Decode.unitary [Finite T] (M : T → Matrix X (A × G) ℂ)
       ∀ t, ∃ L : Matrix H G ℂ, Uᴴ * M t = (1 : Matrix A A ℂ) ⊗ₖ L := by
   classical
   choose K hK using hg
-  let V : Matrix X (A × T × G) ℂ :=
-    Matrix.of fun x i ↦ M i.2.1 x (i.1, i.2.2)
-  let D : Matrix (T × G) (T × G) ℂ :=
-    Matrix.of fun i l ↦ K i.1 l.1 i.2 l.2
-  have hV : Vᴴ * V = (1 : Matrix A A ℂ) ⊗ₖ D := by
-    ext ⟨a, t, g⟩ ⟨b, u, f⟩
-    change ((M t)ᴴ * M u) (a, g) (b, f) = _
-    rw [hK, kronecker_apply, kronecker_apply]
-    rfl
+  let V := Decode.columns M
+  let D := Decode.blocks K
+  have hV : Vᴴ * V = (1 : Matrix A A ℂ) ⊗ₖ D := Decode.columns_gram M K hK
   obtain ⟨B, hB⟩ := Decode.split_gram V D hc hV
   let B₀ := B.submatrix id (fun i ↦ (z, i))
   have hB₀ : B₀ᴴ * B₀ = 1 := by
@@ -52,7 +47,7 @@ theorem Decode.unitary [Finite T] (M : T → Matrix X (A × G) ℂ)
       ((hK z z).symm.trans hz)
     change (Bᴴ * B) (z, i) (z, l) = _
     rw [hB]
-    simpa [D, Matrix.one_apply] using hv
+    simpa [D, Decode.blocks, Matrix.one_apply] using hv
   obtain ⟨S, hS, hS₀⟩ := Decode.transport (basisInclusion j) B₀ rfl
     ((show (basisInclusion j)ᴴ * basisInclusion j = 1 from
       basisInclusion_isIsometry j).trans hB₀.symm)
