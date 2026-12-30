@@ -67,18 +67,12 @@ theorem penalty_budget (g : κ → Symp ι F2) (p : ι)
   omega
 
 omit [DecidableEq κ] in
-/-- Pricing edges with this charge costs a factor of 21/2,
-with a lower-order term linear in the load. -/
-theorem score_penalty (g : κ → Symp ι F2) (i : ι) {w : κ → κ → ℤ}
-    (hs : ∀ j k, w j k = w k j) (hb : ∀ j k, w j k ≤ 4) :
-    21 * score g w i ≤ 2 * (penalty g i : ℤ) ^ 2 + 432 * siteLoad g i := by
+/-- Keep the shift by eighteen explicit for sharper finite
+bounds when paying for exceptional sites as well as edges. -/
+theorem score_shift (g : κ → Symp ι F2) (i : ι) {w : κ → κ → ℤ}
+    (hs : ∀ j k, w j k = w k j) (hb : ∀ j k, w j k ≤ 4) (hl : 3 < siteLoad g i) :
+    21 * score g w i ≤ 2 * ((penalty g i : ℤ) + 18) ^ 2 := by
   classical
-  by_cases hl : siteLoad g i ≤ 3
-  · have hh : (siteLoad g i : ℤ) ^ 2 ≤ 3 * siteLoad g i := by
-      rw [sq]
-      exact mul_le_mul_of_nonneg_right (by omega) (by omega)
-    linarith only [score_bound_four g i hs hb, hh, sq_nonneg (penalty g i : ℤ),
-      Int.natCast_nonneg (siteLoad g i)]
   obtain ⟨A, B, C, f, hodd⟩ :
       ∃ A B C, Frame g i A B C ∧ #(oddRows g i) ≤ #A + #B := by
     rcases oddRows_eq g i with hh | ⟨t, ht⟩
@@ -95,10 +89,25 @@ theorem score_penalty (g : κ → Symp ι F2) (i : ι) {w : κ → κ → ℤ}
     unfold penalty excess
     have := f.load
     omega
+  exact hq.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by omega) hp 2) (by decide))
+
+omit [DecidableEq κ] in
+/-- Pricing edges with this charge costs a factor of 21/2,
+with a lower-order term linear in the load. -/
+theorem score_penalty (g : κ → Symp ι F2) (i : ι) {w : κ → κ → ℤ}
+    (hs : ∀ j k, w j k = w k j) (hb : ∀ j k, w j k ≤ 4) :
+    21 * score g w i ≤ 2 * (penalty g i : ℤ) ^ 2 + 432 * siteLoad g i := by
+  classical
+  by_cases hl : siteLoad g i ≤ 3
+  · have hh : (siteLoad g i : ℤ) ^ 2 ≤ 3 * siteLoad g i := by
+      rw [sq]
+      exact mul_le_mul_of_nonneg_right (by omega) (by omega)
+    linarith only [score_bound_four g i hs hb, hh, sq_nonneg (penalty g i : ℤ),
+      Int.natCast_nonneg (siteLoad g i)]
   have hu : (penalty g i : ℤ) + 18 ≤ 6 * siteLoad g i := by
     unfold penalty excess
     omega
-  have h2 := pow_le_pow_left₀ (by omega) hp 2
-  linarith only [hq, hu, h2]
+  have ht := score_shift g i hs hb (by omega)
+  linarith only [ht, hu]
 
 end Symp.Checks.Corners

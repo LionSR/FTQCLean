@@ -134,17 +134,27 @@ last row saves another 123 layers while staying below the earlier
 premium.
 
 The first row places the all-length optimal premium in the interval
-**7,667,743 to 7,669,199**. At the first row's premium, even a relaxed
-circuit at any length needs at least 2,999,959 spare sites, controls
-and layers. Thus 42 layers and 84 total wires separate the lower
-bounds from this implementation. With no deadline, 3,002,591 spare
+**7,667,743 to 7,669,199**. Fix the first length, or cap any
+one of spare sites, controls and layers at 3,000,001. The
+necessary premium rises to 7,669,055. At the first length the
+gate interval is now **3,000,010,669,056 to 3,000,010,669,200**,
+a gap of 144 gates.
+
+At a premium of 7,669,199, **the minima are exact**. They are
+3,000,001 spare sites, 3,000,001 controls, 3,000,001 layers and
+6,000,002 total wires above the payload. Each minimum allows
+the other resources to vary freely. One circuit attains all
+of them. Even a relaxed circuit with 3,000,000 layers would
+need a premium of at least 7,669,860.
+
+With no deadline, 3,002,591 spare
 sites and one control per spare site suffice to reach the exact
 affine price.
 
 ## Minimum time, space and total wires
 
 The real limits also hold for optima taken over all physical lengths.
-At the displayed gate budget $E$, the fastest depth is
+At the paired gate budget $E$, the fastest depth is
 $3\sqrt{k}+O(1)$. At any budget between the exact optimum $e(k)$
 and $E$, the minimum total number of wires is
 $k+(6+o(1))\sqrt{k}$ when the deadline is unrestricted. This counts
@@ -163,6 +173,53 @@ then deletes fixed sites without increasing any of the charges.
 The same restricted-list obstruction thus applies to the original
 clock. The last two bounds use the concentration of the work
 at one site.
+
+## The cost of one fewer layer
+
+For $k\ge2^{32}$, suppose **any one** of spare sites, control wires
+or layers is at most $3t+w$ with $w=0$ or $1$. Write
+
+$$D_w=63(k-t^2)+(98-42w)t.$$
+
+Every direct circuit with premium $e$ must satisfy
+
+$$23t+\left\lceil\sqrt{D_w}\right\rceil\le3e+320.$$
+
+This also holds with arbitrary interleaving and free sign repairs.
+The lower bound sees the position between squares. At $k=t^2$,
+removing a single layer from the tight budget raises the square
+root from $\sqrt{56t}$ to $\sqrt{98t}$.
+
+For the first line of the large-payload table take the precise
+premium from [the panel formula](#choosing-the-panel-for-any-large-payload)
+with $b=t$. Once $k\ge60^8$, this price is strictly too small for
+$3t$ layers. In fact **$3t+1$ is the exact minimum** of each of
+depth, controls and spare sites, and the minimum total wires above
+the payload is $6t+2$. This statement fixes the premium to the
+specified sufficient value. It does not identify the least premium.
+The same comparison can certify a particular smaller instance,
+as at one trillion above.
+
+Here are two details of the proof.
+
+1. Restrict to a basis, remove fixed sites and minimize the work
+   among presentations obtained by replacing generators only with
+   words of weight at most two. At a concentrated peak no new row
+   is present. Its load $\ell$ therefore respects any original cap.
+   This lets the separation argument below work also at fixed time.
+2. Count the distinct edges contributed by ordinary doubles and
+   triangles. Charge the exceptional sites for both their edges
+   and their share of the payload. With $J$ the off-peak charge
+   defined below, $r$ the remaining redundancy and
+   $X=J+6(r-\ell)$, the resulting inequality is
+
+$$252k+1848\ell\le28\ell^2+X^2+36X+672e+8668.$$
+
+The moment and cut bounds control $X$. Losing one unit of peak
+load allows the charge to increase by eleven, too little to
+offset the lost edges. The comparison with the panel formula uses
+$15(U-1)^2\le15D_1+8t$ for $b=t$. The gap $D_0-D_1=42t$
+absorbs the entire eighth-root remainder for the stated threshold.
 
 ## Where the coefficient comes from
 
@@ -479,6 +536,14 @@ still needs only $3b+1$ layers.
   and [rates](../../FTQCLean/Stabilizer/TripartiteLatin/Rates.lean)
   give `Range.design`, `Design.tight`, `Design.economy`,
   `StabCode.Work.premium_shared` and `premium_fourth_limsup`.
+* [Edge count](../../FTQCLean/Stabilizer/FourthRoot/Census.lean),
+  [profile](../../FTQCLean/Stabilizer/FourthRoot/Profile.lean)
+  and [cap](../../FTQCLean/Stabilizer/FourthRoot/Cap.lean) prove
+  `StabCode.Work.capped_profile` and `demand_lower`. The
+  [circuit converse](../../FTQCLean/FT/Readout/PeakCap.lean)
+  and [exact minima](../../FTQCLean/FT/Readout/TripartiteLatin/Optimal.lean)
+  give `PauliReadout.Relaxed.cap_lower`, `exact_minima` and `tight_exact`.
+
 * [Circuit budgets](../../FTQCLean/FT/Readout/TripartiteLatin/Budget.lean)
   and [limits](../../FTQCLean/FT/Readout/TripartiteLatin/Limits.lean)
   give `PauliReadout.simultaneous`, `deadlineGates_tight`,

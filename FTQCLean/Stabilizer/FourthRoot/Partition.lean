@@ -35,7 +35,7 @@ structure SitePartition (g : κ → Symp ι F2) (p : ι) (D T S E : Finset ι) :
   tri : ∀ i ∈ T, ∃ a b c, Frame g i {a} {b} {c}
   star : ∀ i ∈ S, ∃ a b c, b ≠ c ∧ Frame g i {a} {b, c} ∅
 
-private theorem as_edge (hp : ∀ t, 1 ≤ #(labels g (i, t))) (hl : siteLoad g i ≤ 2) :
+theorem frame_of_light (hp : ∀ t, 1 ≤ #(labels g (i, t))) (hl : siteLoad g i ≤ 2) :
     ∃ a b, Frame g i {a} {b} ∅ := by
   obtain ⟨A, B, C, h, hc, hb⟩ := Frame.ordered g i
   obtain ⟨t, ht⟩ := h.labB
@@ -108,7 +108,7 @@ theorem partition_sites {U : Finset ι} (hu : SeparatedOff g U)
     exact Or.inr (Or.inr (Or.inl (mem_filter.mpr ⟨mem_univ _, by omega, hs, hi.2⟩)))
   · intro i hi j hj t u he
     exact congrArg Prod.fst (hu.unique (i, t) (j, u) (hc i hi) (hc j hj) he)
-  · exact fun i hi => as_edge (hu.positive i) (mem_filter.mp (mem_sdiff.mp hi).1).2
+  · exact fun i hi => frame_of_light (hu.positive i) (mem_filter.mp (mem_sdiff.mp hi).1).2
   · exact fun _ hi => as_triangle (mem_filter.mp hi).2.1 (mem_filter.mp hi).2.2.1
   · exact fun i hi => as_star (hu.positive i) (mem_sdiff.mp hi).1
   · have hm := card_sdiff_add_card_inter (light g 2) U

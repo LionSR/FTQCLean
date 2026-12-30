@@ -3,10 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
-import FTQCLean.FT.Readout.FourthRoot
+import FTQCLean.FT.Readout.PeakCap
 import FTQCLean.Stabilizer.TripartiteLatin.Parity
 import FTQCLean.Stabilizer.TripartiteLatin.Square
 import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
@@ -14,7 +15,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
 /-!
 # Readout near and at one trillion logical qubits
 
-A single panel with classes of sizes 534, 534 and 357 leaves
+An explicit panel with classes of sizes 534, 534 and 357 leaves
 a gap of at most 176 gates to the optimum over all lengths.
 -/
 
@@ -63,23 +64,48 @@ theorem trillion_lower {A G T : ℕ} (h : Relaxed 1000003000001 1000000000000 A 
   have := trillion_price.1
   omega
 
+private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
+
+private theorem depth_test :
+    3 * 7669199 + 320 < 23 * Nat.sqrt 1000000000000 +
+      (capDemand 1000000000000 0 - 1).sqrt + 1 := by
+  rw [show (capDemand 1000000000000 0 - 1).sqrt = 9899 by decide +kernel, root]
+  decide
+
+/-- A cap on any one of spare sites, controls or depth
+raises the necessary price, even with free sign repairs. -/
+theorem priced_cap {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (hu : min T (min A (n - 1000000000000)) ≤ 3000001) :
+    n + 2000000000000 + 7669055 ≤ G := by
+  have hh := h.cap_lower (w := 1) (by rw [root]; decide) (by decide) (by rwa [root])
+  rw [show (capDemand 1000000000000 1 - 1).sqrt = 7483 by decide +kernel, root] at hh
+  by_contra! hn
+  have hx : G + 1 ≤ n + 2000000000000 + 7669055 := hn
+  linarith only [hh, hx]
+
+/-- The price on the compact length, allowing any width or time. -/
+theorem compact_gate_interval {A T : ℕ} (ha : 3000001 ≤ A) (ht : 3000001 ≤ T) :
+    3000010669056 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
+    deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669200 := by
+  obtain ⟨h, hu⟩ := deadlineGates_spec (trillion.mono le_rfl ha le_rfl ht)
+  exact ⟨priced_cap h.relaxed (by omega), hu⟩
+
 theorem compact_limits {n A T : ℕ}
     (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7669199) T) :
-    2999959 ≤ T ∧ 2999959 ≤ A ∧ 2999959 ≤ n - 1000000000000 :=
-  h.resources_ge (b := 7962) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    3000001 ≤ T ∧ 3000001 ≤ A ∧ 3000001 ≤ n - 1000000000000 := by
+  have hh := h.resource_floor (w := 0) (by rw [root]; decide) (by decide) depth_test
+  rw [root] at hh
+  exact hh
 
-example : 2999959 ≤ depthAtPremium 1000000000000 7669199 ∧
-    depthAtPremium 1000000000000 7669199 ≤ 3000001 := by
-  obtain ⟨n, A, h⟩ := depthAtPremium_spec trillion_price.2
-  exact ⟨(compact_limits h.relaxed).1, Direct.depth_le (n := 1000003000001)
-    (k := 1000000000000) (A := 3000001) (e := 7669199) trillion⟩
-
-example : 5999918 ≤ wiresAtPremium 1000000000000 7669199 ∧
-    wiresAtPremium 1000000000000 7669199 ≤ 6000002 := by
-  obtain ⟨n, A, T, h, hw⟩ := wiresAtPremium_spec trillion_price.2
-  have := compact_limits h.relaxed
-  exact ⟨by omega, Direct.wires_le (n := 1000003000001)
-    (k := 1000000000000) (A := 3000001) (e := 7669199) trillion⟩
+/-- All three minima over arbitrary lengths. -/
+theorem compact_exact :
+    spare 1000000000000 7669199 = 3000001 ∧
+    depthAtPremium 1000000000000 7669199 = 3000001 ∧
+    wiresAtPremium 1000000000000 7669199 = 6000002 := by
+  have hh := exact_minima (k := 1000000000000) (e := 7669199) (by rw [root]; exact trillion)
+    (by rw [root]; decide) depth_test
+  rw [root] at hh
+  exact hh
 
 example {n A : ℕ} (hn : 1000003002591 ≤ n) (ha : n - 1000000000000 ≤ A) :
     leastGates n 1000000000000 A = n + 2000000000000 + premium 1000000000000 :=
@@ -142,6 +168,13 @@ example : Direct 4295294980 4295098368 196612 12885995317 196612 := by
   rw [show economy 4295098368 = 503601 by decide +kernel,
     show width 4295098368 = 65537 by decide +kernel] at h
   exact .of_tripartite h (by decide) (by decide)
+
+/-- The uniform result applies from the stated eighth power. -/
+example {k : ℕ} (h : 60 ^ 8 ≤ k) :
+    spare k (tight k) = 3 * k.sqrt + 1 ∧
+    depthAtPremium k (tight k) = 3 * k.sqrt + 1 ∧
+    wiresAtPremium k (tight k) = 6 * k.sqrt + 2 :=
+  tight_exact (Nat.le_sqrt.mpr (Nat.le_sqrt.mpr (Nat.le_sqrt.mpr h)))
 
 open Filter Real
 
