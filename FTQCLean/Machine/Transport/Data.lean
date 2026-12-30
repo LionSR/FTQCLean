@@ -33,9 +33,9 @@ noncomputable def postselect (f : δ ↪ ι) (a : ι → F2) (ψ : (ι → F2) �
     (δ → F2) → ℂ := ψ ∘ fill f a
 
 /-- Fixing the ancilla indices can only reduce a cut rank. -/
-theorem Pays.project (h : Pays p E ψ) (f : δ ↪ ι) (a : ι → F2) :
-    Pays (p ∘ f) E (postselect f a ψ) := by
-  intro U
+theorem cutRank_postselect (p : ι → Point) (f : δ ↪ ι) (a : ι → F2) (ψ : (ι → F2) → ℂ)
+    (U : Finset Point) :
+    cutRank (sites (p ∘ f) U) (postselect f a ψ) ≤ cutRank (sites p U) ψ := by
   let S := sites (p ∘ f) U
   let T := sites p U
   let e := Register.cut (fun _ : δ ↦ F2) S
@@ -63,7 +63,12 @@ theorem Pays.project (h : Pays p E ψ) (f : δ ↪ ι) (a : ι → F2) :
           Function.extend_apply' _ _ i hi]
   change (cutMatrix S _).rank ≤ _
   rw [he]
-  exact (rank_submatrix_le ..).trans (h U)
+  exact rank_submatrix_le ..
+
+/-- A postselected data vector satisfies the same crossing budget. -/
+theorem Pays.project (h : Pays p E ψ) (f : δ ↪ ι) (a : ι → F2) :
+    Pays (p ∘ f) E (postselect f a ψ) :=
+  fun U => (cutRank_postselect p f a ψ U).trans (h U)
 
 /-- An individual data Kraus operator. Fix the input ancillas, the full measurement record
 (in `K`) and the final ancilla basis outcome. The data carriers may change. -/
@@ -81,16 +86,23 @@ theorem Acts.dataColumn (h : Acts p q E K) (g f : δ ↪ ι) (a b : ι → F2) (
   rw [mulVec_single_one] at h1
   exact h1
 
+/-- Any demand on the partitions of the output data register gives a
+space versus parallel transport tradeoff. -/
+theorem Capacity.cut_budget (h : Capacity E N H) {pos : δ → Point}
+    (hc : CutDemand pos E d k) (hd : 2 ≤ d) (hp : Function.Injective pos) :
+    k ^ 2 * d ≤ 108 * Fintype.card δ * N * H ^ 2 := by
+  refine (hc.work_bound hd hp h.boundaryBound).trans ?_
+  refine (Nat.mul_le_mul_left _ h.work_le).trans ?_
+  exact le_of_eq (by ring)
+
 /-- **The displacement budget of a codeword.** Here `δ` is the data register, `N` counts all
 physical atoms, and `H` measures parallel transport. This bound uses neither CSS structure
 nor a bound on the degree or weight of checks. -/
 theorem Capacity.budget_bound (h : Capacity E N H) {pos : δ → Point} {φ : (δ → F2) → ℂ}
     (hφ : Pays pos E φ) (hc : φ ∈ Q) (hne : φ ≠ 0) (hk : 2 ^ k ≤ Module.finrank ℂ Q)
     (hd : Q.DistGE d) (hd' : 2 ≤ d) (hp : Function.Injective pos) :
-    k ^ 2 * d ≤ 108 * Fintype.card δ * N * H ^ 2 := by
-  refine (hφ.work_bound hc hne hk hd hd' hp h.boundaryBound).trans ?_
-  refine (Nat.mul_le_mul_left _ h.work_le).trans ?_
-  exact le_of_eq (by ring)
+    k ^ 2 * d ≤ 108 * Fintype.card δ * N * H ^ 2 :=
+  h.cut_budget (hφ.cutDemand hc hne hk hd) hd' hp
 
 section Run
 

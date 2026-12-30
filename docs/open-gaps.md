@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 52 of the 279 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 41 of the 280 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -110,33 +110,13 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *scope-restriction.* Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}
 
-## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
-
-*local-correction.* Local corrections to the paper on binomial codes
-
-## [bk05_thresholds_assembly](paper-gaps/bk05_thresholds_assembly.tex)
-
-*scope-restriction.* Bravyi--Kitaev Theorems 1 and 2: what the threshold assembly covers
-
 ## [bluvstein24_iqp_scope](paper-gaps/bluvstein24_iqp_scope.tex)
 
 *scope-restriction.* Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized
 
-## [cain25_local_stochastic_cnot](paper-gaps/cain25_local_stochastic_cnot.tex)
-
-*scope-restriction.* Local stochastic errors through one transversal CNOT: the counting argument without the toric block
-
-## [cain25_reduced_rounds](paper-gaps/cain25_reduced_rounds.tex)
-
-*scope-restriction.* Reduced number of syndrome rounds: the merge step without the circuit
-
 ## [dklp02_hook_mechanisms](paper-gaps/dklp02_hook_mechanisms.tex)
 
 *scope-restriction.* Hook errors in the counting bound: one rate for all fault mechanisms
-
-## [dklp02_matching_time](paper-gaps/dklp02_matching_time.tex)
-
-*scope-restriction.* The running time of minimum-weight matching (Section 5.1)
 
 ## [dklp02_path_counting](paper-gaps/dklp02_path_counting.tex)
 
@@ -145,10 +125,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [dklp02_surgery_seams](paper-gaps/dklp02_surgery_seams.tex)
 
 *scope-restriction.* Seam gadgets of lattice surgery: merges, splits and the surgery CNOT
-
-## [dklp02_time_boundary](paper-gaps/dklp02_time_boundary.tex)
-
-*scope-restriction.* Relative chains at a time boundary and at the rough boundaries, and a transversal CNOT
 
 ## [dklp02_window_recovery](paper-gaps/dklp02_window_recovery.tex)
 
@@ -167,18 +143,6 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 ## [gottesman_bare_ancilla_extraction](paper-gaps/gottesman_bare_ancilla_extraction.tex)
 
 *scope-restriction.* Bare-ancilla syndrome extraction (even-overlap ordering)
-
-## [gottesman_errata](paper-gaps/gottesman_errata.tex)
-
-*false-source.* Errata in Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}
-
-## [gottesman_hilbert_tower_scope](paper-gaps/gottesman_hilbert_tower_scope.tex)
-
-*scope-restriction.* The threshold theorem with polylogarithmic overhead for the Hilbert-space Steane tower
-
-## [gottesman_threshold_universal](paper-gaps/gottesman_threshold_universal.tex)
-
-*scope-restriction.* The threshold theorem for Clifford+T circuits from the constant-overhead simulation
 
 ## [gottesman_unencoding](paper-gaps/gottesman_unencoding.tex)
 
@@ -202,17 +166,9 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 Proved so far: `HGPSSF.exists_good_flip23`.
 
-## [lz22_expander_hypothesis](paper-gaps/lz22_expander_hypothesis.tex)
-
-*scope-restriction.* The expander hypothesis of the quantum Tanner families: what it asks for, and which routes could discharge it
-
 ## [menon25_tricycle_codes_scope](paper-gaps/menon25_tricycle_codes_scope.tex)
 
 *false-source.* Tricycle codes: what is formalized
-
-## [pattison24_bell_distillation_scope](paper-gaps/pattison24_bell_distillation_scope.tex)
-
-*scope-restriction.* Concatenated Bell-pair distillation: what is formalized
 
 ## [thm15_2_clause_i](paper-gaps/thm15_2_clause_i.tex)
 

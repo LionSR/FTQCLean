@@ -74,7 +74,8 @@ theorem IsGeneratedBy.syndrome_collision_of_logicalDimensionGE (hG : S.IsGenerat
   intro F D
   let C j := measProj (G j) 0
   have hs (j) : (C j).IsSupportedOn (G j).support := isSupportedOn_measProj _ _
-  obtain ⟨ha, hb⟩ := h.conflicts (fun j => (G j).support) hs hw hδ
+  obtain ⟨ha, hb'⟩ := h.conflicts (fun j => (G j).support) hs hδ
+  have hb (j) := (hb' j).trans (Nat.mul_le_mul_left t (hw j))
   let E (i : ι) (j : κ) := ∀ x, Commute (C j) ((QCode.inputTests h.unitary x).joint {i})
   have hc (i j) (he : E i j) (b : F2) (y : ι → F2) :
       Commute (measProj (G j) b) ((QCode.inputTests h.unitary y).joint {i}) := by

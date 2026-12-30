@@ -119,6 +119,18 @@ theorem Capacity.append (h : Capacity E N H) (h' : Capacity F N H') :
 def pulseLinks (p : ι → Point) (ps : List (ι × ι)) : List Link :=
   ps.map fun e ↦ (p e.1, p e.2)
 
+/-- Sum a function over both endpoints of each contact. -/
+theorem sum_pulseLinks {M : Type*} [AddCommMonoid M] (p : ι → Point)
+    (ps : List (ι × ι)) (g : Point → M) :
+    ((pulseLinks p ps).map fun e ↦ g e.1 + g e.2).sum =
+      ((ps.flatMap fun a ↦ [a.1, a.2]).map fun i ↦ g (p i)).sum := by
+  unfold pulseLinks
+  induction ps with
+  | nil => rfl
+  | cons a ps ih =>
+    simp only [List.map_cons, List.sum_cons, List.flatMap_cons, List.cons_append,
+      List.nil_append, ih, add_assoc]
+
 variable [Fintype ι]
 
 /-- A move can use both the initial and the final placement, each with at most one atom
@@ -146,15 +158,7 @@ theorem capacity_pulse (hp : Function.Injective p) {ps : List (ι × ι)}
   constructor
   · rw [← one_mul (reach _)]
     refine boundary (m := 1) fun V ↦ ?_
-    have he : ((pulseLinks p ps).map fun e ↦ mark V e.1 + mark V e.2).sum =
-        (l.map fun i ↦ mark V (p i)).sum := by
-      clear hcard hd
-      unfold l pulseLinks
-      induction ps with
-      | nil => rfl
-      | cons a ps ih => simp only [List.map_cons, List.sum_cons, List.flatMap_cons,
-          List.cons_append, List.nil_append, ih, add_assoc]
-    rw [he, ← List.sum_toFinset _ hd, one_mul]
+    rw [sum_pulseLinks, ← List.sum_toFinset _ hd, one_mul]
     exact le_trans (sum_le_univ_sum_of_nonneg (fun _ ↦ Nat.zero_le _))
       (show (∑ i, mark V (p i)) ≤ V.card by
         simpa [mark, sum_boole, sites] using card_sites_le hp V)

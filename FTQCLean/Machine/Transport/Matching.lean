@@ -21,6 +21,63 @@ namespace AtomArray.Transport
 variable {A : Type} [Fintype A] [DecidableEq A] {t u : ℕ} {F ticks : ℕ → ℕ}
   {W : Finset Point} {params : Params} {ps : List (A × A)}
 
+section Pulses
+
+variable {p q r : A → Point} {D T B D' T' B' : ℕ} {m n : FlatCircuit A}
+
+/-- A bound on nonempty gate or measurement moments in addition to
+the step and elapsed-time bounds, all for a single schedule. -/
+def Pulsed (params : Params) (u : ℕ) (F : ℕ → ℕ) (W : Finset Point)
+    (p q : A → Point) (m : FlatCircuit A) (D T B : ℕ) : Prop :=
+  ∃ x : Implementation params u F W p q m,
+    x.ops.length ≤ D ∧ x.trace.totalDur ≤ T ∧ x.trace.moments.length ≤ B
+
+theorem Pulsed.implements (h : Pulsed params u F W p q m D T B) :
+    Implements params u F W p q m D T := by
+  obtain ⟨x,hd,ht,_⟩ := h
+  exact x.implements hd ht
+
+theorem Pulsed.mono (h : Pulsed params u F W p q m D T B)
+    (hd : D ≤ D') (ht : T ≤ T') (hb : B ≤ B') :
+    Pulsed params u F W p q m D' T' B' := by
+  obtain ⟨x,hx,hy,hz⟩ := h
+  exact ⟨x,hx.trans hd,hy.trans ht,hz.trans hb⟩
+
+theorem Pulsed.append (h : Pulsed params u F W p q m D T B)
+    (g : Pulsed params u F W q r n D' T' B') :
+    Pulsed params u F W p r (m ++ n) (D + D') (T + T') (B + B') := by
+  obtain ⟨x,hx,hy,hz⟩ := h
+  obtain ⟨y,hx',hy',hz'⟩ := g
+  exact ⟨x.append y,List.length_append.trans_le (Nat.add_le_add hx hx'),
+    Nat.add_le_add hy hy',List.length_append.trans_le (Nat.add_le_add hz hz')⟩
+
+private theorem lengths {M : _root_.Machine} {c : M.Conf} {σ : Schedule M} {tr : Trace M}
+    (h : Schedule.run M c σ = some tr) :
+    tr.moments.length ≤ σ.length ∧ tr.moments.length ≤ tr.moments.flatten.length := by
+  induction σ generalizing c tr with
+  | nil =>
+    simp only [Schedule.run, Option.some.injEq] at h
+    subst tr
+    exact ⟨le_rfl, le_rfl⟩
+  | cons op ops ih =>
+    obtain ⟨_,r,hr,rfl⟩ := Schedule.run_cons_eq_some h
+    obtain ⟨h₁,h₂⟩ := ih hr
+    cases M.emit c op <;> simp only [List.isEmpty_nil, List.isEmpty_cons, Bool.false_eq_true,
+      ite_true, ite_false, List.length_cons, MomentCircuit.flatten_cons,
+      List.length_append] <;> omega
+
+theorem Implements.pulsed (h : Implements params u F W p q m D T) :
+    Pulsed params u F W p q m D T D := by
+  obtain ⟨x,hx,hy⟩ := h.exists_implementation
+  exact ⟨x,hx,hy,(lengths x.run).1.trans hx⟩
+
+theorem Implements.silent (h : Implements params u F W p q [] D T) :
+    Pulsed params u F W p q [] D T 0 := by
+  obtain ⟨x,hx,hy⟩ := h.exists_implementation
+  exact ⟨x,hx,hy,(lengths x.run).2.trans_eq (congrArg List.length x.emits)⟩
+
+end Pulses
+
 /-- Hardware and timing conditions for a square of `2^(t+1)` cells on a side. -/
 structure GridSpec (params : Params) (t u : ℕ) (F ticks : ℕ → ℕ) : Prop where
   minSep : params.minSep = 1
@@ -30,7 +87,7 @@ structure GridSpec (params : Params) (t u : ℕ) (F ticks : ℕ → ℕ) : Prop 
   clock : ∀ j < t + 1, params.tMove ≤ ticks j ∧ 2 * u * (3 * 2 ^ j) ≤ F (ticks j)
 
 omit [Fintype A] [DecidableEq A] in
-private theorem owners (hd : (ps.flatMap fun p ↦ [p.1, p.2]).Nodup) :
+theorem matching_owners (hd : (ps.flatMap fun p ↦ [p.1, p.2]).Nodup) :
     ∃ r : A → A, (∀ i j, (i, j) ∈ ps → i ≠ j ∧ r i = i ∧ r j = i) ∧
       ∀ i j, i ≠ j → r i = r j → (i, j) ∈ ps ∨ (j, i) ∈ ps := by
   classical
@@ -71,7 +128,7 @@ private theorem owners (hd : (ps.flatMap fun p ↦ [p.1, p.2]).Nodup) :
       exact hi
     · exact False.elim (hij (Prod.mk.inj (unique _ _ hi hj (r i) (by simp) (by simp [he]))).2)
 
-private theorem apart {a b : Point}
+theorem distSq_of_gap {a b : Point}
     (h : 3 ≤ (a.1 - b.1).natAbs ∨ 3 ≤ (a.2 - b.2).natAbs) : 9 ≤ distSq a b := by
   have hs (x : ℤ) (hx : 3 ≤ x.natAbs) : 9 ≤ x ^ 2 := by
     rw [← Int.natAbs_sq]
@@ -90,7 +147,7 @@ private theorem GridSpec.pack (h : GridSpec params t u F ticks)
       (∀ a, z a ∈ W) ∧
       Implements params u F W (centre q) z [] 1 (ticks 0) ∧
       Implements params u F W z (centre q) [] 1 (ticks 0) := by
-  obtain ⟨r, hr, hr'⟩ := owners hd
+  obtain ⟨r, hr, hr'⟩ := matching_owners hd
   let x := fun i ↦ (p (r i)).1.val
   let y := fun i ↦ (p (r i)).2.val
   let b := fun i ↦ if r i = i then 0 else 1
@@ -144,7 +201,7 @@ private theorem GridSpec.pack (h : GridSpec params t u F ticks)
           · exact ⟨_, hi, by simp⟩
         exact Bool.false_ne_true (hm.symm.trans hn)
       have hcoord : x i = x j → y i ≠ y j := fun hi hj ↦ hdiff (hxy hi hj)
-      refine h.safe.trans_le (apart ?_)
+      refine h.safe.trans_le (distSq_of_gap ?_)
       have := hb i
       have := hb j
       simp only [z]
@@ -171,11 +228,11 @@ private theorem GridSpec.pack (h : GridSpec params t u F ticks)
 /-- **One arbitrary CZ matching and return to the starting placement.** The upper bound
 counts all moves, the global Rydberg pulse, and time spent returning to the original sites.
 The machine checks all non-pairs in the entangling zone, even pairs of idle atoms. -/
-theorem GridSpec.matching (h : GridSpec params t u F ticks)
+theorem GridSpec.pulsed_matching (h : GridSpec params t u F ticks)
     (hW : square 0 (3 * 2 ^ (t + 1)) ⊆ W) (p : A ↪ Slot (t + 1))
     (hN : Fintype.card A ≤ 4 ^ t) (hd : (ps.flatMap fun e ↦ [e.1, e.2]).Nodup) :
-    Implements params u F W (centre p) (centre p) (emitRydberg ps) (48 * (t + 1) + 3)
-      (48 * (∑ j ∈ range (t + 1), ticks j) + 2 * ticks 0 + params.tRydberg) := by
+    Pulsed params u F W (centre p) (centre p) (emitRydberg ps) (48 * (t + 1) + 3)
+      (48 * (∑ j ∈ range (t + 1), ticks j) + 2 * ticks 0 + params.tRydberg) 1 := by
   have hn : Fintype.card A ≤ Fintype.card (Slot t) := by
     simpa [Slot, ← mul_pow] using hN
   obtain ⟨p₀⟩ := Function.Embedding.nonempty_of_card_le hn
@@ -184,8 +241,17 @@ theorem GridSpec.matching (h : GridSpec params t u F ticks)
     Implements.single (op := .rydberg ps) hw hw hv rfl trivial trivial
   have hr := route hW h.minSep h.clock p q
   have hr' := route hW h.minSep h.clock q p
-  have result := (((hr.append hin).append pulse).append hout).append hr'
+  have result := (((hr.silent.append hin.silent).append pulse.pulsed).append hout.silent).append
+    hr'.silent
   simp only [List.nil_append, List.append_nil] at result
-  exact result.mono (by omega) (by omega)
+  exact result.mono (by omega) (by omega) le_rfl
+
+/-- Forget the separate pulse count. -/
+theorem GridSpec.matching (h : GridSpec params t u F ticks)
+    (hW : square 0 (3 * 2 ^ (t + 1)) ⊆ W) (p : A ↪ Slot (t + 1))
+    (hN : Fintype.card A ≤ 4 ^ t) (hd : (ps.flatMap fun e ↦ [e.1, e.2]).Nodup) :
+    Implements params u F W (centre p) (centre p) (emitRydberg ps) (48 * (t + 1) + 3)
+      (48 * (∑ j ∈ range (t + 1), ticks j) + 2 * ticks 0 + params.tRydberg) :=
+  (h.pulsed_matching hW p hN hd).implements
 
 end AtomArray.Transport

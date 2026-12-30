@@ -71,26 +71,29 @@ theorem div_add_le_of_div_one_add_le {α : Type*} {s : Finset α} {c : α → �
 variable [DecidableEq ι]
 
 open Classical in
-/-- **A given set `E` of links has half of its cost on links that occurred** with probability at
-most `κ² ∏ (r e / y e + y e)`, for links of cost `-log (y e)` and rate at most `r e`; at most two of
-the links have a larger rate, by a factor of at most `κ`. -/
-theorem prob_halfFaulty_le_of_weight [DecidableEq V] {w : Finset ι → ℝ} {q : ι → ℝ}
+/-- **Rate interpolation for one path.** If a half-cost witness must use
+at least `j` links and every link rate is decreased by a common factor
+`z ≤ 1`, the product bound improves by `z ^ j`. -/
+theorem prob_halfFaulty_le_scaled [DecidableEq V] {w : Finset ι → ℝ} {q : ι → ℝ}
     (hw : IsLocalStochastic w q) (lab : ι → Option (Sym2 V)) {r y : Sym2 V → ℝ}
     {E : Finset (Sym2 V)} {T : Sym2 V → Prop} {κ : ℝ} (hκ : 1 ≤ κ) (hr : ∀ e ∈ E, 0 ≤ r e)
-    (hy : ∀ e ∈ E, 0 < y e) (hrate : ∀ e ∈ E, linkRate lab q e ≤ (if T e then κ else 1) * r e)
+    (hy : ∀ e ∈ E, 0 < y e)
+    {z : ℝ} {j : ℕ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
+    (hcount : ∀ C ⊆ E, 2 * ∑ e ∈ C, Real.log (y e) ≤ ∑ e ∈ E, Real.log (y e) → j ≤ C.card)
+    (hrate : ∀ e ∈ E, linkRate lab q e ≤ z * ((if T e then κ else 1) * r e))
     (hT : (E.filter T).card ≤ 2) :
     eventProb w (fun Φ => ∃ C ⊆ E, (∀ e ∈ C, ∃ μ ∈ Φ, lab μ = some e) ∧
         2 * ∑ e ∈ C, Real.log (y e) ≤ ∑ e ∈ E, Real.log (y e)) ≤
-      κ ^ 2 * ∏ e ∈ E, linkFactor r y e := by
+      z ^ j * κ ^ 2 * ∏ e ∈ E, linkFactor r y e := by
   have hq : ∀ μ, 0 ≤ q μ := hw.rate_nonneg
-  have hterm : ∀ C ∈ E.powerset, 0 ≤ κ ^ 2 * ((∏ e ∈ C, r e / y e) * ∏ e ∈ E \ C, y e) := by
+  have hterm : ∀ C ∈ E.powerset, 0 ≤ z ^ j * κ ^ 2 * ((∏ e ∈ C, r e / y e) * ∏ e ∈ E \ C, y e) := by
     intro C hC
     refine mul_nonneg (by positivity) (mul_nonneg (prod_nonneg fun e he => ?_)
       (prod_nonneg fun e he => (hy e (mem_sdiff.1 he).1).le))
     exact div_nonneg (hr e (mem_powerset.1 hC he)) (hy e (mem_powerset.1 hC he)).le
   have hC : ∀ C ∈ E.powerset.filter fun C => 2 * ∑ e ∈ C, Real.log (y e) ≤ ∑ e ∈ E, Real.log (y e),
       eventProb w (fun Φ => ∀ e ∈ C, ∃ μ ∈ Φ, lab μ = some e) ≤
-        κ ^ 2 * ((∏ e ∈ C, r e / y e) * ∏ e ∈ E \ C, y e) := by
+        z ^ j * κ ^ 2 * ((∏ e ∈ C, r e / y e) * ∏ e ∈ E \ C, y e) := by
     intro C hC
     obtain ⟨hCE, hlog⟩ := mem_filter.1 hC
     rw [mem_powerset] at hCE
@@ -114,11 +117,14 @@ theorem prob_halfFaulty_le_of_weight [DecidableEq V] {w : Finset ι → ℝ} {q 
         ≤ ∏ e ∈ C, linkRate lab q e := by
           rw [← sum_filter_eq_eventProb]
           exact hw.sum_forall_mem_label_le lab C
-      _ ≤ ∏ e ∈ C, (if T e then κ else 1) * r e :=
+      _ ≤ ∏ e ∈ C, z * ((if T e then κ else 1) * r e) :=
           prod_le_prod₀ (fun e _ => linkRate_nonneg hq e) fun e he => hrate e (hCE he)
-      _ = (∏ e ∈ C, if T e then κ else 1) * ∏ e ∈ C, r e := prod_mul_distrib
-      _ ≤ κ ^ 2 * ((∏ e ∈ C, r e / y e) * ∏ e ∈ E \ C, y e) :=
-          mul_le_mul h2 (h3.trans_le (mul_le_mul_of_nonneg_left h1 hrC))
+      _ = z ^ C.card * (∏ e ∈ C, if T e then κ else 1) * ∏ e ∈ C, r e := by
+          rw [prod_mul_distrib,prod_const,prod_mul_distrib,mul_assoc]
+      _ ≤ z ^ j * κ ^ 2 * ((∏ e ∈ C, r e / y e) * ∏ e ∈ E \ C, y e) :=
+          mul_le_mul (mul_le_mul_of_nonneg_left h2 (pow_nonneg hz _) |>.trans
+            (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hz hz1 (hcount C hCE hlog))
+              (sq_nonneg κ))) (h3.trans_le (mul_le_mul_of_nonneg_left h1 hrC))
             (prod_nonneg fun e he => hr e (hCE he)) (by positivity)
   refine (eventProb_le_sum hw.nonneg _
     (fun C Φ => ∀ e ∈ C, ∃ μ ∈ Φ, lab μ = some e) (fun Φ ⟨C, hCE, h1, h2⟩ =>
@@ -128,7 +134,51 @@ theorem prob_halfFaulty_le_of_weight [DecidableEq V] {w : Finset ι → ℝ} {q 
   simp only [linkFactor]
   rw [prod_add]
 
+open Classical in
+/-- **A given set `E` of links has half of its cost on links that occurred** with probability at
+most `κ² ∏ (r e / y e + y e)`, for links of cost `-log (y e)` and rate at most `r e`; at most two of
+the links have a larger rate, by a factor of at most `κ`. -/
+theorem prob_halfFaulty_le_of_weight [DecidableEq V] {w : Finset ι → ℝ} {q : ι → ℝ}
+    (hw : IsLocalStochastic w q) (lab : ι → Option (Sym2 V)) {r y : Sym2 V → ℝ}
+    {E : Finset (Sym2 V)} {T : Sym2 V → Prop} {κ : ℝ} (hκ : 1 ≤ κ) (hr : ∀ e ∈ E, 0 ≤ r e)
+    (hy : ∀ e ∈ E, 0 < y e) (hrate : ∀ e ∈ E, linkRate lab q e ≤ (if T e then κ else 1) * r e)
+    (hT : (E.filter T).card ≤ 2) :
+    eventProb w (fun Φ => ∃ C ⊆ E, (∀ e ∈ C, ∃ μ ∈ Φ, lab μ = some e) ∧
+        2 * ∑ e ∈ C, Real.log (y e) ≤ ∑ e ∈ E, Real.log (y e)) ≤
+      κ ^ 2 * ∏ e ∈ E, linkFactor r y e := by
+  simpa only [one_pow,one_mul] using prob_halfFaulty_le_scaled hw lab hκ hr hy
+    (j := 0) zero_le_one le_rfl (fun _ _ _ => Nat.zero_le _)
+    (fun e he => (hrate e he).trans_eq (one_mul _).symm) hT
+
 variable [AddCommGroup V] (G : MatchingGraph P V) {r y : Sym2 V → ℝ}
+
+open Classical in
+/-- Rate interpolation for a walk with at least `j` links in
+each half-cost witness. -/
+theorem prob_halfFaultyWalk_le_scaled [DecidableEq V] (hr : ∀ e, 0 ≤ r e) (hy : ∀ e, 0 ≤ y e)
+    (hy0 : ∀ μ e, G.lab μ = some e → 0 < y e) {w : Finset ι → ℝ} {q : ι → ℝ}
+    (hw : IsLocalStochastic w q) {κ : ℝ} (hκ : 1 ≤ κ)
+    {z : ℝ} {j : ℕ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
+    (hrate : ∀ e, linkRate G.lab q e ≤ z * (G.boundaryFactor κ e * r e)) (a : V) (l : List V)
+    (hcount : ∀ E : Finset (Sym2 V), (∀ e ∈ E, ∃ μ, G.lab μ = some e) → l.length = E.card →
+      ∀ C ⊆ E, 2 * ∑ e ∈ C, Real.log (y e) ≤ ∑ e ∈ E, Real.log (y e) → j ≤ C.card) :
+    eventProb w (G.HalfFaultyWalk y a l) ≤
+      z ^ j * κ ^ 2 * ((stepEdges a l).map (linkFactor r y)).prod := by
+  by_cases hg : (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
+      ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2
+  · have h1 := prob_halfFaulty_le_scaled hw G.lab hκ (E := (stepEdges a l).toFinset)
+      (r := r) (y := y) (fun e _ => hr e) (fun e he => by
+        obtain ⟨μ, hμ⟩ := hg.1 e (List.mem_toFinset.1 he)
+        exact hy0 μ e hμ)
+      hz hz1 (hcount _ (fun e he => hg.1 e (List.mem_toFinset.mp he)) (by
+        rw [List.toFinset_card_of_nodup hg.2.1,length_stepEdges])) (fun e _ => hrate e) hg.2.2
+    refine (eventProb_mono hw.nonneg fun Φ h => h.2).trans (h1.trans_eq ?_)
+    rw [List.prod_toFinset _ hg.2.1]
+  · rw [eventProb_eq_zero fun Φ h => hg h.1]
+    have : 0 ≤ ((stepEdges a l).map (linkFactor r y)).prod := List.prod_nonneg fun z hz => by
+      obtain ⟨x, -, rfl⟩ := List.mem_map.1 hz
+      exact linkFactor_nonneg hr hy x
+    positivity
 
 open Classical in
 /-- The probability of `HalfFaultyWalk` is at most `κ² ∏ (r e / y e + y e)` over the edges `e` of
@@ -139,20 +189,9 @@ theorem prob_halfFaultyWalk_le_of_weight [DecidableEq V] (hr : ∀ e, 0 ≤ r e)
     (hrate : ∀ e, linkRate G.lab q e ≤ G.boundaryFactor κ e * r e) (a : V) (l : List V) :
     eventProb w (G.HalfFaultyWalk y a l) ≤
       κ ^ 2 * ((stepEdges a l).map (linkFactor r y)).prod := by
-  by_cases hg : (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
-      ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2
-  · have h1 := prob_halfFaulty_le_of_weight hw G.lab hκ (E := (stepEdges a l).toFinset)
-      (r := r) (y := y) (fun e _ => hr e) (fun e he => by
-        obtain ⟨μ, hμ⟩ := hg.1 e (List.mem_toFinset.1 he)
-        exact hy0 μ e hμ)
-      (fun e _ => hrate e) hg.2.2
-    refine (eventProb_mono hw.nonneg fun Φ h => h.2).trans (h1.trans_eq ?_)
-    rw [List.prod_toFinset _ hg.2.1]
-  · rw [eventProb_eq_zero fun Φ h => hg h.1]
-    have : 0 ≤ ((stepEdges a l).map (linkFactor r y)).prod := List.prod_nonneg fun z hz => by
-      obtain ⟨x, -, rfl⟩ := List.mem_map.1 hz
-      exact linkFactor_nonneg hr hy x
-    positivity
+  simpa only [one_pow,one_mul] using G.prob_halfFaultyWalk_le_scaled hr hy hy0 hw hκ
+    (j := 0) zero_le_one le_rfl (fun e => (hrate e).trans_eq (one_mul _).symm) a l
+    (fun _ _ _ _ _ _ => Nat.zero_le _)
 
 /-- The walks of length `n + 1` from `a` together have probability at most `κ² K ρ ^ n`. -/
 theorem prob_exists_word_le_of_weight [DecidableEq V] {steps : Finset V}

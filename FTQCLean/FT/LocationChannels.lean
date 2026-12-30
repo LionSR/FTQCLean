@@ -417,6 +417,33 @@ theorem contracts_centered_of_effect {P : Matrix N N ℂ} (h0 : 0 ≤ P) (h1 : P
     (mul_le_mul_of_nonneg_left (hQ u w) (norm_nonneg _))).trans ?_
   rw [← add_mul, hsum, one_mul]
 
+/-- Centered tests suffice for any trace-one Hermitian output. This also
+applies when the circuit has a joint bath across many locations. -/
+theorem traceDistance_le_of_centered_test {ψ : N → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    {ρ : Matrix N N ℂ} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1) {ε : ℝ}
+    (hbound : ∀ H, Contracts H → star ψ ⬝ᵥ H *ᵥ ψ = 0 → ‖(H * ρ).trace‖ ≤ ε) :
+    traceDistance (vecMulVec ψ (star ψ)) ρ ≤ ε := by
+  have hpure (P : Matrix N N ℂ) : (P * vecMulVec ψ (star ψ)).trace =
+      star ψ ⬝ᵥ P *ᵥ ψ := by
+    rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm]
+  have hherm := (posSemidef_vecMulVec_self_star ψ).isHermitian
+  have ht : (vecMulVec ψ (star ψ)).trace = ρ.trace := by
+    rw [trace_vecMulVec, dotProduct_comm, hψ, htr]
+  have hY := hherm.sub hρ
+  set P := hY.posPartSupportProj
+  let c := star ψ ⬝ᵥ P *ᵥ ψ
+  have hP := contracts_centered_of_effect (nonneg_iff_posSemidef.2 hY.posPartSupportProj_posSemidef)
+    hY.posPartSupportProj_le_one hψ
+  have hz : star ψ ⬝ᵥ (P - c • 1) *ᵥ ψ = 0 := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, hψ, smul_eq_mul,
+      mul_one, sub_self]
+  have h5 := hbound _ hP hz
+  rw [sub_mul, smul_mul, Matrix.one_mul, trace_sub, trace_smul, htr, smul_eq_mul,
+    mul_one, norm_sub_rev] at h5
+  rw [← hpure, ← trace_sub, ← Matrix.mul_sub] at h5
+  rw [← (re_trace_posPart_eq_traceDistance hherm hρ ht).1, ← hY.posPartSupportProj_mul_self]
+  exact (Complex.re_le_norm _).trans h5
+
 omit [Zero Lab] [DecidableEq Lab] in
 /-- To bound the trace distance it suffices to test contractions of zero expectation in
 the input. Centering the optimal effect avoids a factor of two in bad-path estimates. -/
@@ -442,27 +469,16 @@ theorem traceDistance_le_of_centered_form [DecidableEq J] {ψ : N → ℂ} (hψ 
     unfold outState Matrix.IsHermitian
     simp only [conjTranspose_sum]
     exact sum_congr rfl fun j _ => sum_congr rfl fun r _ => hherm _
-  have ht : (vecMulVec ψ (star ψ)).trace = (outState x a).trace := by
+  have ht : (outState x a).trace = 1 := by
     have h1 := hform 1
     rw [Matrix.one_mul, form_gram] at h1
-    rw [h1, trace_vecMulVec, dotProduct_comm, hψ]
+    rw [h1]
     simp only [one_mulVec]
-    exact hn.symm
-  have hY := (hherm ψ).sub hρ
-  set P := hY.posPartSupportProj
-  let c := star ψ ⬝ᵥ P *ᵥ ψ
-  have hP := contracts_centered_of_effect (nonneg_iff_posSemidef.2 hY.posPartSupportProj_posSemidef)
-    hY.posPartSupportProj_le_one hψ
-  have hz : star ψ ⬝ᵥ (P - c • 1) *ᵥ ψ = 0 := by
-    rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, hψ, smul_eq_mul,
-      mul_one, sub_self]
-  have h5 := hbound _ hP hz
-  have htr : (outState x a).trace = 1 := by rw [← ht, trace_vecMulVec, dotProduct_comm, hψ]
-  rw [← hform, sub_mul, smul_mul, Matrix.one_mul, trace_sub, trace_smul, htr, smul_eq_mul,
-    mul_one, norm_sub_rev] at h5
-  rw [← hpure, ← trace_sub, ← Matrix.mul_sub] at h5
-  rw [← (re_trace_posPart_eq_traceDistance (hherm ψ) hρ ht).1, ← hY.posPartSupportProj_mul_self]
-  exact (Complex.re_le_norm _).trans h5
+    exact hn
+  apply traceDistance_le_of_centered_test hψ hρ ht
+  intro H hH hz
+  rw [hform]
+  exact hbound _ hH hz
 
 /-- **The output is close to the input**, if the event that a set of faults is bad has an expansion
 of weight `ε`. -/

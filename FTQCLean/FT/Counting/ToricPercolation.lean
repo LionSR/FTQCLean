@@ -429,38 +429,36 @@ theorem subset_dualEdges_iff {S F : Finset (Edge L)} : S ⊆ dualEdges F ↔ dua
   · intro h q hq
     exact mem_dualEdges.2 (h (mem_dualEdges.2 (by rwa [swap_swap])))
 
-/-- The crossing parity of a chain is its intersection number with a dual loop. -/
-private theorem windingAlong_eq_dotProduct (o : Bool) (cut : Site L) (e : Edge L → F2) :
-    windingAlong o cut e = e ⬝ᵥ dualLoops cut (unit o) := by
-  have h : e ⬝ᵥ dualLoops cut (unit o) = dualChain e ⬝ᵥ loops cut.swap (unit o) :=
+/-- Intersecting any chain with a dual loop reads a linear combination of its two
+winding bits. This includes their parity as well as each individual bit. -/
+theorem dotProduct_dualLoops (cut : Site L) (e : Edge L → F2) (v : F2 × F2) :
+    e ⬝ᵥ dualLoops cut v = (winding cut e).1 * v.1 + (winding cut e).2 * v.2 := by
+  have h : e ⬝ᵥ dualLoops cut v = dualChain e ⬝ᵥ loops cut.swap v :=
     ((hgpSwapEquiv (Fin L) (Fin L) (Fin L) (Fin L)).sum_comp
-      fun q ↦ e q * dualLoops cut (unit o) q).symm.trans <|
+      fun q ↦ e q * dualLoops cut v q).symm.trans <|
         sum_congr rfl fun q _ ↦ by
-          change _ * loops cut.swap (unit o) _ = _
+          change _ * loops cut.swap v _ = _
           rw [swap_swap]
           rfl
-  rw [h, dotProduct_loops, windingAlong_eq]
+  rw [h, dotProduct_loops]
   simp only [dualWinding, dualChain_dualChain, Prod.swap_swap]
 
-/-- **Duality of clusters on the torus.** If no closed walk of marked edges goes around the torus in
-the direction `o`, some closed walk of the dual lattice that crosses only unmarked edges does. -/
-theorem wraps_dualEdges_of_not_wraps (hL : 2 ≤ L) {o : Bool} {F : Finset (Edge L)}
-    (h : ¬ Wraps o F) : Wraps o (dualEdges Fᶜ) := by
-  classical
-  let cut : Site L := (⟨0, by omega⟩, ⟨0, by omega⟩)
-  have hc : dualLoops cut (unit o) ∈
+/-- **Duality for a logical parity.** If every closed chain in the marked set
+has zero intersection with a given dual loop, the unmarked edges carry its
+dual homology class. In particular, they wrap in each of its nonzero directions. -/
+theorem wraps_dualEdges_of_no_pairing (hL : 2 ≤ L) (cut : Site L) (v : F2 × F2)
+    {o : Bool} (hv : (if o then v.1 else v.2) ≠ 0) {F : Finset (Edge L)}
+    (h : ∀ e : Edge L → F2, (∀ q, e q ≠ 0 → q ∈ F) → boundary e = 0 →
+      e ⬝ᵥ dualLoops cut v = 0) : Wraps o (dualEdges Fᶜ) := by
+  have hc : dualLoops cut v ∈
       ((toricCode L hL).C_X.dual ⊓ LinearCode.supp (F : Set (Edge L))).dual := by
-    refine LinearCode.mem_dual.2 fun e he ↦ ?_
-    by_contra hne
-    refine h (wraps_of_closed hL (e := e) (fun q hq ↦ ?_)
-      ((mem_dual_xStabilizers_iff hL e).1 he.1) (cut := cut) ?_)
-    · by_contra hqF
-      exact hq (he.2 q hqF)
-    · rw [windingAlong_eq_dotProduct]
-      exact hne
+    refine LinearCode.mem_dual.2 fun e he ↦ h e ?_ ((mem_dual_xStabilizers_iff hL e).1 he.1)
+    intro q hq
+    by_contra hqF
+    exact hq (he.2 q hqF)
   rw [LinearCode.dual_inf, LinearCode.dual_dual, LinearCode.dual_supp] at hc
   obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.1 hc
-  have hyx : y + dualLoops cut (unit o) ∈ (toricCode L hL).C_X := by
+  have hyx : y + dualLoops cut v ∈ (toricCode L hL).C_X := by
     rw [← hxy, add_left_comm, F2.vec_add_self, add_zero]
     exact hx
   obtain ⟨hb, hw⟩ := (xCorrection_iff hL cut y _).1 hyx
@@ -474,12 +472,23 @@ theorem wraps_dualEdges_of_not_wraps (hL : 2 ≤ L) {o : Bool} {F : Finset (Edge
   · rw [mem_dualEdges, mem_compl]
     intro hqF
     exact hq (hy _ fun hq' ↦ hq' hqF)
-  · have h2 : winding cut.swap (dualChain y) = unit o := by
+  · have h2 : winding cut.swap (dualChain y) = v := by
       change dualWinding cut y = _
       rw [hw]
       simp only [dualWinding, dualLoops, dualChain_dualChain, winding_loops]
     rw [windingAlong_eq, h2]
-    cases o <;> simp [unit]
+    cases o <;> simpa [unit] using hv
+
+/-- **Duality of clusters on the torus.** If no closed walk of marked edges goes around the torus in
+the direction `o`, some closed walk of the dual lattice that crosses only unmarked edges does. -/
+theorem wraps_dualEdges_of_not_wraps (hL : 2 ≤ L) {o : Bool} {F : Finset (Edge L)}
+    (h : ¬ Wraps o F) : Wraps o (dualEdges Fᶜ) := by
+  classical
+  let cut : Site L := (⟨0, by omega⟩, ⟨0, by omega⟩)
+  refine wraps_dualEdges_of_no_pairing hL cut (unit o) (by cases o <;> simp [unit]) ?_
+  intro e he hc
+  rw [dotProduct_dualLoops, ← windingAlong_eq]
+  exact of_not_not fun hne ↦ h (wraps_of_closed hL he hc hne)
 
 /-! ### Probabilities -/
 
@@ -520,13 +529,12 @@ theorem prob_wraps_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {r : ℝ}
   push_cast
   ring
 
-/-- **A cluster goes around the torus at high rates.** If the unmarked edges are local stochastic
-with rate `r < 1/3`, as for independent marks of rate above `2/3`, then with probability at least
-`1 - (4/3) L² (3 r) ^ L / (1 - 3 r)` some closed walk of marked edges goes around the torus in the
-direction `o`. -/
-theorem prob_not_wraps_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {r : ℝ}
-    (h : IsLocalStochastic (fun F ↦ w Fᶜ) fun _ ↦ r) (hr : r < 1 / 3) (o : Bool) :
-    eventProb w (fun F ↦ ¬ Wraps o F) ≤ wrapBound L r := by
+/-- Transport any bound for wrapping to the complementary dual lattice. -/
+theorem prob_dual_wraps_le {w : Finset (Edge L) → ℝ} {r b : ℝ}
+    (h : IsLocalStochastic (fun F ↦ w Fᶜ) fun _ ↦ r) (o : Bool)
+    (bound : ∀ w' : Finset (Edge L) → ℝ, IsLocalStochastic w' (fun _ ↦ r) →
+      eventProb w' (Wraps o) ≤ b) :
+    eventProb w (fun F ↦ Wraps o (dualEdges Fᶜ)) ≤ b := by
   classical
   let e : Finset (Edge L) ≃ Finset (Edge L) :=
     { toFun := fun G ↦ (dualEdges G)ᶜ
@@ -548,16 +556,23 @@ theorem prob_not_wraps_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {r : ℝ}
         rw [subset_dualEdges_iff, dualEdges_dualEdges]
       simp only [Equiv.coe_fn_mk, ← hiff]
       rfl
-  refine le_trans ?_ (prob_wraps_le hL hdual hr o)
-  refine (eventProb_mono (fun F ↦ ?_) fun F hF ↦ wraps_dualEdges_of_not_wraps hL hF).trans
-    (le_of_eq ?_)
-  · have := h.nonneg Fᶜ
-    simpa using this
-  · rw [AdversarialExamples.eventProb_eq_sum_ite, AdversarialExamples.eventProb_eq_sum_ite,
-      ← e.sum_comp]
-    refine sum_congr rfl fun G _ ↦ ?_
-    have : dualEdges (e G)ᶜ = G := e.left_inv G
-    rw [this]
+  refine le_trans (le_of_eq ?_) (bound _ hdual)
+  rw [AdversarialExamples.eventProb_eq_sum_ite, AdversarialExamples.eventProb_eq_sum_ite,
+    ← e.sum_comp]
+  refine sum_congr rfl fun G _ ↦ ?_
+  have : dualEdges (e G)ᶜ = G := e.left_inv G
+  rw [this]
+
+/-- **A cluster goes around the torus at high rates.** If the unmarked edges are local stochastic
+with rate `r < 1/3`, as for independent marks of rate above `2/3`, then with probability at least
+`1 - (4/3) L² (3 r) ^ L / (1 - 3 r)` some closed walk of marked edges goes around the torus in the
+direction `o`. -/
+theorem prob_not_wraps_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {r : ℝ}
+    (h : IsLocalStochastic (fun F ↦ w Fᶜ) fun _ ↦ r) (hr : r < 1 / 3) (o : Bool) :
+    eventProb w (fun F ↦ ¬ Wraps o F) ≤ wrapBound L r := by
+  have hw (F : Finset (Edge L)) : 0 ≤ w F := by simpa using h.nonneg Fᶜ
+  exact (eventProb_mono hw fun _ hF ↦ wraps_dualEdges_of_not_wraps hL hF).trans
+    (prob_dual_wraps_le h o fun _ h' ↦ prob_wraps_le hL h' hr o)
 
 /-- For independent marks of rates `p l`, the unmarked locations are independent with rates
 `1 - p l`. -/

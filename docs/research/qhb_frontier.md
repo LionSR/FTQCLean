@@ -3,6 +3,12 @@
 Follow-up to `docs/research/old_ftqc_open_questions.md`, item 5. Sources were read from the arXiv
 PDFs (pdftotext). Quotations are verbatim.
 
+**Library update.** The all-length question for binary degenerate stabilizer
+codes raised in this survey is now resolved in Lean for every radius.
+See [Section 9](#9-all-lengths-and-radii) for the theorem. The earlier targets
+and numerical observations below record the state of the investigation
+before the general proof.
+
 ## 1. What is settled
 
 **Statement.** An `((n, K, d))` code with `t = ⌊(d − 1)/2⌋` satisfies the quantum Hamming bound
@@ -252,3 +258,21 @@ comes from a summary of their HTML; I checked only the main text verbatim.
   degree `2t`, and `ring_nf` gets slower with `t`.
 - The uniform theorem, given paper proofs of items 1–4 above, is 2500–5000 lines, including
   general Rains.
+
+## 9. All lengths and radii
+
+[`StabCode.degenerate_hamming`](../../FTQCLean/Stabilizer/DegenerateHamming.lean)
+proves Nemec–Tansuwannont (18) at **all** lengths and radii, including zero
+logical qubits. For a binary stabilizer of distance at least `2t+1` containing
+a nonidentity check of weight at most `2t`, the rank form is
+`2 V_t(n−2t) ≤ 2^r`. Here subtraction of lengths is truncated at zero.
+
+Puncturing a small check can destroy commutation. The symplectic Hamming
+bound used on the complement only needs a weight-count comparison below
+the distance, which survives puncturing. This covers `n ≥ 8t−1`.
+At shorter lengths, comparing successive shells and using the ordinary
+quantum Hamming bound handles every `t ≥ 3` for positive payloads.
+The [proof outline](../new-results/degenerate-hamming.md) gives the endpoint
+arguments and the stronger bound for a patch containing several independent
+checks. The disjoint-support and shadow-certificate arguments in Section 5
+remain independent proofs in their respective ranges.

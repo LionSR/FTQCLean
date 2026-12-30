@@ -49,6 +49,24 @@ $q\to1/2$ with $p_{\rm th}(q)\ge(1/2-q)^4/64$ for all $q<1/2$. The region rests 
 self-avoiding-walk enumerations.
 \end{abstract}
 
+\paragraph{Subsequent Lean results.}
+The attached note \texttt{leakage-scaling.md} supersedes the bounds and open
+questions on lifetime scaling for the four-layer toric circuit below.
+Under the same local-stochastic Pauli-mixture model the sufficient rate is
+now of order $1/\ell$ even for the original decoder. A worst-case converse
+matches the order for $T\ge\ell$. The exact mechanism distance is
+$\lceil L/2\rceil$ for $T,\ell\ge2$. The historical argument below
+is retained for comparison.
+
+For the phenomenological model in R6, the companion note
+\texttt{readout-scaling.md} gives a different decoder with a quadratic
+sufficient rate in $1/2-q$. It also gives a matching-order converse under
+joint local stochastic noise. A separate proof in
+\texttt{independent-readout.md} establishes the same order for independent
+flips, even with unrestricted joint Pauli recovery. These Lean results
+do not require the walk enumerations in this note.
+
+
 \section{Summary of results}
 
 \begin{center}
@@ -360,11 +378,16 @@ operator. A decoder sees the same record in both cases, so it fails in one of th
 with probability at least $\frac12\Pr[E]$.
 \end{proof}
 
-So a leakage-reduction mechanism (or a decoder that uses leakage detection) is necessary. With a
-bounded lifetime, Theorem~\ref{thm:leak} shows that a threshold survives, with region
-$\Theta(\ell^{-4})$. A heuristic version of the same adversary (leaked qubits replaced by
-uniformly random Paulis, at density $\approx p_L\ell$) suggests that the true threshold is
-$O(1/\ell)$. The gap between $\ell^{-4}$ and $\ell^{-1}$ is not resolved.
+\paragraph{Stronger bounds in Lean.}
+The companion note \texttt{independent-leakage.md} gives a distance-independent
+time bound (\lean{Leakage.persistent\_leakage\_constant\_time}). In the same
+model, let each leaked data wire carry its own independent uniform Pauli at
+the last idle. The error is at least $15/32$ for $T p_L\ge\ln 2$ and at
+least $5/8$ for $T p_L\ge\ln 6$, even if the decoder receives the full set
+of leakage events. With bounded lifetime the same argument applies to the last
+$\min(\ell,T)$ rounds. Together with the sufficient bounds in
+\texttt{leakage-scaling.md}, this establishes inverse-linear dependence on
+lifetime for the leakage rate, for sufficiently large codes and $T\ge\ell$.
 
 \section{Skip-gate leakage (R4)}
 
@@ -472,7 +495,7 @@ $\gamma<1$; apply Theorem~\ref{thm:aniso}(b).
 The constant is not optimal. The block criterion (a) gives $p_{\max}(q)/(1/2-q)^4\to1/64$ as
 $q\to1/2$ (Table~\ref{tab:region}), so the exponent $4$ is what walk counting gives. A
 coarse-graining heuristic (majority votes over $\sim\varepsilon^{-2}$ rounds) suggests that the true
-threshold scales as $(1/2-q)^2$. We do not prove this.
+threshold scales as $(1/2-q)^2$. This historical walk count leaves that question open. See the subsequent Lean results above.
 
 \paragraph{Certified region.} We enumerated $c_b$ exactly for $b\le23$
 ($c_{23}=17\,266\,613\,812$, agreeing with OEIS A001411) and the 3D anisotropic counts for $n\le16$
@@ -549,7 +572,8 @@ above. The witness argument that counts mechanisms is the location argument of t
 \lean{exists\_connected\_circuit\_witness}, lifted to footprints. We found no earlier statement of
 it for leakage.
 
-\section{What is not proved}
+\section{Limitations of the original arguments}
+See the subsequent Lean results at the start of the note for updates to these statements.
 \begin{itemize}
 \item Assumption~\ref{ass:pauli}. Coherent leakage, reset-to-$|0\rangle$ LRUs and untwirled
 skipped gates are not Pauli mixtures and are not covered.

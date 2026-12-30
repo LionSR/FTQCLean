@@ -108,19 +108,87 @@ theorem Implements.mono (h : Implements params u F W p q m D T) (hD : D ≤ D') 
   obtain ⟨σ, tr, hr, hq, he, hm, hw, hx, hd, ht⟩ := h
   exact ⟨σ, tr, hr, hq, he, hm, hw, hx, hd.trans hD, ht.trans hT⟩
 
+/-- An implementation retaining the actual machine operations and trace.
+The trace matters for noise models that also charge empty moments. -/
+structure Implementation (params : Params) (u : ℕ) (F : ℕ → ℕ) (W : Finset Point)
+    (p q : A → Point) (m : FlatCircuit A) where
+  ops : List (Op A)
+  trace : Trace (Machine params A)
+  run : Schedule.run (Machine params A) (layout params p) ops = some trace
+  final : trace.finalConf = layout params q
+  emits : trace.moments.flatten = m
+  moves : MovesWithin params (layout params p) ops u F
+  confined : Confined params (layout params p) ops W
+  translations : Translations params (layout params p) ops
+
+theorem Implements.exists_implementation (h : Implements params u F W p q m D T) :
+    ∃ x : Implementation params u F W p q m, x.ops.length ≤ D ∧ x.trace.totalDur ≤ T := by
+  obtain ⟨σ, tr, hr, hq, he, hm, hw, hx, hd, ht⟩ := h
+  exact ⟨⟨σ, tr, hr, hq, he, hm, hw, hx⟩, hd, ht⟩
+
+theorem Implementation.implements (x : Implementation params u F W p q m)
+    (hd : x.ops.length ≤ D) (ht : x.trace.totalDur ≤ T) :
+    Implements params u F W p q m D T :=
+  ⟨x.ops, x.trace, x.run, x.final, x.emits, x.moves, x.confined, x.translations, hd, ht⟩
+
+/-- Sequential composition preserves the selected operations, including all moves. -/
+def Implementation.append (x : Implementation params u F W p q m)
+    (y : Implementation params u F W q r n) : Implementation params u F W p r (m ++ n) where
+  ops := x.ops ++ y.ops
+  trace := ⟨x.trace.moments ++ y.trace.moments,
+    x.trace.totalDur + y.trace.totalDur, y.trace.finalConf⟩
+  run := Schedule.run_append x.run (x.final.symm ▸ y.run)
+  final := y.final
+  emits := List.flatten_append.trans (congrArg₂ List.append x.emits y.emits)
+  moves := Schedule.steps_append x.run (P := MoveLimit u F) x.moves (x.final.symm ▸ y.moves)
+  confined := confined_append x.run x.confined (x.final.symm ▸ y.confined)
+  translations := Schedule.steps_append x.run (P := Selective) x.translations
+    (x.final.symm ▸ y.translations)
+
 theorem Implements.append (h : Implements params u F W p q m D T)
     (h' : Implements params u F W q r n D' T') :
     Implements params u F W p r (m ++ n) (D + D') (T + T') := by
-  obtain ⟨σ, tr, hr, hq, he, hm, hw, hx, hd, ht⟩ := h
-  obtain ⟨τ, tr', hr', hrq, he', hm', hw', hx', hd', ht'⟩ := h'
-  refine ⟨σ ++ τ, _, Schedule.run_append hr (hq.symm ▸ hr'), hrq, ?_,
-    Schedule.steps_append hr (P := MoveLimit u F) hm (hq.symm ▸ hm'),
-    confined_append hr hw (hq.symm ▸ hw'),
-    Schedule.steps_append hr (P := Selective) hx (hq.symm ▸ hx'), ?_, Nat.add_le_add ht ht'⟩
-  · rw [← he, ← he']
-    exact List.flatten_append
-  · rw [List.length_append]
-    exact Nat.add_le_add hd hd'
+  obtain ⟨x, hd, ht⟩ := h.exists_implementation
+  obtain ⟨y, hd', ht'⟩ := h'.exists_implementation
+  exact (x.append y).implements (List.length_append.trans_le (Nat.add_le_add hd hd'))
+    (Nat.add_le_add ht ht')
+
+/-- The empty schedule at a fixed placement. -/
+def Implementation.nil (hp : ∀ a, p a ∈ W) : Implementation params u F W p p [] :=
+  ⟨[], ⟨[], 0, layout params p⟩, rfl, rfl, rfl, fun i => Fin.elim0 i, fun _ => hp,
+    fun i => Fin.elim0 i⟩
+
+/-- A single operation with its exact trace, including silent operations. -/
+def Implementation.single {op : Op A} (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
+    (hv : (Machine params A).valid (layout params p) op = true)
+    (hn : (Machine params A).next (layout params p) op = layout params q)
+    (hm : MoveLimit u F (layout params p) op) (hx : Selective (layout params p) op) :
+    Implementation params u F W p q ((Machine params A).emit (layout params p) op) where
+  ops := [op]
+  trace := ⟨let x := (Machine params A).emit (layout params p) op
+            if x.isEmpty then [] else [x],
+            (Machine params A).dur (layout params p) op, layout params q⟩
+  run := by simp [Schedule.run, hv, hn]
+  final := rfl
+  emits := by
+    generalize (Machine params A).emit (layout params p) op = x
+    cases x <;> simp
+  moves := by
+    intro i
+    fin_cases i
+    exact hm
+  confined := by
+    intro i
+    cases i with
+    | zero => exact hp
+    | succ i =>
+      change ∀ a, Conf.pos ((Machine params A).next (layout params p) op) a ∈ W
+      rw [hn]
+      exact hq
+  translations := by
+    intro i
+    fin_cases i
+    exact hx
 
 /-- A valid primitive operation, including an explicit displacement check for a move. -/
 theorem Implements.single {op : Op A} (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
@@ -128,26 +196,55 @@ theorem Implements.single {op : Op A} (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a �
     (hn : (Machine params A).next (layout params p) op = layout params q)
     (hm : MoveLimit u F (layout params p) op) (hx : Selective (layout params p) op) :
     Implements params u F W p q ((Machine params A).emit (layout params p) op)
-      1 ((Machine params A).dur (layout params p) op) := by
-  let x := (Machine params A).emit (layout params p) op
-  refine ⟨[op], ⟨if x.isEmpty then [] else [x], _, layout params q⟩, ?_, rfl, ?_, ?_, ?_, ?_,
-    le_rfl, le_rfl⟩
-  · simp [Schedule.run, hv, hn, x]
-  · change MomentCircuit.flatten (if x.isEmpty then [] else [x]) = x
-    cases x <;> simp
-  · intro i
-    fin_cases i
-    exact hm
-  · intro i
-    cases i with
-    | zero => exact hp
-    | succ i =>
-      change ∀ a, Conf.pos ((Machine params A).next (layout params p) op) a ∈ W
-      rw [hn]
-      exact hq
-  · intro i
-    fin_cases i
-    exact hx
+      1 ((Machine params A).dur (layout params p) op) :=
+  (Implementation.single hp hq hv hn hm hx).implements le_rfl le_rfl
+
+/-- One selective translation, retaining the two placements and the
+exact duration. All constraints are symmetric under time reversal. -/
+structure Leg (params : Params) (u : ℕ) (F : ℕ → ℕ) (W : Finset Point)
+    (p q : A → Point) where
+  ns : ℕ
+  start : ∀ a, p a ∈ W
+  finish : ∀ a, q a ∈ W
+  duration : params.tMove ≤ ns
+  clear : ∀ a b, a ≠ b → nonCrossingPairB params.minSep (p a) (q a) (p b) (q b) = true
+  limit : ∀ a, 2 * u * span (p a, q a) ≤ F ns
+  shift : ∃ z : Point, (z.1 = 0 ∨ z.2 = 0) ∧ ∀ i, q i = p i ∨ q i = p i + z
+
+namespace Leg
+
+variable (x : Leg params u F W p q)
+
+def reverse : Leg params u F W q p where
+  ns := x.ns
+  start := x.finish
+  finish := x.start
+  duration := x.duration
+  clear := by
+    intro a b hab
+    simpa only [nonCrossingPairB, Bool.and_comm] using x.clear a b hab
+  limit := by
+    intro a
+    have he : span (q a, p a) = span (p a, q a) := by simp only [span]; omega
+    rw [he]
+    exact x.limit a
+  shift := by
+    obtain ⟨z, hz, hx⟩ := x.shift
+    refine ⟨-z, by simpa using hz, fun i ↦ ?_⟩
+    rcases hx i with he | he
+    · exact Or.inl he.symm
+    · right
+      rw [he, add_neg_cancel_right]
+
+def drive : Implementation params u F W p q [] :=
+  Implementation.single (op := .move q x.ns) x.start x.finish (by
+    simpa only [Machine, layout, Bool.and_eq_true, decide_eq_true_eq]
+      using And.intro x.duration x.clear) rfl x.limit x.shift
+
+theorem implements : Implements params u F W p q [] 1 x.ns :=
+  x.drive.implements le_rfl le_rfl
+
+end Leg
 
 /-- A single legal selective translation. -/
 theorem Implements.move (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
@@ -155,9 +252,8 @@ theorem Implements.move (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
     (hc : ∀ a b, a ≠ b → nonCrossingPairB params.minSep (p a) (q a) (p b) (q b) = true)
     (hm : ∀ a, 2 * u * span (p a, q a) ≤ F T)
     (hx : ∃ z : Point, (z.1 = 0 ∨ z.2 = 0) ∧ ∀ i, q i = p i ∨ q i = p i + z) :
-    Implements params u F W p q [] 1 T := by
-  refine Implements.single (op := .move q T) hp hq ?_ rfl hm hx
-  simpa only [Machine, layout, Bool.and_eq_true, decide_eq_true_eq] using And.intro ht hc
+    Implements params u F W p q [] 1 T :=
+  (⟨T,hp,hq,ht,hc,hm,hx⟩ : Leg params u F W p q).implements
 
 /-- Both directions of a selective move are available at the same cost. -/
 theorem Implements.move_pair (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
@@ -165,20 +261,8 @@ theorem Implements.move_pair (hp : ∀ a, p a ∈ W) (hq : ∀ a, q a ∈ W)
     (hc : ∀ a b, a ≠ b → nonCrossingPairB params.minSep (p a) (q a) (p b) (q b) = true)
     (hm : ∀ a, 2 * u * span (p a, q a) ≤ F T)
     (hx : ∃ z : Point, (z.1 = 0 ∨ z.2 = 0) ∧ ∀ i, q i = p i ∨ q i = p i + z) :
-    Implements params u F W p q [] 1 T ∧ Implements params u F W q p [] 1 T := by
-  refine ⟨Implements.move hp hq ht hc hm hx, Implements.move hq hp ht ?_ ?_ ?_⟩
-  · intro a b hab
-    have h := hc a b hab
-    simpa only [nonCrossingPairB, Bool.and_comm] using h
-  · intro a
-    have he : span (q a, p a) = span (p a, q a) := by simp only [span]; omega
-    rw [he]
-    exact hm a
-  · obtain ⟨z, hz, hx⟩ := hx
-    refine ⟨-z, by simpa using hz, fun i ↦ ?_⟩
-    rcases hx i with he | he
-    · exact Or.inl he.symm
-    · right
-      rw [he, add_neg_cancel_right]
+    Implements params u F W p q [] 1 T ∧ Implements params u F W q p [] 1 T :=
+  let x : Leg params u F W p q := ⟨T,hp,hq,ht,hc,hm,hx⟩
+  ⟨x.implements, x.reverse.implements⟩
 
 end AtomArray.Transport

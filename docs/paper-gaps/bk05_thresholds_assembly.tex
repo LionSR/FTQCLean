@@ -7,7 +7,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \paragraph{Source.}
 S.~Bravyi, A.~Kitaev, \emph{Universal quantum computation with ideal Clifford
@@ -105,6 +105,34 @@ carried through by continuity of the implemented channel in the ancilla state.
 Both statements carry exactly the hypotheses of the convergence theorems.
 Item 1 remains a matter of representation: the $r$-level protocol is a linear
 map on $\rho^{\otimes k^r}$, not a gate-level circuit.
+
+\paragraph{Update (gate-level Clifford circuit).}
+Item 1 is now discharged in \texttt{FTQCLean/FT/DistillationCliffordCircuit.lean}.
+\texttt{DistillationCircuit.PostSelClifford} models adaptive post-selected
+Clifford circuits built solely from elementary \texttt{CliffordGate} operations
+($H$, $S$, $\mathrm{CNOT}$, $\mathrm{CZ}$, Paulis), fresh $|0\rangle$ ancilla
+preparation, $Z$-basis measurement with post-selection on $|0\rangle$,
+$Z$-basis measurement with adaptive classical branching, uniform classical
+randomness, qubit relabelling, and sequential composition (parallel execution
+on $k$ disjoint blocks is compiled sequentially by \texttt{tensorCircuit}).
+Every Clifford unitary and every one-logical-qubit stabilizer encoder/decoder is
+realized by an explicit \texttt{CliffordCircuit}
+(\texttt{exists\_cliffordCircuit\_eq\_smul},
+\texttt{exists\_cliffordCircuit\_encoder\_one}). The single-round gate-level
+circuits \texttt{circuitRoundT} and \texttt{circuitRoundH} evaluate to
+\texttt{RecursiveDistillation.roundT} and \texttt{RecursiveDistillation.roundH}
+(\texttt{eval\_circuitRoundT}, \texttt{eval\_circuitRoundH}), and the
+$r$-level compiled circuits \texttt{circuitProtocolT} (on $5^r$ qubits) and
+\texttt{circuitProtocolH} (on $15^r$ qubits) evaluate on $\rho^{\otimes k^r}$
+to \texttt{RecursiveDistillation.protocol} (\texttt{eval\_circuitProtocolT},
+\texttt{eval\_circuitProtocolH}). Combining these with the distillation and
+universality theorems yields the end-to-end gate-level Clifford-circuit versions
+of Bravyi--Kitaev Theorems~1 and~2
+(\texttt{DistillationCircuit.bk\_theorem1\_cliffordCircuit},
+\texttt{bk\_theorem1\_cliffordCircuit\_universal},
+\texttt{bk\_theorem2\_cliffordCircuit},
+\texttt{bk\_theorem2\_cliffordCircuit\_universal}). All three packaging
+restrictions of this note are therefore resolved.
 
 \paragraph{Elimination plan.}
 (i) Define the $r$-level protocol as a Clifford circuit with post-selection on

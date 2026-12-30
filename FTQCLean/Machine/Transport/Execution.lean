@@ -77,7 +77,7 @@ noncomputable def stepBudget (c : Conf ι) : Op ι → ℕ
   | .rydberg ps => reach (pulseLinks c.pos ps)
   | _ => 0
 
-private theorem next_injective {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
+theorem next_injective {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
     (hs : 0 < params.minSep) (hv : (Machine params ι).valid c op = true) :
     Function.Injective (Conf.pos ((Machine params ι).next c op)) := by
   cases op with
@@ -103,25 +103,43 @@ theorem raman_support {c : Conf ι} {gs : List (CliffordGate ι)}
   | pauli P => exact of_decide_eq_true (show decide (P.weight ≤ 1) = true from hg')
   | _ => simp [isSingleQubitRaman] at hg' ⊢
 
-private theorem step_spec {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
+/-- The interacting pairs of one step. Transport and measurements
+act separately on each site when the site labels are held fixed. -/
+def matchingPairs : Op ι → List (ι × ι)
+  | .rydberg ps => ps
+  | _ => []
+
+/-- Rank cost in any auxiliary placement of the atom labels. This
+also covers movement, whose emitted quantum operation is identity. -/
+theorem emitted_branches {c : Conf ι} {op : Op ι}
+    (hv : (Machine params ι).valid c op = true) (p : ι → Point) :
+    AllBranches p p (pulseLinks p (matchingPairs op)) ((Machine params ι).emit c op) := by
+  cases op with
+  | move | wait => exact fun _ ↦ Acts.one p
+  | rydberg ps =>
+    simp only [Machine, validRydbergB, Bool.and_eq_true] at hv
+    exact pulse_branches p (nodupB_sound hv.1.1)
+  | raman gs => exact AllBranches.local _ (raman_support hv)
+  | measure qs =>
+    refine AllBranches.local _ ?_
+    change ∀ g ∈ qs.map (fun i ↦ CircuitInstr.mpp (Pauli.Z i)), g.support.card ≤ 1
+    simp [GenPauli.support_Z]
+
+theorem step_spec {c : Conf ι} {op : Op ι} (hp : Function.Injective c.pos)
     (hq : Function.Injective (Conf.pos ((Machine params ι).next c op)))
     (hv : (Machine params ι).valid c op = true) :
     Capacity (stepLinks c op) (Fintype.card ι) (stepBudget c op) ∧
     AllBranches c.pos (Conf.pos ((Machine params ι).next c op)) (stepLinks c op)
       ((Machine params ι).emit c op) := by
+  have hb := emitted_branches hv c.pos
   cases op with
   | move q ns =>
     exact ⟨capacity_move hp (q := q) hq, fun _ ↦ Acts.move c.pos q⟩
   | rydberg ps =>
     simp only [Machine, validRydbergB, Bool.and_eq_true] at hv
     have hd := nodupB_sound hv.1.1
-    exact ⟨capacity_pulse hp hd, pulse_branches c.pos hd⟩
-  | raman gs => exact ⟨Capacity.nil _, AllBranches.local _ (raman_support hv)⟩
-  | measure qs =>
-    refine ⟨Capacity.nil _, AllBranches.local _ ?_⟩
-    change ∀ g ∈ qs.map (fun i ↦ CircuitInstr.mpp (Pauli.Z i)), g.support.card ≤ 1
-    simp [GenPauli.support_Z]
-  | wait _ => exact ⟨Capacity.nil _, fun _ ↦ Acts.one c.pos⟩
+    exact ⟨capacity_pulse hp hd, hb⟩
+  | raman | measure | wait => exact ⟨Capacity.nil _, hb⟩
 
 /-- All links along the trajectory, in execution order. -/
 noncomputable def links (params : Params) (c : Conf ι) : List (Op ι) → List Link

@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{local-correction}{resolved}
 
 \section{A noisy final round (Section 6.1)}
 Section~6.1 decodes $T+1$ rounds of noisy syndrome measurement, without a
@@ -122,6 +122,20 @@ joint distribution on its slice. The declarations concerned are
 \leanid{TransversalCNOT.isLocalStochastic_left},
 \leanid{Toric.Spacetime.prob_logicalFailure_le_combine} and
 \leanid{Toric.Spacetime.prob_logicalFailure_le_combine_double}.
+
+\paragraph{Update (2026-12-29): exact independent rates.}
+When the faults of the two blocks are independent Bernoulli variables
+(\leanid{faultWeight}), the combined fault pattern $(F_1\cap B)+F_2$ has
+exact distribution \leanid{faultWeight} at the printed independent rates
+\leanid{TransversalCNOT.combineRateIndep} ($2r(1-r)$ on $B$, $r$ outside $B$):
+\leanid{TransversalCNOT.pushforward_combine_faultWeight},
+\leanid{TransversalCNOT.isLocalStochastic_combine_faultWeight}, and
+\leanid{Toric.Spacetime.prob_logicalFailure_le_combine_indep} (exact rates
+$(2p(1-p), 2q(1-q))$ before the gate and $(p, q)$ after, in
+\texttt{FTQCLean/FT/Counting/ToricTransversalCNOT.lean}). With the Section~6.1
+audit, the Section~5.3 planar-code identification and record-level decoder,
+and the exact Section~6.3 independent rates all formalized, every item of
+this note is resolved.
 
 \begin{thebibliography}{1}
 \bibitem{DKLP02}

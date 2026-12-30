@@ -591,6 +591,25 @@ theorem rel_initC (hE : Loopless E) (r : V) : Rel E w (initC E w r) where
   tree h := absurd h (by simp [initC])
   slack h := absurd h (by simp [initC])
 
+/-- `runC` preserves the implementation invariant `Rel`. -/
+theorem runC_rel (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) :
+    ∀ f (c : Conc V), Rel E w c → Rel E w (runC E w vs f c).val := by
+  intro f
+  induction f with
+  | zero => intro c hR; exact hR
+  | succ f ih =>
+    intro c hR
+    simp only [runC, bind_val]
+    cases hc : (cstepC E w vs c).val with
+    | none => simpa using hR
+    | some c' => exact ih c' (cstepC_some hE hvs hnd hR hc).1
+
+/-- The final concrete state of `run` satisfies `Rel` (in particular `mate` is symmetric). -/
+theorem run_rel (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) (r : V) :
+    Rel E w (run E w vs r).val := by
+  simp only [run, bind_val, initCC_val hvs]
+  exact runC_rel hE hvs hnd _ _ (rel_initC hE r)
+
 /-- **Edmonds' algorithm returns a maximum-weight matching** (Algorithm 17.6, Gottesman
 L16911–16912): for every loopless graph `E` with rational weights `w` on vertices listed by `vs`
 without repetition, and every root `r`, the matching computed by `run` has maximum weight. -/

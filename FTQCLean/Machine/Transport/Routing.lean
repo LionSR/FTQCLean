@@ -72,10 +72,10 @@ private theorem cells (p : A ↪ Word t) : Cells (2 ^ t) (xCoord p) (yCoord p) w
     simp only [Prod.mk.injEq, xCoord, yCoord, Nat.cast_inj] at h
     exact p.injective ((decode t).injective (Prod.ext (Fin.ext h.1) (Fin.ext h.2)))
 
-private theorem cells_swap {L : ℕ} {x y : A → ℤ} (h : Cells L x y) : Cells L y x :=
+theorem Cells.swap {L : ℕ} {x y : A → ℤ} (h : Cells L x y) : Cells L y x :=
   ⟨h.yBound, h.xBound, fun _ _ he ↦ h.inj (congrArg Prod.swap he)⟩
 
-private theorem digit_gap {x y : Fin t → Fin 2} (i : Fin t) (h : ∀ j, j ≠ i → x j = y j) :
+theorem digit_gap {x y : Fin t → Fin 2} (i : Fin t) (h : ∀ j, j ≠ i → x j = y j) :
     let a := ((finFunctionFinEquiv x).val : ℤ)
     let b := ((finFunctionFinEquiv y).val : ℤ)
     b = a ∨ b = a + ((2 ^ i.val : ℕ) : ℤ) ∨ a = b + ((2 ^ i.val : ℕ) : ℤ) := by
@@ -129,9 +129,9 @@ private theorem digit_switch (hW : square 0 (3 * 2 ^ t) ⊆ W)
       exact congrArg (fun f : Fin t → Fin 2 ↦ ((finFunctionFinEquiv f).val : ℤ)) h'
     have hd (a) := digit_gap (x := fun j ↦ p a (.inr j)) (y := fun j ↦ q a (.inr j))
       i (fun j hj ↦ h a _ (by simpa))
-    have hq := cells_swap (cells q)
+    have hq := Cells.swap (cells q)
     rw [← he] at hq
-    have hs := switch false hW (cells_swap (cells p)) hq (show 0 < 2 ^ i.val by positivity) hd
+    have hs := switch false hW (Cells.swap (cells p)) hq (show 0 < 2 ^ i.val by positivity) hd
       hsep (hc _ i.isLt).1 (hc _ i.isLt).2
     unfold lane orient at hs
     simp only [Pi.zero_apply, add_zero, Bool.false_eq_true, ite_false] at hs

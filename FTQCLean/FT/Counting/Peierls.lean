@@ -774,12 +774,13 @@ theorem mem_connectedClustersGE {G : SimpleGraph V} {d : ℕ}
     C ∈ G.connectedClustersGE d ↔ d ≤ C.card ∧ G.IsConnectedFinset C := by
   simp [connectedClustersGE]
 
-/-- The connected clusters of size exactly `s ≥ d` number at most `|V| / (e Δ) (e Δ)^s`. -/
-theorem card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRel G.Adj]
+/-- The connected clusters of size exactly `s ≥ d` number at most `|V| / (d e Δ) (e Δ)^s`.
+Each cluster was counted once for each of its `s ≥ d` possible roots. -/
+theorem card_connectedClustersGE_filter_card_le_div_dist (G : SimpleGraph V) [DecidableRel G.Adj]
     {Δ d : ℕ} (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
     [DecidablePred G.IsConnectedFinset] {s : ℕ} (hds : d ≤ s) :
     (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
+      (Fintype.card V : ℝ) / d / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
   have hfilt :
       ((G.connectedClustersGE d).filter fun C => C.card = s) =
         Finset.univ.filter fun C : Finset V => C.card = s ∧ G.IsConnectedFinset C := by
@@ -794,14 +795,28 @@ theorem card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRe
   have hlam_pos : 0 < Real.exp 1 * (Δ : ℝ) := by
     have : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
     positivity
-  have hpow :
-      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s =
-        (Fintype.card V : ℝ) * (Real.exp 1 * (Δ : ℝ)) ^ (s - 1) := by
-    have hs1 : 1 ≤ s := le_trans hd1 hds
-    conv_lhs => rw [← Nat.sub_add_cancel hs1, pow_succ']
-    field_simp [hlam_pos.ne']
-  rw [hpow]
-  exact G.card_connectedFinset_le hΔ s
+  have hd : (0 : ℝ) < d := by exact_mod_cast (show 0 < d by omega)
+  have hs : 1 ≤ s := hd1.trans hds
+  apply le_of_mul_le_mul_left _ hd
+  calc
+    _ ≤ (s : ℝ) * (#{C : Finset V | C.card = s ∧ G.IsConnectedFinset C} : ℝ) := by
+      gcongr
+    _ ≤ (Fintype.card V : ℝ) * (Real.exp 1 * Δ) ^ (s - 1) :=
+      G.mul_card_connectedFinset_le hΔ s
+    _ = _ := by
+      conv_rhs => rw [← Nat.sub_add_cancel hs, pow_succ']
+      field_simp
+
+/-- The connected clusters of size exactly `s ≥ d` number at most `|V| / (e Δ) (e Δ)^s`. -/
+theorem card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRel G.Adj]
+    {Δ d : ℕ} (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
+    [DecidablePred G.IsConnectedFinset] {s : ℕ} (hds : d ≤ s) :
+    (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
+      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
+  refine (G.card_connectedClustersGE_filter_card_le_div_dist hΔ hΔ1 hd1 hds).trans ?_
+  have hd : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+  gcongr
+  exact div_le_self (by positivity) hd
 
 /-- Sum a fixed-witness estimate over all connected sets of size at least `d`. The
 per-set estimate may come from a weighted decoder and need not be a cardinality event. -/
@@ -817,19 +832,64 @@ theorem sum_connectedClustersGE_le (G : SimpleGraph V) [DecidableRel G.Adj]
     (fun _ hs => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd hs)
     (fun _ hC => (mem_connectedClustersGE.mp hC).1)
 
-/-- **Graph Peierls percolation bound (pure Pauli noise)** (Gottesman `1310.2984v3`, Theorem 3;
-Zhou et al. `2406.17653v2`, SI Theorem 10): in a graph `G` of maximum degree at most `Δ ≥ 1`,
-under local stochastic noise of uniform rate `p` with `2 * e * Δ * √p < 1`, the probability that
-some connected cluster of size at least `d ≥ 1` has at least half of its vertices faulty is at
-most `(|V| / (e * Δ)) * (2 * e * Δ * √p) ^ d / (1 - 2 * e * Δ * √p)`. -/
-theorem prob_exists_halfFaulty_connected_le [DecidableEq V] (G : SimpleGraph V)
+/-- **Integer half-distance Peierls bound.** Group witnesses by the number of
+faults they require. Both sizes `2 k - 1` and `2 k` cost at least `k` faults.
+This retains the ceiling in the exponent, even when the distance is odd. -/
+theorem sum_connectedClustersGE_le_half (G : SimpleGraph V) [DecidableRel G.Adj]
+    [DecidablePred G.IsConnectedFinset] {Δ d : ℕ}
+    (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd : 1 ≤ d)
+    {f : Finset V → ℝ} {q : ℝ} (hq : 0 ≤ q) (hr : (Real.exp 1 * Δ) ^ 2 * q < 1)
+    (hf : ∀ C ∈ G.connectedClustersGE d, f C ≤ q ^ ((C.card + 1) / 2)) :
+    ∑ C ∈ G.connectedClustersGE d, f C ≤
+      (Fintype.card V : ℝ) / d / (Real.exp 1 * Δ) * (1 + 1 / (Real.exp 1 * Δ)) *
+        ((Real.exp 1 * Δ) ^ 2 * q) ^ ((d + 1) / 2) / (1 - (Real.exp 1 * Δ) ^ 2 * q) := by
+  classical
+  let S := G.connectedClustersGE d
+  let lam := Real.exp 1 * Δ
+  let A := (Fintype.card V : ℝ) / d / lam
+  have hlam : 0 < lam := mul_pos (Real.exp_pos _) (by exact_mod_cast hΔ1)
+  have hA : 0 ≤ A := by unfold A; positivity
+  have count (s : ℕ) : (#(S.filter fun C => C.card = s) : ℝ) ≤ A * lam ^ s := by
+    by_cases hs : d ≤ s
+    · exact G.card_connectedClustersGE_filter_card_le_div_dist hΔ hΔ1 hd hs
+    have hempty : (S.filter fun C => C.card = s) = ∅ := by
+      apply eq_empty_of_forall_notMem
+      intro C hC
+      obtain ⟨hc, rfl⟩ := mem_filter.mp hC
+      exact hs (mem_connectedClustersGE.mp hc).1
+    rw [hempty, card_empty, Nat.cast_zero]
+    positivity
+  refine BadFamily.sum_by_size_le_geom S (fun C => (C.card + 1) / 2) hq
+    (by positivity) (by positivity) hr hf ?_ ?_
+  · intro k hk
+    have sub : (S.filter fun C => (C.card + 1) / 2 = k) ⊆
+        (S.filter fun C => C.card = 2 * k) ∪ (S.filter fun C => C.card = 2 * k - 1) := by
+      intro C hC
+      obtain ⟨hc, he⟩ := mem_filter.mp hC
+      simp only [mem_union, mem_filter, hc, true_and]
+      omega
+    calc
+      _ ≤ (#(S.filter fun C => C.card = 2 * k) : ℝ) +
+          (#(S.filter fun C => C.card = 2 * k - 1) : ℝ) := by
+        exact_mod_cast (card_le_card sub).trans (card_union_le _ _)
+      _ ≤ A * lam ^ (2 * k) + A * lam ^ (2 * k - 1) := add_le_add (count _) (count _)
+      _ = A * (1 + 1 / lam) * (lam ^ 2) ^ k := by
+        rw [← pow_mul, pow_sub₀ _ hlam.ne' (by omega : 1 ≤ 2 * k), pow_one]
+        ring
+  · intro C hC
+    have := (mem_connectedClustersGE.mp hC).1
+    omega
+
+/-- Strengthened graph Peierls bound (Gottesman, arXiv:1310.2984, Theorem 3).
+Keeping the root multiplicity saves a factor of the minimum witness size `d`. -/
+theorem prob_exists_halfFaulty_connected_le_div_dist [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] [DecidablePred G.IsConnectedFinset] {Δ d : ℕ}
     (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
     {w : Finset V → ℝ} {p : ℝ} (h : IsLocalStochastic w (fun _ => p))
     (hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1) :
     ∑ Φ with ∃ C : Finset V, d ≤ C.card ∧ G.IsConnectedFinset C ∧ C.card ≤ 2 * (C ∩ Φ).card,
         w Φ ≤
-      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
+      (Fintype.card V : ℝ) / d / (Real.exp 1 * (Δ : ℝ)) *
         (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
   have hp1 := le_one_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hr
@@ -846,8 +906,29 @@ theorem prob_exists_halfFaulty_connected_le [DecidableEq V] (G : SimpleGraph V)
   rw [hsum_eq, ← hmul]
   exact BadFamily.prob_exists_halfFaulty_le h (G.connectedClustersGE d) hp1 (by positivity)
     (by positivity) (hmul.symm ▸ hr)
-    (fun s hds => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd1 hds)
+    (fun s hds => G.card_connectedClustersGE_filter_card_le_div_dist hΔ hΔ1 hd1 hds)
     (fun C hC => (mem_connectedClustersGE.1 hC).1)
+
+/-- **Graph Peierls percolation bound (pure Pauli noise)** (Gottesman `1310.2984v3`, Theorem 3;
+Zhou et al. `2406.17653v2`, SI Theorem 10): in a graph `G` of maximum degree at most `Δ ≥ 1`,
+under local stochastic noise of uniform rate `p` with `2 * e * Δ * √p < 1`, the probability that
+some connected cluster of size at least `d ≥ 1` has at least half of its vertices faulty is at
+most `(|V| / (e * Δ)) * (2 * e * Δ * √p) ^ d / (1 - 2 * e * Δ * √p)`. -/
+theorem prob_exists_halfFaulty_connected_le [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] [DecidablePred G.IsConnectedFinset] {Δ d : ℕ}
+    (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
+    {w : Finset V → ℝ} {p : ℝ} (h : IsLocalStochastic w (fun _ => p))
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1) :
+    ∑ Φ with ∃ C : Finset V, d ≤ C.card ∧ G.IsConnectedFinset C ∧ C.card ≤ 2 * (C ∩ Φ).card,
+        w Φ ≤
+      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
+        (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
+        (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
+  refine (G.prob_exists_halfFaulty_connected_le_div_dist hΔ hΔ1 hd1 h hr).trans ?_
+  have hd : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+  have hden := sub_pos.mpr hr
+  gcongr
+  exact div_le_self (by positivity) hd
 
 /-- **Graph Peierls percolation bound with heralded erasures**: in a graph `G` of maximum degree
 at most `Δ ≥ 1`, under joint local stochastic erasure–Pauli noise with rates `pE` and `pP`

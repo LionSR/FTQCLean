@@ -110,10 +110,16 @@ theorem exists_oddLinks (lab : ι → Option (Sym2 V)) (r : ι → F2) :
 
 variable [AddCommGroup V] (G : MatchingGraph P V) {ε : Sym2 V → ℝ}
 
+/-- The endpoint in `B` is reached for the first time at the last
+step, and no vertex of the walk is repeated. -/
+def SimpleCrossing (B : Set V) (a : V) (l : List V) : Prop :=
+  (stepVertices a l).Nodup ∧ a + l.sum ∈ B ∧
+    ∀ v ∈ stepVertices a l, v ∈ B → v = a + l.sum
+
 open Classical in
 /-- **A logical error of a minimum-cost decoder contains a path from `A` to `B` with half of its
 cost on links that occurred.** -/
-theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
+theorem exists_halfFaulty_simple_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
     (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
     (hε1 : ∀ μ e, G.lab μ = some e → ε e ≤ 1) (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e)
     {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
@@ -121,7 +127,7 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
     {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε)) {Φ : Finset ι}
     (hfail : P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0) :
     ∃ a ∈ G.A, (∃ μ e, G.lab μ = some e ∧ a ∈ e) ∧ ∃ l : List V, (∀ x ∈ l, x ∈ steps) ∧
-      d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧
+      SimpleCrossing G.B a l ∧ d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧
       (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
       ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2 ∧
       ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
@@ -154,7 +160,7 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
     have := p.edges_subset_edgeSet he
     rw [SimpleGraph.edgeSet_fromEdgeSet] at this
     exact mem_coe.1 this.1
-  obtain ⟨l, hl, hlb, hlstep⟩ := exists_stepEdges_eq_edges p
+  obtain ⟨l, hl, hlb, hsupport, hlstep⟩ := exists_stepEdges_with_support p
   have hlsteps : ∀ x ∈ l, x ∈ steps := by
     intro x hx
     obtain ⟨u, hu⟩ := hlstep x hx
@@ -173,7 +179,15 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
     rw [ne_eq, ← List.length_eq_zero_iff, length_stepEdges]
     omega
   obtain ⟨e₀, he₀⟩ := List.exists_mem_of_ne_nil _ hne
-  refine ⟨a, ha, ?_, l, hlsteps, hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
+  have cross : SimpleCrossing G.B a l := by
+    rw [SimpleCrossing,hsupport,hlb]
+    refine ⟨hp.support_nodup,hb,fun v hv h => ?_⟩
+    rcases hends v hv (.inr h) with rfl | e
+    · have := hA v ha
+      have := hB v h
+      omega
+    · exact e
+  refine ⟨a, ha, ?_, l, hlsteps, cross, hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
   · have hpos : 0 < l.length := by omega
     cases l with
     | nil => simp at hpos
@@ -229,6 +243,27 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
   · rw [sum_congr rfl hcost, sum_congr rfl fun e he => hcost e (mem_filter.1 he).1] at hhalf
     simp only [sum_neg_distrib] at hhalf
     linarith
+
+open Classical in
+/-- **A logical error of a minimum-cost decoder contains a path from `A` to `B` with half of its
+cost on links that occurred.** -/
+theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
+    (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
+    (hε1 : ∀ μ e, G.lab μ = some e → ε e ≤ 1) (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e)
+    {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
+    (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
+    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε)) {Φ : Finset ι}
+    (hfail : P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0) :
+    ∃ a ∈ G.A, (∃ μ e, G.lab μ = some e ∧ a ∈ e) ∧ ∃ l : List V, (∀ x ∈ l, x ∈ steps) ∧
+      d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧
+      (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
+      ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2 ∧
+      ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
+        2 * ∑ e ∈ C, Real.log (ε e) ≤
+          ∑ e ∈ (stepEdges a l).toFinset, Real.log (ε e) := by
+  obtain ⟨a,ha,hl,l,hs,-,hw⟩ :=
+    G.exists_halfFaulty_simple_path hsteps hε1 hε0 hh hA hB hd hdec hfail
+  exact ⟨a,ha,hl,l,hs,hw⟩
 
 section Probability
 

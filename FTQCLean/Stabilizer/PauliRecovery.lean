@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.KrausCenter
+import FTQCLean.Quantum.Channel.DecoderDiamond
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Stabilizer.ErasureFidelity
@@ -146,32 +146,6 @@ open Pauli Capacity CosetDecoding
 
 open IndependentNoise
 open scoped ComplexOrder MatrixOrder
-
-namespace Capacity
-
-variable {k : Type} [Fintype k] [DecidableEq k]
-
-/-- On a channel the maximally entangled test bounds *half* the
-diamond distance. -/
-theorem one_sub_entFidelity_le_half_diamondNorm [Nonempty k] {K : KrausFamily k k}
-    (hK : K.IsTP) :
-    1 - entFidelity K.map ≤ diamondNorm (K.map - LinearMap.id) / 2 := by
-  let ρ := (Fintype.card k : ℂ)⁻¹ • (1 : Matrix k k ℂ)
-  have hm : (Fintype.card k : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have hp : ρ.PosSemidef := PosSemidef.one.smul (by positivity)
-  have ht : ρ.trace = 1 := by
-    rw [show ρ = _ from rfl, trace_smul, trace_one, smul_eq_mul, inv_mul_cancel₀ hm]
-  have he : entFidelity K.map = ‖KrausCenter.center K.op ρ‖ ^ 2 := by
-    rw [entFidelity_map, EuclideanSpace.norm_sq_eq, sum_div]
-    refine sum_congr rfl fun i _ => ?_
-    change Complex.normSq (K.op i).trace / (Fintype.card k : ℝ) ^ 2 = ‖(ρ * K.op i).trace‖ ^ 2
-    rw [show ρ = _ from rfl, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
-      norm_mul, norm_inv, Complex.norm_natCast, Complex.normSq_eq_norm_sq,
-      mul_pow, inv_pow, div_eq_inv_mul]
-  rw [he]
-  exact KrausCenter.one_sub_center_sq_le_diamondNorm hK hp ht
-
-end Capacity
 
 namespace KrausFamily
 
@@ -453,8 +427,11 @@ theorem Model.optimal [Finite Syn] (M : Model S P T σ) {N : AddSubgroup V}
     obtain ⟨_, hw⟩ := M.dominating U hD
     rw [fidelity U hp]
     exact hw.le_maxLikelihood hp hσ hTN hQ
-  have hf (D : KrausFamily (ι → F2) k) (hD : D.IsTP) :=
-    one_sub_entFidelity_le_half_diamondNorm (isTP_channel U (P := P) hp ht hD)
+  have hf (D : KrausFamily (ι → F2) k) (hD : D.IsTP) :
+      1 - entFidelity (channel U P p D).map ≤
+        diamondNorm ((channel U P p D).map - LinearMap.id) / 2 := by
+    rw [diamondNorm_sub_comm]
+    exact one_sub_entFidelity_le_half_diamondNorm (isTP_channel U (P := P) hp ht hD)
   refine ⟨fun D hD => ⟨he D hD, (sub_le_sub_left (he D hD) _).trans (hf D hD)⟩, ?_⟩
   let w (R : Syn → V) : ℝ := if R = Q then 1 else 0
   obtain ⟨D, hD, hd⟩ := M.implement U (w := w) (fun R => ite_nonneg zero_le_one le_rfl)

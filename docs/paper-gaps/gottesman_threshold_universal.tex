@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statements}
 Theorem~10.4 of~\cite{Gbook} (line 8775 of the text extracted by
@@ -107,6 +107,23 @@ channels and intermediate measurements). The overhead $T \operatorname{polylog}$
 needs a simulation whose tower budget is decoupled from the register size, for
 instance towers of a level chosen from $T/\epsilon$ as in~\cite{AGP}, or the
 concatenated Steane tower of the library extended to universal circuits.
+
+\section{Update (resolved by \texttt{KitStabAdaptive.lean})}
+All four restrictions of the constant-overhead route in
+\texttt{ThresholdUniversal.lean} relative to Gottesman's Theorem~10.4 are now
+discharged by the concatenated stabilizer-code theorem
+\leanid{HilbertMB.StabKit.threshold_stabCode_instrument} in
+\texttt{FTQCLean/FT/Generic/KitStabAdaptive.lean}: universal adaptive circuits
+of arbitrary instruments (preparations, gates, general channels, intermediate
+measurements with classical feed-forward), arbitrary block-local or
+shared-environment CP faults below a strict threshold $p<p_T$ (containing
+Definitions~10.2--10.3), wait locations on every idle physical qubit, and
+$O(T\operatorname{polylog}(T/\epsilon))$ location overhead (with the
+Hamiltonian version \leanid{HilbertMB.StabKit.threshold_hamiltonian_instrument}
+in \texttt{FTQCLean/FT/Generic/KitStabAdaptInstr.lean}). The constant-overhead
+theorem \leanid{SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit}
+remains available for the LDPC simulation route with its own scope restrictions
+noted in \texttt{gottesman\_unencoding.tex}.
 
 \begin{thebibliography}{1}
 \bibitem{Gbook}

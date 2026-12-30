@@ -401,6 +401,47 @@ def volume (t n : ℕ) : ℕ := ∑ i ∈ range (t + 1), 3 ^ i * n.choose i
 /-- The Lloyd polynomial `L_t(s) = ∑_{k ≤ t} K_k(s)`, as a real number. -/
 noncomputable def lloyd (t n s : ℕ) : ℝ := ((∑ k ∈ range (t + 1), krawtchouk 3 n k s : ℤ) : ℝ)
 
+/-- The zero word is in every Hamming ball. -/
+theorem volume_pos (t n : ℕ) : 0 < volume t n := by
+  refine lt_of_lt_of_le ?_ (single_le_sum (fun i _ => Nat.zero_le _) (mem_range.2 (Nat.succ_pos t)))
+  simp
+
+/-- At weight zero the Lloyd polynomial equals the size of the ball. -/
+theorem lloyd_zero (t n : ℕ) : lloyd t n 0 = volume t n := by
+  simp only [lloyd, krawtchouk_zero_right, volume]
+  push_cast
+  exact sum_congr rfl fun i _ => by ring
+
+omit [DecidableEq ι] in
+/-- The Krawtchouk transform of the squared Lloyd polynomial counts the
+intersection of two balls. This form works with either ordinary or
+entanglement-assisted weight enumerators. -/
+theorem exists_lloyd_transform (t j : ℕ) (hj : j ≤ Fintype.card ι) :
+    ∃ c : ℕ, (∑ i ∈ range (Fintype.card ι + 1),
+      lloyd t (Fintype.card ι) i ^ 2 * (krawtchouk 3 (Fintype.card ι) i j : ℝ)) =
+        4 ^ Fintype.card ι * c ∧ (2 * t < j → c = 0) ∧
+      (j = 0 → c = volume t (Fintype.card ι)) ∧
+      (1 ≤ j → c ≤ B t (Fintype.card ι) j) := by
+  classical
+  obtain ⟨z, hz⟩ := Pauli.exists_weight_eq (ι := ι) hj
+  have h2 := Pauli.sum_lloyd_sq_mul_krawtchouk t z
+  rw [hz] at h2
+  refine ⟨#{y : Symp ι F2 | Symp.weight y ≤ t ∧ Symp.weight (y + z) ≤ t}, ?_, ?_, ?_, ?_⟩
+  · have := congrArg (fun x : ℤ => (x : ℝ)) h2
+    push_cast at this
+    simpa [lloyd] using this
+  · intro hj2
+    rw [card_inter_symp, inter_eq_empty, card_empty]
+    rwa [← QHBFive.weight_eq_card, hz]
+  · intro h0
+    have : z = 0 := by rw [← Symp.weight_eq_zero, hz, h0]
+    subst this
+    exact card_ball t
+  · intro _
+    rw [card_inter_symp]
+    refine (card_inter_le_B t _).trans (le_of_eq ?_)
+    rw [← QHBFive.weight_eq_card, hz]
+
 /-- **The quantum Hamming bound from the Lloyd inequalities**, for every `t`: if
 `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2 t`, then every qubit code of distance at least
 `2 t + 1` and positive dimension `K` has `K V_t(n) ≤ 2ⁿ`. -/
@@ -412,37 +453,9 @@ theorem hamming_bound_of_lloyd (t : ℕ) (hQ : Q ≠ ⊥)
     finrank ℂ Q * volume t (Fintype.card ι) ≤ 2 ^ Fintype.card ι := by
   set n := Fintype.card ι
   set Vn := volume t n
-  have hVpos : (0 : ℝ) < Vn := by
-    have : 1 ≤ Vn := by
-      refine le_trans ?_ (single_le_sum (fun i _ => Nat.zero_le _) (mem_range.2 (Nat.succ_pos t)))
-      simp
-    exact_mod_cast this
-  have hL0 : lloyd t n 0 = Vn := by
-    simp only [lloyd, krawtchouk_zero_right, Vn, volume]
-    push_cast
-    exact sum_congr rfl fun i _ => by ring
-  -- `F j = 4ⁿ c(z)` for `z` of weight `j`
-  have hF : ∀ j ≤ n, ∃ c : ℕ, (∑ i ∈ range (n + 1), lloyd t n i ^ 2 * (krawtchouk 3 n i j : ℝ)) =
-      4 ^ n * c ∧ (2 * t < j → c = 0) ∧ (j = 0 → c = Vn) ∧ (1 ≤ j → c ≤ B t n j) := by
-    intro j hj
-    obtain ⟨z, hz⟩ := Pauli.exists_weight_eq (ι := ι) hj
-    have h2 := Pauli.sum_lloyd_sq_mul_krawtchouk t z
-    rw [hz] at h2
-    refine ⟨#{y : Symp ι F2 | Symp.weight y ≤ t ∧ Symp.weight (y + z) ≤ t}, ?_, ?_, ?_, ?_⟩
-    · have := congrArg (fun x : ℤ => (x : ℝ)) h2
-      push_cast at this
-      simpa [lloyd] using this
-    · intro hj2
-      rw [card_inter_symp, inter_eq_empty, card_empty]
-      rwa [← QHBFive.weight_eq_card, hz]
-    · intro h0
-      have : z = 0 := by rw [← Symp.weight_eq_zero, hz, h0]
-      subst this
-      exact card_ball t
-    · intro _
-      rw [card_inter_symp]
-      refine (card_inter_le_B t _).trans (le_of_eq ?_)
-      rw [← QHBFive.weight_eq_card, hz]
+  have hVpos : (0 : ℝ) < Vn := by exact_mod_cast volume_pos t n
+  have hL0 : lloyd t n 0 = Vn := lloyd_zero t n
+  have hF := exists_lloyd_transform (ι := ι) t
   have hlx := Q.liXing hQ hd (fun i => lloyd t n i ^ 2) (4 ^ n / Vn) (fun i _ => sq_nonneg _)
     (by rw [hL0]; positivity) ?_ ?_
   · rw [le_div_iff₀ hVpos] at hlx

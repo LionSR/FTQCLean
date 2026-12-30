@@ -39,12 +39,19 @@ theorem adjoint_unframe (K : KrausFamily (δ → F2) (δ → F2)) (F : K.Index �
   rw [← Matrix.mul_assoc (toMatrix _) (toMatrix _), ← Matrix.mul_assoc (toMatrix _ * _),
     conjugate_pauli, Matrix.smul_mul, Matrix.mul_smul]
 
-theorem IsTP.unframe (h : K.IsTP) (F : K.Index → Pauli δ) : (K.unframe F).IsTP := by
+/-- Discarding the output leaves the record probability unchanged, also
+for a trace-decreasing subchannel. -/
+theorem adjoint_unframe_one (K : KrausFamily (δ → F2) (δ → F2)) (F : K.Index → Pauli δ) :
+    (K.unframe F).adjoint.map 1 = K.adjoint.map 1 := by
   have he := K.adjoint_unframe F 1
   simp only [map_one, GenPauli.toSymp_one, map_zero, ZMod.val_zero, pow_zero, one_smul,
     Matrix.mul_one] at he
-  rw [map_apply] at he
-  simp only [adjoint, Matrix.mul_one, conjTranspose_conjTranspose] at he
+  rw [he]
+  simp only [map_apply, adjoint, Matrix.mul_one, conjTranspose_conjTranspose]
+
+theorem IsTP.unframe (h : K.IsTP) (F : K.Index → Pauli δ) : (K.unframe F).IsTP := by
+  have he := K.adjoint_unframe_one F
+  simp only [map_apply, adjoint, Matrix.mul_one, conjTranspose_conjTranspose] at he
   exact he.trans h
 
 end KrausFamily

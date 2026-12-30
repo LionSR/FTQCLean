@@ -66,10 +66,11 @@ theorem Implements.hadamards {p : A → Point} (hp : ∀ i, p i ∈ W) (hd : qs.
     1 params.tRaman at hr
   rwa [List.map_map] at hr
 
-theorem ArraySpec.readoutLayer (h : ArraySpec params t u F ticks) (p : A ↪ Slot (t + 1))
+/-- The travel and return add no emitted moments. -/
+theorem ArraySpec.pulsed_readout (h : ArraySpec params t u F ticks) (p : A ↪ Slot (t + 1))
     (hd : qs.Nodup) :
-    Implements params u F (footprint t) (centre p) (centre p) (Transport.readoutLayer qs)
-      5 (2 * ticks 0 + 2 * ticks (t + 1) + params.tMeasure) := by
+    Pulsed params u F (footprint t) (centre p) (centre p) (Transport.readoutLayer qs)
+      5 (2 * ticks 0 + 2 * ticks (t + 1) + params.tMeasure) 1 := by
   let L := 3 * 2 ^ (t + 1)
   let b (i : A) : ℤ := if i ∈ qs then 1 else 0
   let q (i : A) : Point := ((centre p i).1 + b i, (centre p i).2)
@@ -134,8 +135,15 @@ theorem ArraySpec.readoutLayer (h : ArraySpec params t u F ticks) (p : A ↪ Slo
     change (nodupB qs && qs.all _) = true
     rw [Bool.and_eq_true, nodupB_iff, List.all_eq_true]
     exact ⟨hd, fun i hi ↦ decide_eq_true (h.readout _ (hr i hi))⟩
-  have result := (((out₁.append out₂).append meas).append back₂).append back₁
+  have result := (((out₁.silent.append out₂.silent).append meas.pulsed).append
+    back₂.silent).append back₁.silent
   simp only [List.nil_append, List.append_nil] at result
-  exact result.mono le_rfl (by omega)
+  exact result.mono le_rfl (by omega) le_rfl
+
+theorem ArraySpec.readoutLayer (h : ArraySpec params t u F ticks) (p : A ↪ Slot (t + 1))
+    (hd : qs.Nodup) :
+    Implements params u F (footprint t) (centre p) (centre p) (Transport.readoutLayer qs)
+      5 (2 * ticks 0 + 2 * ticks (t + 1) + params.tMeasure) :=
+  (h.pulsed_readout p hd).implements
 
 end AtomArray.Transport

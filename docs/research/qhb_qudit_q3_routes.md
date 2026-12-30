@@ -1,6 +1,11 @@
 # Routes to the qutrit (`d = 3`) quantum Hamming bound: a short proposal
 
-Status: **proposal, paper only.** The ranking and the line estimates are judgments, not
+**Update.** The [completed Lean proof](../new-results/qutrit-hamming.md)
+covers all qutrit lengths. It uses the shell recurrence and a bound on
+the increment to settle the middle range. The proposal and numerical
+exploration below record the earlier approaches.
+
+**Original proposal.** The ranking and the line estimates are judgments, not
 measurements. The numbers quoted from Zhang–Chen are from arXiv:2606.22538v2, which I read for this
 note (main text and Supplemental Material §§S5–S6). I have not checked their proofs.
 

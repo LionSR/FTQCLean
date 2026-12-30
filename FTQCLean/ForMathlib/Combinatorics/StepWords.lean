@@ -41,20 +41,41 @@ def stepEdges : V → List V → List (Sym2 V)
   | nil => rfl
   | cons x l ih => simp [ih]
 
-/-- Every walk in a graph on `V` is described by the word of its steps. -/
-theorem exists_stepEdges_eq_edges {G : SimpleGraph V} {a b : V} (p : G.Walk a b) :
-    ∃ l : List V, stepEdges a l = p.edges ∧ a + l.sum = b ∧
+/-- All vertices visited by the step word, including the two ends. -/
+def stepVertices : V → List V → List V
+  | a, [] => [a]
+  | a, x :: l => a :: stepVertices (a + x) l
+
+theorem endpoint_mem_stepVertices (a : V) (l : List V) : a + l.sum ∈ stepVertices a l := by
+  induction l generalizing a with
+  | nil => simp [stepVertices]
+  | cons x l ih =>
+    rw [stepVertices,List.sum_cons,← add_assoc]
+    exact List.mem_cons_of_mem _ (ih _)
+
+/-- A step description retaining both the edges and all visited vertices.
+In particular, a simple path has a word with no repeated vertex. -/
+theorem exists_stepEdges_with_support {G : SimpleGraph V} {a b : V} (p : G.Walk a b) :
+    ∃ l : List V, stepEdges a l = p.edges ∧ a + l.sum = b ∧ stepVertices a l = p.support ∧
       ∀ x ∈ l, ∃ u, s(u, u + x) ∈ p.edges := by
   induction p with
-  | nil => exact ⟨[], by simp⟩
+  | nil => exact ⟨[], by simp [stepVertices]⟩
   | @cons u v w h p ih =>
-    obtain ⟨l, h1, h2, h3⟩ := ih
-    refine ⟨(v - u) :: l, by simp [h1], by rw [List.sum_cons, ← h2]; abel, ?_⟩
+    obtain ⟨l, h1, h2, hs, h3⟩ := ih
+    refine ⟨(v - u) :: l, by simp [h1], by rw [List.sum_cons, ← h2]; abel,
+      by simp [stepVertices,hs], ?_⟩
     intro x hx
     rcases List.mem_cons.1 hx with rfl | hx
     · exact ⟨u, by simp⟩
     · obtain ⟨u', hu'⟩ := h3 x hx
       exact ⟨u', by simp [hu']⟩
+
+/-- Every walk in a graph on `V` is described by the word of its steps. -/
+theorem exists_stepEdges_eq_edges {G : SimpleGraph V} {a b : V} (p : G.Walk a b) :
+    ∃ l : List V, stepEdges a l = p.edges ∧ a + l.sum = b ∧
+      ∀ x ∈ l, ∃ u, s(u, u + x) ∈ p.edges := by
+  obtain ⟨l,hl,he,-,h⟩ := exists_stepEdges_with_support p
+  exact ⟨l,hl,he,h⟩
 
 /-- Modulo two, the ends of the edges of a walk in `S` are its first and last vertex. -/
 theorem sum_incidence_stepEdges (S : Set V) (a : V) (l : List V) :

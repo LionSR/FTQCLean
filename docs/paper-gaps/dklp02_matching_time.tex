@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The passage}
 Section~5.1 (toric.tex lines 773--775) states that the minimal chain
@@ -39,15 +39,38 @@ $4(n+1)^2(2n+1)$ that every step decreases
 (\leanid{Edmonds.Blossom.encode_lt}), so every run from step~1 has fewer
 than $4(n+1)^2(2n+1)$ steps (\leanid{Edmonds.Blossom.run_length_lt}).
 
-\section{Scope restriction: the cost of one step}
-A step of the relation is not a machine operation: finding a tight edge, the
-least weight adjustment $\Delta$, or the cycle of a new blossom inspects the
-edges and blossoms of the current state, polynomially many in $n$, but no
-cost model is fixed in the library and this cost is not bounded. The
-remaining ingredient is a bound on the cost of one step in a machine model;
-with any polynomial bound $c(n)$ the running time is below
-$4(n+1)^2(2n+1)\,c(n)$. Lean marker: \textbf{Scope restriction (cost of one
-step)} in \texttt{FTQCLean/Binary/BlossomRunLength.lean}.
+\section{Resolution: machine-model operation count and end-to-end toric decoding}
+The earlier scope restriction (cost of one step in a machine model,
+\texttt{FTQCLean/Binary/BlossomRunLength.lean}) is now closed in the
+\leanid{Costed} RAM operation-count model
+(\texttt{FTQCLean/ForMathlib/Computability/Costed.lean},
+\texttt{FTQCLean/Binary/BlossomRun.lean}, and
+\texttt{FTQCLean/Codes/Quantum/MatchingRunSteps.lean}):
+\begin{itemize}
+\item \leanid{Edmonds.Blossom.Impl.run} implements Algorithm~17.6 as a
+  computable \leanid{Costed} program counting every array read/write,
+  arithmetic operation, comparison, edge/membership test, and list pass.
+  It returns an optimal matching
+  (\leanid{Edmonds.Blossom.Impl.run_isMaxWeight},
+  \leanid{Edmonds.Blossom.Impl.run_rel}) in at most $20000\,|V|^3$ elementary
+  operations (\leanid{Edmonds.Blossom.Impl.run_cost_le}).
+\item On the $L\times L$ torus ($L\ge 2$), the pair cost equals the closed-form
+  periodic Manhattan distance (\leanid{Toric.pairCost_eq_cycDist}), and
+  \leanid{Toric.decodeFullC} is an end-to-end computable \leanid{Costed}
+  decoder taking only the raw syndrome $s : \mathrm{Site}\,L \to \mathbb{F}_2$:
+  it scans the $L^2$ sites for defects ($\le 2L^2$ ops), precomputes the
+  periodic Manhattan weight table ($\le 9L^4$ ops), runs
+  \leanid{Edmonds.Blossom.Impl.run} ($\le 20000L^6$ ops), extracts the matched
+  pairs ($\le 2L^4 + 4L^2$ ops), and toggles shortest periodic chains
+  ($\le 3L^3 + 7L^2$ ops). \leanid{Toric.decodeFullC_spec} proves that for
+  every even syndrome $s$, \leanid{Toric.decodeFullC} produces a chain of
+  syndrome $s$ and globally minimum Hamming weight in at most $20005\,L^6$
+  elementary operations (polynomial in the number $L^2$ of lattice sites).
+\item For bounded surfaces with rough boundaries,
+  \leanid{BoundedSurface.Cellulation.runDecoder_cost_le} and
+  \leanid{BoundedSurface.Cellulation.runCost_le} prove the matching stage takes
+  at most $160000\,m^3 \le 160000\,c^3 L^6$ elementary operations.
+\end{itemize}
 
 \begin{thebibliography}{1}
 \bibitem{DKLP02}

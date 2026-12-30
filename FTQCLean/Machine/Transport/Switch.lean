@@ -19,7 +19,7 @@ open Finset
 
 namespace AtomArray.Transport
 
-variable {A : Type} [Fintype A] [DecidableEq A] {params : Params}
+variable {A : Type} {params : Params}
   {u T L d : ℕ} {F : ℕ → ℕ} {W : Finset Point} {x y x' : A → ℤ}
 
 /-- Put the main direction first in a horizontal switch, second in a vertical switch. -/
@@ -35,7 +35,6 @@ structure Cells (L : ℕ) (x y : A → ℤ) : Prop where
   yBound : ∀ i, 0 ≤ y i ∧ y i < L
   inj : Function.Injective fun i ↦ (x i, y i)
 
-omit [Fintype A] [DecidableEq A] in
 private theorem lane_mem (h : Bool) {s : A → ℤ} (hW : square 0 (3 * L) ⊆ W)
     (hx : ∀ i, 0 ≤ x i ∧ x i < L) (hy : ∀ i, 0 ≤ y i ∧ y i < L)
     (hs : ∀ i, -1 ≤ s i ∧ s i ≤ 1) (i : A) : lane h x y s i ∈ W := by
@@ -59,10 +58,9 @@ private theorem change_lane (h : Bool) (hW : square 0 (3 * L) ⊆ W) (hp : Cells
     {s t : A → ℤ} (hs : ∀ i, -1 ≤ s i ∧ s i ≤ 1) (ht : ∀ i, -1 ≤ t i ∧ t i ≤ 1)
     {z : ℤ} (hz : ∀ i, t i = s i ∨ t i = s i + z)
     (hsep : params.minSep = 1) (hT : params.tMove ≤ T) (hc : 2 * u * 2 ≤ F T) :
-    Implements params u F W (lane h x y s) (lane h x y t) [] 1 T ∧
-      Implements params u F W (lane h x y t) (lane h x y s) [] 1 T := by
-  refine Implements.move_pair (lane_mem _ hW hp.xBound hp.yBound hs)
-    (lane_mem _ hW hp.xBound hp.yBound ht) hT ?_ ?_ ?_
+    ∃ a : Leg params u F W (lane h x y s) (lane h x y t), a.ns = T := by
+  refine ⟨⟨T, lane_mem _ hW hp.xBound hp.yBound hs,
+    lane_mem _ hW hp.xBound hp.yBound ht, hT, ?_, ?_, ?_⟩, rfl⟩
   · intro i j hij
     have hne : x i = x j → y i ≠ y j :=
       fun h₁ h₂ ↦ hij (hp.inj (Prod.ext h₁ h₂))
@@ -90,10 +88,9 @@ private theorem along_lane (h : Bool) (hW : square 0 (3 * L) ⊆ W) (hp : Cells 
     {m s : A → ℤ} (hm : ∀ i, 0 ≤ m i ∧ m i < L) (hs : ∀ i, -1 ≤ s i ∧ s i ≤ 1)
     (z : ℤ) (hmov : ∀ i, m i = x i + if s i = z then d else 0)
     (hsep : params.minSep = 1) (hT : params.tMove ≤ T) (hc : 2 * u * (3 * d) ≤ F T) :
-    Implements params u F W (lane h x y s) (lane h m y s) [] 1 T ∧
-      Implements params u F W (lane h m y s) (lane h x y s) [] 1 T := by
-  refine Implements.move_pair (lane_mem _ hW hp.xBound hp.yBound hs)
-    (lane_mem _ hW hm hp.yBound hs) hT ?_ ?_ ?_
+    ∃ a : Leg params u F W (lane h x y s) (lane h m y s), a.ns = T := by
+  refine ⟨⟨T, lane_mem _ hW hp.xBound hp.yBound hs,
+    lane_mem _ hW hm hp.yBound hs, hT, ?_, ?_, ?_⟩, rfl⟩
   · intro i j hij
     have hne : x i = x j → y i ≠ y j :=
       fun h₁ h₂ ↦ hij (hp.inj (Prod.ext h₁ h₂))
@@ -115,13 +112,19 @@ private theorem along_lane (h : Bool) (hW : square 0 (3 * L) ⊆ W) (hp : Cells 
     · left
       simp [lane, hmov, he]
 
-/-- **One switch.** Injective source and destination addresses differ, along one axis,
-by either zero or exactly `d` cells. Six translations suffice with maximum displacement
-`3 d` lattice spacings, regardless of the number of rows in use. -/
-theorem switch (h : Bool) (hW : square 0 (3 * L) ⊆ W) (hp : Cells L x y) (hq : Cells L x' y)
+/-- A switch keeps any set of passengers with a common displacement
+together on **each** of its six moves. The conclusion works for any
+property of routes closed under concatenation and synchronized legs. -/
+theorem switch_together (h : Bool) (hW : square 0 (3 * L) ⊆ W)
+    (hp : Cells L x y) (hq : Cells L x' y)
     (hd : 0 < d) (hgap : ∀ i, x' i = x i ∨ x' i = x i + d ∨ x i = x' i + d)
-    (hsep : params.minSep = 1) (hT : params.tMove ≤ T) (hc : 2 * u * (3 * d) ≤ F T) :
-    Implements params u F W (lane h x y 0) (lane h x' y 0) [] 6 (6 * T) := by
+    (hsep : params.minSep = 1) (hT : params.tMove ≤ T) (hc : 2 * u * (3 * d) ≤ F T)
+    (R : A → A → Prop) (hr : ∀ i j, R i j → x i - x' i = x j - x' j)
+    (P : (A → Point) → (A → Point) → ℕ → ℕ → Prop)
+    (hleg : ∀ {p q} (a : Leg params u F W p q), a.ns = T →
+      (∀ i j, R i j → p i - q i = p j - q j) → P p q 1 T)
+    (hadd : ∀ {p q r d e t v}, P p q d t → P q r e v → P p r (d + e) (t + v)) :
+    P (lane h x y 0) (lane h x' y 0) 6 (6 * T) := by
   let s := fun i ↦ if x i < x' i then (1 : ℤ) else if x' i < x i then -1 else 0
   let t := fun i ↦ if x i < x' i then (1 : ℤ) else 0
   let m := fun i ↦ max (x i) (x' i)
@@ -142,12 +145,37 @@ theorem switch (h : Bool) (hW : square 0 (3 * L) ⊆ W) (hp : Cells L x y) (hq :
     · have hi : x' i < x i := by omega
       simpa [m, s, hi, not_lt_of_ge hi.le, max_eq_left hi.le] using he
   have hc' : 2 * u * 2 ≤ F T := (Nat.mul_le_mul_left _ (by omega : 2 ≤ 3 * d)).trans hc
-  have a := (change_lane h hW hp (s := 0) h0 ht (z := 1) h1 hsep hT hc').1
-  have b := (change_lane h hW hp ht hs h2 hsep hT hc').1
-  have c := (along_lane h hW hp hm hs 1 (fun i ↦ (offsets i).1) hsep hT hc).1
-  have e := (along_lane h hW hq hm hs (-1) (fun i ↦ (offsets i).2) hsep hT hc).2
-  have f := (change_lane h hW hq ht hs h2 hsep hT hc').2
-  have g := (change_lane h hW hq (s := 0) h0 ht (z := 1) h1 hsep hT hc').2
-  exact (((((a.append b).append c).append e).append f).append g).mono le_rfl (by omega)
+  obtain ⟨a,ha⟩ := change_lane h hW hp (s := 0) h0 ht (z := 1) h1 hsep hT hc'
+  obtain ⟨b,hb⟩ := change_lane h hW hp ht hs h2 hsep hT hc'
+  obtain ⟨c,hc₁⟩ := along_lane h hW hp hm hs 1 (fun i ↦ (offsets i).1) hsep hT hc
+  obtain ⟨e,he⟩ := along_lane h hW hq hm hs (-1) (fun i ↦ (offsets i).2) hsep hT hc
+  obtain ⟨f,hf⟩ := change_lane h hW hq ht hs h2 hsep hT hc'
+  obtain ⟨g,hg⟩ := change_lane h hW hq (s := 0) h0 ht (z := 1) h1 hsep hT hc'
+  have pair (i j) (hij : R i j) :
+      s i = s j ∧ t i = t j ∧ x i - m i = x j - m j ∧ m i - x' i = m j - x' j := by
+    have := hr i j hij
+    unfold s t m
+    split_ifs <;> omega
+  rw [show 6 * T = T + T + T + T + T + T by omega]
+  refine hadd (hadd (hadd (hadd (hadd (hleg a ha ?_) (hleg b hb ?_)) (hleg c hc₁ ?_))
+    (hleg e.reverse he ?_)) (hleg f.reverse hf ?_)) (hleg g.reverse hg ?_)
+  all_goals
+    intro i j hij
+    have := pair i j hij
+    cases h <;> simp only [lane, orient, Pi.zero_apply, Bool.false_eq_true, ite_false, ite_true,
+      Prod.mk_sub_mk, Prod.mk.injEq] <;> omega
+
+variable [Fintype A] [DecidableEq A]
+
+/-- **One switch.** Injective source and destination addresses differ, along one axis,
+by either zero or exactly `d` cells. Six translations suffice with maximum displacement
+`3 d` lattice spacings, regardless of the number of rows in use. -/
+theorem switch (h : Bool) (hW : square 0 (3 * L) ⊆ W) (hp : Cells L x y) (hq : Cells L x' y)
+    (hd : 0 < d) (hgap : ∀ i, x' i = x i ∨ x' i = x i + d ∨ x i = x' i + d)
+    (hsep : params.minSep = 1) (hT : params.tMove ≤ T) (hc : 2 * u * (3 * d) ≤ F T) :
+    Implements params u F W (lane h x y 0) (lane h x' y 0) [] 6 (6 * T) := by
+  exact switch_together h hW hp hq hd hgap hsep hT hc (fun _ _ => False)
+    (fun _ _ h => h.elim) (fun p q D T => Implements params u F W p q [] D T)
+    (fun a ha _ => a.implements.mono le_rfl ha.le) (fun a b => a.append b)
 
 end AtomArray.Transport

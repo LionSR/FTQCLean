@@ -40,7 +40,8 @@ private theorem neighborhood_le (u v : ℕ) :
   · simp
   · omega
 
-private theorem pulse_neighborhood_le (h w δ : ℕ) :
+/-- A conflict neighborhood after matching pulses has size at most this coarse bound. -/
+theorem pulse_neighborhood_le (h w δ : ℕ) :
     1 + 2 ^ h * δ * (2 ^ h * w - 1) ≤ max 1 (4 ^ h * w * δ) := by
   have he : 2 ^ h * δ * (2 ^ h * w) = 4 ^ h * w * δ := by
     rw [show (4 : ℕ) = 2 * 2 by rfl, mul_pow]
