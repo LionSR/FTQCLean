@@ -38,7 +38,7 @@ namespace PairProfile
 variable (h : PairProfile k e q L B z X)
 include h
 
-theorem test (he : e + q ≤ d) (p : TotalTest k d b u) : u < L := by
+theorem test_bounds (he : e + q ≤ d) (p : TotalTest k d b u) : B < b ∧ u < L := by
   obtain ⟨hb, _⟩ := h.concentrated he
     (show 3 * d ≤ 32 * k.sqrt + totalSlack k d by unfold totalSlack; omega) p.size
   have hh : B < b := by
@@ -47,9 +47,13 @@ theorem test (he : e + q ≤ d) (p : TotalTest k d b u) : u < L := by
     have hy : (b : ℤ) ≤ B := by exact_mod_cast hn
     linarith only [h.off_peak_total he, p.square, he, Nat.zero_le q,
       mul_nonneg (sub_nonneg.mpr hx) (sub_nonneg.mpr hy)]
+  refine ⟨hh, ?_⟩
   by_contra! hn
   linarith only [h.moment, p.peak, Nat.pow_le_pow_left hn 2,
     Nat.pow_le_pow_left hh.le 2, he, Nat.zero_le q]
+
+theorem test (he : e + q ≤ d) (p : TotalTest k d b u) : u < L :=
+  (h.test_bounds he p).2
 
 theorem loss (he : e + q ≤ d) (hd : 3 * d ≤ 32 * k.sqrt + D)
     (ht : 8 * (D + 1038) ≤ k.sqrt) :

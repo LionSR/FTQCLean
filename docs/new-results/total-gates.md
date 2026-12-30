@@ -137,8 +137,9 @@ are allowed. One circuit meets all three limits simultaneously.
 | No limit | 3,000,010,667,744 | 3,000,010,669,176 | 1,432 |
 | 3,000,001 | 3,000,010,669,148 | 3,000,010,669,176 | 28 |
 | 2,999,989 | 3,000,010,674,494 | 3,000,010,674,532 | 38 |
+| 2,999,733 | 3,000,010,701,034 | 3,000,010,701,222 | 188 |
 
-At the two capped rows' constructed gate counts, each resource
+At the first two capped rows' constructed gate counts, each resource
 minimum equals the displayed limit, even if the others are free.
 At 3,000,010,692,074 gates each minimum is either 2,999,858 or
 2,999,859. At 3,000,010,692,149 gates the interval moves down by one.
@@ -148,7 +149,19 @@ uses 3,000,010,701,246 gates, 3,008,988 spare sites and controls
 and 2,999,989 layers. A board of width 999,884 with 40 extra
 batches per side uses 3,000,010,701,222 gates and 2,999,733 of
 each resource. This saves **256 layers, 9,255 spare sites,
-9,255 controls and 24 gates**.
+9,255 controls and 24 gates**. At the paired gate count each
+minimum is between **2,999,730 and 2,999,733**. The savings
+in depth are between 256 and 259 layers.
+
+The two-site bound first gives a lower bound on the peak load
+and on the smallest class there. These imply that each pair of
+rows at the full peak has a common neighbor, so at most one
+can be absent from the visible basis. For cap $U=3t+1-\rho$
+and actual peak load $l$, the premium at $3k+U+e$ gates is
+at most $e+(U-l)$. The shift calculation uses this linear
+allowance in both the largest-class cut and the final edge
+count. At fixed premium the allowance is zero. Both versions
+use the same quadratic comparisons.
 
 ## Lean entry points
 
@@ -158,6 +171,7 @@ each resource. This saves **256 layers, 9,255 spare sites,
 | Two-site obstruction | `Symp.Checks.Corners.TwoSites.union_bound`, `StabCode.Work.PairProfile.concentrated` |
 | Finite bounds | `PauliReadout.Relaxed.total_test`, `total_loss`, `total_peak`, `tight_total` |
 | Optimal resources | `PauliReadout.ResourceCost.tight_total`, `total_interval` |
+| Finite edge test | `StabCode.Work.PeakShift.edges`, `PauliReadout.Relaxed.total_peak_of_failed_test` |
 | Scaling | `StabCode.Work.totalWork_bounds`, `totalWork_limit`, `totalWork_theta` |
 | Limit points | `totalWork_single`, `totalWork_oscillation`, `totalWork_spectrum` |
 | Fixed total gate count | `PauliReadout.total_trial_fits`, `total_trial_excluded`, `resourceAtGates_inverse` |

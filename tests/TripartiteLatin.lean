@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TotalGates.EdgeTest
 import FTQCLean.FT.Readout.TotalGates.Power
 import FTQCLean.Stabilizer.TotalGates.Oscillation
 import FTQCLean.FT.Readout.TotalGates.Cost
@@ -306,6 +307,35 @@ theorem paired_total_design : BatchDesign 1000000000000 999884 40 7701489 := by
 
 theorem paired_total_circuit : Direct 1000002999733 1000000000000 2999733 3000010701222 2999733 :=
   .of_latin_batches paired_total_design (by decide) (by decide)
+
+/-- Optimize the depth, hardware or a weighted sum at the
+paired circuit's total gate count. The possible interval has
+width three for each resource considered separately. -/
+theorem paired_total_interval (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010701246 R ∈ Set.Icc (w * 2999730) (w * 2999733) := by
+  apply r.total_interval (paired_total_circuit.mono le_rfl le_rfl (by decide) le_rfl)
+  intro n A T h
+  have p : TotalPeakTest 1000000000000 7701550 272 150000 2996100 930000 275 214208 := by
+    refine ⟨⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
+    all_goals (try simp only [totalSlack, root])
+    all_goals decide
+  have hh := h.total_peak_of_failed_test p (by unfold HasEdges; rw [root]; decide)
+    (by rw [root]; decide)
+  rw [root] at hh
+  exact hh
+
+/-- At the new circuit's deadline the total gate gap is 188. -/
+theorem paired_total_cap (h : Relaxed n 1000000000000 A G T)
+    (hu : min T (min A (n - 1000000000000)) ≤ 2999733) :
+    3000010701034 ≤ G := by
+  have p : TotalPeakTest 1000000000000 7701300 268 150000 2996100 930000 271 212636 := by
+    refine ⟨⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
+    all_goals (try simp only [totalSlack, root])
+    all_goals decide
+  have hh := h.total_gates_of_failed_test p (by unfold HasEdges; rw [root]; decide)
+    (by rw [root]; exact hu)
+  rw [root] at hh
+  exact hh
 
 end Total
 
