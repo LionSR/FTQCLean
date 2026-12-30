@@ -3799,6 +3799,7 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitRepeat
 import FTQCLean.FT.Tower.CoherentCliffordExact
 import FTQCLean.FT.Tower.CoherentCSSSemantic
 import FTQCLean.FT.Tower.CoherentCliffordPruned
+import FTQCLean.FT.Tower.CoherentDDAndAKPExact
 import FTQCLean.FT.Assumptions.DiagonalCircuitEC
 import FTQCLean.FT.PairPhases
 import FTQCLean.FT.KBodyPhases
@@ -4270,6 +4271,7 @@ import FTQCLean.FT.Universal.ProgRuns
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
+import FTQCLean.FT.Coherent.UnitaryExactThreshold
 import FTQCLean.FT.Hamiltonian.MixedBath
 import FTQCLean.FT.LocalCP.Tower
 import FTQCLean.FT.LocalCP.Walk

@@ -1196,21 +1196,39 @@ and none of this has been refereed.
 
 17g. **Exact-coefficient coherent & continuous-time Hamiltonian thresholds across all Steane,
    Clifford, CSS, 1D line, and 2D/two-line towers (`30×` to `250,000×` gains).**
-   - *All-pairs Clifford tower (`30.45×`):* `QCoh.exists_level_wrongProbQ_exact`
-     (`FT/Tower/CoherentCliffordExact.lean`) and full random-outcome statistical distance with
-     polylogarithmic overhead `QCoh.exists_level_statDist_le_clifford_exact`,
-     `QCoh.exists_level_polylog_statDist_clifford_exact`, `QCoh.phaseMinus_rot_statDist_exact`
-     (`FT/Tower/CoherentCliffordExactStatDist.lean`) reach `1 / cohX > 1 / 344292` (vs `1 / 10484640`).
-   - *Concrete malignant-pair coherent towers (`44.4×`–`49.5×`):* `QCoh.SemMal.cohSem_lt`,
-     `QCoh.SemMal.exists_level_wrongProbQ_sem`, `QCoh.SemMal.exists_level_polylog_sem`,
-     `QCoh.SemMal.exists_level_wrongProbQ_sem_rot` (`FT/Tower/CoherentCSSSemantic.lean`) wire the
-     kernel-verified Steane CSS semantic malignant pairs (`B = 206985`) into `CSSTower.towerQ` up
-     to `1 / 211600 ≈ 4.726 × 10⁻⁶` (within 2.2% of Pauli-stochastic `1 / 206985`);
-     `QCoh.Pruned.cohPruned_lt`, `QCoh.Pruned.exists_level_wrongProbQ_pruned`,
+   - *All-pairs & refined-pair (`badX`) Clifford, channel, feed-forward, distillation, and
+     universal coherent towers (`30.45×`–`34.95×`, `1,221×` for amplitude damping):*
+     `QCoh.exists_level_wrongProbQ_exact` (`FT/Tower/CoherentCliffordExact.lean`) and
+     `QCoh.exists_level_polylog_statDist_clifford_exact` (`FT/Tower/CoherentCliffordExactStatDist.lean`)
+     reach `1 / cohX > 1 / 344292` (`30.45×`); using unchanged `badX`'s refined pairs
+     (`STower.card_refinedPairs_le`, `B = 295425`, `QCoh.cohRefined_lt`, `cohRefined < 300000`),
+     `FT/Coherent/UnitaryExactThreshold.lean` lifts all five layers to `1 / 300000 ≈ 3.333 × 10⁻⁶`
+     (`34.95×` over `1 / 10484640`, within `1.55%` of Pauli-stochastic `1 / 295425`): random-outcome
+     Clifford `statDist` + polylog (`QCoh.exists_level_polylog_statDist_clifford_refined`),
+     independent non-stochastic channel noise (`QCoh.exists_level_polylog_statDist_chan_refined`),
+     amplitude damping (`QCoh.exists_level_statDist_ampDamp_le_refined`, `2 γ ≤ (1 / 300000)²`,
+     `1,221×` gain in `γ`), bath-entangled feed-forward (`QEnt.exists_level_polylog_statDist_ff_ent_refined`,
+     `QFF.exists_level_tInj_rot_refined`), in-tower 15-to-1 distillation (`QDistill.exists_distill_ff_le_refined`),
+     and universal Clifford+`T` / finite-gate-set independent coherent computation with
+     polylogarithmic overhead (`QCohU.threshold_word_polylog_encRaw_refined`,
+     `QCohU.threshold_gateSet_polylog_encRaw_refined`).
+   - *Concrete malignant-pair coherent towers, dynamical decoupling, and AKP power-law noise
+     (`44.4×`–`49.5×` amplitude, `6.65×` DD strength, `> 1,970×` AKP noise strength):*
+     `QCoh.SemMal.cohSem_lt`, `QCoh.SemMal.exists_level_wrongProbQ_sem`,
+     `QCoh.SemMal.exists_level_polylog_sem`, `QCoh.SemMal.exists_level_wrongProbQ_sem_rot`
+     (`FT/Tower/CoherentCSSSemantic.lean`) wire the kernel-verified Steane CSS semantic malignant
+     pairs (`B = 206985`) into `CSSTower.towerQ` up to `1 / 211600 ≈ 4.726 × 10⁻⁶` (within 2.2%
+     of Pauli-stochastic `1 / 206985`); `QCoh.Pruned.cohPruned_lt`,
+     `QCoh.Pruned.exists_level_wrongProbQ_pruned`,
      `QCoh.Pruned.exists_level_polylog_statDist_det_pruned`,
      `QCoh.Pruned.phaseMinus_rot_statDist_pruned` (`FT/Tower/CoherentCliffordPruned.lean`) wire
      `STower.prunedPairs` (`B = 231681`) for **every Clifford circuit** (`H`, `S`, `S†`) up to
-     `1 / 236200 ≈ 4.234 × 10⁻⁶` (within 1.9% of Pauli-stochastic `1 / 231681`).
+     `1 / 236200 ≈ 4.234 × 10⁻⁶` (within 1.9% of Pauli-stochastic `1 / 231681`); and
+     `FT/Tower/CoherentDDAndAKPExact.lean` wires `QCoh.Pruned` into Eulerian dynamical decoupling
+     (`QCohDD.exists_level_wrongProbQ_dd_of_strength_pruned`, `q ≤ 1 / 236200`, `S ≤ 1 / 688`,
+     `6.65×` larger decoupling strength) and AKP long-range power-law noise
+     (`QCohAKP.exists_level_wrongProbQ_akp_strength_pruned`, `QCohAKP.akpThreshold_pruned_gt_mul_cohS`,
+     `> 1,970×` higher noise-strength threshold).
    - *Full Hilbert-space & continuous-time Hamiltonian `Kit` (`> 29.2×` above Gottesman eq. (15.66)):*
      `HilbertMB.Kit.isLocallyBounded_badTow_exact`, `HilbertMB.Kit.exists_level_statDist_exact`,
      `HilbertMB.Kit.exists_level_statDist_of_hamModel_exact`,
@@ -2872,9 +2890,18 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     (`QCoh.SemMal.exists_level_wrongProbQ_sem` / `exists_level_polylog_sem` at `1 / 211600` for
     CSS `B = 206985` in `FT/Tower/CoherentCSSSemantic.lean`, and `QCoh.Pruned.exists_level_wrongProbQ_pruned`
     / `exists_level_polylog_statDist_det_pruned` at `1 / 236200` for all Clifford circuits `B = 231681`
-    in `FT/Tower/CoherentCliffordPruned.lean`), `30.45×` sharper full random-outcome statistical-distance
-    Clifford Theorem 15.5 with polylogarithmic overhead (`QCoh.exists_level_polylog_statDist_clifford_exact`
-    at `> 1 / 344292` in `FT/Tower/CoherentCliffordExactStatDist.lean`), `250,000×` sharper 1D
+    in `FT/Tower/CoherentCliffordPruned.lean`), `34.95×` sharper refined-pair (`B = 295425`,
+    `1 / 300000`) coherent thresholds across random-outcome Clifford `statDist`, independent
+    channels, amplitude damping (`1,221×` in `γ`), bath-entangled feed-forward, in-tower
+    magic-state distillation, and universal Clifford+`T` / finite-gate-set circuits with
+    polylogarithmic overhead (`QCoh.exists_level_polylog_statDist_clifford_refined`,
+    `QCoh.exists_level_statDist_ampDamp_le_refined`, `QDistill.exists_distill_ff_le_refined`,
+    `QCohU.threshold_gateSet_polylog_encRaw_refined` in `FT/Coherent/UnitaryExactThreshold.lean`,
+    extending `FT/Tower/CoherentCliffordExactStatDist.lean`), `6.65×` sharper Eulerian dynamical
+    decoupling (`S ≤ 1 / 688`) and `> 1,970×` sharper AKP long-range power-law noise thresholds
+    (`QCohDD.exists_level_wrongProbQ_dd_of_strength_pruned`,
+    `QCohAKP.exists_level_wrongProbQ_akp_strength_pruned` in `FT/Tower/CoherentDDAndAKPExact.lean`),
+    `250,000×` sharper 1D
     `[[25, 1, 5]]` Bacon–Shor coherent line threshold (`BS5Line.exists_level_norm_sum_cbadLine_le_exact`
     at `2.5 × 10⁻⁵⁵` in `FT/LineCP/LineAmplitudeExact.lean`), `> 252×` sharper routed 2D/two-line
     Hamiltonian threshold (`HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact` in

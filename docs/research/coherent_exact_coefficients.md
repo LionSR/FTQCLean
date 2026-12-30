@@ -7,9 +7,19 @@ Hamiltonian wiring).
   `FTQCLean/FT/Tower/CoherentCliffordExact.lean` (`QCoh.exists_level_wrongProbQ_exact`, threshold
   `1 / cohX`, `cohX = 327645 · 2601/2500 · 101/100 ≈ 344291.8`, with `K = 51/50`; the old theorems
   with `1 / 10484640` are unchanged).
-* `FTQCLean/FT/Tower/CoherentCliffordExactStatDist.lean`: lifts full statistical-distance +
-  polylogarithmic-overhead Theorem 15.5 for arbitrary random-outcome Clifford circuits by `30.45×`
-  to `1 / cohX > 1 / 344292` (`QCoh.exists_level_polylog_statDist_clifford_exact`).
+* `FTQCLean/FT/Tower/CoherentCliffordExactStatDist.lean` & `FTQCLean/FT/Coherent/UnitaryExactThreshold.lean`:
+  lifts full statistical-distance + polylogarithmic-overhead Theorem 15.5 for arbitrary
+  random-outcome Clifford circuits to `1 / cohX > 1 / 344292` (`30.45×`) and — using unchanged
+  `badX`'s refined pairs `B = 295425` (`cohRefined < 300000`, `34.95×` over `1 / 10484640`, within
+  `1.55%` of Pauli-stochastic `1 / 295425`) — lifts random-outcome Clifford `statDist`, independent
+  channel noise (`ChanNoise`), amplitude damping (`1,221×` in `γ`), bath-entangled feed-forward
+  (`QEnt`, `QFF`), in-tower magic-state distillation (`QDistill`), and universal Clifford+`T` /
+  finite-gate-set coherent quantum computation with polylogarithmic overhead
+  (`QCohU.threshold_gateSet_polylog_encRaw_refined`) all to `1 / 300000`.
+* `FTQCLean/FT/Tower/CoherentDDAndAKPExact.lean`: wires `QCoh.Pruned` (`1 / 236200`) into Eulerian
+  dynamical decoupling (`QCohDD.exists_level_wrongProbQ_dd_of_strength_pruned`, `S ≤ 1 / 688`,
+  `6.65×` larger bare decoupling strength) and AKP long-range power-law noise
+  (`QCohAKP.exists_level_wrongProbQ_akp_strength_pruned`, `> 1,970×` larger noise strength).
 * `FTQCLean/FT/Assumptions/MalignantPairsOverlapping.lean`: steps 2–3 — generalizes exact Möbius
   coefficients to arbitrary monotone local witness criteria (`DagExRec.Wiring.isLocallyBounded_badCrit_of_witness`)
   and overlapping multi-level AGP Lemma 10 (`AGPLemma10.isLocallyBounded_push_malSet`,
