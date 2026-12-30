@@ -221,6 +221,31 @@ offset the lost edges. The comparison with the panel formula uses
 $15(U-1)^2\le15D_1+8t$ for $b=t$. The gap $D_0-D_1=42t$
 absorbs the entire eighth-root remainder for the stated threshold.
 
+## Why the fourth-root coefficient oscillates
+
+Let $f(k)$ be the least premium over all lengths at deadline
+$3t+1$, and put $z_k=(f(k)-(23/3)\sqrt k)/k^{1/4}$. The normalized
+price **does not converge**. In fact
+
+$$\liminf z_k=\frac{\sqrt{56}}3,\qquad
+  \frac{\sqrt{182}}3\le\limsup z_k\le\frac{37\sqrt{30}}{45}.$$
+
+At squares the lower bound $D_1=56t$ agrees with the panel formula
+up to lower order terms. Just before a square $D_1=182t$. These
+two subsequences force the oscillation. Raising the deadline by
+three layers changes the lower limit from $\sqrt{56}/3$ to
+$\sqrt{14}/3$, exactly half. These results also hold at fixed
+lengths with one control per spare site if the spare-site and
+layer budgets both meet the indicated threshold and, for the
+oscillation result, at least one equals $3t+1$.
+
+Throughout $3k\le3t^2+2t$ and $t\ge65536$, the price of the
+tight design is within $24p+235$ gates of the optimum under
+that deadline. More precisely,
+
+$$\frac{\sqrt{D_1}}3-115\le f(k)-\frac{23}3\sqrt k
+ \le\frac{\sqrt{D_1}}3+24k^{1/8}+129.$$
+
 ## Where the coefficient comes from
 
 **Construction.** Use a $3u$ by $3u$ board and $3u+1$ symbols. The
@@ -548,6 +573,11 @@ still needs only $3b+1$ layers.
   and [limits](../../FTQCLean/FT/Readout/TripartiteLatin/Limits.lean)
   give `PauliReadout.simultaneous`, `deadlineGates_tight`,
   `freeExcess_envelope` and `deadlineGates_envelope`.
+
+* [Position in the interval](../../FTQCLean/Stabilizer/TripartiteLatin/Window.lean)
+  and [oscillation](../../FTQCLean/FT/Readout/TripartiteLatin/Oscillation.lean)
+  give `Window.gap`, `PauliReadout.freeExcess_no_limit`,
+  `freeExcess_oscillation` and `deadlineGates_oscillation`.
 
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give

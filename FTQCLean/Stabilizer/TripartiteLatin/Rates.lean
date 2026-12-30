@@ -80,13 +80,24 @@ namespace StabCode.Work
 
 variable {f : ℕ → ℕ} {a : ℝ}
 
-private theorem upper_limit (a : ℝ) :
+theorem scaled_upper_limit (a : ℝ) :
     Tendsto (fun k : ℕ => a + 24 / √√√(k : ℝ) + 166 / √√(k : ℝ)) atTop (𝓝 a) := by
   have ht : Tendsto (fun k : ℕ => √√(k : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   have hu : Tendsto (fun k : ℕ => √√√(k : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp ht
   simpa using ((hu.const_div_atTop 24).const_add a).add (ht.const_div_atTop 166)
+
+theorem scaled_upper_step {k : ℕ} (ht : 0 < k)
+    (hk : correction k (f k) ≤ a * √√(k : ℝ) + 24 * √√√(k : ℝ) + 166) :
+    scaled f k ≤ a + 24 / √√√(k : ℝ) + 166 / √√(k : ℝ) := by
+  have hv : 0 < √√(k : ℝ) := by positivity
+  have hu : 0 < √√√(k : ℝ) := by positivity
+  rw [scaled, div_le_iff₀ hv, add_mul, div_mul_cancel₀ _ hv.ne', add_mul]
+  have hx : 24 / √√√(k : ℝ) * √√(k : ℝ) = 24 * √√√(k : ℝ) := by
+    field_simp
+    nlinarith only [Real.sq_sqrt hv.le]
+  rwa [hx]
 
 theorem scaled_limsup (hl : ∀ᶠ k in atTop, premium k ≤ f k)
     (hh : ∀ᶠ k in atTop, correction k (f k) ≤ a * √√(k : ℝ) + 24 * √√√(k : ℝ) + 166) :
@@ -99,15 +110,9 @@ theorem scaled_limsup (hl : ∀ᶠ k in atTop, premium k ≤ f k)
     linarith only [hp, correction_lower hk, show 0 ≤ √14 / 3 * √√(k : ℝ) by positivity]
   have hs : ∀ᶠ k in atTop, scaled f k ≤ a + 24 / √√√(k : ℝ) + 166 / √√(k : ℝ) := by
     filter_upwards [hh, eventually_gt_atTop 0] with k hk ht
-    have hv : 0 < √√(k : ℝ) := by positivity
-    have hu : 0 < √√√(k : ℝ) := by positivity
-    rw [scaled, div_le_iff₀ hv, add_mul, div_mul_cancel₀ _ hv.ne', add_mul]
-    have hx : 24 / √√√(k : ℝ) * √√(k : ℝ) = 24 * √√√(k : ℝ) := by
-      field_simp
-      nlinarith only [Real.sq_sqrt hv.le]
-    rwa [hx]
+    exact scaled_upper_step ht hk
   exact (limsup_le_limsup hs (isCoboundedUnder_le_of_eventually_le atTop hb)
-    (upper_limit a).isBoundedUnder_le).trans (upper_limit a).limsup_eq.le
+    (scaled_upper_limit a).isBoundedUnder_le).trans (scaled_upper_limit a).limsup_eq.le
 
 /-- **Worst-case upper coefficient over all lengths.**
 The same bound will hold with the three resource caps. -/

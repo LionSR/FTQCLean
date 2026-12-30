@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
@@ -187,5 +188,15 @@ example :
   intro s
   exact deadlineGates_envelope (n := fun k => k + s k) (A := s) (T := s)
     (Eventually.of_forall fun k => ⟨le_rfl, by omega, le_rfl⟩)
+
+example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
+    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 235 :=
+  (freeExcess_window hk).gap hq
+
+/-- At the first clock, even the least price over unrestricted
+lengths has different lower and upper limiting coefficients. -/
+example (a : ℝ) :
+    ¬Tendsto (scaled fun k => freeExcess k (3 * k.sqrt + 1)) atTop (nhds a) :=
+  freeExcess_no_limit a
 
 end TripartiteLatinTests
