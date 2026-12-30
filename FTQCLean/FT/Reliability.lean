@@ -147,12 +147,25 @@ import FTQCLean.FT.Reliability.Storage.PhysicalMemory
 import FTQCLean.FT.Reliability.Storage.Rank
 import FTQCLean.FT.Reliability.Storage.RateDual
 import FTQCLean.FT.Reliability.Storage.RateOptimum
+import FTQCLean.FT.Reliability.Storage.ResetBound
 import FTQCLean.FT.Reliability.Storage.ResetBurst
+import FTQCLean.FT.Reliability.Storage.ResetConstruction
+import FTQCLean.FT.Reliability.Storage.ResetGain
+import FTQCLean.FT.Reliability.Storage.ResetInterval
+import FTQCLean.FT.Reliability.Storage.ResetLimit
+import FTQCLean.FT.Reliability.Storage.ResetPrice
+import FTQCLean.FT.Reliability.Storage.ResetSchedule
+import FTQCLean.FT.Reliability.Storage.ResetVolume
 import FTQCLean.FT.Reliability.Storage.Signs
+import FTQCLean.FT.Reliability.Storage.SmallReset
+import FTQCLean.FT.Reliability.Storage.SmallResetEntropy
+import FTQCLean.FT.Reliability.Storage.SmallResetLimit
+import FTQCLean.FT.Reliability.Storage.SmallResetScale
 import FTQCLean.FT.Reliability.Storage.UnitaryLifetime
 import FTQCLean.FT.Reliability.Storage.UnitaryRecycling
 import FTQCLean.FT.Reliability.Storage.UnitaryWidth
 import FTQCLean.FT.Reliability.Storage.UniversalClock
+import FTQCLean.Quantum.Code.Subsystem.BallRadius
 import FTQCLean.Quantum.Code.Subsystem.BallVolume
 import FTQCLean.Quantum.Code.Subsystem.ChebyshevWindow
 import FTQCLean.Quantum.Code.Subsystem.CleanDistance
@@ -243,6 +256,14 @@ theorem one can import just its file.
   every round for one unknown faulty site among five. For larger registers
   `ExactMemory.LocalFaults.clean_supply_iff` and `repeated_width` in
   `Storage/ResetBurst` bound the width needed with one fresh qubit per burst.
+* In `ExactMemory.LocalFaults.Supply`, `duration` and `duration_sqrt`
+  bound the gain in lifetime from any allocation of fresh qubits.
+  For periodic storage, `gain_limit` and `spacing_limit` give the same
+  entropy law for arbitrary schedules and equal intervals. At mean
+  supply k with k/n tending to zero and k²/n tending to infinity,
+  `gain_small_limit` and `spacing_small_limit` give the sharper gain
+  √(nk log(2)/2) per reset. See `Storage/ResetSchedule`,
+  `Storage/ResetLimit` and `Storage/SmallResetLimit`.
 * `Bath.nonunital_memory` and `Bath.qubit_memory` bound binary discrimination
   and Bell fidelity under independent copies of a nonunital qubit channel.
   The controls may use the whole register. For amplitude damping of probability p,

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.FT.Reliability
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Finite examples of the reliability bounds
@@ -127,6 +128,45 @@ example {ι : Type} [Fintype ι] [DecidableEq ι] (hi : Fintype.card ι = 512) :
   exact (by decide : ¬ (2 * 4 + 1) * (2 * 4) ^ 2 ≤ 512) hh
 
 end UnknownSites
+
+section Resets
+
+open Reliability.ExactMemory Reliability.ExactMemory.LocalFaults.Supply
+
+/-- On one thousand sites, three supplies totaling 24 fresh qubits
+cannot buy a lifetime of 661 rounds with one fault per round. The
+same bound holds if the controller also chooses how to group faults. -/
+example {ι : Type} [Fintype ι] [DecidableEq ι] (hi : Fintype.card ι = 1000)
+    {s : List (ℕ × ℕ)} (hc : qubits s ≤ 24) (hl : occasions s ≤ 3)
+    (hs : Defends F2 1 (s.map (stage ι))) : faults s ≤ 660 := by
+  have hh := duration_sqrt hs
+  rw [hi, show midpoint 1000 = 499 by decide] at hh
+  have h₁ : (qubits s : ℝ) ≤ 24 := by exact_mod_cast hc
+  have h₂ : (occasions s : ℝ) ≤ 3 := by exact_mod_cast hl
+  have hu : Real.sqrt (((1000 : ℕ) + (1 : ℝ)) * Real.log 2 * qubits s * occasions s / 2) <
+      159 := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    have he := Real.log_two_lt_d9.le
+    refine lt_of_le_of_lt (b := ((1000 : ℝ) + 1) * 0.6931471808 * 24 * 3 / 2) ?_ (by norm_num)
+    push_cast
+    gcongr
+  have h₃ : (faults s : ℝ) < 661 := by
+    push_cast at hh hu
+    linarith only [hh, hu, h₂, Nat.cast_nonneg (α := ℝ) (Harper.radius 1000 1)]
+  exact Nat.le_of_lt_succ (by exact_mod_cast h₃)
+
+/-- A finite form of the small-supply lower bound. The parameters
+here illustrate how far into the asymptotic range this estimate asks
+one to go. The interval ends with exactly one supply. -/
+example :
+    (0.576 : ℝ) * Real.sqrt ((10 ^ 48 : ℝ) * 10 ^ 41) ≤ spacing (10 ^ 48) (10 ^ 41) := by
+  have hh := spacing_small (K := 1000) (n := 10 ^ 48) (k := 10 ^ 41) (v := 0.58)
+    (by decide) (by decide) (by decide) (by decide) (by norm_num) (by norm_num)
+    (by push_cast; linarith only [Real.log_two_gt_d9])
+  rw [show (0.58 : ℝ) - 4 / (1000 : ℕ) = 0.576 by norm_num] at hh
+  simpa only [Nat.cast_pow, Nat.cast_ofNat] using hh
+
+end Resets
 
 section Clock
 
