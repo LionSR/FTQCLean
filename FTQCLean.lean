@@ -5391,6 +5391,7 @@ import FTQCLean.Binary.MatchingDecoderReduction
 import FTQCLean.Binary.BoundaryMatchingRun
 import FTQCLean.Circuit.MaskFlip
 import FTQCLean.Circuit.TransversalCNOTDem
+import FTQCLean.Circuit.TransversalCNOTDemIrreducible
 import FTQCLean.Classical.DelsarteLP
 import FTQCLean.Classical.GoodLDPC
 import FTQCLean.Classical.LDPC.SingleShotParallel
