@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.Hilbert.FaultBand
+import FTQCLean.Stabilizer.Hilbert.FaultMoment
 
 /-!
 # Coherent repair at a cut
@@ -21,37 +21,7 @@ open Matrix Finset ManyBody Pauli
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
   {S : StabCode ι} {G : κ → Pauli ι} {w : ℕ}
 
-/-- Band acceptance as a sum of syndrome masses on the data alone. -/
-theorem Pauli.sum_syndromeMass_eq (hH : ∀ i, (G i).IsHermitian)
-    (L : Finset (κ → F2)) (φ : EuclideanSpace ℂ (ι → F2)) :
-    ∑ s ∈ L, syndromeMass G φ s =
-      ‖toEuclideanLin (syndromeBand G L).projMatrix φ‖ ^ 2 := by
-  have he (Q : QCode (ι → F2)) :
-      ‖toEuclideanLin Q.projMatrix φ‖ ^ 2 = (star φ.ofLp ⬝ᵥ (Q.projMatrix *ᵥ φ.ofLp)).re := by
-    refine (re_star_dotProduct_self_eq_norm_sq (Q.projMatrix *ᵥ φ.ofLp)).symm.trans ?_
-    rw [star_mulVec_dotProduct_mulVec, Submodule.conjTranspose_projMatrix,
-      Submodule.projMatrix_mul_self]
-    rfl
-  simp only [syndromeMass_eq, he]
-  rw [projMatrix_syndromeBand hH, sum_mulVec, dotProduct_sum, Complex.re_sum]
-
 namespace StabCode
-
-/-- A coherent window with both kinds of errors costs the product
-of two local volumes. The center can be an inconsistent report. -/
-theorem IsGeneratedBy.mul_faultBand_le [Fintype κ] [DecidableEq κ] (hG : S.IsGeneratedBy G)
-    (hw : ∀ i, (G i).support.card ≤ w) (D : Finset ι) (φ : EuclideanSpace ℂ (ι → F2))
-    (z : κ → F2) (a b : ℕ) :
-    2 ^ S.cutEbits D *
-        ‖toEuclideanLin (syndromeBand G (faultWindow G z a b)).projMatrix φ‖ ^ 2 ≤
-      (hammingBallCard 2 (2 * S.cutEbits D) b : ℝ) *
-        hammingBallCard 4 (min (Fintype.card ι) (w * (2 * S.cutEbits D))) a *
-        (cutRank (X := fun _ => F2) D φ * ‖φ‖ ^ 2) := by
-  obtain ⟨J, hJ, h⟩ := hG.exists_syndromeMass_cut_bound D
-  have hc := card_restrict_faultWindow hw J z a b
-  rw [hJ] at hc
-  rw [← sum_syndromeMass_eq hG.isHermitian]
-  exact (h φ _).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (by positivity))
 
 /-- The two radii may be linear in the number of cut ebits. The
 prices `x` and `y` can be chosen separately to suit the error bias. -/
@@ -63,34 +33,20 @@ theorem IsGeneratedBy.weighted_faultBand_le [Fintype κ] [DecidableEq κ]
     q ^ S.cutEbits D * (x ^ a * y ^ b *
       ‖toEuclideanLin (syndromeBand G (faultWindow G z a b)).projMatrix φ‖ ^ 2) ≤
         cutRank (X := fun _ => F2) D φ * ‖φ‖ ^ 2 := by
-  let e := S.cutEbits D
-  let m := min (Fintype.card ι) (w * (2 * e))
-  let R := (cutRank (X := fun _ => F2) D φ : ℝ) * ‖φ‖ ^ 2
-  let Y := ‖toEuclideanLin (syndromeBand G (faultWindow G z a b)).projMatrix φ‖ ^ 2
-  have hR : 0 ≤ R := by unfold R; positivity
-  have ha : (hammingBallCard 4 m a : ℝ) * x ^ a ≤ (1 + 3 * x) ^ (2 * w * e) := by
-    have ht := hammingBallCard_mul_pow_le 4 m a hx hx'
-    norm_num at ht
-    refine ht.trans (pow_le_pow_right₀ (by linarith) ?_)
-    exact (min_le_right ..).trans_eq (by ring)
-  have hb : (hammingBallCard 2 (2 * e) b : ℝ) * y ^ b ≤ (1 + y) ^ (2 * e) := by
-    simpa using hammingBallCard_mul_pow_le 2 (2 * e) b hy hy'
-  have hh := hG.mul_faultBand_le hw D φ z a b
-  have hp := pow_le_pow_left₀ (by positivity) hqx e
-  rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul] at hp
-  apply le_of_mul_le_mul_left _ (by positivity : (0 : ℝ) < 2 ^ e)
-  calc
-    _ = q ^ e * (x ^ a * y ^ b) * (2 ^ e * Y) := by
-      change 2 ^ e * (q ^ e * (x ^ a * y ^ b * Y)) = _
-      ring
-    _ ≤ q ^ e * (x ^ a * y ^ b) *
-        (hammingBallCard 2 (2 * e) b * (hammingBallCard 4 m a : ℝ) * R) :=
-      mul_le_mul_of_nonneg_left hh (by positivity)
-    _ = q ^ e * (hammingBallCard 4 m a * x ^ a) *
-        (hammingBallCard 2 (2 * e) b * y ^ b) * R := by ring
-    _ ≤ 2 ^ e * R := mul_le_mul_of_nonneg_right
-      ((mul_le_mul (mul_le_mul_of_nonneg_left ha (by positivity)) hb
-        (by positivity) (by positivity)).trans hp) hR
+  let L := faultWindow G z a b
+  let f (s : κ → F2) := if s ∈ L then x ^ a * y ^ b else 0
+  have h (s) : ∃ i j : ℕ, s ∈ faultWindow G z i j ∧ f s ≤ x ^ i * y ^ j := by
+    by_cases hs : s ∈ L
+    · exact ⟨a, b, hs, (ite_eq_left hs).le⟩
+    refine ⟨0, hammingDist z s, ?_, ?_⟩
+    · rw [faultWindow_no_data]
+      exact mem_energyWindow.mpr le_rfl
+    rw [show f s = 0 from ite_eq_right hs]
+    positivity
+  have he := hG.weighted_fault_moment hw D φ h hx hx' hy hy' hq hqx
+  simp only [f, ite_mul, zero_mul, ← sum_filter, filter_mem_eq_inter, univ_inter,
+    ← Finset.mul_sum, sum_syndromeMass_eq hG.isHermitian] at he
+  exact he
 
 /-- A four-letter ball on the support of a cut witness bounds the
 probability of being within `a` arbitrary errors of the code. -/

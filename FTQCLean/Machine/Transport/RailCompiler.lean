@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Machine.Transport.CatLayers
 import FTQCLean.Machine.Transport.EchoProgram
 import FTQCLean.Machine.Transport.RailMatching
+import FTQCLean.Machine.Transport.RailDrift
 
 /-!
 # Compilation of matching layers
@@ -233,6 +234,38 @@ theorem carries (l : Source A) (f : ℕ → Φ) :
       G.word
     rw [zeroOp_append, Code.run_append]
     exact (C.carries_layer a f).append (ih _)
+
+/-- Only the primary layers need to commute with the extra phase.
+In a CNOT this tests the Hadamards on its targets. -/
+theorem commutes_at {S : Finset A} {l : Source A}
+    (hc : ∀ a ∈ l, CommutesAt S (zeroOp a.gates)) :
+    CommutesAt S (zeroOp l.gates) := by
+  induction l with
+  | nil =>
+    change CommutesAt S 1
+    intro _ _
+    simp
+  | cons a l ih =>
+    change CommutesAt S (zeroOp (a.gates ++ Source.gates l))
+    rw [zeroOp_append]
+    exact (ih fun b hb => hc b (List.mem_cons_of_mem _ hb)).mul (hc a (by simp))
+
+theorem drift {S : Finset A} {x : B → F2} (hx : G.Shifts x S) (l : Source A)
+    (hc : ∀ a ∈ l, CommutesAt S (zeroOp a.gates)) (f : ℕ → Φ) :
+    Drift S (zeroOp l.gates) (Code.run G f (C.controls l)) x := by
+  induction l generalizing f with
+  | nil =>
+    change Drift S (1 : Quantum.Op A) ([] : List (Quantum.Op (A ⊕ B))) x
+    exact Drift.of_carries _ (by simp [Carries, total])
+  | cons a l ih =>
+    change Drift S (zeroOp (a.gates ++ Source.gates l))
+      (Code.run G f (C.layer a ++ C.controls l)) x
+    rw [zeroOp_append, Code.run_append]
+    refine Drift.append ?_ (ih (fun b hb => hc b (List.mem_cons_of_mem _ hb)) _)
+      (hc a (by simp))
+    cases a with
+    | h qs hd => exact Drift.hadamards G f x hd
+    | cz ps hd => exact hx.cz _ _ _ _ hd
 
 theorem steps_cz {ps : List (A × A)} (hd : (ps.flatMap fun e => [e.1, e.2]).Nodup) :
     (C.act (.cz ps hd)).ops.length = 2 * C.pair.ops.length + (C.far ps hd).steps ∧
