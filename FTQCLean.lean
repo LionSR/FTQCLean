@@ -5386,6 +5386,7 @@ import FTQCLean.ForMathlib.Combinatorics.Resolution
 import FTQCLean.ForMathlib.Combinatorics.Tseitin
 import FTQCLean.Binary.MatchingDecoder
 import FTQCLean.Binary.MatchingDecoderReduction
+import FTQCLean.Binary.BoundaryMatchingRun
 import FTQCLean.Circuit.MaskFlip
 import FTQCLean.Circuit.TransversalCNOTDem
 import FTQCLean.Classical.DelsarteLP
