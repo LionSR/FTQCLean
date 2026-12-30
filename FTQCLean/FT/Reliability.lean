@@ -69,6 +69,13 @@ import FTQCLean.FT.Reliability.Profiles.WeightedDeficit
 import FTQCLean.FT.Reliability.Profiles.WeightedError
 import FTQCLean.FT.Reliability.Profiles.WeightedIntegral
 import FTQCLean.FT.Reliability.Profiles.WeightedSlope
+import FTQCLean.FT.Reliability.Storage.Memory
+import FTQCLean.FT.Reliability.Storage.MemoryRisk
+import FTQCLean.FT.Reliability.Storage.MemoryWeights
+import FTQCLean.FT.Reliability.Storage.NoiseIncrement
+import FTQCLean.FT.Reliability.Storage.PhysicalMemory
+import FTQCLean.FT.Reliability.Storage.Rank
+import FTQCLean.FT.Reliability.Storage.Signs
 import FTQCLean.Quantum.Code.Subsystem.CleanQubit
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
 import FTQCLean.Quantum.Code.Subsystem.MajorityCode
