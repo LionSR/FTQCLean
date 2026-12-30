@@ -47,6 +47,14 @@ import FTQCLean.FT.Reliability.Inverse.InverseSteering
 import FTQCLean.FT.Reliability.Inverse.InverseTest
 import FTQCLean.FT.Reliability.Inverse.InverseTrace
 import FTQCLean.FT.Reliability.Inverse.ReplacementTest
+import FTQCLean.FT.Reliability.Profiles.PottsScalar
+import FTQCLean.FT.Reliability.Profiles.PottsTail
+import FTQCLean.FT.Reliability.Profiles.Price
+import FTQCLean.FT.Reliability.Profiles.TangentArc
+import FTQCLean.FT.Reliability.Profiles.WeightedDeficit
+import FTQCLean.FT.Reliability.Profiles.WeightedError
+import FTQCLean.FT.Reliability.Profiles.WeightedIntegral
+import FTQCLean.FT.Reliability.Profiles.WeightedSlope
 import FTQCLean.Quantum.Code.Subsystem.CleanQubit
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
 import FTQCLean.Quantum.Code.Subsystem.MajorityCode
