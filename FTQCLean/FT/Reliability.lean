@@ -21,6 +21,13 @@ import FTQCLean.FT.Reliability.Discrimination.FidelitySharp
 import FTQCLean.FT.Reliability.Discrimination.FidelitySlice
 import FTQCLean.FT.Reliability.Discrimination.QubitGram
 import FTQCLean.FT.Reliability.Discrimination.Regenerate
+import FTQCLean.FT.Reliability.Inverse.InverseBlocks
+import FTQCLean.FT.Reliability.Inverse.InverseChannel
+import FTQCLean.FT.Reliability.Inverse.InverseProduct
+import FTQCLean.FT.Reliability.Inverse.InverseSteering
+import FTQCLean.FT.Reliability.Inverse.InverseTest
+import FTQCLean.FT.Reliability.Inverse.InverseTrace
+import FTQCLean.FT.Reliability.Inverse.ReplacementTest
 import FTQCLean.Quantum.Code.Subsystem.CleanQubit
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
 import FTQCLean.Quantum.Code.Subsystem.MajorityCode
