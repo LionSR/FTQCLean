@@ -31,8 +31,13 @@ no integrality assumption) and every length `n = 6m + l ≥ 1` (`m ≥ 0`, `0 �
 * `QCode.rains_theorem_fourteen`: **Rains, quant-ph/9611001, Theorem 14**, for every `m ≥ 0`,
   `0 ≤ l ≤ 5`, and `1 ≤ 6m + l`: if `Q` is a pure `((6m + l, 1, d))` qubit code, then
   `l < 5 → d ≤ 2m + 2` and `l = 5 → d ≤ 2m + 3`;
-* `StabCode.rains_theorem_fourteen`: the stabilizer-state specialization (`S.numLogical = 0`,
-  every nonzero `v ∈ S.hat` has weight `≥ d`).
+* `QCode.even_and_shadow_eq_of_isPure_six_mul`: **extremal Type II theorem** — every pure
+  `((6m, 1, 2m + 2))` qubit code (`m ≥ 1`, additive or nonadditive) is even (`A_i = 0` for all
+  odd `i`) and satisfies `Sh_j = A_j` for every `j`;
+* `QCode.enumerators_eq_of_isPure_six_mul`: **extremal enumerator uniqueness** — any two pure
+  `((6m, 1, 2m + 2))` qubit codes (`m ≥ 1`) have identical `A_j`, `B_j`, and `Sh_j`;
+* `StabCode.rains_theorem_fourteen` and `StabCode.even_of_selfDual_six_mul`: the stabilizer-state
+  specializations (`S.numLogical = 0`).
 
 ## Proof overview
 
@@ -398,6 +403,65 @@ theorem coeff_kernel_five_odd_neg (m : ℕ) :
   · rw [show 2 * m + 3 + (m + 1 - 2) = 3 * m + 2 by omega]; linarith
   · linarith
 
+/-- At `N = 6m`, `r = 2m`:
+`[X^{2m}] ((1 − 3X) w1p^{6m+1} d1p^{4m} w1m^{2m+1}) = C(3m, 2m)`. -/
+theorem coeff_kernel_six_mul_even (m : ℕ) :
+    coeff (2 * m)
+      ((1 - C 3 * X) * w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m)) * w1m ^ (2 * m + 1)) =
+      ((3 * m).choose (2 * m) : ℝ) := by
+  have hpow : ∀ n : ℕ, d1p ^ n * w1p ^ n = 1 := fun n => by rw [← mul_pow, d1p_mul, one_pow]
+  have h1 : w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m)) = w1p ^ (2 * m + 1) := by
+    rw [show 6 * m + 1 = (2 * m + 1) + 2 * (2 * m) by omega, pow_add]
+    calc w1p ^ (2 * m + 1) * w1p ^ (2 * (2 * m)) * d1p ^ (2 * (2 * m))
+        = w1p ^ (2 * m + 1) * (d1p ^ (2 * (2 * m)) * w1p ^ (2 * (2 * m))) := by ring
+      _ = w1p ^ (2 * m + 1) := by rw [hpow, mul_one]
+  have hker : (1 - C 3 * X) * w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m)) * w1m ^ (2 * m + 1) =
+      (C 1 + C (-3) * X + C 0 * X ^ 2 + C 0 * X ^ 3 + C 0 * X ^ 4 + C 0 * X ^ 5 +
+        C 0 * X ^ 6 + C 0 * X ^ 7) * E (2 * m) := by
+    rw [E_eq_w1p_mul_w1m]
+    calc (1 - C 3 * X) * w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m)) * w1m ^ (2 * m + 1)
+        = (1 - C 3 * X) * (w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m))) * w1m ^ (2 * m + 1) := by ring
+      _ = (1 - C 3 * X) * (w1p ^ (2 * m + 1) * w1m ^ (2 * m + 1)) := by rw [h1]; ring
+      _ = _ := by
+        congr 1; simp only [map_neg, map_ofNat, map_one, map_zero]; ring
+  rw [hker, coeff_even_poly7_E]
+  rw [show 2 * m + m = 3 * m by omega]
+  split_ifs <;> ring
+
+/-- At `N = 6m`, `r = 2m + 1` (`m ≥ 1`):
+`[X^{2m+1}] ((1 − 3X) w1p^{6m+1} d1p^{4m+2} w1m^{2m+2}) = −8 C(3m, 2m + 1)`. -/
+theorem coeff_kernel_six_mul_odd (m : ℕ) (hm : 1 ≤ m) :
+    coeff (2 * m + 1)
+      ((1 - C 3 * X) * w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m + 1)) * w1m ^ (2 * m + 1 + 1)) =
+      -8 * ((3 * m).choose (2 * m + 1) : ℝ) := by
+  have hpow : ∀ n : ℕ, d1p ^ n * w1p ^ n = 1 := fun n => by rw [← mul_pow, d1p_mul, one_pow]
+  have h1 : w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m + 1)) = d1p ^ 3 * w1p ^ (2 * m + 2) := by
+    have ha : w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m + 1)) = w1p ^ (2 * m - 1) := by
+      rw [show 6 * m + 1 = (2 * m - 1) + 2 * (2 * m + 1) by omega, pow_add]
+      calc w1p ^ (2 * m - 1) * w1p ^ (2 * (2 * m + 1)) * d1p ^ (2 * (2 * m + 1))
+          = w1p ^ (2 * m - 1) * (d1p ^ (2 * (2 * m + 1)) * w1p ^ (2 * (2 * m + 1))) := by ring
+        _ = w1p ^ (2 * m - 1) := by rw [hpow, mul_one]
+    have hb : d1p ^ 3 * w1p ^ (2 * m + 2) = w1p ^ (2 * m - 1) := by
+      rw [show 2 * m + 2 = (2 * m - 1) + 3 by omega, pow_add w1p]
+      calc d1p ^ 3 * (w1p ^ (2 * m - 1) * w1p ^ 3)
+          = w1p ^ (2 * m - 1) * (d1p ^ 3 * w1p ^ 3) := by ring
+        _ = w1p ^ (2 * m - 1) := by rw [hpow, mul_one]
+    rw [ha, hb]
+  have hpoly : (1 - C 3 * X) * d1p ^ 3 =
+      C 1 + C 0 * X + C (-6) * X ^ 2 + C (-8) * X ^ 3 + C (-3) * X ^ 4 + C 0 * X ^ 5 := by
+    simp only [d1p, map_neg, map_ofNat, map_one, map_zero]; ring
+  have hker : (1 - C 3 * X) * w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m + 1)) *
+      w1m ^ (2 * m + 1 + 1) =
+      (C 1 + C 0 * X + C (-6) * X ^ 2 + C (-8) * X ^ 3 + C (-3) * X ^ 4 + C 0 * X ^ 5) *
+        E (2 * m + 1) := by
+    rw [E_eq_w1p_mul_w1m, ← hpoly]
+    calc (1 - C 3 * X) * w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m + 1)) * w1m ^ (2 * m + 1 + 1)
+        = (1 - C 3 * X) * (w1p ^ (6 * m + 1) * d1p ^ (2 * (2 * m + 1))) *
+            w1m ^ (2 * m + 2) := by ring
+      _ = ((1 - C 3 * X) * d1p ^ 3) * (w1p ^ (2 * m + 2) * w1m ^ (2 * m + 2)) := by rw [h1]; ring
+  rw [hker, coeff_odd_poly5_E, ite_eq_left hm, show 2 * m + 1 + (m - 1) = 3 * m by omega]
+  split_ifs <;> ring
+
 end RainsTheoremFourteen
 
 /-! ### Part 2: Self-duality, shadow parity, and Rains' Theorem 14 for `QCode` -/
@@ -667,6 +731,226 @@ theorem rains_theorem_fourteen (m l d : ℕ) (hl : l ≤ 5) (hN : 1 ≤ 6 * m + 
       mul_neg_of_pos_of_neg (by positivity) (coeff_kernel_five_odd_neg m)
     linarith
 
+/-- For any `K = 1` quantum code `Q`, `2ⁿ (1 − Sh_0) = ∑_{i ≤ n} (1 − (−1)^i) A_i`, hence
+`Sh_0 ≤ 1`, with equality if and only if `A_i = 0` for all odd `i`. -/
+theorem two_pow_mul_one_sub_shadowCoeff_zero_of_finrank_eq_one (hK : finrank ℂ Q = 1) :
+    (2 : ℝ) ^ Fintype.card ι * (1 - Q.shadowCoeff 0) =
+      ∑ i ∈ range (Fintype.card ι + 1), (1 - (-1 : ℝ) ^ i) * Q.weightCoeff i := by
+  have hQ : Q ≠ ⊥ := (finrank_pos_iff Q).1 (by omega)
+  have hB := Q.macWilliams 0
+  have hS := Q.shadow_macWilliams 0
+  rw [Q.dualWeightCoeff_zero hQ, mul_one, hK, Nat.cast_one, one_mul] at hB
+  rw [hK, Nat.cast_one, one_mul] at hS
+  have hk0 : ∀ i, (krawtchouk 3 (Fintype.card ι) 0 i : ℝ) = 1 := fun i => by simp [krawtchouk]
+  simp_rw [hk0, mul_one] at hB hS
+  have hsub : ∑ i ∈ range (Fintype.card ι + 1), (1 - (-1 : ℝ) ^ i) * Q.weightCoeff i =
+      (∑ i ∈ range (Fintype.card ι + 1), Q.weightCoeff i) -
+        ∑ i ∈ range (Fintype.card ι + 1), (-1 : ℝ) ^ i * Q.weightCoeff i := by
+    rw [← sum_sub_distrib]; exact sum_congr rfl fun _ _ => by ring
+  rw [hsub]
+  linear_combination hB - hS
+
+/-- **Extremal `((6m, 1, 2m + 2))` self-dual quantum codes are Type II (even)** (Rains,
+*Shadow bounds for self-dual codes*, IEEE Trans. Inform. Theory 44 (1998), 134–139;
+quant-ph/9611001, Theorem 14): for every `m ≥ 1`, every pure `((6m, 1, 2m + 2))` qubit quantum
+code `Q` (additive or nonadditive, including the `((6, 1, 4))` hexacode, `((12, 1, 6))`
+dodecacode, `((18, 1, 8))`, `((24, 1, 10))`, …) has `A_i = 0` for every odd `i`, and
+`Sh_j = A_j` for every `j`. -/
+theorem even_and_shadow_eq_of_isPure_six_mul (m : ℕ) (hm : 1 ≤ m)
+    (hn : Fintype.card ι = 6 * m) (hK : finrank ℂ Q = 1) (hp : Q.IsPure (2 * m + 2)) :
+    (∀ i, Odd i → Q.weightCoeff i = 0) ∧ (∀ j, Q.shadowCoeff j = Q.weightCoeff j) := by
+  have hev := Q.sum_shadowCoeff_choose_eq_of_isPure_finrank_eq_one hK hp (r := 2 * m) (by omega)
+  have hodd := Q.sum_shadowCoeff_choose_eq_of_isPure_finrank_eq_one hK hp
+    (r := 2 * m + 1) (by omega)
+  rw [hn, show 6 * m / 2 + 1 = 3 * m + 1 by omega, Even.neg_one_pow ⟨m, by ring⟩, one_mul,
+    coeff_kernel_six_mul_even m] at hev
+  rw [hn, show 6 * m / 2 + 1 = 3 * m + 1 by omega, Odd.neg_one_pow ⟨m, by ring⟩,
+    coeff_kernel_six_mul_odd m hm] at hodd
+  have hc1 : ((8 : ℝ) ^ (2 * m))⁻¹ * (2 : ℝ) ^ (6 * m) = 1 := by
+    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, ← pow_mul, show 3 * (2 * m) = 6 * m by ring,
+      inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)]
+  have hc2 : ((8 : ℝ) ^ (2 * m + 1))⁻¹ * (2 : ℝ) ^ (6 * m) = 1 / 8 := by
+    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, ← pow_mul, show 3 * (2 * m + 1) = 6 * m + 3 by ring,
+      pow_add, mul_inv, mul_comm ((2 : ℝ) ^ (6 * m))⁻¹, mul_assoc,
+      inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)]
+    norm_num
+  rw [hc1, one_mul] at hev
+  rw [hc2] at hodd
+  have hodd' : ∑ k ∈ range (3 * m + 1),
+      Q.shadowCoeff (6 * m - 2 * k) * (k.choose (2 * m + 1) : ℝ) =
+      ((3 * m).choose (2 * m + 1) : ℝ) := by linarith
+  -- `(2m + 1) * C(k, 2m + 1) - (m - 1) * C(k, 2m) = (k - (3m - 1)) * C(k, 2m)`
+  have hwt : ∀ k : ℕ, (2 * m + 1 : ℝ) * (k.choose (2 * m + 1) : ℝ) -
+      ((m : ℝ) - 1) * (k.choose (2 * m) : ℝ) =
+      ((k : ℝ) - (3 * m - 1)) * (k.choose (2 * m) : ℝ) := by
+    intro k
+    by_cases hk : 2 * m ≤ k
+    · have hN := Nat.choose_succ_right_eq k (2 * m)
+      have hR : (k.choose (2 * m + 1) : ℝ) * (2 * m + 1 : ℝ) =
+          (k.choose (2 * m) : ℝ) * ((k - 2 * m : ℕ) : ℝ) := by exact_mod_cast hN
+      rw [Nat.cast_sub hk] at hR; push_cast at hR; linarith
+    · rw [Nat.choose_eq_zero_of_lt (by omega : k < 2 * m + 1),
+        Nat.choose_eq_zero_of_lt (by omega : k < 2 * m)]; simp
+  have hcomb : ∑ k ∈ range (3 * m + 1),
+      Q.shadowCoeff (6 * m - 2 * k) * (((k : ℝ) - (3 * m - 1)) * (k.choose (2 * m) : ℝ)) =
+      ((3 * m).choose (2 * m) : ℝ) := by
+    have hL : ∑ k ∈ range (3 * m + 1),
+        Q.shadowCoeff (6 * m - 2 * k) * (((k : ℝ) - (3 * m - 1)) * (k.choose (2 * m) : ℝ)) =
+        (2 * m + 1 : ℝ) * (∑ k ∈ range (3 * m + 1),
+            Q.shadowCoeff (6 * m - 2 * k) * (k.choose (2 * m + 1) : ℝ)) -
+          ((m : ℝ) - 1) * (∑ k ∈ range (3 * m + 1),
+            Q.shadowCoeff (6 * m - 2 * k) * (k.choose (2 * m) : ℝ)) := by
+      rw [mul_sum, mul_sum, ← sum_sub_distrib]
+      refine sum_congr rfl fun k _ => ?_
+      linear_combination Q.shadowCoeff (6 * m - 2 * k) * (hwt k).symm
+    rw [hL, hodd', hev]
+    have h3m := hwt (3 * m)
+    push_cast at h3m
+    linarith
+  -- Split off `k = 3m` (`Sh_0`), rest is nonpositive, and `Sh_0 ≤ 1`
+  set C0 : ℝ := ((3 * m).choose (2 * m) : ℝ)
+  have hC0_pos : 0 < C0 := by
+    change (0 : ℝ) < ((3 * m).choose (2 * m) : ℝ)
+    exact_mod_cast Nat.choose_pos (show 2 * m ≤ 3 * m by omega)
+  rw [sum_range_succ, show 6 * m - 2 * (3 * m) = 0 by omega] at hcomb
+  have hrest_nonpos : ∑ k ∈ range (3 * m),
+      Q.shadowCoeff (6 * m - 2 * k) * (((k : ℝ) - (3 * m - 1)) * (k.choose (2 * m) : ℝ)) ≤ 0 := by
+    refine sum_nonpos fun k hk => ?_
+    have hk_le : (k : ℝ) ≤ 3 * m - 1 := by
+      have : k ≤ 3 * m - 1 := by have := mem_range.1 hk; omega
+      have h' : (k : ℝ) ≤ ((3 * m - 1 : ℕ) : ℝ) := by exact_mod_cast this
+      rw [Nat.cast_sub (show 1 ≤ 3 * m by omega)] at h'; push_cast at h'; exact h'
+    exact mul_nonpos_of_nonneg_of_nonpos (Q.shadowCoeff_nonneg _)
+      (mul_nonpos_of_nonpos_of_nonneg (by linarith) (Nat.cast_nonneg _))
+  have hS0_le : Q.shadowCoeff 0 ≤ 1 := by
+    have h := Q.two_pow_mul_one_sub_shadowCoeff_zero_of_finrank_eq_one hK
+    have hnn : 0 ≤ ∑ i ∈ range (Fintype.card ι + 1), (1 - (-1 : ℝ) ^ i) * Q.weightCoeff i := by
+      refine sum_nonneg fun i _ => mul_nonneg ?_ (Q.weightCoeff_nonneg i)
+      rcases Nat.even_or_odd i with hi | hi
+      · rw [Even.neg_one_pow hi]; norm_num
+      · rw [Odd.neg_one_pow hi]; norm_num
+    have h2pos : (0 : ℝ) < (2 : ℝ) ^ Fintype.card ι := by positivity
+    nlinarith
+  have htop : Q.shadowCoeff 0 * (((3 * m : ℕ) : ℝ) - (3 * m - 1)) * C0 = C0 * Q.shadowCoeff 0 := by
+    push_cast; ring
+  have hS0_eq : Q.shadowCoeff 0 = 1 := by
+    have h1 : Q.shadowCoeff 0 * ((((3 * m : ℕ) : ℝ) - (3 * m - 1)) * C0) =
+        C0 * Q.shadowCoeff 0 := by push_cast; ring
+    change _ + Q.shadowCoeff 0 * ((((3 * m : ℕ) : ℝ) - (3 * m - 1)) * C0) = C0 at hcomb
+    rw [h1] at hcomb
+    nlinarith
+  have heven : ∀ i, Odd i → Q.weightCoeff i = 0 := by
+    intro i hi
+    by_cases hile : i ≤ Fintype.card ι
+    · have hsum0 := Q.two_pow_mul_one_sub_shadowCoeff_zero_of_finrank_eq_one hK
+      rw [hS0_eq, sub_self, mul_zero] at hsum0
+      have hterm0 : (1 - (-1 : ℝ) ^ i) * Q.weightCoeff i = 0 :=
+        (sum_eq_zero_iff_of_nonneg fun r _ => mul_nonneg (by
+          rcases Nat.even_or_odd r with hr | hr
+          · rw [Even.neg_one_pow hr]; norm_num
+          · rw [Odd.neg_one_pow hr]; norm_num) (Q.weightCoeff_nonneg r)).1
+          hsum0.symm i (mem_range.2 (Nat.lt_succ_of_le hile))
+      rw [Odd.neg_one_pow hi] at hterm0; linarith
+    · exact Q.weightCoeff_eq_zero_of_card_lt (by omega)
+  have hSA : ∀ j, Q.shadowCoeff j = Q.weightCoeff j := by
+    intro j
+    rw [← Q.dualWeightCoeff_eq_weightCoeff_of_finrank_eq_one hK j]
+    apply mul_left_cancel₀ (pow_ne_zero (Fintype.card ι) (two_ne_zero : (2 : ℝ) ≠ 0))
+    rw [Q.shadow_macWilliams j, Q.macWilliams j]
+    congr 1
+    refine sum_congr rfl fun i _ => ?_
+    rcases Nat.even_or_odd i with hi | hi
+    · rw [Even.neg_one_pow hi, one_mul]
+    · rw [heven i hi, mul_zero, zero_mul]
+  exact ⟨heven, hSA⟩
+
+/-- **Uniqueness of extremal `((6m, 1, 2m + 2))` self-dual enumerators** for every `m ≥ 1`:
+any two pure `((6m, 1, 2m + 2))` qubit quantum codes (additive or nonadditive) have identical
+weight enumerator `A_j`, dual weight enumerator `B_j`, and shadow enumerator `Sh_j` for every
+`j`. -/
+theorem enumerators_eq_of_isPure_six_mul {ι₁ ι₂ : Type*}
+    [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
+    (Q₁ : QCode (ι₁ → F2)) (Q₂ : QCode (ι₂ → F2)) (m : ℕ) (hm : 1 ≤ m)
+    (hn₁ : Fintype.card ι₁ = 6 * m) (hn₂ : Fintype.card ι₂ = 6 * m)
+    (hK₁ : finrank ℂ Q₁ = 1) (hK₂ : finrank ℂ Q₂ = 1)
+    (hp₁ : Q₁.IsPure (2 * m + 2)) (hp₂ : Q₂.IsPure (2 * m + 2)) :
+    (∀ j, Q₁.weightCoeff j = Q₂.weightCoeff j) ∧
+      (∀ j, Q₁.dualWeightCoeff j = Q₂.dualWeightCoeff j) ∧
+      (∀ j, Q₁.shadowCoeff j = Q₂.shadowCoeff j) := by
+  obtain ⟨_, hSA₁⟩ := Q₁.even_and_shadow_eq_of_isPure_six_mul m hm hn₁ hK₁ hp₁
+  obtain ⟨_, hSA₂⟩ := Q₂.even_and_shadow_eq_of_isPure_six_mul m hm hn₂ hK₂ hp₂
+  have hQ₁ : Q₁ ≠ ⊥ := (finrank_pos_iff Q₁).1 (by omega)
+  have hQ₂ : Q₂ ≠ ⊥ := (finrank_pos_iff Q₂).1 (by omega)
+  let ΔS : ℕ → ℝ := fun k => Q₁.shadowCoeff (6 * m - 2 * k) - Q₂.shadowCoeff (6 * m - 2 * k)
+  have hΔS_hi : ∀ k, 2 * m ≤ k → k ≤ 3 * m → ΔS k = 0 := by
+    intro k hk1 hk2
+    dsimp [ΔS]
+    rw [hSA₁, hSA₂]
+    rcases Nat.eq_zero_or_pos (6 * m - 2 * k) with h0 | hpos
+    · rw [h0, Q₁.weightCoeff_zero hQ₁, Q₂.weightCoeff_zero hQ₂, sub_self]
+    · rw [(hp₁ _ hpos (by omega)).1, (hp₂ _ hpos (by omega)).1, sub_self]
+  have hsys : ∀ r < 2 * m, ∑ k ∈ range (2 * m), ΔS k * (k.choose r : ℝ) = 0 := by
+    intro r hr
+    have h1 := Q₁.sum_shadowCoeff_choose_eq_of_isPure_finrank_eq_one hK₁ hp₁ (r := r) (by omega)
+    have h2 := Q₂.sum_shadowCoeff_choose_eq_of_isPure_finrank_eq_one hK₂ hp₂ (r := r) (by omega)
+    rw [hn₁, show 6 * m / 2 + 1 = 3 * m + 1 by omega] at h1
+    rw [hn₂, show 6 * m / 2 + 1 = 3 * m + 1 by omega] at h2
+    have heq := mul_left_cancel₀ (pow_ne_zero r (by norm_num : (-1 : ℝ) ≠ 0)) (h1.trans h2.symm)
+    have hsub : ∑ k ∈ range (3 * m + 1), ΔS k * (k.choose r : ℝ) = 0 := by
+      have : ∑ k ∈ range (3 * m + 1), ΔS k * (k.choose r : ℝ) =
+          (∑ k ∈ range (3 * m + 1), Q₁.shadowCoeff (6 * m - 2 * k) * (k.choose r : ℝ)) -
+          (∑ k ∈ range (3 * m + 1), Q₂.shadowCoeff (6 * m - 2 * k) * (k.choose r : ℝ)) := by
+        rw [← sum_sub_distrib]; exact sum_congr rfl fun k _ => by dsimp [ΔS]; ring
+      rw [this, heq, sub_self]
+    rw [← hsub]
+    refine Finset.sum_subset (Finset.range_mono (show 2 * m ≤ 3 * m + 1 by omega)) ?_
+    intro k hk1 hk2
+    rw [mem_range] at hk1 hk2
+    rw [hΔS_hi k (by omega) (by omega), zero_mul]
+  -- Downward induction on upper-triangular binomial system
+  have hΔS_lo : ∀ k < 2 * m, ΔS k = 0 := by
+    suffices hdown : ∀ d < 2 * m, ΔS (2 * m - 1 - d) = 0 by
+      intro k hk
+      simpa [show 2 * m - 1 - (2 * m - 1 - k) = k by omega] using hdown (2 * m - 1 - k) (by omega)
+    intro d
+    induction d using Nat.strongRecOn with
+    | ind d ih =>
+      intro hd
+      have hsum := hsys (2 * m - 1 - d) (by omega)
+      rw [Finset.sum_eq_single (2 * m - 1 - d)] at hsum
+      · simpa [Nat.choose_self] using hsum
+      · intro k hk hne
+        have hkN : k < 2 * m := mem_range.1 hk
+        by_cases hlt : k < 2 * m - 1 - d
+        · rw [Nat.choose_eq_zero_of_lt hlt]; simp
+        · have hk0 : ΔS k = 0 := by
+            simpa [show 2 * m - 1 - (2 * m - 1 - k) = k by omega] using
+              ih (2 * m - 1 - k) (by omega) (by omega)
+          rw [hk0, zero_mul]
+      · intro hnot; exact absurd (mem_range.2 (by omega)) hnot
+  have hSeq : ∀ j, Q₁.shadowCoeff j = Q₂.shadowCoeff j := by
+    intro j
+    by_cases hj : j ≤ 6 * m
+    · by_cases hpar : j % 2 = 0
+      · set k := (6 * m - j) / 2
+        have hk : k ≤ 3 * m := by omega
+        have h0 : ΔS k = 0 := by
+          by_cases hk2 : k < 2 * m
+          · exact hΔS_lo k hk2
+          · exact hΔS_hi k (by omega) hk
+        have := sub_eq_zero.1 h0
+        rwa [show 6 * m - 2 * k = j by omega] at this
+      · rw [Q₁.shadowCoeff_eq_zero_of_parity_of_finrank_eq_one hK₁ (by omega),
+          Q₂.shadowCoeff_eq_zero_of_parity_of_finrank_eq_one hK₂ (by omega)]
+    · rw [Q₁.shadowCoeff_eq_zero_of_card_lt (by omega),
+        Q₂.shadowCoeff_eq_zero_of_card_lt (by omega)]
+  have hAeq : ∀ j, Q₁.weightCoeff j = Q₂.weightCoeff j := fun j => by
+    rw [← hSA₁ j, ← hSA₂ j, hSeq j]
+  have hBeq : ∀ j, Q₁.dualWeightCoeff j = Q₂.dualWeightCoeff j := fun j => by
+    rw [Q₁.dualWeightCoeff_eq_weightCoeff_of_finrank_eq_one hK₁ j,
+      Q₂.dualWeightCoeff_eq_weightCoeff_of_finrank_eq_one hK₂ j, hAeq j]
+  exact ⟨hAeq, hBeq, hSeq⟩
+
 end QCode
 
 /-! ### Part 3: Stabilizer-state specialization of Rains' Theorem 14 -/
@@ -699,5 +983,39 @@ theorem rains_theorem_fourteen (S : StabCode ι) (m l d : ℕ) (hl : l ≤ 5) (h
       omega
     exact ⟨hA0, by rw [dualWeightCount, hSselfDual]; exact hA0⟩
   exact S.codeSpace.rains_theorem_fourteen m l d hl hN hn hK hp
+
+/-- **Every extremal `[[6m, 0, 2m + 2]]` self-dual stabilizer state is Type II (even)**
+(`m ≥ 1`): every stabilizer element has even weight. -/
+theorem even_of_selfDual_six_mul (S : StabCode ι) (m : ℕ) (hm : 1 ≤ m)
+    (hn : Fintype.card ι = 6 * m) (hk : S.numLogical = 0)
+    (hd : ∀ v ∈ S.hat, v ≠ 0 → 2 * m + 2 ≤ Symp.weight v) :
+    ∀ P ∈ S, Even P.weight := by
+  classical
+  have hK : finrank ℂ S.codeSpace = 1 := by rw [S.finrank_codeSpace, hk, pow_zero]
+  have hSselfDual : Symp.dual S.hat = S.hat := by
+    refine Symp.isSelfDual_iff.1 (Symp.isSelfDual_iff_finrank.2 ⟨S.isIsotropic_hat, ?_⟩)
+    have := S.rank_add_numLogical; rw [rank] at this; omega
+  have hp : S.codeSpace.IsPure (2 * m + 2) := by
+    rw [S.isPure_codeSpace_iff]
+    intro j hj0 hjd
+    have hA0 : S.weightCount j = 0 := by
+      rw [weightCount, Set.ncard_eq_zero (Set.toFinite _), Set.eq_empty_iff_forall_notMem]
+      rintro v ⟨hv, hwt⟩
+      have hv0 : v ≠ 0 := fun h => by rw [h, Symp.weight_zero] at hwt; omega
+      have := hd v hv hv0
+      omega
+    exact ⟨hA0, by rw [dualWeightCount, hSselfDual]; exact hA0⟩
+  obtain ⟨hevenQ, _⟩ := S.codeSpace.even_and_shadow_eq_of_isPure_six_mul m hm hn hK hp
+  intro P hP
+  by_contra hnot
+  have hodd : Odd P.weight := Nat.not_even_iff_odd.1 hnot
+  have h0 : S.weightCount P.weight = 0 := by
+    have hq := hevenQ P.weight hodd
+    rw [S.weightCoeff_codeSpace] at hq
+    exact_mod_cast hq
+  have hpos : 0 < S.weightCount P.weight := by
+    rw [weightCount]
+    exact (Set.ncard_pos (Set.toFinite _)).2 ⟨P.toSymp, toSymp_mem_hat hP, rfl⟩
+  omega
 
 end StabCode
