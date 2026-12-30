@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.TotalGates.Panels
+import FTQCLean.FT.Readout.EdgeTest
+import FTQCLean.FT.Readout.TotalGates.Weights
 import FTQCLean.FT.Readout.TripartiteLatin.PanelStep
 import FTQCLean.FT.Readout.TripartiteLatin.Unequal
 import FTQCLean.Stabilizer.TripartiteLatin.Square
@@ -197,23 +198,54 @@ private theorem lower {e ρ Y n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
   rw [root] at hh
   exact hh
 
-/-- At the cap met by `single_circuit` the total gate gap is at most 87. -/
-theorem single_bound {n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
-    (ht : min T (min A (n - 1000000000000)) ≤ 2999876) :
-    3000010690434 ≤ G :=
-  lower (e := 7690557) (ρ := 125) (Y := 145604) h (by decide) (by decide)
-    (by constructor <;> rw [root] <;> decide) (by unfold HasEdges; rw [root]; decide) ht
-
-/-- Each resource minimum is exact over a five-gate interval,
-even if a competing schedule can change its register length. -/
-theorem single_exact (r : ResourceCost R w) (hl : 3000010690521 ≤ G) (hu : G ≤ 3000010690525) :
-    resourceAtGates 1000000000000 G R = w * 2999876 := by
-  apply r.total_match (single_circuit.mono le_rfl le_rfl hl le_rfl)
-  intro n A T h
+private theorem single_floor {n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (hu : G ≤ 3000010690525) :
+    2999876 ≤ min T (min A (n - 1000000000000)) := by
   by_contra! hn
   have := lower (e := 7690650) (ρ := 126) (Y := 146180) h (by decide) (by decide)
     (by constructor <;> rw [root] <;> decide) (by unfold HasEdges; rw [root]; decide) (by omega)
   omega
+
+/-- At most 88 register lengths can compete. Each additional
+gate saved removes one length from consideration. -/
+theorem single_length {n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (hu : G ≤ 3000010690521) (ht : min T (min A (n - 1000000000000)) ≤ 2999876) :
+    1000002999876 ≤ n ∧ n + (3000010690521 - G) ≤ 1000002999963 := by
+  have := single_floor h (by omega)
+  have p : PeakTest 1000000000000 7690557 125 128 145604 := by
+    constructor <;> simp only [slack, root] <;> decide
+  have := h.gates_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by rw [root]; exact ht)
+  omega
+
+/-- At the cap met by `single_circuit` the total gate gap is at most 87. -/
+theorem single_bound {n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (ht : min T (min A (n - 1000000000000)) ≤ 2999876) :
+    3000010690434 ≤ G := by
+  by_contra! hn
+  have := single_length h (by omega) ht
+  omega
+
+/-- Each resource minimum is exact over a five-gate interval,
+even if a competing schedule can change its register length. -/
+theorem single_exact (r : ResourceCost R w) (hl : 3000010690521 ≤ G) (hu : G ≤ 3000010690525) :
+    resourceAtGates 1000000000000 G R = w * 2999876 :=
+  r.total_match (single_circuit.mono le_rfl le_rfl hl le_rfl) (fun h => single_floor h hu)
+
+/-- Positive weights with two units left over. -/
+example :
+    gatesAtCost 1000000000000 44998142 (fun b a t => 3 * b + 5 * a + 7 * t) =
+      deadlineGates 1000002999876 1000000000000 2999876 2999876 :=
+  single_circuit.weighted_deadline (u := 3) (v := 5) (z := 7) (d := 2)
+    (by decide) (fun h => single_floor h.relaxed (by decide)) (by decide) (by decide) (by decide)
+
+/-- Two distinct prices for hardware with no charge for time. -/
+example :
+    gatesAtCost 1000000000000 14999380 (fun b a _ => 2 * b + 3 * a) =
+      gatesAtCost 1000000000000 5999752 (fun b a _ => b + a) := by
+  simpa using single_circuit.weighted_support (u := 2) (v := 3) (z := 0)
+    (x := 1) (y := 1) (w := 0) (by decide) (fun h => single_floor h.relaxed (by decide))
+    (by decide) (by decide) (by decide)
 
 /-- At the new gate count the uncertainty in each resource
 is down to two units. -/

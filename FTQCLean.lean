@@ -1001,6 +1001,7 @@ import FTQCLean.FT.Readout.TotalGates.Cap
 import FTQCLean.FT.Readout.TotalGates.Step
 import FTQCLean.FT.Readout.TotalGates.Savings
 import FTQCLean.FT.Readout.TotalGates.Panels
+import FTQCLean.FT.Readout.TotalGates.Weights
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
