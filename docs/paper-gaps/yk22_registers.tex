@@ -180,10 +180,11 @@ needs the growing family.
   computer search found an orthonormal basis of seven words of
   weight $\equiv 1 \pmod 4$ (the masks $428, 689, 794, 2198, 2339, 2573, 3008$);
   that it is orthonormal, in the normalizer, independent of the stabilizers and
-  of weights $\equiv 1 \pmod 4$ is checked formally. For general $r$ such a
-  basis exists only if $r \equiv 0, 3 \pmod 4$
-  (\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq}; Section on uniformity in
-  $r$). This condition lives
+  of weights $\equiv 1 \pmod 4$ is checked formally. For general $r \ge 3$ such a
+  basis exists if and only if $r \equiv 0, 3 \pmod 4$
+  (\leanid{BinaryHamming.exists_orthonormal_forall_hammingNorm_mod_four_eq_iff},
+  \leanid{BinaryHamming.exists_orthonormal_transversalPhase_iff}; Section on
+  uniformity in $r$). This condition lives
   inside the tableau certificate of the fault-free fragments, which is a
   hypothesis of the tower; for $Q_4$ it is checked by the kernel with the other
   fault-free checks. Gates on single logical qubits of a block (gate teleportation in
@@ -285,7 +286,11 @@ The declarations concerned are
 \leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq},
 \leanid{BinaryHamming.not_forall_hammingNorm_mod_four_eq},
 \leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq},
-\leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq}.
+\leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq},
+\leanid{BinaryHamming.exists_orthonormal_hammingNorm_mod_four_eq_one},
+\leanid{BinaryHamming.exists_orthonormal_hammingNorm_mod_four_eq_three},
+\leanid{BinaryHamming.exists_orthonormal_forall_hammingNorm_mod_four_eq_iff},
+\leanid{BinaryHamming.exists_orthonormal_transversalPhase_iff}.
 
 \paragraph{Resolution of restriction~1 (2026-12-30).}
 Module \texttt{FTQCLean/FT/Tower/Register/QuantumCircuit.lean} removes
@@ -382,9 +387,19 @@ $K_r = 2^r - 1 - 2r$, $r \equiv 3 \pmod 4$ (as for the Steane code)
 $r \equiv 1, 2 \pmod 4$ (so $r = 5, 6$ in the family $r_l = l + 2$) no orthonormal
 basis makes $S^{m \otimes N_r}$, $m$ odd, act as the same phase gate on every
 lane (\leanid{BinaryHamming.not_forall_hammingNorm_mod_four_eq},
-\leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq}). Only necessity is
-proved; that a basis of common residue exists for every $r \equiv 0, 3 \pmod 4$
-is not.
+\leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq}). Conversely, the
+condition $r \equiv 0, 3 \pmod 4$ is also sufficient: starting from any
+orthonormal logical basis, the invariant $n_3 + r \equiv 0 \pmod 4$ forces
+$4 \mid n_3$ when $r \equiv 0 \pmod 4$ and $4 \mid (K_r - n_3)$ when
+$r \equiv 3 \pmod 4$, and replacing disjoint $4$-tuples
+$(e_1,e_2,e_3,e_4)$ of unwanted residue by
+$(e_2+e_3+e_4, e_1+e_3+e_4, e_1+e_2+e_4, e_1+e_2+e_3)$ preserves
+membership in $C_r$ and orthonormality while flipping all four weights between
+$3 \pmod 4$ and $1 \pmod 4$
+(\leanid{BinaryHamming.exists_orthonormal_hammingNorm_mod_four_eq_one},
+\leanid{BinaryHamming.exists_orthonormal_hammingNorm_mod_four_eq_three},
+\leanid{BinaryHamming.exists_orthonormal_forall_hammingNorm_mod_four_eq_iff},
+\leanid{BinaryHamming.exists_orthonormal_transversalPhase_iff}).
 
 The obstruction is to the uniform physical gate, not to transversal logical
 phase gates. With $M = \sum_{a : \mathrm{wt}\,L_a \equiv 3} L_a \in C_r$, the
@@ -415,14 +430,18 @@ library; the elimination plan below lists the pieces.
 \section{Elimination plan}
 Restriction~1 (product lane semantics equal to the quantum circuit on
 $Q \times \kappa$) is now proved in
-\texttt{FTQCLean/FT/Tower/Register/QuantumCircuit.lean}. Remaining: prove the
+\texttt{FTQCLean/FT/Tower/Register/QuantumCircuit.lean}, and the existence of an
+orthonormal basis of $C_r/C_r^\perp$ of common weight modulo $4$ for every
+$r \equiv 0, 3 \pmod 4$ is now proved in
+\texttt{FTQCLean/Codes/Quantum/BinaryHammingPhase.lean}
+(\leanid{BinaryHamming.exists_orthonormal_forall_hammingNorm_mod_four_eq_iff}).
+Remaining: prove the
 single-fault checks and rules of the preparation and
 error-correction fragments of $Q_r$ generically in $r$ (done for $Q_4$ by
 kernel evaluation of the single-fault sweeps), construct the rules and evaluate the Boolean
-checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
-of $C_r/C_r^\perp$ of common weight modulo $4$ for $r \equiv 0, 3 \pmod 4$ and, for
-$r \equiv 1, 2 \pmod 4$, a gadget set without the uniform phase gate (none is possible, as
-shown above) or with the column pattern $S^{1 + 2 M_j}$, and the tableau certificate of
+checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), for
+$r \equiv 1, 2 \pmod 4$ use a gadget set without the uniform phase gate (none is possible, as
+shown above) or with the column pattern $S^{1 + 2 M_j}$, and discharge the tableau certificate of
 the fault-free fragments on $K_r$ logical qubits (the frame fields and the
 derivation of the per-gadget logical data from tableaus are done); add
 adaptive gadgets for addressing single logical qubits.

@@ -52,6 +52,13 @@ tower of this library, not their construction.
   `BinaryHamming.not_forall_hammingNorm_mod_four_eq`,
   `BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq`: no common residue, and no lane-uniform
   odd power of the transversal phase gate, for `r ≡ 1, 2 (mod 4)`.
+* `BinaryHamming.exists_orthonormal_hammingNorm_mod_four_eq_one`,
+  `BinaryHamming.exists_orthonormal_hammingNorm_mod_four_eq_three`,
+  `BinaryHamming.exists_orthonormal_forall_hammingNorm_mod_four_eq_iff`,
+  `BinaryHamming.exists_orthonormal_transversalPhase_iff`: conversely, for every `r ≥ 3` with
+  `r ≡ 0 (mod 4)` (resp. `r ≡ 3 (mod 4)`), there exists an orthonormal logical basis of `C_r`
+  whose words all have weight `≡ 1 (mod 4)` (resp. `≡ 3 (mod 4)`), so `r ≡ 0, 3 (mod 4)` is
+  both necessary and sufficient for a lane-uniform transversal phase gate `S^{m ⊗ N_r}` (`m` odd).
 -/
 
 open Finset Matrix Module Complex ConcatRate
@@ -455,5 +462,249 @@ theorem not_forall_I_pow_mul_hammingNorm_eq (hr' : r % 4 = 1 ∨ r % 4 = 2)
   generalize hammingNorm (L a) % 4 = w at *
   generalize e % 4 = f at *
   rcases hm4 with h4 | h4 <;> rw [h4] at ha ⊢ <;> interval_cases w <;> interval_cases f <;> omega
+
+/-! ### Existence of a common-residue orthonormal basis for `r ≡ 0, 3 (mod 4)` -/
+
+section CommonResidue
+
+omit hr hL horth
+
+/-- On a `4`-element subset `q` of an orthonormal family `L`, replacing each `L_a` (`a ∈ q`)
+by the sum of the other three vectors of `q` preserves membership in any subspace, preserves
+orthonormality, and flips weights `(3, 3, 3, 3) ↔ (1, 1, 1, 1) (mod 4)`. -/
+private def flipQuad {κ' ι : Type*} [DecidableEq κ'] (L' : κ' → ι → F2) (q : Finset κ') (a : κ') :
+    ι → F2 :=
+  if a ∈ q then ∑ b ∈ q.erase a, L' b else L' a
+
+private theorem flipQuad_mem {κ' ι : Type*} [DecidableEq κ'] {W : Submodule F2 (ι → F2)}
+    {L' : κ' → ι → F2} (hL' : ∀ a, L' a ∈ W) (q : Finset κ') (a : κ') :
+    flipQuad L' q a ∈ W := by
+  unfold flipQuad
+  split_ifs
+  · exact Submodule.sum_mem _ fun b _ => hL' b
+  · exact hL' a
+
+private theorem flipQuad_orthonormal {κ' ι : Type*} [Fintype ι] [DecidableEq κ']
+    {L' : κ' → ι → F2} (horth' : ∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0)
+    {q : Finset κ'} (hq : q.card = 4) (a b : κ') :
+    flipQuad L' q a ⬝ᵥ flipQuad L' q b = if a = b then 1 else 0 := by
+  unfold flipQuad
+  by_cases ha : a ∈ q <;> by_cases hb : b ∈ q
+  · simp only [ha, hb, ↓reduceIte, sum_dotProduct]
+    have hinner : ∀ x ∈ q.erase a,
+        L' x ⬝ᵥ ∑ y ∈ q.erase b, L' y = if x ∈ q.erase b then (1 : F2) else 0 := fun x _ => by
+      rw [dotProduct_sum]
+      simp_rw [horth']
+      simp
+    rw [sum_congr rfl hinner, sum_boole, filter_mem_eq_inter]
+    by_cases hab : a = b
+    · subst hab
+      rw [inter_self, card_erase_of_mem ha, hq, ite_eq_left_iff.2 (fun h => (h rfl).elim)]
+      decide
+    · have hinter : q.erase a ∩ q.erase b = (q.erase a).erase b := by
+        ext x
+        simp only [mem_inter, mem_erase]
+        tauto
+      rw [hinter, card_erase_of_mem (mem_erase.2 ⟨Ne.symm hab, hb⟩), card_erase_of_mem ha, hq,
+        ite_eq_right_iff.2 (fun h => (hab h).elim)]
+      decide
+  · have hab : a ≠ b := fun h => hb (h ▸ ha)
+    simp only [ha, hb, ↓reduceIte, hab, sum_dotProduct]
+    refine sum_eq_zero fun x hx => ?_
+    have hxb : x ≠ b := fun h => hb (h ▸ mem_of_mem_erase hx)
+    simp [horth', hxb]
+  · have hab : a ≠ b := fun h => ha (h.symm ▸ hb)
+    simp only [ha, hb, ↓reduceIte, hab, dotProduct_sum]
+    refine sum_eq_zero fun y hy => ?_
+    have hay : a ≠ y := fun h => ha (h ▸ mem_of_mem_erase hy)
+    simp [horth', hay]
+  · simp only [ha, hb, ↓reduceIte]
+    exact horth' a b
+
+private theorem I_pow_hammingNorm_finset_sum {κ' ι : Type*} [Fintype ι]
+    (L' : κ' → ι → F2) (horth' : ∀ a b, a ≠ b → L' a ⬝ᵥ L' b = 0) (s : Finset κ') :
+    I ^ hammingNorm (∑ a ∈ s, L' a) = ∏ a ∈ s, I ^ hammingNorm (L' a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [sum_insert ha, prod_insert ha, I_pow_hammingNorm_add, ih, dotProduct_sum]
+    have h0 : ∑ b ∈ s, L' a ⬝ᵥ L' b = 0 := sum_eq_zero fun b hb =>
+      horth' a b fun h => ha (h ▸ hb)
+    rw [h0]
+    simp
+
+private theorem flipQuad_hammingNorm_mod_four_of_mem {κ' ι : Type*} [Fintype ι] [DecidableEq κ']
+    {L' : κ' → ι → F2} (horth' : ∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0)
+    {q : Finset κ'} (hq : q.card = 4) {c : ℕ} (hc : ∀ b ∈ q, hammingNorm (L' b) % 4 = c)
+    {a : κ'} (ha : a ∈ q) :
+    hammingNorm (flipQuad L' q a) % 4 = (3 * c) % 4 := by
+  have hc4 : c % 4 = c := by rw [← hc a ha, Nat.mod_mod]
+  have hI : I ^ hammingNorm (flipQuad L' q a) = I ^ (3 * c) := by
+    simp only [flipQuad, ha, ↓reduceIte]
+    rw [I_pow_hammingNorm_finset_sum L' (fun x y h => by simp [horth', h])]
+    have hterm : ∀ b ∈ q.erase a, I ^ hammingNorm (L' b) = I ^ c := fun b hb =>
+      I_pow_eq_I_pow_iff.2 (by rw [hc b (mem_of_mem_erase hb), hc4])
+    rw [prod_congr rfl hterm, prod_const, card_erase_of_mem ha, hq, ← pow_mul, mul_comm]
+  exact I_pow_eq_I_pow_iff.1 hI
+
+private theorem exists_orthonormal_eliminate_residue {κ' ι : Type*} [Fintype κ'] [DecidableEq κ']
+    [Fintype ι] {W : Submodule F2 (ι → F2)} {c : ℕ} (hc : c = 1 ∨ c = 3) :
+    ∀ (m : ℕ) (L₀ : κ' → ι → F2),
+      (∀ a, L₀ a ∈ W) →
+      (∀ a b, L₀ a ⬝ᵥ L₀ b = if a = b then 1 else 0) →
+      (univ.filter fun a => hammingNorm (L₀ a) % 4 = c).card = 4 * m →
+      ∃ L' : κ' → ι → F2,
+        (∀ a, L' a ∈ W) ∧
+        (∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0) ∧
+        ∀ a, hammingNorm (L' a) % 4 = (3 * c) % 4
+  | 0, L₀, hL₀, horth₀, hcard => by
+    refine ⟨L₀, hL₀, horth₀, fun a => ?_⟩
+    have hne : hammingNorm (L₀ a) % 4 ≠ c := fun h => by
+      have hmem : a ∈ univ.filter (fun b => hammingNorm (L₀ b) % 4 = c) := by simp [h]
+      have hpos := Finset.card_pos.2 ⟨a, hmem⟩
+      omega
+    have hodd := hammingNorm_mod_two_of_dotProduct_self (x := L₀ a) (by simp [horth₀])
+    omega
+  | m + 1, L₀, hL₀, horth₀, hcard => by
+    set S := univ.filter fun a => hammingNorm (L₀ a) % 4 = c
+    obtain ⟨q, hqS, hq4⟩ := Finset.exists_subset_card_eq (s := S) (n := 4) (by omega)
+    have hq_res : ∀ b ∈ q, hammingNorm (L₀ b) % 4 = c := fun b hb =>
+      (mem_filter.1 (hqS hb)).2
+    have hS1 : (univ.filter fun a => hammingNorm (flipQuad L₀ q a) % 4 = c) = S \ q := by
+      ext a
+      simp only [S, mem_filter, mem_univ, true_and, mem_sdiff]
+      by_cases ha : a ∈ q
+      · rw [flipQuad_hammingNorm_mod_four_of_mem horth₀ hq4 hq_res ha]
+        simp only [ha, not_true_eq_false, and_false, iff_false]
+        omega
+      · simp [flipQuad, ha]
+    have hcard1 : (univ.filter fun a => hammingNorm (flipQuad L₀ q a) % 4 = c).card = 4 * m := by
+      rw [hS1, card_sdiff, inter_eq_left.2 hqS, hcard, hq4]
+      omega
+    exact exists_orthonormal_eliminate_residue hc m (flipQuad L₀ q)
+      (flipQuad_mem hL₀ q) (flipQuad_orthonormal horth₀ hq4) hcard1
+
+/-- **Existence of an all-weight-`1 (mod 4)` orthonormal logical basis for `r ≡ 0 (mod 4)`.**
+Starting from any orthonormal logical basis of `C_r / C_r^⊥`, the Gauss-sum invariant
+`card_filter_hammingNorm_mod_four_eq_three_add` forces the number `n₃` of basis words of weight
+`≡ 3 (mod 4)` to be a multiple of `4`; flipping disjoint `4`-tuples via
+`(e₁, e₂, e₃, e₄) ↦ (e₂+e₃+e₄, e₁+e₃+e₄, e₁+e₂+e₄, e₁+e₂+e₃)` preserves orthonormality and
+membership in `C_r` while turning every `3 (mod 4)` weight into `1 (mod 4)`.
+
+Hence for every `r ≥ 3` with `r ≡ 0 (mod 4)`, `S^{⊗ N_r}` acts as logical `S` on every logical
+qubit of `Q_r` in this basis (extending the `r = 4` search instance to all `r ≡ 0 (mod 4)`). -/
+theorem exists_orthonormal_hammingNorm_mod_four_eq_one (hr : 3 ≤ r) (hr4 : r % 4 = 0) :
+    ∃ L' : Fin (hammingK r) → Qubit r → F2,
+      (∀ a, L' a ∈ (simplex r).dual) ∧
+      (∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0) ∧
+      ∀ a, hammingNorm (L' a) % 4 = 1 := by
+  obtain ⟨L₀, hL₀, horth₀⟩ := exists_orthonormal hr
+  have hmod := card_filter_hammingNorm_mod_four_eq_three_add hr hL₀ horth₀ (Fintype.card_fin _)
+  have hdvd : 4 ∣ (univ.filter fun a => hammingNorm (L₀ a) % 4 = 3).card := by omega
+  obtain ⟨m, hm⟩ := hdvd
+  exact exists_orthonormal_eliminate_residue (Or.inr rfl) m L₀ hL₀ horth₀ hm
+
+/-- **Existence of an all-weight-`3 (mod 4)` orthonormal logical basis for `r ≡ 3 (mod 4)`.**
+For `r ≥ 3` with `r ≡ 3 (mod 4)`, `K_r = 2^r - 1 - 2r ≡ 1 (mod 4)` and `n₃ ≡ -r ≡ 1 (mod 4)`,
+so the number `n₁ = K_r - n₃` of words of weight `≡ 1 (mod 4)` in any orthonormal basis is a
+multiple of `4`. Flipping disjoint `4`-tuples turns every `1 (mod 4)` weight into `3 (mod 4)`.
+
+Hence for every `r ≥ 3` with `r ≡ 3 (mod 4)`, `S^{⊗ N_r}` acts as logical `S†` (and
+`(S†)^{⊗ N_r}` as logical `S`) on every logical qubit of `Q_r` in this basis. -/
+theorem exists_orthonormal_hammingNorm_mod_four_eq_three (hr : 3 ≤ r) (hr4 : r % 4 = 3) :
+    ∃ L' : Fin (hammingK r) → Qubit r → F2,
+      (∀ a, L' a ∈ (simplex r).dual) ∧
+      (∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0) ∧
+      ∀ a, hammingNorm (L' a) % 4 = 3 := by
+  obtain ⟨L₀, hL₀, horth₀⟩ := exists_orthonormal hr
+  have hmod3 := card_filter_hammingNorm_mod_four_eq_three_add hr hL₀ horth₀ (Fintype.card_fin _)
+  have hpart : (univ.filter fun a => hammingNorm (L₀ a) % 4 = 1).card +
+      (univ.filter fun a => hammingNorm (L₀ a) % 4 = 3).card = hammingK r := by
+    have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin (hammingK r))))
+      (fun a => hammingNorm (L₀ a) % 4 = 1)
+    rw [card_univ, Fintype.card_fin] at h
+    have hcompl : (univ.filter fun a => ¬ hammingNorm (L₀ a) % 4 = 1) =
+        univ.filter fun a => hammingNorm (L₀ a) % 4 = 3 := by
+      ext a
+      simp only [mem_filter, mem_univ, true_and]
+      have hodd := hammingNorm_mod_two_of_dotProduct_self (x := L₀ a) (by simp [horth₀])
+      omega
+    rwa [hcompl] at h
+  have hK := hammingK_add hr
+  obtain ⟨k, rfl⟩ : ∃ k, r = k + 3 := ⟨r - 3, by omega⟩
+  have h8 : 2 ^ (k + 3) = 8 * 2 ^ k := by rw [pow_add]; norm_num [mul_comm]
+  rw [hammingN, h8] at hK
+  have hdvd : 4 ∣ (univ.filter fun a => hammingNorm (L₀ a) % 4 = 1).card := by omega
+  obtain ⟨m, hm⟩ := hdvd
+  exact exists_orthonormal_eliminate_residue (Or.inl rfl) m L₀ hL₀ horth₀ hm
+
+/-- **Exact characterization of common-residue orthonormal logical bases of `Q_r`.**
+For `r ≥ 3`, the binary quantum Hamming code `Q_r` admits an orthonormal logical basis in `C_r`
+whose words all share a common weight modulo `4` if and only if `r ≡ 0 (mod 4)` or
+`r ≡ 3 (mod 4)`. -/
+theorem exists_orthonormal_forall_hammingNorm_mod_four_eq_iff (hr : 3 ≤ r) :
+    (∃ (L' : Fin (hammingK r) → Qubit r → F2) (c : ℕ),
+        (∀ a, L' a ∈ (simplex r).dual) ∧
+        (∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0) ∧
+        ∀ a, hammingNorm (L' a) % 4 = c) ↔
+      r % 4 = 0 ∨ r % 4 = 3 := by
+  constructor
+  · rintro ⟨L', c, hL', horth', hc⟩
+    rcases hammingNorm_mod_four_of_forall_eq hr hL' horth' (Fintype.card_fin _) hc with
+      ⟨_, h0⟩ | ⟨_, h3⟩
+    · exact Or.inl h0
+    · exact Or.inr h3
+  · rintro (h0 | h3)
+    · obtain ⟨L', hL', horth', hc⟩ := exists_orthonormal_hammingNorm_mod_four_eq_one hr h0
+      exact ⟨L', 1, hL', horth', hc⟩
+    · obtain ⟨L', hL', horth', hc⟩ := exists_orthonormal_hammingNorm_mod_four_eq_three hr h3
+      exact ⟨L', 3, hL', horth', hc⟩
+
+/-- **Exact characterization of lane-uniform transversal phase gates on `Q_r`.**
+For `r ≥ 3`, there exist an orthonormal logical basis `L` of `Q_r` and an odd power `m` such that
+the uniform physical gate `S^{m ⊗ N_r}` acts as the same phase gate `S^e` on every logical qubit
+(`i^{m wt(s + ∑ t_a L_a)} = ∏_a i^{e t_a}`) if and only if `r ≡ 0 (mod 4)` or `r ≡ 3 (mod 4)`. -/
+theorem exists_orthonormal_transversalPhase_iff (hr : 3 ≤ r) :
+    (∃ (L' : Fin (hammingK r) → Qubit r → F2) (m e : ℕ),
+        Odd m ∧
+        (∀ a, L' a ∈ (simplex r).dual) ∧
+        (∀ a b, L' a ⬝ᵥ L' b = if a = b then 1 else 0) ∧
+        ∀ s ∈ simplex r, ∀ t : Fin (hammingK r) → F2,
+          I ^ (m * hammingNorm (s + ∑ a, t a • L' a)) = ∏ a, I ^ (e * (t a).val)) ↔
+      r % 4 = 0 ∨ r % 4 = 3 := by
+  constructor
+  · rintro ⟨L', m, e, hm, hL', horth', hphase⟩
+    by_contra hnot
+    have hr' : r % 4 = 1 ∨ r % 4 = 2 := by omega
+    refine not_forall_I_pow_mul_hammingNorm_eq hr hL' horth' hr' (Fintype.card_fin _) hm e
+      fun a => ?_
+    let t : Fin (hammingK r) → F2 := fun b => if b = a then 1 else 0
+    have hspec := hphase 0 (Submodule.zero_mem _) t
+    have hsum : (0 : Qubit r → F2) + ∑ b, t b • L' b = L' a := by
+      rw [zero_add, Fintype.sum_eq_single a]
+      · simp [t]
+      · intro b hb; simp [t, hb]
+    have hprod : ∏ b : Fin (hammingK r), I ^ (e * (t b).val) = I ^ e := by
+      rw [Fintype.prod_eq_single a]
+      · simp [t, ZMod.val_one]
+      · intro b hb; simp [t, hb]
+    rwa [hsum, hprod] at hspec
+  · rintro (h0 | h3)
+    · obtain ⟨L', hL', horth', hc⟩ := exists_orthonormal_hammingNorm_mod_four_eq_one hr h0
+      refine ⟨L', 1, 1, odd_one, hL', horth', fun s hs t => ?_⟩
+      rw [one_mul, I_pow_hammingNorm_add_sum hr hL' horth' hs]
+      refine prod_congr rfl fun a _ => I_pow_eq_I_pow_iff.2 ?_
+      rw [one_mul, Nat.mul_mod, hc a, mul_one, Nat.mod_mod]
+    · obtain ⟨L', hL', horth', hc⟩ := exists_orthonormal_hammingNorm_mod_four_eq_three hr h3
+      refine ⟨L', 3, 1, ⟨1, rfl⟩, hL', horth', fun s hs t => ?_⟩
+      rw [mul_comm, pow_mul, I_pow_hammingNorm_add_sum hr hL' horth' hs, ← prod_pow]
+      refine prod_congr rfl fun a _ => ?_
+      rw [← pow_mul, one_mul]
+      refine I_pow_eq_I_pow_iff.2 ?_
+      rw [mul_assoc, Nat.mul_mod, Nat.mul_mod (hammingNorm (L' a)) 3, hc a]
+      norm_num
+
+end CommonResidue
 
 end BinaryHamming
