@@ -23,14 +23,14 @@ namespace PauliReadout
 variable {k ρ n A : ℕ}
 
 theorem fine_exact_at (h : Balanced k k.sqrt ρ) (hk : 65536 * (ρ + 1 + 1) ≤ k.sqrt)
-    (he : 3 * finePrice k k.sqrt ρ + 51 + 11 * (ρ + 1) <
+    (he : 3 * finePrice k k.sqrt ρ + 48 + 10 * (ρ + 1) <
       23 * k.sqrt + (peakDemand k (ρ + 1) - 1).sqrt + 1) :
     let e := finePrice k k.sqrt ρ
     let s := 3 * k.sqrt + 1 - ρ
     spare k e = s ∧ depthAtPremium k e = s ∧ wiresAtPremium k e = 2 * s :=
-  exact_at_price (Direct.fine h le_rfl (by omega)) hk (by omega) he
+  exact_at_price (Direct.fine h le_rfl (by omega)) (peak_size hk) (by omega) he
 
-variable (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt) (hr : 64 * (ρ + 2) ^ 3 ≤ k.sqrt)
+variable (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt) (hr : 49 * (ρ + 2) ^ 3 ≤ k.sqrt)
   (hq : ρ = 0 → 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt)
 
 include ht hq in
@@ -66,7 +66,7 @@ theorem deadlineGates_fine_step (hn : k + (3 * k.sqrt + 1 - ρ) ≤ n) (ha : n -
   have hh := FineWindow.room ht
   obtain ⟨hd, _⟩ := deadlineGates_spec
     (Direct.fine (Balanced.at_floor hh (by omega)) (by omega : k + _ ≤ n) ha)
-  have := hd.relaxed.peak_price hh (min_le_left _ _)
+  have := hd.relaxed.peak_price (peak_size hh) (min_le_left _ _)
   have := FineWindow.step ht hr
   refine ⟨(deadlineGates_spec (Direct.fine (here ht hq) hn ha)).2, ?_⟩
   unfold s

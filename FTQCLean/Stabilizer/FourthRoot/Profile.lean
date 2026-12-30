@@ -30,8 +30,8 @@ structure CappedProfile (k e r q L B z l J : ℕ) : Prop extends CoreProfile k e
   full : L ≤ l
   rows : l ≤ r
   visible_peak : l ≤ q + 1
-  wide : ∃ a, 6 * r + 4 * q + 6 * l + J ≤ 6 * (e + 3) + 2 * a ∧
-    168 * (a * z) + 840 * l ≤ 84 * (z ^ 2 + k + 2 * a) + 336 * e +
+  peak_cut : ∃ a, 6 * r + 4 * q + 6 * l + J ≤ 6 * (e + 3) + 2 * a ∧ a + 2 * z ≤ l ∧
+    126 * a * l + 840 * l ≤ 21 * (5 * a ^ 2 + l ^ 2) + 84 * (k + 2 * a) + 336 * e +
       J ^ 2 + 528 * B + 1464 * (r - l) + 1008
   net : 2 * B ≤ J
   charge : 6 * r + 4 * q + 5 * l + z + J ≤ 6 * (e + 3)
@@ -51,6 +51,15 @@ private theorem cut_transfer {m n D S H u a : ℕ}
     (hd : 2 * r + l + B ≤ e + D + u + 3) (hs : 2 * D + S ≤ m) (he : H ≤ 4 * B + 3 * u)
     (hc : 168 * (a * z) + 168 * D ≤ 84 * (z ^ 2 + n + 2 * a + S) + J ^ 2 + 216 * H) :
     168 * (a * z) + 840 * l ≤ 84 * (z ^ 2 + k + 2 * a) + 336 * e +
+      J ^ 2 + 528 * B + 1464 * (r - l) + 1008 := by
+  omega
+
+private theorem peak_transfer {m n D S H u a : ℕ}
+    (hi : k + r = n) (hr : m ≤ r) (hl : l ≤ m) (hh : u + 2 * l ≤ 2 * m)
+    (hd : 2 * r + l + B ≤ e + D + u + 3) (hs : 2 * D + S ≤ m) (he : H ≤ 4 * B + 3 * u)
+    (hc : 126 * a * l + 168 * D ≤ 21 * (5 * a ^ 2 + l ^ 2) +
+        84 * (n + 2 * a + S) + J ^ 2 + 216 * H) :
+    126 * a * l + 840 * l ≤ 21 * (5 * a ^ 2 + l ^ 2) + 84 * (k + 2 * a) + 336 * e +
       J ^ 2 + 528 * B + 1464 * (r - l) + 1008 := by
   omega
 
@@ -88,8 +97,9 @@ private theorem of_counts {ι κ : Type*} [Fintype ι] [Fintype κ]
     rw [hdim]
     exact f.visible_rank (by omega)
   refine ⟨h, w.high, w.full, hm.trans hr, hvis, ?_, w.net, hw, ?_, ?_, ?_⟩
-  · obtain ⟨a, hwide, htest⟩ := f.wide_class (show 1 ≤ z by omega) hz
-    exact ⟨a, hwidest.trans (Nat.add_le_add_left hwide _), hcut a htest⟩
+  · obtain ⟨a, hwide, ha, htest⟩ := f.largest_cut hz
+    exact ⟨a, hwidest.trans (Nat.add_le_add_left hwide _), ha,
+      peak_transfer hi hr hm hh hD f.singletons hE htest⟩
   · have ht' := f.imbalance (by omega) (by omega)
     apply w.price
     rcases ht' with h' | h' | h'

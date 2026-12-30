@@ -24,7 +24,7 @@ variable {k n A T e m : ℕ}
 
 theorem Relaxed.fast_floor (h : Relaxed n k A (n + 2 * k + e) T)
     (hk : 65536 * (m + 1 + 2) ≤ k.sqrt)
-    (he : 3 * e + 62 + 11 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1) :
+    (he : 3 * e + 58 + 10 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1) :
     3 * k.sqrt - m ≤ min T (min A (n - k)) := by
   by_contra! hn
   have := h.faster_lower hk (by omega)
@@ -33,7 +33,7 @@ theorem Relaxed.fast_floor (h : Relaxed n k A (n + 2 * k + e) T)
 /-- Any sufficient circuit within the price interval certifies
 the separate minima over all lengths. -/
 theorem fast_exact_of_bounds (hk : 65536 * (m + 1 + 2) ≤ k.sqrt)
-    (he : 3 * e + 62 + 11 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1)
+    (he : 3 * e + 58 + 10 * (m + 1) < 23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1)
     (hd : let s := 3 * k.sqrt - m
           Direct (k + s) k s (k + s + 2 * k + e) s) :
     spare k e = 3 * k.sqrt - m ∧ depthAtPremium k e = 3 * k.sqrt - m ∧

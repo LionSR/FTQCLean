@@ -9,7 +9,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.FineWindow
 # Strict separation of successive peak caps
 
 One fewer unit adds `42t` to the demand. With the smaller
-rounding loss we only need `t ≥ 65536(ρ+2)²` and `t ≥ 64(ρ+2)³`
+rounding loss we only need `t ≥ 65536(ρ+2)²` and `t ≥ 49(ρ+2)³`
 to separate the two integer prices. A direct test using the
 actual roots can certify smaller instances.
 -/
@@ -20,13 +20,13 @@ namespace Symp.Checks.TripartiteLatin.FineWindow
 
 /-- The combined error from the construction and the next
 lower bound, in units of three times the price. -/
-def loss (k ρ : ℕ) := 60 * (span k.sqrt ρ).sqrt.sqrt.sqrt + (246 + 7 * ρ)
+def loss (k ρ : ℕ) := 60 * (span k.sqrt ρ).sqrt.sqrt.sqrt + (242 + 6 * ρ)
 
 variable {k ρ : ℕ}
 
 theorem step_test (hk : 65536 * (ρ + 1) ≤ k.sqrt)
     (hs : loss k ρ * (2 * (peakDemand k ρ).sqrt + loss k ρ) < 42 * k.sqrt) :
-    3 * finePrice k k.sqrt ρ + 51 + 11 * (ρ + 1) <
+    3 * finePrice k k.sqrt ρ + 48 + 10 * (ρ + 1) <
       23 * k.sqrt + (peakDemand k (ρ + 1) - 1).sqrt + 1 := by
   have he : peakDemand k (ρ + 1) = peakDemand k ρ + 42 * k.sqrt := by
     unfold peakDemand
@@ -54,17 +54,17 @@ private theorem width {t u : ℕ} (hu : 2 ≤ u) (ht : 65536 * u ^ 2 ≤ t) :
   nlinarith only [Nat.mul_le_mul_left (60 ^ 8 * u ^ 4) hp, Nat.mul_le_mul_right t h₁]
 
 private theorem fixed_cost {t u : ℕ} (hu : 2 ≤ u)
-    (ht : 65536 * u ^ 2 ≤ t) (hr : 64 * u ^ 3 ≤ t) :
-    u * (232 + 7 * u) ^ 2 ≤ t := by
-  rcases le_total 232 u with h | h
-  · have he : 232 + 7 * u ≤ 8 * u := by omega
+    (ht : 65536 * u ^ 2 ≤ t) (hr : 49 * u ^ 3 ≤ t) :
+    u * (230 + 6 * u) ^ 2 ≤ t := by
+  rcases le_total 230 u with h | h
+  · have he : 230 + 6 * u ≤ 7 * u := by omega
     nlinarith only [hr, Nat.mul_le_mul_left u (Nat.pow_le_pow_left he 2)]
-  have hh : (232 + 7 * u) ^ 2 ≤ 65536 * u := by
+  have hh : (230 + 6 * u) ^ 2 ≤ 65536 * u := by
     nlinarith only [hu, Nat.mul_le_mul_right u h]
   nlinarith only [ht, Nat.mul_le_mul_left u hh]
 
 private theorem combined (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt)
-    (hr : 64 * (ρ + 2) ^ 3 ≤ k.sqrt) :
+    (hr : 49 * (ρ + 2) ^ 3 ≤ k.sqrt) :
     (ρ + 2) * loss k ρ ^ 2 ≤ 4 * k.sqrt := by
   let u := ρ + 2
   let p := (span k.sqrt ρ).sqrt.sqrt.sqrt
@@ -74,12 +74,12 @@ private theorem combined (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt)
   have hp : u * (60 * p) ^ 2 ≤ k.sqrt :=
     (Nat.mul_le_mul_left u (Nat.pow_le_pow_left (Nat.mul_le_mul_left 60 hl) 2)).trans
       (width (by omega) ht)
-  have hf : u * (246 + 7 * ρ) ^ 2 ≤ k.sqrt := by
-    rw [show 246 + 7 * ρ = 232 + 7 * u by unfold u; omega]
+  have hf : u * (242 + 6 * ρ) ^ 2 ≤ k.sqrt := by
+    rw [show 242 + 6 * ρ = 230 + 6 * u by unfold u; omega]
     exact fixed_cost (by omega) ht hr
-  have hs : loss k ρ ^ 2 ≤ 2 * (60 * p) ^ 2 + 2 * (246 + 7 * ρ) ^ 2 := by
-    change (60 * p + (246 + 7 * ρ)) ^ 2 ≤ _
-    nlinarith only [sq_nonneg (60 * (p : ℤ) - (246 + 7 * (ρ : ℤ)))]
+  have hs : loss k ρ ^ 2 ≤ 2 * (60 * p) ^ 2 + 2 * (242 + 6 * ρ) ^ 2 := by
+    change (60 * p + (242 + 6 * ρ)) ^ 2 ≤ _
+    nlinarith only [sq_nonneg (60 * (p : ℤ) - (242 + 6 * (ρ : ℤ)))]
   change u * _ ≤ _
   nlinarith only [hp, hf, Nat.mul_le_mul_left u hs]
 
@@ -89,8 +89,8 @@ theorem room (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt) :
   omega
 
 theorem step (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt)
-    (hr : 64 * (ρ + 2) ^ 3 ≤ k.sqrt) :
-    3 * finePrice k k.sqrt ρ + 51 + 11 * (ρ + 1) <
+    (hr : 49 * (ρ + 2) ^ 3 ≤ k.sqrt) :
+    3 * finePrice k k.sqrt ρ + 48 + 10 * (ρ + 1) <
       23 * k.sqrt + (peakDemand k (ρ + 1) - 1).sqrt + 1 := by
   have hh := room ht
   have hl := combined ht hr

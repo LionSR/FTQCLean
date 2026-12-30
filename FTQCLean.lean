@@ -968,6 +968,7 @@ import FTQCLean.FT.Readout.PairedLatin.Limits
 import FTQCLean.FT.Readout.FourthRoot
 import FTQCLean.FT.Readout.PeakCap
 import FTQCLean.FT.Readout.PeakPrice
+import FTQCLean.FT.Readout.EdgeTest
 import FTQCLean.FT.Readout.TripartiteLatin.Numbering
 import FTQCLean.FT.Readout.TripartiteLatin.Axes
 import FTQCLean.FT.Readout.TripartiteLatin.Symbols
@@ -2409,7 +2410,7 @@ import FTQCLean.Stabilizer.FourthRoot.Concentration
 import FTQCLean.Stabilizer.FourthRoot.Profile
 import FTQCLean.Stabilizer.FourthRoot.Cap
 import FTQCLean.Stabilizer.FourthRoot.Shortfall
-import FTQCLean.Stabilizer.FourthRoot.Precise
+import FTQCLean.Stabilizer.FourthRoot.PeakTest
 import FTQCLean.Stabilizer.FourthRoot.SharpCap
 import FTQCLean.Stabilizer.FourthRoot.Position
 import FTQCLean.Stabilizer.FourthRoot.Faster

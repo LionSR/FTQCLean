@@ -12,7 +12,7 @@ import FTQCLean.Stabilizer.FourthRoot.SharpCap
 
 Use `ρ` for the number of units saved from `3⌊√k⌋+1`.
 The exact construction cost is within `20⌊B^(1/8)⌋ +
-⌊(235+7ρ)/3⌋` of any feasible premium under this cap.
+2ρ + 77` of any feasible premium under this cap.
 Here `B = (1+3ρ)(⌊√k⌋-ρ)`. In particular the uncertainty at
 any fixed positive saving is of order at most `k^(1/16)`.
 -/
@@ -34,7 +34,7 @@ theorem Balanced.of_saving (h : Saving k t ρ) : Balanced k t ρ :=
 /-- Keep the square root and all lower-order charges integral. -/
 structure FineWindow (k ρ e : ℕ) : Prop where
   size : 65536 * (ρ + 1) ≤ k.sqrt
-  lower : 23 * k.sqrt + (peakDemand k ρ - 1).sqrt + 1 ≤ 3 * e + 51 + 11 * ρ
+  lower : 23 * k.sqrt + (peakDemand k ρ - 1).sqrt + 1 ≤ 3 * e + 48 + 10 * ρ
   upper : e ≤ finePrice k k.sqrt ρ
 
 namespace FineWindow
@@ -79,7 +79,7 @@ variable (h : FineWindow k ρ e)
 include h
 
 theorem gap :
-    finePrice k k.sqrt ρ ≤ e + 20 * (span k.sqrt ρ).sqrt.sqrt.sqrt + (235 + 7 * ρ) / 3 := by
+    finePrice k k.sqrt ρ ≤ e + 20 * (span k.sqrt ρ).sqrt.sqrt.sqrt + 2 * ρ + 77 := by
   have := h.lower
   have := bid h.size
   have := ceiling (peakDemand k ρ)

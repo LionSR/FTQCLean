@@ -160,19 +160,29 @@ private theorem class_bound {a z : ℕ}
     paired (hu.trans f.min_le) (hu.trans f.rotate.min_le),
     paired ha hz]
 
-/-- The widest peak label has two parts, each no larger than
-the class paying for this cut. -/
-theorem wide_class {z : ℕ} (hz : 1 ≤ z) (hu : z ≤ narrow g p) :
+/-- Keep the full load in the cut. At fixed largest class
+and total load, the other two classes have greatest product
+when equal. This removes the dependence on a separate
+estimate of the smallest class. -/
+theorem largest_cut {z : ℕ} (hu : z ≤ narrow g p) :
     let J := ∑ i ∈ univ.erase p, penalty g i
-    ∃ a, widest g p ≤ 2 * a ∧
-      168 * (a * z) + 168 * #D ≤
-        84 * (z ^ 2 + Fintype.card ι + 2 * a + #S) + J ^ 2 +
-          216 * ∑ i ∈ E, siteLoad g i := by
-  intro J
+    let l := siteLoad g p
+    ∃ a, widest g p ≤ 2 * a ∧ a + 2 * z ≤ l ∧
+      126 * a * l + 168 * #D ≤ 21 * (5 * a ^ 2 + l ^ 2) +
+        84 * (Fintype.card ι + 2 * a + #S) + J ^ 2 + 216 * ∑ i ∈ E, siteLoad g i := by
   obtain ⟨t, ht⟩ := widest_attained g p
   obtain ⟨A, B, C, f, hp⟩ := Frame.of_label g p t
   rw [hp, card_union_of_disjoint f.ab] at ht
-  exact ⟨max #A (max #B #C), by omega, h.class_bound (largest f le_rfl) hz hu⟩
+  obtain ⟨X, Y, Z, g', hm, _, _⟩ := largest f le_rfl
+  refine ⟨#X, by omega, ?_, ?_⟩
+  · have := hu.trans g'.rotate.min_le
+    have := hu.trans g'.rotate.rotate.min_le
+    rw [g'.load]
+    omega
+  have hh := h.unit_cut g'
+  dsimp only at hh ⊢
+  rw [g'.load]
+  nlinarith only [hh, sq_nonneg ((#Y : ℤ) - #Z)]
 
 /-- If the full peak reaches `3a` and has an odd vertex,
 one class has at least `a+1` members. The two remaining

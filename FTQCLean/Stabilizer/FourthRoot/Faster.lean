@@ -10,7 +10,7 @@ import FTQCLean.Stabilizer.FourthRoot.SharpCap
 
 The cap `3t-m` forces a squared correction
 `63(k-t²) + (98+42m)t` in three times the gate premium,
-up to an additive `62+11m` before squaring. Both the
+up to an additive `58+10m` before squaring. Both the
 coefficient of the saving and the variation between squares
 will be attained by the batched construction.
 -/
@@ -41,8 +41,9 @@ theorem faster_lower {n : ℕ} {κ : Type*} [Fintype κ] {S : StabCode (Fin n)}
     (hd : S.DistGE 3) (hk : k ≤ S.numLogical) (hg : ∑ j, (M j).weight ≤ n + 2 * k + e)
     (ht : ∀ i, Symp.Checks.siteLoad (fun j => (M j).toSymp) i ≤ 3 * k.sqrt - m)
     (hx : 65536 * (m + 2) ≤ k.sqrt) :
-    23 * k.sqrt + (fastDemand k m - 1).sqrt + 1 ≤ 3 * e + 62 + 11 * m := by
-  have hh := peak_lower (ρ := m + 1) hm hd hk hg (fun i => (ht i).trans (by omega)) hx
+    23 * k.sqrt + (fastDemand k m - 1).sqrt + 1 ≤ 3 * e + 58 + 10 * m := by
+  have hh := peak_lower (ρ := m + 1) hm hd hk hg (fun i => (ht i).trans (by omega))
+    (peak_size (ρ := m + 1) hx)
   rw [peakDemand_succ] at hh
   omega
 

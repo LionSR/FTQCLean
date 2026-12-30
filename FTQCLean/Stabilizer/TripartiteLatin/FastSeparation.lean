@@ -85,7 +85,7 @@ private theorem next (hk : 56 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
 /-- The sufficient price is strictly below the necessary
 price for any one-resource improvement. -/
 theorem separation (hk : 56 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt) :
-    3 * batchPrice k k.sqrt (m + 1) + 62 + 11 * (m + 1) <
+    3 * batchPrice k k.sqrt (m + 1) + 58 + 10 * (m + 1) <
       23 * k.sqrt + (fastDemand k (m + 1) - 1).sqrt + 1 := by
   let p := ((m + 2) * k.sqrt).sqrt.sqrt
   have ht : 56 * (m + 2) ≤ p := scale hk

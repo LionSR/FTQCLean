@@ -13,6 +13,7 @@ import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
+import FTQCLean.FT.Readout.EdgeTest
 import FTQCLean.FT.Readout.PeakPrice
 import FTQCLean.Stabilizer.TripartiteLatin.Parity
 import FTQCLean.Stabilizer.TripartiteLatin.Square
@@ -72,7 +73,7 @@ theorem trillion_lower {A G T : ℕ} (h : Relaxed 1000003000001 1000000000000 A 
 private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
 
 private theorem depth_test :
-    3 * 7669175 + 62 < 23 * Nat.sqrt 1000000000000 +
+    3 * 7669175 + 58 < 23 * Nat.sqrt 1000000000000 +
       (peakDemand 1000000000000 1 - 1).sqrt + 1 := by
   rw [show (peakDemand 1000000000000 1 - 1).sqrt = 9899 by decide +kernel, root]
   decide
@@ -81,16 +82,15 @@ private theorem depth_test :
 raises the necessary price, even with free sign repairs. -/
 theorem priced_cap {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 3000001) :
-    n + 2000000000000 + 7669145 ≤ G := by
-  have hh := h.peak_price (ρ := 0) (by rw [root]; decide) (by rw [root]; exact hu)
-  rw [show (peakDemand 1000000000000 0 - 1).sqrt = 7483 by decide +kernel, root] at hh
-  by_contra! hn
-  have hx : G + 1 ≤ n + 2000000000000 + 7669145 := hn
-  linarith only [hh, hx]
+    n + 2000000000000 + 7669147 ≤ G := by
+  have p : PeakTest 1000000000000 7669146 0 3 14888 := by
+    constructor <;> simp only [slack, root] <;> decide
+  exact h.gates_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by rw [root]; exact hu)
 
 /-- The price on the compact length, allowing any width or time. -/
 theorem compact_gate_interval {A T : ℕ} (ha : 3000001 ≤ A) (ht : 3000001 ≤ T) :
-    3000010669146 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
+    3000010669148 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
     deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669176 := by
   obtain ⟨h, hu⟩ := deadlineGates_spec (trillion.mono le_rfl ha le_rfl ht)
   exact ⟨priced_cap h.relaxed (by omega), hu⟩
@@ -115,37 +115,35 @@ example {n A : ℕ} (hn : 1000003002567 ≤ n) (ha : n - 1000000000000 ≤ A) :
     ((by decide +kernel : 1000000000000 + allowance 1000000000000 7669175 ≤ 1000003002567).trans hn)
     ha
 
-/-- Keep the earlier deadline while placing twelve batches on
-each axis. The same assignment also works with the earlier length. -/
-theorem same_time : BatchDesign 1000000000000 999988 12 7674557 := by
-  have a := Component.flexible (l := 1612) (a := 1262) (q := 167241) (by decide) (by decide)
-  have b := Component.one (x := 3) (y := 3) (by decide) (by decide)
-  have c := Component.square (q := 2) (by decide)
-  apply ((a.add b).add (c.add c)).batches (w := 334404) <;> decide
+/-- Saving six units of board width and adding three batches
+per side gives the earlier deadline with a single rectangle. -/
+theorem same_time : BatchDesign 1000000000000 999994 3 7674543 := by
+  have a := Component.flexible (l := 1645) (a := 1204) (q := 1667215) (by decide) (by decide)
+  have b := Component.one (x := 4) (y := 5) (by decide) (by decide)
+  apply (a.add b).batches (w := 334428) <;> decide
 
-example : Direct 1000002999989 1000000000000 2999989 3000010674546 2999989 :=
+example : Direct 1000002999989 1000000000000 2999989 3000010674532 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-example : Direct 1000003008988 1000000000000 3008988 3000010683545 2999989 :=
+example : Direct 1000003008988 1000000000000 3008988 3000010683531 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-/-- The same deadline forces the premium to within 63 gates
+/-- The same deadline forces the premium to within 38 gates
 of the batched example, even with arbitrary length. -/
 theorem same_time_lower {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 2999989) :
-    n + 2000000000000 + 7674494 ≤ G := by
-  have hh := h.faster_lower (m := 11) (by rw [root]; decide) (by rw [root]; exact hu)
-  rw [show (fastDemand 1000000000000 11 - 1).sqrt = 23664 by decide +kernel, root] at hh
-  by_contra! hn
-  have hx : G + 1 ≤ n + 2000000000000 + 7674494 := hn
-  linarith only [hh, hx]
+    n + 2000000000000 + 7674505 ≤ G := by
+  have p : PeakTest 1000000000000 7674504 12 15 47252 := by
+    constructor <;> simp only [slack, root] <;> decide
+  exact h.gates_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by rw [root]; exact hu)
 
 /-- The same circuit attains all three minimum resources
 at its premium, even when competitors can choose the length. -/
 theorem same_time_exact :
-    spare 1000000000000 7674557 = 2999989 ∧
-    depthAtPremium 1000000000000 7674557 = 2999989 ∧
-    wiresAtPremium 1000000000000 7674557 = 5999978 := by
+    spare 1000000000000 7674543 = 2999989 ∧
+    depthAtPremium 1000000000000 7674543 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674543 = 5999978 := by
   apply exact_at_price (ρ := 13) (s := 2999989)
     (Direct.of_latin_batches same_time (by decide) (by decide))
     (by rw [root]; decide) (by rw [root])
@@ -163,26 +161,41 @@ theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by
 example : Direct 1000002999866 1000000000000 2999866 3000010691665 2999866 :=
   .of_latin_batches faster (by decide) (by decide)
 
-/-- Save 128 layers relative to the paired circuit and
+/-- Save 130 layers relative to the paired circuit and
 stay within its premium even at the smaller length. -/
-theorem faster_at_premium : BatchDesign 1000000000000 999860 140 7692173 := by
-  have a := Component.flexible (l := 5801) (a := 3191) (q := 173544) (by decide) (by decide)
-  have b := Component.one (x := 5) (y := 5) (by decide) (by decide)
+theorem faster_at_premium : BatchDesign 1000000000000 999928 37 7692215 := by
+  have a := Component.flexible (l := 5617) (a := 3571) (q := 17668575) (by decide) (by decide)
   have c := Component.square (q := 2) (by decide)
-  apply ((a.add b).add (c.add c)).batches (w := 337154) <;> decide
+  have t := c.add c
+  apply (a.add (c.add (t.add t))).batches (w := 337054) <;> decide
 
-example : Direct 1000002999861 1000000000000 2999861 3000010692034 2999861 :=
+theorem short_clock : Direct 1000002999859 1000000000000 2999859 3000010692074 2999859 :=
   .of_latin_batches faster_at_premium (by decide) (by decide)
 
-/-- Another layer fits within the paired circuit's total gate budget. -/
-theorem fastest_example : BatchDesign 1000000000000 999859 141 7692287 := by
-  have a := Component.flexible (l := 5248) (a := 4157) (q := 173394) (by decide) (by decide)
-  have b := Component.one (x := 2) (y := 5) (by decide) (by decide)
-  have c := Component.square (q := 12) (by decide)
-  have d := Component.square (q := 2) (by decide)
-  apply (((a.add b).add c).add (d.add d)).batches (w := 336785) <;> decide
+/-- At every premium in this interval, including the earlier
+paired price of 7,692,258, the optimal depth and spare count
+are each determined to one unit. -/
+theorem short_clock_minima {e : ℕ} (hl : 7692215 ≤ e) (hu : e ≤ 7692262) :
+    spare 1000000000000 e ∈ Set.Icc 2999858 2999859 ∧
+    depthAtPremium 1000000000000 e ∈ Set.Icc 2999858 2999859 ∧
+    wiresAtPremium 1000000000000 e ∈ Set.Icc 5999716 5999718 := by
+  apply near_minima (k := 1000000000000) (s := 2999858) (e := e)
+    (short_clock.mono le_rfl le_rfl (by omega) le_rfl)
+  intro n A T h
+  have p : PeakTest 1000000000000 7692262 144 147 156176 := by
+    constructor <;> simp only [slack, root] <;> decide
+  have hh := h.peak_of_failed_test (by decide) p
+    (by unfold HasEdges; rw [root]; decide) (by omega)
+  rw [root] at hh
+  exact hh
 
-example : Direct 1000002999860 1000000000000 2999860 3000010692147 2999860 :=
+/-- Another layer fits within the paired circuit's total gate budget. -/
+theorem fastest_example : BatchDesign 1000000000000 999939 20 7692291 := by
+  have a := Component.flexible (l := 5388) (a := 4003) (q := 20668141) (by decide) (by decide)
+  have b := Component.one (x := 2) (y := 2) (by decide) (by decide)
+  apply ((a.add b).add Component.odd).batches (w := 336905) <;> decide
+
+example : Direct 1000002999858 1000000000000 2999858 3000010692149 2999858 :=
   .of_latin_batches fastest_example (by decide) (by decide)
 
 /-- The first admissible square and the two consecutive payloads
@@ -256,16 +269,16 @@ example :
   rwa [root, show finePrice 1000000000000 1000000 12 = 7674756 by decide +kernel] at he
 
 example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
-    finePrice k k.sqrt 0 ≤ freeExcess k (3 * k.sqrt + 1) + 20 * k.sqrt.sqrt.sqrt.sqrt + 78 :=
+    finePrice k k.sqrt 0 ≤ freeExcess k (3 * k.sqrt + 1) + 20 * k.sqrt.sqrt.sqrt.sqrt + 77 :=
   tight_fine hk hq
 
 example {k ρ : ℕ} (hp : 0 < ρ) (hk : 65536 * (ρ + 1) ≤ k.sqrt) :
     finePrice k k.sqrt ρ ≤ freeExcess k (3 * k.sqrt + 1 - ρ) +
-      20 * (span k.sqrt ρ).sqrt.sqrt.sqrt + (235 + 7 * ρ) / 3 :=
+      20 * (span k.sqrt ρ).sqrt.sqrt.sqrt + 2 * ρ + 77 :=
   (freeExcess_fine (Balanced.at_floor hk (by omega))).gap
 
 example {k ρ n A : ℕ} (hp : 0 < ρ) (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt)
-    (hr : 64 * (ρ + 2) ^ 3 ≤ k.sqrt) (hn : k + (3 * k.sqrt + 1 - ρ) ≤ n) (ha : n - k ≤ A) :
+    (hr : 49 * (ρ + 2) ^ 3 ≤ k.sqrt) (hn : k + (3 * k.sqrt + 1 - ρ) ≤ n) (ha : n - k ≤ A) :
     let s := 3 * k.sqrt + 1 - ρ
     deadlineGates n k A s < deadlineGates n k A (s - 1) := by
   have h := deadlineGates_fine_step ht hr (by omega) hn ha
@@ -291,7 +304,7 @@ example :
     (Eventually.of_forall fun k => ⟨le_rfl, by omega, le_rfl⟩)
 
 example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
-    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 146 :=
+    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 145 :=
   (freeExcess_window hk).gap hq
 
 /-- At the first clock, even the least price over unrestricted
