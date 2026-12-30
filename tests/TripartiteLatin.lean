@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.FineStep
 import FTQCLean.Stabilizer.TripartiteLatin.Cluster
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Savings
@@ -214,6 +215,61 @@ example : Direct 4295294980 4295098368 196612 12885995317 196612 := by
   rw [show economy 4295098368 = 503601 by decide +kernel,
     show width 4295098368 = 65537 by decide +kernel] at h
   exact .of_tripartite h (by decide) (by decide)
+
+/-- The improved formula saves 372 gates at the first square,
+with the same length, controls and depth. -/
+example : BatchDesign 4294967296 65536 0 503222 := by
+  have h := (Balanced.at_floor (k := 4294967296) (ρ := 0)
+    (by decide +kernel) (by intro _; decide +kernel)).design
+  rwa [show Nat.sqrt 4294967296 = 65536 by decide +kernel,
+    show finePrice 4294967296 65536 0 = 503222 by decide +kernel] at h
+
+/-- Both ends of the first interval covered by the new uniform
+separation test at `3t` layers. -/
+example :
+    spare 347892350976 4524697 = 1769472 ∧
+    depthAtPremium 347892350976 4524697 = 1769472 ∧
+    wiresAtPremium 347892350976 4524697 = 3538944 := by
+  have h := fine_exact (k := 347892350976) (ρ := 1) (by decide +kernel)
+    (by decide +kernel) (by omega)
+  rwa [show Nat.sqrt 347892350976 = 589824 by decide +kernel,
+    show finePrice 347892350976 589824 1 = 4524697 by decide +kernel] at h
+
+example :
+    spare 347893530624 4525995 = 1769472 ∧
+    depthAtPremium 347893530624 4525995 = 1769472 ∧
+    wiresAtPremium 347893530624 4525995 = 3538944 := by
+  have h := fine_exact (k := 347893530624) (ρ := 1) (by decide +kernel)
+    (by decide +kernel) (by omega)
+  rwa [show Nat.sqrt 347893530624 = 589824 by decide +kernel,
+    show finePrice 347893530624 589824 1 = 4525995 by decide +kernel] at h
+
+/-- The generic formula and the hand-sized panel both certify
+the same resource minima at their respective premiums. -/
+example :
+    spare 1000000000000 7674756 = 2999989 ∧
+    depthAtPremium 1000000000000 7674756 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674756 = 5999978 := by
+  have h := Balanced.at_floor (k := 1000000000000) (ρ := 12) (by rw [root]; decide) (by omega)
+  have he := fine_exact_at h (by rw [root]; decide)
+    (FineWindow.step_test h.room (by unfold FineWindow.loss peakDemand; rw [root]; decide +kernel))
+  rwa [root, show finePrice 1000000000000 1000000 12 = 7674756 by decide +kernel] at he
+
+example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
+    finePrice k k.sqrt 0 ≤ freeExcess k (3 * k.sqrt + 1) + 20 * k.sqrt.sqrt.sqrt.sqrt + 78 :=
+  tight_fine hk hq
+
+example {k ρ : ℕ} (hp : 0 < ρ) (hk : 65536 * (ρ + 1) ≤ k.sqrt) :
+    finePrice k k.sqrt ρ ≤ freeExcess k (3 * k.sqrt + 1 - ρ) +
+      20 * (span k.sqrt ρ).sqrt.sqrt.sqrt + (235 + 7 * ρ) / 3 :=
+  (freeExcess_fine (Balanced.at_floor hk (by omega))).gap
+
+example {k ρ n A : ℕ} (hp : 0 < ρ) (ht : 65536 * (ρ + 2) ^ 2 ≤ k.sqrt)
+    (hr : 64 * (ρ + 2) ^ 3 ≤ k.sqrt) (hn : k + (3 * k.sqrt + 1 - ρ) ≤ n) (ha : n - k ≤ A) :
+    let s := 3 * k.sqrt + 1 - ρ
+    deadlineGates n k A s < deadlineGates n k A (s - 1) := by
+  have h := deadlineGates_fine_step ht hr (by omega) hn ha
+  exact h.1.trans_lt h.2
 
 /-- The uniform result applies from the stated eighth power. -/
 example {k : ℕ} (h : 60 ^ 8 ≤ k) :

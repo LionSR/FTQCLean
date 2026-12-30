@@ -56,6 +56,11 @@ sharpens the first coefficient to $\sqrt{182}/3$.
 | $3t+1$ | $23t+14u+72p+387$ | $37\sqrt{30}/45$ |
 | $3t+4$ | $23t+12u+72p+494$ | $29\sqrt6/18$ |
 
+For a fixed positive number of layers saved from the first row,
+the [partial-shift construction](#a-sixteenth-root-error-at-shorter-deadlines)
+gets within $O(k^{1/16})$ gates of the optimum with that deadline
+while saving the same number of spare sites and controls.
+
 Each row gives a direct readout with length $k+s$ and at most
 $2s$ total wires above the payload. The ceiling on the premium
 also works at larger lengths with one control per spare site.
@@ -637,6 +642,93 @@ with width $B$ and payload $K=B^2+k+2\rho-b^2-4\rho b$.
 These satisfy $Q(K,B)\le6B$ and $7F(K,B)=V$. This explains
 why the balanced price applies even at the end of the interval.
 
+## A sixteenth-root error at shorter deadlines
+
+Write $t=\lfloor\sqrt k\rfloor$ and save $\rho$ units from the
+budget $3t+1$. Assume $t\ge65536(\rho+1)$. The following bounds
+apply throughout every interval between squares for $\rho\ge1$.
+They also apply at $\rho=0$ when $3k\le3t^2+2t$.
+
+Set $s=3t+1-\rho$, $B=(1+3\rho)(t-\rho)$ and
+$p=\lfloor B^{1/8}\rfloor$. Write
+
+$$D=63(k-t^2)+(56+42\rho)t,\qquad V=D+21\rho^2+70\rho.$$
+
+A direct circuit uses at most $s$ spare sites, controls and layers
+with premium
+
+$$E=\left\lfloor\frac{23t+\lfloor\sqrt V\rfloor+60p+184-5\rho}{3}\right\rfloor.$$
+
+Even when a competing circuit caps just **one** of the three
+resources at $s$, its premium $e$ must satisfy
+
+$$E-e\le 20p+\left\lfloor\frac{235+7\rho}{3}\right\rfloor.$$
+
+This applies also to relaxed circuits. Indeed $\lfloor\sqrt V\rfloor
+\le\lfloor\sqrt D\rfloor+\rho$ under the size hypothesis. Combine
+this with $23t+\lceil\sqrt D\rceil\le3e+51+11\rho$.
+For each fixed positive saving this reduces the guaranteed gap
+from $O(k^{1/8})$ to **$O(k^{1/16})$**. The leading fourth-root
+term retains the full variation in $k-t^2$.
+
+| Logical qubits | Saving $\rho$ | Previous uniform premium | New uniform premium | Reduction |
+| ---: | ---: | ---: | ---: | ---: |
+| $2^{32}$ | 0 | 503,594 | 503,222 | 372 |
+| $10^{12}$ | 12 | 7,676,511 | 7,674,756 | 1,755 |
+| $10^{24}$ | 1,000 | 7,666,735,201,284 | 7,666,735,025,313 | 175,971 |
+
+The [individual panels](#reusing-the-same-checks-at-one-trillion-logical-qubits)
+give still smaller prices for specific inputs. All entries compare
+sufficient budgets at identical register length and deadline.
+
+### Rounding at constant cost
+
+On the translated board let $F=9K+8B-9B^2$ with $7F=V$.
+The main panel has parts $x,x,2a+1$. Fix $Y=5x+6a-1$ and use
+
+$$7(3x^2+12xa-2x)=Y^2-(Y-7x)^2.$$
+
+Put $R=\lfloor\sqrt{7F}\rfloor$. Choose $R<Y\le R+6$ with
+$Y+1\equiv4B\bmod6$. Set $z=\lfloor\sqrt{Y^2+2541-7F}\rfloor$.
+Take the largest even $x$ with $B+x\equiv0\bmod3$ and
+$7x+z+1\le Y$. Thus $z+1\le Y-7x\le z+42$ and $a$ is integral.
+The identity gives
+
+$$363\le F+2x-3x^2-12xa\le615+12z.$$
+
+The middle expression is $6d+9g$ where $d$ counts residual
+edge positions per list and $g$ is the residual payload including
+all panel sites. With $W=(B+x)/3$, reserve
+$g=3+3(W\bmod2)+5n$ for $0\le n\le3$, choosing the unique
+$n$ for which $K+2W-B^2-g$ is divisible by four. This is where
+[partial shifts](#sharing-the-panel-with-the-remainder) matter.
+Lean checks that the quotient fits the panel, including at
+$Q=6B$. It also proves $29\le d\le98+2z$ and $d\equiv W\bmod2$.
+
+Two rectangles handle the even part, a six-cycle handles odd
+parity, and $n$ squares of order two finish the payload. The
+remaining length is $O(B^{1/4})$, so the extra vertices cost
+only $O(B^{1/8})$. No additional checks are needed.
+
+### Exact resource minima at the smaller price
+
+Under the same position condition, assume
+
+$$t\ge\max\{65536(\rho+2)^2,\ 64(\rho+2)^3\}.$$
+
+At premium $E$ each individual resource has minimum $s$ and
+the minimum wire count above payload is $2s$. Reducing the
+deadline by one strictly increases the optimal premium across
+all lengths and the optimal gate count at each compatible
+fixed length. For $s=3t$ the new sufficient threshold on $t$
+is 589,824, down from 78,675,968 for the earlier formula.
+
+For a numerical instance, put $L=60p+246+7\rho$. The weaker
+size condition $t\ge65536(\rho+2)$ suffices when
+$L(2\lfloor\sqrt D\rfloor+L)<42t$. The right side is precisely
+the increment of $D$ for the next deadline. In particular
+this test succeeds at $k=10^{12}$ and $\rho=12$.
+
 ## Price of a shorter deadline
 
 Let $m\ge0$, $t=\lfloor\sqrt k\rfloor$ and $s=3t-m$. Write
@@ -789,6 +881,18 @@ in the minimum premium as the deadline decreases.
   and [resource minima](../../FTQCLean/FT/Readout/PeakPrice.lean)
   prove `SitePartition.visible_rank`, `StabCode.Work.peak_lower`,
   `PauliReadout.Relaxed.peak_price` and `exact_at_price`.
+* [Constant-cost rounding](../../FTQCLean/Stabilizer/TripartiteLatin/Contour.lean),
+  [triangle capacity](../../FTQCLean/Stabilizer/TripartiteLatin/Fit.lean)
+  and [small corrections](../../FTQCLean/Stabilizer/TripartiteLatin/Trim.lean)
+  give `Range.contour`, `Contour.fit` and `Component.trim`.
+* [Panel assembly](../../FTQCLean/Stabilizer/TripartiteLatin/Assembly.lean),
+  [budget](../../FTQCLean/Stabilizer/TripartiteLatin/FinePrice.lean)
+  and [interval](../../FTQCLean/Stabilizer/TripartiteLatin/FineWindow.lean)
+  give `Fit.assemble`, `Balanced.design` and `FineWindow.gap`.
+* [Direct circuits](../../FTQCLean/FT/Readout/TripartiteLatin/FinePrice.lean)
+  and [separation](../../FTQCLean/FT/Readout/TripartiteLatin/FineStep.lean)
+  prove `PauliReadout.Direct.fine`, `freeExcess_fine`, `deadlineGates_fine`,
+  `fine_exact`, `freeExcess_fine_step` and `deadlineGates_fine_step`.
 * [Faster converse](../../FTQCLean/Stabilizer/FourthRoot/Faster.lean),
   [price interval](../../FTQCLean/Stabilizer/TripartiteLatin/FastWindow.lean)
   and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)

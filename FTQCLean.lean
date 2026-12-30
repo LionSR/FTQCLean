@@ -980,6 +980,8 @@ import FTQCLean.FT.Readout.TripartiteLatin.Panels
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
 import FTQCLean.FT.Readout.TripartiteLatin.Saving
+import FTQCLean.FT.Readout.TripartiteLatin.FinePrice
+import FTQCLean.FT.Readout.TripartiteLatin.FineStep
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
 import FTQCLean.FT.Readout.TripartiteLatin.Savings
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
@@ -2443,6 +2445,13 @@ import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
 import FTQCLean.Stabilizer.TripartiteLatin.Partial
 import FTQCLean.Stabilizer.TripartiteLatin.Exchange
 import FTQCLean.Stabilizer.TripartiteLatin.Flexible
+import FTQCLean.Stabilizer.TripartiteLatin.Trim
+import FTQCLean.Stabilizer.TripartiteLatin.Contour
+import FTQCLean.Stabilizer.TripartiteLatin.Fit
+import FTQCLean.Stabilizer.TripartiteLatin.Assembly
+import FTQCLean.Stabilizer.TripartiteLatin.FinePrice
+import FTQCLean.Stabilizer.TripartiteLatin.FineWindow
+import FTQCLean.Stabilizer.TripartiteLatin.FineStep
 import FTQCLean.Stabilizer.TripartiteLatin.Rounding
 import FTQCLean.Stabilizer.TripartiteLatin.Allocation
 import FTQCLean.Stabilizer.TripartiteLatin.Tariff

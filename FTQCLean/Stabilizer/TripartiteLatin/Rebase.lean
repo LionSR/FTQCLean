@@ -53,11 +53,11 @@ theorem dimensions :
 
 /-- Translate the payload. The number of edges used for internal
 triangles stays unchanged under this transformation. -/
-theorem translate :
+theorem aligned :
     let b := t - ρ
     let B := span t ρ
     ∃ K, Range K B ∧ K + b ^ 2 + 4 * (ρ * b) = B ^ 2 + k + 2 * ρ ∧
-      tariff K B = (batchArea k t ρ).sqrt := by
+      quota K B ≤ 6 * B ∧ 7 * area K B = batchArea k t ρ := by
   intro b B
   have hp := h.positive
   have hs : b + ρ = t := h.dimensions.1
@@ -80,11 +80,19 @@ theorem translate :
   have f : Range K B := ⟨ht, by omega, by omega⟩
   refine ⟨K, f, hk, ?_⟩
   obtain ⟨hq, hf, _⟩ := f.eqns
-  rw [tariff, ite_eq_left (by omega : quota K B ≤ 6 * B)]
-  congr 1
+  refine ⟨by omega, ?_⟩
   unfold batchArea
   rw [add_mul 56, mul_assoc 42, show ρ * t = ρ * b + ρ ^ 2 by rw [← hs, mul_add, sq]]
   omega
+
+theorem translate :
+    let b := t - ρ
+    let B := span t ρ
+    ∃ K, Range K B ∧ K + b ^ 2 + 4 * (ρ * b) = B ^ 2 + k + 2 * ρ ∧
+      tariff K B = (batchArea k t ρ).sqrt := by
+  obtain ⟨K, f, hk, hq, he⟩ := h.aligned
+  refine ⟨K, f, hk, ?_⟩
+  rw [tariff, ite_eq_left hq, he]
 
 end Saving
 
