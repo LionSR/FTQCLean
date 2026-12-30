@@ -25,7 +25,7 @@ namespace PauliReadout
 variable {e : ℕ → ℕ} {a : ℝ} (h : IntermediateBudget e)
 include h
 
-private theorem trial_window (ha : 0 < a) :
+theorem trial_window (ha : 0 < a) :
     ∀ᶠ k in atTop, ∃ p, FastWindow k (trial e a k) p :=
   (h.room ha).mono fun _ hk => ⟨_, freeExcess_faster hk⟩
 
@@ -57,42 +57,16 @@ theorem trial_excluded (ha : 3 / 14 < a) :
 variable {R : ℕ → ℕ → ℕ → ℕ} {w : ℕ} (r : ResourceCost R w)
 include r
 
-private theorem saving_lower (hw : 0 < w) (ha : 0 < a) (hu : a < 3 / 14) :
-    ∀ᶠ k in atTop, (trial e a k : ℝ) ≤
-      3 * (k.sqrt : ℝ) - (resourceAtPremium k (e k) R : ℝ) / w := by
-  filter_upwards [trial_fits h ha hu, h.room ha] with k hd hk
-  have hv : resourceAtPremium k (e k) R + w * trial e a k ≤ w * (3 * k.sqrt) := by
-    have hh := Nat.add_le_add_left (r.upper hd) (w * trial e a k)
-    rw [← mul_add, Nat.add_sub_of_le (by omega : trial e a k ≤ 3 * k.sqrt)] at hh
-    rwa [add_comm] at hh
-  have hx : (resourceAtPremium k (e k) R : ℝ) + w * (trial e a k : ℝ) ≤ w * (3 * (k.sqrt : ℝ)) :=
-    by exact_mod_cast hv
-  rw [le_sub_comm, div_le_iff₀ (by positivity)]
-  linarith
-
-private theorem saving_upper (hw : 0 < w) (ha : 3 / 14 < a) :
-    ∀ᶠ k in atTop, 3 * (k.sqrt : ℝ) - (resourceAtPremium k (e k) R : ℝ) / w ≤ trial e a k := by
-  filter_upwards [trial_excluded h ha, eventually_feasible h] with k hd he
-  have hv : w * (3 * k.sqrt) ≤ resourceAtPremium k (e k) R + w * trial e a k := by
-    have hh := r.floor he (s := 3 * k.sqrt - trial e a k) (fun hx => (hd hx).le)
-    rw [Nat.mul_sub] at hh
-    omega
-  have hx : (w : ℝ) * (3 * (k.sqrt : ℝ)) ≤ resourceAtPremium k (e k) R + w * (trial e a k : ℝ) :=
-    by exact_mod_cast hv
-  rw [sub_le_comm, le_div_iff₀ (by positivity)]
-  linarith
-
 /-- Inverse law for a resource objective with uniform rate `w`.
 The optimum ranges over all register lengths and schedules. -/
 theorem resourceAtPremium_inverse (hw : 0 < w) :
     Tendsto (fun k => (3 * (w : ℝ) * k.sqrt - resourceAtPremium k (e k) R) /
       savingsScale k (e k)) atTop (𝓝 (3 * (w : ℝ) / 14)) := by
-  have hh := (h.squeeze (z := fun k => 3 * (k.sqrt : ℝ) - resourceAtPremium k (e k) R / (w : ℝ))
-    (fun _ => saving_lower h r hw) (fun _ => saving_upper h r hw)).const_mul (w : ℝ)
-  rw [show (w : ℝ) * (3 / 14) = 3 * w / 14 by ring] at hh
-  apply hh.congr
-  intro k
-  rw [← mul_div_assoc, mul_sub, mul_div_cancel₀ _ (by positivity : (w : ℝ) ≠ 0)]
-  ring
+  apply h.cost_limit (f := fun k => resourceAtPremium k (e k) R) hw
+  · intro a ha hu
+    exact (trial_fits h ha hu).mono fun _ hd => r.upper hd
+  intro a ha
+  filter_upwards [trial_excluded h ha, eventually_feasible h] with k hd he
+  exact r.floor he (fun hx => (hd hx).le)
 
 end PauliReadout

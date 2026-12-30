@@ -23,21 +23,8 @@ include h
 
 theorem resourceAtPremium_limit (r : ResourceCost R w) (hw : 0 < w) :
     Tendsto (fun k : ℕ => (3 * (w : ℝ) * √(k : ℝ) - resourceAtPremium k (e k) R) /
-      savingsScale k (e k)) atTop (𝓝 (3 * (w : ℝ) / 14)) := by
-  have hl := resourceAtPremium_inverse h r hw
-  have hu := hl.add (h.scale_tends.const_div_atTop (3 * w))
-  rw [add_zero] at hu
-  have hs := h.scale_tends.eventually (eventually_gt_atTop 0)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hl hu ?_ ?_
-  · filter_upwards [hs] with k hk
-    exact div_le_div_of_nonneg_right (sub_le_sub
-      (mul_le_mul_of_nonneg_left Real.nat_sqrt_le_real_sqrt (by positivity)) le_rfl) hk.le
-  filter_upwards [hs] with k hk
-  rw [← add_div]
-  apply div_le_div_of_nonneg_right _ hk.le
-  have hh := mul_le_mul_of_nonneg_left (Real.real_sqrt_le_nat_sqrt_succ (a := k))
-    (by positivity : 0 ≤ 3 * (w : ℝ))
-  linarith
+      savingsScale k (e k)) atTop (𝓝 (3 * (w : ℝ) / 14)) :=
+  h.remove_floor (f := fun k => resourceAtPremium k (e k) R) (resourceAtPremium_inverse h r hw)
 
 /-- Maximum saving in depth, with no restriction on the hardware. -/
 theorem depthAtPremium_inverse :

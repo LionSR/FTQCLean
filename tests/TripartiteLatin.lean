@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TotalGates.Power
 import FTQCLean.Stabilizer.TotalGates.Oscillation
 import FTQCLean.FT.Readout.TotalGates.Cost
 import FTQCLean.FT.Readout.TripartiteLatin.PowerBudget
@@ -546,5 +547,26 @@ example : MapClusterPt (3 / 2 : ℝ) atTop (scaled premium) := by
 example (x : ℝ) :
     ¬ Tendsto (scaled fun k => freeExcess k (3 * k.sqrt + 4)) atTop (nhds x) :=
   (admits_free (d := 4) (T := fun k => 3 * k.sqrt + 4) (.of_forall fun _ => le_rfl)).no_limit x
+
+/-- With the *same total count* at every length, doubling a
+`k^(3/8)` surcharge buys four times the leading saving. -/
+example :
+    Tendsto (fun k : ℕ => (3 * √(k : ℝ) -
+      resourceAtGates k (powerGates (3 / 8) 2 k) (fun b a t => max t (max a b))) /
+      (k : ℝ) ^ (1 / 4 : ℝ)) atTop (nhds (6 / 7)) := by
+  convert simultaneous_gates_power (α := 3 / 8) (c := 2) (by norm_num) (by norm_num)
+    (by norm_num) using 1 <;> norm_num
+
+/-- The reference price may instead be the exact optimum. -/
+example {b : ℕ → ℕ} (hb : GateSurplus (fun k => b k)) :
+    Tendsto (fun k : ℕ => (3 * √(k : ℝ) -
+      resourceAtGates k (totalWork k + b k) (fun _ _ t => t)) /
+      ((b k : ℝ) ^ 2 / √(k : ℝ))) atTop (nhds (3 / 14)) := by
+  have r : ResourceCost (fun _ _ t => t) 1 := by simpa using ResourceCost.weighted 0 0 1
+  simpa using extra_gates r (by decide) hb
+
+example (x : ℝ) : MapClusterPt x atTop totalScaled ↔
+    √14 / 3 ≤ x ∧ x ≤ limsup totalScaled atTop :=
+  totalWork_spectrum x
 
 end TripartiteLatinTests

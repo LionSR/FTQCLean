@@ -991,6 +991,9 @@ import FTQCLean.FT.Readout.TripartiteLatin.Inverse
 import FTQCLean.FT.Readout.TripartiteLatin.InverseLimits
 import FTQCLean.FT.Readout.TripartiteLatin.PowerBudget
 import FTQCLean.FT.Readout.TotalGates.Cost
+import FTQCLean.FT.Readout.TotalGates.Inverse
+import FTQCLean.FT.Readout.TotalGates.Surplus
+import FTQCLean.FT.Readout.TotalGates.Power
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
@@ -2489,6 +2492,8 @@ import FTQCLean.Stabilizer.TotalGates.Threshold
 import FTQCLean.Stabilizer.TotalGates.Minimum
 import FTQCLean.Stabilizer.TotalGates.Rates
 import FTQCLean.Stabilizer.TotalGates.Oscillation
+import FTQCLean.Stabilizer.TotalGates.Shortening
+import FTQCLean.Stabilizer.TotalGates.Surplus
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Window
 import FTQCLean.Stabilizer.TripartiteLatin.LastThird

@@ -81,6 +81,51 @@ rules out even one saved site. The same circuit minimizes depth,
 controls, spare sites, their maximum and every nonnegative integer
 weighted sum at this total budget.
 
+## What an extra gate budget buys
+
+Give every competitor the same total gate count $G(k)$. Let
+$g(k)>0$ eventually, with $k^{1/4}=o(g)$ and $g=o(\sqrt k)$.
+Assume either of the following equivalent estimates.
+
+$$G(k)=W(k)+(1+o(1))g(k)
+\quad\text{or}\quad
+G(k)=3k+(32/3)\sqrt k+(1+o(1))g(k).$$
+
+For cost $R(b,A,T)$ with $b=n-k$, let $R_*(k)$ be its minimum
+over circuits satisfying this gate budget. Suppose $w>0$ and
+$w\min(b,A,T)\le R(b,A,T)$ with equality on the diagonal.
+For integer costs and weights we prove
+
+$$3w\sqrt k-R_*(k)
+  =\left(\frac{3w}{14}+o(1)\right)\frac{g(k)^2}{\sqrt k}.$$
+
+The cost can be one resource, the maximum of all three, or
+any nonzero weighted sum with nonnegative integer weights.
+For the sum, $w$ is the sum of the weights. The largest common
+saving therefore agrees to leading order with the best saving
+in each individual resource. Counting spare sites and controls
+together gives a coefficient of $3/7$.
+
+To see why this holds, use $e=G-3k-3t$ as the reference premium.
+A shorter register can recover at most
+
+$$\left\lfloor
+\frac{(4(3e-23t)_++1650)^2+264t}{5t}
+\right\rfloor$$
+
+additional gates in its premium for all sufficiently large $k$.
+The numerator is $O(g^2+t)$, so the recovered amount is $o(g)$.
+Thus the [premium threshold](paired-latin.md#how-much-time-and-hardware-a-gate-budget-buys)
+still excludes any saving with a coefficient above $3/14$.
+Conversely, each trial below $3/14$ already fits the total
+budget, since the construction uses at most $3t$ spare sites.
+
+For $G=\lfloor 3k+(32/3)\sqrt k+c k^\alpha\rfloor$ with
+$c>0$ and $1/4<\alpha<1/2$, the saving per unit of weight is
+asymptotic to $(3c^2/14)k^{2\alpha-1/2}$. For example, doubling
+a $k^{3/8}$ surcharge increases the leading simultaneous saving
+from $(3/14)k^{1/4}$ to $(6/7)k^{1/4}$.
+
 ## One trillion logical qubits
 
 Each row bounds the minimum total gates subject to any one of
@@ -115,6 +160,9 @@ each resource. This saves **256 layers, 9,255 spare sites,
 | Optimal resources | `PauliReadout.ResourceCost.tight_total`, `total_interval` |
 | Scaling | `StabCode.Work.totalWork_bounds`, `totalWork_limit`, `totalWork_theta` |
 | Limit points | `totalWork_single`, `totalWork_oscillation`, `totalWork_spectrum` |
+| Fixed total gate count | `PauliReadout.total_trial_fits`, `total_trial_excluded`, `resourceAtGates_inverse` |
+| Extra gates above the minimum | `PauliReadout.extra_gates`, `resourceAtGates_surplus` |
+| Power law | `PauliReadout.resourceAtGates_power`, `simultaneous_gates_power`, `wires_gates_power` |
 | Examples | [TripartiteLatin.lean](../../tests/TripartiteLatin.lean), section **Total** |
 
 These are results in the direct stabilizer readout model. They do
