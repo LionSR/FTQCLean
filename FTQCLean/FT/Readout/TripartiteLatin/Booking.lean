@@ -24,17 +24,17 @@ namespace PauliReadout.TripartiteLatin
 
 namespace Numbering
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
-  (N : Numbering H X D J n) (F : Filling M) (L : Layout M J R)
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
+  (N : Numbering H X D J n ρ) (F : Filling M) (L : Layout M J R)
 
-def reserved (z : Alphabet H X D) (i : Site H X D J R) (t : ℕ) : Prop :=
+def reserved (z : Alphabet H X D ρ) (i : Site H X D J R ρ) (t : ℕ) : Prop :=
   (∃ r < 8, i = short F z r ∧ t = n + 2 + r) ∨
     N.viaEdge L z i t ∨ N.viaPanel z i t
 
-theorem reserved_end (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
-    {z : Alphabet H X D} {i : Site H X D J R} {t : ℕ}
+theorem reserved_end (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
+    {z : Alphabet H X D ρ} {i : Site H X D J R ρ} {t : ℕ}
     (hi : N.reserved F L z i t) : t < 2 * n := by
   rcases hi with ⟨r, hr, _, rfl⟩ | h | h
   · omega
@@ -43,7 +43,7 @@ theorem reserved_end (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ 
   have := N.panel_bounds h
   omega
 
-theorem reserved_exclusive {z : Alphabet H X D} {i k : Site H X D J R} {t : ℕ}
+theorem reserved_exclusive {z : Alphabet H X D ρ} {i k : Site H X D J R ρ} {t : ℕ}
     (hi : N.reserved F L z i t) (hk : N.reserved F L z k t) : i = k := by
   rcases hi with ⟨r, hr, rfl, ht⟩ | ha | hb <;>
     rcases hk with ⟨s, hs, rfl, he⟩ | hc | hd
@@ -65,13 +65,13 @@ theorem reserved_exclusive {z : Alphabet H X D} {i k : Site H X D J R} {t : ℕ}
     omega
   exact N.panel_exclusive hb hd
 
-def reserve : Row H X D → Site H X D J R → ℕ → Prop
+def reserve : Row H X D ρ → Site H X D J R ρ → ℕ → Prop
   | .inl (false, x) => N.left F x
   | .inl (true, x) => N.right F x
   | .inr z => fun i t => N.reserved F L z i t ∨ N.late F z i t
 
-def booking (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n) :
-    OrderedBooking (Row H X D) (Site H X D J R) (3 * n + 1) where
+def booking (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n) :
+    OrderedBooking (Row H X D ρ) (Site H X D J R ρ) (3 * n + 2 * ρ + 1) where
   rank := N.rank
   unique := N.rank_inj
   offer := N.reserve F L

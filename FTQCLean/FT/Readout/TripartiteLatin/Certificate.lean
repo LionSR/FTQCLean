@@ -5,13 +5,13 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Panels
 import FTQCLean.FT.Readout.PairedLatin.Certificate
-import FTQCLean.Stabilizer.TripartiteLatin.Design
+import FTQCLean.Stabilizer.TripartiteLatin.BatchDesign
 
 /-!
 # Direct readout in exactly the common-site window
 
-Each design admits at most `3b + 1` interaction layers,
-`3b + 1` controls and `3b + 1` sites above the payload,
+Each design admits at most `3b + 2ρ + 1` interaction layers,
+`3b + 2ρ + 1` controls and `3b + 2ρ + 1` sites above the payload,
 all on the same basis. Internal triangles have no additional
 cost in any of these three resources.
 -/
@@ -26,28 +26,29 @@ namespace PauliReadout.TripartiteLatin
 
 open Symp.Checks.PairedLatin (Light)
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {k s w b e : ℕ}
+  {M : Pairs H X (Slots H X D ρ)} {k s w b e : ℕ}
 
 /-- Clock, space and work for a single assignment of symbols. -/
 theorem block (F : Filling M) (L : Layout M J R) (hs : Fintype.card (H ⊕ D) = s)
     (hw : Fintype.card (Outer H X D) = w) (hb : 2 * w + s = b)
-    (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ b)
-    (hk : k + 2 * w = b ^ 2 + Fintype.card J + Fintype.card R)
-    (he : 8 * b + L.price ≤ e + w + 3 * Fintype.card J) :
-    Paced (k + (3 * b + 1)) k 0 (3 * b + 1) 0 (k + (3 * b + 1) + 2 * k + e) := by
+    (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ b)
+    (hk : k + 2 * w + 2 * ρ = b ^ 2 + 2 * ρ * b + Fintype.card J + Fintype.card R)
+    (he : 8 * b + 6 * ρ + L.price ≤ e + w + 3 * Fintype.card J) :
+    Paced (k + (3 * b + 2 * ρ + 1)) k 0 (3 * b + 2 * ρ + 1) 0
+      (k + (3 * b + 2 * ρ + 1) + 2 * k + e) := by
   have hn : Fintype.card (Index H X D) = b := by
     rw [index_count, hs]
     rw [Fintype.card_sum, hs] at hw
     omega
   have hp : 4 ≤ Fintype.card (Index H X D) := by omega
-  obtain ⟨N⟩ := numbering (J := J) hn
+  obtain ⟨N⟩ := numbering (J := J) (ρ := ρ) (by omega) hn
   let A := F.extended L
   let Q := L.heavy hp
   apply PairedLatin.paced (N.booking F L ht) (by omega) (N.ready F L ht hp)
   · rw [Fintype.card_sum, Fintype.card_sum, twin_count, Fintype.card_sum
-      (α := Face H X D ⊕ R) (β := H ⊕ D), Fintype.card_sum (α := Face H X D) (β := R),
+      (α := Face H X D ρ ⊕ R) (β := H ⊕ D), Fintype.card_sum (α := Face H X D ρ) (β := R),
       face_count, hn, hw, hs, Fintype.card_option]
     omega
   · rw [row_count, hn]
@@ -64,7 +65,7 @@ theorem block (F : Filling M) (L : Layout M J R) (hs : Fintype.card (H ⊕ D) = 
   rw [Fintype.sum_sum_type]
   change (∑ i, (A.sites i).price) + ∑ i, (Q.sites i).price ≤ _
   unfold Q
-  rw [A.price_sum, twin_count, Fintype.card_sum (α := Face H X D) (β := R), face_count,
+  rw [A.price_sum, twin_count, Fintype.card_sum (α := Face H X D ρ) (β := R), face_count,
     L.heavy_price, row_count, hn, hw, hs]
   omega
 
@@ -74,18 +75,18 @@ open Symp.Checks.TripartiteLatin
 
 namespace PauliReadout
 
-variable {k b e n A : ℕ}
+variable {k b ρ e n A : ℕ}
+
+theorem Paced.of_latin_batches (p : BatchDesign k b ρ e) :
+    Paced (k + (3 * b + 2 * ρ + 1)) k 0 (3 * b + 2 * ρ + 1) 0
+      (k + (3 * b + 2 * ρ + 1) + 2 * k + e) := by
+  obtain ⟨s, w, H, X, D, J, R, _, _, _, _, _, _, _, _, _, L, F, hs, hw, hb, ht, hk, he⟩ := p
+  exact TripartiteLatin.block F L hs hw hb ht hk he
 
 /-- No copying, sign corrections or extra layers are needed. -/
 theorem Paced.of_tripartite (p : Design k b e) :
     Paced (k + (3 * b + 1)) k 0 (3 * b + 1) 0 (k + (3 * b + 1) + 2 * k + e) := by
-  obtain ⟨s, w, H, X, W, J, R, _, _, _, _, _, _, _, P, L, hw, hx, hb, hh, ht, hk, he⟩ := p
-  let D := Fin (s - Fintype.card H)
-  have hs : Fintype.card (H ⊕ D) = s := by rw [Fintype.card_sum, Fintype.card_fin]; omega
-  have hc : Fintype.card (Outer H X D) = w := by rw [Fintype.card_sum, hs, hx]
-  let u := Fintype.equivOfCardEq (hc.trans hw.symm)
-  obtain ⟨F⟩ := fill (P.reindex u) (by omega)
-  exact TripartiteLatin.block F (L.reindex u) hs hc hb ht hk he
+  simpa using Paced.of_latin_batches p.batches
 
 theorem Paced.Fits.of_tripartite (p : Design k b e) :
     Fits k 0 (3 * b + 1) (3 * b + 1) 0 e :=

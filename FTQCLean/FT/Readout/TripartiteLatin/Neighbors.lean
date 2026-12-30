@@ -23,19 +23,19 @@ set_option synthInstance.maxSize 512
 
 namespace PauliReadout.TripartiteLatin
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
 
 variable (L : Layout M J R)
 
 /-- The triangle serving a given edge may be anchored at
 one of the axes or internal to the symbol register. -/
-def serves (h k : Hub H X) (i : Site H X D J R) : Prop :=
+def serves (h k : Hub H X) (i : Site H X D J R ρ) : Prop :=
   (∃ b w, i = chord b w ∧ ends (h, k) = ends (M.x b w, M.y b w)) ∨
     ∃ r a, i = inside r ∧ ends (h, k) = ends (sides (L.extra r) a)
 
-theorem serves_unique {h k : Hub H X} {i l : Site H X D J R}
+theorem serves_unique {h k : Hub H X} {i l : Site H X D J R ρ}
     (hi : serves L h k i) (hl : serves L h k l) : i = l := by
   rcases hi with ⟨b, w, rfl, he⟩ | ⟨r, a, rfl, he⟩ <;>
     rcases hl with ⟨c, v, rfl, hf⟩ | ⟨s, d, rfl, hf⟩
@@ -49,18 +49,18 @@ theorem serves_unique {h k : Hub H X} {i l : Site H X D J R}
 
 namespace Numbering
 
-variable (N : Numbering H X D J n)
+variable (N : Numbering H X D J n ρ)
 
 def edgeTime (k : Hub H X) (a : Fin 3) :=
-  n + 10 + Fintype.card (Hub H X) * a.val + N.key.num k
+  n + 10 + ρ + Fintype.card (Hub H X) * a.val + N.key.num k
 
 def panelTime (h : Hub H X) (j : J) :=
-  n + 10 + 3 * Fintype.card (Hub H X) + N.key.num h + N.panel.num j
+  n + 10 + ρ + 3 * Fintype.card (Hub H X) + N.key.num h + N.panel.num j
 
-def viaEdge (z : Alphabet H X D) (i : Site H X D J R) (t : ℕ) : Prop :=
+def viaEdge (z : Alphabet H X D ρ) (i : Site H X D J R ρ) (t : ℕ) : Prop :=
   ∃ h k : Hub H X, z = hub h ∧ serves L h k i ∧ ∃ a, t = N.edgeTime k a
 
-def viaPanel (z : Alphabet H X D) (i : Site H X D J R) (t : ℕ) : Prop :=
+def viaPanel (z : Alphabet H X D ρ) (i : Site H X D J R ρ) (t : ℕ) : Prop :=
   ∃ h : Hub H X, z = hub h ∧ ∃ j, i = .inr (some j) ∧ t = N.panelTime h j
 
 omit [DecidableEq H] [DecidableEq X] [DecidableEq D] [Fintype R] in
@@ -72,9 +72,9 @@ theorem edgeTime_lt (h k : Hub H X) {a b : Fin 3} (hab : a < b) :
   unfold edgeTime
   omega
 
-theorem edge_bounds {z : Alphabet H X D} {i : Site H X D J R} {t : ℕ}
+theorem edge_bounds {z : Alphabet H X D ρ} {i : Site H X D J R ρ} {t : ℕ}
     (hi : N.viaEdge L z i t) :
-    n + 10 ≤ t ∧ t < n + 10 + 3 * Fintype.card (Hub H X) := by
+    n + 10 + ρ ≤ t ∧ t < n + 10 + ρ + 3 * Fintype.card (Hub H X) := by
   obtain ⟨_, k, _, _, a, rfl⟩ := hi
   have := N.key.bound k
   unfold edgeTime
@@ -83,17 +83,17 @@ theorem edge_bounds {z : Alphabet H X D} {i : Site H X D J R} {t : ℕ}
   omega
 
 omit [Fintype R] in
-theorem panel_bounds {z : Alphabet H X D} {i : Site H X D J R} {t : ℕ}
+theorem panel_bounds {z : Alphabet H X D ρ} {i : Site H X D J R ρ} {t : ℕ}
     (hi : N.viaPanel z i t) :
-    n + 10 + 3 * Fintype.card (Hub H X) ≤ t ∧
-      t < n + 10 + 4 * Fintype.card (Hub H X) + Fintype.card J := by
+    n + 10 + ρ + 3 * Fintype.card (Hub H X) ≤ t ∧
+      t < n + 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J := by
   obtain ⟨h, _, j, _, rfl⟩ := hi
   have := N.key.bound h
   have := N.panel.bound j
   unfold panelTime
   omega
 
-theorem edge_exclusive {z : Alphabet H X D} {i l : Site H X D J R} {t : ℕ}
+theorem edge_exclusive {z : Alphabet H X D ρ} {i l : Site H X D J R ρ} {t : ℕ}
     (hi : N.viaEdge L z i t) (hl : N.viaEdge L z l t) : i = l := by
   obtain ⟨h, k, rfl, hi, a, rfl⟩ := hi
   obtain ⟨u, v, he, hl, b, ht⟩ := hl
@@ -109,7 +109,7 @@ theorem edge_exclusive {z : Alphabet H X D} {i l : Site H X D J R} {t : ℕ}
   exact serves_unique L hi hl
 
 omit [Fintype R] in
-theorem panel_exclusive {z : Alphabet H X D} {i l : Site H X D J R} {t : ℕ}
+theorem panel_exclusive {z : Alphabet H X D ρ} {i l : Site H X D J R ρ} {t : ℕ}
     (hi : N.viaPanel z i t) (hl : N.viaPanel z l t) : i = l := by
   obtain ⟨h, rfl, j, rfl, rfl⟩ := hi
   obtain ⟨u, he, k, rfl, ht⟩ := hl

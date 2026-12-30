@@ -25,18 +25,18 @@ open PairedLatin (Ready ready_edge ready_triangle ready_star)
 
 namespace Numbering
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
-  (N : Numbering H X D J n) (F : Filling M) (L : Layout M J R)
-  (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
+  (N : Numbering H X D J n ρ) (F : Filling M) (L : Layout M J R)
+  (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
 
 theorem panel_ready (j : J) :
     Ready (N.booking F L ht) (.inr (some j)) (embed anchor (L.blocks.sites j)) := by
-  let f := fun v => n + 10 + 3 * Fintype.card (Hub H X) +
+  let f := fun v => n + 10 + ρ + 3 * Fintype.card (Hub H X) +
     (N.rank v - 2 * n) + N.panel.num j
   let p := L.blocks.sites j
-  have h (v : Row H X D) (hv : v ∈ (embed anchor p).a ∨ v ∈ (embed anchor p).b ∨
+  have h (v : Row H X D ρ) (hv : v ∈ (embed anchor p).a ∨ v ∈ (embed anchor p).b ∨
       v ∈ (embed anchor p).c) : ∃ x, v = anchor x := by
     have hn : v ∈ (p.a ∪ p.b ∪ p.c).map anchor := by
       simpa [embed, map_union, mem_union, or_assoc] using hv
@@ -62,7 +62,7 @@ theorem panel_ready (j : J) :
   omega
 
 /-- Every site admits a locally increasing assignment. -/
-theorem ready (hp : 4 ≤ Fintype.card (Index H X D)) (i : Site H X D J R) :
+theorem ready (hp : 4 ≤ Fintype.card (Index H X D)) (i : Site H X D J R ρ) :
     Ready (N.booking F L ht) i ((F.extended L).join (L.heavy hp) i) := by
   rcases i with ((p | ⟨b, p | x⟩) | ((e | ⟨b, p | w⟩) | r) | p) | (_ | j)
   · exact N.diag_ready F L ht p

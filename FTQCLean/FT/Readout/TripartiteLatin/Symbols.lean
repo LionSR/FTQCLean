@@ -21,19 +21,19 @@ set_option synthInstance.maxSize 512
 
 namespace PauliReadout.TripartiteLatin
 
-open PairedLatin (finalSlot final_bound final_inj)
+open PairedLatin (finalSlot final_inj)
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
 
-def shortCenter (p : H ⊕ D) (r : ℕ) : Site H X D J R :=
+def shortCenter (p : H ⊕ D) (r : ℕ) : Site H X D J R ρ :=
   if r = 1 then corner false p else if r = 3 then corner true p else fork p
 
-def short (F : Filling M) : Alphabet H X D → ℕ → Site H X D J R
-  | .inl none, _ => .inr none
-  | .inl (some (.inl h)), r => shortCenter (.inl h) r
-  | .inl (some (.inr (b, x))), _ => spare b x
+def short (F : Filling M) : Alphabet H X D ρ → ℕ → Site H X D J R ρ
+  | .inl (.inr _), _ => .inr none
+  | .inl (.inl (.inl h)), r => shortCenter (.inl h) r
+  | .inl (.inl (.inr (b, x))), _ => spare b x
   | .inr (.inl d), r => shortCenter (.inr d) r
   | .inr (.inr (.inl p)), r =>
     if r = 0 then flank true p else if r = 2 then corner false p else fork p
@@ -58,15 +58,15 @@ private theorem same_cell (F : Filling M) {x y : ↥(board (Outer H X D) (H ⊕ 
 
 namespace Numbering
 
-variable [Fintype J] (N : Numbering H X D J n) (F : Filling M)
+variable [Fintype J] (N : Numbering H X D J n ρ) (F : Filling M)
 
-def late (z : Alphabet H X D) (i : Site H X D J R) (t : ℕ) : Prop :=
+def late (z : Alphabet H X D ρ) (i : Site H X D J R ρ) (t : ℕ) : Prop :=
   (i = .inr none ∧ t = 2 * n + N.z z) ∨
     ∃ e, F.value e = z ∧ i = cell e ∧ t = finalSlot n (N.z z) (N.x e.val.1)
 
-theorem late_exclusive {z : Alphabet H X D} {i k : Site H X D J R} {t : ℕ}
+theorem late_exclusive {z : Alphabet H X D ρ} {i k : Site H X D J R ρ} {t : ℕ}
     (hi : N.late F z i t) (hk : N.late F z k t) : i = k := by
-  have hh (x) := final_bound (N.z_le z) (N.x_lt x)
+  have hh (x) := N.last_bound z x
   rcases hi with ⟨rfl, rfl⟩ | ⟨x, hx, rfl, rfl⟩ <;>
     rcases hk with ⟨rfl, h⟩ | ⟨y, hy, rfl, h⟩
   · rfl
@@ -77,11 +77,11 @@ theorem late_exclusive {z : Alphabet H X D} {i k : Site H X D J R} {t : ℕ}
   have he := final_inj (N.x_lt x.val.1) (N.x_lt y.val.1) h
   exact congrArg cell (same_cell F (hx.trans hy.symm) (N.x_inj he))
 
-theorem late_start {z : Alphabet H X D} {i : Site H X D J R} {t : ℕ} (hi : N.late F z i t) :
+theorem late_start {z : Alphabet H X D ρ} {i : Site H X D J R ρ} {t : ℕ} (hi : N.late F z i t) :
     2 * n ≤ t := by
   rcases hi with ⟨_, rfl⟩ | ⟨x, _, _, rfl⟩
   · omega
-  have := final_bound (N.z_le z) (N.x_lt x.val.1)
+  have := N.last_bound z x.val.1
   omega
 
 end Numbering

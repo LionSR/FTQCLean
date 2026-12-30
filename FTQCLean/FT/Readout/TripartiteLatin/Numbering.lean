@@ -48,71 +48,58 @@ def append (p : Window V) (q : Window U) : Window (V ⊕ U) where
   inj := p.inj.sumElim (fun _ _ h => q.inj (Nat.add_left_cancel h))
     (fun v u h => ((p.bound v).not_ge (by rw [h]; exact Nat.le_add_right _ _)))
 
-def spare (p : Window V) : Window (Option V) where
-  num z := z.elim (Fintype.card V) p.num
-  bound := by
-    rintro (_ | v)
-    · rw [Fintype.card_option]
-      exact Nat.lt_succ_self _
-    rw [Fintype.card_option]
-    exact Nat.lt_succ_of_lt (p.bound v)
-  inj := by
-    rintro (_ | v) (_ | u) h
-    · rfl
-    · exact ((p.bound u).ne h.symm).elim
-    · exact ((p.bound v).ne h).elim
-    exact congrArg some (p.inj h)
-
 end Window
 
 structure Numbering (H X D J : Type*) [Fintype H] [Fintype X] [Fintype D] [Fintype J]
-    (n : ℕ) where
+    (n ρ : ℕ) where
+  batches : ρ + 2 ≤ n
   x : Index H X D → ℕ
   x_lt : ∀ i, x i < n
   x_inj : Injective x
   key : Window (Hub H X)
   panel : Window J
-  z : Alphabet H X D → ℕ
-  z_le : ∀ v, z v ≤ n
+  z : Alphabet H X D ρ → ℕ
+  z_le : ∀ v, z v ≤ n + 2 * ρ
   z_inj : Injective z
   z_key : ∀ h, z (hub h) = key.num h
   pivot_first : ∀ p q, z (pivot p) < z (front q)
   first_last : ∀ p q, z (front p) < z (back q)
 
-variable {H X D J : Type*} [Fintype H] [Fintype X] [Fintype D] [Fintype J] {n : ℕ}
+variable {H X D J : Type*} {ρ : ℕ} [Fintype H] [Fintype X] [Fintype D] [Fintype J] {n : ℕ}
 
-theorem numbering (hn : Fintype.card (Index H X D) = n) : Nonempty (Numbering H X D J n) := by
+theorem numbering (hρ : ρ + 2 ≤ n) (hn : Fintype.card (Index H X D) = n) :
+    Nonempty (Numbering H X D J n ρ) := by
   let a := Window.any (Index H X D)
   let h := Window.any (Hub H X)
   let d := Window.any D
   let l := Window.any (H ⊕ D)
-  let v := h.spare.append (d.append (l.append l))
-  refine ⟨a.num, fun i => (a.bound i).trans_eq hn, a.inj, h, Window.any J,
+  let v := (h.append (Window.any (Fin (2 * ρ + 1)))).append (d.append (l.append l))
+  refine ⟨hρ, a.num, fun i => (a.bound i).trans_eq hn, a.inj, h, Window.any J,
     v.num, fun z => ?_, v.inj, fun _ => rfl, ?_, ?_⟩
-  · have hh : v.num z < n + 1 := (v.bound z).trans_eq (alphabet_count.trans (by rw [hn]))
+  · have hh : v.num z < n + 2 * ρ + 1 := (v.bound z).trans_eq (alphabet_count.trans (by rw [hn]))
     omega
   · rintro (i | u) q
-    · change h.num (.inl i) < Fintype.card (Option (Hub H X)) + (Fintype.card D + l.num q)
-      rw [Fintype.card_option]
+    · change h.num (.inl i) < Fintype.card (Special H X ρ) + (Fintype.card D + l.num q)
+      rw [Fintype.card_sum]
       have := h.bound (.inl i)
       omega
-    change _ + d.num u < Fintype.card (Option (Hub H X)) + (Fintype.card D + l.num q)
+    change _ + d.num u < Fintype.card (Special H X ρ) + (Fintype.card D + l.num q)
     exact Nat.add_lt_add_left ((d.bound u).trans_le (Nat.le_add_right _ _)) _
   intro p q
-  change _ + (_ + l.num p) < Fintype.card (Option (Hub H X)) +
+  change _ + (_ + l.num p) < Fintype.card (Special H X ρ) +
     (Fintype.card D + (Fintype.card (H ⊕ D) + l.num q))
   exact Nat.add_lt_add_left (Nat.add_lt_add_left ((l.bound p).trans_le (Nat.le_add_right _ _)) _) _
 
 namespace Numbering
 
-variable (N : Numbering H X D J n)
+variable (N : Numbering H X D J n ρ)
 
-def rank : Row H X D → ℕ
+def rank : Row H X D ρ → ℕ
   | .inl (false, i) => N.x i
   | .inl (true, i) => n + N.x i
   | .inr z => 2 * n + N.z z
 
-theorem rank_le (j : Row H X D) : N.rank j ≤ 3 * n := by
+theorem rank_le (j : Row H X D ρ) : N.rank j ≤ 3 * n + 2 * ρ := by
   rcases j with ⟨_ | _, i⟩ | z
   · exact (N.x_lt i).le.trans (by omega)
   · change n + N.x i ≤ _
@@ -129,6 +116,17 @@ theorem rank_inj : Injective N.rank := by
     try have := N.x_lt i
     try have := N.x_lt j
     first | subst_vars; rfl | omega
+
+/-- Extra symbols may finish beyond tick `3n`. The cyclic shift
+still avoids the reservation for the common site. -/
+theorem last_bound (z : Alphabet H X D ρ) (i : Index H X D) :
+    2 * n ≤ PairedLatin.finalSlot n (N.z z) (N.x i) ∧
+    PairedLatin.finalSlot n (N.z z) (N.x i) ≤ 3 * n + 2 * ρ ∧
+    PairedLatin.finalSlot n (N.z z) (N.x i) ≠ 2 * n + N.z z := by
+  have := N.z_le z
+  have := N.x_lt i
+  unfold PairedLatin.finalSlot
+  split <;> omega
 
 end Numbering
 

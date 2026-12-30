@@ -25,47 +25,60 @@ open PairedLatin (Ready ready_edge ready_triangle ready_star)
 
 namespace Numbering
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
-  (N : Numbering H X D J n) (F : Filling M) (L : Layout M J R)
-  (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
+  (N : Numbering H X D J n ρ) (F : Filling M) (L : Layout M J R)
+  (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
 
-theorem edge_offer {i : Site H X D J R} {h k : Hub H X} (he : serves L h k i) (a : Fin 3) :
+theorem edge_offer {i : Site H X D J R ρ} {h k : Hub H X} (he : serves L h k i) (a : Fin 3) :
     (N.booking F L ht).offer (anchor h) i (N.edgeTime k a) :=
   Or.inl (Or.inr (Or.inl ⟨h, k, rfl, he, a, rfl⟩))
 
 include ht in
-theorem edge_end {i : Site H X D J R} {h k : Hub H X} (he : serves L h k i) (a : Fin 3) :
-    N.edgeTime k a < 3 * n + 1 := by
-  have hh := N.edge_bounds L (z := hub (D := D) h) (i := i) (t := N.edgeTime k a)
+theorem edge_end {i : Site H X D J R ρ} {h k : Hub H X} (he : serves L h k i) (a : Fin 3) :
+    N.edgeTime k a < 3 * n + 2 * ρ + 1 := by
+  have hh := N.edge_bounds L (z := hub (D := D) (ρ := ρ) h) (i := i) (t := N.edgeTime k a)
     ⟨h, k, rfl, he, a, rfl⟩
   omega
 
-private theorem chord_order {b : Bool} {w : Outer H X D} {h k : Hub H X}
+/-- Base edges get the ordinary lateral contact. Each full batch
+has its own tick before the two symbol contacts. -/
+private theorem chord_offer (b : Bool) (w : Slots H X D ρ) :
+    ∃ t < n + 10 + ρ, (N.booking F L ht).offer (line b (F.plan.position b w)) (chord b w) t := by
+  rcases w with w | v
+  · exact ⟨_, (N.side_end b (edgePos w)).trans (by omega),
+      N.side_offer F L ht b (edgePos w) (by cases w <;> rfl)⟩
+  obtain ⟨⟨r, i⟩, rfl⟩ := (F.plan.perm b).surjective v
+  cases b
+  · refine ⟨n + 2 + r.val, by omega, Or.inr (Or.inr (Or.inr ⟨r, ?_, rfl⟩))⟩
+    simp [Assignment.position]
+  refine ⟨n - 3 - r.val, by omega, Or.inr (Or.inr (Or.inr ⟨r, ?_, rfl⟩))⟩
+  simp [Assignment.position]
+
+private theorem chord_order {b : Bool} {w : Slots H X D ρ} {h k : Hub H X}
     (he : ends (h, k) = ends (M.x b w, M.y b w))
     (hl : N.key.num h < N.key.num k) :
     (N.booking F L ht).Ready (chord b w)
-      (fun j => j = line b (edgePos w) ∨ j = anchor h ∨ j = anchor k) := by
+      (fun j => j = line b (F.plan.position b w) ∨ j = anchor h ∨ j = anchor k) := by
   have hf : ends (k, h) = ends (h, k) := ends_eq.mpr (Or.inr ⟨rfl, rfl⟩)
   have h₀ : serves L h k (chord b w) := Or.inl ⟨b, w, rfl, he⟩
   have h₁ : serves L k h (chord b w) := Or.inl ⟨b, w, rfl, hf.trans he⟩
-  refine OrderedBooking.triple (N.side_offer F L ht b (edgePos w) ?_)
+  obtain ⟨t, ht', ho⟩ := N.chord_offer F L ht b w
+  refine OrderedBooking.triple ho
     (N.edge_offer F L ht h₀ 0) (N.edge_offer F L ht h₁ 1)
     (N.side_rank F L ht b _ (hub h)) ?_ ?_ (N.edgeTime_lt _ _ (by decide))
     (N.edge_end L ht h₁ 1)
-  · cases w <;> rfl
   · change 2 * n + N.z (hub h) < 2 * n + N.z (hub k)
     rw [N.z_key, N.z_key]
     omega
-  have := N.side_end b (edgePos w)
   unfold edgeTime
   omega
 
-theorem chord_ready (b : Bool) (w : Outer H X D) :
+theorem chord_ready (b : Bool) (w : Slots H X D ρ) :
     Ready (N.booking F L ht) (chord b w) (triangle (F.triangles (.inr (b, .inr w)))) := by
-  rw [show F.triangles (.inr (b, .inr w)) = (line b (edgePos w), anchor (M.x b w),
-    anchor (M.y b w)) by cases b <;> rfl]
+  rw [show F.triangles (.inr (b, .inr w)) =
+      (line b (F.plan.position b w), anchor (M.x b w), anchor (M.y b w)) by cases b <;> rfl]
   apply ready_triangle
   rcases lt_trichotomy (N.key.num (M.x b w)) (N.key.num (M.y b w)) with hl | hl | hl
   · exact N.chord_order F L ht rfl hl
@@ -76,11 +89,11 @@ theorem chord_ready (b : Bool) (w : Outer H X D) :
   · exact Or.inr (Or.inr rfl)
   exact Or.inr (Or.inl rfl)
 
-private theorem local_order (s : Finset (Row H X D)) (hs : #s ≤ 3) (i : Site H X D J R)
+private theorem local_order (s : Finset (Row H X D ρ)) (hs : #s ≤ 3) (i : Site H X D J R ρ)
     (h : ∀ v ∈ s, ∃ x y, v = anchor x ∧ serves L x y i) :
     (N.booking F L ht).Ready i (· ∈ s) := by
   classical
-  let lower (v : Row H X D) := s.filter fun u => N.rank u < N.rank v
+  let lower (v : Row H X D ρ) := s.filter fun u => N.rank u < N.rank v
   have hc (v) (hv : v ∈ s) : #(lower v) < 3 := by
     apply lt_of_lt_of_le _ hs
     apply card_lt_card
@@ -109,7 +122,7 @@ theorem inside_ready (r : R) :
     Ready (N.booking F L ht) (inside r) (triangle (liftTrio anchor (L.extra r))) := by
   apply ready_triangle
   let t := L.extra r
-  let s : Finset (Row H X D) := {anchor t.1, anchor t.2.1, anchor t.2.2}
+  let s : Finset (Row H X D ρ) := {anchor t.1, anchor t.2.1, anchor t.2.2}
   have hs : #s ≤ 3 := (card_insert_le _ _).trans
     (Nat.add_le_add_right (card_le_two) 1)
   apply (N.local_order F L ht s hs (inside r) ?_).mono

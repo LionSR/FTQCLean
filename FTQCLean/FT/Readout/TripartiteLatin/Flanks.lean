@@ -25,11 +25,11 @@ open PairedLatin (Ready ready_edge ready_triangle ready_star)
 
 namespace Numbering
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
-  (N : Numbering H X D J n) (F : Filling M) (L : Layout M J R)
-  (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
+  (N : Numbering H X D J n ρ) (F : Filling M) (L : Layout M J R)
+  (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
 
 def sideTime (b : Bool) (x : Index H X D) :=
   if b then n - 2 else N.x x + 1
@@ -41,18 +41,18 @@ theorem side_end (b : Bool) (x : Index H X D) : N.sideTime b x < n + 2 := by
   unfold sideTime
   split <;> omega
 
-theorem side_rank (b : Bool) (x : Index H X D) (z : Alphabet H X D) :
+theorem side_rank (b : Bool) (x : Index H X D) (z : Alphabet H X D ρ) :
     (N.booking F L ht).rank (line b x) < (N.booking F L ht).rank (symbol z) := by
   have := N.x_lt x
   simp only [booking]
   cases b <;> simp only [line, symbol, rank] <;> omega
 
-theorem side_offer (b : Bool) (x : Index H X D) {i : Site H X D J R}
+theorem side_offer (b : Bool) (x : Index H X D) {i : Site H X D J R ρ}
     (hi : i = lateral F b x) :
     (N.booking F L ht).offer (line b x) i (N.sideTime b x) := by
   cases b <;> exact Or.inr (Or.inl ⟨hi, rfl⟩)
 
-theorem short_offer (z : Alphabet H X D) (r : ℕ) (hr : r < 8) {i : Site H X D J R}
+theorem short_offer (z : Alphabet H X D ρ) (r : ℕ) (hr : r < 8) {i : Site H X D J R ρ}
     (hi : i = short F z r) :
     (N.booking F L ht).offer (symbol z) i (n + 2 + r) :=
   Or.inl (Or.inl ⟨r, hr, hi, rfl⟩)

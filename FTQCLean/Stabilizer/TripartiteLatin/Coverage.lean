@@ -23,8 +23,8 @@ open PairedLatin
 
 namespace Filling
 
-variable {H X D : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
-  [Fintype H] [Fintype X] [Fintype D] {M : Pairs H X (Outer H X D)} (F : Filling M)
+variable {H X D : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+  [Fintype H] [Fintype X] [Fintype D] {M : Pairs H X (Slots H X D ρ)} (F : Filling M)
 
 noncomputable def given := supplied F.doubles F.triangles
 
@@ -39,16 +39,16 @@ private theorem across (i j : Index H X D) :
   · exact ⟨.inl (.inl (.inl i)), rfl⟩
   exact ⟨.inl (.inl (.inr i)), rfl⟩
 
-private theorem panel (b : Bool) (i : Index H X D) (z : Option (Hub H X))
-    (h : i ∈ M.absent b z) :
+private theorem panel (b : Bool) (i : Index H X D) (z : Special H X ρ)
+    (h : i ∈ F.plan.absent b z) :
     ∃ e, F.given e = (line b i, symbol (.inl z)) := by
-  rcases absent_cases b i z h with ⟨x, rfl, rfl⟩ | ⟨a, rfl, rfl⟩ | ⟨w, rfl, rfl | rfl⟩
+  rcases F.absent_cases b i z h with ⟨x, rfl, rfl⟩ | ⟨a, rfl, rfl⟩ | ⟨w, rfl, rfl | rfl⟩
   · exact ⟨.inl (.inr (b, .inr x)), by cases b <;> rfl⟩
   · exact ⟨.inr (.inr (b, .inl (.inl a)), 2), by cases b <;> rfl⟩
   · exact ⟨.inr (.inr (b, .inr w), 2), by cases b <;> rfl⟩
   exact ⟨.inr (.inr (b, .inr w), 0), by cases b <;> rfl⟩
 
-private theorem left (i : Index H X D) (z : Alphabet H X D) :
+private theorem left (i : Index H X D) (z : Alphabet H X D ρ) :
     ∃ e, F.given e = (line false i, symbol z) := by
   rcases F.findL i z with ⟨e, rfl, rfl⟩ | h
   · exact ⟨.inr (.inl e, 0), rfl⟩
@@ -59,7 +59,7 @@ private theorem left (i : Index H X D) (z : Alphabet H X D) :
   · exact ⟨.inr (.inr (false, .inl p), 0), rfl⟩
   exact ⟨.inl (.inr (false, .inl p)), rfl⟩
 
-private theorem right (i : Index H X D) (z : Alphabet H X D) :
+private theorem right (i : Index H X D) (z : Alphabet H X D ρ) :
     ∃ e, F.given e = (line true i, symbol z) := by
   rcases F.findR i z with ⟨e, rfl, rfl⟩ | h
   · exact ⟨.inr (.inl e, 1), rfl⟩
@@ -72,7 +72,7 @@ private theorem right (i : Index H X D) (z : Alphabet H X D) :
   rw [mate_col]
   exact ⟨.inr (.inr (true, .inl q), 0), rfl⟩
 
-theorem cover (i : Ledger H X D) : ∃ e, F.given e = F.required i := by
+theorem cover (i : Ledger H X D ρ) : ∃ e, F.given e = F.required i := by
   rcases i with ⟨x, y⟩ | ⟨⟨b, x⟩, z⟩ | ⟨b, p⟩ | ⟨b, w⟩
   · exact F.across x y
   · cases b

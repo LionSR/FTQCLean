@@ -23,20 +23,20 @@ set_option synthInstance.maxSize 512
 
 namespace PauliReadout.TripartiteLatin
 
-open PairedLatin (second second_bound finalSlot final_bound)
+open PairedLatin (second second_bound finalSlot)
 
 open PairedLatin (Ready ready_edge ready_triangle ready_star)
 
 namespace Numbering
 
-variable {H X D J R : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+variable {H X D J R : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
   [Fintype H] [Fintype X] [Fintype D] [Fintype J] [Fintype R]
-  {M : Pairs H X (Outer H X D)} {n : ℕ}
-  (N : Numbering H X D J n) (F : Filling M) (L : Layout M J R)
-  (ht : 10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
+  {M : Pairs H X (Slots H X D ρ)} {n : ℕ}
+  (N : Numbering H X D J n ρ) (F : Filling M) (L : Layout M J R)
+  (ht : 10 + ρ + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ n)
 
 theorem root :
-    Ready (N.booking F L ht) (.inr none) (common (H := H) (D := D) (X := X)) := by
+    Ready (N.booking F L ht) (.inr none) (common (H := H) (D := D) (ρ := ρ) (X := X)) := by
   refine ⟨N.rank, fun j _ => ⟨?_, Nat.lt_succ_of_le (N.rank_le _)⟩, fun _ _ _ _ h => h⟩
   rcases j with ⟨_ | _, x⟩ | z
   · exact Or.inl ⟨rfl, rfl⟩
@@ -45,11 +45,11 @@ theorem root :
 
 theorem grid_left (x y : Index H X D) :
     (N.booking F L ht).offer (line false x) (grid x y) (PairedLatin.first n (N.x x) (N.x y)) :=
-  Or.inr (Or.inr ⟨y, rfl, rfl⟩)
+  Or.inr (Or.inr (Or.inl ⟨y, rfl, rfl⟩))
 
 theorem grid_right (x y : Index H X D) :
     (N.booking F L ht).offer (line true y) (grid x y) (second n (N.x x) (N.x y)) :=
-  Or.inr (Or.inr ⟨x, rfl, rfl⟩)
+  Or.inr (Or.inr (Or.inl ⟨x, rfl, rfl⟩))
 
 theorem diag_ready (p : Outer H X D ⊕ (H ⊕ D)) :
     Ready (N.booking F L ht) (diag p) (singleEdge (F.doubles (.inl p))) := by
@@ -75,7 +75,7 @@ theorem cell_ready (e : ↥(board (Outer H X D) (H ⊕ D))) :
   have hi := N.x_lt e.val.1
   have hj := N.x_lt e.val.2
   have h₂ := second_bound (by omega : 4 ≤ n) hi hj
-  have hz := final_bound (N.z_le (F.value e)) hi
+  have hz := N.last_bound (F.value e) e.val.1
   apply ready_triangle
   refine OrderedBooking.triple ha hb hc ?_ ?_ h₂.2.2.2 (by omega) (by omega)
   · change N.x e.val.1 < n + N.x e.val.2
