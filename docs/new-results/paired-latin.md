@@ -191,6 +191,54 @@ The same restricted-list obstruction thus applies to the original
 clock. The last two bounds use the concentration of the work
 at one site.
 
+## How much time and hardware a gate budget buys
+
+Give a circuit of length $n$ a gate budget $n+2k+e(k)$.
+Write $g=e(k)-(23/3)\sqrt k$. Suppose
+$g/k^{1/4}\to+\infty$ and $g/\sqrt k\to0$. In this range the
+inverse law has a **sharp coefficient**. Let $S$ denote the
+least possible depth over all physical lengths. Then
+
+$$3\sqrt k-S\sim\frac{3}{14}\frac{g^2}{\sqrt k}.$$
+
+The same law holds if $S$ is the least number of spare sites,
+the least number of control wires, or the least **common cap**
+on all three. In particular a single circuit achieves the leading
+saving simultaneously. For the minimum total number $W$ of wires
+above the payload, counting spare sites and controls, the saving is
+
+$$6\sqrt k-W\sim\frac{3}{7}\frac{g^2}{\sqrt k}.$$
+
+More generally let $R(b,A,T)$ be a natural-valued cost of $b$
+spare sites, $A$ controls and $T$ layers. Suppose $R(s,s,s)=ws$
+and $R(b,A,T)\ge w\min(b,A,T)$ for some positive integer $w$.
+This covers every nonzero weighted sum with nonnegative integer
+weights, taking $w$ to be their sum. For the minimum $R_*$,
+
+$$3w\sqrt k-R_*\sim\frac{3w}{14}\frac{g^2}{\sqrt k}.$$
+
+To see the threshold, test a saving of
+$\lfloor a g^2/\sqrt k\rfloor$ from $3\lfloor\sqrt k\rfloor$
+for fixed $a>0$. Both ends of the
+[price interval](#growing-savings-and-fixed-savings), after
+subtracting $(23/3)\sqrt k$ and dividing by $g$, tend to
+$\sqrt{42a}/3$. For $a<3/14$ the explicit circuit eventually
+fits the budget. For $a>3/14$ the lower bound eventually rules
+out that saving on even one resource, including for relaxed
+circuits. Squeezing between these trials gives the limits.
+
+For $1/4<\alpha<1/2$ and $c>0$, the integer premium
+$\lfloor(23/3)\sqrt k+c k^\alpha\rfloor$ therefore buys a
+common saving of
+
+$$\left(\frac{3c^2}{14}+o(1)\right) k^{2\alpha-1/2}.$$
+
+For instance the surcharge $2 k^{3/8}$ saves
+$(6/7+o(1))k^{1/4}$ layers, spare sites and controls.
+These statements optimize at a premium relative to each
+circuit's own length. Changing $n$ also changes the total gate
+budget by the same amount.
+
 ## The cost of one fewer layer
 
 For $k\ge2^{32}$, suppose **any one** of spare sites, control wires
@@ -983,6 +1031,19 @@ in the minimum premium as the deadline decreases.
   give `FastWindow.price`, `FastWindow.at_position`,
   `PauliReadout.freeExcess_growing`, `deadlineGates_growing`,
   `freeExcess_spectrum` and `deadlineGates_spectrum`.
+* [Inverse scale](../../FTQCLean/Stabilizer/TripartiteLatin/InverseScale.lean)
+  and [threshold](../../FTQCLean/Stabilizer/TripartiteLatin/Crossing.lean)
+  give `IntermediateBudget.price`, `affordable`, `excluded` and `squeeze`.
+* [Resource costs](../../FTQCLean/FT/Readout/TripartiteLatin/Resources.lean),
+  [inverse law](../../FTQCLean/FT/Readout/TripartiteLatin/Inverse.lean)
+  and [limits](../../FTQCLean/FT/Readout/TripartiteLatin/InverseLimits.lean)
+  give `ResourceCost.weighted`, `PauliReadout.resourceAtPremium_limit`,
+  `depthAtPremium_inverse`, `spare_inverse`, `controls_inverse`,
+  `wiresAtPremium_inverse` and `simultaneous_inverse`.
+* [Power budgets](../../FTQCLean/Stabilizer/TripartiteLatin/PowerBudget.lean)
+  and [savings exponents](../../FTQCLean/FT/Readout/TripartiteLatin/PowerBudget.lean)
+  give `PowerBudget.intermediate`, `PauliReadout.resourceAtPremium_power`,
+  `depthAtPremium_power` and `simultaneous_power`.
 * [Separation](../../FTQCLean/Stabilizer/TripartiteLatin/FastSeparation.lean)
   and [optimal resources](../../FTQCLean/FT/Readout/TripartiteLatin/FastOptimal.lean)
   prove `PauliReadout.fast_exact` and `freeExcess_step`.

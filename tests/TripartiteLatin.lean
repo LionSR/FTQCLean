@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.PowerBudget
 import FTQCLean.FT.Readout.TripartiteLatin.Reduced
 import FTQCLean.FT.Readout.TripartiteLatin.FineStep
 import FTQCLean.Stabilizer.TripartiteLatin.Cluster
@@ -394,6 +395,32 @@ example :
   rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
   exact (mul_le_mul_of_nonneg_right Real.nat_sqrt_le_real_sqrt (Real.sqrt_nonneg _)).trans_eq
     (Real.mul_self_sqrt (by positivity))
+
+/-- No change of register length, circuit or schedule can improve
+any weighted sum of these budgets at the compact price. -/
+example (u v z : ℕ) :
+    resourceAtPremium 1000000000000 7669175 (fun b a t => u * b + v * a + z * t) =
+      (u + v + z) * 3000001 := by
+  apply (ResourceCost.weighted u v z).exact_of_match trillion
+  intro n A T h
+  obtain ⟨ht, ha, hn⟩ := compact_limits h
+  omega
+
+/-- Budgeting an extra `2 k^(3/8)` buys a common saving of
+`(6/7 + o(1)) k^(1/4)` in the three resources. -/
+example :
+    Tendsto (fun k : ℕ => (3 * √(k : ℝ) -
+      resourceAtPremium k (powerBudget (3 / 8) 2 k) (fun b a t => max t (max a b))) /
+      (k : ℝ) ^ (1 / 4 : ℝ)) atTop (nhds (6 / 7)) := by
+  convert simultaneous_power (α := 3 / 8) (c := 2) (by norm_num) (by norm_num)
+    (by norm_num) using 1 <;> norm_num
+
+/-- A non-power-law surplus in the same range gives the
+corresponding inverse law for the extra wires. -/
+example {e : ℕ → ℕ} (h : IntermediateBudget e) :
+    Tendsto (fun k : ℕ => (6 * √(k : ℝ) - wiresAtPremium k (e k)) /
+      (correction k (e k) ^ 2 / √(k : ℝ))) atTop (nhds (3 / 7)) :=
+  wiresAtPremium_inverse h
 
 /-- Even unlimited resources do not give a constant next term. -/
 example (x : ℝ) : ¬ Tendsto (scaled premium) atTop (nhds x) :=
