@@ -45,10 +45,12 @@ import FTQCLean.Binary.CycleGeneration
 import FTQCLean.Binary.UnionFindRadius
 import FTQCLean.Binary.UnionFindRounds
 import FTQCLean.Binary.UnionFindWitness
+import FTQCLean.Binary.UnionFindRun
 import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Codes.Quantum.PeelingRunInstances
+import FTQCLean.Codes.Quantum.UnionFindRunInstances
 import FTQCLean.Cert.Checker
 import FTQCLean.Cert.BitPrimitives
 import FTQCLean.Cert.SyndromeColumns
