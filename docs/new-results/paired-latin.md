@@ -11,7 +11,12 @@ all lengths. The [affine price law](ancilla-cost.md) identifies this
 quantity with a minimum over stabilizer bases. The following results
 for this model are new in this library.
 
-$$\boxed{\displaystyle e(k)=\frac{23}{3}\sqrt k+O(k^{1/4}).}$$
+$$\boxed{\displaystyle e(k)=\frac{23}{3}\sqrt k+\Theta(k^{1/4}).}$$
+
+The second term is positive for all sufficiently large payloads.
+It remains of fourth-root order when a deadline allows the paired
+clock below, both when optimizing over all lengths and at
+prescribed lengths with the stated space and control budgets.
 
 The coefficient closes the interval $[7.5,8]$ left by the second moment
 and the trimmed Latin square. A single construction also achieves
@@ -29,7 +34,9 @@ $$R=3t+3s+5v+15,\qquad E=\lfloor23t/3\rfloor+9s+12v+39.$$
 * Every feasible direct circuit obeys $G\ge n+2k+e(k)$, with
   $529k\le9(e(k)+3)^2+1564e(k)$ and $23t\le3e(k)+270$.
   This includes degenerate codes, redundant checks and arbitrarily
-  many copies of their control wires.
+  many copies of their control wires. The additional inequality
+  $46t+\lfloor\sqrt{2t}\rfloor\le6e(k)+920$ holds even with arbitrary
+  interleaving and free sign corrections.
 * At $n\ge k+R$ with at most $n-k$ controls, $G\le n+2k+E$ suffices.
   The number of two-qubit layers is at most $3t+1$ for $t\ge1536$
   and at most $3t+12$ otherwise. No fanout or sign correction is needed.
@@ -42,7 +49,11 @@ stated deadline using at most one control per spare site.
 | Payload | Spare sites | Layers | Gates necessary | Gates sufficient |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,027,521 | 3,043 | 3,043 | 3,093,289 | 3,093,429 |
-| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,675,565 | 3,000,010,701,246 |
+| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,675,737 | 3,000,010,701,246 |
+
+At a trillion logical qubits the new lower bound on the premium is
+7,666,749, up from 7,666,577 using the linear inequality alone. This
+already exceeds the leading term $(23/3)\cdot10^6$.
 
 The [Lean examples](../../tests/PairedLatin.lean) give a single $26\times26$
 panel for the first line. The second uses half-dimensions $(394,423)$
@@ -163,6 +174,43 @@ The *least* spare space from which that price law holds is
 asymptotic to $3\sqrt k$. Its lower bound follows from the same
 concentrated peak. The allowance above proves the upper bound.
 
+## Why the fourth root cannot disappear
+
+Write $D=3e(k)+360-23t$. At optimum, choose a basis after deleting
+fixed sites. If a stabilizer of weight at most two used a heavier
+basis row, exchanging that row would lower the gate cost. Hence
+coincident single-site syndromes can occur only on the supports of
+rows of weight at most two. Such a row cannot touch a concentrated
+peak. Its other site would need to contain every row anticommuting
+with it at the peak.
+
+Away from the exceptional sites and the peak, the local
+anticommutation graphs are single edges, triangles or two-edge stars.
+Each edge of the first two kinds gives a two-bit syndrome, so no pair
+appears twice among them. The endpoints of single edges and the star
+centers are all distinct because each gives a singleton syndrome.
+At each row the overall degree is even by commutation.
+
+For $11D\le t$, the odd-degree rows of the peak form two of the
+three Pauli classes. Write $a,b$ for their sizes and $c$ for the third.
+Both $a$ and $b$ differ from $c$, since a row in the first class
+has odd degree $b+c$, and similarly for the second. Two signed edge
+counts now suffice.
+
+* If $b>c$, compare the two rectangles incident to the first class.
+  Their difference is $a(b-c)$. Exchange the first two classes if needed.
+* If $c$ is largest, compare the cut at the third class with twice the
+  rectangle between the other two. The difference is $a(c-b)+b(c-a)$.
+
+In both comparisons the weights sum to at most zero on every triangle.
+Distinct endpoints bound the single-edge contribution. Parity limits
+the number of stars that can touch the two odd classes. The exceptional
+sites enter through the square of the off-peak excess. Together these
+estimates give $t\le 2B^2+400D$. If $2D^2\le t$, the moment and cut
+bounds also give $B+62\le D$. Thus $t\le2(D+100)^2$ for all payloads,
+which implies the displayed integer lower bound. The proof establishes
+the order of the correction and leaves its best coefficient open.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -179,6 +227,13 @@ concentrated peak. The allowance above proves the upper bound.
   [Compression](../../FTQCLean/Stabilizer/CornerParity/Compression.lean)
   prove `StabCode.Work.premium_parity`, `CoreProfile.rigidity`,
   `CoreProfile.compression` and `iff_of_allowance`.
+* [Signed counts](../../FTQCLean/Stabilizer/FourthRoot/Pricing.lean),
+  [integer converse](../../FTQCLean/Stabilizer/FourthRoot/Lower.lean),
+  [second term](../../FTQCLean/Stabilizer/FourthRoot/Rates.lean) and
+  [clocked version](../../FTQCLean/FT/Readout/FourthRoot.lean) prove
+  `StabCode.Work.premium_fourth_lower`, `premium_fourth_theta`,
+  `PauliReadout.Relaxed.fourth_lower`, `freeExcess_fourth` and
+  `deadlineGates_fourth`.
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
   `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,
