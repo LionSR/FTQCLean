@@ -23,11 +23,11 @@ open PairedLatin
 
 namespace Filling
 
-variable {H X D : Type*} [DecidableEq H] [DecidableEq X] [DecidableEq D]
-  [Fintype H] [Fintype X] [Fintype D] {M : Pairs H X (Outer H X D)} (F : Filling M)
+variable {H X D : Type*} {ρ : ℕ} [DecidableEq H] [DecidableEq X] [DecidableEq D]
+  [Fintype H] [Fintype X] [Fintype D] {M : Pairs H X (Slots H X D ρ)} (F : Filling M)
 
-private theorem chord_inj {i j : Bool × Outer H X D}
-    (he : ends (anchor (D := D) (M.x i.1 i.2), anchor (M.y i.1 i.2)) =
+private theorem chord_inj {i j : Bool × Slots H X D ρ}
+    (he : ends (anchor (D := D) (ρ := ρ) (M.x i.1 i.2), anchor (M.y i.1 i.2)) =
       ends (anchor (M.x j.1 j.2), anchor (M.y j.1 j.2))) : i = j := by
   apply M.simple
   change ends (_, _) = ends (_, _)
@@ -35,8 +35,8 @@ private theorem chord_inj {i j : Bool × Outer H X D}
 
 private theorem rays_eq {a b : Bool} {p q : H ⊕ D}
     (he : ends (ray (F.stars p) a) = ends (ray (F.stars q) b)) : (a, p) = (b, q) := by
-  have he₁ := pivot_front (X := X) (H := H) (D := D)
-  have he₂ := pivot_back (X := X) (H := H) (D := D)
+  have he₁ := pivot_front (X := X) (H := H) (D := D) (ρ := ρ)
+  have he₂ := pivot_back (X := X) (H := H) (D := D) (ρ := ρ)
   cases a <;> cases b <;> simp only [ray, stars, Bool.false_eq_true, ↓reduceIte, ends_eq, symbol,
     Sum.inr.injEq, pivot_inj.eq_iff, he₁, he₂, false_and, or_false] at he
   · rw [he.1]
@@ -44,9 +44,9 @@ private theorem rays_eq {a b : Bool} {p q : H ⊕ D}
   · simp [front, back] at he
   rw [he.1]
 
-private theorem ray_ne_chord (a b : Bool) (p : H ⊕ D) (w : Outer H X D) :
+private theorem ray_ne_chord (a b : Bool) (p : H ⊕ D) (w : Slots H X D ρ) :
     ends (ray (F.stars p) a) ≠
-      ends (anchor (M.x b w), anchor (D := D) (M.y b w)) := by
+      ends (anchor (M.x b w), anchor (D := D) (ρ := ρ) (M.y b w)) := by
   cases a <;> simp [ray, stars, anchor, pivot, hub, ends_eq, symbol, front, back]
 
 theorem required_injective : Injective (ends ∘ F.required) := by
@@ -67,7 +67,7 @@ theorem required_injective : Injective (ends ∘ F.required) := by
     cases b <;> simp [ends_eq, line, symbol, ray, stars] at he
   all_goals simp [line, symbol, ends_eq, ray, stars, anchor, hub] at he
 
-theorem required_size (i : Ledger H X D) : #(ends (F.required i)) = 2 := by
+theorem required_size (i : Ledger H X D ρ) : #(ends (F.required i)) = 2 := by
   apply ends_size
   rcases i with ⟨i, j⟩ | ⟨⟨b, i⟩, z⟩ | ⟨b, p⟩ | ⟨b, w⟩
   · simp [required, line]
@@ -78,7 +78,7 @@ theorem required_size (i : Ledger H X D) : #(ends (F.required i)) = 2 := by
 /-- All partners can be chosen bijectively. No orientation
 changes are required. -/
 theorem partners :
-    ∃ e : Ledger H X D ≃ (Twin H X D ⊕ Face H X D × Fin 3),
+    ∃ e : Ledger H X D ρ ≃ (Twin H X D ⊕ Face H X D ρ × Fin 3),
       ∀ i, F.given (e i) = F.required i :=
   cover_equiv (fun _ _ he => F.required_injective (congrArg ends he))
     ledger_count F.cover
@@ -91,7 +91,7 @@ theorem pair_injective :
   exact ⟨j, congrArg ends hj⟩
 
 theorem pair_size
-    (i : Twin H X D ⊕ Face H X D × Fin 3) : #(ends (F.given i)) = 2 := by
+    (i : Twin H X D ⊕ Face H X D ρ × Fin 3) : #(ends (F.given i)) = 2 := by
   obtain ⟨e, he⟩ := F.partners
   obtain ⟨i, rfl⟩ := e.surjective i
   rw [he, required_size]

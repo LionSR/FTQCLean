@@ -128,16 +128,17 @@ theorem valid : (panel l a).Valid := by
     obtain ⟨y, _, he⟩ := mem_map.mp hk
     cases he
 
-def layout (hl : 2 ≤ l) (a : ℕ) : Layout (pairs l a) Unit where
-  blocks := by
-    have ha : 4 ≤ #(panel l a).a := by simp [panel, Even]; omega
-    have hb : 4 ≤ #(panel l a).b := by simp [panel, Even]; omega
-    exact ⟨fun _ => panel l a, fun _ => valid, fun _ => Piece.cuts_large ha hb,
-      fun _ _ he => Prod.ext (Subsingleton.elim _ _) (Piece.cuts_unique valid ha hb he)⟩
-  tally f := by simpa using tally f
+def block (hl : 2 ≤ l) (a : ℕ) : Heavy (V l a) Unit := by
+  have ha : 4 ≤ #(panel l a).a := by simp [panel, Even]; omega
+  have hb : 4 ≤ #(panel l a).b := by simp [panel, Even]; omega
+  exact ⟨fun _ => panel l a, fun _ => valid, fun _ => Piece.cuts_large ha hb,
+    fun _ _ he => Prod.ext (Subsingleton.elim _ _) (Piece.cuts_unique valid ha hb he)⟩
+
+def layout (hl : 2 ≤ l) (a : ℕ) : Layout (pairs l a) Unit Empty :=
+  Layout.basic (block hl a) (fun f => by simpa [block] using tally f)
 
 theorem price (hl : 2 ≤ l) : (layout hl a).price = 4 * l + 2 * a + 1 := by
-  simp [Layout.price, layout, panel, Piece.price, Even, Odd]
+  simp [Layout.price, layout, Layout.basic, block, panel, Piece.price, Even, Odd]
   omega
 
 theorem count (l a : ℕ) : Fintype.card (ListSide l a) = 2 * l * (l + 2 * a + 1) := by

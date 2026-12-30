@@ -10,8 +10,8 @@ import FTQCLean.Stabilizer.PairedLatin.LargePieces
 
 New construction for the fourth-root term. Each extra panel
 is a complete multipartite graph on at most three classes. Its
-edges have to be served by triangles, split between the two
-sides of a Latin square. A degree imbalance of one is allowed
+edges are served by triangles, either internally or on the
+two sides of a Latin square. A degree imbalance of one is allowed
 at vertices that also occur in a two-check site on one side.
 -/
 
@@ -44,14 +44,35 @@ def total {V : Type*} (p : Piece V) (f : V → V → F2) :=
   (∑ i ∈ p.a, ∑ j ∈ p.b, f i j) + (∑ i ∈ p.a, ∑ j ∈ p.c, f i j) +
     ∑ i ∈ p.b, ∑ j ∈ p.c, f i j
 
-/-- Realization of the edge lists on sites with large labels. -/
-structure Layout {H X W : Type*} [DecidableEq H] [DecidableEq X] [Fintype W]
-    (M : Pairs H X W) (J : Type*) [Fintype J] where
-  blocks : Heavy (Hub H X) J
-  tally : ∀ f, (∑ i, total (blocks.sites i) f) = ∑ b, ∑ w, f (M.x b w) (M.y b w)
+/-- A triangle contributes each of its three edges once. -/
+def corners {V : Type*} (t : Trio V) (f : V → V → F2) :=
+  ∑ i, f (sides t i).1 (sides t i).2
 
-variable {H X W U J : Type*} [DecidableEq H] [DecidableEq X] [Fintype W] [Fintype U]
-  [Fintype J] {M : Pairs H X W}
+/-- Each panel edge occurs either in the two lists, or at
+one of the internal triangles. These triangles encode more
+logical qubits without increasing the check count. -/
+structure Layout {H X W : Type*} [DecidableEq H] [DecidableEq X] [Fintype W]
+    (M : Pairs H X W) (J R : Type*) [Fintype J] [Fintype R] where
+  blocks : Heavy (Hub H X) J
+  extra : R → Trio (Hub H X)
+  two : ∀ r i, #(ends (sides (extra r) i)) = 2
+  simple : Injective (fun ri : R × Fin 3 => ends (sides (extra ri.1) ri.2))
+  apart : ∀ r i b w, ends (sides (extra r) i) ≠ ends (M.x b w, M.y b w)
+  tally : ∀ f, (∑ i, total (blocks.sites i) f) =
+    (∑ b, ∑ w, f (M.x b w) (M.y b w)) + ∑ r, corners (extra r) f
+
+variable {H X W U J R : Type*} [DecidableEq H] [DecidableEq X] [Fintype W] [Fintype U]
+  [Fintype J] [Fintype R] {M : Pairs H X W}
+
+/-- Special case with no additional triangles. -/
+def Layout.basic (B : Heavy (Hub H X) J) (ht : ∀ f,
+    (∑ i, total (B.sites i) f) = ∑ b, ∑ w, f (M.x b w) (M.y b w)) : Layout M J Empty where
+  blocks := B
+  extra := Empty.elim
+  two := by intro r; cases r
+  simple := by rintro ⟨r, _⟩; cases r
+  apart := by intro r; cases r
+  tally f := by simp [ht]
 
 /-- The numbering of the two edge lists is immaterial. -/
 def Pairs.reindex (M : Pairs H X W) (e : U ≃ W) : Pairs H X U where
@@ -68,12 +89,16 @@ def Pairs.reindex (M : Pairs H X W) (e : U ≃ W) : Pairs H X U where
       exact Fintype.sum_equiv e _ _ fun _ => rfl
     rw [h, h, M.balance]
 
-def Layout.reindex (L : Layout M J) (e : U ≃ W) : Layout (M.reindex e) J where
+def Layout.reindex (L : Layout M J R) (e : U ≃ W) : Layout (M.reindex e) J R where
   blocks := L.blocks
+  extra := L.extra
+  two := L.two
+  simple := L.simple
+  apart r i b w := L.apart r i b (e w)
   tally f := by
-    rw [L.tally]
+    rw [L.tally, add_left_inj]
     exact sum_congr rfl fun _ _ => (Fintype.sum_equiv e _ _ fun _ => rfl).symm
 
-def Layout.price (L : Layout M J) := ∑ j, (L.blocks.sites j).price
+def Layout.price (L : Layout M J R) := ∑ j, (L.blocks.sites j).price
 
 end Symp.Checks.TripartiteLatin

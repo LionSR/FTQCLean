@@ -23,10 +23,13 @@ namespace PauliReadout
 
 variable {n k A T e : ℕ}
 
-/-- The peak load is bounded by all three resources at once.
-The reduction handles duplicate rows and fixed qubits. -/
-theorem Relaxed.profile (h : Relaxed n k A (n + 2 * k + e) T) (hk : 0 < k) :
-    ∃ r q L B z, CoreProfile k e r q L B z ∧ L ≤ min T (min A (n - k)) := by
+/-- A common load cap, on a generating list of size exactly
+the rank. This includes physical redundancy even if some of
+the logical qubits are unused. -/
+theorem Relaxed.bounded_basis {G : ℕ} (h : Relaxed n k A G T) (hk : 0 < k) :
+    ∃ (S : StabCode (Fin n)) (M : Fin S.rank → Pauli (Fin n)),
+      S.IsBasis M ∧ k ≤ S.numLogical ∧ S.DistGE 3 ∧ ∑ j, (M j).weight ≤ G ∧
+      ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ min T (min A (n - k)) := by
   obtain ⟨S, M, a, o, d, τ, hm, hl, hd, _, ha, hg, ht⟩ := h.basis
   have hr := S.rank_add_numLogical
   rw [Fintype.card_fin] at hr
@@ -35,9 +38,20 @@ theorem Relaxed.profile (h : Relaxed n k A (n + 2 * k + e) T) (hk : 0 < k) :
       show 1 ≤ a j from Nat.zero_lt_of_lt (τ.link j ⟨0, by omega⟩).1.isLt
     rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hh
     exact hh.trans ha
-  obtain ⟨_, _, _, _, _, hf, hp, hq, -⟩ :=
-    hm.isGeneratedBy.limited_profile hd hl hg (T := d) (τ.capacities.2) hk
-  exact ⟨_, _, _, _, _, hf, by omega⟩
+  refine ⟨S, M, hm, hl, hd, hg, fun i => ?_⟩
+  have hi : siteLoad (fun j => (M j).toSymp) i ≤ d := τ.capacities.2 i
+  have hx : siteLoad (fun j => (M j).toSymp) i ≤ S.rank :=
+    (card_le_univ _).trans_eq (Fintype.card_fin _)
+  omega
+
+/-- The peak load is bounded by all three resources at once.
+The reduction handles duplicate rows and fixed qubits. -/
+theorem Relaxed.profile (h : Relaxed n k A (n + 2 * k + e) T) (hk : 0 < k) :
+    ∃ r q L B z, CoreProfile k e r q L B z ∧ L ≤ min T (min A (n - k)) := by
+  obtain ⟨_, _, hm, hl, hd, hg, ht⟩ := h.bounded_basis hk
+  obtain ⟨_, _, _, _, _, hf, hp, _⟩ :=
+    hm.isGeneratedBy.limited_profile hd hl hg ht hk
+  exact ⟨_, _, _, _, _, hf, hp⟩
 
 /-- **Finite resource test.** All three quantities must exceed
 the same lower threshold. The quadratic test is stronger for

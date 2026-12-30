@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.CornerParity.Reduction
+import FTQCLean.Stabilizer.CheckBudget
 
 /-!
 # Exchange of short checks at minimum incidence cost
@@ -37,12 +38,11 @@ namespace StabCode.Work
 variable {n k : ℕ} {κ : Type*} [Fintype κ] {S : StabCode (Fin n)}
   {M : κ → Pauli (Fin n)}
 
-/-- Any row used to produce a word in the stabilizer has weight
-no greater than that word in an optimal presentation. -/
-theorem exchange (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
-    (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ n + 2 * k + premium k)
-    (c : κ → F2) {j : κ} (hj : c j ≠ 0) :
-    (M j).weight ≤ weight (∑ b, c b • (M b).toSymp) := by
+/-- Replace one generator by any word using it. All other
+generators, including their phases, stay unchanged. -/
+theorem replace_row (hm : S.IsGeneratedBy M) (c : κ → F2) {j : κ} (hj : c j ≠ 0) :
+    ∃ N, S.IsGeneratedBy N ∧ (N j).weight = weight (∑ b, c b • (M b).toSymp) ∧
+      ∀ i, i ≠ j → N i = M i := by
   classical
   let g (i) := (M i).toSymp
   let v := ∑ b, c b • g b
@@ -73,19 +73,51 @@ theorem exchange (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     split
     · exact Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (h b)
     exact h _
-  have hl := (of_span (Fintype.card_fin _) hf hd hk le_rfl).lower
-  have he : (∑ i ∈ univ.erase j, weight (f i)) =
-      ∑ i ∈ univ.erase j, (M i).weight := by
-    refine sum_congr rfl fun i hi => ?_
-    rw [show f i = g i from ite_eq_right (mem_erase.mp hi).1]
-    rfl
-  rw [← add_sum_erase _ _ (mem_univ j), he, show f j = v from ite_eq_left rfl] at hl
-  rw [← add_sum_erase _ _ (mem_univ j)] at hw
-  change _ ≤ weight v
+  have hv : v ∈ S.hat := by
+    rw [hf]
+    exact Submodule.subset_span ⟨j, ite_eq_left rfl⟩
+  obtain ⟨P, hp, he⟩ := mem_hat.mp hv
+  let N := fun i => if i = j then P else M i
+  have ha : (fun i => (N i).toSymp) = f := by
+    funext i
+    by_cases hi : i = j <;> simp [N, f, hi, he, g]
+  refine ⟨N, isGeneratedBy_of_span (fun i => ?_) (by rw [ha, hf]), ?_, fun _ h => ite_eq_right h⟩
+  · unfold N
+    split
+    · exact hp
+    exact hm.mem _
+  rw [show N j = P from ite_eq_left rfl]
+  change weight P.toSymp = weight v
+  rw [he]
+
+/-- An exchange changes the total work by exactly the difference
+of the two row weights. -/
+theorem replace_cost {N : κ → Pauli (Fin n)} {j : κ} (h : ∀ i, i ≠ j → N i = M i) :
+    (∑ i, (N i).weight) + (M j).weight = (∑ i, (M i).weight) + (N j).weight := by
+  classical
+  have he : (∑ i ∈ univ.erase j, (N i).weight) = ∑ i ∈ univ.erase j, (M i).weight :=
+    sum_congr rfl fun i hi => by rw [h i (mem_erase.mp hi).1]
+  rw [← add_sum_erase _ (fun i => (N i).weight) (mem_univ j), he,
+    ← add_sum_erase _ (fun i => (M i).weight) (mem_univ j)]
   omega
 
-theorem short_support (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+/-- Any row used to produce a word in the stabilizer has weight
+no greater than that word in an optimal presentation. -/
+theorem exchange (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ n + 2 * k + premium k)
+    (c : κ → F2) {j : κ} (hj : c j ≠ 0) :
+    (M j).weight ≤ weight (∑ b, c b • (M b).toSymp) := by
+  obtain ⟨N, hn, he, hs⟩ := replace_row hm c hj
+  have hl := (of_span (Fintype.card_fin _) hn.hat_eq hd hk le_rfl).lower
+  change _ ≤ ∑ i, (N i).weight at hl
+  have := replace_cost hs
+  omega
+
+/-- Any word of weight at most two expands using only short rows. -/
+def ShortClosed (M : κ → Pauli (Fin n)) : Prop :=
+  ∀ (c : κ → F2) (j : κ), c j ≠ 0 → weight (∑ b, c b • (M b).toSymp) ≤ 2 → (M j).weight ≤ 2
+
+theorem ShortClosed.support_le (hc : ShortClosed M) (hm : S.IsGeneratedBy M)
     {v : Symp (Fin n) F2} (hv : v ∈ S.hat) (hl : weight v ≤ 2) :
     support v ⊆ shortSites (fun j => (M j).toSymp) := by
   rw [hm.hat_eq] at hv
@@ -101,12 +133,15 @@ theorem short_support (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
   apply mem_supported_iff.mpr
   intro i hi
   exact mem_biUnion.mpr
-    ⟨j, mem_filter.mpr ⟨mem_univ _, (exchange hm hd hk hw c hj).trans hl⟩, hi⟩
+    ⟨j, mem_filter.mpr ⟨mem_univ _, hc c j hj hl⟩, hi⟩
 
-/-- Only sites incident to a short check can have coincident
-single-site labels. There are no fixed sites in the reduced code. -/
-theorem separate_off_short (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+theorem short_support (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ n + 2 * k + premium k)
+    {v : Symp (Fin n) F2} (hv : v ∈ S.hat) (hl : weight v ≤ 2) :
+    support v ⊆ shortSites (fun j => (M j).toSymp) :=
+  ShortClosed.support_le (fun c _ hj hh => (exchange hm hd hk hw c hj).trans hh) hm hv hl
+
+theorem ShortClosed.separated (hc : ShortClosed M) (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (hf : ∀ i t, letter (i, t) ∉ S.hat) :
     let g := fun j => (M j).toSymp
     SeparatedOff g (shortSites g) := by
@@ -126,7 +161,7 @@ theorem separate_off_short (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     rw [show v = -letter p + letter q from rfl, map_add, map_neg, readout_letter,
       readout_letter, labels_injective he, neg_add_cancel]
   have hv : weight v ≤ 2 := (weight_add_le _ _).trans (by simp)
-  have hz := short_support hm hd hk hw (distGE_iff_symp.mp hd _ hd' (by omega)) hv
+  have hz := hc.support_le hm (distGE_iff_symp.mp hd _ hd' (by omega)) hv
   have h : v = 0 := by
     apply weight_eq_zero.mp
     apply card_eq_zero.mpr
@@ -139,5 +174,38 @@ theorem separate_off_short (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
     · exact hp ((mem_singleton.mp h) ▸ hx)
     exact hq ((mem_singleton.mp h) ▸ hx)
   exact letter_injective (neg_add_eq_zero.mp h)
+
+/-- Only sites incident to a short check can have coincident
+single-site labels. There are no fixed sites in the reduced code. -/
+theorem separate_off_short (hm : S.IsGeneratedBy M) (hd : S.DistGE 3)
+    (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ n + 2 * k + premium k)
+    (hf : ∀ i t, letter (i, t) ∉ S.hat) :
+    let g := fun j => (M j).toSymp
+    SeparatedOff g (shortSites g) :=
+  ShortClosed.separated (fun c _ hj hh => (exchange hm hd hk hw c hj).trans hh) hm hd hf
+
+/-- For an arbitrary circuit, minimize incidence only among
+presentations obtained by replacing rows with short words.
+At any site avoiding all short rows the new load cannot increase. -/
+theorem close_short (hm : S.IsGeneratedBy M) :
+    ∃ N : κ → Pauli (Fin n), S.IsGeneratedBy N ∧ ShortClosed N ∧
+      (∑ j, (N j).weight) ≤ ∑ j, (M j).weight ∧
+      ∀ j, (N j).weight ≤ 2 ∨ N j = M j := by
+  let V : Set ℕ := {w | ∃ N : κ → Pauli (Fin n), S.IsGeneratedBy N ∧
+    (∑ j, (N j).weight) = w ∧ ∀ j, (N j).weight ≤ 2 ∨ N j = M j}
+  have ha : ∑ j, (M j).weight ∈ V := ⟨M, hm, rfl, fun _ => Or.inr rfl⟩
+  obtain ⟨N, hn, hw, hr⟩ := Nat.sInf_mem (s := V) ⟨_, ha⟩
+  refine ⟨N, hn, ?_, hw.le.trans (Nat.sInf_le ha), hr⟩
+  intro c j hj hc
+  obtain ⟨P, hp, he, hs⟩ := replace_row hn c hj
+  have ht := replace_cost hs
+  have hu : sInf V ≤ ∑ i, (P i).weight := by
+    refine Nat.sInf_le ⟨P, hp, rfl, fun i => ?_⟩
+    by_cases hi : i = j
+    · subst i
+      exact Or.inl (he.le.trans hc)
+    rw [hs i hi]
+    exact hr i
+  omega
 
 end StabCode.Work

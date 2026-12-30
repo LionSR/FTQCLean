@@ -9,11 +9,9 @@ import FTQCLean.Stabilizer.PairedLatin.Board
 /-!
 # Prescribed positions on a Latin board
 
-Use the former three-part board with some of its middle
-positions reassigned to the panels. For each panel vertex,
-the omissions consist of its incident panel edges and at most
-one additional position. Odd vertices use this last position
-on just one side.
+One list of edges is assigned directly to positions no longer
+needed by the stars. The other lists each have the length of
+a full row. They will be permuted to avoid repeated symbols.
 -/
 
 open Finset Function
@@ -26,9 +24,11 @@ open PairedLatin
 
 abbrev Outer (H X D : Type*) := (H ⊕ D) ⊕ X
 abbrev Index (H X D : Type*) := Track (Outer H X D) (H ⊕ D)
-abbrev Alphabet (H X D : Type*) := Option (Hub H X) ⊕ D ⊕ (H ⊕ D) ⊕ (H ⊕ D)
+abbrev Slots (H X D : Type*) (ρ : ℕ) := Outer H X D ⊕ Fin ρ × Index H X D
+abbrev Special (H X : Type*) (ρ : ℕ) := Hub H X ⊕ Fin (2 * ρ + 1)
+abbrev Alphabet (H X D : Type*) (ρ : ℕ) := Special H X ρ ⊕ D ⊕ (H ⊕ D) ⊕ (H ⊕ D)
 
-variable {H X D : Type*}
+variable {H X D : Type*} {ρ : ℕ}
 
 def middle : H ⊕ D ↪ Index H X D := Embedding.inl.trans PairedLatin.inner
 
@@ -40,96 +40,66 @@ def first : H ⊕ D ↪ Index H X D := Embedding.inl.trans outer
 
 def basic : D ↪ Index H X D := Embedding.inr.trans middle
 
-def extra (b : Bool) : Option (Hub H X) → Finset (Index H X D)
-  | none => ∅
-  | some (.inl h) => {middle (.inl h)}
-  | some (.inr (s, x)) => if b = s then {outer (.inr x)} else ∅
-
-variable [DecidableEq H] [DecidableEq X] [DecidableEq D] [Fintype H] [Fintype X] [Fintype D]
+variable [DecidableEq H] [DecidableEq X]
 
 namespace Pairs
 
-variable (M : Pairs H X (Outer H X D))
+/-- The simple edge lists use a vertex at most once per neighbor. -/
+theorem degree_le {U W : Type*} [Fintype U] [Fintype W] [Fintype H] [Fintype X]
+    (M : Pairs H X W) (b : Bool) (f : U ↪ W) (v : Hub H X) :
+    #(univ.filter fun i => v ∈ ends (M.x b (f i), M.y b (f i))) ≤ Fintype.card (Hub H X) := by
+  let s := univ.filter fun i => v ∈ ends (M.x b (f i), M.y b (f i))
+  let other (i : U) := if v = M.x b (f i) then M.y b (f i) else M.x b (f i)
+  have he (i) (hi : i ∈ s) : ends (M.x b (f i), M.y b (f i)) = ends (v, other i) := by
+    have hh : v = M.x b (f i) ∨ v = M.y b (f i) := by simpa [ends] using (mem_filter.mp hi).2
+    unfold other
+    rw [ends_eq]
+    split <;> tauto
+  have hh : Set.InjOn other s := by
+    intro i hi j hj h
+    apply f.injective
+    exact (Prod.mk.inj (M.simple (a₁ := (b, f i)) (a₂ := (b, f j))
+      (by dsimp; rw [he i hi, he j hj, h]))).2
+  exact (card_image_of_injOn hh).symm.le.trans (card_le_univ _)
 
-def absent (b : Bool) : Option (Hub H X) → Finset (Index H X D)
-  | none => ∅
-  | some v => ((univ.filter fun w => v ∈ ends (M.x b w, M.y b w)).map edgePos) ∪
-    extra b (some v)
+variable [Fintype H] [Fintype X] [Fintype D] (M : Pairs H X (Slots H X D ρ))
 
-omit [Fintype H] [Fintype X] [Fintype D] [DecidableEq H] [DecidableEq X] [DecidableEq D] in
-private theorem disjoint_extra (b : Bool) (v : Hub H X) (w : Outer H X D) :
-    edgePos w ∉ extra b (some v) := by
-  rcases v with h | ⟨s, y⟩
-  · rcases w with p | x <;> simp [edgePos, middle, extra, patch, PairedLatin.inner]
-  rcases w with p | x <;> by_cases he : b = s <;>
-    simp [edgePos, extra, outer, patch, PairedLatin.inner, he]
+def entry (b : Bool) (w : Slots H X D ρ) := ends (M.x b w, M.y b w)
 
-theorem absent_count (b : Bool) (v : Hub H X) :
-    #(M.absent b (some v)) = #(univ.filter fun w => v ∈ ends (M.x b w, M.y b w)) +
-      (match v with | .inl _ => 1 | .inr _ => bias b v) := by
-  rw [absent, card_union_of_disjoint, card_map]
-  · rcases v with h | ⟨s, x⟩
-    · simp [extra]
-    by_cases he : b = s <;> simp [extra, bias, he]
-  exact disjoint_left.mpr fun _ hi => by
-    obtain ⟨w, _, rfl⟩ := mem_map.mp hi
-    exact disjoint_extra _ _ _
+theorem entry_size (b : Bool) (w : Slots H X D ρ) : #(M.entry b w) = 2 :=
+  ends_size (M.apart b w)
 
-theorem absent_balance (z : Option (Hub H X)) : #(M.absent false z) = #(M.absent true z) := by
-  cases z with
-  | none => rfl
-  | some v =>
-    rw [absent_count, absent_count]
-    have hh := M.balance v
-    cases v <;> simp only [bias] at hh ⊢ <;> omega
+/-- The base omissions on the side `b`, before the full batches. -/
+def marks (b : Bool) : Index H X D → Finset (Hub H X)
+  | .inl (.inl _) => ∅
+  | .inl (.inr x) => {.inr (b, x)}
+  | .inr (.inl (.inl (.inl h))) => {.inl h}
+  | .inr (.inl (.inl (.inr _))) => ∅
+  | .inr (.inl (.inr x)) => M.entry b (.inl (.inr x))
+  | .inr (.inr p) => M.entry b (.inl (.inl p))
 
-theorem absent_le (z : Option (Hub H X)) (b : Bool) :
-    #(M.absent b z) ≤ Fintype.card (Outer H X D) + 1 := by
-  cases z with
-  | none => simp [absent]
-  | some v =>
-    rw [absent_count]
-    refine Nat.add_le_add (card_le_univ _) ?_
-    rcases v with h | ⟨s, x⟩
-    · exact le_rfl
-    simp only [bias]
-    split <;> decide
+theorem marks_le (b : Bool) (i : Index H X D) : #(M.marks b i) ≤ 2 := by
+  rcases i with (p | x) | ((h | d) | x) | p <;> simp [marks, entry_size]
 
-@[simp] theorem first_mem (b : Bool) (z : Option (Hub H X)) (p : H ⊕ D) :
-    first p ∉ M.absent b z := by
-  rcases z with _ | h | ⟨s, x⟩
-  · simp [absent]
-  · simp [absent, extra, first, middle, edgePos, PairedLatin.inner, outer, patch, Sum.exists]
-  by_cases he : b = s <;>
-    simp [absent, extra, first, edgePos, PairedLatin.inner, outer, patch, Sum.exists, he]
-
-@[simp] theorem middle_mem (b : Bool) (z : Option (Hub H X)) (p : H ⊕ D) :
-    middle p ∈ M.absent b z ↔ ∃ h, z = some (.inl h) ∧ p = .inl h := by
-  rcases z with _ | h | ⟨s, x⟩
-  · simp [absent]
-  · simp [absent, extra, middle, edgePos, PairedLatin.inner, patch, Sum.exists]
-  by_cases he : b = s <;>
-    simp [absent, extra, middle, edgePos, PairedLatin.inner, outer, patch, Sum.exists, he]
-
-@[simp] theorem extra_mem (b : Bool) (z : Option (Hub H X)) (x : X) :
-    outer (.inr x) ∈ M.absent b z ↔ z = some (.inr (b, x)) := by
-  rcases z with _ | h | ⟨s, y⟩
-  · simp [absent]
-  · simp [absent, extra, middle, edgePos, PairedLatin.inner, outer, patch, Sum.exists]
-  by_cases he : b = s <;>
-    simp [absent, extra, edgePos, PairedLatin.inner, outer, patch, Sum.exists, he, eq_comm]
-
-@[simp] theorem edge_mem (b : Bool) (z : Option (Hub H X)) (w : Outer H X D) :
-    edgePos w ∈ M.absent b z ↔ z = some (M.x b w) ∨ z = some (M.y b w) := by
-  cases z with
-  | none => simp [absent]
-  | some v => simp [absent, disjoint_extra, ends]
-
-theorem edge_count (b : Bool) (w : Outer H X D) :
-    #(univ.filter fun z => edgePos w ∈ M.absent b z) = 2 := by
-  have he : (univ.filter fun z => edgePos w ∈ M.absent b z) =
-      {some (M.x b w), some (M.y b w)} := by ext; simp
-  rw [he, card_pair (fun h => M.apart b w (Option.some.inj h))]
+theorem marks_count (b : Bool) (v : Hub H X) :
+    #(univ.filter fun i => v ∈ M.marks b i) =
+      #(univ.filter fun w => v ∈ M.entry b (.inl w)) +
+        (match v with | .inl _ => 1 | .inr _ => bias b v) := by
+  rw [card_filter, card_filter]
+  simp only [Fintype.sum_sum_type, marks, notMem_empty, ↓reduceIte, sum_const_zero,
+    zero_add, mem_singleton]
+  rcases v with h | ⟨s, x⟩
+  · simp
+    simp only [card_filter]
+    ac_rfl
+  by_cases he : s = b
+  · subst s
+    simp [bias]
+    simp only [card_filter]
+    ac_rfl
+  simp [bias, he, Ne.symm he]
+  simp only [card_filter]
+  ac_rfl
 
 end Pairs
 
