@@ -5874,6 +5874,7 @@ import FTQCLean.FT.Gadget.TransversalMeas
 import FTQCLean.FT.Gadget.UnitaryDecoder
 import FTQCLean.FT.Gadget.UnitaryReg
 import FTQCLean.FT.Gadget.VerifiedPrep
+import FTQCLean.FT.HGPFastExtraction
 import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPFoldLogicalSigns
 import FTQCLean.FT.HGPSingleShotAdaptiveCard
