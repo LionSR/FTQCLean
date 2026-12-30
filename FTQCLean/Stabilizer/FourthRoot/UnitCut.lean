@@ -9,10 +9,11 @@ import FTQCLean.Stabilizer.CornerParity.Triangles
 /-!
 # A cut with equal penalties for a missed or an extra edge
 
-The two sides of the cut are a single class `A` and its
-complement. Crossing edges score one unit, the others minus
-one. A triangle contributes at most one unit and a double at
-most minus one plus twice its number of endpoints in `A`.
+Usually the cut separates a single class `A` from its
+complement. It can also split a class. Crossing edges score
+one unit, the others minus one. A triangle contributes at most
+one unit and a double at most minus one plus twice its number
+of endpoints on the chosen side.
 All weights are scaled by four to use the parity charge.
 -/
 
@@ -24,32 +25,33 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq
   {g : κ → Symp ι F2} {i : ι} {A B C : Finset κ}
   {p : ι} {D T S E : Finset ι}
 
-private def sign (A : Finset κ) (j k : κ) : ℤ := if j ∈ A ↔ k ∈ A then -4 else 4
+/-- Weight four across a cut and minus four on each side. -/
+def cutSign (A : Finset κ) (j k : κ) : ℤ := if j ∈ A ↔ k ∈ A then -4 else 4
 
 omit [Fintype κ] in
-private theorem sign_comm (A : Finset κ) (j k : κ) : sign A j k = sign A k j := by
-  by_cases hj : j ∈ A <;> by_cases hk : k ∈ A <;> simp [sign, *]
+theorem cutSign_comm (A : Finset κ) (j k : κ) : cutSign A j k = cutSign A k j := by
+  by_cases hj : j ∈ A <;> by_cases hk : k ∈ A <;> simp [cutSign, *]
 
 omit [Fintype κ] in
 private theorem sign_tri (A : Finset κ) (j k l : κ) :
-    sign A j k + sign A j l + sign A k l ≤ 4 := by
-  by_cases hj : j ∈ A <;> by_cases hk : k ∈ A <;> by_cases hl : l ∈ A <;> simp [sign, *]
+    cutSign A j k + cutSign A j l + cutSign A k l ≤ 4 := by
+  by_cases hj : j ∈ A <;> by_cases hk : k ∈ A <;> by_cases hl : l ∈ A <;> simp [cutSign, *]
 
 private theorem peak_sign (f : Frame g p A B C) :
-    score g (sign A) p = 8 * ((#A : ℤ) * #B + #A * #C - #B * #C) := by
-  have hab : rectangle (sign A) A B = (#A : ℤ) * #B * 4 := by
+    score g (cutSign A) p = 8 * ((#A : ℤ) * #B + #A * #C - #B * #C) := by
+  have hab : rectangle (cutSign A) A B = (#A : ℤ) * #B * 4 := by
     apply rectangle_eq
     intro j hj k hk
-    simp [sign, hj, disjoint_right.mp f.ab hk]
-  have hac : rectangle (sign A) A C = (#A : ℤ) * #C * 4 := by
+    simp [cutSign, hj, disjoint_right.mp f.ab hk]
+  have hac : rectangle (cutSign A) A C = (#A : ℤ) * #C * 4 := by
     apply rectangle_eq
     intro j hj k hk
-    simp [sign, hj, disjoint_right.mp f.ac hk]
-  have hbc : rectangle (sign A) B C = (#B : ℤ) * #C * -4 := by
+    simp [cutSign, hj, disjoint_right.mp f.ac hk]
+  have hbc : rectangle (cutSign A) B C = (#B : ℤ) * #C * -4 := by
     apply rectangle_eq
     intro j hj k hk
-    simp [sign, disjoint_right.mp f.ab hj, disjoint_right.mp f.ac hk]
-  rw [f.score_eq (sign_comm A), hab, hac, hbc]
+    simp [cutSign, disjoint_right.mp f.ab hj, disjoint_right.mp f.ac hk]
+  rw [f.score_eq (cutSign_comm A), hab, hac, hbc]
   ring
 
 private theorem paired {a b c d : ℕ} (hab : a ≤ b) (hcd : c ≤ d) :
@@ -90,35 +92,80 @@ theorem count_le : #D + #T + #S ≤ Fintype.card ι := by
   exact card_le_univ _
 
 private theorem edge_sign (A : Finset κ) :
-    (∑ i ∈ D, score g (sign A) i) ≤ 16 * (#A : ℤ) - 8 * #D := by
+    (∑ i ∈ D, score g (cutSign A) i) ≤ 16 * (#(D.biUnion (active g) ∩ A) : ℤ) - 8 * #D := by
   let v (j : κ) : ℤ := if j ∈ A then 1 else 0
-  have hv : (∑ j ∈ D.biUnion (active g), v j) ≤ (#A : ℤ) := by
-    apply le_trans (sum_le_sum_of_subset_of_nonneg (subset_univ _) (by
-      intro j _ _
-      unfold v
-      split <;> decide))
-    simp [v]
+  have hv : (∑ j ∈ D.biUnion (active g), v j) = (#(D.biUnion (active g) ∩ A) : ℤ) := by
+    unfold v
+    rw [← sum_filter, filter_mem_eq_inter]
+    simp
   rw [sum_biUnion h.endpoints] at hv
-  have hh : (∑ i ∈ D, score g (sign A) i) ≤ ∑ i ∈ D, (16 * ∑ j ∈ active g i, v j) - ∑ _ ∈ D, 8 := by
+  have hh : (∑ i ∈ D, score g (cutSign A) i) ≤
+      ∑ i ∈ D, (16 * ∑ j ∈ active g i, v j) - ∑ _ ∈ D, 8 := by
     rw [← sum_sub_distrib]
     apply sum_le_sum
     intro i hi
     obtain ⟨a, b, f⟩ := h.edge i hi
     obtain ⟨he, hn, _⟩ := f.ends
-    rw [f.edge_score (sign_comm A), he, sum_pair hn]
-    by_cases ha : a ∈ A <;> by_cases hb : b ∈ A <;> simp [v, sign, *]
+    rw [f.edge_score (cutSign_comm A), he, sum_pair hn]
+    by_cases ha : a ∈ A <;> by_cases hb : b ∈ A <;> simp [v, cutSign, *]
   rw [← mul_sum, sum_const, nsmul_eq_mul] at hh
   omega
 
 private theorem tri_sign (A : Finset κ) :
-    (∑ i ∈ T, score g (sign A) i) ≤ 8 * (#T : ℤ) := by
-  have he : (∑ i ∈ T, score g (sign A) i) ≤ ∑ _ ∈ T, 8 := by
+    (∑ i ∈ T, score g (cutSign A) i) ≤ 8 * (#T : ℤ) := by
+  have he : (∑ i ∈ T, score g (cutSign A) i) ≤ ∑ _ ∈ T, 8 := by
     refine sum_le_sum fun i hi => ?_
     obtain ⟨a, b, c, f⟩ := h.tri i hi
-    rw [f.tri_score (sign_comm A)]
+    rw [f.tri_score (cutSign_comm A)]
     have := sign_tri A a b c
     omega
   simpa [mul_comm] using he
+
+/-- The cut can also split a class. A single edge receives credit
+only for its endpoints on the chosen side, and each of the stars
+in `V` crosses the cut twice on the same side of the count as the peak. -/
+theorem unit_cut_on (X : Finset κ) {V : Finset ι}
+    (hv : SimplePairs g (insert p V)) (hu : V ⊆ S)
+    (hw : ∀ i ∈ V, score g (cutSign X) i = 16) :
+    21 * score g (cutSign X) p + 336 * #D + 672 * #V ≤
+      168 * ((Fintype.card ι : ℤ) + 2 * #(D.biUnion (active g) ∩ X) + #S) +
+      2 * (∑ i ∈ univ.erase p, (penalty g i : ℤ)) ^ 2 +
+      432 * ∑ i ∈ E, (siteLoad g i : ℤ) := by
+  have hc (i) (hi : i ∈ S) : i ∈ insert p V ∨ i ∈ S \ V := by
+    by_cases hm : i ∈ V
+    · exact Or.inl (mem_insert_of_mem hm)
+    exact Or.inr (mem_sdiff.mpr ⟨hi, hm⟩)
+  have hp : p ∉ V := fun h' => h.peak.ne (h.star_load (hu h')).symm
+  have hh := h.balance_on hv (mem_insert_self _ _) hc (cutSign X)
+  have ha (j k : κ) : |cutSign X j k| = 4 := by unfold cutSign; split <;> decide
+  have hs : (∑ i ∈ S \ V, score g (fun _ _ => 4) i) = (#(S \ V) : ℤ) * 16 := by
+    have he (i) (hi : i ∈ S \ V) : score g (fun _ _ => 4) i = 16 := by
+      obtain ⟨a, b, c, hn, r⟩ := h.star i (mem_sdiff.mp hi).1
+      rw [r.star_score hn (fun _ _ => rfl)]
+      decide
+    exact (sum_congr rfl he).trans (by simp)
+  have hr : (∑ i ∈ V, score g (cutSign X) i) = (#V : ℤ) * 16 :=
+    (sum_congr rfl hw).trans (by simp)
+  simp only [sum_insert hp, ha, hs, hr] at hh
+  have he := h.exceptional (fun _ _ => 4) (fun _ _ => rfl) (fun _ _ => le_rfl)
+  have hn := Int.ofNat_le.mpr h.count_le
+  have hd := congrArg (fun x : ℕ => (x : ℤ)) (card_sdiff_add_card_eq_card hu)
+  push_cast at hn hd
+  linarith only [hh, he, hn, hd, h.edge_sign X, h.tri_sign X]
+
+theorem endpoint_cut (f : Frame g p A B C) :
+    let J := ∑ i ∈ univ.erase p, penalty g i
+    84 * (#A * #B + #A * #C) + 168 * #D ≤
+      84 * (#B * #C + Fintype.card ι + 2 * #(D.biUnion (active g) ∩ A) + #S) +
+        J ^ 2 + 216 * ∑ i ∈ E, siteLoad g i := by
+  have hv : SimplePairs g (insert p ∅) := fun _ hi _ hr _ _ _ _ =>
+    (mem_singleton.mp hi).trans (mem_singleton.mp hr).symm
+  have hh := h.unit_cut_on A hv (empty_subset _) (by simp)
+  rw [peak_sign f, card_empty] at hh
+  dsimp only
+  apply Int.ofNat_le.mp
+  push_cast
+  linarith only [hh]
 
 /-- Unlike a triangle-neutral cut, this retains the actual
 payload and constrains the size of a single class. -/
@@ -126,23 +173,9 @@ theorem unit_cut (f : Frame g p A B C) :
     let J := ∑ i ∈ univ.erase p, penalty g i
     84 * (#A * #B + #A * #C) + 168 * #D ≤
       84 * (#B * #C + Fintype.card ι + 2 * #A + #S) + J ^ 2 + 216 * ∑ i ∈ E, siteLoad g i := by
-  have hv : SimplePairs g {p} := fun _ hi _ hr _ _ _ _ =>
-    (mem_singleton.mp hi).trans (mem_singleton.mp hr).symm
-  have hh := h.balance_on hv (mem_singleton_self _) (fun _ hi => Or.inr hi) (sign A)
-  have ha (j k : κ) : |sign A j k| = 4 := by unfold sign; split <;> decide
-  have hs : (∑ i ∈ S, score g (fun _ _ => 4) i) = (#S : ℤ) * 16 := by
-    have he (i) (hi : i ∈ S) : score g (fun _ _ => 4) i = 16 := by
-      obtain ⟨a, b, c, hn, r⟩ := h.star i hi
-      rw [r.star_score hn (fun _ _ => rfl)]
-      decide
-    exact (sum_congr rfl he).trans (by simp)
-  simp only [sum_singleton, ha, hs, peak_sign f] at hh
-  have he := h.exceptional (fun _ _ => 4) (fun _ _ => rfl) (fun _ _ => le_rfl)
-  have hn := Int.ofNat_le.mpr h.count_le
-  dsimp only
-  apply Int.ofNat_le.mp
-  push_cast at hn ⊢
-  linarith only [hh, he, hn, h.edge_sign A, h.tri_sign A]
+  have := h.endpoint_cut f
+  have : #(D.biUnion (active g) ∩ A) ≤ #A := card_le_card inter_subset_right
+  omega
 
 private theorem class_bound {a z : ℕ}
     (hf : ∃ A B C, Frame g p A B C ∧ a ≤ #A ∧ #B ≤ #A ∧ #C ≤ #A)
@@ -160,6 +193,23 @@ private theorem class_bound {a z : ℕ}
     paired (hu.trans f.min_le) (hu.trans f.rotate.min_le),
     paired ha hz]
 
+theorem cut_at_max {z : ℕ} (f : Frame g p A B C) (hu : z ≤ narrow g p) :
+    let J := ∑ i ∈ univ.erase p, penalty g i
+    let l := siteLoad g p
+    ∃ a, max #A (max #B #C) ≤ a ∧ a + 2 * z ≤ l ∧
+      126 * a * l + 168 * #D ≤ 21 * (5 * a ^ 2 + l ^ 2) +
+        84 * (Fintype.card ι + 2 * a + #S) + J ^ 2 + 216 * ∑ i ∈ E, siteLoad g i := by
+  obtain ⟨X, Y, Z, g', hm, _, _⟩ := largest f le_rfl
+  refine ⟨#X, hm, ?_, ?_⟩
+  · have := hu.trans g'.rotate.min_le
+    have := hu.trans g'.rotate.rotate.min_le
+    rw [g'.load]
+    omega
+  have hh := h.unit_cut g'
+  dsimp only at hh ⊢
+  rw [g'.load]
+  nlinarith only [hh, sq_nonneg ((#Y : ℤ) - #Z)]
+
 /-- Keep the full load in the cut. At fixed largest class
 and total load, the other two classes have greatest product
 when equal. This removes the dependence on a separate
@@ -173,16 +223,8 @@ theorem largest_cut {z : ℕ} (hu : z ≤ narrow g p) :
   obtain ⟨t, ht⟩ := widest_attained g p
   obtain ⟨A, B, C, f, hp⟩ := Frame.of_label g p t
   rw [hp, card_union_of_disjoint f.ab] at ht
-  obtain ⟨X, Y, Z, g', hm, _, _⟩ := largest f le_rfl
-  refine ⟨#X, by omega, ?_, ?_⟩
-  · have := hu.trans g'.rotate.min_le
-    have := hu.trans g'.rotate.rotate.min_le
-    rw [g'.load]
-    omega
-  have hh := h.unit_cut g'
-  dsimp only at hh ⊢
-  rw [g'.load]
-  nlinarith only [hh, sq_nonneg ((#Y : ℤ) - #Z)]
+  obtain ⟨a, ha, hl, he⟩ := h.cut_at_max f hu
+  exact ⟨a, by omega, hl, he⟩
 
 /-- If the full peak reaches `3a` and has an odd vertex,
 one class has at least `a+1` members. The two remaining

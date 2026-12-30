@@ -23,7 +23,8 @@ The best universal lower coefficient of the second term is exact.
 $$\boxed{\displaystyle \liminf_{k\to\infty}
 \frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}=\frac{\sqrt{14}}3.}$$
 
-An explicit family is within 176 gates of the optimum for every member.
+The single-panel family is [within 64 gates](readout-position.md#finite-prices)
+of the optimum from parameter 23 onward.
 The correction [oscillates even without resource caps](#oscillation-with-all-resources-free).
 At the other end of the range,
 
@@ -107,11 +108,11 @@ stated deadline using at most one control per spare site.
 | Payload | Spare sites | Layers | Gates necessary | Gates sufficient |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,027,521 | 3,043 | 3,043 | 3,093,289 | 3,093,429 |
-| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,676,731 | 3,000,010,701,246 |
+| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,676,842 | 3,000,010,701,246 |
 
-At a trillion logical qubits the new lower bound on the premium is
-7,667,743, up from 7,666,577 using the linear inequality alone. This
-already exceeds the leading term $(23/3)\cdot10^6$.
+At a trillion logical qubits the [position bound](readout-position.md)
+raises the necessary premium from 7,667,743 to 7,667,854. The
+linear inequality alone gives 7,666,577.
 
 The [Lean examples](../../tests/PairedLatin.lean) give a single $26\times26$
 panel for the first line. The second uses half-dimensions $(394,423)$
@@ -157,7 +158,8 @@ least 2,999,858 controls, and the fourth row uses at most
 and 5,999,718. Physical length is free in all these comparisons.
 
 The first row places the all-length optimal premium in the interval
-**7,667,743 to 7,669,175**. Fix the first length, or cap any
+**7,667,854 to 7,669,175**. The [unequal panel](unequal-latin.md)
+lowers the upper endpoint to 7,669,171. Fix the first length, or cap any
 one of spare sites, controls and layers at 3,000,001. The
 necessary premium rises to 7,669,147. At the first length the
 gate interval is now **3,000,010,669,148 to 3,000,010,669,176**,
@@ -356,6 +358,11 @@ estimate below and $12u\le\sqrt{182t}$. In the last third
 $D_1\le182t$, with equality at $k=(t+1)^2-1$.
 
 ## Oscillation with all resources free
+
+The first peak suffices for the limit superior bound. Keeping
+track of the endpoints in the cut gives [three peaks](readout-position.md)
+and a lower density bound for every threshold between $\sqrt{14}/3$
+and $\sqrt{98}/6$.
 
 Write $t=\lfloor\sqrt k\rfloor$, $v=k-t^2$ and
 $\sigma=3e(k)+360-23t$. For $t\ge2^{21}$ Lean gives
@@ -587,9 +594,11 @@ $$
 
 Together with the converse this proves the lower envelope. The
 integer bounds differ by at most 176 gates for every $v\ge1$.
+The [stronger converse](readout-position.md#finite-prices) reduces
+this to 64 gates for every $v\ge23$.
 For [the instance $v=89$](../../tests/TripartiteLatin.lean), the
 payload is 998,228,118,565 and the optimal premium lies between
-7,660,942 and 7,661,118. There is a direct readout with
+7,661,054 and 7,661,118. There is a direct readout with
 2,997,343 spare sites, at most as many controls and layers, and at
 most 2,994,695,014,156 gates.
 

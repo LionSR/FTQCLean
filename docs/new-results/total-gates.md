@@ -34,8 +34,9 @@ $$3k+3t+1+e(k)\le W(k)\le3k+3t+4+E(k).$$
 The lower bound uses the fact that every optimizing length has at
 least $3t+1$ spare sites. The upper bound charges for all spare
 sites used by the economical construction. The single-panel
-subsequence costs at most 179 gates above the absolute optimum
-under the same size condition. It attains the lower envelope.
+subsequence attains the lower envelope. For panel parameter
+$v\ge23$, the [position bound](readout-position.md#finite-prices)
+puts it within 66 gates of the absolute optimum.
 The separated high subsequence comes from the premium obstruction
 at $k=(6u)^2+u$. Finally, $W$ is nondecreasing. Its normalized
 residual cannot skip a fixed interval on a downward crossing.
@@ -204,11 +205,12 @@ are allowed. One circuit meets all three limits simultaneously.
 
 The [unequal panels](unequal-latin.md#total-gates-at-variable-length)
 reduce the upper bounds. The gap in the final column is the
-difference between the new budget and the lower bound.
+difference between the new budget and the lower bound. Without a
+limit we use the [three-peak converse](readout-position.md).
 
 | Limit | Lower bound | Equal panels | Unequal panels | Gap |
 | ---: | ---: | ---: | ---: | ---: |
-| No limit | 3,000,010,667,744 | 3,000,010,669,176 | 3,000,010,669,172 | 1,428 |
+| No limit | 3,000,010,667,856 | 3,000,010,669,176 | 3,000,010,669,172 | 1,316 |
 | 3,000,001 | 3,000,010,669,148 | 3,000,010,669,176 | 3,000,010,669,172 | 24 |
 | 2,999,989 | 3,000,010,674,494 | 3,000,010,674,532 | 3,000,010,674,520 | 26 |
 | 2,999,876 | 3,000,010,690,434 | — | 3,000,010,690,521 | 87 |
