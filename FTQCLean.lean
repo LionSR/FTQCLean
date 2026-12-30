@@ -3909,6 +3909,7 @@ import FTQCLean.FT.Tower.DistanceOverhead
 import FTQCLean.FT.Tower.LevelDependentTower
 import FTQCLean.FT.Tower.SelectCircuit
 import FTQCLean.FT.Tower.CoherentTruncatedFrag
+import FTQCLean.FT.Tower.CoherentExactFrag
 import FTQCLean.FT.Tower.CoherentReduction
 import FTQCLean.FT.Tower.SelectWiring
 import FTQCLean.FT.Tower.RawPreparation
@@ -4873,6 +4874,7 @@ import FTQCLean.FT.SafeSwap.Wires
 import FTQCLean.FT.SafeSwap.GatePlacement
 import FTQCLean.FT.SafeSwap.ParallelTower
 import FTQCLean.FT.SafeSwap.ParallelBook
+import FTQCLean.FT.SafeSwap.ExactThreshold
 import FTQCLean.FT.SafeSwap.Rates
 import FTQCLean.FT.LatticeSurgeryRect
 import FTQCLean.FT.Noise.HamiltonianLevelReduction
