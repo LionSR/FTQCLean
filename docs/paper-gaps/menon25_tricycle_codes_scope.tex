@@ -51,6 +51,48 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
   $K[N]$ for any characteristic-$2$ field $K$ (including $\mathbb F_{2^k}$)
   and odd-order $N$
   (\leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo}).
+\item In \texttt{FTQCLean/Stabilizer/TricycleDistance.lean}, Theorem
+  \texttt{thm::dzdx} ($d_Z \le d_X$), an exact logical-dimension formula, and
+  an exact Koszul / metacheck homology decomposition for every abelian group
+  tricycle code whose symbols $a, b, c \in \mathbb F_2[G]$ are von Neumann
+  regular ($\exists q,\, a q a = a$), and in particular unconditionally for
+  \emph{every} finite abelian group $G$ of odd order (via Maschke averaging,
+  \leanid{Tricycle.exists_isVNRegular_addMonoidAlgebra},
+  \leanid{Tricycle.exists_isVNRegular_addMonoidAlgebra_of_odd},
+  \leanid{Tricycle.exists_isVNRegular_addMonoidAlgebra_charTwo}):
+  \begin{itemize}
+  \item Koszul $H_1$ and $H_2$ (metacheck) decompositions over any
+    characteristic-$2$ commutative ring for von Neumann regular triples
+    (\leanid{Tricycle.koszul_ker_hZ_decomp},
+    \leanid{Tricycle.koszul_ker_hMeta_decomp});
+  \item two-out-of-three $Z$-logical induction
+    (\leanid{Tricycle.exists_two_zLogical_of_xLogical_of_vnRegular},
+    \leanid{Tricycle.exists_two_zLogical_of_xLogical_of_odd}): every
+    nontrivial $X$-logical $x = (x_0, x_1, x_2)$ produces at least two
+    distinct sectors $j \in \mathrm{Fin}\,3$ whose antipode-reversed two-block
+    vectors $z_j$ are nontrivial $Z$-logicals of weight
+    $\mathrm{wt}(x) - \mathrm{wt}(x_j) \le \mathrm{wt}(x)$;
+  \item Theorem \texttt{thm::dzdx}: $d_Z \le d_X$ and $d = d_Z$
+    (\leanid{Tricycle.zDistance_le_xDistance_of_vnRegular},
+    \leanid{Tricycle.zDistance_le_xDistance_of_odd},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_odd}), with strict
+    inequality $d_Z < \mathrm{wt}(x)$ whenever $x$ meets all three blocks
+    (\leanid{Tricycle.zDistance_lt_hammingNorm_of_fullSupport_of_odd});
+  \item exact logical dimension $k = 3\,\dim(\ker A \cap \ker B \cap \ker C)$,
+    the tricycle analogue of Bravyi et al.\ Lemma~1
+    (\leanid{Tricycle.numLogical_groupCode_of_vnRegular},
+    \leanid{Tricycle.numLogical_groupCode_of_odd});
+  \item exact metacheck homology decomposition
+    $\ker H_{\mathrm{meta}} = \mathrm{im}\,H_Z \oplus (\ker A \cap \ker B
+    \cap \ker C)^3$ and $\dim \ker H_{\mathrm{meta}} = \dim \mathrm{im}\,H_Z +
+    k$ (\leanid{Tricycle.ker_hMeta_eq_range_hZ_sup_commonKer_of_odd},
+    \leanid{Tricycle.finrank_ker_hMeta_of_odd});
+  \item sharpness of semisimplicity: over $\mathbb F_2[\mathbb Z_2 \times
+    \mathbb Z_2]$ with $a = 1 + g$, $b = 1 + h$, $c = ab$, the nontrivial
+    $X$-logical $x = (a, b, 0)$ maps to trivial $Z$-stabilizers under all
+    three maps $z_0, z_1, z_2$
+    (\leanid{Tricycle.Counterexample.nonsemisimple_xLogical_all_zOfX_trivial}).
+  \end{itemize}
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}
@@ -95,10 +137,15 @@ go through.
 \section{Not formalized}
 \begin{itemize}
 \item The distance lower bound, Theorem \texttt{thm::dist\_lower\_bnd}.
-\item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx}, of which the
-  lemma above is one step.
-\item Soundness of the metachecks and the statements over $\mathbb
-  F_{2^k}$.
+\item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx} for general
+  even-order abelian groups $G$ with non-von-Neumann-regular symbols (now
+  proved for every odd-order finite abelian group $G$ and every von Neumann
+  regular triple in \texttt{Stabilizer/TricycleDistance.lean}).
+\item Quantitative soundness of the metachecks and code-level statements over
+  $\mathbb F_{2^k}$ (exact metacheck homology $\ker H_{\mathrm{meta}} =
+  \mathrm{im}\,H_Z \oplus (\ker A \cap \ker B \cap \ker C)^3$ is now proved
+  for all odd-order abelian groups, and von Neumann regularity / distributivity
+  hold over $K[G]$ for any characteristic-$2$ field $K$ and odd $|G|$).
 \end{itemize}
 
 \section{Elimination}
