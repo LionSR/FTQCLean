@@ -32,10 +32,36 @@ refereed (`referee_rains_even.md`). Hence the full length bound of Theorem 15 an
 qubit code with `K ≥ 2`, impure and nonadditive included. Not covered: the "Moreover" statement
 (`K ≥ 3` excluded at `n = 6t−1` numerically for `t ≤ 4`, §10).
 
-**Update (Lean, every `t`).** In Lean, for every `t` and every qubit code with `K ≥ 2`: the odd-distance part,
-`QCode.six_mul_sub_one_le_card_of_distGE` (`FTQCLean/Quantum/Code/RainsFinal.lean`, one closed-form
-certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_of_distGE`
-(`t ≤ ⌊(n+1)/6⌋`), and the even-distance part, `QCode.six_mul_add_four_le_card_of_distGE_even`
-(`FTQCLean/Quantum/Code/RainsEvenFinal.lean`). The "Moreover" statement is proved only in part:
-`QCode.not_distGE_of_card_eq_six_mul_sub_one` (`RainsMoreover.lean`) excludes `K ≥ 3` at
-`n = 6t − 1` for every `t` (`RainsMoreoverAll.lean`; first for `t ≤ 7` by kernel certificates); that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
+**Update (Lean, every `t` — Theorems 14 & 15 and "Moreover" complete).** In Lean, for every `t`
+and every qubit code (impure and nonadditive included):
+- **Theorem 15 length bounds (`K ≥ 2`):** odd distance `QCode.six_mul_sub_one_le_card_of_distGE`
+  (`FTQCLean/Quantum/Code/RainsFinal.lean`), `QCode.le_card_add_one_div_six_of_distGE`
+  (`t ≤ ⌊(n+1)/6⌋`), and even distance `QCode.six_mul_add_four_le_card_of_distGE_even`
+  (`FTQCLean/Quantum/Code/RainsEvenFinal.lean`).
+- **Theorem 15 "Moreover" for every `m ≥ 1`:** via the formal power-series change of variables
+  `φ(X) = 8X(1 − X)/(1 + X)²` (`FTQCLean/Quantum/Code/RainsEvenSubcode.lean`), every
+  `((6m − 1, K ≥ 2, 2m + 1))` code (impure and nonadditive included) has `K = 2`
+  (`QCode.finrank_eq_two_of_card_eq_six_mul_sub_one`), is pure and even with `Sh_j = B_j`
+  (`QCode.isPure_and_even_of_card_eq_six_mul_sub_one`, `QCode.isPure_of_card_eq_six_mul_sub_one`,
+  `QCode.weightCoeff_eq_zero_of_odd_of_card_eq_six_mul_sub_one`,
+  `QCode.shadowCoeff_eq_dualWeightCoeff_of_card_eq_six_mul_sub_one`), has `B_j = A_j` for all even
+  `j` (`QCode.dualWeightCoeff_eq_weightCoeff_of_even_of_card_eq_six_mul_sub_one` in
+  `FTQCLean/Quantum/Code/RainsBellCorrespondence.lean`), and has unique extremal enumerators
+  (`QCode.enumerators_eq_of_card_eq_six_mul_sub_one`). For every `[[6m − 1, k ≥ 1, 2m + 1]]`
+  stabilizer code, `StabCode.exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one` and its
+  converse `StabCode.distGE_iff_exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one`
+  (`FTQCLean/Quantum/Code/RainsTheoremFourteen.lean`) give the exact `↔` characterization as the
+  even-weight subcode of a self-dual `[[6m − 1, 0, 2m + 1]]` stabilizer code (preserving all Pauli
+  phases); for nonadditive codes "even subcode" has no standard operator-level definition beyond
+  the proved enumerator/purity/evenness/uniqueness statements and the Bell-pair equivalence below.
+- **Theorem 14 & Bell-pair correspondence:** `FTQCLean/Quantum/Code/RainsTheoremFourteen.lean`
+  proves Theorem 14 for all `m ≥ 0`, `0 ≤ l ≤ 5` (`QCode.rains_theorem_fourteen`,
+  `StabCode.rains_theorem_fourteen`), Type II evenness and enumerator uniqueness for pure
+  `((6m, 1, 2m + 2))` codes (`QCode.even_and_shadow_eq_of_isPure_six_mul`,
+  `QCode.enumerators_eq_of_isPure_six_mul`), and enumerator uniqueness for pure
+  `((6m + 5, 1, 2m + 3))` codes (`QCode.enumerators_eq_of_isPure_six_mul_add_five`).
+  `FTQCLean/Quantum/Code/RainsBellCorrespondence.lean` proves the exact Bell-pair `↔` equivalence
+  between extremal `((6m − 1, K ≥ 2, 2m + 1))` and pure Type II `((6m, 1, 2m + 2))` codes for
+  every `m ≥ 1` (both general nonadditive `QCode.exists_six_mul_sub_one_iff_exists_pure_six_mul`
+  and stabilizer `StabCode.exists_six_mul_sub_one_iff_exists_selfDual_six_mul`, plus odd-weight
+  nontrivial logicals `StabCode.odd_weight_of_mem_dual_notMem_hat_of_card_eq_six_mul_sub_one`).

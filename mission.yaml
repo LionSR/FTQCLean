@@ -58,8 +58,12 @@ tasks:
       (docs/paper-gaps/rains99_thm15_impure.md). The quantum Hamming bound now holds at every
       local dimension q ≥ 2. For q = 3 (arXiv:2606.22538v2, eq. (8)), QuditBridge.Middle.core and a strengthened
       volume estimate settle the middle range (QCode.quditHammingBound_three', docs/new-results/qutrit-hamming.md).
-      For q ≥ 4 see QCode.quditHammingBound_four'. The structural (even-subcode) part of the "Moreover" of
-      Theorem 15 remains open.
+      For q ≥ 4 see QCode.quditHammingBound_four'. Rains Theorem 14 (QCode.rains_theorem_fourteen),
+      the full Theorem 15 "Moreover" (purity, evenness, Sh = B, unique extremal enumerators for all
+      impure/nonadditive ((6m-1, K>=2, 2m+1)) codes, and the exact <-> stabilizer even-subcode
+      characterization for every m >= 1), and the general/stabilizer Bell-pair equivalence to pure
+      Type II ((6m, 1, 2m+2)) codes are now all proved in Lean (RainsEvenSubcode.lean,
+      RainsTheoremFourteen.lean, RainsBellCorrespondence.lean).
       Done when: Lean proves Theorem 1 for every n and d.
     why: Settles whether degenerate codes can beat the quantum Hamming bound for qubits and qudits.
     adds: Shadow linear-programming certificates for every length, and Rains' bound for general codes.

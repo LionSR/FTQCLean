@@ -2773,6 +2773,28 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Toric.prob_minCorrection_failure_le_of_memory8`, `Toric.Spacetime.polygonCount_memory6`,
     `Toric.Spacetime.prob_logicalFailure_le_of_memory6` in
     `FT/Counting/ToricConnectiveFourCycle.lean`, `ToricConnectiveMemoryData.lean`, and
-    `ToricConnectiveMemory.lean`)). Not proved:
+    `ToricConnectiveMemory.lean`), plus the Cycle 17 milestones: symmetry-reduced forbidden-offset
+    SAW automata (`ForbSAW`) unconditionally pushing 2D (`m = 12`, `1,907` `D₄`-reduced states)
+    and 3D (`m = 10`, `3,084` `B₃`-reduced states) toric thresholds for all `L ≥ 3` to
+    `p ≤ 0.03523` (`μ₂ = 2.712`) and `p, q ≤ 0.011153` (`μ₃ = 4.761`, prefactor `(2/3) T L²`,
+    `Toric.polygonCountPlane_memory12`, `Toric.prob_minCorrection_failure_le_of_memory12`,
+    `Toric.Spacetime.polygonCount_memory10`, `Toric.Spacetime.prob_logicalFailure_le_of_memory10`
+    in `FT/Counting/ToricConnectiveForb.lean`); full formalization of Rains Theorem 14
+    (`QCode.rains_theorem_fourteen`, `StabCode.rains_theorem_fourteen`), the complete "Moreover"
+    of Rains Theorem 15 for every `m ≥ 1` (purity, evenness, `Sh = B`, `B_{2k} = A_{2k}`, unique
+    extremal enumerators for impure/nonadditive `((6m − 1, K ≥ 2, 2m + 1))` codes, plus extremal
+    `((6m, 1, 2m + 2))` Type II evenness/uniqueness and `((6m + 5, 1, 2m + 3))` uniqueness, and
+    the exact `↔` stabilizer even-subcode theorem `StabCode.distGE_iff_exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one`),
+    and exact Bell-pair `↔` equivalences between extremal `((6m − 1, K ≥ 2, 2m + 1))` and pure
+    Type II `((6m, 1, 2m + 2))` codes (`QCode.weightCoeff_bellCode_succ`,
+    `QCode.exists_six_mul_sub_one_iff_exists_pure_six_mul`,
+    `StabCode.odd_weight_of_mem_dual_notMem_hat_of_card_eq_six_mul_sub_one`,
+    `StabCode.exists_six_mul_sub_one_iff_exists_selfDual_six_mul` in
+    `Quantum/Code/RainsEvenSubcode.lean`, `RainsTheoremFourteen.lean`, and
+    `RainsBellCorrespondence.lean`); and coprime CRT Heisenberg–Weyl group isomorphism and
+    Kronecker matrix equivalence (`QuditPauli.coprimeEquiv`, `QuditPauli.crtMatrixEquiv`,
+    `QuditPauli.toMatrix_reindex_crtEquiv` in `Pauli/CoprimeQudit.lean`), raising Gottesman book
+    coverage to `296 done, 6 restricted, 0 open, 18 excluded` with zero restricted rows across
+    Chapters 1–13 and 17). Not proved:
     adaptive schedules with general collective bath memory or leakage; physical motion laws are external
     hypotheses (`MovesWithin`, see `docs/assumptions.md`).

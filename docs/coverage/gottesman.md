@@ -36,7 +36,7 @@ degenerate case (zero code, `K = 1`, `k = 0`) excluded by a library convention i
 restriction.
 
 Status count (recounted by script on 2026-12-30): 320 rows of the tables under
-"Chapter-by-chapter status", one status per row; **done** 292, **restricted** 10, **open** 0,
+"Chapter-by-chapter status", one status per row; **done** 296, **restricted** 6, **open** 0,
 **excluded** 18. The count splits rows on unescaped `|` only: nine rows contain escaped `\|`
 (Prop 3.9, L3867–3944, Cor 6.5, Thm 10.4, L11291–11394, Prop 13.4, L12095–12237, Thm 14.6,
 Lemma 15.6), which a naive split misreads.
@@ -239,7 +239,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Thm 8.2 (L6522), commutation through the `GF(p²)` form | **done** | `commute_iff_frobStar_eq_zero` |
 | Def 8.3 (L6558), Paulis over `GF(q)` | **done** | `FieldPauli`, `EvenFieldPauli` |
 | Thm 8.3 (L6657), commutation through the trace form | **done** | `commute_iff_traceStar_eq_zero` |
-| L6664–6693, other dimensions | **restricted** | `QuditPauli d` (`Pauli/Qudit.lean`, odd `d`); `QuditPauli.niceErrorBasis`, `indexGroupEquiv` (`Pauli/GaloisQudit.lean`, any `d`); `orderOf_X_heisenbergWeyl_nine`, `pow_three_eq_one_galoisField_nine` (`Pauli/DualBasis.lean`). Not stated: for even `q` the Pauli group with the extra phase `i` (phases in `ZMod d` suffice only for odd `d`); the prime-factorization alternative |
+| L6664–6693, other dimensions | **done** | `ModularPauli`, `ModularPauli.toMatrix_injective`, `ModularPauli.exists_scalar_mul_ofSymp_pow_eq_one`, `ModularPauli.equivPauli`, `ModularPauli.niceErrorBasis` (`Pauli/ModularQudit.lean`, `ZMod (2 * d)` phases for every `d`); unified `FullQuditPauli` (`Pauli/QuditFull.lean`); prime-power tensor nice error basis `NiceErrorBasis.primeFactorBasis`, `NiceErrorBasis.exists_of_primeFactorization` (`Pauli/NiceErrorBasisProd.lean`); coprime CRT group isomorphism and Kronecker matrix equivalence `QuditPauli.coprimeEquiv`, `QuditPauli.crtMatrixEquiv`, `QuditPauli.toMatrix_reindex_crtEquiv` (`Pauli/CoprimeQudit.lean`); `orderOf_X_heisenbergWeyl_nine`, `pow_three_eq_one_galoisField_nine` (`Pauli/DualBasis.lean`). Book erratum (`Pauli/ModularQudit.lean`): adjoining `i` gives order-`d` matrices only for `d ≡ 2 mod 4` (`ModularPauli.bookGroup_eq_range_of_mod_four_eq_two`), while for `4 ∣ d` no scalar multiple of `X Z` in `ModularPauli.bookGroup` has order `d` (`ModularPauli.bookGroup_eq_range_of_four_dvd`, `ModularPauli.pow_ne_one_of_four_dvd`) |
 | Def 8.4 (L6698), nice error basis | **done** | `NiceErrorBasis` (`Pauli/GaloisQudit.lean`) |
 | Prop 8.4 (L6709), the indices form a group | **done** | `NiceErrorBasis.instGroupIndexGroup` |
 | Def 8.5 (L6729), index group | **done** | `NiceErrorBasis.IndexGroup` |
@@ -247,7 +247,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 8.7 (L6775), true `GF(q)` stabilizer | **done** | `FieldStabCode.IsTrue`, `EvenFieldStabCode.IsTrue` |
 | Prop 8.5 (L6787), `S(Q)` is a `GF(q)` stabilizer; `S(𝒯(S)) = S` | **done** | `QCode.fieldStabCode`, `FieldStabCode.fieldPauliStabilizer_codeSpace` |
 | Thm 8.6 (L6793), `GF(p)` stabilizer codes: dimension, undetectable errors, distance | **done** | `QuditStabCode.finrank_codeSpace`, `toMatrix_mem_detectable_iff`, `distance_codeSpace` (`Stabilizer/Qudit.lean`); prime powers in `PrimePower.lean`, `EvenField.lean` |
-| L6833–6920, the distance-2 code and the 5-qudit code | **restricted** | Eqs. (8.55)–(8.62): `QuditDistTwo.code`, `numLogical_code`, `distance_eq_two`, `form_single_M₁`, `form_single_M₂`; `FieldDistTwo.isTrue_code`, `numLogicalF_code`, `distance_eq_two`, `numLogical_toQudit_code`, `distGE_two_toQudit`; `FieldStabCode.distance_fiveRegister`, `EvenFieldStabCode.distance_fiveRegister`; non-perfectness `FiveQudit513.card_weight_lt_two_lt_card_syndromes` (`Stabilizer/QuditCodeFamilies.lean`); the failure (8.59) in `Stabilizer/GaloisReduction.lean`. Not stated: uniqueness of the 5-qubit code up to local unitaries, and the existence of inequivalent 5-qudit codes for `p ≥ 3` |
+| L6833–6920, the distance-2 code and the 5-qudit code | **done** | Eqs. (8.55)–(8.62): `QuditDistTwo.code`, `numLogical_code`, `distance_eq_two`, `form_single_M₁`, `form_single_M₂`; `FieldDistTwo.isTrue_code`, `numLogicalF_code`, `distance_eq_two`, `numLogical_toQudit_code`, `distGE_two_toQudit`; `FieldStabCode.distance_fiveRegister`, `EvenFieldStabCode.distance_fiveRegister`; non-perfectness `FiveQudit513.card_weight_lt_two_lt_card_syndromes` (`Stabilizer/QuditCodeFamilies.lean`); the failure (8.59) in `Stabilizer/GaloisReduction.lean`; uniqueness of the 5-qubit code up to local unitaries `FiveQubit513.exists_localUnitary_eq_cyclic`, `FiveQubit513.exists_localUnitary_eq`, `FiveQubit513.isEquivalent_codeSpace_cyclic` (`Codes/Quantum/FiveQubitUnique.lean`); Table 8.1 and inequivalent 5-qudit codes for `q ≥ 4` (`FieldStabCode.not_locallyEquivalent_hatF_polynomialFive_fiveRegister` in `Stabilizer/FiveQuditTable.lean`, `FieldStabCode.not_locallyEquivalent_polynomialFive_fiveRegister`, `EvenFieldStabCode.not_locallyEquivalent_polynomialFive_fiveRegister` in `Stabilizer/PrimePowerCodesExtra.lean`). Book erratum (`Stabilizer/FiveQutritUnique.lean`): for `p = 3` the 5-qutrit stabilizer code is in fact unique up to permutations and single-qutrit Cliffords (`QuditStabCode.exists_localMap_hat_eq_of_five_one_three`) |
 | Thm 8.7 (L6964), qudit CSS codes | **done** | `hasParams_codeSpace_ofCSS` (`PrimePower.lean`, `EvenField.lean`) |
 | Def 8.9 (L7005), polynomial codes | **done** | `polynomialCode` (`PrimePower.lean`) |
 | Thm 8.8 (L7025), polynomial code parameters | **done** | `hasParams_codeSpace_polynomialCode`, `distance_polynomialCode`; `1 ≤ k₂` (degenerate otherwise) |
@@ -266,7 +266,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 9.3 (L7485), quantum convolutional code | **done** | `Convolutional.General.Encoder`, `Encoder.code` (`Stabilizer/ConvolutionalGeneral.lean`); `QConvCode` |
 | Prop 9.2 (L7650), commutation of shifted Paulis | **done** | `polyForm_eq_zero_iff` (`Stabilizer/Convolutional.lean`) |
 | Alg 9.2 (L7706), quantum Viterbi algorithm | **done** | Most-likely error: `QConvCode.viterbiDecodeML`, `viterbiDecodeML_spec`, `viterbiDecodeML_isMostLikely_given_syndrome` (`Stabilizer/ConvolutionalMostLikely.lean`), weights `p_P` per time step multiplied along the path; lowest-weight variant `QConvCode.viterbiDecode`, `viterbiDecode_spec` (`Stabilizer/ConvolutionalDecoding.lean`) |
-| Prop 9.3 (L7744), bounded distance of convolutional codes | **restricted** | `Encoder.not_distGE_code`, `Encoder.distance_code_le`: for `j ≥ ℓ + 1` with the constant `rℓ`, `ℓ = ⌊2(t − r)/s⌋ + 1`; the printed "for all `j`" is false since `Q₁` is arbitrary (erratum in the module); no paper-gap note |
+| Prop 9.3 (L7744), bounded distance of convolutional codes | **done** | `Convolutional.General.Encoder.distance_code_lt_of_pos` (`Stabilizer/ConvolutionalDistanceAll.lean`) proves the exact printed bound `d(Q_j) < r ⌈(3t + r)/s⌉` for every `j ≥ 2`, combining `Encoder.distance_code_le` (`j ≥ ⌊2(t − r)/s⌋ + 2`, `Stabilizer/ConvolutionalGeneral.lean`) and `Encoder.distance_code_le_tail` (`d(Q_{j+2}) ≤ (j + 1) r + (t − r)`). Book erratum: `Q_1` is an arbitrary block code (`Convolutional.General.exists_encoder_code_zero_eq`) and the bound fails at `j = 1` (`Convolutional.General.exists_encoder_distance_code_zero`) |
 | Def 9.4 (L7797), catastrophic decoder | **done** | `Decoder.IsCatastrophic`, `QConvCode.IsCatastrophic`; `not_isCatastrophic` shows that no code is catastrophic in the literal sense |
 | Def 9.5 (L7856), coherent information | **done** | `coherentInfo` (`Quantum/Code/CoherentInfo.lean`) |
 | Def 9.6 (L7871), coherent information of a channel | **done** | `channelCoherentInfo` |
@@ -342,7 +342,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Item | Status | Library / reason |
 |---|---|---|
 | Thm 13.1 (L11216), preparation by Shor EC satisfies PPP and PCP | **done** | `shorPrep_isPPP`, `shorPrep_isPCP` (`FT/FTPreparation.lean`); `exists_shorCircuit_hilbert_isPrep` (`FT/HilbertShorEC.lean`) |
-| L11291–11394, preparation of CSS codewords and of the ancillas of Steane and Knill EC | **restricted** | Pauli-frame model: `PauliFrame.twoLevelPrep_decodes`, `twoLevelPrep_isPPP`, `twoLevelPrep_isPCP`, `fig133_decodes`, `steane_fig133_zero_isPPP` (`FT/VerifiedCSSPrep.lean`); the Knill ancilla `exists_bellHat` (`FT/KnillPostselection.lean`). Hilbert space, for the Steane `\|0̄⟩` only, with each of the three blocks prepared by one location whose fault is arbitrary on the block, one fault: the comparison of Figure 13.1 corrected instead of post-selected, `HilbertMB.SteaneCh.ver_mem` (`FT/ExRec/HilbertSteaneVerifiedPrep.lean`), inside a compiled circuit `HilbertMB.MemTower.QSpec.v_mem` (`FT/ExRec/HilbertMemoryCompile.lean`), and the Steane EC gadget with these ancillas `HilbertMB.SteaneCh.ftGad_isECb` (`FT/ExRec/HilbertSteaneFTEC.lean`). Not stated: the Hilbert-space form for other CSS codes, the two-level verification of Figure 13.2, and encoders from single-qubit preparations |
+| L11291–11394, preparation of CSS codewords and of the ancillas of Steane and Knill EC | **done** | Full Hilbert-space circuits under arbitrary CP faults for every CSS code and every `t` (`FT/HilbertVerifiedPrep.lean`): Figure 13.1 comparisons `PauliFrame.AncCircuit.phaseStep_realizes`, `PauliFrame.AncCircuit.bitGadget_realizes`; Figure 13.2 two-level verification `PauliFrame.AncCircuit.twoLevelCircuit_hilbert_isPrep`, `PauliFrame.AncCircuit.twoLevelCircuit_zero_ideal_hilbert_isPrep`; Figure 13.3 verification `PauliFrame.AncCircuit.fig133Circuit_hilbert_isPrep`, `PauliFrame.AncCircuit.fig133Circuit_zero_hilbert_isPrep`, `PauliFrame.AncCircuit.steane_fig133Circuit_hilbert_isPrep`; §13.1.3 CSS Bell pair and Knill EC with it `PauliFrame.AncCircuit.bellCircuit_realizes`, `PauliFrame.AncCircuit.knillCircuit_cssBell_hilbert_isFTECH`, `PauliFrame.AncCircuit.knillCircuit_cssBell_ideal_hilbert_isFTECH`. Also in the Pauli-frame model (`FT/VerifiedCSSPrep.lean`, `FT/KnillPostselection.lean`) and for the compiled Steane `\|0̄⟩` tower (`FT/ExRec/HilbertSteaneVerifiedPrep.lean`, `HilbertMemoryCompile.lean`, `HilbertSteaneFTEC.lean`) |
 | Protocol 13.1 (L11430), gate teleportation | **done** | `gate_teleportation`, `hierarchy_gate_teleportation` (`FT/HierarchyTeleportation.lean`) |
 | Def 13.1 (L11473), Clifford hierarchy | **done** | `Clifford.hierarchy` (`Clifford/HierarchyLevels.lean`), `teleportCorr_mem_hierarchy` |
 | Thm 13.2 (L11551), fault-tolerant Clifford gadget for every stabilizer code | **done** | Full Hilbert-space fault-tolerant Clifford gadgets for every stabilizer code (`k ≥ 1`, `d ≥ 2t + 1`, `t ≥ 1`): `HilbertMB.StabKit.stabTable_isFT` (`FT/Generic/KitStab.lean`), `HilbertMB.StabKit.stabRegTable_isFT` (`FT/Generic/KitStabReg.lean`), `HilbertMB.StabKit.laneTable_isFT` (`FT/Generic/KitStabLane.lean`), and the teleported gadgets of `FT/Ancilla/PreparedProtocol.lean`, alongside the Pauli-frame form `cliffordGadget_isFTGate` (`FT/FTProtocol.lean`) |
@@ -467,18 +467,18 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | 5 | 7 | 7 | 0 | 0 | 0 |
 | 6 | 18 | 18 | 0 | 0 | 0 |
 | 7 | 15 | 15 | 0 | 0 | 0 |
-| 8 | 20 | 18 | 2 | 0 | 0 |
-| 9 | 14 | 13 | 1 | 0 | 0 |
+| 8 | 20 | 20 | 0 | 0 | 0 |
+| 9 | 14 | 14 | 0 | 0 | 0 |
 | 10 | 25 | 22 | 0 | 0 | 3 |
 | 11 | 13 | 13 | 0 | 0 | 0 |
 | 12 | 11 | 9 | 0 | 0 | 2 |
-| 13 | 15 | 14 | 1 | 0 | 0 |
+| 13 | 15 | 15 | 0 | 0 | 0 |
 | 14 | 26 | 21 | 2 | 0 | 3 |
 | 15 | 21 | 15 | 4 | 0 | 2 |
 | 16 | 1 | 0 | 0 | 0 | 1 |
 | 17 | 22 | 22 | 0 | 0 | 0 |
 | 18–21 | 4 | 0 | 0 | 0 | 4 |
-| Total | 320 | 292 | 10 | 0 | 18 |
+| Total | 320 | 296 | 6 | 0 | 18 |
 
 ## Open and restricted rows
 
@@ -487,20 +487,22 @@ named in the table above.
 
 | Row | State |
 |---|---|
-| Prop 9.3 | `j ≥ ℓ + 1` (the printed "all `j`" is false), different constant |
 | Thm 15.1 | every `D`; running time only as an operation count with two oracles |
 | Thm 15.2 | conditional on `NormEquationHyp`; no running time |
 
 ## Book errata corrected in Lean without a paper-gap note
 
 The following rows are **done** or **restricted** against a corrected statement whose only record
-is a module or declaration docstring: Thm 2.6 (strict inequality), Thm 3.11 (frame dependence),
-Thm 3.12 (first sentence), Prop 9.3 (all `j`), Def 9.4 (literal catastrophic codes), Thm 10.3
-(eqs. (10.28), (10.31)), Protocol 13.3 (normalization of (13.25)), Lemma 13.5 (finiteness of the
-Clifford group), §14.5.3 (280 locations), Thm 14.7 (location of the fixed point), Lemma 15.7
-(eq. (15.72)), Thm 1.1 (eqs. (1.60), (1.63), (1.65)), Prop 15.3 (constant). All except
-Prop 15.3 are now collected in the note `docs/paper-gaps/gottesman_errata.tex`, together with
-Table 14.1 (rectangle size `490`), eqs. (14.67)–(14.68) (level-2 rates) and §17.3.2 (classical
-distance at most `3`, not `4`, for a patch with boundaries). Figure 11.2, listed here earlier as
-an erratum, is correct as printed (row L9536–9591). The §17.2.1 boundary graph (L16897–16910) has
-its own note, `docs/paper-gaps/gottesman_boundary_matching.tex`.
+was originally a module or declaration docstring: Thm 2.6 (strict inequality), Thm 3.11 (frame dependence),
+Thm 3.12 (first sentence), §8.1.3 (`4 ∣ d` phase group in `Pauli/ModularQudit.lean`), §8.2.2 (`p = 3`
+uniqueness of the 5-qutrit stabilizer code in `Stabilizer/FiveQutritUnique.lean`), Prop 9.3 (`j = 1`
+counterexample, proved for all `j ≥ 2` in `Stabilizer/ConvolutionalDistanceAll.lean`), Def 9.4 (literal
+catastrophic codes), Thm 10.3 (eqs. (10.28), (10.31)), Protocol 13.3 (normalization of (13.25)),
+Lemma 13.5 (finiteness of the Clifford group and cat-controlled non-transversal gadgets), §14.5.3
+(280 locations), Thm 14.7 (location of the fixed point), Lemma 15.7 (eq. (15.72)), Thm 1.1
+(eqs. (1.60), (1.63), (1.65)), Prop 15.3 (constant). All except Prop 15.3 are now collected in
+`docs/paper-gaps/gottesman_errata.tex`, together with Table 14.1 (rectangle size `490`),
+eqs. (14.67)–(14.68) (level-2 rates) and §17.3.2 (classical distance at most `3`, not `4`, for a
+patch with boundaries). Figure 11.2, listed here earlier as an erratum, is correct as printed
+(row L9536–9591). The §17.2.1 boundary graph (L16897–16910) has its own note,
+`docs/paper-gaps/gottesman_boundary_matching.tex`.

@@ -1,6 +1,7 @@
 # Rains' "Moreover", structural part: what complementary slackness gives
 
-Status: **an answer to the question, not a proof for every `t`.** Paper only, about one hour.
+Status: **PROVED IN LEAN FOR EVERY `m ≥ 1` (2026-12-30)** — see the Update at the end of this note.
+(The original analysis below asked whether an LP dual alone could yield the structural statement.)
 
 **Source.** Rains, quant-ph/9611001 (v2), Theorem 15: "Moreover, any ((6m − 1, K, 2m + 1)) is the
 even subcode of a ((6m − 1, 1, 2m + 1)) (in particular, K = 2)."
@@ -71,4 +72,37 @@ additive). The LP gives only the enumerator statement, `A` even, pure, and equal
 - For **nonadditive** codes it gives only the enumerators. The structural statement itself needs a
   definition there.
 - The required dual is known only for `t ≤ 4` (exact LP), and no closed-form family for every `t`
-  is known. **So this is not a proof for every `t`, even for stabilizer codes.**
+  is known. **So the LP route alone did not give a proof for every `t`.**
+
+## 5. Update (2026-12-30): Complete proof in Lean for every `m ≥ 1`
+
+The problem above is now completely solved for every `m ≥ 1` via a direct formal power-series
+argument over `ℝ⟦X⟧` using the change of variables `φ(X) = 8X(1 − X)/(1 + X)²`
+(`FTQCLean/Quantum/Code/RainsEvenSubcode.lean`, `RainsTheoremFourteen.lean`,
+`RainsBellCorrespondence.lean`), without LP certificates or `decide`:
+
+- **General `((6m − 1, K ≥ 2, 2m + 1))` codes (impure and nonadditive included):**
+  - `QCode.finrank_eq_two_of_card_eq_six_mul_sub_one`: `K = 2`.
+  - `QCode.isPure_and_even_of_card_eq_six_mul_sub_one`: pure (`IsPure (2m + 1)`), even
+    (`A_j = 0` for odd `j`), and `Sh_j = B_j`.
+  - `QCode.dualWeightCoeff_eq_weightCoeff_of_even_of_card_eq_six_mul_sub_one`: `B_j = A_j` for
+    every even `j`.
+  - `QCode.enumerators_eq_of_card_eq_six_mul_sub_one`: unique extremal enumerators (`A`, `B`, `Sh`).
+  - `QCode.exists_six_mul_sub_one_iff_exists_pure_six_mul`: exact `↔` equivalence via Bell-pair
+    encoding (`A_{j+1}(Q_ψ) = A_{j+1}(Q) + B_j(Q) − A_j(Q)`) with pure Type II `((6m, 1, 2m + 2))`
+    codes.
+- **Stabilizer `[[6m − 1, k ≥ 1, 2m + 1]]` codes (exact `↔` characterization):**
+  - `StabCode.exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one`,
+    `StabCode.evenSubcode_distGE_of_selfDual_six_mul_sub_one`, and
+    `StabCode.distGE_iff_exists_selfDual_evenSubcode_of_card_eq_six_mul_sub_one`: a stabilizer code
+    on `6m − 1` qubits has `k ≥ 1` and distance `≥ 2m + 1` if and only if it is literally the
+    even-weight subcode (`P ∈ S ↔ P ∈ C ∧ Even P.weight`, preserving all Pauli phases) of a
+    self-dual `[[6m − 1, 0, 2m + 1]]` stabilizer code `C`.
+  - `StabCode.odd_weight_of_mem_dual_notMem_hat_of_card_eq_six_mul_sub_one` and
+    `StabCode.exists_six_mul_sub_one_iff_exists_selfDual_six_mul`: every nontrivial logical operator
+    has odd weight, and existence is equivalent to existence of a self-dual Type II
+    `[[6m, 0, 2m + 2]]` stabilizer code on `Option ι`.
+- **Nonadditive caveat preserved:** as observed in §2, "even subcode of a `((6m − 1, 1, 2m + 1))`"
+  has no standard operator-level definition for nonadditive codes; for nonadditive codes the
+  library proves the full enumerator, purity, evenness, `Sh = B`, `B_{2k} = A_{2k}`, uniqueness,
+  and Bell-pair equivalence statements.
