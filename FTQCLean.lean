@@ -995,6 +995,9 @@ import FTQCLean.FT.Readout.TotalGates.Inverse
 import FTQCLean.FT.Readout.TotalGates.Surplus
 import FTQCLean.FT.Readout.TotalGates.Power
 import FTQCLean.FT.Readout.TotalGates.EdgeTest
+import FTQCLean.FT.Readout.TotalGates.Cap
+import FTQCLean.FT.Readout.TotalGates.Step
+import FTQCLean.FT.Readout.TotalGates.Savings
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
@@ -2469,6 +2472,7 @@ import FTQCLean.Stabilizer.TripartiteLatin.Offset
 import FTQCLean.Stabilizer.TripartiteLatin.Repriced
 import FTQCLean.Stabilizer.TripartiteLatin.Reduced
 import FTQCLean.Stabilizer.TripartiteLatin.ReducedWindow
+import FTQCLean.Stabilizer.TripartiteLatin.ReducedStep
 import FTQCLean.Stabilizer.TripartiteLatin.Rounding
 import FTQCLean.Stabilizer.TripartiteLatin.Allocation
 import FTQCLean.Stabilizer.TripartiteLatin.Tariff
@@ -2496,6 +2500,8 @@ import FTQCLean.Stabilizer.TotalGates.Oscillation
 import FTQCLean.Stabilizer.TotalGates.Shortening
 import FTQCLean.Stabilizer.TotalGates.Surplus
 import FTQCLean.Stabilizer.TotalGates.Region
+import FTQCLean.Stabilizer.TotalGates.Uniform
+import FTQCLean.Stabilizer.TotalGates.Price
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Window
 import FTQCLean.Stabilizer.TripartiteLatin.LastThird

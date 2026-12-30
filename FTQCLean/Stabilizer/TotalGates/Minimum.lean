@@ -43,13 +43,13 @@ theorem totalWork_tight (hk : 65536 ≤ k.sqrt) : totalWork k ≤ tightGates k :
 
 /-- Each optimizing register has at least the length of the
 tight circuit. It may attain a better premium at a greater length. -/
-theorem totalWork_length (h : Work n k 3 (totalWork k)) (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
+theorem totalWork_length (h : Work n k 3 (totalWork k)) (hp : 56 ≤ k.sqrt.sqrt.sqrt) :
     k + (3 * k.sqrt + 1) ≤ n := by
-  have hr : 3600 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
-  have ht : 12960000 ≤ k.sqrt := Nat.le_sqrt.mp hr
+  have hr : 3136 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
+  have ht : 9834496 ≤ k.sqrt := Nat.le_sqrt.mp hr
   exact h.tight_length (totalWork_tight (by omega)) hp
 
-theorem totalWork_lower (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
+theorem totalWork_lower (hp : 56 ≤ k.sqrt.sqrt.sqrt) :
     3 * k + (3 * k.sqrt + 1) + premium k ≤ totalWork k := by
   obtain ⟨_, h⟩ := totalWork_spec k
   have := h.totalWork_length hp
@@ -58,12 +58,12 @@ theorem totalWork_lower (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
 
 /-- Two-sided integer bounds with matching square-root coefficient
 `32/3` and a positive fourth-root correction. -/
-theorem totalWork_bounds (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
+theorem totalWork_bounds (hp : 56 ≤ k.sqrt.sqrt.sqrt) :
     9 * k + 32 * k.sqrt + (14 * k.sqrt - 1).sqrt + 1 ≤ 3 * totalWork k + 511 ∧
     3 * totalWork k ≤ 9 * k + 32 * k.sqrt + 12 * k.sqrt.sqrt +
       72 * k.sqrt.sqrt.sqrt + 506 := by
-  have hr : 3600 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
-  have ht : 12960000 ≤ k.sqrt := Nat.le_sqrt.mp hr
+  have hr : 3136 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
+  have ht : 9834496 ≤ k.sqrt := Nat.le_sqrt.mp hr
   have hk : 65536 ≤ k.sqrt := by omega
   have := totalWork_lower hp
   have hf := premium_fourth_lower k

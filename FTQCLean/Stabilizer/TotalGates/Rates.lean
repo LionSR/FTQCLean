@@ -29,14 +29,14 @@ namespace TotalGates
 
 variable {k : ℕ}
 
-theorem eventually_room : ∀ᶠ k : ℕ in atTop, 60 ≤ k.sqrt.sqrt.sqrt :=
-  (eventually_ge_atTop (60 ^ 8)).mono fun _ h =>
+theorem eventually_room : ∀ᶠ k : ℕ in atTop, 56 ≤ k.sqrt.sqrt.sqrt :=
+  (eventually_ge_atTop (56 ^ 8)).mono fun _ h =>
     Nat.le_sqrt.mpr (Nat.le_sqrt.mpr (Nat.le_sqrt.mpr h))
 
 theorem fourth_tends : Tendsto (fun k : ℕ => √√(k : ℝ)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
 
-theorem lower (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
+theorem lower (hp : 56 ≤ k.sqrt.sqrt.sqrt) :
     correction k (premium k) - 2 ≤ totalCorrection k := by
   have h : 3 * (k : ℝ) + (3 * (k.sqrt : ℝ) + 1) + premium k ≤ totalWork k :=
     by exact_mod_cast totalWork_lower hp

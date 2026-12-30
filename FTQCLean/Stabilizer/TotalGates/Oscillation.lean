@@ -23,7 +23,7 @@ open TotalGates
 /-- The extra cost of the single panel over the minimum is
 bounded uniformly, including the change in length. -/
 theorem totalWork_single_gap {v : ℕ} (hv : 1 ≤ v)
-    (hp : 60 ≤ (Sharp.logical v).sqrt.sqrt.sqrt) :
+    (hp : 56 ≤ (Sharp.logical v).sqrt.sqrt.sqrt) :
     3 * Sharp.logical v + (3 * Sharp.width v + 1) + Sharp.cost v ≤
       totalWork (Sharp.logical v) + 179 := by
   have := Sharp.gap hv

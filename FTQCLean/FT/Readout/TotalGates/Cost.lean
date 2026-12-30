@@ -47,22 +47,15 @@ theorem totalWork_relaxed_iff :
   rintro ⟨_, _, _, h⟩
   exact h.total_work.totalWork_le
 
-private theorem Relaxed.total_profile (h : Relaxed n k A G T)
-    (hg : G ≤ 3 * k + d) (hk : 0 < k) :
-    ∃ e q L B z X, PairProfile k e q L B z X ∧ e + q ≤ d ∧ L ≤ min T (min A (n - k)) := by
-  obtain ⟨S, M, hm, hl, hd, hw, ht⟩ := h.bounded_basis hk
-  have hr := S.rank_add_numLogical
-  rw [Fintype.card_fin] at hr
-  obtain ⟨_, _, _, _, _, f, hv, hu⟩ := pair_profile (e := G - (n + 2 * k))
-    hm.isGeneratedBy hd hl (hw.trans (by omega)) ht hk
-  have := h.payload_bound
-  exact ⟨_, _, _, _, _, _, f, by omega, hu⟩
+theorem Relaxed.peak_work (h : Relaxed n k A G T) (hk : 0 < k) :
+    PeakWork k G (min T (min A (n - k))) :=
+  ⟨n, h.bounded_basis hk⟩
 
 theorem Relaxed.total_test (h : Relaxed n k A G T)
     (hg : G ≤ 3 * k + d) (p : TotalTest k d b u) :
     u < min T (min A (n - k)) := by
-  obtain ⟨_, _, _, _, _, _, f, he, hl⟩ := h.total_profile hg
-    (by have := Nat.sqrt_le_self k; have := p.size; omega)
+  have hk : 0 < k := by have := Nat.sqrt_le_self k; have := p.size; omega
+  obtain ⟨_, _, _, _, _, _, f, he, hl⟩ := (h.peak_work hk).total_profile hg hk
   exact (f.test he p).trans_le hl
 
 /-- First bound the length by the two-site test. Apply the
@@ -82,22 +75,18 @@ theorem Relaxed.total_loss (h : Relaxed n k A G T) (hg : G ≤ 3 * k + d)
     (hd : 3 * d ≤ 32 * k.sqrt + D) (ht : 8 * (D + 1038) ≤ k.sqrt) :
     5 * k.sqrt * (3 * k.sqrt - min T (min A (n - k))) ≤
       (4 * D + 1650) ^ 2 + 264 * k.sqrt := by
-  obtain ⟨_, _, _, _, _, _, f, he, hl⟩ := h.total_profile hg
-    (by have := Nat.sqrt_le_self k; omega)
-  exact (Nat.mul_le_mul_left _ (Nat.sub_le_sub_left hl _)).trans (f.loss he hd ht)
+  exact (h.peak_work (by have := Nat.sqrt_le_self k; omega)).total_loss hg hd ht
 
 /-- The gate budget is the same for every competing length. -/
 theorem Relaxed.tight_total (h : Relaxed n k A G T) (hg : G ≤ tightGates k)
-    (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
+    (hp : 56 ≤ k.sqrt.sqrt.sqrt) :
     3 * k.sqrt + 1 ≤ min T (min A (n - k)) := by
-  have hn := h.total_work.tight_length hg hp
-  have hr : 3600 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
-  have ht : 12960000 ≤ k.sqrt := Nat.le_sqrt.mp hr
-  by_contra! hl
-  have := h.cap_lower (w := 0) (by omega) (by decide) (by omega)
-  have := tight_separation hp
-  unfold tightGates at hg
-  omega
+  have hk : 0 < k := by
+    have hr : 3136 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
+    have ht : 9834496 ≤ k.sqrt := Nat.le_sqrt.mp hr
+    have := Nat.sqrt_le_self k
+    omega
+  exact (h.peak_work hk).tight_peak hg hp
 
 /-- Minimum resource cost under a common total gate count.
 Use `totalWork k ≤ G` to ensure feasibility. -/
@@ -144,10 +133,10 @@ theorem total_match (h : Direct (k + s) k s G s)
   exact (r.total_upper h).antisymm (r.total_floor h.work_bound.totalWork_le hl)
 
 /-- The tight circuit attains every weighted minimum at its total budget. -/
-theorem tight_total (hp : 60 ≤ k.sqrt.sqrt.sqrt) :
+theorem tight_total (hp : 56 ≤ k.sqrt.sqrt.sqrt) :
     resourceAtGates k (tightGates k) R = w * (3 * k.sqrt + 1) := by
-  have hr : 3600 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
-  have ht : 12960000 ≤ k.sqrt := Nat.le_sqrt.mp hr
+  have hr : 3136 ≤ k.sqrt.sqrt := Nat.le_sqrt.mp hp
+  have ht : 9834496 ≤ k.sqrt := Nat.le_sqrt.mp hr
   apply r.total_match _ (fun h => h.tight_total le_rfl hp)
   exact (Direct.tight (k := k) (by omega) le_rfl (by omega)).mono le_rfl le_rfl
     (by unfold tightGates; omega) le_rfl

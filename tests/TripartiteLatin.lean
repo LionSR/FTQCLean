@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TotalGates.Savings
+import FTQCLean.FT.Readout.TotalGates.Step
 import FTQCLean.FT.Readout.TotalGates.EdgeTest
 import FTQCLean.FT.Readout.TotalGates.Power
 import FTQCLean.Stabilizer.TotalGates.Oscillation
@@ -336,6 +338,52 @@ theorem paired_total_cap (h : Relaxed n 1000000000000 A G T)
     (by rw [root]; exact hu)
   rw [root] at hh
   exact hh
+
+/-- Equality at the improved eighth-power threshold. -/
+example (r : ResourceCost R w) :
+    resourceAtGates (56 ^ 8) (tightGates (56 ^ 8)) R = w * 29503489 := by
+  have hf : Nat.sqrt (56 ^ 8) = 9834496 := Nat.sqrt_eq 9834496
+  rw [r.tight_total (by rw [hf]; decide +kernel), hf]
+
+private theorem nineteen : GateStep 1000000000000 19 (reducedPrice 1000000000000 19) := by
+  apply GateStep.reduced (by decide) (by rw [root]; decide)
+  unfold peakDemand
+  rw [root]
+  decide +kernel
+
+private theorem nineteen_circuit :
+    Direct 1000002999982 1000000000000 2999982
+      (1000002999982 + 2 * 1000000000000 + reducedPrice 1000000000000 19) 2999982 := by
+  have hd := Direct.reduced (k := 1000000000000) (ρ := 19) (by decide) (by rw [root]; decide)
+    (A := 2999982) (n := 1000002999982) (by rw [root]) (by decide)
+  rw [root] at hd
+  exact hd
+
+theorem nineteen_total (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010676546 R = w * 2999982 ∧
+      resourceAtPremium 1000000000000 7676564 R = w * 2999982 := by
+  have he := nineteen.optimal (s := 2999982) (by rw [root]) nineteen_circuit r
+  rw [show reducedPrice 1000000000000 19 = 7676564 by decide +kernel] at he
+  exact he
+
+/-- A strict jump in the minimum total gate count. -/
+theorem nineteen_step (r : ResourceCost R w) (hw : 0 < w) :
+    gatesAtCost 1000000000000 (w * 2999982) R ≤ 3000010676546 ∧
+      3000010676546 < gatesAtCost 1000000000000 (w * 2999981) R := by
+  have he := nineteen.gates (s := 2999982) (by rw [root]) nineteen_circuit r hw
+  rw [show reducedPrice 1000000000000 19 = 7676564 by decide +kernel] at he
+  exact he
+
+private theorem large_root : Nat.sqrt (10 ^ 24) = 10 ^ 12 := Nat.sqrt_eq (10 ^ 12)
+
+example : GateStep (10 ^ 24) 9994 (reducedPrice (10 ^ 24) 9994) :=
+  GateStep.uniform (by decide) (by rw [large_root]; decide) (by rw [large_root]; decide)
+
+example : GateStep (10 ^ 24) 13033 (reducedPrice (10 ^ 24) 13033) := by
+  apply GateStep.reduced (by decide) (by rw [large_root]; decide)
+  apply ReducedWindow.root_step
+  rw [large_root]
+  decide +kernel
 
 end Total
 

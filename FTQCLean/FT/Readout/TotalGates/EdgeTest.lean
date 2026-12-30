@@ -4,8 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Cost
-import FTQCLean.Stabilizer.TotalGates.Region
-import FTQCLean.Stabilizer.FourthRoot.PeakTest
 
 /-!
 # A finite edge test with one total gate count
@@ -21,12 +19,6 @@ open StabCode.Work
 
 namespace PauliReadout
 
-/-- A certificate with only natural-number inequalities.
-`b,u,v` control the peak region and `δ,Y` the shift to the cap. -/
-structure TotalPeakTest (k e ρ b u v δ Y : ℕ) : Prop where
-  region : PeakRegion k (3 * k.sqrt + 1 - ρ + e) b u v
-  shift : PeakShift k e ρ δ Y 1 (2 * k.sqrt + 1 - 2 * v) (3 * k.sqrt + 1 - ρ - u)
-
 variable {k e ρ b u v δ Y n A T G : ℕ}
 
 theorem Relaxed.total_edges (h : Relaxed n k A G T) (p : TotalPeakTest k e ρ b u v δ Y)
@@ -34,16 +26,7 @@ theorem Relaxed.total_edges (h : Relaxed n k A G T) (p : TotalPeakTest k e ρ b 
     (ht : min T (min A (n - k)) ≤ 3 * k.sqrt + 1 - ρ) :
     HasEdges k e ρ Y := by
   have hk : 0 < k := by have := p.region.size; have := Nat.sqrt_le_self k; omega
-  obtain ⟨S, _, hm, hl, hd, hw, hb⟩ := h.bounded_basis hk
-  have hr := S.rank_add_numLogical
-  rw [Fintype.card_fin] at hr
-  have := h.payload_bound
-  obtain ⟨_, _, _, _, _, _, _, c, hu, hv, hc, he⟩ :=
-    p.region.profile (e := G - (n + 2 * k)) hm.isGeneratedBy hd hl (hw.trans (by omega))
-      (fun i => (hb i).trans ht) (by omega)
-  have := c.full
-  have := c.rows
-  exact p.shift.edges c hc (by omega) (by omega) (by omega)
+  exact (h.peak_work hk).total_edges p hg ht
 
 /-- At any length, a cap on a single resource forces a
 strictly larger total gate count if the edge test fails. -/
@@ -58,5 +41,22 @@ theorem Relaxed.total_peak_of_failed_test (h : Relaxed n k A G T)
     (hg : G ≤ 3 * k + (3 * k.sqrt + 1 - ρ + e)) :
     3 * k.sqrt + 1 - ρ < min T (min A (n - k)) :=
   lt_of_not_ge fun ht => hf (h.total_edges p hg ht)
+
+theorem Relaxed.total_peak_square (h : Relaxed n k A G T)
+    (hk : 65536 + 4200 * ρ ≤ k.sqrt)
+    (ht : min T (min A (n - k)) ≤ 3 * k.sqrt + 1 - ρ)
+    (hg : G ≤ 3 * k + (3 * k.sqrt + 1 - ρ + e)) :
+    23 * k.sqrt ≤ 3 * e ∧ peakDemand k ρ ≤ 7 * ρ ^ 2 +
+      (3 * e + 40 + 9 * ρ + shiftCost k.sqrt ρ - 23 * k.sqrt) ^ 2 :=
+  (h.peak_work (by have := Nat.sqrt_le_self k; omega)).total_peak_square hk ht hg
+
+/-- The lower price holds at every length, even if the
+competitor uses fewer spare sites than the cap. -/
+theorem Relaxed.total_peak_price (h : Relaxed n k A G T)
+    (hk : 65536 + 4200 * ρ ≤ k.sqrt)
+    (ht : min T (min A (n - k)) ≤ 3 * k.sqrt + 1 - ρ) :
+    3 * (3 * k + (3 * k.sqrt + 1 - ρ)) + 23 * k.sqrt + (peakDemand k ρ - 1).sqrt + 1 ≤
+      3 * G + 48 + 10 * ρ :=
+  (h.peak_work (by have := Nat.sqrt_le_self k; omega)).total_peak_price hk ht
 
 end PauliReadout

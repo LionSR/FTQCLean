@@ -86,23 +86,43 @@ theorem pair_profile {κ : Type*} [Fintype κ] {S : StabCode (Fin n)}
   have := h.visible
   exact ⟨_, _, _, _, _, f, by omega, hu.trans (ht p)⟩
 
-theorem total_profile (h : Work n k 3 G) (hg : G ≤ 3 * k + d) (hk : 0 < k) :
-    ∃ e q L B z X, PairProfile k e q L B z X ∧ e + q ≤ d ∧ L ≤ n - k := by
-  have hl := h.lower
-  obtain ⟨S, M, hm, hd, hu, hw⟩ := h
+/-- A distance-three stabilizer basis of any length with
+at most `G` interactions and site loads bounded by `U`. -/
+def PeakWork (k G U : ℕ) : Prop :=
+  ∃ (n : ℕ) (S : StabCode (Fin n)) (M : Fin S.rank → Pauli (Fin n)),
+    S.IsBasis M ∧ k ≤ S.numLogical ∧ S.DistGE 3 ∧ ∑ j, (M j).weight ≤ G ∧
+    ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ U
+
+theorem peak_work (h : Work n k 3 G) : PeakWork k G (n - k) := by
+  obtain ⟨S, M, hm, hd, hl, hw⟩ := h
   have hr := S.rank_add_numLogical
   rw [Fintype.card_fin] at hr
-  obtain ⟨q, L, B, z, X, f, hq, hx⟩ := pair_profile (e := G - (n + 2 * k))
-    hm.isGeneratedBy hd hu (hw.trans (by omega)) (u := S.rank)
-    (fun _ => (card_le_univ _).trans_eq (Fintype.card_fin _)) hk
-  exact ⟨_, _, _, _, _, _, f, by omega, by omega⟩
+  exact ⟨n, S, M, hm, hl, hd, hw,
+    fun _ => (card_le_univ _).trans ((Fintype.card_fin _).le.trans (by omega))⟩
+
+variable {U : ℕ}
+
+theorem PeakWork.total_profile (h : PeakWork k G U) (hg : G ≤ 3 * k + d) (hk : 0 < k) :
+    ∃ e q L B z X, PairProfile k e q L B z X ∧ e + q ≤ d ∧ L ≤ U := by
+  obtain ⟨n, S, M, hm, hl, hd, hw, ht⟩ := h
+  have hr := S.rank_add_numLogical
+  rw [Fintype.card_fin] at hr
+  have := (show Work n k 3 G from ⟨S, M, hm, hd, hl, hw⟩).lower
+  obtain ⟨_, _, _, _, _, f, hq, hu⟩ := pair_profile (e := G - (n + 2 * k))
+    hm.isGeneratedBy hd hl (hw.trans (by omega)) ht hk
+  exact ⟨_, _, _, _, _, _, f, by omega, hu⟩
+
+theorem PeakWork.total_loss (h : PeakWork k G U) (hg : G ≤ 3 * k + d)
+    (hd : 3 * d ≤ 32 * k.sqrt + D) (ht : 8 * (D + 1038) ≤ k.sqrt) :
+    5 * k.sqrt * (3 * k.sqrt - U) ≤ (4 * D + 1650) ^ 2 + 264 * k.sqrt := by
+  obtain ⟨_, _, _, _, _, _, f, he, hl⟩ := h.total_profile hg
+    (by have := Nat.sqrt_le_self k; omega)
+  exact (Nat.mul_le_mul_left _ (Nat.sub_le_sub_left hl _)).trans (f.loss he hd ht)
 
 /-- A lower bound on the length at fixed total work. -/
 theorem total_length (h : Work n k 3 G) (hg : G ≤ 3 * k + d)
     (hd : 3 * d ≤ 32 * k.sqrt + D) (ht : 8 * (D + 1038) ≤ k.sqrt) :
-    5 * k.sqrt * (3 * k.sqrt - (n - k)) ≤ (4 * D + 1650) ^ 2 + 264 * k.sqrt := by
-  obtain ⟨_, _, _, _, _, _, f, he, hl⟩ := h.total_profile hg
-    (by have := Nat.sqrt_le_self k; omega)
-  exact (Nat.mul_le_mul_left _ (Nat.sub_le_sub_left hl _)).trans (f.loss he hd ht)
+    5 * k.sqrt * (3 * k.sqrt - (n - k)) ≤ (4 * D + 1650) ^ 2 + 264 * k.sqrt :=
+  h.peak_work.total_loss hg hd ht
 
 end StabCode.Work
