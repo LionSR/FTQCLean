@@ -60,19 +60,27 @@ private theorem flatten_constant (p t : ℕ) :
     rw [List.replicate_succ, List.flatten_cons, ih, Nat.succ_mul, Nat.add_comm,
       List.replicate_add]
 
+/-- Groups of equal size starting with an arbitrary gauge that fits
+in the product of the active gauge and the initial idle ball. -/
+theorem clean_steps_at (hc : Majority.OneClean ι (2 * t + 1)) (hι : 2 ≤ Fintype.card ι)
+    (hw : 0 < w) (hg : 0 < g) (hi : g ≤ Fintype.card (Majority.Rest ι) *
+      hammingBallCard 2 (Fintype.card η) r)
+    (hb : (r + p * (t + w)) * (2 * w + 1) ≤ w * Fintype.card η) :
+    Reliable F2 (ι ⊕ η) g (List.replicate (p * t) 1) := by
+  rw [← flatten_constant]
+  refine clean_groups hc hι hw _ ?_ hg hi (by simpa using hb)
+  intro l hl
+  have he := (List.mem_replicate.mp hl).2
+  simp [he]
+
 /-- With one unknown faulty site per round, p groups of t rounds need
 an idle ball of radius at most p(t+w). -/
 theorem clean_steps (hc : Majority.OneClean ι (2 * t + 1)) (hι : 2 ≤ Fintype.card ι)
     (hw : 0 < w) (hb : p * (t + w) * (2 * w + 1) ≤ w * Fintype.card η) :
     Reliable F2 (ι ⊕ η) 1 (List.replicate (p * t) 1) := by
-  rw [← flatten_constant]
-  refine clean_groups (η := η) (r := 0) hc hι hw _ ?_ Nat.one_pos ?_ ?_
-  · intro l hl
-    have he := (List.mem_replicate.mp hl).2
-    simp [he]
-  · rw [hammingBallCard_zero, Nat.mul_one]
-    exact Fintype.card_pos
-  · simpa using hb
+  refine clean_steps_at (r := 0) hc hι hw Nat.one_pos ?_ (by simpa using hb)
+  rw [hammingBallCard_zero, Nat.mul_one]
+  exact Fintype.card_pos
 
 /-- Feasibility at a given width and duration with a fully initialized
 auxiliary register and one protected qubit. Site names are immaterial. -/
@@ -89,11 +97,10 @@ theorem Feasible.upper {n T : ℕ} (h : Feasible n T) : 2 * T < n := by
 /-- Size of the active square in the majority construction. -/
 def activeSize (t : ℕ) : ℕ := 256 * (2 * t + 1) ^ 4
 
-/-- Finite achievability bound for the majority construction. The
-auxiliary sites in the active code are included in n. -/
-theorem feasible_groups {n : ℕ} (hw : 0 < w) (ha : activeSize t ≤ n)
-    (hb : p * (t + w) * (2 * w + 1) ≤ w * (n - activeSize t)) :
-    Feasible n (p * t) := by
+/-- An active block of the declared size exists for every budget. -/
+theorem active_square (t : ℕ) :
+    ∃ (I : Type) (_ : Fintype I) (_ : DecidableEq I), Fintype.card I = activeSize t ∧
+      2 ≤ Fintype.card I ∧ Majority.OneClean I (2 * t + 1) := by
   obtain ⟨I, _, _, hi, U, _, hd, _⟩ := Majority.arbitrary_distance (d := 2 * t + 1) (by omega)
   change Fintype.card I = activeSize t at hi
   have hc : Majority.OneClean I (2 * t + 1) := ⟨_, hd⟩
@@ -101,6 +108,14 @@ theorem feasible_groups {n : ℕ} (hw : 0 < w) (ha : activeSize t ≤ n)
     rw [hi, activeSize]
     have h : 0 < (2 * t + 1) ^ 4 := by positivity
     omega
+  exact ⟨I, inferInstance, inferInstance, hi, hp, hc⟩
+
+/-- Finite achievability bound for the majority construction. The
+auxiliary sites in the active code are included in n. -/
+theorem feasible_groups {n : ℕ} (hw : 0 < w) (ha : activeSize t ≤ n)
+    (hb : p * (t + w) * (2 * w + 1) ≤ w * (n - activeSize t)) :
+    Feasible n (p * t) := by
+  obtain ⟨I, _, _, hi, hp, hc⟩ := active_square t
   refine ⟨I ⊕ Fin (n - activeSize t), inferInstance, inferInstance, ?_, clean_steps hc hp hw ?_⟩
   · rw [Fintype.card_sum, Fintype.card_fin, hi, Nat.add_sub_of_le ha]
   · rwa [Fintype.card_fin]
