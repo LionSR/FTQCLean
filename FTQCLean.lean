@@ -4412,6 +4412,7 @@ import FTQCLean.FT.Generic.Lemma157Pure
 import FTQCLean.FT.Generic.Lemma157Run
 import FTQCLean.FT.Generic.Lemma157Segment
 import FTQCLean.FT.Generic.Lemma157Step
+import FTQCLean.FT.Generic.Lemma157BookRate
 import FTQCLean.FT.Generic.Lemma157Threshold
 import FTQCLean.FT.Generic.Lemma157Tower
 import FTQCLean.FT.Generic.KitHamiltonianModel

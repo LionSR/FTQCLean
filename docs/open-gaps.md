@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 44 of the 280 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 41 of the 280 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -143,18 +143,6 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 ## [gottesman_bare_ancilla_extraction](paper-gaps/gottesman_bare_ancilla_extraction.tex)
 
 *scope-restriction.* Bare-ancilla syndrome extraction (even-overlap ordering)
-
-## [gottesman_errata](paper-gaps/gottesman_errata.tex)
-
-*false-source.* Errata in Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}
-
-## [gottesman_hilbert_tower_scope](paper-gaps/gottesman_hilbert_tower_scope.tex)
-
-*scope-restriction.* The threshold theorem with polylogarithmic overhead for the Hilbert-space Steane tower
-
-## [gottesman_threshold_universal](paper-gaps/gottesman_threshold_universal.tex)
-
-*scope-restriction.* The threshold theorem for Clifford+T circuits from the constant-overhead simulation
 
 ## [gottesman_unencoding](paper-gaps/gottesman_unencoding.tex)
 

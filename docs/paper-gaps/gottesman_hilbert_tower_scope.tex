@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Theorem~10.4 of~\cite{Gbook} (line 8775 of the text extracted by
@@ -109,6 +109,25 @@ one level at a time so that the total logical error rate of a raw preparation
 stays constant), and a circuit purifying the magic states inside the tower
 (Protocol~13.4). Charging storage faults needs a layout with wait
 locations for idle qubits. Neither is attempted in the module.
+
+\section{Update (resolved by \texttt{KitStabAdaptive.lean})}
+All five restrictions of the earlier module \texttt{HilbertMemoryOverhead.lean}
+are now discharged for Gottesman's Theorem~10.4 in
+\texttt{FTQCLean/FT/Generic/KitStabAdaptive.lean}:
+\leanid{HilbertMB.StabKit.threshold_stabCode_instrument} proves Theorem~10.4 in
+the basic model of Definition~10.1 for every stabilizer code of distance at
+least $2t+1$ ($t\ge1$, $k\ge1$ via \leanid{StabCode.exists_subcode_one}), for
+universal adaptive circuits of arbitrary preparations, unitary gates, general
+channels, and measurements in any basis with classical feed-forward, with noisy
+initial preparations, wait locations on every idle physical qubit
+(\leanid{Kit.KSpec.InTimeSteps}), arbitrary block-local or shared-environment CP
+faults (containing the independent channel model of Definitions~10.2--10.3), and
+polylogarithmic location overhead $O(T\operatorname{polylog}(T/\epsilon))$
+(\leanid{polyBound}). See also \leanid{HilbertMB.StabKit.threshold_kit_instrument},
+\leanid{HilbertMB.StabKit.threshold_regs_stabCode_instrument}, and
+\leanid{HilbertMB.StabKit.threshold_tower_regs_instrument}, as well as the
+Hamiltonian counterpart \leanid{HilbertMB.StabKit.threshold_hamiltonian_instrument}
+in \texttt{FTQCLean/FT/Generic/KitStabAdaptInstr.lean}.
 
 \begin{thebibliography}{1}
 \bibitem{Gbook}

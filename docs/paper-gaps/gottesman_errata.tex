@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{false-source}{open}
+\gapnote{false-source}{resolved}
 
 This note collects the errors of the draft of 31 March 2026 of the book \cite{Got26} that the
 formal development corrects. Each section gives the printed claim, the reason it fails, the
@@ -19,9 +19,9 @@ text extracted by \texttt{pdftotext -layout} from the local copy
 \texttt{References/Gottesman/QECCbook-2026.pdf}, as in the ledger
 \texttt{docs/coverage/gottesman.md}. Most items are false printed claims with a permanent
 corrected statement (\emph{false-source, resolved}); Theorem~1.1 has gaps in the printed proof,
-and its printed statement is formalized by another argument (\emph{resolved}); Lemma~15.7 is a gap
-in the printed proof, where the formalized statement is weaker than the printed one
-(\emph{open}).
+and its printed statement is formalized by another argument (\emph{resolved}); Lemma~15.7 has a
+false intermediate step (eq.~(15.72)) in the printed proof, and its exact printed eq.~(15.66) rate
+is now formalized for every multi-block fault-tolerant protocol (\emph{resolved}).
 
 \section*{Theorem 1.1: gaps in the proof (L730--L1060; resolved)}
 \paragraph{Printed.} For an $n$-qubit independent channel $\mathcal E=\bigotimes_i\mathcal E_i$
@@ -173,7 +173,7 @@ fixed point in $(0,1]$.
 \paragraph{Lean.} \leanid{MalignantEnumerator.exists_fixedPoint}
 (\texttt{FTQCLean/FT/Threshold/EnumeratorFixedPoint.lean}).
 
-\section*{Lemma 15.7: eq.~(15.72) with truncated extended rectangles (L15755; open)}
+\section*{Lemma 15.7: eq.~(15.72) with truncated extended rectangles (L15755; resolved)}
 \paragraph{Printed.} In the proof, $\{\Phi\mid\exists\,\Xi\supseteq\Omega,\ \Phi\mapsto\Xi\}
 =\{\Phi\mid\Phi\cap C_\Omega\mapsto\Omega\}$ (15.72): whether the exRecs of $\Omega$ are bad is
 determined by the faults inside them.
@@ -181,12 +181,24 @@ determined by the faults inside them.
 whether the next exRec is bad. For a code with $t=1$, the fault paths $\{\mathrm{prep},
 \mathrm{ec}\}$ and $\{\mathrm{prep},\mathrm{ec},\mathrm{meas}\}$ agree on the preparation exRec,
 which is bad for the first and good (truncated) for the second.
-\paragraph{Corrected.} The indicator of the bad set is expanded along chains
-$[j\text{ bad}]=[b_j]-[c_j][j+1\text{ bad}]$ of events local to the exRecs they cross; the level
-map acquires the factor $\rho(1+2\rho)$, $\rho=(1+2q)^A$, which is at most $5$ for
-$q\le1/(8A)$. The lemma is proved for one-block located protocols and multi-block bit circuits.
-\paragraph{Lean.} \leanid{NonMarkovianLevel.badness_not_local},
-\leanid{StripCoherent.norm_sum_superset_bad_le},
+\paragraph{Corrected.} The indicator of the bad set is expanded by inclusion--exclusion over
+explored regions (\texttt{FTQCLean/FT/Tower/CoherentTruncated.lean}), giving for every multi-block
+fault-tolerant protocol (\leanid{HilbertMB.Kit}) of exRec size $A$ and distance $2t+1$ the
+one-level rate $\mathrm{truncRate}(A,t,p)=\binom{A}{t+1}(4p)^{t+1}(1+4p)^A$
+(\leanid{HilbertMB.Kit.isLocallyBounded_bad}, \leanid{HilbertMB.Kit.isSpanFamily_oneLevel},
+\leanid{HilbertMB.Kit.isSpanFamily_tower}). Because $4<2e$ and
+$(1+4p)^A\le e^{1/2}<(e/2)^2\le(e/2)^{t+1}$ whenever $t\ge1$ and $8Ap\le1$, this recovers
+Gottesman's \emph{exact} printed eq.~(15.66) rate $\binom{A}{t+1}(2ep)^{t+1}$ with constant~$1$
+at every level of concatenation (\leanid{CoherentTower.truncRate_le_bookRate_of_le},
+\leanid{HilbertMB.Kit.isLocallyBounded_bad_bookRate},
+\leanid{HilbertMB.Kit.isSpanFamily_oneLevel_bookRate},
+\leanid{HilbertMB.Kit.isLocallyBounded_badTow_bookRate},
+\leanid{HilbertMB.Kit.isSpanFamily_tower_bookRate},
+\leanid{HilbertMB.Kit.exists_level_statDist_bookRate},
+\leanid{HilbertMB.SteaneKit.steane_bookThreshold_gt} in
+\texttt{FTQCLean/FT/Generic/Lemma157BookRate.lean}). For the earlier one-block chain expansion
+(factor $\rho(1+2\rho)\le 5$) see \leanid{NonMarkovianLevel.badness_not_local},
+\leanid{StripCoherent.norm_sum_superset_bad_le}, and
 \leanid{PauliFrame.LocatedProtocol.nonMarkovian_levelReduction}
 (\texttt{FTQCLean/FT/Assumptions/NonMarkovianLevelReduction.lean}).
 
