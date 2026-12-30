@@ -2754,6 +2754,25 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `DistillationCircuit.bk_theorem1_cliffordCircuit_universal`,
     `DistillationCircuit.bk_theorem2_cliffordCircuit`,
     `DistillationCircuit.bk_theorem2_cliffordCircuit_universal`, resolving
-    `docs/paper-gaps/bk05_thresholds_assembly.tex`)). Not proved:
+    `docs/paper-gaps/bk05_thresholds_assembly.tex`), plus the Cycle 16 milestones: exact printed
+    Gottesman eq. (15.66) rate `C(A, t + 1)(2 e q)^{t + 1}` with constant `1` repairing Lemma 15.7
+    via untruncated bad sets and raising the Steane coherent threshold to `> 1 / 15060227`
+    (`HilbertMB.Kit.isLocallyBounded_badTow_bookRate`, `HilbertMB.Kit.exists_level_statDist_bookRate`,
+    `HilbertMB.SteaneKit.steane_bookThreshold_gt` in `FT/Generic/Lemma157BookRate.lean`, resolving
+    `gottesman_errata.tex`, `gottesman_hilbert_tower_scope.tex`, and
+    `gottesman_threshold_universal.tex`), Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`), exact
+    logical dimension `k = 3 · finrank (ker A ∩ ker B ∩ ker C)`, exact metacheck homology, and the
+    non-semisimple `ℤ₂ × ℤ₂` obstruction for abelian tricycle codes
+    (`Tricycle.zDistance_le_xDistance_of_odd`, `Tricycle.numLogical_groupCode_of_odd`,
+    `Tricycle.ker_hMeta_eq_range_hZ_sup_commonKer_of_odd`,
+    `Tricycle.Counterexample.nonsemisimple_xLogical_all_zOfX_trivial` in
+    `Stabilizer/TricycleDistance.lean`), and closed-form 4-cycle-free plus kernel-checked
+    symmetry-reduced finite-memory SAW bounds unconditionally raising the 2D and 3D toric thresholds
+    for all `L ≥ 3` to `p ≤ 0.03435` (`μ₂ ≤ 2.745`, `m = 8`) and `p, q ≤ 0.010934` (`μ₃ ≤ 4.808`,
+    `m = 6`, with tighter prefactor `(1/2) T L² < (6/5) T L²`, `Toric.polygonCountPlane_memory8`,
+    `Toric.prob_minCorrection_failure_le_of_memory8`, `Toric.Spacetime.polygonCount_memory6`,
+    `Toric.Spacetime.prob_logicalFailure_le_of_memory6` in
+    `FT/Counting/ToricConnectiveFourCycle.lean`, `ToricConnectiveMemoryData.lean`, and
+    `ToricConnectiveMemory.lean`)). Not proved:
     adaptive schedules with general collective bath memory or leakage; physical motion laws are external
     hypotheses (`MovesWithin`, see `docs/assumptions.md`).
