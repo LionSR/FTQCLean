@@ -104,7 +104,8 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
 `FTQCLean/Quantum/HarrowNielsenThm5.lean`, `FTQCLean/Quantum/HarrowNielsenControlled.lean`,
 `FTQCLean/Quantum/TwoQubitCartan.lean`, `FTQCLean/Quantum/HarrowNielsenControlledExact.lean`,
 `FTQCLean/Quantum/HarrowNielsenMultiControlled.lean`, `FTQCLean/Quantum/HarrowNielsenQuditSwap.lean`,
-and `FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`:
+`FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`, and
+`FTQCLean/Quantum/HarrowNielsenComposition.lean`:
 - `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
   `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
   (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
@@ -188,7 +189,28 @@ and `FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`:
   `R_s(blockDiagGate V) ≤ |A| − 1` for every quantum multiplexor (with exact equality `|A| − 1`
   when the branches are mutually trace-orthogonal); and universal upper bound
   `R_s(diagonal φ) ≤ min(|A|, |B|) − 1` for every bipartite diagonal unitary.
+- `HarrowNielsen.cptp_robustness_chain_and_universal_bound`,
+  `HarrowNielsen.opGlobalRob_eq_zero_of_isSepCPTP`, `HarrowNielsen.opSepRob_eq_zero_of_isSepCPTP`,
+  `HarrowNielsen.opGlobalRob_convex`, `HarrowNielsen.opSepRob_convex`,
+  `HarrowNielsen.opGlobalRob_comp_sep_le`, `HarrowNielsen.opSepRob_comp_sep_le`,
+  `HarrowNielsen.one_add_opGlobalRob_comp_le`, `HarrowNielsen.one_add_two_mul_opSepRob_comp_le`,
+  `HarrowNielsen.one_add_opGlobalRob_compList_le`,
+  `HarrowNielsen.one_add_two_mul_opSepRob_compList_le`,
+  `HarrowNielsen.not_isSepCP_convex_of_lt_opGlobalRob`,
+  `HarrowNielsen.not_isSepCP_convex_of_lt_opSepRob`,
+  `HarrowNielsen.exists_cptp_isSepCPTP_convex_of_gt_opGlobalRob`, and
+  `HarrowNielsen.exists_sepCPTP_isSepCPTP_convex_of_gt_opSepRob`
+  (`HarrowNielsenComposition.lean`): full operational calculus for **arbitrary** (including
+  non-unitary) bipartite CPTP quantum operations `E : OpMap A B`: unconditional feasibility and
+  sharp universal bound `0 ≤ R(ρ(E)) ≤ R_s(E) ≤ min(|A|², |B|²) − 1` and
+  `0 ≤ R_g(ρ(E)) ≤ R_g(E) ≤ R_s(E) ≤ min(|A|², |B|²) − 1`; zero robustness for separable CPTP
+  operations; convexity; separable-CPTP data-processing monotonicity; serial composition
+  submultiplicativity `1 + R_g(E₂ ∘ E₁) ≤ (1 + R_g(E₁))(1 + R_g(E₂))` and
+  `1 + 2 R_s(E₂ ∘ E₁) ≤ (1 + 2 R_s(E₁))(1 + 2 R_s(E₂))` (plus arbitrary finite-circuit `compList`
+  products); and exact adversarial noise thresholds `R_g(E) / (1 + R_g(E))` and
+  `R_s(E) / (1 + R_s(E))` (both impossibility below threshold and explicit achievability above
+  threshold).
 
 Not proved in Lean: whether `R_g(U) < R_s(U)` can ever occur for a general non-controlled
-bipartite unitary `U`, and exact formulas for arbitrary non-unitary channels `E` or generic
-non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`.
+bipartite unitary `U`, and exact closed-form formulas for arbitrary non-unitary channels `E` or
+generic non-controlled, non-unitary-Schmidt unitaries in local dimension `d ≥ 3`.

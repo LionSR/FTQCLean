@@ -5353,6 +5353,7 @@ import FTQCLean.Quantum.HarrowNielsenMultiControlled
 import FTQCLean.Quantum.TwoQubitCartan
 import FTQCLean.Quantum.HarrowNielsenQuditSwap
 import FTQCLean.Quantum.HarrowNielsenUniversalBound
+import FTQCLean.Quantum.HarrowNielsenComposition
 import FTQCLean.FT.SweepRule.Async.Dual
 import FTQCLean.Quantum.Code.HammingCrude
 import FTQCLean.FT.Postselection.RepetitionInstance
