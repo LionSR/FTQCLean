@@ -868,7 +868,7 @@ theorem footprint_linkEnds_injective (hL : 3 ≤ L) :
       omega
 
 /-- The opposite involution on the 6 lattice directions `Fin 6` (`0↔1`, `2↔3`, `4↔5`). -/
-def opp3 : Fin 6 → Fin 6
+private def opp3 : Fin 6 → Fin 6
   | ⟨0, _⟩ => 1
   | ⟨1, _⟩ => 0
   | ⟨2, _⟩ => 3
@@ -876,8 +876,8 @@ def opp3 : Fin 6 → Fin 6
   | ⟨4, _⟩ => 5
   | ⟨5, _⟩ => 4
 
-theorem opp3_opp3 (d : Fin 6) : opp3 (opp3 d) = d := by fin_cases d <;> rfl
-theorem opp3_ne (d : Fin 6) : opp3 d ≠ d := by fin_cases d <;> decide
+private theorem opp3_opp3 (d : Fin 6) : opp3 (opp3 d) = d := by fin_cases d <;> rfl
+private theorem opp3_ne (d : Fin 6) : opp3 d ≠ d := by fin_cases d <;> decide
 
 /-- One-step partial translation on `Fin (T + 1) × Site L` along a direction `d : Fin 6`. -/
 def step3 (d : Fin 6) (u : Fin (T + 1) × Site L) : Option (Fin (T + 1) × Site L) :=
