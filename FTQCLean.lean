@@ -3770,6 +3770,7 @@ import FTQCLean.Stabilizer.ConvolutionalDistanceAll
 import FTQCLean.Stabilizer.FiveQuditTable
 import FTQCLean.Pauli.ModularQudit
 import FTQCLean.Pauli.NiceErrorBasisProd
+import FTQCLean.Pauli.CoprimeQudit
 import FTQCLean.FT.Ancilla.PreparedGadgets
 import FTQCLean.FT.Ancilla.PreparedProtocol
 import FTQCLean.FT.Ancilla.ShorState
