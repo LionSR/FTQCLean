@@ -40,6 +40,44 @@ example :
 
 end Subsystem
 
+section UnknownSites
+
+open Reliability.Majority Reliability.ExactMemory.LocalFaults
+
+/-- All 6,841 sites are vulnerable. Use the 29 by 29 square to protect
+one qubit and restore its clean auxiliary qubit from the other sites. -/
+example : Reliable F2 (Sites (Fin 28) ⊕ Fin 6000) 1 (List.replicate 1000 1) :=
+  clean_steps (t := 1) (w := 1) (p := 1000) example841 (by simp [Sites])
+    Nat.one_pos (by rw [Fintype.card_fin])
+
+/-- Every burst has to meet the ordinary code bound. The total volume
+bound alone would allow this burst. -/
+example {ι : Type} [Fintype ι] [DecidableEq ι] (hi : Fintype.card ι = 10) :
+    ¬ Reliable F2 ι 1 [1, 2, 1] := by
+  intro h
+  have hh := h.burst (t := 2) (by simp)
+  omega
+
+/-- For this duration even twice the width of the controlled construction
+is insufficient for any code with no intermediate intervention. -/
+example : Feasible 23517853645056 10000000000000 ∧
+    ∀ (ι : Type) [Fintype ι] [DecidableEq ι], Fintype.card ι ≤ 2 * 23517853645056 →
+      ∀ ts : List ℕ, ts.sum = 10000000000000 → ¬ Passive F2 ι 1 ts := by
+  constructor
+  · exact feasible_groups (t := 100) (p := 100000000000) (w := 10)
+      (by decide) (by decide) (by decide)
+  intro ι _ _ hi ts ht h
+  have hh := h.six_mul_le
+  omega
+
+/-- A saving of a factor 2.99 holds for all sufficiently long durations,
+with no locality assumption on the passive decoder. -/
+example : ∀ᶠ T : ℕ in Filter.atTop, ∀ (ι : Type) [Fintype ι] [DecidableEq ι],
+    Passive F2 ι 1 (List.replicate T 1) → (2.99 : ℝ) * minimumWidth T < Fintype.card ι :=
+  width_saving (by norm_num)
+
+end UnknownSites
+
 section Clock
 
 open Reliability.ExactMemory Reliability.ExactMemory.MeasuredClock

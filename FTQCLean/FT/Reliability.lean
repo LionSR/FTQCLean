@@ -111,6 +111,7 @@ import FTQCLean.FT.Reliability.Profiles.WeightedDeficit
 import FTQCLean.FT.Reliability.Profiles.WeightedError
 import FTQCLean.FT.Reliability.Profiles.WeightedIntegral
 import FTQCLean.FT.Reliability.Profiles.WeightedSlope
+import FTQCLean.FT.Reliability.Storage.CleanBlocks
 import FTQCLean.FT.Reliability.Storage.ClockLifetime
 import FTQCLean.FT.Reliability.Storage.ClockPrice
 import FTQCLean.FT.Reliability.Storage.ClockRigidity
@@ -118,27 +119,37 @@ import FTQCLean.FT.Reliability.Storage.ClockSupply
 import FTQCLean.FT.Reliability.Storage.ControlThreshold
 import FTQCLean.FT.Reliability.Storage.CyclePrice
 import FTQCLean.FT.Reliability.Storage.ExactControl
+import FTQCLean.FT.Reliability.Storage.FaultHistories
 import FTQCLean.FT.Reliability.Storage.FreshQubits
 import FTQCLean.FT.Reliability.Storage.GaugeProfile
+import FTQCLean.FT.Reliability.Storage.IdleRegister
 import FTQCLean.FT.Reliability.Storage.LeastGauge
+import FTQCLean.FT.Reliability.Storage.LocalFaults
 import FTQCLean.FT.Reliability.Storage.MeanSupply
 import FTQCLean.FT.Reliability.Storage.MeasuredClock
 import FTQCLean.FT.Reliability.Storage.Memory
 import FTQCLean.FT.Reliability.Storage.MemoryRisk
 import FTQCLean.FT.Reliability.Storage.MemoryWeights
 import FTQCLean.FT.Reliability.Storage.NoiseIncrement
+import FTQCLean.FT.Reliability.Storage.PassiveStorage
 import FTQCLean.FT.Reliability.Storage.PeriodicControl
 import FTQCLean.FT.Reliability.Storage.PhysicalMemory
 import FTQCLean.FT.Reliability.Storage.Rank
 import FTQCLean.FT.Reliability.Storage.RateDual
 import FTQCLean.FT.Reliability.Storage.RateOptimum
 import FTQCLean.FT.Reliability.Storage.Signs
+import FTQCLean.FT.Reliability.Storage.UnitaryLifetime
+import FTQCLean.FT.Reliability.Storage.UnitaryRecycling
+import FTQCLean.FT.Reliability.Storage.UnitaryWidth
 import FTQCLean.FT.Reliability.Storage.UniversalClock
+import FTQCLean.Quantum.Code.Subsystem.BallVolume
 import FTQCLean.Quantum.Code.Subsystem.CleanQubit
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
+import FTQCLean.Quantum.Code.Subsystem.GaugeBall
 import FTQCLean.Quantum.Code.Subsystem.GaugeChannel
 import FTQCLean.Quantum.Code.Subsystem.GaugeRank
 import FTQCLean.Quantum.Code.Subsystem.GaugeSupport
+import FTQCLean.Quantum.Code.Subsystem.HarperProfile
 import FTQCLean.Quantum.Code.Subsystem.InvariantGauge
 import FTQCLean.Quantum.Code.Subsystem.MajorityCode
 import FTQCLean.Quantum.Code.Subsystem.MajorityCompression
@@ -146,6 +157,7 @@ import FTQCLean.Quantum.Code.Subsystem.MajorityCoordinates
 import FTQCLean.Quantum.Code.Subsystem.MajoritySize
 import FTQCLean.Quantum.Code.Subsystem.PureEnvironment
 import FTQCLean.Quantum.Code.Subsystem.RecoveryCost
+import FTQCLean.Quantum.Code.Subsystem.SubspaceSections
 import FTQCLean.Quantum.Code.Subsystem.SubsystemRecovery
 import FTQCLean.Quantum.Code.Subsystem.UnitaryCriterion
 import FTQCLean.Quantum.Code.Subsystem.UnitaryRecovery
@@ -189,6 +201,12 @@ theorem one can import just its file.
 
 ## How long can a register preserve information?
 
+* In `ExactMemory.LocalFaults`, `Reliable` asks for a common decoder for
+  coherent histories of errors on unknown sites. No fresh qubits are supplied.
+  For one faulty site per round and one logical qubit, `optimum_limit` gives
+  the sharp lifetime (1/2 + o(1))n on n sites with perfect unitary control.
+  `width_saving` compares the minimum width to every code with no intermediate
+  control. See `Storage/UnitaryLifetime` and `Storage/UnitaryWidth`.
 * `Bath.nonunital_memory` and `Bath.qubit_memory` bound binary discrimination
   and Bell fidelity under independent copies of a nonunital qubit channel.
   The controls may use the whole register. For amplitude damping of probability p,
