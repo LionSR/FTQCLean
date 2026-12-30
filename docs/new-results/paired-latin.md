@@ -606,6 +606,54 @@ with at least $n-k$ controls and deadline $s$. For the second
 trillion-qubit example $m=11$, so the lower bound of 7,674,309
 puts the explicit premium within 342 gates of the optimum.
 
+### Growing savings and fixed savings
+
+Write $f(k)$ for the least premium under this deadline. The
+bounds on $D$ and the explicit error give
+
+$$
+(98+42m)t\le D\le(224+42m)t,\qquad
+\left|f(k)-\frac{23}{3}\sqrt k-\frac{\sqrt D}{3}\right|
+   \le24\sqrt[4]D+13m+131.
+$$
+
+If $m=o(t)$ the error divided by $\sqrt D$ tends to zero.
+There are two regimes.
+
+* When $m\to\infty$, $D/(m\sqrt k)\to42$. Thus
+
+$$\lim_{k\to\infty}\frac{f(k)-(23/3)\sqrt k}{\sqrt m\,k^{1/4}}
+=\frac{\sqrt{42}}{3}.$$
+
+  Saving $\lfloor k^{1/4}\rfloor$ layers, for example, costs
+  a correction of order $k^{3/8}$ with this coefficient.
+
+* At fixed $m$, every coefficient from $\sqrt{98+42m}/3$ to
+  $\sqrt{224+42m}/3$ occurs as a subsequential limit of the
+  correction divided by $k^{1/4}$. Take $k=t^2+\lfloor\alpha t\rfloor$
+  with $0\le\alpha\le2$. The limit there is
+  $\sqrt{98+42m+63\alpha}/3$. The bounds on $D$ exclude any
+  further limit points.
+
+### Exact minima for a growing range of deadlines
+
+Whenever $60^8(m+2)^6\le k$, the explicit price at $s=3t-m$
+layers is strictly below the minimum price at $s-1$ layers.
+The same obstruction applies to reducing spare sites or controls
+even when the other two budgets are unlimited. Thus at this
+price the minimum depth, controls and spare sites are all $s$,
+and the minimum total wires above payload is $2s$.
+
+To see the strict separation put $p=\lfloor\sqrt[4]{(m+2)t}\rfloor$.
+The hypothesis gives $p\ge60(m+2)$. The combined errors in
+the two integer bounds fit inside $104p$, and
+
+$$(\lfloor\sqrt D\rfloor+104p)^2<D+42t.$$
+
+The right side is exactly the demand for one fewer layer.
+This gives a range of order $k^{1/6}$ consecutive strict increases
+in the minimum premium as the deadline decreases.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -672,6 +720,16 @@ puts the explicit premium within 342 gates of the optimum.
   and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)
   give `PauliReadout.Relaxed.faster_lower`, `Direct.faster`,
   `freeExcess_faster` and `deadlineGates_faster`.
+
+* [Moving deadline](../../FTQCLean/Stabilizer/TripartiteLatin/FastRates.lean),
+  [limit points](../../FTQCLean/Stabilizer/TripartiteLatin/FastSpectrum.lean)
+  and [circuit prices](../../FTQCLean/FT/Readout/TripartiteLatin/Savings.lean)
+  give `FastWindow.price`, `FastWindow.at_position`,
+  `PauliReadout.freeExcess_growing`, `deadlineGates_growing`,
+  `freeExcess_spectrum` and `deadlineGates_spectrum`.
+* [Separation](../../FTQCLean/Stabilizer/TripartiteLatin/FastSeparation.lean)
+  and [optimal resources](../../FTQCLean/FT/Readout/TripartiteLatin/FastOptimal.lean)
+  prove `PauliReadout.fast_exact` and `freeExcess_step`.
 
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give

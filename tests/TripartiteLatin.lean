@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
+import FTQCLean.FT.Readout.TripartiteLatin.Savings
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
 import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
@@ -236,5 +238,35 @@ example :
   intro s
   exact deadlineGates_oscillation (n := fun k => k + s k) (A := s) (T := s)
     (Eventually.of_forall fun k => ⟨by omega, by unfold s; omega⟩)
+
+/-- Every saving from zero to the indicated scale has
+a strictly higher optimal price for the next layer. -/
+example {k m : ℕ} (h : 60 ^ 8 * (m + 2) ^ 6 ≤ k) :
+    freeExcess k (3 * k.sqrt - m) < freeExcess k (3 * k.sqrt - (m + 1)) := by
+  have hk : 60 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt := Nat.le_sqrt'.mpr (by
+    rw [mul_pow, ← pow_mul, ← pow_mul]
+    exact h)
+  exact (freeExcess_step hk).1.trans_lt (freeExcess_step hk).2
+
+example (x : ℝ) :
+    MapClusterPt x atTop (scaled fun k => freeExcess k (3 * k.sqrt)) ↔
+      √98 / 3 ≤ x ∧ x ≤ √224 / 3 := by
+  simpa using freeExcess_spectrum 0 x
+
+/-- Saving the integer fourth root in depth produces a
+correction of order `k^(3/8)` with a sharp coefficient. -/
+example :
+    Tendsto (fun k : ℕ => correction k (freeExcess k (3 * k.sqrt - k.sqrt.sqrt)) /
+      (√(k.sqrt.sqrt : ℝ) * √√(k : ℝ))) atTop (nhds (√42 / 3)) := by
+  apply freeExcess_growing (m := fun k => k.sqrt.sqrt) _
+    (FastWindow.root_tends.comp FastWindow.root_tends)
+  have ht : Tendsto (fun k : ℕ => √(k.sqrt : ℝ)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp FastWindow.root_tends)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (ht.const_div_atTop 1)
+    (.of_forall fun _ => by positivity) ?_
+  filter_upwards [FastWindow.root_tends.eventually (eventually_gt_atTop 0)] with k hp
+  rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+  exact (mul_le_mul_of_nonneg_right Real.nat_sqrt_le_real_sqrt (Real.sqrt_nonneg _)).trans_eq
+    (Real.mul_self_sqrt (by positivity))
 
 end TripartiteLatinTests

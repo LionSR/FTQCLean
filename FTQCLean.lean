@@ -980,6 +980,8 @@ import FTQCLean.FT.Readout.TripartiteLatin.Certificate
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
 import FTQCLean.FT.Readout.TripartiteLatin.Saving
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
+import FTQCLean.FT.Readout.TripartiteLatin.Savings
+import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
@@ -2439,6 +2441,9 @@ import FTQCLean.Stabilizer.TripartiteLatin.Budget
 import FTQCLean.Stabilizer.TripartiteLatin.Rebase
 import FTQCLean.Stabilizer.TripartiteLatin.Saving
 import FTQCLean.Stabilizer.TripartiteLatin.FastWindow
+import FTQCLean.Stabilizer.TripartiteLatin.FastRates
+import FTQCLean.Stabilizer.TripartiteLatin.FastSpectrum
+import FTQCLean.Stabilizer.TripartiteLatin.FastSeparation
 import FTQCLean.Stabilizer.TripartiteLatin.Rates
 import FTQCLean.Stabilizer.TripartiteLatin.Separation
 import FTQCLean.Stabilizer.TripartiteLatin.Window

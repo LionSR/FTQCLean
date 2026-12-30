@@ -37,7 +37,7 @@ theorem area (k m : ℕ) :
   rw [add_mul, mul_assoc, add_mul m, one_mul, add_mul 98, mul_assoc]
   omega
 
-private theorem root (k m : ℕ) :
+theorem root (k m : ℕ) :
     (batchArea k k.sqrt (m + 1)).sqrt ≤ (fastDemand k m).sqrt + 10 * (m + 1) := by
   apply Nat.le_of_lt_succ
   apply Nat.sqrt_lt'.mpr

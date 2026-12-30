@@ -51,6 +51,22 @@ theorem Relaxed.resource_floor (h : Relaxed n k A (n + 2 * k + e) T)
     omega
   omega
 
+/-- It suffices to exhibit a simultaneous circuit and to
+lower-bound any of the three resources in a relaxed circuit. -/
+theorem minima_of_match {s : ℕ}
+    (h : Direct (k + s) k s (k + s + 2 * k + e) s)
+    (hl : ∀ {n A T : ℕ}, Relaxed n k A (n + 2 * k + e) T → s ≤ min T (min A (n - k))) :
+    spare k e = s ∧ depthAtPremium k e = s ∧ wiresAtPremium k e = 2 * s := by
+  have hm := iff_spare.mp h.work_bound
+  have hs := hl (Direct.of_premium hm.1).relaxed
+  obtain ⟨_, _, hd⟩ := depthAtPremium_spec hm.1
+  have ht := hl hd.relaxed
+  obtain ⟨_, _, _, hw, hb⟩ := wiresAtPremium_spec hm.1
+  have hw' := hl hw.relaxed
+  have := h.depth_le
+  have := h.wires_le
+  omega
+
 /-- A matching direct circuit proves all three minima exactly.
 Depth and wire minima are optimized separately over all lengths. -/
 theorem exact_minima (h : Direct (k + (3 * k.sqrt + 1)) k (3 * k.sqrt + 1)
@@ -59,14 +75,10 @@ theorem exact_minima (h : Direct (k + (3 * k.sqrt + 1)) k (3 * k.sqrt + 1)
     (he : 3 * e + 320 < 23 * k.sqrt + (capDemand k 0 - 1).sqrt + 1) :
     spare k e = 3 * k.sqrt + 1 ∧ depthAtPremium k e = 3 * k.sqrt + 1 ∧
       wiresAtPremium k e = 6 * k.sqrt + 2 := by
-  have hm := iff_spare.mp h.work_bound
-  have hs := (Direct.of_premium hm.1).relaxed.resource_floor hk (by decide : 0 ≤ 1) he
-  obtain ⟨_, _, hd⟩ := depthAtPremium_spec hm.1
-  have ht := hd.relaxed.resource_floor hk (by decide : 0 ≤ 1) he
-  obtain ⟨_, _, _, hw, hb⟩ := wiresAtPremium_spec hm.1
-  have hw' := hw.relaxed.resource_floor hk (by decide : 0 ≤ 1) he
-  have := h.depth_le
-  have := h.wires_le
+  rw [show 6 * k.sqrt + 2 = 2 * (3 * k.sqrt + 1) by omega]
+  apply minima_of_match h
+  intro n A T hh
+  have := hh.resource_floor hk (by decide : 0 ≤ 1) he
   omega
 
 end PauliReadout
