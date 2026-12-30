@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TotalGates.Panels
 import FTQCLean.FT.Readout.TripartiteLatin.PanelStep
 import FTQCLean.FT.Readout.TripartiteLatin.Unequal
 import FTQCLean.Stabilizer.TripartiteLatin.Square
@@ -147,5 +148,84 @@ theorem large :
     rw [ht]
     decide +kernel
   rwa [ht, he] at hp
+
+section Total
+
+variable {G w : ℕ} {R : ℕ → ℕ → ℕ → ℕ}
+
+theorem fifty_total (r : ResourceCost R w) :
+    resourceAtGates 1000000000000 3000010682071 R = w * 2999951 := by
+  have hs := GateStep.of_panel (k := 1000000000000) (ρ := 50) (by decide)
+    (by rw [root]; decide) (by rw [root]; decide) (by rw [root]; exact fifty)
+  have hp := r.panel_total (by decide) hs
+  unfold panelGates at hp
+  rwa [root, show panelPrice 1000000000000 50 = 7682120 by decide +kernel] at hp
+
+/-- A single unequal panel saves 125 layers from the tight cap. -/
+theorem single : BatchDesign 1000000000000 999947 17 7690645 := by
+  have m := Component.unequal (l := 5070) (r := 5164) (a := 3614) (q := 18168120)
+    (by decide) (by decide) (by decide)
+  apply m.batches (w := 336727) <;> decide
+
+theorem single_circuit : Direct 1000002999876 1000000000000 2999876 3000010690521 2999876 :=
+  .of_latin_batches single (by decide) (by decide)
+
+private theorem region {d : ℕ} (hl : 10669000 ≤ d) (hu : d ≤ 10701279) :
+    PeakRegion 1000000000000 d 150000 2996100 930000 := by
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  all_goals try simp only [totalSlack, root]
+  all_goals norm_num
+  · exact (Nat.mul_le_mul_left _ (Nat.add_le_add_right
+      (Nat.sub_le_sub_right (Nat.mul_le_mul_left 3 hu) 32000000) _)).trans (by decide)
+  · omega
+  · linarith only [hl, hu, Nat.pow_le_pow_left (Nat.add_le_add_right hu 3) 2]
+  · omega
+  · omega
+  · omega
+
+private theorem lower {e ρ Y n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (hl : 10669000 ≤ 3000001 - ρ + e) (hu : 3000001 - ρ + e ≤ 10701279)
+    (hs : PeakShift 1000000000000 e ρ (ρ + 3) Y 1 140001 (3000001 - ρ - 2996100))
+    (hf : ¬HasEdges 1000000000000 e ρ Y)
+    (ht : min T (min A (n - 1000000000000)) ≤ 3000001 - ρ) :
+    3000000000000 + (3000001 - ρ + e) < G := by
+  have p : TotalPeakTest 1000000000000 e ρ 150000 2996100 930000 (ρ + 3) Y := by
+    refine ⟨?_, ?_⟩ <;> rw [root]
+    · exact region hl hu
+    · exact hs
+  have hh := h.total_gates_of_failed_test p hf (by rw [root]; exact ht)
+  rw [root] at hh
+  exact hh
+
+/-- At the cap met by `single_circuit` the total gate gap is at most 87. -/
+theorem single_bound {n A T : ℕ} (h : Relaxed n 1000000000000 A G T)
+    (ht : min T (min A (n - 1000000000000)) ≤ 2999876) :
+    3000010690434 ≤ G :=
+  lower (e := 7690557) (ρ := 125) (Y := 145604) h (by decide) (by decide)
+    (by constructor <;> rw [root] <;> decide) (by unfold HasEdges; rw [root]; decide) ht
+
+/-- Each resource minimum is exact over a five-gate interval,
+even if a competing schedule can change its register length. -/
+theorem single_exact (r : ResourceCost R w) (hl : 3000010690521 ≤ G) (hu : G ≤ 3000010690525) :
+    resourceAtGates 1000000000000 G R = w * 2999876 := by
+  apply r.total_match (single_circuit.mono le_rfl le_rfl hl le_rfl)
+  intro n A T h
+  by_contra! hn
+  have := lower (e := 7690650) (ρ := 126) (Y := 146180) h (by decide) (by decide)
+    (by constructor <;> rw [root] <;> decide) (by unfold HasEdges; rw [root]; decide) (by omega)
+  omega
+
+/-- At the new gate count the uncertainty in each resource
+is down to two units. -/
+theorem fast_interval (r : ResourceCost R w) (hl : 3000010701210 ≤ G) (hu : G ≤ 3000010701218) :
+    resourceAtGates 1000000000000 G R ∈ Set.Icc (w * 2999731) (w * 2999733) := by
+  apply r.total_interval (fast_circuit.mono le_rfl le_rfl hl le_rfl)
+  intro n A T h
+  by_contra! hn
+  have := lower (e := 7701488) (ρ := 271) (Y := 213818) h (by decide) (by decide)
+    (by constructor <;> rw [root] <;> decide) (by unfold HasEdges; rw [root]; decide) (by omega)
+  omega
+
+end Total
 
 end UnequalLatinTests

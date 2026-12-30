@@ -130,6 +130,26 @@ $k=10^{24}$ the integer test certifies $\rho=14,894$.
 These are sufficient conditions. They do not assert that
 the price $E$ is itself optimal for the deadline.
 
+## Total gates at variable length
+
+Let $W_R(k,s)$ be the [least total gate count](total-gates.md)
+subject to $R(n-k,A,T)\le ws$, where $A$ is the number of controls,
+$T$ is the depth and $w>0$. It suffices that
+$w\min(b,a,t)\le R(b,a,t)$ and $R(s,s,s)\le ws$ for all inputs.
+This includes a single limit, the maximum of the three resources
+and every nonzero sum with nonnegative integer weights.
+
+In the same range $t\ge\max(172000,65536+5500\rho)$,
+
+$$0\le3k+s+E-W_R(k,s)\le20v+77+\lfloor23\rho/40\rfloor.$$
+
+The proof charges a shorter register for the extra premium it can
+afford and uses the resulting peak bound at total cost $3k+s+e$.
+Thus, for fixed positive $\rho$, imposing all three limits instead
+of just one costs at most $O(k^{1/32})$ extra gates. The integer and
+uniform step tests above imply $W_R(k,s)\le3k+s+E<W_R(k,s-1)$
+and certify all three resource minima at total budget $3k+s+E$.
+
 ## Smaller explicit circuits
 
 At $k=10^{12}$, search for the integer class sizes directly
@@ -141,7 +161,13 @@ $s$ spare sites, $s$ controls and $s$ layers.
 | 3,000,001 | 1,000,000 | 0 | 986, 1,130 | 3,000,010,669,172 |
 | 3,000,000 | 999,999 | 1 | 1,362, 1,374 | 3,000,010,669,965 |
 | 2,999,989 | 999,994 | 3 | 3,286, 3,546 | 3,000,010,674,520 |
+| 2,999,876 | 999,947 | 17 | 10,140, 10,328 | 3,000,010,690,521 |
 | 2,999,733 | 999,890 | 31 | 14,716, 14,884 | 3,000,010,701,210 |
+
+At every budget from 3,000,010,690,521 through 3,000,010,690,525
+gates the exact minimum of each resource is 2,999,876, even
+when the other two are unlimited. The fourth row attains all
+three minima simultaneously.
 
 The last row saves 256 layers, 9,255 spare sites, 9,255 controls
 and 36 gates over the [paired example](paired-latin.md#finite-budgets-including-small-payloads).
@@ -159,4 +185,6 @@ These estimates exclude routing, decoding and noisy operations.
 | Asymptotic gap | `panel_power`, `PauliReadout.freeExcess_panel_rate`, `deadlineGates_panel_rate` |
 | Exact minima | `PanelStep.split_bound`, `PanelStep.uniform`, `PauliReadout.panel_exact_at`, `panel_exact` |
 | Next deadline | `PauliReadout.ResourceCost.panel_exact`, `freeExcess_panel_step` |
+| Total gate comparison | `PauliReadout.Direct.panel_total`, `Relaxed.total_panel_gap`, `ResourceCost.panel_bounds`, `panel_rate`, `cap_spread` |
+| Total gate steps | `PauliReadout.GateStep.of_panel`, `panel_uniform`, `ResourceCost.panel_total`, `panel_step` |
 | Certificates | [UnequalLatin.lean](../../tests/UnequalLatin.lean) |
