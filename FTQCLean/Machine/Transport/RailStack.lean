@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 
 import FTQCLean.Machine.Transport.RailCollective
+import FTQCLean.Machine.Transport.RailDrift
 
 /-!
 # A bank of parallel fanouts for each visit
@@ -144,16 +145,17 @@ theorem signal_parked (x : R → F2) (m : M) {b : B} (h : ¬∃ i, e i = b) :
 
 def all (M : Type) [Fintype M] := (univ : Finset M).toList
 
+private theorem spin_add (a b : F2) : spin (a + b) = spin a * spin b := by
+  rcases F2.eq_zero_or_eq_one a with h | h <;>
+    rcases F2.eq_zero_or_eq_one b with g | g <;> simp [spin, h, g, F2.add_self]
+
 omit [DecidableEq A] [DecidableEq B] [Fintype A] [Fintype B] in
 theorem on_fresh (x : R → F2) (hx : ∀ z, x (.inr z) = s z.1) :
     signal e s (edit e (all M) x) = signal e s (edit e (all M) (Sum.elim 0 (fresh s))) := by
   have haux (v : R → F2) (hv : ∀ z, v (.inr z) = s z.1) (m : M) (i : A) :
       signal e s (edit e (all M) v) (m, e i) = 0 := by
-    have hs (a b : F2) : spin (a + b) = spin a * spin b := by
-      rcases F2.eq_zero_or_eq_one a with h | h <;>
-        rcases F2.eq_zero_or_eq_one b with g | g <;> simp [spin, h, g, F2.add_self]
     rw [signal_link, edit_main, edit_link, hv]
-    simp [all, hs]
+    simp [all, spin_add]
   funext ⟨m, b⟩
   by_cases h : ∃ i, e i = b
   · obtain ⟨i, rfl⟩ := h
@@ -264,6 +266,67 @@ def shield : Shield A (M × B) (M × B → ℝ) where
   fixed t := by
     rw [List.map_map]
     exact fixed e s t
+
+/-- The extra angle on each primary from a possibly stale word. -/
+def drift (x : M × B → F2) (t : M × B → ℝ) (i : A) : ℝ :=
+  ∑ m, t (m, e i) * (spin (x (m, e i)) - spin (s m))
+
+/-- The parked part of a secondary word contributes only a scalar. -/
+def idleSpin (x : M × B → F2) (z : M × B) : ℝ :=
+  if ∃ i, e i = z.2 then 0 else spin (x z)
+
+omit [DecidableEq A] in
+theorem split_signal (x : M × B → F2) (d : A → F2) (t : M × B → ℝ) :
+    wave t (signal e s (edit e (all M) (Sum.elim d x))) =
+      wave t (idleSpin e x) * ∏ i, turn (drift e s x t i) (d i) (d i) := by
+  let q := signal e s (edit e (all M) (Sum.elim d x))
+  have h (m : M) :
+      (∑ b, (t (m, b) * q (m, b) - t (m, b) * idleSpin e x (m, b))) =
+        ∑ i, t (m, e i) * (spin (x (m, e i)) - spin (s m)) * spin (d i) := by
+    rw [← sum_subset (subset_univ (univ.map e)) ?_, Finset.sum_map]
+    · refine sum_congr rfl fun i _ => ?_
+      simp [q, signal_link, edit_link, all, idleSpin, spin_add]
+      ring
+    · intro b _ hb
+      have h' : ¬∃ a, e a = b := by simpa using hb
+      simp [q, signal_parked _ _ _ _ h', edit_idle _ _ _ _ h', idleSpin, h']
+  have he : (∑ z, t z * q z) =
+      (∑ z, t z * idleSpin e x z) + ∑ i, drift e s x t i * spin (d i) := by
+    rw [← sub_eq_iff_eq_add', ← sum_sub_distrib, Fintype.sum_prod_type]
+    simp only [h, drift, Finset.sum_mul]
+    rw [Finset.sum_comm]
+  rw [wave, wave, he, Complex.ofReal_add, add_mul, Complex.exp_add]
+  refine congrArg (fun v : ℂ => wave t (idleSpin e x) * v) ?_
+  rw [Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]
+  refine prod_congr rfl fun i _ => ?_
+  by_cases h : d i = 0 <;> simp [Echo.turn, spin, h]
+
+/-- A reused word induces a phase only where a currently addressed
+partner might differ from its designated bit. No condition is imposed
+on the other atoms, including partners parked during this visit. -/
+theorem shifts {x : M × B → F2} {S : Finset A}
+    (h : ∀ i, i ∉ S → ∀ m, x (m, e i) = s m) :
+    (shield e s).Shifts x S := by
+  intro t
+  refine ⟨star (scalar e s t) * wave t (idleSpin e x), drift e s x t, ?_, ?_⟩
+  · intro i hi
+    simp [drift, h i hi]
+  have gate : (shield e s).gate = fan e (all M) := by
+    simp [Shield.gate, shield, fan, Function.comp_def]
+  have entry {Y : Type} (N : Matrix (R → F2) Y ℂ) (z : R → F2) (j : Y) :
+      (fan e (all M) * N) z j = N (edit e (all M) z) j :=
+    fan_apply e (show (all M).Nodup from nodup_toList _) (fun i => N i j) z
+  rw [gate, show (shield e s).phase t = field e s t from rfl,
+    field, Matrix.smul_mul, diagonal_wave, Echo.rotation_diagonal]
+  ext z d
+  rw [Matrix.smul_apply, diagonal_mul, Matrix.smul_apply, mul_diagonal, entry]
+  obtain ⟨y, rfl⟩ := (reverse e (all M)).surjective z
+  rw [reverse, Matrix.conjTranspose_apply]
+  by_cases hy : Sum.elim d x = y
+  · subst y
+    rw [split_signal]
+    simp [select, mul_assoc]
+  simp [select, hy]
 
 def response [Fintype E] [DecidableEq E] (V : (M × B → ℝ) → Matrix E E ℂ)
     (h : ∀ x, (V (signal e s x))ᴴ * V (signal e s x) = 1) :
