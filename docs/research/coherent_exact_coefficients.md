@@ -1,10 +1,37 @@
 # Exact leading coefficients in the truncated Lemma 15.7 (plan for the coherent Clifford tower)
 
-Status: done in Lean. `FTQCLean/FT/Tower/CoherentExactCoeff.lean` (the exact counts, the two-weight
-count `DagExRec.Wiring.exactSum_le`, Lemma 15.7 `norm_sum_superset_bad_le_exactRate`) and
-`FTQCLean/FT/Tower/CoherentCliffordExact.lean` (the tower: `QCoh.exists_level_wrongProbQ_exact`,
-threshold `1 / cohX`, `cohX = 327645 · 2601/2500 · 101/100 ≈ 344290.7`, with `K = 51/50`; the
-old theorems with `1 / 10484640` are unchanged).
+Status: done in Lean — including steps 2–3 (overlapping malignant pairs and full Hilbert-space /
+Hamiltonian wiring).
+* `FTQCLean/FT/Tower/CoherentExactCoeff.lean` (the exact counts, the two-weight count
+  `DagExRec.Wiring.exactSum_le`, Lemma 15.7 `norm_sum_superset_bad_le_exactRate`) and
+  `FTQCLean/FT/Tower/CoherentCliffordExact.lean` (`QCoh.exists_level_wrongProbQ_exact`, threshold
+  `1 / cohX`, `cohX = 327645 · 2601/2500 · 101/100 ≈ 344291.8`, with `K = 51/50`; the old theorems
+  with `1 / 10484640` are unchanged).
+* `FTQCLean/FT/Tower/CoherentCliffordExactStatDist.lean`: lifts full statistical-distance +
+  polylogarithmic-overhead Theorem 15.5 for arbitrary random-outcome Clifford circuits by `30.45×`
+  to `1 / cohX > 1 / 344292` (`QCoh.exists_level_polylog_statDist_clifford_exact`).
+* `FTQCLean/FT/Assumptions/MalignantPairsOverlapping.lean`: steps 2–3 — generalizes exact Möbius
+  coefficients to arbitrary monotone local witness criteria (`DagExRec.Wiring.isLocallyBounded_badCrit_of_witness`)
+  and overlapping multi-level AGP Lemma 10 (`AGPLemma10.isLocallyBounded_push_malSet`,
+  `AGPLemma10.exists_level_norm_le_agp35235` reaching `> 1 / 38400 ≈ 2.604 × 10⁻⁵` for
+  `A = 490, B = 35235`), plus exact-coefficient repetition-code bit towers (`< 1 / 521` for 3-bit,
+  `≤ 1 / 350` for 7-bit).
+* `FTQCLean/FT/Tower/CoherentCSSSemantic.lean` & `FTQCLean/FT/Tower/CoherentCliffordPruned.lean`:
+  concrete malignant-pair coherent non-Markovian towers with arbitrary shared Hilbert-space baths
+  — CSS semantic malignant pairs `B = 206985` up to `1 / 211600 ≈ 4.726 × 10⁻⁶`
+  (`QCoh.SemMal.exists_level_wrongProbQ_sem`, `QCoh.SemMal.exists_level_polylog_sem`, `1.627×`
+  over `cohX`, `49.5×` over `1 / 10484640`) and Clifford pruned malignant pairs `B = 231681` up to
+  `1 / 236200 ≈ 4.234 × 10⁻⁶` (`QCoh.Pruned.exists_level_wrongProbQ_pruned`,
+  `QCoh.Pruned.exists_level_polylog_statDist_det_pruned`, `1.458×` over `cohX`, `44.4×` over
+  `1 / 10484640`).
+* `FTQCLean/FT/Generic/Lemma157SharpRate.lean`, `FTQCLean/FT/LineCP/LineAmplitudeExact.lean`,
+  `FTQCLean/FT/LocalCP/HamiltonianExact.lean`, `FTQCLean/FT/Tower/CoherentExactFrag.lean`, and
+  `FTQCLean/FT/SafeSwap/ExactThreshold.lean`: full Hilbert-space and continuous-time Hamiltonian
+  `Kit` wiring (`> 1 / 515685` for Steane, `> 29.2×` above Gottesman eq. (15.66)), `250,000×`
+  sharper 1D `[[25, 1, 5]]` line threshold (`2.5 × 10⁻⁵⁵`), `> 252×` sharper routed 2D/two-line
+  Hamiltonian threshold (`HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact`), and `> 125×`
+  sharper universal Clifford+`T` safe-SWAP CP & Hamiltonian thresholds on two lines and the 2D
+  square grid (`HilbertMB.MemTower.FProg.threshold_hamiltonian_layers_safeSwap_exact`).
 
 ## Where the constant `32 C(A, 2)` comes from
 
@@ -96,5 +123,7 @@ The threshold for `t = 1` and `A = 810` can be written as `1/q_th = C(810, 2) ·
 
 So the constant here beats the forms printed in Theorem 15.5 and AGP's Theorem 6. It does not
 beat AGP's refined Lemma 10; it is as good, up to `K²`. What is new is a proved number, for
-truncated multi-block exRecs and an arbitrary bath. The pair count `C(A, 2)` is all pairs, not
-malignant pairs; malignant pairs are steps 2–3. I did not check Terhal–Burkard quant-ph/0402104.
+truncated multi-block exRecs and an arbitrary bath. Steps 2–3 (overlapping malignant pairs,
+concrete CSS `206985` and Clifford `231681` coherent towers, and full Hilbert-space/Hamiltonian
+wiring) are now completed in the companion modules listed at the top. I did not check
+Terhal–Burkard quant-ph/0402104.

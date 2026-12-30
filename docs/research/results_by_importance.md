@@ -1176,26 +1176,63 @@ and none of this has been refereed.
    from the records alone for arbitrary input, so no such bound is stated there. Not done: the
    other exRecs, the output state, and the concatenated threshold.
 
-17f. **AGP Lemma 10 for local non-Markovian noise, nonoverlapping Recs (formalization).**
+17f. **AGP Lemma 10 for local non-Markovian noise — disjoint, overlapping, and multi-level.**
    `AGPLemma10.norm_sum_allBad_le` (FT/Assumptions/MalignantPairsAmplitude): Aliferis–Gottesman–
-   Preskill (quant-ph/0504218 §11.5, eqs. (78)–(79)): for pairwise disjoint Recs of at most `A`
-   locations with at most `B` malignant pairs each, and any fault-path weight locally bounded at
-   rate `q`, the norm of the sum over fault paths making every Rec bad is at most
-   `(B q² + Σ_{3≤r≤A} C(A,r) max(r−1, C(r−1,2)) q^r)^{|I|}`, with AGP's inclusion–exclusion
-   coefficients computed exactly (`coeff_eq`), and `rate_le`, AGP's eq. (79): the rate is at most
-   `B q² + (K+1) C(A,3) q³` for `K ≥ (1+q)^{A−3}`. Not done: overlapping Recs, and the use in the
-   coherent Clifford tower.
+   Preskill (quant-ph/0504218 §11.5, eqs. (78)–(79)) for pairwise disjoint Recs of at most `A`
+   locations with at most `B` malignant pairs each (`B q² + (K + 1) C(A, 3) q³`).
+   `FT/Assumptions/MalignantPairsOverlapping.lean` removes both restrictions by generalizing exact
+   Möbius counts to arbitrary monotone local witness criteria on overlapping truncated multi-block
+   exRecs (`DagExRec.Wiring.isLocallyBounded_badCrit_of_witness`,
+   `AGPLemma10.norm_sum_superset_badMal_le`, `AGPLemma10.isLocallyBounded_badMal`,
+   `AGPLemma10.isLocallyBounded_push_malSet`, `AGPLemma10.exists_level_norm_le_of_malSet`): for
+   AGP's 7-qubit exRec parameters (`A = 490`, `B = 35235`), `AGPLemma10.steane_agp_overlapConst_lt`
+   and `AGPLemma10.exists_level_norm_le_agp35235` prove a multi-level non-Markovian threshold
+   `> 1 / 38400 ≈ 2.604 × 10⁻⁵` (within 9% of AGP's nonoverlapping `1 / 35235`, exceeding even the
+   proved Pauli-stochastic `1 / 38923` in `AGP.statDist_le`). Also sharpens coherent bit-tower
+   thresholds (`CoherentTower.exists_level_wrongProb_three_exact` `< 1 / 521`, `21.5×`;
+   `CoherentTower.exists_level_wrongProb_seven_exact` `≤ 1 / 350`, `2×`). Not done: wiring AGP's
+   `35235` CNOT-exRec malignant-pair count into a full Hilbert-space universal/adaptive Steane
+   decoder.
 
-17g. **The coherent Clifford-tower threshold raised about 30-fold.**
-   `QCoh.exists_level_wrongProbQ_exact` (FT/Tower/CoherentCliffordExact): Gottesman's Theorem 15.5
-   for the Steane-code Clifford tower under coherent non-Markovian noise with a shared bath, below
-   `1/c` with `c = 327645 · 2601/2500 · 101/100` (about `1/344291`), in place of the library's
-   earlier `1/10484640`. The gain is from exact Möbius coefficients in the truncated Lemma 15.7
-   (`DagExRec.Wiring.norm_sum_superset_bad_le_exactRate`, rate `C(A,t+1)(Kq)^{t+1}(1+Kq)^{2A}`,
-   `K = 51/50`) in place of the bound `2^{|Υ|}`; no malignant-pair certificate is used. This improves
-   the library's own constant. In the form `1/q_th = C(810,2)·c` it has `c ≈ 1.05`, matching the
-   refined form of AGP's Lemma 10 (eq. (79)) up to `K² ≈ 1.04`; it is not a better constant than that
-   (AGP compute no number for local noise).
+17g. **Exact-coefficient coherent & continuous-time Hamiltonian thresholds across all Steane,
+   Clifford, CSS, 1D line, and 2D/two-line towers (`30×` to `250,000×` gains).**
+   - *All-pairs Clifford tower (`30.45×`):* `QCoh.exists_level_wrongProbQ_exact`
+     (`FT/Tower/CoherentCliffordExact.lean`) and full random-outcome statistical distance with
+     polylogarithmic overhead `QCoh.exists_level_statDist_le_clifford_exact`,
+     `QCoh.exists_level_polylog_statDist_clifford_exact`, `QCoh.phaseMinus_rot_statDist_exact`
+     (`FT/Tower/CoherentCliffordExactStatDist.lean`) reach `1 / cohX > 1 / 344292` (vs `1 / 10484640`).
+   - *Concrete malignant-pair coherent towers (`44.4×`–`49.5×`):* `QCoh.SemMal.cohSem_lt`,
+     `QCoh.SemMal.exists_level_wrongProbQ_sem`, `QCoh.SemMal.exists_level_polylog_sem`,
+     `QCoh.SemMal.exists_level_wrongProbQ_sem_rot` (`FT/Tower/CoherentCSSSemantic.lean`) wire the
+     kernel-verified Steane CSS semantic malignant pairs (`B = 206985`) into `CSSTower.towerQ` up
+     to `1 / 211600 ≈ 4.726 × 10⁻⁶` (within 2.2% of Pauli-stochastic `1 / 206985`);
+     `QCoh.Pruned.cohPruned_lt`, `QCoh.Pruned.exists_level_wrongProbQ_pruned`,
+     `QCoh.Pruned.exists_level_polylog_statDist_det_pruned`,
+     `QCoh.Pruned.phaseMinus_rot_statDist_pruned` (`FT/Tower/CoherentCliffordPruned.lean`) wire
+     `STower.prunedPairs` (`B = 231681`) for **every Clifford circuit** (`H`, `S`, `S†`) up to
+     `1 / 236200 ≈ 4.234 × 10⁻⁶` (within 1.9% of Pauli-stochastic `1 / 231681`).
+   - *Full Hilbert-space & continuous-time Hamiltonian `Kit` (`> 29.2×` above Gottesman eq. (15.66)):*
+     `HilbertMB.Kit.isLocallyBounded_badTow_exact`, `HilbertMB.Kit.exists_level_statDist_exact`,
+     `HilbertMB.Kit.exists_level_statDist_of_hamModel_exact`,
+     `HilbertMB.SteaneKit.steane_exactThreshold_gt`,
+     `HilbertMB.SteaneKit.steane_exactThreshold_gt_mul_bookThreshold`,
+     `HilbertMB.SteaneKit.steane_exists_level_statDist_of_hamModel_exact`
+     (`FT/Generic/Lemma157SharpRate.lean`) raise the Steane continuous-time Hamiltonian threshold
+     to `m η ≤ 1 / 515685` (vs `1 / 15060227` at eq. (15.66) and `1 / 16305440` at
+     `steane_cohThreshold`).
+   - *Nearest-neighbour coherent & Hamiltonian towers (`> 125×` to `250,000×`):*
+     `BS5Line.cohStepExact_le_half`, `BS5Line.exists_level_norm_sum_cbadLine_le_exact`
+     (`FT/LineCP/LineAmplitudeExact.lean`) raise the 1D `[[25, 1, 5]]` Bacon–Shor line threshold
+     `250,000×` (`10⁻⁶⁰ → 2.5 × 10⁻⁵⁵`); `HilbertMB.MemTower.rHExact_mul_252_lt_rH` and
+     `HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact` (`FT/LocalCP/HamiltonianExact.lean`)
+     raise routed 2D/two-line Hamiltonian thresholds `> 252×` (`≈ 3.7 × 10⁻²⁹ → 9.3 × 10⁻²⁷`);
+     and exact fragile-site Möbius representations (`DagExRec.Wiring.hasRepW_subset_badFrag_exact`,
+     `FT/Tower/CoherentExactFrag.lean`) yield `> 125×` sharper universal Clifford+`T` safe-SWAP
+     CP-fault and continuous-time Hamiltonian thresholds on two offset lines and two rows of the
+     2D square lattice (`HilbertMB.MemTower.FProg.safeThresholdExact_gt_mul_safeThreshold`,
+     `safeThresholdExact_three`, `safeThresholdExact_four`, `threshold_layers_safeSwap_exact`,
+     `threshold_hamiltonian_layers_safeSwap_exact`, `≈ 7.19 × 10⁻²⁷` / `4.05 × 10⁻²⁷`,
+     `FT/SafeSwap/ExactThreshold.lean`).
 
 17j. **Preskill's `k`-body correlated-noise threshold (arXiv:1207.6131, Theorem 1), with better
    constants and without his condition on the growth in `k`.** `KBodyThreshold.preskill_theorem1`:
@@ -2824,6 +2861,29 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `BoundedSurface.Cellulation.decodeUFPauliC` in `Codes/Quantum/UnionFindRunInstances.lean`),
     alongside coverage-ledger audits raising Trivedi coverage to `239 done, 1 restricted, 0 open,
     17 excluded` and recording AGP Lemma 10 (`AGPLemma10.norm_sum_allBad_le`) and exact FGL18
-    Theorem 13 (`HGPSSF.FGL.theorem13_exact_of_expansion_cond`)). Not proved:
+    Theorem 13 (`HGPSSF.FGL.theorem13_exact_of_expansion_cond`); plus the Cycle 19 milestones:
+    exact-coefficient overlapping multi-level AGP Lemma 10 (`AGPLemma10.isLocallyBounded_push_malSet`,
+    `AGPLemma10.exists_level_norm_le_agp35235` reaching `> 1 / 38400 ≈ 2.604 × 10⁻⁵` for
+    `A = 490, B = 35235`, and coherent bit-tower thresholds `< 1 / 521` / `≤ 1 / 350` in
+    `FT/Assumptions/MalignantPairsOverlapping.lean`), exact-coefficient full Hilbert-space and
+    continuous-time Hamiltonian `Kit` Lemma 15.7 (`HilbertMB.SteaneKit.steane_exactThreshold_gt`
+    `> 1 / 515685`, `> 29.2×` above Gottesman eq. (15.66), `steane_exists_level_statDist_of_hamModel_exact`
+    in `FT/Generic/Lemma157SharpRate.lean`), concrete malignant-pair coherent Steane towers
+    (`QCoh.SemMal.exists_level_wrongProbQ_sem` / `exists_level_polylog_sem` at `1 / 211600` for
+    CSS `B = 206985` in `FT/Tower/CoherentCSSSemantic.lean`, and `QCoh.Pruned.exists_level_wrongProbQ_pruned`
+    / `exists_level_polylog_statDist_det_pruned` at `1 / 236200` for all Clifford circuits `B = 231681`
+    in `FT/Tower/CoherentCliffordPruned.lean`), `30.45×` sharper full random-outcome statistical-distance
+    Clifford Theorem 15.5 with polylogarithmic overhead (`QCoh.exists_level_polylog_statDist_clifford_exact`
+    at `> 1 / 344292` in `FT/Tower/CoherentCliffordExactStatDist.lean`), `250,000×` sharper 1D
+    `[[25, 1, 5]]` Bacon–Shor coherent line threshold (`BS5Line.exists_level_norm_sum_cbadLine_le_exact`
+    at `2.5 × 10⁻⁵⁵` in `FT/LineCP/LineAmplitudeExact.lean`), `> 252×` sharper routed 2D/two-line
+    Hamiltonian threshold (`HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact` in
+    `FT/LocalCP/HamiltonianExact.lean`), and exact fragile-site Möbius representations yielding
+    `> 125×` sharper universal Clifford+`T` safe-SWAP CP & continuous-time Hamiltonian thresholds
+    on two offset lines and two rows of the 2D square grid (`DagExRec.Wiring.hasRepW_subset_badFrag_exact`,
+    `HilbertMB.MemTower.FProg.threshold_hamiltonian_layers_safeSwap_exact` in
+    `FT/Tower/CoherentExactFrag.lean` and `FT/SafeSwap/ExactThreshold.lean`), together with the
+    sharp `3/14` readout-savings law and `O(k^{1/16})` fixed-depth gate gap (`PauliReadout.trial_fits`,
+    `PauliReadout.resourceAtPremium_limit`, `PauliReadout.Direct.fine` from PR #308)). Not proved:
     adaptive schedules with general collective bath memory or leakage; physical motion laws are external
     hypotheses (`MovesWithin`, see `docs/assumptions.md`).
