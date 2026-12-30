@@ -349,6 +349,8 @@ import FTQCLean.Codes.Quantum.LogicalVisibility
 import FTQCLean.Codes.Quantum.FrameScore
 import FTQCLean.Codes.Quantum.CodeTransfer
 import FTQCLean.Codes.Quantum.CutScore
+import FTQCLean.Codes.Quantum.SyndromeMoment
+import FTQCLean.Codes.Quantum.EnergyRank
 import FTQCLean.Codes.Quantum.PhaseCut
 import FTQCLean.Codes.Quantum.LogicalCut
 import FTQCLean.Codes.Quantum.SeparatedPieces
@@ -1579,6 +1581,7 @@ import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.BallGrowth
+import FTQCLean.ForMathlib.Coding.Cumulative
 import FTQCLean.ForMathlib.Coding.WeightedBall
 import FTQCLean.ForMathlib.Coding.SupportBall
 import FTQCLean.ForMathlib.Coding.HammingFilter
@@ -1883,6 +1886,14 @@ import FTQCLean.Machine.Transport.SecantPrice
 import FTQCLean.Machine.Transport.TestCeiling
 import FTQCLean.Machine.Transport.MarginalLimit
 import FTQCLean.Machine.Transport.DistanceReadout
+import FTQCLean.Machine.Transport.CostDemand
+import FTQCLean.Machine.Transport.MeanDefect
+import FTQCLean.Machine.Transport.FaultCost
+import FTQCLean.Machine.Transport.SyndromeAverage
+import FTQCLean.Machine.Transport.BlockEnergy
+import FTQCLean.Machine.Transport.EnergyPrice
+import FTQCLean.Machine.Transport.WeightedEnergy
+import FTQCLean.Machine.Transport.CheckCost
 import FTQCLean.Machine.Transport.SharedFlags
 import FTQCLean.Machine.Transport.Perform
 import FTQCLean.Machine.Transport.Protocol
@@ -2391,6 +2402,7 @@ import FTQCLean.Stabilizer.Convolutional
 import FTQCLean.Stabilizer.CutEntanglement
 import FTQCLean.Stabilizer.CutPacking
 import FTQCLean.Stabilizer.CutIncidence
+import FTQCLean.Stabilizer.BlockPrice
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
@@ -2471,6 +2483,7 @@ import FTQCLean.Stabilizer.Hilbert.CutOverlap
 import FTQCLean.Stabilizer.Hilbert.CutSpectrum
 import FTQCLean.Stabilizer.Hilbert.CutSyndrome
 import FTQCLean.Stabilizer.Hilbert.FaultBand
+import FTQCLean.Stabilizer.Hilbert.FaultMoment
 import FTQCLean.Stabilizer.Hilbert.CutRepair
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition

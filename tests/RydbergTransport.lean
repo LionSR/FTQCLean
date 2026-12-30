@@ -7,6 +7,7 @@ import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.Attempt
 import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.CZLimit
+import FTQCLean.Machine.Transport.CheckCost
 import FTQCLean.Machine.Transport.DistanceReadout
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
@@ -632,6 +633,73 @@ example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
   rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith only [hl] : 0 < 1 - residualScore 4 2)]
   change 1 / 4 * (1 - residualScore 4 2) ≤ 2 * (observed.score κ f T X - residualScore 4 2)
   linarith only [h, hl]
+
+-- A check-energy test needs no lower bound on the probability of
+-- a perfect syndrome. Keep the reference and charge both arms, using
+-- only one-site visibilities under the common threshold law.
+private theorem iceberg_energy
+    (p : Protocol params Bool 1 1 (fun t => 2 * t ^ 1) readStart)
+    {T₂ : ℝ} (hτ : 0 < T₂) {J : Type} [Fintype J] [DecidableEq J]
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) :
+    let κ := (SiteLaw.movingOnly A hτ).shared
+    let X := initAncilla g a
+    66 / 25 ≤ marginalLimit params 1 2 1 1 4 2 T₂
+        (p.expected κ X (fun σ => 2 * ((σ.map czCount).sum : ℝ)))
+        (p.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ))) +
+      12 * p.score κ f (wrongChecks M f s) X := by
+  intro κ X
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hw (j : J) : (M j).support.card ≤ 4 :=
+    (Finset.card_le_univ _).trans (by decide)
+  have hh := p.check_energy κ hτ
+    (by unfold κ; rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl
+    hM hw (Seed.bell g a) (bell_ne_zero g a) f s (by decide) (Resources.active params readStart)
+  simp only [Zoo.Iceberg.numLogical_code (m := 2) (by decide), A, Fintype.card_fin,
+    show 2 * 2 - 2 = (2 : ℕ) by decide,
+    show max 1 (2 * 4 / 2) = (4 : ℕ) by decide, min_self, Nat.cast_ofNat,
+    Nat.cast_zero, mul_zero, add_zero] at hh
+  linarith only [hh]
+
+-- The adaptive controller may choose any report from its record.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type} [Fintype J] [DecidableEq J]
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) :
+    let κ := (SiteLaw.movingOnly A hτ).shared
+    let X := initAncilla g a
+    marginalLimit params 1 2 1 1 4 2 T₂
+        (observed.expected κ X (fun σ => 2 * ((σ.map czCount).sum : ℝ)))
+        (observed.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ))) ≤ 2 →
+      4 / 75 ≤ observed.score κ f (wrongChecks M f s) X := by
+  intro κ X h
+  have hh := iceberg_energy observed hτ M hM g a f s
+  dsimp only at hh
+  linarith only [h, hh]
+
+-- Even with arbitrary classical reporting, a zero-work experiment
+-- leaves at least 11/50 check violations on average.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type} [Fintype J] [DecidableEq J]
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) :
+    let p : Protocol params Bool 1 1 (fun t => 2 * t ^ 1) readStart := .stop true
+    11 / 50 ≤ p.score (SiteLaw.movingOnly A hτ).shared f
+      (wrongChecks M f s) (initAncilla g a) := by
+  intro p
+  have hh := iceberg_energy p hτ M hM g a f s
+  have hz (C : Op A → ℕ) (x : ℝ) :
+      p.expected (SiteLaw.movingOnly A hτ).shared (initAncilla g a)
+        (fun σ => x * ((σ.map C).sum : ℝ)) = 0 := by
+    simp [p, Protocol.expected, Protocol.mass]
+  have hz' := hz pulsing 1
+  simp only [one_mul] at hz'
+  simp only [hz czCount 2, hz', marginalLimit, mul_zero, zero_div, sqrt_zero,
+    min_self, zero_add] at hh
+  linarith only [hh]
 
 -- Observe the costs on the sixteen basis inputs, including failed
 -- attempts. Use a fixed number of survivors instead of independent
