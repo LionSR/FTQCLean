@@ -1,0 +1,170 @@
+diff --git a/scratch/qldpc-probes/check_x_likelihood.cpp b/scratch/qldpc-probes/check_x_likelihood.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1324b4e530cf9e04671a975ab65b10cb4caa87a6
+--- /dev/null
++++ b/scratch/qldpc-probes/check_x_likelihood.cpp
+@@ -0,0 +1,33 @@
++#include <algorithm>
++#include <iostream>
++#include <cstdint>
++#include <unordered_map>
++#include <array>
++#include <vector>
++using namespace std;
++struct Bucket {int wt[2]={1000,1000},cnt[2]={};};
++using Syndrome=uint64_t;
++int main(){
++for(int d=3;d<=7;d++){
++  int t=(d+1)/2;
++  auto detector=[d](int i,int j)->Syndrome{return 0<=j&&j<d-1?(1ULL<<(i*(d-1)+j+1)):0ULL;};
++  vector<Syndrome> col;
++  for(int i=0;i<d;++i)for(int j=0;j<d;++j)col.push_back(detector(i,j-1)^detector(i,j)^(j==0));
++  for(int r=0;r<d-1;++r)for(int s=0;s<d-1;++s)col.push_back(detector(r,s)^detector(r+1,s));
++  unordered_map<Syndrome,Bucket> buckets;
++  int words=0;
++  auto visit=[&](auto &&self,int start,int size,Syndrome syn)->void{
++    auto& v=buckets[syn>>1];
++    auto b=syn&1;words++;
++    if(v.wt[b]>size){v.wt[b]=size;v.cnt[b]=1;}else if(v.wt[b]==size)v.cnt[b]++;
++    if(size<t)for(int k=start;k<col.size();++k)self(self,k+1,size+1,syn^col[k]);
++  };
++  visit(visit,0,0,0);
++  int tie=0,forced=0,largestDifference=0;
++  for(auto& [key,b]:buckets)if(max(b.wt[0],b.wt[1])==t){
++    if(b.wt[0]==b.wt[1]){tie+=min(b.cnt[0],b.cnt[1]); largestDifference=max(largestDifference,abs(b.cnt[0]-b.cnt[1]));}
++    else forced+=b.cnt[b.wt[0]<b.wt[1]];
++  }
++  cout<<"d="<<d<<" n="<<col.size()<<" words="<<words<<" forced="<<forced<<" tie="<<tie<<" min="<<forced+tie<<" maxTieDifference="<<largestDifference<<endl;
++}
++}
+diff --git a/scratch/qldpc-probes/d5_check.py b/scratch/qldpc-probes/d5_check.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a93b6f83b038152f712da20ce50676ef40c44a4a
+--- /dev/null
++++ b/scratch/qldpc-probes/d5_check.py
+@@ -0,0 +1,36 @@
++from itertools import combinations
++def graph(rows,rev=False):
++    d=5
++    data={}
++    for r,R in enumerate(rows):
++      if len(R)!=2:continue
++      for s in range(len(rows)):
++        for p in range(2**d):
++            x={k for k in range(d) if (p>>k)&1}
++            if any(len(x&T)%2!=(i==s) for i,T in enumerate(rows)):continue
++            a,b=sorted(R)
++            row=[a if j in x else b for j in range(d)]
++            joint=(1,s,r) if rev else (1,r,s)
++            loc=[(0,j,i) if rev else (0,i,j) for j,i in enumerate(row)]
++            for C in combinations(range(d),3):
++                if len({row[j] for j in C})<2:continue
++                A=tuple(sorted(loc[j] for j in C))
++                B=tuple(sorted([joint]+[loc[j] for j in range(d) if j not in C]))
++                data.setdefault(A,set()).add(B)
++    return data
++def matching(g):
++    M={}
++    def visit(x,seen):
++        for y in g[x]:
++            if y in seen:continue
++            seen.add(y)
++            if y not in M or visit(M[y],seen):M[y]=x;return True
++        return False
++    for v in g:visit(v,set())
++    return len(M)
++rows=[{0,1},{0,1,2,3},{0,1,2,4},{0,2}]
++X=graph(rows);Z=graph(rows,True)
++A=((0,0,2),(0,1,3),(0,1,4)); B=tuple((0,j,i) for _,i,j in A)
++print('leaves',A,X.get(A),B,Z.get(B))
++print('size A,matching X,Z,together',len(X),matching(X),matching(Z),matching(X|Z))
++print('shared mixed vertices', len(set.union(*X.values())&set.union(*Z.values())))
+diff --git a/scratch/qldpc-probes/open_patch.py b/scratch/qldpc-probes/open_patch.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3731bd5ddb9f3c90e9fc5a67bb0c6703c91c678
+--- /dev/null
++++ b/scratch/qldpc-probes/open_patch.py
+@@ -0,0 +1,37 @@
++from itertools import combinations
++def trial(m,n,t):
++ A={}; Ap={};B={}; Aa={};Bb={}
++ for rev,(i,j) in enumerate(((m,n),(n,m))):
++    if j+1 != 2*t-1: continue
++    for r in range(i):
++        for b in (0,1):
++            for s in range(j):
++                joint=('c',s,r) if rev else ('c',r,s)
++                rows=[r+(b if k<=s else 1-b) for k in range(j+1)]
++                sites=[('l',k,l) if rev else ('l',l,k) for k,l in enumerate(rows)]
++                for C in combinations(range(j+1),t):
++                    if not C[0]<=s<C[-1]:continue
++                    a=frozenset(sites[k] for k in C)
++                    bset=frozenset([joint]+[sites[k] for k in range(j+1) if k not in C])
++                    A.setdefault(a,[]).append(bset)
++                    B.setdefault(bset,[]).append(a)
++                    if s in C:
++                        Aa.setdefault(a,[]).append(bset)
++                        Bb.setdefault(bset,[]).append(a)
++                        Ap.setdefault(rev,[]).append(a)
++ M={}
++ def find(a,seen):
++    for y in A[a]:
++        if y in seen:continue
++        seen.add(y)
++        if y not in M or find(M[y],seen):
++            M[y]=a
++            return True
++    return False
++ for x in A:find(x,set())
++ print((m,n,t),len(A),len(B),len(M),len(Aa),len(Bb),sum(map(len,Ap.values())))
++ if t==2 and n==m:
++    for x in A: print(''.join(str(t[1:]) for t in sorted(x)),str([sorted(y) for y in A[x]]))
++for t in range(2,7):
++ trial(2*t-2,2*t-2,t)
++ trial(2*t-1,2*t-2,t)
+diff --git a/scratch/qldpc-probes/thermal_mix.py b/scratch/qldpc-probes/thermal_mix.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f23c800dbe319c957a89385bee1ab918fddf4f9a
+--- /dev/null
++++ b/scratch/qldpc-probes/thermal_mix.py
+@@ -0,0 +1,40 @@
++"""Probe optimal thermal moments of redundant commuting checks with mixed tilts."""
++import numpy as np,sys,random
++n=int(sys.argv[1]);rng=np.random.default_rng(591)
++s=1<<n
++# subspaces containing the all-ones word
++seen=set()
++def visit(a):
++    if a in seen:return
++    seen.add(a)
++    for i in range(1,s):
++        if i not in a and min(j^i for j in a)==i:visit(a|frozenset(j^i for j in a))
++visit(frozenset([0,s-1]))
++def partition(a):
++    inds=list(a)
++    m=len(set(tuple((j>>i)&1 for j in inds) for i in range(n)))
++    return m==len(inds).bit_length()-1
++def single(a):
++    inds=list(a)
++    cols=[tuple((j>>i)&1 for j in inds) for i in range(n)]
++    return partition(a) and len(set(x for x in cols if cols.count(x)>1))<=1
++A=sorted(seen,key=lambda a: -int(single(a))-int(partition(a)))
++m1=sum(map(single,A));m2=sum(map(partition,A))
++print(n,len(A),m1,m2,flush=True)
++E=np.zeros((len(A),s))
++for i,a in enumerate(A):E[i,list(a)]=1.
++B=np.array([[(j>>i)&1 for i in range(n)] for j in range(s)])
++for k in range(int(sys.argv[2])):
++    r=int(sys.argv[3]);a,b=np.minimum(1,np.exp(rng.uniform(-4,0,(2,n,r))))
++    Z,W=E@np.exp(B@np.log(a)),E@np.exp(B@np.log(b))
++    R=Z/W
++    for m in [m2,m1]:
++        if m==0:continue
++        y=R[:m].max(axis=0)
++        x=R.max(axis=0)
++        j=np.argmax(x/y)
++        if x[j]/y[j]>1.00000001:
++            print(k,m,j,a[:,j],b[:,j],x[j],y[j],sorted(A[R[:,j].argmax()]),sorted(A[R[:m,j].argmax()]),flush=True)
++            if m==m2:quit()
++            m1=0
++print("done",flush=True)
