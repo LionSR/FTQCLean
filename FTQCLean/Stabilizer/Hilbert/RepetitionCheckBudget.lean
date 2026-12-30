@@ -21,7 +21,16 @@ namespace HGP.RepBasis
 
 variable {m d t : ℕ} {H K : Matrix (Fin m) (Fin (m + 1)) F2}
 
-private theorem budget (h : RepBasis H) {w : ℕ} (hw : (hgpHX H K).RowWeightLe w) :
+theorem col_of_check (h : RepBasis H) {w : ℕ} (hm : 0 < m)
+    (hx : (hgpHX H K).RowWeightLe w) : K.ColWeightLe (w - 2) := by
+  intro j
+  let i : Fin m := ⟨0, hm⟩
+  have hi := h.two_or_four_le i
+  have he := hx (i, j)
+  rw [hammingNorm_row_hgpHX] at he
+  omega
+
+theorem budget (h : RepBasis H) {w : ℕ} (hw : (hgpHX H K).RowWeightLe w) :
     (links H).card = m ∨ K.ColWeightLe (w - 4) := by
   by_cases hh : ∀ i, hammingNorm (H.row i) = 2
   · left
