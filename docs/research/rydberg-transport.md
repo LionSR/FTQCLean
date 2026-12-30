@@ -367,7 +367,85 @@ This is a subspace test. It only asks whether the output lies in the
 allowed band, so the bound can rule out even a weak form of recovery.
 It gives no guarantee of logical fidelity for a protocol that clears it.
 
+## How many checks must be wrong on average?
+
+After a run, measure the commuting output checks and compare the
+outcomes with any report chosen from the record. The report may be
+inconsistent. Write $p_j$ for the unconditional probability of a
+disagreement at check $j$, and $E=\sum_j p_j$. The
+[measurement identity](../../FTQCLean/Machine/Transport/SyndromeAverage.lean)
+lets one estimate $E$ by measuring one check per run. The test does
+not require collecting the complete syndrome in the same shot.
+
+Use the marginal-visibility assumptions above. Write $M$ for the
+minimum in the distance-only bound, $m=\max(1,\lfloor 2n/d\rfloor)$
+and $W_j$ for the weight of check $j$. The input can have an arbitrary
+finite reference. Each column of the nonzero input amplitude matrix
+has Schmidt rank at most $2^\beta$ across every spatial cut.
+[The weighted estimate](../../FTQCLean/Machine/Transport/WeightedEnergy.lean)
+holds for $\mu,\eta\ge0$ with $e^\eta(1+e^{-\mu})^2\le2$,
+
+$$
+q\eta \ \le\ (\ln 2)(M + m\beta)
+    + \mu \sum_j \min(W_j,m)\,p_j .
+$$
+
+One can always set $q=k$. If $W_j\le W$ for every check and $W>2$,
+the [incidence bound](../../FTQCLean/Stabilizer/CutIncidence.lean)
+allows $q=Wk/(W-2)$. Taking $\mu=3\ln 2$ and
+$\eta=(33/50)\ln 2$ gives the
+[explicit version](../../FTQCLean/Machine/Transport/CheckCost.lean)
+
+$$
+\frac{33 Wk}{W-2} \ \le\ 50(M+m\beta)+150\min(W,m)E.
+$$
+
+In particular $M=\beta=0$ forces $E\ge 11k/[50(W-2)]$. For the
+$[[4,2,2]]$ code with $\beta=0$ the inequality is
+$66/25\le M+12E$. Thus a small mean energy requires a large physical
+budget even when the probability of satisfying every check is small.
+
+**Why a check pays only for the regions it touches.** For each
+correctable region, retain a basis of original checks modulo the
+kernel of restriction to that region. The
+[restricted space](../../FTQCLean/Stabilizer/BlockPrice.lean) and hence
+the forced cut ebits are unchanged. A retained check must touch the
+region. Sum the one-cut inequalities over at most $m$ regions and each
+check enters at most $\min(W_j,m)$ times. This works separately on
+each resolved branch before averaging over the hidden outcomes.
+
+### Joint data and readout costs
+
+A measured syndrome $t$ can be explained by a Pauli on $D$ data sites
+and $R'$ wrong report bits. Specifically, change at most $R'$ bits
+in the report and add the syndrome of a Pauli of weight at most $D$.
+The explanation may be chosen after observing $t$. The counts need
+not be independent or identify the physical faults that occurred.
+
+With checks of weight at most $w+1$, take any positive integer $a$
+and $\alpha,\gamma,\eta\ge0$ satisfying
+$e^\eta(1+3e^{-\alpha})^{2(w+1)}(1+e^{-\gamma})^2\le 2$.
+The [joint bound](../../FTQCLean/Machine/Transport/FaultCost.lean) gives
+
+$$
+(1-2w/a)k\eta \ \le\ M\ln 2
+  +a\big(\beta\ln 2+\alpha\,\mathbb E D+\gamma\,\mathbb E R'\big).
+$$
+
+The [moment proof](../../FTQCLean/Stabilizer/Hilbert/FaultMoment.lean)
+sums the two-radius fault-window bound against decreasing exponentials,
+then uses the exponential of the mean on each branch. It includes
+the old fixed-window estimate as a special case. All costs count
+every attempt. Neither energy estimate certifies that an encoded
+logical state has been preserved.
+
 ## Prior results and scope
+
+Circuit depth lower bounds for low-energy states of code Hamiltonians
+are known from [Anshu and Nirkhe](https://arxiv.org/abs/2011.02044)
+and [Anshu, Breuckmann and Nirkhe](https://arxiv.org/abs/2206.13228).
+The estimates here price moving-array resources for adaptive
+protocols with a record-dependent report and a reference.
 
 The Bell-reference test, cut-rank argument and the square-root depth
 scale have precedents. [Delfosse, Beverland and Tremblay](https://arxiv.org/abs/2109.14599)
@@ -406,7 +484,7 @@ Run from the repository root with the pinned Lean toolchain.
 tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost
 tools/lake.sh build FTQCLean.Machine.Transport.JointRecovery FTQCLean.Machine.Transport.FixedCount
 tools/lake.sh build FTQCLean.Machine.Transport.MarginalReadout FTQCLean.Machine.Transport.SharedFlags
-tools/lake.sh build FTQCLean.Machine.Transport.DistanceReadout
+tools/lake.sh build FTQCLean.Machine.Transport.DistanceReadout FTQCLean.Machine.Transport.CheckCost
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py
@@ -418,3 +496,5 @@ a framed test on the $[[4,2,2]]$ code and a joint fault that cannot be
 explained by either of the separate single-fault allowances. It also
 checks the shared-threshold example and both pulse-count consequences
 for arbitrary codes with $k\ge16w$, score at least $1/2$ and CZ charge.
+The energy regressions include the $11/50$ deficit for a four-site
+experiment that stops immediately.
