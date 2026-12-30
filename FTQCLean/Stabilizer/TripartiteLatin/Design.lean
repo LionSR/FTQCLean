@@ -25,20 +25,22 @@ namespace Symp.Checks.TripartiteLatin
 at most `e` on a square of width `b`. The last size condition
 reserves ticks for the additional panels. -/
 def Design (k b e : ℕ) : Prop :=
-  ∃ (s w : ℕ) (H X W J : Type) (_ : Fintype H) (_ : Fintype X) (_ : Fintype W) (_ : Fintype J)
-    (_ : DecidableEq H) (_ : DecidableEq X) (P : Pairs H X W) (L : Layout P J),
+  ∃ (s w : ℕ) (H X W J R : Type) (_ : Fintype H) (_ : Fintype X) (_ : Fintype W) (_ : Fintype J)
+    (_ : Fintype R) (_ : DecidableEq H) (_ : DecidableEq X) (P : Pairs H X W) (L : Layout P J R),
     Fintype.card W = w ∧ s + Fintype.card X = w ∧ 2 * w + s = b ∧
     4 * Fintype.card H + 2 * Fintype.card X + 4 ≤ s ∧
-    10 + 2 * Fintype.card (Hub H X) + Fintype.card J ≤ b ∧
-    k + 2 * w = b ^ 2 + Fintype.card J ∧ 8 * b + L.price ≤ e + w + 3 * Fintype.card J
+    10 + 4 * Fintype.card (Hub H X) + Fintype.card J ≤ b ∧
+    k + 2 * w = b ^ 2 + Fintype.card J + Fintype.card R ∧
+    8 * b + L.price ≤ e + w + 3 * Fintype.card J
 
 /-- The same length can be used even when no padding is allowed. -/
 theorem Design.work {k b e : ℕ} (p : Design k b e) :
     Work (k + (3 * b + 1)) k 3 (k + (3 * b + 1) + 2 * k + e) := by
-  obtain ⟨s, w, H, X, W, J, _, _, _, _, _, _, P, L, hw, hx, hb, hh, _, hk, he⟩ := p
+  obtain ⟨s, w, H, X, W, J, R, _, _, _, _, _, _, _, P, L, hw, hx, hb, hh, _, hk, he⟩ := p
   have h := L.work hw hx hb hh
   have := Nat.le_self_pow (by decide : 2 ≠ 0) b
-  rw [show b ^ 2 + 4 * w + 3 * s + 1 + Fintype.card J = k + (3 * b + 1) by omega] at h
+  rw [show b ^ 2 + 4 * w + 3 * s + 1 + Fintype.card J + Fintype.card R =
+    k + (3 * b + 1) by omega] at h
   exact h.mono (by omega) (by omega)
 
 theorem Design.fits {k b e : ℕ} (p : Design k b e) : Work.Fits k (3 * b + 1) e :=
@@ -75,8 +77,8 @@ theorem design (hv : 1 ≤ v) : Design (logical v) (width v) (cost v) := by
   let a := 2 * v
   have hl : 2 ≤ l := by unfold l; omega
   refine ⟨42 * v ^ 2, 42 * v ^ 2 + 6 * v, Split.Odd a, Split.Even l, Split.ListSide l a,
-    Unit, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, _, Split.layout hl a, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    Unit, Empty, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, _, Split.layout hl a, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [Split.count]
     unfold l a
     ring

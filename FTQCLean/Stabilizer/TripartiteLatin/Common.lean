@@ -22,7 +22,7 @@ namespace Symp.Checks.TripartiteLatin
 
 open PairedLatin
 
-variable {H X D J : Type*}
+variable {H X D J R : Type*}
 
 def edgeLine (b : Bool) : Index H X D ↪ Row H X D :=
   ⟨line b, by intro x y; simp [line]⟩
@@ -63,7 +63,7 @@ namespace Layout
 
 open Piece
 
-variable [Fintype J] {M : Pairs H X (Outer H X D)} (L : Layout M J)
+variable [Fintype J] [Fintype R] {M : Pairs H X (Outer H X D)} (L : Layout M J R)
 
 def sites : Option J → Piece (Row H X D) :=
   fun i => Option.elim i common (liftSites anchor L.blocks).sites
@@ -116,7 +116,8 @@ theorem heavy_price (ht : 4 ≤ Fintype.card (Index H X D)) :
 
 theorem heavy_sign (ht : 4 ≤ Fintype.card (Index H X D)) (j k : Row H X D) :
     ∑ i, ((L.heavy ht).sites i).sign j k =
-      common.sign j k + ∑ b, ∑ w, edgeSign j k (anchor (M.x b w), anchor (M.y b w)) := by
+      common.sign j k + ((∑ b, ∑ w, edgeSign j k (anchor (M.x b w), anchor (M.y b w))) +
+        ∑ r, corners (L.extra r) (fun x y => edgeSign j k (anchor x, anchor y))) := by
   rw [Fintype.sum_option]
   refine congrArg (common.sign j k + ·) ?_
   change (∑ i, (embed anchor (L.blocks.sites i)).sign j k) = _

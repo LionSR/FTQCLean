@@ -263,11 +263,22 @@ sites, $b^2+w+s$ triangles and $s$ stars. These match all required
 anticommutations one for one. Distinct nonempty error labels give
 distance at least three.
 
-In general, with $j$ extra sites of total load $p$, one gets
+More generally, let $j$ panels of total load $p$ supply the $2w$
+edges and the edges of $r$ additional triangles on their own
+vertices. Each such triangle increases payload and length by one,
+and its three gates pay exactly the increase of $n+2k$. Thus
 
 $$
-k=b^2-2w+j,\qquad n=k+3b+1,\qquad e(k)\le 8b-w+p-3j.
+k=b^2-2w+j+r,\qquad n=k+3b+1,\qquad e(k)\le 8b-w+p-3j.
 $$
+
+The construction has a direct clock using at most $3b+1$ controls
+and $3b+1$ layers. Each panel vertex reserves three windows indexed by
+its neighbors. An edge determines a unique triangle, so the index
+of a neighbor and the position in that triangle give conflict-free
+times. On a panel itself the time is an offset plus the sum of
+the vertex and panel indices. All these times are available during
+the column sweep under the size conditions in `Design`.
 
 For an integer $v\ge1$ use one site with parts of sizes $6v,6v,4v+1$.
 Pair the vertices in each part, leaving one vertex in the third part.
@@ -288,7 +299,9 @@ Together with the converse this proves the lower envelope. The
 integer bounds differ by at most 176 gates for every $v\ge1$.
 For [the instance $v=89$](../../tests/TripartiteLatin.lean), the
 payload is 998,228,118,565 and the optimal premium lies between
-7,660,942 and 7,661,118.
+7,660,942 and 7,661,118. There is a direct readout with
+2,997,343 spare sites, at most as many controls and layers, and at
+most 2,994,695,014,156 gates.
 
 ## Lean entry points
 
@@ -318,6 +331,8 @@ payload is 998,228,118,565 and the optimal premium lies between
   [lower envelope](../../FTQCLean/Stabilizer/TripartiteLatin/Envelope.lean)
   prove `Symp.Checks.TripartiteLatin.Sharp.design`, `Sharp.gap`,
   `StabCode.Work.scaled_single` and `premium_fourth_liminf`.
+* [Tripartite clock](../../FTQCLean/FT/Readout/TripartiteLatin/Certificate.lean)
+  proves `PauliReadout.Paced.of_tripartite` and `Direct.of_tripartite`.
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
   `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,
