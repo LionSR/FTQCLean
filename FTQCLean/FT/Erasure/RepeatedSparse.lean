@@ -128,10 +128,7 @@ theorem repeated_sparse (hR : 0 ≤ R) (hr : R < repeatedRate X u) :
     SparseRepeatedRate X u R := by
   let δ := (repeatedRate X u - R) / 2
   have hδ : 0 < δ := by unfold δ; linarith
-  obtain ⟨r, hr'⟩ := exists_nat_gt (max 14 (28 * (Fintype.card ι : ℝ) / δ))
-  obtain ⟨hr₀, hrδ⟩ := max_lt_iff.mp hr'
-  have hr₁ : 14 ≤ r := by exact_mod_cast hr₀.le
-  rw [div_lt_iff₀ hδ, mul_comm (r : ℝ)] at hrδ
+  obtain ⟨r, hr₁, hgap⟩ := exists_outer_margin hR (lt_add_of_pos_right R hδ)
   obtain ⟨c, hc, hs⟩ := repeated_below (X := X) hp hu (R := R + δ)
     (by positivity) (by unfold δ; linarith)
   have he := (tendsto_exp_neg_atTop_nhds_zero.comp
@@ -144,10 +141,7 @@ theorem repeated_sparse (hR : 0 ≤ R) (hr : R < repeatedRate X u) :
       (Nat.le_add_left T.numLogical T.rank).trans_eq T.rank_add_numLogical
   have ht : 0 < Fintype.card ι * m :=
     lt_of_lt_of_le (Nat.cast_pos.mp (lt_of_lt_of_le (by positivity) hk)) hT
-  refine sparse_parallel_of_inner hp hu hr₁ hm T ht (hf.trans he'.le)
-    (outer_rate_margin_of_le hr₁ hm hrδ hk ?_)
-  rw [mul_comm]
-  exact_mod_cast hT
+  exact sparse_parallel_of_inner hp hu hr₁ hm T ht (hf.trans he'.le) (hgap hm hk)
 
 include hp hu in
 /-- Above threshold even the probability that the observed erasure is

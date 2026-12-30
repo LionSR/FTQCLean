@@ -1316,6 +1316,8 @@ import FTQCLean.Quantum.Channel.DiagonalFilter
 import FTQCLean.Quantum.Channel.SubspaceFilter
 import FTQCLean.Quantum.Channel.Expurgation
 import FTQCLean.Quantum.Channel.DiamondCapacity
+import FTQCLean.Quantum.Channel.BlockProduct
+import FTQCLean.Quantum.Channel.UnusedInputs
 import FTQCLean.Quantum.Channel.KrausSupport
 import FTQCLean.Quantum.Channel.FlatConverse
 import FTQCLean.Quantum.Channel.DiamondRecovery
@@ -1377,6 +1379,8 @@ import FTQCLean.FT.Erasure.BadBlocks
 import FTQCLean.FT.Erasure.DiamondDecoder
 import FTQCLean.Quantum.Channel.BlockPatterns
 import FTQCLean.FT.Erasure.UnflaggedOuter
+import FTQCLean.FT.Erasure.OuterCode
+import FTQCLean.FT.Erasure.UnflaggedCapacity
 import FTQCLean.FT.Erasure.RepeatedSparse
 import FTQCLean.FT.Erasure.SparseBlocks
 import FTQCLean.FT.Erasure.SquarePacking

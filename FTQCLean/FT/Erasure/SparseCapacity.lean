@@ -102,4 +102,24 @@ theorem outer_rate_margin (hr : 14 ≤ r) (hm : 0 < m)
     exact_mod_cast (show T.numLogical ≤ m from (Nat.sub_le _ _).trans (Fintype.card_fin _).le)
   exact outer_rate_margin_of_le (d := 1) hr hm (by simpa using hδ) hk (by simpa using hc)
 
+/-- Choose the outer checks before selecting an inner code. Only the
+target rate and the guaranteed inner rate enter this choice. -/
+theorem exists_outer_margin {x : ℝ} (hR : 0 ≤ R) (hx : R < x) :
+    ∃ r : ℕ, 14 ≤ r ∧ ∀ {m k : ℕ}, 0 < m → x * m ≤ k →
+      R * ((size r * m : ℕ) : ℝ) < ((payload r * k : ℕ) : ℝ) := by
+  obtain ⟨r, hr⟩ := exists_nat_gt (max 14 (28 * x / (x - R)))
+  obtain ⟨hr₀, hδ⟩ := max_lt_iff.mp hr
+  have hr₁ : 14 ≤ r := by exact_mod_cast hr₀.le
+  rw [div_lt_iff₀ (sub_pos.mpr hx)] at hδ
+  have hs : (0 : ℝ) < size r := Nat.cast_pos.mpr (size_pos hr₁)
+  have hb : (r : ℝ) * size r ≤ r * (payload r : ℝ) + 28 * size r := by
+    exact_mod_cast redundancy hr₁
+  have he : R * size r < x * payload r := by
+    apply lt_of_mul_lt_mul_left _ (Nat.cast_nonneg r)
+    linarith only [mul_lt_mul_of_pos_right hδ hs, mul_le_mul_of_nonneg_left hb (hR.trans hx.le)]
+  refine ⟨r, hr₁, fun {m k} hm hk => ?_⟩
+  push_cast
+  linarith only [mul_lt_mul_of_pos_right he (Nat.cast_pos.mpr hm),
+    mul_le_mul_of_nonneg_right hk (Nat.cast_nonneg (payload r))]
+
 end PatternLoss
