@@ -1016,6 +1016,13 @@ import FTQCLean.FT.Readout.TotalGates.CubicTransfer
 import FTQCLean.FT.Readout.TotalGates.CubicWitness
 import FTQCLean.FT.Readout.TotalGates.CubicPower
 import FTQCLean.FT.Readout.TotalGates.CubicMinimum
+import FTQCLean.FT.Readout.TotalGates.Whole
+import FTQCLean.FT.Readout.TotalGates.WholeFinite
+import FTQCLean.FT.Readout.TotalGates.WholeFrequency
+import FTQCLean.FT.Readout.TotalGates.WholeGap
+import FTQCLean.FT.Readout.TotalGates.WholeLaw
+import FTQCLean.FT.Readout.TotalGates.WholeMean
+import FTQCLean.FT.Readout.TotalGates.WholePower
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
@@ -2536,6 +2543,9 @@ import FTQCLean.Stabilizer.TotalGates.CubicDemand
 import FTQCLean.Stabilizer.TotalGates.CubicPrice
 import FTQCLean.Stabilizer.TotalGates.CubicTransfer
 import FTQCLean.Stabilizer.TotalGates.CubicMinimum
+import FTQCLean.Stabilizer.TotalGates.Whole
+import FTQCLean.Stabilizer.TotalGates.WholeDemand
+import FTQCLean.Stabilizer.TotalGates.WholePrice
 import FTQCLean.Stabilizer.TotalGates.Rates
 import FTQCLean.Stabilizer.TotalGates.Oscillation
 import FTQCLean.Stabilizer.TotalGates.Shortening
@@ -3007,6 +3017,11 @@ import FTQCLean.ForMathlib.Analysis.PackingDuality
 import FTQCLean.ForMathlib.Analysis.ListPacking
 import FTQCLean.ForMathlib.Analysis.DiskSampling
 import FTQCLean.ForMathlib.Analysis.GridSampling
+import FTQCLean.ForMathlib.Analysis.CeilingGrid
+import FTQCLean.ForMathlib.Analysis.SquareFrequency
+import FTQCLean.ForMathlib.Analysis.CeilingFrequency
+import FTQCLean.ForMathlib.Analysis.SquareDrift
+import FTQCLean.ForMathlib.Analysis.UniformMean
 import FTQCLean.ForMathlib.Analysis.DiskDecay
 import FTQCLean.ForMathlib.Analysis.CouplingCircle
 import FTQCLean.ForMathlib.Analysis.CouplingPowers

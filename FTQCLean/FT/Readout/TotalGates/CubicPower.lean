@@ -23,7 +23,8 @@ variable {α c : ℝ} (hl : 1 / 3 < α) (hu : α < 1 / 2) (hc : 0 < c)
   {R S : ℕ → ℕ → ℕ → ℕ} {w u : ℕ} (r : ResourceCost R w) (hw : 0 < w)
   (s : ResourceCost S u) (hv : 0 < u)
 
-private theorem unit_eq :
+/-- The second scale for polynomial allowances, away from zero. -/
+theorem power_unit :
     ∀ᶠ k : ℕ in atTop, second (fun k : ℕ => c * (k : ℝ) ^ α) k =
       c ^ 3 * (k : ℝ) ^ (3 * α - 1) := by
   filter_upwards [eventually_gt_atTop 0] with k hk
@@ -38,7 +39,7 @@ theorem power : CubicSurplus (fun k : ℕ => c * (k : ℝ) ^ α) := by
   refine ⟨?_, (power_surplus (by linarith) hu hc).below⟩
   have he : Tendsto (fun k : ℕ => (k : ℝ) ^ (3 * α - 1)) atTop atTop :=
     (tendsto_rpow_atTop (by linarith : 0 < 3 * α - 1)).comp tendsto_natCast_atTop_atTop
-  exact (he.const_mul_atTop (pow_pos hc 3)).congr' (unit_eq.mono fun _ he => he.symm)
+  exact (he.const_mul_atTop (pow_pos hc 3)).congr' (power_unit.mono fun _ he => he.symm)
 
 include r hw s hv
 
@@ -49,11 +50,11 @@ theorem power_bounds :
   have hh := difference (power hl hu hc) r hw s hv
   constructor
   · intro b hb
-    filter_upwards [hh.1 b hb, unit_eq (α := α) (c := c)] with k hk he
+    filter_upwards [hh.1 b hb, power_unit (α := α) (c := c)] with k hk he
     rw [← he]
     exact hk
   intro b hb
-  filter_upwards [hh.2 b hb, unit_eq (α := α) (c := c)] with k hk he
+  filter_upwards [hh.2 b hb, power_unit (α := α) (c := c)] with k hk he
   rw [← he]
   exact hk
 
@@ -63,7 +64,7 @@ theorem power_theta :
       =Θ[atTop] (fun k : ℕ => (k : ℝ) ^ (3 * α - 1)) := by
   apply (difference_theta (power hl hu hc) r hw s hv).trans
   have he : second (fun k : ℕ => c * (k : ℝ) ^ α) =ᶠ[atTop]
-      fun k => c ^ 3 * (k : ℝ) ^ (3 * α - 1) := unit_eq
+      fun k => c ^ 3 * (k : ℝ) ^ (3 * α - 1) := power_unit
   exact he.isTheta.trans (IsTheta.const_mul_left (pow_pos hc 3).ne' (isTheta_refl _ _))
 
 end PauliReadout.Cubic

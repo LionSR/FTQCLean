@@ -25,6 +25,11 @@ saving grows as $k^{3\alpha-1}$. At $\alpha=3/8$ the two
 budgets agree on the leading $(3c^2/14)k^{1/4}$ saving.
 Their difference grows as $k^{1/8}$.
 
+For smaller surcharges, [whole-unit bounds](whole-readout.md)
+give a common exact optimum on a set of density one for
+$1/4<\alpha<1/3$ and bound the frequency of a simultaneous
+one-unit advantage at $\alpha=1/3$.
+
 ## What the constants mean
 
 Write $A=g^2/\sqrt k$ and $H=g^3/k$. A cost $R$ of spare sites,

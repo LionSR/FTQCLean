@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib.Data.Nat.Count
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import FTQCLean.ForMathlib.Analysis.SquareFrequency
 
 /-!
 # Counting offsets below a moving boundary
@@ -59,48 +58,10 @@ theorem step [DecidablePred P] (hl : 0 ≤ p) (hu : p ≤ 1) (he : 0 ≤ E) (h :
   change _ ≤ (#S : ℝ) - _ ∧ (#S : ℝ) - _ ≤ _
   constructor <;> linarith only [hx, hy, hl, hu, Nat.floor_le (by positivity : 0 ≤ 2 * p * t + E)]
 
-private theorem trivial_bound (P : ℕ → Prop) [DecidablePred P] (n : ℕ) (hl : 0 ≤ p) (hu : p ≤ 1) :
-    |(Nat.count P n : ℝ) - p * n| ≤ n := by
-  have hm : (Nat.count P n : ℝ) ≤ n := Nat.cast_le.mpr (Nat.count_le _)
-  rw [abs_le]
-  constructor <;> linarith only [hm, Nat.cast_nonneg (α := ℝ) (Nat.count P n),
-    mul_le_mul_of_nonneg_right hu (Nat.cast_nonneg n), mul_nonneg hl (Nat.cast_nonneg n)]
-
-private theorem square [DecidablePred P] (hl : 0 ≤ p) (hu : p ≤ 1) (he : 0 ≤ E)
-    (h : ∀ t, M ≤ t → t < N.sqrt → Strip P p E t) (ht : t ≤ N.sqrt) :
-    |(Nat.count P (t ^ 2) : ℝ) - p * (t : ℝ) ^ 2| ≤ (M : ℝ) ^ 2 + t * (E + 1) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    by_cases hm : M ≤ t
-    · have hh := step hl hu he (h t hm ht)
-      have ha := ih (by omega)
-      rw [show (t + 1) ^ 2 = t ^ 2 + (2 * t + 1) by ring, Nat.count_add, abs_le]
-      rw [abs_le] at hh ha
-      push_cast
-      constructor <;> linarith only [hh, ha]
-    have hh := trivial_bound P ((t + 1) ^ 2) hl hu
-    rw [Nat.cast_pow] at hh
-    apply hh.trans
-    have hm' : ((t + 1 : ℕ) : ℝ) ^ 2 ≤ (M : ℝ) ^ 2 := by
-      exact_mod_cast Nat.pow_le_pow_left (show t + 1 ≤ M by omega) 2
-    exact hm'.trans (le_add_of_nonneg_right (by positivity))
-
 theorem count_bound [DecidablePred P] (hl : 0 ≤ p) (hu : p ≤ 1) (he : 0 ≤ E)
     (h : ∀ t, M ≤ t → t < N.sqrt → Strip P p E t) :
-    |(Nat.count P N : ℝ) - p * N| ≤ (M : ℝ) ^ 2 + N.sqrt * (E + 3) + 1 := by
-  have ha := square hl hu he h le_rfl
-  obtain ⟨v, hv⟩ := Nat.exists_eq_add_of_le (Nat.sqrt_le' N)
-  have hw : v ≤ 2 * N.sqrt := by nlinarith only [Nat.lt_succ_sqrt' N, hv]
-  have hb := trivial_bound (fun v => P (N.sqrt ^ 2 + v)) v hl hu
-  have hc : (v : ℝ) ≤ 2 * N.sqrt := by exact_mod_cast hw
-  have hd : (N : ℝ) = (N.sqrt : ℝ) ^ 2 + v := by exact_mod_cast hv
-  have hn : Nat.count P N = Nat.count P (N.sqrt ^ 2) +
-      Nat.count (fun v => P (N.sqrt ^ 2 + v)) v :=
-    (congrArg (Nat.count P) hv).trans (Nat.count_add _ _ _)
-  rw [hn, Nat.cast_add, abs_le]
-  rw [abs_le] at ha hb
-  constructor <;> linarith only [ha, hb, hc, congrArg (p * ·) hd]
+    |(Nat.count P N : ℝ) - p * N| ≤ (M : ℝ) ^ 2 + N.sqrt * (E + 3) + 1 :=
+  SquareFrequency.count_bound hl hu he fun t hm ht => step hl hu he (h t hm ht)
 
 variable {C : ℝ}
 
