@@ -3768,6 +3768,7 @@ import FTQCLean.FT.Sweep.NoisyProcessors
 import FTQCLean.FT.Assumptions.DiagonalCircuitRepeat
 import FTQCLean.FT.Tower.CoherentCliffordExact
 import FTQCLean.FT.Tower.CoherentCSSSemantic
+import FTQCLean.FT.Tower.CoherentCliffordPruned
 import FTQCLean.FT.Assumptions.DiagonalCircuitEC
 import FTQCLean.FT.PairPhases
 import FTQCLean.FT.KBodyPhases
