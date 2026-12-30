@@ -443,6 +443,41 @@ theorem exists_level_wrongProbQ_sem (C : CSSTower.Circuit Out) (hC : PrepFirst �
   gcongr
   exact (hL₀ L hL).le
 
+/-- **Theorem 15.5 with polylogarithmic overhead on the Steane CSS tower** (Gottesman, Theorem 15.5
+with semantic malignant pairs `B = 206985`): for every `0 < q < 1 / 211600` and every `0 < δ ≤ 1`,
+there is a level `L` with at most `450 x ^ (log₂ 450) T` locations such that every coherent
+non-Markovian noise of amplitude `q` gives wrong-outcome probability at most `(δ ‖h₀‖) ^ 2`. -/
+theorem exists_level_polylog_sem (C : CSSTower.Circuit Out) (hC : PrepFirst ∅ C.prog) {q : ℝ}
+    (hq : 0 < q) (hq1 : q < 1 / 211600) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    ∃ L : ℕ, (∀ (N : QNoise (ofCSS (towerQ C L)) H q) (h₀ : H),
+        wrongProbQ (ofCSS C) (ofCSS (towerQ C L)) (N.evolution (initVec _ _ h₀)) ≤
+          (δ * ‖h₀‖) ^ 2) ∧
+      (Fintype.card (towerQ C L).L : ℝ) ≤ 450 *
+        max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (cohSem * δ)) /
+          Real.log (1 / (cohSem * q))) ^ Real.logb 2 450 * Fintype.card C.L := by
+  have hqc : cohSem * q < 1 := by
+    have hlt : q < 1 / cohSem := hq1.trans (by
+      have h := lt_thresholdRate_cohSem
+      rwa [thresholdRate, Nat.cast_one, div_one, Real.rpow_neg_one, ← one_div] at h)
+    have := (lt_div_iff₀ cohSem_pos).mp hlt
+    rwa [mul_comm] at this
+  set x := max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (cohSem * δ)) /
+    Real.log (1 / (cohSem * q)))
+  refine ⟨⌈Real.logb 2 x⌉₊, fun N h₀ => ?_, ?_⟩
+  · refine (wrongProbQ_tower_sem_le C hC _ hq.le hq1.le N h₀).trans ?_
+    have h0 : 0 ≤ (1 + NonMarkovianLevel.towerRate cohSem 1 q ⌈Real.logb 2 x⌉₊) ^
+        Fintype.card C.L - 1 := sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right
+      (NonMarkovianLevel.towerRate_nonneg (t := 1) cohSem_pos hq.le _)))
+    have hle := CoherentTower.one_add_towerRate_pow_sub_one_le cohSem_pos (Fintype.card C.L)
+      hq hqc hδ hδ1
+    gcongr
+  · have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 450)
+      (le_max_left _ _ : 1 ≤ x)
+    calc (Fintype.card (towerQ C ⌈Real.logb 2 x⌉₊).L : ℝ)
+        ≤ 450 ^ ⌈Real.logb 2 x⌉₊ * Fintype.card C.L := by
+          exact_mod_cast card_towerQ_le C ⌈Real.logb 2 x⌉₊
+      _ ≤ 450 * x ^ Real.logb 2 450 * Fintype.card C.L := by gcongr
+
 /-- **Theorem 15.5 for approximate gates on the Steane CSS tower**: every coherent over-rotation
 angle `|θ| ≤ 1 / 211600` (`exp(-i θ Z)` after every location) is unconditionally below threshold.
 -/

@@ -3463,6 +3463,7 @@ import FTQCLean.FT.SurfaceUniversalOps
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
+import FTQCLean.FT.Tower.CoherentCliffordExactStatDist
 import FTQCLean.FT.Tower.CoherentReadout
 import FTQCLean.FT.Tower.CoherentReadoutCode
 import FTQCLean.FT.Tower.DistilledLocal
@@ -4241,11 +4242,13 @@ import FTQCLean.FT.Hamiltonian.MixedBath
 import FTQCLean.FT.LocalCP.Tower
 import FTQCLean.FT.LocalCP.Walk
 import FTQCLean.FT.LocalCP.Hamiltonian
+import FTQCLean.FT.LocalCP.HamiltonianExact
 import FTQCLean.FT.LocalCP.Parallel
 import FTQCLean.FT.LocalCP.WordPlacement
 import FTQCLean.FT.LocalCP.ParallelTower
 import FTQCLean.FT.LocalCP.ParallelBook
 import FTQCLean.FT.LineCP.LineAmplitude
+import FTQCLean.FT.LineCP.LineAmplitudeExact
 import FTQCLean.FT.LineCP.SpreadAmplitude
 import FTQCLean.FT.MeasurementFree.CPModel
 import FTQCLean.FT.MeasurementFree.CPThreshold
