@@ -79,17 +79,16 @@ private theorem remaining_area {Y f : ℕ} (ha : 5 * x + 6 * a = Y + 1)
     nlinarith only [congrArg (· ^ 2) h₃, congrArg (x * ·) h₃, congrArg (x * ·) ha]
   constructor <;> nlinarith only [he, h₁, h₂, h₄, h₅]
 
+theorem Range.balanced_root (h : Range k b) (hq : quota k b ≤ 6 * b) :
+    (7 * area k b).sqrt ≤ 10 * b.sqrt := by
+  simpa only [tariff, ite_eq_left hq] using h.small_tariff hq
+
 theorem Range.contour (h : Range k b) (hq : quota k b ≤ 6 * b) :
     ∃ x l w a s, Contour k b x l w a s := by
   let R := (7 * area k b).sqrt
-  obtain ⟨hf, he, _⟩ := h.eqns
+  obtain ⟨hf, _, _⟩ := h.eqns
   have ht : 957 ≤ R := Nat.le_sqrt.mpr (by have := h.lower; have := h.large; omega)
-  have hr : R ≤ 10 * b.sqrt := by
-    have := h.scale.1
-    by_contra! hn
-    have hl : R ^ 2 ≤ 7 * area k b := Nat.sqrt_le' _
-    nlinarith only [hl, he, hq, this, Nat.mul_le_mul_right b.sqrt this, Nat.lt_succ_sqrt' b,
-      Nat.pow_le_pow_left hn.le 2]
+  have hr := h.balanced_root hq
   let j := (R + 3) / 2
   let Y := 2 * (j + (2 * b + 2 * j) % 3) - 1
   have hy : R < Y ∧ Y ≤ R + 6 ∧ (Y + 1) % 6 = (4 * b) % 6 := by unfold Y j; omega

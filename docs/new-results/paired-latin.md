@@ -57,9 +57,10 @@ sharpens the first coefficient to $\sqrt{182}/3$.
 | $3t+4$ | $23t+12u+72p+494$ | $29\sqrt6/18$ |
 
 For a fixed positive number of layers saved from the first row,
-the [partial-shift construction](#a-sixteenth-root-error-at-shorter-deadlines)
-gets within $O(k^{1/16})$ gates of the optimum with that deadline
-while saving the same number of spare sites and controls.
+the [unequal-panel construction](unequal-latin.md) gets within
+$O(k^{1/32})$ gates of the optimum premium with that deadline
+while saving the same number of spare sites and controls. It
+uses a second square-root rounding after the [partial shifts](#a-sixteenth-root-error-at-shorter-deadlines).
 
 Each row gives a direct readout with length $k+s$ and at most
 $2s$ total wires above the payload. The ceiling on the premium
