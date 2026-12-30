@@ -23,15 +23,25 @@ and none of this has been refereed.
    question literally, for prime `d ≥ 5` and every non-stabilizer one-qudit target (Weyl
    eigenvectors are stabilizer states in prime dimension: `proj_mem_pureStab_of_weyl_eigen`).
    `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
+   `Quantum/BoundMagicQudit/MultiQudit.lean` closes the multi-qudit gap completely for every odd
+   prime `d ≥ 5` and every finite register `κ` (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
+   `BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all`, and for every odd prime `d ≥ 3`:
+   `BoundMagicQudit.exists_fidelity_gap_mem_boundSet`,
+   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`), covering every pure non-stabilizer target `ψ`
+   (including multi-qudit Weyl eigenvectors) via constructive Clifford peeling of single-site `Z`
+   eigenvectors.
    The counterexample is Yu Luo's (arXiv:2611.41046, unrefereed); the Lean proof is independent and
    its route differs (no twirl; an explicit fidelity bound instead of compactness). Not proved: `d = 3`
-   (Luo's argument there rests on another preprint); targets on several qudits that are Weyl
-   eigenvectors but not stabilizer states; Luo's reduction of general targets to one qudit.
+   undistillability (Luo's argument there rests on another preprint); composite odd `d` multi-qudit
+   targets that are Weyl eigenvectors but not stabilizer states.
 
 0a. **The worst-case noise that makes every one-qubit gate a mixture of Clifford gates is exactly
-   `(5 − 2√2)/8 ≈ 27.1%`.** `Clifford.WorstCaseNoise.thetaTilde_eq` (Clifford/NoisyGates/
-   WorstCaseNoise, WorstCaseNoiseUpper): Buhrman–Cleve–Laurent–Linden–Schrijver–Unger
-   (quant-ph/0604141v2, §5 "Worst case noise") define `θ̃ = sup_{U ∈ SU(2)} p_U`, where `p_U` is the
+   `(5 − 2√2)/8 ≈ 27.1%`, alongside the complete depolarizing threshold `θ̂ = (6 − 2√2)/7 ≈ 45.3%`,
+   exact `Z`-rotation thresholds, and exact `T`-gate adversarial threshold `(2 − √2)/4 ≈ 14.64%`.**
+   `Clifford.WorstCaseNoise.thetaTilde_eq` (Clifford/NoisyGates/WorstCaseNoise,
+   WorstCaseNoiseUpper, DepolarizingThreshold): Buhrman–Cleve–Laurent–Linden–Schrijver–Unger
+   (quant-ph/0604141v2, Lemma 2, Theorem 1, & §5 "Worst case noise") define `θ̃ = sup_{U ∈ SU(2)} p_U`,
+   where `p_U` is the
    least `p` such that `(1−p)UρU† + pE(ρ)` is a mixture of Clifford unitaries for some operation `E`,
    prove `21% ≈ (1−1/√3)/2 ≤ θ̃ ≤ (3/4)θ̂ ≈ 34%`, and leave the precise value open. Lower bound
    (`le_thetaTilde`, `le_pU_U₀`): attained at the rotation by `2π/3` about `(√2,0,−1)/√3`, for every
@@ -40,7 +50,16 @@ and none of this has been refereed.
    `h = cos²(π/8)`, `h·q` (`q` the unit quaternion of `U`) is a mixture of at most six of the 48
    binary-octahedral quaternions (the 288-cell has inradius `h`), by a two-cell certificate after
    sorting the coordinates; Jensen's inequality then gives an explicit `E`, a mixture of six unitaries,
-   at `p = 1 − h²`. Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
+   at `p = 1 − h²`. `Clifford/NoisyGates/DepolarizingThreshold.lean` additionally formalizes
+   BCLLSU Lemma 2 and Theorem 1 (`Clifford.WorstCaseNoise.thetaHat_eq`,
+   `pHat_mem_depolAdmissible`, `isCliffordMixture_depolNoisy_of_ge_pHat` via an elementary
+   11-Clifford quaternion-Gram SOS decomposition), the exact iff depolarizing threshold
+   `2 (cos θ + sin θ − 1) / (2 (cos θ + sin θ) − 1)` for every `Z`-rotation `rzGate θ`,
+   `θ ∈ [0, π/4]` (`rzGate_depolNoisy_isCliffordMixture_iff`, `pDep_rzGate_eq`, specializing to
+   `tGate_depolNoisy_isCliffordMixture_iff` and `pDep_T_eq`), the §5 bridge
+   (`pU_le_three_fourths_pDep`, `thetaTilde_le_three_fourths_thetaHat`), and the exact adversarial
+   `T`-gate threshold `p_T = (2 − √2)/4` (`pU_T_ge`, `pU_T_le`, `pU_T_eq`, matching Reichardt,
+   quant-ph/0608085). Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
    non-unitary or adaptive stabilizer operations are not covered. Printed typo (θ̂ for θ̃):
    `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
    (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
@@ -98,7 +117,15 @@ and none of this has been refereed.
    `W = ½Π − |ψ⟩⟨ψ|` (Π the projector of a stabilizer element) nonnegative on all three cones by
    integer certificates `4W = uu† + Γ_c(Σ vv†)`, with `tr(4W J_p) = −2(1−p)² + (3/4)p²`. Upper
    bound: an explicit mixture of 160 products of stabilizer states with weights in `ℚ(√6)` at the
-   threshold, and monotonicity in `p`. Paper proof refereed with no error
+   threshold, and monotonicity in `p`. `Clifford/NoisyGates/BiEntanglingClifford.lean` extends this
+   to the exact dichotomy for **every** two-qubit Clifford gate `U : Clifford (Fin 2)` via the
+   4-double-coset decomposition of `Sp(4, F₂)` lifted to `Clifford (Fin 2)`
+   (`Clifford.BiEntanglingClifford.symplectic_fin2_decomp`, `clifford_fin2_decomp`,
+   `noisyChoiOf_clifford_dichotomy`, `noisyChoiOf_mem_biEnt_of_nonEntangling`,
+   `noisyChoiOf_mem_biEnt_iff_of_entangling`, `noisyChoiOf_cz_mem_biEnt_iff`,
+   `noisyChoiOf_iSWAP_mem_biEnt_iff`, `noisyChoiOf_cnot10_mem_biEnt_iff`): non-entangling
+   two-qubit Cliffords are bi-entangling for all `p ∈ [0, 1]`, while every entangling two-qubit
+   Clifford has exact threshold `p ≥ (8 − 2√6)/5`. Paper proof refereed with no error
    (`referee_vhp_cnot.md`); labelling slip in the source: `docs/paper-gaps/vhp04_bientangling_labels.md`.
    Not claimed: anything about classical simulability below the threshold, which bi-entangling
    does not characterize.
@@ -365,6 +392,13 @@ and none of this has been refereed.
    the paper's Theorem 3, from Rains' bound `n ≥ 6t - 1` at distance `2t + 1`
    (`StabCode.rains_odd`, `StabCode.rains_even`; Rains, quant-ph/9611001, Theorem 15, known,
    formalized for `d ≤ 16` by exact shadow certificates, degenerate codes included).
+   `FT/FaultCriterion/TCountAll.lean` removes the `d ≤ 15`/`16` cap for **every** distance `d`:
+   `FaultCriterion.card_gates_ge_rains_odd` (`3d - 4` for every odd `d = 2t + 1 ≥ 3`),
+   `FaultCriterion.card_gates_ge_rains_even` (`3d - 2` for every even `d = 2t + 2 ≥ 2`, +4 gates
+   tighter than `3d - 6`), `FaultCriterion.card_gates_ge_rains_all`,
+   `FaultCriterion.card_gates_ge_rains_multiLogical` (`3d - 3` for `k ≥ 2` logical qubits), and
+   `FaultCriterion.hamming_bound_gates` (unrestricted quantum Hamming bound on non-Clifford gate
+   count).
    Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
    the growth stage is not analysed (the input is arbitrary instead).
    `CultivationCoherent.Stage.stage_bound`: a check stage under coherent noise with an arbitrary
@@ -1222,7 +1256,11 @@ and none of this has been refereed.
    `BiasNoGo.isDiag_of_path` (FT/Assumptions/BiasPreservingNoGo): a continuous unitary path from the
    identity with `U(t) Z_j U(t)†` diagonal for all `t` and `j` stays diagonal; `not_path_cnot`
    (Guillaud–Mirrahimi, arXiv:1904.09474, App. A, Thm. 1, two qubits, by Lie theory),
-   `not_path_toffoli` (asserted there without proof). Elementary proof (rows of a bias-preserving
+   `not_path_toffoli` (asserted there without proof). `FT/Assumptions/BiasPreservingNoGoQudit.lean`
+   generalizes this to arbitrary mixed-dimension qudit registers (`∀ j : ι, ZMod (d j)`, `d j ≠ 0`)
+   with both directions proved (`BiasNoGoQudit.isBiasPreserving_iff_perm_mul_diag`,
+   `isBiasPreserving_propagated_iff`, `exists_biasPreserving_path_iff_isDiag`, `not_path_quditSUM`,
+   `not_path_quditSwap`, `not_path_quditToffoli`, `exists_path_quditCZ`). Elementary proof (rows of a bias-preserving
    unitary have one nonzero entry, then the intermediate value theorem); the first step is Thm. 2.1
    of Roy–Kolhe–Lalitha–Kashyap (arXiv:2510.07532). No earlier statement for `n` qubits was found.
    The library already had the two-qubit `CNOT` case in another form
@@ -3057,6 +3095,47 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     constant-overhead physical protocol (`ExtractionSchedule.EvenOrder.row_weight_add_two_le_X`,
     `HGPSSF.exists_evenOrder_hgp_twoD`, `exists_evenOrder_hgp_twoD_of_even`,
     `PhysEff.exists_hgp_eff_twoD`, `SingleShotCSSFamily.constant_overhead_protocol_phys_twoD` in
-    `FT/HGPFastExtraction.lean`), together with PR #315's whole-unit direct-readout ceiling law).
+    `FT/HGPFastExtraction.lean`), together with PR #315's whole-unit direct-readout ceiling law;
+    and the Cycle 23 non-Harrow–Nielsen milestones across 6 new modules (5,583 lines):
+    (1) multi-qudit Wigner-negative bound magic for every odd prime `d ≥ 5` (`d ≥ 3` for the
+    fidelity gap and pure-stabilizer characterization) and every finite register `κ`
+    (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
+    `wigner_negative_exact_not_distillable_prime_all`, `exists_fidelity_gap_mem_boundSet`,
+    `proj_mem_boundSet_iff_pureStab` in `Quantum/BoundMagicQudit/MultiQudit.lean`);
+    (2) mixed-dimension qudit bias-preserving continuous-path no-go and iff diagonal
+    characterization (`BiasNoGoQudit.isBiasPreserving_iff_perm_mul_diag`,
+    `isBiasPreserving_propagated_iff`, `exists_biasPreserving_path_iff_isDiag`, `not_path_quditSUM`,
+    `not_path_quditSwap`, `not_path_quditToffoli`, `exists_path_quditCZ` in
+    `FT/Assumptions/BiasPreservingNoGoQudit.lean`);
+    (3) unrestricted all-distance cultivation non-Clifford gate lower bounds (`3d - 4` odd,
+    `3d - 2` even, `3d - 3` multi-logical, and quantum Hamming bound:
+    `FaultCriterion.card_gates_ge_rains_odd`, `card_gates_ge_rains_even`, `card_gates_ge_rains_all`,
+    `card_gates_ge_rains_multiLogical`, `hamming_bound_gates` in `FT/FaultCriterion/TCountAll.lean`);
+    (4) complete exact bi-entangling threshold dichotomy for every two-qubit Clifford gate
+    `U : Clifford (Fin 2)` via `Sp(4, F₂)` 4-double-coset decomposition
+    (`Clifford.BiEntanglingClifford.symplectic_fin2_decomp`, `clifford_fin2_decomp`,
+    `noisyChoiOf_clifford_dichotomy`, `noisyChoiOf_mem_biEnt_of_nonEntangling`,
+    `noisyChoiOf_mem_biEnt_iff_of_entangling`, `noisyChoiOf_cz_mem_biEnt_iff`,
+    `noisyChoiOf_iSWAP_mem_biEnt_iff`, `noisyChoiOf_cnot10_mem_biEnt_iff` in
+    `Clifford/NoisyGates/BiEntanglingClifford.lean`);
+    (5) BCLLSU Lemma 2 & Theorem 1 exact depolarizing Clifford-mixture threshold
+    `θ̂ = (6 - 2√2)/7` via an elementary 11-Clifford quaternion-Gram SOS decomposition, exact iff
+    `Z`-rotation thresholds, the §5 bridge `θ̃ ≤ (3/4) θ̂`, and Reichardt's exact adversarial
+    `T`-gate threshold `p_T = (2 - √2)/4` (`Clifford.WorstCaseNoise.thetaHat_eq`,
+    `pHat_mem_depolAdmissible`, `isCliffordMixture_depolNoisy_of_ge_pHat`,
+    `rzGate_depolNoisy_isCliffordMixture_iff`, `pDep_rzGate_eq`,
+    `tGate_depolNoisy_isCliffordMixture_iff`, `pDep_T_eq`, `pU_le_three_fourths_pDep`,
+    `thetaTilde_le_three_fourths_thetaHat`, `pU_T_eq` in
+    `Clifford/NoisyGates/DepolarizingThreshold.lean`);
+    and (6) general qudit (`d ≥ 2`, prime or composite, stabilizer or nonadditive) quantum MDS
+    purity, closed-form enumerators, universal MDS/AME length bounds, exact closed-form `Sh_0`
+    shadow bounds, dimension lower bounds for `AME(4, d)`/`AME(8, d)`/`AME(12, d)`, and complete
+    qubit/qutrit AME shadow+LP classifications (`QCode.isQuditPure_of_mds`,
+    `quditWeightCoeff_of_mds`, `quditDualWeightCoeff_of_mds`, `mds_bounds_of_two_le`,
+    `card_le_sq_add_sub_one_of_mds`, `ame_even_bounds`, `ame_odd_bounds`,
+    `quditShadowCoeff_zero_of_mds_pure`, `quditShadowCoeff_zero_of_ame_even`, `quditShadow_mds_two`,
+    `three_le_dim_of_ame_four`, `four_le_dim_of_ame_eight`, `five_le_dim_of_ame_twelve`,
+    `not_ame_nine_qubit`, `not_ame_eleven_qubit`, `qubit_ame_card_bounds`,
+    `qutrit_ame_even_card_bounds` in `Quantum/Code/QuantumMDSQudit.lean`)).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).

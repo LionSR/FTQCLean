@@ -3769,6 +3769,7 @@ import FTQCLean.FT.RG.CubicGenBarrier
 import FTQCLean.FT.RG.CubicPlanar
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength
 import FTQCLean.FT.FaultCriterion.TCount
+import FTQCLean.FT.FaultCriterion.TCountAll
 import FTQCLean.Clifford.TCount.GirthObstruction
 import FTQCLean.FT.MergeSplit.State
 import FTQCLean.FT.NoGo.CopiesLocality
@@ -3850,6 +3851,7 @@ import FTQCLean.FT.Lake.RingMeanCap
 import FTQCLean.FT.VerifiedCat.CutHarmless
 import FTQCLean.FT.Sweep.ClusterMemory
 import FTQCLean.Quantum.BoundMagicQudit.StabPrime
+import FTQCLean.Quantum.BoundMagicQudit.MultiQudit
 import FTQCLean.FT.Counting.ErasureThreshold
 import FTQCLean.FT.Lake.InfTerminate
 import FTQCLean.FT.RG.CubicChannel
@@ -3872,6 +3874,7 @@ import FTQCLean.Stabilizer.SelfDual24Order23Monomial
 import FTQCLean.FT.Sweep.RandomSigns
 import FTQCLean.Quantum.RepetitionMagic
 import FTQCLean.FT.Assumptions.BiasPreservingNoGo
+import FTQCLean.FT.Assumptions.BiasPreservingNoGoQudit
 import FTQCLean.FT.Assumptions.BiasedHamiltonian
 import FTQCLean.Quantum.FluxToffoli
 import FTQCLean.FT.Assumptions.BiasedCoherentExRec
@@ -3948,6 +3951,7 @@ import FTQCLean.FT.Postselection.GradedCone
 import FTQCLean.FT.CoherentRealization
 import FTQCLean.FT.SweepRule.Balanced.NoThreshold
 import FTQCLean.Clifford.NoisyGates.WorstCaseNoiseUpper
+import FTQCLean.Clifford.NoisyGates.DepolarizingThreshold
 import FTQCLean.FT.CoverWeights
 import FTQCLean.FT.Sweep.InsertedNoise
 import FTQCLean.FT.UnionCover
@@ -3967,6 +3971,7 @@ import FTQCLean.Quantum.Code.LiXing
 import FTQCLean.FT.SweepRule.Async.Threshold
 import FTQCLean.Quantum.Code.HammingFive
 import FTQCLean.Clifford.NoisyGates.BiEntanglingCNOT
+import FTQCLean.Clifford.NoisyGates.BiEntanglingClifford
 import FTQCLean.Quantum.Code.HammingSmall
 import FTQCLean.Quantum.Code.HammingKernel
 import FTQCLean.Quantum.Code.PuncturedVolume
@@ -4143,6 +4148,7 @@ import FTQCLean.Quantum.Code.FourQubitProduct
 import FTQCLean.Quantum.Code.FourQubitUnique
 import FTQCLean.Quantum.Code.SmallPureCodes
 import FTQCLean.Quantum.Code.QuantumMDSQubit
+import FTQCLean.Quantum.Code.QuantumMDSQudit
 import FTQCLean.Quantum.Code.MaximalErrorSets
 import FTQCLean.Quantum.Code.SingletonEnumerator
 import FTQCLean.Quantum.TwoRegisterGate
