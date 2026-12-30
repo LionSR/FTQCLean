@@ -1010,6 +1010,12 @@ import FTQCLean.FT.Readout.TotalGates.Frequency
 import FTQCLean.FT.Readout.TotalGates.ThreeSavings
 import FTQCLean.FT.Readout.TotalGates.Returns
 import FTQCLean.FT.Readout.TotalGates.Mean
+import FTQCLean.FT.Readout.TotalGates.Cubic
+import FTQCLean.FT.Readout.TotalGates.CubicBounds
+import FTQCLean.FT.Readout.TotalGates.CubicTransfer
+import FTQCLean.FT.Readout.TotalGates.CubicWitness
+import FTQCLean.FT.Readout.TotalGates.CubicPower
+import FTQCLean.FT.Readout.TotalGates.CubicMinimum
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
@@ -2525,6 +2531,11 @@ import FTQCLean.Stabilizer.TotalGates.Threshold
 import FTQCLean.Stabilizer.TotalGates.Minimum
 import FTQCLean.Stabilizer.TotalGates.Thirds
 import FTQCLean.Stabilizer.TotalGates.Distribution
+import FTQCLean.Stabilizer.TotalGates.Cubic
+import FTQCLean.Stabilizer.TotalGates.CubicDemand
+import FTQCLean.Stabilizer.TotalGates.CubicPrice
+import FTQCLean.Stabilizer.TotalGates.CubicTransfer
+import FTQCLean.Stabilizer.TotalGates.CubicMinimum
 import FTQCLean.Stabilizer.TotalGates.Rates
 import FTQCLean.Stabilizer.TotalGates.Oscillation
 import FTQCLean.Stabilizer.TotalGates.Shortening

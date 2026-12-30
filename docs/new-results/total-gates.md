@@ -137,6 +137,13 @@ asymptotic to $(3c^2/14)k^{2\alpha-1/2}$. For example, doubling
 a $k^{3/8}$ surcharge increases the leading simultaneous saving
 from $(3/14)k^{1/4}$ to $(6/7)k^{1/4}$.
 
+For $k^{1/3}=o(g)$ and $g=o(\sqrt k)$ the
+[next order separates the budgets](cubic-readout.md).
+At equal surcharges above the leading prices, a fixed total
+saves $\Theta(g^3/k)$ more units of all three resources than
+a fixed premium. Even a discount of $g^2/(12\sqrt k)$ on the
+total leaves a strictly positive gain of this order.
+
 ## What a resource cap costs
 
 Let $G_R(k,c)$ be the fewest total gates needed to make
