@@ -169,6 +169,42 @@ syndrome measurements in \texttt{FTQCLean/FT/Counting/ToricConnectiveNumbers.lea
 The printed 3D ($\mu\le4.684$) and 2D ($\mu\le2.638$) connective-constant
 hypotheses remain unproved.
 
+\section{Unconditional 4-cycle-free bounds: $\mu_2 = 2.8313$ and $\mu_3 = 4.8646$ (2026-12-30)}
+To narrow the gap between the crude non-backtracking bounds ($\mu_2=3$,
+$\mu_3=5$) and the numerical connective constants,
+\texttt{FTQCLean/FT/Counting/ToricConnectiveFourCycle.lean} formalizes a
+3-state transfer-matrix automaton that excludes both immediate reversals
+and 4-step plaquette closures $(a,b,-a,-b)$ on any $D$-regular direction
+alphabet (\leanid{FourCycleWalk.card_validWords_le},
+\leanid{FourCycleWalk.card_simpleCycles_le}) and instantiates it on both
+lattices for every $L\ge3$ (where links have injective footprints and any
+4-step plaquette closure returns to its start vertex):
+\begin{itemize}
+\item \emph{2D torus ($L\ge3$, perfect readout)}:
+  \leanid{Toric.polygonCountPlane_fourCycle} proves
+  $\mathrm{PolygonCountPlane}(L, 2.8313, L^2)$ unconditionally (the exact
+  Perron root of the 2D 3-state matrix is $2.831177\ldots$), sharpening both
+  the growth rate ($3\to2.8313$) and prefactor ($\tfrac43 L^2\to L^2$).
+  \leanid{Toric.prob_minWeight_failure_le_of_fourCycle} and
+  \leanid{Toric.prob_minCorrection_failure_le_of_fourCycle} instantiate the
+  minimum-weight logical-failure bound unconditionally for every
+  $0<p\le0.03222$ (a $+12.7\%$ increase over $p\le0.02859$).
+\item \emph{3D spacetime lattice ($L\ge3$, noisy readout)}:
+  \leanid{Toric.Spacetime.polygonCount_fourCycle} proves
+  $\mathrm{PolygonCount}(L, T, 4.8646, T L^2)$ unconditionally (the exact
+  Perron root of the 3D 3-state matrix is $4.864536\ldots$), sharpening both
+  the growth rate ($5\to4.8646$) and prefactor ($\tfrac65 T L^2\to T L^2$).
+  \leanid{Toric.Spacetime.prob_logicalFailure_le_of_fourCycle} instantiates the
+  spacetime logical-failure bound unconditionally for every
+  $0\le p\le0.010678$, $0\le q\le0.010678$ (a $+5.7\%$ increase over
+  $p,q\le0.0101$).
+\end{itemize}
+The printed numerical connective-constant hypotheses ($\mu_2\le2.638$,
+$\mu_3\le4.684$) remain open (indeed, the exact lattice connective constants
+satisfy $\mu_2 \approx 2.6381585 > 2.638$ and $\mu_3 \approx 4.68404 > 4.684$,
+so the printed 3-decimal truncations slightly undercut the true connective
+constants).
+
 \begin{thebibliography}{1}
 \bibitem{DKLP02}
 E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
