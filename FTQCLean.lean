@@ -2362,6 +2362,17 @@ import FTQCLean.Stabilizer.FourthRoot.Imbalance
 import FTQCLean.Stabilizer.FourthRoot.Concentration
 import FTQCLean.Stabilizer.FourthRoot.Lower
 import FTQCLean.Stabilizer.FourthRoot.Rates
+import FTQCLean.Stabilizer.TripartiteLatin.Layout
+import FTQCLean.Stabilizer.TripartiteLatin.Embed
+import FTQCLean.Stabilizer.TripartiteLatin.Omissions
+import FTQCLean.Stabilizer.TripartiteLatin.Filling
+import FTQCLean.Stabilizer.TripartiteLatin.Positions
+import FTQCLean.Stabilizer.TripartiteLatin.Blueprint
+import FTQCLean.Stabilizer.TripartiteLatin.Coverage
+import FTQCLean.Stabilizer.TripartiteLatin.EdgeBijection
+import FTQCLean.Stabilizer.TripartiteLatin.Singletons
+import FTQCLean.Stabilizer.TripartiteLatin.Common
+import FTQCLean.Stabilizer.TripartiteLatin.Code
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium
