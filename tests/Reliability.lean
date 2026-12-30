@@ -70,6 +70,38 @@ example (n : ℕ) :
   rw [supply_iff (by decide) (by decide)]
   omega
 
+/-- No longer return protocol can beat the mean of one qubit per
+four rounds. The prefix of every length meets this same budget. -/
+example : OptimalPeriod Bool (tp 7) 4 [0, 0, 0, 1] :=
+  MeasuredClock.optimal (by decide : 0 < 7)
+
+/-- Free decoding allows the final period to end with a full gauge.
+At 399 rounds, 98 fresh qubits suffice and 97 do not. -/
+example (C : ℕ) :
+    (∃ ks : List ℕ, ks.length = 399 ∧ ks.sum ≤ C ∧ Protects Bool 1 (ks.map (supplied 7))) ↔
+      98 ≤ C := by
+  rw [supply_iff (by decide) (by decide)]
+  omega
+
+/-- At a proposed rate of one qubit per five rounds the four-qubit
+register already fails the finite test. -/
+example : ¬ Affordable Bool (tp 7) 1 5 0 121 := by
+  rintro ⟨r, hr, hc, hp⟩
+  have ht := (supply_iff (by decide : 0 < 1) (by decide : 1 ≤ 7)
+    (n := 121) (C := r.sum)).mp ⟨r, hr, le_rfl, hp⟩
+  omega
+
+/-- For any four-qubit channel with no unitary return, matching the
+clock forces the same one-step profile on gauges four through seven. -/
+example {N : KrausFamily (Space 7) (Space 7)} (hn : N.IsTP)
+    (h : ∀ g, ¬ Returns Bool g [fresh hn 0]) :
+    (∀ n, Affordable Bool hn 1 4 0 n) ↔ UnitGrowth Bool N 4 4 := by
+  rw [minimum_positive_iff h (by decide) (by rw [capacity]), capacity]
+  constructor
+  · rintro ⟨a, h₁, h₂, hu⟩
+    rwa [show a = 4 by omega] at hu
+  · exact fun hu ↦ ⟨4, le_rfl, le_rfl, hu⟩
+
 end Clock
 
 section Damping

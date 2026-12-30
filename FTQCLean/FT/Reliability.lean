@@ -112,11 +112,16 @@ import FTQCLean.FT.Reliability.Profiles.WeightedError
 import FTQCLean.FT.Reliability.Profiles.WeightedIntegral
 import FTQCLean.FT.Reliability.Profiles.WeightedSlope
 import FTQCLean.FT.Reliability.Storage.ClockLifetime
+import FTQCLean.FT.Reliability.Storage.ClockPrice
+import FTQCLean.FT.Reliability.Storage.ClockRigidity
 import FTQCLean.FT.Reliability.Storage.ClockSupply
 import FTQCLean.FT.Reliability.Storage.ControlThreshold
+import FTQCLean.FT.Reliability.Storage.CyclePrice
 import FTQCLean.FT.Reliability.Storage.ExactControl
+import FTQCLean.FT.Reliability.Storage.FreshQubits
 import FTQCLean.FT.Reliability.Storage.GaugeProfile
 import FTQCLean.FT.Reliability.Storage.LeastGauge
+import FTQCLean.FT.Reliability.Storage.MeanSupply
 import FTQCLean.FT.Reliability.Storage.MeasuredClock
 import FTQCLean.FT.Reliability.Storage.Memory
 import FTQCLean.FT.Reliability.Storage.MemoryRisk
@@ -125,7 +130,10 @@ import FTQCLean.FT.Reliability.Storage.NoiseIncrement
 import FTQCLean.FT.Reliability.Storage.PeriodicControl
 import FTQCLean.FT.Reliability.Storage.PhysicalMemory
 import FTQCLean.FT.Reliability.Storage.Rank
+import FTQCLean.FT.Reliability.Storage.RateDual
+import FTQCLean.FT.Reliability.Storage.RateOptimum
 import FTQCLean.FT.Reliability.Storage.Signs
+import FTQCLean.FT.Reliability.Storage.UniversalClock
 import FTQCLean.Quantum.Code.Subsystem.CleanQubit
 import FTQCLean.Quantum.Code.Subsystem.DecodeUnitary
 import FTQCLean.Quantum.Code.Subsystem.GaugeChannel
@@ -170,6 +178,14 @@ theorem one can import just its file.
   schedule from one finite horizon. `ExactMemory.MeasuredClock.lifetime`
   attains the horizon, and `ExactMemory.MeasuredClock.supply_iff` gives the
   exact gain from a finite supply of pure qubits in this example.
+  `ExactMemory.Protects.supply_bound` proves the same upper bound for
+  changing noise when no single channel admits a unitary return.
+* `ExactMemory.optimal_period` gives a minimum mean supply of fresh qubits
+  and a potential certifying the converse. `ExactMemory.rate_finite_test`
+  reduces a proposed rational rate to a single finite horizon. Equality
+  at the minimum positive rate forces the profile in
+  `ExactMemory.minimum_positive_iff`. See `Storage/RateOptimum`,
+  `Storage/MeanSupply` and `Storage/ClockRigidity`.
 
 ## How long can a register preserve information?
 
