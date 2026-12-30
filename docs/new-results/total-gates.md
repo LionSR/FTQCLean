@@ -202,16 +202,22 @@ Each row bounds the minimum total gates subject to any one of
 the stated limits on depth, spare sites or controls. All lengths
 are allowed. One circuit meets all three limits simultaneously.
 
-| Limit on one resource | Lower bound | Constructed gates | Gap |
-| ---: | ---: | ---: | ---: |
-| No limit | 3,000,010,667,744 | 3,000,010,669,176 | 1,432 |
-| 3,000,001 | 3,000,010,669,148 | 3,000,010,669,176 | 28 |
-| 2,999,989 | 3,000,010,674,494 | 3,000,010,674,532 | 38 |
-| 2,999,733 | 3,000,010,701,034 | 3,000,010,701,222 | 188 |
+The [unequal panels](unequal-latin.md#total-gates-at-variable-length)
+reduce the upper bounds. The gap in the final column is the
+difference between the new budget and the lower bound.
 
-At the first two capped rows' constructed gate counts, each resource
-minimum equals the displayed limit, even if the others are free.
-At 3,000,010,692,074 gates each minimum is either 2,999,858 or
+| Limit | Lower bound | Equal panels | Unequal panels | Gap |
+| ---: | ---: | ---: | ---: | ---: |
+| No limit | 3,000,010,667,744 | 3,000,010,669,176 | 3,000,010,669,172 | 1,428 |
+| 3,000,001 | 3,000,010,669,148 | 3,000,010,669,176 | 3,000,010,669,172 | 24 |
+| 2,999,989 | 3,000,010,674,494 | 3,000,010,674,532 | 3,000,010,674,520 | 26 |
+| 2,999,876 | 3,000,010,690,434 | — | 3,000,010,690,521 | 87 |
+| 2,999,733 | 3,000,010,701,034 | 3,000,010,701,222 | 3,000,010,701,210 | 176 |
+
+At each of the first three capped rows' new gate budgets, each
+resource minimum equals the displayed limit, even if the others
+are free. The third equality persists through 3,000,010,690,525
+gates. At 3,000,010,692,074 gates each minimum is either 2,999,858 or
 2,999,859. At 3,000,010,692,149 gates the interval moves down by one.
 
 The general step test also certifies that 3,000,010,676,546 gates
@@ -226,6 +232,12 @@ each resource. This saves **256 layers, 9,255 spare sites,
 9,255 controls and 24 gates**. At the paired gate count each
 minimum is between **2,999,730 and 2,999,733**. The savings
 in depth are between 256 and 259 layers.
+
+A board of width 999,890 with 31 extra batches per side and
+unequal outer classes saves another 12 gates at the same depth,
+for a total saving of **36 gates**. At any gate budget from
+3,000,010,701,210 through 3,000,010,701,218 each resource minimum
+is between **2,999,731 and 2,999,733**.
 
 The two-site bound first gives a lower bound on the peak load
 and on the smallest class there. These imply that each pair of
@@ -254,7 +266,8 @@ use the same quadratic comparisons.
 | Fixed total gate count | `PauliReadout.total_trial_fits`, `total_trial_excluded`, `resourceAtGates_inverse` |
 | Extra gates above the minimum | `PauliReadout.extra_gates`, `resourceAtGates_surplus` |
 | Power law | `PauliReadout.resourceAtGates_power`, `simultaneous_gates_power`, `wires_gates_power` |
-| Examples | [TripartiteLatin.lean](../../tests/TripartiteLatin.lean), section **Total** |
+| Bounds with unequal panels | `PauliReadout.ResourceCost.panel_bounds`, `panel_rate`, `cap_spread` |
+| Examples | [TripartiteLatin.lean](../../tests/TripartiteLatin.lean) and [UnequalLatin.lean](../../tests/UnequalLatin.lean), sections **Total** |
 
 These are results in the direct stabilizer readout model. They do
 not include routing, decoding, or noisy operations. The exact
