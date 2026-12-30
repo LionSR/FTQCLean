@@ -4096,6 +4096,7 @@ import FTQCLean.Quantum.TwoRegisterGate
 import FTQCLean.Stabilizer.EquivalenceCodeSpace
 import FTQCLean.Stabilizer.FiveQubitStabUnique
 import FTQCLean.FT.Hamiltonian.UnivRates
+import FTQCLean.FT.Hamiltonian.ExactRates
 import FTQCLean.FT.Hamiltonian.UnivSupport
 import FTQCLean.FT.Hamiltonian.UnivTower
 import FTQCLean.FT.SurfaceUniversal.RealGadget
@@ -4337,6 +4338,7 @@ import FTQCLean.FT.Hamiltonian.RwGadget
 import FTQCLean.FT.Hamiltonian.RwSupport
 import FTQCLean.FT.Coherent.InjectGlue
 import FTQCLean.FT.Coherent.InjectThreshold
+import FTQCLean.FT.Coherent.InjectExactThreshold
 import FTQCLean.FT.MeasurementFree.ClassicalCPRecords
 import FTQCLean.FT.MeasurementFree.ClassicalCPTower
 import FTQCLean.FT.MeasurementFree.ClassicalSupport
@@ -4748,6 +4750,7 @@ import FTQCLean.FT.MFUniversal.GadPrep
 import FTQCLean.FT.MFUniversal.GadTransB
 import FTQCLean.FT.MFUniversal.GadTransQ
 import FTQCLean.FT.LineCP5.FactoryThreshold
+import FTQCLean.FT.LineCP5.ExactThreshold
 import FTQCLean.FT.LineCP5.FactoryTolerant
 import FTQCLean.FT.LineCP5.FactoryWord
 import FTQCLean.FT.MFUniversal.GadCopy
@@ -5846,6 +5849,7 @@ import FTQCLean.FT.Gadget.UnitaryDecoder
 import FTQCLean.FT.Gadget.UnitaryReg
 import FTQCLean.FT.Gadget.VerifiedPrep
 import FTQCLean.FT.HGPFoldSigned
+import FTQCLean.FT.HGPFoldLogicalSigns
 import FTQCLean.FT.HGPSingleShotAdaptiveCard
 import FTQCLean.FT.HGPSingleShotAdaptiveCompile
 import FTQCLean.FT.HGPSingleShotAdaptivePair
