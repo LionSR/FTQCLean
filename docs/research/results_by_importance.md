@@ -2795,6 +2795,35 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     Kronecker matrix equivalence (`QuditPauli.coprimeEquiv`, `QuditPauli.crtMatrixEquiv`,
     `QuditPauli.toMatrix_reindex_crtEquiv` in `Pauli/CoprimeQudit.lean`), raising Gottesman book
     coverage to `296 done, 6 restricted, 0 open, 18 excluded` with zero restricted rows across
-    Chapters 1–13 and 17). Not proved:
+    Chapters 1–13 and 17; plus the Cycle 18 milestones: 100% computable `Costed` polynomial-time
+    minimum-weight boundary matching decoder (`BoundaryMatching.decodeFullC`, `decodeFullC_spec` in
+    `Binary/BoundaryMatchingRun.lean`), computable `O(L⁶)` bounded surface-code matching decoder
+    (`BoundedSurface.Cellulation.runDecoderFullC`, `runDecoderFullC_cost_le_L6` in
+    `Codes/Quantum/MatchingRunSteps.lean`), `MatchingGraph` subdivided blossom wiring
+    (`MatchingGraph.weightedBlossomRunC`, `weightedBlossomRunDecoder` in
+    `FT/Counting/MatchingGraphBlossomRun.lean`), and end-to-end `Costed` blossom decoding across all
+    Fowler reset and repeated-measurement surface-code circuits with uniform polynomial RAM bound
+    `≤ 7280000 W² (T + 2)³ (m + 2)⁶` and all 10 TV-distance thresholds proved directly for the
+    `Costed` blossom decoders (`FowlerCircuit.eightStep_run_tvDist_firstPassage`,
+    `sixStep_run_tvDist_firstPassage`, `standard_run_tvDist_firstPassage`,
+    `short_ionTrap_run_tvDist` in `FT/FowlerCircuit/CostedBlossom.lean`); exact characterization of
+    Cain et al. §III weight-3 transversal-CNOT readout hyperedges (full-model bulk pair
+    irreducibility, interior arbitrary-sum irreducibility for even-column codes, and both sharp
+    boundary converses: `TransversalCNOTDem.not_eq_add_of_order_le_two_control_Z`,
+    `not_mem_span_interior_order_le_two_control_Z`, `boundary_readout_decomp_control_Z` in
+    `Circuit/TransversalCNOTDemIrreducible.lean`); 100% computable linear-time BFS spanning relative
+    forest and single-pass reverse-BFS peeling ML erasure decoders (`Peeling.bfsForestC`,
+    `Peeling.decodeLinearC`, `decodeLinearC_spec` `≤ 16 |V| + 15 |E|`, `decodeLinearC_isML` in
+    `Binary/PeelingRun.lean`, plus `Toric.decodeErasurePauliLinearC` `≤ 92 L²` and
+    `BoundedSurface.Cellulation.decodeErasurePauliLinearC` `≤ 16 |V| + 16 |F| + 30 |E|` in
+    `Codes/Quantum/PeelingRunInstances.lean`, closing Delfosse–Zémor Algorithm 1 step 1 and
+    Theorems 1–2 linear running time); and 100% computable `O(N log N)` Union–Find decoders via
+    union-by-size and `O(1)`-mergeable binary boundary trees (`UnionFind.ufGrowC`,
+    `UnionFind.decodeUFC`, `decodeUFC_spec` `≤ 10 N (log₂ N + 1) + 102 N + 2`, `decodeUFC_corrects`
+    in `Binary/UnionFindRun.lean`, plus `Toric.decodeUFPauliC` and
+    `BoundedSurface.Cellulation.decodeUFPauliC` in `Codes/Quantum/UnionFindRunInstances.lean`),
+    alongside coverage-ledger audits raising Trivedi coverage to `239 done, 1 restricted, 0 open,
+    17 excluded` and recording AGP Lemma 10 (`AGPLemma10.norm_sum_allBad_le`) and exact FGL18
+    Theorem 13 (`HGPSSF.FGL.theorem13_exact_of_expansion_cond`)). Not proved:
     adaptive schedules with general collective bath memory or leakage; physical motion laws are external
     hypotheses (`MovesWithin`, see `docs/assumptions.md`).
