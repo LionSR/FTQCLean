@@ -27,7 +27,7 @@ variable {X A : Type} [Fintype X] [DecidableEq X] [Fintype A] [DecidableEq A]
   {g m b n : ℕ} {p : List (Round X)}
 
 /-- Concatenation of n copies of a finite schedule. -/
-def periods (p : List (Round X)) : ℕ → List (Round X)
+def periods {α : Type*} (p : List α) : ℕ → List α
   | 0 => []
   | n + 1 => p ++ periods p n
 
