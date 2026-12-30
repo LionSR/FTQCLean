@@ -3,6 +3,17 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
+import FTQCLean.FT.Reliability.Circuits.ConePrediction
+import FTQCLean.FT.Reliability.Circuits.CyclicAccess
+import FTQCLean.FT.Reliability.Circuits.Insertions
+import FTQCLean.FT.Reliability.Circuits.Interaction
+import FTQCLean.FT.Reliability.Circuits.LetterGrowth
+import FTQCLean.FT.Reliability.Circuits.PhaseDistance
+import FTQCLean.FT.Reliability.Circuits.SpaceDistance
+import FTQCLean.FT.Reliability.Circuits.SpaceLabels
+import FTQCLean.FT.Reliability.Circuits.SpaceTransport
+import FTQCLean.FT.Reliability.Circuits.TwoBases
+import FTQCLean.FT.Reliability.Circuits.WeightVisits
 import FTQCLean.FT.Reliability.Cuts.CausalCut
 import FTQCLean.FT.Reliability.Cuts.Cut
 import FTQCLean.FT.Reliability.Cuts.Exposure
