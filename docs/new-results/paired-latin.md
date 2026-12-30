@@ -705,6 +705,51 @@ The [individual panels](#reusing-the-same-checks-at-one-trillion-logical-qubits)
 give still smaller prices for specific inputs. All entries compare
 sufficient budgets at identical register length and deadline.
 
+### Reducing the batch count at fixed depth
+
+For positive savings the board can be wider. This also extends
+the range of the upper bound to **$t\ge65536+5500\rho$**, the
+same size hypothesis as in the converse. Take
+
+$$j=\left\lfloor\frac{2\rho-1-\lfloor 2\rho^2/t\rfloor}{7}\right\rfloor,
+\qquad b=t-\rho+2j,\qquad r=\rho-3j.$$
+
+Use a board of width $b$ and $r$ batches per side. Its check
+count $3b+2r+1$ is still $s$. The inequality
+$j+1+\lfloor 2\rho^2/t\rfloor\le 2r$ leaves enough space for the
+triangles even at $k=t^2+2t$. Put $B'=(1+3r)b$,
+$p'=\lfloor (B')^{1/8}\rfloor$ and
+
+$$V'=V-168\rho j+252j^2-266j.$$
+
+Applying the same panel calculation at $t-j$ with $r$ batches
+gives the sufficient premium
+
+$$E'=\left\lfloor\frac{23t+\lfloor\sqrt{V'}\rfloor+60p'+184-5\rho-8j}{3}\right\rfloor.$$
+
+Both $B'\le B$ and $V'\le V$. Thus $E'+\lfloor 8j/3\rfloor\le E$,
+a strict improvement for $\rho\ge4$. For any competitor
+satisfying just one resource cap, the new estimate is
+
+$$E'-e\le20p'+81+\lfloor 23\rho/40\rfloor.$$
+
+Indeed $V'\le D+154\rho$ and $\lfloor\sqrt D\rfloor\ge480\rho$.
+This puts $\lfloor\sqrt{V'}\rfloor$ at most one above
+$\lfloor\sqrt D\rfloor$. On the lower side the squared peak test
+gives $23t+\lfloor\sqrt D\rfloor\le3e+48+9\rho+\lfloor\rho/132\rfloor$.
+For $60p'+194\le\rho$, three times the optimal premium falls
+below $23t+\lfloor\sqrt D\rfloor$ by at least $6\rho$.
+
+| Logical qubits | Saving $\rho$ | Batches per side $r$ | Premium $E'$ | Reduction from $E$ |
+| ---: | ---: | ---: | ---: | ---: |
+| $10^{12}$ | 12 | 3 | 7,674,728 | 28 |
+| $10^{24}$ | 1,000 | 145 | 7,666,735,024,173 | 1,140 |
+| $10^{24}$ | 1,000,000 | 142,861 | 7,668,824,489,514 | 763,507 |
+
+The [Lean tests](../../tests/TripartiteLatin.lean) check the
+first and last comparisons and a deadline of 2,999,832 layers
+for $10^{12}$ logical qubits outside the previous range.
+
 ### Rounding at constant cost
 
 On the translated board let $F=9K+8B-9B^2$ with $7F=V$.
@@ -918,6 +963,14 @@ in the minimum premium as the deadline decreases.
   and [separation](../../FTQCLean/FT/Readout/TripartiteLatin/FineStep.lean)
   prove `PauliReadout.Direct.fine`, `freeExcess_fine`, `deadlineGates_fine`,
   `fine_exact`, `freeExcess_fine_step` and `deadlineGates_fine_step`.
+* [Changing the board](../../FTQCLean/Stabilizer/TripartiteLatin/Offset.lean),
+  [translation](../../FTQCLean/Stabilizer/TripartiteLatin/Repriced.lean),
+  [price comparison](../../FTQCLean/Stabilizer/TripartiteLatin/Reduced.lean),
+  [gap](../../FTQCLean/Stabilizer/TripartiteLatin/ReducedWindow.lean)
+  and [readout](../../FTQCLean/FT/Readout/TripartiteLatin/Reduced.lean)
+  give `Offset.design`, `Offset.improves`, `ReducedWindow.saving_bounds`,
+  `PauliReadout.Direct.reduced`, `Relaxed.reduced_gap`, `freeExcess_reduced`,
+  `deadlineGates_reduced` and `reduced_exact`.
 * [Faster converse](../../FTQCLean/Stabilizer/FourthRoot/Faster.lean),
   [price interval](../../FTQCLean/Stabilizer/TripartiteLatin/FastWindow.lean)
   and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)

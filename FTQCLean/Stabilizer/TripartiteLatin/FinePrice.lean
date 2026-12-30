@@ -60,18 +60,30 @@ private theorem aligned :
     omega
   exact Saving.aligned ⟨h.toRange, hp, h.room⟩
 
-theorem design : BatchDesign k (t - ρ) ρ (finePrice k t ρ) := by
-  obtain ⟨K, f, he, hq, hu⟩ := h.aligned
+omit h in
+/-- Convert a balanced allocation made on the translated
+board into the original clock and gate budget. -/
+theorem of_translation {K b : ℕ} (f : Range K (span t ρ))
+    (he : K + b ^ 2 + 4 * (ρ * b) = span t ρ ^ 2 + k + 2 * ρ)
+    (hq : quota K (span t ρ) ≤ 6 * span t ρ)
+    (hu : 7 * area K (span t ρ) = batchArea k t ρ)
+    (ht : b + ρ = t) (hb : span t ρ = b + 3 * (ρ * b))
+    (hv : 80 * (span t ρ).sqrt ≤ b) (hr : 64 * ρ ≤ b) :
+    BatchDesign k b ρ (finePrice k t ρ) := by
   obtain ⟨x, W, H, J, U, P, c, hl, hw, hs, hj, hp⟩ := f.assemble hq
-  obtain ⟨ht, hb, hv⟩ := h.dimensions
-  have hr := h.room
   have hh := f.scale.1
   rw [hu] at hp
-  let w := W - ρ * (t - ρ)
-  have hw' : w + ρ * (t - ρ) = W := by unfold w; omega
+  let w := W - ρ * b
+  have hw' : w + ρ * b = W := by unfold w; omega
   unfold finePrice
   apply c.batches (w := w)
   all_goals first | omega | rw [mul_assoc 2 ρ]; omega
+
+theorem design : BatchDesign k (t - ρ) ρ (finePrice k t ρ) := by
+  obtain ⟨K, f, he, hq, hu⟩ := h.aligned
+  obtain ⟨ht, hb, hv⟩ := h.dimensions
+  have hr := h.room
+  exact of_translation f he hq hu ht hb (by omega) (by omega)
 
 /-- The new budget is always strictly smaller, with no change
 in the three resource limits. -/

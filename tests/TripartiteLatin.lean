@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Readout.TripartiteLatin.Reduced
 import FTQCLean.FT.Readout.TripartiteLatin.FineStep
 import FTQCLean.Stabilizer.TripartiteLatin.Cluster
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
@@ -267,6 +268,44 @@ example :
   have he := fine_exact_at h (by rw [root]; decide)
     (FineWindow.step_test h.room (by unfold FineWindow.loss peakDemand; rw [root]; decide +kernel))
   rwa [root, show finePrice 1000000000000 1000000 12 = 7674756 by decide +kernel] at he
+
+/-- Dropping nine batches per side costs no extra layers. -/
+example :
+    spare 1000000000000 7674728 = 2999989 ∧
+    depthAtPremium 1000000000000 7674728 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674728 = 5999978 := by
+  have he : reducedPrice 1000000000000 12 = 7674728 := by
+    unfold reducedPrice
+    rw [root]
+    decide +kernel
+  have h := reduced_exact_at (k := 1000000000000) (ρ := 12) (by decide) (by rw [root]; decide)
+    (by rw [he]; unfold peakDemand; rw [root]; decide +kernel)
+  rwa [he, root] at h
+
+/-- A deadline beyond the old range. -/
+example : Direct 1000002999832 1000000000000 2999832 3000010694523 2999832 := by
+  have h := Direct.reduced (k := 1000000000000) (ρ := 169) (A := 2999832)
+    (n := 1000002999832) (by decide) (by rw [root]; decide) (by rw [root]) (by decide)
+  rw [root, show reducedPrice 1000000000000 169 = 7694691 by
+    unfold reducedPrice; rw [root]; decide +kernel] at h
+  exact h
+
+/-- At a saving of one million layers the change of board
+lowers the uniform gate budget by 763,507. -/
+example :
+    let k := 10 ^ 24
+    reducedPrice k 1000000 + 763507 = finePrice k 1000000000000 1000000 ∧
+    reducedPrice k 1000000 ≤ freeExcess k (3 * k.sqrt + 1 - 1000000) + 578261 := by
+  intro k
+  have hr : k.sqrt = 1000000000000 := Nat.sqrt_eq 1000000000000
+  have h := (freeExcess_reduced (k := k) (ρ := 1000000) (by decide) (by rw [hr]; decide)).gap
+  have hp : (reducedSpan 1000000000000 1000000).sqrt.sqrt.sqrt = 159 := by decide +kernel
+  simp only [hr, hp, add_assoc] at h
+  simp only [hr]
+  refine ⟨?_, h⟩
+  simp only [reducedPrice, hr]
+  unfold k
+  decide +kernel
 
 example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
     finePrice k k.sqrt 0 ≤ freeExcess k (3 * k.sqrt + 1) + 20 * k.sqrt.sqrt.sqrt.sqrt + 77 :=
