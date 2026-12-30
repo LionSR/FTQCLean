@@ -11,9 +11,22 @@ all lengths. The [affine price law](ancilla-cost.md) identifies this
 quantity with a minimum over stabilizer bases. The following results
 for this model are new in this library.
 
-$$\boxed{\displaystyle e(k)=\frac{23}{3}\sqrt k+O(k^{1/4}).}$$
+$$\boxed{\displaystyle e(k)=\frac{23}{3}\sqrt k+\Theta(k^{1/4}).}$$
 
-The coefficient closes the interval $[7.5,8]$ left by the second moment
+The second term is positive for all sufficiently large payloads.
+It remains of fourth-root order when a deadline allows the paired
+clock below, both when optimizing over all lengths and at
+prescribed lengths with the stated space and control budgets.
+
+The best universal lower coefficient of the second term is exact.
+
+$$\boxed{\displaystyle \liminf_{k\to\infty}
+\frac{e(k)-(23/3)\sqrt{k}}{k^{1/4}}=\frac{\sqrt{14}}3.}$$
+
+An explicit family is within 176 gates of the optimum for every member.
+The limit inferior does not determine the limit superior.
+
+The leading coefficient closes the interval $[7.5,8]$ left by the second moment
 and the trimmed Latin square. A single construction also achieves
 $3\sqrt k+O(k^{1/4})$ spare sites and $3\sqrt k+O(1)$ layers.
 The leading saving relative to the trimmed square is $1/24$ of the
@@ -29,7 +42,9 @@ $$R=3t+3s+5v+15,\qquad E=\lfloor23t/3\rfloor+9s+12v+39.$$
 * Every feasible direct circuit obeys $G\ge n+2k+e(k)$, with
   $529k\le9(e(k)+3)^2+1564e(k)$ and $23t\le3e(k)+270$.
   This includes degenerate codes, redundant checks and arbitrarily
-  many copies of their control wires.
+  many copies of their control wires. The additional inequality
+  $23t+\lceil\sqrt{14t}\rceil\le3e(k)+514$ holds even with arbitrary
+  interleaving and free sign corrections.
 * At $n\ge k+R$ with at most $n-k$ controls, $G\le n+2k+E$ suffices.
   The number of two-qubit layers is at most $3t+1$ for $t\ge1536$
   and at most $3t+12$ otherwise. No fanout or sign correction is needed.
@@ -42,7 +57,11 @@ stated deadline using at most one control per spare site.
 | Payload | Spare sites | Layers | Gates necessary | Gates sufficient |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,027,521 | 3,043 | 3,043 | 3,093,289 | 3,093,429 |
-| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,675,565 | 3,000,010,701,246 |
+| 1,000,000,000,000 | 3,008,988 | 2,999,989 | 3,000,010,676,731 | 3,000,010,701,246 |
+
+At a trillion logical qubits the new lower bound on the premium is
+7,667,743, up from 7,666,577 using the linear inequality alone. This
+already exceeds the leading term $(23/3)\cdot10^6$.
 
 The [Lean examples](../../tests/PairedLatin.lean) give a single $26\times26$
 panel for the first line. The second uses half-dimensions $(394,423)$
@@ -163,6 +182,114 @@ The *least* spare space from which that price law holds is
 asymptotic to $3\sqrt k$. Its lower bound follows from the same
 concentrated peak. The allowance above proves the upper bound.
 
+## Why the fourth root cannot disappear
+
+Write $D=3e(k)+360-23t$. At optimum, choose a basis after deleting
+fixed sites. If a stabilizer of weight at most two used a heavier
+basis row, exchanging that row would lower the gate cost. Hence
+coincident single-site syndromes can occur only on the supports of
+rows of weight at most two. Such a row cannot touch a concentrated
+peak. Its other site would need to contain every row anticommuting
+with it at the peak.
+
+Away from the exceptional sites and the peak, the local
+anticommutation graphs are single edges, triangles or two-edge stars.
+Each edge of the first two kinds gives a two-bit syndrome, so no pair
+appears twice among them. The endpoints of single edges and the star
+centers are all distinct because each gives a singleton syndrome.
+At each row the overall degree is even by commutation.
+
+For $11D\le t$, the odd-degree rows of the peak form two of the
+three Pauli classes. Write $a,b$ for their sizes and $c$ for the third.
+Both $a$ and $b$ differ from $c$, since a row in the first class
+has odd degree $b+c$, and similarly for the second.
+
+At a site of load $l$ with $o$ odd vertices, let its charge be
+$\max(0,6\max(0,l-3)-o)$. Write $J$ for the sum of these charges
+off the peak. In the second resource inequality above we can replace
+$2B$ by $J\ge 2B$. A second bound controls the number of edges that
+can be paid for at this price. For three classes of sizes $x,y,z$,
+
+$$
+(5x+5y+6z)^2-84(xy+yz+zx)=21(x-y)^2+4(x+y-3z)^2.
+$$
+
+Choosing $x,y$ to be the odd classes makes $5x+5y+6z$ at most
+the site's charge plus 18. Equality in the quadratic inequality
+occurs in proportions $3:3:2$. This is why the number of odd
+vertices enters the price.
+
+Two signed counts now suffice. Give the odd classes separate colors.
+Off these classes, distinguish the endpoints of single edges from
+all other rows.
+
+* If $c$ is smallest, give weight 2 to the pair of odd colors and
+  to the pair of remaining colors. Give weight $-4$ to a same-color
+  pair and $-1$ to every other pair. Stars outside the odd set
+  with both leaves among the endpoints can be counted on the same
+  side as the peak. Their edges are distinct from each other and
+  from all peak edges.
+* Otherwise use a cut separating the largest class from the other
+  two. Crossing edges have weight 2 and all other edges have weight
+  $-4$. If $c$ is largest, parity bounds the number of endpoints on
+  the outside of the odd set. If $c$ is in the middle, the largest
+  class exceeds the smallest by at least two.
+
+In both tests every triangle scores at most zero. Each ordering gives
+the same leading bound $56t\le J^2+1200D+220J$. When
+$(D+154)^2\le14t$, the moment and cut inequalities applied twice
+give $J+103\le2D$. These estimates imply $14t\le(D+154)^2$ for all
+payloads, hence the displayed integer bound. In real units,
+
+$$
+e(k)\ge\frac{23}{3}\sqrt{k}+\frac{\sqrt{14}}{3}k^{1/4}-181.
+$$
+
+## Attaining the fourth-root lower envelope
+
+The equality case $3:3:2$ suggests using a single complete tripartite
+graph for the extra site. An odd degree there can replace an endpoint
+elsewhere. To exploit this, take $s$ stars and $x$ extra endpoints on
+each side. Put $w=s+x$ and use a square of width $b=2w+s$. Delete
+$w+s$ diagonal cells. Of the $b+1$ symbols, $3s$ belong to stars,
+$2x$ are extra endpoints and one is left over.
+
+The graph has $2w$ edges. Split them between rows and columns so
+that each vertex has the same number of omissions on both sides,
+including its possible extra endpoint. Finite matchings then fill the
+other cells. Every deleted diagonal supplies a two-check site and each
+edge of the graph gets a triangle. The inventory has $3w+s$ two-check
+sites, $b^2+w+s$ triangles and $s$ stars. These match all required
+anticommutations one for one. Distinct nonempty error labels give
+distance at least three.
+
+In general, with $j$ extra sites of total load $p$, one gets
+
+$$
+k=b^2-2w+j,\qquad n=k+3b+1,\qquad e(k)\le 8b-w+p-3j.
+$$
+
+For an integer $v\ge1$ use one site with parts of sizes $6v,6v,4v+1$.
+Pair the vertices in each part, leaving one vertex in the third part.
+Between two pairs, put the two parallel edges on one side and the
+two crossed edges on the other. The leftover vertex sends all edges
+to the first part on one side and all edges to the second on the
+other. The $12v$ vertices of odd degree then take their extra
+endpoint on the side with fewer incident edges.
+
+Here $x=6v$, $s=42v^2$, $b=126v^2+12v$ and $p=16v+1$. The premium
+bound becomes $23b/3+14v-2$. In fact for $v\ge3$ it is at most
+
+$$
+\frac{23}{3}\sqrt k+\frac{\sqrt{14}}{3}k^{1/4}.
+$$
+
+Together with the converse this proves the lower envelope. The
+integer bounds differ by at most 176 gates for every $v\ge1$.
+For [the instance $v=89$](../../tests/TripartiteLatin.lean), the
+payload is 998,228,118,565 and the optimal premium lies between
+7,660,942 and 7,661,118.
+
 ## Lean entry points
 
 * [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
@@ -179,6 +306,18 @@ concentrated peak. The allowance above proves the upper bound.
   [Compression](../../FTQCLean/Stabilizer/CornerParity/Compression.lean)
   prove `StabCode.Work.premium_parity`, `CoreProfile.rigidity`,
   `CoreProfile.compression` and `iff_of_allowance`.
+* [Signed counts](../../FTQCLean/Stabilizer/FourthRoot/Pricing.lean),
+  [integer converse](../../FTQCLean/Stabilizer/FourthRoot/Lower.lean),
+  [second term](../../FTQCLean/Stabilizer/FourthRoot/Rates.lean) and
+  [clocked version](../../FTQCLean/FT/Readout/FourthRoot.lean) prove
+  `StabCode.Work.premium_fourth_lower`, `premium_fourth_theta`,
+  `PauliReadout.Relaxed.fourth_lower`, `freeExcess_fourth` and
+  `deadlineGates_fourth`.
+* [Panel splitting](../../FTQCLean/Stabilizer/TripartiteLatin/Split.lean),
+  [designs](../../FTQCLean/Stabilizer/TripartiteLatin/Design.lean) and
+  [lower envelope](../../FTQCLean/Stabilizer/TripartiteLatin/Envelope.lean)
+  prove `Symp.Checks.TripartiteLatin.Sharp.design`, `Sharp.gap`,
+  `StabCode.Work.scaled_single` and `premium_fourth_liminf`.
 * [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
   `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,
