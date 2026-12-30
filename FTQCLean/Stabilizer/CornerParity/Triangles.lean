@@ -22,7 +22,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq
   {g : κ → Symp ι F2} {U : Finset ι}
 
 omit [Fintype ι] [DecidableEq κ] [DecidableEq ι] in
-private theorem widest_attained (g : κ → Symp ι F2) (i : ι) :
+theorem widest_attained (g : κ → Symp ι F2) (i : ι) :
     ∃ t, #(labels g (i, t)) = widest g i := by
   unfold widest
   rcases max_choice #(labels g (i, 0)) (max #(labels g (i, 1)) #(labels g (i, 2))) with h | h

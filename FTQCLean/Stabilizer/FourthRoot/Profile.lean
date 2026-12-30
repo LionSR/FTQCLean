@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.FourthRoot.Imbalance
+import FTQCLean.Stabilizer.FourthRoot.VisibleRank
 import FTQCLean.Stabilizer.FourthRoot.UnitCut
 import FTQCLean.Stabilizer.FourthRoot.Concentration
 
@@ -29,6 +29,10 @@ structure CappedProfile (k e r q L B z l J : ℕ) : Prop extends CoreProfile k e
   high : 11 * slack k e ≤ k.sqrt
   full : L ≤ l
   rows : l ≤ r
+  visible_peak : l ≤ q + 1
+  wide : ∃ a, 6 * r + 4 * q + 6 * l + J ≤ 6 * (e + 3) + 2 * a ∧
+    168 * (a * z) + 840 * l ≤ 84 * (z ^ 2 + k + 2 * a) + 336 * e +
+      J ^ 2 + 528 * B + 1464 * (r - l) + 1008
   net : 2 * B ≤ J
   charge : 6 * r + 4 * q + 5 * l + z + J ≤ 6 * (e + 3)
   imbalance : 56 * k.sqrt ≤ J ^ 2 + 1200 * slack k e + 220 * J
@@ -42,6 +46,65 @@ private theorem pay_lost (j a : ℕ) :
     j ^ 2 + 36 * j + 1176 * a ≤ (j + 6 * a) ^ 2 + 36 * (j + 6 * a) + 6400 := by
   nlinarith only [sq_nonneg ((3 : ℤ) * a - 40), Nat.zero_le (j * a)]
 
+private theorem cut_transfer {m n D S H u a : ℕ}
+    (hi : k + r = n) (hr : m ≤ r) (hl : l ≤ m) (hh : u + 2 * l ≤ 2 * m)
+    (hd : 2 * r + l + B ≤ e + D + u + 3) (hs : 2 * D + S ≤ m) (he : H ≤ 4 * B + 3 * u)
+    (hc : 168 * (a * z) + 168 * D ≤ 84 * (z ^ 2 + n + 2 * a + S) + J ^ 2 + 216 * H) :
+    168 * (a * z) + 840 * l ≤ 84 * (z ^ 2 + k + 2 * a) + 336 * e +
+      J ^ 2 + 528 * B + 1464 * (r - l) + 1008 := by
+  omega
+
+private theorem of_counts {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [DecidableEq κ] {g : κ → Symp ι F2} {p : ι}
+    (h : CoreProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z)
+    {D T S E : Finset ι} (f : SitePartition g p D T S E)
+    (hw : 6 * r + 4 * q + 5 * siteLoad g p + z +
+      (∑ i ∈ univ.erase p, penalty g i) ≤ 6 * (e + 3))
+    (hwidest : 6 * r + 4 * q + 6 * siteLoad g p +
+      (∑ i ∈ univ.erase p, penalty g i) ≤ 6 * (e + 3) + widest g p)
+    (hu : ∀ i t, 1 ≤ #(labels g (i, t))) (hi : k + r = Fintype.card ι)
+    (hz : z ≤ narrow g p)
+    (w : ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i)
+      (∑ i ∈ univ.erase p, penalty g i) (siteLoad g p) (Fintype.card κ) r #D #S
+      (∑ i ∈ E, siteLoad g i) #(shortSites g))
+    (hdim : q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
+      comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j)))) :
+    CappedProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p)
+      (∑ i ∈ univ.erase p, penalty g i) := by
+  let J := ∑ i ∈ univ.erase p, penalty g i
+  have hr := w.rows
+  have hm := w.rank
+  have hh := w.lost
+  have hE := w.others
+  have hD : 2 * r + siteLoad g p + (∑ i ∈ univ.erase p, excess g i) ≤ e + #D +
+      #(shortSites g) + 3 := by have := w.doubles; have := h.slack_eq; omega
+  have hpos := w.neighbors
+  have h₁ := w.separated
+  have h₂ := f.peak_odd_bound
+  have h₃ := Nat.sub_add_cancel (hm.trans hr)
+  have hcut (a : ℕ) := cut_transfer (a := a) (z := z) (J := J) hi hr hm hh
+    hD f.singletons hE
+  have hvis : siteLoad g p ≤ q + 1 := by
+    rw [hdim]
+    exact f.visible_rank (by omega)
+  refine ⟨h, w.high, w.full, hm.trans hr, hvis, ?_, w.net, hw, ?_, ?_, ?_⟩
+  · obtain ⟨a, hwide, htest⟩ := f.wide_class (show 1 ≤ z by omega) hz
+    exact ⟨a, hwidest.trans (Nat.add_le_add_left hwide _), hcut a htest⟩
+  · have ht' := f.imbalance (by omega) (by omega)
+    apply w.price
+    rcases ht' with h' | h' | h'
+    · exact Or.inl (by omega)
+    · exact Or.inr (Or.inl (by omega))
+    exact Or.inr (Or.inr (by omega))
+  · intro a hal
+    exact hcut _ (f.large_class hal (by omega) (show 1 ≤ z by omega) hz)
+  have ht' := f.census hu
+  have h₁ := f.singletons
+  have h₂ := pay_lost J (r - siteLoad g p)
+  dsimp only at ht' ⊢
+  unfold J at h₂
+  linarith only [hi, ht', h₁, h₂, h₃, hE, hD, hh, hr]
+
 private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] {g : κ → Symp ι F2} {p : ι}
     (h : CoreProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z)
@@ -50,7 +113,9 @@ private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
     (hd : 2 * r + (∑ i, excess g i) ≤ e + #(light g 2))
     (hw : q + 2 * #(light g 2) + #(stars g) ≤ 2 * Fintype.card κ)
     (hv : q + 2 * #(light g 2) ≤ Fintype.card κ + #(occupied g))
-    (hs : 11 * slack k e ≤ k.sqrt) (hi : k + r = Fintype.card ι) :
+    (hs : 11 * slack k e ≤ k.sqrt) (hi : k + r = Fintype.card ι)
+    (hdim : q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
+      comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j)))) :
     CappedProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p)
       (∑ i ∈ univ.erase p, penalty g i) ∧
       ∀ j ∈ active g p, 2 < weight (g j) := by
@@ -58,10 +123,16 @@ private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
   have hn : 2 * (∑ i ∈ univ.erase p, excess g i) ≤ J := by
     rw [mul_sum]
     exact sum_le_sum fun i _ => (penalty_bounds _ _).1
-  have hw' : 6 * r + 4 * q + 5 * siteLoad g p + z + J ≤ 6 * (e + 3) := by
-    have h₁ := penalty_budget g p ho (fun i _ => hu.positive i)
+  have hprice := penalty_budget g p ho (fun i _ => hu.positive i)
+  have hcharge : 6 * r + 4 * q + 5 * siteLoad g p + narrow g p + J ≤ 6 * (e + 3) := by
     unfold J
-    omega
+    linarith only [hprice, hd, hw, hv, hr]
+  have hw' : 6 * r + 4 * q + 5 * siteLoad g p + z + J ≤ 6 * (e + 3) :=
+    (Nat.add_le_add_right (Nat.add_le_add_left hz _) _).trans hcharge
+  have hwidest : 6 * r + 4 * q + 6 * siteLoad g p + J ≤
+      6 * (e + 3) + widest g p := by
+    have he : narrow g p + widest g p = siteLoad g p := Nat.sub_add_cancel (widest_le g p)
+    linarith only [hcharge, he]
   obtain ⟨_, hb, _, he⟩ := h.rigidity hs
   have hp := h.slack_ge
   have hq := h.load
@@ -76,31 +147,10 @@ private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
     (show 3 < siteLoad g p by omega)
   have w : ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i) J
         (siteLoad g p) (Fintype.card κ) r #D #S (∑ i ∈ E, siteLoad g i) #(shortSites g) :=
-      ⟨hp, hs, hc, ha, hl, hr, hm, by omega, hn, hh, by omega, by omega, hE⟩
-  have h₁ := w.separated
-  have h₂ := f.peak_odd_bound
-  have h₃ := Nat.sub_add_cancel (hm.trans hr)
-  have h₄ := Nat.sub_add_cancel (show 3 ≤ siteLoad g p by omega)
-  refine ⟨⟨h, hs, hl, hm.trans hr, hn, hw', ?_, ?_, ?_⟩, fun j hj =>
+      ⟨hp, hs, hc, ha, hl, hr, hm, by linarith only [ht, hw', hq], hn, hh,
+        by omega, by omega, hE⟩
+  exact ⟨of_counts h f hw' hwidest hu.positive hi hz w hdim, fun j hj =>
     lt_of_not_ge fun hj' => hu'.not_ge (short_row_charge ho p hj hj')⟩
-  · have ht' := f.imbalance (by omega) (by omega)
-    apply w.price
-    unfold J
-    rcases ht' with h' | h' | h'
-    · exact Or.inl (by omega)
-    · exact Or.inr (Or.inl (by omega))
-    exact Or.inr (Or.inr (by omega))
-  · intro a hal
-    have hcut := f.large_class hal (by omega) (show 1 ≤ z by omega) hz
-    have hsing := f.singletons
-    dsimp only at hcut
-    linarith only [hi, hcut, hsing, h₃, h₄, hE, hD, hd, hh, hr]
-  have ht' := f.census hu.positive
-  have h₁ := f.singletons
-  have h₂ := pay_lost J (r - siteLoad g p)
-  dsimp only at ht' ⊢
-  unfold J at h₂
-  linarith only [hi, ht', h₁, h₂, h₃, h₄, hE, hD, hd, hh, hr]
 
 private theorem reduced_profile {S : StabCode (Fin n)}
     {M : Fin S.rank → Pauli (Fin n)} {U : ℕ}
@@ -124,8 +174,8 @@ private theorem reduced_profile {S : StabCode (Fin n)}
     intro i hi
     obtain ⟨t, ht⟩ := hg.fixed_of_once hd (mem_filter.mp hi).2
     exact hf i t ht
-  obtain ⟨p, q, L, z, h, hl, hz, ha, hb⟩ :=
-    core_peak_occupied hg hd hk hw' (fun i t hx => (hf i t hx).elim) hn
+  obtain ⟨p, q, L, z, h, hl, hz, ha, hb, hdim⟩ :=
+    core_peak_visible hg hd hk hw' (fun i t hx => (hf i t hx).elim) hn
   rw [he, card_empty, Nat.sub_zero] at h
   have hi := incidence_identity g (hg.touched hd)
   rw [Fintype.card_fin] at hi
@@ -134,7 +184,7 @@ private theorem reduced_profile {S : StabCode (Fin n)}
   obtain ⟨ha', hlong⟩ := from_partition h ho hu (by rw [Fintype.card_fin]; omega) hl hz
     (show 2 * (n - k) + (∑ i, excess g i) ≤ e + #(light g 2) by omega)
     (by rw [Fintype.card_fin]; exact ha) (by rw [Fintype.card_fin]; exact hb)
-    hs (by rw [Fintype.card_fin]; omega)
+    hs (by rw [Fintype.card_fin]; omega) hdim
   refine ⟨_, _, _, _, _, _, ha', le_trans (card_le_card ?_) (ht p)⟩
   intro j hj
   have hneq : ¬(N j).weight ≤ 2 := (hlong j hj).not_ge

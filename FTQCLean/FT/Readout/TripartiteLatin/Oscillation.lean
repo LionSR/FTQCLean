@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Saving
-import FTQCLean.FT.Readout.PeakCap
+import FTQCLean.FT.Readout.PeakPrice
 import FTQCLean.Stabilizer.TripartiteLatin.Oscillation
 
 /-!
@@ -28,7 +28,8 @@ and controls. -/
 theorem freeExcess_window (hk : 65536 ≤ k.sqrt) :
     Window k (freeExcess k (3 * k.sqrt + 1)) := by
   obtain ⟨he, _, _, hu⟩ := (Direct.tight hk (A := 3 * k.sqrt + 1) le_rfl (by omega)).free_price
-  have := hu.relaxed.cap_lower (w := 1) hk (by decide) (min_le_left _ _)
+  have hp := hu.relaxed.peak_price (ρ := 0) hk (min_le_left _ _)
+  rw [show peakDemand k 0 = capDemand k 1 by simp [peakDemand, capDemand]] at hp
   refine ⟨by omega, he, fun ht hq => ?_⟩
   exact (Direct.next_width ht hq (A := 3 * k.sqrt + 1) le_rfl (by omega)).free_price.1
 
@@ -39,7 +40,8 @@ theorem deadlineGates_window (hk : 65536 ≤ k.sqrt) (ha : n - k ≤ A)
     Window k (deadlineGates n k A T - (n + 2 * k)) := by
   obtain ⟨hl, hg, hu, hd⟩ := tripartite_prices (Design.tight hk) (by omega) ha
     (show 3 * k.sqrt + 1 ≤ T by omega)
-  have := hd.relaxed.cap_lower hk (by decide : 1 ≤ 1) ht.le
+  have hp := hd.relaxed.peak_price (ρ := 0) hk ht.le
+  rw [show peakDemand k 0 = capDemand k 1 by simp [peakDemand, capDemand]] at hp
   refine ⟨by omega, by omega, fun h₁ h₂ => ?_⟩
   have p := (Direct.next_width h₁ h₂ (by omega : k + (3 * k.sqrt + 1) ≤ n) ha).mono
     le_rfl le_rfl le_rfl (by omega : 3 * k.sqrt + 1 ≤ T)

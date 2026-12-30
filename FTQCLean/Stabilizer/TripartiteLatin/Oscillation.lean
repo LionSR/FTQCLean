@@ -20,20 +20,20 @@ namespace Symp.Checks.TripartiteLatin.Window
 variable {f : ℕ → ℕ}
 
 private theorem lower_limit (a : ℝ) :
-    Tendsto (fun k : ℕ => a - 120 / √√(k : ℝ)) atTop (𝓝 a) := by
+    Tendsto (fun k : ℕ => a - 30 / √√(k : ℝ)) atTop (𝓝 a) := by
   have ht : Tendsto (fun k : ℕ => √√(k : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  simpa using (ht.const_div_atTop 120).const_sub a
+  simpa using (ht.const_div_atTop 30).const_sub a
 
 private theorem scale_bound {k a : ℕ} (h : Window k (f k)) (hk : 0 < k)
     (ha : a ≤ 182) (hl : a * k.sqrt ≤ capDemand k 1) :
-    √(a : ℝ) / 3 - 120 / √√(k : ℝ) ≤ scaled f k := by
+    √(a : ℝ) / 3 - 30 / √√(k : ℝ) ≤ scaled f k := by
   have hp : 0 < √√(k : ℝ) := by positivity
   rw [scaled, le_div_iff₀ hp, sub_mul, div_mul_cancel₀ _ hp.ne']
   exact h.factor_lower ha hl
 
 private theorem lower_all (h : ∀ᶠ k in atTop, Window k (f k)) :
-    ∀ᶠ k : ℕ in atTop, √56 / 3 - 120 / √√(k : ℝ) ≤ scaled f k := by
+    ∀ᶠ k : ℕ in atTop, √56 / 3 - 30 / √√(k : ℝ) ≤ scaled f k := by
   filter_upwards [h, eventually_gt_atTop 0] with k hh hk
   have hu : 56 * k.sqrt ≤ capDemand k 1 := by unfold capDemand; norm_num
   simpa using hh.scale_bound (f := f) hk (by decide) hu

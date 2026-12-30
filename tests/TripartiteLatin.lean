@@ -12,7 +12,7 @@ import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
-import FTQCLean.FT.Readout.PeakCap
+import FTQCLean.FT.Readout.PeakPrice
 import FTQCLean.Stabilizer.TripartiteLatin.Parity
 import FTQCLean.Stabilizer.TripartiteLatin.Square
 import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
@@ -72,25 +72,25 @@ theorem trillion_lower {A G T : ℕ} (h : Relaxed 1000003000001 1000000000000 A 
 private theorem root : Nat.sqrt 1000000000000 = 1000000 := Nat.sqrt_eq 1000000
 
 private theorem depth_test :
-    3 * 7669199 + 320 < 23 * Nat.sqrt 1000000000000 +
-      (capDemand 1000000000000 0 - 1).sqrt + 1 := by
-  rw [show (capDemand 1000000000000 0 - 1).sqrt = 9899 by decide +kernel, root]
+    3 * 7669199 + 62 < 23 * Nat.sqrt 1000000000000 +
+      (peakDemand 1000000000000 1 - 1).sqrt + 1 := by
+  rw [show (peakDemand 1000000000000 1 - 1).sqrt = 9899 by decide +kernel, root]
   decide
 
 /-- A cap on any one of spare sites, controls or depth
 raises the necessary price, even with free sign repairs. -/
 theorem priced_cap {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 3000001) :
-    n + 2000000000000 + 7669055 ≤ G := by
-  have hh := h.cap_lower (w := 1) (by rw [root]; decide) (by decide) (by rwa [root])
-  rw [show (capDemand 1000000000000 1 - 1).sqrt = 7483 by decide +kernel, root] at hh
+    n + 2000000000000 + 7669145 ≤ G := by
+  have hh := h.peak_price (ρ := 0) (by rw [root]; decide) (by rw [root]; exact hu)
+  rw [show (peakDemand 1000000000000 0 - 1).sqrt = 7483 by decide +kernel, root] at hh
   by_contra! hn
-  have hx : G + 1 ≤ n + 2000000000000 + 7669055 := hn
+  have hx : G + 1 ≤ n + 2000000000000 + 7669145 := hn
   linarith only [hh, hx]
 
 /-- The price on the compact length, allowing any width or time. -/
 theorem compact_gate_interval {A T : ℕ} (ha : 3000001 ≤ A) (ht : 3000001 ≤ T) :
-    3000010669056 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
+    3000010669146 ≤ deadlineGates 1000003000001 1000000000000 A T ∧
     deadlineGates 1000003000001 1000000000000 A T ≤ 3000010669200 := by
   obtain ⟨h, hu⟩ := deadlineGates_spec (trillion.mono le_rfl ha le_rfl ht)
   exact ⟨priced_cap h.relaxed (by omega), hu⟩
@@ -98,19 +98,16 @@ theorem compact_gate_interval {A T : ℕ} (ha : 3000001 ≤ A) (ht : 3000001 ≤
 theorem compact_limits {n A T : ℕ}
     (h : Relaxed n 1000000000000 A (n + 2000000000000 + 7669199) T) :
     3000001 ≤ T ∧ 3000001 ≤ A ∧ 3000001 ≤ n - 1000000000000 := by
-  have hh := h.resource_floor (w := 0) (by rw [root]; decide) (by decide) depth_test
+  have hh := h.peak_floor (ρ := 1) (by rw [root]; decide) depth_test
   rw [root] at hh
-  exact hh
+  omega
 
 /-- All three minima over arbitrary lengths. -/
 theorem compact_exact :
     spare 1000000000000 7669199 = 3000001 ∧
     depthAtPremium 1000000000000 7669199 = 3000001 ∧
     wiresAtPremium 1000000000000 7669199 = 6000002 := by
-  have hh := exact_minima (k := 1000000000000) (e := 7669199) (by rw [root]; exact trillion)
-    (by rw [root]; decide) depth_test
-  rw [root] at hh
-  exact hh
+  exact exact_at_price (ρ := 1) trillion (by rw [root]; decide) (by rw [root]) depth_test
 
 example {n A : ℕ} (hn : 1000003002591 ≤ n) (ha : n - 1000000000000 ≤ A) :
     leastGates n 1000000000000 A = n + 2000000000000 + premium 1000000000000 :=
@@ -134,16 +131,28 @@ example : Direct 1000002999989 1000000000000 2999989 3000010674640 2999989 :=
 example : Direct 1000003008988 1000000000000 3008988 3000010683639 2999989 :=
   .of_latin_batches same_time (by decide) (by decide)
 
-/-- The same deadline forces the premium to within 342 gates
+/-- The same deadline forces the premium to within 157 gates
 of the batched example, even with arbitrary length. -/
 theorem same_time_lower {n A T G : ℕ} (h : Relaxed n 1000000000000 A G T)
     (hu : min T (min A (n - 1000000000000)) ≤ 2999989) :
-    n + 2000000000000 + 7674309 ≤ G := by
+    n + 2000000000000 + 7674494 ≤ G := by
   have hh := h.faster_lower (m := 11) (by rw [root]; decide) (by rw [root]; exact hu)
   rw [show (fastDemand 1000000000000 11 - 1).sqrt = 23664 by decide +kernel, root] at hh
   by_contra! hn
-  have hx : G + 1 ≤ n + 2000000000000 + 7674309 := hn
+  have hx : G + 1 ≤ n + 2000000000000 + 7674494 := hn
   linarith only [hh, hx]
+
+/-- The same circuit attains all three minimum resources
+at its premium, even when competitors can choose the length. -/
+theorem same_time_exact :
+    spare 1000000000000 7674651 = 2999989 ∧
+    depthAtPremium 1000000000000 7674651 = 2999989 ∧
+    wiresAtPremium 1000000000000 7674651 = 5999978 := by
+  apply exact_at_price (ρ := 13) (s := 2999989)
+    (Direct.of_latin_batches same_time (by decide) (by decide))
+    (by rw [root]; decide) (by rw [root])
+  rw [show (peakDemand 1000000000000 13 - 1).sqrt = 24535 by decide +kernel, root]
+  decide
 
 /-- Save 135 checks, staying within the earlier premium. -/
 theorem faster : BatchDesign 1000000000000 999865 135 7691799 := by
@@ -218,7 +227,7 @@ example :
     (Eventually.of_forall fun k => ⟨le_rfl, by omega, le_rfl⟩)
 
 example {k : ℕ} (hk : 65536 ≤ k.sqrt) (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
-    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 235 :=
+    tight k ≤ freeExcess k (3 * k.sqrt + 1) + 24 * k.sqrt.sqrt.sqrt + 146 :=
   (freeExcess_window hk).gap hq
 
 /-- At the first clock, even the least price over unrestricted
@@ -242,9 +251,9 @@ example :
 
 /-- Every saving from zero to the indicated scale has
 a strictly higher optimal price for the next layer. -/
-example {k m : ℕ} (h : 60 ^ 8 * (m + 2) ^ 6 ≤ k) :
+example {k m : ℕ} (h : 56 ^ 8 * (m + 2) ^ 6 ≤ k) :
     freeExcess k (3 * k.sqrt - m) < freeExcess k (3 * k.sqrt - (m + 1)) := by
-  have hk : 60 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt := Nat.le_sqrt'.mpr (by
+  have hk : 56 ^ 4 * (m + 2) ^ 3 ≤ k.sqrt := Nat.le_sqrt'.mpr (by
     rw [mul_pow, ← pow_mul, ← pow_mul]
     exact h)
   exact (freeExcess_step hk).1.trans_lt (freeExcess_step hk).2

@@ -140,16 +140,18 @@ premium.
 The first row places the all-length optimal premium in the interval
 **7,667,743 to 7,669,199**. Fix the first length, or cap any
 one of spare sites, controls and layers at 3,000,001. The
-necessary premium rises to 7,669,055. At the first length the
-gate interval is now **3,000,010,669,056 to 3,000,010,669,200**,
-a gap of 144 gates.
+necessary premium rises to 7,669,145. At the first length the
+gate interval is now **3,000,010,669,146 to 3,000,010,669,200**,
+a gap of 54 gates.
 
 At a premium of 7,669,199, **the minima are exact**. They are
 3,000,001 spare sites, 3,000,001 controls, 3,000,001 layers and
 6,000,002 total wires above the payload. Each minimum allows
 the other resources to vary freely. One circuit attains all
 of them. Even a relaxed circuit with 3,000,000 layers would
-need a premium of at least 7,669,860.
+need a premium of at least 7,669,946. At the second row's price,
+the same argument gives exact minima of 2,999,989 for each
+individual resource and 5,999,978 for their combined wire count.
 
 With no deadline, 3,002,591 spare
 sites and one control per spare site suffice to reach the exact
@@ -185,9 +187,9 @@ or layers is at most $3t+w$ with $w=0$ or $1$. Write
 
 $$D_w=63(k-t^2)+(98-42w)t.$$
 
-Every direct circuit with premium $e$ must satisfy
+For $w=0$ assume $t\ge131072$. Every direct circuit with premium $e$ must satisfy
 
-$$23t+\left\lceil\sqrt{D_w}\right\rceil\le3e+320.$$
+$$23t+\left\lceil\sqrt{D_w}\right\rceil\le3e+62-11w.$$
 
 This also holds with arbitrary interleaving and free sign repairs.
 The lower bound sees the position between squares. At $k=t^2$,
@@ -204,7 +206,7 @@ specified sufficient value. It does not identify the least premium.
 The same comparison can certify a particular smaller instance,
 as at one trillion above.
 
-Here are two details of the proof.
+The proof uses three facts.
 
 1. Restrict to a basis, remove fixed sites and minimize the work
    among presentations obtained by replacing generators only with
@@ -219,9 +221,17 @@ Here are two details of the proof.
 
 $$252k+1848\ell\le28\ell^2+X^2+36X+672e+8668.$$
 
-The moment and cut bounds control $X$. Losing one unit of peak
-load allows the charge to increase by eleven, too little to
-offset the lost edges. The comparison with the panel formula uses
+3. Project away the doubles and stars, and choose a basis of
+   the restrictions. Two distinct active checks at the peak have
+   a common neighbor in a third class, even after excluding
+   exceptional edges. That neighbor gives two distinct syndrome
+   labels that the basis would identify if it omitted both checks.
+   Hence the projected rank is at least $\ell-1$. The unit cut
+   at the largest class then controls $X$. For a cap $U=3t+1-\rho$
+   the bound is $X\le 6e+28+20\rho-46t+16(U-\ell)$.
+   A fall in $\ell$ costs more edges than this can restore.
+
+The comparison with the panel formula uses
 $15(U-1)^2\le15D_1+8t$ for $b=t$. The gap $D_0-D_1=42t$
 absorbs the entire eighth-root remainder for the stated threshold.
 
@@ -245,7 +255,7 @@ layer budgets both meet the indicated threshold and, for the
 oscillation result, at least one equals $3t+1$.
 
 Throughout $3k\le3t^2+2t$ and $t\ge65536$, the price of the
-tight design is within $24p+235$ gates of the optimum under
+tight design is within $24p+146$ gates of the optimum under
 that deadline. More precisely,
 
 $$\frac{\sqrt{D_1}}3-115\le f(k)-\frac{23}3\sqrt k
@@ -626,7 +636,7 @@ $$D=63(k-t^2)+(98+42m)t.$$
 For $t\ge65536(m+2)$, capping **any one** of spare sites,
 control count or depth at $s$ forces
 
-$$23t+\lceil\sqrt D\rceil\le3e+320+38m.$$
+$$23t+\lceil\sqrt D\rceil\le3e+62+11m.$$
 
 The proof bounds the excess mass away from the busiest site by
 $1.1$ times the slack whenever the clock could be competitive.
@@ -637,11 +647,11 @@ meets **all three** caps with
 $$3e\le23t+\lfloor\sqrt D\rfloor+5m+72\lfloor\sqrt[4]D\rfloor+392.$$
 
 Consequently the batched price exceeds the minimum premium by at
-most $15m+24\lfloor\sqrt[4]D\rfloor+237$ gates. This applies both
+most $6m+24\lfloor\sqrt[4]D\rfloor+151$ gates. This applies both
 with unrestricted physical length and at fixed length $n\ge k+s$
 with at least $n-k$ controls and deadline $s$. For the second
-trillion-qubit example $m=11$, so the lower bound of 7,674,309
-puts the explicit premium within 342 gates of the optimum.
+trillion-qubit example $m=11$, so the lower bound of 7,674,494
+puts the explicit premium within 157 gates of the optimum.
 
 ### Growing savings and fixed savings
 
@@ -651,7 +661,7 @@ bounds on $D$ and the explicit error give
 $$
 (98+42m)t\le D\le(224+42m)t,\qquad
 \left|f(k)-\frac{23}{3}\sqrt k-\frac{\sqrt D}{3}\right|
-   \le24\sqrt[4]D+13m+131.
+   \le24\sqrt[4]D+4m+131.
 $$
 
 If $m=o(t)$ the error divided by $\sqrt D$ tends to zero.
@@ -674,7 +684,7 @@ $$\lim_{k\to\infty}\frac{f(k)-(23/3)\sqrt k}{\sqrt m\,k^{1/4}}
 
 ### Exact minima for a growing range of deadlines
 
-Whenever $60^8(m+2)^6\le k$, the explicit price at $s=3t-m$
+Whenever $56^8(m+2)^6\le k$, the explicit price at $s=3t-m$
 layers is strictly below the minimum price at $s-1$ layers.
 The same obstruction applies to reducing spare sites or controls
 even when the other two budgets are unlimited. Thus at this
@@ -682,10 +692,10 @@ price the minimum depth, controls and spare sites are all $s$,
 and the minimum total wires above payload is $2s$.
 
 To see the strict separation put $p=\lfloor\sqrt[4]{(m+2)t}\rfloor$.
-The hypothesis gives $p\ge60(m+2)$. The combined errors in
-the two integer bounds fit inside $104p$, and
+The hypothesis gives $p\ge56(m+2)$. The combined errors in
+the two integer bounds fit inside $102p$, and
 
-$$(\lfloor\sqrt D\rfloor+104p)^2<D+42t.$$
+$$(\lfloor\sqrt D\rfloor+102p)^2<D+42t.$$
 
 The right side is exactly the demand for one fewer layer.
 This gives a range of order $k^{1/6}$ consecutive strict increases
@@ -759,6 +769,12 @@ in the minimum premium as the deadline decreases.
   give `Window.gap`, `PauliReadout.freeExcess_no_limit`,
   `freeExcess_oscillation` and `deadlineGates_oscillation`.
 
+* [Common neighbors](../../FTQCLean/Stabilizer/FourthRoot/Common.lean),
+  [projected rank](../../FTQCLean/Stabilizer/FourthRoot/VisibleRank.lean),
+  [sharper price](../../FTQCLean/Stabilizer/FourthRoot/SharpCap.lean)
+  and [resource minima](../../FTQCLean/FT/Readout/PeakPrice.lean)
+  prove `SitePartition.visible_rank`, `StabCode.Work.peak_lower`,
+  `PauliReadout.Relaxed.peak_price` and `exact_at_price`.
 * [Faster converse](../../FTQCLean/Stabilizer/FourthRoot/Faster.lean),
   [price interval](../../FTQCLean/Stabilizer/TripartiteLatin/FastWindow.lean)
   and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)

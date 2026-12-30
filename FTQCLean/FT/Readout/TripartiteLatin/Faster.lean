@@ -24,7 +24,7 @@ variable {k m n A G T e : ℕ}
 theorem Relaxed.faster_lower (h : Relaxed n k A G T) (hk : 65536 * (m + 2) ≤ k.sqrt)
     (hu : min T (min A (n - k)) ≤ 3 * k.sqrt - m) :
     3 * (n + 2 * k) + 23 * k.sqrt + (fastDemand k m - 1).sqrt + 1 ≤
-      3 * G + 320 + 38 * m := by
+      3 * G + 62 + 11 * m := by
   obtain ⟨_, _, hm, hl, hd, hg, ht⟩ := h.bounded_basis (by have := Nat.sqrt_le_self k; omega)
   have := h.payload_bound
   have := StabCode.Work.faster_lower (e := G - (n + 2 * k)) hm.isGeneratedBy hd hl

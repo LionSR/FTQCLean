@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.FourthRoot.Census
+import FTQCLean.Stabilizer.CornerParity.Triangles
 
 /-!
 # A cut with equal penalties for a missed or an extra edge
@@ -54,6 +55,16 @@ private theorem peak_sign (f : Frame g p A B C) :
 private theorem paired {a b c d : ℕ} (hab : a ≤ b) (hcd : c ≤ d) :
     a * d + b * c ≤ a * c + b * d := by
   nlinarith only [mul_nonneg (show 0 ≤ (b : ℤ) - a by omega) (show 0 ≤ (d : ℤ) - c by omega)]
+
+private theorem largest {a : ℕ} (f : Frame g p A B C) (ha : a ≤ max #A (max #B #C)) :
+    ∃ X Y Z, Frame g p X Y Z ∧ a ≤ #X ∧ #Y ≤ #X ∧ #Z ≤ #X := by
+  rcases le_total #A #B with he | he
+  · rcases le_total #B #C with hb | hb
+    · exact ⟨_, _, _, f.rotate.rotate, by omega, by omega, hb⟩
+    exact ⟨_, _, _, f.rotate, by omega, hb, he⟩
+  rcases le_total #A #C with hb | hb
+  · exact ⟨_, _, _, f.rotate.rotate, by omega, hb, by omega⟩
+  exact ⟨_, _, _, f, by omega, he, hb⟩
 
 namespace SitePartition
 
@@ -133,6 +144,36 @@ theorem unit_cut (f : Frame g p A B C) :
   push_cast at hn ⊢
   linarith only [hh, he, hn, h.edge_sign A, h.tri_sign A]
 
+private theorem class_bound {a z : ℕ}
+    (hf : ∃ A B C, Frame g p A B C ∧ a ≤ #A ∧ #B ≤ #A ∧ #C ≤ #A)
+    (hz : 1 ≤ z) (hu : z ≤ narrow g p) :
+    let J := ∑ i ∈ univ.erase p, penalty g i
+    168 * (a * z) + 168 * #D ≤
+      84 * (z ^ 2 + Fintype.card ι + 2 * a + #S) + J ^ 2 +
+        216 * ∑ i ∈ E, siteLoad g i := by
+  intro J
+  obtain ⟨A, B, C, f, ha, hb, hc⟩ := hf
+  have hv := h.unit_cut f
+  dsimp only at hv
+  unfold J
+  nlinarith only [hv, paired hb (hu.trans f.rotate.rotate.min_le),
+    paired (hu.trans f.min_le) (hu.trans f.rotate.min_le),
+    paired ha hz]
+
+/-- The widest peak label has two parts, each no larger than
+the class paying for this cut. -/
+theorem wide_class {z : ℕ} (hz : 1 ≤ z) (hu : z ≤ narrow g p) :
+    let J := ∑ i ∈ univ.erase p, penalty g i
+    ∃ a, widest g p ≤ 2 * a ∧
+      168 * (a * z) + 168 * #D ≤
+        84 * (z ^ 2 + Fintype.card ι + 2 * a + #S) + J ^ 2 +
+          216 * ∑ i ∈ E, siteLoad g i := by
+  intro J
+  obtain ⟨t, ht⟩ := widest_attained g p
+  obtain ⟨A, B, C, f, hp⟩ := Frame.of_label g p t
+  rw [hp, card_union_of_disjoint f.ab] at ht
+  exact ⟨max #A (max #B #C), by omega, h.class_bound (largest f le_rfl) hz hu⟩
+
 /-- If the full peak reaches `3a` and has an odd vertex,
 one class has at least `a+1` members. The two remaining
 classes can be bounded just by their common lower bound `z`. -/
@@ -142,15 +183,7 @@ theorem large_class {a z : ℕ} (hl : 3 * a ≤ siteLoad g p)
     168 * ((a + 1) * z) + 168 * #D ≤
       84 * (z ^ 2 + Fintype.card ι + 2 * (a + 1) + #S) + J ^ 2 +
         216 * ∑ i ∈ E, siteLoad g i := by
-  intro J
-  suffices ∃ A B C, Frame g p A B C ∧ a + 1 ≤ #A ∧ #B ≤ #A ∧ #C ≤ #A by
-    obtain ⟨A, B, C, f, ha, hb, hc⟩ := this
-    have hv := h.unit_cut f
-    dsimp only at hv
-    unfold J
-    nlinarith only [hv, paired hb (hu.trans f.rotate.rotate.min_le),
-      paired (hu.trans f.min_le) (hu.trans f.rotate.min_le),
-      paired ha hz]
+  apply h.class_bound _ hz hu
   rcases oddRows_eq g p with he | ⟨u, he⟩
   · rw [he.2.2, card_empty] at hn
     omega
@@ -160,13 +193,7 @@ theorem large_class {a z : ℕ} (hl : 3 * a ≤ siteLoad g p)
   have hC := f.rotate.rotate.min_le
   have hh := f.imbalance (he.trans ht) (by omega) (by omega)
   rw [f.load] at hl
-  rcases le_total #A #B with ha | ha
-  · rcases le_total #B #C with hb | hb
-    · exact ⟨_, _, _, f.rotate.rotate, by omega, by omega, hb⟩
-    exact ⟨_, _, _, f.rotate, by omega, hb, ha⟩
-  rcases le_total #A #C with hb | hb
-  · exact ⟨_, _, _, f.rotate.rotate, by omega, hb, by omega⟩
-  exact ⟨_, _, _, f, by omega, ha, hb⟩
+  exact largest f (by omega)
 
 end SitePartition
 

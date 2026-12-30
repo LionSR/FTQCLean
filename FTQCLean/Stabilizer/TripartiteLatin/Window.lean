@@ -23,7 +23,7 @@ namespace Symp.Checks.TripartiteLatin
 
 /-- The finite inequalities at the tight resource cap. -/
 structure Window (k e : ℕ) : Prop where
-  lower : 23 * k.sqrt + (capDemand k 1 - 1).sqrt + 1 ≤ 3 * e + 320
+  lower : 23 * k.sqrt + (capDemand k 1 - 1).sqrt + 1 ≤ 3 * e + 51
   upper : e ≤ tight k
   next_width : 262144 ≤ k.sqrt → 3 * k.sqrt ^ 2 + 4 * k.sqrt ≤ 3 * k →
     e ≤ batchPrice k (k.sqrt + 1) 3
@@ -34,7 +34,7 @@ variable {k e : ℕ} (h : Window k e)
 include h
 
 theorem gap (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
-    tight k ≤ e + 24 * k.sqrt.sqrt.sqrt + 235 := by
+    tight k ≤ e + 24 * k.sqrt.sqrt.sqrt + 146 := by
   have hx : (capDemand k 1).sqrt ≤ (capDemand k 1 - 1).sqrt + 1 := by
     have hh : capDemand k 1 - 1 < ((capDemand k 1 - 1).sqrt + 1) ^ 2 :=
       Nat.lt_succ_sqrt' _
@@ -48,9 +48,9 @@ theorem gap (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
   omega
 
 theorem correction_ge :
-    √(capDemand k 1 : ℝ) / 3 - 115 ≤ correction k e := by
+    √(capDemand k 1 : ℝ) / 3 - 25 ≤ correction k e := by
   let r := (capDemand k 1 - 1).sqrt + 1
-  have ht : 23 * (k.sqrt : ℝ) + r ≤ 3 * (e : ℝ) + 320 :=
+  have ht : 23 * (k.sqrt : ℝ) + r ≤ 3 * (e : ℝ) + 51 :=
     by exact_mod_cast h.lower
   have hu : capDemand k 1 ≤ r ^ 2 := by
     have : capDemand k 1 - 1 < r ^ 2 := Nat.lt_succ_sqrt' _
@@ -76,7 +76,7 @@ theorem correction_le (hq : 3 * k ≤ 3 * k.sqrt ^ 2 + 2 * k.sqrt) :
   linarith only [hu, hl, hw, Real.nat_sqrt_le_real_sqrt (a := capDemand k 1)]
 
 theorem factor_lower {a : ℕ} (ha : a ≤ 182) (hl : a * k.sqrt ≤ capDemand k 1) :
-    √(a : ℝ) / 3 * √√(k : ℝ) - 120 ≤ correction k e := by
+    √(a : ℝ) / 3 * √√(k : ℝ) - 30 ≤ correction k e := by
   have hp : √(a : ℝ) * √√(k : ℝ) ≤ √(capDemand k 1 : ℝ) + 14 := by
     rw [← Real.sqrt_mul (by positivity)]
     apply Real.sqrt_le_iff.mpr
