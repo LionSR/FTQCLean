@@ -2405,6 +2405,16 @@ import FTQCLean.Stabilizer.TripartiteLatin.Code
 import FTQCLean.Stabilizer.TripartiteLatin.Split
 import FTQCLean.Stabilizer.TripartiteLatin.Design
 import FTQCLean.Stabilizer.TripartiteLatin.Envelope
+import FTQCLean.Stabilizer.TripartiteLatin.CombinePairs
+import FTQCLean.Stabilizer.TripartiteLatin.Combine
+import FTQCLean.Stabilizer.TripartiteLatin.Plain
+import FTQCLean.Stabilizer.TripartiteLatin.Rectangles
+import FTQCLean.Stabilizer.TripartiteLatin.Square
+import FTQCLean.Stabilizer.TripartiteLatin.Parity
+import FTQCLean.Stabilizer.TripartiteLatin.Increments
+import FTQCLean.Stabilizer.TripartiteLatin.Shifts
+import FTQCLean.Stabilizer.TripartiteLatin.Residual
+import FTQCLean.Stabilizer.TripartiteLatin.Concentrated
 import FTQCLean.Stabilizer.LatinTrim
 import FTQCLean.Stabilizer.TrimBudget
 import FTQCLean.Stabilizer.PeakPremium
