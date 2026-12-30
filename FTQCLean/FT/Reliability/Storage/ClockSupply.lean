@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.FT.Reliability.Storage.ClockLifetime
-import FTQCLean.Quantum.Code.Subsystem.PureEnvironment
+import FTQCLean.FT.Reliability.Storage.FreshQubits
 
 /-!
 # The exact price of extending the lifetime of the clock
@@ -31,8 +31,7 @@ namespace Reliability.ExactMemory.MeasuredClock
 variable {d g m k n C : ℕ}
 
 /-- The controller may discard k qubits after this round. -/
-noncomputable def supplied (d k : ℕ) : Round (Space d) :=
-  ⟨Space d, noise d, tp d, 2 ^ k⟩
+noncomputable abbrev supplied (d k : ℕ) : Round (Space d) := fresh (tp d) k
 
 theorem profile_eq_succ (hg : 0 < g) (h : g ≤ d) :
     profile Bool (noise d) g = g + 1 := by
@@ -67,17 +66,13 @@ theorem profile_pos_iff : 0 < profile Bool (noise d) g ↔ 0 < g ∧ g ≤ d := 
 theorem supplied_step_iff :
     Step Bool g (supplied d k) m ↔
       0 < g ∧ g ≤ d ∧ 0 < m ∧ m ≤ d + 1 ∧ g + 1 ≤ m * 2 ^ k := by
-  rw [step_iff_profile, fits_iff]
-  change ((0 < m ∧ m ≤ d + 1) ∧ Fintype.card (Space d) ≤ Fintype.card (Space d) * 2 ^ k ∧
-    0 < profile Bool (noise d) g ∧ profile Bool (noise d) g ≤ m * 2 ^ k) ↔ _
-  rw [profile_pos_iff]
+  rw [supplied, fresh_step_iff, fits_iff, profile_pos_iff]
   constructor
-  · rintro ⟨⟨hm, hm'⟩, _, ⟨hg, h⟩, hr⟩
+  · rintro ⟨⟨hm, hm'⟩, ⟨hg, h⟩, hr⟩
     rw [profile_eq_succ hg h] at hr
     exact ⟨hg, h, hm, hm', hr⟩
   · rintro ⟨hg, h, hm, hm', hr⟩
-    exact ⟨⟨hm, hm'⟩, Nat.le_mul_of_pos_right _ (by positivity), ⟨hg, h⟩,
-      (profile_eq_succ hg h).trans_le hr⟩
+    exact ⟨⟨hm, hm'⟩, ⟨hg, h⟩, (profile_eq_succ hg h).trans_le hr⟩
 
 /-- Each bit of cost can remove at most half the positions, rounded
 down. Charging several bits at once cannot improve the bound. -/
