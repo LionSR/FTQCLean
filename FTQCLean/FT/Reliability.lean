@@ -127,4 +127,46 @@ import FTQCLean.Quantum.Code.Subsystem.MajoritySize
 import FTQCLean.Quantum.Code.Subsystem.SubsystemRecovery
 import FTQCLean.Quantum.Code.Subsystem.UnitaryRecovery
 
-/-! # Reliability of noisy quantum circuits -/
+/-!
+# Reliability of noisy quantum circuits
+
+The names below are in the namespace `Reliability`. For a particular theorem,
+one can import just its file.
+
+## How many auxiliary qubits must start in a prescribed state?
+
+* `Majority.arbitrary_distance` encodes one qubit on a square of 256 d⁴ sites.
+  Only one auxiliary qubit starts in zero. The adjoint corrects the span of
+  errors of weight at most ⌊(d−1)/2⌋. See `Quantum/Code/Subsystem/CleanQubit`.
+* `SubsystemDistance.space` excludes zero initialized qubits for a nontrivial
+  subsystem of distance at least two. The gauge state may be arbitrary.
+
+## How long can a register preserve information?
+
+* `Bath.nonunital_memory` and `Bath.qubit_memory` bound binary discrimination
+  and Bell fidelity under independent copies of a nonunital qubit channel.
+  The controls may use the whole register. For amplitude damping of probability p,
+  `Bath.damping_lifetime` gives matching orders p⁻ⁿ for a classical bit at fixed
+  error in (0, 1/2). See `Discrimination/DampingMemory`.
+* `Inverse.optimal` computes the maximum trace of the inverse output for
+  independent depolarizing qubits, allowing entangled inputs. See `Inverse/InverseTest`.
+* `Budget.bell_supply` bounds the supply of pure qubits needed under dephasing.
+  `Budget.bell_ledger` treats different channels at different times given entropy
+  inequalities for the individual channels. See `Entropy/BellBudget` and `Entropy/Ledger`.
+* `Storage.Frame.stored` bounds the probability of failure for reversible
+  permutations of a sign basis under phase errors. See `Storage/PhysicalMemory`.
+
+## What information crosses a cut?
+
+* `Measurement.dimension_deficit` gives a bound conditional on local reset,
+  perturbation and measurement estimates. See `Cuts/Suffix` for the precise hypotheses.
+* `Parity.one_more` identifies an unknown member of a list of size at most 2^h
+  by at most h + 1 adaptive parity queries. See `Measurement/ParityDepth`.
+* `Cubature.Sixteen.address` and `Cubature.Sixteen.detect` give independent
+  transversal phase gates and detection on any two sites of a sixteen-qubit
+  code. See `Codes/CubatureExample`.
+
+The other files concern matrix comparisons for channels, scalar entropy
+inequalities, and the propagation of errors in circuits. Applying a finite
+comparison to a physical device requires verifying its hypotheses for that device.
+-/

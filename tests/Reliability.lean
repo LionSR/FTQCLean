@@ -1,0 +1,103 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: OpenAI GPT-6 (Codex)
+-/
+import FTQCLean.FT.Reliability
+
+/-!
+# Finite examples of the reliability bounds
+
+The two memory tests use the same noise strength, width and target error.
+The positive result concerns a classical bit. The impossibility results allow
+any intermediate control channels on the eight qubits.
+-/
+
+open Matrix LinearCode Reliability
+open scoped Kronecker
+
+namespace ReliabilityTests
+
+section Subsystem
+
+open Reliability.Majority
+
+/-- The gauge has 62 qubits. The proposed Singleton inequality counts them
+together with the logical qubit and would require 63 ≤ 62. -/
+example : OneClean (Sites (Fin 7)) 2 ∧ ¬ (1 + 62 + 2 * 2 ≤ 64 + 2) :=
+  ⟨example64, by decide⟩
+
+/-- One decoder, given by the inverse of the encoder, for a coherent sum
+of arbitrary single-site errors on the 29 by 29 square. -/
+example :
+    let I := Sites (Fin 28)
+    ∃ U : Matrix (I → F2) (F2 × F2 × Rest I) ℂ, U.IsUnitaryBetween ∧
+      let W := U * ((1 : Matrix F2 F2 ℂ) ⊗ₖ basisInclusion (start I))
+      SubsystemDistance W 3 ∧
+      ∀ E ∈ siteErrors (fun _ : I ↦ F2) 1, ∃ B : Matrix (F2 × Rest I) (Rest I) ℂ,
+        Uᴴ * E * W = (1 : Matrix F2 F2 ℂ) ⊗ₖ B :=
+  example841.unitary (by simp [Sites]) (by decide)
+
+end Subsystem
+
+section Damping
+
+open Reliability.Bath
+
+example : Stores (noise (damping (1 / 2)) 8) 128 (1 / 4) :=
+  (damping_lifetime (n := 8) (p := 1 / 2) (ε := 1 / 4)
+    (by decide) (by norm_num) (by norm_num) (by norm_num) 128).1 (by norm_num)
+
+private theorem time_bound {T : ℕ} (h : 1 - 2 * (1 / 4 : ℝ) ≤
+    Real.sqrt (1 - (1 / 2 : ℝ) ^ 8) ^ T) : T < 512 := by
+  have ht := time_from_contraction (by norm_num) (by norm_num) (by norm_num) h
+  have hl := Real.log_lt_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num) (by norm_num)
+  rw [show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, Real.log_inv] at ht
+  rw [le_div_iff₀ (by norm_num)] at ht
+  norm_num at ht
+  have : (T : ℝ) < 512 := by linarith only [ht, hl]
+  exact_mod_cast this
+
+example : ¬ Stores (noise (damping (1 / 2)) 8) 512 (1 / 4) := by
+  intro h
+  exact (lt_irrefl 512) (time_bound (damping_bit (by norm_num) (by norm_num) h))
+
+example {C : ℕ → KrausFamily (Wires 8) (Wires 8)} (hc : ∀ t, (C t).IsTP)
+    {E : KrausFamily Q (Wires 8)} {D : KrausFamily (Wires 8) Q} (he : E.IsTP) (hd : D.IsTP) :
+    fidelity (D.map.comp ((runMap C (fun _ ↦ noise (damping (1 / 2)) 8) 512).comp E.map)) <
+      3 / 4 := by
+  by_contra! h
+  rw [show (3 : ℝ) / 4 = 1 - 1 / 4 by norm_num] at h
+  exact (lt_irrefl 512) (time_bound (damping_qubit (by norm_num) (by norm_num) hc he hd 512 h))
+
+end Damping
+
+/-- Two depolarizing sites of Bloch contraction one half, with arbitrary input. -/
+example (h : ℝ) : Inverse.Moment (Inverse.copies (1 / 2) 2) h ↔ 256 / 9 ≤ h := by
+  rw [Inverse.optimal (by norm_num) (by norm_num)]
+  norm_num
+
+/-- A list of 1024 words of any length needs at most eleven parity queries. -/
+example {ι : Type} [Fintype ι] (S : Finset (ι → F2)) (h : S.card ≤ 1024) :
+    Parity.Separates 11 S :=
+  Parity.one_more (h := 10) S h
+
+section Transversal
+
+open Reliability.Cubature.Sixteen
+
+/-- Apply T on the second logical qubit alone. -/
+example (b c : Bool) (x : Finset (Fin 16)) :
+    (∏ i ∈ x, ZMod.stdAddChar (row2 i)) * encode (b, true, c) x =
+      ZMod.stdAddChar (1 : ZMod 8) * encode (b, true, c) x := by
+  simpa [dot, F, logical, bit] using address (0, 1, 0) (b, true, c) x
+
+/-- A two-site error cannot mix these logical basis vectors. -/
+example (K : Finset (Fin 16) → Finset (Fin 16) → ℂ)
+    (hK : Cubature.actsOn {0, 15} K) :
+    Cubature.entry (encode (true, false, false)) (encode (false, true, true)) K = 0 := by
+  rw [detect _ _ _ (by decide) K hK, ite_eq_right (by decide)]
+
+end Transversal
+
+end ReliabilityTests
