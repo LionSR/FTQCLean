@@ -25,8 +25,7 @@ variable {n k r e q L z B l J : ℕ}
 /-- `l` is the actual peak load, `L` the load visible on
 a projected basis. The charge `J` counts all other heavy
 sites with credit for their odd vertices. -/
-structure CappedProfile (k e r q L B z l J : ℕ) : Prop extends CoreProfile k e r q L B z where
-  high : 11 * slack k e ≤ k.sqrt
+structure PeakProfile (k e r q L B z l J : ℕ) : Prop extends CoreProfile k e r q L B z where
   full : L ≤ l
   rows : l ≤ r
   visible_peak : l ≤ q + 1
@@ -35,12 +34,25 @@ structure CappedProfile (k e r q L B z l J : ℕ) : Prop extends CoreProfile k e
       J ^ 2 + 528 * B + 1464 * (r - l) + 1008
   net : 2 * B ≤ J
   charge : 6 * r + 4 * q + 5 * l + z + J ≤ 6 * (e + 3)
+  census : let X := J + 6 * (r - l)
+           252 * k + 1848 * l ≤ 28 * l ^ 2 + X ^ 2 + 36 * X + 672 * e + 8668
+
+/-- At a small premium we also get the odd-class obstruction. -/
+structure CappedProfile (k e r q L B z l J : ℕ) : Prop extends PeakProfile k e r q L B z l J where
+  high : 11 * slack k e ≤ k.sqrt
   imbalance : 56 * k.sqrt ≤ J ^ 2 + 1200 * slack k e + 220 * J
   one_class : ∀ a, 3 * a ≤ l →
     168 * ((a + 1) * z) + 840 * l ≤ 84 * (z ^ 2 + k + 2 * (a + 1)) + 336 * e +
       J ^ 2 + 528 * B + 1464 * (r - l) + 1008
-  census : let X := J + 6 * (r - l)
-           252 * k + 1848 * l ≤ 28 * l ^ 2 + X ^ 2 + 36 * X + 672 * e + 8668
+
+/-- A full peak can be used either under the small-premium bound
+or when a separate argument guarantees the required neighbors. -/
+def PeakRoom (k e r L B z : ℕ) : Prop :=
+  11 * slack k e ≤ k.sqrt ∨
+    (3 < L ∧ B + 3 < 2 * z ∧ 2 * e + 12 + 4 * r + 2 * B < 9 * L + z)
+
+private def PeakEvidence (k e r q L B z l J : ℕ) : Prop :=
+  PeakProfile k e r q L B z l J ∧ (11 * slack k e ≤ k.sqrt → CappedProfile k e r q L B z l J)
 
 private theorem pay_lost (j a : ℕ) :
     j ^ 2 + 36 * j + 1176 * a ≤ (j + 6 * a) ^ 2 + 36 * (j + 6 * a) + 6400 := by
@@ -73,33 +85,45 @@ private theorem of_counts {ι κ : Type*} [Fintype ι] [Fintype κ]
       (∑ i ∈ univ.erase p, penalty g i) ≤ 6 * (e + 3) + widest g p)
     (hu : ∀ i t, 1 ≤ #(labels g (i, t))) (hi : k + r = Fintype.card ι)
     (hz : z ≤ narrow g p)
-    (w : ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i)
+    (hl : L ≤ siteLoad g p) (hr : Fintype.card κ ≤ r)
+    (hh : #(shortSites g) + 2 * siteLoad g p ≤ 2 * Fintype.card κ)
+    (hE : (∑ i ∈ E, siteLoad g i) ≤ 4 * (∑ i ∈ univ.erase p, excess g i) + 3 * #(shortSites g))
+    (hD : 2 * r + siteLoad g p + (∑ i ∈ univ.erase p, excess g i) ≤ e + #D +
+      #(shortSites g) + 3)
+    (hn : 2 * (∑ i ∈ univ.erase p, excess g i) ≤ ∑ i ∈ univ.erase p, penalty g i)
+    (hpos : #S + (∑ i ∈ E, siteLoad g i) + 6 < z)
+    (w : 11 * slack k e ≤ k.sqrt →
+      ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i)
       (∑ i ∈ univ.erase p, penalty g i) (siteLoad g p) (Fintype.card κ) r #D #S
       (∑ i ∈ E, siteLoad g i) #(shortSites g))
     (hdim : q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
       comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j)))) :
-    CappedProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p)
+    PeakEvidence k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p)
       (∑ i ∈ univ.erase p, penalty g i) := by
   let J := ∑ i ∈ univ.erase p, penalty g i
-  have hr := w.rows
-  have hm := w.rank
-  have hh := w.lost
-  have hE := w.others
-  have hD : 2 * r + siteLoad g p + (∑ i ∈ univ.erase p, excess g i) ≤ e + #D +
-      #(shortSites g) + 3 := by have := w.doubles; have := h.slack_eq; omega
-  have hpos := w.neighbors
-  have h₁ := w.separated
-  have h₂ := f.peak_odd_bound
+  have hm : siteLoad g p ≤ Fintype.card κ := card_le_univ _
   have h₃ := Nat.sub_add_cancel (hm.trans hr)
-  have hcut (a : ℕ) := cut_transfer (a := a) (z := z) (J := J) hi hr hm hh
-    hD f.singletons hE
   have hvis : siteLoad g p ≤ q + 1 := by
     rw [hdim]
     exact f.visible_rank (by omega)
-  refine ⟨h, w.high, w.full, hm.trans hr, hvis, ?_, w.net, hw, ?_, ?_, ?_⟩
-  · obtain ⟨a, hwide, ha, htest⟩ := f.largest_cut hz
-    exact ⟨a, hwidest.trans (Nat.add_le_add_left hwide _), ha,
-      peak_transfer hi hr hm hh hD f.singletons hE htest⟩
+  have hc : PeakProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p) J := by
+    refine ⟨h, hl, hm.trans hr, hvis, ?_, hn, hw, ?_⟩
+    · obtain ⟨a, hwide, ha, htest⟩ := f.largest_cut hz
+      exact ⟨a, hwidest.trans (Nat.add_le_add_left hwide _), ha,
+        peak_transfer hi hr hm hh hD f.singletons hE htest⟩
+    have ht' := f.census hu
+    have h₁ := f.singletons
+    have h₂ := pay_lost J (r - siteLoad g p)
+    dsimp only at ht' ⊢
+    unfold J at h₂ ⊢
+    linarith only [hi, ht', h₁, h₂, h₃, hE, hD, hh, hr]
+  refine ⟨hc, fun hs => ?_⟩
+  specialize w hs
+  have h₁ := w.separated
+  have h₂ := f.peak_odd_bound
+  have hcut (a : ℕ) := cut_transfer (a := a) (z := z) (J := J) hi hr hm hh
+    hD f.singletons hE
+  refine ⟨hc, hs, ?_, ?_⟩
   · have ht' := f.imbalance (by omega) (by omega)
     apply w.price
     rcases ht' with h' | h' | h'
@@ -108,12 +132,6 @@ private theorem of_counts {ι κ : Type*} [Fintype ι] [Fintype κ]
     exact Or.inr (Or.inr (by omega))
   · intro a hal
     exact hcut _ (f.large_class hal (by omega) (show 1 ≤ z by omega) hz)
-  have ht' := f.census hu
-  have h₁ := f.singletons
-  have h₂ := pay_lost J (r - siteLoad g p)
-  dsimp only at ht' ⊢
-  unfold J at h₂
-  linarith only [hi, ht', h₁, h₂, h₃, hE, hD, hh, hr]
 
 private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] {g : κ → Symp ι F2} {p : ι}
@@ -123,10 +141,10 @@ private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
     (hd : 2 * r + (∑ i, excess g i) ≤ e + #(light g 2))
     (hw : q + 2 * #(light g 2) + #(stars g) ≤ 2 * Fintype.card κ)
     (hv : q + 2 * #(light g 2) ≤ Fintype.card κ + #(occupied g))
-    (hs : 11 * slack k e ≤ k.sqrt) (hi : k + r = Fintype.card ι)
+    (hs : PeakRoom k e r L (∑ i ∈ univ.erase p, excess g i) z) (hi : k + r = Fintype.card ι)
     (hdim : q = Module.finrank F2 (Submodule.span F2 (Set.range fun j =>
       comap (fun i : ↥((lowSites g)ᶜ) => i.val) (g j)))) :
-    CappedProfile k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p)
+    PeakEvidence k e r q L (∑ i ∈ univ.erase p, excess g i) z (siteLoad g p)
       (∑ i ∈ univ.erase p, penalty g i) ∧
       ∀ j ∈ active g p, 2 < weight (g j) := by
   let J := ∑ i ∈ univ.erase p, penalty g i
@@ -143,24 +161,34 @@ private theorem from_partition {ι κ : Type*} [Fintype ι] [Fintype κ]
       6 * (e + 3) + widest g p := by
     have he : narrow g p + widest g p = siteLoad g p := Nat.sub_add_cancel (widest_le g p)
     linarith only [hcharge, he]
-  obtain ⟨_, hb, _, he⟩ := h.rigidity hs
   have hp := h.slack_ge
   have hq := h.load
   have ht := h.slack_eq
-  have hc := h.peak_charge hs
-  have ha := h.class_charge hs
-  have hu' : (∑ i ∈ univ.erase p, excess g i) + 3 < 2 * narrow g p := by omega
+  have hu' : (∑ i ∈ univ.erase p, excess g i) + 3 < 2 * narrow g p := by
+    rcases hs with hs | hs
+    · obtain ⟨_, hb, _, he⟩ := h.rigidity hs
+      omega
+    omega
   have hh := few_short ho p hu'
   have hm : siteLoad g p ≤ Fintype.card κ := card_le_univ _
   rw [← add_sum_erase _ _ (mem_univ p), excess] at hd
   obtain ⟨D, T, S, E, f, hD, hS, hE⟩ := partition_sites hu ho
-    (show 3 < siteLoad g p by omega)
-  have w : ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i) J
+    (show 3 < siteLoad g p by
+      rcases hs with hs | hs
+      · have := (h.rigidity hs).2.2.1
+        omega
+      omega)
+  have w (hs : 11 * slack k e ≤ k.sqrt) :
+      ImbalanceData k.sqrt (slack k e) L z (∑ i ∈ univ.erase p, excess g i) J
         (siteLoad g p) (Fintype.card κ) r #D #S (∑ i ∈ E, siteLoad g i) #(shortSites g) :=
-      ⟨hp, hs, hc, ha, hl, hr, hm, by linarith only [ht, hw', hq], hn, hh,
-        by omega, by omega, hE⟩
-  exact ⟨of_counts h f hw' hwidest hu.positive hi hz w hdim, fun j hj =>
-    lt_of_not_ge fun hj' => hu'.not_ge (short_row_charge ho p hj hj')⟩
+    ⟨hp, hs, h.peak_charge hs, h.class_charge hs, hl, hr, hm,
+      by linarith only [ht, hw', hq], hn, hh, by omega, by omega, hE⟩
+  have hpos : #S + (∑ i ∈ E, siteLoad g i) + 6 < z := by
+    rcases hs with hs | hs
+    · exact (w hs).neighbors
+    omega
+  exact ⟨of_counts h f hw' hwidest hu.positive hi hz hl hr hh hE (by omega) hn hpos w hdim,
+    fun j hj => lt_of_not_ge fun hj' => hu'.not_ge (short_row_charge ho p hj hj')⟩
 
 private theorem reduced_profile {S : StabCode (Fin n)}
     {M : Fin S.rank → Pauli (Fin n)} {U : ℕ}
@@ -168,8 +196,10 @@ private theorem reduced_profile {S : StabCode (Fin n)}
     (hw : ∑ j, (M j).weight ≤ n + 2 * k + e)
     (hf : ∀ i t, letter (i, t) ∉ S.hat) (hn : 0 < n)
     (ht : ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ U)
-    (hs : 11 * slack k e ≤ k.sqrt) :
-    ∃ q L B z l J, CappedProfile k e (n - k) q L B z l J ∧ l ≤ U := by
+    (hs : ∀ {q L B z b X}, CoreProfile k e (n - k) q L B z → PairProfile k e q L b z X →
+      PeakRoom k e (n - k) L B z) :
+    ∃ q L B z l J, PeakEvidence k e (n - k) q L B z l J ∧ l ≤ U ∧
+      ∃ b X, PairProfile k e q L b z X := by
   obtain ⟨N, hg, hc, hp, hv⟩ := close_short hm
   have hw' := hp.trans hw
   let g := fun j => (N j).toSymp
@@ -184,8 +214,8 @@ private theorem reduced_profile {S : StabCode (Fin n)}
     intro i hi
     obtain ⟨t, ht⟩ := hg.fixed_of_once hd (mem_filter.mp hi).2
     exact hf i t ht
-  obtain ⟨p, q, L, z, h, hl, hz, ha, hb, hdim⟩ :=
-    core_peak_visible hg hd hk hw' (fun i t hx => (hf i t hx).elim) hn
+  obtain ⟨p, q, L, z, h, hl, hz, ha, hb, hdim, b, X, f⟩ :=
+    core_peak_pairs hg hd hk hw' (fun i t hx => (hf i t hx).elim) hn
   rw [he, card_empty, Nat.sub_zero] at h
   have hi := incidence_identity g (hg.touched hd)
   rw [Fintype.card_fin] at hi
@@ -194,14 +224,34 @@ private theorem reduced_profile {S : StabCode (Fin n)}
   obtain ⟨ha', hlong⟩ := from_partition h ho hu (by rw [Fintype.card_fin]; omega) hl hz
     (show 2 * (n - k) + (∑ i, excess g i) ≤ e + #(light g 2) by omega)
     (by rw [Fintype.card_fin]; exact ha) (by rw [Fintype.card_fin]; exact hb)
-    hs (by rw [Fintype.card_fin]; omega) hdim
-  refine ⟨_, _, _, _, _, _, ha', le_trans (card_le_card ?_) (ht p)⟩
+    (hs h f) (by rw [Fintype.card_fin]; omega) hdim
+  refine ⟨_, _, _, _, _, _, ha', le_trans (card_le_card ?_) (ht p), b, X, f⟩
   intro j hj
   have hneq : ¬(N j).weight ≤ 2 := (hlong j hj).not_ge
   refine mem_filter.mpr ⟨mem_univ _, ?_⟩
   change p ∈ support (M j).toSymp
   rw [← (hv j).resolve_left hneq]
   exact (mem_filter.mp hj).2
+
+/-- Apply any two-site estimate giving enough common neighbors
+at the peak. The joint count is retained for subsequent cuts. -/
+theorem peak_profile_of_room {κ : Type*} [Fintype κ] {S : StabCode (Fin n)}
+    {M : κ → Pauli (Fin n)} {U : ℕ} (hm : S.IsGeneratedBy M)
+    (hd : S.DistGE 3) (hk : k ≤ S.numLogical) (hw : ∑ j, (M j).weight ≤ n + 2 * k + e)
+    (ht : ∀ i, siteLoad (fun j => (M j).toSymp) i ≤ U) (hk' : 0 < k)
+    (hs : ∀ {r q L B z b X}, r ≤ n - k → CoreProfile k e r q L B z →
+      PairProfile k e q L b z X → PeakRoom k e r L B z) :
+    ∃ r q L B z l J, PeakProfile k e r q L B z l J ∧
+      (11 * slack k e ≤ k.sqrt → CappedProfile k e r q L B z l J) ∧
+      l ≤ U ∧ l ≤ S.rank ∧ r ≤ n - k ∧ ∃ b X, PairProfile k e q L b z X := by
+  obtain ⟨m, Q, N, hn, hr, ⟨hb, hd, hl, hg, hu⟩, hf⟩ := hm.fixed_free hd hk hw ht
+  have hx := Q.rank_add_numLogical
+  rw [Fintype.card_fin] at hx
+  have ht' (i) : siteLoad (fun j => (N j).toSymp) i ≤ min U Q.rank :=
+    le_min (hu i) ((card_le_univ _).trans_eq (Fintype.card_fin _))
+  obtain ⟨_, _, _, _, _, _, ⟨p, hc⟩, hu', f⟩ :=
+    reduced_profile hb.isGeneratedBy hd hl hg hf (by omega) ht' (fun h => hs (by omega) h)
+  exact ⟨_, _, _, _, _, _, _, p, hc, by omega, by omega, by omega, f⟩
 
 /-- A cap on the input loads bounds the full peak even after
 removing fixed sites and exposing short stabilizers. -/
@@ -212,13 +262,8 @@ theorem capped_profile {κ : Type*} [Fintype κ] {S : StabCode (Fin n)}
     (hk' : 0 < k) (hs : 11 * slack k e ≤ k.sqrt) :
     ∃ r q L B z l J, CappedProfile k e r q L B z l J ∧
       l ≤ U ∧ l ≤ S.rank ∧ r ≤ n - k := by
-  obtain ⟨m, Q, N, hn, hr, ⟨hb, hd, hl, hg, hu⟩, hf⟩ := hm.fixed_free hd hk hw ht
-  have hx := Q.rank_add_numLogical
-  rw [Fintype.card_fin] at hx
-  have ht' (i) : siteLoad (fun j => (N j).toSymp) i ≤ min U Q.rank :=
-    le_min (hu i) ((card_le_univ _).trans_eq (Fintype.card_fin _))
-  obtain ⟨_, _, _, _, _, _, p, hu'⟩ :=
-    reduced_profile hb.isGeneratedBy hd hl hg hf (by omega) ht' hs
-  exact ⟨_, _, _, _, _, _, _, p, by omega, by omega, by omega⟩
+  obtain ⟨_, _, _, _, _, _, _, _, hc, hu, hr, hl, _⟩ :=
+    peak_profile_of_room hm hd hk hw ht hk' (fun _ _ _ => Or.inl hs)
+  exact ⟨_, _, _, _, _, _, _, hc hs, hu, hr, hl⟩
 
 end StabCode.Work

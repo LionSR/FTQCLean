@@ -76,6 +76,13 @@ variable [Fintype ι] [DecidableEq ι]
 /-- Rows carrying a nonidentity Pauli at a given site. -/
 def active (i : ι) := univ.filter fun j => i ∈ support (g j)
 
+theorem active_eq [DecidableEq κ] (i : ι) :
+    active g i = xr g i ∪ zr g i ∪ yr g i := by
+  ext j
+  rcases F2.eq_zero_or_eq_one (g j (.inl i)) with hx | hx <;>
+    rcases F2.eq_zero_or_eq_one (g j (.inr i)) with hz | hz <;>
+    simp [active, xr, yr, zr, hx, hz]
+
 theorem label_active (i : ι) (t : Fin 3) : labels g (i, t) ⊆ active g i := by
   intro j hj
   refine mem_filter.mpr ⟨mem_univ _, ?_⟩

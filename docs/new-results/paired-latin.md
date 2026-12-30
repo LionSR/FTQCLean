@@ -42,6 +42,11 @@ moment and the trimmed Latin square. The leading saving relative to
 the trimmed square is $1/24$ of the premium. The terms $n+2k$ are
 unchanged.
 
+If the gate budget stays fixed as the length varies, the
+[minimum total cost](total-gates.md) is
+$3k+(32/3)\sqrt k+\Theta(k^{1/4})$. The same bounds on the
+two envelopes hold for its normalized correction.
+
 ## Simultaneous budgets for large payloads
 
 Let $t=\lfloor\sqrt k\rfloor$, $u=\lfloor\sqrt t\rfloor$ and
@@ -141,6 +146,8 @@ row saves **8,999 spare sites, 8,999 controls and 26,714 gates**.
 At the original physical length the gate saving is 17,715. The
 fourth row saves another 130 layers within the earlier premium.
 The last row saves 131 layers within the earlier total gate budget.
+Optimizing for [that total budget](total-gates.md#one-trillion-logical-qubits)
+saves 256 layers.
 
 For every premium from 7,692,215 to 7,692,262, including the
 paired budget, **the minimum depth is 2,999,858 or 2,999,859**.

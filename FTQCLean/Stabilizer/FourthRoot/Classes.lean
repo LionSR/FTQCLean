@@ -73,12 +73,8 @@ structure Frame (g : κ → Symp ι F2) (i : ι) (A B C : Finset κ) : Prop wher
 namespace Frame
 
 theorem xyz (g : κ → Symp ι F2) (i : ι) : Frame g i (xr g i) (zr g i) (yr g i) := by
-  refine ⟨xz g i, xy g i, zy g i, ?_, ⟨1, z_label g i⟩, ⟨0, x_label g i⟩,
+  refine ⟨xz g i, xy g i, zy g i, active_eq g i, ⟨1, z_label g i⟩, ⟨0, x_label g i⟩,
     ⟨2, y_label g i⟩, ?_, ?_, ?_⟩
-  · ext j
-    rcases F2.eq_zero_or_eq_one (g j (.inl i)) with hx | hx <;>
-      rcases F2.eq_zero_or_eq_one (g j (.inr i)) with hz | hz <;>
-      simp [active, xr, yr, zr, hx, hz]
   · intro j hj
     obtain ⟨hx, hz⟩ := (mem_filter.mp hj).2
     rw [← z_label]
