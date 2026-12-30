@@ -5636,6 +5636,7 @@ import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.CircuitPacking
 import FTQCLean.FT.Decoding.CriticalDecoding
 import FTQCLean.FT.Decoding.CriticalTilt
+import FTQCLean.FT.Decoding.CriticalWalk
 import FTQCLean.FT.Decoding.FrameThreshold
 import FTQCLean.FT.Decoding.GibbsChannels
 import FTQCLean.FT.Decoding.GibbsTransfer
