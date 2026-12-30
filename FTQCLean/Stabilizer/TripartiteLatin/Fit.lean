@@ -27,20 +27,20 @@ structure Fit (k b x l w a s q d n : ℕ) : Prop extends Contour k b x l w a s w
   remaining : d ≤ 98 + 2 * s
   squares : n ≤ 3
 
-namespace Contour
-
-variable {k b x l w a s q g : ℕ} (h : Contour k b x l w a s)
-include h
-
-private theorem residue :
+/-- The residue depends on the list length, independently of how
+the outer vertices are distributed between the two classes. -/
+theorem Range.residue {k b x w : ℕ} (h : Range k b) (hl : b + x = 3 * w) (hx : 100 ≤ x) :
     ∃ q n, k + 2 * w = b ^ 2 + 4 * q + (3 + 3 * (w % 2) + 5 * n) ∧ n ≤ 3 := by
   have := h.lower
-  have := h.lists
-  have := h.size
   let r := k + 2 * w - b ^ 2 - (3 + 3 * (w % 2))
   refine ⟨(r - 5 * (r % 4)) / 4, r % 4, ?_, by omega⟩
   unfold r
   omega
+
+namespace Contour
+
+variable {k b x l w a s q g : ℕ} (h : Contour k b x l w a s)
+include h
 
 private theorem space (hp : k + 2 * w = b ^ 2 + 4 * q + g)
     (hg : 3 ≤ g) (hu : g ≤ 21) :
@@ -82,7 +82,7 @@ private theorem capacity (hp : k + 2 * w = b ^ 2 + 4 * q + g)
   rcases min_choice l a with hh | hh <;> rw [hh] <;> nlinarith only [h₁, h₂]
 
 theorem fit : ∃ q d n, Fit k b x l w a s q d n := by
-  obtain ⟨q, n, hp, hn⟩ := h.residue
+  obtain ⟨q, n, hp, hn⟩ := h.toRange.residue h.lists h.size
   obtain ⟨d, he, hd, hs, hf⟩ := h.space hp (by omega) (by omega)
   have ht := h.capacity hp (by omega) (by omega)
   have hh : 6 * q ≤ x * (l + 2 * a + 1) := by

@@ -90,7 +90,7 @@ theorem scale : 256 ≤ b.sqrt ∧ 16 ≤ b.sqrt.sqrt ∧ 16 * b.sqrt.sqrt ≤ b
   exact ⟨hu, hp, (Nat.mul_le_mul_right _ hp).trans (Nat.sqrt_le _),
     (Nat.mul_le_mul_right _ hu).trans (Nat.sqrt_le _)⟩
 
-private theorem small_tariff (hq : quota k b ≤ 6 * b) : tariff k b ≤ 10 * b.sqrt := by
+theorem small_tariff (hq : quota k b ≤ 6 * b) : tariff k b ≤ 10 * b.sqrt := by
   rw [tariff, ite_eq_left hq]
   have ht := Nat.sqrt_le' (7 * area k b)
   by_contra! hh

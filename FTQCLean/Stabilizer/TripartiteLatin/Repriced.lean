@@ -30,7 +30,7 @@ namespace Offset
 variable {k t ρ j r b : ℕ} (h : Offset t ρ j r b)
 include h
 
-private theorem translate (hl : t ^ 2 ≤ k) (hu : k ≤ t ^ 2 + 2 * t) :
+theorem translate (hl : t ^ 2 ≤ k) (hu : k ≤ t ^ 2 + 2 * t) :
     let B := span (t - j) r
     ∃ K, Range K B ∧ K + b ^ 2 + 4 * (r * b) = B ^ 2 + k + 2 * r ∧
       quota K B ≤ 6 * B ∧ 7 * area K B = batchArea k (t - j) r := by

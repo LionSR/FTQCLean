@@ -37,7 +37,7 @@ theorem checks : 3 * (t - ρ) + 2 * ρ + 1 = 3 * t + 1 - ρ := by
   have := h.room
   omega
 
-private theorem dimensions :
+theorem dimensions :
     t - ρ + ρ = t ∧ span t ρ = t - ρ + 3 * (ρ * (t - ρ)) ∧
     128 * (span t ρ).sqrt ≤ t - ρ := by
   rcases Nat.eq_zero_or_pos ρ with rfl | hp
@@ -46,7 +46,7 @@ private theorem dimensions :
     omega
   exact Saving.dimensions ⟨h.toRange, hp, h.room⟩
 
-private theorem aligned :
+theorem aligned :
     let b := t - ρ
     let B := span t ρ
     ∃ K, Range K B ∧ K + b ^ 2 + 4 * (ρ * b) = B ^ 2 + k + 2 * ρ ∧
@@ -63,6 +63,24 @@ private theorem aligned :
 omit h in
 /-- Convert a balanced allocation made on the translated
 board into the original clock and gate budget. -/
+theorem of_panels {K b c : ℕ} (f : Range K (span t ρ))
+    (he : K + b ^ 2 + 4 * (ρ * b) = span t ρ ^ 2 + k + 2 * ρ)
+    (panels : ∃ x W H J U P, Component H x W J U P ∧ span t ρ + x = 3 * W ∧
+      K + 2 * W = span t ρ ^ 2 + J + U ∧ H + 2 * x ≤ 6 * (span t ρ).sqrt ∧ J ≤ 7 ∧
+      3 * P ≤ x + 9 * J + (7 * area K (span t ρ)).sqrt + c)
+    (hu : 7 * area K (span t ρ) = batchArea k t ρ)
+    (ht : b + ρ = t) (hb : span t ρ = b + 3 * (ρ * b))
+    (hv : 80 * (span t ρ).sqrt ≤ b) (hr : 64 * ρ ≤ b) :
+    BatchDesign k b ρ ((23 * t + (batchArea k t ρ).sqrt + c - 5 * ρ) / 3) := by
+  obtain ⟨x, W, H, J, U, P, m, hl, hw, hs, hj, hp⟩ := panels
+  have hh := f.scale.1
+  rw [hu] at hp
+  let w := W - ρ * b
+  have hw' : w + ρ * b = W := by unfold w; omega
+  apply m.batches (w := w)
+  all_goals first | omega | rw [mul_assoc 2 ρ]; omega
+
+omit h in
 theorem of_translation {K b : ℕ} (f : Range K (span t ρ))
     (he : K + b ^ 2 + 4 * (ρ * b) = span t ρ ^ 2 + k + 2 * ρ)
     (hq : quota K (span t ρ) ≤ 6 * span t ρ)
@@ -70,14 +88,9 @@ theorem of_translation {K b : ℕ} (f : Range K (span t ρ))
     (ht : b + ρ = t) (hb : span t ρ = b + 3 * (ρ * b))
     (hv : 80 * (span t ρ).sqrt ≤ b) (hr : 64 * ρ ≤ b) :
     BatchDesign k b ρ (finePrice k t ρ) := by
-  obtain ⟨x, W, H, J, U, P, c, hl, hw, hs, hj, hp⟩ := f.assemble hq
-  have hh := f.scale.1
-  rw [hu] at hp
-  let w := W - ρ * b
-  have hw' : w + ρ * b = W := by unfold w; omega
-  unfold finePrice
-  apply c.batches (w := w)
-  all_goals first | omega | rw [mul_assoc 2 ρ]; omega
+  rw [finePrice, add_assoc _ _ 184]
+  apply of_panels f he _ hu ht hb hv hr
+  simpa only [add_assoc _ _ 184] using f.assemble hq
 
 theorem design : BatchDesign k (t - ρ) ρ (finePrice k t ρ) := by
   obtain ⟨K, f, he, hq, hu⟩ := h.aligned
