@@ -440,4 +440,55 @@ theorem eventually_small (hb : 2 ≤ b) (r : ℕ) {ε : ℝ} (he : 0 < ε) :
   rw [pow_mul, mul_pow]
   ring
 
+omit [Fintype X] [LinearOrder X] [LinearOrder V] in
+/-- The critical exponent upper bound for a specified bit. The
+predictor reads only the syndrome entries reached before depth
+`1408 h³`. -/
+theorem cube_upper [Finite X] [dV : DecidableEq V] {p : ℝ}
+    (hh : H.RowWeightLe (b + 1)) (hb : 2 ≤ b) (hp : 0 < p)
+    (hp' : p ≤ 1 / 2) (hcrit : BranchCode.Blocks.base b p ≤ 1)
+    (i : V) (hd : ∀ D, fiber H 0 D → i ∈ D → d ≤ #D)
+    (hh' : 0 < h) (hl : 1 + 1408 * h ^ 3 ≤ d) :
+    ∃ Q δ, #Q ≤ Quiet.full b (1408 * h ^ 3) ∧ Reads Q δ ∧
+      ∀ w, IsLocalStochastic w (fun _ => p) →
+        BranchCode.Blocks.risk H i w δ ≤ 49 * (2 : ℝ)⁻¹ ^ h / b := by
+  let _ := Fintype.ofFinite X
+  let ord := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
+  have hdV : dV = ord.toDecidableEq := Subsingleton.elim _ _
+  subst dV
+  let _ := LinearOrder.lift' (Fintype.equivFin X) (Fintype.equivFin X).injective
+  let P := sign H (Pi.single i 1)
+  have hs : Supported P {i} := by
+    intro _ j hj
+    by_contra hn
+    have hji : j ≠ i := mt mem_singleton.mpr hn
+    simp [P, sign, Pi.single_apply, hji] at hj
+  have hmul (e : V → F2) : P.L *ᵥ e = fun _ => e i := by
+    funext j
+    change (Pi.single i 1 : V → F2) ⬝ᵥ e = _
+    rw [single_dotProduct, one_mul]
+  have hd' : P.DistGE d := by
+    intro e he
+    have hne : e i ≠ 0 := fun hz => he.2 (by rw [hmul, hz]; rfl)
+    rw [← F2.card_support]
+    exact hd _ (by rw [fiber, F2.indicator_support]; exact he.1) (F2.mem_support.mpr hne)
+  let L := 64 * h ^ 2
+  let Q := probes P {i} (fun _ => 11 * h * (2 * L))
+  let f := signs P {i} Q L h (11 * h)
+  have hq := probes_uniform (P := P) (b := b) hh {i} (11 * h * (2 * L))
+  rw [card_singleton, one_mul, show 11 * h * (2 * L) = 1408 * h ^ 3 by unfold L; ring] at hq
+  refine ⟨Q, fun σ => f σ (), ?_, fun σ τ he =>
+    congrFun (signs_uses P {i} Q L h (11 * h) σ τ he) (), fun w hw => ?_⟩
+  · unfold Q
+    rw [show 11 * h * (2 * L) = 1408 * h ^ 3 by unfold L; ring]
+    exact hq
+  have he := signs_error (L := L) (k := 11 * h) (h := h) hs hd' hh hb hp hp' hcrit
+    (by unfold L; positivity) le_rfl ((cube_length h).trans_le hl) hw (Q := Q) Subset.rfl
+  rw [card_singleton, Nat.cast_one, one_mul] at he
+  refine le_trans ?_ (he.trans (div_le_div_of_nonneg_right (cube_penalty hb _) (by positivity)))
+  refine sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ ?_) fun E _ _ => hw.nonneg E
+  intro E _ hn heq
+  rw [hmul] at heq
+  exact hn (congrFun heq ())
+
 end SyndromePacking.Critical

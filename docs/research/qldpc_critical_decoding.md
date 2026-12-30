@@ -134,6 +134,60 @@ $R_0=1$, $R_{k+1}\le 3 b^{-h}+(15/16)R_k$. Summation gives the
 claimed bound. The cube root comes from balancing the barrier $h$
 with the number of pairs $k$ that fit in distance $d$.
 
+## A matching converse for one bit
+
+Fix $b\ge2$ and let $B=1$. Take the worst case over all finite
+binary detectors with row weight at most $b+1$ protecting a specified
+bit to distance $n$. The minimax error, even allowing a law-dependent
+decision with access to the whole syndrome, is
+
+$$
+             \exp(-\Theta_b(n^{1/3})).
+$$
+
+More precisely, for $1+1408h^3\le n\le m^3$ and integers $h,m\ge1$,
+it is bounded below by $(8b^2)^{-m}/(2b)$ and above by $49\,2^{-h}/b$.
+The upper bound is `cube_upper`. The lower bound (`Walk.cube_lower`)
+uses one law on the full [branching tree](qldpc_syndrome_packing.md)
+of depth $n$. The columns have weight at most two. The distance of
+the root bit is exactly $n$, while some other kernel words are short.
+The example has exponentially many sites in $n$. These qualifications
+matter when comparing the converse with results on quantum codes of
+polynomial block length.
+
+In [`CriticalWalk.lean`](../../FTQCLean/FT/Decoding/CriticalWalk.lean)
+choose a uniformly random tree path. A walk $S_j$ on the integers
+starts at zero and takes one step per level. A step $+1$ puts a fault
+on the path and $-1$ leaves the site clean. Use a strip of radius
+$H=2m$, angle $\theta=\pi/(2(H+1))$ and $c=\cos\theta$. Assign a
+step sequence weight zero if it exits the strip, otherwise weight
+$\cos(\theta S_n)/(2c)^n$. The cosine vanishes at the absorbing
+endpoints $\pm(H+1)$ and satisfies
+$$
+  \cos(\theta(z+1))+\cos(\theta(z-1))=2c\cos(\theta z).
+$$
+Consequently these weights sum to one. Negating every step preserves
+the probability and toggles the full path. The syndrome is unchanged
+and the root bit flips. Every decision errs with probability one
+half on this part of the experiment.
+
+Activate the experiment with probability $c^n/(b u^H)$, placing no
+faults otherwise. At criticality $u=2b(1-p)=\sqrt{(1-p)/p}$. To
+prescribe sites down to level $j$ (levels now counted from one) fixes
+the tree path through that level, costing $b^{-(j-1)}$. Compare the
+unbiased walk to a product law biased to $p$ on the first $j$ steps
+and left unbiased afterward. The likelihood ratio is
+$b^j u^{S_j}\le b^j u^H$ on surviving paths. All factors cancel
+against the activation, normalization and path costs. Under the
+reference product law, the probability that all prescribed levels
+are marked is $p$ to their number. This proves every local stochastic
+inequality, including for nonconsecutive subsets.
+
+Finally $c^{m^2}\ge 1/2$ by the quadratic cosine bound and Bernoulli's
+inequality, giving $c^n\ge 2^{-m}$ when $n\le m^3$. Since $u\le 2b$,
+the claimed lower bound follows. No sharp coefficient in the
+stretched exponential is asserted.
+
 ## Context
 
 [Richardson, Shokrollahi and Urbanke, Theorem 5 and Example 11](https://www.josephboutros.org/ldpc_vs_turbo/ldpc_Richardson_Urbanke_Shokrollahi_ITfeb01.pdf)
@@ -150,7 +204,7 @@ inequalities directly. No branching-process limit is assumed.
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.CriticalDecoding
+lake build FTQCLean.FT.Decoding.CriticalDecoding FTQCLean.FT.Decoding.CriticalWalk
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim
