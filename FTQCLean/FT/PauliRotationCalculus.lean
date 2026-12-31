@@ -55,13 +55,9 @@ open Matrix
 
 namespace PauliRotationCalculus
 
-theorem ofReal_sqrt_two_sq : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
-  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
-  norm_num
-
 /-- Closes an identity of complex scalars polynomial in `i` and `√2`. -/
 local macro "iring" : tactic => `(tactic| (ring_nf; (try simp only [Complex.I_sq,
-    Complex.I_pow_three, Complex.I_pow_four, ofReal_sqrt_two_sq]); (try ring_nf)))
+    Complex.I_pow_three, Complex.I_pow_four, Clifford.ofReal_sqrt_two_sq]); (try ring_nf)))
 
 section Ring
 

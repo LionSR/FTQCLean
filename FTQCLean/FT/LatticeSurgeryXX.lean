@@ -293,11 +293,6 @@ noncomputable def grownKet0 (m : F2) : (ι₁ ⊕ ι₂ → F2) → ℂ :=
   ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tensorSum (B₁.ket 0) (B₂.ket 0) +
     ((-1 : ℂ) ^ m.val) • tensorSum (B₁.ket 1) (B₂.ket 1))
 
-private theorem inv_sqrt2_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
-    (1 / 2 : ℂ) := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
 private theorem neg_one_pow_mul_self (m : F2) : ((-1 : ℂ) ^ m.val) * ((-1 : ℂ) ^ m.val) = 1 := by
   rw [← mul_pow, neg_mul_neg, one_mul, one_pow]
 
@@ -352,7 +347,7 @@ noncomputable def grownBlock (m : F2) : LogicalBlock (ι₁ ⊕ ι₂) where
       simp [Complex.conj_ofReal]
     rw [hs, hr]
     linear_combination (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) *
-      neg_one_pow_mul_self m + 2 * inv_sqrt2_mul_self
+      neg_one_pow_mul_self m + 2 * (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
 
 theorem grownBlock_ket_zero (m : F2) : (grownBlock B₁ B₂ m).ket 0 = grownKet0 B₁ B₂ m := rfl
 
@@ -375,9 +370,9 @@ theorem grow_by_merge (m : F2) (α β : ℂ) :
     tensorSum_smul_left, tensorSum_smul_left, Matrix.mulVec_add, Matrix.mulVec_smul,
     Matrix.mulVec_smul, xxMerge_on_ket, xxMerge_on_ket, zero_add, F2.add_self]
   have e1 : ∀ x : ℂ, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (x * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) =
-      x * (1 / 2) := fun x => by rw [← inv_sqrt2_mul_self]; ring
+      x * (1 / 2) := fun x => by rw [← (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]; ring
   have e2 : ∀ x y : ℂ, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (x * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * y)) =
-      x * (1 / 2 * y) := fun x y => by rw [← inv_sqrt2_mul_self]; ring
+      x * (1 / 2 * y) := fun x y => by rw [← (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]; ring
   simp only [smul_add, smul_smul, e1, e2]
 
 /-- Both outcomes of the growing merge occur with probability `1/2`. -/
@@ -394,7 +389,7 @@ theorem grow_by_merge_prob (m : F2) (α β : ℂ) :
     add_dotProduct, dotProduct_add, hG, h1, show (0 : F2) ≠ 1 by decide,
     show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_zero, zero_add, smul_eq_mul,
     mul_zero, mul_one, hr]
-  linear_combination (star α * α + star β * β) * inv_sqrt2_mul_self
+  linear_combination (star α * α + star β * β) * (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
 
 /-- The grown magic state: a rough merge of `|0̄⟩ + i |1̄⟩` with `|0̄⟩` gives the state
 `|0̄'⟩ + i |1̄'⟩` of the grown patch. -/

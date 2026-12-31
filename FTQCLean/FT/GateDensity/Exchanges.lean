@@ -173,7 +173,7 @@ theorem turn_apply (v : N → ℂ) :
         (v - gap a b ((F : Mat)ᴴ *ᵥ v) • ((F : Mat) *ᵥ direction a b)) := by
   rw [turn, Submonoid.coe_mul, ← mulVec_mulVec, Submonoid.coe_mul, ← mulVec_mulVec,
     Submonoid.coe_mul, ← mulVec_mulVec, coe_inv', reflect h ((F : Mat)ᴴ *ᵥ v),
-    mulVec_sub, mulVec_smul, mulVec_mulVec, mul_conjTranspose_self' F.property, one_mulVec]
+    mulVec_sub, mulVec_smul, mulVec_mulVec, Matrix.mul_conjTranspose_of_mem_unitaryGroup F.property, one_mulVec]
 
 local notation "D₀" => direction a b
 local notation "D₁" => ((F : Matrix N N ℂ) *ᵥ direction a b)
@@ -189,7 +189,7 @@ theorem turn_direction :
   ring
 
 theorem turn_image : U₀ *ᵥ D₁ = κ • D₀ - D₁ := by
-  rw [turn_apply F h, mulVec_mulVec, conjTranspose_mul_self' F.property, one_mulVec,
+  rw [turn_apply F h, mulVec_mulVec, Matrix.conjTranspose_mul_of_mem_unitaryGroup F.property, one_mulVec,
     gap_direction h, reflect h, gap_sub, gap_smul]
   funext i
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
@@ -392,7 +392,7 @@ theorem offdiag [Nonempty N] (hp : AllPerm K) {F : Un} (hf : F ∈ K) (hm : Mixe
   have hf' : Y * (F : Mat) = (F : Mat) * D := by
     unfold Y
     rw [Matrix.mul_assoc _ (F : Mat)ᴴ,
-      conjTranspose_mul_self' F.property, Matrix.mul_one]
+      Matrix.conjTranspose_mul_of_mem_unitaryGroup F.property, Matrix.mul_one]
   have hh : D i i = D j j := (mixes_entry he hy hf' hi).symm.trans (mixes_entry he hy hf' hj)
   simp only [D, permute_entry, Equiv.symm_symm, ei, ej] at hh
   exact hb hh
@@ -620,7 +620,7 @@ theorem sandwich_edge (T : Mat) (i j : N) (z : ℂ) (a : N) :
 
 theorem trace_edge (F : Un) (h : i ≠ j) (z : ℂ) :
     ((F : Mat) * edge i j z * (F : Mat)ᴴ).trace = 0 := by
-  rw [Matrix.trace_mul_cycle, conjTranspose_mul_self' F.property, Matrix.one_mul,
+  rw [Matrix.trace_mul_cycle, Matrix.conjTranspose_mul_of_mem_unitaryGroup F.property, Matrix.one_mul,
     edge, Matrix.trace_sub, Matrix.trace_single_eq_of_ne _ _ _ h,
     Matrix.trace_single_eq_of_ne _ _ _ h.symm, sub_zero]
 

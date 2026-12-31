@@ -35,7 +35,7 @@ def incoming (a b : Bell.Mask P) : Marks P := ((0, a.1, b.1), 0, a.2, b.2)
 theorem combined (e f : Marks P) :
     Scanned.Phase (faults e * faults f) (faults (e + f)) := by
   obtain ⟨c, hc⟩ := Bell.faults_add e f
-  have iso := Bell.iso_mul (Bell.faults_iso e) (Bell.faults_iso f)
+  have iso := Matrix.isometry_mul (Bell.faults_iso e) (Bell.faults_iso f)
   rw [hc, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
     Bell.faults_iso, smul_smul] at iso
   have h := congrArg (fun M => M 0 0) iso

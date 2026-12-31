@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceParallelFrame
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Normalization of the physical readout operations
@@ -78,14 +79,11 @@ end Composition
 
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-theorem pauli_isometry (P : Pauli ι) : (Pauli.toMatrix P)ᴴ * Pauli.toMatrix P = 1 := by
-  rw [Pauli.conjTranspose_toMatrix, ← map_mul, inv_mul_cancel, map_one]
-
 private theorem shift_adjoint (u : ι → F2) : (shift u)ᴴ = shift u := by
   calc
     _ = (shift u)ᴴ * (shift u * shift u) := by
       rw [Time.shift_mul_shift, F2.vec_add_self, shift_zero', Matrix.mul_one]
-    _ = _ := by rw [← Matrix.mul_assoc, shift, pauli_isometry, Matrix.one_mul]
+    _ = _ := by rw [← Matrix.mul_assoc, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul]
 
 private theorem xMeas_adjoint (H : Matrix κ ι F2) (r : κ → F2) :
     (xMeas H r)ᴴ = xMeas H r := by
@@ -143,7 +141,7 @@ theorem tp_measured (fs : List (Mark m)) : Kraus.IsTP (measured fs) := by
       exact tp_diagonal (fun x => surfaceMergeHZ m *ᵥ x)
     exact tp_relabel ho (Equiv.addRight _)
   · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zph _)ᴴ,
-      zph, pauli_isometry, Matrix.one_mul, shift, pauli_isometry]
+      zph, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))]
 
 private theorem amp_pair (m : ℕ) :
     star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
@@ -208,11 +206,11 @@ theorem tp_bridgeRead (m : ℕ) : Kraus.IsTP (@bridgeRead m) := by
 theorem tp_frame (dec : Decoder (outProblem m T)) (o : Time.Tape m T) :
     Kraus.IsTP (frameKraus dec o) :=
   tp_correct (tp_diagonal Early.oldWord) (A := fun w => shift (frameCorrection dec o w))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 theorem tp_zFrame (dec : Decoder (splitProblem m T))
     (xo : Fin (T + 1) → SurfaceMergeXCheck m → F2) : Kraus.IsTP (zFrameKraus dec xo) :=
   tp_correct (tp_xMeas (mergePatchHX m)) (A := fun w => zph (zCorrection dec xo w))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 end LatticeSurgery.Seam.Parallel

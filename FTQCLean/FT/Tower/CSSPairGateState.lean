@@ -423,15 +423,6 @@ end PivotBasis
 
 section Bell
 
-/-- **Clifford circuits compose in order**: the matrix of `C ++ C'` runs `C` first. -/
-theorem circMatrix_append {ι : Type} [Fintype ι] [DecidableEq ι] (C C' : CliffordCircuit ι) :
-    CliffordCircuit.toMatrix (C ++ C') =
-      CliffordCircuit.toMatrix C' * CliffordCircuit.toMatrix C := by
-  induction C with
-  | nil => simp [CliffordCircuit.toMatrix]
-  | cons g C ih =>
-    rw [List.cons_append, CliffordCircuit.toMatrix, CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
-
 /-- **A Hadamard gate removes a free coordinate** of a flat vector, scaling it by `√2`. -/
 theorem hadamard_mulVec_flatVec_of_mem {R : Type} [Fintype R] [DecidableEq R] {S : Finset R}
     {a : R} (ha : a ∈ S) (κ : ℂ) :
@@ -569,7 +560,7 @@ theorem exists_bellGates_mulVec (L : Finset Q) : ∃ κ : ℂ,
         push Not at hne
         exact hq (Finset.mem_filter.2 ⟨mem_univ _, hne⟩)
       simpa using h p
-  rw [bellGates, List.map_append, circMatrix_append, ← Matrix.mulVec_mulVec, h1, hκ, hflat,
+  rw [bellGates, List.map_append, CliffordCircuit.toMatrix_append, ← Matrix.mulVec_mulVec, h1, hκ, hflat,
     cxStage_mulVec _ (Finset.nodup_toList _) ∅ (fun p _ => Finset.notMem_empty p)]
   have e : ∀ a : pairReg L → F2, (∀ p, a (logSnd p) =
       if p ∈ (∅ : Finset L) ∨ p ∈ (univ : Finset L).toList then a (logFst p) else 0) ↔
@@ -611,7 +602,7 @@ matrix of the gates `gs`. -/
 theorem gateRho_bellGates_append (L : Finset Q) (gs : List (EncGate (pairReg L))) :
     gateRho (bellGates L ++ gs) = CliffordCircuit.toMatrix (gs.map toCliff) *
       CSSInput.cssRho (bellLogCode L) * (CliffordCircuit.toMatrix (gs.map toCliff))ᴴ := by
-  rw [← gateRho_bellGates, gateRho, gateRho, List.map_append, circMatrix_append,
+  rw [← gateRho_bellGates, gateRho, gateRho, List.map_append, CliffordCircuit.toMatrix_append,
     conjTranspose_mul]
   simp only [Matrix.mul_assoc]
 

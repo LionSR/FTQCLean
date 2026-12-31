@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.LocationChannels
 import FTQCLean.FT.Sweep.BoxMemory
 import FTQCLean.FT.Sweep.ChannelCircuit
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # A translation-invariant memory for the toric code with general noise channels
@@ -104,7 +105,7 @@ theorem channelState_eq {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {J : T
     channelState M ℓ a ψ = outState (pauliVector M ℓ ψ) a := by
   unfold channelState outState
   refine sum_congr rfl fun j _ => sum_congr rfl fun rs _ => ?_
-  rw [sandwich_vecMulVec, channelKraus_mulVec]
+  rw [Matrix.mul_vecMulVec_star_mul_conjTranspose, channelKraus_mulVec]
 
 omit [NeZero L] in
 /-- An isometry on the left does not change norms. -/

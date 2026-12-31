@@ -7,6 +7,7 @@ import FTQCLean.FT.HierarchyTeleportation
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.IntermediateValue
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The universal gates of the phase-code protocol, and bias preservation
@@ -574,14 +575,6 @@ def effErr {n : Type*} [Fintype n] (U : ℝ → Matrix n n ℂ) (P : Matrix n n 
     Matrix n n ℂ :=
   U T * (U t)ᴴ * P * U t * (U T)ᴴ
 
-theorem conjTranspose_mul_self_of_mem {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (h : A ∈ unitaryGroup n ℂ) : Aᴴ * A = 1 :=
-  (Matrix.mem_unitaryGroup_iff').mp h
-
-theorem mul_conjTranspose_self_of_mem {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (h : A ∈ unitaryGroup n ℂ) : A * Aᴴ = 1 :=
-  (Matrix.mem_unitaryGroup_iff).mp h
-
 /-- **A gate whose evolution commutes with the fault preserves it** (Gottesman, p. 301: "When the
 Hamiltonian commutes with the error, it doesn't matter when the error occurs relative to the
 gate"): if every `U t` commutes with `P`, the effective error of `P` at any time is `P`. -/
@@ -589,11 +582,11 @@ theorem effErr_of_commute {n : Type*} [Fintype n] [DecidableEq n] (U : ℝ → M
     (P : Matrix n n ℂ) (hU : ∀ t, U t ∈ unitaryGroup n ℂ) (hc : ∀ t, U t * P = P * U t)
     (t T : ℝ) : effErr U P t T = P := by
   have h1 : (U t)ᴴ * P * U t = P := by
-    rw [Matrix.mul_assoc, ← hc t, ← Matrix.mul_assoc, conjTranspose_mul_self_of_mem (hU t),
+    rw [Matrix.mul_assoc, ← hc t, ← Matrix.mul_assoc, Matrix.conjTranspose_mul_of_mem_unitaryGroup (hU t),
       Matrix.one_mul]
   calc effErr U P t T = U T * ((U t)ᴴ * P * U t) * (U T)ᴴ := by
         simp only [effErr, Matrix.mul_assoc]
-    _ = P := by rw [h1, hc T, Matrix.mul_assoc, mul_conjTranspose_self_of_mem (hU T),
+    _ = P := by rw [h1, hc T, Matrix.mul_assoc, Matrix.mul_conjTranspose_of_mem_unitaryGroup (hU T),
         Matrix.mul_one]
 
 /-- The phase fault on the target is diagonal. -/
@@ -657,12 +650,12 @@ theorem no_biasPreserving_cnot (U : ℝ → M4) (hU : Continuous U)
     have e : effErr U z2 t 1 * effErr U z2 t 1 = U 1 * (U t)ᴴ * z2 * (U t * ((U 1)ᴴ * U 1) *
         (U t)ᴴ) * z2 * U t * (U 1)ᴴ := by
       simp only [effErr, Matrix.mul_assoc]
-    rw [e, conjTranspose_mul_self_of_mem (hu 1), Matrix.mul_one,
-      mul_conjTranspose_self_of_mem (hu t), Matrix.mul_one,
+    rw [e, Matrix.conjTranspose_mul_of_mem_unitaryGroup (hu 1), Matrix.mul_one,
+      Matrix.mul_conjTranspose_of_mem_unitaryGroup (hu t), Matrix.mul_one,
       show U 1 * (U t)ᴴ * z2 * z2 * U t * (U 1)ᴴ = U 1 * ((U t)ᴴ * (z2 * z2) * U t) * (U 1)ᴴ by
         simp only [Matrix.mul_assoc],
-      z2_mul_self, Matrix.mul_one, conjTranspose_mul_self_of_mem (hu t), Matrix.mul_one,
-      mul_conjTranspose_self_of_mem (hu 1)]
+      z2_mul_self, Matrix.mul_one, Matrix.conjTranspose_mul_of_mem_unitaryGroup (hu t), Matrix.mul_one,
+      Matrix.mul_conjTranspose_of_mem_unitaryGroup (hu 1)]
   have hpm : ∀ t ∈ Set.Icc (0 : ℝ) 1, effErr U z2 t 1 k k = 1 ∨ effErr U z2 t 1 k k = -1 :=
     fun t ht => by
       have hd := hcon t ht

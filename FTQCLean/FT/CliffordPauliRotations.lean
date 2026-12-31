@@ -33,16 +33,16 @@ open PauliRotationCalculus PauliProductInjection
 section CliffordRotations
 
 theorem ofReal_sqrt_two_pow_three : ((√2 : ℝ) : ℂ) ^ 3 = 2 * ((√2 : ℝ) : ℂ) := by
-  rw [pow_succ, ofReal_sqrt_two_sq]
+  rw [pow_succ, Clifford.ofReal_sqrt_two_sq]
 
 theorem ofReal_sqrt_two_pow_four : ((√2 : ℝ) : ℂ) ^ 4 = 4 := by
-  rw [show 4 = 2 * 2 from rfl, pow_mul, ofReal_sqrt_two_sq]
+  rw [show 4 = 2 * 2 from rfl, pow_mul, Clifford.ofReal_sqrt_two_sq]
   norm_num
 
 /-- Closes an identity of complex scalars polynomial in `i` and `√2`. -/
 local macro "iring" : tactic =>
   `(tactic| (ring_nf; (try simp only [Complex.I_sq, Complex.I_pow_three, Complex.I_pow_four,
-    ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three, ofReal_sqrt_two_pow_four]); (try ring_nf)))
+    Clifford.ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three, ofReal_sqrt_two_pow_four]); (try ring_nf)))
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
@@ -112,7 +112,7 @@ private theorem eq_iff' (j : ι) (t s : ι → F2) :
 private theorem inv_sqrt_two : ((√2 : ℝ) : ℂ)⁻¹ = ((√2 / 2 : ℝ) : ℂ) := by
   have h : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
     push_cast
-    linear_combination ofReal_sqrt_two_sq / 2
+    linear_combination Clifford.ofReal_sqrt_two_sq / 2
   exact inv_eq_of_mul_eq_one_right h
 
 theorem commute_Z_X {a b : ι} (hab : a ≠ b) : Commute (Z a : Pauli ι) (X b) := by

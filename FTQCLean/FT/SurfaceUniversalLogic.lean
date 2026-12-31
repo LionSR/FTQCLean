@@ -353,11 +353,6 @@ theorem teleOp_basis (φ : (SurfaceQubit m → F2) → ℂ) (b a x y : F2) :
   · rw [onL_tensorSum, hadT_ket, readIdeal_tensorSum, ketX_apply_smul]
   · simp
 
-theorem sqrt_two_inv_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
 /-- **Teleportation of a phase gate through the gadget operators.** On the magic state
 `|θ̄⟩ = (|0̄⟩ + θ|1̄⟩)/√2` (left patch) and the data `α|0̄⟩ + β|1̄⟩` (right patch), the gadget
 with outcomes `b`, `a` leaves `φ` on the left patch and on the right patch
@@ -390,7 +385,7 @@ theorem teleOp_phase (φ : (SurfaceQubit m → F2) → ℂ) (θ α β : ℂ) (b 
       show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one,
       zero_smul, tensorSum_add_right, tensorSum_smul_right]
   all_goals
-    rw [← sqrt_two_inv_mul_self]
+    rw [← Clifford.inv_sqrt_two_mul_self]
     module
 
 /-- **The `S` gadget** (Protocol 17.7 with a `|Ȳ⟩` patch, Litinski's twist-free version):

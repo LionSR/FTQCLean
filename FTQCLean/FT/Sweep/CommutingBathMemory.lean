@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Sweep.KickMemoryScale
 import FTQCLean.FT.Sweep.SymbolicCircuit
 import FTQCLean.FT.WeylClassical
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The memory for a commuting Gaussian bosonic bath
@@ -75,11 +76,6 @@ noncomputable def commutingBathState {𝒜 H : Type*} [Ring 𝒜] [Algebra ℂ �
     reducedState Q f hf (symKraus M ℓ Us Ds rs)
       (vecMulVec (withBath ψ fun _ => 1) (star (withBath ψ fun _ => 1))) (y, ()) (y', ())
 
-/-- The entries of `K ρ K^*` for a pure state `ρ`. -/
-theorem mul_vecMulVec_mul {n : Type*} [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
-    K * vecMulVec v (star v) * Kᴴ = vecMulVec (K *ᵥ v) (star (K *ᵥ v)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
-
 /-- The state of the circuit with the noise evaluated by `φ`, as a sum over the records. -/
 theorem periodState_map_eq_sum {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
     {R : Type*} [CommRing R] [Algebra ℂ R]
@@ -93,7 +89,7 @@ theorem periodState_map_eq_sum {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
           ((symKraus M ℓ Us Ds rs).map φ)ᴴ :
             Matrix ((Toric.Edge L → F2) × Unit) ((Toric.Edge L → F2) × Unit) ℂ)
           (y, ()) (y', ()) := by
-  simp only [map_symKraus, mul_vecMulVec_mul]
+  simp only [map_symKraus, Matrix.mul_vecMulVec_star_mul_conjTranspose]
   rw [periodState, Fintype.sum_prod_type]
   refine sum_congr rfl fun rs _ => ?_
   ext y y'

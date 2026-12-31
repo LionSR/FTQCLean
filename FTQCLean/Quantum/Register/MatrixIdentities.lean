@@ -23,6 +23,7 @@ Source: Gottesman, Section 1.1 (states, unitary operators and density matrices).
   `U U† = 1` and `U† U = 1`.
 * `Matrix.mul_vecMulVec_star_mul_conjTranspose`: `M |v⟩⟨v| M† = |M v⟩⟨M v|`.
 * `Matrix.star_dotProduct_self_eq_sum`: `⟨v, v⟩ = ∑ᵢ |vᵢ|²`.
+* `Matrix.isometry_mul`: a product of isometries is an isometry.
 -/
 
 open scoped Kronecker
@@ -118,5 +119,11 @@ theorem trace_zmod_two {R : Type*} [AddCommMonoid R] (M : Matrix (ZMod 2) (ZMod 
 theorem det_zmod_two {R : Type*} [CommRing R] (M : Matrix (ZMod 2) (ZMod 2) R) :
     M.det = M 0 0 * M 1 1 - M 0 1 * M 1 0 :=
   Matrix.det_fin_two M
+
+/-- A product of isometries is an isometry. -/
+theorem isometry_mul {A B C : Type*} [Fintype A] [Fintype B] [DecidableEq B] [DecidableEq C]
+    {M : Matrix A B ℂ} {N : Matrix B C ℂ} (hM : Mᴴ * M = 1) (hN : Nᴴ * N = 1) :
+    (M * N)ᴴ * (M * N) = 1 := by
+  rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ, hM, Matrix.one_mul, hN]
 
 end Matrix

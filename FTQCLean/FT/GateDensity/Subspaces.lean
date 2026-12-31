@@ -305,8 +305,8 @@ theorem logarithm_on {A : Submodule ℂ (N → ℂ)} {g : Un} (hg : g ∈ unitar
     Lagrange.eval_interpolate_at_node _ (Function.injective_id.injOn) (hs.mem_toFinset.mpr hz)
   let _ : IsStarNormal (g : Mat) := by
     refine ⟨?_⟩
-    rw [Commute, SemiconjBy, star_eq_conjTranspose, conjTranspose_mul_self' g.property,
-      mul_conjTranspose_self' g.property]
+    rw [Commute, SemiconjBy, star_eq_conjTranspose, Matrix.conjTranspose_mul_of_mem_unitaryGroup g.property,
+      Matrix.mul_conjTranspose_of_mem_unitaryGroup g.property]
   have hc : cfc (fun z : ℂ => (Complex.arg z : ℂ)) (g : Mat) = Polynomial.aeval (g : Mat) P := by
     rw [← cfc_polynomial P (g : Mat)]
     exact cfc_congr fun z hz => (hp z hz).symm

@@ -641,16 +641,12 @@ noncomputable def coef (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o 
 noncomputable def bornR (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o : Fin n → Bool) : ℝ :=
   Complex.normSq (coef β ψ o)
 
-theorem inv_sqrt_two_mul_self : (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem star_inv_sqrt_two : star ((Real.sqrt 2 : ℂ)⁻¹) = (Real.sqrt 2 : ℂ)⁻¹ := by
   rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
 
 theorem sum_bb (β x y : Bool) :
     ∑ o, bb β o x * star (bb β o y) = if x = y then 1 else 0 := by
-  have h := inv_sqrt_two_mul_self
+  have h := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   rw [Fintype.sum_bool]
   cases β <;> cases x <;> cases y <;> simp [bb, h] <;> norm_num
 
@@ -1500,7 +1496,7 @@ theorem bornR_magic : bornR (fun _ => true) psiA (fun _ => false) = (2 + Real.sq
     rw [coef, sum_fin_one]
     simp only [bvec, bb, psiA, Bool.false_and, Fin.prod_univ_one, ↓reduceIte, one_mul,
       Bool.false_eq_true, star_inv_sqrt_two]
-    rw [inv_sqrt_two_mul_self]
+    rw [(Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
     apply Complex.ext
     · simp
       field_simp

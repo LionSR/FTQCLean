@@ -165,18 +165,11 @@ theorem norm_colState_of_isometry {P I : Type} [Fintype P] [DecidableEq I]
   rw [hA, Matrix.one_apply_eq] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast h)
 
-theorem mul_isometry {P Q I : Type} [Fintype P] [Fintype Q] [DecidableEq Q] [DecidableEq I]
-    {A : Matrix P Q ℂ} {B : Matrix Q I ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1) :
-    (A * B)ᴴ * (A * B) = 1 := by
-  calc (A * B)ᴴ * (A * B) = Bᴴ * (Aᴴ * A) * B := by
-        simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = 1 := by rw [hA, Matrix.mul_one, hB]
-
 /-- A braid takes the encoded qubits to orthonormal states. -/
 theorem fibRep_mul_encMat_isometry (n : ℕ) (w : List (Fin (4 * n - 1) × Bool)) :
     ((fibRep (4 * n) (BraidGroup.ofWord w) .vac).val * encMat n)ᴴ *
       ((fibRep (4 * n) (BraidGroup.ofWord w) .vac).val * encMat n) = 1 :=
-  mul_isometry (mem_unitaryGroup_iff'.1 (fibRep (4 * n) (BraidGroup.ofWord w) .vac).property)
+  Matrix.isometry_mul (mem_unitaryGroup_iff'.1 (fibRep (4 * n) (BraidGroup.ofWord w) .vac).property)
     (encMat_isometry n)
 
 /-- The measurement distribution of a braid is a probability distribution. -/
@@ -225,7 +218,7 @@ theorem statDist_braidLaw_le {n : ℕ} {w : List (Fin (4 * n - 1) × Bool)} {z :
     simp [born, colState, hz]
   have h₂ : colState (z • A) 0 = z • colState A 0 := rfl
   have h₃ : (encMat n * M)ᴴ * (encMat n * M) = 1 :=
-    mul_isometry (encMat_isometry n) (mem_unitaryGroup_iff'.1 hM)
+    Matrix.isometry_mul (encMat_isometry n) (mem_unitaryGroup_iff'.1 hM)
   rw [braidLaw_eq, h₁, ← funext (sum_born_encMat_mul n M)]
   refine (statDist_map_le (readout n) _ _).trans ((statDist_born_le ?_
     (norm_colState_of_isometry h₃ 0)).trans ?_)

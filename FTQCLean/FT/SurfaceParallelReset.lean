@@ -113,7 +113,7 @@ theorem tp_ideal (i : Fin n) {φ : PatchWord m → ℂ} (norm : mass φ = 1) :
 
 theorem tp_actual (i : Fin n) {out : PatchWord m → ℂ} (norm : mass out = 1)
     (e : PatchWord m) : Kraus.IsTP (actual i out e) :=
-  onPatch_tp i (tp_after (tp_replace norm) (pauli_isometry _))
+  onPatch_tp i (tp_after (tp_replace norm) ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))))
 
 theorem actual_eq (i : Fin n) (out : PatchWord m → ℂ) (e z : PatchWord m) :
     actual i out e (z + e) = ideal i out z := by

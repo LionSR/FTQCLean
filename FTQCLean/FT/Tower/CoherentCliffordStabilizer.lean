@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordPush
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The stabilizer formalism at level `0`: every period of a Clifford circuit is a stabilizer flip
@@ -193,10 +194,6 @@ theorem toMatrix_eq_pmat (π : Pauli Q) :
 theorem toMatrix_mul_conjTranspose (π : Pauli Q) :
     Pauli.toMatrix π * (Pauli.toMatrix π)ᴴ = 1 :=
   Matrix.mem_unitaryGroup_iff.mp (Pauli.toMatrix_mem_unitaryGroup π)
-
-theorem conjTranspose_toMatrix_mul (π : Pauli Q) :
-    (Pauli.toMatrix π)ᴴ * Pauli.toMatrix π = 1 :=
-  Matrix.mem_unitaryGroup_iff'.mp (Pauli.toMatrix_mem_unitaryGroup π)
 
 /-- Conjugating by a Pauli operator ignores its phase. -/
 theorem conj_toMatrix (π : Pauli Q) (G : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -694,7 +691,7 @@ theorem pmat4_ne_zero (w : PV Q) : pmat4 w ≠ 0 := by
   have e : pmat4 w = Pauli.toMatrix (⟨toF w.2.1, toF w.2.2, w.1⟩ : Pauli Q) := by
     rw [toMatrix_eq_pmat, pmat4, Pauli.phaseChar_apply]
   simp only [Matrix.mul_zero] at h2
-  rw [e, conjTranspose_toMatrix_mul] at h2
+  rw [e, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))] at h2
   exact one_ne_zero h2
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -977,7 +974,7 @@ theorem pmatO_some_zero {Q : Type} [Fintype Q] [DecidableEq Q] :
 theorem conj_end {Q : Type} [Fintype Q] [DecidableEq Q] (π : Pauli Q) :
     (Pauli.toMatrix π)ᴴ * pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) *
       Pauli.toMatrix π = (1 : ℂ) • pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) := by
-  rw [pmatO_some_zero, Matrix.mul_one, conjTranspose_toMatrix_mul, one_smul]
+  rw [pmatO_some_zero, Matrix.mul_one, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), one_smul]
 
 theorem act_Z_cfg0 {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
     (q : Q) : (⟨0, fun _ _ => 1, Pauli.Z q⟩ : PFrame L Q).act cfg0 = cfg0 := by

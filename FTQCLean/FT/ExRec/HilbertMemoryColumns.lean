@@ -579,9 +579,9 @@ noncomputable def pauliL (x z : F2) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :
   (if x = 1 then SteaneMagicDet.xL else 1) * (if z = 1 then SteaneMagicT.zL else 1)
 
 omit [DecidableEq Q] in
-theorem xOne_eq : SteaneMagicDet.xOne = pauliM 1 0 := by
+theorem xOne_eq : Universality.pauliX = pauliM 1 0 := by
   ext t s
-  simp only [SteaneMagicDet.xOne, pauliM, Matrix.of_apply, zero_mul]
+  simp only [Universality.pauliX, pauliM, Matrix.of_apply, zero_mul]
   simp
 
 omit [DecidableEq Q] in

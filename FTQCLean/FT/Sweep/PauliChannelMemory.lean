@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Crypto.AuthenticationKeyLength
 import FTQCLean.FT.Sweep.HilbertMemory
 import FTQCLean.Quantum.Channel.DiamondBounds
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The physical toric memory with Pauli channels
@@ -143,10 +144,6 @@ theorem length_records (hL : 2 ≤ L) (hs : List (List (Toric.Extraction.Fault L
   | nil => exact fun _ => rfl
   | cons fs hs ih => exact fun E => congrArg Nat.succ (ih _)
 
-theorem sandwich_vecMulVec {n : Type*} [Fintype n] (A : Matrix n n ℂ) (ψ : n → ℂ) :
-    A * vecMulVec ψ (star ψ) * Aᴴ = vecMulVec (A *ᵥ ψ) (star (A *ᵥ ψ)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
-
 /-- If all records but one give zero, and one gives `c φ` with `‖c‖ = 1`, the state is `φ`. -/
 theorem historyState_eq (hL : 2 ≤ L) {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
     {hs : List (List (Toric.Extraction.Fault L))} (hT : hs.length = T)
@@ -161,7 +158,7 @@ theorem historyState_eq (hL : 2 ≤ L) {B : Type} (M : InvariantMachine 2 B) (�
     rw [List.getElem_ofFn]
     rfl
   unfold historyState
-  simp only [sandwich_vecMulVec]
+  simp only [Matrix.mul_vecMulVec_star_mul_conjTranspose]
   rw [Fintype.sum_eq_single r0]
   · obtain ⟨c, h1, h2⟩ := h r0
     rw [ite_eq_left hr0] at h2

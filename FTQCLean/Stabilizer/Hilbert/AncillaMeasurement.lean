@@ -371,11 +371,6 @@ omit [Fintype ι] [DecidableEq ι] in
 private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ b : F2, f b = f 0 + f 1 :=
   Fin.sum_univ_two f
 
-private theorem inv_sqrt_two_mul_self' :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem measProj_zero_eq (P : Pauli ι) : measProj P 0 = (1 / 2 : ℂ) • (1 + toMatrix P) := by
   rw [measProj, signed_zero]
 
@@ -390,7 +385,7 @@ theorem pauliMeasCircuit_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
   rw [pauliMeasCircuit, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, joint_ancKet_zero,
     hadamard_anc_mulVec_branch, ctrlPauli_mulVec_branch, hadamard_anc_mulVec_branch,
     measProj_zero_eq, measProj_one_eq]
-  have h := inv_sqrt_two_mul_self'
+  have h := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   congr 1 <;> ext x <;>
     simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul, Matrix.smul_mulVec,
       Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.mulVec_smul, add_zero,
@@ -473,7 +468,7 @@ theorem faultyPauliMeasCircuit_mulVec {L R : Pauli ι} (hR : R.IsHermitian)
     hadamard_anc_mulVec_branch, ctrlPauli_mulVec_branch, toMatrix_X_anc_mulVec_branch,
     ctrlPauli_mulVec_branch, hadamard_anc_mulVec_branch, toMatrix_inl_mulVec_branch,
     toMatrix_Z_anc_mulVec_branch, measProj_zero_eq, measProj_one_eq, map_mul]
-  have h := inv_sqrt_two_mul_self'
+  have h := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   congr 1 <;> ext x <;>
     simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec,
       Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_sub, ← Matrix.mulVec_mulVec, hRR,

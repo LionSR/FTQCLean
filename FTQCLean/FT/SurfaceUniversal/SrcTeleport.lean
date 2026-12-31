@@ -63,11 +63,6 @@ theorem neg_one_pow_val_mul (a b : F2) : (-1 : ℂ) ^ (a.val * b.val) = sgn (a *
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [sgn, show (1 : F2).val = 1 from rfl]
 
-/-- The square of `√2` as a complex number. -/
-theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
-  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
-  norm_num
-
 open LogicalCompile in
 /-- The action of the Pauli operator `X^a Z^b` on the qubit `o`. -/
 theorem pauliAt_mulVec (o : A) (a b : F2) (ψ : (A → F2) → ℂ) (u : A → F2) :
@@ -192,7 +187,7 @@ theorem teleport_diag (q i : A) (hqi : q ≠ i) (w : F2 → ℂ) (b₁ b₂ : F2
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b₁ with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b₂ with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;> simp [ofReal_sqrt_two_sq]
+    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;> simp [Clifford.ofReal_sqrt_two_sq]
 
 /-- The reset of the qubit `i` reads the state `w` of `i` at the outcome. -/
 theorem resetOp_attach (i : A) (φ w : F2 → ℂ) (b : F2) (ψ : (A → F2) → ℂ) :

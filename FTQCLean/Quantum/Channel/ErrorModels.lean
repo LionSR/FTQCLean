@@ -884,16 +884,11 @@ private theorem hadamard_eq : Qubit.hadamard = ((√2 : ℝ) : ℂ)⁻¹ • had
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
     simp [Qubit.hadamard, show (1 : ZMod 2).val = 1 from rfl]
 
-private theorem sqrt_two_inv_mul : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  push_cast
-  ring
-
 /-- Conjugating by the Hadamard gate is conjugating by `[[1, 1], [1, -1]]`, halved. -/
 private theorem hadamard_conj_eq (A : Matrix (ZMod 2) (ZMod 2) ℂ) :
     Qubit.hadamard * A * Qubit.hadamardᴴ = (1 / 2 : ℂ) • (hadamard0 * A * hadamard0ᴴ) := by
   rw [hadamard_eq, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, star_inv₀, Complex.star_def, Complex.conj_ofReal, sqrt_two_inv_mul]
+    smul_smul, star_inv₀, Complex.star_def, Complex.conj_ofReal, (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
 
 /-- The Hadamard gate is unitary. -/
 theorem qubit_hadamard_mul_conjTranspose : Qubit.hadamard * Qubit.hadamardᴴ = 1 := by

@@ -77,7 +77,7 @@ theorem tp : ∀ g : Instruction T, g.operation.IsTP
   | .apply u => by
     change (KrausFamily.single u.val.val).IsTP
     rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
-    exact ClosedSubgroupTangent.conjTranspose_mul_self' u.val.property
+    exact Matrix.conjTranspose_mul_of_mem_unitaryGroup u.val.property
   | .wait => by
     change (KrausFamily.single (1 : Act Q one one)).IsTP
     rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]

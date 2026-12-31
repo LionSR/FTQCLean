@@ -448,10 +448,6 @@ theorem hadRow_eq_prod (m a : Fin 7 → F2) : hadRow m a = ∏ i, hb (m i) (a i)
 
 theorem sum_F2 (g : F2 → ℂ) : ∑ v, g v = g 0 + g 1 := F2.sum_eq g
 
-theorem sqrt2_inv_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem f2_cases (y : F2) : y = 0 ∨ y = 1 := by
   revert y
   decide
@@ -459,7 +455,7 @@ theorem f2_cases (y : F2) : y = 0 ∨ y = 1 := by
 theorem f2_zero_ne_one : (0 : F2) ≠ 1 := by decide
 
 theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hb v y * hb v y' = if y = y' then 1 else 0 := by
-  have h2 := sqrt2_inv_mul_self
+  have h2 := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   rw [F2.sum_eq]
   simp only [hb, zero_mul, sgn_zero, one_mul, mul_one]
   rcases f2_cases y with rfl | rfl <;> rcases f2_cases y' with rfl | rfl

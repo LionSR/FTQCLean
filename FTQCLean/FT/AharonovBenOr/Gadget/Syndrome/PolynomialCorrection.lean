@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Decoding
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.DegreeReduction
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Ideal correction of the polynomial code
@@ -720,13 +721,6 @@ theorem coherentPolynomialCorrection_slice_encoded (α : Word) (hα : Function.I
   change (referenceWeightedInverseFourier c).mulVec S a = _
   rw [hη]
 
-private theorem isometry_mul {A B E : Type} [Fintype A] [Fintype B] [DecidableEq B]
-    [DecidableEq E] {U : Matrix A B ℂ} {V : Matrix B E ℂ}
-    (hU : Uᴴ * U = 1) (hV : Vᴴ * V = 1) : (U * V)ᴴ * (U * V) = 1 := by
-  calc
-    _ = Vᴴ * (Uᴴ * U) * V := by simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    _ = _ := by rw [hU, Matrix.mul_one, hV]
-
 private theorem isometry_kronecker_one {A B E : Type} [Fintype A] [DecidableEq B]
     [Fintype E] [DecidableEq E] {U : Matrix A B ℂ} (hU : Uᴴ * U = 1) :
     (U ⊗ₖ (1 : Matrix E E ℂ))ᴴ * (U ⊗ₖ (1 : Matrix E E ℂ)) = 1 := by
@@ -739,7 +733,7 @@ theorem coherentPolynomialCorrection_isometry (c : I → (ZMod p)ˣ)
       coherentPolynomialCorrection (R := R) c C D = 1 := by
   have hdit (B : LinearCode (ZMod p) I) :
       (coherentDitCorrection (R := R) B)ᴴ * coherentDitCorrection (R := R) B = 1 :=
-    isometry_mul (forward_gram (correctionFeedback (R := R) B))
+    Matrix.isometry_mul (forward_gram (correctionFeedback (R := R) B))
       (coherentSyndromeOp_isometry (Prod.snd : R × Word → Word) B.toAddSubgroup)
   let U := referenceWeightedFourier (R := R) c
   have hU : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp (referenceWeightedFourier_unitary c)
@@ -749,10 +743,10 @@ theorem coherentPolynomialCorrection_isometry (c : I → (ZMod p)ˣ)
     rw [← referenceWeightedFourier_adjoint, Matrix.conjTranspose_conjTranspose]
     exact hU'
   rw [coherentPolynomialCorrection]
-  apply isometry_mul _ (hdit C)
+  apply Matrix.isometry_mul _ (hdit C)
   apply isometry_kronecker_one
   rw [coherentPhaseCorrection]
-  exact isometry_mul (isometry_mul (isometry_kronecker_one hinv) (hdit D)) hU
+  exact Matrix.isometry_mul (Matrix.isometry_mul (isometry_kronecker_one hinv) (hdit D)) hU
 
 /-- The unconditional channel of the existing coherent recovery. Both
 retained records are traced out through the QICLean channel. -/

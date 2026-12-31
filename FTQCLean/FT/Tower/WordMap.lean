@@ -235,14 +235,9 @@ theorem rot_mul_rot_neg (θ : ℝ) (a : A) : Clifford.rot θ a * Clifford.rot (-
   push_cast
   ring
 
-theorem inv_sqrt_two_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem qubit_hadamard_mul_self : Qubit.hadamard * Qubit.hadamard = 1 := by
   ext a b
-  rw [Qubit.hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_sqrt_two_mul_self,
+  rw [Qubit.hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Clifford.inv_sqrt_two_mul_self,
     Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, show ∀ f : F2 → ℂ, ∑ x : F2, f x = f 0 +
       f 1 from Fin.sum_univ_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>

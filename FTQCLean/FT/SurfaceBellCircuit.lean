@@ -79,8 +79,8 @@ theorem pa_apply (e : Mask I) (y x : I → F2) :
 
 theorem pa_iso (e : Mask I) : (pa e)ᴴ * pa e = 1 := by
   rw [pa, W, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (shift _)ᴴ,
-    shift, pauli_isometry, Matrix.one_mul]
-  exact pauli_isometry _
+    shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul]
+  exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
 
 theorem pa_mul (a b : Mask I) : Scales (pa a * pa b) (pa (a + b)) :=
   ⟨_, W_mul_W ..⟩
@@ -336,12 +336,6 @@ measured after that layer.
 
 section Circuit
 
-theorem iso_mul {A B C : Type} [Fintype A] [Fintype B] [DecidableEq B] [DecidableEq C]
-    {M : Matrix A B ℂ} {N : Matrix B C ℂ}
-    (hm : Mᴴ * M = 1) (hn : Nᴴ * N = 1) : (M * N)ᴴ * (M * N) = 1 := by
-  rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ, hm,
-    Matrix.one_mul, hn]
-
 structure Draw (I : Type) where
   prep : Marks I
   first : Marks I
@@ -373,9 +367,9 @@ noncomputable def measure (u v : (I → F2) → ℂ) (r : Mask I) := read r * f.
 
 theorem measure_tp {u v : (I → F2) → ℂ} (hu : mass u = 1) (hv : mass v = 1) :
     Kraus.IsTP (f.measure u v) :=
-  tp_after read_tp (iso_mul (iso_mul (faults_iso _)
-    (iso_mul (faults_iso _) (iso_mul (signed_iso consume_inv.injective 0)
-      (iso_mul (faults_iso _) (iso_mul (signed_iso create_inv.injective 0)
+  tp_after read_tp (Matrix.isometry_mul (Matrix.isometry_mul (faults_iso _)
+    (Matrix.isometry_mul (faults_iso _) (Matrix.isometry_mul (signed_iso consume_inv.injective 0)
+      (Matrix.isometry_mul (faults_iso _) (Matrix.isometry_mul (signed_iso create_inv.injective 0)
         (faults_iso _)))))) (load_iso hu hv))
 
 theorem prepare_scale (u v : (I → F2) → ℂ) :

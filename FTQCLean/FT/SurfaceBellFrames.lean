@@ -46,7 +46,7 @@ noncomputable def op : RegOp n m := a.part univ
 theorem op_iso : a.opᴴ * a.op = 1 := by
   unfold op part
   apply Finset.noncommProd_induction _ _ _ (fun A => Aᴴ * A = 1)
-  · exact fun _ _ => iso_mul
+  · exact fun _ _ => Matrix.isometry_mul
   · simp
   · intro i _
     rw [onPatch_adjoint, onPatch_mul, pa_iso, onPatch_one]

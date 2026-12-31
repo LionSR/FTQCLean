@@ -162,8 +162,8 @@ noncomputable def memory (f : MemoryDraw m T) (d : EndDraw m) (r : MemTape m T) 
 
 theorem before_tp (f : MemoryDraw m T) : Kraus.IsTP (beforeTerminal f) :=
   tp_correct (tp_correct ((pairRound m).repeated f)
-    (A := fun _ => zph (fun q => (finalMark f q).2)) (fun _ => pauli_isometry _))
-      (A := fun _ => shift (fun q => (finalMark f q).1)) (fun _ => pauli_isometry _)
+    (A := fun _ => zph (fun q => (finalMark f q).2)) (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))))
+      (A := fun _ => shift (fun q => (finalMark f q).1)) (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 theorem memory_tp (f : MemoryDraw m T) (d : EndDraw m) : Kraus.IsTP (memory f d) :=
   tp_pair (before_tp f) (L := fun o => d.terminal (memDecode o)) (fun _ => d.terminal_tp _)

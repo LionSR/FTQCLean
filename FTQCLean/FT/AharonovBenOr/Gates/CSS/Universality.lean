@@ -328,7 +328,7 @@ def step {X : Type} [Fintype X] [DecidableEq X] (L : Layout bit X)
 theorem step_tp {X : Type} [Fintype X] [DecidableEq X] (L : Layout bit X)
     (u : Matrix.unitaryGroup X ℂ) : (step L u).IsTP := by
   rw [step, KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
-  exact conjTranspose_mul_self' (relabel L.unpack u).property
+  exact Matrix.conjTranspose_mul_of_mem_unitaryGroup (relabel L.unpack u).property
 
 def action : (g : Gate) → Device bit g.input g.output
   | .single g => step cell (unary g)

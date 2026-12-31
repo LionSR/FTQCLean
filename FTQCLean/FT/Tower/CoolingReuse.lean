@@ -616,15 +616,11 @@ theorem reuseMap_eq {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 �
     local_conj_rep (isLocalMat_hgate q β) (isLocalMat_hgate q β), loc1_hgate,
     local_conj_rep (isLocalMat_prepP q f) (isLocalMat_prepP q f), prepP, loc1_pq]
 
-theorem sqrt2_inv_mul : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 /-- The Hadamard gate on a diagonal qubit: `H diag(t, 1 - t) H = ((t + (-1)^(i+j) (1 - t)) / 2)`. -/
 theorem hadamard_thermal (t : ℝ) :
     Qubit.hadamard * thermal t * Qubit.hadamardᴴ =
       Matrix.of fun i j => ((t : ℂ) + sg (i + j) * ((1 - t : ℝ) : ℂ)) / 2 := by
-  have hs := sqrt2_inv_mul
+  have hs := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   have hv : (1 : ZMod 2).val = 1 := rfl
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>

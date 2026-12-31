@@ -53,7 +53,7 @@ theorem one_pass_state (g : W.letters)
   intro z F hn d
   exact (h.step_patches g (k := k) hx F hn d).recover
     ((h.range.compare_tp _).comp (z.operate_tp _ _)) (h.code.columns_gram _)
-    (ClosedSubgroupTangent.conjTranspose_mul_self' g.val.property) hs hp he
+    (Matrix.conjTranspose_mul_of_mem_unitaryGroup g.val.property) hs hp he
 
 theorem clean_state (g : W.letters) (hk : k ≤ q)
     {ρ : Act Q (side W.arity R) (side W.arity R)}
@@ -68,7 +68,7 @@ theorem clean_state (g : W.letters) (hk : k ≤ q)
   have hv : (h.code.columns W.arity * g.val.val)ᴴ * (h.code.columns W.arity * g.val.val) = 1 := by
     rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (h.code.columns _)ᴴ,
       h.code.columns_gram, Matrix.one_mul]
-    exact ClosedSubgroupTangent.conjTranspose_mul_self' g.val.property
+    exact Matrix.conjTranspose_mul_of_mem_unitaryGroup g.val.property
   exact (h.clean_patches g hx hk).recover (h.step g).ideal_tp (h.code.columns_gram _)
     hv hs hp he
 
