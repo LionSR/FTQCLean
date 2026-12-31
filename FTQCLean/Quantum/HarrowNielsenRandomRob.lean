@@ -437,7 +437,7 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
     {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
-    let ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
+    let ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • kronVec (e k) (f k)
     mix (pureProj ψ) (maxMixed A B)
       ((Fintype.card A * Fintype.card B : ℝ) * maxOffDiagProd s) ∈ VidalTarrach.Sep A B := by
   intro ψ
@@ -452,7 +452,7 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
   dsimp only at hVT
   set tVT : ℝ := (∑ k : κ, s k) ^ 2 - 1
   have hbase_cone : IsSepCone (pureProj ψ +
-      ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (tvec (e j) (f k))) := by
+      ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (kronVec (e j) (f k))) := by
     by_cases htVT0 : tVT = 0
     · have hoff0 : ∀ j : κ, ∀ k ∈ Finset.univ.erase j, s j * s k = 0 := by
         have hsum0 : ∑ j : κ, ∑ k ∈ Finset.univ.erase j, s j * s k = 0 := by
@@ -470,7 +470,7 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
           Finset.sum_nonneg fun b _ => mul_nonneg (hs a) (hs b)).1 hsum0 j (Finset.mem_univ j)
         exact (Finset.sum_eq_zero_iff_of_nonneg fun b _ => mul_nonneg (hs j) (hs b)).1 h1 k hk
       have hsumZ : (∑ j : κ, ∑ k ∈ Finset.univ.erase j,
-          (s j * s k) • pureProj (tvec (e j) (f k))) = 0 := by
+          (s j * s k) • pureProj (kronVec (e j) (f k))) = 0 := by
         refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun k hk => ?_
         rw [hoff0 j k hk, zero_smul]
       rw [hsumZ, add_zero]
@@ -480,7 +480,7 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
     · have h1tVT : 0 < 1 + tVT := by linarith [hVT.1]
       refine ⟨1 + tVT, mix (pureProj ψ)
         ((1 / tVT) • ∑ j : κ, ∑ k ∈ Finset.univ.erase j,
-          (s j * s k) • pureProj (tvec (e j) (f k))) tVT, h1tVT.le, ?_, ?_⟩
+          (s j * s k) • pureProj (kronVec (e j) (f k))) tVT, h1tVT.le, ?_, ?_⟩
       · simpa [ψ, tVT, htVT0] using hVT.2.2
       · unfold mix
         rw [smul_add, smul_smul, smul_smul, smul_smul]
@@ -501,21 +501,22 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
     conv_lhs => rw [← Matrix.one_kronecker_one, hA1, hB1]
     rw [Matrix.add_kronecker, Matrix.kronecker_add, Matrix.kronecker_add]
     abel
-  have hPAPB : PA ⊗ₖ PB = ∑ j : κ, ∑ k : κ, pureProj (tvec (e j) (f k)) := by
+  have hPAPB : PA ⊗ₖ PB = ∑ j : κ, ∑ k : κ, pureProj (kronVec (e j) (f k)) := by
     dsimp only [PA, PB]
     rw [sum_kronecker_eq]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [kronecker_sum_eq]
-    exact Finset.sum_congr rfl fun k _ => (pureProj_tvec (e j) (f k)).symm
+    exact Finset.sum_congr rfl fun k _ => (pureProj_kronVec (e j) (f k)).symm
   have hcore_eq : pureProj ψ + m • (PA ⊗ₖ PB) =
-      (pureProj ψ + ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (tvec (e j) (f k))) +
-        (∑ j : κ, m • pureProj (tvec (e j) (f j))) +
-        (∑ j : κ, ∑ k ∈ Finset.univ.erase j, (m - s j * s k) • pureProj (tvec (e j) (f k))) := by
+      (pureProj ψ + ∑ j : κ, ∑ k ∈ Finset.univ.erase j,
+        (s j * s k) • pureProj (kronVec (e j) (f k))) +
+        (∑ j : κ, m • pureProj (kronVec (e j) (f j))) +
+        (∑ j : κ, ∑ k ∈ Finset.univ.erase j, (m - s j * s k) • pureProj (kronVec (e j) (f k))) := by
     rw [hPAPB, Finset.smul_sum]
-    have hinner : ∀ j : κ, m • ∑ k : κ, pureProj (tvec (e j) (f k)) =
-        m • pureProj (tvec (e j) (f j)) +
-          ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (tvec (e j) (f k)) +
-          ∑ k ∈ Finset.univ.erase j, (m - s j * s k) • pureProj (tvec (e j) (f k)) := by
+    have hinner : ∀ j : κ, m • ∑ k : κ, pureProj (kronVec (e j) (f k)) =
+        m • pureProj (kronVec (e j) (f j)) +
+          ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (kronVec (e j) (f k)) +
+          ∑ k ∈ Finset.univ.erase j, (m - s j * s k) • pureProj (kronVec (e j) (f k)) := by
       intro j
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), smul_add, Finset.smul_sum, add_assoc]
       congr 1
@@ -528,11 +529,11 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
     rw [hcore_eq]
     refine isSepCone_add (isSepCone_add hbase_cone ?_) ?_
     · refine isSepCone_sum _ _ fun j _ => ?_
-      rw [pureProj_tvec]
+      rw [pureProj_kronVec]
       exact isSepCone_smul hm0 (isSepCone_kronecker_posSemidef (pureProj_posSemidef _)
         (pureProj_posSemidef _))
     · refine isSepCone_sum _ _ fun j _ => isSepCone_sum _ _ fun k hk => ?_
-      rw [pureProj_tvec]
+      rw [pureProj_kronVec]
       have hsub_nn : 0 ≤ m - s j * s k :=
         sub_nonneg.2 (mul_le_maxOffDiagProd (Finset.ne_of_mem_erase hk).symm)
       exact isSepCone_smul hsub_nn (isSepCone_kronecker_posSemidef (pureProj_posSemidef _)
@@ -562,10 +563,11 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
     congr 1
     rw [div_eq_mul_inv, one_div, mul_comm]
   have hψ_norm : star ψ ⬝ᵥ ψ = 1 := by
-    have hst : star ψ = ∑ j : κ, (s j : ℂ) • star (tvec (e j) (f j)) := by
+    have hst : star ψ = ∑ j : κ, (s j : ℂ) • star (kronVec (e j) (f j)) := by
       ext p; simp [ψ, star_sum]
     rw [hst, sum_dotProduct]
-    simp only [ψ, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul, dot_tvec, he, hf,
+    simp only [ψ, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+      dotProduct_kronVec, he, hf,
       mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     have : ∑ k : κ, (s k : ℂ) * (s k : ℂ) = ((∑ k : κ, s k ^ 2 : ℝ) : ℂ) := by
       push_cast; refine Finset.sum_congr rfl fun k _ => by ring
@@ -592,10 +594,10 @@ theorem le_of_mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableE
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0)
     {t : ℝ} (ht0 : 0 ≤ t)
-    (hmix : mix (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k)))
+    (hmix : mix (pureProj (∑ k : κ, (s k : ℂ) • kronVec (e k) (f k)))
       (maxMixed A B) t ∈ VidalTarrach.Sep A B) :
     (Fintype.card A * Fintype.card B : ℝ) * maxOffDiagProd s ≤ t := by
-  set ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
+  set ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • kronVec (e k) (f k)
   rcases maxOffDiagProd_eq_zero_or_exists s with h0 | ⟨i, j, hij, hmax⟩
   · rw [h0, mul_zero]; exact ht0
   · rw [hmax]
@@ -603,7 +605,7 @@ theorem le_of_mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableE
       mul_pos (Nat.cast_pos.2 Fintype.card_pos) (Nat.cast_pos.2 Fintype.card_pos)
     have h1t : 0 < 1 + t := by linarith
     have hpsd := partialTransposeB_posSemidef_of_mem_sep hmix
-    let u : κ → κ → A × B → ℂ := fun k l => tvec (e k) (star (f l))
+    let u : κ → κ → A × B → ℂ := fun k l => kronVec (e k) (star (f l))
     let w : A × B → ℂ := u i j - u j i
     have hf_star : ∀ m n, star (star (f m)) ⬝ᵥ star (f n) = if m = n then 1 else 0 := by
       intro m n
@@ -614,7 +616,7 @@ theorem le_of_mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableE
     have hu_dot : ∀ k₁ l₁ k₂ l₂, star (u k₁ l₁) ⬝ᵥ u k₂ l₂ =
         (if k₁ = k₂ then 1 else 0) * (if l₁ = l₂ then 1 else 0) := by
       intro k₁ l₁ k₂ l₂
-      rw [dot_tvec, he, hf_star]
+      rw [dotProduct_kronVec, he, hf_star]
     have hw_norm : star w ⬝ᵥ w = 2 := by
       have hst : star w = star (u i j) - star (u j i) := by ext p; simp [w]
       rw [hst, sub_dotProduct, dotProduct_sub, dotProduct_sub, hu_dot, hu_dot, hu_dot, hu_dot]
@@ -625,7 +627,7 @@ theorem le_of_mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableE
       ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
       simp only [partialTransposeB, Matrix.of_apply, pureProj, vecMulVec_apply, ψ,
         Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply, star_sum, star_mul',
-        star_star, Matrix.sum_apply, Matrix.smul_apply, u, tvec, Finset.sum_mul, Finset.mul_sum]
+        star_star, Matrix.sum_apply, Matrix.smul_apply, u, kronVec, Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
       simp only [Complex.star_def, Complex.conj_ofReal]
@@ -732,10 +734,10 @@ theorem randomStateRob_pure_eq [Nonempty A] [Nonempty B] [DecidableEq A] [Decida
     {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
-    randomStateRob (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) =
+    randomStateRob (pureProj (∑ k : κ, (s k : ℂ) • kronVec (e k) (f k))) =
       (Fintype.card A * Fintype.card B : ℝ) * maxOffDiagProd s := by
   have hmem : (Fintype.card A * Fintype.card B : ℝ) * maxOffDiagProd s ∈
-      {t : ℝ | 0 ≤ t ∧ mix (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k)))
+      {t : ℝ | 0 ≤ t ∧ mix (pureProj (∑ k : κ, (s k : ℂ) • kronVec (e k) (f k)))
         (maxMixed A B) t ∈ VidalTarrach.Sep A B} :=
     ⟨mul_nonneg (by positivity) (maxOffDiagProd_nonneg hs),
       mix_pureMat_maxMixed_mem_sep hs hs2 he hf⟩
@@ -962,7 +964,7 @@ theorem opRandomRob_eq_of_unitary_schmidt [Nonempty A] [Nonempty B]
     by_cases hjk : j = k
     · subst hjk; simp only [↓reduceIte, ← hsqB]; field_simp
     · simp [hjk]
-  let ψ : (A × A) × (B × B) → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
+  let ψ : (A × A) × (B × B) → ℂ := ∑ k : κ, (s k : ℂ) • kronVec (e k) (f k)
   have hchoi : choiState (krausOp U) = pureProj ψ := by
     rw [choiState_krausOp]
     have hvec : opVec U =
@@ -970,7 +972,7 @@ theorem opRandomRob_eq_of_unitary_schmidt [Nonempty A] [Nonempty B]
           ((Real.sqrt (Fintype.card B : ℝ) : ℝ) : ℂ)) • ψ := by
       ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
       simp only [opVec, hdecomp, Matrix.sum_apply, Matrix.smul_apply, kroneckerMap_apply,
-        ψ, e, f, opVec1, tvec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+        ψ, e, f, opVec1, kronVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       field_simp [hsA_ne, hsB_ne]
     ext p q
@@ -1004,10 +1006,11 @@ theorem opRandomRob_eq_of_unitary_schmidt [Nonempty A] [Nonempty B]
   have hs2 : ∑ k : κ, s k ^ 2 = 1 := by
     have htr := trace_choiState_eq_one_of_isTP (isTP_krausOp_of_unitary hU)
     rw [hchoi, trace_pureProj] at htr
-    have hst : star ψ = ∑ j : κ, (s j : ℂ) • star (tvec (e j) (f j)) := by
+    have hst : star ψ = ∑ j : κ, (s j : ℂ) • star (kronVec (e j) (f j)) := by
       ext p; simp [ψ, star_sum]
     rw [hst, sum_dotProduct] at htr
-    simp only [ψ, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul, dot_tvec, he, hf,
+    simp only [ψ, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+      dotProduct_kronVec, he, hf,
       mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at htr
     have hcast : ∑ k : κ, (s k : ℂ) * (s k : ℂ) = ((∑ k : κ, s k ^ 2 : ℝ) : ℂ) := by
       push_cast; refine Finset.sum_congr rfl fun k _ => by ring
@@ -1104,13 +1107,13 @@ theorem opRandomRob_quditSUM_eq (d : ℕ) [NeZero d] (hd : 2 ≤ d) :
       Real.sq_sqrt hd_pos.le]
     exact mul_inv_cancel₀ hd_pos.ne'
   let ψ : (ZMod d × ZMod d) × (ZMod d × ZMod d) → ℂ :=
-    ∑ k : ZMod d, (s k : ℂ) • tvec (e k) (f k)
+    ∑ k : ZMod d, (s k : ℂ) • kronVec (e k) (f k)
   have hchoi : choiState (krausOp (quditSUM d)) = pureProj ψ := by
     rw [choiState_krausOp]
     have hψ_val : ∀ p : (ZMod d × ZMod d) × (ZMod d × ZMod d),
         ψ p = (d : ℂ)⁻¹ * opVec (quditSUM d) p := by
       intro ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
-      simp only [ψ, s, e, f, tvec, opVec, quditSUM, Matrix.of_apply, Finset.sum_apply,
+      simp only [ψ, s, e, f, kronVec, opVec, quditSUM, Matrix.of_apply, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul, Complex.ofReal_inv]
       rw [Finset.sum_eq_single rA]
       · by_cases ha : a = rA
@@ -1143,7 +1146,7 @@ private theorem cGate_choi_pre_schmidt [Nonempty B] {V : Matrix B B ℂ}
       star f' ⬝ᵥ f' = ((2 * (1 - r) : ℝ) : ℂ) ∧
       star e' ⬝ᵥ f' = 0 ∧ r ≤ 1 ∧
       choiState (krausOp (cGate V)) =
-        pureProj (((1 / 2 : ℝ) : ℂ) • tvec g e' + ((1 / 2 : ℝ) : ℂ) • tvec h f') := by
+        pureProj (((1 / 2 : ℝ) : ℂ) • kronVec g e' + ((1 / 2 : ℝ) : ℂ) • kronVec h f') := by
   have hVV : Vᴴ * V = 1 := Matrix.mem_unitaryGroup_iff'.mp hV
   set d : ℝ := (Fintype.card B : ℝ)
   have hd_pos : 0 < d := Nat.cast_pos.2 Fintype.card_pos
@@ -1275,12 +1278,12 @@ private theorem cGate_choi_pre_schmidt [Nonempty B] {V : Matrix B B ℂ}
     have h0 : (1 : ℂ) + -(ω * star ω) = 0 := by rw [mul_comm, hω_unit, add_neg_cancel]
     rw [h0, mul_zero, mul_zero]
   have hchoi_raw : choiState (krausOp (cGate V)) =
-      pureProj (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tvec u0 v0 + tvec u1 v1)) := by
+      pureProj (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (kronVec u0 v0 + kronVec u1 v1)) := by
     rw [choiState_krausOp]
     have hvec : opVec (cGate V) =
-        ((Real.sqrt d : ℝ) : ℂ) • (tvec u0 v0 + tvec u1 v1) := by
+        ((Real.sqrt d : ℝ) : ℂ) • (kronVec u0 v0 + kronVec u1 v1) := by
       ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
-      simp only [opVec, cGate, Pi.smul_apply, Pi.add_apply, tvec, u0, u1, v0, v1, smul_eq_mul]
+      simp only [opVec, cGate, Pi.smul_apply, Pi.add_apply, kronVec, u0, u1, v0, v1, smul_eq_mul]
       fin_cases rA <;> fin_cases a <;>
         simp [Matrix.one_apply, mul_div_cancel₀ _ hsd_ne]
     ext p q
@@ -1292,19 +1295,20 @@ private theorem cGate_choi_pre_schmidt [Nonempty B] {V : Matrix B B ℂ}
       rw [← mul_inv, hs2_sq]
     have hBne : (Fintype.card B : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
     calc ((2 : ℂ) * (Fintype.card B : ℂ))⁻¹ *
-          (((Real.sqrt d : ℝ) : ℂ) * (tvec u0 v0 p + tvec u1 v1 p) *
-            (((Real.sqrt d : ℝ) : ℂ) * (starRingEnd ℂ) (tvec u0 v0 q + tvec u1 v1 q)))
+          (((Real.sqrt d : ℝ) : ℂ) * (kronVec u0 v0 p + kronVec u1 v1 p) *
+            (((Real.sqrt d : ℝ) : ℂ) * (starRingEnd ℂ) (kronVec u0 v0 q + kronVec u1 v1 q)))
         = (2 : ℂ)⁻¹ * ((Fintype.card B : ℂ)⁻¹ *
             (((Real.sqrt d : ℝ) : ℂ) * ((Real.sqrt d : ℝ) : ℂ))) *
-            ((tvec u0 v0 p + tvec u1 v1 p) * (starRingEnd ℂ) (tvec u0 v0 q + tvec u1 v1 q)) := by
+            ((kronVec u0 v0 p + kronVec u1 v1 p) *
+              (starRingEnd ℂ) (kronVec u0 v0 q + kronVec u1 v1 q)) := by
           rw [mul_inv]; ring
-      _ = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (tvec u0 v0 p + tvec u1 v1 p) *
-            (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (starRingEnd ℂ) (tvec u0 v0 q + tvec u1 v1 q)) := by
+      _ = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (kronVec u0 v0 p + kronVec u1 v1 p) *
+            (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (starRingEnd ℂ) (kronVec u0 v0 q + kronVec u1 v1 q)) := by
           rw [hmul, inv_mul_cancel₀ hBne, mul_one, ← hinv2]; ring
-  have hsplit : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tvec u0 v0 + tvec u1 v1) =
-      ((1 / 2 : ℝ) : ℂ) • tvec g e' + ((1 / 2 : ℝ) : ℂ) • tvec h f' := by
+  have hsplit : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (kronVec u0 v0 + kronVec u1 v1) =
+      ((1 / 2 : ℝ) : ℂ) • kronVec g e' + ((1 / 2 : ℝ) : ℂ) • kronVec h f' := by
     ext ⟨pA, pB⟩
-    simp only [Pi.smul_apply, Pi.add_apply, tvec, g, h, e', f', Pi.sub_apply, smul_eq_mul]
+    simp only [Pi.smul_apply, Pi.add_apply, kronVec, g, h, e', f', Pi.sub_apply, smul_eq_mul]
     have hω' : ω * star ω = 1 := by rw [mul_comm, hω_unit]
     have hhalf : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 / 2 : ℂ) +
         ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 / 2 : ℂ) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by ring
@@ -1335,7 +1339,7 @@ theorem opRandomRob_cGate_eq [Nonempty B] {V : Matrix B B ℂ} (hV : V ∈ Matri
       have hp := (Finset.sum_eq_zero_iff_of_nonneg fun x _ => sq_nonneg ‖f' x‖).1 hre p
         (Finset.mem_univ p)
       exact norm_eq_zero.1 (sq_eq_zero_iff.1 hp)
-    have hterm_zero : ((1 / 2 : ℝ) : ℂ) • tvec h f' = 0 := by ext p; simp [tvec, hf'_zero]
+    have hterm_zero : ((1 / 2 : ℝ) : ℂ) • kronVec h f' = 0 := by ext p; simp [kronVec, hf'_zero]
     rw [hterm_zero, add_zero]
     let eB : Fin 1 → B × B → ℂ := fun _ => ((1 / 2 : ℝ) : ℂ) • e'
     have heB : ∀ j k : Fin 1, star (eB j) ⬝ᵥ eB k = if j = k then 1 else 0 := by
@@ -1347,9 +1351,9 @@ theorem opRandomRob_cGate_eq [Nonempty B] {V : Matrix B B ℂ} (hV : V ∈ Matri
       (s := fun _ => 1) (fun _ => by norm_num) (by simp)
       (e := fun _ => g) (fun j k => by fin_cases j; fin_cases k; simpa using hg_norm)
       (f := eB) heB
-    have heqψ : (∑ k : Fin 1, ((1 : ℝ) : ℂ) • tvec g (eB k)) =
-        ((1 / 2 : ℝ) : ℂ) • tvec g e' := by
-      ext ⟨pA, pB⟩; simp [eB, tvec]; ring
+    have heqψ : (∑ k : Fin 1, ((1 : ℝ) : ℂ) • kronVec g (eB k)) =
+        ((1 / 2 : ℝ) : ℂ) • kronVec g e' := by
+      ext ⟨pA, pB⟩; simp [eB, kronVec]; ring
     rw [← heqψ, hrr]
     have hm0 : maxOffDiagProd (fun _ : Fin 1 => (1 : ℝ)) = 0 := by
       unfold maxOffDiagProd
@@ -1415,8 +1419,8 @@ theorem opRandomRob_cGate_eq [Nonempty B] {V : Matrix B B ℂ} (hV : V ∈ Matri
         rw [hst, smul_dotProduct, dotProduct_smul, hf'_norm, smul_eq_mul, smul_eq_mul,
           ← mul_assoc, ← mul_inv, hsqm]
         exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hm_pos.ne')
-    have hψ_eq : ((1 / 2 : ℝ) : ℂ) • tvec g e' + ((1 / 2 : ℝ) : ℂ) • tvec h f' =
-        ∑ k : Fin 2, (s k : ℂ) • tvec (eA k) (eB k) := by
+    have hψ_eq : ((1 / 2 : ℝ) : ℂ) • kronVec g e' + ((1 / 2 : ℝ) : ℂ) • kronVec h f' =
+        ∑ k : Fin 2, (s k : ℂ) • kronVec (eA k) (eB k) := by
       have hp_ratio : Real.sqrt ((1 + r) / 2) * (Real.sqrt (2 * (1 + r)))⁻¹ = 1 / 2 := by
         rw [← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
         have h1 : ((1 + r) / 2) * (2 * (1 + r))⁻¹ = (1 / 2) ^ 2 := by
@@ -1434,7 +1438,7 @@ theorem opRandomRob_cGate_eq [Nonempty B] {V : Matrix B B ℂ} (hV : V ∈ Matri
           ((Real.sqrt (2 * (1 - r)) : ℝ) : ℂ)⁻¹ = ((1 / 2 : ℝ) : ℂ) := by
         exact_mod_cast hm_ratio
       ext ⟨pA, pB⟩
-      simp only [Fin.sum_univ_two, s, eA, eB, tvec, Matrix.cons_val_zero, Matrix.cons_val_one,
+      simp only [Fin.sum_univ_two, s, eA, eB, kronVec, Matrix.cons_val_zero, Matrix.cons_val_one,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       linear_combination -(g pA * e' pB) * hp_c - (h pA * f' pB) * hm_c
     rw [hψ_eq, randomStateRob_pure_eq hs hs2 heA heB]
@@ -1896,16 +1900,16 @@ theorem isSepCPTP_iff_forall_ancilla_preserves_sep {A : Type u} {B : Type v}
         simp only [↓reduceIte, Complex.star_def, map_inv₀, Complex.conj_ofReal, ← mul_inv, hsqB]
       simp_rw [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
-    have hρ_sep : pureProj (tvec maxEntA maxEntB) ∈ VidalTarrach.Sep (A × A) (B × B) :=
-      mem_sep_of_unit_tvec hmaxA hmaxB
-    have hchoi_eq : extendAncilla A B E (pureProj (tvec maxEntA maxEntB)) = choiState E := by
+    have hρ_sep : pureProj (kronVec maxEntA maxEntB) ∈ VidalTarrach.Sep (A × A) (B × B) :=
+      mem_sep_of_unit_kronVec hmaxA hmaxB
+    have hchoi_eq : extendAncilla A B E (pureProj (kronVec maxEntA maxEntB)) = choiState E := by
       ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩ ⟨⟨rA', a'⟩, ⟨rB', b'⟩⟩
-      have hslice : ancillaSlice (pureProj (tvec maxEntA maxEntB)) rA rB rA' rB' =
+      have hslice : ancillaSlice (pureProj (kronVec maxEntA maxEntB)) rA rB rA' rB' =
           ((Fintype.card A * Fintype.card B : ℂ)⁻¹) •
             Matrix.single (rA, rB) (rA', rB') (1 : ℂ) := by
         ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-        simp only [ancillaSlice, Matrix.of_apply, pureProj, vecMulVec_apply, tvec, maxEntA, maxEntB,
-          Pi.star_apply, star_mul', Matrix.smul_apply, Matrix.single_apply, Prod.mk.injEq,
+        simp only [ancillaSlice, Matrix.of_apply, pureProj, vecMulVec_apply, kronVec, maxEntA,
+          maxEntB, Pi.star_apply, star_mul', Matrix.smul_apply, Matrix.single_apply, Prod.mk.injEq,
           smul_eq_mul]
         by_cases h1 : rA = a₁ <;> by_cases h2 : rB = b₁ <;>
           by_cases h3 : rA' = a₂ <;> by_cases h4 : rB' = b₂ <;>

@@ -32,6 +32,8 @@ def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
 
 end Matrix
 
+open scoped Matrix
+
 namespace FinTwo
 
 /-- `Matrix.pauliX` as a matrix on `Fin 2`. -/
@@ -54,9 +56,60 @@ theorem pauliY_eq : pauliY = !![0, -Complex.I; Complex.I, 0] := by
   rw [pauliX_eq, pauliZ_eq, Matrix.mul_fin_two]
   ext i j; fin_cases i <;> fin_cases j <;> simp
 
+theorem pauliX_mul_self : pauliX * pauliX = 1 := by
+  rw [pauliX_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp
+
+theorem pauliY_mul_self : pauliY * pauliY = 1 := by
+  rw [pauliY_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp
+
+theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := by
+  rw [pauliZ_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp
+
+/-- The Pauli matrix `X` is unitary. -/
+theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
+  have h : pauliXᴴ = pauliX := by
+    rw [pauliX_eq]
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  rw [h, pauliX_mul_self]
+
+/-- The Pauli matrix `Y` is unitary. -/
+theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
+  have h : pauliYᴴ = pauliY := by
+    rw [pauliY_eq]
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  rw [h, pauliY_mul_self]
+
+/-- The Pauli matrix `Z` is unitary. -/
+theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
+  have h : pauliZᴴ = pauliZ := by
+    rw [pauliZ_eq]
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  rw [h, pauliZ_mul_self]
+
 end FinTwo
 
 namespace Matrix
+
+theorem pauliX_mul_self : pauliX * pauliX = 1 := FinTwo.pauliX_mul_self
+
+theorem pauliY_mul_self : pauliY * pauliY = 1 := FinTwo.pauliY_mul_self
+
+theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := FinTwo.pauliZ_mul_self
+
+/-- The Pauli matrix `X` is unitary. -/
+theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 :=
+  FinTwo.pauliX_conjTranspose_mul_self
+
+/-- The Pauli matrix `Y` is unitary. -/
+theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 :=
+  FinTwo.pauliY_conjTranspose_mul_self
+
+/-- The Pauli matrix `Z` is unitary. -/
+theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 :=
+  FinTwo.pauliZ_conjTranspose_mul_self
 
 /-- The diagonal matrix `diag(1, x)` of one qubit. -/
 def diagPhase (x : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, x]

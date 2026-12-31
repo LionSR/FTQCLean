@@ -508,7 +508,6 @@ open scoped BigOperators Matrix
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary
 
 open AddressedFaultSupport RecoveryFaultSets
-open NativeKrausPattern (selected)
 
 variable {I L : Type} [Fintype I] [DecidableEq I]
 
@@ -613,7 +612,7 @@ theorem native_columns_from_pairedClock (clock : PairedClock s order ↪ L)
     nativeSUMColumns P = sumDrawColumns clock F := by
   ext i
   simp only [nativeSUMColumns, sumDrawColumns, Finset.mem_biUnion,
-    NativeKrausPattern.mem_selected, mem_sumDraw, hmark]
+    Fintype.mem_trueSet, mem_sumDraw, hmark]
 
 /-- The physical residual supplied to the clean-terminal theorem.
 The same conservative column union is used for both blocks. -/

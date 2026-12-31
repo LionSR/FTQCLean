@@ -63,3 +63,9 @@ end Fintype
 
 /-- `t.succ` if `b`, and `t.castSucc` otherwise. -/
 def Fin.succIf {n : ℕ} (t : Fin n) (b : Bool) : Fin (n + 1) := if b then t.succ else t.castSucc
+
+theorem Fin.succIf_left_injective {n : ℕ} (b : Bool) :
+    Function.Injective fun t : Fin n => Fin.succIf t b := by
+  cases b
+  · exact Fin.castSucc_injective n
+  · exact Fin.succ_injective n

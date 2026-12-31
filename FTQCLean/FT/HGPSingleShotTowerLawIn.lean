@@ -310,7 +310,7 @@ theorem ppPush_cssRho_eq_born (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (hV0 : ∀ j, E.code (Fin.natAdd Nt j) = V0 j)
     (fin : Finset (Fin (T + 1) × Fin B))
     (hocc : ∀ m ∈ fin, E.chain.occRun (TeleChain.initOcc E.init₁ E.init₂) Nt m.2 = 1) :
-    IsProbDist (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
+    IsProbDist (fiberWeight (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
       fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
         (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
           (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) ∧
@@ -318,7 +318,7 @@ theorem ppPush_cssRho_eq_born (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
       LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut (fun k => (G k).frame) (rdx.prod rdz) TeleChain.linkXZ
           (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) (bitPairVec x z) m.val.2)) =
-      pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
+      fiberWeight (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
           (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
             (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2 := by
@@ -375,22 +375,22 @@ theorem ppPush_cssRho_eq_born (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     rw [hadd]
     simp only [TeleChain.logicalRun] at h0
     rw [h0, add_zero]
-  have hJS := LogicalCSS.pushforward_unifOn_eq_of_le gR hJ hJD
-  have hlog : pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
+  have hJS := LogicalCSS.fiberWeight_unifOn_eq_of_le gR hJ hJD
+  have hlog : fiberWeight (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
       (fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
         (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
           (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) =
-      pushforward (sel ∘ gR) (LogicalCSS.unifOn J) := by
+      fiberWeight (sel ∘ gR) (LogicalCSS.unifOn J) := by
     rw [← E.chain.logicalLaw_eq_born β hl hr Mx Mz hadj _ E.finalBasis fin
-      fun m hm => E.chain.liveRun_of_occRun (hocc m hm), pushforward_comp, hJS,
-      ← pushforward_comp]
+      fun m hm => E.chain.liveRun_of_occRun (hocc m hm), ← fiberWeight_comp, hJS,
+      fiberWeight_comp]
     rfl
   -- the signed pushforward of the CSS states is the logical law
   have hν : ppPush (sigmaTensor fun c => CSSInput.cssRho (E.code c)) (fun x z => fun m : fin =>
       LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut (fun k => (G k).frame) (rdx.prod rdz) TeleChain.linkXZ Mp
           (bitPairVec x z) m.val.2)) =
-      pushforward (sel ∘ gR) (LogicalCSS.unifOn J) := by
+      fiberWeight (sel ∘ gR) (LogicalCSS.unifOn J) := by
     let L : (Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2) →ₗ[F2] (Fin B → X0 × Y0) :=
       initReadMap (rdx.prod rdz) E.init₁ E.init₂ ∘ₗ
         LinearMap.pi fun j => LinearMap.proj (Fin.natAdd Nt j)
@@ -423,7 +423,7 @@ theorem ppPush_cssRho_eq_born (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
             | left k => rw [Fin.append_left]; exact Submodule.zero_mem _
             | right j => rw [Fin.append_right, hV0 j]; exact hy j
           · simp only [LinearMap.pi_apply, LinearMap.proj_apply, Fin.append_right]
-      rw [hL, pushforward_comp, LogicalCSS.pushforward_unifOn, Submodule.map_comp, hproj]
+      rw [hL, ← fiberWeight_comp, LogicalCSS.fiberWeight_unifOn, Submodule.map_comp, hproj]
       rfl
     · intro x z hxz
       rw [ppCoef_sigmaTensor] at hxz
@@ -441,7 +441,7 @@ theorem ppPush_cssRho_eq_born (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
       simp only [pairLogicalOut, TeleChain.pairLogicalRun, hsh, zero_add]
       rfl
   rw [hlog]
-  exact ⟨isProbDist_pushforward _ (LogicalCSS.isProbDist_unifOn _), hν⟩
+  exact ⟨isProbDist_fiberWeight _ (LogicalCSS.isProbDist_unifOn _), hν⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -521,7 +521,7 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     tvDist
       (E.towerLaw (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ)
         (E.ctrl decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) fin) w κP)
-      (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
+      (fiberWeight (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
           (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
             (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) ≤ ε := by

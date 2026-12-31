@@ -158,13 +158,6 @@ theorem degreeIn_spatialLinks_le_four (hL : 2 ≤ L) (x : Fin (T + 1) × Site L)
       all_goals exact absurd rfl ‹_›
     all_goals simp [spatialLinks] at hi hi'
 
-private theorem indicator_union {A B : Finset (Location L T)} (h : Disjoint A B)
-    (i : Location L T) : F2.indicator (A ∪ B) i = F2.indicator A i + F2.indicator B i := by
-  by_cases ha : i ∈ A
-  · have hb : i ∉ B := disjoint_left.mp h ha
-    simp [ha, hb]
-  · by_cases hb : i ∈ B <;> simp [ha, hb]
-
 /-- The projected winding of a set of links is additive over disjoint sets. -/
 theorem winding_project_union (cut : Site L) {A B : Finset (Location L T)}
     (h : Disjoint A B) :
@@ -174,7 +167,7 @@ theorem winding_project_union (cut : Site L) {A B : Finset (Location L T)}
   congr 1
   funext q
   simp only [project, ofSet, Finset.sum_apply, Pi.add_apply, ← sum_add_distrib,
-    indicator_union h]
+    ← F2.indicator_add_of_disjoint h]
 
 /-- **Polygon witness** (DKLP §5.2). If minimum-weight decoding fails, the discrepancy
 `E + E_min` contains a simple cycle of links that is closed, winds around the torus, has

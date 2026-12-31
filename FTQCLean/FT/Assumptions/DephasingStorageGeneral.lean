@@ -355,17 +355,20 @@ noncomputable def pauliSum {β : Type} [Fintype β] [DecidableEq β]
 trace one, `Λ_X(ω) + Λ_Y(ω) + Λ_Z(ω) ≤ 2 (1 - ⟨Φ⁺|ω|Φ⁺⟩)`. -/
 theorem pauliSum_le_two_mul_infidelity {ω : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ}
     (hω : ω.IsHermitian) (hω1 : ω.trace = 1) : pauliSum ω ≤ 2 * (1 - bellFidelity ω) := by
-  have hX := helstrom_le_of_anticomm (β := Fin 2) pX_unitary
+  have hX := helstrom_le_of_anticomm (β := Fin 2) FinTwo.pauliX_conjTranspose_mul_self
       (O := (-1 : ℂ) • (FinTwo.pauliY ⊗ₖ FinTwo.pauliY))
     (by simpa using (isHermitian_kron pY_herm pY_herm).neg)
-    (by rw [smul_mul_smul_comm]; norm_num; exact kron_mul_self pY_sq pY_sq)
+    (by rw [smul_mul_smul_comm]; norm_num
+        exact kron_mul_self FinTwo.pauliY_mul_self FinTwo.pauliY_mul_self)
     (by rw [Matrix.mul_smul, Matrix.smul_mul, kron_conj_onRef, pX_conj_pY, neg_kron]; simp)
     hω
-  have hY := helstrom_le_of_anticomm (β := Fin 2) pY_unitary (O := FinTwo.pauliZ ⊗ₖ FinTwo.pauliZ)
-    (isHermitian_kron pZ_herm pZ_herm) (kron_mul_self pZ_sq pZ_sq)
+  have hY := helstrom_le_of_anticomm (β := Fin 2) FinTwo.pauliY_conjTranspose_mul_self
+    (O := FinTwo.pauliZ ⊗ₖ FinTwo.pauliZ)
+    (isHermitian_kron pZ_herm pZ_herm) (kron_mul_self FinTwo.pauliZ_mul_self FinTwo.pauliZ_mul_self)
     (by rw [kron_conj_onRef, pY_conj_pZ, neg_kron]) hω
-  have hZ := helstrom_le_of_anticomm (β := Fin 2) pZ_unitary (O := FinTwo.pauliX ⊗ₖ FinTwo.pauliX)
-    (isHermitian_kron pX_herm pX_herm) (kron_mul_self pX_sq pX_sq)
+  have hZ := helstrom_le_of_anticomm (β := Fin 2) FinTwo.pauliZ_conjTranspose_mul_self
+    (O := FinTwo.pauliX ⊗ₖ FinTwo.pauliX)
+    (isHermitian_kron pX_herm pX_herm) (kron_mul_self FinTwo.pauliX_mul_self FinTwo.pauliX_mul_self)
     (by rw [kron_conj_onRef, pZ_conj_pX, neg_kron]) hω
   have hF : bellFidelity ω = (1 + ((FinTwo.pauliX ⊗ₖ FinTwo.pauliX) * ω).trace.re - ((FinTwo.pauliY
       ⊗ₖ FinTwo.pauliY) * ω).trace.re +
@@ -396,9 +399,9 @@ theorem pauliSum_le_idTensorMap {β γ : Type} [Fintype β] [DecidableEq β] [Fi
     {ρ : Matrix (Fin 2 × β) (Fin 2 × β) ℂ} (hρ : ρ.IsHermitian) :
     pauliSum ρ ≤ pauliSum (idTensorMap T ρ) := by
   unfold pauliSum
-  have h1 := helstrom_le_idTensorMap hT pX_unitary hρ
-  have h2 := helstrom_le_idTensorMap hT pY_unitary hρ
-  have h3 := helstrom_le_idTensorMap hT pZ_unitary hρ
+  have h1 := helstrom_le_idTensorMap hT FinTwo.pauliX_conjTranspose_mul_self hρ
+  have h2 := helstrom_le_idTensorMap hT FinTwo.pauliY_conjTranspose_mul_self hρ
+  have h3 := helstrom_le_idTensorMap hT FinTwo.pauliZ_conjTranspose_mul_self hρ
   linarith
 
 /-- `Λ_V ≥ 0` on states. -/
@@ -416,9 +419,9 @@ theorem pauliSum_nonneg {β : Type} [Fintype β] [DecidableEq β]
     {ρ : Matrix (Fin 2 × β) (Fin 2 × β) ℂ} (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1) :
     0 ≤ pauliSum ρ := by
   unfold pauliSum
-  have := helstrom_nonneg pX_unitary hρ hρ1
-  have := helstrom_nonneg pY_unitary hρ hρ1
-  have := helstrom_nonneg pZ_unitary hρ hρ1
+  have := helstrom_nonneg FinTwo.pauliX_conjTranspose_mul_self hρ hρ1
+  have := helstrom_nonneg FinTwo.pauliY_conjTranspose_mul_self hρ hρ1
+  have := helstrom_nonneg FinTwo.pauliZ_conjTranspose_mul_self hρ hρ1
   linarith
 
 /-- The protocol restarted at time `s`: `K` more steps from the state at time `s`, with the

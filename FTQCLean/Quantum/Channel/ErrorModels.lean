@@ -130,15 +130,6 @@ theorem pauliZ_conjTranspose : pauliZᴴ = pauliZ :=
   qubit_ext (by simp [conjTranspose_apply]) (by simp [conjTranspose_apply])
     (by simp [conjTranspose_apply]) (by simp [conjTranspose_apply])
 
-theorem pauliX_mul_self : pauliX * pauliX = 1 := by
-  simpa [pauliX_conjTranspose] using pauliX_conjTranspose_mul_self
-
-theorem pauliY_mul_self : pauliY * pauliY = 1 := by
-  simpa [pauliY_conjTranspose] using pauliY_conjTranspose_mul_self
-
-theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := by
-  simpa [pauliZ_conjTranspose] using pauliZ_conjTranspose_mul_self
-
 /-- `X Y = i Z`. -/
 theorem pauliX_mul_pauliY : pauliX * pauliY = Complex.I • pauliZ :=
   qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])

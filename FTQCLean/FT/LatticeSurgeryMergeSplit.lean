@@ -234,16 +234,6 @@ theorem xxOp_topBlock :
     xxOp (topBlock m) (surfaceLogicalBlock m) =
       blockPauli (Pauli.ofX (Rect.xRow m m (Fin.last m))) (Pauli.ofX (Rect.xRow m m 0)) := rfl
 
-/-- The product with the zero state on the first factor vanishes. -/
-private theorem tensorSum_zero_left' {ι₁ ι₂ : Type*} (ψ : (ι₂ → F2) → ℂ) :
-    tensorSum (0 : (ι₁ → F2) → ℂ) ψ = 0 := by
-  funext x; simp [tensorSum]
-
-/-- The product with the zero state on the second factor vanishes. -/
-private theorem tensorSum_zero_right' {ι₁ ι₂ : Type*} (ψ : (ι₁ → F2) → ℂ) :
-    tensorSum ψ (0 : (ι₂ → F2) → ℂ) = 0 := by
-  funext x; simp [tensorSum]
-
 /-- **Merge and split of two planar patches: the logical `X̄ X̄` measurement with its frame.**
 For code states `ψ₁`, `ψ₂` of the two patches `surfaceCode m`, the seam qubits in `|0⟩`, the
 new vertex checks measured with outcomes `t` (the rough merge) and the seam qubits read in the
@@ -273,13 +263,13 @@ theorem roughMergeSplit (t : Fin (m + 1) → F2) (s : Fin m → F2)
       obtain ⟨b, -, rfl⟩ := hx
       exact roughMergeSplit_cosetState m a b t s
     | zero =>
-      simp only [tensorSum_zero_right', seamGlue_zero, Matrix.mulVec_zero, smul_zero]
+      simp only [tensorSum_zero_right, seamGlue_zero, Matrix.mulVec_zero, smul_zero]
     | add x y _ _ hx hy =>
       simp only [tensorSum_add_right, seamGlue_add, Matrix.mulVec_add, hx, hy, smul_add]
     | smul c x _ hx =>
       simp only [tensorSum_smul_right, seamGlue_smul, Matrix.mulVec_smul, hx, smul_comm c]
   | zero =>
-    simp only [tensorSum_zero_left', seamGlue_zero, Matrix.mulVec_zero, smul_zero]
+    simp only [tensorSum_zero_left, seamGlue_zero, Matrix.mulVec_zero, smul_zero]
   | add x y _ _ hx hy =>
     simp only [tensorSum_add_left, seamGlue_add, Matrix.mulVec_add, hx h₂, hy h₂, smul_add]
   | smul c x _ hx =>

@@ -49,9 +49,9 @@ theorem opposite {Ω : Type} [Fintype Ω] {μ : Ω → ℝ} (pos : ∀ s, 0 ≤ 
       linarith [hn (¬A s), hn (E s)]
     rw [ite_eq_right h]
     by_cases g : A s
-    · rw [ToggleLaw.yes (he s g h), mul_one]
+    · rw [SignedNoise.ind_true (he s g h), mul_one]
       linarith [hn (¬A s)]
-    rw [ToggleLaw.yes g, mul_one]
+    rw [SignedNoise.ind_true g, mul_one]
     linarith [hn (E s)]
   have h := sum_le_sum (s := univ) fun s _ => point s
   rw [sum_add_distrib, sum_add_distrib, ← sum_filter, total] at h

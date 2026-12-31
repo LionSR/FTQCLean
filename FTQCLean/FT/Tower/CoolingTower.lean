@@ -430,7 +430,7 @@ theorem gad_pow_thermal {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 
   obtain ⟨u0, u1, u01, u10⟩ := thermal_apply (η + (1 - γ) ^ k * (η₀ - η))
   simp only [LinearMap.add_apply, LinearMap.smul_apply, prepMap_apply, popMap_apply,
     cohMap_apply, trace_qubit]
-  apply m2_ext <;> simp [zdiff, t0, t1, t01, t10, s0, s1, s01, s10, u0, u1, u01, u10, h10,
+  apply Matrix.qubit_ext <;> simp [zdiff, t0, t1, t01, t10, s0, s1, s01, s10, u0, u1, u01, u10, h10,
     h10.symm, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff] <;> ring
 
 /-- The excited population after cooling. -/

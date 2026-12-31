@@ -862,7 +862,7 @@ theorem blockDiagGate_orth_robustness_eq {A B : Type*} [Fintype A] [Fintype B]
     simp only [s, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, inv_pow,
       Real.sq_sqrt hdA_pos.le]
     exact mul_inv_cancel₀ hdA_pos.ne'
-  let ψ : (A × A) × (B × B) → ℂ := ∑ a : A, (s a : ℂ) • tvec (e a) (f a)
+  let ψ : (A × A) × (B × B) → ℂ := ∑ a : A, (s a : ℂ) • kronVec (e a) (f a)
   have hchoi : choiState (krausOp (blockDiagGate V)) = pureProj ψ := by
     rw [choiState_krausOp]
     have hop : opVec (blockDiagGate V) =
@@ -873,7 +873,7 @@ theorem blockDiagGate_orth_robustness_eq {A B : Type*} [Fintype A] [Fintype B]
         Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hdB_pos).ne'
       ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
       simp only [opVec, blockDiagGate, Matrix.sum_apply, kroneckerMap_apply, Matrix.single_apply,
-        ψ, Pi.smul_apply, Finset.sum_apply, tvec, e, f, opVec1, s, smul_eq_mul,
+        ψ, Pi.smul_apply, Finset.sum_apply, kronVec, e, f, opVec1, s, smul_eq_mul,
         Complex.ofReal_inv, Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       by_cases h1 : k = a ∧ k = rA

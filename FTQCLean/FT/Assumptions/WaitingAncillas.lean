@@ -160,22 +160,16 @@ noncomputable def cohMap : QubitMat →ₗ[ℂ] QubitMat :=
   sandwich (Matrix.single 0 0 1) (Matrix.single 1 1 1) +
     sandwich (Matrix.single 1 1 1) (Matrix.single 0 0 1)
 
-theorem m2_ext {A B : QubitMat} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
-    (h11 : A 1 1 = B 1 1) : A = B := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    assumption
-
 theorem popMap_apply (η : ℝ) (X : QubitMat) :
     popMap η X = ((η : ℂ) * X 1 1 - ((1 - η : ℝ) : ℂ) * X 0 0) • zdiff := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  apply m2_ext <;> simp [popMap, zdiff, sandwich_apply, h10, h10.symm]
+  apply qubit_ext <;> simp [popMap, zdiff, sandwich_apply, h10, h10.symm]
   ring
 
 theorem cohMap_apply (X : QubitMat) :
     cohMap X = X 0 1 • Matrix.single 0 1 1 + X 1 0 • Matrix.single 1 0 1 := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  apply m2_ext <;> simp [cohMap, sandwich_apply, h10, h10.symm]
+  apply qubit_ext <;> simp [cohMap, sandwich_apply, h10, h10.symm]
 
 theorem diamondNorm_popMap_le {η : ℝ} (hη : 0 ≤ η) (hη1 : η ≤ 1) : diamondNorm (popMap η) ≤ 2 := by
   have hs : ∀ a b c d e f g h : ZMod 2,
@@ -229,7 +223,7 @@ variable {Φ : QubitMat →ₗ[ℂ] QubitMat} {p η : ℝ}
 
 theorem map_thermal (h : IsDamping Φ p η) : Φ (thermal η) = thermal η := by
   obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
-  apply m2_ext
+  apply qubit_ext
   · rw [h.apply00, t0, t1]; push_cast; ring
   · rw [h.apply01, t01, mul_zero]
   · rw [h.apply10, t10, mul_zero]
@@ -237,7 +231,7 @@ theorem map_thermal (h : IsDamping Φ p η) : Φ (thermal η) = thermal η := by
 
 theorem map_zdiff (h : IsDamping Φ p η) : Φ zdiff = ((1 - p : ℝ) : ℂ) • zdiff := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  apply m2_ext
+  apply qubit_ext
   · rw [h.apply00]; simp [zdiff, h10]; ring
   · rw [h.apply01]; simp [zdiff, h10]
   · rw [h.apply10]; simp [zdiff, h10]
@@ -246,7 +240,7 @@ theorem map_zdiff (h : IsDamping Φ p η) : Φ zdiff = ((1 - p : ℝ) : ℂ) •
 theorem map_single01 (h : IsDamping Φ p η) :
     Φ (Matrix.single 0 1 1) = ((√(1 - p) : ℝ) : ℂ) • Matrix.single 0 1 1 := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  apply m2_ext
+  apply qubit_ext
   · rw [h.apply00]; simp [h10]
   · rw [h.apply01]; simp
   · rw [h.apply10]; simp [h10]
@@ -255,7 +249,7 @@ theorem map_single01 (h : IsDamping Φ p η) :
 theorem map_single10 (h : IsDamping Φ p η) :
     Φ (Matrix.single 1 0 1) = ((√(1 - p) : ℝ) : ℂ) • Matrix.single 1 0 1 := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  apply m2_ext
+  apply qubit_ext
   · rw [h.apply00]; simp [h10]
   · rw [h.apply01]; simp [h10]
   · rw [h.apply10]; simp
@@ -275,7 +269,7 @@ theorem pow_eq (h : IsDamping Φ p η) (k : ℕ) :
     obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
     simp only [pow_zero, one_smul, LinearMap.add_apply, one_apply_eq_self, prepMap_apply,
       popMap_apply, cohMap_apply, trace_qubit]
-    apply m2_ext
+    apply qubit_ext
     · simp [t0, zdiff, h10]; ring
     · simp [t01, zdiff, h10]
     · simp [t10, zdiff, h10]
@@ -444,7 +438,7 @@ theorem diamondNorm_sem_sub_le {P Q : QubitMat →ₗ[ℂ] QubitMat} (hP : diamo
 
 theorem thermal_one : thermal 1 = ground := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  apply m2_ext <;> simp [thermal, ground, h10]
+  apply qubit_ext <;> simp [thermal, ground, h10]
 
 /-- **Reusing ancillas under non-unital noise** (Gottesman, Section 15.4.3, pp. 294-295). In a
 circuit whose gates are arbitrary physical maps (noisy gates with any noise), replace every

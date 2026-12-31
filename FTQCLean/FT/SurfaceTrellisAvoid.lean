@@ -26,14 +26,11 @@ theorem atom (hp : 0 ≤ p) (hu : p ≤ 1 / 2) (R : Finset (Fin b)) :
   rw [weight, expand, show p ^ b = ∏ _ : Fin b, p by simp]
   exact prod_le_prod₀ (fun _ _ => hp) (fun i _ => by unfold factor; split <;> linarith)
 
-theorem yes {P : Prop} (h : P) : SignedNoise.ind P = 1 := ite_eq_left h
-theorem no {P : Prop} (h : ¬P) : SignedNoise.ind P = 0 := ite_eq_right h
-
 theorem unit (P : Prop) : 0 ≤ SignedNoise.ind P ∧ SignedNoise.ind P ≤ 1 := by
   by_cases h : P
-  · rw [yes h]
+  · rw [SignedNoise.ind_true h]
     exact ⟨zero_le_one, le_rfl⟩
-  rw [no h]
+  rw [SignedNoise.ind_false h]
   exact ⟨le_rfl, zero_le_one⟩
 
 variable (g : U → (Fin b ↪ I)) (bad : U → Finset I → Prop)
@@ -50,7 +47,8 @@ theorem avoid (hp : 0 ≤ p) (hu : p ≤ 1 / 2)
   have pos (s : Finset I) : 0 ≤ weight p s := faultWeight_nonneg (fun _ => hp) (fun _ => u) s
   induction L using Finset.induction_on with
   | empty =>
-    have h (s : Finset I) : SignedNoise.ind (clear bad ∅ s) = 1 := yes (by simp [clear])
+    have h (s : Finset I) : SignedNoise.ind (clear bad ∅ s) = 1 :=
+      SignedNoise.ind_true (by simp [clear])
     simp only [h, mul_one, weight, sum_faultWeight, card_empty, pow_zero, le_refl]
   | @insert i L hi ih =>
     let f := fun s => SignedNoise.ind (clear bad (insert i L) s)
@@ -70,11 +68,11 @@ theorem avoid (hp : 0 ≤ p) (hu : p ≤ 1 / 2)
           · subst R
             have q : ¬clear bad (insert i L) (replace (g i) s A) :=
               fun t => t i (mem_insert_self _ _) hA
-            simp [f, no q]
+            simp [f, SignedNoise.ind_false q]
           simp only [a, ↓reduceIte, sub_zero, mul_one, f]
           by_cases h : clear bad (insert i L) (replace (g i) s R)
-          · rw [yes h, yes (transport R h)]
-          rw [no h]
+          · rw [SignedNoise.ind_true h, SignedNoise.ind_true (transport R h)]
+          rw [SignedNoise.ind_false h]
           exact (unit _).1
         _ = SignedNoise.ind (clear bad L s) * (1 - weight p A) := by
           simp_rw [mul_left_comm (weight p _), ← mul_sum, mul_sub, mul_one, mul_ite, mul_zero,

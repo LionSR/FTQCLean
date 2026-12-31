@@ -152,6 +152,21 @@ theorem kronVec_zero (ψ : X → ℂ) : kronVec ψ (0 : Y → ℂ) = 0 := by
   funext p
   exact mul_zero _
 
+/-- The inner product of two product vectors is the product of the inner products. -/
+theorem dotProduct_kronVec [Fintype X] [Fintype Y] (ψ ψ' : X → ℂ) (φ φ' : Y → ℂ) :
+    star (kronVec ψ φ) ⬝ᵥ kronVec ψ' φ' = (star ψ ⬝ᵥ ψ') * (star φ ⬝ᵥ φ') := by
+  simp only [dotProduct, kronVec, Pi.star_apply, star_mul', Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_mul_mul_comm _ _ _ _
+
+/-- The projector onto a product vector is the Kronecker product of the projectors. -/
+theorem vecMulVec_kronVec (ψ : X → ℂ) (φ : Y → ℂ) :
+    vecMulVec (kronVec ψ φ) (star (kronVec ψ φ)) =
+      vecMulVec ψ (star ψ) ⊗ₖ vecMulVec φ (star φ) := by
+  ext p q
+  simp only [vecMulVec_apply, kronVec, Pi.star_apply, star_mul', kroneckerMap_apply]
+  exact mul_mul_mul_comm _ _ _ _
+
 /-- The product vector `⨂_i φ_i` of a family of vectors. -/
 def piVec {κ X : Type*} [Fintype κ] (φ : κ → X → ℂ) : (κ → X) → ℂ := fun x => ∏ i, φ i (x i)
 

@@ -961,17 +961,17 @@ private theorem unitalQubit_case_unitary
     · have h0 : w0 = 0 := by linarith
       have hY : wY = 0 := by linarith
       have hZ : wZ = 0 := by linarith
-      refine ⟨FinTwo.pauliX, pX_unitary, LinearMap.ext fun X => ?_⟩
+      refine ⟨FinTwo.pauliX, FinTwo.pauliX_conjTranspose_mul_self, LinearMap.ext fun X => ?_⟩
       simp [pauliChannel_apply, h0, hY, hZ, singleKrausMap_apply]
     · have h0 : w0 = 0 := by linarith
       have hX : wX = 0 := by linarith
       have hZ : wZ = 0 := by linarith
-      refine ⟨FinTwo.pauliY, pY_unitary, LinearMap.ext fun X => ?_⟩
+      refine ⟨FinTwo.pauliY, FinTwo.pauliY_conjTranspose_mul_self, LinearMap.ext fun X => ?_⟩
       simp [pauliChannel_apply, h0, hX, hZ, singleKrausMap_apply]
     · have h0 : w0 = 0 := by linarith
       have hX : wX = 0 := by linarith
       have hY : wY = 0 := by linarith
-      refine ⟨FinTwo.pauliZ, pZ_unitary, LinearMap.ext fun X => ?_⟩
+      refine ⟨FinTwo.pauliZ, FinTwo.pauliZ_conjTranspose_mul_self, LinearMap.ext fun X => ?_⟩
       simp [pauliChannel_apply, h0, hX, hY, singleKrausMap_apply]
   obtain ⟨σ, hσ, hPσ⟩ := hP_unit
   let W : Matrix (Fin 2) (Fin 2) ℂ := U * σ * V

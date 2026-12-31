@@ -48,8 +48,8 @@ theorem decodedOutLaw_eq_of_detDet (c : FlatCircuit Q) (δ : DetectorData c D O)
     decodedOutLaw c δ Λ dec d₀ ρ f y =
       ∑ o, cleanObsLawAt c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) *
         (if decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y then 1 else 0) := by
-  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward]
-  unfold pushforward
+  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_fiberWeight]
+  unfold fiberWeight
   rw [Finset.sum_filter, Fintype.sum_prod_type,
     Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
   · refine Finset.sum_congr rfl fun o _ => ?_

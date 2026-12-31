@@ -673,7 +673,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
             Pr.MenuSupply alt Zt (CSSProtocol.tSlotSp (ttTQubit (by omega) Ct Np))
               (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -876,7 +876,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower (F : SingleShotCSSFami
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))

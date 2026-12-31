@@ -17,14 +17,14 @@ error probabilities are `(2p(1-p), 2q(1-q))` before the gate, and `(p, q)` after
 
 Here the faults of the two blocks form one fault set on `Loc ⊕ Loc`, with any local stochastic
 joint distribution `W`. The combined pattern of block 2 is `(F₁ ∩ B) ∆ F₂` (`combine`), where
-`B` is the set of locations before the gate. Its distribution (`pushforward`) is local stochastic
+`B` is the set of locations before the gate. Its distribution (`fiberWeight`) is local stochastic
 with rate `r₁ + r₂` before the gate and `r₂` after it (`isLocalStochastic_combine`); the bit
 flips of block 1 alone keep the rate `r₁` (`isLocalStochastic_left`).
 
 For local stochastic noise the rate of a symmetric difference is `r₁ + r₂`: the probability that
 a fixed set lies in `F₁ ∆ F₂` is at most `∏ (r₁ + r₂)`. For independent Bernoulli noise
-(`faultWeight r`), `pushforward_combine_faultWeight` proves the exact distributional identity
-`pushforward (combine B) (faultWeight r) = faultWeight (combineRateIndep B r)`, where
+(`faultWeight r`), `fiberWeight_combine_faultWeight` proves the exact distributional identity
+`fiberWeight (combine B) (faultWeight r) = faultWeight (combineRateIndep B r)`, where
 `combineRateIndep B r l = r₁ + r₂ - 2 r₁ r₂` on `B` (equal to DKLP's exact `2p(1 - p)` when
 `r₁ = r₂ = p`) and `r₂` off `B`. The bound on the failure of the decoding of block 2
 (`prob_logicalFailure_le_combine`) is the memory bound of DKLP §5.3
@@ -47,44 +47,23 @@ namespace TransversalCNOT
 
 variable {Loc J : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype J] [DecidableEq J]
 
-/-- The distribution of `f F` when `F` has distribution `W`. -/
-def pushforward (f : Finset J → Finset Loc) (W : Finset J → ℝ) (G : Finset Loc) : ℝ :=
-  ∑ F with f F = G, W F
-
-omit [DecidableEq J] in
-theorem sum_superset_pushforward (f : Finset J → Finset Loc) (W : Finset J → ℝ)
-    (S : Finset Loc) :
-    ∑ G with S ⊆ G, pushforward f W G = ∑ F with S ⊆ f F, W F := by
-  unfold pushforward
-  rw [← sum_fiberwise_of_maps_to (s := univ.filter fun F => S ⊆ f F)
-    (t := univ.filter fun G => S ⊆ G) (g := f) (fun F hF => by simpa using hF)]
-  refine sum_congr rfl fun G hG => ?_
-  rw [filter_filter]
-  refine sum_congr ?_ fun _ _ => rfl
-  ext F
-  simp only [mem_filter, mem_univ, true_and] at hG ⊢
-  constructor
-  · rintro rfl
-    exact ⟨hG, rfl⟩
-  · exact fun h => h.2
-
 /-- **Push-forward of local stochastic noise.** If, for every set `S`, the event `S ⊆ f F` is
 witnessed by the members of a family `𝒦 S` whose total weight is at most `∏ l ∈ S, r' l`, then
 the distribution of `f F` is local stochastic with rates `r'`. -/
-theorem isLocalStochastic_pushforward {W : Finset J → ℝ} {r : J → ℝ}
+theorem isLocalStochastic_fiberWeight {W : Finset J → ℝ} {r : J → ℝ}
     (hW : IsLocalStochastic W r) (f : Finset J → Finset Loc) (r' : Loc → ℝ)
     (𝒦 : Finset Loc → Finset (Finset J))
     (witness : ∀ S F, S ⊆ f F → ∃ K ∈ 𝒦 S, K ⊆ F)
     (weight : ∀ S, ∑ K ∈ 𝒦 S, ∏ j ∈ K, r j ≤ ∏ l ∈ S, r' l) :
-    IsLocalStochastic (pushforward f W) r' where
+    IsLocalStochastic (fiberWeight f W) r' where
   nonneg G := sum_nonneg fun F _ => hW.nonneg F
   sum_eq_one := by
-    have := sum_superset_pushforward f W ∅
+    have := sum_fiberWeight_filter f W (∅ ⊆ ·)
     simp only [empty_subset, filter_true_of_mem, fun x : Finset Loc => mem_univ x,
       fun x : Finset J => mem_univ x, forall_const] at this
     rw [this, hW.sum_eq_one]
   sum_superset_le S := by
-    rw [sum_superset_pushforward]
+    rw [sum_fiberWeight_filter f W (S ⊆ ·)]
     exact (hW.sum_le_sum_of_exists_subset _ (𝒦 S) fun F hF => witness S F hF).trans (weight S)
 
 /-- The combined pattern `E_{1,before} + E_{2,before} + E_{2,after}` of DKLP §6.3: the faults of
@@ -100,8 +79,8 @@ def combineRate (B : Finset Loc) (r : Loc ⊕ Loc → ℝ) (l : Loc) : ℝ :=
 `r₁ + r₂` before the gate and `r₂` after it. -/
 theorem isLocalStochastic_combine {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc ⊕ Loc → ℝ}
     (hW : IsLocalStochastic W r) (B : Finset Loc) :
-    IsLocalStochastic (pushforward (combine B) W) (combineRate B r) := by
-  refine isLocalStochastic_pushforward hW (combine B) (combineRate B r)
+    IsLocalStochastic (fiberWeight (combine B) W) (combineRate B r) := by
+  refine isLocalStochastic_fiberWeight hW (combine B) (combineRate B r)
     (fun S => (S.filter (· ∈ B)).powerset.image fun U => U.disjSum (S \ U)) ?_ ?_
   · intro S F hS
     refine ⟨(S.filter fun l => l ∈ B ∧ Sum.inl l ∈ F).disjSum
@@ -136,8 +115,8 @@ theorem isLocalStochastic_combine {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc �
 /-- The faults of block 1 alone keep their rates. -/
 theorem isLocalStochastic_left {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc ⊕ Loc → ℝ}
     (hW : IsLocalStochastic W r) :
-    IsLocalStochastic (pushforward Finset.toLeft W) fun l => r (Sum.inl l) := by
-  refine isLocalStochastic_pushforward hW Finset.toLeft _ (fun S => {S.disjSum ∅}) ?_ ?_
+    IsLocalStochastic (fiberWeight Finset.toLeft W) fun l => r (Sum.inl l) := by
+  refine isLocalStochastic_fiberWeight hW Finset.toLeft _ (fun S => {S.disjSum ∅}) ?_ ?_
   · intro S F hS
     refine ⟨S.disjSum ∅, mem_singleton_self _, ?_⟩
     rintro (l | l) hl
@@ -197,8 +176,8 @@ theorem combineRateIndep_le_one {B : Finset Loc} {r : Loc ⊕ Loc → ℝ}
 when the two blocks suffer independent faults with rates `r : Loc ⊕ Loc → ℝ`, the combined pattern
 `(F₁ ∩ B) ∆ F₂` of block 2 has exact independent Bernoulli law `faultWeight (combineRateIndep B r)`
 with rate `r₁ + r₂ - 2 r₁ r₂` before the gate (`2p(1 - p)` when `r₁ = r₂ = p`) and `r₂` after it. -/
-theorem pushforward_combine_faultWeight (B : Finset Loc) (r : Loc ⊕ Loc → ℝ) (G : Finset Loc) :
-    pushforward (combine B) (faultWeight r) G = faultWeight (combineRateIndep B r) G := by
+theorem fiberWeight_combine_faultWeight (B : Finset Loc) (r : Loc ⊕ Loc → ℝ) (G : Finset Loc) :
+    fiberWeight (combine B) (faultWeight r) G = faultWeight (combineRateIndep B r) G := by
   have hfiber : (univ.filter fun F : Finset (Loc ⊕ Loc) => combine B F = G) =
       univ.powerset.image (fun F₁ : Finset Loc => F₁.disjSum ((F₁ ∩ B) ∆ G)) := by
     ext F
@@ -223,7 +202,7 @@ theorem pushforward_combine_faultWeight (B : Finset Loc) (r : Loc ⊕ Loc → �
     ext l
     have hl := Finset.ext_iff.mp h (Sum.inl l)
     simpa only [inl_mem_disjSum] using hl
-  rw [pushforward, hfiber, sum_image hinj]
+  rw [fiberWeight, hfiber, sum_image hinj]
   have hterm : ∀ F₁ : Finset Loc,
       faultWeight r (F₁.disjSum ((F₁ ∩ B) ∆ G)) =
         (∏ l ∈ F₁, r (Sum.inl l) *
@@ -269,9 +248,9 @@ theorem pushforward_combine_faultWeight (B : Finset Loc) (r : Loc ⊕ Loc → �
 `combineRateIndep B r` (`2p(1 - p)` before the gate and `p` after it for uniform rate `p`). -/
 theorem isLocalStochastic_combine_faultWeight {r : Loc ⊕ Loc → ℝ}
     (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j ≤ 1) (B : Finset Loc) :
-    IsLocalStochastic (pushforward (combine B) (faultWeight r)) (combineRateIndep B r) := by
-  have heq : pushforward (combine B) (faultWeight r) = faultWeight (combineRateIndep B r) :=
-    funext (pushforward_combine_faultWeight B r)
+    IsLocalStochastic (fiberWeight (combine B) (faultWeight r)) (combineRateIndep B r) := by
+  have heq : fiberWeight (combine B) (faultWeight r) = faultWeight (combineRateIndep B r) :=
+    funext (fiberWeight_combine_faultWeight B r)
   rw [heq]
   exact isLocalStochastic_faultWeight (combineRateIndep_nonneg hr0 hr1)
     (combineRateIndep_le_one hr0 hr1)
@@ -284,8 +263,10 @@ open TransversalCNOT
 
 variable {L T : ℕ}
 
-/-- The fault locations of two blocks have decidable equality (found directly, the instance
-search does not reach it). -/
+/-- The fault locations of one block and of two blocks have decidable equality (found directly,
+the instance search does not reach it). -/
+local instance : DecidableEq (Location L T) := instDecidableEqSum
+
 local instance : DecidableEq (Location L T ⊕ Location L T) := instDecidableEqSum
 
 /-- **Decoding block 2 after a transversal CNOT** (DKLP §6.3). Let the faults of the two blocks
@@ -301,7 +282,7 @@ theorem prob_logicalFailure_le_combine
     (hL : 2 ≤ L) (cut : Site L) (h v : ℕ) {b : ℝ} (hb : 1 ≤ b)
     (oh : p' * b ^ (2 * h) = 1 - p') (ov : q' * b ^ (2 * v) = 1 - q')
     (hr : 10 * Real.sqrt (max (p' * (1 - p')) (q' * (1 - q'))) < 1) :
-    ∑ G with logicalFailure cut h v G, pushforward (combine B) W G ≤
+    ∑ G with logicalFailure cut h v G, fiberWeight (combine B) W G ≤
       6 / 5 * T * L ^ 2 * (10 * Real.sqrt (max (p' * (1 - p')) (q' * (1 - q')))) ^ L /
         (1 - 10 * Real.sqrt (max (p' * (1 - p')) (q' * (1 - q')))) :=
   prob_logicalFailure_le_pathTail ((isLocalStochastic_combine hW B).mono hrate) hL cut h v hb
@@ -319,7 +300,7 @@ theorem prob_logicalFailure_le_combine_double
     (hL : 2 ≤ L) (cut : Site L) (h v : ℕ) {b : ℝ} (hb : 1 ≤ b)
     (oh : 2 * p * b ^ (2 * h) = 1 - 2 * p) (ov : 2 * q * b ^ (2 * v) = 1 - 2 * q)
     (hr : 10 * Real.sqrt (max (2 * p * (1 - 2 * p)) (2 * q * (1 - 2 * q))) < 1) :
-    ∑ G with logicalFailure cut h v G, pushforward (combine B) W G ≤
+    ∑ G with logicalFailure cut h v G, fiberWeight (combine B) W G ≤
       6 / 5 * T * L ^ 2 * (10 * Real.sqrt (max (2 * p * (1 - 2 * p)) (2 * q * (1 - 2 * q)))) ^ L
         / (1 - 10 * Real.sqrt (max (2 * p * (1 - 2 * p)) (2 * q * (1 - 2 * q)))) := by
   refine prob_logicalFailure_le_combine hW B (fun l => ?_) hL cut h v hb oh ov hr
@@ -349,7 +330,7 @@ theorem prob_logicalFailure_le_combine_indep
     (hr : 10 * Real.sqrt
       (max ((2 * p * (1 - p)) * (1 - 2 * p * (1 - p)))
            ((2 * q * (1 - q)) * (1 - 2 * q * (1 - q)))) < 1) :
-    ∑ G with logicalFailure cut h v G, pushforward (combine B) (faultWeight r) G ≤
+    ∑ G with logicalFailure cut h v G, fiberWeight (combine B) (faultWeight r) G ≤
       6 / 5 * T * L ^ 2 *
         (10 * Real.sqrt
           (max ((2 * p * (1 - p)) * (1 - 2 * p * (1 - p)))
@@ -361,7 +342,7 @@ theorem prob_logicalFailure_le_combine_indep
     intro j
     have hj := hrate j
     rcases j with (l | l) | (l | l) <;> simp only [Sum.elim_inl, Sum.elim_inr] at hj <;> linarith
-  have hls : IsLocalStochastic (pushforward (combine B) (faultWeight r))
+  have hls : IsLocalStochastic (fiberWeight (combine B) (faultWeight r))
       (Sum.elim (fun _ => 2 * p * (1 - p)) (fun _ => 2 * q * (1 - q))) :=
     (isLocalStochastic_combine_faultWeight hr0 hr1 B).mono fun l => by
       have h1 := hrate (Sum.inl l)

@@ -67,3 +67,6 @@ theorem tensorSum_sub_left (ψ₁ ψ₁' : (ι₁ → F2) → ℂ) (ψ₂ : (ι�
 
 theorem tensorSum_zero_left (ψ₂ : (ι₂ → F2) → ℂ) : tensorSum (0 : (ι₁ → F2) → ℂ) ψ₂ = 0 := by
   ext s; simp [tensorSum]
+
+theorem tensorSum_zero_right (ψ₁ : (ι₁ → F2) → ℂ) : tensorSum ψ₁ (0 : (ι₂ → F2) → ℂ) = 0 := by
+  ext s; simp [tensorSum]

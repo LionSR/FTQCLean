@@ -102,9 +102,10 @@ theorem NormalizedFrame.log_time (hG : NormalizedFrame G)
     exact sub_le_comm.mp hs
   rcases exists_logical_damaged_third (fun i => InLayer (M i) tX)
     (fun i => InLayer (M i) tZ) (fun i => InLayer (M i) (tX + tZ)) hcov with h | h | h
-  · exact by_thirds hp hp' hε hε' hP M _ h (hh (Or.inl rfl) pX_herm pX_sq (hx T))
-  · exact by_thirds hp hp' hε hε' hP M _ h (hh (Or.inr (Or.inr rfl)) pZ_herm pZ_sq (hz T))
-  exact by_thirds hp hp' hε hε' hP M _ h (hh (Or.inr (Or.inl rfl)) pY_herm pY_sq
+  · exact by_thirds hp hp' hε hε' hP M _ h (hh (Or.inl rfl) pX_herm FinTwo.pauliX_mul_self (hx T))
+  · exact by_thirds hp hp' hε hε' hP M _ h (hh (Or.inr (Or.inr rfl)) pZ_herm
+      FinTwo.pauliZ_mul_self (hz T))
+  exact by_thirds hp hp' hε hε' hP M _ h (hh (Or.inr (Or.inl rfl)) pY_herm FinTwo.pauliY_mul_self
     (onRef_pY_sign _ _ _ (hx T) (hz T)))
 
 end DephasingStorageGeneral

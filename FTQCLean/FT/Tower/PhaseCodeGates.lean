@@ -153,14 +153,6 @@ theorem qU_mul_pX : qU * FinTwo.pauliX = -(FinTwo.pauliX * qU) := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [qU, FinTwo.pauliX_eq, Matrix.mul_apply,
     Fin.sum_univ_two]
 
-theorem pY_mul_self : FinTwo.pauliY * FinTwo.pauliY = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [FinTwo.pauliY_eq, Matrix.mul_apply,
-    Fin.sum_univ_two]
-
-theorem pX_mul_self : FinTwo.pauliX * FinTwo.pauliX = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [FinTwo.pauliX_eq, Matrix.mul_apply,
-    Fin.sum_univ_two]
-
 /-- **The Hadamard gate from `Q` and `S`**: `√2 H = Z S (√2 Q) S`. With the Pauli frame, the gates
 `Q` and `R_{π/4}` generate the single-qubit Clifford gates of `STower` (Gottesman, p. 304: `Q`
 completes the Clifford group). -/
@@ -328,7 +320,7 @@ theorem fig1510 (ψ : Fin 2 → ℂ) (m : Fin 2) :
 frame) the ancilla holds `√2 Q |ψ⟩`, whatever the outcome. -/
 theorem fig1510_corrected (ψ : Fin 2 → ℂ) (m : Fin 2) :
     ppow FinTwo.pauliY (1 - m) *ᵥ xMeas1 m (cnot12 (prod2 ψ yAnc)) = qU *ᵥ ψ := by
-  rw [fig1510, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, ppow_mul_self pY_mul_self,
+  rw [fig1510, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, ppow_mul_self FinTwo.pauliY_mul_self,
     Matrix.one_mul]
 
 /-- **Both outcomes of the `Q` gadget are equally likely**: the squared norm of the unnormalized
@@ -382,7 +374,8 @@ theorem rGadget_corrected (θ : ℝ) (ψ : Fin 2 → ℂ) (m : Fin 2) :
   calc dM θ * ppow FinTwo.pauliX m * (dM θ)ᴴ * (dM θ * ppow FinTwo.pauliX m)
       = dM θ * (ppow FinTwo.pauliX m * ((dM θ)ᴴ * dM θ) * ppow FinTwo.pauliX m) := by
         simp only [Matrix.mul_assoc]
-    _ = dM θ := by rw [dM_conj_mul, Matrix.mul_one, ppow_mul_self pX_mul_self, Matrix.mul_one]
+    _ = dM θ := by rw [dM_conj_mul, Matrix.mul_one, ppow_mul_self FinTwo.pauliX_mul_self,
+      Matrix.mul_one]
 
 /-- The correction of the `R` gadget commutes with a phase error up to the sign `(-1)^{k m}`. -/
 theorem rCorr_mul_ppow_pZ (θ : ℝ) (m k : Fin 2) :

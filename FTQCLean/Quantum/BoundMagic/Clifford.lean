@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.Classical.CharacterSum
 import FTQCLean.Quantum.BoundMagic.Basic
 
@@ -64,18 +65,6 @@ theorem IsState.conj {κ : Type*} [Fintype κ] [DecidableEq κ] {ω : QubitOp ι
   refine ⟨hω.1.mul_mul_conjTranspose_same A, ?_⟩
   rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hA, Matrix.one_mul, hω.2]
 
-/-- The pushforward of error rates along the map `f` of Pauli labels. -/
-def pushforward (f : Symp ι F2 → Symp ι F2) (p : Symp ι F2 → ℝ) (w : Symp ι F2) : ℝ :=
-  ∑ v ∈ Finset.univ.filter (fun v => f v = w), p v
-
-theorem sum_pushforward_mul {M : Type*} [AddCommMonoid M] [Module ℝ M]
-    (f : Symp ι F2 → Symp ι F2) (p : Symp ι F2 → ℝ) (g : Symp ι F2 → M) :
-    ∑ w, pushforward f p w • g w = ∑ v, p v • g (f v) := by
-  simp only [pushforward, Finset.sum_smul]
-  rw [← Finset.sum_fiberwise Finset.univ f (fun v => p v • g (f v))]
-  refine Finset.sum_congr rfl fun w _ => Finset.sum_congr rfl fun v hv => ?_
-  rw [(Finset.mem_filter.1 hv).2]
-
 theorem IsClifford.choose_spec {U : QubitOp ι} (hU : IsClifford U) (v : Symp ι F2) :
     U * pauli v * Uᴴ = pauli (hU.conj_pauli v).choose ∨
       U * pauli v * Uᴴ = -pauli (hU.conj_pauli v).choose :=
@@ -89,7 +78,7 @@ noncomputable def IsClifford.labelMap {U : QubitOp ι} (hU : IsClifford U) (v : 
 pushforward error rates: `U E(X) U† = E'(U X U†)`. -/
 theorem IsClifford.conj_pauliChannel {U : QubitOp ι} (hU : IsClifford U) (p : Symp ι F2 → ℝ)
     (X : QubitOp ι) :
-    U * pauliChannel p X * Uᴴ = pauliChannel (pushforward hU.labelMap p) (U * X * Uᴴ) := by
+    U * pauliChannel p X * Uᴴ = pauliChannel (fiberWeight hU.labelMap p) (U * X * Uᴴ) := by
   have key : ∀ v, U * (pauli v * X * pauli v) * Uᴴ =
       pauli (hU.labelMap v) * (U * X * Uᴴ) * pauli (hU.labelMap v) := by
     intro v
@@ -104,20 +93,20 @@ theorem IsClifford.conj_pauliChannel {U : QubitOp ι} (hU : IsClifford U) (p : S
     rw [← Complex.coe_smul]
   simp only [pauliChannel, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
     key, hl]
-  rw [sum_pushforward_mul]
+  rw [sum_fiberWeight_smul]
 
 /-- Clifford conjugation maps PPT Pauli channels to PPT Pauli channels. -/
-theorem IsClifford.isPPTPauli_pushforward {U : QubitOp ι} (hU : IsClifford U) {p : Symp ι F2 → ℝ}
-    (hp : IsPPTPauli p) : IsPPTPauli (pushforward hU.labelMap p) where
+theorem IsClifford.isPPTPauli_fiberWeight {U : QubitOp ι} (hU : IsClifford U) {p : Symp ι F2 → ℝ}
+    (hp : IsPPTPauli p) : IsPPTPauli (fiberWeight hU.labelMap p) where
   nonneg w := Finset.sum_nonneg fun v _ => hp.nonneg v
   sum_eq_one := by
     rw [← hp.sum_eq_one]
-    have := sum_pushforward_mul hU.labelMap p (fun _ => (1 : ℝ))
+    have := sum_fiberWeight_smul hU.labelMap p (fun _ => (1 : ℝ))
     simpa using this
   ppt := by
     -- `T ∘ Ad_U ∘ E ∘ Ad_U† = Ad_Ū ∘ (T ∘ E) ∘ Ad_U†`
     have h := hp.ppt.conj_comp (Uᴴ)ᵀ Uᴴ
-    refine (show (fun X : QubitOp ι => (pauliChannel (pushforward hU.labelMap p) X)ᵀ) =
+    refine (show (fun X : QubitOp ι => (pauliChannel (fiberWeight hU.labelMap p) X)ᵀ) =
       fun X => (Uᴴ)ᵀ * (pauliChannel p (Uᴴ * X * Uᴴᴴ))ᵀ * ((Uᴴ)ᵀ)ᴴ from ?_) ▸ h
     funext X
     have hX : X = U * (Uᴴ * X * U) * Uᴴ := by
@@ -136,7 +125,7 @@ theorem conj_mem_boundSet {U : QubitOp ι} (hU : IsClifford U) {ρ : QubitOp ι}
     U * ρ * Uᴴ ∈ boundSet ι := by
   have himg : conjLin U '' pptOutputs ι ⊆ pptOutputs ι := by
     rintro _ ⟨_, ⟨p, ω, hp, hω, rfl⟩, rfl⟩
-    exact ⟨pushforward hU.labelMap p, U * ω * Uᴴ, hU.isPPTPauli_pushforward hp,
+    exact ⟨fiberWeight hU.labelMap p, U * ω * Uᴴ, hU.isPPTPauli_fiberWeight hp,
       hω.conj hU.conjTranspose_mul_self, hU.conj_pauliChannel p ω⟩
   have : conjLin U ρ ∈ conjLin U '' boundSet ι := ⟨ρ, hρ, rfl⟩
   rw [boundSet, LinearMap.image_convexHull] at this

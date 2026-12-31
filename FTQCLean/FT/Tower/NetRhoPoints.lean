@@ -39,7 +39,7 @@ pushforward of the coefficients (`NetSplit.ppPush_sigmaTensor_netRho`).
 * `FTQCLean.Tower.NetSplit.netCoord_eq_of_ppCoef_ppoB_ne_zero`.
 * `FTQCLean.Tower.NetSplit.sum_ppCoef_sigmaTensor_netRho_mul`,
   `FTQCLean.Tower.NetSplit.ppPush_sigmaTensor_netRho`.
-* `CSSInput.trace_sigmaTensor`, `CSSInput.pushforward_ppPush`.
+* `CSSInput.trace_sigmaTensor`, `CSSInput.fiberWeight_ppPush`.
 -/
 
 open Matrix Finset CSSTower CSSInput PhaseTeleport
@@ -62,12 +62,12 @@ end Sigma
 
 /-- **Pushing the signed pushforward forward**: the pushforward along `f` of the signed
 pushforward of the coefficients along `g` is the signed pushforward along `f ∘ g`. -/
-theorem pushforward_ppPush {O : Type} [Fintype O] [DecidableEq O] {α β : Type} [Fintype α]
+theorem fiberWeight_ppPush {O : Type} [Fintype O] [DecidableEq O] {α β : Type} [Fintype α]
     [DecidableEq α] [DecidableEq β] (ρ : Matrix (O → F2) (O → F2) ℂ)
     (g : (O → Bool) → (O → Bool) → α) (f : α → β) :
-    ComposableFT.pushforward f (ppPush ρ g) = ppPush ρ fun x z => f (g x z) := by
+    fiberWeight f (ppPush ρ g) = ppPush ρ fun x z => f (g x z) := by
   funext y
-  simp only [ComposableFT.pushforward, ppPush, ← Complex.re_sum]
+  simp only [fiberWeight, ppPush, ← Complex.re_sum]
   congr 1
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ => ?_

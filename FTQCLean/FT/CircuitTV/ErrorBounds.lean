@@ -150,7 +150,7 @@ theorem sum_le_bornErr (hdec : dec.IsMinWeight) (hw0 : ∀ F, 0 ≤ wt F) (hw1 :
   obtain ⟨hYG, hY⟩ := mem_filter.1 hY
   refine hdec.fails_of_half hdist (c := F2.indicator (G \ Y)) ?_
     (by rwa [F2.hammingNorm_indicator])
-  rwa [F2.indicator_add_indicator disjoint_sdiff, union_sdiff_of_subset (mem_powerset.1 hYG)]
+  rwa [F2.indicator_add_of_disjoint disjoint_sdiff, union_sdiff_of_subset (mem_powerset.1 hYG)]
 
 end IsExperiment
 

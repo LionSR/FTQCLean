@@ -126,7 +126,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
               (cssLogPiv (hgpEngineCode (F.H m)) → F2)) → Fin (2 * Np) → Bool)
             (rk : Fin (2 * Np) → ℕ), CausalBlocks χ rk →
             tvDist
-              (pushforward (CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -207,7 +207,7 @@ theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ �
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
                   (fun c => (Pr.prep c).X) (fun _ => Pr.level)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)

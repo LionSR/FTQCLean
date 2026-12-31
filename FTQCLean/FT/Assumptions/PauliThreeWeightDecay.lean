@@ -106,7 +106,8 @@ theorem pauliChannel_apply (w0 wX wY wZ : ℝ) (M : Matrix (Fin 2) (Fin 2) ℂ) 
 theorem pauliChannel_one (w0 wX wY wZ : ℝ) (hsum : w0 + wX + wY + wZ = 1) :
     pauliChannel w0 wX wY wZ 1 = 1 := by
   rw [pauliChannel_apply, Matrix.mul_one, Matrix.mul_one, Matrix.mul_one,
-    pX_herm.eq, pY_herm.eq, pZ_herm.eq, pX_sq, pY_sq, pZ_sq,
+    pX_herm.eq, pY_herm.eq, pZ_herm.eq, FinTwo.pauliX_mul_self, FinTwo.pauliY_mul_self,
+    FinTwo.pauliZ_mul_self,
     ← add_smul, ← add_smul, ← add_smul]
   have h : (w0 : ℂ) + (wX : ℂ) + (wY : ℂ) + (wZ : ℂ) = 1 := by exact_mod_cast hsum
   rw [h, one_smul]
@@ -115,9 +116,9 @@ theorem trace_pauliChannel {w0 wX wY wZ : ℝ} (hsum : w0 + wX + wY + wZ = 1)
     (M : Matrix (Fin 2) (Fin 2) ℂ) : (pauliChannel w0 wX wY wZ M).trace = M.trace := by
   rw [pauliChannel_apply, trace_add, trace_add, trace_add,
     trace_smul, trace_smul, trace_smul, trace_smul,
-    trace_mul_cycle, pX_unitary, Matrix.one_mul,
-    trace_mul_cycle, pY_unitary, Matrix.one_mul,
-    trace_mul_cycle, pZ_unitary, Matrix.one_mul,
+    trace_mul_cycle, FinTwo.pauliX_conjTranspose_mul_self, Matrix.one_mul,
+    trace_mul_cycle, FinTwo.pauliY_conjTranspose_mul_self, Matrix.one_mul,
+    trace_mul_cycle, FinTwo.pauliZ_conjTranspose_mul_self, Matrix.one_mul,
     smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
   have h : (w0 : ℂ) + (wX : ℂ) + (wY : ℂ) + (wZ : ℂ) = 1 := by exact_mod_cast hsum
   calc (w0 : ℂ) * M.trace + (wX : ℂ) * M.trace + (wY : ℂ) * M.trace + (wZ : ℂ) * M.trace
@@ -245,15 +246,15 @@ theorem kronLeft_mem_unitary [Fintype β] [DecidableEq β] {U : Matrix (Fin 2) (
 
 theorem pX_mem_unitary : FinTwo.pauliX ∈ unitary (Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [Matrix.mem_unitaryGroup_iff']
-  exact pX_unitary
+  exact FinTwo.pauliX_conjTranspose_mul_self
 
 theorem pY_mem_unitary : FinTwo.pauliY ∈ unitary (Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [Matrix.mem_unitaryGroup_iff']
-  exact pY_unitary
+  exact FinTwo.pauliY_conjTranspose_mul_self
 
 theorem pZ_mem_unitary : FinTwo.pauliZ ∈ unitary (Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [Matrix.mem_unitaryGroup_iff']
-  exact pZ_unitary
+  exact FinTwo.pauliZ_conjTranspose_mul_self
 
 theorem tensorMapId_conjMap [Fintype β] [DecidableEq β] (U : Matrix (Fin 2) (Fin 2) ℂ)
     (X : Matrix (Fin 2 × β) (Fin 2 × β) ℂ) :
@@ -372,8 +373,8 @@ theorem kronLeft_pZ_conj_dephZ [Fintype β] [DecidableEq β]
     simp only [Complex.ofReal_zero, zero_smul, add_zero, Matrix.mul_add, Matrix.add_mul,
       Matrix.mul_smul, Matrix.smul_mul]
     have hsq : FinTwo.pauliZ * (FinTwo.pauliZ * M * FinTwo.pauliZ) * FinTwo.pauliZ = M := by
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pZ_sq, Matrix.one_mul,
-        Matrix.mul_assoc, pZ_sq, Matrix.mul_one]
+      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, FinTwo.pauliZ_mul_self, Matrix.one_mul,
+        Matrix.mul_assoc, FinTwo.pauliZ_mul_self, Matrix.mul_one]
     rw [hsq, add_comm]
   ext ⟨i, b⟩ ⟨j, b'⟩
   have hslice : bipartiteSlice (tensorMapId dephZ X) b b' = dephZ (bipartiteSlice X b b') := by
@@ -709,9 +710,9 @@ theorem stateEntropy_le_tensorMapId_pauliChannel {w0 wX wY wZ : ℝ}
       (kronLeft (β := β) U)ᴴ * kronLeft U = 1 := fun U hU => by
     rw [kronLeft, conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, hU,
       Matrix.one_mul, one_kronecker_one]
-  have hUX := hU FinTwo.pauliX pX_unitary
-  have hUY := hU FinTwo.pauliY pY_unitary
-  have hUZ := hU FinTwo.pauliZ pZ_unitary
+  have hUX := hU FinTwo.pauliX FinTwo.pauliX_conjTranspose_mul_self
+  have hUY := hU FinTwo.pauliY FinTwo.pauliY_conjTranspose_mul_self
+  have hUZ := hU FinTwo.pauliZ FinTwo.pauliZ_conjTranspose_mul_self
   set τX := kronLeft FinTwo.pauliX * τ * (kronLeft FinTwo.pauliX)ᴴ
   set τY := kronLeft FinTwo.pauliY * τ * (kronLeft FinTwo.pauliY)ᴴ
   set τZ := kronLeft FinTwo.pauliZ * τ * (kronLeft FinTwo.pauliZ)ᴴ
@@ -903,8 +904,8 @@ private theorem conj_pauliChannel_pX (w0 wX wY wZ : ℝ) (M : Matrix (Fin 2) (Fi
     pX_herm.eq, pY_herm.eq, pZ_herm.eq]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
   have hXX : FinTwo.pauliX * (FinTwo.pauliX * M * FinTwo.pauliX) * FinTwo.pauliX = M := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pX_sq, Matrix.one_mul,
-      Matrix.mul_assoc, pX_sq, Matrix.mul_one]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, FinTwo.pauliX_mul_self, Matrix.one_mul,
+      Matrix.mul_assoc, FinTwo.pauliX_mul_self, Matrix.mul_one]
   have hXY : FinTwo.pauliX * (FinTwo.pauliY * M * FinTwo.pauliY) * FinTwo.pauliX
       = FinTwo.pauliZ * M * FinTwo.pauliZ := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pX_mul_pY,
@@ -924,8 +925,8 @@ private theorem conj_pauliChannel_pY (w0 wX wY wZ : ℝ) (M : Matrix (Fin 2) (Fi
     pX_herm.eq, pY_herm.eq, pZ_herm.eq]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
   have hYY : FinTwo.pauliY * (FinTwo.pauliY * M * FinTwo.pauliY) * FinTwo.pauliY = M := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pY_sq, Matrix.one_mul,
-      Matrix.mul_assoc, pY_sq, Matrix.mul_one]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, FinTwo.pauliY_mul_self, Matrix.one_mul,
+      Matrix.mul_assoc, FinTwo.pauliY_mul_self, Matrix.mul_one]
   have hYX : FinTwo.pauliY * (FinTwo.pauliX * M * FinTwo.pauliX) * FinTwo.pauliY
       = FinTwo.pauliZ * M * FinTwo.pauliZ := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pY_mul_pX,
@@ -945,8 +946,8 @@ private theorem conj_pauliChannel_pZ (w0 wX wY wZ : ℝ) (M : Matrix (Fin 2) (Fi
     pX_herm.eq, pY_herm.eq, pZ_herm.eq]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
   have hZZ : FinTwo.pauliZ * (FinTwo.pauliZ * M * FinTwo.pauliZ) * FinTwo.pauliZ = M := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pZ_sq, Matrix.one_mul,
-      Matrix.mul_assoc, pZ_sq, Matrix.mul_one]
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, FinTwo.pauliZ_mul_self, Matrix.one_mul,
+      Matrix.mul_assoc, FinTwo.pauliZ_mul_self, Matrix.mul_one]
   have hZX : FinTwo.pauliZ * (FinTwo.pauliX * M * FinTwo.pauliX) * FinTwo.pauliZ
       = FinTwo.pauliY * M * FinTwo.pauliY := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pZ_mul_pX,
@@ -1036,17 +1037,20 @@ theorem stateEntropy_pauliChannel_ge_depolClassRate {w0 wX wY wZ : ℝ}
   have h1 := stateEntropy_pauliChannel_ge_wY h0 hX hY hZ hsum hτ hτ1
   have h2 : stateEntropy τ + min wX (min (2 * w0) (2 * wY)) * (Real.log 2 - condEntropy τ) ≤
       stateEntropy (tensorMapId (pauliChannel w0 wX wY wZ) τ) := by
-    rw [stateEntropy_tensorMapId_pauliChannel_perm pX_unitary (conj_pauliChannel_pX w0 wX wY wZ)
+    rw [stateEntropy_tensorMapId_pauliChannel_perm FinTwo.pauliX_conjTranspose_mul_self
+      (conj_pauliChannel_pX w0 wX wY wZ)
       hτ h0 hX hY hZ]
     exact stateEntropy_pauliChannel_ge_wY hX h0 hZ hY (by linarith) hτ hτ1
   have h3 : stateEntropy τ + min wY (min (2 * wZ) (2 * wX)) * (Real.log 2 - condEntropy τ) ≤
       stateEntropy (tensorMapId (pauliChannel w0 wX wY wZ) τ) := by
-    rw [stateEntropy_tensorMapId_pauliChannel_perm pY_unitary (conj_pauliChannel_pY w0 wX wY wZ)
+    rw [stateEntropy_tensorMapId_pauliChannel_perm FinTwo.pauliY_conjTranspose_mul_self
+      (conj_pauliChannel_pY w0 wX wY wZ)
       hτ h0 hX hY hZ]
     exact stateEntropy_pauliChannel_ge_wY hY hZ h0 hX (by linarith) hτ hτ1
   have h4 : stateEntropy τ + min wZ (min (2 * wY) (2 * w0)) * (Real.log 2 - condEntropy τ) ≤
       stateEntropy (tensorMapId (pauliChannel w0 wX wY wZ) τ) := by
-    rw [stateEntropy_tensorMapId_pauliChannel_perm pZ_unitary (conj_pauliChannel_pZ w0 wX wY wZ)
+    rw [stateEntropy_tensorMapId_pauliChannel_perm FinTwo.pauliZ_conjTranspose_mul_self
+      (conj_pauliChannel_pZ w0 wX wY wZ)
       hτ h0 hX hY hZ]
     exact stateEntropy_pauliChannel_ge_wY hZ hY hX h0 (by linarith) hτ hτ1
   unfold depolClassRate
@@ -1758,7 +1762,8 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
     · rw [min_eq_left h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliZ) (σb :=
           1) (U := 1)
-        (c₂ := 1) pZ_unitary hI (by simp) (by simp [pZ_sq]) w0
+        (c₂ := 1) FinTwo.pauliZ_conjTranspose_mul_self hI (by simp)
+        (by simp [FinTwo.pauliZ_mul_self]) w0
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - w0 : ℝ) = wZ by linarith]
       simp [add_comm]
@@ -1779,8 +1784,8 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
       simp
     · rw [min_eq_left h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliX) (σb := 1)
-        (U := hadamard) (c₂ := 1) pX_unitary hadamard_unitary (by simp)
-        (by rw [hadamard_conj_pZ, pX_sq, one_smul]) w0
+        (U := hadamard) (c₂ := 1) FinTwo.pauliX_conjTranspose_mul_self hadamard_unitary (by simp)
+        (by rw [hadamard_conj_pZ, FinTwo.pauliX_mul_self, one_smul]) w0
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - w0 : ℝ) = wX by linarith]
       simp [add_comm]
@@ -1801,8 +1806,9 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
       simp
     · rw [min_eq_left h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliY) (σb := 1)
-        (U := (Matrix.diagPhase Complex.I) * hadamard) (c₂ := 1) pY_unitary hSH (by simp)
-        (by rw [phaseS_hadamard_conj_pZ, pY_sq, one_smul]) w0
+        (U := (Matrix.diagPhase Complex.I) * hadamard) (c₂ := 1)
+        FinTwo.pauliY_conjTranspose_mul_self hSH (by simp)
+        (by rw [phaseS_hadamard_conj_pZ, FinTwo.pauliY_mul_self, one_smul]) w0
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - w0 : ℝ) = wY by linarith]
       simp [add_comm]
@@ -1823,14 +1829,14 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
     · rw [min_eq_right h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliX) (σb :=
           FinTwo.pauliY) (U := 1)
-        (c₂ := -Complex.I) pX_unitary hI hcmI (by simpa using hpXZ) wY
+        (c₂ := -Complex.I) FinTwo.pauliX_conjTranspose_mul_self hI hcmI (by simpa using hpXZ) wY
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - wY : ℝ) = wX by linarith]
       simp
     · rw [min_eq_left h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliY) (σb :=
           FinTwo.pauliX) (U := 1)
-        (c₂ := Complex.I) pY_unitary hI hcI (by simpa using hpYZ) wX
+        (c₂ := Complex.I) FinTwo.pauliY_conjTranspose_mul_self hI hcI (by simpa using hpYZ) wX
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - wX : ℝ) = wY by linarith]
       simp [add_comm]
@@ -1851,7 +1857,8 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
     · rw [min_eq_right h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliX) (σb :=
           FinTwo.pauliZ)
-        (U := (Matrix.diagPhase Complex.I) * hadamard) (c₂ := Complex.I) pX_unitary hSH hcI
+        (U := (Matrix.diagPhase Complex.I) * hadamard) (c₂ := Complex.I)
+          FinTwo.pauliX_conjTranspose_mul_self hSH hcI
         (by rw [phaseS_hadamard_conj_pZ, hpXY]) wZ
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - wZ : ℝ) = wX by linarith]
@@ -1859,7 +1866,8 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
     · rw [min_eq_left h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliZ) (σb :=
           FinTwo.pauliX)
-        (U := (Matrix.diagPhase Complex.I) * hadamard) (c₂ := -Complex.I) pZ_unitary hSH hcmI
+        (U := (Matrix.diagPhase Complex.I) * hadamard) (c₂ := -Complex.I)
+          FinTwo.pauliZ_conjTranspose_mul_self hSH hcmI
         (by rw [phaseS_hadamard_conj_pZ, hpZY]) wX
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - wX : ℝ) = wZ by linarith]
@@ -1881,7 +1889,8 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
     · rw [min_eq_right h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliY) (σb :=
           FinTwo.pauliZ)
-        (U := hadamard) (c₂ := -Complex.I) pY_unitary hadamard_unitary hcmI
+        (U := hadamard) (c₂ := -Complex.I) FinTwo.pauliY_conjTranspose_mul_self
+        hadamard_unitary hcmI
         (by rw [hadamard_conj_pZ, hpYX]) wZ
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - wZ : ℝ) = wY by linarith]
@@ -1889,7 +1898,7 @@ theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
     · rw [min_eq_left h]
       obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := FinTwo.pauliZ) (σb :=
           FinTwo.pauliY)
-        (U := hadamard) (c₂ := Complex.I) pZ_unitary hadamard_unitary hcI
+        (U := hadamard) (c₂ := Complex.I) FinTwo.pauliZ_conjTranspose_mul_self hadamard_unitary hcI
         (by rw [hadamard_conj_pZ, hpZX]) wY
       refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
       rw [heq X, pauliChannel_apply, show (1 - wY : ℝ) = wZ by linarith]
@@ -2121,12 +2130,12 @@ theorem storage_forever_one_weight_pauli {r n : ℕ} {w0 wX wY wZ : ℝ}
     rcases hone with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
     · exact ⟨1, by simp, LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
-    · exact ⟨FinTwo.pauliX, pX_unitary, LinearMap.ext fun X => by simp [pauliChannel_apply,
-        conjMap_apply]⟩
-    · exact ⟨FinTwo.pauliY, pY_unitary, LinearMap.ext fun X => by simp [pauliChannel_apply,
-        conjMap_apply]⟩
-    · exact ⟨FinTwo.pauliZ, pZ_unitary, LinearMap.ext fun X => by simp [pauliChannel_apply,
-        conjMap_apply]⟩
+    · exact ⟨FinTwo.pauliX, FinTwo.pauliX_conjTranspose_mul_self,
+        LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
+    · exact ⟨FinTwo.pauliY, FinTwo.pauliY_conjTranspose_mul_self,
+        LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
+    · exact ⟨FinTwo.pauliZ, FinTwo.pauliZ_conjTranspose_mul_self,
+        LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
   obtain ⟨σ, hσ, hP⟩ := hex
   let Vn := unitaryPow σ n
   have hVn : Vnᴴ * Vn = 1 := unitaryPow_unitary hσ n

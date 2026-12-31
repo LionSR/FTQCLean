@@ -119,8 +119,8 @@ theorem tvDist_correctedLaw_le (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ
       (correctedReadout c δ Λ corr f) ρ o =
       cleanObsLaw c δ ρ (o + (corr ((dem c δ Λ).H *ᵥ f) + (dem c δ Λ).L *ᵥ f)) := by
     intro f o
-    rw [correctedReadout, outcomeProb_comp_eq_pushforward]
-    unfold pushforward
+    rw [correctedReadout, outcomeProb_comp_eq_fiberWeight]
+    unfold fiberWeight
     rw [sum_filter, Fintype.sum_prod_type, sum_eq_single ((dem c δ Λ).H *ᵥ f)]
     · rw [sum_eq_single (o + corr ((dem c δ Λ).H *ᵥ f))]
       · rw [ite_eq_left (F2.vec_add_add_cancel _ _), FlatCircuit.noisyDetObs_outcomeProb_eq,

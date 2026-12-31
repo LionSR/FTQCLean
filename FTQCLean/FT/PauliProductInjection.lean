@@ -236,13 +236,6 @@ theorem piEight_injection_corrected (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : 
 
 /-! ### Probabilities -/
 
-omit [DecidableEq n] in
-theorem star_tensorVec_dotProduct (ψ : n → ℂ) (φ : F2 → ℂ) :
-    star (Matrix.kronVec ψ φ) ⬝ᵥ Matrix.kronVec ψ φ = (star ψ ⬝ᵥ ψ) * (star φ ⬝ᵥ φ) := by
-  simp only [dotProduct, Matrix.kronVec, Pi.star_apply, star_mul', Fintype.sum_prod_type,
-    Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-
 private theorem half_sqrt_two_sq : ((√2 / 2 : ℝ) : ℂ) ^ 2 = 1 / 2 := by
   rw [← Complex.ofReal_pow, div_pow, Real.sq_sqrt (by norm_num)]
   push_cast; ring
@@ -300,7 +293,7 @@ theorem piEight_injection_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ
         ← Complex.exp_conj,
       ← Complex.exp_add, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, neg_add_cancel,
       Complex.exp_zero, one_mul]
-  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct,
+  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, Matrix.dotProduct_kronVec,
     star_xKet_dotProduct, mul_one, smul_eq_mul, smul_eq_mul, hM, star_unit_mul_self hz]
 
 /-! ### The selective π/4 rotation -/
@@ -376,7 +369,7 @@ theorem selective_piFour_X_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : P�
   have hz : star ((-Complex.I) ^ (a + b).val) * (-Complex.I) ^ (a + b).val = 1 := by
     rw [star_pow, ← mul_pow, star_neg, Complex.star_def, Complex.conj_I, neg_neg, mul_neg,
       Complex.I_mul_I, neg_neg, one_pow]
-  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct,
+  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, Matrix.dotProduct_kronVec,
     star_xKet_dotProduct, mul_one, smul_eq_mul, smul_eq_mul, hM, star_unit_mul_self hz]
 
 /-- Each branch of the selective π/4 rotation (`Z` measurement) has probability `1/4`. -/
@@ -400,7 +393,7 @@ theorem selective_piFour_Z_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : P�
       Complex.star_neg_one_pow_mul_self, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I,
         neg_neg,
       one_mul, one_pow]
-  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct, hsingle,
+  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, Matrix.dotProduct_kronVec, hsingle,
     mul_one, smul_eq_mul, smul_eq_mul, hM, star_unit_mul_self hz]
 
 /-! ### Auto-corrected and post-corrected π/8 rotations -/

@@ -225,7 +225,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_card
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
                   (fun c => (Pr.prep c).X) (fun _ => Pr.level)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
@@ -301,7 +301,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
               (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -379,7 +379,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -467,7 +467,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -558,7 +558,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_card
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
                   (fun c => (Pr.prep c).X) (fun _ => Pr.level)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
@@ -635,7 +635,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
               (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -714,7 +714,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -804,7 +804,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -892,7 +892,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (zRestrict e ∘ CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (zRestrict e ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
                   (fun c => (Pr.prep c).X) (fun _ => Pr.level)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
@@ -967,7 +967,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Cc) =>
               Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
+              (fiberWeight (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   Cc ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
@@ -1047,7 +1047,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -1143,7 +1143,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -1235,7 +1235,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (zRestrict e ∘ CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (zRestrict e ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
                   (fun c => (Pr.prep c).X) (fun _ => Pr.level)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
@@ -1311,7 +1311,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Cc) =>
               Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
+              (fiberWeight (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   Cc ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
@@ -1393,7 +1393,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -1491,7 +1491,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))

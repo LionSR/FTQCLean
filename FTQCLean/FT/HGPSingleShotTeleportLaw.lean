@@ -172,11 +172,11 @@ private theorem sum_filter_not_mul {Ω R : Type*} [Fintype Ω] [Fintype R] (P : 
 
 /-- The law of a function of the second component under a product of a probability weight `jw`
 with a law `ν` is its law under `ν`. -/
-private theorem pushforward_snd {Ω R β : Type*} [Fintype Ω] [Fintype R] [DecidableEq β]
+private theorem fiberWeight_snd {Ω R β : Type*} [Fintype Ω] [Fintype R] [DecidableEq β]
     (g : R → β) (jw : Ω → ℝ) (hjw : ∑ ω, jw ω = 1) (ν : R → ℝ) :
-    pushforward g ν = pushforward (fun x : Ω × R => g x.2) fun x => jw x.1 * ν x.2 := by
+    fiberWeight g ν = fiberWeight (fun x : Ω × R => g x.2) fun x => jw x.1 * ν x.2 := by
   funext y
-  simp only [pushforward]
+  simp only [fiberWeight]
   rw [sum_filter, sum_filter, Fintype.sum_prod_type]
   have : ∀ ω r, (if g r = y then jw ω * ν r else 0) = jw ω * if g r = y then ν r else 0 :=
     fun _ _ => by split_ifs <;> simp
@@ -225,7 +225,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
     (fid : R → Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
     (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) :
     tvDist
-      (pushforward
+      (fiberWeight
         (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
             (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
@@ -233,7 +233,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
             (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)
         fun ωr => jointWeightRec w κ' ωr.1 * ν ωr.2)
-      (pushforward
+      (fiberWeight
         (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
         ν) ≤ ε := by
   set P : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
@@ -245,7 +245,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
         supportedRep (G k).pairStab
           (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
           (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))) with hP
-  rw [pushforward_snd
+  rw [fiberWeight_snd
     (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
     (jointWeightRec w κ') (sum_jointWeightRec hw hκ1) ν]
   have hw0 : ∀ ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
@@ -253,7 +253,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × R,
         0 ≤ jointWeightRec w κ' ωr.1 * ν ωr.2 := fun ωr =>
     mul_nonneg (jointWeightRec_nonneg hw hκ0 _) (hν.nonneg _)
-  refine (tvDist_pushforward_le_of_agree (α := fin → O) hw0 _ _).trans ?_
+  refine (tvDist_fiberWeight_le_of_agree (α := fin → O) hw0 _ _).trans ?_
   refine le_trans ?_ ((sum_filter_not_mul P _ hν).trans_le hbound)
   refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_) fun ωr _ _ => hw0 ωr
   rw [mem_filter] at hωr ⊢
@@ -306,7 +306,7 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
     (fid : R → Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
     (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) :
     tvDist
-      (pushforward
+      (fiberWeight
         (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
             (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
@@ -314,7 +314,7 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
             (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)
         fun ωr => jointWeightRec w κ' ωr.1 * ν ωr.2)
-      (pushforward
+      (fiberWeight
         (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
         ν) ≤ ε := by
   refine tvDist_le_of_failure_le C fin τX τZ decS decS₁ Λ effX effZ G w hw κ' hκ0 hκ1 ?_ ν hν

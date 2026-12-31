@@ -279,7 +279,7 @@ theorem choiState_krausOp (K : Matrix (A × B) (A × B) ℂ) :
 
 omit [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B] in
 theorem opVec_kronecker (KA : Matrix A A ℂ) (KB : Matrix B B ℂ) :
-    opVec (KA ⊗ₖ KB) = tvec (opVec1 KA) (opVec1 KB) := by
+    opVec (KA ⊗ₖ KB) = kronVec (opVec1 KA) (opVec1 KB) := by
   ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
   rfl
 
@@ -287,7 +287,7 @@ theorem choiState_krausOp_kronecker (KA : Matrix A A ℂ) (KB : Matrix B B ℂ) 
     choiState (krausOp (KA ⊗ₖ KB)) =
       ((Fintype.card A * Fintype.card B : ℂ)⁻¹) •
         (pureProj (opVec1 KA) ⊗ₖ pureProj (opVec1 KB)) := by
-  rw [choiState_krausOp, opVec_kronecker, pureProj_tvec]
+  rw [choiState_krausOp, opVec_kronecker, pureProj_kronVec]
 
 /-! ### Harrow–Nielsen Theorems 1, 2, 3 and eq. (51) -/
 
@@ -945,7 +945,7 @@ private theorem cGate_schmidt_decomp [Nonempty B] {V : Matrix B B ℂ}
       star e' ⬝ᵥ e' = ((2 * (1 + r) : ℝ) : ℂ) ∧
       star f' ⬝ᵥ f' = ((2 * (1 - r) : ℝ) : ℂ) ∧
       star e' ⬝ᵥ f' = 0 ∧
-      ψ = ((1 / 2 : ℝ) : ℂ) • (tvec g e' + tvec h f') := by
+      ψ = ((1 / 2 : ℝ) : ℂ) • (kronVec g e' + kronVec h f') := by
   have hVV : Vᴴ * V = 1 := Matrix.mem_unitaryGroup_iff'.mp hV
   set d : ℝ := (Fintype.card B : ℝ)
   have hd_pos : 0 < d := Nat.cast_pos.2 Fintype.card_pos
@@ -1090,7 +1090,7 @@ private theorem cGate_schmidt_decomp [Nonempty B] {V : Matrix B B ℂ}
       simp only [dotProduct, star_sum, star_mul', Pi.star_apply, star_star]
       exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
     simpa [hcomm] using this
-  have hψ_raw : ψ = ((1 / 2 : ℝ) : ℂ) • (tvec g e' + tvec h f') := by
+  have hψ_raw : ψ = ((1 / 2 : ℝ) : ℂ) • (kronVec g e' + kronVec h f') := by
     have hsq2d : ((Real.sqrt (2 * d) : ℝ) : ℂ) =
         ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt d : ℝ) : ℂ) := by
       rw [← Complex.ofReal_mul, ← Real.sqrt_mul (by norm_num)]
@@ -1108,7 +1108,7 @@ private theorem cGate_schmidt_decomp [Nonempty B] {V : Matrix B B ℂ}
         _ = y / ((Real.sqrt 2 : ℝ) : ℂ) := by rw [hω_unit', one_mul]
     ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
     fin_cases rA <;> fin_cases a
-    · simp only [ψ, opVec, cGate, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, tvec, g, h, e', f',
+    · simp only [ψ, opVec, cGate, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, kronVec, g, h, e', f',
         u0, u1, v0, v1, Matrix.add_apply, kroneckerMap_apply, Matrix.single_apply,
         Matrix.one_apply, smul_eq_mul, hsq2d, Fin.zero_eta, zero_ne_one, one_ne_zero,
         Prod.mk.injEq, and_self, ↓reduceIte, one_mul, add_zero, mul_zero, zero_mul, sub_zero,
@@ -1116,9 +1116,9 @@ private theorem cGate_schmidt_decomp [Nonempty B] {V : Matrix B B ℂ}
       rw [div_mul_eq_div_div_swap,
         ← h1_alg ((if b = rB then (1 : ℂ) else 0) / ((Real.sqrt d : ℝ) : ℂ))
           (V b rB / ((Real.sqrt d : ℝ) : ℂ))]
-    · simp [ψ, opVec, cGate, tvec, g, h, u0, u1]
-    · simp [ψ, opVec, cGate, tvec, g, h, u0, u1]
-    · simp only [ψ, opVec, cGate, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, tvec, g, h, e', f',
+    · simp [ψ, opVec, cGate, kronVec, g, h, u0, u1]
+    · simp [ψ, opVec, cGate, kronVec, g, h, u0, u1]
+    · simp only [ψ, opVec, cGate, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, kronVec, g, h, e', f',
         u0, u1, v0, v1, Matrix.add_apply, kroneckerMap_apply, Matrix.single_apply,
         Matrix.one_apply, smul_eq_mul, hsq2d, Fin.mk_one, one_ne_zero, zero_ne_one, Prod.mk.injEq,
         and_self, ↓reduceIte, one_mul, zero_mul, zero_add, mul_one, zero_sub]
@@ -1144,7 +1144,7 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
   change r ≤ 1 at hr_le
   change star e' ⬝ᵥ e' = ((2 * (1 + r) : ℝ) : ℂ) at he'_norm
   change star f' ⬝ᵥ f' = ((2 * (1 - r) : ℝ) : ℂ) at hf'_norm
-  change ψ = ((1 / 2 : ℝ) : ℂ) • (tvec g e' + tvec h f') at hψ_raw
+  change ψ = ((1 / 2 : ℝ) : ℂ) • (kronVec g e' + kronVec h f') at hψ_raw
   rcases eq_or_lt_of_le hr_le with hr1 | hr_lt
   · have hf'0 : f' = 0 := by
       ext p
@@ -1159,9 +1159,9 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
       have hst : star e0 = ((1 / 2 : ℝ) : ℂ) • star e' := by ext p; simp [e0]
       rw [hst, smul_dotProduct, dotProduct_smul, he'_norm, hr1]
       simp only [smul_eq_mul]; norm_num
-    have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • tvec g e0 := by
+    have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • kronVec g e0 := by
       rw [Fin.sum_univ_one, hψ_raw, hf'0]
-      ext p; simp [tvec, e0]; ring
+      ext p; simp [kronVec, e0]; ring
     change stateRob (pureProj ψ) = Real.sqrt (1 - r ^ 2)
     rw [hψ1, stateRob_pure_eq (s := fun _ : Fin 1 => (1 : ℝ)) (fun _ => by norm_num) (by simp)
       (e := fun _ => g) (fun j k => by fin_cases j; fin_cases k; simpa using hgg)
@@ -1221,7 +1221,7 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
             ((Real.sqrt (2 * (1 - r)) : ℝ) : ℂ)⁻¹ • star f' := by ext p; simp
         rw [hst, smul_dotProduct, dotProduct_smul, hf'_norm, ← h2m_sq]
         simp only [smul_eq_mul]; field_simp
-    have hψ2 : ψ = ∑ k : Fin 2, (s k : ℂ) • tvec (eB k) (fB k) := by
+    have hψ2 : ψ = ∑ k : Fin 2, (s k : ℂ) • kronVec (eB k) (fB k) := by
       rw [hψ_raw, Fin.sum_univ_two]
       have hcoef : ∀ t : ℝ, 0 < t →
           ((Real.sqrt (t / 2) : ℝ) : ℂ) * ((Real.sqrt (2 * t) : ℝ) : ℂ)⁻¹ = ((1 / 2 : ℝ) : ℂ) := by
@@ -1235,7 +1235,7 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
           rw [h1]; field_simp
         exact_mod_cast hr'
       ext ⟨x, y⟩
-      simp only [Pi.smul_apply, Pi.add_apply, tvec, s, eB, fB, Matrix.cons_val_zero,
+      simp only [Pi.smul_apply, Pi.add_apply, kronVec, s, eB, fB, Matrix.cons_val_zero,
         Matrix.cons_val_one, smul_eq_mul]
       calc ((1 / 2 : ℝ) : ℂ) * (g x * e' y + h x * f' y)
           = ((1 / 2 : ℝ) : ℂ) * (g x * e' y) + ((1 / 2 : ℝ) : ℂ) * (h x * f' y) := by ring

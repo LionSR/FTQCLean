@@ -81,8 +81,8 @@ theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObs
       ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
         (if postselectDetObs (dem c δ Λ) dec rej d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y
           then 1 else 0) := by
-    rw [postselectedLaw, outcomeProb_comp_eq_pushforward]
-    unfold pushforward
+    rw [postselectedLaw, outcomeProb_comp_eq_fiberWeight]
+    unfold fiberWeight
     rw [Finset.sum_filter, Fintype.sum_prod_type,
       Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
     · refine Finset.sum_congr rfl fun o _ => ?_

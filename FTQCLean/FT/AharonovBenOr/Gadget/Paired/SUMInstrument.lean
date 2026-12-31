@@ -19,8 +19,6 @@ open scoped Matrix BigOperators
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary
 
 open AddressedFaultSupport RepeatedExtraction RecoveryFaultSets
-open FTQCLean.AharonovBenOr.NativeKrausPattern (selected mem_selected)
-
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "U" => DitWord I p
@@ -58,7 +56,7 @@ Kraus outcome, including an outcome with zero probability. -/
 def nativeSUMColumns {order : List I} {K : Fin (addressedSUM (p := p) order).length → Type}
     [∀ i, Fintype (K i)] (P : FTQCLean.AharonovBenOr.NativeKrausPattern
       (addressedSUM (p := p) order) K) : Finset I :=
-  (selected P.marked).biUnion fun i => (addressedSUM (p := p) order)[i].ports.image Prod.snd
+  (Fintype.trueSet P.marked).biUnion fun i => (addressedSUM (p := p) order)[i].ports.image Prod.snd
 
 theorem nativeSUMHistory_columns {order : List I}
     {K : Fin (addressedSUM (p := p) order).length → Type}
@@ -78,11 +76,11 @@ theorem nativeSUMColumns_of_draw {L : Type} [DecidableEq L] {order : List I}
     (hmark : ∀ i, P.marked i = true ↔ tag i ∈ draw) :
     nativeSUMColumns P =
       draw.biUnion (fun a =>
-        (selected (fun i => decide (tag i = a))).biUnion
+        (Fintype.trueSet (fun i => decide (tag i = a))).biUnion
           fun i => (addressedSUM (p := p) order)[i].ports.image Prod.snd) := by
   classical
   ext d
-  simp only [nativeSUMColumns, mem_biUnion, mem_selected, decide_eq_true_eq]
+  simp only [nativeSUMColumns, mem_biUnion, Fintype.mem_trueSet, decide_eq_true_eq]
   constructor
   · rintro ⟨i, hi, hdi⟩
     exact ⟨tag i, (hmark i).mp hi, i, rfl, hdi⟩

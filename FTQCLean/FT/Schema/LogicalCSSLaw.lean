@@ -24,9 +24,9 @@ and its law must be identified with the Born law of the logical circuit.
 
 * `LogicalCSS.unifOn`: the uniform law on a subspace `W`, with `isProbDist_unifOn` and the
   translation invariance `unifOn_add_of_mem`.
-* `LogicalCSS.pushforward_unifOn`: the image of the uniform law on `W` under **any** linear map
+* `LogicalCSS.fiberWeight_unifOn`: the image of the uniform law on `W` under **any** linear map
   `M` is the uniform law on `M W` (no injectivity is needed: all nonempty fibres of `M` on `W`
-  are cosets of `ker M ⊓ W`); `LogicalCSS.pushforward_unifOn_eq_of_le`: two nested subspaces
+  are cosets of `ker M ⊓ W`); `LogicalCSS.fiberWeight_unifOn_eq_of_le`: two nested subspaces
   with the same image have the same image law.
 * `LogicalCSS.born_permVec_cssVec`: the Born law of the CSS state vector `cssVec W` after the
   basis permutation of an invertible linear map `M` is `unifOn (W.map M)`.
@@ -106,22 +106,17 @@ section Pushforward
 
 variable [Fintype X] {Y : Type*} [AddCommGroup Y] [Module F2 Y] [DecidableEq Y]
 
-omit [AddCommGroup X] [Module F2 X] [AddCommGroup Y] [Module F2 Y] in
-private theorem pushforward_eq_sum_ite (g : X → Y) (μ : X → ℝ) (y : Y) :
-    ComposableFT.pushforward g μ y = ∑ x, if g x = y then μ x else 0 := by
-  rw [ComposableFT.pushforward, Finset.sum_filter]
-
 /-- **The image of a uniform law on a subspace under a linear map** is the uniform law on the
 image subspace. This holds for every linear map `M`, injective or not. -/
-theorem pushforward_unifOn [Finite Y] (M : X →ₗ[F2] Y) (W : Submodule F2 X) :
-    ComposableFT.pushforward (⇑M) (unifOn W) = unifOn (W.map M) := by
+theorem fiberWeight_unifOn [Finite Y] (M : X →ₗ[F2] Y) (W : Submodule F2 X) :
+    fiberWeight (⇑M) (unifOn W) = unifOn (W.map M) := by
   classical
   have := Fintype.ofFinite Y
-  set μ := ComposableFT.pushforward (⇑M) (unifOn W) with hμ
+  set μ := fiberWeight (⇑M) (unifOn W) with hμ
   -- `μ` vanishes off the image.
   have hoff : ∀ y, y ∉ W.map M → μ y = 0 := by
     intro y hy
-    rw [hμ, pushforward_eq_sum_ite]
+    rw [hμ, fiberWeight_apply]
     refine sum_eq_zero fun x _ => ?_
     split_ifs with hx
     · refine unifOn_of_notMem fun hxW => hy ?_
@@ -130,7 +125,7 @@ theorem pushforward_unifOn [Finite Y] (M : X →ₗ[F2] Y) (W : Submodule F2 X) 
   -- `μ` is invariant under translation by the image.
   have htr : ∀ y, ∀ w ∈ W, μ (y + M w) = μ y := by
     intro y w hw
-    rw [hμ, pushforward_eq_sum_ite, pushforward_eq_sum_ite]
+    rw [hμ, fiberWeight_apply, fiberWeight_apply]
     refine (Fintype.sum_equiv (Equiv.addRight w) _ _ fun x => ?_).symm
     simp only [Equiv.coe_addRight, map_add, add_left_inj, unifOn_add_of_mem hw]
   -- Hence `μ` is constant on the image.
@@ -143,7 +138,7 @@ theorem pushforward_unifOn [Finite Y] (M : X →ₗ[F2] Y) (W : Submodule F2 X) 
     · exact hcon y hy
     · exact hoff y hy
   have hsum : ∑ y, μ y = 1 :=
-    (ComposableFT.isProbDist_pushforward (⇑M) (isProbDist_unifOn W)).sum_eq_one
+    (ComposableFT.isProbDist_fiberWeight (⇑M) (isProbDist_unifOn W)).sum_eq_one
   rw [Fintype.sum_congr _ _ hform, sum_ite_mem] at hsum
   have hc : (Nat.card (W.map M) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (natCard_submodule_pos _).ne'
@@ -160,11 +155,11 @@ theorem pushforward_unifOn [Finite Y] (M : X →ₗ[F2] Y) (W : Submodule F2 X) 
 /-- **Two subspaces with the same image have the same image law**: if `J ≤ S` and every element
 of `S` has the image of an element of `J` under the additive map `g`, the images under `g` of the
 uniform laws on `J` and on `S` agree. -/
-theorem pushforward_unifOn_eq_of_le [Finite Y] (g : X →+ Y) {J S : Submodule F2 X} (hJ : J ≤ S)
+theorem fiberWeight_unifOn_eq_of_le [Finite Y] (g : X →+ Y) {J S : Submodule F2 X} (hJ : J ≤ S)
     (h : ∀ p ∈ S, ∃ q ∈ J, g p = g q) :
-    ComposableFT.pushforward (⇑g) (unifOn J) = ComposableFT.pushforward (⇑g) (unifOn S) := by
-  have e := pushforward_unifOn (g.toZModLinearMap 2) J
-  have e' := pushforward_unifOn (g.toZModLinearMap 2) S
+    fiberWeight (⇑g) (unifOn J) = fiberWeight (⇑g) (unifOn S) := by
+  have e := fiberWeight_unifOn (g.toZModLinearMap 2) J
+  have e' := fiberWeight_unifOn (g.toZModLinearMap 2) S
   rw [AddMonoidHom.coe_toZModLinearMap] at e e'
   rw [e, e']
   congr 1
@@ -205,9 +200,9 @@ theorem born_permVec_cssVec [Finite X] (M : X ≃ₗ[F2] X) (W : Submodule F2 X)
     (fun y => ‖permVec M (cssVec W) y‖ ^ 2) = unifOn (W.map M.toLinearMap) := by
   classical
   have := Fintype.ofFinite X
-  rw [← pushforward_unifOn, ← born_cssVec]
+  rw [← fiberWeight_unifOn, ← born_cssVec]
   funext y
-  rw [ComposableFT.pushforward, Finset.sum_eq_single (M.symm y)]
+  rw [fiberWeight, Finset.sum_eq_single (M.symm y)]
   · simp [permVec]
   · intro x hx hne
     exfalso

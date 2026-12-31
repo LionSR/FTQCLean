@@ -231,7 +231,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -356,7 +356,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 w κN) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -382,7 +382,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, hWc, hout, hW, hIP,
     fun p hp d hZ w hw κN hκ0 hκ1 hκT => ?_⟩
   obtain ⟨hP, hl⟩ := hb p hp d w hw κN hκ0 hκ1 hκT
-  exact ⟨hP, tvDist_pushforward_zRestrict_ctLaw_le e inp bas Ct hZ hl⟩
+  exact ⟨hP, tvDist_fiberWeight_zRestrict_ctLaw_le e inp bas Ct hZ hl⟩
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
@@ -574,7 +574,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -690,7 +690,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -808,7 +808,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 w κN) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -927,7 +927,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 w κN) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl

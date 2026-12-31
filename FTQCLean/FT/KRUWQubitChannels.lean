@@ -210,25 +210,15 @@ theorem one_ne_zero_zmod2 : (1 : ZMod 2) ≠ 0 := by decide
 theorem det_qubit (A : QubitMat) : A.det = A 0 0 * A 1 1 - A 0 1 * A 1 0 :=
   Matrix.det_fin_two A
 
-/-- Ext over the four entries of a qubit matrix. -/
-theorem qubit_ext {A B : QubitMat} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
-    (h11 : A 1 1 = B 1 1) : A = B := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · exact h00
-  · exact h01
-  · exact h10
-  · exact h11
-
 theorem pauliCoords_add_smul (x y : Fin 4 → ℝ) (a b : ℝ) :
     pauliCoords (a • x + b • y) = (a : ℂ) • pauliCoords x + (b : ℂ) • pauliCoords y := by
-  apply qubit_ext <;> simp <;> ring
+  apply Matrix.qubit_ext <;> simp <;> ring
 
 theorem pauliCoords_neg (c : Fin 4 → ℝ) : pauliCoords (-c) = -pauliCoords c := by
-  apply qubit_ext <;> simp <;> ring
+  apply Matrix.qubit_ext <;> simp <;> ring
 
 theorem pauliCoords_conjTranspose (c : Fin 4 → ℝ) : (pauliCoords c)ᴴ = pauliCoords c := by
-  apply qubit_ext <;> simp [conjTranspose_apply, Complex.ext_iff]
+  apply Matrix.qubit_ext <;> simp [conjTranspose_apply, Complex.ext_iff]
 
 theorem det_pauliCoords_re (c : Fin 4 → ℝ) :
     (pauliCoords c).det.re = c 0 ^ 2 - c 1 ^ 2 - c 2 ^ 2 - c 3 ^ 2 := by
@@ -243,7 +233,7 @@ theorem exists_pauliCoords {H : QubitMat} (hH : Hᴴ = H) : ∃ c, pauliCoords c
   have r11 : (H 1 1).im = 0 := Complex.conj_eq_iff_im.mp h11
   refine ⟨![((H 0 0).re + (H 1 1).re) / 2, (H 1 0).re, (H 1 0).im,
     ((H 0 0).re - (H 1 1).re) / 2], ?_⟩
-  apply qubit_ext
+  apply Matrix.qubit_ext
   · rw [pauliCoords_00]
     apply Complex.ext <;> simp [r00]
     ring
@@ -269,14 +259,14 @@ theorem posSemidef_pauliCoords {c : Fin 4 → ℝ} (h0 : 0 ≤ c 0)
     exact Real.sqrt_le_iff.2 ⟨h0, h⟩
   set A := pauliCoords ![r, c 1, c 2, c 3]
   have hsplit : pauliCoords c = ((c 0 - r : ℝ) : ℂ) • (1 : QubitMat) + A := by
-    apply qubit_ext
+    apply Matrix.qubit_ext
     all_goals simp [A]
     ring
   have hA : A.PosSemidef := by
     rcases hr0.lt_or_eq with hpos | hzero
     · have hAA : Aᴴ * A = ((2 * r : ℝ) : ℂ) • A := by
         rw [pauliCoords_conjTranspose]
-        apply qubit_ext <;>
+        apply Matrix.qubit_ext <;>
           simp only [Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply, smul_eq_mul, A,
             pauliCoords_00, pauliCoords_01, pauliCoords_10, pauliCoords_11] <;>
           apply Complex.ext <;> simp <;> nlinarith [hr2]
@@ -290,7 +280,7 @@ theorem posSemidef_pauliCoords {c : Fin 4 → ℝ} (h0 : 0 ≤ c 0)
       have h2 : c 2 = 0 := by nlinarith [sq_nonneg (c 1), sq_nonneg (c 2), sq_nonneg (c 3)]
       have h3 : c 3 = 0 := by nlinarith [sq_nonneg (c 1), sq_nonneg (c 2), sq_nonneg (c 3)]
       have : A = 0 := by
-        apply qubit_ext <;> simp [A, h1, h2, h3, ← hzero]
+        apply Matrix.qubit_ext <;> simp [A, h1, h2, h3, ← hzero]
       rw [this]
       exact PosSemidef.zero
   rw [hsplit]
@@ -373,7 +363,7 @@ theorem exists_det_ge (hΦ : IsPosTP Φ) :
   refine ⟨β, hβ0, ?_, fun H hH => ?_⟩
   · have h1 := hβ ![1, 0, 0, 0]
     have hI : pauliCoords ![1, 0, 0, 0] = 1 := by
-      apply qubit_ext <;> simp [one_ne_zero_zmod2.symm]
+      apply Matrix.qubit_ext <;> simp [one_ne_zero_zmod2.symm]
     simp only [hI, Matrix.det_one, Complex.one_re] at h1
     set M := Φ 1
     have hMh : Mᴴ = M := by rw [hΦ.conjTranspose_map, Matrix.conjTranspose_one]

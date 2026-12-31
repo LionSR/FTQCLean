@@ -27,7 +27,7 @@ the frame maps, each gate pair may carry the encoding `FTQCLean.Tower.cssPairInR
 arbitrary logical state `τ k`; the joint law of the read-out frames and of the final read-out is
 then a sum over the logical points of the initial pairs and of the gate pairs, weighted by their
 coefficients, of the indicator that the logical frames and the logical final read-out take the
-given values (`SingleShotCSS.CliffCompile.pushforward_frames_readFin_pairsProtocolOn`). The
+given values (`SingleShotCSS.CliffCompile.fiberWeight_frames_readFin_pairsProtocolOn`). The
 logical frame of step `k` is the read-out of `SingleShotBlocks.TeleChain.frameOut`, which at a
 step without link is the frame map applied to the Bell point `bellRun`
 (`SingleShotBlocks.TeleChain.frameOut_of_link_none`).
@@ -49,16 +49,16 @@ summed out.
 
 ## Main statements
 
-* `SingleShotCSS.CliffCompile.pushforward_frames_readFin_pairsProtocolOn`: the joint law of the
+* `SingleShotCSS.CliffCompile.fiberWeight_frames_readFin_pairsProtocolOn`: the joint law of the
   read-out frames and of the final read-out, for encoded arbitrary logical states of the gate
   pairs and of the initial pairs, as a sum over logical points.
-* `SingleShotCSS.CliffCompile.pushforward_readFin_cliffProtocolOn`: the readout `readFin` of
+* `SingleShotCSS.CliffCompile.fiberWeight_readFin_cliffProtocolOn`: the readout `readFin` of
   the data blocks pushes the signed logical law of the encoded ancillas and of encoded arbitrary
   logical states `σin j` of the initial pairs forward to the Born law
   `cliffLawOn (pairTensor σin)` of the circuit.
-* `SingleShotCSS.CliffCompile.pushforward_readFin_cliffProtocol`: the same statement for a
+* `SingleShotCSS.CliffCompile.fiberWeight_readFin_cliffProtocol`: the same statement for a
   protocol with the data of a compiled circuit on the input `inp`, with the Born law `cliffLaw`.
-* `SingleShotCSSFamily.pushforward_readFin_cliffCircuitProtocol`: the same statement for the
+* `SingleShotCSSFamily.fiberWeight_readFin_cliffCircuitProtocol`: the same statement for the
   protocol `cliffCircuitProtocol`.
 -/
 
@@ -556,15 +556,15 @@ theorem ppPush_eq_sum_ppPush_prod {O : Type} [Fintype O] [DecidableEq O] {α β 
 /-- **The marginal of a pushforward of a signed law of two outputs**: pushing the signed law of the
 second output forward along `h` is summing over the first output the pushforward of the signed law
 of the pair along `Prod.map id h`. -/
-theorem pushforward_ppPush_eq_sum {O : Type} [Fintype O] [DecidableEq O] {α β γ : Type}
+theorem fiberWeight_ppPush_eq_sum {O : Type} [Fintype O] [DecidableEq O] {α β γ : Type}
     [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] [DecidableEq γ]
     (ρ : Matrix (O → F2) (O → F2) ℂ) (g₁ : (O → Bool) → (O → Bool) → α)
     (g₂ : (O → Bool) → (O → Bool) → β) (h : β → γ) (y : γ) :
-    pushforward h (ppPush ρ g₂) y =
-      ∑ f, pushforward (Prod.map id h) (ppPush ρ fun x z => (g₁ x z, g₂ x z)) (f, y) := by
-  rw [pushforward_ppPush, ppPush_eq_sum_ppPush_prod ρ g₁]
+    fiberWeight h (ppPush ρ g₂) y =
+      ∑ f, fiberWeight (Prod.map id h) (ppPush ρ fun x z => (g₁ x z, g₂ x z)) (f, y) := by
+  rw [fiberWeight_ppPush, ppPush_eq_sum_ppPush_prod ρ g₁]
   refine Finset.sum_congr rfl fun f _ => ?_
-  rw [pushforward_ppPush]
+  rw [fiberWeight_ppPush]
   rfl
 
 /-- **The marginal of a signed sum of indicators of two outputs**: summing over the first output
@@ -858,7 +858,7 @@ logical read-outs of the data blocks, each in its basis `fb` and read by `readFi
 weighted by the products of the coefficients of `σin j` and `τ k`, of the indicator that the
 carried frames `TeleChain.frameOut` of the chain of the pairs, with the frame maps of the circuits
 of `gs k`, read `f` under `logReadEquiv` and the data blocks of its run read `y`. -/
-theorem pushforward_frames_readFin_pairsProtocolOn
+theorem fiberWeight_frames_readFin_pairsProtocolOn
     (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode H))))
     (Pr : CSSProtocol H B (2 * P.length) Np)
     (τ : Fin (2 * P.length) →
@@ -875,7 +875,7 @@ theorem pushforward_frames_readFin_pairsProtocolOn
     (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData)
     (fb : Fin B → Bool) (f : Fin (2 * P.length) → LogX H × LogZ H)
     (y : Fin (2 * Np) → (cssLogPiv (hgpEngineCode H) → F2) × (cssLogPiv (hgpEngineCode H) → F2)) :
-    pushforward (Prod.map id (readFin hB Pr.rounds)) (ppPush (sigmaTensor ρ) fun x z =>
+    fiberWeight (Prod.map id (readFin hB Pr.rounds)) (ppPush (sigmaTensor ρ) fun x z =>
       ((fun k => (Pr.physSpec hinj d).pairFrameOut
           (fun k => cssCliffFrame (hgpEngineCode H) (gs k)) ((logRead H).prod (logReadZ H))
           (bitPairVec x z) k),
@@ -900,7 +900,7 @@ theorem pushforward_frames_readFin_pairsProtocolOn
                       (F ((logChain P Pr.chain).gate k).data))
                   (2 * P.length)) (Fin.castAdd 2 i)) = y
           then 1 else 0).re := by
-  rw [pushforward_ppPush]
+  rw [fiberWeight_ppPush]
   refine (congrFun (ppPush_congr_support fun x z hx => ?_) (f, y)).trans
     (ppPush_pairFrame_readOut hB P Pr.chain htele hlink τ σin ρ hρg hρin
       (fun k => CliffordCircuit.frameLin ((gs k).map EncGate.toCliff)) fb f y)
@@ -933,9 +933,9 @@ gates followed by the encodings `cssPairInRho (σin j)` of arbitrary matrices `�
 logical qubits of the initial pairs. Then pushing the signed logical law of the pair states
 `ρ` forward along the readout `readFin` of the data blocks gives the mixed-basis Born law
 `cliffLawOn (pairTensor σin)` of `Cl` on the tensor product of the matrices of the pairs, in
-the final bases of the data blocks: `pushforward_frames_readFin_pairsProtocolOn` with the carried
+the final bases of the data blocks: `fiberWeight_frames_readFin_pairsProtocolOn` with the carried
 frames summed out. The states `ρ` need not be prepared by `Pr.prep`. -/
-theorem pushforward_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
+theorem fiberWeight_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
     (σin : Fin Np → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
       (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
@@ -951,7 +951,7 @@ theorem pushforward_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
     (hlink : Pr.link = link hB (compileCliff hBd Cl))
     (hi₁ : Pr.init₁ = initL hB) (hi₂ : Pr.init₂ = initR hB)
     (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
-    pushforward (readFin hB Pr.rounds) (ppPush (sigmaTensor ρ) fun x z =>
+    fiberWeight (readFin hB Pr.rounds) (ppPush (sigmaTensor ρ) fun x z =>
       fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.val.2)
         ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
           TeleChain.linkXZ
@@ -959,11 +959,11 @@ theorem pushforward_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
           (bitPairVec x z) m.val.2)) =
       cliffLawOn (pairTensor σin) (fun i => d.finalBasis (dataBlock hB i)) Cl := by
   funext y
-  rw [hframe, pushforward_ppPush_eq_sum _ fun x z k => (Pr.physSpec hinj d).pairFrameOut
+  rw [hframe, fiberWeight_ppPush_eq_sum _ fun x z k => (Pr.physSpec hinj d).pairFrameOut
     (fun k => cssCliffFrame (hgpEngineCode H)
       (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
     ((logRead H).prod (logReadZ H)) (bitPairVec x z) k]
-  refine (Finset.sum_congr rfl fun f _ => pushforward_frames_readFin_pairsProtocolOn hB _ Pr _
+  refine (Finset.sum_congr rfl fun f _ => fiberWeight_frames_readFin_pairsProtocolOn hB _ Pr _
     σin ρ (fun k => by rw [hρg, cssPairRho_eq_cssPairInRho]) hρin _ htele hlink hi₁ hi₂ hinj d
     (Pr.physSpec hinj d).finalBasis f y).trans ?_
   rw [sum_re_sum_ite_and]
@@ -980,9 +980,9 @@ links those of the pairs on the embedded register, and its initial pairs sit on 
 `initL`, `initR`. Then pushing the signed logical law of its pair states (the comparison law of
 `constant_overhead_cliffProtocol_physIn`) forward along the readout `readFin` of the data blocks
 gives the mixed-basis Born law `cliffLaw` of `Cl` on `inp`, in the final bases of the data
-blocks: `pushforward_readFin_cliffProtocolOn` with the CSS states of the input codes of the
+blocks: `fiberWeight_readFin_cliffProtocolOn` with the CSS states of the input codes of the
 pairs, whose tensor product is the input state. -/
-theorem pushforward_readFin_cliffProtocol (hBd : 0 < 2 * Np)
+theorem fiberWeight_readFin_cliffProtocol (hBd : 0 < 2 * Np)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode H) → Bool)
     (Pr : CSSProtocol H B (2 * (compileCliff hBd Cl).length) Np)
@@ -997,7 +997,7 @@ theorem pushforward_readFin_cliffProtocol (hBd : 0 < 2 * Np)
     (hlink : Pr.link = link hB (compileCliff hBd Cl))
     (hi₁ : Pr.init₁ = initL hB) (hi₂ : Pr.init₂ = initR hB)
     (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
-    pushforward (readFin hB Pr.rounds) (ppPush (sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
+    fiberWeight (readFin hB Pr.rounds) (ppPush (sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
       fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.val.2)
         ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
           TeleChain.linkXZ
@@ -1005,7 +1005,7 @@ theorem pushforward_readFin_cliffProtocol (hBd : 0 < 2 * Np)
           (bitPairVec x z) m.val.2)) =
       cliffLaw inp (fun i => d.finalBasis (dataBlock hB i)) Cl := by
   rw [cliffLaw_eq_cliffLawOn, ← pairTensor_cssRho_pairInCode]
-  refine pushforward_readFin_cliffProtocolOn hB hBd Cl _ Pr _ (fun k => ?_) (fun j => ?_) hframe
+  refine fiberWeight_readFin_cliffProtocolOn hB hBd Cl _ Pr _ (fun k => ?_) (fun j => ?_) hframe
     htele hlink hi₁ hi₂ hinj d
   · rw [hprep, CSSProtocol.cliffPrep, Fin.append_left]
     rfl
@@ -1031,12 +1031,12 @@ the signed logical law of its pair states (the comparison law of
 `constant_overhead_cliffProtocol_physIn`) forward along the readout `readFin` of the data blocks
 gives the mixed-basis Born law `cliffLaw` of `Cl` on `inp`, in the final bases of the data
 blocks. -/
-theorem pushforward_readFin_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
+theorem fiberWeight_readFin_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
     (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (d : (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).PhysData) :
-    pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp
+    fiberWeight (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp
         Cl).rounds)
       (ppPush (sigmaTensor fun c =>
         ((F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).prep c).ρ) fun x z =>
@@ -1052,7 +1052,7 @@ theorem pushforward_readFin_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι 
               (EncGate.encOfCirc (outPairGate (compileCliff (by omega) Cl) k)))
             (bitPairVec x z) m'.val.2)) =
       cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl :=
-  CliffCompile.pushforward_readFin_cliffProtocol hB (by omega) Cl inp _
+  CliffCompile.fiberWeight_readFin_cliffProtocol hB (by omega) Cl inp _
     (hgs_compileCliff F m _ Cl) rfl rfl rfl rfl rfl rfl (CnotCompile.injective_init hB) d
 
 end SingleShotCSSFamily

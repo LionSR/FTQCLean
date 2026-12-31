@@ -114,7 +114,7 @@ theorem phi_injection_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ = P
       fun _ _ _ _ ↦ by ring, star_pow, star_neg, star_one, ← mul_pow, neg_mul_neg, one_mul,
       one_pow, one_mul, Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add, map_mul,
       Complex.conj_ofReal, Complex.conj_I, mul_neg, neg_add_cancel, Complex.exp_zero]
-  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct,
+  rw [hv, star_smul, smul_dotProduct, dotProduct_smul, Matrix.dotProduct_kronVec,
     star_xKet_dotProduct, mul_one, smul_eq_mul, smul_eq_mul, hM, star_div₀,
     show star (2 : ℂ) = 2 from by simp]
   linear_combination ((star ψ ⬝ᵥ ψ) / 4) * hz

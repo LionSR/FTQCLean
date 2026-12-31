@@ -33,11 +33,11 @@ theorem score_event (L : Finset U) (S : Finset I) :
   classical
   unfold score
   by_cases h : Event A g L S
-  · rw [yes h, ite_eq_left h.1, mul_one]
+  · rw [SignedNoise.ind_true h, ite_eq_left h.1, mul_one]
     refine prod_eq_one fun j hj => ite_eq_right ?_
     obtain ⟨t,ht⟩ := h.2 j hj
     exact ne_empty_of_mem (show t ∈ restrict (g j) S from mem_filter.mpr ⟨mem_univ _,ht⟩)
-  rw [no h]
+  rw [SignedNoise.ind_false h]
   by_cases a : A ⊆ S
   · obtain ⟨j,hj⟩ := not_forall.mp (fun v => h ⟨a,v⟩)
     obtain ⟨i,u⟩ := not_imp.mp hj
@@ -56,7 +56,7 @@ theorem chance_eq (L : Finset U) (fixed : ∀ i, Disjoint (region (g i)) A)
   refine sum_congr rfl fun S _ => ?_
   rw [score_event]
   by_cases a : Event A g L S
-  · rw [yes a, ite_eq_left a, mul_one]
-  rw [no a, ite_eq_right a, mul_zero]
+  · rw [SignedNoise.ind_true a, ite_eq_left a, mul_one]
+  rw [SignedNoise.ind_false a, ite_eq_right a, mul_zero]
 
 end LatticeSurgery.Seam.Parallel.Initialization.Rolling.Odds

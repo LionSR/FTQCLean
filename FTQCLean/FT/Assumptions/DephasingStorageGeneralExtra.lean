@@ -204,9 +204,9 @@ theorem pauliSum_concave_sum {ι : Type*} (s : Finset ι) (w : ι → ℝ)
     (hw : ∀ i ∈ s, 0 ≤ w i) (hw1 : ∑ i ∈ s, w i = 1)
     (ρ : ι → Matrix (Fin 2 × β) (Fin 2 × β) ℂ) (hρ : ∀ i ∈ s, (ρ i).IsHermitian) :
     ∑ i ∈ s, w i * pauliSum (ρ i) ≤ pauliSum (∑ i ∈ s, (w i : ℂ) • ρ i) := by
-  have hX := helstrom_concave_sum s w hw hw1 pX_unitary ρ hρ
-  have hY := helstrom_concave_sum s w hw hw1 pY_unitary ρ hρ
-  have hZ := helstrom_concave_sum s w hw hw1 pZ_unitary ρ hρ
+  have hX := helstrom_concave_sum s w hw hw1 FinTwo.pauliX_conjTranspose_mul_self ρ hρ
+  have hY := helstrom_concave_sum s w hw hw1 FinTwo.pauliY_conjTranspose_mul_self ρ hρ
+  have hZ := helstrom_concave_sum s w hw hw1 FinTwo.pauliZ_conjTranspose_mul_self ρ hρ
   unfold pauliSum
   simp only [mul_add, Finset.sum_add_distrib]
   linarith
@@ -216,9 +216,9 @@ theorem pauliSum_concave {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     {ρ τ : Matrix (Fin 2 × β) (Fin 2 × β) ℂ} (hρ : ρ.IsHermitian) (hτ : τ.IsHermitian) :
     t * pauliSum ρ + (1 - t) * pauliSum τ ≤
       pauliSum ((t : ℂ) • ρ + ((1 - t : ℝ) : ℂ) • τ) := by
-  have hX := helstrom_concave pX_unitary ht0 ht1 hρ hτ
-  have hY := helstrom_concave pY_unitary ht0 ht1 hρ hτ
-  have hZ := helstrom_concave pZ_unitary ht0 ht1 hρ hτ
+  have hX := helstrom_concave FinTwo.pauliX_conjTranspose_mul_self ht0 ht1 hρ hτ
+  have hY := helstrom_concave FinTwo.pauliY_conjTranspose_mul_self ht0 ht1 hρ hτ
+  have hZ := helstrom_concave FinTwo.pauliZ_conjTranspose_mul_self ht0 ht1 hρ hτ
   unfold pauliSum
   linarith
 
@@ -256,9 +256,9 @@ theorem abs_helstrom_sub_le {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : Vᴴ * V = 1)
 theorem abs_pauliSum_sub_le {ρ τ : Matrix (Fin 2 × β) (Fin 2 × β) ℂ}
     (hρ : ρ.IsHermitian) (hτ : τ.IsHermitian) (ht : ρ.trace = τ.trace) :
     |pauliSum ρ - pauliSum τ| ≤ 3 * traceDistance ρ τ := by
-  have hX := abs_helstrom_sub_le pX_unitary hρ hτ ht
-  have hY := abs_helstrom_sub_le pY_unitary hρ hτ ht
-  have hZ := abs_helstrom_sub_le pZ_unitary hρ hτ ht
+  have hX := abs_helstrom_sub_le FinTwo.pauliX_conjTranspose_mul_self hρ hτ ht
+  have hY := abs_helstrom_sub_le FinTwo.pauliY_conjTranspose_mul_self hρ hτ ht
+  have hZ := abs_helstrom_sub_le FinTwo.pauliZ_conjTranspose_mul_self hρ hτ ht
   unfold pauliSum
   rw [abs_le] at hX hY hZ ⊢
   constructor <;> linarith
@@ -366,7 +366,7 @@ private lemma projMeasUnitary_mul_self {P : Matrix m m ℂ} (hPP : P * P = P) :
     rw [Matrix.mul_sub, Matrix.mul_one, h01, sub_zero]
   rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add,
     ← mul_kronecker_mul, ← mul_kronecker_mul, ← mul_kronecker_mul, ← mul_kronecker_mul,
-    hPP, h10, h01, h11, pX_sq, Matrix.one_mul, kronecker_zero, kronecker_zero,
+    hPP, h10, h01, h11, FinTwo.pauliX_mul_self, Matrix.one_mul, kronecker_zero, kronecker_zero,
     add_zero, zero_add, ← kronecker_add, add_sub_cancel, one_kronecker_one]
 
 private lemma partialTraceRight_projMeasUnitary_conj {P : Matrix m m ℂ}
@@ -969,12 +969,14 @@ theorem pauliSum_product_ge {α : Matrix (Fin 2) (Fin 2) ℂ}
     nlinarith [Real.sqrt_nonneg (2 / 3), sq_nonneg (min a (min b c) - Real.sqrt (2 / 3))]
   constructor
   · unfold pauliSum helstrom
-    rw [htd FinTwo.pauliX pX_unitary, htd FinTwo.pauliY pY_unitary, htd FinTwo.pauliZ pZ_unitary,
-      hX, hY, hZ]
+    rw [htd FinTwo.pauliX FinTwo.pauliX_conjTranspose_mul_self,
+      htd FinTwo.pauliY FinTwo.pauliY_conjTranspose_mul_self,
+      htd FinTwo.pauliZ FinTwo.pauliZ_conjTranspose_mul_self, hX, hY, hZ]
     linarith
   · unfold helstrom
-    rw [htd FinTwo.pauliX pX_unitary, htd FinTwo.pauliY pY_unitary, htd FinTwo.pauliZ pZ_unitary,
-      hX, hY, hZ]
+    rw [htd FinTwo.pauliX FinTwo.pauliX_conjTranspose_mul_self,
+      htd FinTwo.pauliY FinTwo.pauliY_conjTranspose_mul_self,
+      htd FinTwo.pauliZ FinTwo.pauliZ_conjTranspose_mul_self, hX, hY, hZ]
     rcases le_total a (min b c) with h1 | h1
     · rw [min_eq_left h1] at hmin_le
       exact le_trans (by linarith) (le_max_left _ _)
@@ -1629,9 +1631,9 @@ theorem pauliSum_dephN_sub_ge_of_subgroup {n : ℕ} (G : AddSubgroup (Fin n → 
     {σ : Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ} (hσ : σ.PosSemidef) :
     muSubgroup G p * (pauliSum (idTensorMap (pinchSubgroup G) σ) - pauliSum σ) ≤
       pauliSum (idTensorMap (dephN (1 - 2 * p) n) σ) - pauliSum σ := by
-  have hX := helstrom_dephN_sub_ge_of_subgroup G hp0 hp1 pX_unitary hσ
-  have hY := helstrom_dephN_sub_ge_of_subgroup G hp0 hp1 pY_unitary hσ
-  have hZ := helstrom_dephN_sub_ge_of_subgroup G hp0 hp1 pZ_unitary hσ
+  have hX := helstrom_dephN_sub_ge_of_subgroup G hp0 hp1 FinTwo.pauliX_conjTranspose_mul_self hσ
+  have hY := helstrom_dephN_sub_ge_of_subgroup G hp0 hp1 FinTwo.pauliY_conjTranspose_mul_self hσ
+  have hZ := helstrom_dephN_sub_ge_of_subgroup G hp0 hp1 FinTwo.pauliZ_conjTranspose_mul_self hσ
   unfold pauliSum
   linarith
 

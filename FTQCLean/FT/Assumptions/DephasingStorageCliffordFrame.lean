@@ -904,9 +904,9 @@ private lemma bellFidelity_add_conj_le_trace {V : Matrix (Fin 2) (Fin 2) ℂ}
     · exact pZ_herm.eq
   have hVsq : V * V = 1 := by
     rcases hV with rfl | rfl | rfl
-    · exact pX_sq
-    · exact pY_sq
-    · exact pZ_sq
+    · exact FinTwo.pauliX_mul_self
+    · exact FinTwo.pauliY_mul_self
+    · exact FinTwo.pauliZ_mul_self
   have hW : (onRef (β := Fin 2) V)ᴴ = onRef V := by
     rw [onRef, conjTranspose_kronecker, hVh, conjTranspose_one]
   have hWsq : onRef (β := Fin 2) V * onRef V = 1 := by

@@ -156,7 +156,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit
                 (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl

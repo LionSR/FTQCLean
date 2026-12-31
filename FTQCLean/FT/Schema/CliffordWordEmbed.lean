@@ -41,13 +41,13 @@ and read-outs.
 ## Main statements
 
 * `CliffordWord.qubitLaw_hadSteps`: the Hadamard conjugation identity, for every matrix `U`.
-* `CliffordWord.cliffLaw_eq_pushforward_qubitLaw`, `CliffordWord.ctLaw_eq_pushforward_qubitLaw`:
+* `CliffordWord.cliffLaw_eq_fiberWeight_qubitLaw`, `CliffordWord.ctLaw_eq_fiberWeight_qubitLaw`:
   the laws `cliffLaw` and `ctLaw`, with per-qubit preparations and per-block read-out bases, are
   the per-qubit laws `qubitLaw` read block by block.
-* `CliffordWord.pushforward_comp_embOp`: for every matrix `U` and injection `e` of finite types,
+* `CliffordWord.fiberWeight_comp_embOp`: for every matrix `U` and injection `e` of finite types,
   the `Z`-basis law of `embOp e U` on `|0⟩`, restricted to the image of `e`, is the `Z`-basis law
   of `U` on `|0⟩`.
-* `CliffordWord.pushforward_zRestrict_cliffLaw`, `CliffordWord.pushforward_zRestrict_ctLaw`: a
+* `CliffordWord.fiberWeight_zRestrict_cliffLaw`, `CliffordWord.fiberWeight_zRestrict_ctLaw`: a
   Clifford or a Clifford+T circuit `C` with per-qubit preparations `inp` and read-out bases `bas`:
   the circuit `cliffBases inp bas C` (or `ctBases inp bas C`) moved along `e`, every qubit
   prepared in `|0⟩` and every block read in the `Z` basis, has on the image qubits the law
@@ -176,11 +176,11 @@ theorem embOp_cnot (e : ι ↪ J) (c t : ι) :
 every matrix `U`, the probability of the outcome `x` on the image qubits of the state
 `embOp e U |0⟩`, read in the `Z` basis, is the probability of `x` for the state `U |0⟩`. The
 qubits off the image stay in `|0⟩` and factor out. -/
-theorem pushforward_comp_embOp (e : ι ↪ J) (U : Matrix (ι → F2) (ι → F2) ℂ) :
-    pushforward (fun u : J → F2 => u ∘ e) (fun u => ‖(embOp e U *ᵥ Pi.single 0 1) u‖ ^ 2) =
+theorem fiberWeight_comp_embOp (e : ι ↪ J) (U : Matrix (ι → F2) (ι → F2) ℂ) :
+    fiberWeight (fun u : J → F2 => u ∘ e) (fun u => ‖(embOp e U *ᵥ Pi.single 0 1) u‖ ^ 2) =
       fun x => ‖(U *ᵥ Pi.single 0 1) x‖ ^ 2 := by
   funext x
-  simp only [pushforward, mulVec_single_one, col_apply, embOp, of_apply, Pi.zero_apply]
+  simp only [fiberWeight, mulVec_single_one, col_apply, embOp, of_apply, Pi.zero_apply]
   have hx : Function.extend e x 0 ∘ e = x := funext fun a => e.injective.extend_apply _ _ a
   have h0 : ∀ j, (∀ a, e a ≠ j) → Function.extend e x 0 j = 0 :=
     fun j hj => Function.extend_apply' _ _ _ fun ⟨a, ha⟩ => hj a ha
@@ -465,11 +465,11 @@ theorem inputVec_eq_qubitVec (inp : Fin Bd → K → Bool) :
 `PhaseTeleport.mixedBorn` of `|ψ⟩⟨ψ|`, block `i` read in the basis `bas i`, is the law of the
 squared amplitudes `|⟨b_x|ψ⟩|²`, qubit `(i, q)` read in the basis `bas i`, pushed forward along
 `blockOut bas`. -/
-theorem mixedBorn_vecMulVec_eq_pushforward (ψ : (Fin Bd × K → F2) → ℂ) (bas : Fin Bd → Bool) :
-    mixedBorn (vecMulVec ψ (star ψ)) bas = pushforward (blockOut bas)
+theorem mixedBorn_vecMulVec_eq_fiberWeight (ψ : (Fin Bd × K → F2) → ℂ) (bas : Fin Bd → Bool) :
+    mixedBorn (vecMulVec ψ (star ψ)) bas = fiberWeight (blockOut bas)
       fun x => ‖star (qubitVec (fun p => bas p.1) x) ⬝ᵥ ψ‖ ^ 2 := by
   funext y
-  rw [mixedBorn_vecMulVec, pushforward]
+  rw [mixedBorn_vecMulVec, fiberWeight]
   by_cases hy : ∀ i, LogicalCSS.selPair (bas i) (y i) = y i
   · set x₀ : Fin Bd × K → F2 := fun p => if bas p.1 then (y p.1).2 p.2 else (y p.1).1 p.2
       with hx₀
@@ -506,21 +506,21 @@ theorem mixedBorn_vecMulVec_eq_pushforward (ψ : (Fin Bd × K → F2) → ℂ) (
 l.139–154): the law of a Clifford circuit with per-qubit preparations `inp` and per-block read-out
 bases `bas` is the law `qubitLaw` of its unitary, qubit `(i, q)` read in the basis `bas i`, read
 block by block. -/
-theorem cliffLaw_eq_pushforward_qubitLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
+theorem cliffLaw_eq_fiberWeight_qubitLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
     (C : List (CliffStep Bd K)) :
-    cliffLaw inp bas C = pushforward (blockOut bas)
+    cliffLaw inp bas C = fiberWeight (blockOut bas)
       (qubitLaw (fun p => inp p.1 p.2) (fun p => bas p.1) (cliffWord C)) := by
-  rw [cliffLaw, mixedBorn_vecMulVec_eq_pushforward, inputVec_eq_qubitVec]
+  rw [cliffLaw, mixedBorn_vecMulVec_eq_fiberWeight, inputVec_eq_qubitVec]
   rfl
 
 /-- **The law `ctLaw` as a per-qubit law** (Gottesman arXiv:1310.2984, Theorem 1, l.139–154),
-as `cliffLaw_eq_pushforward_qubitLaw`. -/
-theorem ctLaw_eq_pushforward_qubitLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
+as `cliffLaw_eq_fiberWeight_qubitLaw`. -/
+theorem ctLaw_eq_fiberWeight_qubitLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
     (C : List (CTStep Bd K)) :
-    ctLaw inp bas C = pushforward (blockOut bas)
+    ctLaw inp bas C = fiberWeight (blockOut bas)
       (qubitLaw (fun p => inp p.1 p.2) (fun p => bas p.1) (ctWord C)) := by
   rw [ctLaw, ctLawOn, mul_vecMulVec, vecMulVec_mul, ← star_mulVec,
-    mixedBorn_vecMulVec_eq_pushforward, inputVec_eq_qubitVec]
+    mixedBorn_vecMulVec_eq_fiberWeight, inputVec_eq_qubitVec]
   rfl
 
 /-! ### The read-outs of the image qubits -/
@@ -536,12 +536,12 @@ def zRestrict (e : Fin Bd × K ↪ Fin Bd' × K') (y : Fin Bd' → (K' → F2) �
 for every matrix `U` on the qubits `Fin Bd × K`, the law of `embOp e U`, every qubit prepared in
 `|0⟩` and read in the `Z` basis, read block by block and pushed forward along `zRestrict e`, is
 the law of `U`, every qubit prepared in `|0⟩` and read in the `Z` basis. -/
-theorem pushforward_zRestrict_blockOut (e : Fin Bd × K ↪ Fin Bd' × K')
+theorem fiberWeight_zRestrict_blockOut (e : Fin Bd × K ↪ Fin Bd' × K')
     (U : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ) :
-    pushforward (zRestrict e) (pushforward (blockOut fun _ => false)
+    fiberWeight (zRestrict e) (fiberWeight (blockOut fun _ => false)
       (qubitLaw (fun _ => false) (fun _ => false) (embOp e U))) =
       qubitLaw (fun _ => false) (fun _ => false) U := by
-  rw [← pushforward_comp, qubitLaw_false, qubitLaw_false, ← pushforward_comp_embOp e U]
+  rw [fiberWeight_comp, qubitLaw_false, qubitLaw_false, ← fiberWeight_comp_embOp e U]
   rfl
 
 /-- **A Clifford circuit with per-qubit bases, moved along `e`** (Gottesman arXiv:1310.2984,
@@ -549,25 +549,25 @@ Theorem 1, l.139–154: a circuit on `k` qubits, every qubit prepared in `|0⟩`
 the `Z` or the `X` basis, run on a larger register): the compiled circuit `cliffBases inp bas C`
 moved along `e`, every qubit started in `|0⟩` and every block read in the `Z` basis, has on the
 image qubits the law of `C` with preparations `inp` and read-out bases `bas`. -/
-theorem pushforward_zRestrict_cliffLaw (e : Fin Bd × K ↪ Fin Bd' × K')
+theorem fiberWeight_zRestrict_cliffLaw (e : Fin Bd × K ↪ Fin Bd' × K')
     (inp bas : Fin Bd × K → Bool) (C : List (CliffStep Bd K)) :
-    pushforward (zRestrict e) (cliffLaw (fun _ _ => false) (fun _ => false)
+    fiberWeight (zRestrict e) (cliffLaw (fun _ _ => false) (fun _ => false)
         ((cliffBases inp bas C).map (CliffStep.emb e))) =
       qubitLaw inp bas (cliffWord C) := by
-  rw [cliffLaw_eq_pushforward_qubitLaw, cliffWord_map_emb]
-  exact (pushforward_zRestrict_blockOut e _).trans (qubitLaw_cliffBases inp bas C)
+  rw [cliffLaw_eq_fiberWeight_qubitLaw, cliffWord_map_emb]
+  exact (fiberWeight_zRestrict_blockOut e _).trans (qubitLaw_cliffBases inp bas C)
 
 /-- **A Clifford+T circuit with per-qubit bases, moved along `e`** (Gottesman arXiv:1310.2984,
 Theorem 1, l.139–154): the compiled circuit `ctBases inp bas C` moved along `e`, every qubit
 started in `|0⟩` and every block read in the `Z` basis, has on the image qubits the law of `C`
 with preparations `inp` and read-out bases `bas`. -/
-theorem pushforward_zRestrict_ctLaw (e : Fin Bd × K ↪ Fin Bd' × K')
+theorem fiberWeight_zRestrict_ctLaw (e : Fin Bd × K ↪ Fin Bd' × K')
     (inp bas : Fin Bd × K → Bool) (C : List (CTStep Bd K)) :
-    pushforward (zRestrict e) (ctLaw (fun _ _ => false) (fun _ => false)
+    fiberWeight (zRestrict e) (ctLaw (fun _ _ => false) (fun _ => false)
         ((ctBases inp bas C).map (CTStep.emb e))) =
       qubitLaw inp bas (ctWord C) := by
-  rw [ctLaw_eq_pushforward_qubitLaw, ctWord_map_emb]
-  exact (pushforward_zRestrict_blockOut e _).trans (qubitLaw_ctBases inp bas C)
+  rw [ctLaw_eq_fiberWeight_qubitLaw, ctWord_map_emb]
+  exact (fiberWeight_zRestrict_blockOut e _).trans (qubitLaw_ctBases inp bas C)
 
 end Blocks
 

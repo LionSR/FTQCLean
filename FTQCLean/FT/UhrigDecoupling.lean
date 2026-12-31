@@ -565,11 +565,6 @@ theorem dephase_zero : dephase 0 = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [dephase]
 
-theorem pauliX_mul_self : FinTwo.pauliX * FinTwo.pauliX = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [FinTwo.pauliX_eq, Matrix.mul_apply,
-    Fin.sum_univ_two]
-
 /-- A `π` pulse flips the sign of the dephasing phase. -/
 theorem dephase_mul_pauliX (φ : ℝ) : dephase φ * FinTwo.pauliX = FinTwo.pauliX * dephase (-φ) := by
   ext i j

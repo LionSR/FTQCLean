@@ -121,11 +121,6 @@ private theorem touching_of_end (v : Site L) (e : Edge L)
   rcases h with rfl | rfl <;> rcases e with ⟨i,j⟩ | ⟨i,j⟩ <;>
     simp [incidentEdges, toricEnds, -finRotate_apply, -finRotate_symm_apply]
 
-private theorem atTime_injective (a : Bool) : Function.Injective (fun j : Fin M => Fin.succIf j a)
-    := by
-  intro i j h
-  cases a <;> simpa [Fin.succIf] using h
-
 /-- At each incident spatial edge, fixing both delay bits fixes the original
 time block. There are also at most two temporal links. -/
 theorem degree_le (hL : 2 ≤ L) (x : Detector L M) :
@@ -148,10 +143,10 @@ theorem degree_le (hL : 2 ≤ L) (x : Detector L M) :
       have hit' := left _ hj
       rcases hit with hi | hi <;> rcases hit' with hj | hj <;>
         have h := Prod.mk.inj (hi.trans hj.symm)
-      · exact Prod.ext (atTime_injective a h.1) rfl
+      · exact Prod.ext (Fin.succIf_left_injective a h.1) rfl
       · exact (toricEnds_ne hL e h.2).elim
       · exact (toricEnds_ne hL e h.2.symm).elim
-      · exact Prod.ext (atTime_injective b h.1) rfl
+      · exact Prod.ext (Fin.succIf_left_injective b h.1) rfl
     · have ht : (incidentEdges x.2).card ≤ 4 := List.toFinset_card_le _
       simp only [card_product, card_univ, Fintype.card_prod, Fintype.card_bool]
       omega

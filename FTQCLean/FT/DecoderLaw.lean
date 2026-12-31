@@ -104,7 +104,7 @@ theorem decodedOutLaw_apply (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetOb
     decodedOutLaw c δ Λ dec d₀ ρ f y =
       ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
         (if decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y then 1 else 0) := by
-  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward, pushforward,
+  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_fiberWeight, fiberWeight,
     Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
   · refine Finset.sum_congr rfl fun o _ => ?_
     rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel, cleanObsLaw_apply hz]

@@ -19,8 +19,8 @@ protocol `SingleShotCSSFamily.cliffCircuitProtocol` of the family. The bound
 `SingleShotCSSFamily.constant_overhead_cliffProtocol_physIn` compares the law of the physical
 circuit with a signed law of the logical read-outs, and the readout `CliffCompile.readFin` of the
 data blocks pushes that signed law forward to the output law `CliffordWord.cliffLaw` of the circuit
-(`SingleShotCSSFamily.pushforward_readFin_cliffCircuitProtocol`). Reading out cannot increase the
-distance in total variation (`tvDist_pushforward_le`).
+(`SingleShotCSSFamily.fiberWeight_readFin_cliffCircuitProtocol`). Reading out cannot increase the
+distance in total variation (`tvDist_fiberWeight_le`).
 
 ## Main statements
 
@@ -141,7 +141,7 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
                 m B hNp hB inp Cl).jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
+              (fiberWeight (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
                   (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB inp Cl).rounds)
                 (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
                     hB inp Cl).physSpec (CnotCompile.injective_init hB) d).towerLaw
@@ -207,10 +207,10 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
       (CliffCompile.finData_occ hB _ _)
       (fun k => cliffLogAct (F.H m) (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
       (fun _ _ hv => logRead_prod_cssCliffFrame _ hv) w hw κP hκ0 hκ1).2
-    rw [← F.pushforward_readFin_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp
+    rw [← F.fiberWeight_readFin_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp
       W m B hNp hB inp Cl d]
-    exact (tvDist_pushforward_le _ _ _).trans hb
-  · refine (tvDist_le_one (isProbDist_pushforward _ ?_) (isProbDist_cliffLaw _ _ _)).trans
+    exact (tvDist_fiberWeight_le _ _ _).trans hb
+  · refine (tvDist_le_one (isProbDist_fiberWeight _ ?_) (isProbDist_cliffLaw _ _ _)).trans
       (not_lt.1 hε1)
     exact (CSSProtocol.physSpec _ (CnotCompile.injective_init hB) d).isProbDist_towerLaw _
       (fun c => (CSSProtocol.prep _ c).X) (fun c => (CSSProtocol.prep _ c).isTowerPrep)

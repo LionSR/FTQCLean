@@ -323,7 +323,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
                 (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -412,7 +412,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
     simp only [Fin.append_left, Fin.append_right, Pi.zero_apply, sum_const_zero, add_zero, e,
       sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul, card_ttMagic]
   refine ⟨hcmp.1, (tvDist_triangle _ _ _).trans ((add_le_add
-    ((tvDist_pushforward_le _ _ _).trans hcmp.2) hbase.2).trans ?_)⟩
+    ((tvDist_fiberWeight_le _ _ _).trans hcmp.2) hbase.2).trans ?_)⟩
   rw [hsum]
   linarith
 

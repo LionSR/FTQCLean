@@ -585,7 +585,7 @@ $\pi/8$ gate $T$ on a logical qubit is compiled into a Clifford circuit on two a
 own initial pair, the first carrying $T|+\rangle$ and the second $|+\rangle$ on one logical qubit
 and $|0\rangle$ on the others, with a causal choice of the bases of the two ancilla blocks and a
 Pauli-frame post-processing of the outcomes; read this way, the compiled circuit has the output
-law of the Clifford+T circuit (\leanid{CliffordWord.pushforward_ctCompile}). Hence for every
+law of the Clifford+T circuit (\leanid{CliffordWord.fiberWeight_ctCompile}). Hence for every
 sequential circuit of logical Hadamard, phase, controlled-\textsc{not} and $T$ gates on a product
 input of logical $|0\rangle$ and $|+\rangle$ states within the tower budget, with the magic states
 supplied at the last initial pairs, the post-processed read-outs of the data blocks have a law
@@ -630,8 +630,8 @@ in total variation of the Born law of the circuit on $k$ qubits with its per-qub
 and read-outs (\leanid{CliffordWord.qubitLaw}), since the other logical qubits stay in
 $|0\rangle$ and factor out and the Hadamard gates turn preparations in $|0\rangle$ and read-outs
 in the $Z$ basis into the chosen ones (\leanid{CliffordWord.qubitLaw_hadSteps},
-\leanid{CliffordWord.pushforward_zRestrict_cliffLaw},
-\leanid{CliffordWord.pushforward_zRestrict_ctLaw};
+\leanid{CliffordWord.fiberWeight_zRestrict_cliffLaw},
+\leanid{CliffordWord.fiberWeight_zRestrict_ctLaw};
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).

@@ -166,14 +166,6 @@ theorem krausMap_vecMulVec {α β : Type} [Fintype α] (K : KrausFamily α β) (
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
-/-- The projector onto a product vector is the Kronecker product of the projectors. -/
-theorem vecMulVec_prodVec {P Q : Type} (x : P → ℂ) (y : Q → ℂ) :
-    vecMulVec (kronVec x y) (star (kronVec x y)) =
-      vecMulVec x (star x) ⊗ₖ vecMulVec y (star y) := by
-  ext p q
-  simp only [vecMulVec_apply, kronVec, Pi.star_apply, star_mul', kroneckerMap_apply]
-  ring
-
 /-- **Eve's attack on Bob's half**: the Kraus map `K` acts on the second factor, the identity on
 the first. -/
 def onSecond {A B C : Type} [Fintype A] [DecidableEq A] (K : KrausFamily B C) :
@@ -256,7 +248,7 @@ theorem aliceMeasure_map_onSecond_map_phiPlus {C : Type} [Fintype C] [DecidableE
         (((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ Att.op j) *ᵥ phiPlus (ι → F2)))) = _
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [aliceMeasure_op_mulVec_onSecond, vecMulVec_prodVec]
+  simp only [aliceMeasure_op_mulVec_onSecond, vecMulVec_kronVec]
   have hs : star (Pi.single a (1 : ℂ) : (ι → F2) → ℂ) = Pi.single a 1 := by
     funext x
     simp [Pi.single_apply, apply_ite star]

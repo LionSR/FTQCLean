@@ -282,7 +282,7 @@ open Reliability.Cubature.Sixteen
 example (b c : Bool) (x : Finset (Fin 16)) :
     (∏ i ∈ x, ZMod.stdAddChar (row2 i)) * encode (b, true, c) x =
       ZMod.stdAddChar (1 : ZMod 8) * encode (b, true, c) x := by
-  simpa [dot, F, logical, bit] using address (0, 1, 0) (b, true, c) x
+  simpa [dot, F, logical, Masked.bit] using address (0, 1, 0) (b, true, c) x
 
 /-- A two-site error cannot mix these logical basis vectors. -/
 example (K : Finset (Fin 16) → Finset (Fin 16) → ℂ)

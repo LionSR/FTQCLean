@@ -135,12 +135,6 @@ theorem pZ_eq_diagonal : FinTwo.pauliZ = Matrix.diagonal ![1, -1] := by
 theorem pX_herm : FinTwo.pauliX.IsHermitian := Matrix.pauliX_conjTranspose
 theorem pY_herm : FinTwo.pauliY.IsHermitian := Matrix.pauliY_conjTranspose
 theorem pZ_herm : FinTwo.pauliZ.IsHermitian := Matrix.pauliZ_conjTranspose
-theorem pX_unitary : FinTwo.pauliXᴴ * FinTwo.pauliX = 1 := Matrix.pauliX_conjTranspose_mul_self
-theorem pY_unitary : FinTwo.pauliYᴴ * FinTwo.pauliY = 1 := Matrix.pauliY_conjTranspose_mul_self
-theorem pZ_unitary : FinTwo.pauliZᴴ * FinTwo.pauliZ = 1 := Matrix.pauliZ_conjTranspose_mul_self
-theorem pX_sq : FinTwo.pauliX * FinTwo.pauliX = 1 := Matrix.pauliX_mul_self
-theorem pY_sq : FinTwo.pauliY * FinTwo.pauliY = 1 := Matrix.pauliY_mul_self
-theorem pZ_sq : FinTwo.pauliZ * FinTwo.pauliZ = 1 := Matrix.pauliZ_mul_self
 
 end Pauli
 

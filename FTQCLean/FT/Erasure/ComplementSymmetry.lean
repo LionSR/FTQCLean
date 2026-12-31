@@ -31,25 +31,25 @@ noncomputable def supportGap (T : Finset ι) : ℝ :=
 
 /-- The observed loss pattern has the same law as its complement. -/
 def ComplementSymmetric : Prop :=
-  ∀ E, weight X u E = weight X u Eᶜ
+  ∀ E, fiberWeight X u E = fiberWeight X u Eᶜ
 
 @[simp] theorem supportGap_compl (T : Finset ι) :
     supportGap (fun a => (X a)ᶜ) u T = -supportGap X u T := by
   simp [supportGap]
 
-@[simp] theorem weight_compl (E : Finset ι) :
-    weight (fun a => (X a)ᶜ) u E = weight X u Eᶜ := by
+@[simp] theorem fiberWeight_compl (E : Finset ι) :
+    fiberWeight (fun a => (X a)ᶜ) u E = fiberWeight X u Eᶜ := by
   have he (A : Finset ι) : Aᶜ = E ↔ A = Eᶜ := by
     constructor <;> intro h <;> simpa using congrArg (fun B : Finset ι => Bᶜ) h
-  simp only [weight, he]
+  simp only [fiberWeight, he]
 
 theorem supportGap_eq (T : Finset ι) :
-    supportGap X u T = ∑ E with T ⊆ E, (weight X u E - weight X u Eᶜ) := by
+    supportGap X u T = ∑ E with T ⊆ E, (fiberWeight X u E - fiberWeight X u Eᶜ) := by
   have h (Y : Ω → Finset ι) :
-      (∑ E with T ⊆ E, weight Y u E) = ∑ a with T ⊆ Y a, u a := by
+      (∑ E with T ⊆ E, fiberWeight Y u E) = ∑ a with T ⊆ Y a, u a := by
     simpa only [sum_filter, mul_ite, mul_one, mul_zero] using
-      sum_weight Y u (fun E => if T ⊆ E then 1 else 0)
-  rw [sum_sub_distrib, h, ← funext (weight_compl X u), h]
+      sum_fiberWeight_mul Y u (fun E => if T ⊆ E then 1 else 0)
+  rw [sum_sub_distrib, h, ← funext (fiberWeight_compl X u), h]
   rfl
 
 theorem complementSymmetric_iff : ComplementSymmetric X u ↔ ∀ T, supportGap X u T = 0 := by
@@ -63,7 +63,7 @@ theorem complementSymmetric_iff : ComplementSymmetric X u ↔ ∀ T, supportGap 
   push Not at h'
   obtain ⟨E, hE⟩ := h'
   obtain ⟨T, hT, hm⟩ := exists_max_image
-    (univ.filter fun A => weight X u A ≠ weight X u Aᶜ) Finset.card
+    (univ.filter fun A => fiberWeight X u A ≠ fiberWeight X u Aᶜ) Finset.card
     ⟨E, mem_filter.mpr ⟨mem_univ _, hE⟩⟩
   specialize h T
   rw [supportGap_eq, sum_eq_single_of_mem T (mem_filter.mpr ⟨mem_univ _, Subset.rfl⟩)] at h
@@ -78,8 +78,8 @@ variable {X u}
 
 theorem ComplementSymmetric.mean (h : ComplementSymmetric X u) (f : Finset ι → ℝ) :
     ∑ a, u a * f (X a) = ∑ a, u a * f (X a)ᶜ := by
-  rw [← sum_weight X, ← sum_weight (fun a => (X a)ᶜ)]
-  exact sum_congr rfl fun E _ => by rw [weight_compl, ← h E]
+  rw [← sum_fiberWeight_mul X, ← sum_fiberWeight_mul (fun a => (X a)ᶜ)]
+  exact sum_congr rfl fun E _ => by rw [fiberWeight_compl, ← h E]
 
 theorem ComplementSymmetric.parallel (h : ComplementSymmetric X u)
     (κ : Type) [Fintype κ] [DecidableEq κ] :

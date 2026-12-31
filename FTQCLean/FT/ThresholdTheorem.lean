@@ -33,7 +33,7 @@ This file establishes three tightly connected pillars of fault-tolerant quantum 
 
 2. **Total Variation Distance & Composable HNP Fault Tolerance (`namespace ComposableFT`)**:
    - Finite-support total variation distance `tvDist` (agreeing with `statDist`) with metric
-     properties, the Data Processing Inequality (`tvDist_pushforward_le`), and the Mixture Coupling
+     properties, the Data Processing Inequality (`tvDist_fiberWeight_le`), and the Mixture Coupling
      Lemma (`tvDist_mixture_le`).
    - Heralded-abort output distributions `OptionOutLaw Out` (`none` = abort, `some o` = accepted
      output), lifted ideal laws `liftIdeal`, abort probability `abortProb`, and the sharp bound
@@ -75,7 +75,7 @@ Sources:
 
 * `ConcatThreshold.levelErr`: level-`L` recursive concatenated failure bound.
 * `ConcatThreshold.exRecBad`: bad family of `(t + 1)`-subsets of an extended rectangle.
-* `ComposableFT.tvDist`, `ComposableFT.pushforward`: total variation distance and pushforward.
+* `ComposableFT.tvDist`, `fiberWeight`: total variation distance and pushforward.
 * `ComposableFT.OptionOutLaw`, `ComposableFT.liftIdeal`, `ComposableFT.abortProb`,
   `pointDistOn`, `ComposableFT.mixedLaw`: heralded-abort output laws.
 * `ComposableFT.FaultTolerant`: composable bad-family fault tolerance (HNP Proposition 5.1).
@@ -95,7 +95,7 @@ Sources:
 * `ConcatThreshold.tendsto_zero_levelErr`, `ConcatThreshold.threshold_exists_level`,
   `ConcatThreshold.polylog_overhead`, `ConcatThreshold.exists_level_polylog_overhead`: Gottesman
   Theorem 14.1 threshold existence and exact polylogarithmic overhead.
-* `ComposableFT.tvDist_pushforward_le`, `ComposableFT.tvDist_mixture_le`,
+* `ComposableFT.tvDist_fiberWeight_le`, `ComposableFT.tvDist_mixture_le`,
   `ComposableFT.abortProb_le_tvDist`: TV distance DPI, mixture coupling, and abort bound.
 * `ComposableFT.FaultTolerant.tv_le`, `ComposableFT.FaultTolerant.abortProb_le`,
   `ComposableFT.FaultTolerant.mono`, `ComposableFT.FaultTolerant.comp_union`,
@@ -566,23 +566,18 @@ theorem tvDist_le_one' {μ ν : α → ℝ}
     tvDist μ ν ≤ 1 :=
   statDist_le_one ⟨hμ0, hμ1⟩ ⟨hν0, hν1⟩
 
-/-- Pushforward (marginal / classical post-processing) of a finite distribution `μ` along a
-deterministic map `g : α → β`. -/
-def pushforward [DecidableEq β] (g : α → β) (μ : α → ℝ) (y : β) : ℝ :=
-  ∑ x with g x = y, μ x
-
 /-- The pushforward of a probability distribution is a probability distribution. -/
-theorem isProbDist_pushforward [Fintype β] [DecidableEq β] (g : α → β) {μ : α → ℝ}
-    (hμ : IsProbDist μ) : IsProbDist (pushforward g μ) where
+theorem isProbDist_fiberWeight [Fintype β] [DecidableEq β] (g : α → β) {μ : α → ℝ}
+    (hμ : IsProbDist μ) : IsProbDist (fiberWeight g μ) where
   nonneg _ := sum_nonneg fun x _ => hμ.nonneg x
   sum_eq_one := by
-    unfold pushforward
+    unfold fiberWeight
     rw [sum_fiberwise_of_maps_to (fun _ _ => mem_univ _), hμ.sum_eq_one]
 
 /-- **Data Processing Inequality**: deterministic post-processing along `g : α → β` cannot increase
 total variation distance. -/
-theorem tvDist_pushforward_le [Fintype β] [DecidableEq β] (g : α → β) (μ ν : α → ℝ) :
-    tvDist (pushforward g μ) (pushforward g ν) ≤ tvDist μ ν :=
+theorem tvDist_fiberWeight_le [Fintype β] [DecidableEq β] (g : α → β) (μ ν : α → ℝ) :
+    tvDist (fiberWeight g μ) (fiberWeight g ν) ≤ tvDist μ ν :=
   statDist_map_le g μ ν
 
 /-- **Mixture Coupling Lemma (predicate form)**: if `μ = ∑ f, w f • μ_f` is a mixture of
@@ -1074,16 +1069,16 @@ open FTQCLean.Semantics ManyBody Matrix QuantumCircuit
 
 /-- General pushforward identity for `QICLean`'s `QuantumCircuit.Circuit.outcomeProb`: composing
 any readout `h` with a deterministic post-processing function `g` produces the exact pushforward
-distribution `pushforward g (c.outcomeProb ev h ρ)`. -/
-theorem outcomeProb_comp_eq_pushforward {S : Type} [Fintype S] [DecidableEq S]
+distribution `fiberWeight g (c.outcomeProb ev h ρ)`. -/
+theorem outcomeProb_comp_eq_fiberWeight {S : Type} [Fintype S] [DecidableEq S]
     {Γ : Geometry S} {G : Finset S → (S → Type) → (S → Type) → Type 1} [GateFamily G]
     {X Z : S → Type} [∀ s, Fintype (X s)] [∀ s, DecidableEq (X s)] [∀ s, Fintype (Z s)]
     (ev : Interpretation G) (c : Circuit Γ G X Z)
     {Ω₁ Ω₂ : Type} [Fintype Ω₁] [DecidableEq Ω₁] [DecidableEq Ω₂]
     (h : c.Index → Ω₁) (g : Ω₁ → Ω₂)
     (ρ : Matrix (Config X) (Config X) ℂ) (y : Ω₂) :
-    c.outcomeProb ev (g ∘ h) ρ y = pushforward g (c.outcomeProb ev h ρ) y := by
-  unfold Circuit.outcomeProb pushforward
+    c.outcomeProb ev (g ∘ h) ρ y = fiberWeight g (c.outcomeProb ev h ρ) y := by
+  unfold Circuit.outcomeProb fiberWeight
   simp only [Function.comp_apply]
   rw [← Finset.sum_fiberwise_of_maps_to (s := univ.filter fun p : c.Index => g (h p) = y)
     (t := univ.filter fun x : Ω₁ => g x = y) (g := h)]
@@ -1174,8 +1169,8 @@ theorem decodedOutLaw_eq_delta_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
       pointDistOn (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f)) := by
   funext y
-  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward]
-  unfold pushforward
+  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_fiberWeight]
+  unfold fiberWeight
   have hsingle : ∀ x : (D → F2) × (O → F2),
       (FlatCircuit.toNoisyQICCircuit c Λ f).outcomeProb
           StabGate.ev (FlatCircuit.noisyDetObsReadout c δ Λ f) ρ x =

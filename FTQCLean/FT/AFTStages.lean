@@ -28,8 +28,8 @@ which do not see frame images.
 * `AFT.tvDist_commit_le`: **the composed theorem**: the law of the committed reliable readout (with
   `none` the abort symbol) is within `∑_{j ≤ N} ε_j` of the ideal readout law in total variation,
   when stage `j` fails with probability at most `ε_j`; `AFT.tvDist_commit_le_uniform` with
-  `ε_j = ε` gives `(N + 1) ε`. The laws are `ComposableFT.pushforward X w`, and the coupling
-  bound `TV(law X, law Y) ≤ Pr[X ≠ Y]` is `ComposableFT.tvDist_pushforward_le_of_agree`.
+  `ε_j = ε` gives `(N + 1) ε`. The laws are `fiberWeight X w`, and the coupling
+  bound `TV(law X, law Y) ≤ Pr[X ≠ Y]` is `ComposableFT.tvDist_fiberWeight_le_of_agree`.
 
 **Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit. The
 per-stage failure bounds `ε_j` are hypotheses here; `FTQCLean/FT/AFTStageModels.lean` derives them
@@ -38,7 +38,7 @@ from the record models of the circuit truncated at each stage
 -/
 
 open Finset Matrix
-open ComposableFT (tvDist pushforward)
+open ComposableFT (tvDist)
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -120,10 +120,10 @@ theorem tvDist_commit_le {r : ℕ} (Λ : Matrix (Fin N) G F2) (W : Fin r → Fin
     (hW : ∀ i, W i ᵥ* Λ = 0) (b1 : Ω → ℕ → Fin N → F2) (o : Ω → Fin N → F2) {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (ε : ℕ → ℝ)
     (hstage : ∀ j ≤ N, ∑ ω with ¬ ∃ h, AgreeBelow j (b1 ω j) (o ω + Λ *ᵥ h), w ω ≤ ε j) :
-    tvDist (pushforward (fun ω => committedReadout Λ W (b1 ω)) w)
-        (pushforward (fun ω => idealReadout W (o ω)) w) ≤
+    tvDist (fiberWeight (fun ω => committedReadout Λ W (b1 ω)) w)
+        (fiberWeight (fun ω => idealReadout W (o ω)) w) ≤
       ∑ j ∈ range (N + 1), ε j := by
-  refine (ComposableFT.tvDist_pushforward_le_of_agree hw0 _ _).trans ?_
+  refine (ComposableFT.tvDist_fiberWeight_le_of_agree hw0 _ _).trans ?_
   refine le_trans ?_ ((sum_commit_bad_le Λ b1 o hw0).trans
     (Finset.sum_le_sum fun j hj => hstage j (by have := Finset.mem_range.1 hj; omega)))
   refine Finset.sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_) fun ω _ _ => hw0 ω
@@ -139,8 +139,8 @@ theorem tvDist_commit_le_uniform {r : ℕ} (Λ : Matrix (Fin N) G F2) (W : Fin r
     (hW : ∀ i, W i ᵥ* Λ = 0) (b1 : Ω → ℕ → Fin N → F2) (o : Ω → Fin N → F2) {w : Ω → ℝ}
     (hw0 : ∀ ω, 0 ≤ w ω) (ε : ℝ)
     (hstage : ∀ j ≤ N, ∑ ω with ¬ ∃ h, AgreeBelow j (b1 ω j) (o ω + Λ *ᵥ h), w ω ≤ ε) :
-    tvDist (pushforward (fun ω => committedReadout Λ W (b1 ω)) w)
-        (pushforward (fun ω => idealReadout W (o ω)) w) ≤ (N + 1) * ε := by
+    tvDist (fiberWeight (fun ω => committedReadout Λ W (b1 ω)) w)
+        (fiberWeight (fun ω => idealReadout W (o ω)) w) ≤ (N + 1) * ε := by
   have h := tvDist_commit_le Λ W hW b1 o hw0 (fun _ => ε) hstage
   rwa [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] at h
 

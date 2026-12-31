@@ -31,7 +31,7 @@ logical frames and the final read-out of the data blocks take the given values.
 * `SingleShotCSSFamily.prep_castAdd_pairsProtocol`,
   `SingleShotCSSFamily.prep_castAdd_ctTeleProtocol`: the state of gate `k` of the protocol is the
   encoding of the vectorization state of the circuit of the step.
-* `SingleShotCSSFamily.pushforward_frames_readFin_ctTeleProtocol`: the joint law of the frames
+* `SingleShotCSSFamily.fiberWeight_frames_readFin_ctTeleProtocol`: the joint law of the frames
   and of the final read-out on one branch.
 -/
 
@@ -145,7 +145,7 @@ of the vectorization states, weighted by their coefficients, of the indicator th
 frames `frameOut` read `f` under `logReadEquiv` and the data blocks of the logical run, with the
 frame maps `ttFrame c Ct k`, read `y`. By `CliffordWord.frameOut_logChain_even`, the logical frame
 of an even step is the frame map of the step applied to its Bell outcome. -/
-theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
+theorem fiberWeight_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
     (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (c : ℕ → Bool)
@@ -159,7 +159,7 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
     (f : Fin (2 * (ttPairs (by omega) Ct).length) → LogX (F.H m) × LogZ (F.H m))
     (y : Fin (2 * Np) →
       (cssLogPiv (hgpEngineCode (F.H m)) → F2) × (cssLogPiv (hgpEngineCode (F.H m)) → F2)) :
-    pushforward (Prod.map id
+    fiberWeight (Prod.map id
         (readFin hB (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds))
       (ppPush (sigmaTensor ρ) fun x z =>
         ((fun k => ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
@@ -203,7 +203,7 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
     intro j
     rw [hρin, hprep, CSSProtocol.cliffPrep, Fin.append_right]
     exact (cssRho_pairCode_cssInCode _ _ _).trans (congrArg _ (cssRho_logInPair _ _))
-  refine (pushforward_frames_readFin_pairsProtocolOn hB _ _ _ _ ρ hρg hin _ rfl rfl rfl rfl
+  refine (fiberWeight_frames_readFin_pairsProtocolOn hB _ _ _ _ ρ hρg hin _ rfl rfl rfl rfl
     (CnotCompile.injective_init hB) d fb f y).trans ?_
   simp only [map_toCliff_encOfCirc_ttCirc]
   rw [← pairTensor_cssRho_pairInCode]

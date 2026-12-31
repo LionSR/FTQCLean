@@ -22,14 +22,14 @@ compiled Clifford circuit `ctCliff q₀ Ct` of `FTQCLean/FT/Schema/CliffordTComp
 `SingleShotCSSFamily.cliffCircuitProtocol`. The last `tCount Ct` pairs are supplied with the magic
 state `CliffordWord.magicPair q₀`, the final bases of the data blocks are chosen by the rule
 `ctBas` of the compiled circuit, and the logical outcomes are post-processed by `ctPost`.
-`CliffordWord.pushforward_ctPostPairs` identifies the post-processed adaptive Born law of the
+`CliffordWord.fiberWeight_ctPostPairs` identifies the post-processed adaptive Born law of the
 compiled circuit on the pair states with the output law `ctLaw` of `Ct`, and the end theorem of
 `FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean` bounds the intermediate law `physAdaptLawIn`
 against that Born law.
 
 ## Main statements
 
-* `CliffordWord.pushforward_ctPostPairs`: the compiled circuit on the pairs simulates `Ct`.
+* `CliffordWord.fiberWeight_ctPostPairs`: the compiled circuit on the pairs simulates `Ct`.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply`: the end theorem for
   logical Clifford+T circuits with supplied magic states.
 
@@ -185,12 +185,12 @@ theorem adaptBorn_castBlocks {n n' : ℕ} (h : n = n') (C : List (CliffStep n K)
 
 /-- Pushing a law read through a reindexing of the blocks back along that reindexing recovers the
 law. -/
-theorem pushforward_finCast {n n' : ℕ} (h : n = n') {V : Type} [Fintype V] [DecidableEq V]
+theorem fiberWeight_finCast {n n' : ℕ} (h : n = n') {V : Type} [Fintype V] [DecidableEq V]
     (A : (Fin n → V) → ℝ) :
-    ComposableFT.pushforward (fun (y : Fin n' → V) j => y (Fin.cast h j))
+    fiberWeight (fun (y : Fin n' → V) j => y (Fin.cast h j))
       (fun y => A fun j => y (Fin.cast h j)) = A := by
   funext b
-  unfold ComposableFT.pushforward
+  unfold fiberWeight
   rw [Finset.sum_eq_single_of_mem (fun i => b (Fin.cast h.symm i))]
   · simp
   · simp
@@ -245,9 +245,9 @@ theorem causalBlocks_ctBasPairs (q₀ : K) (bas : Fin (2 * Npd) → Bool)
 arXiv:1310.2984, §6, lines 441–449): the post-processing `ctPostPairs` of the adaptive Born law of
 `ctCliffPairs q₀ Ct` on the pair states `ctPairState q₀ inp`, read in the bases `ctBasPairs`, is
 the output law `ctLaw inp bas Ct`. -/
-theorem pushforward_ctPostPairs (q₀ : K) (inp : Fin (2 * Npd) → K → Bool)
+theorem fiberWeight_ctPostPairs (q₀ : K) (inp : Fin (2 * Npd) → K → Bool)
     (bas : Fin (2 * Npd) → Bool) (Ct : List (CTStep (2 * Npd) K)) :
-    ComposableFT.pushforward (ctPostPairs q₀ bas Ct)
+    fiberWeight (ctPostPairs q₀ bas Ct)
       (adaptBorn (cliffWord (ctCliffPairs q₀ Ct) * pairTensor (ctPairState q₀ inp) *
         (cliffWord (ctCliffPairs q₀ Ct))ᴴ) (ctBasPairs q₀ bas Ct)) = ctLaw inp bas Ct := by
   have hA : adaptBorn (cliffWord (ctCliffPairs q₀ Ct) * pairTensor (ctPairState q₀ inp) *
@@ -260,8 +260,8 @@ theorem pushforward_ctPostPairs (q₀ : K) (inp : Fin (2 * Npd) → K → Bool)
       (pairTensor_ctPairState_apply q₀ inp Ct) _ y
   have hP : ctPostPairs q₀ bas Ct = ctPost q₀ bas Ct 0 ∘
       fun y j => y (Fin.cast (Nat.mul_add 2 Npd (tCount Ct)).symm j) := rfl
-  rw [hA, ← pushforward_ctCompile q₀ inp bas Ct, hP, ComposableFT.pushforward_comp,
-    pushforward_finCast]
+  rw [hA, ← fiberWeight_ctCompile q₀ inp bas Ct, hP, ← fiberWeight_comp,
+    fiberWeight_finCast]
 
 end CliffordWord
 
@@ -330,7 +330,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
               (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -373,7 +373,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
       rw [Fin.natAddEmb_apply, Fin.append_right]
     · rfl
   rw [hσ, hρ] at key
-  rw [pushforward_comp, ← pushforward_ctPostPairs q₀ inp bas Ct]
-  exact (tvDist_pushforward_le _ _ _).trans key
+  rw [← fiberWeight_comp, ← fiberWeight_ctPostPairs q₀ inp bas Ct]
+  exact (tvDist_fiberWeight_le _ _ _).trans key
 
 end SingleShotCSSFamily

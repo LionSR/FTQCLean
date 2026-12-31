@@ -80,9 +80,9 @@ namespace ComposableFT
 
 /-- **The marginal of the second component**: the pushforward of a law on pairs along the second
 projection, at `o`, is the sum of its values at the pairs `(a, o)`. -/
-theorem pushforward_snd_apply {α γ : Type*} [Fintype α] [Fintype γ] [DecidableEq γ]
-    (μ : α × γ → ℝ) (o : γ) : pushforward Prod.snd μ o = ∑ a, μ (a, o) := by
-  rw [pushforward, Finset.sum_filter, Fintype.sum_prod_type]
+theorem fiberWeight_snd_apply {α γ : Type*} [Fintype α] [Fintype γ] [DecidableEq γ]
+    (μ : α × γ → ℝ) (o : γ) : fiberWeight Prod.snd μ o = ∑ a, μ (a, o) := by
+  rw [fiberWeight, Finset.sum_filter, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun a _ => by simp
 
 end ComposableFT

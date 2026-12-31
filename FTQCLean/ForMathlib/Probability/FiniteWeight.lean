@@ -86,6 +86,13 @@ theorem sum_fiberWeight_mul [Fintype β] (f : Ω → β) (w : Ω → ℝ) (g : �
     ∑ b, fiberWeight f w b * g b = ∑ ω, w ω * g (f ω) := by
   simpa only [mul_comm] using sum_mul_fiberWeight f w g
 
+theorem sum_fiberWeight_smul [Fintype β] {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : Ω → β)
+    (w : Ω → ℝ) (g : β → M) : ∑ b, fiberWeight f w b • g b = ∑ ω, w ω • g (f ω) := by
+  rw [← sum_fiberwise univ f fun ω => w ω • g (f ω)]
+  refine sum_congr rfl fun b _ => ?_
+  rw [fiberWeight, sum_smul]
+  exact sum_congr rfl fun ω hω => by rw [(mem_filter.mp hω).2]
+
 theorem fiberWeight_id [DecidableEq Ω] (w : Ω → ℝ) : fiberWeight (fun ω => ω) w = w := by
   funext ω
   rw [fiberWeight, sum_filter, sum_ite_eq' univ ω, ite_eq_left (mem_univ _)]

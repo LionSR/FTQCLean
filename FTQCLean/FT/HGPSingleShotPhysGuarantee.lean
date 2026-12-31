@@ -1087,7 +1087,7 @@ def PhysBound (p ε : ℝ) : Prop :=
           ((logRead H).prod (logReadZ H)) fin)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
-      (pushforward (fun y : Fin B → LogX H × LogZ H => fun m : fin => y m.val.2)
+      (fiberWeight (fun y : Fin B → LogX H × LogZ H => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp (logPair H) d.finalBasis
           (LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (G j)) Nt)
             (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ V0))) y‖ ^ 2)

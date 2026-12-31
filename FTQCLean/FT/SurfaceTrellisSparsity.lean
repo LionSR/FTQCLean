@@ -52,8 +52,8 @@ theorem sparse_bound (hp : 0 ≤ p) (hu : p ≤ 1 / 2) (hw : b + 1 ≤ Fintype.c
       intro c _ hit
       exact good (.inl ((Detector.dense B.x.H (!plus) c hw (B.R.xHistory (noise B S)) hit).weaken
         (Nat.le_succ b)))
-    rw [ToggleLaw.yes good, ToggleLaw.yes q]
-  rw [ToggleLaw.no good]
+    rw [SignedNoise.ind_true good, SignedNoise.ind_true q]
+  rw [SignedNoise.ind_false good]
   exact (ToggleLaw.unit _).1
 
 open Filter SurfaceGrowth

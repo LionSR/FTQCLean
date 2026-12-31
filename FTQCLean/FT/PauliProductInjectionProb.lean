@@ -61,8 +61,8 @@ theorem star_branch_dotProduct (κ : ℂ) (v : n → ℂ) (b : F2) (φ : F2 → 
     star (κ • Matrix.kronVec (Matrix.kronVec v (xKet b)) φ) ⬝ᵥ (κ
       • Matrix.kronVec (Matrix.kronVec v (xKet b)) φ) =
       (star κ * κ) * ((star v ⬝ᵥ v) * (star φ ⬝ᵥ φ)) := by
-  rw [star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct,
-    star_tensorVec_dotProduct, star_xKet_dotProduct, mul_one, smul_eq_mul, smul_eq_mul]
+  rw [star_smul, smul_dotProduct, dotProduct_smul, Matrix.dotProduct_kronVec,
+    Matrix.dotProduct_kronVec, star_xKet_dotProduct, mul_one, smul_eq_mul, smul_eq_mul]
   ring
 
 private theorem star_mul_self_eq_norm_sq (z : ℂ) : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by

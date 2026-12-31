@@ -203,12 +203,12 @@ theorem blocks_memory_gates_noisy_meas [Finite ι] [DecidableRel (clusterGraph H
   have hround : ∀ s < T,
       ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft), w Φ ≤ failB := by
     intro s hs
-    rw [← sum_push_filter w Finset.toLeft
+    rw [← sum_fiberWeight_filter Finset.toLeft w
       (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ))]
     exact hfail s hs
   have hfin : ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅),
       w Φ ≤ failB := by
-    rw [← sum_push_filter w Finset.toLeft
+    rw [← sum_fiberWeight_filter Finset.toLeft w
       (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ) ∅))]
     exact sum_not_noFrac_mk_le hM1 (card_neighborFinset_bdiag_le hΔG) hΔG1 ht1 h'
       (residG rep L T) hρ0 hρM hq₀0 hq₀1 hr₀ (hLS T le_rfl)
@@ -225,7 +225,7 @@ theorem blocks_memory_gates_noisy_meas [Finite ι] [DecidableRel (clusterGraph H
     have hres : ∀ A' : Finset Q,
         ∑ Φ with ∀ x ∈ A', blk (residG rep L m.1 Φ.toLeft) m.2 x ≠ 0, w Φ ≤ ρ ^ #A' := by
       intro A'
-      rw [← sum_push_filter w Finset.toLeft
+      rw [← sum_fiberWeight_filter Finset.toLeft w
           (fun Φ => ∀ x ∈ A', blk (residG rep L m.1 Φ) m.2 x ≠ 0)]
       refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
         fun y hy => ?_⟩) fun _ _ _ => h'.nonneg _)

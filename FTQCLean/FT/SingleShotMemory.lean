@@ -55,8 +55,8 @@ theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : �
         (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀) := by
   classical
   set fin : Finset Ω → Finset (Q ⊕ κ) := fun Φ => mk (v Φ) ∅
-  have hlaw : IsLocalStochastic (push w fin) (fun _ => q₀ ^ M) := by
-    refine isLocalStochastic_push h fin fun A => ?_
+  have hlaw : IsLocalStochastic (fiberWeight fin w) (fun _ => q₀ ^ M) := by
+    refine isLocalStochastic_fiberWeight h fin fun A => ?_
     rw [prod_const]
     by_cases hR : A.toRight = ∅
     · have hA : #A = #A.toLeft := by
@@ -74,7 +74,7 @@ theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : �
         simp [fin, mk] at this
       rw [this, sum_empty]
       positivity
-  rw [← sum_push_filter w fin fun B => ¬ NoFrac HX G M t B]
+  rw [← sum_fiberWeight_filter fin w fun B => ¬ NoFrac HX G M t B]
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
     (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (M := M)
       hM hΔG hΔG1 ht1 hlaw (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)

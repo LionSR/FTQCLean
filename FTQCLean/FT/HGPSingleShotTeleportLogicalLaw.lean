@@ -531,19 +531,19 @@ theorem logicalLaw_eq_born [Fintype X0] [Fintype Y0] [DecidableEq X0] [Decidable
     (Mz : Fin Nt → Y0 ≃ₗ[F2] Y0) (hadj : ∀ j x z, β (Mx j x) (Mz j z) = β x z)
     (W : Submodule F2 (Fin B → X0)) (bas : Fin B → Bool) (fin : Finset (Fin (T + 1) × Fin B))
     (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
-    ComposableFT.pushforward
+    fiberWeight
         (fun p => fun m : fin => LogicalCSS.selPair (bas m.val.2)
           (C.logicalRun linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p Nt
             m.val.2))
         (LogicalCSS.unifOn (LogicalCSS.jointSpace β W)) =
-      ComposableFT.pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
+      fiberWeight (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β bas
           (LogicalCSS.permVec (C.logicalCirc false Mx Nt) (LogicalCSS.cssVec W)) y‖ ^ 2 := by
   rw [LogicalCSS.norm_mixedAmp_permVec_cssVec_sq β hl hr,
     LogicalCSS.jointSpace_map β _ (C.logicalCirc true Mz Nt)
       (C.piPair_logicalCirc β Mx Mz hadj Nt) W,
-    ← LogicalCSS.pushforward_unifOn, ← LogicalCSS.pushforward_unifOn,
-    ← ComposableFT.pushforward_comp, ← ComposableFT.pushforward_comp]
+    ← LogicalCSS.fiberWeight_unifOn, ← LogicalCSS.fiberWeight_unifOn,
+    fiberWeight_comp, fiberWeight_comp]
   congr 1
   funext p m
   simp only [Function.comp_apply, LogicalCSS.selLin_apply, LogicalCSS.pairMap_apply,
@@ -636,14 +636,14 @@ theorem idealLaw_eq_logical {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0) (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
     (W : Submodule F2 (Fin B → O))
-    (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
+    (hπ : fiberWeight (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
     (fin : Finset (Fin (T + 1) × Fin B)) :
-    pushforward (fun r => fun m : fin => idealOut C (fun j => (G j).frame) rd 0
+    fiberWeight (fun r => fun m : fin => idealOut C (fun j => (G j).frame) rd 0
         (C.idealRec TeleChain.linkSymp (π0 r) (u₁ r) (u₂ r))
         (fun m => C.idealRun TeleChain.linkSymp (π0 r) (u₂ r) Nt m.2) m.val) ν =
-      pushforward (fun x0 => fun m : fin => C.logicalRun lk M x0 Nt m.val.2)
+      fiberWeight (fun x0 => fun m : fin => C.logicalRun lk M x0 Nt m.val.2)
         (LogicalCSS.unifOn W) := by
-  rw [← hπ, ← pushforward_comp]
+  rw [← hπ, fiberWeight_comp]
   congr 1
   funext r m
   exact rd_ideal_eq_logicalRun C G rd hrd lk hlk M hM (π0 r) (hπ0 r) (u₁ r) (u₂ r) (hpair r)
@@ -815,12 +815,12 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
     (W : Submodule F2 (Fin B → X0))
-    (hπ : pushforward (fun r i => (rdx.prod rdz) (π0 r i)) ν =
+    (hπ : fiberWeight (fun r i => (rdx.prod rdz) (π0 r i)) ν =
       LogicalCSS.unifOn (LogicalCSS.jointSpace β W))
     (bas : Fin B → Bool)
     (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     tvDist
-      (pushforward
+      (fiberWeight
         (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
             (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
@@ -831,7 +831,7 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
               (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
               (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val))
         fun ωr => jointWeightRec w κ' ωr.1 * ν ωr.2)
-      (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
+      (fiberWeight (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β bas
           (LogicalCSS.permVec (C.logicalCirc false Mx Nt) (LogicalCSS.cssVec W)) y‖ ^ 2) ≤
       ε := by
@@ -841,7 +841,7 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
       (C.logicalRun TeleChain.linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p
         Nt m.val.2)) = sel ∘ fun p m => C.logicalRun TeleChain.linkXZ
           (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p Nt m.val.2 from rfl,
-    pushforward_comp,
+    ← fiberWeight_comp,
     ← idealLaw_eq_logical C G (rdx.prod rdz) (fun s hs => Prod.ext (hrdx s hs) (hrdz s hs))
       TeleChain.linkXZ (TeleChain.prod_linkSymp rdx rdz hrdX hrdZ)
       (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap)
@@ -863,7 +863,7 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
               (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
               (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
               (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val from rfl,
-    pushforward_comp]
-  exact tvDist_pushforward_le sel _ _
+    ← fiberWeight_comp]
+  exact tvDist_fiberWeight_le sel _ _
 
 end SingleShotCSS
