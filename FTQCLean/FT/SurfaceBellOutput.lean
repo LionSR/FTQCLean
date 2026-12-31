@@ -18,6 +18,8 @@ open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Sweep.Latency.Concurrent.Live
 
+open Register.Factory.Relay (RowIndex)
+
 /-!
 ## Evaluating the live adaptive register
 

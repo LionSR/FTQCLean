@@ -91,8 +91,8 @@ namespace SurfaceCode
 
 /-- **Delfosse–Nickerson, Theorem 1, for the planar code** of distance `d = m + 1 ≥ 2`: no run of
 the two union-find decoders fails if `t + 2 s_x < d` and `t + 2 s_z < d`. -/
-theorem planar_uf_corrects_pauli {m : ℕ} (hm : 1 ≤ m) {x z : PlanarQubit m → F2}
-    {ε : Finset (PlanarQubit m)} (hx : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < m + 1)
+theorem planar_uf_corrects_pauli {m : ℕ} (hm : 1 ≤ m) {x z : SurfaceQubit m → F2}
+    {ε : Finset (SurfaceQubit m)} (hx : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < m + 1)
     (hz : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < m + 1) :
     ¬ PauliFailsAt planarEndsX (· = none) planarEndsZ (· = none) (surfaceCode m).C_X
       (surfaceCode m).C_Z x z ε :=

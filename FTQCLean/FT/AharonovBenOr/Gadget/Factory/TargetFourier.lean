@@ -470,7 +470,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Live" j:arg => ({k : I // k ∈ j} → W)
 local notation "Rest" j:arg => ({k : I // k ∉ j} → W)
 local notation "Payload" j:arg => (R × W) × Live j

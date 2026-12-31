@@ -60,15 +60,6 @@ theorem seqLaw_snoc (K : ∀ k : ℕ, (Fin k → O) → O → ℝ) (N : ℕ) (h 
     seqLaw K (N + 1) (Fin.snoc h o) = seqLaw K N h * K N h o := by
   simp [seqLaw, Fin.init_snoc, Fin.snoc_last]
 
-/-- The pairs (history, next outcome) as the tuples of one more outcome. -/
-def snocPairEquiv (O : Type*) (N : ℕ) : (Fin N → O) × O ≃ (Fin (N + 1) → O) :=
-  (Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ => O)
-
-/-- The equivalence `snocPairEquiv` appends the outcome to the history. (2406.17653 SI Thm 10,
-feed-forward) -/
-@[simp] theorem snocPairEquiv_apply (N : ℕ) (x : (Fin N → O) × O) :
-    snocPairEquiv O N x = Fin.snoc x.1 x.2 := rfl
-
 /-- **The law of the outcomes is nonnegative** when every kernel is. (2406.17653 SI Thm 10,
 feed-forward) -/
 theorem seqLaw_nonneg {K : ∀ k : ℕ, (Fin k → O) → O → ℝ} (hK : ∀ k h o, 0 ≤ K k h o) :
@@ -103,8 +94,8 @@ theorem sum_seqLaw {K : ∀ k : ℕ, (Fin k → O) → O → ℝ} (hK : ∀ k h,
     ∀ N, ∑ x, seqLaw K N x = 1
   | 0 => by simp
   | N + 1 => by
-    rw [← (snocPairEquiv O N).sum_comp, Fintype.sum_prod_type]
-    simp only [snocPairEquiv_apply, sum_seqLaw_snoc N (hK N)]
+    rw [← (Register.snocSites O N).sum_comp, Fintype.sum_prod_type]
+    simp only [Register.snocSites_apply, sum_seqLaw_snoc N (hK N)]
     exact sum_seqLaw hK N
 
 /-- **SI Theorem 10 with feed-forward, iterated over the segments** (Zhou et al.,
@@ -121,8 +112,8 @@ theorem tvDist_seqLaw_le {K L : ∀ k : ℕ, (Fin k → O) → O → ℝ} (hK₀
     ∀ N, tvDist (seqLaw K N) (seqLaw L N) ≤ ∑ k ∈ range N, ε k
   | 0 => by simp [ComposableFT.tvDist, seqLaw]
   | N + 1 => by
-    rw [← ComposableFT.tvDist_comp_equiv (snocPairEquiv O N), sum_range_succ]
-    simp only [snocPairEquiv_apply, seqLaw_snoc]
+    rw [← ComposableFT.tvDist_comp_equiv (Register.snocSites O N), sum_range_succ]
+    simp only [Register.snocSites_apply, seqLaw_snoc]
     refine (tvDist_feedForward_le (seqLaw K N) (seqLaw L N) (K N) (L N)
       (seqLaw_nonneg hL₀ N) (sum_seqLaw hL₁ N) (hK₀ N) (hK₁ N) (hε N)).trans ?_
     linarith [tvDist_seqLaw_le hK₀ hK₁ hL₀ hL₁ hε N]

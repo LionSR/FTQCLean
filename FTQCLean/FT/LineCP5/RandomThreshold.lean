@@ -43,6 +43,8 @@ open CSSTower (Op Lnk Circuit wir Fault)
 
 namespace BS5Line
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 section Occupant
 
 variable {Out : Type} {N : ℕ}
@@ -241,15 +243,15 @@ avoiding both paths, whose record flip the decoder turns into the record flip of
 stabilizer of `C`. -/
 theorem liftStab_line (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e C.prog)
     (hC : ∀ q, FirstPrep C.prog q) (Ψ : Finset C.L) (V : PFrame C.L C.Q)
-    (hV : Stab (toS C) Ψ V) (Φ Φ' : Finset (lineConv (ftC false C) (e26 e)).L)
+    (hV : Stab (ofCSS C) Ψ V) (Φ Φ' : Finset (lineConv (ftC false C) (e26 e)).L)
     (h : (lineLevelReduction C e hNN).bad Φ ∪ (lineLevelReduction C e hNN).bad Φ' ⊆ Ψ) :
     ∃ V' : PFrame (lineConv (ftC false C) (e26 e)).L (lineConv (ftC false C) (e26 e)).Q,
-      Stab (toS (lineConv (ftC false C) (e26 e))) (Φ ∪ Φ') V' ∧
+      Stab (ofCSS (lineConv (ftC false C) (e26 e))) (Φ ∪ Φ') V' ∧
         ∀ r : (lineConv (ftC false C) (e26 e)).L → Bool,
           decStep C e (r + regRec (lineConv (ftC false C) (e26 e)).prog V'.flip) =
             decStep C e r + regRec C.prog V.flip := by
   obtain ⟨U, h0, hu, hch⟩ := hV
-  have hs := spath_of_achain (toS C) (toS C).nodup hch
+  have hs := spath_of_achain (ofCSS C) (ofCSS C).nodup hch
   rw [pauli_x_eq_zero_of_act hu h0] at hs
   obtain ⟨w', F', hs', hbare⟩ := spath_ftC C hC Ψ
     (Φ.biUnion fun y => parents (ftC false C).prog SameCell y.val)
@@ -266,8 +268,8 @@ theorem liftStab_line (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e C.pr
   obtain ⟨F'', hconv, hmain, -⟩ := spath_conv (ftC false C) SameCell
     (pathOK_linePath (e26 e) _) (Φ ∪ Φ') _ hA
     (hs'.mono_of_mem fun y hy => noAtt_subset_ancZ C e hNN y hy)
-  obtain ⟨V', hV', -, -, hfl⟩ := exists_achain_of_spath (toS (lineConv (ftC false C) (e26 e)))
-    _ PFrame.idF w' F'' (toS (lineConv (ftC false C) (e26 e))).nodup (fun _ _ => ⟨rfl, rfl⟩)
+  obtain ⟨V', hV', -, -, hfl⟩ := exists_achain_of_spath (ofCSS (lineConv (ftC false C) (e26 e)))
+    _ PFrame.idF w' F'' (ofCSS (lineConv (ftC false C) (e26 e))).nodup (fun _ _ => ⟨rfl, rfl⟩)
     hconv
   refine ⟨V', ⟨PFrame.idF, idF_act _, fun _ _ => by simp [PFrame.idF], hV'⟩, fun r => ?_⟩
   have hτ : ∀ x ∈ C.prog, (∀ q, x.2 ≠ .meas q) → regRec C.prog V.flip x.1 = false := by
@@ -302,17 +304,17 @@ record by `t`. -/
 theorem exists_stab_lineTower (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ q, FirstPrep X.C.prog q) :
     ∀ (m : ℕ) (Φ Φ' : Finset (lineTower X m).C.L), cbadLine X h0 m Φ = ∅ →
-      cbadLine X h0 m Φ' = ∅ → ∀ t : X.C.L → Bool, IsPeriod ((toS X.C).recDist 0) t →
+      cbadLine X h0 m Φ' = ∅ → ∀ t : X.C.L → Bool, IsPeriod ((ofCSS X.C).recDist 0) t →
         ∃ V : PFrame (lineTower X m).C.L (lineTower X m).C.Q,
-          Stab (toS (lineTower X m).C) (Φ ∪ Φ') V ∧
+          Stab (ofCSS (lineTower X m).C) (Φ ∪ Φ') V ∧
             ∀ r, decLine X m (r + regRec (lineTower X m).C.prog V.flip) = decLine X m r + t
   | 0, Φ, Φ', hΦ, hΦ', t, ht => by
     change Φ = ∅ at hΦ
     change Φ' = ∅ at hΦ'
     subst hΦ hΦ'
-    obtain ⟨V, hV, hflip⟩ := baseStab (toS X.C) t ht
+    obtain ⟨V, hV, hflip⟩ := baseStab (ofCSS X.C) t ht
     refine ⟨V, ?_, fun r => congrArg (fun x => r + x) hflip⟩
-    change Stab (toS X.C) (∅ ∪ ∅) V
+    change Stab (ofCSS X.C) (∅ ∪ ∅) V
     rwa [union_self]
   | m + 1, Φ, Φ', hΦ, hΦ', t, ht => by
     obtain ⟨V, hV, hdec⟩ := exists_stab_lineTower X h0 hP m _ _ hΦ hΦ' t ht
@@ -327,7 +329,7 @@ ideal decoded records, and spacetime stabilizers avoiding two such paths realize
 of the ideal record distribution. -/
 theorem simData_lineTower (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ q, FirstPrep X.C.prog q) (m : ℕ) :
-    SimData (toS X.C) (toS (lineTower X m).C) (decLine X m)
+    SimData (ofCSS X.C) (ofCSS (lineTower X m).C) (decLine X m)
       fun Φ => cbadLine X h0 m Φ = ∅ where
   readout_eq := readout_lineTower X m
   push Φ hΦ F hF r := push_recDist_line X h0 hP m Φ F hF hΦ r
@@ -349,16 +351,16 @@ on neighbours of a line and whose qubits are prepared first, and let the level `
 ideal outcome distribution of `X`, where `ε = (1 + q_m) ^ T - 1`, `q_m = cohRate q m`. -/
 theorem statDist_line_le (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) (m : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60)
-    (N : QNoise (toS (lineTower X m).C) H q) (hN : N.IsIsometric) (hB : N.BathIndep) (h₀ : H)
+    (N : QNoise (ofCSS (lineTower X m).C) H q) (hN : N.IsIsometric) (hB : N.BathIndep) (h₀ : H)
     (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (readQ (toS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
+    statDist (outDistQ (readQ (ofCSS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
         (X.C.bornLaw 0) ≤
       ((1 + cohRate q m) ^ Fintype.card X.C.L - 1) *
         (2 + 3 * ((1 + cohRate q m) ^ Fintype.card X.C.L - 1)) := by
-  let : DecidablePred fun Φ : Finset (toS (lineTower X m).C).L => cbadLine X h0 m Φ = ∅ :=
+  let : DecidablePred fun Φ : Finset (ofCSS (lineTower X m).C).L => cbadLine X h0 m Φ = ∅ :=
     fun Φ => decEq (cbadLine X h0 m Φ) ∅
   obtain ⟨-, hW⟩ := N.sum_pathOp_and_isLocallyBounded
-  rw [← bornLaw_toS X.C 0]
+  rw [← ofCSS_bornLaw X.C 0]
   exact (simData_lineTower X h0 hP m).statDist_le N hN hB h₀ hn₀
     (norm_sum_cbadLine_ne_le X h0 hq hq' m N.pathOp hW)
 
@@ -369,9 +371,9 @@ bath dynamics is within `ε` of the ideal outcome distribution of the logical ci
 theorem exists_level_statDist_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : QNoise (toS (lineTower X m).C) H q, N.IsIsometric →
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : QNoise (ofCSS (lineTower X m).C) H q, N.IsIsometric →
       N.BathIndep → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (toS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
+        statDist (outDistQ (readQ (ofCSS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
           (X.C.bornLaw 0) ≤ ε := by
   set δ := min 1 (ε / 5) with hδ
   have hδ0 : 0 < δ := lt_min one_pos (by positivity)
@@ -414,7 +416,7 @@ is any operation on its two qubits) gives an outcome distribution within statist
 theorem exists_level_statDist_chan_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (ofCSS (lineTower X m).C) K q,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_line (H := Bath K) X h0 hP hq hq' hε
   exact ⟨m₀, fun m hm N =>

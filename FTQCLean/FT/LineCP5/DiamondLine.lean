@@ -407,6 +407,8 @@ end QCoh
 
 namespace BS5Line
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 open QCoh CSSLine BS5Inj
 open CSSTower (Circuit)
 
@@ -430,8 +432,8 @@ theorem exists_level_wrongProbQ_line_uniform {Out : Type} [DecidableEq Out] [Fin
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ}
     (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-      [Nontrivial H] (N : QNoise (toS (lineTower X m).C) H q) (h₀ : H),
-      wrongProbQ (toS X.C) (toS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
+      [Nontrivial H] (N : QNoise (ofCSS (lineTower X m).C) H q) (h₀ : H),
+      wrongProbQ (ofCSS X.C) (ofCSS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
         ε ^ 2 * ‖h₀‖ ^ 2 := by
   have h0' : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
     simpa [div_eq_mul_inv] using
@@ -465,7 +467,7 @@ probability at most `ε`. -/
 theorem exists_level_wrongProb_diam_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower X m).C) ε₀,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀)
@@ -480,13 +482,13 @@ one. -/
 theorem exists_level_statDist_diam_line_det (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120))
     {o : Out} (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower X m).C) ε₀,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
   classical
-  have hdet' : ∀ o', o' ≠ o → (toS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
-    (congrFun (bornLaw_toS X.C 0) o').trans (hdet o' ho')
+  have hdet' : ∀ o', o' ≠ o → (ofCSS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
+    (congrFun (ofCSS_bornLaw X.C 0) o').trans (hdet o' ho')
   have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
-    (bornLaw_toS X.C 0).symm.trans (bornLaw_eq_point (toS X.C) hdet')
+    (ofCSS_bornLaw X.C 0).symm.trans (bornLaw_eq_point (ofCSS X.C) hdet')
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀)
     (Real.sqrt_pos.mpr hε)
@@ -496,7 +498,7 @@ theorem exists_level_statDist_diam_line_det (X : LinePlaced Out) (h0 : LineNN X.
   rw [hpt, DiamNoise.law, QNoise.law, statDist_outDistQ_point _ hn]
   have h := hm₀ m hm _ N.val (bathVac _)
   rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
-  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (toS X.C) _ _ hdet').symm) h
+  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (ofCSS X.C) _ _ hdet').symm) h
 
 end Diamond
 
@@ -508,7 +510,7 @@ whose locations are within `ε₀` of the ideal ones in diamond norm, gives the 
 statistical distance `ε`. -/
 theorem exists_level_statDist_diam_memLine (T : ℕ) {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower (memLine T) m).C) ε₀,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower (memLine T) m).C) ε₀,
       statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
   have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
     rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),

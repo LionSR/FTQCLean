@@ -159,7 +159,7 @@ private theorem touches_mem_ports (t : FactoryTerminalClock.Tick I)
 variable {R : Type} [Fintype R] [DecidableEq R]
 
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance

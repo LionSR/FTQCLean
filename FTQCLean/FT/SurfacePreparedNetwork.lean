@@ -29,6 +29,8 @@ open Relay (Seeds)
 open Route (origins history comparison)
 
 abbrev Location (K r n k : ℕ) := Route.Space K (PortIndex K r n k) (Seeds r k)
+/-- A draw: the set of the locations that receive a fault. -/
+abbrev Draws (K r n k : ℕ) := Finset (Location K r n k)
 abbrev FaultLabels (Ω : Type) (K r n k : ℕ) := Ω → Location K r n k → Stamp
 abbrev Stock (K r n k : ℕ) := Inputs K (PortIndex K r n k) (Seeds r k)
 abbrev Batch (K r n k : ℕ) := Stock K r n k × Roots K k

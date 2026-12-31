@@ -24,7 +24,6 @@ code. The preparation includes the exact normalization of the bank.
 
 namespace FTQCLean.AharonovBenOr.RecoveryResourceBoundary
 
-open JointExtractionFault (Raw)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p k : ℕ} [Fact p.Prime]
 
@@ -179,7 +178,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 variable {R : Type}
 
 local notation "W" => DitWord I p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "In" => Input I p
 local notation "Out" => Output I p
 

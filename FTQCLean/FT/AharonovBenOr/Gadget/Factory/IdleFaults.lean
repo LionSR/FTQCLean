@@ -208,7 +208,7 @@ theorem finalCopyInitialization_eq (v : I × (Bool × I)) (a : ZMod p → ℂ) :
 with an arbitrary live reference. The generated raw bank is retained. -/
 theorem preliminaryCopyInitialization_withReference {R : Type} [DecidableEq R]
     (v : I × I) (a : ZMod p → ℂ) (y : PrivateRejectionFlags.Input R I p ×
-      PrivateRejectionFlags.Raw I p) (x : PrivateRejectionFlags.Input R I p) :
+      AharonovBenOr.Raw I p) (x : PrivateRejectionFlags.Input R I p) :
     let f := preliminaryCopyInitialization p v a
     (1 : Matrix R R ℂ) y.1.1 x.1 *
       initializedCopyColumns p (PrivateRejectionFlags.visits I) v a (y.1.2, y.2) x.2 =
@@ -222,7 +222,7 @@ theorem finalCopyInitialization_withReference {R : Type} [DecidableEq R]
     (v : I × (Bool × I)) (a : ZMod p → ℂ)
     (y : PairedReplacement.Input R I p × (I → PairedReplacement.Probe I p))
     (x : PairedReplacement.Input R I p) :
-    (1 : Matrix (PairedReplacement.Live R I p) (PairedReplacement.Live R I p) ℂ) y.1.1 x.1 *
+    (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) y.1.1 x.1 *
       initializedCopyColumns p (PairedReplacement.visits I) v a (y.1.2, y.2) x.2 =
       FinalFactoryFault.copyColumnsWithFault p (finalCopyInitialization p v a) y x := by
   rw [finalCopyInitialization_eq]
@@ -375,7 +375,7 @@ theorem preliminaryCopy_withReference {R : Type} [DecidableEq R]
     (j : PreliminarySlot p I) (K : Matrix (ZMod p) (ZMod p) ℂ) :
     let E := ManyBody.placeAt (X := fun _ : Site I I => ZMod p) j.wire K
     ∃ r : PreliminaryCopyCut (I := I) p,
-      ∀ (y : PrivateRejectionFlags.Input R I p × PrivateRejectionFlags.Raw I p)
+      ∀ (y : PrivateRejectionFlags.Input R I p × AharonovBenOr.Raw I p)
         (x : PrivateRejectionFlags.Input R I p),
         (1 : Matrix R R ℂ) y.1.1 x.1 *
           copyIdleColumns p j E (y.1.2, y.2) x.2 =
@@ -398,7 +398,7 @@ theorem finalCopy_withReference {R : Type} [DecidableEq R]
     ∃ r : FinalFactoryFault.CopyCut (I := I) p,
       ∀ (y : PairedReplacement.Input R I p × (I → PairedReplacement.Probe I p))
         (x : PairedReplacement.Input R I p),
-        (1 : Matrix (PairedReplacement.Live R I p) (PairedReplacement.Live R I p) ℂ)
+        (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ)
           y.1.1 x.1 * copyIdleColumns p j E (y.1.2, y.2) x.2 =
         FinalFactoryFault.copyColumnsWithFault p r y x := by
   dsimp only

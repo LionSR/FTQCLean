@@ -44,14 +44,14 @@ namespace Program
 
 variable {m : ℕ}
 
-noncomputable def column (u : Label) :
+noncomputable def column (u : QRM15Point) :
     Script m (Timing.column u)
       (fun D p => segment (fun j => D (.inl (u, j))) u (p u)) :=
   (move (m := m) (fun j => .inl (u, .inl j)) u).seq
     ((injection (fun j => .inl (u, .inr (.inl j))) u).seq
       (move (fun j => .inl (u, .inr (.inr j))) u))
 
-noncomputable def columns (us : List Label) :
+noncomputable def columns (us : List QRM15Point) :
     Script m (us.reverse.flatMap Timing.column)
       (fun D p => accumulate (fun j => D (.inl j)) p us) := by
   induction us with

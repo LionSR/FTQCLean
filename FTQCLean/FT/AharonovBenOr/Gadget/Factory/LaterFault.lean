@@ -34,9 +34,9 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime]
 
 local instance laterFaultDecEqWord : DecidableEq (DitWord I p) := inferInstance
-local instance laterFaultDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
+local instance laterFaultDecEqSpectators : DecidableEq (LiveData R I p) := inferInstance
 local instance laterFaultDecEqLiveData :
-    DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
+    DecidableEq (LiveData (LiveData R I p) I p) :=
   inferInstance
 local instance laterFaultDecEqHead : DecidableEq (Head R I p) := inferInstance
 local instance laterFaultDecEqWithPreBank : DecidableEq (WithPreBank R I p) := inferInstance
@@ -45,7 +45,7 @@ local instance laterFaultDecEqTailReference : DecidableEq (TailReference R I p) 
 local instance laterFaultDecEqPairedProbe : DecidableEq (PairedReplacement.Probe I p) :=
   inferInstance
 local instance laterFaultDecEqPairedLive :
-    DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+    DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 local instance laterFaultDecEqPairedBank : DecidableEq (PairedReplacement.Bank I p) :=
   inferInstance
 local instance laterFaultDecEqTailInput : DecidableEq (TailInput R I p) := inferInstance
@@ -54,12 +54,12 @@ local instance laterFaultDecEqPairedOutput :
 local instance laterFaultDecEqTailOutput : DecidableEq (TailOutput R I p) := inferInstance
 
 private def focusProbe : Head R I p ≃ DitWord I p ×
-    PrivateRejectionFlags.LiveData (Spectators R I p) I p :=
+    LiveData (LiveData R I p) I p :=
   Equiv.prodComm _ _
 
 private def focusProbeBank : WithPreBank R I p ≃
     (DitWord I p × PreBank I p) ×
-      PrivateRejectionFlags.LiveData (Spectators R I p) I p where
+      LiveData (LiveData R I p) I p where
   toFun t := ((t.1.2, t.2), t.1.1)
   invFun t := ((t.2, t.1.1), t.1.2)
   left_inv _ := rfl
@@ -105,7 +105,7 @@ open PrivateRejectionFlags RepeatedExtraction in
 private theorem copyReplacement_lift (C : Set (DitWord I p))
     (before after : List (I × I))
     (F : Matrix (Basis I I p) (Basis I I p) ℂ) :
-    prepareCopyReplacement p (LiveData (Spectators R I p) I p) C before after F =
+    prepareCopyReplacement p (LiveData (LiveData R I p) I p) C before after F =
       lift (copyProbeMatrix p C before after F) (focusProbe p) (focusProbeBank p) := by
   classical
   apply Matrix.ext
@@ -114,7 +114,7 @@ private theorem copyReplacement_lift (C : Set (DitWord I p))
     Matrix.kronecker_apply]
   change (∑ raw : Raw I p, _ * replacementColumns p _ before after F ((s, w), raw) (t, v)) =
     prepareCopyReplacement p Unit C before after F (((), w), bank) ((), v) *
-      (1 : Matrix (LiveData (Spectators R I p) I p) _ ℂ) s t
+      (1 : Matrix (LiveData (LiveData R I p) I p) _ ℂ) s t
   rw [prepareCopyReplacement, runBank_entry, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro raw _
@@ -156,10 +156,10 @@ private theorem copyReplacement_tensor (C : Set (DitWord I p))
     (before after : List (I × I))
     (F : Matrix (Basis I I p) (Basis I I p) ℂ)
     (ψ : R → ℂ) (a b c β e : DitWord I p → ℂ) :
-    prepareCopyReplacement p (LiveData (Spectators R I p) I p) C before after F *ᵥ
+    prepareCopyReplacement p (LiveData (LiveData R I p) I p) C before after F *ᵥ
         headTensor p ψ a b c β e =
       liveTensor p ψ a b c (copiedFourth p C before after F β) e := by
-  let v : LiveData (Spectators R I p) I p → ℂ := fun z =>
+  let v : LiveData (LiveData R I p) I p → ℂ := fun z =>
     ψ z.1.1.1.1 * a z.1.2 * b z.1.1.1.2 * c z.2 * e z.1.1.2
   have hProduct : headTensor p ψ a b c β e = fun t =>
       β (focusProbe p t).1 * v (focusProbe p t).2 := by
@@ -181,8 +181,8 @@ noncomputable def beforeTailWithCopyFault (α : DitWord I p)
     (before after : List (I × I)) (F : Matrix (Basis I I p) (Basis I I p) ℂ) :
     Matrix (WithPreBank R I p) R ℂ :=
   undoFirst p (polynomialFourierWeights p α ha h₀) *
-    (nativeControl p (Spectators R I p) 1 *
-      (prepareCopyReplacement p (LiveData (Spectators R I p) I p)
+    (nativeControl p (LiveData R I p) 1 *
+      (prepareCopyReplacement p (LiveData (LiveData R I p) I p)
         (zeroLabelCode α h₀ d) before after F * nativeHead p R α ha h₀ e 0))
 
 open PrivateRejectionFlags RepeatedExtraction in
@@ -214,7 +214,7 @@ theorem beforeTailWithCopyFault_mulVec_of_lt (α : DitWord I p)
     rw [hu, Matrix.one_mulVec]
   rw [beforeTailWithCopyFault, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α ha h₀ e hd]
-  change undoFirst p _ *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
+  change undoFirst p _ *ᵥ (nativeControl p (LiveData R I p) 1 *ᵥ
     (prepareCopyReplacement p _ (C : Set _) before after F *ᵥ
       headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
         (shifted p C 0) (syndromeTarget C))) = _
@@ -385,7 +385,7 @@ resident predicate lane. The surrounding factory registers are spectators. -/
 noncomputable def prepareWithPredicateLane (C : Set CodeWord) (j : I)
     (K : Matrix (Lane I p) (Lane I p) ℂ) : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
   (((1 : Matrix (Head R I p) (Head R I p) ℂ) ⊗ₖ onePredicateLane p C j K) *
-    Matrix.basisInclusion (allocateBank p)) * copyColumns p (LiveData (Spectators R I p) I p)
+    Matrix.basisInclusion (allocateBank p)) * copyColumns p (LiveData (LiveData R I p) I p)
 
 private theorem prepareWithPredicateLane_entry (C : Set CodeWord) (j : I)
     (K : Matrix (Lane I p) (Lane I p) ℂ) (o : WithPreBank R I p) (x : Head R I p) :
@@ -470,7 +470,7 @@ noncomputable def predicateLocationBeforeTail (α : CodeWord)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord)) :
     Matrix (WithPreBank R I p) R ℂ :=
   undoFirst p (polynomialFourierWeights p α ha h₀) *
-    (nativeControl p (Spectators R I p) 1 *
+    (nativeControl p (LiveData R I p) 1 *
       (prepareWithPredicateLane p (zeroLabelCode α h₀ d) j
         (predicateLocationMatrix p loc.before loc.after loc.replacement) *
         nativeHead p R α ha h₀ e 0))
@@ -523,7 +523,7 @@ theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hd : d < Fintype.card I) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
-    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
+    (ψ : R → ℂ) (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
@@ -543,7 +543,7 @@ theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
   rw [predicateLocationBeforeTail, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α ha h₀ e hd]
   change ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
-    firstSlice p (undoFirst p weights *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
+    firstSlice p (undoFirst p weights *ᵥ (nativeControl p (LiveData R I p) 1 *ᵥ
       (prepareWithPredicateLane p (C : Set _) j K *ᵥ
         headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
           (shifted p C 0) (syndromeTarget C)))) s y w bank = E *ᵥ syndromeTarget C ∧ _
@@ -587,7 +587,7 @@ theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
     have hz : φ w bank = 0 := predicateLaneWeight_zero p C j K w bank i hij hi
     refine ⟨0, Matrix.IsSupportedOn.zero _, ?_, fun h => (h rfl).elim⟩
     rw [Matrix.zero_mulVec]
-    have hslice : firstSlice p (nativeControl p (Spectators R I p) 1 *ᵥ
+    have hslice : firstSlice p (nativeControl p (LiveData R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
           φ (syndromeTarget C)) s y w bank = 0 := by
       rw [nativeControl_firstSlice]
@@ -600,7 +600,7 @@ theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
-    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
+    (ψ : R → ℂ) (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
@@ -619,7 +619,7 @@ theorem predicateLocation_beforeTail (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
-    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
+    (ψ : R → ℂ) (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
@@ -640,7 +640,7 @@ noncomputable def factoryWithPredicateLocation [Nonempty I] (α : CodeWord)
 holds for any incoming joint amplitude, with every probe and flag fixed. -/
 theorem afterTail_keptSlice [Nonempty I] (α : CodeWord)
     (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (M : Matrix (WithPreBank R I p) R ℂ)
-    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p)
+    (ψ : R → ℂ) (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
@@ -691,7 +691,7 @@ theorem factoryWithPredicateLocation_accepted [Nonempty I] (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
-    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p)
+    (ψ : R → ℂ) (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d

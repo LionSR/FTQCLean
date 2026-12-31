@@ -51,12 +51,12 @@ example (c : Retry) (a : ActiveAddr) (i : Fin 3) :
   exact Layout.node_disjoint id (Raw.values id marks) (r := 0) e c fun h =>
     Fin.succ_ne_zero i (congrArg Prod.snd (Sum.inl.inj h.symm))
 
-example (u : Label) : 34 ≤ Hold.delay u ∧ Hold.delay u ≤ 1070 := Hold.delay_bounds u
+example (u : QRM15Point) : 34 ≤ Hold.delay u ∧ Hold.delay u ≤ 1070 := Hold.delay_bounds u
 
-example {u v : Label} (ne : u ≠ v) (i : Fin (Hold.delay u)) (j : Fin (Hold.delay v)) :
+example {u v : QRM15Point} (ne : u ≠ v) (i : Fin (Hold.delay u)) (j : Fin (Hold.delay v)) :
     Hold.address u i ≠ Hold.address v j := Hold.separate ne i j
 
-example {m : ℕ} (D : Addr → Device m) {s : Label → Option (Patch m)} {u : Label}
+example {m : ℕ} (D : Addr → Device m) {s : QRM15Point → Option (Patch m)} {u : QRM15Point}
     (lost : s u = none) (z : (Hold.check D s).Tape) :
     (Hold.check D s).value z = none ∧ (Hold.check D s).weight z =
       (candidate D (fun v => (s v).getD (resetZero m))).weight z :=
@@ -65,8 +65,8 @@ example {m : ℕ} (D : Addr → Device m) {s : Label → Option (Patch m)} {u : 
 -- On the actual joint trial records, an erased child rejects the
 -- corresponding attempt and needs a failed port from its own waiting interval.
 example {Ω A : Type} {path : Ω → Finset A} {K r : ℕ} {N₀ : ℝ}
-    (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
-    (c : Retry) (u : Label) (t : Draw.Observed (Plant.records D C))
+    (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
+    (c : Retry) (u : QRM15Point) (t : Draw.Observed (Plant.records D C))
     (lost : Plant.Lost D C c u t) :
     Plant.Reject D C c t ∧
       ∃ i, (D c (Hold.address u i)).Bad (Draw.seed (Plant.records D C) t) :=
@@ -139,7 +139,7 @@ private noncomputable def grid : Grid (id : Seed → Finset Loc) 10 1 1 48 1 :=
 open scoped Classical in
 example (i : Fin 48) :
     ∃ (D : Retry → Node (id : Seed → Finset Loc) 2)
-      (C : Retry → Label → Plant (id : Seed → Finset Loc) 10 1 0)
+      (C : Retry → QRM15Point → Plant (id : Seed → Finset Loc) 10 1 0)
       (q : Grid.Observation grid → Plant.Observation D C),
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧
       ∀ t, ¬ ZeroBranch (Plant.rounds D C) (q t) ∧
@@ -310,7 +310,7 @@ end RawIdleRegression
 example : Timing.ticks 1 1 = 1154 ∧ Sweep.Latency.steps 2 (Timing.ticks 1 1) 6 = 110928 :=
   by decide
 
-example (u : Label) : ∃ l r : List Timing.Slot,
+example (u : QRM15Point) : ∃ l r : List Timing.Slot,
     Timing.schedule = l ++ (Timing.loadPort u, some u) :: r ∧ l.length + 1 = Hold.delay u :=
   Timing.release_at u
 
@@ -403,7 +403,7 @@ example (j : Fin 48) (t : Observation id L) (h : status id L j t = .reject) :
 open scoped Classical in
 example (j : Fin 48) :
     ∃ (D : Retry → Node (id : Finset Table → Finset Table) 2)
-      (C : Retry → Label → Plant (id : Finset Table → Finset Table) 25 1 0)
+      (C : Retry → QRM15Point → Plant (id : Finset Table → Finset Table) 25 1 0)
       (q : Observation id L → Plant.Observation D C),
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧
       ∀ t, ¬ ZeroBranch (Plant.rounds D C) (q t) ∧

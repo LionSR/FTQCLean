@@ -25,7 +25,6 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 abbrev Input (I : Type) (p : ℕ) := RepeatedExtraction.Basis I I p
 abbrev Output (I : Type) (p : ℕ) [Fintype I] [NeZero p] := PrivateReports.Basis I p
-abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
 
 /-- A physical cut immediately after one copy SUM. -/
 structure Cut (I : Type) where

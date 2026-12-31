@@ -1933,9 +1933,6 @@ end ColorComplex3D
 
 namespace ColorCode3D
 
-/-- The 15 qubit vertices of the 3D tetrahedral color code: the nonzero points of `F₂⁴`. -/
-abbrev Tetra15Vert : Type := {x : Fin 4 → ZMod 2 // x ≠ 0}
-
 /-- The 18 geometric weight-4 2-faces of the 15-qubit 3D tetrahedron:
 6 shared interior faces `(i, j, 1)` (`i < j`) and 12 boundary faces `(i, j, 0)` (`i ≠ j`). -/
 abbrev Tetra15Face : Type := {p : Fin 4 × Fin 4 × F2 // p.1 ≠ p.2.1 ∧ (p.2.2 = 1 → p.1 < p.2.1)}
@@ -1944,19 +1941,15 @@ abbrev Tetra15Face : Type := {p : Fin 4 × Fin 4 × F2 // p.1 ≠ p.2.1 ∧ (p.2
 (hyperplanes `x_c = 1`), and 18 weight-4 2-faces (`x_i = 1 ∧ x_j = b`), yielding the exact
 punctured quantum Reed-Muller code `QRM15` (Bombin & Martin-Delgado, PRL 98, 160502 (2007);
 Kubica, Yoshida, and Pastawski, 2015). -/
-def tetra15 : ColorComplex3D Tetra15Vert (Fin 4) Tetra15Face where
-  cell c := Finset.univ.filter fun v : Tetra15Vert => v.val c = 1
-  face f := Finset.univ.filter fun v : Tetra15Vert =>
+def tetra15 : ColorComplex3D QRM15Point (Fin 4) Tetra15Face where
+  cell c := Finset.univ.filter fun v : QRM15Point => v.val c = 1
+  face f := Finset.univ.filter fun v : QRM15Point =>
     v.val f.val.1 = 1 ∧ v.val f.val.2.1 = f.val.2.2
   cellColor c := c
   eight_dvd_cell := by decide
   four_dvd_cell_inter := by decide
   two_dvd_cell_triple := by decide
   even_cell_face_inter := by decide
-
-/-- `tetra15` has `15` physical qubits. -/
-theorem tetra15_card_qubits : Fintype.card Tetra15Vert = 15 :=
-  QRM15.card
 
 /-- `tetra15` has `18` geometric weight-4 2-faces. -/
 theorem tetra15_card_faces : Fintype.card Tetra15Face = 18 := by
@@ -2073,11 +2066,11 @@ theorem tetra15_distance : tetra15.toStabCode.distance = 3 := by
 /-- Transversal `T = R_{π/8}^{⊗ 15}` preserves the code space of `tetra15` (derived directly from
 the general `ColorComplex3D` theorem). -/
 theorem tetra15_map_codeSpace_transversalT :
-    tetra15.toStabCode.codeSpace.map (Clifford.transversalT Tetra15Vert).mulVecLin =
+    tetra15.toStabCode.codeSpace.map (Clifford.transversalT QRM15Point).mulVecLin =
       tetra15.toStabCode.codeSpace :=
   tetra15.map_codeSpace_transversalT_of_numLogical_eq_one
     (fun f => by rw [tetra15_card_face f]; exact ⟨2, rfl⟩)
-    (by rw [tetra15_card_qubits])
+    (by rw [QRM15.card])
     tetra15_numLogical
 
 /-- Three copies of `tetra15` satisfy the trilinear-form criterion for transversal `CCZ` (derived
@@ -2086,14 +2079,14 @@ theorem tetra15_satisfiesTrilinear :
     CSSCode.SatisfiesTrilinear tetra15.toCSSCode tetra15.toCSSCode tetra15.toCSSCode :=
   tetra15.satisfiesTrilinear_of_numLogical_eq_one
     (fun f => by rw [tetra15_card_face f]; exact ⟨2, rfl⟩)
-    (by rw [tetra15_card_qubits]; exact ⟨7, rfl⟩)
+    (by rw [QRM15.card]; exact ⟨7, rfl⟩)
     tetra15_numLogical
 
 /-- 3-block transversal `CCZ` preserves the three-block code space of `tetra15`. -/
 theorem tetra15_map_codeSpace_transversalCCZ :
     (CSSCode.threeBlock tetra15.toCSSCode tetra15.toCSSCode
         tetra15.toCSSCode).toStabCode.codeSpace.map
-        (Clifford.transversalCCZ Tetra15Vert).mulVecLin =
+        (Clifford.transversalCCZ QRM15Point).mulVecLin =
       (CSSCode.threeBlock tetra15.toCSSCode tetra15.toCSSCode
         tetra15.toCSSCode).toStabCode.codeSpace :=
   tetra15_satisfiesTrilinear.map_codeSpace_transversalCCZ
@@ -2101,12 +2094,12 @@ theorem tetra15_map_codeSpace_transversalCCZ :
 /-- On the 8 logical basis states `|a, b, c⟩` of three `tetra15` blocks, transversal `CCZ` acts
 with exact eigenvalue `(-1)^(a b c)`. -/
 theorem tetra15_transversalCCZ_logical (a b c : F2) :
-    Clifford.transversalCCZ Tetra15Vert *ᵥ
+    Clifford.transversalCCZ QRM15Point *ᵥ
         (CSSCode.threeBlock tetra15.toCSSCode tetra15.toCSSCode tetra15.toCSSCode).cosetState
-          (pack3 (a • (1 : Tetra15Vert → F2)) (b • 1) (c • 1)) =
+          (pack3 (a • (1 : QRM15Point → F2)) (b • 1) (c • 1)) =
       (-1 : ℂ) ^ (a.val * b.val * c.val) •
         (CSSCode.threeBlock tetra15.toCSSCode tetra15.toCSSCode tetra15.toCSSCode).cosetState
-          (pack3 (a • (1 : Tetra15Vert → F2)) (b • 1) (c • 1)) := by
+          (pack3 (a • (1 : QRM15Point → F2)) (b • 1) (c • 1)) := by
   rw [tetra15_toCSSCode_eq_QRM15]
   exact QRM15.transversalCCZ_logical a b c
 

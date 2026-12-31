@@ -591,18 +591,18 @@ abbrev Final (I : Type) [Fintype I] [DecidableEq I] := Slot p I (Bool × I)
 variable [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 local notation "W" => I → ZMod p
-local notation "Held" => PrivateRejectionFlags.LiveData (Spectators R I p) I p
-local notation "Copied" => Head R I p × PrivateRejectionFlags.Raw I p
+local notation "Held" => LiveData (LiveData R I p) I p
+local notation "Copied" => Head R I p × AharonovBenOr.Raw I p
 local notation "TRef" => TailReference R I p
 local notation "FinalRaw" => I → PairedReplacement.Probe I p
 local notation "Input" => TailInput R I p
 local notation "Output" => PairedReplacement.Output TRef I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq Held := inferInstance
 local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq Copied := inferInstance
-local instance : Fintype (Spectators R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype Held := inferInstance
 local instance : Fintype (Head R I p) := inferInstance
 local instance : Fintype Copied := inferInstance
@@ -612,13 +612,13 @@ local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (WithPreBank R I p) := inferInstance
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq Input := inferInstance
 local instance : DecidableEq Output := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype Input := inferInstance
 local instance : Fintype Output := inferInstance
@@ -648,10 +648,10 @@ variable {X : Type} [Fintype X] [DecidableEq X]
 local notation "In" => PairedReplacement.Input X I p
 local notation "Out" => PairedReplacement.Output X I p
 
-local instance : DecidableEq (PairedReplacement.Live X I p) := inferInstance
+local instance : DecidableEq (LiveData X I p) := inferInstance
 local instance : DecidableEq In := inferInstance
 local instance : DecidableEq Out := inferInstance
-local instance : Fintype (PairedReplacement.Live X I p) := inferInstance
+local instance : Fintype (LiveData X I p) := inferInstance
 local instance : Fintype In := inferInstance
 local instance : Fintype Out := inferInstance
 

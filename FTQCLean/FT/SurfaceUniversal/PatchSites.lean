@@ -15,7 +15,7 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, §17.3.4 (Fig
 The patch rotation (`FTQCLean.FT.PatchRotation`) lives on a doubled lattice: qubits at the sites
 `(x, y)` with `x + y` odd, `X` checks at even sites, `Z` checks at odd sites. The register of the
 surface-code computation carries the hypergraph-product code `surfaceCode m` on
-`LatticeSurgery.SurfaceQubit m`. This file identifies the two for `m = L - 1`.
+`SurfaceQubit m`. This file identifies the two for `m = L - 1`.
 
 ## Main definitions
 

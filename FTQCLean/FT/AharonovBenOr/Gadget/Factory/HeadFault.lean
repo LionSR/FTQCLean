@@ -33,19 +33,19 @@ local notation "W" => DitWord I p
 attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance headFaultDecEqAttached : DecidableEq (R × W) := inferInstance
 local instance headFaultDecEqBank : DecidableEq (PreBank I p) := inferInstance
-local instance headFaultDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
+local instance headFaultDecEqSpectators : DecidableEq (LiveData R I p) := inferInstance
 local instance headFaultDecEqLiveData :
-    DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) := inferInstance
+    DecidableEq (LiveData (LiveData R I p) I p) := inferInstance
 local instance headFaultDecEqHead : DecidableEq (Head R I p) := inferInstance
 local instance headFaultDecEqRef : DecidableEq (TailReference R I p) := inferInstance
 local instance headFaultDecEqProbe : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 local instance headFaultDecEqTailLive :
-    DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+    DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 local instance headFaultDecEqPairBank : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance headFaultDecEqTailInput : DecidableEq (TailInput R I p) := inferInstance
 local instance headFaultDecEqTail : DecidableEq (TailOutput R I p) := inferInstance
 local instance headFaultFiniteRef : Fintype (TailReference R I p) := inferInstance
-local instance headFaultFiniteLive : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
+local instance headFaultFiniteLive : Fintype (LiveData (TailReference R I p) I p) :=
   inferInstance
 local instance headFaultFiniteInput : Fintype (TailInput R I p) := inferInstance
 
@@ -278,7 +278,7 @@ paired test. Their edits from the clean codes share the charged site. -/
 theorem nativeHeadWithFault_controlled_probes_pass_of_lt (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
-    (ho : (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+    (ho : (PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
           (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ)) o ≠ 0) :
     PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
       (tailLayout p o).2 = 0 := by
@@ -335,7 +335,7 @@ noncomputable def beforeTailWithHeadFault (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : I) (fault : HeadGateFault p) :
     Matrix (WithPreBank R I p) R ℂ :=
   undoFirst p (polynomialFourierWeights p α ha h₀) *
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (zeroLabelCode α h₀ d) 1 *
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (zeroLabelCode α h₀ d) 1 *
       nativeHeadWithFault p R α ha h₀ e j fault)
 
 /-- The inverse acts on the first block alone and leaves the passed
@@ -347,7 +347,7 @@ theorem beforeTailWithHeadFault_probes_pass_of_lt (α : W) (ha : Function.Inject
     PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
       (tailLayout p o).2 = 0 := by
   rcases o with ⟨⟨⟨⟨s, x⟩, y⟩, w⟩, bank⟩
-  let φ := PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+  let φ := PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
     (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ)
   rw [beforeTailWithHeadFault, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec] at ho
   change firstSlice p (undoFirst p (polynomialFourierWeights p α ha h₀) *ᵥ φ) s y w bank x ≠ 0 at ho
@@ -366,7 +366,7 @@ theorem beforeTailWithHeadFault_probes_pass (α : W) (ha : Function.Injective α
   simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 omit [Fintype I] [Fintype R] [DecidableEq R] [Fact p.Prime] in
-private theorem headByCoordinate_update (s : Spectators R I p) (x y w : W) (j : I)
+private theorem headByCoordinate_update (s : LiveData R I p) (x y w : W) (j : I)
     (z : Cell) :
     (headByCoordinate p).symm (Function.update (headByCoordinate p (((s, x), y), w)).1 j z,
       (headByCoordinate p (((s, x), y), w)).2) =
@@ -395,11 +395,11 @@ third word, and its clean uniform code ket absorbs the clean first
 word's addition outside the charged site. -/
 theorem nativeHeadWithFault_controlled_firstSlice_of_lt (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p) :
     let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
-      firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+      firstSlice p (PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
         (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ))
         s y w bank = E *ᵥ syndromeTarget D := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -482,7 +482,7 @@ theorem nativeHeadWithFault_controlled_firstSlice_of_lt (α : W) (ha : Function.
 back to the original code basis without extending its support. -/
 theorem beforeTailWithHeadFault_firstSlice_of_lt (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
@@ -505,7 +505,7 @@ theorem beforeTailWithHeadFault_firstSlice_of_lt (α : W) (ha : Function.Injecti
 
 theorem beforeTailWithHeadFault_firstSlice (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
@@ -543,7 +543,7 @@ theorem factoryWithHeadFault_mulVec (α : W) (ha : Function.Injective α)
 clean zero-label ket acted on by a matrix supported at the charged site. -/
 theorem factoryWithHeadFault_accepted (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :

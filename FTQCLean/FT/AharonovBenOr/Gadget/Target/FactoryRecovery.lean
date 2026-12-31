@@ -927,7 +927,7 @@ local notation "Ref" => TailReference R I p
 local notation "Work" => TailOutput R I p
 
 local instance hereRef : Fintype Ref := inferInstance
-local instance hereLive : Fintype (PairedReplacement.Live Ref I p) := inferInstance
+local instance hereLive : Fintype (LiveData Ref I p) := inferInstance
 local instance hereBank : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance hereOutput : Fintype (PairedReplacement.Output Ref I p) := inferInstance
 local instance hereWork : Fintype Work := inferInstance

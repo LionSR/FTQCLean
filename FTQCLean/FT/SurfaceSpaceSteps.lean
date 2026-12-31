@@ -17,6 +17,8 @@ open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
+open Relay (Supplies)
+
 open Logical Initialization
 open Memory.Extraction (Stamp)
 open Relay.Ledger (restrict)

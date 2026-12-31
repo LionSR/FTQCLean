@@ -63,6 +63,8 @@ universe u
 
 namespace BS5Line
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 /-- A diamond distance `ε₀ ≤ 1 / (64 · 10¹⁰⁸) = 1.5625 × 10⁻¹¹⁰` (`6.25 × 10¹⁰×` above
 `10⁻¹²⁰ / 4`) gives Kraus amplitude `2 √ε₀ ≤ 1 / (4 · 10⁵⁴) = 2.5 × 10⁻⁵⁵`. -/
 theorem two_mul_sqrt_le_exact {ε₀ : ℝ} (hε₀' : ε₀ ≤ 1 / (64 * 10 ^ 108)) :
@@ -81,23 +83,23 @@ theorem wrongProbQ_line_le_exact {Out : Type} [Finite Out] [DecidableEq Out]
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a) (m : ℕ)
     {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / (4 * 10 ^ 54))
-    (N : QNoise (toS (lineTower X m).C) H q) (h₀ : H) :
-    wrongProbQ (toS X.C) (toS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
+    (N : QNoise (ofCSS (lineTower X m).C) H q) (h₀ : H) :
+    wrongProbQ (ofCSS X.C) (ofCSS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
       (((1 + q / 2 ^ m) ^ Fintype.card X.C.L - 1) * ‖h₀‖) ^ 2 := by
   have := Fintype.ofFinite Out
   obtain ⟨-, hW⟩ := N.sum_pathOp_and_isLocallyBounded
   refine wrongProbQ_le_of_good_bad N h₀ (cbadLine X h0 m) (fun Φ F hF h => ?_)
     (norm_sum_cbadLine_ne_le_exact X h0 m N.pathOp hq hq' hW)
-  exact (bornLaw_toS _ F).trans ((bornLaw_eq_of_cbadLine_eq_empty X h0 hP m Φ F hF h).trans
-    (bornLaw_toS X.C 0).symm)
+  exact (ofCSS_bornLaw _ F).trans ((bornLaw_eq_of_cbadLine_eq_empty X h0 hP m Φ F hF h).trans
+    (ofCSS_bornLaw X.C 0).symm)
 
 /-- **Theorem 15.5 on a single line, uniform in the bath, below `2.5 × 10⁻⁵⁵`**. -/
 theorem exists_level_wrongProbQ_line_uniform_exact {Out : Type} [Finite Out] [DecidableEq Out]
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ}
     (hq : 0 ≤ q) (hq' : q ≤ 1 / (4 * 10 ^ 54)) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-      [Nontrivial H] (N : QNoise (toS (lineTower X m).C) H q) (h₀ : H),
-      wrongProbQ (toS X.C) (toS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
+      [Nontrivial H] (N : QNoise (ofCSS (lineTower X m).C) H q) (h₀ : H),
+      wrongProbQ (ofCSS X.C) (ofCSS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
         ε ^ 2 * ‖h₀‖ ^ 2 := by
   have h0' : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
     simpa [div_eq_mul_inv] using
@@ -122,16 +124,16 @@ theorem statDist_line_le_exact {Out : Type} [Fintype Out] [DecidableEq Out]
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a) (m : ℕ)
     {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / (4 * 10 ^ 54))
-    (N : QNoise (toS (lineTower X m).C) H q) (hN : N.IsIsometric) (hB : N.BathIndep) (h₀ : H)
+    (N : QNoise (ofCSS (lineTower X m).C) H q) (hN : N.IsIsometric) (hB : N.BathIndep) (h₀ : H)
     (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (readQ (toS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
+    statDist (outDistQ (readQ (ofCSS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
         (X.C.bornLaw 0) ≤
       ((1 + q / 2 ^ m) ^ Fintype.card X.C.L - 1) *
         (2 + 3 * ((1 + q / 2 ^ m) ^ Fintype.card X.C.L - 1)) := by
-  let : DecidablePred fun Φ : Finset (toS (lineTower X m).C).L => cbadLine X h0 m Φ = ∅ :=
+  let : DecidablePred fun Φ : Finset (ofCSS (lineTower X m).C).L => cbadLine X h0 m Φ = ∅ :=
     fun Φ => decEq (cbadLine X h0 m Φ) ∅
   obtain ⟨-, hW⟩ := N.sum_pathOp_and_isLocallyBounded
-  rw [← bornLaw_toS X.C 0]
+  rw [← ofCSS_bornLaw X.C 0]
   exact (simData_lineTower X h0 hP m).statDist_le N hN hB h₀ hn₀
     (norm_sum_cbadLine_ne_le_exact X h0 m N.pathOp hq hq' hW)
 
@@ -141,9 +143,9 @@ theorem exists_level_statDist_line_exact {Out : Type} [Fintype Out] [DecidableEq
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a)
     {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / (4 * 10 ^ 54)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : QNoise (toS (lineTower X m).C) H q, N.IsIsometric →
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : QNoise (ofCSS (lineTower X m).C) H q, N.IsIsometric →
       N.BathIndep → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (toS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
+        statDist (outDistQ (readQ (ofCSS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
           (X.C.bornLaw 0) ≤ ε := by
   set δ := min 1 (ε / 5) with hδ
   have hδ0 : 0 < δ := lt_min one_pos (by positivity)
@@ -174,7 +176,7 @@ theorem exists_level_statDist_chan_line_exact {Out : Type} [Fintype Out] [Decida
     {K : Type} [Fintype K] (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / (4 * 10 ^ 54))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (ofCSS (lineTower X m).C) K q,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_line_exact (H := Bath K) X h0 hP hq hq' hε
   exact ⟨m₀, fun m hm N =>
@@ -186,7 +188,7 @@ sharper than `10⁻¹²⁰ / 4`). -/
 theorem exists_level_wrongProb_diam_line_exact {Out : Type} [Fintype Out] [DecidableEq Out]
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a)
     {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (64 * 10 ^ 108)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower X m).C) ε₀,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform_exact X h0 hP hq
@@ -201,13 +203,13 @@ theorem exists_level_statDist_diam_line_det_exact {Out : Type} [Fintype Out] [De
     (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a)
     {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (64 * 10 ^ 108))
     {o : Out} (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower X m).C) ε₀,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
   classical
-  have hdet' : ∀ o', o' ≠ o → (toS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
-    (congrFun (bornLaw_toS X.C 0) o').trans (hdet o' ho')
+  have hdet' : ∀ o', o' ≠ o → (ofCSS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
+    (congrFun (ofCSS_bornLaw X.C 0) o').trans (hdet o' ho')
   have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
-    (bornLaw_toS X.C 0).symm.trans (bornLaw_eq_point (toS X.C) hdet')
+    (ofCSS_bornLaw X.C 0).symm.trans (bornLaw_eq_point (ofCSS X.C) hdet')
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform_exact X h0 hP hq
     (two_mul_sqrt_le_exact hε₀) (Real.sqrt_pos.mpr hε)
@@ -217,13 +219,13 @@ theorem exists_level_statDist_diam_line_det_exact {Out : Type} [Fintype Out] [De
   rw [hpt, DiamNoise.law, QNoise.law, statDist_outDistQ_point _ hn]
   have h := hm₀ m hm _ N.val (bathVac _)
   rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
-  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (toS X.C) _ _ hdet').symm) h
+  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (ofCSS X.C) _ _ hdet').symm) h
 
 /-- **The quantum memory on a single line under diamond-norm noise** (Gottesman, Section 15.2.2
 with eq. (15.31)), at `ε₀ ≤ 1 / (64 · 10¹⁰⁸) = 1.5625 × 10⁻¹¹⁰` (**`6.25 × 10¹⁰×`** sharper). -/
 theorem exists_level_statDist_diam_memLine_exact (T : ℕ) {ε₀ : ℝ}
     (hε₀ : ε₀ ≤ 1 / (64 * 10 ^ 108)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower (memLine T) m).C) ε₀,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower (memLine T) m).C) ε₀,
       statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
   have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
     rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),

@@ -1469,10 +1469,6 @@ end AFTThreshold
 
 section SurfaceCodeInstantiation
 
-/-- Qubit index type of the unrotated surface code `surfaceCode m` of distance `m + 1`. -/
-abbrev SurfaceQubit (m : ℕ) :=
-  (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)
-
 instance instDecidableEqSurfaceQubit (m : ℕ) : DecidableEq (SurfaceQubit m) :=
   inferInstance
 

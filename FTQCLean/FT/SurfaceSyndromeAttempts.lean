@@ -29,7 +29,7 @@ open SurfaceUniversal PatchRegister
 
 variable {m K : ℕ}
 
-noncomputable def check (D : Panel m) (s : Label → Option (Patch m)) :=
+noncomputable def check (D : Panel m) (s : QRM15Point → Option (Patch m)) :=
   (candidate D (fun u => (s u).getD (resetZero m))).map fun q =>
     if ∀ u, s u ≠ none then q else none
 
@@ -37,19 +37,20 @@ theorem check_eq (D : Panel m) : check D = Hold.check (ports D) := by
   funext s
   rw [check, Hold.check, candidate_eq]
 
-noncomputable def prepare (D : Panel m) (C : Label → Register.Factory.Draw (Patch m)) (u : Label) :=
+noncomputable def prepare (D : Panel m) (C : QRM15Point → Register.Factory.Draw (Patch m))
+    (u : QRM15Point) :=
   (C u).bind (release D u)
 
-theorem prepare_eq (D : Panel m) (C : Label → Register.Factory.Draw (Patch m)) :
+theorem prepare_eq (D : Panel m) (C : QRM15Point → Register.Factory.Draw (Patch m)) :
     prepare D C = Hold.prepare (ports D) C := by
   funext u
   rw [prepare, Hold.prepare]
   exact congrArg (C u).bind (funext (release_eq D u))
 
-noncomputable def attempt (D : Panel m) (C : Label → Register.Factory.Draw (Patch m)) :=
+noncomputable def attempt (D : Panel m) (C : QRM15Point → Register.Factory.Draw (Patch m)) :=
   (Register.Factory.Draw.all (prepare D C)).bind (check D)
 
-theorem attempt_eq (D : Panel m) (C : Label → Register.Factory.Draw (Patch m)) :
+theorem attempt_eq (D : Panel m) (C : QRM15Point → Register.Factory.Draw (Patch m)) :
     attempt D C = Factory.attempt (ports D) C := by
   rw [attempt, prepare_eq, check_eq, Factory.attempt]
 

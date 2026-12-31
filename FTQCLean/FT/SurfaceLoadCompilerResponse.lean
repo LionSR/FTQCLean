@@ -197,23 +197,23 @@ variable (fit : Timed.Fits n) (P : Register.Logical.Circuit n Y k)
     (b : Policy n) (Z : Location K r n k → Stamp)
 variable (x : Bits n)
 
-noncomputable def render (S : Global K r n k) (a : Disclosure.Reports (K + 1) n) :=
+noncomputable def render (S : Draws K r n k) (a : Disclosure.Reports (K + 1) n) :=
   effect id (Timed.fuse (multi hk b.data Z)) fit hk P S b.stock (fun i => Track.release (a i))
 
-theorem render_prob [Fintype Y] (S : Global K r n k) (a : Disclosure.Reports (K + 1) n) :
+theorem render_prob [Fintype Y] (S : Draws K r n k) (a : Disclosure.Reports (K + 1) n) :
     IsProbDist (render hk fit P b Z S a) := by
   let L := Timed.fuse (multi hk b.data Z)
   let u := fun i => Track.release (a i)
   exact Streaming.average (extras id L hk S b.stock)
     (fun v => reply id L fit hk P S v u) (fun v => valid id L fit hk P S v u)
 
-theorem manufactured (S : Global K r n k) (U : FieldOf K n) :
+theorem manufactured (S : Draws K r n k) (U : FieldOf K n) :
     suppliedDraw (refresh hk r U) (Timed.fuse (multi hk b.data Z)) hk S b x =
       Disclosure.produced b.data (stages K b.data) x U := by
   unfold suppliedDraw Disclosure.produced
   simp_rw [many_pulses]
 
-theorem responded (S : Global K r n k) (U : FieldOf K n) (y : Y) :
+theorem responded (S : Draws K r n k) (U : FieldOf K n) (y : Y) :
     physical id (multi hk b.data Z) fit hk P (refresh hk r U S) b x y =
       render hk fit P b Z S (Disclosure.packets b.data (stages K b.data) x U) y := by
   let L := Timed.fuse (multi hk b.data Z)
@@ -231,7 +231,7 @@ theorem responded (S : Global K r n k) (U : FieldOf K n) (y : Y) :
     (funext fun v => congrFun (invariant id L fit hk P S v _ _ eq) y)
 
 noncomputable def parallelLaw (p : ℝ) (x : Bits n) (y : Y) :=
-  ∑ S : Global K r n k, ToggleLaw.weight p S * physical id (multi hk b.data Z) fit hk P S b x y
+  ∑ S : Draws K r n k, ToggleLaw.weight p S * physical id (multi hk b.data Z) fit hk P S b x y
 
 end LatticeSurgery.Seam.Parallel.Initialization.Rolling.Loader.Execution
 
@@ -281,7 +281,7 @@ theorem packet_law (p : ℝ) (x : Bits n) :
       (Disclosure.density b.data (stages K b.data) p x) := by
   funext y
   rw [parallelLaw,identical (port K r n hk)]
-  have a (S : Global K r n k) :
+  have a (S : Draws K r n k) :
       (∑ U, probability (fun _ => K + 1) p U *
         physical id (multi hk b.data Z) fit hk P (refresh hk r U S) b x y) =
       ∑ u, Disclosure.density b.data (stages K b.data) p x u * render hk fit P b Z S u y := by
@@ -465,7 +465,7 @@ variable {p ε : ℝ}
 open ToggleLaw
 
 noncomputable def streamLaw (p : ℝ) (x : Bits n) (y : Y) :=
-  ∑ S : Global K r n k, weight p S *
+  ∑ S : Draws K r n k, weight p S *
     Streaming.physical id (multi hk b.data Z) x hk P fit S y
 
 noncomputable def longLaw (p : ℝ) :=
@@ -481,7 +481,7 @@ theorem alternatives (hp : 0 < p) (h : p ≤ Buffered.rate) (ok : Buffered.budge
   have a := h.trans Buffered.rate_eq.le
   have u : p ≤ 1 := a.trans Prepared.rate_le_one
   let L := multi hk b.data Z
-  let μ : Global K r n k → ℝ := weight p
+  let μ : Draws K r n k → ℝ := weight p
   have pos : ∀ S, 0 ≤ μ S := faultWeight_nonneg (fun _ => hp.le) (fun _ => u)
   have noise : IsLocalStochastic (pathLaw id μ) (fun _ => p) :=
     Streaming.Comparison.independent hp u
@@ -544,7 +544,7 @@ theorem unbounded_distance (hp : 0 < p) (h : p ≤ Buffered.rate) (M : ℕ) (he 
   obtain ⟨K,r,_,_,ok⟩ := cap 1 1 a (by unfold a;positivity) (min_le_right ..)
   refine ⟨K,r,?_,ok.trans ((min_le_left ..).trans (min_le_left ..))⟩
   by_contra! small
-  let Z : Location K r 1 1 → Stamp := fun _ => Initialization.Patch.pulse
+  let Z : Location K r 1 1 → Stamp := fun _ => Memory.Extraction.xStamp
   let b := uniform 1 (K + 2)
   obtain ⟨x,v⟩ := w b (fun i => by change K + 2 ≤ M + 2;omega) Z
   have bound : Accurate (n := 1) (k := 1) (by decide) (by unfold Timed.Fits;decide) K r b p a :=

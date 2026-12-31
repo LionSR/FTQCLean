@@ -20,6 +20,7 @@ does not use this event or pay for it.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Initialization
 
@@ -73,7 +74,7 @@ theorem sparse_limit (hp : 0 < p) (hu : p ≤ 1 / 2) (b : ℕ) (plus : Bool) :
       (faultWeight_nonneg (fun _ => hp.le) (fun _ => u) S) (ToggleLaw.unit _).1
   filter_upwards [eventually_ge_atTop b] with m hm
   refine sparse_bound (square m) plus hp.le hu ?_
-  simp only [RQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  simp only [Qubit, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   nlinarith
 
 end Patch

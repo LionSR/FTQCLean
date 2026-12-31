@@ -25,6 +25,7 @@ and all are disjoint from the marked tips.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Track
@@ -43,7 +44,7 @@ theorem address (k : Fin n) : aimAt r b k.val = Pi.single (anchor r fit k) 1 :=
   aim_eq _ _ (by omega)
 
 noncomputable def column (k : Fin n) : Fin (m + 1) ↪ Row.Site m where
-  toFun j := readAt (square m) (Row.clock fit k j).val (anchor r fit k)
+  toFun j := (square m).readAt (Row.clock fit k j).val (anchor r fit k)
   inj' := fun _ _ h => (Row.clock fit k).injective
     (Subtype.ext (distinct (square m) (anchor r fit k) h))
 
@@ -75,7 +76,7 @@ theorem full_iff (S : Finset (Row.Site m)) :
     subst c
     obtain ⟨j,hj⟩ := (Row.clock fit i).surjective ⟨t,ht⟩
     refine ⟨j,?_⟩
-    change readAt (square m) (Row.clock fit i j).val _ ∈ S
+    change (square m).readAt (Row.clock fit i j).val _ ∈ S
     rw [hj]
     exact hf
   intro h k hk
@@ -199,6 +200,8 @@ open SurfaceGrowth PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Track
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 open Register.Factory
@@ -207,7 +210,7 @@ open Register.Factory.Prepared
 variable {m b n : ℕ}
 
 abbrev Syndrome (m : ℕ) := (RZ m m → F2) × F2
-abbrev Packet (m : ℕ) := Syndrome m × (RQ m m → F2)
+abbrev Packet (m : ℕ) := Syndrome m × (Qubit m m → F2)
 
 noncomputable def offset (m : ℕ) (x : F2) := (Basis.kick m x).1
 
@@ -219,10 +222,10 @@ noncomputable def packet (b n : ℕ) (x : F2) (S : Finset (Row.Site m)) : Packet
     phaseMask (square m) b (faults S b n))
 
 open Classical in
-noncomputable def lift (a : Syndrome m) : RQ m m → F2 :=
+noncomputable def lift (a : Syndrome m) : Qubit m m → F2 :=
   if h : ∃ v, (square m).x.state true v = a then h.choose else 0
 
-theorem picks (v : RQ m m → F2) :
+theorem picks (v : Qubit m m → F2) :
     (square m).x.state true (lift ((square m).x.state true v)) = (square m).x.state true v := by
   have h : ∃ w, (square m).x.state true w = (square m).x.state true v := ⟨_,rfl⟩
   rw [lift,dite_eq_left h]
@@ -240,7 +243,7 @@ theorem sufficient (S : Finset (Row.Site m)) (b n : ℕ) (x : F2) :
     rw [Wiring.actual (square m) (pattern m b n) S b s u matched,map_add]
     unfold j
     rw [picks,← map_add,← add_assoc,F2.vec_add_self,zero_add]
-  have eq (z : RQ m m → F2) : Basis.kick m x + (t + j,z) = (j,z) := by
+  have eq (z : Qubit m m → F2) : Basis.kick m x + (t + j,z) = (j,z) := by
     have k : Basis.kick m x = (t,0) := by
       unfold t offset Basis.kick
       split <;> rfl

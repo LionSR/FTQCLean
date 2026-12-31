@@ -83,7 +83,7 @@ theorem reconstruct {ψ : PatchWord m → ℂ} (h : ψ ∈ (surfaceCode m).toSta
 noncomputable def factors (p : Children m) : Factors :=
   fun u t => (readout m *ᵥ (p u).ket) t / magicStateT t
 
-theorem factors_eq (p : Children m) (u : Label) :
+theorem factors_eq (p : Children m) (u : QRM15Point) :
     vector (factors p u) = readout m *ᵥ (p u).ket := by
   funext t
   have h : magicStateT t ≠ 0 := by
@@ -101,7 +101,7 @@ theorem disturbed_eq (m : ℕ) (f : F2 → ℂ) :
   rw [smul_add, smul_smul, smul_smul]
   congr 1 <;> congr 1 <;> field_simp [invRoot_ne]
 
-theorem factorization (p : Children m) (u : Label) :
+theorem factorization (p : Children m) (u : QRM15Point) :
     (p u).ket = (scale m * (magicStateT 0 / invRoot)) • disturbed m (factors p u) := by
   rw [← disturbed_eq, factors_eq, reconstruct (p u).encoded]
 

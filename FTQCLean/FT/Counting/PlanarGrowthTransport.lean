@@ -116,11 +116,11 @@ section Transport
 variable (m n : ℕ)
 
 /-- The `X`-check matrix of `planarCode m n` (DKLP §3.2). -/
-abbrev checkX (m n : ℕ) : Matrix (Fin (m + 1) × Fin n) (Qb m n) F2 :=
+abbrev checkX (m n : ℕ) : Matrix (Fin (m + 1) × Fin n) (RectSpacetime.Qubit m n) F2 :=
   hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ
 
 /-- The `Z`-check matrix of `planarCode m n` (DKLP §3.2). -/
-abbrev checkZ (m n : ℕ) : Matrix (Fin m × Fin (n + 1)) (Qb m n) F2 :=
+abbrev checkZ (m n : ℕ) : Matrix (Fin m × Fin (n + 1)) (RectSpacetime.Qubit m n) F2 :=
   hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ
 
 theorem colCnots_ne : ∀ g ∈ colCnots m n, g.1 ≠ g.2 := by
@@ -134,13 +134,13 @@ theorem rowCnots_ne : ∀ g ∈ rowCnots m n, g.1 ≠ g.2 := by
   rcases hg with ⟨i, rfl⟩ | ⟨j, rfl⟩ | ⟨j, rfl⟩ <;> simp [Fin.ext_iff]
 
 /-- **Symplectic adjointness of the column growth CNOT schedule** (DKLP §8.3). -/
-theorem colZ_dotProduct_colX (u v : Qb (m + 1) n → F2) :
+theorem colZ_dotProduct_colX (u v : RectSpacetime.Qubit (m + 1) n → F2) :
     colZ m n u ⬝ᵥ colX m n v = u ⬝ᵥ v := by
   rw [← colCnots_z, ← colCnots_x]
   exact runAdds_dotProduct_runAdds_swap (colCnots m n) (colCnots_ne m n) u v
 
 /-- **Symplectic adjointness of the row growth CNOT schedule** (DKLP §8.3). -/
-theorem rowZ_dotProduct_rowX (u v : Qb m (n + 1) → F2) :
+theorem rowZ_dotProduct_rowX (u v : RectSpacetime.Qubit m (n + 1) → F2) :
     rowZ m n u ⬝ᵥ rowX m n v = u ⬝ᵥ v := by
   rw [← rowCnots_z, ← rowCnots_x]
   exact runAdds_dotProduct_runAdds_swap (rowCnots m n) (rowCnots_ne m n) u v
@@ -163,7 +163,8 @@ theorem rowEmb_injective : Function.Injective (rowEmb m n) := by
   · simp only [rowEmb, Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc] at h
     exact congrArg Sum.inr (Prod.ext (Fin.ext h.1) (Fin.ext h.2))
 
-theorem pushCol_dotProduct (u : Qb m n → F2) (v : Qb (m + 1) n → F2) :
+theorem pushCol_dotProduct (u : RectSpacetime.Qubit m n → F2)
+    (v : RectSpacetime.Qubit (m + 1) n → F2) :
     pushCol m n u ⬝ᵥ v = u ⬝ᵥ (v ∘ colEmb m n) := by
   simp only [dotProduct, Function.comp_apply]
   refine (Fintype.sum_of_injective (colEmb m n) (colEmb_injective m n) _ _ ?_ fun q => ?_).symm
@@ -171,18 +172,20 @@ theorem pushCol_dotProduct (u : Qb m n → F2) (v : Qb (m + 1) n → F2) :
     rw [pushCol_eq_zero m n u q (fun q' h => hq ⟨q', h⟩), zero_mul]
   · rw [pushCol_colEmb]
 
-theorem pushCol_dotProduct_pushCol (u v : Qb m n → F2) :
+theorem pushCol_dotProduct_pushCol (u v : RectSpacetime.Qubit m n → F2) :
     pushCol m n u ⬝ᵥ pushCol m n v = u ⬝ᵥ v := by
   rw [pushCol_dotProduct]
   congr 1; funext q; exact pushCol_colEmb m n v q
 
-theorem pushCol_dotProduct_of_new (u : Qb m n → F2) {a : Qb (m + 1) n → F2}
+theorem pushCol_dotProduct_of_new (u : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit
+    (m + 1) n → F2}
     (ha : ∀ q, a (colEmb m n q) = 0) : pushCol m n u ⬝ᵥ a = 0 := by
   rw [pushCol_dotProduct]
   have h : a ∘ colEmb m n = 0 := funext ha
   rw [h, dotProduct_zero]
 
-theorem pushRow_dotProduct (u : Qb m n → F2) (v : Qb m (n + 1) → F2) :
+theorem pushRow_dotProduct (u : RectSpacetime.Qubit m n → F2)
+    (v : RectSpacetime.Qubit m (n + 1) → F2) :
     pushRow m n u ⬝ᵥ v = u ⬝ᵥ (v ∘ rowEmb m n) := by
   simp only [dotProduct, Function.comp_apply]
   refine (Fintype.sum_of_injective (rowEmb m n) (rowEmb_injective m n) _ _ ?_ fun q => ?_).symm
@@ -190,12 +193,13 @@ theorem pushRow_dotProduct (u : Qb m n → F2) (v : Qb m (n + 1) → F2) :
     rw [pushRow_eq_zero m n u q (fun q' h => hq ⟨q', h⟩), zero_mul]
   · rw [pushRow_rowEmb]
 
-theorem pushRow_dotProduct_pushRow (u v : Qb m n → F2) :
+theorem pushRow_dotProduct_pushRow (u v : RectSpacetime.Qubit m n → F2) :
     pushRow m n u ⬝ᵥ pushRow m n v = u ⬝ᵥ v := by
   rw [pushRow_dotProduct]
   congr 1; funext q; exact pushRow_rowEmb m n v q
 
-theorem pushRow_dotProduct_of_new (u : Qb m n → F2) {a : Qb m (n + 1) → F2}
+theorem pushRow_dotProduct_of_new (u : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit m
+    (n + 1) → F2}
     (ha : ∀ q, a (rowEmb m n q) = 0) : pushRow m n u ⬝ᵥ a = 0 := by
   rw [pushRow_dotProduct]
   have h : a ∘ rowEmb m n = 0 := funext ha
@@ -204,7 +208,7 @@ theorem pushRow_dotProduct_of_new (u : Qb m n → F2) {a : Qb m (n + 1) → F2}
 /-- **Column-growth `X`-error syndrome transport on old plaquettes** (DKLP §8.3): transporting a
 pre-growth `X`-error `e` plus fresh-qubit initialization error `a` through `colCnots m n`
 preserves every old plaquette `Z`-syndrome identically. -/
-theorem checkZ_colX_old (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
+theorem checkZ_colX_old (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit (m + 1) n → F2}
     (ha : ∀ q, a (colEmb m n q) = 0) (j : Fin m) (k : Fin (n + 1)) :
     (checkZ (m + 1) n *ᵥ colX m n (pushCol m n e + a)) (j.castSucc, k) =
       (checkZ m n *ᵥ e) (j, k) := by
@@ -218,7 +222,8 @@ theorem checkZ_colX_old (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
 new boundary plaquette `(Fin.last m, k)` reads solely the single-qubit `X`-initialization error on
 the newly prepared `|0⟩` qubit `(m + 1, k)`, independent of `e` and of `|+⟩` initialization
 errors. -/
-theorem checkZ_colX_new (e : Qb m n → F2) (a : Qb (m + 1) n → F2) (k : Fin (n + 1)) :
+theorem checkZ_colX_new (e : RectSpacetime.Qubit m n → F2) (a : RectSpacetime.Qubit (m + 1) n → F2)
+    (k : Fin (n + 1)) :
     (checkZ (m + 1) n *ᵥ colX m n (pushCol m n e + a)) (Fin.last m, k) =
       a (.inr (Fin.last (m + 1), k)) := by
   change hgpHZ (openRepCheck (m + 1))ᵀ (openRepCheck n)ᵀ (Fin.last m, k) ⬝ᵥ
@@ -234,7 +239,8 @@ theorem checkZ_colX_new (e : Qb m n → F2) (a : Qb (m + 1) n → F2) (k : Fin (
     zero_add]
 
 /-- **Column-growth `Z`-error syndrome transport on interior old sites** (DKLP §8.3). -/
-theorem checkX_colZ_old_interior (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
+theorem checkX_colZ_old_interior (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit
+    (m + 1) n → F2}
     (ha : ∀ q, a (colEmb m n q) = 0) (i : Fin (m + 1)) (hi : i ≠ Fin.last m) (b : Fin n) :
     (checkX (m + 1) n *ᵥ colZ m n (pushCol m n e + a)) (i.castSucc, b) =
       (checkX m n *ᵥ e) (i, b) := by
@@ -245,7 +251,8 @@ theorem checkX_colZ_old_interior (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
     dotProduct_add, pushCol_dotProduct_pushCol, pushCol_dotProduct_of_new m n _ ha, add_zero]
 
 /-- **Column-growth `Z`-error syndrome transport on new boundary sites** (DKLP §8.3). -/
-theorem checkX_colZ_new (e : Qb m n → F2) (a : Qb (m + 1) n → F2) (b : Fin n) :
+theorem checkX_colZ_new (e : RectSpacetime.Qubit m n → F2) (a : RectSpacetime.Qubit (m + 1) n → F2)
+    (b : Fin n) :
     (checkX (m + 1) n *ᵥ colZ m n (pushCol m n e + a)) (Fin.last (m + 1), b) =
       a (.inl (Fin.last m, b)) := by
   change hgpHX (openRepCheck (m + 1))ᵀ (openRepCheck n)ᵀ (Fin.last (m + 1), b) ⬝ᵥ
@@ -262,7 +269,8 @@ theorem checkX_colZ_new (e : Qb m n → F2) (a : Qb (m + 1) n → F2) (b : Fin n
 
 /-- **Column-growth `Z`-error syndrome transport on the former boundary sites** (DKLP §8.3): the
 former boundary site syndrome picks up the single-qubit `Z`-init error on `(m, b)`. -/
-theorem checkX_colZ_old_last (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
+theorem checkX_colZ_old_last (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit (m + 1) n →
+    F2}
     (ha : ∀ q, a (colEmb m n q) = 0) (b : Fin n) :
     (checkX (m + 1) n *ᵥ colZ m n (pushCol m n e + a)) ((Fin.last m).castSucc, b) =
       (checkX m n *ᵥ e) (Fin.last m, b) + a (.inl (Fin.last m, b)) := by
@@ -290,21 +298,24 @@ theorem checkX_colZ_old_last (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
 
 /-- **Logical `X`-error parity is preserved identically across column growth** (DKLP §8.3), with
 zero leakage from fresh-qubit initialization errors. -/
-theorem zBar_dotProduct_colX (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
+theorem zBar_dotProduct_colX (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit (m + 1) n →
+    F2}
     (ha : ∀ q, a (colEmb m n q) = 0) :
     zBar (m + 1) n ⬝ᵥ colX m n (pushCol m n e + a) = zBar m n ⬝ᵥ e := by
   rw [← colZ_pushCol_zBar, colZ_dotProduct_colX, dotProduct_add, pushCol_dotProduct_pushCol,
     pushCol_dotProduct_of_new m n _ ha, add_zero]
 
 /-- **Logical `Z`-error parity is preserved identically across column growth** (DKLP §8.3). -/
-theorem xBar_dotProduct_colZ (e : Qb m n → F2) {a : Qb (m + 1) n → F2}
+theorem xBar_dotProduct_colZ (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit (m + 1) n →
+    F2}
     (ha : ∀ q, a (colEmb m n q) = 0) :
     xBar (m + 1) n ⬝ᵥ colZ m n (pushCol m n e + a) = xBar m n ⬝ᵥ e := by
   rw [dotProduct_comm, ← colX_pushCol_xBar, colZ_dotProduct_colX, dotProduct_comm, dotProduct_add,
     pushCol_dotProduct_pushCol, pushCol_dotProduct_of_new m n _ ha, add_zero]
 
 /-- **Row-growth `X`-error syndrome transport on interior old plaquettes** (DKLP §8.3). -/
-theorem checkZ_rowX_old_interior (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
+theorem checkZ_rowX_old_interior (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit m
+    (n + 1) → F2}
     (ha : ∀ q, a (rowEmb m n q) = 0) (j : Fin m) (k : Fin (n + 1)) (hk : k ≠ Fin.last n) :
     (checkZ m (n + 1) *ᵥ rowX m n (pushRow m n e + a)) (j, k.castSucc) =
       (checkZ m n *ᵥ e) (j, k) := by
@@ -315,7 +326,8 @@ theorem checkZ_rowX_old_interior (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
     pushRow_dotProduct_pushRow, pushRow_dotProduct_of_new m n _ ha, add_zero]
 
 /-- **Row-growth `X`-error syndrome transport on new boundary plaquettes** (DKLP §8.3). -/
-theorem checkZ_rowX_new (e : Qb m n → F2) (a : Qb m (n + 1) → F2) (j : Fin m) :
+theorem checkZ_rowX_new (e : RectSpacetime.Qubit m n → F2) (a : RectSpacetime.Qubit m (n + 1) → F2)
+    (j : Fin m) :
     (checkZ m (n + 1) *ᵥ rowX m n (pushRow m n e + a)) (j, Fin.last (n + 1)) =
       a (.inl (j, Fin.last n)) := by
   change hgpHZ (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (j, Fin.last (n + 1)) ⬝ᵥ
@@ -331,7 +343,8 @@ theorem checkZ_rowX_new (e : Qb m n → F2) (a : Qb m (n + 1) → F2) (j : Fin m
     zero_add]
 
 /-- **Row-growth `X`-error syndrome transport on former boundary plaquettes** (DKLP §8.3). -/
-theorem checkZ_rowX_old_last (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
+theorem checkZ_rowX_old_last (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit m (n + 1) →
+    F2}
     (ha : ∀ q, a (rowEmb m n q) = 0) (j : Fin m) :
     (checkZ m (n + 1) *ᵥ rowX m n (pushRow m n e + a)) (j, (Fin.last n).castSucc) =
       (checkZ m n *ᵥ e) (j, Fin.last n) + a (.inl (j, Fin.last n)) := by
@@ -354,7 +367,7 @@ theorem checkZ_rowX_old_last (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
   rfl
 
 /-- **Row-growth `Z`-error syndrome transport on old sites** (DKLP §8.3). -/
-theorem checkX_rowZ_old (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
+theorem checkX_rowZ_old (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit m (n + 1) → F2}
     (ha : ∀ q, a (rowEmb m n q) = 0) (i : Fin (m + 1)) (b : Fin n) :
     (checkX m (n + 1) *ᵥ rowZ m n (pushRow m n e + a)) (i, b.castSucc) =
       (checkX m n *ᵥ e) (i, b) := by
@@ -365,7 +378,8 @@ theorem checkX_rowZ_old (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
     dotProduct_add, pushRow_dotProduct_pushRow, pushRow_dotProduct_of_new m n _ ha, add_zero]
 
 /-- **Row-growth `Z`-error syndrome transport on new boundary sites** (DKLP §8.3). -/
-theorem checkX_rowZ_new (e : Qb m n → F2) (a : Qb m (n + 1) → F2) (i : Fin (m + 1)) :
+theorem checkX_rowZ_new (e : RectSpacetime.Qubit m n → F2) (a : RectSpacetime.Qubit m (n + 1) → F2)
+    (i : Fin (m + 1)) :
     (checkX m (n + 1) *ᵥ rowZ m n (pushRow m n e + a)) (i, Fin.last n) =
       a (.inr (i, Fin.last (n + 1))) := by
   change hgpHX (openRepCheck m)ᵀ (openRepCheck (n + 1))ᵀ (i, Fin.last n) ⬝ᵥ
@@ -381,14 +395,16 @@ theorem checkX_rowZ_new (e : Qb m n → F2) (a : Qb m (n + 1) → F2) (i : Fin (
     zero_add]
 
 /-- **Logical `X`-error parity is preserved identically across row growth** (DKLP §8.3). -/
-theorem zBar_dotProduct_rowX (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
+theorem zBar_dotProduct_rowX (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit m (n + 1) →
+    F2}
     (ha : ∀ q, a (rowEmb m n q) = 0) :
     zBar m (n + 1) ⬝ᵥ rowX m n (pushRow m n e + a) = zBar m n ⬝ᵥ e := by
   rw [← rowZ_pushRow_zBar, rowZ_dotProduct_rowX, dotProduct_add, pushRow_dotProduct_pushRow,
     pushRow_dotProduct_of_new m n _ ha, add_zero]
 
 /-- **Logical `Z`-error parity is preserved identically across row growth** (DKLP §8.3). -/
-theorem xBar_dotProduct_rowZ (e : Qb m n → F2) {a : Qb m (n + 1) → F2}
+theorem xBar_dotProduct_rowZ (e : RectSpacetime.Qubit m n → F2) {a : RectSpacetime.Qubit m (n + 1) →
+    F2}
     (ha : ∀ q, a (rowEmb m n q) = 0) :
     xBar m (n + 1) ⬝ᵥ rowZ m n (pushRow m n e + a) = xBar m n ⬝ᵥ e := by
   rw [dotProduct_comm, ← rowX_pushRow_xBar, rowZ_dotProduct_rowX, dotProduct_comm, dotProduct_add,
@@ -424,7 +440,7 @@ instance : Fintype (ColGate m n) :=
       right_inv := by rintro (i | b | b) <;> rfl }
 
 /-- The `(control, target)` qubit pair of each gate in `colCnots m n`. -/
-def colGatePair : ColGate m n → Qb (m + 1) n × Qb (m + 1) n
+def colGatePair : ColGate m n → RectSpacetime.Qubit (m + 1) n × RectSpacetime.Qubit (m + 1) n
   | .corner i => (.inr ((Fin.last m).castSucc, i), .inr (Fin.last (m + 1), i))
   | .siteLo b => (.inl (Fin.last m, b), .inr (Fin.last (m + 1), b.castSucc))
   | .siteHi b => (.inl (Fin.last m, b), .inr (Fin.last (m + 1), b.succ))
@@ -436,7 +452,8 @@ def colGatePos : ColGate m n → ℕ
   | .siteHi b => (n + 1) + n + b.val
 
 /-- The remaining suffix of `colCnots m n` strictly after gate `g`. -/
-def colGateSuffix (g : ColGate m n) : List (Qb (m + 1) n × Qb (m + 1) n) :=
+def colGateSuffix (g : ColGate m n) : List (RectSpacetime.Qubit (m + 1) n × RectSpacetime.Qubit
+    (m + 1) n) :=
   (colCnots m n).drop (colGatePos g + 1)
 
 theorem colCnots_getElem_colGatePos (g : ColGate m n) :
@@ -478,7 +495,7 @@ private theorem sum_map_ofFn_eq_zero {α : Type*} {N : ℕ} (f : Fin N → α) (
 
 /-- Exact two-qubit effective `X`-error footprint of a fault after gate `g` of `colCnots m n`
 (modulo the single new site `X`-stabilizer for `siteLo b`). -/
-def colGateXFootprint : ColGate m n → Finset (Qb (m + 1) n)
+def colGateXFootprint : ColGate m n → Finset (RectSpacetime.Qubit (m + 1) n)
   | .corner i => {.inr ((Fin.last m).castSucc, i), .inr (Fin.last (m + 1), i)}
   | .siteLo b => {.inr (Fin.last (m + 1), b.castSucc)}
   | .siteHi b => {.inl (Fin.last m, b), .inr (Fin.last (m + 1), b.succ)}
@@ -499,14 +516,15 @@ private theorem colCnots_swap_no_chain :
 
 /-- Propagated `X`-error at the end of `colCnots m n` from a two-qubit `X`-fault `(ec, et)`
 occurring immediately after gate `g`. -/
-def colGatePropX (g : ColGate m n) (ec et : F2) : Qb (m + 1) n → F2 :=
+def colGatePropX (g : ColGate m n) (ec et : F2) : RectSpacetime.Qubit (m + 1) n → F2 :=
   runAdds ((colGateSuffix g).map Prod.swap)
     (ec • Pi.single (colGatePair g).1 1 + et • Pi.single (colGatePair g).2 1)
 
-private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2) (q : Qb (m + 1) n) :
+private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2)
+    (q : RectSpacetime.Qubit (m + 1) n) :
     colGatePropX g ec et q =
       ((ec • Pi.single (colGatePair g).1 (1 : F2) +
-        et • Pi.single (colGatePair g).2 (1 : F2) : Qb (m + 1) n → F2) q) +
+        et • Pi.single (colGatePair g).2 (1 : F2) : RectSpacetime.Qubit (m + 1) n → F2) q) +
       match g with
       | .corner _ => 0
       | .siteHi _ => 0
@@ -518,9 +536,9 @@ private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2) (q : Qb (m 
   rw [colGatePropX,
     runAdds_apply _ (fun a ha b hb => colCnots_swap_no_chain a (hsub a ha) b (hsub b hb))]
   congr 1
-  let err : Qb (m + 1) n → F2 :=
+  let err : RectSpacetime.Qubit (m + 1) n → F2 :=
     ec • Pi.single (colGatePair g).1 (1 : F2) + et • Pi.single (colGatePair g).2 1
-  have hcomp : ∀ (L : List (Qb (m + 1) n × Qb (m + 1) n)),
+  have hcomp : ∀ (L : List (RectSpacetime.Qubit (m + 1) n × RectSpacetime.Qubit (m + 1) n)),
       ((L.map Prod.swap).map fun p => if p.1 = q then err p.2 else 0).sum =
         (L.map fun p => if p.2 = q then err p.1 else 0).sum := by
     intro L; rw [List.map_map]; rfl
@@ -529,13 +547,13 @@ private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2) (q : Qb (m 
   | corner i =>
     have htail : colGateSuffix (.corner i) =
         (List.ofFn (fun i' : Fin (n + 1) =>
-          ((Sum.inr ((Fin.last m).castSucc, i') : Qb (m + 1) n),
+          ((Sum.inr ((Fin.last m).castSucc, i') : RectSpacetime.Qubit (m + 1) n),
             Sum.inr (Fin.last (m + 1), i')))).drop (i.val + 1) ++
         (List.ofFn (fun b' : Fin n =>
-          ((Sum.inl (Fin.last m, b') : Qb (m + 1) n),
+          ((Sum.inl (Fin.last m, b') : RectSpacetime.Qubit (m + 1) n),
             Sum.inr (Fin.last (m + 1), b'.castSucc))) ++
         List.ofFn (fun b' : Fin n =>
-          ((Sum.inl (Fin.last m, b') : Qb (m + 1) n),
+          ((Sum.inl (Fin.last m, b') : RectSpacetime.Qubit (m + 1) n),
             Sum.inr (Fin.last (m + 1), b'.succ)))) := by
       simp only [colGateSuffix, colGatePos, colCnots]
       rw [List.drop_append]
@@ -552,7 +570,7 @@ private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2) (q : Qb (m 
   | siteHi b =>
     have htail : colGateSuffix (.siteHi b) =
         (List.ofFn (fun b' : Fin n =>
-          ((Sum.inl (Fin.last m, b') : Qb (m + 1) n),
+          ((Sum.inl (Fin.last m, b') : RectSpacetime.Qubit (m + 1) n),
             Sum.inr (Fin.last (m + 1), b'.succ)))).drop (b.val + 1) := by
       simp only [colGateSuffix, colGatePos, colCnots]
       rw [List.drop_append, List.drop_eq_nil_of_le (by simp; omega), List.nil_append,
@@ -566,10 +584,10 @@ private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2) (q : Qb (m 
   | siteLo b =>
     have htail : colGateSuffix (.siteLo b) =
         (List.ofFn (fun b' : Fin n =>
-          ((Sum.inl (Fin.last m, b') : Qb (m + 1) n),
+          ((Sum.inl (Fin.last m, b') : RectSpacetime.Qubit (m + 1) n),
             Sum.inr (Fin.last (m + 1), b'.castSucc)))).drop (b.val + 1) ++
         List.ofFn (fun b' : Fin n =>
-          ((Sum.inl (Fin.last m, b') : Qb (m + 1) n),
+          ((Sum.inl (Fin.last m, b') : RectSpacetime.Qubit (m + 1) n),
             Sum.inr (Fin.last (m + 1), b'.succ))) := by
       simp only [colGateSuffix, colGatePos, colCnots]
       rw [List.drop_append, List.drop_eq_nil_of_le (by simp; omega), List.nil_append,
@@ -588,7 +606,8 @@ private theorem colGateSuffix_drop_eq (g : ColGate m n) (ec et : F2) (q : Qb (m 
       simp only [err, Pi.add_apply, Pi.smul_apply, smul_eq_mul, colGatePair, Pi.single_apply,
         Sum.inl.injEq, Prod.mk.injEq, true_and, reduceCtorEq, ite_false, mul_zero, add_zero]
       split_ifs <;> simp
-    change ∑ b' : Fin n, (if (Sum.inr (Fin.last (m + 1), b'.succ) : Qb (m + 1) n) = q then
+    change ∑ b' : Fin n, (if (Sum.inr (Fin.last (m + 1), b'.succ) : RectSpacetime.Qubit (m + 1) n) =
+        q then
         err (.inl (Fin.last m, b')) else 0) = _
     simp only [hterm]
     rw [Finset.sum_eq_single b]
@@ -651,7 +670,7 @@ theorem colGatePropX_mod_C_X_supported (g : ColGate m n) (ec et : F2) :
 
 /-- Every qubit of `planarCode (m + 1) n` lies in the `X`-error footprint of at most `3` gates of
 `colCnots m n`. -/
-theorem card_colGateXFootprint_mem_le (q : Qb (m + 1) n) :
+theorem card_colGateXFootprint_mem_le (q : RectSpacetime.Qubit (m + 1) n) :
     #(univ.filter fun g : ColGate m n => q ∈ colGateXFootprint g) ≤ 3 := by
   rcases q with ⟨j, b⟩ | ⟨i, k⟩
   · have hsub : (univ.filter fun g : ColGate m n => .inl (j, b) ∈ colGateXFootprint g) ⊆
@@ -724,7 +743,7 @@ instance : Fintype (RowGate m n) :=
       right_inv := by rintro (i | j | j) <;> rfl }
 
 /-- The `(control, target)` qubit pair of each gate in `rowCnots m n`. -/
-def rowGatePair : RowGate m n → Qb m (n + 1) × Qb m (n + 1)
+def rowGatePair : RowGate m n → RectSpacetime.Qubit m (n + 1) × RectSpacetime.Qubit m (n + 1)
   | .corner i => (.inr (i, Fin.last (n + 1)), .inr (i, (Fin.last n).castSucc))
   | .plaqLo j => (.inr (j.castSucc, Fin.last (n + 1)), .inl (j, Fin.last n))
   | .plaqHi j => (.inr (j.succ, Fin.last (n + 1)), .inl (j, Fin.last n))
@@ -736,12 +755,13 @@ def rowGatePos : RowGate m n → ℕ
   | .plaqHi j => (m + 1) + m + j.val
 
 /-- The remaining suffix of `rowCnots m n` strictly after gate `g`. -/
-def rowGateSuffix (g : RowGate m n) : List (Qb m (n + 1) × Qb m (n + 1)) :=
+def rowGateSuffix (g : RowGate m n) : List (RectSpacetime.Qubit m (n + 1) × RectSpacetime.Qubit m
+    (n + 1)) :=
   (rowCnots m n).drop (rowGatePos g + 1)
 
 /-- Exact two-qubit effective `X`-error footprint of a fault after gate `g` of `rowCnots m n`
 (modulo the single new site `X`-stabilizer for `corner i` and `plaqLo j`). -/
-def rowGateXFootprint : RowGate m n → Finset (Qb m (n + 1))
+def rowGateXFootprint : RowGate m n → Finset (RectSpacetime.Qubit m (n + 1))
   | .corner i => {.inr (i, (Fin.last n).castSucc)}
   | .plaqLo j => {.inr (j.castSucc, (Fin.last n).castSucc), .inl (j, Fin.last n)}
   | .plaqHi j => {.inr (j.succ, Fin.last (n + 1)), .inl (j, Fin.last n)}
@@ -762,14 +782,15 @@ private theorem rowCnots_swap_no_chain :
 
 /-- Propagated `X`-error at the end of `rowCnots m n` from a two-qubit `X`-fault `(ec, et)`
 occurring immediately after gate `g`. -/
-def rowGatePropX (g : RowGate m n) (ec et : F2) : Qb m (n + 1) → F2 :=
+def rowGatePropX (g : RowGate m n) (ec et : F2) : RectSpacetime.Qubit m (n + 1) → F2 :=
   runAdds ((rowGateSuffix g).map Prod.swap)
     (ec • Pi.single (rowGatePair g).1 1 + et • Pi.single (rowGatePair g).2 1)
 
-private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n + 1)) :
+private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2)
+    (q : RectSpacetime.Qubit m (n + 1)) :
     rowGatePropX g ec et q =
       ((ec • Pi.single (rowGatePair g).1 (1 : F2) +
-        et • Pi.single (rowGatePair g).2 (1 : F2) : Qb m (n + 1) → F2) q) +
+        et • Pi.single (rowGatePair g).2 (1 : F2) : RectSpacetime.Qubit m (n + 1) → F2) q) +
       match g with
       | .corner i =>
           (if h : i.val < m then
@@ -787,9 +808,9 @@ private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n +
   rw [rowGatePropX,
     runAdds_apply _ (fun a ha b hb => rowCnots_swap_no_chain a (hsub a ha) b (hsub b hb))]
   congr 1
-  let err : Qb m (n + 1) → F2 :=
+  let err : RectSpacetime.Qubit m (n + 1) → F2 :=
     ec • Pi.single (rowGatePair g).1 (1 : F2) + et • Pi.single (rowGatePair g).2 1
-  have hcomp : ∀ (L : List (Qb m (n + 1) × Qb m (n + 1))),
+  have hcomp : ∀ (L : List (RectSpacetime.Qubit m (n + 1) × RectSpacetime.Qubit m (n + 1))),
       ((L.map Prod.swap).map fun p => if p.1 = q then err p.2 else 0).sum =
         (L.map fun p => if p.2 = q then err p.1 else 0).sum := by
     intro L; rw [List.map_map]; rfl
@@ -798,7 +819,7 @@ private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n +
   | plaqHi j =>
     have htail : rowGateSuffix (.plaqHi j) =
         (List.ofFn (fun j' : Fin m =>
-          ((Sum.inr (j'.succ, Fin.last (n + 1)) : Qb m (n + 1)),
+          ((Sum.inr (j'.succ, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)),
             Sum.inl (j', Fin.last n)))).drop (j.val + 1) := by
       simp only [rowGateSuffix, rowGatePos, rowCnots]
       rw [List.drop_append, List.drop_eq_nil_of_le (by simp; omega), List.nil_append,
@@ -813,10 +834,10 @@ private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n +
   | plaqLo j =>
     have htail : rowGateSuffix (.plaqLo j) =
         (List.ofFn (fun j' : Fin m =>
-          ((Sum.inr (j'.castSucc, Fin.last (n + 1)) : Qb m (n + 1)),
+          ((Sum.inr (j'.castSucc, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)),
             Sum.inl (j', Fin.last n)))).drop (j.val + 1) ++
         List.ofFn (fun j' : Fin m =>
-          ((Sum.inr (j'.succ, Fin.last (n + 1)) : Qb m (n + 1)),
+          ((Sum.inr (j'.succ, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)),
             Sum.inl (j', Fin.last n))) := by
       simp only [rowGateSuffix, rowGatePos, rowCnots]
       rw [List.drop_append, List.drop_eq_nil_of_le (by simp; omega), List.nil_append,
@@ -836,7 +857,7 @@ private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n +
       simp only [err, Pi.add_apply, Pi.smul_apply, smul_eq_mul, rowGatePair, Pi.single_apply,
         Sum.inr.injEq, Prod.mk.injEq, and_true, reduceCtorEq, ite_false, mul_zero, add_zero]
       split_ifs <;> simp
-    change ∑ j' : Fin m, (if (Sum.inl (j', Fin.last n) : Qb m (n + 1)) = q then
+    change ∑ j' : Fin m, (if (Sum.inl (j', Fin.last n) : RectSpacetime.Qubit m (n + 1)) = q then
         err (.inr (j'.succ, Fin.last (n + 1))) else 0) = _
     simp only [hterm]
     by_cases hj : 0 < j.val
@@ -857,13 +878,13 @@ private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n +
   | corner i =>
     have htail : rowGateSuffix (.corner i) =
         (List.ofFn (fun i' : Fin (m + 1) =>
-          ((Sum.inr (i', Fin.last (n + 1)) : Qb m (n + 1)),
+          ((Sum.inr (i', Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)),
             Sum.inr (i', (Fin.last n).castSucc)))).drop (i.val + 1) ++
         (List.ofFn (fun j' : Fin m =>
-          ((Sum.inr (j'.castSucc, Fin.last (n + 1)) : Qb m (n + 1)),
+          ((Sum.inr (j'.castSucc, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)),
             Sum.inl (j', Fin.last n))) ++
         List.ofFn (fun j' : Fin m =>
-          ((Sum.inr (j'.succ, Fin.last (n + 1)) : Qb m (n + 1)),
+          ((Sum.inr (j'.succ, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)),
             Sum.inl (j', Fin.last n)))) := by
       simp only [rowGateSuffix, rowGatePos, rowCnots]
       rw [List.drop_append]
@@ -882,9 +903,9 @@ private theorem rowGatePropX_apply (g : RowGate m n) (ec et : F2) (q : Qb m (n +
       simp only [err, Pi.add_apply, Pi.smul_apply, smul_eq_mul, rowGatePair, Pi.single_apply,
         Sum.inr.injEq, Prod.mk.injEq, and_true, hneL, and_false, ite_false, mul_zero, add_zero]
       split_ifs <;> simp
-    change (∑ j' : Fin m, (if (Sum.inl (j', Fin.last n) : Qb m (n + 1)) = q then
+    change (∑ j' : Fin m, (if (Sum.inl (j', Fin.last n) : RectSpacetime.Qubit m (n + 1)) = q then
         err (.inr (j'.castSucc, Fin.last (n + 1))) else 0)) +
-      (∑ j' : Fin m, (if (Sum.inl (j', Fin.last n) : Qb m (n + 1)) = q then
+      (∑ j' : Fin m, (if (Sum.inl (j', Fin.last n) : RectSpacetime.Qubit m (n + 1)) = q then
         err (.inr (j'.succ, Fin.last (n + 1))) else 0)) = _
     simp only [hterm]
     congr 1
@@ -971,13 +992,14 @@ theorem rowGatePropX_mod_C_X_supported (g : RowGate m n) (ec et : F2) :
             have h2' : ∀ h : 0 < i.val, (⟨i.val - 1, by have := i.isLt; omega⟩ : Fin m) ≠ j :=
               fun _ he => by have := congrArg Fin.val he; simp at this; omega
             have hA : (if h : i.val < m then
-                if (Sum.inl (j, Fin.last n) : Qb m (n + 1)) = .inl (⟨i.val, h⟩, Fin.last n)
+                if (Sum.inl (j, Fin.last n) : RectSpacetime.Qubit m (n + 1)) = .inl
+                    (⟨i.val, h⟩, Fin.last n)
                 then ec else 0 else 0) = 0 := by
               by_cases hlt : i.val < m
               · rw [dite_eq_left hlt, ite_eq_right (fun he => h1' hlt (by cases he; rfl))]
               · rw [dite_eq_right hlt]
             have hB : (if h : 0 < i.val then
-                if (Sum.inl (j, Fin.last n) : Qb m (n + 1)) =
+                if (Sum.inl (j, Fin.last n) : RectSpacetime.Qubit m (n + 1)) =
                   .inl (⟨i.val - 1, by omega⟩, Fin.last n)
                 then ec else 0 else 0) = 0 := by
               by_cases hp : 0 < i.val
@@ -1049,7 +1071,7 @@ theorem rowGatePropX_mod_C_X_supported (g : RowGate m n) (ec et : F2) :
 
 /-- Every qubit of `planarCode m (n + 1)` lies in the `X`-error footprint of at most `2` gates of
 `rowCnots m n`. -/
-theorem card_rowGateXFootprint_mem_le (q : Qb m (n + 1)) :
+theorem card_rowGateXFootprint_mem_le (q : RectSpacetime.Qubit m (n + 1)) :
     #(univ.filter fun g : RowGate m n => q ∈ rowGateXFootprint g) ≤ 2 := by
   rcases q with ⟨j, b⟩ | ⟨i, k⟩
   · have hsub : (univ.filter fun g : RowGate m n => .inl (j, b) ∈ rowGateXFootprint g) ⊆
@@ -1159,11 +1181,13 @@ def gateHitsLink {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec : Fin T → StepSpec}
       | .inl (t', i, j) =>
           t' = t ∧
             ∃ (hi : i.val < m + 2) (hj : j.val < n + 1),
-              (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb (m + 1) n) ∈ colGateXFootprint g
+              (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit
+                  (m + 1) n) ∈ colGateXFootprint g
       | .inr (.inl (t', i, j)) =>
           t' = t ∧
             ∃ (hi : i.val < m + 1) (hj : j.val < n),
-              (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb (m + 1) n) ∈ colGateXFootprint g
+              (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit
+                  (m + 1) n) ∈ colGateXFootprint g
       | .inr (.inr _) => False
   | row m n =>
     rw [h] at g hm
@@ -1172,11 +1196,13 @@ def gateHitsLink {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec : Fin T → StepSpec}
       | .inl (t', i, j) =>
           t' = t ∧
             ∃ (hi : i.val < m + 1) (hj : j.val < n + 2),
-              (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb m (n + 1)) ∈ rowGateXFootprint g
+              (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit m
+                  (n + 1)) ∈ rowGateXFootprint g
       | .inr (.inl (t', i, j)) =>
           t' = t ∧
             ∃ (hi : i.val < m) (hj : j.val < n + 1),
-              (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb m (n + 1)) ∈ rowGateXFootprint g
+              (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit m
+                  (n + 1)) ∈ rowGateXFootprint g
       | .inr (.inr _) => False
 
 /-- Equivalent non-dependent predicate on `(spec, g, s.val)` for clean equational rewriting. -/
@@ -1185,17 +1211,17 @@ def gateHitsLinkAux {L W T : ℕ}
   | .idle, g, _ => Empty.elim g
   | .col m n, g, .inl (t', i, j) =>
       t' = t ∧ ∃ (hi : i.val < m + 2) (hj : j.val < n + 1),
-        (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb (m + 1) n) ∈ colGateXFootprint g
+        (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit (m + 1) n) ∈ colGateXFootprint g
   | .col m n, g, .inr (.inl (t', i, j)) =>
       t' = t ∧ ∃ (hi : i.val < m + 1) (hj : j.val < n),
-        (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb (m + 1) n) ∈ colGateXFootprint g
+        (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit (m + 1) n) ∈ colGateXFootprint g
   | .col _ _, _, .inr (.inr _) => False
   | .row m n, g, .inl (t', i, j) =>
       t' = t ∧ ∃ (hi : i.val < m + 1) (hj : j.val < n + 2),
-        (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb m (n + 1)) ∈ rowGateXFootprint g
+        (.inr (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit m (n + 1)) ∈ rowGateXFootprint g
   | .row m n, g, .inr (.inl (t', i, j)) =>
       t' = t ∧ ∃ (hi : i.val < m) (hj : j.val < n + 1),
-        (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : Qb m (n + 1)) ∈ rowGateXFootprint g
+        (.inl (⟨i.val, hi⟩, ⟨j.val, hj⟩) : RectSpacetime.Qubit m (n + 1)) ∈ rowGateXFootprint g
   | .row _ _, _, .inr (.inr _) => False
 
 /-- The round index of a spacetime location for arbitrary rectangle dimensions `(L, W)`. -/
@@ -1273,7 +1299,7 @@ theorem card_concreteSrc_le_four {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec : Fin
     · dsimp only [StepGate]
       simp only [t₀, locRound] at hLt hWt
       simp only [GrowSpacetime.Active, hLt, hWt] at hl
-      let q : Qb (m + 1) n := .inr (⟨i.val, hl.1⟩, ⟨j.val, hl.2⟩)
+      let q : RectSpacetime.Qubit (m + 1) n := .inr (⟨i.val, hl.1⟩, ⟨j.val, hl.2⟩)
       have hq : (univ.filter fun g : ColGate m n =>
           gateHitsLinkAux t₀ (.col m n) g (.inl (t', i, j))) ⊆
           univ.filter fun g : ColGate m n => q ∈ colGateXFootprint g := by
@@ -1285,7 +1311,7 @@ theorem card_concreteSrc_le_four {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec : Fin
     · dsimp only [StepGate]
       simp only [t₀, locRound] at hLt hWt
       simp only [GrowSpacetime.Active, hLt, hWt] at hl
-      let q : Qb (m + 1) n := .inl (⟨i.val, by omega⟩, ⟨j.val, by omega⟩)
+      let q : RectSpacetime.Qubit (m + 1) n := .inl (⟨i.val, by omega⟩, ⟨j.val, by omega⟩)
       have hq : (univ.filter fun g : ColGate m n =>
           gateHitsLinkAux t₀ (.col m n) g (.inr (.inl (t', i, j)))) ⊆
           univ.filter fun g : ColGate m n => q ∈ colGateXFootprint g := by
@@ -1302,7 +1328,7 @@ theorem card_concreteSrc_le_four {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec : Fin
     · dsimp only [StepGate]
       simp only [t₀, locRound] at hLt hWt
       simp only [GrowSpacetime.Active, hLt, hWt] at hl
-      let q : Qb m (n + 1) := .inr (⟨i.val, hl.1⟩, ⟨j.val, hl.2⟩)
+      let q : RectSpacetime.Qubit m (n + 1) := .inr (⟨i.val, hl.1⟩, ⟨j.val, hl.2⟩)
       have hq : (univ.filter fun g : RowGate m n =>
           gateHitsLinkAux t₀ (.row m n) g (.inl (t', i, j))) ⊆
           univ.filter fun g : RowGate m n => q ∈ rowGateXFootprint g := by
@@ -1314,7 +1340,7 @@ theorem card_concreteSrc_le_four {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec : Fin
     · dsimp only [StepGate]
       simp only [t₀, locRound] at hLt hWt
       simp only [GrowSpacetime.Active, hLt, hWt] at hl
-      let q : Qb m (n + 1) := .inl (⟨i.val, by omega⟩, ⟨j.val, by omega⟩)
+      let q : RectSpacetime.Qubit m (n + 1) := .inl (⟨i.val, by omega⟩, ⟨j.val, by omega⟩)
       have hq : (univ.filter fun g : RowGate m n =>
           gateHitsLinkAux t₀ (.row m n) g (.inr (.inl (t', i, j)))) ⊆
           univ.filter fun g : RowGate m n => q ∈ rowGateXFootprint g := by
@@ -1352,7 +1378,7 @@ theorem card_concreteSrc_mult_le_two {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec :
     cases sp with
     | idle => exact Empty.elim g
     | col m n =>
-      let qOf : GrowSpacetime.Loc L W T Lt Wt → Option (Qb (m + 1) n) := fun s =>
+      let qOf : GrowSpacetime.Loc L W T Lt Wt → Option (RectSpacetime.Qubit (m + 1) n) := fun s =>
         match s.val with
         | .inl (_, i, j) =>
             if h : i.val < m + 2 ∧ j.val < n + 1 then some (.inr (⟨i.val, h.1⟩, ⟨j.val, h.2⟩))
@@ -1403,7 +1429,7 @@ theorem card_concreteSrc_mult_le_two {L W T : ℕ} {Lt Wt : ℕ → ℕ} {spec :
       have hcard : S.card = (S.image qOf).card := (card_image_of_injOn hinj).symm
       exact hcard ▸ (card_le_card himg).trans (card_image_le.trans (card_colGateXFootprint_le g))
     | row m n =>
-      let qOf : GrowSpacetime.Loc L W T Lt Wt → Option (Qb m (n + 1)) := fun s =>
+      let qOf : GrowSpacetime.Loc L W T Lt Wt → Option (RectSpacetime.Qubit m (n + 1)) := fun s =>
         match s.val with
         | .inl (_, i, j) =>
             if h : i.val < m + 1 ∧ j.val < n + 2 then some (.inr (⟨i.val, h.1⟩, ⟨j.val, h.2⟩))

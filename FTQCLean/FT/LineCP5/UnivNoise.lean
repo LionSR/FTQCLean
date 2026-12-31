@@ -44,6 +44,8 @@ open CSSTower (Circuit Op)
 
 namespace BS5Tower
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 /-! ### The controller of a level -/
 
 section Controller
@@ -84,7 +86,7 @@ theorem ULevel.cellInv_ctl {lv : ULevel A} (hg : UGood A lv) (l : lv.B.L) :
 /-- **The level with the bases chosen on the logical record `κ`, as a Clifford circuit** without
 Hadamard or phase gates. All these circuits share locations, qubits and program. -/
 abbrev ULevel.sliceS (lv : ULevel A) (κ : A.C.L → Bool) : STower.Circuit (A.C.L → Bool) :=
-  BS5Line.toS (lv.slice κ)
+  ofCSS (lv.slice κ)
 
 end Controller
 
@@ -126,12 +128,12 @@ noncomputable def G (N : UNoise lv H q) (l : lv.B.L) : CoherentTower.Op (Cfg lv.
 
 /-- **The evolution with feed-forward**: the time-ordered product of the physical locations. -/
 noncomputable def evolution (N : UNoise lv H q) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
-  evolS (BS5Line.toS lv.B) _ N.V
+  evolS (ofCSS lv.B) _ N.V
 
 /-- The fault-path operators of the evolution with feed-forward (eq. (15.34)). -/
 noncomputable def pathOp (N : UNoise lv H q) (Φ : Finset lv.B.L) :
     CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
-  evolS (BS5Line.toS lv.B) _ (Φ.piecewise (fun l => N.V l - N.G l) N.G)
+  evolS (ofCSS lv.B) _ (Φ.piecewise (fun l => N.V l - N.G l) N.G)
 
 theorem V_sub_G (N : UNoise lv H q) (l : lv.B.L) :
     N.V l - N.G l = selOp (lv.ctl l) fun κ => (N.N κ).V l - (N.N κ).G l := by
@@ -157,8 +159,8 @@ of the fault-path operators, which are locally bounded with the rate `q`. -/
 theorem sum_pathOp_and_isLocallyBounded [Nontrivial H] (N : UNoise lv H q) (hg : UGood A lv) :
     ∑ Φ, N.pathOp Φ = N.evolution ∧ IsLocallyBounded N.pathOp fun _ => q := by
   obtain ⟨h1, h2⟩ := NonMarkovianModel.isLocallyBounded_split
-    (evolS (BS5Line.toS lv.B) (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H))
-    (norm_evolS_le (BS5Line.toS lv.B)) N.G (fun l => N.V l - N.G l) fun l => by
+    (evolS (ofCSS lv.B) (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H))
+    (norm_evolS_le (ofCSS lv.B)) N.G (fun l => N.V l - N.G l) fun l => by
       rw [add_sub_cancel]
       exact N.norm_V_le hg l
   refine ⟨h1.trans (by simp only [add_sub_cancel]; rfl), fun S => (h2 S).trans ?_⟩
@@ -215,8 +217,8 @@ theorem evolS_selOp_apply (hg : UGood A lv)
     (hY : ∀ κ l, ReadsAt l (Y κ l))
     (hc : ∀ κ κ' l, (∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) → Y κ l = Y κ' l)
     (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H) (p : Cfg lv.B.L lv.B.Q) :
-    evolS (BS5Line.toS lv.B) _ (fun l => selOp (lv.ctl l) fun τ => Y τ l) Ψ p =
-      evolS (BS5Line.toS lv.B) _ (Y (lv.dec (regRec lv.B.prog p.1))) Ψ p := by
+    evolS (ofCSS lv.B) _ (fun l => selOp (lv.ctl l) fun τ => Y τ l) Ψ p =
+      evolS (ofCSS lv.B) _ (Y (lv.dec (regRec lv.B.prog p.1))) Ψ p := by
   rw [evolS_apply, evolS_apply]
   exact prod_apply_causal hg Y hY hc Ψ lv.B.prog (List.prefix_refl _) _ p fun _ _ => rfl
 

@@ -40,7 +40,7 @@ local instance fintypePairedProbe : Fintype (PairedReplacement.Probe I p) := inf
 local instance fintypeBank : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance fintypeJunk : Fintype (Junk I p) := inferInstance
 local instance fintypeTailReference : Fintype (TailReference Unit I p) := inferInstance
-local instance fintypeLiveRef : Fintype (PairedReplacement.Live (TailReference Unit I p) I p) :=
+local instance fintypeLiveRef : Fintype (LiveData (TailReference Unit I p) I p) :=
   inferInstance
 local instance fintypeOutputRef : Fintype (PairedReplacement.Output (TailReference Unit I p) I p) :=
   inferInstance
@@ -62,17 +62,17 @@ local instance decEqHeld : DecidableEq (PairedReplacement.Spectator (TailReferen
   FinalFactoryFault.finalDecEqRest p
 local instance fintypeHead : Fintype (Head Unit I p) := inferInstance
 local instance fintypeLiveData :
-    Fintype (PrivateRejectionFlags.LiveData (Spectators Unit I p) I p) :=
+    Fintype (LiveData (LiveData Unit I p) I p) :=
   inferInstance
 local instance fintypeWithPreBank : Fintype (WithPreBank Unit I p) := inferInstance
 local instance decEqWord : DecidableEq (I → ZMod p) := inferInstance
-local instance decEqSpectators : DecidableEq (Spectators Unit I p) := inferInstance
+local instance decEqSpectators : DecidableEq (LiveData Unit I p) := inferInstance
 local instance decEqLiveData :
-    DecidableEq (PrivateRejectionFlags.LiveData (Spectators Unit I p) I p) :=
+    DecidableEq (LiveData (LiveData Unit I p) I p) :=
   inferInstance
 local instance decEqHead : DecidableEq (Head Unit I p) := inferInstance
 local instance decEqWithPreBank : DecidableEq (WithPreBank Unit I p) := inferInstance
-local instance decEqLiveRef : DecidableEq (PairedReplacement.Live (TailReference Unit I p) I p) :=
+local instance decEqLiveRef : DecidableEq (LiveData (TailReference Unit I p) I p) :=
   inferInstance
 
 end FTQCLean.AharonovBenOr.FactoryMass
@@ -829,11 +829,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
@@ -919,11 +919,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p

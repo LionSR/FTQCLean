@@ -38,7 +38,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 variable {R : Type}
 
 local notation "W" => DitWord I p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "In" => Input I p
 local notation "Out" => Output I p
 local notation "Wire" => RepeatedExtraction.Site I I
@@ -324,7 +324,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R]
 variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
-local notation "Tags" => JointExtractionFault.Raw I p
+local notation "Tags" => AharonovBenOr.Raw I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p

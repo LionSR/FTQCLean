@@ -13,6 +13,7 @@ reservations, including when there are no intervening stages.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Row
@@ -23,10 +24,10 @@ open Wiring
 
 variable {m b n : ℕ}
 
-noncomputable def firstMap (m : ℕ) : RQ m m ↪ Site m :=
+noncomputable def firstMap (m : ℕ) : Qubit m m ↪ Site m :=
   ⟨startAt (square m) 0, fun _ _ h => eq_of_heq (Sigma.mk.inj (Sum.inl.inj h)).2⟩
 
-noncomputable def finalMap (m : ℕ) : RQ m m ↪ Site m :=
+noncomputable def finalMap (m : ℕ) : Qubit m m ↪ Site m :=
   ⟨Patch.last (square m), fun _ _ h => Sum.inr.inj h⟩
 
 noncomputable def pins (m b n : ℕ) : Finset (Site m) :=
@@ -36,7 +37,7 @@ noncomputable def pins (m b n : ℕ) : Finset (Site m) :=
 theorem covers (S : Finset (Site m)) :
     pins m b n ⊆ S ↔ Ends (square m) (plan m b n) S := by
   rw [pins, union_subset_iff, Ends]
-  have c (x : RQ m m → F2) (e : RQ m m ↪ Site m) :
+  have c (x : Qubit m m → F2) (e : Qubit m m ↪ Site m) :
       (F2.support x).map e ⊆ S ↔ ∀ q, x q ≠ 0 → e q ∈ S := by
     constructor
     · exact fun h q hq => h (mem_map.mpr ⟨q,F2.mem_support.mpr hq,rfl⟩)
@@ -61,7 +62,7 @@ theorem pins_card (size : n + 2 * (b + 2) = m + 1) :
   omega
 
 theorem separate_pins (i : Fin (rounds m + 1)) (c : RZ m m) :
-    readAt (square m) i c ∉ pins m b n := by
+    (square m).readAt i c ∉ pins m b n := by
   intro h
   rcases mem_union.mp h with h|h
   · obtain ⟨q,_,a⟩ := mem_map.mp h

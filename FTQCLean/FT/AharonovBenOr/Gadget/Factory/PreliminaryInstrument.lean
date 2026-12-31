@@ -28,11 +28,11 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
 local notation "D" => ZMod p
-local notation "Spect" => Spectators R I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData R I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head R I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank R I p
 local notation "TRef" => TailReference R I p
 local notation "In" => TailInput R I p

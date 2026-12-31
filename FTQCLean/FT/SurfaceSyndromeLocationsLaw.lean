@@ -42,7 +42,7 @@ def leaf (K : ℕ) : Reservation (Layout.SourceAddr 24 K) :=
 
 def tree (K : ℕ) : (r : ℕ) → Reservation (Layout.Tree 24 K r)
   | 0 => leaf K
-  | r + 1 => (((instruction (K + 1)).copies Addr).beside ((tree K r).copies Label)).copies
+  | r + 1 => (((instruction (K + 1)).copies Addr).beside ((tree K r).copies QRM15Point)).copies
       Retry
 
 end LayoutTable

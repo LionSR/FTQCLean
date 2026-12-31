@@ -32,6 +32,9 @@ theorem pulse_count : Fintype.card Pulse = 10 := by simp [Pulse, Color]
 /-- Each output supports an arbitrary pair of X and Z bits. -/
 abbrev Stamp := (F2 × F2) × (F2 × F2)
 
+/-- An `X` mark on the first port. -/
+def xStamp : Stamp := ((1, 0), 0)
+
 abbrev Draw (P C : Type) := C ⊕ P → Pulse → Stamp
 
 namespace Scan

@@ -353,7 +353,7 @@ open FTQCLean.AddressedFaultSupport
 
 namespace FTQCLean.AharonovBenOr.ElementaryReplacement
 
-open PairedReplacement (Input Output Live Probe SpareBank Bank Spectator layout replaced)
+open PairedReplacement (Input Output Probe SpareBank Bank Spectator layout replaced)
 open FlaggedCoupling (Grid)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
@@ -364,7 +364,7 @@ abbrev WithWork (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Output R I p ×
 
 local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (SpareBank I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance

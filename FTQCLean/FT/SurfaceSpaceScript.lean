@@ -18,6 +18,8 @@ open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
+open Relay (Supplies)
+
 open Logical Initialization
 open Memory.Extraction (Stamp)
 open Relay.Ledger (restrict)
@@ -76,7 +78,7 @@ noncomputable def act (i : ActiveAddr) (a : Act 6) (free : Device.Clifford a) :
   follows _ _ t := .act i a free t
   causal _ _ _ _ _ _ := Control.seen (some a) _ _
 
-noncomputable def load (i : ActiveAddr) (u : Label) (h : Script m l M) :
+noncomputable def load (i : ActiveAddr) (u : QRM15Point) (h : Script m l M) :
     Script m ((i, some u) :: l) (fun D p => inject (D i) (p u) (M D p)) where
   replay D p t := Control.join ([some (.read 0 .t)], [0]) (h.replay D p t.2.2)
   aligned D p t := by

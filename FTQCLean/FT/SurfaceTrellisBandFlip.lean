@@ -8,7 +8,7 @@ import FTQCLean.FT.SurfaceTrellisBandLaw
 /-!
 # Changing the input complements the band answer
 
-Label exchange toggles the same seam coordinate at every time.
+QRM15Point exchange toggles the same seam coordinate at every time.
 All detector differences are identical even for a single slice.
 Only the initial parity changes. The argument applies to every
 raw record, including records of weight zero.

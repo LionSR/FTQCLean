@@ -869,6 +869,18 @@ row `i` checks the adjacent pair of bits `(i, i + 1)`. -/
 def openRepCheck (m : ℕ) : Matrix (Fin m) (Fin (m + 1)) F2 :=
   Matrix.of fun i j => if j.val = i.val ∨ j.val = i.val + 1 then 1 else 0
 
+/-- The qubits of the `m × n` rectangular patch `hgp (openRepCheck m) (openRepCheck n)`:
+`(m + 1)(n + 1)` primal qubits `Sum.inl` and `m n` dual qubits `Sum.inr`. -/
+abbrev HGP.OpenPatch.Qubit (m n : ℕ) : Type :=
+  (Fin (m + 1) × Fin (n + 1)) ⊕ (Fin m × Fin n)
+
+/-- The qubits of the square patch `surfaceCode m`, the unrotated surface code. -/
+abbrev SurfaceQubit (m : ℕ) : Type := HGP.OpenPatch.Qubit m m
+
+/-- The qubits of the planar code `hgp (openRepCheck a)ᵀ (openRepCheck b)ᵀ` (DKLP §3.2):
+vertical edges `inl (i, j)`, horizontal edges `inr (i, j)`. -/
+abbrev RectSpacetime.Qubit (a b : ℕ) : Type := (Fin a × Fin b) ⊕ (Fin (a + 1) × Fin (b + 1))
+
 theorem openRepCheck_mulVec_apply (m : ℕ) (x : Fin (m + 1) → F2) (i : Fin m) :
     (openRepCheck m *ᵥ x) i = x i.castSucc + x i.succ := by
   simp only [Matrix.mulVec, dotProduct, openRepCheck, Matrix.of_apply]

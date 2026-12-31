@@ -24,6 +24,9 @@ namespace Toric
 /-- Periodic lattice coordinates, used for vertices and lower face labels. -/
 abbrev Site (L : ℕ) := Fin L × Fin L
 
+/-- The detector coordinates of a memory with `T` rounds: a time layer and a site. -/
+abbrev Detector (L T : ℕ) := Fin (T + 1) × Site L
+
 /-- Horizontal and vertical edges in the order used by the hypergraph product. -/
 abbrev Edge (L : ℕ) := Site L ⊕ Site L
 

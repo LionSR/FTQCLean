@@ -16,6 +16,7 @@ the real classical output laws.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Joint
@@ -24,7 +25,7 @@ open SurfaceComputation.Window FrameDem
 
 open SurfaceUniversal ToggleLaw
 
-variable {m : ℕ} (f : Pulse (RQ m m) (RX m m) (RZ m m)) (e : PatchWord m)
+variable {m : ℕ} (f : Pulse (Qubit m m) (RX m m) (RZ m m)) (e : PatchWord m)
 
 noncomputable def live (a : F2) := ∑ r, Read.measure e ((square m).onlineVector false f r) a
 

@@ -95,16 +95,13 @@ def xClsE : List Fn := (List.finRange 11).map fun i => ((0, maskQ (ecNum 4 hn) (
 /-- The functionals reading the class of the `Z` part of the residual error. -/
 def zClsE : List Fn := (List.finRange 11).map fun i => ((maskQ (ecNum 4 hn) (blkE i), 0), [])
 
-/-- The functionals reading the class of the outcomes of the block measured from `s`. -/
-def clsFE (s : ℕ) : List Fn := (List.finRange 11).map fun i => ((0, 0), rowP s (clsL i))
-
 /-- The functionals reading the syndrome of the outcomes of the block measured from `s`. -/
 def synFE (s : ℕ) : List Fn :=
   (List.finRange 4).map fun i => ((0, 0), rowP s (clsL (Fin.castLE (by norm_num) i)))
 
 /-- The `74` functionals of error correction, in the order of `Q15.encEC`. -/
-def ecFs : List Fn := xClsE ++ (zClsE ++ (synFE 204 ++ (clsFE 101 ++ (clsFE 174 ++
-  (synFE 423 ++ (clsFE 320 ++ clsFE 393))))))
+def ecFs : List Fn := xClsE ++ (zClsE ++ (synFE 204 ++ (clsF 101 ++ (clsF 174 ++
+  (synFE 423 ++ (clsF 320 ++ clsF 393))))))
 
 theorem enum_ecNum : Enum (ecNum 4 hn) (List.range 105) :=
   enum_range (ecNum 4 hn) 105
@@ -159,9 +156,9 @@ theorem bitsOf_zClsE :
   exact bitsOf_map_finRange _ _ _ fun i => absVal_zClsE L hL F i
 
 theorem bitsOf_clsFE (s : ℕ) :
-    bitsOf ((clsFE s).map fun f => decide ((ecNum 4 hn).absVal L hL f F = 1)) =
+    bitsOf ((clsF s).map fun f => decide ((ecNum 4 hn).absVal L hL f F = 1)) =
       natV (clsV (strAt L.length s (((ecNum 4 hn).frag L hL).flipIn 0 F))) := by
-  unfold clsFE
+  unfold clsF
   exact bitsOf_map_finRange _ _ _ fun i => absVal_clsE L hL F s i
 
 theorem bitsOf_synFE (s : ℕ) :
@@ -228,7 +225,7 @@ theorem encEC_sig (F : (ecFrag 4 hn).Loc → Symp (Fin (blockLen 4) ⊕ Fin (6 *
   simp only [List.map_append, bitsOf_append]
   rw [bitsOf_xClsE, bitsOf_zClsE, bitsOf_synFE, bitsOf_clsFE, bitsOf_clsFE, bitsOf_synFE,
     bitsOf_clsFE, bitsOf_clsFE]
-  simp only [List.length_map, xClsE, zClsE, clsFE, synFE, List.length_finRange]
+  simp only [List.length_map, xClsE, zClsE, clsF, synFE, List.length_finRange]
   rfl
 
 /-- **The test of a signature of error correction**: the classes of the two parts of the

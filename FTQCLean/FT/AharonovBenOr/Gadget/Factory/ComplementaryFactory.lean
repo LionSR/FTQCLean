@@ -67,13 +67,13 @@ local notation "TRef" => TailReference R I p
 local notation "Site" => ElementarySwap.Site I
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
 local instance : Fintype (PairedReplacement.Spectator TRef I p) := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output TRef I p) := inferInstance
 local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
@@ -154,7 +154,7 @@ local notation "Work" => TailOutput R I p
 
 local instance : Fintype TRef := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
@@ -331,7 +331,7 @@ theorem finalCopy_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, �
   let S := syndromeTarget SrcCode.toAddSubgroup
   let u : PairedReplacement.Probe I p → ℂ := fun raw =>
     S (fun i => raw (false, i)) * syndromeTarget (DualCode).toAddSubgroup (fun i => raw (true, i))
-  let v : PairedReplacement.Live TRef I p → ℂ := fun x =>
+  let v : LiveData TRef I p → ℂ := fun x =>
     let r := x.1.1
     ψ r.1.1 * S x.1.2 * probeProfile p (SrcCode).toAddSubgroup 0 r.1.2 r.2 * S x.2
   have hu (raw : PairedReplacement.Probe I p) (h : u raw ≠ 0) :
@@ -590,16 +590,16 @@ local notation "TRef" => TailReference R I p
 local notation "Pre" => WithPreBank R I p
 local notation "Work" => TailOutput R I p
 
-local instance : Fintype (Spectators R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype (Head R I p) := inferInstance
 local instance : Fintype Pre := inferInstance
 local instance : Fintype TRef := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq Pre := inferInstance
 local instance : DecidableEq TRef := inferInstance

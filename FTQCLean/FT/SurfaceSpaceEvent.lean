@@ -55,7 +55,7 @@ theorem index_event (j : Fin 1146) : Calendar.index (event j).1 = j := by
 theorem event_mem (j : Fin 1146) : event j ∈ Timing.schedule := List.getElem_mem _
 
 private theorem single {x y : Timing.Slot} (a : x ∈ Timing.schedule)
-    (b : y ∈ Timing.schedule) {u : Label} (hx : x.2 = some u) (hy : y.2 = some u) :
+    (b : y ∈ Timing.schedule) {u : QRM15Point} (hx : x.2 = some u) (hy : y.2 = some u) :
     x = y := by
   have h : (Timing.schedule.filterMap Prod.snd).Nodup := by
     rw [Timing.children, List.nodup_reverse]
@@ -68,24 +68,24 @@ private theorem single {x y : Timing.Slot} (a : x ∈ Timing.schedule)
     r.imp fun {_ _} e v g l => (e v l g).symm
   exact (List.Pairwise.forall_of_forall_of_flip (fun _ _ _ _ _ => rfl) r s a b) u hx hy
 
-noncomputable def loadIndex (u : Label) := Calendar.index (Timing.loadPort u)
+noncomputable def loadIndex (u : QRM15Point) := Calendar.index (Timing.loadPort u)
 
-theorem loaded (u : Label) : event (loadIndex u) = (Timing.loadPort u, some u) := by
+theorem loaded (u : QRM15Point) : event (loadIndex u) = (Timing.loadPort u, some u) := by
   obtain ⟨l, r, e, _⟩ := Timing.release_at u
   have h : (Timing.loadPort u, some u) ∈ Timing.schedule := by rw [e]; simp
   exact List.inj_on_of_nodup_map Timing.nodup (event_mem _) h
     (Calendar.index_unique (index_event _))
 
-theorem unique_load {j : Fin 1146} {u : Label} (h : (event j).2 = some u) :
+theorem unique_load {j : Fin 1146} {u : QRM15Point} (h : (event j).2 = some u) :
     j = loadIndex u := by
   have e := single (event_mem j) (event_mem (loadIndex u)) h (by rw [loaded])
   exact (index_event j).symm.trans ((congrArg (fun x => Calendar.index x.1) e).trans
     (index_event _))
 
-theorem after_load (u : Label) : (loadIndex u).val + 1 < 1146 :=
+theorem after_load (u : QRM15Point) : (loadIndex u).val + 1 < 1146 :=
   (Calendar.release u).trans_lt (lt_of_le_of_lt (Hold.delay_bounds u).2 (by decide))
 
-theorem synchronized (K d t : ℕ) {j : Fin 1146} {u : Label} (h : (event j).2 = some u) :
+theorem synchronized (K d t : ℕ) {j : Fin 1146} {u : QRM15Point} (h : (event j).2 = some u) :
     deadline K d t u = cut K (t + duration K d) 1146 j + span (K + 1) := by
   rw [unique_load h, deadline, ← Calendar.release, Nat.succ_mul, ← add_assoc]
   rfl

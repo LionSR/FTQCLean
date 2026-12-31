@@ -24,35 +24,35 @@ namespace Tree
 
 def Ports : ℕ → Type
   | 0 => Empty
-  | r + 1 => Retry × (Addr ⊕ Label × Ports r)
+  | r + 1 => Retry × (Addr ⊕ QRM15Point × Ports r)
 
 def Seeds : ℕ → Type
   | 0 => Unit
-  | r + 1 => Retry × Label × Seeds r
+  | r + 1 => Retry × QRM15Point × Seeds r
 
 noncomputable instance portsFinite (r : ℕ) : Fintype (Ports r) := by
   induction r with
   | zero => exact inferInstanceAs (Fintype Empty)
-  | succ r ih => exact inferInstanceAs (Fintype (Retry × (Addr ⊕ Label × Ports r)))
+  | succ r ih => exact inferInstanceAs (Fintype (Retry × (Addr ⊕ QRM15Point × Ports r)))
 
 noncomputable instance seedsFinite (r : ℕ) : Fintype (Seeds r) := by
   induction r with
   | zero => exact inferInstanceAs (Fintype Unit)
-  | succ r ih => exact inferInstanceAs (Fintype (Retry × Label × Seeds r))
+  | succ r ih => exact inferInstanceAs (Fintype (Retry × QRM15Point × Seeds r))
 
 noncomputable instance portsDec (r : ℕ) : DecidableEq (Ports r) := Classical.decEq _
 noncomputable instance seedsDec (r : ℕ) : DecidableEq (Seeds r) := Classical.decEq _
 
 def slot (r : ℕ) (c : Retry) : Addr ↪ Ports (r + 1) :=
-  (Layout.left _ (Label × Ports r)).trans (Layout.fix c)
+  (Layout.left _ (QRM15Point × Ports r)).trans (Layout.fix c)
 
-def branch (r : ℕ) (c : Retry) (i : Label) : Ports r ↪ Ports (r + 1) :=
+def branch (r : ℕ) (c : Retry) (i : QRM15Point) : Ports r ↪ Ports (r + 1) :=
   ((Layout.fix i).trans (Layout.right Addr _)).trans (Layout.fix c)
 
-def child (r : ℕ) (c : Retry) (i : Label) : Seeds r ↪ Seeds (r + 1) :=
+def child (r : ℕ) (c : Retry) (i : QRM15Point) : Seeds r ↪ Seeds (r + 1) :=
   (Layout.fix i).trans (Layout.fix c)
 
-theorem separate {r : ℕ} {c d : Retry} {i j : Label} {x y : Seeds r}
+theorem separate {r : ℕ} {c d : Retry} {i j : QRM15Point} {x y : Seeds r}
     (e : child r c i x = child r d j y) : c = d ∧ i = j := by
   change (c, i, x) = (d, j, y) at e
   exact ⟨(Prod.mk.inj e).1, (Prod.mk.inj (Prod.mk.inj e).2).1⟩

@@ -389,13 +389,13 @@ local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (TailReference R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
 
 /-- Block three at a fixed output word of the literal third-to-fourth
@@ -536,7 +536,7 @@ theorem beforeTail_coherentFourth_mulVec_of_lt (α : DitWord I p) (ha : Function
   simp only [Matrix.mulVec_sum]
   have hslice (w : DitWord I p) :
       undoFirst p c *ᵥ
-        (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
+        (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (C : Set (DitWord I p)) 1 *ᵥ
           (rotate13 p c *ᵥ headTensor p ψ S S (fun z => S z * β (w - z)) (Pi.single w 1) S)) =
       liveTensor p ψ S S (rotatedThirdSlice p α ha h₀ d β w)
         (recordedFourth p (C : Set (DitWord I p)) (Pi.single w 1)) S := by
@@ -547,7 +547,7 @@ theorem beforeTail_coherentFourth_mulVec_of_lt (α : DitWord I p) (ha : Function
       (fun y t ht => rotatedThirdSlice_invariant_of_lt p α ha h₀ hd β w y t ht),
       undoFirst_tensor, hInv]
   change (∑ w : DitWord I p, undoFirst p c *ᵥ
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (C : Set (DitWord I p)) 1 *ᵥ
       (rotate13 p c *ᵥ headTensor p ψ S S (fun z => S z * β (w - z)) (Pi.single w 1) S))) = _
   simp only [hslice]
   funext ⟨⟨⟨⟨⟨⟨r, b⟩, e'⟩, a⟩, y⟩, w⟩, bank⟩

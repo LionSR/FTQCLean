@@ -198,7 +198,7 @@ theorem necessary (hp : 0 < p) (h : p ≤ Buffered.rate) :
   intro n B ε hn fit pos small ok
   obtain ⟨K,r,b,hb,a⟩ := ok
   obtain ⟨P,reads⟩ := exists_reader n
-  let Z : Location K r n n → Stamp := fun _ => Initialization.Patch.pulse
+  let Z : Location K r n n → Stamp := fun _ => Memory.Extraction.xStamp
   refine need (environment hn fit P b Z hp.le u) b.data hn pos small hb ?_
   intro x
   rw [← represented hn fit P b Z hp.le u, ← reads x]

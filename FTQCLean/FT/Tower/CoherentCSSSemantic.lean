@@ -17,7 +17,7 @@ steps 2–3 of `docs/research/coherent_exact_coefficients.md`) directly into the
 `#(CSSTower.SemMal.semPairs false D j) ≤ 206985` (`FTQCLean.FT.Tower.SemanticMalignantCount`).
 
 For every CSS circuit `C : CSSTower.Circuit Out` acting on prepared qubits (`PrepFirst ∅ C.prog`),
-we embed `towerQ C L` into `STower.Circuit Out` via `QCoh.SemMal.ofCSS` (zero Hadamard/phase
+we embed `towerQ C L` into `STower.Circuit Out` via `STower.Circuit.ofCSS` (zero Hadamard/phase
 flags, identical Kraus operators and Born-rule outcome law) and prove Theorem 15.5 under
 `QCoh.QNoise` (coherent non-Markovian noise with an arbitrary shared Hilbert-space bath `H`) and
 arbitrary Pauli-confined `QCoh.FaultWeights`:
@@ -57,63 +57,7 @@ namespace QCoh
 namespace SemMal
 
 open CSSTower CSSTower.SemMal HTower STower CoherentTower
-
-/-! ### Embedding CSS circuits into `STower.Circuit` -/
-
-section Embed
-
-variable {Out : Type}
-
-/-- View a CSS circuit as a Clifford circuit with no Hadamard or phase gates. -/
-abbrev ofCSS (C : CSSTower.Circuit Out) : STower.Circuit Out where
-  toHCircuit := { toCircuit := C, had := fun _ => false }
-  ph := fun _ => false
-  dg := fun _ => false
-
-theorem skraus_ofCSS {Q : Type} [Fintype Q] [DecidableEq Q] (β : Bool) (op : Op Q) (f : Fault)
-    (m : Bool) :
-    skraus β false false false op f m = kraus β op f m := by
-  cases op <;> rfl
-
-theorem skprod_ofCSS {L Q : Type} [Fintype Q] [DecidableEq Q] (β : L → Bool) (F : L → Fault)
-    (P : List (L × Op Q)) (m : L → Bool) :
-    skprod β (fun _ => false) (fun _ => false) (fun _ => false) F P m = kprod β F P m := by
-  induction P using List.reverseRecOn with
-  | nil => rfl
-  | append_singleton P x ih => rw [skprod_snoc, kprod_snoc, skraus_ofCSS, ih]
-
-theorem ofCSS_branchProb (C : CSSTower.Circuit Out) (F : C.L → Fault) (m : C.L → Bool) :
-    (ofCSS C).branchProb F m = C.branchProb F m := by
-  change ∑ u, Complex.normSq (skprod C.basis (fun _ => false) (fun _ => false) (fun _ => false)
-    F C.prog m u 0) = ∑ u, Complex.normSq (kprod C.basis F C.prog m u 0)
-  rw [skprod_ofCSS]
-
-/-- The Born-rule outcome distribution of `ofCSS C` coincides with that of `C`. -/
-theorem ofCSS_bornLaw [DecidableEq Out] (C : CSSTower.Circuit Out) (F : C.L → Fault) :
-    (ofCSS C).bornLaw F = C.bornLaw F := by
-  funext x
-  simp only [STower.Circuit.bornLaw, STower.Circuit.recDist, CSSTower.Circuit.bornLaw,
-    ofCSS_branchProb]
-  change ∑ r : C.L → Bool, (if C.readout r = x then
-        ∑ m : C.L → Bool, if C.qrecord F m = r then C.branchProb F m else 0 else 0) =
-      ∑ m with C.readout (C.qrecord F m) = x, C.branchProb F m
-  have hcomm :
-      ∑ r : C.L → Bool, (if C.readout r = x then
-        ∑ m : C.L → Bool, if C.qrecord F m = r then C.branchProb F m else 0 else 0) =
-      ∑ m : C.L → Bool, ∑ r : C.L → Bool,
-        if C.readout r = x then (if C.qrecord F m = r then C.branchProb F m else 0) else 0 := by
-    rw [Finset.sum_comm]
-    refine sum_congr rfl fun r _ => ?_
-    split_ifs <;> simp
-  rw [hcomm, sum_filter]
-  refine sum_congr rfl fun m _ => ?_
-  rw [sum_eq_single (C.qrecord F m)]
-  · simp
-  · intro r _ hne
-    simp [Ne.symm hne]
-  · simp
-
-end Embed
+open STower.Circuit (ofCSS ofCSS_bornLaw)
 
 /-! ### Semantic bad locations along the CSS tower -/
 

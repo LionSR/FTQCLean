@@ -93,7 +93,7 @@ private noncomputable def tail : TailHistory C 2 plan.order [finalRaw] :=
 /- A third addressed replacement in the actual output tail can change
 the observed raw word. The two extraction faults and the tail fault
 still occupy only two data coordinates. -/
-example (ψ : Bool × C → ℂ) (raw : JointExtractionFault.Raw I 5) :
+example (ψ : Bool × C → ℂ) (raw : Raw I 5) :
     JointExtractionFault.selectRaw raw
       (runHalf C (Pi.single 0 1) 0 ψ (evalHistory history.steps) (evalHistory tail.steps)) ∈
         weylSetSpan ({0, 1} : Finset I) (JointPhaseExtractionFault.extendCode C ψ) := by

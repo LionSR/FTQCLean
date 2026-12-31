@@ -45,10 +45,6 @@ namespace RectSpacetime
 
 variable {a b T : ℕ}
 
-/-- The qubits of `planarCode a b` (DKLP §3.2): vertical edges `inl (i, j)`, horizontal edges
-`inr (i, j)`. -/
-abbrev Qubit (a b : ℕ) := (Fin a × Fin b) ⊕ (Fin (a + 1) × Fin (b + 1))
-
 /-- The `Z`-checks (faces) of `planarCode a b` (DKLP §3.2). -/
 abbrev Face (a b : ℕ) := Fin a × Fin (b + 1)
 

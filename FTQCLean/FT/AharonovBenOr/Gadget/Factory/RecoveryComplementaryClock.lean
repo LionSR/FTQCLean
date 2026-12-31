@@ -228,7 +228,7 @@ theorem active_dispatch [Nonempty I] (α : W) (ha : Function.Injective α)
 local notation "TRef" => TailReference R I p
 local instance : Fintype TRef := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance

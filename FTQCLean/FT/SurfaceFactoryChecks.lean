@@ -121,7 +121,7 @@ theorem prep_unit : mass prep = 1 := by
 
 noncomputable def post (f : Factors) : Wave := fun z => amplitude f (z 0) (tail z) * prep z
 
-theorem accepted_result {E : Finset Label} (h : #E ≤ 2) (f : Factors)
+theorem accepted_result {E : Finset QRM15Point} (h : #E ≤ 2) (f : Factors)
     (clean : ∀ u ∉ E, f u = 1) :
     ∃ c : ℂ, ∀ t, result (post f) 0 t = c * tPhase ^ t.val := by
   obtain ⟨a, ha⟩ := accepted h f clean

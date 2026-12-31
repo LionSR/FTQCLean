@@ -140,10 +140,6 @@ theorem basis_cellA_inr_last (t : Fin T) (i : Fin B) (c : CZ) :
   simp only [basis, cellA, ancBasis, Sum.isLeft_inr, Bool.false_eq_true, ite_false]
   exact decide_eq_true (Or.inr (by rw [lastStep_val]; omega))
 
-/-- The round of the Bell measurement of gate `k`. -/
-def bellT (k : Fin Nt) : Fin T :=
-  ⟨E.chain.start + E.chain.period * k + 2, E.period_mul_add_two_lt k⟩
-
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem basis_lR_measTime_anc₁ (k : Fin Nt) (q : Q) :
     E.basis (E.lR (E.chain.measTime k) (E.chain.gate k).anc₁ q) = false := by
@@ -161,8 +157,8 @@ theorem basis_lR_measTime_data (k : Fin Nt) (q : Q) :
   exact ⟨k, rfl, rfl⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem readAt_bellT (hd : E.DataLive) (k : Fin Nt) (i : Fin B)
-    (hi : (E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i) : E.ReadAt (E.bellT k) i :=
+theorem readAt_bellRound (hd : E.DataLive) (k : Fin Nt) (i : Fin B)
+    (hi : (E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i) : E.ReadAt (E.bellRound k) i :=
   ⟨k, E.cnotAt_of_dataLive hd k, rfl, hi⟩
 
 /-! ### The record -/
@@ -329,8 +325,8 @@ theorem rawR_record_anc₁ (hd : E.DataLive) (hF : E.EncFree (CSSLine.ext F)) (h
   simp only [rawR, Pi.add_apply, blk]
   rw [E.bf_ext_record rdo F ω, E.basis_lR_measTime_anc₁, add_assoc]
   congr 1
-  exact E.phys_readout false (CSSLine.ext F) hF hL _ (E.bellT k)
-    (E.readAt_bellT hd k _ (Or.inr rfl)) q (E.basis_lR_measTime_anc₁ k q)
+  exact E.phys_readout false (CSSLine.ext F) hF hL _ (E.bellRound k)
+    (E.readAt_bellRound hd k _ (Or.inr rfl)) q (E.basis_lR_measTime_anc₁ k q)
 
 /-- The `Z` read-out of the data block of gate `k` in the record. -/
 theorem rawR_record_data (hd : E.DataLive) (hF : E.EncFree (CSSLine.ext F)) (hL : E.LinkLive)
@@ -345,11 +341,11 @@ theorem rawR_record_data (hd : E.DataLive) (hF : E.EncFree (CSSLine.ext F)) (hL 
   simp only [rawR, Pi.add_apply, blk]
   rw [E.bf_ext_record rdo F ω, E.basis_lR_measTime_data, add_assoc]
   congr 1
-  have hb : E.pbas true (E.lR (E.bellT k).castSucc (E.chain.gate k).data q) = false := by
+  have hb : E.pbas true (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q) = false := by
     simp only [pbas, Bool.cond_true, Bool.not_eq_false']
     exact E.basis_lR_measTime_data k q
-  exact E.phys_readout true (CSSLine.ext F) hF hL _ (E.bellT k)
-    (E.readAt_bellT hd k _ (Or.inl rfl)) q hb
+  exact E.phys_readout true (CSSLine.ext F) hF hL _ (E.bellRound k)
+    (E.readAt_bellRound hd k _ (Or.inl rfl)) q hb
 
 /-- The final read-out of a block live in the last round and measured in the `Z` basis, in the
 record. -/

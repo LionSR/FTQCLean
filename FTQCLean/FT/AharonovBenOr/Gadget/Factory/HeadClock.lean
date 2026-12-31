@@ -259,7 +259,7 @@ noncomputable def Slot.branch (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (z : Slot I) (K : DitOp) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (zeroLabelCode α h₀ d) 1 *
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (zeroLabelCode α h₀ d) 1 *
       (z.operator p (polynomialFourierWeights p α ha h₀) K * attachHead p R α ha h₀ e 0)))
 
 theorem Slot.resolve [Nonempty I] (α : W) (ha : Function.Injective α)
@@ -287,7 +287,7 @@ namespace FTQCLean.AharonovBenOr.FactoryEarlyLifetimes
 
 open PreparedFactory
 open FactoryFrontierClock (HeldCut CouplingTick onHeldInput onHeldOutput)
-open PrivateRejectionFlags (LiveData SpareBank splitFlags flags)
+open PrivateRejectionFlags (SpareBank splitFlags flags)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
@@ -295,7 +295,7 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
-local notation "S" => Spectators R I p
+local notation "S" => LiveData R I p
 local notation "Held" => LiveData S I p
 local notation "CellHeld" => PrivateRejectionFlags.Spectator S I p
 local notation "B" => PreBank I p

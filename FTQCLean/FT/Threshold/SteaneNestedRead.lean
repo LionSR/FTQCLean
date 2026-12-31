@@ -14,9 +14,13 @@ retain all 49 bits and act on a possibly entangled reference. -/
 open Matrix Finset QuantumCircuit Steane713.Ancilla
 open Steane713.Syndrome.PauliHistory Steane713.Syndrome.Extraction
 
+/-- A basis word of the `49` qubits of the two-level block: one word of seven bits per wire. -/
+abbrev Steane713.Ancilla.Preparation.Nested.Words := Wire → Word
+
 namespace Steane713.Syndrome.BareRead.Nested
 
-abbrev Raw := Wire → Word
+open Steane713.Ancilla.Preparation.Nested (Words)
+
 abbrev Seed := Wire → Bank
 
 noncomputable def encoder : Matrix Word F2 ℂ := Matrix.of fun x b => bitKet b x
@@ -45,7 +49,7 @@ private theorem inner_row (a : Axis) (v : Bank) (m : Word) (b : F2) :
 
 /-- Two uses of the same encoding, first on the logical qubit and then on
 each of its seven wires. Preparation of this input is external to the read. -/
-noncomputable def encodeTwice : Matrix Raw F2 ℂ := (piKron fun _ : Wire => encoder) * encoder
+noncomputable def encodeTwice : Matrix Words F2 ℂ := (piKron fun _ : Wire => encoder) * encoder
 
 private theorem encoder_isometry : encoderᴴ * encoder = 1 := by
   ext a b
@@ -76,25 +80,25 @@ theorem twice_isometry : encodeTwiceᴴ * encodeTwice = 1 := by
   rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc innerEncᴴ, unit, Matrix.one_mul,
     encoder_isometry]
 
-noncomputable def readTwice (a : Axis) (v : Seed) : Matrix Raw Raw ℂ :=
+noncomputable def readTwice (a : Axis) (v : Seed) : Matrix Words Words ℂ :=
   piKron fun j => rows a (v j)
 
 /-- The leaf matrix acts directly on the twice-encoded input. -/
-noncomputable def branch {R : Type*} (a : Axis) (v : Seed) (m : Raw)
+noncomputable def branch {R : Type*} (a : Axis) (v : Seed) (m : Words)
     (z : R → F2 → ℂ) : R → ℂ :=
   fun t => (readTwice a v *ᵥ (encodeTwice *ᵥ z t)) m
 
 def inner (a : Axis) (v : Seed) (j : Wire) : Pauli Wire := measured a (v j) 1
 
-def word (a : Axis) (v : Seed) (m : Raw) : Word :=
+def word (a : Axis) (v : Seed) (m : Words) : Word :=
   fun j => parity (m j - (inner a v j).x)
 
-noncomputable def factor (a : Axis) (v : Seed) (m : Raw) : ℂ :=
+noncomputable def factor (a : Axis) (v : Seed) (m : Words) : ℂ :=
   ∏ j, rawAmp (inner a v j) (m j)
 
 def flips (a : Axis) (v : Seed) : Word := fun j => reported (inner a v j).x
 
-def display (m : Raw) : F2 := reported fun j => reported (m j)
+def display (m : Words) : F2 := reported fun j => reported (m j)
 
 private theorem basis_product (a : Axis) (k : Ket) :
     (piKron fun _ : Wire => basis a) *ᵥ k = basisMap a k := by
@@ -102,7 +106,7 @@ private theorem basis_product (a : Axis) (k : Ket) :
   · simp [basis, basisMap]
   · rfl
 
-private theorem outer_row (a : Axis) (v : Seed) (m : Raw) (k : Ket) :
+private theorem outer_row (a : Axis) (v : Seed) (m : Words) (k : Ket) :
     (readTwice a v *ᵥ ((piKron fun _ : Wire => encoder) *ᵥ k)) m =
       factor a v m * basisMap a k (word a v m) := by
   rw [mulVec_mulVec, readTwice, piKron_mul, ← basis_product]
@@ -113,14 +117,14 @@ private theorem outer_row (a : Axis) (v : Seed) (m : Raw) (k : Ket) :
   intro x _
   simp only [inner_row, prod_mul_distrib, factor, word, inner, mul_assoc]
 
-theorem branch_eq {R : Type*} (a : Axis) (v : Seed) (m : Raw) (z : R → F2 → ℂ) :
+theorem branch_eq {R : Type*} (a : Axis) (v : Seed) (m : Words) (z : R → F2 → ℂ) :
     let u := word a v m
     branch a v m z = (factor a v m * bitKet (parity u) u) • slice a z (parity u) := by
   funext t
   simp only [branch, encodeTwice, ← mulVec_mulVec, outer_row, encoder_apply, rotated, entry,
     Pi.smul_apply, slice, smul_eq_mul, mul_assoc]
 
-theorem display_eq (a : Axis) (v : Seed) (m : Raw)
+theorem display_eq (a : Axis) (v : Seed) (m : Words)
     (live : factor a v m * bitKet (parity (word a v m)) (word a v m) ≠ 0) :
     display m = parity (word a v m) + reported (flips a v) := by
   have nonzero := left_ne_zero_of_mul live

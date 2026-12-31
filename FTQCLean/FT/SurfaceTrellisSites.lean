@@ -31,10 +31,8 @@ open ToggleLaw
 
 abbrev Support (m T : ℕ) := Finset (Location m T)
 
-def mark : Stamp := ((1, 0), 0)
-
 noncomputable def ledger (S : Support m T) : Ledger m T :=
-  Merged.draw id (fun _ _ => mark) S
+  Merged.draw id (fun _ _ => xStamp) S
 
 variable (j₀ : Fin (m + 1))
 
@@ -50,8 +48,8 @@ theorem placed (i : Fin (T + 1)) :
 
 theorem measured (S : Support m T) (i : Fin (T + 1)) :
     atRound (ledger S) i (port j₀) (zBeat last) =
-      if sensor j₀ T i ∈ S then mark else 0 :=
-  at_location id (fun _ _ => mark) S (sensor j₀ T i)
+      if sensor j₀ T i ∈ S then xStamp else 0 :=
+  at_location id (fun _ _ => xStamp) S (sensor j₀ T i)
 
 variable {w : ℕ} (hw : w ≤ T + 1)
 

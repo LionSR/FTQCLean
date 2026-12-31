@@ -27,10 +27,7 @@ variable {P X Z : Type} [Fintype P] [DecidableEq P] [Fintype X] [DecidableEq X]
 def startAt (i : Fin (Fintype.card P + 1)) (q : P) : B.Location :=
   .inl ⟨(i, single), q⟩
 
-def readAt (i : Fin (Fintype.card P + 1)) (c : Z) : B.Location :=
-  .inl ⟨(i, zBeat last), Sum.inl c⟩
-
-theorem distinct (c : Z) : Function.Injective (fun i => readAt B i c) := by
+theorem distinct (c : Z) : Function.Injective (fun i => B.readAt i c) := by
   intro i j h
   exact (Prod.mk.inj (Sigma.mk.inj (Sum.inl.inj h)).1).1
 
@@ -38,7 +35,7 @@ def Ends : Prop :=
   (∀ q, M.entry q ≠ 0 → startAt B 0 q ∈ S) ∧
   (∀ q, M.exit q ≠ 0 → Patch.last B q ∈ S)
 
-def reported (i : Fin (Fintype.card P + 1)) (c : Z) := readAt B i c ∈ S
+def reported (i : Fin (Fintype.card P + 1)) (c : Z) := B.readAt i c ∈ S
 
 open Classical in
 noncomputable def spikes (i : Fin (Fintype.card P + 1)) (c : Z) : F2 :=
@@ -80,11 +77,11 @@ theorem at_exit (ends : Ends B M S) (q : P) :
 theorem at_readout (c : Z) :
     (zDraw (atRound (physical B M S) i) (.inl c) last).1.1 = spikes B M S i c := by
   classical
-  change (physical B M S (B.table.place (readAt B i c)).1
-    (B.table.place (readAt B i c)).2).1.1 = _
+  change (physical B M S (B.table.place (B.readAt i c)).1
+    (B.table.place (B.readAt i c)).2).1.1 = _
   rw [located]
-  have e : label B M (readAt B i c) = stamp (if M.spot i c then 1 else 0) := rfl
+  have e : label B M (B.readAt i c) = stamp (if M.spot i c then 1 else 0) := rfl
   rw [e]
-  by_cases h : readAt B i c ∈ S <;> simp [spikes, reported, h, stamp]
+  by_cases h : B.readAt i c ∈ S <;> simp [spikes, reported, h, stamp]
 
 end LatticeSurgery.Seam.Parallel.Initialization.Rolling.Wiring

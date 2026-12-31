@@ -57,12 +57,9 @@ theorem causal (ψ : Ω) (v : (sample path (Timed.fuse L) x ψ).Tape) (t : ℕ)
     (h : MemoryBank.Past (A.signals ω u) (A.signals ψ v) t) :
     A.store ω u t = A.store ψ v t := MemoryBank.causal _ _ _ _ _ h
 
-noncomputable def atPulse (j : Basis.Slot K r n k) :=
-  beginAt j + (Fintype.card (Job.Shape j) + 1) * 21
-
 noncomputable def control (j : Basis.Slot K r n k) :=
   (A.net j).controller.value
-    (MemoryBank.unpack _ A.codes j (A.store ω u (atPulse j) (MemoryBank.tag j)))
+    (MemoryBank.unpack _ A.codes j (A.store ω u (Timed.SpaceTime.Epoch.cut j) (MemoryBank.tag j)))
 
 noncomputable def packet (j : Basis.Slot K r n k) :=
   (A.net j).finish ω (u j) (A.control ω u j)
@@ -71,16 +68,16 @@ theorem correct (j : Basis.Slot K r n k) :
     A.packet ω u j = ((source path (Timed.fuse L) x ω j).weight (u j),
       (source path (Timed.fuse L) x ω j).value (u j)) := by
   refine Eq.trans ?_ ((A.online.fixed j).delivered ω (u j))
-  unfold packet control store atPulse
+  unfold packet control store Timed.SpaceTime.Epoch.cut
   rw [MemoryBank.at_time _ _ _ _ _ (by positivity) (A.online.deadline j).1.le]
   exact congrArg ((A.net j).finish ω (u j))
     ((A.net j).controller.done (MemoryBank.clock j) (A.signals ω u j))
 
 theorem on_time (j : Basis.Slot K r n k) :
-    atPulse j < due j ∧ due j ≤ Timed.depth K r k :=
+    Timed.SpaceTime.Epoch.cut j < due j ∧ due j ≤ Timed.depth K r k :=
   (Timed.SpaceTime.Epoch.ready j).imp_left fun e => by
     unfold Timed.Calendar.cost Timed.scan at e
-    unfold atPulse
+    unfold Timed.SpaceTime.Epoch.cut
     omega
 
 noncomputable def emit : Stock K r n k := fun j => (A.packet ω u j).2

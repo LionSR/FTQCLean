@@ -28,7 +28,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "W" => DitWord I p
-local notation "Record" => JointExtractionFault.Raw I p
+local notation "Record" => AharonovBenOr.Raw I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "CopyGate" => Gate (fun _ : Wire => ZMod p)
 
@@ -171,7 +171,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "W" => DitWord I p
-local notation "Record" => JointExtractionFault.Raw I p
+local notation "Record" => AharonovBenOr.Raw I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "Pauli" => QuditPauli p Wire
 

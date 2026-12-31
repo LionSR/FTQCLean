@@ -15,6 +15,7 @@ and there are no extra rounds.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Row
@@ -25,7 +26,7 @@ open Wiring
 
 variable {m : ℕ} (S : Finset (Site m))
 
-def lastOnly (m : ℕ) : PatternOf (RQ m m) (RZ m m) where
+def lastOnly (m : ℕ) : PatternOf (Qubit m m) (RZ m m) where
   entry := 0
   exit := xL m m
   spot := fun _ _ => False
@@ -33,7 +34,7 @@ def lastOnly (m : ℕ) : PatternOf (RQ m m) (RZ m m) where
 noncomputable def short (m : ℕ) := tips (square m) (lastOnly m)
 
 theorem short_card (m : ℕ) : (short m).card = m + 1 := by
-  have e : F2.support (0 : RQ m m → F2) = ∅ := by ext; simp [F2.mem_support]
+  have e : F2.support (0 : Qubit m m → F2) = ∅ := by ext; simp [F2.mem_support]
   have a : left m 0 = 0 := by
     funext q
     cases q <;> simp [left]

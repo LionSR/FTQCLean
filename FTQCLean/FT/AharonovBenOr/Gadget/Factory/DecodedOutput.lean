@@ -52,14 +52,14 @@ abbrev Junk (I : Type) [Fintype I] (p : ℕ) [Fact p.Prime] :=
 local notation "J" => Junk I p
 
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : Fintype Work := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (TailReference R I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq Work := inferInstance
@@ -152,7 +152,7 @@ local notation "P" => R × (W × W)
 local notation "Work" => TailOutput R I p
 
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : Fintype Work := inferInstance
@@ -330,12 +330,12 @@ local notation "TRef" => TailReference R I p
 local notation "Work" => TailOutput R I p
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : Fintype Work := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output TRef I p) := inferInstance
 local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
@@ -396,7 +396,7 @@ local notation "Work" => TailOutput R I p
 local notation "TRef" => TailReference R I p
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
@@ -696,7 +696,7 @@ first-word slice is nonzero, the same raw probe pair must pass the
 paired predicate. A changed preliminary report can change the
 operator coefficient and still satisfy this condition. -/
 def PassingSlices (C D : Set W) (S : W → ℂ) (a : Pre → ℂ) : Prop :=
-  ∀ (s : Spectators R I p) (y w : W) (bank : PreBank I p),
+  ∀ (s : LiveData R I p) (y w : W) (bank : PreBank I p),
     SelectedSupport p S (firstSlice p a s y w bank) ∧
       (firstSlice p a s y w bank ≠ 0 →
         PairedReplacement.reject p C D (PairedReplacement.packProbe p s.1.2 y) = 0)
@@ -708,7 +708,7 @@ private theorem passing_support_image (C D : Set W) (S : W → ℂ)
     SelectedSupport p S (fun x => (elementaryTail p C D f M *ᵥ ψ)
         (selectedSourceRecord p C D s q y v x)) := by
   let z := PairedReplacement.reject p C D (PairedReplacement.packProbe p q y)
-  let a : Spectators R I p := ((s.1.1, q), v)
+  let a : LiveData R I p := ((s.1.1, q), v)
   let fiber := firstSlice p (M *ᵥ ψ) a y s.1.2 s.2
   have hfiber (u : W) (hzero : z ≠ 0) :
       firstSlice p (M *ᵥ ψ) ((s.1.1, q), u) y s.1.2 s.2 = 0 :=

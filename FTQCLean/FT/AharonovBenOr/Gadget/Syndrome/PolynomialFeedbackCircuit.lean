@@ -33,6 +33,9 @@ inductive FeedbackGate (S : Type) (p : ℕ)
       (controlsDistinct : left ≠ right) (leftDistinct : left ≠ target)
       (rightDistinct : right ≠ target)
 
+/-- A word of `DitWord`s indexed by `I`: a raw (undecoded) record. -/
+abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
+
 namespace FeedbackGate
 
 variable {S : Type} [DecidableEq S]

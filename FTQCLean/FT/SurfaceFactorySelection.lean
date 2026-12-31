@@ -55,7 +55,7 @@ private theorem selector (s : Retry → Option (Patch m)) :
   cases h₀ : s 0 <;> cases h₁ : s 1 <;> cases h₂ : s 2 <;>
     simp [payload, selOut, first, h₀, h₁, h₂]
 
-variable (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+variable (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
 
 noncomputable def selection (t : Observation D C) :=
   selected (Draw.observed (records D C) t)

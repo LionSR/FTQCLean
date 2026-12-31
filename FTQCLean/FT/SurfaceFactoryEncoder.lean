@@ -16,6 +16,7 @@ has one address for a joint Pauli on its two outputs.
 -/
 
 open Finset Matrix SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory
 
@@ -30,7 +31,7 @@ abbrev Mark := (F2 × F2) × (F2 × F2)
 abbrev Pattern := Location → Mark
 
 theorem card : Fintype.card Location = 10 := by
-  simp [Location, Wire, RQ]
+  simp [Location, Wire, Qubit]
 
 noncomputable def index : Location ≃ Fin 10 := Fintype.equivFinOfCardEq card
 

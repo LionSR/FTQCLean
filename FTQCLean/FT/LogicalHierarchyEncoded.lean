@@ -241,7 +241,7 @@ unitary spreading operators by at most `ρ` acts on the encoded qubits as a Clif
 theorem Grid.logicalU_mem_clifford_of_isLocal2D {L r d ρ : ℕ} {S : StabCode (Fin L × Fin L)}
     (hloc : BPT.IsLocal2D L r S) (hr : 1 ≤ r) (hd : S.DistGE d)
     (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) (Lf : S.LogicalFrame lam) (z : Lf.ZeroState)
-    {U : Op (Fin L × Fin L)} (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball Grid.gdist ρ)) :
+    {U : Op (Fin L × Fin L)} (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball BPT.dist2D ρ)) :
     logicalU (Lf.encoder z) hUl ∈ Clifford lam :=
   logicalU_mem_clifford_of_logicalLevel_two Lf z hUl
     (Grid.logicalLevel_two_of_isLocal2D hloc hr hd hdρ hUl hU)
@@ -290,7 +290,7 @@ group. -/
 theorem Grid.not_dense_logicalActions_of_isLocal2D [Nonempty lam] {L r d ρ : ℕ}
     {S : StabCode (Fin L × Fin L)} (hloc : BPT.IsLocal2D L r S) (hr : 1 ≤ r) (hd : S.DistGE d)
     (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) (Lf : S.LogicalFrame lam) (z : Lf.ZeroState) :
-    ¬ Dense (logicalActions Lf z (ball Grid.gdist ρ)) := by
+    ¬ Dense (logicalActions Lf z (ball BPT.dist2D ρ)) := by
   intro hdense
   refine Clifford.hierarchy_not_dense (ι := lam) 2 (hdense.mono ?_)
   rintro _ ⟨U, hUl, hU, rfl⟩

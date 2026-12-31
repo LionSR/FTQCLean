@@ -46,7 +46,7 @@ section Candidate
 variable {s : Panel m} {p : Supplies m} {q : Children m}
 
 theorem candidate_sound (ok : ∀ j, (s j).Valid D) (hp : ∀ u, (p u).Carries D (q u))
-    {E : Finset Label} (h : #E ≤ 2) (clean : ∀ u ∉ E, (q u).Perfect) :
+    {E : Finset QRM15Point} (h : #E ≤ 2) (clean : ∀ u ∉ E, (q u).Perfect) :
     (candidate s p).Ensures (Sound D) := by
   refine Process.ensures_draw _ _ _ _ _ fun r live => ?_
   obtain ⟨y, f, a, c, bit, hf, ha, he⟩ := raw_branch ok hp r live
@@ -77,20 +77,20 @@ end Candidate
 
 /-- Sample all fifteen children, hold each through its reserved
 delay, and use the resulting physical packets in the six-patch circuit. -/
-noncomputable def attempt (s : Panel m) (C : Label → Draw (Packet m)) :
+noncomputable def attempt (s : Panel m) (C : QRM15Point → Draw (Packet m)) :
     Draw (Option (Packet m)) :=
   (Draw.all (Storage.prepare s C)).bind (candidate s)
 
 section Attempt
 
-variable {s : Panel m} {C : Label → Draw (Packet m)}
+variable {s : Panel m} {C : QRM15Point → Draw (Packet m)}
 
 theorem attempt_sound (ok : ∀ j, (s j).Valid D)
-    {E : Label → Prop} (few : ¬ Three E)
+    {E : QRM15Point → Prop} (few : ¬ Three E)
     (child : ∀ i, ¬ E i → (C i).Ensures (Packet.Good D)) :
     (attempt s C).Ensures (Sound D) := by
   classical
-  have ready (i : Label) := Storage.prepare_ready (C := C) ok i (child i)
+  have ready (i : QRM15Point) := Storage.prepare_ready (C := C) ok i (child i)
   refine (Draw.ensures_all (P := fun i => Packet.Ready D (¬ E i)) ready).bind ?_
   intro p hp
   choose q hq good using hp
@@ -100,7 +100,7 @@ theorem attempt_sound (ok : ∀ j, (s j).Valid D)
 theorem attempt_present (ok : ∀ j, (s j).Valid D)
     (child : ∀ i, (C i).Ensures (Packet.Good D)) :
     (attempt s C).Ensures (fun x => x ≠ none) := by
-  have ready (i : Label) := Storage.prepare_ready (C := C) (P := True) ok i (fun _ => child i)
+  have ready (i : QRM15Point) := Storage.prepare_ready (C := C) (P := True) ok i (fun _ => child i)
   refine (Draw.ensures_all (P := fun _ => Packet.Ready D True) ready).bind ?_
   intro p hp
   choose q hq good using hp
@@ -127,11 +127,11 @@ theorem first_mem {s : Retry → Option (Packet m)} (h : ∃ i, s i ≠ none) :
         obtain ⟨i, hi⟩ := h
         fin_cases i <;> contradiction
 
-noncomputable def retry (s : Retry → Panel m) (C : Retry → Label → Draw (Packet m)) :
+noncomputable def retry (s : Retry → Panel m) (C : Retry → QRM15Point → Draw (Packet m)) :
     Draw (Packet m) := (Draw.all fun c => attempt (s c) (C c)).map first
 
-theorem retry_good {s : Retry → Panel m} {C : Retry → Label → Draw (Packet m)}
-    {B : Retry → Prop} {E : Retry → Label → Prop} (ok : ¬ Unsafe B E)
+theorem retry_good {s : Retry → Panel m} {C : Retry → QRM15Point → Draw (Packet m)}
+    {B : Retry → Prop} {E : Retry → QRM15Point → Prop} (ok : ¬ Unsafe B E)
     (internal : ∀ c, ¬ B c → ∀ j, (s c j).Valid D)
     (child : ∀ c i, ¬ E c i → (C c i).Ensures (Packet.Good D)) :
     (retry s C).Ensures (Packet.Good D) := by

@@ -1447,7 +1447,7 @@ theorem cssZeroState_norm {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCod
           rw [hconj, hsq, hraw, inv_mul_cancel₀ hn_complex_ne]
 
 /-- Normalized logical `|0̄⟩` stabilizer state of the unrotated surface code `surfaceCode m`. -/
-noncomputable def surfaceCodeZeroState (m : ℕ) : (AFT.SurfaceQubit m → F2) → ℂ :=
+noncomputable def surfaceCodeZeroState (m : ℕ) : (SurfaceQubit m → F2) → ℂ :=
   cssZeroState (surfaceCode m)
 
 theorem surfaceCodeZeroState_mem_zeroCodeSpace (m : ℕ) :
@@ -1461,7 +1461,7 @@ theorem surfaceCodeZeroState_norm (m : ℕ) :
 /-- Every Pauli operator measured by `AFT.surfaceCodeMemoryCircuit m T` belongs to the logical
 `|0̄⟩` stabilizer `(Gadget.steaneZeroCSS (surfaceCode m)).toStabCode`. -/
 theorem mem_steaneZeroCSS_of_mem_surfaceCodeMemoryPaulis (m T : ℕ)
-    {P : Pauli (AFT.SurfaceQubit m)} (hP : P ∈ AFT.surfaceCodeMemoryPaulis m T) :
+    {P : Pauli (SurfaceQubit m)} (hP : P ∈ AFT.surfaceCodeMemoryPaulis m T) :
     P ∈ (Gadget.steaneZeroCSS (surfaceCode m)).toStabCode := by
   simp only [AFT.surfaceCodeMemoryPaulis, List.mem_append, List.mem_ofFn, List.mem_singleton] at hP
   rcases hP with ⟨k, rfl⟩ | rfl
@@ -1507,10 +1507,10 @@ theorem surfaceCodeMemoryDetectors_isStateDeterministic (m T : ℕ) :
     have hbp :
         (AFT.surfaceCodeMemoryCircuit m T).backPropSymp
           ((AFT.surfaceCodeMemoryDetectors m T).obs.row ()) =
-          (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (AFT.SurfaceQubit m)).toSymp := by
+          (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (SurfaceQubit m)).toSymp := by
       simp [FlatCircuit.backPropSymp, AFT.surfaceCodeMemoryDetectors, Matrix.row]
     rw [hbp]
-    have hmem : (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (AFT.SurfaceQubit m)) ∈
+    have hmem : (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (SurfaceQubit m)) ∈
         (Gadget.steaneZeroCSS (surfaceCode m)).toStabCode := by
       rw [CSSCode.mem_toStabCode]
       exact ⟨(surfaceCode m).C_X.zero_mem, AFT.surfaceCodeZLog_mem_C_X_dual m, rfl⟩
@@ -1586,7 +1586,7 @@ theorem cleanDetObsProb_surfaceCodeMemoryCircuit_zero (m T : ℕ)
           (surfaceCodeZeroState_mem_zeroCodeSpace m)
       rw [hact]
       have hnorm :
-          (∑ σ : AFT.SurfaceQubit m → F2, ‖surfaceCodeZeroState m σ‖ ^ 2) =
+          (∑ σ : SurfaceQubit m → F2, ‖surfaceCodeZeroState m σ‖ ^ 2) =
             (star (surfaceCodeZeroState m) ⬝ᵥ surfaceCodeZeroState m).re := by
         rw [dotProduct, Complex.re_sum]
         refine sum_congr rfl fun σ _ => ?_

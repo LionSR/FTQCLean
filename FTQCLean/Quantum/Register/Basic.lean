@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Prod
+import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Registers: configurations, cuts, placement and tensor structure
@@ -115,6 +116,15 @@ theorem blocks_apply (X : κ × ι → Type*) (f : ∀ p, X p) (k : κ) (i : ι)
 theorem blocks_symm_apply (X : κ × ι → Type*) (g : ∀ k, ∀ i, X (k, i)) (p : κ × ι) :
     (blocks X).symm g p = g p.1 p.2 :=
   rfl
+
+/-- The pairs (tuple, next entry) as the tuples of one more entry, the new one last. For the sites
+of concatenated codes: the sites of `l` levels and a position at the finest level are the sites of
+`l + 1` levels. -/
+def snocSites (ι : Type*) (l : ℕ) : (Fin l → ι) × ι ≃ (Fin (l + 1) → ι) :=
+  (Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ ↦ ι)
+
+@[simp] theorem snocSites_apply {ι : Type*} {l : ℕ} (x : (Fin l → ι) × ι) :
+    snocSites ι l x = Fin.snoc x.1 x.2 := rfl
 
 end Register
 

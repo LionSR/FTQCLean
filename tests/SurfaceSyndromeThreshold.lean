@@ -284,7 +284,7 @@ example :
 -- including the entire prior draw and an arbitrary continuation.
 open scoped Classical in
 example {K r n k : ℕ} (hk : 0 < K) (L : Syndrome.FaultLabels Bool K r n k)
-    (u v : Live.RowIndex K r n k) {i j : Fin (n + 1)} (h : i ≠ j)
+    (u v : Relay.RowIndex K r n k) {i j : Fin (n + 1)} (h : i ≠ j)
     {p : ℝ} (hp : 0 < p) (high : p ≤ 1) {s : Patch (K + 1)} (ok : Bell.Delivered s)
     {V : Bell.Follow (n + 1) (K + 1)} (hv : Bell.Homogeneous V)
     {ψ : SurfReg (n + 1) (K + 1) → ℂ}

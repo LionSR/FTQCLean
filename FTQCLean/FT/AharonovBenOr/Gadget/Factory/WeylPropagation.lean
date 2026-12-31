@@ -35,7 +35,7 @@ open FactoryTargetPair PreparedFactory ManyBody
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "W" => I → ZMod p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "P" => QuditPauli p I
 local notation "Pair" j:arg k:arg => ({i : I // i ∈ ({j, k} : Finset I)} → W)
 
@@ -247,7 +247,7 @@ local notation "W" => I → ZMod p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "P" => QuditPauli p Wire
 
 noncomputable local instance markedCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=

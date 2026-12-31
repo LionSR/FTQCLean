@@ -1274,26 +1274,26 @@ any constant-rate `GoodLDPCFamily`. -/
 theorem surfaceCode_overhead_tendsto_atTop :
     Filter.Tendsto
         (fun m : ℕ =>
-          (Fintype.card (AFT.SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
+          (Fintype.card (SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
         Filter.atTop Filter.atTop ∧
       Filter.Tendsto
         (fun m : ℕ =>
-          ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (AFT.SurfaceQubit m) : ℝ))
+          ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (SurfaceQubit m) : ℝ))
         Filter.atTop (nhds 0) := by
   have heq : ∀ m : ℕ,
-      (Fintype.card (AFT.SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ) =
+      (Fintype.card (SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ) =
         (((m + 1) ^ 2 + m ^ 2 : ℕ) : ℝ) := fun m => by
     rw [card_qubits_surfaceCode, numLogical_surfaceCode, Nat.cast_one, div_one]
   have hdiv : Filter.Tendsto
       (fun m : ℕ =>
-        (Fintype.card (AFT.SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
+        (Fintype.card (SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
       Filter.atTop Filter.atTop := by
     simp_rw [heq]
     refine Filter.tendsto_atTop_mono (fun m => ?_) tendsto_natCast_atTop_atTop
     exact_mod_cast (show m ≤ (m + 1) ^ 2 + m ^ 2 by nlinarith)
   have hrate : Filter.Tendsto
       (fun m : ℕ =>
-        ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (AFT.SurfaceQubit m) : ℝ))
+        ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (SurfaceQubit m) : ℝ))
       Filter.atTop (nhds 0) := by
     have hinv := tendsto_inv_atTop_zero.comp hdiv
     refine hinv.congr fun m => ?_

@@ -1853,11 +1853,6 @@ end MagicStateInjection
 
 section SurfaceCodeMerge
 
-/-- The qubit index type of the unrotated surface code `surfaceCode m`:
-`(m + 1)^2` primal qubits `Sum.inl (r, c)` and `m^2` dual qubits `Sum.inr (i, j)`. -/
-abbrev SurfaceQubit (m : ℕ) : Type :=
-  (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)
-
 /-- Horizontal logical `X` string along top row `r = 0` of `surfaceCode m`. -/
 def surfaceXLog (m : ℕ) : SurfaceQubit m → F2 :=
   Sum.elim (fun p => if p.1 = 0 then 1 else 0) (fun _ => 0)

@@ -17,6 +17,7 @@ to every member of the complete instrument.
 -/
 
 open Finset Matrix SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory
 
@@ -30,10 +31,10 @@ open SurfaceGrowth SurfaceDelivery GateTeleportation
 variable {k : ℕ}
 
 structure Lines (k : ℕ) where
-  x₁ : Finset (FrameDem.Fault (RQ (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1))
-  z₁ : Finset (FrameDem.Fault (RQ (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1))
-  x₂ : Finset (FrameDem.Fault (RQ (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1))
-  z₂ : Finset (FrameDem.Fault (RQ (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1))
+  x₁ : Finset (FrameDem.Fault (Qubit (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1))
+  z₁ : Finset (FrameDem.Fault (Qubit (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1))
+  x₂ : Finset (FrameDem.Fault (Qubit (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1))
+  z₂ : Finset (FrameDem.Fault (Qubit (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1))
 
 abbrev LeftTape (k : ℕ) := Tape (RX (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1)
 abbrev RightTape (k : ℕ) := Tape (RX (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1)

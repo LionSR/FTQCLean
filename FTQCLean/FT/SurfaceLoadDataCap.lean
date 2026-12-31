@@ -114,7 +114,7 @@ theorem read_limit (hp : 0 < p) (hu : p ≤ 1 / 2) (hn : 0 < n) (fit : Timed.Fit
     1 - capScore p (K + 1) B ^ n ≤ ε := by
   have u : p ≤ 1 := by linarith
   obtain ⟨P,reads⟩ := exists_reader n
-  let Z : Location K r n n → Stamp := fun _ => Initialization.Patch.pulse
+  let Z : Location K r n n → Stamp := fun _ => Memory.Extraction.xStamp
   have covers (i : Fin n) : 2 * (b.data i + 2) ≤ K + 2 := by have := hb i;omega
   obtain ⟨x,_,v⟩ := many_rows hn fit P b Z hp.le hu reads covers
   have a := word_cap hp.le hu h (fits_rows b covers) hb

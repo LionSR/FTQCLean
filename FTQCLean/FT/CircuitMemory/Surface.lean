@@ -38,25 +38,21 @@ open Matrix CSSExtraction
 
 namespace SurfaceMemory
 
-/-- The qubits of the unrotated surface code of distance `m + 1`: vertical edges `(r, c)` and
-horizontal edges `(i, j)`. -/
-abbrev SQ (m : ℕ) : Type := (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)
-
 /-- The four slots of the `X`-check `(i, c)`. -/
-def surfX (m : ℕ) (i : Fin m) (c : Fin (m + 1)) : Fin 4 → Option (SQ m) :=
+def surfX (m : ℕ) (i : Fin m) (c : Fin (m + 1)) : Fin 4 → Option (SurfaceQubit m) :=
   ![some (Sum.inl (i.castSucc, c)), some (Sum.inl (i.succ, c)),
     if h : c.val < m then some (Sum.inr (i, ⟨c.val, h⟩)) else none,
     if h : 0 < c.val then some (Sum.inr (i, ⟨c.val - 1, by omega⟩)) else none]
 
 /-- The four slots of the `Z`-check `(r, j)`. -/
-def surfZ (m : ℕ) (r : Fin (m + 1)) (j : Fin m) : Fin 4 → Option (SQ m) :=
+def surfZ (m : ℕ) (r : Fin (m + 1)) (j : Fin m) : Fin 4 → Option (SurfaceQubit m) :=
   ![some (Sum.inl (r, j.castSucc)), some (Sum.inl (r, j.succ)),
     if h : r.val < m then some (Sum.inr (⟨r.val, h⟩, j)) else none,
     if h : 0 < r.val then some (Sum.inr (⟨r.val - 1, by omega⟩, j)) else none]
 
 /-- **The surface-code schedule**: `m (m + 1)` `X`-checks and `(m + 1) m` `Z`-checks of four
 slots each. -/
-def surfSched (m : ℕ) : Sched (SQ m) where
+def surfSched (m : ℕ) : Sched (SurfaceQubit m) where
   nX := m * (m + 1)
   nZ := (m + 1) * m
   W := 4
@@ -75,13 +71,13 @@ theorem surfSched_sZ (r : Fin (m + 1)) (j : Fin m) :
     (surfSched m).sZ (finProdFinEquiv (r, j)) = surfZ m r j := by
   simp [surfSched]
 
-theorem hX_eq (i : Fin m) (c : Fin (m + 1)) (q : SQ m) :
+theorem hX_eq (i : Fin m) (c : Fin (m + 1)) (q : SurfaceQubit m) :
     (surfSched m).hX (finProdFinEquiv (i, c)) q =
       ∑ k : Fin 4, if surfX m i c k = some q then 1 else 0 := by
   simp only [Sched.hX, surfSched_sX]
   rfl
 
-theorem hZ_eq (r : Fin (m + 1)) (j : Fin m) (q : SQ m) :
+theorem hZ_eq (r : Fin (m + 1)) (j : Fin m) (q : SurfaceQubit m) :
     (surfSched m).hZ (finProdFinEquiv (r, j)) q =
       ∑ k : Fin 4, if surfZ m r j k = some q then 1 else 0 := by
   simp only [Sched.hZ, surfSched_sZ]
@@ -161,7 +157,7 @@ theorem hZ_eq_hgpHZ (r : Fin (m + 1)) (j : Fin m) :
     simp only [Fin.ext_iff, openRepCheck, of_apply]
     split_ifs <;> first | rfl | omega
 
-theorem hX_dot_eq (i : Fin m) (c : Fin (m + 1)) (v : SQ m → F2) :
+theorem hX_dot_eq (i : Fin m) (c : Fin (m + 1)) (v : SurfaceQubit m → F2) :
     (surfSched m).hX (finProdFinEquiv (i, c)) ⬝ᵥ v = ∑ k : Fin 4, zAt v (surfX m i c k) := by
   refine (Sched.hX_dotProduct (surfSched m) (finProdFinEquiv (i, c)) v).trans ?_
   simp only [surfSched_sX]
@@ -179,7 +175,7 @@ theorem horth (a : Fin (surfSched m).nX) (b : Fin (surfSched m).nZ) :
     split_ifs <;> first | omega | decide
 
 /-- The vertical-edge column `c`, a logical `Z` of the surface code. -/
-def zcol (m c : ℕ) : SQ m → F2 := Sum.elim (fun p => if p.2.val = c then 1 else 0) 0
+def zcol (m c : ℕ) : SurfaceQubit m → F2 := Sum.elim (fun p => if p.2.val = c then 1 else 0) 0
 
 /-- Every `X`-check meets every column evenly. -/
 theorem hX_dotProduct_zcol (a : Fin (surfSched m).nX) (c' : ℕ) :
@@ -191,7 +187,7 @@ theorem hX_dotProduct_zcol (a : Fin (surfSched m).nX) (c' : ℕ) :
       Sum.elim_inl, cons_val_one, cons_val, Sum.elim_inr, Pi.zero_apply, add_zero, zAt_none] <;>
     exact F2.add_self _
 
-theorem surfX_inj {i i' : Fin m} {c c' : Fin (m + 1)} {k : Fin 4} {q : SQ m}
+theorem surfX_inj {i i' : Fin m} {c c' : Fin (m + 1)} {k : Fin 4} {q : SurfaceQubit m}
     (h : surfX m i c k = some q) (h' : surfX m i' c' k = some q) : i = i' ∧ c = c' := by
   suffices i.val = i'.val ∧ c.val = c'.val from ⟨Fin.ext this.1, Fin.ext this.2⟩
   fin_cases k <;>
@@ -202,7 +198,7 @@ theorem surfX_inj {i i' : Fin m} {c c' : Fin (m + 1)} {k : Fin 4} {q : SQ m}
       Fin.val_succ] at h' <;>
     omega
 
-theorem surfZ_inj {r r' : Fin (m + 1)} {j j' : Fin m} {k : Fin 4} {q : SQ m}
+theorem surfZ_inj {r r' : Fin (m + 1)} {j j' : Fin m} {k : Fin 4} {q : SurfaceQubit m}
     (h : surfZ m r j k = some q) (h' : surfZ m r' j' k = some q) : r = r' ∧ j = j' := by
   suffices r.val = r'.val ∧ j.val = j'.val from ⟨Fin.ext this.1, Fin.ext this.2⟩
   fin_cases k <;>
@@ -214,7 +210,7 @@ theorem surfZ_inj {r r' : Fin (m + 1)} {j j' : Fin m} {k : Fin 4} {q : SQ m}
     omega
 
 /-- Every qubit lies in at most `4` `X`-check slots. -/
-theorem card_sX_le (q : SQ m) :
+theorem card_sX_le (q : SurfaceQubit m) :
     (Finset.univ.filter fun p : Fin (surfSched m).nX × Fin (surfSched m).W =>
       (surfSched m).sX p.1 p.2 = some q).card ≤ 4 := by
   refine Sched.card_sX_le _ (fun k a a' q h h' => ?_) q
@@ -225,7 +221,7 @@ theorem card_sX_le (q : SQ m) :
   rfl
 
 /-- Every qubit lies in at most `4` `Z`-check slots. -/
-theorem card_sZ_le (q : SQ m) :
+theorem card_sZ_le (q : SurfaceQubit m) :
     (Finset.univ.filter fun p : Fin (surfSched m).nZ × Fin (surfSched m).W =>
       (surfSched m).sZ p.1 p.2 = some q).card ≤ 4 := by
   refine Sched.card_sZ_le _ (fun k b b' q h h' => ?_) q
@@ -303,7 +299,7 @@ theorem zcol_eq (c : ℕ) (hc : c ≤ m) :
       zero_add]
 
 /-- The columns are pairwise disjoint. -/
-theorem zcol_disj (q : SQ m) (i j : Fin (m + 1)) (hi : zcol m i.val q ≠ 0)
+theorem zcol_disj (q : SurfaceQubit m) (i j : Fin (m + 1)) (hi : zcol m i.val q ≠ 0)
     (hj : zcol m j.val q ≠ 0) : i = j := by
   rcases q with ⟨x, y⟩ | q
   · have key : ∀ c : ℕ, zcol m c (Sum.inl (x, y)) ≠ 0 → y.val = c := fun c h => by
@@ -335,9 +331,9 @@ theorem zcol_hook (a : Fin (surfSched m).nX) (k k' : Fin (surfSched m).W) (i j :
 /-! ### The rows, logical `X` -/
 
 /-- The vertical-edge row `r`, a logical `X` of the surface code. -/
-def xrow (m r : ℕ) : SQ m → F2 := Sum.elim (fun p => if p.1.val = r then 1 else 0) 0
+def xrow (m r : ℕ) : SurfaceQubit m → F2 := Sum.elim (fun p => if p.1.val = r then 1 else 0) 0
 
-theorem hZ_dot_eq (r : Fin (m + 1)) (j : Fin m) (v : SQ m → F2) :
+theorem hZ_dot_eq (r : Fin (m + 1)) (j : Fin m) (v : SurfaceQubit m → F2) :
     (surfSched m).hZ (finProdFinEquiv (r, j)) ⬝ᵥ v = ∑ k : Fin 4, zAt v (surfZ m r j k) := by
   refine (Sched.hX_dotProduct (surfSched m).swap (finProdFinEquiv (r, j)) v).trans ?_
   change ∑ k : Fin 4, zAt v ((surfSched m).sZ (finProdFinEquiv (r, j)) k) = _
@@ -421,7 +417,7 @@ theorem xrow_eq (r : ℕ) (hr : r ≤ m) :
       zero_add]
 
 /-- The rows are pairwise disjoint. -/
-theorem xrow_disj (q : SQ m) (i j : Fin (m + 1)) (hi : xrow m i.val q ≠ 0)
+theorem xrow_disj (q : SurfaceQubit m) (i j : Fin (m + 1)) (hi : xrow m i.val q ≠ 0)
     (hj : xrow m j.val q ≠ 0) : i = j := by
   rcases q with ⟨x, y⟩ | q
   · have key : ∀ r : ℕ, xrow m r (Sum.inl (x, y)) ≠ 0 → x.val = r := fun r h => by

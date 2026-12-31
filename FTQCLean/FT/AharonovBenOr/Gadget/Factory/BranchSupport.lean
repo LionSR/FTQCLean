@@ -30,7 +30,7 @@ local instance branchDecEqBank : DecidableEq (PairedReplacement.Bank I p) := inf
 local instance branchDecEqReference : DecidableEq (TailReference R I p) := inferInstance
 local instance branchDecEqProbe : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 local instance branchDecEqLive :
-    DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+    DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 local instance branchDecEqInput : DecidableEq (TailInput R I p) := inferInstance
 local instance branchDecEqOutput : DecidableEq (TailOutput R I p) := inferInstance
 
@@ -188,7 +188,7 @@ theorem afterTail_record (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
 private theorem acceptOnly_selectedSupport [Nonempty I]
     (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W)
-    (s : Spectators R I p) (y w : W) (bank : PreBank I p)
+    (s : LiveData R I p) (y w : W) (bank : PreBank I p)
     (hzero : f ≠ 0 → afterTail p α h₀ d f M *ᵥ ψ = 0)
     (hkeep : SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
       (firstSlice p (M *ᵥ ψ) s y w bank)) :
@@ -230,7 +230,7 @@ theorem acceptOnly_gate_selectedSupport [Nonempty I]
     (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (fault : (I × HeadGateFault p) ⊕ ((j : I) × FlaggedCoupling.CellMatrix p j) ⊕ LateGateFault I p)
-    (ψ : R → ℂ) (f : W) (s : Spectators R I p) (y w : W) (bank : PreBank I p) :
+    (ψ : R → ℂ) (f : W) (s : LiveData R I p) (y w : W) (bank : PreBank I p) :
     let loc : LocatedFault p α ha h₀ e := match fault with
       | .inl (i, h) => .initialGate i h
       | .inr (.inl ⟨i, K⟩) => .weightedCell i K
@@ -400,7 +400,7 @@ coordinate of the rotated third word. It still passes the paired test. -/
 theorem preliminaryPredicate_selectedSupport [Nonempty I] (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (j : I)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set W))
-    (ψ : R → ℂ) (f : W) (s : Spectators R I p) (y w : W) (bank : PreBank I p) :
+    (ψ : R → ℂ) (f : W) (s : LiveData R I p) (y w : W) (bank : PreBank I p) :
     SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
       (fun x => (factoryWithPredicateLocation p α ha h₀ e j loc f *ᵥ ψ)
         (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
@@ -429,7 +429,7 @@ theorem preliminaryPredicate_selectedSupport [Nonempty I] (α : W) (ha : Functio
 theorem preliminaryCopy_selectedSupport [Nonempty I] (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (cut : PreliminaryCopyCut (I := I) p) (ψ : R → ℂ) (f : W)
-    (s : Spectators R I p) (y w : W) (bank : PreBank I p) :
+    (s : LiveData R I p) (y w : W) (bank : PreBank I p) :
     SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
       (fun x => (factoryWithCopyFault p α ha h₀ e cut.before cut.after cut.replacement f *ᵥ ψ)
         (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))

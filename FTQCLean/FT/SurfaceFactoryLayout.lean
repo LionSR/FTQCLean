@@ -56,7 +56,7 @@ theorem node_within (e : Tree B K (r + 1) ↪ Loc) (c : Retry) :
     (port_within path L ((fix j).trans ((firstOf B K r c).trans e)))
 
 noncomputable def combine (e : Tree B K (r + 1) ↪ Loc)
-    (kids : (c : Retry) → (u : Label) → Placed path ((child B K r c u).trans e)) :
+    (kids : (c : Retry) → (u : QRM15Point) → Placed path ((child B K r c u).trans e)) :
     Placed path e := by
   let D := node path L e
   let C := fun c i => (kids c i).tree
@@ -71,7 +71,7 @@ noncomputable def combine (e : Tree B K (r + 1) ↪ Loc)
       intro x y h
       have H := e.injective h
       change ((c, Sum.inr (i, x)) : Retry × ((Addr × Instruction (K + 1)) ⊕
-        (Label × Tree B K r))) = (c, Sum.inr (j, y)) at H
+        (QRM15Point × Tree B K r))) = (c, Sum.inr (j, y)) at H
       exact ne (congrArg Prod.fst (Sum.inr.inj (congrArg Prod.snd H)))
     · intro c d ne
       refine (blk c).apart (blk d) ?_

@@ -352,9 +352,6 @@ end Toric
 
 namespace Planar
 
-/-- The qubits of `surfaceCode m`. -/
-abbrev Q (m : ℕ) : Type := (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)
-
 /-- The cycle code of the planar patch `surfaceCode m`: the kernel of its vertex checks. -/
 def cycleCode (m : ℕ) : LinearCode F2 ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :=
   LinearCode.ofCheck (hgpHX (openRepCheck m) (openRepCheck m))
@@ -384,7 +381,7 @@ private theorem hammingNorm_col_openRepCheck_zero (m : ℕ) :
 at a rough boundary has three edges. The value `4` printed in §17.3.2 holds only away from the
 boundaries. -/
 theorem minDist_cycleCode_le_three (m : ℕ) :
-    ClassicalCode.minDist ((cycleCode (m + 1) : Set (Q (m + 1) → F2))) ≤ 3 := by
+    ClassicalCode.minDist ((cycleCode (m + 1) : Set (SurfaceQubit (m + 1) → F2))) ≤ 3 := by
   set H := openRepCheck (m + 1)
   let w := hgpHZ H H (0, 0)
   have hmem : w ∈ cycleCode (m + 1) := by
@@ -406,7 +403,7 @@ theorem minDist_cycleCode_le_three (m : ℕ) :
 /-- **The cocycle code of a planar patch has distance at most `3`**: the vertex check at a
 smooth boundary has three edges. -/
 theorem minDist_cocycleCode_le_three (m : ℕ) :
-    ClassicalCode.minDist ((cocycleCode (m + 1) : Set (Q (m + 1) → F2))) ≤ 3 := by
+    ClassicalCode.minDist ((cocycleCode (m + 1) : Set (SurfaceQubit (m + 1) → F2))) ≤ 3 := by
   set H := openRepCheck (m + 1)
   let w := hgpHX H H (0, 0)
   have hmem : w ∈ cocycleCode (m + 1) := by

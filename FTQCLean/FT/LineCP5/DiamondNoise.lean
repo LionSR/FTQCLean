@@ -91,6 +91,8 @@ end QCoh
 
 namespace BS5Line
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 open QCoh CSSLine BS5Inj
 open CSSTower (Circuit)
 
@@ -107,7 +109,7 @@ bit) gives an outcome that the ideal logical circuit never produces with probabi
 theorem exists_level_wrongProb_knoise_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : KNoise (toS (lineTower X m).C) K q,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : KNoise (ofCSS (lineTower X m).C) K q,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
   obtain ⟨m₀, hm₀⟩ :=
     exists_level_wrongProbQ_line (H := Bath K) X h0 hP hq hq' (Real.sqrt_pos.mpr hε)
@@ -121,7 +123,7 @@ one. -/
 theorem exists_level_statDist_knoise_line_det (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {o : Out}
     (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : KNoise (toS (lineTower X m).C) K q,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : KNoise (ofCSS (lineTower X m).C) K q,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_line_det (H := Bath K) X h0 hP hq hq' hdet hε
   exact ⟨m₀, fun m hm N => hm₀ m hm N.val N.isIsometric (bathVac K) (norm_bathVac K)⟩

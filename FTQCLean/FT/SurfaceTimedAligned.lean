@@ -50,9 +50,9 @@ theorem growth (s : Stages K) :
     exact .stage _ (ih _)
 
 structure Aligned (D : Panel (K + 1)) : Prop where
-  active : Trace (ports D) Timing.schedule (round D)
+  active : Trace (Prepared.Clock.ports D) Timing.schedule (round D)
   distinct : (Timing.schedule.map Prod.fst).Nodup
-  loads : Timing.schedule.filterMap Prod.snd = (univ : Finset Label).toList.reverse
+  loads : Timing.schedule.filterMap Prod.snd = (univ : Finset QRM15Point).toList.reverse
   atLoad : ∀ u, ∃ l r : List Timing.Slot,
     Timing.schedule = l ++ (Timing.loadPort u, some u) :: r ∧
     l.length + 1 = (Timing.waiting u).length ∧ (Timing.waiting u).Nodup ∧

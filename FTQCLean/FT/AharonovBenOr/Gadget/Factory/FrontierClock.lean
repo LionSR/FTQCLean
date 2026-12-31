@@ -24,7 +24,7 @@ namespace FTQCLean.AharonovBenOr.FactoryFrontierClock
 open PreparedFactory
 open FlaggedCoupling (Port Grid)
 open ElementaryCoupling (cellSteps laneGrid)
-open PrivateRejectionFlags (LiveData Raw laneSchedule predicateBank)
+open PrivateRejectionFlags (laneSchedule predicateBank)
 open AddressedFaultSupport (eval eval_append)
 
 variable {I R : Type} [Fintype I] [DecidableEq I]
@@ -194,7 +194,7 @@ private theorem idlePort_one (j : I) (s : Port) : idlePort p j s 1 = 1 := by
 omit [Fintype R] in
 /-- An identity slot agrees exactly with the established native unitary. -/
 theorem CouplingCut.operator_one (z : CouplingCut p I) :
-    z.operator (R := R) p 1 = PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 := by
+    z.operator (R := R) p 1 = PrivateRejectionFlags.nativeControl p (LiveData R I p) 1 := by
   have h : z.run p 1 = AddressedLaneClock.idealBank (I := I) (gates := cellSteps p)
       (p := p) address := by
     cases z with
@@ -212,13 +212,13 @@ theorem CouplingCut.operator_one (z : CouplingCut p I) :
 open FactoryProbes (lift)
 open RepeatedExtraction (addressedExtraction wordBasis)
 
-local notation "Held" => LiveData (Spectators R I p) I p
+local notation "Held" => LiveData (LiveData R I p) I p
 local notation "Copied" => W × Raw I p
 local notation "Compiled" => W × PreBank I p
 
 local instance : DecidableEq Copied := inferInstance
 local instance : DecidableEq Compiled := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq Held := inferInstance
 local instance : Fintype Copied := inferInstance
 local instance : Fintype Compiled := inferInstance
@@ -283,7 +283,7 @@ private def otherWord (s : DataPort) (h : Held) : W :=
 private noncomputable def heldOp (s : DataPort) (j : I) (K : DitOp) : Matrix Held Held ℂ :=
   Matrix.of fun y x =>
     ManyBody.placeAt (X := fun _ : I => ZMod p) j K (dataWord p s y) (dataWord p s x) *
-      (1 : Matrix (Spectators R I p × W) (Spectators R I p × W) ℂ)
+      (1 : Matrix (LiveData R I p × W) (LiveData R I p × W) ℂ)
         (y.1.1, otherWord p s y) (x.1.1, otherWord p s x)
 
 /-- Extend the same held matrix after the physical allocation. -/
@@ -520,7 +520,7 @@ noncomputable def CouplingTick.part (t : CouplingTick (I := I) p) (before : Bool
 
 theorem CouplingTick.compose (t : CouplingTick (I := I) p) :
     t.part (R := R) p false * t.part p true =
-      PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 := by
+      PrivateRejectionFlags.nativeControl p (LiveData R I p) 1 := by
   simp only [CouplingTick.part, Bool.false_eq_true, ite_false, ite_true]
   rw [← couplingOp_mul, ← gridOp_mul, AddressedLaneClock.Tick.ideal]
   have he := (CouplingCut.exit (p := p) (t.activeLane (cellSteps p)) .data).operator_one
@@ -535,7 +535,7 @@ or resetting the preliminary flag. The equality is rectangular,
 so it holds on any head input entangled with its reference. -/
 theorem HeldCut.through_coupling (C : Set W) (cut : HeldCut p C)
     (s : DataPort) (j : I) (K : DitOp) :
-    PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *
+    PrivateRejectionFlags.nativeControl p (LiveData R I p) 1 *
       cut.columns p C s j K =
       (CouplingCut.entry j s).operator (R := R) p K * PrivateRejectionFlags.prepare p Held C := by
   rw [HeldCut.columns_eq, ← prepareProbe_physical, CouplingCut.operator, CouplingCut.run,
@@ -579,7 +579,7 @@ theorem HeldCut.branch_eq_entry (α : W) (ha : Function.Injective α)
     z.branch (R := R) p α ha h₀ e s j K f =
       (CouplingCut.entry j s).branch p α ha h₀ e K f := by
   rw [HeldCut.branch, FactoryPreliminaryChronology.finish, CouplingCut.branch,
-    ← Matrix.mul_assoc (PrivateRejectionFlags.nativeControl p (Spectators R I p) 1),
+    ← Matrix.mul_assoc (PrivateRejectionFlags.nativeControl p (LiveData R I p) 1),
     z.through_coupling, Matrix.mul_assoc]
 
 /-- The verified serial clock on the preliminary and coupling stages.

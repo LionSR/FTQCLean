@@ -41,10 +41,10 @@ theorem reports_same (i : Fin (Fintype.card P + 1)) :
     spikes B M (S \ tips B M) i = spikes B M S i := by
   classical
   funext c
-  have away : readAt B i c ∉ tips B M := by
+  have away : B.readAt i c ∉ tips B M := by
     intro h
     exact Sum.inr_ne_inl (address B M h).1
-  by_cases h : readAt B i c ∈ S <;> by_cases e : M.spot i c <;>
+  by_cases h : B.readAt i c ∈ S <;> by_cases e : M.spot i c <;>
     simp [spikes,reported,away,h,e]
 
 theorem plain_record {s : Z → F2} {r : Fin (Fintype.card P + 1) → Z → F2}

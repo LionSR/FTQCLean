@@ -123,12 +123,12 @@ theorem ready (pos : 0 < k) (ok : ∀ j, (s j).Valid D) {P : Prop}
   · obtain ⟨a, ha, φ, hφ, h⟩ := admitted pos ok p r
     exact Packet.ready live ha hφ h (fun x => (e x).elim)
 
-noncomputable def prepare (D : Addr → Row m) (C : Label → Draw (Packet m))
-    (u : Label) : Draw (Packet m) :=
+noncomputable def prepare (D : Addr → Row m) (C : QRM15Point → Draw (Packet m))
+    (u : QRM15Point) : Draw (Packet m) :=
   (C u).bind (release fun i => D (Hold.address u i))
 
 theorem prepare_ready {F : Addr → Row m} (ok : ∀ j, (F j).Valid D)
-    {C : Label → Draw (Packet m)} {P : Prop} (u : Label)
+    {C : QRM15Point → Draw (Packet m)} {P : Prop} (u : QRM15Point)
     (child : P → (C u).Ensures (Packet.Good D)) :
     (prepare F C u).Ensures (Packet.Ready D P) := by
   have h : (C u).Ensures (fun q => P → Packet.Good D q) := fun t ht x => child x t ht

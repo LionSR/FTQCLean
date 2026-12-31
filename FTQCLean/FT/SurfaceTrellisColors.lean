@@ -53,7 +53,7 @@ theorem sensor_eq (j : Fin (m + 1)) (i : Fin (T + 1)) :
   have s : atRound (physical (sample f S)) i (port j) (zBeat last) =
       pulse (sample f S e) := slot _ e
   change (((atRound _ i (port j) (zBeat last)).1.1, 0), 0) =
-    if e ∈ S then mark else 0
+    if e ∈ S then xStamp else 0
   rw [s, bit]
   split <;> rfl
 
@@ -97,7 +97,7 @@ theorem paired : Paired j w (normalized f S) (normalized f (change (sites j hw) 
       · by_cases ec : c = atRow j
         · subst c
           simp only [toggle, early, hi, ↓reduceIte, unitRow, Pi.single_eq_same]
-          change atRound _ i (port j) (zBeat last) = atRound _ i (port j) (zBeat last) + mark
+          change atRound _ i (port j) (zBeat last) = atRound _ i (port j) (zBeat last) + xStamp
           rw [sensor_eq _ h, sensor_eq _ h, changed j hw S i hi]
         rw [basic (by simp [port, ec])]
         simp [toggle, early, hi, unitRow, ec, last, zBeat]

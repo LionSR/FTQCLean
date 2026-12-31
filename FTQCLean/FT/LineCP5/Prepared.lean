@@ -162,7 +162,7 @@ theorem mem_supp_routed {a : Q} : ∀ {qs : List Q} {p : Q} {y : Op Q × Option 
   | [], p, y, h, w, hw => by
     simp only [routed, List.mem_singleton] at h
     subst h
-    unfold mainOp at hw
+    unfold cnotTo at hw
     split_ifs at hw with hap <;> simp_all [Op.supp]
   | q :: qs, p, y, h, w, hw => by
     have hsw : ∀ o ∈ swapOps p q, w ∈ o.supp → w ∈ a :: p :: q :: qs := by

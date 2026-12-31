@@ -14,6 +14,7 @@ identity, including on the first random values of the new checks.
 -/
 
 open Finset Matrix ManyBody QuantumCircuit
+open HGP.OpenPatch (Qubit)
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
 open Toric.Extraction (sign_add)
@@ -23,7 +24,7 @@ namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 open LatticeSurgery.Seam.Parallel.Register.Factory
 open CodeGrowth SurfaceGrowth
 
-def rectRound (a b : ℕ) : Round (RQ a b) (RZ a b) (RX a b) where
+def rectRound (a b : ℕ) : Round (Qubit a b) (RZ a b) (RX a b) where
   sz := ⟨HZ a b, HZ_rowWeightLe a b, HZ_colWeightLe a b⟩
   sx := ⟨HX a b, HX_rowWeightLe a b, HX_colWeightLe a b⟩
 

@@ -103,30 +103,27 @@ namespace SurfaceCode
 
 variable {m : ℕ}
 
-/-- The qubits of the planar code `surfaceCode m`. -/
-abbrev PlanarQubit (m : ℕ) : Type := (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)
-
 /-- The graph of the `X`-checks, on which `Z` errors are decoded. The open vertex `none` stands for
 the two rough boundaries. -/
-def planarEndsZ : PlanarQubit m → Option (Fin m × Fin (m + 1)) × Option (Fin m × Fin (m + 1))
+def planarEndsZ : SurfaceQubit m → Option (Fin m × Fin (m + 1)) × Option (Fin m × Fin (m + 1))
   | .inl (i, j) => (if h : 0 < i.val then some (⟨i - 1, by omega⟩, j) else none,
       if h : i.val < m then some (⟨i, h⟩, j) else none)
   | .inr (i, j) => (some (i, j.castSucc), some (i, j.succ))
 
 /-- The graph of the `Z`-checks, on which `X` errors are decoded. The open vertex `none` stands for
 the two smooth boundaries. -/
-def planarEndsX : PlanarQubit m → Option (Fin (m + 1) × Fin m) × Option (Fin (m + 1) × Fin m)
+def planarEndsX : SurfaceQubit m → Option (Fin (m + 1) × Fin m) × Option (Fin (m + 1) × Fin m)
   | .inl (i, j) => (if h : 0 < j.val then some (i, ⟨j - 1, by omega⟩) else none,
       if h : j.val < m then some (i, ⟨j, h⟩) else none)
   | .inr (i, j) => (some (i.castSucc, j), some (i.succ, j))
 
-theorem planarEndsZ_ne (hm : 1 ≤ m) (e : PlanarQubit m) :
+theorem planarEndsZ_ne (hm : 1 ≤ m) (e : SurfaceQubit m) :
     (planarEndsZ e).1 ≠ (planarEndsZ e).2 := by
   rcases e with ⟨i, j⟩ | ⟨i, j⟩ <;> simp only [planarEndsZ]
   · split_ifs <;> simp [Fin.ext_iff] <;> omega
   · simp [Fin.ext_iff]
 
-theorem planarEndsX_ne (hm : 1 ≤ m) (e : PlanarQubit m) :
+theorem planarEndsX_ne (hm : 1 ≤ m) (e : SurfaceQubit m) :
     (planarEndsX e).1 ≠ (planarEndsX e).2 := by
   rcases e with ⟨i, j⟩ | ⟨i, j⟩ <;> simp only [planarEndsX]
   · split_ifs <;> simp [Fin.ext_iff] <;> omega
@@ -176,7 +173,7 @@ theorem isCheckGraph_planarEndsX (hm : 1 ≤ m) :
     omega
 
 /-- A cycle of the graph of the `X`-checks with fewer than `m + 1` edges is a `Z` stabilizer. -/
-theorem mem_C_Z_of_relBd (hm : 1 ≤ m) (w : PlanarQubit m → F2)
+theorem mem_C_Z_of_relBd (hm : 1 ≤ m) (w : SurfaceQubit m → F2)
     (hw0 : relBd planarEndsZ (· = none) w = 0) (hw : #(univ.filter (w · ≠ 0)) < m + 1) :
     w ∈ (surfaceCode m).C_Z := by
   have hd : (surfaceCode m).ZDistGE (m + 1) :=
@@ -187,7 +184,7 @@ theorem mem_C_Z_of_relBd (hm : 1 ≤ m) (w : PlanarQubit m → F2)
   exact (isCheckGraph_planarEndsZ hm).mulVec_eq_zero hw0
 
 /-- A cycle of the graph of the `Z`-checks with fewer than `m + 1` edges is an `X` stabilizer. -/
-theorem mem_C_X_of_relBd (hm : 1 ≤ m) (w : PlanarQubit m → F2)
+theorem mem_C_X_of_relBd (hm : 1 ≤ m) (w : SurfaceQubit m → F2)
     (hw0 : relBd planarEndsX (· = none) w = 0) (hw : #(univ.filter (w · ≠ 0)) < m + 1) :
     w ∈ (surfaceCode m).C_X := by
   have hd : (surfaceCode m).XDistGE (m + 1) :=
@@ -209,14 +206,14 @@ theorem card_filter_planarEndsX_le (hm : 1 ≤ m) (v : Option (Fin (m + 1) × Fi
   (isCheckGraph_planarEndsX hm).card_filter_le (planarEndsX_ne hm)
     (rowWeightLe_hgpHZ_openRepCheck m) v hv
 
-theorem card_planarQubit_le (m : ℕ) : Fintype.card (PlanarQubit m) ≤ 2 * (m + 1) ^ 2 := by
+theorem card_planarQubit_le (m : ℕ) : Fintype.card (SurfaceQubit m) ≤ 2 * (m + 1) ^ 2 := by
   rw [card_qubits_surfaceCode]
   have : m ^ 2 ≤ (m + 1) ^ 2 := Nat.pow_le_pow_left (Nat.le_succ m) 2
   omega
 
 /-- The event that the two union-find decoders of the planar code can fail for a Pauli error and an
 erasure inside the fault set. -/
-abbrev PlanarFails (m : ℕ) : Finset (PlanarQubit m) → Prop :=
+abbrev PlanarFails (m : ℕ) : Finset (SurfaceQubit m) → Prop :=
   UnionFind.PauliFails planarEndsX (· = none) planarEndsZ (· = none)
     (surfaceCode m).C_X (surfaceCode m).C_Z
 
@@ -224,14 +221,14 @@ abbrev PlanarFails (m : ℕ) : Finset (PlanarQubit m) → Prop :=
 `d = m + 1 ≥ 2`. For local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 6` with
 `ρ < 1`, the residual error is not a stabilizer with probability at most
 `d² ρ ^ d / (4 (1 - ρ))`. -/
-theorem planar_unionFind_fail_le (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p ρ : ℝ}
+theorem planar_unionFind_fail_le (hm : 1 ≤ m) {w : Finset (SurfaceQubit m) → ℝ} {p ρ : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hp : p ≤ (ρ / 33) ^ 6) :
     eventProb w (PlanarFails m) ≤ ((m + 1 : ℕ) : ℝ) ^ 2 / 4 * ρ ^ (m + 1) / (1 - ρ) := by
   refine (prob_pauliFails_le_of_degree_four (by omega) (mem_C_X_of_relBd hm)
     (mem_C_Z_of_relBd hm) (card_filter_planarEndsX_le hm) (card_filter_planarEndsZ_le hm) hw hp0
     hρ0 hρ1 hp).trans ?_
-  have h : (Fintype.card (PlanarQubit m) : ℝ) ≤ 2 * ((m + 1 : ℕ) : ℝ) ^ 2 := by
+  have h : (Fintype.card (SurfaceQubit m) : ℝ) ≤ 2 * ((m + 1 : ℕ) : ℝ) ^ 2 := by
     exact_mod_cast card_planarQubit_le m
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
     (by linarith)
@@ -239,7 +236,7 @@ theorem planar_unionFind_fail_le (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → 
 /-- **The threshold theorem for union-find decoding of the planar code** of distance
 `d = m + 1 ≥ 2`: for local stochastic Pauli errors and erasures of rate `p < p_th = 66 ^ (-6)`, the
 residual error is not a stabilizer with probability at most `(p / p_th) ^ (d / 6)`. -/
-theorem planar_unionFind_threshold (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p : ℝ}
+theorem planar_unionFind_threshold (hm : 1 ≤ m) {w : Finset (SurfaceQubit m) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / 66 ^ 6) :
     eventProb w (PlanarFails m) ≤ (p / (1 / 66 ^ 6)) ^ (((m + 1 : ℕ) : ℝ) / 6) :=
   prob_pauliFails_le_rpow (by omega) (mem_C_X_of_relBd hm) (mem_C_Z_of_relBd hm)
@@ -250,7 +247,7 @@ theorem planar_unionFind_threshold (hm : 1 ≤ m) {w : Finset (PlanarQubit m) �
 erasures of rate `pₑ ≤ y` and Pauli errors of rate `p ≤ y²` with `2 · 131^10 · y ≤ 1`, the residual
 error is not a stabilizer with probability at most `(2 · 131^10 · y) ^ d`. -/
 theorem planar_unionFind_mixed_le (hm : 1 ≤ m)
-    {w : Finset (PlanarQubit m ⊕ PlanarQubit m) → ℝ} {pₑ p y : ℝ}
+    {w : Finset (SurfaceQubit m ⊕ SurfaceQubit m) → ℝ} {pₑ p y : ℝ}
     (hw : IsLocalStochastic w (Sum.elim (fun _ => pₑ) fun _ => p)) (hpₑ0 : 0 ≤ pₑ) (hp0 : 0 ≤ p)
     (hy0 : 0 ≤ y) (hpₑ : pₑ ≤ y) (hp : p ≤ y ^ 2) (hy : 2 * 131 ^ 10 * y ≤ 1) :
     eventProb w (PauliFailsMixed planarEndsX (· = none) planarEndsZ (· = none)
@@ -263,7 +260,7 @@ theorem planar_unionFind_mixed_le (hm : 1 ≤ m)
 /-- **The threshold theorem with exponent `d / 2` for the planar code**: for local stochastic
 Pauli errors of rate `p < p_th = 1 / (4 · 131 ^ 20)` without erasures, the residual error is not a
 stabilizer with probability at most `(p / p_th) ^ (d / 2)`. -/
-theorem planar_unionFind_errors_threshold (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p : ℝ}
+theorem planar_unionFind_errors_threshold (hm : 1 ≤ m) {w : Finset (SurfaceQubit m) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / (4 * 131 ^ 20)) :
     eventProb w (PauliFailsErrors planarEndsX (· = none) planarEndsZ (· = none)
       (surfaceCode m).C_X (surfaceCode m).C_Z) ≤
@@ -275,10 +272,10 @@ theorem planar_unionFind_errors_threshold (hm : 1 ≤ m) {w : Finset (PlanarQubi
 /-- **The expected number of rounds of growth on the planar code** is at most `6 + 4 log₂ d`, for
 the decoding of `Z` errors (first part) and of `X` errors (second part), with local stochastic Pauli
 errors and erasures of rate `p ≤ 66 ^ (-3)`. -/
-theorem planar_expected_rounds_le (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p : ℝ}
+theorem planar_expected_rounds_le (hm : 1 ≤ m) {w : Finset (SurfaceQubit m) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 66 ^ 3)
-    {z : Finset (PlanarQubit m) → PlanarQubit m → F2} (hz : ∀ Φ e, z Φ e ≠ 0 → e ∈ Φ)
-    {ε : Finset (PlanarQubit m) → Finset (PlanarQubit m)} (hε : ∀ Φ, ε Φ ⊆ Φ) :
+    {z : Finset (SurfaceQubit m) → SurfaceQubit m → F2} (hz : ∀ Φ e, z Φ e ≠ 0 → e ∈ Φ)
+    {ε : Finset (SurfaceQubit m) → Finset (SurfaceQubit m)} (hε : ∀ Φ, ε Φ ⊆ Φ) :
     ∑ Φ, w Φ * rounds planarEndsZ (· = none) (z Φ) (ε Φ) ≤
         6 + 4 * Real.logb 2 ((m + 1 : ℕ) : ℝ) ∧
       ∑ Φ, w Φ * rounds planarEndsX (· = none) (z Φ) (ε Φ) ≤

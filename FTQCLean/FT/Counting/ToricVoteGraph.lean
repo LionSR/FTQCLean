@@ -30,11 +30,9 @@ variable {L M : ℕ}
 per check. Parallel links with different block labels are kept distinct. -/
 abbrev Link (L M : ℕ) := (Fin M × Edge L × Bool × Bool) ⊕ (Fin M × Site L)
 
-abbrev Vertex (L M : ℕ) := Fin (M + 1) × Site L
-
 def atTime (j : Fin M) (late : Bool) : Fin (M + 1) := if late then j.succ else j.castSucc
 
-def ends : Link L M → Vertex L M × Vertex L M
+def ends : Link L M → Detector L M × Detector L M
   | .inl (j,e,a,b) => ((atTime j a, (toricEnds e).1), (atTime j b, (toricEnds e).2))
   | .inr (j,v) => ((j.castSucc, v), (j.succ, v))
 
@@ -66,7 +64,7 @@ theorem boundary_single (e : Edge L) :
   funext v
   simp [Peeling.relBd_apply, Pi.single_apply, ite_mul]
 
-private theorem sum_mark (a b : Vertex L M) :
+private theorem sum_mark (a b : Detector L M) :
     ∑ t, (fun v => EndpointPairing.mark a b (t, v)) = EndpointPairing.mark a.2 b.2 := by
   funext v
   simp only [Finset.sum_apply, EndpointPairing.mark, Pi.add_apply, Pi.single_apply,
@@ -130,7 +128,7 @@ private theorem atTime_injective (a : Bool) : Function.Injective (fun j : Fin M 
 
 /-- At each incident spatial edge, fixing both delay bits fixes the original
 time block. There are also at most two temporal links. -/
-theorem degree_le (hL : 2 ≤ L) (x : Vertex L M) :
+theorem degree_le (hL : 2 ≤ L) (x : Detector L M) :
     degreeIn (ends (L := L) (M := M)) univ x ≤ 18 := by
   let S := univ.filter fun i : Link L M => Incident ends i x
   have left (i : Fin M × Edge L × Bool × Bool) (hi : i ∈ S.toLeft) :
@@ -197,7 +195,7 @@ private theorem mem_roots (cut : Site L) (i : Link L M)
 
 open Classical in
 /-- A record-only correction on the voting graph. -/
-noncomputable def repair (d : Vertex L M → F2) : Edge L → F2 :=
+noncomputable def repair (d : Detector L M → F2) : Edge L → F2 :=
   data (closedDecode ends d)
 
 open Classical in

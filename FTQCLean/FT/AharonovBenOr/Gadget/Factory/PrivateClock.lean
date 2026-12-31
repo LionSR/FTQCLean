@@ -266,7 +266,7 @@ namespace FTQCLean.AharonovBenOr.FactoryPreliminaryChronology
 
 open PreparedFactory
 open ElementaryReplacement (coordinates)
-open PrivateRejectionFlags (Raw LiveData laneSchedule predicateBank)
+open PrivateRejectionFlags (laneSchedule predicateBank)
 
 variable {I R : Type} [Fintype I] [DecidableEq I]
 
@@ -302,10 +302,10 @@ inductive Idle (C : Set W)
 
 variable [DecidableEq R]
 
-local notation "Held" => LiveData (Spectators R I p) I p
+local notation "Held" => LiveData (LiveData R I p) I p
 local notation "Copied" => Head R I p × Raw I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq Held := inferInstance
 local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
@@ -329,7 +329,7 @@ private theorem copyWithIdle_one (z : FactoryClockedIdle.PreliminarySlot p I) :
 
 variable [Fintype R]
 
-local instance : Fintype (Spectators R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype Held := inferInstance
 local instance : Fintype (Head R I p) := inferInstance
 local instance : Fintype Copied := inferInstance
@@ -410,7 +410,7 @@ noncomputable def finish (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α
     {d : ℕ} (e : Fin d ↪ I) (B : Matrix (WithPreBank R I p) (Head R I p) ℂ) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
-    (PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *
+    (PrivateRejectionFlags.nativeControl p (LiveData R I p) 1 *
       (B * nativeHead p R α ha h₀ e 0)))
 
 noncomputable def Idle.factoryBranch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -562,18 +562,18 @@ abbrev Final (I : Type) [Fintype I] [DecidableEq I] := Slot (PairedReplacement.v
 variable [Fintype R] [DecidableEq R]
 
 local notation "W" => DitWord I p
-local notation "Held" => PrivateRejectionFlags.LiveData (Spectators R I p) I p
-local notation "Copied" => Head R I p × PrivateRejectionFlags.Raw I p
+local notation "Held" => LiveData (LiveData R I p) I p
+local notation "Copied" => Head R I p × AharonovBenOr.Raw I p
 local notation "TRef" => TailReference R I p
 local notation "FinalRaw" => I → PairedReplacement.Probe I p
 local notation "Input" => TailInput R I p
 local notation "Output" => PairedReplacement.Output TRef I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq Held := inferInstance
 local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq Copied := inferInstance
-local instance : Fintype (Spectators R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype Held := inferInstance
 local instance : Fintype (Head R I p) := inferInstance
 local instance : Fintype Copied := inferInstance
@@ -583,13 +583,13 @@ local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (WithPreBank R I p) := inferInstance
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq Input := inferInstance
 local instance : DecidableEq Output := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype Input := inferInstance
 local instance : Fintype Output := inferInstance
@@ -601,8 +601,8 @@ private noncomputable def preliminaryColumns (s : Preliminary I) (K : Matrix (ZM
 
 private noncomputable def finalColumns (s : Final I) (K : Matrix (ZMod p) (ZMod p) ℂ) :
     Matrix (Input × FinalRaw) Input ℂ :=
-  Matrix.of fun y x => (1 : Matrix (PairedReplacement.Live TRef I p)
-    (PairedReplacement.Live TRef I p) ℂ) y.1.1 x.1 * s.columns p K (y.1.2, y.2) x.2
+  Matrix.of fun y x => (1 : Matrix (LiveData TRef I p)
+    (LiveData TRef I p) ℂ) y.1.1 x.1 * s.columns p K (y.1.2, y.2) x.2
 
 /-- The preliminary physical suffix reads the actually produced bank,
 including the dirty copies induced by an allocation-time wait. -/
@@ -663,7 +663,7 @@ theorem finalBranch_resolve (α : W) (ha : Function.Injective α)
   have hs : s.columns p K = faultColumns r.before r.after r.replacement := ht
   have h : finalColumns (R := R) p s K = FinalFactoryFault.copyColumnsWithFault p r := by
     ext y x
-    change (1 : Matrix (PairedReplacement.Live TRef I p) (PairedReplacement.Live TRef I p) ℂ)
+    change (1 : Matrix (LiveData TRef I p) (LiveData TRef I p) ℂ)
       y.1.1 x.1 * s.columns p K (y.1.2, y.2) x.2 = _
     rw [hs]
     rfl

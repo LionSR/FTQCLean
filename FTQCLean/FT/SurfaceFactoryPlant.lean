@@ -67,7 +67,7 @@ end Node
 
 inductive Plant (path : Ω → Finset Loc) (N₀ : ℝ) (K : ℕ) : ℕ → Type
   | leaf (s : Source path N₀ K) : Plant path N₀ K 0
-  | step {r : ℕ} (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r) :
+  | step {r : ℕ} (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r) :
       Plant path N₀ K (r + 1)
 
 namespace Plant
@@ -85,7 +85,7 @@ noncomputable def region : {r : ℕ} → Plant path N₀ K r → Finset Loc
   | _, .step D C => univ.biUnion fun c =>
       Node.region (D c) ∪ univ.biUnion fun i => region (C c i)
 
-noncomputable def block (D : Node path (K + 1)) (C : Label → Plant path N₀ K r) :=
+noncomputable def block (D : Node path (K + 1)) (C : QRM15Point → Plant path N₀ K r) :=
   Node.region D ∪ univ.biUnion fun i => (C i).region
 
 /-- Two different children of the same candidate use disjoint regions.
@@ -134,7 +134,7 @@ theorem witnessed (P : Plant path N₀ K r) (sep : P.Separated) (hp : 0 ≤ p)
         · exact Or.inl hc
         · exact Or.inr ⟨i, mem_univ _, hi⟩
     · simp only [sum_const, card_univ, Retry, Fintype.card_fin, nsmul_eq_mul, prod_const,
-        label_card, factoryBound]
+        QRM15.card, factoryBound]
       norm_num
 
 end Plant

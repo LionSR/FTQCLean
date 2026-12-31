@@ -48,7 +48,7 @@ theorem prefix_of (e : ∀ u, Parcel.Same b (F.make u) (G.make u))
     Pipeline.Prefix b (pipeline P c F a) (pipeline P c G z) := by
   refine ⟨rfl, fun _ => rfl, h, ?_⟩
   intro j last
-  have p (u : Label) (g : (event j).2 = some u) :=
+  have p (u : QRM15Point) (g : (event j).2 = some u) :=
     (e u).result ((synchronized K d t g).trans_le last)
   refine Rack.same rfl ?_ ?_
   · change packet P c F j = packet P c G j

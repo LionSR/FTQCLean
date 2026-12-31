@@ -44,7 +44,7 @@ theorem selected_getD (a : Retry → Option (Patch m)) :
 
 namespace Plant
 
-variable (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+variable (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
 
 noncomputable def trials (ω : Ω) (c : Retry) :=
   attempt (Node.run (D c) ω) (fun i => (C c i).sample ω)

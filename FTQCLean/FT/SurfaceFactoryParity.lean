@@ -77,10 +77,10 @@ theorem cnot_alter (i : Fin 4) (ψ : Wave) :
   simp only [move_update, tail]
   rfl
 
-noncomputable def toggle (D : Bank m 8) (u : Label) (i : Fin 4) : Run 6 m Unit :=
+noncomputable def toggle (D : Bank m 8) (u : QRM15Point) (i : Fin 4) : Run 6 m Unit :=
   if u.val i = 0 then Cycle.padding 6 8 D else cnot D i.succ 0 (Fin.succ_ne_zero i)
 
-theorem toggle_lands {D : Bank m 8} (ok : Clear D) (u : Label) (i : Fin 4) (ψ : Wave) :
+theorem toggle_lands {D : Bank m 8} (ok : Clear D) (u : QRM15Point) (i : Fin 4) (ψ : Wave) :
     (toggle D u i).Lands (encode m ψ) (encode m (alter (fun x => x i * u.val i) ψ)) := by
   unfold toggle
   rcases F2.eq_zero_or_eq_one (u.val i) with h | h
@@ -94,13 +94,13 @@ theorem toggle_lands {D : Bank m 8} (ok : Clear D) (u : Label) (i : Fin 4) (ψ :
 
 abbrev ToggleAddr := Fin 4 × Fin 8
 
-noncomputable def toggles (D : ToggleAddr → Cycle m) (u : Label) :
+noncomputable def toggles (D : ToggleAddr → Cycle m) (u : QRM15Point) :
     List (Fin 4) → Run 6 m Unit
   | [] => Process.ret _ ()
   | i :: l => (toggle (fun j => D (i, j)) u i).thenDo (toggles D u l)
 
 theorem toggles_lands {D : ToggleAddr → Cycle m} (ok : ∀ i, (D i).Good)
-    (u : Label) (l : List (Fin 4)) (hl : l.Nodup) (ψ : Wave) :
+    (u : QRM15Point) (l : List (Fin 4)) (hl : l.Nodup) (ψ : Wave) :
     (toggles D u l).Lands (encode m ψ)
       (encode m (alter (fun x => ∑ i ∈ l.toFinset, x i * u.val i) ψ)) := by
   induction l generalizing ψ with
@@ -118,14 +118,14 @@ theorem toggles_lands {D : ToggleAddr → Cycle m} (ok : ∀ i, (D i).Good)
 
 abbrev MoveAddr := Unit ⊕ ToggleAddr
 
-noncomputable def compute (D : MoveAddr → Cycle m) (u : Label) : Run 6 m Unit :=
+noncomputable def compute (D : MoveAddr → Cycle m) (u : QRM15Point) : Run 6 m Unit :=
   (flip (D (.inl ())) (0 : Fin 5)).thenDo
     (toggles (fun j => D (.inr j)) u univ.toList)
 
-def mask (u : Label) : Mask := fun x => 1 + x ⬝ᵥ u.val
+def mask (u : QRM15Point) : Mask := fun x => 1 + x ⬝ᵥ u.val
 
 theorem compute_lands {D : MoveAddr → Cycle m} (ok : ∀ i, (D i).Good)
-    (u : Label) (ψ : Wave) :
+    (u : QRM15Point) (ψ : Wave) :
     (compute D u).Lands (encode m ψ) (encode m (alter (mask u) ψ)) := by
   have h := (flip_lands (ok (.inl ())) (0 : Fin 5) ψ).comp
     (toggles_lands (D := fun j => D (.inr j)) (fun j => ok (.inr j)) u

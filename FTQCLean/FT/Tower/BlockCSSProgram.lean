@@ -36,14 +36,14 @@ the bases `!β`.
 For each fragment the property needed by `CSSTower.Circuit.bornLaw_eq_lawOf` is `PrepFirst`:
 preparations satisfy it from any set of qubits, and `CNOT`s and measurements on prepared qubits
 (`prepFirst_prepProg`, `prepFirst_encProg`, `prepFirst_cnotProg`, `prepFirst_measProg`, glued by
-`prepFirst_append`).
+`PrepFirst.append`).
 
 ## Main statements
 
 * `CSSTower.BlockProg.run_prepProg_v`, `CSSTower.BlockProg.toF_run_cnotProg`,
   `CSSTower.BlockProg.run_measProg_r_of_false`.
 * `CSSTower.BlockProg.toF_run_encProg_x`, `CSSTower.BlockProg.toF_run_encProg_z`.
-* `CSSTower.BlockProg.prepFirst_append`, `CSSTower.BlockProg.prepFirst_encProg`.
+* `CSSTower.BlockProg.prepFirst_encProg`.
 -/
 
 open Finset
@@ -397,42 +397,6 @@ section PrepFirst
 
 variable {R L α : Type}
 
-/-- The qubits prepared by a program. -/
-def prepped (P : List (L × Op R)) : Set R :=
-  {q | ∃ l, (l, Op.prep q) ∈ P}
-
-theorem mem_prepped_cons {P : List (L × Op R)} {x : L × Op R} {q : R}
-    (h : q ∈ prepped (x :: P)) : x.2 = Op.prep q ∨ q ∈ prepped P := by
-  obtain ⟨l', hl'⟩ := h
-  rcases List.mem_cons.1 hl' with he | he
-  · exact Or.inl (by rw [← he])
-  · exact Or.inr ⟨l', he⟩
-
-/-- **`PrepFirst` of a concatenation**: the second part may use the qubits prepared by the
-first. -/
-theorem prepFirst_append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
-    (hP' : PrepFirst (S ∪ prepped P) P') : PrepFirst S (P ++ P') := by
-  induction P generalizing S with
-  | nil => exact PrepFirst.mono (by simp [prepped]) hP'
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    have hsub : ∀ T : Set R, S ⊆ T → (∀ q, op = Op.prep q → q ∈ T) →
-        S ∪ prepped ((l, op) :: P) ⊆ T ∪ prepped P := by
-      intro T hST hT r hr
-      rcases hr with hr | hr
-      · exact Or.inl (hST hr)
-      · rcases mem_prepped_cons hr with he | he
-        · exact Or.inl (hT r he)
-        · exact Or.inr he
-    cases op with
-    | prep q =>
-      exact ih hP (PrepFirst.mono (hsub _ (Set.subset_insert _ _) fun r he => by
-        cases he; exact Set.mem_insert _ _) hP')
-    | cnot a b _ =>
-      exact ⟨hP.1, hP.2.1, ih hP.2.2 (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
-    | meas q => exact ⟨hP.1, ih hP.2 (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
-    | wait q => exact ih hP (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')
-
 theorem prepFirst_prepProg (S : Set R) (lab : α → L) (e : α → R) (l : List α) :
     PrepFirst S (prepProg lab e l) := by
   induction l generalizing S with
@@ -440,7 +404,7 @@ theorem prepFirst_prepProg (S : Set R) (lab : α → L) (e : α → R) (l : List
   | cons a l ih => exact ih _
 
 theorem mem_prepped_prepProg (lab : α → L) (e : α → R) {l : List α} {a : α} (ha : a ∈ l) :
-    e a ∈ prepped (prepProg lab e l) :=
+    e a ∈ prepSet (prepProg lab e l) :=
   ⟨lab a, List.mem_map.2 ⟨a, ha, rfl⟩⟩
 
 theorem prepFirst_cnotProg {S : Set R} (lab : α → L) (ctl tgt : α → R)
@@ -463,7 +427,7 @@ theorem prepFirst_measProg {S : Set R} (lab : α → L) (e : α → R) {l : List
 theorem prepFirst_encProg {Q : Type} [Fintype Q] [DecidableEq Q] {V : LinearCode F2 Q}
     (D : PivotBasis V) (S : Set R) (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) :
     PrepFirst S (encProg D e lp lc) :=
-  prepFirst_append (prepFirst_prepProg S lp e _) (prepFirst_cnotProg _ _ _ _ fun _ _ =>
+  PrepFirst.append (prepFirst_prepProg S lp e _) (prepFirst_cnotProg _ _ _ _ fun _ _ =>
     ⟨Or.inr (mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ _))),
       Or.inr (mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ _)))⟩)
 

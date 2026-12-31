@@ -409,13 +409,6 @@ theorem addTo_swap {x y : P} (h : x ≠ y) (v : P → Bool) :
     · subst hx; simp [h]; cases v p <;> cases v y <;> rfl
     · simp [hx, hy]
 
-/-- **A SWAP gate**: three `CNOT`s (nothing if the two sites agree). -/
-def swapOps (x y : P) : List (Op P) :=
-  if h : x = y then [] else [.cnot x y h, .cnot y x (Ne.symm h), .cnot x y h]
-
-theorem length_swapOps_le (x y : P) : (swapOps x y).length ≤ 3 := by
-  unfold swapOps; split_ifs <;> simp
-
 /-- The permutation of the sites by the SWAP gates of a list of pairs, the first pair first. -/
 def permOf (S : List (P × P)) : Equiv.Perm P :=
   S.foldr (fun e τ => Equiv.swap e.1 e.2 * τ) 1
@@ -768,10 +761,6 @@ end FrameSites
 section Blocks
 
 variable {P : Type}
-
-/-- A `CNOT` from `x` to `y` (a wait if they agree). -/
-def cnotTo [DecidableEq P] (x y : P) : Op P :=
-  if h : x = y then .wait x else .cnot x y h
 
 theorem noMeas_cnotTo [DecidableEq P] (x y : P) : NoMeas (cnotTo x y) := by
   unfold cnotTo; split_ifs <;> trivial

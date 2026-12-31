@@ -67,18 +67,15 @@ variable (C : Network path L x) (ω : Ω)
 noncomputable def controls : Batch K r n k := fun j =>
   (C j).program (fun a => (Timed.Calendar.jobTime j a).val) ω (u j)
 
-noncomputable def cut (j : Basis.Slot K r n k) :=
-  beginAt j + (Fintype.card (Job.Shape j) + 1) * 21
-
 theorem on_time (j : Basis.Slot K r n k) :
-    active j (cut j) := by
+    active j (Epoch.cut j) := by
   have := (Epoch.ready j).1
   unfold Timed.Calendar.cost Timed.scan at this
-  unfold active cut
+  unfold active Epoch.cut
   omega
 
 noncomputable def deliver (j : Basis.Slot K r n k) :=
-  (C j).output ω (u j) (load (bank (controls path L x C ω u) (cut j)) j)
+  (C j).output ω (u j) (load (bank (controls path L x C ω u) (Epoch.cut j)) j)
 
 theorem delivered (j : Basis.Slot K r n k)
     (h : Linked (K + 2) (fun a => (Timed.Calendar.jobTime j a).val)
@@ -93,7 +90,7 @@ theorem delivered (j : Basis.Slot K r n k)
     omega
   have w := serves (controls path L x C ω u) j _ ht
   rw [Nat.add_assoc, eq] at w
-  unfold deliver cut
+  unfold deliver Epoch.cut
   rw [w]
   exact h.correct ω (u j)
 

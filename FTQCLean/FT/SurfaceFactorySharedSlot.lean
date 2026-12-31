@@ -99,7 +99,7 @@ omit [DecidableEq (Locations K r n k)] in
 concurrent compiler. Only the original physical support is charged. -/
 theorem round_execution (path : Ω → Finset (Locations K (r + 1) n k))
     (L : Raw.Marks Ω (Locations K (r + 1) n k) (K + 1)) (j : Fin (8 * k)) :
-    ∃ (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path 25 K r)
+    ∃ (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path 25 K r)
       (q : Observation path L → Plant.Observation D C),
       (factory path L j).tree = Plant.step D C ∧ (Plant.step D C).Separated ∧
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧

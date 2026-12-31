@@ -40,7 +40,7 @@ label, ending at the sweep just before the load of that label. -/
 structure Aligned (D : Addr → Device m) : Prop where
   active : Trace (ports D) schedule (round D)
   distinct : (schedule.map Prod.fst).Nodup
-  loads : schedule.filterMap Prod.snd = (univ : Finset Label).toList.reverse
+  loads : schedule.filterMap Prod.snd = (univ : Finset QRM15Point).toList.reverse
   atLoad : ∀ u, ∃ l r : List Slot, schedule = l ++ (loadPort u, some u) :: r ∧
     l.length + 1 = (waiting u).length ∧
     (waiting u).Nodup ∧ Standby D (waiting u) (Hold.storage (Hold.delay u) (Hold.faults D u))
@@ -60,7 +60,7 @@ inductive Production (K : ℕ) : ℕ → Draw (Patch (K + 1)) → Prop
       (raw : Encoded P 6 (Raw.Idle.run P)) (grown : Growth (k := K) t (Expansion.grow K F)) :
       Production K (6 + t) (Raw.Idle.supply F P)
   | parallel {t : ℕ} (D : Retry → Addr → Device (K + 1))
-      (C : Retry → Label → Draw (Patch (K + 1)))
+      (C : Retry → QRM15Point → Draw (Patch (K + 1)))
       (kids : ∀ c u, Production K t (C c u)) (plans : ∀ c, Aligned (D c)) :
       Production K (t + schedule.length) (retry D C)
 

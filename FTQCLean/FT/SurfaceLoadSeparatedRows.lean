@@ -23,6 +23,7 @@ Consequently ties decompose over separated parts of a solve.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes
 
@@ -379,11 +380,13 @@ open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 variable {m T i b : ℕ}
 
-def rope (i b : ℕ) (t : Fin (T + 2)) (c : RZ m m) : Fault (RQ m m) (RZ m m) T → F2
+def rope (i b : ℕ) (t : Fin (T + 2)) (c : RZ m m) : Fault (Qubit m m) (RZ m m) T → F2
   | .inl _ => 0
   | .inr (u,a) => if t.val ≤ u.val ∧ u.val < i + b + 1 ∧ a = c then 1 else 0
 

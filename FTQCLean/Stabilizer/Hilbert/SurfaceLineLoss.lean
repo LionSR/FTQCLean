@@ -17,8 +17,6 @@ open Finset Matrix CSSCode
 
 namespace HGP.OpenPatch
 
-abbrev Qubit (m n : ℕ) := (Fin (m + 1) × Fin (n + 1)) ⊕ (Fin m × Fin n)
-
 abbrev code (m n : ℕ) : StabCode (Qubit m n) :=
   (hgp (openRepCheck m) (openRepCheck n)).toStabCode
 

@@ -19,6 +19,8 @@ open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Sweep.Latency.Concurrent.Live
 
+open Register.Factory.Relay (RowIndex)
+
 /-!
 ## Charging all possible origins before conditioning
 

@@ -32,8 +32,8 @@ namespace Circuit
 noncomputable def weights : Kind → Stamp → ℝ
   | .singleWire, s => if s.2 = 0 ∧ s.1 ≠ 0 then 1 / 3 else 0
   | .joint, s => if s = 0 then 0 else 1 / 15
-  | .initialize, s => if s = mark then 1 else 0
-  | .measure, s => if s = mark then 1 else 0
+  | .initialize, s => if s = xStamp then 1 else 0
+  | .measure, s => if s = xStamp then 1 else 0
 
 theorem conditional_law (k : Kind) (x : Stamp) :
     (∑ s with act k s = x, uniform s) = weights k x := by
@@ -48,7 +48,7 @@ theorem conditional_law (k : Kind) (x : Stamp) :
     change (∑ s with s = x, uniform s) = uniform x
     rw [sum_filter, sum_ite_eq', ite_eq_left (mem_univ x)]
   | «initialize» | measure =>
-    by_cases h : x = mark
+    by_cases h : x = xStamp
     · subst x
       simp [act, weights, valid.sum_eq_one]
     simp [act, weights, h, Ne.symm h]

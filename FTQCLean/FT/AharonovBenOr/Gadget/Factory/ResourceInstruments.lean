@@ -39,7 +39,7 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "D" => ZMod p
 local notation "H" => Head R I p
-local notation "Live" => PrivateRejectionFlags.LiveData (Spectators R I p) I p
+local notation "Live" => LiveData (LiveData R I p) I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
 local notation "Pre" => WithPreBank R I p
 local notation "TRef" => TailReference R I p
@@ -52,7 +52,7 @@ local instance : Fintype TRef := inferInstance
 local instance : Fintype In := inferInstance
 local instance : Fintype Work := inferInstance
 local instance : DecidableEq W := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq Live := inferInstance
 local instance : DecidableEq H := inferInstance
 local instance : DecidableEq Pre := inferInstance
@@ -455,11 +455,11 @@ local notation "Work" => TailOutput R I p
 local notation "In" => PairedReplacement.Input TRef I p
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype In := inferInstance
 local instance : Fintype Work := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq In := inferInstance
 local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
 
@@ -563,7 +563,7 @@ local notation "readFactory" => terminal (I := I) (R := R) p
 local notation "readFlag" => report (I := I) (R := R) p
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance

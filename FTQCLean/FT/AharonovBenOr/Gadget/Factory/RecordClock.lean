@@ -41,7 +41,7 @@ local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 local notation "Site" => CompilerSite I p
 local notation "Nonflag" => {i : Site // i ≠ flagSite p}
-local notation "S" => Spectators R I p
+local notation "S" => LiveData R I p
 local notation "Held" => PrivateRejectionFlags.Spectator S I p
 local notation "TR" => TailReference R I p
 local notation "Bank" => PreBank I p
@@ -53,7 +53,7 @@ local instance : Fintype (WithPreBank R I p) := inferInstance
 local instance : Fintype Held := inferInstance
 local instance : Fintype TR := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live TR I p) := inferInstance
+local instance : Fintype (LiveData TR I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TR I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance
 
@@ -208,7 +208,7 @@ theorem fourth_beforeCoupling_terminal (α : W) (ha : Function.Injective α)
     afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
       (PrivateRejectionFlags.nativeControl p S 1 *
         ((fourthHeadOp (R := R) p i K ⊗ₖ (1 : Matrix Bank Bank ℂ)) *
-          (PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData S I p)
+          (PrivateRejectionFlags.prepare p (LiveData S I p)
             (zeroLabelCode α h₀ d : Set W) * nativeHead p R α ha h₀ e 0)))) =
       ElementaryReplacement.refOutOp (R := TR) (I := I) p
         ((FactoryInverseClock.RecordWire.fourth i).op p K) *
@@ -226,7 +226,7 @@ noncomputable def branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
     ((t.part p false * couplingHeld p (held p s K) * t.part p true) *
-      (PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData S I p)
+      (PrivateRejectionFlags.prepare p (LiveData S I p)
         (zeroLabelCode α h₀ d : Set W) * nativeHead p R α ha h₀ e 0)))
 
 /-- The identical terminal operator on each unnormalized report.
@@ -296,7 +296,7 @@ namespace FTQCLean.AharonovBenOr.FactoryHeldRecordClock
 open PreparedFactory
 open FactoryPreliminaryChronology (finish)
 open FactoryTailChronology (HoldCut waitingBranch compilerDataColumns)
-open PairedReplacement (Input Live Probe)
+open PairedReplacement (Input Probe)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
@@ -308,10 +308,10 @@ local notation "HeadBasis" => Head R I p
 local notation "WithBank" => WithPreBank R I p
 local notation "Bank" => PreBank I p
 local notation "TR" => TailReference R I p
-local notation "Held" => PrivateRejectionFlags.LiveData (Spectators R I p) I p
-local notation "TLive" => Live TR I p
+local notation "Held" => LiveData (LiveData R I p) I p
+local notation "TLive" => LiveData TR I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq HeadBasis := inferInstance
 local instance : DecidableEq Bank := inferInstance
 local instance : DecidableEq Held := inferInstance
@@ -319,7 +319,7 @@ local instance : DecidableEq TR := inferInstance
 local instance : DecidableEq TLive := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
 local instance : Fintype HeadBasis := inferInstance
-local instance : Fintype (HeadBasis × PrivateRejectionFlags.Raw I p) := inferInstance
+local instance : Fintype (HeadBasis × AharonovBenOr.Raw I p) := inferInstance
 local instance : Fintype WithBank := inferInstance
 local instance : Fintype Bank := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance

@@ -28,7 +28,7 @@ moved to the output of every report branch.
 
 namespace FTQCLean.AharonovBenOr.ElementaryReplacement
 
-open PairedReplacement (Input Live)
+open PairedReplacement (Input)
 open FactoryProbes (lift)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
@@ -41,7 +41,7 @@ local instance : DecidableEq (W) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 
 local instance {S : Type} [DecidableEq S] :
-    DecidableEq (PairedReplacement.Live S I p) := inferInstance
+    DecidableEq (LiveData S I p) := inferInstance
 
 local instance {S : Type} [DecidableEq S] : DecidableEq (Input S I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
@@ -144,7 +144,7 @@ end FTQCLean.AharonovBenOr.ElementaryReplacement
 
 namespace FTQCLean.AharonovBenOr.FinalFactoryFault
 
-open PairedReplacement (Input Live Probe)
+open PairedReplacement (Input Probe)
 open RepeatedExtraction (addressedExtraction wordBasis faultColumns)
 open AddressedFaultSupport (eval)
 open FactoryInitialization (copyGate)
@@ -158,11 +158,11 @@ local notation "Raw" => I → Probe I p
 local notation "CopyBasis" => RepeatedExtraction.Basis (Bool × I) I p
 
 local instance : DecidableEq (Probe I p) := inferInstance
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq Raw := inferInstance
 local instance : DecidableEq (Input R I p × Raw) := inferInstance
-local instance : Fintype (Live R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype (Input R I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output R I p) := inferInstance
@@ -228,7 +228,7 @@ theorem copyBranch_input_source (C D : Set W) (q : Bool × I)
     (K : Matrix (ZMod p) (ZMod p) ℂ) :
     ∃ r : CopyCut (I := I) p, ∀ f : W,
       ElementaryReplacement.replacementBranch p R C D f *
-        ((1 : Matrix (Live R I p) (Live R I p) ℂ) ⊗ₖ
+        ((1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) ⊗ₖ
           ManyBody.placeAt (X := fun _ : Bool × I => ZMod p) q K) =
         copyBranch p C D r f := by
   have hs : ∃ v ∈ PairedReplacement.visits I, (none, q) ∈ (copyGate p v).ports := by
@@ -245,7 +245,7 @@ theorem copyBranch_input_source (C D : Set W) (q : Bool × I)
     simpa [FactoryClockedIdle.copy_address, AddressedIdle.Replacement.run,
       AddressedFaultSupport.eval] using hr
   let P : Matrix (Input R I p) (Input R I p) ℂ :=
-    (1 : Matrix (Live R I p) (Live R I p) ℂ) ⊗ₖ
+    (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) ⊗ₖ
     ManyBody.placeAt (X := fun _ : Bool × I => ZMod p) q K
   have hc : copyColumnsWithFault (R := R) p c = PairedReplacement.copyColumns p R * P := by
     ext ⟨x, raw⟩ y
@@ -295,7 +295,7 @@ local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 local notation "LiveOp" => Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ
 local notation "Rest" => FirstRest R I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq Rest := inferInstance
 local instance : Fintype Rest := inferInstance
@@ -390,7 +390,7 @@ theorem heldWait_pull (w : I → (ZMod p)ˣ) (t : Cut I) (E : Matrix Rest Rest �
 /-- Actual inverse-stage input with the preliminary record retained. -/
 noncomputable def inverseInput (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) : Matrix (WithPreBank R I p) R ℂ :=
-  PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (zeroLabelCode α h₀ d) 1 *
+  PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (zeroLabelCode α h₀ d) 1 *
     nativeHead p R α ha h₀ e 0
 
 theorem undoInput (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -424,7 +424,7 @@ local notation "Free" => W × Probe I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance
 
@@ -537,7 +537,7 @@ noncomputable def payloadOnRest (B : Matrix W W ℂ)
   ((B ⊗ₖ P) ⊗ₖ (1 : Matrix TRef TRef ℂ)).submatrix (restLayout p) (restLayout p)
 
 private noncomputable def onSpare (B : Matrix W W ℂ) :
-    Matrix (PairedReplacement.Live TRef I p) (PairedReplacement.Live TRef I p) ℂ :=
+    Matrix (LiveData TRef I p) (LiveData TRef I p) ℂ :=
   FactoryProbes.lift B (FactoryTailChronology.dataLayout p true)
     (FactoryTailChronology.dataLayout p true)
 

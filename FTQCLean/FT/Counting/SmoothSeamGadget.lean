@@ -79,12 +79,12 @@ def smoothEquiv : SurfaceMergeQubit m ≃ RoughQubit m :=
     (hgpSwapEquiv (Fin m) (Fin (m + 1)) (Fin (2 * m + 1)) (Fin (2 * m + 2)))
 
 /-- The checks of the side-by-side merged patch, read as checks of the stacked one. -/
-def checkEquiv : SurfaceMergeZCheck m ≃ RoughSeam.Old m ⊕ Fin (m + 1) :=
+def checkEquiv : SurfaceMergeZCheck m ≃ SurfaceMergeXCheck m ⊕ Fin (m + 1) :=
   ((surfaceMergeZCheckEquiv m).trans (Equiv.prodComm _ _)).trans (RoughSeam.rowEquiv m)
 
 /-- **The smooth merge as a seam readout model** (Gottesman §17.3.3; DKLP §3.2 by
 transposition): the rough merge model read through `smoothEquiv`. -/
-def model : Model (SurfaceMergeQubit m) (Fin (m + 1)) (RoughSeam.Old m) :=
+def model : Model (SurfaceMergeQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) :=
   (RoughSeam.model m).comap (smoothEquiv m)
 
 /-- **The check words of the smooth model are the syndromes of the library's merged plaquette
@@ -128,7 +128,7 @@ theorem protects : (model m).Protects (m + 1) := (RoughSeam.protects m).comap (s
 
 /-- With `T = m` the spacetime graph of the smooth merge has at most `6 (m + 1)³` links. -/
 theorem card_lab_le :
-    Fintype.card (Lab (SurfaceMergeQubit m) (Fin (m + 1)) (RoughSeam.Old m) m) ≤
+    Fintype.card (Lab (SurfaceMergeQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) m) ≤
       6 * (m + 1) ^ 3 := by
   rw [card_lab, Fintype.card_congr (smoothEquiv m), ← card_lab]
   exact RoughSeam.card_lab_le m

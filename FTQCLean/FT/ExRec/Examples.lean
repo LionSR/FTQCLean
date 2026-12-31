@@ -288,8 +288,7 @@ theorem add_mem_trans {a b c : Symp (Fin 7) F2} {W : Submodule F2 (Symp (Fin 7) 
   rwa [show a + b + (b + c) = a + c by f2_abel] at this
 
 /-- The stabilizer space of the 7-qubit code (Table 5.1). -/
-abbrev V : Submodule F2 (Symp (Fin 7) F2) :=
-  Steane713.code.hat
+local notation "V" => Steane713.code.hat
 
 theorem mem_V {v : Symp (Fin 7) F2} :
     v ∈ V ↔ Symp.x v ∈ LinearCode.ofGenerator checkMatrix ∧
@@ -371,7 +370,7 @@ theorem fig_14_6 :
     ⟨iso, span_range_subtype_val V, dist, isSympDecoder_minWeightSympDecoder _ 1⟩
   have hdec : ∀ e : Symp (Fin 7) F2, Symp.weight e ≤ 1 → vDec V e ∈ V := fun e he => by
     have := hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem
-      (⟨e, he, by rw [ZModModule.add_self, add_zero]; exact V.zero_mem⟩ : Decodes V 1 e 0)
+      (⟨e, he, by rw [ZModModule.add_self, add_zero]; exact Submodule.zero_mem V⟩ : Decodes V 1 e 0)
     rwa [add_zero] at this
   have hwx : Symp.weight (xAt 1) ≤ 1 := by decide
   have hwz : Symp.weight (zAt 4) ≤ 1 := by decide
@@ -396,7 +395,7 @@ theorem fig_14_6 :
     decide
   refine ⟨hdec _ hwx, hdec _ hwz, add_mem_trans hva hY,
     add_mem_trans hvb hZ, fun h => hX ?_⟩
-  have := V.add_mem (V.add_mem hva hvb) h
+  have := Submodule.add_mem V (Submodule.add_mem V hva hvb) h
   rwa [show vDec V (waitExRec (xAt 1)) + waitExRec (xAt 1) +
       (vDec V (waitExRec (zAt 4)) + waitExRec (zAt 4)) +
       (vDec V (waitExRec (xAt 1)) + vDec V (waitExRec (zAt 4))) =

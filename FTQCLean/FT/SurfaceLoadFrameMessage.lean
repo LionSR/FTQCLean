@@ -25,6 +25,7 @@ randomness and process all outputs jointly.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Message
@@ -173,6 +174,8 @@ open SurfaceGrowth PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Message
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 open Register.Factory
@@ -194,7 +197,7 @@ theorem clean (y : PatchWord m) (h : (square m).goal false y ≠ 0) : parity j y
   obtain ⟨hy,r⟩ := Read.goal_zero y h
   have t : HZ m m *ᵥ y = 0 := (mem_surfaceCode_C_Z_dual_iff y).mp hy
   let D := univ.filter (fun c : RZ m m => j.val ≤ c.2.val)
-  have e (q : RQ m m) :
+  have e (q : Qubit m m) :
       zCol j q + zCol (Fin.last m) q = ∑ c ∈ D, HZ m m c q :=
     (sum_new_HZ (Nat.le_of_lt_succ j.isLt) q).symm
   have z : parity j y + Readout.rawBit y = 0 := by

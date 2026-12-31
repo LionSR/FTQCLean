@@ -48,7 +48,7 @@ local instance lateGateDecEqReference : DecidableEq (TailReference R I p) := inf
 local instance lateGateDecEqProbe : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 
 local instance lateGateDecEqLive :
-    DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+    DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 
 local instance lateGateDecEqBank : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance lateGateDecEqTailInput : DecidableEq (TailInput R I p) := inferInstance
@@ -56,7 +56,7 @@ local instance lateGateDecEqTailOutput : DecidableEq (TailOutput R I p) := infer
 local instance lateGateFiniteReference : Fintype (TailReference R I p) := inferInstance
 
 local instance lateGateFiniteLive :
-    Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+    Fintype (LiveData (TailReference R I p) I p) := inferInstance
 
 local instance lateGateFiniteInput : Fintype (TailInput R I p) := inferInstance
 
@@ -80,7 +80,7 @@ noncomputable def inverseGateBeforeTail (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : I) (F : Matrix Dit Dit ℂ) :
     Matrix (WithPreBank R I p) R ℂ :=
   inverseWithGate p (polynomialFourierWeights p α ha h₀) j F *
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (zeroLabelCode α h₀ d) 1 *
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (zeroLabelCode α h₀ d) 1 *
       nativeHead p R α ha h₀ e 0)
 
 /-- The inverse fault is an exact first-block output residual applied
@@ -119,7 +119,7 @@ noncomputable def elementaryGateBeforeTail (α : W) (ha : Function.Injective α)
   undoFirst p (polynomialFourierWeights p α ha h₀) *
     (nativeControlWithElementary p j fault *
       (PrivateRejectionFlags.prepare p
-        (PrivateRejectionFlags.LiveData (Spectators R I p) I p) (zeroLabelCode α h₀ d) *
+        (LiveData (LiveData R I p) I p) (zeroLabelCode α h₀ d) *
         nativeHead p R α ha h₀ e 0))
 
 theorem elementaryGateBeforeTail_eq (α : W) (ha : Function.Injective α)
@@ -149,7 +149,7 @@ charged site, and a nonzero slice has the clean preliminary flags
 and the original passing pair of probe words. -/
 theorem inverseGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (j : I) (F : Matrix Dit Dit ℂ) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (F : Matrix Dit Dit ℂ) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
@@ -199,7 +199,7 @@ theorem inverseGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
 replacement and, separately, for the actual inverse-gate replacement. -/
 theorem lateGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p)
+    (fault : LateGateFault I p) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {fault.coordinate p} ∧
@@ -222,7 +222,7 @@ theorem lateGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
 
 theorem lateGate_beforeTail (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p)
+    (fault : LateGateFault I p) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ E : Matrix W W ℂ, E.IsSupportedOn {fault.coordinate p} ∧
@@ -273,7 +273,7 @@ theorem factoryWithLateGateFault_mulVec (α : W) (ha : Function.Injective α)
 an operator supported on the one charged coordinate. -/
 theorem factoryWithLateGateFault_accepted (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p) (y w : W) (bank : PreBank I p)
+    (fault : LateGateFault I p) (ψ : R → ℂ) (s : LiveData R I p) (y w : W) (bank : PreBank I p)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d

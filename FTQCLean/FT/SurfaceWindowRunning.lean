@@ -53,7 +53,7 @@ structure Running : Prop where
   fixed : ∀ j, Linked (K + 2) (fun a => (Timed.Calendar.jobTime j a).val)
       (fun ψ => supply path L ψ j)
     (fun ψ => source path (Timed.fuse L) x ψ j) (C j)
-  live : ∀ j : Basis.Slot K r n k, active j (cut j)
+  live : ∀ j : Basis.Slot K r n k, active j (Epoch.cut j)
   online : ∀ α β a b t, Past path L x C α β a b t →
     bank (controls path L x C α a) t = bank (controls path L x C β b) t
   work : ∃ c ≤ Fintype.card (Location K r n k) * allowance (K + 2),

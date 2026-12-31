@@ -30,7 +30,7 @@ local instance sourcePrepDecEqRef : DecidableEq (TailReference R I p) := inferIn
 local instance sourcePrepDecEqInput : DecidableEq (TailInput R I p) := inferInstance
 local instance sourcePrepDecEqOutput : DecidableEq (TailOutput R I p) := inferInstance
 local instance sourcePrepFiniteRef : Fintype (TailReference R I p) := inferInstance
-local instance sourcePrepFiniteLive : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
+local instance sourcePrepFiniteLive : Fintype (LiveData (TailReference R I p) I p) :=
   inferInstance
 local instance sourcePrepFiniteInput : Fintype (TailInput R I p) := inferInstance
 
@@ -86,7 +86,7 @@ theorem beforeTail_sources_firstSlice_of_fourier (α : W) (ha : Function.Injecti
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : AddSubgroup W)
     (hU : (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
       syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup = syndromeTarget D)
-    (a b spare : W → ℂ) (ψ : R → ℂ) (s : Spectators R I p) (y w : W) (bank : PreBank I p) :
+    (a b spare : W → ℂ) (ψ : R → ℂ) (s : LiveData R I p) (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let weights := polynomialFourierWeights p α ha h₀
     firstSlice p (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare) *ᵥ ψ)
@@ -116,7 +116,7 @@ theorem beforeTail_sources_firstSlice_of_fourier (α : W) (ha : Function.Injecti
   apply congrArg (fun ket : W → ℂ => U.adjoint.op *ᵥ ket)
   funext z
   simp only [firstSlice, Finset.sum_apply]
-  change (∑ j : W, (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+  change (∑ j : W, (PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
     (C : Set W) 1 *ᵥ headTensor p ψ (U.op *ᵥ fun x => a x * b (j - x))
     (Pi.single j 1) (U.op *ᵥ S) S spare) ((((s, z), y), w), bank)) = _
   rw [hU]

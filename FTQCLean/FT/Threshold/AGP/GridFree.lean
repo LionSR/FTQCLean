@@ -34,6 +34,7 @@ D. P. DiVincenzo and B. M. Terhal, arXiv:quant-ph/0604090, Section 3.
 -/
 
 open Finset
+open CSSTower (wir)
 
 namespace AGP
 

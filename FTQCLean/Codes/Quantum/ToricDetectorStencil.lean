@@ -155,8 +155,6 @@ private theorem late_correct (hL : 2 ≤ L) (f : Fault L) :
   simp only [Function.comp_apply, Insertions.nextDetector, Pi.add_apply, syndrome_checks]
   rfl
 
-abbrev Detector (L T : ℕ) := Fin (T + 1) × Site L
-
 /-- Place a local endpoint at its immediate or delayed detector time. -/
 def time (t : Fin T) (b : Bool) : Fin (T + 1) := if b then t.succ else t.castSucc
 

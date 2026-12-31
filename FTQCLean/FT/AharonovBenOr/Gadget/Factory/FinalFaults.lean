@@ -49,7 +49,7 @@ local notation "Sys" => (fun _ : ElementarySwap.Site I => ZMod p)
 
 attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance finalDecEqProbe : DecidableEq (Probe I p) := inferInstance
-local instance finalDecEqLive : DecidableEq (PairedReplacement.Live R I p) := inferInstance
+local instance finalDecEqLive : DecidableEq (LiveData R I p) := inferInstance
 local instance finalDecEqInput : DecidableEq (Input R I p) := inferInstance
 local instance finalDecEqBank : DecidableEq (Bank I p) := inferInstance
 local instance finalDecEqOutput : DecidableEq (Output R I p) := inferInstance
@@ -633,7 +633,7 @@ identity on both data blocks.
 
 section
 
-open PairedReplacement (Input Output Live Probe Bank)
+open PairedReplacement (Input Output Probe Bank)
 open ElementaryReplacement (WithWork appendScratch)
 open FactoryProbes (lift lift_mulVec)
 open RepeatedExtraction (addressedExtraction extractionGate faultColumns faultColumns_support)
@@ -649,7 +649,7 @@ local notation "CopySite" => RepeatedExtraction.Site (Bool × I) I
 
 attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance finalCopyDecEqProbe : DecidableEq (Probe I p) := inferInstance
-local instance finalCopyDecEqLive : DecidableEq (Live R I p) := inferInstance
+local instance finalCopyDecEqLive : DecidableEq (LiveData R I p) := inferInstance
 local instance finalCopyDecEqInput : DecidableEq (Input R I p) := inferInstance
 local instance finalCopyDecEqBank : DecidableEq (Bank I p) := inferInstance
 local instance finalCopyDecEqOutput : DecidableEq (Output R I p) := inferInstance
@@ -697,7 +697,7 @@ private theorem copies_agree (loc : CopyCut (I := I) p) (v : Probe I p × Raw) (
 /-- The output columns of the physical pair-copy circuit with one faulty gate. -/
 noncomputable def copyColumnsWithFault (loc : CopyCut (I := I) p) :
     Matrix (Input R I p × Raw) (Input R I p) ℂ :=
-  Matrix.of fun y x => (1 : Matrix (Live R I p) (Live R I p) ℂ) y.1.1 x.1 *
+  Matrix.of fun y x => (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) y.1.1 x.1 *
     faultColumns loc.before loc.after loc.replacement (y.1.2, y.2) x.2
 
 /-- Actual copy fault followed by the ideal addressed paired predicate
@@ -707,7 +707,7 @@ noncomputable def prepareWithCopyFault (C D : Set CodeWord) (loc : CopyCut (I :=
   (((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ PairedReplacement.predicateBank p C D) *
     Matrix.basisInclusion (PairedReplacement.allocateBank p)) * copyColumnsWithFault p loc
 
-private def outputBasis : Output R I p ≃ (Probe I p × Bank I p) × Live R I p where
+private def outputBasis : Output R I p ≃ (Probe I p × Bank I p) × LiveData R I p where
   toFun y := ((y.1.2, y.2), y.1.1)
   invFun y := ((y.2, y.1.1), y.1.2)
   left_inv _ := rfl
@@ -733,7 +733,7 @@ theorem prepareWithCopyFault_lift (C D : Set CodeWord) (loc : CopyCut (I := I) p
     lift, Matrix.submatrix_apply, Matrix.kronecker_apply]
   rw [Finset.sum_eq_single y.1]
   · change (∑ raw : Raw, _ ) = (∑ raw : Raw, _) *
-      (1 : Matrix (Live R I p) (Live R I p) ℂ) y.1.1 x.1
+      (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) y.1.1 x.1
     rw [Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro raw _
@@ -743,7 +743,7 @@ theorem prepareWithCopyFault_lift (C D : Set CodeWord) (loc : CopyCut (I := I) p
     let B := PairedReplacement.predicateBank p C D y.2
       (fun k => PrivateRejectionFlags.cleanLane p (raw k))
     let A := faultColumns loc.before loc.after loc.replacement (y.1.2, raw) x.2
-    let L := (1 : Matrix (Live R I p) (Live R I p) ℂ) y.1.1 x.1
+    let L := (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) y.1.1 x.1
     change B * (L * A) = (B * A) * L
     ring
   · intro z _ hz
@@ -842,7 +842,7 @@ theorem copyBranch_mulVec (C D : Set CodeWord) (loc : CopyCut (I := I) p) (f : C
 acts on the probe and bank factors alone. The actual physical
 projection and swap leave the other factors intact. -/
 theorem copyBranch_separated (C D : Set CodeWord) (loc : CopyCut (I := I) p)
-    (u : Probe I p → ℂ) (v : Live R I p → ℂ)
+    (u : Probe I p → ℂ) (v : LiveData R I p → ℂ)
     (hu : ∀ raw, u raw ≠ 0 → validPair p C D raw) (f : CodeWord) (y : Output R I p)
     (w : CodeWord) :
     (copyBranch p C D loc f *ᵥ fun x => u x.2 * v x.1) (y, w) =
@@ -862,7 +862,7 @@ theorem copyBranch_separated (C D : Set CodeWord) (loc : CopyCut (I := I) p)
   · simp [hf]
 
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (Output (TailReference R I p) I p) := inferInstance
 
 /-- The five-block factory with a replacement in the final copy network.
@@ -912,7 +912,7 @@ theorem nativeCopyBranch_clean_blocks (α : CodeWord) (ha : Function.Injective �
   let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
   let u : Probe I p → ℂ := fun raw => syndromeTarget C (fun i => raw (false, i)) *
     syndromeTarget D (fun i => raw (true, i))
-  let v : Live (TailReference R I p) I p → ℂ := fun t =>
+  let v : LiveData (TailReference R I p) I p → ℂ := fun t =>
     ψ t.1.1.1.1 * syndromeTarget C t.1.2 *
       FactoryProbes.probeProfile p C 0 t.1.1.1.2 t.1.1.2 * syndromeTarget C t.2
   have h : tailKet p α h₀ d 0 ψ =

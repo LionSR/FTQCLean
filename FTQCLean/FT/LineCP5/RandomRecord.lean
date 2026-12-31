@@ -45,6 +45,8 @@ open CSSTower hiding Input Inv Site TrRel ValidBlock ValidEC ValidGad bell_tower
 
 namespace BS5Line
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 section Decoder
 
 variable {Out : Type}
@@ -292,11 +294,11 @@ omit [Fintype Out] [DecidableEq Out] in
 /-- **The record distribution of a CSS circuit whose qubits are prepared before use** is the law
 of its record in the two-bit model. -/
 theorem recDist_toS_eq_lawOf (C : Circuit Out) (hC : PrepFirst ∅ C.prog) (F : C.L → Fault)
-    (r : C.L → Bool) : (toS C).recDist F r = lawOf (C.record F) r := by
-  have e : (toS (recC C)).bornLaw F r = (toS C).recDist F r := by
+    (r : C.L → Bool) : (ofCSS C).recDist F r = lawOf (C.record F) r := by
+  have e : (ofCSS (recC C)).bornLaw F r = (ofCSS C).recDist F r := by
     unfold STower.Circuit.bornLaw
-    exact Fintype.sum_ite_eq' r fun r' => (toS C).recDist F r'
-  exact e.symm.trans (congrFun ((bornLaw_toS (recC C) F).trans
+    exact Fintype.sum_ite_eq' r fun r' => (ofCSS C).recDist F r'
+  exact e.symm.trans (congrFun ((ofCSS_bornLaw (recC C) F).trans
     (Circuit.bornLaw_eq_lawOf (recC C) hC F)) r)
 
 omit [Fintype Out] [DecidableEq Out] in
@@ -322,7 +324,7 @@ theorem push_recDist_step (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e 
     (F : (lineConv (ftC false C) (e26 e)).L → Fault) (hF : ∀ l, l ∉ Φ → F l = 0) :
     ∃ G : C.L → Fault, (∀ l, l ∉ (lineLevelReduction C e hNN).bad Φ → G l = 0) ∧
       ∀ x : C.L → Bool, ∑ ρ, (if decStep C e ρ = x then
-        (toS (lineConv (ftC false C) (e26 e))).recDist F ρ else 0) = (toS C).recDist G x := by
+        (ofCSS (lineConv (ftC false C) (e26 e))).recDist F ρ else 0) = (ofCSS C).recDist G x := by
   obtain ⟨⟨G, hG⟩, hout⟩ := (lineLevelReduction (recC C) e hNN).sim (Φ := Φ) ⟨F, hF⟩
   refine ⟨G, fun l hl => hG l (by rwa [bad_recC]), fun x => ?_⟩
   have h1 := recDist_toS_eq_lawOf _ (prepFirst_of_firstPrep (firstPrep_step C e hNN hC)) F
@@ -339,20 +341,20 @@ theorem push_recDist_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ q, FirstPrep X.C.prog q) :
     ∀ (m : ℕ) (Φ : Finset (lineTower X m).C.L) (F : (lineTower X m).C.L → Fault),
       (∀ l, l ∉ Φ → F l = 0) → cbadLine X h0 m Φ = ∅ → ∀ r : X.C.L → Bool,
-        ∑ ρ, (if decLine X m ρ = r then (toS (lineTower X m).C).recDist F ρ else 0) =
-          (toS X.C).recDist 0 r
+        ∑ ρ, (if decLine X m ρ = r then (ofCSS (lineTower X m).C).recDist F ρ else 0) =
+          (ofCSS X.C).recDist 0 r
   | 0, Φ, F, hF, h, r => by
     have hF0 : F = 0 := funext fun l => hF l (by
       change Φ = ∅ at h
       rw [h]
       exact notMem_empty l)
     subst hF0
-    exact Fintype.sum_ite_eq' r fun r' => (toS X.C).recDist 0 r'
+    exact Fintype.sum_ite_eq' r fun r' => (ofCSS X.C).recDist 0 r'
   | m + 1, Φ, F, hF, h, r => by
     obtain ⟨G, hG, hx⟩ := push_recDist_step (lineTower X m).C (lineTower X m).e
       (lineNN_lineTower X h0 m) (firstPrep_lineTower X h0 hP m) Φ F hF
     refine (sum_ite_comp (decStep (lineTower X m).C (lineTower X m).e) (decLine X m)
-      (fun ρ => (toS (lineTower X (m + 1)).C).recDist F ρ) r).symm.trans ?_
+      (fun ρ => (ofCSS (lineTower X (m + 1)).C).recDist F ρ) r).symm.trans ?_
     rw [← push_recDist_line X h0 hP m _ G hG h r]
     exact sum_congr rfl fun x _ => congrArg (fun s => if decLine X m x = r then s else 0) (hx x)
 

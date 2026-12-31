@@ -159,6 +159,8 @@ end Rectangle
 
 namespace SteaneFrame
 
+local notation "V" => Steane713.code.hat
+
 /-- **The rectangle of Figure 14.6 simulates a logical `Z̄` for both incoming errors**
 (Gottesman, Section 14.4.1, p. 255). With the faults of Figure 14.6, compare the ideally decoded
 output of the wait exRec with the ideally decoded output of its leading EC: for the incoming
@@ -181,9 +183,10 @@ theorem fig_14_6_rectangle :
     rw [mem_dual_V]
     decide
   have hdx : vDec V (faultyLeadEC (xAt 1)) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 ∈ V :=
-    hD.idealDec_add_mem le_rfl hL ⟨zAt 0, hw, by rw [hlx]; exact V.zero_mem⟩
+    hD.idealDec_add_mem le_rfl hL ⟨zAt 0, hw, by rw [hlx]; exact Submodule.zero_mem V⟩
   have hdz : vDec V (faultyLeadEC (zAt 4)) + 0 ∈ V :=
-    hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem ⟨zAt 0, hw, by rw [hlz]; exact V.zero_mem⟩
+    hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem ⟨zAt 0, hw,
+        by rw [hlz]; exact Submodule.zero_mem V⟩
   have ha : waitExRec (xAt 1) ∈ Symp.dual V := by
     rw [waitExRec_x, mem_dual_V]
     decide
@@ -199,12 +202,12 @@ theorem fig_14_6_rectangle :
     rw [waitExRec_z, mem_V, LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
     exact ⟨⟨0, by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
   refine ⟨?_, ?_⟩
-  · have := V.add_mem (V.add_mem hva hdx) hY
+  · have := Submodule.add_mem V (Submodule.add_mem V hva hdx) hY
     rwa [show vDec V (waitExRec (xAt 1)) + waitExRec (xAt 1) +
         (vDec V (faultyLeadEC (xAt 1)) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0) +
         (waitExRec (xAt 1) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 + zBar) =
         vDec V (waitExRec (xAt 1)) + vDec V (faultyLeadEC (xAt 1)) + zBar by f2_abel] at this
-  · have := V.add_mem (V.add_mem hvb hdz) hZ
+  · have := Submodule.add_mem V (Submodule.add_mem V hvb hdz) hZ
     rwa [show vDec V (waitExRec (zAt 4)) + waitExRec (zAt 4) +
         (vDec V (faultyLeadEC (zAt 4)) + 0) + (waitExRec (zAt 4) + zBar) =
         vDec V (waitExRec (zAt 4)) + vDec V (faultyLeadEC (zAt 4)) + zBar by f2_abel] at this

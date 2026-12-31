@@ -92,11 +92,11 @@ theorem bd_eq_zero_iff (hL : 2 ≤ L) (hT : 1 ≤ T) (S : Finset (Location L T))
 
 open Classical in
 /-- The real fault locations on the closed walk `(x, w)`. -/
-noncomputable def cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) (x : V3 L T) (w : List (Fin 6)) :
+noncomputable def cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) (x : Detector L T) (w : List (Fin 6)) :
     Finset (Location L T) :=
   univ.filter fun i => emb i ∈ (G3 hL hT).edges x w
 
-theorem map_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {w : List (Fin 6)}
+theorem map_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : Detector L T} {w : List (Fin 6)}
     (hreal : ∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e) :
     (cycSet hL hT x w).map embE = ((G3 hL hT).edges x w).toFinset := by
   ext e
@@ -109,14 +109,14 @@ theorem map_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {w : List (Fin 6)}
     obtain ⟨i, rfl⟩ := hreal e he
     exact ⟨i, he, rfl⟩
 
-theorem card_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {w : List (Fin 6)}
+theorem card_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : Detector L T} {w : List (Fin 6)}
     (hC : (G3 hL hT).IsCycleIn univ x w)
     (hreal : ∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e) :
     #(cycSet hL hT x w) = w.length := by
   rw [← card_map embE, map_cycSet hL hT hreal, List.toFinset_card_of_nodup hC.2.2.2.1,
     StepGraph.length_edges]
 
-theorem vec_eq_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {w : List (Fin 6)}
+theorem vec_eq_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : Detector L T} {w : List (Fin 6)}
     (hC : (G3 hL hT).IsCycleIn univ x w)
     (hreal : ∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e) :
     GreedyMatching.vec ((G3 hL hT).edges x w) = F2.indicator ((cycSet hL hT x w).map embE) := by
@@ -125,7 +125,8 @@ theorem vec_eq_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {w : List (Fin 
 
 /-- The cycles that can witness a failure: simple closed walks along real edges whose fault set is
 closed and has nonzero winding. -/
-def IsWitness (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) (x : V3 L T) (w : List (Fin 6)) : Prop :=
+def IsWitness (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) (x : Detector L T) (w : List (Fin 6)) : Prop
+    :=
   (G3 hL hT).IsCycleIn univ x w ∧ (∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e) ∧
     chainBoundary (ofSet (cycSet hL hT x w)) = 0 ∧
     winding cut (project (ofSet (cycSet hL hT x w))) ≠ 0
@@ -201,7 +202,7 @@ theorem card_SA3_le (n : ℕ) :
     exact (mul_le_mul_of_nonneg_right hc h0).trans
       (mul_le_mul_of_nonneg_left hm (by norm_num))
 
-theorem sa_dropLast3 (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {c : List (Fin 6)}
+theorem sa_dropLast3 (hL : 2 ≤ L) (hT : 1 ≤ T) {x : Detector L T} {c : List (Fin 6)}
     (hc : (G3 hL hT).SimpleC x c) (hne : c ≠ []) : LatWalk.SA LatWalk.step3 c.dropLast := by
   intro v hv hvne hdisp
   obtain ⟨t, hts, hvt⟩ := List.infix_iff_prefix_suffix.1 hv
@@ -233,15 +234,15 @@ open Classical in
 noncomputable def witnessFamily (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) :
     Finset (Finset (Location L T)) :=
   (range (Fintype.card (E3 L T) + 1)).biUnion fun ℓ =>
-    ((univ ×ˢ LatWalk.words ℓ).filter fun p : V3 L T × List (Fin 6) =>
+    ((univ ×ˢ LatWalk.words ℓ).filter fun p : Detector L T × List (Fin 6) =>
       IsWitness hL hT cut p.1 p.2).image fun p => cycSet hL hT p.1 p.2
 
-theorem length_le_of_witness (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {c : List (Fin 6)}
+theorem length_le_of_witness (hL : 2 ≤ L) (hT : 1 ≤ T) {x : Detector L T} {c : List (Fin 6)}
     (h : (G3 hL hT).IsCycleIn univ x c) : c.length ≤ Fintype.card (E3 L T) := by
   rw [← StepGraph.length_edges (G := G3 hL hT) x c, ← List.toFinset_card_of_nodup h.2.2.2.1]
   exact card_le_univ _
 
-theorem mem_witnessFamily (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) {x : V3 L T}
+theorem mem_witnessFamily (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) {x : Detector L T}
     {c : List (Fin 6)} (h : IsWitness hL hT cut x c) :
     cycSet hL hT x c ∈ witnessFamily hL hT cut := by
   classical
@@ -271,7 +272,7 @@ theorem card_witnessFamily_le (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) (s : 
     positivity
   have h1 : (witnessFamily hL hT cut).filter (fun C => #C = s) ⊆
       ((univ ×ˢ ((LatWalk.words s).filter fun c => LatWalk.SA LatWalk.step3 c.dropLast))).image
-        fun p : V3 L T × List (Fin 6) => cycSet hL hT p.1 p.2 := by
+        fun p : Detector L T × List (Fin 6) => cycSet hL hT p.1 p.2 := by
     intro C hC
     rw [mem_filter] at hC
     obtain ⟨hC, hcard⟩ := hC
@@ -286,7 +287,7 @@ theorem card_witnessFamily_le (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) (s : 
   rw [card_product, card_univ] at h2
   have h3 := card_dropLast_SA3_le hs
   have h4 := card_SA3_le (s - 1)
-  have hcard : (Fintype.card (V3 L T) : ℝ) = (T + 1) * L ^ 2 := by
+  have hcard : (Fintype.card (Detector L T) : ℝ) = (T + 1) * L ^ 2 := by
     simp only [Fintype.card_prod, Fintype.card_fin]; push_cast; ring
   have hpow : lam3 ^ (s - 1) ≤ lam3 ^ s := pow_le_pow_right₀ one_le_lam3 (by omega)
   have h2' : (#((witnessFamily hL hT cut).filter fun C => #C = s) : ℝ) ≤

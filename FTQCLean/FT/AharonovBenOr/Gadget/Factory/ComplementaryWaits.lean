@@ -44,13 +44,13 @@ local notation "Raw" => I → PairedReplacement.Probe I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq Input := inferInstance
 local instance : DecidableEq (PairedReplacement.Output TRef I p) := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype Input := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
@@ -60,8 +60,8 @@ local instance : Fintype (TailOutput R I p) := inferInstance
 actual final copy list, on arbitrary entries of the joint input. -/
 noncomputable def rawColumns (v : I × (Bool × I)) (a : ZMod p → ℂ) :
     Matrix (Input × Raw) Input ℂ :=
-  Matrix.of fun y x => (1 : Matrix (PairedReplacement.Live TRef I p)
-    (PairedReplacement.Live TRef I p) ℂ) y.1.1 x.1 *
+  Matrix.of fun y x => (1 : Matrix (LiveData TRef I p)
+    (LiveData TRef I p) ℂ) y.1.1 x.1 *
     initializedCopyColumns p (PairedReplacement.visits I) v a (y.1.2, y.2) x.2
 
 omit [Fintype R] in
@@ -257,13 +257,13 @@ local notation "Raw" => I → PairedReplacement.Probe I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq Input := inferInstance
 local instance : DecidableEq (PairedReplacement.Output TRef I p) := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype Input := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
@@ -275,8 +275,8 @@ local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 copy allocation. The lowered columns are extended by untouched wires. -/
 noncomputable def copyWaitColumns (s : FactoryCopyAllocationClock.Final I) (K : DitOp) :
     Matrix (Input × Raw) Input ℂ :=
-  Matrix.of fun y x => (1 : Matrix (PairedReplacement.Live TRef I p)
-    (PairedReplacement.Live TRef I p) ℂ) y.1.1 x.1 *
+  Matrix.of fun y x => (1 : Matrix (LiveData TRef I p)
+    (LiveData TRef I p) ℂ) y.1.1 x.1 *
     FactoryCopyAllocationClock.Slot.columns p s K (y.1.2, y.2) x.2
 
 /-- Final copy allocation with the complementary lane circuit. -/
@@ -297,7 +297,7 @@ theorem copyWait_resolve (C D : Set W) (s : FactoryCopyAllocationClock.Final I) 
   have hs : s.columns p K = RepeatedExtraction.faultColumns r.before r.after r.replacement := ht
   have he : copyWaitColumns (R := R) p s K = FinalFactoryFault.copyColumnsWithFault p r := by
     ext y x
-    change (1 : Matrix (PairedReplacement.Live TRef I p) (PairedReplacement.Live TRef I p) ℂ)
+    change (1 : Matrix (LiveData TRef I p) (LiveData TRef I p) ℂ)
       y.1.1 x.1 * s.columns p K (y.1.2, y.2) x.2 = _
     rw [hs]
     rfl

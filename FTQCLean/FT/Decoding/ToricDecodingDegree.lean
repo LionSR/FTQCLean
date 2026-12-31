@@ -43,9 +43,6 @@ namespace Toric.Spacetime.DecodingGraph
 
 variable {L T : ℕ}
 
-/-- The checks (detectors) `(t, v)`, `t ≤ T`, of the spacetime decoding graph. -/
-abbrev Check (L T : ℕ) := Fin (T + 1) × Site L
-
 /-- The history consisting of one error mechanism. -/
 def single : Location L T → History L T
   | .inl (t, e) => ⟨fun t' e' ↦ if t' = t ∧ e' = e then 1 else 0, 0⟩
@@ -53,7 +50,7 @@ def single : Location L T → History L T
 
 /-- **The checks triggered by a mechanism**: the detectors at which the spacetime boundary
 `chainBoundary` of the mechanism alone is nonzero. -/
-def ends (i : Location L T) : Finset (Check L T) :=
+def ends (i : Location L T) : Finset (Detector L T) :=
   univ.filter fun c ↦ chainBoundary (single i) c.1 c.2 ≠ 0
 
 /-- The two endpoints of an edge. -/
@@ -155,7 +152,7 @@ theorem card_ends_le (i : Location L T) : #(ends i) ≤ 2 := by
 /-- **Check degree at most six** (arXiv:2505.13587v2, proof of Lemma *Reduced number of
 syndrome rounds*, in the toric memory instance: four data-qubit errors and the two measurement
 errors of the detector): every detector is triggered by at most six mechanisms. -/
-theorem card_filter_mem_ends_le (c : Check L T) : #{i | c ∈ ends i} ≤ 6 := by
+theorem card_filter_mem_ends_le (c : Detector L T) : #{i | c ∈ ends i} ≤ 6 := by
   obtain ⟨s, v⟩ := c
   set A : Finset (Fin T) := univ.filter fun t ↦ t.castSucc = s
   set B : Finset (Fin T) := univ.filter fun t ↦ t.succ = s

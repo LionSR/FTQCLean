@@ -88,8 +88,6 @@ open AddressedFaultSupport
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
-
 /-- The three extra physical sites are incoming data, the resident
 replacement site, and terminal scratch. Correction and rejection
 ports are already sites of the private compiler. -/

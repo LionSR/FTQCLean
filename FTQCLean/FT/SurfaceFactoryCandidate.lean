@@ -47,7 +47,7 @@ theorem raw_branch {D : Addr → Device m} (ok : ∀ i, ¬ (D i).Bad) (p : Child
   exact congrArg (c • ·) (discard_decoded q _)
 
 theorem raw_accept {D : Addr → Device m} (ok : ∀ i, ¬ (D i).Bad) {p : Children m}
-    {E : Finset Label} (h : #E ≤ 2) (clean : ∀ u ∉ E, (p u).Perfect)
+    {E : Finset QRM15Point} (h : #E ≤ 2) (clean : ∀ u ∉ E, (p u).Perfect)
     (r : (raw D p).Tape) (ha : (raw D p).value r = true) :
     Magic ((raw D p).run (encode m prep) r) := by
   obtain ⟨y, f, c, hy, hf, hc⟩ := raw_branch ok p r
@@ -73,7 +73,7 @@ noncomputable def candidate (D : Addr → Device m) (p : Children m) :
   terminal (raw D p) (encode m prep) (initial_mass m)
 
 theorem candidate_safe {D : Addr → Device m} (ok : ∀ i, ¬ (D i).Bad) {p : Children m}
-    {E : Finset Label} (h : #E ≤ 2) (clean : ∀ u ∉ E, (p u).Perfect) :
+    {E : Finset QRM15Point} (h : #E ≤ 2) (clean : ∀ u ∉ E, (p u).Perfect) :
     (candidate D p).Ensures Safe :=
   terminal_safe _ _ _ (raw_accept ok h clean)
 

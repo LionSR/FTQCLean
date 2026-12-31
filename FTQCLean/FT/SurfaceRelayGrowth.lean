@@ -16,6 +16,7 @@ has no incoming frame parameter.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Relay
 
@@ -49,12 +50,12 @@ end Strip
 
 structure Stage (k : ℕ) where
   scans : GrowthDraw k
-  left : Bell.Draw (RQ (k + 2) (k + 1))
-  right : Bell.Draw (RQ (k + 2) (k + 2))
+  left : Bell.Draw (Qubit (k + 2) (k + 1))
+  right : Bell.Draw (Qubit (k + 2) (k + 2))
 
 namespace Stage
 
-abbrev Half (k b : ℕ) := Strip.Tape (RQ (k + 2) b) (RX (k + 2) b) (RZ (k + 2) b) (k + 1)
+abbrev Half (k b : ℕ) := Strip.Tape (Qubit (k + 2) b) (RX (k + 2) b) (RZ (k + 2) b) (k + 1)
 abbrev Tape (k : ℕ) := Half k (k + 1) × Half k (k + 2)
 
 noncomputable instance halfFinite (k b : ℕ) : Fintype (Half k b) := by

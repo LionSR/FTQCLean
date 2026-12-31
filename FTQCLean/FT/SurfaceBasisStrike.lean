@@ -51,7 +51,7 @@ theorem residual (a : RowIndex K r n k) (q : SurfaceQubit (K + 1)) :
   have h : Lots.sub Job.circuit f (site a) true = {C.last q} :=
     Route.at_source (site a) (C.last q)
   change C.residual false (C.draw (Lots.sub Job.circuit f (site a))
-    (fun _ _ => Initialization.Patch.pulse) true) = C.residual false (C.fired q)
+    (fun _ _ => Memory.Extraction.xStamp) true) = C.residual false (C.fired q)
   unfold Initialization.Patch.fired Initialization.Patch.draw Memory.Extraction.Plan.draw
     Memory.Extraction.Reservation.path
   erw [h]

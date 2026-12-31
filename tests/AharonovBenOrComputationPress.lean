@@ -45,8 +45,8 @@ example : layoutIn 2 4 2 = [0, 3, 6, 9, 1, 4, 2, 5, 7, 10, 8, 11] ∧
 /-- Counting copies alone does not ensure the right input is broadcast.
 Two distinct letters cannot have interchanged source addresses. -/
 example {p : A → ℕ} {a : X → ℕ} {f g : X → A}
-    (hi : Raw A X p f a n) (hp : Numbering (A := A) p) {i : X} (h : f i ≠ g i) :
-    ¬ Raw A X p g a n := by
+    (hi : Press.Raw A X p f a n) (hp : Numbering (A := A) p) {i : X} (h : f i ≠ g i) :
+    ¬ Press.Raw A X p g a n := by
   intro he
   exact h (hp.inj ((hi.rank i).symm.trans (he.rank i)))
 

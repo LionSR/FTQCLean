@@ -58,14 +58,14 @@ noncomputable def noise : Source Stamp where
   labels := uniform
   valid := valid
   markAt l := act (kind l)
-  readout _ := mark
+  readout _ := xStamp
   common _ _ := rfl
-  visible := ⟨mark, rfl, by norm_num [uniform, mark, Prod.ext_iff]⟩
+  visible := ⟨xStamp, rfl, by norm_num [uniform, xStamp, Prod.ext_iff]⟩
 
 theorem effective : (noise hp hu).rate = p := by
   have e : (noise hp hu).frequency = 1 := by
-    change (∑ x : Stamp with mark.1.1 = 1, uniform x) = 1
-    simpa [mark] using valid.sum_eq_one
+    change (∑ x : Stamp with xStamp.1.1 = 1, uniform x) = 1
+    simpa [xStamp] using valid.sum_eq_one
   rw [Source.rate, e, mul_one]
   rfl
 

@@ -29,7 +29,7 @@ namespace Timing
 
 variable {m k : ℕ} {A B : Type}
 
-abbrev Slot := ActiveAddr × Option Label
+abbrev Slot := ActiveAddr × Option QRM15Point
 abbrev Ports (m : ℕ) := ActiveAddr → Cycle m
 
 /-- One implementation for the entire family of possible supplies.
@@ -42,7 +42,7 @@ inductive Trace (D : Ports m) :
   | pad (i : ActiveAddr) : Trace D [(i, none)] (fun _ => (D i).sweep 6)
   | act (i : ActiveAddr) (a : Act 6) (free : Device.Clifford a) :
       Trace D [(i, none)] (fun _ => (D i).act a)
-  | load {A : Type} {l : List Slot} {K : Children m → Run 6 m A} (i : ActiveAddr) (u : Label)
+  | load {A : Type} {l : List Slot} {K : Children m → Run 6 m A} (i : ActiveAddr) (u : QRM15Point)
       (h : Trace D l K) :
       Trace D ((i, some u) :: l)
         (fun p => ((D i).sweep 6).thenDo ((loadChild (D i 0) (p u) 5).thenDo (K p)))
@@ -89,7 +89,7 @@ noncomputable def moves (b : MoveAddr → ActiveAddr) : List Slot :=
   (b (.inl ()), none) :: (univ : Finset (Fin 4)).toList.flatMap
     (fun i => slots fun j : Fin 8 => b (.inr (i, j)))
 
-theorem toggles_trace (b : ToggleAddr → ActiveAddr) (u : Label) (is : List (Fin 4)) :
+theorem toggles_trace (b : ToggleAddr → ActiveAddr) (u : QRM15Point) (is : List (Fin 4)) :
     Trace D (is.flatMap fun i => slots fun j : Fin 8 => b (i, j))
       (fun _ => toggles (fun a => D (b a)) u is) := by
   induction is with
@@ -104,16 +104,16 @@ theorem toggles_trace (b : ToggleAddr → ActiveAddr) (u : Label) (is : List (Fi
         (Logical.Gate.cnot i.succ 0 (Fin.succ_ne_zero i)).gadget ?_
       simp [Logical.Gate.gadget, Gadget.cnot, Device.Free, Device.Clifford]
 
-theorem compute_trace (b : MoveAddr → ActiveAddr) (u : Label) :
+theorem compute_trace (b : MoveAddr → ActiveAddr) (u : QRM15Point) :
     Trace D (moves b) (fun _ => compute (fun j => D (b j)) u) := by
   exact (Trace.act (D := D) (b (.inl ()))
     (.gate .x 1 0 (Fin.succ_ne_zero (0 : Fin 5))) trivial).seq
       (toggles_trace D (fun a => b (.inr a)) u _)
 
-def injection (b : Fin 8 → ActiveAddr) (u : Label) : List Slot :=
+def injection (b : Fin 8 → ActiveAddr) (u : QRM15Point) : List Slot :=
   (b 0, some u) :: slots (fun j : Fin 7 => b j.succ)
 
-theorem consume_trace (b : Fin 8 → ActiveAddr) (u : Label) :
+theorem consume_trace (b : Fin 8 → ActiveAddr) (u : QRM15Point) :
     Trace D (injection b u) (fun p => consume (fun j => D (b j)) 0 (p u)) := by
   simp only [injection, slots_succ, consume]
   refine Trace.load (b 0) u ?_
@@ -122,18 +122,18 @@ theorem consume_trace (b : Fin 8 → ActiveAddr) (u : Label) :
       (fun j => D (b j.succ.succ))) fun t =>
     execute_trace D (fun j => b j.succ.succ) _ (afterZZ_free _ t)
 
-noncomputable def column (u : Label) : List Slot :=
+noncomputable def column (u : QRM15Point) : List Slot :=
   moves (fun j => .inl (u, .inl j)) ++
     (injection (fun j => .inl (u, .inr (.inl j))) u ++
       moves (fun j => .inl (u, .inr (.inr j))))
 
-theorem column_trace (u : Label) :
+theorem column_trace (u : QRM15Point) :
     Trace D (column u) (fun p => segment (fun j => D (.inl (u, j))) u (p u)) :=
   (compute_trace D (fun j => .inl (u, .inl j)) u).seq
     ((consume_trace D (fun j => .inl (u, .inr (.inl j))) u).seq
       (compute_trace D (fun j => .inl (u, .inr (.inr j))) u))
 
-theorem accumulate_trace (us : List Label) :
+theorem accumulate_trace (us : List QRM15Point) :
     Trace D (us.reverse.flatMap column) (fun p => accumulate (fun j => D (.inl j)) p us) := by
   induction us with
   | nil => simp only [accumulate, List.reverse_nil, List.flatMap_nil]; exact .ret _
@@ -162,7 +162,7 @@ theorem probes_trace (is : List (Fin 4)) :
     exact .bind ih fun y => .bind (probe_trace D i) fun b => .ret _
 
 noncomputable def schedule : List Slot :=
-  (univ : Finset Label).toList.reverse.flatMap column ++
+  (univ : Finset QRM15Point).toList.reverse.flatMap column ++
     (univ : Finset (Fin 4)).toList.reverse.flatMap check
 
 def ports (F : Addr → Device m) : Ports m := fun j i => F (.inl (j, i))

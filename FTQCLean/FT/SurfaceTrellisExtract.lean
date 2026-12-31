@@ -47,9 +47,8 @@ theorem at_slot {I J : Type} [Fintype J] [DecidableEq I] (e : J ↪ I)
 
 variable {K r n k : ℕ} (i : RowIndex K r n k)
 
-abbrev Draws (K r n k : ℕ) := Finset (Location K r n k)
 abbrev label (K r n k : ℕ) : FaultLabels (Draws K r n k) K r n k :=
-  fun _ _ => Initialization.Patch.pulse
+  fun _ _ => Memory.Extraction.xStamp
 
 def slot : (square (K + 1)).Location ↪ Location K r n k where
   toFun e := .inr ⟨Basis.site i, e⟩

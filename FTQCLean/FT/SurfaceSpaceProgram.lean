@@ -65,7 +65,7 @@ noncomputable def gadget (b : Fin k → ActiveAddr) (G : Gadget 6 k) (free : Dev
     simp only [Timed.execute, Timing.slots_succ]
     exact .bind (.act (b 0) a free.1) (fun t => ih t (fun j => b j.succ) (free.2 t))
 
-noncomputable def toggled (b : ToggleAddr → ActiveAddr) (u : Label) (is : List (Fin 4)) :
+noncomputable def toggled (b : ToggleAddr → ActiveAddr) (u : QRM15Point) (is : List (Fin 4)) :
     Script m (is.flatMap fun i => Timing.slots fun j : Fin 8 => b (i, j))
       (fun D _ => toggles (fun a => D (b a)) u is) := by
   induction is with
@@ -80,13 +80,13 @@ noncomputable def toggled (b : ToggleAddr → ActiveAddr) (u : Label) (is : List
         (Logical.Gate.cnot i.succ 0 (Fin.succ_ne_zero i)).gadget ?_
       simp [Logical.Gate.gadget, Gadget.cnot, Device.Free, Device.Clifford]
 
-noncomputable def move (b : MoveAddr → ActiveAddr) (u : Label) :
+noncomputable def move (b : MoveAddr → ActiveAddr) (u : QRM15Point) :
     Script m (Timing.moves b) (fun D _ => compute (fun j => D (b j)) u) :=
   (Script.act (m := m) (b (.inl ()))
     (.gate .x 1 0 (Fin.succ_ne_zero (0 : Fin 5))) trivial).seq
       (toggled (fun a => b (.inr a)) u _)
 
-noncomputable def injection (b : Fin 8 → ActiveAddr) (u : Label) :
+noncomputable def injection (b : Fin 8 → ActiveAddr) (u : QRM15Point) :
     Script m (Timing.injection b u) (fun D p => consume (fun j => D (b j)) 0 (p u)) := by
   simp only [Timing.injection, Timing.slots_succ, consume]
   have h := Script.act (m := m) (b 1) (.merge (zz (0 : Fin 5))) trivial

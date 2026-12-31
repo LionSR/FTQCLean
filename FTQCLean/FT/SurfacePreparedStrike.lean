@@ -49,7 +49,7 @@ def workJob (a : A) : Job K A B := Job.extra a (.inr (.inr false))
 noncomputable def fault (a : A) (q : SurfaceQubit (K + 1)) : Space K A B :=
   strike (j := workJob a) ((square (K + 1)).last q)
 
-def marks : Bool → Space K A B → Stamp := fun _ _ => Initialization.Patch.pulse
+def marks : Bool → Space K A B → Stamp := fun _ _ => Memory.Extraction.xStamp
 
 theorem single (a : A) (q : SurfaceQubit (K + 1)) :
     residual (LastPulse.path (fault a q)) (marks (B := B)) true (workJob a) =
@@ -60,7 +60,7 @@ theorem single (a : A) (q : SurfaceQubit (K + 1)) :
   have h : Lots.sub Job.circuit f j true = {C.last q} :=
     at_source j (C.last q)
   change C.residual false (C.draw (Lots.sub Job.circuit f j)
-    (fun _ _ => Initialization.Patch.pulse) true) = C.residual false (C.fired q)
+    (fun _ _ => Memory.Extraction.xStamp) true) = C.residual false (C.fired q)
   unfold Initialization.Patch.fired Initialization.Patch.draw Memory.Extraction.Plan.draw
     Memory.Extraction.Reservation.path
   erw [h]

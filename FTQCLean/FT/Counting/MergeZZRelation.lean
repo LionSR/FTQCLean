@@ -61,11 +61,12 @@ open LatticeSurgery
 variable {m T : ℕ}
 
 /-- The links of the seam readout graph of the smooth merge (DKLP §5.3). -/
-abbrev SLab (m T : ℕ) := SeamReadout.Lab (SurfaceMergeQubit m) (Fin (m + 1)) (RoughSeam.Old m) T
+abbrev SLab (m T : ℕ) := SeamReadout.Lab (SurfaceMergeQubit m) (Fin (m + 1))
+    (SurfaceMergeXCheck m) T
 
 /-- The seam readout histories of the smooth merge (DKLP §5.2). -/
 abbrev SHist (m T : ℕ) :=
-  SeamReadout.History (SurfaceMergeQubit m) (Fin (m + 1)) (RoughSeam.Old m) T
+  SeamReadout.History (SurfaceMergeQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T
 
 /-- **The map between the fault locations** (Horsman et al. §3; DKLP §5.3): a data link `(i, q)`
 is the data slot `(i, q)`, a report link `(i, c)` the report slot of the check
@@ -98,16 +99,16 @@ def ofDetector (h : Seam.Time.History m T) : SHist m T :=
     fun i r => h.flip i ((checkEquiv m).symm (.inr r))⟩
 
 /-- A seam readout record read as a detector record, along `checkEquiv`. -/
-def recOf (o : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T) : Seam.Time.Tape m T :=
+def recOf (o : SeamReadout.Tape (Fin (m + 1)) (SurfaceMergeXCheck m) T) : Seam.Time.Tape m T :=
   fun i c => Sum.elim (o i).1 (o i).2 (checkEquiv m c)
 
 /-- A detector record read as a seam readout record. -/
-def tapeOf (o : Seam.Time.Tape m T) : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T :=
+def tapeOf (o : Seam.Time.Tape m T) : SeamReadout.Tape (Fin (m + 1)) (SurfaceMergeXCheck m) T :=
   fun i => (fun a => o i ((checkEquiv m).symm (.inl a)),
     fun r => o i ((checkEquiv m).symm (.inr r)))
 
 /-- Reading a seam readout record as a detector record and back is the identity (DKLP §5.2). -/
-theorem tapeOf_recOf (o : SeamReadout.Tape (Fin (m + 1)) (RoughSeam.Old m) T) :
+theorem tapeOf_recOf (o : SeamReadout.Tape (Fin (m + 1)) (SurfaceMergeXCheck m) T) :
     tapeOf (recOf o) = o := by
   funext i
   simp [tapeOf, recOf]

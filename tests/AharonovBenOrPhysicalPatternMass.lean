@@ -41,7 +41,7 @@ local notation "W" => DitWord I 3
 local notation "In" => Input I 3
 local notation "Out" => Output I 3
 local notation "Env" => OtherPorts I 3
-local notation "Raw" => JointExtractionFault.Raw I 3
+local notation "Raw" => AharonovBenOr.Raw I 3
 
 noncomputable local instance patternEnvFinite : Fintype Env := inferInstance
 

@@ -66,7 +66,7 @@ theorem root_inside (K r n : ℕ) (j : Fin (8 * k)) :
 
 variable (P : Plant K r n k t (d + 1))
 
-def sub (c : Retry) (u : Label) : Plant K r n k t d where
+def sub (c : Retry) (u : QRM15Point) : Plant K r n k t d where
   port := (Relay.Tree.branch d c u).trans P.port
   seed := (child d c u).trans P.seed
   schedule a := P.schedule (Relay.Tree.branch d c u a)

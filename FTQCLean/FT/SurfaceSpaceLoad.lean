@@ -47,10 +47,10 @@ variable (a : Fin 1146 → Step 6)
 
 def Loads (a : Fin 1146 → Step 6) := ∀ u, a (loadIndex u) = some (.read 0 .t)
 
-noncomputable def following (u : Label) : Fin 1146 :=
+noncomputable def following (u : QRM15Point) : Fin 1146 :=
   ⟨(loadIndex u).val + 1, after_load u⟩
 
-theorem receives (h : Loads a) (u : Label) :
+theorem receives (h : Loads a) (u : QRM15Point) :
     (pipeline P c F a).route.fromPatch (following u, 0) = (F.make u).source := by
   rw [(pipeline P c F a).next (j := loadIndex u) (l := following u) rfl]
   change (rack P c F (loadIndex u)).deliver rfl (a (loadIndex u)) 0 = _
@@ -58,14 +58,14 @@ theorem receives (h : Loads a) (u : Label) :
   change packet P c F (loadIndex u) = _
   rw [packet, loaded]
 
-theorem convention (h : Loads a) (u : Label) :
+theorem convention (h : Loads a) (u : QRM15Point) :
     ((pipeline P c F a).after (loadIndex u)).label 0 = (F.make u).label := by
   change (rack P c F (loadIndex u)).rename rfl (a (loadIndex u)) 0 = _
   rw [h, Rack.rename]
   change label P c F (loadIndex u) = _
   rw [label, loaded]
 
-theorem held_source (A : Children P c) (h : Loads a) (u : Label) :
+theorem held_source (A : Children P c) (h : Loads a) (u : QRM15Point) :
     (pipeline P c (store P c A) a).route.fromPatch (following u, 0) =
       Standby.kept P c u :=
   receives P c (store P c A) a h u

@@ -237,15 +237,13 @@ theorem predicateBank_entry (C D : Set (DitWord I p)) (y : Bank I p) (raw : I �
   rw [Fintype.prod_boole]
   simp only [funext_iff]
 
-abbrev Live (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
-
-abbrev Input (R I : Type) (p : ℕ) := Live R I p × Probe I p
+abbrev Input (R I : Type) (p : ℕ) := LiveData R I p × Probe I p
 
 abbrev Output (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Input R I p × Bank I p
 
 local instance : DecidableEq (Probe I p) := inferInstance
 local instance : DecidableEq (DitWord I p) := inferInstance
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance
 local instance : DecidableEq (Output R I p) := inferInstance
@@ -258,7 +256,7 @@ noncomputable def visits (I : Type) [Fintype I] : List (I × (Bool × I)) :=
 The first and fifth blocks are carried with the arbitrary live reference. -/
 noncomputable def copyColumns (R : Type) [DecidableEq R] :
     Matrix (Input R I p × (I → Probe I p)) (Input R I p) ℂ :=
-  fun y x => ((1 : Matrix (Live R I p) (Live R I p) ℂ) ⊗ₖ
+  fun y x => ((1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) ⊗ₖ
       eval (addressedExtraction (p := p) (visits I)))
     (y.1.1, wordBasis.symm (y.1.2, y.2)) (x.1, wordBasis.symm (x.2, 0))
 
@@ -270,7 +268,7 @@ theorem copyColumns_eq :
   ext ⟨⟨r, w⟩, raw⟩ ⟨s, u⟩
   rw [copyColumns, Matrix.kronecker_apply, extraction_eval (visits I) (Finset.nodup_toList _)
     (fun v => by simp [visits]), Qudit.permMatrix_apply]
-  change (1 : Matrix (Live R I p) (Live R I p) ℂ) r s * (if
+  change (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) r s * (if
     wordBasis (wordBasis.symm (w, raw)) = repeatedSUM (wordBasis (wordBasis.symm (u, 0)))
     then 1 else 0) = _
   simp only [Equiv.apply_symm_apply, repeatedSUM, ReversibleArithmetic.controlledAdd_apply,
@@ -413,7 +411,7 @@ abbrev Spectator (R I : Type) (p : ℕ) [Fintype I] [Fact p.Prime] :=
 
 local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (SpareBank I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance

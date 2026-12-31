@@ -66,13 +66,13 @@ abbrev ActiveAddr := DataAddr ⊕ ProbeAddr
 
 /-- A separate address for each of three memory operations per active
 command, plus storage for all fifteen waiting children. -/
-abbrev Addr := (ActiveAddr × Fin 4) ⊕ (Label × Fin 1146)
+abbrev Addr := (ActiveAddr × Fin 4) ⊕ (QRM15Point × Fin 1146)
 
 theorem active_card : Fintype.card ActiveAddr = 1146 := by
   simp [ActiveAddr, DataAddr, SegmentAddr, MoveAddr, ToggleAddr, ProbeAddr]
 
 theorem addr_card : Fintype.card Addr = 21774 := by
-  rw [Fintype.card_sum, Fintype.card_prod, active_card, Fintype.card_prod, label_card]
+  rw [Fintype.card_sum, Fintype.card_prod, active_card, Fintype.card_prod, QRM15.card]
   norm_num
 
 /-- A fixed round schedule. The list order is independent of the physical faults. -/

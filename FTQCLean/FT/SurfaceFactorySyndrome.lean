@@ -26,7 +26,7 @@ namespace Protocol
 
 open QRM15 SurfaceDelivery DistillationHilbert GateTeleportation MagicTwirl
 
-abbrev Word15 := Label → F2
+abbrev Word15 := QRM15Point → F2
 
 def simplex (x : Four) : Word15 := fun u => x ⬝ᵥ u.val
 

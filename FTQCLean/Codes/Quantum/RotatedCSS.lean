@@ -363,7 +363,7 @@ theorem sum_aExp_one_add (u x : ι → F2) :
 
 /-- For `u ∈ L_1` and `y ∈ L_2^⊥`, `D_u(y) = 1`: it uses `|u| ≡ 0 (mod 8)` and `|u · y| ≡ 0 (mod 4)`
 (Bravyi–Kitaev, quant-ph/0403025, §6, proof of Lemma CSS=CSS, properties 1–4 of `L_1`). -/
-theorem aPhase_eq_one {ω : ℂ} (hω : ω ^ 8 = 1) {u y : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2}
+theorem aPhase_eq_one {ω : ℂ} (hω : ω ^ 8 = 1) {u y : QRM15Point → F2}
     (hu : u ∈ QRM15.C_X) (hy : y ∈ QRM15.C_Z.dual) : aPhase ω u y = 1 := by
   have h8 := QRM15.eight_dvd_hammingNorm_C_X u hu
   obtain ⟨k, hk⟩ : 8 ∣ ∑ i, aExp (u i) (y i) := by
@@ -380,7 +380,7 @@ theorem aPhase_eq_one {ω : ℂ} (hω : ω ^ 8 = 1) {u y : {x : Fin 4 → ZMod 2
 every `η`, `H(0, η) = G(0, η)`, where `H` are the syndrome spaces of `CSS(σ^z, L_2; A, L_1)` and `G`
 those of `CSS(σ^z, L_2; σ^x, L_1)`. -/
 theorem qrm15_inSyndrome_zero_iff {ω : ℂ} (hω : ω ^ 8 = 1)
-    (η : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2) (ψ : ({x : Fin 4 → ZMod 2 // x ≠ 0} → F2) → ℂ) :
+    (η : QRM15Point → F2) (ψ : (QRM15Point → F2) → ℂ) :
     InSyndrome sigmaZ QRM15.C_Z 0 (aMat ω) QRM15.C_X η ψ ↔
       InSyndrome sigmaZ QRM15.C_Z 0 sigmaX QRM15.C_X η ψ := by
   unfold InSyndrome
@@ -398,7 +398,7 @@ theorem qrm15_inSyndrome_zero_iff {ω : ℂ} (hω : ω ^ 8 = 1)
 = μ`): `ψ ∈ H(μ, η)` iff `A(μ) ψ ∈ G(0, η)`; since `A(μ)` is an involution, `H(μ, η) = A(μ) G(0,
 η)`. -/
 theorem qrm15_inSyndrome_iff {ω : ℂ} (hω : ω ^ 8 = 1)
-    (μ η : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2) (ψ : ({x : Fin 4 → ZMod 2 // x ≠ 0} → F2) → ℂ) :
+    (μ η : QRM15Point → F2) (ψ : (QRM15Point → F2) → ℂ) :
     InSyndrome sigmaZ QRM15.C_Z μ (aMat ω) QRM15.C_X η ψ ↔
       InSyndrome sigmaZ QRM15.C_Z 0 sigmaX QRM15.C_X η (rotOp (aMat ω) μ *ᵥ ψ) := by
   rw [inSyndrome_shift_iff (aMat_mul_self hω) (aMat_mul_sigmaZ ω), qrm15_inSyndrome_zero_iff hω]
@@ -406,7 +406,7 @@ theorem qrm15_inSyndrome_iff {ω : ℂ} (hω : ω ^ 8 = 1)
 /-- The code subspace of `CSS(σ^z, L_2; A, L_1)` is the code space of `QRM15` (Bravyi–Kitaev,
 quant-ph/0403025, §6, Lemma CSS=CSS with `μ = η = 0`). -/
 theorem qrm15_rotated_codeSpace {ω : ℂ} (hω : ω ^ 8 = 1)
-    (ψ : ({x : Fin 4 → ZMod 2 // x ≠ 0} → F2) → ℂ) :
+    (ψ : (QRM15Point → F2) → ℂ) :
     InSyndrome sigmaZ QRM15.C_Z 0 (aMat ω) QRM15.C_X 0 ψ ↔ ψ ∈ QRM15.toStabCode.codeSpace := by
   rw [qrm15_inSyndrome_zero_iff hω, inSyndrome_zero_iff_mem_codeSpace]
 

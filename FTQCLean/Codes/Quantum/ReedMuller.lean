@@ -752,11 +752,14 @@ def puncturedQuantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ < m) :
 
 /-! ### The punctured `[[15, 1, 3]]` Quantum Reed-Muller code -/
 
+/-- The nonzero points of `𝔽₂⁴`: the qubits of `QRM15`. -/
+abbrev QRM15Point : Type := {x : Fin 4 → ZMod 2 // x ≠ 0}
+
 /-- The `[[15, 1, 3]]` punctured quantum Reed-Muller code, indexed by the 15 nonzero vectors of
 `Fin 4 → ZMod 2`. Its `X`-stabilizers form the `[15, 4, 8]` simplex code (dual of the `[15, 11, 3]`
 binary Hamming code) and its `Z`-stabilizers form the `[15, 10, 4]` even punctured second-order
 Reed-Muller code (Gottesman, Chapter 13; Bravyi–Kitaev 2005). -/
-def QRM15 : CSSCode {x : Fin 4 → ZMod 2 // x ≠ 0} :=
+def QRM15 : CSSCode QRM15Point :=
   puncturedQuantumReedMuller 1 2 4 (by omega)
 
 namespace CSSCode
@@ -798,8 +801,8 @@ end CSSCode
 namespace QRM15
 
 /-- `QRM15` has `15` physical qubits. -/
-theorem card : Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 := by
-  have h := LinearCode.card_binaryHammingCode_index 4
+theorem card : Fintype.card QRM15Point = 15 := by
+  have h : Fintype.card QRM15Point + 1 = 2 ^ 4 := LinearCode.card_binaryHammingCode_index 4
   omega
 
 /-- The `X`-stabilizer code of `QRM15` is the dual of the `[15, 11, 3]` binary Hamming code. -/

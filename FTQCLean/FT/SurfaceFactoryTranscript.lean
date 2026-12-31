@@ -27,12 +27,12 @@ open QRM15 SurfaceDelivery DistillationHilbert GateTeleportation
 
 variable {m : ℕ}
 
-noncomputable def segmentBit (D : SegmentAddr → Cycle m) (u : Label) (p : Patch m)
+noncomputable def segmentBit (D : SegmentAddr → Cycle m) (u : QRM15Point) (p : Patch m)
     (r : (segment D u p).Tape) : F2 :=
   consumeBit (fun j => D (.inr (.inl j))) (0 : Fin 5) p r.2.1
 
 theorem segment_run {D : SegmentAddr → Cycle m} (ok : ∀ j, (D j).Good)
-    (u : Label) (p : Children m) (ψ : Wave) (r : (segment D u (p u)).Tape) :
+    (u : QRM15Point) (p : Children m) (ψ : Wave) (r : (segment D u (p u)).Tape) :
     ∃ a : ℂ, (segment D u (p u)).run (encode m ψ) r =
       a • encode m (fun z => contribution u
         (fun t => factors p u (segmentBit D u (p u) r + t)) z * ψ z) := by
@@ -54,12 +54,12 @@ theorem segment_run {D : SegmentAddr → Cycle m} (ok : ∀ j, (D j).Good)
   exact congrArg (fun w => s • c • w) hd
 
 noncomputable def bits (D : DataAddr → Cycle m) (p : Children m) :
-    (l : List Label) → (accumulate D p l).Tape → Word15
+    (l : List QRM15Point) → (accumulate D p l).Tape → Word15
   | [], _ => 0
   | u :: l, r => Function.update (bits D p l r.1) u
       (segmentBit (fun j => D (u, j)) u (p u) r.2)
 
-theorem translated_insert (u : Label) (S : Finset Label) (hu : u ∉ S)
+theorem translated_insert (u : QRM15Point) (S : Finset QRM15Point) (hu : u ∉ S)
     (f : Factors) (b : Word15) (d : F2) (ψ : Wave) :
     product (insert u S) (translated f (Function.update b u d)) ψ =
       fun z => contribution u (fun t => f u (d + t)) z * product S (translated f b) ψ z := by
@@ -76,7 +76,7 @@ theorem translated_insert (u : Label) (S : Finset Label) (hu : u ∉ S)
   rw [translated, Function.update_of_ne (ne_of_mem_of_not_mem hv hu), translated]
 
 theorem accumulate_run {D : DataAddr → Cycle m} (ok : ∀ j, (D j).Good)
-    (p : Children m) (l : List Label) (hl : l.Nodup) (ψ : Wave) (r : (accumulate D p l).Tape) :
+    (p : Children m) (l : List QRM15Point) (hl : l.Nodup) (ψ : Wave) (r : (accumulate D p l).Tape) :
     ∃ c : ℂ, (accumulate D p l).run (encode m ψ) r =
       c • encode m (product l.toFinset (translated (factors p) (bits D p l r)) ψ) := by
   induction l with

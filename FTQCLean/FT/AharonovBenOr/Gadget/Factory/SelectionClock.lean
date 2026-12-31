@@ -60,7 +60,7 @@ local notation "BankRest" => PairedReplacement.SpareBank I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq Out := inferInstance
@@ -346,7 +346,7 @@ local notation "Grid" => ElementarySwap.Basis I p
 local instance : Fintype (PreBank I p) := inferInstance
 local instance : Fintype TRef := inferInstance
 local instance : Fintype (PairedReplacement.Probe I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
@@ -725,7 +725,7 @@ local notation "Work" => TailOutput R I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq Out := inferInstance

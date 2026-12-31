@@ -625,6 +625,11 @@ theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
 
 end FT
 
+/-- The wiring of the program. -/
+abbrev wir {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
+    (hP : (P.map Prod.fst).Nodup) : DagExRec.Wiring L (Lnk P) :=
+  BitTower.wiring (skel P) (nodup_skel_fst hP)
+
 /-! ### The Pauli-frame tracker (the classical decoder of one picture) -/
 
 section Track

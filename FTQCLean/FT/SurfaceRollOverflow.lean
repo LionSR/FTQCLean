@@ -15,6 +15,7 @@ the chosen distance is much larger than the required buffer.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Certified
@@ -42,8 +43,8 @@ theorem size {P Q : Type} [Fintype P] [Fintype Q] (A : Checks P Q)
   simp only [Checks.Site, FrameDem.Fault, Fintype.card_prod, Fintype.card_sum, Fintype.card_fin]
   nlinarith [Nat.mul_le_mul area area, Nat.mul_le_mul_left (Fintype.card P + 1) A.count]
 
-theorem area (m : ℕ) : Fintype.card (RQ m m) + 1 ≤ 3 * (m + 1) ^ 2 := by
-  simp only [RQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+theorem area (m : ℕ) : Fintype.card (Qubit m m) + 1 ≤ 3 * (m + 1) ^ 2 := by
+  simp only [Qubit, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   nlinarith
 
 theorem overflow_bound (hb : 1 ≤ b) (hp : 0 ≤ p) (h : p ≤ rate) :

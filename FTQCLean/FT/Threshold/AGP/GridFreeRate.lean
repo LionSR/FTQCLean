@@ -26,6 +26,7 @@ arXiv:quant-ph/0604090, Sections 3 and 4.
 -/
 
 open Finset
+open CSSTower (wir)
 
 namespace AGP
 
