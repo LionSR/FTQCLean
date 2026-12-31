@@ -822,11 +822,11 @@ theorem exists_selfDualSympF_of_artinSchreierMDS
 /-! ### Explicit finite fields `GF(4)` and `GF(8)` with `Field` and `Algebra (ZMod 2)` -/
 
 /-- Explicit finite field `GF(4) = 𝔽₂[ω]/(ω² + ω + 1)` on `Fin 4`. -/
-private structure EvenGF4 where
+structure EvenGF4 where
   val : Fin 4
   deriving DecidableEq
 
-private instance : Fintype EvenGF4 :=
+instance : Fintype EvenGF4 :=
   Fintype.ofEquiv (Fin 4) ⟨EvenGF4.mk, EvenGF4.val, fun _ => rfl, fun _ => rfl⟩
 
 private def egf4Add (a b : EvenGF4) : EvenGF4 :=
@@ -840,15 +840,15 @@ private def egf4MulVal : Fin 4 → Fin 4 → Fin 4
 private def egf4InvVal : Fin 4 → Fin 4
   | 0 => 0 | 1 => 1 | 2 => 3 | 3 => 2
 
-private instance : Zero EvenGF4 := ⟨⟨0⟩⟩
-private instance : One EvenGF4 := ⟨⟨1⟩⟩
-private instance : Add EvenGF4 := ⟨egf4Add⟩
-private instance : Neg EvenGF4 := ⟨id⟩
-private instance : Sub EvenGF4 := ⟨egf4Add⟩
-private instance : Mul EvenGF4 := ⟨fun a b => ⟨egf4MulVal a.val b.val⟩⟩
-private instance : Inv EvenGF4 := ⟨fun a => ⟨egf4InvVal a.val⟩⟩
+instance : Zero EvenGF4 := ⟨⟨0⟩⟩
+instance : One EvenGF4 := ⟨⟨1⟩⟩
+instance : Add EvenGF4 := ⟨egf4Add⟩
+instance : Neg EvenGF4 := ⟨id⟩
+instance : Sub EvenGF4 := ⟨egf4Add⟩
+instance : Mul EvenGF4 := ⟨fun a b => ⟨egf4MulVal a.val b.val⟩⟩
+instance : Inv EvenGF4 := ⟨fun a => ⟨egf4InvVal a.val⟩⟩
 
-private instance : Field EvenGF4 where
+instance : Field EvenGF4 where
   add_assoc := by decide
   zero_add := by decide
   add_zero := by decide
@@ -878,18 +878,18 @@ private instance : Field EvenGF4 where
   nnqsmul_def := fun _ _ => rfl
   qsmul_def := fun _ _ => rfl
 
-private instance : CharP EvenGF4 2 :=
+instance : CharP EvenGF4 2 :=
   (CharP.charP_iff_prime_eq_zero Nat.prime_two).2 (by decide)
 
-private instance : Algebra (ZMod 2) EvenGF4 :=
+instance : Algebra (ZMod 2) EvenGF4 :=
   ZMod.algebra EvenGF4 2
 
 /-- Explicit finite field `GF(8) = 𝔽₂[x]/(x³ + x + 1)` on `Fin 8`. -/
-private structure EvenGF8 where
+structure EvenGF8 where
   val : Fin 8
   deriving DecidableEq
 
-private instance : Fintype EvenGF8 :=
+instance : Fintype EvenGF8 :=
   Fintype.ofEquiv (Fin 8) ⟨EvenGF8.mk, EvenGF8.val, fun _ => rfl, fun _ => rfl⟩
 
 private def egf8Add (a b : EvenGF8) : EvenGF8 :=
@@ -914,15 +914,15 @@ private def egf8Mul (a b : EvenGF8) : EvenGF8 :=
 private def egf8InvVal : Fin 8 → Fin 8
   | 0 => 0 | 1 => 1 | 2 => 5 | 3 => 6 | 4 => 7 | 5 => 2 | 6 => 3 | 7 => 4
 
-private instance : Zero EvenGF8 := ⟨⟨0⟩⟩
-private instance : One EvenGF8 := ⟨⟨1⟩⟩
-private instance : Add EvenGF8 := ⟨egf8Add⟩
-private instance : Neg EvenGF8 := ⟨id⟩
-private instance : Sub EvenGF8 := ⟨egf8Add⟩
-private instance : Mul EvenGF8 := ⟨egf8Mul⟩
-private instance : Inv EvenGF8 := ⟨fun a => ⟨egf8InvVal a.val⟩⟩
+instance : Zero EvenGF8 := ⟨⟨0⟩⟩
+instance : One EvenGF8 := ⟨⟨1⟩⟩
+instance : Add EvenGF8 := ⟨egf8Add⟩
+instance : Neg EvenGF8 := ⟨id⟩
+instance : Sub EvenGF8 := ⟨egf8Add⟩
+instance : Mul EvenGF8 := ⟨egf8Mul⟩
+instance : Inv EvenGF8 := ⟨fun a => ⟨egf8InvVal a.val⟩⟩
 
-private instance : Field EvenGF8 where
+instance : Field EvenGF8 where
   add_assoc := by decide
   zero_add := by decide
   add_zero := by decide
@@ -952,10 +952,10 @@ private instance : Field EvenGF8 where
   nnqsmul_def := fun _ _ => rfl
   qsmul_def := fun _ _ => rfl
 
-private instance : CharP EvenGF8 2 :=
+instance : CharP EvenGF8 2 :=
   (CharP.charP_iff_prime_eq_zero Nat.prime_two).2 (by decide)
 
-private instance : Algebra (ZMod 2) EvenGF8 :=
+instance : Algebra (ZMod 2) EvenGF8 :=
   ZMod.algebra EvenGF8 2
 
 /-! ### Explicit `AME(10, 4)`, `AME(9, 4)`, and `AME(10, 8)` -/
@@ -999,7 +999,7 @@ private def gf64Row5 : Fin 5 → GF64AS
 private def gf64Mat5 : Matrix (Fin 5) (Fin 5) GF64AS :=
   fun i j => gf64Row5 ⟨(j.val + 5 - i.val) % 5, Nat.mod_lt _ (by decide)⟩
 
-private theorem gf64_irred : ∀ a : EvenGF8, a * a + a ≠ ⟨1⟩ := by decide
+theorem gf64_irred : ∀ a : EvenGF8, a * a + a ≠ ⟨1⟩ := by decide
 
 private theorem gf64Mat5_unitary :
     ∀ i j : Fin 5, ∑ l : Fin 5, gf64Mat5 i l * (gf64Mat5 j l).conj = if i = j then 1 else 0 := by

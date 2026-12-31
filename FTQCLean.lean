@@ -3735,6 +3735,7 @@ import FTQCLean.FT.VerifiedCat.NoisyInput
 import FTQCLean.FT.VerifiedCat.Unverified
 import FTQCLean.Quantum.BoundMagic.Main
 import FTQCLean.Quantum.BoundMagic.MultiQubit
+import FTQCLean.Quantum.BoundMagic.EveryN
 import FTQCLean.FT.Counting.DoublingPath
 import FTQCLean.FT.Postselection.PatchGrowth
 import FTQCLean.FT.RG.ToricCantor
@@ -4161,6 +4162,7 @@ import FTQCLean.Quantum.Code.QuditMDSAME
 import FTQCLean.Quantum.Code.QuditAMEShadow
 import FTQCLean.Quantum.Code.QuditStabAME
 import FTQCLean.Quantum.Code.QuditStabAMEEven
+import FTQCLean.Quantum.Code.QuditStabAMEHigher
 import FTQCLean.Quantum.Code.MaximalErrorSets
 import FTQCLean.Quantum.Code.SingletonEnumerator
 import FTQCLean.Quantum.TwoRegisterGate

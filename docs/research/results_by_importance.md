@@ -3244,8 +3244,37 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     **`AME(9, 4)`**, and **`AME(10, 8)`** and extending **`AME(9, d)` and `AME(10, d)` to every
     `d ≥ 3` with `d % 4 ≠ 2`** (`QCode.exists_ame_ten_ququart`, `QCode.exists_ame_nine_ququart`,
     `QCode.exists_ame_ten_quooct`, `QCode.exists_ame_nine_of_mod_four_ne_two`,
-    `QCode.exists_ame_ten_of_mod_four_ne_two` in `Quantum/Code/QuditStabAMEEven.lean`)).
+    `QCode.exists_ame_ten_of_mod_four_ne_two` in `Quantum/Code/QuditStabAMEEven.lean`));
+    and **Cycle 27** (`Quantum/BoundMagic/EveryN.lean` and `Quantum/Code/QuditStabAMEHigher.lean`,
+    with regression tests `tests/BoundMagic.lean` and `tests/QuditAMEClassification.lean`):
+    (1) **all-`n ≥ 3` multi-qubit bound magic (odd and even `n`)** removing the odd-`n` parity
+    restriction from `BoundMagic/Main.lean` and `BoundMagic/MultiQubit.lean` via qubit-relabeling
+    invariance (`BoundMagic.isClifford_relabel_conj`, `relabel_mem_pureStab`, `relabel_mem_stabSet`)
+    and Gaussian-integer `|0⟩`-projection non-stabilizer preservation of `ρ_B^{(m)} ⊗ |0⟩⟨0|`
+    (`BoundMagic.tensorOp_rhoB_zeroState_not_mem_stabSet`, `BoundMagic.rhoBAll`,
+    `BoundMagic.rhoBAll_mem_boundSet`, `BoundMagic.rhoBAll_not_mem_stabSet`,
+    `BoundMagic.bound_magic_every_n`, `BoundMagic.bound_magic_exact_every_n`); and
+    (2) **fraction-free kernel-sound Gaussian elimination** (`QuditStabAME.gaussColRank`,
+    `gaussColRank_sound`, `allSubmatrixGaussInv`), **symmetric circulant graph-state AME criterion**
+    (`QuditStabAME.exists_selfDualSympF_of_symmCircGraph`), **odd-prime-power stabilizer purity**
+    (`FieldStabCode.exists_isQuditPure_of_selfDualSympF`), and **general quadratic-extension &
+    Artin–Schreier Hermitian-unitary MDS bridges** (`QuditStabAME.QuadExtF`,
+    `exists_selfDualSympF_of_quadExtFMDS`, `exists_selfDualSympF_of_artinSchreierGaussMDS`),
+    yielding kernel-verified **`AME(11, 4)`** (`QCode.exists_ame_eleven_ququart`), **`AME(12, 5)`**
+    / **`AME(11, 5)`** (`QCode.exists_ame_twelve_ququint`, `exists_ame_eleven_ququint`),
+    **`AME(12, 7)`** / **`AME(11, 7)`** (`QCode.exists_ame_twelve_qusept`,
+    `exists_ame_eleven_qusept`), **`AME(12, 8)`** / **`AME(11, 8)`**
+    (`QCode.exists_ame_twelve_quooct`, `exists_ame_eleven_quooct`), and **`AME(12, 9)`** /
+    **`AME(11, 9)`** (`QCode.exists_ame_twelve_qunine`, `exists_ame_eleven_qunine`), the
+    **complete prime-power classifications** **`AME(9, q) ↔ 3 ≤ q`**, **`AME(10, q) ↔ 3 ≤ q`**,
+    and **`AME(12, q) ↔ 5 ≤ q`** (`QCode.exists_ame_nine_primePow_iff`,
+    `exists_ame_ten_primePow_iff`, `exists_ame_twelve_primePow_iff`), **`AME(12, d)`** for every
+    `d ≥ 1` with prime-power factors `≥ 5` (`QCode.exists_ame_twelve_of_primePow_factors_ge_five`),
+    and **`AME(11, d)`** for every `d ≥ 1` with prime-power factors `≥ 4` and every prime power
+    `q ≥ 4` (`QCode.exists_ame_eleven_of_primePow_factors_ge_four`,
+    `exists_ame_eleven_of_primePow_ge_four`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
-    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); open problem
-    `AME(8, 4)` (and `AME(8, 6)`), `AME(9, d)`/`AME(10, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`), and open
-    non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.
+    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
+    open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9/10, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`),
+    `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` (and composite `d` with prime-power factors
+    `< 4` / `< 5`), and open non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.
