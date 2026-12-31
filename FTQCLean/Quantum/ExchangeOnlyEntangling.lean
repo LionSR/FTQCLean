@@ -426,13 +426,9 @@ theorem conjSwap_mul_frameC : conjSwap * frameC = frameC * ((1 / 8 : ℂ) • fr
     2 : ℝ) : ℂ) * ((Real.sqrt 2 / 2 : ℝ) : ℂ) + 1 / 2 * ((Real.sqrt 2 / 2 : ℝ) : ℂ) *
     ((Real.sqrt 2 / 2 : ℝ) : ℂ) + 1 / 4) * ha
 
-/-- The logical Pauli `Y = [[0, -i], [i, 0]]`. -/
-def logicalY : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Matrix.of fun i j ↦ if i = j then 0 else if i = 0 then -Complex.I else Complex.I
-
 /-- The action `Z/2 + (√3/2) Y` on the second qubit when the first is `|1⟩`. -/
 noncomputable def mGate : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalY
+  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • pauliY
 
 /-- The controlled gate `|0⟩⟨0| ⊗ k 0 + |1⟩⟨1| ⊗ k 1`, controlled by the first encoded qubit. -/
 def ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) : Matrix Pair Pair ℂ :=
@@ -455,7 +451,7 @@ theorem conjSwap_mul_sixEncoder : conjSwap * sixEncoder = sixEncoder * entL := b
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Matrix.add_apply, Matrix.smul_apply,
       Nat.ofNat_nonneg, OfNat.ofNat_ne_zero, Pi.smul_apply, Real.mul_self_sqrt, add_zero, ctrlGate,
       diagonal_apply_eq, diagonal_apply_ne, diagonal_neg, entL, frameK, inv_mul_cancel₀, kB1,
-      logicalY, logicalZ, mGate, mul_neg, mul_one, mul_zero, ne_eq, neg_inj, neg_mul, neg_neg,
+      pauliY, logicalZ, mGate, mul_neg, mul_one, mul_zero, ne_eq, neg_inj, neg_mul, neg_neg,
       neg_zero, not_false_eq_true, of_apply, one_div, one_mul, one_ne_zero, rho, rt, smul_eq_mul,
       smul_of, sqrt3_eq, zero_add, zero_mul, zero_ne_one, ↓reduceIte] <;>
     first
@@ -502,7 +498,7 @@ theorem conjPulse_entangles {θ : ℝ} (hθ : Real.sin θ ≠ 0) :
         sqrt3 / 2 * Real.sin θ := by
       rw [show pulseL entL θ (1, 1) (0, 0) + pulseL entL θ (1, 1) (1, 0) =
           -(Complex.I * Real.sin θ * (sqrt3 / 2 * Complex.I)) by
-        simp [pulseL, entL, ctrlGate, mGate, logicalZ, logicalY]]
+        simp [pulseL, entL, ctrlGate, mGate, logicalZ, pauliY]]
       linear_combination (-(sqrt3 / 2 * Real.sin θ)) * Complex.I_sq
     rw [e, e, e, e, h00, h01, h11, zero_mul]
     refine mul_ne_zero ?_ (mul_ne_zero (div_ne_zero sqrt3_ne_zero two_ne_zero) ?_)

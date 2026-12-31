@@ -44,6 +44,7 @@ theorems of A. W. Harrow and M. A. Nielsen, *Robustness of quantum gates in the 
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder
 
 namespace HarrowNielsen

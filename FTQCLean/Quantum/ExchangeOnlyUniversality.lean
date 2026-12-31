@@ -135,7 +135,7 @@ theorem pulseL_mGate (θ : ℝ) :
   rcases Matrix.zmod_two_cases a with rfl | rfl <;>
     rcases Matrix.zmod_two_cases b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, mGate, logicalZ, logicalY, sqrt3, Complex.cos_ofReal_re,
+    simp [pulseL, mGate, logicalZ, NoiselessSubsystem.pauliY, sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
 
 end Quaternion

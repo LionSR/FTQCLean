@@ -547,9 +547,6 @@ def qone : Fin 4 → ℝ := ![1, 0, 0, 0]
 private theorem qmul_assoc (p q r : Fin 4 → ℝ) : qmul (qmul p q) r = qmul p (qmul q r) := by
   ext i; fin_cases i <;> simp [qmul] <;> ring
 
-private theorem qmul_qone (p : Fin 4 → ℝ) : qmul p qone = p := by
-  ext i; fin_cases i <;> simp [qmul, qone]
-
 private theorem qone_qmul (p : Fin 4 → ℝ) : qmul qone p = p := by
   ext i; fin_cases i <;> simp [qmul, qone]
 
@@ -558,9 +555,6 @@ private theorem qconj_qmul_self (p : Fin 4 → ℝ) : qmul (qconj p) p = qnormSq
 
 private theorem qmul_qconj_self (p : Fin 4 → ℝ) : qmul p (qconj p) = qnormSq p • qone := by
   ext i; fin_cases i <;> simp [qmul, qconj, qnormSq, qone] <;> ring
-
-private theorem qconj_qmul (p q : Fin 4 → ℝ) : qconj (qmul p q) = qmul (qconj q) (qconj p) := by
-  ext i; fin_cases i <;> simp [qmul, qconj] <;> ring
 
 private theorem qnormSq_qconj (p : Fin 4 → ℝ) : qnormSq (qconj p) = qnormSq p := by
   simp [qnormSq, qconj]
@@ -609,9 +603,6 @@ private theorem quatLeftMat_mul (p₁ p₂ : Fin 4 → ℝ) :
 
 private theorem quatLeftMat_one : quatLeftMat qone = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [quatLeftMat, qone]
-
-private theorem quatRightMat_one : quatRightMat qone = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [quatRightMat, qone]
 
 private theorem quatLeftMat_det (p : Fin 4 → ℝ) : (quatLeftMat p).det = qnormSq p ^ 2 := by
   rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]

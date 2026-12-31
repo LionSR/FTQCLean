@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.HarrowNielsenThm5
+import QICLean.Entropy.StrongSubadditivity.UnnormalizedStrongSubadditivity
 
 /-!
 # Subspace-compression lower bounds and infinite separation families for controlled unitaries
@@ -53,13 +54,14 @@ robustness `R_g(C-V)` of any qubit-controlled unitary `C-V = |0⟩⟨0| ⊗ I + 
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder
 
 namespace HarrowNielsen
 
 section CompressionHelpers
 
-private theorem trace_posSemidef_eq_ofReal_re {n : Type*} [Fintype n]
+theorem trace_posSemidef_eq_ofReal_re {n : Type*} [Fintype n]
     {M : Matrix n n ℂ} (hM : M.PosSemidef) :
     0 ≤ M.trace.re ∧ M.trace = (M.trace.re : ℂ) := by
   obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
@@ -81,25 +83,6 @@ private theorem trace_posSemidef_eq_ofReal_re {n : Type*} [Fintype n]
   · rw [hre]
     exact Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
   · rw [htr, Complex.ofReal_re]
-
-private theorem eq_zero_of_posSemidef_of_trace_re_eq_zero {n : Type*} [Fintype n]
-    {M : Matrix n n ℂ} (hM : M.PosSemidef) (h0 : M.trace.re = 0) : M = 0 := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
-  have hre : ∑ i : Fin m, ∑ x : n, ‖u i x‖ ^ 2 = 0 := by
-    rw [← h0, trace_sum, Complex.re_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change (∑ x : n, ‖u i x‖ ^ 2) = (pureMat (u i)).trace.re
-    rw [trace_pureMat, star_dot_self_eq_sum_normSq]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  have hi : ∑ x : n, ‖u i x‖ ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg
-      (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)).1 hre i (Finset.mem_univ i)
-  have hu : u i = 0 := by
-    ext x
-    have hx : ‖u i x‖ ^ 2 = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1 hi x (Finset.mem_univ x)
-    exact norm_eq_zero.1 (sq_eq_zero_iff.1 hx)
-  simp [hu]
 
 /-- Local compression on the right subsystem `Y → Y'` preserves membership in the separable cone:
 if `M ∈ Sep X Y` and `c = tr((1 ⊗ W) M (1 ⊗ W)ᴴ).re > 0`, then
@@ -161,7 +144,7 @@ theorem mem_sep_compressRight {X Y Y' : Type*} [Fintype X] [Fintype Y] [Fintype 
       rcases mul_eq_zero.1 h0 with hw0 | hb0
       · simp [hw0]
       · have hW0 : W * β i * Wᴴ = 0 :=
-          eq_zero_of_posSemidef_of_trace_re_eq_zero (hb_psd i) hb0
+          Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero (hb_psd i) hb0
         simp [hW0]
     rw [← Finset.sum_subset (Finset.filter_subset _ _) (fun i _ hi => hzero i hi)]
     refine Finset.sum_congr rfl fun i hi => ?_
@@ -496,7 +479,7 @@ theorem stateRob_choiState_cGate_le_opGlobalRob_of_isometry
     field_simp
   rw [hnorm_eq] at hsep_comp
   rcases eq_or_lt_of_le hτ_nn with hτ0 | hτ_pos
-  · have hσ'0 : σ' = 0 := eq_zero_of_posSemidef_of_trace_re_eq_zero hσ'_pos hτ0.symm
+  · have hσ'0 : σ' = 0 := Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero hσ'_pos hτ0.symm
     have hρ'_eq : ((1 + t * τ)⁻¹ : ℝ) • (ρ' + t • σ') = ρ' := by
       rw [← hτ0, hσ'0, smul_zero, add_zero, mul_zero, add_zero, inv_one, one_smul]
     have hρ'_sep : ρ' ∈ VidalTarrach.Sep (Fin 2 × Fin 2) (B' × B') := hρ'_eq ▸ hsep_comp

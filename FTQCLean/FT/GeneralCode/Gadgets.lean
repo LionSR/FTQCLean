@@ -246,7 +246,7 @@ theorem exists_conjTranspose_mul_mul_eq_smul_one [DecidableEq n] [DecidableEq L]
 /-- A matrix is determined by its action on vectors. -/
 private theorem eq_of_forall_mulVec {m : Type*} {A B : Matrix m n ℂ}
     (h : ∀ v, A *ᵥ v = B *ᵥ v) : A = B :=
-  PauliFrame.matrix_eq_of_forall_mulVec h
+  Matrix.mulVec_injective <| funext <| h
 
 /-- **Ideal-decoder correctness from the corrupted codewords.** Let `Din` be a trace-preserving
 decoder that undoes every error of the subspace `W` on the codewords of the encoder `Uenc`, up to
@@ -473,7 +473,7 @@ theorem mapsFilter_iff_filterProj {op : Matrix (∀ i, X i) (∀ i, X i) ℂ} :
     MapsFilter C r s op ↔ filterProj C s * op * filterProj C r = op * filterProj C r := by
   constructor
   · intro h
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun φ => ?_
+    refine Matrix.mulVec_injective <| funext <| fun φ => ?_
     simp only [← Matrix.mulVec_mulVec]
     exact filterProj_mulVec_eq_self_iff.mpr (h _ (filterProj_mulVec_mem C r φ))
   · intro h ψ hψ

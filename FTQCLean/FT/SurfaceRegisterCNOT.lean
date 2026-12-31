@@ -373,14 +373,6 @@ theorem mul_vecMulVec {κ : Type*} [Fintype κ] (A : Matrix κ κ ℂ) (u v : κ
   simp only [Matrix.mul_apply, vecMulVec_apply, Matrix.mulVec, dotProduct, Finset.sum_mul,
     mul_assoc]
 
-theorem vecMulVec_mul {κ : Type*} [Fintype κ] (u v w x : κ → ℂ) :
-    vecMulVec u v * vecMulVec w x = (v ⬝ᵥ w) • vecMulVec u x := by
-  ext i j
-  simp only [Matrix.mul_apply, vecMulVec_apply, Matrix.smul_apply, smul_eq_mul, dotProduct,
-    Finset.sum_mul]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  ring
-
 /-- A preparation `|φ⟩⟨y|` of a code state maps the register code into itself. -/
 theorem prep_mem (k : Fin n) {φ : (SurfaceQubit m → F2) → ℂ}
     (hφ : φ ∈ (surfaceCode m).toStabCode.codeSpace) (v : (SurfaceQubit m → F2) → ℂ)
@@ -581,7 +573,8 @@ theorem readout_mul_prep (φ' : (SurfaceQubit m → F2) → ℂ) (y₁ : Surface
     onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) *
         onPatch a (vecMulVec (plusBar m) (Pi.single y₁ 1)) =
       plusBar m (s • surfaceXLog m) • onPatch a (vecMulVec φ' (Pi.single y₁ 1)) := by
-  rw [onPatch_mul, vecMulVec_mul, onPatch_smul, single_one_dotProduct]
+  rw [onPatch_mul, Matrix.vecMulVec_mul_vecMulVec, vecMulVec_smul, onPatch_smul,
+      single_one_dotProduct]
 
 /-- **The composite of the four ideal operations, as a matrix identity**: after the ancilla
 readout and preparation `A₁ = |+̄⟩⟨y₁|_a`, the smooth merge `½ (1 + (-1)^{s₁} Z̄_c Z̄_a)`, the

@@ -237,7 +237,7 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     obtain ⟨ρ, φ, hφ, c, hco, hK⟩ := h (F.dec t')
     by_cases hc : c = 0
     · refine ⟨0, fun _ => ?_⟩
-      refine matrix_eq_of_forall_mulVec fun v => ?_
+      refine Matrix.mulVec_injective <| funext <| fun v => ?_
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
         hK _ (encoderMatrix_mulVec_mem_codeSpace F z v), hc, zero_smul, Matrix.mulVec_zero,
         zero_smul, Matrix.zero_mulVec]
@@ -257,7 +257,7 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     obtain ⟨c₄, hc₄⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
       (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
         (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
-    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
+    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => Matrix.mulVec_injective <| funext <| fun v => ?_⟩
     have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
     have hPχ := hPm o _ hχ
     have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
