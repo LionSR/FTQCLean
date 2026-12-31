@@ -198,9 +198,6 @@ noncomputable def multiControlled (P : κ → A) : A :=
 /-- The sign `±1` of a Boolean. -/
 private def sgn (b : Bool) : ℂ := if b then 1 else -1
 
-private theorem sgn_mul_self (b : Bool) : sgn b * sgn b = 1 := by
-  cases b <;> simp [sgn]
-
 /-- The joint eigenprojector `∏_j (1 + ε_j P_j)/2`. -/
 private noncomputable def eproj (P : κ → A) (ε : κ → Bool) : A :=
   ∏ j, ((1 / 2 : ℂ) • (1 + sgn (ε j) • P j))

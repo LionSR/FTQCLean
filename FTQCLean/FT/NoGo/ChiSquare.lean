@@ -147,30 +147,6 @@ theorem pauliAt_commute {i : ι} {V : Op ι} (hV : twirl i V = V) (j : Fin 4) :
     exact hV
   exact (isLocal_siteOp i _).commute_of_disjoint hloc (by simp)
 
-/-- An operator fixed by the twirl of the qubit `i` factors out of the twirl. -/
-theorem twirl_mul_left {i : ι} {V : Op ι} (hV : twirl i V = V) (A : Op ι) :
-    twirl i (V * A) = V * twirl i A := by
-  have hc := pauliAt_commute hV
-  rw [twirl_eq_sum_pauliAt, twirl_eq_sum_pauliAt, Matrix.mul_smul, Matrix.mul_sum]
-  refine congrArg _ (sum_congr rfl fun j _ => ?_)
-  rw [← Matrix.mul_assoc, hc]
-  simp only [Matrix.mul_assoc]
-
-/-- An operator fixed by the twirl of the qubit `i` factors out of the twirl. -/
-theorem twirl_mul_right {i : ι} {V : Op ι} (hV : twirl i V = V) (A : Op ι) :
-    twirl i (A * V) = twirl i A * V := by
-  have h (j : Fin 4) : pauliAt i j * (A * V) * pauliAt i j =
-      pauliAt i j * A * pauliAt i j * V := by
-    have hc := pauliAt_commute hV j
-    generalize pauliAt i j = P at hc ⊢
-    calc P * (A * V) * P = P * A * (V * P) := by simp only [Matrix.mul_assoc]
-      _ = P * A * P * V := by rw [← hc, ← Matrix.mul_assoc]
-  have h2 : ∑ j, pauliAt i j * (A * V) * pauliAt i j =
-      (∑ j, pauliAt i j * A * pauliAt i j) * V := by
-    rw [Matrix.sum_mul]
-    exact sum_congr rfl fun j _ => h j
-  rw [twirl_eq_sum_pauliAt, twirl_eq_sum_pauliAt, h2, Matrix.smul_mul]
-
 end Pauli
 
 /-! ## The operator inequality behind the contraction -/

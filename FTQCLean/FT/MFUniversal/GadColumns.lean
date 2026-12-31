@@ -46,6 +46,8 @@ open HilbertStrip SteaneCh Wire
 
 namespace MFGad
 
+open CompiledEC (WSb)
+
 /-! ### The gadget of a location acts on the blocks of the location -/
 
 section Support
@@ -292,7 +294,7 @@ wires with the workspace and the environments in the syndrome register. -/
 theorem codeE_D (bit : W → Bool) (e : W × ECQ2 → Eb) (e₀ : EnvE2 Eb) (w : W) :
     (envCodes mfCode.code bit e w).D =
       ((dCode bit w).envExt (EnvE2 Eb) e₀).D.submatrix
-        (Prod.map id (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb)))
+        (Prod.map id (Equiv.prodAssoc (MemTower.κS → F2) WSb (ECQ2 → Eb)))
         (blkEquiv2 Eb).symm := by
   ext ⟨l, ⟨s, wk⟩, env⟩ ⟨y, env'⟩
   have hb : (blkEquiv2 Eb).symm (y, env') =
@@ -307,8 +309,8 @@ wires with the workspace and the environments in the syndrome register. -/
 theorem codeE_filt (bit : W → Bool) (e : W × ECQ2 → Eb) (e₀ : EnvE2 Eb) (w : W) (r : ℕ) :
     (envCodes mfCode.code bit e w).filt r =
       (((dCode bit w).envExt (EnvE2 Eb) e₀).filt r).submatrix
-        (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb))
-        (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb)) := by
+        (Equiv.prodAssoc (MemTower.κS → F2) WSb (ECQ2 → Eb))
+        (Equiv.prodAssoc (MemTower.κS → F2) WSb (ECQ2 → Eb)) := by
   ext ⟨⟨s, wk⟩, env⟩ ⟨⟨s', wk'⟩, env'⟩
   simp only [envCodes, mfCode, mfCodeOf, dCode, BlockCode.envExt, BlockCode.reindexY_filt,
     submatrix_apply, kroneckerMap_apply, Equiv.prodAssoc_apply, Matrix.one_apply, Prod.mk.injEq]
@@ -460,7 +462,7 @@ theorem gadOK_of_columns {bit bit' : W → Bool} {k : WLoc W} {S : Finset W} (hS
   generalize (KFam.chain f a0 (N + 1)).op p = C at hmem hC ⊢
   refine isGaCoh_of_reindex
     (Q₀ := fun w => (dCode bit' w).envExt (EnvE2 Eb) (wk0, fun x => e (w₀, x))) (blkEquiv2 Eb)
-    (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb)) (codeE_D _ e _) (codeE_filt _ e _) ?_
+    (Equiv.prodAssoc (MemTower.κS → F2) WSb (ECQ2 → Eb)) (codeE_D _ e _) (codeE_filt _ e _) ?_
   refine isGaCoh_envExt_of_slices _ (isSupportedOn_submatrix_piCongr
     (isSupportedOn_gOp hC fun x hx => (mem_product.1 hx).1) (blkEquiv2 Eb)) fun u u' => ?_
   change BlockCode.IsGaCoh _ 1 S _ (dslice u u' C) F.card

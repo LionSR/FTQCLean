@@ -23,8 +23,6 @@ noncomputable section
 
 variable {n b k : ℕ} {q y : ℝ}
 
-private theorem log_two : 0 < log 2 := log_pos (by norm_num)
-
 /-- Finite bounds, separating the leading position cost from the overhead. -/
 theorem size_sandwich (hm : 0 < n * q) (hq : q ≤ 1) (hk : 1 ≤ k)
     (hy : y < n) (he : y = size n q k) :
@@ -36,7 +34,8 @@ theorem size_sandwich (hm : 0 < n * q) (hq : q ≤ 1) (hk : 1 ≤ k)
   have hx := (div_lt_one hn).mpr hy
   have hr : 0 ≤ BinaryRate.bits (y / n) := by
     rw [BinaryRate.bits,log_inv]
-    exact div_nonneg (neg_nonneg.mpr (log_nonpos (by positivity) hx.le)) log_two.le
+    exact div_nonneg (neg_nonneg.mpr (log_nonpos (by positivity) hx.le)) (Real.log_pos
+        one_lt_two).le
   refine ⟨?_,by rw [he]; exact (feasible_size hm k).min,?_⟩
   · obtain ⟨C,hc⟩ := optimal_works n q k
     let a := (1 - y / n) * y - √(2 * y) - 1
@@ -71,7 +70,7 @@ private theorem upper_tends (hy : Tendsto Y l atTop) {R : ι → ℝ} (hr : Tend
   refine h.congr' ?_
   filter_upwards [hy.eventually (eventually_gt_atTop 0),hr.eventually (eventually_gt_atTop 0)]
     with i hi hj
-  have := log_two
+  have := (Real.log_pos one_lt_two)
   field_simp
 
 private theorem lower_tends (hy : Tendsto Y l atTop) {R : ι → ℝ} (hr : Tendsto R l atTop)

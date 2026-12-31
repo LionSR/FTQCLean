@@ -96,10 +96,6 @@ theorem conjTranspose_shift_self (u : ι → F2) : (shift u)ᴴ = shift u := by
   rw [Pauli.conjTranspose_toMatrix]
   simp [ZModModule.neg_eq_self]
 
-/-- The product of two `X` shifts is the shift by the sum. -/
-theorem shift_mul_shift' (a b : ι → F2) : shift a * shift b = shift (a + b) := by
-  rw [← map_mul, ← GenPauli.ofX_add]
-
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
 /-- The measurement of commuting `X` checks has self-adjoint branches. -/
@@ -116,7 +112,8 @@ theorem shift_row_mul_xMeas' (H : Matrix κ ι F2) (r g : κ → F2) :
     exact Fintype.sum_equiv (Equiv.addLeft g) _ _ fun h => by
       simp only [Equiv.coe_addLeft, smul_smul, dotProduct_add, Toric.Extraction.sign_add]
       rw [← mul_assoc, sign_sq, one_mul]
-  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, shift_mul_shift', ← Matrix.mulVec_add, ht,
+  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, LatticeSurgery.Seam.Time.shift_mul_shift,
+      ← Matrix.mulVec_add, ht,
     smul_comm (bitSign (r ⬝ᵥ g))]
 
 /-- The branches of the measurement of commuting `X` checks are idempotent. -/
@@ -268,7 +265,7 @@ theorem pow_mul_sum_vecNormSq_memRoundsXZ (f : MemSlot m T → F2) (z : MemZSlot
 theorem xMeas_mul_shift' {κ : Type} [Fintype κ] [DecidableEq κ] (H : Matrix κ ι F2)
     (r : κ → F2) (u : ι → F2) : xMeas H r * shift u = shift u * xMeas H r := by
   simp only [xMeas, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum,
-    shift_mul_shift', add_comm u]
+    LatticeSurgery.Seam.Time.shift_mul_shift, add_comm u]
 
 /-- **A memory step is a complete instrument.** Summed over the reports and final readouts, the
 squared norms of the operators of a memory step with fixed faults are the squared norm of the

@@ -43,19 +43,6 @@ section Cover
 variable {A : Type*} [CStarAlgebra A] [Nontrivial A] {r : ℕ} {HS HB : ℝ → A}
   {h : Fin (r + 1) → ℝ → A} {Ev S : Type} [Fintype Ev] [DecidableEq Ev] [Finite S] [DecidableEq S]
 
-omit [Nontrivial A] in
-/-- One fine step of a self-adjoint term is close to the identity. -/
-theorem norm_stepExp_sub_one_le' {k : A} (hk : IsSelfAdjoint k) {Δ : ℝ} (hΔ : 0 ≤ Δ) :
-    ‖stepExp k Δ - 1‖ ≤ Δ * ‖k‖ := by
-  have hc : (-(Δ : ℂ) * Complex.I) • k = Complex.I • ((-Δ : ℝ) • k) := by
-    rw [show (-(Δ : ℂ) * Complex.I) = Complex.I * ((-Δ : ℝ) : ℂ) by push_cast; ring, mul_smul,
-      Complex.coe_smul]
-  unfold stepExp
-  rw [hc]
-  refine (NonMarkovianOverhead.norm_exp_I_smul_sub_one_le
-    ((IsSelfAdjoint.all (-Δ)).smul hk)).trans (le_of_eq ?_)
-  rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg hΔ]
-
 /-- The bound for a fine time step. -/
 theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S)
     (hsS : ∀ t, IsSelfAdjoint (HS t)) (hsB : ∀ t, IsSelfAdjoint (HB t))
@@ -76,7 +63,7 @@ theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S
   have hloc' : ∀ k, e (loc k) = slot r k := fun k => by rw [hloc]; simp [fineLoc]
   have hstep : ∀ k, ‖X k - 1‖ ≤ 1 / K * ‖h (e (loc k)) (ftime r 1 K k)‖ := fun k => by
     rw [hloc' k, ← fineΔ_eq (D := 1) le_rfl]
-    exact norm_stepExp_sub_one_le' (hsh _ _) (by rw [fineΔ_eq le_rfl]; positivity)
+    exact norm_stepExp_sub_one_le_mul (hsh _ _) (by rw [fineΔ_eq le_rfl]; positivity)
   -- the terms of one fine time step
   have hR : ∀ l, ∑ k with l ∈ supp (loc k), ‖X k - 1‖ ≤ ρ ^ m := by
     intro l

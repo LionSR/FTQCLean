@@ -520,8 +520,6 @@ theorem toV_one3 : (toV one3 : V L) = 1 := by
   funext j
   simp [toV, one3]
 
-theorem two_B : (2 : B) = 0 := CharTwo.two_eq_zero
-
 omit [NeZero L] in
 theorem small_shift {p : B} (hp : ∀ n, p.coeff n ≠ 0 → ∀ j, n j ≤ 1) (hL : 4 ≤ L) :
     ∀ n, (p * MvPolynomial.monomial one3 1).coeff n ≠ 0 → ∀ j, n j + 2 ≤ L := by
@@ -545,7 +543,8 @@ theorem H_stab (hL : 4 ≤ L) (n : V L) : H (stab n) = 0 := by
   rw [← add_toV_rel (n - toV one3) c, H_Y (small_shift (fun _ h => g3_small h) hL)
     (small_shift (fun _ h => f3_small h) hL) (rel_lt _ _)]
   have : f3 * (g3 * MvPolynomial.monomial one3 1) + g3 * (f3 * MvPolynomial.monomial one3 1) =
-      0 := by linear_combination (f3 * g3 * MvPolynomial.monomial one3 1) * two_B
+      0 := by linear_combination (f3 * g3 * MvPolynomial.monomial one3 1) * (CharTwo.two_eq_zero :
+          (2 : B) = 0)
   rw [this]
   rfl
 

@@ -670,10 +670,6 @@ theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
             rw [← hk', ← hq']; exact k'.property) hk
         · exact hok₂ k' hk' hq'
 
-theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
-    q ∈ opSupp op ↔ q ∈ op.supp := by
-  cases op <;> simp [opSupp, Op.supp]
-
 theorem mem_supp_of_link (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q} (hm : (l, op) ∈ P)
     (k : Lnk P) (hk : k.val.1 = l) : k.val.2 ∈ op.supp := by
   obtain ⟨ins, h1, h2⟩ := BitTower.exists_of_mem_outs k.property.1

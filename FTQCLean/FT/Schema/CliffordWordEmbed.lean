@@ -241,12 +241,6 @@ theorem hadamard_apply_eq (a b : F2) :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Qubit.hadamard, show (1 : F2).val = 1 from rfl]
 
-/-- The Hadamard matrix is Hermitian. -/
-theorem hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  ext a b
-  rw [conjTranspose_apply, hadamard_apply_eq, hadamard_apply_eq, mul_comm b a]
-  rcases F2.eq_zero_or_eq_one (a * b) with h | h <;> simp [h, ← Complex.ofReal_inv]
-
 omit [DecidableEq Q] in
 /-- **The columns of the Hadamard gates on the qubits of `s`**: the entry at `(u, x)` of the
 Kronecker product with the Hadamard matrix at the qubits of `s` and the identity elsewhere is the
@@ -395,7 +389,7 @@ theorem conjTranspose_cliffWord_hadSteps (s : Fin Bd × K → Bool) :
   rw [hadSteps, cliffWord_map_had (nodup_toList _), conjTranspose_piKronecker]
   congr 1
   funext q
-  split_ifs <;> simp [hadamard_conjTranspose]
+  split_ifs <;> simp [Qubit.hadamard_conjTranspose]
 
 /-- **The Hadamard gates on the qubits of `s` map the computational basis vector of `x` to the
 basis vector of `x` in the bases `s`.** -/

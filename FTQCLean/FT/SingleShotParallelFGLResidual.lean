@@ -494,7 +494,7 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
   have hreach_u₀ : ∀ v (hv : v ∈ U), (Γ.induce (U : Set _)).Reachable ⟨u₀, hu₀U⟩ ⟨v, hv⟩ := by
     intro v hv
     by_cases hvC : v ∈ C
-    · exact reachable_induce_mono (coe_subset.2 subset_union_left)
+    · exact SimpleGraph.Reachable.induce_mono (coe_subset.2 subset_union_left)
         (hCconn.preconnected ⟨u₀, hu₀C⟩ ⟨v, hvC⟩)
     · have hvX : v ∈ X := (mem_union.1 hv).resolve_left hvC
       set A := componentOf Γ₀ X v
@@ -574,7 +574,7 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
       have hqU : (.inl q : Qb κ ι ⊕ (κ × ι)) ∈ U := hAU (mem_toLeft.1 hqA)
       have hq'U : (.inl q' : Qb κ ι ⊕ (κ × ι)) ∈ U := mem_union_left _ (mem_toLeft.1 hq'C)
       have h1 : (Γ.induce (U : Set _)).Reachable ⟨u₀, hu₀U⟩ ⟨.inl q', hq'U⟩ :=
-        reachable_induce_mono (coe_subset.2 subset_union_left)
+        SimpleGraph.Reachable.induce_mono (coe_subset.2 subset_union_left)
           (hCconn.preconnected ⟨u₀, hu₀C⟩ ⟨.inl q', mem_toLeft.1 hq'C⟩)
       have h2 : (Γ.induce (U : Set _)).Reachable ⟨.inl q', hq'U⟩ ⟨.inl q, hqU⟩ := by
         rcases hqq' with rfl | ⟨k, hkq, hkq'⟩

@@ -739,6 +739,13 @@ noncomputable def prodUpTo (Y : ℕ → Matrix X X ℂ) : ℕ → Matrix X X ℂ
 
 theorem prodUpTo_zero (Y : ℕ → Matrix X X ℂ) : prodUpTo Y 0 = 1 := rfl
 
+/-- A product of operators supported on `T` is supported on `T`. -/
+theorem isSupportedOn_prodUpTo {ι : Type} [Fintype ι] [DecidableEq ι] {T : Finset ι}
+    {Y : ℕ → Matrix (ι → F2) (ι → F2) ℂ} :
+    ∀ {n : ℕ}, (∀ t < n, (Y t).IsSupportedOn T) → (prodUpTo Y n).IsSupportedOn T
+  | 0, _ => Matrix.isSupportedOn_one T
+  | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo fun t ht => h t (by omega))
+
 theorem prodUpTo_succ (Y : ℕ → Matrix X X ℂ) (n : ℕ) :
     prodUpTo Y (n + 1) = Y n * prodUpTo Y n := rfl
 

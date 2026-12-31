@@ -29,10 +29,6 @@ namespace Wiring
 
 variable {m : ℕ}
 
-theorem on_more {f : Faults m m} {S U : Finset (Operation m m)}
-    (h : f.On S) (e : S ⊆ U) : f.On U :=
-  ⟨fun i a ha => e (h.1 i a ha), fun u hu => e (h.2.1 u hu), fun q hq => e (h.2.2 q hq)⟩
-
 theorem clip_eq {f : Faults m m} {S : Finset (Operation m m)} (h : f.On S) :
     Layout.clip f S = f := by
   classical
@@ -56,8 +52,7 @@ theorem clip_eq {f : Faults m m} {S : Finset (Operation m m)} (h : f.On S) :
 variable {Ω A B : Type} {K : ℕ} [Fintype A] [Fintype B]
     [DecidableEq A] [DecidableEq B] (path : Ω → Finset (All K A B)) (L : Marks Ω K A B)
 
-noncomputable local instance eqInstruction (m : ℕ) : DecidableEq (Layout.Instruction m) :=
-  Classical.decEq _
+attribute [local instance] Relay.Ledger.Port.eqInstruction
 
 theorem accommodated (ω : Ω) (a : A) :
     touched path ω a ⊆
@@ -73,7 +68,8 @@ theorem accommodated (ω : Ω) (a : A) :
 theorem row_merge (ω : Ω) (a : A) :
     (DeviceDraw.device (Relay.Ledger.row (reduced path) (labels path L) ω a).base).merge =
       Merged.history (circuit path L ω a) := by
-  exact clip_eq (on_more (Merged.covered (sub path a) (bits L a) ω) (accommodated path L ω a))
+  exact clip_eq (Bell.on_enlarge (Merged.covered (sub path a) (bits L a) ω) (accommodated path L ω
+      a))
 
 end Wiring
 

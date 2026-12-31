@@ -120,18 +120,6 @@ theorem form_ofZ_ofX (a b : ι → F2) :
   rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, sub_zero,
     dotProduct_comm]
 
-theorem commute_toMatrix_ofX_ofX (a a' : ι → F2) :
-    Commute (Pauli.toMatrix (Pauli.ofX a : Pauli ι)) (Pauli.toMatrix (Pauli.ofX a')) :=
-  Pauli.toMatrix_mul_eq_iff.2 (by
-    rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofX, Symp.form_mk, zero_dotProduct, dotProduct_zero,
-      sub_zero])
-
-theorem commute_toMatrix_ofZ_ofZ (b b' : ι → F2) :
-    Commute (Pauli.toMatrix (Pauli.ofZ b : Pauli ι)) (Pauli.toMatrix (Pauli.ofZ b')) :=
-  Pauli.toMatrix_mul_eq_iff.2 (by
-    rw [GenPauli.toSymp_ofZ, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, dotProduct_zero,
-      sub_zero])
-
 theorem commute_toMatrix_ofX_ofZ {a b : ι → F2} (h : a ⬝ᵥ b = 0) :
     Commute (Pauli.toMatrix (Pauli.ofX a : Pauli ι)) (Pauli.toMatrix (Pauli.ofZ b)) :=
   Pauli.toMatrix_mul_eq_iff.2 (by rw [form_ofX_ofZ, h])
@@ -177,8 +165,8 @@ theorem GaugeVecs.gaugePairs {v : List ((ι → F2) × (ι → F2))} (hv : Gauge
     exact Pauli.toMatrix_mul_eq_neg_iff.2 (by rw [form_ofX_ofZ, hv.anti p hp])
   pairwise := by
     rw [gaugeMats, List.pairwise_map]
-    exact hv.pairwise.imp fun ⟨h1, h2⟩ => ⟨commute_toMatrix_ofX_ofX _ _,
-      commute_toMatrix_ofZ_ofZ _ _, commute_toMatrix_ofX_ofZ h1, commute_toMatrix_ofZ_ofX h2⟩
+    exact hv.pairwise.imp fun ⟨h1, h2⟩ => ⟨Pauli.commute_toMatrix_ofX_ofX _ _,
+      Pauli.commute_toMatrix_ofZ_ofZ _ _, commute_toMatrix_ofX_ofZ h1, commute_toMatrix_ofZ_ofX h2⟩
 
 /-! ### Commutation signs and corrections -/
 
@@ -388,7 +376,7 @@ theorem switch_mem_codeSpace (h : GaugeFixable A B v) {ψ : (ι → F2) → ℂ}
   · intro y hy
     refine mulVec_projList_of_commute (fun q hq => ?_) (hX hy)
     obtain ⟨p, -, rfl⟩ := mem_gaugeMats hq
-    exact commute_toMatrix_ofX_ofX _ _
+    exact Pauli.commute_toMatrix_ofX_ofX _ _
   · rw [Submodule.span_le]
     rintro _ ⟨p, hp, rfl⟩
     have hq : (Pauli.toMatrix (Pauli.ofX p.1 : Pauli ι), Pauli.toMatrix (Pauli.ofZ p.2)) ∈
@@ -413,7 +401,7 @@ theorem switchBack_mem_codeSpace (h : GaugeFixable A B v) {φ : (ι → F2) → 
   · intro z hz
     refine mulVec_projList_of_commute (fun q hq => ?_) (hZ hz)
     obtain ⟨p, -, rfl⟩ := mem_gaugeMats_swap hq
-    exact commute_toMatrix_ofZ_ofZ _ _
+    exact Pauli.commute_toMatrix_ofZ_ofZ _ _
   · rw [Submodule.span_le]
     rintro _ ⟨p, hp, rfl⟩
     have hq : (Pauli.toMatrix (Pauli.ofZ p.2 : Pauli ι), Pauli.toMatrix (Pauli.ofX p.1)) ∈
@@ -476,7 +464,7 @@ theorem switch_ofX_comm (u : ι → F2) (ψ : (ι → F2) → ℂ) :
       Pauli.toMatrix (Pauli.ofX u : Pauli ι) *ᵥ (projList (gaugeMats v) *ᵥ ψ) :=
   projList_mulVec_comm (fun q hq => by
     obtain ⟨p, -, rfl⟩ := mem_gaugeMats hq
-    exact commute_toMatrix_ofX_ofX _ _) ψ
+    exact Pauli.commute_toMatrix_ofX_ofX _ _) ψ
 
 /-- A `Z`-type operator orthogonal to every `a_i` commutes with the switch from `A` to `B`. -/
 theorem switch_ofZ_comm {u : ι → F2} (hu : ∀ p ∈ v, p.1 ⬝ᵥ u = 0) (ψ : (ι → F2) → ℂ) :
@@ -500,7 +488,7 @@ theorem switchBack_ofZ_comm (u : ι → F2) (φ : (ι → F2) → ℂ) :
       Pauli.toMatrix (Pauli.ofZ u : Pauli ι) *ᵥ (projList ((gaugeMats v).map Prod.swap) *ᵥ φ) :=
   projList_mulVec_comm (fun q hq => by
     obtain ⟨p, -, rfl⟩ := mem_gaugeMats_swap hq
-    exact commute_toMatrix_ofZ_ofZ _ _) φ
+    exact Pauli.commute_toMatrix_ofZ_ofZ _ _) φ
 
 /-! ### Errors and wrong outcomes -/
 

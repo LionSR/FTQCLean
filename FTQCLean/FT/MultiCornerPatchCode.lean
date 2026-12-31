@@ -156,10 +156,6 @@ theorem val_add_one_of_lt {j : Fin (R + 1)} (h : (j : ℕ) < R) :
     ((j + 1 : Fin (R + 1)) : ℕ) = j + 1 := by
   rw [Fin.val_add_one_of_lt (by rw [Fin.lt_last_iff_ne_last]; intro e; rw [e] at h; simp at h)]
 
-/-- An index not below `R` is the last one. -/
-theorem eq_last_of_not_lt {j : Fin (R + 1)} (h : ¬ (j : ℕ) < R) : j = Fin.last R :=
-  Fin.ext (by have := j.isLt; simp only [Fin.val_last]; omega)
-
 /-- The seam relation for a boundary `X` string. -/
 theorem xStr_seam (j : Fin (R + 1)) (s : Fin (R + 1) × Fin (m + 1)) :
     stackXL m j (j + 1) ⬝ᵥ stackSZ R m s + xPath j ⬝ᵥ stackSA R m s = 0 := by
@@ -167,7 +163,7 @@ theorem xStr_seam (j : Fin (R + 1)) (s : Fin (R + 1) × Fin (m + 1)) :
   · rw [xPath, ite_eq_left hj]
     exact stack_hls j (j + 1) (Fin.lt_def.2 (by rw [val_add_one_of_lt hj]; omega)) s
   · rw [xPath, ite_eq_right hj]
-    have hl := eq_last_of_not_lt hj
+    have hl := Fin.eq_last_of_not_lt hj
     rw [hl, Fin.last_add_one, stackXL_comm]
     rcases Nat.eq_zero_or_pos R with hR | hR
     · subst hR
@@ -288,19 +284,6 @@ theorem sum_openRepCheck_col (c : Fin (m + 1)) :
   simp only [Fin.ext_iff, Fin.val_zero, Fin.val_last]
   split_ifs <;> first | rfl | omega
 
-/-- The row sums of the open repetition check: every check has two bits. -/
-theorem sum_openRepCheck_row (i : Fin m) : ∑ r : Fin (m + 1), openRepCheck m i r = 0 := by
-  have hsplit : ∀ r : Fin (m + 1), openRepCheck m i r =
-      (if (r : ℕ) = i then 1 else 0) + if (r : ℕ) = (i : ℕ) + 1 then 1 else 0 := by
-    intro r
-    simp only [openRepCheck, Matrix.of_apply]
-    split_ifs <;> first | rfl | omega
-  simp only [hsplit, Finset.sum_add_distrib]
-  rw [sum_fin_ite_val_eq (m + 1) i fun _ => 1, sum_fin_ite_val_eq (m + 1) ((i : ℕ) + 1) fun _ => 1]
-  have := i.isLt
-  rw [ite_eq_left (by omega), ite_eq_left (by omega)]
-  decide
-
 /-- The `Z` checks of `surfaceCode m` multiply to the product of its two `Z̄` columns. -/
 theorem sum_hgpHZ_row :
     ∑ y, (fun q => hgpHZ (openRepCheck m) (openRepCheck m) y q) =
@@ -318,7 +301,7 @@ theorem sum_hgpHZ_row :
       surfaceZLogLeft, surfaceZLogRight, Sum.elim_inr, add_zero]
     rw [Finset.sum_comm, Finset.sum_eq_single j']
     · simp only [ite_true]
-      exact sum_openRepCheck_row i
+      exact sum_openRepCheck_row _ i
     · intro b _ hb; simp [hb]
     · simp
 

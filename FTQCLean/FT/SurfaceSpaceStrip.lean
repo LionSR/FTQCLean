@@ -80,7 +80,7 @@ def contact (q : P) (p : Pulse) : Pin (Occurrence R P T) := (.inr (q, p), false)
 theorem input (q : P) : (edges R T).source (start R T q) :=
   (timed R T).first (PatchWire.entry_time R T q)
 
-theorem supply (q : P) (p : Bool) : (edges R T).source (contact R T q (Terminal.prep p)) := by
+theorem supply (q : P) (p : Bool) : (edges R T).source (contact R T q (Route.basis p)) := by
   refine Matching.source.add (right_in _ (Terminal.supply q p))
     (Matching.pair_in ?_) (available R T)
   intro i e

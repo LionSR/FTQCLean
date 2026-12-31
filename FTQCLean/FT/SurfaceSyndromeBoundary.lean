@@ -89,7 +89,8 @@ theorem shift_outside {e : Early.Word m} (detected : Early.oldWord e ≠ 0)
     rw [← zero_syndrome k, synProj_shift enc, ite_eq_right detected]
   apply live
   have hz := congrArg (fun v => shift e *ᵥ v) z
-  simpa only [Matrix.mulVec_mulVec, shift_mul_shift, F2.vec_add_self, shift_zero',
+  simpa only [Matrix.mulVec_mulVec, LatticeSurgery.Seam.Time.shift_mul_shift, F2.vec_add_self,
+      shift_zero',
     Matrix.one_mulVec, Matrix.mulVec_zero] using hz
 
 theorem final_X_outside (a : ℕ) {ψ : Early.Word (a + 1) → ℂ}

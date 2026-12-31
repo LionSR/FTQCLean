@@ -189,6 +189,18 @@ theorem toMatrix_mul_eq_iff {P Q : Pauli ι} :
   rw [← map_mul, ← map_mul, toMatrix_injective.eq_iff]
   exact commute_iff
 
+/-- Pauli matrices with only `X` parts commute. -/
+theorem commute_toMatrix_ofX_ofX (a a' : ι → F2) :
+    Commute (toMatrix (ofX a : Pauli ι)) (toMatrix (ofX a')) :=
+  (show Commute (ofX a : Pauli ι) (ofX a') by
+    rw [Commute, SemiconjBy, ← GenPauli.ofX_add, ← GenPauli.ofX_add, add_comm]).map toMatrix
+
+/-- Pauli matrices with only `Z` parts commute. -/
+theorem commute_toMatrix_ofZ_ofZ (b b' : ι → F2) :
+    Commute (toMatrix (ofZ b : Pauli ι)) (toMatrix (ofZ b')) :=
+  (show Commute (ofZ b : Pauli ι) (ofZ b') by
+    rw [Commute, SemiconjBy, ← GenPauli.ofZ_add, ← GenPauli.ofZ_add, add_comm]).map toMatrix
+
 /-- Two Pauli matrices anticommute exactly when the symplectic form of their vectors is one
 (Gottesman, Proposition 3.14, p. 56). -/
 theorem toMatrix_mul_eq_neg_iff {P Q : Pauli ι} :

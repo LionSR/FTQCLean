@@ -187,11 +187,6 @@ theorem ofX_mul_ofX (u v : ι → F2) :
       Pauli.toMatrix (Pauli.ofX (u + v)) := by
   rw [GenPauli.ofX_add, map_mul]
 
-theorem ofZ_mul_ofZ (u v : ι → F2) :
-    Pauli.toMatrix (Pauli.ofZ u) * Pauli.toMatrix (Pauli.ofZ v) =
-      Pauli.toMatrix (Pauli.ofZ (u + v)) := by
-  rw [GenPauli.ofZ_add, map_mul]
-
 theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ z) * Pauli.toMatrix (Pauli.ofX v) =
       sgn (z ⬝ᵥ v) • (Pauli.toMatrix (Pauli.ofX v) * Pauli.toMatrix (Pauli.ofZ z)) := by
@@ -212,7 +207,8 @@ theorem XL_mul_self (k : Fin n) : XL (m := m) k * XL k = 1 := by
   rw [XL, onPatch_mul, ofX_mul_ofX, F2.vec_add_self, GenPauli.ofX_zero, map_one, onPatch_one]
 
 theorem ZL_mul_self (k : Fin n) : ZL (m := m) k * ZL k = 1 := by
-  rw [ZL, onPatch_mul, ofZ_mul_ofZ, F2.vec_add_self, GenPauli.ofZ_zero, map_one, onPatch_one]
+  rw [ZL, onPatch_mul, ← map_mul, ← GenPauli.ofZ_add, F2.vec_add_self, GenPauli.ofZ_zero, map_one,
+      onPatch_one]
 
 /-- `Z̄` and `X̄` of the same patch anticommute. -/
 theorem ZL_mul_XL (k : Fin n) : ZL (m := m) k * XL k = -(XL k * ZL k) := by
@@ -346,8 +342,9 @@ theorem stab_comm_ofZ {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).t
   have h0 : z ⬝ᵥ g.x = 0 := by
     rw [dotProduct_comm]
     exact LinearCode.mem_dual.1 hz _ hx
-  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ofZ_mul_ofZ,
-    ← Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero, one_smul, Matrix.mul_assoc, ofZ_mul_ofZ,
+  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ← map_mul, ← GenPauli.ofZ_add,
+    ← Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero, one_smul, Matrix.mul_assoc, ← map_mul,
+        ← GenPauli.ofZ_add,
     add_comm g.z z]
 
 theorem stab_comm_ofX {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).toStabCode)
@@ -398,7 +395,7 @@ theorem zLeft_eq (k : Fin n) {Ψ : SurfReg n m → ℂ} (hΨ : Ψ ∈ surfRegCod
   have e : Pauli.toMatrix (Pauli.ofZ (surfaceZLogLeft m)) =
       Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight m)) *
         Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight m + surfaceZLogLeft m)) := by
-    rw [ofZ_mul_ofZ, ← add_assoc, F2.vec_add_self, zero_add]
+    rw [← map_mul, ← GenPauli.ofZ_add, ← add_assoc, F2.vec_add_self, zero_add]
   rw [e, ← onPatch_mulVec_mulVec, hΨ k _ (CSSCode.ofZ_mem_toStabCode hst), ZL]
 
 /-- **The smooth merge's ideal on register code states**: `½ (1 + (-1)^s Z̄_i Z̄_j)`. -/

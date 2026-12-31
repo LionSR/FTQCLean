@@ -102,7 +102,7 @@ theorem mul_skprod_of_notMem (β had ph dg : L → Bool) (F : L → Fault) (m : 
   | [], _ => by simp [skprod]
   | x :: P, h => by
     have hd : Disjoint {q} (opSupp x.2) := disjoint_singleton_left.mpr fun h' =>
-      h x List.mem_cons_self ((mem_opSupp_iff_mem_supp _ _).mp h')
+      h x List.mem_cons_self ((mem_opSupp_iff _ _).mp h')
     rw [DistillCircuit.skprod_cons, ← Matrix.mul_assoc,
       mul_skprod_of_notMem β had ph dg F m hN P fun y hy => h y (List.mem_cons_of_mem _ hy),
       Matrix.mul_assoc, hN.commute (isLocalMat_skraus_fault _ _ _ _ _ _ _) hd, Matrix.mul_assoc]

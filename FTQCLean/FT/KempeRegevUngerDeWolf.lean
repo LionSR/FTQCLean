@@ -76,7 +76,7 @@ World* (2026 draft), Section 16.4 (titled only).
 ## Main statements
 
 * `KRUW.hsNormSq_depolSet`, `KRUW.localNormSq_depolSet_univ`: the contraction identity.
-* `KRUW.twirl_mul_left`, `KRUW.twirlSet_conj_self`, `KRUW.hasNormLightCone_layer`.
+* `UpperBounds.twirl_mul_left`, `KRUW.twirlSet_conj_self`, `KRUW.hasNormLightCone_layer`.
 * `KRUW.hsNormSq_le_of_forall_twirl`: reduced states have purity at most one.
 * `KRUW.localNormSq_noisyRun_sub_le`: Lemma 7.
 * `KRUW.sq_sub_le`, `KRUW.sq_sub_le_of_layers`, `KRUW.exists_sq_sub_le`: Theorem 1.
@@ -411,71 +411,6 @@ theorem sum_ite_sum_update (i : ι) (a : ZMod 2) (F : (ι → ZMod 2) → ℂ) :
   rw [sum_zmod2, sum_ite_update_eq i H 0 a, sum_ite_update_eq i H 1 a] at hsplit
   simp only [hH]
   linear_combination (hsplit.symm.trans htot) / 2
-
-/-- **An operator acting trivially on qubit `i` passes through its twirl**, on the left. -/
-theorem twirl_mul_left {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
-    twirl i (A * X) = A * twirl i X := by
-  have hA' := (twirl_eq_self_iff i A).1 hA
-  ext x y
-  simp only [twirl_apply, avg, Matrix.mul_apply]
-  by_cases hxy : x i = y i
-  · rw [ite_eq_left hxy]
-    set F : (ι → ZMod 2) → ℂ := fun z => A (Function.update x i 0) (Function.update z i 0) *
-      X z (Function.update y i (z i))
-    have hL : ∑ c, ∑ z, A (Function.update x i c) z * X z (Function.update y i c) =
-        ∑ z, F z := by
-      rw [sum_comm]
-      refine sum_congr rfl fun z _ => ?_
-      have : ∀ c, A (Function.update x i c) z * X z (Function.update y i c) =
-          if c = z i then F z else 0 := by
-        intro c
-        rw [hA' (Function.update x i c) z, Function.update_self, Function.update_idem]
-        by_cases hc : c = z i
-        · rw [ite_eq_left hc, ite_eq_left hc, hc]
-        · rw [ite_eq_right hc, ite_eq_right hc, zero_mul]
-      simp only [this, sum_ite_eq', mem_univ, ite_true]
-    have hR : ∑ w, A x w * (if w i = y i then
-          (2 : ℂ)⁻¹ * ∑ c, X (Function.update w i c) (Function.update y i c) else 0) =
-        (2 : ℂ)⁻¹ * ∑ w, if w i = x i then ∑ c, F (Function.update w i c) else 0 := by
-      rw [mul_sum]
-      refine sum_congr rfl fun w _ => ?_
-      rw [hA' x w]
-      by_cases hw : w i = x i
-      · rw [ite_eq_left hw.symm, ite_eq_left (hw.trans hxy), ite_eq_left hw, mul_sum, mul_sum,
-          mul_sum]
-        refine sum_congr rfl fun c _ => ?_
-        simp only [F, Function.update_self, Function.update_idem]
-        ring
-      · rw [ite_eq_right (Ne.symm hw), ite_eq_right hw, zero_mul, mul_zero]
-    rw [hL, hR, sum_ite_sum_update]
-  · rw [ite_eq_right hxy]
-    symm
-    refine sum_eq_zero fun w _ => ?_
-    rw [hA' x w]
-    by_cases hw : x i = w i
-    · rw [ite_eq_right (fun h => hxy (hw.trans h)), mul_zero]
-    · rw [ite_eq_right hw, zero_mul]
-
-omit [Fintype ι] in
-/-- The twirl commutes with taking adjoints. -/
-theorem twirl_conjTranspose (i : ι) (X : Op ι) : twirl i Xᴴ = (twirl i X)ᴴ := by
-  ext x y
-  simp only [twirl_apply, avg, conjTranspose_apply]
-  by_cases h : x i = y i
-  · rw [ite_eq_left h, ite_eq_left h.symm, star_mul', star_sum]
-    simp
-  · rw [ite_eq_right h, ite_eq_right (Ne.symm h), star_zero]
-
-/-- An operator acting trivially on qubit `i` passes through its twirl, on the right. -/
-theorem twirl_mul_right {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
-    twirl i (X * A) = twirl i X * A := by
-  calc twirl i (X * A) = (twirl i (Aᴴ * Xᴴ))ᴴ := by
-        rw [← twirl_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose,
-          conjTranspose_conjTranspose]
-    _ = (Aᴴ * twirl i Xᴴ)ᴴ := by rw [twirl_mul_left (twirl_conjTranspose_of_eq hA)]
-    _ = twirl i X * A := by
-        rw [conjTranspose_mul, conjTranspose_conjTranspose, twirl_conjTranspose,
-          conjTranspose_conjTranspose]
 
 /-- A gate acting trivially on the qubits of `T` commutes with their twirl. -/
 theorem twirlSet_conj_of_disjoint {S T : Finset ι} {V : Op ι} (hV : IsLocal S V)

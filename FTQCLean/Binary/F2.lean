@@ -60,6 +60,13 @@ theorem vec_add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
 theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
   rw [sub_eq_add_neg, show -b = b from funext fun j => neg_eq (b j)]
 
+/-- A coordinate of a sum of two bit vectors is nonzero only if one of the summands is. -/
+theorem ne_zero_or_ne_zero_of_add {ι : Type*} {a b : ι → F2} {i : ι} (h : (a + b) i ≠ 0) :
+    a i ≠ 0 ∨ b i ≠ 0 := by
+  by_contra hc
+  obtain ⟨ha, hb⟩ := not_or.1 hc
+  exact h (by rw [Pi.add_apply, not_not.1 ha, not_not.1 hb, add_zero])
+
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide

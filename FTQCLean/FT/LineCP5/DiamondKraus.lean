@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.KrausCloseness
 import FTQCLean.FT.Tower.CoherentCliffordLocal
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Instruments within `ε` in diamond norm have close Kraus operators (eqs. (15.31), (15.33))
@@ -66,7 +67,8 @@ theorem ofReal_sum_norm_sq {E : Type} [Fintype E] (x : E → ℂ) :
 /-- A family of complex numbers with `∑_e x_e x̄_e = 0` vanishes. -/
 theorem eq_zero_of_sum_mul_star_eq_zero {E : Type} [Fintype E] {x : E → ℂ}
     (h : ∑ e, x e * star (x e) = 0) (e : E) : x e = 0 := by
-  have h' : ∑ e, ‖x e‖ ^ 2 = 0 := Complex.ofReal_injective (by rw [ofReal_sum_norm_sq, h]; simp)
+  have h' : ∑ e, ‖x e‖ ^ 2 = 0 := Complex.ofReal_injective (by
+    rw [← Matrix.star_dotProduct_self_eq_sum, h]; simp)
   exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp
     ((sum_eq_zero_iff_of_nonneg fun _ _ => by positivity).mp h' e (mem_univ e)))
 
@@ -135,7 +137,8 @@ theorem exists_eq_smul_of_sum_conj_eq {E : Type} [Fintype E] [Nonempty E]
     rw [Matrix.smul_apply, smul_eq_mul]
     exact sub_eq_zero.mp (eq_zero_of_sum_mul_star_eq_zero (x := fun e => A e a i - c e * K a i)
       (key a i) e)
-  · exact Complex.ofReal_injective (by rw [ofReal_sum_norm_sq, hcc, Complex.ofReal_one])
+  · exact Complex.ofReal_injective (by rw [← Matrix.star_dotProduct_self_eq_sum, hcc,
+      Complex.ofReal_one])
 
 end RankOne
 

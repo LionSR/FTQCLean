@@ -36,8 +36,6 @@ namespace Epoch
 
 open Calendar (Key)
 
-theorem one : 0 < (1 : ℕ) := by decide
-
 noncomputable def begins (a : PortIndex K r n k) :=
   origin K (port K r n k a).1 + Calendar.begins one (port K r n k a).2
 

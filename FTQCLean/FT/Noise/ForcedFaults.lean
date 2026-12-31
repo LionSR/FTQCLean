@@ -28,12 +28,6 @@ open Finset
 
 variable {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
 
-private theorem iteT' {α : Type*} {c : Prop} [Decidable c] {a b : α} (h : c) :
-    (if c then a else b) = a := by simp [h]
-
-private theorem iteF' {α : Type*} {c : Prop} [Decidable c] {a b : α} (h : ¬c) :
-    (if c then a else b) = b := by simp [h]
-
 /-- The rates with `S` forced faulty and `Z` forced fault-free. -/
 def force (p : Loc → ℝ) (S Z : Finset Loc) (l : Loc) : ℝ :=
   if l ∈ S then 1 else if l ∈ Z then 0 else p l
@@ -91,11 +85,11 @@ theorem sum_faultWeight_forced_and (p : Loc → ℝ) {S Z : Finset Loc} (hSZ : D
   refine sum_congr rfl fun Φ _ => ?_
   have := faultWeight_forced p hSZ Φ
   by_cases hB : B Φ
-  · rw [iteT' hB, ← this]
+  · rw [ite_eq_left hB, ← this]
     by_cases hF : S ⊆ Φ ∧ Disjoint Z Φ
-    · rw [iteT' ⟨hF, hB⟩, iteT' hF]
-    · rw [iteF' (fun h => hF h.1), iteF' hF]
-  · rw [iteF' (fun h => hB h.2), iteF' hB, mul_zero]
+    · rw [ite_eq_left ⟨hF, hB⟩, ite_eq_left hF]
+    · rw [ite_eq_right (fun h => hF h.1), ite_eq_right hF]
+  · rw [ite_eq_right (fun h => hB h.2), ite_eq_right hB, mul_zero]
 
 
 /-- Pointwise Bonferroni for `0/1` values. -/
@@ -114,10 +108,10 @@ theorem bonferroni_pointwise (a : ℕ → ℝ) (ha : ∀ i, a i = 0 ∨ a i = 1)
         rw [← hai]
         exact single_le_sum (fun j _ => by rcases ha j with h | h <;> simp [h])
           (mem_range.2 hi)
-      rw [iteT' ⟨i, hi, hai⟩] at ih
-      rw [iteT' ⟨i, by omega, hai⟩]
+      rw [ite_eq_left ⟨i, hi, hai⟩] at ih
+      rw [ite_eq_left ⟨i, by omega, hai⟩]
       rcases ha m with h | h <;> rw [h] <;> nlinarith
-    · rw [iteF' hex] at ih
+    · rw [ite_eq_right hex] at ih
       have hS : ∑ i ∈ range m, a i = 0 := sum_eq_zero fun i hi => by
         rcases ha i with h | h
         · exact h
@@ -131,8 +125,8 @@ theorem bonferroni_pointwise (a : ℕ → ℝ) (ha : ∀ i, a i = 0 ∨ a i = 1)
           rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
           · exact hex ⟨i, hi, hai⟩
           · rw [h] at hai; norm_num at hai
-        rw [iteF' hno, h, hS]; linarith
-      · rw [iteT' ⟨m, by omega, h⟩, h, hS]; linarith
+        rw [ite_eq_right hno, h, hS]; linarith
+      · rw [ite_eq_left ⟨m, by omega, h⟩, h, hS]; linarith
 
 omit [DecidableEq Loc] in
 /-- **Second-order Bonferroni inequality** for a weight `w ≥ 0`. -/
@@ -167,8 +161,8 @@ theorem sum_exists_ge_bonferroni (m : ℕ) (A : ℕ → Finset Loc → Prop) [�
       · rintro ⟨i, hi, h⟩; refine ⟨i, hi, ?_⟩; by_contra hc; simp [hc] at h
       · rintro ⟨i, hi, h⟩; exact ⟨i, hi, by simp [h]⟩
     by_cases h : ∃ i < m, A i Φ
-    · rw [iteT' h, iteT' (this.2 h), mul_one]
-    · rw [iteF' h, iteF' (fun h' => h (this.1 h')), mul_zero]
+    · rw [ite_eq_left h, ite_eq_left (this.2 h), mul_one]
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h (this.1 h')), mul_zero]
   rw [e1, e2, e3, ← sum_sub_distrib]
   refine sum_le_sum fun Φ _ => ?_
   rw [← mul_sub]

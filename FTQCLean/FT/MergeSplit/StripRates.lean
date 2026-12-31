@@ -341,13 +341,6 @@ theorem sum_extraRate_le (hW : W.Apart) {e : Sym2 (ℤ × ℤ × ℤ)} {x : ℝ}
     rw [sum_eq_zero fun n _ => sum_eq_zero fun op hop => h n op hop]
     exact hx0
 
-theorem rebase_rebase {n : ℕ} {op : TimedOp (Qubit m T)} (h : HasOp b n op) :
-    rebase b (rebase a op) = op := by
-  cases op with
-  | prep b' q => cases q <;> simp only [HasOp] at h <;> simp only [rebase, h.1]
-  | meas b' q => cases q <;> simp only [HasOp] at h <;> simp only [rebase, h.1]
-  | _ => rfl
-
 theorem sum_seam_ops {n : ℕ} (g : TimedOp (Qubit m T) → ℝ) :
     ∑ op ∈ (seamCircuit b m T W).ops n, g op =
       ∑ op ∈ (circuit b m T).ops n, (convert b W n op).elim 0 g := by

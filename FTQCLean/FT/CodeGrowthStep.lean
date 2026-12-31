@@ -158,13 +158,10 @@ theorem zph_row_mul_zMeas (H : Matrix κ P F2) (r g : κ → F2) :
   · rw [mul_one, mul_one, dotProduct_comm, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, h]
   · simp
 
-theorem shift_mul_shift (a b : P → F2) : shift a * shift b = shift (a + b) := by
-  rw [← map_mul, ← GenPauli.ofX_add]
-
 theorem xMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
     xMeas H r * shift u = shift u * xMeas H r := by
   simp only [xMeas, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum,
-    shift_mul_shift, add_comm u]
+    LatticeSurgery.Seam.Time.shift_mul_shift, add_comm u]
 
 /-- Translating the products of checks in the character sum of an `X`-check measurement. -/
 theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
@@ -178,7 +175,8 @@ theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
 /-- A product of `X` checks acts on an `X`-check measurement branch as the sign of its outcome. -/
 theorem shift_row_mul_xMeas (H : Matrix κ P F2) (r g : κ → F2) :
     shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
-  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, shift_mul_shift, ← Matrix.mulVec_add,
+  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, LatticeSurgery.Seam.Time.shift_mul_shift,
+      ← Matrix.mulVec_add,
     sum_shift_translate, smul_comm (bitSign (r ⬝ᵥ g))]
 
 theorem xMeas_mul (H : Matrix κ P F2) (r : κ → F2) (M : Matrix (P → F2) (P → F2) ℂ) :
@@ -226,7 +224,8 @@ theorem W_mul_W (a b a' b' : P → F2) :
     W a b * W a' b' = bitSign (b ⬝ᵥ a') • W (a + a') (b + b') := by
   rw [W, W, W, mul_assoc, ← mul_assoc (zph b), zph_mul_shift, smul_mul_assoc, Matrix.mul_smul]
   refine congrArg _ ?_
-  rw [← mul_assoc, ← mul_assoc, shift_mul_shift, mul_assoc, ← ZFrame.zph_add]
+  rw [← mul_assoc, ← mul_assoc, LatticeSurgery.Seam.Time.shift_mul_shift, mul_assoc,
+      ← ZFrame.zph_add]
 
 @[simp] theorem W_zero : W (0 : P → F2) 0 = 1 := by
   rw [W, ZFrame.shift_zero', ZFrame.zph_zero, one_mul]

@@ -110,14 +110,17 @@ theorem mfGad_N_M (W W' : Type) :
     (mfGad W).N = (mfGad W').N ∧ (mfGad W).M = (mfGad W').M :=
   ⟨rfl, rfl⟩
 
-/-- **A threshold for measurement-free circuits with classical wires** (Gottesman,
-Section 15.3.1 with Theorems 10.4, 14.7, eq. (14.50); restricted to distance 3, the gates
-`CNOT`, `H`, reversible gates on bits, copies and Pauli gates controlled by bits, preparations
-of `|0⟩`, and an ideal final readout): for a circuit acting on at most `m` wires at a time,
-the tower of its compilations with the measurement-free gadgets tolerates every rate below
-`C(A, 2)⁻¹`, `A = 2 max(m, 15) N + M + 1`, of adversarial noise with block-local CP faults on
-every location, the classical gates included, the other locations being ideal up to operators
-diagonal in the data they read. -/
+/-- **A threshold for measurement-free Clifford circuits with classical wires** (Gottesman,
+Section 15.3.1 with Theorems 10.4, 14.7, eq. (14.50); restricted to distance 3, preparations
+of `|0⟩`, phase gates controlled by at most one bit, and an ideal final readout): for a
+circuit of `CNOT`, `H` and powers of the phase gate `S`, reversible gates on bits, copies of
+qubits onto fresh bits, and Pauli gates and powers of `S` controlled by bits, acting on at
+most `m` wires at a time, the tower of its compilations with the measurement-free gadgets
+tolerates every rate below `C(A, 2)⁻¹`, `A = 2 max(m, 15) N + M + 1`, of adversarial noise with
+block-local CP faults on every location, the classical gates included, the other locations
+being ideal up to operators diagonal in the data they read. In the compilation of a phase gate
+controlled by a bit, the copy `i` of the repetition code of the bit controls the qubit `i` of
+the block. -/
 theorem toleratesRate_mfTower (L : Lvl Out) {m : ℕ} (hm : ∀ j, (L.Ws.supp j).card ≤ m)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate

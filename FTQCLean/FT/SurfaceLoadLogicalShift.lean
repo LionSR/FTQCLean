@@ -39,7 +39,7 @@ variable {P X Z : Type} [Fintype P] [DecidableEq P] [Fintype X] [DecidableEq X]
 
 noncomputable def masked : PatternOf P Z where
   entry q := if startAt B 0 q ∈ S then M.entry q else 0
-  exit q := if finishAt B q ∈ S then M.exit q else 0
+  exit q := if Patch.last B q ∈ S then M.exit q else 0
   spot := M.spot
 
 theorem present : Ends B (masked B M S) S := by
@@ -55,7 +55,7 @@ theorem at_site (v t) (h : (v, t) ∈ S.map B.table.place) :
       simp [bit,masked,e]
     by_cases l : i = Fin.last _
     · subst i
-      have e : finishAt B q ∈ S := (mem_map' _).mp h
+      have e : Patch.last B q ∈ S := (mem_map' _).mp h
       simp [bit,masked,e]
     simp [bit,a,l]
   rcases k with _|_ <;> rcases t with _|((_ | _ | _) | _) <;> rfl
@@ -323,7 +323,7 @@ theorem exit_sum (h : active b r) :
   rw [Pi.add_apply]
   by_cases a : tail r b n q = 0
   · have eq := ToggleLaw.away (pins r b n) S (mt (last_mem r q).mp (not_not.mpr a))
-    change finishAt (square m) q ∈ turn r b n S ↔ finishAt (square m) q ∈ S at eq
+    change Patch.last (square m) q ∈ turn r b n S ↔ Patch.last (square m) q ∈ S at eq
     simp only [actual,masked,eq,CharTwo.add_self_eq_zero,a]
   rcases q with ⟨s,c⟩|q
   · have e : s = r := by by_contra ne; simp [tail,right,total,left,ne] at a

@@ -338,7 +338,7 @@ theorem mul_Wd_conj_eq_of_raw (e₀ : EM Eb)
     _ = _ := by rw [hX, hN]
 
 /-- The projector of one qubit on `0`, as an operator on the logical qubit. -/
-private theorem hZ_submatrix_eF : (hZ 0).submatrix eF.symm eF.symm = AdaptiveCM.projL 0 := by
+theorem hZ_zero_submatrix_eF : (hZ 0).submatrix eF.symm eF.symm = AdaptiveCM.projL 0 := by
   ext x x'
   have hx : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
     rw [Fin.fin_one_eq_zero i, h]⟩
@@ -403,7 +403,7 @@ theorem vprep_decoded (e₀ : EM Eb) (j : Fin (n + 2)) (q : Q) (s0 : ℕ)
           place1 q ((cB Eb e₀).filt (A.stretchFaults F' j s0 92).card)) := by
     rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
   rw [hsplit, Matrix.mul_assoc, mul_Wd_conj_eq_of_raw e₀ (Wd_filt_eq e₀ _ q) hFl,
-    mul_Wd_conj_eq_of_raw e₀ (by rw [Wd_log_eq, hZ_submatrix_eF]) hLog]
+    mul_Wd_conj_eq_of_raw e₀ (by rw [Wd_log_eq, hZ_zero_submatrix_eF]) hLog]
 
 end QSpec
 

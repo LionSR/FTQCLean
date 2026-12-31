@@ -48,10 +48,10 @@ theorem start_clear (i : Fin (Fintype.card P + 1)) :
 
 theorem finish_clear (q : P) :
     (finalMark (omitEnds B M S) q).1 = 0 := by
-  change (physical B M (S \ tips B M) (B.table.place (finishAt B q)).1
-    (B.table.place (finishAt B q)).2).1.1 = 0
+  change (physical B M (S \ tips B M) (B.table.place (Patch.last B q)).1
+    (B.table.place (Patch.last B q)).2).1.1 = 0
   rw [located]
-  have e : label B M (finishAt B q) =
+  have e : label B M (Patch.last B q) =
       stamp (if Fin.last (Fintype.card P + 1) = 0 then M.entry q
         else if Fin.last (Fintype.card P + 1) = Fin.last _ then M.exit q else 0) := rfl
   rw [e]

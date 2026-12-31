@@ -180,3 +180,25 @@ theorem mul_pow_lt_one_iff_lt_rpow {c p : ℝ} (hc : 0 < c) (hp : 0 ≤ p) {t : 
     rw [← Real.rpow_natCast, ← Real.rpow_mul hc.le,
       div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr ht), Real.rpow_neg_one]
   rw [← pow_lt_pow_iff_left₀ hp hy.le ht, hyt, inv_eq_one_div, lt_div_iff₀' hc]
+
+/-- Sharp upper bound `(1 + p) ^ M - 1 ≤ (M * p) / (1 - M * p)` for `0 ≤ p ≤ 1`, `M * p < 1`. -/
+theorem one_add_pow_sub_one_le_div {p : ℝ} (M : ℕ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hMp : (M : ℝ) * p < 1) :
+    (1 + p) ^ M - 1 ≤ ((M : ℝ) * p) / (1 - (M : ℝ) * p) := by
+  have h1 : (1 + p) ^ M * (1 - p) ^ M ≤ 1 := by
+    rw [← mul_pow]
+    exact pow_le_one₀ (by nlinarith) (by nlinarith)
+  have h2 : 1 - (M : ℝ) * p ≤ (1 - p) ^ M := by
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -p by linarith) M
+    rw [mul_neg, ← sub_eq_add_neg, ← sub_eq_add_neg] at this
+    exact this
+  have hpos : 0 < 1 - (M : ℝ) * p := by linarith
+  have hle : (1 + p) ^ M ≤ 1 / (1 - (M : ℝ) * p) := by
+    rw [le_div_iff₀ hpos]
+    calc (1 + p) ^ M * (1 - (M : ℝ) * p) ≤ (1 + p) ^ M * (1 - p) ^ M :=
+          mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ ≤ 1 := h1
+  have hsub : 1 / (1 - (M : ℝ) * p) - 1 = ((M : ℝ) * p) / (1 - (M : ℝ) * p) := by
+    field_simp [hpos.ne']
+    ring
+  linarith

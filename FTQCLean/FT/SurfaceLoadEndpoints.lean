@@ -28,7 +28,7 @@ variable {P X Z : Type} [Fintype P] [DecidableEq P] [Fintype X] [DecidableEq X]
 noncomputable def tips : Finset B.Location :=
   (F2.support M.entry).map ⟨startAt B 0,
     fun _ _ h => eq_of_heq (Sigma.mk.inj (Sum.inl.inj h)).2⟩ ∪
-  (F2.support M.exit).map ⟨finishAt B,fun _ _ h => Sum.inr.inj h⟩
+  (F2.support M.exit).map ⟨Patch.last B,fun _ _ h => Sum.inr.inj h⟩
 
 theorem address {e : B.Location} (he : e ∈ tips B M) :
     (B.table.place e).2 = single ∧ label B M e = stamp 1 := by

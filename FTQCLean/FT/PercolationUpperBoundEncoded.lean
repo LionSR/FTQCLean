@@ -198,7 +198,7 @@ theorem isSplitPSD_encodedBell (U : Finset Q)
       (Fin 2 × ({q // q ∈ U} → Fin 2)) ℂ :=
     ∑ k : enc.Index, Matrix.vecMulVec (v k) (star (v k))
   have hbellEnc_psd : bellEnc.PosSemidef :=
-    posSemidef_finset_sum fun k _ => Matrix.posSemidef_vecMulVec_self_star (v k)
+    Matrix.posSemidef_sum _ fun k _ => Matrix.posSemidef_vecMulVec_self_star (v k)
   have hbellEnc_apply : ∀ r r' (u u' : {q // q ∈ U} → Fin 2),
       bellEnc (r, u) (r', u') = enc.map (single r r' (1 : ℂ)) u u' := fun r r' u u' => by
     simp only [bellEnc, Matrix.sum_apply, Matrix.vecMulVec_apply, Pi.star_apply, v,
@@ -596,7 +596,7 @@ theorem encodedChannel_coupling (U : Finset Q)
       rw [choiM_apply, hEq]
       simp [Matrix.sum_apply, kroneckerMap_apply, trace_mul_single]
     rw [hch]
-    exact posSemidef_finset_sum fun j _ => (hF j).transpose.kronecker (hσ j).1
+    exact Matrix.posSemidef_sum _ fun j _ => (hF j).transpose.kronecker (hσ j).1
   have hid_cp : (choiM (LinearMap.id : M2 →ₗ[ℂ] M2)).PosSemidef := by
     have hch : choiM (LinearMap.id : M2 →ₗ[ℂ] M2) = Matrix.vecMulVec bellVec (star bellVec) := by
       ext ⟨i, a⟩ ⟨j, b⟩
@@ -644,7 +644,7 @@ theorem encodedChannel_coupling (U : Finset Q)
         ext p q
         simp [choiM_apply, encodedChannelGiven]
       rw [hch]
-      exact (posSemidef_finset_sum fun Φ _ =>
+      exact (Matrix.posSemidef_sum _ fun Φ _ =>
         (C.choiM_encodedChannelGiven_posSemidef U enc hinitU Φ).smul
           (Complex.zero_le_real.mpr (hw.nonneg Φ))).smul
         (Complex.zero_le_real.mpr (inv_nonneg.mpr (le_of_lt hpos)))
@@ -671,7 +671,7 @@ theorem encodedChannel_coupling (U : Finset Q)
         ext p q
         simp [choiM_apply, encodedChannelGiven]
       rw [hch]
-      exact (posSemidef_finset_sum fun Φ _ =>
+      exact (Matrix.posSemidef_sum _ fun Φ _ =>
         (C.choiM_encodedChannelGiven_posSemidef U enc hinitU Φ).smul
           (Complex.zero_le_real.mpr (hw.nonneg Φ))).smul
         (Complex.zero_le_real.mpr (inv_nonneg.mpr (le_of_lt hpos)))

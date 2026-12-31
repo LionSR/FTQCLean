@@ -298,8 +298,8 @@ follows. -/
 def afterInd : FLoc w → Fin w → F2
   | .prepA => 1
   | .prepF => 1
-  | .gate j => sufN j.val
-  | .cnot i => sufN (cnotAfter w i)
+  | .gate j => tailPat _ j.val
+  | .cnot i => tailPat _ (cnotAfter w i)
   | _ => 0
 
 /-- The number of flag gates after a location, modulo two, in the expected order. -/
@@ -414,14 +414,14 @@ theorem run_zero (gs : List (FGate w)) : C.run gs 0 = 0 := by
 
 /-- A single-qubit error on gate qubit `j` commutes with the controlled Paulis of the later
 gates. -/
-theorem form_single1_sufN (j : Fin w) (u v : F2) :
-    Symp.form (push C.pos (single1 j u v)) (push C.pos (mask (sufN j.val) C.ctrl)) = 0 := by
+theorem form_single1_tailPat (j : Fin w) (u v : F2) :
+    Symp.form (push C.pos (single1 j u v)) (push C.pos (mask (tailPat _ j.val) C.ctrl)) = 0 := by
   rw [form_push]
   refine Finset.sum_eq_zero fun k _ => ?_
   rw [z_push_pos, x_push_pos]
   by_cases hk : k = j
   · subst hk
-    simp [mask, sufN]
+    simp [mask, tailPat]
   · simp [single1, hk]
 
 /-- **The effect of a single location fault**, derived from the gates after the location: the
@@ -442,7 +442,7 @@ theorem run_faultFrame (hS : ScheduleOK w) (L : FLoc w) (v : LocFault) :
     simp [faultFrame, afterInd, afterFlags, dataEff, bitEff, flagEff]
   · rw [run_eq, hS.ind_after (.gate j) nofun nofun,
       hS.nflag_after (.gate j) nofun nofun]
-    simp only [faultFrame, afterInd, afterFlags, dataEff, bitEff, flagEff, C.form_single1_sufN]
+    simp only [faultFrame, afterInd, afterFlags, dataEff, bitEff, flagEff, C.form_single1_tailPat]
     refine ⟨add_comm _ _, by simp, ?_⟩
     split_ifs <;> simp
   · rw [run_eq, hS.ind_after (.cnot i) nofun nofun,

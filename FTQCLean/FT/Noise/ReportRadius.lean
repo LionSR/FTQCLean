@@ -25,8 +25,6 @@ noncomputable section
 variable {X : Type*} [Fintype X] [DecidableEq X]
   {k n b t : ℕ} {y q m c : ℝ}
 
-private theorem log_two : 0 < log 2 := log_pos (by norm_num)
-
 theorem exp_precision (k : ℕ) : exp (-(k * log 2)) = 1 / 2 ^ k := by
   rw [exp_neg,exp_natCast_mul,exp_log (by norm_num : (0 : ℝ) < 2),one_div]
 
@@ -35,7 +33,7 @@ def size (n : ℕ) (q : ℝ) (k : ℕ) := radius (n * q) (k * log 2)
 
 theorem size_spec (hm : 0 < n * q) (k : ℕ) :
     n * q ≤ size n q k ∧ deviation (n * q) (size n q k) = k * log 2 :=
-  radius_spec hm (mul_nonneg (Nat.cast_nonneg _) log_two.le)
+  radius_spec hm (mul_nonneg (Nat.cast_nonneg _) (Real.log_pos one_lt_two).le)
 
 /-- **Achievability at the rounded radius.** -/
 theorem feasible_size (hm : 0 < n * q) (k : ℕ) :

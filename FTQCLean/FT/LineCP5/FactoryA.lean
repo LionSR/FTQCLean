@@ -154,12 +154,6 @@ section Program
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The Kraus operator of a location without fault is its ideal Kraus operator. -/
-theorem kraus_zero (β : Bool) (op : Op Q) (c : Bool) :
-    CSSTower.kraus β op 0 c = CSSTower.baseKraus β op c := by
-  rw [CSSTower.kraus, STower.faultX_zero, STower.faultZ_zero, CSSTower.toF_zero,
-    MagicRealize.pmat_zero_zero', Matrix.one_mul]
-
 /-- The Kraus operator of a concatenation of programs: the second after the first. -/
 theorem kprod_append (β : L → Bool) (F : L → Fault) (P P' : List (L × Op Q)) (m : L → Bool) :
     kprod β F (P ++ P') m = kprod β F P' m * kprod β F P m := by
@@ -291,29 +285,22 @@ theorem kprod_cnots (β : L → Bool) (m : L → Bool) (P : List (L × Op Q))
         exact hP x List.mem_cons_self y (List.mem_cons_of_mem _ hy)) x
         List.mem_cons_self s s
     rcases hop with ⟨a, c, hac, he⟩ | ⟨q, he⟩
-    · rw [Pi.zero_apply, hb, hm, he, kraus_zero]
+    · rw [Pi.zero_apply, hb, hm, he, YRound.kraus_zero]
       simp only [CSSTower.baseKraus, Bool.false_eq_true, ↓reduceIte]
       rw [DistillCircuit.actsBy_cnot_shift hac, ← he, hx, DistillCircuit.cshiftL_cons]
       congr 1
       abel
-    · rw [Pi.zero_apply, hb, hm, he, kraus_zero]
+    · rw [Pi.zero_apply, hb, hm, he, YRound.kraus_zero]
       simp [CSSTower.baseKraus, DistillCircuit.cshiftL_cons, he, DistillCircuit.cshift]
-
-/-- A Pauli `Z^z` on a vector. -/
-theorem pmat_zero_mulVec (z : Q → F2) (v : (Q → F2) → ℂ) (s : Q → F2) :
-    (CSSTower.pmat 0 z *ᵥ v) s = sg (z ⬝ᵥ s) * v s := by
-  simp only [mulVec, dotProduct, CSSTower.pmat_apply, add_zero, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single s (fun t _ ht => by simp [Ne.symm ht]) (by simp)]
-  simp
 
 /-- The preparation of `|+⟩` acts on its qubit by the kernel `(-1)^{c a} / 2`. -/
 theorem actsBy_prepX (q : Q) (c : Bool) :
     DistillCircuit.ActsBy (CSSTower.kraus true (.prep q) 0 c) q
       fun _ a => (1 / 2 : ℂ) * sg (bf c * a) := by
   intro v s
-  rw [kraus_zero]
+  rw [YRound.kraus_zero]
   simp only [CSSTower.baseKraus, ↓reduceIte]
-  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec, BS5Compile.measX_mulVec, BS5Compile.sum_F2,
+  rw [← Matrix.mulVec_mulVec, YRound.pmatZ_mulVec, BS5Compile.measX_mulVec, BS5Compile.sum_F2,
     CSSTower.toF_single, BS5Compile.single_dot]
   have hs := BS5Compile.is2_sq
   rcases DistillCircuit.F2_cases (s q) with h | h
@@ -331,7 +318,7 @@ theorem actsBy_prepX (q : Q) (c : Bool) :
 theorem actsBy_prepZ (q : Q) (c : Bool) :
     DistillCircuit.ActsBy (CSSTower.kraus false (.prep q) 0 c) q
       fun x a => if x = 0 ∧ a = bf c then 1 else 0 := by
-  rw [kraus_zero]
+  rw [YRound.kraus_zero]
   exact DistillCircuit.actsBy_prepZ q c
 
 /-- The `X` measurement acts on its qubit by the kernel `|±⟩⟨±|`. -/
@@ -727,11 +714,11 @@ theorem gadget_mulVec (β m : ALoc → Bool) (hβA : ∀ i, β (.gA i) = false)
   simp only [kprod_append, ← Matrix.mulVec_mulVec]
   rw [kprod_pf β m ALoc.gA (fun i => Op.cnot (AQ.c i) (AQ.a i) (by simp))
       (fun _ G x y z => G x (y + x) z) (fun i C F => by
-        rw [hβA, hmA, kraus_zero]
+        rw [hβA, hmA, YRound.kraus_zero]
         exact cnotA_pf C F i),
     kprod_pf β m ALoc.gY (fun i => Op.cnot (AQ.c i) (AQ.y i) (by simp))
       (fun _ G x y z => G x y (z + x)) (fun i C F => by
-        rw [hβY, hmY, kraus_zero]
+        rw [hβY, hmY, YRound.kraus_zero]
         exact cnotY_pf C F i),
     kprod_pf β m ALoc.mA (fun i => Op.meas (AQ.a i))
       (fun i G x y z => if y = bf (m (.mA i)) then G x y z else 0) (fun i C F => by
@@ -831,20 +818,20 @@ theorem kprod_aProg_eq_zero (β m : ALoc → Bool)
   rcases h with ⟨j, i, hm⟩ | ⟨i, hm⟩ | ⟨i, hm⟩ | ⟨i, hm⟩
   · refine kprod_eq_zero_of_mem β 0 (x := (ALoc.en j i, encOp AQ.c AQ.c_injective pvA j i))
       (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     unfold encOp
     split_ifs <;> simp [CSSTower.baseKraus]
   · refine kprod_eq_zero_of_mem β 0
       (x := (ALoc.eO i, Op.cnot none (AQ.c i) (by simp))) (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     simp [CSSTower.baseKraus]
   · refine kprod_eq_zero_of_mem β 0
       (x := (ALoc.gA i, Op.cnot (AQ.c i) (AQ.a i) (by simp))) (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     simp [CSSTower.baseKraus]
   · refine kprod_eq_zero_of_mem β 0
       (x := (ALoc.gY i, Op.cnot (AQ.c i) (AQ.y i) (by simp))) (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     simp [CSSTower.baseKraus]
 
 /-! ### The code words over `F2` -/

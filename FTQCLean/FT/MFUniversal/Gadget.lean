@@ -20,7 +20,7 @@ copy onto one bit, or a Pauli gate on one qubit controlled by bits (`MFPrim`).
 
 ## Main definitions
 
-* `hadS`, `resetR`, `copyOp`: the Hadamard gate on a qubit, the reset of a record bit, the `CNOT`
+* `resetR`, `copyOp`: the reset of a record bit, the `CNOT`
   from a qubit onto a record bit.
 * `measSub`: the circuit replacing a measurement; `listProds`: the products of one Kraus operator
   per location of a list of locations, in time order.
@@ -51,9 +51,6 @@ open PauliFrame.ECCircuit PauliFrame.TInjection Steane713 Hamming743 HilbertStri
 
 /-! ### The locations replacing a measurement -/
 
-/-- **The Hadamard gate on the qubit `s`** of the three blocks. -/
-noncomputable def hadS (s : Fin 3 × Fin 7) : Matrix Reg Reg ℂ := kr (onQ s hadM) 1
-
 /-- The Kraus operator `|0⟩⟨r₀|` of the reset of the record bit `q`. -/
 noncomputable def resetOp (q : RIdx) (r0 : F2) : Matrix Reg Reg ℂ :=
   kr 1 (piKron fun q' => if q' = q then wrF 0 r0 else 1)
@@ -82,7 +79,7 @@ theorem idxR_regOf {t : ℕ} (ht : t < 14) (i : Fin 7) : idxR (regOf t i) = t :=
 a Hadamard gate if `xb`, the resets of the seven copies of the record, and the `CNOT`s from the
 qubit onto the copies. Each location comes with its qubits. -/
 noncomputable def measSub (xb : Bool) (t : ℕ) : List (KFam Reg × Finset ECQ) :=
-  (if xb then [(KFam.unitFam (hadS (sV t)), ({sV t} : Finset (Fin 3 × Fin 7)).disjSum ∅)]
+  (if xb then [(KFam.unitFam (hAt (sV t)), ({sV t} : Finset (Fin 3 × Fin 7)).disjSum ∅)]
     else []) ++
   ((List.finRange 7).map fun i =>
     (resetR (regOf t i), (∅ : Finset (Fin 3 × Fin 7)).disjSum {regOf t i})) ++
@@ -280,11 +277,11 @@ theorem listProds_measSub (xb : Bool) {t : ℕ} (ht : t < 14) :
   · change MH ∈ listProds [] at hH
     rw [show MH = 1 from hH, Matrix.mul_one]
     rfl
-  · have hMH : MH = hadS (sV t) := by
+  · have hMH : MH = hAt (sV t) := by
       obtain ⟨k, M', hM', rfl⟩ := hH
       rw [show M' = 1 from hM', Matrix.one_mul]
       rfl
-    rw [hMH, hadS, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
+    rw [hMH, hAt, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
     rfl
 
 /-! ### The locations replacing a measurement, one by one -/
@@ -292,7 +289,7 @@ theorem listProds_measSub (xb : Bool) {t : ℕ} (ht : t < 14) :
 /-- **The locations replacing a measurement**: the Hadamard gate, the resets of the copies and
 the copies. -/
 theorem mem_measSub {xb : Bool} {t : ℕ} {g : KFam Reg × Finset ECQ} (hg : g ∈ measSub xb t) :
-    g = (KFam.unitFam (hadS (sV t)), ({sV t} : Finset (Fin 3 × Fin 7)).disjSum ∅) ∨
+    g = (KFam.unitFam (hAt (sV t)), ({sV t} : Finset (Fin 3 × Fin 7)).disjSum ∅) ∨
       (∃ i, g = (resetR (regOf t i), (∅ : Finset (Fin 3 × Fin 7)).disjSum {regOf t i})) ∨
       ∃ i, g = (KFam.unitFam (copyOp (sV t) (regOf t i)),
         ({sV t} : Finset (Fin 3 × Fin 7)).disjSum {regOf t i}) := by
@@ -393,7 +390,7 @@ theorem isProj_measSub {xb : Bool} {t : ℕ} {g : KFam Reg × Finset ECQ} (hg : 
     g.1.IsProj := by
   rcases mem_measSub hg with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
   · exact KFam.isProj_unitFam (by
-      rw [show hadS (sV t) = hAt (sV t) from rfl, hAt_conjTranspose, hAt_mul_self])
+      rw [hAt_conjTranspose, hAt_mul_self])
   · exact isProj_resetR _
   · exact KFam.isProj_unitFam (copyOp_unitary _ _)
 
@@ -683,7 +680,7 @@ one qubit controlled by record bits. None is a measurement. -/
 inductive MFPrim : KFam Reg → Prop
   | prep (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) : MFPrim ⟨Fin 7 → F2, prepOp c ζ⟩
   | cx (c g : Fin 3) (k : Fin 7) : MFPrim (KFam.unitFam (cxOp c g k))
-  | had (s : Fin 3 × Fin 7) : MFPrim (KFam.unitFam (hadS s))
+  | had (s : Fin 3 × Fin 7) : MFPrim (KFam.unitFam (hAt s))
   | reset (q : RIdx) : MFPrim (resetR q)
   | copy (s : Fin 3 × Fin 7) (q : RIdx) : MFPrim (KFam.unitFam (copyOp s q))
   | corr (k : Fin 7) : MFPrim (KFam.unitFam (corrOp k))
@@ -748,7 +745,7 @@ theorem ftGate_prim {l : ℕ} (hl : l < 118) (hm : ¬IsMeasLoc l) :
       ftGate_ver1 (by omega)⟩
   by_cases h2 : l < 83
   · obtain ⟨t, rfl⟩ : ∃ t, l = 76 + t := ⟨l - 76, by omega⟩
-    exact ⟨Sum.inl, KFam.unitFam (hadS (2, fin7 t)), Sum.inl_injective, MFPrim.had _,
+    exact ⟨Sum.inl, KFam.unitFam (hAt (2, fin7 t)), Sum.inl_injective, MFPrim.had _,
       ftGate_had (by omega)⟩
   · obtain ⟨t, rfl⟩ : ∃ t, l = 83 + t := ⟨l - 83, by omega⟩
     exact ⟨Sum.inl, ecGate (2 + t), Sum.inl_injective,

@@ -172,6 +172,10 @@ def ecB1 : List (WLoc ECQ2) :=
 voting through private copies. -/
 def ecB : List (WLoc ECQ2) := ecB1 ++ ecB1
 
+/-- The EC gadget of a block of bits has `224` locations. -/
+theorem length_ecB : ecB.length = 224 := by
+  simp [ecB, ecB1, List.length_flatMap]
+
 /-! ### The gadgets of the locations -/
 
 variable {W : Type} [DecidableEq W]

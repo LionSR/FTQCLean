@@ -511,4 +511,9 @@ theorem memoryless_bound (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → �
         mul_le_mul_of_nonneg_left hhx (by positivity)
     _ = _ := by ring
 
+/-- `x` to the number of elements with `p` is the product over all elements of `x` or `1`. -/
+theorem pow_card_filter {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p] (x : ℝ) :
+    x ^ (univ.filter p).card = ∏ i, if p i then x else 1 := by
+  rw [prod_ite, prod_const_one, mul_one, prod_const]
+
 end MemorylessPostselection

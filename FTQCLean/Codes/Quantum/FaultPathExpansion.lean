@@ -45,13 +45,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Fault paths of one weight -/
 
-theorem faultWeight_const (p : ℝ) (Φ : Finset ι) :
-    faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (Fintype.card ι - #Φ) := by
-  rw [faultWeight, prod_const, prod_const, card_compl]
-
 theorem faultWeight_const_le_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (Φ : Finset ι) :
     faultWeight (fun _ => p) Φ ≤ p ^ #Φ := by
-  rw [faultWeight_const]
+  rw [faultWeight_eq_pow]
   exact mul_le_of_le_one_right (pow_nonneg hp0 _) (pow_le_one₀ (by linarith) (by linarith))
 
 /-- Bernoulli's inequality and its second-order converse: `0 ≤ (1 − p)^n − (1 − n p) ≤ n² p²`
@@ -88,7 +84,7 @@ theorem abs_sum_faultWeight_sub_le (S : Finset (Finset ι)) (hS : ∀ Φ ∈ S, 
   rw [← sum_filter_add_sum_filter_not S (fun Φ => #Φ = 2)]
   have h2 : ∑ Φ ∈ S.filter (fun Φ => #Φ = 2), faultWeight (fun _ => p) Φ =
       N * (p ^ 2 * (1 - p) ^ (n - 2)) := by
-    rw [sum_congr rfl fun Φ hΦ => by rw [faultWeight_const, (mem_filter.1 hΦ).2], sum_const,
+    rw [sum_congr rfl fun Φ hΦ => by rw [faultWeight_eq_pow, (mem_filter.1 hΦ).2], sum_const,
       nsmul_eq_mul]
   have hrest : ∑ Φ ∈ S.filter (fun Φ => ¬ #Φ = 2), faultWeight (fun _ => p) Φ ≤ #S * p ^ 3 := by
     calc ∑ Φ ∈ S.filter (fun Φ => ¬ #Φ = 2), faultWeight (fun _ => p) Φ
@@ -135,7 +131,7 @@ theorem abs_acceptProb_sub_le (C : CSSCode ι) (h1 : ∀ q, faultVec {q} ∉ C.C
       ∑ Φ ∈ S.erase ∅, faultWeight (fun _ => p) Φ := by
     rw [acceptProb, add_sum_erase _ _ hmem]
   have hempty : faultWeight (fun _ => p) (∅ : Finset ι) = (1 - p) ^ n := by
-    simp [faultWeight_const, n]
+    simp [faultWeight_eq_pow, n]
   have hrest : ∑ Φ ∈ S.erase ∅, faultWeight (fun _ => p) Φ ≤ 2 ^ n * p ^ 2 := by
     calc ∑ Φ ∈ S.erase ∅, faultWeight (fun _ => p) Φ ≤ ∑ _Φ ∈ S.erase ∅, p ^ 2 := by
           refine sum_le_sum fun Φ hΦ => (faultWeight_const_le_pow hp0 hp1 Φ).trans ?_
@@ -280,7 +276,7 @@ theorem abs_sum_faultWeight_sub_le_pow (S : Finset (Finset ι)) (d : ℕ) (hS : 
   rw [← sum_filter_add_sum_filter_not S (fun Φ => #Φ = d)]
   have h2 : ∑ Φ ∈ S.filter (fun Φ => #Φ = d), faultWeight (fun _ => p) Φ =
       N * (p ^ d * (1 - p) ^ (n - d)) := by
-    rw [sum_congr rfl fun Φ hΦ => by rw [faultWeight_const, (mem_filter.1 hΦ).2], sum_const,
+    rw [sum_congr rfl fun Φ hΦ => by rw [faultWeight_eq_pow, (mem_filter.1 hΦ).2], sum_const,
       nsmul_eq_mul]
   have hrest : ∑ Φ ∈ S.filter (fun Φ => ¬ #Φ = d), faultWeight (fun _ => p) Φ ≤
       #S * p ^ (d + 1) := by

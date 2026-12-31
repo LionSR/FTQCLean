@@ -170,12 +170,6 @@ theorem sum_xMeas_conjTranspose_mul {κ ι : Type} [Fintype κ] [DecidableEq κ]
   simp only [conjTranspose_xMeas, CodeGrowth.xMeas_mul_xMeas, ite_true]
   exact sum_xMeas H
 
-/-- The squared modulus of the amplitude `2^{-m/2}` of `|+⟩^{⊗ m}`. -/
-theorem plusAmp_norm (m : ℕ) : star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
-  simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
-    ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-  norm_num
-
 /-- Attaching the bridge qubits in `|+⟩` is an isometry. -/
 theorem attach_isometry (m : ℕ) : (Seam.attach m)ᴴ * Seam.attach m = 1 := by
   ext x x'

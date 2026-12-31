@@ -210,17 +210,6 @@ theorem spath_perm (τ : L → ℕ) :
       (hs.sublist ((List.sublist_cons_self y P₂).append_left P₁))
       (List.pairwise_cons.mp hs').2 hr⟩
 
-/-- **Paths split** along concatenated programs. -/
-theorem spath_split :
-    ∀ (P P' : List (L × Op Q)) (w w'' : (Q → F2) × (Q → F2)),
-      SPath β h p A (P ++ P') w w'' F → ∃ w', SPath β h p A P w w' F ∧ SPath β h p A P' w' w'' F
-  | [], _, w, _, hP => ⟨w, rfl, hP⟩
-  | y :: P, P', w, w'', hP => by
-    rw [List.cons_append, spath_cons_iff] at hP
-    obtain ⟨w₁, hy, hr⟩ := hP
-    obtain ⟨w', h1, h2⟩ := spath_split P P' w₁ w'' hr
-    exact ⟨w', spath_cons_iff.mpr ⟨w₁, hy, h1⟩, h2⟩
-
 /-- **The bits on a qubit vanish after a stretch whose locations on it are all avoided**, if they
 vanish before it or some location of the stretch acts on the qubit. -/
 theorem spath_zero_of_avoid (q : Q) :

@@ -145,12 +145,6 @@ theorem tp_measured (fs : List (Mark m)) : Kraus.IsTP (measured fs) := by
   · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zph _)ᴴ,
       zph, pauli_isometry, Matrix.one_mul, shift, pauli_isometry]
 
-private theorem amp_pair (m : ℕ) :
-    star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
-  simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
-    ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-  norm_num
-
 /-- All fresh bridges start in normalized plus states. -/
 theorem attach_isometry (m : ℕ) : (attach m)ᴴ * attach m = 1 := by
   ext x y
@@ -162,7 +156,7 @@ theorem attach_isometry (m : ℕ) : (attach m)ᴴ * attach m = 1 := by
     ite_mul, zero_mul, mul_ite, mul_zero]
   by_cases h : x = y
   · subst y
-    simp only [amp_pair]
+    simp only [plusAmp_norm]
     simp [F2, ZMod.card, nsmul_eq_mul]
   · simp [h, Ne.symm h]
 
@@ -179,7 +173,7 @@ private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
   split_ifs
   · rw [add_dotProduct, dotProduct_comm _ t, dotProduct_comm _ t, sign_add]
     have realSign (b : F2) : star (bitSign b) = bitSign b := by simp [bitSign]
-    rw [star_mul', realSign, ← amp_pair]
+    rw [star_mul', realSign, ← plusAmp_norm]
     ring
   · rfl
 

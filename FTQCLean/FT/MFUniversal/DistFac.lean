@@ -335,7 +335,7 @@ theorem isSupportedOn_of_mem_listProds {L : List (WLoc W)} {T : Finset W}
     (hL : ∀ k ∈ L, k.supp ⊆ T) {P : Matrix (W → F2) (W → F2) ℂ} (hP : P ∈ listProds L ∅) :
     Matrix.IsSupportedOn (X := fun _ : W => F2) P T := by
   obtain ⟨Y, hY, rfl⟩ := hP
-  refine MFSteane.isSupportedOn_prodUpTo fun t ht => ?_
+  refine SteaneCh.isSupportedOn_prodUpTo fun t ht => ?_
   obtain ⟨a, ha⟩ : Y t ∈ Set.range (L.getD t (WLoc.idle ∅)).fam.op := by
     simpa [locSet] using hY t ht
   rw [← ha]

@@ -18,8 +18,7 @@ are exchanged by the transversal Hadamard gate, which swaps the `X` and `Z` chec
 `FTQCLean.FT.LatticeSurgerySeam` proves the seam projection identity of the rough merge. This
 module states the identity once for any CSS code whose `X` vectors vanishing on a set of seam
 sites split into the `X` vectors of two parts plus multiples of one joint string
-(`CSSCode.seamProj_mulVec_cosetState_split`), recovers the rough identity as an instance
-(`LatticeSurgery.seamProj_mulVec_roughMerge_cosetState'`), proves the smooth split
+(`CSSCode.seamProj_mulVec_cosetState_split`), proves the smooth split
 (`LatticeSurgery.smoothSplit_iff`: the `Z` vectors of `surfaceMergeCode m` vanishing on the seam
 ancillas are the `Z` vectors of the two patches plus multiples of `Z̄₁ Z̄₂`), and obtains the
 smooth seam identity in the Hadamard basis by applying the generic statement to the dual code
@@ -122,19 +121,6 @@ theorem seamGlue_eq_splitGlue :
   funext Ψ s y
   simp only [seamGlue, splitGlue]
   congr
-
-/-- **The rough seam identity as an instance of the generic one** (Horsman et al.,
-arXiv:1111.4022, §3, Fig. 6): the same statement as `seamProj_mulVec_roughMerge_cosetState`,
-obtained from `CSSCode.seamProj_mulVec_cosetState_split` and `roughSplit_sub_iff`. -/
-theorem seamProj_mulVec_roughMerge_cosetState' (u w : RoughQubit m → F2)
-    (hw : w - u ∈ (roughMergeCode m).C_X) :
-    seamProj (seam m) (w ∘ seam m) *ᵥ (roughMergeCode m).cosetState u =
-      seamGlue m (∑ κ : F2, tensorSum
-        ((surfaceCode m).cosetState (w ∘ embTop m + κ • xRow m (Fin.last m)))
-        ((surfaceCode m).cosetState (w ∘ embBot m + κ • xRow m 0))) (w ∘ seam m) := by
-  rw [seamGlue_eq_splitGlue]
-  exact seamProj_mulVec_cosetState_split _ _ _ _ _ _ _ _ (xRow_logical m (Fin.last m)).2
-    (roughSplit_sub_iff m) u w hw
 
 /-! ### The smooth split -/
 

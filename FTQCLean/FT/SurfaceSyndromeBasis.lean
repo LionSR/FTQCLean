@@ -26,19 +26,14 @@ open CodeDeformation (hadamardAll_mul_ofX hadamardAll_mul_ofZ hadamardAll_mul_se
 
 variable {P C : Type} [Fintype P] [Fintype C]
 
-private theorem sqrt_pow_two (n : ℕ) : Real.sqrt (2 ^ n) = Real.sqrt 2 ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, Real.sqrt_mul (by positivity), ih, pow_succ]
-
 theorem onsite_h :
     (hadamardAll : Matrix (P → F2) (P → F2) ℂ) =
       Matrix.piKronecker (fun _ : P => Qubit.hadamard) := by
   ext x y
   simp only [Matrix.piKronecker_apply, Qubit.hadamard, Matrix.smul_apply, smul_eq_mul,
     Matrix.of_apply, Finset.prod_mul_distrib, Finset.prod_const, card_univ,
-    Toric.Extraction.prod_character, hadamardAll, inv_pow, ← Complex.ofReal_pow, sqrt_pow_two]
+    Toric.Extraction.prod_character, hadamardAll, inv_pow, ← Complex.ofReal_pow,
+        Distillation.sqrt_two_pow]
   rfl
 
 variable [DecidableEq P] [DecidableEq C]

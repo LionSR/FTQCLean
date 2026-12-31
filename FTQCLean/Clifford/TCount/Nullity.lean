@@ -291,19 +291,6 @@ omit [Fintype ι] [DecidableEq ι] in
 lemma add_self_F2 (x : ι → F2) : x + x = 0 := by
   funext i; simp only [Pi.add_apply, Pi.zero_apply]; generalize x i = z; revert z; decide
 
-/-- A Pauli operator on a vector: `(P ψ)(t) = i^k (-1)^{z · (t + x)} ψ(t + x)`. -/
-lemma pauli_mulVec_apply (P : Pauli ι) (ψ : (ι → F2) → ℂ) (t : ι → F2) :
-    (Pauli.toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  simp only [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply]
-  rw [Finset.sum_eq_single (t + P.x)]
-  · have : t = t + P.x + P.x := by rw [add_assoc, add_self_F2, add_zero]
-    rw [ite_eq_left_iff.mpr (fun h => absurd this h)]
-  · intro s _ hs
-    rw [ite_eq_right_iff.mpr (fun h => absurd (by rw [h, add_assoc, add_self_F2, add_zero]) hs)]
-    simp
-  · simp
-
 variable (m : ℕ) (A : Type*) [Fintype A] [DecidableEq A]
 
 /-- The cubic `∑ᵢ t(i,0) t(i,1) t(i,2)` of the layer, on the data part of a register. -/
@@ -400,7 +387,7 @@ no `Z` on the data qubits, and trivial phase. In particular the state has stabil
 theorem mem_stab_cczState {P : Pauli ((Fin m × Fin 3) ⊕ A)} (hP : P ∈ stab (cczState m A)) :
     P.x = 0 ∧ (∀ d, P.z (Sum.inl d) = 0) ∧ P.phase = 0 := by
   have key : ∀ t, Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * cczState m A (t + P.x) =
-      cczState m A t := fun t => by rw [← pauli_mulVec_apply, mem_stab.mp hP]
+      cczState m A t := fun t => by rw [← Pauli.toMatrix_mulVec_apply, mem_stab.mp hP]
   have hI : Complex.I ^ P.phase.val ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
   -- no `X` on the ancillas
   have hxA : ∀ a, P.x (Sum.inr a) = 0 := by
@@ -600,7 +587,7 @@ theorem numT_ge_of_stab {Ψ : (D ⊕ A → F2) → ℂ} (hΨ : Ψ ≠ 0)
 /-- The key equation for a stabilizer `P` of `Ψ`: `i^k (-1)^{z·(t+x)} Ψ(t + x) = Ψ(t)`. -/
 lemma stab_key {Ψ : (D ⊕ A → F2) → ℂ} {P : Pauli (D ⊕ A)} (hP : P ∈ stab Ψ) (t : D ⊕ A → F2) :
     Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * Ψ (t + P.x) = Ψ t := by
-  rw [← pauli_mulVec_apply, mem_stab.mp hP]
+  rw [← Pauli.toMatrix_mulVec_apply, mem_stab.mp hP]
 
 /-- If `Ψ` vanishes off `|·⟩|0⟩` and is nonzero on all of `|·⟩|0⟩`, its stabilizers have no
 `X` on the ancillas. -/

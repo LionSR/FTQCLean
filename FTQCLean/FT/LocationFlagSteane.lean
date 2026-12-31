@@ -55,9 +55,6 @@ namespace FlagSteane
 
 /-! ### The Hamming code -/
 
-/-- Bit `j` of the binary label `q + 1` of qubit `q`. -/
-def hlab (q : Fin 7) (j : Fin 3) : F2 := if (q.val + 1) / 2 ^ j.val % 2 = 1 then 1 else 0
-
 /-- The support of row `j` of the Hamming matrix, in increasing order: the data qubits of the
 gates of the flagged circuit for generator `j`. -/
 def pos (j : Fin 3) : Fin 4 → Fin 7 := ![![0, 2, 4, 6], ![1, 2, 5, 6], ![3, 4, 5, 6]] j
@@ -102,7 +99,8 @@ theorem gen_mem : ∀ j < 6, gen j ∈ steaneV := fun j hj =>
 /-! ### The decoder -/
 
 /-- The qubit with label `s` (none for `s = 0`), as an indicator vector. -/
-def dec1 (s : Fin 3 → F2) : Fin 7 → F2 := fun q => if ∀ j, hlab q j = s j then 1 else 0
+def dec1 (s : Fin 3 → F2) : Fin 7 → F2 :=
+  fun q => if ∀ j, Steane713.labelBit q j = s j then 1 else 0
 
 /-- The outcomes of the `X`-type generators (they detect `Z` errors). -/
 def sX (σ : Fin 6 → F2) : Fin 3 → F2 := fun j => σ ⟨j.val, by omega⟩
@@ -114,7 +112,8 @@ def sZ (σ : Fin 6 → F2) : Fin 3 → F2 := fun j => σ ⟨j.val + 3, by omega�
 def hookCorr (j : Fin 3) : Fin 7 → F2 := Pi.single (pos j 2) 1 + Pi.single (pos j 3) 1
 
 /-- The syndrome of the hook of row `j`. -/
-def hookSyn (j : Fin 3) : Fin 3 → F2 := fun i => hlab (pos j 2) i + hlab (pos j 3) i
+def hookSyn (j : Fin 3) : Fin 3 → F2 := fun i => Steane713.labelBit (pos j 2) i +
+    Steane713.labelBit (pos j 3) i
 
 /-- The correction of one Pauli type after a flag on row `j`: the hook when the syndrome is that
 of the hook, a single-qubit error otherwise. -/
@@ -164,9 +163,9 @@ theorem syn_dec : ∀ σ : Fin 6 → F2, syn (fun j : Fin 6 => gen j) (steaneDec
 
 /-- After a flag, the decoder corrects every flagged error up to the flagged generator. -/
 theorem dec_flag : ∀ (j : Fin 6) (j' : Fin 4) (c u v : F2),
-    (c • push (circ j).pos (mask (sufN j'.val) (circ j).ctrl) +
+    (c • push (circ j).pos (mask (tailPat _ j'.val) (circ j).ctrl) +
       push (circ j).pos (single1 j' u v)) + steaneDec (some j)
-      (syn (fun j : Fin 6 => gen j) (c • push (circ j).pos (mask (sufN j'.val) (circ j).ctrl) +
+      (syn (fun j : Fin 6 => gen j) (c • push (circ j).pos (mask (tailPat _ j'.val) (circ j).ctrl) +
         push (circ j).pos (single1 j' u v))) ∈ ({0, gen j} : Set (Symp (Fin 7) F2)) := by
   decide
 

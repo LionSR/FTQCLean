@@ -167,7 +167,7 @@ theorem read_entry (out : PatchWord m → ℂ) (e y : PatchWord m) (a : Single m
       readPhase e y a • (pa (0 : Single m) * (Readout.replace out y * shift (observed e a))) := by
   rw [pa_zero, Matrix.one_mul, pa, CodeGrowth.W, ← Matrix.mul_assoc,
     Matrix.mul_assoc (Readout.replace out y) (shift e) (shift a.1),
-    CodeGrowth.shift_mul_shift, ← show observed e a = e + a.1 from rfl]
+    LatticeSurgery.Seam.Time.shift_mul_shift, ← show observed e a = e + a.1 from rfl]
   ext w x
   rw [zph_eq, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul]
   have h (z : PatchWord m) :

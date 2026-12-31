@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.Lemma157SharpRate
 import FTQCLean.FT.LocalCP.Hamiltonian
+import FTQCLean.ForMathlib.Probability.RateRecursion
 
 /-!
 # Exact-coefficient nearest-neighbour Hamiltonian threshold (`> 252×` sharper)
@@ -109,28 +110,6 @@ end MemTower
 namespace SteaneKit
 
 open MemTower ACircuit FProg
-
-/-- Sharp upper bound `(1 + p) ^ M - 1 ≤ (M * p) / (1 - M * p)` for `0 ≤ p ≤ 1`, `M * p < 1`. -/
-private theorem one_add_pow_sub_one_le_div {p : ℝ} (M : ℕ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (hMp : (M : ℝ) * p < 1) :
-    (1 + p) ^ M - 1 ≤ ((M : ℝ) * p) / (1 - (M : ℝ) * p) := by
-  have h1 : (1 + p) ^ M * (1 - p) ^ M ≤ 1 := by
-    rw [← mul_pow]
-    exact pow_le_one₀ (by nlinarith) (by nlinarith)
-  have h2 : 1 - (M : ℝ) * p ≤ (1 - p) ^ M := by
-    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -p by linarith) M
-    rw [mul_neg, ← sub_eq_add_neg, ← sub_eq_add_neg] at this
-    exact this
-  have hpos : 0 < 1 - (M : ℝ) * p := by linarith
-  have hle : (1 + p) ^ M ≤ 1 / (1 - (M : ℝ) * p) := by
-    rw [le_div_iff₀ hpos]
-    calc (1 + p) ^ M * (1 - (M : ℝ) * p) ≤ (1 + p) ^ M * (1 - p) ^ M :=
-          mul_le_mul_of_nonneg_left h2 (by positivity)
-      _ ≤ 1 := h1
-  have hsub : 1 / (1 - (M : ℝ) * p) - 1 = ((M : ℝ) * p) / (1 - (M : ℝ) * p) := by
-    field_simp [hpos.ne']
-    ring
-  linarith
 
 /-- **Exact-coefficient Lemma 15.7 for compiling a circuit of the qubit family** (`A = 1010`,
 `κ = 1004 / 1000`). -/

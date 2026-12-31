@@ -868,22 +868,6 @@ theorem prod_neg_one_pow_val (f : ι → F2) :
   | empty => simp
   | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.neg_one_pow_val_add]
 
-/-- The entries of transversal Hadamard: `⟨s| H^⊗n |t⟩ = 2^{-n/2} (-1)^{s · t}` (Gottesman,
-eq. (5.9)). -/
-theorem _root_.Clifford.transversalH_apply' (s t : ι → F2) :
-    Clifford.transversalH ι s t =
-      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (s ⬝ᵥ t).val := by
-  classical
-  rw [Clifford.transversalH, Matrix.piKron_apply]
-  simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-  congr 1
-  rw [dotProduct, ← prod_neg_one_pow_val]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (s i) with h | h <;>
-    rcases F2.eq_zero_or_eq_one (t i) with h' | h' <;>
-    simp [h, h', show (1 : ZMod 2).val = 1 from rfl]
-
 open scoped Classical in
 /-- **Hadamard transform of a CSS coset state** (Gottesman, eqs. (5.8)–(5.11)): transversal
 Hadamard maps the coset state `|u + C_X⟩ = ∑_{v ∈ C_X} |u + v⟩` to
@@ -895,7 +879,7 @@ theorem transversalH_mulVec_cosetState (C : CSSCode ι) (u : ι → F2) :
   funext w
   simp only [Matrix.mulVec, Pi.smul_apply, smul_eq_mul]
   rw [dotProduct]
-  simp only [Clifford.transversalH_apply', cosetState]
+  simp only [Clifford.transversalH_apply, cosetState]
   rw [← Equiv.sum_comp (Equiv.addRight u)]
   trans ∑ v : ι → F2, (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (u ⬝ᵥ w).val) *
     (if v ∈ C.C_X then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0)

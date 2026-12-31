@@ -907,6 +907,17 @@ theorem openRepCheck_mulVec_apply (m : ℕ) (x : Fin (m + 1) → F2) (i : Fin m)
     Finset.sum_pair hne]
   simp
 
+/-- The entries of the open repetition check. -/
+theorem openRepCheck_apply (m : ℕ) (i : Fin m) (j : Fin (m + 1)) :
+    openRepCheck m i j = if j.val = i.val ∨ j.val = i.val + 1 then 1 else 0 := rfl
+
+/-- The row sums of the open repetition check: every check has two bits. -/
+theorem sum_openRepCheck_row (m : ℕ) (i : Fin m) : ∑ j, openRepCheck m i j = 0 := by
+  have h := openRepCheck_mulVec_apply m (fun _ => 1) i
+  simp only [Matrix.mulVec, dotProduct, mul_one] at h
+  rw [h]
+  rfl
+
 /-- The kernel of `openRepCheck m` is the 1-dimensional repetition code spanned by the all-ones
 vector. -/
 theorem ofCheck_openRepCheck_eq_span (m : ℕ) :

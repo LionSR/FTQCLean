@@ -315,10 +315,6 @@ variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
 
 open Pauli
 
-private theorem add_add_self_f2 {κ : Type*} (a b : κ → F2) : a + b + b = a := by
-  funext k
-  simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
 /-- **Homomorphic CNOTs preserve the stabilizer** (arXiv:2407.18490, Def. *Homomorphic CNOT* and
 the paragraph after it). The CNOT pattern of `γ` maps the joint stabilizer group of the blocks
 `Q` (controls) and `Q'` (targets) onto itself if and only if `γᵀ` maps the `X`-stabilizers of
@@ -350,9 +346,9 @@ theorem mapAut_homCNOT_iff (Q : CSSCode ι) (Q' : CSSCode ι') (γ : Matrix ι �
     · rintro ⟨⟨hx0, hx1⟩, ⟨hz0, hz1⟩, hp⟩
       refine ⟨⟨hx0, ?_⟩, ⟨?_, hz1⟩, hp⟩
       · have h := Q'.C_X.add_mem hx1 (hX _ hx0)
-        rwa [add_add_self_f2] at h
+        rwa [F2.vec_add_add_cancel] at h
       · have h := Q.C_Z.add_mem hz0 (hZ _ hz1)
-        rwa [add_add_self_f2] at h
+        rwa [F2.vec_add_add_cancel] at h
     · rintro ⟨⟨hx0, hx1⟩, ⟨hz0, hz1⟩, hp⟩
       exact ⟨⟨hx0, Q'.C_X.add_mem hx1 (hX _ hx0)⟩, ⟨Q.C_Z.add_mem hz0 (hZ _ hz1), hz1⟩, hp⟩
 

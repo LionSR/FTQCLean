@@ -22,8 +22,6 @@ noncomputable section
 
 variable {ι : Type*} {l : Filter ι} {N K : ι → ℕ} {Q Y A : ι → ℝ}
 
-private theorem log_two : 0 < log 2 := log_pos (by norm_num)
-
 private theorem card_pos (hm : ∀ᶠ i in l, 0 < N i * Q i) :
     ∀ᶠ i in l, 0 < (N i : ℝ) := by
   filter_upwards [hm] with i hi
@@ -117,7 +115,7 @@ theorem optimal_mean (hm : Tendsto (fun i => N i * Q i) l atTop)
     exact (mul_div_cancel_left₀ _ hi.ne').symm
   have he : Tendsto (fun i => size (N i) (Q i) (K i) / (N i * Q i)) l (𝓝 1) := by
     refine tendsto_radius_mean hp (Eventually.of_forall fun _ =>
-      mul_nonneg (Nat.cast_nonneg _) log_two.le) ?_
+      mul_nonneg (Nat.cast_nonneg _) (Real.log_pos one_lt_two).le) ?_
     simpa only [zero_mul,div_mul_eq_mul_div] using hx.mul_const (log 2)
   have h := optimal_at hp (hq.eventually (ge_mem_nhds zero_lt_one)) hk hm hd he
   refine ⟨h.1.congr' ?_,h.2⟩

@@ -83,6 +83,11 @@ theorem star_dotProduct_self_eq_sum [Fintype n] (v : n → ℂ) :
     simp [Complex.mul_im]
     ring
 
+/-- The inner product `⟨v, v⟩` is the square of the Euclidean norm of `v`. -/
+theorem star_dotProduct_self_eq_norm_sq [Fintype n] (v : n → ℂ) :
+    star v ⬝ᵥ v = ((‖WithLp.toLp 2 v‖ ^ 2 : ℝ) : ℂ) := by
+  rw [star_dotProduct_self_eq_sum, EuclideanSpace.norm_sq_eq]
+
 /-- The product operator of diagonal matrices is the diagonal matrix of the products of their
 entries. -/
 theorem piKron_diagonal {α : Type*} [DecidableEq α] [Fintype ι] (d : ι → α → ℂ) :

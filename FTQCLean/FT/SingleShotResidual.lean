@@ -59,11 +59,6 @@ section Generic
 
 variable {V : Type*} {Γ : SimpleGraph V}
 
-theorem reachable_induce_mono {s t : Set V} (h : s ⊆ t) {a b : V} {ha : a ∈ s} {hb : b ∈ s}
-    (hr : (Γ.induce s).Reachable ⟨a, ha⟩ ⟨b, hb⟩) :
-    (Γ.induce t).Reachable ⟨a, h ha⟩ ⟨b, h hb⟩ :=
-  hr.map (⟨fun x => ⟨x.val, h x.property⟩, fun hadj => hadj⟩ : Γ.induce s →g Γ.induce t)
-
 /-- The union of a cover of `R₁` and a cover of `R₂` is a cover of `R₁ ∪ R₂`. -/
 theorem isClusterCover_union [DecidableEq V] {R₁ R₂ S₁ S₂ : Finset V}
     (h₁ : Γ.IsClusterCover R₁ S₁) (h₂ : Γ.IsClusterCover R₂ S₂) :
@@ -74,10 +69,10 @@ theorem isClusterCover_union [DecidableEq V] {R₁ R₂ S₁ S₂ : Finset V}
   rcases mem_union.1 hv with hv | hv
   · obtain ⟨r, hr, hreach⟩ := h₁r v hv
     exact ⟨r, mem_union_left _ hr,
-      reachable_induce_mono (coe_subset.2 subset_union_left) hreach⟩
+      SimpleGraph.Reachable.induce_mono (coe_subset.2 subset_union_left) hreach⟩
   · obtain ⟨r, hr, hreach⟩ := h₂r v hv
     exact ⟨r, mem_union_right _ hr,
-      reachable_induce_mono (coe_subset.2 subset_union_right) hreach⟩
+      SimpleGraph.Reachable.induce_mono (coe_subset.2 subset_union_right) hreach⟩
 
 end Generic
 
@@ -301,7 +296,7 @@ theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ
     have hcomp : componentOf Γ X (.inl t) ⊆ A ∪ B := fun u hu =>
       mem_union_left _ (mem_filter.2 ⟨componentOf_subset Γ X _ hu, t, ht, hu⟩)
     have hconn := isConnectedFinset_componentOf (G := Γ) (hTX t ht)
-    exact ⟨t, ht, reachable_induce_mono (coe_subset.2 hcomp)
+    exact ⟨t, ht, SimpleGraph.Reachable.induce_mono (coe_subset.2 hcomp)
       (hconn.preconnected ⟨.inl t, self_mem_componentOf (hTX t ht)⟩ ⟨v, hvt⟩)⟩
   refine ⟨A ∪ B, ⟨fun v hv => ?_, fun v hv => ?_⟩, ?_, ?_⟩
   · rcases v with t | k

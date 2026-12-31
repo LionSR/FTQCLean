@@ -135,11 +135,11 @@ variable (C : LocationFlagCircuit ι w)
 /-- The flagged error with suffix after gate `j` and the Pauli `(u, v)` on the qubit of gate
 `j`. -/
 def hook (j : Fin w) (u v : F2) : Symp ι F2 :=
-  push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v)
+  push C.pos (mask (tailPat _ j.val) C.ctrl) + push C.pos (single1 j u v)
 
 /-- **The flagged errors of a flagged circuit, as a list.** -/
 def hookList : List (Symp ι F2) :=
-  0 :: push C.pos (mask (sufN 0) C.ctrl) :: (List.finRange w).flatMap fun j =>
+  0 :: push C.pos (mask (tailPat _ 0) C.ctrl) :: (List.finRange w).flatMap fun j =>
     if 0 < j.val ∧ j.val ≤ w - 2 then [C.hook j 0 0, C.hook j 0 1, C.hook j 1 0, C.hook j 1 1]
     else []
 

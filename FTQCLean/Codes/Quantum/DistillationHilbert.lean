@@ -370,6 +370,16 @@ theorem encoder_mulVec_mem_codeSpace (v : F2 → ℂ) :
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ (logicalKet_mem_codeSpace 0))
     (Submodule.smul_mem _ _ (logicalKet_mem_codeSpace 1))
 
+/-- The decoder of the 15-qubit code ignores the projection onto the code space. -/
+theorem decoder_mul_projector : QRM15.decoder * QRM15.toStabCode.projector = QRM15.decoder := by
+  apply Matrix.conjTranspose_injective
+  rw [Matrix.conjTranspose_mul, QRM15.decoder, Matrix.conjTranspose_conjTranspose,
+    StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
+  apply Matrix.ext_of_mulVec_single
+  intro z
+  rw [← Matrix.mulVec_mulVec]
+  exact Submodule.projMatrix_mulVec_of_mem _ (QRM15.encoder_mulVec_mem_codeSpace _)
+
 /-- `E† E = 1`: the encoder is an isometry. -/
 theorem decoder_mul_encoder : decoder * encoder = 1 := by
   ext a b
@@ -971,10 +981,6 @@ theorem piKron_ketBra (v : F2 → ℂ) :
   rw [Matrix.piKron_apply]
   simp only [ketBra, Matrix.vecMulVec_apply, Pi.star_apply, Finset.prod_mul_distrib, star_prod]
 
-private theorem sqrt_two_pow (k : ℕ) : Real.sqrt ((2 : ℝ) ^ k) = Real.sqrt 2 ^ k := by
-  rw [← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) k), ← pow_mul, mul_comm, pow_mul,
-    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-
 /-- The magic state of transversal `T` is the product `|T⟩^{⊗ n}` of single-qubit magic
 states. -/
 theorem magicState_transversalT :
@@ -986,7 +992,7 @@ theorem magicState_transversalT :
     congr 1
     · refine Finset.prod_congr rfl fun j _ => ?_
       simp [Qubit.rot]
-    · rw [Finset.prod_const, Finset.card_univ, sqrt_two_pow]
+    · rw [Finset.prod_const, Finset.card_univ, Distillation.sqrt_two_pow]
       push_cast
       rw [inv_pow]
   · intro s _ hsy

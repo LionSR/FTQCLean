@@ -235,15 +235,6 @@ theorem sum_pOut_ne_zero [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι) (p 
 
 /-! ### Hilbert space -/
 
-/-- `Z(f) Z(g) = Z(f + g)`. -/
-theorem toMatrix_ofZ_mul_toMatrix_ofZ (f g : ι → F2) :
-    Pauli.toMatrix (Pauli.ofZ f) * Pauli.toMatrix (Pauli.ofZ g) =
-      Pauli.toMatrix (Pauli.ofZ (f + g)) := by
-  rw [CSSCode.toMatrix_ofZ_eq_diagonal, CSSCode.toMatrix_ofZ_eq_diagonal,
-    CSSCode.toMatrix_ofZ_eq_diagonal, diagonal_mul_diagonal]
-  congr 1; funext v
-  rw [add_dotProduct, F2.neg_one_pow_val_add]
-
 /-- The product noise `ℰ^{⊗n}(η) = ∑_f p^{|f|} (1-p)^{n-|f|} Z(f) η Z(f)` of independent `Z` errors
 of rate `p` (Bravyi–Haah, arXiv:1209.2426v1, §4, eq. `TE`, expanded over the error sets). -/
 noncomputable def zNoise (p : ℝ) (η : Matrix (ι → F2) (ι → F2) ℂ) :
@@ -309,7 +300,7 @@ theorem ketBra_projector_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ
             rw [add_sub_cancel]
         _ = Pauli.toMatrix (Pauli.ofZ (T.logicalPart f ᵥ* T.G₁)) *ᵥ
               (Pauli.toMatrix (Pauli.ofZ (f - T.logicalPart f ᵥ* T.G₁)) *ᵥ T.magicState) := by
-            rw [mulVec_mulVec, toMatrix_ofZ_mul_toMatrix_ofZ]
+            rw [mulVec_mulVec, ← map_mul, ← GenPauli.ofZ_add]
         _ = _ := by rw [toMatrix_ofZ_mulVec_of_mem T hg T.magicState_mem_codeSpace]
     rw [key]
   · rw [ite_eq_right hf, ite_eq_right fun h => hf h.1, ketBra_zero]

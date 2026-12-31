@@ -133,12 +133,14 @@ section Rot
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-private theorem ofReal_cos_eq (x : ℝ) :
+/-- Euler's formula for the cosine, with the inverse of the phase. -/
+theorem ofReal_cos_eq (x : ℝ) :
     ((Real.cos x : ℝ) : ℂ) =
       (Complex.exp ((x : ℂ) * Complex.I) + (Complex.exp ((x : ℂ) * Complex.I))⁻¹) / 2 := by
   rw [Complex.ofReal_cos, Complex.cos, ← Complex.exp_neg, neg_mul]
 
-private theorem I_mul_ofReal_sin_eq (x : ℝ) :
+/-- Euler's formula for the sine, with the inverse of the phase. -/
+theorem I_mul_ofReal_sin_eq (x : ℝ) :
     Complex.I * ((Real.sin x : ℝ) : ℂ) =
       (Complex.exp ((x : ℂ) * Complex.I) - (Complex.exp ((x : ℂ) * Complex.I))⁻¹) / 2 := by
   rw [Complex.ofReal_sin, Complex.sin, ← Complex.exp_neg, neg_mul]

@@ -144,6 +144,24 @@ inductive MStep {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] (p :
       (hB : Matrix.IsSupportedOn (X := fun _ : A => F2) B (spread p k.wires))
       (hr : r' = r ∨ k.isMeas = true ∧ ∃ b, r' = Function.update r l b) : MStep p θ l k 1 r r' B
 
+/-- A step changes the outcome of its own location only. -/
+theorem MStep.agree {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C}
+    {θ : Bc → F2} {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
+    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ l k s r r' B) {i : ℕ} (hi : i ≠ l) :
+    r' i = r i := by
+  have h1 : ∀ b, Function.update r l b i = r i := fun b => Function.update_of_ne hi _ _
+  cases h with
+  | ok h =>
+    cases k <;> simp only [MLoc.Ideal] at h
+    case meas a =>
+      obtain ⟨b, rfl, -⟩ := h
+      exact h1 b
+    all_goals rw [h.1]
+  | fault _ hr =>
+    rcases hr with rfl | ⟨-, b, rfl⟩
+    · rfl
+    · exact h1 b
+
 /-- **A run of a program with measurements** (Gottesman, Definitions 10.10, 10.11) on wires held by
 registers, where `p` gives the register of each wire: the
 locations are numbered from `l`; the run has `s` faults, starts with the outcomes `r`, ends with

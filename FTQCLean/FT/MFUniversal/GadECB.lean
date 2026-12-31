@@ -27,7 +27,7 @@ data bit. With one fault in two rounds, one of them is fault-free.
 
 * `MFGad.sem_of_chain`: a nonzero entry of a chain of maps is a run of its locations.
 * `MFGad.sem_ecB_zero`, `MFGad.sem_ecB_one`: the runs of the EC gadget of a block of bits.
-* `MFGad.ecB_length`, `MFGad.isECd_ecB`.
+* `MFGad.length_ecB`, `MFGad.isECd_ecB`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–290, Figure 15.5), Definitions 10.10, 10.11.
@@ -713,10 +713,6 @@ theorem exists_eq_sum_single_kronecker {Lb R : Type} [Fintype Lb] [DecidableEq L
   · rw [h _ _ hl]
     refine (Finset.sum_eq_zero fun l₀ _ => ?_).symm
     rw [ite_eq_right fun h' => hl (h'.1.symm.trans h'.2), zero_mul]
-
-/-- The EC gadget of a block of bits has `224` locations. -/
-theorem ecB_length : ecB.length = 224 := by
-  simp [ecB, ecB1, List.length_flatMap]
 
 set_option maxRecDepth 8000 in
 /-- **The EC gadget of a block of bits satisfies the ECRP, and the ECCP up to operators

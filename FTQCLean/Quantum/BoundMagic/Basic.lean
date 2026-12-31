@@ -53,13 +53,8 @@ theorem neg_one_pow_val_add (a b : F2) :
 theorem neg_one_pow_val_mul_self (a : F2) : ((-1 : ℂ) ^ a.val) * (-1) ^ a.val = 1 := by
   rw [← pow_add, ← two_mul, pow_mul]; simp
 
-/-- In characteristic two, adding a bit string twice does nothing. -/
-theorem add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
-  funext i
-  simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
 theorem eq_add_comm {ι : Type*} (t s x : ι → F2) : t = s + x ↔ s = t + x := by
-  constructor <;> rintro rfl <;> rw [add_add_cancel]
+  constructor <;> rintro rfl <;> rw [F2.vec_add_add_cancel]
 
 end Signs
 

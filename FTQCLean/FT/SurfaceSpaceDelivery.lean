@@ -38,7 +38,7 @@ open PatchWire (Q Product side emit inlet)
 open Calendar (Key)
 
 def take : Feed K r n k → Leg K r n k
-  | .inl (a, p, b, q) => rowPin a (Row.contact K (side b q) (Terminal.prep p))
+  | .inl (a, p, b, q) => rowPin a (Row.contact K (side b q) (Route.basis p))
   | .inr (s, p, x) => seedPin n s (Growing.contact x p)
 
 theorem take_unique : Function.Injective (take (K := K) (r := r) (n := n) (k := k)) := by
@@ -56,7 +56,7 @@ theorem take_unique : Function.Injective (take (K := K) (r := r) (n := n) (k := 
 theorem adjacent (d : Feed K r n k) : instant (take d) = instant (give d) + 1 := by
   rcases d with ⟨a, p, b, q⟩|⟨⟨j, u⟩, p, x⟩
   · refine Eq.trans ?_ ((end_time (Job.ancilla a p b) q).trans (Epoch.bell a p b)).symm
-    change Epoch.time (.inl (a, (Row.contact K (side b q) (Terminal.prep p)).1)) = _
+    change Epoch.time (.inl (a, (Row.contact K (side b q) (Route.basis p)).1)) = _
     rw [Epoch.port_time]
     exact congrArg (Epoch.begins a + ·) (Offset.load _ (Terminal.prep_stage p))
   rw [give, end_time, job, Epoch.strip]

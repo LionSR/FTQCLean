@@ -84,12 +84,6 @@ theorem compIn_isolated {G : SimpleGraph V} {S : Finset V} {u x y : V}
   have hadj' : (G.induce (S : Set V)).Adj ⟨x, hxS⟩ ⟨y, hy⟩ := hadj
   exact mem_compIn.2 ⟨huS, hy, hux.trans hadj'.reachable⟩
 
-/-- Reachability in an induced subgraph persists in a larger induced subgraph. -/
-theorem Reachable.induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B) {a b : V}
-    {ha : a ∈ A} {hb : b ∈ A} (h : (G.induce A).Reachable ⟨a, ha⟩ ⟨b, hb⟩) :
-    (G.induce B).Reachable ⟨a, hAB ha⟩ ⟨b, hAB hb⟩ :=
-  h.map (G.induceHomOfLE hAB).toHom
-
 private theorem reachable_induce_compIn {G : SimpleGraph V} {S : Finset V}
     {u : V} (hu : u ∈ S) {a b : (S : Set V)}
     (ha : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ a)

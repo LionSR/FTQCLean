@@ -822,6 +822,29 @@ noncomputable def transversalH (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKron fun _ => Qubit.hadamard
 
+/-- The entries of transversal Hadamard: `⟨s| H^⊗n |t⟩ = 2^{-n/2} (-1)^{s · t}` (Gottesman,
+eq. (5.9)). -/
+theorem transversalH_apply (s t : ι → F2) :
+    transversalH ι s t =
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (s ⬝ᵥ t).val := by
+  classical
+  have hprod : ∀ u : Finset ι,
+      ∏ i ∈ u, (-1 : ℂ) ^ (s i * t i).val = (-1) ^ (∑ i ∈ u, s i * t i).val := by
+    intro u
+    induction u using Finset.induction_on with
+    | empty => simp
+    | insert a u ha ih =>
+      rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.neg_one_pow_val_add]
+  rw [transversalH, Matrix.piKron_apply]
+  simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
+    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+  congr 1
+  rw [dotProduct, ← hprod]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rcases F2.eq_zero_or_eq_one (s i) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (t i) with h' | h' <;>
+    simp [h, h', show (1 : ZMod 2).val = 1 from rfl]
+
 /-- Transversal Hadamard is unitary. -/
 theorem transversalH_mem_unitaryGroup :
     transversalH ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by

@@ -352,8 +352,6 @@ theorem ind_add_self (K : Finset κ) : ind K + ind K = (0 : κ → F2) := by
 
 theorem neg_F2 {α : Type*} (y : α → F2) : -y = y := funext fun _ => F2.neg_eq _
 
-theorem sub_F2 {α : Type*} (y z : α → F2) : y - z = y + z := by rw [sub_eq_add_neg, neg_F2]
-
 omit [DecidableEq κ] in
 /-- The syndrome of the error between two states. -/
 theorem H_of_mem {ya yb E : ι → F2} (h : yb - ya - E ∈ C.S) : C.H E = C.H yb - C.H ya := by
@@ -371,15 +369,9 @@ theorem mem_defects_or {ya yb E : ι → F2} (h : yb - ya - E ∈ C.S) {c : κ} 
   exact hc rfl
 
 omit [Fintype ι] in
-theorem ne_zero_of_add {a b : ι → F2} {i : ι} (h : (a + b) i ≠ 0) : a i ≠ 0 ∨ b i ≠ 0 := by
-  by_contra hn
-  simp only [not_or, not_not] at hn
-  simp [hn.1, hn.2] at h
-
-omit [Fintype ι] in
 theorem ne_zero_of_sub {a b : ι → F2} {i : ι} (h : (a - b) i ≠ 0) : a i ≠ 0 ∨ b i ≠ 0 := by
-  rw [sub_F2] at h
-  exact ne_zero_of_add h
+  rw [F2.vec_sub_eq_add] at h
+  exact F2.ne_zero_or_ne_zero_of_add h
 
 omit [Fintype ι] in
 theorem ne_zero_of_sum {γ : Type*} {s : Finset γ} {f : γ → ι → F2} {i : ι}
@@ -954,14 +946,14 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
       refine C.neutral_of (O := C.restr (R (.inl K)) E + C.cr ξ K) ?_ (fun i hi => ?_) hdU hξΛ
       · rw [map_add, hHl K hK K' hK' hl, C.H_cr hT (by nlinarith) (part_diam hsp₁ hK) hN,
           add_right_comm, ind_add_self, zero_add]
-      · rcases ne_zero_of_add hi with hi | hi
+      · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
         · exact hnl K hK K' hK' hl i hi
         · exact hcrU K K' i hi
     · intro hN
       refine C.neutral_of (O := C.restr (R (.inl K)) E + C.cr ξ K') ?_ (fun i hi => ?_) hdU hξΛ
       · rw [map_add, hHl K hK K' hK' hl, C.H_cr hT (by nlinarith) (part_diam hsp₂ hK') hN,
           add_assoc, ind_add_self, add_zero]
-      · rcases ne_zero_of_add hi with hi | hi
+      · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
         · exact hnl K hK K' hK' hl i hi
         · exact hcrU' K K' i hi
   -- the partners
@@ -988,7 +980,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     have hW'n : ∀ i, W' K' i ≠ 0 → C.NearC (O K) ((α + 6) * ξ + 2) (C.loc i) := by
       intro i hi
       simp only [W', ← hKdef] at hi
-      rcases ne_zero_of_add hi with hi | hi
+      rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
       · exact hWn i hi
       · refine ⟨c₀, hc₀, ?_⟩
         have e : (α + 6) * ξ = (α + 2) * ξ + 4 * ξ := by ring
@@ -1084,7 +1076,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
           C.H_cr hT (by nlinarith) (part_diam hsp₂ hK'P) hN', sub_eq_zero, add_right_comm,
           ind_add_self, zero_add]
       · rcases ne_zero_of_sub hi with hi | hi
-        · rcases ne_zero_of_add hi with hi | hi
+        · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
           · exact hnl K hKP _ hK'P hlK i hi
           · exact hcrU K _ i hi
         · exact hcrU' K _ i hi
@@ -1105,7 +1097,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
       funext c
       simp only [Pi.add_apply, ind_apply, notMem_empty, ite_false, add_zero, Pi.zero_apply]
       exact F2.add_self _
-    · rcases ne_zero_of_add hi with hi | hi
+    · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
       · exact hnu K hKP hl i hi
       · exact C.cr_near ξ K i hi
   have ht3 : ∀ K' ∈ Pu', pc (.inr K') - F' K' ∈ C.S := by
@@ -1256,7 +1248,7 @@ theorem inv_final {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
       funext c
       simp only [Pi.add_apply, ind_apply, notMem_empty, ite_false, add_zero, Pi.zero_apply]
       exact F2.add_self _
-    · rcases ne_zero_of_add hi with hi | hi
+    · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
       · exact ((C.restr_ne hi).1 : C.NearC K ξ _).mono C (by omega)
       · exact C.cr_near ξ K i hi
   have hsplit : (∑ K ∈ P, if C.Neutral Λ K then C.cr ξ K else W K) =
@@ -1290,9 +1282,9 @@ theorem inv_final {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
     exact C.S.add_mem (C.S.add_mem hE hmem) (C.S.sum_mem hstab)
   · have e : (α + 9) * ξ + 4 = (α + 6) * ξ + 2 + 3 * ξ + 2 := by ring
     intro i hi
-    rcases ne_zero_of_add hi with hi | hi
-    · rcases ne_zero_of_add hi with hi | hi
-      · rcases ne_zero_of_add hi with hi | hi
+    rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
+    · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
+      · rcases F2.ne_zero_or_ne_zero_of_add hi with hi | hi
         · obtain ⟨c, hc, h⟩ := hA i hi
           exact ⟨c, mem_union_left _ hc, by nlinarith⟩
         · obtain ⟨K, hK, hiK⟩ := ne_zero_of_sum hi

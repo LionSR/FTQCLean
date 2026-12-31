@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.FrameSquaring
 import FTQCLean.FT.PairPhases
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Frame squaring for system ⊗ bath matrices
@@ -413,18 +414,14 @@ theorem twirled_errorProb_le (U : Matrix ((ι → F2) × B) ((ι → F2) × B) �
   rw [pow_mul']
   exact pow_le_pow_left₀ (norm_nonneg _) h2 2
 
-omit [Fintype ι] [DecidableEq ι] [Fintype B] [DecidableEq B] in
-theorem sum_norm_sq_eq_dotProduct {n : Type} [Fintype n] (w : n → ℂ) :
-    ((∑ i, ‖w i‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := by
-  simp [dotProduct, Complex.conj_mul']
-
 /-- For a unitary `U`, `∑_{x,z} ‖coef U x z ψ‖² = ‖ψ‖²`. -/
 theorem sum_coef_sq_eq {U : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ} (hU : U ∈ unitary _)
     (ψ : B → ℂ) : ∑ x, ∑ z, ∑ b, ‖(coef U x z *ᵥ ψ) b‖ ^ 2 = ∑ b, ‖ψ b‖ ^ 2 := by
   have hv : ∀ s : ι → F2, ∑ p, ‖(U *ᵥ vec s ψ) p‖ ^ 2 = ∑ b, ‖ψ b‖ ^ 2 := fun s => by
     have h : ∑ p, ‖(U *ᵥ vec s ψ) p‖ ^ 2 = ∑ p, ‖vec s ψ p‖ ^ 2 := by
       apply Complex.ofReal_injective
-      rw [sum_norm_sq_eq_dotProduct, sum_norm_sq_eq_dotProduct, star_mulVec, ← dotProduct_mulVec,
+      rw [← Matrix.star_dotProduct_self_eq_sum, ← Matrix.star_dotProduct_self_eq_sum, star_mulVec,
+          ← dotProduct_mulVec,
         mulVec_mulVec, ← star_eq_conjTranspose, (Unitary.mem_iff.1 hU).1, one_mulVec]
     rw [h, Fintype.sum_prod_type, sum_eq_single s (fun t _ ht => by simp [vec, ht]) (by simp)]
     simp [vec]

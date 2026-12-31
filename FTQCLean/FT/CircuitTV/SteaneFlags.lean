@@ -32,19 +32,18 @@ namespace TVSteane
 
 /-! ### The Hamming code -/
 
-/-- Bit `j` of the binary label `q + 1` of qubit `q`. -/
-def lab (q : Fin 7) (j : Fin 3) : F2 := if (q.val + 1) / 2 ^ j.val % 2 = 1 then 1 else 0
-
 /-- Row `j` of the Hamming parity-check matrix. -/
-def ham (j : Fin 3) : Fin 7 → F2 := fun q => lab q j
+def ham (j : Fin 3) : Fin 7 → F2 := fun q => Steane713.labelBit q j
 
 /-- The all-ones vector, the logical `Z`. -/
 def ones : Fin 7 → F2 := fun _ => 1
 
-theorem lab_eq_one_or (q : Fin 7) (j : Fin 3) : lab q j = 0 ∨ lab q j = 1 := by
-  unfold lab; split_ifs <;> simp
+theorem lab_eq_one_or (q : Fin 7) (j : Fin 3) :
+    Steane713.labelBit q j = 0 ∨ Steane713.labelBit q j = 1 := by
+  unfold Steane713.labelBit; split_ifs <;> simp
 
-theorem card_supp (j : Fin 3) : (univ.filter fun q : Fin 7 => lab q j = 1).card = 4 := by
+theorem card_supp (j : Fin 3) :
+    (univ.filter fun q : Fin 7 => Steane713.labelBit q j = 1).card = 4 := by
   revert j; decide
 
 theorem ham_orth (i j : Fin 3) : ham i ⬝ᵥ ham j = 0 := by
@@ -53,14 +52,15 @@ theorem ham_orth (i j : Fin 3) : ham i ⬝ᵥ ham j = 0 := by
 theorem ham_ones (j : Fin 3) : ham j ⬝ᵥ ones = 0 := by
   revert j; decide
 
-theorem lab_ne_zero (q : Fin 7) : ∃ j, lab q j ≠ 0 := by
+theorem lab_ne_zero (q : Fin 7) : ∃ j, Steane713.labelBit q j ≠ 0 := by
   revert q; decide
 
 /-- The third point `q ⊕ q'` of the Fano line through `q` and `q'`. -/
 def third (q q' : Fin 7) : Fin 7 :=
   ⟨(((q.val + 1) ^^^ (q'.val + 1)) - 1) % 7, Nat.mod_lt _ (by norm_num)⟩
 
-theorem third_lab : ∀ q q' : Fin 7, q ≠ q' → ∀ j, lab q j + lab q' j + lab (third q q') j = 0 := by
+theorem third_lab : ∀ q q' : Fin 7, q ≠ q' → ∀ j,
+    Steane713.labelBit q j + Steane713.labelBit q' j + Steane713.labelBit (third q q') j = 0 := by
   decide
 
 /-! ### The schedules -/
@@ -77,17 +77,17 @@ def steane (σ τ : Fin 3 → Fin 4 → Fin 7) : Sched (Fin 7) where
 /-- The slot orders enumerate the supports of the checks. -/
 structure Valid (σ τ : Fin 3 → Fin 4 → Fin 7) : Prop where
   injX : ∀ a, Function.Injective (σ a)
-  suppX : ∀ a k, lab (σ a k) a = 1
+  suppX : ∀ a k, Steane713.labelBit (σ a k) a = 1
   injZ : ∀ b, Function.Injective (τ b)
-  suppZ : ∀ b k, lab (τ b k) b = 1
+  suppZ : ∀ b k, Steane713.labelBit (τ b k) b = 1
 
 variable {σ τ : Fin 3 → Fin 4 → Fin 7}
 
 /-- An order enumerating the support of a Hamming row gives that row. -/
 theorem sum_order_eq {ρ : Fin 4 → Fin 7} {j : Fin 3} (hinj : Function.Injective ρ)
-    (hsupp : ∀ k, lab (ρ k) j = 1) (q : Fin 7) :
+    (hsupp : ∀ k, Steane713.labelBit (ρ k) j = 1) (q : Fin 7) :
     (∑ k, if some (ρ k) = some q then (1 : F2) else 0) = ham j q := by
-  have himg : univ.image ρ = univ.filter fun q : Fin 7 => lab q j = 1 := by
+  have himg : univ.image ρ = univ.filter fun q : Fin 7 => Steane713.labelBit q j = 1 := by
     refine eq_of_subset_of_card_le (fun r hr => ?_) ?_
     · obtain ⟨k, _, rfl⟩ := mem_image.1 hr
       exact mem_filter.2 ⟨mem_univ _, hsupp k⟩

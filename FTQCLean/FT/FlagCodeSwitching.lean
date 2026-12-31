@@ -314,10 +314,10 @@ variable (C : LocationFlagCircuit ι w)
 `0 < k ≤ w - 2` the suffix after gate `k` with or without an `X` on the data qubit of gate
 `k`. -/
 def hookX : List (ι → F2) :=
-  0 :: Symp.x (push C.pos (mask (sufN 0) C.ctrl)) ::
+  0 :: Symp.x (push C.pos (mask (tailPat _ 0) C.ctrl)) ::
     ((List.finRange w).filter fun k => 0 < k.val ∧ k.val ≤ w - 2).flatMap fun k =>
-      [Symp.x (push C.pos (mask (sufN k.val) C.ctrl) + push C.pos (single1 k 0 0)),
-        Symp.x (push C.pos (mask (sufN k.val) C.ctrl) + push C.pos (single1 k 1 0))]
+      [Symp.x (push C.pos (mask (tailPat _ k.val) C.ctrl) + push C.pos (single1 k 0 0)),
+        Symp.x (push C.pos (mask (tailPat _ k.val) C.ctrl) + push C.pos (single1 k 1 0))]
 
 omit [Fintype ι] in
 theorem x_mem_hookX {g : Symp ι F2} (hg : g ∈ C.hookSet) : Symp.x g ∈ C.hookX := by

@@ -116,7 +116,7 @@ theorem inner_eq (a b : Fin 7 → F2) :
   have hterm : ∀ x, star (mperp x) * (tN *ᵥ (toMatrix (⟨a, b, 0⟩ : Pauli (Fin 7)) *ᵥ
       (tNᴴ *ᵥ mag))) x = ∑ i : Fin 4, ((mono a b (x, i)).1 : ℂ) * omega ^ (mono a b (x, i)).2 := by
     intro x
-    simp only [tN, diagonal_conjTranspose, mulVec_diagonal, CheckGSJ.toMatrix_mulVec_apply,
+    simp only [tN, diagonal_conjTranspose, mulVec_diagonal, Pauli.toMatrix_mulVec_apply,
       Pi.star_apply, prod_tb, star_pow, star_omega, hw, mperp, mag, magic, Pi.sub_apply,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul, cosetState_eq, star_sub, star_mul',
       Fintype.card_fin, Fin.sum_univ_four, mono, sub_zero, ZMod.val_zero, pow_zero, one_mul]

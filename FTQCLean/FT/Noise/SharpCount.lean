@@ -83,15 +83,11 @@ noncomputable def spike (t : ℕ) (a : ℝ) (S : Finset X) : ℝ :=
   (if S.card = t then a / (Fintype.card X).choose t else 0) +
     if S = ∅ then 1 - a else 0
 
-omit [DecidableEq X] in
-private theorem filter_card : univ.filter (fun S : Finset X => S.card = t) =
-    univ.powersetCard t := by ext; simp [mem_powersetCard]
-
 theorem spike_sum (ht : t ≤ Fintype.card X) (a : ℝ) :
     ∑ S : Finset X, spike t a S = 1 := by
   have hn : (0 : ℝ) < (Fintype.card X).choose t := by exact_mod_cast Nat.choose_pos ht
   unfold spike
-  rw [sum_add_distrib, ← sum_filter, filter_card, sum_const, nsmul_eq_mul,
+  rw [sum_add_distrib, ← sum_filter, Finset.univ_filter_card_eq, sum_const, nsmul_eq_mul,
     card_powersetCard, card_univ, mul_div_cancel₀ _ hn.ne', sum_ite_eq', ite_eq_left (mem_univ _)]
   ring
 

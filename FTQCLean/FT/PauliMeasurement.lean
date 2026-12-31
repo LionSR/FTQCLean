@@ -162,18 +162,6 @@ private theorem sgn_add (x y : F2) : sgn (x + y) = sgn x * sgn y := by
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [sgn, show (1 + 1 : F2) = 0 from rfl,
       show (1 : F2).val = 1 from rfl]
 
-private theorem sgn_mul_val (x y : F2) : (-1 : ℂ) ^ (x.val * y.val) = sgn (x * y) := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-      simp [sgn, show (1 : F2).val = 1 from rfl]
-
-omit [DecidableEq ι] in
-private theorem prod_sgn (f : ι → F2) : ∏ i, sgn (f i) = sgn (∑ i, f i) := by
-  classical
-  induction (Finset.univ : Finset ι) using Finset.induction with
-  | empty => simp [sgn]
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, sgn_add]
-
 omit [DecidableEq ι] in
 /-- The parity of the outcome bits, as a sign, is `(−1)^{wt b}`. -/
 theorem neg_one_pow_val_sum (b : ι → F2) :
@@ -183,15 +171,6 @@ theorem neg_one_pow_val_sum (b : ι → F2) :
     refine Finset.sum_congr rfl fun i _ => ?_
     rcases F2.eq_zero_or_eq_one (b i) with h | h <;> simp [h]
   rw [h, ZMod.val_natCast, ← neg_one_pow_eq_pow_mod_two]
-
-/-- The entries of `H^{⊗n}`: `⟨b| H^{⊗n} |a⟩ = 2^{−n/2} (−1)^{b · a}`. -/
-theorem transversalH_apply (b a : ι → F2) :
-    Clifford.transversalH ι b a =
-      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (b ⬝ᵥ a).val := by
-  simp only [Clifford.transversalH, piKron_apply, Qubit.hadamard, Matrix.smul_apply, of_apply,
-    smul_eq_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, sgn_mul_val]
-  rw [prod_sgn]
-  rfl
 
 omit [DecidableEq ι] in
 /-- The operator for the all-zero configuration is the identity. -/
@@ -230,7 +209,8 @@ theorem catMeasurement [Nonempty ι] (U : ι → Matrix F2 F2 ℂ) (ψ : (ι →
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) •
         ((1 + ((-1 : ℂ) ^ σ.val * (-1) ^ hammingNorm b) • piKron U) *ᵥ ψ) := by
   rw [catCircuit_branch_of_support U ψ (zero_ne_one : (0 : ι → F2) ≠ 1)
-    (fun a h0 h1 => catState_apply_of_ne h0 h1), transversalH_apply, transversalH_apply,
+    (fun a h0 h1 => catState_apply_of_ne h0 h1), Clifford.transversalH_apply,
+        Clifford.transversalH_apply,
     catState_apply_zero, catState_apply_one, ctrlPow_zero, ctrlPow_one, dotProduct_zero,
     show (0 : F2).val = 0 from rfl, pow_zero, mul_one, one_mulVec, add_mulVec, one_mulVec,
     smul_mulVec, smul_add, smul_smul]
@@ -313,8 +293,8 @@ theorem catMeasurement_X_error {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j 
       · have := congrArg (· + Pi.single j 1) h
         simpa [add_assoc, F2.vec_add_self] using this),
     hval, hval, F2.vec_add_self, add_assoc, F2.vec_add_self, add_zero, catState_apply_zero,
-    catState_apply_one, ctrlPow_single, ctrlPow_one_add_single hU, transversalH_apply,
-    transversalH_apply, dotProduct_add, dotProduct_single, mul_one]
+    catState_apply_one, ctrlPow_single, ctrlPow_one_add_single hU, Clifford.transversalH_apply,
+    Clifford.transversalH_apply, dotProduct_add, dotProduct_single, mul_one]
   have h1 : (b ⬝ᵥ (1 : ι → F2)) = ∑ i, b i := by simp [dotProduct]
   have hsgn : (-1 : ℂ) ^ (∑ i, b i + b j).val =
       (-1) ^ hammingNorm b * (-1) ^ (b j).val := by

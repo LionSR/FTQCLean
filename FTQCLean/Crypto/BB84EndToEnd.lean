@@ -114,10 +114,6 @@ noncomputable def bellAmp (x z a b : F2) : ℂ :=
     (invSqrtTwo : ℂ) * (Complex.I ^ (if x = 1 ∧ z = 1 then 1 else 0) * (-1) ^ (z * a).val)
   else 0
 
-theorem I_pow_natCast_val (n : ℕ) : Complex.I ^ (n : ZMod 4).val = Complex.I ^ n := by
-  rw [ZMod.val_natCast]
-  conv_rhs => rw [← Nat.div_add_mod n 4, pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
-
 theorem neg_one_pow_val_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
     (-1 : ℂ) ^ (∑ i ∈ s, f i).val = ∏ i ∈ s, (-1 : ℂ) ^ (f i).val := by
   classical
@@ -146,7 +142,7 @@ theorem pauliBell_apply_eq_prod (v : Symp ι F2) (a b : ι → F2) :
     pauliBell v (a, b) = ∏ i, bellAmp (v (Sum.inl i)) (v (Sum.inr i)) (a i) (b i) := by
   rw [pauliBell, bellVec, bellOf_apply, Pauli.hermBasis_op, Pauli.toMatrix_apply]
   simp only [bellAmp, Fintype.prod_ite_zero, Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase,
-    I_pow_natCast_val]
+    ZMod.val_natCast, ← Complex.I_pow_eq_pow_mod]
   have hiff : b = a + Symp.x v ↔ ∀ i, b i = a i + v (Sum.inl i) := by
     rw [funext_iff]
     rfl
@@ -608,7 +604,8 @@ theorem pauliBell_apply (v : Symp G F2) (a b : G → F2) :
     pauliBell v (a, b) = (if b = a + Symp.x v then
       Complex.I ^ Pauli.numY v * (-1) ^ (Symp.z v ⬝ᵥ a).val else 0) * amp (G → F2) := by
   rw [pauliBell, bellVec, bellOf_apply, Pauli.hermBasis_op, Pauli.toMatrix_apply]
-  simp only [Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase, I_pow_natCast_val]
+  simp only [Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase, ZMod.val_natCast,
+    ← Complex.I_pow_eq_pow_mod]
 
 /-- The Bell state with label `0` is the maximally entangled state `|Φ⁺⟩`. -/
 theorem pauliBell_zero : pauliBell (0 : Symp G F2) = phiPlus (G → F2) := by

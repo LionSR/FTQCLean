@@ -45,14 +45,6 @@ theorem prefixParity_add (t δ : Fin m → F2) :
   funext r
   simp only [prefixParity, Pi.add_apply, sum_add_distrib]
 
-/-- The frame mask of the split is additive in the bridge word (DKLP §6.3). -/
-theorem frameMask_add (t δ : Fin m → F2) :
-    frameMask (t + δ) = frameMask t + frameMask δ := by
-  rw [frame_geometry, frame_geometry, frame_geometry, prefixParity_add]
-  funext q
-  rcases q with (⟨r, c⟩ | u) | (⟨r, c⟩ | u) <;> simp only [Sum.elim_inl, Sum.elim_inr,
-    Pi.add_apply, add_zero] <;> split_ifs <;> simp
-
 /-- The split frames compose: the frame of `t + δ` is the frame of `t` followed by the frame of
 `δ` (DKLP §6.3). -/
 theorem frame_toMatrix_add (t δ : Fin m → F2) :
@@ -60,7 +52,7 @@ theorem frame_toMatrix_add (t δ : Fin m → F2) :
   rw [frame_diagonal, frame_diagonal, frame_diagonal, diagonal_mul_diagonal]
   congr 1
   funext x
-  rw [frameMask_add, add_dotProduct, sign_add, mul_comm]
+  rw [Split.frameMask_add, add_dotProduct, sign_add, mul_comm]
 
 /-- **Decoded outcome of the split** (DKLP §6.3): correcting the physical split with the
 decoded bridge word `t + δ`, where `t` is the read word, gives the actual corrected branch

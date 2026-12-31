@@ -53,6 +53,8 @@ open HilbertStrip SteaneCh Wire
 
 namespace MFGad
 
+open CompiledEC (WSb)
+
 section Encoder
 
 variable {X : Type}
@@ -201,11 +203,11 @@ theorem dW_injective : Function.Injective dW := fun i j h => by
 /-- **An operator on the data wires of a block with the identity on the workspace** is the
 operator placed on the data wires. -/
 theorem submatrix_wkEquiv_eq_liftI (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
-    (Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm = liftI dW Φ := by
+    (Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm = liftI dW Φ := by
   ext σ τ
   obtain ⟨⟨d, w⟩, rfl⟩ := wkEquiv.surjective σ
   obtain ⟨⟨d', w'⟩, rfl⟩ := wkEquiv.surjective τ
-  have hd : ∀ (d : Fin 7 → F2) (w : Wk), wkEquiv (d, w) ∘ dW = d := fun _ _ => rfl
+  have hd : ∀ (d : Fin 7 → F2) (w : WSb), wkEquiv (d, w) ∘ dW = d := fun _ _ => rfl
   have hoff : OffImg dW (wkEquiv (d, w)) (wkEquiv (d', w')) ↔ w = w' := by
     constructor
     · intro h
@@ -279,7 +281,7 @@ theorem kron_mul_eq_of_esl_tPrepL {Eb : Type} [Fintype Eb] [DecidableEq Eb] {n :
     (hsl : ∀ e e', EnvSlice.esl e e' N0 ∈ Submodule.span ℂ
       (prodSet (fun l => Set.range ((tPrepL dW).getD l (WLoc.idle ∅)).fam.op) n))
     {Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} (hΦ : Φ *ᵥ MemTower.magV = MemTower.magV) :
-    ((Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
+    ((Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
       (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ)) * N0 = N0 := by
   refine EnvSlice.esl_ext fun e e' => ?_
   rw [EnvSlice.esl_kron_one_mul, submatrix_wkEquiv_eq_liftI]
@@ -303,10 +305,10 @@ theorem mfCode_conj_logOp {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2
         (L ⊗ₖ (1 : Matrix (MRb × (ECQ2 → Eb)) (MRb × (ECQ2 → Eb)) ℂ)) *
         ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).D =
       (MemTower.phiL (L.submatrix MemTower.eF.symm MemTower.eF.symm) ⊗ₖ
-        (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
+        (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,
-    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm from rfl,
+    show mfCodeOf false = (MemTower.sCodeF.envExt WSb wk0).reindexY wkEquiv.symm from rfl,
     BlockCode.reindexY_conj, MemTower.envExt_conj_log, MemTower.sCodeF_conj_log]
   rfl
 

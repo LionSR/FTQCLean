@@ -108,6 +108,19 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Finset Matrix Module
 open scoped Kronecker
 
+/-- The square of `e^{iπ/4}` is `i`. -/
+theorem Complex.exp_pi_div_four_mul_I_mul_self :
+    Complex.exp (↑(Real.pi / 4) * Complex.I) * Complex.exp (↑(Real.pi / 4) * Complex.I) =
+      Complex.I := by
+  rw [← Complex.exp_add]
+  convert Complex.exp_pi_div_two_mul_I using 2
+  push_cast
+  ring
+
+/-- Bit `j` of the binary label `q + 1` of the qubit `q` of the `[[7,1,3]]` code. -/
+def Steane713.labelBit (q : Fin 7) (j : Fin 3) : F2 :=
+  if (q.val + 1) / 2 ^ j.val % 2 = 1 then 1 else 0
+
 namespace Gadget
 
 /-! ### Part 1: `r`-filter, ideal-decoder gadget properties, and `exRec` composition -/
@@ -2658,19 +2671,6 @@ theorem Z_zero_mul_Z_mem_catStab {w : ℕ} (i : Fin w) :
   · rw [← catGen_of_ne_zero hi]
     exact Subgroup.subset_closure ⟨i, rfl⟩
 
-private theorem pauli_toMatrix_mulVec {α : Type*} [Fintype α] [DecidableEq α]
-    (P : Pauli α) (ψ : (α → F2) → ℂ) (t : α → F2) :
-    (Pauli.toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  have hxx : P.x + P.x = 0 := funext fun i => F2.add_self (P.x i)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [Pauli.toMatrix_apply, add_assoc, hxx, add_zero, ite_eq_left rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply]
-    have hne : t ≠ s + P.x := fun h => hs (by rw [h, add_assoc, hxx, add_zero])
-    simp [hne]
-  · intro habs; exact absurd (Finset.mem_univ _) habs
-
 /-- The `w`-qubit cat state `|cat_w⟩ = (|0…0⟩ + |1…1⟩) / √2`
 (Gottesman, Section 11.1, eq. (11.1), p. 180). -/
 noncomputable def catState (w : ℕ) : (Fin w → F2) → ℂ :=
@@ -2684,7 +2684,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
   unfold catGen
   split_ifs with hi
   · ext s
-    rw [pauli_toMatrix_mulVec]
+    rw [Pauli.toMatrix_mulVec_apply]
     simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
       zero_dotProduct, one_mul, catState]
     have h0 : s + (fun _ : Fin w => (1 : F2)) = 0 ↔ s = fun _ => 1 := by
@@ -2702,7 +2702,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
     simp only [h0, h1, add_comm]
   · rw [Z_mul_Z_eq_ofZ]
     ext s
-    rw [pauli_toMatrix_mulVec]
+    rw [Pauli.toMatrix_mulVec_apply]
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct, one_mul]
     by_cases hs0 : s = 0
@@ -2741,7 +2741,7 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
   have hconst : ∀ s : Fin w → F2, (∃ i : Fin w, s i ≠ s ⟨0, hw⟩) → φ s = 0 := by
     rintro s ⟨i, hi⟩
     have hfix := congrFun (hφ _ (Z_zero_mul_Z_mem_catStab i)) s
-    rw [Z_mul_Z_eq_ofZ, pauli_toMatrix_mulVec] at hfix
+    rw [Z_mul_Z_eq_ofZ, Pauli.toMatrix_mulVec_apply] at hfix
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct] at hfix
     have hsum : s ⟨0, hw⟩ + s i = 1 := by
@@ -2755,7 +2755,7 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
     exact (mul_eq_zero.1 h2).resolve_left (by norm_num)
   have h1eq0 : φ (fun _ => 1) = φ 0 := by
     have hfix := congrFun (hφ _ (ofX_all_mem_catStab w)) 0
-    rw [pauli_toMatrix_mulVec] at hfix
+    rw [Pauli.toMatrix_mulVec_apply] at hfix
     simpa using hfix
   ext s
   by_cases hs0 : s = 0
@@ -2786,7 +2786,7 @@ def catStateH (w : ℕ) : (Fin w → F2) → ℂ :=
 theorem toMatrix_ofZ_all_mulVec_catStateH (w : ℕ) :
     Pauli.toMatrix (Pauli.ofZ (fun _ : Fin w => 1)) *ᵥ catStateH w = catStateH w := by
   ext s
-  rw [pauli_toMatrix_mulVec]
+  rw [Pauli.toMatrix_mulVec_apply]
   simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero, one_mul,
     add_zero, dotProduct, catStateH]
   by_cases h : ∑ j : Fin w, s j = 0
@@ -2801,7 +2801,7 @@ theorem toMatrix_X_mul_X_mulVec_catStateH {w : ℕ} (i j : Fin w) :
     ext k <;> simp [GenPauli.X_def]
   rw [hmul]
   ext s
-  rw [pauli_toMatrix_mulVec]
+  rw [Pauli.toMatrix_mulVec_apply]
   simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
     zero_dotProduct, one_mul, catStateH, Pi.add_apply]
   have hsum : ∑ k : Fin w,
@@ -2965,7 +2965,7 @@ theorem toMatrix_tensor_mulVec_tensorSum (P : Pauli ι) (Q : Pauli (Fin w))
     Pauli.toMatrix (GenPauli.tensor (P, Q)) *ᵥ tensorSum ψ φ =
       tensorSum (Pauli.toMatrix P *ᵥ ψ) (Pauli.toMatrix Q *ᵥ φ) := by
   ext s
-  simp only [tensorSum, pauli_toMatrix_mulVec]
+  simp only [tensorSum, Pauli.toMatrix_mulVec_apply]
   have hinl : (s + (GenPauli.tensor (P, Q)).x) ∘ Sum.inl = (s ∘ Sum.inl) + P.x := rfl
   have hinr : (s + (GenPauli.tensor (P, Q)).x) ∘ Sum.inr = (s ∘ Sum.inr) + Q.x := rfl
   have hdot : (GenPauli.tensor (P, Q)).z ⬝ᵥ (s + (GenPauli.tensor (P, Q)).x) =

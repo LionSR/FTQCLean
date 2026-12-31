@@ -109,15 +109,6 @@ theorem sector_clear (y : Four) (hy : y ≠ 0) :
     (Submodule.projMatrix_mulVec_mem _ _) (simplex_mem _), ← Finset.mul_sum,
     signs_sum hy, mul_zero, Pi.zero_apply]
 
-theorem decoder_projector : QRM15.decoder * QRM15.toStabCode.projector = QRM15.decoder := by
-  apply Matrix.conjTranspose_injective
-  rw [Matrix.conjTranspose_mul, QRM15.decoder, Matrix.conjTranspose_conjTranspose,
-    StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
-  apply Matrix.ext_of_mulVec_single
-  intro z
-  rw [← Matrix.mulVec_mulVec]
-  exact Submodule.projMatrix_mulVec_of_mem _ (QRM15.encoder_mulVec_mem_codeSpace _)
-
 theorem encoded_word (v : F2 → ℂ) (t : F2) (x : Four) :
     (QRM15.encoder *ᵥ v) (word t x) = v t * (4 : ℂ)⁻¹ := by
   rw [word, CSSCode.apply_add_of_mem_codeSpace _ (QRM15.encoder_mulVec_mem_codeSpace v)

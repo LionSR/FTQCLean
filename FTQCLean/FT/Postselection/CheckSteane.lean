@@ -54,9 +54,6 @@ theorem neg_one_pow_dot (u v : ι → F2) :
   | empty => simp
   | insert a t ha ih => rw [sum_insert ha, prod_insert ha, AddChar.map_add_eq_mul, ih]
 
-theorem I_pow_natCast_val (m : ℕ) : Complex.I ^ ((m : ZMod 4).val) = Complex.I ^ m := by
-  rw [← phaseChar_apply, ← nsmul_one, AddChar.map_nsmul_eq_pow, phaseChar_one]
-
 /-- The entries of `H_XY^{⊗ n}`. -/
 theorem hxyN_apply (r s : ι → F2) :
     hxyN ι r s = omega⁻¹ ^ Fintype.card ι * Complex.I ^ hammingNorm r *
@@ -81,7 +78,7 @@ theorem hxyN_mul_toMatrix (P : Pauli ι) :
     hxyN ι * toMatrix P = toMatrix (hxyConj P) * hxyN ι := by
   ext t s
   rw [Matrix.mul_apply, Matrix.mul_apply, sum_eq_single (t + 1), sum_eq_single (t + P.x)]
-  · simp only [hxyN_apply, toMatrix_apply, hxyConj, add_add_cancel, ↓reduceIte]
+  · simp only [hxyN_apply, toMatrix_apply, hxyConj, F2.vec_add_add_cancel, ↓reduceIte]
     by_cases hs : t + P.x + 1 = s
     · subst hs
       have hp : ∀ a b c : ZMod 4, Complex.I ^ (a + b + c).val =
@@ -89,22 +86,22 @@ theorem hxyN_mul_toMatrix (P : Pauli ι) :
         simp only [← phaseChar_apply, AddChar.map_add_eq_mul]
       have h2 : ∀ m : ℕ, Complex.I ^ (2 * (m : ZMod 4)).val = (Complex.I ^ m) ^ 2 := fun m => by
         rw [show (2 * (m : ZMod 4)) = ((m * 2 : ℕ) : ZMod 4) by push_cast; ring,
-          I_pow_natCast_val, pow_mul]
+          ZMod.val_natCast, ← Complex.I_pow_eq_pow_mod, pow_mul]
       have hc : t + 1 = t + P.x + 1 + P.x := by
-        rw [add_right_comm t P.x 1, add_add_cancel]
-      simp only [hc, ↓reduceIte, hp, h2, I_pow_natCast_val, mul_one]
+        rw [add_right_comm t P.x 1, F2.vec_add_add_cancel]
+      simp only [hc, ↓reduceIte, hp, h2, ZMod.val_natCast, ← Complex.I_pow_eq_pow_mod, mul_one]
       rw [I_pow_hammingNorm, I_pow_hammingNorm, I_pow_hammingNorm, I_pow_hammingNorm,
         neg_one_pow_dot, neg_one_pow_dot, ← prod_pow]
       have := prod_congr rfl fun i (_ : i ∈ univ) => site (t i) (P.x i) (P.z i)
       simp only [prod_mul_distrib, Pi.add_apply, Pi.one_apply] at this ⊢
       linear_combination (omega⁻¹ ^ Fintype.card ι * Complex.I ^ P.phase.val) * this
     · have h1 : ¬ t + 1 = s + P.x := fun h =>
-        hs ((add_right_comm t P.x 1).trans (by rw [h, add_add_cancel]))
+        hs ((add_right_comm t P.x 1).trans (by rw [h, F2.vec_add_add_cancel]))
       simp [h1, hs]
   · intro r _ hr
     rw [toMatrix_apply]
     split_ifs with h
-    · exact absurd (by rw [h]; exact (add_add_cancel r P.x).symm) hr
+    · exact absurd (by rw [h]; exact (F2.vec_add_add_cancel r P.x).symm) hr
     · rw [zero_mul]
   · simp
   · intro r _ hr

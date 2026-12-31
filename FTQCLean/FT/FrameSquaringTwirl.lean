@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FrameSquaringMatrix
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The twirl identity for system ⊗ bath unitaries
@@ -144,6 +145,6 @@ omit [Fintype ι] [DecidableEq ι] [DecidableEq B] in
 theorem trace_mul_vecMulVec (K : Matrix B B ℂ) (ψ : B → ℂ) :
     trace (K * vecMulVec ψ (star ψ) * Kᴴ) = ((∑ b, ‖(K *ᵥ ψ) b‖ ^ 2 : ℝ) : ℂ) := by
   rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, dotProduct_comm,
-    sum_norm_sq_eq_dotProduct]
+    ← Matrix.star_dotProduct_self_eq_sum]
 
 end FrameSquaring
