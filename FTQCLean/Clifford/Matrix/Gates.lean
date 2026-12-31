@@ -201,7 +201,7 @@ private theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamar
   rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
     Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
   congr 1
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases y with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp
 
 /-- The Hadamard gate is self-adjoint. -/
 theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
