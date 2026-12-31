@@ -183,8 +183,7 @@ theorem inv_sqrt_two_mul_self :
   norm_num
 
 /-- A product of entrywise deltas is the delta of the two words. -/
-theorem _root_.Fintype.prod_ite_apply_eq {ι α : Type*} [Fintype ι] [DecidableEq ι]
-    [DecidableEq α] (u v : ι → α) :
+theorem _root_.Fintype.prod_ite_apply_eq {ι α : Type*} [Fintype ι] [DecidableEq α] (u v : ι → α) :
     (∏ i, if u i = v i then (1 : ℂ) else 0) = if u = v then 1 else 0 := by
   simp only [Fintype.prod_boole, funext_iff]
 

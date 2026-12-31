@@ -309,7 +309,7 @@ theorem liveN_mul_add_succ_iff {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r + 1 < E
     E.liveN (E.chain.start + E.chain.period * k + (r + 1)) i = true ↔
       E.LiveIn k hk (r + 1) i := by
   have hK := E.killAt_mul_add_iff hk hr i
-  have hb := E.not_bornAt_mul_add (k := k) (by omega) hr i
+  have hb := E.not_bornAt_period_mul_add (k := k) (by omega) hr i
   rw [← add_assoc] at hK hb ⊢
   rw [liveN_succ_iff, ih, hK]
   unfold LiveIn

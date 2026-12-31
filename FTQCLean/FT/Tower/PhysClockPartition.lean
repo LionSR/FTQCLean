@@ -682,7 +682,7 @@ theorem waitAt_of_mul_add {k : Fin Nt} {r : ℕ} (hr0 : 0 < r) (hr : r < E.chain
   · rw [hb] at h
     exact ((E.killAt_mul_add_iff k.isLt hr i).1 h).1
   · rw [hb]
-    exact E.not_bornAt_mul_add hr0 hr i
+    exact E.not_bornAt_period_mul_add hr0 hr i
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **The data block of every gate waits across a boundary**: for a well-formed schedule, the

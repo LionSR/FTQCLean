@@ -135,7 +135,7 @@ theorem run_prog_r_final (γ ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i)
 
 /-- The round of the Bell measurement of gate `k`. -/
 def bellRound (k : Fin Nt) : Fin T :=
-  ⟨E.chain.start + E.chain.period * k + 2, E.bellRound_lt k⟩
+  ⟨E.chain.start + E.chain.period * k + 2, E.period_mul_add_two_lt k⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The first ancilla block of gate `k` is read out in the `Z` basis. -/
@@ -189,7 +189,7 @@ theorem bellRec_anc_add_mem (ω : E.Lab → Bool) {k : Fin Nt}
       Symp.x (E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).anc₁) ∈
         LinearCode.ofGenerator E.HZ := by
   have h := E.blockBits_xSt_add_mem ω (E.chain.start + E.chain.period * k + 1)
-    (by have := E.bellRound_lt k; omega) _ hc.2.2
+    (by have := E.period_mul_add_two_lt k; omega) _ hc.2.2
   convert h using 2
   funext q
   rw [E.run_prog_r_read _ ω (E.bellRound k) ⟨k, hc, rfl, Or.inr rfl⟩ (E.basis_lR_anc₁ k) q]
@@ -205,7 +205,7 @@ theorem bellRec_data_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
       Symp.z (E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).data) ∈
         LinearCode.ofGenerator E.HX := by
   have h := E.blockBits_zSt_add_mem hcomm ω (E.chain.start + E.chain.period * k + 1)
-    (by have := E.bellRound_lt k; omega) _ hc.2.1
+    (by have := E.period_mul_add_two_lt k; omega) _ hc.2.1
   convert h using 2
   funext q
   rw [E.run_prog_r_read _ ω (E.bellRound k) ⟨k, hc, rfl, Or.inl rfl⟩

@@ -195,7 +195,7 @@ introduces precisely the two syndromes computed from the words.
 section Syndromes
 
 open Time Time.Detector SurfaceUniversal
-open CodeGrowth (zMeas zMeas_mul_shift zMeas_mul_zph ZFrame.xMeas_mul_shift xMeas_mul_zph)
+open CodeGrowth (zMeas zMeas_mul_shift zMeas_mul_zph xMeas_mul_zph)
 
 abbrev Sheet (m : ℕ) := Mask (Patches m)
 

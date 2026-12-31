@@ -1048,7 +1048,7 @@ theorem xOne_mem_unitaryGroup : Universality.pauliX ∈ Matrix.unitaryGroup F2 �
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h01 : (0 : F2) ≠ 1 := by decide
-  have hx : xOneᴴ = Universality.pauliX := by
+  have hx : (Universality.pauliX)ᴴ = Universality.pauliX := by
     ext a b
     simp only [Matrix.conjTranspose_apply, Universality.pauliX, Matrix.of_apply]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
