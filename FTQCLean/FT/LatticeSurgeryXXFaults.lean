@@ -395,7 +395,7 @@ theorem mulVec_eq_dotProduct {ρ : Type*} [Fintype ρ] [DecidableEq ρ]
 theorem combine_single_top (i : Fin m) (c : Fin (m + 1)) :
     combine m (Pi.single (i, c) 1) 0 0 = Pi.single (⟨i.val, by omega⟩, c) 1 := by
   funext ⟨k, c'⟩
-  simp only [combine, combineRow, ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
+  simp only [combine, combineRow, F2.ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
   by_cases hk : k.val < m
   · simp only [hk, dite_true, ite_true, Fin.ext_iff]
   · have hk' : k.val ≠ i.val := by omega
@@ -404,7 +404,7 @@ theorem combine_single_top (i : Fin m) (c : Fin (m + 1)) :
 theorem combine_single_bot (i : Fin m) (c : Fin (m + 1)) :
     combine m 0 (Pi.single (i, c) 1) 0 = Pi.single (⟨i.val + (m + 1), by omega⟩, c) 1 := by
   funext ⟨k, c'⟩
-  simp only [combine, combineRow, ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
+  simp only [combine, combineRow, F2.ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
   by_cases hk : k.val < m
   · have hk' : k.val ≠ i.val + (m + 1) := by omega
     simp [hk, Fin.ext_iff, hk']

@@ -45,7 +45,7 @@ environments times the identity on the environments of all blocks. -/
 theorem fDec_codeE (e : W × X → Eb) :
     BlockCode.fDec (envCodes Cc Ws.bit e) =
       (BlockCode.fDec (Ws.codes Cc) ⊗ₖ (1 : Matrix (W → X → Eb) (W → X → Eb) ℂ)).submatrix
-        (EnvCode.eD W (X → Eb) F2 Rb) (EnvCode.eP W (X → F2) (X → Eb)) := by
+        (EnvCode.eD W (X → Eb) F2 Rb) (BlockCode.pairEquiv W (X → F2) (X → Eb)) := by
   ext ⟨x, q⟩ f
   change ∏ w, ((Cc (Ws.bit w)).D ⊗ₖ (1 : Matrix (X → Eb) (X → Eb) ℂ))
     ((x w, (q w).1), (q w).2) (f w) = _

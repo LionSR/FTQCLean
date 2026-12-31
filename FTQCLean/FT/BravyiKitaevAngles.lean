@@ -123,7 +123,8 @@ theorem sin_beta_sq : Real.sin beta ^ 2 = (1 - (√3)⁻¹) / 2 := by
   rw [Real.sin_sq, cos_beta_sq]
   ring
 
-private theorem exp_pi_div_four_sq :
+/-- `e^{iπ/4}` squared is `i`. -/
+theorem exp_pi_div_four_sq :
     Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) ^ 2 = Complex.I := by
   rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) =
     (Real.pi / 2 : ℂ) * Complex.I by push_cast; ring, Complex.exp_pi_div_two_mul_I]

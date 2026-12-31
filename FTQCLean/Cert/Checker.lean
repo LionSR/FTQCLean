@@ -41,7 +41,7 @@ Sources:
 ## Main definitions
 
 * **Part 1 (Bit-packed `F2` linear algebra)**:
-  `bitAt`, `vecOfMask`, `maskOfVec`, `popcountNat`, `parityNat`, `dotNat`,
+  `F2.ofNatBit`, `vecOfMask`, `maskOfVec`, `popcountNat`, `parityNat`, `dotNat`,
   `PMat`, `PMat.row`, `PMat.toMatrix`, `PMat.ofMatrix`, `PMat.mulVecNat`,
   `PMat.mulTranspose`, `PMat.transpose`, `PMat.mul`, `PMat.allZero`, `PMat.isIdentity`,
   `PMat.toDistProblem`, `checkEntries`.
@@ -124,10 +124,10 @@ def ofRows (n : ℕ) (rs : List ℕ) : PMat rs.length n :=
 
 /-- Decode a packed matrix `A : PMat m n` to its mathematical `Matrix (Fin m) (Fin n) F2`. -/
 def toMatrix {m n : ℕ} (A : PMat m n) : Matrix (Fin m) (Fin n) F2 :=
-  Matrix.of fun i j => bitAt (A.row i) j.val
+  Matrix.of fun i j => F2.ofNatBit (A.row i) j.val
 
 @[simp] theorem toMatrix_apply {m n : ℕ} (A : PMat m n) (i : Fin m) (j : Fin n) :
-    A.toMatrix i j = bitAt (A.row i) j.val :=
+    A.toMatrix i j = F2.ofNatBit (A.row i) j.val :=
   rfl
 
 /-- Encode any `Matrix (Fin m) (Fin n) F2` into a packed matrix `PMat m n`. -/
@@ -181,9 +181,9 @@ theorem mulVecNat_lt {m n : ℕ} (A : PMat m n) (v : ℕ) : A.mulVecNat v < 2 ^ 
 
 /-- Soundness of packed matrix-vector multiplication `PMat.mulVecNat`. -/
 theorem mulVecNat_sound {m n : ℕ} (A : PMat m n) (v : ℕ) (i : Fin m) :
-    bitAt (A.mulVecNat v) i.val = (A.toMatrix *ᵥ vecOfMask n v) i := by
+    F2.ofNatBit (A.mulVecNat v) i.val = (A.toMatrix *ᵥ vecOfMask n v) i := by
   have hi : i.val < A.rows.length := by rw [A.length_rows]; exact i.isLt
-  rw [mulVecNat, bitAt, testBit_mulVecRows n A.rows v i.val hi, dotNat_eq_dotProduct]
+  rw [mulVecNat, F2.ofNatBit, testBit_mulVecRows n A.rows v i.val hi, dotNat_eq_dotProduct]
   rfl
 
 theorem vecOfMask_mulVecNat {m n : ℕ} (A : PMat m n) (v : ℕ) :
@@ -211,7 +211,7 @@ theorem mulTranspose_sound {m n p : ℕ} (A : PMat m n) (B : PMat p n) :
   have hi : i.val < A.rows.length := by rw [A.length_rows]; exact i.isLt
   have hk : k.val < B.rows.length := by rw [B.length_rows]; exact k.isLt
   simp only [toMatrix_apply, mulTranspose, row, getD_map_of_lt _ _ 0 0 hi]
-  rw [bitAt, testBit_mulVecRows n B.rows _ k.val hk, dotNat_eq_dotProduct, dotProduct_comm]
+  rw [F2.ofNatBit, testBit_mulVecRows n B.rows _ k.val hk, dotNat_eq_dotProduct, dotProduct_comm]
   rfl
 
 /-- Structural helper packing bit `j` across all rows of `rs` into one column bitmask. -/
@@ -280,7 +280,7 @@ theorem transpose_sound {m n : ℕ} (A : PMat m n) :
   have hi : i.val < A.rows.length := by rw [A.length_rows]; exact i.isLt
   simp only [toMatrix_apply, transpose, row, getD_transposeRows n 0 A.rows j.isLt, zero_add,
     Matrix.transpose_apply]
-  rw [bitAt, testBit_packColBit j.val A.rows i.val hi]
+  rw [F2.ofNatBit, testBit_packColBit j.val A.rows i.val hi]
   rfl
 
 /-- Packed matrix multiplication `A * B`, implemented as `A.mulTranspose B.transpose`. -/
@@ -400,7 +400,7 @@ theorem checkEntries_sound {m n : ℕ} {f : ℕ → ℕ → Bool} {A : PMat m n}
   have hi : i.val < A.rows.length := by rw [A.length_rows]; exact i.isLt
   have hbit := checkRowsEntries_sound f n 0 A.rows h i.val hi j.val j.isLt
   simp only [Nat.zero_add] at hbit
-  simp only [PMat.toMatrix_apply, PMat.row, bitAt, hbit]
+  simp only [PMat.toMatrix_apply, PMat.row, F2.ofNatBit, hbit]
 
 /-! ## Part 2: Kernel-Sound Executable Certificate Checkers (Formats 1–6) -/
 
@@ -629,18 +629,18 @@ def NotInSpanCert.check {m n : ℕ} (H : PMat m n) (v : ℕ) (cert : NotInSpanCe
 /-- Soundness of Format 4 (`checkNotInSpan`): `vecOfMask n v ∉ rowSpace H.toMatrix`. -/
 theorem checkNotInSpan_sound {m n : ℕ} {H : PMat m n} {v w : ℕ}
     (h : checkNotInSpan H v w = true) :
-    (fun j : Fin n => bitAt v j.val) ∉ rowSpace H.toMatrix := by
+    (fun j : Fin n => F2.ofNatBit v j.val) ∉ rowSpace H.toMatrix := by
   simp only [checkNotInSpan, Bool.and_eq_true, beq_iff_eq] at h
   have hHw : H.toMatrix *ᵥ vecOfMask n w = 0 := (H.mulVecNat_eq_zero_iff w).1 h.1
   have hw_dual : vecOfMask n w ∈ (rowSpace H.toMatrix).dual := by
     rw [rowSpace, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     exact hHw
-  have hdot : (fun j : Fin n => bitAt v j.val) ⬝ᵥ vecOfMask n w = 1 := by
+  have hdot : (fun j : Fin n => F2.ofNatBit v j.val) ⬝ᵥ vecOfMask n w = 1 := by
     have hd := dotNat_eq_dotProduct n v w
     rw [h.2] at hd
     exact hd.symm
   intro hmem
-  have h0 : (fun j : Fin n => bitAt v j.val) ⬝ᵥ vecOfMask n w = 0 :=
+  have h0 : (fun j : Fin n => F2.ofNatBit v j.val) ⬝ᵥ vecOfMask n w = 0 :=
     LinearCode.mem_dual.1 hw_dual _ hmem
   rw [hdot] at h0
   exact one_ne_zero h0
@@ -826,7 +826,7 @@ theorem checkDistLowerMask_sound {m l n d : ℕ} {H : PMat m n} {L : PMat l n}
   by_contra hlt
   have hw : popcountNat n (maskOfVec f) < d := by
     rw [popcountNat_eq_hammingNorm]
-    have hvec : (fun j : Fin n => bitAt (maskOfVec f) j.val) = f := vecOfMask_maskOfVec f
+    have hvec : (fun j : Fin n => F2.ofNatBit (maskOfVec f) j.val) = f := vecOfMask_maskOfVec f
     rw [hvec]
     exact Nat.lt_of_not_ge hlt
   have hok := checkAllWeightLt_sound h (maskOfVec_lt f) hw
@@ -917,11 +917,11 @@ private theorem xorCols_fst_lt (m : ℕ) :
 
 private theorem bitAt_xorCols_fst (i : ℕ) :
     ∀ (cols : List (ℕ × ℕ)) (f : Fin cols.length → F2),
-      bitAt (xorCols cols f).1 i =
-        ∑ j : Fin cols.length, bitAt (cols.getD j.val (0, 0)).1 i * f j
+      F2.ofNatBit (xorCols cols f).1 i =
+        ∑ j : Fin cols.length, F2.ofNatBit (cols.getD j.val (0, 0)).1 i * f j
   | [], _ => by simp [xorCols]
   | (hc, lc) :: cs, f => by
-    change _ = ∑ j : Fin (cs.length + 1), bitAt (((hc, lc) :: cs).getD j.val (0, 0)).1 i * f j
+    change _ = ∑ j : Fin (cs.length + 1), F2.ofNatBit (((hc, lc) :: cs).getD j.val (0, 0)).1 i * f j
     rw [Fin.sum_univ_succ]
     simp only [xorCols, List.getD_cons_zero, List.getD_cons_succ, Fin.val_zero, Fin.val_succ]
     by_cases hf0 : f 0 = 0
@@ -933,11 +933,11 @@ private theorem bitAt_xorCols_fst (i : ℕ) :
 
 private theorem bitAt_xorCols_snd (o : ℕ) :
     ∀ (cols : List (ℕ × ℕ)) (f : Fin cols.length → F2),
-      bitAt (xorCols cols f).2 o =
-        ∑ j : Fin cols.length, bitAt (cols.getD j.val (0, 0)).2 o * f j
+      F2.ofNatBit (xorCols cols f).2 o =
+        ∑ j : Fin cols.length, F2.ofNatBit (cols.getD j.val (0, 0)).2 o * f j
   | [], _ => by simp [xorCols]
   | (hc, lc) :: cs, f => by
-    change _ = ∑ j : Fin (cs.length + 1), bitAt (((hc, lc) :: cs).getD j.val (0, 0)).2 o * f j
+    change _ = ∑ j : Fin (cs.length + 1), F2.ofNatBit (((hc, lc) :: cs).getD j.val (0, 0)).2 o * f j
     rw [Fin.sum_univ_succ]
     simp only [xorCols, List.getD_cons_zero, List.getD_cons_succ, Fin.val_zero, Fin.val_succ]
     by_cases hf0 : f 0 = 0
@@ -987,7 +987,8 @@ theorem checkDistLower_sound {m l n d : ℕ} {H : PMat m n} {L : PMat l n}
       rw [hj_eq, hcol_getD ⟨j, hj⟩]
       exact H.transpose_row_lt (e ⟨j, hj⟩)
     have hmul : ∀ {a : ℕ} (M : PMat a n) (i : Fin a),
-        ∑ j, bitAt (M.transpose.row (e j)) i.val * f (e j) = (M.toMatrix *ᵥ f) i := fun M i => by
+        ∑ j, F2.ofNatBit (M.transpose.row (e j)) i.val * f (e j) = (M.toMatrix *ᵥ f) i := fun M i
+          => by
       refine Fintype.sum_equiv e _ (fun j => M.toMatrix i j * f j) fun j => ?_
       rw [← Matrix.transpose_apply M.toMatrix, ← M.transpose_sound]
       rfl
@@ -1083,7 +1084,7 @@ theorem checkKernelCombos_sound {m l n k d : ℕ} {H : PMat m n} {L : PMat l n} 
     rw [vecOfMask, bitAt_xorCols_snd]
     simp only [hpair_getD, Function.comp_apply]
     have hKL : ∀ i : Fin pairs.length,
-        bitAt ((K.mulTranspose L).row (e i)) o.val = (K.toMatrix * L.toMatrixᵀ) (e i) o :=
+        F2.ofNatBit ((K.mulTranspose L).row (e i)) o.val = (K.toMatrix * L.toMatrixᵀ) (e i) o :=
       fun i => congrFun (congrFun (K.mulTranspose_sound L) (e i)) o
     simp_rw [hKL]
     have hsum :

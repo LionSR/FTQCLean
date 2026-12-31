@@ -65,22 +65,20 @@ def popAux : ℕ → ℕ → ℕ
   | 0, _ => 0
   | k + 1, c => c % 2 + popAux k (c / 2)
 
-/-- Bit `i` of `c` as an element of `F₂`. -/
-def bitF2 (c i : ℕ) : F2 := if c.testBit i then 1 else 0
-
-theorem bitF2_xor (a b i : ℕ) : bitF2 (a ^^^ b) i = bitF2 a i + bitF2 b i := by
-  unfold bitF2
+theorem bitF2_xor (a b i : ℕ) : F2.ofNatBit (a ^^^ b) i = F2.ofNatBit a i + F2.ofNatBit b i := by
+  unfold F2.ofNatBit
   rw [Nat.testBit_xor]
   cases a.testBit i <;> cases b.testBit i <;> decide
 
 theorem bitF2_xorRows (n i k : ℕ) :
-    bitF2 (xorRows n k) i = ∑ r ∈ range k, if n.testBit r then bitF2 (code' r) i else 0 := by
+    F2.ofNatBit (xorRows n k) i = ∑ r ∈ range k, if n.testBit r then F2.ofNatBit (code' r) i else 0
+      := by
   induction k with
-  | zero => simp [xorRows, bitF2]
+  | zero => simp [xorRows, F2.ofNatBit]
   | succ k ih =>
     rw [xorRows, bitF2_xor, ih, sum_range_succ]
     congr 1
-    split_ifs <;> simp [bitF2]
+    split_ifs <;> simp [F2.ofNatBit]
 
 theorem popAux_eq (k c : ℕ) : popAux k c = ∑ i ∈ range k, if c.testBit i then 1 else 0 := by
   induction k generalizing c with
@@ -93,9 +91,10 @@ theorem popAux_eq (k c : ℕ) : popAux k c = ∑ i ∈ range k, if c.testBit i t
     rcases Nat.mod_two_eq_zero_or_one c with h | h <;> simp [h]
 
 /-- The entries of `G₀` read off the packed rows. -/
-theorem bh49G₀_eq_bitF2 (r : Fin 13) (j : Fin 49) : bh49G₀ r j = bitF2 (code' r) (48 - j) := by
+theorem bh49G₀_eq_bitF2 (r : Fin 13) (j : Fin 49) :
+    bh49G₀ r j = F2.ofNatBit (code' r) (48 - j) := by
   have hr : (r : ℕ) < 14 := by omega
-  simp only [bh49G₀, Matrix.of_apply, bh49Row, bitF2, code', hr, ↓reduceDIte]
+  simp only [bh49G₀, Matrix.of_apply, bh49Row, F2.ofNatBit, code', hr, ↓reduceDIte]
   rfl
 
 /-- The coefficient vector with the bits of `n`. -/
@@ -111,9 +110,9 @@ theorem bitsOf_apply (n : Fin (2 ^ 13)) (r : Fin 13) :
 
 /-- **The codeword `b G₀` is the packed exclusive or of the selected rows.** -/
 theorem vecMul_bitsOf (n : Fin (2 ^ 13)) (j : Fin 49) :
-    (bitsOf n ᵥ* bh49G₀) j = bitF2 (xorRows n 13) (48 - j) := by
+    (bitsOf n ᵥ* bh49G₀) j = F2.ofNatBit (xorRows n 13) (48 - j) := by
   rw [bitF2_xorRows, Matrix.vecMul, dotProduct]
-  rw [← Fin.sum_univ_eq_sum_range (fun r => if (n : ℕ).testBit r then bitF2 (code' r) (48 - j)
+  rw [← Fin.sum_univ_eq_sum_range (fun r => if (n : ℕ).testBit r then F2.ofNatBit (code' r) (48 - j)
     else 0) 13]
   refine sum_congr rfl fun r _ => ?_
   rw [bitsOf_apply, bh49G₀_eq_bitF2]
@@ -127,7 +126,7 @@ theorem hammingNorm_vecMul_eq_popAux (n : Fin (2 ^ 13)) :
   rw [← Fin.sum_univ_eq_sum_range (fun i => if (xorRows n 13).testBit (49 - 1 - i) then 1
     else 0) 49]
   refine sum_congr rfl fun j _ => ?_
-  rw [vecMul_bitsOf, bitF2]
+  rw [vecMul_bitsOf, F2.ofNatBit]
   split_ifs <;> simp_all
 
 /-! ### Counting the codewords -/

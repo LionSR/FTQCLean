@@ -29,8 +29,10 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 * `F2.sign`: the sign `(-1) ^ a` of a bit, in any ring.
 * `F2.boolSign`, `F2.boolSpin`: the two signs of a Boolean.
 * `F2.ofBool`: a Boolean as a bit.
+* `F2.ofNatBit`: a bit of a natural number as an element of `F2`.
 
-* `F2.indicator`, `F2.restrict`: indicator and restriction of binary vectors.
+* `F2.support`, `F2.indicator`, `F2.restrict`: support, indicator and restriction of binary
+  vectors.
 
 ## Main statements
 
@@ -51,6 +53,12 @@ theorem neg_eq (a : F2) : -a = a := by
 /-- Adding an element of `F2` to itself gives zero. -/
 theorem add_self (a : F2) : a + a = 0 :=
   CharTwo.add_self_eq_zero a
+
+/-- If a sum of two elements of `F2` is not zero, one of the summands is not zero. -/
+theorem ne_zero_or_ne_zero_of_add {a b : F2} (h : a + b ≠ 0) : a ≠ 0 ∨ b ≠ 0 := by
+  by_contra hc
+  push Not at hc
+  exact h (by rw [hc.1, hc.2, add_zero])
 
 /-- Adding a binary vector to itself gives zero. -/
 theorem vec_add_self {ι : Type*} (a : ι → F2) : a + a = 0 :=
@@ -310,6 +318,9 @@ theorem update_add_single [DecidableEq ι] (u : ι → F2) (i : ι) (a b : F2) :
   by_cases hk : k = i
   · subst hk; simp
   · simp [hk]
+
+/-- Bit `i` of the natural number `x`, as an element of `F2`. -/
+def ofNatBit (x i : ℕ) : F2 := if x.testBit i then 1 else 0
 
 end F2
 

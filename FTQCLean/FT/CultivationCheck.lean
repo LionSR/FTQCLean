@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 
 /-!
 # Checking a magic state with a transversal logical Clifford
@@ -206,12 +207,6 @@ theorem run_mem_checkSpan (hM : IsTransversalCheck M) {l : List (Step X)}
 
 variable {Q : QCode (∀ i, X i)}
 
-omit [Fintype ι] [DecidableEq ι] [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] in
-private theorem star_mulVec_dotProduct_of_herm {n : Type*} [Fintype n]
-    {A : Matrix n n ℂ} (hA : Aᴴ = A) (φ χ : n → ℂ) :
-    star (A *ᵥ φ) ⬝ᵥ χ = star φ ⬝ᵥ (A *ᵥ χ) := by
-  rw [Matrix.star_mulVec, dotProduct_mulVec, hA]
-
 /-- On code states, the operators of the check span followed by the check projector act as
 multiples of `P`. -/
 theorem proj_mul_postselect (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *ᵥ ψ ∈ Q)
@@ -233,12 +228,13 @@ theorem proj_mul_postselect (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *
     obtain ⟨A, hA, rfl | rfl⟩ := hB
     · obtain ⟨c, hc⟩ := hdet hA
       refine ⟨c, fun φ hφ => ?_⟩
-      rw [hmove, hc _ (hPQ φ hφ) ψ hψ, star_mulVec_dotProduct_of_herm hP]
+      rw [hmove, hc _ (hPQ φ hφ) ψ hψ, Matrix.star_mulVec_dotProduct_of_conjTranspose_eq hP]
     · obtain ⟨c, hc⟩ := hdet hA
       refine ⟨c, fun φ hφ => ?_⟩
       rw [hmove, ← mulVec_mulVec, hc _ (hPQ φ hφ) _ (hMQ ψ hψ),
-        ← star_mulVec_dotProduct_of_herm hM.herm, mulVec_mulVec, GaugeFixing.mul_proj hM.sq,
-        star_mulVec_dotProduct_of_herm hP]
+        ← Matrix.star_mulVec_dotProduct_of_conjTranspose_eq hM.herm, mulVec_mulVec,
+          GaugeFixing.mul_proj hM.sq,
+        Matrix.star_mulVec_dotProduct_of_conjTranspose_eq hP]
   | zero => exact ⟨0, fun φ _ => by simp⟩
   | add x y _ _ hx hy =>
     obtain ⟨c, hc⟩ := hx

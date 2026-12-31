@@ -1309,10 +1309,6 @@ end Placed
 
 section Encoder
 
-/-- The rank-one operator `|ζ⟩⟨x|` on a block. -/
-def ketBra (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 → F2) : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ :=
-  Matrix.of fun w v => if v = x then ζ w else 0
-
 /-- **The `19` locations of the Steane encoder of `|0̄⟩`** on the qubits of a block: the
 preparations of the seven qubits in `|0⟩` (`0 … 6`), the Hadamards on the qubits `3, 5, 6`
 (`7, 8, 9`), whose columns of the parity-check matrix are unit vectors, and the nine `CNOT`s from
@@ -1444,7 +1440,7 @@ the block), the product of the ideal Kraus operators of its `19` locations is `|
 nonzero factor `encK`. -/
 theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ)
     (hY : ∀ t < 19, ∃ o, Y t = ((encOp t : QOp (Fin 7) R)).gate (rs t) o) :
-    ∃ x : Fin 7 → F2, prodUpTo Y 19 = encK • ketBra sxInd x := by
+    ∃ x : Fin 7 → F2, prodUpTo Y 19 = encK • SteaneCh.colOp sxInd x := by
   obtain ⟨o0, h0⟩ := hY 0 (by norm_num)
   obtain ⟨o1, h1⟩ := hY 1 (by norm_num)
   obtain ⟨o2, h2⟩ := hY 2 (by norm_num)
@@ -1504,7 +1500,7 @@ theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   rw [Matrix.mul_apply, Finset.sum_eq_single (encInv w) (fun u _ hu => by
     rw [DepthOne.permM_apply, ite_eq_right fun h => hu (by rw [h, encInv_encMap]), zero_mul])
     (fun h => absurd (mem_univ _) h), DepthOne.permM_apply, ite_eq_left (encMap_encInv w).symm,
-    one_mul, prod_encFac_apply, Matrix.smul_apply, ketBra, Matrix.of_apply, smul_eq_mul]
+    one_mul, prod_encFac_apply, Matrix.smul_apply, SteaneCh.colOp, Matrix.of_apply, smul_eq_mul]
   by_cases hv : v = x
   · rw [ite_eq_left hv, sxInd]
     by_cases hs : IsSx w

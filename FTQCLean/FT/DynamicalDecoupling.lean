@@ -55,7 +55,7 @@ unitary is an isometry.
 
 ## Main statements
 
-* `DynamicalDecoupling.norm_exp_le`, `norm_exp_sub_one_sub_le`: `‖e^x‖ ≤ e^{‖x‖}` and
+* `norm_exp_le_real_exp_norm` (QICLean), `norm_exp_sub_one_sub_le`: `‖e^x‖ ≤ e^{‖x‖}` and
   `‖e^x - 1 - x‖ ≤ e^{‖x‖} - 1 - ‖x‖`.
 * `DynamicalDecoupling.norm_prod_exp_sub_exp_sum_le`: the first-order product formula.
 * `DynamicalDecoupling.norm_togglingEvolution_sub_le`: the average-Hamiltonian estimate.
@@ -110,10 +110,6 @@ theorem norm_exp_sub_sum_range_le (x : 𝔸) (k : ℕ) :
   refine (norm_smul_le _ _).trans ?_
   rw [norm_inv, Complex.norm_natCast]
   exact mul_le_mul_of_nonneg_left (norm_pow_le _ _) (by positivity)
-
-/-- `‖e^x‖ ≤ e^{‖x‖}`. -/
-theorem norm_exp_le (x : 𝔸) : ‖exp x‖ ≤ Real.exp ‖x‖ := by
-  simpa using norm_exp_sub_sum_range_le x 0
 
 /-- `‖e^x - 1‖ ≤ e^{‖x‖} - 1`. -/
 theorem norm_exp_sub_one_le (x : 𝔸) : ‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1 := by

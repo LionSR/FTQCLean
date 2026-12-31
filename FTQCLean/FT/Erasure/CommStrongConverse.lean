@@ -214,20 +214,6 @@ private theorem binom_two_all (z : ℝ) :
   norm_num [binomialExcess.eq_sum, sum_range_succ, Nat.choose]
   constructor <;> ring
 
-private theorem weightSix_fifth_values :
-    recoverySlope (1 / 5) 6 2 3 = 67493617031686 / 95367431640625 ∧
-    recoveryCeiling (1 / 5) 6 2 3 1 = 16311922465734 / 33746808515843 := by
-  simp only [recoveryCeiling, recoverySlope, lineCeiling, lineSlope, binomialExcess.slope,
-    (binom_two_all _).2.1, (binom_two_all _).2.2.1]
-  norm_num [recoveryGain]
-
-private theorem weightSix_third_values :
-    recoverySlope (1 / 3) 6 2 4 = 88773333544 / 94143178827 ∧
-    recoveryCeiling (1 / 3) 6 2 4 1 = 39917930225 / 133160000316 := by
-  simp only [recoveryCeiling, recoverySlope, lineCeiling, lineSlope, binomialExcess.slope,
-    (binom_two_all _).2.2.1, (binom_two_all _).2.2.2]
-  norm_num [recoveryGain]
-
 private theorem weightFour_tenth_values :
     recoverySlope (1 / 10) 4 2 2 = 67424143 / 312500000 ∧
     recoveryCeiling (1 / 10) 4 2 2 1 = 56674143 / 134848286 := by

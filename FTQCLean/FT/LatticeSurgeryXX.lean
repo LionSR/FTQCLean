@@ -136,8 +136,8 @@ coefficients `w₁` on the top patch, `w₂` on the bottom patch, and `κ` on ev
 as a function of the row index. -/
 def combineRow (m : ℕ) (w₁ w₂ : Fin m × Fin (m + 1) → F2) (κ : F2) (c : Fin (m + 1))
     (i : ℕ) : F2 :=
-  if i < m then ext0 (fun k => w₁ (k, c)) i
-  else if i = m then κ else ext0 (fun k => w₂ (k, c)) (i - (m + 1))
+  if i < m then F2.ext0 (fun k => w₁ (k, c)) i
+  else if i = m then κ else F2.ext0 (fun k => w₂ (k, c)) (i - (m + 1))
 
 /-- The coefficients of `combineRow` on the vertices of the merged patch. -/
 def combine (m : ℕ) (w₁ w₂ : Fin m × Fin (m + 1) → F2) (κ : F2) :

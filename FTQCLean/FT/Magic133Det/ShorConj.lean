@@ -302,7 +302,7 @@ theorem exists_pauli_cliffordAncState {κ : Type*} (F : S.Frame lam κ)
   have hpr : Eᴴ * S.projector = Eᴴ := by
     have h1 : S.projector * E = E := Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+      exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
     have h2 := congrArg Matrix.conjTranspose h1
     rwa [Matrix.conjTranspose_mul, StabCode.projector_eq_projMatrix,
       (Submodule.projMatrix_isHermitian _).eq, ← StabCode.projector_eq_projMatrix] at h2

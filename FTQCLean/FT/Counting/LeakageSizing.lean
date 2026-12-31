@@ -57,7 +57,8 @@ private theorem fits_iff (huv : u < v) :
   rw [Fits, div_pow, ← mul_div_assoc, div_le_iff₀ (by positivity), ← Nat.cast_sub huv.le]
   norm_cast
 
-private theorem ratio_lt {r : ℝ} (huv : u < v) (hr : r ≤ (u : ℝ) / v) : r < 1 := by
+/-- A rate at most a proper fraction `u / v` is below one. -/
+theorem lt_one_of_le_natCast_div {r : ℝ} (huv : u < v) (hr : r ≤ (u : ℝ) / v) : r < 1 := by
   have hv : (0 : ℝ) < v := by exact_mod_cast (show 0 < v by omega)
   exact hr.trans_lt ((div_lt_one hv).mpr (by exact_mod_cast huv))
 
@@ -69,14 +70,14 @@ theorem Fits.bound (fit : Fits u v m k L) (huv : u < v) {r : ℝ}
   have hs : (L : ℝ) * m * 2 ^ k * v * r ^ ((L + 3) / 4) ≤ 100 * ((v : ℝ) - u) :=
     (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr0 hr _) (by positivity)).trans
       ((fits_iff huv).mp fit).2
-  rw [div_le_div_iff₀ (sub_pos.mpr (ratio_lt huv hr)) (by positivity), one_mul]
+  rw [div_le_div_iff₀ (sub_pos.mpr (lt_one_of_le_natCast_div huv hr)) (by positivity), one_mul]
   apply le_of_mul_le_mul_left _ hv
   linarith [(le_div_iff₀ hv).mp hr]
 
 private theorem exists_fit (huv : u < v) (m k : ℕ) : ∃ L, Fits u v m k L := by
   have hv : (0 : ℝ) < v := by exact_mod_cast (show 0 < v by omega)
   have hdiff : 0 < (v : ℝ) - u := sub_pos.mpr (by exact_mod_cast huv)
-  have hr := ratio_lt huv (le_refl ((u : ℝ) / v))
+  have hr := lt_one_of_le_natCast_div huv (le_refl ((u : ℝ) / v))
   have ht := (tendsto_pow_const_mul_const_pow_of_lt_one 1
     (show 0 ≤ (u : ℝ) / v by positivity) hr).const_mul (4 * (m : ℝ) * 2 ^ k * v)
   rw [mul_zero] at ht
@@ -199,7 +200,8 @@ theorem failureMass_le_of_fits (hℓ : 1 ≤ ℓ)
     Mechanism.failureMass fit.1 (footprint ℓ) A w ≤ 1 / 2 ^ k := by
   have hr := (compressedRatio_le hp hpL ℓ).trans hq
   exact (failureMass_le_compressed fit.1 hℓ A M w hw hexp hp hpL noise
-    (ratio_lt huv hr)).trans (fit.bound huv (by unfold compressedRatio blockRate; positivity) hr)
+    (lt_one_of_le_natCast_div huv hr)).trans (fit.bound huv
+      (by unfold compressedRatio blockRate; positivity) hr)
 
 /-- The same sizing test with a smaller coefficient for the block decoder. -/
 theorem block_failureMass_le_of_fits (hℓ : 1 ≤ ℓ)
@@ -211,6 +213,7 @@ theorem block_failureMass_le_of_fits (hℓ : 1 ≤ ℓ)
     Mechanism.failureMass fit.1 (blockFootprint ℓ) A w ≤ 1 / 2 ^ k := by
   have hr := (blockRatio_le hp hpL ℓ).trans hq
   exact (block_failureMass_le fit.1 hℓ A M w hw hexp hp hpL noise
-    (ratio_lt huv hr)).trans (fit.bound huv (by unfold blockRatio blockRate; positivity) hr)
+    (lt_one_of_le_natCast_div huv hr)).trans (fit.bound huv
+      (by unfold blockRatio blockRate; positivity) hr)
 
 end Toric.Extraction.Leakage

@@ -50,9 +50,9 @@ theorem CheckedBy.logicalRegion_connected (h : Q.CheckedBy C) (hs : ∀ a, (C a)
   have hn' : S.Nonempty :=
     card_pos.mp (Nat.le_of_not_lt fun ht => hn (Q.distGE_one S ht))
   obtain ⟨i, hi⟩ := hn'
-  let B := H.compIn S i
-  have hb : B ⊆ S := H.compIn_subset _ _
-  have hc : H.IsConnectedFinset B := isConnectedFinset_compIn hi
+  let B := H.componentOf S i
+  have hb : B ⊆ S := H.componentOf_subset _ _
+  have hc : H.IsConnectedFinset B := isConnectedFinset_componentOf hi
   by_cases heq : B = S
   · exact heq ▸ hc
   have hd (a) : Disjoint (A a) B ∨ Disjoint (A a) (S \ B) := by
@@ -61,7 +61,7 @@ theorem CheckedBy.logicalRegion_connected (h : Q.CheckedBy C) (hs : ∀ a, (C a)
     obtain ⟨j, hj, hjb⟩ := not_disjoint_iff.mp hz
     refine Or.inr (disjoint_left.mpr fun k hk hks => ?_)
     obtain ⟨hks, hkn⟩ := mem_sdiff.mp hks
-    exact hkn (compIn_isolated hjb hks (hh a hj hk (fun e => hkn (e ▸ hjb))))
+    exact hkn (mem_componentOf_of_adj hjb hks (hh a hj hk (fun e => hkn (e ▸ hjb))))
   have ht := h.detects_union hs hd (he B (Finset.ssubset_iff_subset_ne.mpr ⟨hb, heq⟩))
     (he _ (sdiff_ssubset hb hc.nonempty))
   exact (hn (by rwa [union_sdiff_of_subset hb] at ht)).elim

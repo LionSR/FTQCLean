@@ -45,7 +45,7 @@ open Finset Matrix Relation
 
 namespace FlipDecoder
 
-open Gallager (supp sum_eq_card_supp)
+open Gallager (sum_eq_card_supp)
 
 variable {κ ι : Type*}
 
@@ -53,7 +53,7 @@ section Fintypeι
 
 variable [Fintype ι]
 
-theorem hammingNorm_eq_card_supp (x : ι → F2) : hammingNorm x = #(supp x) := rfl
+theorem hammingNorm_eq_card_supp (x : ι → F2) : hammingNorm x = #(F2.support x) := rfl
 
 theorem hammingNorm_single_le [DecidableEq ι] (q : ι) :
     hammingNorm (Pi.single q 1 : ι → F2) ≤ 1 := by
@@ -64,9 +64,9 @@ theorem hammingNorm_single_le [DecidableEq ι] (q : ι) :
   simp [Pi.single_apply, h] at ha
 
 theorem mulVec_apply_eq_card {H : Matrix κ ι F2} (x : ι → F2) (j : κ) :
-    (H *ᵥ x) j = (#((supp x).filter (H j · ≠ 0)) : F2) := by
+    (H *ᵥ x) j = (#((F2.support x).filter (H j · ≠ 0)) : F2) := by
   simp only [mulVec, dotProduct]
-  rw [sum_eq_card_supp, supp, filter_filter]
+  rw [sum_eq_card_supp, F2.support, filter_filter]
   congr 2
   ext q
   simp [and_comm]
@@ -174,18 +174,18 @@ section Fintypeι
 variable [Fintype ι]
 
 /-- The unique neighbours of the support of `x` are unsatisfied checks of `H x`. -/
-theorem uniq_subset_supp_mulVec (x : ι → F2) : uniq H (supp x) ⊆ supp (H *ᵥ x) := by
+theorem uniq_subset_supp_mulVec (x : ι → F2) : uniq H (F2.support x) ⊆ F2.support (H *ᵥ x) := by
   intro j hj
   simp only [uniq, mem_filter] at hj
-  simp only [supp, mem_filter, mem_univ, true_and]
+  simp only [F2.support, mem_filter, mem_univ, true_and]
   rw [mulVec_apply_eq_card, hj.2]
   simp
 
-theorem supp_mulVec_subset_nbhd (x : ι → F2) : supp (H *ᵥ x) ⊆ nbhd H (supp x) := by
+theorem supp_mulVec_subset_nbhd (x : ι → F2) : F2.support (H *ᵥ x) ⊆ nbhd H (F2.support x) := by
   intro j hj
-  simp only [supp, mem_filter, mem_univ, true_and] at hj
+  simp only [F2.support, mem_filter, mem_univ, true_and] at hj
   rw [mulVec_apply_eq_card] at hj
-  obtain ⟨q, hq⟩ : ((supp x).filter (H j · ≠ 0)).Nonempty := by
+  obtain ⟨q, hq⟩ : ((F2.support x).filter (H j · ≠ 0)).Nonempty := by
     rw [← ne_empty_iff_nonempty]
     rintro h
     simp [h] at hj
@@ -225,35 +225,37 @@ theorem lt_hammingNorm_of_mulVec_eq_zero_of_half {c A : ℕ} (hdeg : ∀ q, #(nb
     (hexp : ∀ S : Finset ι, S.Nonempty → #S ≤ A → c * #S < 2 * #(nbhd H S))
     {x : ι → F2} (hx : x ≠ 0) (hHx : H *ᵥ x = 0) : A < hammingNorm x := by
   by_contra hA
-  have hS : (supp x).Nonempty := card_pos.1 (hammingNorm_pos_iff.2 hx)
-  have h1 := two_mul_card_nbhd_le (H := H) (supp x)
-  have h2 := sum_card_nbr_le hdeg (supp x)
-  have h3 := hexp (supp x) hS (not_lt.1 hA)
-  have h4 : #(uniq H (supp x)) ≤ #(supp (H *ᵥ x)) := card_le_card (uniq_subset_supp_mulVec x)
-  have h5 : #(supp (H *ᵥ x)) = 0 := by rw [← hammingNorm_eq_card_supp, hHx, hammingNorm_zero]
+  have hS : (F2.support x).Nonempty := card_pos.1 (hammingNorm_pos_iff.2 hx)
+  have h1 := two_mul_card_nbhd_le (H := H) (F2.support x)
+  have h2 := sum_card_nbr_le hdeg (F2.support x)
+  have h3 := hexp (F2.support x) hS (not_lt.1 hA)
+  have h4 : #(uniq H (F2.support x)) ≤ #(F2.support (H *ᵥ x)) := card_le_card
+    (uniq_subset_supp_mulVec x)
+  have h5 : #(F2.support (H *ᵥ x)) = 0 := by rw [← hammingNorm_eq_card_supp, hHx, hammingNorm_zero]
   omega
 
 /-- **A nonzero residual error of weight at most `A` leaves a bit to flip.** -/
 theorem exists_flip {c A : ℕ} (hdeg : ∀ q, #(nbr H q) ≤ c) (hexp : Expands H c A)
     {x : ι → F2} (hx : x ≠ 0) (hA : hammingNorm x ≤ A) :
-    ∃ q ∈ supp x, #(nbr H q) < 2 * unsat H (H *ᵥ x) q := by
+    ∃ q ∈ F2.support x, #(nbr H q) < 2 * unsat H (H *ᵥ x) q := by
   by_contra hne
   simp only [not_exists, not_and, not_lt] at hne
-  have h1 : #(uniq H (supp x)) ≤ ∑ q ∈ supp x, unsat H (H *ᵥ x) q := by
-    calc #(uniq H (supp x)) = ∑ j ∈ uniq H (supp x), #((supp x).filter (H j · ≠ 0)) := by
+  have h1 : #(uniq H (F2.support x)) ≤ ∑ q ∈ F2.support x, unsat H (H *ᵥ x) q := by
+    calc #(uniq H (F2.support x)) = ∑ j ∈ uniq H (F2.support x), #((F2.support x).filter (H j · ≠
+      0)) := by
           rw [card_eq_sum_ones]
           exact sum_congr rfl fun j hj => (mem_filter.1 hj).2.symm
-      _ = ∑ q ∈ supp x, #((uniq H (supp x)).filter (H · q ≠ 0)) :=
+      _ = ∑ q ∈ F2.support x, #((uniq H (F2.support x)).filter (H · q ≠ 0)) :=
           by simp only [card_filter]; exact sum_comm
-      _ ≤ ∑ q ∈ supp x, unsat H (H *ᵥ x) q := by
+      _ ≤ ∑ q ∈ F2.support x, unsat H (H *ᵥ x) q := by
           refine sum_le_sum fun q _ => card_le_card fun j hj => ?_
           rw [mem_filter] at hj
           have := uniq_subset_supp_mulVec x hj.1
-          simp only [supp, mem_filter, mem_univ, true_and] at this
+          simp only [F2.support, mem_filter, mem_univ, true_and] at this
           simp [nbr, hj.2, this]
-  have h2 := sum_card_nbr_le hdeg (supp x)
-  have h3 := card_uniq (S := supp x) hdeg hexp (card_pos.1 (hammingNorm_pos_iff.2 hx)) hA
-  have h4 : 2 * ∑ q ∈ supp x, unsat H (H *ᵥ x) q ≤ ∑ q ∈ supp x, #(nbr H q) := by
+  have h2 := sum_card_nbr_le hdeg (F2.support x)
+  have h3 := card_uniq (S := F2.support x) hdeg hexp (card_pos.1 (hammingNorm_pos_iff.2 hx)) hA
+  have h4 : 2 * ∑ q ∈ F2.support x, unsat H (H *ᵥ x) q ≤ ∑ q ∈ F2.support x, #(nbr H q) := by
     rw [mul_sum]
     exact sum_le_sum fun q hq => hne q hq
   omega

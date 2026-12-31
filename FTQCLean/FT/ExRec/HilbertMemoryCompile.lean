@@ -130,11 +130,6 @@ theorem hZ_conj_mul (o : F2) :
     rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
     simp [Matrix.mul_apply, conjTranspose_apply, hZ]
 
-theorem hX_eq (o : F2) : hX o = hZ o * hadM := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
-    simp [hX, hZ, hadM, Matrix.mul_apply, F2.sum_eq]
-
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
   rw [hadM_conjTranspose, hadM_mul_self]
 
@@ -1213,11 +1208,6 @@ theorem ecSlot_inj {c c' : Fin 3} {p p' : Fin 2 × Fin 7} :
 /-- The records of the EC gadget are not in the slots of the data qubits. -/
 theorem ecSlot_ne_dq (c : Fin 3) (p : Fin 2 × Fin 7) (i : Fin 7) : ecSlot c p ≠ dq i := by
   fin_cases c <;> simp [ecSlot, dq, Fin.succ_ne_zero]
-
-/-- The qubits measured by the verified preparation are not in the kept block. -/
-theorem sV_fst_ne_zero (u : ℕ) : (sV u).1 ≠ 0 := by
-  rw [sV_eq]
-  exact Fin.succ_ne_zero _
 
 /-- **The measurements of the EC gadget**: every measured qubit is the slot of its record. -/
 theorem ecOp_meas (t : ℕ) {x : MQ} {w : R2 → F2 → R2}

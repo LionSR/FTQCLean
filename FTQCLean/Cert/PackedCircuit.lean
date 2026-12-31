@@ -150,7 +150,8 @@ def circuit (n : ℕ) (l : List Instr) : FlatCircuit (Fin n) :=
 def flipBit (x j : ℕ) : ℕ :=
   x ^^^ (1 <<< j)
 
-theorem bitAt_flipBit (x j k : ℕ) : bitAt (flipBit x j) k = bitAt x k + if j = k then 1 else 0 :=
+theorem bitAt_flipBit (x j k : ℕ) : F2.ofNatBit (flipBit x j) k = F2.ofNatBit x k + if j = k then 1
+  else 0 :=
   by rw [flipBit, bitAt_xor, bitAt_shiftLeft_one]
 
 theorem testBit_flipBit (x j k : ℕ) :
@@ -174,12 +175,12 @@ def Rep (n : ℕ) (s : ℕ × ℕ) (P : Pauli (Fin n)) : Prop :=
 theorem rep_pauliOf (n x z : ℕ) : Rep n (x, z) (pauliOf n x z) := ⟨rfl, rfl⟩
 
 private theorem bitAt_eq_of_testBit_eq {x y j : ℕ} (h : x.testBit j = y.testBit j) :
-    bitAt x j = bitAt y j := by
-  simp [bitAt, h]
+    F2.ofNatBit x j = F2.ofNatBit y j := by
+  simp [F2.ofNatBit, h]
 
 private theorem bitAt_eq_add_one_of_testBit_ne {x y j : ℕ} (h : x.testBit j ≠ y.testBit j) :
-    bitAt y j = bitAt x j + 1 := by
-  unfold bitAt
+    F2.ofNatBit y j = F2.ofNatBit x j + 1 := by
+  unfold F2.ofNatBit
   cases hx : x.testBit j <;> cases hy : y.testBit j
   · exact absurd (hx.trans hy.symm) h
   · decide
@@ -230,18 +231,18 @@ theorem rep_step {n : ℕ} (i : Instr) {s : ℕ × ℕ} {P : Pauli (Fin n)} (h :
         by_cases hk : k = ⟨t, ht⟩
         · subst hk
           by_cases hb : s.1.testBit c
-          · simp only [hb, ↓reduceIte, bitAt, testBit_flipBit, decide_true]
+          · simp only [hb, ↓reduceIte, F2.ofNatBit, testBit_flipBit, decide_true]
             cases s.1.testBit t <;> decide
-          · simp [hb, bitAt]
+          · simp [hb, F2.ofNatBit]
         · have : t ≠ k.val := fun e => hk (Fin.ext e.symm)
           by_cases hb : s.1.testBit c <;> simp [hk, hb, bitAt_flipBit, this]
       · simp only [Pauli.cnotFun, hz, vecOfMask, Function.update_apply]
         by_cases hk : k = ⟨c, hc⟩
         · subst hk
           by_cases hb : s.2.testBit t
-          · simp only [hb, ↓reduceIte, bitAt, testBit_flipBit, decide_true]
+          · simp only [hb, ↓reduceIte, F2.ofNatBit, testBit_flipBit, decide_true]
             cases s.2.testBit c <;> decide
-          · simp [hb, bitAt]
+          · simp [hb, F2.ofNatBit]
         · have : c ≠ k.val := fun e => hk (Fin.ext e.symm)
           by_cases hb : s.2.testBit t <;> simp [hk, hb, bitAt_flipBit, this]
     · simp only [Instr.toCircuitInstr, cxGate, hv, dite_false, CircuitInstr.toPauliAut_gate,
@@ -280,19 +281,19 @@ def flips (n : ℕ) : List Instr → ℕ → ℕ × ℕ → ℕ
   | .cx _ _ :: l, t + 1, s => flips n l t s
 
 private theorem bitAt_two_mul_add (b : Bool) (y : ℕ) :
-    bitAt ((if b then 1 else 0) + 2 * y) 0 = if b then 1 else 0 := by
-  cases b <;> simp [bitAt, Nat.testBit_zero, Nat.mul_mod_right]
+    F2.ofNatBit ((if b then 1 else 0) + 2 * y) 0 = if b then 1 else 0 := by
+  cases b <;> simp [F2.ofNatBit, Nat.testBit_zero, Nat.mul_mod_right]
 
 private theorem bitAt_two_mul_add_succ (b : Bool) (y k : ℕ) :
-    bitAt ((if b then 1 else 0) + 2 * y) (k + 1) = bitAt y k := by
+    F2.ofNatBit ((if b then 1 else 0) + 2 * y) (k + 1) = F2.ofNatBit y k := by
   have : ((if b then 1 else 0) + 2 * y) / 2 = y := by
     cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
   rw [← bitAt_div_two, this]
 
-private theorem bitAt_two_mul (y : ℕ) : bitAt (2 * y) 0 = 0 := by
+private theorem bitAt_two_mul (y : ℕ) : F2.ofNatBit (2 * y) 0 = 0 := by
   simpa using bitAt_two_mul_add false y
 
-private theorem bitAt_two_mul_succ (y k : ℕ) : bitAt (2 * y) (k + 1) = bitAt y k := by
+private theorem bitAt_two_mul_succ (y k : ℕ) : F2.ofNatBit (2 * y) (k + 1) = F2.ofNatBit y k := by
   simpa using bitAt_two_mul_add_succ false y k
 
 /-- **Packed propagation computes the flip vector**: for a packed fault `s` representing `P`,
@@ -374,8 +375,8 @@ theorem flipVec_faultModel (n : ℕ) (l : List Instr) (ms : List Mech) (μ : Fin
 /-- The detectors (`dets`) and observables (`obs`) of packed measurement-parity masks. -/
 def detectorData (n : ℕ) (l : List Instr) (dets obs : List ℕ) :
     DetectorData (circuit n l) (Fin dets.length) (Fin obs.length) where
-  det := Matrix.of fun d m => bitAt dets[d] m.val
-  obs := Matrix.of fun o m => bitAt obs[o] m.val
+  det := Matrix.of fun d m => F2.ofNatBit dets[d] m.val
+  obs := Matrix.of fun o m => F2.ofNatBit obs[o] m.val
 
 /-- The bitmask with bit `i` equal to `f` of the `i`-th entry of `l`. -/
 def packList {α : Type*} (f : α → Bool) : List α → ℕ
@@ -383,7 +384,7 @@ def packList {α : Type*} (f : α → Bool) : List α → ℕ
   | a :: l => (if f a then 1 else 0) + 2 * packList f l
 
 theorem bitAt_packList {α : Type*} (f : α → Bool) (l : List α) (i : Fin l.length) :
-    bitAt (packList f l) i.val = if f l[i] then 1 else 0 := by
+    F2.ofNatBit (packList f l) i.val = if f l[i] then 1 else 0 := by
   induction l with
   | nil => exact Fin.elim0 i
   | cons a l ih =>
@@ -411,9 +412,9 @@ def demL (n : ℕ) (l : List Instr) (ms : List Mech) (obs : List ℕ) :
 
 theorem dem_entry (n : ℕ) (l : List Instr) (ms : List Mech) (ws : List ℕ) (w : Fin ws.length)
     (μ : Fin ms.length) :
-    ((Matrix.of fun d (m : Fin (circuit n l).numMeas) => bitAt ws[d] m.val) *ᵥ
+    ((Matrix.of fun d (m : Fin (circuit n l).numMeas) => F2.ofNatBit ws[d] m.val) *ᵥ
         (faultModel n l ms).flipVec μ) w =
-      bitAt ((⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ :
+      F2.ofNatBit ((⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ :
         PMat ws.length ms.length).row w) μ.val := by
   rw [flipVec_faultModel]
   have hrow : (⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ :
@@ -478,9 +479,9 @@ def mechCol (n : ℕ) (l : List Instr) (dets obs : List ℕ) (μ : Mech) : ℕ �
 
 theorem mulVec_flipVec (n : ℕ) (l : List Instr) (ms : List Mech) (ws : List ℕ)
     (w : Fin ws.length) (μ : Fin ms.length) :
-    ((Matrix.of fun d (m : Fin (circuit n l).numMeas) => bitAt ws[d] m.val) *ᵥ
+    ((Matrix.of fun d (m : Fin (circuit n l).numMeas) => F2.ofNatBit ws[d] m.val) *ᵥ
         (faultModel n l ms).flipVec μ) w =
-      bitAt (packList (fun w => dotNat (circuit n l).numMeas w (mechFlips n l ms[μ])) ws)
+      F2.ofNatBit (packList (fun w => dotNat (circuit n l).numMeas w (mechFlips n l ms[μ])) ws)
         w.val := by
   rw [flipVec_faultModel, bitAt_packList, dotNat_eq_dotProduct]
   simp [Matrix.mulVec, dotProduct, vecOfMask]
@@ -488,13 +489,13 @@ theorem mulVec_flipVec (n : ℕ) (l : List Instr) (ms : List Mech) (ws : List �
 theorem dem_H_eq_mechCol (n : ℕ) (l : List Instr) (ms : List Mech) (dets obs : List ℕ)
     (d : Fin dets.length) (μ : Fin ms.length) :
     (dem (circuit n l) (detectorData n l dets obs) (faultModel n l ms)).H d μ =
-      bitAt (mechCol n l dets obs ms[μ]).1 d.val :=
+      F2.ofNatBit (mechCol n l dets obs ms[μ]).1 d.val :=
   mulVec_flipVec n l ms dets d μ
 
 theorem dem_L_eq_mechCol (n : ℕ) (l : List Instr) (ms : List Mech) (dets obs : List ℕ)
     (o : Fin obs.length) (μ : Fin ms.length) :
     (dem (circuit n l) (detectorData n l dets obs) (faultModel n l ms)).L o μ =
-      bitAt (mechCol n l dets obs ms[μ]).2 o.val :=
+      F2.ofNatBit (mechCol n l dets obs ms[μ]).2 o.val :=
   mulVec_flipVec n l ms obs o μ
 
 /-- The packed matrix with `m` rows whose columns are the first components of `R`. -/
@@ -506,14 +507,14 @@ def colsL (R : List (ℕ × ℕ)) (m : ℕ) : PMat m R.length :=
   ⟨(List.range m).map fun d => packList (fun c => c.2.testBit d) R, by simp⟩
 
 theorem colsH_apply (R : List (ℕ × ℕ)) (m : ℕ) (d : Fin m) (i : Fin R.length) :
-    (colsH R m).toMatrix d i = bitAt R[i].1 d.val := by
+    (colsH R m).toMatrix d i = F2.ofNatBit R[i].1 d.val := by
   have h : (colsH R m).row d = packList (fun c => c.1.testBit d) R := by
     simp [colsH, PMat.row]
   rw [PMat.toMatrix_apply, h, bitAt_packList]
   rfl
 
 theorem colsL_apply (R : List (ℕ × ℕ)) (m : ℕ) (d : Fin m) (i : Fin R.length) :
-    (colsL R m).toMatrix d i = bitAt R[i].2 d.val := by
+    (colsL R m).toMatrix d i = F2.ofNatBit R[i].2 d.val := by
   have h : (colsL R m).row d = packList (fun c => c.2.testBit d) R := by
     simp [colsL, PMat.row]
   rw [PMat.toMatrix_apply, h, bitAt_packList]
@@ -637,10 +638,10 @@ def colsXor (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech) (W
 
 theorem bitAt_colsXor (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech)
     (W : List (Fin ms.length)) (j : ℕ) :
-    bitAt (colsXor n l dets obs ms (W.map Fin.val)).1 j =
-        (W.map fun μ => bitAt (mechCol n l dets obs ms[μ]).1 j).sum ∧
-      bitAt (colsXor n l dets obs ms (W.map Fin.val)).2 j =
-        (W.map fun μ => bitAt (mechCol n l dets obs ms[μ]).2 j).sum := by
+    F2.ofNatBit (colsXor n l dets obs ms (W.map Fin.val)).1 j =
+        (W.map fun μ => F2.ofNatBit (mechCol n l dets obs ms[μ]).1 j).sum ∧
+      F2.ofNatBit (colsXor n l dets obs ms (W.map Fin.val)).2 j =
+        (W.map fun μ => F2.ofNatBit (mechCol n l dets obs ms[μ]).2 j).sum := by
   induction W with
   | nil => simp [colsXor]
   | cons μ W ih =>
@@ -665,7 +666,7 @@ theorem faultMinWt_le_of_witness (n : ℕ) (l : List Instr) (ms : List Mech) (de
   have hL' : (W.map ((dem (circuit n l) (detectorData n l dets obs)
       (faultModel n l ms)).L o)).sum ≠ 0 := by
     have h := (bitAt_colsXor n l dets obs ms W o.val).2
-    simp only [bitAt, hL, ↓reduceIte] at h
+    simp only [F2.ofNatBit, hL, ↓reduceIte] at h
     rw [show (W.map ((dem (circuit n l) (detectorData n l dets obs)
         (faultModel n l ms)).L o)).sum = 1 from h ▸
       congrArg List.sum (List.map_congr_left fun μ _ => dem_L_eq_mechCol n l ms dets obs o μ)]

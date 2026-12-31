@@ -141,7 +141,7 @@ variable [DecidableEq κ]
 /-- **Admissibility is decided locally**: if the syndrome of `F` lies in `N`, then `F` is
 admissible for the observed syndrome restricted to `N` exactly when it is for the full one. -/
 theorem adm_res_iff {N : Finset κ} {s : κ → F2} {F : Q → F2}
-    (hN : ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N) : Adm HX G K (res N s) F ↔ Adm HX G K s F :=
+    (hN : ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N) : Adm HX G K (F2.restrict N s) F ↔ Adm HX G K s F :=
   ⟨Adm.of_res, fun h => h.res hN⟩
 
 /-- The flips of a parallel round selected by `P`, with syndromes in `N`, form a parallel round
@@ -149,7 +149,7 @@ for the observed syndrome restricted to `N`. -/
 theorem ParAdm.restrict {N : Finset κ} (P : (Q → F2) → Prop) [DecidablePred P] {s : κ → F2}
     {L : List (Q → F2)} (h : ParAdm HX G K s L)
     (hP : ∀ F ∈ L, P F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N) :
-    ParAdm HX G K (res N s) (L.filter P) := by
+    ParAdm HX G K (F2.restrict N s) (L.filter P) := by
   refine ⟨fun F hF => ?_, h.2.filter _⟩
   obtain ⟨hFL, hPF⟩ := List.mem_filter.1 hF
   exact (h.1 F hFL).res (hP F hFL (by simpa using hPF))
@@ -162,7 +162,7 @@ theorem ParRun.restrict {N : Finset κ} (P : (Q → F2) → Prop) [DecidablePred
     {Ls : List (List (Q → F2))} (h : ParRun HX G K s Ls)
     (hP : ∀ F ∈ Ls.flatten, P F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N)
     (hnP : ∀ F ∈ Ls.flatten, ¬ P F → ∀ k ∈ N, (HX *ᵥ F) k = 0) :
-    ParRun HX G K (res N s) (Ls.map fun L => L.filter P) := by
+    ParRun HX G K (F2.restrict N s) (Ls.map fun L => L.filter P) := by
   induction h with
   | nil s => exact ParRun.nil _
   | cons s L Ls hL _ ih =>

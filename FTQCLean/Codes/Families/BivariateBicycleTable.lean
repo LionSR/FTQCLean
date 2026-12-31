@@ -56,7 +56,7 @@ namespace BivariateBicycleTable
 /-- The vector on `ZMod ℓ × ZMod m` whose entry at `g` is the bit of `M` at the row-major index
 of `g`. -/
 def gridVec (ℓ m : ℕ) [NeZero ℓ] [NeZero m] (M : ℕ) : ZMod ℓ × ZMod m → F2 :=
-  fun g => bitAt M (gridEquiv ℓ m g).val
+  fun g => F2.ofNatBit M (gridEquiv ℓ m g).val
 
 theorem hammingNorm_gridVec (ℓ m : ℕ) [NeZero ℓ] [NeZero m] (M : ℕ) :
     hammingNorm (gridVec ℓ m M) = popcountNat (ℓ * m) M := by

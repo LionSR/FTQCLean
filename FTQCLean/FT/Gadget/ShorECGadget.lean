@@ -500,13 +500,6 @@ theorem decodeKraus_mulVec (E : Pauli ι) (k : κ → F2) (φ : (lam → F2) →
   rw [mulVec_mulVec, mulVec_mulVec, StabCode.Frame.decodeKraus_mul_toMatrix_mul_encoderMatrix]
   split_ifs <;> simp
 
-omit [Fintype κ] [DecidableEq κ] in
-/-- Encoded states are code states. -/
-theorem encoderMatrix_mulVec_mem_codeSpace (φ : (lam → F2) → ℂ) :
-    F.encoderMatrix z *ᵥ φ ∈ S.codeSpace := by
-  rw [← F.toLogicalFrame.range_encoderMatrix z]
-  exact LinearMap.mem_range_self _ φ
-
 /-- **The ideal decoder corrects one error** (Trivedi, NAT3045 (2026), Part 3, §1.2, the decoder;
 Gottesman, Theorem 3.5, p. 51): for a table of least weight and a code of distance at least
 three, decoding an encoded state with an error of weight at most one returns the encoded state. -/
@@ -542,7 +535,7 @@ theorem errorSpace_le_span (hmin : F.IsMinWeight) (hd : S.DistGE 3) {r : ℕ} (h
     have h2 := hmin E
     omega
   obtain ⟨k, hk⟩ := StabCode.exists_toMatrix_mulVec_eq_of_toSymp_mem_hat (hd _ hN hw)
-    (encoderMatrix_mulVec_mem_codeSpace F z φ)
+    (F.encoderMatrix_mulVec_mem_codeSpace z φ)
   have heq : toMatrix E *ᵥ (F.encoderMatrix z *ᵥ φ) =
       Complex.I ^ k.val • (toMatrix (F.dec (F.syndrome E)) *ᵥ (F.encoderMatrix z *ᵥ φ)) := by
     conv_lhs => rw [show E = F.dec (F.syndrome E) * ((F.dec (F.syndrome E))⁻¹ * E) by group]
@@ -561,7 +554,7 @@ theorem ecB (hmin : F.IsMinWeight) (hd : S.DistGE 3) {σ r : Unit → ℕ} (hrσ
   obtain ⟨Φ, P, δ, hcard, hP, hΦ1, hΦ0, rfl⟩ := exists_locOp_of_mem F hW
   have hΦ : ∀ j : Fin 4, some j ∉ Φ → P (some j) = 1 ∧ δ j = 0 :=
     fun j hj => ⟨hΦ1 _ hj, hΦ0 j hj⟩
-  have hmem := encoderMatrix_mulVec_mem_codeSpace F z
+  have hmem := F.encoderMatrix_mulVec_mem_codeSpace z
   have hu' := errorSpace_le_span F z hmin hd (r := r ()) (by omega) hu
   have hv' := errorSpace_le_span F z hmin hd (r := r ()) (by omega) hv
   refine decodeOut_eq_of_mem_span ?_ hu' hv'

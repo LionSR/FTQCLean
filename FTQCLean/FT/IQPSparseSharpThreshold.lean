@@ -8,6 +8,7 @@ import FTQCLean.FT.IQPSparseDivergence
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import QICLean.Analysis.Real.LogClipping
 
 /-!
 # Sharp anticoncentration threshold `ℓ = n log n` for sparse random IQP circuits
@@ -71,27 +72,6 @@ variable {n : ℕ}
 
 /-! ### Elementary hyperbolic and exponential inequalities -/
 
-/-- `sinh x ≤ x cosh x` for all `x ≥ 0`. -/
-theorem sinh_le_mul_cosh {x : ℝ} (hx : 0 ≤ x) : Real.sinh x ≤ x * Real.cosh x := by
-  let g : ℝ → ℝ := fun t => t * Real.cosh t - Real.sinh t
-  have hderiv : ∀ t : ℝ, HasDerivAt g (t * Real.sinh t) t := fun t => by
-    have h1 : HasDerivAt (fun s => s * Real.cosh s) (1 * Real.cosh t + t * Real.sinh t) t :=
-      (hasDerivAt_id t).mul (Real.hasDerivAt_cosh t)
-    have h2 := h1.sub (Real.hasDerivAt_sinh t)
-    convert h2 using 1
-    ring
-  have hmono : MonotoneOn g (Set.Ici 0) :=
-    monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (fun t _ => (hderiv t).continuousAt.continuousWithinAt)
-      (fun t _ => (hderiv t).differentiableAt.differentiableWithinAt)
-      (fun t ht => by
-        rw [(hderiv t).deriv]
-        have ht0 : 0 ≤ t := le_of_lt (by simpa using ht)
-        exact mul_nonneg ht0 (Real.sinh_nonneg_iff.2 ht0))
-  have h0 : g 0 ≤ g x := hmono (Set.mem_Ici.2 le_rfl) hx hx
-  simp only [g, zero_mul, Real.sinh_zero, sub_self] at h0
-  linarith
-
 /-- `cosh x ≤ exp (x² / 2)` for all `x ≥ 0`. -/
 theorem cosh_le_exp_half_sq {x : ℝ} (hx : 0 ≤ x) : Real.cosh x ≤ Real.exp (x ^ 2 / 2) := by
   let h : ℝ → ℝ := fun t => Real.exp (-(t ^ 2 / 2)) * Real.cosh t
@@ -115,7 +95,7 @@ theorem cosh_le_exp_half_sq {x : ℝ} (hx : 0 ≤ x) : Real.cosh x ≤ Real.exp 
         rw [(hderiv t).deriv]
         have ht0 : 0 ≤ t := le_of_lt (by simpa using ht)
         exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le
-          (sub_nonpos.2 (sinh_le_mul_cosh ht0)))
+          (sub_nonpos.2 (Entropy.sinh_le_mul_cosh ht0)))
   have hx0 : h x ≤ h 0 := hanti (Set.mem_Ici.2 le_rfl) hx hx
   simp only [h, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
     Real.exp_zero, Real.cosh_zero, mul_one] at hx0

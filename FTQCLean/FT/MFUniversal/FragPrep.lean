@@ -155,7 +155,7 @@ constant `MemEC.encK`, placed on the qubits `b`. -/
 theorem prodUpTo_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
     (hb : Function.Injective b) {Y : ℕ → Matrix (X → F2) (X → F2) ℂ}
     (hY : ∀ l < 21, Y l ∈ Set.range ((tPrepL b).getD l (WLoc.idle ∅)).fam.op) :
-    ∃ x, prodUpTo Y 21 = liftI b (MemEC.encK • MemEC.ketBra MemTower.magV x) := by
+    ∃ x, prodUpTo Y 21 = liftI b (MemEC.encK • SteaneCh.colOp MemTower.magV x) := by
   have h : ∀ n < 21, ∃ M, Y n = liftI b M ∧ ∃ o, M = (tOp n).gate () o := by
     intro n hn
     have hYn := hY n hn
@@ -260,7 +260,7 @@ its length, are multiples of `|Ā⟩⟨x|` placed on the qubits `b`. -/
 theorem mem_prodSet_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
     (hb : Function.Injective b) {n : ℕ} (hn : 21 ≤ n) {M : Matrix (X → F2) (X → F2) ℂ}
     (hM : M ∈ prodSet (fun l => Set.range ((tPrepL b).getD l (WLoc.idle ∅)).fam.op) n) :
-    ∃ x, M = liftI b (MemEC.encK • MemEC.ketBra MemTower.magV x) := by
+    ∃ x, M = liftI b (MemEC.encK • SteaneCh.colOp MemTower.magV x) := by
   obtain ⟨Y, hY, rfl⟩ := hM
   obtain ⟨x, hx⟩ := prodUpTo_tPrepL hb fun l hl => hY l (by omega)
   refine ⟨x, ?_⟩
@@ -269,9 +269,9 @@ theorem mem_prodSet_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 →
 
 /-- An operator times `|ζ⟩⟨x|` is `|Φ ζ⟩⟨x|`. -/
 theorem mul_ketBra (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) (ζ : (Fin 7 → F2) → ℂ)
-    (x : Fin 7 → F2) : Φ * MemEC.ketBra ζ x = MemEC.ketBra (Φ *ᵥ ζ) x := by
+    (x : Fin 7 → F2) : Φ * SteaneCh.colOp ζ x = SteaneCh.colOp (Φ *ᵥ ζ) x := by
   ext w v
-  by_cases h : v = x <;> simp [MemEC.ketBra, Matrix.mul_apply, mulVec, dotProduct, h]
+  by_cases h : v = x <;> simp [SteaneCh.colOp, Matrix.mul_apply, mulVec, dotProduct, h]
 
 /-- **The data wires of an operator whose environment slices are products of the encoder with
 the magic state as input are fixed by every operator of the data wires fixing `|Ā⟩`.** -/
@@ -303,7 +303,7 @@ theorem mfCode_conj_logOp {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2
     ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).Dᴴ *
         (L ⊗ₖ (1 : Matrix (MRb × (ECQ2 → Eb)) (MRb × (ECQ2 → Eb)) ℂ)) *
         ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).D =
-      (MemTower.phiL (L.submatrix MemTower.eF.symm MemTower.eF.symm) ⊗ₖ
+      (MemTower.phiL (L.submatrix (Equiv.funUnique (Fin 1) F2) (Equiv.funUnique (Fin 1) F2)) ⊗ₖ
         (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,

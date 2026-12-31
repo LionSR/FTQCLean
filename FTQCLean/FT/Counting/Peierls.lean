@@ -46,8 +46,8 @@ Sources:
 
 ## Main definitions
 
-* `F2.support`, `F2.indicator`, `F2.restrict`: support, indicator, and restriction of binary
-  vectors.
+* `F2.indicator`: the indicator vector of a finite set, with its relation to `F2.support` and
+  `F2.restrict` (both defined in `FTQCLean.Binary.F2`).
 * `DistProblem Con Obs ι`: binary linear distance problem with check matrix `H` and observable
   matrix `L`.
 * `DistProblem.IsLogical`, `DistProblem.DistGE`, `DistProblem.adjGraph`: nontrivial logical

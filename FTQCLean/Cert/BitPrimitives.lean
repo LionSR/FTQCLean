@@ -21,13 +21,9 @@ namespace FTQCLean.Cert
 
 section BitPrimitives
 
-/-- Extract bit `j` of natural-number bitmask `x` as an element of `F2`. -/
-def bitAt (x j : ℕ) : F2 :=
-  if Nat.testBit x j then 1 else 0
-
 /-- Decode the lowest `n` bits of `x` into a binary vector `Fin n → F2`. -/
 def vecOfMask (n x : ℕ) : Fin n → F2 :=
-  fun j => bitAt x j.val
+  fun j => F2.ofNatBit x j.val
 
 /-- Encode a binary vector `v : Fin n → F2` into an `n`-bit natural number. -/
 def maskOfVec {n : ℕ} (v : Fin n → F2) : ℕ :=
@@ -49,62 +45,63 @@ def parityNat : ℕ → ℕ → Bool
 def dotNat (n x y : ℕ) : Bool :=
   parityNat n (x &&& y)
 
-@[simp] theorem bitAt_zero (j : ℕ) : bitAt 0 j = 0 := by
-  simp [bitAt]
+@[simp] theorem bitAt_zero (j : ℕ) : F2.ofNatBit 0 j = 0 := by
+  simp [F2.ofNatBit]
 
-theorem bitAt_eq_zero_iff {x j : ℕ} : bitAt x j = 0 ↔ x.testBit j = false := by
-  simp only [bitAt]
+theorem bitAt_eq_zero_iff {x j : ℕ} : F2.ofNatBit x j = 0 ↔ x.testBit j = false := by
+  simp only [F2.ofNatBit]
   cases x.testBit j <;> decide
 
-theorem bitAt_eq_one_iff {x j : ℕ} : bitAt x j = 1 ↔ x.testBit j = true := by
-  simp only [bitAt]
+theorem bitAt_eq_one_iff {x j : ℕ} : F2.ofNatBit x j = 1 ↔ x.testBit j = true := by
+  simp only [F2.ofNatBit]
   cases x.testBit j <;> decide
 
-theorem bitAt_ne_zero_iff {x j : ℕ} : bitAt x j ≠ 0 ↔ x.testBit j = true := by
-  simp only [bitAt]
+theorem bitAt_ne_zero_iff {x j : ℕ} : F2.ofNatBit x j ≠ 0 ↔ x.testBit j = true := by
+  simp only [F2.ofNatBit]
   cases x.testBit j <;> decide
 
 /-- Bitwise XOR corresponds to addition in `F2`. -/
-theorem bitAt_xor (x y j : ℕ) : bitAt (x ^^^ y) j = bitAt x j + bitAt y j := by
-  simp only [bitAt, Nat.testBit_xor]
+theorem bitAt_xor (x y j : ℕ) : F2.ofNatBit (x ^^^ y) j = F2.ofNatBit x j + F2.ofNatBit y j := by
+  simp only [F2.ofNatBit, Nat.testBit_xor]
   cases x.testBit j <;> cases y.testBit j <;> decide
 
 /-- Bitwise AND corresponds to multiplication in `F2`. -/
-theorem bitAt_land (x y j : ℕ) : bitAt (x &&& y) j = bitAt x j * bitAt y j := by
-  simp only [bitAt, Nat.testBit_and]
+theorem bitAt_land (x y j : ℕ) : F2.ofNatBit (x &&& y) j = F2.ofNatBit x j * F2.ofNatBit y j := by
+  simp only [F2.ofNatBit, Nat.testBit_and]
   cases x.testBit j <;> cases y.testBit j <;> decide
 
 /-- Bitwise `1 <<< k` has bit `1` solely at position `k`. -/
-theorem bitAt_shiftLeft_one (k j : ℕ) : bitAt (1 <<< k) j = if k = j then 1 else 0 := by
+theorem bitAt_shiftLeft_one (k j : ℕ) : F2.ofNatBit (1 <<< k) j = if k = j then 1 else 0 := by
   have h1 : (1 <<< k : ℕ) = 2 ^ k := by
     rw [Nat.shiftLeft_eq, one_mul]
-  rw [h1, bitAt, Nat.testBit_two_pow]
+  rw [h1, F2.ofNatBit, Nat.testBit_two_pow]
   by_cases h : k = j <;> simp [h]
 
-theorem bitAt_two_pow (k j : ℕ) : bitAt (2 ^ k) j = if k = j then 1 else 0 := by
-  rw [bitAt, Nat.testBit_two_pow]
+theorem bitAt_two_pow (k j : ℕ) : F2.ofNatBit (2 ^ k) j = if k = j then 1 else 0 := by
+  rw [F2.ofNatBit, Nat.testBit_two_pow]
   by_cases h : k = j <;> simp [h]
 
-theorem bitAt_eq_zero_of_lt {x j : ℕ} (h : x < 2 ^ j) : bitAt x j = 0 := by
-  rw [bitAt, Nat.testBit_eq_false_of_lt h]
+theorem bitAt_eq_zero_of_lt {x j : ℕ} (h : x < 2 ^ j) : F2.ofNatBit x j = 0 := by
+  rw [F2.ofNatBit, Nat.testBit_eq_false_of_lt h]
   rfl
 
-theorem bitAt_div_two (x j : ℕ) : bitAt (x / 2) j = bitAt x (j + 1) := by
+theorem bitAt_div_two (x j : ℕ) : F2.ofNatBit (x / 2) j = F2.ofNatBit x (j + 1) := by
   have h : (x / 2).testBit j = x.testBit (j + 1) := by
     rw [← Nat.shiftRight_eq_div_pow x 1, Nat.testBit_shiftRight]
     congr 1
     omega
-  simp [bitAt, h]
+  simp [F2.ofNatBit, h]
 
-theorem bitAt_zero_eq_mod_two (x : ℕ) : bitAt x 0 = if x % 2 == 1 then 1 else 0 := by
-  simp [bitAt, Nat.testBit_zero]
+theorem bitAt_zero_eq_mod_two (x : ℕ) : F2.ofNatBit x 0 = if x % 2 == 1 then 1 else 0 := by
+  simp [F2.ofNatBit, Nat.testBit_zero]
 
 theorem maskOfVec_lt {n : ℕ} (v : Fin n → F2) : maskOfVec v < 2 ^ n :=
   SyndromePacking.bitmask_sum_lt_two_pow v
 
 theorem vecOfMask_maskOfVec {n : ℕ} (v : Fin n → F2) : vecOfMask n (maskOfVec v) = v := by
   funext j
-  simp only [vecOfMask, bitAt, maskOfVec, SyndromePacking.testBit_bitmask_sum, j.isLt, dite_true]
+  simp only [vecOfMask, F2.ofNatBit, maskOfVec, SyndromePacking.testBit_bitmask_sum, j.isLt,
+    dite_true]
   generalize v j = a
   revert a
   decide
@@ -132,21 +129,21 @@ theorem vecOfMask_xor (n x y : ℕ) :
 /-- Exact correspondence between `popcountNat n x` and the Hamming weight of `vecOfMask n x`
 (holding unconditionally for all `x : ℕ`). -/
 theorem popcountNat_eq_hammingNorm (n x : ℕ) :
-    popcountNat n x = hammingNorm (fun j : Fin n => bitAt x j.val) := by
+    popcountNat n x = hammingNorm (fun j : Fin n => F2.ofNatBit x j.val) := by
   induction n generalizing x with
   | zero =>
     simp [popcountNat, hammingNorm]
   | succ k ih =>
     by_cases hx : x = 0
     · subst hx
-      have h0 : (fun j : Fin (k + 1) => bitAt 0 j.val) = 0 := funext fun j => bitAt_zero _
+      have h0 : (fun j : Fin (k + 1) => F2.ofNatBit 0 j.val) = 0 := funext fun j => bitAt_zero _
       rw [h0, hammingNorm_zero]
       rfl
     · have hxB : (x == 0) = false := beq_false_of_ne hx
       simp only [popcountNat, hxB, Bool.false_eq_true, ↓reduceIte]
       rw [ih (x / 2), hammingNorm_fin_succ]
       congr 1
-      · simp only [Fin.val_zero, bitAt, Nat.testBit_zero]
+      · simp only [Fin.val_zero, F2.ofNatBit, Nat.testBit_zero]
         rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h]
       · congr 1
         funext j
@@ -155,7 +152,7 @@ theorem popcountNat_eq_hammingNorm (n x : ℕ) :
 /-- Exact correspondence between `parityNat n x` and the `F2` sum of the lowest `n` bits of `x`
 (holding unconditionally for all `x : ℕ`). -/
 theorem parityNat_eq_sum (n x : ℕ) :
-    (if parityNat n x then (1 : F2) else 0) = ∑ j : Fin n, bitAt x j.val := by
+    (if parityNat n x then (1 : F2) else 0) = ∑ j : Fin n, F2.ofNatBit x j.val := by
   induction n generalizing x with
   | zero =>
     simp [parityNat]
@@ -179,7 +176,7 @@ theorem parityNat_eq_sum (n x : ℕ) :
 `vecOfMask n y` (holding unconditionally for all `x y : ℕ`). -/
 theorem dotNat_eq_dotProduct (n x y : ℕ) :
     (if dotNat n x y then (1 : F2) else 0) =
-      (fun j : Fin n => bitAt x j.val) ⬝ᵥ (fun j : Fin n => bitAt y j.val) := by
+      (fun j : Fin n => F2.ofNatBit x j.val) ⬝ᵥ (fun j : Fin n => F2.ofNatBit y j.val) := by
   rw [dotNat, parityNat_eq_sum, dotProduct]
   refine Finset.sum_congr rfl fun j _ => ?_
   exact bitAt_land x y j.val

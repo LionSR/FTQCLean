@@ -496,6 +496,16 @@ noncomputable def rbimPartition (β : ℝ) (e : Edge L → F2) : ℝ :=
   ∑ σ : Site L → F2,
     Real.exp (β * ∑ q, (-1 : ℝ) ^ (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2).val)
 
+/-- The partition function of the random-bond Ising model is positive. -/
+theorem rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
+  sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
+
+/-- The constant relating class probabilities and partition functions is positive. -/
+theorem rbim_const_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
+    0 < Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2 := by
+  have : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
+  positivity
+
 theorem exp_neg_two_mul_nishimoriBeta {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     Real.exp (-2 * nishimoriBeta p) = p / (1 - p) := by
   rw [nishimoriBeta, show -2 * (Real.log ((1 - p) / p) / 2) = -Real.log ((1 - p) / p) by ring,

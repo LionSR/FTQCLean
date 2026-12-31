@@ -145,12 +145,6 @@ theorem support_encoderMatrix_mulVec {F : code.Frame (Fin 1) (Fin code.rank)}
       one_mul, GenPauli.ofZ_z] at h
     exact eq_of_neg_one_pow_val_mul hy h
 
-private theorem hammingNorm_x_le_weight (P : Pauli (Fin 7)) : hammingNorm P.x ≤ P.weight := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  refine Finset.card_le_card fun i hi ↦ ?_
-  rw [Finset.mem_filter] at hi
-  exact GenPauli.mem_support.2 (Or.inl hi.2)
-
 /-- **The measurement decoder corrects one error** (Trivedi, NAT3045 (2026), Part 3, §2.3;
 Gottesman, Section 13.1.1): on an encoded basis state `|m̄⟩` hit by a Pauli error of weight at
 most one, every measured word is decoded to `m`. -/
@@ -165,7 +159,7 @@ theorem isMeasDecoder_measDecoder {F : code.Frame (Fin 1) (Fin code.rank)}
     rw [hxe, mulVec_add, hH, zero_add]
   have hdec : Hamming743.decoder (Hamming743.checkMatrix *ᵥ x) = E.x := by
     rw [hsyn]
-    exact Hamming743.isSyndromeDecoder_decoder E.x ((hammingNorm_x_le_weight E).trans hE)
+    exact Hamming743.isSyndromeDecoder_decoder E.x ((GenPauli.hammingNorm_x_le_weight E).trans hE)
   funext i
   rw [Subsingleton.elim i 0, measDecoder, hdec, ← hpar]
 

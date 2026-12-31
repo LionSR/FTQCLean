@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.Checker
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Code deformation by rounds of Pauli measurements, with Pauli-frame tracking
@@ -424,29 +425,26 @@ theorem mass_proj_add (t : Bool) (v : Fin n → F2) (ψ : (Fin n → F2) → ℂ
   rw [mass_mulVec_proj, mass_mulVec_proj, ← dotProduct_add, ← Matrix.add_mulVec,
     proj_zero_add_one, Matrix.one_mulVec, mass]
 
-/-- An outcome word on `Fin k`, extended by zero. -/
-def extend {k : ℕ} (o : Fin k → F2) (j : ℕ) : F2 := if h : j < k then o ⟨j, h⟩ else 0
-
 /-- **Completeness of a round.** The outcome probabilities `‖P_o ψ‖²` sum to `‖ψ‖²`. -/
 theorem sum_mass_branch (t : Bool) (M : List (Fin n → F2)) (ψ : (Fin n → F2) → ℂ) :
-    ∑ o : Fin M.length → F2, mass (branch t M (extend o) *ᵥ ψ) = mass ψ := by
+    ∑ o : Fin M.length → F2, mass (branch t M (F2.ext0 o) *ᵥ ψ) = mass ψ := by
   induction M generalizing ψ with
   | nil => simp [branch]
   | cons v vs ih =>
     change ∑ o : Fin (vs.length + 1) → F2, _ = _
     rw [← (Fin.consEquiv fun _ : Fin (vs.length + 1) => F2).sum_comp, Fintype.sum_prod_type]
     have hext (a : F2) (f : Fin vs.length → F2) :
-        (fun j => extend (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) (j + 1)) =
-          extend f := by
+        (fun j => F2.ext0 (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) (j + 1)) =
+          F2.ext0 f := by
       funext j
-      simp only [extend, Fin.consEquiv_apply]
+      simp only [F2.ext0, Fin.consEquiv_apply]
       by_cases hj : j < vs.length
       · simp only [show j + 1 < vs.length + 1 by omega, hj, ↓reduceDIte]
         exact Fin.cons_succ (α := fun _ => F2) a f ⟨j, hj⟩
       · simp only [show ¬ j + 1 < vs.length + 1 by omega, hj, ↓reduceDIte]
     have h0 (a : F2) (f : Fin vs.length → F2) :
-        extend (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) 0 = a := by
-      simp [extend, Fin.consEquiv_apply]
+        F2.ext0 (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) 0 = a := by
+      simp [F2.ext0, Fin.consEquiv_apply]
     simp only [branch, hext, h0, ← Matrix.mulVec_mulVec, ih]
     rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun x hx => absurd
       (F2.eq_zero_or_eq_one x) (by tauto)), mass_proj_add]
@@ -456,7 +454,7 @@ theorem mass_eq_zero_iff (ψ : (Fin n → F2) → ℂ) : mass ψ = 0 ↔ ψ = 0 
 
 /-- Some branch of a round survives on every nonzero input. -/
 theorem exists_branch_ne_zero (t : Bool) (M : List (Fin n → F2)) {ψ : (Fin n → F2) → ℂ}
-    (hψ : ψ ≠ 0) : ∃ o : Fin M.length → F2, branch t M (extend o) *ᵥ ψ ≠ 0 := by
+    (hψ : ψ ≠ 0) : ∃ o : Fin M.length → F2, branch t M (F2.ext0 o) *ᵥ ψ ≠ 0 := by
   by_contra! h
   apply hψ
   rw [← mass_eq_zero_iff, ← sum_mass_branch t M ψ]
@@ -470,8 +468,8 @@ theorem exists_protoBranch_ne_zero : ∀ (P : Protocol n) {ψ : (Fin n → F2) �
   | (r, _, _) :: rest, ψ, hψ => by
       obtain ⟨o₀, h₀⟩ := exists_branch_ne_zero r.typ r.meas hψ
       obtain ⟨o', h'⟩ := exists_protoBranch_ne_zero rest h₀
-      refine ⟨fun i => Nat.casesOn i (extend o₀) o', ?_⟩
-      change (protoBranch rest o' * branch r.typ r.meas (extend o₀)) *ᵥ ψ ≠ 0
+      refine ⟨fun i => Nat.casesOn i (F2.ext0 o₀) o', ?_⟩
+      change (protoBranch rest o' * branch r.typ r.meas (F2.ext0 o₀)) *ᵥ ψ ≠ 0
       rwa [← Matrix.mulVec_mulVec]
 
 /-! ### Executable certificates on bit masks -/

@@ -458,8 +458,8 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
   have hU'act : U'.act (runC (ftW E σ).prog (idealM (ftW E σ))) =
       runC (ftW E σ).prog (idealM (ftW E σ)) :=
     act_runC_ftW E σ (QLocal.prepFirstH_of_prepFirstS hW) hσ U hU
-  have hxb : ∀ q, boolOf (W.π.x q) = xb q := fun q => by rw [hπ]; exact boolOf_bf _
-  have hzb : ∀ q, boolOf (W.π.z q) = zb q := fun q => by rw [hπ]; exact boolOf_bf _
+  have hxb : ∀ q, boolOf (W.π.x q) = xb q := fun q => by rw [hπ]; exact QRead.boolOf_bf _
+  have hzb : ∀ q, boolOf (W.π.z q) = zb q := fun q => by rw [hπ]; exact QRead.boolOf_bf _
   have hph : W.π.phase = φ := by rw [hπ]; rfl
   have hTinr : ∀ c : (ftW E σ).L, (∀ s, c ≠ Sum.inl s) → T c = false := fun c hc =>
     flLCells_of_ne E σ _ (fun l i h => by
@@ -737,11 +737,11 @@ theorem liftPh_eq_mono (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L 
     have hz : ∀ i, liftZ E σ W (Sum.inl q, i) = F2.ofBool (lamB (zb q) i) := fun i => by
       change F2.ofBool (lamB (boolOf (W.π.z q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => F2.ofBool (lamB b i)) (boolOf_bf _)
+      exact congrArg (fun b => F2.ofBool (lamB b i)) (QRead.boolOf_bf _)
     have hx : ∀ i, liftX E σ W (Sum.inl q, i) = F2.ofBool (lamB (xb q) i) := fun i => by
       change F2.ofBool (lamB (boolOf (W.π.x q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => F2.ofBool (lamB b i)) (boolOf_bf _)
+      exact congrArg (fun b => F2.ofBool (lamB b i)) (QRead.boolOf_bf _)
     have hp : ∀ i, p.2 (Sum.inl q, i) = F2.ofBool (dataWord E σ q p i) := fun i =>
       (bf_boolOf (p.2 (Sum.inl q, i))).symm
     refine (Finset.sum_congr rfl fun i _ => by rw [hz, hx, hp]).trans ?_

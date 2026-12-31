@@ -448,7 +448,7 @@ theorem implementsAction_encodedGate (F : S.Frame lam κ) (z : F.toLogicalFrame.
     ((C : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ)
   refine ⟨fun χ _ => ?_, fun v hv => ?_⟩
   · rw [encodedGate, Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
-    exact encoderMatrix_mulVec_mem_codeSpace F z _
+    exact F.encoderMatrix_mulVec_mem_codeSpace z _
   · have hN : (GenPauli.ofSymp v : Pauli ι) ∈ S.normalizer := by
       rw [StabCode.mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
       exact hv

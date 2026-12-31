@@ -60,13 +60,13 @@ theorem locRW_pos (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v) {m : ℕ}
 /-- **The gadget of the location `j`**: the composition of its `M + 1` locations, grouped by
 block. -/
 noncomputable def gadKW (j : Fin (n + 2)) : KFam (W → (X → F2) × (X → Eb)) :=
-  DepthOne.kReindex (CompiledEC.grp W X Eb).symm
+  BlockCode.reindexFam (CompiledEC.grp W X Eb).symm
     (KFam.chain (locRW r) (FTIx.start Ws.supp G.N G.M j) (G.M + 1))
 
 /-- **The EC gadget of the link `k`**: the composition of its `N` locations, grouped by
 block. -/
 noncomputable def ecKW (k : Ws.Lk) : KFam (W → (X → F2) × (X → Eb)) :=
-  DepthOne.kReindex (CompiledEC.grp W X Eb).symm
+  BlockCode.reindexFam (CompiledEC.grp W X Eb).symm
     (KFam.chain (locRW r) (FTIx.ecStart Ws.supp G.N G.M k) G.N)
 
 /-- The gadget of a location is trace preserving. -/

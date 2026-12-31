@@ -162,11 +162,13 @@ noncomputable def clusterTail (L T : ℕ) (u : ℝ) : ℝ :=
   (3 * T * (L : ℝ) ^ 2) / (Real.exp 1 * 10) *
     (Real.exp 1 * 10 * u) ^ L / (1 - Real.exp 1 * 10 * u)
 
-private theorem cardinal_locations : Fintype.card (Location L T) = 3 * T * L ^ 2 := by
+/-- The spacetime lattice has `3 T L²` links. -/
+theorem card_location : Fintype.card (Location L T) = 3 * T * L ^ 2 := by
   simp [Location, Edge, Site, Fintype.card_prod]
   ring
 
-private theorem spatial_count_le_card (S : Finset (Location L T)) : setCost 1 0 S ≤ S.card := by
+/-- A spatial cost counts at most the number of links. -/
+theorem setCost_one_zero_le_card (S : Finset (Location L T)) : setCost 1 0 S ≤ S.card := by
   calc
     _ ≤ ∑ _i ∈ S, 1 := sum_le_sum fun i _ => by cases i <;> simp [edgeCost]
     _ = _ := by simp
@@ -186,12 +188,12 @@ private theorem bound_of_fixed {w : Finset (Location L T) → ℝ}
       fun F _ _ => hw F).trans (sum_filter_exists_le sets _ w hw)
     obtain ⟨S, conn, _, _, long, heavy⟩ := exists_connected_witness hL cut h v bad
     exact ⟨S, SimpleGraph.mem_connectedClustersGE.mpr
-      ⟨long.trans (spatial_count_le_card S), conn⟩, heavy⟩
+      ⟨long.trans (setCost_one_zero_le_card S), conn⟩, heavy⟩
   have degree (e : Location L T) : (P.adjGraph.neighborFinset e).card ≤ 10 :=
     P.degree_adjGraph_le (checkMatrix_rowWeight hL) (checkMatrix_colWeight hL) e
   have tail := P.adjGraph.sum_connectedClustersGE_le (d := L) degree (by decide) (by omega)
     hu hr (fun C _ => fixed C)
-  rw [cardinal_locations] at tail
+  rw [card_location] at tail
   exact unionBound.trans (by simpa only [clusterTail, Nat.cast_mul, Nat.cast_pow,
     Nat.cast_ofNat] using tail)
 

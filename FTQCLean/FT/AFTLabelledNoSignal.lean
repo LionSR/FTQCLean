@@ -291,11 +291,7 @@ theorem conjTranspose_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
   rw [measProj, conjTranspose_smul, hhalf, conjTranspose_add, conjTranspose_one,
     conjTranspose_toMatrix, inv_eq_of_mul_eq_one_right (signed_mul_self hP b)]
 
-theorem sum_measProj (P : Pauli ι) : ∑ b : F2, measProj P b = 1 := by
-  rw [F2.sum_eq, measProj, measProj, signed_zero, signed_one, toMatrix_neg, ← smul_add]
-  rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix P + (1 + -toMatrix P) =
-    (2 : ℂ) • 1 by rw [two_smul]; abel, smul_smul]
-  norm_num
+
 
 /-- **The effect of the measurements on `A` is an operator on `A`.** -/
 theorem cm_eff_qpart (A : ι → Prop) (Λ : Set Lbl) (ops : List (LOp ι Mech Lbl))
@@ -365,7 +361,7 @@ theorem eff_eq_eff_qpart (A : ι → Prop) (Λ : Set Lbl) (ops : List (LOp ι Me
           rw [conjTranspose_measProj hH, Matrix.mul_assoc, hc.eq, ← Matrix.mul_assoc,
             measProj_mul_self hH, ← hc.eq]
         simp only [hb]
-        rw [← Finset.mul_sum, sum_measProj, Matrix.mul_one]
+        rw [← Finset.mul_sum, Pauli.sum_measProj, Matrix.mul_one]
 
 end LOp
 

@@ -65,10 +65,6 @@ theorem blockVec_magicStateT :
   rw [magicState_transversalT]
   rfl
 
-theorem magicStateT_apply_ne_zero (a : F2) : magicStateT a ≠ 0 := by
-  rw [magicStateT_apply]
-  exact mul_ne_zero (Complex.exp_ne_zero _) (by simp)
-
 /-- **Phase errors are enough**: if an operator takes the magic states with every phase error on
 `E` to a multiple of the state `w`, it does so for arbitrary errors on `E`, also entangled ones. -/
 theorem exists_mulVec_eq_smul_of_ofZ {L' : Type*} {K : Matrix L' (J → F2) ℂ} {w : L' → ℂ}
@@ -78,7 +74,7 @@ theorem exists_mulVec_eq_smul_of_ofZ {L' : Type*} {K : Matrix L' (J → F2) ℂ}
     {φ : (J → F2) → ℂ} (hφ : φ ∈ perfectOff magicStateT E) : ∃ c : ℂ, K *ᵥ φ = c • w := by
   classical
   refine exists_mulVec_eq_smul (fun χ hχ => ?_) hφ
-  have hT := magicStateT_apply_ne_zero
+  have hT := GateTeleportation.magicStateT_ne_zero
   let d : (J → F2) → ℂ := fun x => ∏ j, χ j (x j) / magicStateT (x j)
   have hd : ∀ x x' : J → F2, (∀ j ∈ E, x j = x' j) → d x = d x' := fun x x' hx =>
     prod_congr rfl fun j _ => by
@@ -246,7 +242,7 @@ is a separate step (`protocol135Output_eq_kraus`). -/
 noncomputable def protocol135Kraus (z : cyclicTransversalFrame.ZeroState) :
     Matrix F2 (Fin 5 → F2) ℂ :=
   corrYH * ((cyclicTransversalFrame.encoderMatrix z)ᴴ * cyclic.projector).submatrix
-    logicalEquiv.symm id
+    (Equiv.funUnique (Fin 1) F2).symm id
 
 /-- The output of Protocol 13.5 is its Kraus operator applied to five twirled inputs. -/
 theorem protocol135Output_eq_kraus (z : cyclicTransversalFrame.ZeroState) (ρ : Matrix F2 F2 ℂ) :
@@ -257,8 +253,8 @@ theorem protocol135Output_eq_kraus (z : cyclicTransversalFrame.ZeroState) (ρ : 
   set E := cyclicTransversalFrame.encoderMatrix z
   set A := Matrix.piKron (fun _ : Fin 5 => twirlR ρ)
   have h : toQubit (Eᴴ * (cyclic.projector * A * cyclic.projector) * E) =
-      (Eᴴ * cyclic.projector).submatrix logicalEquiv.symm id * A *
-        ((Eᴴ * cyclic.projector).submatrix logicalEquiv.symm id)ᴴ := by
+      (Eᴴ * cyclic.projector).submatrix (Equiv.funUnique (Fin 1) F2).symm id * A *
+        ((Eᴴ * cyclic.projector).submatrix (Equiv.funUnique (Fin 1) F2).symm id)ᴴ := by
     have h1 : Eᴴ * (cyclic.projector * A * cyclic.projector) * E =
         Eᴴ * cyclic.projector * A * (Eᴴ * cyclic.projector)ᴴ := by
       rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, hPH]
@@ -286,10 +282,11 @@ theorem protocol135Kraus_mul_piKron (z : cyclicTransversalFrame.ZeroState) :
 theorem protocol135Kraus_mul_oneError (z : cyclicTransversalFrame.ZeroState) (k : Fin 5) :
     protocol135Kraus z * Matrix.piKron (fun j => if j = k then projRMinus else projRPlus) = 0 := by
   have h : ((cyclicTransversalFrame.encoderMatrix z)ᴴ * cyclic.projector).submatrix
-      logicalEquiv.symm id * Matrix.piKron (fun j => if j = k then projRMinus else projRPlus) =
+      (Equiv.funUnique (Fin 1) F2).symm id * Matrix.piKron (fun j => if j = k then projRMinus else
+        projRPlus) =
       ((cyclicTransversalFrame.encoderMatrix z)ᴴ * (cyclic.projector *
         Matrix.piKron (fun j => if j = k then projRMinus else projRPlus))).submatrix
-          logicalEquiv.symm id := by
+          (Equiv.funUnique (Fin 1) F2).symm id := by
     rw [← Matrix.mul_assoc]
     rfl
   rw [protocol135Kraus, Matrix.mul_assoc, h, projector_mul_oneError_eq_zero, Matrix.mul_zero]

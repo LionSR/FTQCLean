@@ -72,15 +72,15 @@ theorem unit_firstPassage (cert : Reset b P H α t unitExp)
   have he : (0 : ℝ) < α := by exact_mod_cast hα
   have he1 : (α : ℝ) ≤ 1 := by exact_mod_cast hα1.le
   have hdec := (isUnitMatchingDecoder_blossomDecoder (b := b) (m := m) (T := T)).uniform he.le he1
-  have hy (k : LineKind) (x : Bool) : (powers α unitExp k x : ℝ) = Directed.uniform α k x := by
-    cases k <;> simp [Directed.uniform,powers,unitExp]
+  have hy (k : LineKind) (x : Bool) : (powers α unitExp k x : ℝ) = equalWeight α k x := by
+    cases k <;> simp [equalWeight,powers,unitExp]
   rw [tvDist_memoryLaw_eq hp hp1 hh hh1,logicalFail,hdec.1.failProb_eq_failProb]
   exact isPatchGraph_matchingGraph.failProb_firstPassage
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hh) fun _ => by
       unfold strength; split_ifs <;> assumption)
-    (sideRates_nonneg (hp.trans hP) (hh.trans hH)) (uniform_nonneg he.le)
-    (fun k s => by unfold Directed.uniform; split <;> first | exact he1 | exact zero_le_one)
-    (fun k s hk => by simpa [Directed.uniform,hk] using he)
+    (sideRates_nonneg (hp.trans hP) (hh.trans hH)) (equalWeight_nonneg he.le)
+    (fun k s => by unfold equalWeight; split <;> first | exact he1 | exact zero_le_one)
+    (fun k s hk => by simpa [equalWeight,hk] using he)
     (Or.inr fun _ _ _ => sub_mem_directions)
     (fun e => (rate_le_sideRates hp hh hm e).trans (mul_le_mul_of_nonneg_left
       (lineVal_mono (sideRates_mono hP hH) e)

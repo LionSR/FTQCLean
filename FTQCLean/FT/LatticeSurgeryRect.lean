@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.FT.LatticeSurgery
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Merging and splitting rectangular surface-code patches
@@ -79,12 +80,6 @@ theorem vecMul_hgpHX_inr {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n
   · simp
   · intro i _ hi; exact Finset.sum_eq_zero fun c _ => by simp [hi]
   · simp
-
-/-- A function on `Fin n` extended by zero to all of `ℕ`. -/
-def ext0 {n : ℕ} (f : Fin n → F2) (i : ℕ) : F2 := if h : i < n then f ⟨i, h⟩ else 0
-
-@[simp] theorem ext0_val {n : ℕ} (f : Fin n → F2) (i : Fin n) : ext0 f i.val = f i := by
-  simp [ext0]
 
 /-- Column sums of the open repetition check matrix. -/
 theorem sum_mul_openRepCheck (n : ℕ) (g : ℕ → F2) (r : Fin (n + 1)) :
@@ -208,8 +203,8 @@ coefficients `w₁` on the top patch, `w₂` on the bottom patch, and `κ` on ev
 as a function of the row index. -/
 def combineRow (w₁ : Fin a₁ × Fin (b + 1) → F2) (w₂ : Fin a₂ × Fin (b + 1) → F2) (κ : F2)
     (c : Fin (b + 1)) (i : ℕ) : F2 :=
-  if i < a₁ then ext0 (fun k => w₁ (k, c)) i
-  else if i = a₁ then κ else ext0 (fun k => w₂ (k, c)) (i - (a₁ + 1))
+  if i < a₁ then F2.ext0 (fun k => w₁ (k, c)) i
+  else if i = a₁ then κ else F2.ext0 (fun k => w₂ (k, c)) (i - (a₁ + 1))
 
 /-- The coefficients of `combineRow` on the vertices of the merged patch with `n` rows of
 vertices. -/
@@ -219,9 +214,9 @@ def combine (n : ℕ) (w₁ : Fin a₁ × Fin (b + 1) → F2) (w₂ : Fin a₂ �
 private theorem patch_vecMul_inl {a : ℕ} (w : Fin a × Fin (b + 1) → F2) (r : Fin (a + 1))
     (c : Fin (b + 1)) :
     (w ᵥ* hgpHX (openRepCheck a) (openRepCheck b)) (Sum.inl (r, c)) =
-      (if 0 < r.val then ext0 (fun k => w (k, c)) (r.val - 1) else 0) +
-        (if r.val < a then ext0 (fun k => w (k, c)) r.val else 0) := by
-  rw [vecMul_hgpHX_inl, ← sum_mul_openRepCheck a (ext0 fun k => w (k, c))]
+      (if 0 < r.val then F2.ext0 (fun k => w (k, c)) (r.val - 1) else 0) +
+        (if r.val < a then F2.ext0 (fun k => w (k, c)) r.val else 0) := by
+  rw [vecMul_hgpHX_inl, ← sum_mul_openRepCheck a (F2.ext0 fun k => w (k, c))]
   simp
 
 private theorem patch_vecMul_inr {a : ℕ} (w : Fin a × Fin (b + 1) → F2) (i : Fin a)
@@ -288,10 +283,10 @@ theorem combine_vecMul (w₁ : Fin a₁ × Fin (b + 1) → F2)
     simp only [Pi.add_apply, Pi.smul_apply, glue, xRow, Sum.elim_inr, Pi.zero_apply,
       smul_eq_mul]
     by_cases hi : i.val < a₁
-    · simp [hi, patch_vecMul_inr, combineRow, ext0]
+    · simp [hi, patch_vecMul_inr, combineRow, F2.ext0]
     · by_cases him : i.val = a₁
       · simp [him, combineRow, F2.add_self]
-      · simp [hi, him, patch_vecMul_inr, combineRow, ext0, show i.val - (a₁ + 1) < a₂ by
+      · simp [hi, him, patch_vecMul_inr, combineRow, F2.ext0, show i.val - (a₁ + 1) < a₂ by
           have := i.isLt; omega]
 
 /-- **The seam measures `X̄_top X̄_bottom` (§17.3.3).** The sum of the `b + 1` new vertex checks
@@ -315,7 +310,7 @@ theorem seam_sum :
   · intro i _ hi
     have hne : i.val ≠ a₁ := fun e => hi (Fin.ext e)
     refine Finset.sum_eq_zero fun c _ => ?_
-    simp [combine, combineRow, hne, ext0]
+    simp [combine, combineRow, hne, F2.ext0]
   · simp
 
 /-- `X̄_top X̄_bottom` is an `X` stabilizer of the merged patch. -/
@@ -366,7 +361,7 @@ theorem split_iff (v : Qubit n b → F2) :
     have hw : w = combine n w₁ w₂ (w (⟨a₁, by omega⟩, 0)) := by
       funext ⟨i, c⟩
       have hi := i.isLt
-      simp only [combine, combineRow, ext0]
+      simp only [combine, combineRow, F2.ext0]
       by_cases h1 : i.val < a₁
       · simp only [h1, ite_true, dite_true]
         rfl

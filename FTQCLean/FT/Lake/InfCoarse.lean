@@ -102,13 +102,6 @@ theorem iter_coarse_last (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K ≤ 
   unfold slo shi
   simp [spread_zero]
 
-theorem step_empty : step (∅ : Finset ℤ) = ∅ := by
-  ext e; simp [mem_step, flips, anyons]
-
-theorem iterate_step_empty : ∀ t, step^[t] (∅ : Finset ℤ) = ∅
-  | 0 => rfl
-  | t + 1 => by rw [Function.iterate_succ_apply, step_empty, iterate_step_empty t]
-
 /-- Once decoded, the configuration stays empty. -/
 theorem iterate_eq_empty_of_le {E : Finset ℤ} {t t' : ℕ} (h : anyons (step^[t] E) = ∅)
     (htt : t ≤ t') : step^[t'] E = ∅ := by

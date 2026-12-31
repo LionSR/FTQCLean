@@ -393,9 +393,6 @@ theorem card_jlevel_le {Out R : Type} [Fintype R] [DecidableEq R] {A : FCircuit 
     rw [e2] at hs
     nlinarith
 
-/-- The fifteen points of the `[[15, 1, 3]]` code. -/
-theorem card_Q15 : Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 := by decide
-
 set_option maxRecDepth 100000 in
 /-- The `245` locations of the distillation gadget. -/
 theorem card_DL : Fintype.card DistillCircuit.DL = 245 := by decide
@@ -405,7 +402,7 @@ theorem card_Lv_depth : ∀ r, Fintype.card (Fac.depth r).Lv = 15 ^ r
   | 0 => rfl
   | r + 1 => by
     change Fintype.card ({x : Fin 4 → ZMod 2 // x ≠ 0} × (Fac.depth r).Lv) = _
-    rw [Fintype.card_prod, card_Q15, card_Lv_depth r, pow_succ, mul_comm]
+    rw [Fintype.card_prod, QRM15.card, card_Lv_depth r, pow_succ, mul_comm]
 
 /-- **The locations of `r` rounds of distillation**: `245 (15 ^ r - 1) / 14`. -/
 theorem card_L_depth : ∀ r, 14 * Fintype.card (Fac.depth r).L + 245 = 245 * 15 ^ r
@@ -415,7 +412,7 @@ theorem card_L_depth : ∀ r, 14 * Fintype.card (Fac.depth r).L + 245 = 245 * 15
     have e : Fintype.card (Fac.depth (r + 1)).L =
         15 * Fintype.card (Fac.depth r).L + 245 := by
       change Fintype.card ({x : Fin 4 → ZMod 2 // x ≠ 0} × (Fac.depth r).L ⊕ DistillCircuit.DL) = _
-      rw [Fintype.card_sum, Fintype.card_prod, card_Q15, card_DL]
+      rw [Fintype.card_sum, Fintype.card_prod, QRM15.card, card_DL]
     rw [e, pow_succ]
     linarith
 

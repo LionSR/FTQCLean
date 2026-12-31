@@ -438,14 +438,14 @@ theorem Weighted.heavy_candidates (h : P.Weighted G w Δ m p z W)
   have hact := hc.1 hv
   rw [← P.project_marks] at hact
   obtain ⟨x, hx, hxv⟩ := mem_biUnion.mp hact
-  let K := (P.overlap G).compIn (P.marks ω) x
+  let K := (P.overlap G).componentOf (P.marks ω) x
   have hk : (P.overlap G).IsComponentUnion (P.marks ω) K :=
-    (P.overlap G).isComponentUnion_compIn _ _
-  have hkv : v ∈ P.project K := mem_biUnion.mpr ⟨x, self_mem_compIn hx, hxv⟩
-  have hcon : (P.overlap G).IsConnectedFinset K := isConnectedFinset_compIn hx
+    (P.overlap G).isComponentUnion_componentOf _ _
+  have hkv : v ∈ P.project K := mem_biUnion.mpr ⟨x, self_mem_componentOf hx, hxv⟩
+  have hcon : (P.overlap G).IsConnectedFinset K := isConnectedFinset_componentOf hx
   have hsub : Y ⊆ P.project K := by
     intro u hu
-    exact (project_componentUnion hk).compIn_subset hkv (mem_compIn.mpr ⟨hc.1 hv, hc.1 hu,
+    exact (project_componentUnion hk).componentOf_subset hkv (mem_componentOf.mpr ⟨hc.1 hv, hc.1 hu,
       (hy.preconnected ⟨v, hv⟩ ⟨u, hu⟩).induce_mono (fun _ h' => hc.1 h')⟩)
   have hcost : d ≤ ∑ l ∈ K.toRight, W.mass l := by
     rw [right_eq hk]

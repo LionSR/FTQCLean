@@ -325,7 +325,7 @@ theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB 
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {Φ C : Finset (Qb κ ι ⊕ (κ × ι))} {x : Qb κ ι → F2}
     (hred : Red (stab H) x) (hsize : cB * hammingNorm x < cA * W)
-    (hterm : Terminal H cA β (hgpHX H H *ᵥ x + res C.toRight (errC Φ), 0)) :
+    (hterm : Terminal H cA β (hgpHX H H *ᵥ x + F2.restrict C.toRight (errC Φ), 0)) :
     WitnessedQ (hgpHX H H) (gen H) (cZero cA δ β) Φ C x := by
   classical
   intro T hT
@@ -349,35 +349,37 @@ theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB 
   have heR' := heR (HX := hgpHX H H) (Φ := X) (Y := A)
   have heRc' := heRc hsep
   rw [hx] at heR' heRc'
-  have h0 : res N (hgpHX H H *ᵥ x + res C.toRight (errC Φ)) =
-      hgpHX H H *ᵥ res A.toLeft x + res Ry.toRight (errC Φ) := by
+  have h0 : F2.restrict N (hgpHX H H *ᵥ x + F2.restrict C.toRight (errC Φ)) =
+      hgpHX H H *ᵥ F2.restrict A.toLeft x + F2.restrict Ry.toRight (errC Φ) := by
     have hsplit : hgpHX H H *ᵥ x =
-        hgpHX H H *ᵥ res A.toLeft x + hgpHX H H *ᵥ res A.toLeftᶜ x := by
+        hgpHX H H *ᵥ F2.restrict A.toLeft x + hgpHX H H *ᵥ F2.restrict A.toLeftᶜ x := by
       rw [← mulVec_add, res_add_res_compl]
     rw [res_add, hsplit, res_add, res_eq_self heR', res_eq_zero heRc', add_zero, res_res_toRight]
-  have hterm' : Terminal H cA β (hgpHX H H *ᵥ res A.toLeft x + res Ry.toRight (errC Φ), 0) := by
+  have hterm' : Terminal H cA β (hgpHX H H *ᵥ F2.restrict A.toLeft x + F2.restrict Ry.toRight (errC
+    Φ), 0) := by
     rw [← h0]
     exact terminal_res hterm 0
-  have hsizeA : cB * hammingNorm (res A.toLeft x) < cA * W :=
+  have hsizeA : cB * hammingNorm (F2.restrict A.toLeft x) < cA * W :=
     lt_of_le_of_lt (Nat.mul_le_mul_left cB (hammingNorm_res_le _ _)) hsize
   have hcor := corollary16 hdegA hdegB hcA hcAB hδ0 hβ0 hβ hA hB (red_res hred _) hsizeA
-    (res Ry.toRight (errC Φ)) fun a b P Q hP hQ hne hF => by
+    (F2.restrict Ry.toRight (errC Φ)) fun a b P Q hP hQ hne hF => by
       by_contra hlt
       push Not at hlt
       exact hterm' _ ⟨a, b, P, Q, hP, hQ, hne, rfl, hF, hlt⟩
-  have hov : ov (res Ry.toRight (errC Φ)) (hgpHX H H *ᵥ res A.toLeft x) ≤
-      hammingNorm (res Ry.toRight (errC Φ)) := by
+  have hov : ov (F2.restrict Ry.toRight (errC Φ)) (hgpHX H H *ᵥ F2.restrict A.toLeft x) ≤
+      hammingNorm (F2.restrict Ry.toRight (errC Φ)) := by
     unfold ov hammingNorm
     exact card_le_card fun k hk => by
       simp only [mem_filter, mem_univ, true_and] at hk ⊢
       exact hk.1
   have hAr : A.toRight = ∅ :=
     eq_empty_of_forall_notMem fun k hk => hXr k (hAX (mem_toRight.1 hk))
-  have hcardA : hammingNorm (res A.toLeft x) = #A.toLeft := by
+  have hcardA : hammingNorm (F2.restrict A.toLeft x) = #A.toLeft := by
     have h1 := hammingNorm_res_errQ (Φ := X) A
     rw [hx] at h1
     rw [h1, inter_eq_left.2 hAX]
-  have hcardB : hammingNorm (res Ry.toRight (errC Φ)) = #B.toRight := hammingNorm_res_errC Ry
+  have hcardB : hammingNorm (F2.restrict Ry.toRight (errC Φ)) = #B.toRight := hammingNorm_res_errC
+    Ry
   have hAle : #A.toLeft ≤ cZero cA δ β * #B.toRight := by
     have hcoef : 4 / ((cA : ℝ) * (1 - 16 * δ - β)) ≤ (cZero cA δ β : ℝ) := Nat.le_ceil _
     have hcpos : 0 ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) := by
@@ -386,12 +388,12 @@ theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB 
       positivity
     have hRle : (#A.toLeft : ℝ) ≤ (cZero cA δ β : ℝ) * #B.toRight := by
       rw [← hcardA, ← hcardB]
-      calc (hammingNorm (res A.toLeft x) : ℝ)
+      calc (hammingNorm (F2.restrict A.toLeft x) : ℝ)
           ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) *
-              ov (res Ry.toRight (errC Φ)) (hgpHX H H *ᵥ res A.toLeft x) := hcor
-        _ ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) * hammingNorm (res Ry.toRight (errC Φ)) :=
+              ov (F2.restrict Ry.toRight (errC Φ)) (hgpHX H H *ᵥ F2.restrict A.toLeft x) := hcor
+        _ ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) * hammingNorm (F2.restrict Ry.toRight (errC Φ)) :=
             mul_le_mul_of_nonneg_left (by exact_mod_cast hov) hcpos
-        _ ≤ (cZero cA δ β : ℝ) * hammingNorm (res Ry.toRight (errC Φ)) :=
+        _ ≤ (cZero cA δ β : ℝ) * hammingNorm (F2.restrict Ry.toRight (errC Φ)) :=
             mul_le_mul_of_nonneg_right hcoef (Nat.cast_nonneg _)
     exact_mod_cast hRle
   have hBsub : B.toRight ⊆ nbhdQ (hgpHX H H) A.toLeft ∩ (C ∩ Φ).toRight := by
@@ -435,7 +437,7 @@ theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
   have hcomp : ∀ v ∈ supp Φ L,
       ∃ y ∈ stab H, WitnessedQ (hgpHX H H) (gen H) (cZero cA δ β) Φ
         (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v)
-        (res (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v).toLeft (errQ Φ) +
+        (F2.restrict (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v).toLeft (errQ Φ) +
           (L.filter (PY (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v))).sum +
           y) := by
     intro v hv
@@ -445,8 +447,8 @@ theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
     have hlt : #Y < t := by
       by_contra h; push Not at h
       have := hΦ Y h (isConnectedFinset_componentOf hv); omega
-    set e := res Y.toLeft (errQ Φ)
-    set D := res Y.toRight (errC Φ)
+    set e := F2.restrict Y.toLeft (errQ Φ)
+    set D := F2.restrict Y.toRight (errC Φ)
     set C := (L.filter (PY Y)).sum
     obtain ⟨y, hy, hred, hyle⟩ := exists_red (stab H) (e + C)
     have hsumY := (fglRun_res hY hL).sum_le_mFlip hcA hβ0
@@ -492,7 +494,8 @@ theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
           _ = cB * (1 + mFlip cA β * cB) * #Y := by ring
       have hpos : 0 < cB * (1 + mFlip cA β * cB) := Nat.mul_pos hcB1 (by omega)
       exact lt_of_le_of_lt h2 (lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left hlt hpos) ht)
-    have h0 : res (nbhd (hgpHX H H) Y) (hgpHX H H *ᵥ errQ Φ + errC Φ) = hgpHX H H *ᵥ e + D := by
+    have h0 : F2.restrict (nbhd (hgpHX H H) Y) (hgpHX H H *ᵥ errQ Φ + errC Φ) = hgpHX H H *ᵥ e + D
+      := by
       conv_lhs => rw [← res_add_res_compl Y.toLeft (errQ Φ)]
       rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hY), add_zero,
         res_nbhd_errC hY]
@@ -507,7 +510,7 @@ theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
   obtain ⟨y, hy, hw⟩ := exists_mem_of_components_fgl (R := fun Y x =>
       WitnessedQ (hgpHX H H) (gen H) (cZero cA δ β) Φ Y x) hL (witnessedQ_zero _ Φ ∅)
     (fun A B x y hAB hx hy => hx.add hy hAB) hcomp (supp Φ L) (sep_self _)
-  have h1 : res (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
+  have h1 : F2.restrict (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
     res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
   have h3 : L.filter (PY (supp Φ L)) = L := by
     refine List.filter_eq_self.2 fun F hFL => ?_

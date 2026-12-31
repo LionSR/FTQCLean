@@ -646,7 +646,7 @@ theorem pairCliffordGadget_isFTGate {t : ℕ} (hd : S.DistGE (2 * t + 1))
 the second block. -/
 noncomputable def pairCNOT (j : lam) : Clifford (Fin 2 × lam) :=
   ⟨⟨Clifford.cnot ((0 : Fin 2), j) ((1 : Fin 2), j),
-    Clifford.cnot_mem_unitaryGroup (by simp)⟩, GateTeleportation.cnot_mem_clifford (by simp)⟩
+    Clifford.cnot_mem_unitaryGroup (by simp)⟩, Clifford.cnot_mem_clifford (by simp)⟩
 
 /-- **The logical `CNOT` between two blocks of every stabilizer code** has a fault-tolerant
 two-block gadget (CSS or not; for CSS codes the transversal `CNOT` is an alternative,

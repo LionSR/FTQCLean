@@ -67,6 +67,34 @@ inductive Qubit (m T : ℕ) where
   | za (r : Fin (T + 1)) (i : Fin m) (Y : Fin (m + 1))
   deriving DecidableEq, Fintype
 
+/-- Two data sublattices, and two ancilla arrays in every round. -/
+def qubitSlots (m T : ℕ) : Qubit m T ≃
+    (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m) ⊕
+    (Fin (T + 1) × Fin (m + 1) × Fin m) ⊕ (Fin (T + 1) × Fin m × Fin (m + 1)) where
+  toFun
+    | .h x y => .inl (x,y)
+    | .v x y => .inr (.inl (x,y))
+    | .xa r x y => .inr (.inr (.inl (r,x,y)))
+    | .za r x y => .inr (.inr (.inr (r,x,y)))
+  invFun
+    | .inl (x,y) => .h x y
+    | .inr (.inl (x,y)) => .v x y
+    | .inr (.inr (.inl (r,x,y))) => .xa r x y
+    | .inr (.inr (.inr (r,x,y))) => .za r x y
+  left_inv := by rintro (_ | _ | _ | _) <;> rfl
+  right_inv := by rintro (_ | _ | _ | _) <;> rfl
+/-- All distinct qubit names in the reset experiment. -/
+theorem card_qubit (m T : ℕ) : Fintype.card (Qubit m T) =
+    (m + 1) ^ 2 + m ^ 2 + 2 * (T + 1) * m * (m + 1) := by
+  rw [Fintype.card_congr (qubitSlots m T)]
+  simp
+  ring
+/-- Positions in a single round, including all data and both types of
+check ancilla. No premise about reset timing or physical reuse. -/
+theorem card_qubit_round (m : ℕ) : Fintype.card (Qubit m 0) = (2 * m + 1) ^ 2 := by
+  rw [card_qubit]
+  ring
+
 variable {m T : ℕ}
 
 /-- The gate from `c` to `t` acts in step `n`. In step `2 + k` of a round, the ancillas interact

@@ -54,6 +54,13 @@ theorem star_dotProduct_self_nonneg [Fintype n] (ψ : n → ℂ) :
 theorem star_dotProduct_self_eq_zero [Fintype n] {ψ : n → ℂ} : star ψ ⬝ᵥ ψ = 0 ↔ ψ = 0 :=
   open ComplexOrder in dotProduct_star_self_eq_zero
 
+/-- The squared length of a complex vector is the sum of the squared moduli of its entries. -/
+theorem star_dotProduct_self_eq_sum [Fintype n] (v : n → ℂ) :
+    star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
+  rw [Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
+
 /-- Two vectors of a subspace with the same inner products against every vector of the
 subspace are equal. -/
 theorem eq_of_forall_star_dotProduct_eq [Fintype n] {Q : Submodule ℂ (n → ℂ)} {x y : n → ℂ}
@@ -73,6 +80,12 @@ theorem star_dotProduct_conjTranspose_mulVec [Fintype m] [Fintype n] (A : Matrix
     (ψ : n → ℂ) (φ : m → ℂ) : star ψ ⬝ᵥ (Aᴴ *ᵥ φ) = star (A *ᵥ ψ) ⬝ᵥ φ := by
   rw [star_mulVec, dotProduct_mulVec]
 
+
+
+/-- A Hermitian matrix moves to the other side of the inner product. -/
+theorem star_mulVec_dotProduct_of_conjTranspose_eq [Fintype n] {M : Matrix n n ℂ} (hM : Mᴴ = M)
+    (v w : n → ℂ) : star (M *ᵥ v) ⬝ᵥ w = star v ⬝ᵥ (M *ᵥ w) := by
+  rw [star_mulVec, hM, dotProduct_mulVec]
 /-- Conjugate symmetry: the conjugate of `⟨ψ, A φ⟩` is `⟨φ, Aᴴ ψ⟩`. -/
 theorem star_star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
     (ψ : m → ℂ) (φ : n → ℂ) : star (star ψ ⬝ᵥ (A *ᵥ φ)) = star φ ⬝ᵥ (Aᴴ *ᵥ ψ) := by

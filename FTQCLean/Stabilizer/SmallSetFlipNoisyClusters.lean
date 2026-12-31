@@ -128,36 +128,36 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
       exact hFU F hF q hFq
     · exact mem_union_left _ (he q heq)
   -- closure of a component under sharing a check
-  have hclos : ∀ {q₀ q q' : ι} (i : ρ), q ∈ G.compIn U q₀ → q' ∈ U → H i q ≠ 0 →
-      H i q' ≠ 0 → q' ∈ G.compIn U q₀ := by
+  have hclos : ∀ {q₀ q q' : ι} (i : ρ), q ∈ G.componentOf U q₀ → q' ∈ U → H i q ≠ 0 →
+      H i q' ≠ 0 → q' ∈ G.componentOf U q₀ := by
     intro q₀ q q' i hq hq' hi hi'
     by_cases hqq : q = q'
     · exact hqq ▸ hq
-    · exact SimpleGraph.compIn_isolated hq hq' (hcheck i q q' hqq hi hi')
+    · exact SimpleGraph.mem_componentOf_of_adj hq hq' (hcheck i q q' hqq hi hi')
   -- the syndrome next to a component sees only the component
   have hloc : ∀ {q₀ : ι} (x : ι → F2), (∀ q, x q ≠ 0 → q ∈ U) → ∀ (i : ρ) (q : ι),
-      q ∈ G.compIn U q₀ → H i q ≠ 0 →
-      (H *ᵥ x) i = (H *ᵥ restrict (G.compIn U q₀) x) i := by
+      q ∈ G.componentOf U q₀ → H i q ≠ 0 →
+      (H *ᵥ x) i = (H *ᵥ F2.restrict (G.componentOf U q₀) x) i := by
     intro q₀ x hx i q hq hi
-    simp only [mulVec, dotProduct, restrict]
+    simp only [mulVec, dotProduct, F2.restrict]
     refine sum_congr rfl fun q' _ ↦ ?_
-    by_cases hq' : q' ∈ G.compIn U q₀
+    by_cases hq' : q' ∈ G.componentOf U q₀
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hq')]
     · rw [ite_eq_right_of_eq_false _ _ (eq_false hq'), mul_zero]
       by_contra h
       exact hq' (hclos i hq (hx q' (right_ne_zero_of_mul h)) hi (left_ne_zero_of_mul h))
   -- every component is small and dense in `Φ`
-  have hsmall : ∀ q₀ ∈ U, (G.compIn U q₀).card ≤ (1 + M * Δ) * (G.compIn U q₀ ∩ Φ).card ∧
-      (G.compIn U q₀).card < d := by
+  have hsmall : ∀ q₀ ∈ U, (G.componentOf U q₀).card ≤ (1 + M * Δ) * (G.componentOf U q₀ ∩ Φ).card ∧
+      (G.componentOf U q₀).card < d := by
     intro q₀ hq₀
-    set K := G.compIn U q₀ with hK
-    have hKU : K ⊆ U := SimpleGraph.compIn_subset G U q₀
+    set K := G.componentOf U q₀ with hK
+    have hKU : K ⊆ U := SimpleGraph.componentOf_subset G U q₀
     -- a flip meeting `K` lies in `K`
     have hin : ∀ F ∈ l, ∀ q ∈ K, F q ≠ 0 → ∀ q', F q' ≠ 0 → q' ∈ K := by
       intro F hF q hq hFq q' hFq'
       by_cases hqq : q = q'
       · exact hqq ▸ hq
-      · exact SimpleGraph.compIn_isolated hq (hFU F hF q' hFq')
+      · exact SimpleGraph.mem_componentOf_of_adj hq (hFU F hF q' hFq')
           (hflip F (hlmem F hF).1 q q' hqq hFq hFq')
     have hsep : ∀ F ∈ l, (∀ q, F q ≠ 0 → q ∈ K) ∨
         ∀ i, (∃ q ∈ K, H i q ≠ 0) → (H *ᵥ F) i = 0 := by
@@ -188,7 +188,7 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
           rw [hloc e (fun q hq ↦ mem_union_left _ (he q hq)) i q hq hiq] at hHe
           obtain ⟨q', hq'K, hiq'⟩ := near_of_mulVec_ne_zero H (K := K ∩ Φ)
             (fun q' hq' ↦ by
-              simp only [restrict] at hq'
+              simp only [F2.restrict] at hq'
               by_cases hqK : q' ∈ K
               · rw [ite_eq_left_of_eq_true _ _ (eq_true hqK)] at hq'
                 exact mem_inter.2 ⟨hqK, he q' hq'⟩
@@ -207,7 +207,7 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
           exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, F, hF, hin F hF q hq hFq, hFq⟩)
       exact (card_le_card hsub).trans ((card_union_le _ _).trans
         (Nat.add_le_add_left (card_filter_exists_le l _) _))
-    have hconn : G.IsConnectedFinset K := SimpleGraph.isConnectedFinset_compIn hq₀
+    have hconn : G.IsConnectedFinset K := SimpleGraph.isConnectedFinset_componentOf hq₀
     have hdense : K.card ≤ (1 + M * Δ) * (K ∩ Φ).card := by
       have := Nat.mul_le_mul_left M hnear
       calc K.card ≤ (K ∩ Φ).card + M * (Δ * (K ∩ Φ).card) := by omega
@@ -223,11 +223,11 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
     abel
   rw [hσf] at hstop
   -- a component on which no check of `Ψ` acts carries a residual of zero syndrome
-  have hclean : ∀ q₀ ∈ U, (¬ ∃ i ∈ Ψ, ∃ q' ∈ G.compIn U q₀, H i q' ≠ 0) →
-      H *ᵥ restrict (G.compIn U q₀) r = 0 := by
+  have hclean : ∀ q₀ ∈ U, (¬ ∃ i ∈ Ψ, ∃ q' ∈ G.componentOf U q₀, H i q' ≠ 0) →
+      H *ᵥ F2.restrict (G.componentOf U q₀) r = 0 := by
     intro q₀ hq₀ hcl
-    set K := G.compIn U q₀ with hK
-    set rK := restrict K r
+    set K := G.componentOf U q₀ with hK
+    set rK := F2.restrict K r
     by_contra hrK0
     have hwK : hammingNorm rK ≤ W := by
       have h1 : hammingNorm rK ≤ K.card := hammingNorm_restrict_le_card K r
@@ -256,19 +256,19 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
     have := hstop F hF
     omega
   -- the residual is the sum of its restrictions to the components
-  set 𝓚 := U.image (G.compIn U) with h𝓚
-  have hsum : r = ∑ K ∈ 𝓚, restrict K r := by
+  set 𝓚 := U.image (G.componentOf U) with h𝓚
+  have hsum : r = ∑ K ∈ 𝓚, F2.restrict K r := by
     funext q
     rw [Finset.sum_apply]
     by_cases hqU : q ∈ U
-    · rw [sum_eq_single (G.compIn U q)]
-      · simp only [restrict]
-        rw [ite_eq_left_of_eq_true _ _ (eq_true (SimpleGraph.self_mem_compIn hqU))]
+    · rw [sum_eq_single (G.componentOf U q)]
+      · simp only [F2.restrict]
+        rw [ite_eq_left_of_eq_true _ _ (eq_true (SimpleGraph.self_mem_componentOf hqU))]
       · intro K hK hne
         obtain ⟨q₀, -, rfl⟩ := mem_image.1 hK
-        simp only [restrict]
+        simp only [F2.restrict]
         refine ite_eq_right_of_eq_false _ _ (eq_false fun hq ↦ hne ?_)
-        exact (SimpleGraph.compIn_eq_of_mem hq).symm
+        exact (SimpleGraph.componentOf_eq_of_mem hq).symm
       · intro h
         exact absurd (mem_image_of_mem _ hqU) h
     · have hr0 : r q = 0 := by
@@ -276,20 +276,20 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
         exact hqU (hrU q h)
       rw [hr0]
       refine (sum_eq_zero fun K _ ↦ ?_).symm
-      simp only [restrict, hr0, ite_self]
+      simp only [F2.restrict, hr0, ite_self]
   set P : Finset ι → Prop := fun K ↦ ∃ i ∈ Ψ, ∃ q' ∈ K, H i q' ≠ 0 with hP
-  refine ⟨∑ K ∈ 𝓚.filter (fun K ↦ ¬ P K), restrict K r, ?_, ?_⟩
+  refine ⟨∑ K ∈ 𝓚.filter (fun K ↦ ¬ P K), F2.restrict K r, ?_, ?_⟩
   · refine Submodule.sum_mem S fun K hK ↦ ?_
     obtain ⟨hK𝓚, hKP⟩ := mem_filter.1 hK
     obtain ⟨q₀, hq₀, rfl⟩ := mem_image.1 hK𝓚
     refine hdist _ ?_ (hclean q₀ hq₀ hKP)
-    have h1 := hammingNorm_restrict_le_card (G.compIn U q₀) r
+    have h1 := hammingNorm_restrict_le_card (G.componentOf U q₀) r
     have h2 := (hsmall q₀ hq₀).2
     omega
   · intro q hq
-    have hsplit := Finset.sum_filter_add_sum_filter_not 𝓚 P fun K ↦ restrict K r
-    set A := ∑ K ∈ 𝓚.filter P, restrict K r
-    set B := ∑ K ∈ 𝓚.filter (fun K ↦ ¬ P K), restrict K r
+    have hsplit := Finset.sum_filter_add_sum_filter_not 𝓚 P fun K ↦ F2.restrict K r
+    set A := ∑ K ∈ 𝓚.filter P, F2.restrict K r
+    set B := ∑ K ∈ 𝓚.filter (fun K ↦ ¬ P K), F2.restrict K r
     have hres : r + B = A := by
       have hsum' : r = A + B := hsum.trans hsplit.symm
       rw [hsum', add_assoc, F2.vec_add_self, add_zero]
@@ -298,10 +298,10 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
     obtain ⟨K, hK, hKq⟩ := exists_ne_zero_of_sum_ne_zero hq
     obtain ⟨hK𝓚, hKP⟩ := mem_filter.1 hK
     obtain ⟨q₀, hq₀, rfl⟩ := mem_image.1 hK𝓚
-    have hqK : q ∈ G.compIn U q₀ := by
+    have hqK : q ∈ G.componentOf U q₀ := by
       by_contra hn
       exact hKq (ite_eq_right_of_eq_false _ _ (eq_false hn))
-    exact ⟨G.compIn U q₀, hqK, SimpleGraph.isConnectedFinset_compIn hq₀,
+    exact ⟨G.componentOf U q₀, hqK, SimpleGraph.isConnectedFinset_componentOf hq₀,
       (hsmall q₀ hq₀).2, (hsmall q₀ hq₀).1, hKP⟩
 
 end SmallSetFlip

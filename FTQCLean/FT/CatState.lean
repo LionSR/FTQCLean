@@ -55,12 +55,6 @@ theorem toMatrix_X_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F
   rw [toMatrix_mulVec_apply]
   simp
 
-/-- `Z` at qubit `j` acts on a vector by the sign of the bit `j`. -/
-theorem toMatrix_Z_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix (Z j) *ᵥ v) t = (-1) ^ (t j).val * v t := by
-  rw [toMatrix_mulVec_apply]
-  simp [single_dotProduct]
-
 /-- `Y = i X Z` on vectors. -/
 theorem toMatrix_Y_mulVec (j : ι) (v : (ι → F2) → ℂ) :
     toMatrix (Y j) *ᵥ v = Complex.I • (toMatrix (X j) *ᵥ (toMatrix (Z j) *ᵥ v)) := by

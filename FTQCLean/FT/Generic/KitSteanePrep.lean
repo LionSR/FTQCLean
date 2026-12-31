@@ -327,12 +327,14 @@ section Decode
 set_option synthInstance.maxSize 256
 
 /-- The decoder of the block of a gadget on one block of the Steane kit. -/
-noncomputable abbrev gd1 : Matrix ((Fin 1 → F2) × (Fin 1 → (κS → F2) × WS)) (Fin 1 × MQ → F2) ℂ :=
+noncomputable abbrev gd1 : Matrix ((Fin 1 → F2) × (Fin 1 → (κS → F2) × MemTower.QSpec.WSM)) (Fin 1
+  × MQ → F2) ℂ :=
   gd steaneCode (Equiv.refl (Fin 1 × MQ))
 
 /-- **An operator on the data qubits of the block, in the coordinates of the slices.** -/
 theorem place1_eqW (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
-    (place1 (0 : Fin 1) ((Φ ⊗ₖ (1 : Matrix WS WS ℂ)).submatrix eqW eqW)).submatrix
+    (place1 (0 : Fin 1) ((Φ ⊗ₖ (1 : Matrix MemTower.QSpec.WSM MemTower.QSpec.WSM ℂ)).submatrix eqW
+      eqW)).submatrix
         (cur (Equiv.refl (Fin 1 × MQ)) F2).symm (cur (Equiv.refl (Fin 1 × MQ)) F2).symm =
       liftI (ιP (0 : Fin 1)) (lift0 Φ) := by
   ext σ τ
@@ -360,11 +362,11 @@ theorem place1_eqW (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
 /-- **A logical operator of the block in raw coordinates**: the logical operator `L` on the data
 qubits, the identity on the rest. -/
 theorem gd1_log (L : Matrix F2 F2 ℂ) :
-    gd1ᴴ * (place1 (0 : Fin 1) L ⊗ₖ (1 : Matrix (Fin 1 → (κS → F2) × WS)
-      (Fin 1 → (κS → F2) × WS) ℂ)) * gd1 =
+    gd1ᴴ * (place1 (0 : Fin 1) L ⊗ₖ (1 : Matrix (Fin 1 → (κS → F2) × MemTower.QSpec.WSM)
+      (Fin 1 → (κS → F2) × MemTower.QSpec.WSM) ℂ)) * gd1 =
       liftI (ιP (0 : Fin 1)) (lift0 (phiL (L.submatrix eF.symm eF.symm))) := by
   rw [conjTranspose_gd_mul_mul_gd, gDec_conj_place1_log,
-    show steaneCode = (sCodeF.envExt WS 0).reindexY eqW from rfl, reindexY_conj,
+    show steaneCode = (sCodeF.envExt MemTower.QSpec.WSM 0).reindexY eqW from rfl, reindexY_conj,
     envExt_conj_log, sCodeF_conj_log]
   exact place1_eqW _
 
@@ -373,7 +375,8 @@ qubits, the identity on the rest. -/
 theorem gd1_filt (ρ : Fin 1 → ℕ) :
     gd1ᴴ * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ steaneCode.gFilt univ ρ) * gd1 =
       liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) := by
-  have hF : steaneCode.gFilt univ ρ = place1 0 ((sCodeF.envExt WS 0).filt (ρ 0)) := by
+  have hF : steaneCode.gFilt univ ρ = place1 0 ((sCodeF.envExt MemTower.QSpec.WSM 0).filt (ρ 0)) :=
+    by
     unfold gFilt place1
     congr 1
     funext b
@@ -381,19 +384,19 @@ theorem gd1_filt (ρ : Fin 1 → ℕ) :
     simp
     rfl
   rw [hF, conjTranspose_gd_mul_mul_gd, gDec_conj_place1,
-    show steaneCode = (sCodeF.envExt WS 0).reindexY eqW from rfl, reindexY_conj,
+    show steaneCode = (sCodeF.envExt MemTower.QSpec.WSM 0).reindexY eqW from rfl, reindexY_conj,
     envExt_conj_filt, sCodeF_conj_filt]
   exact place1_eqW _
 
 /-- **Decoding an operator given by its raw form.** -/
 theorem gdec_raw {R : Type} [Fintype R] [DecidableEq R]
-    {Dl : Matrix ((Fin 1 → F2) × (Fin 1 → (κS → F2) × WS))
-      ((Fin 1 → F2) × (Fin 1 → (κS → F2) × WS)) ℂ}
+    {Dl : Matrix ((Fin 1 → F2) × (Fin 1 → (κS → F2) × MemTower.QSpec.WSM))
+      ((Fin 1 → F2) × (Fin 1 → (κS → F2) × MemTower.QSpec.WSM)) ℂ}
     {A : Matrix (Fin 1 × MQ → F2) (Fin 1 × MQ → F2) ℂ} (h : gd1ᴴ * Dl * gd1 = A) :
     (steaneKit u).gdec (a := 1) (A ⊗ₖ (1 : Matrix R R ℂ)) =
       (Dl ⊗ₖ (1 : Matrix R R ℂ)).submatrix
-        (Equiv.prodAssoc (Fin 1 → F2) (Fin 1 → (κS → F2) × WS) R).symm
-        (Equiv.prodAssoc (Fin 1 → F2) (Fin 1 → (κS → F2) × WS) R).symm := by
+        (Equiv.prodAssoc (Fin 1 → F2) (Fin 1 → (κS → F2) × MemTower.QSpec.WSM) R).symm
+        (Equiv.prodAssoc (Fin 1 → F2) (Fin 1 → (κS → F2) × MemTower.QSpec.WSM) R).symm := by
   have hgg : gd1 * gd1ᴴ = 1 := (steaneKit u).gd_mul_conjTranspose_gd (a := 1)
   have key : (gd1 ⊗ₖ (1 : Matrix R R ℂ)) * (A ⊗ₖ (1 : Matrix R R ℂ)) *
       (gd1 ⊗ₖ (1 : Matrix R R ℂ))ᴴ = Dl ⊗ₖ (1 : Matrix R R ℂ) := by
@@ -482,7 +485,8 @@ theorem kraus_of_raw {R : Type} [Fintype R] [DecidableEq R]
         (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ' 0))) ⊗ₖ (1 : Matrix R R ℂ)) := fun ρ' => by
     rw [gdec_raw (gd1_filt ρ'), one_kron_kron_one_assoc]
   have dL : ∀ c : F2, place1 (0 : Fin 1) (hZ c) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ) =
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ) =
       (steaneKit u).gdec (a := 1)
         (liftI (ιP (0 : Fin 1)) (lift0 (phiL (AdaptiveCM.projL c))) ⊗ₖ (1 : Matrix R R ℂ)) :=
     fun c => by
@@ -497,10 +501,12 @@ theorem kraus_of_raw {R : Type} [Fintype R] [DecidableEq R]
   set Y := (steaneKit u).gdec (a := 1)
     (N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) ⊗ₖ (1 : Matrix R R ℂ))) with hYdef
   have h1 : (place1 (0 : Fin 1) (hZ a) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) * Y = Y := by
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) * Y = Y := by
     rw [hYdef, dL, ← Kit.gdec_mul, ← Matrix.mul_assoc, hout]
   have h2 : Y * (place1 (0 : Fin 1) (hZ b) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) = Y := by
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) = Y := by
     rw [hYdef, dL, ← Kit.gdec_mul, hin]
   refine ⟨Matrix.of fun s t => Y (fun _ => a, s) (fun _ => b, t), ?_, ?_⟩
   · rw [← place1_hZ_mul_mul, h1, h2]
@@ -1738,16 +1744,20 @@ theorem kraus_of_rawX {R : Type} [Fintype R] [DecidableEq R]
         (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ' 0))) ⊗ₖ (1 : Matrix R R ℂ)) := fun ρ' => by
     rw [gdec_raw (gd1_filt ρ'), one_kron_kron_one_assoc]
   have dG : ∀ L : Matrix F2 F2 ℂ, place1 (0 : Fin 1) L ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ) =
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ) =
       (steaneKit u).gdec (a := 1) (liftI (ιP (0 : Fin 1))
         (lift0 (phiL (L.submatrix eF.symm eF.symm))) ⊗ₖ (1 : Matrix R R ℂ)) := fun L => by
     rw [gdec_raw (gd1_log L), kron_one_one_assoc]
   have hpk : ∀ M M' : Matrix F2 F2 ℂ, (place1 (0 : Fin 1) M ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) *
       (place1 (0 : Fin 1) M' ⊗ₖ
-        (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) =
+        (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+          MemTower.QSpec.WSM) × R) ℂ)) =
       place1 (0 : Fin 1) (M * M') ⊗ₖ
-        (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ) :=
+        (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+          MemTower.QSpec.WSM) × R) ℂ) :=
     fun M M' => by rw [← mul_kronecker_mul, place1_mul, Matrix.mul_one]
   have hY : (steaneKit u).gdec (a := 1) N * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
       (steaneCode.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))) = (steaneKit u).gdec (a := 1)
@@ -1757,39 +1767,49 @@ theorem kraus_of_rawX {R : Type} [Fintype R] [DecidableEq R]
   set Y := (steaneKit u).gdec (a := 1)
     (N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) ⊗ₖ (1 : Matrix R R ℂ))) with hYdef
   have h1 : (place1 (0 : Fin 1) (hZ l) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) * Y = Y := by
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) * Y = Y := by
     rw [hYdef, dG (hZ l), hZ_submatrix_eF, ← Kit.gdec_mul, ← Matrix.mul_assoc, hout]
   have h2 : Y * (place1 (0 : Fin 1) (hadM * hZ l * hadM) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) = Y := by
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) = Y := by
     rw [hYdef, dG (hadM * hZ l * hadM), MemTower.QSpec.hadZhad_submatrix_eF, ← Kit.gdec_mul, hin]
   set Y' := Y * (place1 (0 : Fin 1) hadM ⊗ₖ
-    (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) with hY'
+    (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+      MemTower.QSpec.WSM) × R) ℂ)) with hY'
   have h1' : (place1 (0 : Fin 1) (hZ l) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) * Y' =
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) * Y' =
       Y' := by
     rw [hY', ← Matrix.mul_assoc, h1]
   have h2' : Y' * (place1 (0 : Fin 1) (hZ l) ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) = Y' := by
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) = Y' := by
     have e : hadM * hZ l = hadM * hZ l * hadM * hadM := by
       rw [Matrix.mul_assoc (hadM * hZ l), hadM_mul_self, Matrix.mul_one]
     rw [hY', Matrix.mul_assoc, hpk, e, ← hpk, ← Matrix.mul_assoc, h2]
   have hYY : Y = Y' * (place1 (0 : Fin 1) hadM ⊗ₖ
-      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) := by
+      (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+        MemTower.QSpec.WSM) × R) ℂ)) := by
     rw [hY', Matrix.mul_assoc, hpk, hadM_mul_self, place1_one, one_kronecker_one,
       Matrix.mul_one]
   refine ⟨Matrix.of fun s t => Y' (fun _ => l, s) (fun _ => l, t), ?_, ?_⟩
   · calc Y = Y' * (place1 (0 : Fin 1) hadM ⊗ₖ
-          (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) := hYY
+          (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+            MemTower.QSpec.WSM) × R) ℂ)) := hYY
       _ = (place1 (0 : Fin 1) (hZ l) ⊗ₖ
-            (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
+            (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+              MemTower.QSpec.WSM) × R) ℂ)) *
           Y' * (place1 (0 : Fin 1) (hZ l) ⊗ₖ
-            (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
+            (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+              MemTower.QSpec.WSM) × R) ℂ)) *
           (place1 (0 : Fin 1) hadM ⊗ₖ
-            (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) := by
+            (1 : Matrix ((Fin 1 → (κS → F2) × MemTower.QSpec.WSM) × R) ((Fin 1 → (κS → F2) ×
+              MemTower.QSpec.WSM) × R) ℂ)) := by
         rw [Matrix.mul_assoc _ Y', h2', h1']
       _ = _ := by
         rw [place1_hZ_mul_mul, ← mul_kronecker_mul, place1_mul, Matrix.mul_one, of_eq_hZ,
-          MemTower.hX_eq]
+          SteaneCh.hX_eq]
   · rw [dF (fun _ => s1), hYdef, ← Kit.gdec_mul, ← Matrix.mul_assoc, hfo]
 
 variable (p : (SSh.measX : SSh u).P)
@@ -1904,7 +1924,7 @@ theorem sl_mx_mem {R : Type} [Fintype R] [DecidableEq R]
         refine Submodule.span_mono ?_ (sl_liftI_kron e e' _ (A k))
         rintro _ rfl
         refine ⟨_, rfl, fun _ z z' hz => ?_⟩
-        rw [MemTower.hX_eq, Matrix.mul_assoc, hadM_mul_self, Matrix.mul_one] at hz
+        rw [SteaneCh.hX_eq, Matrix.mul_assoc, hadM_mul_self, Matrix.mul_one] at hz
         by_contra h
         exact hz (by simp [hZ, h])
     refine Submodule.span_mono ?_ hmem

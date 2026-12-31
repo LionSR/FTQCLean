@@ -26,8 +26,9 @@ and §8: after recovery the residual Pauli error is a stabilizer times a logical
   `|0̄⟩` with residual class `(δ₀, δ₁)` is `X̄^{δ₀} |0̄⟩` (`Z̄` acts trivially), a prepared
   `|+̄⟩` is `± Z̄^{δ₁} |+̄⟩`; the injections are the frames erased by `LogicalOp.act` plus
   these Paulis.
-* `measProj_mulVec_of_eigen`, `readZ_decoded`, `readX_decoded`, `readFlip`: **readout**: on a
-  state carrying the frame `(x, z)` at the patch, the `Z̄` readout of `|c̄⟩` gives `c + x` and the
+* `readZ_decoded`, `readX_decoded`, `readFlip`: **readout** (using
+  `LatticeSurgery.measProj_mulVec_of_eigen`): on a state carrying the frame `(x, z)` at the patch,
+  the `Z̄` readout of `|c̄⟩` gives `c + x` and the
   `X̄` readout of `|+̄_c⟩` gives `c + z` (the record flips of `LogicalOp.record`); a decoder
   discrepancy `δ` adds `δ` (`readFlip`).
 * `inject_zero` lemmas: all these injections vanish at zero, as the class requires.
@@ -155,27 +156,6 @@ theorem prepX_decoded (q : Fin n) (δ : Fin 2 → F2) {S : Pauli ι} (hS : S ∈
     LogicalBlock.ketPlus, logXZ_mulVec_ketX, logXZ_mulVec_ketX]
   simp
 
-/-- **Measurement of a Pauli on an eigenvector** (DKLP §8.1): if `P v = (-1)^a v`, the projection
-onto the outcome `m` keeps `v` when `a = m` and kills it otherwise. -/
-theorem measProj_mulVec_of_eigen {P : Pauli ι} {v : (ι → F2) → ℂ} {a : F2}
-    (hv : Pauli.toMatrix P *ᵥ v = ((-1 : ℂ) ^ a.val) • v) (m : F2) :
-    Pauli.measProj P m *ᵥ v = if a = m then v else 0 := by
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · rw [Pauli.signed_zero, hv]
-    simp only [show (0 : F2).val = 0 from rfl, pow_zero, one_smul, ↓reduceIte, ← two_smul ℂ v,
-      smul_smul]
-    norm_num
-  · rw [Pauli.signed_zero, hv]
-    simp [show (1 : F2).val = 1 from rfl, show (1 : F2) ≠ 0 by decide]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, hv]
-    simp [show (0 : F2) ≠ 1 by decide]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, hv]
-    simp only [show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul, neg_neg, ↓reduceIte,
-      ← two_smul ℂ v, smul_smul]
-    norm_num
-
 /-- **`Z̄` readout in Pauli-frame form** (DKLP §8.1): on the state `|c̄⟩` carrying the frame
 `(x, z)` at the patch, the outcome `m` occurs only for `m = c + LogicalOp.record (readZ q) e`,
 i.e. the ideal outcome `c` flipped by the frame's `X̄` part. -/
@@ -186,7 +166,7 @@ theorem readZ_decoded (e : Frame n) (q : Fin n) (c m : F2) :
   have hv : Pauli.toMatrix B.logZ *ᵥ (Pauli.toMatrix (frameOp B e q) *ᵥ B.ket c) =
       ((-1 : ℂ) ^ (c + e.1 q).val) • (Pauli.toMatrix (frameOp B e q) *ᵥ B.ket c) := by
     rw [frameOp, logXZ_mulVec_ket, Matrix.mulVec_smul, B.logZ_mulVec_ket, smul_comm]
-  exact measProj_mulVec_of_eigen hv m
+  exact LatticeSurgery.measProj_mulVec_of_eigen hv m
 
 /-- **`X̄` readout in Pauli-frame form** (DKLP §8.1): on the state `|+̄_c⟩` carrying the frame
 `(x, z)` at the patch, the outcome `m` occurs only for `m = c + LogicalOp.record (readX q) e`,
@@ -198,7 +178,7 @@ theorem readX_decoded (e : Frame n) (q : Fin n) (c m : F2) :
   have hv : Pauli.toMatrix B.logX *ᵥ (Pauli.toMatrix (frameOp B e q) *ᵥ B.ketX c) =
       ((-1 : ℂ) ^ (c + e.2 q).val) • (Pauli.toMatrix (frameOp B e q) *ᵥ B.ketX c) := by
     rw [frameOp, logXZ_mulVec_ketX, Matrix.mulVec_smul, B.logX_mulVec_ketX, smul_comm]
-  exact measProj_mulVec_of_eigen hv m
+  exact LatticeSurgery.measProj_mulVec_of_eigen hv m
 
 /-- **A decoded readout record** (DKLP §8.1): the announced bit is the true outcome plus the
 decoder discrepancy, so the record differs from the ideal outcome `c` by

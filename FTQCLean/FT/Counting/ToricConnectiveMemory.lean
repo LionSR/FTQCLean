@@ -604,7 +604,8 @@ private def actVec2 (g : ℕ) (u : ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ :=
   let y' := if sy = 1 then -u.2.1 else u.2.1
   if swap = 1 then (y', x', u.2.2) else (x', y', u.2.2)
 
-private theorem neg_add_if (c : Prop) [Decidable c] (a b : ℤ) :
+/-- Negation distributes over a conditionally negated sum. -/
+theorem neg_add_if (c : Prop) [Decidable c] (a b : ℤ) :
     (if c then -(a + b) else a + b) = (if c then -a else a) + (if c then -b else b) := by
   split_ifs <;> ring
 
@@ -818,7 +819,8 @@ private theorem actVec3_eq_zero_iff (g : ℕ) (u : ℤ × ℤ × ℤ) :
   rw [permVec3_eq_zero_iff]
   split_ifs <;> simp [Prod.mk.injEq]
 
-private theorem actDir3_lt (g : Fin 48) (d : Fin 6) : actDir3 g.val d.val < 6 := by
+/-- A cube symmetry maps directions to directions. -/
+theorem actDir3_lt (g : Fin 48) (d : Fin 6) : actDir3 g.val d.val < 6 := by
   revert g d; decide
 
 private theorem actDir3_disp (g : Fin 48) (d : Fin 6) :
@@ -1022,19 +1024,6 @@ theorem execStep_step2_loop (pref : List (Fin 4)) (u v : Site L)
   rw [h0] at h
   simpa using h
 
-theorem step2_of_edge' (e : Edge L) (u v : Site L)
-    (h : LabelledCycles.footprint edgeEnds e = s(u, v)) :
-    ∃ d : Fin 4, step2 d u = some v := by
-  rcases e with ⟨a, b⟩ | ⟨a, b⟩
-  · simp only [LabelledCycles.footprint, edgeEnds, Sym2.eq_iff] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨⟨0, by decide⟩, by dsimp [step2]; simp only [Equiv.apply_symm_apply]⟩
-    · exact ⟨⟨1, by decide⟩, rfl⟩
-  · simp only [LabelledCycles.footprint, edgeEnds, Sym2.eq_iff] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨⟨2, by decide⟩, rfl⟩
-    · exact ⟨⟨3, by decide⟩, by dsimp [step2]; simp only [Equiv.symm_apply_apply]⟩
-
 open scoped Classical in
 /-- **Rigorous 2D polygon count with `μ₂ = 2.745` and `K = 10 L²`** (DKLP §5.3, forbidding
 all loops of length `≤ 8` on `L × L` for every `L ≥ 3`). Strictly sharpens the growth rate over
@@ -1045,7 +1034,7 @@ theorem polygonCountPlane_memory8 (hL : 3 ≤ L) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have hcard := card_simpleCycles_le_of_cert cert2
     (V := Site L) (ι := Edge L) edgeEnds univ (fun _ => mem_univ _)
-    (footprint_edgeEnds_injective hL) step2 execStep_step2_loop step2_of_edge' k
+    (footprint_edgeEnds_injective hL) step2 execStep_step2_loop step2_of_edge k
   have hsite : (univ : Finset (Site L)).card = L ^ 2 := by simp [Site, sq]
   have hL2_nonneg : (0 : ℝ) ≤ (L : ℝ) ^ 2 := by positivity
   have hmu_pow : (0 : ℝ) ≤ (2745 / 1000 : ℝ) ^ k := by positivity
@@ -1117,10 +1106,6 @@ namespace Spacetime
 
 variable {T : ℕ}
 
-private theorem step3_four_apply' (u : Fin (T + 1) × Site L) :
-    step3 ⟨4, by decide⟩ u =
-      if h : u.1.val + 1 < T + 1 then some (⟨u.1.val + 1, h⟩, u.2) else none := rfl
-
 private theorem step3_five_apply' (u : Fin (T + 1) × Site L) :
     step3 ⟨5, by decide⟩ u =
       if h : 0 < u.1.val then some (⟨u.1.val - 1, by omega⟩, u.2) else none := rfl
@@ -1136,7 +1121,7 @@ private theorem step3_zpow (d : Fin 6) (u v : Fin (T + 1) × Site L) (h : step3 
   · dsimp [step3, disp3] at h ⊢; obtain rfl := Option.some.inj h; simp
   · dsimp [step3, disp3] at h ⊢; obtain rfl := Option.some.inj h; simp
   · dsimp only at h ⊢
-    rw [step3_four_apply'] at h
+    rw [step3_four_apply] at h
     split_ifs at h with ht
     obtain rfl := Option.some.inj h
     refine ⟨by simp [disp3], by simp [disp3], ?_⟩
@@ -1192,34 +1177,12 @@ theorem execStep_step3_loop (pref : List (Fin 6)) (u v : Fin (T + 1) × Site L)
   · simpa using hx
   · simpa using hy
 
-theorem step3_of_link' (l : Location L T) (u v : Fin (T + 1) × Site L)
-    (h : LabelledCycles.footprint linkEnds l = s(u, v)) :
-    ∃ d : Fin 6, step3 d u = some v := by
-  rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩
-  · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨⟨1, by decide⟩, rfl⟩
-    · exact ⟨⟨0, by decide⟩, by dsimp [step3]; simp only [Equiv.apply_symm_apply]⟩
-  · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨⟨2, by decide⟩, rfl⟩
-    · exact ⟨⟨3, by decide⟩, by dsimp [step3]; simp only [Equiv.symm_apply_apply]⟩
-  · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · refine ⟨⟨4, by decide⟩, ?_⟩
-      dsimp [step3]; simp [Fin.ext_iff]
-    · refine ⟨⟨5, by decide⟩, ?_⟩
-      dsimp [step3]; simp [Fin.ext_iff]
-
-def startVerts' (L T : ℕ) : Finset (Fin (T + 1) × Site L) :=
-  (univ : Finset (Fin T × Site L)).image fun p => (p.1.castSucc, p.2)
-
-theorem mem_startVerts' (l : Location L T) : (linkEnds l).1 ∈ startVerts' L T := by
+theorem mem_startVerts' (l : Location L T) : (linkEnds l).1 ∈ startVerts L T := by
   rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ <;>
     exact mem_image.2 ⟨⟨t, _⟩, mem_univ _, rfl⟩
 
-theorem card_startVerts' : (startVerts' L T).card = T * L ^ 2 := by
-  rw [startVerts', Finset.card_image_of_injective]
+theorem card_startVerts' : (startVerts L T).card = T * L ^ 2 := by
+  rw [startVerts, Finset.card_image_of_injective]
   · simp [Site, sq]
   · intro p₁ p₂ h
     rcases Prod.mk.inj h with ⟨h1, h2⟩
@@ -1236,8 +1199,8 @@ theorem polygonCount_memory6 (hL : 3 ≤ L) :
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have hcard := card_simpleCycles_le_of_cert cert3
-    (V := Fin (T + 1) × Site L) (ι := Location L T) linkEnds (startVerts' L T)
-    mem_startVerts' (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link' k
+    (V := Fin (T + 1) × Site L) (ι := Location L T) linkEnds (startVerts L T)
+    mem_startVerts' (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link k
   have hTL2_nonneg : (0 : ℝ) ≤ (T : ℝ) * (L : ℝ) ^ 2 := by positivity
   have hmu_pow : (0 : ℝ) ≤ (4808 / 1000 : ℝ) ^ k := by positivity
   have hconst : ((6 : ℕ) : ℝ) * ((cert3.w cert3.initState : ℕ) : ℝ) / ((cert3.wMin : ℕ) : ℝ) ≤

@@ -91,11 +91,6 @@ section Projection
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-omit [DecidableEq n] in
-/-- The real part of `⟨x|x⟩` is nonnegative. -/
-theorem re_star_dotProduct_self_nonneg (x : n → ℂ) : 0 ≤ (star x ⬝ᵥ x).re :=
-  (Complex.nonneg_iff.1 (star_dotProduct_self_nonneg x)).1
-
 /-- **An orthogonal projection does not increase lengths**: `⟨x|Π x⟩ ≤ ⟨x|x⟩`. -/
 theorem re_star_dotProduct_projMatrix_mulVec_le (Q : Submodule ℂ (n → ℂ)) (x : n → ℂ) :
     (star x ⬝ᵥ (Q.projMatrix *ᵥ x)).re ≤ (star x ⬝ᵥ x).re := by
@@ -110,7 +105,7 @@ theorem re_star_dotProduct_projMatrix_mulVec_le (Q : Submodule ℂ (n → ℂ)) 
     simp only [star_sub, sub_dotProduct, dotProduct_sub]
     rw [h2, ← h1]
     ring
-  have h4 := re_star_dotProduct_self_nonneg (x - P *ᵥ x)
+  have h4 := (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg (x - P *ᵥ x))).1
   rw [h3, Complex.sub_re] at h4
   linarith
 
@@ -385,7 +380,7 @@ theorem norm_sq_add_norm_sq_le {m : Type} [Fintype m] {χ χ' : m → ℂ}
       dotProduct_smul, smul_eq_mul, h1, h2, h12, h21, hzχ, hzχ']
     rw [show star χ ⬝ᵥ z = α from rfl, show star χ' ⬝ᵥ z = β from rfl]
     ring
-  have hnn := re_star_dotProduct_self_nonneg w
+  have hnn := (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
   rw [hw, Complex.sub_re, Complex.sub_re] at hnn
   simp only [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re] at hnn
   linarith

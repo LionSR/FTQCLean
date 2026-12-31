@@ -238,32 +238,15 @@ theorem marks_final (S : Finset (Loc L T)) (v : Site L) :
 
 /-! ### The decoding graph -/
 
-private theorem rotate_ne' (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have := i.neZero
-  have h := congrArg Fin.val heq
-  rw [finRotate_apply] at h
-  simp only [Fin.val_add] at h
-  have h1 : ((1 : Fin L) : ℕ) = 1 := by
-    rw [Fin.val_one']
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [h1] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
 /-- Every link has two distinct ends. -/
 theorem ends_ne (hL : 2 ≤ L) (i : Loc L T) : (ends i).1 ≠ (ends i).2 := by
   rcases i with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ | w
   · intro h
     have h' : a = (finRotate L).symm a := congrArg (fun x => x.2.1) h
-    exact rotate_ne' hL a (by rw [h', Equiv.apply_symm_apply, ← h'])
+    exact rotate_ne hL a (by rw [h', Equiv.apply_symm_apply, ← h'])
   · intro h
     have h' : b = finRotate L b := congrArg (fun x => x.2.2) h
-    exact rotate_ne' hL b h'.symm
+    exact rotate_ne hL b h'.symm
   · intro h
     have := congrArg (fun x => x.1.val) h
     simp [ends, lay] at this

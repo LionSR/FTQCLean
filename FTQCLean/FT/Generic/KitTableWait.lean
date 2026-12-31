@@ -488,11 +488,11 @@ theorem ofTableW_inTimeSteps (hrep : ∀ c, p (rep c) = c) (ha : 1 ≤ amax)
     have hs := stores_blocks (h0 σ) (amax * waitLen L (Fintype.card C))
     have h3 := mprog_sel_idle (rdL := rdL) (hP := fits_fill (hsh σ))
       (rd := fun m : Fin (A'.ar σ) → Fin (amax * waitLen L (Fintype.card C)) → F2 =>
-        rdN _ (m ⟨0, h0 σ⟩)) (wr := fun x _ => wrN _ x) (θ := par σ q) h1 (par σ q')
+        F2.ext0 (n := _) (m ⟨0, h0 σ⟩)) (wr := fun x _ => wrN _ x) (θ := par σ q) h1 (par σ q')
     have h4 := mprog_upd_upd_idle (rdL := rdL) (hP := fits_fill (hsh σ)) (θ := par σ q) hs h1 h2
       (Fin.last _) m
     exact ⟨h3 m, fun v => ⟨rfl, fun w => congrArg (fun m : Fin (A'.ar σ) → Fin (amax * waitLen L
-      (Fintype.card C)) → F2 => A'.vis σ (lab σ fun i => rdN _ (m ⟨0, h0 σ⟩)
+      (Fintype.card C)) → F2 => A'.vis σ (lab σ fun i => F2.ext0 (n := _) (m ⟨0, h0 σ⟩)
         (num (Prod.map id p) (Prod.map id rep) (sh σ) i))) (h4 v w)⟩⟩
 
 end Kit

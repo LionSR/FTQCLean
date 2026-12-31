@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.SigCheck
 import FTQCLean.FT.Tower.Reflect.Tableau
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # All single-fault signatures of a fragment in one backward sweep
@@ -717,9 +718,6 @@ def sweepSigs (Fs : List Fn) (L : List RawOp) : List ℕ :=
 
 /-! ### The abstract functionals of a numbered fragment -/
 
-/-- The entry of a record at a position (`0` past the end). -/
-def readF {n : ℕ} (t : Fin n → F2) (m : ℕ) : F2 := if h : m < n then t ⟨m, h⟩ else 0
-
 theorem sum_map_b2f (R : List ℕ) (g : ℕ → Bool) :
     (R.map fun m => F2.ofBool (g m)).sum = F2.ofBool (xorL R g) := by
   induction R with
@@ -750,7 +748,7 @@ variable (L : List RawOp) (h : ∀ o ∈ L, N.Valid o)
 error: the pairing of `P` with the final frame plus the flips of the record at the positions `R`. -/
 def absVal (f : Fn) (F : (N.frag L h).Loc → Symp Q F2) : F2 :=
   N.pairA f.1 ((N.frag L h).outFrame 0 F) +
-    (f.2.map (readF (n := L.length) ((N.frag L h).flipIn 0 F))).sum
+    (f.2.map (F2.ext0 (n := L.length) ((N.frag L h).flipIn 0 F))).sum
 
 /-- **The encoded functionals of a branch** of a numbered fragment. -/
 def absEnc (Fs : List Fn) (F : (N.frag L h).Loc → Symp Q F2) : ℕ :=
@@ -765,10 +763,10 @@ theorem absEnc_eq_specVal {pos : List ℕ} (hpos : Enum N pos) (Fs : List Fn) (f
   refine List.map_congr_left fun f _ => ?_
   have hout : (N.frag L h).outFrame 0 F = N.dec (natFold (pairs L fn) (0, 0)) := by
     rw [← N.dec_zero, N.outFrame_frag L h fn F hF, run_eq]
-  have hrd : ∀ m, readF (n := L.length) ((N.frag L h).flipIn 0 F) m =
+  have hrd : ∀ m, F2.ext0 (n := L.length) ((N.frag L h).flipIn 0 F) m =
       F2.ofBool ((bitsSpec (pairs L fn) (0, 0)).getD m false) := by
     intro m
-    unfold readF
+    unfold F2.ext0
     split_ifs with hm
     · rw [← N.dec_zero, N.flipIn_frag L h fn F hF (0, 0) ⟨m, hm⟩, run_eq, List.reverse_reverse]
     · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by

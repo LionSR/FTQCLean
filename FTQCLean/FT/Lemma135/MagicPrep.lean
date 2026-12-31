@@ -393,7 +393,7 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogica
   measProj_isHermitian o := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_single, star_one]
   measProj_mul_self o := by rw [Matrix.single_mul_single_same, mul_one]
-  sum_measProj := QCode.sum_single_self
+  sum_measProj := Matrix.sum_single_one
   Residual := ι → F2
   meas := ⟨SeqBranch S, SeqBranch.outcome t f, SeqBranch.op k t (zWs F),
     SeqBranch.faults k t⟩

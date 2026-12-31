@@ -165,6 +165,12 @@ theorem toMatrix_mulVec_apply (P : Pauli ι) (ψ : (ι → F2) → ℂ) (t : ι 
     rw [toMatrix_apply, ite_eq_right fun h => hs (by rw [h, F2.vec_add_add_cancel]), zero_mul]
   · exact fun h => absurd (Finset.mem_univ _) h
 
+/-- `Z` at qubit `j` acts on a vector by the sign of the bit `j`. -/
+theorem toMatrix_Z_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F2) :
+    (toMatrix (Z j) *ᵥ v) t = (-1) ^ (t j).val * v t := by
+  rw [toMatrix_mulVec_apply]
+  simp [single_dotProduct]
+
 /-- `X^a` sends the amplitude of `|v⟩` to `|v + a⟩`. -/
 theorem toMatrix_ofX_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) :
     toMatrix (ofX a) *ᵥ ψ = fun v => ψ (v + a) := by
@@ -325,5 +331,12 @@ theorem eq_sum_trace_smul_toMatrix_herm (M : Matrix (ι → F2) (ι → F2) ℂ)
     (span_range_toMatrix_herm.ge (Submodule.mem_top (x := M)))
   refine Finset.sum_congr rfl fun v _ => ?_
   rw [trace_toMatrix_herm_mul_sum_smul, inv_mul_cancel_left₀ (pow_ne_zero _ two_ne_zero)]
+
+/-- A Pauli matrix times a nonzero matrix is nonzero. -/
+theorem toMatrix_mul_ne_zero (π : Pauli ι) {M : Matrix (ι → F2) (ι → F2) ℂ} (hM : M ≠ 0) :
+    toMatrix π * M ≠ 0 := fun h => hM (by
+  have := congrArg (toMatrix π⁻¹ * ·) h
+  simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
+    Matrix.mul_zero] using this)
 
 end Pauli

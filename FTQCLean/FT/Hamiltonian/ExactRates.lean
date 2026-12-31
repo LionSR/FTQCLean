@@ -1237,7 +1237,7 @@ theorem norm_sum_jpushW_malSet_le_exact {Out Rm : Type} [Fintype Rm] [DecidableE
       malBound rateAExact bExact (Fintype.card (jlevelW S 0).B.L)
         (Fintype.card (comp A M (Fac.depth r)).C.L) (Fintype.card Rm) r n x := by
   have hP := isLocallyBounded_jpushW_exact S n Wt hx hx hx1 hax hN
-    (isLocallyBounded_of_le hW (fun _ => hx) fun l => by
+    (IsLocallyBounded.mono_rate hW (fun _ => hx) fun l => by
       unfold rate2
       split_ifs <;> exact le_rfl)
   have hc : 0 ≤ (Fintype.card (jlevelW S 0).B.L : ℝ) * (rateAExact * x) ^ 2 ^ n := by
@@ -1396,7 +1396,7 @@ theorem exists_uniformTowerReduction_univ_exact {Out : Type} {A : FCircuit Out} 
     ⟨(hD σ).norm_sum_ffFam_fam hg' hg hc W h₀, (hD σ).outDistQ_sum_ffFam_fam hg' hg hc W h₀⟩⟩
   refine (hD σ).isLocallyBounded_fam hg' hg hc W ?_
   have hW' : IsLocallyBounded (ffFam ((jlevelW M n).toI σ) g W) (rate2 (jlevelW M n) p p) := by
-    refine isLocallyBounded_of_le (hW.bound g hc) (fun l => hp) fun l => ?_
+    refine IsLocallyBounded.mono_rate (hW.bound g hc) (fun l => hp) fun l => ?_
     unfold rate2
     split_ifs <;> exact le_rfl
   have h := isLocallyBounded_jpushW_exact M n _ hp hp hp1 hap hN hW'

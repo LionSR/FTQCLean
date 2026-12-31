@@ -69,15 +69,7 @@ theorem LCEquiv.isEquivalent (h : LCEquiv S T) : S.IsEquivalent T := by
       GenPauli.weight_eq_card_support, hφ.isLocal.support_apply]
   · rw [PauliAut.toMulAut_apply, mem_mapAut, PauliAut.inv_apply_apply]
 
-/-- The one-qubit rotations `R_θ` are unitary. -/
-private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) : Qubit.rot θ ∈ unitaryGroup F2 ℂ := by
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, Qubit.rot, diagonal_conjTranspose,
-    diagonal_mul_diagonal]
-  convert diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
+
 
 omit [Fintype ι] in
 /-- The one-qubit matrix `K` on the qubit `j` and the identity elsewhere, as a family of
@@ -110,7 +102,7 @@ theorem _root_.PauliAut.IsLocalClifford.exists_piKron {φ : PauliAut ι}
     rcases hψ with ⟨j, rfl⟩ | ⟨j, rfl⟩
     · exact ⟨_, update_mem_unitaryGroup Qubit.hadamard_mem_unitaryGroup j,
         Clifford.hadamard_mul_toMatrix j⟩
-    · exact ⟨_, update_mem_unitaryGroup (qubit_rot_mem_unitaryGroup (Real.pi / 4)) j,
+    · exact ⟨_, update_mem_unitaryGroup (Qubit.rot_mem_unitaryGroup (Real.pi / 4)) j,
         Clifford.phaseGate_mul_toMatrix j⟩
   | one => exact ⟨fun _ => 1, fun _ => one_mem _, fun P => by simp⟩
   | mul ψ χ _ _ ihψ ihχ =>

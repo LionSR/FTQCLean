@@ -621,12 +621,6 @@ theorem prepCell_mem_prepCells (E : STower.Circuit Out) (σ : E.L → ℕ) {l : 
   · intro hi
     exact ⟨_, hm, ⟨q, rfl⟩, i, hi, rfl⟩
 
-/-- The cells of the measurements of the gadgets are no cells of the preparations. -/
-theorem prepCell_ne_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L) (i j : Fin 7) :
-    prepCell E σ l i ≠ measCell E σ l' j := fun h => by
-  have := (gs_inj (Sum.inl.inj h)).2
-  simp at this
-
 /-- The flip of a cell of a preparation, read through the sources of the encoder. -/
 theorem prep_flip_bits (c : Prop) {_ : Decidable c} (a t e : Bool) (h : c ↔ a = true) :
     (if c then false else e) = (if (t + a) = t then boolOf (F2.ofBool e) else false) := by

@@ -74,7 +74,7 @@ variable (Q Eb) in
 /-- **The data qubits of the blocks and the rest** (workspaces and environments), as the register
 of the compiled circuit. -/
 def datM : (Q → Fin 7 → F2) × (Q → EM Eb) ≃ (Q × MQ → F2) × (Q × MQ → Eb) :=
-  (eP Q (Fin 7 → F2) (EM Eb)).symm.trans (blkM Q Eb)
+  (BlockCode.pairEquiv Q (Fin 7 → F2) (EM Eb)).symm.trans (blkM Q Eb)
 
 /-- **The data slice of an operator of the compiled circuit** between configurations `u`, `u'`
 of the workspaces and environments of the blocks. -/
@@ -86,7 +86,8 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem dsl_eq (u u' : Q → EM Eb) (M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
     ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ) :
     dsl u u' M = esl u u' ((M.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix
-      (eP Q (Fin 7 → F2) (EM Eb)).symm (eP Q (Fin 7 → F2) (EM Eb)).symm) :=
+      (BlockCode.pairEquiv Q (Fin 7 → F2) (EM Eb)).symm (BlockCode.pairEquiv Q (Fin 7 → F2) (EM
+        Eb)).symm) :=
   rfl
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -303,17 +304,6 @@ theorem colKM_ideal [DecidableEq Q] (u u' : Q → EM Eb) (S : Finset Q)
     rfl
   · rw [ite_eq_right fun h' => h ((hoff x x').1 h'), ite_eq_right h, zero_mul, zero_mul]
 
-omit [DecidableEq Q] in
-theorem placeOn_update_smulM [DecidableEq Q] (S : Finset Q) (i : Fin 7) (c : ℂ)
-    (K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) :
-    placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
-      (Function.update (fun _ => 1) i (c • K))) =
-    c • placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
-      (Function.update (fun _ => 1) i K)) := by
-  ext y y'
-  simp only [placeOn_apply, DepthOne.transversalOp_update_apply, Matrix.smul_apply, smul_eq_mul]
-  split_ifs <;> simp
-
 end Column
 
 /-! ### Transversal gadgets with arbitrary column gates -/
@@ -359,7 +349,7 @@ theorem dsl_mem_colG {Eb : Type} (S : Finset Q)
   · exact Submodule.subset_span ⟨_, Or.inl hi, rfl⟩
   · obtain ⟨A, rfl⟩ := hid hi
     classical
-    rw [colKM_ideal, placeOn_update_smulM]
+    rw [colKM_ideal, CompiledEC.placeOn_update_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, Or.inr rfl, rfl⟩)
 
 end Gadgets
@@ -804,7 +794,7 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
         (blkM Q Eb) (blkM Q Eb)) (A.stretchFaults F' j 0 7).card := by
   have hseg : ∀ (i : Fin 7) (y : Fin (A.nc + 2)), y.val = A.off j + i.val →
       y = A.segLoc j i.val := fun i y hy => Fin.ext (by rw [segLoc_val A (by omega), hy])
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine isGaMB_cB e₀ ?_ fun u u' => ?_
   · refine A.compile.isBlockLocal_pathOp r _ _ (fun y hy => ?_) m p
     rw [mem_finRng] at hy

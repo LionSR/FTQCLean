@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.Quantum.Channel.DiamondNorm
 import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError
 import QICLean.Analysis.TraceNorm.ColumnSelection
@@ -370,7 +371,7 @@ theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖Capacity.maxEntVec k p‖
   field_simp
 
 theorem star_maxEntVec_dotProduct [Nonempty k] : star (Capacity.maxEntVec k) ⬝ᵥ Capacity.maxEntVec k
-    = 1 := by
+  = 1 := by
   rw [Matrix.star_dotProduct_self_eq_sum, sum_norm_sq_maxEntVec, Complex.ofReal_one]
 
 theorem blk_maxEntProj (r r' : k) :

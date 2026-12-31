@@ -337,10 +337,6 @@ theorem gridAdj_unit {p : ℤ × ℤ} {d : Option (Fin 4)} (hd : d ≠ none) {X 
   · exact absurd rfl hd
   · fin_cases d <;> simp only [unit, Prod.fst_add, Prod.snd_add, Geometry.GridAdj] at * <;> omega
 
-theorem gridAdj_symm {p q : ℕ × ℕ} (h : Geometry.GridAdj p q) : Geometry.GridAdj q p := by
-  simp only [Geometry.GridAdj] at *
-  omega
-
 /-- **The sites of a placed circuit**: it runs in time steps with a location on every system in
 use, a site holds one system in use at a time, the systems of a location are neighbours; the sites
 of a circuit on two lines are in the rows `0` and `1`. -/
@@ -389,7 +385,7 @@ theorem exists_site_kitOf (ha : Apart σ) :
     · rw [h3] at hy'
       rw [h4] at hx'
       rw [h3, h4]
-      exact gridAdj_symm (gridAdj_unit hd hy'.1 hy'.2 hx'.1 hx'.2)
+      exact Geometry.GridAdj.symm (gridAdj_unit hd hy'.1 hy'.2 hx'.1 hx'.2)
   refine ⟨fun x => (((pt σ C.prog x).1 + X).toNat, ((pt σ C.prog x).2 + Y).toNat),
     fun x y t hx hy hxy => ?_, fun i c c' hc => ?_, fun hl i x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := exists_mem_blk_of_inUse isFull_kitOf hx

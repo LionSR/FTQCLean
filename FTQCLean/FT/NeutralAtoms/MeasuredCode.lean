@@ -324,7 +324,7 @@ theorem isPulledBack_of_eq {n : ℕ} [NeZero n] {rows xs zs : List (List ℕ)} {
   have hzk := bitAt_packFrom_zero (rows := zs) (hz ▸ hk)
   rw [hx] at hxk
   rw [hz] at hzk
-  refine ⟨bitAt (pullBack n rows.length (packFrom rows.length 0 rows) j L).sign k, ?_⟩
+  refine ⟨F2.ofNatBit (pullBack n rows.length (packFrom rows.length 0 rows) j L).sign k, ?_⟩
   convert h4 using 1
   ext i
   · simp [PackedRows.pauli, Pauli.signed, h2, hxk]

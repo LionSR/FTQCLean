@@ -537,10 +537,6 @@ theorem mem_C_X_iff (a : Fin 7 → F2) :
   revert a
   decide
 
-theorem mem_C_X_dual_iff (d : Fin 7 → F2) : d ∈ css.C_X.dual ↔ checkMatrix *ᵥ d = 0 := by
-  rw [css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
-    LinearCode.mem_ofCheck]
-
 set_option maxRecDepth 100000 in
 theorem card_C_X : (univ.filter fun a : Fin 7 → F2 => checkMatrix *ᵥ a = 0 ∧ parity a = 0).card =
     8 := by
@@ -557,7 +553,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
         if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 7 else 0 := by
       intro a
       split_ifs with ha
-      · have hdual := (mem_C_X_dual_iff d).2 hd
+      · have hdual := (Steane713.mem_dual_C_X_iff d).2 hd
         rw [LinearCode.mem_dual] at hdual
         have := hdual a ((mem_C_X_iff a).2 ha)
         rw [hadRow, dotProduct_comm, this, sgn_zero, mul_one, Fintype.card_fin]
@@ -569,7 +565,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
     obtain ⟨c, hc, hdc⟩ : ∃ c ∈ css.C_X, c ⬝ᵥ d ≠ 0 := by
       by_contra h
       push Not at h
-      exact hd ((mem_C_X_dual_iff d).1 (LinearCode.mem_dual.2 h))
+      exact hd ((Steane713.mem_dual_C_X_iff d).1 (LinearCode.mem_dual.2 h))
     have hneg : ∑ a, hadRow d a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then (1 : ℂ) else 0) =
         -∑ a, hadRow d a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then (1 : ℂ) else 0) := by
       conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight c)]

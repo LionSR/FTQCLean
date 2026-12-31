@@ -93,13 +93,6 @@ section Count
 
 variable {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
 
-omit [Fintype Q] in
-/-- A location acts on at most two qubits. -/
-theorem card_opSupp_le (op : Op Q) : #(opSupp op) ≤ 2 := by
-  cases op with
-  | cnot a c _ => exact (card_insert_le _ _).trans (by simp)
-  | _ => simp [opSupp]
-
 omit [Fintype L] [Fintype Q] in
 /-- Aliveness of a qubit depends on the locations of a program, not on their order. -/
 theorem alive_of_perm {P P' : List (L × Op Q)} (hp : P'.Perm P) {τ : L → ℕ} {j : ℕ} {q : Q}
@@ -126,7 +119,7 @@ theorem exists_alive_cover (P : List (L × Op Q)) (τ : L → ℕ) :
       exact mem_union_right _ (mem_image.mpr ⟨⟨(⟨j, hj⟩, q), h, hb⟩, mem_univ _, rfl⟩)
   · refine (card_union_le _ _).trans (Nat.add_le_add ?_ (card_image_le.trans_eq card_univ))
     refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun x _ =>
-      card_image_le.trans (card_opSupp_le x.2)).trans ?_)
+      card_image_le.trans (QHam.card_opSupp_le_two x.2)).trans ?_)
     rw [smul_eq_mul, mul_comm]
     exact Nat.mul_le_mul_left 2 (List.toFinset_card_le P)
 
@@ -202,7 +195,8 @@ noncomputable def facQ (F : Fac) : Finset F.Q :=
 theorem card_facQ_le (F : Fac) : #(facQ F) ≤ 2 * Fintype.card F.L + Fintype.card F.Lv := by
   classical
   refine (card_union_le _ _).trans (Nat.add_le_add ?_ (card_image_le.trans_eq card_univ))
-  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun e _ => card_opSupp_le e.2).trans ?_)
+  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun e _ => QHam.card_opSupp_le_two
+    e.2).trans ?_)
   rw [smul_eq_mul, mul_comm, ← length_eq_card F.nodup F.complete]
   exact Nat.mul_le_mul_left 2 (List.toFinset_card_le _)
 

@@ -18,8 +18,8 @@ blocks used by the teleportation steps of the single-shot line and by the unenco
 
 * `transversalCNOT`, `transversalCNOTDual`: the transversal CNOT on the bit-flip and on the
   phase-flip error vectors of the two blocks.
-* `CircuitMemory.fstBlock`, `CircuitMemory.sndBlock`, `CircuitMemory.inlPart`,
-  `CircuitMemory.inrPart`: the halves of an error vector and of a region of the two blocks.
+* `CircuitMemory.fstBlock`, `CircuitMemory.sndBlock`, `Finset.toLeft`,
+  `Finset.toRight`: the halves of an error vector and of a region of the two blocks.
 * `CircuitMemory.IsPairStab`, `CircuitMemory.graphStab`: the stabilizer subspace of an ancilla
   pair matched to a correction rule, and the graph subspace of a Pauli-frame correction, which
   satisfies it (`CircuitMemory.isPairStab_graphStab`); for the identity correction it contains
@@ -65,12 +65,6 @@ open SmallSetFlip
 section Blocks
 
 variable {Q : Type*} [Fintype Q] [DecidableEq Q]
-
-/-- The qubits of the first block lying in a region of the disjoint union of two blocks. -/
-def inlPart (J : Finset (Q ⊕ Q)) : Finset Q := univ.filter fun q ↦ Sum.inl q ∈ J
-
-/-- The qubits of the second block lying in a region of the disjoint union of two blocks. -/
-def inrPart (J : Finset (Q ⊕ Q)) : Finset Q := univ.filter fun q ↦ Sum.inr q ∈ J
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- The error vector of the first of two blocks. -/

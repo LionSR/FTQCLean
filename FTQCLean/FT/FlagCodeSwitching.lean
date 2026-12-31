@@ -437,7 +437,7 @@ theorem flagSwitch_decodes {e e' : Symp Q15 F2} {ψ ψ' : ℕ → FLoc 4 → Loc
         Symp.z (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j))
           e' ψ' 3) ∈ faceCode.C_Z := by
   refine PauliFrame.flagSwitch_decodes (A := QRM15) (Ψ := fun _ => FLoc 4 → LocFault)
-    (range_map_gauge ▸ gaugeFixable) isFlagStep_circ zDistGE_QRM15 xDistGE_faceCode
+    (range_map_gauge ▸ gaugeFixable) isFlagStep_circ QRM15.zDistGE_three xDistGE_faceCode
     (fun j _ g hg => (circ j).hammingNorm_z_le_one_of_mem_hookSet (circ_ctrl j) hg)
     (fun j hj g hg g' hg' hsyn => ?_) hr hr' hflag hsynZ hsynX
   have hgen : ∀ S ∈ faceSets,

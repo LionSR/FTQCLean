@@ -98,35 +98,6 @@ theorem isWalkSet_of_isSimpleCycle {ends : ι → V × V} {C : Finset ι}
 
 /-! ### Extraction of a relative polygon -/
 
-omit [DecidableEq ι] in
-private theorem lift_walk' (ends : ι → V × V) (S : Finset ι) {u v : V}
-    (p : (graph ends S).Walk u v) :
-    ∃ ls : List ι, (∀ i ∈ ls, i ∈ S) ∧ ls.map (footprint ends) = p.edges ∧
-      (ls.map (edgeMark ends)).sum = EndpointPairing.mark u v := by
-  induction p with
-  | nil => exact ⟨[], by simp, rfl, by simp [EndpointPairing.mark, F2.vec_add_self]⟩
-  | @cons u v w adj p ih =>
-    obtain ⟨_, i, hi, eq⟩ := adj
-    obtain ⟨ls, mem, hp, odd⟩ := ih
-    have hmark : edgeMark ends i = EndpointPairing.mark u v := by
-      rcases Sym2.eq_iff.mp eq with ⟨a, b⟩ | ⟨a, b⟩ <;>
-        simp [edgeMark, EndpointPairing.mark, a, b, add_comm]
-    refine ⟨i :: ls, ?_, ?_, ?_⟩
-    · simpa using And.intro hi mem
-    · change footprint ends i :: ls.map (footprint ends) = s(u, v) :: p.edges
-      rw [eq, hp]
-    · simp only [List.map_cons, List.sum_cons, odd, hmark, EndpointPairing.mark]
-      rw [add_assoc, ← add_assoc (Pi.single v 1) (Pi.single v 1), F2.vec_add_self, zero_add]
-
-omit [DecidableEq V] in
-private theorem sum_labels' (f : ι → V → F2) (ls : List ι) (h : ls.Nodup) :
-    ∑ i ∈ ls.toFinset, f i = (ls.map f).sum := by
-  induction ls with
-  | nil => simp
-  | cons i ls ih =>
-    obtain ⟨ne, hn⟩ := List.nodup_cons.mp h
-    simp [ne, ih hn]
-
 /-- If a set of labels is odd at some vertex `v`, it contains a nonempty simple path from `v`
 to another odd vertex, as a relative polygon whose parities are those two vertices. -/
 private theorem exists_odd_path [Finite V] (ends : ι → V × V) (S : Finset ι)
@@ -159,7 +130,7 @@ private theorem exists_odd_path [Finite V] (ends : ι → V × V) (S : Finset ι
       parity] at split
     exact hv split
   obtain ⟨p, path⟩ := (mem_filter.mp hxK).2.exists_isPath
-  obtain ⟨ls, mem, walk, total⟩ := lift_walk' ends S p
+  obtain ⟨ls, mem, walk, total⟩ := lift_walk ends S p
   have nd : ls.Nodup := List.Nodup.of_map _ (walk ▸ path.edges_nodup)
   let route := p.transfer (⊤ : SimpleGraph V) (fun e he =>
     SimpleGraph.edgeSet_mono le_top (p.edges_subset_edgeSet he))
@@ -177,7 +148,7 @@ private theorem exists_odd_path [Finite V] (ends : ι → V × V) (S : Finset ι
     exact ⟨i, List.mem_toFinset.mpr hi⟩
   · rw [List.toFinset_card_of_nodup nd]
     exact mem_walks nb
-  · rw [marks, sum_labels' _ _ nd, total]
+  · rw [marks, List.sum_toFinset _ nd, total]
 
 /-- **Relative polygon witness.** If an additive invariant `φ` does not vanish on a relatively
 closed set `S`, then `S` contains a relatively closed relative polygon on which `φ` does not
@@ -226,7 +197,8 @@ decreasing_by
 
 /-! ### Minimum-cost decoding -/
 
-private theorem split_cost (c : ι → ℕ) (A S : Finset ι) :
+/-- The cost of a set of labels splits along any second set. -/
+theorem labelCost_sdiff_add_inter (c : ι → ℕ) (A S : Finset ι) :
     labelCost c (A \ S) + labelCost c (S ∩ A) = labelCost c A := by
   have disj : Disjoint (A \ S) (S ∩ A) := disjoint_left.mpr fun _ hi hj =>
     (mem_sdiff.mp hi).2 (mem_inter.mp hj).1
@@ -256,8 +228,8 @@ theorem half_weight_of_minCost [Finite ι] (ends : ι → V × V) (bd : V → Pr
   have toggle : labelCost c (C ∆ S) = labelCost c (C \ S) + labelCost c (S \ C) := by
     rw [symmDiff_def]
     exact sum_union disj
-  have inside := split_cost c C S
-  have whole := split_cost c S C
+  have inside := labelCost_sdiff_add_inter c C S
+  have whole := labelCost_sdiff_add_inter c S C
   rw [inter_comm C S] at whole
   rw [toggle] at better
   rw [compl] at whole better

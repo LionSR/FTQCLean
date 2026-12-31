@@ -111,8 +111,8 @@ theorem select [Fintype K] {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
   have h₂ : #B = b := by simp [B]
   have h₃ : #C = c := by simp [C]
   let Q : Classes I :=
-    ⟨A, B.map f, C.map f, disjoint_map_inl_map_inr _ _, disjoint_map_inl_map_inr _ _,
-      (disjoint_map _).mpr (disjoint_map_inl_map_inr _ _),
+    ⟨A, B.map f, C.map f, Finset.disjoint_map_inl_map_inr _ _, Finset.disjoint_map_inl_map_inr _ _,
+      (disjoint_map _).mpr (Finset.disjoint_map_inl_map_inr _ _),
       card_pos.mp (by omega), (card_pos.mp (show 0 < #B by omega)).map,
       (card_pos.mp (show 0 < #C by omega)).map⟩
   exact ⟨Q.map e, by simp [Q, map, h₁, h₂, h₃]⟩

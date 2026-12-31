@@ -87,16 +87,10 @@ theorem isLocalStochastic_pushforward {W : Finset J → ℝ} {r : J → ℝ}
     rw [sum_superset_pushforward]
     exact (hW.sum_le_sum_of_exists_subset _ (𝒦 S) fun F hF => witness S F hF).trans (weight S)
 
-/-- The faults of the first block. -/
-def left (F : Finset (Loc ⊕ Loc)) : Finset Loc := univ.filter fun l => Sum.inl l ∈ F
-
-/-- The faults of the second block. -/
-def right (F : Finset (Loc ⊕ Loc)) : Finset Loc := univ.filter fun l => Sum.inr l ∈ F
-
 /-- The combined pattern `E_{1,before} + E_{2,before} + E_{2,after}` of DKLP §6.3: the faults of
 block 1 before the gate (the set `B`), propagated into block 2, added to the faults of block 2.
 -/
-def combine (B : Finset Loc) (F : Finset (Loc ⊕ Loc)) : Finset Loc := (left F ∩ B) ∆ right F
+def combine (B : Finset Loc) (F : Finset (Loc ⊕ Loc)) : Finset Loc := (F.toLeft ∩ B) ∆ F.toRight
 
 /-- The rate of the combined pattern: `r₁ + r₂` before the gate, `r₂` after it. -/
 def combineRate (B : Finset Loc) (r : Loc ⊕ Loc → ℝ) (l : Loc) : ℝ :=
@@ -120,8 +114,7 @@ theorem isLocalStochastic_combine {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc �
         exact hl.2.2
       · simp only [inr_mem_disjSum, mem_sdiff, mem_filter, not_and] at hl
         have hc := hS hl.1
-        simp only [combine, mem_symmDiff, mem_inter, left, right, mem_filter, mem_univ,
-          true_and] at hc
+        simp only [combine, mem_symmDiff, mem_inter, mem_toLeft, mem_toRight] at hc
         rcases hc with ⟨⟨h1, h2⟩, _⟩ | ⟨h, _⟩
         · exact absurd (hl.2 hl.1 h2) (not_not.mpr h1)
         · exact h
@@ -143,13 +136,13 @@ theorem isLocalStochastic_combine {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc �
 /-- The faults of block 1 alone keep their rates. -/
 theorem isLocalStochastic_left {W : Finset (Loc ⊕ Loc) → ℝ} {r : Loc ⊕ Loc → ℝ}
     (hW : IsLocalStochastic W r) :
-    IsLocalStochastic (pushforward left W) fun l => r (Sum.inl l) := by
-  refine isLocalStochastic_pushforward hW left _ (fun S => {S.disjSum ∅}) ?_ ?_
+    IsLocalStochastic (pushforward Finset.toLeft W) fun l => r (Sum.inl l) := by
+  refine isLocalStochastic_pushforward hW Finset.toLeft _ (fun S => {S.disjSum ∅}) ?_ ?_
   · intro S F hS
     refine ⟨S.disjSum ∅, mem_singleton_self _, ?_⟩
     rintro (l | l) hl
     · simp only [inl_mem_disjSum] at hl
-      simpa [left] using hS hl
+      simpa using hS hl
     · simp at hl
   · intro S
     simp
@@ -212,16 +205,16 @@ theorem pushforward_combine_faultWeight (B : Finset Loc) (r : Loc ⊕ Loc → �
     simp only [mem_filter, mem_univ, true_and, mem_image, mem_powerset, subset_univ]
     constructor
     · intro hF
-      refine ⟨left F, ?_⟩
+      refine ⟨F.toLeft, ?_⟩
       ext (l | l)
-      · simp [left]
+      · simp
       · simp only [inr_mem_disjSum, mem_symmDiff, mem_inter]
-        have hmem : l ∈ (left F ∩ B) ∆ right F ↔ l ∈ G := by rw [← hF]; rfl
-        simp only [mem_symmDiff, mem_inter, right, mem_filter, mem_univ, true_and] at hmem
+        have hmem : l ∈ (F.toLeft ∩ B) ∆ F.toRight ↔ l ∈ G := by rw [← hF]; rfl
+        simp only [mem_symmDiff, mem_inter, mem_toRight] at hmem
         tauto
     · rintro ⟨F₁, rfl⟩
       ext l
-      simp only [combine, left, right, mem_symmDiff, mem_inter, mem_filter, mem_univ, true_and,
+      simp only [combine, mem_symmDiff, mem_inter, mem_toLeft, mem_toRight,
         inl_mem_disjSum, inr_mem_disjSum]
       tauto
   have hinj : Set.InjOn (fun F₁ : Finset Loc => F₁.disjSum ((F₁ ∩ B) ∆ G))

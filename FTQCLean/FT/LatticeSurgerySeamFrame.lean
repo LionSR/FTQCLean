@@ -53,8 +53,8 @@ theorem hgpHZ_openRep_mulVec_apply (a b : ℕ)
     (v : (Fin (a + 1) × Fin (b + 1)) ⊕ (Fin a × Fin b) → F2) (r : Fin (a + 1)) (j : Fin b) :
     (hgpHZ (openRepCheck a) (openRepCheck b) *ᵥ v) (r, j) =
       v (.inl (r, j.castSucc)) + v (.inl (r, j.succ)) +
-      ((if 0 < r.val then ext0 (fun i => v (.inr (i, j))) (r.val - 1) else 0) +
-        (if r.val < a then ext0 (fun i => v (.inr (i, j))) r.val else 0)) := by
+      ((if 0 < r.val then F2.ext0 (fun i => v (.inr (i, j))) (r.val - 1) else 0) +
+        (if r.val < a then F2.ext0 (fun i => v (.inr (i, j))) r.val else 0)) := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
     hgpHZ_apply_inl, hgpHZ_apply_inr]
   congr 1
@@ -64,7 +64,7 @@ theorem hgpHZ_openRep_mulVec_apply (a b : ℕ)
       exact Finset.sum_congr rfl fun c _ => mul_comm _ _
     · intro x _ hx; simp [Ne.symm hx]
     · simp
-  · rw [← sum_mul_openRepCheck a (ext0 fun i => v (.inr (i, j))) r]
+  · rw [← sum_mul_openRepCheck a (F2.ext0 fun i => v (.inr (i, j))) r]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Finset.sum_eq_single j]
     · simp [mul_comm]
@@ -163,8 +163,8 @@ theorem syndrome_seamFrameTop (s : Fin m → F2) (r : Fin (m + 1)) (j : Fin m) :
       if r = Fin.last m then s j else 0 := by
   rw [hgpHZ_openRep_mulVec_apply]
   by_cases h : r = Fin.last m
-  · simp [seamFrameTop, ext0, h, seamPrefix_castSucc_add_succ]
-  · simp [seamFrameTop, ext0, h]
+  · simp [seamFrameTop, F2.ext0, h, seamPrefix_castSucc_add_succ]
+  · simp [seamFrameTop, F2.ext0, h]
 
 /-- The face syndromes of the bottom frame: `s_j` on the faces of the top row, `0` elsewhere. -/
 theorem syndrome_seamFrameBot (s : Fin m → F2) (r : Fin (m + 1)) (j : Fin m) :
@@ -172,8 +172,8 @@ theorem syndrome_seamFrameBot (s : Fin m → F2) (r : Fin (m + 1)) (j : Fin m) :
       if r = 0 then s j else 0 := by
   rw [hgpHZ_openRep_mulVec_apply]
   by_cases h : r = 0
-  · simp [seamFrameBot, ext0, h, seamPrefix_castSucc_add_succ]
-  · simp [seamFrameBot, ext0, h]
+  · simp [seamFrameBot, F2.ext0, h, seamPrefix_castSucc_add_succ]
+  · simp [seamFrameBot, F2.ext0, h]
 
 /-- The face syndromes of the top patch of a configuration of the merged patch are the merged
 face syndromes, except at the faces of the bottom row, which also read the seam qubit below
@@ -188,7 +188,7 @@ theorem syndrome_embTop (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
   · subst h
     simp only [Fin.val_last, ite_true]
     by_cases h0 : 0 < m
-    · simp [ext0, embTop, seam, h0, show m - 1 < m by omega, show m < 2 * m + 1 by omega,
+    · simp [F2.ext0, embTop, seam, h0, show m - 1 < m by omega, show m < 2 * m + 1 by omega,
         show m - 1 < 2 * m + 1 by omega]
       ring_nf
       simp [show (2 : F2) = 0 from rfl]
@@ -198,7 +198,7 @@ theorem syndrome_embTop (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
       · exact h'
       · exact absurd (Fin.ext (by simp; omega)) h
     simp only [h, ite_false, add_zero]
-    simp [ext0, embTop, hlt, show r.val < 2 * m + 1 by omega,
+    simp [F2.ext0, embTop, hlt, show r.val < 2 * m + 1 by omega,
       show r.val - 1 < m by omega, show r.val - 1 < 2 * m + 1 by omega]
 
 /-- The face syndromes of the bottom patch of a configuration of the merged patch are the
@@ -213,7 +213,7 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
   by_cases h : r = 0
   · have hm : 0 < m := by have := j.isLt; omega
     simp only [h, ite_true]
-    simp [ext0, embBot, seam, hm, show m ≤ 2 * m by omega, show m < 2 * m by omega]
+    simp [F2.ext0, embBot, seam, hm, show m ≤ 2 * m by omega, show m < 2 * m by omega]
     ring_nf
     simp [show (2 : F2) = 0 from rfl]
   · have hpos : 0 < r.val := by
@@ -222,7 +222,7 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
       · exact h'
     simp only [h, ite_false, add_zero]
     have e : r.val - 1 + (m + 1) = r.val + m := by omega
-    simp [ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
+    simp [F2.ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
       show r.val + (m + 1) ≤ 2 * m ↔ r.val < m by omega]
 
 /-- Membership in the dual of the `Z` checks of the merged patch, through the face syndromes. -/

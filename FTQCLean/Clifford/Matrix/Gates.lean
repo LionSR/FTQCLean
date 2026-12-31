@@ -72,6 +72,16 @@ theorem transpose_hadamard : hadamard.transpose = hadamard := by
 theorem transpose_rot (θ : ℝ) : (rot θ).transpose = rot θ :=
   Matrix.diagonal_transpose _
 
+/-- A one-qubit `Z`-rotation is unitary. -/
+theorem rot_mem_unitaryGroup (θ : ℝ) : rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, rot,
+    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  convert Matrix.diagonal_one with a
+  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
+      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
+  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
+  simp [Complex.conj_ofReal, Complex.conj_I]
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit matrix `K` acting on qubit `j` of the register `ι`, with the identity on the
@@ -535,6 +545,12 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
 theorem cnot_mul_toMatrix (c t : ι) (h : c ≠ t) (P : Pauli ι) :
     cnot c t * toMatrix P = toMatrix (PauliAut.cnot c t h P) * cnot c t :=
   permMat_mul_toMatrix (cnotMap_invol h) _ (fun _ => rfl) (fun _ => rfl) P
+
+/-- The controlled-NOT gate on distinct qubits belongs to the Clifford group. -/
+theorem cnot_mem_clifford {c t : ι} (h : c ≠ t) :
+    (⟨cnot c t, cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
+  (exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup h) (PauliAut.cnot c t h)
+    (cnot_mul_toMatrix c t h)).1
 
 private theorem neg_one_pow_mul_val (u v : F2) :
     (-1 : ℂ) ^ (u.val * v.val) = phaseChar (F2.toPhase (u * v)) := by

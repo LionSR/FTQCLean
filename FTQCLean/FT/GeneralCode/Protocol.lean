@@ -316,16 +316,6 @@ noncomputable def CodeSwitch.ideal (D : IdealDecoder C t L) {ι₂ : Type} [Fint
   gadget := ⟨D.dec.Index, fun k => D₂.enc.toMatrix * D.dec.op k, fun _ => 0⟩
   ft k := D.isFTConv_encode_mul_dec D₂ k
 
-omit [Nonempty L] in
-/-- The single-site projectors `|x⟩⟨x|` form a projective measurement. -/
-theorem sum_single_self : ∑ x : L, Matrix.single x x (1 : ℂ) = 1 := by
-  ext a b
-  rw [Matrix.sum_apply, Finset.sum_eq_single a]
-  · simp [Matrix.single_apply, Matrix.one_apply]
-  · intro x _ hx
-    simp [hx]
-  · simp
-
 open scoped Matrix.Norms.L2Operator in
 /-- **The protocol of ideal gadgets** for an arbitrary code with an ideal decoder (Definition 10.5,
 non-vacuity): the encoded basis state `enc |x₀⟩`, the measurement of the decoded state in the
@@ -344,7 +334,7 @@ noncomputable def FTProtocol.ideal (D : IdealDecoder C t L) (sw : Option (CodeSw
   measProj_isHermitian x := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_single, star_one]
   measProj_mul_self x := by rw [Matrix.single_mul_single_same, mul_one]
-  sum_measProj := sum_single_self
+  sum_measProj := Matrix.sum_single_one
   Residual := L
   meas := ⟨L × D.dec.Index, Prod.fst, fun b => Matrix.single b.1 b.1 1 * D.dec.op b.2,
     fun _ => 0⟩

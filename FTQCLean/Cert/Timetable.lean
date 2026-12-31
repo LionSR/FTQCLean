@@ -83,9 +83,10 @@ private theorem load_eq (hd : 0 < d) (hl : T.length = L.length) (j : Fin r) (t :
       simp [time, ← Fin.val_inj]
 
 private theorem flips_eq (hd : 0 < d) (hl : T.length = L.length) (j k : Fin r) :
-    bitAt (flips d j k L T) k = ∑ i : Fin L.length,
+    F2.ofNatBit (flips d j k L T) k = ∑ i : Fin L.length,
       if time hd T j i < time hd T k i then
-        bitAt (L.get i).2 j * bitAt (L.get i).1 k + bitAt (L.get i).2 k * bitAt (L.get i).1 j
+        F2.ofNatBit (L.get i).2 j * F2.ofNatBit (L.get i).1 k + F2.ofNatBit (L.get i).2 k *
+          F2.ofNatBit (L.get i).1 j
       else 0 := by
   induction L generalizing T with
   | nil => simp [flips]

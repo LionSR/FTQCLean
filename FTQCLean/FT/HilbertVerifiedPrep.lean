@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.VerifiedCSSPrep
+import FTQCLean.FT.CSSCodewordProjectors
 
 /-!
 # Verified CSS ancillas and the CSS Bell pair as Hilbert-space circuits
@@ -39,7 +40,7 @@ pair, Theorem 12.6 for Knill EC with this ancilla) under arbitrary CP faults.
 * **The CSS Bell pair** (`bellCircuit`): preparations of `|+̄⟩` and `|0̄⟩` on two blocks and a
   transversal `CNOT` with a fault location on each pair of qubits; the transversal `CNOT` maps
   `|+̄⟩ ⊗ |0̄⟩` to a multiple of the encoded Bell pair `bellState` (`bcnotMat_mulVec_plus_zero`,
-  from the code projector of a CSS code, `projector_mulVec_single`).
+  from the code projector of a CSS code, `CSSCode.projector_toStabCode_mulVec_single`).
 
 ## Main statements
 
@@ -135,39 +136,6 @@ section CSSProjector
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-open Classical in
-/-- **The code projector of a CSS code on a basis state**: `Π |a⟩ = |C_X|⁻¹ |a + C_X⟩` when
-`a ∈ C_Z^⊥`, and `0` otherwise. -/
-theorem projector_mulVec_single (C : CSSCode ι) (a : ι → F2) :
-    C.toStabCode.projector *ᵥ Pi.single a 1 =
-      if a ∈ C.C_Z.dual then ((Nat.card C.C_X : ℂ)⁻¹) • C.cosetState a else 0 := by
-  classical
-  rw [StabCode.projector_eq_projMatrix]
-  have hcard : (Nat.card C.C_X : ℂ) ≠ 0 := by
-    have : 0 < Nat.card C.C_X := Nat.card_pos
-    exact_mod_cast this.ne'
-  refine eq_of_forall_star_dotProduct_eq (Submodule.projMatrix_mulVec_mem _ _) ?_ fun χ hχ => ?_
-  · split_ifs with ha
-    · exact Submodule.smul_mem _ _ (CSSCode.cosetState_mem_codeSpace ha)
-    · exact Submodule.zero_mem _
-  · rw [Submodule.star_dotProduct_projMatrix_mulVec _ hχ, dotProduct_single, mul_one]
-    split_ifs with ha
-    · rw [dotProduct_smul, smul_eq_mul]
-      have hsum : star χ ⬝ᵥ C.cosetState a = (Nat.card C.C_X : ℂ) * star (χ a) := by
-        have h1 : star χ ⬝ᵥ C.cosetState a =
-            star (χ a) * (star (C.cosetState a) ⬝ᵥ C.cosetState a) := by
-          simp only [dotProduct, Pi.star_apply, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun y _ => ?_
-          by_cases hy : y - a ∈ C.C_X
-          · have : y = a + (y - a) := by abel
-            simp only [CSSCode.cosetState, hy, ↓reduceIte, star_one, mul_one]
-            rw [this, CSSCode.apply_add_of_mem_codeSpace _ hχ hy]
-          · simp [CSSCode.cosetState, hy]
-        rw [h1, CSSCode.star_cosetState_dotProduct_self, mul_comm]
-      rw [hsum, ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
-      rfl
-    · rw [dotProduct_zero, Pi.star_apply, CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ ha, star_zero]
-
 end CSSProjector
 
 /-! ### The CSS Bell pair (Section 13.1.3) -/
@@ -193,7 +161,7 @@ theorem bcnotMat_mulVec_plus_zero (C : CSSCode ι) :
   have hP : C.toStabCode.projector c a = (C.toStabCode.projector *ᵥ Pi.single a 1) c := by
     rw [Matrix.mulVec_single_one]
     rfl
-  rw [hP, projector_mulVec_single]
+  rw [hP, CSSCode.projector_toStabCode_mulVec_single]
   have e1 : (fun i => bcnotMap u (pairEquiv ι (Sum.inl i))) = a := by
     funext i
     simp [bcnotMap, pairEquiv, a]

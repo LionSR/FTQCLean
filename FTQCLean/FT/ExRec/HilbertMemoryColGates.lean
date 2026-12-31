@@ -74,9 +74,11 @@ theorem ColGate.map_star {v : Matrix F2 F2 ℂ} (h : ColGate v) : ColGate (v.map
 /-- **The column condition from an encoder identity with the logical qubit as `Fin 1 → F2`.** -/
 theorem encInt_of_submatrix {w v : Matrix F2 F2 ℂ} {V : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
     (h : piKron (fun _ : Fin 7 => w) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
-      DepthOne.sFrame.encoderMatrix DepthOne.sZero * V) (hV : V.submatrix eF eF = v) :
+      DepthOne.sFrame.encoderMatrix DepthOne.sZero * V) (hV : V.submatrix (Equiv.funUnique (Fin 1)
+        F2).symm (Equiv.funUnique (Fin 1) F2).symm = v) :
     EncInt w v := by
-  rw [EncInt, ← hV, submatrix_submatrix, show ⇑eF ∘ ⇑(Equiv.funUnique (Fin 1) F2) = id from
+  rw [EncInt, ← hV, submatrix_submatrix, show ⇑(Equiv.funUnique (Fin 1) F2).symm ∘
+    ⇑(Equiv.funUnique (Fin 1) F2) = id from
     (Equiv.funUnique (Fin 1) F2).symm_comp_self, submatrix_id_id]
   exact h
 

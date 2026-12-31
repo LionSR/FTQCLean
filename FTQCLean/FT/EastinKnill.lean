@@ -18,6 +18,7 @@ import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Star.Unitary
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import FTQCLean.Quantum.Register.MatrixIdentities
+import QICLean.Analysis.Isometry.UnitPhaseScalar
 
 /-!
 # The Eastin–Knill No-Go Theorem
@@ -92,11 +93,6 @@ open scoped Matrix
 namespace EastinKnill
 
 /-! ### Private algebraic helpers -/
-
-/-- A complex number of norm one times its conjugate is one. -/
-theorem star_mul_self_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) : star c * c = 1 := by
-  rw [Complex.star_def, Complex.conj_mul', hc]
-  simp
 
 private theorem norm_eq_one_of_star_mul_self {c : ℂ} (hc : star c * c = 1) : ‖c‖ = 1 := by
   have hsq : ‖c‖ ^ 2 = 1 := by
@@ -530,14 +526,14 @@ theorem quotient_eq_iff_logicalUnitary_smul {Q : QCode (∀ i, X i)} {κ : Type*
     have h1 := congrArg (fun M ↦ (logicalUnitary V u : Matrix κ κ ℂ) * M) hc
     rw [← Matrix.mul_assoc, hLu1, Matrix.one_mul, Matrix.mul_smul, Matrix.mul_one] at h1
     have h2 := congrArg (star c • ·) h1
-    rw [smul_smul, star_mul_self_of_norm_eq_one hc1, one_smul] at h2
+    rw [smul_smul, Complex.star_mul_self_of_norm_eq_one hc1, one_smul] at h2
     exact h2.symm
   · rintro ⟨c, hc1, hc⟩
     refine ⟨star c, by simp [hc1], ?_⟩
     have h1 := congrArg (fun M ↦ (logicalUnitary V u : Matrix κ κ ℂ)ᴴ * M) hc
     rw [hLu2, Matrix.mul_smul] at h1
     have h2 := congrArg (star c • ·) h1
-    rw [smul_smul, star_mul_self_of_norm_eq_one hc1, one_smul] at h2
+    rw [smul_smul, Complex.star_mul_self_of_norm_eq_one hc1, one_smul] at h2
     exact h2.symm
 
 /-! #### Topological and compactness properties -/

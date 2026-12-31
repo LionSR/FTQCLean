@@ -133,36 +133,12 @@ theorem marks_apply (ends : ι → V × V) (S : Finset ι) (v : V) :
   simp only [marks, Finset.sum_apply]
 
 omit [DecidableEq ι] in
-/-- A set of labels none of which meets `v` has parity `0` at `v` (DKLP §4.2). -/
-theorem marks_apply_eq_zero (ends : ι → V × V) {S : Finset ι} {v : V}
-    (h : ∀ i ∈ S, ¬Incident ends i v) : marks ends S v = 0 := by
-  rw [marks_apply]
-  exact sum_eq_zero fun i hi => edgeMark_eq_zero_of_not_incident ends (h i hi)
-
-omit [DecidableEq ι] in
 /-- Splitting a set of labels by a predicate splits its parities (DKLP §4.2). -/
 theorem marks_filter_add (ends : ι → V × V) (S : Finset ι) (P : ι → Prop) [DecidablePred P]
     (v : V) :
     marks ends (S.filter P) v + marks ends (S.filter fun i => ¬P i) v = marks ends S v := by
   simp only [marks_apply]
   exact sum_filter_add_sum_filter_not S P _
-
-/-- Commits of windows after `j` that avoid the vertex `v` leave its parity unchanged (DKLP
-§6.2). -/
-theorem marks_committed_add_eq [Finite ι] (ends : ι → V × V) (W : WindowSchedule ι V n)
-    (dec : Fin n → (V → F2) → Finset ι) (F : Finset ι) {v : V} (j : Fin n)
-    (later : ∀ k : Fin n, j < k → ∀ i ∈ W.com k, ¬Incident ends i v) :
-    ∀ m : ℕ, marks ends (F ∆ committed ends W dec F (j + 1 + m)) v =
-      marks ends (F ∆ committed ends W dec F (j + 1)) v
-  | 0 => rfl
-  | m + 1 => by
-    rw [← marks_committed_add_eq ends W dec F j later m, show (j : ℕ) + 1 + (m + 1) =
-      (j + 1 + m) + 1 by omega]
-    by_cases hk : (j : ℕ) + 1 + m < n
-    · rw [committed_succ ends W dec F ⟨_, hk⟩, ← symmDiff_assoc]
-      refine marks_symmDiff_apply_of_not_incident ends _ _ fun i hi => ?_
-      exact later ⟨_, hk⟩ (by simp [Fin.lt_def]; omega) i (mem_inter.mp hi).2
-    · rw [committed_succ_of_le ends W dec F (by omega)]
 
 end LabelledCycles
 
@@ -453,13 +429,13 @@ theorem exists_push (t₀ : ℕ) (ht : t₀ + 1 ≤ T) (A : Finset (Loc L T))
   · subst hx
     exact (hPc w).trans (hAc w).symm
   · have hPz : marks ends P (⟨h, hh⟩, w) = 0 := by
-      refine marks_apply_eq_zero ends fun i hi hinc => hx ?_
+      refine marks_eq_zero_of_not_incident ends fun i hi hinc => hx ?_
       obtain ⟨q, -, rfl⟩ := mem_image.mp hi
       rcases hinc with e | e <;> simp [ends, lay, Prod.ext_iff, Fin.ext_iff] at e <;> omega
     rw [hPz]
     by_cases hlt : h < t₀ + 2
     · exact (hz _ hlt).symm
-    · exact (marks_apply_eq_zero ends fun i hi hinc => by
+    · exact (marks_eq_zero_of_not_incident ends fun i hi hinc => by
         have := hA i hi
         have := layer_of_incident hinc
         simp only at this
@@ -510,7 +486,8 @@ theorem exists_window_solution (hs : 2 ≤ s) (hnT : (n - 1) * s ≤ T + 1)
     have hout : marks ends (windowOutput ends W dec F mF ∩ W.com mF) x =
         marks ends (windowOutput ends W dec F mF) x := by
       rw [← marks_filter_add ends (windowOutput ends W dec F mF) (· ∈ W.com mF) x,
-        marks_apply_eq_zero ends (S := (windowOutput ends W dec F mF).filter (· ∉ W.com mF))
+        marks_eq_zero_of_not_incident ends (T := (windowOutput ends W dec F mF).filter (· ∉ W.com
+          mF))
           (fun i hi hinc => ?_), add_zero, filter_mem_eq_inter]
       obtain ⟨hio, hic⟩ := mem_filter.mp hi
       have hil := hlab mF _ hio
@@ -528,7 +505,8 @@ theorem exists_window_solution (hs : 2 ≤ s) (hnT : (n - 1) * s ≤ T + 1)
   have hAz : ∀ x : Fin (T + 3) × Site L, (x.1 : ℕ) < j * s → marks ends A x = 0 := by
     intro x hx
     have := marks_filter_add ends S (fun i => linkLayer i < j * s) x
-    rw [marks_apply_eq_zero ends (S := S.filter fun i => ¬linkLayer i < j * s) (fun i hi hinc => by
+    rw [marks_eq_zero_of_not_incident ends (T := S.filter fun i => ¬linkLayer i < j * s) (fun i hi
+      hinc => by
       have h1 := (mem_filter.mp hi).2
       have := layer_of_incident hinc
       omega), add_zero, hz x hx] at this
@@ -563,7 +541,7 @@ theorem exists_window_solution (hs : 2 ≤ s) (hnT : (n - 1) * s ≤ T + 1)
     congr 1
     rw [← marks_filter_add ends (S.filter fun i => ¬linkLayer i < j * s)
       (fun i => InSlabWindow n s B j (linkLayer i)) v, filter_filter,
-      marks_apply_eq_zero ends (S := (S.filter fun i => ¬linkLayer i < j * s).filter
+      marks_eq_zero_of_not_incident ends (T := (S.filter fun i => ¬linkLayer i < j * s).filter
         fun i => ¬InSlabWindow n s B j (linkLayer i)) (fun i hi hinc => ?_), add_zero]
     · congr 1
       refine filter_congr fun i _ => ?_

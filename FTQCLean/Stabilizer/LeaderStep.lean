@@ -92,11 +92,12 @@ theorem ConfinesComponents.step (h : ConfinesComponents G r m α)
     (hd : ∀ C, (checkInteraction G).IsConnectedFinset C → r < #C →
       2 * (localDisagreement G s t C : ℝ) < α * (#C - 2 * (q : ℝ))) :
     (checkInteraction G).ComponentsLE r (stepSupport x e y) := by
-  apply componentsLE_of_compIn
+  apply componentsLE_of_componentOf
   intro i hi
-  let C := (checkInteraction G).compIn (stepSupport x e y) i
-  have hh : (checkInteraction G).ClosedWithin (stepSupport x e y) C := closedWithin_compIn _ _ _
-  have hC : C ⊆ stepSupport x e y := compIn_subset _ _ _
+  let C := (checkInteraction G).componentOf (stepSupport x e y) i
+  have hh : (checkInteraction G).ClosedWithin (stepSupport x e y) C := closedWithin_componentOf _ _
+    _
+  have hC : C ⊆ stepSupport x e y := componentOf_subset _ _ _
   by_contra! hn
   have hw := hy.step_card_le hs hh hC
   have hmx : m < weight (Symp.restrict (C : Set ι) x) := by
@@ -106,7 +107,7 @@ theorem ConfinesComponents.step (h : ConfinesComponents G r m α)
     rw [support_restrict_finset]
     exact inter_subset_right
   have hb := h _ (hx.restrict _) (hxc.mono hc) hmx
-  have ha := hd C (isConnectedFinset_compIn hi) hn
+  have ha := hd C (isConnectedFinset_componentOf hi) hn
   have hu : support x ⊆ stepSupport x e y := subset_union_left.trans subset_union_left
   rw [localDisagreement_eq hu hh ht] at ha
   have hn' : (#C : ℝ) - 2 * q ≤ 2 * (weight (Symp.restrict (C : Set ι) x) : ℝ) := by

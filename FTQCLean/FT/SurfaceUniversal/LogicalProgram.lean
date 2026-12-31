@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.Instrument
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Lattice-surgery programs on logical qubits and the compilation of Clifford + `T` words
@@ -1150,25 +1151,22 @@ noncomputable def prog (gl : List (MagicRealize.RGate ι)) : List (GInstr (Optio
 theorem length_prog (gl : List (MagicRealize.RGate ι)) :
     (prog gl).length = Fintype.card ι + 6 * gl.length + Fintype.card ι := List.length_ofFn
 
-/-- A word of records continued by zero. -/
-def ext {n : ℕ} (l : Fin n → F2) : ℕ → F2 := fun s => if h : s < n then l ⟨s, h⟩ else 0
-
 /-- The operator of a step of the program is the operator `opAt` on the continued records. -/
 theorem progOp_prog (gl : List (MagicRealize.RGate ι)) (t : Fin (prog gl).length)
-    (l : Fin (prog gl).length → F2) : progOp (prog gl) t l = opAt gl (ext l) t := by
+    (l : Fin (prog gl).length → F2) : progOp (prog gl) t l = opAt gl (F2.ext0 l) t := by
   have hget : (prog gl).get t = instrAt gl t := by
     rw [List.get_eq_getElem]
     simp only [prog, List.getElem_ofFn]
-  have hpast : (instrAt gl t).guard (pastRec t l) = (instrAt gl t).guard (ext l) :=
-    instrAt_guard_congr gl t fun s hs => by simp [pastRec, ext, hs, hs.trans t.isLt]
-  simp only [progOp, opAt, gk, hget, hpast, ext, t.isLt, ↓reduceDIte]
+  have hpast : (instrAt gl t).guard (pastRec t l) = (instrAt gl t).guard (F2.ext0 l) :=
+    instrAt_guard_congr gl t fun s hs => by simp [pastRec, F2.ext0, hs, hs.trans t.isLt]
+  simp only [progOp, opAt, gk, hget, hpast, F2.ext0, t.isLt, ↓reduceDIte]
 
 /-- The output of the program: the measured bits of the data qubits plus the `X` part of the
 final frame. -/
 noncomputable def outFn (gl : List (MagicRealize.RGate ι)) (l : Fin (prog gl).length → F2) :
     ι → F2 := fun i =>
-  ext l (Fintype.card ι + 6 * gl.length + idx i) +
-    (frame gl (Fintype.card ι) gl.length (ext l)).1 i
+  F2.ext0 l (Fintype.card ι + 6 * gl.length + idx i) +
+    (frame gl (Fintype.card ι) gl.length (F2.ext0 l)).1 i
 
 /-- The splitting of a word of records into the records before the final measurements and the
 final measured bits. -/
@@ -1201,19 +1199,21 @@ theorem progLaw_prog (gl : List (MagicRealize.RGate ι)) (φ : (Option ι → F2
   have hn : (prog gl).length = Fintype.card ι + 6 * gl.length + Fintype.card ι := length_prog gl
   let e := splitEquiv (ι := ι) hn
   let A : (Fin (Fintype.card ι + 6 * gl.length) → F2) → ℝ := fun p =>
-    vecNormSq (stv (opAt gl (ext p)) φ (Fintype.card ι + 6 * gl.length))
+    vecNormSq (stv (opAt gl (F2.ext0 p)) φ (Fintype.card ι + 6 * gl.length))
   let X : (Fin (Fintype.card ι + 6 * gl.length) → F2) → ι → F2 := fun p =>
-    (frame gl (Fintype.card ι) gl.length (ext p)).1
-  have hext : ∀ l, ∀ s < Fintype.card ι + 6 * gl.length, ext l s = ext (e l).1 s := fun l s hs => by
+    (frame gl (Fintype.card ι) gl.length (F2.ext0 p)).1
+  have hext : ∀ l, ∀ s < Fintype.card ι + 6 * gl.length, F2.ext0 l s = F2.ext0 (e l).1 s := fun l s
+    hs => by
     simp [ext, e, splitEquiv, hs, show s < (prog gl).length by omega]
-  have hlast : ∀ l i, ext l (Fintype.card ι + 6 * gl.length + idx i) = (e l).2 i := fun l i => by
+  have hlast : ∀ l i, F2.ext0 l (Fintype.card ι + 6 * gl.length + idx i) = (e l).2 i := fun l i =>
+    by
     have := idx_lt i
     simp [ext, e, splitEquiv,
       show Fintype.card ι + 6 * gl.length + idx i < (prog gl).length by omega]
   have hterm : ∀ l, vecNormSq (runProd _ (progOp (prog gl)) l *ᵥ φ) =
       Complex.normSq (W ((e l).2 + X (e l).1)) * A (e l).1 := fun l => by
-    rw [runProd_mulVec_eq φ l (opAt gl (ext l)) _ _ fun t => progOp_prog gl t l,
-      congrArg (stv (opAt gl (ext l)) φ) hn, vecNormSq_stv_final, stv_congr gl φ _ _ _ (hext l),
+    rw [runProd_mulVec_eq φ l (opAt gl (F2.ext0 l)) _ _ fun t => progOp_prog gl t l,
+      congrArg (stv (opAt gl (F2.ext0 l)) φ) hn, vecNormSq_stv_final, stv_congr gl φ _ _ _ (hext l),
       frame_congr gl (Fintype.card ι) _ _ _ (hext l)]
     congr 3
     funext i

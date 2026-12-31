@@ -197,21 +197,22 @@ theorem MaxRound.restrict_parClusterGraph (hc : IsParColoring HX G colour N) {X 
     (hL : MaxRound HX G K colour a s L)
     (hLX : ∀ F ∈ L, ∀ q, F q ≠ 0 → (.inl q : Q ⊕ κ) ∈ X)
     (hP : ∀ F ∈ L, PY Y F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ nbhd HX Y) :
-    MaxRound HX G K colour a (res (nbhd HX Y) s) (L.filter (PY Y)) := by
+    MaxRound HX G K colour a (F2.restrict (nbhd HX Y) s) (L.filter (PY Y)) := by
   classical
   refine ⟨hL.1.restrict (PY Y) hP, fun F hF => hL.2.1 F (List.mem_filter.1 hF).1,
     fun i hci F hFsupp hFadm => ?_⟩
   obtain ⟨F', hF'L, hF'supp⟩ := hL.2.2 i hci F hFsupp (Adm.of_res hFadm)
-  -- Find a check `k ∈ nbhd HX Y ∩ N i` witnessing overlap of `HX *ᵥ F` with `res (nbhd HX Y) s`.
-  have hov_pos : 0 < ov (res (nbhd HX Y) s) (HX *ᵥ F) := by
+  -- Find a check `k ∈ nbhd HX Y ∩ N i` witnessing overlap of `HX *ᵥ F` with `F2.restrict (nbhd HX
+  Y) s`.
+  have hov_pos : 0 < ov (F2.restrict (nbhd HX Y) s) (HX *ᵥ F) := by
     have hlt := hFadm.lt
-    have hadd := hammingNorm_add_add_two_mul_ov (res (nbhd HX Y) s) (HX *ᵥ F)
+    have hadd := hammingNorm_add_add_two_mul_ov (F2.restrict (nbhd HX Y) s) (HX *ᵥ F)
     omega
   obtain ⟨k, hk⟩ := Finset.card_pos.1 hov_pos
   simp only [mem_filter, mem_univ, true_and] at hk
   have hk_nbhd : k ∈ nbhd HX Y := by
     by_contra hkn
-    exact hk.1 (by simp [res, hkn])
+    exact hk.1 (by simp [F2.restrict, hkn])
   have hk_Ni : k ∈ N i := hc.1 i F hFsupp k hk.2
   -- Pick a nonzero qubit `q` of `F'` and show it belongs to `Y.toLeft`.
   have hF'ne : F' ≠ 0 := (hL.1.1 F' hF'L).1.1
@@ -231,14 +232,14 @@ theorem MaxRound.restrict_parClusterGraph (hc : IsParColoring HX G colour N) {X 
 /-- **Locality of a maximal parallel run** (FGL, Lemma `np locality` with maximality preserved):
 for every `Y` separated in `parClusterGraph` from the rest of the run's support, restricting each
 round to flips touching `Y.toLeft` yields a maximal parallel run along the same list of colours from
-`res (nbhd HX Y) s`. -/
+`F2.restrict (nbhd HX Y) s`. -/
 theorem MaxRun.restrict_parClusterGraph (hc : IsParColoring HX G colour N) {X Y : Finset (Q ⊕ κ)}
     (hY : Sep (parClusterGraph HX G N) X Y) {s : κ → F2} {as : List γ} {Ls : List (List (Q → F2))}
     (h : MaxRun HX G K colour s as Ls)
     (hLX : ∀ F ∈ Ls.flatten, ∀ q, F q ≠ 0 → (.inl q : Q ⊕ κ) ∈ X)
     (hP : ∀ F ∈ Ls.flatten, PY Y F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ nbhd HX Y)
     (hnP : ∀ F ∈ Ls.flatten, ¬ PY Y F → ∀ k ∈ nbhd HX Y, (HX *ᵥ F) k = 0) :
-    MaxRun HX G K colour (res (nbhd HX Y) s) as (Ls.map fun L => L.filter (PY Y)) := by
+    MaxRun HX G K colour (F2.restrict (nbhd HX Y) s) as (Ls.map fun L => L.filter (PY Y)) := by
   induction h with
   | nil s => exact MaxRun.nil _
   | cons s a as L Ls hL _ ih =>
@@ -380,17 +381,17 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
     inl_mem_supp.2 (Or.inr ⟨F, hF, hq⟩)
   -- Induction over `Sep Γ X Y` sets `Y`, peeling off one connected component at a time.
   suffices hsub : ∀ Y : Finset (Q ⊕ κ), Sep Γ X Y →
-      (hammingNorm (HX *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ) +
+      (hammingNorm (HX *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ) +
           HX *ᵥ (L.filter (PY Y)).sum) : ℝ) ≤ c_th * #(Y ∩ Φ).toRight ∧
-      ∃ y ∈ S, 4 * (hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) : ℝ) ≤
+      ∃ y ∈ S, 4 * (hammingNorm (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) : ℝ) ≤
         5 * K * (c_th + 1) * #(Y ∩ Φ).toRight by
     have hX := hsub X (sep_self X)
     have hΦ : Φ ⊆ X := subset_supp Φ L
-    have heqQ : res X.toLeft (errQ Φ) = errQ Φ := by
+    have heqQ : F2.restrict X.toLeft (errQ Φ) = errQ Φ := by
       refine res_eq_self fun q hq => ?_
       have hqΦ : q ∈ Φ.toLeft := by by_contra h; simp [errQ, h] at hq
       exact mem_toLeft.2 (hΦ (mem_toLeft.1 hqΦ))
-    have heqC : res X.toRight (errC Φ) = errC Φ := by
+    have heqC : F2.restrict X.toRight (errC Φ) = errC Φ := by
       refine res_eq_self fun k hk => ?_
       have hkΦ : k ∈ Φ.toRight := by by_contra h; simp [errC, h] at hk
       exact mem_toRight.2 (hΦ (mem_toRight.1 hkΦ))
@@ -413,10 +414,10 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
     rcases Y.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
     · have hfilt0 : L.filter (PY (∅ : Finset (Q ⊕ κ))) = [] :=
         List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
-      have hresQ0 : res (∅ : Finset (Q ⊕ κ)).toLeft (errQ Φ) = 0 := by
-        funext q; simp [res]
-      have hresC0 : res (∅ : Finset (Q ⊕ κ)).toRight (errC Φ) = 0 := by
-        funext k; simp [res]
+      have hresQ0 : F2.restrict (∅ : Finset (Q ⊕ κ)).toLeft (errQ Φ) = 0 := by
+        funext q; simp [F2.restrict]
+      have hresC0 : F2.restrict (∅ : Finset (Q ⊕ κ)).toRight (errC Φ) = 0 := by
+        funext k; simp [F2.restrict]
       refine ⟨by simp only [hfilt0, hresQ0, hresC0, List.sum_nil, mulVec_zero, add_zero,
         hammingNorm_zero, Nat.cast_zero, empty_inter]; positivity,
         0, S.zero_mem, by simp only [hfilt0, hresQ0, List.sum_nil, add_zero,
@@ -432,11 +433,11 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
       by_contra hge
       exact absurd (hno C (by omega) hCconn) (not_lt.2 hCfrac)
     -- Restrict the maximal parallel run to `C` and apply `MaxRun.round`.
-    have hCL : MaxRun HX G K colour (res (nbhd HX C) (HX *ᵥ errQ Φ + errC Φ))
+    have hCL : MaxRun HX G K colour (F2.restrict (nbhd HX C) (HX *ᵥ errQ Φ + errC Φ))
         (List.replicate n cyc).flatten (Ls.map fun R => R.filter (PY C)) :=
       MaxRun.restrict_parClusterGraph hc hCsep hrun hLX (hP hCcl hseq.small) (hnP hCcl)
-    have h0C : res (nbhd HX C) (HX *ᵥ errQ Φ + errC Φ) =
-        HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ) := by
+    have h0C : F2.restrict (nbhd HX C) (HX *ᵥ errQ Φ + errC Φ) =
+        HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC Φ) := by
       conv_lhs => rw [← res_add_res_compl C.toLeft (errQ Φ)]
       rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hCcl), add_zero,
         res_nbhd_errC hCcl]
@@ -445,12 +446,13 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
     have hbC := hammingNorm_res_errC (Φ := Φ) C
     have hab : #(C ∩ Φ).toLeft + #(C ∩ Φ).toRight ≤ #C :=
       card_toLeft_add_card_toRight.trans_le (card_le_card inter_subset_left)
-    have hsC : hammingNorm (HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ)) ≤
+    have hsC : hammingNorm (HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC Φ)) ≤
         Δ * #(C ∩ Φ).toLeft + #(C ∩ Φ).toRight := by
       refine (hammingNorm_add_le _ _).trans (Nat.add_le_add ?_ hbC.le)
       exact (FlipDecoder.hammingNorm_mulVec_le hcol _).trans (Nat.mul_le_mul_left Δ ha.le)
-    have hsmallC : hammingNorm (res C.toLeft (errQ Φ)) +
-        K * (2 * hammingNorm (HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ))) < W := by
+    have hsmallC : hammingNorm (F2.restrict C.toLeft (errQ Φ)) +
+        K * (2 * hammingNorm (HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC
+          Φ))) < W := by
       have h1 : (1 + 2 * K * (Δ + 1)) * #C < W := by
         have hpos : 0 < 1 + 2 * K * (Δ + 1) := by omega
         exact (Nat.mul_lt_mul_of_pos_left hClt hpos).trans_le ht
@@ -461,11 +463,13 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
             (#(C ∩ Φ).toRight + 2 * K * #(C ∩ Φ).toLeft + 2 * K * Δ * #(C ∩ Φ).toRight) := by
         ring
       omega
-    have hle_sig : hammingNorm (HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ)) ≤
+    have hle_sig : hammingNorm (HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC
+      Φ)) ≤
         hammingNorm (HX *ᵥ errQ Φ + errC Φ) := by
       rw [← h0C]
       exact hammingNorm_res_le _ _
-    have hnC : Real.logb η⁻¹ (hammingNorm (HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ))) <
+    have hnC : Real.logb η⁻¹ (hammingNorm (HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict
+      C.toRight (errC Φ))) <
         n := logb_inv_le_of_le hη0 hη1 hle_sig hn
     have hresC := hCL.round hc hb hb0 hS0 hdist hkey hmass hm hc₂ hc_th hη hη0 hη1 hcyc hsmallC hnC
     rw [flatten_map_filter, hbC] at hresC
@@ -488,9 +492,11 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
       disjoint_left.2 fun q hq1 hq2 => disjoint_left.1 hdisj (mem_toLeft.1 hq1) (mem_toLeft.1 hq2)
     have hdisjR : Disjoint C.toRight Y'.toRight :=
       disjoint_left.2 fun k hk1 hk2 => disjoint_left.1 hdisj (mem_toRight.1 hk1) (mem_toRight.1 hk2)
-    have hresQ_eq : res Y.toLeft (errQ Φ) = res C.toLeft (errQ Φ) + res Y'.toLeft (errQ Φ) := by
+    have hresQ_eq : F2.restrict Y.toLeft (errQ Φ) = F2.restrict C.toLeft (errQ Φ) + F2.restrict
+      Y'.toLeft (errQ Φ) := by
       rw [← htoLeft, res_union hdisjL]
-    have hresC_eq : res Y.toRight (errC Φ) = res C.toRight (errC Φ) + res Y'.toRight (errC Φ) := by
+    have hresC_eq : F2.restrict Y.toRight (errC Φ) = F2.restrict C.toRight (errC Φ) + F2.restrict
+      Y'.toRight (errC Φ) := by
       rw [← htoRight, res_union hdisjR]
     have hfilt_eq : (L.filter (PY Y)).sum = (L.filter (PY C)).sum + (L.filter (PY Y')).sum :=
       sum_filter_PY_union hdisj htoLeft hCcl hseq.small hLX
@@ -502,31 +508,34 @@ theorem decodes_of_noFracCluster {Δ b : ℕ} {S : Submodule F2 (Q → F2)} {W t
       exact disjoint_left.1 hdisj (mem_inter.1 (mem_toRight.1 hk1)).1
         (mem_inter.1 (mem_toRight.1 hk2)).1
     refine ⟨?_, yC + y', S.add_mem hyCS hy'S, ?_⟩
-    · have hadd_sig : HX *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ) +
+    · have hadd_sig : HX *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ) +
           HX *ᵥ (L.filter (PY Y)).sum =
-          (HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ) + HX *ᵥ (L.filter (PY C)).sum) +
-          (HX *ᵥ res Y'.toLeft (errQ Φ) + res Y'.toRight (errC Φ) +
+          (HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC Φ) + HX *ᵥ (L.filter
+            (PY C)).sum) +
+          (HX *ᵥ F2.restrict Y'.toLeft (errQ Φ) + F2.restrict Y'.toRight (errC Φ) +
             HX *ᵥ (L.filter (PY Y')).sum) := by
         rw [hresQ_eq, hresC_eq, hfilt_eq, mulVec_add, mulVec_add]
         abel
-      have htri : (hammingNorm (HX *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ) +
+      have htri : (hammingNorm (HX *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC
+        Φ) +
             HX *ᵥ (L.filter (PY Y)).sum) : ℝ) ≤
-          (hammingNorm (HX *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ) +
+          (hammingNorm (HX *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC Φ) +
             HX *ᵥ (L.filter (PY C)).sum) : ℝ) +
-          (hammingNorm (HX *ᵥ res Y'.toLeft (errQ Φ) + res Y'.toRight (errC Φ) +
+          (hammingNorm (HX *ᵥ F2.restrict Y'.toLeft (errQ Φ) + F2.restrict Y'.toRight (errC Φ) +
             HX *ᵥ (L.filter (PY Y')).sum) : ℝ) := by
         rw [hadd_sig]
         exact_mod_cast hammingNorm_add_le _ _
       rw [hcardR, Nat.cast_add]
       linarith
-    · have hadd_res : res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (yC + y') =
-          (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + yC) +
-          (res Y'.toLeft (errQ Φ) + (L.filter (PY Y')).sum + y') := by
+    · have hadd_res : F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (yC + y') =
+          (F2.restrict C.toLeft (errQ Φ) + (L.filter (PY C)).sum + yC) +
+          (F2.restrict Y'.toLeft (errQ Φ) + (L.filter (PY Y')).sum + y') := by
         rw [hresQ_eq, hfilt_eq]
         abel
-      have htri : (hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (yC + y')) : ℝ) ≤
-          (hammingNorm (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + yC) : ℝ) +
-          (hammingNorm (res Y'.toLeft (errQ Φ) + (L.filter (PY Y')).sum + y') : ℝ) := by
+      have htri : (hammingNorm (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (yC + y'))
+        : ℝ) ≤
+          (hammingNorm (F2.restrict C.toLeft (errQ Φ) + (L.filter (PY C)).sum + yC) : ℝ) +
+          (hammingNorm (F2.restrict Y'.toLeft (errQ Φ) + (L.filter (PY Y')).sum + y') : ℝ) := by
         rw [hadd_res]
         exact_mod_cast hammingNorm_add_le _ _
       rw [hcardR, Nat.cast_add]

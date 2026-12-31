@@ -43,43 +43,34 @@ namespace Toric.Spacetime.DecodingGraph
 
 variable {L T : ℕ}
 
-/-- The error mechanisms: a data error `(t, e)` in round `t` on the edge `e`, or a readout flip
-`(t, v)` in round `t` at the site `v`. -/
-abbrev Mechanism (L T : ℕ) := (Fin T × Edge L) ⊕ (Fin T × Site L)
-
 /-- The checks (detectors) `(t, v)`, `t ≤ T`, of the spacetime decoding graph. -/
 abbrev Check (L T : ℕ) := Fin (T + 1) × Site L
 
 /-- The history consisting of one error mechanism. -/
-def single : Mechanism L T → History L T
+def single : Location L T → History L T
   | .inl (t, e) => ⟨fun t' e' ↦ if t' = t ∧ e' = e then 1 else 0, 0⟩
   | .inr (t, v) => ⟨0, fun t' v' ↦ if t' = t ∧ v' = v then 1 else 0⟩
 
 /-- **The checks triggered by a mechanism**: the detectors at which the spacetime boundary
 `chainBoundary` of the mechanism alone is nonzero. -/
-def ends (i : Mechanism L T) : Finset (Check L T) :=
+def ends (i : Location L T) : Finset (Check L T) :=
   univ.filter fun c ↦ chainBoundary (single i) c.1 c.2 ≠ 0
-
-/-- The four edges incident to a site. -/
-def incident (v : Site L) : Finset (Edge L) :=
-  [Sum.inl v, Sum.inl (finRotate L v.1, v.2), Sum.inr v,
-    Sum.inr (v.1, (finRotate L).symm v.2)].toFinset
 
 /-- The two endpoints of an edge. -/
 def endpoints : Edge L → Finset (Site L)
   | .inl (i, j) => {(i, j), ((finRotate L).symm i, j)}
   | .inr (i, j) => {(i, j), (i, finRotate L j)}
 
-theorem card_incident_le (v : Site L) : #(incident v) ≤ 4 :=
+theorem card_incidentEdges_le (v : Site L) : #(incidentEdges v) ≤ 4 :=
   List.toFinset_card_le _
 
 theorem card_endpoints_le (e : Edge L) : #(endpoints e) ≤ 2 := by
   rcases e with ⟨i, j⟩ | ⟨i, j⟩ <;> exact card_le_two
 
-theorem mem_endpoints_of_mem_incident {v : Site L} {e : Edge L} (h : e ∈ incident v) :
+theorem mem_endpoints_of_mem_incidentEdges {v : Site L} {e : Edge L} (h : e ∈ incidentEdges v) :
     v ∈ endpoints e := by
   obtain ⟨a, b⟩ := v
-  simp only [incident, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at h
+  simp only [incidentEdges, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl <;>
     simp only [endpoints, mem_insert, mem_singleton, Equiv.symm_apply_apply,
       Equiv.apply_symm_apply, true_or, or_true]
@@ -95,7 +86,7 @@ theorem cons_zero_apply {α : Type*} [Zero α] (s : Fin (T + 1)) :
 /-- A data error `(t, e)` triggers only detectors `(t, v)` with `e` incident to `v`. -/
 theorem data_of_chainBoundary_ne_zero {t : Fin T} {e : Edge L} {s : Fin (T + 1)} {v : Site L}
     (h : chainBoundary (single (.inl (t, e))) s v ≠ 0) :
-    s = t.castSucc ∧ e ∈ incident v := by
+    s = t.castSucc ∧ e ∈ incidentEdges v := by
   simp only [chainBoundary, single, snoc_zero_apply, cons_zero_apply, add_zero] at h
   cases s using Fin.lastCases with
   | last => simp at h
@@ -105,7 +96,7 @@ theorem data_of_chainBoundary_ne_zero {t : Fin T} {e : Edge L} {s : Fin (T + 1)}
     · subst ht
       refine ⟨rfl, ?_⟩
       by_contra hn
-      simp only [incident, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [incidentEdges, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false,
         not_or] at hn
       obtain ⟨h1, h2, h3, h4⟩ := hn
       apply h
@@ -146,13 +137,13 @@ theorem readout_of_chainBoundary_ne_zero {t : Fin T} {v₀ : Site L} {s : Fin (T
 
 /-- **Edge degree at most two** (arXiv:2505.13587v2, Lemma *matchable decoding subgraph*, in
 the toric memory instance): every mechanism triggers at most two detectors. -/
-theorem card_ends_le (i : Mechanism L T) : #(ends i) ≤ 2 := by
+theorem card_ends_le (i : Location L T) : #(ends i) ≤ 2 := by
   rcases i with ⟨t, e⟩ | ⟨t, v₀⟩
   · refine (card_le_card (t := (endpoints e).image fun v ↦ (t.castSucc, v)) ?_).trans
       (card_image_le.trans (card_endpoints_le e))
     intro c hc
     obtain ⟨hs, he⟩ := data_of_chainBoundary_ne_zero (mem_filter.1 hc).2
-    exact mem_image.2 ⟨c.2, mem_endpoints_of_mem_incident he, by rw [← hs]⟩
+    exact mem_image.2 ⟨c.2, mem_endpoints_of_mem_incidentEdges he, by rw [← hs]⟩
   · refine (card_le_card (t := {(t.castSucc, v₀), (t.succ, v₀)}) ?_).trans card_le_two
     intro c hc
     obtain ⟨hv, hs | hs⟩ := readout_of_chainBoundary_ne_zero (mem_filter.1 hc).2
@@ -172,8 +163,8 @@ theorem card_filter_mem_ends_le (c : Check L T) : #{i | c ∈ ends i} ≤ 6 := b
     Fin.castSucc_injective _ (((mem_filter.1 ha).2).trans ((mem_filter.1 hb).2).symm)
   have hB : #B ≤ 1 := card_le_one.2 fun a ha b hb ↦
     Fin.succ_injective _ (((mem_filter.1 ha).2).trans ((mem_filter.1 hb).2).symm)
-  have hsub : (univ.filter fun i : Mechanism L T ↦ (s, v) ∈ ends i) ⊆
-      (A ×ˢ incident v).map Function.Embedding.inl ∪
+  have hsub : (univ.filter fun i : Location L T ↦ (s, v) ∈ ends i) ⊆
+      (A ×ˢ incidentEdges v).map Function.Embedding.inl ∪
         ((A ∪ B) ×ˢ {v}).map Function.Embedding.inr := by
     intro i hi
     have hi' := (mem_filter.1 (mem_filter.1 hi).2).2
@@ -188,11 +179,11 @@ theorem card_filter_mem_ends_le (c : Check L T) : #{i | c ∈ ends i} ≤ 6 := b
         exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, hs.symm⟩)
   calc #{i | (s, v) ∈ ends i} ≤ _ := card_le_card hsub
     _ ≤ _ := card_union_le _ _
-    _ = #A * #(incident v) + #(A ∪ B) * 1 := by
+    _ = #A * #(incidentEdges v) + #(A ∪ B) * 1 := by
         rw [card_map, card_map, card_product, card_product, card_singleton]
     _ ≤ 1 * 4 + 2 * 1 := by
         gcongr
-        · exact card_incident_le v
+        · exact card_incidentEdges_le v
         · exact (card_union_le _ _).trans (by omega)
     _ = 6 := by norm_num
 
@@ -202,7 +193,7 @@ open scoped Classical in
 measurements) and merge the detectors they join; if the removed mechanisms meeting the merged
 detector `C` are at most `r`, then `C` has degree at most `4 r + 6`, and every mechanism still
 triggers at most two merged detectors. -/
-theorem mergedDegree_le (R : Finset (Mechanism L T)) {r : ℕ}
+theorem mergedDegree_le (R : Finset (Location L T)) {r : ℕ}
     (C : (DecodingMerge.mergeGraph ends R).ConnectedComponent)
     (hr : #{i ∈ R | C ∈ DecodingMerge.mergedEnds ends R i} ≤ r) :
     DecodingMerge.mergedDegree ends R C ≤ 4 * r + 6 ∧
@@ -218,7 +209,7 @@ open scoped Classical in
 toric spacetime decoding graph: edge degree at most two and merged check degree at most
 `5 r + 7`, with both degree hypotheses of `DecodingMerge.mergedDegree_le_five_mul_add_seven`
 derived from the model. The scope restriction of the module docstring applies. -/
-theorem mergedDegree_le_five_mul_add_seven (R : Finset (Mechanism L T)) {r : ℕ}
+theorem mergedDegree_le_five_mul_add_seven (R : Finset (Location L T)) {r : ℕ}
     (C : (DecodingMerge.mergeGraph ends R).ConnectedComponent)
     (hr : #{i ∈ R | C ∈ DecodingMerge.mergedEnds ends R i} ≤ r) :
     DecodingMerge.mergedDegree ends R C ≤ 5 * r + 7 ∧

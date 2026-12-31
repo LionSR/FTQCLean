@@ -170,18 +170,19 @@ section Bits
 
 variable {K : ℕ}
 
-theorem bitAt_col {A q k : ℕ} (hk : k < K) : bitAt (col K A q) k = bitAt A (K * q + k) := by
-  simp only [bitAt, col, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, hk, decide_true,
+theorem bitAt_col {A q k : ℕ} (hk : k < K) :
+    F2.ofNatBit (col K A q) k = F2.ofNatBit A (K * q + k) := by
+  simp only [F2.ofNatBit, col, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, hk, decide_true,
     Bool.true_and]
 
 theorem col_lt (A q : ℕ) : col K A q < 2 ^ K := Nat.mod_lt _ (by positivity)
 
 theorem bitAt_addCol {A q v q' k : ℕ} (hk : k < K) (hv : v < 2 ^ K) :
-    bitAt (addCol K A q v) (K * q' + k) =
-      bitAt A (K * q' + k) + if q' = q then bitAt v k else 0 := by
+    F2.ofNatBit (addCol K A q v) (K * q' + k) =
+      F2.ofNatBit A (K * q' + k) + if q' = q then F2.ofNatBit v k else 0 := by
   rw [addCol, bitAt_xor]
   congr 1
-  simp only [bitAt, Nat.testBit_shiftLeft]
+  simp only [F2.ofNatBit, Nat.testBit_shiftLeft]
   rcases lt_trichotomy q' q with h | h | h
   · have h1 : K * q' + k < K * q :=
       calc K * q' + k < K * q' + K := by omega
@@ -255,8 +256,8 @@ variable {n : ℕ} [NeZero n] {K : ℕ}
 
 /-- The Pauli operator number `k` of a packed family. -/
 def PackedRows.pauli (n K : ℕ) (s : PackedRows) (k : ℕ) : Pauli (Fin n) :=
-  ⟨fun q => bitAt s.xs (K * q.val + k), fun q => bitAt s.zs (K * q.val + k),
-    F2.toPhase (bitAt s.sign k)⟩
+  ⟨fun q => F2.ofNatBit s.xs (K * q.val + k), fun q => F2.ofNatBit s.zs (K * q.val + k),
+    F2.toPhase (F2.ofNatBit s.sign k)⟩
 
 omit [NeZero n] in
 theorem toPauliAut_inv_apply {φ : PauliAut (Fin n)} {P Q : Pauli (Fin n)} (h : φ P = Q) :
@@ -323,7 +324,7 @@ theorem pauli_rotation {s : PackedRows} (a : Fin n) {k v : ℕ} (hk : k < K) (ok
     PackedRows.pauli n K ⟨ok, s.sign ^^^ (v ^^^ (col K s.xs a &&& col K s.zs a)),
         addCol K s.xs a (col K s.xs a ^^^ col K s.zs a),
         addCol K s.zs a (col K s.xs a ^^^ col K s.zs a)⟩ k =
-      Pauli.hadamardFun a (Pauli.signed (bitAt v k) (s.pauli n K k)) := by
+      Pauli.hadamardFun a (Pauli.signed (F2.ofNatBit v k) (s.pauli n K k)) := by
   have hv : col K s.xs a ^^^ col K s.zs a < 2 ^ K := Nat.xor_lt_two_pow (col_lt _ _) (col_lt _ _)
   have h2 : ∀ a b : F2, a + (a + b) = b := by decide
   have h3 : ∀ a b : F2, b + (a + b) = a := by decide
@@ -347,7 +348,7 @@ variable {R : ℕ} {rows : List (List ℕ)}
 
 /-- **The computation is correct for one operation.** -/
 theorem stepBack_sound {k : ℕ} (hk : k < K)
-    (hR : ∀ m, bitAt R (K * m + k) = if m ∈ rows.getD k [] then 1 else 0) {L : List PulseOp}
+    (hR : ∀ m, F2.ofNatBit R (K * m + k) = if m ∈ rows.getD k [] then 1 else 0) {L : List PulseOp}
     {j : ℕ} {s : PackedRows} (g : PulseOp)
     (h : IsPulledBack (toCircuit n L) (j + g.numMeas) (rows.getD k []) (s.pauli n K k))
     (hok : (stepBack n K R j g s).ok = true) :
@@ -387,7 +388,7 @@ theorem stepBack_sound {k : ℕ} (hk : k < K)
         (PauliAut.inner (Pauli.Y a))⁻¹ (s.pauli n K k) := by
       rw [inner_inv_apply]
       have h3 : Symp.form (Pauli.Y a).toSymp (s.pauli n K k).toSymp =
-          bitAt (col K s.xs a ^^^ col K s.zs a) k := by
+          F2.ofNatBit (col K s.xs a ^^^ col K s.zs a) k := by
         simp [Symp.form_apply, PackedRows.pauli, bitAt_xor, bitAt_col hk, Pauli.Y,
           sub_eq_add_neg]
       rw [h3]
@@ -434,7 +435,7 @@ theorem stepBack_sound {k : ℕ} (hk : k < K)
     replace h0 := Nat.eq_of_beq_eq_true h0
     obtain ⟨a, rfl⟩ : ∃ a : Fin n, a.val = q := ⟨⟨q, hq⟩, rfl⟩
     have hx : (s.pauli n K k).x a = 0 := by
-      change bitAt s.xs (K * a.val + k) = 0
+      change F2.ofNatBit s.xs (K * a.val + k) = 0
       rw [← bitAt_col hk, h0, bitAt_zero]
     have h2 : (stepBack n K R j (meas a) s).pauli n K k =
         (if j ∈ rows.getD k [] then Pauli.Z a else 1) * s.pauli n K k := by
@@ -462,7 +463,7 @@ theorem stepBack_sound {k : ℕ} (hk : k < K)
 matrix commutes with all measurements, and the product of its measured operators at the start of the
 circuit is the computed operator. -/
 theorem pullBack_sound {k : ℕ} (hk : k < K)
-    (hR : ∀ m, bitAt R (K * m + k) = if m ∈ rows.getD k [] then 1 else 0) :
+    (hR : ∀ m, F2.ofNatBit R (K * m + k) = if m ∈ rows.getD k [] then 1 else 0) :
     ∀ (L : List PulseOp) (j : ℕ), (pullBack n K R j L).ok = true →
       IsPulledBack (toCircuit n L) j (rows.getD k []) ((pullBack n K R j L).pauli n K k)
   | [], j, _ => by

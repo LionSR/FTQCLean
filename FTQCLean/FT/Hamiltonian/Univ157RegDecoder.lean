@@ -111,7 +111,7 @@ theorem sum_bits (f : (R → F2) → ℂ) : ∑ x : R → Bool, f (fun r => F2.o
   refine Fintype.sum_equiv ⟨fun x r => F2.ofBool (x r), fun t r => boolOf (t r), fun x => ?_,
     fun t => ?_⟩
     _ _ fun _ => rfl
-  · exact funext fun r => boolOf_bf _
+  · exact funext fun r => QRead.boolOf_bf _
   · exact funext fun r => bf_boolOf _
 
 /-- The fault runs from the encoded states are combinations of those from the codeword states. -/
@@ -231,8 +231,8 @@ theorem exists_regDecoder_sft (hι : Function.Injective ι)
           by_contra hne
           refine hx₂ (funext fun r => ?_)
           have := hcp x₂ _ _ hne r
-          rw [← boolOf_bf (x₂ r), ← this]
-          exact boolOf_bf (x r)
+          rw [← QRead.boolOf_bf (x₂ r), ← this]
+          exact QRead.boolOf_bf (x r)
         have h3 : D (embK h σ 0 (runF (cfgOf (encI E ι φ)) (sft E).prog M)) (y₀ 0, j) =
             ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) * ζ (y₀ fun r => F2.ofBool (x r)) := by
           rw [runF_encI, map_sum, map_sum, Finset.sum_apply]

@@ -40,7 +40,7 @@ variable {n : ℕ}
 def flipIf (b : Bool) (k : ℕ) : ℕ := if b then 2 ^ k else 0
 
 theorem bitAt_flipIf (b : Bool) (k j : ℕ) :
-    bitAt (flipIf b k) j = if b = true ∧ k = j then 1 else 0 := by
+    F2.ofNatBit (flipIf b k) j = if b = true ∧ k = j then 1 else 0 := by
   cases b <;> simp [flipIf, bitAt_two_pow]
 
 /-- The symplectic vector with `x` part the mask `s.1` and `z` part the mask `s.2`. -/
@@ -171,11 +171,12 @@ def flips : List (MInstr n) → ℕ → ℕ × ℕ → ℕ
   | .mpp mx mz :: l, 0, s => Nat.bit (formBit n s mx mz) (flips l 0 s)
   | .mpp _ _ :: l, t + 1, s => Nat.bit false (flips l t s)
 
-theorem bitAt_bit_zero (b : Bool) (r : ℕ) : bitAt (Nat.bit b r) 0 = if b then 1 else 0 := by
-  simp [bitAt]
+theorem bitAt_bit_zero (b : Bool) (r : ℕ) : F2.ofNatBit (Nat.bit b r) 0 = if b then 1 else 0 := by
+  simp [F2.ofNatBit]
 
-theorem bitAt_bit_succ (b : Bool) (r j : ℕ) : bitAt (Nat.bit b r) (j + 1) = bitAt r j := by
-  simp [bitAt, Nat.testBit_bit_succ]
+theorem bitAt_bit_succ (b : Bool) (r j : ℕ) :
+    F2.ofNatBit (Nat.bit b r) (j + 1) = F2.ofNatBit r j := by
+  simp [F2.ofNatBit, Nat.testBit_bit_succ]
 
 section Between
 
@@ -189,7 +190,7 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
     (hE : E.toSymp = sympOf n s) (m : Fin (toFlat l).numMeas) :
     (if t ≤ ((toFlat l).measStep m).val then
       Symp.form ((toFlat l).cliffordBetween t ((toFlat l).measStep m).val E).toSymp
-        ((toFlat l).measPauli m).toSymp else 0) = bitAt (flips l t s) m.val := by
+        ((toFlat l).measPauli m).toSymp else 0) = F2.ofNatBit (flips l t s) m.val := by
   induction l generalizing t E s with
   | nil => exact m.elim0
   | cons i l ih =>
@@ -219,12 +220,12 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
         | zero =>
           rw [flips]
           change (if (0 : ℕ) ≤ 0 then Symp.form ((1 : PauliAut (Fin n)) E).toSymp
-            (maskPauli n mx mz).toSymp else 0) = bitAt (Nat.bit (formBit n s mx mz) _) 0
+            (maskPauli n mx mz).toSymp else 0) = F2.ofNatBit (Nat.bit (formBit n s mx mz) _) 0
           simp only [le_refl, ite_true, PauliAut.one_apply, hE, toSymp_maskPauli,
             form_eq_formBit, bitAt_bit_zero]
         | succ t =>
           rw [flips]
-          change (if t + 1 ≤ 0 then _ else 0) = bitAt (Nat.bit false _) 0
+          change (if t + 1 ≤ 0 then _ else 0) = F2.ofNatBit (Nat.bit false _) 0
           rw [ite_eq_right (by omega), bitAt_bit_zero]
           rfl
       · cases t with
@@ -233,7 +234,7 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
           change (if 0 ≤ ((toFlat l).measStep m').val + 1 then Symp.form
             ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) 0
               (((toFlat l).measStep m').val + 1)) E).toSymp ((toFlat l).measPauli m').toSymp
-            else 0) = bitAt (Nat.bit _ _) (m'.val + 1)
+            else 0) = F2.ofNatBit (Nat.bit _ _) (m'.val + 1)
           rw [bitAt_bit_succ, ← ih 0 E s hE m', FlatCircuit.cliffordBetween_cons_zero]
           simp only [zero_le, ite_true, CircuitInstr.toPauliAut_mpp, mul_one]
         | succ t =>
@@ -241,7 +242,7 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
           change (if t + 1 ≤ ((toFlat l).measStep m').val + 1 then Symp.form
             ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) (t + 1)
               (((toFlat l).measStep m').val + 1)) E).toSymp ((toFlat l).measPauli m').toSymp
-            else 0) = bitAt (Nat.bit _ _) (m'.val + 1)
+            else 0) = F2.ofNatBit (Nat.bit _ _) (m'.val + 1)
           rw [bitAt_bit_succ, ← ih t E s hE m', FlatCircuit.cliffordBetween_cons_succ]
           simp only [Nat.add_le_add_iff_right]
 
@@ -250,21 +251,21 @@ before step `t` is bit `m` of `flips l t s` (Delfosse–Paetznick, arXiv:2304.05
 Proposition 1, computed by Gottesman's Table 6.1). -/
 theorem pauliFlipVec_eq_bitAt (l : List (MInstr n)) (t : Fin ((toFlat l).length + 1))
     (E : Pauli (Fin n)) (s : ℕ × ℕ) (hE : E.toSymp = sympOf n s) (m : Fin (toFlat l).numMeas) :
-    (toFlat l).pauliFlipVec t E m = bitAt (flips l t.val s) m.val :=
+    (toFlat l).pauliFlipVec t E m = F2.ofNatBit (flips l t.val s) m.val :=
   flip_eq_bitAt l t.val E s hE m
 
 /-- The matrix over `F2` with rows given by masks. -/
 def maskMatrix {k : Type*} (N : ℕ) (rows : k → ℕ) : Matrix k (Fin N) F2 :=
-  Matrix.of fun d m => bitAt (rows d) m.val
+  Matrix.of fun d m => F2.ofNatBit (rows d) m.val
 
 theorem maskMatrix_mulVec_apply {k : Type*} (N : ℕ) (rows : k → ℕ) (f : ℕ) (d : k) :
-    (maskMatrix N rows *ᵥ fun m : Fin N => bitAt f m.val) d =
+    (maskMatrix N rows *ᵥ fun m : Fin N => F2.ofNatBit f m.val) d =
       if dotNat N (rows d) f then 1 else 0 := by
   rw [dotNat_eq_dotProduct]
   rfl
 
 theorem maskMatrix_mulVec_eq_zero_iff {k : Type*} (N : ℕ) (rows : k → ℕ) (f : ℕ) :
-    (maskMatrix N rows *ᵥ fun m : Fin N => bitAt f m.val) = 0 ↔
+    (maskMatrix N rows *ᵥ fun m : Fin N => F2.ofNatBit f m.val) = 0 ↔
       ∀ d, dotNat N (rows d) f = false := by
   constructor
   · intro h d

@@ -318,7 +318,7 @@ theorem exists_lanePath (p q : Fin N) {lo R : ℕ} (hp : lo ≤ p ∧ p ≤ lo +
     · have h5 : (p, false) :: path.reverse ++ [(q, false)] =
           ((q, false) :: path ++ [(p, false)]).reverse := by simp
       rw [h5, List.isChain_reverse]
-      exact h4.imp fun _ _ h => KitPlane.gridAdj_comm h
+      exact h4.imp fun _ _ h => Geometry.GridAdj.symm h
 
 end Ladder
 
@@ -381,7 +381,7 @@ theorem exists_strip {fr : A.Sh → Bool} (hA : A.Routable fr) (har : ∀ σ, 0 
     rcases h3 with h3 | h3 <;> rcases h4 with h4 | h4 <;> rw [h3, h4] at h5 ⊢
     · exact absurd rfl h5
     · exact hz
-    · exact KitPlane.gridAdj_comm hz
+    · exact Geometry.GridAdj.symm hz
     · exact absurd rfl h5
   have key : ∀ i, ∃ (L : ℕ) (C : LocData A (Fin N × Bool) s.M (Fin L))
       (out : (∀ r, A.Ov (C.sh r)) → A.Ov (s.circ.prog.sh i)), L ≤ 4 * (R + 1) + 2 ∧
@@ -442,7 +442,7 @@ theorem exists_strip {fr : A.Sh → Bool} (hA : A.Routable fr) (har : ∀ σ, 0 
       · obtain ⟨p, h, h5, h6, h7⟩ := hr r
         have h8 := (hch.infix h7)
         rw [List.isChain_pair] at h8
-        exact hadj1 _ (h6.trans (hcx p h).2.1) (KitPlane.gridAdj_comm h8) hc
+        exact hadj1 _ (h6.trans (hcx p h).2.1) (Geometry.GridAdj.symm h8) hc
   choose L C out hL hC hmem hfr hadj using key
   choose w hwQ hwb hw1 using hQ (Fin N × Bool)
   exact ⟨⟨x, τ, h1, h2, fun i => x (b₀ i), fun i => ⟨b₀ i, hb₀ i, rfl⟩, hlo', L, hL, C, out, hC,

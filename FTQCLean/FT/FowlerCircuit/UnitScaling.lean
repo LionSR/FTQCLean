@@ -39,7 +39,7 @@ theorem row_eq (b : CheckBasis) (p h ε t : ℝ) :
     row b p h ε t = load b p h (tiltSum t) / 15 / ε + 3 * (tiltSum t + 2) * ε := by
   rw [row,Fintype.sum_prod_type,LineKind.sum_univ]
   cases b <;>
-    simp [vec,LineKind.dir,sideRates,uniform,load,tiltSum] <;> ring
+    simp [vec,LineKind.dir,sideRates,equalWeight,load,tiltSum] <;> ring
 
 theorem two_le_tiltSum (ht : 0 < t) : 2 ≤ tiltSum t := by
   unfold tiltSum

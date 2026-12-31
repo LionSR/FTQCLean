@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Injection.CornerCircuit
 import FTQCLean.FT.Postselection.MagicState
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 
 /-!
 # Corner injection of a magic state into the surface code
@@ -272,11 +273,6 @@ theorem cornerOp_Z_mul_X : Pauli.toMatrix (cornerOp .Z m T) * Pauli.toMatrix (co
   rw [Pauli.toMatrix_mul_eq_neg_iff, form_cornerOp_X]
   simp [cornerOp, startOp, Pauli.framed, frame, Qubit.role]
 
-/-- A Hermitian matrix moves to the other side of the inner product. -/
-theorem star_mulVec_dotProduct {n : Type*} [Fintype n] {M : Matrix n n ℂ} (hM : Mᴴ = M)
-    (v w : n → ℂ) : star (M *ᵥ v) ⬝ᵥ w = star v ⬝ᵥ (M *ᵥ w) := by
-  rw [star_mulVec, hM, dotProduct_mulVec]
-
 /-- The four inner products of `|0⟩` and `|1⟩` on the corner qubit. -/
 theorem corner_inner :
     star (productKet cornerBasis) ⬝ᵥ
@@ -287,7 +283,8 @@ theorem corner_inner :
         (Pauli.toMatrix (cornerOp .X m T) *ᵥ productKet cornerBasis) = 1 := by
   have h1 : star (productKet cornerBasis) ⬝ᵥ
       (Pauli.toMatrix (cornerOp .X m T) *ᵥ productKet cornerBasis) = 0 := by
-    have h := star_mulVec_dotProduct (conjTranspose_startOp (b := .Z) (m := m) (T := T)
+    have h := Matrix.star_mulVec_dotProduct_of_conjTranspose_eq (conjTranspose_startOp (b := .Z) (m
+      := m) (T := T)
       (Pi.single (.h 0 0) 1)) (productKet cornerBasis)
       (Pauli.toMatrix (cornerOp .X m T) *ᵥ productKet cornerBasis)
     change star (Pauli.toMatrix (cornerOp .Z m T) *ᵥ _) ⬝ᵥ _ =
@@ -300,8 +297,9 @@ theorem corner_inner :
   have hX2 : Pauli.toMatrix (cornerOp .X m T) * Pauli.toMatrix (cornerOp .X m T) = 1 :=
     startOp_mul_self _
   refine ⟨h1, ?_, ?_⟩
-  · rw [star_mulVec_dotProduct hX, h1]
-  · rw [star_mulVec_dotProduct hX, mulVec_mulVec, hX2, one_mulVec, star_productKet_dotProduct]
+  · rw [Matrix.star_mulVec_dotProduct_of_conjTranspose_eq hX, h1]
+  · rw [Matrix.star_mulVec_dotProduct_of_conjTranspose_eq hX, mulVec_mulVec, hX2, one_mulVec,
+      star_productKet_dotProduct]
 
 variable {α β : ℂ}
 

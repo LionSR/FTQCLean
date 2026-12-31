@@ -289,21 +289,20 @@ end Reindex
 
 section Fin1
 
-/-- The relabelling `F2 ≃ (Fin 1 → F2)` of the basis of one logical qubit. -/
-def fin1Equiv : F2 ≃ (Fin 1 → F2) := (Equiv.funUnique (Fin 1) F2).symm
-
 theorem reindex_fin1Equiv (K : Matrix F2 F2 ℂ) :
-    Matrix.reindex fin1Equiv fin1Equiv K = Qubit.onSite (0 : Fin 1) K := by
+    Matrix.reindex (Equiv.funUnique (Fin 1) F2).symm (Equiv.funUnique (Fin 1) F2).symm K =
+      Qubit.onSite (0 : Fin 1) K := by
   ext s t
   simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Qubit.onSite, Matrix.piKron_apply,
-    Fin.prod_univ_one, Function.update_self, fin1Equiv, Equiv.symm_symm,
+    Fin.prod_univ_one, Function.update_self, Equiv.symm_symm,
     Equiv.funUnique_apply]
   rfl
 
 /-- The two-block `CNOT` for one logical qubit `Fin 1 → F2` per block. -/
 noncomputable def cnotFin1 : Matrix (Fin 2 → Fin 1 → F2) (Fin 2 → Fin 1 → F2) ℂ :=
-  Matrix.reindex (Equiv.piCongrRight fun _ : Fin 2 => fin1Equiv)
-    (Equiv.piCongrRight fun _ : Fin 2 => fin1Equiv) (Clifford.cnot (0 : Fin 2) 1)
+  Matrix.reindex (Equiv.piCongrRight fun _ : Fin 2 => (Equiv.funUnique (Fin 1) F2).symm)
+    (Equiv.piCongrRight fun _ : Fin 2 => (Equiv.funUnique (Fin 1) F2).symm) (Clifford.cnot (0 : Fin
+      2) 1)
 
 /-- The single-block gates `H̄ = Clifford.hadamard 0` and `T̄ = Clifford.tGate 0` on the logical
 system `Fin 1 → F2`. -/
@@ -316,8 +315,9 @@ the Hilbert-space gadgets `teleCircuit_clifford_isFTGate` and `magicCircuit_tGat
 the two-block `CNOT` form a universal set. -/
 theorem isUniversal_hadamard_tGate_cnot_fin1 :
     IsUniversal hadamardOrTFin1 (fun _ : Unit => 2) (fun _ => cnotFin1) := by
-  have h := isUniversal_hadamard_tGate_cnot.reindex fin1Equiv
-  have h1 : (fun b => Matrix.reindex fin1Equiv fin1Equiv (hadamardOrT b)) = hadamardOrTFin1 := by
+  have h := isUniversal_hadamard_tGate_cnot.reindex (Equiv.funUnique (Fin 1) F2).symm
+  have h1 : (fun b => Matrix.reindex (Equiv.funUnique (Fin 1) F2).symm (Equiv.funUnique (Fin 1)
+    F2).symm (hadamardOrT b)) = hadamardOrTFin1 := by
     funext b
     rw [reindex_fin1Equiv]
     cases b <;> rfl

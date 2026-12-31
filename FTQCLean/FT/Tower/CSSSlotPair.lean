@@ -107,7 +107,7 @@ theorem magicRho_apply_zeta8 (y y' : Unit → F2) :
       ring
   have ht0 : t0 * star t0 = 1 := by
     rw [mul_comm]
-    refine EastinKnill.star_mul_self_of_norm_eq_one ?_
+    refine Complex.star_mul_self_of_norm_eq_one ?_
     have : (-1 : ℂ) * ((Real.pi / 8 : ℝ) : ℂ) * Complex.I = ((-(Real.pi / 8) : ℝ) : ℂ) *
         Complex.I := by
       push_cast
@@ -291,7 +291,7 @@ theorem sum_slotProj_apply {R : Type} (A : SlotCode S) (ρ : Matrix (R ⊕ S →
   have hφ : ∀ c : S → F2, A.slotPhase ^ hammingNorm c * star (A.slotPhase ^ hammingNorm c) = 1 :=
     fun c => by
       rw [mul_comm]
-      exact EastinKnill.star_mul_self_of_norm_eq_one (by rw [norm_pow, norm_slotPhase, one_pow])
+      exact Complex.star_mul_self_of_norm_eq_one (by rw [norm_pow, norm_slotPhase, one_pow])
   have h2 : ((2 : ℂ) ^ Fintype.card S) ≠ 0 := pow_ne_zero _ two_ne_zero
   have hinner : ∀ c c' : S → F2, ∑ σ : S → F2, A.slotAmp σ c * ρ (Sum.elim u c) (Sum.elim v c') *
       star (A.slotAmp σ c') = if c = c' then (2 : ℂ) ^ Fintype.card S *

@@ -551,13 +551,15 @@ theorem gcp0_place1 {U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {A : Matrix Rb R
 slices (the GCP half of `BlockCode.isGaMB_envExt`). -/
 theorem gcp0_envExt {E : Type} [Fintype E] [DecidableEq E] (e₀ : E) {S : Finset B}
     {U : Matrix (B → Lb) (B → Lb) ℂ} {op : Matrix (B → Y × E) (B → Y × E) ℂ}
-    (h : ∀ u u' : B → E, Gcp0 Q S U (esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm))) :
+    (h : ∀ u u' : B → E, Gcp0 Q S U (esl u u' (op.submatrix (BlockCode.pairEquiv B Y E).symm
+      (BlockCode.pairEquiv B Y E).symm))) :
     Gcp0 (Q.envExt E e₀) S U op := by
   have hX : ∀ (u u' : B → E) (C : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ),
       esl u u' ((Q.gDec B ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-        op.submatrix (eP B Y E).symm (eP B Y E).symm *
+        op.submatrix (BlockCode.pairEquiv B Y E).symm (BlockCode.pairEquiv B Y E).symm *
         ((Q.gDec B)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) * (C ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))) =
-        Q.gDec B * esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm) * (Q.gDec B)ᴴ * C := by
+        Q.gDec B * esl u u' (op.submatrix (BlockCode.pairEquiv B Y E).symm (BlockCode.pairEquiv B Y
+          E).symm) * (Q.gDec B)ᴴ * C := by
     intro u u' C
     simp only [esl_mul_kron_one, esl_kron_one_mul]
   choose A hA using h
@@ -1246,7 +1248,8 @@ theorem isBlockLocal_simLoc (j : Fin (n + 2)) (q : r.Mr × (B → F2))
 /-- The decoded initial state of the syndromes (zero) and of the environments of the qubits. -/
 noncomputable def sigma0 : Matrix (B → RS Eb) (B → RS Eb) ℂ :=
   (sCode.synZeroG B ⊗ₖ r.env.submatrix (Equiv.curry B (Fin 7) Eb).symm
-    (Equiv.curry B (Fin 7) Eb).symm).submatrix (EnvCode.eP B _ _) (EnvCode.eP B _ _)
+    (Equiv.curry B (Fin 7) Eb).symm).submatrix (BlockCode.pairEquiv B _ _) (BlockCode.pairEquiv B _
+      _)
 
 theorem sigma0_psd : (sigma0 A r).PosSemidef :=
   ((posSemidef_vecMulVec_self_star _).kronecker (r.env_psd.submatrix _)).submatrix _
@@ -1326,8 +1329,8 @@ theorem dec_ite (c : Prop) [Decidable c] (N : Matrix (NReg B Eb) (NReg B Eb) ℂ
 /-- **The filters of the code with the environments of the qubits.** -/
 theorem gFilt_envExt (S : Finset B) (k : B → ℕ) :
     (sCode.envExt (Fin 7 → Eb) e₀).gFilt S k = (sCode.gFilt S k ⊗ₖ
-      (1 : Matrix (B → Fin 7 → Eb) (B → Fin 7 → Eb) ℂ)).submatrix (EnvCode.eP B _ _)
-        (EnvCode.eP B _ _) := by
+      (1 : Matrix (B → Fin 7 → Eb) (B → Fin 7 → Eb) ℂ)).submatrix (BlockCode.pairEquiv B _ _)
+        (BlockCode.pairEquiv B _ _) := by
   ext u v
   have hf : ∀ b, (if b ∈ S then (sCode.envExt (Fin 7 → Eb) e₀).filt (k b) else 1) =
       (if b ∈ S then sCode.filt (k b) else 1) ⊗ₖ (1 : Matrix (Fin 7 → Eb) (Fin 7 → Eb) ℂ) := by
@@ -1360,9 +1363,9 @@ theorem dec_initState :
     simp only [sigma0, synZeroG, kroneckerMap_apply, submatrix_apply, vecMulVec_apply,
       Pi.star_apply, star_mul', hv, synZ, CMCircuit.inState, ASpec.circuit]
     have e1 : (EnvCode.eD B (Fin 7 → Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x, q)) =
-        ((x, (EnvCode.eP B _ _ q).1), (EnvCode.eP B _ _ q).2) := rfl
+        ((x, (BlockCode.pairEquiv B _ _ q).1), (BlockCode.pairEquiv B _ _ q).2) := rfl
     have e2 : (EnvCode.eD B (Fin 7 → Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x', q')) =
-        ((x', (EnvCode.eP B _ _ q').1), (EnvCode.eP B _ _ q').2) := rfl
+        ((x', (BlockCode.pairEquiv B _ _ q').1), (BlockCode.pairEquiv B _ _ q').2) := rfl
     rw [e1, e2]
     ring
   have h2 : (sCode.gDec B)ᴴ * vecMulVec v (star v) * sCode.gDec B =

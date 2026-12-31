@@ -267,15 +267,6 @@ private lemma map_inl_union_map_inr_injective [DecidableEq Ω₁] [DecidableEq �
   · ext b
     simpa using Finset.ext_iff.mp h (Sum.inr b)
 
-private lemma disjoint_map_inl_map_inr (f : Finset Ω₁) (g : Finset Ω₂) :
-    Disjoint (f.map Function.Embedding.inl) (g.map Function.Embedding.inr) := by
-  rw [disjoint_left]
-  intro x hx₁ hx₂
-  simp only [mem_map, Function.Embedding.inl_apply, Function.Embedding.inr_apply] at hx₁ hx₂
-  obtain ⟨_, _, rfl⟩ := hx₁
-  obtain ⟨_, _, hcontra⟩ := hx₂
-  exact Sum.inr_ne_inl hcontra
-
 theorem mem_prod [DecidableEq Ω₁] [DecidableEq Ω₂] {F : BadFamily Ω₁} {G : BadFamily Ω₂}
     {h : Finset (Ω₁ ⊕ Ω₂)} :
     h ∈ F.prod G ↔
@@ -346,7 +337,7 @@ theorem enumerator_prod [DecidableEq Ω₁] [DecidableEq Ω₂] (F : BadFamily �
           Sum.elim p₁ p₂ x =
         (∏ a ∈ fg.1, p₁ a) * (∏ b ∈ fg.2, p₂ b) := by
     intro fg
-    rw [prod_union (disjoint_map_inl_map_inr fg.1 fg.2), prod_map, prod_map]
+    rw [prod_union (Finset.disjoint_map_inl_map_inr fg.1 fg.2), prod_map, prod_map]
     simp
   simp_rw [hterm]
   rw [sum_product]

@@ -45,7 +45,6 @@ with quantum expander codes*, arXiv:1808.03821, §4; N. P. Breuckmann and J. N. 
 ## Main definitions
 
 * `SmallSetFlip.run`: the list of flips the decoder applies.
-* `SmallSetFlip.restrict`: the restriction of a vector to a set of coordinates.
 
 ## Main statements
 
@@ -270,15 +269,12 @@ theorem exists_mem_of_sum_apply_ne_zero (l : List (ι → F2)) (q : ι) (h : l.s
       exact ⟨F', List.mem_cons_of_mem _ hF', h'⟩
     · exact ⟨F, List.mem_cons_self, hF⟩
 
-/-- The restriction of `x` to the coordinates in `K`. -/
-def restrict (K : Finset ι) (x : ι → F2) : ι → F2 := fun q ↦ if q ∈ K then x q else 0
-
 /-- A restriction to `K` has weight at most `|K|`. -/
 theorem hammingNorm_restrict_le_card (K : Finset ι) (x : ι → F2) :
-    hammingNorm (restrict K x) ≤ K.card := by
+    hammingNorm (F2.restrict K x) ≤ K.card := by
   refine card_le_card fun q hq ↦ ?_
   have := (mem_filter.1 hq).2
-  simp only [restrict] at this
+  simp only [F2.restrict] at this
   by_contra hqK
   exact this (ite_eq_right_of_eq_false _ _ (eq_false hqK))
 
@@ -341,35 +337,35 @@ theorem add_decoder_mem_of_sparse (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
       exact hFU F hF q hFq
     · exact mem_union_left _ (he q heq)
   -- closure of a component under sharing a check
-  have hclos : ∀ {q₀ q q' : ι} (i : ρ), q ∈ G.compIn U q₀ → q' ∈ U → H i q ≠ 0 →
-      H i q' ≠ 0 → q' ∈ G.compIn U q₀ := by
+  have hclos : ∀ {q₀ q q' : ι} (i : ρ), q ∈ G.componentOf U q₀ → q' ∈ U → H i q ≠ 0 →
+      H i q' ≠ 0 → q' ∈ G.componentOf U q₀ := by
     intro q₀ q q' i hq hq' hi hi'
     by_cases hqq : q = q'
     · exact hqq ▸ hq
-    · exact SimpleGraph.compIn_isolated hq hq' (hcheck i q q' hqq hi hi')
+    · exact SimpleGraph.mem_componentOf_of_adj hq hq' (hcheck i q q' hqq hi hi')
   -- the syndrome next to a component sees only the component
   have hloc : ∀ {q₀ : ι} (x : ι → F2), (∀ q, x q ≠ 0 → q ∈ U) → ∀ (i : ρ) (q : ι),
-      q ∈ G.compIn U q₀ → H i q ≠ 0 →
-      (H *ᵥ x) i = (H *ᵥ restrict (G.compIn U q₀) x) i := by
+      q ∈ G.componentOf U q₀ → H i q ≠ 0 →
+      (H *ᵥ x) i = (H *ᵥ F2.restrict (G.componentOf U q₀) x) i := by
     intro q₀ x hx i q hq hi
-    simp only [mulVec, dotProduct, restrict]
+    simp only [mulVec, dotProduct, F2.restrict]
     refine sum_congr rfl fun q' _ ↦ ?_
-    by_cases hq' : q' ∈ G.compIn U q₀
+    by_cases hq' : q' ∈ G.componentOf U q₀
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hq')]
     · rw [ite_eq_right_of_eq_false _ _ (eq_false hq'), mul_zero]
       by_contra h
       exact hq' (hclos i hq (hx q' (right_ne_zero_of_mul h)) hi (left_ne_zero_of_mul h))
   -- every component is small
-  have hsmall : ∀ q₀ ∈ U, (G.compIn U q₀).card < d := by
+  have hsmall : ∀ q₀ ∈ U, (G.componentOf U q₀).card < d := by
     intro q₀ hq₀
-    set K := G.compIn U q₀ with hK
-    have hKU : K ⊆ U := SimpleGraph.compIn_subset G U q₀
+    set K := G.componentOf U q₀ with hK
+    have hKU : K ⊆ U := SimpleGraph.componentOf_subset G U q₀
     -- a flip meeting `K` lies in `K`
     have hin : ∀ F ∈ l, ∀ q ∈ K, F q ≠ 0 → ∀ q', F q' ≠ 0 → q' ∈ K := by
       intro F hF q hq hFq q' hFq'
       by_cases hqq : q = q'
       · exact hqq ▸ hq
-      · exact SimpleGraph.compIn_isolated hq (hFU F hF q' hFq')
+      · exact SimpleGraph.mem_componentOf_of_adj hq (hFU F hF q' hFq')
           (hflip F (hlmem F hF).1 q q' hqq hFq hFq')
     have hsep : ∀ F ∈ l, (∀ q, F q ≠ 0 → q ∈ K) ∨
         ∀ i, (∃ q ∈ K, H i q ≠ 0) → (H *ᵥ F) i = 0 := by
@@ -389,17 +385,17 @@ theorem add_decoder_mem_of_sparse (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
     have hnear : nearWt H K (H *ᵥ e) ≤ Δ * (K ∩ Φ).card := by
       have hsub : (univ.filter fun i ↦ (H *ᵥ e) i ≠ 0 ∧
           (K.filter fun q ↦ H i q ≠ 0).Nonempty) ⊆
-          univ.filter fun i ↦ (H *ᵥ restrict K e) i ≠ 0 := by
+          univ.filter fun i ↦ (H *ᵥ F2.restrict K e) i ≠ 0 := by
         intro i hi
         obtain ⟨h1, h2⟩ := (mem_filter.1 hi).2
         obtain ⟨q, hq, hiq⟩ := (filter_nonempty_iff H K i).1 h2
         refine mem_filter.2 ⟨mem_univ _, ?_⟩
         rwa [← hloc e (fun q hq ↦ mem_union_left _ (he q hq)) i q hq hiq]
-      have h2 := hammingNorm_mulVec_le H hcol (restrict K e)
-      have h3 : hammingNorm (restrict K e) ≤ (K ∩ Φ).card := by
+      have h2 := hammingNorm_mulVec_le H hcol (F2.restrict K e)
+      have h3 : hammingNorm (F2.restrict K e) ≤ (K ∩ Φ).card := by
         refine card_le_card fun q hq ↦ ?_
         have := (mem_filter.1 hq).2
-        simp only [restrict] at this
+        simp only [F2.restrict] at this
         by_cases hqK : q ∈ K
         · rw [ite_eq_left_of_eq_true _ _ (eq_true hqK)] at this
           exact mem_inter.2 ⟨hqK, he q this⟩
@@ -416,7 +412,7 @@ theorem add_decoder_mem_of_sparse (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
           exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, F, hF, hin F hF q hq hFq, hFq⟩)
       exact (card_le_card hsub).trans ((card_union_le _ _).trans
         (Nat.add_le_add_left (card_filter_exists_le l _) _))
-    have hconn : G.IsConnectedFinset K := SimpleGraph.isConnectedFinset_compIn hq₀
+    have hconn : G.IsConnectedFinset K := SimpleGraph.isConnectedFinset_componentOf hq₀
     by_contra hge
     refine hΦ ⟨K, not_lt.1 hge, hconn, ?_⟩
     have := Nat.mul_le_mul_left M hnear
@@ -431,9 +427,9 @@ theorem add_decoder_mem_of_sparse (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
     have hi' : ∑ q, H i q * r q ≠ 0 := by simpa [mulVec, dotProduct] using hi
     obtain ⟨q, -, hq⟩ := exists_ne_zero_of_sum_ne_zero hi'
     have hqU := hrU q (right_ne_zero_of_mul hq)
-    set K := G.compIn U q with hK
-    have hqK : q ∈ K := SimpleGraph.self_mem_compIn hqU
-    set rK := restrict K r
+    set K := G.componentOf U q with hK
+    have hqK : q ∈ K := SimpleGraph.self_mem_componentOf hqU
+    set rK := F2.restrict K r
     have hiK : (H *ᵥ rK) i ≠ 0 := by
       rw [← hloc r hrU i q hqK (left_ne_zero_of_mul hq)]
       exact hi
@@ -463,33 +459,33 @@ theorem add_decoder_mem_of_sparse (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
     omega
   refine ⟨hzero, ?_⟩
   -- the residual is the sum of its restrictions to the components, each a stabilizer
-  have hcomp : ∀ K ∈ U.image (G.compIn U), restrict K r ∈ S := by
+  have hcomp : ∀ K ∈ U.image (G.componentOf U), F2.restrict K r ∈ S := by
     intro K hK
     obtain ⟨q₀, hq₀, rfl⟩ := mem_image.1 hK
     refine hdist _ ?_ ?_
-    · have h1 := hammingNorm_restrict_le_card (G.compIn U q₀) r
+    · have h1 := hammingNorm_restrict_le_card (G.componentOf U q₀) r
       have h2 := hsmall q₀ hq₀
       omega
     · funext i
       by_contra hne
-      obtain ⟨q, hqK, hiq⟩ := near_of_mulVec_ne_zero H (K := G.compIn U q₀)
+      obtain ⟨q, hqK, hiq⟩ := near_of_mulVec_ne_zero H (K := G.componentOf U q₀)
         (fun q' hq' ↦ by
           by_contra hn
           exact hq' (ite_eq_right_of_eq_false _ _ (eq_false hn))) i hne
       rw [← hloc r hrU i q hqK hiq, hzero] at hne
       exact hne rfl
-  have hsum : r = ∑ K ∈ U.image (G.compIn U), restrict K r := by
+  have hsum : r = ∑ K ∈ U.image (G.componentOf U), F2.restrict K r := by
     funext q
     rw [Finset.sum_apply]
     by_cases hqU : q ∈ U
-    · rw [sum_eq_single (G.compIn U q)]
-      · simp only [restrict]
-        rw [ite_eq_left_of_eq_true _ _ (eq_true (SimpleGraph.self_mem_compIn hqU))]
+    · rw [sum_eq_single (G.componentOf U q)]
+      · simp only [F2.restrict]
+        rw [ite_eq_left_of_eq_true _ _ (eq_true (SimpleGraph.self_mem_componentOf hqU))]
       · intro K hK hne
         obtain ⟨q₀, -, rfl⟩ := mem_image.1 hK
-        simp only [restrict]
+        simp only [F2.restrict]
         refine ite_eq_right_of_eq_false _ _ (eq_false fun hq ↦ hne ?_)
-        exact (SimpleGraph.compIn_eq_of_mem hq).symm
+        exact (SimpleGraph.componentOf_eq_of_mem hq).symm
       · intro h
         exact absurd (mem_image_of_mem _ hqU) h
     · have hr0 : r q = 0 := by
@@ -497,7 +493,7 @@ theorem add_decoder_mem_of_sparse (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
         exact hqU (hrU q h)
       rw [hr0]
       refine (sum_eq_zero fun K _ ↦ ?_).symm
-      simp only [restrict, hr0, ite_self]
+      simp only [F2.restrict, hr0, ite_self]
   rw [hsum]
   exact Submodule.sum_mem S hcomp
 

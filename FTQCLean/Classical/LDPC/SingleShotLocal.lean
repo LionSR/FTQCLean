@@ -45,23 +45,23 @@ section Res
 
 variable {α : Type*}
 
-/-- The restriction of `s` to `N`: equal to `s` on `N` and zero outside. -/
-def res [DecidableEq α] (N : Finset α) (s : α → F2) : α → F2 := fun k => if k ∈ N then s k else 0
-
 variable [DecidableEq α]
 
-theorem res_apply_of_mem {N : Finset α} {s : α → F2} {k : α} (hk : k ∈ N) : res N s k = s k := by
-  simp [res, hk]
+theorem res_apply_of_mem {N : Finset α} {s : α → F2} {k : α} (hk : k ∈ N) :
+    F2.restrict N s k = s k := by
+  simp [F2.restrict, hk]
 
 theorem res_apply_of_notMem {N : Finset α} {s : α → F2} {k : α} (hk : k ∉ N) :
-    res N s k = 0 := by
-  simp [res, hk]
+    F2.restrict N s k = 0 := by
+  simp [F2.restrict, hk]
 
-theorem res_add (N : Finset α) (s t : α → F2) : res N (s + t) = res N s + res N t := by
+theorem res_add (N : Finset α) (s t : α → F2) : F2.restrict N (s + t) = F2.restrict N s +
+  F2.restrict N t := by
   funext k
-  by_cases hk : k ∈ N <;> simp [res, hk]
+  by_cases hk : k ∈ N <;> simp [F2.restrict, hk]
 
-theorem res_eq_self {N : Finset α} {s : α → F2} (h : ∀ k, s k ≠ 0 → k ∈ N) : res N s = s := by
+theorem res_eq_self {N : Finset α} {s : α → F2} (h : ∀ k, s k ≠ 0 → k ∈ N) :
+    F2.restrict N s = s := by
   funext k
   by_cases hk : k ∈ N
   · exact res_apply_of_mem hk
@@ -69,37 +69,40 @@ theorem res_eq_self {N : Finset α} {s : α → F2} (h : ∀ k, s k ≠ 0 → k 
     by_contra h'
     exact hk (h k (Ne.symm h'))
 
-theorem res_eq_zero {N : Finset α} {s : α → F2} (h : ∀ k ∈ N, s k = 0) : res N s = 0 := by
+theorem res_eq_zero {N : Finset α} {s : α → F2} (h : ∀ k ∈ N, s k = 0) : F2.restrict N s = 0 := by
   funext k
   by_cases hk : k ∈ N
   · rw [res_apply_of_mem hk, h k hk]; rfl
   · exact res_apply_of_notMem hk
 
-theorem res_add_res_compl (N : Finset α) (s : α → F2) [Fintype α] : res N s + res Nᶜ s = s := by
+theorem res_add_res_compl (N : Finset α) (s : α → F2) [Fintype α] : F2.restrict N s + F2.restrict
+  Nᶜ s = s := by
   funext k
-  by_cases hk : k ∈ N <;> simp [res, hk]
+  by_cases hk : k ∈ N <;> simp [F2.restrict, hk]
 
-theorem res_ne_zero {N : Finset α} {s : α → F2} {k : α} (h : res N s k ≠ 0) : k ∈ N ∧ s k ≠ 0 := by
+theorem res_ne_zero {N : Finset α} {s : α → F2} {k : α} (h : F2.restrict N s k ≠ 0) : k ∈ N ∧ s k ≠
+  0 := by
   by_cases hk : k ∈ N
   · exact ⟨hk, by rwa [res_apply_of_mem hk] at h⟩
   · exact absurd (res_apply_of_notMem hk) h
 
 variable [Fintype α]
 
-theorem hammingNorm_res_le (N : Finset α) (s : α → F2) : hammingNorm (res N s) ≤ hammingNorm s := by
+theorem hammingNorm_res_le (N : Finset α) (s : α → F2) : hammingNorm (F2.restrict N s) ≤
+  hammingNorm s := by
   unfold hammingNorm
   refine card_le_card fun k hk => ?_
   simp only [mem_filter, mem_univ, true_and] at hk ⊢
   exact (res_ne_zero hk).2
 
-theorem ov_res_le (N : Finset α) (s d : α → F2) : ov (res N s) d ≤ ov s d := by
+theorem ov_res_le (N : Finset α) (s d : α → F2) : ov (F2.restrict N s) d ≤ ov s d := by
   unfold ov
   refine card_le_card fun k hk => ?_
   simp only [mem_filter, mem_univ, true_and] at hk ⊢
   exact ⟨(res_ne_zero hk.1).2, hk.2⟩
 
 theorem ov_res_eq {N : Finset α} (s : α → F2) {d : α → F2} (hd : ∀ k, d k ≠ 0 → k ∈ N) :
-    ov (res N s) d = ov s d := by
+    ov (F2.restrict N s) d = ov s d := by
   unfold ov
   congr 1
   ext k
@@ -128,7 +131,7 @@ theorem adm_iff {s : κ → F2} {F : Q → F2} :
 variable [DecidableEq κ]
 
 /-- Admissibility for a restricted syndrome implies admissibility for the full one. -/
-theorem Adm.of_res {N : Finset κ} {s : κ → F2} {F : Q → F2} (h : Adm HX G K (res N s) F) :
+theorem Adm.of_res {N : Finset κ} {s : κ → F2} {F : Q → F2} (h : Adm HX G K (F2.restrict N s) F) :
     Adm HX G K s F := by
   rw [adm_iff] at h ⊢
   exact ⟨h.1, h.2.1, h.2.2.trans (Nat.mul_le_mul_left 4 (ov_res_le N s _))⟩
@@ -136,13 +139,13 @@ theorem Adm.of_res {N : Finset κ} {s : κ → F2} {F : Q → F2} (h : Adm HX G 
 /-- A flip whose syndrome lies in `N` is admissible for the restricted syndrome if it is for the
 full one. -/
 theorem Adm.res {N : Finset κ} {s : κ → F2} {F : Q → F2} (h : Adm HX G K s F)
-    (hF : ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N) : Adm HX G K (res N s) F := by
+    (hF : ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N) : Adm HX G K (F2.restrict N s) F := by
   rw [adm_iff] at h ⊢
   rwa [ov_res_eq s hF]
 
 /-- A stopped state stays stopped when its syndrome is restricted. -/
 theorem terminal_res {N : Finset κ} {s : (κ → F2) × (Q → F2)} (h : Terminal HX G K s) (C : Q → F2) :
-    Terminal HX G K (res N s.1, C) := fun F hF => h F hF.of_res
+    Terminal HX G K (F2.restrict N s.1, C) := fun F hF => h F hF.of_res
 
 /-! ### Runs as lists of flips -/
 
@@ -210,7 +213,7 @@ theorem Run.restrict {N : Finset κ} (P : (Q → F2) → Prop) [DecidablePred P]
     {L : List (Q → F2)} (h : Run HX G K s L)
     (hP : ∀ F ∈ L, P F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N)
     (hnP : ∀ F ∈ L, ¬ P F → ∀ k ∈ N, (HX *ᵥ F) k = 0) :
-    Run HX G K (res N s) (L.filter P) := by
+    Run HX G K (F2.restrict N s) (L.filter P) := by
   induction h with
   | nil s => exact Run.nil _
   | cons s F L hF _ ih =>
@@ -230,7 +233,7 @@ theorem res_add_mulVec_sum {N : Finset κ} (P : (Q → F2) → Prop) [DecidableP
     (L : List (Q → F2))
     (hP : ∀ F ∈ L, P F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N)
     (hnP : ∀ F ∈ L, ¬ P F → ∀ k ∈ N, (HX *ᵥ F) k = 0) :
-    res N (s + HX *ᵥ L.sum) = res N s + HX *ᵥ (L.filter P).sum := by
+    F2.restrict N (s + HX *ᵥ L.sum) = F2.restrict N s + HX *ᵥ (L.filter P).sum := by
   induction L generalizing s with
   | nil => simp
   | cons F L ih =>
@@ -265,10 +268,13 @@ theorem cluster_round [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 :
     (R : Finset Q) (N : Finset κ) (P : (Q → F2) → Prop) [DecidablePred P]
     (hP : ∀ F ∈ L, P F → ∀ k, (HX *ᵥ F) k ≠ 0 → k ∈ N)
     (hnP : ∀ F ∈ L, ¬ P F → ∀ k ∈ N, (HX *ᵥ F) k = 0)
-    (heR : ∀ k, (HX *ᵥ res R e) k ≠ 0 → k ∈ N) (heRc : ∀ k ∈ N, (HX *ᵥ res Rᶜ e) k = 0)
-    (hsmall : hammingNorm (res R e) + K * (2 * hammingNorm (HX *ᵥ res R e + res N D)) < W) :
-    ∃ y ∈ S, hammingNorm (res R e + (L.filter P).sum + y) ≤ 20 * K * hammingNorm (res N D) := by
-  have h0 : res N (HX *ᵥ e + D) = HX *ᵥ res R e + res N D := by
+    (heR : ∀ k, (HX *ᵥ F2.restrict R e) k ≠ 0 → k ∈ N) (heRc : ∀ k ∈ N, (HX *ᵥ F2.restrict Rᶜ e) k
+      = 0)
+    (hsmall : hammingNorm (F2.restrict R e) + K * (2 * hammingNorm (HX *ᵥ F2.restrict R e +
+      F2.restrict N D)) < W) :
+    ∃ y ∈ S, hammingNorm (F2.restrict R e + (L.filter P).sum + y) ≤ 20 * K * hammingNorm
+      (F2.restrict N D) := by
+  have h0 : F2.restrict N (HX *ᵥ e + D) = HX *ᵥ F2.restrict R e + F2.restrict N D := by
     conv_lhs => rw [← res_add_res_compl R e]
     rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero heRc, add_zero]
   have hrun' := hrun.restrict P hP hnP
@@ -276,7 +282,8 @@ theorem cluster_round [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 :
   have hfin := res_add_mulVec_sum P (HX *ᵥ e + D) L hP hnP
   rw [h0] at hfin
   have hterm' : Terminal HX G K
-      (HX *ᵥ res R e + res N D + HX *ᵥ (L.filter P).sum, (0 : Q → F2) + (L.filter P).sum) := by
+      (HX *ᵥ F2.restrict R e + F2.restrict N D + HX *ᵥ (L.filter P).sum, (0 : Q → F2) + (L.filter
+        P).sum) := by
     rw [← hfin]
     exact terminal_res hterm _
   obtain ⟨-, h2⟩ := round hS0 hdist hkey hsmall

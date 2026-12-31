@@ -56,7 +56,7 @@ theorem zone_iterate' {v : ℕ} {E S : Finset ℤ} {c d l h : ℤ} {T : ℕ}
     (Confined.iterate (v := v) (s := ⟨S, fun _ => 0, fun _ => 0⟩) (c := c) (d := d)
       ⟨hS, fun _ _ => rfl, fun _ _ => rfl⟩ t).sub
   have hA : ∀ t, ∀ x ∈ anyons (run v S t).E, c ≤ x ∧ x ≤ d := fun t x hx =>
-    anyons_subset_Icc' (hconf t) hx
+    anyons_subset_Icc (hconf t) hx
   set W : ℤ := d - c with hW
   -- strengthened statement: agreement at all earlier times
   have main : ∀ t ≤ T + 1, ∀ s ≤ t, ∀ e, l + s ≤ e → e < h - s →
@@ -171,7 +171,7 @@ theorem zone_iterate' {v : ℕ} {E S : Finset ℤ} {c d l h : ℤ} {T : ℕ}
           exact move_eq_of_dom cp cm bp bm hne
       -- one step
       have hE1 := ih' t le_rfl e (by omega) (by omega)
-      rw [run_succ_eq, run_succ_eq]
+      rw [run_succ, run_succ]
       simp only [stepF, mem_union, mem_sdiff]
       have hf : e ∈ flipsF (anyons (run v E t).E)
             ((substepP (anyons (run v E t).E))^[v] (run v E t).mp)
@@ -182,14 +182,14 @@ theorem zone_iterate' {v : ℕ} {E S : Finset ℤ} {c d l h : ℤ} {T : ℕ}
         have q1 := hanyon t le_rfl e (by omega) (by omega)
         have q2 := hanyon t le_rfl (e + 1) (by omega) (by omega)
         have eE : (substepP (anyons (run v E t).E))^[v] (run v E t).mp = (run v E (t + 1)).mp := by
-          rw [run_succ_eq]; rfl
+          rw [run_succ]; rfl
         have eE' : (substepM (anyons (run v E t).E))^[v] (run v E t).mm = (run v E (t + 1)).mm := by
-          rw [run_succ_eq]; rfl
+          rw [run_succ]; rfl
         have eS : (substepP (anyons (run v S t).E))^[v] (run v S t).mp = (run v S (t + 1)).mp := by
-          rw [run_succ_eq]; rfl
+          rw [run_succ]; rfl
         have eS' : (substepM (anyons (run v S t).E))^[v] (run v S t).mm = (run v S (t + 1)).mm := by
-          rw [run_succ_eq]; rfl
-        rw [eE, eE', eS, eS', mem_flipsF_iff, mem_flipsF_iff, q1, q2]
+          rw [run_succ]; rfl
+        rw [eE, eE', eS, eS', mem_flipsF, mem_flipsF, q1, q2]
         constructor
         · rintro (⟨hx, hm⟩ | ⟨hx, hm⟩)
           · exact Or.inl ⟨hx, ((hmsg e hx).1).1 hm⟩

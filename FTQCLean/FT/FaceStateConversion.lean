@@ -147,11 +147,6 @@ theorem vecMulVec_tKet : vecMulVec tKet (star tKet) = MagicTwirl.projRPlus := by
 noncomputable def gammaKet : F2 → ℂ := fun a ↦ if a = 0 then ((Real.cos beta ^ 2 : ℝ) : ℂ)
   else Complex.I * ((Real.sin beta ^ 2 : ℝ) : ℂ)
 
-private theorem exp_pi_div_four_sq :
-    Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) ^ 2 = Complex.I := by
-  rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) =
-    (Real.pi / 2 : ℂ) * Complex.I by push_cast; ring, Complex.exp_pi_div_two_mul_I]
-
 private theorem sum_fin_two_arrow (f : (Fin 2 → F2) → ℂ) :
     ∑ t, f t = ∑ a : F2, ∑ b : F2, f ![a, b] := by
   rw [← (finTwoArrowEquiv F2).symm.sum_comp, Fintype.sum_prod_type]
@@ -198,7 +193,7 @@ theorem cnot_measProj_tKet :
       mul_zero, Complex.ofReal_pow] <;>
     first
     | ring1
-    | linear_combination (Real.sin beta : ℂ) ^ 2 * exp_pi_div_four_sq
+    | linear_combination (Real.sin beta : ℂ) ^ 2 * BravyiKitaevAngles.exp_pi_div_four_sq
 
 /-- **The outcome `+1` of the `Z ⊗ Z` measurement on `|R⟩ ⊗ |R⟩` has probability `2/3`**
 (Gottesman L12105–12110; Bravyi–Kitaev, arXiv:quant-ph/0403025v2, §3:

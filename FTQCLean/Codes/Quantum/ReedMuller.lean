@@ -1056,6 +1056,11 @@ theorem diagonal_pow_hammingNorm_mulVec_cosetState_one {ζ : ℂ} (hζ : ζ ^ 8 
     rw [hdiv, pow_add, pow_mul, hζ, one_pow, one_mul]
   · simp
 
+/-- The 15-qubit code has `Z`-distance `3`: every undetected logical `Z` error of weight at most
+two is a stabilizer. -/
+theorem zDistGE_three : QRM15.ZDistGE 3 :=
+  CSSCode.le_zDistance_iff.1 (by rw [zDistance_eq]; rfl)
+
 /-- For any 8th root of unity `ζ` (`ζ ^ 8 = 1`), the transversal diagonal gate
 `diag(1, ζ)^{⊗ 15}` preserves the code space of `QRM15`. -/
 theorem diagonal_pow_hammingNorm_mem_codeSpace {ζ : ℂ} (hζ : ζ ^ 8 = 1)

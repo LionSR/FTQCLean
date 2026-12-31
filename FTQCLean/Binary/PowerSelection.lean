@@ -40,9 +40,6 @@ theorem divisible (h : ∀ j < k, 2 ∣ n.choose (2 ^ j)) : 2 ^ k ∣ n := by
 
 variable [Fintype ι]
 
-/-- Support of a membership vector. -/
-def active (x : ι → F2) := univ.filter fun i => x i ≠ 0
-
 /-- Elementary symmetric polynomial in the membership variables. -/
 noncomputable def count (ι : Type*) [Fintype ι] (d : ℕ) : MvPolynomial ι F2 :=
   ∑ s ∈ powersetCard d univ, ∏ i ∈ s, X i
@@ -52,15 +49,16 @@ theorem degree_count (d : ℕ) : (count ι d).totalDegree ≤ d := by
   simp [(mem_powersetCard.mp hs).2]
 
 theorem eval_count (x : ι → F2) (d : ℕ) :
-    eval x (count ι d) = ((active x).card.choose d : F2) := by
+    eval x (count ι d) = ((F2.support x).card.choose d : F2) := by
   classical
   rw [count, map_sum, ← card_powersetCard]
   simp_rw [map_prod, eval_X]
-  rw [← sum_subset (powersetCard_mono (n := d) (subset_univ (active x))) (by
+  rw [← sum_subset (powersetCard_mono (n := d) (subset_univ (F2.support x))) (by
     intro s hs ht
-    have hn : ¬ s ⊆ active x := fun h => ht (mem_powersetCard.mpr ⟨h, (mem_powersetCard.mp hs).2⟩)
+    have hn : ¬ s ⊆ F2.support x := fun h => ht (mem_powersetCard.mpr ⟨h, (mem_powersetCard.mp
+      hs).2⟩)
     obtain ⟨i, hi, hh⟩ := not_subset.mp hn
-    exact prod_eq_zero hi (by simpa [active] using hh))]
+    exact prod_eq_zero hi (by simpa [F2.support] using hh))]
   rw [sum_congr rfl (g := fun _ => (1 : F2)) (by
     intro s hs
     exact prod_eq_one fun i hi => eq_one_of_ne_zero
@@ -73,8 +71,8 @@ noncomputable def equations (v : ι → κ → F2) (k : ℕ) : κ ⊕ Fin k → 
   | .inr j => count ι (2 ^ j.val)
 
 theorem eval_linear (v : ι → κ → F2) (x : ι → F2) (j : κ) :
-    eval x (equations v k (.inl j)) = ∑ i ∈ active x, v i j := by
-  rw [equations, map_sum, active, sum_filter]
+    eval x (equations v k (.inl j)) = ∑ i ∈ F2.support x, v i j := by
+  rw [equations, map_sum, F2.support, sum_filter]
   apply sum_congr rfl
   intro i _
   rcases eq_zero_or_eq_one (x i) with hi | hi <;> simp [Algebra.smul_def, hi]
@@ -105,15 +103,15 @@ theorem divisible_sum (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ F
   have hz : ∀ p, eval (0 : ι → F2) (equations v k p) = 0 := by
     rintro (j | j)
     · rw [eval_linear]
-      simp [active]
+      simp [F2.support]
     rw [equations, eval_count]
-    simp [active, Nat.choose_eq_zero_of_lt (show 0 < 2 ^ j.val by positivity)]
+    simp [F2.support, Nat.choose_eq_zero_of_lt (show 0 < 2 ^ j.val by positivity)]
   let z : Z := ⟨0, hz⟩
   have hp : 0 < Fintype.card Z := @Fintype.card_pos _ _ ⟨z⟩
   have hd : 2 ∣ Fintype.card Z := char_dvd_card_solutions_of_fintype_sum_lt 2
     ((degree_equations v (k := k)).trans_lt (by have := pow_pos (by decide : 0 < 2) k; omega))
   obtain ⟨x, hx⟩ := Fintype.exists_ne_of_one_lt_card (Nat.le_of_dvd hp hd : 1 < _) z
-  refine ⟨active x.val, ?_, ?_, fun j => (eval_linear v x.val (k := k) j).symm.trans
+  refine ⟨F2.support x.val, ?_, ?_, fun j => (eval_linear v x.val (k := k) j).symm.trans
     (x.property (.inl j))⟩
   · rw [Ne, card_eq_zero]
     intro he
@@ -121,7 +119,7 @@ theorem divisible_sum (v : ι → κ → F2) (hn : 2 ^ k + Fintype.card κ ≤ F
     apply Subtype.ext
     funext i
     by_contra hi
-    have : i ∈ active x.val := mem_filter.mpr ⟨mem_univ _, hi⟩
+    have : i ∈ F2.support x.val := mem_filter.mpr ⟨mem_univ _, hi⟩
     simp [he] at this
   apply divisible
   intro j hj

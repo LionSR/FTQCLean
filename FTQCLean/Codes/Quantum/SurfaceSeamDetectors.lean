@@ -87,7 +87,8 @@ def differences (o : Tape m T) : Point m T → F2 := fun p =>
   Fin.cases (Sum.elim (fun j => o 0 (.inl j)) (fun _ => 0))
     (fun i c => o i.succ c + o i.castSucc c) p.1 p.2
 
-private theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
+/-- The detector check values are the seam readout check words (DKLP §5.2; Gottesman §17.3.3). -/
+theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
     expected s v c = Sum.elim (fun _ => 0) s c + (surfaceMergeHZ m *ᵥ v) c := by
   cases c with
   | inl j =>

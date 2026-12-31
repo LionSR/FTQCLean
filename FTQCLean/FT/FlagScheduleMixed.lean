@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagScheduleDistance
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Flag error correction up to half the distance with checks of several weights
 
 `FTQCLean.FT.FlagScheduleDistance` measures every generator with the same flag schedule. Here
 generator `j` has its own weight `w j` and its own schedule `σ j`, with `nf j` flags; the flag
-values of all generators are extended by zeros to `ℕ → F2` (`extFlag`). If every schedule
+values of all generators are extended by zeros to `ℕ → F2` (`F2.ext0`). If every schedule
 satisfies the core for `w j - 1` faults, the block-restart protocol corrects `t` faults on every
 code of distance at least `2 t + 1` (`mixed_flagShorEC_isFTEC`). Schedules with this core exist
 for every weight up to seven: no flag on two gates, one flag on three and four gates, two flags on
@@ -64,19 +65,17 @@ theorem FlagGadget.IsTFlag.mapFlag {G : FlagGadget ι Ψ Λ} {M : Symp ι F2} {t
 
 end Gadgets
 
-/-- Flag values of `nf` flags, extended by zeros. -/
-def extFlag {nf : ℕ} (c : Fin nf → F2) : ℕ → F2 := fun i => if h : i < nf then c ⟨i, h⟩ else 0
-
-theorem extFlag_injective {nf : ℕ} : Function.Injective (extFlag (nf := nf)) := by
+/-- Extending flag values by zeros is injective. -/
+theorem extFlag_injective {nf : ℕ} : Function.Injective (F2.ext0 (n := nf)) := by
   intro c c' h
   funext i
   have := congrFun h i
-  simpa [extFlag, i.isLt] using this
+  simpa [F2.ext0, i.isLt] using this
 
-theorem extFlag_eq_zero {nf : ℕ} (c : Fin nf → F2) : extFlag c = 0 ↔ c = 0 := by
-  have h0 : extFlag (0 : Fin nf → F2) = 0 := by
+theorem extFlag_eq_zero {nf : ℕ} (c : Fin nf → F2) : F2.ext0 c = 0 ↔ c = 0 := by
+  have h0 : F2.ext0 (0 : Fin nf → F2) = 0 := by
     funext i
-    simp [extFlag]
+    simp [F2.ext0]
   rw [← h0, extFlag_injective.eq_iff]
 
 section Mixed
@@ -92,8 +91,8 @@ theorem mixed_flagShorEC_isFTEC (hV : V ≤ Symp.dual V) {m t : ℕ} {w nf nc : 
     (hσ : ∀ j, (σ j).Core (w j - 1)) (hM : ∀ j, (C j).pauli ∈ V)
     (hspan : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = V)
     (hd : DistGE V (2 * t + 1)) :
-    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag extFlag) m (fun j => (C j).pauli)
-      (fun j c v => {h | ∃ c', extFlag c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
+    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag F2.ext0) m (fun j => (C j).pauli)
+      (fun j c v => {h | ∃ c', F2.ext0 c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
       ((t + 1) * (t + 1)) (t + 1)).IsFTEC V t :=
   flagShorEC_isFTEC hV hspan
     (fun j _ => ((C j).schedGadget_isTFlag (σ j) ((hσ j).of_pred t)).mapFlag extFlag_eq_zero)
@@ -115,11 +114,11 @@ theorem css_flagShorEC_isFTEC (K : CSSCode ι) {m t : ℕ} {w nf nc : ℕ → �
     (hM : ∀ j, (C j).pauli ∈ K.toStabCode.hat)
     (hspan : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = K.toStabCode.hat)
     (hx : K.XDistGE (2 * t + 1)) (hz : K.ZDistGE (2 * t + 1)) :
-    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag extFlag) m (fun j => (C j).pauli)
-      (fun j c v => {h | ∃ c', extFlag c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
+    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag F2.ext0) m (fun j => (C j).pauli)
+      (fun j c v => {h | ∃ c', F2.ext0 c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
       ((t + 1) * (t + 1)) (t + 1)).IsFTEC K.toStabCode.hat t := by
-  have key : ∀ j c v v' h h', (∃ c', extFlag c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v) →
-      (∃ c', extFlag c' = c ∧ h' ∈ (C j).schedErrors (σ j) c' v') →
+  have key : ∀ j c v v' h h', (∃ c', F2.ext0 c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v) →
+      (∃ c', F2.ext0 c' = c ∧ h' ∈ (C j).schedErrors (σ j) c' v') →
       (∃ s ∈ K.toStabCode.hat, hammingNorm (Symp.x (h + h' + s)) ≤ v + v') ∧
         ∃ s ∈ K.toStabCode.hat, hammingNorm (Symp.z (h + h' + s)) ≤ v + v' := by
     rintro j c v v' h h' ⟨c₁, hc₁, hh₁⟩ ⟨c₂, hc₂, hh₂⟩

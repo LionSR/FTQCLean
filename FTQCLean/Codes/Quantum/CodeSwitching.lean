@@ -959,9 +959,6 @@ theorem hadamardSwitch_logicalZ (ψ : (Q15 → F2) → ℂ) :
 
 /-! ### Fault tolerance of the switch -/
 
-theorem zDistGE_QRM15 : QRM15.ZDistGE 3 :=
-  CSSCode.le_zDistance_iff.1 (by rw [QRM15.zDistance_eq]; rfl)
-
 theorem xDistGE_faceCode : faceCode.XDistGE 3 :=
   CSSCode.le_xDistance_iff.1 (by rw [xDistance_faceCode]; rfl)
 
@@ -984,7 +981,7 @@ theorem gauge_decodes {z z' k k' : Q15 → F2} (hz : hammingNorm z ≤ 1) (hz' :
     (hk' : k' ∈ Submodule.span F2 {z | ∃ p ∈ gaugeVecs, p.2 = z})
     (hsyn : ∀ y ∈ faceCode.C_X, y ⬝ᵥ (z + k) = y ⬝ᵥ (z' + k')) :
     z + k + (z' + k') ∈ faceCode.C_Z :=
-  gaugeFixable.add_mem_C_Z_of_syn_of_weight (t := 1) zDistGE_QRM15 hz hz' hk hk' hsyn
+  gaugeFixable.add_mem_C_Z_of_syn_of_weight (t := 1) QRM15.zDistGE_three hz hz' hk hk' hsyn
 
 /-- The `X`-errors are not touched by the switch; those of weight at most one are distinguished
 by the `Z`-stabilizers of `faceCode`. -/

@@ -465,10 +465,7 @@ whose ideal codeword is `χ`: the Pauli operator of `e` (with trivial phase) app
 noncomputable def frameState (e : Symp ι F2) (χ : (ι → F2) → ℂ) : (ι → F2) → ℂ :=
   Pauli.toMatrix (GenPauli.ofSymp e) *ᵥ χ
 
-theorem encoderMatrix_mulVec_mem_codeSpace {S : StabCode ι} (F : S.Frame lam κ)
-    (z : F.toLogicalFrame.ZeroState) (v : (lam → F2) → ℂ) :
-    F.encoderMatrix z *ᵥ v ∈ S.codeSpace :=
-  F.range_encoderMatrix z ▸ LinearMap.mem_range_self (F.encoderMatrix z).mulVecLin _
+
 
 /-- **An operator realizes a frame EC gadget with `s` faults** (the frame semantics of a Pauli
 branch). For every Pauli error `E` on the input there is one branch `φ` of the frame gadget `G`
@@ -492,12 +489,12 @@ theorem RealizesEC.isFTECH [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : 
     (hG : G.IsFTEC S.hat t) (h : RealizesEC S G s op) : Gadget.IsFTECH F z t op s := by
   refine ⟨fun hs => Gadget.mem_recoverySpace_of_blocks F z fun t' v => ?_, fun r hrs => ?_⟩
   · obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
-    rw [hc _ (encoderMatrix_mulVec_mem_codeSpace F z v)]
+    rw [hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v)]
     refine Submodule.smul_mem _ c (S.errorSpace_mono hφ ?_)
     have hP := hG.ecrp (F.dec t').toSymp φ (hφ.trans hs)
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hP
     exact passesFilter_toMatrix_mulVec_mem_errorSpace hP
-      (encoderMatrix_mulVec_mem_codeSpace F z v)
+      (F.encoderMatrix_mulVec_mem_codeSpace z v)
   · refine Gadget.idealDecodeCorrect_of_blocks F z hMin fun t' ht' s_out => ?_
     obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
     have hdec : Decodes S.hat t (G.out (F.dec t').toSymp φ) 0 :=
@@ -506,7 +503,7 @@ theorem RealizesEC.isFTECH [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : 
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
     obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
     refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd hE (a := c * c') (fun v => ?_) s_out
-    have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
+    have hχ := F.encoderMatrix_mulVec_mem_codeSpace z v
     rw [← Matrix.mulVec_mulVec, hc _ hχ, frameState, hPE _ hχ, smul_smul,
       Matrix.one_mulVec]
 
@@ -534,7 +531,7 @@ theorem RealizesMeas.isMCPH [Finite κ] {X : Type*} {S : StabCode ι} {G : MeasG
   intro r hrs
   refine Gadget.measCorrect_of_blocks F z hMin fun t' ht' v hv => ?_
   by_contra hne
-  obtain ⟨ρ, φ, hφ, hout, hPm⟩ := h (F.dec t') _ (encoderMatrix_mulVec_mem_codeSpace F z v) hne
+  obtain ⟨ρ, φ, hφ, hout, hPm⟩ := h (F.dec t') _ (F.encoderMatrix_mulVec_mem_codeSpace z v) hne
   have hideal := hG ρ r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
     (decodes_of_weight_le ht') (by omega)
   rw [hout] at hideal
@@ -645,7 +642,7 @@ theorem sum_measCorrect_eq {B O X : Type*} [Fintype B] [Fintype O] [DecidableEq 
     intro o' u
     simp only [L, ← Matrix.mulVec_mulVec]
     exact encoderMatrix_mulVec_conjTranspose_mulVec F z
-      (hcode o' _ (PauliFrame.encoderMatrix_mulVec_mem_codeSpace F z u))
+      (hcode o' _ (F.encoderMatrix_mulVec_mem_codeSpace z u))
   -- the decomposition of `ψ` by ideal outcome
   have hsum : ψ = ∑ o', ψo o' := by
     have hL : ∑ o', L o' = 1 := by
@@ -662,7 +659,7 @@ theorem sum_measCorrect_eq {B O X : Type*} [Fintype B] [Fintype O] [DecidableEq 
     refine Submodule.sum_mem _ fun s _ => ?_
     by_cases hs : (F.dec s).weight ≤ r
     · exact StabCode.toMatrix_mulVec_mem_errorSpace hs
-        (PauliFrame.encoderMatrix_mulVec_mem_codeSpace F z _)
+        (F.encoderMatrix_mulVec_mem_codeSpace z _)
     · simp only [w, decodeKraus_mulVec_eq_zero_of_mem F z hMin hψ hs, Matrix.mulVec_zero]
       exact Submodule.zero_mem _
   have hdec : ∀ o' s, F.decodeKraus z s *ᵥ ψo o' = L o' *ᵥ w s := fun o' s =>

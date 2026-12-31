@@ -8,6 +8,7 @@ import FTQCLean.Quantum.EntanglementDistillation
 import FTQCLean.Quantum.Channel.Operations
 import QICLean.Analysis.TraceNorm.PureStateTraceDistance
 import FTQCLean.Quantum.Register.MatrixIdentities
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 
 /-!
 # Security of BB84: fidelity of the distilled pairs and Eve's information

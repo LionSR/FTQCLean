@@ -144,27 +144,6 @@ section SizeAndCost
 theorem card_det_eq (m T : ℕ) : Fintype.card (Det m T) = (T + 2) * m * (m + 1) := by
   simp [Det, mul_assoc]
 
-/-- The single-round qubit count is `(2 m + 1)²`. -/
-theorem card_qubit_zero_eq (m : ℕ) : Fintype.card (Qubit m 0) = (2 * m + 1) ^ 2 := by
-  have heq : Qubit m 0 ≃
-      ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) ⊕
-        ((Fin 1 × Fin (m + 1) × Fin m) ⊕ (Fin 1 × Fin m × Fin (m + 1))) :=
-    { toFun := fun q => match q with
-        | .h X Y => Sum.inl (Sum.inl (X, Y))
-        | .v i Y => Sum.inl (Sum.inr (i, Y))
-        | .xa r X Y => Sum.inr (Sum.inl (r, X, Y))
-        | .za r i Y => Sum.inr (Sum.inr (r, i, Y))
-      invFun := fun s => match s with
-        | Sum.inl (Sum.inl (X, Y)) => .h X Y
-        | Sum.inl (Sum.inr (i, Y)) => .v i Y
-        | Sum.inr (Sum.inl (r, X, Y)) => .xa r X Y
-        | Sum.inr (Sum.inr (r, i, Y)) => .za r i Y
-      left_inv := fun q => by cases q <;> rfl
-      right_inv := fun s => by rcases s with (⟨_, _⟩ | ⟨_, _⟩) | (⟨_, _, _⟩ | ⟨_, _, _⟩) <;> rfl }
-  rw [Fintype.card_congr heq]
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  ring
-
 open Classical in
 private theorem card_baseVert_le_box {Obs ι : Type} [Fintype Obs] [Fintype ι]
     {P : DistProblem (Det m T) Obs ι} {G : MatchingGraph P Point}
@@ -282,7 +261,7 @@ private theorem collapseQubit_injOn_present (n : ℕ) :
 
 private theorem card_circuit_ops_le (b : CheckBasis) (m T : ℕ) (n : ℕ) :
     ((circuit b m T).ops n).card ≤ (2 * m + 1) ^ 2 := by
-  rw [← card_qubit_zero_eq m]
+  rw [← card_qubit_round m]
   refine Finset.card_le_card_of_injOn (fun op => collapseQubit (opRep op))
     (fun _ _ => mem_univ _) ?_
   intro op₁ h₁ op₂ h₂ heq
@@ -294,7 +273,7 @@ private theorem card_circuit_ops_le (b : CheckBasis) (m T : ℕ) (n : ℕ) :
 
 private theorem card_repeatedCircuit_ops_le (b : CheckBasis) (m T : ℕ) (n : ℕ) :
     ((repeatedCircuit b m T).ops n).card ≤ (2 * m + 1) ^ 2 := by
-  rw [← card_qubit_zero_eq m]
+  rw [← card_qubit_round m]
   refine Finset.card_le_card_of_injOn opRep (fun _ _ => mem_univ _) ?_
   intro op₁ h₁ op₂ h₂ heq
   exact (mem_repeatedCircuit_ops.mp h₁).eq_of_mem_support (mem_repeatedCircuit_ops.mp h₂)
@@ -398,7 +377,7 @@ theorem card_baseEdge_repeatedGraph_le (b : CheckBasis) (m T : ℕ)
           Finset.card_le_card_of_injOn (fun s : S => (s.val.1, s.val.2.2))
             (fun _ _ => mem_univ _) hinj
       _ = (8 * T + 8) * (2 * m + 1) ^ 2 := by
-          rw [Fintype.card_prod, Fintype.card_fin, repeatedCircuit_N, card_qubit_zero_eq]
+          rw [Fintype.card_prod, Fintype.card_fin, repeatedCircuit_N, card_qubit_round]
       _ = 8 * (T + 1) * (2 * m + 1) ^ 2 := by ring
   calc (univ.filter fun μ => ((repeatedGraph b m T S).lab μ).isSome).card
       ≤ (leftActive.image Sum.inl ∪ rightActive.image Sum.inr).card := card_le_card hsub
@@ -646,16 +625,16 @@ theorem unit_eightStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 9 / 10000
   have hdec := (isUnitMatchingDecoder_blossomRunDecoder (b := b) (m := m) (T := T)).uniform
     he.le he1
   have hy (k : LineKind) (x : Bool) :
-      (powers (23 / 500) unitExp k x : ℝ) = Directed.uniform ((23 / 500 : ℚ) : ℝ) k x := by
-    cases k <;> simp [Directed.uniform, powers, unitExp]
+      (powers (23 / 500) unitExp k x : ℝ) = equalWeight ((23 / 500 : ℚ) : ℝ) k x := by
+    cases k <;> simp [equalWeight, powers, unitExp]
   rw [tvDist_memoryLaw_eq hp hp1 hp hp1, logicalFail, hdec.1.failProb_eq_failProb]
   simpa using isPatchGraph_matchingGraph.failProb_firstPassage
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hp) fun _ => by
       unfold strength; split_ifs <;> assumption)
     (sideRates_nonneg (hp.trans (by simpa using hP)) (hp.trans (by simpa using hP)))
-    (uniform_nonneg he.le)
-    (fun k s => by unfold Directed.uniform; split <;> first | exact he1 | exact zero_le_one)
-    (fun k s hk => by simp [Directed.uniform, hk])
+    (equalWeight_nonneg he.le)
+    (fun k s => by unfold equalWeight; split <;> first | exact he1 | exact zero_le_one)
+    (fun k s hk => by simp [equalWeight, hk])
     (Or.inr fun _ _ _ => sub_mem_directions)
     (fun e => (rate_le_sideRates hp hp hm e).trans (mul_le_mul_of_nonneg_left
       (lineVal_mono (sideRates_mono (by simpa using hP) (by simpa using hP)) e)
@@ -674,16 +653,16 @@ theorem unit_sixStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 124 / 10000
   have hdec := (isUnitMatchingDecoder_blossomRunDecoder (b := b) (m := m) (T := T)).uniform
     he.le he1
   have hy (k : LineKind) (x : Bool) :
-      (powers (23 / 500) unitExp k x : ℝ) = Directed.uniform ((23 / 500 : ℚ) : ℝ) k x := by
-    cases k <;> simp [Directed.uniform, powers, unitExp]
+      (powers (23 / 500) unitExp k x : ℝ) = equalWeight ((23 / 500 : ℚ) : ℝ) k x := by
+    cases k <;> simp [equalWeight, powers, unitExp]
   rw [tvDist_memoryLaw_eq hp hp1 le_rfl zero_le_one, logicalFail, hdec.1.failProb_eq_failProb]
   simpa using isPatchGraph_matchingGraph.failProb_firstPassage
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp le_rfl) fun _ => by
       unfold strength; split_ifs <;> linarith)
     (sideRates_nonneg (hp.trans (by simpa using hP)) (by norm_num))
-    (uniform_nonneg he.le)
-    (fun k s => by unfold Directed.uniform; split <;> first | exact he1 | exact zero_le_one)
-    (fun k s hk => by simp [Directed.uniform, hk])
+    (equalWeight_nonneg he.le)
+    (fun k s => by unfold equalWeight; split <;> first | exact he1 | exact zero_le_one)
+    (fun k s hk => by simp [equalWeight, hk])
     (Or.inr fun _ _ _ => sub_mem_directions)
     (fun e => (rate_le_sideRates hp le_rfl hm e).trans (mul_le_mul_of_nonneg_left
       (lineVal_mono (sideRates_mono (by simpa using hP) (by norm_num)) e)

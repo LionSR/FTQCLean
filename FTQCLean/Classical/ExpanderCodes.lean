@@ -96,24 +96,21 @@ theorem card_nbr_le (hcol : ∀ j, colDeg H j ≤ c) (S : Finset ι) :
 
 /-! ### Syndromes -/
 
-/-- The support of a word. -/
-def supp (e : ι → F2) : Finset ι := univ.filter fun j => e j ≠ 0
-
-theorem card_supp (e : ι → F2) : (supp e).card = hammingNorm e := rfl
+theorem card_supp (e : ι → F2) : (F2.support e).card = hammingNorm e := rfl
 
 omit [Fintype κ] in
 /-- The syndrome bit of a check is the parity of the bits of the error it sees. -/
-theorem mulVec_apply_eq (e : ι → F2) (i : κ) : (H *ᵥ e) i = (deg H (supp e) i : F2) := by
+theorem mulVec_apply_eq (e : ι → F2) (i : κ) : (H *ᵥ e) i = (deg H (F2.support e) i : F2) := by
   classical
   have hab : ∀ a b : F2, a * b = if a ≠ 0 ∧ b ≠ 0 then 1 else 0 := by decide
   rw [Matrix.mulVec, dotProduct]
   simp only [hab, Finset.sum_boole]
   congr 2
   ext j
-  simp [supp, and_comm]
+  simp [F2.support, and_comm]
 
 /-- A unique neighbour of the support of `e` is an unsatisfied check. -/
-theorem mulVec_ne_zero_of_mem_uniq {e : ι → F2} {i : κ} (hi : i ∈ uniq H (supp e)) :
+theorem mulVec_ne_zero_of_mem_uniq {e : ι → F2} {i : κ} (hi : i ∈ uniq H (F2.support e)) :
     (H *ᵥ e) i ≠ 0 := by
   rw [mulVec_apply_eq]
   simp only [uniq, Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -122,14 +119,14 @@ theorem mulVec_ne_zero_of_mem_uniq {e : ι → F2} {i : κ} (hi : i ∈ uniq H (
 
 /-- An unsatisfied check is a neighbour of the support of `e`. -/
 theorem mem_nbr_of_mulVec_ne_zero {e : ι → F2} {i : κ} (hi : (H *ᵥ e) i ≠ 0) :
-    i ∈ nbr H (supp e) := by
+    i ∈ nbr H (F2.support e) := by
   simp only [nbr, Finset.mem_filter, Finset.mem_univ, true_and]
   by_contra h
-  rw [mulVec_apply_eq, show deg H (supp e) i = 0 by omega] at hi
+  rw [mulVec_apply_eq, show deg H (F2.support e) i = 0 by omega] at hi
   exact hi rfl
 
 /-- The unique neighbours of the support are among the unsatisfied checks. -/
-theorem card_uniq_le (e : ι → F2) : (uniq H (supp e)).card ≤ hammingNorm (H *ᵥ e) :=
+theorem card_uniq_le (e : ι → F2) : (uniq H (F2.support e)).card ≤ hammingNorm (H *ᵥ e) :=
   Finset.card_le_card fun i hi => by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact mulVec_ne_zero_of_mem_uniq H hi
@@ -138,7 +135,7 @@ theorem card_uniq_le (e : ι → F2) : (uniq H (supp e)).card ≤ hammingNorm (H
 theorem hammingNorm_mulVec_le (hcol : ∀ j, colDeg H j ≤ c) (e : ι → F2) :
     hammingNorm (H *ᵥ e) ≤ c * hammingNorm e := by
   rw [← card_supp e]
-  refine le_trans (Finset.card_le_card fun i hi => ?_) (card_nbr_le H hcol (supp e))
+  refine le_trans (Finset.card_le_card fun i hi => ?_) (card_nbr_le H hcol (F2.support e))
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
   exact mem_nbr_of_mulVec_ne_zero H hi
 
@@ -151,12 +148,12 @@ theorem natCast_le_minDist (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
     ((t + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (LinearCode.ofCheck H : Set (ι → F2)) := by
   rw [LinearCode.natCast_le_minDist_ofCheck_iff]
   intro x hx0 hxt hHx
-  have hS : (supp x).Nonempty := by
+  have hS : (F2.support x).Nonempty := by
     rw [← Finset.card_pos, card_supp]
     exact hammingNorm_pos_iff.mpr hx0
-  have h1 := hexp (supp x) hS (by rw [card_supp]; omega)
-  have h2 := two_mul_card_nbr_le H hcol (supp x)
-  obtain ⟨i, hi⟩ := Finset.card_pos.mp (show 0 < (uniq H (supp x)).card by omega)
+  have h1 := hexp (F2.support x) hS (by rw [card_supp]; omega)
+  have h2 := two_mul_card_nbr_le H hcol (F2.support x)
+  obtain ⟨i, hi⟩ := Finset.card_pos.mp (show 0 < (uniq H (F2.support x)).card by omega)
   exact mulVec_ne_zero_of_mem_uniq H hi (by rw [hHx]; rfl)
 
 /-! ### Bit flipping -/
@@ -243,7 +240,7 @@ checks. -/
 theorem exists_canFlip (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
     (hexp : ∀ S : Finset ι, S.Nonempty → S.card ≤ t → 3 * c * S.card < 4 * (nbr H S).card)
     {e : ι → F2} (he : e ≠ 0) (het : hammingNorm e ≤ t) : ∃ j, CanFlip H (H *ᵥ e) j := by
-  set S := supp e
+  set S := F2.support e
   have hS : S.Nonempty := by
     rw [← Finset.card_pos, card_supp]
     exact hammingNorm_pos_iff.mpr he
@@ -374,11 +371,11 @@ theorem hammingNorm_iterate_le (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
         obtain ⟨j, hj⟩ := hc
         unfold CanFlip unsatAt at hj
         simp at hj
-      have hS : (supp f).Nonempty := by
+      have hS : (F2.support f).Nonempty := by
         rw [← Finset.card_pos, card_supp]
         exact hammingNorm_pos_iff.mpr hf0
-      have h1 := hexp (supp f) hS (by rw [card_supp]; omega)
-      have h2 := two_mul_card_nbr_le H hcol (supp f)
+      have h1 := hexp (F2.support f) hS (by rw [card_supp]; omega)
+      have h2 := two_mul_card_nbr_le H hcol (F2.support f)
       have h3 := card_uniq_le H f
       rw [card_supp] at h1 h2
       -- but no more than at the start, at most `c |e| ≤ c t / 2`

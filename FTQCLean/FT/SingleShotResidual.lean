@@ -89,14 +89,14 @@ variable [Fintype κ] [Fintype Q] {HX : Matrix κ Q F2} {G : ι → Finset Q} {K
 
 /-- **Restrictions of reduced vectors are reduced** (Fawzi–Grospellier–Leverrier, Lemma 17). -/
 theorem red_res [DecidableEq Q] {S : Submodule F2 (Q → F2)} {x : Q → F2} (hx : Red S x)
-    (A : Finset Q) : Red S (res A x) := by
+    (A : Finset Q) : Red S (F2.restrict A x) := by
   intro z hz
   have h1 := hx z hz
-  have h2 : x + z = (res A x + z) + res Aᶜ x := by
+  have h2 : x + z = (F2.restrict A x + z) + F2.restrict Aᶜ x := by
     conv_lhs => rw [← res_add_res_compl A x]
     abel
-  have h3 := hammingNorm_add_le (res A x + z) (res Aᶜ x)
-  have h4 : hammingNorm x = hammingNorm (res A x) + hammingNorm (res Aᶜ x) := by
+  have h3 := hammingNorm_add_le (F2.restrict A x + z) (F2.restrict Aᶜ x)
+  have h4 : hammingNorm x = hammingNorm (F2.restrict A x) + hammingNorm (F2.restrict Aᶜ x) := by
     rw [← hammingNorm_res_union disjoint_compl_right, union_compl,
       res_eq_self fun _ _ => mem_univ _]
   rw [h2] at h1
@@ -224,9 +224,10 @@ theorem supp_qfs (x : Q → F2) : supp (qfs (κ := κ) x) [] = qfs x := by
 
 omit [Fintype κ] [Fintype Q] [DecidableEq Q] in
 theorem res_res_toRight (N : Finset κ) (C : Finset (Q ⊕ κ)) (D : κ → F2) :
-    res N (res C.toRight D) = res ((∅ : Finset Q).disjSum (N ∩ C.toRight)).toRight D := by
+    F2.restrict N (F2.restrict C.toRight D) = F2.restrict ((∅ : Finset Q).disjSum (N ∩
+      C.toRight)).toRight D := by
   funext k
-  by_cases h1 : k ∈ N <;> by_cases h2 : Sum.inr k ∈ C <;> simp [res, mem_toRight, h1, h2]
+  by_cases h1 : k ∈ N <;> by_cases h2 : Sum.inr k ∈ C <;> simp [F2.restrict, mem_toRight, h1, h2]
 
 omit [DecidableEq Q] in
 /-- **Witnesses for one cluster** (Fawzi–Grospellier–Leverrier, Lemma 25). Let `x` be reduced
@@ -236,7 +237,7 @@ cover of `T`, a fraction `1/(20 K + 1)` of whose vertices are syndrome errors of
 theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ}
     (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
     {Φ C : Finset (Q ⊕ κ)} {x : Q → F2} (hred : Red S x) (hW : hammingNorm x < W)
-    (hterm : Terminal HX G K (HX *ᵥ x + res C.toRight (errC Φ), (0 : Q → F2))) :
+    (hterm : Terminal HX G K (HX *ᵥ x + F2.restrict C.toRight (errC Φ), (0 : Q → F2))) :
     Witnessed HX G (20 * K + 1) Φ C x := by
   classical
   intro T hT
@@ -261,13 +262,13 @@ theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ
   have heR' := heR (HX := HX) (Φ := X) (Y := A)
   have heRc' := heRc hsep
   rw [hx] at heR' heRc'
-  have h0 : res N (HX *ᵥ x + res C.toRight (errC Φ)) =
-      HX *ᵥ res A.toLeft x + res Ry.toRight (errC Φ) := by
-    have hsplit : HX *ᵥ x = HX *ᵥ res A.toLeft x + HX *ᵥ res A.toLeftᶜ x := by
+  have h0 : F2.restrict N (HX *ᵥ x + F2.restrict C.toRight (errC Φ)) =
+      HX *ᵥ F2.restrict A.toLeft x + F2.restrict Ry.toRight (errC Φ) := by
+    have hsplit : HX *ᵥ x = HX *ᵥ F2.restrict A.toLeft x + HX *ᵥ F2.restrict A.toLeftᶜ x := by
       rw [← mulVec_add, res_add_res_compl]
     rw [res_add, hsplit, res_add, res_eq_self heR', res_eq_zero heRc', add_zero,
       res_res_toRight]
-  have hterm' : Terminal HX G K (HX *ᵥ res A.toLeft x + res Ry.toRight (errC Φ),
+  have hterm' : Terminal HX G K (HX *ᵥ F2.restrict A.toLeft x + F2.restrict Ry.toRight (errC Φ),
       (0 : Q → F2)) := by
     rw [← h0]
     exact terminal_res hterm 0
@@ -276,12 +277,12 @@ theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ
   -- Counting.
   have hAr : A.toRight = ∅ := by
     refine eq_empty_of_forall_notMem fun k hk => hXr k (hAX (mem_toRight.1 hk))
-  have hcardA : hammingNorm (res A.toLeft x) = #A := by
+  have hcardA : hammingNorm (F2.restrict A.toLeft x) = #A := by
     have h1 := hammingNorm_res_errQ (Φ := X) A
     rw [hx] at h1
     rw [h1, inter_eq_left.2 hAX, ← card_toLeft_add_card_toRight (u := A), hAr, card_empty,
       add_zero]
-  have hcardB : hammingNorm (res Ry.toRight (errC Φ)) = #B.toRight :=
+  have hcardB : hammingNorm (F2.restrict Ry.toRight (errC Φ)) = #B.toRight :=
     hammingNorm_res_errC Ry
   have hPr : (A ∪ B).toRight = B.toRight := by rw [toRight_union, hAr, empty_union]
   have hBl : B.toLeft = ∅ := by
@@ -347,14 +348,14 @@ theorem cluster_red {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z ∈ S, 
     (hY : Sep (clusterGraph HX G) (supp Φ L) Y) (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
     (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
     (hsmall : (1 + 2 * K * (Δ + 1)) * #Y < W) :
-    ∃ y ∈ S, Red S (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ∧
-      hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) < W ∧
-      Terminal HX G K (HX *ᵥ (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) +
-        res Y.toRight (errC Φ), (0 : Q → F2)) := by
+    ∃ y ∈ S, Red S (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ∧
+      hammingNorm (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) < W ∧
+      Terminal HX G K (HX *ᵥ (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) +
+        F2.restrict Y.toRight (errC Φ), (0 : Q → F2)) := by
   have ha := hammingNorm_res_errQ (Φ := Φ) Y
   have hb := hammingNorm_res_errC (Φ := Φ) Y
-  set e := res Y.toLeft (errQ Φ)
-  set D := res Y.toRight (errC Φ)
+  set e := F2.restrict Y.toLeft (errQ Φ)
+  set D := F2.restrict Y.toRight (errC Φ)
   have hab : #(Y ∩ Φ).toLeft + #(Y ∩ Φ).toRight ≤ #Y :=
     card_toLeft_add_card_toRight.trans_le (card_le_card inter_subset_left)
   have hs : hammingNorm (HX *ᵥ e + D) ≤ Δ * #(Y ∩ Φ).toLeft + #(Y ∩ Φ).toRight := by
@@ -371,7 +372,7 @@ theorem cluster_red {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z ∈ S, 
     rw [key] at h3
     omega
   have hrun' := run_res hY hrun
-  have h0 : res (nbhd HX Y) (HX *ᵥ errQ Φ + errC Φ) = HX *ᵥ e + D := by
+  have h0 : F2.restrict (nbhd HX Y) (HX *ᵥ errQ Φ + errC Φ) = HX *ᵥ e + D := by
     conv_lhs => rw [← res_add_res_compl Y.toLeft (errQ Φ)]
     rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hY), add_zero,
       res_nbhd_errC hY]
@@ -401,7 +402,7 @@ theorem witnessed_combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ}
       (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W)
     (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
     ∃ y ∈ S, Witnessed HX G (20 * K + 1) Φ Y
-      (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
+      (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
   refine exists_mem_of_components (R := fun Y x => Witnessed HX G (20 * K + 1) Φ Y x) hrun
     (witnessed_zero Φ ∅) (fun A B x y hAB hx hy => hx.add hy hAB) (fun v hv => ?_) Y hY
   obtain ⟨y, hy, hred, hW, hT⟩ :=
@@ -440,7 +441,7 @@ theorem witnessed_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W 
     exact lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left hlt (by positivity)) ht
   obtain ⟨y, hy, hw⟩ := witnessed_combine hS0 hdist hkey hcol hL hterm' hcomp (supp Φ L)
     (sep_self _)
-  have h1 : res (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
+  have h1 : F2.restrict (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
     res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
   have h3 : L.filter (PY (supp Φ L)) = L := by
     refine List.filter_eq_self.2 fun F hFL => ?_

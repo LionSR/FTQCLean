@@ -696,12 +696,12 @@ theorem RealizesConv.isFTConv {S : StabCode ι} {S₂ : StabCode ι₂} {Φ : Ty
     rw [← StabCode.errorSpace_eq_filterSpace]
     refine Gadget.forall_mulVec_mem_of_blocks F z (fun t' v => ?_) ψ
     obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
-    rw [hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode]
+    rw [hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), hcode]
     have hP := hG.ecrp (F.dec t').toSymp φ (hφ.trans hs)
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hP
     exact Submodule.smul_mem _ c (S₂.errorSpace_mono hφ
       (passesFilter_toMatrix_mulVec_mem_errorSpace hP
-        (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v)))
+        (F₂.encoderMatrix_mulVec_mem_codeSpace z₂ v)))
   · refine decodeCorrectWith_of_blocks F z hMin hd (Dout := (F₂.toIdealDecoder z₂ hMin₂ hd₂).dec)
       fun t' ht' k => ?_
     obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
@@ -712,8 +712,8 @@ theorem RealizesConv.isFTConv {S : StabCode ι} {S₂ : StabCode ι₂} {Φ : Ty
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
     obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
     refine Gadget.exists_decodeKraus_mul_eq_smul F₂ z₂ hMin₂ hd₂ hE (a := c * c') (fun v => ?_) k
-    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState,
-      hcode, hPE _ (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v), smul_smul, Matrix.one_mulVec]
+    rw [← Matrix.mulVec_mulVec, hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), frameState,
+      hcode, hPE _ (F₂.encoderMatrix_mulVec_mem_codeSpace z₂ v), smul_smul, Matrix.one_mulVec]
 
 end Lift
 
@@ -804,7 +804,7 @@ theorem switchOp_mul_projector (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
   have hPE : S.projector * F.encoderMatrix z = F.encoderMatrix z := by
     refine Matrix.mulVec_injective <| funext <| fun v => ?_
     rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-    exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+    exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
   have hH : S.projectorᴴ = S.projector := by
     rw [StabCode.projector_eq_projMatrix]
     exact (Submodule.projMatrix_isHermitian _).eq
@@ -819,7 +819,7 @@ theorem implementsMap_switchOp (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
       (frameLogicalMap F.toLogicalFrame F₂.toLogicalFrame).toLin := by
   refine ⟨fun χ _ => ?_, fun v hv => ?_⟩
   · rw [switchOp, ← Matrix.mulVec_mulVec]
-    exact encoderMatrix_mulVec_mem_codeSpace F₂ z₂ _
+    exact F₂.encoderMatrix_mulVec_mem_codeSpace z₂ _
   · have hN : (GenPauli.ofSymp v : Pauli ι) ∈ S.normalizer := by
       rw [StabCode.mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
       exact hv

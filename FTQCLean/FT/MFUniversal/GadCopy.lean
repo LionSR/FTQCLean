@@ -93,7 +93,7 @@ theorem mem_codeSpace_of_mem_errorSpace_zero {f : (Fin 7 → F2) → ℂ}
   refine Submodule.span_le.2 ?_ hf
   rintro _ ⟨E, hE, ψ, hψ, rfl⟩
   have hx : E.x = 0 :=
-    hammingNorm_eq_zero.1 (Nat.le_zero.1 ((Stab.hammingNorm_le_weight_x E).trans hE))
+    hammingNorm_eq_zero.1 (Nat.le_zero.1 ((GenPauli.hammingNorm_x_le_weight E).trans hE))
   have hz : E.z = 0 :=
     hammingNorm_eq_zero.1 (Nat.le_zero.1 ((Stab.hammingNorm_le_weight_z E).trans hE))
   have : Pauli.toMatrix E *ᵥ ψ = (Pauli.phaseChar E.phase) • ψ := by
