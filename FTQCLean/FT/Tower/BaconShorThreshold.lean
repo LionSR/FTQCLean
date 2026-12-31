@@ -139,9 +139,6 @@ theorem ec_single1 (u t e₁ : W3) (σ₁ : Fin 2 → Bool) (x : Bool) (hx : u +
   rw [ecEst, ite_eq_left h0, add_right_comm, hx, add_comm, maj3_add_cst3, he]
   cases x <;> rfl
 
-theorem fin2_cases (r : Fin 2) : r = 0 ∨ r = 1 := by
-  fin_cases r <;> simp
-
 /-! ### The EC gadget placed in `FT(C)` -/
 
 section EC
@@ -238,7 +235,7 @@ theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P �
     rw [ht, hu, ecEst_zero]
   · unfold cw at hx ⊢
     rw [hfin, hest]
-    rcases fin2_cases e₀.1.1 with h | h
+    rcases (show e₀.1.1 = 0 ∨ e₀.1.1 = 1 by omega) with h | h
     · have c1 : ∀ e : ELab, e.1.1 = 1 → F (es P k e) = 0 := fun e he => he₀ e fun h' => by
         rw [h', h] at he
         exact absurd he (by decide)

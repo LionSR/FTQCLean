@@ -344,10 +344,6 @@ theorem layersLocal_singletons {α : Type} (foot : α → Finset ι) (l : List �
   have := hpos x
   omega
 
-/-- The instructions of a circuit run one at a time. -/
-theorem flatten_singletons {α : Type} (l : List α) : (l.map fun a => [a]).flatten = l := by
-  rw [← List.flatMap_def, List.flatMap_singleton']
-
 /-- **The compiled word of a circuit in time steps local on a line** is local on the line. -/
 theorem wordLocal_layerWord {G : Type} {κ : G → Type} [∀ g, Fintype (κ g)]
     {w : ∀ g, List (RGate (κ g))} {L : ℕ} (hw : ∀ g, (w g).length ≤ L)

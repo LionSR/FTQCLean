@@ -531,10 +531,6 @@ theorem pas_enc (le : EncLoc → L) (b : B) (pol : Bool) (hβ : ∀ e, β (le e)
 theorem add_self_bool (a : Bool) : a + a = false := by
   cases a <;> rfl
 
-/-- Adding the bit `false` changes nothing. -/
-theorem add_false_bool (a : Bool) : a + false = a := by
-  cases a <;> rfl
-
 /-- **A comparison of `P0`**: the transversal `CNOT` from the block `u` to the block `v` with the
 basis `pol` and the measurement of `v` clear the block `v` when it carries the copy of the words
 of `u` of the type that the measurement reads. -/
@@ -560,7 +556,7 @@ theorem pas_cmp (lc lm : Fin 7 → L) (u v : B) (hne : ∀ i, (u, i) ≠ (v, i))
       have e : (fun j => if j ∈ List.finRange 7 then z u j + z v j else z u j) = z u := by
         funext j
         simp only [List.mem_finRange, ↓reduceIte, hzv]
-        exact add_false_bool _
+        exact Bool.add_false _
       rw [e, Function.update_eq_self, ← hzv, Function.update_eq_self]
     rw [e1, e2] at h1
     exact h1.append (pas_tmeas lm v false hm _ _ φ (by simp) _)
@@ -572,7 +568,7 @@ theorem pas_cmp (lc lm : Fin 7 → L) (u v : B) (hne : ∀ i, (u, i) ≠ (v, i))
       have e : (fun j => if j ∈ List.finRange 7 then x u j + x v j else x u j) = x u := by
         funext j
         simp only [List.mem_finRange, ↓reduceIte, hxv]
-        exact add_false_bool _
+        exact Bool.add_false _
       rw [e, Function.update_eq_self, ← hxv, Function.update_eq_self]
     have e2 : (Function.update z v fun j => if j ∈ List.finRange 7 then z v j + z u j
         else z v j) = Function.update z v 0 := by

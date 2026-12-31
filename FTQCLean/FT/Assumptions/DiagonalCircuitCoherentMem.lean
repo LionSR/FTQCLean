@@ -171,12 +171,12 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t ⊕ ECLoc t → Pat) (k : ℕ) (q : Q) :
   by_cases hk : k < M.E₁.steps.length
   · have hz : ∑ l : ECLoc t, (if M.E₁.steps.length + ECQ.lpos l = k then
         toF2 (zcOf M.E₂.lq₁ M.E₂.lq₂ ECQ.ltwo l (ρ (.inr l)) q) else 0) = 0 :=
-      sum_eq_zero fun l _ => ite_f (by omega)
+      sum_eq_zero fun l _ => if_neg (by omega)
     rw [hz, add_zero, ← M.E₁.toF2_Z_eq_sum]
     simp [Z, hk]
   · have hz : ∑ l : ECLoc t, (if ECQ.lpos l = k then
         toF2 (zcOf M.E₁.lq₁ M.E₁.lq₂ ECQ.ltwo l (ρ (.inl l)) q) else 0) = 0 :=
-      sum_eq_zero fun l _ => ite_f (by have := M.E₁.lpos_lt l; omega)
+      sum_eq_zero fun l _ => if_neg (by have := M.E₁.lpos_lt l; omega)
     rw [hz, zero_add]
     have hc : ∀ l : ECLoc t, (M.E₁.steps.length + ECQ.lpos l = k ↔
         ECQ.lpos l = k - M.E₁.steps.length) := fun l => by omega

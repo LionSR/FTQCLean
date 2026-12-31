@@ -501,10 +501,10 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
         else bp x (Function.update z r (z r + g)) φ,
         if β then z r else x r, g, if β then z r else x r) := by
   have ex : Function.update x r (x r + false) = x := by
-    rw [QCoh.bool_add_false]
+    rw [Bool.add_false]
     exact Function.update_eq_self _ _
   have ez : Function.update z r (z r + false) = z := by
-    rw [QCoh.bool_add_false]
+    rw [Bool.add_false]
     exact Function.update_eq_self _ _
   cases β <;> cases g
   · simp [xStep, abit, bp, boolOf_bf]

@@ -54,7 +54,7 @@ theorem unit_accuracy (m T r : ℕ) :
 theorem band_bias {r : ℕ} (hr : r ≤ T) (m : ℕ) :
     |2 * M.accuracy m T r - 1| ≤ contrast M.rate (Fin (r + 1)) ^ (m + 1) := by
   have e := (M.law_prob (Short.window m T r) 1).sum_eq_one
-  rw [sum_bits, M.equitable] at e
+  rw [F2.sum_eq, M.equitable] at e
   have h := M.influence (Short.window m T r) (Nat.succ_le_succ hr) 0
   rw [M.equitable] at h
   exact le_trans (le_of_eq (congrArg abs (by linarith only [e] :

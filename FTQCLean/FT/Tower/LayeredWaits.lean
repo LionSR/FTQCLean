@@ -741,10 +741,6 @@ theorem sum_corrected_fill (κ : J → Bool) (ρ : Matrix (X.C.Q → F2) (X.C.Q 
   refine sum_congr rfl fun r' _ => ?_
   rw [sum_ite_eq, ite_eq_left (mem_univ _)]
 
-theorem flatten_map_singleton {α : Type} : ∀ P : List α, (P.map fun x => [x]).flatten = P
-  | [] => rfl
-  | x :: P => congrArg (x :: ·) (flatten_map_singleton P)
-
 /-- **One location in each layer**, but all last waits on the outputs in the last layer. -/
 noncomputable def ofWaits [Fintype I] (X : InjCircuit R I rJ) (P : List (X.C.L × Op X.C.Q))
     (hP : P ++ (univ : Finset I).toList.map (fun i => (X.regs.last i, .wait (X.o i))) = X.C.prog)
@@ -762,7 +758,7 @@ noncomputable def ofWaits [Fintype I] (X : InjCircuit R I rJ) (P : List (X.C.L �
   have hflat : Ls.flatten = X.C.prog := by
     rw [← hP]
     simp only [Ls, List.flatten_append, List.flatten_singleton]
-    exact congrArg (· ++ _) (flatten_map_singleton P)
+    exact congrArg (· ++ _) ((by rw [← List.flatMap_def, List.flatMap_singleton'] : (P.map fun x => [x]).flatten = P))
   refine
     { Ls := Ls
       flat := hflat

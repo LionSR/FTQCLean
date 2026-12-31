@@ -1020,7 +1020,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
     refine ⟨false, fun b => sg (bf b), sP β j (xvA j w (insert l A)), hclean,
       fun b => star_mul_self_sg _, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [toMatrix_sP_split hS.1 hv, hupd, QCoh.bool_add_false]
+      rw [toMatrix_sP_split hS.1 hv, hupd, Bool.add_false]
       refine absorb_step (hloc b) (pTriv_sP j (by simp [xvA])) ?_
       rw [hid hlΦ b]
       exact prj_mul_self (gD_mul_self l) _
@@ -1040,7 +1040,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
       · simp [xvA, hq]
     refine ⟨false, fun _ => 1, sP β j (xvA j w A), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [Bool.add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_sP j hv0)
     · simp only [dFr, PFrame.next, hsame]
       congr 1
@@ -1080,7 +1080,7 @@ theorem fstep_fFr {Φ : Finset (RQ n m)}
         · simp [hq]
   · refine ⟨false, fun _ => 1, fPa β j (xv j u), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (fPa β j (xv j u)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [Bool.add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_fPa j (xv_apply_of_not hS))
     · simp only [fFr, PFrame.next]
       congr 1

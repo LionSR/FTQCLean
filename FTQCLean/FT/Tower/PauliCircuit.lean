@@ -116,8 +116,8 @@ instance charP_bool : CharP Bool 2 := ⟨fun n => by
     exact iff_of_true rfl trivial
   · simp [h]⟩
 
-/-- The zero of `Bool` is `false`. -/
-theorem bool_zero_eq : (0 : Bool) = false := rfl
+/-- Adding `false` to a bit, with `xor` as addition, does nothing. -/
+@[simp] theorem _root_.Bool.add_false (b : Bool) : b + false = b := add_zero b
 
 /-! ### Locations -/
 

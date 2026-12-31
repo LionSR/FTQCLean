@@ -546,7 +546,7 @@ def eRdM (o : Bool) (r : Fin 2) (F : ELm → PF) : W3 :=
 theorem roundM_clean (o : Bool) (r : Fin 2) (ω : ELm → Bool) (s : PSt EQm ELm) :
     lp o (dwm (CSSTower.run (ecB o) (roundM r) 0 ω s).v) = lp o (dwm s.v) ∧
       sigm o r (CSSTower.run (ecB o) (roundM r) 0 ω s).v = synW (lp o (dwm s.v)) := by
-  rcases fin2_cases r with rfl | rfl
+  rcases (show r = 0 ∨ r = 1 by omega) with rfl | rfl
   · exact ⟨roundM0_lp o ω s, roundM0_sig o ω s⟩
   · exact ⟨roundM1_lp o ω s, roundM1_sig o ω s⟩
 
@@ -592,7 +592,7 @@ theorem eRdM_single {o : Bool} {r : Fin 2} {F : ELm → PF} {e₀ : ELm}
 theorem dat_notMem_accPhR (r : Fin 2) (x : ELm × Op EQm) (hx : x ∈ accPhR r) (p : Pos) :
     dat p ∉ x.2.supp :=
   (notMem_supp_accPhR r x hx false 0 0 (1 - r, false, 0, 0) (by
-    rcases fin2_cases r with rfl | rfl <;> decide)).2.2 p
+    rcases (show r = 0 ∨ r = 1 by omega) with rfl | rfl <;> decide)).2.2 p
 
 /-- **The accumulators of the round `0` after the linear part**, if its accumulation is
 fault-free: the syndrome held by the ancillas of the round `0`. -/
@@ -737,7 +737,7 @@ theorem ecM_x (o : Bool) (F : ELm → PF) (ω : ELm × Bool → Bool) (s : St EQ
     rcases e₀ with ⟨c₀, i₀⟩ | ⟨a₀, i₀⟩ | ⟨t₀, c₀, i₀⟩
     · have hd : ∀ t c i, F (.inr (.inr (t, c, i))) = 0 := fun _ _ _ => hF _ (by simp)
       have ha : ∀ a i, F (.inr (.inl (a, i))) = 0 := fun _ _ => hF _ (by simp)
-      rcases fin2_cases c₀.1 with h0 | h1
+      rcases (show c₀.1 = 0 ∨ c₀.1 = 1 by omega) with h0 | h1
       · have r1 : ∀ c i, c.1 = 1 → F (.inl (c, i)) = 0 := fun c i hc => hF _ (by
           intro he
           simp only [Sum.inl.injEq, Prod.mk.injEq] at he
@@ -762,7 +762,7 @@ theorem ecM_x (o : Bool) (F : ELm → PF) (ω : ELm × Bool → Bool) (s : St EQ
       have r1 : ∀ c i, c.1 = 1 → F (.inl (c, i)) = 0 := fun _ _ _ => hF _ (by simp)
       have hl0 : lp o (dwm s0.v) = lp o (dwm s.v) := by rw [hlp0, eRdM_zero r0, add_zero]
       have hw : decW o sL.v = 0 := by
-        rcases fin2_cases a₀.2.2.1 with h0 | h1
+        rcases (show a₀.2.2.1 = 0 ∨ a₀.2.2.1 = 1 by omega) with h0 | h1
         · have h : ∀ a i, a.2.2.1 = 1 → F (.inr (.inl (a, i))) = 0 := fun a i ha => hF _ (by
             intro he
             simp only [Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq] at he
@@ -795,7 +795,7 @@ theorem ecM_x (o : Bool) (F : ELm → PF) (ω : ELm × Bool → Bool) (s : St EQ
         change sL.v (acc (o, y.2, 0, k)) = false
         have h := hA0 ha y.2
         rw [hs0 r0, hsyn] at h
-        rcases fin2_cases k with rfl | rfl
+        rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
         · exact h.1
         · exact h.2
       rw [hrun, decPh]

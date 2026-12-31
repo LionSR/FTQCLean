@@ -58,7 +58,7 @@ noncomputable def best (m : ℕ) : Decision m T w where
       split
       · exact h.1
       exact sub_nonneg.mpr h.2
-    rw [sum_bits]
+    rw [F2.sum_eq]
     simp
   past u v e := by rw [prefix_eq hw e]
 
@@ -71,8 +71,8 @@ theorem pair_sum (D : Decision m T w) : ∑ b, M.law D b b ≤ 2 * M.chance hw m
   have le := Marked.Rule.bound (M.observed_prob (m := m) hw 0) (M.observed_prob hw 1) _ h
   rw [← factor, ← factor] at le
   have t := (M.law_prob D 1).sum_eq_one
-  rw [sum_bits] at t
-  rw [sum_bits, chance, advantage]
+  rw [F2.sum_eq] at t
+  rw [F2.sum_eq, chance, advantage]
   linarith only [t, le]
 
 theorem balance (m : ℕ) : M.law (M.best hw m) 1 1 = M.law (M.best hw m) 0 0 := by
@@ -95,7 +95,7 @@ theorem attains (b : F2) : M.law (M.best hw m) b b = M.chance hw m := by
       simp [cut, pad]
     simp [best, close]
   have t := (M.law_prob (M.best hw m) 1).sum_eq_one
-  rw [sum_bits] at t
+  rw [F2.sum_eq] at t
   have d := M.balance hw m
   have a := eq 0
   have c := eq 1

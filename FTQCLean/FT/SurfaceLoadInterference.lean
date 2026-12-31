@@ -180,8 +180,6 @@ open Register.Logical (Circuit Gate ket read readColumn linear State)
 open Register.Factory
 open Register.Factory.Prepared
 
-theorem two (f : F2 → ℝ) : ∑ i, f i = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem zero_ne : (0 : Bits 1) ≠ 1 := fun h => zero_ne_one (congrFun h 0)
 
 theorem only (x : Bits 1) : x = 0 ∨ x = 1 := by
@@ -272,11 +270,11 @@ theorem scale : Complex.normSq s = 1 / 2 := by
 
 theorem test (g : Gate 1) (v : State 1) :
     (last g).law v 1 = Complex.normSq (g.apply v 1) := by
-  rw [last,Circuit.law,Circuit.law,two,Circuit.law,Circuit.law,
+  rw [last,Circuit.law,Circuit.law,F2.sum_eq,Circuit.law,Circuit.law,
     ite_eq_right one_ne_zero,ite_eq_left rfl,zero_add,second,mass_smul,Basis.unit,mul_one]
 
 theorem choice (v : State 1) : controlled.law v 1 = Complex.normSq (v 0) / 2 := by
-  rw [controlled,Circuit.law,two,ite_eq_left rfl,ite_eq_right one_ne_zero,
+  rw [controlled,Circuit.law,F2.sum_eq,ite_eq_left rfl,ite_eq_right one_ne_zero,
     test,test,first,second,(had _).2,(phase _).2]
   simp only [Pi.smul_apply,smul_eq_mul,amplitude,ite_eq_right (Ne.symm zero_ne),↓reduceIte,
     mul_zero,mul_one,sub_zero,zero_mul,Complex.normSq_mul,scale,map_zero,add_zero]
@@ -342,7 +340,7 @@ theorem signal :
     linarith only [t 0,t 1,a,zero_case,one_case]
   have h₁ : 0 ≤ program.law (ket 0) 1 - program.law (ket 1) 1 := by
     linarith only [a,zero_case,one_case]
-  rw [statDist,two,abs_of_nonpos h₀,abs_of_nonneg h₁]
+  rw [statDist,F2.sum_eq,abs_of_nonpos h₀,abs_of_nonneg h₁]
   linarith only [t 0,t 1,zero_case,one_case]
 
 end LatticeSurgery.Seam.Parallel.Initialization.Rolling.Loader.Execution.Interference

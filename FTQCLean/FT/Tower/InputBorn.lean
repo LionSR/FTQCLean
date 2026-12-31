@@ -146,7 +146,7 @@ theorem recDistI_shift (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → 
   have hp : spair (frun C.basis C.had C.ph F C.prog 0) ((0, 0, 0) : PV C.Q) = false := by
     simp [spair]
     rfl
-  rw [hp, bool_add_false, re_trace_sg_smul, chiR_eq_ite, STower.Circuit.frec]
+  rw [hp, Bool.add_false, re_trace_sg_smul, chiR_eq_ite, STower.Circuit.frec]
 
 /-- **Trivial faults change no probability, on any input.** -/
 theorem recDistI_gauge (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault)

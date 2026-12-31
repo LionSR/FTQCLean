@@ -37,7 +37,7 @@ time, and the circuit has at most
 
 locations, `q` the number of qubits and `D` the number of steps of `c`: every qubit has a location,
 a gate or a wait, at each step. An arbitrary circuit of `N` gates, for instance a Clifford + `T`
-word, runs one gate per step (`CRec.layersDisj_singletons`, `CRec.flatten_singletons`) with
+word, runs one gate per step (`CRec.layersDisj_singletons`, `← List.flatMap_def, List.flatMap_singleton'`) with
 `h + 1 = q` (`CRec.layersLocal_singletons`), so that `T = q ^ 2 (N + 1)`.
 
 ## Main definitions

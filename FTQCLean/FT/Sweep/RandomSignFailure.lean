@@ -479,9 +479,6 @@ theorem sum_pow_card_filter (q : ℝ) (P : F2 → Prop) [DecidablePred P] :
   rw [← Fintype.piFinset_univ, ← prod_univ_sum (fun _ => (univ : Finset F2))
     (fun _ b => if P b then q else 1), prod_const, card_univ]
 
-theorem sum_F2 (h : F2 → ℝ) : ∑ b : F2, h b = h 0 + h 1 := by
-  rw [show (univ : Finset F2) = {0, 1} by decide, sum_pair (by decide)]
-
 /-- **The sum over the cuts.** -/
 theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
     (∑ u : Toric.Edge L → F2, if z ⬝ᵥ u = 1 then
@@ -494,11 +491,11 @@ theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz 
   set B : (Toric.Edge L → F2) → ℝ := fun u => q ^ #(offSupp u)
   have hA : ∑ u, A u = (1 + q) ^ m := by
     simp only [A, onSupp]
-    rw [sum_pow_card_filter q (fun b => b = 1), sum_F2]
+    rw [sum_pow_card_filter q (fun b => b = 1), F2.sum_eq]
     congr 1
   have hB : ∑ u, B u = (1 + q) ^ m := by
     simp only [B, offSupp]
-    rw [sum_pow_card_filter q (fun b => b ≠ 1), sum_F2]
+    rw [sum_pow_card_filter q (fun b => b ≠ 1), F2.sum_eq]
     congr 1; simp [add_comm]
   have hA0 : A 0 = 1 := by simp [A, onSupp]
   have hB1 : B (fun _ => 1) = 1 := by simp [B, offSupp]

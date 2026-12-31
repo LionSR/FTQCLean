@@ -989,7 +989,7 @@ theorem cellHad_flip_of_subset {L Q : Type} [Fintype L] [DecidableEq L] (C : Fin
     cellHad C (fun r => ξ (r.1 + F, r.2)) p = cellSign C F p.1 * cellHad C ξ p := by
   have hag : ∀ s : L → Bool, (∀ l, l ∉ C → (s + F) l = p.1 l) ↔ ∀ l, l ∉ C → s l = p.1 l :=
     fun s => forall_congr' fun l => imp_congr_right fun hl => by
-      rw [Pi.add_apply, hF l hl, QCoh.bool_add_false]
+      rw [Pi.add_apply, hF l hl, Bool.add_false]
   have hb : ∀ a b c : Bool, ((if (a + b && c) = true then (-1 : ℂ) else 1) *
       if (b && c) = true then -1 else 1) = if (a && c) = true then -1 else 1 := by
     intro a b c

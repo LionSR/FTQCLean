@@ -216,7 +216,7 @@ theorem ideal_stepI {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
     rw [Function.update_of_ne hne]
     exact hs l fun h => hl (by simp [h])
   · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
-      QCoh.bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
+      Bool.add_false, qrec_update _ _ hx, regRec_update hx, hrec]
   · congr 1
     have h := kvec_snoc β had ph dg φ₀ F x hx m 0 b
     rw [← hF0, Function.update_eq_self] at h

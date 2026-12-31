@@ -381,7 +381,7 @@ theorem ecM_c (o : Bool) (ω : ELm × Bool → Bool) (s : St EQm ELm) {x : Bool}
   have hs1 : sigm o 1 s1.v = 0 := by rw [(roundM_clean o 1 ω0 s0).2, hl0]; exact hsyn
   have hA : ∀ c r k, sL.v (acc (o, c, r, k)) = false := by
     intro c r k
-    rcases fin2_cases r with rfl | rfl
+    rcases (show r = 0 ∨ r = 1 by omega) with rfl | rfl
     · rw [lin_acc0 o 0 ω0 s1 (fun _ _ _ => rfl), sig0_round1, hs0]
       rfl
     · rw [lin_acc1 o 0 ω0 s1 (fun _ _ _ => rfl), hs1]

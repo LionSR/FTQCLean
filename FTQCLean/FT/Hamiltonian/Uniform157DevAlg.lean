@@ -139,7 +139,7 @@ one value `b`, with `ν` nowhere zero and `κ² = 1`, then it holds at every val
 theorem nu_add_eq_of_one {ν : Bool → ℂ} (hν : ∀ b, ν b ≠ 0) {κ : ℂ} (hκ : κ * κ = 1)
     {f b : Bool} (h : ν (b + f) = ν b * κ) (β : Bool) : ν (β + f) = ν β * κ := by
   cases f
-  · rw [QCoh.bool_add_false] at h ⊢
+  · rw [Bool.add_false] at h ⊢
     have h1 : κ = 1 := ((mul_right_eq_self₀ (a := ν b)).mp h.symm).resolve_right (hν b)
     rw [h1, mul_one]
   · by_cases hβ : β = b
@@ -179,15 +179,15 @@ theorem sg_gStep_of_local {β h p : Bool} {op : Op Q} {g : GFault Q}
       (isLocalMat_pmat hg.1 hg.2.1)
   have hU' : ∀ b, gSand (fun b => skraus β h p false op 0 b) g b * Pauli.toMatrix π =
       (1 : ℂ) • (Pauli.toMatrix π * gSand (fun b => skraus β h p false op 0 b) g (b + false)) :=
-    fun b => by rw [QCoh.bool_add_false, one_smul, isLocalMat_mul_toMatrix (hloc b) hπ]
+    fun b => by rw [Bool.add_false, one_smul, isLocalMat_mul_toMatrix (hloc b) hπ]
   have hU : ∀ b, skraus β h p false op 0 b * Pauli.toMatrix π =
       (1 : ℂ) • (Pauli.toMatrix π * skraus β h p false op 0 (b + false)) :=
-    fun b => by rw [QCoh.bool_add_false, one_smul,
+    fun b => by rw [Bool.add_false, one_smul,
       isLocalMat_mul_toMatrix (isLocalMat_skraus _ _ _ _ _ _) hπ]
   have key := push_comm hU' hU hW (b := b₀ + (gStep β h p op g (x, z)).2.1)
     (by rwa [show ∀ b f : Bool, b + f + false + f = b by decide])
   dsimp only at key
-  rw [QCoh.bool_add_false] at key
+  rw [Bool.add_false] at key
   rw [← hx, ← hz]
   have hne := sg_ne_zero (bf ((gStep β h p op g (x, z)).2.2 &&
     (b₀ + (gStep β h p op g (x, z)).2.1 + c)))

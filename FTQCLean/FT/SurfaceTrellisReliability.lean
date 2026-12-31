@@ -74,8 +74,8 @@ theorem indistinct (hw : w ≤ T + 1) :
     ∑ b, M.law D b b ≤ 2 * success M.rate m w := by
   have z := (M.law_prob D 1).sum_eq_one
   have h := (abs_le.mp (M.influence D hw 0)).2
-  rw [sum_bits] at z
-  rw [sum_bits, success]
+  rw [F2.sum_eq] at z
+  rw [F2.sum_eq, success]
   linarith only [z, h]
 
 end Source

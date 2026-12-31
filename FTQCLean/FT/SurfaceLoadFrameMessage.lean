@@ -440,8 +440,6 @@ noncomputable def select (i : Fin k) (z : F2) : ℝ :=
   | .inl j => sense (middle m (b i)) (u i) (z + a j)
   | .inr _ => 1 / 2
 
-theorem sum_two (f : F2 → ℝ) : ∑ i, f i = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem select_prob (i : Fin k) : IsProbDist (select b e a u i) := by
   unfold select
   cases h : e.symm i with
@@ -449,7 +447,7 @@ theorem select_prob (i : Fin k) : IsProbDist (select b e a u i) := by
     have t := normalized (middle m (b i)) (u i)
     exact ⟨fun _ => t.nonneg _,(Equiv.sum_comp (Equiv.addRight (a j)) _).trans t.sum_eq_one⟩
   | inr j =>
-    exact ⟨fun _ => by norm_num,by rw [sum_two];norm_num⟩
+    exact ⟨fun _ => by norm_num,by rw [F2.sum_eq];norm_num⟩
 
 noncomputable def guess (m : ℕ) : Receiver (fun _ : Fin k => m) where
   answer v y := ∏ i, select b e a v i (y i)

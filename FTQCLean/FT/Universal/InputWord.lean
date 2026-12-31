@@ -242,7 +242,7 @@ theorem exists_consK_unprep_comp {reg : κ → A.C.Q} (hreg : ∀ r i, M.ι r �
   set σ := Function.extend Sum.inl u τ with hσ
   have h1 := prod_form A M v hT h0 (clr reg' σ)
   have h2 : clr reg' σ ∘ Sum.inl = clr reg u := by
-    have h3 : σ ∘ Sum.inl = u := extend_comp Sum.inl_injective u τ
+    have h3 : σ ∘ Sum.inl = u := Function.extend_comp Sum.inl_injective u τ
     rw [← h3]
     funext q
     simp [clr, hreg']
@@ -251,7 +251,7 @@ theorem exists_consK_unprep_comp {reg : κ → A.C.Q} (hreg : ∀ r i, M.ι r �
     funext q
     simp [clr, hreg', ← hσ]
   have h5 : σ ∘ reg' = u ∘ reg := by
-    rw [← extend_comp Sum.inl_injective u τ]
+    rw [← Function.extend_comp Sum.inl_injective u τ]
     rfl
   rw [h2, h4] at h1
   rw [regM_mulVec, regM_mulVec, h5, eq_div_of_mul_eq hP h1]

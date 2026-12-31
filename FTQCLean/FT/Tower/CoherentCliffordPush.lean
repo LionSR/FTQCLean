@@ -467,7 +467,7 @@ theorem chain_of_achain (D : STower.Circuit Out) {A Φ : Finset D.L}
         · exact (hM x hx).2 hxΦ b
         · rw [(hM x hx).1 hxΦ]
           exact isLocalMat_skraus _ _ _ _ _ _
-      rw [isLocalMat_mul_toMatrix hloc htr, one_smul, bool_add_false]
+      rw [isLocalMat_mul_toMatrix hloc htr, one_smul, Bool.add_false]
     · have hxΦ : x.1 ∉ Φ := fun h => hxA (hΦ h)
       rw [(hM x hx).1 hxΦ]
       exact hnA hxA

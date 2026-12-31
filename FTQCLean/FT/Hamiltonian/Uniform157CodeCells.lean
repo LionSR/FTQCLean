@@ -281,7 +281,7 @@ theorem foldl_slotC_act_of_ptriv (U : PFrame L Q) (M : L → Bool → Matrix (Q 
         trivial⟩
     simp only [List.foldl_cons]
     rw [slotC_act hcl (M x.1) false (fun _ => 1) U.pauli (fun b => by
-      rw [one_smul, QCoh.bool_add_false]
+      rw [one_smul, Bool.add_false]
       exact isLocalMat_mul_toMatrix (hM x List.mem_cons_self b) htr), hn]
     exact foldl_slotC_act_of_ptriv U M P (fun y hy => hM y (List.mem_cons_of_mem _ hy))
       (fun y hy => hU y (List.mem_cons_of_mem _ hy)) _

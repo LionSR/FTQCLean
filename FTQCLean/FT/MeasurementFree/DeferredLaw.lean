@@ -348,7 +348,7 @@ theorem cqOf_evol_prefix (hg : IGood A lv) (ψ : (lv.B.Q → F2) → ℂ)
       List.not_mem_nil, not_false_eq_true, forall_const]
     rw [Finset.sum_eq_single 0]
     · by_cases hr : r = 0
-      · subst hr; simp [qrec, skprod, bool_zero_eq]
+      · subst hr; simp [qrec, skprod, Bool.zero_eq_false]
       · simpa [Ne.symm hr, qrec] using fun h => absurd h hr
     · intro m _ hm
       rw [ite_eq_right_iff]

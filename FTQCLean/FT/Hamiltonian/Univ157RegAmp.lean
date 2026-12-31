@@ -169,7 +169,7 @@ theorem preSt_extend (hι : Function.Injective ι) (h : PrepFirstS (Set.range ι
   have h2 : clrB h (Function.extend (isTail_refC h).eFQ z y) = clrB h y :=
     clrB_congr h fun q hq _ => extend_off z y hq
   have h3 : Function.extend (isTail_refC h).eFQ z y ∘ (isTail_refC h).eFQ = z :=
-    extend_comp (isTail_refC h).eFQ_injective z y
+    Function.extend_comp (isTail_refC h).eFQ_injective z y
   refine (preSt_apply hι h s _).trans ?_
   refine if_congr (forall_congr' fun r => ?_) (congrArg₂ (· * ·) (congrArg (preSt E ι s) h2)
     (congrArg₂ (encW ι) (funext fun r => congrArg par (h1 r)) h3)) rfl
@@ -251,10 +251,10 @@ theorem recut_add_secC (h : PrepFirstS (Set.range ι) E.prog) (σ : (refC E ι).
 theorem kAmp_add_secC (h : PrepFirstS (Set.range ι) E.prog) (σ : (refC E ι).L → ℕ)
     (x : R → Bool) (p : Cfg (ftW (refC E ι) σ).L (ftW (refC E ι) σ).Q)
     (y : Cfg (sft E).L (sft E).Q) : kAmp h σ x (p + secC h σ y) = kAmp h σ x p := by
-  refine kAmp_congr h σ x (fun s hs => ?_) (fun c => QCoh.bool_add_false _) fun q hq => ?_
+  refine kAmp_congr h σ x (fun s hs => ?_) (fun c => Bool.add_false _) fun q hq => ?_
   · have e : Function.extend (isTail_refC h).eSite y.1 (fun _ => false) s = false :=
       Function.extend_apply' _ _ _ fun ⟨s₀, h0⟩ => not_isPre_eSite h s₀ (h0 ▸ hs)
-    exact (congrArg (p.1 (Sum.inl s) + ·) e).trans (QCoh.bool_add_false _)
+    exact (congrArg (p.1 (Sum.inl s) + ·) e).trans (Bool.add_false _)
   · have e : Function.extend (isTail_refC h).eFQ y.2 (fun _ => 0) q = 0 := extend_off y.2 _ hq
     exact (congrArg (p.2 q + ·) e).trans (add_zero _)
 

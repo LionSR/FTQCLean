@@ -43,23 +43,23 @@ theorem toF2_repZ_eq_sum {N : ℕ} (dq : β × Fin n → Q) (anc : ℕ → Q)
       exact Nat.div_add_mod _ _
   by_cases hk : k / rlen β n < N
   · rw [sum_eq_single ⟨_, hk⟩ (fun r _ hr => sum_eq_zero fun rl _ => by
-        rw [ite_f fun h => hr (Fin.ext ((hkey r rl).mp h).1)])
+        rw [if_neg fun h => hr (Fin.ext ((hkey r rl).mp h).1)])
         (fun h => absurd (mem_univ _) h)]
     rw [repZ, toF2_roundZ_eq_sum]
     refine sum_congr rfl fun rl _ => ?_
     have hc : (k / rlen β n) * rlen β n + roff rl = k ↔ roff rl = k % rlen β n := by
       rw [hkey]; simp
     by_cases h : roff rl = k % rlen β n
-    · rw [ite_t h, ite_t (hc.mpr h)]
+    · rw [if_pos h, if_pos (hc.mpr h)]
       simp [hk]
-    · rw [ite_f h, ite_f fun h' => h (hc.mp h')]
+    · rw [if_neg h, if_neg fun h' => h (hc.mp h')]
   · have h0 : (fun l => if h : k / rlen β n < N then ρ ⟨k / rlen β n, h⟩ l else 0) =
         fun _ => 0 := by
       funext l; simp [hk]
     rw [repZ, h0, ECQ.roundZ_zero_pat]
     symm
     refine sum_eq_zero fun r _ => sum_eq_zero fun rl _ => ?_
-    rw [ite_f fun h => hk (((hkey r rl).mp h).1 ▸ r.isLt)]
+    rw [if_neg fun h => hk (((hkey r rl).mp h).1 ▸ r.isLt)]
 
 namespace MXQ
 

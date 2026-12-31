@@ -624,7 +624,7 @@ theorem chain_pairing (D : STower.Circuit Out) (a : D.L → Bool) :
     rw [flipOf_zero] at hheis
     have hcs : ∀ m : Bool, (((if a x.1 && isMeas x.2 && (m + false) then -1 else 1 : ℝ)) : ℂ) =
         csg (a x.1 && isMeas x.2) m := fun m => by
-      rw [bool_add_false]
+      rw [Bool.add_false]
       rfl
     simp only [hcs] at hheis
     rw [sback_cons, Pi.zero_apply, ← hheis, conj_heis_step _ _ hν hK, ih]
@@ -717,7 +717,7 @@ theorem insert_step (β h p d : Bool) {op : Op Q} {q : Q} (hop : op = .prep q �
         ν b • (Pauli.toMatrix (if β then Pauli.X q else Pauli.Z q) *
           skraus β h p d op 0 (b + false)) := by
   rw [map_one]
-  simp only [Matrix.mul_one, bool_add_false]
+  simp only [Matrix.mul_one, Bool.add_false]
   rcases hop with rfl | rfl
   · refine ⟨fun _ => 1, fun _ => by simp, fun b => ?_⟩
     rw [one_smul]
@@ -836,7 +836,7 @@ theorem chain_idF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) :
   | x :: P => by
     refine ⟨idF, ⟨false, fun _ => 1, 1, ⟨rfl, rfl⟩, fun _ => by simp, fun b => ?_, ?_⟩,
       chain_idF M P⟩
-    · rw [one_smul, bool_add_false]
+    · rw [one_smul, Bool.add_false]
       change M x.1 b * Pauli.toMatrix (1 : Pauli Q) = Pauli.toMatrix (1 : Pauli Q) * M x.1 b
       rw [map_one, Matrix.mul_one, Matrix.one_mul]
     · simp only [idF, next]

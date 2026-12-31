@@ -58,9 +58,6 @@ read. -/
 theorem measOps_basis (b : Bool) : ∀ n < 4, ((measOps b).getD n (.restG 0)).basis = b := by
   cases b <;> decide +kernel
 
-theorem bool_add_false (x : Bool) : x + false = x := by
-  cases x <;> rfl
-
 theorem bool_false_add (x : Bool) : false + x = x := by
   cases x <;> rfl
 
@@ -106,7 +103,7 @@ theorem after_gad (hP : (P.map Prod.fst).Nodup) (p : AGP.Pic) (Φ : Site P → F
     · rw [hL]
       simp only [trGad, step, simFP, simW, hl, outF, hk', ↓reduceDIte, Function.update_self]
       cases hb : p.basis (β j')
-      · simp only [Bool.false_eq_true, ↓reduceIte, bits_nil, bool_add_false]
+      · simp only [Bool.false_eq_true, ↓reduceIte, bits_nil, Bool.add_false]
         ring
       · obtain rfl := eq_rndPic hb
         simp only [↓reduceIte]
@@ -126,7 +123,7 @@ theorem after_gad (hP : (P.map Prod.fst).Nodup) (p : AGP.Pic) (Φ : Site P → F
       simp only [cq, AGP.Pic.basis, Bool.not_false, Bool.not_true, Bool.false_eq_true,
         Bool.true_eq_false, ↓reduceIte, Nat.sub_self, Nat.sub_zero, one_ne_zero, decide_true,
         decide_false, hac, Ne.symm hac, Function.update_self, Function.update_of_ne hac,
-        Function.update_of_ne (Ne.symm hac), outF, hk', ↓reduceDIte, bool_add_false] at h0 h1 ⊢ <;>
+        Function.update_of_ne (Ne.symm hac), outF, hk', ↓reduceDIte, Bool.add_false] at h0 h1 ⊢ <;>
       refine ⟨?_, ?_⟩ <;>
       first
         | rw [h0.1]; simp only [← hia, ← hic]; ring

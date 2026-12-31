@@ -199,7 +199,7 @@ theorem hasCrt_prj {γ : Pauli Q} (hG : Pauli.toMatrix γ * Pauli.toMatrix γ = 
     (hGh : (Pauli.toMatrix γ)ᴴ = Pauli.toMatrix γ) :
     HasCrt fun b => prj (Pauli.toMatrix γ) (bf b) := by
   refine ⟨fun b => sg (bf b), γ, fun b => by simp [sg_mul_self], fun b => ?_, fun b c => ?_⟩
-  · rw [map_one, Matrix.mul_one, QCoh.bool_add_false, mul_prj_self hG, smul_smul, sg_mul_self,
+  · rw [map_one, Matrix.mul_one, Bool.add_false, mul_prj_self hG, smul_smul, sg_mul_self,
       one_smul]
   · rw [prj_conjTranspose hGh, prj_mul_prj_eq_ite hG]
     rfl
@@ -211,7 +211,7 @@ theorem hasCrt_pkr {F : Matrix (Q → F2) (Q → F2) ℂ} {γ : Pauli Q} (hF : F
     (hFG : F * Pauli.toMatrix γ = -(Pauli.toMatrix γ * F)) :
     HasCrt (pkr F (Pauli.toMatrix γ)) := by
   refine ⟨fun _ => 1, γ, fun b => by simp, fun b => ?_, fun b c => ?_⟩
-  · rw [map_one, Matrix.mul_one, QCoh.bool_add_false, one_smul, meas_mul_pkr hG hFG]
+  · rw [map_one, Matrix.mul_one, Bool.add_false, one_smul, meas_mul_pkr hG hFG]
   · have hm : ∀ a : Bool, (mpow F a)ᴴ = mpow F a := fun a => by
       cases a <;> simp [mpow, hFh]
     rw [pkr, pkr, conjTranspose_mul, hm, prj_conjTranspose hGh, Matrix.mul_assoc,
@@ -311,7 +311,7 @@ theorem exists_push {K : Bool → Matrix (Q → F2) (Q → F2) ℂ} (hK : CanPus
       (π.x = 0 → π.z = 0 → π'.x = 0 ∧ π'.z = 0) := by
   by_cases h : π.x = 0 ∧ π.z = 0
   · refine ⟨false, fun _ => 1, π, fun _ => by simp, fun b => ?_, fun _ _ => h⟩
-    rw [toMatrix_eq_pmat, h.1, h.2, pmat_zero_zero, QCoh.bool_add_false, one_smul,
+    rw [toMatrix_eq_pmat, h.1, h.2, pmat_zero_zero, Bool.add_false, one_smul,
       Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
   · obtain ⟨a, ν, π', hν, hK'⟩ := hK π
     exact ⟨a, ν, π', hν, hK', fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
@@ -661,7 +661,7 @@ theorem stabAvg_snoc_ideal (D : STower.Circuit Out) (A : Finset D.L)
     · refine ⟨false, fun _ => 1, 1, ⟨rfl, rfl⟩, fun _ => by simp, fun b => ?_, rfl⟩
       change idealK D x b * Pauli.toMatrix (1 : Pauli D.Q) =
         (1 : ℂ) • (Pauli.toMatrix (1 : Pauli D.Q) * idealK D x (b + false))
-      rw [map_one, Matrix.mul_one, Matrix.one_mul, one_smul, QCoh.bool_add_false]
+      rw [map_one, Matrix.mul_one, Matrix.one_mul, one_smul, Bool.add_false]
     · exact ⟨false, μ, γ, ⟨rfl, rfl⟩, hμ, hKγ, rfl⟩
   have hWstep : ∀ j, FStep x.1 (idealK D x) (V j.1) (W j) := fun j => by
     have h := fstep_comp ⟨a j.1, ν j.1, π' j.1, hcl j.1 x.1 hxP, hν j.1, hK j.1, rfl⟩

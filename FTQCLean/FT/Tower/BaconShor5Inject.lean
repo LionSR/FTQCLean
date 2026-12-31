@@ -193,8 +193,6 @@ theorem run_fresh (β : L → Bool) (P : List (L × Op Q)) (F : L → PF) (ω : 
     · rw [step_v_of_notMem hq, step_v_of_notMem hq] at hne
       exact (firstPrep_cons_of_notMem hq).mp (hv q hne)
 
-theorem bz0 : (0 : Bool) = false := rfl
-
 /-- **A program not acting on the support of a frame keeps it**: without faults and tape, the
 run from `⟨E, 0⟩` ends in `⟨E, 0⟩` if no location acts on a qubit where `E` is `1`. -/
 theorem run_frame_notMem (β : L → Bool) (P : List (L × Op Q)) (E : Q → Bool)
@@ -230,7 +228,7 @@ theorem run_frame_notMem (β : L → Bool) (P : List (L × Op Q)) (E : Q → Boo
           · cases β l <;> simp [step]
         · cases β l
           · by_cases e : q = l
-            · subst e; simp [step, ha, bz0]
+            · subst e; simp [step, ha, Bool.zero_eq_false]
             · simp [step, e]
           · rfl
       | wait a =>
@@ -955,8 +953,6 @@ theorem run_sum {Q L ι : Type} [DecidableEq Q] [DecidableEq L] (β : L → Bool
     rw [e1, e2, h i (Finset.mem_insert_self i s),
       ih fun j hj => h j (Finset.mem_insert_of_mem hj)]
 
-theorem badd_false (a : Bool) : a + false = a := by cases a <;> rfl
-
 /-- **One picture of the injected circuit**: the records of `FT(C)` after the noisy encoders
 are those of `FT(C)` from the encoded point `vStar`, with the encoder errors moved to faults at
 the first waits of the register qubits. -/
@@ -1001,7 +997,7 @@ theorem picture_core {wl : C.Q → C.L} (hok : InjOK C R wl) (βe : EL → Bool)
         rw [zero_add, add_zero, e0] at e
         rw [e, PSt.add_v, Pi.add_apply, Pi.add_apply, errAll, blkE_sum_apply]
         simp only [vStar, junk, h, ↓reduceDIte, ↓reduceIte, encErr]
-        rw [badd_false]
+        rw [Bool.add_false]
         rfl
       · rw [hTo _ fun r _ p' he => h (by
           have := (Prod.mk.inj (Sum.inl_injective he)).1

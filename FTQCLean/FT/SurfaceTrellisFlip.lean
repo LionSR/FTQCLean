@@ -27,10 +27,6 @@ open ToggleLaw
 
 variable (j₀ : Fin (m + 1)) {w : ℕ} (hw : w ≤ T + 1) (S : Support m T) (i : Fin (T + 1))
 
-private theorem branch {a b : Prop} {d : Decidable a} {e : Decidable b}
-    {x y : Stamp} (h : a ↔ b) : @ite Stamp a d x y = @ite Stamp b e x y :=
-  @ite_cond_congr Stamp a b d e x y (propext h)
-
 theorem rest (v : Vertex (Data m) (Check m) (SurfaceMergeXCheck m))
     (b : Beat) (h : ¬ (i.val < w ∧ v = port j₀ ∧ b = zBeat last)) :
     atRound (ledger (change (sites j₀ hw) S)) i v b = atRound (ledger S) i v b := by
@@ -43,7 +39,7 @@ theorem rest (v : Vertex (Data m) (Check m) (SurfaceMergeXCheck m))
     simp only [mem_map]
     exact exists_congr fun l => and_congr_left fun eq => away _ _ (e l eq)
   simp only [atRound, ledger, Merged.draw, Plan.draw, Reservation.path, id_eq]
-  exact branch same
+  exact if_congr same rfl rfl
 
 theorem changed (hi : i.val < w) :
     atRound (ledger (change (sites j₀ hw) S)) i (port j₀) (zBeat last) =

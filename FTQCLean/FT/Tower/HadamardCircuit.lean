@@ -238,8 +238,6 @@ theorem update_eq_add_single (x : Q → Bool) (q : Q) (c : Bool) :
 
 @[simp] theorem bool_mul_false (b : Bool) : b * false = false := by cases b <;> rfl
 
-@[simp] theorem bool_add_false (b : Bool) : b + false = b := by cases b <;> rfl
-
 @[simp] theorem bool_false_add' (b : Bool) : false + b = b := by cases b <;> rfl
 
 theorem bool_false_eq_zero : false = (0 : Bool) := rfl
@@ -436,7 +434,7 @@ theorem baseH_heis (β h c : Bool) (op : Op Q) (w : HV Q) :
       cases hv : v q
       · cases c
         · simp [hmatO]
-        · simp only [↓reduceIte, Bool.false_eq_true, hmatO, hmat_mulX, hv, bool_add_false]
+        · simp only [↓reduceIte, Bool.false_eq_true, hmatO, hmat_mulX, hv, Bool.add_false]
           congr 3
       · simp [hmatO]
   | wait q =>
@@ -886,7 +884,7 @@ theorem fsgn_add (β c : Bool) (op : Op Q) (f g : Fault) (w : HV Q) :
     fsgn β c op (f + g) w = fsgn β c op f w + fsgn β c op g w := by
   simp only [fsgn, faultX_add, faultZ_add, measFlip_add, add_dotProduct, dotProduct_add]
   cases c
-  · simp only [Bool.false_and, bool_add_false]
+  · simp only [Bool.false_and, Bool.add_false]
     grind
   · simp only [Bool.true_and]
     grind

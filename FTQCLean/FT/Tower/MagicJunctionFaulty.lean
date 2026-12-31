@@ -415,9 +415,6 @@ end Model
 
 section Embedding
 
-private theorem fin_two_cases (j : Fin 2) : j = 0 ∨ j = 1 := by
-  fin_cases j <;> simp
-
 open Noiseless
 
 variable {Q O : Type} [Fintype Q] [DecidableEq Q] [Fintype O] [DecidableEq O]
@@ -468,7 +465,7 @@ noncomputable def outRestJunction (out : O ⊕ Unit ↪ Q) :
         rcases i with o | j
         · rw [junctionEmb_inl] at hi
           exact hq _ (Sum.inl_injective hi)
-        · rcases fin_two_cases j with rfl | rfl
+        · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
           · rw [junctionEmb_zero] at hi
             exact Sum.inr_ne_inl hi
           · rw [junctionEmb_one] at hi
@@ -477,7 +474,7 @@ noncomputable def outRestJunction (out : O ⊕ Unit ↪ Q) :
         rcases i with o | j
         · rw [junctionEmb_inl] at hi
           exact Sum.inl_ne_inr hi
-        · rcases fin_two_cases j with rfl | rfl
+        · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
           · rw [junctionEmb_zero] at hi
             exact absurd (Sum.inr_injective hi) (by decide)
           · rw [junctionEmb_one] at hi
@@ -485,7 +482,7 @@ noncomputable def outRestJunction (out : O ⊕ Unit ↪ Q) :
   left_inv q := by
     rcases q with ⟨q | j, h⟩
     · rfl
-    · rcases fin_two_cases j with rfl | rfl
+    · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
       · exact absurd (junctionEmb_zero out) (h (Sum.inr 0))
       · rfl
   right_inv r := by
@@ -527,7 +524,7 @@ theorem outJoin_junctionEmb (out : O ⊕ Unit ↪ Q) (x : O ⊕ Fin 2 → F2)
       rw [Equiv.apply_symm_apply] at h1
       rw [Sum.elim_inl, outJoin_rest (out := out) _ _ ⟨q, h'⟩]
       exact h1
-  · rcases fin_two_cases j with rfl | rfl
+  · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
     · have h1 := outJoin_out (out := junctionEmb out) x (fun q => c (outRestJunction out q))
         (Sum.inr 0)
       rw [junctionEmb_zero] at h1

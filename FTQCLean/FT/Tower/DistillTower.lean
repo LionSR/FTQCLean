@@ -628,7 +628,7 @@ theorem branch_prod {Z : Type} [Fintype Z] [DecidableEq Z]
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   have h1 := prod_form A M w hT hz (Function.extend Sum.inl u τ)
-  rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
+  rw [Function.extend_comp Sum.inl_injective, extend_inl_comp] at h1
   rw [eq_div_of_mul_eq hP h1]
   ring
 

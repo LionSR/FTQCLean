@@ -309,7 +309,7 @@ theorem li_prep (β : Bool) (l : L) (q : Q) (f : Fault) (s : PSt Q L × PSt Q L)
         ppoB (s.1.v + Pi.single q (s.1.v q + f.1.1.1))
           (s.2.v + Pi.single q (s.2.v q + (w + f.2.1.1))) := by
       intro w
-      simp [pstep, step, bvec_upd, bool_zero_eq, bool_false_add]
+      simp [pstep, step, bvec_upd, Bool.zero_eq_false, bool_false_add]
     rw [Finset.sum_eq_single (s.1.v q)]
     · simp only [kraus, baseKraus, Bool.false_eq_true, ↓reduceIte, faultX, faultZ]
       rw [conj_mul, conj_mul, measProj_Z_conjTranspose, measProjZ_conj_ppoB,
@@ -329,7 +329,7 @@ theorem li_prep (β : Bool) (l : L) (q : Q) (f : Fault) (s : PSt Q L × PSt Q L)
         ppoB (s.1.v + Pi.single q (s.1.v q + (w + f.1.1.1)))
           (s.2.v + Pi.single q (s.2.v q + f.2.1.1)) := by
       intro w
-      simp [pstep, step, bvec_upd, bool_zero_eq, bool_false_add]
+      simp [pstep, step, bvec_upd, Bool.zero_eq_false, bool_false_add]
     rw [Finset.sum_eq_single (s.2.v q)]
     · simp only [kraus, baseKraus, ↓reduceIte, faultX, faultZ]
       rw [conj_mul, conj_mul, measProj_X_conjTranspose, measProjX_conj_ppoB,

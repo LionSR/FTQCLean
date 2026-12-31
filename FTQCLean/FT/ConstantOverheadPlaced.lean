@@ -60,7 +60,7 @@ theorem liftM_mulVec_mul [DecidableEq A] {g : A → P} (hg : Function.Injective 
   funext u
   rw [liftM_mulVec hg, mulVec, dotProduct, sum_mul]
   refine sum_congr rfl fun a _ => ?_
-  rw [extend_comp hg, hr _ _ (off_symm (off_extend a u)), mul_assoc]
+  rw [Function.extend_comp hg, hr _ _ (off_symm (off_extend a u)), mul_assoc]
 
 /-- **The norm of a product state of two parts of a register.** -/
 theorem sum_mul_free [DecidableEq A] {g : A → P} (hg : Function.Injective g)

@@ -101,7 +101,7 @@ theorem liftM_mulVec_prod {Q' : Type} [Fintype Q'] [DecidableEq Q'] {g : Q → Q
     (h : (Q' → F2) → ℂ) (hh : ∀ u σ, h (Function.extend g u σ) = h σ) (σ : Q' → F2) :
     (DistillTower.liftM g K *ᵥ fun τ => a (τ ∘ g) * h τ) σ = (K *ᵥ a) (σ ∘ g) * h σ := by
   rw [DistillTower.liftM_mulVec hg]
-  simp only [DistillTower.extend_comp hg, hh, mulVec, dotProduct, Finset.sum_mul, mul_assoc]
+  simp only [Function.extend_comp hg, hh, mulVec, dotProduct, Finset.sum_mul, mul_assoc]
 
 /-- The squared norm of a vector as a dot product. -/
 theorem sum_norm_sq_eq_re {ι : Type} [Fintype ι] (v : ι → ℂ) :

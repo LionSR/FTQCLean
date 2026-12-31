@@ -65,7 +65,7 @@ theorem physical_success (b : F2) :
 include hp in
 theorem chance_bound : 1 - Short.cost m r Short.target ≤ M.chance (Nat.succ_le_succ hr) m := by
   have e := M.pair_sum (Nat.succ_le_succ hr) (Short.rule hr m)
-  rw [sum_bits] at e
+  rw [F2.sum_eq] at e
   linarith only [e, M.physical_success (m := m) hr hp 0, M.physical_success (m := m) hr hp 1]
 
 theorem accumulate {x c : ℝ} (n : 0 ≤ x) (e : 1 - c ≤ x) (k : ℕ) :

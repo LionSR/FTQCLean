@@ -91,10 +91,6 @@ private theorem testBit_boolToNat_add_two_mul (a b : Bool) :
     (a.toNat + 2 * b.toNat).testBit 0 = a ∧ (a.toNat + 2 * b.toNat).testBit 1 = b := by
   cases a <;> cases b <;> decide
 
-/-- The low bit of `a`. -/
-private theorem testBit_boolToNat (a : Bool) : a.toNat.testBit 0 = a := by
-  cases a <;> decide
-
 /-- **A CSS fault splits into a frame fault, a tape shift and a residue**, at one location. -/
 theorem step_eq_toFrame {m : ℕ} [NeZero m] {L : Type} [DecidableEq L] {o : Op} (ho : o.IsCSSOn m)
     (p : Pic) (l : L) (f : CSSTower.PF) (w : Bool) (s : CSSTower.PSt (Fin m) L) :
@@ -107,7 +103,7 @@ theorem step_eq_toFrame {m : ℕ} [NeZero m] {L : Type} [DecidableEq L] {o : Op}
     simp only [Op.qubits, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, List.nodup_cons, List.nodup_nil, and_true] at hlt hnd <;>
     simp only [CSSTower.step, Op.toCSS, Op.pf, Op.toFrame, Op.residue, Op.tapeShift, Pic.basis,
-      Op.basis, testBit_boolToNat_add_two_mul, testBit_boolToNat, Bool.not_false, Bool.not_true,
+      Op.basis, testBit_boolToNat_add_two_mul, Nat.testBit_bool_toNat, decide_true, Bool.true_and, Bool.not_false, Bool.not_true,
       Bool.false_eq_true, ↓reduceIte, Fin.ext_iff, Fin.val_ofNat, Nat.mod_eq_of_lt, hlt, hnd,
       dite_false, Prod.mk_add_mk, add_zero, Prod.fst_zero] <;>
     first | (congr 2 <;> grind) | (cases a <;> cases c <;> rfl)

@@ -372,7 +372,7 @@ theorem decN_test (m : Bool) (y : ℕ → ℝ≥0∞) : ∀ j : ℕ,
         · refine Or.inl ⟨hn.1, ?_⟩
           have h := hn.2
           simp only [decN, Bool.not_eq_true] at h ht
-          rwa [ht, ← CSSTower.bool_zero_eq, add_zero] at h
+          rwa [ht, ← Bool.zero_eq_false, add_zero] at h
     · refine ((Dom.list (E := {n : Noise (j + 1) | (decN m n).1 = false ∧
         ruleV m (fun k => (decN m (n.sub k)).1) (fun k => (decN m (n.sub k)).2) = true})
         (causeE m) (fun c _ => hc c) fun n hn => ?_).union (test1_top y)).mono (fun n hn => ?_)
@@ -383,7 +383,7 @@ theorem decN_test (m : Bool) (y : ℕ → ℝ≥0∞) : ∀ j : ℕ,
         · refine Or.inl ⟨hn.1, ?_⟩
           have h := hn.2
           simp only [decN, Bool.not_eq_true] at h ht
-          rwa [ht, ← CSSTower.bool_zero_eq, add_zero] at h
+          rwa [ht, ← Bool.zero_eq_false, add_zero] at h
 
 /-- The recursion is monotone in the strengths. -/
 theorem decW_mono {y y' : ℕ → ℝ≥0∞} : ∀ {j : ℕ}, (∀ i ≤ j, y i ≤ y' i) →

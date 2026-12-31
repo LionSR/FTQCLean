@@ -295,7 +295,7 @@ theorem sum_norm_psiX : ∑ y, ‖psiX y‖ ^ 2 = 1 := by
 theorem qrecord_cX (m : cX.L → Bool) : cX.qrecord 0 m = m := by
   funext u
   change Function.update (0 : Unit → Bool) () (m () + flipOf true (0 : Fault)) u = m u
-  rw [flipOf_zero, QCoh.bool_add_false]
+  rw [flipOf_zero, Bool.add_false]
   cases u
   exact Function.update_self _ _ _
 

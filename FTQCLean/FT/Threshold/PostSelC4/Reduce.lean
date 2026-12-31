@@ -682,7 +682,7 @@ theorem simW_add_single {j : L} (hj : P.lookup j ≠ none) :
     · rw [bits_of_forall (qs := prepTapeA (β j'))
         (x := fun n : ℕ => decide (j' = j ∧ n = tapeIdx (β j) (P.lookup j))) fun n _ => by
           simp [hjj]]
-      simp only [hjj, ↓reduceIte, bool_add_false]
+      simp only [hjj, ↓reduceIte, Bool.add_false]
   · have hp' : ∀ q, P.lookup j' ≠ some (.prep q) := fun q h => hp ⟨q, h⟩
     rw [simW_of_not_prep β Φ _ hp', simW_of_not_prep β Φ _ hp']
     unfold gadW

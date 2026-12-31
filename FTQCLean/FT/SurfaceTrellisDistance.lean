@@ -54,8 +54,8 @@ theorem indistinct (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) (D : Decis
     ∑ b, bitLaw D p b b ≤ 2 * success p m w := by
   have z := (bit_prob D hp hu 1).sum_eq_one
   have h := (abs_le.mp (influence hp (by linarith) hw D 0)).2
-  rw [sum_bits] at z
-  rw [sum_bits, success]
+  rw [F2.sum_eq] at z
+  rw [F2.sum_eq, success]
   linarith only [z, h]
 
 end LatticeSurgery.Seam.Parallel.Merged.Deadline

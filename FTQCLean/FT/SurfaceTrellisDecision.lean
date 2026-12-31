@@ -83,16 +83,14 @@ theorem gap (hp : 0 < p) (hu : p ≤ 1 / 2) (w : ℕ) :
   exact ⟨one_div_pos.mpr (by linarith), (div_lt_one (by linarith : 0 < 1 + odds p ^ w)).mpr
     (by linarith)⟩
 
-theorem sum_bits (f : F2 → ℝ) : ∑ b, f b = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem binary (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) :
     ∑ b, bitLaw D p b b ≤ 2 * ceiling p w := by
   have u (b) := (bit_prob D hp hu b).sum_eq_one
-  simp_rw [sum_bits] at u
+  simp_rw [F2.sum_eq] at u
   have z := (indistinguishable D hp hu hw 0).1
   have t := (indistinguishable D hp hu hw 1).2
   have a : 0 < odds p ^ w := pow_pos (div_pos hp (by linarith : 0 < 1 - p)) _
-  rw [sum_bits, ceiling, ← mul_div_assoc, le_div_iff₀ (by linarith)]
+  rw [F2.sum_eq, ceiling, ← mul_div_assoc, le_div_iff₀ (by linarith)]
   linarith only [u 0, u 1, z, t]
 
 end LatticeSurgery.Seam.Parallel.Merged.Deadline

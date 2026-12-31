@@ -530,7 +530,7 @@ theorem recS_flCells_liveCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E
     recS E σ (flCells (liveCell E σ l) u p) s = recS E σ p s := by
   rw [recS_flCells]
   cases h : regRec (ftProg E.fixC.prog) (fun s' => cellWord (liveCell E σ l) u (Sum.inl s')) s
-  · exact HTower.bool_add_false _
+  · exact Bool.add_false _
   · exfalso
     obtain ⟨⟨y, hy, hys, q, hq⟩, hw⟩ := regRec_eq_true h
     obtain ⟨i, hci, -⟩ := cellWord_eq_true hw
@@ -695,7 +695,7 @@ theorem starFam_dec_other (E : STower.Circuit Out) (σ : E.L → ℕ)
           funext k
           refine (congrArg (p.1 (prepCell E σ l k) + ·)
             (cellWord_apply_of_ne u fun i => liveCell_ne σ hne i _)).trans ?_
-          exact HTower.bool_add_false _
+          exact Bool.add_false _
         simp only [liveDec, hq]
         rw [hw, he]
       · have hx : (l, Op.meas q) ∈ E.fixC.prog := hq ▸ mem_prog_opOf E.fixC l
