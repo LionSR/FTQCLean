@@ -323,7 +323,7 @@ def extract (x : Q V X W Y → F2) (j : W) (v : V) := x (.inl (v, j))
 omit [DecidableEq V] [DecidableEq X] [DecidableEq W] [DecidableEq Y] in
 theorem weight_tile (x : V → F2) (y : W → F2) :
     hammingNorm (tile X Y x y) = hammingNorm x * hammingNorm y := by
-  rw [tile, hammingNorm_sum_elim, LinearCode.hammingNorm_tensor, hammingNorm_zero, add_zero]
+  rw [tile, F2.hammingNorm_sumElim, LinearCode.hammingNorm_tensor, hammingNorm_zero, add_zero]
 
 omit [DecidableEq V] [DecidableEq X] [DecidableEq W] [DecidableEq Y] in
 theorem weight_extract (x : Q V X W Y → F2) :
@@ -644,14 +644,14 @@ theorem col_phase (v : V) (j : W) :
       hammingNorm (B.col j) + load D J v j := by
   have he : (phase A B D J).col (.inl (v, j)) = Sum.elim ((hgpHZ A B).col (.inl (v, j)))
       ((copies X Y D J).col (.inl (v, j))) := by funext q; cases q <;> rfl
-  rw [he, hammingNorm_sum_elim, hammingNorm_col_hgpHZ_inl, col_copies]
+  rw [he, F2.hammingNorm_sumElim, hammingNorm_col_hgpHZ_inl, col_copies]
 
 omit [Fintype X] [Fintype W] [DecidableEq X] in
 theorem col_aux (x : X) (i : Y) :
     hammingNorm ((phase A B D J).col (.inr (x, i))) = hammingNorm (A.row x) := by
   have he : (phase A B D J).col (.inr (x, i)) = Sum.elim ((hgpHZ A B).col (.inr (x, i)))
       ((copies X Y D J).col (.inr (x, i))) := by funext q; cases q <;> rfl
-  rw [he, hammingNorm_sum_elim, hammingNorm_col_hgpHZ_inr,
+  rw [he, F2.hammingNorm_sumElim, hammingNorm_col_hgpHZ_inr,
     show (copies X Y D J).col (.inr (x, i)) = 0 from rfl, hammingNorm_zero, add_zero]
 
 omit [Fintype Z] [DecidableEq X] in

@@ -261,7 +261,7 @@ theorem hammingNorm_row_lpHX
       Sum.elim (fun p : nA × mB × G => if i₂ = p.2.1 then A i₁ p.1 g p.2.2 else 0)
         (fun p : mA × nB × G => if i₁ = p.1 then B i₂ p.2.1 g p.2.2 else 0) := by
     funext q; cases q <;> rfl
-  rw [hrow, hammingNorm_sum_elim]
+  rw [hrow, F2.hammingNorm_sumElim]
   congr 1
   · rw [hammingNorm_prod]
     refine Finset.sum_congr rfl fun j₁ _ => ?_
@@ -325,7 +325,7 @@ theorem hammingNorm_row_lpHZ
       Sum.elim (fun p : nA × mB × G => if j₁ = p.1 then B p.2.1 j₂ p.2.2 k else 0)
         (fun p : mA × nB × G => if j₂ = p.2.1 then A p.1 j₁ p.2.2 k else 0) := by
     funext q; cases q <;> rfl
-  rw [hrow, hammingNorm_sum_elim]
+  rw [hrow, F2.hammingNorm_sumElim]
   congr 1
   · rw [hammingNorm_prod, Finset.sum_eq_single j₁]
     · simp only [↓reduceIte, hammingNorm_prod]; rfl

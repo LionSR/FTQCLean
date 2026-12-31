@@ -291,19 +291,6 @@ theorem conjTranspose_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
   rw [measProj, conjTranspose_smul, hhalf, conjTranspose_add, conjTranspose_one,
     conjTranspose_toMatrix, inv_eq_of_mul_eq_one_right (signed_mul_self hP b)]
 
-theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
-    measProj P b * measProj P b = measProj P b := by
-  have hT : toMatrix (signed b P) * toMatrix (signed b P) = 1 := by
-    rw [← map_mul, signed_mul_self hP b, map_one]
-  have e : (1 + toMatrix (signed b P)) * (1 + toMatrix (signed b P)) =
-      (2 : ℂ) • (1 + toMatrix (signed b P)) := by
-    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
-      Matrix.one_mul, hT, two_smul]
-    abel
-  rw [measProj, Matrix.smul_mul, Matrix.mul_smul, e, smul_smul, smul_smul]
-  congr 1
-  norm_num
-
 theorem sum_measProj (P : Pauli ι) : ∑ b : F2, measProj P b = 1 := by
   rw [F2.sum_eq, measProj, measProj, signed_zero, signed_one, toMatrix_neg, ← smul_add]
   rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix P + (1 + -toMatrix P) =

@@ -41,14 +41,6 @@ noncomputable def transversalRot (θ : ℝ) (ι : Type*) [Fintype ι] [Decidable
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKron fun _ => Qubit.rot θ
 
-omit [DecidableEq ι] in
-theorem hammingNorm_eq_sum_val' (x : ι → F2) : hammingNorm x = ∑ i : ι, (x i).val := by
-  simp only [hammingNorm, Finset.card_filter]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (x i) with h | h
-  · simp [h]
-  · simp [h, show (1 : F2).val = 1 from rfl]
-
 /-- `(R_θ)^{⊗n}` multiplies `|s⟩` by `e^{-i n θ} e^{2 i θ wt s}`. -/
 theorem transversalRot_eq_diagonal (θ : ℝ) :
     transversalRot θ ι = Matrix.diagonal fun s =>
@@ -74,7 +66,7 @@ theorem transversalRot_eq_diagonal (θ : ℝ) :
     simp_rw [hfac, ← Complex.exp_sum, Finset.sum_add_distrib, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, ← Finset.sum_mul, ← Complex.exp_add]
     congr 1
-    rw [hammingNorm_eq_sum_val', Nat.cast_sum]
+    rw [F2.hammingNorm_eq_sum_val, Nat.cast_sum]
     ring
   · simp only [hts, ↓reduceIte]
     have hex : ∃ i : ι, t i ≠ s i := by

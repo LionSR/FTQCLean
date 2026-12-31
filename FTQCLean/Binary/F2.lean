@@ -136,4 +136,23 @@ and the second. -/
 theorem vec_add_eq_iff {ι : Type*} (a b c : ι → F2) : a + b = c ↔ a = c + b := by
   constructor <;> rintro rfl <;> rw [vec_add_add_cancel]
 
+/-- The Hamming weight of a binary word is the sum of the values of its bits. -/
+theorem hammingNorm_eq_sum_val {ι : Type*} [Fintype ι] (x : ι → F2) :
+    hammingNorm x = ∑ i, (x i).val := by
+  simp only [hammingNorm, Finset.card_filter]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rcases eq_zero_or_eq_one (x i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
+
+/-- Modulo two, the Hamming weight of a binary word is the sum of its bits. -/
+theorem natCast_hammingNorm {ι : Type*} [Fintype ι] (x : ι → F2) :
+    (hammingNorm x : F2) = ∑ i, x i := by
+  rw [hammingNorm_eq_sum_val, Nat.cast_sum]
+  exact Finset.sum_congr rfl fun i _ => ZMod.natCast_zmod_val (x i)
+
+/-- The Hamming weight of a word on a disjoint union is the sum of the two weights. -/
+theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
+    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  rfl
+
 end F2

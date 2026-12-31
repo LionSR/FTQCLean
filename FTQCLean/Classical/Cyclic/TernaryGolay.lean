@@ -50,8 +50,6 @@ theorem sq_eq_one {a : ZMod 3} (ha : a ≠ 0) : a ^ 2 = 1 := by
   revert a
   decide
 
-local instance fact_prime_three : Fact (Nat.Prime 3) := ⟨by norm_num⟩
-
 local instance fact_prime_eleven : Fact (Nat.Prime 11) := ⟨by norm_num⟩
 
 variable {p : ℕ} [Fact p.Prime] {L : Type*} [Field L] [Algebra (ZMod 3) L] {α : L}

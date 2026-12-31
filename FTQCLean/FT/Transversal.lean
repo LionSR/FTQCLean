@@ -133,21 +133,12 @@ private theorem noncommProd_mul_toMatrix {κ : Type*} [Fintype κ] [DecidableEq 
       Matrix.mul_assoc, ih _ _ (fun i hi => h i (Finset.mem_insert_of_mem hi)),
       ← Matrix.mul_assoc, h a (Finset.mem_insert_self a s), Matrix.mul_assoc]
 
-/-- The Hamming weight of a binary vector is the sum of its `0`/`1` integer values. -/
-private theorem hammingNorm_eq_sum_val {κ : Type*} [Fintype κ] (x : κ → F2) :
-    hammingNorm x = ∑ i : κ, (x i).val := by
-  simp only [hammingNorm, Finset.card_filter]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (x i) with h | h
-  · simp [h]
-  · simp [h, show (1 : F2).val = 1 from rfl]
-
 /-- Addition law for Hamming weight modulo `4`:
 `|x + y| ≡ |x| + |y| + 2 (x · y) (mod 4)`. -/
 private theorem hammingNorm_add_zmod4 {κ : Type*} [Fintype κ] (x y : κ → F2) :
     (hammingNorm (x + y) : ZMod 4) =
       (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
-  simp only [hammingNorm_eq_sum_val, Nat.cast_sum, dotProduct, map_sum, ← Finset.sum_add_distrib]
+  simp only [F2.hammingNorm_eq_sum_val, Nat.cast_sum, dotProduct, map_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   change ((x i + y i).val : ZMod 4) =
     ((x i).val : ZMod 4) + ((y i).val : ZMod 4) + F2.toPhase (x i * y i)
@@ -1054,7 +1045,7 @@ theorem transversalS_eq_noncommProd :
     ext1
     · rfl
     · rfl
-    · simp only [Y_phase, hammingNorm_eq_sum_val]
+    · simp only [Y_phase, F2.hammingNorm_eq_sum_val]
       rw [Finset.sum_eq_single j]
       · simp [show (1 : F2).val = 1 from rfl]
       · intro i _ hij
@@ -1187,7 +1178,7 @@ theorem transversalT_eq_diagonal :
     simp_rw [hfac, ← Complex.exp_sum, Finset.sum_add_distrib, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, ← Finset.sum_mul, ← Complex.exp_add]
     congr 1
-    rw [hammingNorm_eq_sum_val, Nat.cast_sum]
+    rw [F2.hammingNorm_eq_sum_val, Nat.cast_sum]
     ring
   · simp only [hts, ↓reduceIte]
     have hex : ∃ i : ι, t i ≠ s i := by

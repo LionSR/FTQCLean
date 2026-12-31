@@ -1213,16 +1213,6 @@ end CliffordDecoding
 
 section MainTheorems
 
-private theorem eprMat_fidelity_self_clifford : (star eprVec ⬝ᵥ (eprMat *ᵥ eprVec)).re = 1 := by
-  have hmul : eprMat *ᵥ eprVec = eprVec := by
-    ext i; rw [eprMat, Matrix.mulVec, dotProduct]
-    calc ∑ j, Matrix.vecMulVec eprVec (star eprVec) i j * eprVec j
-        = eprVec i * (star eprVec ⬝ᵥ eprVec) := by
-          rw [dotProduct, Finset.mul_sum]
-          exact Finset.sum_congr rfl fun j _ => by simp [Matrix.vecMulVec_apply, mul_assoc]
-      _ = eprVec i := by rw [eprVec_norm, mul_one]
-  rw [hmul, eprVec_norm, Complex.one_re]
-
 /-- **Proposition `prop:ach` (exact Clifford achievability)**
 (`docs/new-results/bgh-log-clifford.tex`): for `0 < p ≤ 1 / 16`, `k = ⌊1 / (8 p)⌋`, odd length
 `L = 2 * m + 1` (`m ≥ 1`), and `L + (L - 1) * (T / k) ≤ n`, there exist an encoded stabilizer EPR
@@ -1279,7 +1269,7 @@ theorem clifford_storage_achievability_exact {p : ℝ} (hp0 : 0 < p) (hp16 : p �
       partialTraceRight_codeErrMat hLn (by omega) _ _, isKrausCPTP_decChannel m n hLn, ?_⟩
     have hdec0 : idTensorMap (decChannel m n hLn) ρ₀ = eprMat :=
       idTensorMap_decChannel_codeErrMat hLn (by simp [hammingWeight]) (fun _ => 0)
-    simp only [storageState, hdec0, eprMat_fidelity_self_clifford, Nat.zero_div, Nat.cast_zero,
+    simp only [storageState, hdec0, eprMat_fidelity_self, Nat.zero_div, Nat.cast_zero,
       zero_add, one_mul]
     linarith
   · let R_in := (T - 1) / k
@@ -1429,18 +1419,6 @@ theorem clifford_storage_achievability_exact {p : ℝ} (hp0 : 0 < p) (hp16 : p �
       linarith
     exact hbern.trans (hpow_le.trans hfid)
 
-private theorem two_thirds_lt_log_16_7 : (2 / 3 : ℝ) < Real.log (16 / 7) := by
-  have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
-  have he0 : 0 < Real.exp 1 := Real.exp_pos 1
-  have h2 : Real.exp 2 < (2 : ℝ) ^ (3 : ℕ) := by
-    have hsq : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
-    rw [hsq]; nlinarith
-  have hlog2 := Real.log_lt_log (Real.exp_pos 2) h2
-  rw [Real.log_exp, Real.log_pow] at hlog2
-  norm_num at hlog2
-  have hlt : Real.log 2 < Real.log (16 / 7) := Real.log_lt_log (by norm_num) (by norm_num)
-  linarith
-
 /-- **Proposition `prop:ach` (asymptotic Clifford achievability)**
 (`docs/new-results/bgh-log-clifford.tex`): for `0 < p ≤ 1 / 16`, `0 < ε < 1`, and every `n : ℕ`
 with `4 ≤ n` and `20 * Real.log (n / ε) ≤ n`, there exists a pure Clifford storage protocol
@@ -1547,7 +1525,7 @@ theorem clifford_storage_achievability_asymptotic {p ε : ℝ} (hp0 : 0 < p) (hp
         simp only [L, m]; push_cast; ring
       linarith
     have hpow_le : (7 / 16 : ℝ) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) ≤ ε / ((n : ℝ) + 1) := by
-      have hlog167 := two_thirds_lt_log_16_7
+      have hlog167 := two_thirds_lt_log_sixteen_sevenths
       have hlog_neg : Real.log (7 / 16) = -Real.log (16 / 7) := by
         rw [← Real.log_inv]; norm_num
       rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 7 / 16), hlog_neg]

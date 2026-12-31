@@ -436,7 +436,7 @@ theorem checks_cols [Fintype X] {r : ℕ} (h : A.ColWeightLe r) :
   have he : (checks b M A t).col a =
       Sum.elim ((copies V (bit b M n)).col a) ((link b M A t).col a) := by
     funext i; cases i <;> rfl
-  rw [he, hammingNorm_sum_elim]
+  rw [he, F2.hammingNorm_sumElim]
   exact Nat.add_le_add (copies_cols bit_cols a) (link_cols h a)
 
 end WindowCode.Linked

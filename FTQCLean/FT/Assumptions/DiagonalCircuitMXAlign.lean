@@ -64,10 +64,6 @@ namespace MXQ
 
 variable {t : ℕ} (M : MXQ Q t)
 
-omit [DecidableEq β] in
-theorem pos_X_lt (r : Fin (2 * t + 1)) (rl : RoundLoc (Fin 1) (2 * t + 1)) :
-    r * rlen (Fin 1) (2 * t + 1) + roff rl < nX t := roundX_lt r rl
-
 theorem length_steps : M.steps.length = M.E₁.steps.length + (nX t + M.E₂.steps.length) := by
   rw [steps, List.length_append, List.length_append, length_repsX]
 
@@ -89,9 +85,9 @@ theorem two_inj (c c' : Loc t) (hc : two t c = true) (hc' : two t c' = true)
       (ords (Fin 1) (2 * t + 1)).idxOf p = r' * rlen (Fin 1) (2 * t + 1) +
         (ords (Fin 1) (2 * t + 1)).idxOf p')
     rw [Fin.ext hr]
-  · have := pos_X_lt r (.inr (.inl p)); simp only [ECQ.lpos, roff] at this h; omega
+  · have := roundX_lt r (.inr (.inl p)); simp only [ECQ.lpos, roff] at this h; omega
   · have := h1 (.inr (.inl (r', .inr (.inl p')))); simp only [ECQ.lpos, roff] at this h; omega
-  · have := pos_X_lt r' (.inr (.inl p')); simp only [ECQ.lpos, roff] at this h; omega
+  · have := roundX_lt r' (.inr (.inl p')); simp only [ECQ.lpos, roff] at this h; omega
   · have h' : ECQ.lpos (.inr (.inl (r, .inr (.inl p))) : ECLoc t) =
         ECQ.lpos (.inr (.inl (r', .inr (.inl p'))) : ECLoc t) := by omega
     obtain ⟨rfl, rfl⟩ := ECQ.two_lpos_inj h'; rfl
@@ -113,7 +109,7 @@ theorem getElem?_steps_two {c : Loc t} (hc : two t c = true) :
     simpa [pos, q₁, q₂, ECQ.lq₁, ECQ.lq₂, rq₁] using h1
   · have hlt : (ords (Fin 1) (2 * t + 1)).idxOf p < (ords (Fin 1) (2 * t + 1)).length :=
       List.idxOf_lt_length_of_mem (by simp [ords])
-    have hb := pos_X_lt r (.inr (.inl p))
+    have hb := roundX_lt r (.inr (.inl p))
     simp only [roff] at hb
     have h1 := getElem?_reps_cz M.dqX M.ancX r.isLt hlt
     rw [List.getElem_idxOf] at h1

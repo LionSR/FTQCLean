@@ -402,15 +402,6 @@ theorem proj_mul_zph_zL : C.proj * zph C.zL = zph C.zL * C.proj := by
   rw [W, ZFrame.shift_zero', one_mul, C.hzL, Matrix.mulVec_zero, add_zero, add_zero] at h
   exact h
 
-theorem shift_mulVec_apply (u : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
-    (shift u *ᵥ φ) x = φ (x + u) := by
-  simp only [Matrix.mulVec, dotProduct, shift_apply', ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (x + u)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro y _ hy
-    exact ite_eq_right fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem zph_mulVec_apply (v : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
     (zph v *ᵥ φ) x = bitSign (v ⬝ᵥ x) * φ x := by
   rw [ZFrame.zph_eq, Matrix.mulVec_diagonal]
@@ -457,7 +448,7 @@ theorem apply_eq_of_mem {φ : (P → F2) → ℂ} (hφ : φ ∈ C.space) (hz : z
     rw [mem_space] at hφ
     rw [← Matrix.mulVec_mulVec, hφ] at hs
     have := congrFun hs 0
-    rw [shift_mulVec_apply, zero_add, hg] at this
+    rw [LatticeSurgery.Seam.Time.shift_apply, zero_add, hg] at this
     exact this
   · by_cases h1 : C.HZ *ᵥ x = 0
     · have h2 : C.zL ⬝ᵥ x = 1 := by
@@ -481,7 +472,7 @@ theorem ket0_zero_ne : C.ket0 0 ≠ 0 := by
   have e : ∀ g : QX → F2, ((bitSign ((0 : QX → F2) ⬝ᵥ g) • shift (C.HXᵀ *ᵥ g)) *ᵥ
       (Pi.single 0 1 : (P → F2) → ℂ)) 0 = if C.HXᵀ *ᵥ g = 0 then 1 else 0 := by
     intro g
-    rw [Matrix.smul_mulVec, Pi.smul_apply, shift_mulVec_apply, zero_dotProduct, zero_add]
+    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct, zero_add]
     simp [bitSign, Pi.single_apply]
   simp only [e]
   rw [Finset.sum_boole]
@@ -1028,8 +1019,8 @@ theorem shift_prep (ι : Q ↪ P) (plus : Bool) (u : P → F2)
     (hu : plus = true ∨ ∀ p, IsNew ι p → u p = 0) (ψ : (Q → F2) → ℂ) :
     shift u *ᵥ (prep ι plus *ᵥ ψ) = prep ι plus *ᵥ (shift (u ∘ ι) *ᵥ ψ) := by
   funext x
-  rw [Code.shift_mulVec_apply, prep_mulVec_apply, prep_mulVec_apply]
-  simp only [prepOK_add ι plus u x hu, Code.shift_mulVec_apply]
+  rw [LatticeSurgery.Seam.Time.shift_apply, prep_mulVec_apply, prep_mulVec_apply]
+  simp only [prepOK_add ι plus u x hu, LatticeSurgery.Seam.Time.shift_apply]
   rfl
 
 omit [DecidableEq Q] in

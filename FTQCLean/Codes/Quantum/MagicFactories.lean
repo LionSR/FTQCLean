@@ -153,46 +153,29 @@ def weightedSum {ι : Type*} [Fintype ι] (s : ι → ℤ) (x : ι → F2) : ℤ
 def signedWeight {ι : Type*} [Fintype ι] (sgn : ι → Bool) (x : ι → F2) : ℤ :=
   weightedSum (fun q => signOfBool (sgn q)) x
 
-private theorem hammingNorm_eq_sum_val' {ι : Type*} [Fintype ι] (x : ι → F2) :
-    hammingNorm x = ∑ q : ι, (x q).val := by
-  simp only [hammingNorm, Finset.card_filter]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-
 /-- For the all-`true` sign assignment, `signedWeight` is the ordinary Hamming weight. -/
 theorem signedWeight_true {ι : Type*} [Fintype ι] (x : ι → F2) :
     signedWeight (fun _ => true) x = (hammingNorm x : ℤ) := by
-  simp only [signedWeight, weightedSum, signOfBool_true, one_mul, hammingNorm_eq_sum_val',
+  simp only [signedWeight, weightedSum, signOfBool_true, one_mul, F2.hammingNorm_eq_sum_val,
     Nat.cast_sum]
 
 /-- For the all-`false` sign assignment, `signedWeight` is the negated Hamming weight. -/
 theorem signedWeight_false {ι : Type*} [Fintype ι] (x : ι → F2) :
     signedWeight (fun _ => false) x = -(hammingNorm x : ℤ) := by
   simp only [signedWeight, weightedSum, signOfBool_false, neg_one_mul, Finset.sum_neg_distrib,
-    hammingNorm_eq_sum_val', Nat.cast_sum]
+    F2.hammingNorm_eq_sum_val, Nat.cast_sum]
 
 /-- Modulo `2`, `signedWeight sgn x` agrees with `hammingNorm x`, so multiplying by `4` in `ZMod 8`
 ignores the signs `sgn`. -/
 theorem four_mul_signedWeight_zmod8 {ι : Type*} [Fintype ι] (sgn : ι → Bool) (x : ι → F2) :
     (4 : ZMod 8) * (signedWeight sgn x : ZMod 8) = 4 * (hammingNorm x : ZMod 8) := by
-  simp only [signedWeight, weightedSum, hammingNorm_eq_sum_val', Int.cast_sum, Int.cast_mul,
+  simp only [signedWeight, weightedSum, F2.hammingNorm_eq_sum_val, Int.cast_sum, Int.cast_mul,
     Int.cast_natCast, Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [← mul_assoc]
   cases sgn q
   · rw [signOfBool_false, Int.cast_neg, Int.cast_one, show (4 : ZMod 8) * -1 = 4 by decide]
   · rw [signOfBool_true, Int.cast_one, mul_one]
-
-private theorem two_mul_choose_two (c : ℕ) : 2 * c.choose 2 = c * (c - 1) := by
-  induction c with
-  | zero => simp
-  | succ c ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right, mul_add, ih]
-    cases c with
-    | zero => simp
-    | succ c =>
-      simp only [Nat.add_sub_cancel]
-      ring
 
 private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
     ((c % 2 : ℕ) : ZMod 8) =
@@ -205,7 +188,8 @@ private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
           1 - 2 * (c : ZMod 8) + 4 * (c.choose 2 : ZMod 8) := by
       have h4 : (4 : ZMod 8) * c.choose 2 = 2 * (c * (c + 1) - 2 * c) := by
         have hnat : 4 * c.choose 2 + 4 * c = 2 * (c * (c + 1)) := by
-          have h2 := two_mul_choose_two c
+          have h2 : 2 * c.choose 2 = c * (c - 1) := by
+            rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self c).two_dvd]
           rcases c with _ | c
           · rfl
           · rw [Nat.add_sub_cancel] at h2
@@ -572,7 +556,7 @@ theorem mul_mem_C_Z (T : TriorthogonalMatrix κ σ ι) {a b : κ ⊕ σ} (hab : 
   simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
   change ∑ q : ι, T.fullMatrix.row c q * (T.fullMatrix.row a q * T.fullMatrix.row b q) = 0
   have hsum_norm : ∀ w : ι → F2, (∑ q : ι, w q) = (hammingNorm w : F2) := fun w => by
-    have h := hammingNorm_eq_sum_val' w
+    have h := F2.hammingNorm_eq_sum_val w
     rw [h, Nat.cast_sum]
     refine Finset.sum_congr rfl fun q _ => ?_
     exact (ZMod.natCast_zmod_val (w q)).symm
@@ -1063,7 +1047,7 @@ private theorem hammingNorm_bh (m : ℕ) (v : BHQubit m → F2) :
     hammingNorm v =
       (∑ j : Fin (2 * m), ∑ t : Fin 3, (v (Sum.inl (j, t))).val) +
       ∑ d : Fin 8, (v (Sum.inr d)).val := by
-  rw [hammingNorm_eq_sum_val', Fintype.sum_sum_type, Fintype.sum_prod_type]
+  rw [F2.hammingNorm_eq_sum_val, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
 private theorem signedWeight_bh (m : ℕ) (v : BHQubit m → F2) :
     signedWeight (bhSign m) v =
@@ -1435,7 +1419,7 @@ theorem bravyiHaah_xDistance_ge_four (m : ℕ) : (4 : ℕ∞) ≤ (bravyiHaah m)
       rw [hvec, Finset.sum_mul]
       simp only [bhG₁_inr, bhG₀_zero_inr, bhG₀_one_inr, bhG₀_two_inr]
       ring
-    rw [← hcore_eq, hammingNorm_eq_sum_val'] at h4
+    rw [← hcore_eq, F2.hammingNorm_eq_sum_val] at h4
     omega
   · push Not at hcore
     obtain ⟨hsum_a, hb0, hb1, hb2⟩ := hcore
@@ -1756,7 +1740,8 @@ theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
     C.logicalZErrProb p / C.acceptProb p ≤
       (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2 := by
   refine (C.postSelectedErr_le_of_zDistGE one_le_two hd hne hp0 hp).trans_eq ?_
-  rw [← Nat.cast_mul, ← two_mul_choose_two]
+  rw [← Nat.cast_mul, show Fintype.card ι * (Fintype.card ι - 1) = 2 * (Fintype.card ι).choose 2 by
+    rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self _).two_dvd]]
   push_cast
   ring
 

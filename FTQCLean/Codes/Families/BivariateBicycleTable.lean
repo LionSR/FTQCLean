@@ -64,11 +64,6 @@ theorem gridVec_dotProduct (ℓ m : ℕ) [NeZero ℓ] [NeZero m] (M N : ℕ) :
   rw [dotNat_eq_dotProduct, dotProduct, dotProduct]
   exact Fintype.sum_equiv (gridEquiv ℓ m) _ _ fun _ => rfl
 
-private theorem hammingNorm_sum_elim' {α β : Type*} [Fintype α] [Fintype β] (f : α → F2)
-    (g : β → F2) : hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 /-- **An upper bound on the distance of a weight-6 bivariate bicycle code from bit masks**
 (Bravyi et al., arXiv:2308.07915, Table 3; Error Correction Zoo:
 <https://errorcorrectionzoo.org/c/qcga>): an `X`-type operator with masks `xL`, `xR` on the two
@@ -116,7 +111,7 @@ theorem distance_le_of_masks {ℓ m : ℕ} [NeZero ℓ] [NeZero m]
     cases dotNat (ℓ * m) xL zL <;> cases dotNat (ℓ * m) xR zR <;> decide
   have hle := CSSCode.xDistance_le_of_anticomm (bbHX_mul_bbHZ_transpose ℓ m _ _) hxk hzk hdot'
   have hwt : hammingNorm x = w := by
-    rw [hammingNorm_sum_elim', hammingNorm_gridVec, hammingNorm_gridVec, hw]
+    rw [F2.hammingNorm_sumElim, hammingNorm_gridVec, hammingNorm_gridVec, hw]
   rw [hwt] at hle
   rw [CSSCode.distance_bivariateBicycle]
   exact hle

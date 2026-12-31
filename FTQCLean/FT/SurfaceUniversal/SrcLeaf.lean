@@ -83,7 +83,7 @@ theorem magic_ne_zero {α β : ℂ} (h : (α, β) ≠ (0, 0)) : C.magic α β �
   intro h0
   have h1 := congrFun h0 0
   have h2 := congrFun h0 C.xL
-  simp only [magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, shift_mulVec_apply, zero_add,
+  simp only [magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, LatticeSurgery.Seam.Time.shift_apply, zero_add,
     C.ket0_xL, F2.vec_add_self, Pi.zero_apply, mul_zero, add_zero] at h1 h2
   rw [(mul_eq_zero.mp h1).resolve_right C.ket0_zero_ne,
     (mul_eq_zero.mp h2).resolve_right C.ket0_zero_ne] at h

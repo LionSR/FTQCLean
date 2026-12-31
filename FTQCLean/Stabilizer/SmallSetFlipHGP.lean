@@ -106,11 +106,6 @@ def lineVec (j₁ : n₁) (i₂ : r₂) (A : Finset n₂) (B : Finset r₁) :
   Sum.elim (fun p ↦ if p.1 = j₁ ∧ p.2 ∈ A then 1 else 0)
     (fun p ↦ if p.2 = i₂ ∧ p.1 ∈ B then 1 else 0)
 
-theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2)
-    (g : β → F2) : hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 omit [Fintype r₁] [Fintype r₂] [DecidableEq r₁] [DecidableEq r₂] in
 theorem hammingNorm_ite_left (j₁ : n₁) (A : Finset n₂) :
     hammingNorm (fun p : n₁ × n₂ ↦ if p.1 = j₁ ∧ p.2 ∈ A then (1 : F2) else 0) = A.card := by
@@ -130,7 +125,7 @@ theorem hammingNorm_ite_right (i₂ : r₂) (B : Finset r₁) :
 /-- The weight of `lineVec j₁ i₂ A B` is `|A| + |B|`. -/
 theorem hammingNorm_lineVec (j₁ : n₁) (i₂ : r₂) (A : Finset n₂) (B : Finset r₁) :
     hammingNorm (lineVec j₁ i₂ A B) = A.card + B.card := by
-  rw [lineVec, hammingNorm_sumElim, hammingNorm_ite_left, hammingNorm_ite_right]
+  rw [lineVec, F2.hammingNorm_sumElim, hammingNorm_ite_left, hammingNorm_ite_right]
 
 omit [DecidableEq n₁] [DecidableEq r₂] in
 /-- The `X`-syndrome of a `Z`-error `e` at the check `(i₁, j₂)` of `CSSCode.hgp H₁ H₂`. -/

@@ -74,16 +74,9 @@ variable {ι : Type*} [Fintype ι]
 private theorem F2.cases (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide
 
-/-- Over `F₂`, the weight of a word is the sum of the values of its entries. -/
-theorem hammingNorm_eq_sum_val (x : ι → F2) : hammingNorm x = ∑ j, (x j).val := by
-  classical
-  rw [hammingNorm, card_filter]
-  refine sum_congr rfl fun j _ => ?_
-  rcases F2.cases (x j) with h | h <;> simp [h, ZMod.val_one]
-
 /-- `i ^ wt x` is the product over the coordinates of `i ^ x_j`. -/
 theorem I_pow_hammingNorm (x : ι → F2) : I ^ hammingNorm x = ∏ j, I ^ (x j).val := by
-  rw [hammingNorm_eq_sum_val, prod_pow_eq_pow_sum]
+  rw [F2.hammingNorm_eq_sum_val, prod_pow_eq_pow_sum]
 
 omit [Fintype ι] in
 /-- The sign `(-1) ^ (∑ f j)` of a sum over `F₂` is the product of the signs. -/

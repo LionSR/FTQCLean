@@ -376,7 +376,7 @@ private theorem eq_zero_of_posSemidef_trace_zero {n : Type*} [Fintype n]
     rw [← h0, trace_sum, Complex.re_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     change (∑ x : n, ‖u i x‖ ^ 2) = (pureMat (u i)).trace.re
-    rw [trace_pureMat, star_dot_self_eq_sum_normSq]
+    rw [trace_pureMat, Matrix.dotProduct_star_self_re]
   refine Finset.sum_eq_zero fun i _ => ?_
   have hi : ∑ x : n, ‖u i x‖ ^ 2 = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg
@@ -659,7 +659,7 @@ private theorem pure_two_branch_schmidt {X Y : Type*} [Fintype X] [Fintype Y]
     simpa [hcomm] using this
   have hr_le : r ≤ 1 := by
     have hre := congrArg Complex.re hf'_norm
-    rw [star_dot_self_eq_sum_normSq] at hre
+    rw [Matrix.dotProduct_star_self_re] at hre
     have hnn : 0 ≤ ∑ p : Y, ‖f' p‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
     simp only [Complex.ofReal_re] at hre
     linarith
@@ -700,7 +700,7 @@ theorem globalStateRob_pure_two_branch {X Y : Type*} [Fintype X] [Fintype Y]
   · have hf'0 : f' = 0 := by
       ext p
       have hre := congrArg Complex.re hf'_norm
-      rw [star_dot_self_eq_sum_normSq, hr1] at hre
+      rw [Matrix.dotProduct_star_self_re, hr1] at hre
       simp only [sub_self, mul_zero, Complex.ofReal_zero, Complex.zero_re] at hre
       have hp := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
         hre p (Finset.mem_univ p)
@@ -1426,7 +1426,7 @@ theorem exists_min_numRange_of_unitary {B : Type*} [Fintype B] [DecidableEq B] [
             vecMul_vecMul, hUU', Matrix.vecMul_one]
           exact hx
         have hre := congrArg Complex.re hdot
-        rw [star_dot_self_eq_sum_normSq, Complex.one_re] at hre
+        rw [Matrix.dotProduct_star_self_re, Complex.one_re] at hre
         exact hre
       have hexp : star x ⬝ᵥ (V *ᵥ x) = ∑ b : B, (‖y b‖ ^ 2) • lam b := by
         have h1 : star x ⬝ᵥ (V *ᵥ x) = star y ⬝ᵥ (Matrix.diagonal lam *ᵥ y) := by
@@ -1716,7 +1716,7 @@ theorem cGate_stateRob_eq_opGlobalRob_iff {B : Type*} [Fintype B] [DecidableEq B
               dotProduct_mulVec, vecMul_vecMul, hUU', Matrix.vecMul_one]
             exact hx_u
           have hre := congrArg Complex.re hdot
-          rw [star_dot_self_eq_sum_normSq, Complex.one_re] at hre
+          rw [Matrix.dotProduct_star_self_re, Complex.one_re] at hre
           exact hre
         have hexp : star x ⬝ᵥ (V *ᵥ x) = ∑ b : B, ((‖y b‖ ^ 2 : ℝ) : ℂ) * lam b := by
           have h1 : star x ⬝ᵥ (V *ᵥ x) = star y ⬝ᵥ (Matrix.diagonal lam *ᵥ y) := by

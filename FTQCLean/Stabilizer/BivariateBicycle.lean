@@ -342,7 +342,7 @@ theorem hammingNorm_row_twoBlockMatrixHX (A B : Matrix ι ι F2) (i : ι) :
   have hrow : (twoBlockMatrixHX A B).row i = Sum.elim (A.row i) (B.row i) := by
     funext p
     cases p <;> rfl
-  rw [hrow, hammingNorm_sum_elim]
+  rw [hrow, F2.hammingNorm_sumElim]
 
 /-- Exact Hamming weight of row `i` of `twoBlockMatrixHZ A B`. -/
 theorem hammingNorm_row_twoBlockMatrixHZ (A B : Matrix ι ι F2) (i : ι) :
@@ -351,7 +351,7 @@ theorem hammingNorm_row_twoBlockMatrixHZ (A B : Matrix ι ι F2) (i : ι) :
   have hrow : (twoBlockMatrixHZ A B).row i = Sum.elim (B.col i) (A.col i) := by
     funext p
     cases p <;> rfl
-  rw [hrow, hammingNorm_sum_elim]
+  rw [hrow, F2.hammingNorm_sumElim]
 
 /-- Exact Hamming weight of a left-block column of `twoBlockMatrixHX A B`. -/
 theorem hammingNorm_col_twoBlockMatrixHX_inl (A B : Matrix ι ι F2) (j : ι) :
@@ -1508,7 +1508,7 @@ theorem distance_le_twelve : css.toStabCode.distance ≤ 12 := by
   have hle := CSSCode.xDistance_le_of_anticomm (bbHX_mul_bbHZ_transpose 12 6 A B)
     logicalX_mem_ker_bbHZ logicalZ_mem_ker_bbHX logicalX_dotProduct_logicalZ
   have hwt : hammingNorm logicalX = 12 := by
-    rw [logicalX, hammingNorm_sum_elim, hammingNorm_zero, zero_add]
+    rw [logicalX, F2.hammingNorm_sumElim, hammingNorm_zero, zero_add]
     have hcomp : hammingNorm (maskVec logicalXMask) =
         ∑ u : Fin 72, if logicalXMask.testBit u.val then 1 else 0 := by
       have heq : maskVec logicalXMask =

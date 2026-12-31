@@ -75,12 +75,6 @@ theorem sqrt_two_mul_self : ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) :
   rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
-theorem sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
-  intro h
-  have := sqrt_two_mul_self
-  rw [h] at this
-  norm_num at this
-
 theorem forall_F2 {p : F2 → Prop} (h0 : p 0) (h1 : p 1) (a : F2) : p a := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> assumption
 
@@ -95,7 +89,7 @@ theorem mul_apply_F2 (A B : Matrix F2 F2 ℂ) (a b : F2) :
   exact Fin.sum_univ_two _
 
 theorem bwInv_mul_bwCol : bwInv * bwCol = 1 := by
-  have h := sqrt_two_ne_zero
+  have h := Complex.ofReal_sqrt_two_ne_zero
   apply ext_F2 <;> simp [mul_apply_F2, bwInv, bwCol, h]
 
 theorem bwCol_mul_bwInv : bwCol * bwInv = 1 := mul_eq_one_comm.mp bwInv_mul_bwCol
@@ -167,7 +161,7 @@ theorem exp_sub_exp_neg : Complex.exp (Real.pi / 4 * Complex.I) -
 
 /-- The Hadamard gate exchanges the two vectors of the Barnes–Wall basis. -/
 theorem bw₁_hadamard : bw₁ Qubit.hadamard = Matrix.of fun a b => if a = b then 0 else 1 := by
-  have h := sqrt_two_ne_zero
+  have h := Complex.ofReal_sqrt_two_ne_zero
   have hr : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ + ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
       1 := by
     rw [← two_mul, mul_assoc, ← mul_inv, sqrt_two_mul_self, mul_inv_cancel₀ two_ne_zero]
@@ -177,7 +171,7 @@ theorem bw₁_hadamard : bw₁ Qubit.hadamard = Matrix.of fun a b => if a = b th
 theorem bw₁_phase : bw₁ (Qubit.rot (Real.pi / 4)) = Matrix.of fun a b =>
     if a = 0 then (if b = 0 then Complex.exp (-(Real.pi / 4 * Complex.I)) else -Complex.I)
       else (if b = 0 then 0 else Complex.exp (Real.pi / 4 * Complex.I)) := by
-  have h := sqrt_two_ne_zero
+  have h := Complex.ofReal_sqrt_two_ne_zero
   have h1 := exp_sub_exp_neg
   apply ext_F2 <;> simp [bw₁_apply, bwInv, bwCol, Qubit.rot, ZMod.val_one]
   · linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * h1 - Complex.I * inv_mul_cancel₀ h
@@ -200,7 +194,7 @@ theorem bw₁_xzMat (a b : F2) : bw₁ (xzMat a b) = Matrix.of fun t s =>
     if t = s then (-1) ^ (a * (t + 1) + b * (a + 1) * t).val
     else if t = 1 then (if a = 1 then ((Real.sqrt 2 : ℝ) : ℂ) else 0)
     else (if b = 1 then (-1) ^ a.val * ((Real.sqrt 2 : ℝ) : ℂ) else 0) := by
-  have h := sqrt_two_ne_zero
+  have h := Complex.ofReal_sqrt_two_ne_zero
   have h2 := sqrt_two_mul_self
   have h11 : (1 + 1 : F2) = 0 := by decide
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
@@ -221,7 +215,7 @@ local notation "ϖ" => v ((Real.sqrt 2 : ℝ) : ℂ)
 
 theorem val_two : v 2 = ϖ * ϖ := by rw [← v.map_mul, sqrt_two_mul_self]
 
-theorem val_sqrt_two_ne_zero : ϖ ≠ 0 := v.ne_zero_iff.mpr sqrt_two_ne_zero
+theorem val_sqrt_two_ne_zero : ϖ ≠ 0 := v.ne_zero_iff.mpr Complex.ofReal_sqrt_two_ne_zero
 
 theorem val_sqrt_two_lt_one (h2 : v 2 < 1) : ϖ < 1 := by
   by_contra h

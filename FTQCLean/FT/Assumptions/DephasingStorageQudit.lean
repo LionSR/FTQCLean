@@ -2339,15 +2339,6 @@ private def peelEquivQ (d r n : ℕ) :
   left_inv p := by simp
   right_inv q := by simp
 
-private theorem partialTraceLeft_idTensorMap_qudit {α β : Type*} [Fintype α]
-    (T : Matrix β β ℂ →ₗ[ℂ] Matrix β β ℂ) (X : Matrix (α × β) (α × β) ℂ) :
-    partialTraceLeft (idTensorMap T X) = T (partialTraceLeft X) := by
-  have hsum : partialTraceLeft X = ∑ k : α, bipartiteBlock X k k := by
-    ext i j; simp [Matrix.sum_apply, bipartiteBlock_apply, partialTraceLeft_apply]
-  rw [hsum, map_sum]
-  ext i j
-  simp [Matrix.sum_apply, partialTraceLeft_apply, idTensorMap_apply]
-
 private theorem partialTraceRight_partialTraceLeft_peelEquivQ (d r n : ℕ)
     (ρ : Matrix (Fin r × Fin (d ^ (n + 1))) (Fin r × Fin (d ^ (n + 1))) ℂ) :
     partialTraceRight (partialTraceLeft (ρ.submatrix (peelEquivQ d r n) (peelEquivQ d r n))) =
@@ -2470,7 +2461,7 @@ theorem entropy_tensorPow_quditDep_ge {d : ℕ} [NeZero d]
       rw [← stateEntropy_submatrix_equiv e hfinH, idTensorMap_tensorPow_succ_peelEquivQ]
     have hpt_fin : partialTraceLeft (idTensorMap T τ) =
         idTensorMap (tensorPow d N n) (partialTraceLeft σ) := by
-      rw [partialTraceLeft_idTensorMap_qudit, hptτ]; rfl
+      rw [_root_.partialTraceLeft_idTensorMap, hptτ]; rfl
     have hρσ : stateEntropy ρ = stateEntropy σ :=
       (stateEntropy_submatrix_equiv e hρ.isHermitian).symm
     rw [hLHS, hρσ]

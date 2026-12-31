@@ -519,7 +519,7 @@ theorem lift_spec (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P
       obtain ⟨j, hj⟩ := (hN t ht).fits B hB hBX
       refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inr (Or.inr
         ⟨t, ht, he⟩)), fun he => ?_⟩) hj⟩
-      obtain ⟨u, hu⟩ := sym2_nonempty e
+      obtain ⟨u, hu⟩ := Sym2.toFinset_nonempty e
       have huB := heB hu
       rw [Sym2.mem_toFinset] at hu
       rcases memM'.mp he with ⟨-, hpe⟩ | ⟨t', ht', -, rfl⟩ | ⟨t', ht', he⟩
@@ -537,7 +537,7 @@ theorem lift_spec (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P
         fun u hu hpu => ?_⟩), fun he => ?_⟩) hj⟩
       · obtain ⟨t, ht, hut⟩ := hpu
         exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut (hBX (heB (Sym2.mem_toFinset.mpr hu))))
-      · obtain ⟨u, hu⟩ := sym2_nonempty e
+      · obtain ⟨u, hu⟩ := Sym2.toFinset_nonempty e
         have huX := hBX (heB hu)
         rw [Sym2.mem_toFinset] at hu
         rcases memM'.mp he with ⟨he, -⟩ | he'

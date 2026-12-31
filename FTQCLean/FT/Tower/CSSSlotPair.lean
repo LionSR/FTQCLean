@@ -201,15 +201,6 @@ theorem slotPhase_pow_hammingNorm (A : SlotCode S) {c : S → F2} (hc : c ∈ A.
     ← ZMod.val_natCast (n := 8) (k * hammingNorm c), hk, ZMod.val_natCast,
     Nat.mod_eq_of_lt hlt]
 
-omit [DecidableEq S] in
-/-- The weight of a binary word as the sum of the values of its letters. -/
-private theorem hammingNorm_eq_sum_val (v : S → F2) : hammingNorm v = ∑ i, (v i).val := by
-  rw [hammingNorm, card_filter]
-  refine sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (v i) with h | h
-  · simp [h]
-  · simp [h, show (1 : F2).val = 1 from rfl]
-
 /-- **The codewords of class `0`** of a slot code. -/
 def classZeroCode (A : SlotCode S) : LinearCode F2 S where
   carrier := {c | c ∈ A.code ∧ A.cls ⬝ᵥ c = 0}
@@ -398,7 +389,7 @@ theorem slotPhase_pow_hammingNorm_add (A : SlotCode S) (c e : S → F2) :
     rw [prod_univ_sum, Fintype.piFinset_univ]
     refine sum_congr rfl fun u _ => ?_
     rw [dotProduct, sg_sum, ← prod_mul_distrib]
-  rw [hexp, hammingNorm_eq_sum_val, hammingNorm_eq_sum_val, ← prod_pow_eq_pow_sum,
+  rw [hexp, F2.hammingNorm_eq_sum_val, F2.hammingNorm_eq_sum_val, ← prod_pow_eq_pow_sum,
     ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ => ?_
   rw [Pi.add_apply, mul_comm, sum_slotTwistCoef]

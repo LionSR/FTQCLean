@@ -1382,7 +1382,7 @@ theorem opRandomRob_cGate_eq [Nonempty B] {V : Matrix B B ℂ} (hV : V ∈ Matri
   · have hf'_zero : f' = 0 := by
       have h0 : star f' ⬝ᵥ f' = 0 := by rw [hf'_norm, hc1]; norm_num
       have hre : (star f' ⬝ᵥ f').re = 0 := by rw [h0]; rfl
-      rw [star_dot_self_eq_sum_normSq] at hre
+      rw [Matrix.dotProduct_star_self_re] at hre
       ext p
       have hp := (Finset.sum_eq_zero_iff_of_nonneg fun x _ => sq_nonneg ‖f' x‖).1 hre p
         (Finset.mem_univ p)

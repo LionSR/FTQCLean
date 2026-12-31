@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.GateRobustness
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import QICLean.Channel.Positive.NPositivityChainStrict
 
 /-!
 # General Vidal–Tarrach robustness of entanglement for finite-dimensional pure states
@@ -122,14 +123,9 @@ theorem trace_pureMat_mul_pureMat {n : Type*} [Fintype n] (u v : n → ℂ) :
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => by ring
 
-theorem star_dot_self_eq_sum_normSq {n : Type*} [Fintype n] (u : n → ℂ) :
-    (star u ⬝ᵥ u).re = ∑ i, ‖u i‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def, Complex.conj_mul',
-    ← Complex.ofReal_pow, Complex.ofReal_re]
-
 theorem star_dot_self_nonneg {n : Type*} [Fintype n] (u : n → ℂ) :
     0 ≤ (star u ⬝ᵥ u).re := by
-  rw [star_dot_self_eq_sum_normSq]
+  rw [Matrix.dotProduct_star_self_re]
   exact Finset.sum_nonneg fun _ _ => sq_nonneg _
 
 theorem star_dot_mul_symm {n : Type*} [Fintype n] (u v : n → ℂ) :
@@ -957,7 +953,7 @@ theorem exists_schmidt {A : Type u} {B : Type v} [Fintype A] [Fintype B] [Decida
         have hnorm := hg_orth k k
         simp only [↓reduceIte, hlam0, Complex.ofReal_zero] at hnorm
         have hre := congrArg Complex.re hnorm
-        rw [star_dot_self_eq_sum_normSq, Complex.zero_re] at hre
+        rw [Matrix.dotProduct_star_self_re, Complex.zero_re] at hre
         have hsq0 : ‖g k b‖ ^ 2 = 0 :=
           (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1 hre b (Finset.mem_univ b)
         exact norm_eq_zero.1 (sq_eq_zero_iff.1 hsq0)

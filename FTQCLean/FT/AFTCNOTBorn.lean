@@ -108,14 +108,6 @@ noncomputable def cnotPairs (L : TransversalCSSLayer B) : List ((Fin B × ι) ×
   ((univ : Finset (Fin B × ι)).filter fun p => ∃ c, L.gate p.1 = .cnotTgt c).toList.map
     fun p => ((L.partner p.1, p.2), p)
 
-theorem partner_of_tgt (L : TransversalCSSLayer B) {b c : Fin B} (h : L.gate b = .cnotTgt c) :
-    L.partner b = c := by
-  unfold partner; rw [h]
-
-theorem partner_of_ctrl (L : TransversalCSSLayer B) {b t : Fin B} (h : L.gate b = .cnotCtrl t) :
-    L.partner b = t := by
-  unfold partner; rw [h]
-
 /-- **The qubit-pair CNOTs of a transversal CNOT layer** act on Pauli operators as the layer. -/
 theorem apply_cnotGates_cnotPairs (L : TransversalCSSLayer B) (hL : L.IsCNOTLayer)
     (P : Pauli (Fin B × ι)) :
@@ -127,7 +119,7 @@ theorem apply_cnotGates_cnotPairs (L : TransversalCSSLayer B) (hL : L.IsCNOTLaye
       rw [Finset.sum_ite_eq']
       simp only [applyFun, Finset.mem_filter, Finset.mem_univ, true_and]
       cases hg : L.gate i.1 with
-      | cnotTgt c => simp [partner_of_tgt L hg]
+      | cnotTgt c => simp [partner_of_cnotTgt L hg]
       | id => simp
       | hadamard => exact absurd hg (hL _)
       | cnotCtrl t => simp
@@ -138,11 +130,11 @@ theorem apply_cnotGates_cnotPairs (L : TransversalCSSLayer B) (hL : L.IsCNOTLaye
       | cnotCtrl t =>
         have ht := (L.ctrl_pair _ _ hg).2
         rw [Finset.sum_eq_single (t, i.2)]
-        · simp [partner_of_tgt L ht]
+        · simp [partner_of_cnotTgt L ht]
         · rintro ⟨b, q⟩ hb hne
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
           obtain ⟨c, hc⟩ := hb
-          rw [partner_of_tgt L hc, ite_eq_right_iff]
+          rw [partner_of_cnotTgt L hc, ite_eq_right_iff]
           rintro h
           obtain ⟨rfl, rfl⟩ := h
           have := (L.tgt_pair _ _ hc).2
@@ -154,7 +146,7 @@ theorem apply_cnotGates_cnotPairs (L : TransversalCSSLayer B) (hL : L.IsCNOTLaye
         refine (add_eq_left.2 (Finset.sum_eq_zero fun p hp => ?_))
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
         obtain ⟨c, hc⟩ := hp
-        rw [partner_of_tgt L hc, ite_eq_right_iff]
+        rw [partner_of_cnotTgt L hc, ite_eq_right_iff]
         rintro h
         have := (L.tgt_pair _ _ hc).2
         rw [show c = i.1 from congrArg Prod.fst h, hg] at this
@@ -164,7 +156,7 @@ theorem apply_cnotGates_cnotPairs (L : TransversalCSSLayer B) (hL : L.IsCNOTLaye
         refine (add_eq_left.2 (Finset.sum_eq_zero fun p hp => ?_))
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
         obtain ⟨c, hc⟩ := hp
-        rw [partner_of_tgt L hc, ite_eq_right_iff]
+        rw [partner_of_cnotTgt L hc, ite_eq_right_iff]
         rintro h
         have := (L.tgt_pair _ _ hc).2
         rw [show c = i.1 from congrArg Prod.fst h, hg] at this
@@ -178,7 +170,7 @@ theorem apply_cnotGates_cnotPairs (L : TransversalCSSLayer B) (hL : L.IsCNOTLaye
     obtain ⟨p, ⟨c, hc⟩, rfl⟩ := ha
     obtain ⟨p', ⟨c', hc'⟩, rfl⟩ := hb
     simp only at h
-    rw [partner_of_tgt L hc] at h
+    rw [partner_of_cnotTgt L hc] at h
     have := (L.tgt_pair _ _ hc).2
     rw [show c = p'.1 from congrArg Prod.fst h, hc'] at this
     cases this
@@ -1044,13 +1036,6 @@ theorem hammingNorm_comp_le {α β : Type*} [Fintype α] [Fintype β] (f : β �
   unfold hammingNorm
   exact Finset.card_le_card_of_injOn g (fun a ha => by simpa using ha) hg.injOn
 
-theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2) (b : β → F2) :
-    hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
-  unfold hammingNorm
-  rw [← Finset.card_disjSum]
-  congr 1
-  ext x; rcases x with x | x <;> simp
-
 /-- **Transversal spread of the circuit** (Zhou et al., arXiv:2406.17653v2, SI Lemma
 *transversal*, with `t = 1`): a logical fault configuration has weight at least the distance
 `d` of the code. -/
@@ -1118,20 +1103,20 @@ theorem degree_le {r c : ℕ} (hrowX : C.HX.RowWeightLe r) (hcolX : C.HX.ColWeig
     (r := r + 1 + 2) (c := max c (2 + 1)) (fun k => ?_) (fun i => ?_) μ
   · simpa [show r + 1 + 2 - 1 = r + 2 by omega] using h
   · rcases k with d | d
-    · rw [row_inl, hammingNorm_sumElim]
+    · rw [row_inl, F2.hammingNorm_sumElim]
       simp only [hammingNorm_zero, add_zero]
       exact C.xSector.hammingNorm_row_le (a := 2) (by norm_num) hrowZ
         (fun n => (C.layers n).xMat_rowWeightLe) d
-    · rw [row_inr, hammingNorm_sumElim]
+    · rw [row_inr, F2.hammingNorm_sumElim]
       simp only [hammingNorm_zero, zero_add]
       exact C.zSector.hammingNorm_row_le (a := 2) (by norm_num) hrowX
         (fun n => (C.layers n).zMat_rowWeightLe) d
   · rcases i with ν | ν
-    · rw [col_inl, hammingNorm_sumElim]
+    · rw [col_inl, F2.hammingNorm_sumElim]
       simp only [hammingNorm_zero, add_zero]
       exact C.xSector.hammingNorm_col_le (a := 2) (by norm_num) hcolZ
         (fun n => (C.layers n).xMat_colWeightLe) ν
-    · rw [col_inr, hammingNorm_sumElim]
+    · rw [col_inr, F2.hammingNorm_sumElim]
       simp only [hammingNorm_zero, zero_add]
       exact C.zSector.hammingNorm_col_le (a := 2) (by norm_num) hcolX
         (fun n => (C.layers n).zMat_colWeightLe) ν

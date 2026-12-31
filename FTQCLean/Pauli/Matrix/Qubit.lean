@@ -42,6 +42,10 @@ properties listed on pp. 45-46), Section 3.2 (eq. (3.13)).
 
 open Matrix
 
+/-- The square root of two is nonzero as a complex number. -/
+theorem Complex.ofReal_sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+
 namespace Pauli
 
 /-- The character `k ↦ i^k` of the phases `ZMod 4`. -/

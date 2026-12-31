@@ -938,23 +938,17 @@ theorem dsum_L_mulVec (P₁ : DistProblem C₁ O₁ ι₁) (P₂ : DistProblem C
   simp [dsum, Matrix.fromBlocks_mulVec]
 
 omit [Fintype C₁] [Fintype O₁] [Fintype C₂] [Fintype O₂] in
-theorem hammingNorm_sum_elim (f : ι₁ → F2) (g : ι₂ → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
-omit [Fintype C₁] [Fintype O₁] [Fintype C₂] [Fintype O₂] in
 theorem hammingNorm_comp_inl_le (f : ι₁ ⊕ ι₂ → F2) :
     hammingNorm (f ∘ Sum.inl) ≤ hammingNorm f := by
   conv_rhs => rw [← Sum.elim_comp_inl_inr f]
-  rw [hammingNorm_sum_elim]
+  rw [F2.hammingNorm_sumElim]
   exact Nat.le_add_right _ _
 
 omit [Fintype C₁] [Fintype O₁] [Fintype C₂] [Fintype O₂] in
 theorem hammingNorm_comp_inr_le (f : ι₁ ⊕ ι₂ → F2) :
     hammingNorm (f ∘ Sum.inr) ≤ hammingNorm f := by
   conv_rhs => rw [← Sum.elim_comp_inl_inr f]
-  rw [hammingNorm_sum_elim]
+  rw [F2.hammingNorm_sumElim]
   exact Nat.le_add_left _ _
 
 theorem dsum_row_le {P₁ : DistProblem C₁ O₁ ι₁} {P₂ : DistProblem C₂ O₂ ι₂} {r : ℕ}
@@ -964,12 +958,12 @@ theorem dsum_row_le {P₁ : DistProblem C₁ O₁ ι₁} {P₂ : DistProblem C�
   · have : (dsum P₁ P₂).H.row (Sum.inl j) = Sum.elim (P₁.H.row j) (0 : ι₂ → F2) := by
       funext x
       rcases x with x | x <;> rfl
-    rw [this, hammingNorm_sum_elim, hammingNorm_zero, add_zero]
+    rw [this, F2.hammingNorm_sumElim, hammingNorm_zero, add_zero]
     exact h₁ j
   · have : (dsum P₁ P₂).H.row (Sum.inr j) = Sum.elim (0 : ι₁ → F2) (P₂.H.row j) := by
       funext x
       rcases x with x | x <;> rfl
-    rw [this, hammingNorm_sum_elim, hammingNorm_zero, zero_add]
+    rw [this, F2.hammingNorm_sumElim, hammingNorm_zero, zero_add]
     exact h₂ j
 
 theorem dsum_col_le {P₁ : DistProblem C₁ O₁ ι₁} {P₂ : DistProblem C₂ O₂ ι₂} {c : ℕ}
@@ -979,12 +973,12 @@ theorem dsum_col_le {P₁ : DistProblem C₁ O₁ ι₁} {P₂ : DistProblem C�
   · have : (dsum P₁ P₂).H.col (Sum.inl q) = Sum.elim (P₁.H.col q) (0 : C₂ → F2) := by
       funext x
       rcases x with x | x <;> rfl
-    rw [this, hammingNorm_sum_elim, hammingNorm_zero, add_zero]
+    rw [this, F2.hammingNorm_sumElim, hammingNorm_zero, add_zero]
     exact h₁ q
   · have : (dsum P₁ P₂).H.col (Sum.inr q) = Sum.elim (0 : C₁ → F2) (P₂.H.col q) := by
       funext x
       rcases x with x | x <;> rfl
-    rw [this, hammingNorm_sum_elim, hammingNorm_zero, zero_add]
+    rw [this, F2.hammingNorm_sumElim, hammingNorm_zero, zero_add]
     exact h₂ q
 
 /-- The direct sum has the smaller of the two distances. -/

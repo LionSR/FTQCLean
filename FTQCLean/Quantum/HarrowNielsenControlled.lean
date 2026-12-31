@@ -89,7 +89,7 @@ private theorem eq_zero_of_posSemidef_of_trace_re_eq_zero {n : Type*} [Fintype n
     rw [← h0, trace_sum, Complex.re_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     change (∑ x : n, ‖u i x‖ ^ 2) = (pureMat (u i)).trace.re
-    rw [trace_pureMat, star_dot_self_eq_sum_normSq]
+    rw [trace_pureMat, Matrix.dotProduct_star_self_re]
   refine Finset.sum_eq_zero fun i _ => ?_
   have hi : ∑ x : n, ‖u i x‖ ^ 2 = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg
@@ -895,7 +895,7 @@ private theorem exists_unitary_diag_two {V : Matrix (Fin 2) (Fin 2) ℂ}
       set r : ℝ := (star u₀ ⬝ᵥ u₀).re
       have hr_pos : 0 < r := by
         have hsum : r = ‖u₀ 0‖ ^ 2 + ‖u₀ 1‖ ^ 2 := by
-          simp only [r, star_dot_self_eq_sum_normSq, Fin.sum_univ_two]
+          simp only [r, Matrix.dotProduct_star_self_re, Fin.sum_univ_two]
         have hne : u₀ 0 ≠ 0 ∨ u₀ 1 ≠ 0 := by
           by_contra h; push Not at h
           exact hu₀ (by ext i; fin_cases i <;> [exact h.1; exact h.2])

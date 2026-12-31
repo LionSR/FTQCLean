@@ -38,11 +38,6 @@ section Basic
 
 variable {ι : Type*} [Fintype ι]
 
-theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 theorem hammingNorm_add_mod_two (x y : ι → F2) :
     hammingNorm (x + y) % 2 = (hammingNorm x + hammingNorm y) % 2 := by
   rw [← ZMod.natCast_eq_natCast_iff']
@@ -131,7 +126,7 @@ theorem hammingNorm_split [Fintype α] [Fintype β] (v : α ⊕ (α ⊕ β) → 
     funext i
     rcases i with a | a | b <;> rfl
   conv_lhs => rw [hv]
-  rw [hammingNorm_sumElim, hammingNorm_sumElim, add_assoc]
+  rw [F2.hammingNorm_sumElim, F2.hammingNorm_sumElim, add_assoc]
 
 theorem dotProduct_split [Fintype α] [Fintype β] (v z : α ⊕ (α ⊕ β) → F2) :
     v ⬝ᵥ z = pA v ⬝ᵥ pA z + pB v ⬝ᵥ pB z + pC v ⬝ᵥ pC z := by
