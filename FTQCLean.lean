@@ -4163,6 +4163,8 @@ import FTQCLean.Quantum.Code.QuditAMEShadow
 import FTQCLean.Quantum.Code.QuditStabAME
 import FTQCLean.Quantum.Code.QuditStabAMEEven
 import FTQCLean.Quantum.Code.QuditStabAMEHigher
+import FTQCLean.Quantum.Code.QuditAMEPairing
+import FTQCLean.Quantum.Code.QuditStabAMEFourteen
 import FTQCLean.Quantum.Code.MaximalErrorSets
 import FTQCLean.Quantum.Code.SingletonEnumerator
 import FTQCLean.Quantum.TwoRegisterGate

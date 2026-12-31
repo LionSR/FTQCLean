@@ -11,6 +11,8 @@ import FTQCLean.Quantum.Code.QuditAMEShadow
 import FTQCLean.Quantum.Code.QuditStabAME
 import FTQCLean.Quantum.Code.QuditStabAMEEven
 import FTQCLean.Quantum.Code.QuditStabAMEHigher
+import FTQCLean.Quantum.Code.QuditAMEPairing
+import FTQCLean.Quantum.Code.QuditStabAMEFourteen
 
 /-!
 # Regression Checks: Tarry, Bose–Shrikhande–Parker, and Qudit AME Classification
@@ -38,6 +40,14 @@ Smoke tests and type checks for the Cycle 25–26 formalizations:
   and `AME(11, 9)`, giving complete prime-power classifications of `AME(9, q)`, `AME(10, q)`, and
   `AME(12, q)`, `AME(11, d)` for all prime-power factors `≥ 4`, and `AME(12, d)` for all
   prime-power factors `≥ 5`.
+* Universal AME-to-MDS puncturing (`QCode.exists_pure_pred_of_ame_even`,
+  `QCode.exists_ame_pred_of_ame_even`), general tensor-product closure of pure `((n, K, δ))_d`
+  codes (`QCode.exists_isQuditPure_mul_general`), nested-RS pure quantum MDS codes
+  (`QCode.exists_pure_quantumMDS_of_primePow_ge`, `exists_pure_quantumMDS_of_primePow_factors_ge`),
+  pure-code pairing (`QCode.exists_ame_mul_of_weightCoeff_zero_and_pure`) giving `AME(11, 2q)` for
+  `q` with prime-power factors `≥ 5` (`AME(11, 10)`, `AME(11, 14)`, `AME(11, 18)`), `AME(14, q)`
+  and `AME(13, q)` for all `q ≥ 5` (`AME(14, 5/7/8/9/11)`), and higher-length `Sh₀` bounds
+  (`QCode.five_le_dim_of_ame_sixteen`, `QCode.five_le_dim_of_ame_twenty`).
 -/
 
 open Module
@@ -188,3 +198,67 @@ example : ∃ Q : QCode (Fin 9 → ZMod 9), finrank ℂ Q = 1 ∧ Q.IsQuditPure 
 
 example : (∃ Q : QCode (Fin 10 → ZMod 2), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6) ↔ False := by
   simpa using QCode.exists_ame_ten_primePow_iff (p := 2) (e := 1) (by decide) (by omega)
+
+-- Universal AME-to-MDS puncturing, pure-code pairing AME(11, 2q), and nested-RS quantum MDS codes
+example : ∃ Q : QCode (Fin 11 → ZMod 10), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_of_odd_primePow_factors_ge_five (d := 10) (by omega) fun p hp hp2 hpd => by
+    have hle : p ≤ 10 := Nat.le_of_dvd (by omega) hpd
+    have hp5 : p = 5 := by
+      have := hp.two_le
+      interval_cases p <;> first
+        | rfl
+        | exact absurd hp (by decide)
+        | exact absurd hpd (by decide)
+        | exact absurd hp2 (by decide)
+    subst hp5
+    have hpos : 0 < (10 : ℕ).factorization 5 :=
+      Nat.Prime.factorization_pos_of_dvd hp (by omega) hpd
+    exact le_trans (by omega) (Nat.le_self_pow hpos.ne' 5)
+
+example : ∃ Q : QCode (Fin 11 → ZMod 14), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_two_mul_of_primePow_factors_ge_five (q := 7) (by omega) fun p hp hpd => by
+    have hp7 : p = 7 := (Nat.prime_dvd_prime_iff_eq hp (by decide)).1 hpd
+    subst hp7
+    have hpos : 0 < (7 : ℕ).factorization 7 :=
+      Nat.Prime.factorization_pos_of_dvd hp (by omega) hpd
+    exact le_trans (by omega) (Nat.le_self_pow hpos.ne' 7)
+
+example : ∃ Q : QCode (Fin 7 → ZMod 7), finrank ℂ Q = 7 ^ 3 ∧ Q.IsQuditPure 3 :=
+  QCode.exists_pure_quantumMDS_of_primePow_ge (n := 7) (δ := 2) (p := 7) (e := 1)
+    (by decide) (by omega) (by omega) (by decide)
+
+-- AME(14, q) and AME(13, q) for q ∈ {5, 7, 8, 9, 11}, prime-power/composite families, & Sh₀ bounds
+example : ∃ Q : QCode (Fin 14 → ZMod 5), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
+  QCode.exists_ame_fourteen_ququint
+
+example : ∃ Q : QCode (Fin 13 → ZMod 5), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_thirteen_ququint
+
+example : ∃ Q : QCode (Fin 14 → ZMod 7), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
+  QCode.exists_ame_fourteen_qusept
+
+example : ∃ Q : QCode (Fin 14 → ZMod 8), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
+  QCode.exists_ame_fourteen_quooct
+
+example : ∃ Q : QCode (Fin 14 → ZMod 9), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
+  QCode.exists_ame_fourteen_qunine
+
+example : ∃ Q : QCode (Fin 14 → ZMod 11), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
+  QCode.exists_ame_fourteen_queleven
+
+example : ∃ Q : QCode (Fin 13 → ZMod 11), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_thirteen_queleven
+
+example : ∃ Q : QCode (Fin 14 → ZMod 25), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
+  QCode.exists_ame_fourteen_of_primePow_ge_five (p := 5) (e := 2) (by decide) (by decide)
+
+example : ∃ Q : QCode (Fin 13 → ZMod 25), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_thirteen_of_primePow_ge_five (p := 5) (e := 2) (by decide) (by decide)
+
+example (Q : QCode (Fin 16 → ZMod 4)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 9) : False := by
+  have := QCode.five_le_dim_of_ame_sixteen Q (by omega) hK hp (by simp)
+  omega
+
+example (Q : QCode (Fin 20 → ZMod 4)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 11) : False := by
+  have := QCode.five_le_dim_of_ame_twenty Q (by omega) hK hp (by simp)
+  omega
