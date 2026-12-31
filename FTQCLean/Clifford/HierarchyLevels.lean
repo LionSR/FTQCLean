@@ -206,11 +206,6 @@ theorem tof_mul_X_of_ne (hat : a ≠ t) (hbt : b ≠ t) {i : ι} (hia : i ≠ a)
     Ne.symm hia, Ne.symm hib, Ne.symm hit, ite_true, ite_false]
   split_ifs <;> subst_vars <;> ring_nf <;> simp_all [show (2 : F2) = 0 from rfl]
 
-private theorem cnot_mem_clifford' {c t : ι} (h : c ≠ t) :
-    (⟨cnot c t, cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
-  (exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup h) (PauliAut.cnot c t h)
-    (cnot_mul_toMatrix c t h)).1
-
 /-- The Toffoli gate as an element of the unitary group. -/
 noncomputable def tofU (hat : a ≠ t) (hbt : b ≠ t) : Matrix.unitaryGroup (ι → F2) ℂ :=
   ⟨tof a b t, tof_mem_unitaryGroup hat hbt⟩
@@ -240,14 +235,14 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
           Pauli.toUnitary (Pauli.X i) * ⟨cnot b t, cnot_mem_unitaryGroup hbt⟩ :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_X_left_mul_tof hab hat hbt))
       rw [this]
-      exact mul_mem (ofPauli _).property (cnot_mem_clifford' hbt)
+      exact mul_mem (ofPauli _).property (cnot_mem_clifford hbt)
     by_cases hib : i = b
     · subst hib
       have : tofU hat hbt * Pauli.toUnitary (Pauli.X i) * (tofU hat hbt)⁻¹ =
           ⟨cnot a t, cnot_mem_unitaryGroup hat⟩ * Pauli.toUnitary (Pauli.X i) :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_X_right_mul_tof hab hat hbt))
       rw [this]
-      exact mul_mem (cnot_mem_clifford' hat) (ofPauli _).property
+      exact mul_mem (cnot_mem_clifford hat) (ofPauli _).property
     by_cases hit : i = t
     · subst hit
       exact hcomm _ (tof_mul_X_target_mul_tof hat hbt)

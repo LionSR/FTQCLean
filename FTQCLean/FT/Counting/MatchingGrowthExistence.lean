@@ -117,8 +117,6 @@ private noncomputable def pairsOf (M : Finset (Sym2 {v : V // σ v ≠ 0}))
     (Bd : Finset {v : V // σ v ≠ 0}) (o : {v : V // σ v ≠ 0} → V) : Finset (V × V) :=
   M.image (fun e => (e.out.1.val, e.out.2.val)) ∪ Bd.image fun u => (u.val, o u)
 
-private theorem mk_out {D : Type*} (e : Sym2 D) : s(e.out.1, e.out.2) = e := Quot.out_eq e
-
 omit [Fintype V] in
 private theorem mem_pairsOf {m : V × V} : m ∈ pairsOf M Bd o ↔
     (∃ u w, s(u, w) ∈ M ∧ s(u, w).out = (u, w) ∧ m = (u.val, w.val)) ∨
@@ -126,7 +124,7 @@ private theorem mem_pairsOf {m : V × V} : m ∈ pairsOf M Bd o ↔
   simp only [pairsOf, mem_union, mem_image]
   refine or_congr ⟨?_, ?_⟩ ⟨fun ⟨u, h, h'⟩ => ⟨u, h, h'.symm⟩, fun ⟨u, h, h'⟩ => ⟨u, h, h'.symm⟩⟩
   · rintro ⟨e, he, rfl⟩
-    exact ⟨e.out.1, e.out.2, by rwa [mk_out], by rw [mk_out], rfl⟩
+    exact ⟨e.out.1, e.out.2, by rwa [Sym2.mk_fst_out_snd_out], by rw [Sym2.mk_fst_out_snd_out], rfl⟩
   · rintro ⟨u, w, h, h1, rfl⟩
     exact ⟨_, h, by simp only [h1]⟩
 
@@ -146,7 +144,7 @@ private theorem covered_pairsOf (hBdO : ∀ u ∈ Bd, σ (o u) = 0) (v : {v : V 
   · rintro (h | h)
     · obtain ⟨e, he, hv⟩ := Edmonds.mem_cover.1 h
       refine ⟨_, mem_union_left _ (mem_image_of_mem _ he), ?_⟩
-      rw [← mk_out e] at hv
+      rw [← Sym2.mk_fst_out_snd_out e] at hv
       rcases Sym2.mem_iff.1 hv with hv | hv
       · exact Or.inl (congrArg Subtype.val hv.symm)
       · exact Or.inr (congrArg Subtype.val hv.symm)
@@ -189,7 +187,8 @@ private theorem card_inside_pairsOf {B : Finset {v : V // σ v ≠ 0}} {B' : Fin
     refine mem_filter.2 ⟨mem_union_left _ (mem_image_of_mem _ he), ?_, ?_⟩
     · exact (hmem _).2 (hs (Sym2.mem_toFinset.2 (Sym2.out_fst_mem e)))
     · exact (hmem _).2 (hs (Sym2.mem_toFinset.2 (Sym2.out_snd_mem e)))
-  · rw [← mk_out e, ← mk_out e', Subtype.ext (congrArg Prod.fst h),
+  · rw [← Sym2.mk_fst_out_snd_out e, ← Sym2.mk_fst_out_snd_out e', Subtype.ext (congrArg Prod.fst
+      h),
       Subtype.ext (congrArg Prod.snd h)]
   · obtain ⟨hm, h1, h2⟩ := mem_filter.1 hm
     rcases mem_pairsOf.1 hm with ⟨u, w, he, ho, rfl⟩ | ⟨u, hu, rfl⟩

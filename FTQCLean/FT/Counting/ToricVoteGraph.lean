@@ -119,13 +119,10 @@ theorem length_of_logical (hL : 2 ≤ L) (cut : Site L) (C : Finset (Link L M))
 
 /-! ## Degree and number of roots -/
 
-private def touchingEdges (v : Site L) : Finset (Edge L) :=
-  [Sum.inl v, .inl (finRotate L v.1, v.2), .inr v, .inr (v.1, (finRotate L).symm v.2)].toFinset
-
 private theorem touching_of_end (v : Site L) (e : Edge L)
-    (h : (toricEnds e).1 = v ∨ (toricEnds e).2 = v) : e ∈ touchingEdges v := by
+    (h : (toricEnds e).1 = v ∨ (toricEnds e).2 = v) : e ∈ incidentEdges v := by
   rcases h with rfl | rfl <;> rcases e with ⟨i,j⟩ | ⟨i,j⟩ <;>
-    simp [touchingEdges, toricEnds, -finRotate_apply, -finRotate_symm_apply]
+    simp [incidentEdges, toricEnds, -finRotate_apply, -finRotate_symm_apply]
 
 private theorem atTime_injective (a : Bool) : Function.Injective (fun j : Fin M => atTime j a) := by
   intro i j h
@@ -142,7 +139,7 @@ theorem degree_le (hL : 2 ≤ L) (x : Vertex L M) :
     (mem_filter.mp (mem_toLeft.mp hi)).2
   have hs : S.toLeft.card ≤ 16 := by
     refine (card_le_card_of_injOn Prod.snd
-      (t := touchingEdges x.2 ×ˢ (univ : Finset (Bool × Bool))) ?_ ?_).trans ?_
+      (t := incidentEdges x.2 ×ˢ (univ : Finset (Bool × Bool))) ?_ ?_).trans ?_
     · intro i hi
       exact mem_product.mpr ⟨touching_of_end _ _ ((left i hi).imp
         (congrArg Prod.snd) (congrArg Prod.snd)), mem_univ _⟩
@@ -157,7 +154,7 @@ theorem degree_le (hL : 2 ≤ L) (x : Vertex L M) :
       · exact (toricEnds_ne hL e h.2).elim
       · exact (toricEnds_ne hL e h.2.symm).elim
       · exact Prod.ext (atTime_injective b h.1) rfl
-    · have ht : (touchingEdges x.2).card ≤ 4 := List.toFinset_card_le _
+    · have ht : (incidentEdges x.2).card ≤ 4 := List.toFinset_card_le _
       simp only [card_product, card_univ, Fintype.card_prod, Fintype.card_bool]
       omega
   have hv : S.toRight.card ≤ 2 := by

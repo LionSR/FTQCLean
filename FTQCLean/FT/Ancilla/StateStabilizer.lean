@@ -321,7 +321,7 @@ theorem cliffordAncState_encodedGate_ne_zero {S : StabCode ι} (F : S.Frame lam 
   have hP : S.projector * F.encoderMatrix z = F.encoderMatrix z :=
     matrix_eq_of_forall_mulVec fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+      exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
   have hU0 : U = 0 := by
     have h1 := congrArg (fun M => (F.encoderMatrix z)ᴴ * (M * F.encoderMatrix z)) h0
     simp only [Matrix.zero_mul, Matrix.mul_zero, Matrix.mul_assoc, hP] at h1

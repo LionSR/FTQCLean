@@ -20,6 +20,10 @@ namespace Toric.Spacetime
 
 variable {L T : ℕ}
 
+/-- The error locations of the spacetime lattice: a data error on an edge or a readout flip at a
+site in one noisy round. -/
+abbrev Location (L T : ℕ) := (Fin T × Edge L) ⊕ (Fin T × Site L)
+
 /-- Spatial edges are new data errors, and temporal edges are flipped readout bits. -/
 structure History (L T : ℕ) where
   data : Fin T → Edge L → F2

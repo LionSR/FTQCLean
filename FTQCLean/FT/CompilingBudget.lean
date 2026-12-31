@@ -70,24 +70,6 @@ open scoped Matrix.Norms.L2Operator
 
 namespace CompilingBudget
 
-/-- A unitary element of a C*-ring has norm at most one. -/
-theorem norm_le_one_of_mem_unitary {E : Type*} [NormedRing E] [StarRing E] [CStarRing E] {U : E}
-    (hU : U ∈ unitary E) : ‖U‖ ≤ 1 := by
-  have h1 : ‖(1 : E)‖ * ‖(1 : E)‖ = ‖(1 : E)‖ := by
-    have := CStarRing.norm_star_mul_self (x := (1 : E))
-    rwa [star_one, one_mul, eq_comm] at this
-  have h2 : ‖U‖ * ‖U‖ = ‖(1 : E)‖ := by
-    rw [← CStarRing.norm_star_mul_self, Unitary.star_mul_self_of_mem hU]
-  have h3 : ‖(1 : E)‖ ≤ 1 := by
-    by_contra h
-    push Not at h
-    have := mul_lt_mul_of_pos_right h (lt_trans one_pos h)
-    linarith
-  by_contra h
-  push Not at h
-  have := mul_lt_mul'' h h zero_le_one zero_le_one
-  linarith
-
 /-! ### The Born-rule distribution and its continuity -/
 
 section Born
@@ -154,7 +136,7 @@ theorem norm_circuitOut_of_unitary {M : Matrix n n ℂ} (hM : M ∈ unitary (Mat
     (ψ : EuclideanSpace ℂ n) : ‖circuitOut M ψ‖ = ‖ψ‖ := by
   apply le_antisymm
   · calc ‖circuitOut M ψ‖ ≤ ‖M‖ * ‖ψ‖ := norm_circuitOut_le M ψ
-      _ ≤ 1 * ‖ψ‖ := by gcongr; exact norm_le_one_of_mem_unitary hM
+      _ ≤ 1 * ‖ψ‖ := by gcongr; exact CStarRing.norm_le_one_of_mem_unitary hM
       _ = ‖ψ‖ := one_mul _
   · have hψ : ψ = circuitOut (star M) (circuitOut M ψ) := by
       ext x
@@ -162,7 +144,7 @@ theorem norm_circuitOut_of_unitary {M : Matrix n n ℂ} (hM : M ∈ unitary (Mat
     calc ‖ψ‖ = ‖circuitOut (star M) (circuitOut M ψ)‖ := by rw [← hψ]
       _ ≤ ‖star M‖ * ‖circuitOut M ψ‖ := norm_circuitOut_le _ _
       _ ≤ 1 * ‖circuitOut M ψ‖ := by
-          gcongr; exact norm_le_one_of_mem_unitary (Unitary.star_mem hM)
+          gcongr; exact CStarRing.norm_le_one_of_mem_unitary (Unitary.star_mem hM)
       _ = ‖circuitOut M ψ‖ := one_mul _
 
 /-- **Approximate gates move the output distribution by at most `T δ`** (Gottesman,
@@ -280,7 +262,7 @@ theorem norm_errFactor_sub_one {V : A} (hV : V ∈ unitary A) (V' : A) :
 
 theorem norm_errFactor_le {V V' : A} (hV : V ∈ unitary A) (hV' : V' ∈ unitary A) :
     ‖errFactor V V'‖ ≤ 1 :=
-  norm_le_one_of_mem_unitary (Submonoid.mul_mem _ (Unitary.star_mem hV) hV')
+  CStarRing.norm_le_one_of_mem_unitary (Submonoid.mul_mem _ (Unitary.star_mem hV) hV')
 
 /-- **Approximate gates are a coherent error with a locally bounded weight** (Gottesman,
 Section 15.1.1, with Lemma 15.6 of Section 15.8): replace the gates `V i` of a circuit by
@@ -303,7 +285,7 @@ theorem approxGates_isLocallyBounded [NormedAlgebra ℂ A] [NormOneClass A] {T :
     rw [FaultPathExpansion.interleavedProduct_apply]
     congr 1
     exact List.ofFn_inj.mpr (funext fun i => mul_errFactor (hV i) (V' i))
-  have hG : ∀ k, ‖V k‖ ≤ 1 := fun k => norm_le_one_of_mem_unitary (hV k)
+  have hG : ∀ k, ‖V k‖ ≤ 1 := fun k => CStarRing.norm_le_one_of_mem_unitary (hV k)
   refine ⟨hprod, by rw [FaultPathExpansion.sum_fineWeight, hprod], ?_⟩
   have hloc := FaultPathExpansion.isLocallyBounded_fineWeight
     (FaultPathExpansion.interleavedProduct T V)

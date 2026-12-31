@@ -108,10 +108,11 @@ def toLoc : KrausFamily F2 ((Fin 1 → F2) × Unit) :=
 theorem toLoc_isTP : toLoc.IsTP := by
   refine isTP_single ?_
   ext x x'
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, ← Equiv.sum_comp bitEquiv]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, ← Equiv.sum_comp (Equiv.funUnique (Fin 1) F2).symm]
   simp only [conjTranspose_apply, of_apply, univ_unique, sum_singleton]
-  have h : ∀ a : F2, star (if x = bitEquiv a 0 then (1 : ℂ) else 0) *
-      (if x' = bitEquiv a 0 then 1 else 0) = if a = x then (if x' = x then 1 else 0) else 0 := by
+  have h : ∀ a : F2, star (if x = (Equiv.funUnique (Fin 1) F2).symm a 0 then (1 : ℂ) else 0) *
+      (if x' = (Equiv.funUnique (Fin 1) F2).symm a 0 then 1 else 0) = if a = x then (if x' = x then
+        1 else 0) else 0 := by
     intro a
     change star (if x = a then (1 : ℂ) else 0) * (if x' = a then 1 else 0) = _
     by_cases ha : x = a
@@ -129,9 +130,10 @@ theorem map_visFamily_prep {ψ : F2 → ℂ} {J : F2 → Matrix (Fin 1 → F2) (
   refine LinearMap.ext fun X => ?_
   rw [LinearMap.comp_apply, toLoc, KrausFamily.map_single, KrausFamily.map_apply,
     KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
-  refine Fintype.sum_equiv bitEquiv _ _ fun x => ?_
+  refine Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2).symm _ _ fun x => ?_
   have h : (visFamily J fun _ => ()).op x = (Matrix.of fun (y : (Fin 1 → F2) × Unit) (a : F2) =>
-      if a = y.1 0 then (1 : ℂ) else 0) * (discardPrep (Fin 1 → F2) ψ).op (bitEquiv x) := by
+      if a = y.1 0 then (1 : ℂ) else 0) * (discardPrep (Fin 1 → F2) ψ).op ((Equiv.funUnique (Fin 1)
+        F2).symm x) := by
     ext y x'
     rw [Matrix.mul_apply]
     simp only [visFamily, hJ, place1_prep, discardPrep, of_apply, ite_mul, one_mul, zero_mul,

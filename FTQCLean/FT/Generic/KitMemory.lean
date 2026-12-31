@@ -130,34 +130,6 @@ variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [Decidable
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
   {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
-/-- A location of the compiled circuit belongs to the EC gadget of `k` exactly when it is a
-location of this EC gadget. -/
-theorem isEC_ce_iff (x : Fin (K.nc C + 2)) (k : Layout.ULink C.blk) :
-    IsEC (K.ce C) x k ↔ ∃ a, K.locE C x = .inr (k, a) := by
-  constructor
-  · rintro ⟨a, h⟩
-    change K.csite C (K.locE C x) = _ at h
-    rcases hl : K.locE C x with ⟨j, i⟩ | ⟨k', i⟩ <;> rw [hl] at h
-    · exact absurd h.symm (DagExRec.Site.ec_ne_gad _ _ _ _)
-    · obtain ⟨rfl, rfl⟩ := DagExRec.Site.ec_injective2 h
-      exact ⟨i, rfl⟩
-  · rintro ⟨a, h⟩
-    exact ⟨a, by change K.csite C (K.locE C x) = _; rw [h]; rfl⟩
-
-/-- A location of the compiled circuit belongs to the gadget of `j` exactly when it is a
-location of this gadget. -/
-theorem isGad_ce_iff (x : Fin (K.nc C + 2)) (j : Fin (n + 2)) :
-    IsGad (K.ce C) x j ↔ ∃ i, K.locE C x = .inl ⟨j, i⟩ := by
-  constructor
-  · rintro ⟨a, h⟩
-    change K.csite C (K.locE C x) = _ at h
-    rcases hl : K.locE C x with ⟨j', i⟩ | ⟨k, i⟩ <;> rw [hl] at h
-    · obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.1 (Sum.inr_injective h)
-      exact ⟨i, rfl⟩
-    · exact absurd h (DagExRec.Site.ec_ne_gad _ _ _ _)
-  · rintro ⟨i, h⟩
-    exact ⟨_, by change K.csite C (K.locE C x) = _; rw [h]; rfl⟩
-
 /-- The segment of a location of the EC gadget of a link is the producer of the link. -/
 theorem segOf_ce_of_inr {x : Fin (K.nc C + 2)} {k : Layout.ULink C.blk} {a : Fin (K.ne + 2)}
     (h : K.locE C x = .inr (k, a)) : segOf (K.ce C) C.layout x = k.val.1 := by

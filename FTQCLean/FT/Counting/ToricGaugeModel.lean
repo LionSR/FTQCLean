@@ -109,11 +109,6 @@ private theorem loops_add_mem (hL : 2 ≤ L) (base : Site L) (w : F2 × F2) (s :
   rw [Submodule.mem_toAddSubgroup, LinearMap.mem_ker, map_add, boundary_loops,
     boundary_faceBoundary hL, add_zero]
 
-private theorem rbim_const_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    0 < Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2 := by
-  have : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
-  positivity
-
 /-- **Perfect syndrome measurements: the posterior probability of a homology class is a ratio of
 partition functions of the random-bond Ising model.** Let every edge of the `L × L` torus suffer a
 phase flip independently with rate `0 < p < 1`, and let `E` be a set of edges with the observed
@@ -132,9 +127,6 @@ theorem posterior_eq_rbimPartition_ratio (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) 
   CosetDecoding.posterior_eq_ratio boundary_eq_iff (fun _ hn => existsUnique_loops hL base hn)
     (loops_add_mem hL base) (rbim_const_pos hp0 hp1).ne' (cosetProb_eq_rbimPartition hL hp0 hp1) E w
 
-theorem gauge_rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
-  sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-
 /-- **The probability of success of maximum-likelihood decoding is a disorder average.** It is the
 average over the error `E`, which gives the signs of the bonds, of the largest of the four ratios
 `Z(E + ℓ_w) / ∑ w', Z(E + ℓ_w')` of partition functions of the random-bond Ising model. -/
@@ -147,7 +139,7 @@ theorem succProb_eq_sum_rbimPartition (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp
         ∑ w, rbimPartition (nishimoriBeta p) (E + loops base w)) :=
   CosetDecoding.succProb_eq_sum_of_isMaxLikelihood boundary_eq_iff
     (fun _ hn => existsUnique_loops hL base hn) (loops_add_mem hL base) (rbim_const_pos hp0 hp1)
-    (cosetProb_eq_rbimPartition hL hp0 hp1) (gauge_rbimPartition_pos _) hQ
+    (cosetProb_eq_rbimPartition hL hp0 hp1) (rbimPartition_pos _) hQ
 
 /-! ### Differences in time -/
 

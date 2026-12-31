@@ -215,22 +215,23 @@ theorem valid_iff_ov {s : κ × ι → F2} {F : Qb κ ι → F2} :
 /-- Restricting the syndrome to `N` preserves validity of flips whose syndrome lies in `N`. -/
 theorem valid_res_iff {N : Finset (κ × ι)} {s : κ × ι → F2} {F : Qb κ ι → F2}
     (hFN : ∀ k, (hgpHX H H *ᵥ F) k ≠ 0 → k ∈ N) :
-    Valid H cA β (res N s) F ↔ Valid H cA β s F := by
+    Valid H cA β (F2.restrict N s) F ↔ Valid H cA β s F := by
   rw [valid_iff_ov, valid_iff_ov, ov_res_eq s hFN]
 
-/-- Restricting the syndrome cannot make an invalid flip valid (`ov(res N s, t) ≤ ov(s, t)`). -/
+/-- Restricting the syndrome cannot make an invalid flip valid (`ov(F2.restrict N s, t) ≤ ov(s,
+t)`). -/
 theorem valid_of_valid_res {N : Finset (κ × ι)} {s : κ × ι → F2} {F : Qb κ ι → F2}
-    (hF : Valid H cA β (res N s) F) : Valid H cA β s F := by
+    (hF : Valid H cA β (F2.restrict N s) F) : Valid H cA β s F := by
   rw [valid_iff_ov] at hF ⊢
   obtain ⟨a, b, P, Q, hP, hQ, hne, hFeq, h1, h2⟩ := hF
-  have hov : (ov (res N s) (hgpHX H H *ᵥ F) : ℝ) ≤ ov s (hgpHX H H *ᵥ F) := by
+  have hov : (ov (F2.restrict N s) (hgpHX H H *ᵥ F) : ℝ) ≤ ov s (hgpHX H H *ᵥ F) := by
     exact_mod_cast ov_res_le N s (hgpHX H H *ᵥ F)
   exact ⟨a, b, P, Q, hP, hQ, hne, hFeq, h1, by linarith⟩
 
 /-- A stopped state of FGL Algorithm 2 stays stopped on any restriction of the observed syndrome
 (FGL, Lemma 19). -/
 theorem terminal_res {N : Finset (κ × ι)} {st : (κ × ι → F2) × (Qb κ ι → F2)}
-    (h : Terminal H cA β st) (C : Qb κ ι → F2) : Terminal H cA β (res N st.1, C) :=
+    (h : Terminal H cA β st) (C : Qb κ ι → F2) : Terminal H cA β (F2.restrict N st.1, C) :=
   fun F hF => h F (valid_of_valid_res hF)
 
 variable (H cA β) in
@@ -275,7 +276,7 @@ theorem FGLRun.restrict {N : Finset (κ × ι)} (P : (Qb κ ι → F2) → Prop)
     {s : κ × ι → F2} {L : List (Qb κ ι → F2)} (h : FGLRun H cA β s L)
     (hP : ∀ F ∈ L, P F → ∀ k, (hgpHX H H *ᵥ F) k ≠ 0 → k ∈ N)
     (hnP : ∀ F ∈ L, ¬ P F → ∀ k ∈ N, (hgpHX H H *ᵥ F) k = 0) :
-    FGLRun H cA β (res N s) (L.filter P) := by
+    FGLRun H cA β (F2.restrict N s) (L.filter P) := by
   induction h with
   | nil s => exact .nil _
   | @cons s F L hF _ ih =>
@@ -284,11 +285,11 @@ theorem FGLRun.restrict {N : Finset (κ × ι)} (P : (Qb κ ι → F2) → Prop)
     by_cases hPF : P F
     · rw [List.filter_cons_of_pos (by simp [hPF])]
       have hFN := hP F List.mem_cons_self hPF
-      have hres : res N (s + hgpHX H H *ᵥ F) = res N s + hgpHX H H *ᵥ F := by
+      have hres : F2.restrict N (s + hgpHX H H *ᵥ F) = F2.restrict N s + hgpHX H H *ᵥ F := by
         rw [res_add, res_eq_self hFN]
       exact .cons ((valid_res_iff hFN).2 hF) (hres ▸ ih hP' hnP')
     · rw [List.filter_cons_of_neg (by simp [hPF])]
-      have hres : res N (s + hgpHX H H *ᵥ F) = res N s := by
+      have hres : F2.restrict N (s + hgpHX H H *ᵥ F) = F2.restrict N s := by
         rw [res_add, res_eq_zero (hnP F List.mem_cons_self hPF), add_zero]
       exact hres ▸ ih hP' hnP'
 
@@ -335,10 +336,10 @@ theorem FGLRun.sum_le_mFlip (hcA : 0 < cA) (hβ0 : 0 < β) {s : κ × ι → F2}
 theorem fglRun_res {Φ Y : Finset (Qb κ ι ⊕ (κ × ι))} {L : List (Qb κ ι → F2)}
     (hY : Sep (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) Y)
     (hrun : FGLRun H cA β (hgpHX H H *ᵥ errQ Φ + errC Φ) L) :
-    FGLRun H cA β (hgpHX H H *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ))
+    FGLRun H cA β (hgpHX H H *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ))
       (L.filter (PY Y)) := by
-  have h0 : res (nbhd (hgpHX H H) Y) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
-      hgpHX H H *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ) := by
+  have h0 : F2.restrict (nbhd (hgpHX H H) Y) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
+      hgpHX H H *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ) := by
     conv_lhs => rw [← res_add_res_compl Y.toLeft (errQ Φ)]
     rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hY), add_zero,
       res_nbhd_errC hY]
@@ -357,7 +358,8 @@ theorem card_le_of_sep (hcn : ∀ j, #(cn H j) ≤ cB) (hrn : ∀ i, #(rn H i) �
   set a := #(Y ∩ Φ).toLeft
   set b := #(Y ∩ Φ).toRight
   have hcol := card_nbr_hgpHX_le hcn hrn
-  have hs : hammingNorm (hgpHX H H *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ)) ≤
+  have hs : hammingNorm (hgpHX H H *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC
+    Φ)) ≤
       cB * a + b := by
     refine (hammingNorm_add_le _ _).trans (Nat.add_le_add ?_ (hammingNorm_res_errC Y).le)
     exact (FlipDecoder.hammingNorm_mulVec_le hcol _).trans
@@ -398,7 +400,7 @@ theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB :
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {Φ C : Finset (Qb κ ι ⊕ (κ × ι))} {x : Qb κ ι → F2}
     (hred : Red (stab H) x) (hsize : cB * hammingNorm x < cA * W)
-    (hterm : Terminal H cA β (hgpHX H H *ᵥ x + res C.toRight (errC Φ), 0)) :
+    (hterm : Terminal H cA β (hgpHX H H *ᵥ x + F2.restrict C.toRight (errC Φ), 0)) :
     Witnessed (hgpHX H H) (gen H) (cZero cA δ β + 1) Φ C x := by
   classical
   intro T hT
@@ -422,35 +424,37 @@ theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB :
   have heR' := heR (HX := hgpHX H H) (Φ := X) (Y := A)
   have heRc' := heRc hsep
   rw [hx] at heR' heRc'
-  have h0 : res N (hgpHX H H *ᵥ x + res C.toRight (errC Φ)) =
-      hgpHX H H *ᵥ res A.toLeft x + res Ry.toRight (errC Φ) := by
+  have h0 : F2.restrict N (hgpHX H H *ᵥ x + F2.restrict C.toRight (errC Φ)) =
+      hgpHX H H *ᵥ F2.restrict A.toLeft x + F2.restrict Ry.toRight (errC Φ) := by
     have hsplit : hgpHX H H *ᵥ x =
-        hgpHX H H *ᵥ res A.toLeft x + hgpHX H H *ᵥ res A.toLeftᶜ x := by
+        hgpHX H H *ᵥ F2.restrict A.toLeft x + hgpHX H H *ᵥ F2.restrict A.toLeftᶜ x := by
       rw [← mulVec_add, res_add_res_compl]
     rw [res_add, hsplit, res_add, res_eq_self heR', res_eq_zero heRc', add_zero, res_res_toRight]
-  have hterm' : Terminal H cA β (hgpHX H H *ᵥ res A.toLeft x + res Ry.toRight (errC Φ), 0) := by
+  have hterm' : Terminal H cA β (hgpHX H H *ᵥ F2.restrict A.toLeft x + F2.restrict Ry.toRight (errC
+    Φ), 0) := by
     rw [← h0]
     exact terminal_res hterm 0
-  have hsizeA : cB * hammingNorm (res A.toLeft x) < cA * W :=
+  have hsizeA : cB * hammingNorm (F2.restrict A.toLeft x) < cA * W :=
     lt_of_le_of_lt (Nat.mul_le_mul_left cB (hammingNorm_res_le _ _)) hsize
   have hcor := corollary16 hdegA hdegB hcA hcAB hδ0 hβ0 hβ hA hB (red_res hred _) hsizeA
-    (res Ry.toRight (errC Φ)) fun a b P Q hP hQ hne hF => by
+    (F2.restrict Ry.toRight (errC Φ)) fun a b P Q hP hQ hne hF => by
       by_contra hlt
       push Not at hlt
       exact hterm' _ ⟨a, b, P, Q, hP, hQ, hne, rfl, hF, hlt⟩
-  have hov : ov (res Ry.toRight (errC Φ)) (hgpHX H H *ᵥ res A.toLeft x) ≤
-      hammingNorm (res Ry.toRight (errC Φ)) := by
+  have hov : ov (F2.restrict Ry.toRight (errC Φ)) (hgpHX H H *ᵥ F2.restrict A.toLeft x) ≤
+      hammingNorm (F2.restrict Ry.toRight (errC Φ)) := by
     unfold ov hammingNorm
     exact card_le_card fun k hk => by
       simp only [mem_filter, mem_univ, true_and] at hk ⊢
       exact hk.1
   have hAr : A.toRight = ∅ := by
     refine eq_empty_of_forall_notMem fun k hk => hXr k (hAX (mem_toRight.1 hk))
-  have hcardA : hammingNorm (res A.toLeft x) = #A := by
+  have hcardA : hammingNorm (F2.restrict A.toLeft x) = #A := by
     have h1 := hammingNorm_res_errQ (Φ := X) A
     rw [hx] at h1
     rw [h1, inter_eq_left.2 hAX, ← card_toLeft_add_card_toRight (u := A), hAr, card_empty, add_zero]
-  have hcardB : hammingNorm (res Ry.toRight (errC Φ)) = #B.toRight := hammingNorm_res_errC Ry
+  have hcardB : hammingNorm (F2.restrict Ry.toRight (errC Φ)) = #B.toRight := hammingNorm_res_errC
+    Ry
   have hPr : (A ∪ B).toRight = B.toRight := by rw [toRight_union, hAr, empty_union]
   have hBl : B.toLeft = ∅ := by
     refine eq_empty_of_forall_notMem fun q hq => ?_
@@ -466,12 +470,12 @@ theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB :
       positivity
     have hRle : (#A : ℝ) ≤ (cZero cA δ β : ℝ) * #B.toRight := by
       rw [← hcardA, ← hcardB]
-      calc (hammingNorm (res A.toLeft x) : ℝ)
+      calc (hammingNorm (F2.restrict A.toLeft x) : ℝ)
           ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) *
-              ov (res Ry.toRight (errC Φ)) (hgpHX H H *ᵥ res A.toLeft x) := hcor
-        _ ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) * hammingNorm (res Ry.toRight (errC Φ)) :=
+              ov (F2.restrict Ry.toRight (errC Φ)) (hgpHX H H *ᵥ F2.restrict A.toLeft x) := hcor
+        _ ≤ 4 / ((cA : ℝ) * (1 - 16 * δ - β)) * hammingNorm (F2.restrict Ry.toRight (errC Φ)) :=
             mul_le_mul_of_nonneg_left (by exact_mod_cast hov) hcpos
-        _ ≤ (cZero cA δ β : ℝ) * hammingNorm (res Ry.toRight (errC Φ)) :=
+        _ ≤ (cZero cA δ β : ℝ) * hammingNorm (F2.restrict Ry.toRight (errC Φ)) :=
             mul_le_mul_of_nonneg_right hcoef (Nat.cast_nonneg _)
     exact_mod_cast hRle
   have hTP : ∀ t ∈ T, (.inl t : Qb κ ι ⊕ (κ × ι)) ∈ A ∪ B := fun t ht =>
@@ -522,16 +526,17 @@ theorem exists_mem_of_components_fgl {Φ : Finset (Qb κ ι ⊕ (κ × ι))}
     (hadd : ∀ A B x y, Disjoint A B → R A x → R B y → R (A ∪ B) (x + y))
     (hcomp : ∀ v ∈ supp Φ L, ∃ y ∈ stab H,
       R (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v)
-        (res (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v).toLeft (errQ Φ) +
+        (F2.restrict (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v).toLeft (errQ Φ) +
           (L.filter (PY (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v))).sum + y))
     (Y : Finset (Qb κ ι ⊕ (κ × ι)))
     (hY : Sep (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) Y) :
-    ∃ y ∈ stab H, R Y (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
+    ∃ y ∈ stab H, R Y (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
   induction Y using Finset.strongInduction with
   | H Y ih =>
   rcases Y.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
   · refine ⟨0, (stab H).zero_mem, ?_⟩
-    have h1 : res (∅ : Finset (Qb κ ι ⊕ (κ × ι))).toLeft (errQ Φ) = 0 := res_eq_zero (by simp)
+    have h1 : F2.restrict (∅ : Finset (Qb κ ι ⊕ (κ × ι))).toLeft (errQ Φ) = 0 := res_eq_zero (by
+      simp)
     have h2 : L.filter (PY (∅ : Finset (Qb κ ι ⊕ (κ × ι)))) = [] :=
       List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
     rw [h1, h2]
@@ -563,9 +568,9 @@ theorem exists_mem_of_components_fgl {Φ : Finset (Qb κ ι ⊕ (κ × ι))}
       have := mem_of_flip hC hFL (hrun.small F hFL) (mem_toLeft.1 hq) hFq hFq'
       exact Finset.disjoint_left.1 hdisj this (mem_toLeft.1 hq')
   refine ⟨y₁ + y₂, (stab H).add_mem hy₁ hy₂, ?_⟩
-  have heq : res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
-      (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
-        (res (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
+  have heq : F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
+      (F2.restrict C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
+        (F2.restrict (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
     rw [hsplit, hYL, res_union hL]
     abel
   rw [heq]
@@ -594,7 +599,7 @@ theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
   have hcomp : ∀ v ∈ supp Φ L,
       ∃ y ∈ stab H, Witnessed (hgpHX H H) (gen H) (cZero cA δ β + 1) Φ
         (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v)
-        (res (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v).toLeft (errQ Φ) +
+        (F2.restrict (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v).toLeft (errQ Φ) +
           (L.filter (PY (componentOf (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) v))).sum +
           y) := by
     intro v hv
@@ -606,8 +611,8 @@ theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
       push Not at h
       have := hΦ Y h (isConnectedFinset_componentOf hv)
       omega
-    set e := res Y.toLeft (errQ Φ)
-    set D := res Y.toRight (errC Φ)
+    set e := F2.restrict Y.toLeft (errQ Φ)
+    set D := F2.restrict Y.toRight (errC Φ)
     set C := (L.filter (PY Y)).sum
     obtain ⟨y, hy, hred, hyle⟩ := exists_red (stab H) (e + C)
     have hrunY := fglRun_res hY hL
@@ -655,7 +660,8 @@ theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
           _ = cB * (1 + mFlip cA β * cB) * #Y := by ring
       have hpos : 0 < cB * (1 + mFlip cA β * cB) := Nat.mul_pos hcB1 (by omega)
       exact lt_of_le_of_lt h2 (lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left hlt hpos) ht)
-    have h0 : res (nbhd (hgpHX H H) Y) (hgpHX H H *ᵥ errQ Φ + errC Φ) = hgpHX H H *ᵥ e + D := by
+    have h0 : F2.restrict (nbhd (hgpHX H H) Y) (hgpHX H H *ᵥ errQ Φ + errC Φ) = hgpHX H H *ᵥ e + D
+      := by
       conv_lhs => rw [← res_add_res_compl Y.toLeft (errQ Φ)]
       rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hY), add_zero,
         res_nbhd_errC hY]
@@ -672,7 +678,7 @@ theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
   obtain ⟨y, hy, hw⟩ := exists_mem_of_components_fgl (R := fun Y x =>
       Witnessed (hgpHX H H) (gen H) (cZero cA δ β + 1) Φ Y x) hL (witnessed_zero Φ ∅)
     (fun A B x y hAB hx hy => hx.add hy hAB) hcomp (supp Φ L) (sep_self _)
-  have h1 : res (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
+  have h1 : F2.restrict (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
     res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
   have h3 : L.filter (PY (supp Φ L)) = L := by
     refine List.filter_eq_self.2 fun F hFL => ?_

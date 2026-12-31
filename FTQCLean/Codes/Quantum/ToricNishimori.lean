@@ -119,15 +119,6 @@ theorem errorProb_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (e : Edge L → F2) 
     0 < errorProb p e :=
   prod_pos fun q _ => by split_ifs <;> linarith
 
-theorem rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
-  sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-
-/-- The constant relating class probabilities and partition functions. -/
-private theorem const_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    0 < Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2 := by
-  have : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
-  positivity
-
 /-! ### The domain-wall identity -/
 
 /-- **The domain-wall identity on the Nishimori line.** For every shift `λ` of the couplings,
@@ -141,7 +132,7 @@ theorem sum_errorProb_mul_rbimPartition_div (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < 
     (S := (toricCode L hL).C_Z.toAddSubgroup) (errorProb_pos hp0 hp1) l]
   refine sum_congr rfl fun e _ => ?_
   rw [cosetProb_eq_rbimPartition hL hp0 hp1, cosetProb_eq_rbimPartition hL hp0 hp1,
-    mul_div_mul_left _ _ (const_pos hp0 hp1).ne']
+    mul_div_mul_left _ _ (rbim_const_pos hp0 hp1).ne']
 
 /-- **The mean domain-wall free energy is nonnegative**: `E_e [log (Z(e + λ) / Z(e))] ≤ 0`. -/
 theorem sum_errorProb_mul_log_le (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
@@ -212,7 +203,7 @@ theorem one_sub_succProb_eq (hL : 2 ≤ L) (base : Site L) {p : ℝ} (hp0 : 0 < 
   classical
   set S := (toricCode L hL).C_Z.toAddSubgroup
   set c := Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2
-  have hc := const_pos (L := L) hp0 hp1
+  have hc := rbim_const_pos (L := L) hp0 hp1
   have hσ := boundary_eq_iff hL
   have hSN : S ≤ (toricCode L hL).C_X.dual.toAddSubgroup := (toricCode L hL).C_Z_le_C_X_dual
   -- Each ratio of partition functions is a ratio of class probabilities.

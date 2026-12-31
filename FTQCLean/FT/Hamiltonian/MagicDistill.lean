@@ -74,10 +74,6 @@ theorem malCost_le : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 210 * ω ≤ 1 →
       _ ≤ 210 * ((210 * ω) ^ (2 ^ r) / 210) ^ 2 := by nlinarith [pow_le_pow_left₀ h0 ih 2]
       _ = (210 * ω) ^ (2 ^ (r + 1)) / 210 := by rw [pow_succ 2, pow_mul]; ring
 
-/-- The number of magic inputs of the distillation gadget. -/
-theorem card_Q15 : Fintype.card Q15 = 15 := by
-  rw [← Fintype.card_congr DistillCircuit.ptE, Fintype.card_fin]
-
 /-- **The malignant sets of one more round, read on a fault path**: a fault path contains the
 image of a malignant set of the next round iff at least two of the fifteen copies have a
 malignant set of the previous round whose image it contains. -/
@@ -154,7 +150,7 @@ theorem hasRepW_mal : ∀ (r : ℕ) {Loc : Type} [Fintype Loc] [DecidableEq Loc]
         obtain ⟨p, -, hl⟩ := mem_biUnion.mp hl
         obtain ⟨x, -, rfl⟩ := mem_map.mp hl
         exact mem_map.mpr ⟨(p, x), mem_univ _, rfl⟩
-      · rw [card_univ, card_Q15]
+      · rw [card_univ, QRM15.card]
         simp only [malCost, Nat.choose_two_right]
         norm_num
     · intro p _ q _ hpq

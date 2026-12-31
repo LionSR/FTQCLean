@@ -430,7 +430,7 @@ theorem transversalSignedT_true :
 /-- `Clifford.transversalSignedT sgn` is unitary. -/
 theorem transversalSignedT_mem_unitaryGroup (sgn : ι → Bool) :
     transversalSignedT sgn ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitaryGroup _
+  FT.transversal1_mem_unitaryGroup fun _ => Qubit.rot_mem_unitaryGroup _
 
 /-- `Clifford.transversalSignedT sgn` is a single-block transversal unitary and therefore preserves
 the operator weight of every error operator exactly (`0` error spread). -/
@@ -438,7 +438,7 @@ theorem opWeight_conj_transversalSignedT (sgn : ι → Bool)
     (E : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix.opWeight (transversalSignedT sgn * E * (transversalSignedT sgn)ᴴ) =
       Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
+  FT.opWeight_conj_transversal1 (fun _ => Qubit.rot_mem_unitaryGroup _) E
 
 omit [DecidableEq ι] in
 /-- Explicit diagonal form of `Clifford.transversalSignedT sgn`: on computational basis state

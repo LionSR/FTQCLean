@@ -403,6 +403,11 @@ noncomputable def prepCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L)
     (ftW E σ).L :=
   Sum.inl (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i))))
 
+/-- A cell of a preparation is no cell of the measurement of a gadget. -/
+theorem prepCell_ne_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L)
+    (i i' : Fin 7) : prepCell E σ l i ≠ measCell E σ l' i' := fun h => by
+  simpa using (gs_inj (Sum.inl.inj h)).2
+
 /-- The cells of the block of a live location: those of the measurement of the gadget of a
 measurement, those of the preparations of the data block of the gadget of a preparation. -/
 noncomputable def liveCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L) :

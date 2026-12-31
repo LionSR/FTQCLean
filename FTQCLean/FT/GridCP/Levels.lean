@@ -130,7 +130,7 @@ def gridLayout : LevelLayout (ℕ × ℕ) 882 41 916 where
 /-- **The layout on the grid fits**: the paths stay in the squares of their blocks, and the squares
 of blocks of distinct sites do not meet. -/
 theorem fits_gridLayout : gridLayout.Fits GridAdj where
-  symm := gridAdj_symm
+  symm := fun _ _ h => Geometry.GridAdj.symm h
   onSites _ := onSites_gridRoutes _ _ _ _
   isWalk s _ _ h := isWalk_gridRoutes (by norm_num) (fits_npos s h)
   data := by

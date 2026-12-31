@@ -32,7 +32,7 @@ union of those components.
   `|X| ≤ 6 |X ∩ F|`.
 * `residual_eq_symmAcc`: off `Bad`, the global residual `F ∆ K_n` is the symmetric difference
   of the pieces of all windows; each piece is a union of components that are closed relative to
-  the boundary, connected, and have fewer than `ℓ` labels (`isRelClosed_compIn_pieces`).
+  the boundary, connected, and have fewer than `ℓ` labels (`isRelClosed_componentOf_pieces`).
 * `logical_eq_zero_of_not_bad`: an observable that vanishes on such short closed sets vanishes
   on the global residual.
 * `prob_logical_windowed_le`, `prob_logical_windowed_le_linear`: **the threshold.** For local
@@ -248,7 +248,7 @@ theorem windowResidualAt_subset (hD : IsMinCostWindowDecoder ends W dec c) (k : 
 
 theorem mem_clusterPieces {i : ι} : i ∈ clusterPieces ends W dec F k ↔
     i ∈ adjusted ends W dec F k ∧
-      ((labelGraph ends).compIn (adjusted ends W dec F k) i ∩ W.comAt k).Nonempty :=
+      ((labelGraph ends).componentOf (adjusted ends W dec F k) i ∩ W.comAt k).Nonempty :=
   mem_reachSet
 
 theorem clusterPieces_subset : clusterPieces ends W dec F k ⊆ adjusted ends W dec F k :=
@@ -264,24 +264,25 @@ theorem reachSet_saturated {S K T : Finset ι} (hT : T = (labelGraph ends).reach
     ∀ i ∈ T, ∀ j ∈ S, (labelGraph ends).Adj i j → j ∈ T := by
   subst hT
   intro i hi j hj hadj
-  exact compIn_subset_reachSet hi (compIn_isolated (self_mem_compIn (reachSet_subset _ _ _ hi))
+  exact componentOf_subset_reachSet hi (mem_componentOf_of_adj (self_mem_componentOf
+    (reachSet_subset _ _ _ hi))
     hj hadj)
 
 omit [DecidableEq ι] [DecidableEq V] in
 /-- A component of `S` is closed under adjacency inside `S`. -/
-theorem compIn_saturated {S : Finset ι} {u : ι} :
-    ∀ i ∈ (labelGraph ends).compIn S u, ∀ j ∈ S, (labelGraph ends).Adj i j →
-      j ∈ (labelGraph ends).compIn S u :=
-  fun _ hi _ hj hadj => compIn_isolated hi hj hadj
+theorem componentOf_saturated {S : Finset ι} {u : ι} :
+    ∀ i ∈ (labelGraph ends).componentOf S u, ∀ j ∈ S, (labelGraph ends).Adj i j →
+      j ∈ (labelGraph ends).componentOf S u :=
+  fun _ hi _ hj hadj => mem_componentOf_of_adj hi hj hadj
 
 omit [DecidableEq ι] in
 /-- A component of a set that is closed at the vertices satisfying `P` is closed there. -/
-theorem marks_compIn_eq_zero [Finite ι] {S : Finset ι} {u : ι} {P : V → Prop}
+theorem marks_componentOf_eq_zero [Finite ι] {S : Finset ι} {u : ι} {P : V → Prop}
     (hS : ∀ v, P v → marks ends S v = 0) {v : V} (hv : P v) :
-    marks ends ((labelGraph ends).compIn S u) v = 0 := by
-  by_cases h : ∃ i ∈ (labelGraph ends).compIn S u, Incident ends i v
+    marks ends ((labelGraph ends).componentOf S u) v = 0 := by
+  by_cases h : ∃ i ∈ (labelGraph ends).componentOf S u, Incident ends i v
   · obtain ⟨i, hi, hiv⟩ := h
-    rw [marks_of_saturated ends (compIn_subset _ _ _) compIn_saturated hi hiv, hS v hv]
+    rw [marks_of_saturated ends (componentOf_subset _ _ _) componentOf_saturated hi hiv, hS v hv]
   · push Not at h
     exact marks_eq_zero_of_not_incident ends h
 
@@ -360,7 +361,7 @@ def WindowInvariant (ends : ι → V × V) (W : WindowSchedule ι V n)
   carried ends W dec F k ⊆ W.comAt k ∧
   (∀ v, W.intAt k v → marks ends (adjusted ends W dec F k) v = 0) ∧
   (∀ i ∈ adjusted ends W dec F k,
-    ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ) ∧
+    ((labelGraph ends).componentOf (adjusted ends W dec F k) i).card < ℓ) ∧
   ∀ e ∈ carried ends W dec F k, ∃ Y ⊆ W.labAt (k - 1), (labelGraph ends).IsConnectedFinset Y ∧
     Y.card < ℓ ∧ (Y ∩ W.comAt (k - 1)).Nonempty ∧ e ∈ Y ∧ e ∉ W.comAt (k - 1)
 
@@ -376,20 +377,20 @@ theorem adjusted_subset_labAt (hS : ClusterSchedule ends bd W ℓ)
 theorem origin_succ (hS : ClusterSchedule ends bd W ℓ) (hD : IsMinCostWindowDecoder ends W dec c)
     {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k)
     (h3 : ∀ i ∈ adjusted ends W dec F k,
-      ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ) :
+      ((labelGraph ends).componentOf (adjusted ends W dec F k) i).card < ℓ) :
     ∀ e ∈ carried ends W dec F (k + 1), ∃ Y ⊆ W.labAt k, (labelGraph ends).IsConnectedFinset Y ∧
       Y.card < ℓ ∧ (Y ∩ W.comAt k).Nonempty ∧ e ∈ Y ∧ e ∉ W.comAt k := by
   intro e he
   rw [carried_succ] at he
   obtain ⟨hpe, hec⟩ := mem_sdiff.mp he
   obtain ⟨heA, hK⟩ := mem_reachSet.mp hpe
-  exact ⟨_, (compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1),
-    isConnectedFinset_compIn heA, h3 e heA, hK, self_mem_compIn heA, hec⟩
+  exact ⟨_, (componentOf_subset _ _ _).trans (adjusted_subset_labAt hS hD h1),
+    isConnectedFinset_componentOf heA, h3 e heA, hK, self_mem_componentOf heA, hec⟩
 
 theorem carried_succ_subset (hS : ClusterSchedule ends bd W ℓ)
     (hD : IsMinCostWindowDecoder ends W dec c) {k : ℕ} (h1 : carried ends W dec F k ⊆ W.comAt k)
     (h3 : ∀ i ∈ adjusted ends W dec F k,
-      ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ) :
+      ((labelGraph ends).componentOf (adjusted ends W dec F k) i).card < ℓ) :
     carried ends W dec F (k + 1) ⊆ W.comAt (k + 1) := by
   intro e he
   obtain ⟨Y, hYl, hYc, hYs, hYk, heY, hek⟩ := origin_succ hS hD h1 h3 e he
@@ -486,9 +487,9 @@ theorem closed_succ [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     · obtain ⟨i, hi, hiv⟩ := h
       have hiA := clusterPieces_subset hi
       obtain ⟨-, hK⟩ := mem_clusterPieces.mp hi
-      have hvk := hS.closed k ((labelGraph ends).compIn (adjusted ends W dec F k) i)
-        ((compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1))
-        (isConnectedFinset_compIn hiA) (h3 i hiA) hK i (self_mem_compIn hiA) v hiv hvbd
+      have hvk := hS.closed k ((labelGraph ends).componentOf (adjusted ends W dec F k) i)
+        ((componentOf_subset _ _ _).trans (adjusted_subset_labAt hS hD h1))
+        (isConnectedFinset_componentOf hiA) (h3 i hiA) hK i (self_mem_componentOf hiA) v hiv hvbd
       rw [marks_of_saturated ends clusterPieces_subset (reachSet_saturated rfl) hi hiv]
       exact h2 v hvk
     · push Not at h
@@ -532,14 +533,14 @@ omit [DecidableEq V] in
 /-- An inequality `c(C) ≤ 2 c(C ∩ F)` on every component of a union `T` of components of `S`
 holds on `T` (the cost form of `SimpleGraph.card_le_of_saturated`). -/
 theorem cost_le_of_saturated (G : SimpleGraph ι) {S T F : Finset ι} (c : ι → ℝ)
-    (hT : ∀ u ∈ T, G.compIn S u ⊆ T) (hTS : T ⊆ S)
-    (hC : ∀ u ∈ T, ∑ i ∈ G.compIn S u, c i ≤ 2 * ∑ i ∈ G.compIn S u ∩ F, c i) :
+    (hT : ∀ u ∈ T, G.componentOf S u ⊆ T) (hTS : T ⊆ S)
+    (hC : ∀ u ∈ T, ∑ i ∈ G.componentOf S u, c i ≤ 2 * ∑ i ∈ G.componentOf S u ∩ F, c i) :
     ∑ i ∈ T, c i ≤ 2 * ∑ i ∈ T ∩ F, c i := by
-  set 𝒞 := T.image (G.compIn S)
+  set 𝒞 := T.image (G.componentOf S)
   have hpd : (𝒞 : Set (Finset ι)).PairwiseDisjoint id := fun A hA B hB hne => by
     obtain ⟨u, -, rfl⟩ := mem_image.1 hA
     obtain ⟨v, -, rfl⟩ := mem_image.1 hB
-    exact disjoint_compIn_of_ne hne
+    exact disjoint_componentOf_of_ne hne
   have hpdF : (𝒞 : Set (Finset ι)).PairwiseDisjoint (· ∩ F) := fun A hA B hB hne =>
     (hpd hA hB hne).mono inter_subset_left inter_subset_left
   have hT_eq : T = 𝒞.biUnion id := by
@@ -547,7 +548,7 @@ theorem cost_le_of_saturated (G : SimpleGraph ι) {S T F : Finset ι} (c : ι �
     simp only [mem_biUnion, id, 𝒞, mem_image]
     constructor
     · intro hu
-      exact ⟨_, ⟨u, hu, rfl⟩, self_mem_compIn (hTS hu)⟩
+      exact ⟨_, ⟨u, hu, rfl⟩, self_mem_componentOf (hTS hu)⟩
     · rintro ⟨_, ⟨v, hv, rfl⟩, hu⟩
       exact hT v hv hu
   have hTF_eq : T ∩ F = 𝒞.biUnion (· ∩ F) := by
@@ -570,33 +571,33 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     (h2 : ∀ v, W.intAt k v → marks ends (adjusted ends W dec F k) v = 0)
     {P : Finset ι} (hEP : carried ends W dec F k ⊆ P)
     (hcomp : ∀ e ∈ carried ends W dec F k,
-      ∑ i ∈ (labelGraph ends).compIn P e, c i ≤
-        2 * ∑ i ∈ (labelGraph ends).compIn P e ∩ F, c i)
+      ∑ i ∈ (labelGraph ends).componentOf P e, c i ≤
+        2 * ∑ i ∈ (labelGraph ends).componentOf P e ∩ F, c i)
     (hnot : ¬ClusterBadCost ends ℓ c F) :
     ∀ i ∈ adjusted ends W dec F k,
-      ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ := by
+      ((labelGraph ends).componentOf (adjusted ends W dec F k) i).card < ℓ := by
   intro i hi
   set A := adjusted ends W dec F k
   set E := carried ends W dec F k
   set Gr := labelGraph ends
-  set Z := Gr.compIn A i
-  have hZA : Z ⊆ A := compIn_subset _ _ _
-  have hZc : Gr.IsConnectedFinset Z := isConnectedFinset_compIn hi
+  set Z := Gr.componentOf A i
+  have hZA : Z ⊆ A := componentOf_subset _ _ _
+  have hZc : Gr.IsConnectedFinset Z := isConnectedFinset_componentOf hi
   have hZ := cost_le_of_closed hD hc hk hZA (hZA.trans (adjusted_subset_labAt hS hD h1))
-    fun v hv => marks_compIn_eq_zero h2 hv
+    fun v hv => marks_componentOf_eq_zero h2 hv
   set W' := Gr.reachSet P (Z ∩ E)
   have hW'P : W' ⊆ P := reachSet_subset _ _ _
-  have hW'sat : ∀ u ∈ W', Gr.compIn P u ⊆ W' := fun u hu => compIn_subset_reachSet hu
+  have hW'sat : ∀ u ∈ W', Gr.componentOf P u ⊆ W' := fun u hu => componentOf_subset_reachSet hu
   have hW' : ∑ x ∈ W', c x ≤ 2 * ∑ x ∈ W' ∩ F, c x := by
     refine cost_le_of_saturated Gr c hW'sat hW'P fun u hu => ?_
     obtain ⟨-, e, he⟩ := mem_reachSet.mp hu
     obtain ⟨heC, heZE⟩ := mem_inter.mp he
-    rw [← compIn_eq_of_mem heC]
+    rw [← componentOf_eq_of_mem heC]
     exact hcomp e (mem_inter.mp heZE).2
   have hZEW : Z ∩ E ⊆ W' := by
     intro e he
     have heP := hEP (mem_inter.mp he).2
-    exact mem_reachSet.mpr ⟨heP, e, mem_inter.mpr ⟨self_mem_compIn heP, he⟩⟩
+    exact mem_reachSet.mpr ⟨heP, e, mem_inter.mpr ⟨self_mem_componentOf heP, he⟩⟩
   set X := Z ∪ W'
   have hXc : Gr.IsConnectedFinset X := by
     refine IsConnectedFinset.of_star hZc subset_union_left fun x hx => ?_
@@ -604,8 +605,8 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     · exact ⟨Z, subset_union_left, hZc, hx, ⟨x, mem_inter.mpr ⟨hx, hx⟩⟩⟩
     · obtain ⟨hxP, e, he⟩ := mem_reachSet.mp hx
       obtain ⟨heC, heZE⟩ := mem_inter.mp he
-      refine ⟨Gr.compIn P x, (hW'sat x hx).trans subset_union_right,
-        isConnectedFinset_compIn hxP, self_mem_compIn hxP,
+      refine ⟨Gr.componentOf P x, (hW'sat x hx).trans subset_union_right,
+        isConnectedFinset_componentOf hxP, self_mem_componentOf hxP,
         ⟨e, mem_inter.mpr ⟨heC, (mem_inter.mp heZE).1⟩⟩⟩
   by_contra hlong
   push Not at hlong
@@ -659,9 +660,9 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     refine short_of hS hD hc hk h1' h2' (P := adjusted ends W dec F k) carried_subset_adjusted_of
       ?_ hnot
     intro e he
-    set C := (labelGraph ends).compIn (adjusted ends W dec F k) e
+    set C := (labelGraph ends).componentOf (adjusted ends W dec F k) e
     have heA := carried_subset_adjusted_of he
-    have hCl : C ⊆ W.labAt k := (compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1)
+    have hCl : C ⊆ W.labAt k := (componentOf_subset _ _ _).trans (adjusted_subset_labAt hS hD h1)
     -- `C` meets no label of `E_k`, by the separation of commit slabs
     have hCE : C ∩ carried ends W dec F k = ∅ := by
       refine eq_empty_of_forall_notMem fun x hx => ?_
@@ -672,19 +673,19 @@ theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
         · simp [carried] at hxE
         · omega
       have hXc : (labelGraph ends).IsConnectedFinset (C ∪ Y) := by
-        refine IsConnectedFinset.of_star (isConnectedFinset_compIn heA) subset_union_left
+        refine IsConnectedFinset.of_star (isConnectedFinset_componentOf heA) subset_union_left
           fun z hz => ?_
         rcases mem_union.mp hz with hz | hz
-        · exact ⟨C, subset_union_left, isConnectedFinset_compIn heA, hz,
+        · exact ⟨C, subset_union_left, isConnectedFinset_componentOf heA, hz,
             ⟨z, mem_inter.mpr ⟨hz, hz⟩⟩⟩
         · exact ⟨Y, subset_union_right, hYc, hz, ⟨x, mem_inter.mpr ⟨hxY, hxC⟩⟩⟩
       have hsep := hS.sep (k - 1) (C ∪ Y) hXc
         (by have := card_union_le C Y; have hCs : C.card < ℓ := h3 e heA; omega)
         (hYk.mono (inter_subset_inter_right subset_union_right))
       rw [show k - 1 + 2 = k + 1 by omega] at hsep
-      exact disjoint_left.mp hsep (mem_union_left _ (self_mem_compIn heA)) (h1' he)
-    have := cost_le_of_closed hD hc (show k < n by omega) (compIn_subset _ _ _) hCl
-      fun v hv => marks_compIn_eq_zero h2 hv
+      exact disjoint_left.mp hsep (mem_union_left _ (self_mem_componentOf heA)) (h1' he)
+    have := cost_le_of_closed hD hc (show k < n by omega) (componentOf_subset _ _ _) hCl
+      fun v hv => marks_componentOf_eq_zero h2 hv
     rw [hCE, sum_empty] at this
     linarith
 
@@ -791,22 +792,23 @@ theorem residual_eq_symmAcc [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
 /-- **The pieces are short closed sets** (DKLP §6.2). Off the bad event, every component of the
 adjusted residual of window `k` that meets `κ_k` is closed relative to the boundary, connected,
 and has fewer than `ℓ` labels. -/
-theorem isRelClosed_compIn_pieces [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
+theorem isRelClosed_componentOf_pieces [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
     (hnot : ¬ClusterBadCost ends ℓ c F) {k : ℕ} (hk : k < n)
     {i : ι} (hi : i ∈ clusterPieces ends W dec F k) :
-    IsRelClosed ends bd ((labelGraph ends).compIn (adjusted ends W dec F k) i) ∧
-      (labelGraph ends).IsConnectedFinset ((labelGraph ends).compIn (adjusted ends W dec F k) i) ∧
-      ((labelGraph ends).compIn (adjusted ends W dec F k) i).card < ℓ := by
+    IsRelClosed ends bd ((labelGraph ends).componentOf (adjusted ends W dec F k) i) ∧
+      (labelGraph ends).IsConnectedFinset ((labelGraph ends).componentOf (adjusted ends W dec F k)
+        i) ∧
+      ((labelGraph ends).componentOf (adjusted ends W dec F k) i).card < ℓ := by
   obtain ⟨h1, h2, h3, -⟩ := adjusted_invariant hS hD hc hnot k hk
   obtain ⟨hiA, hK⟩ := mem_clusterPieces.mp hi
-  refine ⟨fun v hv => ?_, isConnectedFinset_compIn hiA, h3 i hiA⟩
-  by_cases h : ∃ j ∈ (labelGraph ends).compIn (adjusted ends W dec F k) i, Incident ends j v
+  refine ⟨fun v hv => ?_, isConnectedFinset_componentOf hiA, h3 i hiA⟩
+  by_cases h : ∃ j ∈ (labelGraph ends).componentOf (adjusted ends W dec F k) i, Incident ends j v
   · obtain ⟨j, hj, hjv⟩ := h
-    have hvk := hS.closed k ((labelGraph ends).compIn (adjusted ends W dec F k) i)
-      ((compIn_subset _ _ _).trans (adjusted_subset_labAt hS hD h1))
-      (isConnectedFinset_compIn hiA) (h3 i hiA) hK j hj v hjv hv
-    exact marks_compIn_eq_zero h2 hvk
+    have hvk := hS.closed k ((labelGraph ends).componentOf (adjusted ends W dec F k) i)
+      ((componentOf_subset _ _ _).trans (adjusted_subset_labAt hS hD h1))
+      (isConnectedFinset_componentOf hiA) (h3 i hiA) hK j hj v hjv hv
+    exact marks_componentOf_eq_zero h2 hvk
   · push Not at h
     exact marks_eq_zero_of_not_incident ends h
 
@@ -815,7 +817,8 @@ omit [DecidableEq V] in
 components of `S` vanishes on `T`. -/
 theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGraph ι)
     (φ : Finset ι → M) (hφ : ∀ A B, φ (A ∆ B) = φ A + φ B) (S : Finset ι) :
-    ∀ T : Finset ι, (∀ u ∈ T, G.compIn S u ⊆ T) → T ⊆ S → (∀ u ∈ T, φ (G.compIn S u) = 0) →
+    ∀ T : Finset ι, (∀ u ∈ T, G.componentOf S u ⊆ T) → T ⊆ S → (∀ u ∈ T, φ (G.componentOf S u) = 0)
+      →
       φ T = 0 := by
   have h0 : φ ∅ = 0 := by
     have := hφ ∅ ∅
@@ -827,7 +830,7 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
     intro hsat hTS hzero
     rcases T.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
     · exact h0
-    set C := G.compIn S u
+    set C := G.componentOf S u
     have hCT : C ⊆ T := hsat u hu
     have hsplit : T = C ∆ (T \ C) := by
       rw [(disjoint_sdiff : Disjoint C (T \ C)).symmDiff_eq_sup, union_sdiff_of_subset hCT]
@@ -835,13 +838,13 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
       refine ih (T \ C).card ?_ (T \ C) rfl ?_ (sdiff_subset.trans hTS)
         fun x hx => hzero x (mem_sdiff.mp hx).1
       · rw [← hT]
-        exact card_lt_card (sdiff_ssubset hCT ⟨u, self_mem_compIn (hTS hu)⟩)
+        exact card_lt_card (sdiff_ssubset hCT ⟨u, self_mem_componentOf (hTS hu)⟩)
       · intro x hx y hy
         obtain ⟨hxT, hxC⟩ := mem_sdiff.mp hx
         refine mem_sdiff.mpr ⟨hsat x hxT hy, fun hyC => hxC ?_⟩
-        have e1 : G.compIn S y = G.compIn S u := compIn_eq_of_mem hyC
-        have e2 : G.compIn S y = G.compIn S x := compIn_eq_of_mem hy
-        have hx' : x ∈ G.compIn S x := self_mem_compIn (hTS hxT)
+        have e1 : G.componentOf S y = G.componentOf S u := componentOf_eq_of_mem hyC
+        have e2 : G.componentOf S y = G.componentOf S x := componentOf_eq_of_mem hy
+        have hx' : x ∈ G.componentOf S x := self_mem_componentOf (hTS hxT)
         rw [← e2, e1] at hx'
         exact hx'
     rw [hsplit, hφ, hzero u hu, hrest, add_zero]
@@ -873,8 +876,8 @@ theorem logical_eq_zero_of_not_badCost [Finite ι] {M : Type*} [AddCommGroup M]
     intro hm
     rw [symmAcc, hφ, ih (by omega), zero_add]
     refine observable_saturated_eq_zero (labelGraph ends) φ hφ (adjusted ends W dec F m) _
-      (fun u hu => compIn_subset_reachSet hu) clusterPieces_subset fun u hu => ?_
-    obtain ⟨hcl, hconn, hs⟩ := isRelClosed_compIn_pieces hS hD hc hnot (by omega) hu
+      (fun u hu => componentOf_subset_reachSet hu) clusterPieces_subset fun u hu => ?_
+    obtain ⟨hcl, hconn, hs⟩ := isRelClosed_componentOf_pieces hS hD hc hnot (by omega) hu
     exact dist _ hcl hconn hs
 
 /-- **No logical failure off the bad event** (DKLP §6.2;

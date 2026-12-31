@@ -87,7 +87,7 @@ private theorem indicator_union {A B : Finset (Edge L)} (h : Disjoint A B) :
 
 /-- A set of edges with no boundary vertices is relatively closed exactly when its syndrome
 vanishes. -/
-private theorem isRelClosed_iff [NeZero L] (S : Finset (Edge L)) :
+theorem isRelClosed_iff [NeZero L] (S : Finset (Edge L)) :
     IsRelClosed edgeEnds (fun _ => False) S ↔ boundary (F2.indicator S) = 0 := by
   rw [boundary_indicator]
   constructor

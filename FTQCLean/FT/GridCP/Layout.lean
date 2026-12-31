@@ -201,10 +201,6 @@ theorem map_winSite_path {pos cor : Q → ℕ × ℕ} {w K : ℕ} (hR : w * w �
   change (List.take K _).map _ = _
   rw [List.take_of_length_le (h2.trans_le h.length_le), h1]
 
-theorem gridAdj_symm (u v : ℕ × ℕ) (h : GridAdj u v) : GridAdj v u := by
-  unfold GridAdj at h ⊢
-  omega
-
 /-- **The path of a `CNOT` that fits is a walk between neighbouring sites** ending next to the
 control. -/
 theorem isWalk_gridRoutes {pos cor : Q → ℕ × ℕ} {w K : ℕ} (hR : w * w ≤ 2 * R) {a b : Q}

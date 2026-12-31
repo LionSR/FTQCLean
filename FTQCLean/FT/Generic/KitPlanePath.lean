@@ -39,11 +39,6 @@ open Kit Geometry
 
 /-! ### Neighbours -/
 
-/-- Neighbours are neighbours in both orders. -/
-theorem gridAdj_comm {u v : ℕ × ℕ} (h : GridAdj u v) : GridAdj v u := by
-  simp only [GridAdj] at h ⊢
-  omega
-
 /-- **Two neighbours have the relative positions of a direction.** -/
 theorem exists_dirPos {u v : ℕ × ℕ} (h : GridAdj u v) :
     ∃ (d : Fin 4) (o : ℕ × ℕ), u = o + dirPos d 0 ∧ v = o + dirPos d 1 := by
@@ -102,7 +97,7 @@ def wireSite (x : B × (V ⊕ V × Fin 3)) : ℕ × ℕ := blockSite (2 * m) 2 (
 /-- The graph of the ancillas of several blocks: two ancillas are joined if they are neighbours. -/
 def ancGraph : SimpleGraph (B × V × Fin 3) where
   Adj x y := GridAdj (wireSite e bs (x.1, .inr x.2)) (wireSite e bs (y.1, .inr y.2))
-  symm := ⟨fun _ _ => gridAdj_comm⟩
+  symm := ⟨fun _ _ h => Geometry.GridAdj.symm h⟩
   loopless := ⟨fun x h => by
     simp only [GridAdj] at h
     omega⟩
@@ -218,7 +213,7 @@ theorem exists_path [Nonempty V]
   · have h := isChain_walk p (hd x)
     rw [← p.cons_tail_support, List.map_cons, List.cons_append] at h
     rw [← p.cons_tail_support, List.map_cons, List.cons_append, List.cons_append]
-    exact .cons_cons (gridAdj_comm (hd y)) h
+    exact .cons_cons (Geometry.GridAdj.symm (hd y)) h
 
 end Sites
 

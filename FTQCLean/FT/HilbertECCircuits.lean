@@ -306,6 +306,20 @@ theorem restrictLin_toMatrix {e : Q₁ → Q} (he : Function.Injective e) {P : P
   simp only [restrictLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply,
     GenPauli.toMatrix_apply, hcond, hdot, pullP]
 
+omit [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁] in
+/-- Extending by zero along an injection is injective. -/
+theorem extendZero_injective {e : Q₁ → Q} (he : Function.Injective e) :
+    Function.Injective (extendZero e) :=
+  Function.extend_injective he 0
+
+omit [DecidableEq Q] [DecidableEq Q₁] in
+/-- The restriction of the identity to a sub-register is the identity. -/
+theorem restrictLin_one {e : Q₁ → Q} (he : Function.Injective e) :
+    restrictLin e (1 : Matrix (Q → F2) (Q → F2) ℂ) = 1 := by
+  ext u v
+  simp only [restrictLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, Matrix.one_apply,
+    (extendZero_injective he).eq_iff]
+
 end Restrict
 
 /-! ### Products of layers of Pauli faults -/

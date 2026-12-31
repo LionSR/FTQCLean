@@ -175,7 +175,7 @@ theorem Wd_mul_apply {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : EM Eb) {�
       decVec w κ (fun σ => R (σ, e) c) x := by
   rw [decVec_apply, Matrix.mul_apply, ← (blkM Q Eb).sum_comp]
   simp only [Wd, submatrix_apply, id, Equiv.symm_apply_apply, gDec_envExt, kroneckerMap_apply]
-  rw [← (eP Q (Fin 7 → F2) (EM Eb)).symm.sum_comp, Fintype.sum_prod_type]
+  rw [← (BlockCode.pairEquiv Q (Fin 7 → F2) (EM Eb)).symm.sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun y _ => ?_
   rw [sum_eq_single fun q => (w q, fun y => e (q, y))]
   · rw [Matrix.one_apply, ite_eq_left (by rfl), mul_one]

@@ -119,11 +119,6 @@ theorem extendZero_apply (he : Function.Injective e) (u : Q₁ → F2) (a : Q₁
   simp [extendZero, he.extend_apply]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁] in
-theorem extendZero_injective (he : Function.Injective e) :
-    Function.Injective (extendZero e) := fun u v h => funext fun a => by
-  rw [← extendZero_apply he u a, ← extendZero_apply he v a, h]
-
-omit [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁] in
 theorem extendZero_apply_of_notMem (u : Q₁ → F2) {q : Q} (hq : q ∉ Set.range e) :
     extendZero e u q = 0 := by
   simp [extendZero, Function.extend_apply' _ _ _ (by simpa using hq)]
@@ -154,13 +149,6 @@ theorem restrictLin_conjTranspose (M : Matrix (Q → F2) (Q → F2) ℂ) :
     restrictLin e Mᴴ = (restrictLin e M)ᴴ := by
   ext u v
   simp [restrictLin]
-
-omit [DecidableEq Q] [DecidableEq Q₁] in
-theorem restrictLin_one (he : Function.Injective e) :
-    restrictLin e (1 : Matrix (Q → F2) (Q → F2) ℂ) = 1 := by
-  ext u v
-  simp only [restrictLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, Matrix.one_apply,
-    (extendZero_injective he).eq_iff]
 
 /-- **The restriction of a trace-preserving family supported on the sub-register is trace
 preserving.** -/

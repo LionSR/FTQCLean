@@ -334,6 +334,13 @@ theorem three_le_hammingNorm_logicalZ {z : {x : Fin 4 → ZMod 2 // x ≠ 0} →
   have hge : (3 : ℕ∞) ≤ QRM15.zDistance := by rw [zDistance_eq]
   exact hz' ((CSSCode.le_zDistance_iff.1 hge) z hz hlt)
 
+/-- The 15-qubit code has `Z`-distance `3`: every undetected logical `Z` error of weight at most
+two is a stabilizer. -/
+theorem zDistGE_three : QRM15.ZDistGE 3 := fun z hz hlt => by
+  by_contra hz'
+  have := three_le_hammingNorm_logicalZ hz hz'
+  omega
+
 open Classical in
 /-- No word of Hamming weight strictly less than `3` lies in `QRM15.C_X.dual \ QRM15.C_Z`. -/
 theorem card_logicalZ_weight_lt_three :

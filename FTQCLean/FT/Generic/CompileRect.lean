@@ -162,7 +162,7 @@ theorem eccp_ecs (j : Fin (n + 2)) (S : Finset B) (Ks : Finset Lk)
     have h1 := H.blk_sub x q hq
     rw [H.fb_ec x k hxk, Finset.mem_singleton] at h1
     exact Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_image.2 ⟨k, hk, h1.symm⟩⟩
-  have hcomm := MemTower.QSpec.commute_of_isBlockLocal hloc
+  have hcomm := AdaptiveCM.isBlockLocal_commute hloc
     (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
       (BlockCode.isSupportedOn_place1 (Λ.lblk k₀) (Φ.filt r₀)))
     (Finset.disjoint_singleton_right.2 fun hb => by

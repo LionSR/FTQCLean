@@ -192,11 +192,6 @@ private theorem measCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' :
   obtain ⟨rfl, -⟩ := gs_inj (Sum.inl.inj h)
   exact ⟨rfl, measCell_injective E σ l h⟩
 
-/-- A cell of a preparation is no cell of the measurement of a gadget. -/
-private theorem prepCell_ne_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L)
-    (i i' : Fin 7) : prepCell E σ l i ≠ measCell E σ l' i' := fun h => by
-  simpa using (gs_inj (Sum.inl.inj h)).2
-
 /-- The flips at the cells of the preparations of a data block are the first readings. -/
 private theorem prepWord_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.prog → Fault)
     (ε : Site E.fixC.prog → Bool × Bool) (l : E.L) :

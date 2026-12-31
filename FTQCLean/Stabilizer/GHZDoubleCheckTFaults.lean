@@ -496,7 +496,7 @@ theorem tCheck_single_fault (ω : ℂ) (hu : conj ω * ω = 1) (μ : CoreMech) :
   have hP := toSymp_cumErr μ
   have hx : P.x = vecOfMask 13 (propMask core μ.stepN μ.masks).1 := congrArg Symp.x hP
   have hz : P.z = vecOfMask 13 (propMask core μ.stepN μ.masks).2 := congrArg Symp.z hP
-  have hs : s = fun m => bitAt (flips core μ.stepN μ.masks) m.val := by
+  have hs : s = fun m => F2.ofNatBit (flips core μ.stepN μ.masks) m.val := by
     funext m
     change cc.recordShift (cc.singleFault μ.step μ.pauli) 0 m = _
     rw [FlatCircuit.recordShift_singleFault]

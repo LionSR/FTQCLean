@@ -44,10 +44,6 @@ def Fits (u v m k L : ℕ) : Prop :=
 
 instance : Decidable (Fits u v m k L) := by unfold Fits; infer_instance
 
-private theorem ratio_lt {r : ℝ} (huv : u < v) (hr : r ≤ (u : ℝ) / v) : r < 1 :=
-  hr.trans_lt ((div_lt_one (by exact_mod_cast (show 0 < v by omega) : (0 : ℝ) < v)).mpr
-    (by exact_mod_cast huv))
-
 theorem Fits.bound (fit : Fits u v m k L) (huv : u < v) {r : ℝ}
     (hr0 : 0 ≤ r) (hr : r ≤ (u : ℝ) / v) :
     (L : ℝ) * m / 100 * r ^ ((L + 1) / 2) / (1 - r) ≤ 1 / 2 ^ k := by
@@ -57,7 +53,7 @@ theorem Fits.bound (fit : Fits u v m k L) (huv : u < v) {r : ℝ}
     exact_mod_cast fit.2
   have hs := (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr0 hr ((L + 1) / 2))
     (by positivity : (0 : ℝ) ≤ L * (m : ℝ) * 2 ^ k * v)).trans h
-  rw [div_le_div_iff₀ (sub_pos.mpr (ratio_lt huv hr)) (by positivity), one_mul]
+  rw [div_le_div_iff₀ (sub_pos.mpr (lt_one_of_le_natCast_div huv hr)) (by positivity), one_mul]
   apply le_of_mul_le_mul_left _ hv
   linarith [(le_div_iff₀ hv).mp hr]
 
@@ -105,7 +101,7 @@ theorem failure_le_of_fits (hℓ : 1 ≤ ℓ)
     (huv : u < v) (hr : ratio ℓ p pL ≤ (u : ℝ) / v)
     (fit : Fits u v ((T + ℓ - 1) / ℓ) k L) :
     ∑ ω with RecordFailure fit.1 (A ω) (recover fit.1 (flags hℓ (M ω))), w ω ≤ 1 / 2 ^ k :=
-  (failure_le fit.1 hℓ A M w hw he hp hl hn (ratio_lt huv hr)).trans
+  (failure_le fit.1 hℓ A M w hw he hp hl hn (lt_one_of_le_natCast_div huv hr)).trans
     (fit.bound huv (ratio_nonneg hl) hr)
 
 end Toric.Extraction.Leakage.Flags

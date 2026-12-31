@@ -628,14 +628,14 @@ noncomputable def transversalAltS (bip : ι → Bool) : Matrix (ι → F2) (ι �
 /-- `Clifford.transversalAltS bip` is unitary. -/
 theorem transversalAltS_mem_unitaryGroup (bip : ι → Bool) :
     transversalAltS bip ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitaryGroup _
+  FT.transversal1_mem_unitaryGroup fun _ => Qubit.rot_mem_unitaryGroup _
 
 /-- `Clifford.transversalAltS bip` is a single-block transversal unitary and preserves operator
 weights exactly (zero error spread). -/
 theorem opWeight_conj_transversalAltS (bip : ι → Bool)
     (E : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix.opWeight (transversalAltS bip * E * (transversalAltS bip)ᴴ) = Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
+  FT.opWeight_conj_transversal1 (fun _ => Qubit.rot_mem_unitaryGroup _) E
 
 /-- The rotation `R_{±π/2}` times `X j` is `±Y j`, written as `i^{±1} X Z` at `j`. -/
 private theorem toMatrix_rot_mul_X (b : Bool) (j : ι) :

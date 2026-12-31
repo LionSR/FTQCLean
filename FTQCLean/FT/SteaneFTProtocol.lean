@@ -70,7 +70,7 @@ theorem cnotFin1_eq_blkCX :
     HilbertMB.Stab.blkCX, HilbertMB.Stab.blkCXBits, Matrix.of_apply]
   refine if_congr ?_ rfl rfl
   simp only [funext_iff, Fin.forall_fin_two, Fin.forall_fin_one, Function.update_apply,
-    Equiv.piCongrRight_symm_apply, Pi.map_apply, fin1Equiv, Equiv.symm_symm,
+    Equiv.piCongrRight_symm_apply, Pi.map_apply, Equiv.symm_symm,
     Equiv.funUnique_apply]
   simp
 

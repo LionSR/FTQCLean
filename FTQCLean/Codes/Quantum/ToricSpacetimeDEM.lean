@@ -58,9 +58,6 @@ theorem detectorMatrix_eq_boundary (hL : 2 ≤ L) (f : History L T)
   rw [diffDetectorMatrix_mulVec, circuitRecord_at, circuitRecord_at]
   exact congrFun (record_diff f t) _
 
-/-- The permitted fault locations: a Z data edge or a readout site in one noisy round. -/
-abbrev Location (L T : ℕ) := (Fin T × Edge L) ⊕ (Fin T × Site L)
-
 /-- Coordinates of a fault history in the order used by the restricted check matrix. -/
 def faultVector (f : History L T) : Location L T → F2 :=
   Sum.elim (fun (t, q) => f.data t q) (fun (t, v) => f.readout t v)

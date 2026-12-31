@@ -96,7 +96,7 @@ theorem locNbr_route {ι : V ↪ W} {path : V → V → List W} {D : ℕ}
     | _ => exact nomatch hxy
   · cases hxy
     have h1 := (hc a b).infix hi
-    exact gridAdj_comm (List.isChain_cons_cons.1 h1).1
+    exact Geometry.GridAdj.symm (List.isChain_cons_cons.1 h1).1
 
 end Loc
 

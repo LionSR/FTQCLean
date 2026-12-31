@@ -770,13 +770,13 @@ theorem RealizesGatePauli.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {
     rw [Matrix.mulVec_mulVec, hU, ← Matrix.mulVec_mulVec]
   have hcode' : ∀ v, Ubar *ᵥ (F.encoderMatrix z *ᵥ v) ∈ S.codeSpace := fun v => by
     rw [hcode]
-    exact encoderMatrix_mulVec_mem_codeSpace F z _
+    exact F.encoderMatrix_mulVec_mem_codeSpace z _
   refine ⟨fun r hrs ψ hψ => ?_, fun r hrs => ?_⟩
   · rw [Gadget.eq_sum_dec_mulVec F z ψ, Matrix.mulVec_sum]
     refine Submodule.sum_mem _ fun t' _ => ?_
     by_cases ht' : (F.dec t').weight ≤ r
     · obtain ⟨E', hE', c, hc⟩ := h (F.dec t') (by omega)
-      rw [hc _ (encoderMatrix_mulVec_mem_codeSpace F z _)]
+      rw [hc _ (F.encoderMatrix_mulVec_mem_codeSpace z _)]
       exact Submodule.smul_mem _ c
         (StabCode.toMatrix_mulVec_mem_errorSpace (by omega) (hcode' _))
     · rw [Gadget.decodeKraus_mulVec_eq_zero_of_mem F z hMin hψ ht', Matrix.mulVec_zero,
@@ -786,7 +786,7 @@ theorem RealizesGatePauli.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {
     obtain ⟨E', hE', c, hc⟩ := h (F.dec t') (by omega)
     refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd (E := E') (by omega) (a := c)
       (fun v => ?_) s_out
-    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode]
+    rw [← Matrix.mulVec_mulVec, hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), hcode]
 
 /-- **Hilbert GPP and GCP under arbitrary faults** (Corollary 10.2): if the Pauli branches of a
 gate gadget circuit on the fault path `Ψ` realize `Ubar` up to Pauli errors with `#Ψ` faults, every

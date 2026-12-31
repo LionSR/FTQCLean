@@ -322,20 +322,20 @@ theorem lowWeightState_stepRow {r : ℕ} :
     exact congrArg (fun t => (pack r).enc (u + t)) hsum.symm
 
 /-- The column of the syndrome of `X_j`: bit `k` is the `Z` bit `j` of row `k`. -/
-def colX (U : List Row) (j : ℕ) (k : Fin U.length) : F2 := bitAt U[k].2 j
+def colX (U : List Row) (j : ℕ) (k : Fin U.length) : F2 := F2.ofNatBit U[k].2 j
 
 /-- The column of the syndrome of `Z_j`: bit `k` is the `X` bit `j` of row `k`. -/
-def colZ (U : List Row) (j : ℕ) (k : Fin U.length) : F2 := bitAt U[k].1 j
+def colZ (U : List Row) (j : ℕ) (k : Fin U.length) : F2 := F2.ofNatBit U[k].1 j
 
 theorem enc_col (j : ℕ) (rs : List ℕ) {r : ℕ} (hr : rs.length = r) (v : Fin r → F2)
-    (hv : ∀ k : Fin r, v k = bitAt (rs.getD k 0) j) :
+    (hv : ∀ k : Fin r, v k = F2.ofNatBit (rs.getD k 0) j) :
     (pack r).enc v = PMat.packColBit j rs := by
   subst hr
   refine Nat.eq_of_testBit_eq fun t => ?_
   rw [testBit_enc]
   split_ifs with ht
   · rw [PMat.testBit_packColBit j rs t ht, hv]
-    simp [bitAt]
+    simp [F2.ofNatBit]
   · have hlt := PMat.packColBit_lt j rs
     have hle : 2 ^ rs.length ≤ 2 ^ t := Nat.pow_le_pow_right two_pos (by omega)
     exact (Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hlt hle)).symm

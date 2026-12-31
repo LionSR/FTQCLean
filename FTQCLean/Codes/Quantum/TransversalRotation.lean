@@ -26,16 +26,6 @@ namespace Clifford
 
 open Pauli
 
-/-- A one-qubit `Z`-rotation is unitary. -/
-theorem qubit_rot_mem_unitaryGroup (θ : ℝ) : Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 variable {ι : Type*} [Fintype ι]
 
 /-- The explicit diagonal form of a transversal `Z`-rotation. -/

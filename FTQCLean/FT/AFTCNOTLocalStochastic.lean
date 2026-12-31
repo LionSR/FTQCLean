@@ -25,7 +25,7 @@ control part. With `J` local stochastic of rate `p`:
 
 * `isLocalStochasticSet_cnotReg`: the joint region is local stochastic of rate `2 √p`
   (`IsLocalStochasticSet.union`), and so is `cnotDualReg J` for `transversalCNOTDual`;
-* `isLocalStochasticSet_inlPart_union_inrPart`: the target region `J₁ ∪ J₂` alone is local
+* `isLocalStochasticSet_toLeft_union_toRight`: the target region `J₁ ∪ J₂` alone is local
   stochastic of rate `2 p`; the control region keeps rate `p` (`IsLocalStochasticSet.comap`);
 * `transversalCNOT_supported`: the deterministic support statement.
 
@@ -126,12 +126,12 @@ variable {Ω Q : Type*} [Fintype Ω] [Fintype Q] [DecidableEq Q]
 /-- The region after the transversal CNOT (bit flips spread from control to target): the region
 `J` of the two blocks together with the copy of its control part in the target block. -/
 def cnotReg (J : Finset (Q ⊕ Q)) : Finset (Q ⊕ Q) :=
-  J ∪ (inlPart J).map Function.Embedding.inr
+  J ∪ (J.toLeft).map Function.Embedding.inr
 
 /-- The region after the transversal CNOT in the phase-flip sector (phase flips spread from
 target to control). -/
 def cnotDualReg (J : Finset (Q ⊕ Q)) : Finset (Q ⊕ Q) :=
-  J ∪ (inrPart J).map Function.Embedding.inl
+  J ∪ (J.toRight).map Function.Embedding.inl
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem ne_zero_or_ne_zero_of_add {a b : Q → F2} {q : Q} (h : (a + b) q ≠ 0) :
@@ -140,6 +140,7 @@ theorem ne_zero_or_ne_zero_of_add {a b : Q → F2} {q : Q} (h : (a + b) q ≠ 0)
   push Not at hn
   exact h (by rw [Pi.add_apply, hn.1, hn.2, add_zero])
 
+omit [Fintype Q] in
 /-- **Supports through the transversal CNOT, deterministically.** If the bit flips `a` of the
 control block and `b` of the target block are supported in the two halves of a region `J`, then
 after `transversalCNOT` they are supported in the two halves of `cnotReg J`. -/
@@ -149,9 +150,10 @@ theorem transversalCNOT_supported {J : Finset (Q ⊕ Q)} {a b : Q → F2}
       (∀ q, (transversalCNOT (a, b)).2 q ≠ 0 → Sum.inr q ∈ cnotReg J) := by
   refine ⟨fun q hq ↦ mem_union_left _ (ha q hq), fun q hq ↦ ?_⟩
   rcases ne_zero_or_ne_zero_of_add hq with h | h
-  · exact mem_union_right _ (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ _, ha q h⟩))
+  · exact mem_union_right _ (mem_map_of_mem _ (mem_toLeft.2 (ha q h)))
   · exact mem_union_left _ (hb q h)
 
+omit [Fintype Q] in
 /-- **Supports through the transversal CNOT in the phase-flip sector.** -/
 theorem transversalCNOTDual_supported {J : Finset (Q ⊕ Q)} {a b : Q → F2}
     (ha : ∀ q, a q ≠ 0 → Sum.inl q ∈ J) (hb : ∀ q, b q ≠ 0 → Sum.inr q ∈ J) :
@@ -160,35 +162,50 @@ theorem transversalCNOTDual_supported {J : Finset (Q ⊕ Q)} {a b : Q → F2}
   refine ⟨fun q hq ↦ ?_, fun q hq ↦ mem_union_left _ (hb q hq)⟩
   rcases ne_zero_or_ne_zero_of_add hq with h | h
   · exact mem_union_left _ (ha q h)
-  · exact mem_union_right _ (mem_map_of_mem _ (mem_filter.2 ⟨mem_univ _, hb q h⟩))
+  · exact mem_union_right _ (mem_map_of_mem _ (mem_toRight.2 (hb q h)))
 
-theorem inlPart_cnotReg (J : Finset (Q ⊕ Q)) : inlPart (cnotReg J) = inlPart J := by
+omit [Fintype Q] in
+theorem toLeft_cnotReg (J : Finset (Q ⊕ Q)) : (cnotReg J).toLeft = J.toLeft := by
   ext q
-  simp [inlPart, cnotReg]
+  simp [cnotReg]
 
-theorem inrPart_cnotReg (J : Finset (Q ⊕ Q)) :
-    inrPart (cnotReg J) = inlPart J ∪ inrPart J := by
+omit [Fintype Q] in
+theorem toRight_cnotReg (J : Finset (Q ⊕ Q)) :
+    (cnotReg J).toRight = J.toLeft ∪ J.toRight := by
   ext q
-  simp [inlPart, inrPart, cnotReg, or_comm]
+  simp [cnotReg, or_comm]
 
-theorem inlPart_cnotDualReg (J : Finset (Q ⊕ Q)) :
-    inlPart (cnotDualReg J) = inlPart J ∪ inrPart J := by
+omit [Fintype Q] in
+theorem toLeft_cnotDualReg (J : Finset (Q ⊕ Q)) :
+    (cnotDualReg J).toLeft = J.toLeft ∪ J.toRight := by
   ext q
-  simp [inlPart, inrPart, cnotDualReg]
+  simp [cnotDualReg]
 
-theorem inrPart_cnotDualReg (J : Finset (Q ⊕ Q)) : inrPart (cnotDualReg J) = inrPart J := by
+omit [Fintype Q] in
+theorem toRight_cnotDualReg (J : Finset (Q ⊕ Q)) : (cnotDualReg J).toRight = J.toRight := by
   ext q
-  simp [inrPart, cnotDualReg]
+  simp [cnotDualReg]
 
 variable {w : Ω → ℝ} {J : Ω → Finset (Q ⊕ Q)} {p : ℝ}
+
+private theorem isLocalStochasticSet_toLeft (hw0 : ∀ ω, 0 ≤ w ω)
+    (hJ : IsLocalStochasticSet w J p) : IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft) p := by
+  convert hJ.comap hw0 Function.Embedding.inl using 2 with ω
+  ext q
+  simp
+
+private theorem isLocalStochasticSet_toRight (hw0 : ∀ ω, 0 ≤ w ω)
+    (hJ : IsLocalStochasticSet w J p) : IsLocalStochasticSet w (fun ω ↦ (J ω).toRight) p := by
+  convert hJ.comap hw0 Function.Embedding.inr using 2 with ω
+  ext q
+  simp
 
 /-- **The joint region after the transversal CNOT** (arXiv:2505.13587v2, Appendix
 *Bounding error propagation in a single CNOT*, the propagation step): if `J` is local
 stochastic of rate `p ≥ 0`, then `cnotReg J` is local stochastic of rate `2 √p`. -/
 theorem isLocalStochasticSet_cnotReg (hw0 : ∀ ω, 0 ≤ w ω) (hJ : IsLocalStochasticSet w J p)
     (hp : 0 ≤ p) : IsLocalStochasticSet w (fun ω ↦ cnotReg (J ω)) (2 * Real.sqrt p) := by
-  have h1 : IsLocalStochasticSet w (fun ω ↦ inlPart (J ω)) p :=
-    hJ.comap hw0 Function.Embedding.inl
+  have h1 := isLocalStochasticSet_toLeft hw0 hJ
   have h := hJ.union hw0 hp hp (IsLocalStochasticSet.map hw0 h1 hp Function.Embedding.inr)
   rw [← two_mul] at h
   exact h
@@ -197,8 +214,7 @@ theorem isLocalStochasticSet_cnotReg (hw0 : ∀ ω, 0 ≤ w ω) (hJ : IsLocalSto
 rate `2 √p`. -/
 theorem isLocalStochasticSet_cnotDualReg (hw0 : ∀ ω, 0 ≤ w ω) (hJ : IsLocalStochasticSet w J p)
     (hp : 0 ≤ p) : IsLocalStochasticSet w (fun ω ↦ cnotDualReg (J ω)) (2 * Real.sqrt p) := by
-  have h1 : IsLocalStochasticSet w (fun ω ↦ inrPart (J ω)) p :=
-    hJ.comap hw0 Function.Embedding.inr
+  have h1 := isLocalStochasticSet_toRight hw0 hJ
   have h := hJ.union hw0 hp hp (IsLocalStochasticSet.map hw0 h1 hp Function.Embedding.inl)
   rw [← two_mul] at h
   exact h
@@ -215,32 +231,33 @@ theorem card_map_inl_union_map_inr {A B : Finset Q} (hB : B ⊆ A) :
     obtain ⟨q', -, hq'⟩ := mem_map.1 hx'
     exact Sum.inr_ne_inl hq'
 
+omit [Fintype Q] in
 /-- **The target block after the transversal CNOT** (arXiv:2505.13587v2, Appendix *Bounding
 error propagation in a single CNOT*): if `J` is local stochastic of rate `p`, the union of its
-two halves, the region of the target block after the gate (`inrPart_cnotReg`), is local
+two halves, the region of the target block after the gate (`toRight_cnotReg`), is local
 stochastic of rate `2 p`: a set `A` of the target block lies in it only if some split
 `A = B ∪ A \ B` has `B` in the control half and `A \ B` in the target half. -/
-theorem isLocalStochasticSet_inlPart_union_inrPart (hw0 : ∀ ω, 0 ≤ w ω)
+theorem isLocalStochasticSet_toLeft_union_toRight (hw0 : ∀ ω, 0 ≤ w ω)
     (hJ : IsLocalStochasticSet w J p) :
-    IsLocalStochasticSet w (fun ω ↦ inlPart (J ω) ∪ inrPart (J ω)) (2 * p) := by
+    IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft ∪ (J ω).toRight) (2 * p) := by
   classical
   intro A
-  have hsub : (univ.filter fun ω ↦ A ⊆ inlPart (J ω) ∪ inrPart (J ω)) ⊆
+  have hsub : (univ.filter fun ω ↦ A ⊆ (J ω).toLeft ∪ (J ω).toRight) ⊆
       A.powerset.biUnion fun B ↦ univ.filter fun ω ↦
         B.map Function.Embedding.inl ∪ (A \ B).map Function.Embedding.inr ⊆ J ω := by
     intro ω hω
     have hA := (mem_filter.1 hω).2
-    refine mem_biUnion.2 ⟨A ∩ inlPart (J ω), mem_powerset.2 inter_subset_left,
+    refine mem_biUnion.2 ⟨A ∩ (J ω).toLeft, mem_powerset.2 inter_subset_left,
       mem_filter.2 ⟨mem_univ _, fun x hx ↦ ?_⟩⟩
     rcases mem_union.1 hx with h | h
     · obtain ⟨q, hq, rfl⟩ := mem_map.1 h
-      exact (mem_filter.1 (mem_inter.1 hq).2).2
+      exact mem_toLeft.1 (mem_inter.1 hq).2
     · obtain ⟨q, hq, rfl⟩ := mem_map.1 h
       obtain ⟨hqA, hqn⟩ := mem_sdiff.1 hq
       rcases mem_union.1 (hA hqA) with h' | h'
       · exact absurd (mem_inter.2 ⟨hqA, h'⟩) hqn
-      · exact (mem_filter.1 h').2
-  calc ∑ ω with A ⊆ inlPart (J ω) ∪ inrPart (J ω), w ω
+      · exact mem_toRight.1 h'
+  calc ∑ ω with A ⊆ (J ω).toLeft ∪ (J ω).toRight, w ω
       ≤ ∑ ω ∈ A.powerset.biUnion (fun B ↦ univ.filter fun ω ↦
           B.map Function.Embedding.inl ∪ (A \ B).map Function.Embedding.inr ⊆ J ω), w ω :=
         sum_le_sum_of_subset_of_nonneg hsub fun ω _ _ ↦ hw0 ω
@@ -259,22 +276,22 @@ theorem isLocalStochasticSet_inlPart_union_inrPart (hw0 : ∀ ω, 0 ≤ w ω)
 Let the bit flips `a` of the control block and `b` of the target block be supported in the two
 halves of a random region `J` of the two blocks, local stochastic of rate `p ≥ 0` (on one
 probability space, no independence assumed). After `transversalCNOT`, the control block is
-supported in `inlPart J`, of rate `p`; the target block in `inlPart J ∪ inrPart J`, of rate
+supported in `J.toLeft`, of rate `p`; the target block in `J.toLeft ∪ J.toRight`, of rate
 `2 p`; and the two together in `cnotReg J`, of rate `2 √p`. -/
 theorem isLocalStochastic_transversalCNOT (hw0 : ∀ ω, 0 ≤ w ω)
     (hJ : IsLocalStochasticSet w J p) (hp : 0 ≤ p) {a b : Ω → Q → F2}
     (ha : ∀ ω q, a ω q ≠ 0 → Sum.inl q ∈ J ω) (hb : ∀ ω q, b ω q ≠ 0 → Sum.inr q ∈ J ω) :
-    (∀ ω q, (transversalCNOT (a ω, b ω)).1 q ≠ 0 → q ∈ inlPart (J ω)) ∧
-    (∀ ω q, (transversalCNOT (a ω, b ω)).2 q ≠ 0 → q ∈ inlPart (J ω) ∪ inrPart (J ω)) ∧
-    IsLocalStochasticSet w (fun ω ↦ inlPart (J ω)) p ∧
-    IsLocalStochasticSet w (fun ω ↦ inlPart (J ω) ∪ inrPart (J ω)) (2 * p) ∧
+    (∀ ω q, (transversalCNOT (a ω, b ω)).1 q ≠ 0 → q ∈ (J ω).toLeft) ∧
+    (∀ ω q, (transversalCNOT (a ω, b ω)).2 q ≠ 0 → q ∈ (J ω).toLeft ∪ (J ω).toRight) ∧
+    IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft) p ∧
+    IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft ∪ (J ω).toRight) (2 * p) ∧
     IsLocalStochasticSet w (fun ω ↦ cnotReg (J ω)) (2 * Real.sqrt p) := by
-  refine ⟨fun ω q hq ↦ ?_, fun ω q hq ↦ ?_, hJ.comap hw0 Function.Embedding.inl,
-    isLocalStochasticSet_inlPart_union_inrPart hw0 hJ, isLocalStochasticSet_cnotReg hw0 hJ hp⟩
-  · rw [← inlPart_cnotReg]
-    exact mem_filter.2 ⟨mem_univ _, ((transversalCNOT_supported (ha ω) (hb ω)).1 q hq)⟩
-  · rw [← inrPart_cnotReg]
-    exact mem_filter.2 ⟨mem_univ _, ((transversalCNOT_supported (ha ω) (hb ω)).2 q hq)⟩
+  refine ⟨fun ω q hq ↦ ?_, fun ω q hq ↦ ?_, isLocalStochasticSet_toLeft hw0 hJ,
+    isLocalStochasticSet_toLeft_union_toRight hw0 hJ, isLocalStochasticSet_cnotReg hw0 hJ hp⟩
+  · rw [← toLeft_cnotReg]
+    exact mem_toLeft.2 ((transversalCNOT_supported (ha ω) (hb ω)).1 q hq)
+  · rw [← toRight_cnotReg]
+    exact mem_toRight.2 ((transversalCNOT_supported (ha ω) (hb ω)).2 q hq)
 
 end CNOT
 

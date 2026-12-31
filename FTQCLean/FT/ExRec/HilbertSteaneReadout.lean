@@ -172,11 +172,6 @@ theorem hammingNorm_cssFrame_dec_x (F : Steane713.code.Frame (Fin 1) κ) (s : κ
     hammingNorm ((cssFrame F).dec s).x ≤ 1 :=
   hammingNorm_hamLeader_le _
 
-theorem hammingNorm_le_weight_x (P : Pauli (Fin 7)) : hammingNorm P.x ≤ P.weight := by
-  have h : (univ.filter fun i => P.x i ≠ 0) ⊆ Symp.support P.toSymp := fun i hi =>
-    Symp.mem_support.2 (Or.inl (mem_filter.1 hi).2)
-  exact card_le_card h
-
 theorem hammingNorm_le_weight_z (P : Pauli (Fin 7)) : hammingNorm P.z ≤ P.weight := by
   have h : (univ.filter fun i => P.z i ≠ 0) ⊆ Symp.support P.toSymp := fun i hi =>
     Symp.mem_support.2 (Or.inr (mem_filter.1 hi).2)
@@ -205,7 +200,7 @@ theorem cssFrame_isMinWeight (F : Steane713.code.Frame (Fin 1) κ) : (cssFrame F
     rw [cssDec, hx, hz]
   rw [hD]
   by_cases hE : E.weight ≤ 1
-  · have h1 := hamLeader_check ((hammingNorm_le_weight_x E).trans hE)
+  · have h1 := hamLeader_check ((GenPauli.hammingNorm_x_le_weight E).trans hE)
     have h2 := hamLeader_check ((hammingNorm_le_weight_z E).trans hE)
     rw [h1, h2]
     exact le_rfl

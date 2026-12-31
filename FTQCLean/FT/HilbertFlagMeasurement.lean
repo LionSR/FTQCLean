@@ -631,7 +631,7 @@ theorem read_mulVec_toMatrix (o r : F2) (P : Pauli (ι ⊕ Fin 2)) (Ψ : (ι ⊕
     Finset.mul_sum, Finset.mul_sum]
   rw [← Equiv.sum_comp (Equiv.addRight (P.x (Sum.inr 0)))]
   refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_elim, vec2_add,
+  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_sumElim, vec2_add,
     dotProduct_vec2, sgn_add, pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul,
     Function.comp_def, hadA, add_assoc, f2_add_self, add_zero, mul_add, add_mul]
   ring

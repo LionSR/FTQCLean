@@ -418,16 +418,11 @@ theorem FacT.gen {v : (Q → F2) → ℂ} {q : Q} (h : FacT v q) (τ : Q → F2)
   · exact h τ
   · rfl
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem magicStateT_ne_zero (a : F2) : magicStateT a ≠ 0 := by
-  rw [DistillCircuit.magicStateT_apply, DistillCircuit.gT_eq]
-  exact mul_ne_zero (pow_ne_zero _ DistillCircuit.w8_ne_zero) (by simp)
-
 /-- **The state `|T⟩` on every qubit outside `E` is perfection off `E`**, the hypothesis on the
 inputs of a distillation protocol (`Distillation.Protocol.sound`). -/
 theorem forall_facT_iff_mem_perfectOff {v : (Q → F2) → ℂ} {E : Finset Q} :
     (∀ q, q ∉ E → FacT v q) ↔ v ∈ Distillation.perfectOff magicStateT E := by
-  have h0 : magicStateT ≠ 0 := Function.ne_iff.2 ⟨0, Distillation.magicStateT_apply_ne_zero 0⟩
+  have h0 : magicStateT ≠ 0 := Function.ne_iff.2 ⟨0, GateTeleportation.magicStateT_ne_zero 0⟩
   rw [Distillation.mem_perfectOff_iff h0]
   exact forall₂_congr fun q _ => ⟨fun h x a b => h.gen x a b, fun h τ => h τ 1 0⟩
 

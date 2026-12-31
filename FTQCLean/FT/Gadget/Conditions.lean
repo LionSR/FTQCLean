@@ -87,6 +87,16 @@ noncomputable def decodeOut [Fintype Y] [Fintype X] [Fintype K] [Fintype B]
     (D : K → Matrix Λ Y ℂ) (W : B → Matrix Y X ℂ) (u v : X → ℂ) : Matrix Λ Λ ℂ :=
   ∑ k, ∑ c, vecMulVec (D k *ᵥ (W c *ᵥ u)) (star (D k *ᵥ (W c *ᵥ v)))
 
+/-- Conjugating `u v†` by `A` gives `(A u) (A v)†`. -/
+theorem mul_vecMulVec_mul_conjTranspose {X Y : Type*} [Fintype X] (A : Matrix Y X ℂ)
+    (u v : X → ℂ) :
+    A * vecMulVec u (star v) * Aᴴ = vecMulVec (A *ᵥ u) (star (A *ᵥ v)) := by
+  ext a b
+  simp only [Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply, mulVec, dotProduct,
+    Pi.star_apply, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+  ring
+
 section DecodeOut
 
 variable [Fintype X] [Fintype Y] [Fintype Z] [Fintype K] [Fintype B] [Fintype C]

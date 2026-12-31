@@ -124,13 +124,6 @@ private theorem neg_one_pow_f2_add (a b : F2) :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (1 : F2).val = 1 from rfl, show (1 + 1 : F2) = 0 from F2.add_self 1]
 
-private theorem toMatrix_Z_mulVec_apply (j : κ) (ψ : (κ → F2) → ℂ) (s : κ → F2) :
-    (Pauli.toMatrix (GenPauli.Z j) *ᵥ ψ) s = (-1 : ℂ) ^ (s j).val * ψ s := by
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single s]
-  · simp [Pauli.toMatrix_Z_apply]
-  · intro t _ hts; simp [Pauli.toMatrix_Z_apply, Ne.symm hts]
-  · simp
-
 private theorem toMatrix_X_mulVec_apply (j : κ) (ψ : (κ → F2) → ℂ) (s : κ → F2) :
     (Pauli.toMatrix (GenPauli.X j) *ᵥ ψ) s = ψ (Function.update s j (s j + 1)) := by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (Function.update s j (s j + 1))]
@@ -549,15 +542,6 @@ theorem toHom_isHermitian {P : Pauli κ} (hP : P.IsHermitian) : (L.toHom P).IsHe
   rw [GenPauli.isHermitian_iff_mul_self, ← map_mul,
     GenPauli.isHermitian_iff_mul_self.1 hP, map_one]
 
-/-- The two measurement projectors `measProj P 0` and `measProj P 1` sum to the identity. -/
-theorem sum_measProj_eq_one (P : Pauli ι) :
-    ∑ b : F2, Pauli.measProj P b = 1 := by
-  rw [F2.sum_eq, Pauli.measProj, Pauli.measProj, Pauli.signed_zero, Pauli.signed_one,
-    Pauli.toMatrix_neg]
-  ext i j
-  simp only [Matrix.smul_apply, Matrix.add_apply, Matrix.neg_apply, Matrix.one_apply, smul_eq_mul]
-  ring
-
 /-- **CPTP completeness of the `8` physical Kraus operators**:
 `∑_{m₁, m₂, m₃ : F2} M(m₁, m₂, m₃)ᴴ * M(m₁, m₂, m₃) = 1`. -/
 theorem sum_conjTranspose_mbCNOTPhysOp_mul_self (ctrl targ anc : κ) :
@@ -614,15 +598,15 @@ theorem sum_conjTranspose_mbCNOTPhysOp_mul_self (ctrl targ anc : κ) :
       ∑ m₃ : F2, Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
         Pauli.measProj (L.toHom (mbXX anc targ)) m₂ =
       Pauli.measProj (L.toHom (mbXX anc targ)) m₂ := fun m₂ => by
-    rw [← Matrix.sum_mul, sum_measProj_eq_one, Matrix.one_mul]
+    rw [← Matrix.sum_mul, Pauli.sum_measProj, Matrix.one_mul]
   have hinner2 :
       ∑ m₂ : F2, Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
         Pauli.measProj (L.toHom (mbXX anc targ)) m₂ = 1 := by
     simp_rw [Pauli.measProj_mul_self hXX]
-    exact sum_measProj_eq_one _
+    exact Pauli.sum_measProj _
   simp_rw [hstep, ← Matrix.sum_mul, ← Matrix.mul_sum, hinner3, hinner2, Matrix.mul_one,
     Pauli.measProj_mul_self hZZ]
-  exact sum_measProj_eq_one _
+  exact Pauli.sum_measProj _
 
 /-- **Code-space preservation**: every branch of the physical measurement-based `CNOT` maps
 `S.codeSpace` into `S.codeSpace`. -/

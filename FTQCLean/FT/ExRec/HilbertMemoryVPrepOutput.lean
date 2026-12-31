@@ -372,7 +372,7 @@ theorem vprep_decoded (e₀ : EM Eb) (j : Fin (n + 2)) (q : Q) (s0 : ℕ)
         (Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ) =
       Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ := by
   have hbd : A.off j + s0 + 92 ≤ A.nc + 2 := by
-    have := A.off_add_len_le' j
+    have := A.off_add_len_le_nc j
     omega
   obtain ⟨p', e1, -⟩ := A.pathOp_finRng r (A.off j + s0) 92 hbd L hL m p
   rw [e1]

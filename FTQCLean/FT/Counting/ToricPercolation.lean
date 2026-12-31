@@ -373,11 +373,6 @@ theorem exists_mem_crossesCut {o : Bool} {C : Finset (Edge L)}
     refine sum_eq_zero fun j _ ↦ ?_
     rw [F2.indicator_apply, ite_eq_right fun hq ↦ hno _ hq (by simp [CrossesCut])]
 
-private theorem isRelClosed_iff [NeZero L] (S : Finset (Edge L)) :
-    IsRelClosed edgeEnds (fun _ ↦ False) S ↔ boundary (F2.indicator S) = 0 := by
-  rw [boundary_indicator]
-  exact ⟨fun h ↦ funext fun v ↦ h v id, fun h v _ ↦ (congrFun h v).trans rfl⟩
-
 /-- A closed chain of odd crossing parity whose edges are all marked contains a closed walk around
 the torus. -/
 theorem wraps_of_closed (hL : 2 ≤ L) {o : Bool} {F : Finset (Edge L)} {e : Edge L → F2}

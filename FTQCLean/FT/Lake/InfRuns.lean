@@ -47,6 +47,50 @@ theorem mem_anyons {E : Finset ℤ} {x : ℤ} :
       by_contra h1
       exact h (by simp [h1, hx])
 
+/-- An anyon has an error edge on one of its two sides. -/
+theorem mem_or_sub_one_mem_of_mem_anyons {E : Finset ℤ} {x : ℤ} (hx : x ∈ anyons E) :
+    x ∈ E ∨ x - 1 ∈ E := by
+  rw [mem_anyons] at hx
+  by_contra h
+  push Not at h
+  exact hx (by simp [h.1, h.2])
+
+/-- The anyons of an error set of edges in `[c, d)` lie in `[c, d]`. -/
+theorem anyons_subset_Icc {E : Finset ℤ} {c d : ℤ} (hE : E ⊆ Ico c d) {x : ℤ}
+    (hx : x ∈ anyons E) : c ≤ x ∧ x ≤ d := by
+  rcases mem_or_sub_one_mem_of_mem_anyons hx with h | h
+  · have := mem_Ico.1 (hE h); omega
+  · have := mem_Ico.1 (hE h); omega
+
+/-- Without anyons at the sites `a + 1, …, b`, the edges `a` and `b` agree. -/
+theorem mem_iff_of_no_anyons {E : Finset ℤ} {a b : ℤ} (hab : a ≤ b)
+    (h : ∀ y, a + 1 ≤ y → y ≤ b → y ∉ anyons E) : (a ∈ E ↔ b ∈ E) := by
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = a + n := ⟨(b - a).toNat, by omega⟩
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 := ih (by omega) fun y h1 h2 => h y h1 (by push_cast; omega)
+    have h2 := h (a + n + 1) (by omega) (by push_cast; omega)
+    rw [mem_anyons] at h2
+    push_cast
+    rw [h1, ← add_assoc]
+    have : a + n + 1 - 1 = a + n := by ring
+    rw [this] at h2
+    simpa [decide_eq_decide] using h2
+
+/-- A finite error set without anyons is empty. -/
+theorem eq_empty_of_anyons_eq_empty {F : Finset ℤ} (h : anyons F = ∅) : F = ∅ := by
+  by_contra hne
+  have hne' : F.Nonempty := Finset.ne_empty_iff_nonempty.1 hne
+  have hm : F.min' hne' ∈ anyons F := by
+    rw [mem_anyons]
+    have h1 : F.min' hne' ∈ F := F.min'_mem hne'
+    have h2 : F.min' hne' - 1 ∉ F := fun h2 => by
+      have := F.min'_le _ h2; omega
+    simp [h1, h2]
+  rw [h] at hm
+  exact notMem_empty _ hm
+
 /-- The anyon at `x` moves right: some anyon to the right is strictly nearer than every anyon to
 the left. -/
 def MoveR (E : Finset ℤ) (x : ℤ) : Prop :=
@@ -70,6 +114,15 @@ theorem mem_step {E : Finset ℤ} {e : ℤ} : e ∈ step E ↔ (e ∈ E ↔ e �
   unfold step
   rw [mem_union, mem_sdiff, mem_sdiff]
   tauto
+
+/-- A step leaves the empty error set empty. -/
+theorem step_empty : step (∅ : Finset ℤ) = ∅ := by
+  ext e; simp [mem_step, flips, anyons]
+
+/-- The empty error set stays empty. -/
+theorem iterate_step_empty : ∀ t, step^[t] (∅ : Finset ℤ) = ∅
+  | 0 => rfl
+  | t + 1 => by rw [Function.iterate_succ_apply, step_empty, iterate_step_empty t]
 
 theorem mem_flips {E : Finset ℤ} {e : ℤ} :
     e ∈ flips E ↔ (e ∈ anyons E ∧ MoveR E e) ∨ (e + 1 ∈ anyons E ∧ MoveL E (e + 1)) := by

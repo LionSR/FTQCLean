@@ -187,7 +187,7 @@ theorem mem_sliceSub_zt (T : Finset V) {w : (V → F2) → ℂ}
     w ∈ sliceSub (splitX X) (ℂ ∙ zt X T) := by
   set S := X.filter (· ∈ T) with hS
   have hP : (∏ _q ∈ S, magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun _ _ => Distillation.magicStateT_apply_ne_zero 0
+    Finset.prod_ne_zero_iff.2 fun _ _ => GateTeleportation.magicStateT_ne_zero 0
   refine (mem_sliceSub _).2 fun z => Submodule.mem_span_singleton.2
     ⟨w ((splitX X).symm (0, z)) / ∏ _q ∈ S, magicStateT 0, funext fun x => ?_⟩
   change _ * zt X T x = w ((splitX X).symm (x, z))

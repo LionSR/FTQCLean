@@ -92,13 +92,6 @@ theorem toMatrix_mul_comm_sg (π ρ : Pauli Q) :
   rw [e]
   rfl
 
-/-- A Pauli matrix times a nonzero matrix is nonzero. -/
-theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
-    Pauli.toMatrix π * M ≠ 0 := fun h => hM (by
-  have := congrArg (Pauli.toMatrix π⁻¹ * ·) h
-  simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
-    Matrix.mul_zero] using this)
-
 /-- **The commutation of two frame pushes through one location** (Lemma 14.5): if the frame
 `π_U` passes through the operators `K'` and `K` to `π_U'`, with the phases `ν` and the flip
 `a`, and the frame `π_W` passes from `K'` to `K` to `π_W'`, with the phases `μ` and the flip
@@ -113,7 +106,7 @@ theorem push_comm {K K' : Bool → Matrix (Q → F2) (Q → F2) ℂ} {πU πU' �
     ν b * μ (b + a) * sg (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x) =
       sg (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) * (μ b * ν (b + f)) := by
   have hX : Pauli.toMatrix πU' * (Pauli.toMatrix πW' * K (b + a + f)) ≠ 0 :=
-    toMatrix_mul_ne_zero _ (toMatrix_mul_ne_zero _ hb)
+    Pauli.toMatrix_mul_ne_zero _ (Pauli.toMatrix_mul_ne_zero _ hb)
   have e1 : K' b * Pauli.toMatrix πU * Pauli.toMatrix πW =
       (ν b * μ (b + a)) • (Pauli.toMatrix πU' * (Pauli.toMatrix πW' * K (b + a + f))) := by
     rw [hU', Matrix.smul_mul, Matrix.mul_assoc, hW, Matrix.mul_smul, smul_smul]

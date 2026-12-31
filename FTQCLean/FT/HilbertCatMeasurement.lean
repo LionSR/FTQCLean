@@ -563,7 +563,7 @@ theorem measX_mulVec_toMatrix (m : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : (ι 
     Finset.mul_sum, Finset.mul_sum]
   rw [← Equiv.sum_comp (Equiv.addRight fun k => P.x (Sum.inr k))]
   refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_elim, sgn_add,
+  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_sumElim, sgn_add,
     pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul, Function.comp_def,
     hadRow_add_right, hadRow_add_left, add_assoc, f2_add_self, add_zero]
   ring
@@ -603,16 +603,6 @@ end Ideal
 section Restrict
 
 variable {Q Q₁ : Type*} [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁]
-
-omit [DecidableEq Q] [DecidableEq Q₁] in
-/-- The restriction of the identity to a sub-register is the identity. -/
-theorem restrictLin_one {e : Q₁ → Q} (he : Function.Injective e) :
-    restrictLin e (1 : Matrix (Q → F2) (Q → F2) ℂ) = 1 := by
-  classical
-  have := restrictLin_toMatrix_of_subset (P := (1 : Pauli Q)) he (T := ∅)
-    (fun q hq => by simp [GenPauli.mem_support] at hq)
-  rw [map_one] at this
-  rw [this, show (pullP e (1 : Pauli Q)) = 1 from rfl, map_one]
 
 end Restrict
 
@@ -1071,7 +1061,7 @@ theorem RealizesStep.decoheresCorrect {Ψ : Type*} [Fintype κ'] [DecidableEq κ
       (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
         (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
     refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
-    have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
+    have hχ := F.encoderMatrix_mulVec_mem_codeSpace z v
     have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
         (c * c₁ * c₂ * c₃) • (Pauli.toMatrix (GenPauli.ofSymp f) *ᵥ
           (F.encoderMatrix z *ᵥ (Gadget.logicalOp F z (pauliProj g β) *ᵥ v))) := by
@@ -1103,7 +1093,7 @@ theorem RealizesStep.mapsErrorSpace {Ψ : Type*} [Finite κ'] {S : StabCode ι}
   refine Gadget.forall_mem_errorSpace_of_blocks F z hMin (fun t' ht' v => ?_) hψ
   obtain ⟨ψ', hψ', c, hK⟩ := h (F.dec t')
   have hχ := pauliProj_mulVec_mem_codeSpace (b := o + G.bit (F.dec t').toSymp ψ') hgN
-    (encoderMatrix_mulVec_mem_codeSpace F z v)
+    (F.encoderMatrix_mulVec_mem_codeSpace z v)
   obtain ⟨a, hdec⟩ := (hG (F.dec t').toSymp ψ' (by omega)).decodes
     (decodes_of_weight_le (V := S.hat) ht')
   have hP := (hdec.passesFilter S.hat_le_dual ((Symp.dual S.hat).add_mem

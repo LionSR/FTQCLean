@@ -30,10 +30,10 @@ variable {V : Type*} {G : SimpleGraph V} {S K R : Finset V}
 def IsComponentUnion (G : SimpleGraph V) (S K : Finset V) : Prop :=
   K ⊆ S ∧ ∀ ⦃x y⦄, x ∈ K → y ∈ S → G.Adj x y → y ∈ K
 
-theorem IsComponentUnion.compIn_subset (h : G.IsComponentUnion S K) {x : V} (hx : x ∈ K) :
-    G.compIn S x ⊆ K := by
+theorem IsComponentUnion.componentOf_subset (h : G.IsComponentUnion S K) {x : V} (hx : x ∈ K) :
+    G.componentOf S x ⊆ K := by
   intro y hy
-  obtain ⟨hxS, hyS, ⟨w⟩⟩ := mem_compIn.1 hy
+  obtain ⟨hxS, hyS, ⟨w⟩⟩ := mem_componentOf.1 hy
   suffices ∀ {u v : (S : Set V)}, (G.induce (S : Set V)).Walk u v → u.val ∈ K → v.val ∈ K from
     this w hx
   intro u v p
@@ -41,62 +41,62 @@ theorem IsComponentUnion.compIn_subset (h : G.IsComponentUnion S K) {x : V} (hx 
   | nil => exact id
   | @cons a b c hab _ ih => exact fun ha => ih (h.2 ha b.property hab)
 
-theorem isComponentUnion_compIn (G : SimpleGraph V) (S : Finset V) (x : V) :
-    G.IsComponentUnion S (G.compIn S x) :=
-  ⟨G.compIn_subset S x, fun _ _ hx hy hxy => compIn_isolated hx hy hxy⟩
+theorem isComponentUnion_componentOf (G : SimpleGraph V) (S : Finset V) (x : V) :
+    G.IsComponentUnion S (G.componentOf S x) :=
+  ⟨G.componentOf_subset S x, fun _ _ hx hy hxy => mem_componentOf_of_adj hx hy hxy⟩
 
 variable [DecidableEq V]
 
 theorem isComponentUnion_reachSet (G : SimpleGraph V) (S R : Finset V) :
     G.IsComponentUnion S (G.reachSet S R) := by
   refine ⟨G.reachSet_subset S R, fun x y hx hy hxy => ?_⟩
-  exact compIn_subset_reachSet hx (compIn_isolated (self_mem_compIn
+  exact componentOf_subset_reachSet hx (mem_componentOf_of_adj (self_mem_componentOf
     (G.reachSet_subset S R hx)) hy hxy)
 
 theorem isClusterCover_reachSet (G : SimpleGraph V) (h : R ⊆ S) :
     G.IsClusterCover R (G.reachSet S R) := by
-  refine ⟨fun x hx => mem_reachSet.2 ⟨h hx, x, mem_inter.2 ⟨self_mem_compIn (h hx), hx⟩⟩,
+  refine ⟨fun x hx => mem_reachSet.2 ⟨h hx, x, mem_inter.2 ⟨self_mem_componentOf (h hx), hx⟩⟩,
     fun v hv => ?_⟩
   obtain ⟨hvS, u, hu⟩ := mem_reachSet.1 hv
   obtain ⟨huv, huR⟩ := mem_inter.1 hu
-  have hp := (isConnectedFinset_compIn (G := G) hvS).preconnected
-    ⟨u, huv⟩ ⟨v, self_mem_compIn hvS⟩
+  have hp := (isConnectedFinset_componentOf (G := G) hvS).preconnected
+    ⟨u, huv⟩ ⟨v, self_mem_componentOf hvS⟩
   exact ⟨u, huR, hp.induce_mono (B := (G.reachSet S R : Set V))
-    (fun _ hx => compIn_subset_reachSet hv hx)⟩
+    (fun _ hx => componentOf_subset_reachSet hv hx)⟩
 
 theorem IsComponentUnion.reachSet_eq (h : G.IsComponentUnion S K) (hK : G.IsClusterCover R K) :
     G.reachSet S R = K := by
   refine Subset.antisymm (fun v hv => ?_) (fun v hv => ?_)
   · obtain ⟨_, u, hu⟩ := mem_reachSet.1 hv
     obtain ⟨huv, huR⟩ := mem_inter.1 hu
-    obtain ⟨hvS, huS, hp⟩ := mem_compIn.1 huv
-    exact h.compIn_subset (hK.subset huR) (mem_compIn.2 ⟨huS, hvS, hp.symm⟩)
+    obtain ⟨hvS, huS, hp⟩ := mem_componentOf.1 huv
+    exact h.componentOf_subset (hK.subset huR) (mem_componentOf.2 ⟨huS, hvS, hp.symm⟩)
   · obtain ⟨u, hu, hp⟩ := hK.2 v hv
     refine mem_reachSet.2 ⟨h.1 hv, u, mem_inter.2 ⟨?_, hu⟩⟩
-    exact mem_compIn.2 ⟨h.1 hv, h.1 (hK.subset hu),
+    exact mem_componentOf.2 ⟨h.1 hv, h.1 (hK.subset hu),
       hp.symm.induce_mono (B := (S : Set V)) (fun _ hx => h.1 hx)⟩
 
 /-- The distinct nonempty connected components inside `S`. -/
 noncomputable def componentsIn (G : SimpleGraph V) (S : Finset V) : Finset (Finset V) :=
-  S.image (G.compIn S)
+  S.image (G.componentOf S)
 
 theorem mem_componentsIn : K ∈ G.componentsIn S ↔
     G.IsConnectedFinset K ∧ G.IsComponentUnion S K := by
   constructor
   · intro hk
     obtain ⟨x, hx, rfl⟩ := mem_image.1 hk
-    exact ⟨isConnectedFinset_compIn hx, G.isComponentUnion_compIn S x⟩
+    exact ⟨isConnectedFinset_componentOf hx, G.isComponentUnion_componentOf S x⟩
   · rintro ⟨hc, hu⟩
     obtain ⟨x, hx⟩ := hc.nonempty
-    exact mem_image.2 ⟨x, hu.1 hx, Subset.antisymm (hu.compIn_subset hx)
-      (subset_compIn_of_isConnectedFinset hu.1 hc hx)⟩
+    exact mem_image.2 ⟨x, hu.1 hx, Subset.antisymm (hu.componentOf_subset hx)
+      (subset_componentOf_of_isConnectedFinset hu.1 hc hx)⟩
 
 theorem pairwiseDisjoint_componentsIn (G : SimpleGraph V) (S : Finset V) :
     (G.componentsIn S : Set (Finset V)).PairwiseDisjoint id := by
   intro A hA B hB hne
   obtain ⟨u, _, rfl⟩ := mem_image.1 hA
   obtain ⟨v, _, rfl⟩ := mem_image.1 hB
-  exact disjoint_compIn_of_ne hne
+  exact disjoint_componentOf_of_ne hne
 
 theorem biUnion_componentsIn (G : SimpleGraph V) (S : Finset V) :
     (G.componentsIn S).biUnion id = S := by
@@ -105,7 +105,7 @@ theorem biUnion_componentsIn (G : SimpleGraph V) (S : Finset V) :
   · intro hx
     obtain ⟨K, hK, hxK⟩ := mem_biUnion.1 hx
     exact (mem_componentsIn.1 hK).2.1 hxK
-  · exact fun hx => mem_biUnion.2 ⟨_, mem_image_of_mem _ hx, self_mem_compIn hx⟩
+  · exact fun hx => mem_biUnion.2 ⟨_, mem_image_of_mem _ hx, self_mem_componentOf hx⟩
 
 variable [Fintype V] [DecidableRel G.Adj]
 

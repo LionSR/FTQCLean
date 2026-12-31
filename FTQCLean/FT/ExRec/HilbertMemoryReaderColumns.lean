@@ -80,13 +80,6 @@ theorem hadamard_mul_self :
     Clifford.hadamard (0 : Fin 1) * Clifford.hadamard (0 : Fin 1) = 1 := by
   rw [← hadM_submatrix_eF, submatrix_mul_equiv, hadM_mul_self, submatrix_one_equiv]
 
-/-- The logical projector `projL o` is idempotent. -/
-theorem projL_mul_self (o : F2) : projL o * projL o = projL o := by
-  rw [projL, diagonal_mul_diagonal]
-  congr 1
-  funext x
-  split_ifs <;> simp
-
 end OneQubit
 
 /-! ### One block in raw coordinates -/
@@ -629,7 +622,7 @@ theorem readCols_measZ (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A
           (finRng (A.nc + 2) (A.off j) 7) m p) q)) ⊗ₖ
           (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   apply decoded_of_raw e₀ q s
   rw [hZ_submatrix_eF]
   refine raw_of_slices q _ _ fun u u' => mul_place1_of_mem_span q 1 _ (A.colF F' j) _ _
@@ -670,7 +663,7 @@ theorem readCols_measX (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A
           (finRng (A.nc + 2) (A.off j) 7) m p) q) * hadM) ⊗ₖ
           (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   apply decoded_of_raw e₀ q s
   rw [hadZhad_submatrix_eF]
   refine raw_of_slices q _ _ fun u u' => mul_place1_of_mem_span q hadM _ (A.colF F' j) _ _
@@ -704,7 +697,7 @@ theorem readCols_prep (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.
           (Wd Q e₀)ᴴ * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) *
           (place1 q (hZ x) ⊗ₖ (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine Exists.elim (A.dsl_readPrep r (A.off j) q 1 (A.colF F' j)
     (fun y k => outBit (A.compile.kind y) (r.outc y ((A.compile.kind y).op.gate 0) k))
     (fun i y hy m' k => ?_) 7 le_rfl (by omega) _ rfl p) fun w hw => ⟨decodeBit w, fun m => ?_⟩

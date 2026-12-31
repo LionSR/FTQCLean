@@ -23,6 +23,9 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 
 * `F2`: the field `ZMod 2`.
 * `F2.toPhase`: the additive map `F2 → ZMod 4` sending `1` to `2`.
+* `F2.support`, `F2.restrict`: the support of a binary vector and its restriction to a set of
+  coordinates.
+* `F2.ofNatBit`: a bit of a natural number as an element of `F2`.
 
 ## Main statements
 
@@ -43,6 +46,12 @@ theorem neg_eq (a : F2) : -a = a := by
 /-- Adding an element of `F2` to itself gives zero. -/
 theorem add_self (a : F2) : a + a = 0 :=
   CharTwo.add_self_eq_zero a
+
+/-- If a sum of two elements of `F2` is not zero, one of the summands is not zero. -/
+theorem ne_zero_or_ne_zero_of_add {a b : F2} (h : a + b ≠ 0) : a ≠ 0 ∨ b ≠ 0 := by
+  by_contra hc
+  push Not at hc
+  exact h (by rw [hc.1, hc.2, add_zero])
 
 /-- Adding a binary vector to itself gives zero. -/
 theorem vec_add_self {ι : Type*} (a : ι → F2) : a + a = 0 :=
@@ -104,5 +113,32 @@ theorem toPhase_injective : Function.Injective toPhase := by
 /-- A sign squares to one: `2a + 2a = 0` in `ZMod 4`. -/
 @[simp] theorem toPhase_add_self (a : F2) : toPhase a + toPhase a = 0 := by
   revert a; decide
+
+section Support
+
+variable {ι : Type*}
+
+/-- The support of a binary vector `f : ι → F2`: the finset of coordinates where `f` is nonzero. -/
+def support [Fintype ι] (f : ι → F2) : Finset ι :=
+  Finset.univ.filter fun i => f i ≠ 0
+
+@[simp]
+theorem mem_support [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i ≠ 0 := by
+  simp [support]
+
+/-- Restriction of a binary vector `f : ι → F2` to a finset `C : Finset ι`, zeroing coordinates
+outside `C`. -/
+def restrict [DecidableEq ι] (C : Finset ι) (f : ι → F2) : ι → F2 :=
+  fun i => if i ∈ C then f i else 0
+
+@[simp]
+theorem restrict_apply [DecidableEq ι] (C : Finset ι) (f : ι → F2) (i : ι) :
+    restrict C f i = if i ∈ C then f i else 0 :=
+  rfl
+
+/-- Bit `i` of the natural number `x`, as an element of `F2`. -/
+def ofNatBit (x i : ℕ) : F2 := if x.testBit i then 1 else 0
+
+end Support
 
 end F2

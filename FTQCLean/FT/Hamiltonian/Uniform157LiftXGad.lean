@@ -489,10 +489,6 @@ section Steps2
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The bit of the element of `F2` of a bit is the bit. -/
-theorem boolOf_bf (b : Bool) : boolOf (bf b) = b := by
-  cases b <;> rfl
-
 /-- **A measurement** with the source bit `g`: the cell flips by the bit of the other basis,
 takes the sign bit `g`, and the source adds the measured operator. -/
 theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q) :
@@ -507,7 +503,7 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
     rw [QCoh.bool_add_false]
     exact Function.update_eq_self _ _
   cases β <;> cases g
-  · simp [xStep, abit, bp, boolOf_bf]
+  · simp [xStep, abit, bp, QRead.boolOf_bf]
   · simp only [xStep, abit, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
     refine Prod.ext (GenPauli.ext ?_ ?_ ?_) ?_
     · simp [bp, sq_x]
@@ -515,8 +511,8 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
       rw [add_single_eq_update, bf_update, bf_add]
       rfl
     · simp [bp, QCoh.sq]
-    · simp [bp, boolOf_bf]
-  · simp [xStep, abit, bp, boolOf_bf]
+    · simp [bp, QRead.boolOf_bf]
+  · simp [xStep, abit, bp, QRead.boolOf_bf]
   · simp only [xStep, abit, Bool.not_true, ↓reduceIte, Bool.false_eq_true]
     refine Prod.ext (GenPauli.ext ?_ ?_ ?_) ?_
     · simp only [GenPauli.mul_x, sq_x, Bool.false_eq_true, ↓reduceIte, bp]
@@ -526,7 +522,7 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
     · simp only [GenPauli.mul_phase, bp, QCoh.sq, Bool.false_eq_true, ↓reduceIte,
         dotProduct_single, mul_one, add_zero, Bool.and_true]
       cases hz : z r <;> simp [F2.toPhase_one]
-    · simp [bp, boolOf_bf]
+    · simp [bp, QRead.boolOf_bf]
 
 end Steps2
 

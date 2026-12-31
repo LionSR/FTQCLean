@@ -21,6 +21,11 @@ namespace Toric
 
 variable {L : ℕ}
 
+/-- The four edges incident to a site of the toric lattice. -/
+def incidentEdges (v : Site L) : Finset (Edge L) :=
+  [Sum.inl v, Sum.inl (finRotate L v.1, v.2), Sum.inr v,
+    Sum.inr (v.1, (finRotate L).symm v.2)].toFinset
+
 /-- The coordinate along which a path segment advances. -/
 inductive Axis where
   | horizontal

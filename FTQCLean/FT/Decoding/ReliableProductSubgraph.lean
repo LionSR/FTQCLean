@@ -545,7 +545,8 @@ end SectorCircuit
 
 /-! ### Surface-code transversal circuit instantiations -/
 
-private theorem surfaceCodeZLog_linearIndependent (m : ℕ) :
+/-- The single `Z` logical of the surface code is linearly independent. -/
+theorem surfaceCodeZLog_linearIndependent (m : ℕ) :
     LinearIndependent F2 fun (_ : Unit) => surfaceCodeZLog m := by
   rw [Fintype.linearIndependent_iff]
   intro g hg u

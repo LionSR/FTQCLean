@@ -82,34 +82,11 @@ theorem neg_one_pow_plaqBoundary (plaq : P → ι → F2) (σ : P → F2) (e : �
   | insert x s hx ih => rw [sum_insert hx, prod_insert hx, neg_one_pow_add_val, ih]
 
 omit [Fintype P] [DecidableEq P] in
-/-- The weight of one link is `√(r (1-r)) e^{β J}` on the Nishimori line. -/
-private theorem link_weight {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (x : F2) :
-    (if x = 1 then r else 1 - r) =
-      Real.sqrt (r * (1 - r)) * Real.exp (Toric.nishimoriBeta r * (-1 : ℝ) ^ x.val) := by
-  have hq : 0 < 1 - r := by linarith
-  have hs : Real.sqrt (r * (1 - r)) ^ 2 = r * (1 - r) := Real.sq_sqrt (by positivity)
-  have he : Real.exp (Toric.nishimoriBeta r) ^ 2 = (1 - r) / r := by
-    rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * Toric.nishimoriBeta r =
-      Real.log ((1 - r) / r) by rw [Toric.nishimoriBeta]; push_cast; ring,
-      Real.exp_log (div_pos hq hr0)]
-  have hpos : 0 < Real.exp (Toric.nishimoriBeta r) := Real.exp_pos _
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl
-  · simp only [show (0 : F2) ≠ 1 from by decide, ite_false, ZMod.val_zero, pow_zero, mul_one]
-    refine (pow_left_inj₀ hq.le (by positivity) two_ne_zero).1 ?_
-    rw [mul_pow, hs, he]
-    field_simp
-  · simp only [ite_true, show (1 : F2).val = 1 from rfl, pow_one, mul_neg, mul_one,
-      Real.exp_neg]
-    refine (pow_left_inj₀ hr0.le (by positivity) two_ne_zero).1 ?_
-    rw [mul_pow, inv_pow, hs, he]
-    field_simp
-
-omit [Fintype P] [DecidableEq P] in
 theorem chainProb_eq [Fintype ι] {r : ι → ℝ} (hr0 : ∀ i, 0 < r i) (hr1 : ∀ i, r i < 1)
     (c : ι → F2) :
     chainProb r c = (∏ i, Real.sqrt (r i * (1 - r i))) *
       Real.exp (∑ i, Toric.nishimoriBeta (r i) * (-1 : ℝ) ^ (c i).val) := by
-  rw [chainProb, Finset.prod_congr rfl fun i _ => link_weight (hr0 i) (hr1 i) (c i),
+  rw [chainProb, Finset.prod_congr rfl fun i _ => Toric.bond_weight (hr0 i) (hr1 i) (c i),
     Finset.prod_mul_distrib, Real.exp_sum]
 
 /-- **The posterior of a class of spacetime chains is a gauge partition function** (DKLP §4.4).

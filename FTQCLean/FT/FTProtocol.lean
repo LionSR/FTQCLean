@@ -883,7 +883,7 @@ theorem cliffordTSubgroup_le_closure_logicalGates :
   rintro U ((⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩)
   · exact Subgroup.subset_closure (Or.inl (Clifford.hadamard_mem_clifford j))
   · exact Subgroup.subset_closure (Or.inr ⟨j, rfl⟩)
-  · exact Subgroup.subset_closure (Or.inl (GateTeleportation.cnot_mem_clifford h))
+  · exact Subgroup.subset_closure (Or.inl (Clifford.cnot_mem_clifford h))
 
 open scoped Matrix.Norms.L2Operator in
 /-- **The logical gate set is universal** (Section 13.2.3): every unitary of determinant one is

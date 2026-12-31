@@ -521,16 +521,6 @@ open QRM15 DistillationHilbert GateTeleportation
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
-theorem magicStateT_ne_zero (b : F2) : magicStateT b ≠ 0 := by
-  have h2 : MagicTwirl.invSqrt2 ≠ 0 := by
-    rw [MagicTwirl.invSqrt2]
-    exact inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 two_pos).ne')
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [MagicTwirl.magicStateT_zero]
-    exact mul_ne_zero (inv_ne_zero MagicTwirl.tPhase_ne_zero) h2
-  · rw [MagicTwirl.magicStateT_one]
-    exact mul_ne_zero MagicTwirl.tPhase_ne_zero h2
-
 /-- The projection of fifteen `T` states onto the code. -/
 theorem projector_mulVec_magicState :
     QRM15.toStabCode.projector *ᵥ magicState (Clifford.transversalT Q15) =
@@ -548,7 +538,7 @@ theorem fifteen_collapse {P : Pauli Q15} (hP : P.weight < 3) : ∃ z : ℂ,
   have hres : magicState (Clifford.transversalT Q15) = resource fun _ => magicStateT :=
     magicState_transversalT
   have hne : ∀ (j : Q15) (b : F2), (fun _ => magicStateT : Q15 → F2 → ℂ) j b ≠ 0 :=
-    fun _ => magicStateT_ne_zero
+    fun _ => GateTeleportation.magicStateT_ne_zero
   have hz : ∀ a : Q15 → F2, hammingNorm a < 3 → ∃ c : ℂ,
       QRM15.toStabCode.projector *ᵥ (W (Symp.mk 0 a) *ᵥ resource fun _ => magicStateT) =
         c • (QRM15.toStabCode.projector *ᵥ resource fun _ => magicStateT) := by
@@ -605,7 +595,7 @@ theorem fifteen_gates :
     rw [QRM15.numLogical_eq, h8] at h7
     omega
   · rw [projector_mulVec_magicState]
-    refine smul_ne_zero (by norm_num) fun h0 => magicStateT_ne_zero 0 ?_
+    refine smul_ne_zero (by norm_num) fun h0 => GateTeleportation.magicStateT_ne_zero 0 ?_
     have h7 := transversalSdg_mulVec_transversalT_mulVec_plusBar
     rw [h0, Matrix.mulVec_zero] at h7
     rw [← decoder_mulVec_encoder_mulVec magicStateT, ← h7, Matrix.mulVec_zero, Pi.zero_apply]

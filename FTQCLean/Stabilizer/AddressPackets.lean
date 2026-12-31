@@ -33,10 +33,10 @@ private def addr : Bool ⊕ Fin 4 → Fin 6 :=
   Sum.elim (fun b => if b then 1 else 0) (fun i => ⟨i.val + 2, by omega⟩)
 
 private theorem certify (L : List Pair) (hc : check 6 L)
-    (ht : ∀ p ∈ L, bitAt p.1 0 = 1 ∧ bitAt p.2 0 = 0 ∧
-      bitAt p.1 1 = 0 ∧ bitAt p.2 1 = 1) : Nonempty (Packet L.length) := by
-  let x (i : Fin L.length) (j : Fin 4) := bitAt (L.get i).1 (j.val + 2)
-  let y (i : Fin L.length) (j : Fin 4) := bitAt (L.get i).2 (j.val + 2)
+    (ht : ∀ p ∈ L, F2.ofNatBit p.1 0 = 1 ∧ F2.ofNatBit p.2 0 = 0 ∧
+      F2.ofNatBit p.1 1 = 0 ∧ F2.ofNatBit p.2 1 = 1) : Nonempty (Packet L.length) := by
+  let x (i : Fin L.length) (j : Fin 4) := F2.ofNatBit (L.get i).1 (j.val + 2)
+  let y (i : Fin L.length) (j : Fin 4) := F2.ofNatBit (L.get i).2 (j.val + 2)
   have he (j) : tagged x y j = matrix 6 L (addr j) := by
     rcases j with b | j
     · funext i

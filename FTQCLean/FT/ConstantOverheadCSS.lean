@@ -332,12 +332,6 @@ def secVec [Fintype A] [Fintype B] (HA : Matrix A Q F2) (τA : A → Q → Fin S
     (f : SecLoc Q A B S T → F2 × F2) : ExtLoc Q A S T → F2 :=
   fun v => ∑ l, coef HA τA HB τB l v (f l)
 
-private theorem ne_zero_or_ne_zero_of_add_ne_zero' {a b : F2} (h : a + b ≠ 0) :
-    a ≠ 0 ∨ b ≠ 0 := by
-  by_contra hc
-  push Not at hc
-  exact h (by rw [hc.1, hc.2, add_zero])
-
 theorem mem_img_of_coef_ne_zero {HA : Matrix A Q F2} {τA : A → Q → Fin S} {HB : Matrix B Q F2}
     {τB : B → Q → Fin S} {l : SecLoc Q A B S T} {v : ExtLoc Q A S T} {a : F2 × F2}
     (h : coef HA τA HB τB l v a ≠ 0) : v ∈ img HA τA HB τB l ∧ a ≠ 0 := by
@@ -359,7 +353,7 @@ theorem mem_img_of_coef_ne_zero {HA : Matrix A Q F2} {τA : A → Q → Fin S} {
   · simp only [coef] at h
     by_cases hH : HA j q ≠ 0
     · rw [ite_eq_left hH] at h
-      rcases ne_zero_or_ne_zero_of_add_ne_zero' h with h' | h'
+      rcases F2.ne_zero_or_ne_zero_of_add h with h' | h'
       · by_cases hv : v = .inl (q, (τA j q).succ, t)
         · rw [ite_eq_left hv] at h'
           exact ⟨by simp [img, hH, hv], h1 h'⟩
@@ -375,7 +369,7 @@ theorem mem_img_of_coef_ne_zero {HA : Matrix A Q F2} {τA : A → Q → Fin S} {
   · simp only [coef] at h
     by_cases hH : HB j q ≠ 0
     · rw [ite_eq_left hH] at h
-      rcases ne_zero_or_ne_zero_of_add_ne_zero' h with h' | h'
+      rcases F2.ne_zero_or_ne_zero_of_add h with h' | h'
       · by_cases hv : v = .inl (q, (τB j q).succ, t)
         · rw [ite_eq_left hv] at h'
           refine ⟨?_, h1 h'⟩
@@ -874,10 +868,6 @@ theorem prob_bitFail_le [Fintype Cp] [DecidableEq Cp] [Fintype Cb] [DecidableEq 
     (secM_pos r c) (card_bitSpread_le hrowp hcolb τp τb)
     (card_filter_bitSpread_le hrowp hcolp hrowb hcolb τp τb) hp0 hp1 hr
 
-theorem ite_or_le {P₁ P₂ : Prop} [Decidable P₁] [Decidable P₂] {a : ℝ} (ha : 0 ≤ a) :
-    (if P₁ ∨ P₂ then a else 0) ≤ (if P₁ then a else 0) + (if P₂ then a else 0) := by
-  by_cases h₁ : P₁ <;> by_cases h₂ : P₂ <;> simp [h₁, h₂, ha]
-
 open ConstantOverhead in
 /-- **Both sectors of a CSS block under circuit noise** (Gottesman `1310.2984v3`, Sections 3–4,
 both error types): the block fails in either sector with at most the sum of the Peierls bounds of
@@ -910,7 +900,8 @@ theorem prob_cssFail_le [Fintype Cp] [DecidableEq Cp] [Fintype Cb] [DecidableEq 
   rw [← sum_add_distrib]
   refine sum_le_sum fun ω _ => ?_
   rw [← sum_add_distrib]
-  exact sum_le_sum fun e _ => ite_or_le (mul_nonneg (hw.nonneg ω) (hκ0 ω e))
+  exact sum_le_sum fun e _ => ConstantOverheadCircuit.ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (hκ0
+    ω e))
 
 end CSS
 

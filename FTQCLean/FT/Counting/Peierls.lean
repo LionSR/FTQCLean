@@ -46,8 +46,8 @@ Sources:
 
 ## Main definitions
 
-* `F2.support`, `F2.indicator`, `F2.restrict`: support, indicator, and restriction of binary
-  vectors.
+* `F2.indicator`: the indicator vector of a finite set, with its relation to `F2.support` and
+  `F2.restrict` (both defined in `FTQCLean.Binary.F2`).
 * `DistProblem Con Obs ι`: binary linear distance problem with check matrix `H` and observable
   matrix `L`.
 * `DistProblem.IsLogical`, `DistProblem.DistGE`, `DistProblem.adjGraph`: nontrivial logical
@@ -96,14 +96,6 @@ namespace F2
 
 variable {ι : Type*}
 
-/-- The support of a binary vector `f : ι → F2`: the finset of coordinates where `f` is nonzero. -/
-def support [Fintype ι] (f : ι → F2) : Finset ι :=
-  Finset.univ.filter fun i => f i ≠ 0
-
-@[simp]
-theorem mem_support [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i ≠ 0 := by
-  simp [support]
-
 theorem mem_support_iff_eq_one [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i = 1 := by
   rw [mem_support]
   exact ⟨F2.eq_one_of_ne_zero, fun h => h ▸ one_ne_zero⟩
@@ -139,16 +131,6 @@ theorem indicator_support [Fintype ι] [DecidableEq ι] (f : ι → F2) :
 theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     hammingNorm (indicator S) = S.card := by
   rw [← card_support, support_indicator]
-
-/-- Restriction of a binary vector `f : ι → F2` to a finset `C : Finset ι`, zeroing coordinates
-outside `C`. -/
-def restrict [DecidableEq ι] (C : Finset ι) (f : ι → F2) : ι → F2 :=
-  fun i => if i ∈ C then f i else 0
-
-@[simp]
-theorem restrict_apply [DecidableEq ι] (C : Finset ι) (f : ι → F2) (i : ι) :
-    restrict C f i = if i ∈ C then f i else 0 :=
-  rfl
 
 theorem restrict_eq_indicator_of_subset [Fintype ι] [DecidableEq ι] {C : Finset ι} {f : ι → F2}
     (hC : C ⊆ support f) : restrict C f = indicator C := by

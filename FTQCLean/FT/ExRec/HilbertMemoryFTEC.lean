@@ -444,11 +444,6 @@ theorem vSt_step {l : ℕ} (hl : l < 38) : vSt l ≤ vSt (l + 1) ∧ vSt (l + 1)
   unfold vSt
   split_ifs <;> omega
 
-theorem liftI_zero' {α β : Type} [Fintype α] [Fintype β] [DecidableEq β] (ι : α → β) :
-    liftI ι (0 : Matrix (α → F2) (α → F2) ℂ) = 0 := by
-  ext
-  simp [liftI]
-
 /-- **Allowed operators of a part of the channel gadget, placed, are allowed operators of the
 channel gadget.** -/
 theorem liftI_mem_ftLocSet {ι : ECQ → ECQ2} (hι : Function.Injective ι) {L : ℕ} {G : KFam Reg}
@@ -520,7 +515,7 @@ theorem verKey (κ : Fin 2) (off off' : ℕ)
   by_cases hA : ∀ g, (∀ q, jrV κ q ≠ g) → c g = enc2 (rs (off + vSt l)) g
   · by_cases hB : c ∘ jrV κ = enc1 (rs (off + vSt (l + 1)) κ.castSucc)
     · rw [ite_eq_left hA, ite_eq_left hB, ite_eq_left (hiff.1 ⟨hA, hB⟩), one_smul]
-    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero', smul_zero]
+    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero, smul_zero]
   · rw [ite_eq_right hA, ite_eq_right fun h => hA (hiff.2 h).1, zero_smul]
 
 theorem ftGate_e {t : ℕ} (ht : t < 42) : ftGate (76 + t) = liftK Sum.inl (eGate t) := by
@@ -557,7 +552,7 @@ theorem ecKey {F F' : Finset ℕ} (hFF : ∀ t < 42, 184 + t ∈ F → 76 + t �
   by_cases hA : ∀ g, (∀ q, (Sum.inl q : CQ) ≠ g) → c g = enc2 (rs (184 + t)) g
   · by_cases hB : c ∘ Sum.inl = enc1 (rs (184 + t + 1) 2)
     · rw [ite_eq_left hA, ite_eq_left hB, ite_eq_left (hiff.1 ⟨hA, hB⟩), one_smul]
-    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero', smul_zero]
+    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero, smul_zero]
   · rw [ite_eq_right hA, ite_eq_right fun h => hA (hiff.2 h).1, zero_smul]
 
 /-! ### Theorem 12.5 for the memory gadget -/

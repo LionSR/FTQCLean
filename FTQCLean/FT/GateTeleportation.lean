@@ -110,16 +110,6 @@ private theorem star_inv_sqrt_mul_self {r : ℝ} (hr : 0 ≤ r) :
   rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
     Real.mul_self_sqrt hr]
 
-private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) :
-    Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- `|0⟩` has unit squared norm. -/
 theorem star_ketZero_dotProduct : star ketZero ⬝ᵥ ketZero = 1 :=
   star_single_one_dotProduct (0 : F2)
@@ -145,7 +135,7 @@ theorem hadamard_mulVec_ketZero : Qubit.hadamard *ᵥ ketZero = ketPlus := by
 theorem star_magicStateT_dotProduct : star magicStateT ⬝ᵥ magicStateT = 1 := by
   rw [magicStateT,
     Matrix.star_mulVec_dotProduct_mulVec_of_isometry
-      (Unitary.star_mul_self_of_mem (qubit_rot_mem_unitaryGroup (Real.pi / 8))),
+      (Unitary.star_mul_self_of_mem (Qubit.rot_mem_unitaryGroup (Real.pi / 8))),
     star_ketPlus_dotProduct]
 
 /-- Explicit amplitudes of the magic state `|T⟩`. -/
@@ -154,6 +144,11 @@ theorem magicStateT_apply (a : F2) :
       Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (Real.pi / 8 : ℝ) * Complex.I) *
         ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
   simp [magicStateT, Qubit.rot, ketPlus, Matrix.mulVec_diagonal]
+
+/-- Neither amplitude of `R_{π/8} |+⟩` vanishes. -/
+theorem magicStateT_ne_zero (a : F2) : magicStateT a ≠ 0 := by
+  rw [magicStateT_apply]
+  exact mul_ne_zero (Complex.exp_ne_zero _) (by simp)
 
 /-- Product of two single-qubit state vectors as a 2-qubit state vector on `Fin 2 → F2`. -/
 def tensorVec (ψ φ : F2 → ℂ) : (Fin 2 → F2) → ℂ :=
@@ -269,13 +264,6 @@ theorem measProj_Z_eq_diagonal (j : ι) (b : F2) :
     · simp [hts, Pauli.toMatrix_Z_apply]
     · simp [hts, Pauli.toMatrix_neg, Pauli.toMatrix_Z_apply]
 
-/-- The controlled-NOT gate on distinct qubits belongs to the Clifford group. -/
-theorem cnot_mem_clifford {c t : ι} (h : c ≠ t) :
-    (⟨Clifford.cnot c t, Clifford.cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
-      Clifford ι :=
-  (Clifford.exists_conjAut_eq_of_forall_mul_eq (Clifford.cnot_mem_unitaryGroup h)
-    (PauliAut.cnot c t h) (Clifford.cnot_mul_toMatrix c t h)).1
-
 export Clifford (cnot_mulVec_apply)
 
 private theorem pairwise_commute_cnot_block :
@@ -379,7 +367,7 @@ theorem blockCNOT_mem_clifford :
   refine Finset.noncommProd_induction _ _ _ (· ∈ Clifford (Bool × ι))
     (fun _ _ hA hB => mul_mem hA hB) (one_mem _) ?_
   intro i _
-  exact cnot_mem_clifford (by simp)
+  exact Clifford.cnot_mem_clifford (by simp)
 
 private theorem pairwise_commute_measProj_Z (b : ι → F2) :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
@@ -974,7 +962,7 @@ theorem tGate_teleportation_prob (ψ : F2 → ℂ) (b : F2) :
     tGate_teleportation ψ b, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
     ← mul_assoc, star_inv_sqrt_mul_self (by norm_num : (0 : ℝ) ≤ 2), star_tensorVec_dotProduct,
     Matrix.star_mulVec_dotProduct_mulVec_of_isometry
-      (Unitary.star_mul_self_of_mem (qubit_rot_mem_unitaryGroup (Real.pi / 8))),
+      (Unitary.star_mul_self_of_mem (Qubit.rot_mem_unitaryGroup (Real.pi / 8))),
     star_single_one_dotProduct, mul_one]
   norm_num
 

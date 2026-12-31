@@ -89,13 +89,6 @@ def Rel (d : Fin (T + 2) × Fin S.nZ) (l : Fin (T + 1) × Loc V S) : Prop :=
   RoundOK d.1 l.1 ∧ Nb d.2 l.2
 
 omit [DecidableEq V] [Fintype V] in
-theorem ne_zero_or_of_add {x y : F2} (h : x + y ≠ 0) : x ≠ 0 ∨ y ≠ 0 := by
-  by_contra h'
-  push Not at h'
-  rw [h'.1, h'.2, add_zero] at h
-  exact h rfl
-
-omit [DecidableEq V] [Fintype V] in
 theorem off_xs_succ_lt (a : Fin S.nX) (k : Fin S.W) :
     off (Sum.inl (a, k) : RSlot S) + 1 < S.K := by
   have h1 := off_xs_lt (S := S) a k

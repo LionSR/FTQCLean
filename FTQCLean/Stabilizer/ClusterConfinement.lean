@@ -83,16 +83,16 @@ theorem components_induction (hc : (checkInteraction G).ComponentsLE r (support 
   | ind n ih =>
     rcases (support v).eq_empty_or_nonempty with he | ⟨i, hi⟩
     · rwa [support_eq_empty.1 he]
-    let C := (checkInteraction G).compIn (support v) i
-    have hC : (checkInteraction G).IsConnectedFinset C := isConnectedFinset_compIn hi
-    have hcv : C ⊆ support v := compIn_subset _ _ _
+    let C := (checkInteraction G).componentOf (support v) i
+    have hC : (checkInteraction G).IsConnectedFinset C := isConnectedFinset_componentOf hi
+    have hcv : C ⊆ support v := componentOf_subset _ _ _
     have he : support (restrict (C : Set ι) v) = C := by
       rw [support_restrict_finset, inter_eq_left.2 hcv]
     have hw := weight_restrict_add_compl (C : Set ι) v
     have ht : 0 < weight (restrict (C : Set ι) v) := by
       rw [weight, he]
       exact card_pos.2 hC.nonempty
-    have hs' := hammingNorm_split (G := G) (p := v) (closedWithin_compIn _ _ i)
+    have hs' := hammingNorm_split (G := G) (p := v) (closedWithin_componentOf _ _ i)
     rw [← restrict_add_compl (C : Set ι) v]
     apply ha
     · rw [restrict_add_compl, hw]

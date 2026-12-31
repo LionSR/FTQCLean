@@ -201,7 +201,8 @@ theorem IsCliff.inv {M N : Matrix (Q → F2) (Q → F2) ℂ} (hM : IsCliff M) (h
 
 theorem exists_pauliOn (P : Pauli Q) : ∃ (f : Symp Q F2) (c : ℂ), ‖c‖ = 1 ∧
     ∀ Ψ, Pauli.toMatrix P *ᵥ Ψ = c • pauliOn f Ψ := by
-  obtain ⟨c, hc, h⟩ := exists_unit_smul (P := (GenPauli.ofSymp P.toSymp : Pauli Q)) (P' := P)
+  obtain ⟨c, hc, h⟩ := exists_unit_of_toSymp_eq (P := (GenPauli.ofSymp P.toSymp : Pauli Q)) (R :=
+    P)
     (by simp)
   exact ⟨P.toSymp, c, hc, fun Ψ => by rw [h, Matrix.smul_mulVec, pauliOn]⟩
 

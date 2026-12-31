@@ -101,9 +101,6 @@ theorem exists_isWitness_of_subset_witnessedSupport {S : Submodule F2 (ι → F2
   · rw [subset_empty.1 hA]
     exact ⟨∅, ⟨empty_subset _, fun v hv ↦ absurd hv (notMem_empty v)⟩, by simp⟩
 
-/-- The checks with a syndrome error. -/
-def errChecks (u : ρ → F2) : Finset ρ := univ.filter fun i ↦ u i ≠ 0
-
 /-- **The deterministic witness property of one round** (FGL, arXiv:1808.03821v1, Lemma 19
 (`lem:technical lemma noisy synd`), lines 906–926, with Corollary 3 and Lemma 18 behind it):
 whenever the faults `Φ` are sparse (no connected set `C` of at least `d` qubits with
@@ -116,7 +113,7 @@ def HasWitnessedRounds (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F2)) (S : Su
   ∀ (Φ : Finset ι) (X : ι → F2) (u : ρ → F2),
     (¬ ∃ C : Finset ι, d ≤ C.card ∧ G.IsConnectedFinset C ∧ C.card ≤ k * (C ∩ Φ).card) →
     (∀ q, X q ≠ 0 → q ∈ Φ) → syndQubits H u ⊆ Φ →
-    IsWitnessedMod S G (checksOn H) c (errChecks u) (X + decoder H 𝓕 (H *ᵥ X + u))
+    IsWitnessedMod S G (checksOn H) c (F2.support u) (X + decoder H 𝓕 (H *ᵥ X + u))
 
 /-- The region left by each round started from `P₀`: `P₀` before the first round, and after
 round `r` the witnessed support of the residual for the syndrome errors of round `r`. -/
@@ -124,7 +121,7 @@ noncomputable def witRegion (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F2))
     (S : Submodule F2 (ι → F2)) (G : SimpleGraph ι) (c : ℕ) (E : ℕ → ι → F2) (u : ℕ → ρ → F2)
     (R₀ : ι → F2) (P₀ : Finset ι) : ℕ → Finset ι
   | 0 => P₀
-  | r + 1 => witnessedSupport S G (checksOn H) c (errChecks (u r))
+  | r + 1 => witnessedSupport S G (checksOn H) c (F2.support (u r))
       (FTQC.MultiRound.residual (syndMap H) (decoder H 𝓕) E u R₀ (r + 1))
 
 /-- The faults that round `r` must handle: the incoming region, the new data faults and the
@@ -200,7 +197,7 @@ theorem residual_rounds_witnessed (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
     {pd pq ps σ q : ℝ} (hpd : 0 ≤ pd) (hpq0 : 0 ≤ pq) (hps0 : 0 ≤ ps) (hσ0 : 0 ≤ σ)
     (hF : ∀ r, IsLocalStochasticSet w (fun ω ↦ F ω r) pd)
     (hQ : ∀ r, IsLocalStochasticSet w (fun ω ↦ syndQubits H (u ω r)) pq)
-    (hY : ∀ r, IsLocalStochasticSet w (fun ω ↦ errChecks (u ω r)) ps) (hps : ps ≤ σ ^ c)
+    (hY : ∀ r, IsLocalStochasticSet w (fun ω ↦ F2.support (u ω r)) ps) (hps : ps ≤ σ ^ c)
     (hσ : 2 * Real.exp 1 * D * (2 ^ b * σ) ≤ 1) (hq0 : 0 ≤ q)
     (hpq : Real.sqrt (Real.sqrt (Real.exp 1 * (2 ^ b * σ)) + Real.sqrt pd) + Real.sqrt pq ≤
       q ^ k)

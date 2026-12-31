@@ -146,13 +146,13 @@ theorem separate_of_scan (h : scan r 0 L = true) : Separate (matrix r L) := by
   exact h2 (vecOfMask_inj (h1 p).1.1 (h1 q).1.1 he)
 
 private theorem gate (a b i j : ℕ) :
-    bitAt (if a.testBit i then b else 0) j = bitAt a i * bitAt b j := by
-  by_cases h : a.testBit i = true <;> simp [bitAt, h]
+    F2.ofNatBit (if a.testBit i then b else 0) j = F2.ofNatBit a i * F2.ofNatBit b j := by
+  by_cases h : a.testBit i = true <;> simp [F2.ofNatBit, h]
 
 /-- A bit of the packed Gram row is precisely the commutator of
 two check rows. -/
 theorem gram_bit (L : List Pair) (i j : Fin r) :
-    bitAt (gram i.val L) j.val = Symp.form (matrix r L i) (matrix r L j) := by
+    F2.ofNatBit (gram i.val L) j.val = Symp.form (matrix r L i) (matrix r L j) := by
   rw [Symp.form_eq_add, dotProduct, dotProduct, ← sum_add_distrib]
   simp only [matrix, rows, Symp.x_mk, Symp.z_mk, vecOfMask]
   induction L with

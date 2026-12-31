@@ -64,9 +64,6 @@ theorem ofReal_re_star_dotProduct (v : X → ℂ) : (((star v ⬝ᵥ v).re : ℝ
   Complex.ext rfl ((Complex.ofReal_im _).trans
     (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg v)).2)
 
-theorem re_star_dotProduct_nonneg (v : X → ℂ) : 0 ≤ (star v ⬝ᵥ v).re :=
-  (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg v)).1
-
 /-- **The weight of a projection**: `⟨a, N a⟩ = gramW a N ⟨a, a⟩`. -/
 theorem dotProduct_mulVec_eq_gramW {N : Matrix X X ℂ} (hN : Nᴴ * N = N) (a : X → ℂ) :
     star a ⬝ᵥ (N *ᵥ a) = (gramW a N : ℂ) * (star a ⬝ᵥ a) := by
@@ -89,7 +86,8 @@ theorem gramW_nonneg {N : Matrix X X ℂ} (hN : Nᴴ * N = N) (a : X → ℂ) : 
   split_ifs
   · exact le_rfl
   · rw [dotProduct_mulVec_of_proj hN]
-    exact div_nonneg (re_star_dotProduct_nonneg _) (re_star_dotProduct_nonneg _)
+    exact div_nonneg ((Complex.nonneg_iff.1 (dotProduct_star_self_nonneg _)).1)
+      ((Complex.nonneg_iff.1 (dotProduct_star_self_nonneg _)).1)
 
 /-- **The weights of a family of projections summing to `1` sum to at most `1`.** -/
 theorem sum_gramW_le [DecidableEq X] [Fintype R'] {N : R' → Matrix X X ℂ} (h1 : ∑ r', N r' = 1)

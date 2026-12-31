@@ -174,19 +174,19 @@ variable [DecidableEq ι]
 omit [Fintype ι] in
 private def bits (S : Finset ι) : ι → F2 := fun i => if i ∈ S then 1 else 0
 
-private theorem supp_bits (S : Finset ι) : supp (bits S) = S := by
+private theorem supp_bits (S : Finset ι) : F2.support (bits S) = S := by
   ext i
-  simp [bits, supp]
+  simp [bits, F2.support]
 
 private theorem norm_bits (S : Finset ι) : hammingNorm (bits S) = S.card := by
   rw [← card_supp, supp_bits]
 
-private theorem smaller_word (v : ι → F2) {S : Finset ι} (hS : S ⊆ supp v) :
+private theorem smaller_word (v : ι → F2) {S : Finset ι} (hS : S ⊆ F2.support v) :
     hammingNorm (v + bits S) ≤ hammingNorm v := by
   rw [← card_supp, ← card_supp]
   apply card_le_card
   intro i hi
-  by_cases hv : i ∈ supp v
+  by_cases hv : i ∈ F2.support v
   · exact hv
   have hn : i ∉ S := fun h => hv (hS h)
   have hi' := (mem_filter.mp hi).2
@@ -196,7 +196,7 @@ private theorem smaller_word (v : ι → F2) {S : Finset ι} (hS : S ⊆ supp v)
   simp [bits, hn, hv'] at hi'
 
 private theorem origin_toggle (L : Matrix κ ι F2) (hs : hammingNorm s ≤ d)
-    {S : Finset ι} (hS : S ⊆ supp (select L hs)) :
+    {S : Finset ι} (hS : S ⊆ F2.support (select L hs)) :
     hammingNorm (origin L hs) ≤ hammingNorm (origin L hs + L *ᵥ bits S) := by
   by_cases h : hammingNorm (origin L hs + L *ᵥ bits S) ≤ d
   · refine origin_min hs h ⟨select L hs + bits S, ?_, ?_⟩
@@ -230,8 +230,8 @@ private theorem half_overlap (a b c : κ → F2) (hle : hammingNorm a ≤ hammin
 
 omit [Fintype κ] in
 private theorem agrees (v : ι → F2) {S T : Finset ι} (hS : S ⊆ T)
-    (hT : T ⊆ supp v) (i : κ)
-    (hclose : ∀ j ∈ supp v, L i j ≠ 0 → j ∈ T) :
+    (hT : T ⊆ F2.support v) (i : κ)
+    (hclose : ∀ j ∈ F2.support v, L i j ≠ 0 → j ∈ T) :
     (L *ᵥ v + L *ᵥ bits S) i = (L *ᵥ bits (T \ S)) i := by
   rw [← mulVec_add, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
   apply sum_congr rfl
@@ -255,8 +255,8 @@ omit [DecidableEq ι] in
 its next layer inside the selected support is larger by a fixed factor. -/
 theorem Expands.growth (h : Expands L d) {c : ℕ} (hcol : ∀ j, colDeg L j ≤ c)
     (hs : hammingNorm s ≤ d) {S T : Finset ι} (hS : S ⊆ T)
-    (hT : T ⊆ supp (select L hs))
-    (hclose : ∀ i ∈ nbr L S, ∀ j ∈ supp (select L hs), L i j ≠ 0 → j ∈ T)
+    (hT : T ⊆ F2.support (select L hs))
+    (hclose : ∀ i ∈ nbr L S, ∀ j ∈ F2.support (select L hs), L i j ≠ 0 → j ∈ T)
     (haway : ∀ i ∈ nbr L S, s i = 0) :
     S.card ≤ 4 * (c * (T.card - S.card)) := by
   classical
@@ -312,16 +312,16 @@ private theorem counting {a b c : ℕ} (h : a ≤ 4 * (c * (b - a))) :
   omega
 
 private theorem grow_until (h : Expands L d) {c : ℕ} (hcol : ∀ j, colDeg L j ≤ c)
-    (hs : hammingNorm s ≤ d) {j : ι} (hj : j ∈ supp (select L hs))
+    (hs : hammingNorm s ≤ d) {j : ι} (hj : j ∈ F2.support (select L hs))
     (n : ℕ) (haway : ∀ i ∈ nbr L (ball L j n), s i = 0) :
-    (4 * c + 1) ^ n ≤ (4 * c) ^ n * #(ball L j n ∩ supp (select L hs)) := by
+    (4 * c + 1) ^ n ≤ (4 * c) ^ n * #(ball L j n ∩ F2.support (select L hs)) := by
   induction n with
   | zero =>
     simp only [pow_zero, one_mul]
     exact one_le_card.mpr ⟨j, mem_inter.mpr ⟨by simp [ball], hj⟩⟩
   | succ n ih =>
-    let S := ball L j n ∩ supp (select L hs)
-    let T := ball L j (n + 1) ∩ supp (select L hs)
+    let S := ball L j n ∩ F2.support (select L hs)
+    let T := ball L j (n + 1) ∩ F2.support (select L hs)
     have h₀ : ball L j n ⊆ ball L j (n + 1) := by
       rw [ball]
       exact subset_union_left
@@ -352,7 +352,7 @@ theorem Expands.localize (h : Expands L d) {c : ℕ} (hcol : ∀ j, colDeg L j �
     ∃ i ∈ nbr L (ball L j n), s i ≠ 0 := by
   by_contra! haway
   have hm := grow_until h hcol hs (mem_filter.mpr ⟨mem_univ _, hj⟩) n haway
-  have hc : #(ball L j n ∩ supp (select L hs)) ≤ 4 * d :=
+  have hc : #(ball L j n ∩ F2.support (select L hs)) ≤ 4 * d :=
     (card_le_card inter_subset_right).trans ((card_supp _).trans_le (select_spec L hs).1)
   exact (not_le_of_gt hn) (hm.trans (Nat.mul_le_mul_left _ hc))
 

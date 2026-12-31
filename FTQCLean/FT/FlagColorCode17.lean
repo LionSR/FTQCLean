@@ -63,7 +63,8 @@ theorem three_faults (φ : SchedFaults 8 3 6) (hφ : φ.count ≤ 3)
     (hfl : FlagCircuit.schedFlag threeFlagEight φ = 0) (d : Fin 8 → F2)
     (hd : ∀ k, d k ≠ 0 → k ∈ Symp.support φ.gateData) :
     (∃ a : F2, hammingNorm (FlagCircuit.schedHook threeFlagEight φ + d + fun _ => a) ≤ 3) ∨
-      ∃ m ∈ patterns, FlagCircuit.schedHook threeFlagEight φ + d = fun k : Fin 8 => bit m k := by
+      ∃ m ∈ patterns, FlagCircuit.schedHook threeFlagEight φ + d = fun k : Fin 8 => F2.ofNatBit m k
+        := by
   have hG : ∀ g ∈ threeFlagEight.gateVecs ++ threeFlagEight.offVecs, g < 2 ^ (8 + 3) :=
     fun g hg => (List.mem_append.1 hg).elim lt_of_mem_gateVecs lt_of_mem_offVecs
   obtain ⟨x, hx, hk, hj⟩ := exists_mem_sums (σ := threeFlagEight) hG
@@ -84,16 +85,16 @@ theorem three_faults (φ : SchedFaults 8 3 6) (hφ : φ.count ≤ 3)
     omega) hx
   have hxlt : x < 2 ^ 8 := lt_of_flags_eq_zero (nf := 3) (lt_of_mem_sums hx) fun j =>
     (hj j).trans (congrFun hfl j)
-  have hq : FlagCircuit.schedHook threeFlagEight φ + d = fun k : Fin 8 => bit x k :=
+  have hq : FlagCircuit.schedHook threeFlagEight φ + d = fun k : Fin 8 => F2.ofNatBit x k :=
     funext fun k => (hk k).symm
-  have hpop : BitCheck.popR x 8 = hammingNorm (fun k : Fin 8 => bit x k) := by
+  have hpop : BitCheck.popR x 8 = hammingNorm (fun k : Fin 8 => F2.ofNatBit x k) := by
     rw [popR_eq]
     congr 1
     ext k
-    simp [bit]
-  have hcompl : hammingNorm (fun k : Fin 8 => bit x k) +
-      hammingNorm ((fun k : Fin 8 => bit x k) + fun _ => 1) = 8 := by
-    simpa using FlagCircuit.hammingNorm_add_hammingNorm_add_one fun k : Fin 8 => bit x k
+    simp [F2.ofNatBit]
+  have hcompl : hammingNorm (fun k : Fin 8 => F2.ofNatBit x k) +
+      hammingNorm ((fun k : Fin 8 => F2.ofNatBit x k) + fun _ => 1) = 8 := by
+    simpa using FlagCircuit.hammingNorm_add_hammingNorm_add_one fun k : Fin 8 => F2.ofNatBit x k
   have h := BitCheck.of_allR check_three x hx3
   simp only [Bool.or_eq_true, Nat.ble_eq, List.contains_iff_mem, hpop] at h
   rw [hq]
@@ -105,8 +106,8 @@ theorem three_faults (φ : SchedFaults 8 3 6) (hφ : φ.count ≤ 3)
 
 /-- **No pattern has the syndrome of an error on at most one qubit.** -/
 theorem syndrome_patterns : ∀ m ∈ patterns,
-    tri17.checkMatrix *ᵥ oct (fun k => bit m k) ≠ 0 ∧
-      ∀ i, tri17.checkMatrix *ᵥ (oct (fun k => bit m k) + Pi.single i 1) ≠ 0 := by
+    tri17.checkMatrix *ᵥ oct (fun k => F2.ofNatBit m k) ≠ 0 ∧
+      ∀ i, tri17.checkMatrix *ᵥ (oct (fun k => F2.ofNatBit m k) + Pi.single i 1) ≠ 0 := by
   decide +kernel
 
 /-! ### Pairs of flagged errors -/
@@ -149,7 +150,7 @@ theorem parts_push {pos : Fin 8 → Fin 17} (hpos : ∀ k, (pos k).val = k.val) 
 one of the `patterns` for three faults and weight at most `b - 3` for the others. -/
 def Bound (b : ℕ) (u : Fin 17 → F2) : Prop :=
   ∃ s ∈ tri17.toCSSCode.C_X, hammingNorm (u + s) ≤ b ∨
-    ∃ m ∈ patterns, ∃ r, 3 + hammingNorm r ≤ b ∧ u + s = oct (fun k => bit m k) + r
+    ∃ m ∈ patterns, ∃ r, 3 + hammingNorm r ≤ b ∧ u + s = oct (fun k => F2.ofNatBit m k) + r
 
 theorem Bound.of_le {b : ℕ} {u : Fin 17 → F2} (h : hammingNorm u ≤ b) : Bound b u :=
   ⟨0, zero_mem _, Or.inl (by rwa [add_zero])⟩
@@ -289,8 +290,8 @@ theorem flagShorEC_isFTEC (he : ∀ j, w tri17.checkMatrix tri17.checkMatrix j =
 /-- Such gate orders exist. -/
 theorem exists_order : ∃ e : Order tri17.checkMatrix tri17.checkMatrix,
     ∀ j, w tri17.checkMatrix tri17.checkMatrix j = 8 → ∀ k, (pos (e j) k).val = k.val := by
-  have h : ∀ r, #(supp (tri17.checkMatrix.row r)) = 8 →
-      supp (tri17.checkMatrix.row r) = univ.map (Fin.castLEEmb (by norm_num : 8 ≤ 17)) := by
+  have h : ∀ r, #(F2.support (tri17.checkMatrix.row r)) = 8 →
+      F2.support (tri17.checkMatrix.row r) = univ.map (Fin.castLEEmb (by norm_num : 8 ≤ 17)) := by
     decide +kernel
   have key : ∀ (s : Finset (Fin 17)) (n : ℕ) (hn : #s = n), n = 8 →
       s = univ.map (Fin.castLEEmb (by norm_num : 8 ≤ 17)) →
@@ -299,7 +300,7 @@ theorem exists_order : ∃ e : Order tri17.checkMatrix tri17.checkMatrix,
     rw [← orderEmbOfFin_unique hn (f := Fin.castLE (by norm_num)) (fun x => by simp [hs])
       (Fin.strictMono_castLE _)]
     rfl
-  refine ⟨fun j => ((supp _).orderIsoOfFin rfl).toEquiv, fun j hj => key _ _ rfl hj ?_⟩
+  refine ⟨fun j => ((F2.support _).orderIsoOfFin rfl).toEquiv, fun j hj => key _ _ rfl hj ?_⟩
   unfold w CSSFlag.row at *
   split_ifs at *
   exacts [h _ hj, h _ hj]

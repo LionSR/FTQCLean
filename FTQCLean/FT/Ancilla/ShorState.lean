@@ -206,7 +206,7 @@ theorem shorStatePrep_isPrep_of_eq [Finite κ] {S : StabCode Q} (F : S.Frame lam
     (hK : (shorStatePrep ζ t ρ ψ₀).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsPrep F z t v ((shorStatePrep ζ t ρ ψ₀).krausOp K a) Φ.card := by
   have hST : S ≤ stateStab ζ := fun P hP => (mem_stateStab hv).2
-    (hvζ ▸ StabCode.mem_codeSpace.1 (encoderMatrix_mulVec_mem_codeSpace F z v) P hP)
+    (hvζ ▸ StabCode.mem_codeSpace.1 (F.encoderMatrix_mulVec_mem_codeSpace z v) P hP)
   obtain ⟨hspan, hgS, hk₀⟩ := shorGen_spec (stateStab ζ)
   obtain ⟨hGc, hPc⟩ := idealCat_hyps (κ := Q) t
   exact shorCircuit_hilbert_isPrep hST hT (fun j k => fullLayer_toSymp _ _ k)

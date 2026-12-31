@@ -774,16 +774,16 @@ noncomputable def op (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (t : ℕ
 theorem progProd_mulVec {g : J → (ℕ → F2) → Bool}
     (hg : ∀ (k : Fin D.K) (r r' : ℕ → F2), (∀ s < D.off k, r s = r' s) →
       g (D.e k) r = g (D.e k) r') (l : Fin (D.prog g).length → F2) (φ : (D.Reg → F2) → ℂ) :
-    progProd (D.prog g) l *ᵥ φ = stv (D.op g (LogicalCompile.ext l)) φ D.len := by
-  have hA : ∀ t, progOp (D.prog g) t l = D.op g (LogicalCompile.ext l) t := fun t => by
+    progProd (D.prog g) l *ᵥ φ = stv (D.op g (F2.ext0 l)) φ D.len := by
+  have hA : ∀ t, progOp (D.prog g) t l = D.op g (F2.ext0 l) t := fun t => by
     have hget : (D.prog g).get t = D.instrAt g t := by
       rw [List.get_eq_getElem]
       simp only [prog, List.getElem_ofFn]
     have hpast : (D.instrAt g t).guard (pastRec t l) =
-        (D.instrAt g t).guard (LogicalCompile.ext l) :=
+        (D.instrAt g t).guard (F2.ext0 l) :=
       D.instrAt_guard_congr hg t fun s hs => by
-        simp [pastRec, LogicalCompile.ext, hs, hs.trans t.isLt]
-    simp only [progOp, op, gk, hget, hpast, LogicalCompile.ext, t.isLt, ↓reduceDIte]
+        simp [pastRec, F2.ext0, hs, hs.trans t.isLt]
+    simp only [progOp, op, gk, hget, hpast, F2.ext0, t.isLt, ↓reduceDIte]
   rw [show progProd (D.prog g) l = runProd _ (fun t l => progOp (D.prog g) t l) l from rfl,
     runProd_mulVec_eq φ l _ _ _ hA]
   exact congrArg (stv _ φ) List.length_ofFn
@@ -1071,17 +1071,17 @@ theorem progProd_mulVec_inState {g : J → (ℕ → F2) → Bool}
     (hg : ∀ (k : Fin D.K) (r r' : ℕ → F2), (∀ s < D.off k, r s = r' s) →
       g (D.e k) r = g (D.e k) r') (l : Fin (D.prog g).length → F2) (w : J → F2 → ℂ) :
     ∃ (κ : ℂ) (v : Option J → F2 → ℂ), progProd (D.prog g) l *ᵥ inState D.inp w =
-      κ • condState (chi (D.sX (LogicalCompile.ext l))
-        (fcoef (D.sX (LogicalCompile.ext l)) (D.FT g (LogicalCompile.ext l) w))) v 0 := by
-  obtain ⟨κ, v, -, hst⟩ := D.stv_blocks g (LogicalCompile.ext l) w D.K le_rfl
+      κ • condState (chi (D.sX (F2.ext0 l))
+        (fcoef (D.sX (F2.ext0 l)) (D.FT g (F2.ext0 l) w))) v 0 := by
+  obtain ⟨κ, v, -, hst⟩ := D.stv_blocks g (F2.ext0 l) w D.K le_rfl
   refine ⟨κ, v, ?_⟩
   rw [D.progProd_mulVec hg, len, stv_add, hst, stv_smul, D.stv_x _ _ _ _ D.n le_rfl]
   congr 2
-  rw [Finset.sum_eq_single (D.sX (LogicalCompile.ext l))]
+  rw [Finset.sum_eq_single (D.sX (F2.ext0 l))]
   · simp only [sX, Fin.is_lt, implies_true, ↓reduceIte, one_smul]
     rfl
   · intro t _ ht
-    have : ¬ ∀ i' : Fin D.n, t i' = LogicalCompile.ext l (D.off D.K + i') :=
+    have : ¬ ∀ i' : Fin D.n, t i' = F2.ext0 l (D.off D.K + i') :=
       fun h => ht (funext h)
     simp [this]
   · simp
@@ -1131,11 +1131,11 @@ theorem nonempty_logicalRound {vin : J → F2 → ℂ} {vout : F2 → ℂ} (g : 
       inp := D.inp
       out := .inl 0
       out_ne := fun j => by simp [inp]
-      accept := fun l => decide (D.sX (LogicalCompile.ext l) +
-        vecTail (∑ k, D.zetaB g (LogicalCompile.ext l) k) +
-          ∑ x, h x (LogicalCompile.ext l) • x.val = 0)
-      frame := fun l => (0, vecHead (∑ k, D.zetaB g (LogicalCompile.ext l) k) +
-        ∑ x, h x (LogicalCompile.ext l))
+      accept := fun l => decide (D.sX (F2.ext0 l) +
+        vecTail (∑ k, D.zetaB g (F2.ext0 l) k) +
+          ∑ x, h x (F2.ext0 l) • x.val = 0)
+      frame := fun l => (0, vecHead (∑ k, D.zetaB g (F2.ext0 l) k) +
+        ∑ x, h x (F2.ext0 l))
       good := fun l w hacc hbad => ?_
       reject := fun l w hrej hall => ?_ }⟩
   · have hget : (D.prog g).get t = D.instrAt g t := by
@@ -1145,7 +1145,7 @@ theorem nonempty_logicalRound {vin : J → F2 → ℂ} {vout : F2 → ℂ} (g : 
     exact D.instrAt_isCliff g _
   · obtain ⟨κ, v, hst⟩ := D.progProd_mulVec_inState hg l w
     simp only [decide_eq_true_eq] at hacc
-    set r := LogicalCompile.ext l
+    set r := F2.ext0 l
     set E := (Finset.univ.filter fun j => ¬ ∃ c : ℂ, w j = c • vin j).image D.pos
     have hE : E.card ≤ 2 := Finset.card_image_le.trans hbad
     have hD : ∀ x ∉ E, ∃ c : ℂ, ∀ y, sgn (h x r * y) * D.posFactor g r w x y =
@@ -1174,10 +1174,10 @@ theorem nonempty_logicalRound {vin : J → F2 → ℂ} {vout : F2 → ℂ} (g : 
       ∏ p, v p (u (.inr p))) * hc (u (.inl 0))
   · obtain ⟨κ, v, hst⟩ := D.progProd_mulVec_inState hg l w
     simp only [decide_eq_false_iff_not] at hrej
-    have hzero : fcoef (D.sX (LogicalCompile.ext l)) (D.FT g (LogicalCompile.ext l) w) = 0 :=
+    have hzero : fcoef (D.sX (F2.ext0 l)) (D.FT g (F2.ext0 l) w) = 0 :=
       funext fun c => by
         simp only [fcoef, FT_vecCons, Pi.zero_apply]
-        rw [sum_sgn_mul_prod_eq_zero hθ _ (fun x => h x (LogicalCompile.ext l))
+        rw [sum_sgn_mul_prod_eq_zero hθ _ (fun x => h x (F2.ext0 l))
           (fun x => hgood x _ w fun j _ => hall j) _ _ _ hrej c, mul_zero]
     rw [hst]
     funext u

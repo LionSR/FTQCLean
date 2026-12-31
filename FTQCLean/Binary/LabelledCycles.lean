@@ -109,15 +109,6 @@ theorem lift_walk (ends : ι → V × V) (S : Finset ι) {u v : V}
     · simp only [List.map_cons,List.sum_cons,odd,hmark,EndpointPairing.mark]
       rw [add_assoc,← add_assoc (Pi.single v 1) (Pi.single v 1),F2.vec_add_self,zero_add]
 
-omit [DecidableEq V] in
-private theorem sum_labels [DecidableEq ι] (f : ι → V → F2) (ls : List ι) (h : ls.Nodup) :
-    ∑ i ∈ ls.toFinset, f i = (ls.map f).sum := by
-  induction ls with
-  | nil => simp
-  | cons i ls ih =>
-    obtain ⟨ne,hn⟩ := List.nodup_cons.mp h
-    simp [ne,ih hn]
-
 /-- An even set contains a simple cycle through any specified label in it.
 Keeping the root lets a counting argument start only at edges on a chosen cut. -/
 theorem exists_cycle_from [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Finset ι)
@@ -144,7 +135,7 @@ theorem exists_cycle_from [Finite V] [DecidableEq ι] (ends : ι → V × V) (S 
   refine ⟨C, sub, mem_insert_self .., ?_, route, ?_, ls, ?_,
     List.nodup_cons.mpr ⟨nr,nd⟩, by simp [C]⟩
   · rw [show C = insert r ls.toFinset from rfl,sum_insert (by simpa using nr),
-      sum_labels _ _ nd,total]
+      List.sum_toFinset _ nd,total]
     exact F2.vec_add_self _
   · exact SimpleGraph.Walk.IsPath.mk' (by simpa [route] using path.support_nodup)
   · simpa [route] using walk

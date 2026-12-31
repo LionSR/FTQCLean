@@ -392,7 +392,7 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
   set m : Symp ι F2 := Symp.mk mx mz
   set r : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι
   have hE : Eᴴ * E = 1 := F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
-  have hcode : ∀ x, E *ᵥ x ∈ S.codeSpace := encoderMatrix_mulVec_mem_codeSpace F z
+  have hcode : ∀ x, E *ᵥ x ∈ S.codeSpace := F.encoderMatrix_mulVec_mem_codeSpace z
   have hPu : ∀ v : Symp ι F2, (Pauli.toMatrix (GenPauli.ofSymp v))ᴴ *
       Pauli.toMatrix (GenPauli.ofSymp v) = 1 := fun v =>
     Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup _)

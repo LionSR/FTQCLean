@@ -50,13 +50,6 @@ theorem toMatrix_eq_phaseChar_smul {π ρ : Pauli Q} (hx : π.x = ρ.x) (hz : π
   conv_lhs => rw [e]
   rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Pauli.phaseChar_apply]
 
-/-- A Pauli matrix times a nonzero matrix is nonzero. -/
-private theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
-    Pauli.toMatrix π * M ≠ 0 := fun h => hM <| by
-  have e := congrArg (Pauli.toMatrix π⁻¹ * ·) h
-  simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
-    Matrix.mul_zero] using e
-
 /-- **The phase of a frame step against the exact step**: if a location pushes `π` to `π'` with
 the phase `ν` and `ρ` to `ρ'` with the phase `s`, the bits of `π` and `ρ`, and of `π'` and `ρ'`,
 being equal, then `ν = i^(k_π - k_ρ - (k_π' - k_ρ')) s` at every outcome whose operator after is
@@ -69,7 +62,7 @@ theorem eq_phaseChar_mul_of_push {K : Bool → Matrix (Q → F2) (Q → F2) ℂ}
     ν = Pauli.phaseChar (π.phase - ρ.phase - (π'.phase - ρ'.phase)) * s := by
   rw [toMatrix_eq_phaseChar_smul hx hz, Matrix.mul_smul, hW, toMatrix_eq_phaseChar_smul hx' hz',
     Matrix.smul_mul, smul_smul, smul_smul] at hU
-  have e := smul_left_injective ℂ (toMatrix_mul_ne_zero ρ' hK) hU
+  have e := smul_left_injective ℂ (Pauli.toMatrix_mul_ne_zero ρ' hK) hU
   have hm : Pauli.phaseChar (π'.phase - ρ'.phase) ≠ 0 := fun h0 => by
     have := AddChar.map_add_eq_mul Pauli.phaseChar (π'.phase - ρ'.phase) (-(π'.phase - ρ'.phase))
     rw [add_neg_cancel, AddChar.map_zero_eq_one, h0, zero_mul] at this
@@ -92,7 +85,7 @@ theorem skraus_ne_zero_of_false_or_isPM (β h p d : Bool) (op : Op Q) {c : Bool}
   | prep q =>
     rw [show skraus β h p d (.prep q) 0 c = pkrS (!β) q c from
       congrFun (skraus_prep β h p d q) c, pkrS_eq]
-    exact toMatrix_mul_ne_zero _ (prj_ne_zero (sq_symp _ q) _)
+    exact Pauli.toMatrix_mul_ne_zero _ (prj_ne_zero (sq_symp _ q) _)
   | meas q =>
     rw [show skraus β h p d (.meas q) 0 c = _ from congrFun (skraus_meas β h p d q) c]
     exact prj_ne_zero (sq_symp _ q) _

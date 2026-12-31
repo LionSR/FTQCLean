@@ -316,7 +316,7 @@ def blkEq : (B → (Fin 7 → F2) × EnvE2 Eb) ≃ (B × ECQ2 → F2) × (B × E
 /-- **The data qubits of the blocks and the rest (workspaces and environments), as the qubits
 and the environments of the next level.** -/
 def datEq : (B → Fin 7 → F2) × (B → EnvE2 Eb) ≃ (B × ECQ2 → F2) × (B × ECQ2 → Eb) :=
-  (eP B (Fin 7 → F2) (EnvE2 Eb)).symm.trans (blkEq B Eb)
+  (BlockCode.pairEquiv B (Fin 7 → F2) (EnvE2 Eb)).symm.trans (blkEq B Eb)
 
 variable {B Eb}
 
@@ -343,7 +343,8 @@ def dslice (u u' : B → EnvE2 Eb) (M : Matrix (L1 B Eb) (L1 B Eb) ℂ) :
 
 theorem dslice_eq (u u' : B → EnvE2 Eb) (M : Matrix (L1 B Eb) (L1 B Eb) ℂ) :
     dslice u u' M = esl u u' ((M.submatrix (blkEq B Eb) (blkEq B Eb)).submatrix
-      (eP B (Fin 7 → F2) (EnvE2 Eb)).symm (eP B (Fin 7 → F2) (EnvE2 Eb)).symm) :=
+      (BlockCode.pairEquiv B (Fin 7 → F2) (EnvE2 Eb)).symm (BlockCode.pairEquiv B (Fin 7 → F2)
+        (EnvE2 Eb)).symm) :=
   rfl
 
 variable [Fintype B] [DecidableEq B] [Fintype Eb] [DecidableEq Eb]

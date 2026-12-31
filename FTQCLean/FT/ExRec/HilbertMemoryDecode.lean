@@ -395,8 +395,8 @@ noncomputable def envInit [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
 noncomputable def env0 [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
     (env : Matrix (Q' × MQ → Eb') (Q' × MQ → Eb') ℂ) :
     Matrix (Q' → Sb Eb') (Q' → Sb Eb') ℂ :=
-  (sCodeF.synZeroG Q' ⊗ₖ envInit env).submatrix (eP Q' (κS → F2) (EM Eb'))
-    (eP Q' (κS → F2) (EM Eb'))
+  (sCodeF.synZeroG Q' ⊗ₖ envInit env).submatrix (BlockCode.pairEquiv Q' (κS → F2) (EM Eb'))
+    (BlockCode.pairEquiv Q' (κS → F2) (EM Eb'))
 
 theorem env0_psd [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
     {env : Matrix (Q' × MQ → Eb') (Q' × MQ → Eb') ℂ} (h : env.PosSemidef) :
@@ -484,8 +484,10 @@ theorem encode_rho0 :
     ext ⟨x, q⟩ ⟨x', q'⟩
     simp only [rho0, env0, synZeroG, kroneckerMap_apply, submatrix_apply, vecMulVec_apply,
       Pi.star_apply, star_mul', DepthOne.synZ, CMCircuit.inState]
-    have e1 : eD Q (EM Eb) F2 (κS → F2) (x, q) = ((x, (eP Q _ _ q).1), (eP Q _ _ q).2) := rfl
-    have e2 : eD Q (EM Eb) F2 (κS → F2) (x', q') = ((x', (eP Q _ _ q').1), (eP Q _ _ q').2) :=
+    have e1 : eD Q (EM Eb) F2 (κS → F2) (x, q) = ((x, (BlockCode.pairEquiv Q _ _ q).1),
+      (BlockCode.pairEquiv Q _ _ q).2) := rfl
+    have e2 : eD Q (EM Eb) F2 (κS → F2) (x', q') = ((x', (BlockCode.pairEquiv Q _ _ q').1),
+      (BlockCode.pairEquiv Q _ _ q').2) :=
       rfl
     rw [e1, e2]
     change A.input x * star (A.input x') * _ = _
@@ -580,12 +582,15 @@ theorem sum_Wd_conj [Fintype Eb] [DecidableEq Eb]
     (x : Q → F2) :
     ∑ s, (Wd Q e₀ * ρ * (Wd Q e₀)ᴴ) (x, s) (x, s) =
       ∑ σ with (fun q => decodeBit fun i => σ (q, dq i)) = x, ∑ e, ρ (σ, e) (σ, e) := by
-  set N := (ρ.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix (eP Q (Fin 7 → F2) (EM Eb)).symm
-    (eP Q (Fin 7 → F2) (EM Eb)).symm with hN
+  set N := (ρ.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix (BlockCode.pairEquiv Q (Fin 7 → F2) (EM
+    Eb)).symm
+    (BlockCode.pairEquiv Q (Fin 7 → F2) (EM Eb)).symm with hN
   set G := sCodeF.gDec Q
   have hA : ∀ s : Q → Sb Eb, (Wd Q e₀ * ρ * (Wd Q e₀)ᴴ) (x, s) (x, s) =
-      (G * esl (eP Q (κS → F2) (EM Eb) s).2 (eP Q (κS → F2) (EM Eb) s).2 N * Gᴴ)
-        (x, (eP Q (κS → F2) (EM Eb) s).1) (x, (eP Q (κS → F2) (EM Eb) s).1) := by
+      (G * esl (BlockCode.pairEquiv Q (κS → F2) (EM Eb) s).2 (BlockCode.pairEquiv Q (κS → F2) (EM
+        Eb) s).2 N * Gᴴ)
+        (x, (BlockCode.pairEquiv Q (κS → F2) (EM Eb) s).1) (x, (BlockCode.pairEquiv Q (κS → F2) (EM
+          Eb) s).1) := by
     intro s
     rw [Wd_conj, conj_gDec_envExt, submatrix_apply, ← esl_kron_one_mul, ← esl_mul_kron_one]
     rfl
@@ -593,11 +598,13 @@ theorem sum_Wd_conj [Fintype Eb] [DecidableEq Eb]
       ((fun q => decodeBit fun i => (blkM Q Eb y).1 (q, dq i)) = x ↔
         ∀ q, decodeBit (y q).1 = x q) := fun y => funext_iff
   calc ∑ s, (Wd Q e₀ * ρ * (Wd Q e₀)ᴴ) (x, s) (x, s)
-      = ∑ s : Q → Sb Eb, (G * esl (eP Q (κS → F2) (EM Eb) s).2 (eP Q (κS → F2) (EM Eb) s).2 N *
-          Gᴴ) (x, (eP Q (κS → F2) (EM Eb) s).1) (x, (eP Q (κS → F2) (EM Eb) s).1) :=
+      = ∑ s : Q → Sb Eb, (G * esl (BlockCode.pairEquiv Q (κS → F2) (EM Eb) s).2
+        (BlockCode.pairEquiv Q (κS → F2) (EM Eb) s).2 N *
+          Gᴴ) (x, (BlockCode.pairEquiv Q (κS → F2) (EM Eb) s).1) (x, (BlockCode.pairEquiv Q (κS →
+            F2) (EM Eb) s).1) :=
         Finset.sum_congr rfl fun s _ => hA s
     _ = ∑ p : (Q → κS → F2) × (Q → EM Eb), (G * esl p.2 p.2 N * Gᴴ) (x, p.1) (x, p.1) :=
-        (eP Q (κS → F2) (EM Eb)).sum_comp
+        (BlockCode.pairEquiv Q (κS → F2) (EM Eb)).sum_comp
           (fun p : (Q → κS → F2) × (Q → EM Eb) => (G * esl p.2 p.2 N * Gᴴ) (x, p.1) (x, p.1))
     _ = ∑ b : Q → EM Eb, ∑ a : Q → κS → F2, (G * esl b b N * Gᴴ) (x, a) (x, a) := by
         rw [Fintype.sum_prod_type, Finset.sum_comm]
@@ -612,7 +619,8 @@ theorem sum_Wd_conj [Fintype Eb] [DecidableEq Eb]
         split_ifs <;> simp
     _ = ∑ y : Q → (Fin 7 → F2) × EM Eb, if ∀ q, decodeBit (y q).1 = x q then
           ρ (blkM Q Eb y) (blkM Q Eb y) else 0 :=
-        ((eP Q (Fin 7 → F2) (EM Eb)).sum_comp (fun p : (Q → Fin 7 → F2) × (Q → EM Eb) =>
+        ((BlockCode.pairEquiv Q (Fin 7 → F2) (EM Eb)).sum_comp (fun p : (Q → Fin 7 → F2) × (Q → EM
+          Eb) =>
           if ∀ q, decodeBit (p.1 q) = x q then N p p else 0)).symm
     _ = ∑ p : (Q × MQ → F2) × (Q × MQ → Eb), if (fun q => decodeBit fun i => p.1 (q, dq i)) = x
           then ρ p p else 0 := by

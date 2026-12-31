@@ -810,32 +810,30 @@ theorem trace_toMatrix_mul_decode (ρ : Matrix (κ → F2) (κ → F2) ℂ) (P :
 
 end Decode
 
-/-- Identification of the one-qubit logical register `Fin 1 → F2` with `F2`. -/
-def logicalEquiv : (Fin 1 → F2) ≃ F2 := Equiv.funUnique (Fin 1) F2
-
 /-- A logical operator as a single-qubit matrix. -/
 def toQubit (M : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) : Matrix F2 F2 ℂ :=
-  M.submatrix logicalEquiv.symm logicalEquiv.symm
+  M.submatrix (Equiv.funUnique (Fin 1) F2).symm (Equiv.funUnique (Fin 1) F2).symm
 
 theorem trace_toQubit (M : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
     (toQubit M).trace = M.trace := by
   simp only [toQubit, Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
-  exact Equiv.sum_comp logicalEquiv.symm (fun x => M x x)
+  exact Equiv.sum_comp (Equiv.funUnique (Fin 1) F2).symm (fun x => M x x)
 
 theorem toQubit_mul (M N : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
     toQubit (M * N) = toQubit M * toQubit N := by
   rw [toQubit, toQubit, toQubit, Matrix.submatrix_mul_equiv]
 
 private theorem logicalEquiv_symm_add_single (a b : F2) :
-    logicalEquiv.symm a = logicalEquiv.symm b + Pi.single 0 1 ↔ a = b + 1 := by
+    (Equiv.funUnique (Fin 1) F2).symm a = (Equiv.funUnique (Fin 1) F2).symm b + Pi.single 0 1 ↔ a =
+      b + 1 := by
   constructor
   · intro h
     have := congrFun h 0
-    simpa [logicalEquiv] using this
+    simpa using this
   · intro h
     funext i
     fin_cases i
-    simp [logicalEquiv, h]
+    simp [h]
 
 theorem toQubit_X : toQubit (toMatrix (Pauli.X (0 : Fin 1))) = sigmaX := by
   ext a b
@@ -846,14 +844,14 @@ theorem toQubit_X : toQubit (toMatrix (Pauli.X (0 : Fin 1))) = sigmaX := by
 theorem toQubit_Z : toQubit (toMatrix (Pauli.Z (0 : Fin 1))) = sigmaZ := by
   ext a b
   simp only [toQubit, Matrix.submatrix_apply, toMatrix_Z_apply, sigmaZ, xzMat_apply, add_zero,
-    logicalEquiv.symm.injective.eq_iff]
-  simp [logicalEquiv]
+    (Equiv.funUnique (Fin 1) F2).symm.injective.eq_iff]
+  simp
 
 theorem toQubit_Y : toQubit (toMatrix (Pauli.Y (0 : Fin 1))) = sigmaY := by
   ext a b
   simp only [toQubit, Matrix.submatrix_apply, toMatrix_Y_apply, logicalEquiv_symm_add_single,
     sigmaY, xzMat_apply, Matrix.smul_apply, smul_eq_mul]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp [logicalEquiv]
+  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp
 
 /-- A single-qubit operator is determined by its Pauli expectation values:
 `M = ½ (tr M · 1 + tr (X M) X + tr (Y M) Y + tr (Z M) Z)`. -/

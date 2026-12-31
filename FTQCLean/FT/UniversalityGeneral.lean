@@ -1116,8 +1116,8 @@ theorem coe_swapUnitary {a b : ι} (h : a ≠ b) :
   (Clifford.swap_eq a b h).symm
 
 theorem swapUnitary_mem_clifford {a b : ι} (h : a ≠ b) : swapUnitary h ∈ Clifford ι :=
-  (Clifford ι).mul_mem ((Clifford ι).mul_mem (GateTeleportation.cnot_mem_clifford h)
-    (GateTeleportation.cnot_mem_clifford h.symm)) (GateTeleportation.cnot_mem_clifford h)
+  (Clifford ι).mul_mem ((Clifford ι).mul_mem (Clifford.cnot_mem_clifford h)
+    (Clifford.cnot_mem_clifford h.symm)) (Clifford.cnot_mem_clifford h)
 
 /-- The phase-extension of a subgroup `K` of `SU(2^n)`: all `μ • W` with `|μ| = 1`, `W ∈ K`. -/
 def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
@@ -1237,7 +1237,7 @@ theorem dense_of_clifford_le_of_onSite
     rintro U ((⟨k, rfl⟩ | ⟨k, rfl⟩) | ⟨c, t, hct, rfl⟩)
     · exact hCliff (Clifford.hadamard_mem_clifford k)
     · exact hT k
-    · exact hCliff (GateTeleportation.cnot_mem_clifford hct)
+    · exact hCliff (Clifford.cnot_mem_clifford hct)
   -- Step 3: the determinant-one `Clifford + T` subgroup lies in `K`.
   have hCTK : cliffordTSpecialSubgroup ι ≤ K := fun W hW =>
     mem_of_mem_phaseExt (fun U hU => hGK (hC U hU)) (hCT hW)

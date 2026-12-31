@@ -217,6 +217,11 @@ theorem range_encoderMatrix (z : L.ZeroState) :
   · rw [Matrix.finrank_range_mulVecLin_of_isometry (L.conjTranspose_encoderMatrix_mul_self z),
       Fintype.card_fun, ZMod.card, L.card_eq, S.finrank_codeSpace]
 
+/-- Encoded states are code states. -/
+theorem encoderMatrix_mulVec_mem_codeSpace (z : L.ZeroState) (v : (lam → F2) → ℂ) :
+    L.encoderMatrix z *ᵥ v ∈ S.codeSpace :=
+  L.range_encoderMatrix z ▸ LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin _
+
 /-- The encoder of a logical frame and an encoded zero state, as an encoder of the code
 space. -/
 noncomputable def encoder (z : L.ZeroState) : Encoder S.codeSpace (lam → F2) :=

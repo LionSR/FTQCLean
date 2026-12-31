@@ -835,6 +835,13 @@ noncomputable def invSqrt2 : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
 
 theorem tPhase_ne_zero : tPhase ≠ 0 := Complex.exp_ne_zero _
 
+/-- `e^{iπ/8}` to the fourth power is `i`. -/
+theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
+  rw [tPhase, ← Complex.exp_natCast_mul]
+  convert Complex.exp_pi_div_two_mul_I using 2
+  push_cast
+  ring
+
 theorem star_tPhase : starRingEnd ℂ tPhase = tPhase⁻¹ := by
   rw [tPhase, ← Complex.exp_conj, ← Complex.exp_neg]
   congr 1

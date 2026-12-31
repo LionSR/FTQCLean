@@ -249,17 +249,13 @@ theorem mem_witnessFamily (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) {x : V3 L
     true_and, LatWalk.mem_words]
   exact ⟨c.length, by have := length_le_of_witness hL hT h.1; omega, (x, c), ⟨rfl, h⟩, rfl⟩
 
-theorem setCost_one_zero_le (S : Finset (Location L T)) : setCost 1 0 S ≤ #S := by
-  calc setCost 1 0 S ≤ ∑ _i ∈ S, 1 := sum_le_sum fun i _ => by cases i <;> simp [edgeCost]
-    _ = #S := by simp
-
 theorem le_card_of_mem_witnessFamily (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L)
     {C : Finset (Location L T)} (hC : C ∈ witnessFamily hL hT cut) : L ≤ #C := by
   classical
   simp only [witnessFamily, mem_biUnion, mem_range, mem_image, mem_filter, mem_product, mem_univ,
     true_and, LatWalk.mem_words] at hC
   obtain ⟨ℓ, -, ⟨x, c⟩, ⟨-, h⟩, rfl⟩ := hC
-  exact (spatial_length_of_winding hL cut h.2.2.1 h.2.2.2).trans (setCost_one_zero_le _)
+  exact (spatial_length_of_winding hL cut h.2.2.1 h.2.2.2).trans (setCost_one_zero_le_card _)
 
 /-- **The count of witness cycles**: at most `1128 (T + 1) L² λ₃ ^ s` of size `s`. -/
 theorem card_witnessFamily_le (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) (s : ℕ) :

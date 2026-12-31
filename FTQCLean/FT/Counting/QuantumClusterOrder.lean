@@ -171,10 +171,6 @@ theorem line_decodes (hj : 1 ≤ j) (v : Node j) {x : Qubit j → F2}
   calc x = y + err v := by rw [hy, add_assoc, F2.vec_add_self, add_zero]
     _ = err v := by rw [hy0, zero_add]
 
-/-- The error itself is a correction inside the checks of the error. -/
-theorem err_lineChecks (v : Node j) : ∀ q, err v q ≠ 0 → ∀ c ∈ checks (HX j) q, LineCheck v c :=
-  fun _ hq _ hc => lineCheck_of_err hq hc
-
 end QuantumLimit
 
 end ClusterGrowth

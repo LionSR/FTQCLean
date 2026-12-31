@@ -115,6 +115,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def measProj (P : Pauli ι) (b : F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   (1 / 2 : ℂ) • (1 + toMatrix (signed b P))
 
+/-- The two measurement projections of a Pauli operator sum to the identity. -/
+theorem sum_measProj (P : Pauli ι) : ∑ b : F2, measProj P b = 1 := by
+  rw [F2.sum_eq, measProj, measProj, signed_zero, signed_one, toMatrix_neg, ← smul_add]
+  rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix P + (1 + -toMatrix P) =
+    (2 : ℂ) • 1 by rw [two_smul]; abel, smul_smul]
+  norm_num
+
 /-- The projection of a measurement is Hermitian. -/
 theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b).IsHermitian := by

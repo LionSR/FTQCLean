@@ -51,10 +51,6 @@ def bfv {Q L : Type} (s : PSt Q L × PSt Q L) : (Q → F2) × (Q → F2) :=
 
 namespace DevMerge
 
-/-- The Boolean of the element of `F2` of a bit is the bit. -/
-theorem boolOf_bf_eq (b : Bool) : boolOf (bf b) = b := by
-  cases b <;> rfl
-
 section Aux
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
@@ -146,7 +142,7 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
       · refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;> by_cases hj : j = q <;>
           simp [gStep, bfv, fstepS, HTower.fstep, pstep, step, gaugeF, isPM, hj]
     · rintro q' ⟨⟩
-      cases β <;> simp [gStep, bfv, boolOf_bf_eq]
+      cases β <;> simp [gStep, bfv, QRead.boolOf_bf]
     · rintro q' ⟨⟩
     · intro h'
       cases h'
@@ -168,7 +164,7 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
     · rintro q' ⟨⟩
     · rintro q' ⟨⟩
       rw [ht]
-      cases β <;> simp [gStep, bfv, ← bf_add, boolOf_bf_eq]
+      cases β <;> simp [gStep, bfv, ← bf_add, QRead.boolOf_bf]
     · intro h'
       cases h'
   | cnot a c hac =>
@@ -311,7 +307,7 @@ theorem exists_bad_step {Q : Type} [Fintype Q] [DecidableEq Q] (β h p : Bool) (
     simp only [GFault.one, Pi.add_apply, Pi.zero_apply, add_zero] at h1 h2 h3 h4
     exact ⟨h1.trans h3, h2.trans h4⟩
   have hb : ∀ u : F2, boolOf (u + (u + bf a)) = a := fun u => by
-    rw [← add_assoc, F2.add_self, zero_add, boolOf_bf_eq]
+    rw [← add_assoc, F2.add_self, zero_add, QRead.boolOf_bf]
   have hq : ∀ (q : Q) (u : F2), (Pi.single q u : Q → F2) ∈ supF {q} := fun q u =>
     single_mem_supF q u (Finset.mem_singleton_self q)
   cases op with
@@ -678,6 +674,6 @@ theorem exists_gfr_of_readOK (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.pro
     · exact (ite_eq_left (hmem l)).trans (dite_eq_left hl)
     · change decide (bf ((readFr E B D S G E.fixC.prog []).2.v q) = 1) = _
       rw [(readFr_prog h q).2]
-      exact boolOf_bf_eq _
+      exact QRead.boolOf_bf _
 
 end QHam

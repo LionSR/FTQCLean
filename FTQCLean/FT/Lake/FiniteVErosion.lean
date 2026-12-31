@@ -49,10 +49,6 @@ abbrev Fl (t : ℕ) : Finset ℤ := flipsF (An v E t) (Mp v E t) (Mm v E t)
 
 variable {v E}
 
-theorem run_succ (t : ℕ) : run v E (t + 1) = stepF v (run v E t) := by
-  simp only [run]
-  rw [Function.iterate_succ_apply']
-
 theorem run_succ_E (t : ℕ) :
     (run v E (t + 1)).E = ((run v E t).E \ Fl v E t) ∪ (Fl v E t \ (run v E t).E) := by
   rw [run_succ]; rfl
@@ -69,19 +65,6 @@ theorem mem_anyons_symmDiff {E F : Finset ℤ} {x : ℤ} :
   simp only [mem_anyons, mem_union, mem_sdiff]
   by_cases h1 : x - 1 ∈ E <;> by_cases h2 : x ∈ E <;> by_cases h3 : x - 1 ∈ F <;>
     by_cases h4 : x ∈ F <;> simp [h1, h2, h3, h4]
-
-theorem mem_flipsF {A : Finset ℤ} {mp mm : ℤ → ℕ} {e : ℤ} :
-    e ∈ flipsF A mp mm ↔ (e ∈ A ∧ MoveRF mp mm e) ∨ (e + 1 ∈ A ∧ MoveLF mp mm (e + 1)) := by
-  unfold flipsF
-  rw [mem_union, mem_filter, mem_image]
-  constructor
-  · rintro (h | ⟨x, hx, rfl⟩)
-    · exact Or.inl h
-    · rw [mem_filter] at hx
-      exact Or.inr ⟨by simpa using hx.1, by simpa using hx.2⟩
-  · rintro (h | h)
-    · exact Or.inl h
-    · exact Or.inr ⟨e + 1, mem_filter.2 h, by ring⟩
 
 theorem not_moveRF_and_moveLF {mp mm : ℤ → ℕ} {x : ℤ} :
     ¬ (MoveRF mp mm x ∧ MoveLF mp mm x) := by
@@ -121,7 +104,7 @@ theorem confined_run {c d : ℤ} (hE : E ⊆ Ico c d) (t : ℕ) : Confined (run 
 
 theorem An_mem_Icc {c d : ℤ} (hE : E ⊆ Ico c d) {t : ℕ} {x : ℤ} (hx : x ∈ An v E t) :
     c ≤ x ∧ x ≤ d :=
-  anyons_subset_Icc' (confined_run hE t).sub hx
+  anyons_subset_Icc (confined_run hE t).sub hx
 
 /-- The leftmost anyon has another anyon on its right. -/
 theorem exists_right {F : Finset ℤ} {f : ℤ} (hf : f ∈ anyons F)
@@ -475,19 +458,6 @@ theorem has_msg (hv : 1 ≤ v) {c d : ℤ} (hE : E ⊆ Ico c d) {t : ℕ}
   · push Not at hr
     obtain ⟨a, ha, hax⟩ := exists_left hx hr
     exact Or.inl (mp_ne_zero hv hE ht ha hax hx le_rfl)
-
-/-- A finite error set without anyons is empty. -/
-theorem eq_empty_of_anyons_eq_empty {F : Finset ℤ} (h : anyons F = ∅) : F = ∅ := by
-  by_contra hne
-  have hne' : F.Nonempty := Finset.ne_empty_iff_nonempty.1 hne
-  have hm : F.min' hne' ∈ anyons F := by
-    rw [mem_anyons]
-    have h1 : F.min' hne' ∈ F := F.min'_mem hne'
-    have h2 : F.min' hne' - 1 ∉ F := fun h2 => by
-      have := F.min'_le _ h2; omega
-    simp [h1, h2]
-  rw [h] at hm
-  exact notMem_empty _ hm
 
 /-- **Clearing**: if `d - c ≤ t₀ v` and `d - c < 2 s`, the error set is empty at every time
 `t ≥ t₀ + s`. -/

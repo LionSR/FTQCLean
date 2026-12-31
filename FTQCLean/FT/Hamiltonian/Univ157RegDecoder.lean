@@ -110,7 +110,7 @@ theorem starDec_embK (h : PrepFirstS (Set.range ι) E.prog) {σ : (refC E ι).L 
 theorem sum_bits (f : (R → F2) → ℂ) : ∑ x : R → Bool, f (fun r => bf (x r)) = ∑ t, f t := by
   refine Fintype.sum_equiv ⟨fun x r => bf (x r), fun t r => boolOf (t r), fun x => ?_, fun t => ?_⟩
     _ _ fun _ => rfl
-  · exact funext fun r => boolOf_bf _
+  · exact funext fun r => QRead.boolOf_bf _
   · exact funext fun r => bf_boolOf _
 
 /-- The fault runs from the encoded states are combinations of those from the codeword states. -/
@@ -229,8 +229,8 @@ theorem exists_regDecoder_sft (hι : Function.Injective ι)
           by_contra hne
           refine hx₂ (funext fun r => ?_)
           have := hcp x₂ _ _ hne r
-          rw [← boolOf_bf (x₂ r), ← this]
-          exact boolOf_bf (x r)
+          rw [← QRead.boolOf_bf (x₂ r), ← this]
+          exact QRead.boolOf_bf (x r)
         have h3 : D (embK h σ 0 (runF (cfgOf (encI E ι φ)) (sft E).prog M)) (y₀ 0, j) =
             ∑ x : R → Bool, φ (fun r => bf (x r)) * ζ (y₀ fun r => bf (x r)) := by
           rw [runF_encI, map_sum, map_sum, Finset.sum_apply]

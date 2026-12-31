@@ -77,9 +77,9 @@ theorem measHermitian_toCircuit : ∀ L : List PulseOp, MeasHermitian (toCircuit
 variable {n L dets obs}
 
 theorem bitAt_packFrom_zero {rows : List (List ℕ)} {k : ℕ} (hk : k < rows.length) (m : ℕ) :
-    bitAt (packFrom rows.length 0 rows) (rows.length * m + k) =
+    F2.ofNatBit (packFrom rows.length 0 rows) (rows.length * m + k) =
       if m ∈ rows.getD k [] then 1 else 0 := by
-  rw [bitAt, testBit_packFrom hk rows 0 (by simp) (Nat.zero_le _)]
+  rw [F2.ofNatBit, testBit_packFrom hk rows 0 (by simp) (Nat.zero_le _)]
   simp
 
 /-- Every detector and the observable of a checked circuit commute with all measurements. Up to the
@@ -87,7 +87,7 @@ computed sign, the product of the measured operators at the start is a product o
 theorem isPulledBack_of_check {v : ℕ} (h : check n L dets obs v = true) {k : ℕ}
     (hk : k < dets.length + 1) :
     ∃ z : Fin n → F2, IsPulledBack (toCircuit n L) 0 ((dets ++ [obs]).getD k [])
-      (Pauli.signed (bitAt v k) (Pauli.ofZ z)) := by
+      (Pauli.signed (F2.ofNatBit v k) (Pauli.ofZ z)) := by
   simp only [check, Bool.and_eq_true] at h
   obtain ⟨h1, h2, h3⟩ := h
   replace h2 := Nat.eq_of_beq_eq_true h2
@@ -96,7 +96,7 @@ theorem isPulledBack_of_check {v : ℕ} (h : check n L dets obs v = true) {k : �
   have hR := bitAt_packFrom_zero (rows := dets ++ [obs]) (hlen ▸ hk)
   rw [hlen] at hR
   have h4 := pullBack_sound (n := n) hk hR L 0 h1
-  refine ⟨fun q => bitAt (startRows n L dets obs).zs ((dets.length + 1) * q.val + k), ?_⟩
+  refine ⟨fun q => F2.ofNatBit (startRows n L dets obs).zs ((dets.length + 1) * q.val + k), ?_⟩
   convert h4 using 1
   change _ = (startRows n L dets obs).pauli n (dets.length + 1) k
   ext i
@@ -184,25 +184,25 @@ theorem signed_signed_ofZ_mem (b : F2) (z : Fin n → F2) :
 /-- The detectors and the observable of a checked circuit, with their signs. -/
 theorem signed_mem_of_check {v : ℕ} (h : check n L dets obs v = true) :
     (∀ d : Fin dets.length, IsCommutingCheck (toCircuit n L)
-        ((detectorData n L dets obs).det.row d) ∧ Pauli.signed (bitAt v d)
+        ((detectorData n L dets obs).det.row d) ∧ Pauli.signed (F2.ofNatBit v d)
           (backPropPauli (toCircuit n L) ((detectorData n L dets obs).det.row d)) ∈
             zeroState n) ∧
       ∀ u : Unit, IsCommutingCheck (toCircuit n L) ((detectorData n L dets obs).obs.row u) ∧
-        Pauli.signed (bitAt v dets.length) (backPropPauli (toCircuit n L)
+        Pauli.signed (F2.ofNatBit v dets.length) (backPropPauli (toCircuit n L)
           ((detectorData n L dets obs).obs.row u)) ∈ zeroState n := by
   constructor
   · intro d
     obtain ⟨z, h1, h2⟩ := isPulledBack_of_check h (d.isLt.trans (Nat.lt_succ_self _))
     rw [List.getD_append _ _ _ _ d.isLt, List.getD_eq_getElem _ _ d.isLt] at h1 h2
     refine ⟨h1, ?_⟩
-    have h3 := signed_signed_ofZ_mem (bitAt v d) z
+    have h3 := signed_signed_ofZ_mem (F2.ofNatBit v d) z
     rwa [← h2] at h3
   · intro u
     obtain ⟨z, h1, h2⟩ := isPulledBack_of_check h (Nat.lt_succ_self _)
     have h4 : (dets ++ [obs]).getD dets.length [] = obs := by simp
     rw [h4] at h1 h2
     refine ⟨h1, ?_⟩
-    have h3 := signed_signed_ofZ_mem (bitAt v dets.length) z
+    have h3 := signed_signed_ofZ_mem (F2.ofNatBit v dets.length) z
     rwa [← h2] at h3
 
 /-- **A successful check proves that all detectors and the observable are deterministic** on the
@@ -220,11 +220,11 @@ theorem isStateDeterministic_of_check {v : ℕ} (h : check n L dets obs v = true
 
 variable (dets) in
 /-- The values of the detectors that are the first bits of `v`. -/
-def detValues (v : ℕ) : Fin dets.length → F2 := fun d => bitAt v d
+def detValues (v : ℕ) : Fin dets.length → F2 := fun d => F2.ofNatBit v d
 
 variable (dets) in
 /-- The value of the observable that is the last bit of `v`. -/
-def obsValue (v : ℕ) : Unit → F2 := fun _ => bitAt v dets.length
+def obsValue (v : ℕ) : Unit → F2 := fun _ => F2.ofNatBit v dets.length
 
 /-- **The values of the detectors and of the observable without errors.** If the circuit starts in
 the state `|0 … 0⟩`, then with probability one the detector `d` has the value of the bit `d` of `v`,

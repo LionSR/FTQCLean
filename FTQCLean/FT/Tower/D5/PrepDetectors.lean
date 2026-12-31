@@ -69,12 +69,12 @@ theorem mem_detRecords_of_recLaw_ne_zero (k : Kind) (hk : k.IsPrep)
 /-- The parity at a list of positions of a record of a fragment numbered by its positions. -/
 theorem sgnBit_posRec_eq (L : List RawOp) {N : Num (Fin 1 × Fin 17 ⊕ Fin 51)}
     (h : ∀ o ∈ L, N.Valid o) (s : Fin L.length → F2) (d : List ℕ) :
-    sgnBit d (posRec (N.frag L h) s) = (d.map (readF s)).sum := by
+    sgnBit d (posRec (N.frag L h) s) = (d.map (F2.ext0 s)).sum := by
   have hlen : (N.frag L h).order.length = L.length := List.length_finRange
   unfold sgnBit
   congr 1
   refine List.map_congr_left fun n _ => ?_
-  simp only [posRec, readF]
+  simp only [posRec, F2.ext0]
   split_ifs with h1 h2 h2
   · exact congrArg s (Fin.ext (congrArg Fin.val (List.getElem_finRange (n := L.length) h1)))
   · exact absurd (hlen ▸ h1) h2

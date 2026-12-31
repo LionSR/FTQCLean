@@ -961,14 +961,14 @@ noncomputable def transversalAltT :
 /-- `Cube832.transversalAltT` is unitary. -/
 theorem transversalAltT_mem_unitaryGroup :
     transversalAltT ∈ Matrix.unitaryGroup ((Fin 3 → ZMod 2) → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => Clifford.qubit_rot_mem_unitaryGroup _
+  FT.transversal1_mem_unitaryGroup fun _ => Qubit.rot_mem_unitaryGroup _
 
 /-- `Cube832.transversalAltT` is a single-block transversal unitary and therefore preserves the
 weight of every error operator (zero error spread). -/
 theorem opWeight_conj_transversalAltT
     (E : Matrix ((Fin 3 → ZMod 2) → F2) ((Fin 3 → ZMod 2) → F2) ℂ) :
     Matrix.opWeight (transversalAltT * E * transversalAltTᴴ) = Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => Clifford.qubit_rot_mem_unitaryGroup _) E
+  FT.opWeight_conj_transversal1 (fun _ => Qubit.rot_mem_unitaryGroup _) E
 
 /-- The parity-signed Hamming weight on the 8 vertices of the 3-cube: the number of `1`-bits on
 even-parity vertices minus the number of `1`-bits on odd-parity vertices. -/

@@ -26,28 +26,26 @@ namespace GacsM
 
 variable (Q μ : ℕ)
 
-/-- The half-width of a level-`k` island. -/
-def hh (k : ℕ) : ℤ := (Q : ℤ) ^ k - 1
-
 /-- The isolation radius at level `k`. -/
 def LL (k : ℕ) : ℤ := ((μ : ℤ) + 1) * (Q : ℤ) ^ k
 
 /-- A point `x` of `S` is good at level `k` if every point of `S` within `LL k` of `x` is within
-`hh k` of `x`. -/
+`Gacs.hh k` of `x`. -/
 def Good (S : Finset ℤ) (k : ℕ) (x : ℤ) : Prop :=
-  x ∈ S ∧ ∀ y ∈ S, |y - x| ≤ LL Q μ k → |y - x| ≤ hh Q k
+  x ∈ S ∧ ∀ y ∈ S, |y - x| ≤ LL Q μ k → |y - x| ≤ Gacs.hh Q k
 
 open Classical in
 /-- The errors not yet assigned to an island of level `< k`. -/
 noncomputable def R (E : Finset ℤ) : ℕ → Finset ℤ
   | 0 => E
-  | k + 1 => (R E k).filter fun y => ¬ ∃ x ∈ R E k, Good Q μ (R E k) k x ∧ |y - x| ≤ hh Q k
+  | k + 1 => (R E k).filter fun y => ¬ ∃ x ∈ R E k, Good Q μ (R E k) k x ∧ |y - x| ≤ Gacs.hh Q k
 
 open Classical in
-/-- The islands: index `(k, x)`, level `k`, the points of `R k` within `hh k` of a good point
+/-- The islands: index `(k, x)`, level `k`, the points of `R k` within `Gacs.hh k` of a good point
 `x`. -/
 noncomputable def P (E : Finset ℤ) (i : ℕ × ℤ) : Finset ℤ :=
-  if Good Q μ (R Q μ E i.1) i.1 i.2 then (R Q μ E i.1).filter fun y => |y - i.2| ≤ hh Q i.1 else ∅
+  if Good Q μ (R Q μ E i.1) i.1 i.2 then (R Q μ E i.1).filter fun y => |y - i.2| ≤ Gacs.hh Q i.1
+    else ∅
 
 variable {Q μ}
 
@@ -60,13 +58,14 @@ theorem R_antitone (E : Finset ℤ) {k k' : ℕ} (h : k ≤ k') : R Q μ E k' �
   | base => exact subset_rfl
   | succ k' _ ih => exact (R_succ_subset E k').trans ih
 
-theorem hh_nonneg (hQ : 1 ≤ Q) (k : ℕ) : 0 ≤ hh Q k := by
-  unfold hh
+theorem hh_nonneg (hQ : 1 ≤ Q) (k : ℕ) : 0 ≤ Gacs.hh Q k := by
+  unfold Gacs.hh
   have : (1 : ℤ) ≤ (Q : ℤ) ^ k := one_le_pow₀ (by exact_mod_cast hQ)
   omega
 
 theorem islands (hQ : 1 ≤ Q) (E : Finset ℤ) :
-    Islands Prod.fst (fun i : ℕ × ℤ => i.2 - hh Q i.1) (fun i => i.2 + hh Q i.1 + 1) (P Q μ E)
+    Islands Prod.fst (fun i : ℕ × ℤ => i.2 - Gacs.hh Q i.1) (fun i => i.2 + Gacs.hh Q i.1 + 1) (P Q
+      μ E)
       (fun k => 2 * (Q : ℤ) ^ k) (fun k => (μ : ℤ) * (Q : ℤ) ^ k) where
   sub i y hy := by
     unfold P at hy
@@ -76,7 +75,7 @@ theorem islands (hQ : 1 ≤ Q) (E : Finset ℤ) :
       omega
     · simp at hy
   le i := by have := hh_nonneg hQ i.1; omega
-  width i := by simp only [hh]; omega
+  width i := by simp only [Gacs.hh]; omega
   iso i j hne hl e he := by
     obtain ⟨k, x⟩ := i
     obtain ⟨k', x'⟩ := j
@@ -96,7 +95,7 @@ theorem islands (hQ : 1 ≤ Q) (E : Finset ℤ) :
       exact ⟨heR, hgood.2 e heR hd⟩
     · right
       simp only [LL, not_le, lt_abs] at hd
-      simp only [hh]
+      simp only [Gacs.hh]
       have e1 : ((μ : ℤ) + 1) * (Q : ℤ) ^ k = (μ : ℤ) * (Q : ℤ) ^ k + (Q : ℤ) ^ k := by ring
       omega
 
@@ -113,7 +112,7 @@ theorem cover {E : Finset ℤ} {K : ℕ} (hK : R Q μ E (K + 1) = ∅) :
     · have := Nat.find_min this (show k - 1 < k by omega)
       push Not at this
       rwa [Nat.sub_add_cancel hpos] at this
-  have : ∃ x ∈ R Q μ E k, Good Q μ (R Q μ E k) k x ∧ |e - x| ≤ hh Q k := by
+  have : ∃ x ∈ R Q μ E k, Good Q μ (R Q μ E k) k x ∧ |e - x| ≤ Gacs.hh Q k := by
     by_contra h
     exact hk (by simp only [R, mem_filter]; exact ⟨heR, h⟩)
   obtain ⟨x, -, hx, hex⟩ := this
@@ -134,9 +133,9 @@ theorem levels {E : Finset ℤ} {K : ℕ} (hK : R Q μ E (K + 1) = ∅) :
   · simp at he
 
 /-- **Witness.** A survivor at level `k + 1` was a survivor at level `k` with another survivor at
-distance in `(hh k, LL k]`. -/
+distance in `(Gacs.hh k, LL k]`. -/
 theorem witness (hQ : 1 ≤ Q) {E : Finset ℤ} {k : ℕ} {x : ℤ} (hx : x ∈ R Q μ E (k + 1)) :
-    x ∈ R Q μ E k ∧ ∃ y ∈ R Q μ E k, hh Q k < |y - x| ∧ |y - x| ≤ LL Q μ k := by
+    x ∈ R Q μ E k ∧ ∃ y ∈ R Q μ E k, Gacs.hh Q k < |y - x| ∧ |y - x| ≤ LL Q μ k := by
   simp only [R, mem_filter] at hx
   refine ⟨hx.1, ?_⟩
   by_contra h
@@ -150,7 +149,7 @@ theorem witness (hQ : 1 ≤ Q) {E : Finset ℤ} {k : ℕ} {x : ℤ} (hx : x ∈ 
 variable (Q μ) in
 /-- The possible partners of `x` at level `k`. -/
 noncomputable def ring (k : ℕ) (x : ℤ) : Finset ℤ :=
-  (Icc (x - LL Q μ k) (x + LL Q μ k)).filter fun y => hh Q k < |y - x|
+  (Icc (x - LL Q μ k) (x + LL Q μ k)).filter fun y => Gacs.hh Q k < |y - x|
 
 variable (Q μ) in
 /-- The witness sets of a survivor at level `k` rooted at `x`. -/
@@ -188,7 +187,7 @@ theorem SS_nonneg (k : ℕ) : 0 ≤ SS Q μ k := by
     have : (0 : ℤ) ≤ ((μ : ℤ) + 1) * (Q : ℤ) ^ k := by positivity
     linarith
 
-theorem SS_le (hQ : 2 * μ + 3 ≤ Q) (k : ℕ) : 2 * SS Q μ k ≤ hh Q k := by
+theorem SS_le (hQ : 2 * μ + 3 ≤ Q) (k : ℕ) : 2 * SS Q μ k ≤ Gacs.hh Q k := by
   have hQ' : (2 * μ + 3 : ℤ) ≤ Q := by exact_mod_cast hQ
   have key : ∀ k, ((Q : ℤ) - 1) * SS Q μ k ≤ ((μ : ℤ) + 1) * ((Q : ℤ) ^ k - 1) := by
     intro k
@@ -203,7 +202,7 @@ theorem SS_le (hQ : 2 * μ + 3 ≤ Q) (k : ℕ) : 2 * SS Q μ k ≤ hh Q k := by
   have h1 : (1 : ℤ) ≤ (Q : ℤ) ^ k := one_le_pow₀ (by omega)
   have h2 : 2 * ((μ : ℤ) + 1) * SS Q μ k ≤ ((Q : ℤ) - 1) * SS Q μ k :=
     mul_le_mul_of_nonneg_right (by omega) h0
-  simp only [hh]
+  simp only [Gacs.hh]
   have hμ : (0 : ℤ) < (μ : ℤ) + 1 := by positivity
   nlinarith
 

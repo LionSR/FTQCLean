@@ -74,10 +74,6 @@ theorem prob_compositeZ_eq {S T : ℕ} (τ : ι × κ → Qb κ ι → Fin S)
 
 end Degrees
 
-theorem ite_or_le (P Q : Prop) [Decidable P] [Decidable Q] {a : ℝ} (ha : 0 ≤ a) :
-    (if P ∨ Q then a else 0) ≤ (if P then a else 0) + (if Q then a else 0) := by
-  by_cases hP : P <;> by_cases hQ : Q <;> simp [hP, hQ, ha]
-
 /-- The marginal of a joint kernel on the first component. -/
 theorem sum_ite_fst {Ω X Y : Type*} [Fintype X] [Fintype Y] (w : Ω → ℝ)
     (ad : Ω → X × Y → ℝ) (P : X → Prop) [DecidablePred P] (ω : Ω) :

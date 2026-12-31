@@ -135,15 +135,6 @@ theorem toDetector_ofDetector (h : Seam.Time.History m T) :
   simp only [toDetector, flip_ofDetector]
   rfl
 
-/-- The detector check values are the seam readout check words (DKLP §5.2; Gottesman §17.3.3). -/
-theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
-    Seam.Time.expected s v c = Sum.elim (fun _ => 0) s c + (surfaceMergeHZ m *ᵥ v) c := by
-  cases c with
-  | inl j =>
-    simp only [Seam.Time.expected, Sum.elim_inl, zero_add]
-    exact (Seam.Early.bulk_dot j v).symm
-  | inr r => rfl
-
 /-- The seam part of a detector check is read through `checkEquiv` (Horsman et al. §3). -/
 theorem sum_elim_checkEquiv (c : SurfaceMergeZCheck m) (s : Fin (m + 1) → F2) :
     Sum.elim (fun _ => 0) s c = Sum.elim (fun _ => (0 : F2)) s (checkEquiv m c) := by
@@ -166,7 +157,7 @@ theorem tape_toDetector (h : SHist m T) (s : Fin (m + 1) → F2) :
   change Seam.Time.expected s (h.acc i) c + h.flip i (checkEquiv m c) =
     Sum.elim (SeamReadout.tape (model m) h s i).1 (SeamReadout.tape (model m) h s i).2
       (checkEquiv m c)
-  rw [expected_eq, sum_elim_checkEquiv, ← hw]
+  rw [Seam.Time.Detector.expected_eq, sum_elim_checkEquiv, ← hw]
   simp only [SeamReadout.tape, SeamReadout.History.flip]
   generalize checkEquiv m c = x
   rcases x with a | r

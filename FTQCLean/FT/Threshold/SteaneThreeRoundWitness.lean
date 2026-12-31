@@ -37,7 +37,7 @@ theorem middle_in_right : middleEC ⊆ fullRight := by
   exact mem_map.mpr ⟨Sum.inl j, mem_univ _, rfl⟩
 
 theorem partition : Disjoint outerLeft fullRight ∧ outerLeft ∪ fullRight = univ := by
-  refine ⟨disjoint_map_inl_map_inr _ _, ?_⟩
+  refine ⟨Finset.disjoint_map_inl_map_inr _ _, ?_⟩
   ext i
   cases i <;> simp [outerLeft, fullRight]
 

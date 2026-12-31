@@ -41,10 +41,10 @@ theorem rate_scaled (hp : p ≤ z * P) (hh : h ≤ z * H) (e : Sym2 Point) :
 private theorem count_uniform (he : 0 < ε) (he1 : ε < 1) (E : Finset (Sym2 Point))
     (hl : ∀ e ∈ E, ∃ μ, (matchingGraph b m T).lab μ = some e) (hd : m + 1 ≤ E.card)
     (C : Finset (Sym2 Point)) (hC : C ⊆ E)
-    (hc : 2 * ∑ e ∈ C, Real.log (lineVal b m (uniform ε) e) ≤
-      ∑ e ∈ E, Real.log (lineVal b m (uniform ε) e)) : (m + 2) / 2 ≤ C.card := by
+    (hc : 2 * ∑ e ∈ C, Real.log (lineVal b m (equalWeight ε) e) ≤
+      ∑ e ∈ E, Real.log (lineVal b m (equalWeight ε) e)) : (m + 2) / 2 ≤ C.card := by
   have hsum (s : Finset (Sym2 Point)) (hs : s ⊆ E) :
-      ∑ e ∈ s, Real.log (lineVal b m (uniform ε) e) = s.card * Real.log ε := by
+      ∑ e ∈ s, Real.log (lineVal b m (equalWeight ε) e) = s.card * Real.log ε := by
     rw [← nsmul_eq_mul,← sum_const]
     refine sum_congr rfl fun e he => ?_
     obtain ⟨μ,hμ⟩ := hl e (hs he)
@@ -73,9 +73,9 @@ theorem unit_tvDist_scaled (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : 
   refine isPatchGraph_matchingGraph.failProb_of_certificate_scaled
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hh) fun _ => by
       unfold strength; split_ifs <;> assumption)
-    (sideRates_nonneg hP hH) (uniform_nonneg he.le)
-    (fun k s => by unfold Directed.uniform; split <;> first | exact he1.le | exact zero_le_one)
-    (fun k s hk => by simpa [Directed.uniform,hk] using he)
+    (sideRates_nonneg hP hH) (equalWeight_nonneg he.le)
+    (fun k s => by unfold equalWeight; split <;> first | exact he1.le | exact zero_le_one)
+    (fun k s hk => by simpa [equalWeight,hk] using he)
     (Or.inr fun _ _ _ => sub_mem_directions) hz hz1 (count_uniform he he1)
     (fun e => (rate_scaled hpP hhH e).trans
       (mul_le_mul_of_nonneg_left (rate_le_sideRates hP hH hm e) hz))

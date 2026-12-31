@@ -630,6 +630,23 @@ theorem idealSyndromeEC_isFTEC {F : S.Frame lam κ} (hMin : F.IsMinWeight) {t : 
 
 variable [DecidableEq ι] [DecidableEq lam]
 
+/-- The operator of a sum of frames is a phase times the product of their operators. -/
+theorem exists_toMatrix_ofSymp_add (u v : Symp ι F2) :
+    ∃ c : ℂ, Pauli.toMatrix (GenPauli.ofSymp (u + v) : Pauli ι) =
+      c • (Pauli.toMatrix (GenPauli.ofSymp u) * Pauli.toMatrix (GenPauli.ofSymp v)) := by
+  obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq
+    (P := GenPauli.ofSymp (u + v)) (P' := GenPauli.ofSymp u * GenPauli.ofSymp v)
+    (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp])
+  refine ⟨Complex.I ^ a.val, ?_⟩
+  rw [ha, map_mul, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+
+omit [DecidableEq ι] [DecidableEq lam] [Fintype lam] in
+/-- The dot product with a word on a disjoint union splits into the two parts. -/
+theorem dotProduct_sumElim [Fintype κ] (u : ι ⊕ κ → F2) (a : ι → F2) (b : κ → F2) :
+    u ⬝ᵥ Sum.elim a b = (fun i => u (Sum.inl i)) ⬝ᵥ a + (fun k => u (Sum.inr k)) ⬝ᵥ b := by
+  simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+
 /-- **The ideal-syndrome EC gadget in Hilbert space**, for the measured syndrome `σ`: the ideal
 recovery branch `encoder * decodeKraus σ` (`Gadget.idealECBranch`), followed by one location on
 each qubit (`supp i = {i}`) carrying its fault operator. -/

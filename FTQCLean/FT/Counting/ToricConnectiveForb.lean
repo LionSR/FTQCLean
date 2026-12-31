@@ -572,10 +572,6 @@ private def actVec3F (g : ℕ) (u : ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ :=
   let z' := if sz = 1 then -u.2.2 else u.2.2
   permVec3F q (x', y', z')
 
-private theorem neg_add_ifF (b : Prop) [Decidable b] (x y : ℤ) :
-    (if b then -(x + y) else x + y) = (if b then -x else x) + (if b then -y else y) := by
-  split_ifs <;> ring
-
 private theorem permVec3F_add (p : ℕ) (u v : ℤ × ℤ × ℤ) :
     permVec3F p (add3 u v) = add3 (permVec3F p u) (permVec3F p v) := by
   rcases u with ⟨u1, u2, u3⟩; rcases v with ⟨v1, v2, v3⟩
@@ -592,7 +588,7 @@ private theorem actVec3F_add (g : ℕ) (u v : ℤ × ℤ × ℤ) :
   dsimp only [actVec3F]
   rw [← permVec3F_add]
   congr 1
-  simp only [add3, neg_add_ifF]
+  simp only [add3, MemSAW.neg_add_if]
 
 private theorem actVec3F_eq_zero_iff (g : ℕ) (u : ℤ × ℤ × ℤ) :
     actVec3F g u = (0, 0, 0) ↔ u = (0, 0, 0) := by
@@ -628,9 +624,6 @@ private theorem decCode_actCode (g : ℕ) {c : ℕ} (hc : inBox c) :
      rw [decCode_pack (by assumption) (by assumption)];
      simp only [decCode, hxc, hyc, hzc]; rfl)
 
-private theorem actDir3_ltF (g : Fin 48) (d : Fin 6) : actDir3 g.val d.val < 6 := by
-  revert g d; decide
-
 private theorem actDir3_dispF (g : Fin 48) (d : Fin 6) :
     disp3 (actDir3 g.val d.val) = actVec3F g.val (disp3 d.val) := by
   revert g d; decide
@@ -640,7 +633,7 @@ private theorem actDir3_injF (g : Fin 48) (a b : Fin 6)
   revert g a b h; decide
 
 private noncomputable def sym3F (g : Fin 48) : DispSym 6 disp3 where
-  dir := Equiv.ofBijective (fun d => ⟨actDir3 g.val d.val, actDir3_ltF g d⟩) <|
+  dir := Equiv.ofBijective (fun d => ⟨actDir3 g.val d.val, MemSAW.actDir3_lt g d⟩) <|
     (Finite.injective_iff_bijective).1 fun a b h => actDir3_injF g a b (congrArg Fin.val h)
   vec := actVec3F g.val
   vec_add := actVec3F_add g.val
@@ -931,7 +924,7 @@ theorem polygonCountPlane_memory12 (hL : 3 ≤ L) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have hcard := card_simpleCycles_le_of_forbCert certForb2
     (V := Site L) (ι := Edge L) edgeEnds univ (fun _ => mem_univ _)
-    (footprint_edgeEnds_injective hL) step2 execStep_step2_loop step2_of_edge' k
+    (footprint_edgeEnds_injective hL) step2 execStep_step2_loop step2_of_edge k
   have hsite : (univ : Finset (Site L)).card = L ^ 2 := by simp [Site, sq]
   have hL2_nonneg : (0 : ℝ) ≤ (L : ℝ) ^ 2 := by positivity
   have hmu_pow : (0 : ℝ) ≤ (2712 / 1000 : ℝ) ^ (k + 1) := by positivity
@@ -1019,8 +1012,8 @@ theorem polygonCount_memory10 (hL : 3 ≤ L) :
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have hcard := card_simpleCycles_le_of_forbCert certForb3
-    (V := Fin (T + 1) × Site L) (ι := Location L T) linkEnds (startVerts' L T)
-    mem_startVerts' (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link' k
+    (V := Fin (T + 1) × Site L) (ι := Location L T) linkEnds (startVerts L T)
+    mem_startVerts' (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link k
   have hTL2_nonneg : (0 : ℝ) ≤ (T : ℝ) * (L : ℝ) ^ 2 := by positivity
   have hmu_pow : (0 : ℝ) ≤ (4761 / 1000 : ℝ) ^ (k + 1) := by positivity
   have hconst : ((certForb3.w certForb3.initState : ℕ) : ℝ) / ((certForb3.wMin : ℕ) : ℝ) ≤

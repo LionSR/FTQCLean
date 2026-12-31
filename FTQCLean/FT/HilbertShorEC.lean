@@ -109,10 +109,10 @@ instance (L : Type u) : IsEmpty (SeqLoc L 0) := inferInstanceAs (IsEmpty PEmpty)
 
 variable {Q ι L : Type*} [Fintype Q] [DecidableEq Q] [Fintype ι] [DecidableEq ι]
 
-/-- Sequential composition of operators of the data block, `(A, B) ↦ B A` (first `A`). -/
-noncomputable def mulFlip :
-    Matrix (ι → F2) (ι → F2) ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ →ₗ[ℂ]
-      Matrix (ι → F2) (ι → F2) ℂ :=
+/-- Sequential composition `(A, B) ↦ B A` on a register. -/
+noncomputable def seqBilQ {Q : Type*} [Fintype Q] [DecidableEq Q] :
+    Matrix (Q → F2) (Q → F2) ℂ →ₗ[ℂ] Matrix (Q → F2) (Q → F2) ℂ →ₗ[ℂ]
+      Matrix (Q → F2) (Q → F2) ℂ :=
   (LinearMap.mul ℂ _).flip
 
 /-- **`n` circuits in a row.** The circuits `G 0, …, G (n - 1)` on the register `Q`, each from the
@@ -122,7 +122,7 @@ noncomputable def seqGadget (G : ℕ → LocGadget Q L (Matrix (ι → F2) (ι �
   | 0 => { supp := fun l => (show PEmpty from l).elim
            eval := MultilinearMap.constOfIsEmpty (RingHom.id ℂ) _ 1 }
   | n + 1 => { supp := Sum.elim (seqGadget G n).supp (G n).supp
-               eval := mlSumElim mulFlip (seqGadget G n).eval (G n).eval }
+               eval := mlSumElim seqBilQ (seqGadget G n).eval (G n).eval }
 
 /-- The Pauli branch of `n + 1` circuits in a row: the last circuit after the first `n`. -/
 theorem seqGadget_succ_pauliBranch (G : ℕ → LocGadget Q L (Matrix (ι → F2) (ι → F2) ℂ))
@@ -269,11 +269,6 @@ theorem sumElim_add (a a' : ι → F2) (b b' : κ → F2) :
     (Sum.elim a b : ι ⊕ κ → F2) + Sum.elim a' b' = Sum.elim (a + a') (b + b') := by
   funext q
   rcases q with i | k <;> rfl
-
-omit [DecidableEq ι] [DecidableEq κ] in
-theorem dotProduct_sumElim (u : ι ⊕ κ → F2) (a : ι → F2) (b : κ → F2) :
-    u ⬝ᵥ Sum.elim a b = (fun i => u (Sum.inl i)) ⬝ᵥ a + (fun k => u (Sum.inr k)) ⬝ᵥ b := by
-  simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
 omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem eq_sumElim (t : ι ⊕ κ → F2) :
@@ -704,12 +699,6 @@ theorem layerQ_pauli {Q L : Type*} [Fintype Q] [DecidableEq Q] [Fintype L]
   rw [layerQ, LinearMap.compMultilinearMap_apply, prodML_toMatrix_lprod]
   rfl
 
-/-- Sequential composition `(A, B) ↦ B A` on a register. -/
-noncomputable def seqBilQ {Q : Type*} [Fintype Q] [DecidableEq Q] :
-    Matrix (Q → F2) (Q → F2) ℂ →ₗ[ℂ] Matrix (Q → F2) (Q → F2) ℂ →ₗ[ℂ]
-      Matrix (Q → F2) (Q → F2) ℂ :=
-  (LinearMap.mul ℂ _).flip
-
 /-- **One ancilla-assisted step as a circuit** with the record `r` of the ancilla readout: the
 preparation circuit `Pc` of the ancilla, the controlled layer `L` (gate of ancilla qubit `k` on
 the data qubit `pos k`), its faults, the faults before the readout and the transversal `X`
@@ -912,7 +901,7 @@ noncomputable def thenGadget {Q L₁ L₂ : Type*} [Fintype Q] [DecidableEq Q]
     (B : LocGadget Q L₂ (Matrix (ι → F2) (ι → F2) ℂ)) :
     LocGadget Q (L₁ ⊕ L₂) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := Sum.elim A.supp B.supp
-  eval := mlSumElim mulFlip A.eval B.eval
+  eval := mlSumElim seqBilQ A.eval B.eval
 
 /-- The realization of one circuit after another. -/
 theorem thenGadget_realizes {Q L₁ L₂ β₂ : Type*} [Fintype Q] [DecidableEq Q]

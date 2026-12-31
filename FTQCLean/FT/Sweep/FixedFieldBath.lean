@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.FT.Sweep.TwoSidedBath
 
 /-!
@@ -49,11 +50,6 @@ theorem corrPaths_empty {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : �
   rw [corrPaths, symKraus, filter_true_of_mem fun _ _ => empty_subset _,
     (histPaths_total N rs).2]
 
-theorem star_dotProduct_self_eq {n : Type*} [Fintype n] (x : n → ℂ) :
-    star x ⬝ᵥ x = ((∑ i, ‖x i‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [dotProduct, Pi.star_apply, ofReal_sum, ofReal_pow]
-  exact sum_congr rfl fun i _ => by rw [Complex.star_def, Complex.conj_mul']
-
 /-- **The state with the vacuum kernel is a state of pairs of vectors of total squared norm
 `1`** (by the realization of the vacuum on the words of the circuit). -/
 theorem vacState_pairs {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
@@ -88,7 +84,7 @@ theorem trace_vacState {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : �
   rw [hu, trace_sum]
   simp only [trace_vecMulVec]
   have h1 : ∀ q, u q ⬝ᵥ star (u q) = ((∑ y, ‖u q y‖ ^ 2 : ℝ) : ℂ) := fun q => by
-    rw [dotProduct_comm, star_dotProduct_self_eq]
+    rw [dotProduct_comm, Matrix.star_dotProduct_self_eq_sum]
   simp only [h1, ← ofReal_sum]
   rw [← nsq_eq, hn, ofReal_one]
 

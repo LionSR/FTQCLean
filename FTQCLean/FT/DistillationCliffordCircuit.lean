@@ -883,9 +883,6 @@ theorem eval_tensorCircuit_flatPiKron {α β ν : Type} [Fintype α] [DecidableE
   simp only [tensorCircuit, eval, LinearMap.comp_apply]
   rw [h1, eval_iterTensor_flatPiKron, h2]
 
-/-- Single-qubit relabelling equivalence `(Fin 1 → F2) ≃ F2`. -/
-def fin1Equiv : (Fin 1 → F2) ≃ F2 := Equiv.funUnique (Fin 1) F2
-
 /-- Lift a `2 × 2` matrix on `F2` to `Fin 1 → F2`. -/
 def fromQubit (M : Matrix F2 F2 ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
   M.submatrix (fun v => v 0) (fun v => v 0)
@@ -903,7 +900,7 @@ theorem fromQubit_mul (M N : Matrix F2 F2 ℂ) :
     fromQubit (M * N) = fromQubit M * fromQubit N := by
   ext s t
   simp only [fromQubit, Matrix.submatrix_apply, Matrix.mul_apply]
-  rw [← Fintype.sum_equiv fin1Equiv (fun v => M (s 0) (v 0) * N (v 0) (t 0))
+  rw [← Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2) (fun v => M (s 0) (v 0) * N (v 0) (t 0))
     (fun a => M (s 0) a * N a (t 0)) (fun _ => rfl)]
 
 theorem fromQubit_conjTranspose (M : Matrix F2 F2 ℂ) :
@@ -1342,7 +1339,7 @@ private theorem qrm15Encoder1_exists_circuit :
       have heq : qrm15Encoder1 *ᵥ v = QRM15.encoder *ᵥ (fun a => v (fun _ => a)) := by
         funext y
         simp only [Matrix.mulVec, dotProduct, qrm15Encoder1, Matrix.submatrix_apply, id_eq]
-        rw [← Fintype.sum_equiv PostSelClifford.fin1Equiv.symm
+        rw [← Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2).symm
           (fun a => QRM15.encoder y a * v (fun _ => a))
           (fun u => QRM15.encoder y (u 0) * v u)
           (fun _ => rfl)]
@@ -1806,7 +1803,7 @@ private theorem roundHCircuitGen_prep_eq {ι : Type} [Fintype ι] [DecidableEq �
     refine congrArg (star c₁ • ·) ?_
     funext y
     simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, id_eq]
-    rw [← Fintype.sum_equiv PostSelClifford.fin1Equiv.symm
+    rw [← Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2).symm
       (fun a => enc y a * ketPlus a)
       (fun v => enc y (v 0) * ketPlus (v 0)) (fun _ => rfl)]
   rw [mapCirc_embFalseGen_eq_onData, CliffordCircuit.toMatrix, CliffordGate.toMatrix]

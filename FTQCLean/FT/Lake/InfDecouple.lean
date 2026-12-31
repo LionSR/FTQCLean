@@ -251,9 +251,4 @@ theorem near_of_mem_iterate {E : Finset ℤ} :
     push_cast
     constructor <;> linarith [hfe.1, hfe.2, hgf.1, hgf.2]
 
-/-- A finite error set without anyons is empty. -/
-theorem eq_empty_of_anyons_eq_empty {E : Finset ℤ} (h : anyons E = ∅) : E = ∅ := by
-  by_contra hE
-  exact anyons_ne_empty_of_nonempty (Finset.ne_empty_iff_nonempty.1 hE) h
-
 end LakeInf

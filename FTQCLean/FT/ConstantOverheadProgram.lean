@@ -41,17 +41,11 @@ variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 noncomputable def pauliOn (f : Symp Q F2) (Ψ : (Q → F2) → ℂ) : (Q → F2) → ℂ :=
   Pauli.toMatrix (GenPauli.ofSymp f) *ᵥ Ψ
 
-theorem exists_unit_smul {P P' : Pauli Q} (h : P.toSymp = P'.toSymp) :
-    ∃ c : ℂ, ‖c‖ = 1 ∧ Pauli.toMatrix P' = c • Pauli.toMatrix P := by
-  obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h
-  exact ⟨Complex.I ^ a.val, by rw [norm_pow, Complex.norm_I, one_pow], by
-    rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]⟩
-
 /-- Two Pauli operators multiply, up to a phase, to that of the sum. -/
 theorem pauliOn_pauliOn (f g : Symp Q F2) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ Ψ, pauliOn f (pauliOn g Ψ) = c • pauliOn (f + g) Ψ := by
-  obtain ⟨c, hc, h⟩ := exists_unit_smul (P := (GenPauli.ofSymp (f + g) : Pauli Q))
-    (P' := GenPauli.ofSymp f * GenPauli.ofSymp g) (by simp)
+  obtain ⟨c, hc, h⟩ := exists_unit_of_toSymp_eq (P := (GenPauli.ofSymp (f + g) : Pauli Q))
+    (R := GenPauli.ofSymp f * GenPauli.ofSymp g) (by simp)
   exact ⟨c, hc, fun Ψ => by
     rw [pauliOn, pauliOn, Matrix.mulVec_mulVec, ← map_mul, h, Matrix.smul_mulVec, pauliOn]⟩
 

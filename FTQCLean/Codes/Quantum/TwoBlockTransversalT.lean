@@ -195,18 +195,9 @@ every qubit of the second. -/
 noncomputable def gates : G ⊕ G → Matrix F2 F2 ℂ :=
   Sum.elim (fun _ => Qubit.rot (Real.pi / 8)) (fun _ => 1)
 
-theorem rot_mem_unitaryGroup (θ : ℝ) : Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 theorem gates_mem_unitaryGroup (q : G ⊕ G) : gates q ∈ Matrix.unitaryGroup F2 ℂ := by
   cases q with
-  | inl _ => exact rot_mem_unitaryGroup _
+  | inl _ => exact Qubit.rot_mem_unitaryGroup _
   | inr _ => exact one_mem _
 
 /-- The transversal gate `T^{⊗15} ⊗ I^{⊗15}`. -/
