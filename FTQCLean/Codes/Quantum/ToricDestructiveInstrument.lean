@@ -68,7 +68,7 @@ noncomputable def terminalBra (s : Sector) (v : Edge L → F2) : Matrix Unit (Ed
   rw [piKronecker_apply, Fintype.prod_sum_type]
   change (∏ _ : Anc L, (1 : ℂ)) * _ = _
   simp only [prod_const_one, one_mul]
-  exact prod_delta x v
+  simp [Fintype.prod_boole, funext_iff]
 
 theorem terminalBra_x_apply (v x : Edge L → F2) (i : Unit) :
     terminalBra .z v i x = (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card (Edge L)) *

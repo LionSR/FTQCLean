@@ -49,11 +49,11 @@ open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneC
 /-! ### One qubit -/
 
 /-- The Pauli `X^o` after the projector on `|0⟩` outputs `|o⟩`. -/
-theorem hZ_mul_pauliM_mul_hZ (o : F2) : hZ o * (pauliM o 0 * hZ 0) = pauliM o 0 * hZ 0 := by
+theorem hZ_mul_pauliM_mul_hZ (o : F2) : hZ o * (xzMat o 0 * hZ 0) = xzMat o 0 * hZ 0 := by
   ext a b
   rcases f2_cases o with rfl | rfl <;> rcases f2_cases a with rfl | rfl <;>
     rcases f2_cases b with rfl | rfl <;>
-    simp [hZ, pauliM, Matrix.mul_apply, Fintype.sum_eq_add_sum_compl (0 : F2)]
+    simp [hZ, xzMat, Matrix.mul_apply, Fintype.sum_eq_add_sum_compl (0 : F2)]
 
 /-! ### The segment of a measurement -/
 
@@ -209,7 +209,7 @@ theorem meas_algebra (e₀ : EM Eb) {q : Q} {o : F2} {s fV fX f : ℕ} (hf : fV 
         (place1 q Rm ⊗ₖ (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)))
     (hV : (place1 q (hZ 0) ⊗ₖ place1 q ((cB Eb e₀).filt fV)) * NV = NV)
     (hX : NX * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt fV)) =
-      place1 q (pauliM o 0) ⊗ₖ AX)
+      place1 q (xzMat o 0) ⊗ₖ AX)
     (hPX : ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt (fV + fX))) *
         (NX * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt fV))) =
       NX * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt fV))) :
@@ -230,7 +230,7 @@ theorem meas_algebra (e₀ : EM Eb) {q : Q} {o : F2} {s fV fX f : ℕ} (hf : fV 
     conv_lhs => rw [← hV]
     rw [← Matrix.mul_assoc, ← mul_kronecker_mul, Matrix.one_mul, place1_mul,
       (cB Eb e₀).filt_mul_self, hV]
-  have hXV : NX * NV = (place1 q (pauliM o 0 * hZ 0) ⊗ₖ AX) * NV := by
+  have hXV : NX * NV = (place1 q (xzMat o 0 * hZ 0) ⊗ₖ AX) * NV := by
     conv_lhs => rw [← hV, hsplit]
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hX, ← mul_kronecker_mul, place1_mul,
       Matrix.mul_one]
@@ -340,7 +340,7 @@ theorem measGad_decoded (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (mk : Q × MQ �
     (fun l hl => by rw [hseg]; exact segMeas_v mk q hl) (by omega) hLV m1 pV
   set c0 : {c // c ∈ ({q} : Finset Q)} := ⟨q, Finset.mem_singleton_self q⟩
   have hXg := A.colGad_isGaMB_at r e₀ (j := j) 99 {q}
-    (fun _ => place1 c0 (pauliM (memDecQ m1 q) 0))
+    (fun _ => place1 c0 (xzMat (memDecQ m1 q) 0))
     (fun _ => unitary_place1 c0 (pauliM_unitary _ _)) (hU_single q _ _ (hU_pauliM _ 0))
     (by omega) (fun m' => memDecQ m' q = memDecQ m1 q) hPX (fun i m' hm' => ?_) m2 hm2o pX
   swap
@@ -350,7 +350,7 @@ theorem measGad_decoded (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (mk : Q × MQ �
     refine ⟨supp_col_single q i (by rw [hk]; rfl),
       gate_eq_of_kind' (a := .pauli (q, dq i) (fun m => (memDecQ m q, 0))) m' (fun o => ?_) _
         hk⟩
-    change place1 (q, dq i) (pauliM (memDecQ m' q) 0) = _
+    change place1 (q, dq i) (xzMat (memDecQ m' q) 0) = _
     rw [hm', liftI_place1 (colιM_injective _ i)]
     rfl
   rw [placeOn_single, place1_submatrix_eFQ, pauliL_submatrix_eF] at hXg

@@ -725,23 +725,23 @@ theorem readsOn_of_mem_wr {a : QK Q} {q : Q} (h : q ∈ a.wr) (S : Set Q) : a.Re
   · exact QK.readsOn_measX _ _
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem pauliM_inj {x z x' z' : F2} (h : pauliM x z = pauliM x' z') : x = x' ∧ z = z' := by
+theorem pauliM_inj {x z x' z' : F2} (h : xzMat x z = xzMat x' z') : x = x' ∧ z = z' := by
   have h1 := congrFun (congrFun h x) 0
   have h2 := congrFun (congrFun h (1 + x)) 1
   clear h
   rcases f2_cases x with rfl | rfl <;> rcases f2_cases x' with rfl | rfl <;>
     rcases f2_cases z with rfl | rfl <;> rcases f2_cases z' with rfl | rfl <;>
-    simp [pauliM, f2_one_add_one, f2_val_one] at h1 h2 ⊢ <;> norm_num at h1 h2
+    simp [xzMat, f2_one_add_one, f2_val_one] at h1 h2 ⊢ <;> norm_num at h1 h2
 
 /-- **A classically controlled Pauli placed on a qubit determines its Pauli.** -/
 theorem pauli_eq_of_gate_eq {a : QK Q} {q : Q} {f : (Q → F2) → F2 × F2} (ha : a = .pauli q f)
     {d d' : Q → F2} (h : a.op.gate d = a.op.gate d') : f d = f d' := by
   subst ha
   have h1 := congrFun h ()
-  change place1 q (pauliM (f d).1 (f d).2) = place1 q (pauliM (f d').1 (f d').2) at h1
-  have h2 : pauliM (f d).1 (f d).2 = pauliM (f d').1 (f d').2 := by
+  change place1 q (xzMat (f d).1 (f d).2) = place1 q (xzMat (f d').1 (f d').2) at h1
+  have h2 : xzMat (f d).1 (f d).2 = xzMat (f d').1 (f d').2 := by
     ext u v
-    rw [← AdaptiveCM.AKind.place1_apply_update q (pauliM (f d).1 (f d).2) (fun _ => 0) u v, h1,
+    rw [← AdaptiveCM.AKind.place1_apply_update q (xzMat (f d).1 (f d).2) (fun _ => 0) u v, h1,
       AdaptiveCM.AKind.place1_apply_update]
   obtain ⟨hx, hz⟩ := pauliM_inj h2
   exact Prod.ext hx hz
@@ -853,8 +853,8 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
       have hd := hmeasData q QK.measZ (fun _ => rfl) (by omega) (fun s hs => by
         rw [segOp_measZ, segMeas, ite_eq_left hs])
       funext o
-      change place1 (q, dq (fin7 (t - 99))) (pauliM (memDecQ m q) 0) =
-        place1 (q, dq (fin7 (t - 99))) (pauliM (memDecQ m' q) 0)
+      change place1 (q, dq (fin7 (t - 99))) (xzMat (memDecQ m q) 0) =
+        place1 (q, dq (fin7 (t - 99))) (xzMat (memDecQ m' q) 0)
       rw [hd]
   | measX q =>
     simp only [ecPos, QK.len] at hnone ht
@@ -874,8 +874,8 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
       have hd := hmeasData q QK.measX (fun _ => rfl) (by omega) (fun s hs => by
         rw [segOp_measX, segMeas, ite_eq_left hs])
       funext o
-      change place1 (q, dq (fin7 (t - 99))) (pauliM (memDecQ m q) 0) =
-        place1 (q, dq (fin7 (t - 99))) (pauliM (memDecQ m' q) 0)
+      change place1 (q, dq (fin7 (t - 99))) (xzMat (memDecQ m q) 0) =
+        place1 (q, dq (fin7 (t - 99))) (xzMat (memDecQ m' q) 0)
       rw [hd]
   | pauli q f =>
     simp only [ecPos, QK.len] at hnone ht
@@ -888,8 +888,8 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
       (seg1 (fun x => .pauli x (f ∘ memDecQ)) q t).op.gate m'
     rw [seg1, ite_eq_left h7]
     funext o
-    change place1 (q, dq (fin7 t)) (pauliM (f (memDecQ m)).1 (f (memDecQ m)).2) =
-      place1 (q, dq (fin7 t)) (pauliM (f (memDecQ m')).1 (f (memDecQ m')).2)
+    change place1 (q, dq (fin7 t)) (xzMat (f (memDecQ m)).1 (f (memDecQ m)).2) =
+      place1 (q, dq (fin7 t)) (xzMat (f (memDecQ m')).1 (f (memDecQ m')).2)
     rw [hE _ _ (h.2 hWd)]
   | phase q f =>
     simp only [ecPos, QK.len] at hnone ht

@@ -55,6 +55,17 @@ def segment (a : Axis) (fixed start : Fin L) : ℕ → Edge L → F2
   | n + 1 => segment a fixed start n +
       Pi.single (a.edge fixed ((finRotate L)^[n] start)) 1
 
+/-- A segment of `n` steps flips at most `n` edges. -/
+theorem hammingNorm_segment_le (a : Axis) (fixed start : Fin L) (n : ℕ) :
+    hammingNorm (segment a fixed start n) ≤ n := by
+  induction n with
+  | zero => simp [segment, hammingNorm]
+  | succ n ih =>
+    rw [segment]
+    refine (hammingNorm_add_le _ _).trans ?_
+    rw [hammingNorm_single _ one_ne_zero]
+    omega
+
 private theorem cancel_middle {ι : Type*} (u v w : ι → F2) : u + v + (v + w) = u + w := by
   rw [add_assoc, ← add_assoc v v w, F2.vec_add_self, zero_add]
 

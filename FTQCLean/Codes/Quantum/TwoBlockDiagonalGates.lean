@@ -212,10 +212,6 @@ theorem row_mem (a b : G → F2) (g : G) :
     (HX a b).row g ∈ (CSSCode.abelianTwoBlock a b).C_X :=
   Submodule.subset_span ⟨g, rfl⟩
 
-theorem val_mul (x y : F2) : (((x * y).val : ℕ) : ZMod 8) = (x.val : ZMod 8) * y.val := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    decide
-
 /-- The number of translates of row `0` that cover a coordinate. -/
 def cnt (a b : G → F2) : G ⊕ G → ZMod 8 :=
   Sum.elim (fun _ => ∑ g, ((a g).val : ZMod 8)) (fun _ => ∑ g, ((b g).val : ZMod 8))
@@ -234,7 +230,7 @@ theorem sum_trS_val (a b : G → F2) (p : G ⊕ G) :
 
 theorem sum_wt_trS (a b : G → F2) (e : G ⊕ G → ZMod 8) (w : G ⊕ G → F2) :
     ∑ h : G, wt e (w * trS h ((HX a b).row 0)) = ∑ q, e q * (w q).val * cnt a b q := by
-  simp only [wt, Pi.mul_apply, val_mul]
+  simp only [wt, Pi.mul_apply, F2.val_mul, Nat.cast_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [← sum_trS_val a b q, Finset.mul_sum]

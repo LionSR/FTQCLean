@@ -272,6 +272,12 @@ theorem piKron_apply (K : ∀ i, Matrix (X i) (Y i) ℂ) (x : ∀ i, X i) (y : �
     piKron K x y = ∏ i, K i (x i) (y i) :=
   rfl
 
+/-- A scalar on every factor of a product operator comes out as their product. -/
+theorem piKron_smul (c : ι → ℂ) (K : ∀ i, Matrix (X i) (Y i) ℂ) :
+    piKron (fun i => c i • K i) = (∏ i, c i) • piKron K := by
+  ext x y
+  simp [Finset.prod_mul_distrib]
+
 theorem piKron_mul [DecidableEq ι] [∀ i, Fintype (Y i)] (K : ∀ i, Matrix (X i) (Y i) ℂ)
     (L : ∀ i, Matrix (Y i) (Z i) ℂ) :
     piKron K * piKron L = piKron fun i ↦ K i * L i := by

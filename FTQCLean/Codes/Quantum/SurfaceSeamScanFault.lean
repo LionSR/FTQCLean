@@ -37,7 +37,7 @@ structure SeamShot (m : ℕ) where
 def SeamShot.insertions (h : SeamShot m) := Noise.collect h.locations
 
 def SeamShot.readFault (h : SeamShot m) : ReadFault m :=
-  ⟨(h.preRead.map (fun z => Bulk.site z.1 z.2)).reverse.prod,h.insertions.readError⟩
+  ⟨(h.preRead.map (fun z => Pauli.atSite z.1 z.2)).reverse.prod,h.insertions.readError⟩
 
 def SeamShot.clean (h : SeamShot m) (s : Rows m) :=
   s + h.readFault.flip + h.insertions.finalFrame.x ∘ Sum.inl

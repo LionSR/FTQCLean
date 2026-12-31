@@ -117,7 +117,7 @@ theorem pauli_opOf {u : Prop} {V Bc Rd : Type} (rdL : F2 → Rd) {l : ℕ} {k : 
     shOf (opOf l k) h = .pauli ∧ ∃ v₀ : (alph u rdL).Ov (shOf (opOf l k) h),
       ∀ r : ℕ → F2,
         1 ∈ locSp (A := alph u rdL) (shOf (opOf l k) h) False (selOf (opOf l k) h (θ, r)) v₀ := by
-  have key : ∀ x z : F2, x = 0 → z = 0 → BlockCode.place1 (0 : Fin 1) (pauliM x z) = 1 := by
+  have key : ∀ x z : F2, x = 0 → z = 0 → BlockCode.place1 (0 : Fin 1) (xzMat x z) = 1 := by
     rintro _ _ rfl rfl
     rw [pauliM_zero, BlockCode.place1_one]
   obtain ⟨a, rfl⟩ | ⟨v, f, g, rfl, h0⟩ := hk
@@ -201,7 +201,7 @@ theorem frameTable_pauli {σ : ((alph u fun _ => ()).reg lam).Sh} (hσ : σ.1 = 
     rw [Fintype.card_fin] at h
     exact le_antisymm h ((Nat.zero_le _).trans_lt (e (0 : Fin 1)).1.isLt)
   · have h1 : ∀ (e : Fin 1 ↪ Fin a × lam),
-        (lift (X := F2) e (BlockCode.place1 (0 : Fin 1) (MemEC.pauliM 0 0))).submatrix
+        (lift (X := F2) e (BlockCode.place1 (0 : Fin 1) (xzMat 0 0))).submatrix
           (Equiv.curry (Fin a) lam F2).symm (Equiv.curry (Fin a) lam F2).symm = 1 := fun e => by
       rw [pauliM_zero, BlockCode.place1_one, lift_one, submatrix_one_equiv]
     exact Submodule.mem_span_singleton.2 ⟨1, (one_smul ℂ _).trans (h1 e).symm⟩

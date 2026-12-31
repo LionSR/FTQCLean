@@ -124,11 +124,11 @@ theorem corr_syndrome {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P �
     split_ifs with hi
     · have h := ho ⟨i.val, hi⟩
       have hc : (⟨i.val, hi⟩ : Fin (T + 1)).castSucc = i := Fin.ext rfl
-      rw [hc, add_assoc, vadd_eq_iff] at h
+      rw [hc, add_assoc, F2.vec_add_eq_iff] at h
       rw [h, FrameDem.flipE, dite_eq_left hi, add_comm (FrameDem.flip f _)]
     · have hl : i = Fin.last (T + 1) := Fin.ext (by simp; omega)
       subst hl
-      rw [vadd_eq_iff] at hw
+      rw [F2.vec_add_eq_iff] at hw
       rw [hw, FrameDem.acc_last, FrameDem.flipE, dite_eq_right (by simp), add_zero]
   have hdet : LatticeSurgery.DeformDem.detect B B (fun c => old c = true) (rec o w) 0 0 =
       (prob B old lo T).H *ᵥ f := by
@@ -140,7 +140,7 @@ theorem corr_syndrome {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P �
   set fh := dec.decode ((prob B old lo T).H *ᵥ f)
   have hδ : (prob B old lo T).H *ᵥ (f + fh) = 0 := by
     rw [Matrix.mulVec_add, hdec f, F2.vec_add_self]
-  have hw' : w = s + B *ᵥ FrameDem.final f := (vadd_eq_iff _ _ _).mp hw
+  have hw' : w = s + B *ᵥ FrameDem.final f := (F2.vec_add_eq_iff _ _ _).mp hw
   have ht : ∀ c, old c = true → (w + B *ᵥ FrameDem.final fh) c = 0 := by
     intro c hc
     have h1 := final_old_zero B old lo _ hδ c hc

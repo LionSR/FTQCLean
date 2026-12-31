@@ -35,11 +35,11 @@ logical `R` with the book's phase, `φ = 0`: decoding `R^{⊗5}` gives `R` itsel
   `|K| = 4`.
 * `FaceDistillation.transversalR_mul_toMatrix`, `FaceDistillation.rConj_stabElt`: transversal `R`
   conjugates Pauli operators, and permutes the stabilizers of the five-qubit code.
-* `FaceDistillation.transversalR_mul_projector`: `R^{⊗5} Π₅ = Π₅ R^{⊗5}`.
-* `FaceDistillation.transversalR_mul_projector_mul_projRPlus`,
-  `FaceDistillation.transversalR_mul_projector_mul_projRMinus`: eqs. (13.38)-(13.40).
-* `FaceDistillation.transversalR_mul_encoderMatrix`,
-  `FaceDistillation.toQubit_decode_transversalR`: `R^{⊗5}` is the logical `R` with `φ = 0`.
+* `FaceDistillation.piKron_rGate_mul_projector`: `R^{⊗5} Π₅ = Π₅ R^{⊗5}`.
+* `FaceDistillation.piKron_rGate_mul_projector_mul_projRPlus`,
+  `FaceDistillation.piKron_rGate_mul_projector_mul_projRMinus`: eqs. (13.38)-(13.40).
+* `FaceDistillation.piKron_rGate_mul_encoderMatrix`,
+  `FaceDistillation.decode_piKron_rGate`: `R^{⊗5}` is the logical `R` with `φ = 0`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 13.5.3 (eqs. (13.31)-(13.42) and the sentence after (13.42), pp. 242-244).
@@ -116,13 +116,6 @@ theorem rGate_mul_xzMat (x z : F2) :
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [DecidableEq ι] in
-/-- Sitewise scalars of a Kronecker product multiply. -/
-theorem piKron_smul_pi (c : ι → ℂ) (K : ι → Matrix F2 F2 ℂ) :
-    piKron (fun j => c j • K j) = (∏ j, c j) • piKron K := by
-  ext x y
-  simp [Finset.prod_mul_distrib]
-
 /-- **Transversal `R` conjugates Pauli operators**: `R^{⊗n} P = (rConj P) R^{⊗n}`. -/
 theorem transversalR_mul_toMatrix (P : Pauli ι) :
     piKron (fun _ : ι => rGate) * toMatrix P =
@@ -130,7 +123,7 @@ theorem transversalR_mul_toMatrix (P : Pauli ι) :
   rw [toMatrix_eq_smul_piKron, toMatrix_eq_smul_piKron, Matrix.mul_smul,
     Matrix.smul_mul, piKron_mul, piKron_mul]
   simp_rw [rGate_mul_xzMat]
-  rw [piKron_smul_pi, smul_smul]
+  rw [Matrix.piKron_smul, smul_smul]
   rw [rConj, AddChar.map_add_eq_mul, AddChar.map_sum_eq_prod]
 
 end TransversalR
@@ -144,24 +137,13 @@ theorem rConj_stabElt : ∀ b, rConj (stabElt b) = stabElt (rVec b) := by decide
 
 theorem rVec_bijective : Function.Bijective rVec := by decide
 
-/-- **Transversal `R` commutes with the projector onto the five-qubit code** (Gottesman,
-Section 13.5.3, before eq. (13.38): "`R^{⊗5}` maps the code subspace into itself, meaning `Π₅`
-and `R^{⊗5}` commute"). -/
-theorem transversalR_mul_projector :
-    piKron (fun _ : Fin 5 => rGate) * cyclic.projector =
-      cyclic.projector * piKron (fun _ : Fin 5 => rGate) := by
-  rw [projector_cyclic, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum, Matrix.sum_mul]
-  refine congrArg (HSMul.hSMul (16 : ℂ)⁻¹) ?_
-  simp_rw [transversalR_mul_toMatrix, rConj_stabElt]
-  exact Fintype.sum_bijective rVec rVec_bijective _ _ fun _ => rfl
-
 /-- `R^{⊗5} |R+⟩^{⊗5} = e^{5iπ/3} |R+⟩^{⊗5} = e^{-iπ/3} |R+⟩^{⊗5}`, as rank-one projectors. -/
 theorem transversalR_mul_piKron_projRPlus :
     piKron (fun _ : Fin 5 => rGate) * piKron (fun _ : Fin 5 => projRPlus) =
       zeta6bar • piKron (fun _ : Fin 5 => projRPlus) := by
   rw [piKron_mul]
   simp_rw [rGate_mul_projRPlus]
-  rw [piKron_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin, zeta6_pow_five]
+  rw [Matrix.piKron_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin, zeta6_pow_five]
 
 /-- `R^{⊗5} |R-⟩^{⊗5} = e^{iπ/3} |R-⟩^{⊗5}`, as rank-one projectors. -/
 theorem transversalR_mul_piKron_projRMinus :
@@ -169,25 +151,7 @@ theorem transversalR_mul_piKron_projRMinus :
       zeta6 • piKron (fun _ : Fin 5 => projRMinus) := by
   rw [piKron_mul]
   simp_rw [rGate_mul_projRMinus]
-  rw [piKron_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin, zeta6bar_pow_five]
-
-/-- **Eqs. (13.38)-(13.40)**: `Π₅ |R±⟩^{⊗5}` is an eigenvector of `R^{⊗5}` with eigenvalue
-`e^{±5iπ/3} = e^{∓iπ/3}`; written for the operators `Π₅ (|R±⟩⟨R±|)^{⊗5}`, whose columns span the
-states `Π₅ |R±⟩^{⊗5}`. -/
-theorem transversalR_mul_projector_mul_projRPlus :
-    piKron (fun _ : Fin 5 => rGate) *
-        (cyclic.projector * piKron (fun _ : Fin 5 => projRPlus)) =
-      zeta6bar • (cyclic.projector * piKron (fun _ : Fin 5 => projRPlus)) := by
-  rw [← Matrix.mul_assoc, transversalR_mul_projector, Matrix.mul_assoc,
-    transversalR_mul_piKron_projRPlus, Matrix.mul_smul]
-
-/-- **Eqs. (13.38)-(13.40)** for `|R-⟩`: `R^{⊗5} Π₅ |R-⟩^{⊗5} = e^{iπ/3} Π₅ |R-⟩^{⊗5}`. -/
-theorem transversalR_mul_projector_mul_projRMinus :
-    piKron (fun _ : Fin 5 => rGate) *
-        (cyclic.projector * piKron (fun _ : Fin 5 => projRMinus)) =
-      zeta6 • (cyclic.projector * piKron (fun _ : Fin 5 => projRMinus)) := by
-  rw [← Matrix.mul_assoc, transversalR_mul_projector, Matrix.mul_assoc,
-    transversalR_mul_piKron_projRMinus, Matrix.mul_smul]
+  rw [Matrix.piKron_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin, zeta6bar_pow_five]
 
 /-- Both states `Π₅ |R±⟩^{⊗5}` are non-zero (Gottesman, after eq. (13.37)). -/
 theorem projector_mul_piKron_faceState_ne_zero {c : ℂ}
@@ -206,15 +170,6 @@ variable (z : cyclicTransversalFrame.ZeroState)
 theorem toQubit_smul (c : ℂ) (M : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
     toQubit (c • M) = c • toQubit M := rfl
 
-/-- **Transversal `R` preserves the code space** (eq. (13.39)): `R^{⊗5} D = D (D† R^{⊗5} D)` for
-the encoder `D`, so `R^{⊗5}` acts on encoded states as the logical operator `D† R^{⊗5} D`. -/
-theorem transversalR_mul_encoderMatrix :
-    piKron (fun _ : Fin 5 => rGate) * cyclicTransversalFrame.encoderMatrix z =
-      cyclicTransversalFrame.encoderMatrix z * ((cyclicTransversalFrame.encoderMatrix z)ᴴ *
-        piKron (fun _ : Fin 5 => rGate) * cyclicTransversalFrame.encoderMatrix z) := by
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, encoderMatrix_mul_conjTranspose,
-    ← transversalR_mul_projector, Matrix.mul_assoc, projector_mul_encoderMatrix]
-
 /-- Decoding `Π₅ (|R±⟩⟨R±|)^{⊗5} Π₅` gives `(1/6) |R∓⟩⟨R∓|` (eq. (13.41)). -/
 theorem decode_perfect {c : ℂ} (hc : c = invSqrt3 ∨ c = -invSqrt3) :
     toQubit ((cyclicTransversalFrame.encoderMatrix z)ᴴ *
@@ -224,46 +179,6 @@ theorem decode_perfect {c : ℂ} (hc : c = invSqrt3 ∨ c = -invSqrt3) :
   rw [decode_faceState, show c ^ 4 = (c ^ 2) ^ 2 by ring, show c ^ 5 = (c ^ 2) ^ 2 * c by ring,
     show c ^ 3 = c ^ 2 * c by ring, h2, faceState]
   module
-
-set_option maxRecDepth 4000 in
-/-- **Transversal `R` is the logical `R` with `φ = 0`** (Gottesman, eqs. (13.38)-(13.41)):
-decoding `R^{⊗5}` on the five-qubit code gives `R` itself, with no extra global phase. -/
-theorem toQubit_decode_transversalR :
-    toQubit ((cyclicTransversalFrame.encoderMatrix z)ᴴ * piKron (fun _ : Fin 5 => rGate) *
-      cyclicTransversalFrame.encoderMatrix z) = rGate := by
-  set E := cyclicTransversalFrame.encoderMatrix z
-  set Rt := piKron (fun _ : Fin 5 => rGate)
-  set M := toQubit (Eᴴ * Rt * E)
-  have hER : Eᴴ * Rt * E * Eᴴ = Eᴴ * Rt := by
-    rw [Matrix.mul_assoc _ E, encoderMatrix_mul_conjTranspose, Matrix.mul_assoc,
-      transversalR_mul_projector, ← Matrix.mul_assoc, conjTranspose_encoderMatrix_mul_projector]
-  have hM : ∀ X, M * toQubit (Eᴴ * X * E) = toQubit (Eᴴ * (Rt * X) * E) := fun X => by
-    rw [← toQubit_mul]
-    apply congrArg toQubit
-    rw [show Eᴴ * Rt * E * (Eᴴ * X * E) = Eᴴ * Rt * E * Eᴴ * X * E by
-      simp only [Matrix.mul_assoc], hER]
-    simp only [Matrix.mul_assoc]
-  have hcomm : ∀ P : Matrix (Fin 5 → F2) (Fin 5 → F2) ℂ,
-      Rt * (cyclic.projector * P * cyclic.projector) =
-        cyclic.projector * (Rt * P) * cyclic.projector := fun P => by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, transversalR_mul_projector, Matrix.mul_assoc _ Rt]
-  have h6 : (6 : ℂ)⁻¹ ≠ 0 := by norm_num
-  have hminus : M * projRMinus = zeta6bar • projRMinus := by
-    have h := hM (cyclic.projector * piKron (fun _ : Fin 5 => projRPlus) * cyclic.projector)
-    rw [hcomm, transversalR_mul_piKron_projRPlus, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_smul, Matrix.smul_mul, toQubit_smul] at h
-    rw [projRPlus, decode_perfect z (Or.inl rfl)] at h
-    rw [Matrix.mul_smul, smul_comm] at h
-    exact smul_right_injective _ h6 h
-  have hplus : M * projRPlus = zeta6 • projRPlus := by
-    have h := hM (cyclic.projector * piKron (fun _ : Fin 5 => projRMinus) * cyclic.projector)
-    rw [hcomm, transversalR_mul_piKron_projRMinus, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_smul, Matrix.smul_mul, toQubit_smul] at h
-    rw [projRMinus, decode_perfect z (Or.inr rfl), neg_neg] at h
-    rw [Matrix.mul_smul, smul_comm] at h
-    exact smul_right_injective _ h6 h
-  rw [← Matrix.mul_one M, ← projRPlus_add_projRMinus, Matrix.mul_add, hplus, hminus,
-    rGate_eq_spectral]
 
 end Logical
 

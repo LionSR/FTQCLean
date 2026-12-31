@@ -29,17 +29,6 @@ open Finset Edmonds
 
 variable {L : ℕ}
 
-/-- A segment of `n` steps along a row or column has Hamming weight at most `n`. -/
-theorem hammingNorm_segment_le (a : Axis) (fixed start : Fin L) (n : ℕ) :
-    hammingNorm (segment a fixed start n) ≤ n := by
-  induction n with
-  | zero => simp [segment]
-  | succ n ih =>
-    rw [segment]
-    refine (hammingNorm_add_le _ _).trans (Nat.add_le_add ih ?_)
-    exact (hammingNorm_le_card_of_forall_notMem (S := {a.edge fixed ((finRotate L)^[n] start)})
-      fun e he => Pi.single_eq_of_ne (by simpa using he) _).trans (card_singleton _).le
-
 /-- **The constant `C ≤ 2L` of §17.2.1 (p. 336).** The toric distance of two sites of the
 `L × L` torus is below `2L`: the reference path runs at most `L - 1` steps along a row and at
 most `L - 1` steps along a column. -/

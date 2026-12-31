@@ -82,7 +82,7 @@ theorem mfOp_apply_zero (a : QK Q) (g : a.op.O → Matrix (Q → F2) (Q → F2) 
     · subst hb
       simp [kroneckerMap_apply]
     · simp [kroneckerMap_apply, hb]
-  · simp [Matrix.sum_apply, kroneckerMap_apply, pauliM]
+  · simp [Matrix.sum_apply, kroneckerMap_apply, xzMat]
 
 end QK
 

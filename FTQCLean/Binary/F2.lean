@@ -127,4 +127,13 @@ theorem indicator_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
     indicator S i = if i ∈ S then 1 else 0 :=
   rfl
 
+/-- The value of a product of bits is the product of the values. -/
+theorem val_mul (a b : F2) : (a * b).val = a.val * b.val := by
+  revert a b; decide
+
+/-- A sum of two binary vectors equals a third exactly when the first is the sum of the third
+and the second. -/
+theorem vec_add_eq_iff {ι : Type*} (a b c : ι → F2) : a + b = c ↔ a = c + b := by
+  constructor <;> rintro rfl <;> rw [vec_add_add_cancel]
+
 end F2

@@ -78,12 +78,6 @@ theorem CSSCode.hgp_transpose_transpose (H₁ : Matrix r₁ n₁ F2) (H₂ : Mat
 
 end Transpose
 
-private theorem openRepCheck_ofCheck_ne_bot (m : ℕ) :
-    LinearCode.ofCheck (openRepCheck m) ≠ ⊥ := fun h ↦ by
-  have hf := finrank_ofCheck_openRepCheck m
-  rw [h, finrank_bot] at hf
-  exact zero_ne_one hf
-
 /-! ### Example 2: smooth top and bottom, rough left and right -/
 
 /-- The planar code on `L_x × L_y` vertices with `L_x = m + 1` and `L_y = n`, smooth top and
@@ -133,7 +127,7 @@ Part 2, §5.2). -/
 theorem xDistance_planarCode (m n : ℕ) : (planarCode m n).xDistance = (m + 1 : ℕ) := by
   refine le_antisymm ?_ ?_
   · have h := CSSCode.xDistance_hgp_le_leftTranspose (openRepCheck m)ᵀ (openRepCheck n)ᵀ
-      (by rw [transpose_transpose]; exact openRepCheck_ofCheck_ne_bot n)
+      (by rw [transpose_transpose]; exact ofCheck_openRepCheck_ne_bot n)
     rwa [transpose_transpose, minDist_ofCheck_openRepCheck] at h
   · have h := CSSCode.min_minDist_le_xDistance_hgp (openRepCheck m)ᵀ (openRepCheck n)ᵀ
     rwa [transpose_transpose, ofCheck_openRepCheck_transpose_eq_bot, LinearCode.minDist_bot,

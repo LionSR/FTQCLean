@@ -62,6 +62,10 @@ theorem ofSymp_single_inr (j : ι) :
     (ofSymp (Pi.single (Sum.inr j) (1 : F2)) : Pauli ι) = Z j := by
   refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
 
+/-- The one-qubit operator `P` placed on the site `i`. -/
+def atSite {ι : Type*} [DecidableEq ι] (i : ι) (P : Pauli Unit) : Pauli ι :=
+  ⟨Pi.single i (P.x ()), Pi.single i (P.z ()), P.phase⟩
+
 end Pauli
 
 /-- The subgroup of the automorphism group of the Pauli group formed by the automorphisms that

@@ -469,11 +469,6 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The bit string on two blocks with `u` on the control block `false` and `v` on the target
-block `true`. -/
-def pair (u v : ι → F2) : Bool × ι → F2 :=
-  fun p => if p.1 then v p.2 else u p.2
-
 /-- Transversal CNOT maps `X^u ⊗ X^v ↦ X^u ⊗ X^{u + v}`. -/
 theorem transversalCNOT_ofX_pair (u v : ι → F2) :
     PauliAut.transversalCNOT ι (Pauli.ofX (pair u v)) = Pauli.ofX (pair u (v + u)) := by

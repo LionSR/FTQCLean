@@ -142,11 +142,6 @@ noncomputable def recordEquiv (m : ℕ) : (round m).Index ≃ (Row m → F2) whe
     simp only [record,tailParts,parts,Equiv.apply_symm_apply]
     rfl
 
-private theorem delta {α : Type} [Fintype α] (x y : α → F2) :
-    (∏ i, if x i = y i then (1 : ℂ) else 0) = if x = y then 1 else 0 := by
-  classical
-  simp only [Fintype.prod_boole,funext_iff]
-
 private theorem prepare_apply (p : (prepare m).Index) (a : Row m → F2) (d : Data m → F2)
     (x : Patches m → F2) :
     (prepare m).kraus KrausGate.ev p (Sum.elim a d) (input x) =
@@ -155,7 +150,7 @@ private theorem prepare_apply (p : (prepare m).Index) (a : Row m → F2) (d : Da
   erw [piKronecker_apply,Fintype.prod_sum_type,Fintype.prod_sum_type]
   change (∏ r, if a r = (0 : Row m → F2) r then (1 : ℂ) else 0) *
     ((∏ q, (1 : Matrix F2 F2 ℂ) ((d ∘ Sum.inl) q) (x q)) * ∏ _ : Fin m, plusAmp) = _
-  simp only [Matrix.one_apply,delta,prod_const,card_univ,Fintype.card_fin,mul_assoc]
+  simp only [Matrix.one_apply,Fintype.prod_boole, ← funext_iff,prod_const,card_univ,Fintype.card_fin,mul_assoc]
 
 theorem read_apply (p : (readout m).Index) (a : Row m → F2) (d y : Data m → F2) :
     (readout m).kraus KrausGate.ev p (output y) (Sum.elim a d) =
@@ -164,7 +159,7 @@ theorem read_apply (p : (readout m).Index) (a : Row m → F2) (d y : Data m → 
   erw [piKronecker_apply,Fintype.prod_sum_type]
   change (∏ r, if a r = outcome p r then (1 : ℂ) else 0) *
     (∏ q, (1 : Matrix F2 F2 ℂ) (y q) (d q)) = _
-  simp only [Matrix.one_apply,delta]
+  simp only [Matrix.one_apply,Fintype.prod_boole, ← funext_iff]
 
 /-- Exact unnormalized branch entries in physical data coordinates. -/
 noncomputable def branch (p : (round m).Index) : Matrix (Data m → F2) (Patches m → F2) ℂ :=

@@ -370,6 +370,12 @@ theorem isHammingMatrix_binaryHammingMatrix : (binaryHammingMatrix κ).IsHamming
     subst ha1
     exact Subtype.ext (by simpa using ha.symm)
 
+/-- The binary Hamming code with `r` checks has length `2^r - 1`. -/
+theorem LinearCode.card_binaryHammingCode_index (r : ℕ) :
+    Fintype.card {v : Fin r → ZMod 2 // v ≠ 0} + 1 = 2 ^ r := by
+  have h := (isHammingMatrix_binaryHammingMatrix (Fin r)).card
+  simpa using h
+
 variable [Fintype κ] [DecidableEq κ]
 
 /-- The binary Hamming code with checks indexed by `κ`

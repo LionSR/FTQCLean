@@ -1016,29 +1016,29 @@ theorem xw_mulVec_mem_of_mem_sxV1 (l : F2) {v : (Fin 7 → F2) → ℂ} (hv : v 
   exact h hv
 
 /-- The square of the Pauli `X^l` is the identity. -/
-theorem pauliM_mul_self (l : F2) : pauliM l 0 * pauliM l 0 = 1 := by
-  have e : pauliM l 0 = DepthOne.permM (· + l) := by
+theorem pauliM_mul_self (l : F2) : xzMat l 0 * xzMat l 0 = 1 := by
+  have e : xzMat l 0 = DepthOne.permM (· + l) := by
     ext a b
-    simp [pauliM, DepthOne.permM_apply]
+    simp [xzMat, DepthOne.permM_apply]
   rw [e, permM_mul, ← DepthOne.permM_id]
   congr 1
   funext a
   simp [add_assoc, f2_add_self']
 
 /-- The transversal `X^l` as a product operator. -/
-theorem piKron_pauliM (l : F2) : piKron (fun _ : Fin 7 => pauliM l 0) = xw fun _ => l := by
+theorem piKron_pauliM (l : F2) : piKron (fun _ : Fin 7 => xzMat l 0) = xw fun _ => l := by
   ext y y'
   rw [piKron_apply, xw, DepthOne.permM_apply]
-  simp only [pauliM, of_apply, zero_mul, ZMod.val_zero, pow_zero]
+  simp only [xzMat, of_apply, zero_mul, ZMod.val_zero, pow_zero]
   rw [Finset.prod_ite_zero, Finset.prod_const_one]
   simp only [Finset.mem_univ, forall_const, funext_iff, Pi.add_apply]
 
 /-- **The transversal `X^l` with one arbitrary factor, on `|0̄⟩`**: a code state with at most one
 error, of decoded parity `l`. -/
 theorem piKron_mulVec_sxInd_mem (l : F2) (W : Fin 7 → Matrix F2 F2 ℂ) (q0 : Fin 7)
-    (hW : ∀ q, q ≠ q0 → W q = pauliM l 0) :
+    (hW : ∀ q, q ≠ q0 → W q = xzMat l 0) :
     piKron W *ᵥ sxInd ∈ Steane713.code.errorSpace 1 ⊓ decSet l := by
-  have e : piKron W = place1 q0 (W q0 * pauliM l 0) * piKron (fun _ : Fin 7 => pauliM l 0) := by
+  have e : piKron W = place1 q0 (W q0 * xzMat l 0) * piKron (fun _ : Fin 7 => xzMat l 0) := by
     rw [place1_mul_piKron]
     congr 1
     funext q
@@ -1094,7 +1094,7 @@ theorem mul_mem_colSub_of_map {P P' : Submodule ℂ ((Fin 7 → F2) → ℂ)}
 /-- **The transversal `X^l` on `|0̄⟩`.** -/
 theorem piKron_mul_mem_of_span (l : F2) (s : ℕ) {M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     (hM : M ∈ colSub (Submodule.span ℂ {sxInd})) :
-    piKron (fun _ : Fin 7 => pauliM l 0) * M ∈
+    piKron (fun _ : Fin 7 => xzMat l 0) * M ∈
       colSub (Steane713.code.errorSpace s ⊓ decSet l) := by
   refine mul_mem_colSub_of_map (fun v hv => ?_) hM
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hv
@@ -1104,7 +1104,7 @@ theorem piKron_mul_mem_of_span (l : F2) (s : ℕ) {M : Matrix (Fin 7 → F2) (Fi
 /-- **The transversal `X^l` on single-qubit errors on `|0̄⟩`**, on operators. -/
 theorem piKron_mul_mem_of_sxV1 (l : F2) {M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     (hM : M ∈ colSub sxV1) :
-    piKron (fun _ : Fin 7 => pauliM l 0) * M ∈
+    piKron (fun _ : Fin 7 => xzMat l 0) * M ∈
       colSub (Steane713.code.errorSpace 1 ⊓ decSet l) := by
   refine mul_mem_colSub_of_map (fun v hv => ?_) hM
   rw [piKron_pauliM]
@@ -1112,7 +1112,7 @@ theorem piKron_mul_mem_of_sxV1 (l : F2) {M : Matrix (Fin 7 → F2) (Fin 7 → F2
 
 /-- **The transversal `X^l` with one arbitrary factor, on `|0̄⟩`**, on operators. -/
 theorem piKron_mul_mem_of_span' (l : F2) (W : Fin 7 → Matrix F2 F2 ℂ) (q0 : Fin 7)
-    (hW : ∀ q, q ≠ q0 → W q = pauliM l 0) {M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
+    (hW : ∀ q, q ≠ q0 → W q = xzMat l 0) {M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     (hM : M ∈ colSub (Submodule.span ℂ {sxInd})) :
     piKron W * M ∈ colSub (Steane713.code.errorSpace 1 ⊓ decSet l) := by
   refine mul_mem_colSub_of_map (fun v hv => ?_) hM
@@ -1167,7 +1167,7 @@ def mzSet (hd : ℕ → F2 → Set (Matrix V V ℂ)) (F' : Finset ℕ) (t : ℕ)
   if t < 7 then {Y | Y ∈ hd t o ∧ a'.1 = Function.update a.1 (fin7 t) o}
   else if t < 99 then {Y | Y ∈ mLocSet vOp (vFaults F') (t - 7) a.2 a'.2 ∧ a'.1 = a.1}
   else {Y | (∃ K, Y = place1 ((0 : Fin 3), fin7 t) K ∧
-    (t ∉ F' → K = pauliM (decodeBit a.1) 0)) ∧ a'.1 = a.1}
+    (t ∉ F' → K = xzMat (decodeBit a.1) 0)) ∧ a'.1 = a.1}
 
 /-- **The data slots along the gadget of a measurement**: after the seven measurements of the
 data qubits they hold the reported outcomes, and the later locations keep them. -/
@@ -1245,7 +1245,7 @@ theorem mz_out {hd : ℕ → F2 → Set (Matrix V V ℂ)}
     hKM
   -- the logical `X`
   have hX : ∀ t < 7, ∃ K, Y (99 + t) = place1 ((0 : Fin 3), fin7 (99 + t)) K ∧
-      (99 + t ∉ F' → K = pauliM l 0) := fun t ht => by
+      (99 + t ∉ F' → K = xzMat l 0) := fun t ht => by
     have h := hY (99 + t) (by omega)
     rw [mzSet, ite_eq_right (by omega), ite_eq_right (by omega)] at h
     obtain ⟨⟨K, hK, hK'⟩, -⟩ := h
@@ -1285,7 +1285,7 @@ theorem mz_out {hd : ℕ → F2 → Set (Matrix V V ℂ)}
     · have := hone _ (Finset.mem_filter.1 hm).2
       omega
   · push Not at hF
-    have hW : (fun q : Fin 7 => KX ((q.val + 6) % 7)) = fun _ => pauliM l 0 :=
+    have hW : (fun q : Fin 7 => KX ((q.val + 6) % 7)) = fun _ => xzMat l 0 :=
       funext fun q => hKX' _ (Nat.mod_lt _ (by norm_num)) (hF _ (Nat.mod_lt _ (by norm_num)))
     rw [hW]
     obtain rfl | rfl : s₁ = 0 ∨ s₁ = 1 := by omega
@@ -1363,7 +1363,7 @@ Pauli on the qubit, it acts on that qubit alone, and it keeps the memory. -/
 theorem pauli_loc {P : Type} (a : QOp (Fin 1 × MQ) (P × (Fin 1 × MQ → F2))) (q : Fin 1 × MQ)
     (f : P × (Fin 1 × MQ → F2) → F2 × F2) (ha : a = .pauli q f) (h : InjOK u a)
     (s : P × (Fin 1 × MQ → F2)) (o : SSh.O (shOf a h)) :
-    a.gate s (toO a h o) = place1 q (pauliM (f s).1 (f s).2) ∧ a.supp = {q} ∧
+    a.gate s (toO a h o) = place1 q (xzMat (f s).1 (f s).2) ∧ a.supp = {q} ∧
       a.upd s (toO a h o) = s := by
   subst ha
   exact ⟨rfl, rfl, rfl⟩
@@ -1442,7 +1442,7 @@ theorem mz_head (x : Fin ((steaneKit u).ng SSh.measZ + 2)) (hx : x.val < 7)
 theorem mz_pauli (x : Fin ((steaneKit u).ng SSh.measZ + 2)) (hx : 99 ≤ x.val)
     (m : Fin 1 → MQ → F2) (o : ((steaneKit u).gadC SSh.measZ p).O x) :
     ((steaneKit u).gadC SSh.measZ p).gate x m o = liftI (ιP (0 : Fin 1))
-        (place1 ((0 : Fin 3), fin7 x.val) (pauliM (decodeBit (mdat m)) 0)) ∧
+        (place1 ((0 : Fin 3), fin7 x.val) (xzMat (decodeBit (mdat m)) 0)) ∧
       ((steaneKit u).gadAt SSh.measZ p).blk x = {ιP (0 : Fin 1) ((0 : Fin 3), fin7 x.val)} ∧
       ((steaneKit u).gadC SSh.measZ p).upd x m o = m := by
   have ha : gq (SSh.measZ : SSh u) x.val = .pauli ((0 : Fin 1), dq (fin7 x.val))
@@ -1826,7 +1826,7 @@ theorem mx_head (x : Fin ((steaneKit u).ng SSh.measX + 2)) (hx : x.val < 7)
 theorem mx_pauli (x : Fin ((steaneKit u).ng SSh.measX + 2)) (hx : 99 ≤ x.val)
     (m : Fin 1 → MQ → F2) (o : ((steaneKit u).gadC SSh.measX p).O x) :
     ((steaneKit u).gadC SSh.measX p).gate x m o = liftI (ιP (0 : Fin 1))
-        (place1 ((0 : Fin 3), fin7 x.val) (pauliM (decodeBit (mdat m)) 0)) ∧
+        (place1 ((0 : Fin 3), fin7 x.val) (xzMat (decodeBit (mdat m)) 0)) ∧
       ((steaneKit u).gadAt SSh.measX p).blk x = {ιP (0 : Fin 1) ((0 : Fin 3), fin7 x.val)} ∧
       ((steaneKit u).gadC SSh.measX p).upd x m o = m := by
   have ha : gq (SSh.measX : SSh u) x.val = .pauli ((0 : Fin 1), dq (fin7 x.val))

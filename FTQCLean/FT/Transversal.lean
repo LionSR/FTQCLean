@@ -507,6 +507,17 @@ theorem transversalCNOT_mem_clifford :
 
 end Clifford
 
+/-- `e^{imπ/4}` depends only on `m` modulo `8`. -/
+theorem Complex.exp_pi_div_four_eq {m n : ℕ} (h : m % 8 = n % 8) :
+    Complex.exp ((m : ℂ) * (Real.pi / 4) * Complex.I) =
+      Complex.exp ((n : ℂ) * (Real.pi / 4) * Complex.I) := by
+  wlog hmn : n ≤ m generalizing m n
+  · exact (this h.symm (by omega)).symm
+  obtain ⟨k, rfl⟩ : ∃ k, m = n + 8 * k := ⟨(m - n) / 8, by omega⟩
+  rw [show ((n + 8 * k : ℕ) : ℂ) * (Real.pi / 4) * Complex.I =
+      (n : ℂ) * (Real.pi / 4) * Complex.I + k * (2 * Real.pi * Complex.I) by push_cast; ring,
+    Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
+
 namespace FT
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]

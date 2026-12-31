@@ -94,14 +94,6 @@ noncomputable def zMeas (H : Matrix κ P F2) (r : κ → F2) : Matrix (P → F2)
 theorem shift_apply' (u x y : P → F2) : shift u x y = if x = y + u then 1 else 0 :=
   CodeDeformation.toMatrix_ofX_apply u x y
 
-omit [Fintype P] [DecidableEq P] [Fintype κ] [DecidableEq κ] in
-theorem vadd_eq_iff {α : Type*} (u v w : α → F2) : u + v = w ↔ u = w + v := by
-  constructor
-  · rintro rfl
-    rw [add_assoc, F2.vec_add_self, add_zero]
-  · rintro rfl
-    rw [add_assoc, F2.vec_add_self, add_zero]
-
 omit [DecidableEq P] in
 theorem sum_zMeas (H : Matrix κ P F2) : ∑ r, zMeas H r = 1 := by
   ext x y
@@ -133,7 +125,7 @@ theorem zMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
   by_cases hxy : x = y + u
   · subst hxy
     have : H *ᵥ (y + u) = r ↔ H *ᵥ y = r + H *ᵥ u := by
-      rw [Matrix.mulVec_add, vadd_eq_iff]
+      rw [Matrix.mulVec_add, F2.vec_add_eq_iff]
     simp only [this]
     split_ifs <;> simp
   · simp [hxy]
@@ -603,11 +595,11 @@ theorem corr_resid {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → 
     split_ifs with hi
     · have h := ho ⟨i.val, hi⟩
       have hc : (⟨i.val, hi⟩ : Fin (T + 1)).castSucc = i := Fin.ext rfl
-      rw [hc, add_assoc, vadd_eq_iff] at h
+      rw [hc, add_assoc, F2.vec_add_eq_iff] at h
       rw [h, FrameDem.flipE, dite_eq_left hi, add_comm (FrameDem.flip f _)]
     · have hl : i = Fin.last (T + 1) := Fin.ext (by simp; omega)
       subst hl
-      rw [vadd_eq_iff] at hw
+      rw [F2.vec_add_eq_iff] at hw
       rw [hw, FrameDem.acc_last, FrameDem.flipE, dite_eq_right (by simp), add_zero]
   have hdet : LatticeSurgery.DeformDem.detect B B (fun c => old c = true) (rec o w) 0 0 =
       (prob B old lo T).H *ᵥ f := by
@@ -624,7 +616,7 @@ theorem corr_resid {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → 
     change FrameDem.obsMat (rowMat lo) T *ᵥ (f + fh) = 0 at h
     rw [FrameDem.obsMat_mulVec, rowMat_mulVec] at h
     exact congrFun h ()
-  have hw' : w = s + B *ᵥ FrameDem.final f := (vadd_eq_iff _ _ _).mp hw
+  have hw' : w = s + B *ᵥ FrameDem.final f := (F2.vec_add_eq_iff _ _ _).mp hw
   have ht : ∀ c, old c = true → (w + B *ᵥ FrameDem.final fh) c = 0 := by
     intro c hc
     have h1 := final_old_zero B old lo _ hδ c hc

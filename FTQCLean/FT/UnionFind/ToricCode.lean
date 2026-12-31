@@ -49,7 +49,7 @@ theorem card_filter_toricEnds_le (v : Site L) :
 theorem card_filter_plaquetteEnds_le (v : Site L) :
     #(univ.filter fun e => (plaquetteEnds e).1 = v ∨ (plaquetteEnds e).2 = v) ≤ 4 := by
   refine le_trans (le_of_eq ?_) (card_filter_toricEnds_le v.swap)
-  refine card_equiv edgeSwap.symm fun e => ?_
+  refine card_equiv (dualPerm L).symm fun e => ?_
   have h : ∀ a : Site L, a.swap = v ↔ a = v.swap := fun a =>
     ⟨fun h => h ▸ a.swap_swap.symm, fun h => h ▸ v.swap_swap⟩
   simp only [mem_filter, mem_univ, true_and, plaquetteEnds, h]

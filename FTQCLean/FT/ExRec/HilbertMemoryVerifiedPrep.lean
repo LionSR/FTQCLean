@@ -121,10 +121,10 @@ theorem cx1_eq_cxQ (c g : Fin 3) (k : Fin 7) : cx1 c g k = cxQ (c, k) (g, k) := 
   by_cases h : q = (g, k) <;> simp [cnot1Map, cxMap, h]
 
 theorem lift0_xw_single (i : Fin 7) (b : F2) :
-    lift0 (xw (Pi.single i b)) = place1 ((0 : Fin 3), i) (pauliM b 0) := by
+    lift0 (xw (Pi.single i b)) = place1 ((0 : Fin 3), i) (xzMat b 0) := by
   ext w v
   rw [CompiledEC.place1_apply]
-  simp only [lift0, xw, DepthOne.permM_apply, Matrix.of_apply, pauliM, zero_mul, ZMod.val_zero,
+  simp only [lift0, xw, DepthOne.permM_apply, Matrix.of_apply, xzMat, zero_mul, ZMod.val_zero,
     pow_zero]
   have key : ((b1 w = b1 v ∧ b2 w = b2 v) ∧ b0 w = b0 v + Pi.single i b) ↔
       ((∀ c, c ≠ ((0 : Fin 3), i) → w c = v c) ∧ w (0, i) = v (0, i) + b) := by

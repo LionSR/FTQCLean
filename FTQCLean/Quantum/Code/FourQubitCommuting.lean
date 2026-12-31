@@ -255,7 +255,7 @@ theorem eq_zero_of_mulVec_eq_zero (C : QCode (Fin 4 → F2))
 /-- The single-qubit Pauli matrix with bits `ℓ = (a, b)`: `X^a Z^b`, times `i` when both bits
 are one, so that the four bit pairs give `1`, `X`, `Z`, `Y`. -/
 private noncomputable def pm (ℓ : F2 × F2) : Matrix F2 F2 ℂ :=
-  (if ℓ.1 = 1 ∧ ℓ.2 = 1 then Complex.I else 1) • MagicTwirl.xzMat ℓ.1 ℓ.2
+  (if ℓ.1 = 1 ∧ ℓ.2 = 1 then Complex.I else 1) • xzMat ℓ.1 ℓ.2
 
 /-- The entries of a single-qubit Pauli matrix. -/
 private theorem pm_apply (ℓ : F2 × F2) (t s : F2) :

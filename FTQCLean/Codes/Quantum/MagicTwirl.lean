@@ -44,7 +44,7 @@ Section 13.5.2 (Theorem 13.6 and its proof, eqs. (13.27)–(13.30), p. 241) and 
 * `MagicTwirl.powAvg`, `MagicTwirl.twirlList`: averaging over the powers of one unitary, and over
   a list of unitaries.
 * `MagicTwirl.ketBra`: the rank-one operator `|ψ⟩⟨ψ|`.
-* `MagicTwirl.xzMat`, `MagicTwirl.sigmaX`, `MagicTwirl.sigmaY`, `MagicTwirl.sigmaZ`,
+* `xzMat`, `MagicTwirl.sigmaX`, `MagicTwirl.sigmaY`, `MagicTwirl.sigmaZ`,
   `MagicTwirl.sigmaSum`: single-qubit Pauli matrices on `F2 → ℂ`.
 * `MagicTwirl.faceState`, `MagicTwirl.projRPlus`, `MagicTwirl.projRMinus`: the states
   `½ (1 + c (X + Y + Z))` and the face magic states `|R±⟩⟨R±|`.
@@ -402,10 +402,6 @@ end General
 
 section Qubit
 
-/-- The single-qubit operator `X^x Z^z`, sending `|s⟩` to `(-1)^(z s) |s + x⟩`. -/
-def xzMat (x z : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
-
 /-- The Pauli matrix `X`. -/
 def sigmaX : Matrix F2 F2 ℂ := xzMat 1 0
 
@@ -697,6 +693,9 @@ theorem rGate_conjTranspose_mul_self : rGateᴴ * rGate = 1 := by
   · intro j _ hji
     rw [smul_mul_smul_comm, isSpectralFamily_projR.mul_of_ne hji.symm, smul_zero]
   · simp
+
+theorem rGate_mul_conjTranspose : rGate * rGateᴴ = 1 :=
+  mul_eq_one_comm.1 rGate_conjTranspose_mul_self
 
 /-- `R ^ 3 = -1`: the face Clifford has order `3` up to the phase `-1`. -/
 theorem rGate_pow_three : rGate ^ 3 = -1 := by

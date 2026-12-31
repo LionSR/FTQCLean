@@ -727,7 +727,7 @@ theorem kernel_mul_self :
     kernel ι α * kernel ι α = ((2 : ℂ) ^ Fintype.card ι) • kernel ι α := by
   rw [kernel, submatrix_mul_equiv, piKron_mul]
   simp_rw [antisym_mul_self]
-  rw [piKron_smul (fun _ => (2 : ℂ)), Finset.prod_const, Finset.card_univ]
+  rw [Matrix.piKron_smul (fun _ => (2 : ℂ)), Finset.prod_const, Finset.card_univ]
   rfl
 
 theorem kernel_eq_smul :

@@ -65,10 +65,6 @@ theorem csgn_eq_neg_one_pow (u : F2) : csgn u = (-1 : ℂ) ^ u.val := by
   · simp
   · simp [csgn, sgn_apply, show (1 : F2).val = 1 from rfl]
 
-/-- The value of a product of bits is the product of the values. -/
-private theorem val_mul (u v : F2) : (u * v).val = u.val * v.val := by
-  revert u v; decide
-
 /-- The matrix `|s⟩ ↦ (-1)^{φ(s)} |f s⟩` of a bit-string map `f` with a sign `φ`
 (arXiv:2312.03982, Methods: CNOTs "permute bitstrings", the diagonal gates apply signs). -/
 noncomputable def phasedMap (f : (ι → F2) → (ι → F2)) (φ : (ι → F2) → F2) :
@@ -128,11 +124,11 @@ theorem toMatrix_z (i : ι) : (z i).toMatrix = Pauli.toMatrix (Pauli.Z i) := by
 
 /-- The matrix of `cz i j` is `Clifford.cz i j`. -/
 theorem toMatrix_cz (i j : ι) : (cz i j).toMatrix = Clifford.cz i j := by
-  simp [toMatrix, Clifford.cz, csgn_eq_neg_one_pow, val_mul]
+  simp [toMatrix, Clifford.cz, csgn_eq_neg_one_pow, F2.val_mul]
 
 /-- The matrix of `ccz i j k` is `Clifford.ccz i j k`. -/
 theorem toMatrix_ccz (i j k : ι) : (ccz i j k).toMatrix = Clifford.ccz i j k := by
-  simp [toMatrix, Clifford.ccz, csgn_eq_neg_one_pow, val_mul, mul_assoc]
+  simp [toMatrix, Clifford.ccz, csgn_eq_neg_one_pow, F2.val_mul, mul_assoc]
 
 /-- The matrix of `cnot c t` is `Clifford.cnot c t`. -/
 theorem toMatrix_cnot (c t : ι) : (cnot c t).toMatrix = Clifford.cnot c t := rfl
@@ -304,7 +300,7 @@ theorem hadamardLayer_apply (x z : ι → F2) :
     ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun k _ => ?_
   rw [Qubit.hadamard, Matrix.smul_apply, of_apply, smul_eq_mul, ← csgn, csgn_eq_neg_one_pow,
-    val_mul]
+    F2.val_mul]
 
 /-! ### The matrix element -/
 

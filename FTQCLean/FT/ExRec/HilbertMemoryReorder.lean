@@ -332,7 +332,7 @@ theorem readsOn_pauli (q : Q) {f : (Q → F2) → F2 × F2} {S : Set Q}
     (hf : ∀ m m' : Q → F2, (∀ x ∈ S, m x = m' x) → f m = f m') : (pauli q f).ReadsOn S :=
   fun m m' hm => by
     funext o
-    change place1 q (pauliM (f m).1 (f m).2) = place1 q (pauliM (f m').1 (f m').2)
+    change place1 q (xzMat (f m).1 (f m).2) = place1 q (xzMat (f m').1 (f m').2)
     rw [hf m m' hm]
 
 /-- A classically controlled phase gate whose control depends only on the memory slots of `S`

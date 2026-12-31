@@ -23,6 +23,9 @@ namespace Toric
 
 variable {L : ℕ}
 
+/-- The half-cell translation `Toric.dualChain` is the relabelling of the qubits by `dualPerm`. -/
+def dualPerm (L : ℕ) : Edge L ≃ Edge L := hgpSwapEquiv (Fin L) (Fin L) (Fin L) (Fin L)
+
 /-- Relabel a physical chain into the opposite lattice using the HGP factor swap. -/
 def dualChain (e : Edge L → F2) : Edge L → F2 :=
   e ∘ hgpSwapEquiv (Fin L) (Fin L) (Fin L) (Fin L)

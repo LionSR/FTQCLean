@@ -35,9 +35,6 @@ theorem neg_one_pow_add (a b : F2) :
   · change (-1 : ℂ) ^ 1 = (-1) ^ 1 * (-1) ^ 0; norm_num
   · change (-1 : ℂ) ^ 0 = (-1) ^ 1 * (-1) ^ 1; norm_num
 
-theorem val_mul (a b : F2) : (a * b).val = a.val * b.val := by
-  fin_cases a <;> fin_cases b <;> rfl
-
 /-- **Products of signed permutation matrices.** -/
 theorem spMat_mul (σ τ : (ι → F2) → (ι → F2)) (f g : (ι → F2) → F2) :
     spMat σ f * spMat τ g = spMat (σ ∘ τ) (fun s => f (τ s) + g s) := by
@@ -86,14 +83,14 @@ omit [DecidableEq ι] in
 theorem cz_sp (a b : ι) : cz a b = spMat id (fun s => s a * s b) := by
   ext t s
   by_cases h : t = s
-  · subst h; simp [spMat, cz, val_mul]
+  · subst h; simp [spMat, cz, F2.val_mul]
   · simp [spMat, cz, h]
 
 omit [DecidableEq ι] in
 theorem ccz_sp (a b c : ι) : ccz a b c = spMat id (fun s => s a * s b * s c) := by
   ext t s
   by_cases h : t = s
-  · subst h; simp [spMat, ccz, val_mul]
+  · subst h; simp [spMat, ccz, F2.val_mul]
   · simp [spMat, ccz, h]
 
 theorem cnot_sp (c t : ι) :

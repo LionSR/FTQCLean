@@ -82,9 +82,6 @@ private theorem tails_seed (ds : List Direction) (s : Sector) (P : Pauli (Wire L
   simp only [tail_formula, h, project_hot, move_single]
   rfl
 
-private def sitePauli {ι : Type} [DecidableEq ι] (i : ι) (Q : Pauli Unit) : Pauli ι :=
-  ⟨Pi.single i (Q.x ()), Pi.single i (Q.z ()), Q.phase⟩
-
 private def cellPauli (d : Direction) (a : Anc L) (Q : Pauli Bool) : Pauli (Wire L) :=
   ⟨seed a (partner d a) (Q.x false) (Q.x true),
    seed a (partner d a) (Q.z false) (Q.z true), Q.phase⟩
@@ -102,10 +99,10 @@ def quiet (L : ℕ) : Insertions L := ⟨1, fun _ => 1, 0, 1⟩
 
 /-- The concrete after-location Pauli or classical bit flip for a single fault. -/
 def Fault.insert : Fault L → Insertions L
-  | .prep w Q => { quiet L with prepared := sitePauli w Q }
+  | .prep w Q => { quiet L with prepared := Pauli.atSite w Q }
   | .cnot d a Q => { quiet L with afterCnot := fun j => if j = d then cellPauli d a Q else 1 }
   | .read a b => { quiet L with readError := Pi.single a b }
-  | .readIdle e Q | .finalIdle e Q => { quiet L with outputIdle := sitePauli e Q }
+  | .readIdle e Q | .finalIdle e Q => { quiet L with outputIdle := Pauli.atSite e Q }
 
 private theorem propagate_one (d : Direction) : propagate d (1 : Pauli (Wire L)) = 1 := by
   have h (s : Sector) : act s d (0 : Bits L) = 0 := by
@@ -249,10 +246,10 @@ theorem component_data (s : Sector) (P : Pauli (Wire L)) :
     s.component (dataPauli P) = data (s.component P) := by cases s <;> rfl
 
 private theorem component_site {ι : Type} [DecidableEq ι] (s : Sector) (i : ι) (Q : Pauli Unit) :
-    s.component (sitePauli i Q) = Pi.single i (s.component Q ()) := by cases s <;> rfl
+    s.component (Pauli.atSite i Q) = Pi.single i (s.component Q ()) := by cases s <;> rfl
 
 private theorem prep_frame (w : Wire L) (Q : Pauli Unit) :
-    (Fault.prep w Q).insert.finalFrame = tailPauli schedule (sitePauli w Q) := by
+    (Fault.prep w Q).insert.finalFrame = tailPauli schedule (Pauli.atSite w Q) := by
   simp [Insertions.finalFrame, frameAfter, Fault.insert, quiet, schedule, tailPauli]
 
 theorem quiet_frame : (quiet L).finalFrame = 1 := by
@@ -321,7 +318,7 @@ private theorem prep_anc (s : Sector) (a : Anc L) (Q : Pauli Unit) :
       if s.spreads a && s.component Q () != 0 then legs a else 0 := by
   change s.component (1 * dataPauli _) = _
   rw [one_mul, component_data, prep_frame]
-  have hs : s.component (sitePauli (.inl a) Q) = seed a (partner .east a) (s.component Q ()) 0 := by
+  have hs : s.component (Pauli.atSite (.inl a) Q) = seed a (partner .east a) (s.component Q ()) 0 := by
     rw [component_site]
     funext w
     rcases w with v | e <;> simp [seed, Pi.single_apply]
@@ -352,7 +349,7 @@ theorem Fault.reduced (F : Fault L) (hL : 2 ≤ L) (s : Sector) :
     apply reduced_of_oneEach s hL
     exact (by cases s <;> exact oneEach_zero hL)
   | readIdle e Q | finalIdle e Q =>
-    change Reduced s hL (s.component (sitePauli e Q * dataPauli (quiet L).finalFrame))
+    change Reduced s hL (s.component (Pauli.atSite e Q * dataPauli (quiet L).finalFrame))
     rw [quiet_frame, show dataPauli (1 : Pauli (Wire L)) = 1 from rfl, mul_one, component_site]
     exact reduced_of_oneEach s hL (oneEach_single _ _)
 
@@ -378,9 +375,9 @@ def Insertions.combine (h k : Insertions L) : Insertions L :=
     h.readError + k.readError, h.outputIdle * k.outputIdle⟩
 
 private theorem sitePauli_mul {ι : Type} [Fintype ι] [DecidableEq ι] (i : ι) (P Q : Pauli Unit) :
-    sitePauli i (P * Q) = sitePauli i P * sitePauli i Q := by
+    Pauli.atSite i (P * Q) = Pauli.atSite i P * Pauli.atSite i Q := by
   apply GenPauli.ext_iff.mpr
-  simp [sitePauli, Pi.single_add, dotProduct, Pi.single_apply]
+  simp [Pauli.atSite, Pi.single_add, dotProduct, Pi.single_apply]
 
 private theorem cellPauli_mul (d : Direction) (a : Anc L) (P Q : Pauli Bool) :
     cellPauli d a (P * Q) = cellPauli d a P * cellPauli d a Q := by
@@ -426,7 +423,7 @@ def Slot.anchor : Slot L → Wire L
 
 theorem Fault.prepared_off (f : Fault L) (s : Sector) {w : Wire L}
     (hw : w ≠ f.slot.anchor) : s.component f.insert.prepared w = 0 := by
-  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, sitePauli, Sector.component]
+  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, Pauli.atSite, Sector.component]
 
 theorem Fault.afterCnot_off (f : Fault L) (s : Sector) (d : Direction) {w : Wire L}
     (hw : w ≠ f.slot.anchor) (hm : (Sum.elim (fun a => Sum.inr (partner d a))
@@ -450,7 +447,7 @@ theorem Fault.afterCnot_off (f : Fault L) (s : Sector) (d : Direction) {w : Wire
 
 theorem Fault.outputIdle_off (f : Fault L) (s : Sector) {e : Edge L}
     (he : Sum.inr e ≠ f.slot.anchor) : s.component f.insert.outputIdle e = 0 := by
-  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, sitePauli, Sector.component]
+  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, Pauli.atSite, Sector.component]
 
 theorem Fault.readError_off (f : Fault L) {a : Anc L}
     (ha : Sum.inl a ≠ f.slot.anchor) : f.insert.readError a = 0 := by
@@ -465,7 +462,7 @@ def Admissible : List (List (Fault L)) → Prop
 
 theorem finalIdle_component (s : Sector) (e : Edge L) (Q : Pauli Unit) :
     s.component (Fault.finalIdle e Q).insert.output = Pi.single e (s.component Q ()) := by
-  change s.component (sitePauli e Q * dataPauli (quiet L).finalFrame) = _
+  change s.component (Pauli.atSite e Q * dataPauli (quiet L).finalFrame) = _
   rw [quiet_frame, show dataPauli (1 : Pauli (Wire L)) = 1 from rfl, mul_one, component_site]
 
 /-- Keep the indicated binary Pauli component and drop its irrelevant phase. -/
@@ -499,8 +496,8 @@ def Fault.project (s : Sector) : Fault L → Fault L
     s.projectPauli (1 : Pauli ι) = 1 := by cases s <;> rfl
 
 private theorem project_site {ι : Type} [DecidableEq ι] (s : Sector) (i : ι) (Q : Pauli Unit) :
-    sitePauli i (s.projectPauli Q) = s.projectPauli (sitePauli i Q) := by
-  cases s <;> apply GenPauli.ext_iff.mpr <;> simp [sitePauli, Sector.projectPauli]
+    Pauli.atSite i (s.projectPauli Q) = s.projectPauli (Pauli.atSite i Q) := by
+  cases s <;> apply GenPauli.ext_iff.mpr <;> simp [Pauli.atSite, Sector.projectPauli]
 
 private theorem project_cell (s : Sector) (d : Direction) (a : Anc L) (Q : Pauli Bool) :
     cellPauli d a (s.projectPauli Q) = s.projectPauli (cellPauli d a Q) := by

@@ -280,9 +280,6 @@ private theorem rGate_conj (i : Fin 3) : rGate * sigma i * rGateᴴ = (1 : ℝ) 
   · exact rGate_conj_sigmaY
   · exact rGate_conj_sigmaZ
 
-private theorem rGate_mul_conjTranspose : rGate * rGateᴴ = 1 :=
-  mul_eq_one_comm.mp rGate_conjTranspose_mul_self
-
 theorem isCliffordOne_rGate : IsCliffordOne rGate :=
   ⟨rGate_mul_conjTranspose, fun i ↦ ⟨_, 1, Or.inl rfl, rGate_conj i⟩⟩
 

@@ -133,7 +133,7 @@ theorem sum_character (s s' : Toric.Site L → F2) :
     have v1 : (1 : F2).val = 1 := rfl
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> norm_num [v0, v1]
-  simp only [h, prod_mul_distrib, prod_const, card_univ, Toric.Extraction.prod_delta]
+  simp only [h, prod_mul_distrib, prod_const, card_univ, Fintype.prod_boole, ← funext_iff]
   by_cases h1 : s = s' <;> simp [h1]
 
 theorem complete_readK : ∑ r : Anc L → F2, (readK r)ᴴ * readK r = 1 := by

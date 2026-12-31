@@ -95,21 +95,6 @@ section T
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem exp_eq_of_mod_eight {m m' : ℕ} (h : m % 8 = m' % 8) :
-    Complex.exp ((m : ℂ) * (Real.pi / 4) * Complex.I) =
-      Complex.exp ((m' : ℂ) * (Real.pi / 4) * Complex.I) := by
-  rw [Complex.exp_eq_exp_iff_exists_int]
-  refine ⟨((m : ℤ) - m') / 8, ?_⟩
-  have h8 : (8 : ℤ) ∣ (m : ℤ) - m' := by omega
-  obtain ⟨k, hk⟩ := h8
-  rw [hk, Int.mul_ediv_cancel_left _ (by norm_num)]
-  have : (m : ℂ) = m' + 8 * k := by
-    have : (m : ℤ) = m' + 8 * k := by linarith
-    exact_mod_cast this
-  rw [this]
-  ring
-
 omit [DecidableEq ι] in
 theorem star_mul_self_tEntry (s : ι → F2) :
     star (tPhase ι * Complex.exp ((hammingNorm s : ℂ) * (Real.pi / 4) * Complex.I)) *
@@ -138,7 +123,7 @@ theorem transversalT_mem_iff_projMatrix (V : Submodule ℂ ((ι → F2) → ℂ)
   refine forall₂_congr fun s t => imp_congr_right fun _ => ⟨fun h => ?_, fun h => ?_⟩
   · exact mod_eight_of_exp_eq (mul_left_cancel₀ (tPhase_ne_zero (ι := ι)) h)
   · change tPhase ι * _ = tPhase ι * _
-    rw [exp_eq_of_mod_eight h]
+    rw [Complex.exp_pi_div_four_eq h]
 
 end T
 

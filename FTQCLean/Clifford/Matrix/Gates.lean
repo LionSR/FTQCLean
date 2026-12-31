@@ -607,6 +607,10 @@ theorem toMatrix_mul_toMatrix (g : CliffordGate ι) (P : Pauli ι) :
 
 end CliffordGate
 
+/-- The one-qubit Weyl matrix `X^x Z^z`, which sends `|s⟩` to `(-1)^{z s} |s + x⟩`. -/
+def xzMat (x z : F2) : Matrix F2 F2 ℂ :=
+  Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
+
 namespace CliffordCircuit
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]

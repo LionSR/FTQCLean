@@ -78,7 +78,7 @@ structure SplitFaults (m : ℕ) where
   terminal : List (Patches m × Pauli Unit)
 
 def sites {V : Type} [Fintype V] [DecidableEq V] (xs : List (V × Pauli Unit)) : Pauli V :=
-  (xs.map (fun z => Bulk.site z.1 z.2)).reverse.prod
+  (xs.map (fun z => Pauli.atSite z.1 z.2)).reverse.prod
 
 def SplitFaults.braWord (h : SplitFaults m) (t : Fin m → F2) :=
   t + (h.flipped.map (fun i => Pi.single i (1 : F2))).sum

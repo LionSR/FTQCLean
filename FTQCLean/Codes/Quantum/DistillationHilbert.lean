@@ -756,9 +756,6 @@ section Registers
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The basis state of the two-block register with data `x` and ancilla `b`. -/
-def blockJoin (x b : ι → F2) : Bool × ι → F2 := fun p => if p.1 then b p.2 else x p.2
-
 /-- Place the data state `ψ` next to the ancilla register: `φ ↦ ψ ⊗ φ`. -/
 def attachData (ψ : (ι → F2) → ℂ) : Matrix (Bool × ι → F2) (ι → F2) ℂ :=
   Matrix.of fun s y => ψ (fun i => s (false, i)) * if (fun i => s (true, i)) = y then 1 else 0
@@ -771,10 +768,10 @@ theorem attachData_mulVec (ψ φ : (ι → F2) → ℂ) : attachData ψ *ᵥ φ 
 /-- The data register after the ancilla is found in `|b⟩` (the partial inner product with
 `⟨b|` on the ancilla). -/
 def extractData (b : ι → F2) : Matrix (ι → F2) (Bool × ι → F2) ℂ :=
-  Matrix.of fun x s => if s = blockJoin x b then 1 else 0
+  Matrix.of fun x s => if s = CSSCode.pair x b then 1 else 0
 
 theorem extractData_mulVec (b : ι → F2) (v : (Bool × ι → F2) → ℂ) :
-    extractData b *ᵥ v = fun x => v (blockJoin x b) := by
+    extractData b *ᵥ v = fun x => v (CSSCode.pair x b) := by
   funext x
   simp only [extractData, Matrix.mulVec, dotProduct, Matrix.of_apply, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -783,8 +780,8 @@ theorem extractData_tensorBlock (b : ι → F2) (χ : (ι → F2) → ℂ) :
     extractData b *ᵥ tensorBlock χ (Pi.single b 1) = χ := by
   rw [extractData_mulVec]
   funext x
-  have h1 : (fun i => blockJoin x b (false, i)) = x := rfl
-  have h2 : (fun i => blockJoin x b (true, i)) = b := rfl
+  have h1 : (fun i => CSSCode.pair x b (false, i)) = x := rfl
+  have h2 : (fun i => CSSCode.pair x b (true, i)) = b := rfl
   rw [tensorBlock, h1, h2, Pi.single_eq_same, mul_one]
 
 /-- A diagonal unitary has unimodular entries. -/

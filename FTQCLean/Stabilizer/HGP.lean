@@ -940,6 +940,12 @@ theorem finrank_ofCheck_openRepCheck (m : ℕ) :
     one_ne_zero (congrFun h 0)
   exact finrank_span_singleton hne
 
+/-- The open repetition code is not the zero code. -/
+theorem ofCheck_openRepCheck_ne_bot (m : ℕ) : LinearCode.ofCheck (openRepCheck m) ≠ ⊥ := fun h => by
+  have hf := finrank_ofCheck_openRepCheck m
+  rw [h, finrank_bot] at hf
+  exact zero_ne_one hf
+
 /-- The open repetition code has minimum distance `m + 1`. -/
 theorem minDist_ofCheck_openRepCheck (m : ℕ) :
     ClassicalCode.minDist (LinearCode.ofCheck (openRepCheck m) : Set (Fin (m + 1) → F2)) =

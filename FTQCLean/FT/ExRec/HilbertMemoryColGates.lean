@@ -90,15 +90,15 @@ theorem colGate_hadM : ColGate hadM := by
   have h : EncInt hadM hadM := encInt_of_submatrix hU_hadM hadamard_submatrix_eF
   exact ⟨hadM_unitary, by rwa [map_star_hadM], by rwa [map_star_hadM]⟩
 
-theorem map_star_pauliM (x z : F2) : (pauliM x z).map star = pauliM x z := by
+theorem map_star_pauliM (x z : F2) : (xzMat x z).map star = xzMat x z := by
   ext t s
-  simp only [map_apply, pauliM, of_apply]
+  simp only [map_apply, xzMat, of_apply]
   split_ifs <;> simp
 
 /-- **The Paulis are gates of the family**: transversal `X^a Z^b` implements the logical
 `X̄^a Z̄^b`. -/
-theorem colGate_pauliM (x z : F2) : ColGate (pauliM x z) := by
-  have h : EncInt (pauliM x z) (pauliM x z) :=
+theorem colGate_pauliM (x z : F2) : ColGate (xzMat x z) := by
+  have h : EncInt (xzMat x z) (xzMat x z) :=
     encInt_of_submatrix (hU_pauliM x z) (pauliL_submatrix_eF x z)
   exact ⟨pauliM_unitary x z, by rwa [map_star_pauliM], by rwa [map_star_pauliM]⟩
 

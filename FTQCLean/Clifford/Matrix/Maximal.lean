@@ -185,22 +185,18 @@ theorem bw₁_phase : bw₁ (Qubit.rot (Real.pi / 4)) = Matrix.of fun a b =>
 
 /-! ### Pauli matrices in the Barnes–Wall basis -/
 
-/-- The one-qubit matrix `X^a Z^b`. -/
-def site (a b : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun t s => if t = s + a then (-1) ^ (b * s).val else 0
-
 theorem toMatrix_eq_smul_piKron (P : Pauli ι) :
-    toMatrix P = Complex.I ^ P.phase.val • piKron fun j => site (P.x j) (P.z j) := by
+    toMatrix P = Complex.I ^ P.phase.val • piKron fun j => xzMat (P.x j) (P.z j) := by
   ext t s
   have hdot : ((-1 : ℂ)) ^ (P.z ⬝ᵥ s).val = ∏ j, (-1 : ℂ) ^ (P.z j * s j).val := by
     simp only [← phaseChar_toPhase]
     exact map_prod (phaseChar.compAddMonoidHom F2.toPhase).toMonoidHom
       (fun j => Multiplicative.ofAdd (P.z j * s j)) Finset.univ
   rw [toMatrix_apply, Matrix.smul_apply, piKron_apply, hdot]
-  simp only [site, Matrix.of_apply, Finset.prod_ite_zero, funext_iff, Pi.add_apply, smul_eq_mul,
+  simp only [xzMat, Matrix.of_apply, Finset.prod_ite_zero, funext_iff, Pi.add_apply, smul_eq_mul,
     mul_ite, mul_zero, Finset.mem_univ, true_implies]
 
-theorem bw₁_site (a b : F2) : bw₁ (site a b) = Matrix.of fun t s =>
+theorem bw₁_xzMat (a b : F2) : bw₁ (xzMat a b) = Matrix.of fun t s =>
     if t = s then (-1) ^ (a * (t + 1) + b * (a + 1) * t).val
     else if t = 1 then (if a = 1 then ((Real.sqrt 2 : ℝ) : ℂ) else 0)
     else (if b = 1 then (-1) ^ a.val * ((Real.sqrt 2 : ℝ) : ℂ) else 0) := by
@@ -209,7 +205,7 @@ theorem bw₁_site (a b : F2) : bw₁ (site a b) = Matrix.of fun t s =>
   have h11 : (1 + 1 : F2) = 0 := by decide
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> apply ext_F2 <;>
-    simp [bw₁_apply, bwInv, bwCol, site, ZMod.val_one, h11, h]
+    simp [bw₁_apply, bwInv, bwCol, xzMat, ZMod.val_one, h11, h]
   all_goals
     field_simp
     first | linear_combination -h2 | linear_combination h2
@@ -283,20 +279,20 @@ theorem val_one_apply_le {n : Type*} [DecidableEq n] (i j : n) :
 /-- Every Pauli matrix is congruent to the identity modulo `√2` in the Barnes–Wall basis. -/
 theorem val_bw_toMatrix_sub_one_le (h2 : v 2 < 1) (P : Pauli ι) (x y : ι → F2) :
     v ((bw (toMatrix P) - 1) x y) ≤ ϖ := by
-  have hsite : ∀ a b t s : F2, v ((bw₁ (site a b) - 1) t s) ≤ ϖ := by
+  have hsite : ∀ a b t s : F2, v ((bw₁ (xzMat a b) - 1) t s) ≤ ϖ := by
     intro a b t s
     have h2' := val_two_le h2
     have h11 : (1 + 1 : F2) = 0 := by decide
     have h3 : v (-1 - 1) ≤ ϖ := by
       rw [show (-1 - 1 : ℂ) = -2 by norm_num, v.map_neg]
       exact h2'
-    rw [bw₁_site]
+    rw [bw₁_xzMat]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
       simp [ZMod.val_one, h11, h3]
-  have hker : v ((piKron (fun j => bw₁ (site (P.x j) (P.z j))) - 1) x y) ≤ ϖ := by
+  have hker : v ((piKron (fun j => bw₁ (xzMat (P.x j) (P.z j))) - 1) x y) ≤ ϖ := by
     rw [← piKron_one, Matrix.sub_apply, piKron_apply, piKron_apply]
     exact val_prod_sub_prod_le _ (val_sqrt_two_lt_one h2).le
       (fun j => val_one_apply_le _ _) (fun j => hsite _ _ _ _)
@@ -313,25 +309,25 @@ theorem val_bw_toMatrix_sub_one_le (h2 : v 2 < 1) (P : Pauli ι) (x y : ι → F
 theorem toSymp_eq_zero_of_val_lt {Q : Pauli ι}
     (h : ∀ x y, v ((bw (toMatrix Q) - 1) x y) < ϖ) : Q.x = 0 ∧ Q.z = 0 := by
   have hentry : ∀ x y : ι → F2, x ≠ y →
-      v ((bw (toMatrix Q) - 1) x y) = ∏ j, v (bw₁ (site (Q.x j) (Q.z j)) (x j) (y j)) := by
+      v ((bw (toMatrix Q) - 1) x y) = ∏ j, v (bw₁ (xzMat (Q.x j) (Q.z j)) (x j) (y j)) := by
     intro x y hxy
     rw [Matrix.sub_apply, Matrix.one_apply_ne hxy, sub_zero, toMatrix_eq_smul_piKron, map_smul,
       bw_piKron, Matrix.smul_apply, piKron_apply, smul_eq_mul, v.map_mul, map_pow, val_I, one_pow,
       one_mul, map_prod]
-  have h00 : ∀ a b : F2, v (bw₁ (site a b) 0 0) = 1 := fun a b => by simp [bw₁_site]
+  have h00 : ∀ a b : F2, v (bw₁ (xzMat a b) 0 0) = 1 := fun a b => by simp [bw₁_xzMat]
   have hne : ∀ j : ι, (Pi.single j 1 : ι → F2) ≠ 0 := fun j => by simp
   constructor <;> funext j <;> rcases F2.eq_zero_or_eq_one (_ : F2) with h0 | h1
   · exact h0
   · refine absurd (h (Pi.single j 1) 0) (not_lt.mpr (ge_of_eq ?_))
     rw [hentry _ _ (hne j), Finset.prod_eq_single j]
-    · simp [bw₁_site, h1]
+    · simp [bw₁_xzMat, h1]
     · intro i _ hij
       simp [Pi.single_eq_of_ne hij, h00]
     · simp
   · exact h0
   · refine absurd (h 0 (Pi.single j 1)) (not_lt.mpr (ge_of_eq ?_))
     rw [hentry _ _ (hne j).symm, Finset.prod_eq_single j]
-    · simp [bw₁_site, h1]
+    · simp [bw₁_xzMat, h1]
     · intro i _ hij
       simp [Pi.single_eq_of_ne hij, h00]
     · simp

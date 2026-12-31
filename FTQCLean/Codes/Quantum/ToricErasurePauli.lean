@@ -37,13 +37,10 @@ namespace Toric
 
 variable {L : ℕ}
 
-/-- The edge relabelling of the HGP factor swap (`dualChain e = e ∘ edgeSwap`). -/
-abbrev edgeSwap : Edge L ≃ Edge L := hgpSwapEquiv (Fin L) (Fin L) (Fin L) (Fin L)
-
 /-- The plaquette lattice as a graph on the physical edges: the ends of the edge `q` are the two
 plaquettes it borders. -/
 def plaquetteEnds (q : Edge L) : Site L × Site L :=
-  ((toricEnds (edgeSwap.symm q)).1.swap, (toricEnds (edgeSwap.symm q)).2.swap)
+  ((toricEnds ((dualPerm L).symm q)).1.swap, (toricEnds ((dualPerm L).symm q)).2.swap)
 
 theorem single_swap_apply (a p : Site L) :
     (Pi.single a.swap (1 : F2) : Site L → F2) p = (Pi.single a (1 : F2) : Site L → F2) p.swap := by
@@ -59,7 +56,7 @@ theorem relBd_plaquetteEnds (e : Edge L → F2) :
   rw [relBd_apply, plaquetteBoundary, ← relBd_toricEnds, relBd_apply]
   simp only [ite_false]
   simp only [plaquetteEnds, EndpointPairing.mark, Pi.add_apply, single_swap_apply]
-  rw [← Equiv.sum_comp edgeSwap]
+  rw [← Equiv.sum_comp (dualPerm L)]
   simp only [Equiv.symm_apply_apply]
   rfl
 

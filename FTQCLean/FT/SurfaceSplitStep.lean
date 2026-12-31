@@ -352,11 +352,6 @@ theorem xMeas_through (h : History m T) (o : Tape m T) (i : Fin (T + 1)) (r)
       if r = surfaceMergeHX m *ᵥ a then zph a *ᵥ (through h o i *ᵥ ψ) else 0 :=
   xMeas_zph _ r a fun g => through_stab h o i hψ g
 
-theorem add_eq_iff_eq_add {α : Type*} (u v w : α → F2) : u + v = w ↔ u = w + v := by
-  constructor <;> intro h
-  · rw [← h, add_assoc, F2.vec_add_self, add_zero]
-  · rw [h, add_assoc, F2.vec_add_self, add_zero]
-
 /-- **`Z` faults commute to the end of the merge.** For every fault history, `Z` fault
 pattern, transcripts `o` and `xo` and round `i` there is a scalar `c` such that on every encoded
 input the branch with `Z` faults is `c` times `Z^{acc}` applied to the `X`-only branch
@@ -374,7 +369,7 @@ theorem throughZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m 
       subst hj0
       by_contra hne
       refine hc (ite_eq_right fun heq => hne ?_)
-      exact (add_eq_iff_eq_add _ _ _).mp heq
+      exact (F2.vec_add_eq_iff _ _ _).mp heq
     · change (xMeas _ _ * (observe _ * (zph _ * (shift _ * attach m)))) *ᵥ ψ = _
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
         observe_zph_mulVec, Matrix.mulVec_mulVec (M := observe _)]
@@ -397,7 +392,7 @@ theorem throughZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m 
       · rw [ite_eq_left hcond] at hne
         rcases lt_or_eq_of_le hk with hk | rfl
         · exact hc (left_ne_zero_of_mul hne) k (Fin.le_castSucc_iff.mpr hk)
-        · exact (add_eq_iff_eq_add _ _ _).mp hcond
+        · exact (F2.vec_add_eq_iff _ _ _).mp hcond
       · exact absurd (ite_eq_right hcond) hne
     · have e1 : throughZ h z o xo j.succ *ᵥ ψ =
           xMeas (surfaceMergeHX m) (xo j.succ + FrameDem.flip z j.succ) *ᵥ
@@ -1016,7 +1011,7 @@ theorem memRoundsXZ_apply (f : MemSlot m T → F2) (z : MemZSlot m T → F2)
       subst hj0
       by_contra hne
       refine hc (ite_eq_right fun heq => hne ?_)
-      exact (add_eq_iff_eq_add _ _ _).mp heq
+      exact (F2.vec_add_eq_iff _ _ _).mp heq
     · have e : memRoundsXZ f z o xo 0 *ᵥ ψ = xSynProj (xo 0 + FrameDem.flip z 0) *ᵥ
           (zph (FrameDem.data z 0) *ᵥ (memRounds f o 0 *ᵥ ψ)) := by
         simp only [memRoundsXZ, memRounds, Fin.induction_zero, ← Matrix.mulVec_mulVec]
@@ -1039,7 +1034,7 @@ theorem memRoundsXZ_apply (f : MemSlot m T → F2) (z : MemZSlot m T → F2)
       · rw [ite_eq_left hcond] at hne
         rcases lt_or_eq_of_le hk with hk | rfl
         · exact hc (left_ne_zero_of_mul hne) k (Fin.le_castSucc_iff.mpr hk)
-        · exact (add_eq_iff_eq_add _ _ _).mp hcond
+        · exact (F2.vec_add_eq_iff _ _ _).mp hcond
       · exact absurd (ite_eq_right hcond) hne
     · have e1 : memRoundsXZ f z o xo j.succ *ᵥ ψ =
           xSynProj (xo j.succ + FrameDem.flip z j.succ) *ᵥ

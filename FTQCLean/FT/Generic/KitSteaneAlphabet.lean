@@ -67,14 +67,14 @@ inductive SSh (u : Prop) : Type
   | inj (h : u)
 
 /-- Two Paulis `X^x Z^z` and `X^x' Z^z'` that are equal as matrices have the same exponents. -/
-theorem pauliM_injective {x z x' z' : F2} (h : pauliM x z = pauliM x' z') :
+theorem pauliM_injective {x z x' z' : F2} (h : xzMat x z = xzMat x' z') :
     x = x' ∧ z = z' := by
   have h1 := congrFun (congrFun h x) 0
-  simp only [pauliM, Matrix.of_apply, zero_add, mul_zero, ZMod.val_zero, pow_zero,
+  simp only [xzMat, Matrix.of_apply, zero_add, mul_zero, ZMod.val_zero, pow_zero,
     ite_true] at h1
   obtain rfl : x = x' := by_contra fun hne => by simp [hne] at h1
   have h2 := congrFun (congrFun h (1 + x)) 1
-  simp only [pauliM, Matrix.of_apply, mul_one, ite_true] at h2
+  simp only [xzMat, Matrix.of_apply, mul_one, ite_true] at h2
   refine ⟨rfl, ZMod.val_injective _ ?_⟩
   have hz := ZMod.val_lt z
   have hz' := ZMod.val_lt z'
@@ -202,7 +202,7 @@ noncomputable def gate : ∀ σ : SSh u, σ.P → σ.O → Matrix (Fin σ.ar →
   | cx, _, _ => cxQ (0 : Fin 2) (1 : Fin 2)
   | measZ, _, o => place1 (0 : Fin 1) (hZ o)
   | measX, _, o => place1 (0 : Fin 1) (hX o)
-  | pauli, p, _ => place1 (0 : Fin 1) (pauliM p.1 p.2)
+  | pauli, p, _ => place1 (0 : Fin 1) (xzMat p.1 p.2)
   | phase, c, _ => place1 (0 : Fin 1) (phaseM c)
   | inj _, _, x => place1 (0 : Fin 1) (ketAbra x)
 
