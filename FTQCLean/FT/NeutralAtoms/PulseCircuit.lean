@@ -180,7 +180,7 @@ theorem col_lt (A q : ℕ) : col K A q < 2 ^ K := Nat.mod_lt _ (by positivity)
 theorem bitAt_addCol {A q v q' k : ℕ} (hk : k < K) (hv : v < 2 ^ K) :
     F2.ofNatBit (addCol K A q v) (K * q' + k) =
       F2.ofNatBit A (K * q' + k) + if q' = q then F2.ofNatBit v k else 0 := by
-  rw [addCol, bitAt_xor]
+  rw [addCol, F2.ofNatBit_xor]
   congr 1
   simp only [F2.ofNatBit, Nat.testBit_shiftLeft]
   rcases lt_trichotomy q' q with h | h | h
@@ -331,17 +331,18 @@ theorem pauli_rotation {s : PackedRows} (a : Fin n) {k v : ℕ} (hk : k < K) (ok
   ext i
   · by_cases hi : i = a
     · subst hi
-      simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_addCol hk hv, bitAt_xor,
+      simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_addCol hk hv, F2.ofNatBit_xor,
         bitAt_col hk, h2]
     · simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_addCol hk hv, hi,
         Fin.val_inj]
   · by_cases hi : i = a
     · subst hi
-      simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_addCol hk hv, bitAt_xor,
+      simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_addCol hk hv, F2.ofNatBit_xor,
         bitAt_col hk, h3]
     · simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_addCol hk hv, hi,
         Fin.val_inj]
-  · simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, bitAt_xor, bitAt_land, bitAt_col hk,
+  · simp [PackedRows.pauli, Pauli.hadamardFun, Pauli.signed, F2.ofNatBit_xor, bitAt_land,
+      bitAt_col hk,
       map_add, add_assoc]
 
 variable {R : ℕ} {rows : List (List ℕ)}
@@ -389,13 +390,13 @@ theorem stepBack_sound {k : ℕ} (hk : k < K)
       rw [inner_inv_apply]
       have h3 : Symp.form (Pauli.Y a).toSymp (s.pauli n K k).toSymp =
           F2.ofNatBit (col K s.xs a ^^^ col K s.zs a) k := by
-        simp [Symp.form_apply, PackedRows.pauli, bitAt_xor, bitAt_col hk, Pauli.Y,
+        simp [Symp.form_apply, PackedRows.pauli, F2.ofNatBit_xor, bitAt_col hk, Pauli.Y,
           sub_eq_add_neg]
       rw [h3]
       ext i
       · rfl
       · rfl
-      · simp [stepBack, PackedRows.pauli, Pauli.signed, bitAt_xor, map_add]
+      · simp [stepBack, PackedRows.pauli, Pauli.signed, F2.ofNatBit_xor, map_add]
     rw [h2, toCircuit, hof]
     exact h1
   | cz q r =>
@@ -424,7 +425,7 @@ theorem stepBack_sound {k : ℕ} (hk : k < K)
           · subst h2
             simp [hne'.symm]
           · simp [h1, h2]
-      · simp [stepBack, PackedRows.pauli, Pauli.czFun, bitAt_xor, bitAt_land, bitAt_col hk,
+      · simp [stepBack, PackedRows.pauli, Pauli.czFun, F2.ofNatBit_xor, bitAt_land, bitAt_col hk,
           map_add]
     rw [hc, h2]
     exact h.gate (.CZ a b hne')
@@ -436,7 +437,7 @@ theorem stepBack_sound {k : ℕ} (hk : k < K)
     obtain ⟨a, rfl⟩ : ∃ a : Fin n, a.val = q := ⟨⟨q, hq⟩, rfl⟩
     have hx : (s.pauli n K k).x a = 0 := by
       change F2.ofNatBit s.xs (K * a.val + k) = 0
-      rw [← bitAt_col hk, h0, bitAt_zero]
+      rw [← bitAt_col hk, h0, F2.ofNatBit_zero]
     have h2 : (stepBack n K R j (meas a) s).pauli n K k =
         (if j ∈ rows.getD k [] then Pauli.Z a else 1) * s.pauli n K k := by
       by_cases hj : j ∈ rows.getD k []

@@ -467,7 +467,7 @@ def placeBase (r : ℕ) (z : (ι × Fin 3) ⊕ (Fin k × GLoc r)) : ι :=
 theorem lplace_of_mem (r : ℕ) {x : (awCirc g rd r).C.L × Op (awCirc g rd r).C.Q}
     (hx : x ∈ (awCirc g rd r).C.prog) {q : (awCirc g rd r).C.Q} (hq : q ∈ x.2.supp) {i : Fin k}
     {z : GLoc r} (hz : qplace g r q = .inr (i, z)) : ∃ z', lplace g r x.1 = .inr (i, z') := by
-  rcases mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
+  rcases DistillTower.mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
   · rw [CSSTower.Op.supp_map] at hq
     obtain ⟨a, -, e⟩ := List.mem_map.1 hq
     refine ⟨.inr (.inr y.1), ?_⟩
@@ -575,7 +575,7 @@ theorem placeBase_of_cx (σ : Fin k → ℕ) (r : ℕ) {a b : AWQ g rd r} {t : �
         place g rd r b = some (.inl (u, 0)) ∧ t = 6 * σ i + 490 * r + 4 := by
   rcases cx_of_mem_progSt _ h with ⟨x, hx, c, d, hcd, hop, rfl, rfl, ht⟩ |
     ⟨x, hx, q, hop, rfl, rfl, -⟩
-  · rcases mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
+  · rcases DistillTower.mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
     · refine Or.inl ⟨_, _, rfl, rfl, ?_⟩
       have key : ∀ e ∈ (y.2.map (gr (accirc g rd) (amag g rd) (Fac.depth r) r')
           (gr_injective _ _ _ _)).supp, placeBase g r (qplace g r e) = gbase (sh g r'.val) := by
@@ -608,7 +608,7 @@ theorem placeBase_of_cx (σ : Fin k → ℕ) (r : ℕ) {a b : AWQ g rd r} {t : �
           omega
       | _ => simp [Op.map] at hop
   · refine Or.inl ⟨_, _, rfl, rfl, ?_⟩
-    rcases mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
+    rcases DistillTower.mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
     · have hq : q ∈ (y.2.map (gr (accirc g rd) (amag g rd) (Fac.depth r) r')
           (gr_injective _ _ _ _)).supp := by
         dsimp only at hop

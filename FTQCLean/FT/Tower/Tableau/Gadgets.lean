@@ -257,7 +257,7 @@ theorem ofSymp_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F
       F2.sign ℂ (Symp.z v ⬝ᵥ (y + Symp.x v)) * χ (y + Symp.x v) := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [F2.vec_add_add_cancel, neg_one_pow_val]
+    simp [F2.vec_add_add_cancel, F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp

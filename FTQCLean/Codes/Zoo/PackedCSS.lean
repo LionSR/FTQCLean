@@ -137,7 +137,7 @@ def ident (n : ℕ) : PMat n n := ⟨(List.range n).map fun j => 2 ^ j, by simp�
 theorem toMatrix_ident : (ident n).toMatrix = 1 := by
   ext i j
   simp only [PMat.toMatrix_apply, PMat.row, ident, Matrix.one_apply]
-  rw [List.getD_eq_getElem _ _ (by simp), List.getElem_map, List.getElem_range, bitAt_two_pow]
+  rw [List.getD_eq_getElem _ _ (by simp), List.getElem_map, List.getElem_range, F2.ofNatBit_two_pow]
   simp [Fin.val_inj]
 
 /-- No nonzero vector of weight less than `d` lies in the kernel of `H`. -/

@@ -263,7 +263,7 @@ theorem dot_lval (hL : LiftS (P := P) (false, u, v) (false, U, V)) {y : FQ P →
     have e : ∑ i : Fin 7, toF V (Sum.inl q, i) * y (Sum.inl q, i) =
         toF (getV ((false, U, V) : HV (FQ P)) (Sum.inl q)) ⬝ᵥ toF (blk y q) := by
       simp only [dotProduct, toF_apply, blk, bf_tb, getV]
-    rw [e, ← bf_dot, dot_eq_of_syn (hL.2.1 q).2.2.1 (hy.2 q), (hL.2.1 q).2.2.2, bf_and]
+    rw [e, ← bf_dot, dot_eq_of_syn (hL.2.1 q).2.2.1 (hy.2 q), (hL.2.1 q).2.2.2, F2.ofBool_and]
     rfl
   rw [dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type]
   have h0 : ∑ b, ∑ i : Fin 7, toF V (Sum.inr b, i) * y (Sum.inr b, i) = 0 :=
@@ -298,7 +298,7 @@ end Lift
 `STower.Lift4`). -/
 theorem trace_encode_pmat4 (ρ : Matrix (Q → F2) (Q → F2) ℂ) {w : PV Q} {x : PV (FQ P)}
     (h : Lift4 (P := P) w x) : trace (encode P ρ * pmat4 x) = trace (ρ * pmat4 w) := by
-  rw [pmat4_eq, pmat4_eq, h.1, hmat, hmat, bf_false, F2.sign_zero, one_smul, one_smul,
+  rw [pmat4_eq, pmat4_eq, h.1, hmat, hmat, F2.ofBool_false, F2.sign_zero, one_smul, one_smul,
     Matrix.mul_smul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul,
     trace_encode_pmat ρ h.2]
 

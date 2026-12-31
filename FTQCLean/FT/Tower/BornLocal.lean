@@ -101,15 +101,15 @@ theorem measProjZ_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
     Pauli.measProj (Pauli.Z q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.Z q) (F2.ofBool b) =
       if x q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB x (z + Pi.single q true)) else 0 := by
   unfold ppoB
-  rw [measProjZ_conj_ppo, toF_add, toF_single, bf_true, toF_apply]
-  simp only [bf_injective.eq_iff]
+  rw [measProjZ_conj_ppo, toF_add, toF_single, F2.ofBool_true, toF_apply]
+  simp only [F2.ofBool_injective.eq_iff]
 
 theorem measProjX_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
     Pauli.measProj (Pauli.X q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.X q) (F2.ofBool b) =
       if z q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB (x + Pi.single q true) z) else 0 := by
   unfold ppoB
-  rw [measProjX_conj_ppo, toF_add, toF_single, bf_true, toF_apply]
-  simp only [bf_injective.eq_iff]
+  rw [measProjX_conj_ppo, toF_add, toF_single, F2.ofBool_true, toF_apply]
+  simp only [F2.ofBool_injective.eq_iff]
 
 theorem pmatX_conj_ppoB (a x z : Q → Bool) :
     pmat (toF a) 0 * ppoB x z * (pmat (toF a) 0)ᴴ = ppoB (x + a) z := by
@@ -130,7 +130,8 @@ theorem proj_pair_sum {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : Mᴴ = M) (hM
     ∑ m : Bool, ((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • M))ᴴ * ((1 / 2 : ℂ) • (1 + F2.sign ℂ
       (F2.ofBool m) • M)) = 1 := by
   rw [Fintype.sum_bool]
-  simp only [bf_true, bf_false, F2.sign_one, F2.sign_zero, conjTranspose_smul, conjTranspose_add,
+  simp only [F2.ofBool_true, F2.ofBool_false, F2.sign_one, F2.sign_zero, conjTranspose_smul,
+      conjTranspose_add,
     conjTranspose_one, hM, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul,
     Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hMM, smul_add, smul_smul]
   norm_num

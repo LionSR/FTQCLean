@@ -223,6 +223,16 @@ theorem hadamard_conjTranspose : hadamardᴴ = hadamard := by
 
 end Qubit
 
+/-- A product operator of unitaries is unitary. -/
+theorem Matrix.piKron_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {K : ι → Matrix F2 F2 ℂ} (hK : ∀ i, K i ∈ Matrix.unitaryGroup F2 ℂ) :
+    Matrix.piKron K ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.piKron_conjTranspose,
+    Matrix.piKron_mul]
+  have h1 : (fun i => (K i)ᴴ * K i) = fun _ => (1 : Matrix F2 F2 ℂ) := by
+    funext i; exact (Matrix.mem_unitaryGroup_iff').mp (hK i)
+  rw [h1, Matrix.piKron_one]
+
 namespace Clifford
 
 open Pauli
@@ -285,19 +295,9 @@ theorem qubit_hadamard_conjTranspose_mul_self :
     simp [Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
     norm_num
 
-private theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext x y
-  rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
-  congr 1
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    simp
-
 /-- The Hadamard gate is self-adjoint. -/
 theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
-  rw [hadamard, Qubit.onSite_conjTranspose, qubit_hadamard_conjTranspose]
+  rw [hadamard, Qubit.onSite_conjTranspose, Qubit.hadamard_conjTranspose]
 
 /-- The Hadamard gate is unitary. -/
 theorem hadamard_mem_unitaryGroup (j : ι) : hadamard j ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -414,6 +414,15 @@ def _root_.Universality.pauliY : Matrix F2 F2 ℂ :=
 def _root_.Universality.pauliZ : Matrix F2 F2 ℂ :=
   Matrix.diagonal fun a : F2 => (-1 : ℂ) ^ a.val
 
+/-- The matrix `diag(1, -1)` is an involution. -/
+theorem _root_.Universality.pauliZ_mul_pauliZ :
+    Universality.pauliZ * Universality.pauliZ = 1 := by
+  rw [Universality.pauliZ, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext b
+  rw [← pow_add, ← two_mul, pow_mul]
+  simp
+
 omit [Fintype ι] in
 /-- Flipping the bit `j`: `t = s + e_j` exactly when `t` and `s` differ at `j` and nowhere else. -/
 theorem _root_.Qubit.eq_add_single_iff (j : ι) (t s : ι → F2) :
@@ -436,7 +445,7 @@ private theorem toMatrix_X_eq_onSite (j : ι) :
   simp only [Qubit.eq_add_single_iff j, Universality.pauliX, Matrix.of_apply]
   split_ifs <;> simp_all
 
-private theorem toMatrix_Z_eq_onSite (j : ι) :
+theorem toMatrix_Z_eq_onSite (j : ι) :
     toMatrix (Z j) = Qubit.onSite j Universality.pauliZ := by
   ext t s
   rw [toMatrix_Z_apply, Qubit.onSite_apply]

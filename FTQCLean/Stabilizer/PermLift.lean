@@ -1625,10 +1625,6 @@ end AllApmStructure
 
 section SparseRankCertificate
 
-private theorem boolToF2_xor (a b : Bool) :
-    F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 /-- Bitwise XOR of a list of natural-number bitmasks. -/
 def listXor : List ℕ → ℕ
   | [] => 0
@@ -1639,7 +1635,7 @@ private theorem boolToF2_testBit_listXor (l : List ℕ) (k : ℕ) :
   induction l with
   | nil => simp [listXor, F2.ofBool]
   | cons m ms ih =>
-    simp only [listXor, Nat.testBit_xor, boolToF2_xor, ih, List.map_cons, List.sum_cons]
+    simp only [listXor, Nat.testBit_xor, F2.ofBool_xor, ih, List.map_cons, List.sum_cons]
 
 /-- Soundness of a sparse bitmask right-inverse certificate for an all-APM block matrix `H`:
 selecting `r` rows `sel : Fin r → Fin J × ZMod P` and assigning a bitmask `rMask q` to each

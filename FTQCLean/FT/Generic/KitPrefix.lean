@@ -166,6 +166,15 @@ theorem act_one {X : Type} [Fintype X] [DecidableEq X] (V : Submodule ℂ (X →
     exact Submodule.smul_mem _ c hx
   · exact one_mulVec x ▸ mem_act (Submodule.one_le.1 le_rfl) hx
 
+/-- A program whose locations all preserve a subspace preserves it. -/
+theorem LocData.act_ops_le {V Mm I : Type} [Fintype V] [DecidableEq V] (D : LocData A V Mm I)
+    {F : I → Prop} {v : ∀ i, A.Ov (D.sh i)} {E : Submodule ℂ ((V → Lb) → ℂ)} :
+    ∀ (l : List I) (m : Mm), (∀ i ∈ l, ∀ m, act ((locSp (D.sh i) (F i) (D.sel i m) (v i)).map
+      (liftA (D.pos i)).toLinearMap) E ≤ E) → act (D.ops F v l m) E ≤ E
+  | [], _, _ => (act_one E).le
+  | i :: l, m, h => act_mul_le (h i List.mem_cons_self m)
+      (act_ops_le D l _ fun j hj => h j (List.mem_cons_of_mem _ hj))
+
 /-! ### The circuit -/
 
 namespace KSpec

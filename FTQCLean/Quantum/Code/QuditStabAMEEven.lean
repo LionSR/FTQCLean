@@ -48,7 +48,7 @@ namespace EvenFieldStabCode
 
 /-! ### Self-dual `GF(2^m)` stabilizer purity bridge and puncturing -/
 
-private theorem projMatrix_span_singleton_gen {α : Type*} [Fintype α] [DecidableEq α]
+theorem _root_.QCode.projMatrix_span_singleton_gen {α : Type*} [Fintype α] [DecidableEq α]
     {ψ : α → ℂ} (hnorm : star ψ ⬝ᵥ ψ = 1) :
     (Submodule.span ℂ {ψ} : QCode α).projMatrix = Matrix.vecMulVec ψ (star ψ) := by
   let Q : QCode α := Submodule.span ℂ {ψ}
@@ -72,7 +72,7 @@ private theorem projMatrix_span_singleton_gen {α : Type*} [Fintype α] [Decidab
   funext t
   simp [Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct, Pi.single_apply, mul_comm]
 
-private theorem exists_unit_span_eq {α : Type*} [Fintype α]
+theorem _root_.QCode.exists_unit_span_eq {α : Type*} [Fintype α]
     {Q : QCode α} (h1 : finrank ℂ Q = 1) :
     ∃ ψ : α → ℂ, star ψ ⬝ᵥ ψ = 1 ∧ Submodule.span ℂ {ψ} = Q := by
   obtain ⟨v, hv0, hvspan⟩ := finrank_eq_one_iff'.1 h1
@@ -140,9 +140,9 @@ theorem exists_isQuditPure_of_selfDualSympF
     have h := S.finrank_codeSpace_mul_card
     rw [hfin1, one_mul] at h
     exact h
-  obtain ⟨ψ₀, hnorm₀, hspan₀⟩ := exists_unit_span_eq hfin1
+  obtain ⟨ψ₀, hnorm₀, hspan₀⟩ := QCode.exists_unit_span_eq hfin1
   have hproj : S.projector = Matrix.vecMulVec ψ₀ (star ψ₀) := by
-    rw [S.projector_eq_projMatrix, ← hspan₀, projMatrix_span_singleton_gen hnorm₀]
+    rw [S.projector_eq_projMatrix, ← hspan₀, QCode.projMatrix_span_singleton_gen hnorm₀]
   let e : ZMod (Fintype.card F) ≃ F := Fintype.equivOfCardEq (ZMod.card _)
   let ψ : (ι → ZMod (Fintype.card F)) → ℂ := fun x => ψ₀ (fun i => e (x i))
   have hnorm : star ψ ⬝ᵥ ψ = 1 := by
@@ -1012,11 +1012,6 @@ end QuditStabAME
 
 namespace QCode
 
-private theorem exists_ame_n_cast' {n d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
-    (hQ : ∃ Q : QCode (Fin n → ZMod d₁), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1)) :
-    ∃ Q : QCode (Fin n → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
-  subst h; exact hQ
-
 /-- **Existence of `AME(10, 4)` (`((10, 1, 6))_4`)** via the symmetric circulant Hermitian
 self-dual `[10, 5, 6]_{16}` MDS code `(1, t, ωt, ωt, t)` over `𝔽₄[t]/(t² + t + ω)`. -/
 theorem exists_ame_ten_ququart :
@@ -1025,7 +1020,7 @@ theorem exists_ame_ten_ququart :
   have hcard : Fintype.card QuditStabAME.EvenGF4 = 4 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF4.val, QuditStabAME.EvenGF4.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 4)
-  exact exists_ame_n_cast' (n := 10) hcard
+  exact exists_ame_cast (n := 10) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W hiso (by simpa using hdim) hwt)
 
 /-- **Existence of `AME(9, 4)` (`((9, 1, 5))_4`)** by stabilizer puncturing of `AME(10, 4)`. -/
@@ -1037,7 +1032,7 @@ theorem exists_ame_nine_ququart :
   have hcard : Fintype.card QuditStabAME.EvenGF4 = 4 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF4.val, QuditStabAME.EvenGF4.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 4)
-  exact exists_ame_n_cast' (n := 9) hcard
+  exact exists_ame_cast (n := 9) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W' hiso' (by simpa using hdim') hwt')
 
 /-- **Existence of `AME(10, 8)` (`((10, 1, 6))_8`)** via the symmetric circulant Hermitian
@@ -1050,7 +1045,7 @@ theorem exists_ame_ten_quooct :
   have hcard : Fintype.card QuditStabAME.EvenGF8 = 8 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF8.val, QuditStabAME.EvenGF8.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 8)
-  exact exists_ame_n_cast' (n := 10) hcard
+  exact exists_ame_cast (n := 10) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W hiso (by simpa using hdim) hwt)
 
 private theorem exists_ame_two_pow_of_four_eight {n : ℕ}
@@ -1070,7 +1065,7 @@ private theorem exists_ame_two_pow_of_four_eight {n : ℕ}
         have heq : 4 * 2 ^ (k - 2) = 2 ^ k := by
           have : 4 = 2 ^ 2 := rfl
           rw [this, ← pow_add, show 2 + (k - 2) = k by omega]
-        exact exists_ame_n_cast' heq hmul
+        exact exists_ame_cast heq hmul
 
 private theorem exists_ame_of_mod_four_ne_two_aux {n : ℕ}
     (hodd_all : ∀ {m : ℕ} [NeZero m], Odd m →
@@ -1107,7 +1102,7 @@ private theorem exists_ame_of_mod_four_ne_two_aux {n : ℕ}
       · have hdm : 2 * m = d := by simpa [hk1] using hm_eq
         rcases hm_odd with ⟨r, hr⟩
         exact hmod (by omega)
-    exact exists_ame_n_cast' hm_eq
+    exact exists_ame_cast hm_eq
       (exists_isQuditPure_mul (exists_ame_two_pow_of_four_eight h4 h8 k hk2) (hodd_all hm_odd))
 
 /-- **Existence of `AME(9, d)` for every `d ≥ 3` with `d % 4 ≠ 2`** (all odd `d ≥ 3` and all

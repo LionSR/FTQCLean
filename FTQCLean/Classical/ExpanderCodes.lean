@@ -96,8 +96,6 @@ theorem card_nbr_le (hcol : ∀ j, colDeg H j ≤ c) (S : Finset ι) :
 
 /-! ### Syndromes -/
 
-theorem card_supp (e : ι → F2) : (F2.support e).card = hammingNorm e := rfl
-
 omit [Fintype κ] in
 /-- The syndrome bit of a check is the parity of the bits of the error it sees. -/
 theorem mulVec_apply_eq (e : ι → F2) (i : κ) : (H *ᵥ e) i = (deg H (F2.support e) i : F2) := by
@@ -134,7 +132,7 @@ theorem card_uniq_le (e : ι → F2) : (uniq H (F2.support e)).card ≤ hammingN
 /-- At most `c |e|` checks are unsatisfied. -/
 theorem hammingNorm_mulVec_le (hcol : ∀ j, colDeg H j ≤ c) (e : ι → F2) :
     hammingNorm (H *ᵥ e) ≤ c * hammingNorm e := by
-  rw [← card_supp e]
+  rw [← F2.card_support e]
   refine le_trans (Finset.card_le_card fun i hi => ?_) (card_nbr_le H hcol (F2.support e))
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
   exact mem_nbr_of_mulVec_ne_zero H hi
@@ -149,9 +147,9 @@ theorem natCast_le_minDist (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
   rw [LinearCode.natCast_le_minDist_ofCheck_iff]
   intro x hx0 hxt hHx
   have hS : (F2.support x).Nonempty := by
-    rw [← Finset.card_pos, card_supp]
+    rw [← Finset.card_pos, F2.card_support]
     exact hammingNorm_pos_iff.mpr hx0
-  have h1 := hexp (F2.support x) hS (by rw [card_supp]; omega)
+  have h1 := hexp (F2.support x) hS (by rw [F2.card_support]; omega)
   have h2 := two_mul_card_nbr_le H hcol (F2.support x)
   obtain ⟨i, hi⟩ := Finset.card_pos.mp (show 0 < (uniq H (F2.support x)).card by omega)
   exact mulVec_ne_zero_of_mem_uniq H hi (by rw [hHx]; rfl)
@@ -242,9 +240,9 @@ theorem exists_canFlip (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
     {e : ι → F2} (he : e ≠ 0) (het : hammingNorm e ≤ t) : ∃ j, CanFlip H (H *ᵥ e) j := by
   set S := F2.support e
   have hS : S.Nonempty := by
-    rw [← Finset.card_pos, card_supp]
+    rw [← Finset.card_pos, F2.card_support]
     exact hammingNorm_pos_iff.mpr he
-  have h1 := hexp S hS (by rw [card_supp]; exact het)
+  have h1 := hexp S hS (by rw [F2.card_support]; exact het)
   have h2 := two_mul_card_nbr_le H hcol S
   set U := uniq H S
   -- more than `c |S| / 2` unique neighbours
@@ -372,12 +370,12 @@ theorem hammingNorm_iterate_le (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
         unfold CanFlip unsatAt at hj
         simp at hj
       have hS : (F2.support f).Nonempty := by
-        rw [← Finset.card_pos, card_supp]
+        rw [← Finset.card_pos, F2.card_support]
         exact hammingNorm_pos_iff.mpr hf0
-      have h1 := hexp (F2.support f) hS (by rw [card_supp]; omega)
+      have h1 := hexp (F2.support f) hS (by rw [F2.card_support]; omega)
       have h2 := two_mul_card_nbr_le H hcol (F2.support f)
       have h3 := card_uniq_le H f
-      rw [card_supp] at h1 h2
+      rw [F2.card_support] at h1 h2
       -- but no more than at the start, at most `c |e| ≤ c t / 2`
       have h4 : hammingNorm (H *ᵥ f) ≤ hammingNorm (H *ᵥ e) :=
         hammingNorm_iterate_flipStep_le H e k

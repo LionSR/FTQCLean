@@ -1084,7 +1084,7 @@ private theorem eq_zero_of_two_mul_eq_zero_of_odd {d : ℕ} [NeZero d] (hodd : O
 
 /-- Character orthogonality on `ZMod d` (prime or composite): `∑_{a : ZMod d} ω^{c a} = 0`
 whenever `c ≠ 0` in `ZMod d`. -/
-private theorem sum_phaseChar_mul_eq_zero {d : ℕ} [NeZero d] {c : ZMod d} (hc : c ≠ 0) :
+theorem sum_phaseChar_mul_eq_zero {d : ℕ} [NeZero d] {c : ZMod d} (hc : c ≠ 0) :
     ∑ a : ZMod d, QuditPauli.phaseChar d (c * a) = 0 := by
   have hne : QuditPauli.phaseChar d c ≠ 1 := fun h1 =>
     hc (QuditPauli.phaseChar_injective d

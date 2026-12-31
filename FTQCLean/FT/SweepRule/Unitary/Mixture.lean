@@ -66,9 +66,6 @@ end Complete
 
 /-! ### The gates are isometries -/
 
-theorem star_sgn (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
-  rcases isSign_sgn a with h | h <;> simp [h]
-
 /-- `dualize` preserves inner products. -/
 theorem dualize_dotProduct {D : Type} [Fintype D] [DecidableEq D] {δ : D → D}
     (hδ : Function.Involutive δ) (φ χ : Vec D) :
@@ -76,7 +73,7 @@ theorem dualize_dotProduct {D : Type} [Fintype D] [DecidableEq D] {δ : D → D}
   have h : ∀ φ χ : Vec D, star (dualize δ φ) ⬝ᵥ χ = star φ ⬝ᵥ dualize δ χ := fun φ χ => by
     change ∑ y, star (_ * ∑ x, F2.sign ℂ (x ⬝ᵥ (y ∘ δ)) * φ x) * χ y =
       ∑ x, star (φ x) * (_ * ∑ y, F2.sign ℂ (y ⬝ᵥ (x ∘ δ)) * χ y)
-    simp only [star_mul', star_sum, star_sgn, mul_sum, sum_mul]
+    simp only [star_mul', star_sum, F2.star_sign, mul_sum, sum_mul]
     rw [sum_comm]
     refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
     rw [show x ⬝ᵥ (y ∘ δ) = y ⬝ᵥ (x ∘ δ) by rw [← dotProduct_comp hδ, dotProduct_comm]]
@@ -104,7 +101,7 @@ theorem gate_dotProduct (σ : Step) (Φ Ψ : State (Dat L) (Anc L)) :
       dualize_dotProduct (δ := id) (fun _ => rfl) (Φ y) (Ψ y)
   | ccz m =>
     refine sum_congr rfl fun a _ => sum_congr rfl fun y _ => ?_
-    simp only [gate, cczL, star_mul', star_sgn]
+    simp only [gate, cczL, star_mul', F2.star_sign]
     rcases isSign_sgn (ctl m a ⬝ᵥ y) with h | h <;> simp [h]
 
 omit [NeZero L] in

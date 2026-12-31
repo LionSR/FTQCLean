@@ -349,9 +349,6 @@ section Helpers
 
 variable {ι κ : Type*}
 
-theorem extendZero_of_mem [DecidableEq ι] {T : Finset ι} (c : {i // i ∉ T} → F2) {i : ι}
-    (hi : i ∈ T) : LinearCode.extendZero c i = 0 := dite_eq_left_iff.2 fun h => absurd hi h
-
 theorem extendZero_val [DecidableEq ι] {T : Finset ι} (c : {i // i ∉ T} → F2)
     (i : {i // i ∉ T}) : LinearCode.extendZero c i.val = c i := by
   simp [LinearCode.extendZero, i.property]
@@ -365,7 +362,8 @@ theorem vecMul_submatrix_val [Fintype ι] [DecidableEq ι] (T : Finset ι) (M : 
   simp only [vecMul, dotProduct, submatrix_apply, id]
   rw [← Fintype.sum_subtype_add_sum_subtype (fun i => i ∉ T)]
   have h0 : ∑ i : {i // ¬i ∉ T}, LinearCode.extendZero c i.val * M i.val k = 0 :=
-    Finset.sum_eq_zero fun i _ => by rw [extendZero_of_mem c (not_not.1 i.property), zero_mul]
+    Finset.sum_eq_zero fun i _ => by
+      rw [LinearCode.extendZero_of_mem c (not_not.1 i.property), zero_mul]
   rw [h0, add_zero]
   exact Finset.sum_congr rfl fun i _ => by rw [extendZero_val]
 
@@ -379,7 +377,7 @@ theorem mem_ofGenerator_submatrix_iff [Fintype ι] (T : Finset ι) (M : Matrix �
   rw [LinearCode.mem_ofGenerator]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨LinearCode.extendZero c, fun i hi => extendZero_of_mem c hi,
+    exact ⟨LinearCode.extendZero c, fun i hi => LinearCode.extendZero_of_mem c hi,
         (vecMul_submatrix_val T M c).symm⟩
   · rintro ⟨a, ha, rfl⟩
     refine ⟨fun i => a i.val, ?_⟩
@@ -387,7 +385,7 @@ theorem mem_ofGenerator_submatrix_iff [Fintype ι] (T : Finset ι) (M : Matrix �
     congr 1
     funext i
     by_cases hi : i ∈ T
-    · rw [extendZero_of_mem _ hi, ha i hi]
+    · rw [LinearCode.extendZero_of_mem _ hi, ha i hi]
     · exact extendZero_val (T := T) (fun i => a i.val) ⟨i, hi⟩
 
 /-- Deleting no row does not change the row space. -/
@@ -441,7 +439,7 @@ theorem rank_submatrix_compl [Fintype ι] [Finite κ] [Nonempty ι] (M : Matrix 
         rw [← extendZero_val c i, hc]
         rfl
       · have := congrFun hc t
-        rw [extendZero_of_mem c ht] at this
+        rw [LinearCode.extendZero_of_mem c ht] at this
         exact absurd this zero_ne_one
     have := Matrix.finrank_ker_mulVecLin_add_rank M'ᵀ
     rw [hker, finrank_bot, Matrix.rank_transpose, zero_add] at this

@@ -180,7 +180,7 @@ its preparation and the ancilla-block components of the `CZ` faults. -/
 theorem sum_Z_A (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i : Fin (2 * t + 1)) :
     ∑ j ∈ range E.steps.length, F2.ofBool (E.Z ρ e j (E.A i)) = ecOut ρ i := by
   rw [E.length_steps]
-  simp only [Z, toF2_xor, sum_add_distrib]
+  simp only [Z, F2.ofBool_xor, sum_add_distrib]
   have hA : E.A i = E.dq (1, i) := by simp [dq]
   have h1 : ∑ j ∈ range (nR t + (2 * t + 1)), F2.ofBool (repZ E.dq E.anc (rnd ρ) j (E.A i)) =
       measData (ecRounds ρ) 1 i := by
@@ -196,7 +196,7 @@ theorem sum_Z_A (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i : Fin (2 
         · exact absurd h.symm (E.hDA _ _)
         · rwa [E.hA h]
       · exact fun h => ⟨i, Or.inr ⟨rfl, h⟩⟩
-    simp only [true_and, this, toF2_decide_eq_one]
+    simp only [true_and, this, F2.ofBool_decide]
   have h3 : ∑ j ∈ range (nR t + (2 * t + 1)), F2.ofBool (decide (∃ i' : Fin (2 * t + 1),
       j = nR t + i' ∧ E.A i = E.D i' ∧ (ρ (.inr (.inr i'))).1 = 1)) = 0 := by
     refine sum_eq_zero fun j _ => ?_
@@ -343,18 +343,18 @@ theorem mem_record [Fintype Q] (ρ : ECLoc t ⊕ ECLoc t → Pat) {ψ : Vec Q}
       toF2_accEnd, hsum, congrFun M.hlink i, M.E₁.sum_Z_A]
     simp [F2.ofBool]
   refine ⟨fun k => ?_, fun k => ?_, fun i => ?_⟩
-  · rw [hm', toF2_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
   · have h := hr₂ k k.isLt
     have h0 := hr₂ 0 (by omega)
-    rw [hm', toF2_xor, h, ← h0, hf₂ k k.isLt, measOut]
+    rw [hm', F2.ofBool_xor, h, ← h0, hf₂ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
   · have h := hd₂ i
-    rw [hm', toF2_xor, h, hfd i]
+    rw [hm', F2.ofBool_xor, h, hfd i]
 
 /-- **The decoded outcomes of the memory extended rectangle are ideal** (the support form of
 Aliferis–Preskill, Lemma 2, for the records of `PhaseCodeThreshold.ExRec.mem` under phase

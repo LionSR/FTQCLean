@@ -1177,17 +1177,6 @@ theorem execStep_step3_loop (pref : List (Fin 6)) (u v : Fin (T + 1) × Site L)
   · simpa using hx
   · simpa using hy
 
-theorem mem_startVerts' (l : Location L T) : (linkEnds l).1 ∈ startVerts L T := by
-  rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ <;>
-    exact mem_image.2 ⟨⟨t, _⟩, mem_univ _, rfl⟩
-
-theorem card_startVerts' : (startVerts L T).card = T * L ^ 2 := by
-  rw [startVerts, Finset.card_image_of_injective]
-  · simp [Site, sq]
-  · intro p₁ p₂ h
-    rcases Prod.mk.inj h with ⟨h1, h2⟩
-    exact Prod.ext (Fin.castSucc_inj.1 h1) h2
-
 open scoped Classical in
 /-- **Rigorous 3D spacetime polygon count with `μ₃ = 4.808` and `K = (1 / 2) T L²`**
 (DKLP §5.3, forbidding all loops of length `≤ 6` on `L × L × (T + 1)` for every `L ≥ 3`).
@@ -1200,7 +1189,7 @@ theorem polygonCount_memory6 (hL : 3 ≤ L) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have hcard := card_simpleCycles_le_of_cert cert3
     (V := Fin (T + 1) × Site L) (ι := Location L T) linkEnds (startVerts L T)
-    mem_startVerts' (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link k
+    mem_startVerts (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link k
   have hTL2_nonneg : (0 : ℝ) ≤ (T : ℝ) * (L : ℝ) ^ 2 := by positivity
   have hmu_pow : (0 : ℝ) ≤ (4808 / 1000 : ℝ) ^ k := by positivity
   have hconst : ((6 : ℕ) : ℝ) * ((cert3.w cert3.initState : ℕ) : ℝ) / ((cert3.wMin : ℕ) : ℝ) ≤
@@ -1210,7 +1199,7 @@ theorem polygonCount_memory6 (hL : 3 ≤ L) :
     rw [hw0, hwm]; norm_num
   have hnum : ((cert3.num : ℕ) : ℝ) / ((cert3.den : ℕ) : ℝ) = (4808 / 1000 : ℝ) := by
     change ((4808 : ℕ) : ℝ) / ((1000 : ℕ) : ℝ) = _; norm_num
-  rw [card_startVerts', hnum] at hcard
+  rw [card_startVerts, hnum] at hcard
   calc
     ((univ.filter fun C : Finset (Location L T) =>
         LabelledCycles.IsSimpleCycle linkEnds C ∧ C.card = k + 2).card : ℝ)

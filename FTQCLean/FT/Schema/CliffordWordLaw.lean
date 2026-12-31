@@ -278,10 +278,10 @@ theorem blkOf_bpt_injective {x z x' z' : Fin B × K → Bool}
       z' := by
   have hx : ∀ p : Fin B × K, x p = x' p := fun p => by
     have := congrArg (fun F => F p.1 (Sum.inl p.2)) h
-    exact bf_injective (by simpa [FTQCLean.Tower.blockFrame, bpt] using this)
+    exact F2.ofBool_injective (by simpa [FTQCLean.Tower.blockFrame, bpt] using this)
   have hz : ∀ p : Fin B × K, z p = z' p := fun p => by
     have := congrArg (fun F => F p.1 (Sum.inr p.2)) h
-    exact bf_injective (by simpa [FTQCLean.Tower.blockFrame, bpt] using this)
+    exact F2.ofBool_injective (by simpa [FTQCLean.Tower.blockFrame, bpt] using this)
   exact ⟨funext hx, funext hz⟩
 
 omit sp in

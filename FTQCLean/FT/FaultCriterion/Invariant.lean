@@ -53,9 +53,6 @@ theorem W_mul (v w : Symp β F2) : ∃ c : ℂ, c ≠ 0 ∧ W v * W w = c • W 
 
 theorem W_zero : W (0 : Symp β F2) = 1 := by rw [W, herm_zero, map_one]
 
-theorem sgn_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R :=
-  ℂ)  a)
-
 theorem W_comm (v w : Symp β F2) : W v * W w = F2.sign ℂ (Symp.form v w) • (W w * W v) := by
   rcases F2.eq_zero_or_eq_one (Symp.form v w) with h | h
   · rw [h, F2.sign_zero, one_smul]

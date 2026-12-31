@@ -1054,7 +1054,7 @@ theorem fstep_fFr {Φ : Finset (RQ n m)}
     · change M l b * Pauli.toMatrix (fPa β j (xv j u)) = _
       rw [one_smul, toMatrix_fPa_split hS.1 hv]
       refine pass_step (hloc b) (pTriv_fPa j (by simp)) ?_
-      rw [hid hlΦ b, hid hlΦ, bf_add, bf_true]
+      rw [hid hlΦ b, hid hlΦ, bf_add, F2.ofBool_true]
       exact prj_mul_anti (gF_mul_gD l) _
     · simp only [fFr, PFrame.next]
       congr 1

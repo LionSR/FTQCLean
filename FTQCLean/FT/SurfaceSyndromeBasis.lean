@@ -55,7 +55,7 @@ private theorem character (A : Matrix C P F2) (s : C → F2) :
         rw [← zero_add (A *ᵥ x), ← k, add_assoc, F2.vec_add_self, add_zero]
       · rintro h
         rw [h, F2.vec_add_self]
-    simp only [diagonal_apply_eq, e, sum_bitSign_dot, z]
+    simp only [diagonal_apply_eq, e, F2.sum_sign_dotProduct, z]
     split_ifs <;> simp
   · simp [diagonal_apply_ne _ h]
 

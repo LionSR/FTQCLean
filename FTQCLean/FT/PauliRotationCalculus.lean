@@ -430,19 +430,14 @@ theorem pauliX_mul_pauliZ : Universality.pauliX * Universality.pauliZ =
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Universality.pauliZ, Universality.pauliX, F2_facts]
 
-theorem pauliZ_mul_pauliZ : Universality.pauliZ * Universality.pauliZ = 1 := by
-  ext a b
-  rw [Matrix.mul_apply, F2.sum_eq]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Universality.pauliZ, F2_facts]
-
 /-- **`Y_{π/4} = Z_{π/4} X_{π/4} Z_{−π/4}`** (Litinski, arXiv:1808.02892v3, §2: a `Y` rotation is
 an `X` rotation conjugated by a `Z` rotation). -/
 theorem rot_pi_div_four_pauliY :
     rot (Real.pi / 4) Universality.pauliY =
       rot (Real.pi / 4) Universality.pauliZ * rot (Real.pi / 4) Universality.pauliX *
         rot (-(Real.pi / 4)) Universality.pauliZ := by
-  rw [conj_rot_pi_div_four_of_anticommute pauliZ_mul_pauliZ pauliX_mul_pauliZ, pauliZ_mul_pauliX,
+  rw [conj_rot_pi_div_four_of_anticommute Universality.pauliZ_mul_pauliZ pauliX_mul_pauliZ,
+    pauliZ_mul_pauliX,
     smul_smul]
   simp
 

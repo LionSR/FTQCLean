@@ -225,7 +225,7 @@ theorem sum_bridgeRead (m : ℕ) :
   simp only [hx]
   by_cases hl : y ∘ Sum.inl = y' ∘ Sum.inl
   · simp only [hl, ite_true]
-    rw [← Finset.mul_sum, ZFrame.sum_bitSign_dot, plusAmp_norm]
+    rw [← Finset.mul_sum, F2.sum_sign_dotProduct, plusAmp_norm]
     by_cases hr : y ∘ Sum.inr = y' ∘ Sum.inr
     · have hy : y = y' := by
         funext k

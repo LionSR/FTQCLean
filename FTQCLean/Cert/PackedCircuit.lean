@@ -152,7 +152,7 @@ def flipBit (x j : ℕ) : ℕ :=
 
 theorem bitAt_flipBit (x j k : ℕ) : F2.ofNatBit (flipBit x j) k = F2.ofNatBit x k + if j = k then 1
   else 0 :=
-  by rw [flipBit, bitAt_xor, bitAt_shiftLeft_one]
+  by rw [flipBit, F2.ofNatBit_xor, bitAt_shiftLeft_one]
 
 theorem testBit_flipBit (x j k : ℕ) :
     (flipBit x j).testBit k = (x.testBit k ^^ decide (j = k)) := by
@@ -370,7 +370,7 @@ theorem flipVec_faultModel (n : ℕ) (l : List Instr) (ms : List Mech) (μ : Fin
     (pauliOf n ms[μ].2.1 ms[μ].2.2.1) + vecOfMask _ _ = _
   rw [h]
   funext m
-  simp [mechFlips, vecOfMask, bitAt_xor]
+  simp [mechFlips, vecOfMask, F2.ofNatBit_xor]
 
 /-- The detectors (`dets`) and observables (`obs`) of packed measurement-parity masks. -/
 def detectorData (n : ℕ) (l : List Instr) (dets obs : List ℕ) :
@@ -646,7 +646,7 @@ theorem bitAt_colsXor (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : Lis
   | nil => simp [colsXor]
   | cons μ W ih =>
     simp only [List.map_cons, List.sum_cons, colsXor, List.foldr_cons] at ih ⊢
-    rw [bitAt_xor, bitAt_xor, ih.1, ih.2, List.getD_eq_getElem _ _ μ.isLt]
+    rw [F2.ofNatBit_xor, F2.ofNatBit_xor, ih.1, ih.2, List.getD_eq_getElem _ _ μ.isLt]
     exact ⟨rfl, rfl⟩
 
 /-- **Fault distance upper bound from a logical fault set** `W`: the XOR of its columns has no
@@ -660,7 +660,7 @@ theorem faultMinWt_le_of_witness (n : ℕ) (l : List Instr) (ms : List Mech) (de
       (faultModel n l ms)).H c)).sum = 0 := by
     intro c
     have h := (bitAt_colsXor n l dets obs ms W c.val).1
-    rw [hH, bitAt_zero] at h
+    rw [hH, F2.ofNatBit_zero] at h
     rw [h]
     exact congrArg List.sum (List.map_congr_left fun μ _ => dem_H_eq_mechCol n l ms dets obs c μ)
   have hL' : (W.map ((dem (circuit n l) (detectorData n l dets obs)

@@ -172,18 +172,9 @@ theorem card_dodecads : weightDistribution C 12 = 2576 := by
 noncomputable def octads (C : LinearCode (ZMod 2) ι) : Finset (Finset ι) :=
   ((words C).filter fun c => hammingNorm c = 8).image F2.support
 
-omit [DecidableEq ι] in
-theorem supp_injective : Function.Injective (F2.support : (ι → ZMod 2) → Finset ι) := by
-  intro c c' h
-  ext i
-  have := congrArg (i ∈ ·) h
-  simp only [F2.support, mem_filter, mem_univ, true_and, eq_iff_iff] at this
-  rcases F2.eq_zero_or_eq_one (c i) with h1 | h1 <;>
-    rcases F2.eq_zero_or_eq_one (c' i) with h2 | h2 <;> simp_all
-
 theorem card_octads' : #(octads C) = weightDistribution C 8 := by
   rw [octads, weightDistribution]
-  exact card_image_of_injective _ supp_injective
+  exact card_image_of_injective _ F2.support_injective
 
 omit [DecidableEq ι] in
 /-- A `t`-set can lie in at most one support of a weight-`w` codeword when `2 (w - t) < d`. -/

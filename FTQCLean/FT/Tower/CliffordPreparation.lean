@@ -224,19 +224,6 @@ theorem card_prepareC (W : List (Gate Q)) :
 
 /-! ### The outputs -/
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem prepFirstH_univ {L : Type} (had : L → Bool) (P : List (L × Op Q)) :
-    PrepFirstH had Set.univ P := by
-  induction P with
-  | nil => trivial
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | prep q => exact ih.mono (Set.subset_univ _ |>.trans (by simp))
-    | cnot a b h => exact ⟨trivial, trivial, ih⟩
-    | meas q => exact ⟨trivial, ih⟩
-    | wait q => exact ⟨fun _ => trivial, ih⟩
-
 /-- The time steps of `prepareC`: all preparations, the gates one after another, the last waits. -/
 def prepareTime {W : List (Gate Q)} : PLab W → ℕ :=
   Sum.elim (fun _ => 0) (Sum.elim (fun j => j + 1) fun _ => W.length + 1)

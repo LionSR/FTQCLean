@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Reliability.Entropy.Retention
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.Noise.LocalStochastic
@@ -251,12 +252,6 @@ theorem toricCode_map_codeSpace_transversalCNOT (L : ℕ) (hL : 2 ≤ L) :
         (Clifford.transversalCNOT ((Fin L × Fin L) ⊕ (Fin L × Fin L))).mulVecLin =
       (toricCode L hL).twoBlock.toStabCode.codeSpace :=
   (toricCode L hL).map_codeSpace_transversalCNOT
-
-/-- **Bernoulli's inequality**: `1 - n p ≤ (1 - p)^n` for `p ≤ 1`. -/
-theorem CSSCode.one_sub_mul_le_one_sub_pow {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  have := one_add_mul_le_pow (a := -p) (by linarith) n
-  rwa [mul_neg, ← sub_eq_add_neg, ← sub_eq_add_neg] at this
 
 /-! ### Part 4: Punctured QRM `[[15, 1, 3]]` (`QRM15`) — transversal `CNOT` and non-Clifford `T` -/
 
@@ -560,7 +555,7 @@ theorem distillation_improves {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 100) :
   have hp0' : 0 ≤ p := hp0.le
   have hp1 : p ≤ 1 := by linarith
   have hbern : 1 - 15 * p ≤ (1 - p) ^ 15 := by
-    simpa using CSSCode.one_sub_mul_le_one_sub_pow hp1 15
+    simpa using Reliability.Retention.bernoulli hp1 15
   have hacc : (17 : ℝ) / 20 ≤ acceptProb p := by
     calc (17 : ℝ) / 20 ≤ 1 - 15 * p := by linarith
       _ ≤ (1 - p) ^ 15 := hbern

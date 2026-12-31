@@ -174,7 +174,7 @@ theorem noisyBranch_push : ∀ (P : Protocol n) (o : ℕ → ℕ → F2) (x z : 
     obtain ⟨κ, hκ, h⟩ := noisyBranch_push rest (fun i => o (i + 1)) (fun i => x (i + 1))
       (fun i => z (i + 1)) (a0 + x 0) (b0 + z 0)
     refine ⟨F2.sign ℂ (a0 ⬝ᵥ z 0) * κ, ?_, ?_⟩
-    · rw [star_mul, star_sgn]
+    · rw [star_mul, F2.star_sign]
       have hs := F2.sign_mul_self (R := ℂ) (a0 ⬝ᵥ z 0)
       linear_combination (κ * star κ) * hs + hκ
     · have hshift : (fun i => shiftOuts ((r, s', k) :: rest) o x z a0 b0 (i + 1)) =

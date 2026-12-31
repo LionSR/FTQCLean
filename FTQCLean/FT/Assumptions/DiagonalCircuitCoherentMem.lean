@@ -44,15 +44,12 @@ namespace DiagCirc
 variable {Q : Type*} [Fintype Q] [DecidableEq Q] {H : Type*} [AddCommGroup H] [Module ℂ H]
   {L : Type*} [Fintype L] [DecidableEq L]
 
-theorem toF2_injective : Function.Injective F2.ofBool := by
-  intro a b h; cases a <;> cases b <;> simp_all [F2.ofBool]
-
 omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
 theorem toF2_zl (zc : L → Pat → Q → Bool) (ρ : L → Pat) (q : Q) :
     ∀ ls : List L, F2.ofBool (zl zc ls ρ q) = (ls.map fun l => F2.ofBool (zc l (ρ l) q)).sum
   | [] => by simp [zl, F2.ofBool]
   | l :: ls => by
-    rw [List.map_cons, List.sum_cons, ← toF2_zl zc ρ q ls, ← toF2_xor]
+    rw [List.map_cons, List.sum_cons, ← toF2_zl zc ρ q ls, ← F2.ofBool_xor]
     rfl
 
 /-- The bath-valued input does not depend on the bit of `a` (it is `|+⟩` on `a`). -/
@@ -119,7 +116,7 @@ theorem exists_rho_of_placement (ss : List (Step Q)) (pos : L → ℕ) (ls : ℕ
   refine ⟨ρ, hρ, count_le_of_supp hρ, h, ?_⟩
   convert hp using 2
   funext k q
-  apply toF2_injective
+  apply F2.ofBool_injective
   rw [hZ, toF2_zl, ← List.sum_toFinset _ (hnd k), ← sum_filter]
   congr 1
   ext l

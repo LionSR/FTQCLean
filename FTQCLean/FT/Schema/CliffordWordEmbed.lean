@@ -262,7 +262,7 @@ theorem prod_hadamard_ite (s : Q → Bool) (x u : Q → F2) :
       ← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) _), ← pow_mul, mul_comm, pow_mul,
       Real.sq_sqrt (by norm_num)]
   rw [prod_congr rfl fun q _ => h1 q, prod_ite, prod_mul_distrib, prod_const,
-    ← CSSTower.sg_finset_sum,
+    ← F2.sign_sum,
     prod_boole, qubitVec, h2, h3]
   simp only [mem_filter, mem_univ, true_and, Bool.not_eq_true]
   split_ifs <;> ring

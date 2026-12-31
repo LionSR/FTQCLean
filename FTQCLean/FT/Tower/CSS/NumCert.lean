@@ -511,7 +511,7 @@ theorem meas_cert (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L
         refine (hW _).trans (Eq.trans ?_ (congrArg (F2.sign ℂ m * ·) (hW u)).symm)
         simp only [Pi.add_apply, Pi.single_apply, reduceCtorEq, ↓reduceIte, add_zero]
         split_ifs
-        · simp only [measPsi, star_mul', star_c2, star_sgnC]
+        · simp only [measPsi, star_mul', star_c2, F2.star_sign]
           generalize u (Sum.inr ⟨0, Kind.measX.arity_pos⟩) = w
           rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
             rcases F2.eq_zero_or_eq_one w with rfl | rfl <;> norm_num

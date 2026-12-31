@@ -334,17 +334,6 @@ theorem swap4_mem_unitaryGroup : swap4 ∈ unitaryGroup (F2 × F2) ℂ := by
     rfl
   exact h ▸ mapMat_mem_unitaryGroup Prod.swap_injective
 
-theorem cnot4_mem_unitaryGroup : Universality.CliffordTGate.cnotLocal ∈ unitaryGroup (F2 × F2) ℂ :=
-    by
-  have h : Universality.CliffordTGate.cnotLocal = mapMat fun y : F2 × F2 => (y.1, y.2 + y.1) := by
-    ext x y
-    rw [mapMat_apply]
-    rfl
-  rw [h]
-  refine mapMat_mem_unitaryGroup fun x y hxy => ?_
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxy
-  exact Prod.ext h₁ (add_right_cancel (h₂.trans (by rw [h₁])))
-
 theorem flipQubits_mem_unitaryGroup {G : Matrix (F2 × F2) (F2 × F2) ℂ}
     (hG : G ∈ unitaryGroup (F2 × F2) ℂ) : flipQubits G ∈ unitaryGroup (F2 × F2) ℂ :=
   reindex_mem_unitaryGroup (Equiv.prodComm F2 F2) G hG
@@ -423,11 +412,13 @@ theorem exists_localGates {n : ℕ} (g : RGate (Fin n)) :
       intro g' hg'
       unfold compileGate at hg'
       split_ifs at hg'
-      · exact mem_unitaryGroup_of_mem_downBlock cnot4_mem_unitaryGroup _ _ _ hg'
       · exact mem_unitaryGroup_of_mem_downBlock
-          (flipQubits_mem_unitaryGroup cnot4_mem_unitaryGroup) _ _ _ hg'
+          Universality.CliffordTGate.cnotLocal_mem_unitaryGroup _ _ _ hg'
+      · exact mem_unitaryGroup_of_mem_downBlock
+          (flipQubits_mem_unitaryGroup Universality.CliffordTGate.cnotLocal_mem_unitaryGroup) _ _ _
+              hg'
       · rw [List.mem_singleton.1 hg']
-        exact cnot4_mem_unitaryGroup
+        exact Universality.CliffordTGate.cnotLocal_mem_unitaryGroup
     have hnn : ∀ g' ∈ compileGate g, g'.IsNN := fun g' hg' =>
       isNN_of_mem_compile (C := [g]) (fun g₀ hg₀ => by rw [List.mem_singleton.1 hg₀]; exact h) g'
         (List.mem_flatMap.2 ⟨g, List.mem_singleton_self g, hg'⟩)

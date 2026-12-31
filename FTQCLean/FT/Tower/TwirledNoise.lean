@@ -203,7 +203,8 @@ noncomputable def pf (op : Op Q) (g : Fault) : Matrix (Q → F2) (Q → F2) ℂ 
 
 theorem sg_conj_sandwich {n : Type} [Fintype n] (c : F2) (M Y : Matrix n n ℂ) :
     (F2.sign ℂ c • M) * Y * (F2.sign ℂ c • M)ᴴ = M * Y * Mᴴ := by
-  rw [conjTranspose_smul, star_sg, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+  rw [conjTranspose_smul, F2.star_sign, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
+      smul_smul,
     F2.sign_mul_self, one_smul]
 
 theorem pf_mul_skraus (β h p d : Bool) (op : Op Q) (f g : Fault) (m : Bool) :
@@ -569,7 +570,7 @@ theorem twirl_channel (q : Q) (c : J → Bool × Bool → ℂ) (Y : Matrix (Q �
     refine Finset.sum_congr rfl fun τ _ => ?_
     rw [conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
     congr 1
-    simp only [hf, star_mul', star_sg]
+    simp only [hf, star_mul', F2.star_sign]
     have : star (1 / 2 : ℂ) = 1 / 2 := by simp
     rw [this]
     ring

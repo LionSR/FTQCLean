@@ -103,7 +103,7 @@ theorem sum_choose_mul_sgn {C : LinearCode (ZMod 2) ι} {z : ι → ZMod 2} {j :
       intro hmem
       have h1 := hz _ hmem
       rw [hammingDist_eq_hammingNorm, show -z + (F2.indicator R + z) = F2.indicator R by
-        abel, PerfectCode.hammingNorm_ind] at h1
+        abel, F2.hammingNorm_indicator] at h1
       have := card_le_card (mem_powerset.1 hR)
       omega
     rw [← mul_sum, sum_sgn_dotProduct, dual_dual]

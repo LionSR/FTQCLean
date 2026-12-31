@@ -250,10 +250,11 @@ theorem pkr_xz_mulVec_of_zeroOff {T : Finset Q} {φ : (Q → F2) → ℂ} (h : Z
     rw [prj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, hz]
     module
   cases b
-  · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false, one_mulVec]
+  · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, F2.ofBool_false,
+      one_mulVec]
     rw [hp, F2.sign_zero]
     norm_num
-  · simp only [pkr, ite_true, bf_true, zero_mulVec]
+  · simp only [pkr, ite_true, F2.ofBool_true, zero_mulVec]
     rw [← mulVec_mulVec, hp, F2.sign_one]
     simp
 

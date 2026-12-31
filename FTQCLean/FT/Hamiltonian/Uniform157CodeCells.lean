@@ -920,7 +920,8 @@ theorem mCopy_cellWord_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l :
   funext x
   refine (Finset.sum_eq_single l (fun l' _ hl' => Finset.sum_eq_zero fun i _ => ?_)
     (fun h => absurd (Finset.mem_univ l) h)).trans ?_
-  · rw [cellWord_apply_of_ne d fun j => measCell_ne E σ (Ne.symm hl') j i, bf_false, ite_self]
+  · rw [cellWord_apply_of_ne d fun j => measCell_ne E σ (Ne.symm hl') j i, F2.ofBool_false,
+      ite_self]
   · by_cases hk : measKind E l = some false
     · simp only [hk, true_and, ↓reduceIte, cellWord_apply (measCell_injective E σ l)]
       rfl
@@ -934,7 +935,8 @@ theorem mZ_cellWord_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.
   funext x
   refine (Finset.sum_eq_single l (fun l' _ hl' => Finset.sum_eq_zero fun i _ => ?_)
     (fun h => absurd (Finset.mem_univ l) h)).trans ?_
-  · rw [cellWord_apply_of_ne d fun j => measCell_ne E σ (Ne.symm hl') j i, bf_false, ite_self]
+  · rw [cellWord_apply_of_ne d fun j => measCell_ne E σ (Ne.symm hl') j i, F2.ofBool_false,
+      ite_self]
   · by_cases hk : measKind E l = some true
     · simp only [hk, true_and, ↓reduceIte, cellWord_apply (measCell_injective E σ l)]
       rfl

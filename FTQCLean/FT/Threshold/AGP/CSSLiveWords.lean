@@ -47,12 +47,6 @@ namespace Compile
 
 open CSSTower (PSt)
 
-theorem basis_randPic (b : Bool) : (randPic b).basis b = true := by
-  cases b <;> rfl
-
-theorem eq_randPic {p : Pic} {b : Bool} (h : p.basis b = true) : p = randPic b := by
-  cases p <;> cases b <;> simp_all [randPic, Pic.basis]
-
 variable {Out : Type} (C : CSSTower.Circuit Out)
 
 /-- **The tape of `C` decoded from the tape `ω` of `FT(C)`**: at a preparation, the parity of the

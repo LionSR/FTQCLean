@@ -20,7 +20,7 @@ namespace BernoulliShift
 
 variable {p q r n t : ℝ}
 
-private theorem log_ratio_le (hx : 0 < q) (hy : 0 < r) :
+theorem log_ratio_le (hx : 0 < q) (hy : 0 < r) :
     r * (log q - log r) ≤ q - r := by
   rw [← log_div hx.ne' hy.ne']
   have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hx hy)) hy.le

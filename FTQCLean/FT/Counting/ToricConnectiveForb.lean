@@ -1013,7 +1013,7 @@ theorem polygonCount_memory10 (hL : 3 ≤ L) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   have hcard := card_simpleCycles_le_of_forbCert certForb3
     (V := Fin (T + 1) × Site L) (ι := Location L T) linkEnds (startVerts L T)
-    mem_startVerts' (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link k
+    mem_startVerts (footprint_linkEnds_injective hL) step3 execStep_step3_loop step3_of_link k
   have hTL2_nonneg : (0 : ℝ) ≤ (T : ℝ) * (L : ℝ) ^ 2 := by positivity
   have hmu_pow : (0 : ℝ) ≤ (4761 / 1000 : ℝ) ^ (k + 1) := by positivity
   have hconst : ((certForb3.w certForb3.initState : ℕ) : ℝ) / ((certForb3.wMin : ℕ) : ℝ) ≤
@@ -1023,7 +1023,7 @@ theorem polygonCount_memory10 (hL : 3 ≤ L) :
     rw [hw0, hwm]; norm_num
   have hnum : ((certForb3.num : ℕ) : ℝ) / ((certForb3.den : ℕ) : ℝ) = (4761 / 1000 : ℝ) := by
     change ((4761 : ℕ) : ℝ) / ((1000 : ℕ) : ℝ) = _; norm_num
-  rw [card_startVerts', hnum] at hcard
+  rw [card_startVerts, hnum] at hcard
   calc
     ((univ.filter fun C : Finset (Location L T) =>
         LabelledCycles.IsSimpleCycle linkEnds C ∧ C.card = k + 2).card : ℝ)

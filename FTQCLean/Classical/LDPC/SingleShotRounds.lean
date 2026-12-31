@@ -305,13 +305,6 @@ def Mass (colour : ι → γ) (W : ℕ) (m c₂ : ℝ) : Prop :=
       m * ((hammingNorm (HX *ᵥ x) : ℝ) - c₂ * ov D (HX *ᵥ x)) ≤
         ∑ i ∈ A, (hammingNorm (HX *ᵥ pick i) : ℝ)
 
-theorem ov_le_hammingNorm_left {α : Type*} [Fintype α] (s d : α → F2) :
-    ov s d ≤ hammingNorm s := by
-  unfold ov hammingNorm
-  refine card_le_card fun k hk => ?_
-  simp only [mem_filter, mem_univ, true_and] at hk ⊢
-  exact hk.1
-
 /-- **Lemma `pn synd decrease`** (FGL, lines 1066–1122). Assume the colouring of Lemma
 `partition` with sets `N i` of at most `b` checks, and the mass hypothesis. Let the observed
 syndrome be `σ = HX x + D` with `|x| < W` and `|σ| ≥ c |D|`. Then a sweep of the maximal rule

@@ -224,7 +224,7 @@ them. -/
 theorem mem_awCirc {x : (gword gl r).C.L × Op (gword gl r).C.Q} (hx : x ∈ (gword gl r).C.prog) :
     ((labEmb gl r x.1, x.2) : (awCirc (plainW gl) noRead r).C.L × Op _) ∈
       (awCirc (plainW gl) noRead r).C.prog := by
-  rcases mem_compProg hx with ⟨i, ⟨l, op⟩, hy, rfl⟩ | ⟨y, hy, rfl⟩
+  rcases DistillTower.mem_compProg hx with ⟨i, ⟨l, op⟩, hy, rfl⟩ | ⟨y, hy, rfl⟩
   · exact mem_facBlk (accirc (plainW gl) noRead) (amag (plainW gl) noRead) (Fac.depth r) (r := i) hy
   · refine List.mem_append_right _ (List.mem_map.2 ⟨(consEmb gl.get y.1, y.2), ?_, rfl⟩)
     rw [prog_accirc]

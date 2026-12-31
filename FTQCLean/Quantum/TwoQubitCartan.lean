@@ -347,7 +347,7 @@ theorem exists_so4_mul_diag_mul_so4_transpose {M : Matrix (Fin 4) (Fin 4) ℂ}
   let A : Matrix (Fin 4) (Fin 4) ℂ := Mᵀ * M
   have hA_symm : Aᵀ = A := by simp [A, Matrix.transpose_mul]
   have hA_unit : A ∈ Matrix.unitaryGroup (Fin 4) ℂ :=
-    Submonoid.mul_mem _ (transpose_mem_unitaryGroup hM) hM
+    Submonoid.mul_mem _ (Matrix.transpose_mem_unitaryGroup_iff.mpr hM) hM
   have hAA : A * Aᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hA_unit
   let R : Matrix (Fin 4) (Fin 4) ℝ := A.map Complex.re
   let S : Matrix (Fin 4) (Fin 4) ℝ := A.map Complex.im
@@ -742,7 +742,7 @@ private theorem quatMat_conj_perp (α β c s : ℝ) (v u w : Fin 3 → ℝ)
     linear_combination u 2 * hcos - β ^ 2 * u 2 * hv + 2 * β ^ 2 * v 2 * hvu +
       (v 0 * u 1 - v 1 * u 0) * hsin
 
-private theorem exists_half_angle {c s : ℝ} (hcs : c ^ 2 + s ^ 2 = 1) :
+theorem exists_half_angle {c s : ℝ} (hcs : c ^ 2 + s ^ 2 = 1) :
     ∃ α β : ℝ, α ^ 2 + β ^ 2 = 1 ∧ α ^ 2 - β ^ 2 = c ∧ 2 * α * β = s := by
   let zcs : ℂ := (c : ℂ) + Complex.I * (s : ℂ)
   have hzcs_norm : ‖zcs‖ = 1 := by

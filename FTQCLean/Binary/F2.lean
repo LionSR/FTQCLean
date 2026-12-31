@@ -7,6 +7,7 @@ import FTQCLean.ForMathlib.Coding.Hamming
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Star.Basic
 import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.ZMod.Basic
 import Mathlib.InformationTheory.Hamming
@@ -149,6 +150,26 @@ def ofBool (b : Bool) : F2 :=
 theorem ofBool_decide (x : F2) : ofBool (decide (x = 1)) = x := by
   revert x; decide
 
+@[simp] theorem ofBool_false : ofBool false = 0 := rfl
+
+@[simp] theorem ofBool_true : ofBool true = 1 := rfl
+
+/-- The bit of an exclusive or is the sum of the bits. -/
+@[simp] theorem ofBool_xor (a b : Bool) : ofBool (xor a b) = ofBool a + ofBool b := by
+  cases a <;> cases b <;> decide
+
+/-- The bit of a conjunction is the product of the bits. -/
+theorem ofBool_and (a b : Bool) : ofBool (a && b) = ofBool a * ofBool b := by
+  cases a <;> cases b <;> rfl
+
+/-- The bit of a Boolean is nonzero exactly when the Boolean is true. -/
+theorem ofBool_ne_zero_iff (a : Bool) : ofBool a ≠ 0 ↔ a = true := by
+  cases a <;> decide
+
+/-- A Boolean is determined by its bit. -/
+theorem ofBool_injective : Function.Injective ofBool := by
+  decide
+
 /-- The sign `(-1) ^ a` times itself is one. -/
 theorem neg_one_pow_val_mul_self {R : Type*} [Monoid R] [HasDistribNeg R] (a : F2) :
     (-1 : R) ^ a.val * (-1) ^ a.val = 1 := by
@@ -201,11 +222,55 @@ theorem sign_eq_ite (a : F2) : sign R a = if a = 0 then 1 else -1 := by
   · simp
   · rw [ite_eq_right one_ne_zero, sign_one]
 
+/-- A sign is nonzero. -/
+theorem sign_ne_zero {R : Type*} [Ring R] [Nontrivial R] (a : F2) : sign R a ≠ 0 :=
+  left_ne_zero_of_mul_eq_one (sign_mul_self a)
+
+/-- The sign determines the bit when `2 ≠ 0`. -/
+theorem sign_injective {R : Type*} [Ring R] [NeZero (2 : R)] : Function.Injective (sign R) := by
+  have h2 : (-1 : R) ≠ 1 := fun h => two_ne_zero (α := R) <|
+    calc (2 : R) = 1 + 1 := one_add_one_eq_two.symm
+      _ = -1 + 1 := by rw [h]
+      _ = 0 := neg_add_cancel 1
+  intro a b h
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl
+  · rfl
+  · rw [sign_zero, sign_one] at h
+    exact absurd h.symm h2
+  · rw [sign_zero, sign_one] at h
+    exact absurd h h2
+  · rfl
+
+/-- The sign of a sum of bits is the product of the signs. -/
+theorem sign_sum {R ι : Type*} [CommRing R] (s : Finset ι) (f : ι → F2) :
+    sign R (∑ j ∈ s, f j) = ∏ j ∈ s, sign R (f j) :=
+  neg_one_pow_val_sum s f
+
+/-- The power `(-1) ^ a` of a bit is its sign. -/
+theorem neg_one_pow_val_eq_sign {R : Type*} [Monoid R] [HasDistribNeg R] (a : F2) :
+    (-1 : R) ^ a.val = sign R a :=
+  rfl
+
+/-- A sign has absolute value one. -/
+theorem abs_sign {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] (a : F2) :
+    |sign R a| = 1 :=
+  abs_neg_one_pow _
+
+/-- A sign is real. -/
+@[simp] theorem star_sign {R : Type*} [Ring R] [StarRing R] (a : F2) :
+    star (sign R a) = sign R a := by
+  rw [sign, star_pow, star_neg, star_one]
+
 end Sign
 
 /-- The sign of a Boolean, with `true` giving `-1`. -/
 def boolSign (R : Type*) [One R] [Neg R] (b : Bool) : R :=
   if b then -1 else 1
+
+/-- The sign of a Boolean squares to one. -/
+theorem boolSign_mul_self {R : Type*} [Monoid R] [HasDistribNeg R] (b : Bool) :
+    boolSign R b * boolSign R b = 1 := by
+  cases b <;> simp [boolSign]
 
 /-- The spin of a Boolean, with `true` giving `1`. -/
 def boolSpin (R : Type*) [One R] [Neg R] (b : Bool) : R :=
@@ -294,6 +359,25 @@ theorem indicator_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
     indicator S i = if i ∈ S then 1 else 0 :=
   rfl
 
+@[simp]
+theorem support_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
+    support (indicator S) = S := by
+  ext i
+  by_cases hi : i ∈ S <;> simp [hi]
+
+@[simp]
+theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
+    hammingNorm (indicator S) = S.card := by
+  rw [← card_support, support_indicator]
+
+/-- A binary vector is determined by its support. -/
+theorem support_injective [Fintype ι] : Function.Injective (support : (ι → F2) → Finset ι) := by
+  intro c c' h
+  funext i
+  have hi : c i ≠ 0 ↔ c' i ≠ 0 := by rw [← mem_support, h, mem_support]
+  rcases eq_zero_or_eq_one (c i) with h1 | h1 <;>
+    rcases eq_zero_or_eq_one (c' i) with h2 | h2 <;> simp_all
+
 /-- The value of a product of bits is the product of the values. -/
 theorem val_mul (a b : F2) : (a * b).val = a.val * b.val := by
   revert a b; decide
@@ -336,6 +420,19 @@ theorem update_add_single [DecidableEq ι] (u : ι → F2) (i : ι) (a b : F2) :
 
 /-- Bit `i` of the natural number `x`, as an element of `F2`. -/
 def ofNatBit (x i : ℕ) : F2 := if x.testBit i then 1 else 0
+
+@[simp] theorem ofNatBit_zero (i : ℕ) : ofNatBit 0 i = 0 := by
+  simp [ofNatBit]
+
+/-- A bit of an exclusive or is the sum of the bits. -/
+theorem ofNatBit_xor (x y i : ℕ) : ofNatBit (x ^^^ y) i = ofNatBit x i + ofNatBit y i := by
+  simp only [ofNatBit, Nat.testBit_xor]
+  cases x.testBit i <;> cases y.testBit i <;> decide
+
+/-- The bits of a power of two. -/
+theorem ofNatBit_two_pow (k i : ℕ) : ofNatBit (2 ^ k) i = if k = i then 1 else 0 := by
+  rw [ofNatBit, Nat.testBit_two_pow]
+  by_cases h : k = i <;> simp [h]
 
 end F2
 

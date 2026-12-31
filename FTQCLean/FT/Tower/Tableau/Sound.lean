@@ -74,7 +74,7 @@ theorem measStep_sound (M : Pauli Q) (hM : M.IsHermitian) (l : ℕ) (τ : ℕ �
     have h2 := Pauli.measProj_mul_toMatrix_self hM (τ l)
     unfold SPauli.Fixes
     simp only [sgnBit_singleton]
-    rw [mulVec_mulVec, ← h1, h2, Matrix.smul_mulVec, neg_one_pow_val]
+    rw [mulVec_mulVec, ← h1, h2, Matrix.smul_mulVec, F2.neg_one_pow_val_eq_sign]
   have hprod : ∀ e ∈ S, ∀ g ∈ S, anti M e.p = true → anti M g.p = true →
       (e.mul g).Fixes τ (Pm *ᵥ ψ) := by
     intro e he g hg hae hag

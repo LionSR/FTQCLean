@@ -491,7 +491,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
       Bool.xor_false]
     rw [dgX_pst, Function.update_of_ne (by simp), hY, sX_fr, teD_zero]
     simp only [pst_smul, smul_smul]
-    rw [CSSTower.bf_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
+    rw [F2.ofBool_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
     · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, CSSTower.norm_sg, hatW_magZ,
         norm_hatW_magY_sq, norm_is2_sq, one_pow, mul_one, Fin.prod_univ_six]
@@ -511,7 +511,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
     rw [Matrix.mulVec_mulVec, Qubit.onSite_mul, he1, sD_teD_one, add_assoc z, ← Pi.single_add]
     have hz : F2.ofBool (fa 0) + (F2.ofBool (mm 3 ^^ fa 1) + x q) =
       F2.ofBool (mm 3 ^^ (fa 0 ^^ fa 1)) + x q := by
-      simp only [CSSTower.bf_xor]
+      simp only [F2.ofBool_xor]
       ring
     rw [hz]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
@@ -679,7 +679,7 @@ theorem kraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b : Bo
   rw [← Matrix.mulVec_mulVec, hP]
   cases b
   · simp only [Bool.false_eq_true, ite_false]
-    rw [toF_single, bf_false, Pi.single_zero, pmat_zero_zero, Matrix.one_mulVec]
+    rw [toF_single, F2.ofBool_false, Pi.single_zero, pmat_zero_zero, Matrix.one_mulVec]
   · simp
 
 omit [Fintype ι] [DecidableEq ι] in

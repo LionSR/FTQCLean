@@ -46,7 +46,7 @@ theorem ofSymp_mul_apply (v : Symp Q F2) (A : Matrix (Q → F2) X ℂ) (y : Q �
       F2.sign ℂ (Symp.z v ⬝ᵥ (y + Symp.x v)) * A (y + Symp.x v) x := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [F2.vec_add_add_cancel, neg_one_pow_val]
+    simp [F2.vec_add_add_cancel, F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp
@@ -72,7 +72,7 @@ theorem ofSymp_extendInl_mul_encG (v : Symp (Fin n × B) F2) (ω : Fin n → Mat
   ext y x
   rw [ofSymp_mul_apply]
   simp only [encLoc]
-  rw [dotProduct_sum_elim _ _ (fun a => rfl), sgnC_sum, mul_left_comm]
+  rw [dotProduct_sum_elim _ _ (fun a => rfl), F2.sign_sum, mul_left_comm]
   congr 1
   · congr 1
     apply propext

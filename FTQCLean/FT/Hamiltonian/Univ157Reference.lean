@@ -262,19 +262,19 @@ theorem prepX_mulVec {ψ : (Q → F2) → ℂ} {q : Q} (h : ZeroAt ψ q) (b : Bo
   rcases F2.eq_zero_or_eq_one (z q) with hz | hz
   · rw [hu0 hz]
     cases b
-    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
+    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, F2.ofBool_false]
       rw [e3, hp z hz]
       ring
-    · simp only [pkr, mpow, ite_true, bf_true]
+    · simp only [pkr, mpow, ite_true, F2.ofBool_true]
       rw [← mulVec_mulVec, e2, e3, hp z hz, hz, F2.sign_zero]
       ring
   · have hψ : ψ z = 0 := h z (by rw [hz]; decide)
     rw [hu1 hz]
     cases b
-    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
+    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, F2.ofBool_false]
       rw [e3, hψ, F2.sign_zero]
       ring
-    · simp only [pkr, mpow, ite_true, bf_true]
+    · simp only [pkr, mpow, ite_true, F2.ofBool_true]
       rw [← mulVec_mulVec, e2, e3, hψ, hz, F2.sign_one]
       ring
 

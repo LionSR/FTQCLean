@@ -92,7 +92,7 @@ private theorem rzGate_eq_v4 (θ : ℝ) :
     rzGate θ = Uq (v4 (Real.cos (θ / 2)) 0 0 (Real.sin (θ / 2))) := by
   rw [rzGate]; congr 1; funext j; fin_cases j <;> rfl
 
-private theorem Φ_sum_fin {r : ℕ} (G : Fin r → Fin 4 → Fin 4 → ℝ) (ρ : Q1) :
+theorem Φ_sum_fin {r : ℕ} (G : Fin r → Fin 4 → Fin 4 → ℝ) (ρ : Q1) :
     ∑ k, Φ (G k) ρ = Φ (fun j l => ∑ k, G k j l) ρ := by
   simp only [Φ, Complex.ofReal_sum, Finset.sum_smul]
   rw [Finset.sum_comm]

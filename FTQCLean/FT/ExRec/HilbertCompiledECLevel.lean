@@ -413,7 +413,7 @@ the circuit of idles and `CNOT`s with block-local faults confined to the bad loc
 noncomputable def chLevelG [Nonempty B] :
     ChLevel (D.compileG G) (D.blk1G G) D.circuit.toCh D.lay 1 (Fin G.N) (Fin 7) :=
   ChLevel.ofWitness (D.embG G) (fun j _ => D.gate_local j) fun {F'} r => by
-    obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
+    obtain ⟨f⟩ := Matrix.nonempty_of_trace_eq_one _ r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : EnvE2 r.Eb := (0, fun _ => f (b₀, dq 0))
     let g0 : B → (ECQ2 → F2) × (ECQ2 → r.Eb) := fun _ => (0, fun _ => f (b₀, dq 0))

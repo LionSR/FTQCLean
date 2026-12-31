@@ -103,13 +103,6 @@ theorem zeroState_eq_proj : zeroState κ = proj (ketZero κ) := by
     Pi.single_apply]
   by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> simp [ha, hb, eq_comm]
 
-theorem fidelity_conj_isometry {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β]
-    {A : Matrix β α ℂ} (hA : Aᴴ * A = 1) (X : Matrix α α ℂ) (v : α → ℂ) :
-    star (A *ᵥ v) ⬝ᵥ (A * X * Aᴴ) *ᵥ (A *ᵥ v) = star v ⬝ᵥ X *ᵥ v := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
-  simp only [← Matrix.mul_assoc]
-  rw [hA, Matrix.one_mul, Matrix.mul_assoc X, hA, Matrix.mul_one]
-
 theorem posSemidef_mulVec_eq_zero_of_dotProduct_eq_zero {α : Type*} [Fintype α]
     {ρ : Matrix α α ℂ} (hρ : ρ.PosSemidef) {u : α → ℂ} (hu : star u ⬝ᵥ ρ *ᵥ u = 0) :
     ρ *ᵥ u = 0 := by

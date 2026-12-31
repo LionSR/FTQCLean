@@ -182,7 +182,7 @@ theorem isPure_of_mds {δ : ℕ} (hK : 2 ≤ finrank ℂ Q)
 
 /-- The moment sums of a code that is pure up to weight `m`, on `m + e + 2` qubits, at
 `s ≥ e`: only `A_0`, `A_{m+1}` and `A_{m+2}` contribute. -/
-private theorem sum_eq_three_terms {m e s : ℕ} {a : ℕ → ℝ}
+theorem sum_eq_three_terms {m e s : ℕ} {a : ℕ → ℝ}
     (hz : ∀ j, 0 < j → j ≤ m → a j = 0) (hs : e ≤ s) :
     ∑ j ∈ range (m + e + 2 + 1), a j * ((m + e + 2 - j).choose s : ℝ) =
       a 0 * ((m + e + 2).choose s : ℝ) + a (m + 1) * ((e + 1).choose s : ℝ) +

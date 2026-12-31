@@ -70,9 +70,6 @@ namespace CodeDeformation
 
 /-! ### Signs, typed Pauli operators and single projectors -/
 
-theorem star_sgn (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
 variable {n : ℕ}
 
 /-- The `X`-type (`true`) or `Z`-type (`false`) Pauli operator with support vector `v`. -/
@@ -142,7 +139,7 @@ theorem commute_proj {U : Matrix (Fin n → F2) (Fin n → F2) ℂ} {t : Bool} {
 
 theorem conjTranspose_proj (t : Bool) (v : Fin n → F2) (a : F2) :
     (proj t v a)ᴴ = proj t v a := by
-  simp [proj, Matrix.conjTranspose_smul, Matrix.conjTranspose_add, conjTranspose_op, star_sgn]
+  simp [proj, Matrix.conjTranspose_smul, Matrix.conjTranspose_add, conjTranspose_op, F2.star_sign]
 
 theorem proj_mul_self (t : Bool) (v : Fin n → F2) (a : F2) :
     proj t v a * proj t v a = proj t v a := by
@@ -648,7 +645,7 @@ theorem checkStep_sound {n : ℕ} {r : MRound} {s s' : MStage} (h : checkStep n 
   have h1 := checkTarget_sound (n := n) (hτ.1 _ hmem)
   have hget : (s'.toStage n).gens τ = (s'.gens τ).map (vecOfMask n) := rfl
   simp only [hget, List.getElem_map]
-  have h0 : vecOfMask n 0 = 0 := funext fun j => bitAt_zero _
+  have h0 : vecOfMask n 0 = 0 := funext fun j => F2.ofNatBit_zero _
   rw [h0] at h1
   have hd : (s'.gens τ).getD i 0 = (s'.gens τ)[i] := List.getD_eq_getElem _ _ hi'
   simp only [certOf, hd]
@@ -751,7 +748,7 @@ omit [DecidableEq ι] in
 theorem conjTranspose_hadamardAll :
     (hadamardAll : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = hadamardAll := by
   ext x y
-  rw [Matrix.conjTranspose_apply, hadamardAll_apply, hadamardAll_apply, star_mul', star_sgn,
+  rw [Matrix.conjTranspose_apply, hadamardAll_apply, hadamardAll_apply, star_mul', F2.star_sign,
     dotProduct_comm]
   congr 1
   simp

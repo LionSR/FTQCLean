@@ -41,7 +41,7 @@ def flipIf (b : Bool) (k : ℕ) : ℕ := if b then 2 ^ k else 0
 
 theorem bitAt_flipIf (b : Bool) (k j : ℕ) :
     F2.ofNatBit (flipIf b k) j = if b = true ∧ k = j then 1 else 0 := by
-  cases b <;> simp [flipIf, bitAt_two_pow]
+  cases b <;> simp [flipIf, F2.ofNatBit_two_pow]
 
 /-- The symplectic vector with `x` part the mask `s.1` and `z` part the mask `s.2`. -/
 def sympOf (n : ℕ) (s : ℕ × ℕ) : Symp (Fin n) F2 :=
@@ -61,7 +61,7 @@ def gateStep : CliffordGate (Fin n) → ℕ × ℕ → ℕ × ℕ
 
 theorem vecOfMask_xor_flipIf (x : ℕ) (b : Bool) (k : Fin n) (j : Fin n) :
     vecOfMask n (x ^^^ flipIf b k) j = vecOfMask n x j + if b = true ∧ k = j then 1 else 0 := by
-  simp only [vecOfMask, bitAt_xor, bitAt_flipIf, Fin.val_inj]
+  simp only [vecOfMask, F2.ofNatBit_xor, bitAt_flipIf, Fin.val_inj]
 
 theorem vecOfMask_apply (x : ℕ) (j : Fin n) :
     vecOfMask n x j = if x.testBit j then 1 else 0 := rfl
@@ -283,7 +283,7 @@ theorem maskMatrix_mulVec_eq_zero_iff {k : Type*} (N : ℕ) (rows : k → ℕ) (
 theorem toSymp_X (q : Fin n) : (Pauli.X q : Pauli (Fin n)).toSymp = sympOf n (2 ^ q.val, 0) := by
   simp only [GenPauli.X_def, GenPauli.toSymp_ofX, sympOf, Symp.mk_inj]
   refine ⟨?_, ?_⟩ <;> funext j
-  · simp [vecOfMask, bitAt_two_pow, Pi.single_apply, Fin.val_inj, eq_comm]
+  · simp [vecOfMask, F2.ofNatBit_two_pow, Pi.single_apply, Fin.val_inj, eq_comm]
   · simp [vecOfMask]
 
 /-- The masks `(0, 2 ^ q)` represent `Z_q`. -/
@@ -291,19 +291,19 @@ theorem toSymp_Z (q : Fin n) : (Pauli.Z q : Pauli (Fin n)).toSymp = sympOf n (0,
   simp only [GenPauli.Z_def, GenPauli.toSymp_ofZ, sympOf, Symp.mk_inj]
   refine ⟨?_, ?_⟩ <;> funext j
   · simp [vecOfMask]
-  · simp [vecOfMask, bitAt_two_pow, Pi.single_apply, Fin.val_inj, eq_comm]
+  · simp [vecOfMask, F2.ofNatBit_two_pow, Pi.single_apply, Fin.val_inj, eq_comm]
 
 /-- The masks `(2 ^ q, 2 ^ q)` represent `Y_q`. -/
 theorem toSymp_Y (q : Fin n) : (Pauli.Y q).toSymp = sympOf n (2 ^ q.val, 2 ^ q.val) := by
   simp only [Pauli.Y, GenPauli.toSymp, sympOf, Symp.mk_inj]
   refine ⟨?_, ?_⟩ <;> funext j <;>
-    simp [vecOfMask, bitAt_two_pow, Pi.single_apply, Fin.val_inj, eq_comm]
+    simp [vecOfMask, F2.ofNatBit_two_pow, Pi.single_apply, Fin.val_inj, eq_comm]
 
 theorem sympOf_xor (s s' : ℕ × ℕ) :
     sympOf n (s.1 ^^^ s'.1, s.2 ^^^ s'.2) = sympOf n s + sympOf n s' := by
   simp [sympOf, vecOfMask_xor]
 
-@[simp] theorem vecOfMask_zero : vecOfMask n 0 = 0 := funext fun _ => bitAt_zero _
+@[simp] theorem vecOfMask_zero : vecOfMask n 0 = 0 := funext fun _ => F2.ofNatBit_zero _
 
 /-- The masks of the single-qubit Pauli `τ` on qubit `q`. -/
 def spMask (q : Fin n) : SinglePauliType → ℕ × ℕ

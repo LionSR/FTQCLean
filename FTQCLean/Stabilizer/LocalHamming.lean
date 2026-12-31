@@ -24,10 +24,6 @@ open Finset Module
 
 namespace QCode
 
-/-- Adding sites cannot shrink a Hamming ball. -/
-theorem volume_mono (t : ℕ) {m n : ℕ} (h : m ≤ n) : volume t m ≤ volume t n :=
-  sum_le_sum fun _ _ => Nat.mul_le_mul_left _ (Nat.choose_le_choose _ h)
-
 end QCode
 
 namespace Symp

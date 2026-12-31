@@ -38,9 +38,6 @@ variable {Ev : Type} [DecidableEq Ev]
 /-- The product of the signs of the terms in `F`. -/
 def signs (F : Finset Ev) (ε : Ev → Bool) : ℂ := ∏ p ∈ F, F2.boolSign ℂ (ε p)
 
-theorem sgn_mul_self (b : Bool) : F2.boolSign ℂ b * F2.boolSign ℂ b = 1 := by cases b <;>
-  simp [F2.boolSign]
-
 omit [DecidableEq Ev] in
 theorem star_signs (F : Finset Ev) (ε : Ev → Bool) : star (signs F ε) = signs F ε := by
   unfold signs

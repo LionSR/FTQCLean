@@ -106,7 +106,7 @@ theorem flipVec_full_eq (μ : ΛFull.Mech) :
   change c.pauliFlipVec ⟨MechFull.stepN μ, MechFull.stepN_lt μ⟩ (MechFull.pauli μ) m +
     F2.ofNatBit (MechFull.roMask μ) m.val = _
   rw [pauliFlipVec_eq_bitAt circuit _ _ (MechFull.masks μ) (MechFull.toSymp_pauli μ)]
-  simp only [MechFull.flipMask, bitAt_xor]
+  simp only [MechFull.flipMask, F2.ofNatBit_xor]
 
 /-- The single-qubit faults of the output readout that flip `Ȳ` and no detector, as
 `(step, qubit, Pauli)`; found by the enumeration of `undetected_harmful_check`. -/

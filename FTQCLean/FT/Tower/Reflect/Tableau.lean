@@ -142,9 +142,6 @@ theorem testBit_setBit_ι (n : ℕ) (b : Bool) (q j : Q') :
   rw [testBit_setBit]
   exact if_congr ⟨fun h => N.ι_injective h, fun h => h ▸ rfl⟩ rfl rfl
 
-theorem b2f_and (a b : Bool) : F2.ofBool (a && b) = F2.ofBool a * F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 theorem toPhase_b2f (a : Bool) : F2.toPhase (F2.ofBool a) = ((if a then 2 else 0 : ℕ) : ZMod 4) :=
   by
   cases a <;> decide
@@ -168,10 +165,7 @@ theorem dotM_eq {pos : List ℕ} (hpos : Enum N pos) (a b : ℕ) :
     simp only [List.mem_toFinset, Finset.mem_image, Finset.mem_univ, true_and]
     exact ⟨fun h => ⟨N.dq i, hpos.cover i h⟩, fun ⟨q, hq⟩ => hq ▸ hpos.mem q⟩
   rw [himg, Finset.sum_image fun x _ y _ h => N.ι_injective h]
-  simp [b2f_and]
-
-theorem b2f_ne_zero_iff (a : Bool) : F2.ofBool a ≠ 0 ↔ a = true := by
-  cases a <;> decide
+  simp [F2.ofBool_and]
 
 /-- The product of masked operators decodes to the product. -/
 theorem decP_mulM {pos : List ℕ} (hpos : Enum N pos) (e g : MP) :
@@ -193,7 +187,7 @@ theorem decP_hM (j : Q') (m : MP) :
   · simp only [testBit_setBit_ι, Function.update_apply]
     split_ifs <;> simp
   · simp only [Nat.cast_add]
-    rw [← b2f_and, toPhase_b2f]
+    rw [← F2.ofBool_and, toPhase_b2f]
 
 /-- The phase gate on masks decodes to the phase gate. -/
 theorem decP_sM (j : Q') (m : MP) :
@@ -220,12 +214,12 @@ theorem decP_cM (c t : Q') (m : MP) :
 theorem anti_Z (j : Q') (m : MP) :
     anti (Pauli.Z j) (decP N m).p = m.x.testBit (N.ι j) := by
   simp only [anti, Symp.form_apply, GenPauli.x_toSymp, GenPauli.z_toSymp, decP]
-  simp [GenPauli.Z, GenPauli.ofZ, b2f_ne_zero_iff]
+  simp [GenPauli.Z, GenPauli.ofZ, F2.ofBool_ne_zero_iff]
 
 theorem anti_X (j : Q') (m : MP) :
     anti (Pauli.X j) (decP N m).p = m.z.testBit (N.ι j) := by
   simp only [anti, Symp.form_apply, GenPauli.x_toSymp, GenPauli.z_toSymp, decP]
-  simp [GenPauli.X, GenPauli.ofX, b2f_ne_zero_iff]
+  simp [GenPauli.X, GenPauli.ofX, F2.ofBool_ne_zero_iff]
 
 theorem decP_measStepM {pos : List ℕ} (hpos : Enum N pos) (M : Pauli Q') (a : MP → Bool)
     (ha : ∀ m, anti M (decP N m).p = a m) (Mm : MP) (n : ℕ) (hM : decP N Mm = ⟨M, [n]⟩)

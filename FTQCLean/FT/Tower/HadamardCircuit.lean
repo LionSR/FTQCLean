@@ -115,9 +115,6 @@ theorem pmat_conj (a b x z : Q → F2) (c : F2) :
     rw [ite_eq_right h', ite_eq_right h]
     simp
 
-theorem bf_and (a b : Bool) : F2.ofBool (a && b) = F2.ofBool a * F2.ofBool b := by
-  cases a <;> cases b <;> rfl
-
 /-- The library Pauli operator of a signed Pauli operator. -/
 def toP (w : HV Q) : Pauli Q :=
   ⟨toF w.2.1, toF w.2.2, F2.toPhase (F2.ofBool w.1)⟩
@@ -145,7 +142,7 @@ omit [DecidableEq Q] in
 theorem bf_dot (x y : Q → Bool) : F2.ofBool (x ⬝ᵥ y) = toF x ⬝ᵥ toF y := by
   change bfHom (∑ i, x i * y i) = _
   rw [map_sum]
-  exact Finset.sum_congr rfl fun i _ => bf_and _ _
+  exact Finset.sum_congr rfl fun i _ => F2.ofBool_and _ _
 
 /-- **The `CNOT` in the Heisenberg picture** (control `c`, target `t`). -/
 theorem cnot_heis {c t : Q} (h : c ≠ t) (w : HV Q) :
@@ -175,7 +172,7 @@ theorem hadamard_heis (q : Q) (w : HV Q) :
   rw [← toMatrix_toP, Matrix.mul_assoc, ← key, ← Matrix.mul_assoc, hu, Matrix.one_mul,
     ← toMatrix_toP]
   congr 1
-  simp only [Pauli.hadamardFun, toP, toF_update, bf_add, bf_and, map_add, toF_apply]
+  simp only [Pauli.hadamardFun, toP, toF_update, bf_add, F2.ofBool_and, map_add, toF_apply]
 
 /-- **A Pauli fault in the Heisenberg picture** only changes the sign. -/
 theorem pmat_heis (a b : Q → Bool) (w : HV Q) :
@@ -223,8 +220,10 @@ theorem proj_heis {n : Type} [Fintype n] [DecidableEq n] (Z M : Matrix n n ℂ) 
     module
   rw [Fintype.sum_bool]
   simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-  rw [hexp _ (by simp [bf_true, F2.sign_one]), hexp _ (by simp [bf_false, F2.sign_zero])]
-  cases e <;> cases c <;> simp only [bf_true, bf_false, F2.sign_zero, F2.sign_one] <;> simp <;>
+  rw [hexp _ (by simp [F2.ofBool_true, F2.sign_one]), hexp _ (by simp [F2.ofBool_false,
+      F2.sign_zero])]
+  cases e <;> cases c <;> simp only [F2.ofBool_true, F2.ofBool_false, F2.sign_zero,
+      F2.sign_one] <;> simp <;>
     module
 
 theorem sg_bf (b : Bool) : F2.sign ℂ (F2.ofBool b) = if b then -1 else 1 := by
@@ -254,7 +253,7 @@ theorem heis_mul (P A M : Matrix (Q → F2) (Q → F2) ℂ) :
 
 omit [Fintype Q] in
 theorem toF_single_true (q : Q) : toF (Pi.single q true) = Pi.single q 1 := by
-  rw [toF_single, bf_true]
+  rw [toF_single, F2.ofBool_true]
 
 /-- `Z_q M Z_q` for a signed Pauli operator `M`. -/
 theorem Z_conj (q : Q) (w : HV Q) :
@@ -998,6 +997,19 @@ theorem PrepFirstH.prepFirst {had : L → Bool} {S : Set Q} {P : List (L × Op Q
     | cnot a b _ => exact ⟨h.1, h.2.1, ih h.2.2⟩
     | meas q => exact ⟨h.1, ih h.2⟩
     | wait q => exact ih h.2
+
+theorem prepFirstH_univ (had : L → Bool) :
+    ∀ P : List (L × Op Q), PrepFirstH had Set.univ P
+  | [] => trivial
+  | (l, op) :: P => by
+    cases op with
+    | prep q =>
+      change PrepFirstH had (insert q Set.univ) P
+      rw [Set.insert_eq_of_mem (Set.mem_univ q)]
+      exact prepFirstH_univ had P
+    | cnot a b h => exact ⟨Set.mem_univ _, Set.mem_univ _, prepFirstH_univ had P⟩
+    | meas q => exact ⟨Set.mem_univ _, prepFirstH_univ had P⟩
+    | wait q => exact ⟨fun _ => Set.mem_univ _, prepFirstH_univ had P⟩
 
 variable [Fintype Q] [DecidableEq Q]
 

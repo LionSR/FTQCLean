@@ -319,7 +319,7 @@ theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
   rw [sum_fin_two_arrow]
   simp only [cmap, Function.update_self, Function.update_of_ne (show (0 : Fin 2) ≠ 1 by decide),
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, apply_ite star,
-    star_zero, star_mul', star_sg, ite_mul, mul_ite, mul_zero, zero_mul]
+    star_zero, star_mul', F2.star_sign, ite_mul, mul_ite, mul_zero, zero_mul]
   split_ifs with h
   · simp only [h.1, h.2, and_true, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [F2.sum_eq]

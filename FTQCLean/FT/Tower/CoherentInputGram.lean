@@ -582,7 +582,7 @@ theorem gT_eq (hΦ : cbadI C L Φ = ∅) (hΦ' : cbadI C L Φ' = ∅) (hM : M �
     exact sum_congr rfl fun r _ => h r
   · obtain ⟨wf, F, hp⟩ := exists_spath C (0, Pi.single q 1)
     have h := fun r => gramI_pmat C hp L hΦ hΦ' hM hM' (bv y) (bv y') r
-    simp only [pmat_z_bv, runI_smul, gramQ_smul, star_sg, single_dotProduct, one_mul] at h
+    simp only [pmat_z_bv, runI_smul, gramQ_smul, F2.star_sign, single_dotProduct, one_mul] at h
     simp only [gT, Matrix.sum_apply, mul_sum]
     rw [← sum_shift C (fun r => gB C L M M' r y y') (regRec C.prog F)]
     exact sum_congr rfl fun r _ => h r

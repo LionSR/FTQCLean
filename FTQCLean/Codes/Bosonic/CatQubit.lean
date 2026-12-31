@@ -173,8 +173,6 @@ theorem rot_add (s t : ℝ) (x : ZMod 2) : rot (s + t) x = rot s x * rot t x := 
   push_cast
   ring
 
-theorem norm_sgn (y : ZMod 2) : ‖F2.sign ℂ y‖ = 1 := by simp [F2.sign]
-
 theorem rot_one_mul_sgn (x y : ZMod 2) : rot 1 x * F2.sign ℂ y = F2.sign ℂ (y + x) := by
   have h : rot 1 x = F2.sign ℂ x := by
     rcases F2.eq_zero_or_eq_one x with rfl | rfl
@@ -297,7 +295,7 @@ theorem damp_encodeAt (r t : ℝ) (β : ℂ) (ψ : ZMod 2 × ZMod 2 → ℂ) :
   funext p
   rw [damp, encodeAt, encodeAt, Finset.mul_sum]
   refine Finset.sum_congr rfl fun y _ => ?_
-  rw [mul_left_comm, pow_mul_coherent, norm_mul, norm_mul, norm_rot, norm_sgn, one_mul, one_mul,
+  rw [mul_left_comm, pow_mul_coherent, norm_mul, norm_mul, norm_rot, F2.norm_sign, one_mul, one_mul,
     mul_left_comm (r : ℂ)]
   ring
 

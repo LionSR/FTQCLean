@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Machine.Transport.Excursion
 import FTQCLean.Machine.Transport.Retrace
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Records
@@ -222,14 +223,9 @@ variable (v : Visit params u F W p m)
 retrace the journey, and flip the entire register once more. -/
 def circuit (m : FlatCircuit A) : FlatCircuit A := m ++ flips univ.toList ++ flips univ.toList
 
-private theorem start (x : Implementation params u F W p q m) : ∀ i, p i ∈ W := by
-  have h := x.confined 0
-  generalize x.ops = os at h
-  cases os <;> exact h
-
 def implement : Implementation params u F W p p (circuit m) :=
-  ((v.trip.out.append v.gate).append (invert (start v.gate))).append
-    (v.trip.back.append (invert (start v.trip.out)))
+  ((v.trip.out.append v.gate).append (invert (Implementation.start v.gate))).append
+    (v.trip.back.append (invert (Implementation.start v.trip.out)))
 
 theorem gate_zero (f : Field A) : f.phase v.gate = 0 := by
   have he := v.emits
@@ -256,8 +252,8 @@ theorem invert_zero (f : Field A) (hp : ∀ i, p i ∈ W) :
 checked list of operations. Both trips have the same integrated phase. -/
 theorem movement (f : Field A) :
     f.phase (implement v) = f.phase v.trip.out + f.phase v.trip.back := by
-  let a := (v.trip.out.append v.gate).append (invert (start v.gate))
-  let b := v.trip.back.append (invert (start v.trip.out))
+  let a := (v.trip.out.append v.gate).append (invert (Implementation.start v.gate))
+  let b := v.trip.back.append (invert (Implementation.start v.trip.out))
   exact (f.phase_append a b).trans (by
     simp only [a, b, Field.phase_append, gate_zero, invert_zero, add_zero])
 

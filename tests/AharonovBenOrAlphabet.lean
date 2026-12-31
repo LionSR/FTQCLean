@@ -7,7 +7,7 @@ import FTQCLean.FT.AharonovBenOr.Gadget.Readout.PolynomialReadout
 
 open FTQCLean.AharonovBenOr
 
-private def depthTwoExample : DitWord (Fin 3) 3 2 :=
+private def depthTwoExample : Word (Fin 3) 3 2 :=
   fun i j => show Fin 3 from if i = 0 then 0 else if j = 0 then 1 else 2
 
 example : Word.majority [0, 1, 2] 0 depthTwoExample = 2 := by decide

@@ -423,4 +423,11 @@ theorem partialTrace_mem_boundSet {ρ : Op (ι ⊕ κ)} (hρ : ρ ∈ boundSet (
   rw [he, htr, Complex.ofReal_one, one_smul]
   exact hσ
 
+theorem fidelity_conj_isometry {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β]
+    {A : Matrix β α ℂ} (hA : Aᴴ * A = 1) (X : Matrix α α ℂ) (v : α → ℂ) :
+    star (A *ᵥ v) ⬝ᵥ (A * X * Aᴴ) *ᵥ (A *ᵥ v) = star v ⬝ᵥ X *ᵥ v := by
+  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
+  simp only [← Matrix.mul_assoc]
+  rw [hA, Matrix.one_mul, Matrix.mul_assoc X, hA, Matrix.mul_one]
+
 end BoundMagic

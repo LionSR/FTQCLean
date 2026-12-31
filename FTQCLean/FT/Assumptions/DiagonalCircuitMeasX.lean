@@ -422,24 +422,24 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
       toF2_accEnd, congrFun M.hlink i, hRXA, hacc₁, toF2_accEnd, hsum₁, M.E₁.sum_Z_A]
     simp only [F2.ofBool, Bool.false_eq_true, ↓reduceIte, zero_add, Pi.add_apply, Pi.zero_apply]
   refine ⟨fun k => ?_, fun k => ?_, fun k => ?_, fun i => ?_⟩
-  · rw [hm', toF2_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
-  · rw [hm', toF2_xor, hrX k k.isLt, toF2_xor, hfX k k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hrX k k.isLt, F2.ofBool_xor, hfX k k.isLt, measOut]
     congr 2
     funext l
     simp [rndX, k.isLt]
   · have h : m₀ (M.E₁.steps.length + (nX t + ridx t k)) =
         m₀ (M.E₁.steps.length + (nX t + ridx t 0)) :=
       (hr₂ k k.isLt).trans (hr₂ 0 (by omega)).symm
-    rw [hm', toF2_xor, h, hf₂ k k.isLt, measOut]
+    rw [hm', F2.ofBool_xor, h, hf₂ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
   · have h : m₀ (M.E₁.steps.length + (nX t + (ECQ.nR t + i))) =
         m₀ (M.E₁.steps.length + (nX t + ECQ.nR t)) := hd₂ i
-    rw [hm', toF2_xor, h, hfd i]
+    rw [hm', F2.ofBool_xor, h, hfd i]
 
 /-- **The decoded outcome of the logical `X̄` measurement is `x` plus the decoded outcome of the
 leading error correction** (the support form of Aliferis–Preskill, Lemma 2, for the records of

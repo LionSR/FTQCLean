@@ -39,23 +39,6 @@ set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower.Tableau
 
-/-! ### Signs -/
-
-theorem neg_one_pow_val (a : F2) : (-1 : ℂ) ^ a.val = F2.sign ℂ a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · simp [F2.sign_eq_ite]
-  · simp [F2.sign_eq_ite, (ZMod.val_one 2)]
-
-theorem sgnC_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-theorem sgnC_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
-    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add, ih]
-
 /-! ### Signed Pauli operators -/
 
 /-- The sign bit `∑_{n ∈ r} u n` of a list of positions `r` at the record `u`. -/

@@ -42,15 +42,6 @@ namespace FlagSchedule
 
 /-! ### Bits -/
 
-theorem bit_xor (x y i : ℕ) : F2.ofNatBit (x ^^^ y) i = F2.ofNatBit x i + F2.ofNatBit y i := by
-  simp only [F2.ofNatBit, Nat.testBit_xor]
-  cases x.testBit i <;> cases y.testBit i <;> decide
-
-theorem bit_zero (i : ℕ) : F2.ofNatBit 0 i = 0 := by simp [F2.ofNatBit]
-
-theorem bit_two_pow (n i : ℕ) : F2.ofNatBit (2 ^ n) i = if n = i then 1 else 0 := by
-  simp [F2.ofNatBit, Nat.testBit_two_pow]
-
 /-- The mask of the `i < n` with `P i`. -/
 def maskOf (P : ℕ → Bool) : ℕ → ℕ
   | 0 => 0
@@ -123,10 +114,10 @@ theorem exists_mem_sums_card {N : ℕ} {G : List ℕ} (hG : ∀ g ∈ G, g < 2 ^
     ∃ x ∈ sums N G #s, ∀ i, F2.ofNatBit x i = ∑ a ∈ s, F2.ofNatBit (f a) i := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact ⟨0, List.mem_singleton_self 0, fun i => by simp [bit_zero]⟩
+  | empty => exact ⟨0, List.mem_singleton_self 0, fun i => by simp [F2.ofNatBit_zero]⟩
   | insert a s ha ih =>
     obtain ⟨x, hx, hs⟩ := ih fun b hb => hf b (mem_insert_of_mem hb)
-    refine ⟨x ^^^ f a, ?_, fun i => by rw [bit_xor, hs, sum_insert ha, add_comm]⟩
+    refine ⟨x ^^^ f a, ?_, fun i => by rw [F2.ofNatBit_xor, hs, sum_insert ha, add_comm]⟩
     rw [card_insert_of_notMem ha, mem_sums_succ]
     rcases hf a (mem_insert_self a s) with h | h
     · rw [h, Nat.xor_zero]
@@ -210,7 +201,7 @@ theorem lt_of_mem_gateVecs {g : ℕ} (hg : g ∈ σ.gateVecs) : g < 2 ^ (w + nf)
 private def scale (a : F2) (x : ℕ) : ℕ := if a = 0 then 0 else x
 
 private theorem bit_scale (a : F2) (x i : ℕ) : F2.ofNatBit (scale a x) i = a * F2.ofNatBit x i := by
-  obtain rfl | rfl := F2.eq_zero_or_eq_one a <;> simp [scale, bit_zero]
+  obtain rfl | rfl := F2.eq_zero_or_eq_one a <;> simp [scale, F2.ofNatBit_zero]
 
 private theorem scale_mem (a b : F2) {x y : ℕ} {G : List ℕ} (hx : x ∈ G) (hy : y ∈ G)
     (hxy : x ^^^ y ∈ G) : scale a x ^^^ scale b y = 0 ∨ scale a x ^^^ scale b y ∈ G := by
@@ -256,7 +247,7 @@ theorem exists_mem_sums {G : List ℕ} (hG : ∀ g ∈ G, g < 2 ^ (w + nf))
         (∑ j : Fin nf, pF j * F2.ofNatBit (2 ^ (w + j)) i + ∑ j : Fin nf, fF j * F2.ofNatBit (2 ^
           (w + j)) i)) := by
     intro i
-    simp only [hbit, sum_disjSum, Sum.elim_inl, Sum.elim_inr, bit_xor, bit_scale]
+    simp only [hbit, sum_disjSum, Sum.elim_inl, Sum.elim_inr, F2.ofNatBit_xor, bit_scale]
     congr 1
     · exact sum_subset (subset_univ _) fun k _ h => by simp [hkx k h, hd k h]
     congr 1
@@ -267,13 +258,14 @@ theorem exists_mem_sums {G : List ℕ} (hG : ∀ g ∈ G, g < 2 ^ (w + nf))
   refine ⟨x, hx, fun k => ?_, fun j => ?_⟩
   · rw [key]
     have h0 : ∀ j : Fin nf, w + (j : ℕ) ≠ k := fun j => by omega
-    simp only [bit_gateVec_hook, bit_ancVec_hook, bit_two_pow, h0, ite_false, mul_zero,
+    simp only [bit_gateVec_hook, bit_ancVec_hook, F2.ofNatBit_two_pow, h0, ite_false, mul_zero,
       sum_const_zero, add_zero, Fin.val_inj, mul_ite, mul_one, sum_add_distrib, sum_ite_eq',
       mem_univ, ite_true, hookPatOf, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     abel
   · rw [key]
     have h0 : ∀ k : Fin w, (k : ℕ) ≠ w + j := fun k => by omega
-    simp only [bit_gateVec_flag, bit_ancVec_flag, bit_two_pow, h0, ite_false, mul_zero, add_zero,
+    simp only [bit_gateVec_flag, bit_ancVec_flag, F2.ofNatBit_two_pow, h0, ite_false, mul_zero,
+        add_zero,
       Nat.add_left_cancel_iff, Fin.val_inj, mul_ite, mul_one, sum_add_distrib, sum_ite_eq',
       mem_univ, ite_true, flagOf]
     abel
@@ -290,11 +282,11 @@ theorem bit_gatesVec (T i : ℕ) :
       else 0 := by
   rw [← List.sum_ofFn, List.ofFn_eq_map, gatesVec]
   induction List.finRange w with
-  | nil => exact bit_zero i
+  | nil => exact F2.ofNatBit_zero i
   | cons k l ih =>
     rw [List.foldr_cons, List.map_cons, List.sum_cons, ← ih]
     split_ifs with h
-    · exact bit_xor _ _ i
+    · exact F2.ofNatBit_xor _ _ i
     · rw [zero_add]
 
 /-- The part of the check for the ancilla faults `T` and `r` faults off the gates, whose vectors
@@ -331,14 +323,14 @@ theorem core_of_check {t : ℕ} (h : σ.check t = true) : σ.Core t := by
     simp [hmT]
   set y := x ^^^ σ.gatesVec m with hy
   have hyk : ∀ k : Fin w, F2.ofNatBit y k = σ.hookPatOf (ind T) (ind A) k := fun k => by
-    rw [hy, bit_xor, hhook, bit_gatesVec]
+    rw [hy, F2.ofNatBit_xor, hhook, bit_gatesVec]
     simp only [hmT, bit_gateVec_hook, hookPatOf, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
       Pi.zero_apply, smul_eq_mul, zero_mul, sum_const_zero, zero_add, add_zero, ind, ite_mul,
       one_mul]
     exact add_comm _ _
   have hyj : ∀ j : Fin nf, F2.ofNatBit y (w + j) = 0 := fun j => by
     refine Eq.trans ?_ (congrFun hfl j)
-    rw [hy, bit_xor, hflag, bit_gatesVec]
+    rw [hy, F2.ofNatBit_xor, hflag, bit_gatesVec]
     simp only [hmT, bit_gateVec_flag, flagOf, ind, Pi.zero_apply, ite_self, sum_const_zero,
       add_zero]
     have hcomm : ∀ (p q : Prop) [Decidable p] [Decidable q],

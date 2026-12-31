@@ -91,15 +91,6 @@ abbrev gadF (p : AGP.Pic) (Φ : Site P → Fault) (j : L) : ℕ → PF :=
 abbrev gadW (ω : Site P → Bool) (j : L) : ℕ → Bool :=
   pullW (gadS P j) ω
 
-theorem basis_rndPic (b : Bool) : (AGP.Compile.randPic b).basis b = true := by
-  cases b <;> rfl
-
-theorem basis_mPic (b : Bool) : (AGP.Compile.readPic b).basis b = false := by
-  cases b <;> rfl
-
-theorem eq_rndPic {p : AGP.Pic} {b : Bool} (h : p.basis b = true) : p = AGP.Compile.randPic b := by
-  cases p <;> cases b <;> first | rfl | exact absurd h (by decide)
-
 theorem eq_mPic {p : AGP.Pic} {b : Bool} (h : p.basis b = false) : p = AGP.Compile.readPic b := by
   cases p <;> cases b <;> first | rfl | exact absurd h (by decide)
 

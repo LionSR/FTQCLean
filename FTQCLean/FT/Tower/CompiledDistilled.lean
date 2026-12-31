@@ -140,7 +140,7 @@ theorem dot_pmat_mulVec_eq_zero {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt 
   rw [CSSTower.pmat_mulVec_apply]
   by_cases hσ : σ q = 0
   · have h : (σ + toF u) q ≠ 0 := by
-      simp only [Pi.add_apply, toF_apply, hσ, hu, bf_true, zero_add]
+      simp only [Pi.add_apply, toF_apply, hσ, hu, F2.ofBool_true, zero_add]
       decide
     rw [hφ _ h, mul_zero, mul_zero]
   · simp [hφ _ hσ]
@@ -204,7 +204,7 @@ theorem prepPre_pf {Out : Type} (A : FCircuit Out) {P : Type} [Fintype P] [Decid
       A.C.prog.map (fun x => (Sum.inr x.1, x.2)) := rfl
   rw [e]
   refine PrepFirstH.append (prepFirstH_preps _ fun x hx => ?_)
-    ((MInj.prepFirstH_univ _ _).mono fun q _ => (hS q).imp_right ?_)
+    ((HTower.prepFirstH_univ _ _).mono fun q _ => (hS q).imp_right ?_)
   · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp hy
     exact ⟨_, rfl⟩

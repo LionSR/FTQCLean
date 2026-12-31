@@ -461,7 +461,7 @@ private theorem one_kron_Z_mul_eigProj {P : Matrix n n ℂ} (hP : P * P = 1) (a 
     ((1 : Matrix n n ℂ) ⊗ₖ σZ) * eigProj (P ⊗ₖ σZ) a =
       ((-1 : ℂ) ^ a.val) • ((P ⊗ₖ (1 : Matrix F2 F2 ℂ)) * eigProj (P ⊗ₖ σZ) a) := by
   have hPZ : (P ⊗ₖ σZ) * (P ⊗ₖ σZ) = 1 := by
-    rw [← mul_kronecker_mul, hP, PauliRotationCalculus.pauliZ_mul_pauliZ, one_kronecker_one]
+    rw [← mul_kronecker_mul, hP, Universality.pauliZ_mul_pauliZ, one_kronecker_one]
   rw [one_kron_Z_eq P hP, mul_assoc, mul_eigProj hPZ, mul_smul_comm]
 
 private theorem one_kron_Z_pow_mul_eigProj {P : Matrix n n ℂ} (hP : P * P = 1) (a : F2)
@@ -477,7 +477,7 @@ private theorem one_kron_Z_pow_mul_eigProj {P : Matrix n n ℂ} (hP : P * P = 1)
 
 private theorem one_kron_Z_mul_self :
     ((1 : Matrix n n ℂ) ⊗ₖ σZ) * ((1 : Matrix n n ℂ) ⊗ₖ σZ) = 1 := by
-  rw [← mul_kronecker_mul, one_mul, PauliRotationCalculus.pauliZ_mul_pauliZ, one_kronecker_one]
+  rw [← mul_kronecker_mul, one_mul, Universality.pauliZ_mul_pauliZ, one_kronecker_one]
 
 private theorem commute_rot_pow (φ : ℝ) (P : Matrix n n ℂ) (k : ℕ) :
     Commute (rot φ P) (P ^ k) := by

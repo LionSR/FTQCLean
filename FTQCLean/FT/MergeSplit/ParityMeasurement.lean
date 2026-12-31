@@ -28,19 +28,12 @@ variable {P S n : Type} [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S] 
 
 /-! ### Sums of signs -/
 
-theorem sgn_sum {κ : Type*} (s : Finset κ) (f : κ → F2) :
-    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add, ih]
-
 /-- The sum of the signs of all linear functions at a vector. -/
 theorem sum_sgn_dotProduct (w : P → F2) :
     ∑ u : P → F2, F2.sign ℂ (u ⬝ᵥ w) = if w = 0 then (2 : ℂ) ^ Fintype.card P else 0 := by
   have h1 : ∑ u : P → F2, F2.sign ℂ (u ⬝ᵥ w) = ∏ q, ∑ x : F2, F2.sign ℂ (x * w q) := by
     rw [prod_univ_sum, Fintype.piFinset_univ]
-    exact sum_congr rfl fun u _ => sgn_sum _ _
+    exact sum_congr rfl fun u _ => F2.sign_sum _ _
   have h2 : ∀ y : F2, ∑ x : F2, F2.sign ℂ (x * y) = if y = 0 then 2 else 0 := by
     intro y
     have h : ∀ g : F2 → ℂ, ∑ x, g x = g 0 + g 1 := Fin.sum_univ_two
@@ -210,7 +203,7 @@ theorem logicalFlip_apply (d : S → F2) (e g : P → F2)
   rw [logicalFlip, sandwich_apply, Matrix.mul_apply, sum_eq_single (j + (d, e))]
   · rw [Matrix.mul_apply, sum_eq_single (i + (d, e))]
     · rw [conjTranspose_apply, dotProduct_add, F2.sign_add]
-      simp only [flipMatrix, of_apply, ite_true, star_sgn]
+      simp only [flipMatrix, of_apply, ite_true, F2.star_sign]
       ring
     · intro x _ hx
       simp [flipMatrix, hx]
@@ -229,7 +222,7 @@ theorem flipMatrix_mul (d : S → F2) (e g : P → F2) :
   ext i j
   rw [Matrix.mul_apply, sum_eq_single (i + (d, e))]
   · rw [conjTranspose_apply, Matrix.one_apply]
-    simp only [flipMatrix, of_apply, reg_add_self, ite_true, star_sgn]
+    simp only [flipMatrix, of_apply, reg_add_self, ite_true, F2.star_sign]
     by_cases hij : i = j
     · rw [ite_eq_left hij.symm, ite_eq_left hij, F2.sign_mul_self]
     · rw [ite_eq_right (Ne.symm hij), ite_eq_right hij, mul_zero]
@@ -333,7 +326,7 @@ theorem IsLogicalPair.jointProj_herm (h : IsLogicalPair δ Z X) (x : P → F2) :
     (jointProj Z x)ᴴ = jointProj Z x := by
   unfold jointProj
   rw [conjTranspose_smul, conjTranspose_sum]
-  simp only [conjTranspose_smul, h.z_herm, star_sgn]
+  simp only [conjTranspose_smul, h.z_herm, F2.star_sign]
   congr 1
   simp
 

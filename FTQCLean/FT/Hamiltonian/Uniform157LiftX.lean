@@ -611,8 +611,8 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
         rw [h2 (Sum.inl b, i) fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h)]
       · rw [hzr b i, zero_mul, zero_mul]
   have h0 : ∀ p, liftPh E σ W p ≠ 0 := fun p =>
-    mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun c _ => sg_ne_zero _)
-      (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) (sg_ne_zero _))
+    mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun c _ => F2.sign_ne_zero _)
+      (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) (F2.sign_ne_zero _))
   exact lift_of_frame E σ t W.toP (fun _ => some 6) U' hU'act hfl'
     hpx'' (liftPh E σ W) hφ hinv h0 hsupp
 
@@ -676,7 +676,7 @@ word on the representative plus the constant. -/
 theorem prod_sg_lamW (x : W7) (k : Bool) :
     ∏ i, F2.sign ℂ (F2.ofBool (lamW i && (x i + k))) = F2.sign ℂ (F2.ofBool (par (fun i => lamW i &&
       x i) + k)) := by
-  rw [← sum_lamW_and_add, CSSTower.sg_finset_sum]
+  rw [← sum_lamW_and_add, F2.sign_sum]
 
 /-- The lift of the `Z` part of an exact frame vanishes off the data blocks. -/
 theorem liftZ_inr (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q)
@@ -1253,7 +1253,8 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     · by_cases hs : s ∈ G7.map Prod.fst
       · simp only [hs, true_and, hA]
         cases A' (Sum.inl s) <;> cases b <;> simp
-      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, bf_false, F2.sign_zero]
+      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, F2.ofBool_false,
+          F2.sign_zero]
     · cases t <;> rfl
   rw [hfr]
   exact hfix

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.Codes.Quantum.TransversalRotation
 import FTQCLean.ForMathlib.Probability.RateRecursion
@@ -1048,10 +1049,6 @@ private theorem signedWeight_bh (m : ℕ) (v : BHQubit m → F2) :
       ∑ d : Fin 8, F2.boolSpin ℤ (bhSign m (Sum.inr d)) * ((v (Sum.inr d)).val : ℤ) := by
   rw [signedWeight, weightedSum, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
-private theorem fin3_cases (r : Fin 3) : r = 0 ∨ r = 1 ∨ r = 2 := by
-  revert r
-  decide
-
 private theorem bh_linearIndependent (m : ℕ) :
     LinearIndependent F2 (Sum.elim (bhG₁ m).row (bhG₀ m).row) := by
   rw [Fintype.linearIndependent_iff]
@@ -1082,7 +1079,7 @@ private theorem bh_linearIndependent (m : ℕ) :
   intro u
   cases u with
   | inr r =>
-    rcases fin3_cases r with rfl | rfl | rfl
+    rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
     · exact hb0
     · exact hb1
     · exact hb2
@@ -1311,7 +1308,7 @@ theorem bravyiHaah_zDistGE_two (m : ℕ) : (bravyiHaah m).ZDistGE 2 := by
       cases q with
       | inl p =>
         obtain ⟨j, t⟩ := p
-        rcases fin3_cases t with rfl | rfl | rfl
+        rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
         · exact one_ne_zero (hdot 0)
         · exact one_ne_zero (hdot 0)
         · exact one_ne_zero (hdot 1)
@@ -1329,7 +1326,7 @@ theorem bravyiHaah_zDistance (m : ℕ) (hm : 1 ≤ m) : (bravyiHaah m).zDistance
     simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, z₀, Pi.add_apply, mul_add,
       Finset.sum_add_distrib, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    rcases fin3_cases r with rfl | rfl | rfl <;>
+    rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;>
       simp only [bravyiHaahTriorthogonal_G₀, bhG₀_zero_inr, bhG₀_one_inr, bhG₀_two_inr] <;>
       decide
   have hz₀_not : z₀ ∉ (bravyiHaah m).C_Z := by
@@ -1706,7 +1703,7 @@ theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d)
       _ = 1 / 2 := by field_simp
   have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
     calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
-      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
+      _ ≤ (1 - p) ^ Fintype.card ι := Reliability.Retention.bernoulli hp1 (Fintype.card ι)
       _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
   have hacc_pos : 0 < C.acceptProb p := by linarith
   have hnum := C.logicalZErrProb_le_choose_of_zDistGE hd1 hd hp0 hp1
@@ -1763,7 +1760,7 @@ private theorem qrm15_acceptProb_ge_17_div_20 {p : ℝ} (hp0 : 0 ≤ p) (hp : p 
     (17 : ℝ) / 20 ≤ QRM15.acceptProb p := by
   have hp1 : p ≤ 1 := by linarith
   have hbern : 1 - 15 * p ≤ (1 - p) ^ 15 := by
-    simpa using CSSCode.one_sub_mul_le_one_sub_pow hp1 15
+    simpa using Reliability.Retention.bernoulli hp1 15
   calc (17 : ℝ) / 20 ≤ 1 - 15 * p := by linarith
     _ ≤ (1 - p) ^ 15 := hbern
     _ ≤ QRM15.acceptProb p := QRM15.acceptProb_ge hp0 hp1
@@ -2012,7 +2009,7 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         have hcard : Fintype.card (BHQubit m) = 6 * m + 8 := bravyiHaah_card m
         have hbern : 1 - (Fintype.card (BHQubit m) : ℝ) * q ≤
             (1 - q) ^ Fintype.card (BHQubit m) :=
-          CSSCode.one_sub_mul_le_one_sub_pow hq1 _
+          Reliability.Retention.bernoulli hq1 _
         have hge := (bravyiHaah m).acceptProb_ge hq0 hq1
         rw [hcard] at hbern hge
         push_cast at hbern

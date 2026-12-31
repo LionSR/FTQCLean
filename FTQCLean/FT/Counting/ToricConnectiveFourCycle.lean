@@ -1006,11 +1006,11 @@ theorem step3_of_link (l : Location L T) (u v : Fin (T + 1) × Site L)
 def startVerts (L T : ℕ) : Finset (Fin (T + 1) × Site L) :=
   (univ : Finset (Fin T × Site L)).image fun p => (p.1.castSucc, p.2)
 
-private theorem mem_startVerts (l : Location L T) : (linkEnds l).1 ∈ startVerts L T := by
+theorem mem_startVerts (l : Location L T) : (linkEnds l).1 ∈ startVerts L T := by
   rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ <;>
     exact mem_image.2 ⟨⟨t, _⟩, mem_univ _, rfl⟩
 
-private theorem card_startVerts : (startVerts L T).card = T * L ^ 2 := by
+theorem card_startVerts : (startVerts L T).card = T * L ^ 2 := by
   rw [startVerts, Finset.card_image_of_injective]
   · simp [Site, sq]
   · intro p₁ p₂ h

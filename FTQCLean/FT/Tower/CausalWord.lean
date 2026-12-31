@@ -250,7 +250,7 @@ theorem star_wordState_dotProduct (hm : ¬ Fails g r n Φ) :
   obtain ⟨c, e, -, h2, -, h4⟩ := wordTower_out g r n (E := 0) (Φ := Φ) (fun _ _ => rfl)
     fun S hS h => hm ⟨S, hS, h⟩
   have h5 := h4 0 0
-  simp only [sgnI_zero_right, bf_false, F2.sign_zero, mul_one] at h5
+  simp only [sgnI_zero_right, F2.ofBool_false, F2.sign_zero, mul_one] at h5
   rw [← Complex.ofReal_sum, h2, Complex.ofReal_one, one_mul, dotProduct_pmat_zero] at h5
   have h6 := (wordTower g r n).X.re_sum_physVal isDensity_sigmaT 0
   rw [h5] at h6
@@ -279,7 +279,7 @@ theorem exists_branch (hm : ¬ Fails g r n Φ) : Nonempty (Branch g r n Φ) := b
         rw [sum_mul]
         refine sum_congr rfl fun s _ => ?_
         have h6 : sgnI ((wordConsumer g).cor s) a a' = false := sgnI_zero_left a a'
-        rw [h6, bf_false, F2.sign_zero, one_mul, ideal_word, mul_assoc]
+        rw [h6, F2.ofBool_false, F2.sign_zero, one_mul, ideal_word, mul_assoc]
     exact ⟨w, e, fun _ => ⟨h4, h2, h5⟩⟩
   choose c e h using key
   exact ⟨⟨c, e, fun F s hF => (h F s hF).1, fun F s hF => (h F s hF).2.1,
@@ -294,7 +294,7 @@ theorem Branch.sum_weight (B : Branch g r n Φ) (hm : ¬ Fails g r n Φ)
   rw [← (tight_wordTower g r n).re_sum_physVal_timed (lag_wordTower g r n) isDensity_sigmaT hE,
     Complex.re_sum]
   refine sum_congr rfl fun s _ => ?_
-  rw [B.physVal_eq _ s (hF s), sgnI_zero_right, bf_false, F2.sign_zero, mul_one,
+  rw [B.physVal_eq _ s (hF s), sgnI_zero_right, F2.ofBool_false, F2.sign_zero, mul_one,
     dotProduct_pmat_zero,
     star_wordState_dotProduct hm, mul_one, Complex.ofReal_re]
 

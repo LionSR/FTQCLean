@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.ExRec.MultiBlock
 import FTQCLean.FT.MalignantCounts
 import FTQCLean.ForMathlib.Probability.UnionBound
@@ -62,12 +63,6 @@ open Finset
 namespace PSWiring
 
 open DagExRec
-
-/-- A sum over a union is at most the sum of the two sums, for nonnegative terms. -/
-theorem sum_union_le {β : Type*} [DecidableEq β] {s t : Finset β} {f : β → ℝ}
-    (hf : ∀ b, 0 ≤ f b) : ∑ b ∈ s ∪ t, f b ≤ ∑ b ∈ s, f b + ∑ b ∈ t, f b := by
-  rw [← sum_union_inter]
-  exact le_add_of_nonneg_right (sum_nonneg fun b _ => hf b)
 
 /-! ### Sites with attempts -/
 
@@ -551,7 +546,8 @@ theorem sum_liftFam_le (mal : Loc → Finset (Finset (Site Lk Le Lg))) (j : Loc)
       ∏ p ∈ P, ((#(att se sg N p) : ℝ) * q) ≤ ∏ _p ∈ P, ((C : ℝ) * q) := fun P =>
     prod_le_prod₀ (fun _ _ => mul_nonneg (Nat.cast_nonneg _) hq)
       fun p _ => mul_le_mul_of_nonneg_right (by exact_mod_cast hC p) hq
-  refine (sum_union_le fun _ => pow_nonneg hq _).trans (add_le_add ?_ ?_)
+  refine (FTQCLean.Tower.Post.sum_union_le_of_nonneg _ _ fun _ => pow_nonneg hq _).trans
+    (add_le_add ?_ ?_)
   · refine (Finset.sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => pow_nonneg hq _).trans ?_
     calc ∑ p ∈ sigmas (instFull W j) ×ˢ mal j, ∑ U ∈ choices se sg (p.2.map (embEmb se sg p.1))
             (earlier p.1 (instFull W j)), q ^ #U

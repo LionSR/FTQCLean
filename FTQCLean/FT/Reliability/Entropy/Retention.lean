@@ -155,7 +155,7 @@ theorem layer (hp : 0 ≤ p) (hp' : p ≤ 1) (hq : 0 ≤ q) (hq' : q ≤ 1)
     linarith only [hl, hu, mul_le_mul_of_nonneg_left h₀ (sub_nonneg.mpr hq'),
       mul_le_mul_of_nonneg_left h₁ hq]
 
-private theorem bernoulli {x : ℝ} (hx' : x ≤ 1) (m : ℕ) :
+theorem bernoulli {x : ℝ} (hx' : x ≤ 1) (m : ℕ) :
     1 - m * x ≤ (1 - x) ^ m := by
   induction m with
   | zero => simp

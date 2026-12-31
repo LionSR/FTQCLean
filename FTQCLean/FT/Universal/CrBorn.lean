@@ -560,7 +560,7 @@ theorem eq_of_recAllU_eq (g : Fin k → ALetter ι R) (hg : SlotsInj g) {u u' : 
     have hs : (g j).slot = some s := by rw [hgs]; rfl
     have := congrFun h s
     rw [recAllU_of_slot g hg hs, recAllU_of_slot g hg hs] at this
-    exact bf_injective this
+    exact F2.ofBool_injective this
 
 omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
 /-- **The squared norm of a sum with at most one nonzero term** is the sum of the squared
@@ -581,7 +581,7 @@ omit [DecidableEq R] in
 theorem sum_bf_comp {M : Type} [AddCommMonoid M] (H : (ι → F2) → M) :
     ∑ v : ι → Bool, H (fun q => F2.ofBool (v q)) = ∑ x, H x := by
   refine Fintype.sum_bijective (fun v q => F2.ofBool (v q)) ⟨fun v w h => funext fun q =>
-    bf_injective (congrFun h q), fun x => ⟨fun q => decide (x q = 1), funext fun q => ?_⟩⟩
+    F2.ofBool_injective (congrFun h q), fun x => ⟨fun q => decide (x q = 1), funext fun q => ?_⟩⟩
     _ _ fun v => rfl
   rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [h]
 

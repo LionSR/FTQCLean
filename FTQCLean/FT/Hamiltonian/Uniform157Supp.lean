@@ -328,7 +328,7 @@ theorem cell_eq_false_of_runC_ne_zero (D : STower.Circuit Out) {A B : List (D.L 
   have e := runC_prep_zPauli D hP hA m y
   have hk : Function.update (0 : D.L → Bool) lz false = 0 := Function.update_eq_self_iff.mpr rfl
   rw [hb, hk, add_zero, hm] at e
-  simp only [Bool.not_false, Bool.and_self, bf_true, F2.sign_one] at e
+  simp only [Bool.not_false, Bool.and_self, F2.ofBool_true, F2.sign_one] at e
   exact h (by linear_combination e / 2)
 
 /-- **A preparation in the basis `X` of a qubit untouched before**: the ideal run does not

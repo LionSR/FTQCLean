@@ -540,12 +540,6 @@ theorem pU_rzGate_ge {θ : ℝ} (hcos : Real.cos (Real.pi / 8 - θ / 2) ≠ 0) :
     rw [le_div_iff₀ hpos]; linarith
   linarith
 
-private theorem Φ_sum_fin {r : ℕ} (G : Fin r → Fin 4 → Fin 4 → ℝ) (ρ : Q1) :
-    ∑ k, Φ (G k) ρ = Φ (fun j l => ∑ k, G k j l) ρ := by
-  simp only [Φ, Complex.ofReal_sum, Finset.sum_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_comm
-
 private theorem pU_rzGate_zero_admissible {θ : ℝ}
     (hsin_nn : 0 ≤ Real.sin (θ / 2)) (hcos_ge_sin : Real.sin (θ / 2) ≤ Real.cos (θ / 2))
     (hprod0 : Real.sin (θ / 2) * (Real.cos (θ / 2) - Real.sin (θ / 2)) = 0) :

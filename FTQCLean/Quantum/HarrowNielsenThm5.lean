@@ -64,14 +64,6 @@ theorem kronecker_mem_unitaryGroup {UA : Matrix A A ℂ} {UB : Matrix B B ℂ}
   rw [Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul, hAA, hBB,
     Matrix.one_kronecker_one]
 
-theorem transpose_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
-    Uᵀ ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hUU : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hU
-  have hct : (Uᵀ)ᴴ = (Uᴴ)ᵀ := by ext i j; rfl
-  rw [hct, ← Matrix.transpose_mul, hUU, Matrix.transpose_one]
-
 theorem conjTranspose_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
     {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
     Uᴴ ∈ Matrix.unitaryGroup n ℂ := by
@@ -465,8 +457,8 @@ theorem stateRob_choiState_sandOp_localUnitary {LA RA : Matrix A A ℂ} {LB RB :
     stateRob (choiState (sandOp (LA ⊗ₖ LB) (RA ⊗ₖ RB) E)) = stateRob (choiState E) := by
   rw [choiState_sandOp_kronecker]
   exact stateRob_conjLoc
-    (kronecker_mem_unitaryGroup (transpose_mem_unitaryGroup hRA) hLA)
-    (kronecker_mem_unitaryGroup (transpose_mem_unitaryGroup hRB) hLB)
+    (kronecker_mem_unitaryGroup (Matrix.transpose_mem_unitaryGroup_iff.mpr hRA) hLA)
+    (kronecker_mem_unitaryGroup (Matrix.transpose_mem_unitaryGroup_iff.mpr hRB) hLB)
     (choiState E)
 
 /-- Local-unitary equivalence of unitary gates preserves all three robustnesses `R`, `R_g`, `R_s`.

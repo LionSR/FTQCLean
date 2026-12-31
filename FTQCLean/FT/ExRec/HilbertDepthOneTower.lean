@@ -587,12 +587,6 @@ theorem trace_submatrix_equiv {α : Type} [Fintype α] (e : α ≃ X) (M : Matri
   simp only [Matrix.trace, diag_apply, submatrix_apply]
   exact e.sum_comp fun x => M x x
 
-omit [Fintype X'] in
-theorem nonempty_of_trace_eq_one {M : Matrix X X ℂ} (h : M.trace = 1) : Nonempty X := by
-  by_contra hX
-  rw [not_nonempty_iff] at hX
-  simp [Matrix.trace, Finset.univ_eq_empty] at h
-
 end Reindex
 
 /-! ### The Steane code of the compilation -/
@@ -1061,7 +1055,7 @@ noncomputable def hilbertLevel [Nonempty B] (D : DSpec B n Out) :
   e := gEmb n _
   gate_local := D.gate_local
   sim {F'} r := by
-    obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
+    obtain ⟨f⟩ := Matrix.nonempty_of_trace_eq_one _ r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : Fin 7 → r.Eb := fun _ => f (b₀, 0)
     exact ⟨{ Y := (Fin 7 → F2) × (Fin 7 → r.Eb)

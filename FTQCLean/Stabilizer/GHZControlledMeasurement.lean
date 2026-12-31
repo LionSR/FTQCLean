@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Stabilizer.ColorCodeHXYLogical
 
 /-!
@@ -62,20 +63,13 @@ def ctrl (M : (α → F2) → Matrix (ι → F2) (ι → F2) ℂ) :
   Matrix.of fun z' z => if z' ∘ Sum.inl = z ∘ Sum.inl then M (z ∘ Sum.inl) (z' ∘ Sum.inr)
     (z ∘ Sum.inr) else 0
 
-/-- Sums over the joint register split into sums over the ancilla and the data. -/
-theorem sum_split (f : (α ⊕ ι → F2) → ℂ) :
-    ∑ z, f z = ∑ a : α → F2, ∑ y : ι → F2, f (Sum.elim a y) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow α ι F2) _ _ fun z => by
-    simp [Equiv.sumArrowEquivProdArrow])
-
 /-- `ctrl M (|a⟩ ⊗ ψ) = |a⟩ ⊗ M a ψ`. -/
 theorem ctrl_mulVec_tens_basis (M : (α → F2) → Matrix (ι → F2) (ι → F2) ℂ) (a : α → F2)
     (ψ : (ι → F2) → ℂ) :
     ctrl M *ᵥ tens (basis a) ψ = tens (basis a) (M a *ᵥ ψ) := by
   funext z'
   simp only [mulVec, dotProduct, ctrl, of_apply, tens, basis]
-  rw [sum_split]
+  rw [Fintype.sum_sumArrow]
   simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, ite_mul, zero_mul, one_mul]
   rw [Finset.sum_eq_single (z' ∘ Sum.inl)]
   · by_cases h : z' ∘ Sum.inl = a

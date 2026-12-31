@@ -93,7 +93,8 @@ theorem exists_encoder (h : IsLogicalPair (0 : Matrix (Fin 0) P F2) Z X) {C : Se
       exact (hinner _ (h.x_herm _ (h0 _)) (hXX _) _ _).trans hs
     · obtain ⟨q, hq⟩ := Function.ne_iff.1 hz
       have h2 := hinner _ (h.z_herm (Pi.single q 1)) (hZZ _) (c z) (c z')
-      rw [hZc, hZc, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, star_sgn, ← F2.sign_add,
+      rw [hZc, hZc, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, F2.star_sign,
+          ← F2.sign_add,
         single_one_dotProduct, single_one_dotProduct] at h2
       have h3 : ∀ x y : F2, x ≠ y → x + y = 1 := by decide
       rw [h3 _ _ hq, F2.sign_one, neg_one_smul] at h2

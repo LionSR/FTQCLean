@@ -36,14 +36,6 @@ section Code
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem sgn_sum (s : Finset ι) (f : ι → F2) : F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) :=
-  by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [F2.sign_eq_ite]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, F2.sign_add, ih]
-
 open scoped Classical in
 /-- Characters outside the dual code sum to zero. -/
 theorem sum_code_sgn (C : LinearCode F2 ι) {t : Finset ι} (ht : F2.indicator t ∉ C.dual) :
@@ -78,7 +70,7 @@ theorem sum_code_prod (C : LinearCode F2 ι) {P : Finset ι}
     intro σ
     by_cases h : σ ∈ C
     · simp only [h, ↓reduceIte, Finset.prod_add, Finset.prod_mul_distrib, Finset.prod_const,
-        sgn_sum]
+        F2.sign_sum]
       exact Finset.sum_congr rfl fun t _ => by ring
     · simp [h]
   simp only [h1]

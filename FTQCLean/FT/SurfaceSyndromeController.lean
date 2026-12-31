@@ -34,9 +34,6 @@ noncomputable def actual (d : DeviceDraw m) (p : Patch m) : Act n → Register.I
       MemoryDraw.gate_complete _ _ h⟩
   | a => a.actual ((device d).site p)
 
-private theorem unit_sign (a : F2) : Complex.normSq (F2.sign ℂ a) = 1 := by
-  simp [F2.sign]
-
 theorem eval_eq (d : DeviceDraw m) (p : Patch m) (a : Act n)
     (C : F2 → (SurfReg n m → ℂ) → ℝ)
     (hs : ∀ b e ψ, C b (F2.sign ℂ e • ψ) = C b ψ) (ψ : SurfReg n m → ℂ) :
@@ -61,7 +58,7 @@ theorem controller (P : Controller n s Y k) (D : Fin k → Fin s → DeviceDraw 
       funext b φ
       exact ih b _ _ φ
     · intro b e φ
-      rw [Controller.eval_smul, unit_sign, one_mul]
+      rw [Controller.eval_smul, F2.normSq_sign, one_mul]
 
 end DeviceDraw
 

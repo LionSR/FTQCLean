@@ -42,11 +42,10 @@ arXiv:2308.07915, Table 3 and Lemma 1. Error Correction Zoo:
 
 * `BivariateBicycleTable.distance_le_of_masks`: an upper bound on the distance of a weight-6
   bivariate bicycle code from bit masks of a logical operator and of an anticommuting partner.
-* `BB72.numLogical`, `BB72.distance_le`, `BB90.numLogical`, `BB90.distance_le`,
-  `BB108.numLogical`, `BB108.distance_le`, `BB288.numLogical`, `BB288.distance_le`, all in the
-  namespace `BivariateBicycleTable`. For the first three codes the polynomials, the code, its
-  length and `dim (ker A ∩ ker B)` are those of the namespaces `BB72`, `BB90` and `BB108` at the
-  root (`FTQCLean.Stabilizer.BivariateBicycle72` and its siblings).
+* `BB72.distance_le`, `BB90.distance_le`, `BB108.distance_le`, `BB288.numLogical`,
+  `BB288.distance_le`, all in the namespace `BivariateBicycleTable`. For the first three codes the
+  polynomials, the code, its length and `numLogical` are those of the namespaces `BB72`, `BB90`
+  and `BB108` at the root (`FTQCLean.Stabilizer.BivariateBicycle72` and its siblings).
 -/
 
 open Finset Matrix Module FTQCLean.Cert
@@ -124,10 +123,6 @@ end BivariateBicycleTable
 
 namespace BivariateBicycleTable.BB72
 
-/-- The code encodes exactly `12` logical qubits (Bravyi et al., arXiv:2308.07915, Table 3). -/
-theorem numLogical : _root_.BB72.css.toStabCode.numLogical = 12 := by
-  rw [_root_.BB72.css, CSSCode.numLogical_bivariateBicycle, _root_.BB72.finrank_ker_inf]
-
 /-- The `X`-distance and `Z`-distance are equal. -/
 theorem xDistance_eq_zDistance : _root_.BB72.css.xDistance = _root_.BB72.css.zDistance :=
   CSSCode.xDistance_eq_zDistance_bivariateBicycle 6 6 _root_.BB72.A _root_.BB72.B
@@ -146,10 +141,6 @@ end BivariateBicycleTable.BB72
 
 namespace BivariateBicycleTable.BB90
 
-/-- The code encodes exactly `8` logical qubits (Bravyi et al., arXiv:2308.07915, Table 3). -/
-theorem numLogical : _root_.BB90.css.toStabCode.numLogical = 8 := by
-  rw [_root_.BB90.css, CSSCode.numLogical_bivariateBicycle, _root_.BB90.finrank_ker_inf]
-
 /-- The `X`-distance and `Z`-distance are equal. -/
 theorem xDistance_eq_zDistance : _root_.BB90.css.xDistance = _root_.BB90.css.zDistance :=
   CSSCode.xDistance_eq_zDistance_bivariateBicycle 15 3 _root_.BB90.A _root_.BB90.B
@@ -167,10 +158,6 @@ theorem distance_le : _root_.BB90.css.toStabCode.distance ≤ 10 :=
 end BivariateBicycleTable.BB90
 
 namespace BivariateBicycleTable.BB108
-
-/-- The code encodes exactly `8` logical qubits (Bravyi et al., arXiv:2308.07915, Table 3). -/
-theorem numLogical : _root_.BB108.css.toStabCode.numLogical = 8 := by
-  rw [_root_.BB108.css, CSSCode.numLogical_bivariateBicycle, _root_.BB108.finrank_ker_inf]
 
 /-- The `X`-distance and `Z`-distance are equal. -/
 theorem xDistance_eq_zDistance : _root_.BB108.css.xDistance = _root_.BB108.css.zDistance :=

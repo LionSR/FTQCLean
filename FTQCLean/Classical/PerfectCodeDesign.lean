@@ -136,11 +136,6 @@ theorem hammingDist_ind (T : Finset ι) (c : ι → ZMod 2) :
   simp only [mem_univ, true_and, F2.support, mem_filter, F2.indicator]
   by_cases hi : i ∈ T <;> by_cases hc : c i = 0 <;> simp [hi, hc, F2.eq_one_of_ne_zero]
 
-theorem hammingNorm_ind (T : Finset ι) : hammingNorm (F2.indicator T) = #T := by
-  rw [← hammingDist_zero_right, hammingDist_ind]
-  have : F2.support (0 : ι → ZMod 2) = ∅ := by simp [F2.support]
-  simp [this]
-
 /-! ### The Steiner system of a perfect code -/
 
 variable {C : ClassicalCode (ZMod 2) ι} {e : ℕ}
@@ -154,7 +149,7 @@ theorem weight_and_subset (h0 : (0 : ι → ZMod 2) ∈ C)
       T ⊆ F2.support c := by
   have hne : c ≠ 0 := by
     rintro rfl
-    rw [hammingDist_zero_right, hammingNorm_ind] at hdist
+    rw [hammingDist_zero_right, F2.hammingNorm_indicator] at hdist
     omega
   have hlow : 2 * e + 1 ≤ hammingNorm c := by
     have := hd c hc 0 h0 hne
@@ -267,20 +262,6 @@ theorem choose_dvd_choose (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 
   rw [hS] at this
   exact ⟨_, by rw [← this, mul_comm]⟩
 
-omit [DecidableEq ι] in
-/-- Binary words are determined by their supports. -/
-theorem supp_injective : Function.Injective (F2.support : (ι → ZMod 2) → Finset ι) := by
-  intro c c' h
-  funext i
-  have hi : (c i ≠ 0) ↔ (c' i ≠ 0) := by
-    have := congrArg (i ∈ ·) h
-    simpa [F2.support] using this
-  by_cases hc : c i = 0
-  · rw [hc, eq_comm]
-    by_contra h'
-    exact hi.2 h' hc
-  · rw [F2.eq_one_of_ne_zero hc, F2.eq_one_of_ne_zero (hi.1 hc)]
-
 /-- **The number of minimum-weight words of a perfect code.** A perfect `e`-error-correcting
 binary code containing `0` has exactly `C(n, e + 1) / C(2e + 1, e + 1)` words of weight
 `2e + 1`. -/
@@ -294,7 +275,7 @@ theorem card_weight_mul (h0 : (0 : ι → ZMod 2) ∈ C)
 theorem card_blocks [DecidablePred (· ∈ C)] :
     #(blocks C e) = #(univ.filter fun c => c ∈ C ∧ hammingNorm c = 2 * e + 1) := by
   classical
-  rw [blocks, card_image_of_injective _ supp_injective]
+  rw [blocks, card_image_of_injective _ F2.support_injective]
   congr 1
   ext c
   simp

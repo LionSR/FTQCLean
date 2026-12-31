@@ -132,4 +132,13 @@ theorem toric_uf_corrects (hL : 2 ≤ L) {z : Edge L → F2} {ε F : Finset (Edg
   rw [relBd_toricEnds] at hw0
   exact (mem_dual_xStabilizers_iff hL w).2 hw0
 
+/-- A vertex cycle of weight below `L` is a `Z` stabilizer. -/
+theorem mem_C_Z_of_relBd (hL : 2 ≤ L) (w : Edge L → F2)
+    (hw0 : relBd toricEnds (fun _ => False) w = 0) (hw : #(univ.filter (w · ≠ 0)) < L) :
+    w ∈ (toricCode L hL).C_Z := by
+  have hd : (toricCode L hL).ZDistGE L :=
+    CSSCode.le_zDistance_iff.mp (by rw [zDistance_toricCode])
+  rw [relBd_toricEnds] at hw0
+  exact hd w ((mem_dual_xStabilizers_iff hL w).2 hw0) hw
+
 end Toric

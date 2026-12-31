@@ -133,9 +133,9 @@ theorem meas_mul_pkr (hG : G * G = 1) (hFG : F * G = -(G * F)) (b : Bool) :
     G * pkr F G b = pkr F G b := by
   unfold pkr
   cases b
-  · simp only [mpow, Bool.false_eq_true, ↓reduceIte, Matrix.one_mul, bf_false]
+  · simp only [mpow, Bool.false_eq_true, ↓reduceIte, Matrix.one_mul, F2.ofBool_false]
     rw [mul_prj_self hG, F2.sign_zero, one_smul]
-  · simp only [mpow, ↓reduceIte, bf_true]
+  · simp only [mpow, ↓reduceIte, F2.ofBool_true]
     rw [← Matrix.mul_assoc, show G * F = -(F * G) by rw [hFG, neg_neg], Matrix.neg_mul,
       Matrix.mul_assoc, mul_prj_self hG, F2.sign_one, Matrix.mul_smul, neg_smul, one_smul, neg_neg]
 
@@ -331,7 +331,7 @@ theorem pkr_zx_eq (q : Q) (b : Bool) :
   rw [pkr, mpow_zq, measProj_X_eq_prj, toF_single]
 
 theorem star_mul_self_sg (c : F2) : star (F2.sign ℂ c) * F2.sign ℂ c = 1 := by
-  rw [star_sg, F2.sign_mul_self]
+  rw [F2.star_sign, F2.sign_mul_self]
 
 /-- **A preparation of `|0⟩`**: the `X` part on its qubit flips its cell, the `Z` part becomes
 the sign of the cell, the rest passes. -/
@@ -1035,10 +1035,10 @@ theorem exists_chain_of_heis_eq_none (C : STower.Circuit Out) (a : C.L → Bool)
     cases hb : C.basis x.1
     · simp only [hb, Bool.false_eq_true, ↓reduceIte] at hbit
       simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [conj_Z_pmat4, hbit, bf_true, F2.sign_one, neg_one_smul]
+      rw [conj_Z_pmat4, hbit, F2.ofBool_true, F2.sign_one, neg_one_smul]
     · simp only [hb, ↓reduceIte] at hbit
       simp only [↓reduceIte]
-      rw [conj_X_pmat4, hbit, bf_true, F2.sign_one, neg_one_smul]
+      rw [conj_X_pmat4, hbit, F2.ofBool_true, F2.sign_one, neg_one_smul]
   rw [hconj, one_mul] at hpair
   have h2 := eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
   have hzero : ∀ y ∈ P₁ ++ [x], V.flip y.1 = false := by
@@ -1093,7 +1093,7 @@ theorem exists_stab_of_fhat_eq_zero (C : STower.Circuit Out) (a : C.L → Bool)
         -pmatO (some w) := by
       change (Pauli.toMatrix (Pauli.Z q : Pauli C.Q))ᴴ * pmat4 w * Pauli.toMatrix (Pauli.Z q) =
         -pmat4 w
-      rw [conj_Z_pmat4, hq, bf_true, F2.sign_one, neg_one_smul]
+      rw [conj_Z_pmat4, hq, F2.ofBool_true, F2.sign_one, neg_one_smul]
     rw [hconj, one_mul] at hpair
     exact eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
 

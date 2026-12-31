@@ -53,44 +53,11 @@ private theorem relabel_conj_conjTranspose (e : κ ≃ κ') (A : Op κ) :
     (relabelMat e * A * (relabelMat e)ᴴ)ᴴ = relabelMat e * Aᴴ * (relabelMat e)ᴴ := by
   rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
 
-/-- Conjugating a Clifford unitary by a qubit relabelling gives a Clifford unitary on the target
-register. -/
-theorem isClifford_relabel_conj (e : κ ≃ κ') {U : Op κ} (hU : IsClifford U) :
-    IsClifford (relabelMat e * U * (relabelMat e)ᴴ) where
-  conjTranspose_mul_self := by
-    rw [relabel_conj_conjTranspose, relabel_conj_mul, hU.conjTranspose_mul_self, Matrix.mul_one,
-      relabelMat_mul_conjTranspose]
-  mul_conjTranspose_self := by
-    rw [relabel_conj_conjTranspose, relabel_conj_mul, hU.mul_conjTranspose_self, Matrix.mul_one,
-      relabelMat_mul_conjTranspose]
-  conj_pauli w := by
-    let v : Symp κ F2 := relabelSymp e.symm w
-    have hpw : pauli w = relabelMat e * pauli v * (relabelMat e)ᴴ := by
-      have h1 := relabelMat_mul_pauli e v
-      rw [relabelSymp_symm'] at h1
-      exact h1.symm
-    obtain ⟨u, hu⟩ := hU.conj_pauli v
-    refine ⟨relabelSymp e u, ?_⟩
-    rw [hpw, relabel_conj_conjTranspose, relabel_conj_mul, relabel_conj_mul]
-    rcases hu with hu | hu
-    · left; rw [hu, relabelMat_mul_pauli]
-    · right; rw [hu, Matrix.mul_neg, Matrix.neg_mul, relabelMat_mul_pauli]
-
-theorem relabelMat_mul_zeroState (e : κ ≃ κ') :
-    relabelMat e * zeroState κ * (relabelMat e)ᴴ = zeroState κ' := by
-  ext t t'
-  rw [relabelMat_mul_mul_conjTranspose_apply, zeroState, zeroState,
-    Matrix.single_apply, Matrix.single_apply]
-  have hz : ∀ x : κ' → F2, 0 = x ∘ e ↔ 0 = x := fun x =>
-    ⟨fun h => funext fun i => by simpa using congrFun h (e.symm i),
-     fun h => by rw [← h]; rfl⟩
-  simp only [hz]
-
 theorem relabel_mem_pureStab (e : κ ≃ κ') {s : Op κ} (hs : s ∈ pureStab κ) :
     relabelMat e * s * (relabelMat e)ᴴ ∈ pureStab κ' := by
   obtain ⟨U, hU, rfl⟩ := hs
-  refine ⟨relabelMat e * U * (relabelMat e)ᴴ, isClifford_relabel_conj e hU, ?_⟩
-  rw [← relabelMat_mul_zeroState e, relabel_conj_conjTranspose, relabel_conj_mul, relabel_conj_mul]
+  refine ⟨relabelMat e * U * (relabelMat e)ᴴ, IsClifford.relabel e hU, ?_⟩
+  rw [← zeroState_eq_relabel e, relabel_conj_conjTranspose, relabel_conj_mul, relabel_conj_mul]
 
 /-- Relabelling qubits preserves the stabilizer polytope `STAB`. -/
 theorem relabel_mem_stabSet (e : κ ≃ κ') {ρ : Op κ} (hρ : ρ ∈ stabSet κ) :

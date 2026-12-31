@@ -295,7 +295,7 @@ theorem synX_record (hF : E.EncFree (CSSLine.ext F)) (hL : E.LinkLive)
   obtain ⟨i, c⟩ := ic
   unfold synX
   split_ifs with hl
-  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inl_last, bf_false, zero_add]
+  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inl_last, F2.ofBool_false, zero_add]
     exact E.phys_measuredX (CSSLine.ext F) hF hL t hl c
   · exact (E.measuredG_errX_dead hL _ (Bool.eq_false_iff.2 hl) c).symm
 
@@ -310,7 +310,7 @@ theorem synZ_record (hd : E.DataLive) (hF : E.EncFree (CSSLine.ext F)) (hL : E.L
   obtain ⟨i, c⟩ := ic
   unfold synZ
   split_ifs with hl
-  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inr_last, bf_false, zero_add]
+  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inr_last, F2.ofBool_false, zero_add]
     have h := E.phys_measuredZ (CSSLine.ext F) hF hL t hl c
     simp only [TeleChain.mat_transpose] at h
     exact h

@@ -38,7 +38,7 @@ theorem monoChar_mul (D D' : Finset (Fin T × Slot L)) (a : Letter L T) :
   set g : Fin T × Slot L → ℂ := fun l => F2.boolSign ℂ (decide (pat a l < 0))
   have hI : (∏ l ∈ D ∩ D', g l) * ∏ l ∈ D ∩ D', g l = 1 := by
     rw [← prod_mul_distrib]
-    exact prod_eq_one fun l _ => SignExpansion.sgn_mul_self _
+    exact prod_eq_one fun l _ => F2.boolSign_mul_self _
   have h1 := prod_sdiff (f := g) (inter_subset_left : D ∩ D' ⊆ D)
   have h2 := prod_sdiff (f := g) (inter_subset_right : D ∩ D' ⊆ D')
   rw [sdiff_inter_self_left] at h1

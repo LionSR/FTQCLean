@@ -487,6 +487,9 @@ namespace Circuit
 
 variable {Out : Type}
 
+theorem exists_mem_prog (C : Circuit Out) (l : C.L) : ∃ x ∈ C.prog, x.1 = l :=
+  List.mem_map.mp (C.complete l)
+
 theorem nodup_skel (C : Circuit Out) : ((skel C.prog).map Prod.fst).Nodup := by
   rw [map_fst_skel]
   exact C.nodup

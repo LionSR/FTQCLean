@@ -139,7 +139,7 @@ theorem ppCoef_junctionState (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2
       congr 1
       simp only [hdot, Pi.add_apply]
       linear_combination (β () * α ()) * F2.add_self 1
-    simp only [e, ← Finset.mul_sum, sum_sg_dot_F2, Fintype.card_unit, pow_one]
+    simp only [e, ← Finset.mul_sum, F2.sum_sign_dotProduct, Fintype.card_unit, pow_one]
     have hiff : c + y + T = 0 ↔ y = c + T := by
       rw [show c + y + T = y + (c + T) by abel, add_eq_zero_iff_eq_neg, ZModModule.neg_eq_self]
     rw [if_congr hiff rfl rfl]
@@ -460,7 +460,7 @@ theorem trace_junctionState_outTrace (out : O ⊕ Unit ↪ Q) (ψ : (Q → F2) �
   simp only [mul_sum, sum_mul, ← sum_add_distrib]
   refine Finset.sum_congr rfl fun r _ => ?_
   rw [Complex.normSq_eq_conj_mul_self]
-  simp only [map_add, map_mul, Complex.star_def.symm, star_sg]
+  simp only [map_add, map_mul, Complex.star_def.symm, F2.star_sign]
   linear_combination (-4⁻¹ * ψ (outJoin out (Sum.elim u fun _ => t + 1) r) *
     star (ψ (outJoin out (Sum.elim u fun _ => t + 1) r))) * F2.sign_mul_self (R := ℂ) s
 

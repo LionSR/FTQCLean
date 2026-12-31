@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.AGP.FrameCircuit
 import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.SigCheck
 
@@ -43,13 +44,9 @@ open Reflect
 
 /-! ### Arithmetic of classes -/
 
-theorem ite_bxor (p q : Bool) (k : ℕ) :
-    (if (p ^^ q) = true then k else 0) = (if p = true then k else 0) ^^^ (if q = true then k else 0)
-    := by
-  cases p <;> cases q <;> simp
-
 theorem clsOf_xor (m n : ℕ) : clsOf (m ^^^ n).testBit = clsOf m.testBit ^^^ clsOf n.testBit := by
-  simp only [clsOf, Nat.testBit_xor, ite_bxor, Nat.xor_assoc, Nat.xor_comm, Nat.xor_left_comm]
+  simp only [clsOf, Nat.testBit_xor, FrameCircuit.ite_xor_xor, Nat.xor_assoc, Nat.xor_comm,
+      Nat.xor_left_comm]
 
 theorem n3_add (s s' : Fin 3 → F2) : n3 (s + s') = n3 s ^^^ n3 s' := by
   revert s s'; decide

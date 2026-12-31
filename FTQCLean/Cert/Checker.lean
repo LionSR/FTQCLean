@@ -64,7 +64,7 @@ Sources:
 
 ## Main statements
 
-* `bitAt_xor`, `bitAt_land`, `popcountNat_eq_hammingNorm`, `parityNat_eq_sum`,
+* `F2.ofNatBit_xor`, `bitAt_land`, `popcountNat_eq_hammingNorm`, `parityNat_eq_sum`,
   `dotNat_eq_dotProduct`.
 * `PMat.mulVecNat_sound`, `PMat.mulTranspose_sound`, `PMat.transpose_sound`, `PMat.mul_sound`.
 * `checkRankLower_sound`, `checkKernelBasis_sound`, `checkCSS_sound`, `checkNotInSpan_sound`,
@@ -929,7 +929,7 @@ private theorem bitAt_xorCols_fst (i : ℕ) :
       exact bitAt_xorCols_fst i cs (fun j => f j.succ)
     · have hf1 : f 0 = 1 := F2.eq_one_of_ne_zero hf0
       simp only [hf1, one_ne_zero, ↓reduceIte, mul_one]
-      rw [bitAt_xor, bitAt_xorCols_fst i cs (fun j => f j.succ), add_comm]
+      rw [F2.ofNatBit_xor, bitAt_xorCols_fst i cs (fun j => f j.succ), add_comm]
 
 private theorem bitAt_xorCols_snd (o : ℕ) :
     ∀ (cols : List (ℕ × ℕ)) (f : Fin cols.length → F2),
@@ -945,7 +945,7 @@ private theorem bitAt_xorCols_snd (o : ℕ) :
       exact bitAt_xorCols_snd o cs (fun j => f j.succ)
     · have hf1 : f 0 = 1 := F2.eq_one_of_ne_zero hf0
       simp only [hf1, one_ne_zero, ↓reduceIte, mul_one]
-      rw [bitAt_xor, bitAt_xorCols_snd o cs (fun j => f j.succ), add_comm]
+      rw [F2.ofNatBit_xor, bitAt_xorCols_snd o cs (fun j => f j.succ), add_comm]
 
 private theorem getD_zip_of_lt {α β : Type*} (l₁ : List α) (l₂ : List β) (d₁ : α) (d₂ : β)
     {j : ℕ} (h₁ : j < l₁.length) (h₂ : j < l₂.length) :
@@ -1008,7 +1008,7 @@ theorem checkDistLower_sound {m l n d : ℕ} {H : PMat m n} {L : PMat l n}
       change L.toMatrix *ᵥ f = 0
       rw [← hsnd_vec, hsl0]
       funext o
-      exact bitAt_zero o.val
+      exact F2.ofNatBit_zero o.val
 
 /-- Enumerate all `2 ^ k` linear combinations of `(K.rows, (K.mulTranspose L).rows)` incrementally
 by XORing `(vAcc, synAcc)`, checking `synAcc = 0 ∨ d ≤ popcountNat n vAcc`. -/
@@ -1100,7 +1100,7 @@ theorem checkKernelCombos_sound {m l n k d : ℕ} {H : PMat m n} {L : PMat l n} 
     change L.toMatrix *ᵥ (c ᵥ* K.toMatrix) = 0
     rw [← hsyn, hsyn0]
     funext o
-    exact bitAt_zero o.val
+    exact F2.ofNatBit_zero o.val
   · rw [popcountNat_eq_hammingNorm] at hwt
     simpa [vecOfMask] using hvec ▸ hwt
 

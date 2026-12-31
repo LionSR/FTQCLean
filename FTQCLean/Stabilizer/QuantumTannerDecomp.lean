@@ -47,24 +47,6 @@ section Overlap
 
 variable {ι : Type*} [Fintype ι]
 
-/-- `|x + y| + 2 ov(x, y) = |x| + |y|` over `F₂`. -/
-theorem hammingNorm_add_add_ov (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * ov x y = hammingNorm x + hammingNorm y := by
-  have k : ∀ a b : F2, ((if a + b ≠ 0 then 1 else 0) + 2 * (if a ≠ 0 ∧ b ≠ 0 then 1 else 0) :
-      ℕ) = (if a ≠ 0 then 1 else 0) + (if b ≠ 0 then 1 else 0) := by decide
-  unfold hammingNorm ov
-  simp only [Finset.card_filter, Pi.add_apply]
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun p _ => k (x p) (y p)
-
-theorem ov_comm (x y : ι → F2) : ov x y = ov y x := by
-  unfold ov; congr 1; ext p; simp [and_comm]
-
-theorem ov_le_left (x y : ι → F2) : ov x y ≤ hammingNorm x := by
-  unfold ov hammingNorm
-  exact Finset.card_le_card fun p hp => by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢; exact hp.1
-
 /-- `ov(y + o, y) + ov(y, o) = |y|`. -/
 theorem ov_add_self (y o : ι → F2) : ov (y + o) y + ov y o = hammingNorm y := by
   classical
@@ -397,7 +379,7 @@ theorem Stalled.ov_lt {Z : Sq A B → F2} {ε : ℝ} (hs : Stalled CA CB Z ε) (
     2 * (ov (vw τ h Z) x : ℝ) < (2 - ε) * hammingNorm x := by
   have h1 := hs τ h x hx hx0
   have h2 := hammingNorm_add_plc τ h Z x
-  have h3 := hammingNorm_add_add_ov (vw τ h Z) x
+  have h3 := SingleShot.hammingNorm_add_add_two_mul_ov (vw τ h Z) x
   have h2' : (hammingNorm (Z + plc τ h x) : ℝ) + hammingNorm (vw τ h Z) =
       hammingNorm Z + hammingNorm (vw τ h Z + x) := by exact_mod_cast h2
   have h3' : (hammingNorm (vw τ h Z + x) : ℝ) + 2 * ov (vw τ h Z) x =

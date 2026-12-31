@@ -154,13 +154,6 @@ theorem cnot_eq_iff {c t : ι} (hct : c ≠ t) (s s' : ι → F2) :
     · simp [hi]
   exact ⟨key s s', key s' s⟩
 
-/-- `(CNOT_{c→t} w)(s') = w(CNOT(s'))` (Gidney–Shutty–Jones, arXiv:2409.17595, double checking
-with time reversal; Gottesman, eq. (6.11)). -/
-theorem cnot_mulVec_apply {c t : ι} (hct : c ≠ t) (w : (ι → F2) → ℂ) (s' : ι → F2) :
-    (Clifford.cnot c t *ᵥ w) s' = w (Function.update s' t (s' t + s' c)) := by
-  simp only [mulVec, dotProduct, Clifford.cnot, of_apply, cnot_eq_iff hct _ s', ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
 /-- `(SWAP_{a,b} w)(s') = w(s' ∘ (a b))` (Gidney–Shutty–Jones, arXiv:2409.17595, double checking
 with time reversal; Gottesman, eq. (6.19)). -/
 theorem swap_mulVec_apply (a b : ι) (w : (ι → F2) → ℂ) (s' : ι → F2) :
@@ -178,7 +171,7 @@ theorem swap_mulVec_cnot_mulVec_plus {p d : ι} (hpd : p ≠ d) (g : (ι → F2)
     Clifford.swap p d *ᵥ (Clifford.cnot p d *ᵥ fun s => g (Function.update s p 0)) =
       Clifford.cnot p d *ᵥ fun s => g (Function.update s p 0) := by
   funext s'
-  rw [swap_mulVec_apply, cnot_mulVec_apply hpd, cnot_mulVec_apply hpd]
+  rw [swap_mulVec_apply, Clifford.cnot_mulVec_apply hpd, Clifford.cnot_mulVec_apply hpd]
   congr 1
   funext i
   by_cases hp : i = p

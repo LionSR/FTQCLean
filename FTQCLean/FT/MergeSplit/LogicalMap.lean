@@ -161,7 +161,7 @@ theorem flipMap_apply (a b c d : F2) (M : Matrix (F2 × F2 × F2) (F2 × F2 × F
       F2.sign ℂ (c * i.2.1) * M (i + (d, a, b)) (j + (d, a, b)) * F2.sign ℂ (c * j.2.1) := by
   rw [flipMap, sandwich_apply, Matrix.mul_apply, sum_eq_single (j + (d, a, b))]
   · rw [Matrix.mul_apply, sum_eq_single (i + (d, a, b))]
-    · simp [flipOp, star_sgn]
+    · simp [flipOp, F2.star_sign]
     · intro x _ hx
       simp [flipOp, hx]
     · exact fun h => absurd (mem_univ _) h
@@ -252,7 +252,7 @@ theorem flipOp_mul (a b c d : F2) : (flipOp a b c d)ᴴ * flipOp a b c d = 1 := 
   ext i j
   rw [Matrix.mul_apply, sum_eq_single (i + (d, a, b))]
   · rw [conjTranspose_apply, Matrix.one_apply]
-    simp only [flipOp, of_apply, h, ite_true, star_sgn]
+    simp only [flipOp, of_apply, h, ite_true, F2.star_sign]
     by_cases hij : i = j
     · rw [ite_eq_left hij.symm, ite_eq_left hij, F2.sign_mul_self]
     · rw [ite_eq_right (Ne.symm hij), ite_eq_right hij, mul_zero]

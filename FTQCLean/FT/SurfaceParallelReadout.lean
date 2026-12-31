@@ -166,7 +166,7 @@ theorem tp_bridgeRead (m : ℕ) : Kraus.IsTP (@bridgeRead m) := by
   rw [Matrix.sum_apply, Matrix.one_apply]
   simp_rw [bridge_entry]
   by_cases h : x ∘ Sum.inl = y ∘ Sum.inl
-  · simp only [h, ↓reduceIte, ← Finset.mul_sum, sum_bitSign_dot, Fintype.card_fin]
+  · simp only [h, ↓reduceIte, ← Finset.mul_sum, F2.sum_sign_dotProduct, Fintype.card_fin]
     have eq : x ∘ Sum.inr + y ∘ Sum.inr = 0 ↔ x = y := by
       constructor
       · intro he

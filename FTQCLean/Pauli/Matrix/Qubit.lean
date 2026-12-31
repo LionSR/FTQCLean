@@ -54,6 +54,18 @@ theorem ZMod.natCast_ne_zero_of_lt {N n : ℕ} (h0 : 0 < n) (hn : n < N) : (n : 
   rw [Ne, ZMod.natCast_eq_zero_iff]
   exact fun h => absurd (Nat.le_of_dvd h0 h) (by omega)
 
+namespace F2
+
+/-- A sign has modulus one. -/
+theorem norm_sign (a : F2) : ‖sign ℂ a‖ = 1 := by
+  simp [sign]
+
+/-- A sign has squared modulus one. -/
+@[simp] theorem normSq_sign (a : F2) : Complex.normSq (sign ℂ a) = 1 := by
+  simp [sign]
+
+end F2
+
 namespace Pauli
 
 /-- The character `k ↦ i^k` of the phases `ZMod 4`. -/

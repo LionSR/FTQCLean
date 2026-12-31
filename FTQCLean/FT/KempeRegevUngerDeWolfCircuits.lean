@@ -155,9 +155,6 @@ theorem bitSign_add_one (c : ZMod 2) : F2.sign ℂ (c + 1) = -F2.sign ℂ c := b
   · change F2.sign ℂ 0 = -F2.sign ℂ 1
     simp [F2.sign_eq_ite]
 
-theorem norm_bitSign (c : ZMod 2) : ‖F2.sign ℂ c‖ = 1 := by
-  simp only [F2.sign_eq_ite]; split_ifs <;> simp
-
 end Flip
 
 /-! ## The symmetric and antisymmetric parts under a bit flip -/
@@ -524,7 +521,7 @@ theorem isQubitMap_rswCore (i : ι) {l₁ l₂ t : ℝ} (hl₁ : |l₁| ≤ 1) (
     have ha := Complex.normSq_nonneg (antiPart i X x y)
     split_ifs with h
     · have := normSq_add_le_aux hl₁ hl₂ ht (F2.sign ℂ (x i)) (symPart i X x y)
-        (antiPart i X x y) (norm_bitSign _)
+        (antiPart i X x y) (F2.norm_sign _)
       nlinarith
     · rw [Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_ofReal, Complex.normSq_ofReal]
       have h1 : l₁ * l₁ ≤ β := by rw [← sq]; exact le_max_left _ _

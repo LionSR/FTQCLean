@@ -539,7 +539,7 @@ theorem errorProb_ge {d₀ d₁ : Fin D} (hd : d₀ ≠ d₁) {t w K : ℕ} (hw 
       rw [hweight, add_assoc, hshift, hfG c (fun k n => Y k n + S k) r, flux_add, hflux,
         ← add_assoc, add_right_comm, F2.sign_add]
       ring
-    rw [h2, abs_mul, abs_sgn, one_mul]
+    rw [h2, abs_mul, F2.abs_sign, one_mul]
   have hsum : (2 : ℝ) ^ K * |∑ c ∈ cycles D L, cor c| ≤ #(cycles D L) * (2 * (1 - η)) ^ K := by
     have h1 : (2 : ℝ) ^ K * ∑ c ∈ cycles D L, cor c =
         ∑ c ∈ cycles D L, ∑ S, cor (c + ell S) := by

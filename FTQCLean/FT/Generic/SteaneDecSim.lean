@@ -45,7 +45,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype 
 /-- A reference state of the syndrome and workspace registers of a realization. -/
 noncomputable def refEM [Nonempty Q] {F' : Finset (Fin (A.nc + 2))}
     (r : A.compile.circuit.AnyViewRealization A.compile.blk F') : EM r.Eb :=
-  (0, fun _ => (DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace).some
+  (0, fun _ => (Matrix.nonempty_of_trace_eq_one _ r.real.toViewRealization.env_trace).some
     (Classical.arbitrary Q, dq 0))
 
 open scoped Classical in

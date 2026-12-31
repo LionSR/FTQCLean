@@ -104,7 +104,7 @@ theorem after_gad (hP : (P.map Prod.fst).Nodup) (p : AGP.Pic) (Φ : Site P → F
       cases hb : p.basis (β j')
       · simp only [Bool.false_eq_true, ↓reduceIte, bits_nil, Bool.add_false]
         ring
-      · obtain rfl := eq_rndPic hb
+      · obtain rfl := AGP.Compile.eq_randPic hb
         simp only [↓reduceIte]
         ring
     · rw [hPp]

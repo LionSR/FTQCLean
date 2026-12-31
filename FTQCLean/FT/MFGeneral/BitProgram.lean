@@ -193,7 +193,7 @@ theorem foldl_loc_mixOf {I : Type} [Fintype I] (L : List (AddOp W)) (B : Finset 
       congr 1
       funext α σ
       rw [show bgMap o.supp o.perm = o.act from funext o.bgMap_perm]
-      exact permM_mulVec_of_involutive o.act_involutive (v α) σ
+      exact HilbertMB.MemTower.permM_mulVec_apply o.act_involutive (v α) σ
     rw [List.map_cons, List.foldl_cons, hstep,
       ih (fun o' ho' => hB o' (List.mem_cons_of_mem _ ho')) _ fun α => o.act (β α)]
     · rfl

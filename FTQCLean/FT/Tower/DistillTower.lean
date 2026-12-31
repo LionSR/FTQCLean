@@ -210,6 +210,19 @@ def consBlk : List (((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))) :=
 noncomputable def compProg : List (((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))) :=
   (List.finRange (Fintype.card Rm)).flatMap (facBlk A M F) ++ consBlk (Rm := Rm) A F
 
+variable {A M F} in
+/-- Every location of the composed program is one of a factory or one of the consumer. -/
+theorem mem_compProg {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))}
+    (hx : x ∈ compProg A M F) :
+    (∃ r, ∃ e ∈ F.prog, x = (.inl (r, e.1), e.2.map (gr A M F r) (gr_injective A M F r))) ∨
+      ∃ e ∈ A.C.prog, x = (.inr e.1, e.2.map Sum.inl Sum.inl_injective) := by
+  rcases List.mem_append.mp hx with hx | hx
+  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    exact Or.inl ⟨_, e, he, rfl⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    exact Or.inr ⟨e, he, rfl⟩
+
 theorem mem_facBlk {r : Rm} {l : F.L} {op : Op F.Q} (h : (l, op) ∈ F.prog) :
     ((Sum.inl (r, l) : (Rm × F.L) ⊕ A.C.L), op.map (gr A M F r) (gr_injective A M F r)) ∈
       compProg A M F :=

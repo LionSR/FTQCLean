@@ -1907,14 +1907,12 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
 
 /-! ### The faults of the converted program, explicitly -/
 
-theorem exists_entry (l : D.L) : ∃ x ∈ D.prog, x.1 = l := List.mem_map.mp (D.complete l)
-
 /-- The location of the program with the label `l`. -/
-noncomputable def entry (l : D.L) : D.L × Op D.Q := Classical.choose (exists_entry D l)
+noncomputable def entry (l : D.L) : D.L × Op D.Q := Classical.choose (D.exists_mem_prog l)
 
-theorem entry_mem (l : D.L) : entry D l ∈ D.prog := (Classical.choose_spec (exists_entry D l)).1
+theorem entry_mem (l : D.L) : entry D l ∈ D.prog := (Classical.choose_spec (D.exists_mem_prog l)).1
 
-theorem entry_fst (l : D.L) : (entry D l).1 = l := (Classical.choose_spec (exists_entry D l)).2
+theorem entry_fst (l : D.L) : (entry D l).1 = l := (Classical.choose_spec (D.exists_mem_prog l)).2
 
 theorem entry_eq {x : D.L × Op D.Q} (hx : x ∈ D.prog) : entry D x.1 = x :=
   List.inj_on_of_nodup_map D.nodup (entry_mem D x.1) hx (entry_fst D x.1)

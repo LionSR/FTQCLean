@@ -299,16 +299,6 @@ def layerCubic (t : (Fin m × Fin 3) ⊕ A → F2) : F2 :=
 noncomputable def cczState : ((Fin m × Fin 3) ⊕ A → F2) → ℂ := fun t =>
   if ∀ a, t (Sum.inr a) = 0 then (-1) ^ (layerCubic m A t).val else 0
 
-lemma sgn_injective : Function.Injective (F2.sign ℂ) := by
-  intro a b h
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rfl
-  · rw [F2.sign_zero, F2.sign_one] at h; norm_num at h
-  · rw [F2.sign_zero, F2.sign_one] at h; norm_num at h
-  · rfl
-
-lemma sgn_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := by simp [F2.sign]
-
 lemma I_pow_eq_one {c : ZMod 4} (h : Complex.I ^ c.val = 1) : c = 0 := by
   fin_cases c
   · rfl
@@ -375,7 +365,7 @@ theorem mem_stab_cczState {P : Pauli ((Fin m × Fin 3) ⊕ A)} (hP : P ∈ stab 
       generalize P.x (Sum.inr a) = z; revert z; decide
     have hne : cczState m A t0 ≠ 0 := by
       rw [← key t0, cczState_of_zero h0]
-      exact mul_ne_zero (mul_ne_zero hI (pow_ne_zero _ (by norm_num))) (sgn_ne_zero _)
+      exact mul_ne_zero (mul_ne_zero hI (pow_ne_zero _ (by norm_num))) (F2.sign_ne_zero _)
     intro a
     by_contra hxa
     apply hne
@@ -403,7 +393,7 @@ theorem mem_stab_cczState {P : Pauli ((Fin m × Fin 3) ⊕ A)} (hP : P ∈ stab 
     rw [e2, ← F2.sign_add, ← F2.sign_add]
     simp only [G, add_assoc]
   have hGconst : ∀ t, (∀ a, t (Sum.inr a) = 0) → G t = G 0 :=
-    fun t ht => sgn_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
+    fun t ht => F2.sign_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
   -- no `X` on the data
   have hxD : ∀ i (p q r : Fin 3), ((p = 0 ∧ q = 1 ∧ r = 2) ∨ (p = 1 ∧ q = 0 ∧ r = 2) ∨
       (p = 2 ∧ q = 0 ∧ r = 1)) → P.x (Sum.inl (i, p)) = 0 := by
@@ -595,7 +585,7 @@ lemma mczState_supp (t : D ⊕ A → F2) :
     mczState D A t ≠ 0 ↔ ∀ a, t (Sum.inr a) = 0 := by
   unfold mczState
   split_ifs with h
-  · exact ⟨fun _ => h, fun _ => sgn_ne_zero _⟩
+  · exact ⟨fun _ => h, fun _ => F2.sign_ne_zero _⟩
   · exact ⟨fun h' => absurd rfl h', fun h' => absurd h' h⟩
 
 /-- **The multi-controlled-`Z` state has stabilizer nullity `n`** for `n ≥ 3` data qubits
@@ -625,7 +615,7 @@ theorem mem_stab_mczState (h3 : 3 ≤ Fintype.card D) {P : Pauli (D ⊕ A)}
     rw [e2, ← F2.sign_add, ← F2.sign_add]
     simp only [G, add_assoc]
   have hGconst : ∀ t, (∀ a, t (Sum.inr a) = 0) → G t = G 0 :=
-    fun t ht => sgn_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
+    fun t ht => F2.sign_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
   -- no `X` on the data
   have hxD : ∀ p, P.x (Sum.inl p) = 0 := by
     intro p

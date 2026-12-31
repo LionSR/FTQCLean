@@ -101,12 +101,6 @@ theorem mem_support_iff_eq_one [Fintype ι] {f : ι → F2} {i : ι} : i ∈ sup
   exact ⟨F2.eq_one_of_ne_zero, fun h => h ▸ one_ne_zero⟩
 
 @[simp]
-theorem support_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
-    support (indicator S) = S := by
-  ext i
-  by_cases hi : i ∈ S <;> simp [hi]
-
-@[simp]
 theorem indicator_support [Fintype ι] [DecidableEq ι] (f : ι → F2) :
     indicator (support f) = f := by
   funext i
@@ -120,11 +114,6 @@ theorem indicator_symmDiff [DecidableEq ι] (A B : Finset ι) :
   funext i
   simp only [Pi.add_apply, indicator_apply, Finset.mem_symmDiff]
   by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;> simp [hA, hB, CharTwo.add_self_eq_zero]
-
-@[simp]
-theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
-    hammingNorm (indicator S) = S.card := by
-  rw [← card_support, support_indicator]
 
 theorem restrict_eq_indicator_of_subset [Fintype ι] [DecidableEq ι] {C : Finset ι} {f : ι → F2}
     (hC : C ⊆ support f) : restrict C f = indicator C := by

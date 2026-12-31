@@ -155,7 +155,7 @@ noncomputable def monoChar (C : Finset (Fin T × Slot L)) (a : Letter L T) : ℂ
 theorem monoChar_mul_self (C : Finset (Fin T × Slot L)) (a : Letter L T) :
     monoChar C a * monoChar C a = 1 := by
   rw [monoChar, ← prod_mul_distrib]
-  exact prod_eq_one fun s _ => SignExpansion.sgn_mul_self _
+  exact prod_eq_one fun s _ => F2.boolSign_mul_self _
 
 theorem monoChar_mem_unitary (C : Finset (Fin T × Slot L)) (a : Letter L T) :
     monoChar C a • (1 : Matrix Unit Unit ℂ) ∈ unitary (Matrix Unit Unit ℂ) := by

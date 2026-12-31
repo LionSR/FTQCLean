@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.FT.SurfaceSplitWitness
 
 /-!
@@ -106,26 +107,6 @@ theorem zph_mulVec_comm (a b : ι → F2) (φ : (ι → F2) → ℂ) :
 @[simp] theorem shift_zero' : shift (0 : ι → F2) = 1 := by
   rw [shift, show (Pauli.ofX (0 : ι → F2)) = 1 from by ext1 <;> rfl, map_one]
 
-/-- The character sum `∑_g (-1)^{w · g} = 2^{|κ|} [w = 0]`. -/
-theorem sum_bitSign_dot {κ : Type} [Fintype κ] [DecidableEq κ] (w : κ → F2) :
-    ∑ g : κ → F2, F2.sign ℂ (w ⬝ᵥ g) = if w = 0 then (2 : ℂ) ^ Fintype.card κ else 0 := by
-  classical
-  have he : ∑ g : κ → F2, F2.sign ℂ (w ⬝ᵥ g) =
-      ∏ v, ∑ b : F2, (-1 : ℂ) ^ ((w v).val * b.val) := by
-    rw [Fintype.prod_sum]
-    exact sum_congr rfl fun g _ => (Toric.Extraction.prod_character w g).symm
-  rw [he]
-  have single (i : F2) : ∑ b : F2, (-1 : ℂ) ^ (i.val * b.val) = if i = 0 then 2 else 0 := by
-    rw [show ∀ f : F2 → ℂ, ∑ b, f b = f 0 + f 1 from fun f => Fin.sum_univ_two f]
-    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
-      norm_num [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl]
-  simp_rw [single]
-  by_cases h : w = 0
-  · simp [h]
-  · obtain ⟨v, hv⟩ := Function.ne_iff.mp h
-    rw [ite_eq_right h]
-    exact prod_eq_zero (mem_univ v) (ite_eq_right hv)
-
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
 /-- **The projective measurement of commuting `X` checks** `H` (rows of `H`) with outcome
@@ -142,7 +123,7 @@ theorem sum_xMeas (H : Matrix κ ι F2) : ∑ r, xMeas H r = 1 := by
   have : ∀ g : κ → F2, (∑ r : κ → F2, F2.sign ℂ (g ⬝ᵥ r)) • shift (Hᵀ *ᵥ g) =
       if g = 0 then (2 : ℂ) ^ Fintype.card κ • (1 : Matrix (ι → F2) (ι → F2) ℂ) else 0 := by
     intro g
-    rw [sum_bitSign_dot]
+    rw [F2.sum_sign_dotProduct]
     split_ifs with hg
     · subst hg
       simp
@@ -162,7 +143,7 @@ theorem xMeas_eigen (H : Matrix κ ι F2) (r a : κ → F2) {Φ : (ι → F2) �
     rw [Matrix.sum_mulVec, Finset.sum_smul]
     refine sum_congr rfl fun g _ => ?_
     rw [Matrix.smul_mulVec, hΦ, smul_smul, add_dotProduct, sign_add]
-  rw [xMeas, Matrix.smul_mulVec, hsum, sum_bitSign_dot, smul_smul]
+  rw [xMeas, Matrix.smul_mulVec, hsum, F2.sum_sign_dotProduct, smul_smul]
   by_cases h : r = a
   · subst h
     simp [F2.vec_add_self]

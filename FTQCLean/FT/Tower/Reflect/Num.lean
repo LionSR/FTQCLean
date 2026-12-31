@@ -55,13 +55,6 @@ namespace FTQCLean.Tower.Reflect
 
 /-! ### Bit masks -/
 
-@[simp] theorem b2f_false : F2.ofBool false = 0 := rfl
-
-@[simp] theorem b2f_true : F2.ofBool true = 1 := rfl
-
-@[simp] theorem b2f_xor (a b : Bool) : F2.ofBool (a ^^ b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 /-- The mask `n` with its bit `i` set to `b`. -/
 def setBit (n i : ℕ) (b : Bool) : ℕ := if n.testBit i = b then n else n ^^^ 2 ^ i
 
@@ -431,13 +424,13 @@ theorem exists_faultMask (o : RawOp) (ho : N.Valid o) (p : Symp Q F2)
       · rw [ite_eq_left hq1, ← hb, ← (e1 q).2 hq1]
       · by_cases hq0 : N.ι q = o.q0
         · rw [ite_eq_right hq1, ite_eq_left hq0, ← hb, ← (e0 q).2 hq0]
-        · rw [ite_eq_right hq1, ite_eq_right hq0, b2f_false]
+        · rw [ite_eq_right hq1, ite_eq_right hq0, F2.ofBool_false]
           exact (hsupp q (fun e => hq0 ((e0 q).1 e)) (fun e => hq1 ((e1 q).1 e))).1
     · by_cases hq1 : N.ι q = o.q1
       · rw [ite_eq_left hq1, ← hb, ← (e1 q).2 hq1]
       · by_cases hq0 : N.ι q = o.q0
         · rw [ite_eq_right hq1, ite_eq_left hq0, ← hb, ← (e0 q).2 hq0]
-        · rw [ite_eq_right hq1, ite_eq_right hq0, b2f_false]
+        · rw [ite_eq_right hq1, ite_eq_right hq0, F2.ofBool_false]
           exact (hsupp q (fun e => hq0 ((e0 q).1 e)) (fun e => hq1 ((e1 q).1 e))).2
 
 /-- The single fault at the position `l` with mask `p`. -/
@@ -506,7 +499,7 @@ theorem exists_mask_of_weight_le_one [Nonempty Q] (f : Symp Q F2) (hf : Symp.wei
       simp only [↓reduceIte]
       exact hb _
     · have hj' : ¬ (N.ι j = N.ι i) := fun e => hj (N.ι_injective e)
-      rw [ite_eq_right hj', b2f_false]
+      rw [ite_eq_right hj', F2.ofBool_false]
       first | exact (hz j hj).1 | exact (hz j hj).2
 
 end Num

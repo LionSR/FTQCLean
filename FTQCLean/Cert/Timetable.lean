@@ -94,12 +94,12 @@ private theorem flips_eq (hd : 0 < d) (hl : T.length = L.length) (j k : Fin r) :
     cases T with
     | nil => simp at hl
     | cons v T =>
-      rw [flips, bitAt_xor, ih (by simpa using hl)]
+      rw [flips, F2.ofNatBit_xor, ih (by simpa using hl)]
       erw [Fin.sum_univ_succ]
       simp only [time, Fin.mk_lt_mk, Fin.val_zero, List.getElem?_cons_zero,
         Option.getD_some, List.get_eq_getElem, List.getElem_cons_zero,
         Fin.val_succ, List.getElem?_cons_succ, List.getElem_cons_succ]
-      split <;> simp [bitAt_xor, SyndromeColumns.bitAt_ite_testBit, mul_comm, Fin.lt_def]
+      split <;> simp [F2.ofNatBit_xor, SyndromeColumns.bitAt_ite_testBit, mul_comm, Fin.lt_def]
 
 variable {M : Fin r → Pauli (Fin L.length)} {a : Fin r → ℕ}
 

@@ -28,12 +28,6 @@ open Finset PhaseCodeThreshold
 
 namespace DiagCirc
 
-theorem toF2_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
-theorem toF2_decide_eq_one (x : F2) : F2.ofBool (decide (x = 1)) = x := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
-
 variable {Q : Type*}
 
 /-- **The flip of an `X` measurement is the parity of the earlier `Z` faults on its qubit.** -/
@@ -44,11 +38,11 @@ theorem toF2_flips_measX : ∀ (ss : List (Step Q)) (acc : Q → Bool) (f : ℕ 
   | s :: ss, acc, f, 0, q, h => by
     simp only [List.getElem?_cons_zero, Option.some.injEq] at h
     subst h
-    simp [flips, toF2_xor]
+    simp [flips, F2.ofBool_xor]
   | s :: ss, acc, f, k + 1, q, h => by
     simp only [List.getElem?_cons_succ] at h
     change F2.ofBool (flips ss (fun q => xor (acc q) (f 0 q)) (fun j => f (j + 1)) k) = _
-    rw [toF2_flips_measX ss _ _ k q h, toF2_xor, sum_range_succ' _ (k + 1), add_assoc,
+    rw [toF2_flips_measX ss _ _ k q h, F2.ofBool_xor, sum_range_succ' _ (k + 1), add_assoc,
       add_comm (F2.ofBool (f 0 q))]
 
 theorem sum_range_elim {α M : Type*} [AddCommMonoid M] (g : α → M) :
@@ -93,25 +87,25 @@ theorem toF2_flips_round (dq : β × Fin n → Q) (a : Q) (hdq : ∀ p, dq p ≠
   have hget : (roundSteps dq a ps)[ps.length]? = some (.measX a) := by
     simp [roundSteps, czList]
   rw [toF2_flips_measX _ _ _ _ _ hget]
-  simp only [roundZ, toF2_xor, sum_add_distrib, true_and]
+  simp only [roundZ, F2.ofBool_xor, sum_add_distrib, true_and]
   have hmeas : ∑ j ∈ range (ps.length + 1),
       F2.ofBool (decide (j = ps.length ∧ (ρ (.inr (.inr ()))).1 = 1)) = (ρ (.inr (.inr ()))).1 := by
     rw [sum_eq_single ps.length (fun j _ hj => by simp [hj, F2.ofBool])
       (fun h => absurd (self_mem_range_succ _) h)]
-    simp [toF2_decide_eq_one]
+    simp [F2.ofBool_decide]
   rw [hmeas, sum_range_succ']
   have hcz : ∀ k ∈ range ps.length, F2.ofBool ((ps[k]?).elim false fun p =>
       decide ((a = dq p ∧ (ρ (.inr (.inl p))).1 = 1) ∨ (ρ (.inr (.inl p))).2 = 1)) =
       (ps[k]?).elim 0 fun p => (ρ (.inr (.inl p))).2 := by
     intro k hk
     rw [List.getElem?_eq_getElem (mem_range.mp hk)]
-    simp [(hdq _).symm, toF2_decide_eq_one]
+    simp [(hdq _).symm, F2.ofBool_decide]
   rw [sum_congr rfl hcz]
   have hsum : ∑ k ∈ range ps.length, ((ps[k]?).elim 0 fun p => (ρ (.inr (.inl p))).2) =
       ∑ p : β × Fin n, (ρ (.inr (.inl p))).2 := by
     rw [sum_range_elim, hps, sum_map_toList]
   rw [hsum]
-  rw [show F2.ofBool false = 0 from rfl, zero_add, toF2_decide_eq_one, roundFlip]
+  rw [show F2.ofBool false = 0 from rfl, zero_add, F2.ofBool_decide, roundFlip]
   ring
 
 end DiagCirc

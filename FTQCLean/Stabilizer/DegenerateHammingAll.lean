@@ -358,9 +358,6 @@ theorem vol_pos (t r : ℕ) : 1 ≤ QCode.volume t r := by
   rw [QCode.volume]
   simpa only [pow_zero, Nat.choose_zero_right, mul_one] using hle
 
-theorem vol_mono {t r₁ r₂ : ℕ} (h : r₁ ≤ r₂) : QCode.volume t r₁ ≤ QCode.volume t r₂ :=
-  Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.choose_le_choose i h)
-
 /-- Bernoulli ratio bound: for `t ≥ 1`, `r ≥ 4 t²`, and `i ≤ t`,
 `(r + 2t choose i) ≤ 2 * (r choose i)`. -/
 theorem choose_add_le_two_mul {t r i : ℕ} (ht : 1 ≤ t) (hr : 4 * t ^ 2 ≤ r) (hi : i ≤ t) :
@@ -556,7 +553,7 @@ theorem exists_threshold_vol_ineq {t : ℕ} (ht : 1 ≤ t) :
         have hM2 : 2 * t * (M + 2) = 2 * t * (M + 1) + 2 * t := by ring
         calc 2 * QCode.volume t (n - 2 * t)
             ≤ 2 * QCode.volume t (4 * t ^ 2 + 2 * t * (M + 2)) :=
-              Nat.mul_le_mul_left _ (vol_mono (by omega))
+              Nat.mul_le_mul_left _ (QCode.volume_mono _ (by omega))
           _ ≤ 2 ^ M := hvolM
           _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm_ge
           _ ≤ 2 ^ m * QCode.volume t (n - 2 * t * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
@@ -623,7 +620,7 @@ theorem vol_two_ineq_of_ge_57 :
     by_cases hbase : n ≤ 60
     · by_cases hm15 : 15 ≤ m
       · calc 2 * QCode.volume 2 (n - 4) ≤ 2 * QCode.volume 2 56 :=
-          Nat.mul_le_mul_left _ (vol_mono (by omega))
+          Nat.mul_le_mul_left _ (QCode.volume_mono _ (by omega))
           _ ≤ 2 ^ 15 := by decide
           _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm15
           _ ≤ 2 ^ m * QCode.volume 2 (n - 4 * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
@@ -644,11 +641,6 @@ theorem vol_two_ineq_of_ge_57 :
           _ = 2 ^ m * QCode.volume 2 (n - 4 * m) := by
               rw [← hsub, ← mul_assoc, ← pow_succ', show m' + 1 = m by omega]
 
-theorem vol_one_eq (r : ℕ) : QCode.volume 1 r = 1 + 3 * r := by
-  simp only [QCode.volume, sum_range_succ, sum_range_zero, Nat.choose_zero_right,
-      Nat.choose_one_right]
-  ring
-
 theorem vol_one_ineq_of_ge_11 :
     ∀ n ≥ 11, ∀ m ≥ 1, 2 * QCode.volume 1 (n - 2) ≤ 2 ^ m * QCode.volume 1 (n - 2 * m) := by
   intro n
@@ -658,7 +650,7 @@ theorem vol_one_ineq_of_ge_11 :
     by_cases hbase : n ≤ 12
     · by_cases hm6 : 6 ≤ m
       · calc 2 * QCode.volume 1 (n - 2) ≤ 2 * QCode.volume 1 10 :=
-          Nat.mul_le_mul_left _ (vol_mono (by omega))
+          Nat.mul_le_mul_left _ (QCode.volume_mono _ (by omega))
           _ ≤ 2 ^ 6 := by decide
           _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm6
           _ ≤ 2 ^ m * QCode.volume 1 (n - 2 * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
@@ -670,7 +662,7 @@ theorem vol_one_ineq_of_ge_11 :
         have hih := ih n' (by omega) (by omega) m' (by omega)
         have hsub : n - 2 * m = n' - 2 * m' := by omega
         have hdouble : QCode.volume 1 n' ≤ 2 * QCode.volume 1 (n' - 2) := by
-          rw [vol_one_eq, vol_one_eq]; omega
+          rw [QCode.volume_one, QCode.volume_one]; omega
         calc 2 * QCode.volume 1 (n - 2) = 2 * QCode.volume 1 n' := rfl
           _ ≤ 2 * (2 * QCode.volume 1 (n' - 2)) := Nat.mul_le_mul_left _ hdouble
           _ ≤ 2 * (2 ^ m' * QCode.volume 1 (n' - 2 * m')) := Nat.mul_le_mul_left _ hih

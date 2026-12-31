@@ -58,11 +58,6 @@ theorem R_antitone (E : Finset ℤ) {k k' : ℕ} (h : k ≤ k') : R Q μ E k' �
   | base => exact subset_rfl
   | succ k' _ ih => exact (R_succ_subset E k').trans ih
 
-theorem hh_nonneg (hQ : 1 ≤ Q) (k : ℕ) : 0 ≤ Gacs.hh Q k := by
-  unfold Gacs.hh
-  have : (1 : ℤ) ≤ (Q : ℤ) ^ k := one_le_pow₀ (by exact_mod_cast hQ)
-  omega
-
 theorem islands (hQ : 1 ≤ Q) (E : Finset ℤ) :
     Islands Prod.fst (fun i : ℕ × ℤ => i.2 - Gacs.hh Q i.1) (fun i => i.2 + Gacs.hh Q i.1 + 1) (P Q
       μ E)
@@ -74,7 +69,7 @@ theorem islands (hQ : 1 ≤ Q) (E : Finset ℤ) :
       rw [mem_Ico]
       omega
     · simp at hy
-  le i := by have := hh_nonneg hQ i.1; omega
+  le i := by have := Gacs.hh_nonneg hQ i.1; omega
   width i := by simp only [Gacs.hh]; omega
   iso i j hne hl e he := by
     obtain ⟨k, x⟩ := i
@@ -140,7 +135,7 @@ theorem witness (hQ : 1 ≤ Q) {E : Finset ℤ} {k : ℕ} {x : ℤ} (hx : x ∈ 
   refine ⟨hx.1, ?_⟩
   by_contra h
   push Not at h
-  refine hx.2 ⟨x, hx.1, ⟨hx.1, fun y hy hyx => ?_⟩, by simp [hh_nonneg hQ]⟩
+  refine hx.2 ⟨x, hx.1, ⟨hx.1, fun y hy hyx => ?_⟩, by simp [Gacs.hh_nonneg hQ]⟩
   by_contra h'
   exact absurd (h y hy (not_le.1 h')) (not_lt.2 hyx)
 

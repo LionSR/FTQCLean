@@ -26,7 +26,7 @@ two rough sides, and such a chain crosses every column.
 * `SurfaceComputation.ScaledDecodingGadget`, `ScaledDecodingGadget.witnessed`: the decoding-graph
   gadget of `DecodingGadget` with the link budget `3 d³` replaced by a parameter `B d³`; witnessed
   with `uniformBound c Δ p d` for `c ≥ 3 B`. `DecodingGadget.toScaled` and
-  `DecodingGadget.witnessed_of_scaled` recover the old statement (`B = 3`, `c ≥ 9`).
+  `witnessed` recover the old statement (`B = 3`, `c ≥ 9`).
 * `SurfaceComputation.IsMergedPatchMemory`: the memory gadget of a rectangle with `d ≤ L`,
   `L W ≤ 2 d²`, `T ≤ d` (structural data only); `IsMergedPatchMemory.witnessed` (`Δ ≥ 2`,
   `c ≥ 12`) and `IsMergedPatchMemory.scaledDecodingGadget` (a scaled decoding gadget with
@@ -263,14 +263,6 @@ def DecodingGadget.toScaled {R : Finset Loc} {E : Ω → Prop} {d : ℕ}
   loc := G.loc
   loc_faulty := G.loc_faulty
   fails := G.fails
-
-/-- **The statement of `DecodingGadget.witnessed` as a corollary of the scaled one** (DKLP
-§5.2–5.3): `B = 3`, `Δ ≥ 3`, `c ≥ 9`. -/
-theorem DecodingGadget.witnessed_of_scaled {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ} {c p : ℝ}
-    (G : DecodingGadget path R E d) (hΔ : 3 ≤ Δ) (hc : 9 ≤ c) (hp : 0 ≤ p)
-    (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    Witnessed path (fun _ => p) R E (uniformBound c Δ p d) :=
-  G.toScaled.witnessed hΔ (by norm_num; linarith) hp hr
 
 end Scaled
 

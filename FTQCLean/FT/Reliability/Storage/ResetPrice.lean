@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
+import FTQCLean.ForMathlib.Analysis.BernoulliBounds
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 
 /-!
@@ -34,17 +35,12 @@ theorem slope_pos (hp : 0 < p) (hp' : p < 1 / 2) : 0 < slope p :=
 theorem slope_anti (hp : 0 < p) (he : p ≤ q) (hq : q < 1) : slope q ≤ slope p :=
   sub_le_sub (log_le_log (by linarith) (by linarith)) (log_le_log hp he)
 
-private theorem balance (hp : 0 < p) (hq : 0 < q) :
-    q * (log p - log q) ≤ p - q := by
-  rw [← log_div hp.ne' hq.ne']
-  have hh := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hp hq)) hq.le
-  rwa [mul_sub, mul_div_cancel₀ _ hq.ne', mul_one] at hh
-
 /-- Tangent inequality with both points in the interior. -/
 theorem tangent (hp : 0 < p) (hp' : p < 1) (hq : 0 < q) (hq' : q < 1) :
     binEntropy q ≤ binEntropy p + (q - p) * slope p := by
   simp only [binEntropy, log_inv, slope]
-  linarith only [balance hp hq, balance (sub_pos.mpr hp') (sub_pos.mpr hq')]
+  linarith only [BernoulliShift.log_ratio_le hp hq,
+    BernoulliShift.log_ratio_le (sub_pos.mpr hp') (sub_pos.mpr hq')]
 
 theorem intercept_nonneg (hp : 0 < p) (hp' : p < 1) : 0 ≤ intercept p := by
   have hh := tangent (q := 2⁻¹) hp hp' (by norm_num) (by norm_num)

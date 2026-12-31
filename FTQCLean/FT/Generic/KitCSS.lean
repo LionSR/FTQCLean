@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.DistLift
 import FTQCLean.FT.Assumptions.NearestNeighborAdaptive
 import FTQCLean.FT.Generic.KitBase
 import FTQCLean.FT.Tower.DistillLift
@@ -228,12 +229,6 @@ theorem liftM_mul_isoM {κ : Q → B} (hκ : Function.Injective κ) (M : Matrix 
     · rw [h z fun q hq => hz ⟨q, hq⟩, ext_off _ hz, ext_off _ hz]
   · have hz : i ∉ Set.range κ := fun ⟨q, hq⟩ => hi q hq
     rw [h, ext_off _ hz, ext_off _ hz]
-
-/-- **A Pauli operator on the places of the qubits.** -/
-theorem pmat_places_mul_isoM {κ : Q → B} (hκ : Function.Injective κ) (a b : Q → F2) :
-    pmat (ext κ a) (ext κ b) * isoM κ = isoM κ * pmat a b := by
-  rw [← liftM_mul_isoM hκ, DistillTower.liftM_pmat hκ]
-  rfl
 
 omit [Fintype B] [DecidableEq B] in
 /-- The operator of a CSS location without fault, as a location of the Clifford class. -/

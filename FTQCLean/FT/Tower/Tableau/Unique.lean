@@ -138,7 +138,8 @@ theorem toMatrix_mulVec_apply (p : Pauli Q) (ψ : (Q → F2) → ℂ) (u : Q →
     (Pauli.toMatrix p *ᵥ ψ) u =
       Complex.I ^ p.phase.val * F2.sign ℂ (p.z ⬝ᵥ (u + p.x)) * ψ (u + p.x) := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (u + p.x)]
-  · rw [Pauli.toMatrix_apply, ite_eq_left (F2.vec_add_add_cancel u p.x).symm, neg_one_pow_val]
+  · rw [Pauli.toMatrix_apply, ite_eq_left (F2.vec_add_add_cancel u p.x).symm,
+      F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right, zero_mul]
     rintro rfl

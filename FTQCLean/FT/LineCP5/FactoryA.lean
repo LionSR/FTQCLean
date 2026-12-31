@@ -398,14 +398,14 @@ theorem cnotA_pf (C : F2 → (Fin 15 → F2) → ℂ) (F : Fin 15 → F2 → F2 
     Clifford.cnot (AQ.c i) (AQ.a i) *ᵥ pf C F =
       pf C (Function.update F i fun x y z => F i x (y + x) z) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec (by simp), pf_update_a, pf_update_eq_mul]
+  rw [Clifford.cnot_mulVec_apply (by simp), pf_update_a, pf_update_eq_mul]
 
 /-- The `CNOT` from the code qubit `i` to its input `|Y⟩`. -/
 theorem cnotY_pf (C : F2 → (Fin 15 → F2) → ℂ) (F : Fin 15 → F2 → F2 → F2 → ℂ) (i : Fin 15) :
     Clifford.cnot (AQ.c i) (AQ.y i) *ᵥ pf C F =
       pf C (Function.update F i fun x y z => F i x y (z + x)) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec (by simp), pf_update_y, pf_update_eq_mul]
+  rw [Clifford.cnot_mulVec_apply (by simp), pf_update_y, pf_update_eq_mul]
 
 /-- The `Z` measurement of the input `|A⟩` of the code qubit `i`. -/
 theorem measZA_pf (C : F2 → (Fin 15 → F2) → ℂ) (F : Fin 15 → F2 → F2 → F2 → ℂ) (i : Fin 15)
@@ -736,9 +736,9 @@ theorem gadget_mulVec (β m : ALoc → Bool) (hβA : ∀ i, β (.gA i) = false)
   funext i x y z
   simp only [gG]
   cases m (.mA i)
-  · simp only [Bool.false_eq_true, ite_false, CSSTower.bf_false, zero_add, dlt]
+  · simp only [Bool.false_eq_true, ite_false, F2.ofBool_false, zero_add, dlt]
     split_ifs with h1 h2 <;> simp_all
-  · simp only [ite_true, CSSTower.bf_true, dlt]
+  · simp only [ite_true, F2.ofBool_true, dlt]
     by_cases h : y = 1
     · subst h
       have hw := BS5Compile.hatW_spec (wy i) (F2.ofBool (m (.mY i))) z x
@@ -1132,7 +1132,7 @@ theorem coef_good (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (fa fy : F
     (i : Fin 15) (ha : wa i = magZ true (fa i)) (hy : wy i = magZ false (fy i)) :
     ∃ K : ℂ, ∀ x, pmY (F2.ofBool (m (.mC i))) x * gG m wa wy i x =
       K * eA (F2.ofBool (aMu fa fy m i)) x := by
-  simp only [aMu, CSSTower.bf_xor]
+  simp only [aMu, F2.ofBool_xor]
   cases hA : m (.mA i)
   · refine ⟨is2 * is2 * is2 * F2.sign ℂ (F2.ofBool (fy i) * F2.ofBool (m (.mY i))) * sD (F2.ofBool
       (m (.mY i))),
@@ -1145,7 +1145,7 @@ theorem coef_good (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (fa fy : F
       F2.sign ℂ (F2.ofBool (m (.mY i)) * x)) * tD_mul_sD x
   · refine ⟨is2 * is2 * is2 * F2.sign ℂ (F2.ofBool (fa i)) * om * hatW (wy i) (F2.ofBool (m (.mY
       i))), fun x => ?_⟩
-    simp only [gG_of_true m wa wy i x hA, Bool.not_true, Bool.false_and, CSSTower.bf_false,
+    simp only [gG_of_true m wa wy i x hA, Bool.not_true, Bool.false_and, F2.ofBool_false,
       add_zero, ha, magZ_true, pmY, eA, tD_one_add, mul_add, add_mul, mul_one, F2.sign_add]
     ring
 
@@ -1199,7 +1199,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
     simp only [syn, decide_eq_false_iff_not, not_exists, Bool.not_eq_true, ← hsj,
       YRound.bf_eq_zero_iff]
   have hframe : F2.ofBool (aFrame fa fy m) = ∑ i, μ i + F2.ofBool (syn 4 (aMu fa fy m)) := by
-    rw [aFrame_eq, CSSTower.bf_xor, YRound.bf_par]
+    rw [aFrame_eq, F2.ofBool_xor, YRound.bf_par]
   by_cases hs : ∀ j, synF μ j = 0
   · have hs' : ¬∀ j, synF μ' j = 0 := by
       obtain ⟨j, hj⟩ := exists_gen i₀
@@ -1208,7 +1208,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
       rw [hsyn' j, hs j, hj] at h1
       simp at h1
     refine ⟨α * is2, funext fun b => ?_⟩
-    rw [hν, Pi.smul_apply, smul_eq_mul, magZ_true, hframe, hsyn.mpr hs, CSSTower.bf_false,
+    rw [hν, Pi.smul_apply, smul_eq_mul, magZ_true, hframe, hsyn.mpr hs, F2.ofBool_false,
       add_zero, ite_eq_left hs, ite_eq_right hs',
       mul_comm (∑ i, μ i) b]
     linear_combination (-(α * F2.sign ℂ (b * ∑ i, μ i) * tD b)) * BS5Compile.is2_sq
@@ -1218,7 +1218,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
       · rfl
     refine ⟨(1 / 2) ^ 5 * β * (if ∀ j, synF μ' j = 0 then 16 else 0) * 2 * is2,
       funext fun b => ?_⟩
-    rw [hν, Pi.smul_apply, smul_eq_mul, magZ_true, hframe, hsyn1, CSSTower.bf_true, ← hsum',
+    rw [hν, Pi.smul_apply, smul_eq_mul, magZ_true, hframe, hsyn1, F2.ofBool_true, ← hsum',
       ite_eq_right hs, mul_comm (∑ i, μ' i) b]
     linear_combination (-(2 * (1 / 2) ^ 5 * β * (if ∀ j, synF μ' j = 0 then 16 else 0) *
       F2.sign ℂ (b * ∑ i, μ' i) * tD b)) * BS5Compile.is2_sq

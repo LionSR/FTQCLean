@@ -297,15 +297,6 @@ namespace LogicalCompile
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The sign of a bit as a power of `-1`. -/
-theorem neg_one_pow_val (a : F2) : (-1 : ℂ) ^ a.val = F2.sign ℂ a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [F2.sign_eq_ite,
-    show (1 : F2).val = 1 from rfl]
-
-/-- A sign has squared modulus one. -/
-@[simp] theorem normSq_sgn (a : F2) : Complex.normSq (F2.sign ℂ a) = 1 := by
-  simp only [F2.sign_eq_ite]; split_ifs <;> simp
-
 /-- The character `v ↦ (-1)^{z · v}` of `F₂^ι`. -/
 def ch (z v : ι → F2) : ℂ := F2.sign ℂ (∑ k, z k * v k)
 
@@ -335,7 +326,7 @@ omit [DecidableEq ι] in
 
 omit [DecidableEq ι] in
 /-- The character has squared modulus one. -/
-@[simp] theorem normSq_ch (z v : ι → F2) : Complex.normSq (ch z v) = 1 := normSq_sgn _
+@[simp] theorem normSq_ch (z v : ι → F2) : Complex.normSq (ch z v) = 1 := F2.normSq_sign _
 
 /-- The Pauli operator `X^x Z^z` applied to a vector. -/
 def pf (x z : ι → F2) (ψ : (ι → F2) → ℂ) : (ι → F2) → ℂ := fun v => ch z (v + x) * ψ (v + x)
@@ -469,7 +460,7 @@ theorem teleport_tens (q : ι) (μ : F2 → ℂ) (b a : F2) (ψ : (ι → F2) �
       ∑ k, (Pi.single (some q) 1 + Pi.single none 1 : Option ι → F2) k * u' k =
         u' (some q) + u' none := fun u' => by
     simp [add_mul, Finset.sum_add_distrib, Pi.single_apply]
-  simp only [xProj_mulVec, zProj_mulVec, h2, tens, dg, neg_one_pow_val, h1]
+  simp only [xProj_mulVec, zProj_mulVec, h2, tens, dg, F2.neg_one_pow_val_eq_sign, h1]
   simp only [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne (Option.some_ne_none _),
     add_zero]
   generalize u (some q) = y
@@ -562,7 +553,7 @@ theorem cnot_tens (c u : ι) (hcu : c ≠ u) (k : ℂ) (m1 m2 m3 : F2) (ψ : (ι
       u' (some c) := by simp [hcu]
   have hn : (u' + (Pi.single none 1 + Pi.single (some u) 1) : Option ι → F2) none =
       u' none + 1 := by simp
-  simp only [zProj_mulVec, xProj_mulVec, hs1, hs2, tens, hd, hc, hn, neg_one_pow_val]
+  simp only [zProj_mulVec, xProj_mulVec, hs1, hs2, tens, hd, hc, hn, F2.neg_one_pow_val_eq_sign]
   generalize u' (some c) = y
   generalize u' none = w
   generalize (fun i => u' (some i)) = v
@@ -599,7 +590,7 @@ theorem cnot_pf (c u : ι) (hcu : c ≠ u) (s m2 : F2) (x z : ι → F2) (W : (�
       have h : ∀ a b d e f : F2, a + (b + (d + f)) + (e + d) = a + b + (e + f) := by decide
       simp [Ne.symm hcu, h]
     · simp [hi]
-  simp only [Pi.smul_apply, smul_eq_mul, pf, MagicRealize.cnot_mulVec hcu]
+  simp only [Pi.smul_apply, smul_eq_mul, pf, Clifford.cnot_mulVec_apply hcu]
   rw [e1, e2]
   simp only [ch_add_left, ch_single_left, ch_add_right, ch_single_right, Pi.add_apply,
     Pi.single_eq_of_ne hcu.symm, add_zero]

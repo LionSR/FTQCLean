@@ -66,11 +66,6 @@ theorem mulVec_eq_submatrix_mulVec {r : Type*} (H : Matrix r n F2) {S : Finset n
   rw [h0, add_zero]
 
 omit [Fintype n] in
-theorem extendZero_vanish {S : Finset n} (y : {j // j ∉ S} → F2) :
-    ∀ j ∈ S, extendZero y j = 0 := fun j hj => by
-  simp [extendZero, hj]
-
-omit [Fintype n] in
 theorem extendZero_comp {S : Finset n} (y : {j // j ∉ S} → F2) :
     extendZero y ∘ Subtype.val = y := by
   classical
@@ -85,8 +80,9 @@ theorem ofCheck_puncture {r : Type*} (H : Matrix r n F2) (S : Finset n) :
   rw [mem_ofCheck, shorten, mem_restrict]
   constructor
   · intro hy
-    refine ⟨extendZero y, ⟨mem_ofCheck.2 ?_, extendZero_vanish y⟩, extendZero_comp y⟩
-    rw [mulVec_eq_submatrix_mulVec H (extendZero_vanish y), extendZero_comp, hy]
+    refine ⟨extendZero y, ⟨mem_ofCheck.2 ?_, fun _ => LinearCode.extendZero_of_mem y⟩,
+        extendZero_comp y⟩
+    rw [mulVec_eq_submatrix_mulVec H (fun _ => LinearCode.extendZero_of_mem y), extendZero_comp, hy]
   · rintro ⟨c, ⟨hcH, hcS⟩, rfl⟩
     rw [← mulVec_eq_submatrix_mulVec H hcS]
     exact mem_ofCheck.1 hcH

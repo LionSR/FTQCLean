@@ -899,13 +899,9 @@ end BivariateBicycle
 
 section SparseCertificates
 
-private theorem boolToF2_xor (a b : Bool) :
-    F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 private theorem boolToF2_xor3 (a b c : Bool) :
     F2.ofBool (xor (xor a b) c) = F2.ofBool a + F2.ofBool b + F2.ofBool c := by
-  rw [boolToF2_xor, boolToF2_xor]
+  rw [F2.ofBool_xor, F2.ofBool_xor]
 
 /-- Action of a 3-term circulant matrix on a vector `v : G → F2`. -/
 theorem circMatrix_triple_mulVec_apply {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -1470,7 +1466,7 @@ private theorem logicalZ_mem_ker_bbHX : bbHX 12 6 A B *ᵥ logicalZ = 0 := by
   rw [h1, bbPoly, bbPoly, A, B,
     circMatrix_triple_mulVec_apply (by decide) (by decide) (by decide),
     circMatrix_triple_mulVec_apply (by decide) (by decide) (by decide)]
-  simp only [maskVec, ← boolToF2_xor, Pi.zero_apply]
+  simp only [maskVec, ← F2.ofBool_xor, Pi.zero_apply]
   have hg := hcheck (gridEquiv 12 6 g)
   simp only [Equiv.symm_apply_apply] at hg
   rw [hg]

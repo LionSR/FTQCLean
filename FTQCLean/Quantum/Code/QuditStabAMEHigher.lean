@@ -256,11 +256,6 @@ theorem mem_chooseLists_of_pairwise {α : Type*} [LinearOrder α] :
         · exact lt_asymm hax (hy_eq ▸ hxs_pair.1 y hy_xs)
       · exact hy_as
 
-theorem pairwise_finRange (n : ℕ) : (List.finRange n).Pairwise (· < ·) := by
-  rw [List.pairwise_iff_getElem]
-  intro i j hi hj hij
-  simp [List.getElem_finRange, Fin.lt_def, hij]
-
 /-- Computable `O(k³)` check that every nonempty square submatrix of `Mᵀ` has full column rank. -/
 def allSubmatrixGaussInv {R : Type*} [CommRing R] [DecidableEq R] {k : ℕ}
     (M : Matrix (Fin k) (Fin k) R) : Bool :=
@@ -296,11 +291,11 @@ theorem mulVec_submatrix_transpose_eq_zero_of_allSubmatrixGaussInv
     exact rEmb.strictMono (by simpa [Fin.lt_def] using hij)
   have hcs_mem : List.ofFn cEmb ∈ chooseLists m (List.finRange k) := by
     have h := mem_chooseLists_of_pairwise (List.finRange k) (List.ofFn cEmb)
-      (pairwise_finRange k) hcs_pw (fun _ _ => List.mem_finRange _)
+      (List.pairwise_lt_finRange k) hcs_pw (fun _ _ => List.mem_finRange _)
     simpa [List.length_ofFn] using h
   have hrs_mem : List.ofFn rEmb ∈ chooseLists m (List.finRange k) := by
     have h := mem_chooseLists_of_pairwise (List.finRange k) (List.ofFn rEmb)
-      (pairwise_finRange k) hrs_pw (fun _ _ => List.mem_finRange _)
+      (List.pairwise_lt_finRange k) hrs_pw (fun _ _ => List.mem_finRange _)
     simpa [List.length_ofFn] using h
   have hgauss : gaussColRank m
       ((List.ofFn rEmb).map fun r => (List.ofFn cEmb).map fun c => M c r) = true :=
@@ -446,7 +441,7 @@ theorem exists_selfDualSympF_of_symmCircGraph {F : Type*} [Field F] [DecidableEq
           (Nat.ne_of_lt hab) ((List.Nodup.getElem_inj_iff hnd).1 heq)
         exact lt_of_le_of_ne hle hne
       have htail_pw : ((List.finRange (m + 1)).tail).Pairwise (· < ·) := by
-        have hpw := pairwise_finRange (m + 1)
+        have hpw := List.pairwise_lt_finRange (m + 1)
         cases hr : List.finRange (m + 1) with
         | nil => simp
         | cons h t =>
@@ -531,71 +526,6 @@ end QuditStabAME
 
 namespace FieldStabCode
 
-private theorem projMatrix_span_singleton_gen {α : Type*} [Fintype α] [DecidableEq α]
-    {ψ : α → ℂ} (hnorm : star ψ ⬝ᵥ ψ = 1) :
-    (Submodule.span ℂ {ψ} : QCode α).projMatrix = Matrix.vecMulVec ψ (star ψ) := by
-  let Q : QCode α := Submodule.span ℂ {ψ}
-  apply Matrix.ext_of_mulVec_single
-  intro s
-  have hmem : ∀ w : α → ℂ, Q.projMatrix *ᵥ w = (star ψ ⬝ᵥ w) • ψ := fun w => by
-    have hdecomp : w = (star ψ ⬝ᵥ w) • ψ + (w - (star ψ ⬝ᵥ w) • ψ) := by abel
-    have h1 : Q.projMatrix *ᵥ ((star ψ ⬝ᵥ w) • ψ) = (star ψ ⬝ᵥ w) • ψ :=
-      Q.projMatrix_mulVec_of_mem (Submodule.smul_mem Q _ (Submodule.subset_span rfl))
-    have h2 : Q.projMatrix *ᵥ (w - (star ψ ⬝ᵥ w) • ψ) = 0 := by
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
-        (Q.projMatrix_mulVec_mem (w - (star ψ ⬝ᵥ w) • ψ))
-      have hdot0 : star ψ ⬝ᵥ (Q.projMatrix *ᵥ (w - (star ψ ⬝ᵥ w) • ψ)) = 0 := by
-        rw [Q.star_dotProduct_projMatrix_mulVec (Submodule.subset_span rfl),
-          dotProduct_sub, dotProduct_smul, smul_eq_mul, hnorm, mul_one, sub_self]
-      rw [← hc, dotProduct_smul, smul_eq_mul, hnorm, mul_one] at hdot0
-      rw [← hc, hdot0, zero_smul]
-    conv_lhs => rw [hdecomp]
-    rw [Matrix.mulVec_add, h1, h2, add_zero]
-  rw [hmem]
-  funext t
-  simp [Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct, Pi.single_apply, mul_comm]
-
-private theorem exists_unit_span_eq {α : Type*} [Fintype α]
-    {Q : QCode α} (h1 : finrank ℂ Q = 1) :
-    ∃ ψ : α → ℂ, star ψ ⬝ᵥ ψ = 1 ∧ Submodule.span ℂ {ψ} = Q := by
-  obtain ⟨v, hv0, hvspan⟩ := finrank_eq_one_iff'.1 h1
-  have hv_sum : star v.val ⬝ᵥ v.val = ((∑ i : α, ‖v.val i‖ ^ 2 : ℝ) : ℂ) := by
-    simp [dotProduct, Pi.star_apply, Complex.conj_mul', ← Complex.ofReal_pow]
-  have hv_pos : 0 < (star v.val ⬝ᵥ v.val).re := by
-    rw [hv_sum, Complex.ofReal_re]
-    have hne : ∃ i : α, v.val i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hv0 (Subtype.ext (funext h))
-    obtain ⟨i₀, hi₀⟩ := hne
-    exact Finset.sum_pos' (fun i _ => sq_nonneg _)
-      ⟨i₀, Finset.mem_univ _, pow_pos (norm_pos_iff.2 hi₀) 2⟩
-  have hv_real : star v.val ⬝ᵥ v.val = ((star v.val ⬝ᵥ v.val).re : ℂ) := by
-    rw [hv_sum, Complex.ofReal_re]
-  set r : ℝ := Real.sqrt (star v.val ⬝ᵥ v.val).re
-  have hr_pos : 0 < r := Real.sqrt_pos.2 hv_pos
-  let ψ : α → ℂ := ((r : ℂ)⁻¹) • v.val
-  have hnorm : star ψ ⬝ᵥ ψ = 1 := by
-    dsimp only [ψ]
-    rw [Pi.star_def, show (fun i => star (((r : ℂ)⁻¹ • v.val) i)) =
-        star ((r : ℂ)⁻¹) • star v.val by funext i; simp [star_mul']]
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, hv_real]
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt hv_pos.le]
-    exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hv_pos.ne')
-  refine ⟨ψ, hnorm, ?_⟩
-  apply le_antisymm
-  · rw [Submodule.span_singleton_le_iff_mem]
-    exact Q.smul_mem _ v.property
-  · intro w hw
-    obtain ⟨c, hc⟩ := hvspan ⟨w, hw⟩
-    rw [Submodule.mem_span_singleton]
-    refine ⟨c * (r : ℂ), ?_⟩
-    have hcw : c • v.val = w := congrArg Subtype.val hc
-    rw [← hcw]
-    dsimp only [ψ]
-    rw [smul_smul, mul_assoc, mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 hr_pos.ne'), mul_one]
-
 /-- Every self-dual `F`-isotropic subspace `W ≤ Symp ι F` (`F` a finite field of odd
 characteristic `p`) of minimum symplectic weight at least `d'` produces a pure
 `((|ι|, 1, d'))_{|F|}` quantum code (`QCode.IsQuditPure d'`). -/
@@ -624,9 +554,9 @@ theorem exists_isQuditPure_of_selfDualSympF
     have h := S.finrank_codeSpace_mul_card
     rw [hfin1, one_mul] at h
     exact h
-  obtain ⟨ψ₀, hnorm₀, hspan₀⟩ := exists_unit_span_eq hfin1
+  obtain ⟨ψ₀, hnorm₀, hspan₀⟩ := QCode.exists_unit_span_eq hfin1
   have hproj : S.projector = Matrix.vecMulVec ψ₀ (star ψ₀) := by
-    rw [S.projector_eq_projMatrix, ← hspan₀, projMatrix_span_singleton_gen hnorm₀]
+    rw [S.projector_eq_projMatrix, ← hspan₀, QCode.projMatrix_span_singleton_gen hnorm₀]
   let e : ZMod (Fintype.card F) ≃ F := Fintype.equivOfCardEq (ZMod.card _)
   let ψ : (ι → ZMod (Fintype.card F)) → ℂ := fun x => ψ₀ (fun i => e (x i))
   have hnorm : star ψ ⬝ᵥ ψ = 1 := by
@@ -1355,8 +1285,6 @@ private theorem exists_selfDualSympF_twelve_quooct :
 
 /-! ### Explicit `GF(9)`, `GF(81)`, `AME(12, 9)`, and `AME(11, 9)` -/
 
-private theorem zmod3_nonSquare_two' : ∀ a : ZMod 3, a * a ≠ (2 : ZMod 3) := by decide
-
 private abbrev OddGF9 := QuadExtF (ZMod 3) 2
 
 private instance : Fintype OddGF9 :=
@@ -1365,7 +1293,7 @@ private instance : Fintype OddGF9 :=
 
 private instance : Field OddGF9 :=
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
-  QuadExtF.fieldOfNonSquare zmod3_nonSquare_two'
+  QuadExtF.fieldOfNonSquare zmod3_nonSquare_two
 
 private instance : CharP OddGF9 3 :=
   (CharP.charP_iff_prime_eq_zero Nat.prime_three).2 (by decide)
@@ -1411,11 +1339,6 @@ end QuditStabAME
 
 namespace QCode
 
-private theorem exists_ame_cast_higher {n d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
-    (hQ : ∃ Q : QCode (Fin n → ZMod d₁), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1)) :
-    ∃ Q : QCode (Fin n → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
-  subst h; exact hQ
-
 /-- **Existence of `AME(11, 4)` (`((11, 1, 6))_4`)** (IQOQI Open Problem 35): constructed as the
 6-regular symmetric circulant graph state `(0, 0, 0, 1, ω, ω, ω, ω, 1, 0, 0)` over `GF(4)`. -/
 theorem exists_ame_eleven_ququart :
@@ -1426,7 +1349,7 @@ theorem exists_ame_eleven_ququart :
   have hcard : Fintype.card QuditStabAME.EvenGF4 = 4 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF4.val, QuditStabAME.EvenGF4.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 4)
-  exact exists_ame_cast_higher (n := 11) hcard
+  exact exists_ame_cast (n := 11) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W hiso (by simpa using hdim) hwt)
 
 /-- **Existence of `AME(12, 5)` (`[[12, 0, 7]]_5`)** (Bevins–Bidav 2026): constructed from a
@@ -1483,7 +1406,7 @@ theorem exists_ame_twelve_quooct :
   have hcard : Fintype.card QuditStabAME.EvenGF8 = 8 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF8.val, QuditStabAME.EvenGF8.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 8)
-  exact exists_ame_cast_higher (n := 12) hcard
+  exact exists_ame_cast (n := 12) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W hiso (by simpa using hdim) hwt)
 
 /-- **Existence of `AME(11, 8)` (`((11, 1, 6))_8`)**: obtained by puncturing `AME(12, 8)`. -/
@@ -1495,7 +1418,7 @@ theorem exists_ame_eleven_quooct :
   have hcard : Fintype.card QuditStabAME.EvenGF8 = 8 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF8.val, QuditStabAME.EvenGF8.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 8)
-  exact exists_ame_cast_higher (n := 11) hcard
+  exact exists_ame_cast (n := 11) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W' hiso' (by simpa using hdim') hwt')
 
 /-- **Existence of `AME(12, 9)` (`((12, 1, 7))_9`)**: constructed from a `ℤ₃`-block-circulant
@@ -1509,7 +1432,7 @@ theorem exists_ame_twelve_qunine :
       (⟨fun x : QuditStabAME.OddGF9 => (x.re, x.im), fun p => ⟨p.1, p.2⟩,
         fun _ => rfl, fun _ => rfl⟩ : QuditStabAME.OddGF9 ≃ ZMod 3 × ZMod 3)
     simpa [Fintype.card_prod, ZMod.card] using h1
-  exact exists_ame_cast_higher (n := 12) hcard
+  exact exists_ame_cast (n := 12) hcard
     (FieldStabCode.exists_isQuditPure_of_selfDualSympF (p := 3) (by decide : Odd 3) W hiso
       (by simpa using hdim) hwt)
 
@@ -1525,7 +1448,7 @@ theorem exists_ame_eleven_qunine :
       (⟨fun x : QuditStabAME.OddGF9 => (x.re, x.im), fun p => ⟨p.1, p.2⟩,
         fun _ => rfl, fun _ => rfl⟩ : QuditStabAME.OddGF9 ≃ ZMod 3 × ZMod 3)
     simpa [Fintype.card_prod, ZMod.card] using h1
-  exact exists_ame_cast_higher (n := 11) hcard
+  exact exists_ame_cast (n := 11) hcard
     (FieldStabCode.exists_isQuditPure_of_selfDualSympF (p := 3) (by decide : Odd 3) W' hiso'
       (by simpa using hdim') hwt')
 
@@ -1548,17 +1471,21 @@ private theorem primePow_ne_six_ten {p e : ℕ} (hp : p.Prime) : p ^ e ≠ 6 ∧
       (Nat.Prime.dvd_of_dvd_pow Nat.prime_five h5)
     omega
 
-private theorem exists_ame_twelve_of_primePow_factors_ge_five_aux (d : ℕ) :
-    ∀ [NeZero d],
-      (∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) →
-      ∃ Q : QCode (Fin 12 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 := by
+/-- **Composite existence of `AME(12, d)`**: a 12-qudit `AME(12, d)` state exists for every
+positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5` (combining
+`AME(12, 5)`, `AME(12, 7)`, `AME(12, 8)`, `AME(12, 9)`, extended Reed–Solomon `AME(12, q)` for
+prime powers `q ≥ 11`, and tensor-product closure). -/
+theorem exists_ame_twelve_of_primePow_factors_ge_five {d : ℕ} [hd : NeZero d]
+    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
+    ∃ Q : QCode (Fin 12 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 := by
+  revert hd hfac
   induction d using Nat.recOnPrimeCoprime with
   | zero =>
     intro h0 _; exact absurd rfl (NeZero.ne 0)
   | prime_pow p e hp =>
     intro hpe hfac
     rcases Nat.eq_zero_or_pos e with rfl | he
-    · exact exists_ame_cast_higher (n := 12) (pow_zero p).symm
+    · exact exists_ame_cast (n := 12) (pow_zero p).symm
         (QCode.exists_ame_of_primePow_factors_ge (n := 12) (d := 1) fun q hq hq1 =>
           absurd hq1 hq.not_dvd_one)
     · have hge5 : 5 ≤ p ^ e := by
@@ -1569,10 +1496,10 @@ private theorem exists_ame_twelve_of_primePow_factors_ge_five_aux (d : ℕ) :
       · obtain ⟨hne6, hne10⟩ := primePow_ne_six_ten (e := e) hp
         have hcases : p ^ e = 5 ∨ p ^ e = 7 ∨ p ^ e = 8 ∨ p ^ e = 9 := by omega
         rcases hcases with h5 | h7 | h8 | h9
-        · exact exists_ame_cast_higher (n := 12) h5.symm exists_ame_twelve_ququint
-        · exact exists_ame_cast_higher (n := 12) h7.symm exists_ame_twelve_qusept
-        · exact exists_ame_cast_higher (n := 12) h8.symm exists_ame_twelve_quooct
-        · exact exists_ame_cast_higher (n := 12) h9.symm exists_ame_twelve_qunine
+        · exact exists_ame_cast (n := 12) h5.symm exists_ame_twelve_ququint
+        · exact exists_ame_cast (n := 12) h7.symm exists_ame_twelve_qusept
+        · exact exists_ame_cast (n := 12) h8.symm exists_ame_twelve_quooct
+        · exact exists_ame_cast (n := 12) h9.symm exists_ame_twelve_qunine
   | coprime a b ha hb hab iha ihb =>
     intro _ hfac
     have ha0 : a ≠ 0 := by omega
@@ -1595,15 +1522,6 @@ private theorem exists_ame_twelve_of_primePow_factors_ge_five_aux (d : ℕ) :
       exact h
     exact QCode.exists_isQuditPure_mul (iha hfa) (ihb hfb)
 
-/-- **Composite existence of `AME(12, d)`**: a 12-qudit `AME(12, d)` state exists for every
-positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5` (combining
-`AME(12, 5)`, `AME(12, 7)`, `AME(12, 8)`, `AME(12, 9)`, extended Reed–Solomon `AME(12, q)` for
-prime powers `q ≥ 11`, and tensor-product closure). -/
-theorem exists_ame_twelve_of_primePow_factors_ge_five {d : ℕ} [NeZero d]
-    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
-    ∃ Q : QCode (Fin 12 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
-  exists_ame_twelve_of_primePow_factors_ge_five_aux d hfac
-
 /-- **Complete prime-power classification of `AME(12, q)`**: for every prime `p` and `e ≥ 1`,
 a 12-party AME state of local dimension `q = p ^ e` exists if and only if `5 ≤ p ^ e` (matching
 the universal shadow lower bound `five_le_dim_of_ame_twelve`). -/
@@ -1621,17 +1539,21 @@ theorem exists_ame_twelve_primePow_iff {p e : ℕ} (hp : p.Prime) (he : 1 ≤ e)
     subst hqp
     rwa [hp.factorization_pow, Finsupp.single_eq_same]
 
-private theorem exists_ame_eleven_of_primePow_factors_ge_four_aux (d : ℕ) :
-    ∀ [NeZero d],
-      (∀ p : ℕ, p.Prime → p ∣ d → 4 ≤ p ^ (d.factorization p)) →
-      ∃ Q : QCode (Fin 11 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 := by
+/-- **Composite existence of `AME(11, d)`**: an 11-qudit `AME(11, d)` state exists for every
+positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `4` (combining
+`AME(11, 4)`, `AME(11, 5)`, `AME(11, 7)`, `AME(11, 8)`, `AME(11, 9)`, extended Reed–Solomon
+`AME(11, q)` for prime powers `q ≥ 11`, and tensor-product closure). -/
+theorem exists_ame_eleven_of_primePow_factors_ge_four {d : ℕ} [hd : NeZero d]
+    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 4 ≤ p ^ (d.factorization p)) :
+    ∃ Q : QCode (Fin 11 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 := by
+  revert hd hfac
   induction d using Nat.recOnPrimeCoprime with
   | zero =>
     intro h0 _; exact absurd rfl (NeZero.ne 0)
   | prime_pow p e hp =>
     intro hpe hfac
     rcases Nat.eq_zero_or_pos e with rfl | he
-    · exact exists_ame_cast_higher (n := 11) (pow_zero p).symm
+    · exact exists_ame_cast (n := 11) (pow_zero p).symm
         (QCode.exists_ame_of_primePow_factors_ge (n := 11) (d := 1) fun q hq hq1 =>
           absurd hq1 hq.not_dvd_one)
     · have hge4 : 4 ≤ p ^ e := by
@@ -1642,11 +1564,11 @@ private theorem exists_ame_eleven_of_primePow_factors_ge_four_aux (d : ℕ) :
       · obtain ⟨hne6, hne10⟩ := primePow_ne_six_ten (e := e) hp
         have hcases : p ^ e = 4 ∨ p ^ e = 5 ∨ p ^ e = 7 ∨ p ^ e = 8 ∨ p ^ e = 9 := by omega
         rcases hcases with h4 | h5 | h7 | h8 | h9
-        · exact exists_ame_cast_higher (n := 11) h4.symm exists_ame_eleven_ququart
-        · exact exists_ame_cast_higher (n := 11) h5.symm exists_ame_eleven_ququint
-        · exact exists_ame_cast_higher (n := 11) h7.symm exists_ame_eleven_qusept
-        · exact exists_ame_cast_higher (n := 11) h8.symm exists_ame_eleven_quooct
-        · exact exists_ame_cast_higher (n := 11) h9.symm exists_ame_eleven_qunine
+        · exact exists_ame_cast (n := 11) h4.symm exists_ame_eleven_ququart
+        · exact exists_ame_cast (n := 11) h5.symm exists_ame_eleven_ququint
+        · exact exists_ame_cast (n := 11) h7.symm exists_ame_eleven_qusept
+        · exact exists_ame_cast (n := 11) h8.symm exists_ame_eleven_quooct
+        · exact exists_ame_cast (n := 11) h9.symm exists_ame_eleven_qunine
   | coprime a b ha hb hab iha ihb =>
     intro _ hfac
     have ha0 : a ≠ 0 := by omega
@@ -1668,15 +1590,6 @@ private theorem exists_ame_eleven_of_primePow_factors_ge_four_aux (d : ℕ) :
       rw [Nat.factorization_mul ha0 hb0, Finsupp.add_apply, hfa0, zero_add] at h
       exact h
     exact QCode.exists_isQuditPure_mul (iha hfa) (ihb hfb)
-
-/-- **Composite existence of `AME(11, d)`**: an 11-qudit `AME(11, d)` state exists for every
-positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `4` (combining
-`AME(11, 4)`, `AME(11, 5)`, `AME(11, 7)`, `AME(11, 8)`, `AME(11, 9)`, extended Reed–Solomon
-`AME(11, q)` for prime powers `q ≥ 11`, and tensor-product closure). -/
-theorem exists_ame_eleven_of_primePow_factors_ge_four {d : ℕ} [NeZero d]
-    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 4 ≤ p ^ (d.factorization p)) :
-    ∃ Q : QCode (Fin 11 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
-  exists_ame_eleven_of_primePow_factors_ge_four_aux d hfac
 
 /-- **`AME(11, q)` exists for every prime power `q = p ^ e ≥ 4`**. -/
 theorem exists_ame_eleven_of_primePow_ge_four {p e : ℕ} (hp : p.Prime)
@@ -1731,7 +1644,7 @@ theorem exists_ame_ten_primePow_iff {p e : ℕ} (hp : p.Prime) (he : 1 ≤ e) :
     by_contra hlt
     have h2 : p ^ e = 2 := by omega
     have hQ2 : ∃ Q' : QCode (Fin 10 → ZMod 2), finrank ℂ Q' = 1 ∧ Q'.IsQuditPure 6 :=
-      exists_ame_cast_higher (n := 10) h2 ⟨Q, hK, hpure⟩
+      exists_ame_cast (n := 10) h2 ⟨Q, hK, hpure⟩
     obtain ⟨Q', hK', hpure'⟩ := hQ2
     have hb := Q'.qubit_ame_card_bounds hK' (by simpa using hpure')
     simp at hb

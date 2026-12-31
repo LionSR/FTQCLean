@@ -127,7 +127,7 @@ theorem slotProjFr_eq_slotProj_pmat_conj {R : Type} [Fintype R] [DecidableEq R] 
       rw [norm_pow, norm_inv, norm_slotPhase, inv_one, one_pow] at h
       exact h.trans (by norm_num)
     have hs := F2.sign_mul_self (R := ℂ) (σ ⬝ᵥ g)
-    rw [star_mul', star_sg]
+    rw [star_mul', F2.star_sign]
     linear_combination (F2.sign ℂ (σ ⬝ᵥ g) * F2.sign ℂ (σ ⬝ᵥ g)) * hz + hs
   rw [← Equiv.sum_comp (Equiv.addRight g)]
   refine sum_congr rfl fun c _ => ?_

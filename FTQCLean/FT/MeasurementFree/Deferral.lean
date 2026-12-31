@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.FT.MeasurementFree.UnitaryModel
 import FTQCLean.Clifford.HierarchyLevels
 
@@ -48,12 +49,6 @@ section Gen
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
 
-/-- A sum over the bit strings of `Q ⊕ L` is a double sum over their two parts. -/
-theorem sum_sumElim (g : (Q ⊕ L → F2) → ℂ) : ∑ u, g u = ∑ a, ∑ c, g (Sum.elim a c) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow Q L F2) _ _ fun u => by
-    simp [Equiv.sumArrowEquivProdArrow]
-
 /-- The operator on `Q ⊕ L` that leaves the part on `L` unchanged and acts on the part on `Q`
 by `M c` when the part on `L` is `c`. -/
 def liftF (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) : Matrix (Q ⊕ L → F2) (Q ⊕ L → F2) ℂ :=
@@ -70,7 +65,7 @@ theorem liftF_apply (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) (a a' 
 theorem liftF_mulVec (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) (Ψ : (Q ⊕ L → F2) → ℂ)
     (a : Q → F2) (c : L → F2) :
     (liftF M *ᵥ Ψ) (Sum.elim a c) = (M c *ᵥ fun a' => Ψ (Sum.elim a' c)) a := by
-  simp only [mulVec, dotProduct, sum_sumElim, liftF_apply, ite_mul, zero_mul,
+  simp only [mulVec, dotProduct, Fintype.sum_sumArrow, liftF_apply, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- A `CNOT` applied to a vector permutes its arguments by the bit map of the `CNOT`. -/
@@ -101,7 +96,7 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem vecMulVec_sg_smul (s : F2) (φ : (Q → F2) → ℂ) :
     vecMulVec (F2.sign ℂ s • φ) (star (F2.sign ℂ s • φ)) = vecMulVec φ (star φ) := by
   ext a b
-  simp only [vecMulVec_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_mul', star_sg]
+  simp only [vecMulVec_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_mul', F2.star_sign]
   rw [show F2.sign ℂ s * φ a * (F2.sign ℂ s * star (φ b)) =
     (F2.sign ℂ s * F2.sign ℂ s) * (φ a * star (φ b)) by ring,
     F2.sign_mul_self, one_mul]
@@ -304,7 +299,8 @@ theorem hadamard_eq_smul (q : Q) : Clifford.hadamard q =
 /-- A sign of an operator cancels in the conjugation by it. -/
 theorem conj_sg_smul (s : F2) (K σ : Matrix (Q → F2) (Q → F2) ℂ) :
     (F2.sign ℂ s • K) * σ * (F2.sign ℂ s • K)ᴴ = K * σ * Kᴴ := by
-  rw [conjTranspose_smul, star_sg, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+  rw [conjTranspose_smul, F2.star_sign, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
+      smul_smul,
     F2.sign_mul_self, one_smul]
 
 /-- The ideal Kraus operators of a preparation of `|0⟩`: measure `Z` and flip back. -/
@@ -389,7 +385,8 @@ theorem sum_reset_hadamard (q : Q) (τ : Matrix (Q → F2) (Q → F2) ℂ) :
   change ∑ m : Bool, B (F2.ofBool m) * _ * (B (F2.ofBool m))ᴴ = ∑ m : Bool,
     B (F2.ofBool m) * τ * (B (F2.ofBool m))ᴴ
   have hc : c * star c = 2⁻¹ := inv_sqrt_two_mul_self'
-  simp only [hconj, hc, Fintype.sum_bool, bf_true, bf_false, F2.sign_zero, F2.sign_one,
+  simp only [hconj, hc, Fintype.sum_bool, F2.ofBool_true, F2.ofBool_false, F2.sign_zero,
+      F2.sign_one,
     zero_add, show (1 : F2) + 1 = 0 from rfl, conjTranspose_add, conjTranspose_smul, one_smul,
     Matrix.mul_add, Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, star_neg, star_one]
   module

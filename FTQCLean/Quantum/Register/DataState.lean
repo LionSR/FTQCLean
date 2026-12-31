@@ -70,7 +70,7 @@ theorem re_trace_projMatrix_mul_dataState (Q : Submodule ℂ ((ι → X) → ℂ
   have he : Bᴴ * B = B := by
     rw [show B = dataOp η Q.projMatrix from rfl, dataOp_conjTranspose,
       Submodule.conjTranspose_projMatrix, ← dataOp_mul, Submodule.projMatrix_mul_self]
-  have hh := re_trace_mul_vecMulVec_star_mul_conjTranspose B (WithLp.ofLp ψ)
+  have hh := Matrix.re_trace_mul_vecMulVec_mul_conjTranspose B (WithLp.ofLp ψ)
   rw [trace_mul_comm _ Bᴴ, ← Matrix.mul_assoc, he] at hh
   rw [dataState, trace_mul_discardWorkspace, EuclideanSpace.norm_sq_eq]
   exact hh

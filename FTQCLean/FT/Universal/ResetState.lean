@@ -159,12 +159,6 @@ theorem facTE_inj (q : Q) (x : F2) (A : Matrix E E ℂ)
 
 
 omit [Fintype Q] in
-/-- The qubits of a reset. -/
-theorem supp_resetK (J : Finset Q) (q : Q) : (resetK J q).supp = {q} := by
-  unfold resetK
-  split_ifs <;> rfl
-
-omit [Fintype Q] in
 /-- A preparation or an injection does not write the memory. -/
 theorem upd_op_of_reset {a : QK Q} (h : ∃ q, a = .prep q ∨ a = .inj q) (m : Q → F2)
     (o : a.op.O) : a.op.upd m o = m := by

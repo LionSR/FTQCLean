@@ -25,7 +25,7 @@ variable {Q : Type*} [DecidableEq Q] {β : Type} [Fintype β] {n : ℕ}
 theorem toF2_decide_and (P : Prop) [Decidable P] (x : F2) :
     F2.ofBool (decide (P ∧ x = 1)) = if P then x else 0 := by
   by_cases hP : P
-  · simp [hP, toF2_decide_eq_one]
+  · simp [hP, F2.ofBool_decide]
   · simp [hP, F2.ofBool]
 
 /-- **The `Z` faults of a round on one of its data qubits** add up to the data component of the
@@ -202,7 +202,7 @@ theorem toF2_flips_data (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i :
     rw [transSteps, List.map_map, List.getElem?_map, List.getElem?_eq_getElem hl]
     simp
   rw [toF2_flips_measX _ _ _ _ _ hget]
-  simp only [Z, toF2_xor, sum_add_distrib]
+  simp only [Z, F2.ofBool_xor, sum_add_distrib]
   -- the input error
   have he : ∑ j ∈ range (nR t + i + 1), F2.ofBool (decide (j = 0 ∧ ∃ i',
     (E.D i = E.D i' ∧ e i' = 1) ∨
@@ -215,7 +215,7 @@ theorem toF2_flips_data (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i :
         · rwa [E.hD h]
         · exact absurd h (E.hDA _ _)
       · exact fun h => ⟨i, Or.inl ⟨rfl, h⟩⟩
-    simp only [true_and, this, toF2_decide_eq_one]
+    simp only [true_and, this, F2.ofBool_decide]
   -- the fault of the measurement
   have hm : ∑ j ∈ range (nR t + i + 1), F2.ofBool (decide (∃ i' : Fin (2 * t + 1),
       j = nR t + i' ∧ E.D i = E.D i' ∧ (ρ (.inr (.inr i'))).1 = 1)) = (ρ (.inr (.inr i))).1 := by
@@ -223,7 +223,7 @@ theorem toF2_flips_data (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i :
     · have : (∃ i' : Fin (2 * t + 1), nR t + (i : ℕ) = nR t + i' ∧ E.D i = E.D i' ∧
           (ρ (.inr (.inr i'))).1 = 1) ↔ (ρ (.inr (.inr i))).1 = 1 :=
         ⟨fun ⟨i', _, h, h'⟩ => by rwa [E.hD h], fun h => ⟨i, rfl, rfl, h⟩⟩
-      simp only [this, toF2_decide_eq_one]
+      simp only [this, F2.ofBool_decide]
     · have : ¬ ∃ i' : Fin (2 * t + 1), j = nR t + i' ∧ E.D i = E.D i' ∧
           (ρ (.inr (.inr i'))).1 = 1 := by
         rintro ⟨i', hj', h, -⟩
@@ -318,11 +318,11 @@ theorem ec_record (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) {ψ : Vec 
   have hm' : ∀ k, m k = xor (m₀ k) (fl k) := fun k => by simp [m₀]
   refine ⟨F2.ofBool (m₀ (ords (Fin 2) (2 * t + 1)).length), F2.ofBool (m₀ (nR t)), fun k => ?_,
     fun i => ?_⟩
-  · rw [hm', toF2_xor, hr k k.isLt, E.toF2_flips_round ρ e k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hr k k.isLt, E.toF2_flips_round ρ e k.isLt, measOut]
     congr 2
     funext l
     simp [rnd, ecRounds, k.isLt]
-  · rw [hm', toF2_xor, hd i, E.toF2_flips_data ρ e i]
+  · rw [hm', F2.ofBool_xor, hd i, E.toF2_flips_data ρ e i]
 
 end ECQ
 

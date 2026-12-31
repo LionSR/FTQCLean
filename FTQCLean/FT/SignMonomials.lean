@@ -35,9 +35,6 @@ def chi (C : Finset B) (σ : B → Bool) : ℂ := ∏ v ∈ C, F2.boolSign ℂ (
 noncomputable def coef (E : (B → Bool) → ℂ) (C : Finset B) : ℂ :=
   ((2 : ℂ) ^ Fintype.card B)⁻¹ * ∑ τ, E τ * chi C τ
 
-theorem sgn_mul_self (b : Bool) : F2.boolSign ℂ b * F2.boolSign ℂ b = 1 := by cases b <;>
-  simp [F2.boolSign]
-
 omit [Fintype B] [DecidableEq B] in
 theorem norm_chi (C : Finset B) (σ : B → Bool) : ‖chi C σ‖ = 1 := by
   rw [chi, norm_prod]
@@ -50,7 +47,7 @@ theorem prod_one_add_sgn (σ τ : B → Bool) :
       τ then (2 : ℂ) ^ Fintype.card B else 0 := by
   split_ifs with h
   · subst h
-    rw [prod_congr rfl fun v _ => by rw [sgn_mul_self]]
+    rw [prod_congr rfl fun v _ => by rw [F2.boolSign_mul_self]]
     simp only [prod_const, card_univ]
     norm_num
   · obtain ⟨v, hv⟩ := Function.ne_iff.1 h

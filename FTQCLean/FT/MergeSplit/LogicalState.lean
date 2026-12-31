@@ -31,9 +31,6 @@ namespace LogicalQubits
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-theorem star_sgn (x : F2) : star (F2.sign ℂ x) = F2.sign ℂ x := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp
-
 /-- The projector on the value `x` of an operator with the eigenvalues `±1`. -/
 noncomputable def proj (A : Matrix n n ℂ) (x : F2) : Matrix n n ℂ :=
   (1 / 2 : ℂ) • (1 + F2.sign ℂ x • A)
@@ -54,7 +51,7 @@ variable {A K B : Matrix n n ℂ}
 
 theorem IsSign.proj_herm (h : IsSign A) (x : F2) : (proj A x)ᴴ = proj A x := by
   rw [proj, conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul, h.herm,
-    star_sgn]
+    F2.star_sign]
   norm_num
 
 theorem IsSign.proj_mul_self (h : IsSign A) (x : F2) : proj A x * proj A x = proj A x := by
@@ -161,7 +158,7 @@ theorem shiftState_eq (a b c d : F2) (M : F2 → Matrix (F2 × F2) (F2 × F2) �
   ext i j
   rw [diagonal_conjTranspose, mul_diagonal, diagonal_mul]
   simp only [shiftState, registerState, flipState, of_apply, submatrix_apply, Equiv.coe_addRight,
-    Pi.star_apply, star_sgn, Prod.fst_add, Prod.snd_add, add_left_inj]
+    Pi.star_apply, F2.star_sign, Prod.fst_add, Prod.snd_add, add_left_inj]
   split_ifs
   · rw [mul_add, F2.sign_add]
     ring
@@ -344,7 +341,7 @@ theorem sum_logicalState {κ : Type*} [Fintype κ] {K : κ → Matrix n n ℂ}
     rw [← mulVec_mulVec, mulVec_mulVec _ (K p) (proj S (o + d)), mul_proj_of_outcome (hy p)]
     split_ifs
     · rw [logicalVec_move (h₁ p) (h₂ p) (hL p), logicalVec_move (h₁ p) (h₂ p) (hL p), star_smul,
-        smul_dotProduct, dotProduct_smul, star_sgn, smul_smul, smul_eq_mul, ← F2.sign_add,
+        smul_dotProduct, dotProduct_smul, F2.star_sign, smul_smul, smul_eq_mul, ← F2.sign_add,
         star_mulVec (K p), ← dotProduct_mulVec]
       congr 2
       ring

@@ -100,8 +100,8 @@ theorem blockGate_one (g : Gate ι) (A : Matrix (ι → F2) (ι → F2) ℂ) :
   | CNOT c t h =>
     funext u
     have h' : ((1 : Fin 2), c) ≠ (1, t) := fun e => h (congrArg Prod.snd e)
-    refine (MagicRealize.cnot_mulVec h' _ _).trans ?_
-    refine Eq.trans ?_ (MagicRealize.cnot_mulVec h (fun x => A x fun i => u (0, i)) _).symm
+    refine (Clifford.cnot_mulVec_apply h' _ _).trans ?_
+    refine Eq.trans ?_ (Clifford.cnot_mulVec_apply h (fun x => A x fun i => u (0, i)) _).symm
     simp only [vecState, update_block]
     simp
   | CZ a b h => exact hg.elim
@@ -117,7 +117,7 @@ theorem blockGate_zero (g : Gate ι) (A : Matrix (ι → F2) (ι → F2) ℂ) :
   | CNOT c t h =>
     funext u
     have h' : ((0 : Fin 2), c) ≠ (0, t) := fun e => h (congrArg Prod.snd e)
-    refine (MagicRealize.cnot_mulVec h' _ _).trans ?_
+    refine (Clifford.cnot_mulVec_apply h' _ _).trans ?_
     simp only [vecState, update_block]
     simp [Matrix.mul_apply, CliffordGate.toMatrix, Clifford.cnot]
   | CZ a b h => exact hg.elim
@@ -188,7 +188,7 @@ theorem bell_step {J : Finset ι} {j : ι} (hj : j ∉ J) :
   have e : gatesMat (bellGates j) = Clifford.cnot ((0 : Fin 2), j) (1, j) *
       Qubit.onSite ((0 : Fin 2), j) Qubit.hadamard := congrArg (· * _) (Matrix.one_mul _)
   funext u
-  rw [e, ← Matrix.mulVec_mulVec, MagicRealize.cnot_mulVec hne, Qubit.onSite_mulVec]
+  rw [e, ← Matrix.mulVec_mulVec, Clifford.cnot_mulVec_apply hne, Qubit.onSite_mulVec]
   simp only [vecState, zeroOff, Matrix.of_apply, update_block, Pi.smul_apply, smul_eq_mul]
   simp only [Fin.isValue, zero_ne_one, one_ne_zero, ↓reduceIte, ne_eq, hne, not_false_eq_true,
     Function.update_of_ne]

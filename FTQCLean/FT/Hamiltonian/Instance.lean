@@ -230,7 +230,7 @@ omit [DecidableEq Q] in
 theorem prj_conjTranspose {G : Matrix (Q → F2) (Q → F2) ℂ} (hGH : Gᴴ = G) (c : F2) :
     (prj G c)ᴴ = prj G c := by
   rw [prj, conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul, hGH,
-    star_sg]
+    F2.star_sign]
   norm_num
 
 /-- The two measurement projections of an involution are orthogonal. -/

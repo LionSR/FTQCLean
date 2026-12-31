@@ -214,7 +214,7 @@ theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :
       cases β
       · exact Clifford.cnot_mul_toMatrix c t hct π
       · exact Clifford.cnot_mul_toMatrix t c (Ne.symm hct) π
-    simp only [e, xStep, Bool.false_and, bf_false, F2.sign_zero]
+    simp only [e, xStep, Bool.false_and, F2.ofBool_false, F2.sign_zero]
     exact unit_push hc b
   | wait q =>
     have e : ∀ b, skraus β h p d (.wait q) 0 b = if b then 0 else
@@ -229,7 +229,7 @@ theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :
         · simp
         · exact Clifford.hadamard_mul_toMatrix q π
       · exact sgate_mul_toMatrix d q π
-    simp only [e, xStep, Bool.false_and, bf_false, F2.sign_zero]
+    simp only [e, xStep, Bool.false_and, F2.ofBool_false, F2.sign_zero]
     exact unit_push hc b
 
 end Push

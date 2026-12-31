@@ -85,7 +85,7 @@ theorem toF2_roundZ_eq_sum (dq : β × Fin n → Q) (a : Q) (ρ : RoundLoc β n 
       F2.ofBool (zcOf (rq₁ dq a) (fun _ => a) rtwo rl (ρ rl) q) else 0 := by
   classical
   simp only [Fintype.sum_sum_type, Finset.univ_unique, sum_singleton]
-  simp only [roundZ, toF2_xor, roff, zcOf, rtwo, rq₁, zstr_single, Bool.false_eq_true,
+  simp only [roundZ, F2.ofBool_xor, roff, zcOf, rtwo, rq₁, zstr_single, Bool.false_eq_true,
     ↓reduceIte]
   have hd : (default : Unit) = () := rfl
   rcases j with _ | j
@@ -156,7 +156,7 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
       F2.ofBool (zcOf E.lq₁ E.lq₂ ltwo l (ρ l) q) else 0 := by
   classical
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_prod_type]
-  simp only [Z, toF2_xor]
+  simp only [Z, F2.ofBool_xor]
   -- the rounds
   have hR : F2.ofBool (repZ E.dq E.anc (rnd ρ) k q) = ∑ r : Fin (2 * t + 1), ∑ rl,
       if lpos (.inr (.inl (r, rl))) = k then
@@ -210,12 +210,12 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
       simp only [true_and, ↓reduceIte]
       by_cases hq : ∃ i, q = E.A i
       · obtain ⟨i, rfl⟩ := hq
-        rw [sum_eq_single i (fun j _ hj => by simp [E.hA.ne (Ne.symm hj)] ; rfl)
+        rw [sum_eq_single i (fun j _ hj => by simp [E.hA.ne (Ne.symm hj)])
           (fun h => absurd (mem_univ _) h)]
         congr 1
         exact decide_eq_decide.mpr ⟨fun ⟨j, hj, h⟩ => ⟨rfl, by rwa [E.hA hj]⟩, fun h => ⟨i, h⟩⟩
       · push Not at hq
-        rw [sum_eq_zero fun j _ => by simp [hq j]; rfl]
+        rw [sum_eq_zero fun j _ => by simp [hq j]]
         simp [hq, F2.ofBool]
     · simp [hk, Ne.symm hk, F2.ofBool]
   -- the measurements of the data block

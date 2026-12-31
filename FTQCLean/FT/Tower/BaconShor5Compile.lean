@@ -281,7 +281,7 @@ theorem cnot_fr {a b : ι} (hab : a ≠ b) (x z : ι → F2) (φ : (ι → F2) �
     Clifford.cnot a b *ᵥ fr x z φ =
       fr (x + Pi.single b (x a)) (z + Pi.single a (z b)) (Clifford.cnot a b *ᵥ φ) := by
   funext s
-  rw [cnot_mulVec hab, fr, fr, cnot_mulVec hab]
+  rw [Clifford.cnot_mulVec_apply hab, fr, fr, Clifford.cnot_mulVec_apply hab]
   have hxa : (x + Pi.single b (x a) : ι → F2) a = x a := by simp [hab]
   have hupd : Function.update (s + (x + Pi.single b (x a))) b
       ((s + (x + Pi.single b (x a)) : ι → F2) b + (s + (x + Pi.single b (x a)) : ι → F2) a) =
@@ -381,7 +381,7 @@ theorem dgZ_pst (q : ι) (i : α) (y : F2) (φ : (ι → F2) → ℂ) (ν : α �
       pst (Qubit.onSite q (Matrix.diagonal fun d => ν i (y + d)) *ᵥ φ)
         (Function.update ν i (dlt y)) := by
   funext s
-  rw [measZ_mulVec, cnot_mulVec Sum.inl_ne_inr]
+  rw [measZ_mulVec, Clifford.cnot_mulVec_apply Sum.inl_ne_inr]
   simp only [pst]
   rw [prod_update_fun, onSite_diagonal_mulVec, prod_update_inr]
   have hu : (fun q' => Function.update s (Sum.inr i) (s (.inr i) + s (.inl q)) (Sum.inl q')) =
@@ -401,7 +401,8 @@ theorem dgX_pst (q : ι) (i : α) (y : F2) (φ : (ι → F2) → ℂ) (ν : α �
       pst (Qubit.onSite q (Matrix.diagonal fun d => is2 * hatW (ν i) y * F2.sign ℂ (y * d)) *ᵥ φ)
         (Function.update ν i (pmY y)) := by
   funext s
-  rw [measX_mulVec, cnot_mulVec Sum.inl_ne_inr, cnot_mulVec Sum.inl_ne_inr]
+  rw [measX_mulVec, Clifford.cnot_mulVec_apply Sum.inl_ne_inr, Clifford.cnot_mulVec_apply
+      Sum.inl_ne_inr]
   simp only [pst]
   rw [prod_update_fun, onSite_diagonal_mulVec, prod_update_inr, prod_update_inr]
   have hu : ∀ c, (fun q' => Function.update s (Sum.inr i) c (Sum.inl q')) =
@@ -429,7 +430,8 @@ theorem vx_pst (q : ι) (i : α) (y : F2) (φ : (ι → F2) → ℂ) (ν : α �
         (Clifford.cnot (Sum.inr i) (Sum.inl q) *ᵥ pst φ ν) =
       pst (Qubit.onSite q (kV (ν i) y) *ᵥ φ) (Function.update ν i (pmY y)) := by
   funext s
-  rw [measX_mulVec, cnot_mulVec Sum.inr_ne_inl, cnot_mulVec Sum.inr_ne_inl]
+  rw [measX_mulVec, Clifford.cnot_mulVec_apply Sum.inr_ne_inl, Clifford.cnot_mulVec_apply
+      Sum.inr_ne_inl]
   simp only [pst_apply]
   rw [Qubit.onSite_mulVec, prod_update_fun, F2.sum_eq, rg_update_inl, rg_update_inl,
     rg_update_inr, prod_update_inl, prod_update_inl, prod_update_inr,
@@ -1372,13 +1374,6 @@ section Example
 /-- The word `H, T, S, H` on one qubit (`H` first). -/
 def exW : Fin 4 → CTGate (Fin 1) := ![.had 0, .tg 0, .ph 0, .had 0]
 
-theorem e0_norm : ∑ u, ‖e0 u‖ ^ 2 = 1 := by
-  rw [Finset.sum_eq_single 0]
-  · simp [e0]
-  · intro b _ hb
-    simp [e0, hb]
-  · simp
-
 theorem onSite1_mulVec (K : Matrix F2 F2 ℂ) (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
     (Qubit.onSite (0 : Fin 1) K *ᵥ v) s = K (s 0) 0 * v 0 + K (s 0) 1 * v (fun _ => 1) := by
   rw [Qubit.onSite_mulVec, F2.sum_eq]
@@ -1417,7 +1412,8 @@ theorem word_exW : word exW e0 = Qubit.onSite (0 : Fin 1) hM *ᵥ (Qubit.onSite 
 
 /-- **The example realized** (with feed-forward): the compiled circuit of `H, T, S, H` on `|0⟩`
 gives the outcome `0` with probability `(2 - √2) / 4 = cos²(3π/8)`. -/
-theorem bornLaw_exW : (ucirc exW e0 e0_norm).bornLaw 0 = (2 - Real.sqrt 2) / 4 := by
+theorem bornLaw_exW :
+    (ucirc exW e0 MagicRealize.sum_norm_e0).bornLaw 0 = (2 - Real.sqrt 2) / 4 := by
   rw [bornLaw_ucirc, word_exW]
   simp only
   rw [hdh_zero, om_eq]

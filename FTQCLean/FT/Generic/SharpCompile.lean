@@ -212,7 +212,7 @@ theorem SharpOn.compile [Nonempty Q] [DecidableEq Out] {A : QSpec Q n Out}
     A.compile.SharpOn {Φ | A.badSetI Φ ∈ 𝒢} τ := by
   obtain ⟨E, hE, h⟩ := h
   refine ⟨MemTower.decSub E, hE.decSub, fun Φ hΦ r m e z => mem_decSub.2 fun w κ => ?_⟩
-  obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
+  obtain ⟨f⟩ := Matrix.nonempty_of_trace_eq_one _ r.real.toViewRealization.env_trace
   obtain ⟨q₀⟩ := ‹Nonempty Q›
   let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
   obtain ⟨r0, h0⟩ := A.exists_simI_state e₀ r.real

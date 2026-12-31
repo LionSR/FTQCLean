@@ -159,7 +159,7 @@ theorem gram_bit (L : List Pair) (i j : Fin r) :
   induction L with
   | nil => simp [gram]
   | cons p L ih =>
-    rw [gram, bitAt_xor, bitAt_xor, bitAt_ite_testBit, bitAt_ite_testBit, ih]
+    rw [gram, F2.ofNatBit_xor, F2.ofNatBit_xor, bitAt_ite_testBit, bitAt_ite_testBit, ih]
     erw [Fin.sum_univ_succ]
     simp [mul_comm]
 
@@ -184,7 +184,7 @@ theorem check_sound (h : check r L = true) :
   refine ⟨separate_of_scan h1, ?_⟩
   intro i j
   have he := beq_iff_eq.mp (List.all_eq_true.mp h2 i.val (List.mem_range.mpr i.isLt))
-  rw [← gram_bit, he, bitAt_zero]
+  rw [← gram_bit, he, F2.ofNatBit_zero]
 
 /-- The check rows realize the presented binary matrix. -/
 theorem exists_matrix_code (h : check r L = true) :

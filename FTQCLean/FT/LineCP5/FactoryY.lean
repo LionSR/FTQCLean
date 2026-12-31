@@ -191,7 +191,7 @@ theorem ps_apply_update (a : Q → F2 → ℂ) (q : Q) (z : F2) (σ : Q → F2) 
 theorem cnot_ps {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : a x = dlt e) :
     Clifford.cnot x c *ᵥ ps a = ps (Function.update a c fun d => a c (d + e)) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec hxc, ps_apply_update, ps_update]
+  rw [Clifford.cnot_mulVec_apply hxc, ps_apply_update, ps_update]
   by_cases hx : σ x = e
   · rw [hx]
   · have h0 : ∏ q' ∈ {c}ᶜ, a q' (σ q') = 0 :=
@@ -757,7 +757,7 @@ theorem sum_bf_cw_and (b : Bool) (t : Fin 3 → Bool) (e : Fin 7 → Bool) :
     ∑ i, F2.ofBool (cw b t i && e i) =
       F2.ofBool b * F2.ofBool (par e) + ∑ j, F2.ofBool (t j) * F2.ofBool (par fun i => gen j i && e
         i) := by
-  simp only [HTower.bf_and, bf_cw_sum, bf_par, add_mul, Finset.sum_add_distrib, Finset.mul_sum,
+  simp only [F2.ofBool_and, bf_cw_sum, bf_par, add_mul, Finset.sum_add_distrib, Finset.mul_sum,
     Finset.sum_mul]
   rw [Finset.sum_comm]
   congr 1
@@ -800,7 +800,8 @@ theorem I_pow_card_cw (b : Bool) (t : Fin 3 → Bool) :
 /-- The character sum of one bit. -/
 theorem sum_sg_bf_mul (s : F2) : ∑ x : Bool, F2.sign ℂ (F2.ofBool x * s) = if s = 0 then 2 else 0 :=
   by
-  rw [Fintype.sum_bool, bf_true, bf_false, one_mul, zero_mul, F2.sign_zero, add_comm, one_add_sg]
+  rw [Fintype.sum_bool, F2.ofBool_true, F2.ofBool_false, one_mul, zero_mul, F2.sign_zero, add_comm,
+      one_add_sg]
 
 /-- The character sum over three bits of an affine function. -/
 theorem sum_sg_lin (A : F2) (s : Fin 3 → F2) :
@@ -872,7 +873,7 @@ theorem coef_split (g : Bool → ℂ) (e : Bool) :
 /-- Flipping one bit flips the parity. -/
 theorem par_flip {n : ℕ} (μ : Fin n → Bool) (i : Fin n) :
     par (Function.update μ i (!μ i)) = !par μ := by
-  apply bf_injective
+  apply F2.ofBool_injective
   have h : ∀ k, F2.ofBool (Function.update μ i (!μ i) k) = F2.ofBool (μ k) + if k =
     i then 1 else 0 := by
     intro k

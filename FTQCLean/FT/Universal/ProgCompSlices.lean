@@ -366,7 +366,7 @@ theorem any_filter_inr (p : (Rm × F.L) ⊕ A.C.L → Bool) (l : A.C.L) :
   constructor
   · rintro ⟨op, hop, hm⟩
     obtain ⟨hop, hp⟩ := List.mem_filter.1 hop
-    rcases mem_compProg hop with ⟨r, y, -, he⟩ | ⟨y, hy, he⟩
+    rcases DistillTower.mem_compProg hop with ⟨r, y, -, he⟩ | ⟨y, hy, he⟩
     · simp at he
     · simp only [Prod.mk.injEq, Sum.inr.injEq] at he
       obtain ⟨rfl, rfl⟩ := he
@@ -383,7 +383,7 @@ theorem any_filter_inl (p : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L)
   rw [Bool.eq_iff_iff, any_meas_iff, any_meas_iff]
   constructor
   · rintro ⟨op, hop, hm⟩
-    rcases mem_compProg (List.mem_filter.1 hop).1 with ⟨r', y, hy, he⟩ | ⟨y, -, he⟩
+    rcases DistillTower.mem_compProg (List.mem_filter.1 hop).1 with ⟨r', y, hy, he⟩ | ⟨y, -, he⟩
     · simp only [Prod.mk.injEq, Sum.inl.injEq] at he
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
       exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩

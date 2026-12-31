@@ -557,7 +557,7 @@ theorem perm_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) → 
     · exact hinl _ q
     · rfl
   simp only [mulVec, dotProduct, hMe, ite_mul, one_mul, zero_mul]
-  rw [sum_sumElim]
+  rw [Fintype.sum_sumArrow]
   rw [Finset.sum_congr rfl fun a' _ => Finset.sum_eq_single (ρ a')
     (fun c' _ hc' => by simp [hΦ, hc']) (by simp)]
   simp only [hΦ, ite_true]
@@ -580,10 +580,6 @@ theorem maskTo_elim {T' : Finset (Q ⊕ L)} {T : Finset Q} (hT : ∀ q, Sum.inl 
   rcases y with q | r
   · simp [F2.restrict, hT]
   · rfl
-
-/-- A sign has norm one. -/
-theorem normSq_sg (b : F2) : Complex.normSq (F2.sign ℂ b) = 1 := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
 
 /-- **The last gate of a block, with its fault**: a gate `g'` on `Q ⊕ L` whose matrix acts on
 `Q` by `M c` on the register content `c`, faulty on its whole support, acts on a
@@ -878,7 +874,7 @@ theorem fanInTwo_sector (hn : C.Nodup) (hd : C.CtrlDead) (h4 : C.Sel4)
         exact ⟨trivial, trivial⟩
       · have hm : Sum.inr ⟨y.1, w⟩ ∉ g'.fsupp true := fun h => hne y hy (hT' _ h)
         simp [hz₁ _ y hy w, F2.restrict, hm]
-      · rw [map_mul, normSq_sg, hnorm, one_mul]
+      · rw [map_mul, F2.normSq_sign, hnorm, one_mul]
     have hev1 : ∀ g' : Gate (C.Q ⊕ C.FReg), C.finGateAt l = some g' →
         evol true F' ((Pre ++ [(l, g)]).flatMap fun x => C.blockAt x.1) =
           g'.kraus true (F' (.inl l)) * (C.selAt l).foldl (fun N g => g.mat * N) 1 *

@@ -83,7 +83,7 @@ theorem toF2_accEnd : ∀ (ss : List (Step Q)) (acc : Q → Bool) (f : ℕ → Q
   | [], acc, f, q => by simp [accEnd]
   | s :: ss, acc, f, q => by
     simp only [accEnd, List.length_cons]
-    rw [toF2_accEnd ss, toF2_xor, sum_range_succ', add_assoc, add_comm (F2.ofBool (f 0 q))]
+    rw [toF2_accEnd ss, F2.ofBool_xor, sum_range_succ', add_assoc, add_comm (F2.ofBool (f 0 q))]
 
 /-- **A round is the projector after the `CZ` phases.** -/
 theorem evolve_round (qs : List Q) (hnd : qs.Nodup) (a : Q) (m : ℕ → Bool) (ψ : Vec Q) :

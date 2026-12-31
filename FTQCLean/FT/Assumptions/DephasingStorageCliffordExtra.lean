@@ -2115,28 +2115,11 @@ theorem shannonEntropy_le_conv {V : Type*} [AddCommGroup V] [Fintype V]
     _ = DiscreteEntropy.H (conv P Q) := by
         unfold DiscreteEntropy.H; simp only [Real.negMulLog, neg_mul]
 
-/-- Upper bound on Shannon entropy by `log |V|`. -/
-theorem shannonEntropy_le_log_card {V : Type*} [Fintype V] [Nonempty V]
-    {P : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
-    DiscreteEntropy.H P ≤ log (Fintype.card V : ℝ) := by
-  set N : ℝ := (Fintype.card V : ℝ)
-  have hN : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
-  have hinv : 0 < N⁻¹ := inv_pos.mpr hN
-  calc DiscreteEntropy.H P
-      = ∑ y : V, -(P y * log (P y)) := by unfold DiscreteEntropy.H; simp only [Real.negMulLog,
-        neg_mul]
-    _ ≤ ∑ y : V, (-(P y * log N⁻¹) + N⁻¹ - P y) :=
-        Finset.sum_le_sum fun y _ => neg_mul_log_le_tangent (hP0 y) hinv
-    _ = (∑ y : V, P y) * log N + N * N⁻¹ - ∑ y : V, P y := by
-        simp only [Real.log_inv, mul_neg, neg_neg, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-          Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Finset.sum_mul, N]
-    _ = log N := by rw [hPsum, one_mul, mul_inv_cancel₀ hN.ne']; ring
-
 /-- On `Fin r → ZMod 2`, Shannon entropy is at most `r * log 2`. -/
 theorem shannonEntropy_le_mul_log_two {r : ℕ} {P : (Fin r → ZMod 2) → ℝ}
     (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
     DiscreteEntropy.H P ≤ (r : ℝ) * log 2 := by
-  have h := shannonEntropy_le_log_card hP0 hPsum
+  have h := DiscreteEntropy.H_le_log_card hP0 hPsum
   have hcard : (Fintype.card (Fin r → ZMod 2) : ℝ) = (2 : ℝ) ^ r := by
     simp [Fintype.card_pi, ZMod.card]
   rw [hcard, Real.log_pow] at h

@@ -62,7 +62,7 @@ theorem isLocalMat_of_conj {S : Finset Q} {T : Matrix (Q → F2) (Q → F2) ℂ}
       ⟨rfl, Pi.single_eq_of_ne (by rintro rfl; exact hq hr) _⟩) y) y'
     rw [conj_apply_bv] at h
     simp only [pmat_z_bv, mulVec_smul, star_smul, smul_dotProduct, dotProduct_smul,
-      star_bv_dot_mulVec_bv, star_sg, single_dotProduct, one_mul, smul_eq_mul] at h
+      star_bv_dot_mulVec_bv, F2.star_sign, single_dotProduct, one_mul, smul_eq_mul] at h
     linear_combination h
 
 /-- **Covariance of the Fourier coefficients**: if conjugation by `U` shifts a family of
@@ -83,7 +83,7 @@ theorem pmat_add_conj (a b a' b' : Q → F2) (M : Matrix (Q → F2) (Q → F2) �
       pmat a b * (pmat a' b' * M * (pmat a' b')ᴴ) * (pmat a b)ᴴ := by
   have h : pmat (a + a') (b + b') = F2.sign ℂ (b ⬝ᵥ a') • (pmat a b * pmat a' b') := by
     rw [CSSTower.pmat_mul_pmat, smul_smul, F2.sign_mul_self, one_smul]
-  rw [h, conjTranspose_smul, conjTranspose_mul, star_sg]
+  rw [h, conjTranspose_smul, conjTranspose_mul, F2.star_sign]
   simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, F2.sign_mul_self, one_smul,
     Matrix.mul_assoc]
 

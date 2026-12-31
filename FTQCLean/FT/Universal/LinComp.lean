@@ -69,19 +69,6 @@ theorem gr_eq_inr {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {r r' : Rm} {a
   split_ifs at h
   exact Prod.mk.inj (Sum.inr_injective h)
 
-omit [DecidableEq Rm] in
-/-- **The locations of the composite**: those of the factories and those of the consumer. -/
-theorem mem_compProg {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac}
-    {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))} (hx : x ∈ compProg A M F) :
-    (∃ r, ∃ y ∈ F.prog, x = (.inl (r, y.1), y.2.map (gr A M F r) (gr_injective A M F r))) ∨
-      ∃ y ∈ A.C.prog, x = (.inr y.1, y.2.map Sum.inl Sum.inl_injective) := by
-  rcases List.mem_append.mp hx with hx | hx
-  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact Or.inl ⟨_, y, hy, rfl⟩
-  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact Or.inr ⟨y, hy, rfl⟩
-
 omit [Fintype Rm] [DecidableEq Rm] in
 /-- **The flag of a location of a factory** reads only the records of its own factory. -/
 theorem phIndep_compPh_inl (A : FCircuit Out) (F : Fac) {z : (Rm × F.L) ⊕ A.C.L} {r : Rm}
@@ -187,7 +174,7 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
         simp
       refine (opSpan_le_of_forall _ (a := o r) (b := o r + D + E) fun x hx hqx => ?_).trans
         (by omega)
-      rcases mem_compProg hx with ⟨r', y, -, rfl⟩ | ⟨y, hy, rfl⟩
+      rcases DistillTower.mem_compProg hx with ⟨r', y, -, rfl⟩ | ⟨y, hy, rfl⟩
       · rw [CSSTower.Op.supp_map] at hqx
         obtain ⟨a, -, e⟩ := List.mem_map.mp hqx
         obtain rfl := M.inj (gr_eq_inl e)
@@ -202,11 +189,11 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
         simp only [compTime, Sum.elim_inr]
         omega
     · refine (opSpan_le_of_pair _ fun x hx y hy hqx hqy => ?_).trans (Nat.le_add_right _ _)
-      rcases mem_compProg hx with ⟨r, x, -, rfl⟩ | ⟨x, hx', rfl⟩
+      rcases DistillTower.mem_compProg hx with ⟨r, x, -, rfl⟩ | ⟨x, hx', rfl⟩
       · rw [CSSTower.Op.supp_map] at hqx
         obtain ⟨a, -, e⟩ := List.mem_map.mp hqx
         exact absurd ⟨r, gr_eq_inl e⟩ hq
-      rcases mem_compProg hy with ⟨r, y, -, rfl⟩ | ⟨y, hy', rfl⟩
+      rcases DistillTower.mem_compProg hy with ⟨r, y, -, rfl⟩ | ⟨y, hy', rfl⟩
       · rw [CSSTower.Op.supp_map] at hqy
         obtain ⟨a, -, e⟩ := List.mem_map.mp hqy
         exact absurd ⟨r, gr_eq_inl e⟩ hq
@@ -220,8 +207,8 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
       opSpan θF F.prog p.2 := by
     rintro ⟨r, a⟩
     refine opSpan_le_of_pair _ fun x hx y hy hqx hqy => ?_
-    rcases mem_compProg hx with ⟨r₁, x, hx', rfl⟩ | ⟨x, -, rfl⟩
-    · rcases mem_compProg hy with ⟨r₂, y, hy', rfl⟩ | ⟨y, -, rfl⟩
+    rcases DistillTower.mem_compProg hx with ⟨r₁, x, hx', rfl⟩ | ⟨x, -, rfl⟩
+    · rcases DistillTower.mem_compProg hy with ⟨r₂, y, hy', rfl⟩ | ⟨y, -, rfl⟩
       · rw [CSSTower.Op.supp_map] at hqx hqy
         obtain ⟨a₁, ha₁, e₁⟩ := List.mem_map.mp hqx
         obtain ⟨a₂, ha₂, e₂⟩ := List.mem_map.mp hqy

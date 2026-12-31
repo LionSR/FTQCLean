@@ -36,15 +36,12 @@ theorem calibrated (h : Represents K L) : ∃ e : F2, ∀ i, F2.sign ℂ e • K
   obtain ⟨e, k⟩ := h
   exact ⟨e, fun i => by rw [k, smul_smul, F2.sign_mul_self, one_smul]⟩
 
-private theorem sign_real (e : F2) : star (F2.sign ℂ e) = F2.sign ℂ e := by
-  simp [F2.sign]
-
 theorem reference [Fintype A] [Fintype J] [DecidableEq J] (h : Represents K L) (i : I)
     (ρ : Matrix (A × J) (A × J) ℂ) :
     (K i ⊗ₖ (1 : Matrix J J ℂ)) * ρ * (K i ⊗ₖ (1 : Matrix J J ℂ))ᴴ =
       (L i ⊗ₖ (1 : Matrix J J ℂ)) * ρ * (L i ⊗ₖ (1 : Matrix J J ℂ))ᴴ := by
   obtain ⟨e, k⟩ := h
-  rw [k, smul_kronecker, Matrix.conjTranspose_smul, sign_real, Matrix.smul_mul,
+  rw [k, smul_kronecker, Matrix.conjTranspose_smul, F2.star_sign, Matrix.smul_mul,
     Matrix.smul_mul, Matrix.mul_smul, smul_smul, F2.sign_mul_self, one_smul]
 
 theorem tp [Fintype I] [Fintype B] [DecidableEq A] (h : Represents K L)
@@ -52,7 +49,7 @@ theorem tp [Fintype I] [Fintype B] [DecidableEq A] (h : Represents K L)
   obtain ⟨e, k⟩ := h
   unfold Kraus.IsTP at *
   refine Eq.trans (sum_congr rfl fun i _ => ?_) t
-  rw [k, Matrix.conjTranspose_smul, sign_real, Matrix.smul_mul, Matrix.mul_smul,
+  rw [k, Matrix.conjTranspose_smul, F2.star_sign, Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, F2.sign_mul_self, one_smul]
 
 theorem comp {C : Type} [Fintype B] {M N : J → Matrix C B ℂ}

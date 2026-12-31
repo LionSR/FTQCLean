@@ -87,19 +87,6 @@ theorem piKron_diagonal {α : Type*} [DecidableEq α] [Fintype ι] (d : ι → �
     rw [Matrix.diagonal_apply_ne _ h]
     exact Finset.prod_eq_zero (Finset.mem_univ i) (Matrix.diagonal_apply_ne _ hi)
 
-/-- `v ⬝ v* = ∑ ‖v s‖²`, as a real number. -/
-theorem re_dotProduct_star_self {n : Type*} [Fintype n] (v : n → ℂ) :
-    (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-
-/-- **The Born probability of a branch on a pure input** `|v⟩⟨v|`: `‖K v‖²`. -/
-theorem re_trace_mul_vecMulVec_star_mul_conjTranspose {n : Type*} [Fintype n] (K : Matrix n n ℂ)
-    (v : n → ℂ) : (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ s, ‖(K *ᵥ v) s‖ ^ 2 := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
-    re_dotProduct_star_self]
-
 /-- The trace of a matrix on a qubit. -/
 theorem trace_zmod_two {R : Type*} [AddCommMonoid R] (M : Matrix (ZMod 2) (ZMod 2) R) :
     M.trace = M 0 0 + M 1 1 :=

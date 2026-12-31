@@ -117,7 +117,7 @@ theorem foldl_cnot {d a : R} (h : d ≠ a) (b : ι → Bool) (v : (R × ι → F
       mul_comm]
     congr 1
     funext s
-    rw [cnot_mulVec (ne_pair h i)]
+    rw [Clifford.cnot_mulVec_apply (ne_pair h i)]
     congr 1
     funext q
     obtain ⟨r, j⟩ := q

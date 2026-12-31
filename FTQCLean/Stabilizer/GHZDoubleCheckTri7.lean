@@ -267,7 +267,7 @@ theorem flipVec_eq (μ : Λ.Mech) : Λ.flipVec μ = fun m => F2.ofNatBit (Mech.f
   change c.pauliFlipVec ⟨Mech.stepN μ, Mech.stepN_lt μ⟩ (Mech.pauli μ) m +
     F2.ofNatBit (Mech.roMask μ) m.val = _
   rw [pauliFlipVec_eq_bitAt circuit _ _ (Mech.masks μ) (Mech.toSymp_pauli μ)]
-  simp only [Mech.flipMask, bitAt_xor]
+  simp only [Mech.flipMask, F2.ofNatBit_xor]
 
 /-- The finite enumeration: every fault that flips no detector flips no observable. -/
 theorem flipMask_check : ∀ μ : Mech, (∀ d, dotNat c.numMeas (detMask d) μ.flipMask = false) →

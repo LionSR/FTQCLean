@@ -18,8 +18,6 @@ open Finset
 
 namespace RingParity
 
-theorem abs_sgn (a : F2) : |F2.sign ℝ a| = 1 := by simp only [F2.sign_eq_ite]; split_ifs <;> simp
-
 theorem sgn_sum {ι : Type*} (s : Finset ι) (g : ι → F2) :
     F2.sign ℝ (∑ i ∈ s, g i) = ∏ i ∈ s, F2.sign ℝ (g i) := by
   classical

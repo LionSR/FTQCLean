@@ -65,18 +65,13 @@ def popAux : ℕ → ℕ → ℕ
   | 0, _ => 0
   | k + 1, c => c % 2 + popAux k (c / 2)
 
-theorem bitF2_xor (a b i : ℕ) : F2.ofNatBit (a ^^^ b) i = F2.ofNatBit a i + F2.ofNatBit b i := by
-  unfold F2.ofNatBit
-  rw [Nat.testBit_xor]
-  cases a.testBit i <;> cases b.testBit i <;> decide
-
 theorem bitF2_xorRows (n i k : ℕ) :
     F2.ofNatBit (xorRows n k) i = ∑ r ∈ range k, if n.testBit r then F2.ofNatBit (code' r) i else 0
       := by
   induction k with
   | zero => simp [xorRows, F2.ofNatBit]
   | succ k ih =>
-    rw [xorRows, bitF2_xor, ih, sum_range_succ]
+    rw [xorRows, F2.ofNatBit_xor, ih, sum_range_succ]
     congr 1
     split_ifs <;> simp [F2.ofNatBit]
 

@@ -138,7 +138,7 @@ theorem cnot_by_merges_eq (c a t : A) (hca : c ≠ a) (hat : a ≠ t) (hct : c �
     Function.update_of_ne hca, Function.update_of_ne hat.symm, Pi.single_zero, add_zero,
     F2.update_add_single, zero_mul, F2.sign_zero, one_mul]
   rw [update_eq_add_single (Function.update u a 0) t, Function.update_of_ne hat.symm, h3,
-    neg_one_pow_val]
+    F2.neg_one_pow_val_eq_sign]
   generalize u a = α
   generalize u c = γ
   rcases F2.eq_zero_or_eq_one α with rfl | rfl <;> rcases F2.eq_zero_or_eq_one γ with rfl | rfl <;>
@@ -171,7 +171,8 @@ theorem teleport_diag (q i : A) (hqi : q ≠ i) (w : F2 → ℂ) (b₁ b₂ : F2
   simp only [LInstr.kraus, xProj_mulVec, zProj_mulVec, sum_single_add_single_mul]
   simp only [attach, Pi.smul_apply, smul_eq_mul, pauliAt_mulVec, diagAt_mulVec, xKet,
     F2.update_add_single, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hqi,
-    Pi.single_zero, add_zero, Function.update_of_ne hqi, neg_one_pow_val, neg_one_pow_val_mul]
+    Pi.single_zero, add_zero, Function.update_of_ne hqi, F2.neg_one_pow_val_eq_sign,
+        neg_one_pow_val_mul]
   generalize u i = x
   generalize u q = y
   generalize ψ (Function.update u i 0) = P
@@ -424,7 +425,7 @@ theorem sum_ite_eq_one {N : ℕ} (c x y : Fin N → F2) :
 /-- The character sum of `F₂ⁿ`. -/
 theorem sum_sgn_dotProduct {n : ℕ} (v : Fin n → F2) :
     ∑ t : Fin n → F2, F2.sign ℂ (t ⬝ᵥ v) = if v = 0 then (2 : ℂ) ^ n else 0 := by
-  simpa [neg_one_pow_val] using F2.sum_neg_one_pow_dotProduct (R := ℂ) v
+  simpa [F2.neg_one_pow_val_eq_sign] using F2.sum_neg_one_pow_dotProduct (R := ℂ) v
 
 /-- Two vectors of `F₂ⁿ` add up to zero exactly when they are equal. -/
 theorem add_eq_zero_iff_eq' {n : ℕ} (a b : Fin n → F2) : a + b = 0 ↔ a = b := by
@@ -474,18 +475,10 @@ theorem xProj_chi {n : ℕ} (i : Fin n) (s : F2) (t : Fin n → F2) (α : F2 →
     funext j
     simp [vecTail, Pi.single_apply, Fin.succ_inj]
   simp only [xProj_mulVec, chi, h0, h1, dotProduct_add, dotProduct_single, F2.sign_add,
-    neg_one_pow_val, Pi.smul_apply, smul_eq_mul, mul_one]
+    F2.neg_one_pow_val_eq_sign, Pi.smul_apply, smul_eq_mul, mul_one]
   have hs1 : F2.sign ℂ 1 = -1 := by simp [F2.sign_eq_ite]
   rcases F2.eq_zero_or_eq_one (t i) with h | h <;> rcases F2.eq_zero_or_eq_one s with h' | h' <;>
     simp [h, h', hs1] <;> ring
-
-/-- The sign of a sum of bits is the product of the signs. -/
-theorem sgn_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    F2.sign ℂ (∑ x ∈ s, f x) = ∏ x ∈ s, F2.sign ℂ (f x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, F2.sign_add, ih]
 
 /-- The diagonal entries of `R_{-θ}` as exponentials of signs. -/
 theorem rf_neg_eq_exp (θ : ℝ) (y : F2) :
@@ -582,7 +575,7 @@ theorem sum_sgn_mul_prod {n : ℕ} (D' : {x : Fin n → F2 // x ≠ 0} → F2 �
   refine Finset.sum_congr rfl fun a _ => ?_
   have hprod : ∏ x, D' x (c + x.val ⬝ᵥ a) = F2.sign ℂ (∑ x, h x * (c + x.val ⬝ᵥ a)) *
       ∏ x, (F2.sign ℂ (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) := by
-    rw [sgn_sum, ← Finset.prod_mul_distrib]
+    rw [F2.sign_sum, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun x _ => ?_
     rw [← mul_assoc, F2.sign_mul_self, one_mul]
   have hlin : ∑ x, h x * (c + x.val ⬝ᵥ a) = (∑ x, h x) * c + (∑ x, h x • x.val) ⬝ᵥ a := by

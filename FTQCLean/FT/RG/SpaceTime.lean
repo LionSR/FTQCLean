@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.FT.RG.ToricCode
 
 /-!
@@ -326,11 +327,9 @@ def site3 (u : V3 L) : LatticeSite L 3 := ![u.1, u.2.1, u.2.2]
 /-- The elementary cube of a detector: the vertices are the sites of its faults. -/
 def cube3 (c : V3 L) : LatticeSite L 3 := ![c.1 - 1, c.2.1 - 1, c.2.2 - 1]
 
-theorem fin3_cases (j : Fin 3) : j = 0 ∨ j = 1 ∨ j = 2 := by fin_cases j <;> simp
-
 omit [NeZero L] in
 theorem cube3_eq (c : V3 L) (j : Fin 3) : cube3 c j = site3 c j - 1 := by
-  rcases fin3_cases j with rfl | rfl | rfl <;> rfl
+  rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;> rfl
 
 omit [NeZero L] in
 /-- A detector that fires has a fault at a site of its cube. -/
@@ -346,13 +345,13 @@ theorem H3_ne {y : E3 L → F2} {c : V3 L} (h : H3 T y c ≠ 0) : c.2.2.val ≤ 
     · exact ⟨_, h2, fun j => Or.inl rfl⟩
     by_cases h3 : y (0, (c1 - 1, c2, c3)) ≠ 0
     · refine ⟨_, h3, fun j => ?_⟩
-      rcases fin3_cases j with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
       · right; simp [site3]
       · left; rfl
       · left; rfl
     by_cases h4 : y (1, (c1, c2 - 1, c3)) ≠ 0
     · refine ⟨_, h4, fun j => ?_⟩
-      rcases fin3_cases j with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
       · left; rfl
       · right; simp [site3]
       · left; rfl
@@ -360,7 +359,7 @@ theorem H3_ne {y : E3 L → F2} {c : V3 L} (h : H3 T y c ≠ 0) : c.2.2.val ≤ 
     · exact ⟨_, h5, fun j => Or.inl rfl⟩
     by_cases h6 : y (2, (c1, c2, c3 - 1)) ≠ 0
     · refine ⟨_, h6, fun j => ?_⟩
-      rcases fin3_cases j with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
       · left; rfl
       · left; rfl
       · right; simp [site3]
@@ -564,7 +563,7 @@ theorem tqo_two3 {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) (hTL : T + Lt 
     obtain ⟨d, hd, ⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩⟩ := hsupp e he'
     · rw [hd2 d hd] at hk
       have hdd := (hdn d hd).2.2
-      rcases fin3_cases j with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
       · exact arc hL2 (hℓ 0) (w := site3 w0 0) (v := site3 w0 0) (hdn w0 hw0).1 le_rfl le_rfl
           (hb w0 hw0 0) (hb w0 hw0 0)
       · exact arc hL2 (hℓ 1) (w := site3 w1 1) (v := site3 w1 1) (hdn w1 hw1).2.1 le_rfl le_rfl
@@ -579,7 +578,7 @@ theorem tqo_two3 {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) (hTL : T + Lt 
           omega
     · rw [hd1 d hd] at hk
       have hdd := (hdn d hd).2.1
-      rcases fin3_cases j with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
       · exact arc hL2 (hℓ 0) (w := site3 w0 0) (v := site3 w0 0) (hdn w0 hw0).1 le_rfl le_rfl
           (hb w0 hw0 0) (hb w0 hw0 0)
       · refine arc hL2 (hℓ 1) (w := site3 w1 1) (v := site3 d 1) (hdn d hd).2.1 ?_ ?_
@@ -594,7 +593,7 @@ theorem tqo_two3 {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) (hTL : T + Lt 
           le_rfl (hb w2 hw2 2) (hb d hd 2)
     · rw [hd0 d hd] at hk
       have hdd := (hdn d hd).1
-      rcases fin3_cases j with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
       · refine arc hL2 (hℓ 0) (w := site3 w0 0) (v := site3 d 0) (hdn d hd).1 ?_ ?_
           (hb w0 hw0 0) (hb d hd 0)
         · change (w0.1 - a 0).val ≤ (w0.1 + (k : ZMod L) - a 0).val
@@ -623,7 +622,7 @@ noncomputable def spaceTimeData (hL : 6 ≤ L) (hTL : T + L / 3 + 2 ≤ L) :
   Lt := L / 3
   pos_surjective x := ⟨(x 0 + 1, x 1 + 1, x 2 + 1), by
     funext j
-    rcases fin3_cases j with rfl | rfl | rfl <;> simp [cube3]⟩
+    rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;> simp [cube3]⟩
   H_eq_zero s hs := hs.1
   isVertex i c h := by
     obtain ⟨-, i', hi', hrel⟩ := H3_ne T h

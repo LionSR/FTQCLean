@@ -81,14 +81,6 @@ private theorem update_mem_unitaryGroup {K : Matrix F2 F2 ℂ} (hK : K ∈ unita
     simpa using hK
   · simp [Function.update_of_ne hi]
 
-/-- A product of one-qubit unitaries is unitary. -/
-private theorem piKron_mem_unitaryGroup {V : ι → Matrix F2 F2 ℂ}
-    (hV : ∀ i, V i ∈ unitaryGroup F2 ℂ) : piKron V ∈ unitaryGroup (ι → F2) ℂ := by
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, piKron_conjTranspose, piKron_mul]
-  have h1 : (fun i => (V i)ᴴ * V i) = fun _ => (1 : Matrix F2 F2 ℂ) :=
-    funext fun i => Unitary.star_mul_self_of_mem (hV i)
-  rw [h1, piKron_one]
-
 /-- **A local Clifford operation is the conjugation by a product of one-qubit unitaries.** -/
 theorem _root_.PauliAut.IsLocalClifford.exists_piKron {φ : PauliAut ι}
     (hφ : φ.IsLocalClifford) :

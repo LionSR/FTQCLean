@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Overhead.ConcatenatedOverhead
 import FTQCLean.FT.Decoding.WindowChannel
 
 /-!
@@ -198,13 +199,6 @@ theorem layers_le {L : ℕ} (hk : 1 ≤ k) :
     _ ≤ q * (2 * r * (k * L) + 2 * k) * L := by gcongr; omega
     _ = _ := by ring
 
-theorem square_le_two_pow (hk : 4 ≤ k) : k ^ 2 ≤ 2 ^ k := by
-  induction k, hk using Nat.le_induction with
-  | base => decide
-  | succ k hk ih =>
-    rw [pow_succ 2 k]
-    nlinarith
-
 theorem Transfer.mono [NeZero b] {p' : ℝ} (h : Transfer u w b M n p) (hp : p ≤ p') :
     Transfer u w b M n p' := by
   intro V _ _ C hC
@@ -249,7 +243,7 @@ theorem eventually_transfer (hu : 0 < u) (hc : 1 < c) :
     _ = (u * K) * k := (mul_assoc _ _ _).symm
     _ ≤ k * k := Nat.mul_le_mul_right _ ((le_max_right _ _).trans hk)
     _ = k ^ 2 := (sq _).symm
-    _ ≤ 2 ^ k := square_le_two_pow hk4
+    _ ≤ 2 ^ k := ConcatOverhead.sq_le_two_pow hk4
     _ ≤ b := Nat.le_mul_of_pos_right _ (by omega : 0 < h)
     _ ≤ w := hbw
   refine ⟨b, n, inferInstance, hb, NeZero.pos _, h2, Nat.mul_le_mul h2

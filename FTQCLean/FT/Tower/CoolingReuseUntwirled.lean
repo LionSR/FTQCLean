@@ -111,7 +111,7 @@ theorem measZ_conj (q : Q) (c : F2) (S : RM Q) :
 theorem deph_eq (q : Q) (S : RM Q) :
     deph q S = ∑ e : F2, rep1 q (Matrix.single e e 1) e S := by
   rw [deph, Fintype.sum_bool, F2.sum_eq]
-  simp only [measZ_conj, bf_true, bf_false]
+  simp only [measZ_conj, F2.ofBool_true, F2.ofBool_false]
   rw [add_comm]
 
 /-- **Dephasing is redundant after a `Z` measurement**: a qubit just projected on `|c⟩` is

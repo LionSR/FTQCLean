@@ -506,13 +506,13 @@ theorem accepts_ft_iff (D : CSSTower.Circuit (Option Out)) (hPI : D.IsPrepInit)
     · obtain ⟨q, hq⟩ := hj
       have hx := mem_of_lookup_eq_some hq
       rw [← chkMeas_all D.basis D.nodup hH (AGP.Compile.readPic (D.basis j)) Φ ω _
-        (hrec (AGP.Compile.readPic (D.basis j))) hx (basis_mPic _)]
+        (hrec (AGP.Compile.readPic (D.basis j))) hx (AGP.Compile.basis_readPic _)]
       refine bits_congr fun n _ => ?_
       unfold gadRec
       split_ifs with h
       · refine hrec _ _ ?_
         rw [ftB_gad_meas D.basis hq]
-        exact basis_mPic _
+        exact AGP.Compile.basis_readPic _
       · rfl
     · simp only [not_exists] at hj
       have h0 : gadRec ((ft D).record Φ ω) j = fun _ => false := by

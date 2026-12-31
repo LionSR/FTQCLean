@@ -49,9 +49,6 @@ theorem c2_mul_c2 : c2 * c2 = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, hs]
   norm_num
 
-theorem star_sgnC (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
 /-- The eigenstate of the measured operator with outcome `m`: `|m⟩` for a measurement of `Z`,
 `(|0⟩ + (-1)^m |1⟩) / √2` for a measurement of `X`. -/
 noncomputable def measPsi (k : Kind) (m w : F2) : ℂ :=
@@ -79,7 +76,7 @@ theorem norm_measPsi (k : Kind) (m : F2) : ∑ a, star (measPsi k m a) * measPsi
   rw [F2.sum_eq]
   have hX : star (c2 * F2.sign ℂ (m * 0)) * (c2 * F2.sign ℂ (m * 0)) +
       star (c2 * F2.sign ℂ (m * 1)) * (c2 * F2.sign ℂ (m * 1)) = 1 := by
-    rw [star_mul', star_mul', star_c2, star_sgnC, star_sgnC]
+    rw [star_mul', star_mul', star_c2, F2.star_sign, F2.star_sign]
     linear_combination (c2 * c2) * F2.sign_mul_self (R :=
       ℂ)  (m * 0) + (c2 * c2) * F2.sign_mul_self (R := ℂ) (m * 1) +
       2 * c2_mul_c2
@@ -140,7 +137,7 @@ theorem measProj_X_fin1 (m : F2) :
   rw [placeAt_fin1_apply, Pauli.measProj, Matrix.smul_apply, Matrix.add_apply,
     Matrix.one_apply, Pauli.toMatrix_apply]
   simp only [Pauli.signed, GenPauli.X, GenPauli.ofX, zero_dotProduct, fin1_eq_iff,
-    Pi.add_apply, Pi.single_eq_same, measP, measPsi, star_mul', star_c2, star_sgnC]
+    Pi.add_apply, Pi.single_eq_same, measP, measPsi, star_mul', star_c2, F2.star_sign]
   generalize s 0 = a
   generalize t 0 = b
   rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>

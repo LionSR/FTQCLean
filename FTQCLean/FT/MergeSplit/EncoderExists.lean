@@ -62,7 +62,7 @@ theorem inner_eq_zero_of_eigen {A : Matrix n n ℂ} (hA : IsSign A) {u v : n →
       by
   have h1 := hA.bpow_norm 1 u v
   rw [bpow, ite_eq_left rfl, hu, hv, star_smul, smul_dotProduct, dotProduct_smul, smul_smul,
-    star_sgn, ← F2.sign_add] at h1
+    F2.star_sign, ← F2.sign_add] at h1
   have h2 : ∀ a c : F2, a ≠ c → a + c = 1 := by decide
   rw [h2 _ _ h, F2.sign_one, neg_one_smul] at h1
   exact self_eq_neg.1 h1.symm

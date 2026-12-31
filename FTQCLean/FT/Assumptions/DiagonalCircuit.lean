@@ -51,9 +51,6 @@ abbrev Vec (Q : Type*) : Type _ := (Q → Bool) → ℂ
 theorem sgn_xor (a b : Bool) : F2.boolSign ℂ (xor a b) = F2.boolSign ℂ a * F2.boolSign ℂ b := by
   cases a <;> cases b <;> simp [F2.boolSign]
 
-theorem sgn_mul_self (a : Bool) : F2.boolSign ℂ a * F2.boolSign ℂ a = 1 := by cases a <;>
-  simp [F2.boolSign]
-
 theorem normSq_sgn_mul (a : Bool) (z : ℂ) : Complex.normSq (F2.boolSign ℂ a * z) =
   Complex.normSq z := by
   cases a <;> simp [F2.boolSign]

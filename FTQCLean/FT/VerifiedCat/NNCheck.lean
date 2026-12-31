@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.FT.VerifiedCat.TreeCheck
 import FTQCLean.FT.VerifiedCat.PathRounds
 
@@ -440,14 +441,9 @@ def ext (v : (ι → F2) → ℂ) : (ι ⊕ κ → F2) → ℂ := fun σ =>
 def compress (O : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.of fun x y => O (Sum.elim x 0) (Sum.elim y 0)
 
-theorem sum_split (f : (ι ⊕ κ → F2) → ℂ) :
-    ∑ σ, f σ = ∑ x : ι → F2, ∑ y : κ → F2, f (Sum.elim x y) := by
-  rw [← (Equiv.sumArrowEquivProdArrow ι κ F2).symm.sum_comp, Fintype.sum_prod_type]
-  rfl
-
 theorem sum_ext (f : (ι ⊕ κ → F2) → ℂ) (v : (ι → F2) → ℂ) :
     ∑ σ, f σ * ext (κ := κ) v σ = ∑ x : ι → F2, f (Sum.elim x 0) * v x := by
-  rw [sum_split]
+  rw [Fintype.sum_sumArrow]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [Finset.sum_eq_single 0]
   · have h0 : (fun b => (Sum.elim x 0 : ι ⊕ κ → F2) (Sum.inr b)) = 0 := rfl

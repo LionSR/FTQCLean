@@ -46,6 +46,20 @@ theorem Symp.card_weight_lt {ι : Type*} [Fintype ι] (d : ℕ) :
 /-- The volume `V_t(n) = ∑_{i ≤ t} 3^i (n choose i)` of the Pauli ball of radius `t`. -/
 def QCode.volume (t n : ℕ) : ℕ := ∑ i ∈ Finset.range (t + 1), 3 ^ i * n.choose i
 
+namespace QCode
+
+/-- The radius-one Hamming ball of `r` qubits. -/
+theorem volume_one (r : ℕ) : volume 1 r = 1 + 3 * r := by
+  simp only [volume, Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right]
+  ring
+
+/-- Adding sites cannot shrink a Hamming ball. -/
+theorem volume_mono (t : ℕ) {m n : ℕ} (h : m ≤ n) : volume t m ≤ volume t n :=
+  Finset.sum_le_sum fun _ _ => Nat.mul_le_mul_left _ (Nat.choose_le_choose _ h)
+
+end QCode
+
 namespace StabCode
 
 variable {ι : Type*} [Fintype ι]

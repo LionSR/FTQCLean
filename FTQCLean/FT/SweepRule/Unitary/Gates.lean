@@ -16,7 +16,6 @@ products of `Qubit.hadamard`. `exists_isCode`: the code space is not zero.
 -/
 
 open Finset Matrix
-open LinearCode ( sgn_sum)
 
 namespace SweepRule.Unitary
 
@@ -93,7 +92,7 @@ theorem gate_ccz (m : Fin 3) (Φ : State (Dat L) (Anc L)) :
       ring
   rw [key, prod_map_toList]
   refine congrArg (· * join Φ u) ?_
-  rw [dotProduct, sgn_sum, prod_filter]
+  rw [dotProduct, F2.sign_sum, prod_filter]
   refine prod_congr rfl fun f _ => ?_
   unfold ctl
   split_ifs
@@ -109,7 +108,7 @@ theorem piKron_hadamard {ι : Type} [Fintype ι] (u v : ι → F2) :
     have h1 : ∀ a b : F2, a.val * b.val = (b * a).val := by decide
     exact fun a b => by rw [h1]; rfl
   simp only [Matrix.piKron_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-    prod_mul_distrib, prod_const, card_univ, h, dotProduct, sgn_sum, inv_pow]
+    prod_mul_distrib, prod_const, card_univ, h, dotProduct, F2.sign_sum, inv_pow]
 
 /-- **The Hadamard gates on the ancillas.** -/
 theorem gate_had (Φ : State (Dat L) (Anc L)) (y : Dat L → F2) :

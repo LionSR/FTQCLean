@@ -197,13 +197,13 @@ theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     refine ⟨0, 0, zero_mem_supF _, zero_mem_supF _, fun m => ?_⟩
     rw [pmat_zero_zero, Matrix.mul_one]
     cases m
-    · rw [bf_false, F2.sign_zero, one_smul]
+    · rw [F2.ofBool_false, F2.sign_zero, one_smul]
     · simp [skraus, hkraus, baseH, baseKraus]
   | wait q =>
     refine ⟨0, 0, zero_mem_supF _, zero_mem_supF _, fun m => ?_⟩
     rw [pmat_zero_zero, Matrix.mul_one]
     cases m
-    · rw [bf_false, F2.sign_zero, one_smul]
+    · rw [F2.ofBool_false, F2.sign_zero, one_smul]
     · simp [skraus, hkraus, baseH, baseKraus]
 
 end Local

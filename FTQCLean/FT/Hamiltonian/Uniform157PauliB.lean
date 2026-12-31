@@ -223,8 +223,8 @@ end Frames
 /-- The sign of a frame as the sign of one sum. -/
 theorem BFr.sgn_eq_sg {L Q : Type} [Fintype L] [Fintype Q] (W : BFr L Q) (p : Cfg L Q) :
     W.sgn p = F2.sign ℂ (∑ c, F2.ofBool (W.a c) * F2.ofBool (p.1 c) + W.z ⬝ᵥ p.2) := by
-  rw [BFr.sgn_eq, F2.sign_add, CSSTower.sg_finset_sum]
-  simp only [bf_and]
+  rw [BFr.sgn_eq, F2.sign_add, F2.sign_sum]
+  simp only [F2.ofBool_and]
 
 /-- The sign bit that the change of basis of the measured ancillas adds to the cell of the
 measurement `l` at the position `i`: the `Z` bit (the `X` bit) of its measured qubit for a
@@ -249,7 +249,7 @@ theorem sum_bf_mPh (E : STower.Circuit Out) (σ : E.L → ℕ) (W : BFr (ftW E �
       ∑ l, ∑ i, F2.ofBool (mBit E σ W l i) * F2.ofBool (s (measCell E σ l i)) := by
   have e : ∀ c, mPh E σ W c =
       ∑ l, ∑ i, if measCell E σ l i = c then mBit E σ W l i else false := fun c => rfl
-  simp only [e, CSSTower.bf_sum, apply_ite F2.ofBool, bf_false, sum_mul, ite_mul, zero_mul]
+  simp only [e, CSSTower.bf_sum, apply_ite F2.ofBool, F2.ofBool_false, sum_mul, ite_mul, zero_mul]
   rw [sum_comm]
   refine sum_congr rfl fun l _ => ?_
   rw [sum_comm]
@@ -293,9 +293,9 @@ theorem mZ_dotProduct (E : STower.Circuit Out) (σ : E.L → ℕ) (s : (ftW E σ
 theorem mSign_eq (E : STower.Circuit Out) (σ : E.L → ℕ) (p : Cfg (ftW E σ).L (ftW E σ).Q) :
     mSign E σ p = F2.sign ℂ (∑ l, ∑ i, if measKind E l = some true then
       F2.ofBool (p.1 (measCell E σ l i)) * p.2 (ancQub E σ l i) else 0) := by
-  rw [mSign, CSSTower.sg_finset_sum]
+  rw [mSign, F2.sign_sum]
   refine prod_congr rfl fun l _ => ?_
-  rw [CSSTower.sg_finset_sum]
+  rw [F2.sign_sum]
   refine prod_congr rfl fun i _ => ?_
   by_cases hk : measKind E l = some true
   · simp only [hk, true_and, ↓reduceIte]
@@ -352,7 +352,7 @@ theorem measUncopy_op (E : STower.Circuit Out) (σ : E.L → ℕ)
     rw [mSign_eq, mSign_eq, BFr.sgn_eq_sg, BFr.sgn_eq_sg, ← F2.sign_add, ← F2.sign_add,
       ← F2.sign_add]
     congr 1
-    simp only [mShift, BFr.unc, BFr.sh, CSSTower.bf_xor, add_mul, sum_add_distrib, dotProduct_add,
+    simp only [mShift, BFr.unc, BFr.sh, F2.ofBool_xor, add_mul, sum_add_distrib, dotProduct_add,
       add_dotProduct, dotProduct_mCopy, mZ_dotProduct, sum_bf_mPh, Pi.add_apply]
     have e : ∀ pm cm pa xa : F2,
         pm * pa = cm * xa + xa * pm + cm * pa + (pm + cm) * (pa + xa) := by
@@ -426,7 +426,8 @@ theorem decB_op (E : STower.Circuit Out) (σ : E.L → ℕ) (W : BFr (ftW E σ).
   refine ⟨(∏ l ∈ prepCells E σ, F2.sign ℂ (F2.ofBool (W.a l && W.c l))) *
     F2.sign ℂ (∑ l, ∑ i, if measKind E l = some true then
       F2.ofBool ((W.had (prepCells E σ)).c (measCell E σ l i)) * W.x (ancQub E σ l i) else 0),
-    mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => sg_ne_zero _) (sg_ne_zero _), fun ξ => ?_⟩
+    mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => F2.sign_ne_zero _) (F2.sign_ne_zero _), fun
+        ξ => ?_⟩
   simp only [decB, LinearMap.comp_apply, cellHad_op, map_smul, measUncopy_op,
     BFr.toB_eq_unc_had, smul_smul]
   rfl
@@ -478,7 +479,7 @@ theorem prod_sg_cellWord {L : Type} [Fintype L] [DecidableEq L] (a : L → Bool)
   · refine prod_congr rfl fun j _ => ?_
     rw [cellWord_apply hc, Bool.and_comm]
   · rw [cellWord_apply_of_ne u fun i h => hl (mem_image.mpr ⟨i, mem_univ i, h⟩),
-      Bool.and_false, bf_false, F2.sign_zero]
+      Bool.and_false, F2.ofBool_false, F2.sign_zero]
 
 /-- **The sign of the qubits flipped by a word on seven distinct qubits** is the sign of the
 pairing of the word with the `Z` bits of the qubits. -/

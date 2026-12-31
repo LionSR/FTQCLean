@@ -1722,9 +1722,6 @@ theorem two_dvd_hammingNorm_triple_C_X (K : ColorComplex3D V C F)
   rw [trilinearForm_eq_hammingNorm, ZMod.natCast_eq_zero_iff] at h
   exact h
 
-private theorem f2_mul_self (a : F2) : a * a = a := by
-  revert a; decide
-
 /-- **Triorthogonality (pairwise overlap)**: the entrywise product of any two `X`-stabilizers of a
 3D color code has Hamming weight divisible by `4`. -/
 theorem four_dvd_hammingNorm_mul_C_X (K : ColorComplex3D V C F)
@@ -1752,7 +1749,7 @@ theorem four_dvd_hammingNorm_mul_C_X (K : ColorComplex3D V C F)
         funext v
         calc K.checkMatrixX.row c v * a v * (K.checkMatrixX.row c v * b v)
             = (K.checkMatrixX.row c v * K.checkMatrixX.row c v) * a v * b v := by ring
-          _ = K.checkMatrixX.row c v * a v * b v := by rw [f2_mul_self]
+          _ = K.checkMatrixX.row c v * a v * b v := by rw [F2.mul_self]
       have hsum := hammingNorm_add_add_two_mul (fun v => K.checkMatrixX.row c v * a v)
         (fun v => K.checkMatrixX.row c v * b v)
       rw [← hadd, hprod] at hsum
@@ -1777,7 +1774,7 @@ theorem four_dvd_hammingNorm_mul_C_X (K : ColorComplex3D V C F)
     have hprod : (fun v => (a v * y v) * (b v * y v)) = (fun v => a v * b v * y v) := by
       funext v
       calc a v * y v * (b v * y v) = a v * b v * (y v * y v) := by ring
-        _ = a v * b v * y v := by rw [f2_mul_self]
+        _ = a v * b v * y v := by rw [F2.mul_self]
     have hsum := hammingNorm_add_add_two_mul (fun v => a v * y v) (fun v => b v * y v)
     rw [← hadd, hprod] at hsum
     have h3 := K.two_dvd_hammingNorm_triple_C_X ha hb hy

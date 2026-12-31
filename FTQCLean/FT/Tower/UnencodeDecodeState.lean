@@ -58,7 +58,7 @@ theorem mul_ofSymp_apply {Q Y : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F2
       by
   rw [Matrix.mul_apply, Finset.sum_eq_single (x + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [neg_one_pow_val]
+    simp [F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs (by simpa using h)]
     simp

@@ -256,7 +256,8 @@ theorem prj_push_sg (t : Bool) (q : Q) (π : Pauli Q) (γ b : Bool) :
         (Pauli.toMatrix (if γ then π * sq t q else π) *
           prj (Pauli.toMatrix (sq t q)) (F2.ofBool (b + boolOf (abit t π q)))) := by
   cases γ
-  · simp only [Bool.false_and, bf_false, F2.sign_zero, one_smul, Bool.false_eq_true, ↓reduceIte]
+  · simp only [Bool.false_and, F2.ofBool_false, F2.sign_zero, one_smul, Bool.false_eq_true,
+      ↓reduceIte]
     exact prj_push t π q b
   · simp only [Bool.true_and, ↓reduceIte]
     rw [prj_push, map_mul, Matrix.mul_assoc, mul_prj_self (sq_mul_self t q), Matrix.mul_smul,
@@ -310,14 +311,14 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
     have e := skraus_cnot β h p d hct
     refine ⟨false, π'', congrArg Prod.fst hxz, congrArg Prod.snd hxz, fun b => ?_⟩
     have e' : ∀ b, skraus β h p d (.cnot c t hct) 0 b = _ := fun b => congrFun e b
-    simp only [e', iStep, Bool.false_and, bf_false, F2.sign_zero]
+    simp only [e', iStep, Bool.false_and, F2.ofBool_false, F2.sign_zero]
     exact unit_push hcomm b
   | wait q =>
     obtain ⟨π'', hcomm, -, hxz⟩ := wait_gate h p d q π
     have e := skraus_wait β h p d q
     refine ⟨false, π'', congrArg Prod.fst hxz, congrArg Prod.snd hxz, fun b => ?_⟩
     have e' : ∀ b, skraus β h p d (.wait q) 0 b = _ := fun b => congrFun e b
-    simp only [e', iStep, Bool.false_and, bf_false, F2.sign_zero]
+    simp only [e', iStep, Bool.false_and, F2.ofBool_false, F2.sign_zero]
     exact unit_push hcomm b
 
 /-- **The push of a Pauli operator through a location with a Pauli fault**: the bits after
@@ -374,7 +375,7 @@ theorem foldl_gSand_act (β h p d : L → Bool) (G : L → GFault Q)
     have hcl0 := hcl x.1 List.mem_cons_self
     have hclean : U.Clean x.1 := by
       refine ⟨hc ▸ hcl0.1, funext fun b => ?_⟩
-      rw [hk, hcl0.2, Bool.false_and, bf_false, F2.sign_zero]
+      rw [hk, hcl0.2, Bool.false_and, F2.ofBool_false, F2.sign_zero]
     obtain ⟨c, π', hπx, hπz, hK⟩ :=
       gSand_push (β x.1) (h x.1) (p x.1) (d x.1) x.2 (G x.1) U.pauli
     rw [hx, hz] at hπx hπz hK

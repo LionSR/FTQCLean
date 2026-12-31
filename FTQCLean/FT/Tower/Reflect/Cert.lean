@@ -110,7 +110,7 @@ theorem getM_mem {L : List MP} {i : ℕ} (hi : i < L.length) : getM L i ∈ L :=
 
 theorem b2f_testBit_xor (a b k : ℕ) :
     F2.ofBool ((a ^^^ b).testBit k) = F2.ofBool (a.testBit k) + F2.ofBool (b.testBit k) := by
-  rw [Nat.testBit_xor, b2f_xor]
+  rw [Nat.testBit_xor, F2.ofBool_xor]
 
 theorem b2f_testBit_xorSel (sel : ℕ) (L : List ℕ) (k : ℕ) :
     F2.ofBool ((xorSel sel L).testBit k) =
@@ -209,7 +209,7 @@ theorem fixes_of_indCheck {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c
   obtain ⟨⟨⟨hr, hx⟩, hz⟩, hph⟩ := h
   have hx' : ∀ g ∈ H, decV N g ⬝ᵥ (decP N m).p.x = 0 := fun g hg => by
     have := dotM_eq N hpos g m.x
-    rw [hx g hg, b2f_false] at this
+    rw [hx g hg, F2.ofBool_false] at this
     exact this.symm
   unfold SPauli.Fixes
   rw [show (decP N m).r = [] from hr, sgnBit_nil, F2.sign_zero, one_smul]
@@ -495,7 +495,7 @@ theorem usable_of_usableOK (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (S�
       exact natCast_zmod4_eq_of_mod (by simpa using hph)
     · change F2.ofBool (g.z.testBit (N.ι q)) = 0
       rcases hz (N.ι q) (hpos.mem q) with h0 | h1
-      · rw [h0, b2f_false]
+      · rw [h0, F2.ofBool_false]
       · obtain ⟨j, hj⟩ := hanc₂ _ h1
         exact absurd (N.ι_injective hj) (hq j)
   · simp only [repOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, beq_iff_eq,
@@ -514,9 +514,9 @@ theorem usable_of_usableOK (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (S�
     · rw [← decP_prodM N hpos]
       exact sgnBit_eq_of_even_append _ _ (evenR_spec hev) u
     · change F2.ofBool (g.x.testBit _) = 0
-      rw [(hanc _ (hanc₁ j)).1, b2f_false]
+      rw [(hanc _ (hanc₁ j)).1, F2.ofBool_false]
     · change F2.ofBool (g.z.testBit _) = 0
-      rw [(hanc _ (hanc₁ j)).2, b2f_false]
+      rw [(hanc _ (hanc₁ j)).2, F2.ofBool_false]
 
 theorem fixes_prodIdx (Tm : List MP) (τ : ℕ → F2) (ψ : (Q ⊕ R → F2) → ℂ)
     (hT : ∀ g ∈ Tm.map (decP N), g.Fixes τ ψ) (idx : List ℕ) :
@@ -584,10 +584,10 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
       · subst hjk; simp
       · rw [ite_eq_right hjk]
         have : (j.val == k.val) = false := by simpa using Fin.val_ne_of_ne hjk
-        rw [this, b2f_false])
+        rw [this, F2.ofBool_false])
     (fun i j => by
       have h := congrArg F2.ofBool (hzx i i.isLt j j.isLt)
-      rw [dotM_eq N hpos, b2f_false] at h
+      rw [dotM_eq N hpos, F2.ofBool_false] at h
       exact h)
     (fun q i => F2.ofBool ((D.ab.getD (N.ι q) (0, 0)).1.testBit i))
     (fun q j => F2.ofBool ((D.ab.getD (N.ι q) (0, 0)).2.testBit j))
@@ -608,13 +608,13 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
       · rw [ite_eq_right hqq]
         have : (N.ι q' == N.ι q) = false := by
           simpa using fun e => hqq (N.ι_injective e)
-        rw [this, b2f_false])
+        rw [this, F2.ofBool_false])
     (fun i => by rw [hdgT]; exact hfixW _)
     (fun j => by rw [htrT]; exact hfixW _)
     (decV N cm)
     (fun j => by
       have h := congrArg F2.ofBool (hrc j j.isLt)
-      rw [dotM_eq N hpos, b2f_false] at h
+      rw [dotM_eq N hpos, F2.ofBool_false] at h
       exact h)
     hc
 

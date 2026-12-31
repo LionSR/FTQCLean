@@ -101,7 +101,7 @@ theorem teleport_xdiag_tens (q : κ) (μ s : F2 → ℂ) (b c : F2) (ψ : (κ �
     · simp [hi]
   have h0 : (fun i => Function.update u none c (some i)) = fun i => u (some i) := by
     funext i; simp
-  simp only [resetOp_mulVec, xProj_mulVec, tens, h0, h1, neg_one_pow_val]
+  simp only [resetOp_mulVec, xProj_mulVec, tens, h0, h1, F2.neg_one_pow_val_eq_sign]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, flipOp_mulVec, Function.update_self,
     Pi.single_eq_same, Pi.single_eq_of_ne (Option.some_ne_none q).symm, zero_add]
   ring

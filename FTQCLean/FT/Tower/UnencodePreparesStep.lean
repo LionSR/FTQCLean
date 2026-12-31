@@ -375,7 +375,7 @@ theorem toMatrix_ofSymp_apply_eq_prod {O : Type} [Fintype O] [DecidableEq O] (v 
         F2.sign ℂ (Symp.z w ⬝ᵥ (a + Symp.x w)) * if a + Symp.x w = x then 1 else 0 := by
     intro ι _ _ w a x
     rw [← Matrix.mul_one (Pauli.toMatrix _), Tableau.ofSymp_mul_apply, Matrix.one_apply]
-  simp only [h, prod_mul_distrib, ← Tableau.sgnC_sum, prod_boole, mem_univ, true_implies]
+  simp only [h, prod_mul_distrib, ← F2.sign_sum, prod_boole, mem_univ, true_implies]
   congr 1
   · simp [dotProduct]
   · refine if_congr ⟨fun h o => ?_, fun h => funext fun o => ?_⟩ rfl rfl

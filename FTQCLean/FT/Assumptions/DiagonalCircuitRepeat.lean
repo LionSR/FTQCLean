@@ -212,7 +212,7 @@ theorem exists_record_eq (dq : β × Fin n → Q) (hdq : Function.Injective dq) 
   have hmk : m (k * rlen β n + (ords β n).length) =
       xor (m' (k * rlen β n + (ords β n).length)) (fl (k * rlen β n + (ords β n).length)) := by
     simp [m']
-  rw [hmk, toF2_xor, hid k hk, toF2_flips_reps dq anc hanc hinj ρ hk]
+  rw [hmk, F2.ofBool_xor, hid k hk, toF2_flips_reps dq anc hanc hinj ρ hk]
 
 /-- **The repeated measurement decodes to the ideal outcome** (the Born-rule form of
 `PhaseCodeThreshold.measDecode_eq`, Gottesman, Section 15.7.2, p. 302). In the diagonal circuit of

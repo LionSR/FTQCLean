@@ -518,7 +518,7 @@ theorem cxStage_mulVec {L : Finset Q} (l : List L) (hl : l.Nodup) (T : Finset L)
         fun a => if ∀ p', a (logSnd p') = if p' ∈ insert p T then a (logFst p') else 0 then κ
           else 0 := by
       funext a
-      rw [CSSStateVec.cnot_mulVec_apply (logFst_ne_logSnd p p)]
+      rw [Clifford.cnot_mulVec_apply (logFst_ne_logSnd p p)]
       congr 1
       refine propext (forall_congr' fun p' => ?_)
       rw [Function.update_of_ne (logFst_ne_logSnd p' p)]

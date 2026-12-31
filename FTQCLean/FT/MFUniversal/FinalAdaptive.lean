@@ -400,14 +400,6 @@ theorem app_labFam_mixOf {I : Type} [Fintype I] (U : Matrix (W → F2) (W → F2
     · exact absurd h' hb
     · exact mulVec_zero _
 
-/-- The basis-state matrix of an involution acts on vectors by the involution. -/
-theorem permM_mulVec_of_involutive {α : Type} [Fintype α] [DecidableEq α] {f : α → α}
-    (hf : Function.Involutive f) (v : α → ℂ) (x : α) :
-    (DepthOne.permM f *ᵥ v) x = v (f x) := by
-  simp only [mulVec, dotProduct, DepthOne.permM_apply, ite_mul, one_mul, zero_mul]
-  rw [sum_eq_single (f x) (fun y _ hy => ite_eq_right fun h => hy (by rw [h, hf])) (by simp),
-    ite_eq_left (hf x).symm]
-
 /-- A controlled diagonal operator on the wire `q` multiplies every entry of a vector. -/
 theorem ctl1_mulVec_of_diag {S : Finset W} {q : W} {P : Lab S → Matrix F2 F2 ℂ}
     (hP : ∀ s a b, a ≠ b → P s a b = 0) (v : (W → F2) → ℂ) (σ : W → F2) :
@@ -602,7 +594,7 @@ theorem bgate_mulVec_awLift (f : (R → F2) → Bool) (ρ : R → F2) (b : F2)
     DepthOne.permM (bgMap (xorSet f) (xorPerm f)) *ᵥ awLift ρ b ψ =
       awLift ρ (b + F2.ofBool (f ρ)) ψ := by
   funext σ
-  rw [permM_mulVec_of_involutive (bgMap_xorPerm_involutive f), bgMap_xorPerm]
+  rw [MemTower.permM_mulVec_apply (bgMap_xorPerm_involutive f), bgMap_xorPerm]
   have hr : (fun r => Function.update σ scrBit (σ scrBit + F2.ofBool (f fun r => σ (recBit r)))
       (recBit r)) = fun r => σ (recBit r) :=
     funext fun r => Function.update_of_ne (by simp [recBit, scrBit]) _ _
@@ -693,7 +685,7 @@ theorem copy_mulVec_awLift (q : Q) (s : R) (Φ : (R → F2) → (Q → F2) → �
   have hne : (Sum.inl q : AW Q R) ≠ recBit s := by simp [recBit]
   have hF : ∀ x z : F2, x + z = 0 ↔ x = z := by decide
   funext σ
-  rw [← mulVec_mulVec, permM_mulVec_of_involutive (cnotMap_involutive hne), projOn,
+  rw [← mulVec_mulVec, MemTower.permM_mulVec_apply (cnotMap_involutive hne), projOn,
     mulVec_diagonal]
   have hrec : (fun r => cnotMap (Sum.inl q) (recBit s) σ (recBit r)) =
       Function.update (fun r => σ (recBit r)) s (σ (recBit s) + σ (Sum.inl q)) := by

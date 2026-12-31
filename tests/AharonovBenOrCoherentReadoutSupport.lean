@@ -59,9 +59,9 @@ example : (wordSupport report).card = 3 ∧ polynomialReadLabel nodes 2 report =
     simpa only [hw] using
       polynomialReadLabel_of_error nodes nodes_inj nodes_nz hd codeword_support he
 
-private def idealTree : DitWord (ZMod 11) 7 2 := fun i _ => codeword i
+private def idealTree : Word (ZMod 11) 7 2 := fun i _ => codeword i
 
-private def badTree : DitWord (ZMod 11) 7 2 :=
+private def badTree : Word (ZMod 11) 7 2 :=
   fun i j => show ZMod 11 from
     if i.val ≤ 1 then 1 else if j.val ≤ 1 then codeword i + 3 else codeword i
 

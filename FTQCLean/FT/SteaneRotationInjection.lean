@@ -61,19 +61,6 @@ theorem rot_ofZ_eq_diagonal (θ : ℝ) (c : ρ → F2) :
   · subst h; ring
   · simp
 
-/-- A `Z`-type Pauli product is an involution (Gottesman, arXiv:quant-ph/9705052, §2.2). -/
-theorem toMatrix_ofZ_mul_self (c : ρ → F2) :
-    toMatrix (GenPauli.ofZ c : Pauli ρ) * toMatrix (GenPauli.ofZ c : Pauli ρ) = 1 := by
-  have hd : toMatrix (GenPauli.ofZ c : Pauli ρ) = diagonal fun s ↦ (-1 : ℂ) ^ (c ⬝ᵥ s).val := by
-    ext t s
-    rw [toMatrix_ofZ_apply, diagonal_apply]
-    split_ifs with h <;> simp [h]
-  rw [hd, diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  funext s
-  rw [← pow_add, ← two_mul, pow_mul]
-  simp
-
 /-- A product of diagonal matrices along a list is the diagonal of the products of the
 entries. -/
 theorem list_prod_map_diagonal {κ : Type} (l : List κ) (d : κ → (ρ → F2) → ℂ) :

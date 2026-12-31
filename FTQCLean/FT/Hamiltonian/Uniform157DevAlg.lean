@@ -183,7 +183,7 @@ theorem sg_gStep_of_local {β h p : Bool} {op : Op Q} {g : GFault Q}
   dsimp only at key
   rw [Bool.add_false] at key
   rw [← hx, ← hz]
-  have hne := sg_ne_zero (F2.ofBool ((gStep β h p op g (x, z)).2.2 &&
+  have hne := F2.sign_ne_zero (R := ℂ) (F2.ofBool ((gStep β h p op g (x, z)).2.2 &&
     (b₀ + (gStep β h p op g (x, z)).2.1 + c)))
   exact mul_left_cancel₀ hne (by linear_combination key)
 
@@ -224,7 +224,7 @@ theorem nu_gStep_of_trivF {β h p d : Bool} {op : Op Q} {g : GFault Q}
   have hωW := F2.sign_mul_self (R := ℂ) (π.z ⬝ᵥ x + z ⬝ᵥ π.x)
   have hω' := F2.sign_mul_self (R := ℂ) (π'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ π'.x)
   have hμ : c₀⁻¹ * F2.sign ℂ (F2.ofBool (s && (b₀ + a + f + c))) ≠ 0 :=
-    mul_ne_zero (inv_ne_zero hc₀) (sg_ne_zero _)
+    mul_ne_zero (inv_ne_zero hc₀) (F2.sign_ne_zero _)
   generalize (if s && a then (-1 : ℂ) else 1) = ρ at hρ key ⊢
   generalize (F2.sign ℂ) (π.z ⬝ᵥ x + z ⬝ᵥ π.x) = ωW at hωW key ⊢
   generalize (F2.sign ℂ) (π'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ π'.x) = ω' at hω' key ⊢
@@ -339,9 +339,6 @@ theorem finv_gRun (D : STower.Circuit Out) {A : Finset D.L} {G : D.L → GFault 
     finv_gRun D hG P (fun y hy => hP y (List.mem_cons_of_mem _ hy)) U' V _
       (finv_astep D (hG x (hP x List.mem_cons_self)) hW hs) hch
 
-/-- The sign `(-1)^a` of `a : F2` as a power. -/
-theorem neg_one_pow_val_eq_sg (a : F2) : (-1 : ℂ) ^ a.val = F2.sign ℂ a := rfl
-
 /-- **The phase of a spacetime stabilizer commutes with the frame of the faults that it avoids
 up to trivial faults** (Lemma 14.5). -/
 theorem sgn_mul_mono_gfr_of_stab {D : STower.Circuit Out} {A : Finset D.L} {V : PFrame D.L D.Q}
@@ -358,7 +355,8 @@ theorem sgn_mul_mono_gfr_of_stab {D : STower.Circuit Out} {A : Finset D.L} {V : 
   have hF' := hF s
   rw [show V.shiftE (s, u) = (s + V.flip, u + V.pauli.x) from rfl,
     show (gfr D G).sh (s, u) = (s + (gfr D G).c, u + (gfr D G).x) from rfl]
-  simp only [BFr.sgn, PFrame.mono, Pi.add_apply, dotProduct_add, neg_one_pow_val_eq_sg, F2.sign_add,
+  simp only [BFr.sgn, PFrame.mono, Pi.add_apply, dotProduct_add, F2.neg_one_pow_val_eq_sign,
+      F2.sign_add,
     ite_and_add, prod_mul_distrib]
   rw [F2.sign_add] at hF'
   have hSV := F2.sign_mul_self (R := ℂ) ((gfr D G).z ⬝ᵥ V.pauli.x)
@@ -391,7 +389,7 @@ theorem prod_sBit_mul_sgn {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [
   have h2 : (∏ q : Q, if cfgIdx live t (Sum.inr q) = true then
       (if W.sBit (live := live) (Sum.inr q) then (-1 : ℂ) else 1) else 1) =
       F2.sign ℂ (W.z ⬝ᵥ t.2) := by
-    rw [dotProduct, CSSTower.sg_finset_sum]
+    rw [dotProduct, F2.sign_sum]
     refine Fintype.prod_congr _ _ fun q => ?_
     simp only [cfgIdx, BFr.sBit, Sum.elim_inr, sg_mul_eq_ite]
     rfl
@@ -414,7 +412,7 @@ theorem prod_ite_mul_self {ι : Type} (l : List ι) (b : ι → Bool) :
 theorem BFr.sgn_ne_zero {L Q : Type} [Fintype L] [Fintype Q] (W : BFr L Q) (p : Cfg L Q) :
     W.sgn p ≠ 0 := by
   rw [BFr.sgn_eq_sg]
-  exact sg_ne_zero _
+  exact F2.sign_ne_zero _
 
 /-- **The phase at the decoded configuration does not see the faults, from the decoded
 deviation**: if the decoded configuration of `p` moved by the frame `W'` is the decoded

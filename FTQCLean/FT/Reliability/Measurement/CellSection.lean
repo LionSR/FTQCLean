@@ -179,11 +179,11 @@ private theorem supp_bits (S : Finset ι) : F2.support (bits S) = S := by
   simp [bits, F2.support]
 
 private theorem norm_bits (S : Finset ι) : hammingNorm (bits S) = S.card := by
-  rw [← card_supp, supp_bits]
+  rw [← F2.card_support, supp_bits]
 
 private theorem smaller_word (v : ι → F2) {S : Finset ι} (hS : S ⊆ F2.support v) :
     hammingNorm (v + bits S) ≤ hammingNorm v := by
-  rw [← card_supp, ← card_supp]
+  rw [← F2.card_support, ← F2.card_support]
   apply card_le_card
   intro i hi
   by_cases hv : i ∈ F2.support v
@@ -273,7 +273,7 @@ theorem Expands.growth (h : Expands L d) {c : ℕ} (hcol : ∀ j, colDeg L j ≤
   rw [norm_bits, card_sdiff_of_subset hS] at h₀
   have h₁ : S.card ≤ 4 * d := by
     have h₂ := card_le_card (hS.trans hT)
-    rw [card_supp] at h₂
+    rw [F2.card_support] at h₂
     exact h₂.trans (select_spec L hs).1
   have hv := h (bits S) (by rw [norm_bits]; omega)
   rw [norm_bits] at hv
@@ -353,7 +353,7 @@ theorem Expands.localize (h : Expands L d) {c : ℕ} (hcol : ∀ j, colDeg L j �
   by_contra! haway
   have hm := grow_until h hcol hs (mem_filter.mpr ⟨mem_univ _, hj⟩) n haway
   have hc : #(ball L j n ∩ F2.support (select L hs)) ≤ 4 * d :=
-    (card_le_card inter_subset_right).trans ((card_supp _).trans_le (select_spec L hs).1)
+    (card_le_card inter_subset_right).trans ((F2.card_support _).trans_le (select_spec L hs).1)
   exact (not_le_of_gt hn) (hm.trans (Nat.mul_le_mul_left _ hc))
 
 
@@ -363,7 +363,7 @@ set is a sufficient condition for the expansion used here. -/
 theorem of_unique (h : ∀ S : Finset ι, S.card ≤ 8 * d → S.card ≤ 2 * #(uniq L S)) :
     Expands L d := by
   intro v hv
-  rw [← card_supp] at hv ⊢
+  rw [← F2.card_support] at hv ⊢
   exact (h _ hv).trans (Nat.mul_le_mul_left _ (card_uniq_le L v))
 
 /-- The assumptions include nonempty examples in all dimensions. -/

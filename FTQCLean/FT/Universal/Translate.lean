@@ -290,7 +290,7 @@ theorem cxQ_inl_mulVec_liftR (a b : A.C.Q) (h : a ≠ b) :
     cxQ (Sum.inl a : UQ A) (Sum.inl b) *ᵥ liftR A c ψ = liftR A c (Clifford.cnot a b *ᵥ ψ) := by
   funext τ
   rw [cxQ, permM_mulVec_apply (cxMap_cxMap (fun e => h (Sum.inl_injective e)))]
-  simp only [liftR, MagicRealize.cnot_mulVec h, cxMap, update_inl_comp_inr, update_inl_comp_inl]
+  simp only [liftR, Clifford.cnot_mulVec_apply h, cxMap, update_inl_comp_inr, update_inl_comp_inl]
   rfl
 
 /-- A sum of two bits vanishes when they agree. -/

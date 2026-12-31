@@ -209,7 +209,8 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
     · by_cases hs : s ∈ G7.map Prod.fst
       · simp only [hs, true_and, hA]
         cases A' (Sum.inl s) <;> cases b <;> simp
-      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, bf_false, F2.sign_zero]
+      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, F2.ofBool_false,
+          F2.sign_zero]
     · cases t <;> rfl
   rw [hfr]
   exact hfix

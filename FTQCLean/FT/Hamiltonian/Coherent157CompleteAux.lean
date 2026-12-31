@@ -222,7 +222,7 @@ theorem hasCrt_pkr {F : Matrix (Q → F2) (Q → F2) ℂ} {γ : Pauli Q} (hF : F
       rw [one_smul]
       cases b
       · simp [mpow, prj]
-      · simp only [mpow, ite_true, bf_true]
+      · simp only [mpow, ite_true, F2.ofBool_true]
         rw [prj_mul_anti hFG, ← Matrix.mul_assoc, hF, Matrix.one_mul]
         simp [prj, show (1 : F2) + 1 = 0 from rfl]
     · simp

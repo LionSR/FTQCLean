@@ -233,7 +233,7 @@ theorem faultOp_mul_isoM (hκ : Function.Injective κ) {β mv : Bool} {op : Op Q
     (k : (shOf β mv op).O) :
     faultOp hκ β mv op h f k * isoM κ = isoM κ' * kraus β op f ((shOf β mv op).bit k) := by
   rw [faultOp, Matrix.mul_assoc, lift_gate_mul_isoM hκ hβ h, ← Matrix.mul_assoc,
-    pmat_places_mul_isoM (h.injective hκ), Matrix.mul_assoc]
+    QHam.pmat_ext_mul_isoM (h.injective hκ), Matrix.mul_assoc]
   rfl
 
 omit [Fintype Q] in
@@ -281,7 +281,8 @@ theorem isSupportedOn_faultOp (hκ : Function.Injective κ) (β mv : Bool) (op :
     by_cases hz : x ∈ Set.range κ'
     · obtain ⟨q, rfl⟩ := hz
       refine (congrFun (ext_comp (h.injective hκ) (toF v)) q).trans ?_
-      rw [toF_apply, hv q fun hq => hn ((mem_sysOf hκ β mv op h _).mpr ⟨q, hq, .inr rfl⟩), bf_false]
+      rw [toF_apply, hv q fun hq => hn ((mem_sysOf hκ β mv op h _).mpr ⟨q, hq, .inr rfl⟩),
+          F2.ofBool_false]
     · exact ext_off _ hz
   exact (GenPauli.mem_support.mp hx).elim (fun h2 => h2 (h1 _ fun q hq => (h0 q hq).1))
     fun h2 => h2 (h1 _ fun q hq => (h0 q hq).2)

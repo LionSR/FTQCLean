@@ -115,12 +115,6 @@ section General
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem toMatrix_append (C D : CliffordCircuit ι) : CliffordCircuit.toMatrix (C ++ D) =
-    CliffordCircuit.toMatrix D * CliffordCircuit.toMatrix C := by
-  induction C with
-  | nil => simp [CliffordCircuit.toMatrix]
-  | cons g C ih => simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
-
 /-- **A circuit of self-adjoint gates is undone by its reverse.** -/
 theorem reverse_mul_self (C : CliffordCircuit ι) (hC : ∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) :
     CliffordCircuit.toMatrix C.reverse * CliffordCircuit.toMatrix C = 1 := by
@@ -129,7 +123,8 @@ theorem reverse_mul_self (C : CliffordCircuit ι) (hC : ∀ g ∈ C, g.toMatrix�
     induction C with
     | nil => simp [CliffordCircuit.toMatrix]
     | cons g C ih =>
-      rw [List.reverse_cons, toMatrix_append, ih fun g' hg' => hC g' (List.mem_cons_of_mem _ hg'),
+      rw [List.reverse_cons, CliffordCircuit.toMatrix_append, ih fun g' hg' =>
+        hC g' (List.mem_cons_of_mem _ hg'),
         show CliffordCircuit.toMatrix [g] = g.toMatrix by simp [CliffordCircuit.toMatrix],
         show CliffordCircuit.toMatrix (g :: C) = CliffordCircuit.toMatrix C * g.toMatrix from rfl,
         conjTranspose_mul, hC g List.mem_cons_self]
@@ -230,10 +225,10 @@ theorem kOp_lift (k : Bool × ℕ) (E : Pauli (Fin 13)) :
       | some P => toMatrix P *ᵥ lift (tNᴴ *ᵥ mag) := by
   have hA : ∀ i, CliffordCircuit.toMatrix gA =
       CliffordCircuit.toMatrix (gA.drop i) * CliffordCircuit.toMatrix (gA.take i) := fun i => by
-    rw [← toMatrix_append, List.take_append_drop]
+    rw [← CliffordCircuit.toMatrix_append, List.take_append_drop]
   have hB : ∀ j, CliffordCircuit.toMatrix gB =
       CliffordCircuit.toMatrix (gB.drop j) * CliffordCircuit.toMatrix (gB.take j) := fun j => by
-    rw [← toMatrix_append, List.take_append_drop]
+    rw [← CliffordCircuit.toMatrix_append, List.take_append_drop]
   obtain ⟨b, i⟩ := k
   cases b with
   | true =>

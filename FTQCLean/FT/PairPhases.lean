@@ -42,8 +42,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Signs -/
 
-theorem abs_sg (b : F2) : |F2.sign ℝ b| = 1 := by simp only [F2.sign_eq_ite]; split_ifs <;> norm_num
-
 /-- The product of the signs of the bits in `T`. -/
 def ch (T : Finset ι) (z : ι → F2) : ℝ := ∏ a ∈ T, F2.sign ℝ (z a)
 
@@ -519,7 +517,7 @@ theorem norm_topPart_le (J : ι × ι → ℝ) (S : Finset ι) (z : ι → F2) :
     refine prod_le_one₀ (fun _ _ => norm_nonneg _) fun p _ => ?_
     rw [Complex.norm_real, Real.norm_eq_abs]; exact Real.abs_cos_le_one _
   have hg : ∀ a t, ‖g a t‖ ≤ 1 := fun a t => by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_sg, one_mul,
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, F2.abs_sign, one_mul,
       show -(Complex.I * ((F2.sign ℝ t * h a : ℝ) : ℂ)) =
         ((-(F2.sign ℝ t * h a) : ℝ) : ℂ) * Complex.I by
         push_cast; ring, Complex.norm_exp_ofReal_mul_I]

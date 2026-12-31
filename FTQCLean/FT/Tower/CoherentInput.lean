@@ -323,7 +323,7 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
   rw [sum_unit_fun, Fintype.sum_bool]
   simp only [Bool.true_eq_false, ↓reduceIte, zero_add]
   rw [recDistI_cX]
-  simp only [bf_false]
+  simp only [F2.ofBool_false]
   rw [sum_unit_fun, F2.sum_eq]
   have hX : ∀ x : Unit → F2, (prj (pmat (Pi.single () 1) 0) 0 *ᵥ psiX) x =
       (1 / 2 : ℂ) * (psiX x + psiX (x + Pi.single () 1)) := by

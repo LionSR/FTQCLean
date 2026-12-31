@@ -304,7 +304,7 @@ theorem exists_input_error (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode �
   obtain ⟨c, hc, e⟩ := h.accepted F hF
   obtain ⟨b, hb⟩ := h.act_eq h0 (hσ _ (hR F hF))
   obtain ⟨d, hd, e'⟩ := act_mul (A F) ((A F).1, σ (A F).1)
-  refine ⟨c * (F2.sign ℂ b * d), mul_ne_zero hc (mul_ne_zero (sgn_ne_zero b) hd), ?_⟩
+  refine ⟨c * (F2.sign ℂ b * d), mul_ne_zero hc (mul_ne_zero (F2.sign_ne_zero b) hd), ?_⟩
   have e1 : v 0 = F2.sign ℂ b • act ((A F).1, σ (A F).1) (v 0) := by
     rw [hb, smul_smul, F2.sign_mul_self, one_smul]
   have e2 : A F + ((A F).1, σ (A F).1) = (0, (A F).2 + σ (A F).1) :=

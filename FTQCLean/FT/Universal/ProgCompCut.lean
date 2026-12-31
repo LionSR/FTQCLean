@@ -245,7 +245,7 @@ theorem act_wfill_le_sliceSub (hP : Plain (comp A M F)) (θ : (comp A M F).C.L �
       rw [CSSTower.Op.supp_map, leafQ, hout, gr_out]
       exact List.mem_map_of_mem hqy
     · refine firstT_lt_of_forall θ (compProg A M F) _ (fun z hz hqz => ?_) (hpos r hr)
-      rcases mem_compProg hz with ⟨r', w, -, rfl⟩ | ⟨w, -, rfl⟩
+      rcases DistillTower.mem_compProg hz with ⟨r', w, -, rfl⟩ | ⟨w, -, rfl⟩
       · rw [CSSTower.Op.supp_map] at hqz
         obtain ⟨a, -, ha⟩ := List.mem_map.1 hqz
         have e : gr A M F r (F.leaf x) = .inr (r, F.leaf x) := by simp [gr, hout]

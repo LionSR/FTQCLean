@@ -98,7 +98,7 @@ theorem sgn4_add (a b : Bool) : sgn4 (a + b) = sgn4 a + sgn4 b := by
 theorem phaseChar_sgn4 (s : Bool) : Pauli.phaseChar (sgn4 s) = F2.sign ℂ (F2.ofBool s) := by
   cases s
   · simp [sgn4, F2.sign]
-  · simp only [sgn4, ↓reduceIte, Pauli.phaseChar_apply, bf_true, F2.sign]
+  · simp only [sgn4, ↓reduceIte, Pauli.phaseChar_apply, F2.ofBool_true, F2.sign]
     rw [show (2 : ZMod 4).val = 2 from rfl, show (1 : F2).val = 1 from rfl, Complex.I_sq]
     norm_num
 

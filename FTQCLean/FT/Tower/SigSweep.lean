@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.AGP.FrameCircuit
 import FTQCLean.FT.Tower.SigCheck
 import FTQCLean.FT.Tower.Reflect.Tableau
 import FTQCLean.Binary.ExtendZero
@@ -437,11 +438,6 @@ theorem natBit_xor2 (o : RawOp) (s t : ℕ × ℕ) :
   rcases o with ⟨k, q0, q1⟩
   cases k <;> simp [natBit, xor2, Nat.testBit_xor]
 
-theorem ite_xor_nat (a b : Bool) (r : ℕ) :
-    (if (a ^^ b) = true then r else 0) = (if a = true then r else 0) ^^^ (if b = true then r else 0)
-    := by
-  cases a <;> cases b <;> simp
-
 theorem natAct_of_meas {o : RawOp} (h : o.kind = .measZ ∨ o.kind = .measX) (s : ℕ × ℕ) :
     natAct o s = s := by
   rcases o with ⟨k, q0, q1⟩
@@ -468,7 +464,7 @@ theorem step_sweep {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (ho : Proper p
   by_cases hm : o.kind = .measZ ∨ o.kind = .measX
   · have hc : (fun P => sympM pos P s) ∘ natAct o = fun P => sympM pos P s :=
       funext fun P => by simp [natAct_of_meas hm]
-    rw [atLoc, ite_eq_left hm, natAct_of_meas hm s, natBit_xor2, ite_xor_nat, hc,
+    rw [atLoc, ite_eq_left hm, natAct_of_meas hm s, natBit_xor2, FrameCircuit.ite_xor_xor, hc,
       vals_recAdd hnd ho.1 G hr, vals_recAdd hnd ho.1 G hr]
     ac_rfl
   · rw [atLoc, ite_eq_right hm, natBit_of_not_meas hm, ite_eq_right (by simp), Nat.xor_zero]
@@ -739,7 +735,7 @@ omit [DecidableEq Q] in
 theorem pairA_dec {pos : List ℕ} (hpos : Enum N pos) (P s : ℕ × ℕ) :
     N.pairA P (N.dec s) = F2.ofBool (sympM pos P s) := by
   classical
-  rw [sympM, b2f_xor, dotM_eq N hpos, dotM_eq N hpos]
+  rw [sympM, F2.ofBool_xor, dotM_eq N hpos, dotM_eq N hpos]
   rfl
 
 variable (L : List RawOp) (h : ∀ o ∈ L, N.Valid o)
@@ -773,7 +769,7 @@ theorem absEnc_eq_specVal {pos : List ℕ} (hpos : Enum N pos) (Fs : List Fn) (f
         rw [length_bitsSpec, length_pairs]; omega)]
       rfl
   rw [absVal, hout, N.pairA_dec hpos, List.map_congr_left fun m _ => hrd m, sum_map_b2f,
-    ← b2f_xor, decide_b2f_eq_one]
+    ← F2.ofBool_xor, decide_b2f_eq_one]
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem proper_of_valid {pos : List ℕ} (hpos : Enum N pos) (o : RawOp) (ho : N.Valid o) :

@@ -52,12 +52,6 @@ theorem terminalBra_diagonal (s : Sector) (v b : Edge L → F2) :
   rw [terminalBra_pauli]
   cases s <;> simp [Sector.diagonalPauli, Sector.component, terminalPhase, dotProduct_comm]
 
-private theorem bitSign_injective : Function.Injective (F2.sign ℂ) := by
-  intro a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      norm_num [F2.sign, show (1 : F2).val = 1 from rfl]
-
 /-- Born support of a diagonal eigenstate, directly for the physical Kraus bra. -/
 theorem terminal_parity_of_eigen (s : Sector) (v b : Edge L → F2) (label : F2)
     (ψ : (Edge L → F2) → ℂ)
@@ -66,7 +60,7 @@ theorem terminal_parity_of_eigen (s : Sector) (v b : Edge L → F2) (label : F2)
   have h := congrArg (fun f => (terminalBra s v *ᵥ f) ()) he
   simp only [Matrix.mulVec_mulVec, terminalBra_diagonal, Matrix.smul_mulVec, Matrix.mulVec_smul,
     Pi.smul_apply, smul_eq_mul] at h
-  exact bitSign_injective (mul_right_cancel₀ hne h)
+  exact F2.sign_injective (mul_right_cancel₀ hne h)
 
 /-- A nonzero ideal data word has zero inferred CSS check syndrome. -/
 theorem idealWord_closed (s : Sector) (hL : 2 ≤ L) (v : Edge L → F2)

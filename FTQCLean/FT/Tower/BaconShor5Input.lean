@@ -410,7 +410,7 @@ theorem cond_iff {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : Vali
   · constructor
     · intro h a
       have := congrFun h a
-      simp only [Pi.add_apply, toF_apply, hB.1 a, bf_false, add_zero, Pi.zero_apply] at this
+      simp only [Pi.add_apply, toF_apply, hB.1 a, F2.ofBool_false, add_zero, Pi.zero_apply] at this
       cases ha : A (.inr a)
       · rfl
       · rw [ha] at this; exact absurd this one_ne_zero
@@ -420,7 +420,7 @@ theorem cond_iff {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : Vali
   · constructor
     · intro h q
       funext k
-      have := bf_injective (h q k)
+      have := F2.ofBool_injective (h q k)
       simp only [lg, cst5]
       cases hx : x q <;> simp_all
     · intro h q k

@@ -82,9 +82,6 @@ namespace RemoteCNOT
 
 /-! ### Two-valued amplitudes -/
 
-theorem star_chi (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [F2.sign_eq_ite]
-
 /-- The amplitude `1/√2`. -/
 noncomputable def sh : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
 
@@ -219,7 +216,7 @@ theorem outDensity_eq (ψ : State2) (p : F2 × F2 → ℝ) :
       (1 / 4 : ℂ) • proj (vec (pauliErr l.1 l.2 (cnot ψ))) := by
     intro mk
     ext i j
-    simp only [proj, vec, remoteCNOT_eq, vecMulVec_apply, Pi.star_apply, star_mul', star_chi,
+    simp only [proj, vec, remoteCNOT_eq, vecMulVec_apply, Pi.star_apply, star_mul', F2.star_sign,
       Matrix.smul_apply, smul_eq_mul]
     have h2 : star (1 / 2 : ℂ) = 1 / 2 := by simp
     rw [h2]

@@ -280,7 +280,7 @@ private theorem sum_sg_mul_sg (c c' : S → F2) :
     ∑ σ : S → F2, F2.sign ℂ (σ ⬝ᵥ c) * F2.sign ℂ (σ ⬝ᵥ c') =
       if c = c' then (2 : ℂ) ^ Fintype.card S else 0 := by
   simp_rw [← F2.sign_add, ← dotProduct_add, dotProduct_comm _ (c + c')]
-  rw [sum_sg_dot_F2]
+  rw [F2.sum_sign_dotProduct]
   refine if_congr ⟨fun h => ?_, fun h => by rw [h, F2.vec_add_self]⟩ rfl rfl
   rw [← zero_add c', ← h, add_assoc, F2.vec_add_self, add_zero]
 
@@ -303,7 +303,7 @@ theorem sum_slotProj_apply {R : Type} (A : SlotCode S) (ρ : Matrix (R ⊕ S →
           (ρ (Sum.elim u c) (Sum.elim v c') *
             (A.slotPhase ^ hammingNorm c * star (A.slotPhase ^ hammingNorm c'))) := by
       intro σ
-      rw [slotAmp, slotAmp, star_mul', star_sg]
+      rw [slotAmp, slotAmp, star_mul', F2.star_sign]
       ring
     rw [Finset.sum_congr rfl fun σ _ => this σ, ← sum_mul, sum_sg_mul_sg]
     split_ifs with h
@@ -328,8 +328,8 @@ theorem slotProj_pmat_conj_zero {R : Type} [Fintype R] [DecidableEq R] (A : Slot
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply, add_zero, add_zero, elim_dotProduct_elim_F2,
     elim_dotProduct_elim_F2, zero_dotProduct, zero_dotProduct, zero_add, zero_add, slotAmp,
     slotAmp, slotAmp, slotAmp, add_dotProduct, add_dotProduct, dotProduct_comm f c,
-    dotProduct_comm f c', F2.sign_add, F2.sign_add, star_mul', star_mul', star_mul', star_sg,
-      star_sg]
+    dotProduct_comm f c', F2.sign_add, F2.sign_add, star_mul', star_mul', star_mul', F2.star_sign,
+      F2.star_sign]
   ring
 
 /-! ### The phase of an `X` error on the slots -/
@@ -368,7 +368,7 @@ theorem slotPhase_pow_hammingNorm_add (A : SlotCode S) (c e : S → F2) :
       ∏ i, ∑ y : F2, A.slotTwistCoef (e i) y * F2.sign ℂ (y * c i) := by
     rw [prod_univ_sum, Fintype.piFinset_univ]
     refine sum_congr rfl fun u _ => ?_
-    rw [dotProduct, CSSTower.sg_finset_sum, ← prod_mul_distrib]
+    rw [dotProduct, F2.sign_sum, ← prod_mul_distrib]
   rw [hexp, F2.hammingNorm_eq_sum_val, F2.hammingNorm_eq_sum_val, ← prod_pow_eq_pow_sum,
     ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ => ?_
@@ -503,7 +503,7 @@ theorem slotProj_pauli_conj_cssRho_eq (V : LinearCode F2 R) (w : R → F2) (A : 
     refine sum_congr rfl fun c' _ => ?_
     rw [star_mul']
     ring
-  rw [hsum, hΦ, hΦ, natCard_slotChoiCode, star_mul', star_mul', star_sg]
+  rw [hsum, hΦ, hΦ, natCard_slotChoiCode, star_mul', star_mul', F2.star_sign]
   have hk : (Complex.normSq (A.slotScale (σ + fS) eS) : ℂ) =
       A.slotScale (σ + fS) eS * star (A.slotScale (σ + fS) eS) :=
     (Complex.mul_conj _).symm
@@ -674,7 +674,7 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
       by_cases hc : c ∈ A.code ∧ A.cls ⬝ᵥ c = 0
       · rw [ite_eq_left (mem_slotChoiCode.2 ⟨zero_mem V, hc.1,
           (dotProduct_zero w).trans hc.2.symm⟩),
-          ite_eq_left hc, star_sg, F2.sign_mul_self, zero_dotProduct, F2.sign_zero]
+          ite_eq_left hc, F2.star_sign, F2.sign_mul_self, zero_dotProduct, F2.sign_zero]
       · rw [ite_eq_right fun h => hc ⟨(mem_slotChoiCode.1 h).2.1,
           (mem_slotChoiCode.1 h).2.2.symm.trans (dotProduct_zero w)⟩, ite_eq_right hc,
           zero_mul, mul_zero]

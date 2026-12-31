@@ -40,7 +40,7 @@ noncomputable def blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : Finset (Finset
 theorem card_blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : #(blocks C w) =
     weightDistribution C w := by
   rw [blocks, weightDistribution]
-  exact card_image_of_injective _ supp_injective
+  exact card_image_of_injective _ F2.support_injective
 
 theorem card_of_mem_blocks {C : LinearCode (ZMod 2) ι} {w : ℕ} {b : Finset ι}
     (hb : b ∈ blocks C w) : #b = w := by

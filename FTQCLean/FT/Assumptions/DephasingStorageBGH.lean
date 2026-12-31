@@ -294,10 +294,6 @@ section Register
 
 variable {ι R : Type} [Fintype ι] [DecidableEq ι] [Fintype R] [DecidableEq R]
 
-theorem star_zsign (a : ZMod 2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
-  simp only [F2.sign_eq_ite]
-  split_ifs <;> simp
-
 theorem zsign_mul_zsign_of_ne {a b : ZMod 2} (h : a ≠ b) : F2.sign ℂ a * F2.sign ℂ b = -1 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp_all [F2.sign_eq_ite]
@@ -341,13 +337,13 @@ theorem zAt_conjTranspose_mul_self (i : ι) : (zAt (R := R) i)ᴴ * zAt i = 1 :=
   rw [zAt, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  simp [star_zsign, F2.sign_mul_self]
+  simp [F2.sign_mul_self]
 
 theorem zAt_mul_mul_conjTranspose_apply (i : ι)
     (ρ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ) (x y : (ι → ZMod 2) × R) :
     (zAt i * ρ * (zAt i)ᴴ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ) x y =
       F2.sign ℂ (x.1 i) * ρ x y * F2.sign ℂ (y.1 i) := by
-  simp only [zAt, diagonal_conjTranspose, mul_diagonal, diagonal_mul, Pi.star_apply, star_zsign]
+  simp only [zAt, diagonal_conjTranspose, mul_diagonal, diagonal_mul, Pi.star_apply, F2.star_sign]
 
 /-- Dephasing one qubit is the mixture `(1 - q) ρ + q Z ρ Z` (Gottesman, Definition 1.2). -/
 theorem deph_singleton (i : ι) (q : ℝ) (ρ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ) :
@@ -562,7 +558,7 @@ theorem map_tensorRight_pi_dephasingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p �
     have e0 : ∀ a, g 0 a = ((√(1 - p) : ℝ) : ℂ) := fun a ↦ by simp [hg]
     have e1 : ∀ a, g 1 a = ((√p : ℝ) : ℂ) * F2.sign ℂ a := fun a ↦ by simp [hg]
     have hs : ∀ r : ℝ, star (r : ℂ) = r := Complex.conj_ofReal
-    rw [Fin.sum_univ_two, e0, e0, e1, e1, star_mul', star_zsign, hs, hs, dephFactor]
+    rw [Fin.sum_univ_two, e0, e0, e1, e1, star_mul', F2.star_sign, hs, hs, dephFactor]
     linear_combination h1 + F2.sign ℂ a * F2.sign ℂ b * h2
   ext x y
   rw [KrausFamily.map_apply]

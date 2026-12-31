@@ -59,18 +59,10 @@ namespace CSSTower
 
 /-! ### Bits in `F2` -/
 
-@[simp] theorem bf_false : F2.ofBool false = 0 := rfl
-
-@[simp] theorem bf_true : F2.ofBool true = 1 := rfl
-
 @[simp] theorem bf_zero : F2.ofBool 0 = 0 := rfl
 
 theorem bf_add (a b : Bool) : F2.ofBool (a + b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> decide
-
-/-- `F2.ofBool` of an exclusive or is the sum. -/
-theorem bf_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b :=
-  bf_add a b
 
 /-- `F2.ofBool` of a sum of bits is the sum of the `F2.ofBool`s. -/
 theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
@@ -79,9 +71,6 @@ theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
 
 theorem bf_not (a : Bool) : F2.ofBool (!a) = F2.ofBool a + 1 := by
   cases a <;> decide
-
-theorem bf_injective : Function.Injective F2.ofBool := by
-  decide
 
 /-- A bit vector as a vector over `F2`. -/
 def toF {Q : Type} (x : Q → Bool) : Q → F2 := fun q => F2.ofBool (x q)
@@ -98,7 +87,7 @@ theorem toF_add (x y : Q → Bool) : toF (x + y) = toF x + toF y :=
   funext fun q => bf_add (x q) (y q)
 
 theorem toF_injective : Function.Injective (toF (Q := Q)) := fun _ _ h =>
-  funext fun q => bf_injective (congrFun h q)
+  funext fun q => F2.ofBool_injective (congrFun h q)
 
 theorem toF_update [DecidableEq Q] (x : Q → Bool) (q : Q) (c : Bool) :
     toF (Function.update x q c) = Function.update (toF x) q (F2.ofBool c) := by
@@ -119,27 +108,13 @@ end ToF
 
 /-! ### Signs -/
 
-/-- The sign of a sum of bits is the product of their signs. -/
-theorem sg_finset_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, F2.sign_add, ih]
-
 /-- The sign of a sum over all indices is the product of the signs. -/
 theorem sg_sum {ι : Type*} [Fintype ι] (f : ι → F2) :
     F2.sign ℂ (∑ i, f i) = ∏ i, F2.sign ℂ (f i) :=
-  sg_finset_sum Finset.univ f
+  F2.sign_sum Finset.univ f
 
 /-- The sign `(-1)^a` has norm one. -/
 theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-theorem sg_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-@[simp] theorem star_sg (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
 
 /-- `(1 + (-1)^a) / 2` is the indicator of `a = 0`. -/
@@ -190,7 +165,8 @@ theorem sum_sg_dot (u : Q → F2) :
       F2.sign ℂ (toF z ⬝ᵥ u) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun z _ => ?_
-      rw [toF_add, add_dotProduct, F2.sign_add, toF_single, single_dotProduct, bf_true, one_mul,
+      rw [toF_add, add_dotProduct, F2.sign_add, toF_single, single_dotProduct, F2.ofBool_true,
+          one_mul,
         hq1, F2.sign_one, mul_neg_one]
     have h2 : (2 : ℂ) * ∑ z : Q → Bool, F2.sign ℂ (toF z ⬝ᵥ u) = 0 := by
       linear_combination hshift + hneg
@@ -256,7 +232,7 @@ theorem mul_pmat_conjTranspose_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q 
     (u v : Q → F2) : (N * (pmat a b)ᴴ) u v = N u (v + a) * F2.sign ℂ (b ⬝ᵥ (v + a)) := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (v + a)]
   · rw [conjTranspose_apply, pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero]),
-      star_sg]
+      F2.star_sign]
   · intro k _ hk
     rw [conjTranspose_apply, pmat_apply, ite_eq_right, star_zero, mul_zero]
     intro h
@@ -290,7 +266,7 @@ theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q �
     rw [conjTranspose_mul]
     simp only [Matrix.mul_assoc]
   rw [h, pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul, Matrix.mul_smul,
-    smul_smul, star_sg, F2.sign_mul_self, one_smul]
+    smul_smul, F2.star_sign, F2.sign_mul_self, one_smul]
 
 theorem mul_pmat_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
     (N * pmat a b) u v = N u (v + a) * F2.sign ℂ (b ⬝ᵥ v) := by
@@ -327,7 +303,8 @@ theorem pmat_conjTranspose (a b : Q → F2) : (pmat a b)ᴴ = F2.sign ℂ (a ⬝
   rw [conjTranspose_apply, Matrix.smul_apply, pmat_apply, pmat_apply, smul_eq_mul]
   by_cases h : v = u + a
   · have h' : u = v + a := by rw [h, add_assoc, F2.vec_add_self, add_zero]
-    rw [ite_eq_left h, ite_eq_left h', star_sg, h, dotProduct_add, F2.sign_add, dotProduct_comm a b,
+    rw [ite_eq_left h, ite_eq_left h', F2.star_sign, h, dotProduct_add, F2.sign_add,
+        dotProduct_comm a b,
       ← mul_assoc, mul_comm (F2.sign ℂ (b ⬝ᵥ a)), mul_assoc, F2.sign_mul_self, mul_one]
   · rw [ite_eq_right h, ite_eq_right fun h' => h (by rw [h', add_assoc, F2.vec_add_self,
       add_zero]), star_zero, mul_zero]
@@ -458,13 +435,13 @@ theorem pmat_single_conjTranspose' (q : Q) : (pmat 0 (Pi.single q 1))ᴴ = pmat 
 theorem measProj_X_conjTranspose (q : Q) (b : F2) :
     (Pauli.measProj (Pauli.X q) b)ᴴ = Pauli.measProj (Pauli.X q) b := by
   rw [measProj_X, conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
-    pmat_single_conjTranspose, star_sg]
+    pmat_single_conjTranspose, F2.star_sign]
   norm_num
 
 theorem measProj_Z_conjTranspose (q : Q) (b : F2) :
     (Pauli.measProj (Pauli.Z q) b)ᴴ = Pauli.measProj (Pauli.Z q) b := by
   rw [measProj_Z, conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
-    pmat_single_conjTranspose', star_sg]
+    pmat_single_conjTranspose', F2.star_sign]
   norm_num
 
 theorem pmatX_mul_ppo (q : Q) (x z : Q → F2) :

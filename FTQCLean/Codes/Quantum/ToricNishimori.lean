@@ -289,9 +289,6 @@ theorem succProb_le_of_isRBIMMax (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : p
 
 /-! ### Nishimori's inequality -/
 
-theorem abs_sgn (x : F2) : |F2.sign ℝ x| = 1 := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [F2.sign, ZMod.val_one]
-
 /-- The random-bond Ising energy of the face spins `σ` with couplings `(-1)^{e_q}`. -/
 noncomputable def rbimEnergy (e : Edge L → F2) (σ : Site L → F2) : ℝ :=
   ∑ q, F2.sign ℝ (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2)
@@ -343,7 +340,7 @@ theorem abs_corr_le (β : ℝ) (e : Edge L → F2) (f g : Site L) : |corr β e f
   rw [corr, abs_div, abs_of_pos (rbimPartition_pos β e), div_le_one (rbimPartition_pos β e),
     corrNum, rbimPartition_eq]
   refine (abs_sum_le_sum_abs _ _).trans (le_of_eq (sum_congr rfl fun σ _ => ?_))
-  rw [abs_mul, abs_sgn, one_mul, abs_of_pos (Real.exp_pos _)]
+  rw [abs_mul, F2.abs_sign, one_mul, abs_of_pos (Real.exp_pos _)]
 
 /-- On the Nishimori line, the weight of the gauge-transformed error `e + ∂τ` is the Boltzmann
 weight of the spins `τ` with couplings `e`. -/

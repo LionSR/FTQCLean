@@ -293,9 +293,6 @@ theorem syn_ecWord_record_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → Bo
   exact (liveWords_ft hC p ω).1 x hx
     (by rw [← isMeasAt_of_mem (j := x.1) (op := x.2) hx, e, hk]) k e.symm
 
-theorem basis_readPic (b : Bool) : (readPic b).basis b = false := by
-  cases b <;> rfl
-
 /-- **The measurement gadgets of `FT(C)` without faults record words of zero syndrome**, whose
 parities are the records of `C` without faults on the decoded tape. -/
 theorem syn_measWord_record_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → Bool) {l : C.L}

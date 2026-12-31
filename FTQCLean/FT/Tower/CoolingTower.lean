@@ -187,7 +187,7 @@ theorem phaseChar_offs {cl b : L → Bool} {v : Q ⊕ L → Bool}
   refine Finset.prod_congr rfl fun l _ => ?_
   rw [phaseChar_sgn4]
   congr 1
-  simp only [toF_apply, Function.comp_apply, ← bf_and]
+  simp only [toF_apply, Function.comp_apply, ← F2.ofBool_and]
   congr 1
   cases h : v (.inr l)
   · simp

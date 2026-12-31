@@ -209,16 +209,13 @@ def vec (P : Region) : Fin (N L) → F2 := fun i => if P (site L i).1 (site L i)
 /-- The pointwise exclusive or of two regions. -/
 def rxor (P Q : Region) : Region := fun x y => xor (P x y) (Q x y)
 
-theorem ind_xor (b c : Bool) : F2.ofBool (xor b c) = F2.ofBool b + F2.ofBool c := by
-  cases b <;> cases c <;> decide
-
 theorem vec_apply (P : Region) (i : Fin (N L)) : vec L P i =
   F2.ofBool (P (site L i).1 (site L i).2) :=
   rfl
 
 theorem vec_add (P Q : Region) : vec L P + vec L Q = vec L (rxor P Q) := by
   funext i
-  simp only [Pi.add_apply, vec_apply, rxor, ind_xor]
+  simp only [Pi.add_apply, vec_apply, rxor, F2.ofBool_xor]
 
 theorem vec_ext {P Q : Region}
     (h : ∀ x y, x < W L → y < H L → merged4 L x y = true → isQ x y = true → P x y = Q x y) :
@@ -515,10 +512,6 @@ theorem checkSupp_dot_checkSupp {t : Bool} {M O : Region} {c f : Site}
       · simp
       · rw [hsep p q u v hp hO]; rfl
     simp [hz, F2.ofBool]
-
-@[simp] theorem ind_false : F2.ofBool false = 0 := rfl
-
-@[simp] theorem ind_true : F2.ofBool true = 1 := rfl
 
 theorem ind_decide (p : Prop) [Decidable p] : F2.ofBool (decide p) = if p then 1 else 0 := by
   by_cases h : p <;> simp [F2.ofBool, h]

@@ -257,12 +257,13 @@ theorem norm_of_stalled [DecidableEq G] (H : RatioBound A B Δ c)
     positivity
   have hs' := D.stall_ov (r := 0) hs (D.own_mem τ x) h0 fun _ _ => by rw [add_zero]
   have hr : ov (D.own τ x) 0 = 0 :=
-    Nat.le_zero.mp ((ov_le_right _ _).trans_eq hammingNorm_zero)
+    Nat.le_zero.mp ((SingleShot.ov_le_hammingNorm_right _ _).trans_eq hammingNorm_zero)
   rw [hr, Nat.cast_zero, zero_add] at hs'
   have hu := mul_le_mul_of_nonneg_left (D.mul_lnorm_le hD hρ hpe H.degreeA H.degreeB τ x) hε
   have ht : (ov (D.own τ x) (D.oth τ x) : ℝ) + ov (D.own τ x) (vw τ x N) ≤
       (hammingNorm (D.oth τ x) : ℝ) + hammingNorm (vw τ x N) := by
-    exact_mod_cast Nat.add_le_add (ov_le_right _ _) (ov_le_right _ _)
+    exact_mod_cast Nat.add_le_add (SingleShot.ov_le_hammingNorm_right _ _)
+        (SingleShot.ov_le_hammingNorm_right _ _)
   unfold load
   linarith only [hu, hs', ht]
 

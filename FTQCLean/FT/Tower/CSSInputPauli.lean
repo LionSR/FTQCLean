@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.FT.Tower.CSSInputBorn
 import FTQCLean.FT.Tower.CSSPhase
 import FTQCLean.FT.Tower.UnencodeMarginal
@@ -60,13 +61,6 @@ section Coef
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The character sum over the vectors over `F2`: `∑_u (-1)^(w · u)` is `2^n` at `w = 0` and `0`
-elsewhere. -/
-theorem sum_sg_dot_F2 (w : Q → F2) :
-    ∑ u : Q → F2, F2.sign ℂ (w ⬝ᵥ u) = if w = 0 then (2 : ℂ) ^ Fintype.card Q else 0 := by
-  rw [← sum_sg_dot w, ← Fintype.sum_equiv (eqvF Q) (fun z => F2.sign ℂ (w ⬝ᵥ toF z)) _ fun _ => rfl]
-  simp_rw [dotProduct_comm w]
-
 theorem ppCoef_sum {ι : Type} (s : Finset ι) (σ : ι → Matrix (Q → F2) (Q → F2) ℂ)
     (x z : Q → Bool) : ppCoef (∑ i ∈ s, σ i) x z = ∑ i ∈ s, ppCoef (σ i) x z := by
   unfold ppCoef
@@ -93,7 +87,7 @@ theorem ppCoef_ppoB (x' z' x z : Q → Bool) :
     simp only [e]
     rw [Fintype.sum_equiv (Equiv.addRight (toF x')) (fun u => F2.sign ℂ ((toF z' + toF z) ⬝ᵥ (u +
       toF x')))
-      (fun u => F2.sign ℂ ((toF z' + toF z) ⬝ᵥ u)) fun _ => rfl, sum_sg_dot_F2]
+      (fun u => F2.sign ℂ ((toF z' + toF z) ⬝ᵥ u)) fun _ => rfl, F2.sum_sign_dotProduct]
     by_cases hz : z' = z
     · subst hz
       simp [F2.vec_add_self]
@@ -389,7 +383,7 @@ theorem ppCoef_sigmaTensor (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ) (x
   · rw [Fintype.card_sigma, Finset.prod_inv_distrib, Finset.prod_pow_eq_pow_sum]
   · refine Fintype.sum_equiv (Equiv.piCurry fun _ _ => F2) _ _ fun u => ?_
     simp only [sigmaTensor, Matrix.of_apply, Equiv.piCurry_apply]
-    rw [Finset.prod_mul_distrib, dotProduct, Fintype.sum_sigma, CSSTower.sg_finset_sum]
+    rw [Finset.prod_mul_distrib, dotProduct, Fintype.sum_sigma, F2.sign_sum]
     rfl
 
 end Sigma

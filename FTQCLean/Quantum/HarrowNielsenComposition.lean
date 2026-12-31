@@ -444,33 +444,6 @@ theorem exists_sepCPTP_cptp_card_sq_sub_one_left {A B : Type*}
           one_smul]
     exact ⟨F, ⟨hF_sep, hF_tp⟩, hsep_add⟩
 
-private theorem swapMat'_kronecker_conj {A B : Type*} [Fintype A] [Fintype B]
-    (MA : Matrix A A ℂ) (MB : Matrix B B ℂ) (X : Matrix (A × B) (A × B) ℂ) :
-    (MA ⊗ₖ MB) * X * (MA ⊗ₖ MB)ᴴ = swapMat ((MB ⊗ₖ MA) * swapMat X * (MB ⊗ₖ MA)ᴴ) := by
-  ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-  simp only [swapMat, Matrix.mul_apply, kroneckerMap_apply, conjTranspose_apply, Matrix.of_apply]
-  refine Fintype.sum_equiv (Equiv.prodComm A B) _ _ fun r => ?_
-  have hinner : ∑ s : A × B, (MA a₁ s.1 * MB b₁ s.2) * X s r =
-      ∑ s : B × A, (MB b₁ s.1 * MA a₁ s.2) * X (s.2, s.1) (r.1, r.2) :=
-    Fintype.sum_equiv (Equiv.prodComm A B) _ _ fun s => by
-      simp only [Equiv.prodComm_apply, Prod.swap]; ring
-  simp only [Equiv.prodComm_apply, Prod.swap, star_mul']
-  rw [hinner]; ring
-
-private theorem swapMat'_conj {A B : Type*} [Fintype A] [Fintype B]
-    (K X : Matrix (A × B) (A × B) ℂ) :
-    K * X * Kᴴ = swapMat (swapMat K * swapMat X * (swapMat K)ᴴ) := by
-  ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-  simp only [swapMat, Matrix.mul_apply, conjTranspose_apply, Matrix.of_apply]
-  refine Fintype.sum_equiv (Equiv.prodComm A B) _ _ fun r => ?_
-  congr 1
-  exact Fintype.sum_equiv (Equiv.prodComm A B) _ _ fun _ => rfl
-
-private theorem trace_swapMat' {A B : Type*} [Fintype A] [Fintype B]
-    (X : Matrix (A × B) (A × B) ℂ) : (swapMat X).trace = X.trace := by
-  simp only [Matrix.trace, Matrix.diag, swapMat, Matrix.of_apply]
-  exact Fintype.sum_equiv (Equiv.prodComm B A) _ _ (fun _ => rfl)
-
 /-- Right-dimension separable feasibility and upper bound for **every** bipartite CPTP quantum
 operation `E : OpMap A B`: there exists `F` with `IsSepCPTP F` and
 `IsSepCP (E + ((|B|² - 1 : ℝ) : ℂ) • F)`. -/
@@ -496,12 +469,12 @@ theorem exists_sepCPTP_cptp_card_sq_sub_one_right {A B : Type*}
           K r * swapMat Y * (K r)ᴴ = swapMat (swapMat (K r) * Y * (swapMat (K r))ᴴ) := by
         intro r
         have hinv : swapMat (swapMat Y) = Y := by ext p q; rfl
-        have h := swapMat'_conj (K r) (swapMat Y)
+        have h := swapMat_conj (K r) (swapMat Y)
         rwa [hinv] at h
       rw [Finset.sum_congr rfl fun r _ => hterm r]
       ext p q; simp [swapMat]
     · change (swapMat (E (swapMat Y))).trace = Y.trace
-      rw [trace_swapMat', hTP (swapMat Y), trace_swapMat']
+      rw [trace_swapMat, hTP (swapMat Y), trace_swapMat]
   obtain ⟨F', ⟨⟨mF, KA_F, KB_F, hF_eq⟩, hF_tp⟩, ⟨mS, KA_S, KB_S, hS_eq⟩⟩ :=
     exists_sepCPTP_cptp_card_sq_sub_one_left hE'_cptp
   let F : OpMap A B :=
@@ -512,11 +485,11 @@ theorem exists_sepCPTP_cptp_card_sq_sub_one_right {A B : Type*}
   have hF_unswap : ∀ X, F X = swapMat (F' (swapMat X)) := by
     intro X
     change ∑ r : Fin mF, (KB_F r ⊗ₖ KA_F r) * X * (KB_F r ⊗ₖ KA_F r)ᴴ = _
-    rw [Finset.sum_congr rfl fun r _ => swapMat'_kronecker_conj (KB_F r) (KA_F r) X,
+    rw [Finset.sum_congr rfl fun r _ => swapMat_kronecker_conj (KB_F r) (KA_F r) X,
       hF_eq (swapMat X)]
     ext p q; simp [swapMat]
   have hF_tp' : IsTP F := fun X => by
-    rw [hF_unswap X, trace_swapMat', hF_tp (swapMat X), trace_swapMat']
+    rw [hF_unswap X, trace_swapMat, hF_tp (swapMat X), trace_swapMat]
   refine ⟨F, ⟨⟨mF, KB_F, KA_F, fun _ => rfl⟩, hF_tp'⟩, mS, KB_S, KA_S, fun X => ?_⟩
   simp only [LinearMap.add_apply, LinearMap.smul_apply]
   have hE_unswap : E X = swapMat (E' (swapMat X)) := by
@@ -524,7 +497,7 @@ theorem exists_sepCPTP_cptp_card_sq_sub_one_right {A B : Type*}
     change E X = swapMat (swapMat (E (swapMat (swapMat X))))
     rw [hinv]; ext p q; rfl
   rw [hE_unswap, hF_unswap X,
-    Finset.sum_congr rfl fun r _ => swapMat'_kronecker_conj (KB_S r) (KA_S r) X]
+    Finset.sum_congr rfl fun r _ => swapMat_kronecker_conj (KB_S r) (KA_S r) X]
   have hS := hS_eq (swapMat X)
   simp only [LinearMap.add_apply, LinearMap.smul_apply] at hS
   ext p q

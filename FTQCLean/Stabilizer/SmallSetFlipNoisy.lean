@@ -209,17 +209,6 @@ theorem wNorm_le_mul_hammingNorm {w : ι → ℕ} {a : ℕ} (hw : ∀ q, w q ≤
   · simp [h, hw q]
   · simp [h]
 
-/-- `|x| ≤ |(x + D) ∧ x| + |D|` (FGL, arXiv:1808.03821, §3.2:
-`|(σ_X(E) ⊕ D) ∩ σ_X(E)| = |σ_X(E)| - |D ∩ σ_X(E)|`). -/
-theorem hammingNorm_le_meet_add (x D : ι → F2) :
-    hammingNorm x ≤ SingleShot.ov (x + D) x + hammingNorm D := by
-  classical
-  refine (card_le_card fun q hq ↦ ?_).trans (card_union_le _ _)
-  have hx := (mem_filter.1 hq).2
-  by_cases hD : D q ≠ 0
-  · exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, hD⟩)
-  · exact mem_union_left _ (mem_filter.2 ⟨mem_univ _, by simpa [not_not.1 hD] using hx, hx⟩)
-
 /-- A flip that does not decrease `|s|` meets `s` on at most half of its syndrome (FGL,
 arXiv:1808.03821, §3.2, `Δ(σ, F) = 2 |σ ∩ σ_X(F)| - |σ_X(F)|`). -/
 theorem two_mul_meet_le {s t : ι → F2} (h : hammingNorm s ≤ hammingNorm (s + t)) :
@@ -783,7 +772,7 @@ theorem exists_residual_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n�
     exact le_hammingNorm_add_decoder _ _ s₀
   obtain ⟨T, U, h1, h2, h3, -⟩ := peel_hgp hL hδ0 _ hstop e₀ hem hred
   have hrob := robust_hgp hL hδ0 e₀ hem hred
-  have hD := hammingNorm_le_meet_add (hgpHX H₁ H₂ *ᵥ e₀) D
+  have hD := SingleShot.hammingNorm_le_ov_add (hgpHX H₁ H₂ *ᵥ e₀) D
   have hU : (hammingNorm (hgpHX H₁ H₂ *ᵥ e₀) : ℝ) ≤ U + hammingNorm D := by
     exact_mod_cast hD.trans (by omega)
   have h2' : (2 * U : ℝ) ≤ T := by exact_mod_cast h2

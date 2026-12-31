@@ -54,15 +54,6 @@ theorem card_filter_plaquetteEnds_le (v : Site L) :
     ⟨fun h => h ▸ a.swap_swap.symm, fun h => h ▸ v.swap_swap⟩
   simp only [mem_filter, mem_univ, true_and, plaquetteEnds, h]
 
-/-- A vertex cycle of weight below `L` is a `Z` stabilizer. -/
-theorem mem_C_Z_of_relBd (hL : 2 ≤ L) (w : Edge L → F2)
-    (hw0 : relBd toricEnds (fun _ => False) w = 0) (hw : #(univ.filter (w · ≠ 0)) < L) :
-    w ∈ (toricCode L hL).C_Z := by
-  have hd : (toricCode L hL).ZDistGE L :=
-    CSSCode.le_zDistance_iff.mp (by rw [zDistance_toricCode])
-  rw [relBd_toricEnds] at hw0
-  exact hd w ((mem_dual_xStabilizers_iff hL w).2 hw0) hw
-
 /-- The event that the two union-find decoders of the toric code can fail for a Pauli error and an
 erasure inside the fault set. -/
 abbrev PauliFails (hL : 2 ≤ L) : Finset (Edge L) → Prop :=

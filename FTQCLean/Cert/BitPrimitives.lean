@@ -45,9 +45,6 @@ def parityNat : ℕ → ℕ → Bool
 def dotNat (n x y : ℕ) : Bool :=
   parityNat n (x &&& y)
 
-@[simp] theorem bitAt_zero (j : ℕ) : F2.ofNatBit 0 j = 0 := by
-  simp [F2.ofNatBit]
-
 theorem bitAt_eq_zero_iff {x j : ℕ} : F2.ofNatBit x j = 0 ↔ x.testBit j = false := by
   simp only [F2.ofNatBit]
   cases x.testBit j <;> decide
@@ -60,11 +57,6 @@ theorem bitAt_ne_zero_iff {x j : ℕ} : F2.ofNatBit x j ≠ 0 ↔ x.testBit j = 
   simp only [F2.ofNatBit]
   cases x.testBit j <;> decide
 
-/-- Bitwise XOR corresponds to addition in `F2`. -/
-theorem bitAt_xor (x y j : ℕ) : F2.ofNatBit (x ^^^ y) j = F2.ofNatBit x j + F2.ofNatBit y j := by
-  simp only [F2.ofNatBit, Nat.testBit_xor]
-  cases x.testBit j <;> cases y.testBit j <;> decide
-
 /-- Bitwise AND corresponds to multiplication in `F2`. -/
 theorem bitAt_land (x y j : ℕ) : F2.ofNatBit (x &&& y) j = F2.ofNatBit x j * F2.ofNatBit y j := by
   simp only [F2.ofNatBit, Nat.testBit_and]
@@ -75,10 +67,6 @@ theorem bitAt_shiftLeft_one (k j : ℕ) : F2.ofNatBit (1 <<< k) j = if k = j the
   have h1 : (1 <<< k : ℕ) = 2 ^ k := by
     rw [Nat.shiftLeft_eq, one_mul]
   rw [h1, F2.ofNatBit, Nat.testBit_two_pow]
-  by_cases h : k = j <;> simp [h]
-
-theorem bitAt_two_pow (k j : ℕ) : F2.ofNatBit (2 ^ k) j = if k = j then 1 else 0 := by
-  rw [F2.ofNatBit, Nat.testBit_two_pow]
   by_cases h : k = j <;> simp [h]
 
 theorem bitAt_eq_zero_of_lt {x j : ℕ} (h : x < 2 ^ j) : F2.ofNatBit x j = 0 := by
@@ -119,12 +107,12 @@ theorem vecOfMask_eq_zero_iff {n x : ℕ} (hx : x < 2 ^ n) :
       exact Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hx hle)
   · rintro rfl
     funext j
-    exact bitAt_zero j.val
+    exact F2.ofNatBit_zero j.val
 
 theorem vecOfMask_xor (n x y : ℕ) :
     vecOfMask n (x ^^^ y) = vecOfMask n x + vecOfMask n y := by
   funext j
-  exact bitAt_xor x y j.val
+  exact F2.ofNatBit_xor x y j.val
 
 /-- Exact correspondence between `popcountNat n x` and the Hamming weight of `vecOfMask n x`
 (holding unconditionally for all `x : ℕ`). -/
@@ -136,7 +124,8 @@ theorem popcountNat_eq_hammingNorm (n x : ℕ) :
   | succ k ih =>
     by_cases hx : x = 0
     · subst hx
-      have h0 : (fun j : Fin (k + 1) => F2.ofNatBit 0 j.val) = 0 := funext fun j => bitAt_zero _
+      have h0 : (fun j : Fin (k + 1) => F2.ofNatBit 0 j.val) = 0 := funext fun
+          j => F2.ofNatBit_zero _
       rw [h0, hammingNorm_zero]
       rfl
     · have hxB : (x == 0) = false := beq_false_of_ne hx
@@ -160,7 +149,7 @@ theorem parityNat_eq_sum (n x : ℕ) :
     simp only [parityNat]
     by_cases hx : x = 0
     · subst hx
-      simp [bitAt_zero]
+      simp [F2.ofNatBit_zero]
     · have hxB : (x == 0) = false := beq_false_of_ne hx
       simp only [hxB, Bool.false_eq_true, ↓reduceIte]
       rw [Fin.sum_univ_succ]

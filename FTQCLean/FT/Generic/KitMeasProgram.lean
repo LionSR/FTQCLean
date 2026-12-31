@@ -146,11 +146,6 @@ theorem phaseM_eq (j : ZMod 4) : MemEC.phaseM j = Wire.phaseM j := by
   funext x
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp
 
-/-- The Pauli matrix `X^0 Z^0`. -/
-theorem pauliM_zero : xzMat 0 0 = 1 := by
-  ext x y
-  simp [xzMat, Matrix.one_apply]
-
 /-- The operator `|0⟩⟨b|` of a preparation. -/
 theorem ket0bra_eq (b : F2) : ket0bra b = MLoc.ketbra (fun y => if y = 0 then 1 else 0) b := by
   ext x y
@@ -184,7 +179,7 @@ theorem ideal_opOf (l : ℕ) (k : MLoc V Bc) (θ : Bc → F2) (r : ℕ → F2) (
   | idle a =>
     refine ⟨rfl, ?_⟩
     change BlockCode.place1 a (xzMat 0 0) = 1
-    rw [pauliM_zero, BlockCode.place1_one]
+    rw [MagicTwirl.xzMat_zero_zero, BlockCode.place1_one]
   | cnot a b => exact ⟨rfl, rfl⟩
   | had a => exact ⟨rfl, h1 _ _⟩
   | prep0 a => exact ⟨rfl, o, (h1 _ _).trans (congrArg (on1 a) (ket0bra_eq _))⟩

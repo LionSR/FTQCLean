@@ -159,32 +159,6 @@ theorem cnot_inl (c t : ι) :
       exact h1 (funext fun i => by simp)
     simp only [h1, e, ↓reduceIte]
 
-/-- The action of the `CNOT` on a vector. -/
-theorem cnot_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] {a c : Q} (hac : a ≠ c)
-    (v : (Q → F2) → ℂ) (s : Q → F2) :
-    (Clifford.cnot a c *ᵥ v) s = v (Function.update s c (s c + s a)) := by
-  have hF : ∀ x y : F2, x + y + y = x := by decide
-  simp only [mulVec, dotProduct, Clifford.cnot, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (Function.update s c (s c + s a))]
-  · have : s = Function.update (Function.update s c (s c + s a)) c
-        ((Function.update s c (s c + s a)) c + (Function.update s c (s c + s a)) a) := by
-      funext x
-      by_cases hx : x = c
-      · subst hx
-        simp only [Function.update_self, Function.update_of_ne hac, hF]
-      · simp [Function.update_of_ne hx]
-    simp only [← this, ↓reduceIte]
-  · intro t _ ht
-    refine ite_eq_right_iff.mpr fun hs => absurd ?_ ht
-    funext x
-    by_cases hx : x = c
-    · subst hx
-      rw [hs]
-      simp only [Function.update_self, Function.update_of_ne hac, hF]
-    · rw [hs]
-      simp [Function.update_of_ne hx]
-  · simp
-
 /-- The action of a diagonal single-qubit operator on a vector. -/
 theorem onSite_diagonal_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (j : Q) (d : F2 → ℂ)
     (v : (Q → F2) → ℂ) (s : Q → F2) :
@@ -323,7 +297,7 @@ theorem inj_mulVec {ι α : Type} [Fintype ι] [DecidableEq ι] [Fintype α] [De
       (Clifford.cnot (Sum.inl j) (Sum.inr i) *ᵥ pst φ ν)) =
       kap • pst (Clifford.rot θ j *ᵥ φ) (Function.update ν i fun z => if z = y then 1 else 0) := by
   funext s
-  rw [onSite_diagonal_mulVec, measZ_mulVec, cnot_mulVec Sum.inl_ne_inr]
+  rw [onSite_diagonal_mulVec, measZ_mulVec, Clifford.cnot_mulVec_apply Sum.inl_ne_inr]
   simp only [Pi.smul_apply, smul_eq_mul, pst]
   rw [Clifford.rot, rot_eq_diagonal, onSite_diagonal_mulVec, prod_update_fun, prod_update_inr, hν]
   have hu : ∀ z, (fun q => Function.update s (Sum.inr i) z (Sum.inl q)) = fun q => s (.inl q) :=

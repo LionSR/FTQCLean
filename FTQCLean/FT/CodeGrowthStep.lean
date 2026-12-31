@@ -170,7 +170,7 @@ theorem xMeas_mul_xMeas (H : Matrix κ P F2) (r r' : κ → F2) :
     xMeas H r * xMeas H r' = if r = r' then xMeas H r else 0 := by
   rw [xMeas_mul]
   simp only [ZFrame.shift_row_mul_xMeas, smul_smul, ← Finset.sum_smul, ← sign_add, ← add_dotProduct,
-    ZFrame.sum_bitSign_dot]
+    F2.sum_sign_dotProduct]
   by_cases h : r = r'
   · subst h
     rw [ite_eq_left (F2.vec_add_self r), ite_eq_left rfl, ← mul_pow, inv_mul_cancel₀ two_ne_zero,

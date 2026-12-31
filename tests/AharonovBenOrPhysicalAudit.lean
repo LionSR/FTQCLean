@@ -1799,7 +1799,7 @@ run_cmd checkPhysicalAxioms #[
     ``FTQCLean.BitTime.trunc_signed,
     ``FTQCLean.BitTime.round_fast,
     ``FTQCLean.BitTime.Fast.values,
-    ``FTQCLean.BitTime.Fast.power_unary,
+    ``FTQCLean.BitTime.Fast.power_const,
     ``FTQCLean.BitTime.cutoff_fast,
     ``FTQCLean.BitTime.packet_fast,
     ``FTQCLean.BitTime.digit_fast,
