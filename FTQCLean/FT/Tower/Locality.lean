@@ -105,8 +105,8 @@ theorem sAct_comap (ι : A ↪ Q) (j : A) (v : Symp Q F2) :
   rfl
 
 theorem cnotAct_comap (ι : A ↪ Q) (c t : A) (v : Symp Q F2) :
-    Symp.comap ι (cnotAct (ι c) (ι t) v) = cnotAct c t (Symp.comap ι v) := by
-  simp only [cnotAct, Symp.comap_mk, Function.update_comp_eq_of_injective _ ι.injective]
+    Symp.comap ι (Symp.cnotAct (ι c) (ι t) v) = Symp.cnotAct c t (Symp.comap ι v) := by
+  simp only [Symp.cnotAct, Symp.comap_mk, Function.update_comp_eq_of_injective _ ι.injective]
   rfl
 
 namespace Op
@@ -137,7 +137,7 @@ theorem act_apply_of_notMem (o : Op Q) {y : Q} (hy : y ∉ o.support) (v : Symp 
   have hne : ∀ i, y ≠ o.qubit i := fun i h => hy (by
     rw [support, Finset.mem_map]; exact ⟨i, Finset.mem_univ _, h.symm⟩)
   rcases o with ⟨k, q⟩
-  cases k <;> simp_all [act, hAct, sAct, cnotAct]
+  cases k <;> simp_all [act, hAct, sAct, Symp.cnotAct]
 
 omit [DecidableEq A] in
 /-- An operation does not change the restriction of an error to qubits it does not touch. -/

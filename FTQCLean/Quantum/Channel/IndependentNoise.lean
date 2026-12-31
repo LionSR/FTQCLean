@@ -358,7 +358,8 @@ noncomputable def krausOfVec (v : l × k → ℂ) : Matrix l k ℂ :=
 
 theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖Capacity.maxEntVec k p‖ ^ 2 = 1 := by
   have hD : (0 : ℝ) < Fintype.card k := Nat.cast_pos.mpr Fintype.card_pos
-  have h : ∀ a b : k, ‖Capacity.maxEntVec k (a, b)‖ ^ 2 = if a = b then (Fintype.card k : ℝ)⁻¹ else 0 := by
+  have h : ∀ a b : k, ‖Capacity.maxEntVec k (a, b)‖ ^ 2 = if a =
+      b then (Fintype.card k : ℝ)⁻¹ else 0 := by
     intro a b
     by_cases hab : a = b
     · simp [Capacity.maxEntVec, hab, inv_pow, Real.sq_sqrt hD.le]
@@ -368,7 +369,8 @@ theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖Capacity.maxEntVec k p‖
     Finset.card_univ, nsmul_eq_mul]
   field_simp
 
-theorem star_maxEntVec_dotProduct [Nonempty k] : star (Capacity.maxEntVec k) ⬝ᵥ Capacity.maxEntVec k = 1 := by
+theorem star_maxEntVec_dotProduct [Nonempty k] : star (Capacity.maxEntVec k) ⬝ᵥ Capacity.maxEntVec k
+    = 1 := by
   rw [Matrix.star_dotProduct_self_eq_sum, sum_norm_sq_maxEntVec, Complex.ofReal_one]
 
 theorem blk_maxEntProj (r r' : k) :
@@ -522,7 +524,8 @@ theorem posSemidef_maxEntProj : (maxEntProj k).PosSemidef :=
 theorem isStarProjection_maxEntProj [Nonempty k] : IsStarProjection (maxEntProj k) :=
   ⟨maxEntProj_mul_self, posSemidef_maxEntProj.isHermitian⟩
 
-theorem maxEntProj_mulVec [Nonempty k] : maxEntProj k *ᵥ Capacity.maxEntVec k = Capacity.maxEntVec k := by
+theorem maxEntProj_mulVec [Nonempty k] : maxEntProj k *ᵥ Capacity.maxEntVec k =
+    Capacity.maxEntVec k := by
   rw [maxEntProj, vecMulVec_mulVec, star_maxEntVec_dotProduct]
   simp
 
@@ -623,7 +626,8 @@ theorem exists_kraus_near_id [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) {�
   have hw2 : ∑ p, ‖Capacity.maxEntVec k p‖ ^ 2 = 1 := sum_norm_sq_maxEntVec
   have hPw := maxEntProj_mulVec (k := k)
   generalize choiState E.map = C at hCP hf1 hfle hCpsd hCtr hmapC
-  obtain ⟨f, hf⟩ : ∃ f, (star (Capacity.maxEntVec k) ⬝ᵥ (C *ᵥ Capacity.maxEntVec k)).re = f := ⟨_, rfl⟩
+  obtain ⟨f, hf⟩ : ∃ f, (star (Capacity.maxEntVec k) ⬝ᵥ (C *ᵥ Capacity.maxEntVec k)).re = f := ⟨_,
+      rfl⟩
   rw [hf] at hf1 hfle
   have hf1' : 1 - ε / 2 ≤ f := by linarith
   have hfpos : 0 < f := by linarith

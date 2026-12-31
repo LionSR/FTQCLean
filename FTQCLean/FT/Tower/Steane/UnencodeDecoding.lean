@@ -281,7 +281,7 @@ theorem dec_small_check (i : Fin 7) (a : Bool) :
   revert i a
   decide +kernel
 
-theorem zAt_anc_eq : (zAt (.inr ()) : Symp (Fin 7 ⊕ Unit) F2) = numU.dec (0, 2 ^ 7) := by
+theorem zAt_anc_eq : (Symp.eZ (.inr ()) : Symp (Fin 7 ⊕ Unit) F2) = numU.dec (0, 2 ^ 7) := by
   decide +kernel
 
 theorem dec_anc_check : (simOut (0, 2 ^ 7)).1 + decKap (decSyn (simOut (0, 2 ^ 7)).2.2 14) = 0 ∧
@@ -333,13 +333,13 @@ theorem dec_smallZ (g : Symp (Fin 7) F2) (hg : Symp.weight g ≤ 1) :
   rw [dec_correctZ]
   exact (dec_small_check i b).2
 
-theorem dec_ancX : Symp.x (decFrag.outFrame (zAt (.inr ())) 0) (.inr ()) +
-    decTrX (decFrag.flipIn (zAt (.inr ())) 0) = 0 := by
+theorem dec_ancX : Symp.x (decFrag.outFrame (Symp.eZ (.inr ())) 0) (.inr ()) +
+    decTrX (decFrag.flipIn (Symp.eZ (.inr ())) 0) = 0 := by
   rw [zAt_anc_eq, (dec_sim _).1, funext (dec_sim _).2]
   exact dec_anc_check.1
 
-theorem dec_ancZ : Symp.z (decFrag.outFrame (zAt (.inr ())) 0) (.inr ()) +
-    decTrZ (decFrag.flipIn (zAt (.inr ())) 0) = 0 := by
+theorem dec_ancZ : Symp.z (decFrag.outFrame (Symp.eZ (.inr ())) 0) (.inr ()) +
+    decTrZ (decFrag.flipIn (Symp.eZ (.inr ())) 0) = 0 := by
   rw [zAt_anc_eq, (dec_sim _).1, funext (dec_sim _).2]
   exact dec_anc_check.2
 

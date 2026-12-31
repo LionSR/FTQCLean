@@ -54,7 +54,8 @@ theorem resetRoot_isTP : (resetRoot L).IsTP := by
   have h : ∀ a : ZMod 2, (((resetRoot L).op a)ᴴ * (resetRoot L).op a) x x' =
       if x (root L) = a then (if x = x' then 1 else 0) else 0 := by
     intro a
-    simp only [resetRoot, Matrix.mul_apply, conjTranspose_apply, of_apply, KrausFamily.star_ite_one_zero]
+    simp only [resetRoot, Matrix.mul_apply, conjTranspose_apply, of_apply,
+        KrausFamily.star_ite_one_zero]
     by_cases hx : x (root L) = a
     · rw [ite_eq_left hx, sum_eq_single (Function.update x (root L) 0)
         (fun y _ hy => by rw [ite_eq_right fun h => hy h.1, zero_mul])

@@ -242,6 +242,15 @@ theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s 
 theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 :=
   permMat_mul_self_of_involutive (cnotMap_invol h)
 
+/-- The controlled-NOT matrix is symmetric. -/
+theorem transpose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᵀ = cnot c t := by
+  ext s' s
+  simp only [transpose_apply, cnot, of_apply]
+  have hiff : s = Function.update s' t (s' t + s' c) ↔ s' = Function.update s t (s t + s c) := by
+    constructor <;> rintro rfl <;> funext i <;> by_cases hi : i = t <;>
+      simp [hi, h, add_assoc, F2.add_self]
+  simp only [hiff]
+
 /-- The controlled-NOT is Hermitian. -/
 theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t :=
   permMat_conjTranspose_of_involutive (cnotMap_invol h)

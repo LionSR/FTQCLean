@@ -195,7 +195,8 @@ theorem Detects.basisOverlap_compl (h : Q.Detects (supportedOperators (fun _ => 
         (∑ y, Complex.normSq (z y)) * (ρ a a).re := by
     have hh := congrArg (fun M => (M a a).re) (hρ z hz z hz)
     simpa only [reducedOn_apply, vecMulVec_apply, Pi.star_apply, Complex.star_def,
-      Complex.mul_conj, Complex.re_sum, Complex.ofReal_re, Matrix.dotProduct_self_eq_sum_normSq, Matrix.smul_apply,
+      Complex.mul_conj, Complex.re_sum, Complex.ofReal_re, Matrix.dotProduct_self_eq_sum_normSq,
+          Matrix.smul_apply,
       smul_eq_mul, Complex.re_ofReal_mul] using hh
   rw [(agreement_cut μ x S).1, (agreement_cut μ x S).2, ← e.symm.sum_comp μ,
     Fintype.sum_prod_type]

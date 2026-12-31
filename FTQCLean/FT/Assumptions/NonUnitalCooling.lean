@@ -95,7 +95,8 @@ def permU (σ : β → β) : Matrix β β ℂ := fun x y => if σ x = y then 1 e
 /-- Conjugating by a permutation unitary permutes the entries. -/
 theorem permU_mul_mul_conjTranspose_apply (σ : β → β) (M : Matrix β β ℂ) (x y : β) :
     (permU σ * M * (permU σ)ᴴ) x y = M (σ x) (σ y) := by
-  simp only [permU, Matrix.mul_apply, conjTranspose_apply, KrausFamily.star_ite_one_zero, ite_mul, one_mul,
+  simp only [permU, Matrix.mul_apply, conjTranspose_apply, KrausFamily.star_ite_one_zero, ite_mul,
+      one_mul,
     zero_mul, mul_ite, mul_one, mul_zero]
   simp [sum_ite_eq]
 
@@ -103,7 +104,8 @@ theorem permU_mul_mul_conjTranspose_apply (σ : β → β) (M : Matrix β β ℂ
 theorem permU_conjTranspose_mul {σ : β → β} (hσ : ∀ x, σ (σ x) = x) :
     (permU σ)ᴴ * permU σ = 1 := by
   ext x y
-  simp only [permU, Matrix.mul_apply, conjTranspose_apply, KrausFamily.star_ite_one_zero, ite_mul, one_mul,
+  simp only [permU, Matrix.mul_apply, conjTranspose_apply, KrausFamily.star_ite_one_zero, ite_mul,
+      one_mul,
     zero_mul, Matrix.one_apply]
   have : ∀ z, σ z = x ↔ z = σ x := fun z => ⟨fun h => by rw [← h, hσ], fun h => by rw [h, hσ]⟩
   simp only [this, sum_ite_eq', mem_univ, ite_true]

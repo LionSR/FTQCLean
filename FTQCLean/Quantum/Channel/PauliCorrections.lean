@@ -52,7 +52,7 @@ theorem pauliMenu_add (L : Ω → Symp ι F2) (i j : Ω)
   obtain ⟨k, hk⟩ := exists_toMatrix_herm_mul_herm (L i) (L j)
   have hh : P i * P j = Complex.I ^ k.val • (hermBasis ι).op (L i + L j) := hk
   rw [hh, conjTranspose_smul, HermitianErrorBasis.conjTranspose_op, Matrix.smul_mul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm, star_I_pow_mul_self, one_smul]
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm, Complex.star_I_pow_mul_self, one_smul]
 
 /-- Additivity suffices for the exact average criterion. -/
 theorem pauliMenu_invariant [AddCommGroup Ω] {L : Ω → Symp ι F2}

@@ -37,13 +37,13 @@ namespace FTQCLean.Tower.D5
 /-! ### One column -/
 
 /-- The first step of a column is the `CNOT` from the `|0̄⟩` ancilla to the data qubit. -/
-theorem tOp_act0 (u : Symp (Fin 3) F2) : (tOp 0).act u = cnotAct 1 0 u := rfl
+theorem tOp_act0 (u : Symp (Fin 3) F2) : (tOp 0).act u = Symp.cnotAct 1 0 u := rfl
 
 /-- The second step of a column (an `X` measurement) does not propagate errors. -/
 theorem tOp_act1 (u : Symp (Fin 3) F2) : (tOp 1).act u = u := rfl
 
 /-- The third step of a column is the `CNOT` from the data qubit to the `|+̄⟩` ancilla. -/
-theorem tOp_act2 (u : Symp (Fin 3) F2) : (tOp 2).act u = cnotAct 0 2 u := rfl
+theorem tOp_act2 (u : Symp (Fin 3) F2) : (tOp 2).act u = Symp.cnotAct 0 2 u := rfl
 
 /-- The fourth step of a column (a `Z` measurement) does not propagate errors. -/
 theorem tOp_act3 (u : Symp (Fin 3) F2) : (tOp 3).act u = u := rfl
@@ -59,7 +59,7 @@ theorem colOut_inl (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
     ((List.finRange 4).foldl (errStep tOp f) u) (.inl 0) =
       u (.inl 0) + u (.inl 1) + f 0 (.inl 0) + f 1 (.inl 0) + f 2 (.inl 0) + f 3 (.inl 0) := by
   rw [show List.finRange 4 = [0, 1, 2, 3] by decide]
-  simp [errStep, tOp_act0, tOp_act1, tOp_act2, tOp_act3, cnotAct]
+  simp [errStep, tOp_act0, tOp_act1, tOp_act2, tOp_act3, Symp.cnotAct]
 
 /-- The `z` part on the data qubit after one column (Gottesman, Table 12.1). -/
 theorem colOut_inr (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
@@ -67,14 +67,14 @@ theorem colOut_inr (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
       u (.inr 0) + f 0 (.inr 0) + f 1 (.inr 0) + (u (.inr 2) + f 0 (.inr 2) + f 1 (.inr 2)) +
         f 2 (.inr 0) + f 3 (.inr 0) := by
   rw [show List.finRange 4 = [0, 1, 2, 3] by decide]
-  simp [errStep, tOp_act0, tOp_act1, tOp_act2, tOp_act3, cnotAct]
+  simp [errStep, tOp_act0, tOp_act1, tOp_act2, tOp_act3, Symp.cnotAct]
 
 /-- The flip of the `X` measurement of a column (Gottesman, Table 12.1). -/
 theorem colFlipX (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
     (tOp 1).bit (((List.finRange 4).take (1 : Fin 4)).foldl (errStep tOp f) u + f 1) =
       u (.inr 1) + u (.inr 0) + f 0 (.inr 1) + f 1 (.inr 1) := by
   rw [show (List.finRange 4).take (1 : Fin 4) = [0] by decide]
-  simp [errStep, tOp_act0, tOp_bit1, cnotAct]
+  simp [errStep, tOp_act0, tOp_bit1, Symp.cnotAct]
 
 /-- The flip of the `Z` measurement of a column (Gottesman, Table 12.1). -/
 theorem colFlipZ (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
@@ -82,7 +82,7 @@ theorem colFlipZ (u : Symp (Fin 3) F2) (f : Fin 4 → Symp (Fin 3) F2) :
       u (.inl 2) + f 0 (.inl 2) + f 1 (.inl 2) +
         (u (.inl 0) + u (.inl 1) + f 0 (.inl 0) + f 1 (.inl 0)) + f 2 (.inl 2) + f 3 (.inl 2) := by
   rw [show (List.finRange 4).take (3 : Fin 4) = [0, 1, 2] by decide]
-  simp [errStep, tOp_act0, tOp_act1, tOp_act2, tOp_bit3, cnotAct]
+  simp [errStep, tOp_act0, tOp_act1, tOp_act2, tOp_bit3, Symp.cnotAct]
 
 /-! ### Lists of locations -/
 

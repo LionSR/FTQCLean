@@ -87,7 +87,7 @@ theorem stabTerm_step_of_not_anc (hUW : U.IsWellFormed) {Y : OutCirc Out O}
     (hfail : ∀ x, ¬ fail {Sum.inl x}) (hreg : ∀ x, reg {Sum.inl x} = ∅)
     {q : (U.step Y).circ.Q} (hq : ∀ o a, q ≠ U.copyEmb Y o (Sum.inr a))
     {r : (U.step Y).circ.Loc → F2} (hr : (U.step Y).circ.frag.recLaw r ≠ 0) :
-    (U.step Y).stabTerm fr (zAt q) r ∈ S := by
+    (U.step Y).stabTerm fr (Symp.eZ q) r ∈ S := by
   have hWq := (Frag.wellFormed_iff _).1 hW q
   by_cases htouch : ∃ l, q ∈ ((U.step Y).circ.frag.op l).support
   · obtain ⟨L, F, hLq, hprep, hadm, hout, hflip⟩ := Frag.QubitWF.exists_prep_fault _ hWq htouch

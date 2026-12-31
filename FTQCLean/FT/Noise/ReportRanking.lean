@@ -52,17 +52,17 @@ theorem locate_eq {f : ℕ → ℕ} (hf : Monotone f) (hl : f x ≤ r) (hu : r <
 /-- Rank within the shell, with indices listed largest first. -/
 def rank : List ℕ → ℕ
   | [] => 0
-  | a :: xs => binom a (xs.length + 1) + rank xs
+  | a :: xs => Nat.chooseFast a (xs.length + 1) + rank xs
 
 theorem rank_lt {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i ∈ xs, i < n) :
-    rank xs < binom n xs.length := by
+    rank xs < Nat.chooseFast n xs.length := by
   induction xs generalizing n with
-  | nil => simp [rank,binom_eq]
+  | nil => simp [rank,Nat.chooseFast_eq]
   | cons a xs ih =>
     have ha := hn a (by simp)
     have h := ih (List.pairwise_cons.mp hs).2 (List.pairwise_cons.mp hs).1
-    rw [rank,List.length_cons,binom_eq,binom_eq]
-    rw [binom_eq] at h
+    rw [rank,List.length_cons,Nat.chooseFast_eq,Nat.chooseFast_eq]
+    rw [Nat.chooseFast_eq] at h
     refine lt_of_lt_of_le ?_ (Nat.choose_le_choose _ ha)
     rw [Nat.choose_succ_succ,Nat.succ_eq_add_one]
     omega
@@ -71,8 +71,8 @@ theorem rank_lt {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i ∈ xs,
 def unrank : ℕ → ℕ → ℕ → List ℕ
   | _, 0, _ => []
   | n, k + 1, r =>
-    let a := locate (fun i => binom i (k + 1)) r n
-    a :: unrank a k (r - binom a (k + 1))
+    let a := locate (fun i => Nat.chooseFast i (k + 1)) r n
+    a :: unrank a k (r - Nat.chooseFast a (k + 1))
 
 theorem unrank_rank {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i ∈ xs, i < n) :
     unrank n xs.length (rank xs) = xs := by
@@ -80,10 +80,10 @@ theorem unrank_rank {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i ∈
   | nil => rfl
   | cons a xs ih =>
     obtain ⟨ha,hb⟩ := List.pairwise_cons.mp hs
-    have he : locate (fun i => binom i (xs.length + 1)) (rank (a::xs)) n = a := by
+    have he : locate (fun i => Nat.chooseFast i (xs.length + 1)) (rank (a::xs)) n = a := by
       refine locate_eq ?_ (by rw [rank]; omega) (rank_lt hs ?_) (hn _ (by simp))
       · intro i j h
-        simp only [binom_eq]
+        simp only [Nat.chooseFast_eq]
         exact Nat.choose_le_choose _ h
       · simp only [List.mem_cons]
         rintro i (rfl|hi)
@@ -111,8 +111,8 @@ theorem row_snd (n k : ℕ) : (row n k).2 = n.choose k := by
 /-- Offset of rank zero for inputs of size `k`. -/
 def offset (n k : ℕ) := (row n k).1
 
-theorem offset_succ (n k : ℕ) : offset n (k + 1) = offset n k + binom n k := by
-  simp only [offset,row,row_snd,binom_eq]
+theorem offset_succ (n k : ℕ) : offset n (k + 1) = offset n k + Nat.chooseFast n k := by
+  simp only [offset,row,row_snd,Nat.chooseFast_eq]
 
 theorem offset_mono (n : ℕ) : Monotone (offset n) :=
   monotone_nat_of_le_succ fun k => by rw [offset_succ]; omega
@@ -121,7 +121,7 @@ theorem offset_volume (n t : ℕ) : offset n (t + 1) = hammingBallCard 2 n t := 
   induction t with
   | zero => simp [offset,row,hammingBallCard]
   | succ t ih =>
-    rw [offset_succ,ih,binom_eq,hammingBallCard_succ]
+    rw [offset_succ,ih,Nat.chooseFast_eq,hammingBallCard_succ]
     simp
 
 /-- Index in the disjoint union of shells. -/

@@ -295,7 +295,8 @@ theorem runOp_gates : ∀ G : List (Gate L),
 
 theorem gateU_isometry {g : Gate L} (hg : g ∈ gates L) : (gateU g)ᴴ * gateU g = 1 := by
   ext x x'
-  simp only [gateU, Matrix.mul_apply, conjTranspose_apply, of_apply, KrausFamily.star_ite_one_zero, ite_mul,
+  simp only [gateU, Matrix.mul_apply, conjTranspose_apply, of_apply, KrausFamily.star_ite_one_zero,
+      ite_mul,
     one_mul, zero_mul, Matrix.one_apply, sum_ite_eq, mem_univ, ite_true]
   exact if_congr ⟨fun h => (gateFun_injective (gates_distinct L g hg) 0 h).symm, fun h => h ▸ rfl⟩
     rfl rfl

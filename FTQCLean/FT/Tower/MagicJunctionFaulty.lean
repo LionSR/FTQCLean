@@ -219,7 +219,7 @@ theorem junction_flip_two (E : Fin 4 → Symp (Fin 2) F2) :
   rw [← Frag.flipIn_zero, Frag.flipIn_eq]
   simp only [Frag.errBefore, hw, List.foldl_cons, List.foldl_nil, errStep, junction_act_zero,
     junction_act_one, junction_bit_two]
-  simp [cnotAct, hAct]
+  simp [Symp.cnotAct, hAct]
 
 /-- **The flip of the measurement of `Z` on the qubit `1`** caused by faults `E` at the four
 junction locations: the `X` bits on the qubit `1` of `E 1`, `E 2`, `E 3` and of `E 0` carried
@@ -232,7 +232,7 @@ theorem junction_flip_three (E : Fin 4 → Symp (Fin 2) F2) :
   rw [← Frag.flipIn_zero, Frag.flipIn_eq]
   simp only [Frag.errBefore, hw, List.foldl_cons, List.foldl_nil, errStep, junction_act_zero,
     junction_act_one, junction_act_two, junction_bit_three]
-  simp [cnotAct, hAct]
+  simp [Symp.cnotAct, hAct]
 
 /-- Moving a Pauli operator to the left of the two junction measurements. -/
 theorem measProj_ZX_mul_pmat (t s : F2) (a c : Fin 2 → F2)

@@ -157,7 +157,8 @@ theorem isPPTWeyl_dephasing : IsPPTWeyl (dephasing d ι) where
     · intro a _ ha; simp [dephasing, ha]
     · simp
   ppt := by
-    refine BoundMagic.IsKraus.of_fintype (fun s : ι → ZMod d => Matrix.single s s (1 : ℂ)) fun X => ?_
+    refine BoundMagic.IsKraus.of_fintype (fun s : ι → ZMod d => Matrix.single s s (1 : ℂ)) fun X =>
+        ?_
     rw [weylChannel_dephasing, diagonal_transpose]
     simp only [conjTranspose_single, star_one, single_mul_mul_single, one_mul, mul_one]
     ext t u

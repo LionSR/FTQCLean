@@ -202,7 +202,7 @@ theorem conjTranspose_toMatrix_mul (π : Pauli Q) :
 theorem conj_toMatrix (π : Pauli Q) (G : Matrix (Q → F2) (Q → F2) ℂ) :
     (Pauli.toMatrix π)ᴴ * G * Pauli.toMatrix π = (pmat π.x π.z)ᴴ * G * pmat π.x π.z := by
   rw [toMatrix_eq_pmat, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, PFrame.star_mul_self_I_pow, one_smul]
+    smul_smul, Complex.star_I_pow_mul_self, one_smul]
 
 theorem conj_zq (π : Pauli Q) (q : Q) :
     (Pauli.toMatrix π)ᴴ * zq q * Pauli.toMatrix π = sg (π.x q) • zq q := by

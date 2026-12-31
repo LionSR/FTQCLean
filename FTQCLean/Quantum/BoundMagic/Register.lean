@@ -197,9 +197,7 @@ noncomputable def embedPhase (w : Symp κ F2) (t : κ → F2) : ℂ := pauli w (
 
 theorem star_embedPhase_mul_self (w : Symp κ F2) (t : κ → F2) :
     star (embedPhase w t) * embedPhase w t = 1 := by
-  have hI : ∀ k : ℕ, star (Complex.I ^ k) * Complex.I ^ k = 1 := fun k => by
-    rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
-      one_pow]
+  have hI := Complex.star_I_pow_mul_self
   have hs : ∀ k : ℕ, star ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := fun k => by
     rw [star_pow, ← mul_pow]; simp
   simp only [embedPhase, pauli_apply, ite_true, star_mul']

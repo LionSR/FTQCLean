@@ -42,6 +42,10 @@ properties listed on pp. 45-46), Section 3.2 (eq. (3.13)).
 
 open Matrix
 
+theorem Complex.star_I_pow_mul_self (k : ℕ) : star (Complex.I ^ k) * Complex.I ^ k = 1 := by
+  rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
+    one_pow]
+
 namespace Pauli
 
 /-- The character `k ↦ i^k` of the phases `ZMod 4`. -/
@@ -49,6 +53,9 @@ noncomputable def phaseChar : AddChar (ZMod 4) ℂ :=
   AddChar.zmodChar 4 (ζ := Complex.I) Complex.I_pow_four
 
 theorem phaseChar_apply (k : ZMod 4) : phaseChar k = Complex.I ^ k.val := rfl
+
+theorem normSq_phaseChar (a : ZMod 4) : Complex.normSq (phaseChar a) = 1 := by
+  rw [phaseChar_apply, map_pow, Complex.normSq_I, one_pow]
 
 @[simp] theorem phaseChar_one : phaseChar 1 = Complex.I := by
   rw [phaseChar_apply, show (1 : ZMod 4).val = 1 from rfl, pow_one]

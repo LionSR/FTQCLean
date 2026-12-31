@@ -52,22 +52,6 @@ theorem transpose_qubit_hadamard : Qubit.hadamardᵀ = Qubit.hadamard := by
 theorem transpose_qubit_rot (θ : ℝ) : (Qubit.rot θ)ᵀ = Qubit.rot θ :=
   diagonal_transpose _
 
-theorem transpose_cnot {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c ≠ t) :
-    (Clifford.cnot c t)ᵀ = Clifford.cnot c t := by
-  have key : ∀ s s' : V → F2, s' = Function.update s t (s t + s c) →
-      s = Function.update s' t (s' t + s' c) := by
-    intro s s' hs
-    subst hs
-    funext u
-    by_cases hu : u = t
-    · subst hu
-      simp only [Function.update_self, Function.update_of_ne h]
-      rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-    · simp [Function.update_of_ne hu]
-  ext s' s
-  simp only [transpose_apply, Clifford.cnot, of_apply]
-  exact if_congr ⟨key s' s, key s s'⟩ rfl rfl
-
 theorem transpose_toMatrix_Z {V : Type} [Fintype V] [DecidableEq V] (q : V) :
     (Pauli.toMatrix (Pauli.Z q))ᵀ = Pauli.toMatrix (Pauli.Z q) := by
   ext s t
@@ -148,7 +132,7 @@ theorem transpose_locMat_zero (o : Op Q) : (o.locMat 0)ᵀ = o.locMat 0 := by
     simp only [locMat, instrMat, instr, ↓reduceIte, CliffordGate.toMatrix, map_one,
       transpose_one, Clifford.hadamard, Clifford.phaseGate, Clifford.rot, onSite_eq_placeAt,
       placeAt_transpose, transpose_qubit_hadamard, transpose_qubit_rot]
-  · exact transpose_cnot (qubit_zero_ne_one q)
+  · exact Clifford.transpose_cnot (qubit_zero_ne_one q)
   · rw [Pauli.measProj, Pauli.signed_zero, transpose_smul, transpose_add, transpose_one,
       transpose_toMatrix_Z]
   · rw [Pauli.measProj, Pauli.signed_zero, transpose_smul, transpose_add, transpose_one,

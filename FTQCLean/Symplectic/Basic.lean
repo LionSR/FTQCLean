@@ -112,6 +112,17 @@ theorem smul_mk (c : K) (a b : ι → K) : c • mk a b = mk (c • a) (c • b)
 theorem eq_zero_iff {v : Symp ι K} : v = 0 ↔ x v = 0 ∧ z v = 0 := by
   rw [ext_xz_iff, map_zero, map_zero]
 
+/-- The coordinate vector with a one in the `x` part at the site `j`: the Pauli `X` on `j`. -/
+def eX [DecidableEq ι] (j : ι) : Symp ι K := mk (Pi.single j 1) 0
+
+/-- The coordinate vector with a one in the `z` part at the site `j`: the Pauli `Z` on `j`. -/
+def eZ [DecidableEq ι] (j : ι) : Symp ι K := mk 0 (Pi.single j 1)
+
+/-- The action of the controlled-NOT with control `c` and target `t` on Pauli classes: `x_c` is
+added to `x_t` and `z_t` to `z_c` (Gottesman, Table 6.1 and eq. (6.12)). -/
+def cnotAct [DecidableEq ι] (c t : ι) (v : Symp ι K) : Symp ι K :=
+  mk (Function.update (x v) t (x v t + x v c)) (Function.update (z v) c (z v c + z v t))
+
 end Parts
 
 section Ring

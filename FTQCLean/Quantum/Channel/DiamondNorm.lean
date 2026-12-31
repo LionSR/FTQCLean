@@ -431,7 +431,8 @@ theorem rectangularTraceNorm_blockExt_le (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix
           (euclideanOuterProduct u' v') * ((1 : Matrix l l ℂ) ⊗ₖ W')ᴴ)
       ≤ rectangularTraceNorm (blockExt Φ k (euclideanOuterProduct u' v')) :=
         rectangularTraceNorm_mul_conjTranspose_le _ _ _
-          ((Matrix.l2_opNorm_one_kronecker_le W).trans hW) ((Matrix.l2_opNorm_one_kronecker_le W').trans hW')
+          ((Matrix.l2_opNorm_one_kronecker_le W).trans hW) ((Matrix.l2_opNorm_one_kronecker_le
+              W').trans hW')
     _ ≤ diamondNorm Φ * rectangularTraceNorm (euclideanOuterProduct u' v') :=
         rectangularTraceNorm_blockExt_self_le Φ _
     _ ≤ diamondNorm Φ * (‖u'‖ * ‖v'‖) :=

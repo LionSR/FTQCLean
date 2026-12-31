@@ -272,3 +272,10 @@ theorem card_hammingNorm_eq [Zero α] (j : ℕ) :
   simpa [hammingDist_zero_left] using card_hammingDist_eq (0 : ι → α) j
 
 end Card
+
+/-- The binomial coefficient computed through a descending factorial, in time proportional to `k`
+rather than by recursion on `n`. Use it in certificates checked by `decide`. -/
+def Nat.chooseFast (n k : ℕ) : ℕ := n.descFactorial k / k.factorial
+
+theorem Nat.chooseFast_eq (n k : ℕ) : Nat.chooseFast n k = n.choose k :=
+  (Nat.choose_eq_descFactorial_div_factorial n k).symm

@@ -349,7 +349,7 @@ def logZ (q : κ × κ) : Symp (κ × κ) F2 := Symp.mk 0 (Pi.single q 1)
 
 /-- The CSS state `|+⟩_j |0⟩^{⊗ rest}`: stabilizers `X_j` and `Z_q` for `q ≠ j`. -/
 def plusZeroState (j : κ × κ) : Submodule F2 (Symp (κ × κ) F2) :=
-  Submodule.span F2 (insert (HGPCliffordGeneration.logX j) (logZ '' {q | q ≠ j}))
+  Submodule.span F2 (insert (Symp.eX j) (logZ '' {q | q ≠ j}))
 
 /-- The state `S_j |+⟩_j |0⟩^{⊗ rest}`: stabilizers `Y_j` and `Z_q` for `q ≠ j`. -/
 def phaseZeroState (j : κ × κ) : Submodule F2 (Symp (κ × κ) F2) :=
@@ -404,7 +404,7 @@ theorem map_logicalCZS_plusZeroState (i : κ) :
   · refine Symp.ext_xz rfl ?_
     funext q
     rcases q with ⟨a, b⟩
-    simp only [HGPCliffordGeneration.logX, HGPCliffordGeneration.logY, logicalCZS_mk,
+    simp only [Symp.eX, HGPCliffordGeneration.logY, logicalCZS_mk,
       Symp.z_mk, zero_add, Function.comp_apply, Prod.swap_prod_mk,
       Pi.single_apply, Prod.mk.injEq]
     by_cases ha : a = i <;> by_cases hb : b = i <;> simp [ha, hb]

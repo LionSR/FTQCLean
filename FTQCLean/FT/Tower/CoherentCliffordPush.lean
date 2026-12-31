@@ -364,10 +364,6 @@ theorem act_eq_mono (V : PFrame L Q) (ξ : Cfg L Q → ℂ) :
   rw [sum_ite_eq' univ (x + V.pauli.x), ite_eq_left (mem_univ _)]
   ring
 
-theorem star_mul_self_I_pow (n : ℕ) : star (Complex.I ^ n) * Complex.I ^ n = 1 := by
-  rw [Complex.star_def, map_pow, Complex.conj_I, ← mul_pow, neg_mul, Complex.I_mul_I, neg_neg,
-    one_pow]
-
 theorem star_mul_self_neg_one_pow (n : ℕ) : star ((-1 : ℂ) ^ n) * (-1 : ℂ) ^ n = 1 := by
   rw [Complex.star_def, map_pow, map_neg, map_one, ← mul_pow]
   norm_num
@@ -393,7 +389,8 @@ theorem star_mul_self_mono {V : PFrame L Q} (hV : ∀ l b, star (V.cph l b) * V.
           (star ((-1 : ℂ) ^ (V.pauli.z ⬝ᵥ (p.2 + V.pauli.x)).val) *
             (-1) ^ (V.pauli.z ⬝ᵥ (p.2 + V.pauli.x)).val)) := by ring
     _ = 1 := by
-      rw [star_mul_self_ph hV, star_mul_self_I_pow, star_mul_self_neg_one_pow, one_mul, one_mul]
+      rw [star_mul_self_ph hV, Complex.star_I_pow_mul_self, star_mul_self_neg_one_pow, one_mul,
+          one_mul]
 
 end PFrame
 

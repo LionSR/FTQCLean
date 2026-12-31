@@ -63,7 +63,8 @@ theorem phase_add {P : Type} [Fintype P] [DecidableEq P] (a b : Mask P) :
     Scanned.Phase (pa a * pa b) (pa (a + b)) := by
   refine reverse ⟨Toric.Extraction.bitSign (a.2 ⬝ᵥ b.1), ?_, CodeGrowth.W_mul_W ..⟩
   rw [show Toric.Extraction.bitSign (a.2 ⬝ᵥ b.1) =
-    Pauli.phaseChar (F2.toPhase (a.2 ⬝ᵥ b.1)) from (Pauli.phaseChar_toPhase _).symm, Fold.norm]
+    Pauli.phaseChar (F2.toPhase (a.2 ⬝ᵥ b.1)) from (Pauli.phaseChar_toPhase _).symm,
+        Pauli.normSq_phaseChar]
 
 theorem displace {P : Type} [Fintype P] [DecidableEq P] (a : Mask P)
     {x y : (P → F2) → ℂ} (h : Scanned.Phase x y) :

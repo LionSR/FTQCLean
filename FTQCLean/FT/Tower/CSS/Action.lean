@@ -109,7 +109,7 @@ theorem blockFrame_colAct_cnot (m : ℕ) (e : Symp (Fin Kind.cnot.arity × B) F2
     else Symp.mk (Symp.x (blockFrame e c1) + Symp.x (blockFrame e c0))
       (Symp.z (blockFrame e c1)) := by
   fin_cases j <;> funext s <;> rcases s with b | b <;>
-    simp [blockFrame, colCircuit, colAct, colFold, Op.loc, Op.act, cnotAct, blockCol,
+    simp [blockFrame, colCircuit, colAct, colFold, Op.loc, Op.act, Symp.cnotAct, blockCol,
       Function.update_apply, Fin.ext_iff]
 
 /-! ### Preservation of the code -/

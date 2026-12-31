@@ -219,7 +219,7 @@ theorem star_pauliBell_dotProduct_branch_mulVec {r : ℕ} (M : Fin r → Pauli �
       mulVec_smul, conjTranspose_syndromeProj_mulVec_pauliBell, smul_smul]
   rw [hB, hgen, hBx, star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
     smul_eq_mul, ← mul_assoc]
-  have hI := star_I_pow_mul_self k
+  have hI := Complex.star_I_pow_mul_self k
   split_ifs
   · rw [mul_one, hI, one_mul]
   · simp

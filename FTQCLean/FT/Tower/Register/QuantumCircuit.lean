@@ -209,18 +209,18 @@ theorem projErr_sAct_laneEmb (i j : κ) (q : Q) (w : Symp (Q × κ) F2) :
     · funext r; simp [projErr, sAct, h]
 
 theorem projErr_cnotAct_laneEmb (i j : κ) (c t : Q) (w : Symp (Q × κ) F2) :
-    projErr i (cnotAct (laneEmb j c) (laneEmb j t) w) =
-      if i = j then cnotAct c t (projErr i w) else projErr i w := by
+    projErr i (Symp.cnotAct (laneEmb j c) (laneEmb j t) w) =
+      if i = j then Symp.cnotAct c t (projErr i w) else projErr i w := by
   split_ifs with h
   · subst h
     refine Symp.ext_xz ?_ ?_
     · funext r; by_cases hr : r = t
-      · subst hr; simp [projErr, cnotAct]
-      · simp [projErr, cnotAct, hr]
+      · subst hr; simp [projErr, Symp.cnotAct]
+      · simp [projErr, Symp.cnotAct, hr]
     · funext r; by_cases hr : r = c
-      · subst hr; simp [projErr, cnotAct]
-      · simp [projErr, cnotAct, hr]
-  · refine Symp.ext_xz ?_ ?_ <;> (funext r; simp [projErr, cnotAct, h])
+      · subst hr; simp [projErr, Symp.cnotAct]
+      · simp [projErr, Symp.cnotAct, hr]
+  · refine Symp.ext_xz ?_ ?_ <;> (funext r; simp [projErr, Symp.cnotAct, h])
 
 /-- An operation mapped onto lane `j` acts on lane `i` as `o.act` when `i = j` and trivially
 when `i ≠ j`. -/

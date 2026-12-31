@@ -65,10 +65,6 @@ open Pauli QCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (S : StabCode ι)
 
-/-- The values of the character `k ↦ i^k` have absolute value one. -/
-theorem _root_.Pauli.normSq_phaseChar (a : ZMod 4) : Complex.normSq (phaseChar a) = 1 := by
-  rw [phaseChar_apply, map_pow, Complex.normSq_I, one_pow]
-
 /-- `|S|⁻¹ 2ⁿ = K`: the number of elements of a stabilizer times the dimension of its code space
 is `2ⁿ`. -/
 theorem inv_card_mul_two_pow :
@@ -100,7 +96,7 @@ theorem normSq_trace_sigma_mul_projMatrix_codeSpace (v : Symp ι F2) :
   split_ifs with hv
   · obtain ⟨P₀, hP₀, rfl⟩ := mem_hat.1 hv
     rw [sum_eq_single P₀, ite_eq_left rfl, ← mul_assoc, inv_card_mul_two_pow, Complex.normSq_mul,
-      Complex.normSq_natCast, normSq_phaseChar, mul_one, pow_two]
+      Complex.normSq_natCast, Pauli.normSq_phaseChar, mul_one, pow_two]
     · intro P hP hne
       rw [ite_eq_right]
       intro h

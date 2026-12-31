@@ -814,10 +814,7 @@ theorem isClifford_cnotOp (x₀ : κ → F2) : IsClifford (cnotOp x₀) where
     let w : Symp (κ ⊕ Unit) F2 := Symp.mk (cnotMap x₀ (Symp.x v)) (cnotMapT x₀ (Symp.z v))
     let c : ℂ := phaseY v * star (phaseY w)
     have hstar_w : star (phaseY w) * phaseY w = 1 := by
-      have h : ∀ k : ℕ, star (Complex.I ^ k) * Complex.I ^ k = 1 := fun k => by
-        rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I,
-          neg_neg, one_pow]
-      exact h _
+      exact Complex.star_I_pow_mul_self _
     have hconj : cnotOp x₀ * pauli v * (cnotOp x₀)ᴴ = c • pauli w := by
       ext t s
       rw [conjTranspose_cnotOp, Matrix.smul_apply, smul_eq_mul]

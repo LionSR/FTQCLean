@@ -481,8 +481,7 @@ theorem ecA {σ : Unit → ℕ} (hσ : σ () ≤ 1) {W : Op ι κ} (hW : W ∈ g
 
 /-- A power of `i` has modulus one. -/
 theorem I_pow_mul_star_I_pow (n : ℕ) : Complex.I ^ n * star (Complex.I ^ n) = 1 := by
-  rw [star_pow, Complex.star_def, Complex.conj_I, ← mul_pow, mul_neg, Complex.I_mul_I, neg_neg,
-    one_pow]
+  rw [mul_comm, Complex.star_I_pow_mul_self]
 
 /-- A common phase of the two vectors does not change the decoded output. -/
 theorem decodeOut_smul_smul {Λ K B : Type*} [Fintype K] [Fintype B] (D : K → Matrix Λ (ι → F2) ℂ)
