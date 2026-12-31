@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.QubitAMEClassification
-import FTQCLean.Classical.BoseShrikhandeParker
+import FTQCLean.Classical.Tarry
 import Mathlib.FieldTheory.Finite.GaloisField
 
 /-!
@@ -42,6 +42,10 @@ the complete classification of 4-qudit `AME(4, d)` states across **all** local d
   for all local dimensions `d ≥ 2`** — combining the Bose–Shrikhande–Parker theorem (`d ≠ 2, 6`),
   `exists_ame_four_six` (`d = 6`), and Higuchi–Sudbery (`three_le_dim_of_ame_four` at `d = 2`),
   an `AME(4, d)` state (`((4, 1, 3))_d`) exists if and only if `3 ≤ d`.
+* `QCode.not_hasMOLS_six_and_exists_ame_four_six`: **sharp classical-vs-quantum separation for
+  Euler's thirty-six officers problem** — classically no pair of orthogonal Latin squares of order
+  `6` exists (Tarry's theorem `LatinSquares.not_hasMOLS_six_two`), whereas quantumly an `AME(4, 6)`
+  state exists (`exists_ame_four_six`).
 
 ## References
 
@@ -928,14 +932,6 @@ private theorem z2ToComplex_mul_star (x y : ℤ × ℤ) :
     star_add, star_mul', Complex.star_def, Complex.conj_ofReal, map_intCast]
   linear_combination -(x.snd : ℂ) * (y.snd : ℂ) * hsq
 
-private theorem z2Sum_append (l₁ l₂ : List (ℤ × ℤ)) :
-    z2Sum (l₁ ++ l₂) = z2Add (z2Sum l₁) (z2Sum l₂) := by
-  induction l₁ with
-  | nil => simp [z2Sum, z2Add]
-  | cons x xs ih =>
-    simp only [List.cons_append, z2Sum, ih, z2Add, Prod.mk.injEq]
-    constructor <;> ring
-
 private theorem z2ToComplex_z2Sum (l : List (ℤ × ℤ)) :
     z2ToComplex (z2Sum l) = (l.map z2ToComplex).sum := by
   induction l with
@@ -1332,6 +1328,15 @@ theorem exists_ame_four_iff {d : ℕ} [NeZero d] (hd : 2 ≤ d) :
   · rintro ⟨Q, hK, hP⟩
     exact three_le_dim_of_ame_four Q hd hK hP (by simp)
   · exact exists_ame_four
+
+/-- **Sharp classical-vs-quantum separation for Euler's thirty-six officers problem** (Tarry 1900;
+Rather–Burchardt–Bruzda–Rajchel-Mieldzioć–Lakshminarayan–Życzkowski, Phys. Rev. Lett. 128, 080507
+(2022); Pandya, arXiv:2610.16673): there is no classical pair of orthogonal Latin squares of order
+`6` (`¬ LatinSquares.HasMOLS 6 2`), yet a four-quhex `AME(4, 6)` state exists. -/
+theorem not_hasMOLS_six_and_exists_ame_four_six :
+    ¬ LatinSquares.HasMOLS 6 2 ∧
+      ∃ Q : QCode (Fin 4 → ZMod 6), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3 :=
+  ⟨LatinSquares.not_hasMOLS_six_two, exists_ame_four_six⟩
 
 /-- **Complete classification of `AME(4, d)` for `2 ≤ d ≤ 9`** (special case of
 `exists_ame_four_iff`). -/

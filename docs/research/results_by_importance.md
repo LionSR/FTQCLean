@@ -3220,8 +3220,32 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `QCode.exists_ame_nine_qutrit`, `QCode.exists_ame_qutrit_le_ten_iff`,
     `QCode.exists_ame_eight_ququint`, `QCode.exists_ame_eight_of_primePow_factors_ge_five`,
     `QCode.exists_ame_nine_of_odd`, `QCode.exists_ame_ten_of_odd` in
-    `Quantum/Code/QuditStabAME.lean`)).
+    `Quantum/Code/QuditStabAME.lean`);
+    and the Cycle 26 milestones (PR #317 `redundant.lean` workflow + 54 redundant declarations
+    cleaned across 54 files + 2 new modules `Classical/Tarry.lean` and
+    `Quantum/Code/QuditStabAMEEven.lean`):
+    (1) **Tarry's theorem (1900)** `¬ LatinSquares.HasMOLS 6 2` (`LatinSquares.not_hasMOLS_six_two`),
+    the **complete classification of pairs of mutually orthogonal Latin squares**
+    `HasMOLS n 2 ↔ n ≠ 2 ∧ n ≠ 6` (`LatinSquares.hasMOLS_two_iff`, combining Euler 1782, Tarry
+    1900, and Bose–Shrikhande–Parker 1960 via symmetry reduction to the two order-6 derangement
+    classes and kernel-checked `decide +kernel` exact-cover refutation certificates in
+    `Classical/Tarry.lean`), and the **sharp classical-vs-quantum separation for Euler's 36
+    officers** (`QCode.not_hasMOLS_six_and_exists_ame_four_six` in
+    `Quantum/Code/QuditAMEExistence.lean`);
+    (2) Steane-paired **`AME(7, 2q)` for every odd `q ≥ 3`** including **`AME(7, 6)`**
+    (`QCode.exists_ame_seven_two_mul_of_odd`), completing the **all-dimensions classification of
+    `AME(7, d) ↔ 3 ≤ d`** (`QCode.exists_ame_seven`, `QCode.exists_ame_seven_iff`) and the
+    **complete all-dimensions classification of `AME(n, d)` for every `1 ≤ n ≤ 7` and every
+    `d ≥ 2`** (`QCode.exists_ame_le_seven_iff` in `Quantum/Code/QuditGraphAME.lean`);
+    and (3) even-characteristic self-dual `GF(2^m)` stabilizer purity, puncturing, and
+    Artin–Schreier Hermitian-unitary MDS bridge (`EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF`,
+    `EvenFieldStabCode.exists_selfDualSympF_pred`,
+    `QuditStabAME.exists_selfDualSympF_of_artinSchreierMDS`), giving explicit **`AME(10, 4)`**,
+    **`AME(9, 4)`**, and **`AME(10, 8)`** and extending **`AME(9, d)` and `AME(10, d)` to every
+    `d ≥ 3` with `d % 4 ≠ 2`** (`QCode.exists_ame_ten_ququart`, `QCode.exists_ame_nine_ququart`,
+    `QCode.exists_ame_ten_quooct`, `QCode.exists_ame_nine_of_mod_four_ne_two`,
+    `QCode.exists_ame_ten_of_mod_four_ne_two` in `Quantum/Code/QuditStabAMEEven.lean`)).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
-    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); classical Tarry
-    nonexistence of `MOLS(6, 2)`, `AME(7, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`), `AME(8, 4)`/`AME(8, 6)`,
-    and open non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.
+    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); open problem
+    `AME(8, 4)` (and `AME(8, 6)`), `AME(9, d)`/`AME(10, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`), and open
+    non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.

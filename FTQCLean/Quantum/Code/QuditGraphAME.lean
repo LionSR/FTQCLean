@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Code.QuditAMEExistence
 
 /-!
-# Qudit Graph-State `AME(n, d)` Constructions and Complete Classification for `n ≤ 6`
+# Qudit Graph-State `AME(n, d)` Constructions and Complete Classification for `n ≤ 7`
 
 This module proves a unified **ring graph-state purity theorem**
 (`QCode.exists_isQuditPure_of_ringGraphState`): given any finite commutative ring `R` of order `d`
@@ -24,18 +24,20 @@ spans a pure `((n, 1, k + 1))_d` quantum code.
   `QCode.exists_ame_five`, `QCode.exists_ame_six`: universal existence of `AME(n, d)` for every
   local dimension `d ≥ 1` at `n = 1, 2, 3, 5, 6` (via the unimodular integer graphs `K₂`, `K₃`,
   the 5-cycle `C₅`, and the triangular prism `K₃ □ K₂`).
-* `QCode.exists_ame_le_six_iff`: **complete classification of `AME(n, d)` for all `1 ≤ n ≤ 6` and
-  all local dimensions `d ≥ 2`** — an `AME(n, d)` state (`((n, 1, n / 2 + 1))_d`) exists if and
-  only if `n ≠ 4 ∨ 3 ≤ d` (combining `QCode.exists_ame_four_iff` with the universal graph-state
-  constructions for `n ∈ {1, 2, 3, 5, 6}`).
+* `QCode.exists_ame_le_six_iff`: complete classification of `AME(n, d)` for all `1 ≤ n ≤ 6` and
+  all local dimensions `d ≥ 2` (`n ≠ 4 ∨ 3 ≤ d`).
 * `QCode.exists_ame_seven_of_odd`, `QCode.exists_ame_seven_four`, `QCode.exists_ame_seven_eight`,
   `QCode.exists_ame_seven_of_mod_four_ne_two`: existence of `AME(7, d)` (`((7, 1, 4))_d`) for all
   odd `d ≥ 1` (via the `ℤ₇` circulant `{±1, ±2}` graph state), for `d = 4` and `d = 8` (via
   `GF(4)` and `GF(8)` circulant graph states), and hence for every `d ≥ 3` with `d % 4 ≠ 2` by
-  tensor-product closure (`QCode.exists_isQuditPure_mul`). Combined with
-  `QCode.not_ame_seven_qubit` at `d = 2`, this yields
-  `QCode.exists_ame_seven_iff_of_eq_two_or_mod_four_ne_two` (covering every `2 ≤ d ≤ 9`
-  except `d = 6`).
+  tensor-product closure (`QCode.exists_isQuditPure_mul`).
+* `QCode.exists_ame_seven_two_mul_of_odd`: existence of **`AME(7, 2q)` for every odd `q ≥ 3`**
+  (in particular **`AME(7, 6)`**; Shi–Zhang–Zhao–Li) by pairing the two logical basis states
+  `|0_L⟩, |1_L⟩` of the `[[7, 1, 3]]₂` Steane code with two locally `Z`-shifted copies of the
+  `ℤ₇` circulant `{±1, ±2}` graph state whose cross-marginal vanishes on all seven Fano lines.
+* `QCode.exists_ame_seven`, `QCode.exists_ame_seven_iff`, and `QCode.exists_ame_le_seven_iff`:
+  **complete all-dimensions classification of `AME(7, d)` (`↔ 3 ≤ d`) and `AME(n, d)` for every
+  `1 ≤ n ≤ 7` and every local dimension `d ≥ 2`** (`(n ≠ 4 ∧ n ≠ 7) ∨ 3 ≤ d`).
 
 ## References
 
@@ -44,6 +46,8 @@ spans a pure `((n, 1, k + 1))_d` quantum code.
   Quantum 4, 284 (2020), arXiv:1907.07733.
 * F. Huber, O. Gühne, and J. Siewert, *Absolutely maximally entangled states of seven qubits do
   not exist*, Phys. Rev. Lett. 118, 200502 (2017), arXiv:1608.06228.
+* F. Shi, L. Zhang, X. Zhao, and M.-S. Li, resolution of `AME(7, 2q)` for odd `q ≥ 3` via Steane
+  logical states paired with odd-dimensional graph states.
 -/
 
 open Finset Matrix Module
@@ -1022,12 +1026,894 @@ theorem exists_ame_seven_of_mod_four_ne_two {d : ℕ} [NeZero d] (h3 : 3 ≤ d) 
     exact exists_ame_seven_cast hm_eq
       (exists_isQuditPure_mul (exists_ame_seven_two_pow k hk2) (exists_ame_seven_of_odd hm_odd))
 
-/-- **Classification of `AME(7, d)` for all `d ≥ 2` with `d = 2 ∨ d % 4 ≠ 2`** (in particular
-for every `2 ≤ d ≤ 9` with `d ≠ 6`): `AME(7, d)` exists iff `3 ≤ d`, combining
-Huber–Gühne–Siewert (`not_ame_seven_qubit`) at `d = 2` with
-`exists_ame_seven_of_mod_four_ne_two`. -/
-theorem exists_ame_seven_iff_of_eq_two_or_mod_four_ne_two {d : ℕ} [NeZero d]
-    (hd : 2 ≤ d) (h : d = 2 ∨ d % 4 ≠ 2) :
+/-! #### Steane-paired `AME(7, 2q)` for every odd `q ≥ 3` and complete `AME(7, d)` classification -/
+
+private def hammingCol (i : Fin 7) (k : Fin 3) : ZMod 2 :=
+  if ((i.val + 1) >>> k.val) &&& 1 == 1 then 1 else 0
+
+private def hammingSyn (b : Fin 7 → Bool) : Fin 3 → ZMod 2 :=
+  fun k => ∑ i : Fin 7, if b i then hammingCol i k else 0
+
+private def boolParity (b : Fin 7 → Bool) : ZMod 2 :=
+  ∑ i : Fin 7, if b i then (1 : ZMod 2) else 0
+
+private def isSteaneEven (b : Fin 7 → Bool) : Prop :=
+  hammingSyn b = 0 ∧ boolParity b = 0
+
+private def isSteaneOdd (b : Fin 7 → Bool) : Prop :=
+  hammingSyn b = 0 ∧ boolParity b = 1
+
+private instance (b : Fin 7 → Bool) : Decidable (isSteaneEven b) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+private instance (b : Fin 7 → Bool) : Decidable (isSteaneOdd b) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+private def isFanoLine (S : Finset (Fin 7)) : Prop :=
+  S.card = 3 ∧ ∀ k : Fin 3, ∑ i ∈ S, hammingCol i k = 0
+
+private def mergeBool (S : Finset (Fin 7)) (r : {i // i ∈ S} → Bool) (c : {i // i ∉ S} → Bool) :
+    Fin 7 → Bool :=
+  fun i => if h : i ∈ S then r ⟨i, h⟩ else c ⟨i, h⟩
+
+private theorem hammingSyn_xor (a b : Fin 7 → Bool) :
+    hammingSyn (fun i => xor (a i) (b i)) = hammingSyn a + hammingSyn b := by
+  funext k
+  simp only [hammingSyn, Pi.add_apply, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  by_cases ha : a i = true <;> by_cases hb : b i = true <;>
+    simp [ha, hb, CharTwo.add_self_eq_zero]
+
+private theorem boolParity_xor (a b : Fin 7 → Bool) :
+    boolParity (fun i => xor (a i) (b i)) = boolParity a + boolParity b := by
+  simp only [boolParity, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  by_cases ha : a i = true <;> by_cases hb : b i = true <;>
+    simp [ha, hb, CharTwo.add_self_eq_zero]
+
+private theorem boolParity_eq_card_cast (w : Fin 7 → Bool) :
+    boolParity w = ((univ.filter fun i : Fin 7 => w i = true).card : ZMod 2) := by
+  simp [boolParity, sum_boole]
+
+private theorem hammingCol_ne_zero : ∀ i : Fin 7, hammingCol i ≠ 0 := by decide
+
+private theorem hammingCol_injective : Function.Injective hammingCol := by
+  intro i j hij
+  have h : ∀ a b : Fin 7, hammingCol a = hammingCol b → a = b := by decide
+  exact h i j hij
+
+private theorem steaneEven_eq_of_agree_compl {S : Finset (Fin 7)} (hS : S.card = 3)
+    {a b : Fin 7 → Bool} (ha : isSteaneEven a) (hb : isSteaneEven b)
+    (hagree : ∀ j, j ∉ S → a j = b j) : a = b := by
+  let w : Fin 7 → Bool := fun i => xor (a i) (b i)
+  have hsyn : hammingSyn w = 0 := by
+    rw [hammingSyn_xor, ha.1, hb.1, add_zero]
+  have hpar : boolParity w = 0 := by
+    rw [boolParity_xor, ha.2, hb.2, add_zero]
+  set supp := univ.filter fun i : Fin 7 => w i = true
+  have hsub : supp ⊆ S := by
+    intro i hi
+    by_contra hiS
+    have hwi : w i = true := (mem_filter.1 hi).2
+    have heq : a i = b i := hagree i hiS
+    simp [w, heq] at hwi
+  have hle3 : supp.card ≤ 3 := (card_le_card hsub).trans hS.le
+  have heven : supp.card % 2 = 0 := by
+    rw [boolParity_eq_card_cast] at hpar
+    exact Nat.even_iff.1 (ZMod.natCast_eq_zero_iff_even.1 hpar)
+  have hcard02 : supp.card = 0 ∨ supp.card = 2 := by omega
+  rcases hcard02 with h0 | h2
+  · have hemp : supp = ∅ := card_eq_zero.1 h0
+    funext i
+    have hwi : w i = false := by
+      by_contra htrue
+      have hmem : i ∈ supp := mem_filter.2 ⟨mem_univ i, Bool.eq_true_of_not_eq_false htrue⟩
+      exact notMem_empty i (hemp ▸ hmem)
+    cases ha' : a i <;> cases hb' : b i <;> simp_all [w]
+  · exfalso
+    obtain ⟨i, j, hij, hsupp_eq⟩ := card_eq_two.1 h2
+    have hcol : hammingCol i = hammingCol j := by
+      funext k
+      have hk := congrFun hsyn k
+      simp only [hammingSyn, Pi.zero_apply] at hk
+      rw [← sum_filter, show (univ.filter fun x : Fin 7 => w x = true) = {i, j} from hsupp_eq,
+        sum_pair hij] at hk
+      exact CharTwo.add_eq_zero.1 hk
+    exact hij (hammingCol_injective hcol)
+
+private theorem steaneOdd_eq_of_agree_compl {S : Finset (Fin 7)} (hS : S.card = 3)
+    {a b : Fin 7 → Bool} (ha : isSteaneOdd a) (hb : isSteaneOdd b)
+    (hagree : ∀ j, j ∉ S → a j = b j) : a = b := by
+  let w : Fin 7 → Bool := fun i => xor (a i) (b i)
+  have hsyn : hammingSyn w = 0 := by
+    rw [hammingSyn_xor, ha.1, hb.1, add_zero]
+  have hpar : boolParity w = 0 := by
+    rw [boolParity_xor, ha.2, hb.2]
+    decide
+  have hw0 : w = fun _ => false :=
+    steaneEven_eq_of_agree_compl hS ⟨hsyn, hpar⟩
+      ⟨by funext k; simp [hammingSyn], by simp [boolParity]⟩
+      fun j hj => by simp [w, hagree j hj]
+  funext i
+  have hwi := congrFun hw0 i
+  dsimp only [w] at hwi
+  cases ha' : a i <;> cases hb' : b i <;> simp [ha', hb'] at hwi ⊢
+
+private theorem isFanoLine_of_steaneEven_steaneOdd {S : Finset (Fin 7)} (hS : S.card = 3)
+    {a b : Fin 7 → Bool} (ha : isSteaneEven a) (hb : isSteaneOdd b)
+    (hagree : ∀ j, j ∉ S → a j = b j) : isFanoLine S := by
+  let w : Fin 7 → Bool := fun i => xor (a i) (b i)
+  have hsyn : hammingSyn w = 0 := by
+    rw [hammingSyn_xor, ha.1, hb.1, add_zero]
+  have hpar : boolParity w = 1 := by
+    rw [boolParity_xor, ha.2, hb.2, zero_add]
+  set supp := univ.filter fun i : Fin 7 => w i = true
+  have hsub : supp ⊆ S := by
+    intro i hi
+    by_contra hiS
+    have hwi : w i = true := (mem_filter.1 hi).2
+    simp [w, hagree i hiS] at hwi
+  have hle3 : supp.card ≤ 3 := (card_le_card hsub).trans hS.le
+  have hodd : supp.card % 2 = 1 := by
+    rw [boolParity_eq_card_cast] at hpar
+    have hne : (supp.card : ZMod 2) ≠ 0 := by rw [hpar]; decide
+    have hnot : ¬ Even supp.card := fun he => hne (ZMod.natCast_eq_zero_iff_even.2 he)
+    rw [Nat.not_even_iff_odd] at hnot
+    exact Nat.odd_iff.1 hnot
+  have hne1 : supp.card ≠ 1 := by
+    intro h1
+    obtain ⟨i, hsupp_eq⟩ := card_eq_one.1 h1
+    apply hammingCol_ne_zero i
+    funext k
+    have hk := congrFun hsyn k
+    simp only [hammingSyn, Pi.zero_apply] at hk
+    rw [← sum_filter, show (univ.filter fun x : Fin 7 => w x = true) = {i} from hsupp_eq,
+      sum_singleton] at hk
+    exact hk
+  have hcard3 : supp.card = 3 := by omega
+  have hsupp_eq_S : supp = S := eq_of_subset_of_card_le hsub (by omega)
+  refine ⟨hS, fun k => ?_⟩
+  have hk := congrFun hsyn k
+  simp only [hammingSyn, Pi.zero_apply] at hk
+  rw [← sum_filter] at hk
+  simpa [supp, hsupp_eq_S] using hk
+
+private def hamming4SynBit (j₀ j₁ j₂ j₃ : Fin 7) (m : Fin 16) : ℕ :=
+  (if m.val.testBit 0 then j₀.val + 1 else 0) ^^^
+  (if m.val.testBit 1 then j₁.val + 1 else 0) ^^^
+  (if m.val.testBit 2 then j₂.val + 1 else 0) ^^^
+  (if m.val.testBit 3 then j₃.val + 1 else 0)
+
+private theorem hamming4SynBit_fiber_card :
+    ∀ (j₀ j₁ j₂ j₃ : Fin 7), j₀ < j₁ → j₁ < j₂ → j₂ < j₃ →
+    ∀ (t : Fin 8),
+      ((univ : Finset (Fin 16)).filter fun m => hamming4SynBit j₀ j₁ j₂ j₃ m = t.val).card = 2 := by
+  decide
+
+private theorem hammingCol_eq_testBit (i : Fin 7) (k : Fin 3) :
+    hammingCol i k = if (i.val + 1).testBit k.val then 1 else 0 := by
+  fin_cases i <;> fin_cases k <;> decide
+
+private theorem testBit_pack3 (z0 z1 z2 : ZMod 2) (k : Fin 3) :
+    (match k with | 0 => z0 | 1 => z1 | 2 => z2) =
+    if ((if z0 = 1 then 1 else 0) + (if z1 = 1 then 2 else 0) +
+        (if z2 = 1 then 4 else 0)).testBit k.val then 1 else 0 := by
+  fin_cases z0 <;> fin_cases z1 <;> fin_cases z2 <;> fin_cases k <;> decide
+
+private theorem testBit_pack4 (b0 b1 b2 b3 : Bool) (r : Fin 4) :
+    ((if b0 then 1 else 0) + (if b1 then 2 else 0) +
+     (if b2 then 4 else 0) + (if b3 then 8 else 0)).testBit r.val =
+    match r with | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3 := by
+  fin_cases r <;> cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
+
+private theorem zmod2_ite_add_ite (p q : Bool) :
+    (if p then (1 : ZMod 2) else 0) + (if q then (1 : ZMod 2) else 0) =
+      if xor p q then 1 else 0 := by
+  cases p <;> cases q <;> decide
+
+private theorem zmod2_bool_and_ite (b c : Bool) :
+    (if b then (if c then (1 : ZMod 2) else 0) else 0) = if b && c then 1 else 0 := by
+  cases b <;> cases c <;> decide
+
+private theorem steane_fiber_card_eq_two {S : Finset (Fin 7)} (hS : S.card = 3)
+    (bS : {i // i ∈ S} → Bool) :
+    (univ.filter fun c : {i // i ∉ S} → Bool => hammingSyn (mergeBool S bS c) = 0).card = 2 := by
+  classical
+  have hSc : Sᶜ.card = 4 := by
+    have hsum := card_add_card_compl S
+    simp only [Fintype.card_fin, hS] at hsum
+    omega
+  let e := Sᶜ.orderIsoOfFin hSc
+  let j₀ : Fin 7 := (e 0).val
+  let j₁ : Fin 7 := (e 1).val
+  let j₂ : Fin 7 := (e 2).val
+  let j₃ : Fin 7 := (e 3).val
+  have h01 : j₀ < j₁ := e.strictMono (by decide : (0 : Fin 4) < 1)
+  have h12 : j₁ < j₂ := e.strictMono (by decide : (1 : Fin 4) < 2)
+  have h23 : j₂ < j₃ := e.strictMono (by decide : (2 : Fin 4) < 3)
+  let tVec : Fin 3 → ZMod 2 := fun k => ∑ i : {i // i ∈ S}, if bS i then hammingCol i.val k else 0
+  let tNat : ℕ :=
+    (if tVec 0 = 1 then 1 else 0) + (if tVec 1 = 1 then 2 else 0) + (if tVec 2 = 1 then 4 else 0)
+  have htLt : tNat < 8 := by dsimp only [tNat]; split_ifs <;> omega
+  let t : Fin 8 := ⟨tNat, htLt⟩
+  have htBit : ∀ k : Fin 3, tVec k = if t.val.testBit k.val then 1 else 0 := by
+    intro k
+    have h := testBit_pack3 (tVec 0) (tVec 1) (tVec 2) k
+    fin_cases k <;> exact h
+  -- Bijection between `{i // i ∉ S} → Bool` and `Fin 16` via `e`.
+  let toFin16 : ({i // i ∉ S} → Bool) → Fin 16 := fun c =>
+    ⟨(if c ⟨j₀, mem_compl.1 (e 0).property⟩ then 1 else 0) +
+     (if c ⟨j₁, mem_compl.1 (e 1).property⟩ then 2 else 0) +
+     (if c ⟨j₂, mem_compl.1 (e 2).property⟩ then 4 else 0) +
+     (if c ⟨j₃, mem_compl.1 (e 3).property⟩ then 8 else 0), by split_ifs <;> omega⟩
+  have hbit_toFin16 : ∀ (c : {i // i ∉ S} → Bool) (r : Fin 4),
+      (toFin16 c).val.testBit r.val = c ⟨(e r).val, mem_compl.1 (e r).property⟩ := by
+    intro c r
+    have h := testBit_pack4
+      (c ⟨j₀, mem_compl.1 (e 0).property⟩)
+      (c ⟨j₁, mem_compl.1 (e 1).property⟩)
+      (c ⟨j₂, mem_compl.1 (e 2).property⟩)
+      (c ⟨j₃, mem_compl.1 (e 3).property⟩) r
+    fin_cases r <;> simpa [toFin16, j₀, j₁, j₂, j₃] using h
+  have htoFin16_inj : Function.Injective toFin16 := by
+    intro c₁ c₂ heq
+    funext ⟨x, hx⟩
+    obtain ⟨r, hr⟩ := e.surjective ⟨x, mem_compl.2 hx⟩
+    have h1 := hbit_toFin16 c₁ r
+    have h2 := hbit_toFin16 c₂ r
+    rw [heq] at h1
+    have hxr : (⟨(e r).val, mem_compl.1 (e r).property⟩ : {i // i ∉ S}) = ⟨x, hx⟩ :=
+      Subtype.ext (congrArg (fun p : ↥Sᶜ => p.val) hr)
+    rw [hxr] at h1 h2
+    exact h1.symm.trans h2
+  have htoFin16_surj : Function.Surjective toFin16 := by
+    intro m
+    refine ⟨fun x => m.val.testBit (e.symm ⟨x.val, mem_compl.2 x.property⟩).val, ?_⟩
+    apply Fin.ext
+    have h0 : (e.symm ⟨j₀, (e 0).property⟩) = 0 := e.symm_apply_apply 0
+    have h1 : (e.symm ⟨j₁, (e 1).property⟩) = 1 := e.symm_apply_apply 1
+    have h2 : (e.symm ⟨j₂, (e 2).property⟩) = 2 := e.symm_apply_apply 2
+    have h3 : (e.symm ⟨j₃, (e 3).property⟩) = 3 := e.symm_apply_apply 3
+    dsimp only [toFin16]
+    simp only [h0, h1, h2, h3]
+    fin_cases m <;> decide
+  have hiff : ∀ c : {i // i ∉ S} → Bool,
+      hammingSyn (mergeBool S bS c) = 0 ↔ hamming4SynBit j₀ j₁ j₂ j₃ (toFin16 c) = t.val := by
+    intro c
+    have hsplit : ∀ k : Fin 3,
+        hammingSyn (mergeBool S bS c) k =
+          tVec k + ((if (toFin16 c).val.testBit 0 then hammingCol j₀ k else 0) +
+                    (if (toFin16 c).val.testBit 1 then hammingCol j₁ k else 0) +
+                    (if (toFin16 c).val.testBit 2 then hammingCol j₂ k else 0) +
+                    (if (toFin16 c).val.testBit 3 then hammingCol j₃ k else 0)) := by
+      intro k
+      dsimp only [hammingSyn, tVec]
+      rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ S)]
+      congr 1
+      · refine sum_congr (by ext; simp) fun i _ => ?_
+        simp [mergeBool, i.property]
+      · have hcompl_eq :
+            (∑ x : {x // ¬ x ∈ S}, if mergeBool S bS c x.val then hammingCol x.val k else 0) =
+            ∑ r : Fin 4, if c ⟨(e r).val, mem_compl.1 (e r).property⟩ then
+              hammingCol (e r).val k else 0 := by
+          let e' : Fin 4 ≃ {x // ¬ x ∈ S} :=
+            { toFun := fun r => ⟨(e r).val, mem_compl.1 (e r).property⟩
+              invFun := fun x => e.symm ⟨x.val, mem_compl.2 x.property⟩
+              left_inv := fun r => e.symm_apply_apply r
+              right_inv := fun x =>
+                Subtype.ext (congrArg (fun p : ↥Sᶜ => p.val) (e.apply_symm_apply _)) }
+          exact (Fintype.sum_equiv e' _ _ fun r => by
+            simp only [e', Equiv.coe_fn_mk, mergeBool,
+              mem_compl.1 (e r).property, ↓reduceDIte]).symm
+        rw [hcompl_eq, Fin.sum_univ_four]
+        simp only [← hbit_toFin16]
+        rfl
+    have hbit_eq : ∀ k : Fin 3,
+        ((if (toFin16 c).val.testBit 0 then hammingCol j₀ k else 0) +
+         (if (toFin16 c).val.testBit 1 then hammingCol j₁ k else 0) +
+         (if (toFin16 c).val.testBit 2 then hammingCol j₂ k else 0) +
+         (if (toFin16 c).val.testBit 3 then hammingCol j₃ k else 0)) =
+        if (hamming4SynBit j₀ j₁ j₂ j₃ (toFin16 c)).testBit k.val then 1 else 0 := by
+      intro k
+      have htb : ∀ (b : Bool) (n : ℕ),
+          (if b then n else 0).testBit k.val = (b && n.testBit k.val) := by
+        intro b n; cases b <;> simp
+      simp only [hamming4SynBit, Nat.testBit_xor, htb, hammingCol_eq_testBit,
+        zmod2_bool_and_ite, zmod2_ite_add_ite]
+    have hlt8 : hamming4SynBit j₀ j₁ j₂ j₃ (toFin16 c) < 8 := by
+      dsimp only [hamming4SynBit]
+      have hxor_lt : ∀ a b : ℕ, a < 8 → b < 8 → a ^^^ b < 8 := by
+        intro a b ha hb
+        exact Nat.xor_lt_two_pow (n := 3) ha hb
+      refine hxor_lt _ _ (hxor_lt _ _ (hxor_lt _ _ ?_ ?_) ?_) ?_ <;>
+        (split_ifs <;> omega)
+    constructor
+    · intro h0
+      apply Nat.eq_of_testBit_eq
+      intro k
+      by_cases hk : k < 3
+      · have hk0 := congrFun h0 ⟨k, hk⟩
+        simp only [Pi.zero_apply] at hk0
+        rw [hsplit ⟨k, hk⟩, hbit_eq ⟨k, hk⟩, htBit ⟨k, hk⟩] at hk0
+        cases hA : (t.val).testBit k <;>
+        cases hB : (hamming4SynBit j₀ j₁ j₂ j₃ (toFin16 c)).testBit k
+        · rfl
+        · simp [hA, hB] at hk0
+        · simp [hA, hB] at hk0
+        · rfl
+      · have h3le : 3 ≤ k := by omega
+        have h8le : 8 ≤ 2 ^ k := by
+          calc 8 = 2 ^ 3 := by decide
+            _ ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) h3le
+        rw [Nat.testBit_eq_false_of_lt (lt_of_lt_of_le hlt8 h8le),
+            Nat.testBit_eq_false_of_lt (lt_of_lt_of_le t.isLt h8le)]
+    · intro heq
+      funext k
+      simp only [Pi.zero_apply]
+      rw [hsplit k, hbit_eq k, htBit k, heq]
+      exact CharTwo.add_self_eq_zero _
+  refine (Finset.card_bij (fun c _ => toFin16 c) ?_ ?_ ?_).trans
+    (hamming4SynBit_fiber_card j₀ j₁ j₂ j₃ h01 h12 h23 t)
+  · intro c hc
+    exact mem_filter.2 ⟨mem_univ _, (hiff c).1 (mem_filter.1 hc).2⟩
+  · intro c₁ _ c₂ _ h
+    exact htoFin16_inj h
+  · intro m hm
+    obtain ⟨c, rfl⟩ := htoFin16_surj m
+    exact ⟨c, mem_filter.2 ⟨mem_univ _, (hiff c).2 (mem_filter.1 hm).2⟩, rfl⟩
+
+/-- Local `Z`-shift vector `v7` making the cross-marginal of the shifted `ℤ₇` circulant `{±1, ±2}`
+graph state vanish on every Fano line for every odd `q ≥ 3`. -/
+private def v7Shift : Fin 7 → ℤ := ![-1, -1, -1, 0, 1, 0, 0]
+
+/-- Explicit integer cofactor vector supported on `Sᶜ` for each of the seven Fano lines `S`. -/
+private def fanoCofactor (i₀ i₁ i₂ : Fin 7) : Fin 7 → ℤ :=
+  if i₀ = 0 ∧ i₁ = 1 ∧ i₂ = 2 then ![0, 0, 0, -1, 1, -1, 1]
+  else if i₀ = 0 ∧ i₁ = 3 ∧ i₂ = 4 then ![0, 0, 1, 0, 0, -1, 0]
+  else if i₀ = 0 ∧ i₁ = 5 ∧ i₂ = 6 then ![0, -1, 1, -1, 1, 0, 0]
+  else if i₀ = 1 ∧ i₁ = 3 ∧ i₂ = 5 then ![-1, 0, 0, 0, 0, 0, 1]
+  else if i₀ = 1 ∧ i₁ = 4 ∧ i₂ = 6 then ![0, 0, 1, -1, 0, 0, 0]
+  else if i₀ = 2 ∧ i₁ = 3 ∧ i₂ = 6 then ![0, 1, 0, 0, -1, 0, 0]
+  else ![0, 1, 0, -1, 0, 0, 1]
+
+private theorem fanoCofactor_spec :
+    ∀ (i₀ i₁ i₂ : Fin 7), i₀ < i₁ → i₁ < i₂ →
+      (∀ k : Fin 3, hammingCol i₀ k + hammingCol i₁ k + hammingCol i₂ k = 0) →
+      let c := fanoCofactor i₀ i₁ i₂
+      c i₀ = 0 ∧ c i₁ = 0 ∧ c i₂ = 0 ∧
+      (∑ j : Fin 7, c j * adjCirc7 i₀ j = 0) ∧
+      (∑ j : Fin 7, c j * adjCirc7 i₁ j = 0) ∧
+      (∑ j : Fin 7, c j * adjCirc7 i₂ j = 0) ∧
+      (∑ j : Fin 7, c j * v7Shift j = 1 ∨
+       ∑ j : Fin 7, c j * v7Shift j = -1 ∨
+       ∑ j : Fin 7, c j * v7Shift j = 2 ∨
+       ∑ j : Fin 7, c j * v7Shift j = -2) := by
+  decide
+
+private theorem adjCirc7_symm : ∀ i j : Fin 7, adjCirc7 i j = adjCirc7 j i := by decide
+
+private theorem adjCirc7_ker_trivial {q : ℕ} [NeZero q] (hodd : Odd q) :
+    ∀ (S : Finset (Fin 7)), S.card = 3 →
+      ∀ v : {i // i ∈ S} → ZMod q,
+        (∀ j : {j // j ∉ S}, ∑ i : {i // i ∈ S}, (adjCirc7 i.val j.val : ZMod q) * v i = 0) →
+        v = 0 := by
+  have hdet : ∀ i₀ i₁ i₂ : Fin 7, i₀ < i₁ → i₁ < i₂ →
+      ∃ j₀ j₁ j₂ : Fin 7,
+        j₀ ≠ i₀ ∧ j₀ ≠ i₁ ∧ j₀ ≠ i₂ ∧
+        j₁ ≠ i₀ ∧ j₁ ≠ i₁ ∧ j₁ ≠ i₂ ∧
+        j₂ ≠ i₀ ∧ j₂ ≠ i₁ ∧ j₂ ≠ i₂ ∧
+        (det3 (adjCirc7 i₀ j₀) (adjCirc7 i₀ j₁) (adjCirc7 i₀ j₂)
+              (adjCirc7 i₁ j₀) (adjCirc7 i₁ j₁) (adjCirc7 i₁ j₂)
+              (adjCirc7 i₂ j₀) (adjCirc7 i₂ j₁) (adjCirc7 i₂ j₂) = 1 ∨
+         det3 (adjCirc7 i₀ j₀) (adjCirc7 i₀ j₁) (adjCirc7 i₀ j₂)
+              (adjCirc7 i₁ j₀) (adjCirc7 i₁ j₁) (adjCirc7 i₁ j₂)
+              (adjCirc7 i₂ j₀) (adjCirc7 i₂ j₁) (adjCirc7 i₂ j₂) = -1 ∨
+         det3 (adjCirc7 i₀ j₀) (adjCirc7 i₀ j₁) (adjCirc7 i₀ j₂)
+              (adjCirc7 i₁ j₀) (adjCirc7 i₁ j₁) (adjCirc7 i₁ j₂)
+              (adjCirc7 i₂ j₀) (adjCirc7 i₂ j₁) (adjCirc7 i₂ j₂) = 2 ∨
+         det3 (adjCirc7 i₀ j₀) (adjCirc7 i₀ j₁) (adjCirc7 i₀ j₂)
+              (adjCirc7 i₁ j₀) (adjCirc7 i₁ j₁) (adjCirc7 i₁ j₂)
+              (adjCirc7 i₂ j₀) (adjCirc7 i₂ j₁) (adjCirc7 i₂ j₂) = -2) := by
+    decide
+  refine ker_trivial_card_three (fun i j => (adjCirc7 i j : ZMod q)) fun i₀ i₁ i₂ h01 h12 => ?_
+  obtain ⟨j₀, j₁, j₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, hu⟩ := hdet i₀ i₁ i₂ h01 h12
+  refine ⟨j₀, j₁, j₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_⟩
+  have hcast :
+      det3 (adjCirc7 i₀ j₀ : ZMod q) (adjCirc7 i₀ j₁) (adjCirc7 i₀ j₂)
+           (adjCirc7 i₁ j₀) (adjCirc7 i₁ j₁) (adjCirc7 i₁ j₂)
+           (adjCirc7 i₂ j₀) (adjCirc7 i₂ j₁) (adjCirc7 i₂ j₂) =
+      ((det3 (adjCirc7 i₀ j₀) (adjCirc7 i₀ j₁) (adjCirc7 i₀ j₂)
+             (adjCirc7 i₁ j₀) (adjCirc7 i₁ j₁) (adjCirc7 i₁ j₂)
+             (adjCirc7 i₂ j₀) (adjCirc7 i₂ j₁) (adjCirc7 i₂ j₂) : ℤ) : ZMod q) := by
+    simp [det3]
+  rw [hcast]
+  exact isUnit_intCast_zmod_of_odd hodd hu
+
+private theorem fanoLine_shift_not_mem_rowspace {q : ℕ} [NeZero q] (h3 : 3 ≤ q) (hodd : Odd q)
+    {S : Finset (Fin 7)} (hF : isFanoLine S) (u : {i // i ∈ S} → ZMod q) :
+    (fun j : {j // j ∉ S} =>
+      ∑ i : {i // i ∈ S}, (adjCirc7 i.val j.val : ZMod q) * u i -
+        (v7Shift j.val : ZMod q)) ≠ 0 := by
+  intro hz
+  let e := S.orderIsoOfFin hF.1
+  let i₀ : Fin 7 := (e 0).val
+  let i₁ : Fin 7 := (e 1).val
+  let i₂ : Fin 7 := (e 2).val
+  have h01 : i₀ < i₁ := e.strictMono (by decide : (0 : Fin 3) < 1)
+  have h12 : i₁ < i₂ := e.strictMono (by decide : (1 : Fin 3) < 2)
+  have hSeq : S = {i₀, i₁, i₂} := by
+    ext x
+    simp only [mem_insert, mem_singleton]
+    constructor
+    · intro hx
+      obtain ⟨r, hr⟩ := e.surjective ⟨x, hx⟩
+      fin_cases r
+      · left; exact (congrArg Subtype.val hr).symm
+      · right; left; exact (congrArg Subtype.val hr).symm
+      · right; right; exact (congrArg Subtype.val hr).symm
+    · rintro (rfl | rfl | rfl)
+      · exact (e 0).property
+      · exact (e 1).property
+      · exact (e 2).property
+  have hfanoCol : ∀ k : Fin 3, hammingCol i₀ k + hammingCol i₁ k + hammingCol i₂ k = 0 := by
+    intro k
+    have hk := hF.2 k
+    rw [hSeq, sum_insert (by simp [h01.ne, (h01.trans h12).ne]), sum_pair h12.ne,
+      ← add_assoc] at hk
+    exact hk
+  obtain ⟨hc0, hc1, hc2, ha0, ha1, ha2, hvu⟩ := fanoCofactor_spec i₀ i₁ i₂ h01 h12 hfanoCol
+  set c := fanoCofactor i₀ i₁ i₂
+  have hcS : ∀ j ∈ S, c j = 0 := by
+    intro j hj
+    rw [hSeq] at hj
+    simp only [mem_insert, mem_singleton] at hj
+    rcases hj with rfl | rfl | rfl <;> assumption
+  have hzero : ∑ j : {j // j ∉ S}, (c j.val : ZMod q) *
+      (∑ i : {i // i ∈ S}, (adjCirc7 i.val j.val : ZMod q) * u i - (v7Shift j.val : ZMod q)) = 0 :=
+    sum_eq_zero fun j _ => by rw [congrFun hz j, Pi.zero_apply, mul_zero]
+  have hsplit :
+      (∑ j : {j // j ∉ S}, (c j.val : ZMod q) *
+        (∑ i : {i // i ∈ S}, (adjCirc7 i.val j.val : ZMod q) * u i - (v7Shift j.val : ZMod q))) =
+      (∑ i : {i // i ∈ S}, (∑ j : {j // j ∉ S}, (c j.val : ZMod q) *
+        (adjCirc7 i.val j.val : ZMod q)) * u i) -
+      ∑ j : {j // j ∉ S}, (c j.val : ZMod q) * (v7Shift j.val : ZMod q) := by
+    simp_rw [mul_sub, sum_sub_distrib, mul_sum]
+    congr 1
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_mul]
+    refine sum_congr rfl fun j _ => by ring
+  have hfull_A : ∀ i : {i // i ∈ S},
+      ∑ j : {j // j ∉ S}, (c j.val : ZMod q) * (adjCirc7 i.val j.val : ZMod q) = 0 := by
+    intro i
+    have hsum : (∑ j : {j // j ∉ S}, (c j.val : ZMod q) * (adjCirc7 i.val j.val : ZMod q)) =
+        ((∑ j : Fin 7, c j * adjCirc7 i.val j : ℤ) : ZMod q) := by
+      push_cast
+      have hS0 : ∑ x ∈ S, (c x : ZMod q) * (adjCirc7 i.val x : ZMod q) = 0 :=
+        sum_eq_zero fun x hx => by rw [hcS x hx, Int.cast_zero, zero_mul]
+      have htot : ∑ x ∈ Sᶜ, (c x : ZMod q) * (adjCirc7 i.val x : ZMod q) =
+          ∑ x : Fin 7, (c x : ZMod q) * (adjCirc7 i.val x : ZMod q) := by
+        rw [← zero_add (∑ x ∈ Sᶜ, _), ← hS0, sum_add_sum_compl]
+      rw [← htot, ← sum_coe_sort Sᶜ]
+      exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ => by simp) _ _ fun _ => rfl
+    rw [hsum]
+    have hiS : i.val ∈ ({i₀, i₁, i₂} : Finset (Fin 7)) := hSeq ▸ i.property
+    simp only [mem_insert, mem_singleton] at hiS
+    rcases hiS with hi | hi | hi <;> simp [hi, ha0, ha1, ha2]
+  have hfull_v : (∑ j : {j // j ∉ S}, (c j.val : ZMod q) * (v7Shift j.val : ZMod q)) =
+      ((∑ j : Fin 7, c j * v7Shift j : ℤ) : ZMod q) := by
+    push_cast
+    have hS0 : ∑ x ∈ S, (c x : ZMod q) * (v7Shift x : ZMod q) = 0 :=
+      sum_eq_zero fun x hx => by rw [hcS x hx, Int.cast_zero, zero_mul]
+    have htot : ∑ x ∈ Sᶜ, (c x : ZMod q) * (v7Shift x : ZMod q) =
+        ∑ x : Fin 7, (c x : ZMod q) * (v7Shift x : ZMod q) := by
+      rw [← zero_add (∑ x ∈ Sᶜ, _), ← hS0, sum_add_sum_compl]
+    rw [← htot, ← sum_coe_sort Sᶜ]
+    exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ => by simp) _ _ fun _ => rfl
+  rw [hsplit, sum_eq_zero fun i _ => by rw [hfull_A i, zero_mul], zero_sub, neg_eq_zero,
+    hfull_v] at hzero
+  have hunit : IsUnit ((∑ j : Fin 7, c j * v7Shift j : ℤ) : ZMod q) :=
+    isUnit_intCast_zmod_of_odd hodd hvu
+  rw [hzero] at hunit
+  have : Nontrivial (ZMod q) := ZMod.nontrivial_iff.2 (by omega)
+  exact not_isUnit_zero hunit
+
+private noncomputable def circ7Vec (q : ℕ) [NeZero q] (x : Fin 7 → ZMod q) : ℂ :=
+  (((Real.sqrt (q : ℝ)) ^ 7 : ℝ) : ℂ)⁻¹ *
+    (zmodPhaseChar q).toFun (graphQuadForm (fun i j => (adjCirc7 i j : ZMod q)) x)
+
+private noncomputable def circ7ShiftVec (q : ℕ) [NeZero q] (x : Fin 7 → ZMod q) : ℂ :=
+  (zmodPhaseChar q).toFun (∑ i : Fin 7, (v7Shift i : ZMod q) * x i) * circ7Vec q x
+
+private theorem circ7Vec_norm_sq (q : ℕ) [NeZero q] :
+    (((Real.sqrt (q : ℝ)) ^ 7 : ℝ) : ℂ)⁻¹ * star ((((Real.sqrt (q : ℝ)) ^ 7 : ℝ) : ℂ)⁻¹) =
+      ((q : ℂ) ^ 7)⁻¹ := by
+  rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
+    ← mul_pow, Real.mul_self_sqrt (Nat.cast_nonneg q), Complex.ofReal_pow,
+    Complex.ofReal_natCast]
+
+private theorem circ7Vec_marginal {q : ℕ} [NeZero q] (hodd : Odd q)
+    {S : Finset (Fin 7)} (hScard : S.card = 3) (r r' : {i // i ∈ S} → ZMod q) :
+    ∑ c : {i // i ∉ S} → ZMod q, circ7Vec q (mergeCfg S r c) * star (circ7Vec q (mergeCfg S r' c)) =
+      if r = r' then ((q : ℂ) ^ 3)⁻¹ else 0 := by
+  let χ := zmodPhaseChar q
+  let A : Fin 7 → Fin 7 → ZMod q := fun i j => (adjCirc7 i j : ZMod q)
+  have hA : ∀ i j, A i j = A j i := fun i j => by simp [A, adjCirc7_symm i j]
+  let internal : ZMod q := ∑ i : Fin 7, ∑ j : Fin 7,
+    if i ∈ S ∧ j ∈ S ∧ i < j then
+      A i j * (mergeCfg S r (fun _ => 0) i * mergeCfg S r (fun _ => 0) j -
+               mergeCfg S r' (fun _ => 0) i * mergeCfg S r' (fun _ => 0) j)
+    else 0
+  let z : {j // j ∉ S} → ZMod q := fun j => ∑ i : {i // i ∈ S}, A i.val j.val * (r i - r' i)
+  have hterm : ∀ c : {i // i ∉ S} → ZMod q,
+      circ7Vec q (mergeCfg S r c) * star (circ7Vec q (mergeCfg S r' c)) =
+      ((q : ℂ) ^ 7)⁻¹ * χ.toFun internal * χ.toFun (∑ j : {j // j ∉ S}, z j * c j) := by
+    intro c
+    have hrearr : ∀ (a b d e : ℂ), (a * b) * (d * e) = (a * d) * (b * e) := fun _ _ _ _ => by ring
+    dsimp only [circ7Vec]
+    rw [star_mul', hrearr, circ7Vec_norm_sq q]
+    change ((q : ℂ) ^ 7)⁻¹ * (χ.toFun (graphQuadForm A (mergeCfg S r c)) *
+        star (χ.toFun (graphQuadForm A (mergeCfg S r' c)))) = _
+    rw [χ.star_eq, ← χ.map_add, ← sub_eq_add_neg,
+      graphQuadForm_sub_eq A hA S (mergeCfg S r c) (mergeCfg S r' c)
+        (fun j hj => by simp [mergeCfg, hj]),
+      χ.map_add, ← mul_assoc]
+    refine congrArg₂ (· * ·)
+      (congrArg (((q : ℂ) ^ 7)⁻¹ * ·) (congrArg χ.toFun ?_)) (congrArg χ.toFun ?_)
+    · refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+      by_cases h : i ∈ S ∧ j ∈ S ∧ i < j <;> simp [h, mergeCfg]
+    · refine sum_congr rfl fun j _ => ?_
+      simp only [mergeCfg, j.property, ↓reduceDIte, z]
+      congr 1
+      refine sum_congr rfl fun i _ => by simp [i.property]
+  simp_rw [hterm, ← mul_sum]
+  by_cases hrr : r = r'
+  · subst hrr
+    have hz0 : z = 0 := by funext j; simp [z]
+    have hint0 : internal = 0 := by
+      dsimp only [internal]
+      refine sum_eq_zero fun i _ => sum_eq_zero fun j _ => by split_ifs <;> simp
+    simp only [hz0, Pi.zero_apply, zero_mul, sum_const_zero, hint0, χ.map_zero, mul_one,
+      sum_const, card_univ, Fintype.card_fun, ZMod.card, Fintype.card_subtype_compl,
+      Fintype.card_coe, Fintype.card_fin, hScard, nsmul_eq_mul, ↓reduceIte]
+    have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne q)
+    push_cast
+    field_simp [hq0]
+  · have hvne : (fun i : {i // i ∈ S} => r i - r' i) ≠ 0 := by
+      intro hv0; apply hrr; funext i; exact sub_eq_zero.1 (congrFun hv0 i)
+    have hzne : z ≠ 0 := fun hz0 =>
+      hvne (adjCirc7_ker_trivial hodd S hScard _ fun j => congrFun hz0 j)
+    rw [χ.sum_dotProduct_eq_zero hzne, mul_zero]
+    simp [hrr]
+
+private theorem circ7ShiftVec_marginal {q : ℕ} [NeZero q] (hodd : Odd q)
+    {S : Finset (Fin 7)} (hScard : S.card = 3) (r r' : {i // i ∈ S} → ZMod q) :
+    ∑ c : {i // i ∉ S} → ZMod q,
+        circ7ShiftVec q (mergeCfg S r c) * star (circ7ShiftVec q (mergeCfg S r' c)) =
+      if r = r' then ((q : ℂ) ^ 3)⁻¹ else 0 := by
+  let χ := zmodPhaseChar q
+  have hterm : ∀ c : {i // i ∉ S} → ZMod q,
+      circ7ShiftVec q (mergeCfg S r c) * star (circ7ShiftVec q (mergeCfg S r' c)) =
+      χ.toFun (∑ i : {i // i ∈ S}, (v7Shift i.val : ZMod q) * (r i - r' i)) *
+        (circ7Vec q (mergeCfg S r c) * star (circ7Vec q (mergeCfg S r' c))) := by
+    intro c
+    dsimp only [circ7ShiftVec]
+    rw [star_mul', ← mul_assoc, mul_right_comm (χ.toFun _), χ.star_eq, ← χ.map_add,
+      ← sub_eq_add_neg, mul_assoc]
+    congr 2
+    rw [← sum_sub_distrib, ← Fintype.sum_subtype_add_sum_subtype (· ∈ S)]
+    have hcompl0 : ∑ j : {j // ¬ j ∈ S},
+        ((v7Shift j.val : ZMod q) * mergeCfg S r c j.val -
+         (v7Shift j.val : ZMod q) * mergeCfg S r' c j.val) = 0 :=
+      sum_eq_zero fun j _ => by simp [mergeCfg, j.property]
+    rw [hcompl0, add_zero]
+    refine sum_congr (by ext; simp) fun i _ => by simp [mergeCfg, i.property, mul_sub]
+  simp_rw [hterm, ← mul_sum, circ7Vec_marginal hodd hScard r r']
+  split_ifs with hrr
+  · subst hrr; simp [χ.map_zero]
+  · simp
+
+private theorem circ7_cross_marginal_eq_zero {q : ℕ} [NeZero q] (h3 : 3 ≤ q) (hodd : Odd q)
+    {S : Finset (Fin 7)} (hF : isFanoLine S) (r r' : {i // i ∈ S} → ZMod q) :
+    ∑ c : {i // i ∉ S} → ZMod q,
+      circ7Vec q (mergeCfg S r c) * star (circ7ShiftVec q (mergeCfg S r' c)) = 0 := by
+  let χ := zmodPhaseChar q
+  let A : Fin 7 → Fin 7 → ZMod q := fun i j => (adjCirc7 i j : ZMod q)
+  have hA : ∀ i j, A i j = A j i := fun i j => by simp [A, adjCirc7_symm i j]
+  let internal : ZMod q :=
+    (∑ i : Fin 7, ∑ j : Fin 7,
+      if i ∈ S ∧ j ∈ S ∧ i < j then
+        A i j * (mergeCfg S r (fun _ => 0) i * mergeCfg S r (fun _ => 0) j -
+                 mergeCfg S r' (fun _ => 0) i * mergeCfg S r' (fun _ => 0) j)
+      else 0) -
+    ∑ i : {i // i ∈ S}, (v7Shift i.val : ZMod q) * r' i
+  let z : {j // j ∉ S} → ZMod q := fun j =>
+    ∑ i : {i // i ∈ S}, A i.val j.val * (r i - r' i) - (v7Shift j.val : ZMod q)
+  have hterm : ∀ c : {i // i ∉ S} → ZMod q,
+      circ7Vec q (mergeCfg S r c) * star (circ7ShiftVec q (mergeCfg S r' c)) =
+      ((q : ℂ) ^ 7)⁻¹ * χ.toFun internal * χ.toFun (∑ j : {j // j ∉ S}, z j * c j) := by
+    intro c
+    have hrearr : ∀ (a b c1 d e : ℂ), (a * b) * (c1 * (d * e)) = (a * d) * (b * (c1 * e)) :=
+      fun _ _ _ _ _ => by ring
+    dsimp only [circ7ShiftVec, circ7Vec]
+    rw [star_mul', star_mul', hrearr, circ7Vec_norm_sq q]
+    change ((q : ℂ) ^ 7)⁻¹ * (χ.toFun (graphQuadForm A (mergeCfg S r c)) *
+        (star (χ.toFun (∑ i : Fin 7, (v7Shift i : ZMod q) * mergeCfg S r' c i)) *
+         star (χ.toFun (graphQuadForm A (mergeCfg S r' c))))) = _
+    rw [χ.star_eq, χ.star_eq, ← χ.map_add, ← χ.map_add]
+    have hexp :
+        graphQuadForm A (mergeCfg S r c) +
+          (-(∑ i : Fin 7, (v7Shift i : ZMod q) * mergeCfg S r' c i) +
+            -graphQuadForm A (mergeCfg S r' c)) =
+        internal + ∑ j : {j // j ∉ S}, z j * c j := by
+      have hqsub := graphQuadForm_sub_eq A hA S (mergeCfg S r c) (mergeCfg S r' c)
+        (fun j hj => by simp [mergeCfg, hj])
+      have hlin : ∑ i : Fin 7, (v7Shift i : ZMod q) * mergeCfg S r' c i =
+          (∑ i : {i // i ∈ S}, (v7Shift i.val : ZMod q) * r' i) +
+          ∑ j : {j // j ∉ S}, (v7Shift j.val : ZMod q) * c j := by
+        rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ S)]
+        congr 1
+        · refine sum_congr (by ext; simp) fun i _ => by simp [mergeCfg, i.property]
+        · refine sum_congr (by ext; simp) fun j _ => by simp [mergeCfg, j.property]
+      have h1 : graphQuadForm A (mergeCfg S r c) +
+          (-(∑ i : Fin 7, (v7Shift i : ZMod q) * mergeCfg S r' c i) +
+            -graphQuadForm A (mergeCfg S r' c)) =
+          (graphQuadForm A (mergeCfg S r c) - graphQuadForm A (mergeCfg S r' c)) -
+            ∑ i : Fin 7, (v7Shift i : ZMod q) * mergeCfg S r' c i := by ring
+      rw [h1, hqsub, hlin]
+      have hint_eq :
+          (∑ i : Fin 7, ∑ j : Fin 7,
+            if i ∈ S ∧ j ∈ S ∧ i < j then
+              A i j * (mergeCfg S r c i * mergeCfg S r c j -
+                       mergeCfg S r' c i * mergeCfg S r' c j)
+            else 0) =
+          (∑ i : Fin 7, ∑ j : Fin 7,
+            if i ∈ S ∧ j ∈ S ∧ i < j then
+              A i j * (mergeCfg S r (fun _ => 0) i * mergeCfg S r (fun _ => 0) j -
+                       mergeCfg S r' (fun _ => 0) i * mergeCfg S r' (fun _ => 0) j)
+            else 0) := by
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+        by_cases h : i ∈ S ∧ j ∈ S ∧ i < j <;> simp [h, mergeCfg]
+      have hcross_eq :
+          (∑ j : {j // j ∉ S},
+            (∑ i : {i // i ∈ S}, A i.val j.val *
+              (mergeCfg S r c i.val - mergeCfg S r' c i.val)) * mergeCfg S r c j.val) -
+          (∑ j : {j // j ∉ S}, (v7Shift j.val : ZMod q) * c j) =
+          ∑ j : {j // j ∉ S}, z j * c j := by
+        rw [← sum_sub_distrib]
+        refine sum_congr rfl fun j _ => ?_
+        simp only [mergeCfg, j.property, ↓reduceDIte, z, sub_mul]
+        congr 2
+        refine sum_congr rfl fun i _ => by simp [i.property]
+      rw [hint_eq]
+      dsimp only [internal]
+      rw [← hcross_eq]
+      ring
+    rw [hexp, χ.map_add, ← mul_assoc]
+  simp_rw [hterm, ← mul_sum]
+  rw [χ.sum_dotProduct_eq_zero (fanoLine_shift_not_mem_rowspace h3 hodd hF fun i => r i - r' i),
+    mul_zero]
+
+/-- **`AME(7, 2q)` (`((7, 1, 4))_{2q}`) exists for every odd `q ≥ 3`** (in particular
+**`AME(7, 6)`**; Shi–Zhang–Zhao–Li): pairs the two logical states `|0_L⟩, |1_L⟩` of the
+`[[7, 1, 3]]₂` Steane code with the `ℤ₇` circulant `{±1, ±2}` graph state `|φ₀⟩` and its local
+`Z`-shifted partner `|φ₁⟩ = Z^{v7} |φ₀⟩`, whose cross-marginal vanishes on all seven Fano lines. -/
+theorem exists_ame_seven_two_mul_of_odd {q : ℕ} [NeZero q] (h3 : 3 ≤ q) (hodd : Odd q) :
+    ∃ Q : QCode (Fin 7 → ZMod (2 * q)), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4 := by
+  classical
+  have : NeZero (2 * q) := ⟨by omega⟩
+  let e : ZMod (2 * q) ≃ Bool × ZMod q :=
+    Fintype.equivOfCardEq (by simp [ZMod.card, Fintype.card_prod])
+  let ψ : (Fin 7 → ZMod (2 * q)) → ℂ := fun cfg =>
+    (4 : ℂ)⁻¹ *
+      ((if isSteaneEven (fun i => (e (cfg i)).1) then circ7Vec q (fun i => (e (cfg i)).2) else 0) +
+       (if isSteaneOdd (fun i => (e (cfg i)).1) then
+          circ7ShiftVec q (fun i => (e (cfg i)).2) else 0))
+  have hMarg3 : ∀ (S : Finset (Fin 7)), S.card = 3 → IsUniformMarginal ψ S := by
+    intro S hScard cfg cfg'
+    let bS : {i // i ∈ S} → Bool := fun i => (e (cfg i)).1
+    let rS : {i // i ∈ S} → ZMod q := fun i => (e (cfg i)).2
+    let bS' : {i // i ∈ S} → Bool := fun i => (e (cfg' i)).1
+    let rS' : {i // i ∈ S} → ZMod q := fun i => (e (cfg' i)).2
+    let eExt : ({i // i ∉ S} → ZMod (2 * q)) ≃
+        (({i // i ∉ S} → Bool) × ({i // i ∉ S} → ZMod q)) :=
+      (Equiv.arrowCongr (Equiv.refl _) e).trans (Equiv.arrowProdEquivProdArrow _ _ _)
+    have hmergeB : ∀ (x : {i // i ∈ S} → ZMod (2 * q)) (c : {i // i ∉ S} → ZMod (2 * q)),
+        (fun i => (e (mergeCfg S x c i)).1) =
+          mergeBool S (fun i => (e (x i)).1) (eExt c).1 := by
+      intro x c; funext i; by_cases hi : i ∈ S <;> simp [mergeCfg, mergeBool, hi, eExt]
+    have hmergeQ : ∀ (x : {i // i ∈ S} → ZMod (2 * q)) (c : {i // i ∉ S} → ZMod (2 * q)),
+        (fun i => (e (mergeCfg S x c i)).2) =
+          mergeCfg S (fun i => (e (x i)).2) (eExt c).2 := by
+      intro x c; funext i; by_cases hi : i ∈ S <;> simp [mergeCfg, hi, eExt]
+    rw [Fintype.sum_equiv eExt _ (fun p : ({i // i ∉ S} → Bool) × ({i // i ∉ S} → ZMod q) =>
+        (16 : ℂ)⁻¹ *
+          (((if isSteaneEven (mergeBool S bS p.1) then circ7Vec q (mergeCfg S rS p.2) else 0) +
+            (if isSteaneOdd (mergeBool S bS p.1) then
+              circ7ShiftVec q (mergeCfg S rS p.2) else 0)) *
+           star ((if isSteaneEven (mergeBool S bS' p.1) then
+              circ7Vec q (mergeCfg S rS' p.2) else 0) +
+                 (if isSteaneOdd (mergeBool S bS' p.1) then
+              circ7ShiftVec q (mergeCfg S rS' p.2) else 0))))
+      fun c => by
+        dsimp only [ψ]
+        rw [hmergeB, hmergeB, hmergeQ, hmergeQ]
+        have h16 : (4 : ℂ)⁻¹ * star (4 : ℂ)⁻¹ = (16 : ℂ)⁻¹ := by norm_num
+        rw [star_mul', ← mul_assoc, mul_right_comm (4 : ℂ)⁻¹, h16, mul_assoc]]
+    rw [← mul_sum, Fintype.sum_prod_type]
+    have hexpand : ∀ cB : {i // i ∉ S} → Bool,
+        (∑ cQ : {i // i ∉ S} → ZMod q,
+          ((if isSteaneEven (mergeBool S bS cB) then circ7Vec q (mergeCfg S rS cQ) else 0) +
+           (if isSteaneOdd (mergeBool S bS cB) then
+              circ7ShiftVec q (mergeCfg S rS cQ) else 0)) *
+          star ((if isSteaneEven (mergeBool S bS' cB) then
+              circ7Vec q (mergeCfg S rS' cQ) else 0) +
+                (if isSteaneOdd (mergeBool S bS' cB) then
+              circ7ShiftVec q (mergeCfg S rS' cQ) else 0))) =
+        (if isSteaneEven (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB) then
+          (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0) +
+        (if isSteaneOdd (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB) then
+          (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0) := by
+      intro cB
+      have hterm4 : ∀ cQ : {i // i ∉ S} → ZMod q,
+          ((if isSteaneEven (mergeBool S bS cB) then circ7Vec q (mergeCfg S rS cQ) else 0) +
+           (if isSteaneOdd (mergeBool S bS cB) then
+              circ7ShiftVec q (mergeCfg S rS cQ) else 0)) *
+          star ((if isSteaneEven (mergeBool S bS' cB) then
+              circ7Vec q (mergeCfg S rS' cQ) else 0) +
+                (if isSteaneOdd (mergeBool S bS' cB) then
+              circ7ShiftVec q (mergeCfg S rS' cQ) else 0)) =
+          (if isSteaneEven (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB) then
+            circ7Vec q (mergeCfg S rS cQ) * star (circ7Vec q (mergeCfg S rS' cQ)) else 0) +
+          (if isSteaneOdd (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB) then
+            circ7ShiftVec q (mergeCfg S rS cQ) *
+              star (circ7ShiftVec q (mergeCfg S rS' cQ)) else 0) +
+          (if isSteaneEven (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB) then
+            circ7Vec q (mergeCfg S rS cQ) * star (circ7ShiftVec q (mergeCfg S rS' cQ)) else 0) +
+          (if isSteaneOdd (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB) then
+            circ7ShiftVec q (mergeCfg S rS cQ) * star (circ7Vec q (mergeCfg S rS' cQ)) else 0) := by
+        intro cQ
+        by_cases hE : isSteaneEven (mergeBool S bS cB) <;>
+        by_cases hO : isSteaneOdd (mergeBool S bS cB) <;>
+        by_cases hE' : isSteaneEven (mergeBool S bS' cB) <;>
+        by_cases hO' : isSteaneOdd (mergeBool S bS' cB) <;>
+        simp only [hE, hO, hE', hO', and_self, and_false, false_and, ↓reduceIte,
+          add_zero, zero_add, star_add, star_zero, mul_zero, zero_mul, add_mul, mul_add]
+        all_goals ring
+      simp_rw [hterm4, sum_add_distrib]
+      have h01 : (∑ cQ : {i // i ∉ S} → ZMod q,
+          if isSteaneEven (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB) then
+            circ7Vec q (mergeCfg S rS cQ) * star (circ7ShiftVec q (mergeCfg S rS' cQ))
+          else 0) = 0 := by
+        by_cases h : isSteaneEven (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB)
+        · simp only [ite_eq_left h]
+          have hF : isFanoLine S := isFanoLine_of_steaneEven_steaneOdd hScard h.1 h.2
+            fun j hj => by simp [mergeBool, hj]
+          exact circ7_cross_marginal_eq_zero h3 hodd hF rS rS'
+        · simp [h]
+      have h10 : (∑ cQ : {i // i ∉ S} → ZMod q,
+          if isSteaneOdd (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB) then
+            circ7ShiftVec q (mergeCfg S rS cQ) * star (circ7Vec q (mergeCfg S rS' cQ))
+          else 0) = 0 := by
+        by_cases h : isSteaneOdd (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB)
+        · simp only [ite_eq_left h]
+          have hF : isFanoLine S := isFanoLine_of_steaneEven_steaneOdd hScard h.2 h.1
+            fun j hj => by simp [mergeBool, hj]
+          have hswap : ∀ cQ : {i // i ∉ S} → ZMod q,
+              circ7ShiftVec q (mergeCfg S rS cQ) * star (circ7Vec q (mergeCfg S rS' cQ)) =
+              star (circ7Vec q (mergeCfg S rS' cQ) * star (circ7ShiftVec q (mergeCfg S rS cQ))) :=
+            fun cQ => by rw [star_mul', star_star, mul_comm]
+          simp_rw [hswap, ← star_sum]
+          rw [circ7_cross_marginal_eq_zero h3 hodd hF rS' rS, star_zero]
+        · simp [h]
+      rw [h01, h10, add_zero, add_zero]
+      congr 1
+      · by_cases h : isSteaneEven (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB)
+        · simp only [ite_eq_left h]
+          exact circ7Vec_marginal hodd hScard rS rS'
+        · simp [h]
+      · by_cases h : isSteaneOdd (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB)
+        · simp only [ite_eq_left h]
+          exact circ7ShiftVec_marginal hodd hScard rS rS'
+        · simp [h]
+    simp_rw [hexpand, sum_add_distrib]
+    by_cases hbb : bS = bS'
+    · rw [← hbb]
+      have hsum_cnt :
+          (∑ cB : {i // i ∉ S} → Bool,
+            if isSteaneEven (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS cB) then
+              (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0) +
+          (∑ cB : {i // i ∉ S} → Bool,
+            if isSteaneOdd (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS cB) then
+              (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0) =
+          (2 : ℂ) * (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) := by
+        rw [← sum_add_distrib]
+        have hpart : ∀ cB : {i // i ∉ S} → Bool,
+            (if isSteaneEven (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS cB) then
+              (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0) +
+            (if isSteaneOdd (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS cB) then
+              (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0) =
+            if hammingSyn (mergeBool S bS cB) = 0 then
+              (if rS = rS' then ((q : ℂ) ^ 3)⁻¹ else 0) else 0 := by
+          intro cB
+          by_cases hsyn : hammingSyn (mergeBool S bS cB) = 0
+          · have hZ2 : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
+            rcases hZ2 (boolParity (mergeBool S bS cB)) with hp0 | hp1
+            · have hE : isSteaneEven (mergeBool S bS cB) := ⟨hsyn, hp0⟩
+              have hO : ¬ isSteaneOdd (mergeBool S bS cB) := fun h =>
+                absurd (hp0.symm.trans h.2) (by decide)
+              simp [hsyn, hE, hO]
+            · have hO : isSteaneOdd (mergeBool S bS cB) := ⟨hsyn, hp1⟩
+              have hE : ¬ isSteaneEven (mergeBool S bS cB) := fun h =>
+                absurd (h.2.symm.trans hp1) (by decide)
+              simp [hsyn, hE, hO]
+          · have hE : ¬ isSteaneEven (mergeBool S bS cB) := fun h => hsyn h.1
+            have hO : ¬ isSteaneOdd (mergeBool S bS cB) := fun h => hsyn h.1
+            simp [hsyn, hE, hO]
+        simp_rw [hpart]
+        rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul,
+          steane_fiber_card_eq_two hScard bS]
+        norm_num
+      rw [hsum_cnt]
+      by_cases hrr : rS = rS'
+      · have hcfg : cfg = cfg' := by
+          funext i
+          apply e.injective
+          exact Prod.ext (congrFun ‹bS = bS'› i) (congrFun hrr i)
+        simp only [hrr, hcfg, ↓reduceIte, hScard]
+        have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne q)
+        push_cast
+        field_simp [hq0]
+        ring
+      · have hcfg : cfg ≠ cfg' := fun h => hrr (by funext i; simp [rS, rS', h])
+        simp [hrr, hcfg]
+    · have hcfg : cfg ≠ cfg' := fun h => hbb (by funext i; simp [bS, bS', h])
+      have hE0 : ∀ cB : {i // i ∉ S} → Bool,
+          ¬ (isSteaneEven (mergeBool S bS cB) ∧ isSteaneEven (mergeBool S bS' cB)) := by
+        rintro cB ⟨h1, h2⟩
+        have heq := steaneEven_eq_of_agree_compl hScard h1 h2 fun j hj => by simp [mergeBool, hj]
+        apply hbb
+        funext i
+        have := congrFun heq i.val
+        simpa [mergeBool, i.property] using this
+      have hO0 : ∀ cB : {i // i ∉ S} → Bool,
+          ¬ (isSteaneOdd (mergeBool S bS cB) ∧ isSteaneOdd (mergeBool S bS' cB)) := by
+        rintro cB ⟨h1, h2⟩
+        have heq := steaneOdd_eq_of_agree_compl hScard h1 h2 fun j hj => by simp [mergeBool, hj]
+        apply hbb
+        funext i
+        have := congrFun heq i.val
+        simpa [mergeBool, i.property] using this
+      simp [hE0, hO0, hcfg]
+  have hMargAll : ∀ S' : Finset (Fin 7), S'.card < 4 → IsUniformMarginal ψ S' := by
+    intro S' hS'
+    have hle : S'.card ≤ 3 := Nat.lt_succ_iff.1 hS'
+    obtain ⟨T, hST, hTcard⟩ := exists_superset_card_eq hle (by simp : 3 ≤ Fintype.card (Fin 7))
+    exact isUniformMarginal_of_subset hST (hMarg3 T hTcard)
+  have hnorm1 : star ψ ⬝ᵥ ψ = 1 :=
+    norm_eq_one_of_isUniformMarginal (hMargAll ∅ (by simp))
+  refine ⟨Submodule.span ℂ {ψ}, ?_, ?_⟩
+  · exact finrank_span_singleton fun h0 => by simp [h0] at hnorm1
+  · exact (isQuditPure_span_singleton_iff_isUniformMarginal hnorm1).2 hMargAll
+
+/-- **`AME(7, d)` (`((7, 1, 4))_d`) exists for EVERY local dimension `d ≥ 3`**:
+combines `exists_ame_seven_of_mod_four_ne_two` (`d % 4 ≠ 2`) with the Steane-paired graph-state
+construction `exists_ame_seven_two_mul_of_odd` (`d % 4 = 2`, `d ≥ 6`). -/
+theorem exists_ame_seven {d : ℕ} [NeZero d] (h3 : 3 ≤ d) :
+    ∃ Q : QCode (Fin 7 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4 := by
+  by_cases hmod : d % 4 = 2
+  · set q := d / 2
+    have hq3 : 3 ≤ q := by omega
+    have hqodd : Odd q := by rw [Nat.odd_iff]; omega
+    have heq : 2 * q = d := by omega
+    have : NeZero q := ⟨by omega⟩
+    exact exists_ame_seven_cast heq (exists_ame_seven_two_mul_of_odd hq3 hqodd)
+  · exact exists_ame_seven_of_mod_four_ne_two h3 hmod
+
+/-- **Complete classification of 7-qudit `AME(7, d)` states across ALL local dimensions `d ≥ 2`**:
+an `AME(7, d)` state (`((7, 1, 4))_d`) exists if and only if `3 ≤ d` (combining
+Huber–Gühne–Siewert's `not_ame_seven_qubit` at `d = 2` with `exists_ame_seven` for all `d ≥ 3`). -/
+theorem exists_ame_seven_iff {d : ℕ} [NeZero d] (hd : 2 ≤ d) :
     (∃ Q : QCode (Fin 7 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4) ↔ 3 ≤ d := by
   constructor
   · rintro ⟨Q, hK, hP⟩
@@ -1035,10 +1921,27 @@ theorem exists_ame_seven_iff_of_eq_two_or_mod_four_ne_two {d : ℕ} [NeZero d]
     have hd2 : d = 2 := by omega
     subst hd2
     exact not_ame_seven_qubit Q hK hP (by simp)
-  · intro h3
-    rcases h with rfl | hmod
-    · omega
-    · exact exists_ame_seven_of_mod_four_ne_two h3 hmod
+  · exact exists_ame_seven
+
+/-- **Classification of `AME(7, d)` for `d = 2 ∨ d % 4 ≠ 2`** (special case of
+`exists_ame_seven_iff`). -/
+theorem exists_ame_seven_iff_of_eq_two_or_mod_four_ne_two {d : ℕ} [NeZero d]
+    (hd : 2 ≤ d) (_h : d = 2 ∨ d % 4 ≠ 2) :
+    (∃ Q : QCode (Fin 7 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4) ↔ 3 ≤ d :=
+  exists_ame_seven_iff hd
+
+/-- **Complete all-dimensions classification of `AME(n, d)` for ALL `1 ≤ n ≤ 7` and ALL local
+dimensions `d ≥ 2`**: an `AME(n, d)` state (`((n, 1, n / 2 + 1))_d`) exists if and only if
+`(n ≠ 4 ∧ n ≠ 7) ∨ 3 ≤ d` (the ONLY nonexistent pairs for `1 ≤ n ≤ 7, d ≥ 2` are the two qubit
+obstructions `AME(4, 2)` and `AME(7, 2)`). -/
+theorem exists_ame_le_seven_iff {n d : ℕ} [NeZero d] (hn1 : 1 ≤ n) (hn7 : n ≤ 7) (hd : 2 ≤ d) :
+    (∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1)) ↔
+      ((n ≠ 4 ∧ n ≠ 7) ∨ 3 ≤ d) := by
+  by_cases h7 : n = 7
+  · subst h7
+    simpa using exists_ame_seven_iff hd
+  · have h6 : n ≤ 6 := by omega
+    simpa [h7] using exists_ame_le_six_iff hn1 h6 hd
 
 end AMESeven
 
