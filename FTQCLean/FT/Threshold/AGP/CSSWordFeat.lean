@@ -165,7 +165,8 @@ theorem fails_prepSpec (plus : Bool) (p : Pic) (s : ℕ) : (prepSpec plus).Fails
   by_cases hp : p = readPic plus
   · simp only [Spec.Fails, prepSpec, hp, ↓reduceIte, List.map_cons, List.map_nil,
       List.getD_cons_succ, List.getD_cons_zero, decide_true, Bool.true_and, true_and]
-    rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero, xw_one, xw_one,
+    rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero, xw_one,
+      xw_one,
       xw_two]
   · simp only [Spec.Fails, prepSpec, hp, decide_false, Bool.false_and,
       Bool.false_eq_true, false_and]
@@ -189,7 +190,8 @@ theorem fails_cnotASpec (p : Pic) (s : ℕ) : cnotASpec.Fails p s ↔
     List.getD_cons_zero, Bool.or_eq_true]
   rw [fval_par, fval_par, nz_fval_syn, nz_fval_syn, nz_fval_syn, nz_fval_syn, nz_fval_syn,
     nz_fval_syn, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor,
-    Bool.toNat_bne_zero, Bool.toNat_bne_zero, xw_two, xw_two, xw_two, xw_two, xw_three, xw_three, xw_two,
+    Bool.toNat_bne_zero, Bool.toNat_bne_zero, xw_two, xw_two, xw_two, xw_two, xw_three, xw_three,
+      xw_two,
     xw_two]
 
 /-! ### Acceptance from the verifier words -/

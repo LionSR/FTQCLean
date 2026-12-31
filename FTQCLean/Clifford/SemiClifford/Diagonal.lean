@@ -69,7 +69,8 @@ theorem conj_mul (U : Matrix.unitaryGroup (ι → F2) ℂ) (A B : Matrix (ι →
       ((U : Matrix (ι → F2) (ι → F2) ℂ) * A * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) *
         ((U : Matrix (ι → F2) (ι → F2) ℂ) * B * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) := by
   simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc ((U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ), Matrix.conjTranspose_mul_of_mem_unitaryGroup,
+  rw [← Matrix.mul_assoc ((U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ),
+    Matrix.conjTranspose_mul_of_mem_unitaryGroup,
     Matrix.one_mul]
 
 omit [DecidableEq ι] in

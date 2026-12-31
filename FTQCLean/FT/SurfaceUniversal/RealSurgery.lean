@@ -151,7 +151,8 @@ theorem sum_conjTranspose_mul_diagonal {β V : Type} [Fintype β] [DecidableEq �
 /-- The projectors of the measurement of commuting `X` checks are Hermitian. -/
 theorem conjTranspose_xMeas {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι]
     (H : Matrix κ ι F2) (r : κ → F2) : (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift, Toric.Extraction.bitSign]
+  simp [xMeas, conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift,
+    Toric.Extraction.bitSign]
 
 /-- The measurement of commuting `X` checks, with its outcomes translated by `c`, is
 complete. -/
@@ -316,8 +317,10 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
   induction i using Fin.induction with
   | zero =>
     set W := zph (FrameDem.data z 0) * (Persistent.shift (h.data 0) * Seam.attach m)
-    have hW : Wᴴ * W = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
-      (Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))) (LatticeSurgery.Seam.attach_isometry m))
+    have hW : Wᴴ * W = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)))
+      (Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+        (Pauli.toMatrix_mem_unitaryGroup _))) (LatticeSurgery.Seam.attach_isometry m))
     have key := card_mul_sum_vecNormSq_update (0 : Fin (T + 1)) (fun _ => W) (fun _ _ => rfl)
       _ (sum_round_conjTranspose_mul (h.flip 0) (FrameDem.flip z 0)) ψ
     simp only [vecNormSq_mulVec_of_conjTranspose_mul_self W hW, Finset.sum_const,
@@ -332,7 +335,8 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
     rw [pow_succ', mul_assoc]
   | succ j ih =>
     set M := zph (FrameDem.data z j.succ.castSucc) * Persistent.shift (h.data j.succ)
-    have hM : Mᴴ * M = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+    have hM : Mᴴ * M = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)))
       ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
     have key := card_mul_sum_vecNormSq_update j.succ
       (fun τ : Fin (T + 1) → Rec m × (SurfaceMergeXCheck m → F2) =>
@@ -375,7 +379,8 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
   have hX : ∀ xo : Fin (m + 1) → SurfaceMergeXCheck m → F2,
       ∑ wx, (zFrameKraus decZ xo wx)ᴴ * zFrameKraus decZ xo wx = 1 := fun xo =>
     sum_conjTranspose_mul_unitary_left (fun wx => xSynProj wx) hS
-      (fun wx => zph (zCorrection decZ xo wx)) fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
+      (fun wx => zph (zCorrection decZ xo wx)) fun _ =>
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   have hW : ∀ o : Tape m m, ∑ w, (frameKraus dec o w)ᴴ * frameKraus dec o w = 1 := fun o =>
     sum_conjTranspose_mul_unitary_left _ (sum_conjTranspose_mul_diagonal Early.oldWord) _
       fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
@@ -384,7 +389,8 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
         (Persistent.shift h.terminal * (Pauli.toMatrix (Split.frame t) * Noise.bridgeRead t)) =
       1 :=
     sum_conjTranspose_mul_unitary_left _ (sum_conjTranspose_mul_unitary_left _
-      (sum_bridgeRead m) _ fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))) _
+      (sum_bridgeRead m) _ fun _ =>
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))) _
       fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   simp only [Fintype.sum_prod_type]
   simp only [sum_vecNormSq_mul_mulVec _ (hX _), sum_vecNormSq_mul_mulVec _ (hW _)]
@@ -395,7 +401,8 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
     simp only [finishedZ, Matrix.mul_assoc]
   simp only [e, sum_vecNormSq_mul_mulVec _ hT]
   simp only [← Matrix.mulVec_mulVec,
-    vecNormSq_mulVec_of_conjTranspose_mul_self _ ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))]
+    vecNormSq_mulVec_of_conjTranspose_mul_self _ ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)))]
   rw [sum_vecNormSq_throughZ, Fin.val_last, Nat.sub_self, pow_zero, one_mul]
 
 /-- The Hadamard transform of all qubits is Hermitian. -/

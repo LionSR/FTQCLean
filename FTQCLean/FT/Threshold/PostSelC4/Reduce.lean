@@ -642,7 +642,8 @@ variable (β : L → Bool) (Φ : Site P → Fault) (ω : Site P → Bool)
 
 theorem simW_of_prep {j : L} {q : Q} (h : P.lookup j = some (.prep q)) :
     simW β Φ ω j = bits (prepTapeA (β j)) (gadW ω j) +
-      gadLam (prepOps (β j)) 6 (AGP.Compile.randPic (β j)) 0 (gadF (AGP.Compile.randPic (β j)) Φ j) := by
+      gadLam (prepOps (β j)) 6 (AGP.Compile.randPic (β j)) 0 (gadF (AGP.Compile.randPic
+        (β j)) Φ j) := by
   unfold simW
   split
   · rfl

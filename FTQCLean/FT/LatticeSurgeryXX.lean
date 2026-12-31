@@ -370,9 +370,11 @@ theorem grow_by_merge (m : F2) (α β : ℂ) :
     tensorSum_smul_left, tensorSum_smul_left, Matrix.mulVec_add, Matrix.mulVec_smul,
     Matrix.mulVec_smul, xxMerge_on_ket, xxMerge_on_ket, zero_add, F2.add_self]
   have e1 : ∀ x : ℂ, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (x * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) =
-      x * (1 / 2) := fun x => by rw [← (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]; ring
+      x * (1 / 2) := fun x => by
+        rw [← (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]; ring
   have e2 : ∀ x y : ℂ, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (x * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * y)) =
-      x * (1 / 2 * y) := fun x y => by rw [← (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]; ring
+      x * (1 / 2 * y) := fun x y => by
+        rw [← (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]; ring
   simp only [smul_add, smul_smul, e1, e2]
 
 /-- Both outcomes of the growing merge occur with probability `1/2`. -/
@@ -389,7 +391,8 @@ theorem grow_by_merge_prob (m : F2) (α β : ℂ) :
     add_dotProduct, dotProduct_add, hG, h1, show (0 : F2) ≠ 1 by decide,
     show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_zero, zero_add, smul_eq_mul,
     mul_zero, mul_one, hr]
-  linear_combination (star α * α + star β * β) * (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
+  linear_combination (star α * α + star β * β) * (Clifford.inv_sqrt_two_mul_self.trans
+    (one_div 2).symm)
 
 /-- The grown magic state: a rough merge of `|0̄⟩ + i |1̄⟩` with `|0̄⟩` gives the state
 `|0̄'⟩ + i |1̄'⟩` of the grown patch. -/

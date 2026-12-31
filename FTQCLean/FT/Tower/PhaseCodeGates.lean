@@ -582,7 +582,8 @@ theorem effErr_of_commute {n : Type*} [Fintype n] [DecidableEq n] (U : ℝ → M
     (P : Matrix n n ℂ) (hU : ∀ t, U t ∈ unitaryGroup n ℂ) (hc : ∀ t, U t * P = P * U t)
     (t T : ℝ) : effErr U P t T = P := by
   have h1 : (U t)ᴴ * P * U t = P := by
-    rw [Matrix.mul_assoc, ← hc t, ← Matrix.mul_assoc, Matrix.conjTranspose_mul_of_mem_unitaryGroup (hU t),
+    rw [Matrix.mul_assoc, ← hc t, ← Matrix.mul_assoc, Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (hU t),
       Matrix.one_mul]
   calc effErr U P t T = U T * ((U t)ᴴ * P * U t) * (U T)ᴴ := by
         simp only [effErr, Matrix.mul_assoc]
@@ -654,7 +655,8 @@ theorem no_biasPreserving_cnot (U : ℝ → M4) (hU : Continuous U)
       Matrix.mul_conjTranspose_of_mem_unitaryGroup (hu t), Matrix.mul_one,
       show U 1 * (U t)ᴴ * z2 * z2 * U t * (U 1)ᴴ = U 1 * ((U t)ᴴ * (z2 * z2) * U t) * (U 1)ᴴ by
         simp only [Matrix.mul_assoc],
-      z2_mul_self, Matrix.mul_one, Matrix.conjTranspose_mul_of_mem_unitaryGroup (hu t), Matrix.mul_one,
+      z2_mul_self, Matrix.mul_one, Matrix.conjTranspose_mul_of_mem_unitaryGroup (hu t),
+        Matrix.mul_one,
       Matrix.mul_conjTranspose_of_mem_unitaryGroup (hu 1)]
   have hpm : ∀ t ∈ Set.Icc (0 : ℝ) 1, effErr U z2 t 1 k k = 1 ∨ effErr U z2 t 1 k k = -1 :=
     fun t ht => by

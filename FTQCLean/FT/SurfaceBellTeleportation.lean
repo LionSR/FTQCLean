@@ -169,7 +169,8 @@ theorem xzero (H : Matrix J I F2) (b a : I → F2) :
   have h (g : J → F2) : b = a + Hᵀ *ᵥ g ↔ Hᵀ *ᵥ g = b + a := by
     rw [add_comm a, Memory.Extraction.move_flip]
   simp only [xMeas, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, zero_dotProduct,
-    bitSign, show (0 : F2).val = 0 from rfl, pow_zero, one_mul, LatticeSurgery.Seam.Persistent.shift_apply, h]
+    bitSign, show (0 : F2).val = 0 from rfl, pow_zero, one_mul,
+      LatticeSurgery.Seam.Persistent.shift_apply, h]
   split
   · next hex =>
     obtain ⟨g, hg⟩ := hex

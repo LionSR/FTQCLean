@@ -165,7 +165,8 @@ theorem bit_sq : Universality.pauliX * Universality.pauliX = 1 := by
 
 theorem turn_flip (t : ℝ) : Universality.pauliX * turn t * Universality.pauliX = turn (-t) := by
   ext x y
-  simp only [Matrix.mul_apply, turn, Universality.pauliX, mul_ite, Matrix.of_apply, mul_one, mul_zero,
+  simp only [Matrix.mul_apply, turn, Universality.pauliX, mul_ite, Matrix.of_apply, mul_one,
+    mul_zero,
     sum_ite_eq', mem_univ, ite_true, diagonal_apply, add_assoc, F2.add_self, add_zero]
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [F2.add_self]
@@ -200,7 +201,8 @@ theorem rotation_diagonal (θ : A → ℝ) :
 
 /-- The mathematical product pulse is precisely the action of the
 checked Raman instruction. -/
-theorem pi_flip : zeroOp (flips (univ : Finset A).toList) = piKron fun _ : A => Universality.pauliX := by
+theorem pi_flip : zeroOp (flips (univ : Finset A).toList) = piKron fun _ : A =>
+    Universality.pauliX := by
   ext x y
   rw [global, Pauli.toMatrix_apply, piKron_apply]
   simp [Universality.pauliX, prod_ite_zero, funext_iff]

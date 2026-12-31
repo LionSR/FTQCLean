@@ -1115,7 +1115,8 @@ theorem corr_fault_alg (r : Rg) {t0 : ℕ} (ht0 : t0 < 7)
     simp only [Finset.disjoint_singleton_right, Finset.mem_filter, Finset.mem_univ, true_and, hf]
     omega
   rw [hfull, map_mul, map_mul, hcomm, Matrix.mul_assoc af (Pauli.toMatrix _)ᴴ,
-    ← Matrix.mul_assoc (Pauli.toMatrix _)ᴴ, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul,
+    ← Matrix.mul_assoc (Pauli.toMatrix _)ᴴ, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul,
     Matrix.mul_assoc]
 
 /-! ### One faulty measurement -/

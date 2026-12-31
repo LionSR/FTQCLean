@@ -875,8 +875,10 @@ theorem rotSplit4_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit4 L T t).DistGE L 
         split3_eq hL (by rem_omega) (by rem_omega) (by rem_omega)⟩) (fun u v h => ?_)
     · rw [contains_cutL]; rem_omega
     · rw [contains_cutL] at h; rem_omega
-  · exact trProblem_distGE_same (fun _ _ h => split3_le (cut_le (PatchRotation.RegionCode.split4_of_patchDRot hL h)))
-      (patchDRot_encodesOne hL) xRot_sub xRot_par fun x y h hc => ⟨PatchRotation.RegionCode.split4_of_patchDRot hL h, rfl,
+  · exact trProblem_distGE_same (fun _ _ h =>
+      split3_le (cut_le (PatchRotation.RegionCode.split4_of_patchDRot hL h)))
+      (patchDRot_encodesOne hL) xRot_sub xRot_par fun x y h hc =>
+        ⟨PatchRotation.RegionCode.split4_of_patchDRot hL h, rfl,
         fun u v hq ha => split4_eq hL (by rem_omega) (by rem_omega) (by rem_omega)
           (by rem_omega)⟩
 

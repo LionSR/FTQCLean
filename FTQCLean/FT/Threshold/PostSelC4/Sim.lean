@@ -177,7 +177,8 @@ noncomputable def chkEd (p : AGP.Pic) (Φ : Site P → Fault) (k : EdLnk P) : Bo
 read. -/
 noncomputable def chkMeas (Φ : Site P → Fault) (j : L) : Bool :=
   match P.lookup j with
-  | some (.meas q) => pIn (AGP.Compile.readPic (β j)) Φ j q + measMu (β j) (AGP.Compile.readPic (β j)) (gadF (AGP.Compile.readPic (β j)) Φ j)
+  | some (.meas q) => pIn (AGP.Compile.readPic (β j)) Φ j q + measMu (β j) (AGP.Compile.readPic
+    (β j)) (gadF (AGP.Compile.readPic (β j)) Φ j)
   | _ => false
 
 variable (P) in

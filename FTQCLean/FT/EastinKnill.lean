@@ -342,7 +342,8 @@ theorem actsAsScalarOn_iff_exists_projMatrix {Q : QCode α} {U : Matrix α α �
         _ = (Q.projMatrix * Q.projMatrix) * (Uᴴ * U) * Q.projMatrix := by
               simp only [Matrix.mul_assoc]
         _ = Q.projMatrix := by
-              rw [Submodule.projMatrix_mul_self, Matrix.conjTranspose_mul_of_mem_unitaryGroup hU, Matrix.mul_one,
+              rw [Submodule.projMatrix_mul_self, Matrix.conjTranspose_mul_of_mem_unitaryGroup hU,
+                Matrix.mul_one,
                 Submodule.projMatrix_mul_self]
     rw [hc, Matrix.conjTranspose_smul, Submodule.conjTranspose_projMatrix, Matrix.smul_mul,
       Matrix.mul_smul, smul_smul, Submodule.projMatrix_mul_self] at hmul
@@ -497,7 +498,8 @@ instance scalarKernel_normal (Q : QCode (∀ i, X i)) : (ScalarKernel Q).Normal 
             rw [LocalUnitary.toMatrix_inv]; simp only [Matrix.mul_assoc]
       _ = Q.projMatrix := by
             rw [Submodule.projMatrix_mul_self,
-              Matrix.mul_conjTranspose_of_mem_unitaryGroup g.val.toMatrix_mem_unitaryGroup, Matrix.mul_one,
+              Matrix.mul_conjTranspose_of_mem_unitaryGroup g.val.toMatrix_mem_unitaryGroup,
+                Matrix.mul_one,
               Submodule.projMatrix_mul_self]
 
 /-- Two transversal gates represent the same element of `TransversalGroup Q ⧸ ScalarKernel Q`

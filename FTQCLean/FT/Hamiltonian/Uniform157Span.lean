@@ -160,7 +160,8 @@ theorem measProj_X_mul_pmat (q : Q) (b : F2) :
     Pauli.measProj (Pauli.X q) b * pmat (Pi.single q 1) 0 =
       sg b • Pauli.measProj (Pauli.X q) b := by
   rw [measProj_X, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    CSSTower.pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, F2.vec_add_self, add_zero, pmat_zero_zero]
+    CSSTower.pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, F2.vec_add_self, add_zero,
+      pmat_zero_zero]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp <;> module
 
 /-- The projection of the measurement of `Z` absorbs `Z` with its sign. -/

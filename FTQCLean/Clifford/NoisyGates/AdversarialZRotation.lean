@@ -91,7 +91,8 @@ private theorem isCPTP_comp_left {C : Matrix.unitaryGroup (Fin 1 → F2) ℂ} {E
   refine ⟨?_, fun ρ => ?_⟩
   · have h := hE.1.conj_comp (C : Q1) (1 : Q1)
     simpa [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] using h
-  · rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, Matrix.conjTranspose_mul_of_mem_unitaryGroup C.property,
+  · rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc,
+      Matrix.conjTranspose_mul_of_mem_unitaryGroup C.property,
       Matrix.one_mul, hE.2 ρ]
 
 private theorem isCPTP_comp_right {C : Matrix.unitaryGroup (Fin 1 → F2) ℂ} {E : Q1 → Q1}
@@ -99,7 +100,8 @@ private theorem isCPTP_comp_right {C : Matrix.unitaryGroup (Fin 1 → F2) ℂ} {
   refine ⟨?_, fun ρ => ?_⟩
   · have h := hE.1.conj_comp (1 : Q1) (C : Q1)
     simpa [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] using h
-  · rw [hE.2 _, Matrix.trace_mul_comm, ← Matrix.mul_assoc, Matrix.conjTranspose_mul_of_mem_unitaryGroup C.property,
+  · rw [hE.2 _, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
+      Matrix.conjTranspose_mul_of_mem_unitaryGroup C.property,
       Matrix.one_mul]
 
 /-- Left-multiplication by a Clifford unitary preserves `admissible`. -/

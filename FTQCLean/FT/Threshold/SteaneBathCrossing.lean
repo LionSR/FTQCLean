@@ -31,7 +31,8 @@ noncomputable def controlledRow : Memory →ₗ[ℂ] Memory :=
     (firstWait 0 (if t then Universality.pauliX else 1)) 0).comp (LinearMap.proj t)
 
 /-- Matrix blocks of the two-qubit controlled X, indexed by output and input bath. -/
-def waitBlock (t i : Bool) : Matrix F2 F2 ℂ := if t = i then (if t then Universality.pauliX else 1) else 0
+def waitBlock (t i : Bool) : Matrix F2 F2 ℂ :=
+  if t = i then (if t then Universality.pauliX else 1) else 0
 
 /-- The local fault is a reversible basis permutation on one data qubit and the bath. -/
 def waitPerm : (Bool × F2) ≃ (Bool × F2) where

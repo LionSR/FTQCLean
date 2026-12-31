@@ -560,7 +560,8 @@ theorem exists_bellGates_mulVec (L : Finset Q) : ∃ κ : ℂ,
         push Not at hne
         exact hq (Finset.mem_filter.2 ⟨mem_univ _, hne⟩)
       simpa using h p
-  rw [bellGates, List.map_append, CliffordCircuit.toMatrix_append, ← Matrix.mulVec_mulVec, h1, hκ, hflat,
+  rw [bellGates, List.map_append, CliffordCircuit.toMatrix_append, ← Matrix.mulVec_mulVec, h1, hκ,
+    hflat,
     cxStage_mulVec _ (Finset.nodup_toList _) ∅ (fun p _ => Finset.notMem_empty p)]
   have e : ∀ a : pairReg L → F2, (∀ p, a (logSnd p) =
       if p ∈ (∅ : Finset L) ∨ p ∈ (univ : Finset L).toList then a (logFst p) else 0) ↔

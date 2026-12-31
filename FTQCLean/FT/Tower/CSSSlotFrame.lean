@@ -275,7 +275,8 @@ theorem sum_slotProjFr_frame_magicPair (C : CSSCode Q) (q : cssLogPiv C) (A : Sl
     rw [SlotCode.slotProjFr_eq_slotProj_pmat_conj,
       show Pauli.toMatrix (GenPauli.ofSymp (f + e) : Pauli ((Q ⊕ Q) ⊕ S)) =
         pmat (Symp.x (f + e)) (Symp.z (f + e)) from rfl,
-      CSSTower.pmat_conj_pmat_conj, hx, hz, ← CSSTower.pmat_conj_pmat_conj, SlotCode.slotProj_pmat_conj_zero]
+      CSSTower.pmat_conj_pmat_conj, hx, hz, ← CSSTower.pmat_conj_pmat_conj,
+        SlotCode.slotProj_pmat_conj_zero]
   rw [sum_congr rfl fun σ _ => hsplit σ]
   refine (Finset.sum_equiv (Equiv.addRight zS) (t := univ.filter fun σ => A.dec σ = j)
     (g := fun σ => A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) *

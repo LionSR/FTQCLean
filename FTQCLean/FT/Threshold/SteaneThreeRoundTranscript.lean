@@ -91,7 +91,8 @@ see the shifted sector, so the third frame restores the clean logical input. -/
 theorem differing_early_flip :
     ∃ (r s t : Log) (a : ℂ), sector r ≠ sector s ∧ chosen r s t = sector t ∧ a ≠ 0 ∧
       ∀ ψ ∈ code.codeSpace,
-        (Circuit.fault .first .phase (.factoryWait 0 0) Universality.pauliX).run r s t ψ = a • ψ := by
+        (Circuit.fault .first .phase (.factoryWait 0 0) Universality.pauliX).run r s t ψ = a • ψ :=
+          by
   have he : sector zeroLog ≠ sector changed := by decide
   have hX : representative (sector changed) = Pauli.X 0 := by decide
   have hn : scalar changed ≠ 0 := by

@@ -275,7 +275,8 @@ theorem measProjZ_mul_pmat_single (q : Q) (β x z : F2) :
       pmat (Pi.single q x) (Pi.single q z) * Pauli.measProj (Pauli.Z q) (β + x) := by
   have hc : pmat 0 (Pi.single q 1) * pmat (Pi.single q x) (Pi.single q z) =
       sg x • (pmat (Pi.single q x) (Pi.single q z) * pmat 0 (Pi.single q 1)) := by
-    rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, smul_smul, zero_add, add_zero, add_comm (Pi.single q 1)]
+    rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, smul_smul, zero_add, add_zero, add_comm
+      (Pi.single q 1)]
     simp
   rw [measProj_Z, measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
     hc, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, sg_add]
@@ -367,7 +368,8 @@ theorem reset_mul_X (q : Q) (t : F2) :
       pmat (Pi.single q (t + 1)) 0 * Pauli.measProj (Pauli.Z q) (t + 1) := by
   have h := measProjZ_mul_pmat_single q t 1 0
   rw [Pi.single_zero] at h
-  rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, CSSTower.pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul,
+  rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, CSSTower.pmat_mul_pmat, zero_dotProduct, sg_zero,
+    one_smul,
     add_zero, ← Pi.single_add]
 
 /-- A `Z` before the reset to `|0⟩` changes its Kraus operators by a sign. -/

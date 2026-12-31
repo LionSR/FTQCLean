@@ -31,7 +31,9 @@ open Bell (EndDraw Sheet)
 theorem split_tp (f : Ledger m T) : Kraus.IsTP (read f) := by
   have h : (idle f)ᴴ * idle f = 1 := by
     rw [idle_eq, Matrix.conjTranspose_mul, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (zph _)ᴴ, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))]
+      ← Matrix.mul_assoc (zph _)ᴴ, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+        (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul,
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))]
   exact tp_correct (tp_after (tp_bridgeRead m) h) (A := fun t => Pauli.toMatrix (Split.frame t))
     (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 

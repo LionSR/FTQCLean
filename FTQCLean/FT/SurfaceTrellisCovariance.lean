@@ -34,7 +34,8 @@ variable {P Q : Type} [Fintype P] [DecidableEq P] [Fintype Q] [DecidableEq Q]
 omit [DecidableEq Q] in
 theorem project_shift : shift x * project H s = project H (s + H *ᵥ x) * shift x := by
   ext y a
-  rw [project, project, Matrix.mul_diagonal, Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply]
+  rw [project, project, Matrix.mul_diagonal, Matrix.diagonal_mul,
+    LatticeSurgery.Seam.Persistent.shift_apply]
   by_cases e : y = a + x
   · simp [e, Matrix.mulVec_add]
   simp [e]

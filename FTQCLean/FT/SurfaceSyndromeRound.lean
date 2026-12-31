@@ -84,7 +84,8 @@ private theorem phase_project (A : Matrix Z P F2) (s : Z → F2) (v : P → F2) 
 private theorem shift_project (A : Matrix Z P F2) (s : Z → F2) (v : P → F2) :
     shift v * project A s = project A (s + A *ᵥ v) * shift v := by
   ext y x
-  rw [project, project, Matrix.mul_diagonal, Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply]
+  rw [project, project, Matrix.mul_diagonal, Matrix.diagonal_mul,
+    LatticeSurgery.Seam.Persistent.shift_apply]
   by_cases e : y = x + v
   · simp [e, Matrix.mulVec_add]
   · simp [e]

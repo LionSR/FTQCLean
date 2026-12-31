@@ -409,7 +409,8 @@ encoders, the verifying `CNOT`s and the measurement of the verifier (locations `
 the ancillas of the trailing EC gadget (from location `57`). -/
 def prepSlot (plus : Bool) (l : ℕ) : Option (Fin 3) :=
   if l < 50 then some 0
-  else if 57 ≤ l ∧ l < 199 then (kindOf (l - 57)).map fun p => if p = AGP.Compile.readPic plus then 1 else 2
+  else if 57 ≤ l ∧ l < 199 then (kindOf (l - 57)).map fun p =>
+    if p = AGP.Compile.readPic plus then 1 else 2
   else none
 
 /-- **The certificate of a preparation exRec**. -/

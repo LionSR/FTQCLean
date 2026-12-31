@@ -79,7 +79,8 @@ theorem pa_apply (e : Mask I) (y x : I → F2) :
 
 theorem pa_iso (e : Mask I) : (pa e)ᴴ * pa e = 1 := by
   rw [pa, W, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (shift _)ᴴ,
-    shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul]
+    shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)),
+      Matrix.one_mul]
   exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
 
 theorem pa_mul (a b : Mask I) : Scales (pa a * pa b) (pa (a + b)) :=

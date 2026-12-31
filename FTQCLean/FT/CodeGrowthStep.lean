@@ -125,7 +125,8 @@ omit [DecidableEq κ] in
 theorem zMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
     zMeas H r * shift u = shift u * zMeas H (r + H *ᵥ u) := by
   ext x y
-  simp only [zMeas, Matrix.mul_apply, diagonal_apply, LatticeSurgery.Seam.Persistent.shift_apply, mul_ite, mul_one, mul_zero]
+  simp only [zMeas, Matrix.mul_apply, diagonal_apply, LatticeSurgery.Seam.Persistent.shift_apply,
+    mul_ite, mul_one, mul_zero]
   simp only [Finset.sum_ite_eq', mem_univ, ↓reduceIte]
   by_cases hxy : x = y + u
   · subst hxy
@@ -398,7 +399,8 @@ theorem proj_mul_zph_zL : C.proj * zph C.zL = zph C.zL * C.proj := by
 
 theorem shift_mulVec_apply (u : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
     (shift u *ᵥ φ) x = φ (x + u) := by
-  simp only [Matrix.mulVec, dotProduct, LatticeSurgery.Seam.Persistent.shift_apply, ite_mul, one_mul, zero_mul]
+  simp only [Matrix.mulVec, dotProduct, LatticeSurgery.Seam.Persistent.shift_apply, ite_mul,
+    one_mul, zero_mul]
   rw [Finset.sum_eq_single (x + u)]
   · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
   · intro y _ hy
@@ -750,7 +752,8 @@ theorem M_mulVec_Sin {ψ : (P → F2) → ℂ} (hψ : ψ ∈ G.Sin) (sZ : QZ →
         rw [← row_eq G.HX c] at h1
         refine neg_eq_self_zero ?_
         conv_lhs => rw [← h1]
-        rw [Matrix.mulVec_mulVec, ZFrame.xMeas_mul_shift, ZFrame.shift_row_mul_xMeas, dotProduct_single,
+        rw [Matrix.mulVec_mulVec, ZFrame.xMeas_mul_shift, ZFrame.shift_row_mul_xMeas,
+          dotProduct_single,
           mul_one, F2.eq_one_of_ne_zero hs, bitSign_one, Matrix.smul_mulVec]
       rw [M, ← Matrix.mulVec_mulVec, hx, Matrix.mulVec_zero]
 

@@ -1116,7 +1116,8 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
     {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ}
     (hE : E ∈ siteErrors (fun _ : Fin 7 => F2) s) (ψ : (Fin 7 → F2) → ℂ) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep zeroVec
-      ((E * FT.transversal1 (fun _ => if qmaj 1 (fun i => ∑ j, m i j) = 0 then 1 else Universality.pauliX)) *ᵥ
+      ((E * FT.transversal1 (fun _ => if qmaj 1 (fun i => ∑ j, m i j) =
+        0 then 1 else Universality.pauliX)) *ᵥ
         (repProd (fun i => round (fun _ => phOne Complex.I) (γ i) (G i) (M i) (m i)) B (2 * 1) *ᵥ
           (B₀ *ᵥ ψ)))
       (f₀ + ((∑ i ∈ range (2 * 1 + 1), (sc i + (T i).card + (T' i).card) +

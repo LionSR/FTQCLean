@@ -275,7 +275,8 @@ theorem rounds_eq_of_reports (fX : FrameDem.Fault P QZ T → F2)
       (left_ne_zero_of_mul_eq_one (ZFrame.sign_sq _)), ?_⟩
     rw [hstep, hR, round, Matrix.mul_smul, mul_assoc, ← mul_assoc (W _ _), W_mul_W,
       smul_mul_assoc, Matrix.mul_smul, ← mul_assoc, M_mul_W, mul_assoc, M_mul_M G.orth,
-      ← FrameDem.acc_succ, ← FrameDem.acc_succ, hoZ, hoX, add_add_add_add_self, add_add_add_add_self,
+      ← FrameDem.acc_succ, ← FrameDem.acc_succ, hoZ, hoX, add_add_add_add_self,
+        add_add_add_add_self,
       ite_eq_left ⟨rfl, rfl⟩, smul_smul]
 
 /-- **Some record of a noisy growth step does not annihilate a nonzero vector**, whatever the

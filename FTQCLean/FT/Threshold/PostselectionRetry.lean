@@ -272,7 +272,8 @@ theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifi
 omit [DecidableEq K] in
 theorem sum_filter_deliveredJoint (a : FaultRecordLaw Loc Ω) (P : Finset X → Prop)
     [DecidablePred P] :
-    ∑ D with P D, ∑ o, c.deliveredJoint a D o = a.jointEventMass (fun F o => P (c.delivered F o)) := by
+    ∑ D with P D, ∑ o, c.deliveredJoint a D o = a.jointEventMass (fun F o => P (c.delivered F o)) :=
+      by
   classical
   unfold deliveredJoint FaultRecordLaw.jointEventMass
   rw [sum_comm]

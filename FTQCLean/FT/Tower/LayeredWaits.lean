@@ -758,7 +758,8 @@ noncomputable def ofWaits [Fintype I] (X : InjCircuit R I rJ) (P : List (X.C.L �
   have hflat : Ls.flatten = X.C.prog := by
     rw [← hP]
     simp only [Ls, List.flatten_append, List.flatten_singleton]
-    exact congrArg (· ++ _) ((by rw [← List.flatMap_def, List.flatMap_singleton'] : (P.map fun x => [x]).flatten = P))
+    exact congrArg (· ++ _)
+      ((by rw [← List.flatMap_def, List.flatMap_singleton'] : (P.map fun x => [x]).flatten = P))
   refine
     { Ls := Ls
       flat := hflat

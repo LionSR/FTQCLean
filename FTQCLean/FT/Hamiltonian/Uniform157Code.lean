@@ -200,7 +200,8 @@ theorem xStep_meas_bp (β h p d : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q)
 inverse), the Hadamard gate exchanges the two bits with the sign of `Y`. -/
 theorem xStep_wait_bp (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q) :
     xStep β h p d g (.wait r) (bp x z φ) =
-      (if p then bp x (Function.update z r (z r + x r)) (if d then φ - STower.bph (x r) else φ + STower.bph (x r))
+      (if p then bp x (Function.update z r (z r + x r)) (if d then φ - STower.bph
+        (x r) else φ + STower.bph (x r))
         else if h then bp (Function.update x r (z r)) (Function.update z r (x r))
           (φ + if x r && z r then 2 else 0)
         else bp x z φ, false, false, false) := by

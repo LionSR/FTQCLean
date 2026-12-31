@@ -71,7 +71,8 @@ theorem outs_mapP (P : List (L × Op Q)) (l : L) :
     change (if eL x.1 = eL l then (x.2.map e he).toBit.supp else
       BitTower.outs (skel (mapP eL e he P)) (eL l)) =
       (if x.1 = l then x.2.toBit.supp else BitTower.outs (skel P) l).map e
-    rw [if_congr hL.eq_iff rfl rfl, ih, CSSTower.Op.toBit_supp, CSSTower.Op.toBit_supp, CSSTower.Op.supp_map]
+    rw [if_congr hL.eq_iff rfl rfl, ih, CSSTower.Op.toBit_supp, CSSTower.Op.toBit_supp,
+      CSSTower.Op.supp_map]
     split_ifs <;> rfl
 
 include hL in
@@ -265,7 +266,8 @@ theorem mapP_blockProg (H : IsTail eL e Pre P P') (x : L × Op Q) :
   rw [blockProg, blockProg, mapP_append, H.mapP_ecsOf,
     mapP_gProg H.eFQ_injective (gs P x.1) (gadOp x.1 x.2) (lab' := gs P' (eL x.1))
       (fun _ => rfl) (H.gadOp_map x.1 x.2)]
-  exact congrArg₂ (· ++ ·) rfl (congrArg (ecsOf P' (eL x.1)) (CSSTower.Op.supp_map _ H.inj x.2).symm)
+  exact congrArg₂ (· ++ ·) rfl (congrArg (ecsOf P' (eL x.1))
+    (CSSTower.Op.supp_map _ H.inj x.2).symm)
 
 /-- **`FT(P')` is the simulation of the prefix followed by `FT(P)`**, moved along the maps of the
 sites and qubits. -/

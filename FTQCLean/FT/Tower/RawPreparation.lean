@@ -52,7 +52,8 @@ variable {R Q : Type} [Fintype R] [DecidableEq R] [Fintype Q] [DecidableEq Q]
 theorem pmat_conj_pmat (a b u v : Q → F2) :
     (pmat a b)ᴴ * pmat u v * pmat a b = sg (v ⬝ᵥ a + b ⬝ᵥ u) • pmat u v := by
   have h : pmat u v * pmat a b = sg (v ⬝ᵥ a + b ⬝ᵥ u) • (pmat a b * pmat u v) := by
-    rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, smul_smul, sg_add, mul_assoc, sg_mul_self, mul_one,
+    rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, smul_smul, sg_add, mul_assoc, sg_mul_self,
+      mul_one,
       add_comm u, add_comm v]
   rw [Matrix.mul_assoc, h, Matrix.mul_smul, ← Matrix.mul_assoc, pmat_conjTranspose_mul_self,
     Matrix.one_mul]

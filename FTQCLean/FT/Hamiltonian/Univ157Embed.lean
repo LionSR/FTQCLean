@@ -135,7 +135,8 @@ theorem liftM_mul (he : Function.Injective e) (M N : Matrix (Q → F2) (Q → F2
   · rw [liftM_apply_of_agree _ h]
     refine sum_congr rfl fun v _ => ?_
     have h2 : liftM e N (Function.extend e v x) y = N v (y ∘ e) := by
-      rw [liftM_apply_of_agree _ fun z hz => (extend_off v x hz).trans (h z hz), Function.extend_comp he]
+      rw [liftM_apply_of_agree _ fun z hz => (extend_off v x hz).trans (h z hz),
+        Function.extend_comp he]
     simp only [h2]
   · rw [liftM_apply_of_not _ h]
     refine (sum_eq_zero fun v _ => ?_).symm

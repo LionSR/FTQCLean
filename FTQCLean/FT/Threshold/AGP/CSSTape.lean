@@ -86,7 +86,8 @@ theorem step_tapeOp {m : ℕ} [NeZero m] {L : Type} [DecidableEq L] (o : Op) (p 
         ((o.tapeOp p).pf p (if o.isTape p then w.toNat else k)) 0 s := by
   cases p <;> cases o <;>
     simp only [Op.tapeOp, Op.isTape, Op.toCSS, Op.pf, Op.basis, Pic.basis, Bool.not_false,
-      Bool.not_true, Bool.false_eq_true, ↓reduceIte, Nat.testBit_bool_toNat, decide_true, Bool.true_and] <;>
+      Bool.not_true, Bool.false_eq_true, ↓reduceIte, Nat.testBit_bool_toNat, decide_true,
+        Bool.true_and] <;>
     (try split) <;>
     simp [CSSTower.step]
 

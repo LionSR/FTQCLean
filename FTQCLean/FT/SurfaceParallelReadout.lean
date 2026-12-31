@@ -81,7 +81,8 @@ variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq 
 
 private theorem xMeas_adjoint (H : Matrix κ ι F2) (r : κ → F2) :
     (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, Matrix.conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift, bitSign]
+  simp [xMeas, Matrix.conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift,
+    bitSign]
 
 private theorem shift_xMeas (H : Matrix κ ι F2) (r g : κ → F2) :
     shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
@@ -135,7 +136,9 @@ theorem tp_measured (fs : List (Mark m)) : Kraus.IsTP (measured fs) := by
       exact tp_diagonal (fun x => surfaceMergeHZ m *ᵥ x)
     exact tp_relabel ho (Equiv.addRight _)
   · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zph _)ᴴ,
-      zph, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))]
+      zph, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)),
+        Matrix.one_mul, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+        (Pauli.toMatrix_mem_unitaryGroup _))]
 
 private theorem amp_pair (m : ℕ) :
     star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by

@@ -233,7 +233,8 @@ theorem measure_run (k : measureLayer.Index) (v : JointKet) :
   rw [show measureLayer.kraus KrausGate.ev k = _ from hk]
   funext x
   change (∑ q : Joint, (∏ j, if q j = config x (raw k) j then (1 : ℂ) else 0) * v q) = _
-  simp only [Fintype.prod_ite_apply_eq, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', mem_univ, ↓reduceIte]
+  simp only [Fintype.prod_ite_apply_eq, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', mem_univ,
+    ↓reduceIte]
   rfl
 
 noncomputable def clocks : Attempt → List Clock

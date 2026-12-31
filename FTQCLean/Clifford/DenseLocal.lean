@@ -274,11 +274,13 @@ theorem sq_eq_of_finiteModPhases_two {H : Subgroup (Matrix.unitaryGroup (Fin 2 �
       one_pow, one_pow, mul_one]
   have hDq : IsQuadraticPhase f := by
     refine ⟨fun y j ↦ by rw [hf4, hf4], fun y j k hjk ↦ ?_, fun y j k l hjk hjl hkl ↦ ?_⟩
-    · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl <;>
+    · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> rcases (show k = 0 ∨ k = 1 by omega)
+        with rfl | rfl <;>
         simp only [ne_eq, not_true_eq_false] at hjk <;>
         simp [hf] <;> ring
     · exfalso
-      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl <;>
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> rcases (show k = 0 ∨ k = 1 by omega)
+        with rfl | rfl <;>
         rcases (show l = 0 ∨ l = 1 by omega) with rfl | rfl <;> simp_all
   let D : Matrix.unitaryGroup (Fin 2 → F2) ℂ :=
     ⟨Matrix.diagonal f, diagonal_mem_unitaryGroup_of_star_mul_self hfu⟩

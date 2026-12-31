@@ -39,9 +39,11 @@ theorem plus_phase (m : ℕ) : Scanned.Phase ((square m).goal true) (Target.ket 
   rw [Relay.Strip.plus, Relay.Strip.unitKet, Pi.smul_apply, Pi.smul_apply, Bell.plus_apply,
     Relay.Strip.positive_entry, SurfaceGrowth.rect_HZ]
   by_cases h : v ∈ (surfaceCode m).C_Z.dual
-  · rw [ite_eq_left ((mem_surfaceCode_C_Z_dual_iff v).mp h), ite_eq_left h, smul_eq_mul, smul_eq_mul,
+  · rw [ite_eq_left ((mem_surfaceCode_C_Z_dual_iff v).mp h), ite_eq_left h, smul_eq_mul,
+      smul_eq_mul,
       mul_one, div_mul_cancel₀ _ ne]
-  rw [ite_eq_right (mt (mem_surfaceCode_C_Z_dual_iff v).mpr h), ite_eq_right h, smul_zero, smul_zero]
+  rw [ite_eq_right (mt (mem_surfaceCode_C_Z_dual_iff v).mpr h), ite_eq_right h, smul_zero,
+    smul_zero]
 
 theorem zero_phase (m : ℕ) : Scanned.Phase ((square m).goal false) (Target.ket m .zero) := by
   have e := Protocol.enc_eq m (Pi.single 0 1)

@@ -149,7 +149,8 @@ theorem xxMerge_prob (m : F2) (α β α' β' : ℂ) :
   have hr : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
     simp [Complex.conj_ofReal]
   simp only [φ, xxMerge_eq_encode, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-    LogicalBlock.star_encode_dotProduct, hr, ← mul_assoc, (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
+    LogicalBlock.star_encode_dotProduct, hr, ← mul_assoc, (Clifford.inv_sqrt_two_mul_self.trans
+      (one_div 2).symm)]
 
 /-- The merged state lies in the code space of the merged code. -/
 theorem xxMerge_mem_codeSpace (m : F2) (α β α' β' : ℂ) :

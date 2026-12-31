@@ -109,7 +109,8 @@ set_option maxRecDepth 10000 in
 /-- The phase of the transversal phase gate on a multiple of the representative: three times the
 phase of one qubit, the opposite of it modulo `4`. -/
 theorem ph_sum_lamB (s b : Bool) :
-    ((List.finRange 7).map fun j => if s then -STower.bph (lamB b j) else STower.bph (lamB b j)).sum =
+    ((List.finRange 7).map fun j => if s then -STower.bph (lamB b j) else STower.bph
+      (lamB b j)).sum =
       if s then STower.bph b else -STower.bph b := by
   cases s <;> cases b <;> decide
 
@@ -1106,7 +1107,8 @@ theorem pas_gad_wait_ph' (l : L) (q : Q) (hp : isHAt P ph₀ l = true)
     (fun i => rfl) (List.finRange 7) (List.nodup_finRange 7) x z φ
   simp only [List.mem_finRange, ↓reduceIte] at h1
   rw [hxq, ph_sum_lamB, ← hxq] at h1
-  have e : (φ + if !dg₀ l then STower.bph xq else -STower.bph xq) = if dg₀ l then φ - STower.bph xq else φ + STower.bph xq := by
+  have e : (φ + if !dg₀ l then STower.bph xq else -STower.bph xq) =
+    if dg₀ l then φ - STower.bph xq else φ + STower.bph xq := by
     cases dg₀ l
     · rfl
     · simp [sub_eq_add_neg]

@@ -68,7 +68,8 @@ theorem read_obstruction (a : ℕ) {ψ : Early.Word (a + 1) → ℂ}
   dsimp only [out, s]
   rw [slip T _ enc]
   constructor
-  · rw [shift, Register.mass_isometry ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))), unit]
+  · rw [shift, Register.mass_isometry ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _))), unit]
   · apply shift_outside _ enc
     · intro h
       rw [h, mass_zero] at unit

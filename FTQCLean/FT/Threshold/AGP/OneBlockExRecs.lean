@@ -178,7 +178,8 @@ theorem meas_fails_iff (x : Bool) (p : Pic) (s : ℕ) :
 the decoded output, corrected by the trailing EC, is not the logical `0` (of `Z` for `|0̄⟩`, of `X`
 for `|+̄⟩`). -/
 theorem prep_fails_iff (plus : Bool) (p : Pic) (s : ℕ) :
-    (prepSpec plus).Fails p s ↔ p = AGP.Compile.readPic plus ∧ dec (blk s 0 ^^^ corr (sigma p s 0)) ≠ 0 := by
+    (prepSpec plus).Fails p s ↔ p = AGP.Compile.readPic plus ∧ dec (blk s 0 ^^^ corr
+      (sigma p s 0)) ≠ 0 := by
   rw [dec_xor_corr (blk_lt _ _) (sigma_lt _ _ _)]
   by_cases hp : p = AGP.Compile.readPic plus
   · simp only [Spec.Fails, prepSpec, hp, ↓reduceIte, fval, xblk, FKind.eval, List.map_cons,

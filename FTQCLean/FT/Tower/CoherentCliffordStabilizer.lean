@@ -974,7 +974,8 @@ theorem pmatO_some_zero {Q : Type} [Fintype Q] [DecidableEq Q] :
 theorem conj_end {Q : Type} [Fintype Q] [DecidableEq Q] (π : Pauli Q) :
     (Pauli.toMatrix π)ᴴ * pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) *
       Pauli.toMatrix π = (1 : ℂ) • pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) := by
-  rw [pmatO_some_zero, Matrix.mul_one, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), one_smul]
+  rw [pmatO_some_zero, Matrix.mul_one, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+    (Pauli.toMatrix_mem_unitaryGroup _)), one_smul]
 
 theorem act_Z_cfg0 {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
     (q : Q) : (⟨0, fun _ _ => 1, Pauli.Z q⟩ : PFrame L Q).act cfg0 = cfg0 := by

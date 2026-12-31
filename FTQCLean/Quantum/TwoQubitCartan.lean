@@ -1078,7 +1078,8 @@ theorem magicQ_conjTranspose_mul : magicQᴴ * magicQ = 1 := by
         Fin.sum_univ_two] <;> ring_nf
   simp only [magicQ, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hraw,
     Complex.star_def, map_inv₀, Complex.conj_ofReal]
-  rw [← mul_assoc, Clifford.inv_sqrt_two_mul_self, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0), one_smul]
+  rw [← mul_assoc, Clifford.inv_sqrt_two_mul_self, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0),
+    one_smul]
 
 theorem magicQ_mul_conjTranspose : magicQ * magicQᴴ = 1 := by
   have hraw :
@@ -1089,7 +1090,8 @@ theorem magicQ_mul_conjTranspose : magicQ * magicQᴴ = 1 := by
       ring_nf
   simp only [magicQ, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hraw,
     Complex.star_def, map_inv₀, Complex.conj_ofReal]
-  rw [← mul_assoc, Clifford.inv_sqrt_two_mul_self, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0), one_smul]
+  rw [← mul_assoc, Clifford.inv_sqrt_two_mul_self, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0),
+    one_smul]
 
 /-- Left quaternion `SU(2)` embedding `p ↦ p₀ I + i (p₁ X - p₂ Y + p₃ Z)`. -/
 def su2Left (p : Fin 4 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=

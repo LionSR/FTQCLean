@@ -888,7 +888,8 @@ private theorem hadamard_eq : Qubit.hadamard = ((√2 : ℝ) : ℂ)⁻¹ • had
 private theorem hadamard_conj_eq (A : Matrix (ZMod 2) (ZMod 2) ℂ) :
     Qubit.hadamard * A * Qubit.hadamardᴴ = (1 / 2 : ℂ) • (hadamard0 * A * hadamard0ᴴ) := by
   rw [hadamard_eq, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, star_inv₀, Complex.star_def, Complex.conj_ofReal, (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
+    smul_smul, star_inv₀, Complex.star_def, Complex.conj_ofReal,
+      (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
 
 /-- The Hadamard gate is unitary. -/
 theorem qubit_hadamard_mul_conjTranspose : Qubit.hadamard * Qubit.hadamardᴴ = 1 := by

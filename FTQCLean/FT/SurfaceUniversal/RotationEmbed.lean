@@ -169,7 +169,8 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
     simp only [W_def, H_def, a_def, b_def] at hc' ⊢
     omega
   rw [stageRot_gens, mem_gensOf]
-  refine ⟨c, hb.1, hb.2, PatchRotation.RegionCode.split4_of_patchDRot hL hc, ht, vec_ext L fun x y _ _ _ _ => ?_⟩
+  refine ⟨c, hb.1, hb.2, PatchRotation.RegionCode.split4_of_patchDRot hL hc, ht,
+    vec_ext L fun x y _ _ _ _ => ?_⟩
   simp only [checkSupp]
   cases hadj : adj (x, y) c
   · simp
@@ -177,7 +178,8 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
     · simp
     · simp only [Bool.and_true]
       rw [Bool.eq_iff_iff]
-      exact ⟨PatchRotation.RegionCode.split4_of_patchDRot hL, fun h => patchDRot_of_split4_adj hL hc h hadj⟩
+      exact ⟨PatchRotation.RegionCode.split4_of_patchDRot hL, fun h =>
+        patchDRot_of_split4_adj hL hc h hadj⟩
 
 /-- A neighbour, in the initial region, of a site of the data patch lies in the data patch:
 the four ancilla patches are at distance two from it. -/

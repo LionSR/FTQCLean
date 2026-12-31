@@ -211,7 +211,8 @@ theorem ideal_all_sectors (r s t : Log) (d : Ket) :
   · by_cases hst : sector s = sector t
     · have htr := (hrs.trans hst).symm
       rw [ite_eq_left hrs.symm, ite_eq_left htr, ite_eq_left ⟨hrs, hst⟩, chosen,
-        ite_eq_left hrs, ← hrs, map_smul, map_smul, map_smul, Steane713.Syndrome.frame_act_representative, smul_smul, smul_smul]
+        ite_eq_left hrs, ← hrs, map_smul, map_smul, map_smul,
+          Steane713.Syndrome.frame_act_representative, smul_smul, smul_smul]
       exact congrArg (· • _) (by ring)
     · simp [hrs, hst, Ne.symm hst]
   · simp [hrs, Ne.symm hrs]

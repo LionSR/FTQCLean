@@ -112,7 +112,8 @@ private noncomputable def oneRound (f : Faults m T) (i : Fin (T + 1))
 private theorem tp_round (f : Faults m T) (i : Fin (T + 1)) :
     Kraus.IsTP (f.oneRound i) := by
   have a := tp_correct (tp_measured (f.scan i))
-    (A := fun _ => zph (FrameDem.data f.extra i.castSucc)) (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+    (A := fun _ => zph (FrameDem.data f.extra i.castSucc)) (fun _ =>
+      (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have b := tp_relabel (tp_xMeas (surfaceMergeHX m)) (Equiv.addRight (FrameDem.flip f.extra i))
   exact tp_pair a (L := fun _ v => xMeas (surfaceMergeHX m) (v + FrameDem.flip f.extra i))
     (fun _ => b)
@@ -126,7 +127,8 @@ theorem tp_corrected (f : Faults m T) : Kraus.IsTP f.corrected := by
   have c := tp_pair b (L := fun _ => @bridgeRead m) (fun _ => tp_bridgeRead m)
   have d := tp_correct c (A := fun v => Pauli.toMatrix (Split.frame v.2))
     (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
-  have e := tp_correct d (A := fun _ => shift f.terminal) (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+  have e := tp_correct d (A := fun _ => shift f.terminal) (fun _ =>
+    (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have g := tp_pair e (L := fun v => frameKraus (Frontier.inherited m T).decoder
     (fun i => (v.1 i).1)) (fun _ => tp_frame _ _)
   have k := tp_pair g (L := fun v => zFrameKraus (Frontier.split m T).decoder

@@ -69,7 +69,8 @@ private theorem tp_round (i : Fin (T + 1)) : Kraus.IsTP (f.oneRound i) := by
   have h : (f.data i)ᴴ * f.data i = 1 := by
     unfold data
     rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zph _)ᴴ]
-    have hz : ∀ e : Early.Word m, (zph e)ᴴ * zph e = 1 := fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
+    have hz : ∀ e : Early.Word m, (zph e)ᴴ * zph e = 1 := fun _ =>
+      (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
     rw [hz, Matrix.one_mul]
     exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   have x := tp_relabel (tp_diagonal (@Early.oldWord m))

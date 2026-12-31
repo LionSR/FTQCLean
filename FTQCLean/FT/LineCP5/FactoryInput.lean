@@ -118,7 +118,8 @@ theorem kprod_waits_conj (β' : C.L ⊕ C.Q → Bool) (G : C.L ⊕ C.Q → Fault
         exact and_iff_right hm
       rw [h1, if_congr hiff rfl rfl]
       split_ifs
-      · rw [waitPauli, waitPauli, CSSTower.pmat_conj_pmat_conj, List.map_cons, List.map_cons, List.sum_cons,
+      · rw [waitPauli, waitPauli, CSSTower.pmat_conj_pmat_conj, List.map_cons, List.map_cons,
+          List.sum_cons,
           List.sum_cons, add_comm (toF _), add_comm (toF _)]
       · rfl
 
