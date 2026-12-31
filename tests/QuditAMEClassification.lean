@@ -10,6 +10,7 @@ import FTQCLean.Quantum.Code.QuditMDSAME
 import FTQCLean.Quantum.Code.QuditAMEShadow
 import FTQCLean.Quantum.Code.QuditStabAME
 import FTQCLean.Quantum.Code.QuditStabAMEEven
+import FTQCLean.Quantum.Code.QuditStabAMEHigher
 
 /-!
 # Regression Checks: Tarry, Bose–Shrikhande–Parker, and Qudit AME Classification
@@ -32,6 +33,11 @@ Smoke tests and type checks for the Cycle 25–26 formalizations:
   `AME(9, 5)`, `AME(10, 7)`, `AME(9, 7)`, `AME(10, 4)`, `AME(9, 4)`, `AME(10, 8)`, complete
   `n ≤ 10` qutrit classification (`QCode.exists_ame_qutrit_le_ten_iff`), and `AME(9, d)` and
   `AME(10, d)` for every `d ≥ 3` with `d % 4 ≠ 2`.
+* Higher-party stabilizer AME states `AME(11, 4)` (circulant graph state over `GF(4)`),
+  `AME(12, 5)`, `AME(11, 5)`, `AME(12, 7)`, `AME(11, 7)`, `AME(12, 8)`, `AME(11, 8)`, `AME(12, 9)`,
+  and `AME(11, 9)`, giving complete prime-power classifications of `AME(9, q)`, `AME(10, q)`, and
+  `AME(12, q)`, `AME(11, d)` for all prime-power factors `≥ 4`, and `AME(12, d)` for all
+  prime-power factors `≥ 5`.
 -/
 
 open Module
@@ -139,3 +145,46 @@ example (Q : QCode (Fin 13 → ZMod 3)) (hK : finrank ℂ Q = 1) (hp : Q.IsQudit
 example (Q : QCode (Fin 24 → ZMod 4)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 13) : False := by
   have h := QCode.ququart_ame_card_bounds (ι := Fin 24) (Q := Q) hK (by simpa using hp)
   simp at h
+
+-- Higher-party AME(11, 4), AME(12, 5/7/8/9), AME(11, 5/7/8/9), and complete prime-power iff theorems
+example : ∃ Q : QCode (Fin 11 → ZMod 4), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_ququart
+
+example : ∃ Q : QCode (Fin 12 → ZMod 5), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_twelve_ququint
+
+example : ∃ Q : QCode (Fin 11 → ZMod 5), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_ququint
+
+example : ∃ Q : QCode (Fin 12 → ZMod 7), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_twelve_qusept
+
+example : ∃ Q : QCode (Fin 11 → ZMod 7), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_qusept
+
+example : ∃ Q : QCode (Fin 12 → ZMod 8), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_twelve_quooct
+
+example : ∃ Q : QCode (Fin 11 → ZMod 8), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_quooct
+
+example : ∃ Q : QCode (Fin 12 → ZMod 9), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  QCode.exists_ame_twelve_qunine
+
+example : ∃ Q : QCode (Fin 11 → ZMod 9), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_qunine
+
+example : (∃ Q : QCode (Fin 12 → ZMod 4), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7) ↔ False := by
+  simpa using QCode.exists_ame_twelve_primePow_iff (p := 2) (e := 2) (by decide) (by omega)
+
+example : ∃ Q : QCode (Fin 12 → ZMod 8), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
+  (QCode.exists_ame_twelve_primePow_iff (p := 2) (e := 3) (by decide) (by omega)).2 (by decide)
+
+example : ∃ Q : QCode (Fin 11 → ZMod 16), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_eleven_of_primePow_ge_four (p := 2) (e := 4) (by decide) (by decide)
+
+example : ∃ Q : QCode (Fin 9 → ZMod 9), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  (QCode.exists_ame_nine_primePow_iff (p := 3) (e := 2) (by decide) (by omega)).2 (by decide)
+
+example : (∃ Q : QCode (Fin 10 → ZMod 2), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6) ↔ False := by
+  simpa using QCode.exists_ame_ten_primePow_iff (p := 2) (e := 1) (by decide) (by omega)
