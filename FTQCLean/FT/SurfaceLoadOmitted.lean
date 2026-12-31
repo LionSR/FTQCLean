@@ -30,7 +30,7 @@ theorem acc_clear (i : Fin (Fintype.card P + 1)) :
   | zero =>
     rw [Fin.castSucc_zero, acc_zero, ← Fin.castSucc_zero, data_clear]
   | succ i ih =>
-    rw [Trellis.acc_succ, data_clear, zero_add, ih]
+    rw [FrameDem.acc_succ, data_clear, zero_add, ih]
 
 theorem final_clear : final (B.R.xHistory (omitEnds B M S)) = 0 := by
   rw [Trellis.acc_terminal, Round.x_end, acc_clear,

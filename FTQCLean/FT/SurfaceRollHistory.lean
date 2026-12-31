@@ -34,7 +34,7 @@ theorem accumulated (i : Fin (Fintype.card P + 1)) :
   | zero =>
     rw [Fin.castSucc_zero, acc_zero, ← Fin.castSucc_zero, datum _ _ _ _ ends, ite_eq_left rfl]
   | succ i ih =>
-    rw [Trellis.acc_succ, datum _ _ _ _ ends, ite_eq_right (Fin.succ_ne_zero _), zero_add, ih]
+    rw [FrameDem.acc_succ, datum _ _ _ _ ends, ite_eq_right (Fin.succ_ne_zero _), zero_add, ih]
 
 theorem output : final (B.R.xHistory (physical B M S)) = M.entry + M.exit := by
   rw [Trellis.acc_terminal, Round.x_end, accumulated _ _ _ ends,

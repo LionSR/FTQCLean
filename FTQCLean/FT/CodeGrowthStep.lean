@@ -543,13 +543,6 @@ def Fails {T : ℕ} {B : Matrix Q P F2} {old : Q → Bool} {lo : P → F2}
   (prob B old lo T).L *ᵥ (f + dec.decode ((prob B old lo T).H *ᵥ f)) ≠ 0
 
 omit [Fintype P] [Fintype Q] [DecidableEq Q] in
-theorem acc_succ {T : ℕ} (f : FrameDem.Fault P Q T → F2) (j : Fin T) :
-    FrameDem.acc f j.succ.castSucc = FrameDem.data f j.succ.castSucc +
-      FrameDem.acc f j.castSucc.castSucc := by
-  rw [FrameDem.acc_pred f j.succ.castSucc (by simp)]
-  congr 2
-
-omit [Fintype P] [Fintype Q] [DecidableEq Q] in
 theorem acc_final {T : ℕ} (f : FrameDem.Fault P Q T → F2) :
     FrameDem.data f (Fin.last (T + 1)) + FrameDem.acc f (Fin.last T).castSucc =
       FrameDem.final f := by
@@ -818,8 +811,8 @@ theorem rounds_eq (fX : FrameDem.Fault P QZ T → F2) (fZ : FrameDem.Fault P QX 
     set B := FrameDem.acc fZ j.castSucc.castSucc
     set d := FrameDem.data fX j.succ.castSucc
     set e := FrameDem.data fZ j.succ.castSucc
-    have hA : FrameDem.acc fX j.succ.castSucc = d + A := acc_succ fX j
-    have hB : FrameDem.acc fZ j.succ.castSucc = e + B := acc_succ fZ j
+    have hA : FrameDem.acc fX j.succ.castSucc = d + A := FrameDem.acc_succ fX j
+    have hB : FrameDem.acc fZ j.succ.castSucc = e + B := FrameDem.acc_succ fZ j
     set r := oZ j.succ + FrameDem.flip fX j.succ
     set r' := oX j.succ + FrameDem.flip fZ j.succ
     have hstep : G.rounds fX fZ oZ oX j.succ = G.round fX fZ oZ oX j.succ *

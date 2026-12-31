@@ -200,6 +200,12 @@ theorem acc_pred (f : Fault P Q T → F2) (i : Fin (T + 2)) (hi : i.val ≠ 0) :
   · simp only [mem_filter, mem_univ, true_and, Fin.le_def, not_le]
     omega
 
+/-- The accumulated error grows by the data error of each new round. -/
+theorem acc_succ (f : Fault P Q T → F2) (j : Fin T) :
+    acc f j.succ.castSucc = data f j.succ.castSucc + acc f j.castSucc.castSucc := by
+  rw [acc_pred f j.succ.castSucc (by simp)]
+  rfl
+
 theorem final_add (f g : Fault P Q T → F2) : final (f + g) = final f + final g := by
   simp only [final, ← sum_add_distrib]
   rfl

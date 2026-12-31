@@ -47,12 +47,6 @@ theorem cost_fit :
     ← sum_add_distrib, cost_last]
   exact sum_congr rfl fun i _ => by rw [bill, data_fit, flip_fit]
 
-omit [Fintype P] [Fintype Q] in
-theorem acc_succ (g : Fault P Q T → F2) (i : Fin T) :
-    acc g i.succ.castSucc = data g i.succ.castSucc + acc g i.castSucc.castSucc := by
-  rw [acc_pred g _ (by simp)]
-  rfl
-
 theorem acc_fit (i : Fin (T + 1)) :
     acc (fitted A known r u) i.castSucc = u i + offset known (u 0) := by
   induction i using Fin.induction with
@@ -60,7 +54,7 @@ theorem acc_fit (i : Fin (T + 1)) :
     rw [Fin.castSucc_zero, acc_zero, ← Fin.castSucc_zero, data_fit]
     cases known <;> simp [offset, jump, twice]
   | succ i ih =>
-    rw [acc_succ, data_fit, ih]
+    rw [FrameDem.acc_succ, data_fit, ih]
     simp only [jump, Fin.cases_succ, add_assoc, ← add_assoc (u i.castSucc), twice, zero_add]
 
 omit [Fintype P] [Fintype Q] in
