@@ -525,7 +525,7 @@ theorem gadget_pf {R L' : Type} (f : DL → L') (had : L' → Bool) {S : Set (DQ
     exact List.mem_append_right _ (List.mem_append_right _ hy)
   simp only [DistillCircuit.prog, List.append_assoc, List.map_append]
   refine PrepFirstH.append (prepFirstH_preps had fun x hx => ?_)
-    (PrepFirstH.append (prepFirstH_preps had fun x hx => ?_) (prepFirstH_of_supp had ?_))
+    (PrepFirstH.append (prepFirstH_preps had fun x hx => ?_) (QLocal.prepFirstH_of_supp ?_))
   · simp only [DistillCircuit.st0, DistillCircuit.layerL, List.map_map, List.mem_map] at hx
     obtain ⟨k, -, rfl⟩ := hx
     exact ⟨_, rfl⟩

@@ -40,8 +40,8 @@ noncomputable def scaleWeight (K : ScaleWeights L T J) (lam δ : ℝ) (l : Fin T
   | .inr c => lam * ((128 : ℝ) ^ (-δ)) ^ (c.1 : ℕ) * K.w c.1 l c.2
 
 theorem field_scaleWeight (K : ScaleWeights L T J) (lam δ : ℝ) (x : Var L T J → ℝ)
-    (l : Fin T × Slot L) : WeylDephasing.field (scaleWeight K lam δ) x l = K.field lam δ l x := by
-  simp only [WeylDephasing.field, ScaleWeights.field, ScaleWeights.part, Fintype.sum_sum_type,
+    (l : Fin T × Slot L) : WeylDephasing.kickField (scaleWeight K lam δ) x l = K.field lam δ l x := by
+  simp only [WeylDephasing.kickField, ScaleWeights.field, ScaleWeights.part, Fintype.sum_sum_type,
     scaleWeight, zero_mul, sum_const_zero, zero_add, Fintype.sum_prod_type, mul_sum]
   exact sum_congr rfl fun i _ => sum_congr rfl fun c _ => sum_congr rfl fun y _ => by ring
 

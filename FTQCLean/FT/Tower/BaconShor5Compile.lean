@@ -1388,9 +1388,6 @@ section Example
 /-- The word `H, T, S, H` on one qubit (`H` first). -/
 def exW : Fin 4 → CTGate (Fin 1) := ![.had 0, .tg 0, .ph 0, .had 0]
 
-/-- The basis state `|0⟩` of one qubit. -/
-def e0 : (Fin 1 → F2) → ℂ := fun s => if s = 0 then 1 else 0
-
 theorem e0_norm : ∑ u, ‖e0 u‖ ^ 2 = 1 := by
   rw [Finset.sum_eq_single 0]
   · simp [e0]

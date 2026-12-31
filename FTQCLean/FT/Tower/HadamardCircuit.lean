@@ -240,8 +240,6 @@ theorem update_eq_add_single (x : Q → Bool) (q : Q) (c : Bool) :
 
 @[simp] theorem bool_add_false (b : Bool) : b + false = b := by cases b <;> rfl
 
-@[simp] theorem bool_false_add' (b : Bool) : false + b = b := by cases b <;> rfl
-
 theorem bool_false_eq_zero : false = (0 : Bool) := rfl
 
 theorem bool_and_eq_mul (a b : Bool) : (a && b) = a * b := rfl

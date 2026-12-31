@@ -102,8 +102,8 @@ theorem QSpec.fst_mem_blk_of_compile_cx {n : ℕ} {A : QSpec Q n Out} {J : Fin (
     a.1 ∈ A.blk J ∧ b.1 ∈ A.blk J := by
   rw [QSpec.compile_kind] at h
   constructor
-  · exact segOp_supp_fst (A.kind J) s (y := a) (by rw [h]; simp [QK.supp, QK.op, QOp.supp])
-  · exact segOp_supp_fst (A.kind J) s (y := b) (by rw [h]; simp [QK.supp, QK.op, QOp.supp])
+  · exact segOp_supp (A.kind J) s (y := a) (by rw [h]; simp [QK.supp, QK.op, QOp.supp])
+  · exact segOp_supp (A.kind J) s (y := b) (by rw [h]; simp [QK.supp, QK.op, QOp.supp])
 
 namespace LevelLayout
 

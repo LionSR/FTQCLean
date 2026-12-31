@@ -215,21 +215,6 @@ theorem G1_mat_inl (g : G1) (q : Q) :
     simp only [G1.mat, Clifford.phaseGate, Clifford.rot]
     rw [onSite_inl, liftF_conjTranspose]
 
-/-- The projection onto the outcome `o` of `Z` on the qubit `q` keeps the strings with bit
-`o` at `q`. -/
-theorem measProj_Z_mulVec (q : Q) (o : F2) (ψ : (Q → F2) → ℂ) (s : Q → F2) :
-    (Pauli.measProj (Pauli.Z q) o *ᵥ ψ) s = if s q = o then ψ s else 0 := by
-  rw [measProj_Z]
-  simp only [mulVec, dotProduct, Matrix.smul_apply, Matrix.add_apply, pmat_apply, smul_eq_mul]
-  rw [Finset.sum_eq_single s (fun x _ hx => by simp [one_apply_ne' hx, Ne.symm hx])
-    (fun h => absurd (mem_univ s) h)]
-  simp only [one_apply_eq, add_zero, ite_true]
-  have : ∑ i, (Pi.single q (1 : F2) : Q → F2) i * s i = s q := by simp [Pi.single_apply]
-  rw [this]
-  generalize s q = a
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
-    simp <;> norm_num
-
 /-- Moving a Pauli operator through a `CNOT`: `X` spreads from the control to the target
 and `Z` from the target to the control, with no sign. -/
 theorem cnot_mulVec_pmat {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c ≠ t)
@@ -806,7 +791,7 @@ theorem cqOf_cnot_meas {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = true)
       Pauli.measProj (Pauli.Z q) (c l) *ᵥ memb lv Ψ (Function.update c l 0) := by
     intro c
     funext a
-    simp only [memb, mulVec_cnot Sum.inl_ne_inr, measProj_Z_mulVec, cmap, Sum.elim_inr,
+    simp only [memb, mulVec_cnot Sum.inl_ne_inr, MagicRealize.measZ_mulVec, cmap, Sum.elim_inr,
       Sum.elim_inl, ← Sum.elim_update_right]
     by_cases h : a q = c l
     · rw [ite_eq_left h, h, F2.add_self]
@@ -865,7 +850,7 @@ theorem cqOf_cnot_prep {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = false)
     have hx : bf (decide (x = 1)) = x := by
       rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
     simp only [hB, baseKraus, Bool.false_eq_true, ite_false, ← mulVec_mulVec, mulVec_pmat,
-      measProj_Z_mulVec, toF_single, hx, zero_dotProduct, sg_zero, one_mul, Pi.add_apply,
+      MagicRealize.measZ_mulVec, toF_single, hx, zero_dotProduct, sg_zero, one_mul, Pi.add_apply,
       Pi.single_eq_same]
     by_cases ha : a q = 0
     · rw [ha, zero_add, ite_eq_left rfl, ite_eq_left rfl]

@@ -632,10 +632,6 @@ open Noiseless
 
 variable {Out O : Type} [Fintype O] (X' : OutCirc Out (O ⊕ Unit))
 
-private theorem mul_mul_conjTranspose_mul {n : Type} [Fintype n] (A B M : Matrix n n ℂ) :
-    A * B * M * (A * B)ᴴ = A * (B * M * Bᴴ) * Aᴴ := by
-  simp only [conjTranspose_mul, Matrix.mul_assoc]
-
 /-- The fault-free junction composite at a record, stated on the glued fragment. -/
 theorem outTrace_recState_glue_junction
     (s : (X'.circ.frag.glue junctionFrag (choiIn X') junctionIn).Loc → F2) :
@@ -656,7 +652,7 @@ theorem outTrace_recState_glue_junction
   by_cases h0 : s (Sum.inr 0) = 0
   · by_cases h1 : s (Sum.inr 1) = 0
     · simp only [h0, h1, and_self, ↓reduceIte]
-      rw [← junctionKraus_zero, ManyBody.placeAlong_mul, mul_mul_conjTranspose_mul,
+      rw [← junctionKraus_zero, ManyBody.placeAlong_mul, CSSTower.conj_mul,
         placeAlong_hadamard_junctionInput]
       exact junctionFaulty_zero _ _ _ _
     · simp only [h1, and_false, ↓reduceIte]

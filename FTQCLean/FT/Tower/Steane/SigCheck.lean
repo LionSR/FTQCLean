@@ -166,10 +166,8 @@ def cE (x : SU × Symp (Fin 7) F2) : ℕ := enc x.1 x.2
 theorem cE_zero : cE 0 = 0 := by
   simp [cE, enc]
 
-theorem n4_add' (u w : Fin 4 → F2) : n4 (u + w) = n4 u ^^^ n4 w := n4_add u w
-
 theorem cE_add (x y : SU × Symp (Fin 7) F2) : cE (x + y) = cE x ^^^ cE y := by
-  simp only [cE, enc, Prod.fst_add, Prod.snd_add, map_add, n3_add, n4_add', cls_add]
+  simp only [cE, enc, Prod.fst_add, Prod.snd_add, map_add, n3_add, n4_add, cls_add]
   rw [pk_xor (n3_lt _) (n3_lt _), pk_xor (n4_lt _) (n4_lt _), pk_xor (n3_lt _) (n3_lt _),
     pk_xor (n4_lt _) (n4_lt _), pk_xor (n4_lt _) (n4_lt _), pk_xor (cls_lt' _) (cls_lt' _)]
 

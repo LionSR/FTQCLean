@@ -205,7 +205,7 @@ theorem exists_mulVec_ket_of_not_resetFails (S : PatchSource m v p β) (F : Fins
     · simp [ha, vecMulVec_apply]
   · refine ⟨0, fun a => ?_⟩
     rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply,
-      apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
+      CSSCode.apply_eq_zero_of_mem_codeSpace _ ((surfaceLogicalBlock m).ket_mem_codeSpace a)
         fun hd => hs ((mem_dual_iff_hgpHZ _).1 hd), zero_smul, zero_smul]
 
 /-- **The law of the reset of the ancilla from a source**: unless it fails, a multiple of the

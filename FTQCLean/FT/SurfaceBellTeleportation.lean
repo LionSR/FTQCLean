@@ -90,7 +90,7 @@ theorem plus_apply (z : PatchWord m) :
   · rw [Readout.representative (Target.mem m .plus) hz, ite_eq_left hz]
     change (surfaceLogicalBlock m).ketX 0 _ = _
     rw [ketX_apply_smul, zero_mul, show (0 : F2).val = 0 from rfl, pow_zero, mul_one]
-  · rw [apply_eq_zero_of_not_mem (Target.mem m .plus) hz, ite_eq_right hz]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ (Target.mem m .plus) hz, ite_eq_right hz]
 
 open scoped Classical in
 theorem zero_apply (z : PatchWord m) :

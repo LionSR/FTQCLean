@@ -318,13 +318,6 @@ theorem liftM_cnot {a c : Q} (hac : a ≠ c) :
   · rw [ite_eq_right h]
     split_ifs with h1 h2 <;> first | rfl | exact absurd (key.mp ⟨h1, h2⟩) h
 
-omit [Fintype Q] in
-theorem toF_single (q : Q) (c : Bool) : toF (Pi.single q c) = Pi.single q (bf c) := by
-  funext i
-  by_cases hi : i = q
-  · subst hi; simp [toF]
-  · simp [toF, hi, bf]
-
 include hg in
 /-- **The fault-free Kraus operator of a moved location** is that of the location, tensored with
 the identity. -/
@@ -606,20 +599,6 @@ theorem prepFirstH_mapQ (had : L → Bool) :
     | cnot a b _ => exact ⟨⟨a, h.1, rfl⟩, ⟨b, h.2.1, rfl⟩, prepFirstH_mapQ had h.2.2⟩
     | meas q => exact ⟨⟨q, h.1, rfl⟩, prepFirstH_mapQ had h.2⟩
     | wait q => exact ⟨fun hh => ⟨q, h.1 hh, rfl⟩, prepFirstH_mapQ had h.2⟩
-
-/-- A program whose locations act on qubits of `S` prepares before use. -/
-theorem prepFirstH_of_supp (had : L → Bool) {S : Set Q'} :
-    ∀ {P : List (L × Op Q')}, (∀ x ∈ P, ∀ q ∈ x.2.supp, q ∈ S) → PrepFirstH had S P
-  | [], _ => trivial
-  | (l, op) :: P, h => by
-    have h' : ∀ x ∈ P, ∀ q ∈ x.2.supp, q ∈ S := fun x hx => h x (List.mem_cons_of_mem _ hx)
-    have h0 := h (l, op) List.mem_cons_self
-    cases op with
-    | prep q => exact (prepFirstH_of_supp had h').mono (Set.subset_insert _ _)
-    | cnot a b _ => exact ⟨h0 a (by simp [Op.supp]), h0 b (by simp [Op.supp]),
-        prepFirstH_of_supp had h'⟩
-    | meas q => exact ⟨h0 q (by simp [Op.supp]), prepFirstH_of_supp had h'⟩
-    | wait q => exact ⟨fun _ => h0 q (by simp [Op.supp]), prepFirstH_of_supp had h'⟩
 
 end Prep
 

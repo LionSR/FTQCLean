@@ -597,22 +597,22 @@ theorem prepFirst_roundProg {S : Set (Qubit B T Q CX CZ)} (hS : ∀ iq, Sum.inl 
   unfold roundProg
   refine prepFirst_append' (prepFirst_append' (prepFirst_append' (prepFirst_append'
     (prepFirst_append' ?_ ?_) ?_) ?_) ?_) ?_
-  · exact prepFirst_append' (prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
-      prepFirst_waitProg _ _ _ _) (prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
+  · exact prepFirst_append' (PrepFirst.flatMap fun i _ => prepFirst_ite fun _ =>
+      prepFirst_waitProg _ _ _ _) (PrepFirst.flatMap fun i _ => prepFirst_ite fun _ =>
       prepFirst_measProg _ _ fun q _ => hS _)
-  · exact prepFirst_flatMap fun c _ => prepFirst_ite fun _ =>
+  · exact PrepFirst.flatMap fun c _ => prepFirst_ite fun _ =>
       prepFirst_append' (prepFirst_encProg _ _ _ _ _) (prepFirst_waitProg _ _ _ _)
-  · exact prepFirst_flatMap fun k _ => prepFirst_ite fun _ =>
+  · exact PrepFirst.flatMap fun k _ => prepFirst_ite fun _ =>
       prepFirst_cnotProg _ _ _ _ fun q _ => ⟨hS _, hS _⟩
-  · refine prepFirst_flatMap fun k _ => prepFirst_flatMap fun e _ => ?_
+  · refine PrepFirst.flatMap fun k _ => PrepFirst.flatMap fun e _ => ?_
     split_ifs
     · exact prepFirst_cnotProg _ _ _ _ fun q _ => ⟨hS _, hS _⟩
     · trivial
-  · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ => prepFirst_waitProg _ _ _ _
-  · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ => prepFirst_append'
-      (prepFirst_append' (prepFirst_flatMap fun J _ => hI i J)
+  · exact PrepFirst.flatMap fun i _ => prepFirst_ite fun _ => prepFirst_waitProg _ _ _ _
+  · exact PrepFirst.flatMap fun i _ => prepFirst_ite fun _ => prepFirst_append'
+      (prepFirst_append' (PrepFirst.flatMap fun J _ => hI i J)
         (prepFirst_slotProg_of_evenOrder E.evenOrder fun q => hS _))
-      (prepFirst_flatMap fun J _ => hI i _)
+      (PrepFirst.flatMap fun J _ => hI i _)
 
 omit [DecidableEq CX] [DecidableEq CZ] in
 /-- **The program prepares every qubit before a `CNOT` or a measurement acts on it.** -/
@@ -620,11 +620,11 @@ theorem prepFirst_prog : PrepFirst (∅ : Set (Qubit B T Q CX CZ)) E.prog := by
   have hP : ∀ iq, (Sum.inl iq : Qubit B T Q CX CZ) ∈ prepped E.initSeg := fun iq =>
     mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ iq))
   refine prepFirst_append (prepFirst_append (prepFirst_prepProg _ _ _ _) ?_) ?_
-  · refine prepFirst_flatMap fun t _ => ?_
+  · refine PrepFirst.flatMap fun t _ => ?_
     split_ifs
     · exact E.prepFirst_roundProg (fun iq => Or.inr (hP iq)) _
     · trivial
-  · refine prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
+  · refine PrepFirst.flatMap fun i _ => prepFirst_ite fun _ =>
       prepFirst_measProg _ _ fun q _ => Or.inr ?_
     obtain ⟨l, hl⟩ := hP (i, q)
     exact ⟨l, List.mem_append_left _ hl⟩

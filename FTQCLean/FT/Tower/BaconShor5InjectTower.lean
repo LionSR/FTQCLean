@@ -191,7 +191,7 @@ section FreshFT
 theorem firstPrep_chkProg (c c' : Chk) : FirstPrep (chkProg c) (.inr c' : EQ) := by
   by_cases h : c' = c
   · subst h
-    rw [BS5Line.chkProg_eq]
+    rw [BS5Tower.chkProg_eq]
     simp [FirstPrep, chkOp, Op.supp]
   · refine firstPrep_of_notMem fun x hx hm => ?_
     simp only [chkProg, List.mem_map] at hx

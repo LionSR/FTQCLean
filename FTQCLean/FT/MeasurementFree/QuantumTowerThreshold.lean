@@ -604,9 +604,6 @@ theorem good_measM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
       rw [e (hclean hΦ) (hlead hΦ), maj3_cst3]
       grind
 
-theorem bool_cancel (x y : Bool) : y + (x + y) = x := by
-  cases x <;> cases y <;> rfl
-
 /-- **The gadget of a classical gate of basis `false` at a good location** (X picture): every
 line computes the gate on its line parities, so that one fault, or one wrong line in one input,
 leaves both outputs within one error of the codewords of the outputs of the gate; without fault
@@ -779,11 +776,11 @@ theorem good_cgM_true (hF : ∀ s, s ∉ Φ → F s = 0) (a c : Q) {l : L}
   have hva : sC'.v a = maj3 (cwm o sG a) := by
     simp only [sC', step, ↓reduceIte, Function.update_apply, h, Prod.fst_zero, Prod.snd_zero,
       add_zero, w]
-    exact bool_cancel _ _
+    exact (add_left_comm _ _ _).trans (by rw [BooleanRing.add_self, add_zero])
   have hvc : sC'.v c = maj3 (cwm o sG c) := by
     simp only [sC', step, ↓reduceIte, Function.update_self, Prod.snd_zero, Prod.fst_zero,
       add_zero, w']
-    exact bool_cancel _ _
+    exact (add_left_comm _ _ _).trans (by rw [BooleanRing.add_self, add_zero])
   have hkeep := keep_rc (sC' := sC') hreg0 hid0 gr (gc rfl) rfl
     (step_c_eq _ _ _ _ _ _ _ fun _ _ _ _ _ => rfl)
   refine ⟨w, w', ⟨fun q hq =>

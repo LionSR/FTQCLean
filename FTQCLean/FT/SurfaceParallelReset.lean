@@ -149,7 +149,7 @@ theorem off_support (i : Fin n) (φ : PatchWord m → ℂ) {z : PatchWord m}
     ideal i φ z *ᵥ ψ = 0 := by
   funext x
   rw [ideal_apply, show ψ (setP i x z) = 0 from
-    apply_eq_zero_of_not_mem (local_mem enc i x) hz, zero_mul]
+    CSSCode.apply_eq_zero_of_mem_codeSpace _ (local_mem enc i x) hz, zero_mul]
   rfl
 
 /-- The decoded bit selects the same subsequent operation, including

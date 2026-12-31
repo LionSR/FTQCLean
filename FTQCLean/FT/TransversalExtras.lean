@@ -44,7 +44,7 @@ Source: R. Trivedi, NAT3045 lecture notes (2026), Part 3, §2 (Definition 2.1),
 * `CSSCode.IsSelfDual.transversalH_xbar`, `CSSCode.IsSelfDual.transversalH_zbar`: transversal
   `H` is the logical `H`.
 * `Code422.transversalH_logicalX`, `Code422.transversalH_logicalZ`: `H^{⊗4} = SWAP_L ∘ (H ⊗ H)_L`.
-* `CSSCode.cosetState_apply_ne_zero_iff`, `CSSCode.eq_zero_of_mem_codeSpace`,
+* `CSSCode.cosetState_apply_ne_zero_iff`, `CSSCode.apply_eq_zero_of_mem_codeSpace`,
   `CSSCode.dotProduct_eq_of_cosetState_apply_ne_zero`: transversal `Z` measurement.
 -/
 
@@ -183,23 +183,6 @@ theorem cosetState_apply_eq_zero_of_ne {C : CSSCode ι} {u v b : ι → F2} (huv
   have hu := (cosetState_apply_ne_zero_iff C u b).1 hu
   have hv := (cosetState_apply_ne_zero_iff C v b).1 hv
   exact huv (by simpa using C.C_X.sub_mem hv hu)
-
-/-- Every state of the code space is supported on `C_Z^⊥`: the computational-basis measurement of
-a code state returns a string of `C_Z^⊥` (Trivedi, NAT3045 (2026), Part 3, §2.1). -/
-theorem eq_zero_of_mem_codeSpace {C : CSSCode ι} {ψ : (ι → F2) → ℂ}
-    (hψ : ψ ∈ C.toStabCode.codeSpace) {b : ι → F2} (hb : b ∉ C.C_Z.dual) : ψ b = 0 := by
-  rw [← span_cosetState_eq_codeSpace] at hψ
-  induction hψ using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨u, hu, rfl⟩ := hx
-    by_contra h
-    have h := (cosetState_apply_ne_zero_iff C u b).1 h
-    refine hb ?_
-    have := C.C_Z.dual.add_mem (C.orth h) hu
-    simpa using this
-  | zero => rfl
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul a x _ hx => simp [hx]
 
 /-- **Classical decoding of logical `Z`.** If the measured string `b` lies in the support of the
 logical basis state `|u + C_X⟩`, every logical `Z` vector `z ∈ C_X^⊥` gives `z · b = z · u`, the

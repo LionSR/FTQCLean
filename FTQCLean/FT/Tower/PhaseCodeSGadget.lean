@@ -308,15 +308,6 @@ section Steps
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
 
-omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
-theorem bfa (b : Bool) : false + b = b := by cases b <;> rfl
-
-omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
-theorem bmf (b : Bool) : b * false = false := by cases b <;> rfl
-
-omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
-theorem bfm (b : Bool) : false * b = false := by cases b <;> rfl
-
 /-- A location of a CSS circuit in the Heisenberg picture. -/
 theorem sstepC (β c : Bool) (op : Op Q) (f : Fault) (w : PV Q) :
     sstep β false false false c op f w = liftW w.1 (hstep β false c op f (false, w.2.1, w.2.2)) :=
@@ -333,7 +324,7 @@ theorem step_measY (βm c : Bool) (l : L) (f : Fault) (k : ZMod 4) (u v : Q → 
   cases βm <;>
     simp only [hstep, fsgn, faultX, faultZ, measFlip, flipOf, single_dotProduct,
       dotProduct_single, Sum.elim_inr, hu, hv, hbase, Bool.false_eq_true, ↓reduceIte,
-      bfa, bmf, bfm, bool_add_false, Sum.update_elim_inr, liftW_some]
+      bool_false_add, bool_mul_false, bool_false_mul, bool_add_false, Sum.update_elim_inr, liftW_some]
 
 /-- **The `CNOT` from a data qubit into an ancilla** in the Heisenberg picture. -/
 theorem step_cnotY (c : Bool) (q : Q) (l : L) (f : Fault) (k : ZMod 4) (u v : Q → Bool)
@@ -346,7 +337,7 @@ theorem step_cnotY (c : Bool) (q : Q) (l : L) (f : Fault) (k : ZMod 4) (u v : Q 
   rw [sstepC]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
     add_dotProduct, dotProduct_add, Sum.elim_inr, Sum.elim_inl, hbase, Bool.false_eq_true,
-    ↓reduceIte, bfa, bool_add_false, Sum.update_elim_inr, Sum.update_elim_inl, liftW_some,
+    ↓reduceIte, bool_false_add, bool_add_false, Sum.update_elim_inr, Sum.update_elim_inl, liftW_some,
     Bool.and_false]
 
 /-- **A wait on a data qubit** in the Heisenberg picture. -/
@@ -357,7 +348,7 @@ theorem step_waitD (β c : Bool) (q : Q) (f : Fault) (k : ZMod 4) (u v : Q → B
       some (k + sgn4 (f.2.1.1 * u q + v q * f.1.1.1), Sum.elim u αu, Sum.elim v αv) := by
   rw [sstepC]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
-    Sum.elim_inl, hbase, Bool.false_eq_true, ↓reduceIte, bfa, bool_add_false, liftW_some,
+    Sum.elim_inl, hbase, Bool.false_eq_true, ↓reduceIte, bool_false_add, bool_add_false, liftW_some,
     Bool.and_false]
 
 /-- **A wait on a fresh ancilla** does nothing. -/
@@ -367,7 +358,7 @@ theorem step_waitY (β c : Bool) (l : L) (f : Fault) (k : ZMod 4) (u v : Q → B
       (k, Sum.elim u αu, Sum.elim v αv) = some (k, Sum.elim u αu, Sum.elim v αv) := by
   rw [sstepC]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
-    Sum.elim_inr, hu, hv, hbase, Bool.false_eq_true, ↓reduceIte, bmf, bfm, bool_add_false,
+    Sum.elim_inr, hu, hv, hbase, Bool.false_eq_true, ↓reduceIte, bool_mul_false, bool_false_mul, bool_add_false,
     liftW_some, Bool.and_false, sgn4, add_zero]
 
 omit [Fintype Q] [Fintype L] in
@@ -469,7 +460,7 @@ theorem stepD_wait (β c d : Bool) (q : Q) (f : Fault) (k : ZMod 4) (u v : Q →
       some (k + sgn4 (f.2.1.1 * u q + v q * f.1.1.1), u, v) := by
   rw [sstep_of_not _ _ _ _ _ _ _ _ (Or.inl rfl)]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
-    hbase, Bool.false_eq_true, ↓reduceIte, bfa, bool_add_false, liftW_some, Bool.and_false]
+    hbase, Bool.false_eq_true, ↓reduceIte, bool_false_add, bool_add_false, liftW_some, Bool.and_false]
 
 /-- **A phase gate `S` of `D`** in the Heisenberg picture. -/
 theorem stepD_S (β c : Bool) (q : Q) (f : Fault) (k : ZMod 4) (u v : Q → Bool) :
@@ -545,7 +536,7 @@ theorem blk_step (β ph a b : L → Bool) (G : L → Fault) (G' : L ⊕ L × Boo
       · simp only [Function.update_self, Function.update_idem, hbq, hqq]
         rw [Function.update_eq_self_iff.mpr hαl.symm]
       · simp only [hαl, bool_add_false, Function.update_eq_self]
-      · simp only [Function.update_self, hG, hbq, hαl, bool_add_false, bfm]
+      · simp only [Function.update_self, hG, hbq, hαl, bool_add_false, bool_false_mul]
         refine phase_combine hph _ _ _ _ ?_
         simp only [bool_and_eq_mul]
         ring
@@ -553,14 +544,14 @@ theorem blk_step (β ph a b : L → Bool) (G : L → Fault) (G' : L ⊕ L × Boo
       rw [step_cnotY, Option.bind_some, step_waitD, stepD_S]
       simp only [gm, hp, ↓reduceIte, fDa] at hG
       refine ⟨Function.update α l (u q), ?_, ?_, fun l' h => ?_, ?_⟩
-      · simp only [hαl, bfa]
+      · simp only [hαl, bool_false_add]
       · simp only [Function.update_self, hbq]
       · rw [Function.update_of_ne h.2]
         exact hfr' l' h
       · rw [prod_eY_update α l hαl]
         simp only [Function.update_self, hG, hbq, hαl]
         refine phase_combineS hph _ _ _ _ _ ?_
-        simp only [bool_and_eq_mul, bmf, bool_add_false]
+        simp only [bool_and_eq_mul, bool_mul_false, bool_add_false]
         ring
   | prep q =>
     simp only [gOp1, gOp2, cβ, cA, Sum.elim_inl, Sum.elim_inr]
@@ -644,16 +635,6 @@ section MatchD
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
 
-omit [Fintype Q] [Fintype L] in
-theorem frunF_congr (β had ph : L → Bool) {F F' : L → Fault} :
-    ∀ (P : List (L × Op Q)), (∀ x ∈ P, F x.1 = F' x.1) → ∀ s,
-      STower.frun β had ph F P s = STower.frun β had ph F' P s
-  | [], _, _ => rfl
-  | x :: P, h, s => by
-    simp only [STower.frun, List.foldl_cons]
-    rw [h x List.mem_cons_self]
-    exact frunF_congr β had ph P (fun y hy => h y (List.mem_cons_of_mem _ hy)) _
-
 omit [Fintype L] [DecidableEq L] in
 theorem sbackF_congr (β had ph dg a : L → Bool) {F F' : L → Fault} :
     ∀ (P : List (L × Op Q)), (∀ x ∈ P, F x.1 = F' x.1) → ∀ W,
@@ -696,7 +677,7 @@ theorem bit_eq_frec (β ph a : L → Bool) (G : L → Fault) {P₁ P₂ : List (
     have hl2 : l ∉ P₂.map Prod.fst := h2.1
     have : x.1 ≠ l := fun e => hl2 (by rw [← e]; exact List.mem_map_of_mem hx)
     simp [zAt, this]
-  rw [STower.frun_append, frunF_congr β _ ph P₁ hz1, QLocal.frun_zero_zero]
+  rw [STower.frun_append, STower.frunS_congr β _ ph hz1, QLocal.frun_zero_zero]
   have hfr := sback_frame β (fun _ => false) ph (fun _ => false) a G P₂ h2.2 (0, 0, 0)
   rw [hw] at hfr
   cases h0 : sback β (fun _ => false) ph (fun _ => false) a 0 P₂ (some (0, 0, 0)) with
@@ -882,7 +863,7 @@ theorem chiR_dcd (D : STower.Circuit Out) (a : D.L → Bool) (r : D.L ⊕ D.L ×
   have hr : (cA a fun l => a ⬝ᵥ D.frec (zAt l)) ⬝ᵥ r = a ⬝ᵥ (fun l => r (.inl l)) +
       (∑ l, (a ⬝ᵥ D.frec (zAt l)) * r (.inr (l, true)) : Bool) := by
     simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_bool, cA,
-      Sum.elim_inl, Sum.elim_inr, Bool.true_and, Bool.false_and, bfm, bool_add_false]
+      Sum.elim_inl, Sum.elim_inr, Bool.true_and, Bool.false_and, bool_false_mul, bool_add_false]
   rw [hr, dotProduct_add, dotProduct_sum]
   congr 2
   refine Finset.sum_congr rfl fun l _ => ?_
@@ -890,7 +871,7 @@ theorem chiR_dcd (D : STower.Circuit Out) (a : D.L → Bool) (r : D.L ⊕ D.L ×
   · rw [h]
     exact (mul_one _).symm
   · rw [Bool.not_eq_true] at h
-    rw [h, bmf]
+    rw [h, bool_mul_false]
     exact dotProduct_zero _
 
 theorem sum_regroup {A B : Type} [Fintype A] [Fintype B] [DecidableEq B] (f : A → B)

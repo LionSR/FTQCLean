@@ -243,13 +243,6 @@ theorem on1_eq_onSite (q : W) (e : Matrix F2 F2 ℂ) : on1 q e = Qubit.onSite q 
   rw [Qubit.onSite_apply]
   rfl
 
-/-- The Hadamard matrix of the wires is the Hadamard matrix of the circuits. -/
-theorem hadM_eq_hadamard : hadM = Qubit.hadamard := by
-  ext a b
-  simp only [hadM, hb, Qubit.hadamard, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [PauliFrame.ECCircuit.sgn_one, show (1 : F2).val = 1 from rfl]
-
 /-- **The gate `T` is the rotation `R_{π/8}` up to the phase `e^{iπ/8}`.** -/
 theorem tM_eq_smul_rot :
     tM = Complex.exp (↑(Real.pi / 8) * Complex.I) • Qubit.rot (Real.pi / 8) := by
@@ -288,7 +281,7 @@ theorem exists_rgLocs_prod (a : RGate ι) :
   cases a with
   | had j =>
     refine ⟨[on1 j hadM], 1, norm_one, rfl, ?_⟩
-    simp [RGate.mat, Clifford.hadamard, on1_eq_onSite, hadM_eq_hadamard]
+    simp [RGate.mat, Clifford.hadamard, on1_eq_onSite, MemTower.hadM_eq]
   | t j =>
     refine ⟨[on1 j tM], Complex.exp (↑(Real.pi / 8) * Complex.I),
       Complex.norm_exp_ofReal_mul_I (Real.pi / 8), rfl, ?_⟩

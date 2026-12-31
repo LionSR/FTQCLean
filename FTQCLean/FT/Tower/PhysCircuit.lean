@@ -185,15 +185,6 @@ theorem prepFirst_append' {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst 
     (hP' : PrepFirst S P') : PrepFirst S (P ++ P') :=
   prepFirst_append hP (prepFirst_mono Set.subset_union_left hP')
 
-theorem prepFirst_flatMap {S : Set R} {l : List α} {f : α → List (L × Op R)}
-    (h : ∀ a ∈ l, PrepFirst S (f a)) : PrepFirst S (l.flatMap f) := by
-  induction l with
-  | nil => trivial
-  | cons a l ih =>
-    rw [List.flatMap_cons]
-    exact prepFirst_append' (h a List.mem_cons_self)
-      (ih fun b hb => h b (List.mem_cons_of_mem _ hb))
-
 theorem prepFirst_ite {S : Set R} {p : Prop} [Decidable p] {P : List (L × Op R)}
     (h : p → PrepFirst S P) : PrepFirst S (if p then P else []) := by
   split_ifs with hp

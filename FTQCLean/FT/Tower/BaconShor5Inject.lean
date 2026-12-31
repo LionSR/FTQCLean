@@ -193,8 +193,6 @@ theorem run_fresh (β : L → Bool) (P : List (L × Op Q)) (F : L → PF) (ω : 
     · rw [step_v_of_notMem hq, step_v_of_notMem hq] at hne
       exact (firstPrep_cons_of_notMem hq).mp (hv q hne)
 
-theorem bz0 : (0 : Bool) = false := rfl
-
 /-- **A program not acting on the support of a frame keeps it**: without faults and tape, the
 run from `⟨E, 0⟩` ends in `⟨E, 0⟩` if no location acts on a qubit where `E` is `1`. -/
 theorem run_frame_notMem (β : L → Bool) (P : List (L × Op Q)) (E : Q → Bool)
@@ -230,7 +228,7 @@ theorem run_frame_notMem (β : L → Bool) (P : List (L × Op Q)) (E : Q → Boo
           · cases β l <;> simp [step]
         · cases β l
           · by_cases e : q = l
-            · subst e; simp [step, ha, bz0]
+            · subst e; simp [step, ha, Bool.zero_eq_false]
             · simp [step, e]
           · rfl
       | wait a =>
@@ -354,8 +352,6 @@ set_option maxRecDepth 100000 in
 theorem encZ_basis : ∀ e : Pos ⊕ EL,
     lp true (run (fun l => !encB l) encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)) := by
   decide
-
-theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
 
 theorem w5_add_self (w : W5) : w + w = 0 := funext fun i => bool_add_self (w i)
 

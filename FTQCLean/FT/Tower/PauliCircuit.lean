@@ -116,8 +116,9 @@ instance charP_bool : CharP Bool 2 := ⟨fun n => by
     exact iff_of_true rfl trivial
   · simp [h]⟩
 
-/-- The zero of `Bool` is `false`. -/
-theorem bool_zero_eq : (0 : Bool) = false := rfl
+/-- `false` is the zero of the Boolean ring `Bool`. -/
+@[simp] theorem bool_false_add (b : Bool) : false + b = b := by
+  cases b <;> rfl
 
 /-! ### Locations -/
 

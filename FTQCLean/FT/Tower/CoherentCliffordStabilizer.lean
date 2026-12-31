@@ -84,9 +84,6 @@ noncomputable def pkr (F G : Matrix n n ℂ) (b : Bool) : Matrix n n ℂ :=
 theorem sg_add_one (c : F2) : sg (c + 1) = -sg c := by
   rw [sg_add, sg_one, mul_neg_one]
 
-theorem bf_not (b : Bool) : bf (!b) = bf b + 1 := by
-  cases b <;> decide
-
 variable {F G : Matrix n n ℂ}
 
 theorem prj_mul_anti (hFG : F * G = -(G * F)) (c : F2) : prj G c * F = F * prj G (c + 1) := by

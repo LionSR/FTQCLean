@@ -29,7 +29,7 @@ theorem encoded_ext {χ φ : PatchWord m → ℂ} (hχ : χ ∈ (surfaceCode m).
   funext z
   by_cases hz : z ∈ (surfaceCode m).C_Z.dual
   · rw [Readout.representative hχ hz, Readout.representative hφ hz, h]
-  · rw [apply_eq_zero_of_not_mem hχ hz, apply_eq_zero_of_not_mem hφ hz]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hz, CSSCode.apply_eq_zero_of_mem_codeSpace _ hφ hz]
 
 private theorem xL_eq (m : ℕ) : xL m m = surfaceXLog m := by
   funext x

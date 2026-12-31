@@ -354,9 +354,6 @@ theorem word_err (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {x : W3} {u : Bool}
     · exact ht.2.1
     · exact ht.2.2
 
-theorem add_add_cancel (a b : Bool) : b + (a + b) = a := by
-  cases a <;> cases b <;> rfl
-
 theorem good_prep_z (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) (q : Q) (sC : PSt Q L)
     (sF : PSt (PQ P) (PSite P)) (tr : TrZ Q L) (r' : PSite P → Bool) :
     ∃ w, GadGoodZ B F l (.prep q) (step (!β l) l (.prep q) 0 w sC)
@@ -549,7 +546,7 @@ theorem good_meas_z (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) (q : Q) {sC : PSt
       fun h => by simp [hb] at h, fun hB hF => ⟨?_, fun h => by simp [hb] at h⟩⟩
     · simp only [Op.supp, List.mem_singleton] at hq'
       subst hq'
-      rw [htr, hv, add_add_cancel]
+      rw [htr, hv, add_left_comm, BooleanRing.add_self, add_zero]
       refine ⟨rfl, fun hc hlc => ?_⟩
       have e : bw sG q' + tr.est q' = cst3 (sC.v q' + ω (pg P l 2)) := by
         rw [H.2 hb hc, cst3_add, ← hx.2 hlc]

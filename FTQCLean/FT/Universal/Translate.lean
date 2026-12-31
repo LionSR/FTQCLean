@@ -157,22 +157,6 @@ theorem permM_mulVec_apply {α : Type} [Fintype α] [DecidableEq α] {f : α →
     exact hy (hf y).symm
   · simp
 
-/-- The projection of the `Z` measurement of `q` with outcome `o` applied to a vector. -/
-theorem measProj_Z_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (o : F2)
-    (ψ : (Q → F2) → ℂ) (s : Q → F2) :
-    (Pauli.measProj (Pauli.Z q) o *ᵥ ψ) s = if s q = o then ψ s else 0 := by
-  rw [CSSTower.measProj_Z]
-  simp only [mulVec, dotProduct, Matrix.smul_apply, Matrix.add_apply, Matrix.smul_apply,
-    CSSTower.pmat_apply, smul_eq_mul]
-  rw [Finset.sum_eq_single s (fun x _ hx => by simp [one_apply_ne' hx, Ne.symm hx])
-    (fun h => absurd (mem_univ s) h)]
-  simp only [one_apply_eq]
-  have : ∑ i, (Pi.single q (1 : F2) : Q → F2) i * s i = s q := by simp [Pi.single_apply]
-  rw [this]
-  generalize s q = a
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
-    simp <;> norm_num
-
 /-- The phase rotation `R_{π/4}` is `S` up to the phase `e^{-iπ/4}`. -/
 theorem rot_pi_div_four_eq :
     Qubit.rot (Real.pi / 4) = Complex.exp (-(Real.pi / 4 * Complex.I)) • phaseM 1 := by
@@ -229,7 +213,7 @@ theorem baseKraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b 
     CSSTower.baseKraus false (.prep q) b *ᵥ ψ = place1 q (ket0bra (CSSTower.bf b)) *ᵥ ψ := by
   funext t
   simp only [CSSTower.baseKraus, Bool.false_eq_true, ↓reduceIte, ← mulVec_mulVec,
-    pmat_zero_mulVec_apply, measProj_Z_mulVec_apply, place1_mulVec_apply, ket0bra, of_apply]
+    pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, place1_mulVec_apply, ket0bra, of_apply]
   have ha : ∀ i, (t + CSSTower.toF (Pi.single q b)) i =
       if i = q then t q + CSSTower.bf b else t i := fun i => by
     by_cases hi : i = q
@@ -349,7 +333,7 @@ theorem measZ_mulVec_cx_liftR (l : A.C.L) (q : A.C.Q) (o : F2) (hc : c (some l) 
   have h2 : cxMap (Sum.inl q : UQ A) (Sum.inr (some l)) τ ∘ Sum.inr =
       Function.update (τ ∘ Sum.inr) (some l) (τ (Sum.inr (some l)) + τ (Sum.inl q)) :=
     Function.update_comp_eq_of_injective _ Sum.inr_injective _ _
-  simp only [liftR, h1, h2, measProj_Z_mulVec_apply, hZ, Matrix.of_apply, Function.comp_apply]
+  simp only [liftR, h1, h2, MagicRealize.measZ_mulVec, hZ, Matrix.of_apply, Function.comp_apply]
   by_cases ho : τ (Sum.inr (some l)) = o
   · subst ho
     simp only [and_self, ↓reduceIte, one_mul]

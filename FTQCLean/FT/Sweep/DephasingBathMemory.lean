@@ -43,17 +43,17 @@ omit [NeZero L] in
 theorem map_dephasingSym (w : Fin T × Slot L → Var L T J → ℝ) (x : Var L T J → ℝ)
     (Jc : Slot L → Slot L → ℝ) (t : Fin T) (k : ℕ) :
     (dephasingSym Jc t k).map (toField w x) = diagonal fun q => cexp (-I *
-      dephasingPhase (fun s => WeylDephasing.field w x (t, s)) Jc k q.1) := by
+      dephasingPhase (fun s => WeylDephasing.kickField w x (t, s)) Jc k q.1) := by
   rw [dephasingSym, diagonal_map (map_zero _)]
   congr 1
   funext q
   simp only [toField, AddMonoidAlgebra.lift_single, smul_eq_mul]
-  change cexp _ * cexp (-((∑ l, dephasingCoeff t k q.1 l * WeylDephasing.field w x l : ℝ) :
+  change cexp _ * cexp (-((∑ l, dephasingCoeff t k q.1 l * WeylDephasing.kickField w x l : ℝ) :
     ℂ) * I) = _
   rw [← Complex.exp_add]
   congr 1
-  have e : ∑ l, dephasingCoeff t k q.1 l * WeylDephasing.field w x l =
-      ∑ s ∈ stepSet L k, (if k < 6 then WeylDephasing.field w x (t, s) else 0) * zsign s q.1 := by
+  have e : ∑ l, dephasingCoeff t k q.1 l * WeylDephasing.kickField w x l =
+      ∑ s ∈ stepSet L k, (if k < 6 then WeylDephasing.kickField w x (t, s) else 0) * zsign s q.1 := by
     rw [Fintype.sum_prod_type, sum_eq_single t (fun t' _ ht' => sum_eq_zero fun s _ => by
       simp [dephasingCoeff, ht']) (by simp)]
     rw [stepSet, slots_toFinset, sum_filter]

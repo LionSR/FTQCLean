@@ -178,14 +178,6 @@ theorem facT_inj (q : Q) (x : F2) (v : (Q → F2) → ℂ) :
   rw [← kron_unit_mulVec, ← kron_unit_mulVec]
   exact facTE_inj (E := Unit) q x 1 (fun p => v p.1) () τ
 
-/-- The operator of an idle location is the identity. -/
-theorem gate_idle (q : Q) (m : Q → F2) (o : (QK.idle q).op.O) : (QK.idle q).op.gate m o = 1 := by
-  have h0 : phaseM 0 = 1 := by
-    ext a b
-    by_cases hab : a = b <;> simp [phaseM, Matrix.one_apply, hab]
-  change place1 q (phaseM 0) = 1
-  rw [h0, place1_one]
-
 end Keep
 
 /-! ### Circuits with an input register -/
@@ -309,7 +301,7 @@ theorem eq_smul_one_of_mem_sp {F : Prop} (hF : ¬ F) {r : Q → F2} {x : F2} {q 
     ⟨0, (zero_smul _ _).symm⟩
     (fun M M' => by rintro ⟨c, rfl⟩ ⟨c', rfl⟩; exact ⟨c + c', (add_smul _ _ _).symm⟩)
     (fun a M => by rintro ⟨c, rfl⟩; exact ⟨a * c, smul_smul _ _ _⟩)
-    (fun o => ⟨1, by rw [gate_idle, one_smul]⟩) hM
+    (fun o => ⟨1, by rw [QK.gate_idle, one_smul]⟩) hM
 
 /-- **The resets of a program with an input register** `R`, with faults at the injections: their
 operators commute with the operators on the register, and lead from `|0…0⟩` to vectors with `|0⟩`

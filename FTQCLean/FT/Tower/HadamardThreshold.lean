@@ -774,25 +774,25 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 theorem hRec_gs_chkG (l l₀ : L) (w : W7) :
     hRec (gs P l) (chkG l₀ w) = if l = l₀ then w else 0 := by
   funext i
-  by_cases h : l = l₀ <;> simp [hRec, chkG, gs, DagExRec.Site.gad, h, bool_zero_eq_false]
+  by_cases h : l = l₀ <;> simp [hRec, chkG, gs, DagExRec.Site.gad, h, Bool.zero_eq_false]
 
 theorem pRec_gs_chkGP (l l₀ : L) (j j₀ : Fin 2) (w : W7) :
     pRec (gs P l) (chkGP l₀ j₀ w) j = if l = l₀ ∧ j = j₀ then w else 0 := by
   funext i
   by_cases h : l = l₀ <;> by_cases h' : j = j₀ <;>
-    simp [pRec, chkGP, gs, DagExRec.Site.gad, h, h', bool_zero_eq_false]
+    simp [pRec, chkGP, gs, DagExRec.Site.gad, h, h', Bool.zero_eq_false]
 
 theorem hRec_es_chkE (k k₀ : Lnk P) (h h₀ : Bool) (w : W7) :
     hRec (es P k h) (chkE k₀ h₀ w) = if k = k₀ ∧ h = h₀ then w else 0 := by
   funext i
   by_cases e : k = k₀ <;> by_cases e' : h = h₀ <;>
-    simp [hRec, chkE, es, DagExRec.Site.ec, e, e', bool_zero_eq_false]
+    simp [hRec, chkE, es, DagExRec.Site.ec, e, e', Bool.zero_eq_false]
 
 theorem pRec_es_chkEP (k k₀ : Lnk P) (h h₀ : Bool) (j j₀ : Fin 2) (w : W7) :
     pRec (es P k h) (chkEP k₀ h₀ j₀ w) j = if k = k₀ ∧ h = h₀ ∧ j = j₀ then w else 0 := by
   funext i
   by_cases e : k = k₀ <;> by_cases e' : h = h₀ <;> by_cases e'' : j = j₀ <;>
-    simp [pRec, chkEP, es, DagExRec.Site.ec, e, e', e'', bool_zero_eq_false]
+    simp [pRec, chkEP, es, DagExRec.Site.ec, e, e', e'', Bool.zero_eq_false]
 
 theorem syn_ite {c : Prop} [Decidable c] {w : W7} (hw : syn w = 0) :
     syn (if c then w else 0) = 0 := by
@@ -1226,8 +1226,6 @@ def cOf (a : L → Bool) : Site P → Bool
 
 theorem hRec_cOf (a : L → Bool) (l : L) :
     hRec (gs P l) (cOf P a) = fun _ => a l && isMeasAt P l := rfl
-
-theorem syn_const (b : Bool) : syn (fun _ => b) = 0 := by cases b <;> decide
 
 theorem adm_cOf (a : L → Bool) :
     Adm P (cOf P a) ∧ aOf P (cOf P a) = fun l => a l && isMeasAt P l := by

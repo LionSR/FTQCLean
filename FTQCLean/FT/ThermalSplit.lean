@@ -48,11 +48,11 @@ theorem integral_fieldChar_eq {ν : κ → Measure ℝ} [∀ c, IsProbabilityMea
     exact sum_congr rfl fun l _ => by ring
   have hchar : ∀ x : κ → ℝ, fieldChar w x (Multiplicative.ofAdd a) =
       cexp (((∑ c, (-∑ l, a l * w l c) * x c : ℝ) : ℂ) * I) := fun x => by
-    change cexp (-((∑ l, a l * field w x l : ℝ) : ℂ) * I) = _
+    change cexp (-((∑ l, a l * kickField w x l : ℝ) : ℂ) * I) = _
     congr 1
     rw [← Complex.ofReal_neg]
     congr 2
-    simp only [field, mul_sum, neg_mul, sum_neg_distrib, sum_mul, neg_inj]
+    simp only [kickField, mul_sum, neg_mul, sum_neg_distrib, sum_mul, neg_inj]
     rw [sum_comm]
     exact sum_congr rfl fun l _ => sum_congr rfl fun c _ => by ring
   simp only [hchar]

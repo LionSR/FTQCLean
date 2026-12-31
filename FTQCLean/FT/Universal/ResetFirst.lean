@@ -75,12 +75,6 @@ theorem FProg.resetFirst_prog (A : MTower.FCircuit Out) (J : Finset A.C.Q) :
     (FProg.prog A J).ResetFirst :=
   QSpec.resetFirst_ofList_resetKs _ _ _ _ _
 
-omit [Fintype Q] in
-/-- A segment of the compiler acts on the blocks of its location only. -/
-theorem segOp_supp_fst (a : QK Q) (t : ℕ) {y : Q × MQ} (hy : y ∈ (segOp a t).supp) :
-    y.1 ∈ a.supp :=
-  segOp_supp a t y hy
-
 /-- A qubit of a location of the encoder is at most its time. -/
 theorem le_of_mem_supp_encOp {R : Type} {t : ℕ} {i : Fin 7}
     (h : i ∈ (encOp t : QOp (Fin 7) R).supp) : i.val ≤ t := by
@@ -265,7 +259,7 @@ theorem QSpec.ResetFirst.compile {A : QSpec Q n Out} (h : A.ResetFirst) :
   rw [QSpec.compile_kind] at hm
   obtain ⟨hle, hlt⟩ := A.locEq_lt hi
   rcases lt_or_eq_of_le hle with h' | h'
-  · exact hb i' h' (segOp_supp_fst _ _ hm)
+  · exact hb i' h' (segOp_supp _ _ _ hm)
   · subst h'
     exact hs s (hlt rfl) hm
 

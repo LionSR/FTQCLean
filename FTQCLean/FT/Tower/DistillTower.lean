@@ -154,17 +154,6 @@ theorem sum_adaptLaw (A : FCircuit Out) [Fintype Out] [DecidableEq Out]
   have := sum_adaptive_recDistI A.C (had := A.had) (ph := A.ph) ρ 0 A.rk A.causal A.C.readout
   rw [this, hρ.trace_eq, Complex.one_re]
 
-theorem isDensity_pure {n : Type} [Fintype n] (ψ : n → ℂ) (h : ∑ τ, ‖ψ τ‖ ^ 2 = 1) :
-    IsDensity (vecMulVec ψ (star ψ)) where
-  psd := Matrix.posSemidef_vecMulVec_self_star ψ
-  trace_eq := by
-    rw [Matrix.trace_vecMulVec]
-    have : ψ ⬝ᵥ star ψ = ((∑ τ, ‖ψ τ‖ ^ 2 : ℝ) : ℂ) := by
-      simp only [dotProduct, Pi.star_apply, Complex.ofReal_sum, Complex.ofReal_pow]
-      refine Finset.sum_congr rfl fun τ _ => ?_
-      rw [Complex.star_def, Complex.mul_conj']
-    rw [this, h, Complex.ofReal_one]
-
 end Pure
 
 /-! ### Factories feeding a circuit that consumes magic states -/
@@ -535,7 +524,7 @@ theorem sum_norm_tT : ∑ u, ‖tT (Rm := Rm) u‖ ^ 2 = 1 := by
   rw [← Fintype.prod_sum (fun (_ : Rm) (a : F2) => ‖magicStateT a‖ ^ 2)]
   simp [sum_norm_magicStateT]
 
-theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := isDensity_pure _ sum_norm_tT
+theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := MTower.isDensity_pure sum_norm_tT
 
 /-- **`|T⟩` on the qubits `ι`, `|0⟩` elsewhere.** -/
 noncomputable def phiT {Q : Type} [Fintype Q] [DecidableEq Q] (ι : Rm → Q) (u : Q → F2) : ℂ :=
@@ -713,7 +702,7 @@ theorem comp_adaptLaw_of_facState [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → 
       ring
     · ring
   have := Fintype.ofFinite Out
-  have h1 := sum_adaptLaw (comp A M F) (isDensity_pure ψ hn)
+  have h1 := sum_adaptLaw (comp A M F) (MTower.isDensity_pure hn)
   have h2 := sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
   have hc1 : c = 1 := by
     simp only [key, ← Finset.mul_sum, h2, mul_one] at h1

@@ -459,9 +459,6 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 theorem f2_one_add_one : (1 : F2) + 1 = 0 := rfl
 
-theorem bf_add (a b : Bool) : bf (a + b) = bf a + bf b := by
-  cases a <;> cases b <;> rfl
-
 /-- The ideal Kraus operator of the outcome `c` of a preparation of `q` with basis `β`: measure
 (`Z` for `|0⟩`, `X` for `|+⟩`) and flip back. -/
 noncomputable def prepK (q : Q) (β c : Bool) : RM Q :=
