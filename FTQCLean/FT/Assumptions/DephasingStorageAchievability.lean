@@ -1744,7 +1744,6 @@ theorem fidelity_decChannel_dephN_ge {m n cut : ℕ} (hL : 2 * m + 1 ≤ n)
     mul_le_mul_of_nonneg_right hμw (by linarith)
   linarith
 
-/-- Self-fidelity of the EPR density matrix `eprMat` to `|Φ⁺⟩` is `1`. -/
 /-- The maximally entangled pair has fidelity one with itself. -/
 theorem eprMat_fidelity_self : (star eprVec ⬝ᵥ (eprMat *ᵥ eprVec)).re = 1 := by
   have hmul : eprMat *ᵥ eprVec = eprVec := by
@@ -1963,7 +1962,6 @@ theorem storage_achievability_exact {p : ℝ} (hp0 : 0 < p) (hp16 : p ≤ 1 / 16
         linarith
       exact hbern.trans (hpow_le.trans hfid)
 
-/-- Helper bound `2 / 3 < Real.log (16 / 7)`. -/
 /-- The numerical bound `2 / 3 < log (16 / 7)`. -/
 theorem two_thirds_lt_log_sixteen_sevenths : (2 / 3 : ℝ) < Real.log (16 / 7) := by
   have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9

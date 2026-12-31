@@ -395,7 +395,7 @@ theorem exp_rot_close {n : Type} [Fintype n] [DecidableEq n] {h : Matrix n n ℂ
           Complex.norm_real, Real.norm_eq_abs]
       refine (FaultPathExpansion.norm_exp_sub_one_le x).trans ?_
       rw [e]
-      exact FaultPathExpansion.exp_sub_one_le_mul_exp _
+      exact FaultPathExpansion.exp_sub_one_le_mul_exp
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Systematic over- and under-rotations** (Section 15.8.2: the gate `e^{-i t H}` performed as
