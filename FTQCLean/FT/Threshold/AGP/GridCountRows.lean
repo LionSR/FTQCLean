@@ -125,22 +125,18 @@ theorem land_255 (n : ℕ) : Nat.land n 255 = n % 256 := Nat.and_two_pow_sub_one
 
 theorem land_2047 (n : ℕ) : Nat.land n 2047 = n % 2048 := Nat.and_two_pow_sub_one_eq_mod n 11
 
-
-
 theorem dfOK_eq (p : Pic) (x g y : ℕ) : dfOK p x g y = dfO p x g y := by
   cases p <;>
   · simp only [dfOK, dfO, synK, cs, cx, hd, cbK_eq, bitK_eq, land_seven, Nat.xor_eq,
-      Nat.shiftRight_eq,
-      xorK_eq, xor_mod_eight, Nat.testBit_xor, Nat.xor_assoc, Bool.xor_assoc]
+      Nat.shiftRight_eq', xorK_eq, xor_mod_eight, Nat.testBit_xor, Nat.xor_assoc, Bool.xor_assoc]
 
 theorem dfTK_eq (p : Pic) (x x' g y : ℕ) : dfTK p x x' g y = dfT p x x' g y := by
   cases p <;>
   · simp only [dfTK, dfT, synK, cs, cx, hd, cbK_eq, bitK_eq, land_seven, Nat.xor_eq,
-      Nat.shiftRight_eq,
-      xorK_eq, xor_mod_eight, Nat.testBit_xor, Nat.xor_assoc, Bool.xor_assoc]
+      Nat.shiftRight_eq', xorK_eq, xor_mod_eight, Nat.testBit_xor, Nat.xor_assoc, Bool.xor_assoc]
 
 theorem D1K_eq (p : Pic) (X : ℕ) : D1K p X = D1 p X := by
-  simp only [D1K, D1, dfOK_eq, land_255, land_2047, Nat.shiftRight_eq]
+  simp only [D1K, D1, dfOK_eq, land_255, land_2047, Nat.shiftRight_eq']
 
 theorem shiftRight_split (X : ℕ) : (X >>> 22) % 256 % 16 = (X >>> 22) % 16 ∧
     ((X >>> 22) % 256) >>> 4 = (X >>> 26) % 16 := by
@@ -151,8 +147,8 @@ theorem shiftRight_split (X : ℕ) : (X >>> 22) % 256 % 16 = (X >>> 22) % 16 ∧
 theorem D2K_eq (p : Pic) (X : ℕ) : D2K p X = D2 p X := by
   obtain ⟨h1, h2⟩ := shiftRight_split X
   have h : ∀ a b : Bool, cond a true b = (a || b) := by decide
-  cases p <;> simp only [D2K, D2, dfOK_eq, dfTK_eq, land_15, land_2047, Nat.shiftRight_eq, h, h1,
-    h2]
+  cases p <;>
+    simp only [D2K, D2, dfOK_eq, dfTK_eq, land_15, land_2047, Nat.shiftRight_eq', h, h1, h2]
 
 /-! ### The masks -/
 

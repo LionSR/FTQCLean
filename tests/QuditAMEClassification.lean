@@ -3,34 +3,50 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.BoseShrikhandeParker
+import FTQCLean.Classical.Tarry
 import FTQCLean.Quantum.Code.QuditAMEExistence
 import FTQCLean.Quantum.Code.QuditGraphAME
 import FTQCLean.Quantum.Code.QuditMDSAME
 import FTQCLean.Quantum.Code.QuditAMEShadow
 import FTQCLean.Quantum.Code.QuditStabAME
+import FTQCLean.Quantum.Code.QuditStabAMEEven
 
 /-!
-# Regression Checks: Bose–Shrikhande–Parker and Qudit AME Classification
+# Regression Checks: Tarry, Bose–Shrikhande–Parker, and Qudit AME Classification
 
-Smoke tests and type checks for the Cycle 25 formalizations:
-* Bose–Shrikhande–Parker theorem (`LatinSquares.hasMOLS_two_of_ne_two_ne_six`)
+Smoke tests and type checks for the Cycle 25–26 formalizations:
+* Tarry's theorem (`LatinSquares.not_hasMOLS_six_two`), Bose–Shrikhande–Parker theorem
+  (`LatinSquares.hasMOLS_two_of_ne_two_ne_six`), complete MOLS-pair classification
+  (`LatinSquares.hasMOLS_two_iff`), and classical-vs-quantum 36-officers separation
+  (`QCode.not_hasMOLS_six_and_exists_ame_four_six`)
 * Complete all-dimensions classification of `AME(4, d)` (`QCode.exists_ame_four_iff`)
-* Complete classification of `AME(n, d)` for all `1 ≤ n ≤ 6` (`QCode.exists_ame_le_six_iff`)
-* `AME(7, d)` existence for `d % 4 ≠ 2` (`QCode.exists_ame_seven_of_mod_four_ne_two`)
+* Complete classification of `AME(n, d)` for all `1 ≤ n ≤ 7` and `d ≥ 2`, including Steane-paired
+  `AME(7, 2q)` (`AME(7, 6)`) (`QCode.exists_ame_seven_two_mul_of_odd`, `QCode.exists_ame_seven`,
+  `QCode.exists_ame_seven_iff`, `QCode.exists_ame_le_seven_iff`)
 * Extended Reed–Solomon & MacNeish composite `AME(n, d)` (`QCode.exists_ame_of_primePow_ge`,
   `QCode.exists_ame_of_primePow_factors_ge`)
 * Odd-party higher-weight shadow `Sh_1` closed form and qutrit/ququart LP+shadow classifications
   (`QCode.quditShadowCoeff_one_of_ame_odd`, `QCode.qutrit_ame_card_bounds`,
   `QCode.ququart_ame_card_bounds`)
 * Self-dual Hermitian MDS stabilizer states `AME(10, 3)`, `AME(9, 3)`, `AME(8, 5)`, `AME(10, 5)`,
-  `AME(9, 5)`, `AME(10, 7)`, `AME(9, 7)`, complete `n ≤ 10` qutrit classification
-  (`QCode.exists_ame_qutrit_le_ten_iff`), and all-odd `AME(9, d)` and `AME(10, d)`.
+  `AME(9, 5)`, `AME(10, 7)`, `AME(9, 7)`, `AME(10, 4)`, `AME(9, 4)`, `AME(10, 8)`, complete
+  `n ≤ 10` qutrit classification (`QCode.exists_ame_qutrit_le_ten_iff`), and `AME(9, d)` and
+  `AME(10, d)` for every `d ≥ 3` with `d % 4 ≠ 2`.
 -/
 
 open Module
 
--- Bose–Shrikhande–Parker (1960)
+-- Tarry (1900), Bose–Shrikhande–Parker (1960), and complete MOLS-pair classification
+example : ¬ LatinSquares.HasMOLS 6 2 :=
+  LatinSquares.not_hasMOLS_six_two
+
+example (n : ℕ) : LatinSquares.HasMOLS n 2 ↔ n ≠ 2 ∧ n ≠ 6 :=
+  LatinSquares.hasMOLS_two_iff n
+
+example : ¬ LatinSquares.HasMOLS 6 2 ∧
+    ∃ Q : QCode (Fin 4 → ZMod 6), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3 :=
+  QCode.not_hasMOLS_six_and_exists_ame_four_six
+
 example : LatinSquares.HasMOLS 10 2 :=
   LatinSquares.hasMOLS_two_of_ne_two_ne_six 10 (by omega) (by omega)
 
@@ -47,12 +63,20 @@ example : ∃ Q : QCode (Fin 4 → ZMod 10), finrank ℂ Q = 1 ∧ Q.IsQuditPure
 example : (∃ Q : QCode (Fin 4 → ZMod 2), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3) ↔ False := by
   simpa using QCode.exists_ame_four_iff (d := 2) (by omega)
 
--- Complete AME(n, d) classification for all 1 ≤ n ≤ 6, d ≥ 2
+-- Complete AME(n, d) classification for all 1 ≤ n ≤ 7, d ≥ 2 (including AME(7, 6))
 example : ∃ Q : QCode (Fin 6 → ZMod 10), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4 :=
   (QCode.exists_ame_le_six_iff (n := 6) (d := 10) (by omega) (by omega) (by omega)).2
     (Or.inr (by omega))
 
--- AME(7, d) for d % 4 ≠ 2
+example : ∃ Q : QCode (Fin 7 → ZMod 6), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4 :=
+  QCode.exists_ame_seven (by omega)
+
+example : ∃ Q : QCode (Fin 7 → ZMod 10), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4 :=
+  (QCode.exists_ame_seven_iff (d := 10) (by omega)).2 (by omega)
+
+example : (∃ Q : QCode (Fin 7 → ZMod 2), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4) ↔ False := by
+  simpa using QCode.exists_ame_le_seven_iff (n := 7) (d := 2) (by omega) (by omega) (by omega)
+
 example : ∃ Q : QCode (Fin 7 → ZMod 12), finrank ℂ Q = 1 ∧ Q.IsQuditPure 4 :=
   QCode.exists_ame_seven_of_mod_four_ne_two (by omega) (by omega)
 
@@ -90,6 +114,22 @@ example : ∃ Q : QCode (Fin 9 → ZMod 15), finrank ℂ Q = 1 ∧ Q.IsQuditPure
 
 example : ∃ Q : QCode (Fin 10 → ZMod 15), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
   QCode.exists_ame_ten_of_odd (by decide)
+
+-- Even-characteristic self-dual stabilizer AME(10, 4), AME(9, 4), AME(10, 8), and d % 4 ≠ 2
+example : ∃ Q : QCode (Fin 10 → ZMod 4), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_ten_ququart
+
+example : ∃ Q : QCode (Fin 9 → ZMod 4), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  QCode.exists_ame_nine_ququart
+
+example : ∃ Q : QCode (Fin 10 → ZMod 8), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_ten_quooct
+
+example : ∃ Q : QCode (Fin 9 → ZMod 12), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  QCode.exists_ame_nine_of_mod_four_ne_two (by omega) (by omega)
+
+example : ∃ Q : QCode (Fin 10 → ZMod 12), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
+  QCode.exists_ame_ten_of_mod_four_ne_two (by omega) (by omega)
 
 -- Odd-party Sh_1 universal dimension bounds and qutrit/ququart LP+shadow bounds
 example (Q : QCode (Fin 13 → ZMod 3)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 7) : False := by

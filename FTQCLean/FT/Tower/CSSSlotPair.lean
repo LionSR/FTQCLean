@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSChoiPair
 import FTQCLean.FT.Tower.SlotCode
+import QICLean.Analysis.Isometry.UnitPhaseScalar
 
 /-!
 # The encoded magic pair from a CSS state and a non-Clifford measurement of the slots

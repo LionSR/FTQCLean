@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.BoundMagic.Main
+import QICLean.Algebra.Unitary.MatrixIsometryEntries
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
@@ -108,11 +109,6 @@ theorem fidelity_conj_isometry {α β : Type*} [Fintype α] [DecidableEq α] [Fi
   rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
   simp only [← Matrix.mul_assoc]
   rw [hA, Matrix.one_mul, Matrix.mul_assoc X, hA, Matrix.mul_one]
-
-theorem dotProduct_mulVec_of_isometry {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β]
-    {A : Matrix β α ℂ} (hA : Aᴴ * A = 1) (v : α → ℂ) :
-    star (A *ᵥ v) ⬝ᵥ (A *ᵥ v) = star v ⬝ᵥ v := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hA, one_mulVec]
 
 theorem posSemidef_mulVec_eq_zero_of_dotProduct_eq_zero {α : Type*} [Fintype α]
     {ρ : Matrix α α ℂ} (hρ : ρ.PosSemidef) {u : α → ℂ} (hu : star u ⬝ᵥ ρ *ᵥ u = 0) :
@@ -1582,7 +1578,7 @@ private theorem proj_mem_pureStab_of_zero_support {κ' : Type u} [Fintype κ'] [
   let eSwap : κ' ⊕ Unit ≃ Unit ⊕ κ' := Equiv.sumComm κ' Unit
   have hψ1_norm : star ψ1 ⬝ᵥ ψ1 = 1 := by
     have hφ'1 : star φ' ⬝ᵥ φ' = 1 :=
-      (dotProduct_mulVec_of_isometry
+      (Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one
         (hV.conjTranspose.tensor IsClifford.one).conjTranspose_mul_self φ).trans hφ1
     rw [← hφ'1, dotProduct, dotProduct, sum_config, sum_eq_single (0 : κ' → F2)]
     · rfl
@@ -1773,9 +1769,10 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
         simp [ha, hv'_uniq _ hne]
   have hψ1_norm : star ψ1 ⬝ᵥ ψ1 = 1 := by
     have hφ''1 : star φ'' ⬝ᵥ φ'' = 1 := by
-      have h1 := dotProduct_mulVec_of_isometry
+      have h1 := Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one
         (hV.conjTranspose.tensor IsClifford.one).conjTranspose_mul_self φ
-      have h2 := dotProduct_mulVec_of_isometry (isClifford_cnotOp x₀).conjTranspose_mul_self φ'
+      have h2 := Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one
+        (isClifford_cnotOp x₀).conjTranspose_mul_self φ'
       exact h2.trans (h1.trans hφ1)
     rw [← hφ''1, dotProduct, dotProduct, sum_config, sum_eq_single (0 : κ' → F2)]
     · refine sum_congr rfl fun b _ => by simp [hφ''_eq]
@@ -1832,7 +1829,8 @@ private theorem proj_mem_pureStab_of_mem_boundSet_aux :
       omega
     let φ : (κ' ⊕ Unit → F2) → ℂ := relabelMat e *ᵥ ψ
     have hφ1 : star φ ⬝ᵥ φ = 1 :=
-      (dotProduct_mulVec_of_isometry (conjTranspose_relabelMat_mul e) ψ).trans hψ
+      (Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one
+        (conjTranspose_relabelMat_mul e) ψ).trans hψ
     have hφB : proj φ ∈ boundSet (κ' ⊕ Unit) := by
       rw [proj_mulVec_rect]
       exact relabel_mem_boundSet e hB

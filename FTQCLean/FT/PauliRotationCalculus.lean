@@ -192,7 +192,6 @@ noncomputable def multiControlled (P : κ → A) : A :=
   1 - (2 : ℂ) • ∏ j, ((1 / 2 : ℂ) • (1 - P j))
 
 
-
 /-- The joint eigenprojector `∏_j (1 + ε_j P_j)/2`. -/
 private noncomputable def eproj (P : κ → A) (ε : κ → Bool) : A :=
   ∏ j, ((1 / 2 : ℂ) • (1 + F2.boolSpin ℂ (ε j) • P j))

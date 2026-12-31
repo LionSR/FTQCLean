@@ -24,7 +24,7 @@ dimension `d` (`c = d² - 1`).
 Source: Gottesman, Section 7.4, equations (7.59), (7.79) and (7.80).
 -/
 
-open Finset Polynomial
+open Finset
 
 /-- Homogeneity of a degree-`n` enumerator. -/
 theorem enumerator_smul {R : Type*} [CommRing R] (a : ℕ → R) (n : ℕ) (c x y : R) :

@@ -407,8 +407,8 @@ theorem mem_sep_apply_prod_of_isSepCP {A B : Type*} [Fintype A] [Fintype B]
       have hle : a r * b r ≤ 0 := not_lt.1 (by simpa [sPos] using hr)
       have h0 : a r * b r = 0 := le_antisymm hle (mul_nonneg (ha_nn r) (hb_nn r))
       rcases mul_eq_zero.1 h0 with ha0 | hb0
-      · simp [Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero (hM_psd r) ha0]
-      · simp [Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero (hN_psd r) hb0]
+      · simp [(hM_psd r).eq_zero_of_re_trace_eq_zero ha0]
+      · simp [(hN_psd r).eq_zero_of_re_trace_eq_zero hb0]
     rw [← Finset.sum_subset (Finset.filter_subset _ _) (fun r _ hr => hzero r hr)]
     refine Finset.sum_congr rfl fun r hr => ?_
     have hpos : 0 < a r * b r := (Finset.mem_filter.1 hr).2

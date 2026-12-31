@@ -335,8 +335,8 @@ theorem sum_dampOp_conj (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X = 1) {�
   rw [Fintype.sum_bool, dampOp_true_conj hZ hZZ hX]
   change _ + (_ • 1 + _ • Z)ᴴ * (_ • 1 + _ • Z) = _
   rw [conj_mul_pauli_real hZ hZZ, pauli_add]
-  have hs := Complex.ofReal_sqrt_sq _ (by linarith : 0 ≤ 1 - γ)
-  have hr := Complex.ofReal_sqrt_sq _ hγ0
+  have hs := Complex.ofReal_sqrt_sq (1 - γ) (by linarith)
+  have hr := Complex.ofReal_sqrt_sq γ hγ0
   push_cast at hs hr ⊢
   refine pauli_eq_one Z ?_ ?_
   · linear_combination hr / 2 + hs / 2
@@ -367,8 +367,8 @@ theorem posSemidef_dampOp_close (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X
           ((1 : ℂ) • 1 + (1 : ℂ) • Z)) := by
     rw [hW, dampOp_false_sub_one, conj_mul_pauli_real hZ hZZ, dampOp_true_conj hZ hZZ hX,
       pauli_add, pauli_sub, pauli_smul, Real.sq_sqrt (by linarith)]
-    have hs := Complex.ofReal_sqrt_sq _ (by linarith : 0 ≤ 1 - γ)
-    have hr := Complex.ofReal_sqrt_sq _ hγ0
+    have hs := Complex.ofReal_sqrt_sq (1 - γ) (by linarith)
+    have hr := Complex.ofReal_sqrt_sq γ hγ0
     push_cast at hs hr ⊢
     refine pauli_congr Z ?_ ?_
     · linear_combination (-1 / 2 : ℂ) * hs + (-1 / 2 : ℂ) * hr

@@ -561,7 +561,6 @@ theorem noisyRound_basis (ω : Slot L → Label) (r : Anc L → F2) :
 /-! ### All rounds -/
 
 
-
 /-- **The expansion of the noisy circuit** in the physical circuits with Pauli errors at the
 locations. -/
 theorem noisyMemory_expand : ∀ {T : ℕ} (v : Fin T → Slot L → Coef) (rs : List (Anc L → F2)),

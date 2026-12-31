@@ -321,12 +321,6 @@ theorem mem_subvecs_of_strictMono {α : Type*} [LinearOrder α] :
       have hlt : a < f i := lt_of_lt_of_le hlt0 (hf.monotone (Fin.zero_le i))
       exact (List.mem_cons.1 (hmem i)).resolve_left (ne_of_gt hlt)
 
-/-- `List.finRange k` is strictly increasing. -/
-theorem pairwise_lt_finRange (k : ℕ) : (List.finRange k).Pairwise (· < ·) := by
-  rw [List.pairwise_iff_getElem]
-  intro i j hi hj hij
-  simpa [List.getElem_finRange] using hij
-
 /-- Computable Boolean check that every nonempty square submatrix of `M` has nonzero Laplace
 determinant. -/
 def allSubmatrixDetNeZero {R : Type*} [CommRing R] [DecidableEq R] {k : ℕ}
@@ -347,9 +341,9 @@ theorem det_submatrix_ne_zero_of_allSubmatrixDetNeZero {R : Type*} [CommRing R] 
   have hs' : s' ∈ List.range k := List.mem_range.2 (by omega)
   have h1 := List.all_eq_true.1 h s' hs'
   have hr_mem : r ∈ subvecs (s' + 1) (List.finRange k) :=
-    mem_subvecs_of_strictMono (pairwise_lt_finRange k) r hr fun _ => List.mem_finRange _
+    mem_subvecs_of_strictMono (List.pairwise_lt_finRange k) r hr fun _ => List.mem_finRange _
   have hc_mem : c ∈ subvecs (s' + 1) (List.finRange k) :=
-    mem_subvecs_of_strictMono (pairwise_lt_finRange k) c hc fun _ => List.mem_finRange _
+    mem_subvecs_of_strictMono (List.pairwise_lt_finRange k) c hc fun _ => List.mem_finRange _
   have h2 := List.all_eq_true.1 (List.all_eq_true.1 h1 r hr_mem) c hc_mem
   rw [← detLaplace_eq_det]
   exact of_decide_eq_true h2

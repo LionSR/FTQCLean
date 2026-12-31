@@ -144,7 +144,7 @@ theorem mem_sep_compressRight {X Y Y' : Type*} [Fintype X] [Fintype Y] [Fintype 
       rcases mul_eq_zero.1 h0 with hw0 | hb0
       · simp [hw0]
       · have hW0 : W * β i * Wᴴ = 0 :=
-          Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero (hb_psd i) hb0
+          (hb_psd i).eq_zero_of_re_trace_eq_zero hb0
         simp [hW0]
     rw [← Finset.sum_subset (Finset.filter_subset _ _) (fun i _ hi => hzero i hi)]
     refine Finset.sum_congr rfl fun i hi => ?_
@@ -479,7 +479,7 @@ theorem stateRob_choiState_cGate_le_opGlobalRob_of_isometry
     field_simp
   rw [hnorm_eq] at hsep_comp
   rcases eq_or_lt_of_le hτ_nn with hτ0 | hτ_pos
-  · have hσ'0 : σ' = 0 := Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero hσ'_pos hτ0.symm
+  · have hσ'0 : σ' = 0 := hσ'_pos.eq_zero_of_re_trace_eq_zero hτ0.symm
     have hρ'_eq : ((1 + t * τ)⁻¹ : ℝ) • (ρ' + t • σ') = ρ' := by
       rw [← hτ0, hσ'0, smul_zero, add_zero, mul_zero, add_zero, inv_one, one_smul]
     have hρ'_sep : ρ' ∈ VidalTarrach.Sep (Fin 2 × Fin 2) (B' × B') := hρ'_eq ▸ hsep_comp

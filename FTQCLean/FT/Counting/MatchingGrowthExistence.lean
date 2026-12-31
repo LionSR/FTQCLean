@@ -183,8 +183,8 @@ private theorem card_inside_pairsOf {B : Finset {v : V // σ v ≠ 0}} {B' : Fin
     refine mem_filter.2 ⟨mem_union_left _ (mem_image_of_mem _ he), ?_, ?_⟩
     · exact (hmem _).2 (hs (Sym2.mem_toFinset.2 (Sym2.out_fst_mem e)))
     · exact (hmem _).2 (hs (Sym2.mem_toFinset.2 (Sym2.out_snd_mem e)))
-  · rw [← Sym2.mk_fst_out_snd_out e, ← Sym2.mk_fst_out_snd_out e', Subtype.ext (congrArg Prod.fst
-      h),
+  · rw [← Sym2.mk_fst_out_snd_out e, ← Sym2.mk_fst_out_snd_out e',
+      Subtype.ext (congrArg Prod.fst h),
       Subtype.ext (congrArg Prod.snd h)]
   · obtain ⟨hm, h1, h2⟩ := mem_filter.1 hm
     rcases mem_pairsOf.1 hm with ⟨u, w, he, ho, rfl⟩ | ⟨u, hu, rfl⟩
