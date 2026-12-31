@@ -121,7 +121,7 @@ theorem transport (s : Word m) (P : Pauli (Data m)) :
   by_cases h : y = x + P.x
   · subst y
     simp only [ite_true,mulVec_add]
-    have eq := Time.xor_iff (surfaceMergeHZ m *ᵥ x) (surfaceMergeHZ m *ᵥ P.x) s
+    have eq := F2.vec_add_eq_iff (surfaceMergeHZ m *ᵥ x) (surfaceMergeHZ m *ᵥ P.x) s
     simp only [eq]
     ring
   · simp [h]
