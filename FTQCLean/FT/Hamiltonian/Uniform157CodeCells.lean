@@ -281,7 +281,7 @@ theorem foldl_slotC_act_of_ptriv (U : PFrame L Q) (M : L → Bool → Matrix (Q 
         trivial⟩
     simp only [List.foldl_cons]
     rw [slotC_act hcl (M x.1) false (fun _ => 1) U.pauli (fun b => by
-      rw [one_smul, QCoh.bool_add_false]
+      rw [one_smul, Bool.add_false]
       exact isLocalMat_mul_toMatrix (hM x List.mem_cons_self b) htr), hn]
     exact foldl_slotC_act_of_ptriv U M P (fun y hy => hM y (List.mem_cons_of_mem _ hy))
       (fun y hy => hU y (List.mem_cons_of_mem _ hy)) _
@@ -347,74 +347,6 @@ section Supp
 
 variable {Q L Lk : Type}
 
-/-- The qubits of a location of the verified preparation on the copies `blk` lie in the
-copies. -/
-theorem mem_supp_pOp {B : Type} {blk : Fin 3 → B} {hblk : Function.Injective blk} (p : PLoc)
-    {z : B × Fin 7} (hz : z ∈ (pOp blk hblk p).supp) : ∃ c i, z = (blk c, i) := by
-  rcases p with ⟨c, i | j⟩ | ⟨j, _ | _, i⟩ <;>
-    simp only [pOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-  · exact ⟨c, i, hz⟩
-  · rcases hz with rfl | rfl
-    exacts [⟨c, _, rfl⟩, ⟨c, _, rfl⟩]
-  · rcases hz with rfl | rfl
-    exacts [⟨0, i, rfl⟩, ⟨j.succ, i, rfl⟩]
-  · exact ⟨j.succ, i, hz⟩
-
-/-- The qubits of a location of a coupling gadget lie in the data block or in the copies. -/
-theorem mem_supp_hOp {B : Type} {d : B} {blk : Fin 3 → B} {hblk : Function.Injective blk}
-    {hd : ∀ c, d ≠ blk c} (g : HLoc) {z : B × Fin 7} (hz : z ∈ (hOp d blk hblk hd g).supp) :
-    (∃ i, z = (d, i)) ∨ ∃ c i, z = (blk c, i) := by
-  rcases g with p | ⟨_ | _, i⟩
-  · exact Or.inr (mem_supp_pOp (hblk := hblk) p hz)
-  · simp only [hOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl
-    exacts [Or.inl ⟨i, rfl⟩, Or.inr ⟨0, i, rfl⟩]
-  · simp only [hOp, Op.supp, List.mem_singleton] at hz
-    exact Or.inr ⟨0, i, hz⟩
-
-/-- The qubits of a location of the gadget of `l` lie in the data blocks of the qubits of `l` or
-in the ancilla copies of `l`. -/
-theorem mem_supp_gadOp (l : L) (op : Op Q) (g : HLoc) {z : BN Q L Lk × Fin 7}
-    (hz : z ∈ (gadOp l op g).supp) :
-    (∃ q ∈ op.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (gb l c, i) := by
-  have hidle : z ∈ (Op.wait (idle (Q := Q) (Lk := Lk) l)).supp →
-      (∃ q ∈ op.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (gb l c, i) := fun h => by
-    simp only [Op.supp, List.mem_singleton] at h
-    exact Or.inr ⟨0, 0, h⟩
-  cases op with
-  | prep q =>
-    rcases g with p | _
-    · obtain ⟨c, i, rfl⟩ := mem_supp_pOp (hblk := prepBlk_injective q l) p hz
-      fin_cases c
-      · exact Or.inl ⟨q, by simp [Op.supp], i, rfl⟩
-      · exact Or.inr ⟨1, i, rfl⟩
-      · exact Or.inr ⟨2, i, rfl⟩
-    · exact hidle hz
-  | cnot a b h =>
-    rcases g with p | ⟨_ | _, i⟩
-    · exact hidle hz
-    · simp only [gadOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-      rcases hz with rfl | rfl
-      · exact Or.inl ⟨a, by simp [Op.supp], i, rfl⟩
-      · exact Or.inl ⟨b, by simp [Op.supp], i, rfl⟩
-    · exact hidle hz
-  | meas q =>
-    rcases mem_supp_hOp (hblk := gb_injective l) (hd := fun c h => by simp [gb] at h) g hz with
-      ⟨i, rfl⟩ | ⟨c, i, rfl⟩
-    · exact Or.inl ⟨q, by simp [Op.supp], i, rfl⟩
-    · exact Or.inr ⟨c, i, rfl⟩
-  | wait q =>
-    rcases g with p | ⟨_ | _, i⟩
-    · exact hidle hz
-    · simp only [gadOp, Op.supp, List.mem_singleton] at hz
-      exact Or.inl ⟨q, by simp [Op.supp], i, hz⟩
-    · exact hidle hz
-
-/-- The qubits of a location of an EC gadget lie in its data block or in its ancilla copies. -/
-theorem mem_supp_ecOp (q : Q) (k : Lk) (h : Bool) (g : HLoc) {z : BN Q L Lk × Fin 7}
-    (hz : z ∈ (ecOp q k h g).supp) : (∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (eb k h c, i) :=
-  mem_supp_hOp (hblk := eb_injective k h) (hd := fun c he => by simp [eb] at he) g hz
-
 /-- The qubits of the EC gadgets of a location lie in the data blocks of its qubits or in the
 ancilla copies of EC gadgets. -/
 theorem mem_supp_ecsOf [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q)) (l : L)
@@ -426,7 +358,7 @@ theorem mem_supp_ecsOf [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q)) (l
   · rw [dite_eq_left hl] at hy
     rcases List.mem_append.mp hy with hy | hy <;>
     · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-      rcases mem_supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
+      rcases CSSTower.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
       · exact Or.inl ⟨q, hq, i, h⟩
       · exact Or.inr ⟨_, _, c, i, h⟩
   · rw [dite_eq_right hl] at hy
@@ -441,7 +373,7 @@ theorem mem_supp_blockProg [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q)
       ∃ k h c i, z = (eb k h c, i) := by
   rcases List.mem_append.mp hy with hy | hy
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    rcases mem_supp_gadOp x.1 x.2 g hz with h | h
+    rcases CSSTower.supp_gadOp x.1 x.2 g hz with h | h
     exacts [Or.inl h, Or.inr (Or.inl h)]
   · rcases mem_supp_ecsOf P x.1 x.2.supp hy hz with h | h
     exacts [Or.inl h, Or.inr (Or.inr h)]

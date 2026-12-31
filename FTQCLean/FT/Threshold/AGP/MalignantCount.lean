@@ -125,9 +125,6 @@ theorem exists_of_pairCrit {p : Pic} (hin : ∀ b < 14, getE (sigSweep p).1 b = 
     tabEval_pair (labels_sigSweep p) hab hφ, hφa, hφb]
   exact hD
 
-theorem mem_pair_iff {a b l : ℕ} : l ∉ ({a, b} : Finset ℕ) ↔ l ≠ a ∧ l ≠ b := by
-  simp
-
 /-- **Malignant pairs in terms of signatures** (the input errors having signature `0`). -/
 theorem isMalignant_pair_iff (hX : ∀ b < 14, getE (sigSweep .X).1 b = 0)
     (hZ : ∀ b < 14, getE (sigSweep .Z).1 b = 0) {a b : ℕ} (hab : a ≠ b) :
@@ -135,9 +132,9 @@ theorem isMalignant_pair_iff (hX : ∀ b < 14, getE (sigSweep .X).1 b = 0)
   constructor
   · rintro ⟨uX, uZ, φX, φZ, huX, huZ, hsupp, hAX, hAZ, hF⟩
     have hsX : ∀ l, l ≠ a → l ≠ b → φX l = 0 :=
-      fun l hla hlb => (hsupp l (mem_pair_iff.mpr ⟨hla, hlb⟩)).1
+      fun l hla hlb => (hsupp l (by simp [hla, hlb])).1
     have hsZ : ∀ l, l ≠ a → l ≠ b → φZ l = 0 :=
-      fun l hla hlb => (hsupp l (mem_pair_iff.mpr ⟨hla, hlb⟩)).2
+      fun l hla hlb => (hsupp l (by simp [hla, hlb])).2
     rcases hF with hF | hF
     · exact Or.inl (pairCrit_of hX hab huX hsX ⟨hAX, hF⟩)
     · exact Or.inr (pairCrit_of hZ hab huZ hsZ ⟨hAZ, hF⟩)
@@ -145,14 +142,14 @@ theorem isMalignant_pair_iff (hX : ∀ b < 14, getE (sigSweep .X).1 b = 0)
     · obtain ⟨φ, hφ, hA, hF⟩ := exists_of_pairCrit hX hab h
       refine ⟨0, 0, φ, fun _ => 0, Nat.two_pow_pos _, Nat.two_pow_pos _, fun l hl => ?_, hA,
         ?_, Or.inl hF⟩
-      · obtain ⟨hla, hlb⟩ := mem_pair_iff.mp hl
+      · obtain ⟨hla, hlb⟩ : l ≠ a ∧ l ≠ b := by simpa using hl
         exact ⟨hφ l hla hlb, rfl⟩
       · rw [final_zero]
         exact accepts_zero _
     · obtain ⟨φ, hφ, hA, hF⟩ := exists_of_pairCrit hZ hab h
       refine ⟨0, 0, fun _ => 0, φ, Nat.two_pow_pos _, Nat.two_pow_pos _, fun l hl => ?_, ?_,
         hA, Or.inr hF⟩
-      · obtain ⟨hla, hlb⟩ := mem_pair_iff.mp hl
+      · obtain ⟨hla, hlb⟩ : l ≠ a ∧ l ≠ b := by simpa using hl
         exact ⟨rfl, hφ l hla hlb⟩
       · rw [final_zero]
         exact accepts_zero _

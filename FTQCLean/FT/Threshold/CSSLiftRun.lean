@@ -32,7 +32,6 @@ map (`CSSTower.IsApart`).
 
 ## Main statements
 
-* `CSSTower.supp_map`: the qubits of a moved location.
 * `CSSTower.step_map_agree`: one location.
 * `CSSTower.liftRel_run`: **a moved program among other locations, from states that agree off
   the dead qubits**.
@@ -60,16 +59,10 @@ theorem Op.reads_subset_supp {Q : Type} (op : Op Q) {q : Q} (h : q ∈ op.reads)
   cases op <;> simp_all [Op.reads, Op.supp]
 
 omit [DecidableEq Q₁] [DecidableEq Q₂] [DecidableEq L₁] [DecidableEq L₂] in
-/-- The qubits of a location moved along an injective map. -/
-theorem supp_map (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).supp = op.supp.map ι := by
-  cases op <;> rfl
-
-omit [DecidableEq Q₁] [DecidableEq Q₂] [DecidableEq L₁] [DecidableEq L₂] in
 /-- A qubit outside the image of a location's qubits is not a qubit of the moved location. -/
 theorem notMem_supp_map (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) {q : Q₁}
     (hq : q ∉ op.supp) : ι q ∉ (op.map ι hι).supp := by
-  rw [supp_map, List.mem_map]
+  rw [CSSTower.Op.supp_map, List.mem_map]
   rintro ⟨q', hq', he⟩
   exact hq (hι he ▸ hq')
 

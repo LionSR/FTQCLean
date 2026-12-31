@@ -114,7 +114,7 @@ theorem joint_column (x : Early.Word m) :
       funext y
       simp only [Matrix.transpose_apply, joint, sx, sz, Prod.fst_zero, Prod.snd_zero,
         Matrix.mulVec_zero, CodeGrowth.zMeas, Matrix.mul_diagonal, hx, ↓reduceIte,
-        mul_one, xzero, rows_iff, Pi.smul_apply, smul_eq_mul, tensorSum, CSSCode.cosetState,
+        mul_one, xzero, exists_mergePatchHX_iff, Pi.smul_apply, smul_eq_mul, tensorSum, CSSCode.cosetState,
         sub_eq_add_neg, ZModModule.neg_eq_self, Pi.add_comp]
       split_ifs <;> simp_all
     rw [eq]

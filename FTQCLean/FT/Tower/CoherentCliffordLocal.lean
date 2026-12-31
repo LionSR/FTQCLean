@@ -418,6 +418,15 @@ theorem skraus_eq_pmat_mul (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) 
       pmat (toF (faultX op f)) (toF (faultZ op f)) * skraus β h p d op 0 m := by
   cases op <;> simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
+/-- **The Kraus operator of a location acts only on its qubits**, also with a fault. -/
+theorem isLocalMat_skraus_fault (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) :
+    IsLocalMat (opSupp op) (skraus β h p d op f m) := by
+  rw [skraus_eq_pmat_mul]
+  refine (isLocalMat_pmat (mem_supF.2 fun q hq => ?_) (mem_supF.2 fun q hq => ?_)).mul
+    (isLocalMat_skraus β h p d op m)
+  · cases op <;> simp_all [opSupp, faultX]
+  · cases op <;> simp_all [opSupp, faultZ]
+
 /-- A bit of `F2` as a Boolean. -/
 def boolOf (x : F2) : Bool := decide (x = 1)
 

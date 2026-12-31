@@ -421,10 +421,10 @@ theorem compRec_inl (m : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L) :
         obtain ⟨k, -, y, hy, he⟩ := hop
         simp only [Prod.mk.injEq, Sum.inl.injEq] at he
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
-        exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+        exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
       · simp [consBlk] at hop
     · rintro ⟨op, hop, hm⟩
-      exact ⟨_, mem_facBlk A M F hop, by rwa [isMeas_map]⟩
+      exact ⟨_, mem_facBlk A M F hop, by rwa [HTower.isMeas_map]⟩
   by_cases h : ∃ op, (l, op) ∈ F.prog ∧ isMeas op = true
   · rw [ite_eq_left ((any_meas_iff _ _).mpr (this.mpr h)), ite_eq_left ((any_meas_iff _ _).mpr h)]
   · rw [ite_eq_right fun h' => h (this.mp ((any_meas_iff _ _).mp h')),
@@ -443,9 +443,9 @@ theorem compRec_inr (m : (Rm × F.L) ⊕ A.C.L → Bool) (l : A.C.L) :
       · simp [facBlk] at hop
       · simp only [consBlk, List.mem_map, Prod.mk.injEq, Sum.inr.injEq] at hop
         obtain ⟨y, hy, rfl, rfl⟩ := hop
-        exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+        exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
     · rintro ⟨op, hop, hm⟩
-      exact ⟨_, mem_consBlk A M F hop, by rwa [isMeas_map]⟩
+      exact ⟨_, mem_consBlk A M F hop, by rwa [HTower.isMeas_map]⟩
   by_cases h : ∃ op, (l, op) ∈ A.C.prog ∧ isMeas op = true
   · rw [ite_eq_left ((any_meas_iff _ _).mpr (this.mpr h)), ite_eq_left ((any_meas_iff _ _).mpr h)]
     rfl
@@ -628,7 +628,7 @@ theorem branch_prod {Z : Type} [Fintype Z] [DecidableEq Z]
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   have h1 := prod_form A M w hT hz (Function.extend Sum.inl u τ)
-  rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
+  rw [Function.extend_comp Sum.inl_injective, extend_inl_comp] at h1
   rw [eq_div_of_mul_eq hP h1]
   ring
 
@@ -897,9 +897,6 @@ theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → 
     exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
   · simp
 
-theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [F2.sign]
-
 theorem facT_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) (hb : b q = 0) {v : (Q → F2) → ℂ}
     (hv : FacT v q) : FacT (pmat a b *ᵥ v) q := by
   intro τ
@@ -923,7 +920,7 @@ theorem zeroAt_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) {v : (Q → F2) → 
 
 theorem norm_pmat (a b : Q → F2) (v : (Q → F2) → ℂ) :
     ∑ σ, ‖(pmat a b *ᵥ v) σ‖ ^ 2 = ∑ σ, ‖v σ‖ ^ 2 := by
-  simp only [pmat_mulVec_apply, norm_mul, norm_sg, one_mul]
+  simp only [pmat_mulVec_apply, norm_mul, CSSTower.norm_sg, one_mul]
   exact Equiv.sum_comp (Equiv.addRight a) fun σ => ‖v σ‖ ^ 2
 
 variable {Lw : Type}

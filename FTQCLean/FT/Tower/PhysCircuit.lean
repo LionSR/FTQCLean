@@ -445,6 +445,14 @@ def pairEmb (c : Fin (Nt + Ni)) : Q ⊕ Q ↪ Qubit B T Q CX CZ :=
 def BornAt (t : ℕ) (i : Fin B) : Prop :=
   ∃ c, E.pairRound c = t ∧ (E.pairFst c = i ∨ E.pairSnd c = i)
 
+/-- The second round after a teleported gate starts still lies inside the circuit. -/
+theorem period_mul_add_two_lt (k : Fin Nt) : E.chain.start + E.chain.period * k + 2 < T := by
+  have h1 := E.chain.three_le_period
+  have h2 := E.chain.start_add_le
+  have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
+  rw [mul_add, mul_one] at h3
+  omega
+
 /-- Block `i` is measured transversally at the round boundary `t`. -/
 def KillAt (t : ℕ) (i : Fin B) : Prop :=
   ∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 = t ∧

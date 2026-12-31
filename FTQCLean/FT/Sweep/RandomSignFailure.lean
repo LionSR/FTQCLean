@@ -471,9 +471,6 @@ theorem sum_pow_card_filter (q : ℝ) (P : F2 → Prop) [DecidablePred P] :
   rw [← Fintype.piFinset_univ, ← prod_univ_sum (fun _ => (univ : Finset F2))
     (fun _ b => if P b then q else 1), prod_const, card_univ]
 
-theorem sum_F2 (h : F2 → ℝ) : ∑ b : F2, h b = h 0 + h 1 := by
-  rw [show (univ : Finset F2) = {0, 1} by decide, sum_pair (by decide)]
-
 /-- **The sum over the cuts.** -/
 theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
     (∑ u : Toric.Edge L → F2, if z ⬝ᵥ u = 1 then
@@ -486,11 +483,11 @@ theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz 
   set B : (Toric.Edge L → F2) → ℝ := fun u => q ^ #(offSupp u)
   have hA : ∑ u, A u = (1 + q) ^ m := by
     simp only [A, onSupp]
-    rw [sum_pow_card_filter q (fun b => b = 1), sum_F2]
+    rw [sum_pow_card_filter q (fun b => b = 1), F2.sum_eq]
     congr 1
   have hB : ∑ u, B u = (1 + q) ^ m := by
     simp only [B, offSupp]
-    rw [sum_pow_card_filter q (fun b => b ≠ 1), sum_F2]
+    rw [sum_pow_card_filter q (fun b => b ≠ 1), F2.sum_eq]
     congr 1; simp [add_comm]
   have hA0 : A 0 = 1 := by simp [A, onSupp]
   have hB1 : B (fun _ => 1) = 1 := by simp [B, offSupp]
@@ -692,10 +689,6 @@ theorem failCoupling_bounds {lam α : ℝ} (hlam : 0 < lam) (s s' : Slot L) :
     (by linarith [Real.two_le_pi])) (Real.sin_le_sin_of_le_of_le_pi_div_two
       (by linarith [Real.two_le_pi]) (by linarith [Real.two_le_pi]) hlow) 2⟩
 
-omit [NeZero L] in
-theorem card_edge : Fintype.card (Toric.Edge L) = 2 * L ^ 2 := by
-  simp [Toric.Edge, Toric.Site]; ring
-
 /-- **The trace distance of the two average states is at most `η`.** -/
 theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Toric.Edge L → F2) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
@@ -710,7 +703,7 @@ theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Tor
         (fun p _ => ⟨(failCoupling_bounds hlam p.1 p.2).1,
           (failCoupling_bounds hlam p.1 p.2).2.1⟩) u
     · exact le_rfl
-  · rw [eta, card_edge]
+  · rw [eta, Toric.card_edge]
 
 end Couplings
 

@@ -1054,6 +1054,13 @@ theorem colWeightLe_openRepCheck (m : ℕ) : (openRepCheck m).ColWeightLe 2 := b
 def surfaceCode (m : ℕ) : CSSCode ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :=
   CSSCode.hgp (openRepCheck m) (openRepCheck m)
 
+/-- Membership in the dual of the `Z` checks of the patch, through the face syndromes. -/
+theorem mem_surfaceCode_C_Z_dual_iff {m : ℕ}
+    (v : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m) → F2) :
+    v ∈ (surfaceCode m).C_Z.dual ↔ hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ v = 0 := by
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
+
 /-- The unrotated surface code `surfaceCode m` has `(m + 1)^2 + m^2` physical qubits. -/
 theorem card_qubits_surfaceCode (m : ℕ) :
     Fintype.card ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) = (m + 1) ^ 2 + m ^ 2 := by

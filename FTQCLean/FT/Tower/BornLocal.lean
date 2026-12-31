@@ -93,6 +93,10 @@ noncomputable def kraus (β : Bool) (op : Op Q) (f : Fault) (m : Bool) :
 def flipOf (β : Bool) (f : Fault) : Bool :=
   if β then f.2.2 else f.1.2
 
+omit [Fintype Q] [DecidableEq Q] in
+/-- The empty fault flips no recorded bit. -/
+theorem flipOf_zero (β : Bool) : flipOf β (0 : Fault) = false := by cases β <;> rfl
+
 theorem measProjZ_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
     Pauli.measProj (Pauli.Z q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.Z q) (F2.ofBool b) =
       if x q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB x (z + Pi.single q true)) else 0 := by
@@ -312,7 +316,7 @@ theorem li_prep (β : Bool) (l : L) (q : Q) (f : Fault) (s : PSt Q L × PSt Q L)
         ppoB (s.1.v + Pi.single q (s.1.v q + f.1.1.1))
           (s.2.v + Pi.single q (s.2.v q + (w + f.2.1.1))) := by
       intro w
-      simp [pstep, step, bvec_upd, bool_zero_eq, bool_false_add]
+      simp [pstep, step, bvec_upd, Bool.zero_eq_false, bool_false_add]
     rw [Finset.sum_eq_single (s.1.v q)]
     · simp only [kraus, baseKraus, Bool.false_eq_true, ↓reduceIte, faultX, faultZ]
       rw [conj_mul, conj_mul, measProj_Z_conjTranspose, measProjZ_conj_ppoB,
@@ -332,7 +336,7 @@ theorem li_prep (β : Bool) (l : L) (q : Q) (f : Fault) (s : PSt Q L × PSt Q L)
         ppoB (s.1.v + Pi.single q (s.1.v q + (w + f.1.1.1)))
           (s.2.v + Pi.single q (s.2.v q + f.2.1.1)) := by
       intro w
-      simp [pstep, step, bvec_upd, bool_zero_eq, bool_false_add]
+      simp [pstep, step, bvec_upd, Bool.zero_eq_false, bool_false_add]
     rw [Finset.sum_eq_single (s.2.v q)]
     · simp only [kraus, baseKraus, ↓reduceIte, faultX, faultZ]
       rw [conj_mul, conj_mul, measProj_X_conjTranspose, measProjX_conj_ppoB,
@@ -470,6 +474,13 @@ omit [DecidableEq L] in
 theorem kprod_snoc (P : List (L × Op Q)) (x : L × Op Q) (m : L → Bool) :
     kprod β F (P ++ [x]) m = kraus (β x.1) x.2 (F x.1) (m x.1) * kprod β F P m := by
   simp [kprod, List.foldl_append]
+
+omit [DecidableEq L] in
+/-- The branch operator depends on the bases of the locations of the program only. -/
+theorem kprod_congr_bas {β₁ β₂ : L → Bool} (F : L → Fault) {P : List (L × Op Q)}
+    (h : ∀ x ∈ P, β₁ x.1 = β₂ x.1) (m : L → Bool) : kprod β₁ F P m = kprod β₂ F P m := by
+  unfold kprod
+  exact foldl_congr_mem (fun x hx M => by rw [h x hx]) 1
 
 theorem kprod_update {P : List (L × Op Q)} {l : L} (hl : l ∉ P.map Prod.fst) (m : L → Bool)
     (c : Bool) : kprod β F P (Function.update m l c) = kprod β F P m :=

@@ -125,18 +125,16 @@ theorem land_255 (n : ℕ) : Nat.land n 255 = n % 256 := Nat.and_two_pow_sub_one
 
 theorem land_2047 (n : ℕ) : Nat.land n 2047 = n % 2048 := Nat.and_two_pow_sub_one_eq_mod n 11
 
-theorem xor_def (a b : ℕ) : Nat.xor a b = a ^^^ b := rfl
-
 theorem shiftRight_def (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
 
 theorem dfOK_eq (p : Pic) (x g y : ℕ) : dfOK p x g y = dfO p x g y := by
   cases p <;>
-  · simp only [dfOK, dfO, synK, cs, cx, hd, cbK_eq, bitK_eq, land_seven, xor_def, shiftRight_def,
+  · simp only [dfOK, dfO, synK, cs, cx, hd, cbK_eq, bitK_eq, land_seven, Nat.xor_eq, shiftRight_def,
       xorK_eq, xor_mod_eight, Nat.testBit_xor, Nat.xor_assoc, Bool.xor_assoc]
 
 theorem dfTK_eq (p : Pic) (x x' g y : ℕ) : dfTK p x x' g y = dfT p x x' g y := by
   cases p <;>
-  · simp only [dfTK, dfT, synK, cs, cx, hd, cbK_eq, bitK_eq, land_seven, xor_def, shiftRight_def,
+  · simp only [dfTK, dfT, synK, cs, cx, hd, cbK_eq, bitK_eq, land_seven, Nat.xor_eq, shiftRight_def,
       xorK_eq, xor_mod_eight, Nat.testBit_xor, Nat.xor_assoc, Bool.xor_assoc]
 
 theorem D1K_eq (p : Pic) (X : ℕ) : D1K p X = D1 p X := by
@@ -165,7 +163,7 @@ theorem rowK_eq {D D' : ℕ → Bool} (h : ∀ x, D x = D' x) (x : ℕ) (l : Lis
   induction l with
   | nil => rfl
   | cons y l ih =>
-    rw [rowK, MaskCount.rowOf, ih, h, xor_def]
+    rw [rowK, MaskCount.rowOf, ih, h, Nat.xor_eq]
     cases D' (x ^^^ y)
     · exact (Nat.zero_add _).symm
     · exact Nat.add_comm _ _

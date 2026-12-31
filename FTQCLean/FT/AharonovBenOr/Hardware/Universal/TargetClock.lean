@@ -77,7 +77,7 @@ theorem tp : ∀ g : Instruction T, g.operation.IsTP
   | .apply u => by
     change (KrausFamily.single u.val.val).IsTP
     rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
-    exact ClosedSubgroupTangent.conjTranspose_mul_self' u.val.property
+    exact Matrix.conjTranspose_mul_of_mem_unitaryGroup u.val.property
   | .wait => by
     change (KrausFamily.single (1 : Act Q one one)).IsTP
     rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
@@ -305,7 +305,7 @@ end
 
 section
 
-open PolynomialMachine (freshState report delta_product)
+open PolynomialMachine (freshState report)
 
 variable (L : Layout Q X) [Nonempty L.ports] [DecidableEq X]
 
@@ -317,7 +317,7 @@ theorem load_exact : (load T L).Exact (freshState (origin T L)) := by
   change (∏ i, if (flatten L).basis x i = T.blank then (1 : ℂ) else 0) = _
   have he : (flatten L).basis x = (fun _ => T.blank) ↔ x = origin T L :=
     L.unpack.symm_apply_eq
-  rw [delta_product ((flatten L).basis x) (fun _ => T.blank)]
+  rw [Fintype.prod_ite_apply_eq ((flatten L).basis x) (fun _ => T.blank)]
   simp only [he, freshState, Matrix.of_apply]
 
 theorem unload_row {M : Matrix Unit X ℂ} (h : (unload T L).act 0 M) :
@@ -328,7 +328,7 @@ theorem unload_row {M : Matrix Unit X ℂ} (h : (unload T L).act 0 M) :
   refine ⟨L.unpack y, ?_⟩
   ext x j
   rw [Matrix.submatrix_apply, Matrix.piKron_apply]
-  simp only [hy, Matrix.of_apply, delta_product, report]
+  simp only [hy, Matrix.of_apply, Fintype.prod_ite_apply_eq, report]
   change (if y = (flatten L).basis j then (1 : ℂ) else 0) =
     if L.unpack y = j then 1 else 0
   have he : y = (flatten L).basis j ↔ L.unpack y = j := L.unpack.eq_symm_apply

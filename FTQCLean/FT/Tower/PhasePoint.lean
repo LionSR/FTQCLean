@@ -68,6 +68,11 @@ namespace CSSTower
 theorem bf_add (a b : Bool) : F2.ofBool (a + b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> decide
 
+/-- `F2.ofBool` of a sum of bits is the sum of the `F2.ofBool`s. -/
+theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
+    F2.ofBool (∑ i ∈ s, f i) = ∑ i ∈ s, F2.ofBool (f i) :=
+  map_sum (AddMonoidHom.mk' F2.ofBool bf_add) f s
+
 theorem bf_not (a : Bool) : F2.ofBool (!a) = F2.ofBool a + 1 := by
   cases a <;> decide
 
@@ -109,6 +114,10 @@ theorem toF_single [DecidableEq Q] (q : Q) (c : Bool) : toF (Pi.single q c) =
 end ToF
 
 /-! ### Signs -/
+
+/-- The sign `(-1)^a` has norm one. -/
+theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
 
 theorem sg_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
@@ -216,6 +225,35 @@ theorem mul_pmat_conjTranspose_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q 
     intro h
     exact hk (by rw [h, add_assoc, F2.vec_add_self, add_zero])
   · simp
+
+/-- **The product of two Pauli matrices**:
+`X^a Z^b X^{a'} Z^{b'} = (-1)^{b · a'} X^{a + a'} Z^{b + b'}`. -/
+theorem pmat_mul_pmat (a b a' b' : Q → F2) :
+    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
+  ext u v
+  rw [pmat_mul_apply, Matrix.smul_apply, pmat_apply, pmat_apply, smul_eq_mul]
+  have hiff : u + a = v + a' ↔ u = v + (a + a') := by
+    constructor <;> intro h <;> funext q <;> have h' := congrFun h q <;>
+      simp only [Pi.add_apply] at h' ⊢ <;> revert h' <;> generalize u q = x₁ <;>
+      generalize a q = x₂ <;> generalize v q = x₃ <;> generalize a' q = x₄ <;>
+      revert x₁ x₂ x₃ x₄ <;> decide
+  by_cases h : u + a = v + a'
+  · rw [ite_eq_left h, ite_eq_left (hiff.mp h), h, dotProduct_add, F2.sign_add, add_dotProduct,
+      F2.sign_add]
+    ring
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h (hiff.mpr h')), mul_zero, mul_zero]
+
+/-- Conjugating by two Pauli operators in turn is conjugating by their product: the sign of the
+product cancels. -/
+theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
+    pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
+      pmat (a + a') (b + b') * ρ * (pmat (a + a') (b + b'))ᴴ := by
+  have h : pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
+      pmat a b * pmat a' b' * ρ * (pmat a b * pmat a' b')ᴴ := by
+    rw [conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  rw [h, pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul, Matrix.mul_smul,
+    smul_smul, star_sg, F2.sign_mul_self, one_smul]
 
 theorem mul_pmat_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
     (N * pmat a b) u v = N u (v + a) * F2.sign ℂ (b ⬝ᵥ v) := by

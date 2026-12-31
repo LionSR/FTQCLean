@@ -220,11 +220,6 @@ theorem cellHad_op (C : Finset L) (W : BFr L Q) (ξ : Cfg L Q → ℂ) :
 
 end Frames
 
-/-- `F2.ofBool` of a sum of bits is the sum of the `F2.ofBool`. -/
-theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
-    F2.ofBool (∑ i ∈ s, f i) = ∑ i ∈ s, F2.ofBool (f i) :=
-  map_sum (AddMonoidHom.mk' F2.ofBool bf_add) f s
-
 /-- The sign of a sum is the product of the signs. -/
 theorem sg_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
     F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
@@ -262,7 +257,7 @@ theorem sum_bf_mPh (E : STower.Circuit Out) (σ : E.L → ℕ) (W : BFr (ftW E �
       ∑ l, ∑ i, F2.ofBool (mBit E σ W l i) * F2.ofBool (s (measCell E σ l i)) := by
   have e : ∀ c, mPh E σ W c =
       ∑ l, ∑ i, if measCell E σ l i = c then mBit E σ W l i else false := fun c => rfl
-  simp only [e, bf_sum, apply_ite F2.ofBool, bf_false, sum_mul, ite_mul, zero_mul]
+  simp only [e, CSSTower.bf_sum, apply_ite F2.ofBool, bf_false, sum_mul, ite_mul, zero_mul]
   rw [sum_comm]
   refine sum_congr rfl fun l _ => ?_
   rw [sum_comm]

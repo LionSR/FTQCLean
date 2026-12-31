@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.KrausNoise
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
+import QICLean.Analysis.Real.ComplexSqrt
 
 /-!
 # The threshold for independent non-stochastic noise on the quantum Clifford tower
@@ -187,7 +188,7 @@ theorem prod_idealK (D : STower.Circuit Out) (s : D.L → Bool) :
 theorem regRec_eq_qrecord (D : STower.Circuit Out) (s : D.L → Bool) :
     regRec D.prog s = D.qrecord 0 s :=
   foldl_congr_mem (fun x _ _ => by
-    rw [Pi.zero_apply, flipOf_zero, bool_add_false]) 0
+    rw [Pi.zero_apply, CSSTower.flipOf_zero, Bool.add_false]) 0
 
 /-- A matrix applied to the first basis vector gives its first column. -/
 theorem mulVec_vac_apply {n : Type} [Fintype n] [DecidableEq n] [Zero n]
@@ -327,10 +328,6 @@ theorem dampOp_false_sub_one (γ : ℝ) :
   simp only [dampOp, Complex.ofReal_sub, Complex.ofReal_one, sub_smul, one_smul]
   abel
 
-/-- The square of the complex coercion of a real square root. -/
-theorem sq_sqrt_C {x : ℝ} (hx : 0 ≤ x) : (Real.sqrt x : ℂ) ^ 2 = x := by
-  rw [← Complex.ofReal_pow, Real.sq_sqrt hx]
-
 /-- **Amplitude damping is a channel**: `N₀ᴴ N₀ + N₁ᴴ N₁ = 1`. -/
 theorem sum_dampOp_conj (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X = 1) {γ : ℝ}
     (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) :
@@ -338,8 +335,8 @@ theorem sum_dampOp_conj (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X = 1) {�
   rw [Fintype.sum_bool, dampOp_true_conj hZ hZZ hX]
   change _ + (_ • 1 + _ • Z)ᴴ * (_ • 1 + _ • Z) = _
   rw [conj_mul_pauli_real hZ hZZ, pauli_add]
-  have hs := sq_sqrt_C (by linarith : 0 ≤ 1 - γ)
-  have hr := sq_sqrt_C hγ0
+  have hs := Complex.ofReal_sqrt_sq _ (by linarith : 0 ≤ 1 - γ)
+  have hr := Complex.ofReal_sqrt_sq _ hγ0
   push_cast at hs hr ⊢
   refine pauli_eq_one Z ?_ ?_
   · linear_combination hr / 2 + hs / 2
@@ -370,8 +367,8 @@ theorem posSemidef_dampOp_close (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X
           ((1 : ℂ) • 1 + (1 : ℂ) • Z)) := by
     rw [hW, dampOp_false_sub_one, conj_mul_pauli_real hZ hZZ, dampOp_true_conj hZ hZZ hX,
       pauli_add, pauli_sub, pauli_smul, Real.sq_sqrt (by linarith)]
-    have hs := sq_sqrt_C (by linarith : 0 ≤ 1 - γ)
-    have hr := sq_sqrt_C hγ0
+    have hs := Complex.ofReal_sqrt_sq _ (by linarith : 0 ≤ 1 - γ)
+    have hr := Complex.ofReal_sqrt_sq _ hγ0
     push_cast at hs hr ⊢
     refine pauli_congr Z ?_ ?_
     · linear_combination (-1 / 2 : ℂ) * hs + (-1 / 2 : ℂ) * hr

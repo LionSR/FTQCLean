@@ -1069,7 +1069,7 @@ theorem supp_blockProg (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blo
     (∃ q ∈ x.2.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ b i, z = (Sum.inr b, i) := by
   rcases List.mem_append.mp hy with hy | hy
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, h⟩
+    rcases CSSTower.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, h⟩
     · exact Or.inl h
     · exact Or.inr ⟨_, i, h⟩
   · obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
@@ -1077,7 +1077,7 @@ theorem supp_blockProg (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blo
     · rw [dite_eq_left hl] at hy
       rcases List.mem_append.mp hy with hy | hy <;>
       · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-        rcases QLocal.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
+        rcases CSSTower.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
         · exact Or.inl ⟨q, hq, i, h⟩
         · exact Or.inr ⟨_, i, h⟩
     · rw [dite_eq_right hl] at hy

@@ -120,8 +120,9 @@ instance charP_bool : CharP Bool 2 := ⟨fun n => by
 theorem _root_.Bool.pi_add_self {ι : Type*} (x : ι → Bool) : x + x = 0 :=
   funext fun i => CharTwo.add_self_eq_zero (x i)
 
-/-- The zero of `Bool` is `false`. -/
-theorem bool_zero_eq : (0 : Bool) = false := rfl
+/-- Adding `false` to a bit, with `xor` as addition, does nothing. -/
+@[simp]
+theorem _root_.Bool.add_false (b : Bool) : b + false = b := add_zero b
 
 /-! ### Locations -/
 

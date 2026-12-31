@@ -642,16 +642,12 @@ noncomputable def coef (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o 
 noncomputable def bornR (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o : Fin n → Bool) : ℝ :=
   Complex.normSq (coef β ψ o)
 
-theorem inv_sqrt_two_mul_self : (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem star_inv_sqrt_two : star ((Real.sqrt 2 : ℂ)⁻¹) = (Real.sqrt 2 : ℂ)⁻¹ := by
   rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
 
 theorem sum_bb (β x y : Bool) :
     ∑ o, bb β o x * star (bb β o y) = if x = y then 1 else 0 := by
-  have h := inv_sqrt_two_mul_self
+  have h := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   rw [Fintype.sum_bool]
   cases β <;> cases x <;> cases y <;> simp [bb, h] <;> norm_num
 
@@ -1022,7 +1018,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
     refine ⟨false, fun b => F2.sign ℂ (F2.ofBool b), sP β j (xvA j w (insert l A)), hclean,
       fun b => star_mul_self_sg _, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [toMatrix_sP_split hS.1 hv, hupd, QCoh.bool_add_false]
+      rw [toMatrix_sP_split hS.1 hv, hupd, Bool.add_false]
       refine absorb_step (hloc b) (pTriv_sP j (by simp [xvA])) ?_
       rw [hid hlΦ b]
       exact prj_mul_self (gD_mul_self l) _
@@ -1042,7 +1038,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
       · simp [xvA, hq]
     refine ⟨false, fun _ => 1, sP β j (xvA j w A), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [Bool.add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_sP j hv0)
     · simp only [dFr, PFrame.next, hsame]
       congr 1
@@ -1082,7 +1078,7 @@ theorem fstep_fFr {Φ : Finset (RQ n m)}
         · simp [hq]
   · refine ⟨false, fun _ => 1, fPa β j (xv j u), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (fPa β j (xv j u)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [Bool.add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_fPa j (xv_apply_of_not hS))
     · simp only [fFr, PFrame.next]
       congr 1
@@ -1502,7 +1498,7 @@ theorem bornR_magic : bornR (fun _ => true) psiA (fun _ => false) = (2 + Real.sq
     rw [coef, sum_fin_one]
     simp only [bvec, bb, psiA, Bool.false_and, Fin.prod_univ_one, ↓reduceIte, one_mul,
       Bool.false_eq_true, star_inv_sqrt_two]
-    rw [inv_sqrt_two_mul_self]
+    rw [(Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
     apply Complex.ext
     · simp
       field_simp

@@ -356,7 +356,7 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
         (notMem_prefixProg_of_mem_blockProg C.basis zf C.nodup hi hxb) 0
     have key : ∀ b : Bool, (CSSTower.run (fun s => (readPic b).basis ((ft C zf).basis s))
         (attProg C.prog C.basis zf (Sum.inr ⟨j, u⟩)) (fun s => pic (readPic b) (ψ s)) ω 0).r S =
-        (CSSTower.run (fun s => (ancPic b).basis (sBasis C.prog C.basis zf s))
+        (CSSTower.run (fun s => (readPic b).basis (sBasis C.prog C.basis zf s))
           (attProg C.prog C.basis zf (Sum.inr ⟨j, u⟩))
           (fun s => if b then (ψ s).2 else (ψ s).1) ω 0).r S := by
       intro b

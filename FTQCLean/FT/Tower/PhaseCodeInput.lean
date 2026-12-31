@@ -1088,8 +1088,6 @@ theorem mask_six {β : L → Bool} {l : L} (hβ : β l = false) (r : PSite P →
     PhaseTower.mask P (PhaseTower.ftBasis P β) false r (pg P l 6) = r (pg P l 6) := by
   simp [PhaseTower.mask, PhaseTower.ftBasis, gBasis, hβ, pg, DagExRec.Site.gad]
 
-theorem bzero : (0 : Bool) = false := rfl
-
 theorem par3_cst3 (b : Bool) : par3 (cst3 b) = b := by cases b <;> rfl
 
 theorem validEC_mask (β : L → Bool) {r : PSite P → Bool} (hr : ValidR P r) (k : Lnk P) :
@@ -1105,9 +1103,9 @@ theorem decR_valid (β : L → Bool) {r : PSite P → Bool} (hr : ValidR P r) :
   simp only [tm]
   generalize isMeasAt P l = m
   cases hβ : β l
-  · cases m <;> simp [mask_six hβ, bzero]
+  · cases m <;> simp [mask_six hβ, Bool.zero_eq_false]
   · obtain ⟨b, hb⟩ := hr.2 l
-    cases m <;> simp [gRec_mask hβ, hb, maj3_cst3, par3_cst3, bzero]
+    cases m <;> simp [gRec_mask hβ, hb, maj3_cst3, par3_cst3, Bool.zero_eq_false]
 
 theorem validBlockZ_mask (β : L → Bool) {r : PSite P → Bool} (hr : ValidR P r)
     (x : L × Op Q) : ValidBlockZ β x (PhaseTower.mask P (PhaseTower.ftBasis P β) true r) := by

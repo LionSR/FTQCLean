@@ -91,24 +91,16 @@ abbrev gadF (p : AGP.Pic) (Φ : Site P → Fault) (j : L) : ℕ → PF :=
 abbrev gadW (ω : Site P → Bool) (j : L) : ℕ → Bool :=
   pullW (gadS P j) ω
 
-/-- The picture in which a preparation of the basis `b` is random. -/
-def rndPic (b : Bool) : AGP.Pic :=
-  if b then .X else .Z
-
-/-- The picture in which a measurement of the basis `b` is read. -/
-def mPic (b : Bool) : AGP.Pic :=
-  if b then .Z else .X
-
-theorem basis_rndPic (b : Bool) : (rndPic b).basis b = true := by
+theorem basis_rndPic (b : Bool) : (AGP.Compile.randPic b).basis b = true := by
   cases b <;> rfl
 
-theorem basis_mPic (b : Bool) : (mPic b).basis b = false := by
+theorem basis_mPic (b : Bool) : (AGP.Compile.readPic b).basis b = false := by
   cases b <;> rfl
 
-theorem eq_rndPic {p : AGP.Pic} {b : Bool} (h : p.basis b = true) : p = rndPic b := by
+theorem eq_rndPic {p : AGP.Pic} {b : Bool} (h : p.basis b = true) : p = AGP.Compile.randPic b := by
   cases p <;> cases b <;> first | rfl | exact absurd h (by decide)
 
-theorem eq_mPic {p : AGP.Pic} {b : Bool} (h : p.basis b = false) : p = mPic b := by
+theorem eq_mPic {p : AGP.Pic} {b : Bool} (h : p.basis b = false) : p = AGP.Compile.readPic b := by
   cases p <;> cases b <;> first | rfl | exact absurd h (by decide)
 
 /-- **The effect of the faults on the logical bit of `q` leaving `j`**: the effect `lam` of the
@@ -148,7 +140,7 @@ the gadget; elsewhere a bit of the tape of the gadget. -/
 def simW (Φ : Site P → Fault) (ω : Site P → Bool) (j : L) : Bool :=
   match P.lookup j with
   | some (.prep _) => bits (prepTapeA (β j)) (gadW ω j) +
-      gadLam (prepOps (β j)) 6 (rndPic (β j)) 0 (gadF (rndPic (β j)) Φ j)
+      gadLam (prepOps (β j)) 6 (AGP.Compile.randPic (β j)) 0 (gadF (AGP.Compile.randPic (β j)) Φ j)
   | _ => gadW ω j 0
 
 /-! ### The predicted checks -/
@@ -185,7 +177,8 @@ noncomputable def chkEd (p : AGP.Pic) (Φ : Site P → Fault) (k : EdLnk P) : Bo
 read. -/
 noncomputable def chkMeas (Φ : Site P → Fault) (j : L) : Bool :=
   match P.lookup j with
-  | some (.meas q) => pIn (mPic (β j)) Φ j q + measMu (β j) (mPic (β j)) (gadF (mPic (β j)) Φ j)
+  | some (.meas q) => pIn (AGP.Compile.readPic (β j)) Φ j q + measMu (β j) (AGP.Compile.readPic
+    (β j)) (gadF (AGP.Compile.readPic (β j)) Φ j)
   | _ => false
 
 variable (P) in

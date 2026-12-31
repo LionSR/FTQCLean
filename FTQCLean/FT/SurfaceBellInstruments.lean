@@ -172,7 +172,7 @@ theorem read_entry (out : PatchWord m → ℂ) (e y : PatchWord m) (a : Single m
   rw [zph_eq, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul]
   have h (z : PatchWord m) :
       (Readout.replace out y * shift z) w x = if x = y + z then out w else 0 := by
-    simp [Matrix.mul_apply, Readout.replace, CodeGrowth.shift_apply',
+    simp [Matrix.mul_apply, Readout.replace, LatticeSurgery.Seam.Persistent.shift_apply,
       vecMulVec_apply, Pi.single_apply, mul_ite,
       show x + z = y ↔ x = y + z from eq_comm.trans (Memory.Extraction.move_flip y x z)]
   rw [h]

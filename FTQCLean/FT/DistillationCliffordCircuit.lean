@@ -1113,18 +1113,11 @@ def repeatCircuit {α : Type} (C : CliffordCircuit α) : ℕ → CliffordCircuit
   | 0 => []
   | k + 1 => C ++ repeatCircuit C k
 
-theorem toMatrix_append {α : Type} [Fintype α] [DecidableEq α]
-    (C₁ C₂ : CliffordCircuit α) : (C₁ ++ C₂).toMatrix = C₂.toMatrix * C₁.toMatrix := by
-  induction C₁ with
-  | nil => simp [CliffordCircuit.toMatrix]
-  | cons g C₁ ih =>
-    simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
-
 theorem toMatrix_repeatCircuit {α : Type} [Fintype α] [DecidableEq α]
     (C : CliffordCircuit α) (k : ℕ) : (repeatCircuit C k).toMatrix = C.toMatrix ^ k := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [repeatCircuit, toMatrix_append, ih, pow_succ]
+  | succ k ih => rw [repeatCircuit, CliffordCircuit.toMatrix_append, ih, pow_succ]
 
 /-- One-qubit Clifford twirl `ρ ↦ (1/m) ∑_{j < m} U^j ρ U^{j†}` as a gate-level randomized
 Clifford circuit. -/

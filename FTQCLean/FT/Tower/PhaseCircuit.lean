@@ -804,7 +804,7 @@ theorem recDist_shift (F : C.L → Fault) :
   have hp : spair (frun C.basis C.had C.ph F C.prog 0) ((0, 0, 0) : PV C.Q) = false := by
     simp [spair]
     rfl
-  rw [hp, bool_add_false]
+  rw [hp, Bool.add_false]
   simp only [Matrix.smul_apply, smul_eq_mul]
   rfl
 

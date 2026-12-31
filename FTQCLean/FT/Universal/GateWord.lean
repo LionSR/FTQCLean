@@ -334,7 +334,7 @@ theorem exists_consK_comp {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCi
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   have h1 := prod_form A M _ hT h0 (Function.extend Sum.inl u τ)
-  rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
+  rw [Function.extend_comp Sum.inl_injective, extend_inl_comp] at h1
   rw [eq_div_of_mul_eq hP h1]
   ring
 

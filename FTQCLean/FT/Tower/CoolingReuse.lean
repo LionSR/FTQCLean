@@ -129,17 +129,9 @@ theorem rep_smul_left (q : Q) (c : ℂ) (σ : Matrix F2 F2 ℂ) (S : RM Q) :
   simp only [rep_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
 
 omit [Fintype Q] in
-theorem add_single_eq_update (x : Q → F2) (q : Q) (a : F2) :
-    x + Pi.single q a = Function.update x q (x q + a) := by
-  funext i
-  by_cases h : i = q
-  · subst h; simp
-  · simp [h]
-
-omit [Fintype Q] in
 theorem update_add_single (x : Q → F2) (q : Q) (a e : F2) :
     Function.update (x + Pi.single q a) q e = Function.update x q e := by
-  rw [add_single_eq_update, Function.update_idem]
+  rw [F2.add_single_eq_update, Function.update_idem]
 
 /-- **A Pauli operator, by conjugation, in entries**. -/
 theorem pmat_conj_apply (a b : Q → F2) (S : RM Q) (x y : Q → F2) :
@@ -168,8 +160,8 @@ theorem pq_conj_apply (q : Q) (a b : F2) (S : RM Q) (x y : Q → F2) :
     (pq q a b * S * (pq q a b)ᴴ) x y = F2.sign ℂ (b * (x q + a)) *
       S (Function.update x q (x q + a)) (Function.update y q (y q + a)) * F2.sign ℂ (b * (y q + a))
         := by
-  rw [pq, pmat_conj_apply, single_dotProduct, single_dotProduct, add_single_eq_update,
-    add_single_eq_update]
+  rw [pq, pmat_conj_apply, single_dotProduct, single_dotProduct, F2.add_single_eq_update,
+    F2.add_single_eq_update]
   simp
 
 /-- **The random Pauli makes the qubit maximally mixed and uncorrelated**: the twirl of `q` is
@@ -620,15 +612,11 @@ theorem reuseMap_eq {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 �
     local_conj_rep (isLocalMat_hgate q β) (isLocalMat_hgate q β), loc1_hgate,
     local_conj_rep (isLocalMat_prepP q f) (isLocalMat_prepP q f), prepP, loc1_pq]
 
-theorem sqrt2_inv_mul : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 /-- The Hadamard gate on a diagonal qubit: `H diag(t, 1 - t) H = ((t + (-1)^(i+j) (1 - t)) / 2)`. -/
 theorem hadamard_thermal (t : ℝ) :
     Qubit.hadamard * thermal t * Qubit.hadamardᴴ =
       Matrix.of fun i j => ((t : ℂ) + F2.sign ℂ (i + j) * ((1 - t : ℝ) : ℂ)) / 2 := by
-  have hs := sqrt2_inv_mul
+  have hs := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   have hv : (1 : ZMod 2).val = 1 := rfl
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>

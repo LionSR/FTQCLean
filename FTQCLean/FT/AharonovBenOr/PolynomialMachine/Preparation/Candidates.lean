@@ -423,7 +423,7 @@ theorem fifth_entry (x v x' v' : Pairs) (z b : Wd) :
       (if x = x' then (1 : ℂ) else 0) *
         ((if v = v' then (1 : ℂ) else 0) * phaseKernel z b) := by
   simp only [Matrix.piKron_apply, checkTurn, staged, Matrix.kroneckerMap_apply,
-    Matrix.one_apply, Finset.prod_mul_distrib, delta_product, phase_kernel]
+    Matrix.one_apply, Finset.prod_mul_distrib, Fintype.prod_ite_apply_eq, phase_kernel]
 
 theorem fifth_sum (U : Matrix Words J ℂ) (x v : Pairs) (z : Wd) (j : J) :
     (Matrix.piKron (fun _ : I => checkTurn p) * U) (staged x v z) j =
@@ -584,7 +584,7 @@ theorem kick_entry (e z x y : Wd) :
       (if x - e = y then 1 else 0) * phase z y := by
   simp only [Matrix.piKron_apply, kick, Matrix.of_apply, Finset.prod_mul_distrib,
     ← AddChar.map_sum_eq_prod]
-  exact congrArg (fun w : ℂ => w * phase z y) (delta_product (x - e) y)
+  exact congrArg (fun w : ℂ => w * phase z y) (Fintype.prod_ite_apply_eq (x - e) y)
 
 theorem kick_apply (e z x : Wd) (T : Matrix Wd J ℂ) (j : J) :
     (Matrix.piKron (fun i => kick (e i) (z i)) * T) x j =

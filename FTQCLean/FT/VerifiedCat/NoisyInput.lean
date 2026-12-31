@@ -302,10 +302,6 @@ theorem stdCheck_paired {f : Finset (Fin n)} (hf : f ∈ P) {u v : Fin n} (hu : 
 theorem stdCheck_ideal (hP : ∀ f ∈ P, f ⊆ T) : (stdCheck T hT P U hU).Ideal :=
   patCheck_ideal hP
 
-theorem sqrt_inv_mul_self : (√2 : ℂ)⁻¹ * (√2 : ℂ)⁻¹ = 2⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem hadamard_conjTranspose : hadamardᴴ = hadamard := by
   have h : star ((√2 : ℂ)⁻¹) = (√2 : ℂ)⁻¹ := by
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
@@ -321,7 +317,7 @@ theorem hadamard_unitary : hadamard * hadamardᴴ = 1 := by
   rw [Matrix.mul_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    norm_num [hadamard, sqrt_inv_mul_self]
+    norm_num [hadamard, Clifford.inv_sqrt_two_mul_self]
 
 /-- `H X H = Z`. -/
 theorem hadamard_conj : hadamard * xpow 1 * hadamardᴴ =
@@ -337,7 +333,7 @@ theorem hadamard_conj : hadamard * xpow 1 * hadamardᴴ =
     F2.sum_eq]
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    norm_num [hadamard, x00, x01, x10, x11, sqrt_inv_mul_self, ZMod.val_one]
+    norm_num [hadamard, x00, x01, x10, x11, Clifford.inv_sqrt_two_mul_self, ZMod.val_one]
 
 /-- The product of `X` over a set is the matrix of a Pauli operator. -/
 theorem piKron_X {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :

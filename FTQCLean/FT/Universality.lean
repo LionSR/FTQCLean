@@ -128,10 +128,6 @@ private theorem vec3_0 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 0 = a := rfl
 private theorem vec3_1 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 1 = b := rfl
 private theorem vec3_2 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 2 = c := rfl
 
-/-- Single-qubit Pauli `X` matrix `[[0, 1], [1, 0]]`. -/
-def pauliX : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b : F2 => if a = b + 1 then 1 else 0
-
 /-- Single-qubit Pauli `Y` matrix `[[0, -i], [i, 0]]`. -/
 def pauliY : Matrix F2 F2 ℂ :=
   Matrix.of fun a b : F2 => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0

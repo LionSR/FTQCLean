@@ -31,12 +31,10 @@ theorem phaseLaw_nonneg {p : A → ℝ} (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, p i
   unfold phaseLaw
   exact prod_nonneg fun i _ => ite_nonneg (sub_nonneg.mpr (hq i)) (hp i)
 
-private theorem sum_bit (f : F2 → ℝ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem sum_phaseLaw (p : A → ℝ) : ∑ x, phaseLaw p x = 1 := by
   unfold phaseLaw
   rw [← Fintype.prod_sum (fun (i : A) (x : F2) => if x = 0 then 1 - p i else p i)]
-  simp [sum_bit]
+  simp [F2.sum_eq]
 
 theorem collision_phaseLaw (p : A → ℝ) :
     2 ^ Fintype.card A * ∑ x, phaseLaw p x ^ 2 = ∏ i, (1 + (1 - 2 * p i) ^ 2) := by
@@ -44,7 +42,7 @@ theorem collision_phaseLaw (p : A → ℝ) :
   rw [← Fintype.prod_sum (fun (i : A) (x : F2) => (if x = 0 then 1 - p i else p i) ^ 2),
     ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
   refine prod_congr rfl fun i _ => ?_
-  simp only [sum_bit, ↓reduceIte, one_ne_zero]
+  simp only [F2.sum_eq, ↓reduceIte, one_ne_zero]
   ring
 
 omit [DecidableEq A] in
@@ -64,7 +62,7 @@ theorem character_phaseLaw (p : A → ℝ) (v : A → F2) :
     ∑ x, phaseLaw p x * (-1 : ℝ) ^ (x ⬝ᵥ v).val = ∏ i with v i ≠ 0, (1 - 2 * p i) := by
   let f := fun i (b : F2) => (if b = 0 then 1 - p i else p i) * (-1 : ℝ) ^ (b * v i).val
   have h (i : A) : (∑ b, f i b) = if v i ≠ 0 then 1 - 2 * p i else 1 := by
-    rw [sum_bit]
+    rw [F2.sum_eq]
     rcases F2.eq_zero_or_eq_one (v i) with hi | hi <;> simp [hi, f, ZMod.val_one]
     ring
   simp only [phaseLaw, sign_prod, ← Finset.prod_mul_distrib]

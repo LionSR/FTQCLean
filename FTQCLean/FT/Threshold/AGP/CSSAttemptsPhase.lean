@@ -127,7 +127,7 @@ theorem isApart_copy (u : AInst P → Fin (M + 1)) (ins : FQ P → Option (AInst
     IsApart (attMap u ins) (labU u) (fun _ => True)
       (Sum.inl (embA M a y.1), y.2.map (attQ x a) (attQ_injective x a)) := by
   refine ⟨fun q hq => ?_, fun l _ => labU_ne_embA u hx ha l⟩
-  rw [CSSTower.supp_map] at hq
+  rw [CSSTower.Op.supp_map] at hq
   obtain ⟨q', -, e⟩ := List.mem_map.mp hq
   rcases hi : ins q with _ | x'
   · rw [attMap_of_none u hi] at e
@@ -196,7 +196,7 @@ theorem rec_attempt (x : AInst P) (a : Fin (M + 1)) (seg : List (Site P × CSSTo
           (Sum.inl (embA M a' y.1), y.2.map (attQ x a') (attQ_injective x a')) := by
         intro a' ha'
         refine ⟨fun q hq => ?_, fun l hl e => ?_⟩
-        · rw [CSSTower.supp_map] at hq
+        · rw [CSSTower.Op.supp_map] at hq
           obtain ⟨q', -, e⟩ := List.mem_map.mp hq
           simp only [attQ, Sum.inr.injEq, Prod.mk.injEq] at e
           exact ha' e.2.1
@@ -217,12 +217,12 @@ theorem rec_attempt (x : AInst P) (a : Fin (M + 1)) (seg : List (Site P × CSSTo
         split at hz
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
           subst hz
-          rw [CSSTower.supp_map] at hq
+          rw [CSSTower.Op.supp_map] at hq
           obtain ⟨q', -, e⟩ := List.mem_map.mp hq
           cases e
         · next x' hx' =>
           obtain ⟨a', -, rfl⟩ := List.mem_map.mp hz
-          rw [CSSTower.supp_map] at hq
+          rw [CSSTower.Op.supp_map] at hq
           obtain ⟨q', -, e⟩ := List.mem_map.mp hq
           simp only [attQ, Sum.inr.injEq, Prod.mk.injEq] at e
           exact hx (e.1 ▸ hx')

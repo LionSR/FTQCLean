@@ -369,9 +369,9 @@ theorem any_filter_inr (p : (Rm × F.L) ⊕ A.C.L → Bool) (l : A.C.L) :
     · simp at he
     · simp only [Prod.mk.injEq, Sum.inr.injEq] at he
       obtain ⟨rfl, rfl⟩ := he
-      exact ⟨hp, y.2, hy, by rwa [isMeas_map] at hm⟩
+      exact ⟨hp, y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
   · rintro ⟨hp, op, hop, hm⟩
-    exact ⟨_, List.mem_filter.2 ⟨mem_consBlk A M F hop, hp⟩, by rwa [isMeas_map]⟩
+    exact ⟨_, List.mem_filter.2 ⟨mem_consBlk A M F hop, hp⟩, by rwa [HTower.isMeas_map]⟩
 
 /-- The measurements of a factory that has run in a sublist of the program of the composite. -/
 theorem any_filter_inl (p : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L)
@@ -385,10 +385,10 @@ theorem any_filter_inl (p : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L)
     rcases mem_compProg (List.mem_filter.1 hop).1 with ⟨r', y, hy, he⟩ | ⟨y, -, he⟩
     · simp only [Prod.mk.injEq, Sum.inl.injEq] at he
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
-      exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+      exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
     · simp at he
   · rintro ⟨op, hop, hm⟩
-    exact ⟨_, List.mem_filter.2 ⟨mem_facBlk A M F hop, hp l⟩, by rwa [isMeas_map]⟩
+    exact ⟨_, List.mem_filter.2 ⟨mem_facBlk A M F hop, hp l⟩, by rwa [HTower.isMeas_map]⟩
 
 /-! ### The consumer at a cut -/
 
@@ -515,7 +515,7 @@ theorem mulVec_mem_sliceSub_prefix (hP : Plain (comp A M F)) (J : Finset (comp A
     rw [Bool.and_eq_true, decide_eq_true_eq, any_meas_iff] at hl
     obtain ⟨hθ, op, hop, hmeas⟩ := hl
     have h1 := hm.2 _ (List.mem_filter.2 ⟨mem_consBlk A M F hop, by simpa using hθ⟩)
-      (by rwa [isMeas_map])
+      (by rwa [HTower.isMeas_map])
     rw [← h1]
     cases m (.inr l) <;> simp [F2.ofBool]
   have hRv : R ∘ Sum.inr = v := by

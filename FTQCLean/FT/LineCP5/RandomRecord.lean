@@ -140,11 +140,6 @@ theorem trEcs_est_reg (anch o : Bool) (l : L) (r : Site P → Bool) :
     · exact trEcs_est_reg anch o l r qs _ _ (by simp only [BS5Tower.trEC, h])
     · exact trEcs_est_reg anch o l r qs tr tr' h
 
-/-- The logical word recorded by a measurement is additive in the record. -/
-theorem mRec_add (o : Bool) (l : L) (r δ : Site P → Bool) :
-    mRec P o l (r + δ) = mRec P o l r + mRec P o l δ :=
-  lp_add o (fun p => r (gs P l p)) fun p => δ (gs P l p)
-
 /-- **The decoder of one picture under a bare record flip.** If the flip `δ` vanishes on the EC
 gadgets and moves the logical word of the measurement of every location `l` of basis `0` by the
 constant word of `τ l`, with `τ` vanishing off the measurements, then along a program the frames
@@ -207,7 +202,7 @@ theorem foldl_trStep_add (β : L → Bool) (o : Bool) {δ : Site P → Bool} {τ
         cases hb : β l₀
         · have hv : maj5 (mRec P o l₀ (r + δ) + tr'.est q) =
               maj5 (mRec P o l₀ r + tr.est q) + τ l₀ := by
-            rw [mRec_add, hM l₀ hb, hest, add_right_comm, maj5_add_cst5]
+            rw [BS5Tower.mRec_add, hM l₀ hb, hest, add_right_comm, maj5_add_cst5]
           have e1 : s.reg = Function.update tr.reg l₀ (maj5 (mRec P o l₀ r + tr.est q)) := by
             simp only [hs, BS5Tower.trGad, hb, Bool.false_eq_true, ↓reduceIte]
           have e2 : s'.reg =

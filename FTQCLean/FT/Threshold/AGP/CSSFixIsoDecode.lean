@@ -261,7 +261,7 @@ theorem trStep_fixRel (r : Site D.prog → Bool) (p : Pic) {pre rest : List (D.L
   have h2 := trEcs_fixRel p x.1 r (r ∘ (fixSiteEquiv c hS hG).symm) hlink
     (fun q hq => ecWord_fix c hS hG p r ⟨(x.1, q), hq⟩ _ (by dsimp only; rw [hπ])) x.2.supp h1
   simp only [trStep]
-  rw [CSSTower.supp_map]
+  rw [CSSTower.Op.supp_map]
   exact h2
 
 /-- **The decoders of `FT(D)` at the fixed choices `c` and of `FT(D^c)` agree** location by

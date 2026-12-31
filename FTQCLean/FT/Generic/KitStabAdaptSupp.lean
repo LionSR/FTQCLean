@@ -944,7 +944,7 @@ theorem cutV_adaptStretch_eq_bot (hσ : AWSched g σ) (r L : ℕ) (j₀ : Lam N 
     obtain ⟨x, hx, hxi, hqx⟩ := mem_usedX.1 hqX
     have hf := firstT_lt_of_mem (awLabTime g rd σ r) (awCirc g rd r).C.prog (.inl q)
       (mem_consBlk (accirc g rd) (amag g rd) (Fac.depth r) hx)
-      (by rw [FProg.supp_map]; exact List.mem_map_of_mem hqx) hxi
+      (by rw [CSSTower.Op.supp_map]; exact List.mem_map_of_mem hqx) hxi
     change 2 * (2 * firstT _ _ _ + 1) + 1 < _
     omega
   obtain ⟨m, hm⟩ := cutV_adaptStretch_le rd r L j₀ _ (2 * (2 * i + 2)) Φ o

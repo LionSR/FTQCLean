@@ -140,14 +140,6 @@ theorem basis_cellA_inr_last (t : Fin T) (i : Fin B) (c : CZ) :
   simp only [basis, cellA, ancBasis, Sum.isLeft_inr, Bool.false_eq_true, ite_false]
   exact decide_eq_true (Or.inr (by rw [lastStep_val]; omega))
 
-omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem period_mul_add_two_lt (k : Fin Nt) : E.chain.start + E.chain.period * k + 2 < T := by
-  have h1 := E.chain.three_le_period
-  have h2 := E.chain.start_add_le
-  have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
-  rw [mul_add, mul_one] at h3
-  omega
-
 /-- The round of the Bell measurement of gate `k`. -/
 def bellT (k : Fin Nt) : Fin T :=
   ⟨E.chain.start + E.chain.period * k + 2, E.period_mul_add_two_lt k⟩

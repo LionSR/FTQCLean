@@ -132,7 +132,7 @@ theorem firstPrep_map {Q' L' : Type} [DecidableEq Q'] (f : L → L') (ι : Q →
   induction P with
   | nil => trivial
   | cons x P ih =>
-    simp only [List.map_cons, FirstPrep, supp_map_eq] at h ⊢
+    simp only [List.map_cons, FirstPrep, CSSTower.Op.supp_map] at h ⊢
     by_cases hq : q ∈ x.2.supp
     · have hq' : ι q ∈ x.2.supp.map ι := List.mem_map_of_mem hq
       rw [ite_eq_left hq] at h
@@ -152,7 +152,7 @@ theorem firstPrep_map_notMem {Q' L' : Type} [DecidableEq Q'] (f : L → L') (ι 
     FirstPrep (P.map fun x => (f x.1, x.2.map ι hι)) b := by
   refine firstPrep_of_notMem fun x hx hm => ?_
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map_eq] at hm
+  rw [CSSTower.Op.supp_map] at hm
   obtain ⟨a, -, he⟩ := List.mem_map.mp hm
   exact hb a he
 
@@ -247,7 +247,7 @@ theorem encR_supp (r : RQ C R) :
     ∀ x ∈ encR C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.val, p) := by
   intro x hx b hb
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map_eq] at hb
+  rw [CSSTower.Op.supp_map] at hb
   obtain ⟨p, -, rfl⟩ := List.mem_map.mp hb
   exact ⟨p, rfl⟩
 
@@ -339,7 +339,7 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
               List.mem_flatMap.mpr ⟨⟨c, hc⟩, Finset.mem_toList.mpr (Finset.mem_attach _ _),
                 List.mem_map.mpr ⟨(.inl p, st1 p), List.mem_append_left _
                   (List.mem_map.mpr ⟨p, mem_posList p, rfl⟩), rfl⟩⟩, rfl⟩, ?_⟩
-          rw [supp_map_eq]
+          rw [CSSTower.Op.supp_map]
           unfold st1
           split_ifs <;> simp [Op.supp, blk]
       · refine firstPrep_append_of_notMem (fun x hx hm => ?_) ?_

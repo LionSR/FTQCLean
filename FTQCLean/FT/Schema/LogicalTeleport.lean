@@ -585,7 +585,7 @@ theorem sum_norm_sq_chain (B κ : ℂ) (xv zv : Fin N → ι → F2) (F : (ι �
     rw [mul_comm, ← Finset.prod_pow]
     congr 1
     refine Finset.prod_congr rfl fun k _ => ?_
-    split_ifs <;> simp [norm_sg]
+    split_ifs <;> simp [CSSTower.norm_sg]
   rw [Finset.sum_congr rfl fun s _ => hs s, ← Finset.mul_sum,
     ← Fintype.sum_equiv (Equiv.curry (Rg N) ι F2).symm (fun S => ∏ r, g r (S r))
       (fun s => ∏ r, g r (reg s r)) (fun S => rfl), ← Fintype.prod_sum,
@@ -673,7 +673,7 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
     obtain ⟨c, hc, h⟩ := ih
     obtain ⟨c', hc', h'⟩ := hU k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks)
     refine ⟨c * F2.sign ℂ (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c', by
-      rw [norm_mul, norm_mul, hc, hc', norm_sg, one_mul, one_mul], ?_⟩
+      rw [norm_mul, norm_mul, hc, hc', CSSTower.norm_sg, one_mul, one_mul], ?_⟩
     have e1 : chiL U ψ m (ks ++ [k]) =
         U k *ᵥ (pmat (bellX m k) (bellZ m k) *ᵥ chiL U ψ m ks) := by
       simp only [chiL, List.foldl_append, List.foldl_cons, List.foldl_nil]
@@ -691,7 +691,7 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
         (F2.sign ℂ (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c') •
           (pmat (Symp.x (Γ k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks)))
             (Symp.z (Γ k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks))) * U k) := by
-      rw [Matrix.mul_assoc, QCoh.pmat_mul_pmat, ← e4, Matrix.mul_smul, h', smul_smul]
+      rw [Matrix.mul_assoc, CSSTower.pmat_mul_pmat, ← e4, Matrix.mul_smul, h', smul_smul]
     rw [e1, e2, e3, h]
     simp only [Matrix.mulVec_smul, Matrix.mulVec_mulVec, ← Matrix.mul_assoc]
     rw [key, Matrix.smul_mulVec, smul_smul, ← mul_assoc]
@@ -720,7 +720,7 @@ theorem sum_norm_finV (xb : Bool) (χ : (ι → F2) → ℂ) (y : ι → F2) :
         (F2.sign ℂ (y ⬝ᵥ u) * ∑ t, F2.sign ℂ (y ⬝ᵥ t) * χ t)‖ ^ 2 =
         (1 / 4) ^ Fintype.card ι * ‖∑ t, F2.sign ℂ (y ⬝ᵥ t) * χ t‖ ^ 2 := by
       intro u
-      rw [norm_mul, norm_mul, norm_sg, one_mul, mul_pow, norm_pow, ← pow_mul,
+      rw [norm_mul, norm_mul, CSSTower.norm_sg, one_mul, mul_pow, norm_pow, ← pow_mul,
         mul_comm _ 2, pow_mul]
       norm_num
     simp only [e]
@@ -738,7 +738,7 @@ theorem norm_outV_frame (xb : Bool) {c : ℂ} (hc : ‖c‖ = 1) (a b : ι → F
     (y : ι → F2) :
     ‖outV xb (c • (pmat a b *ᵥ w)) y‖ = ‖outV xb w (y + if xb then b else a)‖ := by
   cases xb
-  · simp [outV, DistillTower.pmat_mulVec_apply, norm_sg, hc]
+  · simp [outV, DistillTower.pmat_mulVec_apply, CSSTower.norm_sg, hc]
   · simp only [outV, ↓reduceIte, hadV, Pi.smul_apply, DistillTower.pmat_mulVec_apply,
       smul_eq_mul]
     rw [← Equiv.sum_comp (Equiv.addRight a)]
@@ -749,7 +749,7 @@ theorem norm_outV_frame (xb : Bool) {c : ℂ} (hc : ‖c‖ = 1) (a b : ι → F
       rw [add_assoc, F2.vec_add_self, add_zero, dotProduct_add, F2.sign_add, add_dotProduct,
         F2.sign_add]
       ring
-    simp only [Equiv.coe_addRight, e, ← Finset.mul_sum, norm_mul, hc, norm_sg, one_mul]
+    simp only [Equiv.coe_addRight, e, ← Finset.mul_sum, norm_mul, hc, CSSTower.norm_sg, one_mul]
 
 /-- **A branch of the chain**: its Kraus operator maps the input to the consumed registers in
 `|x_k⟩ ⊗ (-1)^{z_k · s}` and the output register in the measured amplitude `finV` of

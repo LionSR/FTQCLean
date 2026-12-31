@@ -184,7 +184,7 @@ theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : Ad
     (eb_injective k true) hdq (es P k true) from rfl, h1]
   simp only [↓reduceIte]
   have hV := hd q
-  rw [ite_of_pos ⟨e1, hV.2.2.1⟩]
+  rw [ite_eq_left ⟨e1, hV.2.2.1⟩]
   set u' := setW u (Sum.inl q) (fun i => u (Sum.inl q, i) + c (es P k true (Sum.inr (true, i))))
   have hu' : ∀ c' i, u' (eb k false c', i) = false := fun c' i => by
     simp only [u']; rw [setW_other _ (fun h => by simp [eb] at h)]; exact (ha _ i).1
@@ -197,7 +197,7 @@ theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : Ad
   have hU : syn (fun i => u' (Sum.inl q, i)) = 0 := by
     simp only [u', setW_same]
     exact (syn_add _ _).trans (by rw [(hd q).1, e1.1, add_zero])
-  rw [ite_of_pos ⟨hU, e0⟩]
+  rw [ite_eq_left ⟨hU, e0⟩]
   have hne : ∀ b : (L × Fin 3) ⊕ (Lnk P × Bool × Fin 3), (Sum.inr b : BN Q L (Lnk P)) ≠
       Sum.inl q := fun b h => by simp at h
   refine ⟨_, rfl, ⟨hs, fun q' => ?_, fun b i => ?_⟩, fun q' hq' => ?_⟩
@@ -372,11 +372,11 @@ theorem lift_prep (β had : L → Bool) (c : Site P → Bool) (l : L) (q : Q)
     by_cases hu : w.2.1 q = true
     · have : ¬ (okX false (fun i => u (Sum.inl q, i)) ∧ okZ false (fun i => v (Sum.inl q, i))) :=
         fun h => by rw [(okX_false_iff d1).mp h.1] at d2; rw [← d2] at hu; cases hu
-      rw [ite_of_neg this, ite_of_pos hu]
+      rw [ite_eq_right this, ite_eq_left hu]
       exact ⟨trivial, fun y hy => by cases hy⟩
     · have : okX false (fun i => u (Sum.inl q, i)) ∧ okZ false (fun i => v (Sum.inl q, i)) :=
         ⟨(okX_false_iff d1).mpr (by rw [d2]; simpa using hu), d3⟩
-      rw [ite_of_pos this, ite_of_neg hu]
+      rw [ite_eq_left this, ite_eq_right hu]
       refine ⟨hlift _ _ _ hs.symm (by simpa using hu) (by simp) fun q'' hq => ⟨rfl, by
         simp [Function.update_of_ne hq]⟩, fun y hy => ?_⟩
       cases hy
@@ -385,11 +385,11 @@ theorem lift_prep (β had : L → Bool) (c : Site P → Bool) (l : L) (q : Q)
     by_cases hv : w.2.2 q = true
     · have : ¬ (okX true (fun i => u (Sum.inl q, i)) ∧ okZ true (fun i => v (Sum.inl q, i))) :=
         fun h => by rw [(okZ_true_iff d3).mp h.2] at d4; rw [← d4] at hv; cases hv
-      rw [ite_of_neg this, ite_of_pos hv]
+      rw [ite_eq_right this, ite_eq_left hv]
       exact ⟨trivial, fun y hy => by cases hy⟩
     · have : okX true (fun i => u (Sum.inl q, i)) ∧ okZ true (fun i => v (Sum.inl q, i)) :=
         ⟨d1, (okZ_true_iff d3).mpr (by rw [d4]; simpa using hv)⟩
-      rw [ite_of_pos this, ite_of_neg hv]
+      rw [ite_eq_left this, ite_eq_right hv]
       refine ⟨hlift _ _ _ hs.symm (by simp) (by simpa using hv) fun q'' hq => ⟨by
         simp [Function.update_of_ne hq], rfl⟩, fun y hy => ?_⟩
       cases hy
@@ -509,12 +509,12 @@ theorem lift_meas (β had : L → Bool) (c : Site P → Bool) (l : L) (q : Q) (h
     · have : ¬ (okX false (fun i => u (Sum.inl q, i)) ∧
           okZ false (fun i => c (gs P l (Sum.inr (true, i))))) :=
         fun h => by rw [(okX_false_iff d1).mp h.1] at d2; rw [← d2] at hu; cases hu
-      rw [ite_of_neg this, ite_of_pos hu]
+      rw [ite_eq_right this, ite_eq_left hu]
       exact ⟨trivial, fun y hy => by cases hy⟩
     · have hok : okX false (fun i => u (Sum.inl q, i)) ∧
           okZ false (fun i => c (gs P l (Sum.inr (true, i)))) :=
         ⟨(okX_false_iff d1).mpr (by rw [d2]; simpa using hu), hwS⟩
-      rw [ite_of_pos hok, ite_of_neg hu]
+      rw [ite_eq_left hok, ite_eq_right hu]
       refine ⟨⟨hs, fun q'' => ?_, fun b i => ?_⟩, fun y hy q' hq' => ?_⟩
       · by_cases hq : q'' = q
         · subst hq
@@ -540,12 +540,12 @@ theorem lift_meas (β had : L → Bool) (c : Site P → Bool) (l : L) (q : Q) (h
     · have : ¬ (okX true (fun i => c (gs P l (Sum.inr (true, i)))) ∧
           okZ true (fun i => v (Sum.inl q, i))) :=
         fun h => by rw [(okZ_true_iff d3).mp h.2] at d4; rw [← d4] at hv; cases hv
-      rw [ite_of_neg this, ite_of_pos hv]
+      rw [ite_eq_right this, ite_eq_left hv]
       exact ⟨trivial, fun y hy => by cases hy⟩
     · have hok : okX true (fun i => c (gs P l (Sum.inr (true, i)))) ∧
           okZ true (fun i => v (Sum.inl q, i)) :=
         ⟨hwS, (okZ_true_iff d3).mpr (by rw [d4]; simpa using hv)⟩
-      rw [ite_of_pos hok, ite_of_neg hv]
+      rw [ite_eq_left hok, ite_eq_right hv]
       refine ⟨⟨hs, fun q'' => ?_, fun b i => ?_⟩, fun y hy q' hq' => ?_⟩
       · by_cases hq : q'' = q
         · subst hq

@@ -56,11 +56,6 @@ namespace LogicalBlock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (B : LogicalBlock ι)
 
-private theorem inv_sqrt2_sq' : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
-    (1 / 2 : ℂ) := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
 /-- **The Hadamard dual of a logical block** (Horsman et al., arXiv:1111.4022, §5.2: smooth and
 rough operations are exchanged by the logical Hadamard): the same code with `X̄` and `Z̄`
 exchanged and `|0̄⟩` replaced by `|+̄⟩`. -/
@@ -89,7 +84,7 @@ theorem dual_ket (a : F2) : B.dual.ket a = B.ketX a := by
 `|ā⟩ = (|+̄⟩ + (-1)^a |-̄⟩)/√2`. -/
 theorem ket_eq_ketX (a : F2) :
     B.ket a = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (B.ketX 0 + ((-1 : ℂ) ^ a.val) • B.ketX 1) := by
-  have hs := inv_sqrt2_sq'
+  have hs := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   set s := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
   ext x
   simp only [ketX, Pi.smul_apply, Pi.add_apply, smul_eq_mul, show (0 : F2).val = 0 from rfl,

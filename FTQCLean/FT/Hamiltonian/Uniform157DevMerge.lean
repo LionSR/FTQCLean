@@ -133,14 +133,14 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
   have h1 : IsTrivF (fun m => skraus β h p d op 0 m) (GFault.one Q) :=
     ⟨1, one_ne_zero, fun m => by
       simp only [gSand, GFault.one, pmat_zero_zero, Matrix.one_mul, Matrix.mul_one,
-        QCoh.bool_add_false, one_smul]⟩
+        Bool.add_false, one_smul]⟩
   cases op with
   | prep q =>
     refine ⟨⟨0, 0, if β then Pi.single q (F2.ofBool b) else 0,
       if β then 0 else Pi.single q (F2.ofBool b),
       false⟩, ⟨1, one_ne_zero, fun m => ?_⟩, zero_mem_supF _, zero_mem_supF _, hs β q b,
       hs' β q b, ?_, ?_, ?_, ?_⟩
-    · simp only [gSand, pmat_zero_zero, Matrix.mul_one, QCoh.bool_add_false, one_smul]
+    · simp only [gSand, pmat_zero_zero, Matrix.mul_one, Bool.add_false, one_smul]
       exact sigma_mul_prep β h p d q b m
     · cases β
       · refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;> by_cases hj : j = q <;>
@@ -161,7 +161,7 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
       if β then Pi.single q (F2.ofBool t) else 0, if β then 0 else Pi.single q (F2.ofBool t),
         false⟩,
       ⟨1, one_ne_zero, fun m => ?_⟩, hs β q t, hs' β q t, hs β q t, hs' β q t, ?_, ?_, ?_, ?_⟩
-    · simp only [gSand, QCoh.bool_add_false, one_smul]
+    · simp only [gSand, Bool.add_false, one_smul]
       exact sigma_mul_meas_mul_sigma β h p d q t m
     · have ht' : F2.ofBool t = F2.ofBool ((if β then s.1.v q else s.2.v q) + b) := by
         rw [add_comm]

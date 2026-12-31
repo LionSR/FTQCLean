@@ -483,13 +483,6 @@ theorem toF_faultZ_mem_supF (op : CSSTower.Op Q) (f : Fault) :
   refine mem_supF.mpr fun q hq => ?_
   cases op <;> simp_all [faultZ, opSupp, F2.ofBool]
 
-/-- **The Kraus operators of a location with a Pauli fault act only on its qubits.** -/
-theorem isLocalMat_skraus_fault (β h p d : Bool) (op : CSSTower.Op Q) (f : Fault) (m : Bool) :
-    IsLocalMat (opSupp op) (skraus β h p d op f m) := by
-  rw [skraus_eq_pmat_mul]
-  exact (isLocalMat_pmat (toF_faultX_mem_supF op f) (toF_faultZ_mem_supF op f)).mul
-    (isLocalMat_skraus β h p d op m)
-
 /-- The Kraus operator of a branch of a program is the product of the Kraus operators of its
 locations, the last one first. -/
 theorem skprod_eq_prod (β had ph dg : L → Bool) (F : L → Fault) (P : List (L × CSSTower.Op Q))
@@ -510,8 +503,8 @@ theorem skprod_move (β had ph dg : L → Bool) (F : L → Fault) (x : L × CSST
   have hc : Commute (K x) (A.map K).reverse.prod := by
     refine Commute.list_prod_right _ _ fun y hy => ?_
     obtain ⟨y, hy', rfl⟩ := List.mem_map.mp (List.mem_reverse.mp hy)
-    exact (isLocalMat_skraus_fault _ _ _ _ _ _ _).commute
-      (isLocalMat_skraus_fault _ _ _ _ _ _ _) (hA y hy')
+    exact (QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _).commute
+      (QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _) (hA y hy')
   simp only [skprod_eq_prod, ← hK, List.map_append, List.map_cons, List.reverse_append,
     List.reverse_cons, List.prod_append, List.prod_cons, List.prod_nil, mul_one, mul_assoc, hc.eq]
 

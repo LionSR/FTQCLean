@@ -32,16 +32,19 @@ variable {m T : ℕ}
 theorem expanded_tp (f : MemoryDraw m T) (u : Draw (Patches m) (OldZ m))
     (v : Draw (Patches m) (SurfaceMergeXCheck m)) : Kraus.IsTP (expanded f u v) := by
   have z := tp_correct ((pairRound m).repeated f)
-    (A := fun _ => zph (fun q => (finalMark f q).2)) (fun _ => pauli_isometry _)
+    (A := fun _ => zph (fun q => (finalMark f q).2)) (fun _ =>
+      (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have x : Kraus.IsTP (beforeTerminal f) := tp_correct z
-    (A := fun _ => shift (fun q => (finalMark f q).1)) (fun _ => pauli_isometry _)
+    (A := fun _ => shift (fun q => (finalMark f q).1)) (fun _ =>
+      (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have a := tp_pair x (L := fun _ => (pairRound m).sz.record u)
     (fun _ => (pairRound m).sz.complete u)
   have b := tp_correct a (A := fun p => shift (correctX (p, 0)))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have c := tp_pair b (L := fun _ => (pairRound m).sx.recordX v)
     (fun _ => (pairRound m).sx.completeX v)
-  exact tp_correct c (A := fun p => zph (correctZ p)) (fun _ => pauli_isometry _)
+  exact tp_correct c (A := fun p => zph (correctZ p)) (fun _ =>
+    (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 theorem unit_failure (a T : ℕ) :
     let s := wrong a

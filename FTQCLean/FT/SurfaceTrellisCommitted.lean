@@ -43,7 +43,7 @@ theorem complete (d : Suffix A B m T) (b : F2) :
 include hw in
 theorem single_bound : ∃ b, 1 - success M.rate m w ≤ statDist (M.law D b) (expected m b) := by
   have h := M.indistinct D hw
-  rw [sum_bits] at h
+  rw [F2.sum_eq] at h
   have c : ∃ b, M.law D b b ≤ success M.rate m w := by
     by_contra! h'
     linarith [h' 0, h' 1]

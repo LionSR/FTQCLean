@@ -54,7 +54,7 @@ theorem bv_xor (a b : ℕ) : bv (a ^^^ b) = bv a + bv b := by
 @[simp]
 theorem bv_zero : bv 0 = 0 := by
   funext i
-  simp [bv, CSSTower.bool_zero_eq]
+  simp [bv, Bool.zero_eq_false]
 
 theorem bv_injective : Function.Injective bv :=
   fun _ _ h => Nat.eq_of_testBit_eq fun i => congrFun h i
@@ -76,7 +76,7 @@ theorem bool_zero_bx (m : ℕ → Bool) : bx (0 : Bool) m = 0 := rfl
 
 theorem vec_add_self (m : ℕ → Bool) : m + m = 0 := by
   funext i
-  simp [Bool.add_eq_xor, CSSTower.bool_zero_eq]
+  simp [Bool.add_eq_xor, Bool.zero_eq_false]
 
 theorem bx_add (c d : Bool) (m : ℕ → Bool) : bx (c + d) m = bx c m + bx d m := by
   cases c <;> cases d <;> simp [Bool.add_eq_xor, vec_add_self]

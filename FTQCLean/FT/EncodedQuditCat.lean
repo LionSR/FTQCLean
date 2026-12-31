@@ -1044,13 +1044,13 @@ theorem xL_eigProj_sDag {c : ZMod 4} (hc : c ≠ 0) (y : (Fin 1 → F2) → ℂ)
     ring
 
 /-- The one-qubit `X` is unitary. -/
-theorem xOne_mem_unitaryGroup : xOne ∈ Matrix.unitaryGroup F2 ℂ := by
+theorem xOne_mem_unitaryGroup : Universality.pauliX ∈ Matrix.unitaryGroup F2 ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h01 : (0 : F2) ≠ 1 := by decide
-  have hx : xOneᴴ = xOne := by
+  have hx : (Universality.pauliX)ᴴ = Universality.pauliX := by
     ext a b
-    simp only [Matrix.conjTranspose_apply, xOne, Matrix.of_apply]
+    simp only [Matrix.conjTranspose_apply, Universality.pauliX, Matrix.of_apply]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [h11, h01, h01.symm]
   rw [hx]
@@ -1058,7 +1058,7 @@ theorem xOne_mem_unitaryGroup : xOne ∈ Matrix.unitaryGroup F2 ℂ := by
   rw [Matrix.mul_apply, show (Finset.univ : Finset F2) = {0, 1} by decide,
     Finset.sum_pair (by decide)]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [xOne, h11]
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [Universality.pauliX, h11]
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ] {F : Steane713.code.Frame (Fin 1) κ}
   {z : F.toLogicalFrame.ZeroState}
@@ -1116,7 +1116,8 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
     {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ}
     (hE : E ∈ siteErrors (fun _ : Fin 7 => F2) s) (ψ : (Fin 7 → F2) → ℂ) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep zeroVec
-      ((E * FT.transversal1 (fun _ => if qmaj 1 (fun i => ∑ j, m i j) = 0 then 1 else xOne)) *ᵥ
+      ((E * FT.transversal1 (fun _ => if qmaj 1 (fun i => ∑ j, m i j) =
+        0 then 1 else Universality.pauliX)) *ᵥ
         (repProd (fun i => round (fun _ => phOne Complex.I) (γ i) (G i) (M i) (m i)) B (2 * 1) *ᵥ
           (B₀ *ᵥ ψ)))
       (f₀ + ((∑ i ∈ range (2 * 1 + 1), (sc i + (T i).card + (T' i).card) +
@@ -1130,7 +1131,7 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
   have hA := fun i (_ : i ≤ 2 * 1) => round_isQuditRound hu (m i) (hγ i) (hG i) (hM i)
   by_cases hc : c = 0
   · have hC : (F.toIdealDecoder z hMin steane_distGE).IsFTGate 1
-        (E * FT.transversal1 (fun _ => if c = 0 then 1 else xOne)) s := by
+        (E * FT.transversal1 (fun _ => if c = 0 then 1 else Universality.pauliX)) s := by
       simp only [hc, ↓reduceIte]
       refine F.transversal1_isFTGate z hMin steane_distGE (fun _ => one_mem _) ?_ hE
       rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]
@@ -1138,7 +1139,7 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
     rw [Matrix.one_mulVec, show qmaj 1 (fun i => ∑ j, m i j) = 0 from hc, eigProj_sDag_zero]
     exact ⟨_, rfl⟩
   · have hC : (F.toIdealDecoder z hMin steane_distGE).IsFTGate xL
-        (E * FT.transversal1 (fun _ => if c = 0 then 1 else xOne)) s := by
+        (E * FT.transversal1 (fun _ => if c = 0 then 1 else Universality.pauliX)) s := by
       simp only [hc, ↓reduceIte]
       refine F.transversal1_isFTGate z hMin steane_distGE (fun _ => xOne_mem_unitaryGroup) ?_ hE
       rw [FT.transversal1]

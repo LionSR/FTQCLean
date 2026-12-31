@@ -439,12 +439,10 @@ theorem hadRow_eq_prod (m a : Fin 7 → F2) : hadRow m a = ∏ i, hb (m i) (a i)
   simp only [hadRow, hb, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     dotProduct, PauliFrame.TInjection.sgn_sum]
 
-theorem sqrt2_inv_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
+
 
 theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hb v y * hb v y' = if y = y' then 1 else 0 := by
-  have h2 := sqrt2_inv_mul_self
+  have h2 := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   rw [F2.sum_eq]
   simp only [hb, zero_mul, sgn_zero, one_mul, mul_one]
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y' with rfl | rfl
@@ -452,7 +450,7 @@ theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hb v y * hb v y' = if y = y' then 1 e
     linear_combination 2 * h2
   · simp only [sgn_zero, mul_one, sgn_one, zero_ne_one, ite_false]
     ring
-  · simp only [sgn_zero, mul_one, sgn_one, f2_zero_ne_one.symm, ite_false]
+  · simp only [sgn_zero, mul_one, sgn_one, one_ne_zero, ite_false]
     ring
   · simp only [sgn_one, ite_true]
     linear_combination 2 * h2

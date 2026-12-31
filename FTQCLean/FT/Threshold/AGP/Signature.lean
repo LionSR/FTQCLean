@@ -46,18 +46,6 @@ open FrameCircuit
 
 /-! ### Words -/
 
-theorem xor_eq_zero_iff {a b : ℕ} : a ^^^ b = 0 ↔ a = b := by
-  constructor
-  · intro h
-    have h' := congrArg (a ^^^ ·) h
-    simp only [Nat.xor_xor_cancel_left, Nat.xor_zero] at h'
-    exact h'.symm
-  · rintro rfl
-    exact Nat.xor_self a
-
-theorem xor_ne_zero_iff {a b : ℕ} : a ^^^ b ≠ 0 ↔ a ≠ b :=
-  not_congr xor_eq_zero_iff
-
 theorem combine_lt {vs : List ℕ} {k : ℕ} (h : ∀ v ∈ vs, v < 2 ^ k) (f : ℕ) :
     combine vs f < 2 ^ k := by
   induction vs generalizing f with
@@ -348,14 +336,14 @@ theorem accepts_iff (p : Pic) (s : ℕ) :
 
 theorem ne_iff_xor₁ (a n c d e f : ℕ) :
     a ^^^ n ^^^ c ^^^ d ≠ e ^^^ n ^^^ f ↔ a ^^^ e ^^^ c ^^^ d ^^^ f ≠ 0 := by
-  rw [← xor_ne_zero_iff]
+  rw [← Nat.xor_ne_zero_iff]
   have h : a ^^^ n ^^^ c ^^^ d ^^^ (e ^^^ n ^^^ f) = a ^^^ e ^^^ c ^^^ d ^^^ f := by xor_ac
   rw [h]
 
 theorem ne_iff_xor₂ (a m n c d e f g h : ℕ) :
     a ^^^ m ^^^ n ^^^ c ^^^ d ≠ e ^^^ m ^^^ f ^^^ (g ^^^ n ^^^ h) ↔
       a ^^^ e ^^^ g ^^^ c ^^^ d ^^^ f ^^^ h ≠ 0 := by
-  rw [← xor_ne_zero_iff]
+  rw [← Nat.xor_ne_zero_iff]
   have h' : a ^^^ m ^^^ n ^^^ c ^^^ d ^^^ (e ^^^ m ^^^ f ^^^ (g ^^^ n ^^^ h)) =
       a ^^^ e ^^^ g ^^^ c ^^^ d ^^^ f ^^^ h := by xor_ac
   rw [h']

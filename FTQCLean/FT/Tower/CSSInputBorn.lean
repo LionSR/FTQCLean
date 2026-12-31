@@ -197,15 +197,6 @@ def eqvF (Q : Type) : (Q → Bool) ≃ (Q → F2) where
   left_inv := ofF_toF
   right_inv := toF_ofF
 
-omit [Fintype Q] [DecidableEq Q] in
-/-- `F2.ofBool` of a sum of bits is the sum of the `F2.ofBool`s. -/
-theorem bf_sum {ι : Type} (s : Finset ι) (b : ι → Bool) :
-    F2.ofBool (∑ i ∈ s, b i) = ∑ i ∈ s, F2.ofBool (b i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rfl
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, bf_add, ih]
-
 /-- **The coefficient of `A(x, z)`** in the phase-point expansion of `ρ`. -/
 noncomputable def ppCoef (ρ : Matrix (Q → F2) (Q → F2) ℂ) (x z : Q → Bool) : ℂ :=
   ((2 : ℂ) ^ Fintype.card Q)⁻¹ * ∑ u, ρ u (toF x) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x))

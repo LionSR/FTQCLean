@@ -176,9 +176,20 @@ def swap (a b : ι) : Matrix (ι → F2) (ι → F2) ℂ :=
 
 /-! ### Unitarity -/
 
-private theorem inv_sqrt_two_mul_self :
+/-- `(1/√2)² = 1/2`, the normalization of a Hadamard gate. -/
+theorem inv_sqrt_two_mul_self :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+  norm_num
+
+/-- A product of entrywise deltas is the delta of the two words. -/
+theorem _root_.Fintype.prod_ite_apply_eq {ι α : Type*} [Fintype ι] [DecidableEq α] (u v : ι → α) :
+    (∏ i, if u i = v i then (1 : ℂ) else 0) = if u = v then 1 else 0 := by
+  simp only [Fintype.prod_boole, funext_iff]
+
+/-- `√2² = 2` in the complex numbers. -/
+theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
   norm_num
 
 private theorem qubit_hadamard_conjTranspose_mul_self :
@@ -287,7 +298,8 @@ private theorem mul_toMatrix_of_generators {U : Matrix (ι → F2) (ι → F2) �
     _ = (U * toMatrix P * Uᴴ) * U := by simp only [Matrix.mul_assoc]
     _ = toMatrix (φ P) * U := by rw [hP]
 
-private def qubitX : Matrix F2 F2 ℂ :=
+/-- The matrix of the qubit Pauli operator `X`. -/
+def _root_.Universality.pauliX : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then 1 else 0
 
 private def qubitZ : Matrix F2 F2 ℂ :=
@@ -312,10 +324,10 @@ theorem _root_.Qubit.eq_add_single_iff (j : ι) (t s : ι → F2) :
     · simp [Pi.single_eq_of_ne hi, hne i hi]
 
 private theorem toMatrix_X_eq_onSite (j : ι) :
-    toMatrix (X j) = Qubit.onSite j qubitX := by
+    toMatrix (X j) = Qubit.onSite j Universality.pauliX := by
   ext t s
   rw [toMatrix_X_apply, Qubit.onSite_apply]
-  simp only [Qubit.eq_add_single_iff j, qubitX, Matrix.of_apply]
+  simp only [Qubit.eq_add_single_iff j, Universality.pauliX, Matrix.of_apply]
   split_ifs <;> simp_all
 
 private theorem toMatrix_Z_eq_onSite (j : ι) :
@@ -352,7 +364,7 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
+        simp [Qubit.hadamard, Universality.pauliX, qubitZ, show (1 : F2).val = 1 from rfl,
           show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.hadamard_apply_of_eq_zero j (by simp [hij]) (by simp), hadamard,
         toMatrix_X_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
@@ -365,7 +377,7 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
+        simp [Qubit.hadamard, Universality.pauliX, qubitZ, show (1 : F2).val = 1 from rfl,
           show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.hadamard_apply_of_eq_zero j (by simp) (by simp [hij]), hadamard,
         toMatrix_Z_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
@@ -392,14 +404,14 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl
-      · simp [Qubit.rot, qubitX, qubitY, show (1 : F2) + 1 = 0 by decide]
-      · simp only [Qubit.rot, qubitX, qubitY, Matrix.diagonal_apply, Matrix.of_apply,
+      · simp [Qubit.rot, Universality.pauliX, qubitY, show (1 : F2) + 1 = 0 by decide]
+      · simp only [Qubit.rot, Universality.pauliX, qubitY, Matrix.diagonal_apply, Matrix.of_apply,
           show (1 : F2) + 1 = 0 by decide, zero_add, show (0 : F2).val = 0 from rfl,
           show (1 : F2).val = 1 from rfl, pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num,
           neg_mul, one_mul, zero_ne_one, ↓reduceIte, mul_zero, add_zero, one_ne_zero]
         rw [mul_one, mul_neg_one, hnegI, ← Complex.exp_add]
         exact congrArg Complex.exp (by push_cast; ring)
-      · simp only [Qubit.rot, qubitX, qubitY, Matrix.diagonal_apply, Matrix.of_apply,
+      · simp only [Qubit.rot, Universality.pauliX, qubitY, Matrix.diagonal_apply, Matrix.of_apply,
           show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, zero_add, pow_zero,
           pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num, mul_one, one_mul, neg_mul,
           one_ne_zero, ↓reduceIte, mul_zero, add_zero, zero_ne_one]
@@ -409,7 +421,7 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
               congrArg Complex.exp (by push_cast; ring)
           _ = Complex.I * Complex.exp (-(((Real.pi / 4 : ℝ) : ℂ) * Complex.I)) := by
                 rw [Complex.exp_add, ← hI]
-      · simp [Qubit.rot, qubitX, qubitY, show (1 : F2) + 1 = 0 by decide]
+      · simp [Qubit.rot, Universality.pauliX, qubitY, show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.phaseGate_apply_of_eq_zero j (by simp [hij]), rot,
         toMatrix_X_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
   · by_cases hij : i = j
@@ -608,6 +620,13 @@ theorem toMatrix_mem_unitaryGroup (C : CliffordCircuit ι) :
   induction C with
   | nil => exact one_mem _
   | cons g C ih => exact mul_mem ih g.toMatrix_mem_unitaryGroup
+
+/-- The matrix of a concatenation of circuits: the second circuit acts last. -/
+theorem toMatrix_append (C C' : CliffordCircuit ι) :
+    toMatrix (C ++ C') = toMatrix C' * toMatrix C := by
+  induction C with
+  | nil => simp [toMatrix]
+  | cons g C ih => simp only [List.cons_append, toMatrix, ih, Matrix.mul_assoc]
 
 /-- The simulation of a circuit of Clifford gates on Pauli operators is correct: the matrix of
 the circuit conjugates the matrix of `P` to the matrix of `C.apply P` (Gottesman, Procedure 6.2,

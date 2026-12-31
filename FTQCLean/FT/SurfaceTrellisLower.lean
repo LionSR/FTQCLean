@@ -73,7 +73,7 @@ theorem jump_track (i : Fin (T + 1)) :
   cases i using Fin.cases with
   | zero => cases known <;> simp [track, jump, Checks.gauge, acc_zero]
   | succ i =>
-    simp only [jump, Fin.cases_succ, track, acc_succ]
+    simp only [jump, Fin.cases_succ, track, FrameDem.acc_succ]
     rw [add_add_add_comm, F2.vec_add_self, add_zero, add_assoc, F2.vec_add_self, add_zero]
 
 theorem discrepancy_track {v : Word Q} (h : Matches A.H known g v r) (i : Fin (T + 1)) :

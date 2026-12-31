@@ -53,34 +53,6 @@ open CSSTower
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- **The product of two Pauli operators**: `X^a Z^b X^a' Z^b' = (-1)^(b · a') X^(a + a')
-Z^(b + b')`. -/
-theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
-  ext u v
-  rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
-  by_cases h : u + a = v + a'
-  · have h' : u = v + (a + a') := by
-      have e := congrArg (· + a) h
-      simp only [add_assoc, F2.vec_add_self, add_zero] at e
-      rw [e, add_comm a a']
-    rw [ite_eq_left h, ite_eq_left h', ← F2.sign_add, ← F2.sign_add, h]
-    congr 1
-    simp only [dotProduct_add, add_dotProduct]
-    ring
-  · have h' : ¬ u = v + (a + a') := fun he => h (by
-      rw [he, add_comm a a', ← add_assoc, add_assoc (v + a') a a, F2.vec_add_self, add_zero])
-    rw [ite_eq_right h, ite_eq_right h']
-    simp
-
-/-- Conjugating by two Pauli operators in turn is conjugating by their product: the sign of the
-product cancels. -/
-theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
-    pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
-      pmat (a + a') (b + b') * ρ * (pmat (a + a') (b + b'))ᴴ := by
-  rw [← CSSTower.conj_mul, pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul,
-    Matrix.mul_smul, smul_smul, star_sg, F2.sign_mul_self, one_smul]
-
 /-- Conjugating a pure state by a matrix applies the matrix to its vector. -/
 theorem mul_vecMulVec_mul_conjTranspose {n : Type} [Fintype n] (M : Matrix n n ℂ) (v : n → ℂ) :
     M * vecMulVec v (star v) * Mᴴ = vecMulVec (M *ᵥ v) (star (M *ᵥ v)) := by
@@ -146,7 +118,8 @@ theorem kprod_waits_conj (β' : C.L ⊕ C.Q → Bool) (G : C.L ⊕ C.Q → Fault
         exact and_iff_right hm
       rw [h1, if_congr hiff rfl rfl]
       split_ifs
-      · rw [waitPauli, waitPauli, pmat_conj_pmat_conj, List.map_cons, List.map_cons, List.sum_cons,
+      · rw [waitPauli, waitPauli, CSSTower.pmat_conj_pmat_conj, List.map_cons, List.map_cons,
+          List.sum_cons,
           List.sum_cons, add_comm (toF _), add_comm (toF _)]
       · rfl
 

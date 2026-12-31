@@ -184,11 +184,6 @@ theorem kprod_eq_zero_of_mem (β : L → Bool) (F : L → Fault) {P : List (L ×
   simp [kprod, h0]
 
 omit [Fintype Q] [DecidableEq Q] in
-/-- A location without fault does not flip its outcome. -/
-theorem flipOf_zero (b : Bool) : CSSTower.flipOf b (0 : Fault) = false := by
-  cases b <;> rfl
-
-omit [Fintype Q] [DecidableEq Q] in
 /-- Without faults, a program with no measurement labelled `l` leaves the record at `l`. -/
 theorem foldl_qupd_of_forall_notMem [DecidableEq L] (β : L → Bool) (m : L → Bool)
     {P : List (L × Op Q)} {l : L} (h : ∀ q, (l, Op.meas q) ∉ P) (r₀ : L → Bool) :
@@ -222,7 +217,7 @@ theorem foldl_qupd_of_mem [DecidableEq L] (β : L → Bool) (m : L → Bool)
       rw [foldl_qupd_of_forall_notMem β m h']
       rcases List.mem_cons.mp h with e | e
       · subst e
-        simp [CSSTower.qupd, flipOf_zero]
+        simp [CSSTower.qupd, CSSTower.flipOf_zero]
       · exact absurd e (h' q)
 
 omit [Fintype Q] [DecidableEq Q] in

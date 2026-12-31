@@ -38,7 +38,7 @@ def rotations (θ : A → ℝ) : Frame A :=
   ⟨fun i => turn (θ i), fun i => by rw [turn_star, ← turn_add, neg_add_cancel, turn_zero]⟩
 
 def invert (A : Type) : Frame A :=
-  ⟨fun _ => bit, fun _ => by rw [bit_star, bit_sq]⟩
+  ⟨fun _ => Universality.pauliX, fun _ => by rw [bit_star, bit_sq]⟩
 
 def compose (B C : Frame A) : Frame A where
   site i := B.site i * C.site i

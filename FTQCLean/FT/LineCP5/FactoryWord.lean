@@ -382,7 +382,7 @@ theorem tZF_fr (q : ι) (m b : Bool) (x z : ι → F2) (φ : (ι → F2) → ℂ
 
 /-- The framed magic states are unit vectors. -/
 theorem sum_norm_magZ_sq (kind f : Bool) : ∑ a, ‖magZ kind f a‖ ^ 2 = 1 := by
-  simp only [magZ, norm_mul, BS5Compile.norm_sg, one_mul]
+  simp only [magZ, norm_mul, CSSTower.norm_sg, one_mul]
   cases kind
   · exact BS5Compile.sum_norm_magY_sq
   · exact MagicRealize.sum_norm_magA_sq
@@ -409,7 +409,7 @@ open BS5Compile
 /-- The coefficient of the `X`-basis gadget on `|Y⟩` has norm one. -/
 theorem norm_hatW_magY_sq (y : F2) : ‖hatW magY y‖ ^ 2 = 1 := by
   have h := norm_sXc_sq y 0
-  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, norm_sg, one_pow, mul_one] at h
+  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, CSSTower.norm_sg, one_pow, mul_one] at h
   linarith
 
 /-- **The Hadamard gadget with framed `|Y⟩` ancillas**, the bases chosen on the corrected
@@ -434,7 +434,7 @@ theorem gate_hadF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fi
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Qubit.onSite_mul, Qubit.onSite_mul,
     svs_fr, pst_smul, smul_smul]
   refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-  · simp only [norm_mul, mul_pow, norm_neg, norm_sg, norm_bz_sq, norm_magY_sq, norm_cV_sq,
+  · simp only [norm_mul, mul_pow, norm_neg, CSSTower.norm_sg, norm_bz_sq, norm_magY_sq, norm_cV_sq,
       norm_cY, Fin.prod_univ_six]
     simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
     cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> norm_num
@@ -497,7 +497,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
     simp only [pst_smul, smul_smul]
     rw [bf_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, norm_sg, hatW_magZ,
+    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, CSSTower.norm_sg, hatW_magZ,
         norm_hatW_magY_sq, norm_is2_sq, one_pow, mul_one, Fin.prod_univ_six]
       simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
       cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> cases mm 5 <;> norm_num
@@ -520,7 +520,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
     rw [hz]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
     · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, norm_magY_sq, norm_cY,
-        norm_sg, Fin.prod_univ_six]
+        CSSTower.norm_sg, Fin.prod_univ_six]
       simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
       cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> cases mm 5 <;> norm_num
     · intro p hp

@@ -347,7 +347,7 @@ variable {m b n : ℕ} {p : ℝ} (S : Finset (Row.Site m)) (e : PatchWord m)
 theorem translate (j y : PatchWord m) (h : (square m).goal false (y + j) ≠ 0) :
     Readout.decoded (y + e) = Readout.decoded (j + e) := by
   obtain ⟨hz,raw⟩ := Read.goal_zero (m := m) (y + j) h
-  have hs : (readProblem m).H *ᵥ (y + j) = 0 := (mem_dual_iff_hgpHZ _).mp hz
+  have hs : (readProblem m).H *ᵥ (y + j) = 0 := (mem_surfaceCode_C_Z_dual_iff _).mp hz
   have u : y + e = (y + j) + (j + e) := by rw [add_assoc,← add_assoc j,F2.vec_add_self,zero_add]
   rw [u, Readout.decoded,Readout.decoded,readOutcome,readOutcome,
     Matrix.mulVec_add,hs,zero_add,add_assoc (y + j),dotProduct_add]

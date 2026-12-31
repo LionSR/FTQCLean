@@ -360,12 +360,12 @@ theorem supp_blockProg {x : L × Op Q} {a : Site P × Op (FQ P)} (ha : a ∈ blo
       ancOwner (fun k : Lnk P => k.val.1) z = some x.1 := by
   rcases List.mem_append.mp ha with ha | ha
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, rfl⟩
+    rcases CSSTower.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, rfl⟩
     · exact Or.inl h
     · exact Or.inr rfl
   · obtain ⟨q, hq, ha⟩ := List.mem_flatMap.mp ha
     obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P ha
-    rcases QLocal.supp_ecOp q k h g hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
+    rcases CSSTower.supp_ecOp q k h g hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
     · exact Or.inl ⟨q, hq, i, rfl⟩
     · exact Or.inr (congrArg (fun p : L × Q => some p.1) hk)
 
@@ -400,7 +400,7 @@ theorem pairwise_blockProg (x : L × Op Q) :
         obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
         obtain ⟨g', -, rfl⟩ := List.mem_map.mp hb
         obtain ⟨c, i, rfl⟩ := ecOp_eq_prep hz
-        rcases QLocal.supp_ecOp _ _ _ g hza with ⟨i', h'⟩ | ⟨c', i', h'⟩ <;> simp [eb] at h'
+        rcases CSSTower.supp_ecOp _ _ _ g hza with ⟨i', h'⟩ | ⟨c', i', h'⟩ <;> simp [eb] at h'
       · rw [dite_eq_right hl]
         exact List.Pairwise.nil
     · refine (List.nodup_iff_pairwise_ne.mp x.2.supp_nodup).imp
@@ -408,7 +408,7 @@ theorem pairwise_blockProg (x : L × Op Q) :
       obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P ha
       obtain ⟨k', h', g', hk', rfl⟩ := exists_of_mem_ecLink P hb
       obtain ⟨c, i, rfl⟩ := ecOp_eq_prep hz
-      rcases QLocal.supp_ecOp _ _ _ g hza with ⟨i', h''⟩ | ⟨c', i', h''⟩
+      rcases CSSTower.supp_ecOp _ _ _ g hza with ⟨i', h''⟩ | ⟨c', i', h''⟩
       · simp [eb] at h''
       · simp only [eb, Prod.mk.injEq, Sum.inr.injEq] at h''
         have e := congrArg (fun k : Lnk P => k.val.2) h''.1.1
@@ -419,7 +419,7 @@ theorem pairwise_blockProg (x : L × Op Q) :
     obtain ⟨q, -, hb⟩ := List.mem_flatMap.mp hb
     obtain ⟨k, h, g', -, rfl⟩ := exists_of_mem_ecLink P hb
     obtain ⟨c, i, rfl⟩ := ecOp_eq_prep hz
-    rcases QLocal.supp_gadOp x.1 x.2 g hza with ⟨q', -, i', h'⟩ | ⟨c', i', h'⟩ <;>
+    rcases CSSTower.supp_gadOp x.1 x.2 g hza with ⟨q', -, i', h'⟩ | ⟨c', i', h'⟩ <;>
       simp [eb, gb] at h'
 
 /-- **The simulation of a program without re-preparation has none**: a location of the

@@ -69,10 +69,6 @@ theorem off_extend (u : Q → F2) (σ : Q' → F2) : Off g σ (Function.extend g
   intro q' hq'
   rw [Function.extend_apply' _ _ _ fun ⟨q, h⟩ => hq' q h]
 
-theorem extend_comp (hg : Function.Injective g) (u : Q → F2) (σ : Q' → F2) :
-    Function.extend g u σ ∘ g = u :=
-  funext fun q => hg.extend_apply u σ q
-
 theorem eq_extend_of_off (hg : Function.Injective g) {σ τ : Q' → F2} (h : Off g σ τ) :
     τ = Function.extend g (τ ∘ g) σ := by
   funext q'
@@ -87,7 +83,7 @@ theorem extend_injective (hg : Function.Injective g) (σ : Q' → F2) :
     Function.Injective fun u : Q → F2 => Function.extend g u σ := by
   intro u u' h
   have := congrArg (· ∘ g) h
-  simpa only [extend_comp hg] using this
+  simpa only [Function.extend_comp hg] using this
 
 theorem off_trans {σ τ ρ : Q' → F2} (h1 : Off g σ τ) (h2 : Off g τ ρ) : Off g σ ρ :=
   fun q' hq => (h1 q' hq).trans (h2 q' hq)
@@ -162,7 +158,7 @@ theorem liftM_mulVec (K : Matrix (Q → F2) (Q → F2) ℂ) (v : (Q' → F2) →
   rw [← Finset.sum_subset (Finset.subset_univ _) fun τ _ h => hz τ h,
     Finset.sum_image fun u _ u' _ h => extend_injective hg σ h]
   refine Finset.sum_congr rfl fun u _ => ?_
-  rw [ite_eq_left (off_extend u σ), extend_comp hg]
+  rw [ite_eq_left (off_extend u σ), Function.extend_comp hg]
 
 include hg in
 theorem liftM_mul (K₁ K₂ : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -175,7 +171,7 @@ theorem liftM_mul (K₁ K₂ : Matrix (Q → F2) (Q → F2) ℂ) :
   by_cases h : Off g σ τ
   · rw [ite_eq_left h]
     refine Finset.sum_congr rfl fun u _ => ?_
-    rw [ite_eq_left (off_trans (off_symm (off_extend u σ)) h), extend_comp hg]
+    rw [ite_eq_left (off_trans (off_symm (off_extend u σ)) h), Function.extend_comp hg]
   · rw [ite_eq_right h]
     refine (Finset.sum_eq_zero fun u _ => ?_).symm
     rw [ite_eq_right fun h' => h (off_trans (off_extend u σ) h')]
@@ -539,9 +535,6 @@ section Rec
 
 variable {Q L : Type} [DecidableEq L]
 
-omit [DecidableEq L] in
-theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by cases b <;> rfl
-
 theorem foldl_qupd_zero (β m : L → Bool) :
     ∀ (P : List (L × Op Q)) (r : L → Bool), (P.map Prod.fst).Nodup → ∀ l,
       P.foldl (fun r x => qupd x.1 x.2 (m x.1 + flipOf (β x.1) ((0 : L → Fault) x.1)) r) r l =
@@ -558,7 +551,7 @@ theorem foldl_qupd_zero (β m : L → Bool) :
       by_cases hl : l' = l
       · subst hl
         have hn1 := hn.1
-        cases op <;> simp [qupd, isMeas, flipOf_zero]
+        cases op <;> simp [qupd, isMeas, CSSTower.flipOf_zero]
       · cases op <;> simp [qupd, isMeas, hl, Function.update_of_ne (Ne.symm hl)]
 
 /-- **The record of a fault-free branch** is its outcome on the measurements, `0` elsewhere. -/

@@ -385,7 +385,8 @@ theorem corrOp_unitary (k : Fin 7) : (corrOp k)ᴴ * corrOp k = 1 := by
   rw [corrOp, ctrl_conjTranspose, ctrl_mul, ← ctrl_one]
   congr 1
   funext ρ
-  rw [lift0_conjTranspose, lift0_mul, toMatrix_conjTranspose_mul_self, lift0_one]
+  rw [lift0_conjTranspose, lift0_mul, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+    (Pauli.toMatrix_mem_unitaryGroup _)), lift0_one]
 
 theorem hb_star (m a : F2) : star (hb m a) = hb m a := by
   rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>

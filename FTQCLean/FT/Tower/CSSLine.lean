@@ -67,10 +67,7 @@ section StepFacts
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-attribute [simp] bool_zero_eq
-
-@[simp]
-theorem bool_add_false (x : Bool) : x + false = x := by cases x <;> rfl
+attribute [simp] Bool.zero_eq_false
 
 @[simp]
 theorem bool_false_add (x : Bool) : false + x = x := by cases x <;> rfl
@@ -732,10 +729,10 @@ theorem run_kills (β : L → Bool) {w : Q} (c : Bool) :
     · obtain ⟨l, op⟩ := y
       simp only at h
       subst h
-      simp only [Pi.zero_apply, bool_zero_eq]
+      simp only [Pi.zero_apply, Bool.zero_eq_false]
       rw [step_prep_single, run_zero]
       rfl
-    · simp only [Pi.zero_apply, bool_zero_eq]
+    · simp only [Pi.zero_apply, Bool.zero_eq_false]
       rw [step_single_of_notMem _ _ _ _ hw]
       exact run_kills β c P h
 
@@ -952,7 +949,7 @@ theorem exists_single_noncnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path
   · rw [run_rawProg_single hP β c hdec rfl f, run_single_at β hP hdec f]
     refine rec_rawProg hpath β c (fun z hz => by rw [hdec]; simp [hz]) ?_ l
     simp only [hb, labB_cons, labB_nil, Option.map_none, run_cons, run_nil, bas_none,
-      Pi.single_eq_same, Pi.zero_apply, bool_zero_eq]
+      Pi.single_eq_same, Pi.zero_apply, Bool.zero_eq_false]
     exact rel_step _ _ _ _ _ rel_zero
 
 theorem exists_single_cnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
@@ -1057,7 +1054,7 @@ theorem exists_single_cnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
           run_single_at β hP hdec₂ hh]
         congr 2
         rw [← hpost, run_append, run_single_of_notMem _ _ hmid, run_cons]
-        simp only [Pi.zero_apply, bool_zero_eq]
+        simp only [Pi.zero_apply, Bool.zero_eq_false]
         rw [hhh]
     · have hdec₂ : P = (pre₁ ++ y' :: mid) ++ x₁ :: post₁ := by
         rw [hdec₁]; simp
@@ -1070,7 +1067,7 @@ theorem exists_single_cnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
           run_single_at β hP hdec₁ hh]
         congr 2
         rw [run_append, hhh, run_single_of_notMem _ _ hmid, run_cons, h1, hpost]
-        simp only [Pi.zero_apply, bool_zero_eq]
+        simp only [Pi.zero_apply, Bool.zero_eq_false]
         rw [step_single_of_notMem _ _ _ _ hzx]
   · obtain ⟨pre₁, x₁, post₁, hx₁, hdec₁, hk⟩ := herase
     obtain ⟨-, -, hpost⟩ := eq_of_decomp hP hx₁ hdec₁ hdec

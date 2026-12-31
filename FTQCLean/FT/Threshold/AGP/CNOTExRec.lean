@@ -199,6 +199,19 @@ inductive Pic where
   | Z
 deriving DecidableEq
 
+namespace Compile
+
+/-- The picture that reads a basis. -/
+def readPic (b : Bool) : Pic :=
+  if b then .Z else .X
+
+/-- **The picture that does not see the basis `b`**: the `X` picture for `b`, the `Z` picture
+otherwise. -/
+def randPic (b : Bool) : Pic :=
+  if b then .X else .Z
+
+end Compile
+
 /-- The steps of the location `l` with operation `o` in the picture `p`. A measured qubit is not
 acted on afterwards, so its final bit is the flip of the outcome. -/
 def Op.steps (l : ℕ) : Op → Pic → List Step

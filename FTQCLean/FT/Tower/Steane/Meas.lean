@@ -71,12 +71,6 @@ theorem small_of_hammingNorm_le_one :
 
 /-! ### The code -/
 
-theorem C_X_eq : Steane713.css.C_X = Hamming743.code.dual := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_X]
-
-theorem C_Z_eq : Steane713.css.C_Z = Hamming743.code.dual := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_Z]
-
 /-! ### The decoder identities -/
 
 /-- **The decoder ignores the stabilizers**: adding a word of `C₃` does not change it. -/

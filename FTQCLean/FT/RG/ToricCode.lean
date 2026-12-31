@@ -418,8 +418,6 @@ theorem card_defects_eq_zero (y : Edge L → F2) : ((univ.filter (H y · ≠ 0))
   have h3 := F2.add_self (∑ v, y (1, v))
   linear_combination (exp := 1) h2 + h3
 
-theorem fin_two_cases (d : Fin 2) : d = 0 ∨ d = 1 := by fin_cases d <;> simp
-
 /-- **Condition (2)**: an operator near a small square with defects can be moved to the
 neighborhood of the smallest box that encloses its defects. -/
 theorem tqo_two {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) {a : LatticeSite L 2}
@@ -532,11 +530,11 @@ theorem tqo_two {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) {a : LatticeSit
       obtain ⟨n, hn, h⟩ := hbox (cube d) ⟨d, hmemD.1 hd, rfl⟩ i
       refine ⟨n, hn, ?_⟩
       rw [← h]
-      rcases fin_two_cases i with rfl | rfl <;> rfl
+      rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;> rfl
     obtain ⟨d, hd, ⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩⟩ := hsupp e he'
     · rw [hd1 d hd] at hk
       have hdd := (hdn d hd).2
-      rcases fin_two_cases j with rfl | rfl
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
       · exact arc hL2 (hℓ 0) (w := site w0 0) (v := site w0 0) (hdn w0 hw0).1 le_rfl le_rfl
           (hb w0 hw0 0) (hb w0 hw0 0)
       · refine arc hL2 (hℓ 1) (w := site w1 1) (v := site d 1) (hdn d hd).2 ?_ ?_
@@ -549,7 +547,7 @@ theorem tqo_two {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) {a : LatticeSit
           omega
     · rw [hd0 d hd] at hk
       have hdd := (hdn d hd).1
-      rcases fin_two_cases j with rfl | rfl
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
       · refine arc hL2 (hℓ 0) (w := site w0 0) (v := site d 0) (hdn d hd).1 ?_ ?_
           (hb w0 hw0 0) (hb d hd 0)
         · simp only [site_zero]
@@ -574,27 +572,27 @@ noncomputable def toricData (hL : 6 ≤ L) : TorusData L 2 (Edge L) (Vert L) whe
   Lt := L / 3
   pos_surjective x := ⟨(x 0 + 1, x 1 + 1), by
     funext j
-    rcases fin_two_cases j with rfl | rfl <;> simp [cube]⟩
+    rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> simp [cube]⟩
   H_eq_zero s hs := by
     obtain ⟨f, rfl⟩ := hs
     exact H_face f
   isVertex i c h := by
     obtain ⟨d, u⟩ := i
-    rcases fin_two_cases d with rfl | rfl
+    rcases (show d = 0 ∨ d = 1 by omega) with rfl | rfl
     · rw [H_single_zero, Pi.add_apply] at h
       have hc : c = u ∨ c = (u.1 + 1, u.2) := by
         by_contra hc
         push Not at hc
         exact h (by rw [Pi.single_eq_of_ne hc.1, Pi.single_eq_of_ne hc.2, add_zero])
       intro j
-      rcases hc with rfl | rfl <;> rcases fin_two_cases j with rfl | rfl <;> simp
+      rcases hc with rfl | rfl <;> rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> simp
     · rw [H_single_one, Pi.add_apply] at h
       have hc : c = u ∨ c = (u.1, u.2 + 1) := by
         by_contra hc
         push Not at hc
         exact h (by rw [Pi.single_eq_of_ne hc.1, Pi.single_eq_of_ne hc.2, add_zero])
       intro j
-      rcases hc with rfl | rfl <;> rcases fin_two_cases j with rfl | rfl <;> simp
+      rcases hc with rfl | rfl <;> rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> simp
   three_mul_le := Nat.mul_div_le L 3
   tqo_one a y hy h0 := tqo_one (Lt := L / 3) (by omega) (fun e he => hy e he) h0
   tqo_two a y hy h0 := tqo_two (Lt := L / 3) (by omega) (Nat.mul_div_le L 3)

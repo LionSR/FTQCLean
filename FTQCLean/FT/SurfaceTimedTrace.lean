@@ -28,13 +28,11 @@ namespace Clock
 
 variable {m k : ℕ} {A B : Type}
 
-abbrev Active (m : ℕ) := ActiveAddr → Ports m
-
 /-- One implementation for the entire family of possible supplies.
 Only a load can inspect a child. In particular, the next instruction
 cannot depend on a child that has not yet reached its load tick.
 A bind has the same continuation trace for every observed value. -/
-inductive Trace (D : Active m) :
+inductive Trace (D : Prepared.Clock.Active m) :
     {A : Type} → List Timing.Slot → (Supplies m → Run 6 m A) → Prop
   | ret {A : Type} (a : A) : Trace D [] (fun _ => Process.ret _ a)
   | pad (i : ActiveAddr) : Trace D [(i, none)] (fun _ => sweep (D i) 6)
@@ -50,13 +48,13 @@ inductive Trace (D : Active m) :
       (h : Trace D l K) (g : ∀ a, Trace D r (L a)) :
       Trace D (l ++ r) (fun p => (K p).bind fun a => L a p)
 
-variable {D : Active m} {l r : List Timing.Slot}
+variable {D : Prepared.Clock.Active m} {l r : List Timing.Slot}
 
 theorem Trace.seq {K : Supplies m → Run 6 m A} {L : Supplies m → Run 6 m B}
     (h : Trace D l K) (g : Trace D r L) :
     Trace D (l ++ r) (fun p => (K p).thenDo (L p)) := .bind (L := fun _ => L) h (fun _ => g)
 
-variable (D : Active m)
+variable (D : Prepared.Clock.Active m)
 
 theorem padding_trace (b : Fin k → ActiveAddr) :
     Trace D (Timing.slots b) (fun _ => padding 6 k (fun j => D (b j))) := by
@@ -139,7 +137,7 @@ theorem probes_trace (is : List (Fin 4)) :
     rw [probes, List.reverse_cons, List.flatMap_append, List.flatMap_cons, List.flatMap_nil]
     exact .bind ih fun y => .bind (probe_trace D i) fun b => .ret _
 
-def ports (F : Panel m) : Active m := fun j i => F (.inl (j, i))
+def ports (F : Panel m) : Prepared.Clock.Active m := fun j i => F (.inl (j, i))
 
 theorem round_trace (F : Panel m) :
     Trace (ports F) Timing.schedule (round F) :=

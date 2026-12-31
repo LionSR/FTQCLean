@@ -330,6 +330,12 @@ theorem isWeaklySelfDual_dual : Hamming743.code.dual.IsWeaklySelfDual :=
 def css : CSSCode (Fin 7) :=
   CSSCode.ofWeaklySelfDual Hamming743.code.dual isWeaklySelfDual_dual
 
+/-- The `X` checks of the Steane code are the dual of the Hamming code. -/
+theorem css_C_X : css.C_X = Hamming743.code.dual := CSSCode.ofWeaklySelfDual_C_X _ _
+
+/-- The `Z` checks of the Steane code are the dual of the Hamming code. -/
+theorem css_C_Z : css.C_Z = Hamming743.code.dual := CSSCode.ofWeaklySelfDual_C_Z _ _
+
 /-- The stabilizer of the Steane `[[7, 1, 3]]` code.
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/steane> -/

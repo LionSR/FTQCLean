@@ -130,10 +130,6 @@ theorem cst3_add (a b : Bool) : cst3 (a + b) = cst3 a + cst3 b := rfl
 
 section Loc
 
-theorem supp_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).supp = op.supp.map ι := by
-  cases op <;> rfl
-
 variable {Q₁ Q₂ L₁ L₂ : Type} [DecidableEq Q₁] [DecidableEq Q₂] [DecidableEq L₁]
   [DecidableEq L₂]
 
@@ -176,7 +172,7 @@ theorem run_loc_v_of_notMem (ι : Q₁ → Q₂) (hι : Function.Injective ι) (
     (run β (P.map fun x => (lab x.1, x.2.map ι hι)) F ω s).v u = s.v u := by
   refine run_v_of_notMem (fun x hx hm => ?_) s
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map] at hm
+  rw [CSSTower.Op.supp_map] at hm
   obtain ⟨z, -, hz⟩ := List.mem_map.mp hm
   exact hu z hz
 

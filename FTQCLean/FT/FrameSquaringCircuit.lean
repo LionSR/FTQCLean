@@ -377,9 +377,6 @@ theorem foldl_mul_eq_zero {L' n : Type*} [Fintype n] (c : L' → Matrix n n ℂ)
     · subst h; rw [h0, Matrix.zero_mul, foldl_mul_zero]
     · exact ih h _
 
-theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
-  rcases F2.eq_zero_or_eq_one a with h | h <;> simp [h]
-
 /-- On a history supported on the locations, the system operator is the Kraus operator of the
 branch with the faults of the history, up to a phase. -/
 theorem sysK_eq_smul {E : D.L → (D.Q → F2) × (D.Q → F2)} (hE : ∀ x ∈ D.prog, Supp x.2 (E x.1))
@@ -404,7 +401,7 @@ theorem sysK_eq_smul {E : D.L → (D.Q → F2) × (D.Q → F2)} (hE : ∀ x ∈ 
           Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_comm]
       rw [h1]
       exact ih (fun y hy => hP y (List.mem_cons_of_mem _ hy)) _ _ (by
-        rw [norm_mul, hc, norm_sg, one_mul])
+        rw [norm_mul, hc, CSSTower.norm_sg, one_mul])
   obtain ⟨c, hc, h⟩ := key D.prog (fun x hx => hx) 1 1 norm_one
   rw [one_smul] at h
   exact ⟨c, hc, h⟩

@@ -68,7 +68,7 @@ theorem exact_chance (m : ℕ) :
   have a := ((source hp hu).envelope hw m).2
   rw [rate] at a
   have b := (source hp hu).pair_sum hw (rule hw p m)
-  rw [sum_bits, achieves, achieves] at b
+  rw [F2.sum_eq, achieves, achieves] at b
   linarith only [a, b]
 
 include hw in

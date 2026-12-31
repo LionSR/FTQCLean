@@ -33,10 +33,11 @@ abbrev Reports (X Z : Type) (T : ℕ) := Fin (T + 1) → Readings X Z
 abbrev Tape (X Z : Type) (T : ℕ) := Reports X Z T × Readings X Z
 
 theorem W_iso (x z : P → F2) : (W x z)ᴴ * W x z = 1 := by
-  have h : (shift x)ᴴ * shift x = 1 := pauli_isometry _
+  have h : (shift x)ᴴ * shift x = 1 :=
+    (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   rw [W, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (shift x)ᴴ, h,
     Matrix.one_mul]
-  exact pauli_isometry _
+  exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
 
 variable (G : Growth P X Z)
 

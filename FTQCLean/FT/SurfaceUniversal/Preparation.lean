@@ -185,11 +185,6 @@ theorem mergePatchHX_transpose_mulVec (g : SurfaceMergeXCheck m → F2) :
   rcases q with q | q <;>
     simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, hl, hr, Matrix.transpose_apply]
 
-/-- The normalization `nX m` of the logical basis states is nonzero. -/
-theorem nX_ne_zero (m : ℕ) : nX m ≠ 0 := by
-  rw [nX, Complex.ofReal_ne_zero, Real.sqrt_ne_zero']
-  exact_mod_cast Nat.card_pos
-
 /-- The encoded state `|0̄ 0̄⟩` of two patches (not normalized). -/
 noncomputable def zeroPair (m : ℕ) : Early.Word m → ℂ :=
   tensorSum ((surfaceLogicalBlock m).ket 0) ((surfaceLogicalBlock m).ket 0)
@@ -239,7 +234,7 @@ theorem xSynProj_single_zero (w : SurfaceMergeXCheck m → F2) :
     rw [xSynProj, xMeas_syndrome_single_zero, ← Matrix.mulVec_smul]
     congr 1
     funext y
-    have hn := nX_ne_zero m
+    have hn := SurfaceUniversal.nX_ne_zero m
     rw [xMeas_zero_single_zero_apply, Pi.smul_apply, zeroPair_apply]
     split_ifs with h₁ h₂ h₂
     · rw [smul_eq_mul]

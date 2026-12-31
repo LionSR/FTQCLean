@@ -173,11 +173,6 @@ namespace Toric
 
 variable {L γ : ℕ}
 
-/-- The number of edges of the `L × L` torus. -/
-theorem card_edge_eq (L : ℕ) : Fintype.card (Edge L) = 2 * L ^ 2 := by
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  ring
-
 theorem zProblem_not_distGE (hL : 2 ≤ L) : ¬ (zProblem hL).DistGE (L + 1) := by
   intro h
   have h1 := CSSCode.le_zDistance_iff.2 (((toricCode L hL).distGE_zDistProblem_iff rfl (L + 1)).1 h)
@@ -200,7 +195,7 @@ theorem accepted_fail_bounds (hL : 2 ≤ L) (hγ : γ < L) {dec : Decoder (zProb
       (2 * L ^ 2).choose ((L + γ) / 2 + 1) * p ^ ((L + γ) / 2 + 1) := by
   have h := DistProblem.accepted_fail_bounds (zProblem_distGE hL) (zProblem_not_distGE hL) hγ hdec
     hp0 hp1
-  rwa [card_edge_eq] at h
+  rwa [Toric.card_edge] at h
 
 /-- **The exact order of a rejected run for the toric code**: `⌈(L - γ) / 2⌉`. -/
 theorem rejected_bounds (hL : 2 ≤ L) (hγ1 : 1 ≤ γ) (hγ : γ < L) {p : ℝ} (hp0 : 0 ≤ p)
@@ -213,6 +208,6 @@ theorem rejected_bounds (hL : 2 ≤ L) (hγ1 : 1 ≤ γ) (hγ : γ < L) {p : ℝ
       (2 * L ^ 2).choose ((L - γ + 1) / 2) * p ^ ((L - γ + 1) / 2) := by
   have h := DistProblem.rejected_bounds (zProblem_distGE hL) (zProblem_not_distGE hL) hγ1 hγ
     hp0 hp1
-  rwa [card_edge_eq] at h
+  rwa [Toric.card_edge] at h
 
 end Toric

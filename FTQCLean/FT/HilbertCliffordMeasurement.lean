@@ -1078,14 +1078,9 @@ open QCode
 /-- The one-qubit Hadamard matrix, `H a b = (-1)^{a b} / √2`. -/
 noncomputable def hadOne : Matrix F2 F2 ℂ := Matrix.of hAmp
 
-private theorem inv_sqrt_two_mul_self' :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem hadOne_mul_self : hadOne * hadOne = 1 := by
   have h11 : (1 : F2) * 1 = 1 := by decide
-  have h := inv_sqrt_two_mul_self'
+  have h := Clifford.inv_sqrt_two_mul_self
   ext a b
   rw [Matrix.mul_apply, F2.sum_eq]
   simp only [hadOne, hAmp, Matrix.of_apply]

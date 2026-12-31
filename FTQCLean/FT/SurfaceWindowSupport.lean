@@ -31,7 +31,7 @@ open Sweep.Latency.Concurrent.Live (q)
 
 theorem rate_le_one : rate ≤ 1 := by
   rw [rate_eq]
-  exact previous_le
+  exact Prepared.rate_le_one
 
 theorem clear {Ω : Type} {K r n k d : ℕ} (hk : 0 < k)
     (path : Ω → Finset (Location K r n k)) (L : FaultLabels Ω K r n k)

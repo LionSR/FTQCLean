@@ -80,7 +80,7 @@ theorem slice_run_of_ne (β : A × C.L → Bool) (F : A × C.L → PF) (ω : A �
   refine PSt.ext (funext fun q => ?_) (funext fun l => ?_)
   · refine run_v_of_notMem (fun x hx hq => ?_) s
     obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-    rw [sliceLoc, supp_map] at hq
+    rw [sliceLoc, CSSTower.Op.supp_map] at hq
     obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
     exact hab (Prod.ext_iff.mp hq').1.symm
   · refine run_r_of_notMem (fun h => ?_) s

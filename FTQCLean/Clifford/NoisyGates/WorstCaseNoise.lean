@@ -88,6 +88,15 @@ noncomputable def σX : Q1 := toMatrix (Pauli.X 0)
 noncomputable def σY : Q1 := toMatrix (Pauli.Y 0)
 noncomputable def σZ : Q1 := toMatrix (Pauli.Z 0)
 
+@[simp] theorem e00 : (b0 = b0 + Pi.single 0 1) ↔ False := by decide
+@[simp] theorem e01 : (b0 = b1 + Pi.single 0 1) ↔ True := by decide
+@[simp] theorem e10 : (b1 = b0 + Pi.single 0 1) ↔ True := by decide
+@[simp] theorem e11 : (b1 = b1 + Pi.single 0 1) ↔ False := by decide
+@[simp] theorem b0_eq_b1 : (b0 = b1) ↔ False := by decide
+@[simp] theorem b1_eq_b0 : (b1 = b0) ↔ False := by decide
+@[simp] theorem b0_apply (i : Fin 1) : b0 i = 0 := rfl
+@[simp] theorem b1_apply (i : Fin 1) : b1 i = 1 := rfl
+
 @[simp] theorem σX_00 : σX b0 b0 = 0 := by
   simp [σX, toMatrix_X_apply]
 

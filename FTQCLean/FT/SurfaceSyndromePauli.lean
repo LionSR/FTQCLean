@@ -30,7 +30,7 @@ theorem wire_zero : wirePauli 0 = 1 := by
 theorem tensor_pauli {I : Type} [Fintype I] [DecidableEq I] (x z : I → F2) :
     zph z * shift x = Matrix.piKronecker (fun i => wirePauli (x i, z i)) := by
   ext v u
-  rw [zph_eq, Matrix.diagonal_mul, Frame.shift_entry]
+  rw [zph_eq, Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply]
   simp only [Matrix.piKronecker_apply, wirePauli, Matrix.of_apply, prod_mul_distrib,
     Toric.Extraction.prod_character]
   by_cases h : v = u + x

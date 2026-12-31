@@ -134,7 +134,7 @@ theorem reg_trGad_of_ne (p : Pic) (b : Bool) {l l' : L} (hl : l' ≠ l) (r : Sit
 theorem reg_trStep_of_ne (p : Pic) (r : Site P → Bool) (tr : TrSt Q L)
     (x : L × CSSTower.Op Q) {l : L} (hl : l ≠ x.1) : (trStep P p β r tr x).reg l = tr.reg l := by
   unfold trStep
-  rw [reg_trEcs]
+  rw [trEcs_reg]
   exact reg_trGad_of_ne P p _ hl r tr x.2
 
 /-- The registers of both decoders. -/

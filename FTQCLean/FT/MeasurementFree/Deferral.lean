@@ -240,25 +240,6 @@ section Single
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The product of two Pauli operators `X^a Z^b X^a' Z^b'` is `X^(a + a') Z^(b + b')` up to the
-sign `(-1)^(b · a')`. -/
-theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
-  ext u v
-  rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
-  by_cases h : u + a = v + a'
-  · have h' : u = v + (a + a') := by
-      calc u = u + a + a := by rw [add_assoc, F2.vec_add_self, add_zero]
-        _ = v + (a + a') := by rw [h]; abel
-    rw [ite_eq_left h, ite_eq_left h', h, ← F2.sign_add, ← F2.sign_add]
-    congr 1
-    simp only [dotProduct_add, add_dotProduct]
-    abel
-  · have h' : ¬ u = v + (a + a') := fun h' => h (by
-      rw [h', add_comm a a', ← add_assoc, add_assoc (v + a'), F2.vec_add_self, add_zero])
-    rw [ite_eq_right h, ite_eq_right h']
-    simp
-
 /-- The Pauli operator with no flips is the identity. -/
 theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
   rw [pmat]
@@ -289,7 +270,8 @@ theorem measProjZ_mul_pmat_single (q : Q) (β x z : F2) :
       pmat (Pi.single q x) (Pi.single q z) * Pauli.measProj (Pauli.Z q) (β + x) := by
   have hc : pmat 0 (Pi.single q 1) * pmat (Pi.single q x) (Pi.single q z) =
       F2.sign ℂ x • (pmat (Pi.single q x) (Pi.single q z) * pmat 0 (Pi.single q 1)) := by
-    rw [pmat_mul_pmat, pmat_mul_pmat, smul_smul, zero_add, add_zero, add_comm (Pi.single q 1)]
+    rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, smul_smul, zero_add, add_zero,
+      add_comm (Pi.single q 1)]
     simp
   rw [measProj_Z, measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
     hc, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, F2.sign_add]
@@ -381,8 +363,8 @@ theorem reset_mul_X (q : Q) (t : F2) :
       pmat (Pi.single q (t + 1)) 0 * Pauli.measProj (Pauli.Z q) (t + 1) := by
   have h := measProjZ_mul_pmat_single q t 1 0
   rw [Pi.single_zero] at h
-  rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, pmat_mul_pmat, zero_dotProduct, F2.sign_zero,
-    one_smul,
+  rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, CSSTower.pmat_mul_pmat, zero_dotProduct,
+    F2.sign_zero, one_smul,
     add_zero, ← Pi.single_add]
 
 /-- A `Z` before the reset to `|0⟩` changes its Kraus operators by a sign. -/
@@ -399,7 +381,7 @@ theorem Z_mul_reset (q : Q) (z t : F2) :
   · rw [Pi.single_zero, pmat_zero_zero', Matrix.one_mul]
   · have hc : pmat 0 (Pi.single q 1) * pmat (Pi.single q t) 0 =
         F2.sign ℂ t • (pmat (Pi.single q t) 0 * pmat 0 (Pi.single q 1)) := by
-      rw [pmat_mul_pmat, pmat_mul_pmat, zero_add, add_zero, zero_add, add_zero,
+      rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, zero_add, add_zero, zero_add, add_zero,
         zero_dotProduct, F2.sign_zero, one_smul, single_dotProduct, Pi.single_eq_same, one_mul]
     rw [← Matrix.mul_assoc, hc, Matrix.smul_mul, Matrix.mul_assoc, Z_mul_measProjZ,
       Matrix.mul_smul, smul_smul, F2.sign_mul_self, one_smul]
@@ -464,7 +446,7 @@ theorem measX_kraus (q : Q) (x0 z0 x1 z1 x2 z2 β : F2) : ∃ s : F2,
   have e1 := measProjZ_mul_pmat_single q β x0 z0
   have e2 : pmat (Pi.single q x1) (Pi.single q z1) * pmat (Pi.single q x0) (Pi.single q z0) =
       F2.sign ℂ (z1 * x0) • pmat (Pi.single q (x1 + x0)) (Pi.single q (z1 + z0)) := by
-    rw [pmat_mul_pmat, ← Pi.single_add, ← Pi.single_add]
+    rw [CSSTower.pmat_mul_pmat, ← Pi.single_add, ← Pi.single_add]
     simp
   have e3 : H * pmat (Pi.single q (x1 + x0)) (Pi.single q (z1 + z0)) * H =
       F2.sign ℂ ((x1 + x0) * (z1 + z0)) • pmat (Pi.single q (z1 + z0)) (Pi.single q (x1 + x0)) := by
@@ -474,7 +456,7 @@ theorem measX_kraus (q : Q) (x0 z0 x1 z1 x2 z2 β : F2) : ∃ s : F2,
       pmat (Pi.single q (z1 + z0)) (Pi.single q (x1 + x0)) =
       F2.sign ℂ (z2 * (z1 + z0)) • pmat (Pi.single q (x2 + z1 + z0)) (Pi.single q (z2 + x1 + x0)) :=
         by
-    rw [pmat_mul_pmat, ← Pi.single_add, ← Pi.single_add, add_assoc, add_assoc]
+    rw [CSSTower.pmat_mul_pmat, ← Pi.single_add, ← Pi.single_add, add_assoc, add_assoc]
     simp
   refine ⟨z1 * x0 + (x1 + x0) * (z1 + z0) + z2 * (z1 + z0), ?_⟩
   have hHY : ∀ Y : Matrix (Q → F2) (Q → F2) ℂ, H * (H * Y) = Y := fun Y => by
@@ -515,7 +497,7 @@ theorem prep_hadamard_kraus (q : Q) (x2 z2 a b : F2) (σ : Matrix (Q → F2) (Q 
   set C := pmat (Pi.single q x2) (Pi.single q z2) * pmat 0 (Pi.single q a) * H with hC
   have hZB : ∀ m, pmat (Pi.single q a) (Pi.single q b) * B m = pmat (Pi.single q a) 0 * B m := by
     intro m
-    have h := pmat_mul_pmat (Pi.single q a) 0 0 (Pi.single q b)
+    have h := CSSTower.pmat_mul_pmat (Pi.single q a) 0 0 (Pi.single q b)
     rw [zero_dotProduct, F2.sign_zero, one_smul, add_zero, zero_add] at h
     rw [← h, Matrix.mul_assoc, hB]
     simp only [baseKraus_prep_false]
@@ -526,7 +508,7 @@ theorem prep_hadamard_kraus (q : Q) (x2 z2 a b : F2) (σ : Matrix (Q → F2) (Q 
     exact h
   have hP2 : pmat (Pi.single q x2) (Pi.single q (z2 + a)) =
       pmat (Pi.single q x2) (Pi.single q z2) * pmat 0 (Pi.single q a) := by
-    rw [pmat_mul_pmat, dotProduct_zero, F2.sign_zero, one_smul, add_zero, Pi.single_add]
+    rw [CSSTower.pmat_mul_pmat, dotProduct_zero, F2.sign_zero, one_smul, add_zero, Pi.single_add]
   have hK : ∀ m, baseKraus true (.prep q) m = H * B m * H := by
     intro m
     rw [hB]
@@ -1328,7 +1310,7 @@ theorem cqOf_block_prep (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
     simp only [block, hβ, Bool.false_eq_true, ite_false, List.append_nil, evol, List.foldl,
       Gate.kraus, hfs, hfs', maskTo_inl_inr, Matrix.mul_one, ← mulVec_mulVec, hcx, hcx',
       cnot_mulVec_pmat Sum.inr_ne_inl]
-    rw [mulVec_mulVec, pmat_mul_pmat, Matrix.smul_mulVec, cqOf_sg_smul, cqOf_pmat,
+    rw [mulVec_mulVec, CSSTower.pmat_mul_pmat, Matrix.smul_mulVec, cqOf_sg_smul, cqOf_pmat,
       cmap_elim_single, update_elim_single, ← Sum.elim_add_add, ← Sum.elim_add_add]
     simp only [Sum.elim_inl, Sum.elim_inr, ← Pi.single_add]
     rw [mflip_eq_zero_of lv hm (x := Pi.single l _) (fun l' hl' => by simp [hl']), add_zero,
@@ -1358,7 +1340,7 @@ theorem cqOf_block_prep (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
       Gate.kraus, hfs, hfs', hfh, maskTo_inl, maskTo_inl_inr, Matrix.mul_one, ← mulVec_mulVec,
       hcx, hcx', u1_mat, G1_mat_inl, pmat_inl, cnot_mulVec_pmat Sum.inr_ne_inl]
     rw [cqOf_liftF lv _ (fun _ => _) (fun _ => rfl), cqOf_liftF lv _ (fun _ => _) (fun _ => rfl),
-      mulVec_mulVec, pmat_mul_pmat, Matrix.smul_mulVec, cqOf_sg_smul, cqOf_pmat,
+      mulVec_mulVec, CSSTower.pmat_mul_pmat, Matrix.smul_mulVec, cqOf_sg_smul, cqOf_pmat,
       cmap_elim_single, update_elim_single, ← Sum.elim_add_add, ← Sum.elim_add_add]
     simp only [Sum.elim_inl, Sum.elim_inr, ← Pi.single_add]
     rw [mflip_eq_zero_of lv hm (x := Pi.single l _) (fun l' hl' => by simp [hl']), add_zero,

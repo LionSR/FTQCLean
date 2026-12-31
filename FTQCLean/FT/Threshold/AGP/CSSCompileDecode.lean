@@ -104,7 +104,7 @@ theorem track_eq_trackUpto (p : Pic) (r : Site P → Bool) :
   rfl
 
 /-- The decoder through the EC gadgets of a location keeps the decoded record. -/
-theorem reg_trEcs (p : Pic) (l : L) (r : Site P → Bool) (tr : CSSTower.TrSt Q L) (qs : List Q) :
+theorem trEcs_reg (p : Pic) (l : L) (r : Site P → Bool) (tr : CSSTower.TrSt Q L) (qs : List Q) :
     (trEcs P p l r tr qs).reg = tr.reg := by
   induction qs generalizing tr with
   | nil => rfl
@@ -192,7 +192,7 @@ theorem reg_track_of_isMeasAt (p : Pic) (r : Site C.prog → Bool) {l : C.L}
     intro tr htr
     rw [List.foldl_cons]
     refine ih (fun y hy => hP' y (List.mem_cons_of_mem _ hy)) _ ?_
-    rw [trStep, reg_trEcs]
+    rw [trStep, trEcs_reg]
     obtain ⟨j, op⟩ := x
     cases op with
     | prep q => exact htr

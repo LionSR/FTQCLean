@@ -53,21 +53,6 @@ private theorem pmat_conj_entry {Q : Type} [Fintype Q] [DecidableEq Q] (a b : Q 
       F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) (v + a) * F2.sign ℂ (b ⬝ᵥ (v + a)) := by
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply]
 
-/-- Two Pauli conjugations compose to the conjugation by the product, whose sign cancels. -/
-private theorem pmat_conj_pmat_conj {Q : Type} [Fintype Q] [DecidableEq Q] (a b a' b' : Q → F2)
-    (N : Matrix (Q → F2) (Q → F2) ℂ) :
-    pmat a b * (pmat a' b' * N * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
-      pmat (a + a') (b + b') * N * (pmat (a + a') (b + b'))ᴴ := by
-  refine Matrix.ext fun u v => ?_
-  rw [pmat_conj_entry, pmat_conj_entry, pmat_conj_entry, add_assoc u, add_assoc v]
-  have hs := F2.sign_mul_self (R := ℂ) (b ⬝ᵥ a')
-  simp only [dotProduct_add, add_dotProduct, F2.sign_add]
-  linear_combination (-F2.sign ℂ (b ⬝ᵥ u) * F2.sign ℂ (b' ⬝ᵥ u) * F2.sign ℂ (b' ⬝ᵥ a) * F2.sign ℂ
-    (b' ⬝ᵥ a') *
-    N (u + (a + a')) (v + (a + a')) * F2.sign ℂ (b ⬝ᵥ v) * F2.sign ℂ (b' ⬝ᵥ v) * F2.sign ℂ (b' ⬝ᵥ a)
-      *
-    F2.sign ℂ (b' ⬝ᵥ a') * F2.sign ℂ (b ⬝ᵥ a) * F2.sign ℂ (b ⬝ᵥ a)) * hs
-
 namespace SlotCode
 
 variable {S : Type} [Fintype S] [DecidableEq S]
@@ -290,7 +275,8 @@ theorem sum_slotProjFr_frame_magicPair (C : CSSCode Q) (q : cssLogPiv C) (A : Sl
     rw [SlotCode.slotProjFr_eq_slotProj_pmat_conj,
       show Pauli.toMatrix (GenPauli.ofSymp (f + e) : Pauli ((Q ⊕ Q) ⊕ S)) =
         pmat (Symp.x (f + e)) (Symp.z (f + e)) from rfl,
-      pmat_conj_pmat_conj, hx, hz, ← pmat_conj_pmat_conj, SlotCode.slotProj_pmat_conj_zero]
+      CSSTower.pmat_conj_pmat_conj, hx, hz, ← CSSTower.pmat_conj_pmat_conj,
+        SlotCode.slotProj_pmat_conj_zero]
   rw [sum_congr rfl fun σ _ => hsplit σ]
   refine (Finset.sum_equiv (Equiv.addRight zS) (t := univ.filter fun σ => A.dec σ = j)
     (g := fun σ => A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) *

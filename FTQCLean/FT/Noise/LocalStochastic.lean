@@ -57,6 +57,12 @@ variable {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
 def faultWeight (p : Loc → ℝ) (Φ : Finset Loc) : ℝ :=
   (∏ l ∈ Φ, p l) * ∏ l ∈ Φᶜ, (1 - p l)
 
+/-- The weight of a fault set as a product over all locations. -/
+theorem faultWeight_eq_prod (q : Loc → ℝ) (Φ : Finset Loc) :
+    faultWeight q Φ = ∏ a, if a ∈ Φ then q a else 1 - q a := by
+  rw [prod_ite, faultWeight]
+  congr 1 <;> refine prod_congr ?_ fun _ _ => rfl <;> ext l <;> simp
+
 theorem faultWeight_nonneg {p : Loc → ℝ} (hp0 : ∀ l, 0 ≤ p l) (hp1 : ∀ l, p l ≤ 1)
     (Φ : Finset Loc) : 0 ≤ faultWeight p Φ :=
   mul_nonneg (prod_nonneg fun l _ => hp0 l) (prod_nonneg fun l _ => sub_nonneg.mpr (hp1 l))

@@ -273,6 +273,26 @@ theorem shift_comm_mulVec {ι : Type} [Fintype ι] [DecidableEq ι] (a b : ι �
     (φ : (ι → F2) → ℂ) : shift a *ᵥ (shift b *ᵥ φ) = shift b *ᵥ (shift a *ᵥ φ) := by
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, shift_mul_shift, shift_mul_shift, add_comm]
 
+/-- A product of `X` checks acts on a branch of their measurement as the sign of its outcome. -/
+theorem _root_.ZFrame.shift_row_mul_xMeas {ι : Type} [Fintype ι] [DecidableEq ι] {κ : Type}
+    [Fintype κ] [DecidableEq κ] (H : Matrix κ ι F2) (r g : κ → F2) :
+    shift (Hᵀ *ᵥ g) * xMeas H r = F2.sign ℂ (r ⬝ᵥ g) • xMeas H r := by
+  have ht : ∑ h : κ → F2, F2.sign ℂ (r ⬝ᵥ h) • shift (Hᵀ *ᵥ (g + h)) =
+      F2.sign ℂ (r ⬝ᵥ g) • ∑ h : κ → F2, F2.sign ℂ (r ⬝ᵥ h) • shift (Hᵀ *ᵥ h) := by
+    rw [Finset.smul_sum]
+    exact Fintype.sum_equiv (Equiv.addLeft g) _ _ fun h => by
+      simp only [Equiv.coe_addLeft, smul_smul, dotProduct_add, Toric.Extraction.sign_add]
+      rw [← mul_assoc, F2.sign_mul_self, one_mul]
+  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, LatticeSurgery.Seam.Time.shift_mul_shift,
+    ← Matrix.mulVec_add, ht, smul_comm (F2.sign ℂ (r ⬝ᵥ g))]
+
+/-- An `X` shift commutes with the measurement of commuting `X` checks. -/
+theorem _root_.ZFrame.xMeas_mul_shift {ι : Type} [Fintype ι] [DecidableEq ι] {κ : Type}
+    [Fintype κ] [DecidableEq κ] (H : Matrix κ ι F2) (r : κ → F2) (u : ι → F2) :
+    xMeas H r * shift u = shift u * xMeas H r := by
+  simp only [xMeas, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum,
+    LatticeSurgery.Seam.Time.shift_mul_shift, add_comm u]
+
 /-- **The merged state is fixed by every product of merged `X` checks**: the bridges start in
 `|+⟩`, the seam measurements commute with the merged `X` checks, and their restriction to the
 patches is a product of patch `X` checks (Fig. 17.20). -/

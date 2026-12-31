@@ -266,7 +266,7 @@ theorem sum_CZ_sg (z : Q → Bool) (ℓ : Q → Fin 5 → F2) :
     congr 1
     refine Finset.sum_congr rfl fun q _ => ?_
     simp only [hℓ q]
-    rw [← Finset.sum_mul, ← bf_sum, hc q]
+    rw [← Finset.sum_mul, ← CSSTower.bf_sum, hc q]
   · push Not at hℓ
     obtain ⟨q0, k1, hk1⟩ := hℓ
     have hk10 : k1 ≠ 0 := fun h => hk1 (h ▸ rfl)
@@ -337,7 +337,8 @@ omit [DecidableEq D] [DecidableEq Q] [Fintype D] [Fintype Q] in
 /-- The `F2` line parities of a sum of two bit vectors. -/
 theorem ell_toF_add (A B : ((Q × Pos) ⊕ D) → Bool) (q : Q) (k : Fin 5) :
     ell D o (toF A + toF B) q k = F2.ofBool (lp o (blkW A q) k + lp o (blkW B q) k) := by
-  simp only [ell, Pi.add_apply, toF_apply, bf_add, lp, blkW, bf_sum, Finset.sum_add_distrib]
+  simp only [ell, Pi.add_apply, toF_apply, bf_add, lp, blkW, CSSTower.bf_sum,
+    Finset.sum_add_distrib]
 
 /-- The normalization of the encoder: `1 / √N`, `N` the number of valid words of a logical
 value. -/

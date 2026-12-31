@@ -46,7 +46,7 @@ theorem reset_kraus (p : reset.Index) (d : JointKet) :
     have val := congrFun (init_ket i) y
     unfold init at i val
     rw [Layer.kraus_ofOnsite] at val
-    exact (delta_product y 0).symm.trans val
+    exact (Fintype.prod_ite_apply_eq y 0).symm.trans val
   unfold reset at p ⊢
   rw [Layer.kraus_ofOnsite]
   funext y
@@ -54,7 +54,8 @@ theorem reset_kraus (p : reset.Index) (d : JointKet) :
   have mat (x : Joint) : (∏ j, resetPair.op (oldBits p j) (y j) (x j)) =
       (if y = 0 then 1 else 0 : ℂ) * (if x = oldBits p then 1 else 0) := by
     simp only [reset_entry, prod_mul_distrib]
-    exact congrArg₂ (· * ·) (delta_product y 0) (delta_product x (oldBits p))
+    exact congrArg₂ (· * ·) (Fintype.prod_ite_apply_eq y 0) (Fintype.prod_ite_apply_eq x
+      (oldBits p))
   change _ = d (oldBits p) * product vacuum vacuum y
   rw [← column initIndex]
   simp_rw [mat]

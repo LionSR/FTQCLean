@@ -953,21 +953,12 @@ noncomputable def wordMat (gl : List (MagicRealize.RGate ι)) (m : ℕ) :
     Matrix (ι → F2) (ι → F2) ℂ :=
   ((gl.take m).reverse.map MagicRealize.RGate.mat).prod
 
-/-- Every gate is unitary. -/
-theorem mat_mem_unitaryGroup (g : MagicRealize.RGate ι) :
-    g.mat ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  cases g with
-  | had q => exact Clifford.hadamard_mem_unitaryGroup q
-  | t q => exact Clifford.rot_mem_unitaryGroup _ q
-  | tdg q => exact Clifford.rot_mem_unitaryGroup _ q
-  | cx c u h => exact Clifford.cnot_mem_unitaryGroup h
-
 /-- The matrix of a word is unitary. -/
 theorem wordMat_mem_unitaryGroup (gl : List (MagicRealize.RGate ι)) (m : ℕ) :
     wordMat gl m ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
   Submonoid.list_prod_mem _ fun M hM => by
     obtain ⟨g, -, rfl⟩ := List.mem_map.mp hM
-    exact mat_mem_unitaryGroup g
+    exact MagicRealize.RGate.mat_mem_unitaryGroup g
 
 omit [DecidableEq ι] in
 /-- The basis vector `|0…0⟩` of the data qubits as a product. -/

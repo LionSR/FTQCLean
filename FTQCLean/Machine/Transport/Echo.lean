@@ -153,21 +153,20 @@ theorem turn_star (t : ℝ) : (turn t)ᴴ = turn (-t) := by
   · rw [conjTranspose_apply, turn, turn, diagonal_apply_ne _ h, diagonal_apply_ne _ (Ne.symm h),
       star_zero]
 
-def bit : Matrix F2 F2 ℂ := Matrix.of fun x y => if x = y + 1 then 1 else 0
-
-theorem bit_star : bitᴴ = bit := by
+theorem bit_star : bitᴴ = Universality.pauliX := by
   ext x y
   have h : y = x + 1 ↔ x = y + 1 := by
     constructor <;> intro h <;> simp [h, add_assoc, F2.add_self]
-  simp [bit,h]
+  simp [Universality.pauliX,h]
 
-theorem bit_sq : bit * bit = 1 := by
+theorem bit_sq : Universality.pauliX * Universality.pauliX = 1 := by
   ext x y
-  simp [Matrix.mul_apply, bit, mul_ite, Matrix.one_apply, add_assoc, F2.add_self]
+  simp [Matrix.mul_apply, Universality.pauliX, mul_ite, Matrix.one_apply, add_assoc, F2.add_self]
 
-theorem turn_flip (t : ℝ) : bit * turn t * bit = turn (-t) := by
+theorem turn_flip (t : ℝ) : Universality.pauliX * turn t * Universality.pauliX = turn (-t) := by
   ext x y
-  simp only [Matrix.mul_apply, turn, bit, mul_ite, Matrix.of_apply, mul_one, mul_zero,
+  simp only [Matrix.mul_apply, turn, Universality.pauliX, mul_ite, Matrix.of_apply, mul_one,
+    mul_zero,
     sum_ite_eq', mem_univ, ite_true, diagonal_apply, add_assoc, F2.add_self, add_zero]
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [F2.add_self]
@@ -202,10 +201,11 @@ theorem rotation_diagonal (θ : A → ℝ) :
 
 /-- The mathematical product pulse is precisely the action of the
 checked Raman instruction. -/
-theorem pi_flip : zeroOp (flips (univ : Finset A).toList) = piKron fun _ : A => bit := by
+theorem pi_flip : zeroOp (flips (univ : Finset A).toList) = piKron fun _ : A =>
+    Universality.pauliX := by
   ext x y
   rw [global, Pauli.toMatrix_apply, piKron_apply]
-  simp [bit, prod_ite_zero, funext_iff]
+  simp [Universality.pauliX, prod_ite_zero, funext_iff]
 
 theorem reverse_phase (θ : A → ℝ) :
     zeroOp (flips univ.toList) * rotation θ * zeroOp (flips univ.toList) = rotation (-θ) := by

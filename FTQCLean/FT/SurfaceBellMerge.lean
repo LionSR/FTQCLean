@@ -337,17 +337,19 @@ noncomputable def rawSplit (f : Faults m T) (r : SplitTape m T) :=
 theorem rawSplit_tp (f : Faults m T) : Kraus.IsTP (rawSplit f) := by
   have tp (i : Fin (T + 1)) : Kraus.IsTP (mergedRound f i) := by
     have a := tp_correct (tp_measured (f.scan i))
-      (A := fun _ => zph (FrameDem.data f.extra i.castSucc)) (fun _ => pauli_isometry _)
+      (A := fun _ => zph (FrameDem.data f.extra i.castSucc)) (fun _ =>
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
     have b := tp_relabel (tp_xMeas (surfaceMergeHX m)) (Equiv.addRight (FrameDem.flip f.extra i))
     exact tp_pair a (L := fun _ v => xMeas (surfaceMergeHX m) (v + FrameDem.flip f.extra i))
       (fun _ => b)
-  have a := tp_runPrefix (attach m) (attach_isometry m) (mergedRound f) tp
+  have a := tp_runPrefix (attach m) (LatticeSurgery.Seam.attach_isometry m) (mergedRound f) tp
   have b := tp_correct a (A := fun _ => zph (FrameDem.data f.extra (Fin.last (T + 1))))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have c := tp_pair b (L := fun _ => @bridgeRead m) (fun _ => tp_bridgeRead m)
   have d := tp_correct c (A := fun v => Pauli.toMatrix (Split.frame v.2))
-    (fun _ => pauli_isometry _)
-  exact tp_correct d (A := fun _ => shift f.terminal) (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+  exact tp_correct d (A := fun _ => shift f.terminal) (fun _ =>
+    (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 end Split
 

@@ -664,7 +664,7 @@ theorem fork_tensor : Matrix.piKron (fun _ : I =>
     columnsOf fun z : X × Y => (z.1, identical I z.2)) =
     columnsOf (fun z : I → X × Y => fun i => ((z i).1, identical I (z i).2)) := by
   ext x y
-  exact delta_product x (fun i => ((y i).1, identical I (y i).2))
+  exact Fintype.prod_ite_apply_eq x (fun i => ((y i).1, identical I (y i).2))
 
 omit [DecidableEq X] in
 theorem feed_support {V : Matrix (I → X) (I → X × Y) ℂ}

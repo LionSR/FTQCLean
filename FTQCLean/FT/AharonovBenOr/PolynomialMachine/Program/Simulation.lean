@@ -188,7 +188,7 @@ theorem blanks_source (L : Layout (fieldPorts p) X) [Occupied L] [Nonempty I] (k
       freshState fun _ : I => origin L := by
     ext x i
     rw [Matrix.mul_apply, Fintype.sum_unique]
-    exact (mul_one _).trans (delta_product x _)
+    exact (mul_one _).trans (Fintype.prod_ite_apply_eq x _)
   rw [h₁] at h
   refine (congrArg (· ∈ Window s (freshState fun _ : I => origin L)) ?_).mpr h
   ext x i
@@ -309,7 +309,7 @@ theorem cleanBank_gram {A S Q : Ports} {E : Mat (words S Q) Q} (hE : Eᴴ * E = 
     _ = ∏ c, ∑ x : S → Q, star (E x (a c)) * E x (b c) :=
       (Fintype.prod_sum fun (c : A) (x : S → Q) => star (E x (a c)) * E x (b c)).symm
     _ = ∏ c, if a c = b c then 1 else 0 := prod_congr rfl fun c _ => hh c
-    _ = _ := by rw [delta_product, Matrix.one_apply]
+    _ = _ := by rw [Fintype.prod_ite_apply_eq, Matrix.one_apply]
 
 omit [DecidableEq Y] in
 /-- Encoding every register in its own block is an isometry. -/

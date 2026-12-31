@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.EastinKnill
 import Mathlib.Topology.Algebra.Star.Unitary
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # One-parameter subgroups of closed subgroups of `U(d)`
@@ -65,14 +66,6 @@ open scoped Matrix
 namespace ClosedSubgroupTangent
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-theorem conjTranspose_mul_self' {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
-    Uᴴ * U = 1 :=
-  Unitary.star_mul_self_of_mem hU
-
-theorem mul_conjTranspose_self' {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
-    U * Uᴴ = 1 :=
-  Unitary.mul_star_self_of_mem hU
 
 /-- The inverse in the unitary group is the conjugate transpose. -/
 theorem coe_inv' (g : Matrix.unitaryGroup n ℂ) :
@@ -140,15 +133,15 @@ theorem mem_lieAlgebra_iff {K : Subgroup (Matrix.unitaryGroup n ℂ)} {X : Matri
 
 /-- A unitary matrix is a unit of the matrix ring. -/
 theorem isUnit_coe (g : Matrix.unitaryGroup n ℂ) : IsUnit (g : Matrix n n ℂ) :=
-  ⟨⟨g, (g : Matrix n n ℂ)ᴴ, mul_conjTranspose_self' g.property,
-    conjTranspose_mul_self' g.property⟩, rfl⟩
+  ⟨⟨g, (g : Matrix n n ℂ)ᴴ, Matrix.mul_conjTranspose_of_mem_unitaryGroup g.property,
+    Matrix.conjTranspose_mul_of_mem_unitaryGroup g.property⟩, rfl⟩
 
 /-- `exp(g X g†) = g exp(X) g†` for a unitary `g`. -/
 theorem exp_conj_unitary (g : Matrix.unitaryGroup n ℂ) (X : Matrix n n ℂ) :
     NormedSpace.exp ((g : Matrix n n ℂ) * X * (g : Matrix n n ℂ)ᴴ) =
       (g : Matrix n n ℂ) * NormedSpace.exp X * (g : Matrix n n ℂ)ᴴ := by
   have hinv : (g : Matrix n n ℂ)⁻¹ = (g : Matrix n n ℂ)ᴴ :=
-    Matrix.inv_eq_left_inv (conjTranspose_mul_self' g.property)
+    Matrix.inv_eq_left_inv (Matrix.conjTranspose_mul_of_mem_unitaryGroup g.property)
   rw [← hinv]
   exact Matrix.exp_conj _ X (isUnit_coe g)
 
@@ -193,7 +186,7 @@ theorem isClosed_phaseClass [Nonempty n] (h : Matrix.unitaryGroup n ℂ) :
     constructor
     · rintro ⟨c, hc⟩ i j
       change _ = _
-      rw [hc, Matrix.smul_mul, mul_conjTranspose_self' h.property]
+      rw [hc, Matrix.smul_mul, Matrix.mul_conjTranspose_of_mem_unitaryGroup h.property]
       by_cases hij : i = j
       · subst hij; simp
       · simp [hij]
@@ -207,7 +200,7 @@ theorem isClosed_phaseClass [Nonempty n] (h : Matrix.unitaryGroup n ℂ) :
         rw [hW' i j, Matrix.smul_apply, Matrix.one_apply]
         split_ifs <;> simp
       calc (W : Matrix n n ℂ) = (W : Matrix n n ℂ) * ((h : Matrix n n ℂ)ᴴ * h) := by
-            rw [conjTranspose_mul_self' h.property, Matrix.mul_one]
+            rw [Matrix.conjTranspose_mul_of_mem_unitaryGroup h.property, Matrix.mul_one]
         _ = ((W : Matrix n n ℂ) * (h : Matrix n n ℂ)ᴴ) * h := (Matrix.mul_assoc _ _ _).symm
         _ = _ := by rw [hsc, Matrix.smul_mul, Matrix.one_mul]
   rw [hset]
@@ -254,7 +247,7 @@ theorem not_finiteModPhases_of_pow [Nonempty n] {S : Set (Matrix.unitaryGroup n 
   have hc0 : ∀ k, c k ≠ 0 := fun k h0 ↦ by
     have h1 := hc k
     rw [h0, zero_smul] at h1
-    have h2 := conjTranspose_mul_self' (U ^ k).property
+    have h2 := Matrix.conjTranspose_mul_of_mem_unitaryGroup (U ^ k).property
     rw [h1, Matrix.conjTranspose_zero, Matrix.zero_mul] at h2
     exact zero_ne_one h2
   -- Both are phase multiples of the same unitary.
@@ -270,7 +263,7 @@ theorem not_finiteModPhases_of_pow [Nonempty n] {S : Set (Matrix.unitaryGroup n 
       ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
         ((U ^ a : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) := by
     rw [hsplit, Submonoid.coe_mul]
-  have hUa := mul_conjTranspose_self' (U ^ a).property
+  have hUa := Matrix.mul_conjTranspose_of_mem_unitaryGroup (U ^ a).property
   calc ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)
       = ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
           (((U ^ a : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *

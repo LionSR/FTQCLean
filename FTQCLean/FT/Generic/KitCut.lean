@@ -327,15 +327,6 @@ theorem extend_extend {α β γ : Type} {f : α → β} (hf : Function.Injective
   · rw [Function.extend_apply' _ _ _ h, Function.extend_apply' _ _ _ h,
       Function.extend_apply' _ _ _ h]
 
-/-- Extending the restriction of a function along an injective map gives back the function. -/
-theorem extend_comp_self {α β γ : Type} {f : α → β} (hf : Function.Injective f)
-    (e : β → γ) : Function.extend f (fun a => e (f a)) e = e := by
-  funext b
-  by_cases h : ∃ a, f a = b
-  · obtain ⟨a, rfl⟩ := h
-    rw [hf.extend_apply]
-  · rw [Function.extend_apply' _ _ _ h]
-
 /-- Every shape has an outcome. -/
 theorem nonempty_O (σ : A.Sh) (q : A.P σ) :
     Nonempty (A.O σ) := by
@@ -652,7 +643,7 @@ theorem exists_alone_gad (j : Fin (n + 2)) (m : M × (B → Sc)) :
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk :=
     { K.copyGad C j m.1 m.2 with blk_sub := fun i => (K.blk_gadLoc C j i _).le }
   have hm : D.ext (fun c => m.2 (C.prog.pos j c)) = m :=
-    Prod.ext rfl (extend_comp_self (C.prog.pos j).injective m.2)
+    Prod.ext rfl ((C.prog.pos j).injective.extend_comp_self m.2)
   have hl := List.pairwise_lt_finRange (K.ng (C.prog.sh j) + 2)
   simp only [dlab, Alphabet.vis_rep]
   rw [K.gadList_eq C j]
@@ -666,7 +657,7 @@ theorem exists_alone_gad (j : Fin (n + 2)) (m : M × (B → Sc)) :
     rwa [hm] at h
   · have h0 : ((C.m0, fun _ => K.s0) : M × (B → Sc)) =
         (C.m0, Function.extend (C.prog.pos j) (fun _ => K.s0) fun _ => K.s0) :=
-      Prod.ext rfl (extend_comp_self (C.prog.pos j).injective _).symm
+      Prod.ext rfl ((C.prog.pos j).injective.extend_comp_self _).symm
     rw [h0, K.runMem_gad C j]
     exact K.fin_runMem_copyGad C j _ _ _ _ _ _ o
 

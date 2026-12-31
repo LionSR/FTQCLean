@@ -85,7 +85,7 @@ theorem record_eq (s : C → F2) :
   rw [record, Matrix.mul_apply]
   simp only [finish_apply, ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
   rw [h, Frame.pos, Matrix.smul_apply, project, Matrix.diagonal_mul, zph_eq,
-    Matrix.diagonal_mul, Frame.shift_entry, smul_eq_mul]
+    Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply, smul_eq_mul]
   simp only [packed]
   by_cases e : y = b + (S.frame f).x
   · subst y

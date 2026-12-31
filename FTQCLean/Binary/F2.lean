@@ -212,4 +212,43 @@ theorem toPhase_injective : Function.Injective toPhase := by
 @[simp] theorem toPhase_add_self (a : F2) : toPhase a + toPhase a = 0 := by
   revert a; decide
 
+/-- Adding a single entry to a vector updates it at that entry. -/
+theorem add_single_eq_update {ι : Type*} [DecidableEq ι] (f : ι → F2) (a : ι) (c : F2) :
+    f + Pi.single a c = Function.update f a (f a + c) := by
+  funext r
+  by_cases hr : r = a
+  · subst hr
+    simp
+  · simp [hr]
+
+/-- A sum over the words that agree with `u` outside `x` is a sum over the value at `x`. -/
+theorem sum_ite_agree {κ M : Type*} [Fintype κ] [DecidableEq κ] [AddCommMonoid M] (x : κ)
+    (u : κ → F2) (f : (κ → F2) → M) :
+    ∑ u', (if ∀ k, k ≠ x → u' k = u k then f u' else 0) =
+      ∑ a, f (Function.update u x a) := by
+  have e : Finset.univ.filter (fun u' : κ → F2 => ∀ k, k ≠ x → u' k = u k) =
+      Finset.univ.image (Function.update u x) := by
+    ext u'
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro h
+      refine ⟨u' x, funext fun k => ?_⟩
+      by_cases hk : k = x
+      · subst hk
+        simp
+      · simp [hk, h k hk]
+    · rintro ⟨a, rfl⟩ k hk
+      simp [hk]
+  rw [← Finset.sum_filter, e,
+    Finset.sum_image fun a _ b _ h => Function.update_injective u x h]
+
 end F2
+
+/-- Overwriting a word on the image of an injective map by its own values there does nothing. -/
+theorem _root_.Function.Injective.extend_comp_self {α β γ : Type*} {j : α → β}
+    (hj : Function.Injective j) (y : β → γ) : Function.extend j (y ∘ j) y = y := by
+  funext q
+  by_cases h : ∃ a, j a = q
+  · obtain ⟨a, rfl⟩ := h
+    rw [hj.extend_apply, Function.comp_apply]
+  · rw [Function.extend_apply' _ _ _ h]

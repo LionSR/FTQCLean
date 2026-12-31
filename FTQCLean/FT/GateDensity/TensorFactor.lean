@@ -86,7 +86,7 @@ theorem factor_exp (X : MA) :
 def located (e : N ≃ A × B) : UA →* Un where
   toFun g := ⟨factor e g.val, by
     rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-    rw [factor_star, ← map_mul, conjTranspose_mul_self' g.property, map_one]⟩
+    rw [factor_star, ← map_mul, Matrix.conjTranspose_mul_of_mem_unitaryGroup g.property, map_one]⟩
   map_one' := Subtype.ext (map_one (factor e))
   map_mul' g h := Subtype.ext (map_mul (factor e) g.val h.val)
 

@@ -33,7 +33,7 @@ variable {m : ℕ}
 noncomputable def scale (m : ℕ) := (rect m m).ket0 0 * nX m
 
 theorem scale_ne (m : ℕ) : scale m ≠ 0 :=
-  mul_ne_zero (rect m m).ket0_zero_ne (SurfaceComputation.nX_ne_zero m)
+  mul_ne_zero (rect m m).ket0_zero_ne (SurfaceUniversal.nX_ne_zero m)
 
 theorem decoded_mem (m : ℕ) (v : F2 → ℂ) :
     decodedKet m v ∈ (surfaceCode m).toStabCode.codeSpace :=
@@ -60,7 +60,7 @@ theorem enc_eq (m : ℕ) (v : F2 → ℂ) :
   rw [hv, scale, decodedKet]
   simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, ket_apply_smul, mul_ite,
     mul_zero, Finset.sum_ite_eq', mem_univ, ↓reduceIte]
-  field_simp [SurfaceComputation.nX_ne_zero m]
+  field_simp [SurfaceUniversal.nX_ne_zero m]
 
 noncomputable def readout (m : ℕ) : Matrix F2 (PatchWord m) ℂ :=
   (exists_readout m).choose

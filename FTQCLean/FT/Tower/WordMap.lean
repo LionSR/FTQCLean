@@ -40,14 +40,6 @@ theorem liftMat_apply (j : A → B) (M : Matrix (A → F2) (A → F2) ℂ) (y x 
   unfold liftMat
   exact @if_congr _ _ _ (Classical.dec _) _ _ _ _ _ Iff.rfl rfl rfl
 
-theorem extend_comp_of_injective {j : A → B} (hj : Function.Injective j) (y : B → F2) :
-    Function.extend j (y ∘ j) y = y := by
-  funext q
-  by_cases h : ∃ a, j a = q
-  · obtain ⟨a, rfl⟩ := h
-    rw [hj.extend_apply, Function.comp_apply]
-  · rw [Function.extend_apply' _ _ _ h]
-
 end Def
 
 section Lift
@@ -85,7 +77,7 @@ theorem liftMat_one {j : A → B} (hj : Function.Injective j) :
   refine Matrix.mulVec_injective (funext fun Ψ => funext fun y => ?_)
   rw [liftMat_mulVec hj, sum_eq_single (y ∘ j) (fun a _ h => by
     rw [Matrix.one_apply_ne (Ne.symm h), zero_mul]) (fun h => (h (mem_univ _)).elim),
-    Matrix.one_apply_eq, one_mul, extend_comp_of_injective hj, Matrix.one_mulVec]
+    Matrix.one_apply_eq, one_mul, hj.extend_comp_self, Matrix.one_mulVec]
 
 theorem liftMat_mul {j : A → B} (hj : Function.Injective j) (M N : Matrix (A → F2) (A → F2) ℂ) :
     liftMat j (M * N) = liftMat j M * liftMat j N := by
@@ -235,14 +227,9 @@ theorem rot_mul_rot_neg (θ : ℝ) (a : A) : Clifford.rot θ a * Clifford.rot (-
   push_cast
   ring
 
-theorem inv_sqrt_two_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem qubit_hadamard_mul_self : Qubit.hadamard * Qubit.hadamard = 1 := by
   ext a b
-  rw [Qubit.hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_sqrt_two_mul_self,
+  rw [Qubit.hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Clifford.inv_sqrt_two_mul_self,
     Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, show ∀ f : F2 → ℂ, ∑ x : F2, f x = f 0 +
       f 1 from Fin.sum_univ_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>

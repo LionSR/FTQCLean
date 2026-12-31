@@ -153,7 +153,7 @@ theorem uses_top (hout' : Function.Injective out') (c : Choice (CQ S M W) (CL S 
         by_contra hn
         rw [Op.port_eq_none.mpr hn] at hq
         exact Option.some_ne_none j hq.symm
-      rw [supp_map] at this
+      rw [CSSTower.Op.supp_map] at this
       obtain ⟨q', -, hq'⟩ := List.mem_map.mp this
       exact Sum.inr_ne_inl hq'
     · refine hh q w hw _ ?_
@@ -238,7 +238,7 @@ theorem wires_lift (c : Choice (CQ S M W) (CL S M W)) (i : ι) (k : Fin (M + 1))
       by_contra hn
       rw [Op.port_eq_none.mpr hn] at hq
       exact Option.some_ne_none j hq.symm
-    rw [liftLoc, supp_map] at hs
+    rw [liftLoc, CSSTower.Op.supp_map] at hs
     obtain ⟨q', -, rfl⟩ := List.mem_map.mp hs
     change (x.2.map (inQ i k) (inQ_injective i k)).port (inQ i k q') = some j at hq
     rw [Op.port_map] at hq
@@ -263,7 +263,7 @@ theorem wires_lift_of_ne (c : Choice (CQ S M W) (CL S M W)) {i i' : ι} {k k' : 
     rw [wireStep_liftLoc, foldl_pick_inQ, foldl_moveOf_off 𝒞 c _ _ fun g hg hq => ?_]
     · rw [Op.port_eq_none.mpr fun hq => ?_]
       · rfl
-      · rw [liftLoc, supp_map] at hq
+      · rw [liftLoc, CSSTower.Op.supp_map] at hq
         obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
         exact inQ_ne (fun h => hne ⟨h.1.symm, h.2.symm⟩) _ _ hq'
     · obtain ⟨g', -, rfl⟩ := List.mem_map.mp hg
@@ -292,7 +292,7 @@ theorem wires_top_cases (c : Choice (CQ S M W) (CL S M W)) (i : ι) (k : Fin (M 
           (Sum.inr q) = h' (Sum.inr q) := fun x h' => by
     rw [foldl_moveOf_off 𝒞 c _ _ fun g hg hq => ?_, Op.port_eq_none.mpr fun hq => ?_]
     · rfl
-    · rw [liftLoc, supp_map] at hq
+    · rw [liftLoc, CSSTower.Op.supp_map] at hq
       obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
       exact Sum.inl_ne_inr hq'
     · obtain ⟨g', -, rfl⟩ := List.mem_map.mp hg

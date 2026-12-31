@@ -185,10 +185,10 @@ theorem supp_of_block {L Q : Type} [DecidableEq L] [DecidableEq Q] {P : List (L 
     {x : L × Op Q} {y : Site P × Op (FQ P)} (hy : y ∈ blockProg P x) {q : Q} {m : Fin 7}
     (hz : ((Sum.inl q, m) : FQ P) ∈ y.2.supp) : q ∈ x.2.supp := by
   rcases mem_blockProg hy with ⟨g, rfl⟩ | ⟨k, h, g, -, h2, rfl⟩
-  · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩
+  · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩
     · exact Sum.inl_injective (congrArg Prod.fst he) ▸ hq
     · simp [gb] at he
-  · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩
+  · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩
     · exact Sum.inl_injective (congrArg Prod.fst he) ▸ h2
     · simp [eb] at he
 

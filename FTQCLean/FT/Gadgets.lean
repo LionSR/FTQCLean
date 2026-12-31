@@ -1323,8 +1323,8 @@ theorem steaneEC_Z_propagation (e_x e_z a_x a_z : ι → F2) :
   · cases b <;> simp [transversalCNOTRevAut, transversalCNOTRevFun]
   · simp [transversalCNOTRevAut, transversalCNOTRevFun]
 
-/-- Helper: every codeword of a CSS code `C` is invariant under translation by `C.C_X`. -/
-private theorem cssCode_codeSpace_shift [DecidableEq ι] {C : CSSCode ι}
+/-- A code state is invariant under shifts by `X` stabilizers. -/
+theorem apply_add_of_mem_codeSpace [DecidableEq ι] {C : CSSCode ι}
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ C.toStabCode.codeSpace) (y : ι → F2) {x : ι → F2}
     (hx : x ∈ C.C_X) : ψ (y + x) = ψ y := by
   have hfix := congrFun (hψ (Pauli.ofX x) (CSSCode.ofX_mem_toStabCode hx)) y
@@ -1355,7 +1355,7 @@ theorem transversalCNOTRev_mulVec_tensorBlock_steaneZeroState [DecidableEq ι] {
     sub_zero]
   by_cases ha : (fun i => t (true, i)) ∈ C.C_X
   · simp only [ha, ↓reduceIte, mul_one]
-    exact cssCode_codeSpace_shift hψ (fun i => t (false, i)) ha
+    exact apply_add_of_mem_codeSpace hψ (fun i => t (false, i)) ha
   · simp [ha]
 
 /-- The unnormalized `X`-basis eigenstate `|m_X⟩ = ∑_y (-1)^{m · y} |y⟩`. -/

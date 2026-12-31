@@ -67,10 +67,6 @@ theorem signal (i : Fin b) :
   unfold diff
   split_ifs <;> rfl
 
-private theorem branch {a b : Prop} {d : Decidable a} {e : Decidable b}
-    {x y : Stamp} (h : a ↔ b) : @ite Stamp a d x y = @ite Stamp b e x y :=
-  @ite_cond_congr Stamp a b d e x y (propext h)
-
 theorem rest (i : Fin b) (v : Memory.Extraction.Vertex P Z X) (t : Memory.Extraction.Beat)
     (h : ¬ (v = .inr (.inl c) ∧ t = zBeat Memory.Extraction.last)) :
     atRound (noise B (reset B hw c S R)) (i.castLE hw) v t =
@@ -87,7 +83,7 @@ theorem rest (i : Fin b) (v : Memory.Extraction.Vertex P Z X) (t : Memory.Extrac
     simp only [mem_map]
     exact exists_congr fun l => and_congr_left fun eq => ToggleLaw.off _ _ _ (e l eq)
   simp only [atRound, noise, draw, Plan.draw, Reservation.path, id_eq]
-  exact branch same
+  exact if_congr same rfl rfl
 
 end Column
 

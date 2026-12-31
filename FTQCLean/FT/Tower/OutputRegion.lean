@@ -168,8 +168,8 @@ theorem Closed.liftS {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) {S : S
       obtain ⟨k, b, g, h3, -, rfl⟩ := mem_ecsOf hs
       obtain ⟨k', b', g', h5, -, rfl⟩ := mem_ecsOf ht
       have hk : k = k' := by
-        rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩ <;>
-          rcases QLocal.supp_ecOp _ _ _ _ hz' with ⟨i', h⟩ | ⟨c', i', h⟩ <;>
+        rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩ <;>
+          rcases CSSTower.supp_ecOp _ _ _ _ hz' with ⟨i', h⟩ | ⟨c', i', h⟩ <;>
           simp only [eb, Prod.mk.injEq, Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq,
             false_and] at h
         · exact Subtype.ext (Prod.ext (h3.trans h5.symm) h.1)
@@ -184,23 +184,23 @@ theorem Closed.liftS {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) {S : S
     have hd : ∃ q i, z = (Sum.inl q, i) := by
       rcases mem_blockProg hs with ⟨g, rfl⟩ | ⟨k, h', g, h3, -, rfl⟩ <;>
         rcases mem_blockProg ht with ⟨g', rfl⟩ | ⟨k', h'', g', h5, -, rfl⟩
-      · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q, -, i, rfl⟩ | ⟨c, i, rfl⟩
+      · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q, -, i, rfl⟩ | ⟨c, i, rfl⟩
         · exact ⟨q, i, rfl⟩
-        · rcases QLocal.supp_gadOp _ _ _ hz' with ⟨q, -, i', h⟩ | ⟨c', i', h⟩ <;>
+        · rcases CSSTower.supp_gadOp _ _ _ hz' with ⟨q, -, i', h⟩ | ⟨c', i', h⟩ <;>
             simp only [gb, Prod.mk.injEq, Sum.inr.injEq, Sum.inl.injEq, reduceCtorEq,
               false_and] at h
           exact absurd (congrArg (BitTower.lpos (skel P)) h.1.1) hlt.ne
-      · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q, -, i, rfl⟩ | ⟨c, i, rfl⟩
+      · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q, -, i, rfl⟩ | ⟨c, i, rfl⟩
         · exact ⟨q, i, rfl⟩
-        · rcases QLocal.supp_ecOp _ _ _ _ hz' with ⟨i', h⟩ | ⟨c', i', h⟩ <;>
+        · rcases CSSTower.supp_ecOp _ _ _ _ hz' with ⟨i', h⟩ | ⟨c', i', h⟩ <;>
             simp [gb, eb] at h
-      · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
+      · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
         · exact ⟨_, i, rfl⟩
-        · rcases QLocal.supp_gadOp _ _ _ hz' with ⟨q, -, i', h⟩ | ⟨c', i', h⟩ <;>
+        · rcases CSSTower.supp_gadOp _ _ _ hz' with ⟨q, -, i', h⟩ | ⟨c', i', h⟩ <;>
             simp [gb, eb] at h
-      · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
+      · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
         · exact ⟨_, i, rfl⟩
-        · rcases QLocal.supp_ecOp _ _ _ _ hz' with ⟨i', h⟩ | ⟨c', i', h⟩ <;>
+        · rcases CSSTower.supp_ecOp _ _ _ _ hz' with ⟨i', h⟩ | ⟨c', i', h⟩ <;>
             simp only [eb, Prod.mk.injEq, Sum.inr.injEq, reduceCtorEq, false_and] at h
           have hab : a.1 = b.1 := by rw [← h3, ← h5, h.1.1]
           exact absurd (congrArg (BitTower.lpos (skel P)) hab) hlt.ne
@@ -217,7 +217,7 @@ theorem Closed.liftS {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) {S : S
     have hbS : b.1 ∈ S := by
       rcases mem_blockProg hs with ⟨g, rfl⟩ | ⟨k, h', g, h3, -, rfl⟩
       · exact h.of_lt hP ha hb hlt hS ⟨q, hqa, hqb⟩
-      · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i', h⟩ | ⟨c, i', h⟩ <;>
+      · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i', h⟩ | ⟨c, i', h⟩ <;>
           simp only [eb, Prod.mk.injEq, Sum.inl.injEq, reduceCtorEq, false_and] at h
         exact h2 k b hb (h.1 ▸ hqb) (h3 ▸ hlt) hS
     rcases mem_blockProg ht with ⟨g', rfl⟩ | ⟨k', h'', g', h5, h6, rfl⟩
@@ -425,10 +425,10 @@ theorem only_liftS (hP : (P.map Prod.fst).Nodup)
     (hz : ((Sum.inl (o j), n) : FQ P) ∈ s.2.supp) : j = i := by
   obtain ⟨x, hx, hs⟩ := List.mem_flatMap.1 hs
   rcases mem_blockProg hs with ⟨g, rfl⟩ | ⟨k, h', g, -, -, rfl⟩
-  · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q, hq, n', he⟩ | ⟨c, n', he⟩ <;>
+  · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q, hq, n', he⟩ | ⟨c, n', he⟩ <;>
       simp only [gb, Prod.mk.injEq, Sum.inl.injEq, reduceCtorEq, false_and] at he
     exact h j x hx hS (he.1 ▸ hq)
-  · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨n', he⟩ | ⟨c, n', he⟩ <;>
+  · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨n', he⟩ | ⟨c, n', he⟩ <;>
       simp only [eb, Prod.mk.injEq, Sum.inl.injEq, reduceCtorEq, false_and] at he
     obtain ⟨op, h1, h2⟩ := cons_mem hP k
     exact h j _ h1 hS (he.1 ▸ h2)

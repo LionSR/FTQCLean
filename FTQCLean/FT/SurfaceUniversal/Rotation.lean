@@ -92,12 +92,12 @@ private theorem eq_of_mem_codeSpace {ψ : (SurfaceQubit m → F2) → ℂ}
   by_cases h1 : x ∈ (surfaceCode m).C_X
   · have h2 : x + surfaceXLog m ∉ (surfaceCode m).C_X := fun h => not_mem_of_add_surfaceXLog h h1
     simp only [h1, h2, ↓reduceIte, mul_one, mul_zero, add_zero]
-    simpa using apply_add_of_mem hψ 0 h1
+    simpa using Gadget.apply_add_of_mem_codeSpace hψ 0 h1
   · by_cases h2 : x + surfaceXLog m ∈ (surfaceCode m).C_X
     · simp only [h1, h2, ↓reduceIte, mul_one, mul_zero, zero_add]
       have e : surfaceXLog m + (x + surfaceXLog m) = x := by
         rw [add_comm x, ← add_assoc, F2.vec_add_self, zero_add]
-      rw [← apply_add_of_mem hψ (surfaceXLog m) h2, e]
+      rw [← Gadget.apply_add_of_mem_codeSpace hψ (surfaceXLog m) h2, e]
     · simp only [h1, h2, ↓reduceIte, add_zero] at hc ⊢
       have h3 : x ∉ (surfaceCode m).C_Z.dual := fun h => by simp [h] at hc
       simp [apply_eq_zero_of_not_mem hψ h3]

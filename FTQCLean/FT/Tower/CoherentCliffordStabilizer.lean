@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordPush
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The stabilizer formalism at level `0`: every period of a Clifford circuit is a stabilizer flip
@@ -194,10 +195,6 @@ theorem toMatrix_eq_pmat (π : Pauli Q) :
 theorem toMatrix_mul_conjTranspose (π : Pauli Q) :
     Pauli.toMatrix π * (Pauli.toMatrix π)ᴴ = 1 :=
   Matrix.mem_unitaryGroup_iff.mp (Pauli.toMatrix_mem_unitaryGroup π)
-
-theorem conjTranspose_toMatrix_mul (π : Pauli Q) :
-    (Pauli.toMatrix π)ᴴ * Pauli.toMatrix π = 1 :=
-  Matrix.mem_unitaryGroup_iff'.mp (Pauli.toMatrix_mem_unitaryGroup π)
 
 /-- Conjugating by a Pauli operator ignores its phase. -/
 theorem conj_toMatrix (π : Pauli Q) (G : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -625,10 +622,10 @@ theorem chain_pairing (D : STower.Circuit Out) (a : D.L → Bool) :
       chain_pairing D a P _ V (fun y hy => hsub y (List.mem_cons_of_mem _ hy)) hnd.2 hP W ε hW
     have hheis := skraus_heisO (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) (a x.1) x.2 0
       (sback D.basis D.had D.ph D.dg a 0 P W)
-    rw [flipOf_zero] at hheis
+    rw [CSSTower.flipOf_zero] at hheis
     have hcs : ∀ m : Bool, (((if a x.1 && isMeas x.2 && (m + false) then -1 else 1 : ℝ)) : ℂ) =
         csg (a x.1 && isMeas x.2) m := fun m => by
-      rw [bool_add_false]
+      rw [Bool.add_false]
       rfl
     simp only [hcs] at hheis
     rw [sback_cons, Pi.zero_apply, ← hheis, conj_heis_step _ _ hν hK, ih]
@@ -698,7 +695,7 @@ theorem pmat4_ne_zero (w : PV Q) : pmat4 w ≠ 0 := by
   have e : pmat4 w = Pauli.toMatrix (⟨toF w.2.1, toF w.2.2, w.1⟩ : Pauli Q) := by
     rw [toMatrix_eq_pmat, pmat4, Pauli.phaseChar_apply]
   simp only [Matrix.mul_zero] at h2
-  rw [e, conjTranspose_toMatrix_mul] at h2
+  rw [e, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))] at h2
   exact one_ne_zero h2
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -721,7 +718,7 @@ theorem insert_step (β h p d : Bool) {op : Op Q} {q : Q} (hop : op = .prep q �
         ν b • (Pauli.toMatrix (if β then Pauli.X q else Pauli.Z q) *
           skraus β h p d op 0 (b + false)) := by
   rw [map_one]
-  simp only [Matrix.mul_one, bool_add_false]
+  simp only [Matrix.mul_one, Bool.add_false]
   rcases hop with rfl | rfl
   · refine ⟨fun _ => 1, fun _ => by simp, fun b => ?_⟩
     rw [one_smul]
@@ -840,7 +837,7 @@ theorem chain_idF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) :
   | x :: P => by
     refine ⟨idF, ⟨false, fun _ => 1, 1, ⟨rfl, rfl⟩, fun _ => by simp, fun b => ?_, ?_⟩,
       chain_idF M P⟩
-    · rw [one_smul, bool_add_false]
+    · rw [one_smul, Bool.add_false]
       change M x.1 b * Pauli.toMatrix (1 : Pauli Q) = Pauli.toMatrix (1 : Pauli Q) * M x.1 b
       rw [map_one, Matrix.mul_one, Matrix.one_mul]
     · simp only [idF, next]
@@ -981,7 +978,8 @@ theorem pmatO_some_zero {Q : Type} [Fintype Q] [DecidableEq Q] :
 theorem conj_end {Q : Type} [Fintype Q] [DecidableEq Q] (π : Pauli Q) :
     (Pauli.toMatrix π)ᴴ * pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) *
       Pauli.toMatrix π = (1 : ℂ) • pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) := by
-  rw [pmatO_some_zero, Matrix.mul_one, conjTranspose_toMatrix_mul, one_smul]
+  rw [pmatO_some_zero, Matrix.mul_one, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+    (Pauli.toMatrix_mem_unitaryGroup _)), one_smul]
 
 theorem act_Z_cfg0 {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
     (q : Q) : (⟨0, fun _ _ => 1, Pauli.Z q⟩ : PFrame L Q).act cfg0 = cfg0 := by

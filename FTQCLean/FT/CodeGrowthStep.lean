@@ -91,9 +91,6 @@ onto the computational basis states of syndrome `r`. -/
 noncomputable def zMeas (H : Matrix κ P F2) (r : κ → F2) : Matrix (P → F2) (P → F2) ℂ :=
   diagonal fun x => if H *ᵥ x = r then 1 else 0
 
-theorem shift_apply' (u x y : P → F2) : shift u x y = if x = y + u then 1 else 0 :=
-  CodeDeformation.toMatrix_ofX_apply u x y
-
 omit [Fintype P] [DecidableEq P] [Fintype κ] [DecidableEq κ] in
 theorem vadd_eq_iff {α : Type*} (u v w : α → F2) : u + v = w ↔ u = w + v := by
   constructor
@@ -128,7 +125,8 @@ omit [DecidableEq κ] in
 theorem zMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
     zMeas H r * shift u = shift u * zMeas H (r + H *ᵥ u) := by
   ext x y
-  simp only [zMeas, Matrix.mul_apply, diagonal_apply, shift_apply', mul_ite, mul_one, mul_zero]
+  simp only [zMeas, Matrix.mul_apply, diagonal_apply, LatticeSurgery.Seam.Persistent.shift_apply,
+    mul_ite, mul_one, mul_zero]
   simp only [Finset.sum_ite_eq', mem_univ, ↓reduceIte]
   by_cases hxy : x = y + u
   · subst hxy
@@ -161,11 +159,6 @@ theorem zph_row_mul_zMeas (H : Matrix κ P F2) (r g : κ → F2) :
 theorem shift_mul_shift (a b : P → F2) : shift a * shift b = shift (a + b) := by
   rw [← map_mul, ← GenPauli.ofX_add]
 
-theorem xMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
-    xMeas H r * shift u = shift u * xMeas H r := by
-  simp only [xMeas, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum,
-    shift_mul_shift, add_comm u]
-
 /-- Translating the products of checks in the character sum of an `X`-check measurement. -/
 theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
     ∑ h : κ → F2, F2.sign ℂ (r ⬝ᵥ h) • shift (Hᵀ *ᵥ (g + h)) =
@@ -175,12 +168,6 @@ theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
     simp only [Equiv.coe_addLeft, smul_smul, dotProduct_add, sign_add]
     rw [← mul_assoc, F2.sign_mul_self, one_mul]
 
-/-- A product of `X` checks acts on an `X`-check measurement branch as the sign of its outcome. -/
-theorem shift_row_mul_xMeas (H : Matrix κ P F2) (r g : κ → F2) :
-    shift (Hᵀ *ᵥ g) * xMeas H r = F2.sign ℂ (r ⬝ᵥ g) • xMeas H r := by
-  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, shift_mul_shift, ← Matrix.mulVec_add,
-    sum_shift_translate, smul_comm (F2.sign ℂ (r ⬝ᵥ g))]
-
 theorem xMeas_mul (H : Matrix κ P F2) (r : κ → F2) (M : Matrix (P → F2) (P → F2) ℂ) :
     xMeas H r * M = ((2 : ℂ)⁻¹ ^ Fintype.card κ) •
       ∑ g : κ → F2, F2.sign ℂ (r ⬝ᵥ g) • (shift (Hᵀ *ᵥ g) * M) := by
@@ -189,7 +176,7 @@ theorem xMeas_mul (H : Matrix κ P F2) (r : κ → F2) (M : Matrix (P → F2) (P
 theorem xMeas_mul_xMeas (H : Matrix κ P F2) (r r' : κ → F2) :
     xMeas H r * xMeas H r' = if r = r' then xMeas H r else 0 := by
   rw [xMeas_mul]
-  simp only [shift_row_mul_xMeas, smul_smul, ← Finset.sum_smul, ← sign_add, ← add_dotProduct,
+  simp only [ZFrame.shift_row_mul_xMeas, smul_smul, ← Finset.sum_smul, ← sign_add, ← add_dotProduct,
     ZFrame.sum_bitSign_dot]
   by_cases h : r = r'
   · subst h
@@ -255,7 +242,7 @@ noncomputable def M (HZ : Matrix QZ P F2) (HX : Matrix QX P F2) (r : QZ → F2) 
 /-- **Paulis move through a joint measurement by shifting its outcomes by their syndromes.** -/
 theorem M_mul_W (HZ : Matrix QZ P F2) (HX : Matrix QX P F2) (r : QZ → F2) (r' : QX → F2)
     (a b : P → F2) : M HZ HX r r' * W a b = W a b * M HZ HX (r + HZ *ᵥ a) (r' + HX *ᵥ b) := by
-  rw [M, M, W, mul_assoc, ← mul_assoc (xMeas HX r'), xMeas_mul_shift, mul_assoc,
+  rw [M, M, W, mul_assoc, ← mul_assoc (xMeas HX r'), ZFrame.xMeas_mul_shift, mul_assoc,
     xMeas_mul_zph, ← mul_assoc, ← mul_assoc, zMeas_mul_shift, mul_assoc, mul_assoc,
     ← mul_assoc (zMeas HZ _), zMeas_mul_zph]
   simp only [mul_assoc]
@@ -379,7 +366,7 @@ theorem shift_stab_mul_proj (g : QX → F2) : shift (C.HXᵀ *ᵥ g) * C.proj = 
       Matrix.transpose_zero, Matrix.zero_mulVec]
   have h1 : zMeas C.HZ 0 * shift (C.HXᵀ *ᵥ g) = shift (C.HXᵀ *ᵥ g) * zMeas C.HZ 0 := by
     rw [zMeas_mul_shift, hc, add_zero]
-  rw [proj, M, ← mul_assoc, ← h1, mul_assoc, shift_row_mul_xMeas, zero_dotProduct]
+  rw [proj, M, ← mul_assoc, ← h1, mul_assoc, ZFrame.shift_row_mul_xMeas, zero_dotProduct]
   simp [F2.sign]
 
 theorem zph_stab_mul_proj (g : QZ → F2) : zph (C.HZᵀ *ᵥ g) * C.proj = C.proj := by
@@ -413,7 +400,8 @@ theorem proj_mul_zph_zL : C.proj * zph C.zL = zph C.zL * C.proj := by
 
 theorem shift_mulVec_apply (u : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
     (shift u *ᵥ φ) x = φ (x + u) := by
-  simp only [Matrix.mulVec, dotProduct, shift_apply', ite_mul, one_mul, zero_mul]
+  simp only [Matrix.mulVec, dotProduct, LatticeSurgery.Seam.Persistent.shift_apply, ite_mul,
+    one_mul, zero_mul]
   rw [Finset.sum_eq_single (x + u)]
   · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
   · intro y _ hy
@@ -556,13 +544,6 @@ noncomputable def corr {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P 
 def Fails {T : ℕ} {B : Matrix Q P F2} {old : Q → Bool} {lo : P → F2}
     (dec : Decoder (prob B old lo T)) (f : FrameDem.Fault P Q T → F2) : Prop :=
   (prob B old lo T).L *ᵥ (f + dec.decode ((prob B old lo T).H *ᵥ f)) ≠ 0
-
-omit [Fintype P] [Fintype Q] [DecidableEq Q] in
-theorem acc_succ {T : ℕ} (f : FrameDem.Fault P Q T → F2) (j : Fin T) :
-    FrameDem.acc f j.succ.castSucc = FrameDem.data f j.succ.castSucc +
-      FrameDem.acc f j.castSucc.castSucc := by
-  rw [FrameDem.acc_pred f j.succ.castSucc (by simp)]
-  congr 2
 
 omit [Fintype P] [Fintype Q] [DecidableEq Q] in
 theorem acc_final {T : ℕ} (f : FrameDem.Fault P Q T → F2) :
@@ -770,7 +751,8 @@ theorem M_mulVec_Sin {ψ : (P → F2) → ℂ} (hψ : ψ ∈ G.Sin) (sZ : QZ →
         rw [← row_eq G.HX c] at h1
         refine neg_eq_self_zero ?_
         conv_lhs => rw [← h1]
-        rw [Matrix.mulVec_mulVec, xMeas_mul_shift, shift_row_mul_xMeas, dotProduct_single,
+        rw [Matrix.mulVec_mulVec, ZFrame.xMeas_mul_shift, ZFrame.shift_row_mul_xMeas,
+          dotProduct_single,
           mul_one, F2.eq_one_of_ne_zero hs, F2.sign_one, Matrix.smul_mulVec]
       rw [M, ← Matrix.mulVec_mulVec, hx, Matrix.mulVec_zero]
 
@@ -831,8 +813,8 @@ theorem rounds_eq (fX : FrameDem.Fault P QZ T → F2) (fZ : FrameDem.Fault P QX 
     set B := FrameDem.acc fZ j.castSucc.castSucc
     set d := FrameDem.data fX j.succ.castSucc
     set e := FrameDem.data fZ j.succ.castSucc
-    have hA : FrameDem.acc fX j.succ.castSucc = d + A := acc_succ fX j
-    have hB : FrameDem.acc fZ j.succ.castSucc = e + B := acc_succ fZ j
+    have hA : FrameDem.acc fX j.succ.castSucc = d + A := FrameDem.acc_succ fX j
+    have hB : FrameDem.acc fZ j.succ.castSucc = e + B := FrameDem.acc_succ fZ j
     set r := oZ j.succ + FrameDem.flip fX j.succ
     set r' := oX j.succ + FrameDem.flip fZ j.succ
     have hstep : G.rounds fX fZ oZ oX j.succ = G.round fX fZ oZ oX j.succ *

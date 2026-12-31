@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.PostSelC4.ExRec
+import FTQCLean.FT.Threshold.AGP.MalignantCheck
 
 /-!
 # The malignant pairs of the postselected `[[4, 2, 2]]` `CNOT` exRec
@@ -72,10 +73,6 @@ def masks (ns : List Notion) (x : List ℕ × List ℕ) : ℕ × ℕ :=
   (rowsOr (rowsOf ns .X) sigsX x.1 ||| rowsOr (rowsOf ns .Z) sigsZ x.2 <<< 32,
     bitsOf sigsX x.1 ||| bitsOf sigsZ x.2 <<< 32)
 
-/-- The test of a pair of locations on their masks. -/
-def maskTest (x y : ℕ × ℕ) : Bool :=
-  x.1 &&& y.2 != 0
-
 theorem rowsOr_rowsOf_lt (ns : List Notion) (p : Pic) (vs : List ℕ) :
     rowsOr (rowsOf ns p) (sigsOf p) vs < 2 ^ 32 := by
   refine rowsOr_lt fun r hr => ?_
@@ -89,11 +86,11 @@ theorem bitsOf_sigsOf_lt {p : Pic} {vs : List ℕ} (h : ∀ v ∈ vs, v ∈ sigs
 /-- **The mask test is the test of the spans**, for spans in the signature lists. -/
 theorem maskTest_masks {ns : List Notion} {x y : List ℕ × List ℕ} (hx1 : ∀ v ∈ x.1, v ∈ sigsX)
     (hx2 : ∀ v ∈ x.2, v ∈ sigsZ) (hy1 : ∀ v ∈ y.1, v ∈ sigsX) (hy2 : ∀ v ∈ y.2, v ∈ sigsZ) :
-    maskTest (masks ns x) (masks ns y) = pairTest ns x y := by
+    AGP.maskTest (masks ns x) (masks ns y) = pairTest ns x y := by
   have ha : rowsOr (rowsOf ns .X) sigsX x.1 < 2 ^ 32 := rowsOr_rowsOf_lt ns .X x.1
   have hc : bitsOf sigsX y.1 < 2 ^ 32 := bitsOf_sigsOf_lt (p := .X) hy1
   rw [Bool.eq_iff_iff]
-  simp only [maskTest, masks, bne_iff_ne]
+  simp only [AGP.maskTest, masks, bne_iff_ne]
   rw [and_or_shiftLeft_ne_zero_iff ha hc,
     and_rowsOr_bitsOf_ne_zero_iff (K := sigsX) (R := rowsOf ns .X) (dec ns .X) rfl hx1 hy1,
     and_rowsOr_bitsOf_ne_zero_iff (K := sigsZ) (R := rowsOf ns .Z) (dec ns .Z) rfl hx2 hy2]
@@ -172,36 +169,36 @@ theorem members (con : Bool) {x : List ℕ × List ℕ} (hx : x ∈ locTab con) 
   exact h'
 
 theorem pairCount_masks (con : Bool) (ns : List Notion) :
-    pairCount maskTest ((locTab con).map (masks ns)) = pairCount (pairTest ns) (locTab con) :=
+    pairCount AGP.maskTest ((locTab con).map (masks ns)) = pairCount (pairTest ns) (locTab con) :=
   pairCount_map_congr _ _ _ _ fun _ hx _ hy =>
     maskTest_masks (members con hx).1 (members con hx).2 (members con hy).1 (members con hy).2
 
 theorem maskCount_correctness_false :
-    pairCount maskTest ((locTab false).map (masks correctness)) = 758 := by
+    pairCount AGP.maskTest ((locTab false).map (masks correctness)) = 758 := by
   decide +kernel
 
 theorem maskCount_all_false :
-    pairCount maskTest ((locTab false).map (masks allNotions)) = 1395 := by
+    pairCount AGP.maskTest ((locTab false).map (masks allNotions)) = 1395 := by
   decide +kernel
 
 theorem maskCount_correctness_true :
-    pairCount maskTest ((locTab true).map (masks correctness)) = 356 := by
+    pairCount AGP.maskTest ((locTab true).map (masks correctness)) = 356 := by
   decide +kernel
 
 theorem maskCount_all_true :
-    pairCount maskTest ((locTab true).map (masks allNotions)) = 592 := by
+    pairCount AGP.maskTest ((locTab true).map (masks allNotions)) = 592 := by
   decide +kernel
 
-theorem maskSelf_false : ((locTab false).map (masks allNotions)).all (fun x => !maskTest x x) =
+theorem maskSelf_false : ((locTab false).map (masks allNotions)).all (fun x => !AGP.maskTest x x) =
     true := by
   decide +kernel
 
-theorem maskSelf_true : ((locTab true).map (masks allNotions)).all (fun x => !maskTest x x) =
+theorem maskSelf_true : ((locTab true).map (masks allNotions)).all (fun x => !AGP.maskTest x x) =
     true := by
   decide +kernel
 
 theorem self_of_maskSelf {con : Bool}
-    (h : ((locTab con).map (masks allNotions)).all (fun x => !maskTest x x) = true) :
+    (h : ((locTab con).map (masks allNotions)).all (fun x => !AGP.maskTest x x) = true) :
     (locTab con).all (fun x => !pairTest allNotions x x) = true := by
   rw [List.all_map] at h
   refine List.all_eq_true.mpr fun x hx => ?_

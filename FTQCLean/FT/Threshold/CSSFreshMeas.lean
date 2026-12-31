@@ -105,7 +105,7 @@ omit [DecidableEq Q] in
 /-- The qubits of a renamed location. -/
 theorem mem_supp_map_name {m : Q → Option L} {op : Op Q} {q : Q} {t : Option L} :
     (q, t) ∈ (op.map (fun q => (q, m q)) (name_injective m)).supp ↔ t = m q ∧ q ∈ op.supp := by
-  rw [supp_map, List.mem_map]
+  rw [CSSTower.Op.supp_map, List.mem_map]
   constructor
   · rintro ⟨q', hq', h⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj h

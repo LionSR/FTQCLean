@@ -80,11 +80,6 @@ theorem prob_or_le (h0 : ∀ l, 0 ≤ r l) (h1 : ∀ l, r l ≤ 1) :
   have := faultWeight_nonneg h0 h1 Φ
   by_cases hE : E Φ <;> by_cases hF : F Φ <;> simp [hE, hF, this]
 
-theorem faultWeight_eq_prod_ite (r : Loc → ℝ) (Φ : Finset Loc) :
-    faultWeight r Φ = ∏ l, if l ∈ Φ then r l else 1 - r l := by
-  rw [prod_ite, faultWeight]
-  congr 1 <;> refine prod_congr ?_ fun _ _ => rfl <;> ext l <;> simp
-
 /-- Take the part in `U` from the first set and the rest from the second one. -/
 def mix (U Φ Ψ : Finset Loc) : Finset Loc := Φ ∩ U ∪ Ψ \ U
 
@@ -101,7 +96,7 @@ theorem prob_and {U V : Finset Loc} (hUV : Disjoint U V) (hE : OnlyOn U E) (hF :
   have hw : ∀ Φ Ψ, faultWeight r (mix U Φ Ψ) * faultWeight r (mix U Ψ Φ) =
       faultWeight r Φ * faultWeight r Ψ := by
     intro Φ Ψ
-    simp only [faultWeight_eq_prod_ite, ← prod_mul_distrib]
+    simp only [faultWeight_eq_prod, ← prod_mul_distrib]
     refine prod_congr rfl fun l _ => ?_
     simp only [mem_mix]
     split_ifs <;> ring

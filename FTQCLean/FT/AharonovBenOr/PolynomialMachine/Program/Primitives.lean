@@ -230,14 +230,6 @@ therefore contributes its zero column on every nonzero transcript.
 
 section
 
-theorem delta_product [Fintype I] [DecidableEq X] (x y : I → X) :
-    (∏ i, if x i = y i then (1 : ℂ) else 0) = if x = y then 1 else 0 := by
-  by_cases h : x = y
-  · simp [h]
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp h
-  rw [ite_eq_right h]
-  exact prod_eq_zero (mem_univ i) (ite_eq_right hi)
-
 variable (L : Layout (fieldPorts p) X) [Occupied L] [DecidableEq X]
 
 theorem load_exact : (load L).Exact (freshState (origin L)) := by
@@ -248,7 +240,7 @@ theorem load_exact : (load L).Exact (freshState (origin L)) := by
   change (∏ i, if (flatten L).basis x i = 0 then (1 : ℂ) else 0) = _
   have he : (flatten L).basis x = (fun _ => (0 : κ)) ↔ x = origin L :=
     L.unpack.symm_apply_eq
-  rw [delta_product ((flatten L).basis x) (fun _ => 0)]
+  rw [Fintype.prod_ite_apply_eq ((flatten L).basis x) (fun _ => 0)]
   simp only [he, freshState, Matrix.of_apply]
 
 theorem unload_row {T : Matrix Unit X ℂ} (h : (unload L).act 0 T) :
@@ -259,7 +251,7 @@ theorem unload_row {T : Matrix Unit X ℂ} (h : (unload L).act 0 T) :
   refine ⟨L.unpack y, ?_⟩
   ext x j
   rw [Matrix.submatrix_apply, Matrix.piKron_apply]
-  simp only [hy, Matrix.of_apply, delta_product, report]
+  simp only [hy, Matrix.of_apply, Fintype.prod_ite_apply_eq, report]
   change (if y = (flatten L).basis j then (1 : ℂ) else 0) =
     if L.unpack y = j then 1 else 0
   have he : y = (flatten L).basis j ↔ L.unpack y = j := L.unpack.eq_symm_apply

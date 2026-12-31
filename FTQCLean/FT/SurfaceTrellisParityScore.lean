@@ -56,7 +56,7 @@ noncomputable def rule (m : ℕ) : Decision m T w where
     · intro b
       rcases F2.eq_zero_or_eq_one b with rfl|rfl <;> norm_num [F2.sign_eq_ite] <;>
         linarith only [(abs_le.mp (range_score hw p o)).1, (abs_le.mp (range_score hw p o)).2]
-    rw [sum_bits]
+    rw [F2.sum_eq]
     norm_num [F2.sign_eq_ite]
     ring
   past o v h := by

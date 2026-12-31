@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.HarrowNielsenThm5
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import FTQCLean.Clifford.Matrix.Gates
 
 /-!
 # Cartan (KAK) decomposition of `U(4)` and the full Harrow–Nielsen Theorem 5
@@ -1063,16 +1064,11 @@ to the simultaneous eigenbasis of `X ⊗ X`, `Y ⊗ Y`, and `Z ⊗ Z`. -/
 noncomputable def magicQ : Matrix (Fin 2 × Fin 2) (Fin 4) ℂ :=
   ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • magicQRaw
 
-private theorem inv_sqrt2_sq :
-    (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  simp
-
 private theorem magicQ_conj_mul (M : Matrix (Fin 4) (Fin 4) ℂ) :
     magicQ * M * magicQᴴ = ((2 : ℂ)⁻¹) • (magicQRaw * M * magicQRawᴴ) := by
   simp only [magicQ, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
   congr 1
-  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, inv_sqrt2_sq]
+  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, Clifford.inv_sqrt_two_mul_self]
 
 theorem magicQ_conjTranspose_mul : magicQᴴ * magicQ = 1 := by
   have hraw : magicQRawᴴ * magicQRaw = (2 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
@@ -1082,7 +1078,8 @@ theorem magicQ_conjTranspose_mul : magicQᴴ * magicQ = 1 := by
         Fin.sum_univ_two] <;> ring_nf
   simp only [magicQ, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hraw,
     Complex.star_def, map_inv₀, Complex.conj_ofReal]
-  rw [← mul_assoc, inv_sqrt2_sq, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0), one_smul]
+  rw [← mul_assoc, Clifford.inv_sqrt_two_mul_self, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0),
+    one_smul]
 
 theorem magicQ_mul_conjTranspose : magicQ * magicQᴴ = 1 := by
   have hraw :
@@ -1093,7 +1090,8 @@ theorem magicQ_mul_conjTranspose : magicQ * magicQᴴ = 1 := by
       ring_nf
   simp only [magicQ, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hraw,
     Complex.star_def, map_inv₀, Complex.conj_ofReal]
-  rw [← mul_assoc, inv_sqrt2_sq, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0), one_smul]
+  rw [← mul_assoc, Clifford.inv_sqrt_two_mul_self, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0),
+    one_smul]
 
 /-- Left quaternion `SU(2)` embedding `p ↦ p₀ I + i (p₁ X - p₂ Y + p₃ Z)`. -/
 def su2Left (p : Fin 4 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=

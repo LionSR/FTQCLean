@@ -47,7 +47,7 @@ def stLg : List (Fin 7) := [0, 1, 2, 3, 4, 5, 6]
 
 theorem enc_checks (y : Fin 7 → F2) (w : F2) : y + w • ones ∈ Steane713.css.C_X ↔
     (∀ ch ∈ stChecks, (ch.map y).sum = 0) ∧ (stLg.map y).sum + w = 0 := by
-  rw [C_X_eq, mem_C3_iff]
+  rw [Steane713.css_C_X, mem_C3_iff]
   revert y w
   decide +kernel
 

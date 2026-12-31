@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.BoundMagicQudit.Example
 import FTQCLean.Quantum.BoundMagicQudit.Pure
 import FTQCLean.Quantum.BoundMagicQudit.Reach
+import FTQCLean.Clifford.Matrix.Gates
 
 /-!
 # A Wigner-negative state from which no pure magic state can be distilled exactly
@@ -87,10 +88,6 @@ theorem plus01_k (x : ZMod d) :
     plus01 (k x) = if x = 0 ∨ x = 1 then (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) else 0 := by
   simp [plus01]
 
-theorem sq_plus01 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem unit_plus01 (h1 : (1 : ZMod d) ≠ 0) :
     star plus01 ⬝ᵥ (plus01 : (Unit → ZMod d) → ℂ) = 1 := by
   have e : ∀ x : ZMod d, star (plus01 (k x)) * plus01 (k x) =
@@ -98,9 +95,9 @@ theorem unit_plus01 (h1 : (1 : ZMod d) ≠ 0) :
     intro x
     rw [plus01_k]
     by_cases h0 : x = 0
-    · subst h0; simp [Ne.symm h1, Complex.conj_ofReal, sq_plus01]
+    · subst h0; simp [Ne.symm h1, Complex.conj_ofReal, Clifford.inv_sqrt_two_mul_self]
     by_cases h1' : x = 1
-    · subst h1'; simp [h1, Complex.conj_ofReal, sq_plus01]
+    · subst h1'; simp [h1, Complex.conj_ofReal, Clifford.inv_sqrt_two_mul_self]
     · simp [h0, h1']
   rw [dotProduct, sum_k]
   simp only [Pi.star_apply, e, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,

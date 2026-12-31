@@ -383,13 +383,6 @@ theorem rsO_congr (hc : CausalO ls opr bas rk) (F : L → Fault) {m m' : L → B
       rw [hc.op _ _ j hr, hc.bas _ _ j hr, h j hjn]
   exact fun j hj => key _ j rfl hj
 
-omit [Fintype L] [DecidableEq L] in
-theorem kprod_congr_bas {β β' : L → Bool} (F : L → Fault) {P : List (L × Op Q)}
-    (h : ∀ x ∈ P, β x.1 = β' x.1) (m : L → Bool) :
-    kprod β F P m = kprod β' F P m := by
-  unfold kprod
-  exact foldl_congr_mem (fun x hx M => by rw [h x hx]) 1
-
 /-- **The chain rule with causally chosen operations**: summed over all branches, the traces of
 the evolved input by the Kraus operators of the first `n` locations, each in the program chosen
 on the record of its branch, make `2 ^ (|L| - n) tr ρ`. -/
@@ -451,7 +444,7 @@ theorem chainO (hc : CausalO ls opr bas rk) (ρ : Matrix (Q → F2) (Q → F2) �
           (ls.take n).map fun y => (y, opr (rsO ls opr bas F m) y) :=
         List.map_congr_left fun y hy => by rw [(hag m b y (hpre y hy).1).1]
       rw [hl']
-      refine kprod_congr_bas F (fun x hx => ?_) m
+      refine CSSTower.kprod_congr_bas F (fun x hx => ?_) m
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       exact (hag m b y (hpre y hy).1).2
     have hstep : ∀ m : L → Bool,

@@ -565,11 +565,6 @@ theorem sum_fin_succ {X M : Type*} [Fintype X] [AddCommMonoid M] {n : ℕ}
   rw [← (Fin.consEquiv fun _ => X).sum_comp F, Fintype.sum_prod_type]
   rfl
 
-theorem ofFn_cons {X : Type*} {n : ℕ} (x : X) (f : Fin n → X) :
-    List.ofFn (Fin.cons x f : Fin (n + 1) → X) = x :: List.ofFn f := by
-  rw [List.ofFn_succ]
-  simp
-
 /-- **The expansion of the noisy circuit** in the physical circuits with Pauli errors at the
 locations. -/
 theorem noisyMemory_expand : ∀ {T : ℕ} (v : Fin T → Slot L → Coef) (rs : List (Anc L → F2)),
@@ -626,7 +621,7 @@ theorem complete_noisyMemory [Nonempty J] : ∀ {T : ℕ} {a : Fin T → Slot L 
         noisyMemory (List.ofFn fun t s => a t s (j t s)) (List.ofFn rs) = 1
   | 0, a, _ => by
     rw [Fintype.sum_unique, sum_fin_succ]
-    simp only [Fintype.sum_unique, ofFn_cons, List.ofFn_zero]
+    simp only [Fintype.sum_unique, List.ofFn_cons, List.ofFn_zero]
     exact complete_dataOperator
   | T + 1, a, ha => by
     have ih := complete_noisyMemory (T := T) (a := fun t => a t.succ) fun t s => ha t.succ s
@@ -638,7 +633,7 @@ theorem complete_noisyMemory [Nonempty J] : ∀ {T : ℕ} {a : Fin T → Slot L 
       rw [List.ofFn_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
     simp only [h1]
-    simp only [sum_fin_succ (n := T + 1), ofFn_cons, noisyMemory]
+    simp only [sum_fin_succ (n := T + 1), List.ofFn_cons, noisyMemory]
     have h2 : ∀ (j : Slot L → J) (r : Anc L → F2),
         ∑ j' : Fin T → Slot L → J, ∑ rs : Fin (T + 1) → Anc L → F2,
           (noisyMemory (List.ofFn fun (t : Fin T) s => a t.succ s (j' t s)) (List.ofFn rs) *

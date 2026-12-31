@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertSteaneECOps
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The Steane EC gadget as channel locations of the level below
@@ -921,13 +922,6 @@ theorem toMatrix_split {Q : Type} [Fintype Q] [DecidableEq Q] (w w' x z : Q → 
   refine ⟨(Complex.I ^ (F2.toPhase (w' ⬝ᵥ x)).val)⁻¹, ?_⟩
   rw [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ Complex.I_ne_zero), one_smul]
 
-theorem toMatrix_conjTranspose_mul_self {Q : Type} [Fintype Q] [DecidableEq Q] (P : Pauli Q) :
-    (Pauli.toMatrix P)ᴴ * Pauli.toMatrix P = 1 :=
-  by
-    have h := Pauli.toMatrix_mem_unitaryGroup P
-    rw [Matrix.mem_unitaryGroup_iff'] at h
-    exact h
-
 /-- The `Z` operator on the qubit `j` of the `|0̄⟩` ancilla. -/
 noncomputable def zOp (j : Fin 7) : Matrix V V ℂ :=
   Pauli.toMatrix (⟨0, Pi.single (1, j) 1, 0⟩ : Pauli (Fin 3 × Fin 7))
@@ -1118,7 +1112,8 @@ theorem corr_fault_alg (r : Rg) {t0 : ℕ} (ht0 : t0 < 7)
     simp only [Finset.disjoint_singleton_right, Finset.mem_filter, Finset.mem_univ, true_and, hf]
     omega
   rw [hfull, map_mul, map_mul, hcomm, Matrix.mul_assoc af (Pauli.toMatrix _)ᴴ,
-    ← Matrix.mul_assoc (Pauli.toMatrix _)ᴴ, toMatrix_conjTranspose_mul_self, Matrix.one_mul,
+    ← Matrix.mul_assoc (Pauli.toMatrix _)ᴴ, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul,
     Matrix.mul_assoc]
 
 /-! ### One faulty measurement -/

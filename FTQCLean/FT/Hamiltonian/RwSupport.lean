@@ -105,7 +105,8 @@ theorem mul_skprod_of_notMem (β had ph dg : L → Bool) (F : L → Fault) (m : 
       h x List.mem_cons_self ((mem_opSupp_iff_mem_supp _ _).mp h')
     rw [DistillCircuit.skprod_cons, ← Matrix.mul_assoc,
       mul_skprod_of_notMem β had ph dg F m hN P fun y hy => h y (List.mem_cons_of_mem _ hy),
-      Matrix.mul_assoc, hN.commute (isLocalMat_skraus_fault _ _ _ _ _ _ _) hd, Matrix.mul_assoc]
+      Matrix.mul_assoc, hN.commute (QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _) hd,
+        Matrix.mul_assoc]
 
 variable [DecidableEq L]
 
@@ -164,7 +165,7 @@ theorem exists_skprod_firstOn {K : Type} {P : List (L × Op Q)}
         simp [hl]
     rw [skprod_firstOn hn (hf k) β had ph dg (hfl k).1 (hfl k).2
       (fun l => if l ∈ S.image site then 0 else F l), hF, ite_eq_right hkS, Matrix.mul_assoc,
-      pmat_mul_pmat, Matrix.mul_smul, smul_smul] at h
+      CSSTower.pmat_mul_pmat, Matrix.mul_smul, smul_smul] at h
     rw [sum_insert hk, sum_insert hk]
     exact ⟨_, mul_ne_zero hc (left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R := ℂ) _)), h⟩
 

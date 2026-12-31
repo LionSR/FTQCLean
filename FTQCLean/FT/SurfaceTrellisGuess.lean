@@ -29,7 +29,7 @@ variable {w k : ℕ} {p : ℝ}
 
 noncomputable def coin (m T w : ℕ) : Decision m T w where
   answer _ _ := 1 / 2
-  prob _ := ⟨by intro; norm_num, by rw [sum_bits]; norm_num⟩
+  prob _ := ⟨by intro; norm_num, by rw [F2.sum_eq]; norm_num⟩
   past _ _ _ := rfl
 
 noncomputable def guess (m T w : ℕ) : (k : ℕ) → Strategy m T w k
