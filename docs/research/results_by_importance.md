@@ -3299,10 +3299,20 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `exists_ame_thirteen_of_primePow_factors_ge_five`,
     `exists_pure_quantumMDS_thirteen_of_primePow_factors_ge_five`), and higher-length shadow Sh₀
     dimension lower bounds **`AME(16, d) ⇒ 5 ≤ d`** and **`AME(20, d) ⇒ 5 ≤ d`**
-    (`QCode.five_le_dim_of_ame_sixteen`, `five_le_dim_of_ame_twenty`).
+    (`QCode.five_le_dim_of_ame_sixteen`, `five_le_dim_of_ame_twenty`);
+    and **Cycle 29/30** (on top of merged PR `#318` `refactor/one-proof-each`, `8,018` reachable
+    modules): deduplicated the three Cycle 28 helper pairs flagged by PR `#318`
+    (`sum_phaseChar_dotProduct_eq_zero`, `exists_ame_cast`, and inlined `*_aux` lemmas), fixed
+    trailing whitespace and `docs/architecture.md` module-count drift, formalized a 7-generator
+    cyclic `[[9, 2]]₂` stabilizer pairing proving **`AME(9, 2q)` for every `q ≥ 4` with
+    `q % 4 ≠ 2`** (`QCode.exists_ame_nine_two_mul`) and **nearly complete all-`d` `AME(9, d)`
+    for every positive integer `d ≠ 2, 6`** (`QCode.exists_ame_nine_of_ne_two_ne_six`), and
+    completed the **`d = 5` ququint LP+shadow classification** (`QCode.ququint_ame_card_bounds`,
+    `QCode.six_le_dim_of_ame_twentyEight`..`six_le_dim_of_ame_fortyEight`) and unified Scott
+    bounds (`QCode.ame_even_card_le_of_dim`, `QCode.ame_card_le_of_dim`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
-    open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9/10, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`),
-    `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and composite `d`
-    with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`), and open
-    non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.
+    open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
+    (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and
+    composite `d` with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`),
+    and open non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.

@@ -262,3 +262,33 @@ example (Q : QCode (Fin 16 → ZMod 4)) (hK : finrank ℂ Q = 1) (hp : Q.IsQudit
 example (Q : QCode (Fin 20 → ZMod 4)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 11) : False := by
   have := QCode.five_le_dim_of_ame_twenty Q (by omega) hK hp (by simp)
   omega
+
+-- Cyclic [[9, 2]]₂ pairing: AME(9, d) for all d ≠ 2, 6
+example : ∃ Q : QCode (Fin 9 → ZMod 10), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  QCode.exists_ame_nine_of_ne_two_ne_six (d := 10) (by decide) (by decide)
+
+example : ∃ Q : QCode (Fin 9 → ZMod 14), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  QCode.exists_ame_nine_of_ne_two_ne_six (d := 14) (by decide) (by decide)
+
+example : ∃ Q : QCode (Fin 9 → ZMod 18), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  QCode.exists_ame_nine_of_ne_two_ne_six (d := 18) (by decide) (by decide)
+
+example : ∃ Q : QCode (Fin 9 → ZMod 30), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
+  QCode.exists_ame_nine_of_ne_two_ne_six (d := 30) (by decide) (by decide)
+
+-- Complete d = 5 LP+shadow classification and unified Scott length bounds
+example (Q : QCode (Fin 28 → ZMod 5)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 15) : False := by
+  have := QCode.six_le_dim_of_ame_twentyEight Q (by omega) hK hp (by simp)
+  omega
+
+example (Q : QCode (Fin 48 → ZMod 5)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 25) : False := by
+  have := QCode.six_le_dim_of_ame_fortyEight Q (by omega) hK hp (by simp)
+  omega
+
+example (Q : QCode (Fin 60 → ZMod 5)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 31) : False := by
+  have := (QCode.ququint_ame_card_bounds Q hK (by simpa using hp)).1
+  simp at this
+
+example (Q : QCode (Fin 10 → ZMod 2)) (hK : finrank ℂ Q = 1) (hp : Q.IsQuditPure 6) : False := by
+  have := QCode.ame_even_card_le_of_dim Q (by omega) hK (by simpa using hp) (by decide)
+  simp at this

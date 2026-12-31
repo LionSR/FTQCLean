@@ -941,11 +941,6 @@ and higher-length `Sh₀` bounds -/
 
 namespace QCode
 
-private theorem exists_ame_cast_fourteen {n d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
-    (hQ : ∃ Q : QCode (Fin n → ZMod d₁), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1)) :
-    ∃ Q : QCode (Fin n → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
-  subst h; exact hQ
-
 /-- **Existence of `AME(14, 5)` (`[[14, 0, 8]]₅`)**: constructed from a `7 × 7` palindromic
 Hermitian-unitary circulant MDS code over `GF(25)`. -/
 theorem exists_ame_fourteen_ququint :
@@ -991,7 +986,7 @@ theorem exists_ame_fourteen_quooct :
   have hcard : Fintype.card QuditStabAME.EvenGF8 = 8 :=
     (Fintype.card_congr ⟨QuditStabAME.EvenGF8.val, QuditStabAME.EvenGF8.mk,
       fun _ => rfl, fun _ => rfl⟩).trans (Fintype.card_fin 8)
-  exact exists_ame_cast_fourteen (n := 14) hcard
+  exact exists_ame_cast (n := 14) hcard
     (EvenFieldStabCode.exists_isQuditPure_of_selfDualSympF W hiso (by simpa using hdim) hwt)
 
 /-- **Existence of `AME(13, 8)` (`((13, 1, 7))₈`)**: punctured from `AME(14, 8)`. -/
@@ -1012,7 +1007,7 @@ theorem exists_ame_fourteen_qunine :
     let e : QuditStabAME.OddGF9 ≃ ZMod 3 × ZMod 3 :=
       ⟨fun x => (x.re, x.im), fun p => ⟨p.1, p.2⟩, fun _ => rfl, fun _ => rfl⟩
     rw [Fintype.card_congr e, Fintype.card_prod, ZMod.card]
-  exact exists_ame_cast_fourteen (n := 14) hcard
+  exact exists_ame_cast (n := 14) hcard
     (FieldStabCode.exists_isQuditPure_of_selfDualSympF (p := 3) (by decide) W hiso
       (by simpa using hdim) hwt)
 
@@ -1038,10 +1033,14 @@ theorem exists_ame_thirteen_queleven :
     ∃ Q : QCode (Fin 13 → ZMod 11), finrank ℂ Q = 1 ∧ Q.IsQuditPure 7 :=
   exists_ame_pred_of_ame_even (δ := 6) exists_ame_fourteen_queleven
 
-private theorem exists_ame_fourteen_of_primePow_factors_ge_five_aux (d : ℕ) :
-    ∀ [NeZero d],
-      (∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) →
-      ∃ Q : QCode (Fin 14 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 := by
+/-- **Composite existence of `AME(14, d)`**: a 14-qudit `AME(14, d)` state exists for every
+positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5` (combining
+`AME(14, 5)`, `AME(14, 7)`, `AME(14, 8)`, `AME(14, 9)`, `AME(14, 11)`, extended Reed–Solomon
+`AME(14, q)` for prime powers `q ≥ 13`, and tensor-product closure). -/
+theorem exists_ame_fourteen_of_primePow_factors_ge_five {d : ℕ} [NeZero d]
+    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
+    ∃ Q : QCode (Fin 14 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 := by
+  revert hfac ‹NeZero d›
   induction d using Nat.strong_induction_on with
   | ind d ih =>
     intro _ hfac
@@ -1075,14 +1074,14 @@ private theorem exists_ame_fourteen_of_primePow_factors_ge_five_aux (d : ℕ) :
             · rw [h10] at hpp; exact absurd hpp (by decide)
             · rw [h12] at hpp; exact absurd hpp (by decide)
           rcases hcases with h5 | h7 | h8 | h9 | h11
-          · exact exists_ame_cast_fourteen (n := 14) h5.symm exists_ame_fourteen_ququint
-          · exact exists_ame_cast_fourteen (n := 14) h7.symm exists_ame_fourteen_qusept
-          · exact exists_ame_cast_fourteen (n := 14) h8.symm exists_ame_fourteen_quooct
-          · exact exists_ame_cast_fourteen (n := 14) h9.symm exists_ame_fourteen_qunine
-          · exact exists_ame_cast_fourteen (n := 14) h11.symm exists_ame_fourteen_queleven
+          · exact exists_ame_cast (n := 14) h5.symm exists_ame_fourteen_ququint
+          · exact exists_ame_cast (n := 14) h7.symm exists_ame_fourteen_qusept
+          · exact exists_ame_cast (n := 14) h8.symm exists_ame_fourteen_quooct
+          · exact exists_ame_cast (n := 14) h9.symm exists_ame_fourteen_qunine
+          · exact exists_ame_cast (n := 14) h11.symm exists_ame_fourteen_queleven
       by_cases hb1 : b = 1
       · have hda : a = d := by rw [hab_eq, hb1, mul_one]
-        exact exists_ame_cast_fourteen (n := 14) hda hQa
+        exact exists_ame_cast (n := 14) hda hQa
       · have ha_gt1 : 1 < a := one_lt_pow₀ hp₀.one_lt he_pos.ne'
         have hb_lt : b < d := by
           have hb_pos : 0 < b := Nat.pos_of_ne_zero hb_ne
@@ -1098,16 +1097,7 @@ private theorem exists_ame_fourteen_of_primePow_factors_ge_five_aux (d : ℕ) :
           rw [hab_eq, Nat.factorization_mul ha_ne hb_ne, Finsupp.add_apply, hfa0, zero_add] at h
           exact h
         have hQb := ih b hb_lt hfb
-        exact exists_ame_cast_fourteen (n := 14) hab_eq.symm (QCode.exists_isQuditPure_mul hQa hQb)
-
-/-- **Composite existence of `AME(14, d)`**: a 14-qudit `AME(14, d)` state exists for every
-positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5` (combining
-`AME(14, 5)`, `AME(14, 7)`, `AME(14, 8)`, `AME(14, 9)`, `AME(14, 11)`, extended Reed–Solomon
-`AME(14, q)` for prime powers `q ≥ 13`, and tensor-product closure). -/
-theorem exists_ame_fourteen_of_primePow_factors_ge_five {d : ℕ} [NeZero d]
-    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
-    ∃ Q : QCode (Fin 14 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 :=
-  exists_ame_fourteen_of_primePow_factors_ge_five_aux d hfac
+        exact exists_ame_cast (n := 14) hab_eq.symm (QCode.exists_isQuditPure_mul hQa hQb)
 
 /-- **`AME(14, q)` exists for every prime power `q = p ^ e ≥ 5`**. -/
 theorem exists_ame_fourteen_of_primePow_ge_five {p e : ℕ} (hp : p.Prime) (h5 : 5 ≤ p ^ e) :
