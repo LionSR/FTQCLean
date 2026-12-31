@@ -369,7 +369,7 @@ theorem one_level :
             (compareBlocks h.code h.recovery B).op i * M * h.code.columns A ∈
               u.path (flags z a) := by
   let _ := h.sites
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   let L := prepared h hf hl hq
   let m := L.count + 1
   have hm : L.count ≤ m := Nat.le_succ _

@@ -45,7 +45,7 @@ example (ψ : Bool × (ZMod 5 × ZMod 5) → ℂ) (r : Bool) :
   change ψ (r, (2, 1 - (2 + 2))) = _
   rw [h]
 
-example (α : RepeatedExtraction.Word (Fin 1) 3) (hα : ∀ i, α i ≠ 0)
+example (α : DitWord (Fin 1) 3) (hα : ∀ i, α i ≠ 0)
     (ψ : Bool × (ZMod 3 × ZMod 3) → ℂ) :
     pairSpan (∅ : Finset (Fin 1)) (encodedPair α hα 0 ψ) ≤
       pairSpan univ (encodedPair α hα 0 ψ) :=

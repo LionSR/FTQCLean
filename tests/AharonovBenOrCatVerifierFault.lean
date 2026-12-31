@@ -35,17 +35,17 @@ private def pattern (a : ZMod 3) : Word := fun w => a + if w ∈ post then 1 els
 
 private theorem unshift_pattern : unshift 3 post.toFinset 1 (pattern 0) = 0 := by decide
 
-private theorem clean_zero : Cat.catKet 3 (0 : Word) = Cat.amplitude 3 := by
+private theorem clean_zero : Cat.catKet 3 (0 : Word) = quditAmplitude 3 := by
   simp [Cat.catKet, Cat.partialCat, Cat.onSupport]
 
-private theorem amplitude_ne_zero : Cat.amplitude 3 ≠ 0 := by
+private theorem amplitude_ne_zero : quditAmplitude 3 ≠ 0 := by
   have h : Real.sqrt (3 : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.2 (by norm_num))
   exact inv_ne_zero (by exact_mod_cast h)
 
 -- Nonzero *physical* accepted amplitude at the word (0,0,1,1).
 example :
     (physicalBranch 3 pre post 1 0 (selected 3 pre post 1 0 0) *ᵥ Cat.catKet 3)
-      (pattern 0) = Cat.amplitude 3 ∧ Cat.amplitude 3 ≠ 0 := by
+      (pattern 0) = quditAmplitude 3 ∧ quditAmplitude 3 ≠ 0 := by
   refine ⟨?_, amplitude_ne_zero⟩
   rw [physical_zero_cat 3 pre post wire_nodup wire_all, ite_eq_left rfl,
     unshift_pattern, clean_zero]

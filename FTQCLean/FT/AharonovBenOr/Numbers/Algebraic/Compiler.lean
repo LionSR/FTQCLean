@@ -363,8 +363,6 @@ theorem algebraic_weighted (c : (ZMod p)ˣ) : Algebraic (weightedFourier p c) :=
   exact (cast_algebraic.mpr (algebraic_radical (by positivity) h)).inv.mul
     (algebraic_character _)
 
-local instance algebraicPrime17 : Fact (Nat.Prime 17) := ⟨by decide⟩
-
 theorem algebraic_basic {N : Type} [Fintype N] [DecidableEq N] (i : Core N) :
     Algebraic (basic N i).val := by
   rcases i with e | i | t
@@ -883,8 +881,6 @@ local notation "∅ₚ" => vacuum p
 local notation "Wₚ" => registers p
 
 open GateDensity
-
-attribute [local instance] prime17
 
 local notation "Q₁" => ZMod 17
 local notation "G₁₇" => polynomialAlphabet 17

@@ -707,7 +707,7 @@ theorem nested (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
             g.size (∑ F with (t.coarse wire F).Nonempty, V F) ≤
               amount m w r (Fintype.card J) := by
   let _ := h.sites
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   let L := prepared h hf hl hq
   let m := L.count + 1
   have hm : L.count ≤ m := Nat.le_succ _

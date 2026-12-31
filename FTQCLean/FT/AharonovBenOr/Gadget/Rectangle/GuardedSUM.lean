@@ -26,7 +26,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "Pair" => WordPair I p
 local notation "Log" => (ZMod p × ZMod p)
@@ -316,7 +316,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "Pair" => WordPair I p
 local notation "Log" => (ZMod p × ZMod p)
@@ -406,7 +406,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "Pair" => WordPair I p
 local notation "Log" => (ZMod p × ZMod p)
@@ -553,7 +553,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "Pair" => WordPair I p
 local notation "Log" => (ZMod p × ZMod p)

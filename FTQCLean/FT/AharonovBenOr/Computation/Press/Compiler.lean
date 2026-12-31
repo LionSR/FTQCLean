@@ -96,7 +96,7 @@ variable [Nonempty S] [Nonempty A] [Nonempty B]
 -/
 
 def bill (Z : Installation W S H) (k w d : ℕ) :=
-  prices (factor w d) k (Launch.bill Z k (work w d) d)
+  prices (CircuitCode.workInstallation w d) k (Launch.bill Z k (work w d) d)
 
 theorem Installed.certified (hi : Installed Z D k j u z)
     (hz : Z.Ready h) (hg : G.Bounded k) (ht : u.Timed) (hp : Precision j ε) :
@@ -154,10 +154,10 @@ theorem laid_out {U : Net (Target.alphabet W).clocked I start (grid Q A)}
 def emit (Z : Installation W S H) (D : Synthesis W G w d) (k : ℕ)
     (u : Request G.Symbol) :=
   printed W.blank D Z.code.book Z.code.reader Z.device.compiler k Z.code.period
-    (factor w d) u
+    (CircuitCode.workInstallation w d) u
 
 def pins (Z : Installation W S H) (w d k : ℕ) (u : Request G.Symbol) :=
-  repetitions (G := G) S w d k Z.code.period (factor w d) u
+  repetitions (G := G) S w d k Z.code.period (CircuitCode.workInstallation w d) u
 
 theorem implementation_period (D : Synthesis W G w d) (k j n : ℕ) :
     (implementation D k j n).Fits (clock w d (bits w d k j n)) w :=
@@ -611,11 +611,11 @@ theorem compilation [Nonempty S] [Finite G.Symbol]
     {h : Definition20 (Target.alphabet W) W S q ℓ} {Z : Installation W S H}
     (hz : Z.Ready h) (hf : W.letters.Finite) (hp : FinitePrecision.PolySet W.letters)
     (hg : PolySource G) : Compiles Z G := by
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   obtain ⟨k, hk⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.finite_ports hg
   obtain ⟨w, d, _, ⟨D⟩⟩ := synthesis hg h.universal hp
   obtain ⟨M, hm⟩ := machine W.blank D Z.code.book Z.code.reader Z.device.compiler k
-    (factor w d) Z.code.goodPeriod
+    (CircuitCode.workInstallation w d) Z.code.goodPeriod
   obtain ⟨L, R, he⟩ := terminals Z M w d k
   obtain ⟨b, hb⟩ := running_time M L R hk
   refine ⟨k, w, d, D, M, L, R, b, hk, ?_⟩
@@ -687,7 +687,7 @@ theorem Definition20.theorem12_13_selected_executable
     ∃ Z : Seam.Installation W S (alphabet W).clocked, Z.Ready h ∧
       0 < Z.device.threshold ∧ Press.Compiles Z (alphabet W).clocked := by
   let _ := h.sites
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   obtain ⟨Z, hz⟩ := Launch.installed h hf hq _ (clocked_complete h.universal)
   exact ⟨Z, hz, Z.device.positive,
     Press.compilation hz hf hp (Press.poly_clocked h.universal hp)⟩

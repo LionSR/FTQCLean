@@ -212,7 +212,7 @@ def pairing (x y : Word I p) : ZMod p := ∑ i, x i * y i
 theorem fourier_residualCat (u : Word I p) (z : ZMod p) (y : Word I p) :
     ((parityFourier p).op *ᵥ residualCat p u z) y =
       QuditPauli.phaseChar p (pairing p y u) *
-        (if parity p y = -z then amplitude p ^ Fintype.card I else 0) := by
+        (if parity p y = -z then quditAmplitude p ^ Fintype.card I else 0) := by
   rw [← fourier_shiftedCat p none z y]
   change (∑ x : Word I p, (parityFourier p).op y x * residualCat p u z x) =
     QuditPauli.phaseChar p (pairing p y u) *
@@ -297,7 +297,7 @@ theorem residual_branch (word : A → Word I p) (u : Word I p) (z : ZMod p) (r :
       simp only [pairing, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
       rw [sub_eq_add_neg]
     have ht (y : Word I p) : syndromeTarget (parityCode p) y =
-        if parity p y = 0 then amplitude p ^ Fintype.card I else 0 := by
+        if parity p y = 0 then quditAmplitude p ^ Fintype.card I else 0 := by
       rw [← fourier_catKet, ← shiftedCat_zero p (none : Site I), fourier_shiftedCat, neg_zero]
     rw [ite_eq_left hab, ite_eq_left hab, hc, ht, mul_assoc]
     by_cases h : parity p (r - word a) = -z
@@ -393,7 +393,7 @@ def SectorLocal (D : Finset (Index n)) (s : ZMod 2) (B : JointOp n R) : Prop :=
 
 theorem masked_apply (w v r : Bits n) (a b : Joint n R) :
     masked R w v r a b =
-      if a = b then amplitude 2 ^ (Fintype.card (Fin n) + 1) *
+      if a = b then quditAmplitude 2 ^ (Fintype.card (Fin n) + 1) *
         QuditPauli.phaseChar 2 (pairing 2 (r - weightedSyndromeWord 2 w a.2) v)
       else 0 := by
   rw [masked, weightedSyndromeSumWithReference_eq]
@@ -403,12 +403,12 @@ theorem masked_apply (w v r : Bits n) (a b : Joint n R) :
   simp only [Function.comp_apply, Matrix.col_apply, parityFourier_entry, pairing]
 
 def factor (w v r : Bits n) (s t : ZMod 2) (x : Bits n) : ℂ :=
-  amplitude 2 ^ (Fintype.card (Fin n) + 1) *
+  quditAmplitude 2 ^ (Fintype.card (Fin n) + 1) *
     QuditPauli.phaseChar 2 (pairing 2 r v - s * t - pairing 2 x (fun i => w i * v i - t))
 
 theorem factor_eq (w v r x : Bits n) (t : ZMod 2) :
     factor w v r (parity 2 x) t x =
-      amplitude 2 ^ (Fintype.card (Fin n) + 1) *
+      quditAmplitude 2 ^ (Fintype.card (Fin n) + 1) *
         QuditPauli.phaseChar 2 (pairing 2 (r - weightedSyndromeWord 2 w x) v) := by
   unfold factor
   congr 2

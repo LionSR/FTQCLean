@@ -18,7 +18,7 @@ open FTQCLean.AharonovBenOr
 local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 private abbrev I := Fin 4
-private abbrev W := ZeroLabelEncoder.Word I 7
+private abbrev W := DitWord I 7
 
 private def α : I → ZMod 7 := fun i => ((i.val + 1 : ℕ) : ZMod 7)
 private theorem hα : Function.Injective α := by decide

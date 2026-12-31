@@ -15,7 +15,7 @@ private abbrev I := Fin 3
 private abbrev S := PrivateReports.Site I 5
 private abbrev G := Gate (fun _ : S => ZMod 5)
 private abbrev Step5 := Step (fun _ : S => ZMod 5)
-private abbrev W := Word I 5
+private abbrev W := DitWord I 5
 
 private def raw0 : S := PrivateReports.rawSite 0 0
 private def raw1 : S := PrivateReports.rawSite 1 0

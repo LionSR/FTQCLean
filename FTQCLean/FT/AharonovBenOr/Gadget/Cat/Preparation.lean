@@ -119,8 +119,6 @@ theorem copy_op (i : I) :
   · exact (ite_eq_right h).trans
       (ite_eq_right (fun he => h ((copyEquiv_local p i x y).mpr he).1)).symm
 
-noncomputable def amplitude : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
-
 /-- Support after copying from the root to exactly the sites in `A`. -/
 def onSupport (A : Finset I) (x : Word I p) : Prop :=
   ∀ i, x (some i) = if i ∈ A then x none else 0
@@ -130,7 +128,7 @@ instance (A : Finset I) (x : Word I p) : Decidable (onSupport p A x) := by
   infer_instance
 
 noncomputable def partialCat (A : Finset I) (x : Word I p) : ℂ :=
-  if onSupport p A x then amplitude p else 0
+  if onSupport p A x then quditAmplitude p else 0
 
 omit [Fintype I] in
 private theorem support_copy (A : Finset I) (i : I) (hi : i ∉ A) (x : Word I p) :
@@ -318,10 +316,10 @@ noncomputable def parityFourier : UnitaryCircuit (geometry I) (System I p) :=
 
 theorem parityFourier_entry (x y : Word I p) :
     (parityFourier p).op y x =
-      amplitude p ^ (Fintype.card I + 1) *
+      quditAmplitude p ^ (Fintype.card I + 1) *
         QuditPauli.phaseChar p (∑ s, y s * x s) := by
   rw [parityFourier, UnitaryCircuit.op_onsite, piKronecker_apply]
-  simp only [weightedFourier_apply, Units.val_one, one_mul, amplitude, Finset.prod_mul_distrib,
+  simp only [weightedFourier_apply, Units.val_one, one_mul, quditAmplitude, Finset.prod_mul_distrib,
     Finset.prod_const, Finset.card_univ, Fintype.card_option, AddChar.map_sum_eq_prod]
 
 private def constant (a : ZMod p) : Word I p := fun _ => a
@@ -346,7 +344,7 @@ noncomputable def shiftedCat (s : Site I) (z : ZMod p) (x : Word I p) : ℂ :=
 private theorem shiftedCat_sum (s : Site I) (z : ZMod p) (x : Word I p) :
     shiftedCat p s z x =
       ∑ a : ZMod p, if x = constant p a then
-        QuditPauli.phaseChar p (z * a) * amplitude p else 0 := by
+        QuditPauli.phaseChar p (z * a) * quditAmplitude p else 0 := by
   have cond (a : ZMod p) : x = constant p a ↔ x = constant p (x none) ∧ a = x none := by
     constructor
     · intro h
@@ -365,10 +363,10 @@ private theorem shiftedCat_sum (s : Site I) (z : ZMod p) (x : Word I p) :
       ite_eq_right (he _), Finset.sum_const_zero]
 
 private theorem amplitude_sq_mul :
-    amplitude p ^ 2 * (p : ℂ) = 1 := by
+    quditAmplitude p ^ 2 * (p : ℂ) = 1 := by
   have hp : (p : ℂ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
-  have h : amplitude p ^ 2 = (p : ℂ)⁻¹ := by
-    rw [amplitude, pow_two, ← mul_inv, ← Complex.ofReal_mul,
+  have h : quditAmplitude p ^ 2 = (p : ℂ)⁻¹ := by
+    rw [quditAmplitude, pow_two, ← mul_inv, ← Complex.ofReal_mul,
       Real.mul_self_sqrt (Nat.cast_nonneg p), Complex.ofReal_natCast]
   rw [h, inv_mul_cancel₀ hp]
 
@@ -376,7 +374,7 @@ private theorem amplitude_sq_mul :
 `z` at one physical cat output site makes the parity equal to `-z`. -/
 theorem fourier_shiftedCat (s : Site I) (z : ZMod p) (y : Word I p) :
     ((parityFourier p).op *ᵥ shiftedCat p s z) y =
-      if parity p y = -z then amplitude p ^ Fintype.card I else 0 := by
+      if parity p y = -z then quditAmplitude p ^ Fintype.card I else 0 := by
   classical
   rw [mulVec, dotProduct]
   simp only [shiftedCat_sum, Finset.mul_sum, mul_ite, mul_zero]
@@ -384,8 +382,8 @@ theorem fourier_shiftedCat (s : Site I) (z : ZMod p) (y : Word I p) :
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have entry (a : ZMod p) :
       (parityFourier p).op y (constant p a) *
-        (QuditPauli.phaseChar p (z * a) * amplitude p) =
-      (amplitude p ^ (Fintype.card I + 1) * amplitude p) *
+        (QuditPauli.phaseChar p (z * a) * quditAmplitude p) =
+      (quditAmplitude p ^ (Fintype.card I + 1) * quditAmplitude p) *
         QuditPauli.phaseChar p (a * (parity p y + z)) := by
     rw [parityFourier_entry]
     have hsum : (Finset.sum (M := ZMod p) Finset.univ (fun s : Site I =>
@@ -401,7 +399,7 @@ theorem fourier_shiftedCat (s : Site I) (z : ZMod p) (y : Word I p) :
   rw [AddChar.sum_mulShift _ (QuditPauli.isPrimitive_phaseChar p), ZMod.card]
   simp only [add_eq_zero_iff_eq_neg]
   split_ifs
-  · rw [pow_succ, mul_assoc (amplitude p ^ Fintype.card I), ← pow_two,
+  · rw [pow_succ, mul_assoc (quditAmplitude p ^ Fintype.card I), ← pow_two,
       mul_assoc, amplitude_sq_mul, mul_one]
   · rw [Nat.cast_zero, mul_zero]
 
@@ -411,13 +409,13 @@ theorem shiftedCat_zero (s : Site I) : shiftedCat p s 0 = catKet p := by
 
 omit [DecidableEq I] in
 private theorem parityAmplitude :
-    syndromeAmplitude (parityCode (I := I) p) = amplitude p ^ Fintype.card I := by
+    syndromeAmplitude (parityCode (I := I) p) = quditAmplitude p ^ Fintype.card I := by
   have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
   have hs (n : ℕ) : Real.sqrt ((p : ℝ) ^ n) = (Real.sqrt p) ^ n := by
     induction n with
     | zero => simp
     | succ n ih => rw [pow_succ, Real.sqrt_mul (pow_nonneg hp _), ih, pow_succ]
-  rw [syndromeAmplitude, parityCode_card, Nat.cast_pow, hs, amplitude,
+  rw [syndromeAmplitude, parityCode_card, Nat.cast_pow, hs, quditAmplitude,
     Complex.ofReal_inv, Complex.ofReal_pow, inv_pow]
 
 /-- The exact target used by the existing coherent syndrome instrument. -/
@@ -572,7 +570,7 @@ theorem diagnostic_kraus (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
     (s : Site I) (z : ZMod p) (q : (diagnostic p js s z).Index)
     (u v : Config (EmptySystem I)) :
     (diagnostic p js s z).kraus KrausGate.ev q u v =
-      if parity p (record p js s z q) = -z then amplitude p ^ Fintype.card I else 0 := by
+      if parity p (record p js s z q) = -z then quditAmplitude p ^ Fintype.card I else 0 := by
   rw [Circuit.kraus_comp, Matrix.mul_apply]
   simp only [Circuit.kraus_ofLayer, probeLayer_kraus, ite_mul, zero_mul, one_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, fourierWithPhase_kraus p js hn hall]
@@ -583,7 +581,7 @@ including zero-amplitude branches. -/
 theorem diagnosticIndex_kraus (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
     (s : Site I) (z : ZMod p) (r : Word I p) (u v : Config (EmptySystem I)) :
     (diagnostic p js s z).kraus KrausGate.ev (diagnosticIndex p js s z r) u v =
-      if parity p r = -z then amplitude p ^ Fintype.card I else 0 := by
+      if parity p r = -z then quditAmplitude p ^ Fintype.card I else 0 := by
   rw [diagnostic_kraus p js hn hall]
   have hr : record p js s z (diagnosticIndex p js s z r) = r := by
     simp only [record, diagnosticIndex, Equiv.apply_symm_apply]

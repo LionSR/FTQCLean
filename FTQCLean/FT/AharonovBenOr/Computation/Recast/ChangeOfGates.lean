@@ -165,11 +165,6 @@ section
 
 variable {p : A → J} {s : B → O} {E₀ : Act Q A X} {u : Script G A B} {v : Script H A B}
 
-theorem reference {D : Device Q A B} {D' : Device Q A B}
-    (h : D.map = D'.map) (σ : Act Q (side A R) (side A R)) :
-    withReference D σ = withReference D' σ := by
-  rw [withReference, withReference, ← forward_product, ← forward_product, h]
-
 /-- The spread condition is the same for circuits with the same schedule of fault locations. -/
 theorem transfer_growth (he : u.ideal.map = v.ideal.map) (hk : u.Timed → v.Timed)
     (hrun : ∀ ht : u.Timed,
@@ -184,11 +179,11 @@ theorem transfer_growth (he : u.ideal.map = v.ideal.map) (hk : u.Timed → v.Tim
   refine ⟨hk ht, ?_⟩
   intro b R ρ hρ hρ' σ hσ hσ' base f hf F hq bounds hold d
   obtain ⟨z, hz⟩ := (hr F (b.operate (b.flags F) d).map).mpr ⟨d, rfl⟩
-  rw [← reference he σ, ← reference he base] at hold
+  rw [← ref_congr he σ, ← ref_congr he base] at hold
   have hw := hs R ρ hρ hρ' σ hσ hσ' f hf (F.map r) (by rwa [Finset.card_map]) bounds hold z
   change Deviation s (fun b => bounds b + F.card * ℓ)
     (withReference (b.operate (b.flags F) d) σ) (withReference v.ideal base)
-  rw [← reference hz σ, ← reference he base]
+  rw [← ref_congr hz σ, ← ref_congr he base]
   rwa [Finset.card_map] at hw
 
 theorem SameSites.growth [Nonempty Q] (h : SameSites u v) (hs : Spread q ℓ p s E₀ u) :

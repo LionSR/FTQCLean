@@ -434,7 +434,7 @@ theorem same_decoded_of_draws
     {f f' outer : Finset A} (hf : f ⊆ outer) (hf' : f' ⊆ outer)
     (hn₀ : order₀.Nodup) (ha₀ : ∀ i, i ∈ order₀)
     (hn₁ : order₁.Nodup) (ha₁ : ∀ i, i ∈ order₁)
-    (α : RepeatedExtraction.Word I p) (hα : ∀ i, α i ≠ 0) (d : ℕ) (D : Finset I)
+    (α : DitWord I p) (hα : ∀ i, α i ≠ 0) (d : ℕ) (D : Finset I)
     (ψ : R × (ZMod p × ZMod p) → ℂ)
     (hRay : ∀ w ∈ pairSpan ((D ∪ sumDrawColumns c₀ outer) ∪ sumDrawColumns c₁ outer)
       (encodedPair α hα d (sumLabels (sumLabels ψ))), M w ∈ ray out)

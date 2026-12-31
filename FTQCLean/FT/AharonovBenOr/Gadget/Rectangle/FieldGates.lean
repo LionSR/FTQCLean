@@ -23,7 +23,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 
 section
 
@@ -389,8 +389,6 @@ theorem lemma_one (g : FieldGate p b) :
 
 variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
 variable (G : Alphabet (fieldPorts p)) {m : ℕ}
-
-local instance rnlanesInst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
 
 def lane (j : Γi ↪ Fin m) (g : FieldGate p b) :
     Stage (extend G) m Γi (width b) (width b) :=
@@ -825,12 +823,8 @@ leading passes align its duration with the field gates.
 
 namespace RecoveryCircuit
 
-local instance rndisInst1 : IsEmpty Network.start.Carrier := ⟨fun e => Empty.elim e⟩
-
 variable [Nonempty I] {f} {hp : 0 < f.degree} {n m : ℕ}
     (u : f.RecoveryCircuit hp (Extra.alphabet p) n) (e : Packing I n m)
-
-local instance rndisInst2 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
 
 def discardLine (p : ℕ) [Fact p.Prime] :
     Stage (polynomialAlphabet p) m Γi (width false) Network.start :=

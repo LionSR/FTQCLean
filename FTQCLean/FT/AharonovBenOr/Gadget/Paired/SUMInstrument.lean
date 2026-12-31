@@ -23,7 +23,7 @@ open FTQCLean.AharonovBenOr.NativeKrausPattern (selected mem_selected)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 /-- Turn an actual conditional native SUM outcome into a history on

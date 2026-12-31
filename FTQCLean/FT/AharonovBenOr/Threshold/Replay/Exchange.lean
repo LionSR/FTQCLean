@@ -176,6 +176,7 @@ theorem across_pair (L R : Pull Q A B) (U V : Pull Q C D)
   rw [side_single, side_single, across_beside, pullPair_apply, pullPair_apply,
     pullPair_apply, pullPair_apply, pullPair_apply, across_beside]
 
+/-- Marks on two groups of wires. -/
 def stripe (b : B → Bool) (d : D → Bool) : side B D → Bool := Sum.elim b d
 
 theorem across_send (b : B → Bool) (d : D → Bool) (X : Act Q B B) (Y : Act Q D D) :

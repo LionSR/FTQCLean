@@ -20,7 +20,7 @@ open scoped Kronecker
 
 namespace FTQCLean.AharonovBenOr.PreparedFactory
 
-open FactoryProbes (Word lift_mulVec_fiber)
+open FactoryProbes (lift_mulVec_fiber)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
@@ -28,9 +28,9 @@ variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 local notation "Dit" => ZMod p
 local notation "Pair" => Dit × Dit
 local notation "Cell" => Pair × Pair
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
-local instance headFaultDecEqWord : DecidableEq W := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance headFaultDecEqAttached : DecidableEq (R × W) := inferInstance
 local instance headFaultDecEqBank : DecidableEq (PreBank I p) := inferInstance
 local instance headFaultDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
@@ -66,7 +66,8 @@ noncomputable def rotateCell (c : Ditˣ) : Matrix Cell Cell ℂ :=
 noncomputable def idealHeadCell (c : Ditˣ) : Matrix Cell Cell ℂ :=
   rotateCell p c * (sum34Cell p * sum12Cell p)
 
-private theorem idealHeadCell_unitary (c : Ditˣ) :
+/-- Each cell of the ideal head preparation is unitary. -/
+theorem idealHeadCell_unitary (c : Ditˣ) :
     idealHeadCell p c ∈ Matrix.unitaryGroup Cell ℂ := by
   have h₁ := Matrix.kronecker_mem_unitary (ditSUM_unitary p)
     (one_mem (Matrix.unitaryGroup Pair ℂ))

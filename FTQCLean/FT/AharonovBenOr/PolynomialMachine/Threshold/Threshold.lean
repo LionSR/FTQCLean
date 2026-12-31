@@ -136,8 +136,6 @@ theorem retains_simple {A B : Ports} {v : Net G₁ J A B} (h : retains v) : v.Si
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 theorem radius : 0 < frame.budget := by rw [Thirteen.single]; decide
 
 def scripts := frame.physicalLibrary positive radius Thirteen.single
@@ -260,13 +258,11 @@ def idleLabel (p : ℕ) [Fact p.Prime] : (polynomialAlphabet p).Symbol :=
 def traceLabel (p : ℕ) [Fact p.Prime] : (polynomialAlphabet p).Symbol :=
   Sum.inr Extra.discard
 
-def emptyView : Network.start → one := Empty.elim
-
 inductive ReleasePair (p : ℕ) [Fact p.Prime] :
     ∀ g e : (polynomialAlphabet p).Symbol,
       ((polynomialAlphabet p).input g → (polynomialAlphabet p).input e) →
       ((polynomialAlphabet p).output g → (polynomialAlphabet p).output e) → Prop
-  | trace : ReleasePair p (traceLabel p) (idleLabel p) id emptyView
+  | trace : ReleasePair p (traceLabel p) (idleLabel p) id Network.emptyMap
 
 def companion (p : ℕ) [Fact p.Prime] : Companion (polynomialAlphabet p) where
   paired := ReleasePair p
@@ -281,7 +277,7 @@ theorem paired_leaf : PairedScript (companion p) (drop p).net
   intro m e
   refine ⟨fun _ => e (), rfl, ?_⟩
   intro o
-  have he : o = emptyView := funext fun x => Empty.elim x
+  have he : o = Network.emptyMap := funext fun x => Empty.elim x
   rw [he]
   exact Shadow.sink (R := companion p) (e ()) (ReleasePair.trace (p := p))
 
@@ -293,7 +289,7 @@ theorem polynomial_complete {A B : Ports} (u : Net G₁ J A B) : Completed (comp
   by_cases he : g = Sum.inr Extra.discard
   · subst g
     refine ⟨one, .wires idle (Equiv.refl _) (hideAll one), hi, ?_, idle, hi⟩
-    have ht : Shadow (companion p) id emptyView (Net.gate (G := G₁) j (traceLabel p)) idle :=
+    have ht : Shadow (companion p) id Network.emptyMap (Net.gate (G := G₁) j (traceLabel p)) idle :=
       Shadow.sink (R := companion p) j (ReleasePair.trace (p := p))
     exact ht.reroute _ _ (fun _ => rfl) (fun x => Empty.elim x)
   exact Spare.simple (pure_symbol g he) (.gate (G := G₁) j (Sum.inr Extra.blank))
@@ -417,7 +413,7 @@ theorem synchronized_names :
     Function.update_of_ne distinct_labels _ _
   have hb' : n (idleLabel p) = nf := Function.update_self _ _ _
   rw [ha, hb']
-  exact he (gridLift (positionsOf I) emptyView)
+  exact he (gridLift (positionsOf I) Network.emptyMap)
 
 def jointRecipes := (D).named (f.synchronized_names hp hk hb).choose
 
@@ -499,8 +495,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 def synchronized := frame.jointScripts positive radius Thirteen.single
 
 def secured := frame.jointRecipes positive radius Thirteen.single
@@ -558,8 +552,6 @@ local notation "Γi" => positionsOf I
 local notation "Ωb" => words Γi Σp
 local notation "Pc" => polynomialCoding f hp hk
 
-local instance ou34Inst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
-
 open PhysicalClock
 
 local notation "D₁" => jointScripts f hp hk hb
@@ -612,11 +604,6 @@ recursive majority of the final field symbols.
 namespace Thirteen
 
 open PhysicalClock
-
-attribute [local instance] prime
-
-local instance ou35Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 def withReader := frame.releaseBook positive radius Thirteen.single
 
@@ -680,8 +667,6 @@ local notation "Pc" => polynomialCoding f hp hk
 
 open SignedClock
 
-local instance ou39Inst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
-
 local notation "D₁" => jointScripts f hp hk hb
 local notation "P₂" => releaseBook f hp hk hb
 local notation "R₂" => releaseReader f hp hk hb
@@ -703,11 +688,7 @@ theorem release_coherent (u : Net G₁ J Network.start B)
 
 namespace Thirteen
 
-attribute [local instance] prime
 attribute [local irreducible] SignedClock.limit
-
-local instance ou39Inst2 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 def decoderLimit : ℝ := limit (frame.readSlots synchronized.slots)
 

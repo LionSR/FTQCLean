@@ -27,9 +27,6 @@ open Target
 
 variable {Q X A B E S : Ports} {W : SetUp Q} {d M n b w s t k m : ℕ}
 
-/-- The wires on which a fault of a routed circuit can act. -/
-def spread (W : SetUp Q) : ℕ := max (Fintype.card W.arity) 2
-
 /-- The circuit `z` is the circuit `u`, run in the cell of `n` segments at the origin, with inputs
 at `p` and outputs at `q`. -/
 structure Routed (d n M : ℕ) (μ : Fin (d + 1)) (u : Script (alphabet W).clocked A B)
@@ -43,7 +40,7 @@ structure Routed (d n M : ℕ) (μ : Fin (d + 1)) (u : Script (alphabet W).clock
     (cellSite 0 μ ∘ p) (cellSite 0 μ ∘ q)
   ideal : z.ideal.map = u.ideal.map
   faults : ∀ k M, Branch z k M →
-    M ∈ Submodule.span ℂ {N | ∃ j ≤ spread W * k, Branch u j N}
+    M ∈ Submodule.span ℂ {N | ∃ j ≤ reach W * k, Branch u j N}
   tail : Nonempty B → WaitsLast z
 
 /-- Every circuit that fits in the cell can be routed in it, in time linear in its size. -/

@@ -249,10 +249,8 @@ def blocks (J : Type) : Hardware G J where
   replace _ g := (L.body g).ideal
   complete _ g := (L.body g).ideal_tp
 
-def damage (h : J × Fin s → Bool) (j : J) := decide (∃ i, h (j,i) = true)
-
 theorem response_blocks (u : Net G J A B) (h : J × Fin s → Bool) :
-    (L.expand u).response h ≤ u.full (L.blocks J) (damage h) := by
+    (L.expand u).response h ≤ u.full (L.blocks J) (struckGates h) := by
   induction u with
   | gate j g =>
     rw [expand, Net.full]
@@ -308,7 +306,7 @@ structure Timeline (L : Implementation G H s) (u : Net G J A B) where
   rows : Rows H (J × Fin s) A B
   orders : Reorders (L.expand u) rows.net
   track : ∀ (Z : Ports) (h : J × Fin s → Bool) (f : rows.Coupling Z h),
-    u.Track (L.blocks J) (damage h) Z (rows.couple Z h f)
+    u.Track (L.blocks J) (struckGates h) Z (rows.couple Z h f)
 
 /-- Physical time steps for a circuit. The channel under every adversary with memory can be
 replayed, and keeps the last cut of the circuit. -/
@@ -316,7 +314,7 @@ structure Schedule (L : Implementation G H s) (u : Net G J A B) where
   rows : Rows H (J × Fin s) A B
   orders : Reorders (L.expand u) rows.net
   replay : ∀ (h : J × Fin s → Bool) (f : rows.Adversary h),
-    u.Replay (L.blocks J) (damage h) f.channel
+    u.Replay (L.blocks J) (struckGates h) f.channel
 
 def Timeline.layer (q : Q) (hl : L.Fits t w) (ht : u.Timed) (hc : u.ticks = 1)
     (hn : u.events.Nodup) : L.Timeline u where

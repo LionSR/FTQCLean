@@ -24,7 +24,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
 local notation "Site" => PrivateReports.Site I p
@@ -279,7 +279,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
   (d : FourierDirection) (c : I → (ZMod p)ˣ)
   {C : LinearCode (ZMod p) I} {q : ℕ} {order : List I} {w : List (PrivateReports.Site I p)}
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
 local notation "Steps" => List (Step (fun _ : PrivateReports.Site I p => ZMod p))
@@ -327,7 +327,7 @@ noncomputable section
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
   (f : PolynomialFrame I p) {w : Waits I p} {j : Bool} {M : RecoveryMasks I}
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => WordPair I p
 
 def withTurns (w : Waits I p) : Waits I p := fun j b => positions (w j b)
@@ -528,8 +528,6 @@ theorem ledger_turns (w : Waits I p) (G : Bool → Type) [∀ b, Fintype (G b)] 
   ring
 
 namespace Thirteen
-
-attribute [local instance] prime
 
 abbrev Live (t : ℕ) := frame.PhysicalLedger (withTurns waits) t
 

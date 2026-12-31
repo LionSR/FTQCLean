@@ -711,7 +711,7 @@ def library : InputCompiler W S 1 := by
 theorem library_valid (hd : D.Acts h.code W.blank) :
     ∃ w, Valid (library h D hf hl hq) h w := by
   let _ := h.sites
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   let L := prepared h hf hl hq
   let b := Reader.slots (h.loader D) L.count
   let m := Reader.slots h.decode b

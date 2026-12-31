@@ -451,7 +451,7 @@ theorem decode_hybrid_of_outer {L E : Type} [Fintype R] [Fintype L] [Fintype E] 
     (hf : physicalSubdraw c₀ c₁ hd ord f G ⊆ outer)
     (hn₀ : order₀.Nodup) (ha₀ : ∀ i, i ∈ order₀)
     (hn₁ : order₁.Nodup) (ha₁ : ∀ i, i ∈ order₁)
-    (α : RepeatedExtraction.Word I p) (hα : ∀ i, α i ≠ 0) (d : ℕ) (D : Finset I)
+    (α : DitWord I p) (hα : ∀ i, α i ≠ 0) (d : ℕ) (D : Finset I)
     (ψ : R × (ZMod p × ZMod p) → ℂ)
     (hRay : ∀ w ∈ pairSpan ((D ∪ sumDrawColumns c₀ outer) ∪ sumDrawColumns c₁ outer)
       (encodedPair α hα d (sumLabels (sumLabels ψ))), M w ∈ ray out)
@@ -509,7 +509,7 @@ theorem signed_decode_twoSUM_le {L E : Type} [Fintype R] [Fintype L] [Fintype E]
     (hcover : ∀ G ∈ witnessFree ws, physicalSubdraw c₀ c₁ hd ord f G ⊆ outer G)
     (hn₀ : order₀.Nodup) (ha₀ : ∀ i, i ∈ order₀)
     (hn₁ : order₁.Nodup) (ha₁ : ∀ i, i ∈ order₁)
-    (α : RepeatedExtraction.Word I p) (hα : ∀ i, α i ≠ 0) (d : ℕ) (D : Finset I)
+    (α : DitWord I p) (hα : ∀ i, α i ≠ 0) (d : ℕ) (D : Finset I)
     (ψ : R × (ZMod p × ZMod p) → ℂ)
     (hRay : ∀ G ∈ witnessFree ws,
       ∀ w ∈ pairSpan ((D ∪ sumDrawColumns c₀ (outer G)) ∪ sumDrawColumns c₁ (outer G))
@@ -643,7 +643,7 @@ open NativeCleanStack NativeEncodedCut CleanPhaseRange CleanRawSyndromeInstrumen
 open HermitianRecordChronology RecordChronology KrausRecordTraceNorm
 open NativeSUMRawAlphabet NativeSUMSignedCut FTQCLean.Location.DecodedCutSpan QuantumCircuit
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 
 omit [DecidableEq I] in
 /-- The two numerical distances come from the actual Reed--Solomon

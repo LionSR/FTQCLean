@@ -34,8 +34,8 @@ open JointExtractionFault
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 /-- Apply a data matrix while the reference labels are spectators. -/
-def wordAction {R : Type} (M : Matrix (Word I p) (Word I p) ℂ) :
-    (R × Word I p → ℂ) →ₗ[ℂ] (R × Word I p → ℂ) where
+def wordAction {R : Type} (M : Matrix (DitWord I p) (DitWord I p) ℂ) :
+    (R × DitWord I p → ℂ) →ₗ[ℂ] (R × DitWord I p → ℂ) where
   toFun ψ y := M.mulVec (fun x => ψ (y.1, x)) y.2
   map_add' ψ φ := by
     funext ⟨r, y⟩
@@ -44,39 +44,39 @@ def wordAction {R : Type} (M : Matrix (Word I p) (Word I p) ℂ) :
     funext ⟨r, y⟩
     exact congrFun (Matrix.mulVec_smul _ _ _) y
 
-theorem wordAction_mul {R : Type} (M N : Matrix (Word I p) (Word I p) ℂ)
-    (ψ : R × Word I p → ℂ) :
+theorem wordAction_mul {R : Type} (M N : Matrix (DitWord I p) (DitWord I p) ℂ)
+    (ψ : R × DitWord I p → ℂ) :
     wordAction (M * N) ψ = wordAction M (wordAction N ψ) := by
   funext ⟨r, y⟩
   exact (congrFun (Matrix.mulVec_mulVec _ _ _) y).symm
 
-private theorem wordAction_one {R : Type} (ψ : R × Word I p → ℂ) :
+private theorem wordAction_one {R : Type} (ψ : R × DitWord I p → ℂ) :
     wordAction 1 ψ = ψ := by
   funext ⟨r, y⟩
   exact congrFun (Matrix.one_mulVec _) y
 
 /-- The phase-free Weyl acts by first phasing the input then translating it. -/
-noncomputable def dataWeyl {R : Type} (a z : Word I p) (ψ : R × Word I p → ℂ) :
-    R × Word I p → ℂ :=
+noncomputable def dataWeyl {R : Type} (a z : DitWord I p) (ψ : R × DitWord I p → ℂ) :
+    R × DitWord I p → ℂ :=
   fun y => QuditPauli.phaseChar p (z ⬝ᵥ (y.2 - a)) * ψ (y.1, y.2 - a)
 
 /-- Shift and phase labels of the inverse Fourier image. -/
-def inverseShift (c : I → (ZMod p)ˣ) (z : Word I p) : Word I p :=
+def inverseShift (c : I → (ZMod p)ˣ) (z : DitWord I p) : DitWord I p :=
   fun i => z i / (c i : ZMod p)
 
 /-- Phase label of the inverse Fourier image of a shift. -/
-def inversePhase (c : I → (ZMod p)ˣ) (a : Word I p) : Word I p :=
+def inversePhase (c : I → (ZMod p)ˣ) (a : DitWord I p) : DitWord I p :=
   fun i => -(c i : ZMod p) * a i
 
 omit [Fintype I] [DecidableEq I] in
-private theorem inverseShift_mul (c : I → (ZMod p)ˣ) (z : Word I p) (i : I) :
+private theorem inverseShift_mul (c : I → (ZMod p)ˣ) (z : DitWord I p) (i : I) :
     inverseShift c z i * (c i : ZMod p) = z i :=
   div_mul_cancel₀ _ (c i).ne_zero
 
 /-- Exact inverse Fourier transport of a phase-free Weyl. The scalar
 records the order of the Weyl factors and is part of the coherent ket. -/
 theorem inverseFourier_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
-    (a z : Word I p) (ψ : R × Word I p → ℂ) :
+    (a z : DitWord I p) (ψ : R × DitWord I p → ℂ) :
     wordAction (weightedFourierCircuit p c).adjoint.op (dataWeyl a z ψ) =
       QuditPauli.phaseChar p (-(z ⬝ᵥ a)) •
         dataWeyl (inverseShift c z) (inversePhase c a)
@@ -90,7 +90,7 @@ theorem inverseFourier_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
         ∑ x, F (y - inverseShift c z) x * ψ (r, x))
   rw [← Equiv.sum_comp (Equiv.addRight a) (fun x => F y x * dataWeyl a z ψ (r, x))]
   simp only [Finset.mul_sum]
-  have hadd (x : Word I p) : Equiv.addRight a x = x + a := rfl
+  have hadd (x : DitWord I p) : Equiv.addRight a x = x + a := rfl
   apply Finset.sum_congr rfl
   intro x _
   rw [hadd, dataWeyl, add_sub_cancel_right]
@@ -120,15 +120,15 @@ theorem inverseFourier_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
   linear_combination -(x i + a i) * inverseShift_mul c z i
 
 /-- Read the data coordinates from the compiled recovery's physical basis. -/
-def readData (y : Output I p) : Word I p := fun i => y (i, .inr 0)
+def readData (y : Output I p) : DitWord I p := fun i => y (i, .inr 0)
 
 /-- Set exactly the data coordinates, retaining the other physical registers. -/
-def setData (y : Output I p) (x : Word I p) : Output I p :=
+def setData (y : Output I p) (x : DitWord I p) : Output I p :=
   fun (i, s) => if s = .inr 0 then x i else y (i, s)
 
 /-- Replacing the reported data word keeps every spectator port. -/
 theorem setData_reported (C : LinearCode (ZMod p) I) (q : ℕ)
-    (x d b : Word I p) (raw : Raw I p) :
+    (x d b : DitWord I p) (raw : Raw I p) :
     setData (PrivateReports.reported C q ((d, b), raw)) x =
       PrivateReports.reported C q ((x, b), raw) := by
   funext ⟨i, s⟩
@@ -147,7 +147,7 @@ theorem setData_reported (C : LinearCode (ZMod p) I) (q : ℕ)
 
 /-- Apply a data operator on the physical output of the compiled schedule.
 The other physical ports and the live reference are spectators. -/
-def onData {R : Type} (M : Matrix (Word I p) (Word I p) ℂ) :
+def onData {R : Type} (M : Matrix (DitWord I p) (DitWord I p) ℂ) :
     (R × Output I p → ℂ) →ₗ[ℂ] (R × Output I p → ℂ) where
   toFun ψ y := M.mulVec (fun x => ψ (y.1, setData y.2 x)) (readData y.2)
   map_add' ψ φ := by
@@ -162,7 +162,7 @@ abbrev OtherPorts (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
   {s : PrivateReports.Site I p // s.2 ≠ .inr 0} → ZMod p
 
 /-- Reindex output basis words into data and all other physical ports. -/
-def outputSplit : Output I p ≃ Word I p × OtherPorts I p where
+def outputSplit : Output I p ≃ DitWord I p × OtherPorts I p where
   toFun y := (readData y, fun s => y s.val)
   invFun y := fun s => if h : s.2 = .inr 0 then y.1 s.1 else y.2 ⟨s, h⟩
   left_inv y := by
@@ -179,12 +179,12 @@ def outputSplit : Output I p ≃ Word I p × OtherPorts I p where
       exact dite_eq_right s.property
 
 /-- Reading a retained raw record commutes with an arbitrary data matrix. -/
-theorem selectRaw_onData {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
+theorem selectRaw_onData {R : Type} (M : Matrix (DitWord I p) (DitWord I p) ℂ)
     (raw : Raw I p) (ψ : R × Output I p → ℂ) :
     selectRaw raw (onData M ψ) = onData M (selectRaw raw ψ) := by
   classical
   funext ⟨r, y⟩
-  have hr (x : Word I p) : PrivateReports.readRaw (setData y x) = PrivateReports.readRaw y := rfl
+  have hr (x : DitWord I p) : PrivateReports.readRaw (setData y x) = PrivateReports.readRaw y := rfl
   change (if PrivateReports.readRaw y = raw then
       M.mulVec (fun x => ψ (r, setData y x)) (readData y) else 0) =
     M.mulVec (fun x => if PrivateReports.readRaw (setData y x) = raw then
@@ -197,8 +197,8 @@ theorem selectRaw_onData {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
 /-- Embed one raw branch into its actual physical report, reserve and
 workspace ports, with an arbitrary coherent data/reference vector. -/
 noncomputable def atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) :
-    (R × Word I p → ℂ) →ₗ[ℂ] (R × Output I p → ℂ) where
+    (b : DitWord I p) (raw : Raw I p) :
+    (R × DitWord I p → ℂ) →ₗ[ℂ] (R × Output I p → ℂ) where
   toFun ψ y := if y.2 = PrivateReports.reported C q ((readData y.2, b), raw) then
     ψ (y.1, readData y.2) else 0
   map_add' ψ φ := by
@@ -225,13 +225,13 @@ noncomputable def atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
 
 /-- Extend a ket on codewords to the ambient physical data word space. -/
 noncomputable def extendCode {R : Type} (C : LinearCode (ZMod p) I)
-    (ψ : R × C → ℂ) : R × Word I p → ℂ := by
+    (ψ : R × C → ℂ) : R × DitWord I p → ℂ := by
   classical
   exact fun (r, x) => if hx : x ∈ C then ψ (r, ⟨x, hx⟩) else 0
 
 omit [Fintype I] [DecidableEq I] in
 theorem extendCode_restrict {R : Type} (C : LinearCode (ZMod p) I)
-    (ψ : R × Word I p → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ C) :
+    (ψ : R × DitWord I p → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ C) :
     extendCode C (fun y => ψ (y.1, y.2.val)) = ψ := by
   classical
   funext ⟨r, x⟩
@@ -248,7 +248,7 @@ noncomputable local instance codeFintype (C : LinearCode (ZMod p) I) : Fintype C
 /-- A fixed raw branch is the coherent sum over codewords translated
 by a physical data Weyl. -/
 theorem atRaw_weyl_sum {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (ψ : R × C → ℂ) (raw : Raw I p) (a z : Word I p) :
+    (b : DitWord I p) (ψ : R × C → ℂ) (raw : Raw I p) (a z : DitWord I p) :
     (fun y : R × Output I p => ∑ t : C,
       if y.2 = PrivateReports.reported C q ((t.val + a, b), raw) then
         QuditPauli.phaseChar p (z ⬝ᵥ t.val) * ψ (y.1, t) else 0) =
@@ -295,7 +295,7 @@ theorem atRaw_weyl_sum {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
 end
 
 theorem rawContribution_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p) (a z : ZMod p) :
+    (b : DitWord I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p) (a z : ZMod p) :
     rawContribution C q b i ψ raw a z =
       atRaw C q b raw (dataWeyl (Pi.single i a) (Pi.single i z) (extendCode C ψ)) := by
   rw [← atRaw_weyl_sum]
@@ -324,7 +324,7 @@ theorem inversePhase_single (c : I → (ZMod p)ˣ) (i : I) (a : ZMod p) :
 
 /-- Undo the native data rotation with the reference untouched. -/
 theorem wordFourier_cancel {R : Type} (c : I → (ZMod p)ˣ)
-    (ψ : R × Word I p → ℂ) :
+    (ψ : R × DitWord I p → ℂ) :
     wordAction (weightedFourierCircuit p c).adjoint.op
       (wordAction (weightedFourierCircuit p c).op ψ) = ψ := by
   have h : (weightedFourierCircuit p c).opᴴ * (weightedFourierCircuit p c).op = 1 :=
@@ -332,7 +332,7 @@ theorem wordFourier_cancel {R : Type} (c : I → (ZMod p)ˣ)
   rw [← wordAction_mul, UnitaryCircuit.op_adjoint, h, wordAction_one]
 
 private theorem wordFourier_cancel_forward {R : Type} (c : I → (ZMod p)ˣ)
-    (ψ : R × Word I p → ℂ) :
+    (ψ : R × DitWord I p → ℂ) :
     wordAction (weightedFourierCircuit p c).op
       (wordAction (weightedFourierCircuit p c).adjoint.op ψ) = ψ := by
   have h : (weightedFourierCircuit p c).op * (weightedFourierCircuit p c).opᴴ = 1 :=
@@ -340,11 +340,11 @@ private theorem wordFourier_cancel_forward {R : Type} (c : I → (ZMod p)ˣ)
   rw [← wordAction_mul, UnitaryCircuit.op_adjoint, h, wordAction_one]
 
 /-- The phase label created in the rotated basis by a dit shift. -/
-def forwardPhase (c : I → (ZMod p)ˣ) (a : Word I p) : Word I p :=
+def forwardPhase (c : I → (ZMod p)ˣ) (a : DitWord I p) : DitWord I p :=
   fun i => (c i : ZMod p) * a i
 
 theorem forwardFourier_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
-    (a z : Word I p) (ψ : R × Word I p → ℂ) :
+    (a z : DitWord I p) (ψ : R × DitWord I p → ℂ) :
     let e := weightedFourierPhaseShift p c z
     let t := forwardPhase c a
     wordAction (weightedFourierCircuit p c).op (dataWeyl a z ψ) =
@@ -368,7 +368,7 @@ theorem forwardFourier_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
   change U (dataWeyl a z ψ) = _
   rw [h, smul_smul, ← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one, one_smul]
 
-theorem phase_dataWeyl {R : Type} (z : Word I p) (ψ : R × Word I p → ℂ) :
+theorem phase_dataWeyl {R : Type} (z : DitWord I p) (ψ : R × DitWord I p → ℂ) :
     wordAction (syndromePhaseError p z) ψ = dataWeyl 0 z ψ := by
   funext ⟨r, x⟩
   change (syndromePhaseError p z).mulVec (fun y => ψ (r, y)) x = _
@@ -376,14 +376,14 @@ theorem phase_dataWeyl {R : Type} (z : Word I p) (ψ : R × Word I p → ℂ) :
   simp [dataWeyl, dotProduct]
 
 omit [DecidableEq I] in
-theorem dataWeyl_phase_dataWeyl {R : Type} (a s z : Word I p) (ψ : R × Word I p → ℂ) :
+theorem dataWeyl_phase_dataWeyl {R : Type} (a s z : DitWord I p) (ψ : R × DitWord I p → ℂ) :
     dataWeyl a s (dataWeyl 0 z ψ) = dataWeyl a (s + z) ψ := by
   funext ⟨r, x⟩
   simp only [dataWeyl, sub_zero, add_dotProduct, AddChar.map_add_eq_mul, mul_assoc]
 
 /-- The physical fixed-record span of one-coordinate data Weyls. -/
 noncomputable def recordedDataSpan {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) (i : I) (ψ : R × Word I p → ℂ) :
+    (b : DitWord I p) (raw : Raw I p) (i : I) (ψ : R × DitWord I p → ℂ) :
     Submodule ℂ (R × Output I p → ℂ) :=
   Submodule.span ℂ (Set.range fun az : ZMod p × ZMod p =>
     atRaw C q b raw (dataWeyl (Pi.single i az.1) (Pi.single i az.2) ψ))
@@ -391,7 +391,7 @@ noncomputable def recordedDataSpan {R : Type} (C : LinearCode (ZMod p) I) (q : �
 /-- The actual polynomial weights rotate encoded logical/reference kets
 into the complementary evaluation code. This uses the exact evaluated
 Fourier amplitudes of each logical basis ket. -/
-theorem polynomial_rotated_support {R : Type} (α : Word I p) (hα : Function.Injective α)
+theorem polynomial_rotated_support {R : Type} (α : DitWord I p) (hα : Function.Injective α)
     (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hd : d < Fintype.card I) (ψ : R × ZMod p → ℂ) :
     ∀ y, wordAction (weightedFourierCircuit p (polynomialFourierWeights p α hα hα₀)).op
       (polynomialJointKet α hα₀ d ψ) y ≠ 0 → y.2 ∈ reedSolomon α (Fintype.card I - d) := by

@@ -474,12 +474,6 @@ theorem beforeInverse_eq (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α
     simp only [FactoryInverseClock.inverseInput, PrivateRejectionFlags.prepareAndControl,
       Matrix.mul_assoc]
 
-private theorem one_prod_apply {A D : Type} [DecidableEq A] [DecidableEq D]
-    (a b : A) (c d : D) :
-    (1 : Matrix (A × D) (A × D) ℂ) (a, c) (b, d) =
-      (1 : Matrix A A ℂ) a b * (1 : Matrix D D ℂ) c d := by
-  rw [← Matrix.one_kronecker_one, Matrix.kronecker_apply]
-
 open PairedReplacement (Probe packProbe packProbe_eq)
 
 omit [Fintype R] [DecidableEq R] [Fact p.Prime] in
@@ -532,7 +526,7 @@ private theorem inverse_reindex (s : Word) (i : I) (K : DitOp) :
         (((1 : Matrix R R ℂ) r r' * M) * (1 : Matrix W W ℂ) e e')) =
       (1 : Matrix W W ℂ) a a' * (((1 : Matrix W W ℂ) e e' * P) * E)
     rw [show P = M * (1 : Matrix W W ℂ) c c' from secondProbe_apply p i K b c b' c']
-    simp only [E, one_prod_apply]
+    simp only [E, PreparedFactory.one_prod_apply]
     ring
   | spare =>
     let M := ManyBody.placeAt (X := fun _ : I => ZMod p) i K e e'
@@ -541,7 +535,7 @@ private theorem inverse_reindex (s : Word) (i : I) (K : DitOp) :
         ((1 : Matrix (R × W) (R × W) ℂ) (r, b) (r', b') * M)) =
       (1 : Matrix W W ℂ) a a' * ((M * Q) * E)
     rw [hQ]
-    simp only [E, one_prod_apply]
+    simp only [E, PreparedFactory.one_prod_apply]
     ring
 
 /-- A single long-lived wait in the actual forward, preliminary, or

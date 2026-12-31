@@ -38,8 +38,6 @@ variable {I R : Type} [Fintype I] [DecidableEq I]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-private noncomputable def amplitude : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
-
 /-- Onsite Fourier only on the selected output sites. -/
 noncomputable def seedFourier (e : Fin d ↪ I) :
     UnitaryCircuit (Geometry.sites I) (fun _ : I => ZMod p) := by
@@ -51,21 +49,21 @@ noncomputable def seedFourier (e : Fin d ↪ I) :
   · exact weightedFourier_unitary p 1
   · exact one_mem _
 
-private theorem weightedFourier_zero (a : ZMod p) : weightedFourier p 1 a 0 = amplitude p := by
+private theorem weightedFourier_zero (a : ZMod p) : weightedFourier p 1 a 0 = quditAmplitude p := by
   rw [weightedFourier_apply]
-  simp [amplitude]
+  simp [quditAmplitude]
 
 open scoped Classical in
-theorem seedFourier_zero (e : Fin d ↪ I) (x : Word I p) :
+theorem seedFourier_zero (e : Fin d ↪ I) (x : DitWord I p) :
     (seedFourier p e).op x 0 =
-      if ∀ i ∉ Set.range e, x i = 0 then amplitude p ^ d else 0 := by
+      if ∀ i ∉ Set.range e, x i = 0 then quditAmplitude p ^ d else 0 := by
   classical
   rw [seedFourier, UnitaryCircuit.op_onsite, Matrix.piKronecker_apply]
   by_cases hx : ∀ i ∉ Set.range e, x i = 0
   · rw [ite_eq_left hx]
     have hi (i : I) :
-        (if i ∈ Set.range e then weightedFourier p 1 else 1) (x i) ((0 : Word I p) i) =
-          if i ∈ Set.range e then amplitude p else 1 := by
+        (if i ∈ Set.range e then weightedFourier p 1 else 1) (x i) ((0 : DitWord I p) i) =
+          if i ∈ Set.range e then quditAmplitude p else 1 := by
       split_ifs with h
       · exact weightedFourier_zero p _
       · rw [Matrix.one_apply, hx i h]
@@ -85,27 +83,27 @@ theorem seedFourier_zero (e : Fin d ↪ I) (x : Word I p) :
     exact ite_eq_right hn
 
 omit [DecidableEq I] [Fintype I] in
-private theorem amplitude_eq (C : AddSubgroup (Word I p)) (hcard : Nat.card C = p ^ d) :
-    syndromeAmplitude C = amplitude p ^ d := by
+private theorem amplitude_eq (C : AddSubgroup (DitWord I p)) (hcard : Nat.card C = p ^ d) :
+    syndromeAmplitude C = quditAmplitude p ^ d := by
   have hs (n : ℕ) : Real.sqrt ((p : ℝ) ^ n) = (Real.sqrt p) ^ n := by
     induction n with
     | zero => simp
     | succ n ih =>
       rw [pow_succ, Real.sqrt_mul (pow_nonneg (Nat.cast_nonneg _) _), ih, pow_succ]
   rw [syndromeAmplitude, hcard, Nat.cast_pow, hs, Complex.ofReal_inv, Complex.ofReal_pow,
-    amplitude, inv_pow]
+    quditAmplitude, inv_pow]
 
 /-- The actual matrix of the preparation after allocating a blank output
 block. The right factor is the onsite Fourier layer and the left factor
 is the physical chronological SUM fill. -/
 noncomputable def preparationOp (α : I → ZMod p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) : Matrix (Word I p) (Word I p) ℂ :=
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) : Matrix (DitWord I p) (DitWord I p) ℂ :=
   eval ((schedule e (encode α ha h₀ e)).map FeedbackGate.addressed) * (seedFourier p e).op
 
 /-- The fifth block is prepared in the published polynomial |S0> state,
 including its exact amplitudes, rather than only the right classical support. -/
 theorem preparationOp_zero (α : I → ZMod p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (e : Fin d ↪ I) (y : Word I p) :
+    (e : Fin d ↪ I) (y : DitWord I p) :
     preparationOp p α ha h₀ e y 0 = polynomialLabelKet α h₀ d 0 y := by
   classical
   let E := schedulePerm (schedule e (encode α ha h₀ e))
@@ -125,7 +123,7 @@ theorem preparationOp_zero (α : I → ZMod p) (ha : Function.Injective α) (h�
       rw [he]
       exact encode_mem α ha h₀ e _
     · intro hy
-      let x : Word I p := fun i => if i ∈ Set.range e then y i else 0
+      let x : DitWord I p := fun i => if i ∈ Set.range e then y i else 0
       have hx (i : I) (hi : i ∉ Set.range e) : x i = 0 := ite_eq_right hi
       have hr : readSeeds e x = readSeeds e y := by
         funext j
@@ -139,7 +137,7 @@ theorem preparationOp_zero (α : I → ZMod p) (ha : Function.Injective α) (h�
 /-- Physical fifth resource attachment with arbitrary untouched reference. -/
 noncomputable def prepare (R : Type) [DecidableEq R] (α : I → ZMod p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) :
-    KrausFamily R (R × Word I p) :=
+    KrausFamily R (R × DitWord I p) :=
   KrausFamily.attach R (fun _ : Unit => fun y => preparationOp p α ha h₀ e y 0)
 
 variable [DecidableEq R]
@@ -157,7 +155,7 @@ theorem prepare_isTP [Fintype R] (α : I → ZMod p) (ha : Function.Injective α
   apply KrausFamily.isTP_attach
   rw [Fintype.sum_unique]
   simp only [dotProduct, polynomialLabelKet, Pi.star_apply,
-    show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
+    show (fun _ : I => (0 : ZMod p)) = (0 : DitWord I p) from rfl, sub_zero]
   exact syndromeTarget_normalized (zeroLabelCode α h₀ d).toAddSubgroup
 
 end FTQCLean.AharonovBenOr.FifthPreparation
@@ -180,19 +178,19 @@ open scoped Kronecker
 
 namespace FTQCLean.AharonovBenOr.FifthAcceptance
 
-open PairedReplacement (Word Probe Bank Input Output)
+open PairedReplacement (Probe Bank Input Output)
 open ElementaryReplacement (WithWork)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev RetainedInput (R I : Type) (p : ℕ) := (R × Word I p) × Probe I p
+abbrev RetainedInput (R I : Type) (p : ℕ) := (R × DitWord I p) × Probe I p
 
 abbrev RetainedOutput (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  (RetainedInput R I p × Bank I p) × Word I p
+  (RetainedInput R I p × Bank I p) × DitWord I p
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Live R I p) := inferInstance
@@ -203,7 +201,7 @@ local instance : DecidableEq (RetainedInput R I p) := inferInstance
 local instance : DecidableEq (RetainedOutput R I p) := inferInstance
 
 /-- Put the fifth register in the physical input layout. -/
-def inputLayout : (RetainedInput R I p × Word I p) ≃ Input R I p where
+def inputLayout : (RetainedInput R I p × DitWord I p) ≃ Input R I p where
   toFun a := ((a.1.1, a.2), a.1.2)
   invFun a := ((a.1.1, a.2), a.1.2)
   left_inv _ := rfl
@@ -211,19 +209,19 @@ def inputLayout : (RetainedInput R I p × Word I p) ≃ Input R I p where
 
 /-- Put the fifth output in a separate factor for the eventual discard.
 The first block, probes, scratch, flags and reference remain together. -/
-def outputLayout : (RetainedOutput R I p × Word I p) ≃ WithWork R I p where
+def outputLayout : (RetainedOutput R I p × DitWord I p) ≃ WithWork R I p where
   toFun a := ((inputLayout p (a.1.1.1, a.2), a.1.1.2), a.1.2)
   invFun a := (((((inputLayout p).symm a.1.1).1, a.1.2), a.2), ((inputLayout p).symm a.1.1).2)
   left_inv _ := rfl
   right_inv _ := rfl
 
-noncomputable def kept (C D : Set (Word I p)) :
+noncomputable def kept (C D : Set (DitWord I p)) :
     RetainedInput R I p ↪ RetainedOutput R I p :=
   ⟨fun a => ((a, fun _ => PairedReplacement.finishedLane p C D a.2), 0),
     fun _ _ h => congrArg (fun a => a.1.1) h⟩
 
 omit [DecidableEq R] in
-theorem replaced_accept [Nonempty I] (C D : Set (Word I p)) (x : Input R I p)
+theorem replaced_accept [Nonempty I] (C D : Set (DitWord I p)) (x : Input R I p)
     (h : (fun _ : I => PairedReplacement.reject p C D x.2) = 0) :
     PairedReplacement.replaced p C D x = PairedReplacement.prepared p C D x := by
   obtain ⟨i⟩ := ‹Nonempty I›
@@ -242,25 +240,25 @@ variable [Fintype R]
 
 /-- The retained unnormalized branch, with the original first block kept. -/
 noncomputable def keepBranch (R : Type) [Fintype R] [DecidableEq R]
-    (C D : Set (Word I p)) : Matrix (RetainedOutput R I p) (RetainedInput R I p) ℂ :=
+    (C D : Set (DitWord I p)) : Matrix (RetainedOutput R I p) (RetainedInput R I p) ℂ :=
   Matrix.basisInclusion (kept p C D) * Matrix.diagonal (fun a =>
     if (fun _ : I => PairedReplacement.reject p C D a.2) = 0 then (1 : ℂ) else 0)
 
 /-- The actual elementary all-accept branch with the fifth block
 addressed as the last tensor factor. -/
-noncomputable def accepted (R : Type) [Fintype R] [DecidableEq R] (C D : Set (Word I p)) :
-    Matrix (RetainedOutput R I p × Word I p) (RetainedInput R I p × Word I p) ℂ :=
+noncomputable def accepted (R : Type) [Fintype R] [DecidableEq R] (C D : Set (DitWord I p)) :
+    Matrix (RetainedOutput R I p × DitWord I p) (RetainedInput R I p × DitWord I p) ℂ :=
   (ElementaryReplacement.replacementBranch p R C D 0).submatrix
     (outputLayout p) (inputLayout p)
 
-theorem accepted_eq [Nonempty I] (C D : Set (Word I p)) :
-    accepted p R C D = keepBranch p R C D ⊗ₖ (1 : Matrix (Word I p) (Word I p) ℂ) := by
+theorem accepted_eq [Nonempty I] (C D : Set (DitWord I p)) :
+    accepted p R C D = keepBranch p R C D ⊗ₖ (1 : Matrix (DitWord I p) (DitWord I p) ℂ) := by
   ext y x
   rw [accepted, Matrix.submatrix_apply, ElementaryReplacement.replacementBranch_eq,
     PairedReplacement.replacementBranch_eq, ← Matrix.mul_assoc,
     Matrix.basisInclusion_mul_basisInclusion, Matrix.mul_diagonal, keepBranch,
     Matrix.kronecker_apply, Matrix.mul_diagonal, Matrix.one_apply]
-  let h := (fun _ : I => PairedReplacement.reject p C D x.1.2) = (0 : Word I p)
+  let h := (fun _ : I => PairedReplacement.reject p C D x.1.2) = (0 : DitWord I p)
   change
     (if outputLayout p y =
         ElementaryReplacement.appendScratch p
@@ -283,8 +281,8 @@ theorem accepted_eq [Nonempty I] (C D : Set (Word I p)) :
 
 /-- Discarding the unused fifth block leaves the exact accepted
 unnormalized joint matrix of the first block and live reference. -/
-theorem accepted_marginal [Nonempty I] (C D : Set (Word I p))
-    (ρ : Matrix (RetainedInput R I p × Word I p) (RetainedInput R I p × Word I p) ℂ) :
+theorem accepted_marginal [Nonempty I] (C D : Set (DitWord I p))
+    (ρ : Matrix (RetainedInput R I p × DitWord I p) (RetainedInput R I p × DitWord I p) ℂ) :
     Matrix.partialTraceRight ((KrausFamily.single (accepted p R C D)).map ρ) =
       (KrausFamily.single (keepBranch p R C D)).map (Matrix.partialTraceRight ρ) := by
   rw [accepted_eq, KrausFamily.map_single, KrausFamily.map_single]
@@ -294,7 +292,7 @@ theorem accepted_marginal [Nonempty I] (C D : Set (Word I p))
 has no effect on the accepted output. The statement holds even if the
 bad preparation's input was entangled with the retained registers. -/
 theorem accepted_after_fifth_channel [Nonempty I] {B : Type} [Fintype B] [DecidableEq B]
-    (C D : Set (Word I p)) (Q : KrausFamily B (Word I p)) (hQ : Q.IsTP)
+    (C D : Set (DitWord I p)) (Q : KrausFamily B (DitWord I p)) (hQ : Q.IsTP)
     (ρ : Matrix (RetainedInput R I p × B) (RetainedInput R I p × B) ℂ) :
     Matrix.partialTraceRight ((KrausFamily.single (accepted p R C D)).map
       (((KrausFamily.single
@@ -309,8 +307,8 @@ polynomial replacement branch. Its scratch and keep records stay live. -/
 theorem accepted_with_prepared_fifth [Nonempty I] {d : ℕ}
     (α : I → ZMod p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (ρ : Matrix (RetainedInput R I p) (RetainedInput R I p) ℂ) :
-    let C : Set (Word I p) := zeroLabelCode α h₀ d
-    let D : Set (Word I p) := reedSolomon α (2 * d + 1)
+    let C : Set (DitWord I p) := zeroLabelCode α h₀ d
+    let D : Set (DitWord I p) := reedSolomon α (2 * d + 1)
     Matrix.partialTraceRight ((KrausFamily.single (accepted p R C D)).map
       ((FifthPreparation.prepare p (RetainedInput R I p) α ha h₀ e).map ρ)) =
         (KrausFamily.single (keepBranch p R C D)).map ρ := by
@@ -319,7 +317,7 @@ theorem accepted_with_prepared_fifth [Nonempty I] {d : ℕ}
   have hnorm : ∑ _ : Unit, star (polynomialLabelKet α h₀ d 0) ⬝ᵥ
       polynomialLabelKet α h₀ d 0 = 1 := by
     simp only [Fintype.sum_unique, dotProduct, polynomialLabelKet, Pi.star_apply,
-      show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
+      show (fun _ : I => (0 : ZMod p)) = (0 : DitWord I p) from rfl, sub_zero]
     exact syndromeTarget_normalized (zeroLabelCode α h₀ d).toAddSubgroup
   have h := KrausFamily.map_traceRight_map_attach hnorm ρ
   rw [KrausFamily.map_traceRight] at h
@@ -347,8 +345,6 @@ namespace FTQCLean.AharonovBenOr.FactoryProbes
 variable {I : Type} [Fintype I] [DecidableEq I]
 
 variable (p : ℕ) [Fact p.Prime]
-
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
 
 /-- A reference-stable tensor embedding for an actual rectangular gate. -/
 noncomputable def lift {A B S X Y : Type} [DecidableEq S]
@@ -397,29 +393,29 @@ theorem lift_mulVec_fiber {A B S X Y : Type}
   · exact fun h => (h (Finset.mem_univ _)).elim
 
 /-- The uniform ket in the coset reached by a dit shift. -/
-noncomputable def shifted (C : AddSubgroup (Word I p)) (u : Word I p) (x : Word I p) : ℂ :=
+noncomputable def shifted (C : AddSubgroup (DitWord I p)) (u : DitWord I p) (x : DitWord I p) : ℂ :=
   syndromeTarget C (x - u)
 
 omit [Fintype I] [DecidableEq I] in
-theorem labelZero_eq (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) :
+theorem labelZero_eq (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) :
     polynomialLabelKet α h₀ d 0 = syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
   funext x
-  rw [polynomialLabelKet, show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
+  rw [polynomialLabelKet, show (fun _ : I => (0 : ZMod p)) = (0 : DitWord I p) from rfl, sub_zero]
 
 omit [Fintype I] [DecidableEq I] in
-theorem shifted_zero (C : AddSubgroup (Word I p)) : shifted p C 0 = syndromeTarget C := by
+theorem shifted_zero (C : AddSubgroup (DitWord I p)) : shifted p C 0 = syndromeTarget C := by
   funext x
   rw [shifted, sub_zero]
 
 omit [Fintype I] [DecidableEq I] in
-theorem shifted_eq_zero_of_notMem (C : AddSubgroup (Word I p)) (u x : Word I p)
+theorem shifted_eq_zero_of_notMem (C : AddSubgroup (DitWord I p)) (u x : DitWord I p)
     (hx : x - u ∉ C) : shifted p C u x = 0 := by
   classical
   unfold shifted syndromeTarget
   exact ite_eq_right hx
 
 omit [Fintype I] [DecidableEq I] in
-theorem shifted_sub (C : AddSubgroup (Word I p)) (u x s : Word I p) (hs : s ∈ C) :
+theorem shifted_sub (C : AddSubgroup (DitWord I p)) (u x s : DitWord I p) (hs : s ∈ C) :
     shifted p C u (x - s) = shifted p C u x := by
   classical
   unfold shifted syndromeTarget
@@ -433,11 +429,11 @@ theorem shifted_sub (C : AddSubgroup (Word I p)) (u x s : Word I p) (hs : s ∈ 
   exact ite_congr (propext h) (fun _ => rfl) (fun _ => rfl)
 
 /-- Native transversal SUM in the actual data/target product basis. -/
-noncomputable def pairSUM : Matrix (Word I p × Word I p) (Word I p × Word I p) ℂ :=
+noncomputable def pairSUM : Matrix (DitWord I p × DitWord I p) (DitWord I p × DitWord I p) ℂ :=
   (syndromeSumCircuit p).op.submatrix (syndromeWordBasis p).symm (syndromeWordBasis p).symm
 
 theorem pairSUM_eq :
-    pairSUM (I := I) p = forwardMatrix (controlledAdd (id : Word I p → Word I p)) := by
+    pairSUM (I := I) p = forwardMatrix (controlledAdd (id : DitWord I p → DitWord I p)) := by
   ext y x
   rw [pairSUM, Matrix.submatrix_apply, syndromeSumCircuit_op]
   simp only [Equiv.apply_symm_apply, forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
@@ -446,8 +442,8 @@ theorem pairSUM_eq :
 
 /-- The native SUM leaves a uniform target coset unchanged when the
 source amplitudes are supported on the underlying subgroup. -/
-theorem pairSUM_product (C : AddSubgroup (Word I p)) (e : Word I p)
-    (u : Word I p → ℂ) (hu : ∀ x ∉ C, u x = 0) :
+theorem pairSUM_product (C : AddSubgroup (DitWord I p)) (e : DitWord I p)
+    (u : DitWord I p → ℂ) (hu : ∀ x ∉ C, u x = 0) :
     pairSUM p *ᵥ (fun z => u z.1 * shifted p C e z.2) =
       fun z => u z.1 * shifted p C e z.2 := by
   rw [pairSUM_eq, forwardMatrix_mulVec]
@@ -457,12 +453,12 @@ theorem pairSUM_product (C : AddSubgroup (Word I p)) (e : Word I p)
   · rw [shifted_sub p C e y x hx]
   · rw [hu x hx, zero_mul, zero_mul]
 
-theorem reject_translate (C : AddSubgroup (Word I p)) (w e : Word I p) (hw : w ∈ C) :
-    PrivateRejectionFlags.reject p (C : Set (Word I p)) (w + e) =
-      PrivateRejectionFlags.reject p (C : Set (Word I p)) e := by
+theorem reject_translate (C : AddSubgroup (DitWord I p)) (w e : DitWord I p) (hw : w ∈ C) :
+    PrivateRejectionFlags.reject p (C : Set (DitWord I p)) (w + e) =
+      PrivateRejectionFlags.reject p (C : Set (DitWord I p)) e := by
   classical
   unfold PrivateRejectionFlags.reject
-  have hdist (x y z : Word I p) : hammingDist (x + z) (y + z) = hammingDist x y := by
+  have hdist (x y z : DitWord I p) : hammingDist (x + z) (y + z) = hammingDist x y := by
     unfold hammingDist
     congr 1
     ext i
@@ -480,24 +476,24 @@ theorem reject_translate (C : AddSubgroup (Word I p)) (w e : Word I p) (hw : w �
       exact ⟨x + w, C.add_mem hx hw, hd'.symm ▸ hd⟩
   exact ite_congr (propext h) (fun _ => rfl) (fun _ => rfl)
 
-theorem reject_binary (C : Set (Word I p)) (w : Word I p) :
+theorem reject_binary (C : Set (DitWord I p)) (w : DitWord I p) :
     PrivateRejectionFlags.reject p C w = 0 ∨ PrivateRejectionFlags.reject p C w = 1 := by
   classical
   unfold PrivateRejectionFlags.reject
   split_ifs <;> simp
 
 /-- The coherent, retained fourth probe and its complete compiler bank. -/
-noncomputable def probeProfile (C : AddSubgroup (Word I p)) (e : Word I p)
-    (w : Word I p) (b : PrivateRejectionFlags.Bank I p) : ℂ :=
-  if b = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) w
+noncomputable def probeProfile (C : AddSubgroup (DitWord I p)) (e : DitWord I p)
+    (w : DitWord I p) (b : PrivateRejectionFlags.Bank I p) : ℂ :=
+  if b = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (DitWord I p)) w
     then shifted p C e w else 0
 
-theorem profile_flags (C : AddSubgroup (Word I p)) (e w : Word I p)
+theorem profile_flags (C : AddSubgroup (DitWord I p)) (e w : DitWord I p)
     (b : PrivateRejectionFlags.Bank I p) (h : probeProfile p C e w b ≠ 0) :
     PrivateRejectionFlags.flags p b =
-      fun _ => PrivateRejectionFlags.reject p (C : Set (Word I p)) e := by
+      fun _ => PrivateRejectionFlags.reject p (C : Set (DitWord I p)) e := by
   classical
-  have hb : b = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) w := by
+  have hb : b = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (DitWord I p)) w := by
     by_contra hn
     exact h (ite_eq_right hn)
   have hw : w - e ∈ C := by
@@ -506,8 +502,8 @@ theorem profile_flags (C : AddSubgroup (Word I p)) (e w : Word I p)
   subst b
   funext i
   rw [show PrivateRejectionFlags.flags p
-      (fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) w) i =
-      PrivateRejectionFlags.reject p (C : Set (Word I p)) w from rfl,
+      (fun _ => PrivateRejectionFlags.finishedLane p (C : Set (DitWord I p)) w) i =
+      PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w from rfl,
     ← sub_add_cancel w e, reject_translate p C _ e hw]
 
 end FTQCLean.AharonovBenOr.FactoryProbes
@@ -535,11 +531,11 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev Spectators (R I : Type) (p : ℕ) := (R × Word I p) × Word I p
+abbrev Spectators (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
 
 abbrev Head (R I : Type) (p : ℕ) := PrivateRejectionFlags.ControlInput (Spectators R I p) I p
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Spectators R I p) := inferInstance
 
 local instance : DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
@@ -549,11 +545,11 @@ local instance : DecidableEq (Head R I p) := inferInstance
 
 /-- Tensor product amplitudes in the physical order of the prepared
 private flag control. The five arguments are in block number order. -/
-def headTensor (ψ : R → ℂ) (a b c d e : Word I p → ℂ) (t : Head R I p) : ℂ :=
+def headTensor (ψ : R → ℂ) (a b c d e : DitWord I p → ℂ) (t : Head R I p) : ℂ :=
   ψ t.1.1.1.1.1 * a t.1.1.2 * b t.1.1.1.1.2 * c t.1.2 * d t.2 * e t.1.1.1.2
 
-private def firstSecond : Head R I p ≃ (Word I p × Word I p) ×
-    (((R × Word I p) × Word I p) × Word I p) where
+private def firstSecond : Head R I p ≃ (DitWord I p × DitWord I p) ×
+    (((R × DitWord I p) × DitWord I p) × DitWord I p) where
   toFun
     | (((((r, b), e), a), c), d) => ((a, b), (((r, e), c), d))
   invFun
@@ -561,8 +557,8 @@ private def firstSecond : Head R I p ≃ (Word I p × Word I p) ×
   left_inv _ := rfl
   right_inv _ := rfl
 
-private def thirdFourth : Head R I p ≃ (Word I p × Word I p) ×
-    (Spectators R I p × Word I p) where
+private def thirdFourth : Head R I p ≃ (DitWord I p × DitWord I p) ×
+    (Spectators R I p × DitWord I p) where
   toFun
     | (((s, a), c), d) => ((c, d), (s, a))
   invFun
@@ -570,8 +566,8 @@ private def thirdFourth : Head R I p ≃ (Word I p × Word I p) ×
   left_inv _ := rfl
   right_inv _ := rfl
 
-private def firstThird : Head R I p ≃ (Word I p × Word I p) ×
-    (Spectators R I p × Word I p) where
+private def firstThird : Head R I p ≃ (DitWord I p × DitWord I p) ×
+    (Spectators R I p × DitWord I p) where
   toFun
     | (((s, a), c), d) => ((a, c), (s, d))
   invFun
@@ -591,8 +587,8 @@ noncomputable def rotate13 (c : I → (ZMod p)ˣ) : Matrix (Head R I p) (Head R 
 
 variable [Fintype R]
 
-theorem sum12_tensor (C : AddSubgroup (Word I p)) (ψ : R → ℂ)
-    (a c d e : Word I p → ℂ) (ha : ∀ x ∉ C, a x = 0) :
+theorem sum12_tensor (C : AddSubgroup (DitWord I p)) (ψ : R → ℂ)
+    (a c d e : DitWord I p → ℂ) (ha : ∀ x ∉ C, a x = 0) :
     sum12 p *ᵥ headTensor p ψ a (syndromeTarget C) c d e =
       headTensor p ψ a (syndromeTarget C) c d e := by
   have hPair : pairSUM p *ᵥ (fun z => a z.1 * syndromeTarget C z.2) =
@@ -611,9 +607,9 @@ theorem sum12_tensor (C : AddSubgroup (Word I p)) (ψ : R → ℂ)
 
 /-- Fixing the actual second word after the first SUM leaves the
 corresponding conditional first ket. The slices are summed coherently. -/
-theorem sum12_tensor_slices (ψ : R → ℂ) (a β c d e : Word I p → ℂ) :
+theorem sum12_tensor_slices (ψ : R → ℂ) (a β c d e : DitWord I p → ℂ) :
     sum12 p *ᵥ headTensor p ψ a β c d e =
-      ∑ w : Word I p,
+      ∑ w : DitWord I p,
         headTensor p ψ (fun z => a z * β (w - z)) (Pi.single w 1) c d e := by
   have hProduct : headTensor p ψ a β c d e =
       fun t => (a (firstSecond p t).1.1 * β (firstSecond p t).1.2) *
@@ -627,7 +623,7 @@ theorem sum12_tensor_slices (ψ : R → ℂ) (a β c d e : Word I p → ℂ) :
     pairSUM_eq, forwardMatrix_mulVec]
   funext ⟨⟨⟨⟨⟨r, b⟩, v⟩, x⟩, y⟩, w⟩
   change a x * β (b - x) * (ψ r * e v * c y * d w) =
-    (∑ j : Word I p, headTensor p ψ (fun z => a z * β (j - z)) (Pi.single j 1) c d e)
+    (∑ j : DitWord I p, headTensor p ψ (fun z => a z * β (j - z)) (Pi.single j 1) c d e)
       (((((r, b), v), x), y), w)
   rw [Finset.sum_apply, Finset.sum_eq_single b]
   · simp only [headTensor, Pi.single_eq_same, mul_one]
@@ -636,8 +632,8 @@ theorem sum12_tensor_slices (ψ : R → ℂ) (a β c d e : Word I p → ℂ) :
     simp [headTensor, Pi.single_eq_of_ne hj.symm]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
-theorem sum34_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
-    (ψ : R → ℂ) (a b c e : Word I p → ℂ) (hc : ∀ x ∉ C, c x = 0) :
+theorem sum34_tensor (C : AddSubgroup (DitWord I p)) (u : DitWord I p)
+    (ψ : R → ℂ) (a b c e : DitWord I p → ℂ) (hc : ∀ x ∉ C, c x = 0) :
     sum34 p *ᵥ headTensor p ψ a b c (shifted p C u) e =
       headTensor p ψ a b c (shifted p C u) e := by
   have hProduct : headTensor p ψ a b c (shifted p C u) e =
@@ -653,9 +649,9 @@ theorem sum34_tensor (C : AddSubgroup (Word I p)) (u : Word I p)
 
 /-- Exact fourth-word slices after the native third-to-fourth SUM.
 The slice is retained coherently as a basis vector of block four. -/
-theorem sum34_tensor_slices (ψ : R → ℂ) (a b c β e : Word I p → ℂ) :
+theorem sum34_tensor_slices (ψ : R → ℂ) (a b c β e : DitWord I p → ℂ) :
     sum34 p *ᵥ headTensor p ψ a b c β e =
-      ∑ w : Word I p,
+      ∑ w : DitWord I p,
         headTensor p ψ a b (fun z => c z * β (w - z)) (Pi.single w 1) e := by
   have hProduct : headTensor p ψ a b c β e =
       fun t => (c (thirdFourth p t).1.1 * β (thirdFourth p t).1.2) *
@@ -670,7 +666,7 @@ theorem sum34_tensor_slices (ψ : R → ℂ) (a b c β e : Word I p → ℂ) :
     pairSUM_eq, forwardMatrix_mulVec]
   funext ⟨⟨⟨s, x⟩, y⟩, w⟩
   change c y * β (w - y) * (ψ s.1.1 * b s.1.2 * e s.2 * a x) =
-    (∑ j : Word I p, headTensor p ψ a b (fun z => c z * β (j - z)) (Pi.single j 1) e)
+    (∑ j : DitWord I p, headTensor p ψ a b (fun z => c z * β (j - z)) (Pi.single j 1) e)
       (((s, x), y), w)
   rw [Finset.sum_apply, Finset.sum_eq_single w]
   · simp only [headTensor, Pi.single_eq_same, mul_one]
@@ -679,7 +675,7 @@ theorem sum34_tensor_slices (ψ : R → ℂ) (a b c β e : Word I p → ℂ) :
     simp [headTensor, Pi.single_eq_of_ne hj.symm]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
-theorem rotate13_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ) (a b c d e : Word I p → ℂ) :
+theorem rotate13_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ) (a b c d e : DitWord I p → ℂ) :
     rotate13 p w *ᵥ headTensor p ψ a b c d e =
       headTensor p ψ ((weightedFourierCircuit p w).op *ᵥ a) b
         ((weightedFourierCircuit p w).op *ᵥ c) d e := by
@@ -703,24 +699,24 @@ variable {d : ℕ}
 
 /-- Attach four native resources and a physically supplied fourth ket.
 The arbitrary reference is carried by the identity matrix. -/
-noncomputable def attachHeadWithFourth (R : Type) [DecidableEq R] (α : Word I p)
-    (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (b : Word I p → ℂ) :
+noncomputable def attachHeadWithFourth (R : Type) [DecidableEq R] (α : DitWord I p)
+    (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (b : DitWord I p → ℂ) :
     Matrix (Head R I p) R ℂ :=
-  let a : Word I p → ℂ := fun x => FifthPreparation.preparationOp p α hα h₀ e x 0
+  let a : DitWord I p → ℂ := fun x => FifthPreparation.preparationOp p α hα h₀ e x 0
   fun t r => headTensor p (fun s => if s = r then 1 else 0) a a a b a t
 
 /-- The fourth resource has an optional late X word, applied after
 native preparation and before the third-to-fourth SUM. -/
-noncomputable def attachHead (R : Type) [DecidableEq R] (α : Word I p)
-    (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : Word I p) :
+noncomputable def attachHead (R : Type) [DecidableEq R] (α : DitWord I p)
+    (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : DitWord I p) :
     Matrix (Head R I p) R ℂ :=
   attachHeadWithFourth p R α hα h₀ e
     (forwardMatrix (Equiv.addRight u) *ᵥ fun x => FifthPreparation.preparationOp p α hα h₀ e x 0)
 
 /-- Attaching a physical fourth ket is the identity on every live
 reference amplitude and prepares the other four resources natively. -/
-theorem attachHeadWithFourth_mulVec (α : Word I p) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : Word I p → ℂ) (ψ : R → ℂ) :
+theorem attachHeadWithFourth_mulVec (α : DitWord I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : DitWord I p → ℂ) (ψ : R → ℂ) :
     attachHeadWithFourth p R α hα h₀ e β *ᵥ ψ =
       let a := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
       headTensor p ψ a a a β a := by
@@ -728,15 +724,15 @@ theorem attachHeadWithFourth_mulVec (α : Word I p) (hα : Function.Injective α
       syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
     funext x
     rw [FifthPreparation.preparationOp_zero, polynomialLabelKet,
-      show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
+      show (fun _ : I => (0 : ZMod p)) = (0 : DitWord I p) from rfl, sub_zero]
   rw [attachHeadWithFourth, hket]
   funext t
   simp only [Matrix.mulVec, dotProduct, headTensor]
   simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   ring
 
-private theorem attachHead_mulVec (α : Word I p) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : Word I p) (ψ : R → ℂ) :
+private theorem attachHead_mulVec (α : DitWord I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : DitWord I p) (ψ : R → ℂ) :
     attachHead p R α hα h₀ e u *ᵥ ψ =
       let C := (zeroLabelCode α h₀ d).toAddSubgroup
       let a := syndromeTarget C
@@ -745,7 +741,7 @@ private theorem attachHead_mulVec (α : Word I p) (hα : Function.Injective α)
       syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
     funext x
     rw [FifthPreparation.preparationOp_zero, polynomialLabelKet,
-      show (fun _ : I => (0 : ZMod p)) = (0 : Word I p) from rfl, sub_zero]
+      show (fun _ : I => (0 : ZMod p)) = (0 : DitWord I p) from rfl, sub_zero]
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   have hs : (fun x => syndromeTarget C ((Equiv.addRight u).symm x)) = shifted p C u := by
     funext x
@@ -755,15 +751,15 @@ private theorem attachHead_mulVec (α : Word I p) (hα : Function.Injective α)
 
 /-- Literal order of the four-register probe head, with the fifth block
 carried as a spectator after its preparation. -/
-noncomputable def nativeHead (R : Type) [Fintype R] [DecidableEq R] (α : Word I p)
-    (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : Word I p) :
+noncomputable def nativeHead (R : Type) [Fintype R] [DecidableEq R] (α : DitWord I p)
+    (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (u : DitWord I p) :
     Matrix (Head R I p) R ℂ :=
   rotate13 p (polynomialFourierWeights p α hα h₀) *
     (sum34 p * (sum12 p * attachHead p R α hα h₀ e u))
 
-theorem nativeHead_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
+theorem nativeHead_mulVec_of_lt (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (u : Word I p) (ψ : R → ℂ) :
+    (u : DitWord I p) (ψ : R → ℂ) :
     nativeHead p R α hα h₀ e u *ᵥ ψ =
       let C := (zeroLabelCode α h₀ d).toAddSubgroup
       let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
@@ -771,7 +767,7 @@ theorem nativeHead_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
         (shifted p C u) (syndromeTarget C) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  have hs (x : Word I p) (hx : x ∉ C) : syndromeTarget C x = 0 := ite_eq_right hx
+  have hs (x : DitWord I p) (hx : x ∉ C) : syndromeTarget C x = 0 := ite_eq_right hx
   have hFourier :
       (weightedFourierCircuit p (polynomialFourierWeights p α hα h₀)).op *ᵥ syndromeTarget C =
         syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup := by
@@ -786,7 +782,7 @@ section ByCoordinate
 local notation "Dit" => ZMod p
 local notation "Pair" => Dit × Dit
 local notation "Cell" => Pair × Pair
-local notation "Word" => FactoryProbes.Word I p
+local notation "Word" => DitWord I p
 
 /-- Group the four interacted block dits at each coordinate. The live
 reference and spare fifth block stay in an independent register. -/
@@ -831,16 +827,17 @@ private theorem pairSUM_entry_product (a b c e : Word) :
   · intro h
     exact ⟨funext fun i => (h i).1, funext fun i => (h i).2⟩
 
-private theorem identity_pair_entry {A B : Type} [DecidableEq A] [DecidableEq B]
-    (a c : A) (b e : B) : (1 : Matrix (A × B) (A × B) ℂ) (a, b) (c, e) =
-      (1 : Matrix A A ℂ) a c * (1 : Matrix B B ℂ) b e := by
-  by_cases h₁ : a = c <;> by_cases h₂ : b = e <;> simp [Matrix.one_apply, h₁, h₂]
-
 omit [DecidableEq I] [Fact p.Prime] in
 private theorem identity_word_entry (a b : Word) :
     (1 : Matrix Word Word ℂ) a b = ∏ i, (1 : Matrix Dit Dit ℂ) (a i) (b i) := by
   rw [← Matrix.piKronecker_one]
   rfl
+
+/-- Entries of an identity matrix on a product are products of identity entries. -/
+theorem one_prod_apply {A B : Type} [DecidableEq A] [DecidableEq B]
+    (a c : A) (b e : B) : (1 : Matrix (A × B) (A × B) ℂ) (a, b) (c, e) =
+      (1 : Matrix A A ℂ) a c * (1 : Matrix B B ℂ) b e := by
+  by_cases h₁ : a = c <;> by_cases h₂ : b = e <;> simp [Matrix.one_apply, h₁, h₂]
 
 omit [Fintype R] in
 /-- Exact regrouping of the original two-port native SUM layer. -/
@@ -850,9 +847,9 @@ theorem sum12_coordinate : sum12 p (R := R) = headCoordinateOp p
   rw [sum12, headCoordinateOp]
   simp only [lift, Matrix.submatrix_apply, Matrix.kronecker_apply, firstSecond, headByCoordinate,
     Equiv.coe_fn_mk, Matrix.piKronecker_apply]
-  rw [pairSUM_entry_product, identity_pair_entry, identity_pair_entry,
+  rw [pairSUM_entry_product, one_prod_apply, one_prod_apply,
     identity_word_entry p c c', identity_word_entry p d d']
-  simp only [identity_pair_entry, Finset.prod_mul_distrib]
+  simp only [one_prod_apply, Finset.prod_mul_distrib]
   ring
 
 omit [Fintype R] in
@@ -863,9 +860,9 @@ theorem sum34_coordinate : sum34 p (R := R) = headCoordinateOp p
   rw [sum34, headCoordinateOp]
   simp only [lift, Matrix.submatrix_apply, Matrix.kronecker_apply, thirdFourth, headByCoordinate,
     Equiv.coe_fn_mk, Matrix.piKronecker_apply]
-  rw [pairSUM_entry_product, identity_pair_entry, identity_pair_entry, identity_pair_entry,
+  rw [pairSUM_entry_product, one_prod_apply, one_prod_apply, one_prod_apply,
     identity_word_entry p a a', identity_word_entry p b b']
-  simp only [identity_pair_entry, Finset.prod_mul_distrib]
+  simp only [one_prod_apply, Finset.prod_mul_distrib]
   ring
 
 omit [Fintype R] in
@@ -880,9 +877,9 @@ theorem rotate13_coordinate (c : I → (ZMod p)ˣ) : rotate13 (R := R) p c =
   simp only [lift, Matrix.submatrix_apply, Matrix.kronecker_apply, firstThird, headByCoordinate,
     Equiv.coe_fn_mk, Matrix.piKronecker_apply]
   simp only [weightedFourierCircuit, QuantumCircuit.UnitaryCircuit.op_onsite]
-  rw [identity_pair_entry, identity_pair_entry, identity_pair_entry,
+  rw [one_prod_apply, one_prod_apply, one_prod_apply,
     identity_word_entry p b b', identity_word_entry p d d']
-  simp only [Matrix.piKronecker_apply, Finset.prod_mul_distrib, identity_pair_entry]
+  simp only [Matrix.piKronecker_apply, Finset.prod_mul_distrib, one_prod_apply]
   ring
 
 end ByCoordinate

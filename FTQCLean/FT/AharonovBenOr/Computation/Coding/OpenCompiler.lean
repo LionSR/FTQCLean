@@ -382,16 +382,11 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## The concrete thirteen-site open-channel compiler
 -/
 
 section
-
-local instance siteWitness : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

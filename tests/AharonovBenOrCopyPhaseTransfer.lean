@@ -21,7 +21,7 @@ open FTQCLean.AddressedFaultSupport
 local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
 
 private abbrev J := Fin 1
-private abbrev W := PrivateRejectionFlags.Word J 3
+private abbrev W := DitWord J 3
 
 private theorem fullSchedule : visits J = [] ++ [(0, 0)] := by
   rw [visits, show (Finset.univ : Finset (J × J)) = {(0, 0)} from by decide]

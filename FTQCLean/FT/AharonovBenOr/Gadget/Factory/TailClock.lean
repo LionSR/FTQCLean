@@ -467,7 +467,7 @@ these sites are past their last active gate. They are still output
 wires and can carry a changed record. -/
 inductive RecordWire (I : Type) [Fintype I] where
   | fourth (site : I)
-  | preliminary (lane : I) (site : PrivateRejectionFlags.CompilerSite I p)
+  | preliminary (lane : I) (site : CompilerSite I p)
 
 /-- A local matrix on the original physical record dit. In particular
 the preliminary flag is used at its existing bank site. -/
@@ -478,7 +478,7 @@ noncomputable def RecordWire.op (s : RecordWire p I) (K : DitOp) : Matrix TRef T
       (1 : Matrix (PreBank I p) (PreBank I p) ℂ)
   | .preliminary j site =>
     (1 : Matrix (R × W) (R × W) ℂ) ⊗ₖ AddressedLaneClock.onLane p j
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => ZMod p) site K)
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => ZMod p) site K)
 
 /-- The exact branch with a reference-side operator inserted during
 the native inverse layer. Nothing projects the preliminary report. -/

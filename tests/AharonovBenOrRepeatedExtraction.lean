@@ -22,7 +22,7 @@ example : shifted (none, 0) = 1 ∧ shifted (some 0, 0) = 2 ∧
     shifted (some 1, 0) = 1 ∧ shifted (some 0, 1) = 0 ∧ shifted (some 1, 1) = 0 := by
   decide
 
-private abbrev W2 := Word (Fin 2) 5
+private abbrev W2 := DitWord (Fin 2) 5
 private def observed : Fin 2 → W2 := fun j => Pi.single 0 (if j = 0 then 2 else 1)
 
 private noncomputable def amp (z : Bool × (W2 × (Fin 2 → W2))) : ℂ :=

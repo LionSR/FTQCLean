@@ -43,8 +43,6 @@ example (h : P.LocalRule c.cut k) (u : Net G J start B) (hu : u.Simple)
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] Thirteen.prime
-
 local notation "Q₁₇" => fieldPorts 17
 local notation "Block₁₃" => words (positionsOf (Fin 13)) Q₁₇
 

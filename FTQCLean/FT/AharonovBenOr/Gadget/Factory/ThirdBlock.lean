@@ -34,17 +34,17 @@ variable {I : Type} [Fintype I] [DecidableEq I]
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
 /-- The unaffected onsite factors in the blank-input seed column. -/
-noncomputable def otherSeedFactors (e : Fin d ↪ I) (j : Fin d) (x : Word I p) : ℂ :=
+noncomputable def otherSeedFactors (e : Fin d ↪ I) (j : Fin d) (x : DitWord I p) : ℂ :=
   ∏ i ∈ univ.erase (e j),
     (if i ∈ Set.range e then weightedFourier p 1 else 1) (x i) 0
 
 /-- One literal onsite replacement, expressed on the blank input. -/
 noncomputable def seedReplacementColumn (e : Fin d ↪ I) (j : Fin d)
-    (K : Matrix (ZMod p) (ZMod p) ℂ) (x : Word I p) : ℂ :=
+    (K : Matrix (ZMod p) (ZMod p) ℂ) (x : DitWord I p) : ℂ :=
   K (x (e j)) 0 * otherSeedFactors p e j x
 
 theorem seedReplacementColumn_eq (e : Fin d ↪ I) (j : Fin d)
-    (K : Matrix (ZMod p) (ZMod p) ℂ) (x : Word I p) :
+    (K : Matrix (ZMod p) (ZMod p) ℂ) (x : DitWord I p) :
     seedReplacementColumn p e j K x =
       (Matrix.piKronecker (fun i => if i = e j then K else
         if i ∈ Set.range e then weightedFourier p 1 else 1)) x 0 := by
@@ -56,9 +56,9 @@ theorem seedReplacementColumn_eq (e : Fin d ↪ I) (j : Fin d)
   rw [ite_eq_right (Finset.mem_erase.mp hi).1]
 
 /-- The actual native fill following the replaced onsite location. -/
-noncomputable def seedReplacementLinear (α : Word I p) (ha : Function.Injective α)
+noncomputable def seedReplacementLinear (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : Fin d) :
-    Matrix (ZMod p) (ZMod p) ℂ →ₗ[ℂ] (Word I p → ℂ) where
+    Matrix (ZMod p) (ZMod p) ℂ →ₗ[ℂ] (DitWord I p → ℂ) where
   toFun K := eval ((ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e)).map
     FeedbackGate.addressed) *ᵥ seedReplacementColumn p e j K
   map_add' K L := by
@@ -72,9 +72,9 @@ noncomputable def seedReplacementLinear (α : Word I p) (ha : Function.Injective
       funext fun x => mul_assoc c (K (x (e j)) 0) _]
     rw [Matrix.mulVec_smul]
 
-theorem seedReplacement_supported (α : Word I p) (ha : Function.Injective α)
+theorem seedReplacement_supported (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : Fin d) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (y : Word I p) (hy : seedReplacementLinear p α ha h₀ e j K y ≠ 0) :
+    (y : DitWord I p) (hy : seedReplacementLinear p α ha h₀ e j K y ≠ 0) :
     y ∈ zeroLabelCode α h₀ d := by
   let gs := ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e)
   let P := FeedbackGate.schedulePerm gs
@@ -127,7 +127,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (TailReference R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
@@ -141,11 +141,11 @@ local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := i
 local instance : Fintype (TailInput R I p) := inferInstance
 
 /-- The onsite phase character arising from a dit translation. -/
-noncomputable def factoryClock (c : I → (ZMod p)ˣ) (w y : Word I p) : ℂ :=
+noncomputable def factoryClock (c : I → (ZMod p)ˣ) (w y : DitWord I p) : ℂ :=
   ∏ i, QuditPauli.phaseChar p (((c i : ZMod p) * w i) * y i)
 
 omit [DecidableEq I] in
-private theorem factoryClock_sub (c : I → (ZMod p)ˣ) (w y t : Word I p) :
+private theorem factoryClock_sub (c : I → (ZMod p)ˣ) (w y t : DitWord I p) :
     factoryClock p c w (y - t) = factoryClock p c (-w) t * factoryClock p c w y := by
   rw [factoryClock, factoryClock, factoryClock, ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
@@ -157,7 +157,7 @@ private theorem factoryClock_sub (c : I → (ZMod p)ˣ) (w y t : Word I p) :
   ring
 
 /-- Use the previously verified phase convention on an arbitrary ket. -/
-theorem Fourier_shift_apply (c : I → (ZMod p)ˣ) (w : Word I p) (ψ : Word I p → ℂ) :
+theorem Fourier_shift_apply (c : I → (ZMod p)ˣ) (w : DitWord I p) (ψ : DitWord I p → ℂ) :
     (weightedFourierCircuit p c).op *ᵥ (fun x => ψ (x - w)) =
       fun y => factoryClock p c w y * ((weightedFourierCircuit p c).op *ᵥ ψ) y := by
   have h : (fun x => ψ (x - w)) = forwardMatrix (Equiv.addRight w) *ᵥ ψ := by
@@ -171,22 +171,22 @@ theorem Fourier_shift_apply (c : I → (ZMod p)ˣ) (w : Word I p) (ψ : Word I p
   rfl
 
 /-- Third Fourier amplitudes after SUM into an ideal fourth resource. -/
-noncomputable def thirdFaultSlice (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : Word I p → ℂ) (w : Word I p) : Word I p → ℂ :=
+noncomputable def thirdFaultSlice (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : DitWord I p → ℂ) (w : DitWord I p) : DitWord I p → ℂ :=
   (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
     (fun z => β z * syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup (w - z))
 
 /-- The shift of the coset center supplies the eigenphase. -/
-theorem thirdFaultSlice_eigen_of_lt (α : Word I p) (ha : Function.Injective α)
+theorem thirdFaultSlice_eigen_of_lt (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (Fintype.card I - d)) :
+    (β : DitWord I p → ℂ) (w y t : DitWord I p) (ht : t ∈ reedSolomon α (Fintype.card I - d)) :
     thirdFaultSlice p α ha h₀ d β w (y - t) =
       factoryClock p (polynomialFourierWeights p α ha h₀) (-w) t *
         thirdFaultSlice p α ha h₀ d β w y := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let c := polynomialFourierWeights p α ha h₀
-  let k : Word I p → ℂ := fun z => β (z + w) * syndromeTarget C (-z)
-  have hk (x : Word I p) (hx : k x ≠ 0) : x ∈ zeroLabelCode α h₀ d := by
+  let k : DitWord I p → ℂ := fun z => β (z + w) * syndromeTarget C (-z)
+  have hk (x : DitWord I p) (hx : k x ≠ 0) : x ∈ zeroLabelCode α h₀ d := by
     by_contra hn
     have hneg : -x ∉ C := by
       intro h
@@ -205,19 +205,20 @@ theorem thirdFaultSlice_eigen_of_lt (α : Word I p) (ha : Function.Injective α)
 
 /-- The output first ket is shifted by the negative fourth word if
 the preliminary bank enables the coupling. -/
-noncomputable def firstAfterThird (C : AddSubgroup (Word I p)) (w : Word I p) : Word I p → ℂ :=
-  if PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 0
+noncomputable def firstAfterThird (C : AddSubgroup (DitWord I p)) (w : DitWord I p) : DitWord I p →
+    ℂ :=
+  if PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 0
   then shifted p C (-w) else syndromeTarget C
 
 /-- Attach four ideal resources and a supplied third ket. -/
-noncomputable def attachHeadWithThird (R : Type) [DecidableEq R] (α : Word I p)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : Word I p → ℂ) :
+noncomputable def attachHeadWithThird (R : Type) [DecidableEq R] (α : DitWord I p)
+    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : DitWord I p → ℂ) :
     Matrix (Head R I p) R ℂ :=
-  let a : Word I p → ℂ := fun x => FifthPreparation.preparationOp p α ha h₀ e x 0
+  let a : DitWord I p → ℂ := fun x => FifthPreparation.preparationOp p α ha h₀ e x 0
   fun t r => headTensor p (fun s => if s = r then 1 else 0) a a β a a t
 
-private theorem attachHeadWithThird_mulVec (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : Word I p → ℂ) (ψ : R → ℂ) :
+private theorem attachHeadWithThird_mulVec (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β : DitWord I p → ℂ) (ψ : R → ℂ) :
     attachHeadWithThird p R α ha h₀ e β *ᵥ ψ =
       let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
       headTensor p ψ S S β S S := by
@@ -234,19 +235,19 @@ private theorem attachHeadWithThird_mulVec (α : Word I p) (ha : Function.Inject
 
 /-- Exact pre-predicate amplitudes, with the fourth word and
 preliminary bank live. -/
-noncomputable def thirdTailKet (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : Word I p → ℂ)
+noncomputable def thirdTailKet (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : DitWord I p → ℂ)
     (ψ : R → ℂ) (x : TailInput R I p) : ℂ :=
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let S := syndromeTarget C
   let r := x.1.1.1
   ψ r.1.1 * firstAfterThird p C r.1.2 x.1.1.2 * S (fun i => x.2 (false, i)) *
     thirdFaultSlice p α ha h₀ d β r.1.2 (fun i => x.2 (true, i)) *
-    recordedFourth p (C : Set (Word I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
+    recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
 
-theorem beforeTail_third_mulVec_of_lt (α : Word I p) (ha : Function.Injective α)
+theorem beforeTail_third_mulVec_of_lt (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (β : Word I p → ℂ) (ψ : R → ℂ) :
+    (β : DitWord I p → ℂ) (ψ : R → ℂ) :
     beforeTail p α ha h₀ d (attachHeadWithThird p R α ha h₀ e β) *ᵥ ψ =
       thirdTailKet p α ha h₀ d β ψ ∘ tailLayout p := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -260,46 +261,46 @@ theorem beforeTail_third_mulVec_of_lt (α : Word I p) (ha : Function.Injective �
   have hu : U.adjoint.op * U.op = 1 := by
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
-  have hInv (w : Word I p) : U.adjoint.op *ᵥ
-      (fun x => if PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 0 then
+  have hInv (w : DitWord I p) : U.adjoint.op *ᵥ
+      (fun x => if PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 0 then
         factoryClock p c (-w) x * T x else T x) = firstAfterThird p C w := by
-    by_cases h : PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 0
+    by_cases h : PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 0
     · simp only [h, ite_true, firstAfterThird]
       rw [← hU, ← Fourier_shift_apply, Matrix.mulVec_mulVec, hu, Matrix.one_mulVec]
       rfl
     · simp only [h, ite_false, firstAfterThird]
       rw [← hU, Matrix.mulVec_mulVec, hu, Matrix.one_mulVec]
-  have hsupport (x : Word I p) (hx : x ∉ C) : S x = 0 := ite_eq_right hx
+  have hsupport (x : DitWord I p) (hx : x ∉ C) : S x = 0 := ite_eq_right hx
   rw [beforeTail]
   simp only [← Matrix.mulVec_mulVec, attachHeadWithThird_mulVec]
   change undoFirst p c *ᵥ (_ *ᵥ (rotate13 p c *ᵥ
     (sum34 p *ᵥ (sum12 p *ᵥ headTensor p ψ S S β S S)))) = _
   rw [sum12_tensor p C ψ S β S S hsupport, sum34_tensor_slices]
   simp only [Matrix.mulVec_sum]
-  have hslice (w : Word I p) :
+  have hslice (w : DitWord I p) :
       undoFirst p c *ᵥ
-        (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+        (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
           (rotate13 p c *ᵥ headTensor p ψ S S (fun z => β z * S (w - z)) (Pi.single w 1) S)) =
       liveTensor p ψ (firstAfterThird p C w) S (thirdFaultSlice p α ha h₀ d β w)
-        (recordedFourth p (C : Set (Word I p)) (Pi.single w 1)) S := by
+        (recordedFourth p (C : Set (DitWord I p)) (Pi.single w 1)) S := by
     rw [rotate13_tensor, hU]
     change undoFirst p c *ᵥ (_ *ᵥ headTensor p ψ T S
       (thirdFaultSlice p α ha h₀ d β w) (Pi.single w 1) S) = _
     rw [preparedControl_eigen_slice p _ D ψ S _ S w _
       (fun y t ht => thirdFaultSlice_eigen_of_lt p α ha h₀ hd β w y t ht),
       undoFirst_tensor, hInv]
-  change (∑ w : Word I p, undoFirst p c *ᵥ
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+  change (∑ w : DitWord I p, undoFirst p c *ᵥ
+    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
       (rotate13 p c *ᵥ headTensor p ψ S S (fun z => β z * S (w - z)) (Pi.single w 1) S))) = _
   simp only [hslice]
   funext ⟨⟨⟨⟨⟨⟨r, b⟩, e'⟩, a⟩, y⟩, w⟩, bank⟩
   rw [Finset.sum_apply]
-  change (∑ j : Word I p, ψ r * firstAfterThird p C j a * S b *
+  change (∑ j : DitWord I p, ψ r * firstAfterThird p C j a * S b *
     thirdFaultSlice p α ha h₀ d β j y *
-    recordedFourth p (C : Set (Word I p)) (Pi.single j 1) w bank * S e') = _
+    recordedFourth p (C : Set (DitWord I p)) (Pi.single j 1) w bank * S e') = _
   rw [Finset.sum_eq_single w]
-  · have he : recordedFourth p (C : Set (Word I p)) (Pi.single w 1) w bank =
-        recordedFourth p (C : Set (Word I p)) (fun _ => 1) w bank := by
+  · have he : recordedFourth p (C : Set (DitWord I p)) (Pi.single w 1) w bank =
+        recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) w bank := by
       simp [recordedFourth]
     rw [he]
     rfl
@@ -307,9 +308,9 @@ theorem beforeTail_third_mulVec_of_lt (α : Word I p) (ha : Function.Injective �
     simp [recordedFourth, Pi.single_eq_of_ne hj.symm]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
-theorem beforeTail_third_mulVec (α : Word I p) (ha : Function.Injective α)
+theorem beforeTail_third_mulVec (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (ψ : R → ℂ) :
+    (β : DitWord I p → ℂ) (ψ : R → ℂ) :
     beforeTail p α ha h₀ d (attachHeadWithThird p R α ha h₀ e β) *ᵥ ψ =
       thirdTailKet p α ha h₀ d β ψ ∘ tailLayout p :=
   beforeTail_third_mulVec_of_lt p α ha h₀ e (by omega) β ψ
@@ -317,16 +318,16 @@ theorem beforeTail_third_mulVec (α : Word I p) (ha : Function.Injective α)
 /-- The physical factory with a supplied third resource and the
 same weighted interaction, private flags and elementary replacement. -/
 noncomputable def factoryWithThird (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (β : Word I p → ℂ) (f : Word I p) : Matrix (TailOutput R I p) R ℂ :=
+    (α : DitWord I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (β : DitWord I p → ℂ) (f : DitWord I p) : Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (beforeTail p α ha h₀ d (attachHeadWithThird p R α ha h₀ e β))
 
 /-- The branch filter acts on the two actual probe words. -/
-theorem factoryWithThird_mulVec (α : Word I p) (ha : Function.Injective α)
+theorem factoryWithThird_mulVec (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (ψ : R → ℂ) (f : Word I p) :
-    let C : Set (Word I p) := zeroLabelCode α h₀ d
-    let D : Set (Word I p) := reedSolomon α (2 * d + 1)
+    (β : DitWord I p → ℂ) (ψ : R → ℂ) (f : DitWord I p) :
+    let C : Set (DitWord I p) := zeroLabelCode α h₀ d
+    let D : Set (DitWord I p) := reedSolomon α (2 * d + 1)
     factoryWithThird p R α ha h₀ e β f *ᵥ ψ =
       Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
         if (fun _ : I => PairedReplacement.reject p C D x.2) = f
@@ -336,29 +337,29 @@ theorem factoryWithThird_mulVec (α : Word I p) (ha : Function.Injective α)
 /-- Every kept first block is a clean zero-label ket translated by
 a word of weight at most one. This uses the physical preliminary
 test, including the case where it disables the controlled SUM. -/
-theorem firstAfterThird_radius_one (C : AddSubgroup (Word I p)) (w : Word I p) :
-    ∃ u : Word I p, hammingNorm u ≤ 1 ∧ firstAfterThird p C w = shifted p C u := by
+theorem firstAfterThird_radius_one (C : AddSubgroup (DitWord I p)) (w : DitWord I p) :
+    ∃ u : DitWord I p, hammingNorm u ≤ 1 ∧ firstAfterThird p C w = shifted p C u := by
   classical
   by_cases h : ∃ c ∈ C, hammingDist c w ≤ 1
   · obtain ⟨c, hc, hw⟩ := h
     refine ⟨c - w, ?_, ?_⟩
     · rwa [← hammingDist_eq_hammingNorm_sub]
     · rw [firstAfterThird, ite_eq_left
-        (PrivateRejectionFlags.reject_of_near p (C : Set (Word I p)) w c hc hw)]
+        (PrivateRejectionFlags.reject_of_near p (C : Set (DitWord I p)) w c hc hw)]
       funext x
       rw [show shifted p C (c - w) x = shifted p C (-w) (x - c) by
         unfold shifted; congr 1; abel, shifted_sub p C (-w) x c hc]
   · refine ⟨0, by simp, ?_⟩
-    have hf : PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 1 :=
+    have hf : PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 1 :=
       PrivateRejectionFlags.reject_of_far p _ _ (fun c hc => lt_of_not_ge fun hw => h ⟨c, hc, hw⟩)
     simp [firstAfterThird, hf, shifted_zero]
 
 /-- A third ket supported on the zero-label code cannot yield a
 fourth word outside that code. This is the seed-replacement case. -/
-theorem thirdFaultSlice_zero_of_supported (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : Word I p → ℂ)
+theorem thirdFaultSlice_zero_of_supported (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : DitWord I p → ℂ)
     (hβ : ∀ x, β x ≠ 0 → x ∈ zeroLabelCode α h₀ d)
-    (w : Word I p) (hw : w ∉ zeroLabelCode α h₀ d) :
+    (w : DitWord I p) (hw : w ∉ zeroLabelCode α h₀ d) :
     thirdFaultSlice p α ha h₀ d β w = 0 := by
   have hz : (fun z => β z * syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup (w - z)) = 0 := by
     funext z
@@ -373,32 +374,32 @@ theorem thirdFaultSlice_zero_of_supported (α : Word I p) (ha : Function.Injecti
 
 /-- An enabled addition gives a clean first block at every fourth
 word in the zero-label code. -/
-theorem firstAfterThird_clean (C : AddSubgroup (Word I p)) (w : Word I p) (hw : w ∈ C) :
+theorem firstAfterThird_clean (C : AddSubgroup (DitWord I p)) (w : DitWord I p) (hw : w ∈ C) :
     firstAfterThird p C w = syndromeTarget C := by
   rw [firstAfterThird, ite_eq_left
-    (PrivateRejectionFlags.reject_of_near p (C : Set (Word I p)) w w hw (by simp))]
+    (PrivateRejectionFlags.reject_of_near p (C : Set (DitWord I p)) w w hw (by simp))]
   funext x
   simpa only [shifted, sub_zero, sub_neg_eq_add] using shifted_sub p C 0 x (-w) (C.neg_mem hw)
 
 /-- The full retained-reference density amplitude on each recorded
 branch, in the actual elementary replacement layout. -/
-noncomputable def thirdOutputCoefficient (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : Word I p → ℂ) (f : Word I p)
+noncomputable def thirdOutputCoefficient (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : DitWord I p → ℂ) (f : DitWord I p)
     (x : TailInput R I p) : ℂ :=
   if (fun _ : I => PairedReplacement.reject p (zeroLabelCode α h₀ d)
     (reedSolomon α (2 * d + 1)) x.2) = f then
     thirdTailKet p α ha h₀ d β (fun _ => 1) x else 0
 
-theorem factoryWithThird_on_image (α : Word I p) (ha : Function.Injective α)
+theorem factoryWithThird_on_image (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (ψ : R → ℂ) (f : Word I p) (x : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
+    (β : DitWord I p → ℂ) (ψ : R → ℂ) (f : DitWord I p) (x : TailInput R I p) :
+    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))
     (factoryWithThird p R α ha h₀ e β f *ᵥ ψ) (J x) =
       ψ x.1.1.1.1.1 * thirdOutputCoefficient p α ha h₀ d β f x := by
   dsimp only
-  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-    (reedSolomon α (2 * d + 1) : Set (Word I p))
+  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+    (reedSolomon α (2 * d + 1) : Set (DitWord I p))
   rw [factoryWithThird_mulVec p α ha h₀ e hm, Matrix.mulVec, dotProduct,
     Finset.sum_eq_single x]
   · change Matrix.basisInclusion J (J x) x * _ = _
@@ -436,8 +437,8 @@ theorem reference_row_map {O : Type} (B : Matrix O R ℂ) (ρ : Matrix R R ℂ)
 
 /-- Everything in the kept branch other than the output first block
 and the reference. In particular the physical probes remain live. -/
-noncomputable def thirdAcceptedProbeCoefficient (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : Word I p → ℂ) (x : TailInput R I p) : ℂ :=
+noncomputable def thirdAcceptedProbeCoefficient (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β : DitWord I p → ℂ) (x : TailInput R I p) : ℂ :=
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
   let S := syndromeTarget C.toAddSubgroup
@@ -445,20 +446,20 @@ noncomputable def thirdAcceptedProbeCoefficient (α : Word I p) (ha : Function.I
   if (fun _ : I => PairedReplacement.reject p C D x.2) = 0 then
     S (fun i => x.2 (false, i)) *
       thirdFaultSlice p α ha h₀ d β r.1.2 (fun i => x.2 (true, i)) *
-      recordedFourth p (C.toAddSubgroup : Set (Word I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
+      recordedFourth p (C.toAddSubgroup : Set (DitWord I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
   else 0
 
 omit [Fintype R] [DecidableEq R] in
 /-- The actual retained first block has a record-dependent radius-one
 dit frame. If the resource is supported on the code, the zero frame
 works on every record, including the zero-amplitude records. -/
-theorem thirdAccepted_factor (α : Word I p) (ha : Function.Injective α)
+theorem thirdAccepted_factor (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (x : TailInput R I p) :
+    (β : DitWord I p → ℂ) (x : TailInput R I p) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    let o := coherentImage (R := R) p (C : Set (Word I p)) (D : Set (Word I p)) x
-    ∃ u : Word I p, hammingNorm u ≤ 1 ∧
+    let o := coherentImage (R := R) p (C : Set (DitWord I p)) (D : Set (DitWord I p)) x
+    ∃ u : DitWord I p, hammingNorm u ≤ 1 ∧
       ((∀ z, β z ≠ 0 → z ∈ C) → u = 0) ∧
       thirdOutputCoefficient p α ha h₀ d β 0 x =
         shifted p C.toAddSubgroup u o.1.1.1.1.2 *
@@ -468,11 +469,12 @@ theorem thirdAccepted_factor (α : Word I p) (ha : Function.Injective α)
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
   let w := x.1.1.1.1.2
-  let J := coherentImage (R := R) p (C : Set (Word I p)) (D : Set (Word I p))
+  let J := coherentImage (R := R) p (C : Set (DitWord I p)) (D : Set (DitWord I p))
   let : Nonempty I := Fintype.card_pos_iff.mp (by omega)
   by_cases hf : (fun _ : I => PairedReplacement.reject p C D x.2) = 0
   · have hj : (J x).1.1.1.1.2 = x.1.1.2 := by
-      have h := FifthAcceptance.replaced_accept p (C : Set (Word I p)) (D : Set (Word I p)) x hf
+      have h := FifthAcceptance.replaced_accept p (C : Set (DitWord I p)) (D : Set (DitWord I p)) x
+          hf
       change (PairedReplacement.replaced p C D x).1.1.1.2 = _
       rw [h]
       rfl
@@ -506,8 +508,8 @@ theorem thirdAccepted_factor (α : Word I p) (ha : Function.Injective α)
 
 /-- The exact physical branch depends linearly on the third ket. -/
 noncomputable def thirdBranchLinear (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (f : Word I p) : (Word I p → ℂ) →ₗ[ℂ] Matrix (TailOutput R I p) R ℂ where
+    (α : DitWord I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (f : DitWord I p) : (DitWord I p → ℂ) →ₗ[ℂ] Matrix (TailOutput R I p) R ℂ where
   toFun β := factoryWithThird p R α ha h₀ e β f
   map_add' u v := by
     have h : attachHeadWithThird p R α ha h₀ e (u + v) =
@@ -580,15 +582,15 @@ instance {gs : List (FeedbackGate I p)} (loc : PreparationLocation p d gs) :
     DecidableEq (loc.Local p) := by
   cases loc <;> unfold PreparationLocation.Local <;> infer_instance
 
-abbrev NativePreparationLocation (α : Word I p) (ha : Function.Injective α)
+abbrev NativePreparationLocation (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) :=
   PreparationLocation p d (ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e))
 
 /-- The native block preparation with precisely the given local
 operator in place of the gate. -/
-noncomputable def locatedPreparation (α : Word I p) (ha : Function.Injective α)
+noncomputable def locatedPreparation (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (loc : NativePreparationLocation p α ha h₀ e) :
-    Matrix (loc.Local p) (loc.Local p) ℂ →ₗ[ℂ] (Word I p → ℂ) :=
+    Matrix (loc.Local p) (loc.Local p) ℂ →ₗ[ℂ] (DitWord I p → ℂ) :=
   match loc with
   | .seed j => seedReplacementLinear p α ha h₀ e j
   | .fill before after g _ => fillReplacementLinear p e before after g
@@ -596,8 +598,8 @@ noncomputable def locatedPreparation (α : Word I p) (ha : Function.Injective α
 /-- The fixed-record linear operator from the location's port matrix
 to the entire factory output with its reference. -/
 noncomputable def preparationFaultBranch (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (loc : NativePreparationLocation p α ha h₀ e) (block : ProbeResource) (f : Word I p) :
+    (α : DitWord I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (loc : NativePreparationLocation p α ha h₀ e) (block : ProbeResource) (f : DitWord I p) :
     Matrix (loc.Local p) (loc.Local p) ℂ →ₗ[ℂ] Matrix (TailOutput R I p) R ℂ :=
   (match block with
     | .third => thirdBranchLinear p R α ha h₀ e f
@@ -606,9 +608,9 @@ noncomputable def preparationFaultBranch (R : Type) [Fintype R] [DecidableEq R]
 /-- All cross terms of a coherent local replacement survive in the
 fixed-record instrument; this applies to both resource blocks and
 both physical kinds of location. -/
-theorem preparationFault_crossTerms (α : Word I p) (ha : Function.Injective α)
+theorem preparationFault_crossTerms (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (loc : NativePreparationLocation p α ha h₀ e)
-    (block : ProbeResource) (f : Word I p) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
+    (block : ProbeResource) (f : DitWord I p) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
     (ρ : Matrix R R ℂ) :
     let B := preparationFaultBranch p R α ha h₀ e loc block f
     let A := fun z : loc.Local p × loc.Local p => K z.1 z.2 • B (Matrix.single z.1 z.2 1)
@@ -617,22 +619,22 @@ theorem preparationFault_crossTerms (α : Word I p) (ha : Function.Injective α)
 
 /-- The actual third-block kept record has a radius-one dit frame.
 For a seed Fourier replacement that frame can always be zero. -/
-theorem preparationFault_third_accepted (α : Word I p) (ha : Function.Injective α)
+theorem preparationFault_third_accepted (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
     (ψ : R → ℂ) (x : TailInput R I p) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    let o := coherentImage (R := R) p (C : Set (Word I p)) (D : Set (Word I p)) x
+    let o := coherentImage (R := R) p (C : Set (DitWord I p)) (D : Set (DitWord I p)) x
     let β := locatedPreparation p α ha h₀ e loc K
-    ∃ u : Word I p, hammingNorm u ≤ 1 ∧
+    ∃ u : DitWord I p, hammingNorm u ≤ 1 ∧
       (∀ j, loc = .seed j → u = 0) ∧
       (preparationFaultBranch p R α ha h₀ e loc .third 0 K *ᵥ ψ) o =
         ψ x.1.1.1.1.1 * (shifted p C.toAddSubgroup u o.1.1.1.1.2 *
           thirdAcceptedProbeCoefficient p α ha h₀ d β x) := by
   dsimp only
   let β := locatedPreparation p α ha h₀ e loc K
-  change ∃ u : Word I p, hammingNorm u ≤ 1 ∧
+  change ∃ u : DitWord I p, hammingNorm u ≤ 1 ∧
     (∀ j, loc = .seed j → u = 0) ∧
     (factoryWithThird p R α ha h₀ e β 0 *ᵥ ψ) _ = _
   obtain ⟨u, hu, hzero, he⟩ := thirdAccepted_factor p α ha h₀ hm β x
@@ -645,12 +647,12 @@ theorem preparationFault_third_accepted (α : Word I p) (ha : Function.Injective
 
 /-- An arbitrary physical fourth preparation replacement has the
 exact clean first and spare factors from the fourth-boundary theorem. -/
-theorem preparationFault_fourth_map (α : Word I p) (ha : Function.Injective α)
+theorem preparationFault_fourth_map (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
-    (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
+    (ρ : Matrix R R ℂ) (f : DitWord I p) (x y : TailInput R I p) :
+    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))
     let β := locatedPreparation p α ha h₀ e loc K
     let A := coherentOutputCoefficient p α ha h₀ d β f
     (KrausFamily.single (preparationFaultBranch p R α ha h₀ e loc .fourth f K)).map ρ (J x) (J y) =
@@ -689,8 +691,8 @@ theorem target_zero_ne {A : Type} [AddCommGroup A] [Finite A] (C : AddSubgroup A
   have h : (0 : ℝ) < Nat.card C := by exact_mod_cast Nat.card_pos (α := C)
   exact_mod_cast inv_ne_zero (Real.sqrt_pos.2 h).ne'
 
-private theorem thirdFaultSlice_shift_at_center (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1) (u : Word I p) :
+private theorem thirdFaultSlice_shift_at_center (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1) (u : DitWord I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
     thirdFaultSlice p α ha h₀ d (shifted p C u) u 0 =
@@ -722,29 +724,29 @@ private theorem thirdFaultSlice_shift_at_center (α : Word I p) (ha : Function.I
 
 /-- A translated third resource can give a nonzero all-accept
 amplitude whose first word is outside the zero-label code. -/
-theorem thirdShift_accepted_noncode (α : Word I p) (ha : Function.Injective α)
+theorem thirdShift_accepted_noncode (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u : Word I p) (hu : hammingNorm u ≤ 1) (hC : u ∉ zeroLabelCode α h₀ d) :
+    (u : DitWord I p) (hu : hammingNorm u ≤ 1) (hC : u ∉ zeroLabelCode α h₀ d) :
     ∃ o : TailOutput Unit I p, o.1.1.1.1.2 ∉ zeroLabelCode α h₀ d ∧
       factoryWithThird p Unit α ha h₀ e (shifted p (zeroLabelCode α h₀ d).toAddSubgroup u) 0
         o () ≠ 0 := by
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
-  let bank := fun _ : I => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) u
+  let bank := fun _ : I => PrivateRejectionFlags.finishedLane p (C : Set (DitWord I p)) u
   let x : TailInput Unit I p :=
     ((((((), u), bank), -u), 0), PairedReplacement.packProbe p 0 0)
-  let J := coherentImage (R := Unit) p (C : Set (Word I p)) (D : Set (Word I p))
-  have hf : PairedReplacement.reject p (C : Set (Word I p)) (D : Set (Word I p))
+  let J := coherentImage (R := Unit) p (C : Set (DitWord I p)) (D : Set (DitWord I p))
+  have hf : PairedReplacement.reject p (C : Set (DitWord I p)) (D : Set (DitWord I p))
       (PairedReplacement.packProbe p 0 0) = 0 := by
-    apply (PairedReplacement.reject_pack p (C : Set (Word I p)) (D : Set (Word I p)) 0 0).mpr
-    refine ⟨PairedProbe.zip (0 : Word I p) 0, ?_, by simp⟩
+    apply (PairedReplacement.reject_pack p (C : Set (DitWord I p)) (D : Set (DitWord I p)) 0 0).mpr
+    refine ⟨PairedProbe.zip (0 : DitWord I p) 0, ?_, by simp⟩
     exact ⟨C.zero_mem, D.zero_mem⟩
   have hflags : (fun _ : I => PairedReplacement.reject p C D x.2) = 0 := by
     funext i
     exact hf
   let : Nonempty I := Fintype.card_pos_iff.mp (by omega)
-  have hkeep := FifthAcceptance.replaced_accept p (C : Set (Word I p))
-    (D : Set (Word I p)) x hflags
+  have hkeep := FifthAcceptance.replaced_accept p (C : Set (DitWord I p))
+    (D : Set (DitWord I p)) x hflags
   refine ⟨J x, ?_, ?_⟩
   · have hfirst := congrArg
       (fun a : PairedReplacement.Output (TailReference Unit I p) I p => a.1.1.1.2) hkeep
@@ -760,10 +762,10 @@ theorem thirdShift_accepted_noncode (α : Word I p) (ha : Function.Injective α)
     rw [h, Pi.single_eq_same, one_mul, thirdOutputCoefficient, ite_eq_left hflags, thirdTailKet]
     change (1 : ℂ) * firstAfterThird p C.toAddSubgroup u (-u) * syndromeTarget C.toAddSubgroup 0 *
       thirdFaultSlice p α ha h₀ d (shifted p C.toAddSubgroup u) u 0 *
-      recordedFourth p (C : Set (Word I p)) (fun _ => 1) u bank *
+      recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) u bank *
       syndromeTarget C.toAddSubgroup 0 ≠ 0
     have hnear := PrivateRejectionFlags.reject_of_near p
-      (C.toAddSubgroup : Set (Word I p)) u 0 C.toAddSubgroup.zero_mem
+      (C.toAddSubgroup : Set (DitWord I p)) u 0 C.toAddSubgroup.zero_mem
       (by rwa [hammingDist_zero_left])
     rw [firstAfterThird, ite_eq_left hnear, shifted, sub_self,
       thirdFaultSlice_shift_at_center p α ha h₀ hm, recordedFourth, ite_eq_left rfl]
@@ -774,11 +776,11 @@ theorem thirdShift_accepted_noncode (α : Word I p) (ha : Function.Injective α)
 
 /-- A supported dit displacement gives a physical replacement at
 a native fill cut and propagates through its actual suffix. -/
-theorem fill_displacement (α : Word I p) (ha : Function.Injective α)
+theorem fill_displacement (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (before after : List (FeedbackGate I p)) (g : FeedbackGate I p)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ g :: after)
-    (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
+    (u : DitWord I p) (hport : ∀ i ∉ g.ports, u i = 0) :
     ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
       forwardMatrix (Equiv.addRight u) * g.addressed.op = Matrix.placeOn g.ports K ∧
       fourthReplacement p e before after g K =
@@ -800,11 +802,11 @@ theorem fill_displacement (α : Word I p) (ha : Function.Injective α)
 /-- At a last native fill SUM, a displacement supported on its
 ports is an allowed local replacement and reaches the block boundary
 without further propagation. -/
-theorem lastFill_displacement (α : Word I p) (ha : Function.Injective α)
+theorem lastFill_displacement (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (before : List (FeedbackGate I p)) (g : FeedbackGate I p)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g])
-    (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
+    (u : DitWord I p) (hport : ∀ i ∉ g.ports, u i = 0) :
     ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
       forwardMatrix (Equiv.addRight u) * g.addressed.op = Matrix.placeOn g.ports K ∧
       fourthReplacement p e before [] g K =
@@ -813,11 +815,11 @@ theorem lastFill_displacement (α : Word I p) (ha : Function.Injective α)
 
 /-- Realize the nonclean accepted branch by one local replacement
 at a last physical SUM of third-block preparation. -/
-theorem thirdLastSUM_accepted_noncode (α : Word I p) (ha : Function.Injective α)
+theorem thirdLastSUM_accepted_noncode (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (before : List (FeedbackGate I p)) (g : FeedbackGate I p)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g])
-    (u : Word I p) (hu : hammingNorm u ≤ 1) (hC : u ∉ zeroLabelCode α h₀ d)
+    (u : DitWord I p) (hu : hammingNorm u ≤ 1) (hC : u ∉ zeroLabelCode α h₀ d)
     (hport : ∀ i ∉ g.ports, u i = 0) :
     let loc : NativePreparationLocation p α ha h₀ e := .fill before [] g cut
     ∃ K : Matrix (loc.Local p) (loc.Local p) ℂ, ∃ o : TailOutput Unit I p,
@@ -832,7 +834,7 @@ theorem thirdLastSUM_accepted_noncode (α : Word I p) (ha : Function.Injective �
   exact thirdShift_accepted_noncode p α ha h₀ e hm u hu hC
 
 /-- A positive-degree native preparation has a last actual SUM. -/
-theorem nativeFill_lastSUM_of_lt (α : Word I p) (ha : Function.Injective α)
+theorem nativeFill_lastSUM_of_lt (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
     (hm : d < Fintype.card I) :
     ∃ (before : List (FeedbackGate I p)) (g : FeedbackGate I p) (c t : I) (hct : c ≠ t),
@@ -851,7 +853,7 @@ theorem nativeFill_lastSUM_of_lt (α : Word I p) (ha : Function.Injective α)
     omega
   have hne : gs ≠ [] := by
     intro hnil
-    let x : Word I p := fun i => if i ∈ Set.range e then α i else 0
+    let x : DitWord I p := fun i => if i ∈ Set.range e then α i else 0
     have hx (i : I) (hi : i ∉ Set.range e) : x i = 0 := ite_eq_right hi
     have hs : ZeroLabelEncoder.readSeeds e x = ZeroLabelEncoder.readSeeds e α := by
       funext j
@@ -869,7 +871,7 @@ theorem nativeFill_lastSUM_of_lt (α : Word I p) (ha : Function.Injective α)
   exact ⟨before, g, c, t, hct, hcut, hgate⟩
 
 /-- A positive-degree native preparation has a last actual SUM. -/
-theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
+theorem nativeFill_lastSUM (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
     (hm : Fintype.card I = 3 * d + 1) :
     ∃ (before : List (FeedbackGate I p)) (g : FeedbackGate I p) (c t : I) (hct : c ≠ t),
@@ -880,7 +882,7 @@ theorem nativeFill_lastSUM (α : Word I p) (ha : Function.Injective α)
 /-- With at least one seed, there actually is a native preparation
 SUM, and a one-site displacement at its last occurrence gives the
 nonclean accepted branch. -/
-theorem thirdPreparation_accepted_counterexample (α : Word I p) (ha : Function.Injective α)
+theorem thirdPreparation_accepted_counterexample (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 0 < d)
     (hm : Fintype.card I = 3 * d + 1) :
     ∃ (loc : NativePreparationLocation p α ha h₀ e)
@@ -889,7 +891,7 @@ theorem thirdPreparation_accepted_counterexample (α : Word I p) (ha : Function.
       preparationFaultBranch p Unit α ha h₀ e loc .third 0 K o () ≠ 0 := by
   let C := zeroLabelCode α h₀ d
   obtain ⟨before, g, c, t, hct, hcut, hgate⟩ := nativeFill_lastSUM p α ha h₀ e hd hm
-  let u : Word I p := Pi.single t 1
+  let u : DitWord I p := Pi.single t 1
   have hu : hammingNorm u = 1 := hammingNorm_single t one_ne_zero
   have hC : u ∉ C := by
     intro hmem

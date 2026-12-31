@@ -215,9 +215,10 @@ theorem coherentPhaseCorrection_recovers (c : I → (ZMod p)ˣ) (C : LinearCode 
   rw [hs, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
   exact mul_comm _ _
 
-private theorem referenceMatrix_mulVec (B : Matrix Word Word ℂ) (ψ : R × Word → ℂ)
-    (r : R) (w : Word) :
-    ((1 : Matrix R R ℂ) ⊗ₖ B).mulVec ψ (r, w) = B.mulVec (fun x => ψ (r, x)) w := by
+/-- Restricting a reference-extended matrix to one reference value. -/
+theorem referenceWord_mulVec (V : Matrix Word Word ℂ) (ψ : R × Word → ℂ)
+    (r : R) (x : Word) :
+    ((1 : Matrix R R ℂ) ⊗ₖ V).mulVec ψ (r, x) = V.mulVec (fun y => ψ (r, y)) x := by
   classical
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Matrix.kronecker_apply,
     Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero,
@@ -228,7 +229,7 @@ private theorem phaseError_mulVec_support (C : LinearCode (ZMod p) I)
     ∀ w, (referencePhaseError z).mulVec ψ w ≠ 0 → w.2 ∈ C := by
   rintro ⟨r, w⟩ h
   apply hψ (r, w)
-  rw [referencePhaseError, referenceMatrix_mulVec, syndromePhaseError,
+  rw [referencePhaseError, referenceWord_mulVec, syndromePhaseError,
     Matrix.mulVec_diagonal] at h
   exact right_ne_zero_of_mul h
 
@@ -248,7 +249,7 @@ noncomputable def coherentPolynomialCorrection (c : I → (ZMod p)ˣ)
   (coherentPhaseCorrection (R := R) c D ⊗ₖ (1 : Matrix Word Word ℂ)) *
     coherentDitCorrection C
 
-private theorem rectangular_record_mulVec {A B E : Type} [Fintype A] [Fintype E] [DecidableEq E]
+private theorem recordwise_mulVec {A B E : Type} [Fintype A] [Fintype E] [DecidableEq E]
     (K : Matrix B A ℂ) (ψ : A × E → ℂ) (b : B) (r : E) :
     ((K ⊗ₖ (1 : Matrix E E ℂ)).mulVec ψ) (b, r) = K.mulVec (fun a => ψ (a, r)) b := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Matrix.kronecker_apply,
@@ -272,7 +273,7 @@ theorem coherentPolynomialCorrection_recovers (c : I → (ZMod p)ˣ) (C D : Line
     rw [coherentPolynomialCorrection, ← Matrix.mulVec_mulVec,
       coherentDitCorrection_recovers C e _ (phaseError_mulVec_support C z ψ hψ) he]
     funext ⟨⟨a, rz⟩, rx⟩
-    rw [rectangular_record_mulVec]
+    rw [recordwise_mulVec]
     let bx := syndromeTarget C.toAddSubgroup (rx - e)
     have hslice :
         (fun a' => (referencePhaseError z).mulVec ψ a' * bx) =
@@ -316,7 +317,7 @@ private theorem polynomialJointKet_rotated_support (α : Word) (hα : Function.I
   rintro ⟨r, x⟩ h
   by_contra hx
   apply h
-  rw [referenceWeightedFourier, referenceMatrix_mulVec]
+  rw [referenceWeightedFourier, referenceWord_mulVec]
   have hsum :
       (fun y => polynomialJointKet α hα₀ d ψ (r, y)) =
         ∑ a : ZMod p, ψ (r, a) • polynomialLabelKet α hα₀ d a := by
@@ -481,15 +482,6 @@ theorem coherentDitCorrection_slice_invariant {B C : LinearCode (ZMod p) I} (hBC
       hψ r _ t ht]
   · rw [ite_eq_right (mt hmem.mp hx), ite_eq_right hx]
 
-/-- Restricting a reference-extended matrix to one reference value. -/
-theorem referenceWord_mulVec (V : Matrix Word Word ℂ) (ψ : R × Word → ℂ)
-    (r : R) (x : Word) :
-    ((1 : Matrix R R ℂ) ⊗ₖ V).mulVec ψ (r, x) = V.mulVec (fun y => ψ (r, y)) x := by
-  classical
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Matrix.kronecker_apply,
-    Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-
 /-- A supported input is invariant under the phase associated with each
 word in the weighted annihilator. Its Fourier image is consequently
 translation invariant along those words. -/
@@ -535,7 +527,8 @@ private theorem fiber_label_sum (α : Word) (hα : Function.Injective α) {d : �
     (show (d : WithBot ℕ) < Fintype.card I by exact_mod_cast hd)
   simpa only [hx, f.eval_zero] using sum_zeroWeight_eval α hα f.poly hf
 
-private theorem syndromeAmplitude_ne_zero {W : Type} [Finite W] [AddCommGroup W]
+/-- The amplitude of a uniform syndrome state is nonzero. -/
+theorem syndromeAmplitude_ne_zero {W : Type} [Finite W] [AddCommGroup W]
     (C : AddSubgroup W) : syndromeAmplitude C ≠ 0 := by
   have hc : 0 < Nat.card C := Nat.card_pos
   exact Complex.ofReal_ne_zero.mpr (inv_ne_zero (Real.sqrt_ne_zero'.mpr (by exact_mod_cast hc)))
@@ -618,13 +611,6 @@ private theorem referenceFourier_jointKet (α : Word) (hα : Function.Injective 
   rw [Finset.sum_mul]
   exact Finset.sum_congr rfl fun a _ => by ring
 
-private theorem logicalFourier_unitary (p : ℕ) [Fact p.Prime] :
-    Qudit.fourier p ∈ Matrix.unitaryGroup (ZMod p) ℂ := by
-  convert weightedFourier_unitary p 1 using 1
-  ext y x
-  rw [weightedFourier_apply]
-  simp [Qudit.fourier]
-
 /-- The inverse onsite Fourier layer maps the complementary code back
 to the original code with the same external reference. -/
 theorem referenceInverseFourier_jointKet (α : Word) (hα : Function.Injective α)
@@ -640,7 +626,7 @@ theorem referenceInverseFourier_jointKet (α : Word) (hα : Function.Injective �
     funext ⟨r, a⟩
     change ((Qudit.fourier p).mulVec ((Qudit.fourier p)ᴴ.mulVec (fun b => η (r, b)))) a = _
     have hu : Qudit.fourier p * (Qudit.fourier p)ᴴ = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp (logicalFourier_unitary p)
+      Matrix.mem_unitaryGroup_iff.mp (quditFourier_unitary p)
     rw [Matrix.mulVec_mulVec, hu, Matrix.one_mulVec]
   have hforward := referenceFourier_jointKet α hα hα₀ hd ξ
   rw [hlogical] at hforward
@@ -650,13 +636,6 @@ theorem referenceInverseFourier_jointKet (α : Word) (hα : Function.Injective �
   rw [← hforward, ← referenceWeightedFourier_adjoint, Matrix.mulVec_mulVec]
   change (Uᴴ * U).mulVec _ = _
   rw [hu, Matrix.one_mulVec]
-
-private theorem recordwise_mulVec {A B E : Type} [Fintype A] [Fintype E] [DecidableEq E]
-    (M : Matrix B A ℂ) (v : A × E → ℂ) (b : B) (r : E) :
-    ((M ⊗ₖ (1 : Matrix E E ℂ)).mulVec v) (b, r) = M.mulVec (fun a => v (a, r)) b := by
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Matrix.kronecker_apply,
-    Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true]
 
 /-- On every pair of retained records, the actual corrected state is a
 joint polynomial encoding. The input may be arbitrary and entangled.

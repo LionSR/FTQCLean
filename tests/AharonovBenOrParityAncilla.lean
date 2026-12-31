@@ -32,7 +32,7 @@ example (q : (parityPreparation 3 leaves).Index) (r : Word (Fin 2) 3) :
 example :
     let q := diagnosticIndex 3 leaves (some 0) 0 0
     (diagnostic 3 leaves (some 0) 0).kraus KrausGate.ev q emptyInput emptyInput =
-      amplitude 3 ^ 2 := by
+      quditAmplitude 3 ^ 2 := by
   dsimp only
   rw [diagnosticIndex_kraus 3 leaves leaves_nodup leaves_all,
     map_zero, neg_zero, ite_eq_left rfl]
@@ -51,7 +51,7 @@ private def rejectedWord : Word (Fin 2) 3 := fun s => if s = none then 2 else 0
 example :
     let q := diagnosticIndex 3 leaves (some 0) 1 rejectedWord
     (diagnostic 3 leaves (some 0) 1).kraus KrausGate.ev q emptyInput emptyInput =
-      amplitude 3 ^ 2 := by
+      quditAmplitude 3 ^ 2 := by
   dsimp only
   have h : parity 3 rejectedWord = -(1 : ZMod 3) := by decide
   rw [diagnosticIndex_kraus 3 leaves leaves_nodup leaves_all, ite_eq_left h]

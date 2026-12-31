@@ -87,7 +87,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryFaultLocations
 variable {Ω H T₀ J V R F : Type} [Fintype H] [Fintype T₀] [Fintype J] [Fintype V]
   {K : SUMClock I p order → Type} [∀ j, Fintype (K j)]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 local notation "Env" => OtherPorts I p

@@ -549,13 +549,6 @@ theorem selected_cosets (sX sZ : Schedule I) (C₁ C₂ : LinearCode (ZMod p) I)
   rw [show PrivateReports.readRaw (outputSplit.symm (0, u.1)) = rawX from congrArg Prod.fst hr] at h
   exact h
 
-private theorem support_single (i : I) (a : ZMod p) :
-    wordSupport (Pi.single i a : W) ⊆ {i} := by
-  intro k hk
-  by_contra hn
-  have hki : k ≠ i := fun hi => hn (by simp [hi])
-  exact (mem_wordSupport _ k).mp hk (Pi.single_eq_of_ne hki _)
-
 end TwoHalves
 
 end FTQCLean.AharonovBenOr.RecoveryExactMarkedTarget

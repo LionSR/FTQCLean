@@ -56,7 +56,7 @@ theorem recordedOperator_complete {X Y Z S : Type} [Fintype Y] [DecidableEq Y]
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 local notation "X" => (fun _ : Wire I => ZMod p)
@@ -139,7 +139,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 
@@ -151,11 +151,11 @@ variable {A Ω H T₀ J V R F : Type} [DecidableEq A]
 local notation "Env" => OtherPorts I p
 local notation "Label" => (H × T₀) × (J × V) × (Raw I p × Raw I p)
 
-noncomputable local instance nextEnv : Fintype Env := inferInstance
+attribute [local instance] chainEnv
 
-noncomputable local instance nextEnvPair : Fintype (Env × Env) := inferInstance
+attribute [local instance] chainEnvPair
 
-noncomputable local instance nextLabel : Fintype Label := inferInstance
+attribute [local instance] chainLabel
 
 /-- All earlier records stay in the index; their output is not redecoded,
 resampled, or applied a second time. -/
@@ -260,7 +260,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 variable {H T₀ J V R F : Type} [Fintype H] [Fintype T₀] [Fintype J] [Fintype V]
@@ -270,11 +270,11 @@ variable {H T₀ J V R F : Type} [Fintype H] [Fintype T₀] [Fintype J] [Fintype
 local notation "Env" => OtherPorts I p
 local notation "Label" => (H × T₀) × (J × V) × (Raw I p × Raw I p)
 
-noncomputable local instance liveTraceEnv : Fintype Env := inferInstance
+attribute [local instance] chainEnv
 
-noncomputable local instance liveTraceEnvPair : Fintype (Env × Env) := inferInstance
+attribute [local instance] chainEnvPair
 
-noncomputable local instance liveTraceLabel : Fintype Label := inferInstance
+attribute [local instance] chainLabel
 
 /-- The matrix used in the trace-norm estimate is the same operation as
 the native reference-sliced ket evolution, merely reindexed. -/
@@ -314,7 +314,7 @@ open JointExtractionFault JointPhaseExtractionFault KrausRecordTraceNorm
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 variable {H T₀ J V R F : Type} [Fintype H] [Fintype T₀] [Fintype J] [Fintype V]
@@ -324,11 +324,11 @@ variable {H T₀ J V R F : Type} [Fintype H] [Fintype T₀] [Fintype J] [Fintype
 local notation "Env" => OtherPorts I p
 local notation "Label" => (H × T₀) × (J × V) × (Raw I p × Raw I p)
 
-noncomputable local instance liveDeviationEnv : Fintype Env := inferInstance
+attribute [local instance] chainEnv
 
-noncomputable local instance liveDeviationEnvPair : Fintype (Env × Env) := inferInstance
+attribute [local instance] chainEnvPair
 
-noncomputable local instance liveDeviationLabel : Fintype Label := inferInstance
+attribute [local instance] chainLabel
 
 variable [Fintype F]
 
@@ -355,7 +355,7 @@ open TerminalReportNorm
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 

@@ -167,15 +167,13 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-
 abbrev Probe (I : Type) (p : ℕ) := Bool × I → ZMod p
 
 /-- Computational basis of the two physical probe registers. -/
-def packProbe (u v : Word I p) : Probe I p := fun s => if s.1 then v s.2 else u s.2
+def packProbe (u v : DitWord I p) : Probe I p := fun s => if s.1 then v s.2 else u s.2
 
 omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
-theorem packProbe_eq (b c b' c' : Word I p) :
+theorem packProbe_eq (b c b' c' : DitWord I p) :
     packProbe p b c = packProbe p b' c' ↔ b = b' ∧ c = c' := by
   constructor
   · intro h
@@ -183,55 +181,55 @@ theorem packProbe_eq (b c b' c' : Word I p) :
   · rintro ⟨rfl, rfl⟩
     rfl
 
-noncomputable def reject (C D : Set (Word I p)) (w : Probe I p) : ZMod p := by
+noncomputable def reject (C D : Set (DitWord I p)) (w : Probe I p) : ZMod p := by
   classical
   exact if PairedProbe.near C D 1 (fun i => w (false, i)) (fun i => w (true, i)) then 0 else 1
 
 omit [DecidableEq I] in
-theorem reject_pack (C D : Set (Word I p)) (u v : Word I p) :
+theorem reject_pack (C D : Set (DitWord I p)) (u v : DitWord I p) :
     reject p C D (packProbe p u v) = 0 ↔ PairedProbe.near C D 1 u v := by
   classical
   by_cases h : PairedProbe.near C D 1 u v <;> simp [reject, packProbe, h]
 
 omit [DecidableEq I] in
-theorem reject_pack_far (C D : Set (Word I p)) (u v : Word I p)
+theorem reject_pack_far (C D : Set (DitWord I p)) (u v : DitWord I p)
     (h : ¬PairedProbe.near C D 1 u v) : reject p C D (packProbe p u v) = 1 := by
   classical
   simp [reject, packProbe, h]
 
 abbrev LaneSite (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  PrivateRejectionFlags.CompilerSite (Bool × I) p
+  CompilerSite (Bool × I) p
 
 abbrev Lane (I : Type) (p : ℕ) [Fintype I] [NeZero p] := LaneSite I p → ZMod p
 
 abbrev Bank (I : Type) (p : ℕ) [Fintype I] [NeZero p] := I → Lane I p
 
-noncomputable def predicateOffset (C D : Set (Word I p))
+noncomputable def predicateOffset (C D : Set (DitWord I p))
     (raw : Option (Bool × I) → ZMod p) : Option (Bool × I) → ZMod p
   | none => reject p C D (raw ∘ some)
   | some _ => 0
 
 /-- One private arithmetic compiler and one private target per lane. -/
-noncomputable def laneSchedule (C D : Set (Word I p)) : List (FeedbackGate (LaneSite I p) p) :=
+noncomputable def laneSchedule (C D : Set (DitWord I p)) : List (FeedbackGate (LaneSite I p) p) :=
   FeedbackCircuit.tableSchedule (predicateOffset p C D)
 
-def flags (bank : Bank I p) : Word I p :=
+def flags (bank : Bank I p) : DitWord I p :=
   fun j => bank j (PrivateRejectionFlags.flagSite p)
 
-noncomputable def finishedLane (C D : Set (Word I p)) (w : Probe I p) : Lane I p :=
+noncomputable def finishedLane (C D : Set (DitWord I p)) (w : Probe I p) : Lane I p :=
   let raw := PrivateRejectionFlags.pad p w
   FeedbackCircuit.clean (predicateOffset p C D raw) raw
 
-theorem lane_ideal (C D : Set (Word I p)) (w : Probe I p) :
+theorem lane_ideal (C D : Set (DitWord I p)) (w : Probe I p) :
     schedulePerm (laneSchedule p C D) (PrivateRejectionFlags.cleanLane p w) =
       finishedLane p C D w := by
   simpa only [laneSchedule, PrivateRejectionFlags.cleanLane, finishedLane, zero_add] using
     FeedbackCircuit.tableSchedule_apply (predicateOffset p C D) 0 (PrivateRejectionFlags.pad p w)
 
-noncomputable def predicateBank (C D : Set (Word I p)) : Matrix (Bank I p) (Bank I p) ℂ :=
+noncomputable def predicateBank (C D : Set (DitWord I p)) : Matrix (Bank I p) (Bank I p) ℂ :=
   Matrix.piKronecker fun _ : I => eval ((laneSchedule p C D).map addressed)
 
-theorem predicateBank_entry (C D : Set (Word I p)) (y : Bank I p) (raw : I → Probe I p) :
+theorem predicateBank_entry (C D : Set (DitWord I p)) (y : Bank I p) (raw : I → Probe I p) :
     predicateBank p C D y (fun j => PrivateRejectionFlags.cleanLane p (raw j)) =
       if y = (fun j => finishedLane p C D (raw j)) then 1 else 0 := by
   simp only [predicateBank, Matrix.piKronecker_apply, eval_addressed, Qudit.permMatrix_apply,
@@ -239,14 +237,14 @@ theorem predicateBank_entry (C D : Set (Word I p)) (y : Bank I p) (raw : I → P
   rw [Fintype.prod_boole]
   simp only [funext_iff]
 
-abbrev Live (R I : Type) (p : ℕ) := (R × Word I p) × Word I p
+abbrev Live (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
 
 abbrev Input (R I : Type) (p : ℕ) := Live R I p × Probe I p
 
 abbrev Output (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Input R I p × Bank I p
 
 local instance : DecidableEq (Probe I p) := inferInstance
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Live R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance
@@ -291,15 +289,15 @@ def allocateBank : Input R I p × (I → Probe I p) ↪ Output R I p where
 variable [Fintype R]
 
 /-- Compose the actual copies and the separate private predicate schedules. -/
-noncomputable def prepare (R : Type) [Fintype R] [DecidableEq R] (C D : Set (Word I p)) :
+noncomputable def prepare (R : Type) [Fintype R] [DecidableEq R] (C D : Set (DitWord I p)) :
     Matrix (Output R I p) (Input R I p) ℂ :=
   (((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ predicateBank p C D) *
     Matrix.basisInclusion (allocateBank p)) * copyColumns p R
 
-noncomputable def prepared (C D : Set (Word I p)) : Input R I p ↪ Output R I p :=
+noncomputable def prepared (C D : Set (DitWord I p)) : Input R I p ↪ Output R I p :=
   ⟨fun a => (a, fun _ => finishedLane p C D a.2), fun _ _ h => congrArg Prod.fst h⟩
 
-theorem prepare_eq (C D : Set (Word I p)) :
+theorem prepare_eq (C D : Set (DitWord I p)) :
     prepare p R C D = Matrix.basisInclusion (prepared p C D) := by
   ext ⟨y, bank⟩ x
   rw [prepare, copyColumns_eq, Matrix.mul_basisInclusion_apply, Matrix.mul_basisInclusion_apply,
@@ -313,7 +311,7 @@ theorem prepare_eq (C D : Set (Word I p)) :
   by_cases h : y = x <;> simp [h]
 
 omit [Fintype R] [DecidableEq R] [DecidableEq I] in
-theorem prepared_flags (C D : Set (Word I p)) (x : Input R I p) :
+theorem prepared_flags (C D : Set (DitWord I p)) (x : Input R I p) :
     flags p (prepared p C D x).2 = fun _ => reject p C D x.2 := rfl
 
 end FTQCLean.AharonovBenOr.PairedReplacement
@@ -413,7 +411,7 @@ abbrev SpareBank (I : Type) (p : ℕ) [Fintype I] [Fact p.Prime] :=
 abbrev Spectator (R I : Type) (p : ℕ) [Fintype I] [Fact p.Prime] :=
   (R × Probe I p) × SpareBank I p
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
 local instance : DecidableEq (Live R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
@@ -423,7 +421,7 @@ local instance : DecidableEq (Output R I p) := inferInstance
 local instance : DecidableEq (Spectator R I p) := inferInstance
 
 /-- Move the designated physical flag out of each private workspace. -/
-def splitFlags : Bank I p ≃ SpareBank I p × Word I p where
+def splitFlags : Bank I p ≃ SpareBank I p × DitWord I p where
   toFun z := (fun j s => z j s.val, flags p z)
   invFun a j s := if h : s = PrivateRejectionFlags.flagSite p then a.2 j else a.1 j ⟨s, h⟩
   left_inv z := by
@@ -517,13 +515,13 @@ theorem replacePerm_bank (x : Output R I p) : (replacePerm p x).2 = x.2 := by
   rw [funext h]
   exact (splitFlags p).symm_apply_apply bank
 
-noncomputable def replaced (C D : Set (Word I p)) : Input R I p ↪ Output R I p :=
+noncomputable def replaced (C D : Set (DitWord I p)) : Input R I p ↪ Output R I p :=
   (prepared p C D).trans (replacePerm p).toEmbedding
 
 omit [DecidableEq R] in
 /-- Each computed private flag either keeps its first and fifth dits or
 exchanges them at the same coordinate. -/
-theorem replaced_blocks (C D : Set (Word I p)) (r : R) (u v : Word I p) (w : Probe I p) :
+theorem replaced_blocks (C D : Set (DitWord I p)) (r : R) (u v : DitWord I p) (w : Probe I p) :
     (replaced p C D (((r, u), v), w)).1.1 =
       ((r, if reject p C D w = 1 then v else u), if reject p C D w = 1 then u else v) := by
   by_cases h : reject p C D w = 1
@@ -541,10 +539,10 @@ variable [Fintype R]
 /-- Physical composition of paired copies, private predicates and
 the addressed replacement layer. -/
 noncomputable def prepareAndReplace (R : Type) [Fintype R] [DecidableEq R]
-    (C D : Set (Word I p)) : Matrix (Output R I p) (Input R I p) ℂ :=
+    (C D : Set (DitWord I p)) : Matrix (Output R I p) (Input R I p) ℂ :=
   nativeSwap p R * prepare p R C D
 
-theorem prepareAndReplace_eq (C D : Set (Word I p)) :
+theorem prepareAndReplace_eq (C D : Set (DitWord I p)) :
     prepareAndReplace p R C D = Matrix.basisInclusion (replaced p C D) := by
   ext y x
   rw [prepareAndReplace, nativeSwap_eq, prepare_eq, Matrix.mul_basisInclusion_apply,
@@ -554,11 +552,11 @@ theorem prepareAndReplace_eq (C D : Set (Word I p)) :
 /-- Keep the whole unnormalized output on the sector of a specified flag
 word. The native circuit itself can leave its flag sites coherent. -/
 noncomputable def replacementBranch (R : Type) [Fintype R] [DecidableEq R]
-    (C D : Set (Word I p)) (f : Word I p) : Matrix (Output R I p) (Input R I p) ℂ :=
+    (C D : Set (DitWord I p)) (f : DitWord I p) : Matrix (Output R I p) (Input R I p) ℂ :=
   Matrix.diagonal (fun o : Output R I p => if flags p o.2 = f then (1 : ℂ) else 0) *
     prepareAndReplace p R C D
 
-theorem replacementBranch_eq (C D : Set (Word I p)) (f : Word I p) :
+theorem replacementBranch_eq (C D : Set (DitWord I p)) (f : DitWord I p) :
     replacementBranch p R C D f =
       Matrix.basisInclusion (replaced (R := R) p C D) *
         Matrix.diagonal (fun x : Input R I p =>
@@ -580,7 +578,7 @@ theorem replacementBranch_eq (C D : Set (Word I p)) (f : Word I p) :
 /-- On the actual output image, the specified branch keeps exactly its
 joint matrix entries. Inputs may be entangled with the live reference
 or either probed/candidate block. No transcript is normalized. -/
-theorem replacementBranch_map_on_image (C D : Set (Word I p)) (f : Word I p)
+theorem replacementBranch_map_on_image (C D : Set (DitWord I p)) (f : DitWord I p)
     (ρ : Matrix (Input R I p) (Input R I p) ℂ) (x y : Input R I p) :
     (KrausFamily.single (replacementBranch p R C D f)).map ρ
       (replaced p C D x) (replaced p C D y) =
@@ -600,7 +598,7 @@ theorem replacementBranch_map_on_image (C D : Set (Word I p)) (f : Word I p)
 
 /-- Addressed final instrument specialized to the two published probe codes. -/
 noncomputable def publishedBranch (R : Type) [Fintype R] [DecidableEq R]
-    (α : I → ZMod p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : Word I p) :
+    (α : I → ZMod p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : DitWord I p) :
     Matrix (Output R I p) (Input R I p) ℂ :=
   replacementBranch p R (zeroLabelCode α hα₀ d) (reedSolomon α (2 * d + 1)) f
 

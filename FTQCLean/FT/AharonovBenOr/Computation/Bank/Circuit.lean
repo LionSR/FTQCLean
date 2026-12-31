@@ -38,8 +38,6 @@ section
 
 open Entrance
 
-local instance emptyStart : IsEmpty start.Carrier := ⟨fun i => Empty.elim i⟩
-
 theorem pure_output (u : Net G J start A) (b : Wire A Q)
     (hs : ∀ M ∈ u.path (fun _ => false), ∀ i j, M i j ≠ 0 → i = b) :
     u.ideal.map 1 = density b := by
@@ -346,18 +344,6 @@ end
 
 section
 
-theorem bounded_space (hg : G.Bounded k) (u : Net G J A B) :
-    u.space ≤ k * u.events.length := by
-  induction u with
-  | gate _ g => rw [Net.space, Net.events, List.length_singleton, mul_one]; exact (hg g).2
-  | thenDo _ _ h l =>
-    rw [Net.space, Net.events, List.length_append, Nat.mul_add]
-    exact max_le (h.trans (Nat.le_add_right _ _)) (l.trans (Nat.le_add_left _ _))
-  | both _ _ h l =>
-    rw [Net.space, Net.events, List.length_append, Nat.mul_add]
-    exact Nat.add_le_add h l
-  | wires _ _ _ h => exact h
-
 variable (x : Q) [Nonempty A] (u : Net G J A B)
 
 theorem program_space : (program x u).space ≤ u.space * Fintype.card Q := by
@@ -381,8 +367,8 @@ theorem program_space : (program x u).space ≤ u.space * Fintype.card Q := by
 omit [Nonempty A] in
 theorem labels_volume [Fintype J] (hg : G.Bounded k) (hn : u.Numbered) :
     Fintype.card (Labels A J) + Fintype.card B ≤ u.events.length * (3 * k + 1) := by
-  have ha := (Entrance.input_space u).trans (bounded_space hg u)
-  have hb := (Net.output_space u).trans (bounded_space hg u)
+  have ha := (Entrance.input_space u).trans (Net.space_le_mul_length hg u)
+  have hb := (Net.output_space u).trans (Net.space_le_mul_length hg u)
   change Fintype.card ((A × Unit) ⊕ ((A × Unit) ⊕ J)) + Fintype.card B ≤ _
   rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_prod,
     Fintype.card_unit, Nat.mul_one, ← hn.count]

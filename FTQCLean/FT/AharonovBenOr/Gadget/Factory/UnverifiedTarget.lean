@@ -24,11 +24,11 @@ code. The preparation includes the exact normalization of the bank.
 
 namespace FTQCLean.AharonovBenOr.RecoveryResourceBoundary
 
-open JointExtractionFault (Word Raw)
+open JointExtractionFault (Raw)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p k : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 /-- The inverse node scaling is physically sitewise. The tensor of its
 single-dit permutations is placed after the usual Fourier and SUM fill. -/
@@ -122,7 +122,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 variable {R : Type}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Out" => Output I p
 
@@ -178,7 +178,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 variable {R : Type}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Raw" => JointExtractionFault.Raw I p
 local notation "In" => Input I p
 local notation "Out" => Output I p
@@ -388,7 +388,7 @@ open ZeroLabelEncoder (Outside readSeeds schedule_apply)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p k : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 /-- The original fill schedule and native local replacement interface. -/
 noncomputable abbrev TargetFill (α : W) (hα : Function.Injective α)

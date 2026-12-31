@@ -10,7 +10,7 @@ namespace AharonovBenOrExtractionFaultSetsTests
 
 private instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 private abbrev I := Fin 2
-private abbrev W := JointExtractionFault.Word I 5
+private abbrev W := DitWord I 5
 private abbrev Wire := RepeatedExtraction.Site I I
 private abbrev Basis := RepeatedExtraction.Basis I I 5
 private abbrev Step5 := Step (fun _ : Wire => ZMod 5)

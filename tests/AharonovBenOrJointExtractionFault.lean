@@ -74,7 +74,7 @@ example (c : reedSolomon nodes 1) (t : J → reedSolomon nodes 1) :
       (shiftedExtraction cut3 1 2 (inputBasis 0 c (t - fun _ => c))) =
     PrivateReports.reported (reedSolomon nodes 1) 1
       (((c.val + Pi.single 0 (-1)), 0), observedReports cut3 1 2 0 t) := by
-  have he : hammingNorm (0 : Word J 5) + 1 ≤ 1 := by simp
+  have he : hammingNorm (0 : DitWord J 5) + 1 ≤ 1 := by simp
   have hres : dataResidue cut3 (1 : ZMod 5) 2 = -1 := by decide
   rw [recovered_basis cut3 1 2 cut3_nodup cut3_all nodes nodes_injective
     (by decide : 1 ≤ 1) (by decide) (by decide) 0 0 he order order_nodup order_all c t, hres]

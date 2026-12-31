@@ -23,7 +23,6 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17

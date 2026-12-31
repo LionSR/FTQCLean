@@ -33,7 +33,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Record" => JointExtractionFault.Raw I p
 
 noncomputable local instance codeFintype (C : LinearCode (ZMod p) I) : Fintype C :=

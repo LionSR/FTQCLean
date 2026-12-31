@@ -91,8 +91,6 @@ def startWide := h.prepare.wires (emptyInput S) (Panel.oneRow S)
 
 theorem startWide_timed : h.startWide.Timed := h.prepareSpread.choose
 
-local instance startEmpty : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 theorem startWide_step (hn : n ≤ 1) (hk : ℓ ≤ q)
     {Y : Space Q one start} (hg : loadWord (fun _ => W.blank) ∈ Y)
     {M : Act Q (grid one S) (grid start S)} (hm : Branch h.startWide n M) :
@@ -117,8 +115,6 @@ end
 section
 
 variable (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q)
-
-local instance holdSlot : Nonempty one.Carrier := ⟨()⟩
 
 def waitWide (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q) :
     Tile (alphabet W).clocked h.code 1
@@ -154,7 +150,7 @@ theorem wide_tail (t : ℕ) : WaitTail ((h.wideTiles hl hq none).make t) := by
 
 def widePlan (hf : W.letters.Finite) (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q) :
     Prepared W h.code 1 ℓ :=
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   Recipes.prepare (W := W) (h.wideTiles hl hq) (h.wide_tail hl hq)
 
 end

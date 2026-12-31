@@ -401,11 +401,6 @@ theorem native_fill_phase_support_two (α : W) (hα : Function.Injective α)
     change v i.val = y i.val - y (seeds j)
     rw [hy, hj', add_sub_cancel_right]
 
-private theorem nonzero_syndromeAmplitude {A : Type} [Finite A] [AddCommGroup A]
-    (C : AddSubgroup A) : syndromeAmplitude C ≠ 0 := by
-  have hc : 0 < Nat.card C := Nat.card_pos
-  exact Complex.ofReal_ne_zero.mpr (inv_ne_zero (Real.sqrt_ne_zero'.mpr (by exact_mod_cast hc)))
-
 private theorem phase_nonzero (z : ZMod p) : QuditPauli.phaseChar p z ≠ 0 := by
   intro h
   have hn : QuditPauli.phaseChar p z * QuditPauli.phaseChar p (-z) = 1 := by
@@ -470,7 +465,7 @@ theorem native_phaseHalf_shift_two {R : Type} (s : Schedule I) (α : W)
         Finset.mem_univ, ite_true]
     have hA : targetAmplitude C ≠ 0 := by
       unfold targetAmplitude
-      exact pow_ne_zero _ (nonzero_syndromeAmplitude C.toAddSubgroup)
+      exact pow_ne_zero _ (syndromeAmplitude_ne_zero C.toAddSubgroup)
     change QuditPauli.phaseChar p _ * idealSpectator C (d / 2) 0 b u ≠ 0
     rw [hκ]
     exact mul_ne_zero (phase_nonzero _) hA
@@ -533,7 +528,7 @@ theorem shifted_zero_not_one_site {R : Type} (α : W) (hα : Function.Injective 
     have h0 : (0 : W) ∈ (zeroLabelCode α h₀ d).toAddSubgroup := AddSubgroup.zero_mem _
     change syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup 0 ≠ 0
     rw [syndromeTarget, ite_eq_left h0]
-    exact nonzero_syndromeAmplitude _
+    exact syndromeAmplitude_ne_zero _
   have hprod := mul_ne_zero (mul_ne_zero hr hzero) hu
   apply hprod
   simpa only [dataWeyl, sub_self, dotProduct_zero, AddChar.map_zero_eq_one, one_mul, ψ] using hz

@@ -83,9 +83,6 @@ theorem Exact.body_path (h : L.Exact) (hf : L.Fits t w) (g : G.Symbol) :
   Net.path_quiet _ (hf.once g)
     (channel_span (h g) fun i => Submodule.subset_span ⟨i, rfl⟩)
 
-/-- A gate is faulty when one of the gates of its circuit is. -/
-def struckGates (h : J × Fin s → Bool) (j : J) : Bool := decide (∃ i, h (j, i) = true)
-
 /-- A faulty implementation of a circuit is a faulty run of the circuit. -/
 theorem Exact.expand_path (hx : L.Exact) (hf : L.Fits t w) (h : J × Fin s → Bool)
     (u : Net G J A B) : (L.expand u).path h ≤ u.path (struckGates h) := by

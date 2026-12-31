@@ -30,7 +30,7 @@ variable {Q X A B E S : Ports} {W : SetUp Q} {d M n b w s t k m : ℕ}
 circuit with `k` faults. -/
 theorem Routed.operators {μ : Fin (d + 1)} {u : Script (alphabet W).clocked A B} {p : A → Cell n M}
     {q : B → Cell n M} {z : Script (latticeAlphabet W d) A B} (h : Routed d n M μ u p q t z)
-    {V : Space Q B A} (hV : ∀ j ≤ spread W, ∀ N, Branch u j N → N ∈ V) {j : ℕ} (hj : j ≤ 1)
+    {V : Space Q B A} (hV : ∀ j ≤ reach W, ∀ N, Branch u j N → N ∈ V) {j : ℕ} (hj : j ≤ 1)
     {N : Act Q B A} (hN : Branch z j N) : N ∈ V := by
   refine Submodule.span_le.mpr ?_ (h.faults j N hN)
   rintro N ⟨i, hi, hN⟩
@@ -38,7 +38,7 @@ theorem Routed.operators {μ : Fin (d + 1)} {u : Script (alphabet W).clocked A B
 
 theorem Routed.votes {μ : Fin (d + 1)} {u : Script (alphabet W).clocked S S} {p : S → Cell n M}
     {q : S → Cell n M} {z : Script (latticeAlphabet W d) S S} (h : Routed d n M μ u p q t z)
-    {c : Coding Q S} {vote : Wire S Q → Q} (hv : Reader.Votes c (spread W) u vote) :
+    {c : Coding Q S} {vote : Wire S Q → Q} (hv : Reader.Votes c (reach W) u vote) :
     Reader.Votes c 1 z vote := by
   intro j s hs T hT F hF x a hx y hy
   let g : Act Q S S →ₗ[ℂ] ℂ :=
@@ -47,7 +47,7 @@ theorem Routed.votes {μ : Fin (d + 1)} {u : Script (alphabet W).clocked S S} {p
       map_smul' := fun _ _ => by rw [Matrix.smul_mul]; rfl }
   obtain ⟨N, ⟨i, hi, hN⟩, hn⟩ := contributing (h.faults j T hT) g hx
   refine hv i s ?_ N hN F hF x a hn y hy
-  have : 0 < spread W := lt_max_of_lt_right two_pos
+  have : 0 < reach W := lt_max_of_lt_right two_pos
   nlinarith
 
 theorem emits_span {c : Coding Q S} (hc : LinearWrites c) {x : Wire S Q} {a : Q}
@@ -63,17 +63,17 @@ theorem emits_span {c : Coding Q S} (hc : LinearWrites c) {x : Wire S Q} {a : Q}
 theorem Routed.supplies {μ : Fin (d + 1)} {u : Script (alphabet W).clocked S S}
     {p : S → Cell n M} {q : S → Cell n M} {z : Script (latticeAlphabet W d) S S}
     (h : Routed d n M μ u p q t z) {c : Coding Q S} (hc : LinearWrites c)
-    (hv : Supplies c (spread W) u) : Supplies c 1 z := by
+    (hv : Supplies c (reach W) u) : Supplies c 1 z := by
   intro j s hs T hT x a hx
   refine emits_span hc ?_ (h.faults j T hT)
   rintro N ⟨i, hi, hN⟩
   refine hv i s ?_ N hN x a hx
-  have : 0 < spread W := lt_max_of_lt_right two_pos
+  have : 0 < reach W := lt_max_of_lt_right two_pos
   nlinarith
 
 theorem lines_len (h : 0 < Fintype.card W.arity) (g) :
-    0 < (lines W d).len g ∧ (lines W d).len g ≤ spread W := by
-  have h₂ : 2 ≤ spread W := le_max_right _ _
+    0 < (lines W d).len g ∧ (lines W d).len g ≤ reach W := by
+  have h₂ : 2 ≤ reach W := le_max_right _ _
   rcases g with ⟨(_ | (u | _ | _ | _)) | _, μ⟩
   · exact ⟨one_pos, (by decide : 1 ≤ 2).trans h₂⟩
   · exact ⟨h, le_max_left _ _⟩
@@ -131,17 +131,17 @@ theorem exists_book [Nonempty Q] [Nonempty S] (ha : 0 < Fintype.card W.arity) (h
     {u : ∀ g : (Moves W (Fin (d + 1))).Symbol, (∀ μ, g ≠ drop W μ) →
       Script (alphabet W).clocked (grid ((Moves W (Fin (d + 1))).input g) S)
         (grid ((Moves W (Fin (d + 1))).output g) S)}
-    (hu : ∀ g hg, ∀ n ≤ spread W, ∀ M, Branch (u g hg) n M →
+    (hu : ∀ g hg, ∀ n ≤ reach W, ∀ M, Branch (u g hg) n M →
       blocks M ∈ c.cut.through (Clean _) (Clean _) (alphabetSpace _ g))
     (z : ∀ g hg, ∃ z, Routed d ((lines W d).len g) M ((lines W d).dir g) (u g hg)
       (inputCell (lines W d) e g) (outputCell (lines W d) e g) t z) :
-    ∃ P : Book (latticeAlphabet W d) S (t * (spread W * M)),
-      P.LocalRule c.cut 1 ∧ P.Aligned (retained W (Fin (d + 1))) ∧ P.Schedule t (spread W * M) ∧
+    ∃ P : Book (latticeAlphabet W d) S (t * (reach W * M)),
+      P.LocalRule c.cut 1 ∧ P.Aligned (retained W (Fin (d + 1))) ∧ P.Schedule t (reach W * M) ∧
       P.LaidOn (tiles M hM e) (lines W d).shape (lines W d).shape := by
   choose z hz using z
-  have hm (g hg) : (z g hg).events.length ≤ t * (spread W * M) :=
+  have hm (g hg) : (z g hg).events.length ≤ t * (reach W * M) :=
     (hz g hg).size.trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (lines_len ha g).2))
-  let P : Kept W (Fin (d + 1)) S (t * (spread W * M)) := fun g hg => Script.place (z g hg) (hm g hg)
+  let P : Kept W (Fin (d + 1)) S (t * (reach W * M)) := fun g hg => Script.place (z g hg) (hm g hg)
   have hd (μ : Fin (d + 1)) :
       Nonempty (Dropped (lines W d).shape (P (wait W μ) (wait_ne μ))) := by
     refine exists_dropped ?_ ((waitsLast_place _).mpr ((hz _ _).tail ?_))
@@ -173,12 +173,12 @@ theorem exists_book [Nonempty Q] [Nonempty S] (ha : 0 < Fintype.card W.arity) (h
 /-- Procedures that tolerate enough faults have a version on the lattice. -/
 theorem exists_latticeCode [Nonempty Q] (hW : W.letters.Finite)
     (ha : 0 < Fintype.card W.arity)
-    (hR : ∀ M, spread W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ)
-    {c : Coding Q S} (h : ComputationCode.Tolerates W (spread W) S c) :
+    (hR : ∀ M, reach W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ)
+    {c : Coding Q S} (h : ComputationCode.Tolerates W (reach W) S c) :
     Nonempty (LatticeCode W d c) := by
   classical
   obtain ⟨_, -, linear, recipe, ⟨v, vote, hv, hvote⟩, l, hl, hload⟩ := h
-  let _ := ComputationCode.clockedFinite hW
+  let _ := Target.finite_symbol hW
   let _ : Finite (alphabet W).clocked.withSwap.Symbol :=
     inferInstanceAs (Finite ((alphabet W).clocked.Symbol ⊕ Unit))
   let _ : Fintype (Moves W (Fin (d + 1))).Symbol :=
@@ -191,14 +191,14 @@ theorem exists_latticeCode [Nonempty Q] (hW : W.letters.Finite)
   let σ (g : (Moves W (Fin (d + 1))).Symbol) : ℕ := if hg : ok g then (U g hg).space else 0
   let τ (g : (Moves W (Fin (d + 1))).Symbol) : ℕ :=
     if hg : ok g then (U g hg).events.length else 0
-  obtain ⟨M, hM₁, hM₂, hM₃, hM₄, hM₅⟩ : ∃ M, spread W ≤ M ∧ Fintype.card S ≤ M ∧ v.space ≤ M ∧
+  obtain ⟨M, hM₁, hM₂, hM₃, hM₄, hM₅⟩ : ∃ M, reach W ≤ M ∧ Fintype.card S ≤ M ∧ v.space ≤ M ∧
       l.space ≤ M ∧ ∑ g, σ g ≤ M :=
-    ⟨spread W + Fintype.card S + v.space + l.space + ∑ g, σ g, by omega, by omega, by omega,
+    ⟨reach W + Fintype.card S + v.space + l.space + ∑ g, σ g, by omega, by omega, by omega,
       by omega, by omega⟩
-  have hb : 1 ≤ spread W := (by decide : 1 ≤ 2).trans (le_max_right _ _)
+  have hb : 1 ≤ reach W := (by decide : 1 ≤ 2).trans (le_max_right _ _)
   have hM : 0 < M := hb.trans hM₁
   let e : S ↪ Fin M := (Fintype.equivFin S).toEmbedding.trans (Fin.castLEEmb hM₂)
-  obtain ⟨C, hC⟩ := uniform_routing (hR M hM₁) (spread W)
+  obtain ⟨C, hC⟩ := uniform_routing (hR M hM₁) (reach W)
   obtain ⟨T, hT, hT₁, hT₂, hT₃⟩ : ∃ T, 1 ≤ T ∧ C * (v.events.length + 1) ≤ T ∧
       C * (l.events.length + 1) ≤ T ∧ C * (∑ g, τ g + 1) ≤ T :=
     ⟨C * (v.events.length + 1) + C * (l.events.length + 1) + C * (∑ g, τ g + 1) + 1,
@@ -218,7 +218,7 @@ theorem exists_latticeCode [Nonempty Q] (hW : W.letters.Finite)
     ⟨fun i => (⟨0, one_pos⟩, e i), fun i j h => e.injective (congrArg Prod.snd h)⟩
   obtain ⟨y, hy⟩ := hC 1 one_pos hb 0 v (by rwa [one_mul]) f f T hT₁
   obtain ⟨x, hx⟩ := hC 1 one_pos hb 0 l (by rwa [one_mul]) f f T hT₂
-  let m := T * (spread W * M)
+  let m := T * (reach W * M)
   let N := m + (Reader.slots y 0 + Reader.slots x 0) + 1
   let i₀ : Fin m ↪ Fin N := widen (by omega)
   let i₁ : Fin (Reader.slots y 0) ↪ Fin N := widen (by omega)
@@ -231,7 +231,7 @@ theorem exists_latticeCode [Nonempty Q] (hW : W.letters.Finite)
     slots_pos := Nat.succ_pos _
     time := T
     time_pos := hT
-    space := spread W * M
+    space := reach W * M
     space_pos := Nat.mul_pos hb hM
     book := P.widen i₀
     encoder := (Reader.ofVote x hx.timed fun _ => Classical.arbitrary Q).widen i₂

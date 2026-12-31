@@ -364,8 +364,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Theorems 12 and 13 from clean correction and universal letters
 
@@ -376,9 +374,6 @@ for the two stated physical models.
 -/
 
 section
-
-local instance rcqudit2019Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -442,9 +437,6 @@ the proposed induction over the given code's own schedule.
 -/
 
 section
-
-local instance rcqudit3307Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

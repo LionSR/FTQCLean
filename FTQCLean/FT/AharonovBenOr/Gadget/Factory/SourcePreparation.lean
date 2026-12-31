@@ -24,7 +24,7 @@ open FactoryProbes
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local instance sourcePrepDecEqWord : DecidableEq W := inferInstance
 local instance sourcePrepDecEqRef : DecidableEq (TailReference R I p) := inferInstance
 local instance sourcePrepDecEqInput : DecidableEq (TailInput R I p) := inferInstance

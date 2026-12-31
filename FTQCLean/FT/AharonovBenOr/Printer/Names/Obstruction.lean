@@ -208,7 +208,7 @@ section
 
 open Network GateDensity
 
-def withCoin (x : ℝ) : Target.SetUp CSSGates.bit :=
+def withCoin (x : ℝ) : Target.SetUp Network.bit :=
   ⟨false, wires, insert (rotation x) (insert (rotation x)⁻¹ CSSGates.presentation.letters)⟩
 
 theorem withCoin_finite (x : ℝ) : (withCoin x).letters.Finite :=
@@ -233,8 +233,6 @@ def toss (x : ℝ) : Net (Target.source (withCoin x)) Unit wires wires :=
     (some (⟨rotation x, Set.mem_insert _ _⟩ : (withCoin x).letters))
 
 theorem toss_timed (x : ℝ) : (toss x).Timed := trivial
-
-local instance emptyStart : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 theorem read_entry {A Q : Ports} (U : Act Q A A) (i j : Wire A Q) :
     SupportedChannel.born id ((KrausFamily.single U).map (Entrance.density i)) j =

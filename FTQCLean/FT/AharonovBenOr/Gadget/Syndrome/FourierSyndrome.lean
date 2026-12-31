@@ -31,11 +31,15 @@ open Matrix QuantumCircuit FTQCLean.ReversibleArithmetic
 
 namespace FTQCLean.AharonovBenOr
 
+/-- The normalization amplitude `1 / √p` of the uniform state on one qudit. -/
+noncomputable def quditAmplitude (p : ℕ) : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
+
 section Fourier
 
 variable (p : ℕ) [Fact p.Prime]
 
-private theorem quditFourier_unitary : Qudit.fourier p ∈ Matrix.unitaryGroup (ZMod p) ℂ := by
+/-- The Fourier gate on one qudit of prime dimension is unitary. -/
+theorem quditFourier_unitary : Qudit.fourier p ∈ Matrix.unitaryGroup (ZMod p) ℂ := by
   let e : (Unit → ZMod p) ≃ ZMod p := Equiv.funUnique _ _
   have h := Matrix.reindex_mem_unitaryGroup e _
     (QuditClifford.fourierMatrix_mem_unitaryGroup (p := p) ())
@@ -72,6 +76,12 @@ theorem weightedFourier_adjoint_apply (c : (ZMod p)ˣ) (y x : ZMod p) :
   rw [GenPauli.star_addChar]
   congr 2
   ring
+
+/-- The adjoint of a weighted Fourier gate is the gate with the opposite weight. -/
+theorem weightedFourier_conjTranspose (c : (ZMod p)ˣ) :
+    (weightedFourier p c)ᴴ = weightedFourier p (-c) := by
+  ext x y
+  rw [weightedFourier_adjoint_apply, weightedFourier_apply, Units.val_neg, neg_mul, mul_neg]
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
@@ -274,9 +284,6 @@ namespace FTQCLean.AharonovBenOr
 
 variable {I : Type} [Fintype I] (p : ℕ) [Fact p.Prime]
 
-/-- The real positive normalization factor of the native one-dit Fourier. -/
-noncomputable def catFourierScale : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
-
 /-- Transversal application of the native Fourier in the shared word basis. -/
 noncomputable def catWordFourier : Matrix (I → ZMod p) (I → ZMod p) ℂ :=
   fun y x => ∏ i : I, Qudit.fourier p (y i) (x i)
@@ -292,8 +299,8 @@ private theorem catPhase_sum (s : Finset I) (f : I → ZMod p) :
 
 theorem catWordFourier_apply (y x : I → ZMod p) :
     catWordFourier p y x =
-      catFourierScale p ^ Fintype.card I * phaseChar p (∑ i : I, y i * x i) := by
-  change (∏ i : I, catFourierScale p * phaseChar p (y i * x i)) = _
+      quditAmplitude p ^ Fintype.card I * phaseChar p (∑ i : I, y i * x i) := by
+  change (∏ i : I, quditAmplitude p * phaseChar p (y i * x i)) = _
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, catPhase_sum]
 
 /-- Translate the constant word labelled by the original cat coordinate. -/
@@ -305,13 +312,13 @@ open scoped Classical in
 The phase is evaluated before shifting. -/
 noncomputable def preFourierSyndromeCat (u v : I → ZMod p) (x : I → ZMod p) : ℂ :=
   ∑ a : ZMod p, if x = catShiftLine p u a then
-    catFourierScale p * phaseChar p ((∑ i : I, v i) * a)
+    quditAmplitude p * phaseChar p ((∑ i : I, v i) * a)
   else 0
 
 /-- The common amplitude of the Fourier image on its supporting affine
 space, expressed in the exact normalization of the native entries. -/
 noncomputable def catFourierOutputScale : ℂ :=
-  catFourierScale p ^ Fintype.card I * catFourierScale p * (p : ℂ)
+  quditAmplitude p ^ Fintype.card I * quditAmplitude p * (p : ℂ)
 
 /-- Split a word into its zero-sum component and its total sum. One
 distinguished leg supplies a section for the sum functional. -/
@@ -365,7 +372,7 @@ theorem catFourierOutputScale_eq_syndromeAmplitude (j : I) :
   have hcne : ((Real.sqrt (Fintype.card C) : ℝ) : ℂ) ≠ 0 := by
     exact_mod_cast (Real.sqrt_pos.2 hC).ne'
   change catFourierOutputScale (I := I) p = syndromeAmplitude C
-  rw [catFourierOutputScale, catFourierScale, inv_pow, hs',
+  rw [catFourierOutputScale, quditAmplitude, inv_pow, hs',
     syndromeAmplitude, Complex.ofReal_inv, Nat.card_eq_fintype_card, ← hp']
   field_simp
 
@@ -384,13 +391,13 @@ theorem catWordFourier_mulVec_preCat [DecidableEq I] (u v y : I → ZMod p) :
     abel
   calc
     _ = ∑ a : ZMod p, catWordFourier p y (catShiftLine p u a) *
-            (catFourierScale p * phaseChar p ((∑ i : I, v i) * a)) := by
+            (quditAmplitude p * phaseChar p ((∑ i : I, v i) * a)) := by
       simp only [Matrix.mulVec, dotProduct, preFourierSyndromeCat, Finset.mul_sum]
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro a _
       simp [mul_ite]
-    _ = (catFourierScale p ^ Fintype.card I * catFourierScale p *
+    _ = (quditAmplitude p ^ Fintype.card I * quditAmplitude p *
           phaseChar p (∑ i : I, u i * y i)) *
           ∑ a : ZMod p, phaseChar p (((∑ i : I, y i) + (∑ i : I, v i)) * a) := by
       rw [Finset.mul_sum]
@@ -398,10 +405,10 @@ theorem catWordFourier_mulVec_preCat [DecidableEq I] (u v y : I → ZMod p) :
       intro a _
       rw [catWordFourier_apply]
       simp only [catShiftLine]
-      rw [show catFourierScale p ^ Fintype.card I *
+      rw [show quditAmplitude p ^ Fintype.card I *
           phaseChar p (∑ i : I, y i * (a + u i)) *
-          (catFourierScale p * phaseChar p ((∑ i : I, v i) * a)) =
-          (catFourierScale p ^ Fintype.card I * catFourierScale p) *
+          (quditAmplitude p * phaseChar p ((∑ i : I, v i) * a)) =
+          (quditAmplitude p ^ Fintype.card I * quditAmplitude p) *
             (phaseChar p (∑ i : I, y i * (a + u i)) *
               phaseChar p ((∑ i : I, v i) * a)) by ring]
       rw [← AddChar.map_add_eq_mul, hexp, AddChar.map_add_eq_mul]

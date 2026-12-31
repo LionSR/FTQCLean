@@ -33,17 +33,17 @@ open JointExtractionFault JointPhaseExtractionFault
 
 variable {I : Type} {p : ℕ}
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 /-- Assemble the control and target words in chronological gate-wire order. -/
-def wireWords (u v : RepeatedExtraction.Word I p) : W :=
+def wireWords (u v : DitWord I p) : W :=
   wordBasis.symm (u, fun _ => v)
 
-@[simp] theorem wireWords_none (u v : RepeatedExtraction.Word I p) (i : I) :
+@[simp] theorem wireWords_none (u v : DitWord I p) (i : I) :
     wireWords u v (none, i) = u i := rfl
 
-@[simp] theorem wireWords_some (u v : RepeatedExtraction.Word I p) (i : I) :
+@[simp] theorem wireWords_some (u v : DitWord I p) (i : I) :
     wireWords u v (some (), i) = v i := rfl
 
 theorem wireWords_surjective (w : W) : ∃ u v : U, wireWords u v = w := by
@@ -55,7 +55,7 @@ theorem wireWords_surjective (w : W) : ∃ u v : U, wireWords u v = w := by
 
 variable [Fact p.Prime]
 
-theorem wireWords_sub (u v a b : RepeatedExtraction.Word I p) :
+theorem wireWords_sub (u v a b : DitWord I p) :
     wireWords u v - wireWords a b = wireWords (u - a) (v - b) := by
   funext ⟨j, i⟩
   cases j with
@@ -69,7 +69,7 @@ theorem wireWords_dot (u v x y : U) :
   simp [dotProduct, Fintype.sum_prod_type, Fintype.sum_option]
 
 /-- Weyl convention: each phase is evaluated after its own shift. -/
-def pairWeyl (a z b t : RepeatedExtraction.Word I p) : QuditPauli p (Wire I) :=
+def pairWeyl (a z b t : DitWord I p) : QuditPauli p (Wire I) :=
   ⟨wireWords a b, wireWords z t, 0⟩
 
 variable [DecidableEq I]
@@ -517,7 +517,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryFaultLocations Quant
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Env" => OtherPorts I p
 
@@ -681,8 +681,8 @@ structure TerminalBlock (I : Type) [Fintype I] [DecidableEq I] (p : ℕ) [Fact p
   bitSchedule : Schedule I
   phaseSchedule : Schedule I
   weights : I → (ZMod p)ˣ
-  bitReserve : RepeatedExtraction.Word I p
-  phaseReserve : RepeatedExtraction.Word I p
+  bitReserve : DitWord I p
+  phaseReserve : DitWord I p
 
 noncomputable def TerminalBlock.run {R : Type} (b : TerminalBlock I p) :
     (R × U → ℂ) →ₗ[ℂ] ((R × (Env × Env)) × U → ℂ) :=

@@ -39,7 +39,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "Word" => FactoryProbes.Word I p
+local notation "Word" => DitWord I p
 local notation "Work" => WithWork R I p
 local notation "Residue" => (Word × Word) × Word
 local notation "Words" => Word × Residue
@@ -47,7 +47,7 @@ local notation "Rest" => Spectator R I p
 local notation "Basis" => ElementarySwap.Basis I p
 local notation "Sys" => (fun _ : ElementarySwap.Site I => ZMod p)
 
-local instance finalDecEqWord : DecidableEq Word := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance finalDecEqProbe : DecidableEq (Probe I p) := inferInstance
 local instance finalDecEqLive : DecidableEq (PairedReplacement.Live R I p) := inferInstance
 local instance finalDecEqInput : DecidableEq (Input R I p) := inferInstance
@@ -642,12 +642,12 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "CodeWord" => FactoryProbes.Word I p
+local notation "CodeWord" => DitWord I p
 local notation "Raw" => I → Probe I p
 local notation "CopyBasis" => RepeatedExtraction.Basis (Bool × I) I p
 local notation "CopySite" => RepeatedExtraction.Site (Bool × I) I
 
-local instance finalCopyDecEqWord : DecidableEq CodeWord := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance finalCopyDecEqProbe : DecidableEq (Probe I p) := inferInstance
 local instance finalCopyDecEqLive : DecidableEq (Live R I p) := inferInstance
 local instance finalCopyDecEqInput : DecidableEq (Input R I p) := inferInstance

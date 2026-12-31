@@ -187,7 +187,7 @@ theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
           statDist ν.out law ≤ (2 * c + 1) * ε) ∧
         ∀ (E : I → ∀ g : (latticeAlphabet Y d).Symbol, (latticeAlphabet Y d).output g →
             KrausFamily T T) (hE : ∀ j g b, (E j g b).IsTP) (δ : ℝ), 0 ≤ δ →
-          spread Y * δ < η →
+          reach Y * δ < η →
           (∀ j g b, IndependentNoise.diamondNorm ((E j g b).map - LinearMap.id) ≤ δ) →
           let out := z.net.noisy (PostGate.onWires E hE).after (density (load x)) read
           IsProbDist out ∧ statDist out law ≤ ε := by
@@ -271,7 +271,7 @@ theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
           statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
         ∀ (E : I → ∀ g : (latticeAlphabet Y d).Symbol, (latticeAlphabet Y d).output g →
             KrausFamily T T) (hE : ∀ j g b, (E j g b).IsTP) (δ : ℝ), 0 ≤ δ →
-          spread Y * δ < η →
+          reach Y * δ < η →
           (∀ j g b, IndependentNoise.diamondNorm ((E j g b).map - LinearMap.id) ≤ δ) →
           let out := z.net.noisy (PostGate.onWires E hE).after (density (load x)) read
           IsProbDist out ∧ statDist out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by

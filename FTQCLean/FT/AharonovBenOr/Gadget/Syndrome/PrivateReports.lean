@@ -88,13 +88,7 @@ open AddressedFaultSupport
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-abbrev Raw (I : Type) (p : ℕ) := I → Word I p
-
-/-- The compiler's added index is a padded raw wire and, on the output
-side, a separate rejection dit. -/
-abbrev CompilerSite (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  FeedbackCircuit.Site (Option I) (FeedbackCircuit.factorCount (Option I) p)
+abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
 
 /-- The three extra physical sites are incoming data, the resident
 replacement site, and terminal scratch. Correction and rejection
@@ -217,9 +211,9 @@ private theorem reportSchedule_extra (C : LinearCode (ZMod p) I) (q : ℕ)
 
 /-- The live input is data, the resident replacement block, and a
 raw word in each private report block. -/
-abbrev Payload (I : Type) (p : ℕ) := (Word I p × Word I p) × Raw I p
+abbrev Payload (I : Type) (p : ℕ) := (DitWord I p × DitWord I p) × Raw I p
 
-private def pad (raw : Word I p) : Option I → ZMod p
+private def pad (raw : DitWord I p) : Option I → ZMod p
   | none => 0
   | some j => raw j
 
@@ -256,7 +250,7 @@ theorem reportSchedule_prepared (C : LinearCode (ZMod p) I) (q : ℕ) (order : L
 /-- The report controls on the physical terminal ports are exactly the
 ones specified by repeated extraction. -/
 theorem reported_terminal (C : LinearCode (ZMod p) I) (q : ℕ)
-    (extracted : RepeatedExtraction.Basis I I p) (replacement : Word I p) :
+    (extracted : RepeatedExtraction.Basis I I p) (replacement : DitWord I p) :
     reported C q ((fun i => extracted (none, i), replacement),
       fun j i => extracted (some j, i)) ∘ recoverySites =
       RepeatedExtraction.coordinateInputs C q extracted replacement := by
@@ -271,7 +265,7 @@ theorem reported_terminal (C : LinearCode (ZMod p) I) (q : ℕ)
 circuit on their resident control wires. -/
 theorem reportAndUse_terminal (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
     (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (extracted : RepeatedExtraction.Basis I I p) (replacement : Word I p) :
+    (extracted : RepeatedExtraction.Basis I I p) (replacement : DitWord I p) :
     (schedulePerm (reportAndUse C q order)
       (prepared ((fun i => extracted (none, i), replacement),
         fun j i => extracted (some j, i)))) ∘ recoverySites =
@@ -534,7 +528,7 @@ instance (s : Site I p) : Decidable (wordPort s) := by
 /-- Two received words can vary without changing any report, compiler
 ancilla, or terminal scratch wire. -/
 theorem reported_off_words (C : LinearCode (ZMod p) I) (q : ℕ)
-    (raw : Raw I p) (a b : Word I p × Word I p) (s : Site I p)
+    (raw : Raw I p) (a b : DitWord I p × DitWord I p) (s : Site I p)
     (hs : ¬ wordPort s) :
     reported C q (a, raw) s = reported C q (b, raw) s := by
   rcases s with ⟨i, t⟩
@@ -549,7 +543,7 @@ theorem reported_off_words (C : LinearCode (ZMod p) I) (q : ℕ)
 configuration exactly. This includes all compiler ancillas and work dits. -/
 theorem reportAndUse_off_words (C : LinearCode (ZMod p) I) (q : ℕ)
     (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (a : Word I p × Word I p) (raw : Raw I p) (s : Site I p)
+    (a : DitWord I p × DitWord I p) (raw : Raw I p) (s : Site I p)
     (hs : ¬ wordPort s) :
     schedulePerm (reportAndUse C q order) (prepared (a, raw)) s =
       reported C q (a, raw) s := by
@@ -594,7 +588,7 @@ theorem reportAndUse_off_words (C : LinearCode (ZMod p) I) (q : ℕ)
 output address at fixed raw data. -/
 theorem reportAndUse_reported (C : LinearCode (ZMod p) I) (q : ℕ)
     (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (a : Word I p × Word I p) (raw : Raw I p) :
+    (a : DitWord I p × DitWord I p) (raw : Raw I p) :
     let y := schedulePerm (reportAndUse C q order) (prepared (a, raw))
     y = reported C q ((fun j => y (j, .inr 0), fun j => y (j, .inr 1)), raw) := by
   dsimp only

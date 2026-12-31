@@ -179,12 +179,12 @@ theorem noise_corrected {E : Matrix (I → ZMod p) (ZMod p) ℂ} (hE : Eᴴ * E 
     {N : KrausFamily (I → ZMod p) (I → ZMod p)} (hN : N.IsTP)
     (h : ∀ T, P.act 0 T → ∀ i, ∃ z : ℂ, T * (N.op i * E) = z • E)
     (ρ : Matrix (ZMod p) (ZMod p) ℂ) :
-    P.ideal.map (N.map (E * ρ * Eᴴ)) = E * ρ * Eᴴ := by
-  have h₁ := channel_map (P.ideal_tp.comp hN) hE hE (fun i => ?_) ρ
+    P.channel.map (N.map (E * ρ * Eᴴ)) = E * ρ * Eᴴ := by
+  have h₁ := channel_map (P.channel_tp.comp hN) hE hE (fun i => ?_) ρ
   · rwa [KrausFamily.map_comp] at h₁
-  change ∃ z : ℂ, (P.ideal.op i.1 * N.op i.2) * E = _
+  change ∃ z : ℂ, (P.channel.op i.1 * N.op i.2) * E = _
   rw [Matrix.mul_assoc]
-  exact h _ (P.ideal_act i.1) i.2
+  exact h _ (P.channel_act i.1) i.2
 
 end
 
@@ -276,7 +276,7 @@ letters of a block. The noise is an arbitrary channel on the letters `s`. -/
 theorem repair_channel {s : Finset I} (hs : 2 * s.card ≤ f.degree) {N : KrausFamily Wd Wd}
     (hN : N.IsTP) (hn : ∀ i, Matrix.IsSupportedOn (X := fun _ : I => κ) (N.op i) s)
     (ρ : Matrix κ κ ℂ) :
-    f.physicalRepair.ideal.map (N.map (f.encodeWord * ρ * (f.encodeWord)ᴴ)) =
+    f.physicalRepair.channel.map (N.map (f.encodeWord * ρ * (f.encodeWord)ᴴ)) =
       f.encodeWord * ρ * (f.encodeWord)ᴴ := by
   refine noise_corrected f.encodeWord_gram hN (fun T hT i => ?_) ρ
   exact f.sector_zero (f.repair_sector (a := s.card) (by omega) (by omega) hT

@@ -25,8 +25,6 @@ noncomputable section
 
 open ComputationCode Target Entrance SupportedChannel
 
-attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
-
 variable {T : Ports}
 
 /-- **Theorem 14 of Aharonov and Ben-Or for every bounded source alphabet.** Every universal gate

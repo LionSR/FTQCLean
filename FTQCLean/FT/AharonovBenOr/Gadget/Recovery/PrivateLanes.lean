@@ -33,8 +33,8 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 /-- An ideal dit half, sliced at its actual raw result. The SUM target
 is supplied and the existing reversible feedback is ideal. -/
-noncomputable def idealDitBranch {R : Type} (C : LinearCode (ZMod p) I) (raw : Word I p) :
-    (R × Word I p → ℂ) →ₗ[ℂ] (R × Word I p → ℂ) where
+noncomputable def idealDitBranch {R : Type} (C : LinearCode (ZMod p) I) (raw : DitWord I p) :
+    (R × DitWord I p → ℂ) →ₗ[ℂ] (R × DitWord I p → ℂ) where
   toFun ψ y := (coherentDitCorrection (R := Unit) C).mulVec
     (fun x => ψ (y.1, x.2)) (((), y.2), raw)
   map_add' ψ φ := by
@@ -46,19 +46,19 @@ noncomputable def idealDitBranch {R : Type} (C : LinearCode (ZMod p) I) (raw : W
 
 /-- An ideal dit half removes the shifts. The input phase remains on the
 data, and the entire raw coefficient survives, including its zeros. -/
-theorem idealDitBranch_dataWeyl {R : Type} (C : LinearCode (ZMod p) I) (raw a z : Word I p)
-    (ψ : R × Word I p → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ C)
-    (ha : ((2 * hammingNorm a + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (Word I p))) :
+theorem idealDitBranch_dataWeyl {R : Type} (C : LinearCode (ZMod p) I) (raw a z : DitWord I p)
+    (ψ : R × DitWord I p → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ C)
+    (ha : ((2 * hammingNorm a + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (DitWord I p))) :
     idealDitBranch C raw (dataWeyl a z ψ) =
       syndromeTarget C.toAddSubgroup (raw - a) • dataWeyl 0 z ψ := by
   funext ⟨r, x⟩
-  let φ : Unit × Word I p → ℂ := fun u => dataWeyl 0 z ψ (r, u.2)
-  have hφ (u : Unit × Word I p) (hu : φ u ≠ 0) : u.2 ∈ C := by
+  let φ : Unit × DitWord I p → ℂ := fun u => dataWeyl 0 z ψ (r, u.2)
+  have hφ (u : Unit × DitWord I p) (hu : φ u ≠ 0) : u.2 ∈ C := by
     apply hψ (r, u.2)
     intro h
     apply hu
     simp [φ, dataWeyl, h]
-  have hin : (fun u : Unit × Word I p => dataWeyl a z ψ (r, u.2)) =
+  have hin : (fun u : Unit × DitWord I p => dataWeyl a z ψ (r, u.2)) =
       (forwardMatrix (dataTranslation a)).mulVec φ := by
     funext ⟨u, d⟩
     rw [forwardMatrix_mulVec]
@@ -72,30 +72,30 @@ theorem idealDitBranch_dataWeyl {R : Type} (C : LinearCode (ZMod p) I) (raw a z 
 /-- One raw branch of the ideal conjugate half. The inverse Fourier
 gate is applied to the data in every branch. -/
 noncomputable def idealPhaseBranch {R : Type} (c : I → (ZMod p)ˣ)
-    (C : LinearCode (ZMod p) I) (raw : Word I p) :
-    (R × Word I p → ℂ) →ₗ[ℂ] (R × Word I p → ℂ) :=
+    (C : LinearCode (ZMod p) I) (raw : DitWord I p) :
+    (R × DitWord I p → ℂ) →ₗ[ℂ] (R × DitWord I p → ℂ) :=
   (wordAction (weightedFourierCircuit p c).adjoint.op).comp
     ((idealDitBranch C raw).comp (wordAction (weightedFourierCircuit p c).op))
 
 /-- The ideal complementary half removes the phase label of a mixed Weyl
 in radius, leaving its shift, the ordering phase and the raw coefficient. -/
 theorem idealPhaseBranch_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
-    (C : LinearCode (ZMod p) I) (raw a z : Word I p) (ψ : R × Word I p → ℂ)
+    (C : LinearCode (ZMod p) I) (raw a z : DitWord I p) (ψ : R × DitWord I p → ℂ)
     (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (hz : ((2 * hammingNorm z + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (Word I p))) :
+    (hz : ((2 * hammingNorm z + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (DitWord I p))) :
     let e := weightedFourierPhaseShift p c z
     idealPhaseBranch c C raw (dataWeyl a z ψ) =
       (QuditPauli.phaseChar p (forwardPhase c a ⬝ᵥ e) *
         syndromeTarget C.toAddSubgroup (raw - e)) • dataWeyl a 0 ψ := by
   intro e
   have he : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist (C : Set (Word I p)) := by
+      ClassicalCode.minDist (C : Set (DitWord I p)) := by
     simpa [e, hammingNorm_weightedFourierPhaseShift] using hz
   have ha : inverseShift c (forwardPhase c a) = a := by
     funext i
     change (c i : ZMod p) * a i / (c i : ZMod p) = a i
     field_simp [(c i).ne_zero]
-  have h0 : inversePhase c (0 : Word I p) = 0 := funext fun i => mul_zero _
+  have h0 : inversePhase c (0 : DitWord I p) = 0 := funext fun i => mul_zero _
   have hu : wordAction (weightedFourierCircuit p c).adjoint.op
       (wordAction (weightedFourierCircuit p c).op ψ) = ψ := by
     have h : (weightedFourierCircuit p c).opᴴ * (weightedFourierCircuit p c).op = 1 :=
@@ -112,9 +112,9 @@ theorem idealPhaseBranch_dataWeyl {R : Type} (c : I → (ZMod p)ˣ)
 
 /-- One extra data phase term at the faulty coordinate is enough headroom
 for either ordering of the faulty and ideal halves. -/
-theorem hammingNorm_add_single_le (z : Word I p) (i : I) (b : ZMod p) :
+theorem hammingNorm_add_single_le (z : DitWord I p) (i : I) (b : ZMod p) :
     hammingNorm (Pi.single i b + z) ≤ hammingNorm z + 1 := by
-  have h : hammingNorm (Pi.single i b : Word I p) ≤ 1 := by
+  have h : hammingNorm (Pi.single i b : DitWord I p) ≤ 1 := by
     by_cases hb : b = 0
     · simp [hb]
     · simp [hammingNorm_single i hb]
@@ -157,13 +157,13 @@ def outputAction {R : Type} (M : Matrix (Output I p) (Output I p) ℂ) :
 
 /-- Read a product of the logical/reference ket and an arbitrary
 coherent spectator ket in the physical output basis. -/
-def dataSpectator {R : Type} (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
+def dataSpectator {R : Type} (ψ : R × DitWord I p → ℂ) (η : OtherPorts I p → ℂ) :
     R × Output I p → ℂ :=
   fun y => ψ (y.1, readData y.2) * η (outputSplit y.2).2
 
 /-- Each generator changes only the indicated data site. Its coefficient
 can vary across the entire retained spectator configuration. -/
-noncomputable def laneWeylSpan {R : Type} (i : I) (ψ : R × Word I p → ℂ) :
+noncomputable def laneWeylSpan {R : Type} (i : I) (ψ : R × DitWord I p → ℂ) :
     Submodule ℂ (R × Output I p → ℂ) :=
   Submodule.span ℂ (Set.range fun d : (ZMod p × ZMod p) × (OtherPorts I p → ℂ) =>
     dataSpectator (dataWeyl (Pi.single i d.1.1) (Pi.single i d.1.2) ψ) d.2)
@@ -202,7 +202,7 @@ private theorem readData_pauli {i : I} (P : QuditPauli p (PrivateReports.Site I 
       rw [Pi.single_eq_same]
     · rw [Pi.single_eq_of_ne h, (hz j h).2]
 
-private def onlyData (x : Word I p) : Output I p := setData 0 x
+private def onlyData (x : DitWord I p) : Output I p := setData 0 x
 
 omit [DecidableEq I] in
 private theorem readData_sub (x y : Output I p) : readData (x - y) = readData x - readData y := rfl
@@ -214,7 +214,7 @@ private theorem data_split (y : Output I p) : y = onlyData (readData y) + setDat
     simp [onlyData, setData, readData]
   · simp [onlyData, setData, h]
 
-private theorem dotProduct_onlyData (v : Output I p) (x : Word I p) :
+private theorem dotProduct_onlyData (v : Output I p) (x : DitWord I p) :
     v ⬝ᵥ onlyData x = readData v ⬝ᵥ x := by
   classical
   simp only [dotProduct, Fintype.sum_prod_type, onlyData, setData, Pi.zero_apply, mul_ite, mul_zero,
@@ -243,7 +243,7 @@ private theorem spectator_sub (y a : Output I p) :
 /-- A physical Weyl factors across the data coordinates and every other
 output port. Each coefficient includes the full spectator Weyl phase. -/
 theorem outputPauli_dataSpectator {R : Type} (P : QuditPauli p (PrivateReports.Site I p))
-    (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
+    (ψ : R × DitWord I p → ℂ) (η : OtherPorts I p → ℂ) :
     ∃ ζ : OtherPorts I p → ℂ,
       outputAction (QuditPauli.toMatrix P) (dataSpectator ψ η) =
         dataSpectator (dataWeyl (readData P.x) (readData P.z) ψ) ζ := by
@@ -266,7 +266,7 @@ theorem outputPauli_dataSpectator {R : Type} (P : QuditPauli p (PrivateReports.S
 
 private theorem lanePauli_action {R : Type} (i : I)
     (P : QuditPauli p (PrivateReports.Site I p)) (hP : P.support ⊆ PrivateReports.laneSites i)
-    (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
+    (ψ : R × DitWord I p → ℂ) (η : OtherPorts I p → ℂ) :
     outputAction (QuditPauli.toMatrix P) (dataSpectator ψ η) ∈ laneWeylSpan i ψ := by
   obtain ⟨hx, hz⟩ := readData_pauli P hP
   obtain ⟨ζ, heq⟩ := outputPauli_dataSpectator P ψ η
@@ -279,7 +279,7 @@ theorem outputAction_mem_laneWeylSpan {R : Type} (i : I)
     (M : Matrix (Output I p) (Output I p) ℂ)
     (hM : M ∈ ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
       (PrivateReports.laneSites i))
-    (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
+    (ψ : R × DitWord I p → ℂ) (η : OtherPorts I p → ℂ) :
     outputAction M (dataSpectator ψ η) ∈ laneWeylSpan i ψ := by
   classical
   let L : Matrix (Output I p) (Output I p) ℂ →ₗ[ℂ] (R × Output I p → ℂ) :=
@@ -305,15 +305,15 @@ theorem outputAction_mem_laneWeylSpan {R : Type} (i : I)
 
 /-- The spectator ket recording one uncompromised report and reserve. -/
 noncomputable def intactSpectator (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) : OtherPorts I p → ℂ :=
+    (b : DitWord I p) (raw : Raw I p) : OtherPorts I p → ℂ :=
   fun x => if x = (outputSplit (PrivateReports.reported C q ((0, b), raw))).2 then 1 else 0
 
 theorem atRaw_dataSpectator {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) (ψ : R × Word I p → ℂ) :
+    (b : DitWord I p) (raw : Raw I p) (ψ : R × DitWord I p → ℂ) :
     atRaw C q b raw ψ = dataSpectator ψ (intactSpectator C q b raw) := by
   classical
   funext ⟨r, y⟩
-  have hent (x : Word I p) :
+  have hent (x : DitWord I p) :
       (outputSplit (PrivateReports.reported C q ((x, b), raw))).2 =
         (outputSplit (PrivateReports.reported C q ((0, b), raw))).2 := by
     rw [← setData_reported C q x 0 b raw]
@@ -336,7 +336,7 @@ theorem atRaw_dataSpectator {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
 /-- An intact-record #93 branch is also in the span that allows
 arbitrary changes to that record's spectator sites. -/
 theorem recordedDataSpan_le_laneWeylSpan {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) (i : I) (ψ : R × Word I p → ℂ) :
+    (b : DitWord I p) (raw : Raw I p) (i : I) (ψ : R × DitWord I p → ℂ) :
     recordedDataSpan C q b raw i ψ ≤ laneWeylSpan i ψ := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨⟨a, z⟩, rfl⟩
@@ -344,14 +344,14 @@ theorem recordedDataSpan_le_laneWeylSpan {R : Type} (C : LinearCode (ZMod p) I) 
   rw [atRaw_dataSpectator]
   exact Submodule.subset_span ⟨((a, z), intactSpectator C q b raw), rfl⟩
 
-theorem onData_dataSpectator {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
-    (ψ : R × Word I p → ℂ) (η : OtherPorts I p → ℂ) :
+theorem onData_dataSpectator {R : Type} (M : Matrix (DitWord I p) (DitWord I p) ℂ)
+    (ψ : R × DitWord I p → ℂ) (η : OtherPorts I p → ℂ) :
     onData M (dataSpectator ψ η) = dataSpectator (wordAction M ψ) η := by
   funext ⟨r, y⟩
-  have henv (x : Word I p) : (outputSplit (setData y x)).2 = (outputSplit y).2 := by
+  have henv (x : DitWord I p) : (outputSplit (setData y x)).2 = (outputSplit y).2 := by
     funext s
     exact ite_eq_right s.property
-  have hd (x : Word I p) : readData (setData y x) = x := by
+  have hd (x : DitWord I p) : readData (setData y x) = x := by
     funext j
     simp [readData, setData]
   change M.mulVec (fun x => ψ (r, readData (setData y x)) * η (outputSplit (setData y x)).2)
@@ -362,7 +362,7 @@ theorem onData_dataSpectator {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
   ring
 
 theorem inverseFourier_laneWeylSpan {R : Type} (c : I → (ZMod p)ˣ) (i : I)
-    (ψ : R × Word I p → ℂ) (w : R × Output I p → ℂ)
+    (ψ : R × DitWord I p → ℂ) (w : R × Output I p → ℂ)
     (hw : w ∈ laneWeylSpan i (wordAction (weightedFourierCircuit p c).op ψ)) :
     onData (weightedFourierCircuit p c).adjoint.op w ∈ laneWeylSpan i ψ := by
   let L := onData (R := R) (weightedFourierCircuit p c).adjoint.op
@@ -373,7 +373,7 @@ theorem inverseFourier_laneWeylSpan {R : Type} (c : I → (ZMod p)ˣ) (i : I)
     (wordAction (weightedFourierCircuit p c).op ψ)) η) ∈ laneWeylSpan i ψ
   rw [onData_dataSpectator, inverseFourier_dataWeyl, wordFourier_cancel,
     inverseShift_single, inversePhase_single]
-  have hs (scalar : ℂ) (v : R × Word I p → ℂ) : dataSpectator (scalar • v) η =
+  have hs (scalar : ℂ) (v : R × DitWord I p → ℂ) : dataSpectator (scalar • v) η =
       scalar • dataSpectator v η := by
     funext y
     simp only [dataSpectator, Pi.smul_apply, smul_eq_mul, mul_assoc]
@@ -383,7 +383,7 @@ theorem inverseFourier_laneWeylSpan {R : Type} (c : I → (ZMod p)ˣ) (i : I)
 
 /-- A fixed raw projection filters the spectator ket of a factorized
 input while preserving its data/reference ket. -/
-theorem selectRaw_dataSpectator {R : Type} (raw : Raw I p) (ψ : R × Word I p → ℂ)
+theorem selectRaw_dataSpectator {R : Type} (raw : Raw I p) (ψ : R × DitWord I p → ℂ)
     (η : OtherPorts I p → ℂ) :
     ∃ ζ : OtherPorts I p → ℂ, selectRaw raw (dataSpectator ψ η) = dataSpectator ψ ζ := by
   classical
@@ -400,7 +400,7 @@ theorem selectRaw_dataSpectator {R : Type} (raw : Raw I p) (ψ : R × Word I p �
 
 /-- Selecting the actual raw record only restricts spectator coefficients.
 This includes branches whose raw report was changed by the fault. -/
-theorem selectRaw_laneWeylSpan {R : Type} (i : I) (ψ : R × Word I p → ℂ)
+theorem selectRaw_laneWeylSpan {R : Type} (i : I) (ψ : R × DitWord I p → ℂ)
     (raw : Raw I p) (w : R × Output I p → ℂ) (hw : w ∈ laneWeylSpan i ψ) :
     selectRaw raw w ∈ laneWeylSpan i ψ := by
   classical

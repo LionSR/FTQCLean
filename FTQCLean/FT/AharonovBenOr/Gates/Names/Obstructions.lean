@@ -271,7 +271,7 @@ open Network
 
 abbrev wires := CSSGates.triple.ports
 
-abbrev States := Wire wires CSSGates.bit
+abbrev States := Wire wires Network.bit
 
 abbrev Gates := Matrix.unitaryGroup States ℂ
 
@@ -283,7 +283,7 @@ def anchor : States := CSSGates.triple.unpack.symm CSSGates.below
 
 def fixedSwap : Gates := permutation (Equiv.swap high low)
 
-def library {m : ℕ} (H : Fin m → Gates) : Target.SetUp CSSGates.bit :=
+def library {m : ℕ} (H : Fin m → Gates) : Target.SetUp Network.bit :=
   ⟨false, wires, Set.range H⟩
 
 theorem theorem8_obstruction :

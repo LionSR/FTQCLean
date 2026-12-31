@@ -185,20 +185,6 @@ theorem token_limit (u : Net G J A B) (a : G.Symbol → Bits)
     exact route_limit _ _ (by decide) (map_limit _ ((Entrance.input_space u).trans h))
       (map_limit _ (u.output_space.trans h))
 
-theorem occupied_width (h : G.Bounded m) (u : Net G J A B) :
-    u.space ≤ m * u.events.length := by
-  induction u with
-  | gate _ g =>
-    rw [Net.events, List.length_singleton, mul_one]
-    exact (h g).2
-  | thenDo u v hu hv =>
-    rw [Net.events, Net.space, List.length_append, mul_add]
-    exact max_le (hu.trans (Nat.le_add_right _ _)) (hv.trans (Nat.le_add_left _ _))
-  | both u v hu hv =>
-    rw [Net.events, List.length_append, mul_add]
-    exact Nat.add_le_add hu hv
-  | wires _ _ _ hu => exact hu
-
 /-!
 ## Eliminating redundant permutations without moving a single gate
 -/
@@ -305,7 +291,7 @@ theorem request_bits (u : Net G J A B) (k : ℕ) (a : G.Symbol → Bits)
   let n := u.events.length + k
   have he : u.events.length ≤ n := Nat.le_add_right _ _
   have hk : k ≤ n := Nat.le_add_left _ _
-  have hw := (occupied_width hg u).trans (Nat.mul_le_mul_left _ he)
+  have hw := (Net.space_le_mul_length hg u).trans (Nat.mul_le_mul_left _ he)
   have hv := (compact_cost u).2.2.1.trans_le hw
   have hA := (Entrance.input_space u).trans hw
   have hB := u.output_space.trans hw
@@ -403,21 +389,8 @@ theorem printed_prime_finite (p : ℕ) [Fact p.Prime] :
 
 open CSSGates
 
-theorem css_single (s : Unary) : Algebraic (unary s).val := by
-  cases s with
-  | wait => exact Algebraic.one Bool
-  | bitFlip => exact algebraic_perm _
-  | phase => exact algebraic_axis true i_algebraic Complex.norm_I
-  | hadamard => exact algebraic_hadamard
-
-theorem css_pair (s : Binary) : Algebraic (binary s).val := by
-  cases s with
-  | cnot | swap => exact algebraic_perm _
-  | controlledPhase =>
-    exact algebraic_axis (true, true) (IsAlgebraic.neg isAlgebraic_one) (by simp)
-
 theorem css_step {N : Type} [Fintype N] [DecidableEq N]
-    (d : Layout CSSGates.bit N) (u : Matrix.unitaryGroup N ℂ)
+    (d : Layout Network.bit N) (u : Matrix.unitaryGroup N ℂ)
     (h : Algebraic u.val) : Program.AlgebraicKraus (Gate.step d u) :=
   fun _ => h.reindex d.unpack
 
@@ -428,10 +401,10 @@ theorem printed_css_entries : PolySource CSSGates.alphabet := by
   change Program.AlgebraicKraus (Gate.action g)
   change CSSGates.Gate at g
   cases g with
-  | single s => exact css_step cell (unary s) (css_single s)
-  | pair s => exact css_step duo (binary s) (css_pair s)
+  | single s => exact css_step cell (unary s) (CSSGates.unary_algebraic s)
+  | pair s => exact css_step duo (binary s) (CSSGates.binary_algebraic s)
   | toffoli => exact css_step triple _ (algebraic_perm CSSGates.toffoli)
-  | blank => exact fun _ => load_algebraic (Q := CSSGates.bit) (A := one) (fun _ => false)
+  | blank => exact fun _ => load_algebraic (Q := Network.bit) (A := one) (fun _ => false)
   | discard => exact trace_algebraic _ _
 
 end
@@ -450,8 +423,6 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
-attribute [local instance] rawSites
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -638,7 +609,7 @@ the finite source menu. -/
 theorem theorem14_css_programs :
     ∃ μ : ℝ, 0 < μ ∧
       CompilesMeasured CSSGates.alphabet CSSGates.alphabet μ ∧
-      ∀ (K : Alphabet CSSGates.bit) [Finite K.Symbol], PolySource K →
+      ∀ (K : Alphabet Network.bit) [Finite K.Symbol], PolySource K →
         CompilesMeasured K CSSGates.alphabet μ := by
   obtain ⟨μ, hμ, hs⟩ := measured_of_complete _
     CSSGates.presentation_valid.alphabet_size CSSGates.complete

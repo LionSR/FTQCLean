@@ -114,6 +114,15 @@ def region (S : Ports) : ℕ → Ports → Ports
   | 0, A => A
   | r + 1, A => region S r (grid A S)
 
+/-- A region of nonempty sites over a nonempty port set is nonempty. -/
+theorem region_nonempty {S A : Ports} [Nonempty S] [Nonempty A] (r : ℕ) :
+    Nonempty (region S r A) := by
+  induction r generalizing A with
+  | zero => assumption
+  | succ r ih =>
+    have : Nonempty (grid A S) := inferInstanceAs (Nonempty (A × S))
+    exact ih
+
 /-- The nested pairing is the order in which symbols are replaced. -/
 def sites (m : ℕ) : ℕ → Type → Type
   | 0, J => J
@@ -415,6 +424,16 @@ Here are the exact changes of basis, with the control first.
 abbrev two : Ports := Ports.of (Option Unit)
 
 abbrev one : Ports := Ports.of Unit
+
+/-- One two-letter port. -/
+abbrev bit : Ports := Ports.of Bool
+
+/-- A set of five ports. -/
+abbrev five : Ports := Ports.of (Fin 5)
+
+scoped instance one_nonempty : Nonempty one.Carrier := ⟨()⟩
+
+scoped instance five_nonempty : Nonempty five.Carrier := inferInstanceAs (Nonempty (Fin 5))
 
 def doublet {T : Type} (x y : T) : two → T
   | none => x

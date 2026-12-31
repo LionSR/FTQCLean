@@ -15,7 +15,7 @@ namespace AharonovBenOrDualExtractionFaultSetsTests
 
 private instance : Fact (Nat.Prime 11) := ⟨by decide⟩
 private abbrev I := Fin 7
-private abbrev W := Word I 11
+private abbrev W := DitWord I 11
 private abbrev Wire := RepeatedExtraction.Site I I
 private abbrev Port := PrivateReports.Site I 11
 

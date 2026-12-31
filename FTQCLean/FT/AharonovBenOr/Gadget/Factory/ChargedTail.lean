@@ -33,7 +33,7 @@ open FTQCLean.ReversibleArithmetic
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "Dit" => ZMod p
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Out" => Output I p
 local notation "Env" => OtherPorts I p
 local notation "Banks" => Env × Env
@@ -104,7 +104,7 @@ open FTQCLean.ReversibleArithmetic
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "Dit" => ZMod p
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "Out" => Output I p
 local notation "Env" => OtherPorts I p
@@ -112,15 +112,9 @@ local notation "Banks" => Env × Env
 local notation "Joint" => R × W → ℂ
 local notation "phaseMap" => fun z => wordAction (R := R) (syndromePhaseError p z)
 
-theorem wordSupport_single_subset (i : I) (t : Dit) : wordSupport (Pi.single i t) ⊆ {i} := by
-  intro j hj
-  by_contra hn
-  have hji : j ≠ i := fun h => hn (by simp [h])
-  exact (mem_wordSupport _ _).mp hj (by rw [Pi.single_eq_of_ne hji])
-
 theorem weight_add_single_le (i : I) (t : Dit) (z : W) :
     hammingNorm (Pi.single i t + z) ≤ phaseBudget {i} z :=
-  hammingNorm_add_le_phaseBudget {i} z _ (wordSupport_single_subset i t)
+  hammingNorm_add_le_phaseBudget {i} z _ (CompiledRecoveryAttachment.wordSupport_single_subset i t)
 
 end FTQCLean.AharonovBenOr.FactoryChargedWeylTail
 

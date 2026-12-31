@@ -263,7 +263,7 @@ theorem blank_allocate (lane : I) (s : S) :
   intro y x
   let z := PrivateRejectionFlags.allocateBank (R := Live) p x
   have hz : z.2 lane s.val = 0 := workspace_blank p s (x.2 lane)
-  let P := ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
+  let P := ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
     (blankProjector (0 : D))
   have he : P (y.2 lane) (z.2 lane) = (1 : Matrix Lane Lane ℂ) (y.2 lane) (z.2 lane) :=
     placeAt_blank_column s.val 0 _ _ hz
@@ -271,9 +271,9 @@ theorem blank_allocate (lane : I) (s : S) :
   rw [← (workspaceHom (R := R) p lane s).map_one]
   change ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt lane P) y z =
     ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
         (1 : Matrix D D ℂ))) y z
-  rw [ManyBody.placeAt_one (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D),
+  rw [ManyBody.placeAt_one (X := fun _ : CompilerSite I p => D),
     Matrix.kronecker_apply, Matrix.kronecker_apply, ManyBody.placeAt_apply,
     ManyBody.placeAt_apply, he]
 
@@ -326,12 +326,12 @@ theorem onWorkspace_op (lane : I) (s : S) (K : KrausFamily PUnit D) (t : K.Index
       (1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
         (FactoryInitialization.inputOp p s.val (fun a => K.op t a PUnit.unit)) := by
   change (1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
         ((blankFamily K 0).op t)) = _
   unfold FactoryInitialization.inputOp
   apply congrArg (fun M => (1 : Matrix H H ℂ) ⊗ₖ
     ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val M))
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val M))
   ext x y
   exact blankFamily_entry K 0 t x y
 

@@ -42,9 +42,6 @@ structure Floor (σ : Shape (Moves W D) X) (site : V ↪ X) : Prop where
     (fun i => site (e i))
   near : ∀ x y : V, Relation.EqvGen (Near σ site) x y
 
-/-- The number of wires that one faulty gate can touch. -/
-def reach (W : SetUp Q) : ℕ := max (Fintype.card W.arity) 2
-
 theorem two_le_reach : 2 ≤ reach W := le_max_right _ _
 
 /-! ## Sites without a seat -/
@@ -92,8 +89,6 @@ def column (C : Ports) : C ≃ grid C one := (Equiv.prodPUnit C).symm
 
 /-- No wires. -/
 def noWire (C D : Ports) [hc : IsEmpty C] [hd : IsEmpty D] : C ≃ D := Equiv.equivOfIsEmpty C D
-
-instance noStart : IsEmpty start := inferInstanceAs (IsEmpty Empty)
 
 instance noStarts (C : Ports) : IsEmpty (grid C start) := inferInstanceAs (IsEmpty (C × Empty))
 
