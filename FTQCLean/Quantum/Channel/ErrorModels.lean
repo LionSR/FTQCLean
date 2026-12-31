@@ -169,6 +169,10 @@ theorem trace_pauliZ : pauliZ.trace = 0 := by simp [trace, sum_zmod_two]
 
 end Matrix
 
+/-- The computational basis vector `|c⟩` of one qubit, as a function. -/
+noncomputable def qubitKet (c : ZMod 2) : ZMod 2 → ℂ :=
+  fun x ↦ if x = c then 1 else 0
+
 /-- The four Pauli matrices `I`, `X`, `Y`, `Z` of one qubit, indexed by `Fin 4`
 (Gottesman, eq. (1.3), p. 11). -/
 noncomputable def qubitPauli : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ :=

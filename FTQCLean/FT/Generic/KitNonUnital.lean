@@ -168,11 +168,11 @@ theorem magicU_isometry : magicUᴴ * magicU = 1 := by
   rw [magicU, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ hadM, h, Matrix.one_mul,
     hadM_unitary]
 
-theorem magicU_mulVec : magicU *ᵥ ketBit 0 = magicAmp := by
+theorem magicU_mulVec : magicU *ᵥ qubitKet 0 = magicAmp := by
   funext a
   rw [mulVec, dotProduct, sum_eq_single 0 (fun b _ hb => by
-    rw [ketBit, ite_eq_right hb, mul_zero]) fun h => absurd (mem_univ _) h]
-  rw [ketBit, ite_eq_left rfl, mul_one, magicU, diagonal_mul]
+    rw [qubitKet, ite_eq_right hb, mul_zero]) fun h => absurd (mem_univ _) h]
+  rw [qubitKet, ite_eq_left rfl, mul_one, magicU, diagonal_mul]
   change _ * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (a * 0)) = _
   rw [mul_zero, sgn_zero, mul_one, mul_comm]
   rfl
@@ -233,13 +233,13 @@ theorem diamondNorm_toLoc_comp_sub_le {ψ : F2 → ℂ} {J : F2 → Matrix (Fin 
 /-- The magic state prepared by a noisy gate from an approximate `|0⟩`. -/
 theorem diamondNorm_magic_sub_le {α : Type} [Fintype α] [DecidableEq α] {ε : ℝ}
     (hε : diamondNorm (K.map - LinearMap.id) ≤ ε) {P : KrausFamily α F2} (hP : P.IsTP)
-    (h : diamondNorm (P.map - (discardPrep α (ketBit 0)).map) ≤ ε) :
+    (h : diamondNorm (P.map - (discardPrep α (qubitKet 0)).map) ≤ ε) :
     diamondNorm ((K.comp ((KrausFamily.single magicU).comp P)).map -
       (discardPrep α magicAmp).map) ≤ 2 * ε := by
   have hU := diamondNorm_map_le_one (isTP_single magicU_isometry)
   have h1 : (K.comp ((KrausFamily.single magicU).comp P)).map - (discardPrep α magicAmp).map =
       (K.map - LinearMap.id) ∘ₗ (KrausFamily.single magicU).map ∘ₗ P.map +
-        (KrausFamily.single magicU).map ∘ₗ (P.map - (discardPrep α (ketBit 0)).map) := by
+        (KrausFamily.single magicU).map ∘ₗ (P.map - (discardPrep α (qubitKet 0)).map) := by
     rw [LinearMap.comp_sub, map_single_discardPrep magicU magicU_mulVec, LinearMap.sub_comp,
       LinearMap.id_comp, sub_add_sub_cancel]
     refine congrArg (· - _) (LinearMap.ext fun X => ?_)
@@ -258,7 +258,7 @@ its qubits and the error of the preparation by waiting and cooling. -/
 theorem diamondNorm_nonUnitalLoc_sub_le (hK : K.IsTP) (hW : ∀ i, (W i)ᴴ * W i = 1) {ε : ℝ}
     (hε : diamondNorm (K.map - LinearMap.id) ≤ ε) (σ : SSh u) (p : σ.P)
     {In : KrausFamily (Fin σ.ar → F2) (Bits L)} (hIn : In.IsTP)
-    (h : diamondNorm ((coolPrep (fun _ => K) W k In).map - (discardPrep _ (ketBit 0)).map) ≤ ε) :
+    (h : diamondNorm ((coolPrep (fun _ => K) W k In).map - (discardPrep _ (qubitKet 0)).map) ≤ ε) :
     diamondNorm ((nonUnitalLoc K W k σ p In).map - (visFamily (SSh.gate σ p) σ.vis).map) ≤
       2 * ε := by
   have hε0 := (diamondNorm_nonneg _).trans hε
@@ -273,10 +273,10 @@ theorem diamondNorm_nonUnitalLoc_sub_le (hK : K.IsTP) (hW : ∀ i, (W i)ᴴ * W 
   have hv := isTP_visFamily_gate σ p
   cases σ with
   | prep =>
-    refine diamondNorm_toLoc_comp_sub_le (ψ := ketBit 0) (J := SSh.gate (u := u) .prep p)
+    refine diamondNorm_toLoc_comp_sub_le (ψ := qubitKet 0) (J := SSh.gate (u := u) .prep p)
       (fun x => ?_) (h.trans (by linarith))
     refine congrArg (place1 (0 : Fin 1)) (Matrix.ext fun a b => ?_)
-    simp only [ket0bra, of_apply, ketBit]
+    simp only [ket0bra, of_apply, qubitKet]
     by_cases ha : a = 0 <;> by_cases hb : b = x <;> simp [ha, hb]
   | inj hu =>
     exact diamondNorm_toLoc_comp_sub_le (ψ := magicAmp) (J := SSh.gate (.inj hu) p) (fun x => rfl)

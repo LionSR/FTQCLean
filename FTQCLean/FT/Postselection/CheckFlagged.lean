@@ -243,15 +243,15 @@ theorem testBit_lt15 {m j : ℕ} (hm : m < 2 ^ 15) (h : m.testBit j = true) : j 
   exact Bool.false_ne_true h
 
 theorem vec_pq_of (z : ℕ) (h : z &&& 18598 ≠ 0) :
-    ∃ i : Fin 6, (vec z : Fin 15 → F2) (pq i) = 1 := by
+    ∃ i : Fin 6, (maskVec z : Fin 15 → F2) (pq i) = 1 := by
   obtain ⟨j, hj⟩ := Nat.exists_testBit_of_ne_zero h
   rw [Nat.testBit_and, Bool.and_eq_true] at hj
   have key : ∀ j < 15, Nat.testBit 18598 j = true → ∃ i : Fin 6, ((pq i : Fin 15) : ℕ) = j := by
     decide
   obtain ⟨i, hi⟩ := key j (testBit_lt15 (by norm_num) hj.2) hj.2
-  exact ⟨i, by simp [vec, hi, hj.1]⟩
+  exact ⟨i, by simp [maskVec, hi, hj.1]⟩
 
-theorem vec_fq_of (x : ℕ) (h : x &&& 528 ≠ 0) : (vec x : Fin 15 → F2) ∘ fq ≠ 0 := by
+theorem vec_fq_of (x : ℕ) (h : x &&& 528 ≠ 0) : (maskVec x : Fin 15 → F2) ∘ fq ≠ 0 := by
   obtain ⟨j, hj⟩ := Nat.exists_testBit_of_ne_zero h
   rw [Nat.testBit_and, Bool.and_eq_true] at hj
   have key : ∀ j < 15, Nat.testBit 528 j = true → ∃ i : Fin 2, ((fq i : Fin 15) : ℕ) = j := by
@@ -259,7 +259,7 @@ theorem vec_fq_of (x : ℕ) (h : x &&& 528 ≠ 0) : (vec x : Fin 15 → F2) ∘ 
   obtain ⟨i, hi⟩ := key j (testBit_lt15 (by norm_num) hj.2) hj.2
   intro h0
   have := congrFun h0 i
-  simp [vec, hi, hj.1] at this
+  simp [maskVec, hi, hj.1] at this
 
 theorem gat_lt (m : ℕ) : gat m < 128 := by
   have : ∀ l : List Bool, bits l < 2 ^ l.length := fun l => by
@@ -274,7 +274,7 @@ the root syndrome) has the masks `r`, `x`, `z`, and `accept r x z`, the accepted
 `T · readout (toMatrix P · lift (T† m̄))` has no component along a code vector orthogonal to the
 magic state. -/
 theorem wrong_eq_zero_accept {r : Bool} {x z : ℕ} (ha : accept r x z = true)
-    {P : Pauli (Fin 15)} (hx : P.x = vec x) (hz : P.z = vec z) (hr : r = false)
+    {P : Pauli (Fin 15)} (hx : P.x = maskVec x) (hz : P.z = maskVec z) (hr : r = false)
     {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     star φ ⬝ᵥ (tN *ᵥ readout (toMatrix P *ᵥ lift (tNᴴ *ᵥ mag))) = 0 := by
   simp only [accept, hr, Bool.false_or, Bool.or_eq_true, bne_iff_ne, ne_eq] at ha
@@ -286,17 +286,17 @@ theorem wrong_eq_zero_accept {r : Bool} {x z : ℕ} (ha : accept r x z = true)
   · by_cases hxf : P.x ∘ fq = 0
     · rw [toMatrix_mulVec_lift P hzp hxf, readout_lift, mulVec_smul, dotProduct_smul]
       have hf := goodD_fine _ (gat_lt x) _ (gat_lt z) h
-      have hr : restr P = ⟨vec (gat x), vec (gat z), P.phase⟩ := by
+      have hr : restr P = ⟨maskVec (gat x), maskVec (gat z), P.phase⟩ := by
         simp only [restr, hx, hz, vec_gat]
       refine (smul_eq_zero.2 (Or.inr (wrong_eq_zero_fine ?_ hφ hφm)))
       rw [hr]
       rcases Bool.or_eq_true _ _ ▸ hf with h1 | h1
       · exact Or.inl (fineOK_of_fineM (gat_lt x) (gat_lt z) h1 _)
       · right
-        have h127 : (vec 127 : Fin 7 → F2) = 1 := by decide
-        set Fd : Pauli (Fin 7) := ⟨vec (gat x), vec (gat z), P.phase⟩
+        have h127 : (maskVec 127 : Fin 7 → F2) = 1 := by decide
+        set Fd : Pauli (Fin 7) := ⟨maskVec (gat x), maskVec (gat z), P.phase⟩
         have : Fd * CheckCircuit.xAll =
-            ⟨vec (gat x ^^^ 127), vec (gat z), (Fd * CheckCircuit.xAll).phase⟩ := by
+            ⟨maskVec (gat x ^^^ 127), maskVec (gat z), (Fd * CheckCircuit.xAll).phase⟩ := by
           ext i <;> simp [Fd, CheckCircuit.xAll, vec_xor, h127]
         rw [this]
         exact fineOK_of_fineM (Nat.xor_lt_two_pow (n := 7) (gat_lt x) (by norm_num))

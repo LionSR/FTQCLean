@@ -95,7 +95,7 @@ def step (s : ℕ × ℕ) (a : F2) (c : ℕ) : ℕ × ℕ :=
 
 /-- The test at a leaf: the weight of the word of `ker G` is neither `1` nor `5`. -/
 def ok (s : ℕ × ℕ) : Bool :=
-  let w := s.2 + hammingNorm (ClusterSearch.maskVec 20 s.1)
+  let w := s.2 + hammingNorm ((maskVec s.1 : Fin 20 → F2))
   w != 1 && w != 5
 
 theorem lowWeightState_step : ∀ (cols : List ℕ) (s : ℕ) (k : ℕ) (x : Fin cols.length → F2),
@@ -205,11 +205,11 @@ theorem search : lowWeightCheck step ok [1] colMask 5 (0, 0) true = true := by
       chunk11, frontierL_drop⟩ x (by rw [List.drop_zero]; exact hx)
 
 theorem maskVec_enc (v : Fin 20 → F2) :
-    ClusterSearch.maskVec 20 ((SyndromePacking.bitmask 20).enc v) = v := by
+    (maskVec ((SyndromePacking.bitmask 20).enc v) : Fin 20 → F2) = v := by
   funext i
   have h := SyndromePacking.testBit_bitmask_sum v i
   simp only [i.is_lt, ↓reduceDIte, Fin.eta] at h
-  unfold ClusterSearch.maskVec
+  unfold maskVec
   change (if (∑ j : Fin 20, (v j).val * 2 ^ (j : ℕ)).testBit i = true then 1 else 0) = v i
   rw [h]
   generalize v i = a

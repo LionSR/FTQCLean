@@ -371,10 +371,6 @@ theorem branch_grow_of_expand {col : ℕ → ℕ} {nbr : ℕ → List ℕ} {F w 
 written in lines of bounded length. -/
 def ofDigits256 (L : List ℕ) : ℕ := L.foldl (fun acc a => acc * 2 ^ 256 + a) 0
 
-/-- The vector of the bits of a mask. -/
-def maskVec (n m : ℕ) : Fin n → F2 := fun i => if m.testBit i then 1 else 0
-
-
 /-- The code of the vector of the bits of `m` below `j`: the exclusive or of their codes. -/
 def maskCode (col : ℕ → ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
@@ -383,7 +379,7 @@ def maskCode (col : ℕ → ℕ) : ℕ → ℕ → ℕ
 /-- **The code of the vector of a bit mask.** -/
 theorem code_mask (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
     (hcol : ∀ i : Fin n, ε (Pi.single i 1) = col i) (m : ℕ) :
-    ε (maskVec n m) = maskCode col n m := by
+    ε ((maskVec m : Fin n → F2)) = maskCode col n m := by
   have key : ∀ j, j ≤ n →
       ε (fun i : Fin n => if i.val < j ∧ m.testBit i = true then 1 else 0) = maskCode col j m := by
     intro j
@@ -576,7 +572,7 @@ theorem xDistGE_of_matrix (Q : CSSCode ι) (e : ι ≃ Fin n) {N k : ℕ}
         decide
     · simp [hj]
   have hxv : ∀ i, (fun p => if (xm i).testBit (e p) then (1 : F2) else 0) ∘ e.symm =
-      maskVec n (xm i) := fun i => by
+      (maskVec (xm i) : Fin n → F2) := fun i => by
     funext q
     simp [maskVec]
   refine xDistGE_of_grow Q e hε hcol (b := N) (Nat.sub_lt (Nat.two_pow_pos N) one_pos) hnbr hw hsyn
@@ -618,7 +614,7 @@ theorem mulVec_row_eq_zero_of_masks {N k : ℕ} (M : Matrix (Fin (N + k)) (Fin n
     (hrow : ∀ g, ∀ q : Fin n, H g (e.symm q) = if (rowMask g).testBit q then 1 else 0)
     (hcode : ∀ g, maskCode col n (rowMask g) >>> N = 0) (g : ρ) (j : Fin k) :
     (M *ᵥ (H.row g ∘ e.symm)) (Fin.natAdd N j) = 0 := by
-  have hv : H.row g ∘ e.symm = maskVec n (rowMask g) := by
+  have hv : H.row g ∘ e.symm = (maskVec (rowMask g) : Fin n → F2) := by
     funext q
     exact hrow g q
   have hb := congrArg (fun x => x.testBit j) (hcode g)

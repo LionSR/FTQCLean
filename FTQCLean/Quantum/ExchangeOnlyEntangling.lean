@@ -534,14 +534,14 @@ def tripleSinglet (v : Fin 6 → Fin 6) : Six → ℂ :=
 
 theorem tripleSinglet_id_eq :
     tripleSinglet id =
-      prodVec ![ket 0, ket 1, ket 0, ket 1, ket 0, ket 1] -
-      prodVec ![ket 0, ket 1, ket 0, ket 1, ket 1, ket 0] -
-      prodVec ![ket 0, ket 1, ket 1, ket 0, ket 0, ket 1] +
-      prodVec ![ket 0, ket 1, ket 1, ket 0, ket 1, ket 0] -
-      prodVec ![ket 1, ket 0, ket 0, ket 1, ket 0, ket 1] +
-      prodVec ![ket 1, ket 0, ket 0, ket 1, ket 1, ket 0] +
-      prodVec ![ket 1, ket 0, ket 1, ket 0, ket 0, ket 1] -
-      prodVec ![ket 1, ket 0, ket 1, ket 0, ket 1, ket 0] := by
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1] -
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0] -
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1] +
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0] -
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1] +
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0] +
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1] -
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0] := by
   funext x
   simp only [tripleSinglet, singlet, prodVec, Fin.prod_univ_six, Pi.add_apply, Pi.sub_apply, id]
   simp only [Matrix.cons_val]

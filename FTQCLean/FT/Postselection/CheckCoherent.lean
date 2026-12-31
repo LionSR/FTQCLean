@@ -243,7 +243,7 @@ variable {φ : (Fin 7 → F2) → ℂ}
 
 theorem zero_of_masks (eA eB : ℕ → Pauli (Fin 15)) {rr : Bool} {x z : ℕ}
     (ha : accept rr x z = true) (hr : (frun gA eA).z 6 = if rr then 1 else 0)
-    (hs : (frun gB eB * gB.apply (clr (frun gA eA))).toSymp = Symp.mk (vec x) (vec z))
+    (hs : (frun gB eB * gB.apply (clr (frun gA eA))).toSymp = Symp.mk (maskVec x) (maskVec z))
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     star φ ⬝ᵥ outL (CheckGSJBound.run gB (fun n => toMatrix (eB n)) * p6 1 *
       CheckGSJBound.run gA (fun n => toMatrix (eA n))) = 0 := by
@@ -257,12 +257,13 @@ theorem zero_of_masks (eA eB : ℕ → Pauli (Fin 15)) {rr : Bool} {x z : ℕ}
 theorem fm_mem (k : Fin N) : fm k ∈ frs := by
   rw [fm, List.getD_eq_getElem _ _ (by rw [frs_length]; exact k.isLt)]; exact List.getElem_mem _
 
-theorem gam_some (k : Fin N) : gam (some k) = Symp.mk (vec (fm k).2.1) (vec (fm k).2.2) ∧
+theorem gam_some (k : Fin N) : gam (some k) = Symp.mk (maskVec (fm k).2.1) (maskVec (fm k).2.2) ∧
     rho (some k) = if (fm k).1 then 1 else 0 := ⟨(frame_fault k).2, (frame_fault k).1⟩
 
 theorem symp_add (x z x' z' : ℕ) :
-    Symp.mk (vec x) (vec z) + Symp.mk (vec x') (vec z') = Symp.mk (vec (x ^^^ x'))
-      (vec (z ^^^ z') : Fin 15 → F2) := by
+    Symp.mk (maskVec x) (maskVec z) + Symp.mk (maskVec x') (maskVec z') =
+        Symp.mk (maskVec (x ^^^ x'))
+      (maskVec (z ^^^ z') : Fin 15 → F2) := by
   rw [vec_xor, vec_xor]; funext t; rcases t with t | t <;> rfl
 
 variable {pos tm} in
@@ -280,8 +281,8 @@ theorem zero_r (htm : ∀ ℓ, ∀ k ∈ tm ℓ, (fault k).1 = pos ℓ) (hpos : 
     rw [sum_filter]; exact sum_congr rfl fun ℓ _ => by split_ifs with h <;> simp_all
   rw [hsum _ rfl] at h1; rw [hsum _ rfl] at h2
   have h0 : accept false 0 0 = true := by decide +kernel
-  have hz : Symp.mk (vec 0) (vec 0 : Fin 15 → F2) = 0 := by
-    funext t; rcases t with t | t <;> simp [Symp.mk, vec]
+  have hz : Symp.mk (maskVec 0) (maskVec 0 : Fin 15 → F2) = 0 := by
+    funext t; rcases t with t | t <;> simp [Symp.mk, maskVec]
   rcases Nat.lt_or_ge P.card 1 with c0 | c1
   · rw [card_eq_zero.1 (show P.card = 0 by omega), sum_empty] at h1 h2
     exact zero_of_masks _ _ h0 (by rw [h2]; rfl) (h1.trans hz.symm) hφ hφm

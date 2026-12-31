@@ -73,15 +73,13 @@ def gB : CliffordCircuit (Fin 15) := gA.reverse
 /-- The data qubits, in the labels of `tri7`. -/
 def dq : Fin 7 → Fin 15 := ![6, 3, 10, 0, 12, 8, 13]
 
-/-- The vector of a bit mask. -/
-def vec {n : ℕ} (m : ℕ) : Fin n → F2 := fun i => if m.testBit i then 1 else 0
-
-theorem vec_xor {n : ℕ} (m m' : ℕ) : (vec (m ^^^ m') : Fin n → F2) = vec m + vec m' := by
-  funext i; simp only [vec, Nat.testBit_xor, Pi.add_apply]
+theorem vec_xor {n : ℕ} (m m' : ℕ) : (maskVec (m ^^^ m') : Fin n → F2) = maskVec m + maskVec m' :=
+    by
+  funext i; simp only [maskVec, Nat.testBit_xor, Pi.add_apply]
   cases m.testBit i <;> cases m'.testBit i <;> decide
 
 /-- The Pauli with the masks `x`, `z`. -/
-def ofMasks (x z : ℕ) : Pauli (Fin 15) := ⟨vec x, vec z, 0⟩
+def ofMasks (x z : ℕ) : Pauli (Fin 15) := ⟨maskVec x, maskVec z, 0⟩
 
 /-- The root measurement absorbs the root. -/
 def clr (P : Pauli (Fin 15)) : Pauli (Fin 15) :=
@@ -128,8 +126,8 @@ theorem faults_length : faults.length = 912 := by decide +kernel
 /-- The masks compute the frame of the fault `f`. -/
 def FrameOK (f : (Bool × ℕ) × ℕ × ℕ) : Prop :=
   (frame f.1 (ofMasks f.2.1 f.2.2)).1 = (if (frameM f.1 f.2).1 then 1 else 0) ∧
-    (frame f.1 (ofMasks f.2.1 f.2.2)).2.x = vec (frameM f.1 f.2).2.1 ∧
-    (frame f.1 (ofMasks f.2.1 f.2.2)).2.z = vec (frameM f.1 f.2).2.2
+    (frame f.1 (ofMasks f.2.1 f.2.2)).2.x = maskVec (frameM f.1 f.2).2.1 ∧
+    (frame f.1 (ofMasks f.2.1 f.2.2)).2.z = maskVec (frameM f.1 f.2).2.2
 
 instance (f : (Bool × ℕ) × ℕ × ℕ) : Decidable (FrameOK f) := by unfold FrameOK; infer_instance
 
@@ -167,8 +165,8 @@ theorem testBit_bits (l : List Bool) (i : ℕ) : (bits l).testBit i = l.getD i f
 /-- The data part of a 15-qubit mask. -/
 def gat (m : ℕ) : ℕ := bits ([6, 3, 10, 0, 12, 8, 13].map m.testBit)
 
-theorem vec_gat (m : ℕ) : (vec (gat m) : Fin 7 → F2) = vec m ∘ dq := by
-  funext i; fin_cases i <;> simp only [vec, gat, testBit_bits, Function.comp_apply] <;> rfl
+theorem vec_gat (m : ℕ) : (maskVec (gat m) : Fin 7 → F2) = maskVec m ∘ dq := by
+  funext i; fin_cases i <;> simp only [maskVec, gat, testBit_bits, Function.comp_apply] <;> rfl
 
 /-- The faces of `tri7`, as masks. -/
 def faces : List ℕ := [15, 51, 85]

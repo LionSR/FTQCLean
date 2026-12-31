@@ -582,8 +582,8 @@ def ketZ (c x : ZMod 2) : ℤ := if x = c then 1 else 0
 /-- The integer amplitudes of the singlet `|01⟩ - |10⟩`. -/
 def singletZ (x y : ZMod 2) : ℤ := ketZ 0 x * ketZ 1 y - ketZ 1 x * ketZ 0 y
 
-theorem ketZ_cast (c x : ZMod 2) : (ketZ c x : ℂ) = ket c x := by
-  unfold ketZ ket
+theorem ketZ_cast (c x : ZMod 2) : (ketZ c x : ℂ) = qubitKet c x := by
+  unfold ketZ qubitKet
   split_ifs <;> simp
 
 theorem singletZ_cast (x y : ZMod 2) : (singletZ x y : ℂ) = singlet x y := by
@@ -654,25 +654,26 @@ def spinHalf (p : ZMod 2 × Fin 2) : (Fin 3 → ZMod 2) → ℂ :=
   fun x ↦ (spinHalfZ x p : ℂ)
 
 theorem spinHalf_zero (j : ZMod 2) :
-    spinHalf (j, 0) = fun x ↦ singlet (x 0) (x 1) * ket j (x 2) := by
+    spinHalf (j, 0) = fun x ↦ singlet (x 0) (x 1) * qubitKet j (x 2) := by
   funext x
   simp [spinHalf, spinHalfZ, singletZ_cast, ketZ_cast]
 
 theorem spinHalf_one (j : ZMod 2) :
     spinHalf (j, 1) =
-      fun x ↦ singlet (x 0) (x 2) * ket j (x 1) + singlet (x 1) (x 2) * ket j (x 0) := by
+      fun x ↦ singlet (x 0) (x 2) * qubitKet j (x 1) + singlet (x 1) (x 2) * qubitKet j (x 0) := by
   funext x
   simp [spinHalf, spinHalfZ, singletZ_cast, ketZ_cast]
 
-theorem sum_mul_ket (c : ZMod 2 → ℂ) (z : ZMod 2) : ∑ j, c j * ket j z = c z := by
-  simp [ket, Finset.sum_ite_eq]
+theorem sum_mul_ket (c : ZMod 2 → ℂ) (z : ZMod 2) : ∑ j, c j * qubitKet j z = c z := by
+  simp [qubitKet, Finset.sum_ite_eq]
 
 /-- `U^{⊗3} (|s⟩_{12} |j⟩_3) = det U |s⟩_{12} ⊗ U |j⟩`. -/
 theorem piKron_mulVec_singlet_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) :
-    Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ (fun x ↦ singlet (x 0) (x 1) * ket j (x 2)) =
+    Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ (fun x ↦ singlet (x 0) (x 1) * qubitKet j (x 2)) =
       fun y ↦ U.det * (singlet (y 0) (y 1) * U (y 2) j) := by
-  have hv : (fun x : Fin 3 → ZMod 2 ↦ singlet (x 0) (x 1) * ket j (x 2)) =
-      prodVec ![ket 0, ket 1, ket j] - prodVec ![ket 1, ket 0, ket j] := by
+  have hv : (fun x : Fin 3 → ZMod 2 ↦ singlet (x 0) (x 1) * qubitKet j (x 2)) =
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet j] - prodVec ![qubitKet 1, qubitKet 0,
+          qubitKet j] := by
     funext x
     simp only [prodVec, Fin.prod_univ_three, Pi.sub_apply, singlet]
     simp
@@ -695,13 +696,13 @@ theorem piKron_mulVec_spinHalf (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) (
     rw [← sum_mul_ket (fun j' ↦ U j' j) (y 2), Finset.mul_sum]
     exact Finset.sum_congr rfl fun j' _ ↦ by ring
   · simp only [Fin.mk_one, spinHalf_one]
-    set F : (Fin 3 → ZMod 2) → ℂ := fun x ↦ singlet (x 0) (x 1) * ket j (x 2)
+    set F : (Fin 3 → ZMod 2) → ℂ := fun x ↦ singlet (x 0) (x 1) * qubitKet j (x 2)
     set σ₁ : Equiv.Perm (Fin 3) := Equiv.swap 1 2
     set σ₂ : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
     have hσ₁ : σ₁ 0 = 0 ∧ σ₁ 1 = 2 ∧ σ₁ 2 = 1 := by decide
     have hσ₂ : σ₂ 0 = 1 ∧ σ₂ 1 = 2 ∧ σ₂ 2 = 0 := by decide
     have h1 : (fun x : Fin 3 → ZMod 2 ↦
-        singlet (x 0) (x 2) * ket j (x 1) + singlet (x 1) (x 2) * ket j (x 0)) =
+        singlet (x 0) (x 2) * qubitKet j (x 1) + singlet (x 1) (x 2) * qubitKet j (x 0)) =
         (fun x ↦ F (x ∘ σ₁)) + fun x ↦ F (x ∘ σ₂) := by
       funext x
       simp [F, hσ₁, hσ₂]

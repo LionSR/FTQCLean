@@ -102,28 +102,29 @@ theorem wrong_eq_zero_fine {F : Pauli (Fin 7)} (h : FineOK F ∨ FineOK (F * Che
 
 /-! ### The mask test -/
 
-theorem K_of_mulVec : ∀ m < 128, tri7.checkMatrix *ᵥ (vec m : Fin 7 → F2) = 0 → K m = true := by
+theorem K_of_mulVec : ∀ m < 128, tri7.checkMatrix *ᵥ (maskVec m : Fin 7 → F2) = 0 → K m = true := by
   decide +kernel
 
 theorem mem_of_stab : ∀ m < 128, stab.contains m = true →
-    ∃ u : Fin 3 → F2, u ᵥ* tri7.checkMatrix = (vec m : Fin 7 → F2) := by decide +kernel
+    ∃ u : Fin 3 → F2, u ᵥ* tri7.checkMatrix = (maskVec m : Fin 7 → F2) := by decide +kernel
 
-theorem exists_vec : ∀ c : Fin 7 → F2, ∃ C < 128, (vec C : Fin 7 → F2) = c := by decide +kernel
+theorem exists_vec : ∀ c : Fin 7 → F2, ∃ C < 128, (maskVec C : Fin 7 → F2) = c := by decide +kernel
 
 theorem and_eq {a C : ℕ} (hC : C < 128)
-    (h : ∀ i : Fin 7, (vec a : Fin 7 → F2) i = 0 → (vec C : Fin 7 → F2) i = 0) : C &&& a = C := by
+    (h : ∀ i : Fin 7, (maskVec a : Fin 7 → F2) i = 0 → (maskVec C : Fin 7 → F2) i = 0) : C &&& a =
+        C := by
   refine Nat.eq_of_testBit_eq fun j => ?_
   rw [Nat.testBit_and]
   by_cases hj : j < 7
   · have := h ⟨j, hj⟩
-    simp only [vec] at this
+    simp only [maskVec] at this
     cases hC' : C.testBit j <;> cases ha : a.testBit j <;> simp_all
   · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hC (Nat.pow_le_pow_right (n := 2) (by norm_num)
       (show 7 ≤ j by omega))), Bool.false_and]
 
 /-- **The mask test implies `FineOK`.** -/
 theorem fineOK_of_fineM {a b : ℕ} (ha : a < 128) (hb : b < 128) (h : fineM a b = true)
-    (k : ZMod 4) : FineOK ⟨vec a, vec b, k⟩ := by
+    (k : ZMod 4) : FineOK ⟨maskVec a, maskVec b, k⟩ := by
   intro c hc
   obtain ⟨C, hC, rfl⟩ := exists_vec c
   refine StabCode.toMatrix_mem_detectable_iff.2 fun hN => ?_

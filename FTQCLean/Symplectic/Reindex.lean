@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.Symplectic.Weight
 import Mathlib.LinearAlgebra.Pi
 
@@ -24,12 +25,14 @@ codes: blocks of blocks), Section 8.1.
 * `Symp.comap`, `Symp.reindex`.
 * `Symp.sumElim`, `Symp.fst`, `Symp.snd`, `Symp.sumEquiv`.
 * `Symp.block`.
+* `Symp.supportedEquiv`: vectors supported on `S` are the vectors on the sites of `S`.
 
 ## Main statements
 
 * `Symp.form_reindex`, `Symp.weight_reindex`.
 * `Symp.form_sumElim`, `Symp.weight_sumElim`.
 * `Symp.form_eq_sum_block`, `Symp.weight_eq_sum_block`.
+* `Symp.finrank_supported`.
 -/
 
 open Matrix
@@ -179,5 +182,36 @@ theorem weight_eq_sum_block (v : Symp (κ × ι) K) :
   rfl
 
 end Weight
+
+/-- Linear isomorphism between vectors supported on a finite subset `S` and `Symp S F2`. -/
+def supportedEquiv [DecidableEq ι] (S : Finset ι) :
+    (Symp.supported (S : Set ι) : Submodule F2 (Symp ι F2)) ≃ₗ[F2] Symp {i // i ∈ S} F2 where
+  toFun v := Symp.comap Subtype.val v.val
+  invFun w :=
+    ⟨Symp.mk (fun i => if h : i ∈ S then Symp.x w ⟨i, h⟩ else 0)
+      (fun i => if h : i ∈ S then Symp.z w ⟨i, h⟩ else 0),
+      fun i hi => by
+        have hi' : i ∉ S := hi
+        simp [hi']⟩
+  map_add' _ _ := map_add _ _ _
+  map_smul' _ _ := map_smul _ _ _
+  left_inv v := by
+    apply Subtype.ext
+    funext j
+    rcases j with i | i <;> by_cases hi : i ∈ S
+    · simp [hi]
+    · simp [hi, (v.property i hi).1]
+    · simp [hi]
+    · simp [hi, (v.property i hi).2]
+  right_inv w := by
+    funext j
+    rcases j with ⟨i, hi⟩ | ⟨i, hi⟩ <;> simp [hi]
+
+/-- The subspace of symplectic vectors supported on `S` has dimension `2 * S.card`. -/
+theorem finrank_supported (S : Finset ι) :
+    Module.finrank F2 (supported (S : Set ι) : Submodule F2 (Symp ι F2)) = 2 * S.card := by
+  classical
+  rw [(supportedEquiv S).finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_sum,
+    Fintype.card_coe, two_mul]
 
 end Symp

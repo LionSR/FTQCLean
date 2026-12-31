@@ -531,13 +531,9 @@ end CollectiveDephasing
 
 section Singlet
 
-/-- The computational basis vector `|c⟩` of one qubit, as a function. -/
-def ket (c : ZMod 2) : ZMod 2 → ℂ :=
-  fun x ↦ if x = c then 1 else 0
-
 /-- The amplitudes `⟨x y | s⟩` of the (unnormalized) singlet `|s⟩ = |01⟩ - |10⟩`. -/
 def singlet (x y : ZMod 2) : ℂ :=
-  ket 0 x * ket 1 y - ket 1 x * ket 0 y
+  qubitKet 0 x * qubitKet 1 y - qubitKet 1 x * qubitKet 0 y
 
 /-- `U ⊗ U` multiplies the singlet by `det U`: `U_{x0} U_{y1} - U_{x1} U_{y0} = det U ⟨xy|s⟩`. -/
 theorem singlet_det (U : Matrix (ZMod 2) (ZMod 2) ℂ) (x y : ZMod 2) :
@@ -545,11 +541,12 @@ theorem singlet_det (U : Matrix (ZMod 2) (ZMod 2) ℂ) (x y : ZMod 2) :
   have hdet : U.det = U 0 0 * U 1 1 - U 0 1 * U 1 0 := Matrix.det_fin_two U
   rw [hdet]
   rcases Matrix.zmod_two_cases x with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases y with rfl | rfl <;> simp [singlet, ket] <;> ring
+    rcases Matrix.zmod_two_cases y with rfl | rfl <;> simp [singlet, qubitKet] <;> ring
 
-theorem mulVec_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (c : ZMod 2) : U *ᵥ ket c = fun x ↦ U x c := by
+theorem mulVec_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (c : ZMod 2) : U *ᵥ qubitKet c =
+    fun x ↦ U x c := by
   funext x
-  simp [mulVec, dotProduct, ket]
+  simp [mulVec, dotProduct, qubitKet]
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -588,8 +585,10 @@ def singletPairs' : (Fin 4 → ZMod 2) → ℂ :=
   fun x ↦ singlet (x 0) (x 2) * singlet (x 1) (x 3)
 
 theorem singletPairs_eq :
-    singletPairs = prodVec ![ket 0, ket 1, ket 0, ket 1] - prodVec ![ket 0, ket 1, ket 1, ket 0] -
-      prodVec ![ket 1, ket 0, ket 0, ket 1] + prodVec ![ket 1, ket 0, ket 1, ket 0] := by
+    singletPairs = prodVec ![qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1] - prodVec ![qubitKet 0,
+        qubitKet 1, qubitKet 1, qubitKet 0] -
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1] + prodVec ![qubitKet 1, qubitKet 0,
+          qubitKet 1, qubitKet 0] := by
   funext x
   simp only [singletPairs, singlet, prodVec, Fin.prod_univ_four, Pi.add_apply, Pi.sub_apply]
   simp
@@ -647,9 +646,9 @@ theorem finrank_singletSpace : Module.finrank ℂ singletSpace = 2 := by
   have hli : LinearIndependent ℂ ![singletPairs, singletPairs'] := by
     refine LinearIndependent.pair_iff.mpr fun s t h ↦ ?_
     have h1 : s = 0 := by
-      simpa [singletPairs, singletPairs', singlet, ket] using congr_fun h ![0, 1, 0, 1]
+      simpa [singletPairs, singletPairs', singlet, qubitKet] using congr_fun h ![0, 1, 0, 1]
     have h2 : t = 0 := by
-      simpa [singletPairs, singletPairs', singlet, ket] using congr_fun h ![0, 0, 1, 1]
+      simpa [singletPairs, singletPairs', singlet, qubitKet] using congr_fun h ![0, 0, 1, 1]
     exact ⟨h1, h2⟩
   have := finrank_span_eq_card hli
   rw [Matrix.range_cons_cons_empty] at this
