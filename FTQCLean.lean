@@ -3858,6 +3858,7 @@ import FTQCLean.FT.Sweep.ClusterMemory
 import FTQCLean.Quantum.BoundMagicQudit.StabPrime
 import FTQCLean.Quantum.BoundMagicQudit.MultiQudit
 import FTQCLean.Quantum.BoundMagicQudit.DiscreteWigner
+import FTQCLean.Quantum.BoundMagicQudit.CompositeOdd
 import FTQCLean.FT.Counting.ErasureThreshold
 import FTQCLean.FT.Lake.InfTerminate
 import FTQCLean.FT.RG.CubicChannel

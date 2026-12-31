@@ -110,13 +110,40 @@ eigenvalues), and the two notions differ.
      `qutrit_bound_magic_every_n`, `qutrit_bound_magic_exact_every_n`) and unified strict inclusion
      `STAB_n^{(d)} ⊊ B_n^{(d)}` for every odd `d ≥ 3` and every `n ≥ 1`
      (`stabSet_ssubset_boundSet_odd_all`).
+7. `CompositeOdd` settles composite odd dimensions `d` sharply:
+   - every pure state in `boundSet d ι` is Wigner-positive for **every odd `d ≥ 1`** (prime or
+     composite) and every finite register (`wigner_nonneg_of_proj_mem_boundSet`);
+   - via CRT tensor decomposition, Gross's discrete Hudson theorem
+     (`proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`), the pure-state boundary
+     `proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ` (`proj_mem_boundSet_iff_pureStab_of_squarefree`),
+     and complete forward VFGE Theorem 2
+     (`Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`,
+     `Reach.exact_not_distillable_of_wigner_nonneg_of_squarefree`) extend to **every squarefree odd
+     `d`** (`d = 1, 3, 5, 7, 15, 21, 33, 35, 105, ...`) and every finite register `κ`;
+   - for every non-squarefree odd `d` (`p² ∣ d`, e.g. `d = 9, 25, 27, 45, 49, ...`) and every
+     nonempty register `ι`, the subgroup state `psiSubgroup d p` (tensored with `|0…0⟩`) lies in
+     `boundSet d ι` and is Wigner-positive everywhere yet outside `pureStab d ι`
+     (`exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`), proving the exact sharp
+     dichotomies `discrete_hudson_pureStab_iff_squarefree` and
+     `proj_mem_boundSet_iff_pureStab_iff_squarefree` (`↔ Squarefree d`);
+   - via Choi's theorem (`ChoiRectangular.isKrausCP_iff_choiMatrix_posSemidef`),
+     `isCompact_pptOutputs` and `exists_fidelity_gap_of_proj_not_mem_boundSet` prove compactness of
+     `pptOutputs d κ` and uniform fidelity gaps outside `boundSet d κ` for every `d ≥ 1`, upgrading
+     Luo's full multi-qudit VFGE converse (`exists_fidelity_gap_mem_boundSet_of_squarefree`,
+     `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
+     `wigner_negative_not_distillable_squarefree_all`,
+     `wigner_negative_exact_not_distillable_squarefree_all`) from odd primes to **every squarefree
+     odd dimension `d ≥ 5`** (e.g. `d = 5, 7, 11, 13, 15, 21, 33, 35, 105, ...`), every finite
+     register `κ`, and every pure non-stabilizer target `ψ`.
 
 ## Not proved
 
-- **Composite odd `d` Weyl-eigenvector targets.** Targets that are Weyl eigenvectors but not
-  stabilizer states remain open only for composite odd `d` (all odd primes `d` and all finite
-  registers `κ` are covered by `MultiQudit.lean`). The converse of Gross's discrete Hudson theorem
-  is likewise formalized for odd prime `d`, not composite odd `d`.
+- **Non-squarefree odd `d` multi-qudit targets outside `B_n^{(d)}`.** For every squarefree odd
+  `d ≥ 5` (prime or composite), `wigner_negative_not_distillable_squarefree_all` proves the full
+  multi-qudit VFGE converse against every pure non-stabilizer target `ψ` on every finite register.
+  For non-squarefree odd `d` (`p² ∣ d`), `CompositeOdd.lean` proves that `boundSet d ι` and `W_+`
+  strictly contain pure non-Clifford subgroup states outside `pureStab d ι`, so any counterexample
+  for non-squarefree `d` excluding all pure non-Clifford targets must leave `B_n^{(d)}`.
 - **Wigner-negative `d = 3` bound magic.** `DiscreteWigner.lean` proves that every `ρ ∈ B_n^{(3)}`
   is Wigner-positive, so any Wigner-negative `d = 3` counterexample must leave `B_n^{(3)}` (Luo's
   paper cites Faisal, arXiv:2611.34921).

@@ -3457,6 +3457,47 @@ theorem Reach.exact_not_distillable_of_wigner_nonneg (hp : d.Prime) (hodd : Odd 
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 
+/-- Support-subgroup and cocycle factorization of any odd-dimensional pure state with nonnegative
+discrete Wigner function (holds for **every odd `d`**, prime or composite, and **every finite
+register `κ`**): there exist a basepoint `s₀` with `ψ s₀ ≠ 0` and a map
+`q : (κ → ZMod d) → (κ → ZMod d)` such that `H = {a | ψ (s₀ + a) ≠ 0}` is an additive subgroup
+on which `‖ψ (s₀ + a)‖ = ‖ψ s₀‖` and `(ψ (s₀ + (x + z)) / ψ s₀)` obeys the quadratic-character
+cocycle identity. -/
+theorem exists_support_cocycle_of_wigner_nonneg (hodd : Odd d) {ψ : (κ → ZMod d) → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) :
+    ∃ (s₀ : κ → ZMod d) (q : (κ → ZMod d) → (κ → ZMod d)),
+      ψ s₀ ≠ 0 ∧
+      (∀ a, ψ (s₀ + a) ≠ 0 → ∀ b, ψ (s₀ + b) ≠ 0 → ψ (s₀ + (a + b)) ≠ 0) ∧
+      (∀ a, ψ (s₀ + a) ≠ 0 → ψ (s₀ + (-a)) ≠ 0) ∧
+      (∀ a, ψ (s₀ + a) ≠ 0 → ‖ψ (s₀ + a)‖ = ‖ψ s₀‖) ∧
+      ∀ x, ψ (s₀ + x) ≠ 0 → ∀ z, ψ (s₀ + z) ≠ 0 →
+        (ψ (s₀ + (x + z)) / ψ s₀) =
+          (ψ (s₀ + x) / ψ s₀) * (ψ (s₀ + z) / ψ s₀) * chi (q x ⬝ᵥ z) := by
+  classical
+  obtain ⟨u2, hu2⟩ := isUnit_two_of_odd hodd
+  let inv2 : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
+  have hex_s₀ : ∃ s₀ : κ → ZMod d, ψ s₀ ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    have h0 : star ψ ⬝ᵥ ψ = 0 := by simp [dotProduct, hall]
+    rw [hψ] at h0
+    exact one_ne_zero h0
+  obtain ⟨s₀, hs₀⟩ := hex_s₀
+  obtain ⟨hH0, hH_inv2, hH_add, hH_neg, hH_sub, hconst⟩ :=
+    wigner_nonneg_support_const hodd hW hs₀ hu2
+  let H : Set (κ → ZMod d) := {a | ψ (s₀ + a) ≠ 0}
+  let φ : (κ → ZMod d) → ℂ := fun a => ψ (s₀ + a) / ψ s₀
+  have hφ0 : φ 0 = 1 := by simp [φ, hs₀]
+  have hφ_ne : ∀ a ∈ H, φ a ≠ 0 := fun a ha => div_ne_zero ha hs₀
+  have hchar := wigner_nonneg_diff_char hodd hW hs₀ hH_add hH_sub hconst
+  let ℓ : (κ → ZMod d) → (κ → ZMod d) := fun a =>
+    if h : a ∈ H then (hchar a h).choose else 0
+  have hL : ∀ a ∈ H, ∀ b ∈ H, φ (a + b) * (φ (a - b))⁻¹ = chi (ℓ a ⬝ᵥ b) := fun a ha b hb => by
+    simp only [ℓ, ha, ↓reduceDIte]
+    exact (hchar a ha).choose_spec b hb
+  have hcoc := cocycle_of_diff_char hodd hu2 hH0 hH_inv2 hH_add hH_neg hφ0 hφ_ne hL
+  exact ⟨s₀, fun x => (inv2 * inv2) • (ℓ x - ℓ (-x)), hs₀, hH_add, hH_neg, hconst, hcoc⟩
+
 end DiscreteHudson
 
 end BoundMagicQudit

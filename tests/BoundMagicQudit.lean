@@ -1,8 +1,9 @@
-import FTQCLean.Quantum.BoundMagicQudit.DiscreteWigner
+import FTQCLean.Quantum.BoundMagicQudit.CompositeOdd
 
 /-! Regression checks for multi-qudit bound magic, discrete Wigner theory, Gross's discrete
-Hudson theorem, forward VFGE Theorem 2, and the qutrit Wigner-positivity barrier
-(`BoundMagicQudit/MultiQudit.lean` and `BoundMagicQudit/DiscreteWigner.lean`). -/
+Hudson theorem, forward VFGE Theorem 2, the qutrit Wigner-positivity barrier, and the composite
+odd squarefree dichotomy (`BoundMagicQudit/MultiQudit.lean`, `DiscreteWigner.lean`,
+and `CompositeOdd.lean`). -/
 
 open BoundMagicQudit Matrix
 open scoped ComplexOrder
@@ -117,3 +118,88 @@ example {d : ℕ} [NeZero d] (hp : d.Prime) (h5 : 5 ≤ d) :
         ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
   wigner_negative_not_distillable_prime_all hp h5
+
+-- 9. Composite odd Wigner-positivity of pure bound states & exact squarefree dichotomies
+--    (`CompositeOdd.lean`)
+example {d : ℕ} [NeZero d] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hodd : Odd d) {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hB : proj ψ ∈ boundSet d ι) (u : Lab d ι) :
+    0 ≤ wigner (proj ψ) u :=
+  wigner_nonneg_of_proj_mem_boundSet hodd hψ hB u
+
+example {d : ℕ} [NeZero d] {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (hodd : Odd d) (hnsq : ¬ Squarefree d) :
+    ∃ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 ∧ proj ψ ∈ boundSet d ι ∧
+      (∀ u : Lab d ι, 0 ≤ wigner (proj ψ) u) ∧ proj ψ ∉ pureStab d ι :=
+  exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree hodd hnsq
+
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hodd : Odd d) (hsq : Squarefree d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    proj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u :=
+  proj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ
+
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hodd : Odd d) (hsq : Squarefree d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ :=
+  proj_mem_boundSet_iff_pureStab_of_squarefree hodd hsq hψ
+
+example {d : ℕ} [NeZero d] {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (hodd : Odd d) :
+    (∀ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
+        (proj ψ ∈ pureStab d ι ↔ ∀ u : Lab d ι, 0 ≤ wigner (proj ψ) u)) ↔
+      Squarefree d :=
+  discrete_hudson_pureStab_iff_squarefree hodd
+
+example {d : ℕ} [NeZero d] {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (hodd : Odd d) :
+    (∀ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
+        (proj ψ ∈ boundSet d ι ↔ proj ψ ∈ pureStab d ι)) ↔
+      Squarefree d :=
+  proj_mem_boundSet_iff_pureStab_iff_squarefree hodd
+
+example {d : ℕ} [NeZero d] (hodd : Odd d) (hsq : Squarefree d)
+    {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef)
+    (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u) {κ : Type} [Fintype κ] [DecidableEq κ]
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach ρ₀ κ X →
+      (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
+  Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree hodd hsq hρ₀ h₀ hψ hns
+
+example {d : ℕ} [NeZero d] (hodd : Odd d) (hsq : Squarefree d)
+    {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef)
+    (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u) {κ : Type} [Fintype κ] [DecidableEq κ]
+    {X : Op d κ} (hX : Reach ρ₀ κ X) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hns : proj ψ ∉ pureStab d κ) {c : ℝ} (hc : 0 < c) :
+    X ≠ (c : ℂ) • proj ψ :=
+  hX.exact_not_distillable_of_wigner_nonneg_of_squarefree hodd hsq hρ₀ h₀ hψ hns hc
+
+-- 10. Compactness of `pptOutputs` and full multi-qudit VFGE converse for every squarefree odd `d ≥ 5`
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ] :
+    IsCompact (pptOutputs d κ) :=
+  isCompact_pptOutputs
+
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hnot : proj ψ ∉ boundSet d κ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
+  exists_fidelity_gap_of_proj_not_mem_boundSet hψ hnot
+
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hodd : Odd d) (hsq : Squarefree d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hns : proj ψ ∉ pureStab d κ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
+  exists_fidelity_gap_mem_boundSet_of_squarefree hodd hsq hψ hns
+
+example {d : ℕ} [NeZero d] (hodd : Odd d) (hsq : Squarefree d) (h5 : 5 ≤ d) :
+    ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod d) → ℂ),
+        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
+        ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
+          (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
+  wigner_negative_not_distillable_squarefree_all hodd hsq h5
+
+example {d : ℕ} [NeZero d] (hodd : Odd d) (hsq : Squarefree d) (h5 : 5 ≤ d) :
+    ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op d κ), Reach σ κ X →
+        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ :=
+  wigner_negative_exact_not_distillable_squarefree_all hodd hsq h5

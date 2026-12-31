@@ -22,8 +22,32 @@ from the paper's route in the following places.
    `BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all`) closes the multi-qudit
    reduction for every odd prime `d ≥ 5` (and `proj_mem_boundSet_iff_pureStab` /
    `exists_fidelity_gap_mem_boundSet` for every odd prime `d ≥ 3`) and every finite register `κ` by
-   explicit Clifford peeling of single-site `Z` eigenvectors. What remains outside scope:
-   - for composite odd `d`, the step from "Weyl eigenvector" to "stabilizer state".
+   explicit Clifford peeling of single-site `Z` eigenvectors. `CompositeOdd.lean` settles composite
+   odd dimensions sharply:
+   - `BoundMagicQudit.wigner_nonneg_of_proj_mem_boundSet` proves every pure state in `boundSet d ι`
+     is Wigner-positive for every odd `d ≥ 1`;
+   - `BoundMagicQudit.proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
+     `BoundMagicQudit.proj_mem_boundSet_iff_pureStab_of_squarefree`, and
+     `BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`
+     extend Gross's discrete Hudson theorem, exact pure-state equality on `B_n^{(d)}`, and forward
+     VFGE Theorem 2 to **every squarefree odd `d`** via CRT tensor decomposition;
+   - `BoundMagicQudit.exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`,
+     `BoundMagicQudit.discrete_hudson_pureStab_iff_squarefree`, and
+     `BoundMagicQudit.proj_mem_boundSet_iff_pureStab_iff_squarefree` prove that both statements
+     fail for every non-squarefree odd `d` (`p² ∣ d`, e.g. `d = 9`), characterizing their exact
+     scope as `Squarefree d`;
+   - via Choi's theorem (`ChoiRectangular.isKrausCP_iff_choiMatrix_posSemidef`),
+     `BoundMagicQudit.isCompact_pptOutputs`,
+     `BoundMagicQudit.exists_fidelity_gap_of_proj_not_mem_boundSet`,
+     `BoundMagicQudit.exists_fidelity_gap_mem_boundSet_of_squarefree`,
+     `BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
+     `BoundMagicQudit.wigner_negative_not_distillable_squarefree_all`, and
+     `BoundMagicQudit.wigner_negative_exact_not_distillable_squarefree_all` upgrade Luo's full
+     multi-qudit VFGE converse from odd primes to **every squarefree odd dimension `d ≥ 5`** and
+     every pure non-stabilizer target `ψ` on every finite register `κ`.
+   What remains outside scope: non-squarefree odd `d` multi-qudit counterexamples against all pure
+   non-Clifford targets outside `B_n^{(d)}` (where `B_n^{(d)}` itself contains pure Wigner-positive
+   subgroup states outside `pureStab d ι`).
 4. **The `d = 3` case and structural barrier.** `DiscreteWigner.lean` proves that every
    `ρ ∈ B_n^{(3)}` (and every state reachable from it by stabilizer operations) has nonnegative
    discrete Wigner function on every finite register (`BoundMagicQudit.wigner_nonneg_of_mem_boundSet_three`,
