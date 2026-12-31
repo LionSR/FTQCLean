@@ -21,11 +21,6 @@ namespace FTQCLean.FaultRecordLaw
 variable {Loc Ω K : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
 variable (a : FaultRecordLaw Loc Ω)
 
-/-- Mass of a predicate on the original fault-pattern/record pair. -/
-noncomputable def jointEventMass (E : Finset Loc → Ω → Prop) : ℝ := by
-  classical
-  exact ∑ F : Finset Loc, ∑ o with E F o, a.joint F o
-
 /-- An event can only use physical fault patterns supporting a positive-mass
 branch of that event. This is not a conditional probability bound. -/
 theorem jointEventMass_le_marginal (E : Finset Loc → Ω → Prop)

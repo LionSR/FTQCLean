@@ -154,7 +154,7 @@ theorem gadS_ne_ec (j : L) (g : Fin (gadLen (P.lookup j))) (k : EdLnk P) (e : Fi
 theorem chkMeas_of_lookup {j : L} {q : Q} (hl : P.lookup j = some (.meas q))
     (Φ : Site P → Fault) :
     chkMeas β Φ j =
-      pIn (mPic (β j)) Φ j q + measMu (β j) (mPic (β j)) (gadF (mPic (β j)) Φ j) := by
+      pIn (AGP.Compile.readPic (β j)) Φ j q + measMu (β j) (AGP.Compile.readPic (β j)) (gadF (AGP.Compile.readPic (β j)) Φ j) := by
   unfold chkMeas
   split <;> simp_all
 

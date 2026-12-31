@@ -505,8 +505,8 @@ theorem accepts_ft_iff (D : CSSTower.Circuit (Option Out)) (hPI : D.IsPrepInit)
     by_cases hj : ∃ q, D.prog.lookup j = some (.meas q)
     · obtain ⟨q, hq⟩ := hj
       have hx := mem_of_lookup_eq_some hq
-      rw [← chkMeas_all D.basis D.nodup hH (mPic (D.basis j)) Φ ω _
-        (hrec (mPic (D.basis j))) hx (basis_mPic _)]
+      rw [← chkMeas_all D.basis D.nodup hH (AGP.Compile.readPic (D.basis j)) Φ ω _
+        (hrec (AGP.Compile.readPic (D.basis j))) hx (basis_mPic _)]
       refine bits_congr fun n _ => ?_
       unfold gadRec
       split_ifs with h
@@ -642,7 +642,7 @@ variable (β : L → Bool) (Φ : Site P → Fault) (ω : Site P → Bool)
 
 theorem simW_of_prep {j : L} {q : Q} (h : P.lookup j = some (.prep q)) :
     simW β Φ ω j = bits (prepTapeA (β j)) (gadW ω j) +
-      gadLam (prepOps (β j)) 6 (rndPic (β j)) 0 (gadF (rndPic (β j)) Φ j) := by
+      gadLam (prepOps (β j)) 6 (AGP.Compile.randPic (β j)) 0 (gadF (AGP.Compile.randPic (β j)) Φ j) := by
   unfold simW
   split
   · rfl

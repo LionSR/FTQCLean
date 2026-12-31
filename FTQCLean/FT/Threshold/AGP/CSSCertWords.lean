@@ -45,21 +45,21 @@ variable {Q : Type}
 
 /-- **The verifier measurements of the EC gadgets of a certificate**: read in the picture of the
 ancilla `h`, the location `verLoc h + c` of the EC gadget of index `k` measures the qubit
-`verBase (ancPic h) k + c` of the verifier block of that ancilla. -/
+`verBase (readPic h) k + c` of the verifier block of that ancilla. -/
 theorem measuredIn_exSpec_ver (b : Bool) (op : CSSTower.Op Q) (h : Bool) :
     ∀ k < nIn op + nOut op, ∀ c < 7,
       ((exSpec b op).opAt (ecStart op (gadOps b op).length k + verLoc h + c)).measuredIn
-        (ancPic h) = some (AGP.verBase (ancPic h) k + c) := by
+        (readPic h) = some (AGP.verBase (readPic h) k + c) := by
   cases op <;> cases b <;> cases h <;>
     simp only [exSpec, nIn, nOut, arity, CSSTower.Op.isPrep, Bool.false_eq_true, ↓reduceIte,
-      gadOps, ecStart, verLoc, ancPic] <;> decide +kernel
+      gadOps, ecStart, verLoc, readPic] <;> decide +kernel
 
 /-- **The verifier measurement of a preparation certificate**: read in the picture of the
 preparation, the location `43 + c` measures the qubit `7 + c` of the verifier block. -/
 theorem measuredIn_exSpec_prepVer (b : Bool) (q : Q) :
-    ∀ c < 7, ((exSpec b (CSSTower.Op.prep q)).opAt (43 + c)).measuredIn (ownPic b) =
+    ∀ c < 7, ((exSpec b (CSSTower.Op.prep q)).opAt (43 + c)).measuredIn (readPic b) =
       some (7 + c) := by
-  cases b <;> simp only [exSpec, ownPic] <;> decide +kernel
+  cases b <;> simp only [exSpec, readPic] <;> decide +kernel
 
 /-- `AGP.ofBits f N` has `N` bits. -/
 theorem ofBits_lt_two_pow (f : ℕ → Bool) : ∀ N, ofBits f N < 2 ^ N

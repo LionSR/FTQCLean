@@ -66,12 +66,7 @@ namespace FaultRecordLaw
 variable {Loc Ω : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
 variable (a : FaultRecordLaw Loc Ω)
 
-/-- Probability of an event on the pair (fault set, record). -/
-noncomputable def pairMass (E : Finset Loc → Ω → Prop) : ℝ := by
-  classical
-  exact ∑ F : Finset Loc, ∑ o with E F o, a.joint F o
-
-theorem pairMass_nonneg (E : Finset Loc → Ω → Prop) : 0 ≤ a.pairMass E := by
+theorem pairMass_nonneg (E : Finset Loc → Ω → Prop) : 0 ≤ a.jointEventMass E := by
   classical
   exact sum_nonneg fun F _ => sum_nonneg fun o _ => a.joint_nonneg F o
 
@@ -82,11 +77,11 @@ theorem pairMass_le_prod {ι : Type*} (T : Finset ι) (Mal : ι → Finset (Fins
     (E : Finset Loc → Ω → Prop)
     (hE : ∀ F o, 0 < a.joint F o → E F o → ∃ g : ι → Finset Loc,
       (∀ x ∈ T, g x ∈ Mal x ∧ g x ⊆ F) ∧ ∀ x ∈ T, ∀ y ∈ T, x ≠ y → Disjoint (g x) (g y)) :
-    a.pairMass E ≤ ∏ x ∈ T, a.budget (Mal x) := by
+    a.jointEventMass E ≤ ∏ x ∈ T, a.budget (Mal x) := by
   classical
   let P := fun F => ∃ o, 0 < a.joint F o ∧ E F o
-  have h1 : a.pairMass E ≤ ∑ F with P F, ∑ o, a.joint F o := by
-    unfold pairMass
+  have h1 : a.jointEventMass E ≤ ∑ F with P F, ∑ o, a.joint F o := by
+    unfold jointEventMass
     rw [sum_filter]
     refine sum_le_sum fun F _ => ?_
     split_ifs with hF
@@ -100,9 +95,9 @@ theorem pairMass_le_prod {ι : Type*} (T : Finset ι) (Mal : ι → Finset (Fins
 theorem pairMass_le_sum {κ : Type*} [Fintype κ] (E : Finset Loc → Ω → Prop)
     (G : κ → Finset Loc → Ω → Prop)
     (h : ∀ F o, 0 < a.joint F o → E F o → ∃ c, G c F o) :
-    a.pairMass E ≤ ∑ c, a.pairMass (G c) := by
+    a.jointEventMass E ≤ ∑ c, a.jointEventMass (G c) := by
   classical
-  unfold pairMass
+  unfold jointEventMass
   have key : ∀ F, ∑ o with E F o, a.joint F o ≤ ∑ c, ∑ o with G c F o, a.joint F o := by
     intro F
     refine le_trans ?_ (sum_filter_exists_le univ (fun c o => G c F o) _ (a.joint_nonneg F))
@@ -169,7 +164,7 @@ probability at most `∏_{i ∈ slots of T} (∑_{j ≤ m} q ^ j) * pb ^ #(T ∩
 theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifies a)
     {pb q : ℝ} (hpb : ∀ v j, a.rates (c.emb v j) ≤ pb)
     (hq : ∀ i j, a.budget (c.rejectWitness i j) ≤ q) (T : Finset X) :
-    a.pairMass (fun F o => T ⊆ c.delivered F o) ≤
+    a.jointEventMass (fun F o => T ⊆ c.delivered F o) ≤
       ∏ i ∈ T.image c.slot, (∑ j : Fin (m + 1), q ^ j.val) *
         pb ^ #(T.filter fun v => c.slot v = i) := by
   classical
@@ -195,7 +190,7 @@ theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifi
   refine (a.pairMass_le_sum _ G hcover).trans ?_
   -- bound each alternative by the disjoint-witness product
   have hbound : ∀ ch : I → Fin (m + 1),
-      a.pairMass (G ch) ≤ ∏ i : I, q ^ (ch i).val * pb ^ #(Ti i.val) := by
+      a.jointEventMass (G ch) ≤ ∏ i : I, q ^ (ch i).val * pb ^ #(Ti i.val) := by
     intro ch
     let img : I → Finset Loc := fun i => (Ti i.val).image fun v => c.emb v (ch i)
     let Mal : I × Fin (m + 1) → Finset (Finset Loc) := fun x =>
@@ -213,7 +208,7 @@ theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifi
         rwa [(mem_filter.mp hv).2] at this
       · rw [mem_singleton.mp hS]
         exact empty_subset _
-    have h1 : a.pairMass (G ch) ≤ ∏ x : I × Fin (m + 1), a.budget (Mal x) := by
+    have h1 : a.jointEventMass (G ch) ≤ ∏ x : I × Fin (m + 1), a.budget (Mal x) := by
       refine a.pairMass_le_prod univ Mal (G ch) fun F o hpos hG => ?_
       have hw : ∀ x : I × Fin (m + 1), ∃ S ∈ Mal x, S ⊆ F := by
         intro x
@@ -264,7 +259,7 @@ theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifi
           congr 2
           change #{j : Fin (m + 1) | j.val < (ch i).val} = (ch i).val
           rw [Fin.card_filter_val_lt, min_eq_right (ch i).isLt.le]
-  calc ∑ ch : I → Fin (m + 1), a.pairMass (G ch)
+  calc ∑ ch : I → Fin (m + 1), a.jointEventMass (G ch)
       ≤ ∑ ch : I → Fin (m + 1), ∏ i : I, q ^ (ch i).val * pb ^ #(Ti i.val) :=
         sum_le_sum fun ch _ => hbound ch
     _ = ∏ i : I, ∑ j : Fin (m + 1), q ^ j.val * pb ^ #(Ti i.val) :=
@@ -277,9 +272,9 @@ theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifi
 omit [DecidableEq K] in
 theorem sum_filter_deliveredJoint (a : FaultRecordLaw Loc Ω) (P : Finset X → Prop)
     [DecidablePred P] :
-    ∑ D with P D, ∑ o, c.deliveredJoint a D o = a.pairMass (fun F o => P (c.delivered F o)) := by
+    ∑ D with P D, ∑ o, c.deliveredJoint a D o = a.jointEventMass (fun F o => P (c.delivered F o)) := by
   classical
-  unfold deliveredJoint FaultRecordLaw.pairMass
+  unfold deliveredJoint FaultRecordLaw.jointEventMass
   rw [sum_comm]
   have h : ∀ o : Ω, ∑ D with P D, ∑ F with c.delivered F o = D, a.joint F o =
       ∑ F with P (c.delivered F o), a.joint F o := by
@@ -319,7 +314,7 @@ theorem isLocalStochastic_delivered [DecidableEq X] (a : FaultRecordLaw Loc Ω) 
     have h := c.sum_filter_deliveredJoint a (fun _ => True)
     simp only [filter_true] at h
     rw [h]
-    unfold FaultRecordLaw.pairMass
+    unfold FaultRecordLaw.jointEventMass
     simp only [filter_true]
     exact a.stochastic.sum_eq_one
   sum_superset_le T := by

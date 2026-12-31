@@ -293,10 +293,6 @@ theorem syn_ecWord_record_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → Bo
   exact (liveWords_ft hC p ω).1 x hx
     (by rw [← isMeasAt_of_mem (j := x.1) (op := x.2) hx, e, hk]) k e.symm
 
-/-- The picture that reads a basis. -/
-def readPic (b : Bool) : Pic :=
-  if b then .Z else .X
-
 theorem basis_readPic (b : Bool) : (readPic b).basis b = false := by
   cases b <;> rfl
 

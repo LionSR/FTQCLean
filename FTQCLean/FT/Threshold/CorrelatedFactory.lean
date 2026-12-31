@@ -33,6 +33,11 @@ namespace FaultRecordLaw
 variable {Loc Ω : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
 variable (a : FaultRecordLaw Loc Ω)
 
+/-- Mass of a predicate on the original fault-pattern/record pair. -/
+noncomputable def jointEventMass (E : Finset Loc → Ω → Prop) : ℝ := by
+  classical
+  exact ∑ F : Finset Loc, ∑ o with E F o, a.joint F o
+
 /-- Probability of a record event after forgetting the physical fault set. -/
 noncomputable def eventMass (E : Ω → Prop) : ℝ := by
   classical

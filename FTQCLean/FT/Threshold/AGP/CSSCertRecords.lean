@@ -50,7 +50,7 @@ theorem readPic_basis_of_measuredIn {p : Pic} {o : AGP.Op} {q : ℕ}
 preparation read in its own picture, the verifier word of the preparation gadget. -/
 theorem accepts_exSpec {Q : Type} (b : Bool) (op : CSSTower.Op Q) {p : Pic} {y : ℕ}
     (hv : ∀ e < nIn op + nOut op, accW (wd y (AGP.verBase p e)) = true)
-    (hg : op.isPrep = true → p = ownPic b → accW (wd y 7) = true) :
+    (hg : op.isPrep = true → p = readPic b → accW (wd y 7) = true) :
     (exSpec b op).Accepts p y := by
   cases op with
   | prep q => exact accepts_prepSpec (hg rfl) (hv 0 (by simp [nIn, nOut, arity]))
@@ -251,7 +251,7 @@ include hy
 
 /-- **The verifier words of the certificate** are the verifier words of the ancillas of the EC
 gadgets of the links of `j`. -/
-theorem wd_verBase_eq_verWord {e : ℕ} (he : e < nIn op + nOut op) (h : Bool) (hp : ancPic h = p) :
+theorem wd_verBase_eq_verWord {e : ℕ} (he : e < nIn op + nOut op) (h : Bool) (hp : readPic h = p) :
     wd y (AGP.verBase p e) =
       verWord C.prog C.basis (fun _ => true) (Sum.inl (exLink hPI hMF hj e, h)) F ω := by
   subst hp
@@ -282,7 +282,7 @@ theorem wd_verBase_eq_verWord {e : ℕ} (he : e < nIn op + nOut op) (h : Bool) (
 
 /-- **The verifier word of a preparation certificate** is the verifier word of the ancilla of the
 preparation gadget. -/
-theorem wd_seven_eq_verWord {q : C.Q} (hop : op = .prep q) (hp : p = ownPic (C.basis j))
+theorem wd_seven_eq_verWord {q : C.Q} (hop : op = .prep q) (hp : p = readPic (C.basis j))
     (u : PrepAt C.prog j) :
     wd y 7 = verWord C.prog C.basis (fun _ => true) (Sum.inr ⟨j, u⟩) F ω := by
   subst hop hp

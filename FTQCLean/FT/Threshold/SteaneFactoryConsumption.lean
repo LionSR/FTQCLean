@@ -17,6 +17,13 @@ possibly rejected, unused attempt.
 open Matrix Finset Steane713.Ancilla
 open GateTeleportation (tensorBlock)
 
+namespace Steane713.Syndrome.CNOT
+
+/-- The two registers holding the words `x` and `y`. -/
+def pack (x y : Word) : Registers := fun p => if p.1 then y p.2 else x p.2
+
+end Steane713.Syndrome.CNOT
+
 namespace Steane713.Syndrome.Layout
 
 abbrev Banks := Bool → Word
@@ -26,11 +33,9 @@ abbrev ThreeKet := Word → Banks → ℂ
 def place (b : Bool) (u : JointKet) (v : Ket) : ThreeKet := fun x s =>
   u (config x (s b)) * v (s (!b))
 
-private def address (x y : Word) : Registers := fun j => if j.1 then y j.2 else x j.2
-
 /-- Apply a matrix to the data and a fixed resident bank in the three-block coordinates. -/
 noncomputable def liftPair (b : Bool) (U : Matrix Registers Registers ℂ) (v : ThreeKet) :
-    ThreeKet := fun x s => ∑ t : Registers, U (address x (s b)) t *
+    ThreeKet := fun x s => ∑ t : Registers, U (CNOT.pack x (s b)) t *
       v (fun i => t (false, i)) (Function.update s b (fun i => t (true, i)))
 
 /-- The two-bank wiring realizes the ordinary data-candidate matrix on either fixed
@@ -45,7 +50,7 @@ theorem fixed_pair (b : Bool) (U : Matrix Registers Registers ℂ) (d v w : Ket)
     Matrix.mulVec, dotProduct, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro t _
-  exact (mul_assoc (U (address x (s b)) t) _ (w (s (!b)))).symm
+  exact (mul_assoc (U (CNOT.pack x (s b)) t) _ (w (s (!b)))).symm
 
 /-- Raw branch on the original data wires, contracting the chosen candidate in its
 syndrome basis and the unused candidate at its own Z record. -/

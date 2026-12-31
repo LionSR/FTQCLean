@@ -149,7 +149,7 @@ theorem fails_restSpec (p : Pic) (s : ℕ) : restSpec.Fails p s ↔
 the change of parity from the input to the measured word and the syndromes of both relative to the
 EC gadget sum to `1`. -/
 theorem fails_measSpec (x : Bool) (p : Pic) (s : ℕ) : (measSpec x).Fails p s ↔
-    p = ownPic x ∧ (CSSTower.par (wd s 0 + wd s 126) + nzW (wd s 0 + wd s (ancBase p 0)) +
+    p = readPic x ∧ (CSSTower.par (wd s 0 + wd s 126) + nzW (wd s 0 + wd s (ancBase p 0)) +
       nzW (wd s 126 + wd s (ancBase p 0))) = true := by
   simp only [Spec.Fails, measSpec, List.map_cons, List.map_nil, List.getD_cons_succ,
     List.getD_cons_zero, Bool.and_eq_true, decide_eq_true_eq]
@@ -160,9 +160,9 @@ theorem fails_measSpec (x : Bool) (p : Pic) (s : ℕ) : (measSpec x).Fails p s �
 the parity of the output and the syndromes of the EC gadget and of the output relative to it sum
 to `1`. -/
 theorem fails_prepSpec (plus : Bool) (p : Pic) (s : ℕ) : (prepSpec plus).Fails p s ↔
-    p = ownPic plus ∧ (CSSTower.par (wd s 0) + nzW (wd s (ancBase p 0)) +
+    p = readPic plus ∧ (CSSTower.par (wd s 0) + nzW (wd s (ancBase p 0)) +
       nzW (wd s 0 + wd s (ancBase p 0))) = true := by
-  by_cases hp : p = ownPic plus
+  by_cases hp : p = readPic plus
   · simp only [Spec.Fails, prepSpec, hp, ↓reduceIte, List.map_cons, List.map_nil,
       List.getD_cons_succ, List.getD_cons_zero, decide_true, Bool.true_and, true_and]
     rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero, xw_one, xw_one,
@@ -216,11 +216,11 @@ theorem accepts_measSpec {x : Bool} {p : Pic} {s : ℕ} (h0 : accW (wd s (AGP.ve
 /-- **The preparation exRec accepts** when the verifier word of its EC gadget is accepted and, in
 the picture of the preparation, the verifier word of the preparation gadget. -/
 theorem accepts_prepSpec {plus : Bool} {p : Pic} {s : ℕ}
-    (hg : p = ownPic plus → accW (wd s 7) = true) (h0 : accW (wd s (AGP.verBase p 0)) = true) :
+    (hg : p = readPic plus → accW (wd s 7) = true) (h0 : accW (wd s (AGP.verBase p 0)) = true) :
     (prepSpec plus).Accepts p s := by
   intro i hi
   rw [valAt_fsig]
-  by_cases hp : p = ownPic plus
+  by_cases hp : p = readPic plus
   · simp only [prepSpec, hp, ↓reduceIte] at hi ⊢
     interval_cases i
     · exact (fval_vf_eq_zero_iff _ s).mpr (by rw [xw_one]; exact hg hp)

@@ -157,7 +157,7 @@ theorem exists_goodCert :
   obtain ⟨y, h1, h2, h3, h4⟩ := exists_certY_record hPI hMF hj hi hji p ψ ω
   have hA : (exSpec (C.basis j) op).Accepts p y := by
     refine accepts_exSpec (C.basis j) op (fun e he => ?_) (fun hp hown => ?_)
-    · have hh : ancPic (p == .Z) = p := by cases p <;> rfl
+    · have hh : readPic (p == .Z) = p := by cases p <;> rfl
       rw [wd_verBase_eq_verWord hPI hMF hj h4 he (p == .Z) hh]
       exact hacc e he _
     · obtain ⟨q, rfl⟩ : ∃ q, op = .prep q := by
@@ -194,7 +194,7 @@ theorem decAp_wait {q : C.Q} (hop : op = .wait q) :
   exact dec_rest (hsyn.trans (congrArg CSSTower.syn hE0.symm)) hF
 
 /-- **A correct preparation exRec decodes its output to `0`** in the picture of its preparation. -/
-theorem decAp_prep {q : C.Q} (hop : op = .prep q) (hp : p = ownPic (C.basis j)) :
+theorem decAp_prep {q : C.Q} (hop : op = .prep q) (hp : p = readPic (C.basis j)) :
     decAp C (fun _ => true) ψ ω p (exLink hPI hMF hj 0) = false := by
   subst hop
   obtain ⟨y, hF, hO, -, hE, -⟩ := exists_goodCert hPI hMF hj hi hji ψ ω p hS hacc hpr
@@ -213,7 +213,7 @@ theorem decAp_prep {q : C.Q} (hop : op = .prep q) (hp : p = ownPic (C.basis j)) 
 
 /-- **A correct measurement exRec decodes its record to its input** in the picture of its
 measurement. -/
-theorem decRp_meas {q : C.Q} (hop : op = .meas q) (hp : p = ownPic (C.basis j)) :
+theorem decRp_meas {q : C.Q} (hop : op = .meas q) (hp : p = readPic (C.basis j)) :
     (track C.prog p C.basis ((ft C (fun _ => true)).record ψ ω)).reg j =
       decAp C (fun _ => true) ψ ω p (exLink hPI hMF hj 0) := by
   subst hop

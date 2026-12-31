@@ -340,7 +340,7 @@ theorem verSite_ec (k : Lnk P) (h : Bool) (i : Fin 7) :
 /-- **The verifier word as a record of one picture**: that of the basis `h` of the verifier. -/
 theorem verWord_eq_run (x : AInst P) (h : Bool) (hb : ∀ i, sBasis P β zf (verSite x i) = h)
     (ψ : Site P → CSSTower.Fault) (ω : Site P → Bool) :
-    verWord P β zf x ψ ω = fun i => (CSSTower.run (fun s => (ancPic h).basis (sBasis P β zf s))
+    verWord P β zf x ψ ω = fun i => (CSSTower.run (fun s => (readPic h).basis (sBasis P β zf s))
       (attProg P β zf x) (fun s => if h then (ψ s).2 else (ψ s).1) ω 0).r (verSite x i) := by
   funext i
   simp only [verWord, hb i, runAtt]
@@ -350,7 +350,7 @@ theorem verWord_eq_run (x : AInst P) (h : Bool) (hb : ∀ i, sBasis P β zf (ver
 the attempts. -/
 theorem verWord_zero_ec (k : Lnk P) (h : Bool) (ω : Site P → Bool) :
     verWord P β zf (Sum.inl (k, h)) 0 ω =
-      wd (pieceRun (ecSegA (zf k)) (ancPic h) (fun a => ω (ecSiteN P k a)) 0) (verBase h) := by
+      wd (pieceRun (ecSegA (zf k)) (readPic h) (fun a => ω (ecSiteN P k a)) 0) (verBase h) := by
   have hb : ∀ i, sBasis P β zf (verSite (Sum.inl (k, h)) i) = h := fun i => by
     have hi : verLoc h + i < 142 := by cases h <;> simp [verLoc] <;> omega
     rw [verSite_ec, sBasis_ecSiteN P β zf k hi, basis_ecVer (zf k) h i i.isLt]
@@ -376,8 +376,8 @@ theorem verWord_zero_ec (k : Lnk P) (h : Bool) (ω : Site P → Bool) :
     have := congrArg Fin.val e
     simpa [Fin.val_ofNat, Nat.mod_eq_of_lt (show a < 142 by omega),
       Nat.mod_eq_of_lt (show a' < 142 by omega)] using this
-  have hβ : ∀ a < (ecSegA (zf k)).length, (ancPic h).basis (sBasis P β zf (ecSiteN P k a)) =
-      (ancPic h).basis ((ecSegA (zf k)).getD a (.restG 0)).basis := fun a ha => by
+  have hβ : ∀ a < (ecSegA (zf k)).length, (readPic h).basis (sBasis P β zf (ecSiteN P k a)) =
+      (readPic h).basis ((ecSegA (zf k)).getD a (.restG 0)).basis := fun a ha => by
     rw [length_ecSegA] at ha
     rw [sBasis_ecSiteN P β zf k (by omega), getD_ecSegA (zf k) ha]
   have hS : ∀ a < (ecSegA (zf k)).length, ∀ q ∈ ((ecSegA (zf k)).getD a (.restG 0)).qubits,
@@ -397,7 +397,7 @@ theorem verWord_zero_ec (k : Lnk P) (h : Bool) (ω : Site P → Bool) :
         simp [verBase, ecQAnc, h1, h2]
   rw [hF, attProg_ec]
   simp only [verSite_ec]
-  exact rec_filter_piece 42 (ecSegA (zf k)) (isCSSOn_ecSegA _) ecU hum hU hι hlab (ancPic h) hβ ω
+  exact rec_filter_piece 42 (ecSegA (zf k)) (isCSSOn_ecSegA _) ecU hum hU hι hlab (readPic h) hβ ω
     (ecAncBlk P k h) hS (isMeasuredLast_ecSegA _)
     (by rw [length_ecSegA]; cases h <;> simp [verLoc]) (measuredIn_ecSegA _ h) hin
 
@@ -487,7 +487,7 @@ theorem verSite_prep {j : L} (u : PrepAt P j) (i : Fin 7) :
 attempt. -/
 theorem verWord_zero_prep {j : L} (u : PrepAt P j) (ω : Site P → Bool) :
     verWord P β zf (Sum.inr ⟨j, u⟩) 0 ω =
-      wd (pieceRun (prepSegA (β j)) (ancPic (β j)) (fun a => ω (prepSiteN P u a)) 0) 7 := by
+      wd (pieceRun (prepSegA (β j)) (readPic (β j)) (fun a => ω (prepSiteN P u a)) 0) 7 := by
   obtain ⟨q, hq⟩ := exists_prep P u
   have hb : ∀ i, sBasis P β zf (verSite (Sum.inr ⟨j, u⟩) i) = β j := fun i => by
     rw [verSite_prep, sBasis_prepSiteN P β zf u hq (by omega), basis_prepVer _ i i.isLt]
@@ -513,15 +513,15 @@ theorem verWord_zero_prep {j : L} (u : PrepAt P j) (ω : Site P → Bool) :
     simpa [prepLoc, Nat.mod_eq_of_lt (show a < 57 by omega),
       Nat.mod_eq_of_lt (show a' < 57 by omega)] using this
   have hβ : ∀ a < (prepSegA (β j)).length,
-      (ancPic (β j)).basis (sBasis P β zf (prepSiteN P u a)) =
-      (ancPic (β j)).basis ((prepSegA (β j)).getD a (.restG 0)).basis := fun a ha => by
+      (readPic (β j)).basis (sBasis P β zf (prepSiteN P u a)) =
+      (readPic (β j)).basis ((prepSegA (β j)).getD a (.restG 0)).basis := fun a ha => by
     rw [length_prepSegA] at ha
     rw [sBasis_prepSiteN P β zf u hq (by omega), getD_prepSegA _ ha]
   rw [hF, attProg_prep P β zf u hq]
   simp only [verSite_prep]
   exact rec_filter_piece 14 (prepSegA (β j)) (isCSSOn_prepSegA _) (fun n => decide (n < 14))
     (fun n hn => by simpa using hn)
-    (fun o ho n hn => by simpa using (isCSSOn_prepSegA _ o ho).1 n hn) hι hlab (ancPic (β j)) hβ
+    (fun o ho n hn => by simpa using (isCSSOn_prepSegA _ o ho).1 n hn) hι hlab (readPic (β j)) hβ
     ω (fun _ => true) (fun _ _ _ _ _ _ => rfl) (isMeasuredLast_prepSegA _)
     (by rw [length_prepSegA]) (measuredIn_prepSegA _) fun _ _ => rfl
 

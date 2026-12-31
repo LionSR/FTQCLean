@@ -402,14 +402,14 @@ theorem levelReduces_measX (I : Type*) [Fintype I] {N : ℕ} [NeZero N] (hN : 3 
 /-- The ancillas of a preparation exRec: the prepared block, checked by its verifier in the picture
 of the preparation, and the two ancillas of the trailing EC gadget. -/
 def prepAnc (plus : Bool) : Fin 3 → Pic × ℕ :=
-  ![(ownPic plus, 0), (ownPic plus, 1), (ownPic (!plus), 0)]
+  ![(AGP.Compile.readPic plus, 0), (AGP.Compile.readPic plus, 1), (AGP.Compile.readPic (!plus), 0)]
 
 /-- The ancilla of a location of a preparation exRec, if any: the prepared block for the
 encoders, the verifying `CNOT`s and the measurement of the verifier (locations `0, …, 49`), and
 the ancillas of the trailing EC gadget (from location `57`). -/
 def prepSlot (plus : Bool) (l : ℕ) : Option (Fin 3) :=
   if l < 50 then some 0
-  else if 57 ≤ l ∧ l < 199 then (kindOf (l - 57)).map fun p => if p = ownPic plus then 1 else 2
+  else if 57 ≤ l ∧ l < 199 then (kindOf (l - 57)).map fun p => if p = AGP.Compile.readPic plus then 1 else 2
   else none
 
 /-- **The certificate of a preparation exRec**. -/

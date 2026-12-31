@@ -221,7 +221,7 @@ theorem correct_psDec (j : C.L) (hPI : C.PrepInitAt j) (hMF : C.MeasFinalAt j)
       have ht0 : t = 0 := by change t < 1 at ht; omega
       subst ht0
       change exLink hPI hMF hx 0 = k at e
-      have hown := decAp_prep hPI hMF hx hi hji (cutFaults j cut ψ) 0 (ownPic (C.basis j)) hS'
+      have hown := decAp_prep hPI hMF hx hi hji (cutFaults j cut ψ) 0 (readPic (C.basis j)) hS'
         hacc' hpr' rfl rfl
       rw [e, hout hk hc] at hown
       have huniq : ∀ k' : C.Link, k'.val.1 = j → k' = k := fun k' hk' => by

@@ -28,8 +28,6 @@ namespace Clock
 
 variable {m k : ℕ} {A B : Type}
 
-abbrev Active (m : ℕ) := ActiveAddr → Ports m
-
 /-- One implementation for the entire family of possible supplies.
 Only a load can inspect a child. In particular, the next instruction
 cannot depend on a child that has not yet reached its load tick.
