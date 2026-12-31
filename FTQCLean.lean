@@ -3048,6 +3048,7 @@ import FTQCLean.ForMathlib.Analysis.RareEntropy
 import FTQCLean.ForMathlib.Analysis.FiniteCLT
 import FTQCLean.ForMathlib.Analysis.NormalTail
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
+import FTQCLean.FT.Reliability
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
 import FTQCLean.FT.Assumptions.DephasingStorageBGH

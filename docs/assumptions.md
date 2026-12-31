@@ -36,6 +36,34 @@ listed. Open gaps in the sources are in [open-gaps.md](open-gaps.md).
 | `DephasingStorageClifford.storage_bound_of_step`, `storage_bound_of_step_persp`, `storage_bound_of_window`, `clifford_storage_bound_of_third`, `clifford_storage_time_theta_upper` | `FT/Assumptions/DephasingStorageClifford.lean`, `DephasingStorageCliffordExtra.lean` | The per-step contraction of the Le Cam affinity `β` of the frame law against the entropy produced in the step (hypothesis `hstep`), the conjecture `conj:beta` of docs/new-results/bgh-log-clifford.tex, or its windowed form `conj:window`. It is not proved; numerics suggest that the per-step form fails as `p → 0` for general laws, while the windowed form held in every test. The theorems derive `T log(c p T / 8ε) ≤ C E / p`, its `T ≤ 3T'` lift, and `O(n / (p log(n / ε)))` from it. |
 | `DephasingStorageGeneral.storage_time_of_tradeoff`, `DephasingStorageGeneral.storage_time_theta_upper` | `FT/Assumptions/DephasingStorageGeneral.lean`, `DephasingStorageGeneralExtra.lean` | The windowed entropy–damage inequality `DephasingStorageGeneral.WindowedTradeoff`, the conjecture `conj:window` of docs/new-results/bgh-log-general.tex: over every window of `K` steps with any unitaries, the increase of the Pauli–Helstrom sum is at least `c p K exp(-C e / (p K))`, with `e` the entropy produced, while the sum stays below `λ₀`. It is not proved. The per-step form is refuted numerically (Proposition `prop:band` of the note); the windowed form held on the tested family, with identity unitaries only. |
 
+## Hypotheses in the reliability bounds
+
+The names in the table are relative to `Reliability`. The hypotheses distinguish a
+finite inequality from its application to a circuit. The individual files are
+listed in [the import module](../FTQCLean/FT/Reliability.lean).
+
+| Theorem | File in `FTQCLean/FT/Reliability/` | What an application must supply |
+| --- | --- | --- |
+| `Measurement.dimension_deficit` | `Cuts/Suffix.lean` | Two normalized multilinear measurements satisfying the local perturbation and reset conditions, and an outcome probability bounded by the geometric mean of the two squared norms. |
+| `Causal.average` | `Cuts/CausalCut.lean` | A factorization of each history through the cut and a predictable law for the inserted words. |
+| `Budget.bell_ledger` | `Entropy/Ledger.lean` | An entropy production inequality at each step. The file verifies it for dephasing and a semigroup with two Pauli directions. |
+| `Potts.supporting_line` | `Profiles/PottsTail.lean` | A centered scalar law satisfying the lower-tail comparison of Gao and Zhao (3.6), and a supporting line for the scalar deficit. The passage from density matrices to such a law is separate. |
+| `Storage.Frame.stored` | `Storage/PhysicalMemory.lean` | A presentation of the sign basis and a bound on the one-round probability of a bad pattern for each selected representative. |
+| `CyclicAccess.width` | `Circuits/CyclicAccess.lean` | The rules for winning intervals and the bounds on total and incremental entropy. |
+| `SpaceLabels.transport` | `Circuits/SpaceTransport.lean` | A distance bound for the graph of the linear transform, separation of the labels and a bound on the distance of a subspace to the inner code. |
+| `Observation.guarded_rows` | `Measurement/GuardParity.lean` | The comparison equations on binary rows and the separation hypothesis on the fixed family of checks. |
+
+The subsystem construction in [CleanQubit](../FTQCLean/Quantum/Code/Subsystem/CleanQubit.lean)
+counts initialized auxiliary qubits while allowing arbitrary global unitaries.
+The damping bounds in [DampingMemory](../FTQCLean/FT/Reliability/Discrimination/DampingMemory.lean)
+allow global control channels with only the noisy register carried between rounds.
+In [ExactControl](../FTQCLean/FT/Reliability/Storage/ExactControl.lean), the input
+gauge can be arbitrary. The controls are trace preserving on the whole register,
+with a separate Kraus count bound after each prescribed noise channel.
+Only the register persists, and the final decoder is free. The one-channel
+profile minimizes over exact codes. Its evaluation is a separate problem.
+These models do not charge for synthesizing the controls.
+
 ## Assumed in one file and proved in another
 
 | Assumption | Proved as (and composed in) |

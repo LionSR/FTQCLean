@@ -3172,6 +3172,20 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     periodicity, `pDep_rzGate_eq_halfPi`, global maximum `(2 − √2)/4` attained at `T`, and strict
     separation from `θ̃` (`Clifford.WorstCaseNoise.pU_clifford_left`, `pU_rzGate_eq`,
     `pU_rzGate_eq_sin`, `pU_rzGate_le_pU_T`, `sSup_pU_rzGate_eq`, `pU_rzGate_lt_thetaTilde`,
-    `pDep_rzGate_eq_halfPi` in `Clifford/NoisyGates/AdversarialZRotation.lean`)).
+    `pDep_rzGate_eq_halfPi` in `Clifford/NoisyGates/AdversarialZRotation.lean`);
+    and PR #316 (`Quantum/Code/Subsystem/` and `FT/Reliability/`, 192 modules): one-clean-qubit
+    subsystem correction `[[256 d⁴, 1, 256 d⁴ − 2, ≥ d]]` (`Reliability.Majority.arbitrary_distance`)
+    with `[[64, 1, 62, ≥ 2]]` (`Reliability.Majority.singleton_fails`) answering Klappenecker–Sarvepalli
+    (quant-ph/0703213, §6(i)) negatively for non-Clifford subsystem codes, general subsystem converses
+    (`Reliability.SubsystemDistance.one_clean_bound`, `Reliability.SubsystemDistance.fraction`),
+    exact Kraus-count recovery into a prescribed target code (`OperatorQEC.canRestore_iff`),
+    unitary-controlled quantum memories achieving `T_max(n)/n → 1/2` and width `(2 + o(1))T` beating
+    passive Rains storage by every factor `< 3` (`Reliability.ExactMemory.LocalFaults.optimum_limit`,
+    `width_limit`, `width_saving`), finite and asymptotic fresh-qubit reset schedule laws
+    (`Reliability.ExactMemory.LocalFaults.Supply.duration_sqrt`, `spacing_limit`, `gain_limit`,
+    `spacing_small_limit`, `gain_small_limit`), periodic exact-storage finite tests and minimum-cycle-mean
+    fresh-qubit rates (`Reliability.ExactMemory.protects_finite_test`, `optimal_period`, `rigidity`,
+    `minimum_positive_iff`), and matching exponential amplitude-damping storage bounds
+    (`Reliability.Bath.damping_lifetime`, `damping_bit`, `damping_qubit`)).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).
