@@ -150,9 +150,9 @@ theorem exists_frames_of_recDist_pos (D : STower.Circuit Out) {Ω : Finset D.L}
     simp [STower.Circuit.branchProb, hcon] at hpos
   refine ⟨pauliFaultM D G, fun x hx => ⟨fun hxΩ => ?_, fun _ b => ?_⟩, (m + fl, u), ?_, ?_⟩
   · funext b
-    simp only [pauliFaultM, idealK, opOf_eq' D hx, hG x.1 hxΩ, flipOf_zero, Bool.add_false]
+    simp only [pauliFaultM, idealK, opOf_eq' D hx, hG x.1 hxΩ, CSSTower.flipOf_zero, Bool.add_false]
   · simp only [pauliFaultM, opOf_eq' D hx]
-    exact isLocalMat_skraus_fault _ _ _ _ _ _ _
+    exact QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _
   · rw [← hm]
     rfl
   · rw [runC_pauliFaultM_apply D G D.prog D.nodup (fun _ h => h),

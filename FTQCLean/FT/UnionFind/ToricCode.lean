@@ -54,10 +54,6 @@ theorem card_filter_plaquetteEnds_le (v : Site L) :
     ⟨fun h => h ▸ a.swap_swap.symm, fun h => h ▸ v.swap_swap⟩
   simp only [mem_filter, mem_univ, true_and, plaquetteEnds, h]
 
-theorem card_edge (L : ℕ) : Fintype.card (Edge L) = 2 * L ^ 2 := by
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  ring
-
 /-- A vertex cycle of weight below `L` is a `Z` stabilizer. -/
 theorem mem_C_Z_of_relBd (hL : 2 ≤ L) (w : Edge L → F2)
     (hw0 : relBd toricEnds (fun _ => False) w = 0) (hw : #(univ.filter (w · ≠ 0)) < L) :

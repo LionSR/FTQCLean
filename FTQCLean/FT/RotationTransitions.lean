@@ -678,9 +678,6 @@ theorem xRot_sub (u v : ℕ) (h : xRot L u v = true) : patchDRot L u v = true :=
   simp only [xRot] at h; box_pick
 
 
-theorem patchD_le (x y : ℕ) (h : patchD L x y = true) : merged4 L x y = true := by
-  simp [merged4, merged3, merged2, merged1, uni, h]
-
 theorem merged1_le (x y : ℕ) (h : merged1 L x y = true) : merged4 L x y = true :=
   merged2_le x y (by simp [merged2, uni, h])
 
@@ -723,7 +720,7 @@ theorem rotMerge1_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge1 L T t).DistGE L 
   cases t
   · exact trProblem_distGE_same merged1_le (merged1_encodesOne hL) zM1_sub zM1_par
       fun x y h _ => ⟨h, rfl, fun _ _ _ _ => rfl⟩
-  · refine trProblem_distGE_same patchD_le (patchD_encodesOne hL) xD_sub xD_par
+  · refine trProblem_distGE_same PatchRotation.merged4_of_patchD _ xD_sub xD_par
       fun x y h hc => ⟨by simp [merged1, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.not_true, Bool.false_or]
       reg_simp; omega
@@ -771,10 +768,6 @@ theorem D2_split (hL : 2 ≤ L) {x y : ℕ} (h : D2 L x y = true) : split2 L x y
 
 theorem D3_split (hL : 2 ≤ L) {x y : ℕ} (h : D3 L x y = true) : split3 L x y = true := by
   rw [← data3_eq hL] at h; simp only [data3, Bool.and_eq_true] at h; exact h.1.1.1
-
-theorem rot_split (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
-    split4 L x y = true := by
-  rw [← data4_eq_allL hL] at h; simp only [data4, Bool.and_eq_true] at h; exact h.1.1.1.1
 
 theorem split1_eq (hL : 2 ≤ L) {u v : ℕ} (hT : remT L u v = false) :
     split1 L u v = D1 L u v := by
@@ -882,8 +875,8 @@ theorem rotSplit4_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit4 L T t).DistGE L 
         split3_eq hL (by rem_omega) (by rem_omega) (by rem_omega)⟩) (fun u v h => ?_)
     · rw [contains_cutL]; rem_omega
     · rw [contains_cutL] at h; rem_omega
-  · exact trProblem_distGE_same (fun _ _ h => split3_le (cut_le (rot_split hL h)))
-      (patchDRot_encodesOne hL) xRot_sub xRot_par fun x y h hc => ⟨rot_split hL h, rfl,
+  · exact trProblem_distGE_same (fun _ _ h => split3_le (cut_le (PatchRotation.RegionCode.split4_of_patchDRot hL h)))
+      (patchDRot_encodesOne hL) xRot_sub xRot_par fun x y h hc => ⟨PatchRotation.RegionCode.split4_of_patchDRot hL h, rfl,
         fun u v hq ha => split4_eq hL (by rem_omega) (by rem_omega) (by rem_omega)
           (by rem_omega)⟩
 

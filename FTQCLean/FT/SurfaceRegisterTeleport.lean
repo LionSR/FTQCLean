@@ -34,7 +34,7 @@ theorem superposition {χ : PatchWord m → ℂ} (enc : χ ∈ (surfaceCode m).t
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, ket_apply_smul, ↓reduceIte,
       one_ne_zero, zero_ne_one, mul_zero, add_zero, zero_add, mul_assoc,
-      mul_inv_cancel₀ (SurfaceComputation.nX_ne_zero m), mul_one]
+      mul_inv_cancel₀ (SurfaceUniversal.nX_ne_zero m), mul_one]
 
 private theorem slice_reset (h : a ≠ i) (φ : PatchWord m → ℂ) (z : PatchWord m)
     (ψ : SurfReg n m → ℂ) (x : SurfReg n m) :

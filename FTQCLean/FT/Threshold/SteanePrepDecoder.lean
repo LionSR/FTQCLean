@@ -32,12 +32,6 @@ theorem ideal_encoded (a : Axis) : ideal a = BareRead.encode (basisKet a) := by
     rfl
   exact (congrArg (basisMap a) vacuum.symm).trans (BareRead.rotated a _)
 
-private theorem ideal_mem (a : Axis) : ideal a ∈ code.codeSpace := by
-  have hz := code.codeSpace.smul_mem scale (Gadget.steaneZeroState_mem_codeSpace css)
-  cases a
-  · exact hz
-  · exact hadamard_encoded hz
-
 private theorem whole_le (v : BareRead.Bank) :
     (BareRead.whole v).weight ≤ (finishSites v).card := by
   rw [GenPauli.weight_eq_card_support]

@@ -64,10 +64,10 @@ theorem delivered_ketT (m : ℕ) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [↓reduceIte, one_ne_zero, mul_zero, add_zero]
     change _ = _ / r * (r * _)
-    field_simp [SurfaceComputation.nX_ne_zero m]
+    field_simp [SurfaceUniversal.nX_ne_zero m]
   · simp only [↓reduceIte, zero_ne_one, zero_add, relative_phase]
     change _ = _ / r * (r * _)
-    field_simp [SurfaceComputation.nX_ne_zero m]
+    field_simp [SurfaceUniversal.nX_ne_zero m]
 
 /-- Targets for destructive measurement followed by a reset. The
 zero, plus and Y states are perfect stabilizer preparations. -/

@@ -188,7 +188,7 @@ theorem prod_idealK (D : STower.Circuit Out) (s : D.L → Bool) :
 theorem regRec_eq_qrecord (D : STower.Circuit Out) (s : D.L → Bool) :
     regRec D.prog s = D.qrecord 0 s :=
   foldl_congr_mem (fun x _ _ => by
-    rw [Pi.zero_apply, flipOf_zero, Bool.add_false]) 0
+    rw [Pi.zero_apply, CSSTower.flipOf_zero, Bool.add_false]) 0
 
 /-- A matrix applied to the first basis vector gives its first column. -/
 theorem mulVec_vac_apply {n : Type} [Fintype n] [DecidableEq n] [Zero n]

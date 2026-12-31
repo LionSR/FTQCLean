@@ -241,6 +241,12 @@ def Op.map (ι : Q₁ → Q₂) (hι : Function.Injective ι) : Op Q₁ → Op Q
   | .meas q => .meas (ι q)
   | .wait q => .wait (ι q)
 
+omit [DecidableEq Q₁] [DecidableEq Q₂] in
+/-- The qubits of a location moved along an injective map. -/
+theorem Op.supp_map (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
+    (op.map ι hι).supp = op.supp.map ι := by
+  cases op <;> rfl
+
 /-- The state seen through an injective map of qubits. -/
 def PSt.comap (ι : Q₁ → Q₂) (s : PSt Q₂ L) : PSt Q₁ L :=
   ⟨s.v ∘ ι, s.r⟩

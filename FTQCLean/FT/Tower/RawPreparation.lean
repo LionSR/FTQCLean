@@ -52,7 +52,7 @@ variable {R Q : Type} [Fintype R] [DecidableEq R] [Fintype Q] [DecidableEq Q]
 theorem pmat_conj_pmat (a b u v : Q → F2) :
     (pmat a b)ᴴ * pmat u v * pmat a b = sg (v ⬝ᵥ a + b ⬝ᵥ u) • pmat u v := by
   have h : pmat u v * pmat a b = sg (v ⬝ᵥ a + b ⬝ᵥ u) • (pmat a b * pmat u v) := by
-    rw [pmat_mul_pmat, pmat_mul_pmat, smul_smul, sg_add, mul_assoc, sg_mul_self, mul_one,
+    rw [CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, smul_smul, sg_add, mul_assoc, sg_mul_self, mul_one,
       add_comm u, add_comm v]
   rw [Matrix.mul_assoc, h, Matrix.mul_smul, ← Matrix.mul_assoc, pmat_conjTranspose_mul_self,
     Matrix.one_mul]
@@ -105,7 +105,7 @@ theorem trace_embed_prepState {ι : R → Q} (hι : Function.Injective ι) (e : 
       _ = _ := by simp only [h, embed, conjTranspose_mul, Matrix.mul_assoc]
   have h2 : bf (∑ r, eterm (e r) (ι r) w) =
       toF w.2.2 ⬝ᵥ ext ι a + ext ι b ⬝ᵥ toF w.2.1 := by
-    rw [dot_ext hι, dotProduct_comm (ext ι b), dot_ext hι, bf_sum, dotProduct, dotProduct,
+    rw [dot_ext hι, dotProduct_comm (ext ι b), dot_ext hι, CSSTower.bf_sum, dotProduct, dotProduct,
       ← sum_add_distrib]
     refine sum_congr rfl fun r _ => ?_
     simp only [eterm, bf_add, Function.comp_apply, toF_apply, a, b]

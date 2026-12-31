@@ -535,9 +535,6 @@ section Rec
 
 variable {Q L : Type} [DecidableEq L]
 
-omit [DecidableEq L] in
-theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by cases b <;> rfl
-
 theorem foldl_qupd_zero (β m : L → Bool) :
     ∀ (P : List (L × Op Q)) (r : L → Bool), (P.map Prod.fst).Nodup → ∀ l,
       P.foldl (fun r x => qupd x.1 x.2 (m x.1 + flipOf (β x.1) ((0 : L → Fault) x.1)) r) r l =
@@ -554,7 +551,7 @@ theorem foldl_qupd_zero (β m : L → Bool) :
       by_cases hl : l' = l
       · subst hl
         have hn1 := hn.1
-        cases op <;> simp [qupd, isMeas, flipOf_zero]
+        cases op <;> simp [qupd, isMeas, CSSTower.flipOf_zero]
       · cases op <;> simp [qupd, isMeas, hl, Function.update_of_ne (Ne.symm hl)]
 
 /-- **The record of a fault-free branch** is its outcome on the measurements, `0` elsewhere. -/

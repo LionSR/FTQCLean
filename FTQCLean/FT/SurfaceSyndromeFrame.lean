@@ -108,10 +108,6 @@ def Sound (M : Matrix (C ⊕ P → F2) (P → F2) ℂ) : Prop :=
 noncomputable def noise (d : Hit P C) : Matrix (C ⊕ P → F2) (C ⊕ P → F2) ℂ :=
   zph (Sum.elim d.az d.dz) * shift (Sum.elim d.ax d.dx)
 
-theorem shift_entry {ι : Type} [Fintype ι] [DecidableEq ι] (a v u : ι → F2) :
-    shift a v u = if v = u + a then 1 else 0 := by
-  simp [shift, Pauli.toMatrix_apply]
-
 variable {F A} {M : Matrix (C ⊕ P → F2) (P → F2) ℂ}
 
 theorem Sound.fault (h : F.Sound A M) : (F.update A d).Sound A (noise d * M) := by
@@ -120,7 +116,7 @@ theorem Sound.fault (h : F.Sound A M) : (F.update A d).Sound A (noise d * M) := 
   unfold Sound at h
   simp only [h, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true]
   simp only [noise, zph_eq,
-    Matrix.diagonal_mul, shift_entry]
+    Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply]
   by_cases hw : w = (F.update A d).pos A b
   · rw [ite_eq_left hw, hw, ite_eq_left (F.pos_update A d b), mul_one, exponent_update, sign_add]
   · rw [ite_eq_right hw, ← pos_update, ite_eq_right hw, mul_zero, zero_mul]

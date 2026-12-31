@@ -670,7 +670,7 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 `b = start + period k + r` inside step `k` (`0 < r < period`) other than the boundary `r = 2` of
 the transversal measurements, `b < T` and every block live in round `b - 1` waits at `b`, so the
 program has a boundary wait on each of its data qubits (`Spec.bwait_mem_prog`). No pair is
-injected and no block is measured there (`Spec.not_bornAt_mul_add`, `Spec.killAt_mul_add_iff`). -/
+injected and no block is measured there (`not_bornAt_period_mul_add`, `Spec.killAt_mul_add_iff`). -/
 theorem waitAt_of_mul_add {k : Fin Nt} {r : ℕ} (hr0 : 0 < r) (hr : r < E.chain.period)
     (hr2 : r ≠ 2) {b : ℕ} (hb : b = E.chain.start + E.chain.period * k + r) {i : Fin B}
     (hl : E.liveN (b - 1) i = true) : b < T ∧ E.WaitAt b i := by

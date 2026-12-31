@@ -79,15 +79,9 @@ end Composition
 
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-private theorem shift_adjoint (u : ι → F2) : (shift u)ᴴ = shift u := by
-  calc
-    _ = (shift u)ᴴ * (shift u * shift u) := by
-      rw [Time.shift_mul_shift, F2.vec_add_self, shift_zero', Matrix.mul_one]
-    _ = _ := by rw [← Matrix.mul_assoc, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul]
-
 private theorem xMeas_adjoint (H : Matrix κ ι F2) (r : κ → F2) :
     (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, Matrix.conjTranspose_sum, shift_adjoint, bitSign]
+  simp [xMeas, Matrix.conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift, bitSign]
 
 private theorem shift_xMeas (H : Matrix κ ι F2) (r g : κ → F2) :
     shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
@@ -148,21 +142,6 @@ private theorem amp_pair (m : ℕ) :
   simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
     ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
   norm_num
-
-/-- All fresh bridges start in normalized plus states. -/
-theorem attach_isometry (m : ℕ) : (attach m)ᴴ * attach m = 1 := by
-  ext x y
-  rw [Matrix.mul_apply, ← (Equiv.sumArrowEquivProdArrow (Patches m) (Fin m) F2).symm.sum_comp,
-    Fintype.sum_prod_type, Matrix.one_apply]
-  have proj (z : Early.Word m) (g : Fin m → F2) :
-      (Equiv.sumArrowEquivProdArrow (Patches m) (Fin m) F2).symm (z, g) ∘ Sum.inl = z := rfl
-  simp only [Matrix.conjTranspose_apply, attach, proj, apply_ite star, star_zero,
-    ite_mul, zero_mul, mul_ite, mul_zero]
-  by_cases h : x = y
-  · subst y
-    simp only [amp_pair]
-    simp [F2, ZMod.card, nsmul_eq_mul]
-  · simp [h, Ne.symm h]
 
 private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
     ((bridgeRead t)ᴴ * bridgeRead t) x y =

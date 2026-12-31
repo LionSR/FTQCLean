@@ -138,7 +138,7 @@ theorem runR_local_le {S : Finset D.Q} (hS : ∀ q ∈ S, ∃ s ∈ Φ, FirstOn 
           · rw [Pi.add_apply, Pi.single_eq_of_ne hqq, Function.update_of_ne hqq, zero_add]
       obtain ⟨ha1, ha2⟩ := hsp a ha
       obtain ⟨hb1, hb2⟩ := hsp b hb
-      have h1 := pmat_mul_pmat (Pi.single q (a q)) (Pi.single q (b q)) (Function.update a q 0)
+      have h1 := CSSTower.pmat_mul_pmat (Pi.single q (a q)) (Pi.single q (b q)) (Function.update a q 0)
         (Function.update b q 0)
       rw [← ha2, ← hb2] at h1
       have h2 : pmat a b = sg (Pi.single q (b q) ⬝ᵥ Function.update a q 0) •

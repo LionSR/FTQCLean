@@ -324,6 +324,12 @@ def isMeas : Op Q → Bool
   | .meas _ => true
   | _ => false
 
+omit [Fintype Q] [DecidableEq Q] in
+/-- Moving a location along an injective map of qubits keeps whether it is a measurement. -/
+theorem isMeas_map {Q' : Type} (g : Q → Q') (hg : Function.Injective g) (op : Op Q) :
+    isMeas (op.map g hg) = isMeas op := by
+  cases op <;> rfl
+
 /-- **A location in the Heisenberg picture**, without its fault, with the character `c` of its
 record (see the module docstring). -/
 def hbase (β h c : Bool) : Op Q → HV Q → HW Q

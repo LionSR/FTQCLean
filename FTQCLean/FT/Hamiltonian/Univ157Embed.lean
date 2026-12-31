@@ -102,11 +102,6 @@ theorem extend_off (y : Q → F2) (x : Q' → F2) {z : Q'} (hz : z ∉ Set.range
     Function.extend e y x z = x z :=
   Function.extend_apply' _ _ _ fun ⟨q, hq⟩ => hz ⟨q, hq⟩
 
-/-- A word overwritten by its own values on the image of `e`. -/
-theorem extend_self (he : Function.Injective e) (x : Q' → F2) :
-    Function.extend e (x ∘ e) x = x :=
-  (eq_iff_agree (e := e) _ _).mpr ⟨fun _ hz => extend_off _ _ hz, Function.extend_comp he _ _⟩
-
 /-- A word agreeing with `x` off the image of `e` is `x` overwritten by its values there. -/
 theorem extend_of_agree (he : Function.Injective e) {x y : Q' → F2}
     (h : ∀ z, z ∉ Set.range e → x z = y z) : Function.extend e (y ∘ e) x = y :=

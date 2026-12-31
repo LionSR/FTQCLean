@@ -192,7 +192,7 @@ theorem formula (y : PatchWord m) : parity j y = ∑ i, y (.inl (i,j)) := by
 
 theorem clean (y : PatchWord m) (h : (square m).goal false y ≠ 0) : parity j y = 0 := by
   obtain ⟨hy,r⟩ := Read.goal_zero y h
-  have t : HZ m m *ᵥ y = 0 := (mem_dual_iff_hgpHZ y).mp hy
+  have t : HZ m m *ᵥ y = 0 := (mem_surfaceCode_C_Z_dual_iff y).mp hy
   let D := univ.filter (fun c : RZ m m => j.val ≤ c.2.val)
   have e (q : RQ m m) :
       zCol j q + zCol (Fin.last m) q = ∑ c ∈ D, HZ m m c q :=

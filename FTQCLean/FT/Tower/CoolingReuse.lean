@@ -129,17 +129,9 @@ theorem rep_smul_left (q : Q) (c : ℂ) (σ : Matrix F2 F2 ℂ) (S : RM Q) :
   simp only [rep_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
 
 omit [Fintype Q] in
-theorem add_single_eq_update (x : Q → F2) (q : Q) (a : F2) :
-    x + Pi.single q a = Function.update x q (x q + a) := by
-  funext i
-  by_cases h : i = q
-  · subst h; simp
-  · simp [h]
-
-omit [Fintype Q] in
 theorem update_add_single (x : Q → F2) (q : Q) (a e : F2) :
     Function.update (x + Pi.single q a) q e = Function.update x q e := by
-  rw [add_single_eq_update, Function.update_idem]
+  rw [F2.add_single_eq_update, Function.update_idem]
 
 /-- **A Pauli operator, by conjugation, in entries**. -/
 theorem pmat_conj_apply (a b : Q → F2) (S : RM Q) (x y : Q → F2) :
@@ -165,8 +157,8 @@ noncomputable def twirl (q : Q) (S : RM Q) : RM Q :=
 theorem pq_conj_apply (q : Q) (a b : F2) (S : RM Q) (x y : Q → F2) :
     (pq q a b * S * (pq q a b)ᴴ) x y = sg (b * (x q + a)) *
       S (Function.update x q (x q + a)) (Function.update y q (y q + a)) * sg (b * (y q + a)) := by
-  rw [pq, pmat_conj_apply, single_dotProduct, single_dotProduct, add_single_eq_update,
-    add_single_eq_update]
+  rw [pq, pmat_conj_apply, single_dotProduct, single_dotProduct, F2.add_single_eq_update,
+    F2.add_single_eq_update]
   simp
 
 /-- **The random Pauli makes the qubit maximally mixed and uncorrelated**: the twirl of `q` is

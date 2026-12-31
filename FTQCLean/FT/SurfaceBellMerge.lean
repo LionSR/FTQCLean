@@ -341,7 +341,7 @@ theorem rawSplit_tp (f : Faults m T) : Kraus.IsTP (rawSplit f) := by
     have b := tp_relabel (tp_xMeas (surfaceMergeHX m)) (Equiv.addRight (FrameDem.flip f.extra i))
     exact tp_pair a (L := fun _ v => xMeas (surfaceMergeHX m) (v + FrameDem.flip f.extra i))
       (fun _ => b)
-  have a := tp_runPrefix (attach m) (attach_isometry m) (mergedRound f) tp
+  have a := tp_runPrefix (attach m) (LatticeSurgery.Seam.attach_isometry m) (mergedRound f) tp
   have b := tp_correct a (A := fun _ => zph (FrameDem.data f.extra (Fin.last (T + 1))))
     (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have c := tp_pair b (L := fun _ => @bridgeRead m) (fun _ => tp_bridgeRead m)

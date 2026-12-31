@@ -83,7 +83,7 @@ variable {S : Type} [Fintype S] [DecidableEq S]
 omit [DecidableEq S] in
 /-- The frame-adapted amplitudes have modulus `1`. -/
 theorem norm_slotAmpFr (A : SlotCode S) (g σ c : S → F2) : ‖A.slotAmpFr g σ c‖ = 1 := by
-  rw [slotAmpFr, norm_mul, DistillTower.norm_sg, one_mul, norm_prod]
+  rw [slotAmpFr, norm_mul, CSSTower.norm_sg, one_mul, norm_prod]
   refine Finset.prod_eq_one fun i _ => ?_
   rw [norm_pow]
   split_ifs <;> simp [norm_slotPhase]

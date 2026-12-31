@@ -120,7 +120,7 @@ private theorem tp_round (f : Faults m T) (i : Fin (T + 1)) :
 /-- The recorded physical operation, including both frame decoders, is
 trace preserving on arbitrary patch inputs, for every fixed fault history. -/
 theorem tp_corrected (f : Faults m T) : Kraus.IsTP f.corrected := by
-  have a := tp_runPrefix (attach m) (attach_isometry m) f.oneRound f.tp_round
+  have a := tp_runPrefix (attach m) (LatticeSurgery.Seam.attach_isometry m) f.oneRound f.tp_round
   have b := tp_correct a (A := fun _ => zph (FrameDem.data f.extra (Fin.last (T + 1))))
     (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have c := tp_pair b (L := fun _ => @bridgeRead m) (fun _ => tp_bridgeRead m)

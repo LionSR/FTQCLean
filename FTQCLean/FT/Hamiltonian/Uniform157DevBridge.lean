@@ -173,7 +173,7 @@ theorem isolated_ecProg (k : Lnk P) : (ecProg P k).Pairwise fun x y =>
   obtain ⟨g, -, rfl⟩ := List.mem_map.mp hx
   obtain ⟨g', -, rfl⟩ := List.mem_map.mp hy
   obtain ⟨c, i, rfl⟩ := exists_of_ecOp_eq_meas hu
-  rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', h⟩ | ⟨c', i', h⟩ <;> simp [eb] at h
+  rcases CSSTower.supp_ecOp _ _ _ g' hu' with ⟨i', h⟩ | ⟨c', i', h⟩ <;> simp [eb] at h
 
 /-- In the EC gadgets of the outgoing links of `l` a measured qubit is not used afterwards. -/
 theorem isolated_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
@@ -186,7 +186,7 @@ theorem isolated_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
   · obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P hx
     obtain ⟨k', h', g', hk', rfl⟩ := exists_of_mem_ecLink P hy
     obtain ⟨c, i, rfl⟩ := exists_of_ecOp_eq_meas hu
-    rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩
+    rcases CSSTower.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩
     · simp [eb] at e
     · simp only [eb, Prod.mk.injEq, Sum.inr.injEq] at e
       have e' := congrArg (fun k : Lnk P => k.val.2) e.1.1
@@ -215,7 +215,7 @@ theorem isolated_blockProg (x : L × Op Q) : (blockProg P x).Pairwise fun y z =>
   obtain ⟨q, -, hz⟩ := List.mem_flatMap.mp hz
   obtain ⟨k, h, g', -, rfl⟩ := exists_of_mem_ecLink P hz
   obtain ⟨c, i, rfl⟩ := exists_of_gadOp_eq_meas hu
-  rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩ <;> simp [gb, eb] at e
+  rcases CSSTower.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩ <;> simp [gb, eb] at e
 
 /-- **In `FT(C)` a measured qubit is not used afterwards.** -/
 theorem isolated_ftProg (hP : (P.map Prod.fst).Nodup) : (CSSTower.ftProg P).Pairwise

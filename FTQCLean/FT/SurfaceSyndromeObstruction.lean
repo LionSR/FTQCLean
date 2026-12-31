@@ -55,7 +55,7 @@ theorem slip (s : Early.OldWord m) {ψ : Early.Word m → ℂ} (enc : ψ ∈ (in
   change (xSynProj 0 * (shift _ * (synProj (s + s) *
     beforeTerminal (0 : MemoryDraw m T) 0))) *ᵥ ψ = _
   rw [F2.vec_add_self, ← Matrix.mul_assoc (xSynProj _) (shift _), xSynProj,
-    CodeGrowth.xMeas_mul_shift]
+    ZFrame.xMeas_mul_shift]
   simp only [← Matrix.mulVec_mulVec, clean_before enc, zero_syndrome enc]
   rw [show xMeas (mergePatchHX m) 0 *ᵥ ψ = ψ from x_zero enc]
 

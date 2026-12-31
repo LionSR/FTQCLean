@@ -125,7 +125,7 @@ theorem projOn_mul_apply (D : Finset W) (s : Lab D) (B : Matrix (W → F2) (W �
 theorem on1_mul_apply (q : W) (e : Matrix F2 F2 ℂ) (B : Matrix (W → F2) (W → F2) ℂ)
     (σ τ : W → F2) :
     (on1 q e * B) σ τ = ∑ t, e (σ q) t * B (Function.update σ q t) τ := by
-  have h := sum_agreeOff_one q σ fun ρ => e (σ q) (ρ q) * B ρ τ
+  have h := F2.sum_ite_agree q σ fun ρ => e (σ q) (ρ q) * B ρ τ
   simp only [Function.update_self] at h
   rw [Matrix.mul_apply, ← h]
   refine Finset.sum_congr rfl fun ρ _ => ?_

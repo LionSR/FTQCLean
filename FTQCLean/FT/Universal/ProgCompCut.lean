@@ -117,10 +117,6 @@ theorem firstT_lt_of_forall {i : ℕ} (h : ∀ y ∈ P, q ∈ y.2.supp → θ y.
 
 end First
 
-theorem supp_map {Q Q' : Type} (g : Q → Q') (hg : Function.Injective g) (op : Op Q) :
-    (op.map g hg).supp = op.supp.map g := by
-  cases op <;> rfl
-
 /-! ### The cut of the program of a composite -/
 
 section Comp
@@ -160,7 +156,7 @@ theorem consV_recBit {θ : (comp A M F).C.L → ℕ} {i : ℕ} {J : Finset (comp
   · rw [Bool.and_eq_true, any_meas_iff] at hc
     obtain ⟨-, op, hop, hm⟩ := hc
     rw [recBit_eq ho (exists_kind_measZ (comp A M F) J (x := (.inr l, op.map Sum.inl
-      Sum.inl_injective)) (mem_consBlk A M F hop) (by rwa [isMeas_map]))]
+      Sum.inl_injective)) (mem_consBlk A M F hop) (by rwa [HTower.isMeas_map]))]
 
 /-- **The slices of the runs of the prefix of the filled program of a composite along the qubits
 used by the consumer** (Gottesman, Definition 10.1 and Sections 13.4, 15.8.3). The program of the
@@ -229,7 +225,7 @@ theorem act_wfill_le_sliceSub (hP : Plain (comp A M F)) (θ : (comp A M F).C.L �
       exact hq' r (gr_eq_inl he)
     · obtain ⟨x, hx, hxi, hqx⟩ := mem_usedX.1 hq
       have := firstT_lt_of_mem θ (compProg A M F) (Sum.inl q) (mem_consBlk A M F hx)
-        (by rw [supp_map]; exact List.mem_map_of_mem hqx) hxi
+        (by rw [CSSTower.Op.supp_map]; exact List.mem_map_of_mem hqx) hxi
       simp only [resetT]
       omega
   have hXT : ∀ r, M.ι r ∈ usedX A M F θ i → (∀ l, θ (.inl (r, l)) < i) ∧
@@ -246,18 +242,18 @@ theorem act_wfill_le_sliceSub (hP : Plain (comp A M F)) (θ : (comp A M F).C.L �
     by_cases hout : F.leaf x = F.out
     · obtain ⟨y, hy, hyi, hqy⟩ := mem_usedX.1 hr
       refine firstT_lt_of_mem θ (compProg A M F) _ (mem_consBlk A M F hy) ?_ hyi
-      rw [supp_map, leafQ, hout, gr_out]
+      rw [CSSTower.Op.supp_map, leafQ, hout, gr_out]
       exact List.mem_map_of_mem hqy
     · refine firstT_lt_of_forall θ (compProg A M F) _ (fun z hz hqz => ?_) (hpos r hr)
       rcases mem_compProg hz with ⟨r', w, -, rfl⟩ | ⟨w, -, rfl⟩
-      · rw [supp_map] at hqz
+      · rw [CSSTower.Op.supp_map] at hqz
         obtain ⟨a, -, ha⟩ := List.mem_map.1 hqz
         have e : gr A M F r (F.leaf x) = .inr (r, F.leaf x) := by simp [gr, hout]
         rw [leafQ, e] at ha
         obtain ⟨hr', -⟩ := gr_eq_inr ha
         rw [hr']
         exact hfin r hr _
-      · rw [supp_map] at hqz
+      · rw [CSSTower.Op.supp_map] at hqz
         obtain ⟨a, -, ha⟩ := List.mem_map.1 hqz
         have e : gr A M F r (F.leaf x) = .inr (r, F.leaf x) := by simp [gr, hout]
         rw [leafQ, e] at ha

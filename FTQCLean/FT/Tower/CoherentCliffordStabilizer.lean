@@ -618,7 +618,7 @@ theorem chain_pairing (D : STower.Circuit Out) (a : D.L → Bool) :
       chain_pairing D a P _ V (fun y hy => hsub y (List.mem_cons_of_mem _ hy)) hnd.2 hP W ε hW
     have hheis := skraus_heisO (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) (a x.1) x.2 0
       (sback D.basis D.had D.ph D.dg a 0 P W)
-    rw [flipOf_zero] at hheis
+    rw [CSSTower.flipOf_zero] at hheis
     have hcs : ∀ m : Bool, (((if a x.1 && isMeas x.2 && (m + false) then -1 else 1 : ℝ)) : ℂ) =
         csg (a x.1 && isMeas x.2) m := fun m => by
       rw [Bool.add_false]

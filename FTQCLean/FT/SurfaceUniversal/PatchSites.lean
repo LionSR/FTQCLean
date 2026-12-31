@@ -117,10 +117,6 @@ theorem exists_patchSite (hL : 1 ≤ L) {x y : ℕ} (h : patchD L x y = true)
     simp only [patchSite, Prod.mk.injEq]
     omega
 
-/-- The data patch lies in the merged region of the rotation. -/
-theorem merged4_of_patchD {x y : ℕ} (h : patchD L x y = true) : merged4 L x y = true := by
-  region_omega
-
 /-- The rotated patch lies in the merged region of the rotation. -/
 theorem merged4_of_patchDRot {x y : ℕ} (h : patchDRot L x y = true) : merged4 L x y = true := by
   region_omega
@@ -130,7 +126,7 @@ rotation. -/
 theorem patchSite_mem_gq (hL : 1 ≤ L) (q : SurfaceQubit (L - 1)) :
     patchSite L q ∈ gq L ∧ rotSite L q ∈ gq L := by
   obtain ⟨⟨h1, h2⟩, h3, h4⟩ := patchSite_mem hL q
-  exact ⟨mem_gq_of_merged4 L (merged4_of_patchD h1) h2,
+  exact ⟨mem_gq_of_merged4 L (PatchRotation.merged4_of_patchD _ h1) h2,
     mem_gq_of_merged4 L (merged4_of_patchDRot h3) h4⟩
 
 /-- The `X`-check sites of the data patch are the sites `xSite L c`. -/

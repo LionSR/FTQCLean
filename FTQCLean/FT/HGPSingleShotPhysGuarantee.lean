@@ -264,17 +264,6 @@ theorem liveN_start_iff (hNt : 0 < Nt) (i : Fin B) :
       · exact Or.inr ⟨j, h, by have := E.period_mul_lt_start j; omega⟩
       · exact Or.inl h
 
-/-- No pair is injected strictly inside a step. -/
-theorem not_bornAt_mul_add {k r : ℕ} (hr0 : 0 < r) (hr : r < E.chain.period) (i : Fin B) :
-    ¬ E.BornAt (E.chain.start + E.chain.period * k + r) i := by
-  rw [bornAt_iff]
-  rintro (⟨j, hj, -⟩ | ⟨k', hk', -⟩)
-  · have := E.period_mul_lt_start j
-    omega
-  · have := (mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 0) (s := r)
-      E.chain.period_pos hr (by omega)).2
-    omega
-
 /-- The pairs injected at the start of step `k`. -/
 theorem bornAt_mul_iff {k : ℕ} (hk : k < Nt) (i : Fin B) :
     E.BornAt (E.chain.start + E.chain.period * k) i ↔

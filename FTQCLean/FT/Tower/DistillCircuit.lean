@@ -421,15 +421,6 @@ theorem skprod_layerE {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] (e : 
   exact Fintype.prod_equiv e _ _ fun i => rfl
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem extend_self {ι : Type*} {g : ι → Q} (hg : Function.Injective g) (s : Q → F2) :
-    Function.extend g (fun i => s (g i)) s = s := by
-  funext q
-  by_cases h : ∃ i, g i = q
-  · obtain ⟨i, rfl⟩ := h
-    rw [hg.extend_apply]
-  · rw [Function.extend_apply' _ _ _ h]
-
-omit [Fintype Q] [DecidableEq Q] in
 /-- A layer of diagonal locations multiplies by the product of their phases. -/
 theorem layer_diag {ι : Type*} [Fintype ι] [DecidableEq ι] {g : ι → Q} (hg : Function.Injective g)
     (δ : ι → F2 → ℂ)
@@ -437,7 +428,7 @@ theorem layer_diag {ι : Type*} [Fintype ι] [DecidableEq ι] {g : ι → Q} (hg
     ∑ t : ι → F2, (∏ i, (if t i = s (g i) then δ i (s (g i)) else 0)) *
       v (Function.extend g t s) = (∏ i, δ i (s (g i))) * v s := by
   rw [Finset.sum_eq_single (fun i => s (g i))]
-  · simp only [↓reduceIte, extend_self hg]
+  · simp only [↓reduceIte, hg.extend_comp_self]
   · intro t _ ht
     obtain ⟨i, hi⟩ : ∃ i, t i ≠ s (g i) := by
       by_contra hc

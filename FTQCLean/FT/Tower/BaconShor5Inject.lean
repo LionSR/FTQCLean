@@ -500,10 +500,6 @@ section Support
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-theorem supp_map_eq {A B : Type} (ι : A → B) (hι : Function.Injective ι) (op : Op A) :
-    (op.map ι hι).supp = op.supp.map ι := by
-  cases op <;> rfl
-
 /-- **The block of a location acts on the blocks of its qubits and on ancillas only.** -/
 theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     ∀ y ∈ BS5Tower.blockProg P x, ∀ b ∈ y.2.supp,
@@ -527,7 +523,7 @@ theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     by_cases hl : BitTower.IsLink (skel P) (x.1, q)
     · rw [dite_eq_left hl] at hy
       obtain ⟨z, -, rfl⟩ := List.mem_map.mp hy
-      rw [supp_map_eq] at hb
+      rw [CSSTower.Op.supp_map] at hb
       obtain ⟨c, -, rfl⟩ := List.mem_map.mp hb
       rcases c with p | c
       · exact Or.inl ⟨q, hq, p, rfl⟩
@@ -799,7 +795,7 @@ theorem encPr_supp (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ b ∈ x.2.supp, ∃
   intro x hx b hb
   simp only [encPr, encR, List.map_map, List.mem_map, Function.comp_apply] at hx
   obtain ⟨y, -, rfl⟩ := hx
-  simp only [supp_map_eq, List.mem_map] at hb
+  simp only [CSSTower.Op.supp_map, List.mem_map] at hb
   obtain ⟨p, -, rfl⟩ := hb
   exact ⟨p, rfl⟩
 

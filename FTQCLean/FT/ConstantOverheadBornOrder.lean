@@ -135,7 +135,7 @@ theorem isLocalMat_teleOp (hact : ∀ t b, act t b → (pt b).val < t + 1) (ctrl
 theorem isLocalMat_facOp (s : FacRecord G k) (F : ∀ x, FacLoc G k x → Fault) (m : FacRecord G k)
     (l : Σ x, FacLoc G k x) : IsLocalMat ((opSupp ((facC G k l.1).C.opAt l.2)).image (Sigma.mk l.1))
       (facOp G k s F m l) := by
-  have h := isLocalMat_skraus_fault
+  have h := QCoh.isLocalMat_skraus_fault
     (((facC G k l.1).slice ((facC G k l.1).dec (s l.1))).basis l.2)
     (((facC G k l.1).slice ((facC G k l.1).dec (s l.1))).had l.2)
     (((facC G k l.1).slice ((facC G k l.1).dec (s l.1))).ph l.2)

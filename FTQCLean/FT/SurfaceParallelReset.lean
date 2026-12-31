@@ -91,7 +91,7 @@ def Fails (e : PatchWord m) : Prop :=
 
 theorem decoded_eq {e : PatchWord m} (good : ¬ Fails e) {z : PatchWord m}
     (hz : z ∈ (surfaceCode m).C_Z.dual) : decoded (z + e) = rawBit z := by
-  have hs : (readProblem m).H *ᵥ z = 0 := (mem_dual_iff_hgpHZ _).mp hz
+  have hs : (readProblem m).H *ᵥ z = 0 := (mem_surfaceCode_C_Z_dual_iff _).mp hz
   have hf := not_not.mp good
   have hx : e + (readProblem m).minWeightDecoder.decode ((readProblem m).H *ᵥ e) ∈
       (surfaceCode m).C_X := by
@@ -185,7 +185,7 @@ theorem representative {χ : PatchWord m → ℂ} (hχ : χ ∈ (surfaceCode m).
     rw [add_dotProduct, smul_dotProduct, surfaceXLog_dotProduct_surfaceZLogRight, smul_eq_mul,
       mul_one, dotProduct_comm, rawBit]
     exact CharTwo.add_self_eq_zero _
-  have h := apply_add_of_mem hχ (rawBit z • surfaceXLog m) hx
+  have h := Gadget.apply_add_of_mem_codeSpace hχ (rawBit z • surfaceXLog m) hx
   rwa [add_comm z, ← add_assoc, F2.vec_add_self, zero_add] at h
 
 theorem ideal_representative {ψ : SurfReg n m → ℂ} (enc : ψ ∈ surfRegCode n m)

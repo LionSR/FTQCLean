@@ -71,6 +71,11 @@ def bf (b : Bool) : F2 := if b then 1 else 0
 theorem bf_add (a b : Bool) : bf (a + b) = bf a + bf b := by
   cases a <;> cases b <;> decide
 
+/-- `bf` of a sum of bits is the sum of the `bf`s. -/
+theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
+    bf (∑ i ∈ s, f i) = ∑ i ∈ s, bf (f i) :=
+  map_sum (AddMonoidHom.mk' bf bf_add) f s
+
 theorem bf_not (a : Bool) : bf (!a) = bf a + 1 := by
   cases a <;> decide
 
@@ -114,6 +119,10 @@ end ToF
 
 /-- The sign `(-1)^a` of `a : F2`. -/
 noncomputable def sg (a : F2) : ℂ := (-1) ^ a.val
+
+/-- The sign `(-1)^a` has norm one. -/
+theorem norm_sg (a : F2) : ‖sg a‖ = 1 := by
+  simp [sg]
 
 @[simp] theorem sg_zero : sg 0 = 1 := by simp [sg]
 
@@ -231,6 +240,34 @@ theorem mul_pmat_conjTranspose_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q 
     intro h
     exact hk (by rw [h, add_assoc, F2.vec_add_self, add_zero])
   · simp
+
+/-- **The product of two Pauli matrices**:
+`X^a Z^b X^{a'} Z^{b'} = (-1)^{b · a'} X^{a + a'} Z^{b + b'}`. -/
+theorem pmat_mul_pmat (a b a' b' : Q → F2) :
+    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
+  ext u v
+  rw [pmat_mul_apply, Matrix.smul_apply, pmat_apply, pmat_apply, smul_eq_mul]
+  have hiff : u + a = v + a' ↔ u = v + (a + a') := by
+    constructor <;> intro h <;> funext q <;> have h' := congrFun h q <;>
+      simp only [Pi.add_apply] at h' ⊢ <;> revert h' <;> generalize u q = x₁ <;>
+      generalize a q = x₂ <;> generalize v q = x₃ <;> generalize a' q = x₄ <;>
+      revert x₁ x₂ x₃ x₄ <;> decide
+  by_cases h : u + a = v + a'
+  · rw [ite_eq_left h, ite_eq_left (hiff.mp h), h, dotProduct_add, sg_add, add_dotProduct, sg_add]
+    ring
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h (hiff.mpr h')), mul_zero, mul_zero]
+
+/-- Conjugating by two Pauli operators in turn is conjugating by their product: the sign of the
+product cancels. -/
+theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
+    pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
+      pmat (a + a') (b + b') * ρ * (pmat (a + a') (b + b'))ᴴ := by
+  have h : pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
+      pmat a b * pmat a' b' * ρ * (pmat a b * pmat a' b')ᴴ := by
+    rw [conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  rw [h, pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul, Matrix.mul_smul,
+    smul_smul, star_sg, sg_mul_self, one_smul]
 
 theorem mul_pmat_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
     (N * pmat a b) u v = N u (v + a) * sg (b ⬝ᵥ v) := by

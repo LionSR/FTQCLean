@@ -74,7 +74,7 @@ noncomputable def pa (e : Mask I) := W e.1 e.2
 
 theorem pa_apply (e : Mask I) (y x : I → F2) :
     pa e y x = if y = x + e.1 then bitSign (e.2 ⬝ᵥ x) else 0 := by
-  rw [pa, W, zph_eq, Matrix.mul_diagonal, CodeGrowth.shift_apply']
+  rw [pa, W, zph_eq, Matrix.mul_diagonal, LatticeSurgery.Seam.Persistent.shift_apply]
   split <;> simp
 
 theorem pa_iso (e : Mask I) : (pa e)ᴴ * pa e = 1 := by

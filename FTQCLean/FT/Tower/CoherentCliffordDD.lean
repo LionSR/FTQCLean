@@ -144,19 +144,19 @@ theorem dot_eQ_self (q : Q) : eQ q ⬝ᵥ eQ q = 1 := by
 
 theorem qX_mul_self (q : Q) :
     (qX L H q : CoherentTower.Op (Cfg L Q) H) * qX L H q = 1 := by
-  rw [qX_eq, qbOp_mul, pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, f2_add_self (eQ q),
+  rw [qX_eq, qbOp_mul, CSSTower.pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, f2_add_self (eQ q),
     add_zero, pmat_zero_zero, mul_one, qbOp_one_one]
 
 theorem qZ_mul_self (q : Q) :
     (qZ L H q : CoherentTower.Op (Cfg L Q) H) * qZ L H q = 1 := by
-  rw [qZ_eq, qbOp_mul, pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, f2_add_self (eQ q),
+  rw [qZ_eq, qbOp_mul, CSSTower.pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, f2_add_self (eQ q),
     add_zero, pmat_zero_zero, mul_one, qbOp_one_one]
 
 /-- `Z_q X_q = - X_q Z_q`. -/
 theorem qZ_mul_qX (q : Q) :
     (qZ L H q : CoherentTower.Op (Cfg L Q) H) * qX L H q =
       -((qX L H q : CoherentTower.Op (Cfg L Q) H) * qZ L H q) := by
-  rw [qZ_eq, qX_eq, qbOp_mul, qbOp_mul, pmat_mul_pmat, pmat_mul_pmat, dot_eQ_self, zero_dotProduct,
+  rw [qZ_eq, qX_eq, qbOp_mul, qbOp_mul, CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, dot_eQ_self, zero_dotProduct,
     sg_one, sg_zero, one_smul]
   simp only [zero_add, add_zero]
   rw [qbOp_smul, neg_one_smul]
@@ -314,13 +314,13 @@ theorem f2_add_add_self (e a : Q → F2) : e + a + e = a := by
 /-- `X_q P X_q = (-1)^{b_q} P` for `P = X^a Z^b`. -/
 theorem pmat_conjX (q : Q) (a b : Q → F2) :
     pmat (eQ q) 0 * pmat a b * pmat (eQ q) 0 = sg (b ⬝ᵥ eQ q) • pmat a b := by
-  rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, zero_dotProduct, sg_zero,
+  rw [CSSTower.pmat_mul_pmat, Matrix.smul_mul, CSSTower.pmat_mul_pmat, smul_smul, zero_dotProduct, sg_zero,
     one_mul, zero_add, add_zero, f2_add_add_self]
 
 /-- `Z_q P Z_q = (-1)^{a_q} P` for `P = X^a Z^b`. -/
 theorem pmat_conjZ (q : Q) (a b : Q → F2) :
     pmat 0 (eQ q) * pmat a b * pmat 0 (eQ q) = sg (eQ q ⬝ᵥ a) • pmat a b := by
-  rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, dotProduct_zero, sg_zero,
+  rw [CSSTower.pmat_mul_pmat, Matrix.smul_mul, CSSTower.pmat_mul_pmat, smul_smul, dotProduct_zero, sg_zero,
     mul_one, zero_add, add_zero, f2_add_add_self]
 
 theorem twirlM_pmat (q : Q) (a b : Q → F2) :
@@ -654,7 +654,7 @@ theorem qX_coupling [Nontrivial H] (q : Q) :
 theorem qZ_mul_qZ_comm (a b : Q) :
     (qZ L H a : CoherentTower.Op (Cfg L Q) H) * qZ L H b =
       (qZ L H b : CoherentTower.Op (Cfg L Q) H) * qZ L H a := by
-  rw [qZ_eq, qZ_eq, qbOp_mul, qbOp_mul, pmat_mul_pmat, pmat_mul_pmat, dotProduct_zero,
+  rw [qZ_eq, qZ_eq, qbOp_mul, qbOp_mul, CSSTower.pmat_mul_pmat, CSSTower.pmat_mul_pmat, dotProduct_zero,
     dotProduct_zero, add_comm (eQ a)]
 
 /-- **A two-qubit coupling for the AKP model**: `Z_a Z_b` is self-adjoint, acts only on the qubits

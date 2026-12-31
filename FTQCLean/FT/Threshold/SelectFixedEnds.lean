@@ -77,14 +77,6 @@ theorem mem_tail_of_eq_append_cons {α : Type*} {b y z : α} {B B₁ B₂ : List
     obtain ⟨-, rfl⟩ := List.cons.inj h
     exact List.mem_append_right _ (List.mem_cons_of_mem _ hz)
 
-theorem Op.isMeas_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).isMeas = op.isMeas := by
-  cases op <;> rfl
-
-theorem Op.isPrep_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).isPrep = op.isPrep := by
-  cases op <;> rfl
-
 namespace SelectCircuit
 
 variable {Out : Type} {C : SelectCircuit Out} (c : Choice C.Q C.L)

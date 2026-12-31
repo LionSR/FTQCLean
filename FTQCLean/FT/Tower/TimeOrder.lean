@@ -35,15 +35,6 @@ section Order
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 
-/-- **The Kraus operator of a location acts only on its qubits**, also with a fault. -/
-theorem isLocalMat_skraus_fault (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) :
-    IsLocalMat (opSupp op) (skraus β h p d op f m) := by
-  rw [skraus_eq_pmat_mul]
-  refine (isLocalMat_pmat (mem_supF.2 fun q hq => ?_) (mem_supF.2 fun q hq => ?_)).mul
-    (isLocalMat_skraus β h p d op m)
-  · cases op <;> simp_all [opSupp, faultX]
-  · cases op <;> simp_all [opSupp, faultZ]
-
 /-- **In the order of time on every qubit**: a location stands before a later one, or they have no
 common qubit. -/
 def TimeSorted (τ : L → ℕ) (P : List (L × Op Q)) : Prop :=
@@ -67,8 +58,8 @@ theorem skprod_orderedInsert (τ : L → ℕ) (m : L → Bool) (x : L × Op Q) :
       rw [List.orderedInsert_of_not_le (fun x y : L × Op Q => τ x.1 ≤ τ y.1) _ hxy, skprod_cons,
         skprod_orderedInsert τ m x P fun z hz => h z (List.mem_cons_of_mem _ hz), skprod_cons,
         skprod_cons, skprod_cons, Matrix.mul_assoc, Matrix.mul_assoc]
-      exact congrArg (_ * ·) ((isLocalMat_skraus_fault _ _ _ _ _ _ _).commute
-        (isLocalMat_skraus_fault _ _ _ _ _ _ _) h1)
+      exact congrArg (_ * ·) ((QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _).commute
+        (QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _) h1)
 
 /-- **Sorting by time does not change the Kraus operators.** -/
 theorem skprod_byTime {τ : L → ℕ} (m : L → Bool) :

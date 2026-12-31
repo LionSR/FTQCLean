@@ -468,7 +468,7 @@ theorem lplace_of_mem (r : ℕ) {x : (awCirc g rd r).C.L × Op (awCirc g rd r).C
     (hx : x ∈ (awCirc g rd r).C.prog) {q : (awCirc g rd r).C.Q} (hq : q ∈ x.2.supp) {i : Fin k}
     {z : GLoc r} (hz : qplace g r q = .inr (i, z)) : ∃ z', lplace g r x.1 = .inr (i, z') := by
   rcases mem_compProg hx with ⟨r', y, hy, rfl⟩ | ⟨y, hy, rfl⟩
-  · rw [supp_opMap] at hq
+  · rw [CSSTower.Op.supp_map] at hq
     obtain ⟨a, -, e⟩ := List.mem_map.1 hq
     refine ⟨.inr (.inr y.1), ?_⟩
     have hi : r'.val = i := by
@@ -479,7 +479,7 @@ theorem lplace_of_mem (r : ℕ) {x : (awCirc g rd r).C.L × Op (awCirc g rd r).C
         exact congrArg Prod.fst (Sum.inr_injective hz)
     subst hi
     rfl
-  · rw [supp_opMap] at hq
+  · rw [CSSTower.Op.supp_map] at hq
     obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hq
     rw [prog_accirc] at hy
     obtain ⟨y', hy', e1, e2⟩ := exists_mem_consProg g hy
@@ -580,7 +580,7 @@ theorem placeBase_of_cx (σ : Fin k → ℕ) (r : ℕ) {a b : AWQ g rd r} {t : �
       have key : ∀ e ∈ (y.2.map (gr (accirc g rd) (amag g rd) (Fac.depth r) r')
           (gr_injective _ _ _ _)).supp, placeBase g r (qplace g r e) = gbase (sh g r'.val) := by
         intro e he
-        rw [supp_opMap] at he
+        rw [CSSTower.Op.supp_map] at he
         obtain ⟨a, -, e'⟩ := List.mem_map.1 he
         rcases e with b | ⟨r'', a'⟩
         · obtain rfl := gr_eq_inl e'
@@ -613,7 +613,7 @@ theorem placeBase_of_cx (σ : Fin k → ℕ) (r : ℕ) {a b : AWQ g rd r} {t : �
           (gr_injective _ _ _ _)).supp := by
         dsimp only at hop
         simp [hop, Op.supp]
-      rw [supp_opMap] at hq
+      rw [CSSTower.Op.supp_map] at hq
       obtain ⟨a, -, e'⟩ := List.mem_map.1 hq
       rcases q with b | ⟨r'', a'⟩
       · obtain rfl := gr_eq_inl e'

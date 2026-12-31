@@ -697,10 +697,6 @@ theorem failCoupling_bounds {lam α : ℝ} (hlam : 0 < lam) (s s' : Slot L) :
     (by linarith [Real.two_le_pi])) (Real.sin_le_sin_of_le_of_le_pi_div_two
       (by linarith [Real.two_le_pi]) (by linarith [Real.two_le_pi]) hlow) 2⟩
 
-omit [NeZero L] in
-theorem card_edge : Fintype.card (Toric.Edge L) = 2 * L ^ 2 := by
-  simp [Toric.Edge, Toric.Site]; ring
-
 /-- **The trace distance of the two average states is at most `η`.** -/
 theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Toric.Edge L → F2) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
@@ -715,7 +711,7 @@ theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Tor
         (fun p _ => ⟨(failCoupling_bounds hlam p.1 p.2).1,
           (failCoupling_bounds hlam p.1 p.2).2.1⟩) u
     · exact le_rfl
-  · rw [eta, card_edge]
+  · rw [eta, Toric.card_edge]
 
 end Couplings
 

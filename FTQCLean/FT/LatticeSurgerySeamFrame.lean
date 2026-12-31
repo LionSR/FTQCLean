@@ -244,12 +244,6 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
     simp [ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
       show r.val + (m + 1) ≤ 2 * m ↔ r.val < m by omega]
 
-/-- Membership in the dual of the `Z` checks of the patch, through the face syndromes. -/
-theorem mem_surfaceCode_C_Z_dual_iff (v : SurfaceQubit m → F2) :
-    v ∈ (surfaceCode m).C_Z.dual ↔ hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ v = 0 := by
-  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
-    LinearCode.mem_ofCheck]
-
 /-- Membership in the dual of the `Z` checks of the merged patch, through the face syndromes. -/
 theorem mem_roughMergeCode_C_Z_dual_iff (v : RoughQubit m → F2) :
     v ∈ (roughMergeCode m).C_Z.dual ↔

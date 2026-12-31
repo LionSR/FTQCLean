@@ -144,13 +144,6 @@ theorem op_mulVec_of_stab {n : ℕ} {t : Bool} {G : List (Fin n → F2)} {φ : (
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hg
   rw [h j hj, Pi.zero_apply, sgn_zero, one_smul]
 
-/-- The rotated patch lies in the region after the four splits. -/
-theorem split4_of_patchDRot (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
-    split4 L x y = true := by
-  rw [← RegionCode.data4_eq_allL hL] at h
-  simp only [data4, Bool.and_eq_true] at h
-  exact h.1.1.1.1
-
 /-- A neighbour of a site of the rotated patch that lies in the region after the four splits
 lies in the rotated patch: the four split-off boxes are at distance two from it. -/
 theorem patchDRot_of_split4_adj (hL : 2 ≤ L) {c : Site} (hc : patchDRot L c.1 c.2 = true)
@@ -176,7 +169,7 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
     simp only [W_def, H_def, a_def, b_def] at hc' ⊢
     omega
   rw [stageRot_gens, mem_gensOf]
-  refine ⟨c, hb.1, hb.2, split4_of_patchDRot hL hc, ht, vec_ext L fun x y _ _ _ _ => ?_⟩
+  refine ⟨c, hb.1, hb.2, PatchRotation.RegionCode.split4_of_patchDRot hL hc, ht, vec_ext L fun x y _ _ _ _ => ?_⟩
   simp only [checkSupp]
   cases hadj : adj (x, y) c
   · simp
@@ -184,7 +177,7 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
     · simp
     · simp only [Bool.and_true]
       rw [Bool.eq_iff_iff]
-      exact ⟨split4_of_patchDRot hL, fun h => patchDRot_of_split4_adj hL hc h hadj⟩
+      exact ⟨PatchRotation.RegionCode.split4_of_patchDRot hL, fun h => patchDRot_of_split4_adj hL hc h hadj⟩
 
 /-- A neighbour, in the initial region, of a site of the data patch lies in the data patch:
 the four ancilla patches are at distance two from it. -/
@@ -244,7 +237,7 @@ theorem op_true_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → �
         padD L (fun q => hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q) := by
       rw [checkSupp_start_of_patchD hcD, padD_hgpHX h1 c0, hc0]
     rw [hv, resD_add, resD_padD h1, padD_add, add_add_add_self,
-      SurfaceUniversal.apply_add_of_mem hψ _
+      Gadget.apply_add_of_mem_codeSpace hψ _
         (x := fun q => hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q)
         (LinearCode.row_mem_ofGenerator _ c0)]
 

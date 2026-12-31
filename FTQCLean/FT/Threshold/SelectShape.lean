@@ -37,6 +37,16 @@ and 315), §8.3; D. Gottesman, *Surviving as a Quantum Computer in a Classical W
 
 namespace CSSTower
 
+/-- Moving a location along an injective map of qubits keeps whether it is a measurement. -/
+theorem Op.isMeas_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
+    (op.map ι hι).isMeas = op.isMeas := by
+  cases op <;> rfl
+
+/-- Moving a location along an injective map of qubits keeps whether it is a preparation. -/
+theorem Op.isPrep_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
+    (op.map ι hι).isPrep = op.isPrep := by
+  cases op <;> rfl
+
 namespace SelectCircuit
 
 open BitTower

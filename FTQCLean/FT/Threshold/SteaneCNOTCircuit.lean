@@ -25,7 +25,7 @@ theorem ideal_matrix : reindex (piKron fun _ : Wire => checkCX) = U := by
   ext s t
   simp only [reindex, submatrix_apply, piKron_apply, checkCX_entry, Clifford.transversalCNOT,
     Matrix.of_apply]
-  rw [delta_product]
+  rw [Fintype.prod_ite_apply_eq]
   congr 1
   apply propext
   constructor

@@ -29,6 +29,20 @@ def dataBit (r : Row m) : DataBits m := Sum.elim (patchBit r) 0
 noncomputable abbrev shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :=
   Pauli.toMatrix (Pauli.ofX u)
 
+/-- The matrix entries of an `X` shift. -/
+theorem shift_apply {ι : Type} [Fintype ι] [DecidableEq ι] (u x y : ι → F2) :
+    shift u x y = if x = y + u then 1 else 0 := by
+  simp [shift, Pauli.toMatrix_apply]
+
+/-- An `X` shift is self-adjoint. -/
+theorem conjTranspose_shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :
+    (shift u)ᴴ = shift u := by
+  ext x y
+  have h : y = x + u ↔ x = y + u := ⟨fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero],
+    fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero]⟩
+  rw [conjTranspose_apply, shift_apply, shift_apply, apply_ite star, star_one, star_zero]
+  simp only [h]
+
 def location (r : Row m) : Fault m := .waitPatch (facing r) (Pauli.ofX 1)
 def noise (r : Row m) := collect [location r]
 

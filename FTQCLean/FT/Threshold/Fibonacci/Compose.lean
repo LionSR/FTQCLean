@@ -350,7 +350,7 @@ theorem view_stepBoth_of_ne (F : CL S M W → Fault) (ω : CL S M W → Bool)
       view (inQ i' k') (inL i' k') st := by
   have h1 : ∀ q : (S i').Q, (inQ i' k' q : CQ S M W) ∉ (liftLoc (W := W) i k x).2.supp :=
     fun q hq => by
-      rw [liftLoc, supp_map] at hq
+      rw [liftLoc, CSSTower.Op.supp_map] at hq
       obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
       exact inQ_ne (fun h => hne ⟨h.1.symm, h.2.symm⟩) _ _ hq'
   have h2 : ∀ q : (S i').Q, ∀ g ∈ (compose S out ok W slot M).sel (liftLoc i k x).1,
@@ -432,7 +432,7 @@ theorem top_fold (F : CL S M W → Fault) (ω : CL S M W → Bool) (i : ι) (k :
     obtain ⟨h1, h2⟩ := ih (fun y hy => hP y (List.mem_cons_of_mem _ hy))
       (stepBoth 𝒞 F ω st (liftLoc i k x))
     obtain ⟨h3, h4⟩ := stepBoth_off 𝒞 F ω st (liftLoc i k x) (u := Sum.inr q) (fun hq => by
-      rw [liftLoc, supp_map] at hq
+      rw [liftLoc, CSSTower.Op.supp_map] at hq
       obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
       exact Sum.inl_ne_inr hq') (fun g hg hq => by
       rw [sel_liftLoc, ite_eq_right (hP x List.mem_cons_self), List.append_nil] at hg
@@ -573,7 +573,7 @@ theorem fold_part (hslot : Function.Injective slot) (F : CL S M W → Fault) (ω
         obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
         exact Sum.inl_ne_inr hq'
     have h7 : (Sum.inr q : CQ S M W) ∉ (liftLoc (W := W) i (Fin.last M) z).2.supp := fun hq => by
-      rw [liftLoc, supp_map] at hq
+      rw [liftLoc, CSSTower.Op.supp_map] at hq
       obtain ⟨q', -, hq'⟩ := List.mem_map.mp hq
       exact Sum.inl_ne_inr hq'
     exact ⟨h5.trans (step_v_of_notMem h7), h6.trans (step_v_of_notMem h7)⟩

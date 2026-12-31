@@ -57,8 +57,8 @@ theorem displaced (a : Single m) (seen : (readProblem m).H *ᵥ a.1 ≠ 0)
   · have hn : y ≠ x + a.1 := by
       intro eq
       apply seen
-      have hw := (mem_dual_iff_hgpHZ _).mp hy
-      rwa [eq, Matrix.mulVec_add, (mem_dual_iff_hgpHZ _).mp hx, zero_add] at hw
+      have hw := (mem_surfaceCode_C_Z_dual_iff _).mp hy
+      rwa [eq, Matrix.mulVec_add, (mem_surfaceCode_C_Z_dual_iff _).mp hx, zero_add] at hw
     rw [pa_apply, ite_eq_right hn, zero_mul]
   · rw [apply_eq_zero_of_not_mem enc hx, mul_zero]
 

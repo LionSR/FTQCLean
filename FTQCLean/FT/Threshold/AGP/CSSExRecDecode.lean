@@ -129,7 +129,7 @@ theorem reg_track_eq (r : Site C.prog → Bool) :
       rw [← he]
       exact List.mem_map_of_mem hy)]
   change (trackUpto C.prog C.basis p r (i + 1)).reg j = _
-  rw [trackUpto_succ p r hi, trStep, reg_trEcs]
+  rw [trackUpto_succ p r hi, trStep, trEcs_reg]
   simp only [hji]
   rfl
 

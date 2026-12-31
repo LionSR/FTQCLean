@@ -43,7 +43,7 @@ theorem sum_split {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [Dec
   · ext ⟨t, a | b⟩ <;> simp [mem_restrict]
   · refine Prod.ext ?_ ?_ <;> ext l <;> simp [mem_restrict]
   · congr 1
-    simp only [faultWeight_eq_prod_ite, Fintype.prod_prod_type, Fintype.prod_sum_type,
+    simp only [faultWeight_eq_prod, Fintype.prod_prod_type, Fintype.prod_sum_type,
       prod_mul_distrib, mem_restrict]
 
 /-- The errors of one sector are local stochastic. -/

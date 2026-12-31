@@ -197,26 +197,6 @@ theorem skraus_eq (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) :
   | wait q => by_cases hp : p <;> simp [skraus, sbase, hp, hkraus]
   | _ => rfl
 
-/-- **The product of two Pauli operators**: `X^a Z^b X^a' Z^b' = (-1)^(b · a') X^(a + a')
-Z^(b + b')`. -/
-theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
-  ext u v
-  rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
-  by_cases h : u + a = v + a'
-  · have h' : u = v + (a + a') := by
-      have e := congrArg (· + a) h
-      simp only [add_assoc, F2.vec_add_self, add_zero] at e
-      rw [e, add_comm a a']
-    rw [ite_eq_left h, ite_eq_left h', ← sg_add, ← sg_add, h]
-    congr 1
-    simp only [dotProduct_add, add_dotProduct]
-    ring
-  · have h' : ¬ u = v + (a + a') := fun he => h (by
-      rw [he, add_comm a a', ← add_assoc, add_assoc (v + a') a a, F2.vec_add_self, add_zero])
-    rw [ite_eq_right h, ite_eq_right h']
-    simp
-
 /-- The Pauli operator of the fault `g` on the qubits of `op`. -/
 noncomputable def pf (op : Op Q) (g : Fault) : Matrix (Q → F2) (Q → F2) ℂ :=
   pmat (toF (faultX op g)) (toF (faultZ op g))
@@ -229,7 +209,7 @@ theorem sg_conj_sandwich {n : Type} [Fintype n] (c : F2) (M Y : Matrix n n ℂ) 
 theorem pf_mul_skraus (β h p d : Bool) (op : Op Q) (f g : Fault) (m : Bool) :
     pf op g * skraus β h p d op f m =
       sg (toF (faultZ op g) ⬝ᵥ toF (faultX op f)) • skraus β h p d op (f + g) m := by
-  rw [skraus_eq, skraus_eq, pf, ← Matrix.mul_assoc, pmat_mul_pmat, Matrix.smul_mul,
+  rw [skraus_eq, skraus_eq, pf, ← Matrix.mul_assoc, CSSTower.pmat_mul_pmat, Matrix.smul_mul,
     faultX_add, faultZ_add, toF_add, toF_add, add_comm (toF (faultX op g)),
     add_comm (toF (faultZ op g))]
 
@@ -740,7 +720,7 @@ theorem one_qubit_channel (q : Q) (c : J → Bool × Bool → ℂ) (K Y : Matrix
 theorem pq_mul_pq (a t : Q) (h : a ≠ t) (σ : (Bool × Bool) × (Bool × Bool)) :
     pq a σ.1 * pq t σ.2 = sg (toF (Pi.single a σ.1.2) ⬝ᵥ toF (Pi.single t σ.2.1)) •
       pf (.cnot a t h) (emb σ) := by
-  rw [pq, pq, pmat_mul_pmat, pf]
+  rw [pq, pq, CSSTower.pmat_mul_pmat, pf]
   simp only [faultX, faultZ, emb, toF_add]
 
 /-- **The twirled noise of a location is the Pauli channel of independent Paulis on its

@@ -628,10 +628,6 @@ theorem sum_lamB_mul : ∀ (w : W7) (a b : Bool),
       bf a * (bf (par (fun i => lamW i && w i)) + bf b) := by
   decide +kernel
 
-/-- A Hamming codeword decodes to its parity. -/
-theorem dec_eq_par : ∀ w : W7, syn w = 0 → dec w = par w := by
-  decide +kernel
-
 /-- The signs of the cells of the gadget of a preparation read by a word `w`: the signs of the
 cells of the preparations of the encoder of its output copy. -/
 theorem prod_gadCell_prep {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : Bool) :
@@ -822,7 +818,7 @@ theorem liveDec_meas (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
   have hs : syn (fun i => p.1 (measCell E σ l i)) = 0 := by
     rw [← hRec_recS_meas E σ hm p]
     exact (hg.1 l).1
-  rw [dec_eq_par _ hs, par_lamW_and _ hs]
+  rw [CSSTower.dec_of_syn hs, par_lamW_and _ hs]
 
 /-- A word of seven bits that every check of the Hamming code reads as `0` is a codeword. -/
 theorem syn_eq_zero_of_rows : ∀ w : W7,
@@ -1325,7 +1321,7 @@ theorem liveDec_prep (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
       (if E.fixC.basis l then (trkBefore E σ l p).2 else (trkBefore E σ l p).1).est q) := by
     unfold liveDec
     rw [hl]
-  rw [e1, he, add_zero, dec_eq_par _ hs, par_lamW_and _ hs]
+  rw [e1, he, add_zero, CSSTower.dec_of_syn hs, par_lamW_and _ hs]
 
 /-- **The phase of the lift of an exact frame on the ideal run** is its phase at the decoded
 configuration. -/
@@ -1351,7 +1347,7 @@ theorem liftPh_xfr (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirstS 
     change (if dec (dataWord E σ q p + (trkEnd E σ p).1.est q) then 1 else 0) = _
     rw [(trkEnd_est_zero E σ hE hσ p hp).1]
     change (if dec (dataWord E σ q p + 0) then 1 else 0) = _
-    rw [add_zero, dec_eq_par _ hs, par_lamW_and _ hs]
+    rw [add_zero, CSSTower.dec_of_syn hs, par_lamW_and _ hs]
     rfl
 /-- **The lift of an exact frame on the ideal run** (Lemma 15.7, eq. (15.63), without faults;
 Section 14.4.2): for an exact frame of `E` there are representatives `o` of the logical

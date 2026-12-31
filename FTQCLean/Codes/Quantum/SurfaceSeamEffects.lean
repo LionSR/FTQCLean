@@ -69,6 +69,27 @@ private theorem product_rows (rs : List (Row m)) (s : Row m → F2) :
 noncomputable def attach (m : ℕ) : Matrix (Data m → F2) (Patches m → F2) ℂ :=
   fun y x => if y ∘ Sum.inl = x then plusAmp ^ m else 0
 
+/-- Attaching the bridge qubits in `|+⟩` is an isometry. -/
+theorem attach_isometry (m : ℕ) : (attach m)ᴴ * attach m = 1 := by
+  have amp : star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
+    simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
+      ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
+    norm_num
+  ext x x'
+  rw [Matrix.mul_apply, ← (Equiv.sumArrowEquivProdArrow _ _ _).symm.sum_comp,
+    Fintype.sum_prod_type]
+  have hs : ∀ (p : Patches m → F2) (b : Fin m → F2),
+      (Equiv.sumArrowEquivProdArrow _ _ F2).symm (p, b) ∘ Sum.inl = p := fun _ _ => rfl
+  rw [Finset.sum_eq_single x (fun p _ hp => Finset.sum_eq_zero fun b _ => by
+    simp [attach, hs, hp]) (by simp)]
+  simp only [attach, hs, conjTranspose_apply, ite_true]
+  by_cases hx : x = x'
+  · subst hx
+    simp only [Matrix.one_apply_eq, ite_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      Fintype.card_fun, ZMod.card, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
+    rw [amp, ← mul_pow, mul_inv_cancel₀ two_ne_zero, one_pow]
+  · simp [hx]
+
 /-- Equality of Kraus operators on arbitrary patch inputs, before
 normalization. In particular it applies on the pre-merge encoded space
 and after tensoring with a spectator reference. -/

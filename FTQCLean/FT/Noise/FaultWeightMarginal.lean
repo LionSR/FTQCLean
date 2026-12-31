@@ -18,13 +18,6 @@ open Finset
 
 variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
 
-theorem faultWeight_eq_prod (q : α → ℝ) (Φ : Finset α) :
-    faultWeight q Φ = ∏ a, if a ∈ Φ then q a else 1 - q a := by
-  rw [faultWeight, prod_ite, filter_mem_eq_inter, univ_inter]
-  congr 2
-  ext a
-  simp
-
 /-- The sum over all subsets of a product of factors that depend on membership. -/
 theorem sum_prod_mem (h : α → Bool → ℝ) :
     ∑ Φ : Finset α, ∏ a, h a (decide (a ∈ Φ)) = ∏ a, (h a true + h a false) := by

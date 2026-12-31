@@ -58,8 +58,8 @@ theorem frame_outside (a : Frame n m) (i : Fin n)
       have he : y + e ∉ (surfaceCode m).C_Z.dual := by
         intro hz
         apply seen
-        have hz' := (mem_dual_iff_hgpHZ _).mp hz
-        rw [Matrix.mulVec_add, (mem_dual_iff_hgpHZ _).mp hy, zero_add] at hz'
+        have hz' := (mem_surfaceCode_C_Z_dual_iff _).mp hz
+        rw [Matrix.mulVec_add, (mem_surfaceCode_C_Z_dual_iff _).mp hy, zero_add] at hz'
         rw [show e = (a i).1 from zero_add _] at hz'
         exact hz'
       have pass : Readout.actual i φ e y = Readout.ideal i φ (y + e) := by

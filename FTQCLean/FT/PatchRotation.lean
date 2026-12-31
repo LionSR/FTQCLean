@@ -193,6 +193,10 @@ def merged3 : Region := uni (merged2 L) (uni (seamB L) (ancB L))
 /-- The cross after the smooth merge with the left ancilla. -/
 def merged4 : Region := uni (merged3 L) (uni (seamL L) (ancL L))
 
+/-- The data patch lies in the merged region of the rotation. -/
+theorem merged4_of_patchD (L : ℕ) {x y : ℕ} (h : patchD L x y = true) : merged4 L x y = true := by
+  simp [merged4, merged3, merged2, merged1, uni, h]
+
 /-- The qubits measured in `X` to split off the upper ancilla (a smooth split). -/
 def cutT : List Site :=
   ((List.range L).map fun i => (a L + 2 * i, b L + 2 * L - 1)) ++ [(a L - 1, b L + 2 * L)]

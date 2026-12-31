@@ -182,6 +182,12 @@ theorem inv_sqrt_two_mul_self :
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
+/-- A product of entrywise deltas is the delta of the two words. -/
+theorem _root_.Fintype.prod_ite_apply_eq {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq α] (u v : ι → α) :
+    (∏ i, if u i = v i then (1 : ℂ) else 0) = if u = v then 1 else 0 := by
+  simp only [Fintype.prod_boole, funext_iff]
+
 /-- `√2² = 2` in the complex numbers. -/
 theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
   rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]

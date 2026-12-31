@@ -849,6 +849,13 @@ theorem data4_eq_allL (hL : 2 ≤ L) : data4 L = patchDRot L := by
   cut_simp
   region_iff
 
+/-- The rotated patch lies in the region after the four splits. -/
+theorem split4_of_patchDRot (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
+    split4 L x y = true := by
+  rw [← data4_eq_allL hL] at h
+  simp only [data4, Bool.and_eq_true] at h
+  exact h.1.1.1.1
+
 /-! ### Euler characteristics of the pieces -/
 
 theorem chi_patchD (hL : 2 ≤ L) : chi (W L) (H L) (patchD L) = 1 := by

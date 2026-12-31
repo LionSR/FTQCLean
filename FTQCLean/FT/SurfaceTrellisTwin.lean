@@ -64,7 +64,7 @@ noncomputable scoped instance sheets : Fintype (Reports m T) := by
   infer_instance
 
 theorem complete (f : Ledger m T) : Kraus.IsTP (channel f) :=
-  tp_runPrefix _ (attach_isometry m) _ (round_tp f)
+  tp_runPrefix _ (LatticeSurgery.Seam.attach_isometry m) _ (round_tp f)
 
 variable {w : ℕ} {f g : Ledger m T}
 

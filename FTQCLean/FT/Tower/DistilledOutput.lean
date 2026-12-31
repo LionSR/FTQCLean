@@ -306,7 +306,7 @@ noncomputable def compRegions {I : Type} {o : I → A.C.Q} (Rg : OutRegions A.C 
       exact absurd h Sum.inr_ne_inl
     · obtain ⟨_, h1, h3⟩ := h1
       obtain ⟨z, hz, hz'⟩ := h2
-      rw [PhaseTower.supp_map] at hz hz'
+      rw [CSSTower.Op.supp_map] at hz hz'
       obtain ⟨z₁, h4, rfl⟩ := List.mem_map.1 hz
       obtain ⟨z₂, h5, h6⟩ := List.mem_map.1 hz'
       exact ⟨_, h (Sum.inr_injective h3 ▸ h1) ⟨z₁, h4, Sum.inl_injective h6 ▸ h5⟩, rfl⟩
@@ -322,7 +322,7 @@ noncomputable def compRegions {I : Type} {o : I → A.C.Q} (Rg : OutRegions A.C 
       obtain ⟨z, -, rfl⟩ := List.mem_map.1 hx
       exact absurd h2 Sum.inr_ne_inl
     · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
-      rw [PhaseTower.supp_map] at ho
+      rw [CSSTower.Op.supp_map] at ho
       obtain ⟨z, hz, h3⟩ := List.mem_map.1 ho
       exact Rg.only i j x hx (Sum.inr_injective h2 ▸ h1) (Sum.inl_injective h3 ▸ hz)
   last i := Sum.inr (Rg.last i)
@@ -337,7 +337,7 @@ noncomputable def compRegions {I : Type} {o : I → A.C.Q} (Rg : OutRegions A.C 
       rw [← h1, List.map_append, List.append_assoc]
       rfl
     · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
-      rw [PhaseTower.supp_map] at h
+      rw [CSSTower.Op.supp_map] at h
       obtain ⟨z, hz, h4⟩ := List.mem_map.1 h
       exact h2 x hx (Sum.inl_injective h4 ▸ hz)
   plain := Rg.plain

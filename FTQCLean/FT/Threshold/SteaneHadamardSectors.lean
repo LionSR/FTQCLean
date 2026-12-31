@@ -86,7 +86,8 @@ private def sampleSector (s : Sector) : RoundRecord :=
 private theorem sample_reports (s : Sector) : (sampleSector s).reports = s := by
   simp [sampleSector, RoundRecord.reports, report_decoder]
 
-private theorem undo (s : Sector) (v : Ket) : frame s (act (representative s) v) = v := by
+/-- The correction of a sector undoes its representative error. -/
+theorem _root_.Steane713.Syndrome.frame_act_representative (s : Sector) (v : Ket) : frame s (act (representative s) v) = v := by
   change Pauli.toMatrix (representative s)⁻¹ *ᵥ (Pauli.toMatrix (representative s) *ᵥ v) = v
   rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
 
@@ -110,7 +111,7 @@ noncomputable def sectorCoordinates : Ket ≃ₗ[ℂ] (Sector → code.codeSpace
     have hs := congrArg (fun d => frame s (perfect (sampleSector s) d)) eq
     have ha : amplitude (sampleSector s) ≠ 0 := by
       simp [amplitude, sampleSector, zeroKet_apply, scale_ne_zero]
-    simp only [perfect_assemble, sample_reports, map_smul, undo] at hs
+    simp only [perfect_assemble, sample_reports, map_smul, Steane713.Syndrome.frame_act_representative] at hs
     exact Subtype.ext ((smul_right_injective _ ha) hs), assemble_surjective⟩).symm
 
 @[simp] theorem assemble_coordinates (d : Ket) : assemble (sectorCoordinates d) = d :=
@@ -138,7 +139,7 @@ theorem leading_all_sectors (b : Boundary) (d : Ket) :
          by_cases h : b.first.selected.reports = b.second.selected.reports
          · rw [← h]
            simp only [feedback, ↓reduceIte, map_smul]
-           rw [show frame _ (act (xz _ _) _) = _ from undo _ (z _).val]
+           rw [show frame _ (act (xz _ _) _) = _ from Steane713.Syndrome.frame_act_representative _ (z _).val]
            simp [Boundary.amplitude, h, z, smul_smul, mul_assoc, mul_comm]
          · simp [Boundary.amplitude, feedback, h, Ne.symm h]
 

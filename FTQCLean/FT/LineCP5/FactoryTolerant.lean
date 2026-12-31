@@ -168,7 +168,7 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
 /-- The Pauli operators keep the squared norms of the slot vectors. -/
 theorem sum_norm_pauliW_sq (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) (s : F.S) :
     ∑ u, ‖F.pauliW x z w s u‖ ^ 2 = ∑ u, ‖w s u‖ ^ 2 := by
-  simp only [pauliW, norm_mul, BS5Compile.norm_sg, one_mul]
+  simp only [pauliW, norm_mul, CSSTower.norm_sg, one_mul]
   exact Fintype.sum_equiv (Equiv.addRight (bf (x (F.sq s)))) _ _ fun u => rfl
 
 /-- A slot whose qubit carries no Pauli operator keeps its vector. -/

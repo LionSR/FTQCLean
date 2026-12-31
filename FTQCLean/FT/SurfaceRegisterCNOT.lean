@@ -55,12 +55,6 @@ namespace PatchRegister
 variable {n : ℕ} {α : Type} [Fintype α] [DecidableEq α]
 
 omit [Fintype α] [DecidableEq α] in
-theorem setP_setP (k : Fin n) (x : Reg n α) (w v : α → F2) :
-    setP k (setP k x w) v = setP k x v := by
-  funext l
-  by_cases h : l.1 = k <;> simp [setP, h]
-
-omit [Fintype α] [DecidableEq α] in
 theorem setP_comm {k l : Fin n} (hkl : k ≠ l) (x : Reg n α) (w v : α → F2) :
     setP l (setP k x w) v = setP k (setP l x v) w := by
   funext q

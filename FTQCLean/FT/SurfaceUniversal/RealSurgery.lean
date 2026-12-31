@@ -148,18 +148,10 @@ theorem sum_conjTranspose_mul_diagonal {β V : Type} [Fintype β] [DecidableEq �
     simp
   · simp [hxy]
 
-/-- An `X`-type Pauli operator is Hermitian. -/
-theorem conjTranspose_shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :
-    (Persistent.shift u)ᴴ = Persistent.shift u := by
-  ext x y
-  have h : y = x + u ↔ x = y + u := ⟨fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero],
-    fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero]⟩
-  simp [Pauli.toMatrix_apply, h]
-
 /-- The projectors of the measurement of commuting `X` checks are Hermitian. -/
 theorem conjTranspose_xMeas {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι]
     (H : Matrix κ ι F2) (r : κ → F2) : (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, conjTranspose_sum, conjTranspose_shift, Toric.Extraction.bitSign]
+  simp [xMeas, conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift, Toric.Extraction.bitSign]
 
 /-- The measurement of commuting `X` checks, with its outcomes translated by `c`, is
 complete. -/
@@ -175,23 +167,6 @@ theorem plusAmp_norm (m : ℕ) : star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)�
   simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
     ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
   norm_num
-
-/-- Attaching the bridge qubits in `|+⟩` is an isometry. -/
-theorem attach_isometry (m : ℕ) : (Seam.attach m)ᴴ * Seam.attach m = 1 := by
-  ext x x'
-  rw [Matrix.mul_apply, ← (Equiv.sumArrowEquivProdArrow _ _ _).symm.sum_comp,
-    Fintype.sum_prod_type]
-  have hs : ∀ (p : Patches m → F2) (b : Fin m → F2),
-      (Equiv.sumArrowEquivProdArrow _ _ F2).symm (p, b) ∘ Sum.inl = p := fun _ _ => rfl
-  rw [Finset.sum_eq_single x (fun p _ hp => Finset.sum_eq_zero fun b _ => by
-    simp [Seam.attach, hs, hp]) (by simp)]
-  simp only [Seam.attach, hs, conjTranspose_apply, ite_true]
-  by_cases hx : x = x'
-  · subst hx
-    simp only [Matrix.one_apply_eq, ite_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      Fintype.card_fun, ZMod.card, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
-    rw [plusAmp_norm, ← mul_pow, mul_inv_cancel₀ two_ne_zero, one_pow]
-  · simp [hx]
 
 /-- A scan of inherited `Z` checks is the diagonal projector onto the reported values. -/
 theorem scanRows_eq_diagonal {m : ℕ} (js : List (OldZ m)) (w : Early.OldWord m) :
@@ -342,7 +317,7 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
   | zero =>
     set W := zph (FrameDem.data z 0) * (Persistent.shift (h.data 0) * Seam.attach m)
     have hW : Wᴴ * W = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
-      (Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))) (attach_isometry m))
+      (Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))) (LatticeSurgery.Seam.attach_isometry m))
     have key := card_mul_sum_vecNormSq_update (0 : Fin (T + 1)) (fun _ => W) (fun _ _ => rfl)
       _ (sum_round_conjTranspose_mul (h.flip 0) (FrameDem.flip z 0)) ψ
     simp only [vecNormSq_mulVec_of_conjTranspose_mul_self W hW, Finset.sum_const,

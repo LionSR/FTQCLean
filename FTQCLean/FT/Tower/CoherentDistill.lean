@@ -133,14 +133,6 @@ theorem extend_extend (x x' : Y → F2) (τ : Q → F2) :
       Function.extend_apply' _ _ _ hq]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
-theorem extend_self (τ : Q → F2) : Function.extend ℓ (τ ∘ ℓ) τ = τ := by
-  funext q
-  by_cases hq : ∃ y, ℓ y = q
-  · obtain ⟨y, rfl⟩ := hq
-    rw [hℓ.extend_apply, Function.comp_apply]
-  · rw [Function.extend_apply' _ _ _ hq]
-
-omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
 theorem extend_apply_leaf (x : Y → F2) (τ : Q → F2) (y : Y) :
     Function.extend ℓ x τ (ℓ y) = x y :=
   hℓ.extend_apply _ _ _
@@ -178,7 +170,7 @@ theorem sum_piB (v : (Q → F2) → ℂ) : ∑ β, piB ℓ v β = v := by
     exact Finset.prod_congr rfl fun y _ => tBasis_complete_apply _ _
   simp only [e]
   rw [Finset.sum_eq_single (τ ∘ ℓ)]
-  · rw [Finset.prod_eq_one fun y _ => by simp, one_mul, extend_self hℓ]
+  · rw [Finset.prod_eq_one fun y _ => by simp, one_mul, hℓ.extend_comp_self]
   · intro x _ hx
     obtain ⟨y, hy⟩ : ∃ y, τ (ℓ y) ≠ x y := by
       by_contra h
@@ -202,13 +194,13 @@ theorem sum_split {M : Type*} [AddCommMonoid M] (f : (Q → F2) → M) :
     exact Function.extend_comp hℓ _ _
   · intro τ hτ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
-    rw [extend_extend hℓ, ← hτ, extend_self hℓ]
+    rw [extend_extend hℓ, ← hτ, hℓ.extend_comp_self]
   · intro σ hσ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-    rw [extend_extend hℓ, ← hσ, extend_self hℓ]
+    rw [extend_extend hℓ, ← hσ, hℓ.extend_comp_self]
   · intro τ hτ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
-    rw [extend_extend hℓ, ← hτ, extend_self hℓ]
+    rw [extend_extend hℓ, ← hτ, hℓ.extend_comp_self]
 
 end Basis
 
@@ -531,7 +523,7 @@ theorem coef_prodIn (a : Y → F2 → ℂ) (β : Y → Bool) (τ : Q → F2) :
 
 theorem wgt_prodIn (a : Y → F2 → ℂ) (β : Y → Bool) :
     wgt ℓ (prodIn ℓ a) β = ∏ y, ‖amp (tBasis (β y)) (a y)‖ ^ 2 := by
-  have h00 : Function.extend ℓ (0 : Y → F2) (0 : Q → F2) = 0 := extend_self hℓ 0
+  have h00 : Function.extend ℓ (0 : Y → F2) (0 : Q → F2) = 0 := hℓ.extend_comp_self 0
   have hmem : (0 : Q → F2) ∈ Finset.univ.filter (fun σ : Q → F2 => σ ∘ ℓ = 0) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
   unfold wgt
@@ -540,7 +532,7 @@ theorem wgt_prodIn (a : Y → F2 → ℂ) (β : Y → Bool) :
       Finset.prod_pow]
   · intro σ hσ h0
     have hσ' : σ ∘ ℓ = 0 := (Finset.mem_filter.mp hσ).2
-    have e : Function.extend ℓ 0 σ = σ := by rw [← hσ', extend_self hℓ]
+    have e : Function.extend ℓ 0 σ = σ := by rw [← hσ', hℓ.extend_comp_self]
     rw [coef_prodIn hℓ, e, ite_eq_right h0, mul_zero, norm_zero]
     norm_num
 

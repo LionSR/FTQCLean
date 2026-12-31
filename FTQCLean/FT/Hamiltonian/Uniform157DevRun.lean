@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.QuantumLocalTower
 import FTQCLean.FT.Hamiltonian.Uniform157DevRead
+import FTQCLean.FT.Tower.OutputFrame
 /-!
 # Lemma 15.7: Lemma 14.5 at every cut of the run
 
@@ -55,7 +56,7 @@ theorem supp_blockProg_cases (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y �
       ∃ k h c i, z = (eb k h c, i) := by
   rcases List.mem_append.mp hy with hy | hy
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | h
+    rcases CSSTower.supp_gadOp x.1 x.2 g hz with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
   · obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
@@ -63,7 +64,7 @@ theorem supp_blockProg_cases (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y �
     · rw [dite_eq_left hl] at hy
       rcases List.mem_append.mp hy with hy | hy <;>
       · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-        rcases QLocal.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
+        rcases CSSTower.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
         · exact Or.inl ⟨q, hq, i, h⟩
         · exact Or.inr (Or.inr ⟨_, _, c, i, h⟩)
     · rw [dite_eq_right hl] at hy
@@ -101,7 +102,7 @@ theorem anc_notMem_ecsOf (l l' : L) (qs : List Q) (c : Fin 3) (i : Fin 7) :
   · rw [dite_eq_left hl] at hy
     rcases List.mem_append.mp hy with hy | hy <;>
     · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-      rcases QLocal.supp_ecOp _ _ _ g hm with ⟨i, h⟩ | ⟨c', i, h⟩
+      rcases CSSTower.supp_ecOp _ _ _ g hm with ⟨i, h⟩ | ⟨c', i, h⟩
       · exact Sum.inr_ne_inl (congrArg Prod.fst h)
       · exact Sum.inl_ne_inr (Sum.inr_injective (congrArg Prod.fst h))
   · rw [dite_eq_right hl] at hy
@@ -120,27 +121,6 @@ theorem trEcs_est_of_notMem (o : Bool) (l : L) (r : Site P → Bool) {q : Q} :
       split_ifs <;> simp [Function.update_of_ne hq.1]
     · rfl
 
-/-- The trackers through a location not acting on `q` leave the tracked frames of `q` alone. -/
-theorem trStepS_est_of_notMem (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool)
-    (t : TrSt Q L × TrSt Q L) {x : L × Op Q} {q : Q} (hq : q ∉ x.2.supp) :
-    (trStepS P had ph β o rX rZ t x).1.est q = t.1.est q ∧
-      (trStepS P had ph β o rX rZ t x).2.est q = t.2.est q := by
-  have hc : ∀ (b : L → Bool) (o' : Bool) (r : Site P → Bool) (tr : TrSt Q L),
-      (trStep P b o' r tr x).est q = tr.est q := fun b o' r tr =>
-    (trEcs_est_of_notMem o' x.1 r _ hq).trans (trGad_est_of_notMem _ _ r tr hq)
-  obtain ⟨l, op⟩ := x
-  cases op with
-  | wait q₀ =>
-    have hq' : q ∉ [q₀] := hq
-    have hne : q ≠ q₀ := by simpa using hq'
-    simp only [trStepS, trStepH]
-    split_ifs
-    · exact ⟨trEcs_est_of_notMem _ _ _ _ hq', by
-        rw [trEcs_est_of_notMem _ _ _ _ hq']; simp [Function.update_of_ne hne]⟩
-    · constructor <;> rw [trEcs_est_of_notMem _ _ _ _ hq'] <;> simp [Function.update_of_ne hne]
-    · exact ⟨hc β o rX t.1, hc (fun l => !β l) (!o) rZ t.2⟩
-  | _ => exact ⟨hc β o rX t.1, hc (fun l => !β l) (!o) rZ t.2⟩
-
 /-- The trackers through locations not acting on `q` leave the tracked frames of `q` alone. -/
 theorem trackS_est_of_notMem (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool) {q : Q} :
     ∀ {B : List (L × Op Q)} (t : TrSt Q L × TrSt Q L), (∀ y ∈ B, q ∉ y.2.supp) →
@@ -150,7 +130,7 @@ theorem trackS_est_of_notMem (had ph β : L → Bool) (o : Bool) (rX rZ : Site P
   | x :: B, t, hq => by
     obtain ⟨h1, h2⟩ := trackS_est_of_notMem had ph β o rX rZ (B := B)
       (trStepS P had ph β o rX rZ t x) fun y hy => hq y (List.mem_cons_of_mem _ hy)
-    obtain ⟨h3, h4⟩ := trStepS_est_of_notMem had ph β o rX rZ t (hq x List.mem_cons_self)
+    obtain ⟨h3, h4⟩ := STower.trStepS_est_of_notMem had ph β o rX rZ t _ (hq x List.mem_cons_self)
     exact ⟨h1.trans h3, h2.trans h4⟩
 
 end Block
@@ -317,15 +297,6 @@ end GoodStep
 
 
 /-! ### The outputs of a bad location -/
-
-/-- A qubit on which none of the locations acts has no first location among them. -/
-theorem firstUse_skel_eq_none {Q L : Type} [DecidableEq Q] :
-    ∀ (rest : List (L × Op Q)) (q : Q), (∀ y ∈ rest, q ∉ y.2.supp) →
-      BitTower.firstUse (skel rest) q = none
-  | [], _, _ => rfl
-  | (l, op) :: rest, q, h => by
-    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, ite_eq_right (h _ List.mem_cons_self)]
-    exact firstUse_skel_eq_none rest q fun y hy => h y (List.mem_cons_of_mem _ hy)
 
 section Bad
 
@@ -665,7 +636,7 @@ theorem exists_step_named (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L
   have hmem : (l, op) ∈ P := by rw [← hpre]; simp
   obtain ⟨g, hg, ix, iz, ij⟩ := step_inv_all hF hpre hix hiz hj hrX hrZ
   have hnone : ∀ q, (∀ y ∈ rest, q ∉ y.2.supp) → BitTower.firstUse (skel rest) q = none :=
-    firstUse_skel_eq_none rest
+    fun _ h => STower.firstUse_eq_none h
   by_cases hl : l ∈ badX hP Φ
   · -- a bad location: the unused outputs are the decoded data blocks
     obtain ⟨g', h1, h2, r1, r2⟩ := exists_fault_unused (β l) (had l) (ph l) l op rest g sC

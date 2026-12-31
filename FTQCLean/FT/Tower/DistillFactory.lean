@@ -608,10 +608,6 @@ theorem any_meas_iff {Q L : Type} [DecidableEq L] (P : List (L × Op Q)) (l : L)
   · rintro ⟨op, hx, h⟩
     exact ⟨(l, op), hx, rfl, h⟩
 
-theorem isMeas_map {Q Q' : Type} (g : Q → Q') (hg : Function.Injective g) (op : Op Q) :
-    isMeas (op.map g hg) = isMeas op := by
-  cases op <;> rfl
-
 theorem stepRec_inl (m : Q15 × F.L ⊕ DL → Bool) (p : Q15) (l : F.L) :
     qrec (fun _ => false) 0 (stepProg F) m (.inl (p, l)) =
       qrec (fun _ => false) 0 F.prog (fun l => m (.inl (p, l))) l := by
@@ -626,10 +622,10 @@ theorem stepRec_inl (m : Q15 × F.L ⊕ DL → Bool) (p : Q15) (l : F.L) :
         obtain ⟨k, -, y, hy, he⟩ := hop
         simp only [Prod.mk.injEq, Sum.inl.injEq] at he
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
-        exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+        exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
       · simp at hop
     · rintro ⟨op, hop, hm⟩
-      exact ⟨_, mem_subProg F hop, by rwa [isMeas_map]⟩
+      exact ⟨_, mem_subProg F hop, by rwa [HTower.isMeas_map]⟩
   by_cases h : ∃ op, (l, op) ∈ F.prog ∧ isMeas op = true
   · rw [ite_eq_left ((any_meas_iff _ _).mpr (this.mpr h)), ite_eq_left ((any_meas_iff _ _).mpr h)]
   · rw [ite_eq_right fun h' => h (this.mp ((any_meas_iff _ _).mp h')),
