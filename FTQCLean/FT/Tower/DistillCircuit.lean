@@ -166,35 +166,6 @@ theorem pmat_fault_noPauli (op : Op Q) {f : Fault} (hf : NoPauli f) :
 def ActsBy (K : Matrix (Q → F2) (Q → F2) ℂ) (q : Q) (k : F2 → F2 → ℂ) : Prop :=
   ∀ v s, (K *ᵥ v) s = ∑ a, k (s q) a * v (Function.update s q a)
 
-theorem onSite_mulVec_apply (q : Q) (K : Matrix F2 F2 ℂ) (v : (Q → F2) → ℂ) (s : Q → F2) :
-    (Qubit.onSite q K *ᵥ v) s = ∑ a, K (s q) a * v (Function.update s q a) := by
-  have hK : ∀ u, Qubit.onSite q K s u =
-      ∑ a, if u = Function.update s q a then K (s q) a else 0 := by
-    intro u
-    rw [Qubit.onSite_apply]
-    rw [Finset.sum_eq_single (u q)]
-    · have hiff : (∀ i, ¬ i = q → s i = u i) ↔ u = Function.update s q (u q) := by
-        constructor
-        · intro h
-          funext i
-          by_cases hi : i = q
-          · subst hi; simp
-          · simp [hi, h i hi]
-        · intro h i hi
-          rw [h]
-          simp [hi]
-      split_ifs with h1 h2 h2 <;> first | rfl | exact absurd (hiff.1 h1) h2 |
-        exact absurd (hiff.2 h2) h1
-    · intro a _ ha
-      rw [ite_eq_right_iff]
-      rintro rfl
-      exact absurd (by simp) ha
-    · simp
-  simp only [Matrix.mulVec, dotProduct, hK, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-
 theorem actsBy_one (q : Q) :
     ActsBy (1 : Matrix (Q → F2) (Q → F2) ℂ) q fun x a => if a = x then 1 else 0 := by
   intro v s
@@ -271,7 +242,7 @@ noncomputable def sph (d : Bool) (x : F2) : ℂ := sg1 d x x
 theorem actsBy_sgate (d : Bool) (q : Q) :
     ActsBy (sgate d q) q fun x a => if a = x then sph d x else 0 := by
   intro v s
-  rw [sgate_eq_onSite, onSite_mulVec_apply]
+  rw [sgate_eq_onSite, Qubit.onSite_mulVec]
   refine Finset.sum_congr rfl fun a _ => ?_
   by_cases h : a = s q
   · subst h; simp [sph]
@@ -279,7 +250,7 @@ theorem actsBy_sgate (d : Bool) (q : Q) :
 
 theorem actsBy_hadamard (q : Q) :
     ActsBy (Clifford.hadamard q) q fun x a => Qubit.hadamard x a :=
-  onSite_mulVec_apply q _
+  Qubit.onSite_mulVec q _
 
 variable {β h p d : Bool} {f : Fault}
 

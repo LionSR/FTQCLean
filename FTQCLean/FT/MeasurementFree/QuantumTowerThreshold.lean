@@ -85,7 +85,7 @@ abbrev badM (hP : (P.map Prod.fst).Nodup) (Φ : Finset (MSite P)) : Finset L :=
 
 /-- **Good exRecs have at most one faulty location** (`BitTower.GoodOne`). -/
 theorem goodM (hF : ∀ s, s ∉ Φ → F s = 0) :
-    BitTower.GoodOne (nodup_skel' (nodup_sk hP)) (badM hP Φ) F :=
+    BitTower.GoodOne (CSSTower.nodup_skel_fst (nodup_sk hP)) (badM hP Φ) F :=
   BitTower.goodOne_of_bad hF
 
 variable (F) in
@@ -222,7 +222,7 @@ theorem finish_goodM (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × M
       obtain ⟨n1, n2⟩ := hword q hq
       have hlc : LeadClean F j q ↔ ECleanM F ⟨(l, q), hk⟩ := by
         rw [← hkc]
-        exact BitTower.leadClean_iff (nodup_skel' (nodup_sk hP))
+        exact BitTower.leadClean_iff (CSSTower.nodup_skel_fst (nodup_sk hP))
       by_cases hec : ECleanM F ⟨(l, q), hk⟩
       · have hx := (c1 hec).1
         rw [show maj3 (cwm o sG q) = sC'.v q from n1] at hx
@@ -269,7 +269,7 @@ theorem finish_badM {pre rest : List (L × MOp Q)} {l : L} {op : MOp Q}
       refine ⟨rfl, fun hlc => ?_⟩
       have hec : ECleanM F ⟨(l, q), hk⟩ := by
         rw [← hkc] at hlc
-        exact (BitTower.leadClean_iff (nodup_skel' (nodup_sk hP))).mp hlc
+        exact (BitTower.leadClean_iff (CSSTower.nodup_skel_fst (nodup_sk hP))).mp hlc
       have hx := ((E4 q hq hk).1 hec).1
       unfold Exact3 at hx ⊢
       rw [hx, maj3_cst3]

@@ -180,7 +180,7 @@ theorem idealPt_descent (ω : E.Lab → Bool) {i : Fin B} (a : ℕ) :
   | succ b hab ih =>
     intro hl hb hc hc'
     have hnb := hb (b + 1) (by omega) le_rfl
-    obtain ⟨t', ht', hl', hk⟩ := E.liveN_pred_of_not_bornAt hl hnb
+    obtain ⟨t', ht', hl', hk⟩ := E.liveN_pred hl hnb
     obtain rfl : b = t' := by omega
     obtain ⟨h1, h2, h3⟩ := ih hl' (fun s h1 h2 => hb s h1 (by omega))
       (fun s k h1 h2 => hc s k h1 (by omega)) (fun s k e h1 h2 => hc' s k e h1 (by omega))
@@ -249,9 +249,9 @@ theorem idealPt_eq_beforeLink (ω : E.Lab → Bool) {k : ℕ} (hk : k < Nt)
   have hnb : ∀ r, 0 < r → r < E.chain.period →
       ¬ E.BornAt (E.chain.start + E.chain.period * k + r) i :=
     fun r h0 hr => E.not_bornAt_between (k := k) (by omega) (by rw [mul_add]; omega) i
-  obtain ⟨t', ht', hl1, hkill⟩ := E.liveN_pred_of_not_bornAt hl (hnb 2 (by omega) (by omega))
+  obtain ⟨t', ht', hl1, hkill⟩ := E.liveN_pred hl (hnb 2 (by omega) (by omega))
   obtain rfl : E.chain.start + E.chain.period * k + 1 = t' := by omega
-  obtain ⟨t'', ht'', hl0, -⟩ := E.liveN_pred_of_not_bornAt hl1 (hnb 1 (by omega) (by omega))
+  obtain ⟨t'', ht'', hl0, -⟩ := E.liveN_pred hl1 (hnb 1 (by omega) (by omega))
   obtain rfl : E.chain.start + E.chain.period * k = t'' := by omega
   have hd' : (E.chain.gate ⟨k, hk⟩).data ≠ i := fun h => hkill ⟨⟨k, hk⟩, rfl, Or.inl h⟩
   have ha' : (E.chain.gate ⟨k, hk⟩).anc₁ ≠ i := fun h => hkill ⟨⟨k, hk⟩, rfl, Or.inr h⟩
@@ -305,7 +305,7 @@ theorem idealPt_eq_idealRun_succ (hL : E.LinkLive) (ω : E.Lab → Bool) {k : �
       (by have := E.chain.four_le_period; rw [mul_add]; omega) j
   have hpre : ∀ j, E.liveN (E.chain.start + E.chain.period * k + 3) j = true →
       E.liveN (E.chain.start + E.chain.period * k + 2) j = true := fun j hj => by
-    obtain ⟨t', ht', hj', -⟩ := E.liveN_pred_of_not_bornAt hj (hnb j)
+    obtain ⟨t', ht', hj', -⟩ := E.liveN_pred hj (hnb j)
     obtain rfl : E.chain.start + E.chain.period * k + 2 = t' := by omega
     exact hj'
   have hA := fun j (hj : E.liveN (E.chain.start + E.chain.period * k + 3) j = true) =>
@@ -499,7 +499,7 @@ theorem physBellRec_add_idealRec_mem (hL : E.LinkLive)
       E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k
         (E.chain.gate k).data := by
     obtain ⟨t', ht', hl0, -⟩ :=
-      E.liveN_pred_of_not_bornAt hc.2.1 (E.not_bornAt_of_cnotAt hc _)
+      E.liveN_pred hc.2.1 (E.not_bornAt_of_cnotAt hc _)
     obtain rfl : E.chain.start + E.chain.period * k = t' := by omega
     exact E.idealPt_eq_idealRun_checkpoint hL ω k k.isLt.le _ hl0
       fun _ => ⟨(E.chain.gate k).data_ne_anc₁, (E.chain.gate k).data_ne_anc₂⟩

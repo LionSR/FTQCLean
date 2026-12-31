@@ -212,16 +212,6 @@ theorem not_inCnot_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.
 theorem not_inLink_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) (i : Fin B) :
     ¬ E.InLink t i := fun ⟨_, _, he, _⟩ => E.not_linkAt_of_cnotAt h he
 
-/-- **A live block that is not injected was live in the round before** and is not measured. -/
-theorem liveN_pred {t : ℕ} {i : Fin B} (h : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
-    ∃ m, t = m + 1 ∧ E.liveN m i = true ∧ ¬ E.KillAt t i := by
-  cases t with
-  | zero => simp [liveN, hb] at h
-  | succ m =>
-    simp only [liveN, hb, decide_false, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true',
-      decide_eq_false_iff_not] at h
-    exact ⟨m, rfl, h.1, h.2⟩
-
 /-- A block that is not live and not injected in round `t + 1` was not live in round `t`, unless
 it is measured in round `t + 1`. -/
 theorem liveN_succ_eq_false {t : ℕ} {i : Fin B} (h : E.liveN (t + 1) i = false) :
@@ -245,10 +235,6 @@ theorem liveN_pred_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) {i : Fin 
     (E.not_bornAt_period_mul_add one_pos (by have := E.chain.three_le_period; omega) i)
   rw [show E.chain.start + E.chain.period * k = m by omega]
   exact hl'
-
-/-- At most one transversal `CNOT` acts in a round. -/
-theorem cnotAt_unique {t : ℕ} {k k' : Fin Nt} (h : E.CnotAt t k) (h' : E.CnotAt t k') : k = k' :=
-  Fin.ext (E.chain.eq_of_period_mul_add_eq (r := 1) (by have := h.1.trans h'.1.symm; omega))
 
 /-- A block measured at the boundary `t` is killed there. -/
 theorem killAt_of_readAt {t : ℕ} {i : Fin B} (h : E.ReadAt t i) : E.KillAt t i := by

@@ -343,7 +343,7 @@ theorem sum_exRec_le (D : Circuit Out) (j : D.L) {r : LocKind → ℝ} (hr : 0 �
   have hU₂ : ∑ x ∈ U₂, f x ≤ 21 * r .prep + 48 * r .gate + 90 * r .wait + 21 * r .meas := by
     rw [sum_map]
     exact hgad
-  have hdeg : #K ≤ 4 := BitTower.deg_wiring_le (nodup_skel' D.nodup) j
+  have hdeg : #K ≤ 4 := BitTower.deg_wiring_le (CSSTower.nodup_skel_fst D.nodup) j
   have hdeg' : (#K : ℝ) ≤ 4 := by exact_mod_cast hdeg
   have h0 : 0 ≤ 21 * r .prep + 48 * r .gate + 21 * r .meas := by
     have h1 : 0 ≤ r .prep := hr .prep

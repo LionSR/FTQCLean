@@ -224,13 +224,6 @@ theorem yIn_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (s t : Q ⊕ L → F2)
 /-- The expectation of `X^x Z^z` on `|Y⟩`. -/
 noncomputable def ey (x z : F2) : ℂ := ∑ t : F2, yc t * star (yc (t + x)) * sg (z * t)
 
-omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
-theorem sg_sum' (f : L → F2) : sg (∑ l, f l) = ∏ l, sg (f l) := by
-  classical
-  induction (Finset.univ : Finset L) using Finset.induction_on with
-  | empty => simp
-  | insert l s hl ih => rw [Finset.sum_insert hl, Finset.prod_insert hl, sg_add, ih]
-
 theorem sqrt2_inv_sq : (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) = 1 / 2 := by
   rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   push_cast
@@ -275,7 +268,7 @@ theorem trace_yIn_pmat (ρ : Matrix (Q → F2) (Q → F2) ℂ) (a b : Q ⊕ L �
     rw [h1]
     conv_lhs => rw [hb]
     rw [sumElim_dotProduct_sumElim, sg_add, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
-      ← star_yv, ← sg_sum']
+      ← star_yv, ← CSSTower.sg_sum]
     simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, yv, dotProduct]
     have e3 : ρ (fun q => s₁ q) (fun q => s₁ q + a (.inl q)) = ρ s₁ (s₁ + fun q => a (.inl q)) :=
       rfl
@@ -819,7 +812,7 @@ theorem heis_dS_zc (D : STower.Circuit Out) (G : D.L → Fault) (a : D.L → Boo
     addPh_addPh]
   congr 1
   have h0 := QLocal.frun_add (dS D).basis (dS D).had (dS D).ph G (zc D) (dS D).prog 0 0
-  rw [QLocal.pst_add_zero] at h0
+  rw [CSSTower.pst_add_zero] at h0
   have hsp : ∀ s : PSt (dS D).Q (dS D).L × PSt (dS D).Q (dS D).L,
       spair s ((0, 0, 0) : PV (dS D).Q) = false := fun s => by simp [spair]; rfl
   rw [hsp, hsp, h0, crec_add', dotProduct_add, bool_add_false, bool_add_false, sgn4_add]

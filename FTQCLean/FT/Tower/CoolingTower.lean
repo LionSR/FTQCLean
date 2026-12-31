@@ -171,13 +171,6 @@ theorem embB_conj_apply (b : L → Bool) (M : Matrix (Q ⊕ L → F2) (Q ⊕ L �
   · simp
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
-theorem sg_sum (f : L → F2) : sg (∑ l, f l) = ∏ l, sg (f l) := by
-  classical
-  induction (Finset.univ : Finset L) using Finset.induction_on with
-  | empty => simp
-  | insert l s hl ih => rw [Finset.sum_insert hl, Finset.prod_insert hl, sg_add, ih]
-
-omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
 theorem phaseChar_sum' (f : L → ZMod 4) :
     Pauli.phaseChar (∑ l, f l) = ∏ l, Pauli.phaseChar (f l) := by
   classical

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.Compile
 import FTQCLean.Stabilizer.ConcatenationRate
+import FTQCLean.FT.Threshold.LevelDependentExRec
 
 /-!
 # The concatenation tower of registers
@@ -273,41 +274,6 @@ theorem totalVariationDistance_out_ideal_le_reg_of_certificate {G : ℕ → Gadg
     (G := fun l => (G l).toReg) (fun l => (Γ l).toCertificateT.isLaneFT_toReg) hα L C₀ hC₀ hp ν hν
 
 /-! ### Polynomial exRecs -/
-
-/-- **An exRec of size at most `2^{β (l + 2)}` has at most `2^{6 β l}` pairs** of locations, for
-`l ≥ 1`: the exRec size of a level-`l` gadget set of `Q_{l+2}` polynomial in the block size
-`2^{l+2} - 1` gives the hypothesis `c_l ≤ 2^{α l}` of the threshold theorem (Yamasaki–Koashi,
-arXiv:2207.08826v3, the bound `A(l) ≤ 2^{α l}` from eq. `G_l_def` and the exRec size). -/
-theorem choose_two_le_two_rpow_of_le {A : ℕ} {β : ℝ} (hβ : 0 ≤ β) {l : ℕ} (hl : 1 ≤ l)
-    (hA : (A : ℝ) ≤ (2 : ℝ) ^ (β * (l + 2))) : (A.choose 2 : ℝ) ≤ (2 : ℝ) ^ (6 * β * l) := by
-  have hc : (A.choose 2 : ℝ) ≤ (A : ℝ) ^ 2 := by exact_mod_cast Nat.choose_le_pow A 2
-  have hl' : (1 : ℝ) ≤ l := by exact_mod_cast hl
-  calc (A.choose 2 : ℝ) ≤ (A : ℝ) ^ 2 := hc
-    _ ≤ ((2 : ℝ) ^ (β * (l + 2))) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hA 2
-    _ = (2 : ℝ) ^ (2 * β * (l + 2)) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
-        ring_nf
-    _ ≤ (2 : ℝ) ^ (6 * β * l) := Real.rpow_le_rpow_of_exponent_le one_le_two (by nlinarith)
-
-/-- **ExRecs polynomial in the block size**: if `A ≤ a · 2^{b (l + 2)}` with `a ≥ 1`, `b ≥ 0`,
-then `C(A, 2) ≤ 2^{α l}` for `l ≥ 1` with `α = 6 (log₂ a + b)`. With the block size
-`N_{r} = 2^r - 1 ≤ 2^r` of `Q_r` and `r_l = l + 2`, an exRec bound `a N_{r_l}^b` is of this form
-(Yamasaki–Koashi, arXiv:2207.08826v3, `A(l) ≤ 2^{α l}` for `G(l) = poly(N_{r_l})`). -/
-theorem choose_two_le_two_rpow_of_le_mul_two_rpow {A : ℕ} {a b : ℝ} (ha : 1 ≤ a) (hb : 0 ≤ b)
-    {l : ℕ} (hl : 1 ≤ l) (hA : (A : ℝ) ≤ a * (2 : ℝ) ^ (b * (l + 2))) :
-    (A.choose 2 : ℝ) ≤ (2 : ℝ) ^ (6 * (Real.logb 2 a + b) * l) := by
-  have hla : 0 ≤ Real.logb 2 a := Real.logb_nonneg one_lt_two ha
-  refine choose_two_le_two_rpow_of_le (add_nonneg hla hb) hl (hA.trans ?_)
-  have hl2 : (1 : ℝ) ≤ (l : ℝ) + 2 := by linarith [(Nat.cast_nonneg l : (0 : ℝ) ≤ l)]
-  calc a * (2 : ℝ) ^ (b * (l + 2)) = (2 : ℝ) ^ (Real.logb 2 a) * (2 : ℝ) ^ (b * (l + 2)) := by
-        rw [Real.rpow_logb two_pos (by norm_num) (by linarith)]
-    _ ≤ (2 : ℝ) ^ (Real.logb 2 a * (l + 2)) * (2 : ℝ) ^ (b * (l + 2)) := by
-        refine mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le one_le_two ?_)
-          (Real.rpow_nonneg zero_le_two _)
-        nlinarith
-    _ = (2 : ℝ) ^ ((Real.logb 2 a + b) * (l + 2)) := by
-        rw [← Real.rpow_add two_pos]
-        ring_nf
 
 /-! ### Data qubits -/
 

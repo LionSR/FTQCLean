@@ -204,7 +204,7 @@ theorem card_X_le (hP : (P.map Prod.fst).Nodup) {Ψ : Finset L} {Φ Φ' : Finset
   have hb : l ∉ badX hP Φ := fun h => hl (hΨ (mem_union_left _ h))
   have hb' : l ∉ badX hP Φ' := fun h => hl (hΨ (mem_union_right _ h))
   have hin : ∀ {Φ₀ : Finset (Site P)}, badX hP Φ₀ ⊆ Ψ → ∀ s, InY Ψ l s →
-      BitTower.InTrunc (nodup_skel' hP) (badX hP Φ₀) l s :=
+      BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ₀) l s :=
     fun {Φ₀} h0 s hs => by
       rcases s with ⟨k, a⟩ | ⟨l', g⟩
       · rcases hs with hs | ⟨h1, h2⟩
@@ -309,7 +309,7 @@ theorem exists_lineOK (hP : (P.map Prod.fst).Nodup) (Ψ : Finset L) (Φ Φ' : Fi
     have e2 := hln k.cons h2 (es P k b (Sum.inr (b', i)))
       (mem_filter.mpr ⟨hA, Or.inr ⟨rfl, h1⟩⟩)
     exact ⟨e1, e2⟩
-  · exact hadj _ _ ⟨BitTower.prod_ne_cons (nodup_skel' hP) k,
+  · exact hadj _ _ ⟨BitTower.prod_ne_cons (CSSTower.nodup_skel_fst hP) k,
       _, k, b, q, rfl, hA, Or.inl ⟨rfl, rfl⟩, h1, h2⟩
 
 end Choice

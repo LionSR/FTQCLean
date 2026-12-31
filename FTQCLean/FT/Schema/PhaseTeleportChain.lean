@@ -13,7 +13,7 @@ Gottesman (arXiv:1310.2984, Section 6, l.441–445) performs a logical gate `U` 
 teleporting the block through the state `(I ⊗ U)|Φ⟩` onto a fresh block, and joins blocks by
 transversal CNOTs. This file sets up the phase-point calculus of `CSSInput.ppCoef` for a register
 of `B` blocks of `K` qubits each, the qubits `Fin B × K`, whose phase points are read block by
-block (`PhaseTeleport.blkOf`):
+block (`FTQCLean.Tower.blockFrame`):
 
 * the gate `U` on block `d` (`PhaseTeleport.blockGate`) teleports, with the other blocks as
   spectators: keeping the Bell outcome `m`, the weighted coefficients of the state and of the
@@ -33,7 +33,7 @@ block (`PhaseTeleport.blkOf`):
 
 ## Main definitions
 
-* `PhaseTeleport.blkOf`, `PhaseTeleport.blockGate`, `PhaseTeleport.moveState`,
+* `FTQCLean.Tower.blockFrame`, `PhaseTeleport.blockGate`, `PhaseTeleport.moveState`,
   `PhaseTeleport.readOut`, `PhaseTeleport.mixedBorn`.
 
 ## Main statements
@@ -81,11 +81,6 @@ section Blocks
 
 variable {B : ℕ} {K : Type}
 
-/-- **The points of the blocks** of a point of the register `Fin B × K`: block `i` carries the
-point of its qubits `(i, q)`. -/
-def blkOf (p : Symp (Fin B × K) F2) (i : Fin B) : Symp K F2 :=
-  Symp.mk (fun q => Symp.x p (i, q)) fun q => Symp.z p (i, q)
-
 /-- The qubits of the register with block `d` split off. -/
 def blockSplit (d : Fin B) : Fin B × K ≃ K ⊕ ({i : Fin B // i ≠ d} × K) where
   toFun p := if h : p.1 = d then Sum.inl p.2 else Sum.inr (⟨p.1, h⟩, p.2)
@@ -121,13 +116,13 @@ def assemble (d : Fin B) (p : Symp K F2) (s : Symp ({i : Fin B // i ≠ d} × K)
   if h : i = d then p else Symp.mk (fun q => Symp.x s (⟨i, h⟩, q)) fun q => Symp.z s (⟨i, h⟩, q)
 
 theorem blkOf_bpt_comp_blockSplit (d : Fin B) (x z : K ⊕ ({i : Fin B // i ≠ d} × K) → Bool) :
-    blkOf (bpt (x ∘ blockSplit d) (z ∘ blockSplit d)) =
+    FTQCLean.Tower.blockFrame (bpt (x ∘ blockSplit d) (z ∘ blockSplit d)) =
       assemble d (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) := by
   funext i o
   by_cases h : i = d
   · subst h
-    rcases o with q | q <;> simp [assemble, blkOf, bpt, blockSplit]
-  · rcases o with q | q <;> simp [assemble, blkOf, bpt, blockSplit, h]
+    rcases o with q | q <;> simp [assemble, FTQCLean.Tower.blockFrame, bpt, blockSplit]
+  · rcases o with q | q <;> simp [assemble, FTQCLean.Tower.blockFrame, bpt, blockSplit, h]
 
 theorem assemble_update (d : Fin B) (p w : Symp K F2) (s : Symp ({i : Fin B // i ≠ d} × K) F2) :
     assemble d w s = Function.update (assemble d p s) d w := by
@@ -146,7 +141,7 @@ variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 omit [Fintype K] [DecidableEq K] in
 /-- The point of block `d` is the bit point of the bits of block `d`. -/
 theorem blkOf_bpt_apply (x z : Fin B × K → Bool) (d : Fin B) :
-    blkOf (bpt x z) d = bpt (fun q => x (d, q)) fun q => z (d, q) :=
+    FTQCLean.Tower.blockFrame (bpt x z) d = bpt (fun q => x (d, q)) fun q => z (d, q) :=
   rfl
 
 /-- **Expansion of a gate on one block in the phase-point operators**: for any matrix `V` on
@@ -156,10 +151,10 @@ coefficients of `V A(P_d) V†`, weighted by `G` at `P` with the point of block 
 other blocks are spectators. -/
 theorem sum_ppCoef_blockGate_conj_mul_eq (d : Fin B) (V : Matrix (K → F2) (K → F2) ℂ)
     (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (blockGate d V * σ * (blockGate d V)ᴴ) x z * G (blkOf (bpt x z)) =
+    ∑ x, ∑ z, ppCoef (blockGate d V * σ * (blockGate d V)ᴴ) x z * G (FTQCLean.Tower.blockFrame (bpt x z)) =
       ∑ x, ∑ z, ppCoef σ x z * ∑ x', ∑ z',
         ppCoef (V * ppoB (fun q => x (d, q)) (fun q => z (d, q)) * Vᴴ) x' z' *
-          G (Function.update (blkOf (bpt x z)) d (bpt x' z')) := by
+          G (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')) := by
   set σ' := σ.submatrix ((blockSplit d).symm.arrowCongr (Equiv.refl F2))
     ((blockSplit d).symm.arrowCongr (Equiv.refl F2))
   have hσ : σ = σ'.submatrix ((blockSplit d).arrowCongr (Equiv.refl F2))
@@ -206,30 +201,30 @@ theorem sum_ppCoef_blockGate_bell_mul (U : Matrix (K → F2) (K → F2) ℂ)
     (G : Symp K F2 → (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
         ppCoef (teleState U) a.1 a.2 *
-          G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + blkOf (bpt x z) d)
-            (Function.update (blkOf (bpt x z)) d (pairPt Γ a + Γ (blkOf (bpt x z) d))) =
+          G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + FTQCLean.Tower.blockFrame (bpt x z) d)
+            (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (pairPt Γ a + Γ (FTQCLean.Tower.blockFrame (bpt x z) d))) =
       ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ m : (K → Bool) × (K → Bool), ∑ x, ∑ z,
         ppCoef (blockGate d (bellGate U Γ (bpt m.1 m.2)) * σ *
-          (blockGate d (bellGate U Γ (bpt m.1 m.2)))ᴴ) x z * G (bpt m.1 m.2) (blkOf (bpt x z)) := by
+          (blockGate d (bellGate U Γ (bpt m.1 m.2)))ᴴ) x z * G (bpt m.1 m.2) (FTQCLean.Tower.blockFrame (bpt x z)) := by
   have key : ∀ x z : Fin B × K → Bool, ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
       ppCoef (teleState U) a.1 a.2 *
-        G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + blkOf (bpt x z) d)
-          (Function.update (blkOf (bpt x z)) d (pairPt Γ a + Γ (blkOf (bpt x z) d))) =
+        G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + FTQCLean.Tower.blockFrame (bpt x z) d)
+          (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (pairPt Γ a + Γ (FTQCLean.Tower.blockFrame (bpt x z) d))) =
       ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ a, ∑ b, ∑ x', ∑ z',
         ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
           (bellGate U Γ (bpt a b))ᴴ) x' z' *
-          G (bpt a b) (Function.update (blkOf (bpt x z)) d (bpt x' z')) := by
+          G (bpt a b) (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')) := by
     intro x z
     rw [Fintype.sum_prod_type, sum_sumArrow]
     simp only [sum_sumArrow, pairPt, Sum.elim_comp_inl, Sum.elim_comp_inr, blkOf_bpt_apply]
     refine Eq.trans ?_ (sum_ppCoef_teleState_bell U Γ hΓ _ _ fun p q =>
-      G p (Function.update (blkOf (bpt x z)) d q))
+      G p (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d q))
     exact Finset.sum_congr rfl fun x₁ _ => Finset.sum_comm
   simp only [key, Fintype.sum_prod_type, sum_ppCoef_blockGate_conj_mul_eq, Finset.mul_sum]
   calc _ = ∑ x, ∑ a, ∑ z, ∑ b, ∑ x', ∑ z', ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * (ppCoef σ x z *
         (ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
           (bellGate U Γ (bpt a b))ᴴ) x' z' *
-          G (bpt a b) (Function.update (blkOf (bpt x z)) d (bpt x' z')))) := by
+          G (bpt a b) (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')))) := by
         refine Finset.sum_congr rfl fun x _ => ?_
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun z _ =>
@@ -238,7 +233,7 @@ theorem sum_ppCoef_blockGate_bell_mul (U : Matrix (K → F2) (K → F2) ℂ)
     _ = ∑ a, ∑ x, ∑ z, ∑ b, ∑ x', ∑ z', ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * (ppCoef σ x z *
         (ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
           (bellGate U Γ (bpt a b))ᴴ) x' z' *
-          G (bpt a b) (Function.update (blkOf (bpt x z)) d (bpt x' z')))) := Finset.sum_comm
+          G (bpt a b) (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')))) := Finset.sum_comm
     _ = _ := by
         exact Finset.sum_congr rfl fun a _ =>
           (Finset.sum_congr rfl fun x _ => Finset.sum_comm).trans Finset.sum_comm
@@ -267,20 +262,20 @@ noncomputable def moveState (d a₁ a₂ : Fin B) (τ : Matrix (Fin B × K → F
 
 omit [Fintype K] [DecidableEq K] in
 theorem blkOf_bpt_moveBits (d a₁ a₂ : Fin B) (x z : Fin B × K → Bool) :
-    blkOf (bpt (moveBits d a₁ a₂ x) (moveBits d a₁ a₂ z)) = fun i =>
-      if i = a₂ then blkOf (bpt x z) d else if i = d ∨ i = a₁ then 0 else blkOf (bpt x z) i := by
+    FTQCLean.Tower.blockFrame (bpt (moveBits d a₁ a₂ x) (moveBits d a₁ a₂ z)) = fun i =>
+      if i = a₂ then FTQCLean.Tower.blockFrame (bpt x z) d else if i = d ∨ i = a₁ then 0 else FTQCLean.Tower.blockFrame (bpt x z) i := by
   funext i o
   rcases o with q | q <;> by_cases h₂ : i = a₂ <;> by_cases h : i = d ∨ i = a₁ <;>
-    simp [blkOf, bpt, moveBits, h₂, h]
+    simp [FTQCLean.Tower.blockFrame, bpt, moveBits, h₂, h]
 
 /-- **Moving a block moves the points**: the coefficients of the moved state, weighted by `G` at
 the points of the blocks, are those of `τ` weighted by `G` at the moved points, in which block
 `a₂` carries the point of `d` and the blocks `d` and `a₁` carry `0`. -/
 theorem sum_ppCoef_moveState_mul (d a₁ a₂ : Fin B)
     (τ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (moveState d a₁ a₂ τ) x z * G (blkOf (bpt x z)) =
-      ∑ x, ∑ z, ppCoef τ x z * G (fun i => if i = a₂ then blkOf (bpt x z) d
-        else if i = d ∨ i = a₁ then 0 else blkOf (bpt x z) i) := by
+    ∑ x, ∑ z, ppCoef (moveState d a₁ a₂ τ) x z * G (FTQCLean.Tower.blockFrame (bpt x z)) =
+      ∑ x, ∑ z, ppCoef τ x z * G (fun i => if i = a₂ then FTQCLean.Tower.blockFrame (bpt x z) d
+        else if i = d ∨ i = a₁ then 0 else FTQCLean.Tower.blockFrame (bpt x z) i) := by
   have h4 : ∀ f : (Fin B × K → Bool) → (Fin B × K → Bool) → (Fin B × K → Bool) →
       (Fin B × K → Bool) → ℂ, ∑ a, ∑ b, ∑ c, ∑ e, f a b c e = ∑ c, ∑ e, ∑ a, ∑ b, f a b c e := by
     intro f
@@ -375,7 +370,7 @@ the `X` bits agree with `y` on the blocks read in the `Z` basis and the `Z` bits
 read in the `X` basis. -/
 theorem readOut_eq_iff {bas : Fin B → Bool} {y : Fin B → (K → F2) × (K → F2)}
     (hy : ∀ i, LogicalCSS.selPair (bas i) (y i) = y i) (x z : Fin B × K → Bool) :
-    readOut bas (blkOf (bpt x z)) = y ↔
+    readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) = y ↔
       (∀ p : Fin B × K, bas p.1 = false → toF x p = (y p.1).1 p.2) ∧
         ∀ p : Fin B × K, bas p.1 = true → toF z p = (y p.1).2 p.2 := by
   rw [funext_iff]
@@ -384,10 +379,10 @@ theorem readOut_eq_iff {bas : Fin B → Bool} {y : Fin B → (K → F2) × (K �
     constructor
     · intro p hp
       have h1 := congrArg (fun w => w.1 p.2) ((h p.1).trans (hy p.1).symm)
-      simpa [readOut, LogicalCSS.selPair, hp, blkOf, bpt] using h1
+      simpa [readOut, LogicalCSS.selPair, hp, FTQCLean.Tower.blockFrame, bpt] using h1
     · intro p hp
       have h1 := congrArg (fun w => w.2 p.2) ((h p.1).trans (hy p.1).symm)
-      simpa [readOut, LogicalCSS.selPair, hp, blkOf, bpt] using h1
+      simpa [readOut, LogicalCSS.selPair, hp, FTQCLean.Tower.blockFrame, bpt] using h1
   · rintro ⟨hx, hz⟩ i
     rw [← hy i]
     cases hb : bas i
@@ -405,7 +400,7 @@ that the bases do not read, `⟨b_y|A(x, z)|b_y⟩` is `1` if the read-out of th
 theorem mixedVec_ppoB {bas : Fin B → Bool} {y : Fin B → (K → F2) × (K → F2)}
     (hy : ∀ i, LogicalCSS.selPair (bas i) (y i) = y i) (x z : Fin B × K → Bool) :
     star (mixedVec bas y) ⬝ᵥ (ppoB x z *ᵥ mixedVec bas y) =
-      if readOut bas (blkOf (bpt x z)) = y then 1 else 0 := by
+      if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) = y then 1 else 0 := by
   set n := #(univ.filter fun p : Fin B × K => bas p.1 = true)
   set r : ℂ := (((Real.sqrt ((2 : ℝ) ^ n))⁻¹ : ℝ) : ℂ)
   have hr : r * r * (2 : ℂ) ^ n = 1 := by
@@ -486,7 +481,7 @@ blocks in the bases `bas` is the Born probability `⟨b_y|ρ|b_y⟩` of every ou
 (Gottesman arXiv:1310.2984, Section 6, l.441–445: the blocks are measured in the `Z` or the `X`
 basis at the end). -/
 theorem ppPush_readOut (ρ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (bas : Fin B → Bool) :
-    ppPush ρ (fun x z => readOut bas (blkOf (bpt x z))) = mixedBorn ρ bas := by
+    ppPush ρ (fun x z => readOut bas (FTQCLean.Tower.blockFrame (bpt x z))) = mixedBorn ρ bas := by
   funext y
   unfold ppPush mixedBorn
   by_cases hy : ∀ i, LogicalCSS.selPair (bas i) (y i) = y i

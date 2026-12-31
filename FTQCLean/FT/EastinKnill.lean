@@ -680,7 +680,7 @@ theorem onSite_zero (i : ι) : onSite (X := X) i 0 = 0 := by
 theorem onSite_one (i : ι) : onSite (X := X) i 1 = 1 := by
   simp [onSite, Function.update_eq_self, Matrix.piKron_one]
 
-theorem onSite_add (i : ι) (M N : Matrix (X i) (X i) ℂ) :
+theorem Qubit.onSite_add (i : ι) (M N : Matrix (X i) (X i) ℂ) :
     onSite (X := X) i (M + N) = onSite i M + onSite i N :=
   Matrix.piKron_update_add _ i M N
 
@@ -742,7 +742,7 @@ def onSiteRingHom (i : ι) :
   map_one' := onSite_one i
   map_mul' := onSite_mul i
   map_zero' := onSite_zero i
-  map_add' := onSite_add i
+  map_add' := Qubit.onSite_add i
 
 /-- `onSite i` commutes with the matrix exponential. -/
 theorem onSite_exp (i : ι) (M : Matrix (X i) (X i) ℂ) :

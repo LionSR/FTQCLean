@@ -81,7 +81,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- A non-phase fault in the truncated extended rectangle of `j`. -/
 def critX (C : Circuit Out) (Φ : Finset (PSite C.prog ⊕ PSite C.prog)) (j : C.L) : Prop :=
-  ∃ s, BitTower.InTrunc (nodup_skel' C.nodup) (badB C Φ) j s ∧ Sum.inr s ∈ Φ
+  ∃ s, BitTower.InTrunc (CSSTower.nodup_skel_fst C.nodup) (badB C Φ) j s ∧ Sum.inr s ∈ Φ
 
 open Classical in
 /-- **The bad locations of `D` with a non-phase fault** in their truncated extended rectangle. -/

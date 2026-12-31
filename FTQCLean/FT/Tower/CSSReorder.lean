@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.CSSUnfold
 import FTQCLean.FT.Tower.SchedOrder
 import FTQCLean.ForMathlib.Combinatorics.ListReorder
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # Reordering a CSS program
@@ -34,14 +35,6 @@ namespace CSSTower
 
 variable {R L : Type} [DecidableEq R] [DecidableEq L]
 
-/-- The record of one label after a location depends only on the bits of the qubits of the
-location and on the previous record of that label. -/
-theorem step_r_apply_local (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s t : PSt R L}
-    (hv : ∀ q ∈ op.supp, s.v q = t.v q) (hr : s.r l = t.r l) :
-    (step b l op f w s).r l = (step b l op f w t).r l := by
-  cases op <;> cases b <;> simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq] at hv <;> simp [step, hv, hr]
-
 /-- **Two locations with distinct labels on disjoint qubits commute**, measurements included:
 each one reads and writes only the bits of its own qubits and the record of its own label. -/
 theorem step_comm_of_disjoint (b b' : Bool) {l l' : L} (hl : l ≠ l') {op op' : Op R}
@@ -53,18 +46,18 @@ theorem step_comm_of_disjoint (b b' : Bool) {l l' : L} (hl : l ≠ l') {op op' :
     step_v_of_notMem (List.disjoint_right.1 hd hq)
   ext z
   · by_cases hz : z ∈ op.supp
-    · rw [step_v_local b l op f w hA z hz,
+    · rw [step_v_congr hA hz,
         step_v_of_notMem (List.disjoint_left.1 hd hz)]
     · rw [step_v_of_notMem hz]
       by_cases hz' : z ∈ op'.supp
-      · rw [step_v_local b' l' op' f' w' hA' z hz']
+      · rw [step_v_congr hA' hz']
       · rw [step_v_of_notMem hz', step_v_of_notMem hz', step_v_of_notMem hz]
   · by_cases hzl : z = l
     · subst hzl
-      rw [step_r_apply_local b z op f w hA (step_r_of_ne hl), step_r_of_ne hl]
+      rw [step_r_congr hA (step_r_of_ne hl), step_r_of_ne hl]
     · by_cases hzl' : z = l'
       · subst hzl'
-        rw [step_r_of_ne hzl, step_r_apply_local b' z op' f' w' hA' (step_r_of_ne hzl)]
+        rw [step_r_of_ne hzl, step_r_congr hA' (step_r_of_ne hzl)]
       · rw [step_r_of_ne hzl, step_r_of_ne hzl', step_r_of_ne hzl', step_r_of_ne hzl]
 
 /-- **A reordered program has the same run**: if `P'` is a permutation of the program `P`, whose

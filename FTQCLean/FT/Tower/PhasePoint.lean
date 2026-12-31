@@ -124,6 +124,13 @@ theorem sg_add (a b : F2) : sg (a + b) = sg a * sg b := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [show (1 : F2) + 1 = 0 from rfl]
 
+/-- The sign of a sum of bits is the product of their signs. -/
+theorem sg_sum {ι : Type*} [Fintype ι] (f : ι → F2) : sg (∑ i, f i) = ∏ i, sg (f i) := by
+  classical
+  induction (Finset.univ : Finset ι) using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, sg_add, ih]
+
 theorem sg_mul_self (a : F2) : sg a * sg a = 1 := by
   rw [← sg_add, F2.add_self, sg_zero]
 

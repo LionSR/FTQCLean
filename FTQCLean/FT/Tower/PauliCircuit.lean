@@ -192,6 +192,11 @@ theorem skel_append {Q L : Type} (P P' : List (L × Op Q)) : skel (P ++ P') = sk
 theorem map_fst_skel {Q L : Type} (P : List (L × Op Q)) : (skel P).map Prod.fst = P.map Prod.fst :=
   by simp [skel, Function.comp_def]
 
+/-- The skeleton of a program with distinct labels has distinct labels. -/
+theorem nodup_skel_fst {Q L : Type} {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) :
+    ((skel P).map Prod.fst).Nodup := by
+  rwa [map_fst_skel]
+
 /-- A link of the skeleton leaves a location of the program acting on its qubit. -/
 theorem exists_mem_of_isLink {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
     {p : L × Q} (h : BitTower.IsLink (skel P) p) : ∃ x ∈ P, x.1 = p.1 ∧ p.2 ∈ x.2.supp := by
@@ -289,6 +294,10 @@ theorem zero_r : (0 : PSt Q L).r = 0 := rfl
 
 end PSt
 
+/-- Adding the zero state changes nothing. -/
+theorem pst_add_zero {Q L : Type} (s : PSt Q L) : s + 0 = s :=
+  PSt.ext (add_zero s.v) (add_zero s.r)
+
 section Step
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
@@ -374,6 +383,11 @@ theorem run_congr {β β' : L → Bool} {P : List (L × Op Q)} {F F' : L → PF}
     obtain ⟨h1, h2, h3⟩ := h x List.mem_cons_self
     rw [run_cons, run_cons, h1, h2, h3]
     exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) _
+
+/-- The fault part of a run without faults on the labels of the program vanishes. -/
+theorem run_faults_zero (β : L → Bool) {P : List (L × Op Q)} {F : L → PF}
+    (hF : ∀ x ∈ P, F x.1 = 0) : run β P F 0 0 = 0 := by
+  rw [run_congr (F' := 0) (ω' := 0) (fun x hx => ⟨rfl, hF x hx, rfl⟩), run_zero]
 
 /-- **Gadgets on distinct blocks, one after the other.** For every `q` in `qs` with `lk q`, the
 gadget `ec q` acts on the block of `q` and writes the records `es q` only, and the decoder step

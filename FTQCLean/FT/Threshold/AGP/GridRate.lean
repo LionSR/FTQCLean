@@ -381,7 +381,7 @@ def plc (l : L) (op : CSSTower.Op Q) : Site P β g tw → ℕ
 theorem link_exRec (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q} (hx : (l, op) ∈ P)
     {k : CSSTower.Lnk P} (h : BitTower.Link.cons k = l ∨ k.val.1 = l) :
     k.val.2 ∈ op.supp ∧ (BitTower.Link.cons k = l → k.val.1 ≠ l) := by
-  have hS := nodup_skel_fst hP
+  have hS := CSSTower.nodup_skel_fst hP
   constructor
   · have h1 : k.val.2 ∈ BitTower.outs (CSSTower.skel P) l := by
       rcases h with rfl | rfl
@@ -689,7 +689,7 @@ theorem link_unique (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q} (
       simp only [CSSTower.Op.supp, List.mem_cons, List.not_mem_nil, or_false] at h1 h2
       exact h1.trans h2.symm
   by_cases h3 : BitTower.Link.cons k = l
-  · exact BitTower.link_eq_of_cons_eq (nodup_skel_fst hP) hq (h3.trans (hcq.1.mp h3).symm)
+  · exact BitTower.link_eq_of_cons_eq (CSSTower.nodup_skel_fst hP) hq (h3.trans (hcq.1.mp h3).symm)
   · exact Subtype.ext (Prod.ext ((hk.resolve_left h3).trans
       (hk'.resolve_left fun h4 => h3 (hcq.1.mpr h4)).symm) hq)
 

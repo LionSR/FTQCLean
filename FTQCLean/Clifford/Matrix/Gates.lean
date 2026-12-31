@@ -83,6 +83,38 @@ theorem onSite_apply (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
   simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
     Finset.mem_singleton, mul_ite, mul_one, mul_zero]
 
+/-- Adding two matrices on qubit `j` adds them before placing them. -/
+theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) : onSite j (A + B) = onSite j A + onSite j B := by
+  ext t s
+  rw [Matrix.add_apply, onSite_apply, onSite_apply, onSite_apply]
+  split_ifs <;> simp
+
+/-- The action of an operator on one qubit. -/
+theorem onSite_mulVec (q : ι) (K : Matrix F2 F2 ℂ)
+    (ψ : (ι → F2) → ℂ) (v : ι → F2) :
+    (onSite q K *ᵥ ψ) v = ∑ c, K (v q) c * ψ (Function.update v q c) := by
+  have hc : ∀ c, K (v q) c * ψ (Function.update v q c) =
+      ∑ s, if s = Function.update v q c then K (v q) (s q) * ψ s else 0 := fun c => by
+    rw [Finset.sum_ite_eq']; simp
+  simp only [mulVec, dotProduct, onSite_apply, hc]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  by_cases h : ∀ i ≠ q, v i = s i
+  · have hs : s = Function.update v q (s q) := funext fun i => by
+      by_cases hi : i = q
+      · subst hi; simp
+      · simp [hi, h i hi]
+    rw [Finset.sum_eq_single (s q)]
+    · simp only [← hs, ↓reduceIte, eq_true h]
+    · intro c _ hc
+      have : s ≠ Function.update v q c := fun hs' => hc (by rw [hs']; simp)
+      simp only [this, ↓reduceIte]
+    · simp
+  · simp only [eq_false h, ↓reduceIte, zero_mul]
+    refine (Finset.sum_eq_zero fun c _ => ?_).symm
+    have : s ≠ Function.update v q c := fun hs => h fun i hi => by rw [hs]; simp [hi]
+    simp only [this, ↓reduceIte]
+
 @[simp] theorem onSite_one (j : ι) : onSite j (1 : Matrix F2 F2 ℂ) = 1 := by
   unfold onSite
   rw [Function.update_eq_self_iff.2 rfl]

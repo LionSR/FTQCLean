@@ -163,7 +163,7 @@ theorem nL_eq (hP : (P.map Prod.fst).Nodup) (hF : ∀ s, s ∉ Φ → F s = 0) (
     nL Φ F k.cons k.val.2 = nE F k := by
   rw [← cnt_ec hF k, nL]
   refine cnt_congr fun s _ => ⟨fun ⟨k', e, hc, hq, hs⟩ => ?_, fun ⟨e, hs⟩ => ⟨k, e, rfl, rfl, hs⟩⟩
-  rw [BitTower.link_eq_of_cons_eq (nodup_skel' hP) hq hc] at hs
+  rw [BitTower.link_eq_of_cons_eq (CSSTower.nodup_skel_fst hP) hq hc] at hs
   exact ⟨e, hs⟩
 
 theorem sum_nL (l : L) : ∀ qs : List Q, qs.Nodup →
@@ -193,7 +193,7 @@ theorem badS_empty (hP : (P.map Prod.fst).Nodup) : badS hP (∅ : Finset (Site P
 /-- **A good exRec has at most two faulty locations.** -/
 theorem cnt_le_two {l : L} (hl : l ∉ badS hP Φ) {S : Site P → Prop}
     (hS : ∀ s, F s ≠ 0 → S s →
-      BitTower.InTrunc (nodup_skel' hP) (badS hP Φ) l s) : cnt Φ F S ≤ 2 := by
+      BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badS hP Φ) l s) : cnt Φ F S ≤ 2 := by
   refine le_trans ?_ ((wir hP).card_faultsIn_le_of_notMem_bad hl)
   unfold cnt
   refine card_le_card fun s hs => ?_
@@ -220,7 +220,7 @@ theorem budget (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ
   · rintro s - (⟨q, -, k', e, hk', -, rfl⟩ | ⟨p, rfl⟩) ⟨e', he⟩
     · have := (DagExRec.Site.ec_injective2 he).1
       subst this
-      exact BitTower.prod_ne_cons (nodup_skel' hP) k' (hk.trans hk'.symm)
+      exact BitTower.prod_ne_cons (CSSTower.nodup_skel_fst hP) k' (hk.trans hk'.symm)
     · exact DagExRec.Site.ec_ne_gad _ _ _ _ he.symm
   · rintro s - ⟨q, -, k', e, -, -, rfl⟩ ⟨p, he⟩
     exact DagExRec.Site.ec_ne_gad _ _ _ _ he

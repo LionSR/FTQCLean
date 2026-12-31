@@ -178,12 +178,6 @@ theorem zMat_conjTranspose : Universality.pauliZᴴ = Universality.pauliZ := by
   funext b
   simp
 
-private theorem onSite_add' (j : ι) (A B : Matrix F2 F2 ℂ) :
-    Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
-  ext t s
-  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
-  split_ifs <;> simp
-
 /-- The Pauli rotation `exp(iθP) = cos θ + i sin θ P` for a Hermitian Pauli operator `P`. -/
 noncomputable def pauliRot (θ : ℝ) (P : Pauli ι) : Matrix (ι → F2) (ι → F2) ℂ :=
   (Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • toMatrix P
@@ -202,7 +196,7 @@ theorem rotZ_mem_unitaryGroup (θ : ℝ) : rotZ θ ∈ Matrix.unitaryGroup F2 �
 theorem onSite_rotZ (j : ι) (θ : ℝ) :
     Qubit.onSite j (rotZ θ) =
       (Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • toMatrix (Z j : Pauli ι) := by
-  rw [rotZ, onSite_add', onSite_smul, onSite_smul, Qubit.onSite_one, toMatrix_Z_eq_onSite]
+  rw [rotZ, Qubit.onSite_add, onSite_smul, onSite_smul, Qubit.onSite_one, toMatrix_Z_eq_onSite]
 
 theorem rotZ_eq_diagonal (θ : ℝ) :
     rotZ θ = diagonal fun b : F2 =>

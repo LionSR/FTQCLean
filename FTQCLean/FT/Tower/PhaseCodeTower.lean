@@ -350,7 +350,7 @@ theorem not_crit (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
 
 theorem mem_faultsIn (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
     (F : (CSSTower.biased (pft C)).Real Φ) {j : C.L} {s : PSite C.prog}
-    (hs : BitTower.InTrunc (nodup_skel' C.nodup) (badB C Φ) j s) (hF : F.val s ≠ 0) :
+    (hs : BitTower.InTrunc (CSSTower.nodup_skel_fst C.nodup) (badB C Φ) j s) (hF : F.val s ≠ 0) :
     s ∈ (wir C.nodup).faultsIn (flat C Φ) j
       fun k => decide (k.val.1 = j ∧ k.cons ∈ badB C Φ) := by
   refine mem_filter.mpr ⟨?_, hs⟩
@@ -365,7 +365,7 @@ theorem goodZ_of (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
   intro j hj s₁ s₂ h₁ h₂ f₁ f₂
   have hc := not_crit C hj
   simp only [critB, not_or, not_le] at hc
-  have m : ∀ {s}, BitTower.InTrunc (nodup_skel' C.nodup) (badB C Φ) j s → (F.val s).2 ≠ 0 →
+  have m : ∀ {s}, BitTower.InTrunc (CSSTower.nodup_skel_fst C.nodup) (badB C Φ) j s → (F.val s).2 ≠ 0 →
       s ∈ _ := fun hs fs => mem_faultsIn C F hs fun h => fs (by simp [h])
   exact Finset.card_le_one.mp (Nat.lt_succ_iff.mp hc.1) _ (m h₁ f₁) _ (m h₂ f₂)
 

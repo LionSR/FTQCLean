@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSSBellPrep
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # Noiseless fragments of CSS circuits on blocks
@@ -59,14 +60,6 @@ section Support
 
 variable {R L : Type} [DecidableEq R] [DecidableEq L]
 
-theorem step_r_of_ne (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt R L) {l' : L}
-    (h : l' ≠ l) : (step b l op f w s).r l' = s.r l' := by
-  cases op <;> cases b <;> simp [step, Function.update_of_ne h]
-
-theorem step_v_of_notMem (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt R L)
-    {r : R} (h : r ∉ op.supp) : (step b l op f w s).v r = s.v r := by
-  cases op <;> cases b <;> simp_all [step, Op.supp]
-
 /-- A run leaves the record of a label not in the program. -/
 theorem run_r_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) (ω : L → Bool)
     (s : PSt R L) {l : L} (h : l ∉ P.map Prod.fst) : (run β P F ω s).r l = s.r l := by
@@ -74,7 +67,7 @@ theorem run_r_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) 
   | nil => rfl
   | cons x P ih =>
     simp only [List.map_cons, List.mem_cons, not_or] at h
-    rw [run_cons, ih _ h.2, step_r_of_ne _ _ _ _ _ _ h.1]
+    rw [run_cons, ih _ h.2, step_r_of_ne h.1]
 
 /-- A run leaves the bit of a qubit outside the supports of the program. -/
 theorem run_v_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) (ω : L → Bool)
@@ -83,7 +76,7 @@ theorem run_v_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) 
   | nil => rfl
   | cons x P ih =>
     rw [run_cons, ih _ fun y hy => h y (List.mem_cons_of_mem _ hy),
-      step_v_of_notMem _ _ _ _ _ _ (h x List.mem_cons_self)]
+      step_v_of_notMem (h x List.mem_cons_self)]
 
 end Support
 

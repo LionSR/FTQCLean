@@ -109,20 +109,17 @@ noncomputable def gadTape (l : L) (b : Bool) (op : Op Q) (ω : L × Lab t u → 
 
 variable {l : L} {b : Bool} {op : Op Q} {F : L × Lab t u → Fault} {ω : L × Lab t u → Bool}
 
-theorem pst_add_zero {Q' L' : Type} (s : PSt Q' L') : s + 0 = s :=
-  PSt.ext (add_zero s.v) (add_zero s.r)
-
 theorem runX_split (P : List (Lab t u)) (f : L × Lab t u → PF)
     (s : PSt (Qb Q t) (L × Lab t u)) :
     runX l b op P f ω s = runX l b op P 0 ω s + runX l b op P f 0 0 := by
   unfold runX
-  rw [← run_add, zero_add, add_zero, pst_add_zero]
+  rw [← run_add, zero_add, add_zero, CSSTower.pst_add_zero]
 
 theorem runZ_split (P : List (Lab t u)) (f : L × Lab t u → PF)
     (s : PSt (Qb Q t) (L × Lab t u)) :
     runZ l b op P f ω s = runZ l b op P 0 ω s + runZ l b op P f 0 0 := by
   unfold runZ
-  rw [← run_add, zero_add, add_zero, pst_add_zero]
+  rw [← run_add, zero_add, add_zero, CSSTower.pst_add_zero]
 
 theorem sum_ite_block (p : Bool × Bool → Bool) (v : Bool × Bool → Fin (2 * t + 1) → Bool) :
     (∑ y : (Bool × Bool) × Fin (2 * t + 1), if p y.1 then v y.1 y.2 else 0) =

@@ -799,6 +799,34 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem linkSeg_eq_nil {t : Fin T} (h : ∀ k e, ¬ E.LinkAt t k e) : E.linkSeg t = [] :=
   List.flatMap_eq_nil_iff.2 fun k _ => List.flatMap_eq_nil_iff.2 fun e _ => dite_eq_right (h k e)
 
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- At most one transversal `CNOT` acts in a round. -/
+theorem cnotAt_unique {t : ℕ} {k k' : Fin Nt} (h : E.CnotAt t k) (h' : E.CnotAt t k') : k = k' :=
+  Fin.ext (Nat.eq_of_mul_eq_mul_left E.chain.period_pos (by have := h.1.trans h'.1.symm; omega))
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **A live block that is not injected was live in the round before** and is not measured. -/
+theorem liveN_pred {t : ℕ} {i : Fin B} (h : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
+    ∃ m, t = m + 1 ∧ E.liveN m i = true ∧ ¬ E.KillAt t i := by
+  cases t with
+  | zero => simp [liveN, hb] at h
+  | succ m =>
+    simp only [liveN, hb, decide_false, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true',
+      decide_eq_false_iff_not] at h
+    exact ⟨m, rfl, h.1, h.2⟩
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The transversal `CNOT` of round `t` is that of the unique gate acting in it. -/
+theorem cnotSeg_eq {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) :
+    E.cnotSeg t = cnotProg (fun q => E.cellD t (E.chain.gate k).data q E.gateJ)
+      (fun q => .inl ((E.chain.gate k).data, q)) (fun q => .inl ((E.chain.gate k).anc₁, q))
+      (fun _ h => (E.chain.gate k).data_ne_anc₁ (Prod.mk.inj (Sum.inl.inj h)).1)
+      (univ : Finset Q).toList := by
+  unfold cnotSeg
+  rw [flatMap_eq_of_unique (List.nodup_finRange Nt) (List.mem_finRange k)
+    fun k' _ hk' => ite_eq_right_iff.2 fun h => absurd (E.cnotAt_unique h hk) hk']
+  exact ite_eq_left_iff.2 fun h => absurd hk h
+
 /-- **The waits of the gate step of round `t`** on the live blocks outside the transversal
 `CNOT`s. -/
 noncomputable def gwaitSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
@@ -806,6 +834,11 @@ noncomputable def gwaitSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) 
     if E.live t i = true ∧ ¬ E.InCnot t i ∧ ¬ E.InLink t i then
       waitProg (fun q => E.cellD t i q E.gateJ) (fun q => .inl (i, q)) (univ : Finset Q).toList
     else []
+
+/-- **The gate step of round `t`**: the read-outs, the injections, the transversal `CNOT`s of the
+gate and of the link, and the waits. -/
+noncomputable def gateSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
+  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t
 
 /-- The waits of the data qubits of block `i` at the extraction step `J` of round `t`. -/
 noncomputable def idleStep (t : Fin T) (i : Fin B) (J : ℕ) :

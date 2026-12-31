@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.MagicTower
 import FTQCLean.FT.Tower.QuantumLocalTower
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # Magic states injected into the code inside the tower: one level
@@ -610,22 +611,6 @@ theorem fstepS_plain (β : Bool) (l : L) (op : Op Q) (f : Fault) (s : PSt Q L ×
     fstepS β false false l op f s = pstep β l op f false s := by
   cases op <;> rfl
 
-theorem step_v_out (b : Bool) (l : L) {op : Op Q} (f : PF) (w : Bool) (s : PSt Q L) {z : Q}
-    (hz : z ∉ op.supp) : (step b l op f w s).v z = s.v z := by
-  cases op with
-  | prep q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    simp [step, Function.update_of_ne hz]
-  | cnot a c h =>
-    simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false, not_or] at hz
-    cases b <;> simp [step, Function.update_of_ne hz.1, Function.update_of_ne hz.2]
-  | meas q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    cases b <;> simp [step, Function.update_of_ne hz]
-  | wait q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    simp [step, Function.update_of_ne hz]
-
 theorem step_v_zero (b : Bool) (l : L) {op : Op Q} (hop : isMeas op = false) (s : PSt Q L)
     (hs : ∀ z ∈ op.supp, s.v z = false) {z : Q} (hz : z ∈ op.supp) :
     (step b l op 0 false s).v z = false := by
@@ -665,7 +650,7 @@ theorem frun_zero {P : List (L × Op Q)} (hP : NoMeas P) (Z : Set Q) (β : L →
     simp only [pstep]
     rcases hZ x List.mem_cons_self with h | ⟨h, hF⟩
     · have hz' : z ∉ x.2.supp := fun hm => h z hm hz
-      rw [step_v_out _ _ _ _ _ hz', step_v_out _ _ _ _ _ hz']
+      rw [step_v_of_notMem hz', step_v_of_notMem hz']
       exact hs z hz
     · by_cases hm : z ∈ x.2.supp
       · rw [hF]
@@ -673,7 +658,7 @@ theorem frun_zero {P : List (L × Op Q)} (hP : NoMeas P) (Z : Set Q) (β : L →
           (fun z' hz' => (hs z' (h z' hz')).1) hm,
           step_v_zero _ _ (hP x List.mem_cons_self) _
           (fun z' hz' => (hs z' (h z' hz')).2) hm⟩
-      · rw [step_v_out _ _ _ _ _ hm, step_v_out _ _ _ _ _ hm]
+      · rw [step_v_of_notMem hm, step_v_of_notMem hm]
         exact hs z hz
 
 end FrameLocal

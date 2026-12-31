@@ -206,7 +206,7 @@ theorem gadVal_congr {p : Pic} {φ φ' : Site P β g tw → CSSTower.PF} {j : L}
 
 /-- The wiring of the program. -/
 abbrev wir (hP : (P.map Prod.fst).Nodup) : DagExRec.Wiring L (CSSTower.Lnk P) :=
-  BitTower.wiring (CSSTower.skel P) (nodup_skel_fst hP)
+  BitTower.wiring (CSSTower.skel P) (CSSTower.nodup_skel_fst hP)
 
 /-- **The defect of a location on a qubit depends on the faults of its exRec only**, its trailing
 EC gadgets on the other qubits removed. -/

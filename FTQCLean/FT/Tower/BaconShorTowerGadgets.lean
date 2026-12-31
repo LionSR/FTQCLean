@@ -57,24 +57,13 @@ section Split
 
 variable {X L : Type} [DecidableEq X] [DecidableEq L]
 
-omit [DecidableEq X] [DecidableEq L] in
-theorem pst_add_zero (s : PSt X L) : s + 0 = s := by
-  ext x <;> simp
-
 /-- **The frame lemma, split**: a run is the fault-free run plus the run of the faults alone from
 the zero state with the zero tape. -/
 theorem run_split (β : L → Bool) (P : List (L × Op X)) (F : L → PF) (ω : L → Bool)
     (s : PSt X L) : run β P F ω s = run β P 0 ω s + run β P F 0 0 := by
   have h := run_add β P 0 F ω 0 s 0
-  rw [zero_add, add_zero, pst_add_zero] at h
+  rw [zero_add, add_zero, CSSTower.pst_add_zero] at h
   exact h
-
-/-- The fault part of a run without faults on its labels vanishes. -/
-theorem run_faults_zero (β : L → Bool) {P : List (L × Op X)} {F : L → PF}
-    (h : ∀ x ∈ P, F x.1 = 0) : run β P F 0 0 = 0 := by
-  rw [run_congr (β' := β) (F' := (0 : L → PF)) (ω' := (0 : L → Bool)) fun x hx =>
-    ⟨rfl, h x hx, rfl⟩]
-  exact run_zero β P
 
 /-- The fault part of a run with one faulty label is that of the single fault. -/
 theorem run_faults_single (β : L → Bool) {P : List (L × Op X)} {F : L → PF} {g₀ : L}
@@ -144,7 +133,7 @@ def eRd (o : Bool) (r : Fin 2) (F : ELab → PF) : W3 :=
 
 theorem eRd_zero {o : Bool} {r : Fin 2} {F : ELab → PF} (h : ∀ e : ELab, e.1.1 = r → F e = 0) :
     eRd o r F = 0 := by
-  rw [eRd, run_faults_zero _ fun x hx => h x.1 (fst_of_mem_roundOps r x hx)]
+  rw [eRd, CSSTower.run_faults_zero _ fun x hx => h x.1 (fst_of_mem_roundOps r x hx)]
   exact lp_zero o
 
 theorem eRd_single {o : Bool} {r : Fin 2} {F : ELab → PF} {e₀ : ELab}

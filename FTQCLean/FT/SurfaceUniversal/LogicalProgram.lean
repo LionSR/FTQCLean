@@ -439,37 +439,11 @@ theorem ch_update (z w : ι → F2) (q : ι) (c : F2) :
     ch z (Function.update w q c) = ch z w * sgn (z q * (c + w q)) := by
   rw [update_eq_add_single, ch_add_right, ch_single_right]
 
-/-- The action of an operator on one qubit. -/
-theorem onSite_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (K : Matrix F2 F2 ℂ)
-    (ψ : (Q → F2) → ℂ) (v : Q → F2) :
-    (Qubit.onSite q K *ᵥ ψ) v = ∑ c, K (v q) c * ψ (Function.update v q c) := by
-  have hc : ∀ c, K (v q) c * ψ (Function.update v q c) =
-      ∑ s, if s = Function.update v q c then K (v q) (s q) * ψ s else 0 := fun c => by
-    rw [Finset.sum_ite_eq']; simp
-  simp only [mulVec, dotProduct, Qubit.onSite_apply, hc]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  by_cases h : ∀ i ≠ q, v i = s i
-  · have hs : s = Function.update v q (s q) := funext fun i => by
-      by_cases hi : i = q
-      · subst hi; simp
-      · simp [hi, h i hi]
-    rw [Finset.sum_eq_single (s q)]
-    · simp only [← hs, ↓reduceIte, eq_true h]
-    · intro c _ hc
-      have : s ≠ Function.update v q c := fun hs' => hc (by rw [hs']; simp)
-      simp only [this, ↓reduceIte]
-    · simp
-  · simp only [eq_false h, ↓reduceIte, zero_mul]
-    refine (Finset.sum_eq_zero fun c _ => ?_).symm
-    have : s ≠ Function.update v q c := fun hs => h fun i hi => by rw [hs]; simp [hi]
-    simp only [this, ↓reduceIte]
-
 /-- The action of the Hadamard gate on one qubit. -/
 theorem hadamard_mulVec (q : ι) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
     (Clifford.hadamard q *ᵥ ψ) v =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ∑ c, sgn (v q * c) * ψ (Function.update v q c) := by
-  rw [Clifford.hadamard, onSite_mulVec, Finset.mul_sum]
+  rw [Clifford.hadamard, Qubit.onSite_mulVec, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => ?_
   have h : ∀ a b : F2, (-1 : ℂ) ^ (a.val * b.val) = sgn (a * b) := by
     intro a b

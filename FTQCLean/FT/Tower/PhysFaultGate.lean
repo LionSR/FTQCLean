@@ -80,9 +80,9 @@ theorem run_v_congr_on {U : Set R} {P : List (L × Op R)} (hP : ∀ x ∈ P, ∀
   | cons x P ih =>
     refine ih (fun y hy => hP y (List.mem_cons_of_mem _ hy)) fun r hr => ?_
     by_cases hx : r ∈ x.2.supp
-    · exact step_v_congr_of_supp _ _ _ _ _
+    · exact step_v_congr
         (fun r' hr' => h r' (hP x List.mem_cons_self r' hr')) hx
-    · rw [BlockProg.step_v_of_notMem _ _ _ _ _ _ hx, BlockProg.step_v_of_notMem _ _ _ _ _ _ hx]
+    · rw [step_v_of_notMem hx, step_v_of_notMem hx]
       exact h r hr
 
 /-- The record of a run of a program on the qubits `U` depends only on the incoming bits of `U`
@@ -95,16 +95,16 @@ theorem run_r_congr_on {U : Set R} {P : List (L × Op R)} (hP : ∀ x ∈ P, ∀
   | cons x P ih =>
     refine ih (fun y hy => hP y (List.mem_cons_of_mem _ hy)) (fun r hr => ?_) ?_
     · by_cases hx : r ∈ x.2.supp
-      · exact step_v_congr_of_supp _ _ _ _ _
+      · exact step_v_congr
           (fun r' hr' => h r' (hP x List.mem_cons_self r' hr')) hx
-      · rw [BlockProg.step_v_of_notMem _ _ _ _ _ _ hx,
-          BlockProg.step_v_of_notMem _ _ _ _ _ _ hx]
+      · rw [step_v_of_notMem hx,
+          step_v_of_notMem hx]
         exact h r hr
     · by_cases hx : l = x.1
       · subst hx
-        exact step_r_congr_of_supp _ _ _ _ _
+        exact step_r_congr
           (fun r' hr' => h r' (hP x List.mem_cons_self r' hr')) hl
-      · rw [BlockProg.step_r_of_ne _ _ _ _ _ _ hx, BlockProg.step_r_of_ne _ _ _ _ _ _ hx]
+      · rw [step_r_of_ne hx, step_r_of_ne hx]
         exact hl
 
 variable {β F ω}
@@ -254,18 +254,6 @@ theorem mem_cnotSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x �
   · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
     exact ⟨k, q, h, rfl⟩
   · simp at hx
-
-omit [DecidableEq CX] [DecidableEq CZ] in
-/-- The transversal `CNOT` of round `t` is that of the unique gate acting in it. -/
-theorem cnotSeg_eq {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) :
-    E.cnotSeg t = cnotProg (fun q => E.cellD t (E.chain.gate k).data q E.gateJ)
-      (fun q => .inl ((E.chain.gate k).data, q)) (fun q => .inl ((E.chain.gate k).anc₁, q))
-      (fun _ h => (E.chain.gate k).data_ne_anc₁ (Prod.mk.inj (Sum.inl.inj h)).1)
-      (univ : Finset Q).toList := by
-  unfold cnotSeg
-  rw [flatMap_eq_of_unique (List.nodup_finRange Nt) (List.mem_finRange k)
-    fun k' _ hk' => ite_eq_right_iff.2 fun h => absurd (E.cnotAt_unique h hk) hk']
-  exact ite_eq_left_iff.2 fun h => absurd hk h
 
 /-! ### The gate step on one block -/
 
@@ -536,11 +524,6 @@ theorem bf_run_injSeg (hF : E.EncFree F) {t : Fin T} (i : Fin B) (q : Q)
     · exact Or.inr h1.symm
 
 /-! ### The gate step on a live block -/
-
-/-- **The gate step of round `t`**: the read-outs, the injections, the transversal `CNOT`s of the
-gate and of the link, and the waits. -/
-noncomputable def gateSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
-  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t
 
 variable [Fintype CX] [Fintype CZ]
 

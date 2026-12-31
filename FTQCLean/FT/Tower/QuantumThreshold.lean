@@ -607,14 +607,9 @@ section Good
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-omit [DecidableEq Q] [DecidableEq L] in
-theorem nodup_skel' (hP : (P.map Prod.fst).Nodup) : ((skel P).map Prod.fst).Nodup := by
-  rw [map_fst_skel]
-  exact hP
-
 /-- The wiring of the program. -/
 abbrev wir (hP : (P.map Prod.fst).Nodup) : DagExRec.Wiring L (Lnk P) :=
-  BitTower.wiring (skel P) (nodup_skel' hP)
+  BitTower.wiring (skel P) (CSSTower.nodup_skel_fst hP)
 
 variable {hP : (P.map Prod.fst).Nodup} {Φ : Finset (Site P)} {F : Site P → PF}
 
@@ -625,18 +620,18 @@ abbrev badX (hP : (P.map Prod.fst).Nodup) (Φ : Finset (Site P)) : Finset L :=
   (wir hP).bad (Le := Bool × HLoc) (Lg := fun _ => HLoc) 1 Φ
 
 theorem inX_gad (l : L) (g : HLoc) :
-    BitTower.InTrunc (nodup_skel' hP) (badX hP Φ) l (gs P l g) :=
+    BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ) l (gs P l g) :=
   BitTower.inTrunc_gad (Lg := fun _ => HLoc) l g
 
 /-- **Good exRecs have at most one faulty location** (`BitTower.GoodOne`). -/
 theorem goodX (hF : ∀ s, s ∉ Φ → F s = 0) :
-    BitTower.GoodOne (nodup_skel' hP) (badX hP Φ) F :=
+    BitTower.GoodOne (CSSTower.nodup_skel_fst hP) (badX hP Φ) F :=
   BitTower.goodOne_of_bad hF
 
 /-- **A good exRec has at most one faulty location.** -/
 theorem one_fault (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badX hP Φ) {s₁ s₂ : Site P}
-    (h₁ : BitTower.InTrunc (nodup_skel' hP) (badX hP Φ) l s₁)
-    (h₂ : BitTower.InTrunc (nodup_skel' hP) (badX hP Φ) l s₂) (f₁ : F s₁ ≠ 0) (f₂ : F s₂ ≠ 0) :
+    (h₁ : BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ) l s₁)
+    (h₂ : BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ) l s₂) (f₁ : F s₁ ≠ 0) (f₂ : F s₂ ≠ 0) :
     s₁ = s₂ :=
   goodX hF l hl s₁ s₂ h₁ h₂ f₁ f₂
 
@@ -732,7 +727,7 @@ theorem finish_goodH (hF : ∀ s, s ∉ Φ → F s = 0) {Gf : Site P → PF}
     · have hec' : ¬ECClean Gf ⟨(l, q), hk⟩ := fun h => hec fun a => hFG _ (h a)
       obtain ⟨hgc, hlc'⟩ := (goodX hG).trail_faulty hl rfl hjg hec'
       exact ⟨c2 ((goodX hF).trail_single hl rfl hjg) _ (n2 hgc hlc'),
-        fun h => absurd ((BitTower.leadClean_iff (nodup_skel' hP)).mp h) hec⟩
+        fun h => absurd ((BitTower.leadClean_iff (CSSTower.nodup_skel_fst hP)).mp h) hec⟩
 
 /-- **The end of one step of Lemma 14.5 at a good location**: from what the gadget does to the
 data blocks (`hword`: they decode to the new bits of `C`, exactly when nothing before has a
@@ -785,7 +780,7 @@ theorem finish_bad {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
     exact ⟨g3, fun j x h => by rwa [BlockBit, e1, e2, g1, g2]⟩
   · rw [hval q hq hk]
     refine ⟨rfl, fun hlc => ?_⟩
-    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (nodup_skel' hP)).mp hlc)).1
+    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (CSSTower.nodup_skel_fst hP)).mp hlc)).1
     rwa [dec_of_syn hx.1, hx.2]
 
 /-! ### The gadget phase at a good location -/

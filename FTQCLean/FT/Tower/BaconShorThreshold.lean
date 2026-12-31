@@ -314,7 +314,7 @@ abbrev badS (hP : (P.map Prod.fst).Nodup) (Φ : Finset (Site P)) : Finset L :=
 
 /-- **Good exRecs have at most one faulty location** (`BitTower.GoodOne`). -/
 theorem goodS (hF : ∀ s, s ∉ Φ → F s = 0) :
-    BitTower.GoodOne (nodup_skel' hP) (badS hP Φ) F :=
+    BitTower.GoodOne (CSSTower.nodup_skel_fst hP) (badS hP Φ) F :=
   BitTower.goodOne_of_bad hF
 
 end Good
@@ -378,7 +378,7 @@ theorem finish_good (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} {op : Op Q} (hl :
       exact ⟨hx.near, fun _ => hx⟩
     · obtain ⟨hgc, hlc'⟩ := (goodS hF).trail_faulty hl rfl hjg hec
       exact ⟨c2 ((goodS hF).trail_single hl rfl hjg) _ (n2 hgc hlc'),
-        fun h => absurd ((BitTower.leadClean_iff (nodup_skel' hP)).mp h) hec⟩
+        fun h => absurd ((BitTower.leadClean_iff (CSSTower.nodup_skel_fst hP)).mp h) hec⟩
   · have hc : ∀ s, F s = 0 := fun s => hF s (by simp [hΦ])
     refine ((c1 fun e => hc _).2 (hg.2 hΦ q hq) ?_)
     have h := n2 (fun g => hc _) fun q' k _ _ e => hc _
@@ -733,7 +733,7 @@ theorem inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)
     refine ⟨⟨phT P ω l, fun h => absurd h hΦ, fun h => absurd h hΦ⟩, fun q => maj3 (cw o (run
       (ftBasis P β o) (ecsOf P l op.supp) F ω sG) (trEcs P o l r' trG op.supp) q),
       fun q hq hk _ => ⟨rfl, fun hlc => ?_⟩⟩
-    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (nodup_skel' hP)).mp hlc)).1
+    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (CSSTower.nodup_skel_fst hP)).mp hlc)).1
     unfold Exact3 at hx ⊢
     beta_reduce
     rw [hx, maj3_cst3]
