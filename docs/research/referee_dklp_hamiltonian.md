@@ -395,7 +395,7 @@ fa2be96c and at the head. I also checked `LongRange.lean`.
 |---|---|---|---|
 | `Periods.lean` | 14 / 21 | none | `clockOp`, `clockOp_congr`, `clockOp_extZ_succ`, `extZ`, `gateMat_isometry`, `amplitudes_halfOp_of`, `exists_amplitudes_of` |
 | `Hamiltonian.lean` | 19 / 21 | none | `IsNoise.coupled`, `exists_smul_of_harmless` |
-| `Correlated.lean` | 13 / 22 | none | `outVec`, `ideal`, `oneBlock`, `oneBlock_ideal`, `oneBlock_outVec`, `sum_ideal`, `threshold`, `linkedBound_nonneg_of`, `lower_of_parts_of`, `mulVec_of_product_of` |
+| `Correlated.lean` | 13 / 22 | none | `outVec`, `ideal`, `oneBlock`, `oneBlock_ideal`, `oneBlock_outVec`, `sum_ideal`, `threshold`, `linkedBound_nonneg`, `lower_of_parts_of`, `mulVec_of_product_of` |
 | `CnotCircuit.lean` | 38 / 38 | none | — |
 | `LongRange.lean` | 22 / 22 | none | — |
 
