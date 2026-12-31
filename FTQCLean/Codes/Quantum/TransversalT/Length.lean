@@ -59,14 +59,6 @@ structure IsTransversalTCode (D : LinearCode (ZMod 2) ι) (x : ι → ZMod 2) (r
 
 variable {D : LinearCode (ZMod 2) ι} {x : ι → ZMod 2} {r d : ℕ}
 
-theorem card_words_eq (C : LinearCode (ZMod 2) ι) :
-    #(LinearCode.words C) = 2 ^ Module.finrank (ZMod 2) C := by
-  classical
-  have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := C)
-  rw [ZMod.card] at h
-  rw [← h, Fintype.card_subtype]
-  simp [LinearCode.words]
-
 omit [DecidableEq ι] in
 theorem sum_count_eq (f : (ι → ZMod 2) → ℕ) (s : Finset (ι → ZMod 2))
     (hf : ∀ a ∈ s, f a ≤ Fintype.card ι) :
@@ -77,7 +69,7 @@ theorem sum_count_eq (f : (ι → ZMod 2) → ℕ) (s : Finset (ι → ZMod 2))
 /-- The linear-program data of a code with transversal `T`. -/
 noncomputable def lpData (h : IsTransversalTCode D x r d) :
     LPData (Fintype.card ι) d r where
-  A := fun i => (A D i : ℝ)
+  A := fun i => (LinearCode.weightDistribution D i : ℝ)
   B := fun i => (B D x i : ℝ)
   P := fun k => (P D x k : ℝ)
   Q := fun k => (Q D x k : ℝ)
@@ -93,9 +85,9 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
       · exact fun h => h.2
       · rintro rfl
         exact ⟨D.zero_mem, rfl⟩
-    simp only [A, this, card_singleton, Nat.cast_one]
+    simp only [LinearCode.weightDistribution, this, card_singleton, Nat.cast_one]
   A_eq_zero := fun i hi => by
-    simp only [A, Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff, LinearCode.mem_words]
+    simp only [LinearCode.weightDistribution, Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff, LinearCode.mem_words]
     intro a ha hai
     apply hi
     have := h.weight_D a ha
@@ -111,8 +103,8 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
     have h1 := sum_krawtchouk_A D x k
     have h2 := sum_krawtchouk_B D x k
     have : ∑ i ∈ range (Fintype.card ι + 1),
-        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((A D i : ℝ) + B D x i) =
-        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (A D i : ℤ) +
+        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((LinearCode.weightDistribution D i : ℝ) + B D x i) =
+        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (LinearCode.weightDistribution D i : ℤ) +
           ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (B D x i : ℤ) :
             ℤ) : ℝ) := by
       push_cast
@@ -125,8 +117,8 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
     have h1 := sum_krawtchouk_A D x k
     have h2 := sum_krawtchouk_B D x k
     have : ∑ i ∈ range (Fintype.card ι + 1),
-        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((A D i : ℝ) - B D x i) =
-        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (A D i : ℤ) -
+        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((LinearCode.weightDistribution D i : ℝ) - B D x i) =
+        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (LinearCode.weightDistribution D i : ℤ) -
           ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (B D x i : ℤ) :
             ℤ) : ℝ) := by
       push_cast
@@ -141,7 +133,7 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
     intro u hu ⟨hwk, hxu⟩
     have := h.zDist u hu hxu
     omega
-  S_pow := ⟨Module.finrank (ZMod 2) D, by rw [card_words_eq]; push_cast; rfl⟩
+  S_pow := ⟨Module.finrank (ZMod 2) D, by rw [LinearCode.card_words]; push_cast; rfl⟩
 
 omit [DecidableEq ι] in
 theorem r_lt_eight (h : IsTransversalTCode D x r d) : r < 8 := by

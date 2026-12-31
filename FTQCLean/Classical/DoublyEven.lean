@@ -79,7 +79,7 @@ theorem two_mul_finrank {C : LinearCode (ZMod 2) ι} (hsd : C.IsSelfDual) :
 theorem weightEnum_mac {C : LinearCode (ZMod 2) ι} (hsd : C.IsSelfDual) (x y : ℂ) :
     (2 : ℂ) ^ finrank (ZMod 2) C * weightEnum C x y = weightEnum C (x + y) (x - y) := by
   have h := binaryMacWilliams C x y
-  rw [hsd, GolayDesign.card_words] at h
+  rw [hsd, LinearCode.card_words] at h
   rw [weightEnum, weightEnum, ← h]
   push_cast
   rfl

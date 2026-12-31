@@ -347,19 +347,6 @@ theorem diagonal_mul_onSite_of_indep {j : ι} (d : (ι → F2) → ℂ)
     rw [hs, hd, Function.update_self, mul_comm]
   · simp
 
-private theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext x y
-  rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
-  congr 1
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases y with rfl | rfl <;> simp
-
-/-- The Hadamard gate is self-adjoint. -/
-theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
-  rw [hadamard, Qubit.onSite_conjTranspose, qubit_hadamard_conjTranspose]
-
 /-- The Hadamard gate is an involution. -/
 theorem hadamard_mul_self (j : ι) : hadamard j * hadamard j = 1 := by
   have h := Matrix.mem_unitaryGroup_iff.mp (hadamard_mem_unitaryGroup j)

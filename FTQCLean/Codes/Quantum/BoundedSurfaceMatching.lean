@@ -255,10 +255,6 @@ theorem chainCost_one (c : E → F2) : chainCost (1 : E → 𝕜) c = hammingNor
 
 variable (ends : E → V × V) (w : E → 𝕜)
 
-/-- The boundary `{u, v}` does not depend on the order of `u` and `v`. -/
-theorem mark_comm (u v : V) : EndpointPairing.mark u v = EndpointPairing.mark v u :=
-  add_comm _ _
-
 /-- If some chain has boundary `s`, one of them has the least cost. -/
 theorem exists_chainCost_min {s : V → F2} (h : ∃ c : E → F2, bd ends c = s) :
     ∃ c : E → F2, bd ends c = s ∧ ∀ c' : E → F2, bd ends c' = s →
@@ -297,7 +293,7 @@ noncomputable def chainDist (u v : V) : 𝕜 := minWeight ends w (EndpointPairin
 
 /-- The distance `d(u, v)` is symmetric. -/
 theorem chainDist_comm (u v : V) : chainDist ends w u v = chainDist ends w v u := by
-  rw [chainDist, chainDist, mark_comm]
+  rw [chainDist, chainDist, EndpointPairing.mark_comm]
 
 open Classical in
 /-- The distance from `u` to the rough boundaries `R`: the least `chainDist ends w u r` over
@@ -462,7 +458,7 @@ noncomputable def defectRoughDist (R D : Finset V) (a : {v // v ∈ D}) : 𝕜 :
 /-- A cheapest chain joining the two defects of a pair. -/
 noncomputable def pairChain (D : Finset V) : Sym2 {v // v ∈ D} → E → F2 :=
   Sym2.lift ⟨fun a b => minChain ends w (EndpointPairing.mark a.val b.val), fun a b => by
-    dsimp only; rw [mark_comm]⟩
+    dsimp only; rw [EndpointPairing.mark_comm]⟩
 
 /-- The chain of the pair `s(a, b)` is a cheapest chain with boundary `{a, b}`. -/
 @[simp] theorem pairChain_mk (D : Finset V) (a b : {v // v ∈ D}) :

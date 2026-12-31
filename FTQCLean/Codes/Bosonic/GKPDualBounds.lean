@@ -121,9 +121,6 @@ theorem contractLeft_sq_le (c : Symp Unit ℝ) (ψ : Symp κ ℝ) :
 
 /-! ### Codes on one mode -/
 
-theorem pnorm_smul (a : ℝ) (y : Symp κ ℝ) : pnorm (a • y) = |a| * pnorm y := by
-  rw [pnorm, pnorm, WithLp.toLp_smul, norm_smul, Real.norm_eq_abs]
-
 theorem pnorm_inv_pow_smul_le {a : ℝ} (ha : 1 ≤ |a|) (n : ℕ) (y : Symp κ ℝ) :
     pnorm (a⁻¹ ^ n • y) ≤ pnorm y := by
   rw [pnorm_smul, abs_pow, abs_inv]

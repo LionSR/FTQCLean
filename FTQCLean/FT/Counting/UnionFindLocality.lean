@@ -364,7 +364,7 @@ theorem exists_path_data (hO : ∀ v, ¬ O v) {U F : Finset E} {Q : E → Prop}
           obtain ⟨e, b⟩ := h
           cases b
           · rfl
-          · exact mark_comm _ _
+          · exact EndpointPairing.mark_comm _ _
         rw [show p₀ + p + (g + Pi.single h.1 1) = p₀ + Pi.single h.1 1 + (p + g) by abel,
           map_add, map_add, hpg, hp₀', h1, mark_add_mark, mark_add_mark]
       · intro v hv

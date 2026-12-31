@@ -181,7 +181,8 @@ private theorem inv_sqrt_two_mul_self :
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
-private theorem qubit_hadamard_conjTranspose_mul_self :
+/-- The one-qubit Hadamard matrix is unitary. -/
+theorem qubit_hadamard_conjTranspose_mul_self :
     Qubit.hadamardᴴ * Qubit.hadamard = 1 := by
   have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
@@ -192,6 +193,19 @@ private theorem qubit_hadamard_conjTranspose_mul_self :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
     norm_num
+
+private theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
+  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
+    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
+  ext x y
+  rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
+    Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
+  congr 1
+  rcases F2_cases x with rfl | rfl <;> rcases F2_cases y with rfl | rfl <;> simp
+
+/-- The Hadamard gate is self-adjoint. -/
+theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
+  rw [hadamard, Qubit.onSite_conjTranspose, qubit_hadamard_conjTranspose]
 
 /-- The Hadamard gate is unitary. -/
 theorem hadamard_mem_unitaryGroup (j : ι) : hadamard j ∈ Matrix.unitaryGroup (ι → F2) ℂ := by

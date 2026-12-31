@@ -65,7 +65,7 @@ theorem sum_coeff_smul_numOp_pow_mul_apply (D : ℕ) (P : ℂ[X]) (A : Matrix (F
 theorem creation_pow_mul_annihilation_pow_of_le (D : ℕ) {j k : ℕ} (h : j ≤ k) :
     creation D ^ j * annihilation D ^ k =
       ∑ d ∈ Finset.range ((descPochhammer ℂ j).natDegree + 1),
-        (descPochhammer ℂ j).coeff d • lossErr D (k - j) d := by
+        (descPochhammer ℂ j).coeff d • lossDephOp D (k - j) d := by
   ext m n
   refine Eq.trans ?_ (sum_coeff_smul_numOp_pow_mul_apply D _ _ m n).symm
   rw [creation_pow_mul_annihilation_pow_apply, descPochhammer_eval_eq_descFactorial, lossOp]

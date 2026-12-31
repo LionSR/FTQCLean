@@ -141,7 +141,7 @@ theorem exists_pathVec {D : Finset E} {a v : V}
         unfold LabelledCycles.footprint at hfp
         rcases Sym2.eq_iff.1 hfp with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · rw [h1, h2]
-        · rw [h1, h2, mark_comm]
+        · rw [h1, h2, EndpointPairing.mark_comm]
       rw [this, mark_add_mark]
     · change _ ≤ q.length + 1
       have := hammingNorm_add_le (Pi.single i (1 : F2) : E → F2) z
@@ -168,7 +168,7 @@ theorem mem_of_dist [Finite V] {S : Submodule F2 (E → F2)} {D : Finset E} {d :
   choose π hπD hπbd hπwt using fun v => exists_pathVec (hreach v)
   refine mem_of_centers c π hc (fun f hf => hd _ ?_ ?_) (fun o o' ho ho' hoo => hd _ ?_ ?_) hw hw0
   · refine relBd_eq_zero_of fun v _ => ?_
-    rw [map_add, map_add, hπbd, hπbd, bd_single, hc f hf, mark_comm (c (ends f).2) (ends f).1,
+    rw [map_add, map_add, hπbd, hπbd, bd_single, hc f hf, EndpointPairing.mark_comm (c (ends f).2) (ends f).1,
       mark_add_mark, F2.vec_add_self]
     rfl
   · have h1 := hammingNorm_add_le (π (ends f).1 + π (ends f).2) (Pi.single f (1 : F2))
@@ -179,7 +179,7 @@ theorem mem_of_dist [Finite V] {S : Submodule F2 (E → F2)} {D : Finset E} {d :
     have h6 := hdE f hf
     omega
   · refine relBd_eq_zero_of fun v hv => ?_
-    rw [map_add, hπbd, hπbd, hoo, mark_comm (c o') o, mark_add_mark]
+    rw [map_add, hπbd, hπbd, hoo, EndpointPairing.mark_comm (c o') o, mark_add_mark]
     have h1 : v ≠ o := fun h => hv (h ▸ ho)
     have h2 : v ≠ o' := fun h => hv (h ▸ ho')
     simp [EndpointPairing.mark, h1, h2]

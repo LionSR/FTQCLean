@@ -62,10 +62,6 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem card_subtype_mem (W : Finset ι) : Fintype.card {i // i ∈ W} = #W :=
   Fintype.card_coe W
 
-theorem card_subtype_not_mem (W : Finset ι) :
-    Fintype.card {i // i ∉ W} = Fintype.card ι - #W := by
-  rw [Fintype.card_subtype_compl, card_subtype_mem]
-
 /-- **Split Krawtchouk identity.** -/
 theorem krawtchouk_split (W : Finset ι) (a : ι → ZMod 2) (s t : ℕ) :
     ((krawtchouk 1 #W s (wtIn W a) * krawtchouk 1 (Fintype.card ι - #W) t (wtOut W a) : ℤ) : ℂ) =
@@ -76,7 +72,7 @@ theorem krawtchouk_split (W : Finset ι) (a : ι → ZMod 2) (s t : ℕ) :
   have h1 := krawtchouk_eq_sum_sgn (fun i : {i // i ∈ W} => a i) s
   have h2 := krawtchouk_eq_sum_sgn (fun i : {i // i ∉ W} => a i) t
   rw [card_subtype_mem] at h1
-  rw [card_subtype_not_mem] at h2
+  rw [Fintype.card_subtype_compl, Fintype.card_coe] at h2
   simp only [hammingNorm_subtype, hammingNorm_finset] at h1 h2
   rw [Int.cast_mul, wtIn, wtOut, h1, h2, sum_filter, sum_filter, sum_mul_sum,
     ← Fintype.sum_prod_type']

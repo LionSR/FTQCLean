@@ -39,6 +39,10 @@ open Finset Matrix
 
 namespace Fock
 
+/-- The error `n̂^d a^ℓ`: loss of `ℓ` photons followed by the `d`-th power of the number
+operator. -/
+noncomputable def lossDephOp (D ℓ d : ℕ) : Matrix (Fin D) (Fin D) ℂ := numOp D ^ d * lossOp D ℓ
+
 namespace Binomial
 
 variable (N S : ℕ)

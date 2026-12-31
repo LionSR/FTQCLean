@@ -52,23 +52,13 @@ def IsSemiClifford (U : Matrix.unitaryGroup (ι → F2) ℂ) : Prop :=
       (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
         toMatrix Q
 
-theorem conjTranspose_mul_self' (U : Matrix.unitaryGroup (ι → F2) ℂ) :
-    (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ * U = 1 := by
-  rw [← Matrix.star_eq_conjTranspose]
-  exact Matrix.mem_unitaryGroup_iff'.1 U.property
-
-theorem mul_conjTranspose_self' (U : Matrix.unitaryGroup (ι → F2) ℂ) :
-    (U : Matrix (ι → F2) (ι → F2) ℂ) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = 1 := by
-  rw [← Matrix.star_eq_conjTranspose]
-  exact Matrix.mem_unitaryGroup_iff.1 U.property
-
 /-- Conjugation by a unitary is multiplicative. -/
 theorem conj_mul (U : Matrix.unitaryGroup (ι → F2) ℂ) (A B : Matrix (ι → F2) (ι → F2) ℂ) :
     (U : Matrix (ι → F2) (ι → F2) ℂ) * (A * B) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
       ((U : Matrix (ι → F2) (ι → F2) ℂ) * A * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) *
         ((U : Matrix (ι → F2) (ι → F2) ℂ) * B * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) := by
   simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc ((U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ), conjTranspose_mul_self',
+  rw [← Matrix.mul_assoc ((U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ), conjTranspose_mul_self,
     Matrix.one_mul]
 
 omit [DecidableEq ι] in
@@ -126,7 +116,7 @@ theorem linearIndependent_of_conj {κ : Type*} [Finite κ] (U : Matrix.unitaryGr
     induction s using Finset.induction_on with
     | empty =>
       refine ⟨1, 1, ?_, by simp, by simp⟩
-      rw [map_one, Matrix.mul_one, mul_conjTranspose_self']
+      rw [map_one, Matrix.mul_one, mul_conjTranspose_self]
     | insert j s hj ih =>
       obtain ⟨R, R', h, h1, h2⟩ := ih
       rw [Finset.sum_insert hj, Finset.sum_insert hj]
@@ -145,10 +135,10 @@ theorem linearIndependent_of_conj {κ : Type*} [Finite κ] (U : Matrix.unitaryGr
     have e : toMatrix R = (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ * toMatrix R' * U := by
       rw [← h]
       simp only [Matrix.mul_assoc]
-      rw [conjTranspose_mul_self', Matrix.mul_one, ← Matrix.mul_assoc,
-        conjTranspose_mul_self', Matrix.one_mul]
+      rw [conjTranspose_mul_self, Matrix.mul_one, ← Matrix.mul_assoc,
+        conjTranspose_mul_self, Matrix.one_mul]
     rw [e, hR', toMatrix_scalar, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
-      conjTranspose_mul_self', toMatrix_scalar]
+      conjTranspose_mul_self, toMatrix_scalar]
     rfl
   exact hg c (h1.symm.trans (by rw [hR, GenPauli.toSymp_scalar]))
 
@@ -200,7 +190,7 @@ theorem IsSemiClifford.exists_isDiag {U : Matrix.unitaryGroup (ι → F2) ℂ}
   have hQH : ∀ i, (Q i).IsHermitian := fun i => by
     have h1 : toMatrix (Q i * Q i) = 1 := by
       rw [map_mul, ← hQ, ← conj_mul, toMatrix_mul_self_of_isHermitian (hgH i), Matrix.mul_one,
-        mul_conjTranspose_self']
+        mul_conjTranspose_self]
     have h2 : Q i * Q i = 1 := toMatrix_injective (by rw [h1, map_one])
     exact (eq_inv_of_mul_eq_one_left h2).symm
   have hQc : ∀ i j, Commute (Q i) (Q j) := fun i j => by
@@ -223,9 +213,9 @@ theorem IsSemiClifford.exists_isDiag {U : Matrix.unitaryGroup (ι → F2) ℂ}
   set c₂ : Matrix (ι → F2) (ι → F2) ℂ := 
     ((C₂ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)
   set u : Matrix (ι → F2) (ι → F2) ℂ := (U : Matrix (ι → F2) (ι → F2) ℂ)
-  have h₁ : c₁ᴴ * c₁ = 1 := conjTranspose_mul_self' _
-  have h₂ : c₂ᴴ * c₂ = 1 := conjTranspose_mul_self' _
-  have hu : uᴴ * u = 1 := conjTranspose_mul_self' _
+  have h₁ : c₁ᴴ * c₁ = 1 := conjTranspose_mul_self _
+  have h₂ : c₂ᴴ * c₂ = 1 := conjTranspose_mul_self _
+  have hu : uᴴ * u = 1 := conjTranspose_mul_self _
   have hD : ((((C₁ : Matrix.unitaryGroup (ι → F2) ℂ)⁻¹ * U * C₂ :
       Matrix.unitaryGroup (ι → F2) ℂ)) : Matrix (ι → F2) (ι → F2) ℂ) = c₁ᴴ * u * c₂ := by
     change (((C₁ : Matrix.unitaryGroup (ι → F2) ℂ)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :

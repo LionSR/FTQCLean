@@ -51,6 +51,10 @@ variable {ι : Type*} [Fintype ι]
 /-- The Euclidean length of a phase-space vector. -/
 noncomputable def pnorm (y : Symp ι ℝ) : ℝ := ‖WithLp.toLp 2 y‖
 
+/-- The length scales with the absolute value of the factor. -/
+theorem pnorm_smul (a : ℝ) (y : Symp ι ℝ) : pnorm (a • y) = |a| * pnorm y := by
+  rw [pnorm, pnorm, WithLp.toLp_smul, norm_smul, Real.norm_eq_abs]
+
 theorem pnorm_sq (y : Symp ι ℝ) : pnorm y ^ 2 = ∑ i, y i ^ 2 := by
   rw [pnorm, EuclideanSpace.real_norm_sq_eq]
 

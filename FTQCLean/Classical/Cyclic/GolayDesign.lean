@@ -40,13 +40,6 @@ open LinearCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem card_words (C : LinearCode (ZMod 2) ι) : #(words C) = 2 ^ finrank (ZMod 2) C := by
-  classical
-  have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := C)
-  rw [ZMod.card] at h
-  rw [← h, Fintype.card_subtype]
-  simp [words]
-
 omit [DecidableEq ι] in
 theorem hammingNorm_add_one (c : ι → ZMod 2) :
     hammingNorm (c + 1) = Fintype.card ι - hammingNorm c := by
@@ -99,20 +92,16 @@ theorem weight_mem {x : ι → ZMod 2} (hx : x ∈ C) :
   obtain ⟨k, hk⟩ := hdvd
   omega
 
-/-- The number of codewords of weight `w`. -/
-noncomputable def A (C : LinearCode (ZMod 2) ι) (w : ℕ) : ℕ :=
-  #((words C).filter fun c => hammingNorm c = w)
-
-theorem A_zero : A C 0 = 1 := by
-  rw [A, card_eq_one]
+theorem A_zero : weightDistribution C 0 = 1 := by
+  rw [weightDistribution, card_eq_one]
   refine ⟨0, ?_⟩
   ext c
   simp only [mem_filter, mem_words, mem_singleton, hammingNorm_eq_zero]
   exact ⟨fun h => h.2, fun h => ⟨h ▸ C.zero_mem, h⟩⟩
 
 /-- The all-ones word is the only word of full weight. -/
-theorem _root_.BinaryDesign.A_card (hsd : C.IsSelfDual) : A C (Fintype.card ι) = 1 := by
-  rw [A, card_eq_one]
+theorem _root_.BinaryDesign.A_card (hsd : C.IsSelfDual) : weightDistribution C (Fintype.card ι) = 1 := by
+  rw [weightDistribution, card_eq_one]
   refine ⟨1, ext fun c => ?_⟩
   have h : hammingNorm c = Fintype.card ι ↔ c = 1 := by
     rw [← F2.vec_add_eq_zero_iff, ← hammingNorm_eq_zero, hammingNorm_add_one,
@@ -121,8 +110,8 @@ theorem _root_.BinaryDesign.A_card (hsd : C.IsSelfDual) : A C (Fintype.card ι) 
   exact ⟨fun h => h.2, fun h => ⟨h ▸ hsd.one_mem, h⟩⟩
 
 include h24 hsd in
-theorem A_sixteen : A C 16 = A C 8 := by
-  unfold A
+theorem A_sixteen : weightDistribution C 16 = weightDistribution C 8 := by
+  unfold weightDistribution
   refine card_nbij' (· + 1) (· + 1) (fun c hc => ?_) (fun c hc => ?_)
     (fun c _ => F2.vec_add_add_cancel c 1) (fun c _ => F2.vec_add_add_cancel c 1)
   · simp only [coe_filter, Set.mem_ofPred_eq, mem_words] at hc ⊢
@@ -135,13 +124,13 @@ theorem A_sixteen : A C 16 = A C 8 := by
 include h24 hsd h4 h8 in
 theorem sum_eq (f : ℕ → ℕ) :
     ∑ c ∈ words C, f (hammingNorm c) =
-      f 0 * A C 0 + f 8 * A C 8 + f 12 * A C 12 + f 16 * A C 16 + f 24 * A C 24 := by
+      f 0 * weightDistribution C 0 + f 8 * weightDistribution C 8 + f 12 * weightDistribution C 12 + f 16 * weightDistribution C 16 + f 24 * weightDistribution C 24 := by
   rw [← sum_fiberwise_of_maps_to (g := hammingNorm) (t := {0, 8, 12, 16, 24})
     fun c hc => weight_mem h24 hsd h4 h8 (mem_words.1 hc)]
   have : ∀ w, ∑ c ∈ (words C).filter (fun c => hammingNorm c = w), f (hammingNorm c) =
-      f w * A C w := by
+      f w * weightDistribution C w := by
     intro w
-    rw [sum_congr rfl fun c hc => by rw [(mem_filter.1 hc).2], sum_const, smul_eq_mul, A,
+    rw [sum_congr rfl fun c hc => by rw [(mem_filter.1 hc).2], sum_const, smul_eq_mul, weightDistribution,
       mul_comm]
   simp only [this]
   rw [sum_insert (by decide), sum_insert (by decide), sum_insert (by decide),
@@ -150,10 +139,10 @@ theorem sum_eq (f : ℕ → ℕ) :
 
 include h24 hk hsd h4 h8 in
 /-- **There are `759` octads.** -/
-theorem card_octads : A C 8 = 759 := by
+theorem card_octads : weightDistribution C 8 = 759 := by
   have hW := card_words C
   rw [hk] at hW
-  have hA24 : A C 24 = 1 := h24 ▸ BinaryDesign.A_card hsd
+  have hA24 : weightDistribution C 24 = 1 := h24 ▸ BinaryDesign.A_card hsd
   have h0 := sum_eq h24 hsd h4 h8 fun _ => 1
   have h2 := sum_eq h24 hsd h4 h8 fun w => w ^ 2
   have hm2 := four_mul_sum_hammingNorm_sq (noSmallDual hsd h8)
@@ -165,10 +154,10 @@ theorem card_octads : A C 8 = 759 := by
 
 include h24 hk hsd h4 h8 in
 /-- There are `2576` dodecads. -/
-theorem card_dodecads : A C 12 = 2576 := by
+theorem card_dodecads : weightDistribution C 12 = 2576 := by
   have hW := card_words C
   rw [hk] at hW
-  have hA24 : A C 24 = 1 := h24 ▸ BinaryDesign.A_card hsd
+  have hA24 : weightDistribution C 24 = 1 := h24 ▸ BinaryDesign.A_card hsd
   have h0 := sum_eq h24 hsd h4 h8 fun _ => 1
   simp only [sum_const, smul_eq_mul, mul_one, one_mul] at h0
   rw [hW, A_zero, hA24, A_sixteen h24 hsd,
@@ -189,7 +178,7 @@ theorem supp_injective : Function.Injective (F2.support : (ι → ZMod 2) → Fi
   rcases F2.eq_zero_or_eq_one (c i) with h1 | h1 <;>
     rcases F2.eq_zero_or_eq_one (c' i) with h2 | h2 <;> simp_all
 
-theorem card_octads' : #(octads C) = A C 8 := by
+theorem card_octads' : #(octads C) = weightDistribution C 8 := by
   rw [octads, A]
   exact card_image_of_injective _ supp_injective
 

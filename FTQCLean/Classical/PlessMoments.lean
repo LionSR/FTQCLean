@@ -69,6 +69,18 @@ noncomputable def words (C : LinearCode (ZMod 2) ι) : Finset (ι → ZMod 2) :=
 theorem mem_words {C : LinearCode (ZMod 2) ι} {c : ι → ZMod 2} : c ∈ words C ↔ c ∈ C := by
   simp [words]
 
+/-- A binary linear code of dimension `k` has `2 ^ k` words. -/
+theorem card_words (C : LinearCode (ZMod 2) ι) : #(words C) = 2 ^ Module.finrank (ZMod 2) C := by
+  classical
+  have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := C)
+  rw [ZMod.card] at h
+  rw [← h, Fintype.card_subtype]
+  simp [words]
+
+/-- The number of words of weight `w` of the code `C`. -/
+noncomputable def weightDistribution (C : LinearCode (ZMod 2) ι) (w : ℕ) : ℕ :=
+  ((words C).filter fun c => hammingNorm c = w).card
+
 omit [DecidableEq ι] in
 /-- Over `𝔽₂` the square of a word is its sum of entries, since `a ^ 2 = a`. -/
 theorem dotProduct_self (v : ι → ZMod 2) : v ⬝ᵥ v = v ⬝ᵥ 1 :=
