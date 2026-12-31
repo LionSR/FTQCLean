@@ -393,7 +393,7 @@ theorem hammingNorm_row_hgpHX {r₁ n₁ r₂ n₂ : Type*}
     cases q with
     | inl p => obtain ⟨j₁, j₂'⟩ := p; simp [Matrix.row]
     | inr p => obtain ⟨i₁', i₂⟩ := p; simp [Matrix.row, Matrix.col]
-  rw [hrow, hammingNorm_sum_elim, hammingNorm_prod_ite_right j₂ (H₁.row i₁),
+  rw [hrow, F2.hammingNorm_sumElim, hammingNorm_prod_ite_right j₂ (H₁.row i₁),
     hammingNorm_prod_ite_left i₁ (H₂.col j₂)]
 
 /-- Exact Hamming weight of each left-block column of `hgpHX H₁ H₂`. -/
@@ -719,7 +719,7 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
   set B : Matrix r₁ r₂ F2 := Matrix.of fun i₁ i₂ => v (Sum.inr (i₁, i₂))
   have hAB : A * H₂ᵀ = H₁ᵀ * B := (hgpHZ_mulVec_eq_zero_iff H₁ H₂ v).1 hv
   have hv' : v = hgpBlockWord A B := by funext q; cases q <;> rfl
-  rw [hv', hgpBlockWord, hammingNorm_sum_elim] at hw
+  rw [hv', hgpBlockWord, F2.hammingNorm_sumElim] at hw
   rw [hv']
   by_contra hn
   rcases (hgpBlockWord_notMem_iff hAB).mp hn with ⟨x, hx, he⟩ | ⟨y, hy, he⟩
@@ -834,7 +834,7 @@ theorem CSSCode.xDistance_hgp_le_right {r₁ n₁ r₂ n₂ : Type*}
     · subst heq; simp
     · simp [heq, Ne.symm heq]
   have hv_wt : hammingNorm v = hammingNorm c₂ := by
-    simp only [v, hammingNorm_sum_elim, hammingNorm_prod_ite_left, hammingNorm_zero, add_zero]
+    simp only [v, F2.hammingNorm_sumElim, hammingNorm_prod_ite_left, hammingNorm_zero, add_zero]
   rw [hdist, ← hv_wt]
   exact CSSCode.xDistance_le hv_ker hv_not
 
@@ -939,6 +939,12 @@ theorem finrank_ofCheck_openRepCheck (m : ℕ) :
   have hne : (fun _ : Fin (m + 1) => (1 : F2)) ≠ 0 := fun h =>
     one_ne_zero (congrFun h 0)
   exact finrank_span_singleton hne
+
+/-- The open repetition code is not the zero code. -/
+theorem ofCheck_openRepCheck_ne_bot (m : ℕ) : LinearCode.ofCheck (openRepCheck m) ≠ ⊥ := fun h => by
+  have hf := finrank_ofCheck_openRepCheck m
+  rw [h, finrank_bot] at hf
+  exact zero_ne_one hf
 
 /-- The open repetition code has minimum distance `m + 1`. -/
 theorem minDist_ofCheck_openRepCheck (m : ℕ) :

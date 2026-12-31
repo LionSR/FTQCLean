@@ -34,7 +34,7 @@ private theorem outside (f : Fault u) (v : Q) (away : some v ≠ f.owner) :
     ∀ q, (f.after q).x (some v) = 0 := by
   cases f with
   | prep w P | read w P =>
-    simp_all [Fault.owner,Fault.prepared,Fault.atRead,Fault.after,site]
+    simp_all [Fault.owner,Fault.prepared,Fault.atRead,Fault.after,Pauli.atSite]
   | report => simp [Fault.prepared,Fault.atRead,Fault.after]
   | gate w P =>
     obtain ⟨w,hw⟩ := w
@@ -46,7 +46,7 @@ private theorem outside (f : Fault u) (v : Q) (away : some v ≠ f.owner) :
     · simp [Fault.after,eq]
   | wait w z ne P =>
     refine ⟨rfl,rfl,fun q => ?_⟩
-    by_cases eq : w.val = q <;> simp_all [Fault.after,Fault.owner,site]
+    by_cases eq : w.val = q <;> simp_all [Fault.after,Fault.owner,Pauli.atSite]
 
 /-- No data X spreads through a later CNOT. This tracks the actual surviving
 Pauli even when its Z support has grown. -/

@@ -3,11 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.Hamming
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.ZMod.Basic
+import Mathlib.InformationTheory.Hamming
 
 /-!
 # The field with two elements
@@ -241,6 +243,49 @@ theorem sum_ite_agree {κ M : Type*} [Fintype κ] [DecidableEq κ] [AddCommMonoi
       simp [hk]
   rw [← Finset.sum_filter, e,
     Finset.sum_image fun a _ b _ h => Function.update_injective u x h]
+
+/-- The support of a binary vector `f : ι → F2`: the finset of coordinates where `f` is nonzero. -/
+def support [Fintype ι] (f : ι → F2) : Finset ι :=
+  Finset.univ.filter fun i => f i ≠ 0
+
+@[simp]
+theorem mem_support [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i ≠ 0 := by
+  simp [support]
+
+@[simp]
+theorem card_support [Fintype ι] (f : ι → F2) : (support f).card = hammingNorm f :=
+  rfl
+
+/-- The indicator vector `ι → F2` of a finset `S : Finset ι`. -/
+def indicator [DecidableEq ι] (S : Finset ι) : ι → F2 :=
+  fun i => if i ∈ S then 1 else 0
+
+@[simp]
+theorem indicator_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
+    indicator S i = if i ∈ S then 1 else 0 :=
+  rfl
+
+/-- The value of a product of bits is the product of the values. -/
+theorem val_mul (a b : F2) : (a * b).val = a.val * b.val := by
+  revert a b; decide
+
+/-- A sum of two binary vectors equals a third exactly when the first is the sum of the third
+and the second. -/
+theorem vec_add_eq_iff {ι : Type*} (a b c : ι → F2) : a + b = c ↔ a = c + b := by
+  constructor <;> rintro rfl <;> rw [vec_add_add_cancel]
+
+/-- The Hamming weight of a binary word is the sum of the values of its bits. -/
+theorem hammingNorm_eq_sum_val {ι : Type*} [Fintype ι] (x : ι → F2) :
+    hammingNorm x = ∑ i, (x i).val := by
+  simp only [hammingNorm, Finset.card_filter]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rcases eq_zero_or_eq_one (x i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
+
+/-- Modulo two, the Hamming weight of a binary word is the sum of its bits. -/
+theorem natCast_hammingNorm {ι : Type*} [Fintype ι] (x : ι → F2) :
+    (hammingNorm x : F2) = ∑ i, x i := by
+  rw [hammingNorm_eq_sum_val, Nat.cast_sum]
+  exact Finset.sum_congr rfl fun i _ => ZMod.natCast_zmod_val (x i)
 
 end F2
 

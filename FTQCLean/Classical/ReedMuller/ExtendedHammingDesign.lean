@@ -35,7 +35,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The supports of the codewords of weight `w`. -/
 noncomputable def blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : Finset (Finset ι) :=
-  ((words C).filter fun c => hammingNorm c = w).image supp
+  ((words C).filter fun c => hammingNorm c = w).image F2.support
 
 theorem card_blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : #(blocks C w) = A C w := by
   rw [blocks, A]
@@ -45,7 +45,7 @@ theorem card_of_mem_blocks {C : LinearCode (ZMod 2) ι} {w : ℕ} {b : Finset ι
     (hb : b ∈ blocks C w) : #b = w := by
   simp only [blocks, mem_image, mem_filter, mem_words] at hb
   obtain ⟨c, ⟨_, hw⟩, rfl⟩ := hb
-  rw [card_supp, hw]
+  rw [F2.card_support, hw]
 
 /-- **The supports of the weight-`w` codewords form a Steiner system `S(t, w, n)`** when
 `2 (w - t) < d` and `A_w C(w, t) ≥ C(n, t)`. -/

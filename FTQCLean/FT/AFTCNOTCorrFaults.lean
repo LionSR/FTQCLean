@@ -580,7 +580,7 @@ theorem hammingNorm_row_le (hrowX : C.HX.RowWeightLe r) (hrowZ : C.HZ.RowWeightL
     funext μ'; rcases μ' with μ | g <;> rfl
   have hcolv : ∀ μ', H k μ' = (H *ᵥ Pi.single μ' 1) k := fun μ' => by
     rw [mulVec_single_one]; rfl
-  rw [hsplit, hammingNorm_sumElim]
+  rw [hsplit, F2.hammingNorm_sumElim]
   refine Nat.add_le_add ?_ ?_
   · rcases k with d | d
     · have : (fun μ => H (.inl d) (.inl μ)) =
@@ -590,7 +590,7 @@ theorem hammingNorm_row_le (hrowX : C.HX.RowWeightLe r) (hrowZ : C.HZ.RowWeightL
         rcases μ with ν | ν
         · simp only [Sum.elim_inl]; rw [fX_single, mulVec_single_one]; rfl
         · simp only [Sum.elim_inl, Sum.elim_inr]; rw [fX_single_inr, mulVec_zero]; rfl
-      rw [this, hammingNorm_sumElim]
+      rw [this, F2.hammingNorm_sumElim]
       simp only [hammingNorm_zero, add_zero]
       exact C.xSector.hammingNorm_row_le (a := 2) (by norm_num) hrowZ
         (fun n => (C.layers n).xMat_rowWeightLe) d
@@ -601,7 +601,7 @@ theorem hammingNorm_row_le (hrowX : C.HX.RowWeightLe r) (hrowZ : C.HZ.RowWeightL
         rcases μ with ν | ν
         · simp only [Sum.elim_inr, Sum.elim_inl]; rw [fZ_single_inl, mulVec_zero]; rfl
         · simp only [Sum.elim_inr]; rw [fZ_single, mulVec_single_one]; rfl
-      rw [this, hammingNorm_sumElim]
+      rw [this, F2.hammingNorm_sumElim]
       simp only [hammingNorm_zero, zero_add]
       exact C.zSector.hammingNorm_row_le (a := 2) (by norm_num) hrowX
         (fun n => (C.layers n).zMat_rowWeightLe) d
@@ -676,14 +676,14 @@ theorem hammingNorm_col_le (hcolX : C.HX.ColWeightLe c) (hcolZ : C.HZ.ColWeightL
   rw [← mulVec_single_one, col_eq]
   rcases μ' with (ν | ν) | g
   · rw [emb_single_inl, fX_single, fZ_single_inl, mulVec_zero, mulVec_single_one,
-      hammingNorm_sumElim, hammingNorm_zero, add_zero]
+      F2.hammingNorm_sumElim, hammingNorm_zero, add_zero]
     exact (C.xSector.hammingNorm_col_le (a := 2) (by norm_num) hcolZ
       (fun n => (C.layers n).xMat_colWeightLe) ν).trans (le_max_left _ _)
   · rw [emb_single_inl, fX_single_inr, fZ_single, mulVec_zero, mulVec_single_one,
-      hammingNorm_sumElim, hammingNorm_zero, zero_add]
+      F2.hammingNorm_sumElim, hammingNorm_zero, zero_add]
     exact (C.zSector.hammingNorm_col_le (a := 2) (by norm_num) hcolX
       (fun n => (C.layers n).zMat_colWeightLe) ν).trans (le_max_left _ _)
-  · rw [emb_single_inr, hammingNorm_sumElim]
+  · rw [emb_single_inr, F2.hammingNorm_sumElim]
     refine le_trans ?_ (le_max_right _ _)
     have hX := hammingNorm_comp_extra_le C.xSector hcolZ (C.fX (F.extra (Pi.single g 1)))
       ((univ.filter fun b => F.xPat g b ≠ 0).image fun b =>

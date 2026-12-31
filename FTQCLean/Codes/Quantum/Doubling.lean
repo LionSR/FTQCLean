@@ -38,11 +38,6 @@ section Basic
 
 variable {ι : Type*} [Fintype ι]
 
-theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 theorem hammingNorm_add_mod_two (x y : ι → F2) :
     hammingNorm (x + y) % 2 = (hammingNorm x + hammingNorm y) % 2 := by
   rw [← ZMod.natCast_eq_natCast_iff']
@@ -131,7 +126,7 @@ theorem hammingNorm_split [Fintype α] [Fintype β] (v : α ⊕ (α ⊕ β) → 
     funext i
     rcases i with a | a | b <;> rfl
   conv_lhs => rw [hv]
-  rw [hammingNorm_sumElim, hammingNorm_sumElim, add_assoc]
+  rw [F2.hammingNorm_sumElim, F2.hammingNorm_sumElim, add_assoc]
 
 theorem dotProduct_split [Fintype α] [Fintype β] (v z : α ⊕ (α ⊕ β) → F2) :
     v ⬝ᵥ z = pA v ⬝ᵥ pA z + pB v ⬝ᵥ pB z + pC v ⬝ᵥ pC z := by
@@ -449,16 +444,6 @@ theorem hammingNorm_mod_eight_of_one_add (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s)
   have := hammingNorm_one_add u
   omega
 
-theorem exp_pi_div_four_eq {m n : ℕ} (h : m % 8 = n % 8) :
-    Complex.exp ((m : ℂ) * (Real.pi / 4) * Complex.I) =
-      Complex.exp ((n : ℂ) * (Real.pi / 4) * Complex.I) := by
-  wlog hmn : n ≤ m generalizing m n
-  · exact (this h.symm (by omega)).symm
-  obtain ⟨k, rfl⟩ : ∃ k, m = n + 8 * k := ⟨(m - n) / 8, by omega⟩
-  rw [show ((n + 8 * k : ℕ) : ℂ) * (Real.pi / 4) * Complex.I =
-      (n : ℂ) * (Real.pi / 4) * Complex.I + k * (2 * Real.pi * Complex.I) by push_cast; ring,
-    Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
-
 theorem one_mem_dual_C_Z : (1 : β → F2) ∈ (toCSS S).C_Z.dual :=
   mem_dual_C_Z_toCSS.2 (Submodule.mem_sup_right (Submodule.subset_span rfl))
 
@@ -480,7 +465,7 @@ theorem transversalT_mulVec_cosetState (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {
   split_ifs with ht
   · have hmod := hammingNorm_add_mod_eight h8 hu' ht
     rw [show u + (t - u) = t by abel] at hmod
-    rw [exp_pi_div_four_eq hmod]
+    rw [Complex.exp_pi_div_four_eq hmod]
   · simp
 
 /-- **Transversal `T` preserves the code space.** -/
@@ -515,7 +500,7 @@ theorem transversalT_logical (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) (hn : Finty
       have h0 := hammingNorm_one_add (0 : β → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
-    rw [exp_pi_div_four_eq hw, Nat.cast_one, one_mul]
+    rw [Complex.exp_pi_div_four_eq hw, Nat.cast_one, one_mul]
 
 end ToCSS
 

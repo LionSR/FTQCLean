@@ -28,7 +28,7 @@ whole memory**.
 * `meas q w`, `measX q w`: the `Z` and `X` measurements (Kraus operators `|o⟩⟨o|` and `|o⟩⟨o| H`),
   the outcome written noiselessly into the memory by `w`;
 * `pauli q f`: the Pauli `X^a Z^b` with `(a, b) = f r` an arbitrary (nonlinear) function of the
-  memory `r` (`pauliM`);
+  memory `r` (`xzMat`);
 * `phase q f`: the phase gate `diag(1, i^c)` (the identity, `S`, `Z`, `S†`) with `c = f r` an
   arbitrary function of the memory (`phaseM`);
 * `inj q`: the preparation of the magic state `|A⟩ = (|0⟩ + e^{iπ/4}|1⟩)/√2` (Kraus operators
@@ -114,10 +114,6 @@ open HilbertStrip SteaneCh BlockCode EnvSlice PauliFrame.ECCircuit PauliFrame.TI
 /-- `|0⟩⟨x|`: the Kraus operator of the preparation of `|0⟩` on a qubit found in `|x⟩`. -/
 def ket0bra (x : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = 0 ∧ b = x then 1 else 0
-
-/-- The Pauli `X^x Z^z` on a qubit: `|s + x⟩⟨s|` with the sign `(-1)^(z s)`. -/
-noncomputable def pauliM (x z : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
 
 /-- The phase gate `diag(1, i^c)` on a qubit: the identity, `S`, `Z`, `S†` for `c = 0, 1, 2, 3`. -/
 noncomputable def phaseM (c : ZMod 4) : Matrix F2 F2 ℂ :=
@@ -314,7 +310,7 @@ noncomputable def gate : (a : QOp Q R) → R → a.O → Matrix (Q → F2) (Q �
   | cx q q', _, _ => cxQ q q'
   | meas q _, _, o => place1 q (hZ o)
   | measX q _, _, o => place1 q (hX o)
-  | pauli q f, r, _ => place1 q (pauliM (f r).1 (f r).2)
+  | pauli q f, r, _ => place1 q (xzMat (f r).1 (f r).2)
   | phase q f, r, _ => place1 q (phaseM (f r))
   | inj q, _, x => place1 q (ketAbra x)
 

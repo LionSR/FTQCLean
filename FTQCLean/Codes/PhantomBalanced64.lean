@@ -128,9 +128,6 @@ theorem finrank_sup_balancedCX :
     finrank_qrmRetainedSpan] at h3
   omega
 
-/-- `[[64, 4, 8]]`: `n = 64`. -/
-theorem card_balancedQRM64 : Fintype.card (Fin (2 + 4) → ZMod 2) = 64 := card_phantomQRM64
-
 /-- **`32` `X`-type stabilizers** (arXiv:2601.20927, Def. `def:balanced_64-4-8`). -/
 theorem finrank_C_X_balancedQRM64 : finrank F2 balancedQRM64.C_X = 32 :=
   finrank_balancedCX
@@ -138,14 +135,14 @@ theorem finrank_C_X_balancedQRM64 : finrank F2 balancedQRM64.C_X = 32 :=
 /-- **`28` `Z`-type stabilizers** (arXiv:2601.20927, Def. `def:balanced_64-4-8`). -/
 theorem finrank_C_Z_balancedQRM64 : finrank F2 balancedQRM64.C_Z = 28 := by
   have h := LinearCode.finrank_dual_add_finrank (balancedCX ⊔ qrmRetainedSpan 2 4)
-  rw [finrank_sup_balancedCX, card_balancedQRM64] at h
+  rw [finrank_sup_balancedCX, card_phantomQRM64] at h
   change finrank F2 (balancedCX ⊔ qrmRetainedSpan 2 4).dual = 28
   omega
 
 /-- `[[64, 4, 8]]`: `k = 4`. -/
 theorem numLogical_balancedQRM64 : balancedQRM64.toStabCode.numLogical = 4 := by
   have h := balancedQRM64.numLogical_toStabCode_add
-  rw [finrank_C_X_balancedQRM64, finrank_C_Z_balancedQRM64, card_balancedQRM64] at h
+  rw [finrank_C_X_balancedQRM64, finrank_C_Z_balancedQRM64, card_phantomQRM64] at h
   omega
 
 /-- `[[64, 4, 8]]`: `d_X = 8`. The `X` logicals and stabilizers lie in `RM(3, 6)`, of minimum

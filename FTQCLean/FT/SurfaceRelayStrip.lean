@@ -47,7 +47,7 @@ theorem positive_entry (x : P → F2) :
     positive C x = if C.HZ *ᵥ x = 0 then 1 else 0 := by
   have h : xMeas C.HX 0 *ᵥ (1 : (P → F2) → ℂ) = 1 := by
     have e := xMeas_zph C.HX 0 0 (Φ := (1 : (P → F2) → ℂ))
-      (fun _ => funext fun _ => Code.shift_mulVec_apply _ _ _)
+      (fun _ => funext fun _ => LatticeSurgery.Seam.Time.shift_apply _ _ _)
     simpa using e
   rw [positive, Code.proj, M, ← Matrix.mulVec_mulVec, h, zMeas, Matrix.mulVec_diagonal,
     Pi.one_apply, mul_one]
@@ -65,7 +65,8 @@ theorem resets :
   · rw [plus, unitKet, Matrix.mulVec_smul]
     have h : Persistent.shift C.xL *ᵥ positive C = positive C := by
       funext x
-      rw [Code.shift_mulVec_apply, positive_entry, positive_entry, Matrix.mulVec_add, C.hxL,
+      rw [LatticeSurgery.Seam.Time.shift_apply, positive_entry, positive_entry, Matrix.mulVec_add,
+        C.hxL,
         add_zero]
     rw [h]
   · rw [zero, unitKet, Matrix.mulVec_smul, C.zph_zL_ket0]

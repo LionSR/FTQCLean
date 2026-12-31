@@ -1179,7 +1179,7 @@ theorem steane_distillOp_ofZ (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 → 
           ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ
             ((Pauli.toMatrix (Pauli.ofZ e) *ᵥ magicState (Clifford.transversalT Q15)) ∘ eQ)) =
         (G * F.encoderMatrix z) *ᵥ
-          (if e ∈ QRM15.C_X.dual then c • ((MagicTwirl.xzMat 0 (e ⬝ᵥ 1) *ᵥ magicStateT) ∘ e1)
+          (if e ∈ QRM15.C_X.dual then c • ((xzMat 0 (e ⬝ᵥ 1) *ᵥ magicStateT) ∘ e1)
             else 0) := by
   classical
   obtain ⟨G, hG, hGe⟩ := steane_distillOp_mulVec hZ hX S hP hD hWM hbud

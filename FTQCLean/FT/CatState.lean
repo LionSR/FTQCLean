@@ -101,9 +101,6 @@ theorem catState_apply_of_ne {s : F2} {t : ι → F2} (h0 : t ≠ 0) (h1 : t ≠
     catState ι s t = 0 := by
   simp [catState, h0, h1]
 
-private theorem sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
-  exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
-
 /-- The cat state is normalized (Trivedi, NAT3045 (2026), Part 3, §2.2). -/
 theorem star_catState_dotProduct [Nonempty ι] (s : F2) :
     star (catState ι s) ⬝ᵥ catState ι s = 1 := by
@@ -217,10 +214,10 @@ theorem eq_smul_catState_of_forall [Nonempty ι] {v : (ι → F2) → ℂ}
   refine ⟨((Real.sqrt 2 : ℝ) : ℂ) * v 0, funext fun t => ?_⟩
   rw [Pi.smul_apply, smul_eq_mul]
   by_cases ht0 : t = 0
-  · rw [ht0, catState_apply_zero]; field_simp [sqrt_two_ne_zero]
+  · rw [ht0, catState_apply_zero]; field_simp [Complex.ofReal_sqrt_two_ne_zero]
   · by_cases ht1 : t = 1
     · rw [ht1, catState_apply_one, h10, show (0 : F2).val = 0 from rfl, pow_zero, mul_one]
-      field_simp [sqrt_two_ne_zero]
+      field_simp [Complex.ofReal_sqrt_two_ne_zero]
     · rw [catState_apply_of_ne ht0 ht1, hsupp t ht0 ht1, mul_zero]
 
 end FT

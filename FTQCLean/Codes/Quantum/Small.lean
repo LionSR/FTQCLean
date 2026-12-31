@@ -106,6 +106,11 @@ private theorem weight_swap {ι : Type*} [Fintype ι] [DecidableEq ι] (a b : ι
 
 /-! ### The `[[4, 2, 2]]` error-detecting CSS code -/
 
+/-- The bit string on two blocks with `u` on the control block `false` and `v` on the target
+block `true`. -/
+def CSSCode.pair {ι : Type*} (u v : ι → F2) : Bool × ι → F2 :=
+  fun p => if p.1 then v p.2 else u p.2
+
 namespace Code422
 
 /-- The single check row `1111` generating both `C_X` and `C_Z` of the `[[4, 2, 2]]` code. -/

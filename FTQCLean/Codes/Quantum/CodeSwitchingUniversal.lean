@@ -267,12 +267,6 @@ theorem encoded_universal :
 
 /-! ### All branches of the switched Hadamard -/
 
-theorem hadamard_conjTranspose_mul : (Qubit.hadamard)ᴴ * Qubit.hadamard = 1 := by
-  have h := (Matrix.mem_specialUnitaryGroup_iff.1 su2H_mem_specialUnitaryGroup).1
-  have hc : star (-Complex.I) * -Complex.I = 1 := by simp
-  rwa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, su2H, conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc, one_smul] at h
-
 /-- The switched Hadamard in the branch with the outcomes `s` of the three `X`-gauges and `s'` of
 the three `Z`-gauges, each outcome `-1` followed by its gauge correction. -/
 noncomputable def hadamardBranch (s s' : List Bool) : Matrix (Q15 → F2) (Q15 → F2) ℂ :=
@@ -305,7 +299,8 @@ theorem sum_hadamardBranch_kraus :
     rw [hadamardBranch_mul_encoder List.length_ofFn List.length_ofFn, hH, Matrix.mul_smul,
       conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       Matrix.mul_assoc, ← Matrix.mul_assoc encoderᴴ, ← decoder, decoder_mul_encoder,
-      Matrix.one_mul, hadamard_conjTranspose_mul, Complex.star_def, Complex.conj_mul', hα]
+      Matrix.one_mul, Clifford.qubit_hadamard_conjTranspose_mul_self, Complex.star_def,
+        Complex.conj_mul', hα]
     norm_num
   rw [Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun s' _ => hterm s s']
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_pi, Fintype.card_bool,

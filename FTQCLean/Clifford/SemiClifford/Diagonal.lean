@@ -53,16 +53,6 @@ def IsSemiClifford (U : Matrix.unitaryGroup (ι → F2) ℂ) : Prop :=
       (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
         toMatrix Q
 
-theorem Matrix.conjTranspose_mul_of_mem_unitaryGroup (U : Matrix.unitaryGroup (ι → F2) ℂ) :
-    (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ * U = 1 := by
-  rw [← Matrix.star_eq_conjTranspose]
-  exact Matrix.mem_unitaryGroup_iff'.1 U.property
-
-theorem Matrix.mul_conjTranspose_of_mem_unitaryGroup (U : Matrix.unitaryGroup (ι → F2) ℂ) :
-    (U : Matrix (ι → F2) (ι → F2) ℂ) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = 1 := by
-  rw [← Matrix.star_eq_conjTranspose]
-  exact Matrix.mem_unitaryGroup_iff.1 U.property
-
 /-- Conjugation by a unitary is multiplicative. -/
 theorem conj_mul (U : Matrix.unitaryGroup (ι → F2) ℂ) (A B : Matrix (ι → F2) (ι → F2) ℂ) :
     (U : Matrix (ι → F2) (ι → F2) ℂ) * (A * B) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
@@ -232,7 +222,7 @@ theorem IsSemiClifford.exists_isDiag {U : Matrix.unitaryGroup (ι → F2) ℂ}
       Matrix.unitaryGroup (ι → F2) ℂ)) : Matrix (ι → F2) (ι → F2) ℂ) = c₁ᴴ * u * c₂ := by
     change (((C₁ : Matrix.unitaryGroup (ι → F2) ℂ)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
       Matrix (ι → F2) (ι → F2) ℂ) * u * c₂ = _
-    rw [coe_inv]
+    rw [coe_inv_unitary]
   rw [hD]
   -- From `u (c₂ Z c₂ᴴ) uᴴ = c₁ Z c₁ᴴ`.
   have e : u * c₂ * toMatrix (Z i) = c₁ * toMatrix (Z i) * c₁ᴴ * u * c₂ := by

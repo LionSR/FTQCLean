@@ -106,7 +106,7 @@ theorem locSp_pauliWait_le {B : Type} [Fintype B] [DecidableEq B] (j₀ : Lam N 
   rintro M (h | ⟨o', -, rfl⟩)
   · exact h.elim
   · have h : (towA N u (L + 1)).gate (pauliWait j₀ b).1 (pauliWait j₀ b).2.2 o' = 1 := by
-      change (lift _ (BlockCode.place1 (0 : Fin 1) (pauliM 0 0))).submatrix _ _ = 1
+      change (lift _ (BlockCode.place1 (0 : Fin 1) (xzMat 0 0))).submatrix _ _ = 1
       rw [pauliM_zero, BlockCode.place1_one]
       erw [lift_one]
       exact Matrix.submatrix_one_equiv _

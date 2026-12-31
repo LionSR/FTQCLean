@@ -93,11 +93,6 @@ theorem first_output (r : Row m) (s : Rows m) :
   change F2.sign ℂ (0 ⬝ᵥ _) • _ = _
   simp [F2.sign]
 
-private theorem toggle {ι : Type} (a b c : ι → F2) : a+b=c ↔ a=c+b := by
-  constructor <;> intro h
-  · rw [← h,add_assoc,F2.vec_add_self,add_zero]
-  · rw [h,add_assoc,F2.vec_add_self,add_zero]
-
 theorem first_input (r : Row m) (s : Rows m) :
     faulty (noise r) s = ideal s * shift (patchBit r) := by
   rw [first_output]
@@ -110,7 +105,7 @@ theorem first_input (r : Row m) (s : Rows m) :
   have equal (a b c : Rows m) : a+b=c+b ↔ a=c := add_left_inj _
   change _ * (if syndrome (y + dataBit r) = s + rowBit r ∧
     (y ∘ Sum.inl) + patchBit r = x then _ else _) = _
-  simp only [syn,equal,toggle (y ∘ Sum.inl) (patchBit r) x,GenPauli.ofX_z,GenPauli.ofX_x,
+  simp only [syn,equal,F2.vec_add_eq_iff (y ∘ Sum.inl) (patchBit r) x,GenPauli.ofX_z,GenPauli.ofX_x,
     GenPauli.ofX_phase,zero_dotProduct,F2.sign,ZMod.val_zero,pow_zero,mul_one,one_mul]
   rfl
 

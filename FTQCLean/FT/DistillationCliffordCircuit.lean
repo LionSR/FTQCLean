@@ -1674,7 +1674,7 @@ private theorem measKraus_eMeasGen {ι : Type} [Fintype ι] (b : ι → F2) :
     measKraus (eMeasGen ι) b = extractData b := by
   ext x s
   simp only [measKraus, extractData, Matrix.of_apply]
-  have hiff : Sum.elim b x ∘ (eMeasGen ι).symm = blockJoin x b := by
+  have hiff : Sum.elim b x ∘ (eMeasGen ι).symm = CSSCode.pair x b := by
     funext ⟨flag, i⟩; cases flag <;> rfl
   rw [hiff]
 
@@ -1685,27 +1685,27 @@ private theorem extractData_comm_onDataGen {ι : Type} [Fintype ι] [DecidableEq
   rw [ancProj_eq_diagonal, Matrix.mul_diagonal]
   simp only [Matrix.mul_apply, extractData, onData, Matrix.of_apply, mul_ite, mul_one,
     mul_zero, ite_mul, one_mul, zero_mul]
-  have hL : ∑ y : ι → F2, (if s = blockJoin y b then D x y else 0) =
+  have hL : ∑ y : ι → F2, (if s = CSSCode.pair y b then D x y else 0) =
       if (fun i => s (true, i)) = b then D x (fun i => s (false, i)) else 0 := by
     by_cases hb : (fun i => s (true, i)) = b
     · rw [ite_eq_left hb]
-      have hiff : ∀ y : ι → F2, s = blockJoin y b ↔ y = fun i => s (false, i) := fun y => by
+      have hiff : ∀ y : ι → F2, s = CSSCode.pair y b ↔ y = fun i => s (false, i) := fun y => by
         constructor
-        · intro h; funext i; simpa [blockJoin] using (congrFun h (false, i)).symm
+        · intro h; funext i; simpa [CSSCode.pair] using (congrFun h (false, i)).symm
         · rintro rfl; funext ⟨flag, i⟩; cases flag
           · rfl
-          · simpa [blockJoin] using congrFun hb i
+          · simpa [CSSCode.pair] using congrFun hb i
       simp only [hiff, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     · rw [ite_eq_right hb]
       refine Finset.sum_eq_zero fun y _ => ?_
-      have hne : s ≠ blockJoin y b := fun h => hb (funext fun i => congrFun h (true, i))
+      have hne : s ≠ CSSCode.pair y b := fun h => hb (funext fun i => congrFun h (true, i))
       simp [hne]
   rw [hL]
   by_cases hb : (fun i => s (true, i)) = b
   · rw [ite_eq_left hb, ite_eq_left hb]
     symm
-    rw [Finset.sum_eq_single (blockJoin x b)]
-    · simp [blockJoin, hb]
+    rw [Finset.sum_eq_single (CSSCode.pair x b)]
+    · simp [CSSCode.pair, hb]
     · intro j _ hj
       simp [hj]
     · intro h

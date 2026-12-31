@@ -101,11 +101,6 @@ end Lattice
 
 /-! ## Part 2: Scaled GKP codes `√d M₀` (CEA eqs. (39), (63)) -/
 
-omit [DecidableEq ι] in
-/-- `pnorm (c • y) = |c| * pnorm y`. -/
-theorem pnorm_smul (c : ℝ) (y : Symp ι ℝ) : pnorm (c • y) = |c| * pnorm y := by
-  rw [pnorm, pnorm, WithLp.toLp_smul, norm_smul, Real.norm_eq_abs]
-
 namespace Code
 
 variable (C₀ : Code ι)

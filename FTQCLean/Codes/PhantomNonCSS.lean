@@ -167,18 +167,6 @@ theorem IsLogicalBasis.permQubits_mul_nonCSSEncoder (B : C.IsLogicalBasis lx lz)
     _ = B.nonCSSEncoder U * (Uᴴ * logicalPerm (permXMatrix lx lz σ) * U) := by
         simp only [IsLogicalBasis.nonCSSEncoder, Matrix.mul_assoc]
 
-/-- The Hadamard matrix on qubit `b` is Hermitian. -/
-theorem conjTranspose_hadamard (b : lam) :
-    (Clifford.hadamard b)ᴴ = Clifford.hadamard b := by
-  rw [Clifford.hadamard, Qubit.onSite_conjTranspose]
-  congr 1
-  ext i j
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [Qubit.hadamard, Matrix.conjTranspose_apply, hstar]
-
 /-- **A qubit permutation implements logical `CZ` in a non-CSS logical basis** (arXiv:2601.20927,
 Remark `remark:not_only_cnot_swap_non_css_logical_basis`): in the Hadamard-rotated (non-CSS)
 logical basis `E' = B.nonCSSEncoder (Clifford.hadamard b)`, any permutation automorphism `σ`
@@ -190,7 +178,7 @@ theorem IsLogicalBasis.permQubits_mul_nonCSSEncoder_eq_cz (B : C.IsLogicalBasis 
     permQubits σ * B.nonCSSEncoder (Clifford.hadamard b) =
       B.nonCSSEncoder (Clifford.hadamard b) * Clifford.cz a b := by
   rw [B.permQubits_mul_nonCSSEncoder (Clifford.hadamard_mem_unitaryGroup b) hσ, hA,
-    logicalPerm_transvection hab, conjTranspose_hadamard b, ← Clifford.cz_eq a b hab]
+    logicalPerm_transvection hab, Clifford.hadamard_conjTranspose b, ← Clifford.cz_eq a b hab]
 
 /-- **Every phantom code realizes logical `CZ` via qubit permutations in a non-CSS logical basis**
 (arXiv:2601.20927, Remark `remark:not_only_cnot_swap_non_css_logical_basis`). -/

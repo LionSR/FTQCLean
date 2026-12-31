@@ -37,11 +37,6 @@ def history (f : Slot m T → F2) : History m T :=
 
 @[simp] theorem history_pack (h : History m T) : history (pack h) = h := rfl
 
-private theorem norm_sum {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm,card_filter,Fintype.sum_sum_type,Sum.elim_inl,Sum.elim_inr]
-  rfl
-
 private theorem norm_prod {α β : Type*} [Fintype α] [Fintype β] (f : α → β → F2) :
     hammingNorm (Function.uncurry f) = ∑ i, hammingNorm (f i) := by
   unfold hammingNorm
@@ -51,7 +46,7 @@ private theorem norm_prod {α β : Type*} [Fintype α] [Fintype β] (f : α → 
 
 theorem norm_pack (h : History m T) : hammingNorm (pack h) = h.cost := by
   unfold pack History.cost
-  rw [norm_sum,norm_sum,norm_prod,norm_prod]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_prod,norm_prod]
 
 /-- The current report and data contributions to a raw difference. -/
 def fresh (p : Point m T) : Slot m T → F2 :=
@@ -183,7 +178,7 @@ private theorem norm_spike {α : Type*} [Fintype α] [DecidableEq α] (p : α) :
 
 private theorem fresh_weight (p : Point m T) : hammingNorm (fresh p) ≤ 5 := by
   unfold fresh
-  rw [norm_sum,norm_sum,norm_spike,norm_slice]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_spike,norm_slice]
   have b := surfaceMerge_rowWeightLe_Z m p.2
   change hammingNorm ((surfaceMergeHZ m).row p.2) + 1 + hammingNorm (0 : Patches m → F2) ≤ 5
   rw [hammingNorm_zero]
@@ -191,7 +186,7 @@ private theorem fresh_weight (p : Point m T) : hammingNorm (fresh p) ≤ 5 := by
 
 private theorem report_weight (p : Point m T) : hammingNorm (report p) = 1 := by
   unfold report
-  rw [norm_sum,norm_sum,norm_spike]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_spike]
   change hammingNorm (0 : Fin (T + 1) × Data m → F2) + 1 + hammingNorm (0 : Patches m → F2) = 1
   simp
 

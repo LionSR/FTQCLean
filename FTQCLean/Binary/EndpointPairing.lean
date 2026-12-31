@@ -102,4 +102,8 @@ theorem normalize [PartialOrder C] [IsOrderedAddMonoid C] (ends : P → V × V) 
 termination_by ps.length
 decreasing_by all_goals omega
 
+/-- The mark of a pair of endpoints does not depend on their order. -/
+theorem mark_comm (a b : V) : (mark a b : V → F2) = mark b a :=
+  add_comm _ _
+
 end EndpointPairing

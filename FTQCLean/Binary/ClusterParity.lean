@@ -62,9 +62,6 @@ theorem mark_add_mark (u v w : V) :
       = Pi.single u 1 + (Pi.single v 1 + Pi.single v 1) + Pi.single w 1 := by abel
     _ = _ := by rw [this, add_zero]
 
-theorem mark_comm (u v : V) : EndpointPairing.mark u v = EndpointPairing.mark v u :=
-  add_comm _ _
-
 theorem bd_single [DecidableEq E] (e : E) :
     bd ends (Pi.single e 1) = EndpointPairing.mark (ends e).1 (ends e).2 := by
   funext v
@@ -92,7 +89,7 @@ theorem bd_of_reachable {X : Finset E} {u w : V}
       unfold LabelledCycles.footprint at hfp
       rcases Sym2.eq_iff.1 hfp with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [h1, h2]
-      · rw [h1, h2, mark_comm]
+      · rw [h1, h2, EndpointPairing.mark_comm]
     rw [this, mark_add_mark]
 
 theorem sum_mark (K : Finset V) (a b : V) :

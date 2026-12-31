@@ -518,15 +518,9 @@ private theorem sum_inl_eq_zero {x : Edge L → F2} (hx : IsCycle x) (hwL : hamm
   exact absurd (le_hammingNorm_of_injective x (f := fun c ↦ Sum.inl (c, j c))
     (fun a b h ↦ congrArg Prod.fst (Sum.inl_injective h)) fun c ↦ (hj c).2) (not_le.2 hwL)
 
-private theorem natCast_hammingNorm_eq_sum {α : Type*} [Fintype α] (y : α → F2) :
-    (hammingNorm y : F2) = ∑ a, y a := by
-  rw [hammingNorm, Finset.card_filter, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rcases F2.eq_zero_or_eq_one (y a) with h | h <;> simp [h]
-
 private theorem even_hammingNorm_comp_inl {x : Edge L → F2} (hx : IsCycle x)
     (hwL : hammingNorm x < L) : Even (hammingNorm (x ∘ Sum.inl)) := by
-  rw [← ZMod.natCast_eq_zero_iff_even, natCast_hammingNorm_eq_sum, Fintype.sum_prod_type]
+  rw [← ZMod.natCast_eq_zero_iff_even, F2.natCast_hammingNorm, Fintype.sum_prod_type]
   exact Finset.sum_eq_zero fun c _ ↦ sum_inl_eq_zero hx hwL c
 
 private theorem hammingNorm_comp_swapEdge (x : Edge L → F2) :

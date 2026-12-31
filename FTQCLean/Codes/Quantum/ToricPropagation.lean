@@ -118,11 +118,6 @@ theorem prod_character {ι : Type} [Fintype ι] (r a : ι → F2) :
 private theorem character_eq (r a : Site L → F2) : character r a = F2.sign ℂ (r ⬝ᵥ a) :=
   prod_character r a
 
-private theorem add_eq_iff {ι : Type*} (u v w : ι → F2) : u + v = w ↔ u = w + v := by
-  constructor <;> intro h
-  · rw [← h, add_assoc, F2.vec_add_self, add_zero]
-  · rw [h, add_assoc, F2.vec_add_self, add_zero]
-
 theorem mul_pauli {ι κ : Type} [Fintype ι] [DecidableEq ι]
     (A : Matrix κ (ι → F2) ℂ) (P : Pauli ι) (y : κ) (x : ι → F2) :
     (A * Pauli.toMatrix P) y x =
@@ -134,7 +129,7 @@ theorem pauli_mul {ι κ : Type} [Fintype ι] [DecidableEq ι]
     (Pauli.toMatrix P * A) y x =
       (Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ (y + P.x))) * A (y + P.x) x := by
   have eq_shift (u : ι → F2) : y = u + P.x ↔ u = y + P.x :=
-    eq_comm.trans (add_eq_iff _ _ _)
+    eq_comm.trans (F2.vec_add_eq_iff _ _ _)
   simp [Matrix.mul_apply, Pauli.toMatrix_apply, eq_shift, ite_mul, F2.sign]
 
 /-- The Pauli on surviving data. Its phase includes the incoming Pauli's global phase. -/
@@ -162,7 +157,7 @@ theorem readK_pauli (r : Anc L → F2) (P : Pauli (Wire L)) :
   change _ = readPhase r P * ((Complex.I ^ P.phase.val * F2.sign ℂ (data P.z ⬝ᵥ (y + data P.x))) *
     ((_ * character ((r ∘ Sum.inl) + stars P.z) s) *
       (if f = (r ∘ Sum.inr) + faces P.x then 1 else 0) * (if y + data P.x = d then 1 else 0)))
-  simp only [add_eq_iff f (faces P.x) (r ∘ Sum.inr), add_eq_iff y (data P.x) d]
+  simp only [F2.vec_add_eq_iff f (faces P.x) (r ∘ Sum.inr), F2.vec_add_eq_iff y (data P.x) d]
   by_cases hf : f = (r ∘ Sum.inr) + faces P.x <;> by_cases hy : y = d + data P.x <;>
     simp only [hf, hy, ite_true, ite_false, mul_one, mul_zero, zero_mul]
   subst f

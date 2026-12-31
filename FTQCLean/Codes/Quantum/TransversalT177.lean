@@ -120,7 +120,7 @@ theorem distance : css.toStabCode.distance = 9 := by
       LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     decide +kernel
   have hwt : hammingNorm (Sum.elim DoublyEven41.logicalX 0 : Q177 → F2) = 9 := by
-    rw [hammingNorm_sumElim, hammingNorm_zero, add_zero]
+    rw [F2.hammingNorm_sumElim, hammingNorm_zero, add_zero]
     decide +kernel
   have hle := zDistance_toCSS_le (S := S177) (sumElim_mem_dual_double hw) (by rw [hwt])
   rw [hwt] at hle

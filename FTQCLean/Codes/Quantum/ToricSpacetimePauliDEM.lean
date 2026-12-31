@@ -38,13 +38,11 @@ theorem diffDetectorMatrix_raw (hL : 2 ≤ L) (f : PauliRun L T) (k : Fin (T + 1
   rw [diffDetectorMatrix_mulVec, flattenRecord_at, flattenRecord_at, Equiv.symm_apply_apply]
   exact congrFun (raw_diff hL f k) p
 
-private abbrev edgeSwap (L : ℕ) := hgpSwapEquiv (Fin L) (Fin L) (Fin L) (Fin L)
-
 /-- In the second block the solver labels sites and qubits in the dual coordinate system. -/
 def jointMechanism (hL : 2 ≤ L) :
     Location L T ⊕ Location L T → (phenomFaultModel (orderedChecks hL) (T + 2)).Mech
   | .inl (.inl (t, q)) => phenomDataMech _ _ t.castSucc q .Z
-  | .inr (.inl (t, q)) => phenomDataMech _ _ t.castSucc (edgeSwap L q) .X
+  | .inr (.inl (t, q)) => phenomDataMech _ _ t.castSucc (dualPerm L q) .X
   | .inl (.inr (t, v)) => phenomRoMech _ _ t.castSucc.succ (checkIndex L (.inl v))
   | .inr (.inr (t, v)) => phenomRoMech _ _ t.castSucc.succ (checkIndex L (.inr v.swap))
 
@@ -65,9 +63,9 @@ private theorem syndrome_order (hL : 2 ≤ L) (P : Pauli (Edge L)) (p : Site L �
   rw [Equiv.symm_apply_apply, syndrome_checks]
 
 private theorem dual_single (q : Edge L) :
-    dualChain (Pi.single (edgeSwap L q) 1) = Pi.single q 1 := by
+    dualChain (Pi.single (dualPerm L q) 1) = Pi.single q 1 := by
   funext e
-  simp [dualChain, Pi.single_apply, edgeSwap]
+  simp [dualChain, Pi.single_apply, dualPerm]
 
 private theorem boundary_single_entry (hL : 2 ≤ L) (q : Edge L) (v : Site L) :
     boundary (Pi.single q 1) v = hgpHX (ringRepCheck L hL) (ringRepCheck L hL) v q := by

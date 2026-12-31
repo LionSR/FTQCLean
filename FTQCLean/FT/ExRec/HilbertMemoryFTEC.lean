@@ -290,7 +290,7 @@ theorem lift0_key (w v : V) (k : Fin 7) (x : F2) :
 `X^{corrX} Z^{corrZ}` on it. -/
 theorem lift0_cpS (ρ : Rg) (k : Fin 7) :
     lift0 (Pauli.toMatrix (cpS ρ fun i => i = k)) =
-      place1 ((0 : Fin 3), k) (pauliM (corrX ρ k) (corrZ ρ k)) := by
+      place1 ((0 : Fin 3), k) (xzMat (corrX ρ k) (corrZ ρ k)) := by
   ext w v
   rw [CompiledEC.place1_apply]
   have hx : (cpS ρ fun i => i = k).x = Pi.single k (corrX ρ k) := by
@@ -302,7 +302,7 @@ theorem lift0_cpS (ρ : Rg) (k : Fin 7) :
   have hz : (cpS ρ fun i => i = k).z ⬝ᵥ b0 v = corrZ ρ k * v (0, k) := by
     simp [cpS, dotProduct, b0]
   have hph : (cpS ρ fun i => i = k).phase = 0 := rfl
-  simp only [lift0, Matrix.of_apply, Pauli.toMatrix_apply, hx, hz, hph, pauliM]
+  simp only [lift0, Matrix.of_apply, Pauli.toMatrix_apply, hx, hz, hph, xzMat]
   rw [← ite_and, ← ite_and]
   by_cases h : (b1 w = b1 v ∧ b2 w = b2 v) ∧ b0 w = b0 v + Pi.single k (corrX ρ k)
   · rw [ite_eq_left h, ite_eq_left ((lift0_key w v k _).1 h)]

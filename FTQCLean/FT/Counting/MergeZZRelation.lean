@@ -188,12 +188,6 @@ theorem hammingNorm_comp_equiv {α β : Type*} [Fintype α] [Fintype β] (f : β
   simp only [hammingNorm, card_filter, Function.comp_apply]
   exact e.sum_comp fun b => if f b ≠ 0 then 1 else 0
 
-/-- The weight of a pair of vectors is the sum of the weights (DKLP §5.2). -/
-theorem hammingNorm_sum_elim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 /-- **Costs are preserved** (DKLP §5.2): the transported history has the cost of the original. -/
 theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
   simp only [Seam.Time.History.cost, SeamReadout.History.cost, SeamReadout.History.slice,
@@ -201,7 +195,7 @@ theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
   have : ∀ i, hammingNorm (fun c => h.flip i (checkEquiv m c)) =
       hammingNorm (h.flipOld i) + hammingNorm (h.flipSeam i) := fun i => by
     rw [show (fun c => h.flip i (checkEquiv m c)) = h.flip i ∘ checkEquiv m from rfl,
-      hammingNorm_comp_equiv, SeamReadout.History.flip, hammingNorm_sum_elim]
+      hammingNorm_comp_equiv, SeamReadout.History.flip, F2.hammingNorm_sumElim]
   simp only [this, sum_add_distrib, hammingNorm_zero]
   ring
 

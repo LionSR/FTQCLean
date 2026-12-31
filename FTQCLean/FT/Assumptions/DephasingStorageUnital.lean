@@ -569,17 +569,6 @@ end UnitalStorage
 
 section FidelityBounds
 
-/-- Binary entropy in terms of `Real.negMulLog`:
-`binEntropy x = negMulLog x + negMulLog (1 - x)`. -/
-theorem binEntropy_eq_negMulLog_add (x : ℝ) :
-    Real.binEntropy x = Real.negMulLog x + Real.negMulLog (1 - x) := by
-  rw [Real.binEntropy, Real.negMulLog, Real.negMulLog, Real.log_inv, Real.log_inv]
-  ring
-
-/-- Symmetry of binary entropy: `binEntropy (1 - x) = binEntropy x`. -/
-theorem binEntropy_one_sub (x : ℝ) : Real.binEntropy (1 - x) = Real.binEntropy x := by
-  rw [binEntropy_eq_negMulLog_add, binEntropy_eq_negMulLog_add, sub_sub_cancel, add_comm]
-
 /-- For `N ≥ 1`, `x ↦ binEntropy x + x log N` is monotone on `[0, N / (N + 1)]` (used in
 Corollary `cor:fid` of `bgh-dephasing.tex` with `N = 4^m - 1`). -/
 theorem monotoneOn_binEntropy_add_mul_log {N : ℝ} (hN : 1 ≤ N) :
@@ -590,7 +579,7 @@ theorem monotoneOn_binEntropy_add_mul_log {N : ℝ} (hN : 1 ≤ N) :
   let g : ℝ → ℝ := fun t => -(t * Real.log t) + -((1 - t) * Real.log (1 - t)) + t * Real.log N
   have hEq : (fun x : ℝ => Real.binEntropy x + x * Real.log N) = g := by
     funext t
-    simp only [g, binEntropy_eq_negMulLog_add, Real.negMulLog]
+    simp only [g, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog]
     ring
   rw [hEq]
   have hcont : ContinuousOn g (Set.Icc 0 (N / (N + 1))) := by
@@ -851,7 +840,7 @@ theorem stateEntropy_le_binEntropy_add_mul_log {κ : Type*} [Fintype κ] [Decida
         Real.log_div h1F hNpos.ne']
       field_simp
       ring
-  rw [binEntropy_eq_negMulLog_add]
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   linarith
 
 /-- The maximally mixed state on `Fin d` (`0 < d`) has entropy `log d`. -/
@@ -926,7 +915,7 @@ theorem storage_fidelity_bound_unital {m n : ℕ} (hm : 1 ≤ m) {p ε : ℝ}
   have hAL := coherentInfo_ge_entropy_sub_two_mul hω_psd hω1
   rw [hSR] at hAL
   obtain ⟨hF0, hF1, hpinch⟩ := stateEntropy_le_binEntropy_add_mul_log hD2 hω_psd hω1 hψ
-  rw [hcard, ← binEntropy_one_sub] at hpinch
+  rw [hcard, ← Real.binEntropy_one_sub] at hpinch
   set N : ℝ := ((4 ^ m : ℕ) : ℝ) - 1
   have hN1 : 1 ≤ N := by
     have : (4 : ℝ) ≤ ((4 ^ m : ℕ) : ℝ) := by exact_mod_cast h4m

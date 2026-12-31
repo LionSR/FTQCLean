@@ -91,13 +91,7 @@ onto the computational basis states of syndrome `r`. -/
 noncomputable def zMeas (H : Matrix κ P F2) (r : κ → F2) : Matrix (P → F2) (P → F2) ℂ :=
   diagonal fun x => if H *ᵥ x = r then 1 else 0
 
-omit [Fintype P] [DecidableEq P] [Fintype κ] [DecidableEq κ] in
-theorem vadd_eq_iff {α : Type*} (u v w : α → F2) : u + v = w ↔ u = w + v := by
-  constructor
-  · rintro rfl
-    rw [add_assoc, F2.vec_add_self, add_zero]
-  · rintro rfl
-    rw [add_assoc, F2.vec_add_self, add_zero]
+
 
 omit [DecidableEq P] in
 theorem sum_zMeas (H : Matrix κ P F2) : ∑ r, zMeas H r = 1 := by
@@ -131,7 +125,7 @@ theorem zMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
   by_cases hxy : x = y + u
   · subst hxy
     have : H *ᵥ (y + u) = r ↔ H *ᵥ y = r + H *ᵥ u := by
-      rw [Matrix.mulVec_add, vadd_eq_iff]
+      rw [Matrix.mulVec_add, F2.vec_add_eq_iff]
     simp only [this]
     split_ifs <;> simp
   · simp [hxy]
@@ -398,16 +392,6 @@ theorem proj_mul_zph_zL : C.proj * zph C.zL = zph C.zL * C.proj := by
   rw [W, ZFrame.shift_zero', one_mul, C.hzL, Matrix.mulVec_zero, add_zero, add_zero] at h
   exact h
 
-theorem shift_mulVec_apply (u : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
-    (shift u *ᵥ φ) x = φ (x + u) := by
-  simp only [Matrix.mulVec, dotProduct, LatticeSurgery.Seam.Persistent.shift_apply, ite_mul,
-    one_mul, zero_mul]
-  rw [Finset.sum_eq_single (x + u)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro y _ hy
-    exact ite_eq_right fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem zph_mulVec_apply (v : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
     (zph v *ᵥ φ) x = F2.sign ℂ (v ⬝ᵥ x) * φ x := by
   rw [ZFrame.zph_eq, Matrix.mulVec_diagonal]
@@ -454,7 +438,7 @@ theorem apply_eq_of_mem {φ : (P → F2) → ℂ} (hφ : φ ∈ C.space) (hz : z
     rw [mem_space] at hφ
     rw [← Matrix.mulVec_mulVec, hφ] at hs
     have := congrFun hs 0
-    rw [shift_mulVec_apply, zero_add, hg] at this
+    rw [LatticeSurgery.Seam.Time.shift_apply, zero_add, hg] at this
     exact this
   · by_cases h1 : C.HZ *ᵥ x = 0
     · have h2 : C.zL ⬝ᵥ x = 1 := by
@@ -478,7 +462,8 @@ theorem ket0_zero_ne : C.ket0 0 ≠ 0 := by
   have e : ∀ g : QX → F2, ((F2.sign ℂ ((0 : QX → F2) ⬝ᵥ g) • shift (C.HXᵀ *ᵥ g)) *ᵥ
       (Pi.single 0 1 : (P → F2) → ℂ)) 0 = if C.HXᵀ *ᵥ g = 0 then 1 else 0 := by
     intro g
-    rw [Matrix.smul_mulVec, Pi.smul_apply, shift_mulVec_apply, zero_dotProduct, zero_add]
+    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct,
+      zero_add]
     simp [F2.sign, Pi.single_apply]
   simp only [e]
   rw [Finset.sum_boole]
@@ -585,11 +570,11 @@ theorem corr_resid {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → 
     split_ifs with hi
     · have h := ho ⟨i.val, hi⟩
       have hc : (⟨i.val, hi⟩ : Fin (T + 1)).castSucc = i := Fin.ext rfl
-      rw [hc, add_assoc, vadd_eq_iff] at h
+      rw [hc, add_assoc, F2.vec_add_eq_iff] at h
       rw [h, FrameDem.flipE, dite_eq_left hi, add_comm (FrameDem.flip f _)]
     · have hl : i = Fin.last (T + 1) := Fin.ext (by simp; omega)
       subst hl
-      rw [vadd_eq_iff] at hw
+      rw [F2.vec_add_eq_iff] at hw
       rw [hw, FrameDem.acc_last, FrameDem.flipE, dite_eq_right (by simp), add_zero]
   have hdet : LatticeSurgery.DeformDem.detect B B (fun c => old c = true) (rec o w) 0 0 =
       (prob B old lo T).H *ᵥ f := by
@@ -606,7 +591,7 @@ theorem corr_resid {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → 
     change FrameDem.obsMat (rowMat lo) T *ᵥ (f + fh) = 0 at h
     rw [FrameDem.obsMat_mulVec, rowMat_mulVec] at h
     exact congrFun h ()
-  have hw' : w = s + B *ᵥ FrameDem.final f := (vadd_eq_iff _ _ _).mp hw
+  have hw' : w = s + B *ᵥ FrameDem.final f := (F2.vec_add_eq_iff _ _ _).mp hw
   have ht : ∀ c, old c = true → (w + B *ᵥ FrameDem.final fh) c = 0 := by
     intro c hc
     have h1 := final_old_zero B old lo _ hδ c hc
@@ -1017,8 +1002,8 @@ theorem shift_prep (ι : Q ↪ P) (plus : Bool) (u : P → F2)
     (hu : plus = true ∨ ∀ p, IsNew ι p → u p = 0) (ψ : (Q → F2) → ℂ) :
     shift u *ᵥ (prep ι plus *ᵥ ψ) = prep ι plus *ᵥ (shift (u ∘ ι) *ᵥ ψ) := by
   funext x
-  rw [Code.shift_mulVec_apply, prep_mulVec_apply, prep_mulVec_apply]
-  simp only [prepOK_add ι plus u x hu, Code.shift_mulVec_apply]
+  rw [LatticeSurgery.Seam.Time.shift_apply, prep_mulVec_apply, prep_mulVec_apply]
+  simp only [prepOK_add ι plus u x hu, LatticeSurgery.Seam.Time.shift_apply]
   rfl
 
 omit [DecidableEq Q] in

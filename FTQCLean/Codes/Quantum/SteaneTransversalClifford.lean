@@ -315,13 +315,6 @@ section General
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [DecidableEq ι] in
-/-- A product of scalar multiples is the product of the scalars times the product. -/
-theorem piKron_smul (c : ι → ℂ) (K : ι → Matrix F2 F2 ℂ) :
-    piKron (fun j => c j • K j) = (∏ j, c j) • piKron K := by
-  ext t s
-  simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
-
 /-- Conjugating a Pauli matrix by a product operator. -/
 theorem piKron_mul_toMatrix_mul (U : ι → Matrix F2 F2 ℂ) (P : Pauli ι) :
     piKron U * toMatrix P * (piKron U)ᴴ =
@@ -639,7 +632,7 @@ theorem piKron_mem_clifford (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
   change piKron U * toMatrix P * (piKron U)ᴴ = _
   rw [piKron_mul_toMatrix_mul, FaceDistillation.toMatrix_eq_smul_piKron]
   simp only [hk]
-  rw [piKron_smul, smul_smul, ← AddChar.map_sum_eq_prod phaseChar, ← AddChar.map_add_eq_mul]
+  rw [Matrix.piKron_smul, smul_smul, ← AddChar.map_sum_eq_prod phaseChar, ← AddChar.map_add_eq_mul]
 
 end Clifford
 

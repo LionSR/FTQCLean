@@ -610,7 +610,7 @@ theorem piKron_pauliMat_eq (i : Fin 3) : piKron (fun _ : Fin 4 => pauliMat i) =
   fin_cases i
   · rfl
   · change piKron (fun _ => Complex.I • xzMat 1 1) = piKron fun _ => xzMat 1 1
-    rw [SteaneTransversal.piKron_smul (fun _ => Complex.I)]
+    rw [Matrix.piKron_smul (fun _ => Complex.I)]
     simp
   · rfl
 

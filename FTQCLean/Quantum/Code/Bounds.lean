@@ -219,7 +219,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
 
 omit [DecidableEq ι] in
 /-- Scalars factor out of a product operator: `⨂ i, c i • K i = (∏ i, c i) • ⨂ i, K i`. -/
-theorem piKron_smul {Y : ι → Type*} (c : ι → ℂ) (K : ∀ i, Matrix (X i) (Y i) ℂ) :
+theorem Matrix.piKron_smul {Y : ι → Type*} (c : ι → ℂ) (K : ∀ i, Matrix (X i) (Y i) ℂ) :
     piKron (fun i ↦ c i • K i) = (∏ i, c i) • piKron K := by
   ext x y
   simp [Finset.prod_mul_distrib]
@@ -307,7 +307,7 @@ theorem Matrix.piKron_eq_sum_basis [DecidableEq ι] [Fintype β] (e : Module.Bas
   conv_lhs => rw [show M = fun i ↦ ∑ k, e.repr (M i) k • e k from
     funext fun i ↦ (e.sum_repr (M i)).symm]
   rw [← piKron_sum]
-  simp only [piKron_smul]
+  simp only [Matrix.piKron_smul]
 
 /-- The products `⨂ i, e (s i)` of the members of a basis `e` of the single-site matrices are
 linearly independent. -/

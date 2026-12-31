@@ -297,7 +297,8 @@ example : Raw.Idle.run (Idle.pattern path faults () (Function.Embedding.refl _))
       earlier 0 (by decide), Idle.layer]
     simp_rw [mask]
     change (W (Pi.single nw 1) 0 *ᵥ Raw.run 0) 0 = 0
-    rw [W, ZFrame.zph_zero, Matrix.mul_one, Code.shift_mulVec_apply, zero_add, Raw.run_apply]
+    rw [W, ZFrame.zph_zero, Matrix.mul_one, LatticeSurgery.Seam.Time.shift_apply, zero_add,
+      Raw.run_apply]
     simp [ketZero, nw, ne, sw, se, mid]
   · rw [Raw.run_apply]
     simp [ketZero, magicStateT_apply, invRoot_ne]

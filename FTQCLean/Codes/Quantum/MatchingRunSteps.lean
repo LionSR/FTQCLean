@@ -134,16 +134,6 @@ theorem boundary_shortPath (u v : Site L) : boundary (shortPath u v) = pairSyndr
   simp only [shortPath, map_add, boundary_shortSegment, Axis.site]
   exact pairSyndrome_add u (v.1, u.2) v
 
-private theorem hammingNorm_segment_le (a : Axis) (fixed start : Fin L) (n : ℕ) :
-    hammingNorm (segment a fixed start n) ≤ n := by
-  induction n with
-  | zero => simp [segment, hammingNorm]
-  | succ n ih =>
-    rw [segment]
-    refine (hammingNorm_add_le _ _).trans ?_
-    rw [hammingNorm_single _ one_ne_zero]
-    omega
-
 theorem hammingNorm_shortSegment_le (a : Axis) (fixed u v : Fin L) :
     hammingNorm (shortSegment a fixed u v) ≤ cycDist u v := by
   unfold shortSegment cycDist

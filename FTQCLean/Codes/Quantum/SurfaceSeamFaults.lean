@@ -30,9 +30,6 @@ inductive Fault (m : ℕ) where
   | report (r : Row m)
   | waitRead (q : Data m) (P : Pauli Unit)
 
-private def atSite {ι : Type} [DecidableEq ι] (i : ι) (P : Pauli Unit) : Pauli ι :=
-  ⟨Pi.single i (P.x ()),Pi.single i (P.z ()),P.phase⟩
-
 /-- In the two-output label, false denotes the check target and true the data control. -/
 def atGate (b : Link m) (P : Pauli Bool) : Pauli (Wire m) :=
   let embed (v : Bool → F2) : Bits m :=
@@ -40,18 +37,18 @@ def atGate (b : Link m) (P : Pauli Bool) : Pauli (Wire m) :=
   ⟨embed P.x,embed P.z,P.phase⟩
 
 private def Fault.prep : Fault m → Pauli (Wire m)
-  | .prepareTarget r P => atSite (.inl r) P
-  | .prepareBridge i P => atSite (.inr (.inr i)) P
-  | .waitPatch q P => atSite (.inr (.inl q)) P
+  | .prepareTarget r P => Pauli.atSite (.inl r) P
+  | .prepareBridge i P => Pauli.atSite (.inr (.inr i)) P
+  | .waitPatch q P => Pauli.atSite (.inr (.inl q)) P
   | _ => 1
 
 private def Fault.after (d : Phase) : Fault m → Pauli (Wire m)
   | .gate b P => if phase b = d then atGate b P else 1
-  | .waitGate e w P => if e = d then atSite w.val P else 1
+  | .waitGate e w P => if e = d then Pauli.atSite w.val P else 1
   | _ => 1
 
 private def Fault.data : Fault m → Pauli (Data m)
-  | .waitRead q P => atSite q P
+  | .waitRead q P => Pauli.atSite q P
   | _ => 1
 
 private def Fault.reportMask : Fault m → Rows m

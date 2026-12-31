@@ -540,18 +540,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] in
-/-- The Pauli operator of the coordinate vector at `Sum.inl i` is `X_i`. -/
-private theorem ofSymp_single_inl (i : ι) :
-    (GenPauli.ofSymp (Pi.single (Sum.inl i) 1) : Pauli ι) = X i := by
-  ext k <;> simp [GenPauli.X, Pi.single_apply]
-
-omit [Fintype ι] in
-/-- The Pauli operator of the coordinate vector at `Sum.inr i` is `Z_i`. -/
-private theorem ofSymp_single_inr (i : ι) :
-    (GenPauli.ofSymp (Pi.single (Sum.inr i) 1) : Pauli ι) = Z i := by
-  ext k <;> simp [GenPauli.Z, Pi.single_apply]
-
 /-- The symplectic matrix of the Hadamard gate (Gottesman, eq. (6.79), p. 101). -/
 theorem symplecticMatrix_hadamard (j : ι) :
     (hadamard j).symplecticMatrix = Symp.hadamardMatrix j := by

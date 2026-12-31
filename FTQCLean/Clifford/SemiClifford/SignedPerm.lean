@@ -27,8 +27,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def spMat (σ : (ι → F2) → (ι → F2)) (f : (ι → F2) → F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.of fun t s => if t = σ s then (-1 : ℂ) ^ (f s).val else 0
 
-theorem val_mul (a b : F2) : (a * b).val = a.val * b.val := by
-  fin_cases a <;> fin_cases b <;> rfl
+
 
 /-- **Products of signed permutation matrices.** -/
 theorem spMat_mul (σ τ : (ι → F2) → (ι → F2)) (f g : (ι → F2) → F2) :
@@ -78,14 +77,14 @@ omit [DecidableEq ι] in
 theorem cz_sp (a b : ι) : cz a b = spMat id (fun s => s a * s b) := by
   ext t s
   by_cases h : t = s
-  · subst h; simp [spMat, cz, val_mul]
+  · subst h; simp [spMat, cz, F2.val_mul]
   · simp [spMat, cz, h]
 
 omit [DecidableEq ι] in
 theorem ccz_sp (a b c : ι) : ccz a b c = spMat id (fun s => s a * s b * s c) := by
   ext t s
   by_cases h : t = s
-  · subst h; simp [spMat, ccz, val_mul]
+  · subst h; simp [spMat, ccz, F2.val_mul]
   · simp [spMat, ccz, h]
 
 theorem cnot_sp (c t : ι) :

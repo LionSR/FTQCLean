@@ -76,8 +76,8 @@ theorem QK.ReadsOn.at {a : QK D} {S : Set D} (h : a.ReadsOn S) {ι hm : D → W}
   | inj q => rfl
   | pauli q f =>
     funext o
-    have h2 : place1 q (pauliM (f (m ∘ hm)).1 (f (m ∘ hm)).2) =
-        place1 q (pauliM (f (m' ∘ hm)).1 (f (m' ∘ hm)).2) := congrFun h1 ()
+    have h2 : place1 q (xzMat (f (m ∘ hm)).1 (f (m ∘ hm)).2) =
+        place1 q (xzMat (f (m' ∘ hm)).1 (f (m' ∘ hm)).2) := congrFun h1 ()
     exact congrArg (place1 (ι q)) (CompiledEC.place1_injective q h2)
   | phase q f =>
     funext o

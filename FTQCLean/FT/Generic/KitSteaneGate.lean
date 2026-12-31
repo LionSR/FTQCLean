@@ -407,7 +407,7 @@ theorem steane_pauli (p : (alphabet u).P (SSh.pauli : SSh u)) :
   have h7 : ∀ i : Fin 7, fin7 i.val = i := fun i => Fin.ext (fin7_val_of_lt i.isLt)
   set c0 : {c // c ∈ ({0} : Finset (Fin 1))} := ⟨0, Finset.mem_singleton_self 0⟩
   have key := isGaMB_sCodeF (isGaMB_of_mem_span_partG ({0} : Finset (Fin 1))
-    (fun _ => place1 c0 (pauliM px pz)) (fun _ => unitary_place1 c0 (pauliM_unitary px pz))
+    (fun _ => place1 c0 (xzMat px pz)) (fun _ => unitary_place1 c0 (pauliM_unitary px pz))
     (hU_single 0 _ _ (hU_pauliM px pz)) F
     (kSl_pOp_mem (a := 1) {0} _ r (fun i m k e e' => (hloc i m k e e').mono ?_)
       (fun i m o => ?_) s pth (w, e) (w', e')))
@@ -421,8 +421,8 @@ theorem steane_pauli (p : (alphabet u).P (SSh.pauli : SSh u)) :
     exact mem_product.2 ⟨mem_singleton_self _, mem_singleton_self _⟩
   · refine (lift_gate_shOf (u := u) (gq SSh.pauli i.val) (injOK_gq _ _) (cxNe_gq _ _)
       ((px, pz), unc m) o).trans (Eq.trans ?_ (liftI_place1 (colιM_injective _ i) c0 _).symm)
-    change place1 ((0 : Fin 1), dq (fin7 i.val)) (pauliM px pz) =
-      place1 ((0 : Fin 1), dq i) (pauliM px pz)
+    change place1 ((0 : Fin 1), dq (fin7 i.val)) (xzMat px pz) =
+      place1 ((0 : Fin 1), dq i) (xzMat px pz)
     rw [h7]
 
 /-- **The gadget of a phase is fault tolerant.** -/

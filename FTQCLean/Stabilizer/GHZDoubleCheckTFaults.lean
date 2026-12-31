@@ -98,26 +98,26 @@ theorem toSymp_cliffordBetween_length (l : List (MInstr n)) (t : ℕ) (ht : t �
         rw [propMask, ← h]
         change ((FlatCircuit.cliffordBetween (.gate g :: toFlat l) 0
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_zero]
+        rw [FlatCircuit.cliffordBetween_cons_zero]
         rfl
       | succ t =>
         rw [propMask, ← ih t (by simpa using ht) E s hE]
         change ((FlatCircuit.cliffordBetween (.gate g :: toFlat l) (t + 1)
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_succ]
+        rw [FlatCircuit.cliffordBetween_cons_succ]
     | mpp mx mz =>
       cases t with
       | zero =>
         rw [propMask, ← ih 0 (Nat.zero_le _) E s hE]
         change ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) 0
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_zero]
+        rw [FlatCircuit.cliffordBetween_cons_zero]
         simp only [CircuitInstr.toPauliAut_mpp, mul_one]
       | succ t =>
         rw [propMask, ← ih t (by simpa using ht) E s hE]
         change ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) (t + 1)
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_succ]
+        rw [FlatCircuit.cliffordBetween_cons_succ]
 
 end MaskFlip
 

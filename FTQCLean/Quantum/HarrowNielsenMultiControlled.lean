@@ -69,7 +69,7 @@ private theorem stateRob_of_two_branch_unnorm {X Y : Type*} [Fintype X] [Fintype
     intro k hk0
     ext p
     have hre := congrArg Complex.re (hh_gram k k)
-    rw [star_dot_self_eq_sum_normSq] at hre
+    rw [Matrix.dotProduct_star_self_re] at hre
     simp only [↓reduceIte, hk0, Complex.ofReal_zero, Complex.zero_re] at hre
     have hp := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
       hre p (Finset.mem_univ p)
@@ -187,7 +187,7 @@ theorem stateRob_pure_two_branch_general {X Y : Type*} [Fintype X] [Fintype Y]
       rw [hst, sub_dotProduct, dotProduct_sub, dotProduct_sub, hv00, hv1'1', hv01', hv1'0]
       push_cast; ring
     have hre := congrArg Complex.re hdiff
-    rw [star_dot_self_eq_sum_normSq, Complex.ofReal_re] at hre
+    rw [Matrix.dotProduct_star_self_re, Complex.ofReal_re] at hre
     have hnn : 0 ≤ ∑ p : Y, ‖(v₀ - v₁') p‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
     linarith
   let M : Matrix (Fin 2) (Fin 2) ℝ := !![c₀ ^ 2, c₀ * c₁ * r; c₀ * c₁ * r, c₁ ^ 2]

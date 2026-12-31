@@ -87,7 +87,7 @@ theorem push (e : Single m) (v : PatchWord m → ℂ) :
   funext x
   have h := foldPhase_add (F2.vec_add_self (m := m)) (minus m) e.1 (x + e.1)
   rw [add_left_comm, F2.vec_add_self, add_zero] at h
-  simp only [entry, pa, CodeGrowth.W, ← Matrix.mulVec_mulVec, CodeGrowth.Code.shift_mulVec_apply,
+  simp only [entry, pa, CodeGrowth.W, ← Matrix.mulVec_mulVec, LatticeSurgery.Seam.Time.shift_apply,
     CodeGrowth.Code.zph_mulVec_apply, Pi.smul_apply, smul_eq_mul, move, add_dotProduct, sign_add]
   unfold q
   rw [h, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, Pauli.phaseChar_toPhase]

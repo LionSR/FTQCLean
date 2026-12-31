@@ -1155,14 +1155,6 @@ theorem cczCorr_mem_clifford (b : Fin 3 → F2) :
   · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 1))).property
   · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 2))).property
 
-private theorem toMatrix_Z_eq_diagonal {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
-    Pauli.toMatrix (Pauli.Z j) = Matrix.diagonal fun s : κ → F2 => (-1 : ℂ) ^ (s j).val := by
-  ext t s
-  rw [Pauli.toMatrix_Z_apply, Matrix.diagonal_apply]
-  split_ifs with h
-  · subst h; rfl
-  · rfl
-
 private theorem ite_diagonal_one {κ : Type*} [Fintype κ] (p : Prop) [Decidable p]
     (d : (κ → F2) → ℂ) :
     (if p then Matrix.diagonal d else (1 : Matrix (κ → F2) (κ → F2) ℂ)) =
@@ -1200,7 +1192,7 @@ theorem onData_diagCorr_ccz (b : Fin 3 → F2) :
       (-1 : ℂ) ^ ((b 0).val * (b 1).val * (b 2).val) • cczCorr b := by
   rw [Clifford.ccz, diagCorr_eq_diagonal, onData_diagonal, cczCorr,
     Clifford.cz, Clifford.cz, Clifford.cz,
-    toMatrix_Z_eq_diagonal, toMatrix_Z_eq_diagonal, toMatrix_Z_eq_diagonal,
+    Pauli.toMatrix_Z_eq_diagonal, Pauli.toMatrix_Z_eq_diagonal, Pauli.toMatrix_Z_eq_diagonal,
     ite_diagonal_one, ite_diagonal_one, ite_diagonal_one,
     ite_diagonal_one, ite_diagonal_one, ite_diagonal_one,
     Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal,

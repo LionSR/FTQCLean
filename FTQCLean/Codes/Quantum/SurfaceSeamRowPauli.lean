@@ -37,9 +37,6 @@ theorem native_cnot (q : Q) : native q = Clifford.cnot (some q) none := by
     List.sum_cons,List.sum_nil,add_zero,Function.comp_apply,dst] at gate
   exact gate
 
-def site {V : Type} [DecidableEq V] (v : V) (P : Pauli Unit) : Pauli V :=
-  ⟨Pi.single v (P.x ()),Pi.single v (P.z ()),P.phase⟩
-
 omit [Fintype Q] in
 /-- The Bool slots denote the target (false) and the data control (true).
 The label is one two-output Pauli, including its global phase. -/
@@ -64,18 +61,18 @@ structure Insertions (Q : Type) where
 
 omit [Fintype Q] in
 def Fault.prepared {u : Q → F2} : Fault u → Pauli (Option Q)
-  | .prep w P => site w P
+  | .prep w P => Pauli.atSite w P
   | _ => 1
 
 omit [Fintype Q] in
 def Fault.after {u : Q → F2} (q : Q) : Fault u → Pauli (Option Q)
   | .gate v P => if v.val = q then cell q P else 1
-  | .wait v w _ P => if v.val = q then site (some w) P else 1
+  | .wait v w _ P => if v.val = q then Pauli.atSite (some w) P else 1
   | _ => 1
 
 omit [Fintype Q] in
 def Fault.atRead {u : Q → F2} : Fault u → Pauli (Option Q)
-  | .read w P => site w P
+  | .read w P => Pauli.atSite w P
   | _ => 1
 
 def Fault.reportBit {u : Q → F2} : Fault u → F2

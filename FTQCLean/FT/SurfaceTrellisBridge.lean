@@ -77,6 +77,6 @@ theorem lift_line : attach m * shift (line m) = shift (raised a) * attach m := b
     ZMod.val_zero, pow_zero, one_mul, mul_one, attach]
   change (if y ∘ Sum.inl = x + line m then _ else _) =
     (if y ∘ Sum.inl + line m = x then _ else _)
-  exact if_ctx_congr (Time.xor_iff ..).symm (fun _ => rfl) (fun _ => rfl)
+  exact if_ctx_congr (F2.vec_add_eq_iff ..).symm (fun _ => rfl) (fun _ => rfl)
 
 end LatticeSurgery.Seam.Parallel.Merged.Deadline

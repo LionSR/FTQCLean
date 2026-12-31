@@ -135,7 +135,7 @@ theorem hammingNorm_comp_embedding_le {ι' : Type*} [Fintype ι'] (e : ι' ↪ �
   card_le_card_of_injOn e (fun i hi => by simpa using hi) e.injective.injOn
 
 /-- The weight of a word on a disjoint union is the sum of the weights of its two parts. -/
-theorem hammingNorm_sum_elim {ι' : Type*} [Fintype ι'] (f : ι → α) (g : ι' → α) :
+theorem F2.hammingNorm_sumElim {ι' : Type*} [Fintype ι'] (f : ι → α) (g : ι' → α) :
     hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
   simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
   rfl

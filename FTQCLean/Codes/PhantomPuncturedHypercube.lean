@@ -67,7 +67,7 @@ theorem dual_C_Z_puncturedHypercubeCode :
 /-- The punctured hypercube code has `2^D - 1` qubits. -/
 theorem card_add_one_puncturedHypercube :
     Fintype.card (PuncturedPoint m) + 1 = 2 ^ (m + 2) :=
-  card_ne_zero_fin_fun (m + 2)
+  LinearCode.card_binaryHammingCode_index (m + 2)
 
 /-- The punctured hypercube code encodes `D = m + 2` logical qubits (arXiv:2601.20927,
 Thm. *Punctured hypercube codes are phantom*). -/

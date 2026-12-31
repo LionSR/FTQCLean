@@ -75,13 +75,6 @@ noncomputable def phaseRot (θ : ℝ) : Matrix F2 F2 ℂ :=
 quant-ph/0403025, §3). -/
 noncomputable def aState (θ : ℝ) : F2 → ℂ := fun a => Complex.exp (θ * Complex.I) ^ a.val
 
-private theorem exp_val_add_one (θ : ℝ) (a : F2) :
-    Complex.exp (θ * Complex.I) ^ (a + 1).val =
-      Complex.exp (θ * Complex.I) * Complex.exp (-θ * Complex.I) ^ a.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · simp [show (0 + 1 : F2) = 1 from rfl, show (1 : F2).val = 1 from rfl]
-  · simp [show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl, ← Complex.exp_add]
-
 /-- `R_θ` is `e^{iθ/2}` times the rotation `Qubit.rot (θ/2) = diag(e^{−iθ/2},
 e^{iθ/2})`. -/
 theorem phaseRot_eq_rot (θ : ℝ) :

@@ -598,7 +598,7 @@ theorem traceChainC_spec [DecidableEq V] [Fintype E] [DecidableEq E] {S : V → 
       have hmark : EndpointPairing.mark (ends e).1 (ends e).2 = EndpointPairing.mark u v := by
         rcases he with he | he
         · rw [he]
-        · rw [he, mark_comm]
+        · rw [he, EndpointPairing.mark_comm]
       rw [hmark, add_comm, mark_add_mark]
     · refine (hammingNorm_add_le _ _).trans ?_
       rw [hammingNorm_single e one_ne_zero]

@@ -27,7 +27,7 @@ variable {ι ρ τ : Type*} [Fintype ι] [Fintype ρ] [Fintype τ]
 theorem degree_checkGenerators [DecidableEq ι] (HX : Matrix ρ ι F2) (HZ : Matrix τ ι F2) (i : ι) :
     #{j | i ∈ (checkGenerators HX HZ j).support} =
       hammingNorm (HX.col i) + hammingNorm (HZ.col i) := by
-  rw [← hammingNorm_sum_elim]
+  rw [← F2.hammingNorm_sumElim]
   change _ = #{j | Sum.elim (HX.col i) (HZ.col i) j ≠ 0}
   apply congrArg Finset.card
   ext j
@@ -52,7 +52,7 @@ theorem confine_of_syndrome_lifts (hα : 0 ≤ α)
     refine (hv (Symp.mk 0 z' + Symp.mk x' 0) ?_).trans ((weight_add_le _ _).trans_eq ?_)
     · simp [he, hx, hz]
     · rw [weight_mk_zero_left, weight_mk_zero_right]
-  rw [he, hammingNorm_sum_elim, Nat.cast_add]
+  rw [he, F2.hammingNorm_sumElim, Nat.cast_add]
   refine (mul_le_mul_of_nonneg_left (Nat.cast_le.2 hle) hα).trans ?_
   rw [Nat.cast_add, mul_add]
   exact add_le_add hz' hx'

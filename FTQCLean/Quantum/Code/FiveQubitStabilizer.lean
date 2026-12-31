@@ -254,7 +254,7 @@ of the one-qubit matrices `i^(k q) X^(x q) Z^(z q)`. -/
 theorem toMatrix_mk (k : Fin 5 → ZMod 4) (x z : Fin 5 → F2) :
     Pauli.toMatrix (⟨x, z, ∑ q, k q⟩ : Pauli (Fin 5)) =
       piKron fun q => Pauli.phaseChar (k q) • xzMat (x q) (z q) := by
-  rw [FaceDistillation.toMatrix_eq_smul_piKron, SteaneTransversal.piKron_smul,
+  rw [FaceDistillation.toMatrix_eq_smul_piKron, Matrix.piKron_smul,
     AddChar.map_sum_eq_prod]
 
 /-- A product of one-qubit matrices that is `1` at the qubit `a` and a Pauli matrix up to sign

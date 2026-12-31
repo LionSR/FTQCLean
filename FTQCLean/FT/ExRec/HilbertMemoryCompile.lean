@@ -138,12 +138,12 @@ theorem hX_eq (o : F2) : hX o = hZ o * hadM := by
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
   rw [hadM_conjTranspose, hadM_mul_self]
 
-theorem pauliM_unitary (x z : F2) : (pauliM x z)ᴴ * pauliM x z = 1 := by
+theorem pauliM_unitary (x z : F2) : (xzMat x z)ᴴ * xzMat x z = 1 := by
   ext s s'
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s' with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
       <;>
-    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, (F2.add_self 1), (ZMod.val_one 2)]
+    simp [Matrix.mul_apply, conjTranspose_apply, xzMat, (F2.add_self 1), (ZMod.val_one 2)]
 
 /-- The phase gates `diag(1, i ^ c)` are unitary. -/
 theorem phaseM_unitary (c : ZMod 4) : (phaseM c)ᴴ * phaseM c = 1 := by

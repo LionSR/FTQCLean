@@ -568,7 +568,7 @@ theorem stack_cols [Fintype I] [Fintype K] {B : Matrix I J F2} {L : Matrix K J F
   intro i
   have he : (B.fromRows L).col i = Sum.elim (B.col i) (L.col i) := by
     funext j; cases j <;> rfl
-  rw [he, hammingNorm_sum_elim]
+  rw [he, F2.hammingNorm_sumElim]
   exact Nat.add_le_add (hB i) (hL i)
 
 end Pick

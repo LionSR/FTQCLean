@@ -160,7 +160,8 @@ theorem isLocalExpansion_collectiveExpansion (F : HermitianErrorBasis V n) {K : 
     actsTriviallyAt_collectiveExpansion F T (HS (step κ)) (HB (step κ)) (h (step κ)) (supp (step κ))
       (hcS (step κ)) (hcB (step κ)) (hch (step κ)) (hS κ) (hB κ) (hsupp κ) hκΦ
 
-private theorem isStepwiseContinuous_one {α : Type*} [CStarAlgebra α]
+/-- A continuous function on `[0, 1]` is stepwise continuous with one step. -/
+theorem isStepwiseContinuous_one {α : Type*} [CStarAlgebra α]
     {f : ℝ → α} (hf : ContinuousOn f (Set.Icc 0 1)) :
     IsStepwiseContinuous f 1 := fun j hj => by
   have hj0 : j = 0 := by omega

@@ -51,7 +51,7 @@ theorem two_mul_hammingNorm_simplex {u : {v : κ → ZMod 2 // v ≠ 0} → ZMod
 
 /-- The simplex code has `2^r` words. -/
 theorem card_words_simplex : #(words (binaryHammingCode κ).dual) = 2 ^ Fintype.card κ := by
-  rw [GolayDesign.card_words, binaryHammingCode, dual_ofCheck, finrank_ofGenerator,
+  rw [LinearCode.card_words, binaryHammingCode, dual_ofCheck, finrank_ofGenerator,
     (isHammingMatrix_binaryHammingMatrix κ).rank_eq_card]
 
 /-- **The weight enumerator of the binary Hamming code.** -/

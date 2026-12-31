@@ -49,10 +49,6 @@ private theorem hadamard_mulVec (v : F2 → ℂ) (a : F2) :
   simp only [Qubit.hadamard, mulVec, dotProduct, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [(ZMod.val_one 2)] <;> ring
 
-private theorem exp_ofReal_mul_I (x : ℝ) :
-    Complex.exp ((x : ℂ) * Complex.I) = (Real.cos x : ℂ) + (Real.sin x : ℂ) * Complex.I := by
-  rw [Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
-
 /-! ### The `H`-type gadget -/
 
 /-- The magic state `|H⟩ = cos(π/8)|0⟩ + sin(π/8)|1⟩` (BK, arXiv:quant-ph/0403025v2, eq.
@@ -72,7 +68,7 @@ theorem hadamard_sGate_hKet :
       ((Real.cos (Real.pi / 8) : ℂ) - (Real.sin (Real.pi / 8) : ℂ) * Complex.I) ^ 2 := by
     rw [show -((Real.pi / 4 : ℝ) : ℂ) * Complex.I =
         ((2 : ℕ) : ℂ) * (((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) by push_cast; ring,
-      Complex.exp_natCast_mul, exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg]
+      Complex.exp_natCast_mul, Complex.exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg]
     push_cast; ring
   ext a
   rw [hadamard_mulVec]
@@ -82,11 +78,11 @@ theorem hadamard_sGate_hKet :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [ZMod.val_zero, pow_zero, one_mul, mul_one, ite_true,
       show (1 : F2) ≠ 0 from by decide, ite_false, (ZMod.val_one 2), pow_one]
-    rw [exp_ofReal_mul_I]
+    rw [Complex.exp_ofReal_mul_I]
     ring
   · simp only [(ZMod.val_one 2), pow_one, ite_true, show (1 : F2) ≠ 0 from by decide, ite_false,
       ZMod.val_zero, pow_zero, one_mul]
-    rw [exp_ofReal_mul_I]
+    rw [Complex.exp_ofReal_mul_I]
     linear_combination (-(((√2 : ℝ) : ℂ)⁻¹ * ((Real.cos (Real.pi / 8) : ℂ) -
       (Real.sin (Real.pi / 8) : ℂ) * Complex.I))) * hc2 +
       (((√2 : ℝ) : ℂ)⁻¹ * (Real.cos (Real.pi / 8) : ℂ) * (Real.sin (Real.pi / 8) : ℂ) ^ 2 -
@@ -216,7 +212,7 @@ theorem hadamard_gammaKet :
   simp only [Pi.smul_apply, smul_eq_mul, aState, ite_true,
     show (1 : F2) ≠ 0 from by decide, ite_false]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · simp only [ZMod.val_zero, pow_zero, mul_one, one_mul, exp_ofReal_mul_I]
+  · simp only [ZMod.val_zero, pow_zero, mul_one, one_mul, Complex.exp_ofReal_mul_I]
     rw [← hc, ← hs]
     ring_nf
   · simp only [(ZMod.val_one 2), pow_one]
@@ -225,7 +221,7 @@ theorem hadamard_gammaKet :
         ((√(2 / 3) : ℝ) : ℂ) * ((√2 : ℝ) : ℂ)⁻¹ *
           (Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * Complex.I) *
             Complex.exp (((-(Real.pi / 6) : ℝ) : ℂ) * Complex.I)) by ring, hexp,
-      exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg, ← hc, ← hs]
+      Complex.exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg, ← hc, ← hs]
     push_cast
     ring
 

@@ -63,15 +63,6 @@ def outcome (p : (readout L).Index) (a : Anc L) : F2 := by
   | inl v => exact p.2 ⟨.inl (.inl v), by simp [readout, Layer.ofOnsite]⟩
   | inr v => exact p.2 ⟨.inl (.inr v), by simp [readout, Layer.ofOnsite]⟩
 
-theorem prod_delta {α : Type} [Fintype α] (x y : α → F2) :
-    (∏ v, if x v = y v then (1 : ℂ) else 0) = if x = y then 1 else 0 := by
-  classical
-  by_cases h : x = y
-  · simp [h]
-  · obtain ⟨v, hv⟩ := Function.ne_iff.mp h
-    rw [ite_eq_right h]
-    exact prod_eq_zero (mem_univ v) (ite_eq_right hv)
-
 /-- Sign furnished by the X readout bra on star-control basis string `a`. -/
 def character (r a : Site L → F2) : ℂ :=
   ∏ v, (-1 : ℂ) ^ ((r v).val * (a v).val)
@@ -87,7 +78,7 @@ private theorem prepare_apply (p : (prepare L).Index) (s f : Site L → F2)
   change ((∏ _ : Site L, hAmp) *
     (∏ v, if f v = (0 : Site L → F2) v then (1 : ℂ) else 0)) *
     (∏ e, (1 : Matrix F2 F2 ℂ) (d e) (x e)) = _
-  simp only [Matrix.one_apply, prod_delta, prod_const, card_univ]
+  simp only [Matrix.one_apply, Fintype.prod_boole, ← funext_iff, prod_const, card_univ]
 
 private theorem readout_apply (p : (readout L).Index) (s f : Site L → F2)
     (d y : Edge L → F2) :
@@ -101,7 +92,7 @@ private theorem readout_apply (p : (readout L).Index) (s f : Site L → F2)
     (∏ v, if f v = (outcome p ∘ Sum.inr) v then (1 : ℂ) else 0)) *
     (∏ e, (1 : Matrix F2 F2 ℂ) (y e) (d e)) = _
   simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, prod_mul_distrib,
-    Matrix.one_apply, prod_delta, prod_const, card_univ]
+    Matrix.one_apply, Fintype.prod_boole, ← funext_iff, prod_const, card_univ]
   rfl
 
 private def registers (L : ℕ) :

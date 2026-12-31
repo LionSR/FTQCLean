@@ -126,14 +126,6 @@ included if `u q = 1`. -/
 def parityMask (u : ι → F2) (c : FlatCircuit ι) : Fin c.numMeas → F2 :=
   fun m => u ⬝ᵥ ((c.measPauli m).x + (c.measPauli m).z)
 
-theorem cliffordBetween_cons_zero (instr : CircuitInstr ι) (c : FlatCircuit ι) (t : ℕ) :
-    cliffordBetween (instr :: c) 0 (t + 1) = cliffordBetween c 0 t * instr.toPauliAut := by
-  simp [cliffordPrefix]
-
-theorem cliffordBetween_cons_succ (instr : CircuitInstr ι) (c : FlatCircuit ι) (s t : ℕ) :
-    cliffordBetween (instr :: c) (s + 1) (t + 1) = cliffordBetween c s t := by
-  simp [cliffordBetween, cliffordPrefix, mul_assoc]
-
 /-- The flip of a later measurement by a fault in front of the first instruction. -/
 theorem flip_cons_zero (instr : CircuitInstr ι) (c : FlatCircuit ι) (E Q : Pauli ι) (t : ℕ) :
     (if 0 ≤ t + 1 then Symp.form (cliffordBetween (instr :: c) 0 (t + 1) E).toSymp Q.toSymp

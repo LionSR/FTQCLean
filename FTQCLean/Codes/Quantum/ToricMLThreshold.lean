@@ -232,9 +232,6 @@ variable {L : ℕ}
 
 open CosetDecoding
 
-/-- The half-cell translation `Toric.dualChain` is the relabelling of the qubits by `dualPerm`. -/
-def dualPerm (L : ℕ) : Edge L ≃ Edge L := hgpSwapEquiv (Fin L) (Fin L) (Fin L) (Fin L)
-
 theorem dualChain_apply (e : Edge L → F2) (q : Edge L) : dualChain e q = e (dualPerm L q) := rfl
 
 theorem dualPerm_dualPerm (q : Edge L) : dualPerm L (dualPerm L q) = q := by

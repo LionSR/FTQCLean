@@ -142,12 +142,14 @@ theorem ket0_xL : (rect m m).ket0 (xL m m) = 0 := by
   exact ite_eq_right fun h => one_ne_zero ((this : zL m m ⬝ᵥ xL m m = 1).symm.trans h.2)
 
 theorem enc_apply_zero (v : F2 → ℂ) : enc m v 0 = v 0 * (rect m m).ket0 0 := by
-  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Code.shift_mulVec_apply,
+  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    LatticeSurgery.Seam.Time.shift_apply,
     zero_add]
   rw [show (rect m m).xL = xL m m from rfl, ket0_xL, mul_zero, add_zero]
 
 theorem enc_apply_xL (v : F2 → ℂ) : enc m v (xL m m) = v 1 * (rect m m).ket0 0 := by
-  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Code.shift_mulVec_apply]
+  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    LatticeSurgery.Seam.Time.shift_apply]
   rw [show (rect m m).xL = xL m m from rfl, ket0_xL, F2.vec_add_self, mul_zero, zero_add]
 
 /-- **Exact logical readouts exist**: evaluation at `0` and at `X̄`, normalized. -/
