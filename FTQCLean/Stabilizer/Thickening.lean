@@ -158,7 +158,7 @@ theorem recoverable_iff (hA : LinearCode.ofGenerator A = C.C_X)
   simp_rw [push_event, ← place_indicator, syndrome_place]
   constructor
   · rintro ⟨δ, hδ⟩
-    refine ⟨fun s => project y (δ (lift j s)), le_trans ?_ hδ⟩
+    refine ⟨fun s => project y (δ (CSSCode.place j s)), le_trans ?_ hδ⟩
     refine sum_le_sum_of_subset_of_nonneg ?_ (fun D _ _ => hn D)
     intro D hD
     refine mem_filter.mpr ⟨mem_univ _, fun h => (mem_filter.mp hD).2 ?_⟩
@@ -166,7 +166,8 @@ theorem recoverable_iff (hA : LinearCode.ofGenerator A = C.C_X)
     rwa [project_add, project_place X Y hj] at he
   · rintro ⟨δ, hδ⟩
     refine ⟨fun s => place X Y j (δ fun x => s (x, j)), ?_⟩
-    have hl (s : X → F2) : (fun i => lift j s (i, j)) = s := by funext i; simp [lift]
+    have hl (s : X → F2) : (fun i => CSSCode.place j s (i, j)) = s := by
+      funext i; simp [CSSCode.place]
     simpa only [hl, ← place_add, place_mem_iff hA hy hj] using hδ
 
 /-! ## Logical coordinates on an information set -/

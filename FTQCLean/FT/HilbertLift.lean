@@ -470,13 +470,6 @@ theorem encoderMatrix_mulVec_mem_codeSpace {S : StabCode ι} (F : S.Frame lam κ
     F.encoderMatrix z *ᵥ v ∈ S.codeSpace :=
   F.range_encoderMatrix z ▸ LinearMap.mem_range_self (F.encoderMatrix z).mulVecLin _
 
-/-- A matrix is determined by its action on vectors. -/
-theorem matrix_eq_of_forall_mulVec {m n : Type*} [Fintype n]
-    {A B : Matrix m n ℂ} (h : ∀ v, A *ᵥ v = B *ᵥ v) : A = B := by
-  classical
-  exact Matrix.mulVecLin_injective (LinearMap.ext fun v => by
-    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, h v])
-
 /-- **An operator realizes a frame EC gadget with `s` faults** (the frame semantics of a Pauli
 branch). For every Pauli error `E` on the input there is one branch `φ` of the frame gadget `G`
 with at most `s` faults such that, on every codeword `χ`, the operator maps the input `E χ` to a

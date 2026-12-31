@@ -264,7 +264,7 @@ theorem exists_localClifford_ofGraph_localComplement (G : SimpleGraph ι) [Decid
   refine ⟨PauliAut.inner (ofZ b) * PauliAut.lcGate G v, ?_, ?_⟩
   · exact PauliAut.isLocalClifford_mul (PauliAut.inner_mem_localClifford _)
       (PauliAut.lcGate_mem_localClifford G v)
-  · rw [← mapAut_mul]
+  · rw [mapAut_mul]
     exact hb
 
 /-! ### Local Clifford equivalence -/
@@ -280,13 +280,13 @@ theorem LCEquiv.refl (S : StabCode ι) : LCEquiv S S :=
 theorem LCEquiv.symm {S T : StabCode ι} (h : LCEquiv S T) : LCEquiv T S := by
   obtain ⟨φ, hφ, rfl⟩ := h
   refine ⟨φ⁻¹, PauliAut.isLocalClifford_inv hφ, ?_⟩
-  rw [mapAut_mul, inv_mul_cancel, mapAut_one]
+  rw [← mapAut_mul, inv_mul_cancel, mapAut_one]
 
 theorem LCEquiv.trans {S T U : StabCode ι} (h₁ : LCEquiv S T) (h₂ : LCEquiv T U) :
     LCEquiv S U := by
   obtain ⟨φ, hφ, rfl⟩ := h₁
   obtain ⟨ψ, hψ, rfl⟩ := h₂
-  exact ⟨ψ * φ, PauliAut.isLocalClifford_mul hψ hφ, (mapAut_mul ψ φ _).symm⟩
+  exact ⟨ψ * φ, PauliAut.isLocalClifford_mul hψ hφ, mapAut_mul ψ φ _⟩
 
 /-- Locally Clifford equivalent stabilizers encode the same number of qubits. -/
 theorem LCEquiv.numLogical_eq {S T : StabCode ι} (h : LCEquiv S T) :

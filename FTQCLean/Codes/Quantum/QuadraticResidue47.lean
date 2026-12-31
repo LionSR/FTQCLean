@@ -87,7 +87,7 @@ def step (s : ℕ × ℕ) (a : F2) (c : ℕ) : ℕ × ℕ :=
 
 /-- The test at a leaf: the weight `wt(y) + wt(P y)` is neither `3` nor `7`. -/
 def ok (s : ℕ × ℕ) : Bool :=
-  let w := s.2 + hammingNorm (ClusterSearch.maskVec 23 s.1)
+  let w := s.2 + hammingNorm ((maskVec s.1 : Fin 23 → F2))
   w != 3 && w != 7
 
 theorem lowWeightState_step : ∀ (cols : List ℕ) (s : ℕ) (k : ℕ) (x : Fin cols.length → F2),
@@ -113,11 +113,11 @@ theorem search : lowWeightCheck step ok [1] colMask 4 (0, 0) true = true := by
   decide +kernel
 
 theorem maskVec_enc (v : Fin 23 → F2) :
-    ClusterSearch.maskVec 23 ((SyndromePacking.bitmask 23).enc v) = v := by
+    (maskVec ((SyndromePacking.bitmask 23).enc v) : Fin 23 → F2) = v := by
   funext i
   have h := SyndromePacking.testBit_bitmask_sum v i
   simp only [i.is_lt, ↓reduceDIte, Fin.eta] at h
-  unfold ClusterSearch.maskVec
+  unfold maskVec
   change (if (∑ j : Fin 23, (v j).val * 2 ^ (j : ℕ)).testBit i = true then 1 else 0) = v i
   rw [h]
   generalize v i = a

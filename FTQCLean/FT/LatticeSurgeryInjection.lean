@@ -22,7 +22,7 @@ case is `m = 2`) with the injected qubit anywhere on any row.
 
 ## Main declarations
 
-* `PlanarInjection.basisVec v`: the computational basis state `|v⟩`.
+* `CSSCode.basisVec v`: the computational basis state `|v⟩`.
 * `PlanarInjection.fanout q x`: the controlled-NOT gates from the qubit `q` onto every other
   qubit of the support of `x`; `fanout_mulVec_basisVec_single`: it takes `|e_q⟩` to `|x⟩` when
   `x q = 1`, and it fixes `|0⟩` (`fanout_mulVec_basisVec_zero`).
@@ -62,19 +62,16 @@ open LatticeSurgery CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The computational basis state `|v⟩`. -/
-def basisVec (v : ι → F2) : (ι → F2) → ℂ := fun y => if y = v then 1 else 0
-
 /-! ### The fanout of controlled-NOT gates -/
 
 /-- A controlled-NOT gate permutes the computational basis: `CNOT_{c→t} |w⟩ = |w + w_c e_t⟩`. -/
 theorem cnot_mulVec_basisVec {c t : ι} (h : c ≠ t) (w : ι → F2) :
-    Clifford.cnot c t *ᵥ basisVec w = basisVec (w + Pi.single t (w c)) := by
+    Clifford.cnot c t *ᵥ CSSCode.basisVec w = CSSCode.basisVec (w + Pi.single t (w c)) := by
   have hc : ∀ u : ι → F2, ((u + Pi.single t (u c) : ι → F2)) c = u c := fun u => by
     simp [h]
   funext s
   rw [AncillaMeas.cnot_mulVec_apply h]
-  simp only [basisVec]
+  simp only [CSSCode.basisVec]
   have hiff : s + Pi.single t (s c) = w ↔ s = w + Pi.single t (w c) := by
     constructor
     · intro e
@@ -101,8 +98,8 @@ theorem sum_single_apply_of_forall_ne (q : ι) :
 adds `v_q` to every target: `|v⟩ ↦ |v + v_q ∑_t e_t⟩`. -/
 theorem prod_cnot_mulVec_basisVec (q : ι) :
     ∀ l : List ι, (∀ t ∈ l, t ≠ q) → ∀ v : ι → F2,
-      (l.map (Clifford.cnot q)).prod *ᵥ basisVec v =
-        basisVec (v + v q • (l.map fun t => (Pi.single t 1 : ι → F2)).sum)
+      (l.map (Clifford.cnot q)).prod *ᵥ CSSCode.basisVec v =
+        CSSCode.basisVec (v + v q • (l.map fun t => (Pi.single t 1 : ι → F2)).sum)
   | [], _, v => by simp
   | t :: l, hl, v => by
     have hqt : q ≠ t := fun e => hl t List.mem_cons_self e.symm
@@ -133,21 +130,21 @@ noncomputable def fanout (q : ι) (x : ι → F2) : Matrix (ι → F2) (ι → F
   ((fanoutTargets q x).toList.map (Clifford.cnot q)).prod
 
 theorem fanout_mulVec_basisVec (q : ι) (x v : ι → F2) :
-    fanout q x *ᵥ basisVec v =
-      basisVec (v + v q • ∑ t ∈ fanoutTargets q x, (Pi.single t 1 : ι → F2)) := by
+    fanout q x *ᵥ CSSCode.basisVec v =
+      CSSCode.basisVec (v + v q • ∑ t ∈ fanoutTargets q x, (Pi.single t 1 : ι → F2)) := by
   rw [fanout, prod_cnot_mulVec_basisVec q _ (fun t ht => by
     rw [Finset.mem_toList, fanoutTargets, Finset.mem_filter] at ht
     exact ht.2.2) v, Finset.sum_map_toList]
 
 /-- The fanout fixes `|0⟩`. -/
 theorem fanout_mulVec_basisVec_zero (q : ι) (x : ι → F2) :
-    fanout q x *ᵥ basisVec 0 = basisVec 0 := by
+    fanout q x *ᵥ CSSCode.basisVec 0 = CSSCode.basisVec 0 := by
   rw [fanout_mulVec_basisVec, Pi.zero_apply, zero_smul, add_zero]
 
 /-- **The fanout copies the injected qubit along the string** (Fig. 7(b)): if `x_q = 1`, then
 `|e_q⟩ ↦ |x⟩`, so `α|0⟩ + β|e_q⟩ ↦ α|0⟩ + β|x⟩`. -/
 theorem fanout_mulVec_basisVec_single {q : ι} {x : ι → F2} (hq : x q = 1) :
-    fanout q x *ᵥ basisVec (Pi.single q 1) = basisVec x := by
+    fanout q x *ᵥ CSSCode.basisVec (Pi.single q 1) = CSSCode.basisVec x := by
   rw [fanout_mulVec_basisVec, Pi.single_eq_same, one_smul]
   congr 1
   funext p
@@ -224,10 +221,11 @@ end Counting
 
 /-- `Z(b)` is diagonal: `Z(b) |v⟩ = (-1)^{b·v} |v⟩`. -/
 theorem toMatrix_ofZ_mulVec_basisVec (b v : ι → F2) :
-    Pauli.toMatrix (Pauli.ofZ b) *ᵥ basisVec v = (-1 : ℂ) ^ (b ⬝ᵥ v).val • basisVec v := by
+    Pauli.toMatrix (Pauli.ofZ b) *ᵥ CSSCode.basisVec v = (-1 : ℂ) ^ (b ⬝ᵥ v).val • CSSCode.basisVec
+        v := by
   rw [Pauli.toMatrix_ofZ_mulVec]
   funext y
-  simp only [basisVec, Pi.smul_apply, smul_eq_mul]
+  simp only [CSSCode.basisVec, Pi.smul_apply, smul_eq_mul]
   by_cases hy : y = v
   · subst hy; rfl
   · simp [hy]
@@ -239,7 +237,7 @@ Fig. 7(c)). For the outcomes `h_j · f` of a `Z` error `f`, the measurement leav
 `|C_X|⁻¹ (-1)^{f·v} Z(f) |v + C_X⟩`. -/
 theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix.of h))
     (f v : ι → F2) :
-    AncillaMeas.synProj (fun j => Pauli.ofX (h j)) (fun j => h j ⬝ᵥ f) *ᵥ basisVec v =
+    AncillaMeas.synProj (fun j => Pauli.ofX (h j)) (fun j => h j ⬝ᵥ f) *ᵥ CSSCode.basisVec v =
       ((Nat.card C.C_X : ℂ)⁻¹ * (-1 : ℂ) ^ (f ⬝ᵥ v).val) •
         (Pauli.toMatrix (Pauli.ofZ f) *ᵥ C.cosetState v) := by
   classical
@@ -253,13 +251,14 @@ theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix
   funext y
   rw [synProj_ofX_mulVec_apply]
   have hterm : ∀ κ : Fin r → F2, (-1 : ℂ) ^ (∑ j, κ j * (h j ⬝ᵥ f)).val *
-      basisVec v (y + ∑ j, κ j • h j) =
-      (fun g : ι → F2 => (-1 : ℂ) ^ (g ⬝ᵥ f).val * basisVec v (y + g))
+      CSSCode.basisVec v (y + ∑ j, κ j • h j) =
+      (fun g : ι → F2 => (-1 : ℂ) ^ (g ⬝ᵥ f).val * CSSCode.basisVec v (y + g))
         (∑ j, κ j • h j) := by
     intro κ
     simp only [sum_dotProduct, smul_dotProduct, smul_eq_mul]
   simp only [hterm]
-  have hs := sum_comb_eq h hC (fun g : ι → F2 => (-1 : ℂ) ^ (g ⬝ᵥ f).val * basisVec v (y + g))
+  have hs := sum_comb_eq h hC (fun g : ι → F2 => (-1 : ℂ) ^ (g ⬝ᵥ f).val * CSSCode.basisVec v (y +
+      g))
   rw [hs, nsmul_eq_mul, ← mul_assoc, hN]
   rw [Finset.sum_eq_single (y + v)]
   · have hyv : y + (y + v) = v := by
@@ -267,7 +266,7 @@ theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix
     have hsub : y - v = y + v := by
       funext q
       simp [sub_eq_add_neg]
-    simp only [basisVec, hyv, ↓reduceIte, mul_one, Pauli.toMatrix_ofZ_mulVec, Pi.smul_apply,
+    simp only [CSSCode.basisVec, hyv, ↓reduceIte, mul_one, Pauli.toMatrix_ofZ_mulVec, Pi.smul_apply,
       smul_eq_mul, CSSCode.cosetState, hsub]
     by_cases hm : y + v ∈ C.C_X
     · simp only [hm, ↓reduceIte]
@@ -278,7 +277,7 @@ theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix
   · intro g _ hg
     have hne : y + g ≠ v := fun e => hg (by rw [← e, ← add_assoc, F2.vec_add_self,
       zero_add])
-    simp [basisVec, hne]
+    simp [CSSCode.basisVec, hne]
   · simp
 
 omit [DecidableEq ι] in
@@ -343,15 +342,15 @@ include hZ hx in
 /-- The fanout output `α|0⟩ + β|x⟩` passes the `Z` checks with outcome `0` and no other. -/
 theorem synProj_ofZ_mulVec_fanout (sZ : Fin r' → F2) (α β : ℂ) :
     AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) sZ *ᵥ
-        (α • basisVec 0 + β • basisVec x) =
-      if sZ = 0 then α • basisVec 0 + β • basisVec x else 0 := by
+        (α • CSSCode.basisVec 0 + β • CSSCode.basisVec x) =
+      if sZ = 0 then α • CSSCode.basisVec 0 + β • CSSCode.basisVec x else 0 := by
   have hmem : ∀ v, (∀ k, hz k ⬝ᵥ v = 0) →
-      basisVec v ∈ Pauli.syndromeSpace (fun k => Pauli.ofZ (hz k)) 0 := by
+      CSSCode.basisVec v ∈ Pauli.syndromeSpace (fun k => Pauli.ofZ (hz k)) 0 := by
     intro v hv k
     rw [toMatrix_ofZ_mulVec_basisVec, hv k, Pi.zero_apply]
   have h0 := hmem 0 fun k => dotProduct_zero _
   have hx' := hmem x fun k => LinearCode.mem_dual.1 hx _ (hZ k)
-  have hsum : α • basisVec 0 + β • basisVec x ∈
+  have hsum : α • CSSCode.basisVec 0 + β • CSSCode.basisVec x ∈
       Pauli.syndromeSpace (fun k => Pauli.ofZ (hz k)) 0 :=
     Submodule.add_mem _ (Submodule.smul_mem _ _ h0) (Submodule.smul_mem _ _ hx')
   exact AncillaMeas.synProj_mulVec_of_mem_syndromeSpace hsum sZ
@@ -368,7 +367,7 @@ logical `X̄ = X(x)` and `|0⟩` on every other qubit, apply the fanout from `q`
 theorem inject {q : ι} (hq : x q = 1) (α β : ℂ) (f : ι → F2) (sZ : Fin r' → F2) :
     AncillaMeas.synProj (fun j => Pauli.ofX (h j)) (fun j => h j ⬝ᵥ f) *ᵥ
         (AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) sZ *ᵥ
-          (fanout q x *ᵥ (α • basisVec 0 + β • basisVec (Pi.single q 1)))) =
+          (fanout q x *ᵥ (α • CSSCode.basisVec 0 + β • CSSCode.basisVec (Pi.single q 1)))) =
       if sZ = 0 then
         ((Real.sqrt (Nat.card C.C_X) : ℝ) : ℂ)⁻¹ • (Pauli.toMatrix (Pauli.ofZ f) *ᵥ
           (α • (LogicalBlock.ofCSS C x zl hx hzl hdot).ket 0 +
@@ -401,7 +400,7 @@ theorem inject_frame {q : ι} (hq : x q = 1) (α β : ℂ) (f : ι → F2) :
     ∃ f' : ι → F2, (∀ j, h j ⬝ᵥ f' = h j ⬝ᵥ f) ∧
       AncillaMeas.synProj (fun j => Pauli.ofX (h j)) (fun j => h j ⬝ᵥ f) *ᵥ
           (AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) 0 *ᵥ
-            (fanout q x *ᵥ (α • basisVec 0 + β • basisVec (Pi.single q 1)))) =
+            (fanout q x *ᵥ (α • CSSCode.basisVec 0 + β • CSSCode.basisVec (Pi.single q 1)))) =
         ((Real.sqrt (Nat.card C.C_X) : ℝ) : ℂ)⁻¹ • (Pauli.toMatrix (Pauli.ofZ f') *ᵥ
           (α • (LogicalBlock.ofCSS C x zl hx hzl hdot).ket 0 +
             β • (LogicalBlock.ofCSS C x zl hx hzl hdot).ket 1)) := by
@@ -473,7 +472,7 @@ theorem surfaceInject (r₀ c₀ : Fin (m + 1)) (α β : ℂ) (f : SurfaceQubit 
         (fun j => surfaceXChecks m j ⬝ᵥ f) *ᵥ
         (AncillaMeas.synProj (fun k => Pauli.ofZ (surfaceZChecks m k)) sZ *ᵥ
           (fanout (Sum.inl (r₀, c₀)) (xRow m r₀) *ᵥ
-            (α • basisVec 0 + β • basisVec (Pi.single (Sum.inl (r₀, c₀)) 1)))) =
+            (α • CSSCode.basisVec 0 + β • CSSCode.basisVec (Pi.single (Sum.inl (r₀, c₀)) 1)))) =
       if sZ = 0 then
         ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
           (Pauli.toMatrix (Pauli.ofZ f) *ᵥ (α • (rowBlock m r₀).ket 0 +
@@ -492,7 +491,7 @@ theorem surfaceInject_frame (r₀ c₀ : Fin (m + 1)) (α β : ℂ) (f : Surface
           (fun j => surfaceXChecks m j ⬝ᵥ f) *ᵥ
           (AncillaMeas.synProj (fun k => Pauli.ofZ (surfaceZChecks m k)) 0 *ᵥ
             (fanout (Sum.inl (r₀, c₀)) (xRow m r₀) *ᵥ
-              (α • basisVec 0 + β • basisVec (Pi.single (Sum.inl (r₀, c₀)) 1)))) =
+              (α • CSSCode.basisVec 0 + β • CSSCode.basisVec (Pi.single (Sum.inl (r₀, c₀)) 1)))) =
         ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
           (Pauli.toMatrix (Pauli.ofZ f') *ᵥ
             (α • (rowBlock m r₀).ket 0 + β • (rowBlock m r₀).ket 1)) :=

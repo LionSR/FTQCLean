@@ -101,11 +101,11 @@ structure IsDecoding (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (lx lz : Symp G.
   /-- A `Z` error on the input of an ancilla is undone by the `X` rule: the ancilla starts in
   `|0⟩`, which `Z` fixes, so the `X` part of its propagated effect on the output qubit plus the
   `X` rule on the flip it causes is zero (Gottesman `1310.2984v3`, Section 6, lines 449–502). -/
-  ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
-    trX (U.frag.flipIn (zAt (.inr a)) 0) = 0
+  ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (Symp.eZ (.inr a)) 0) (.inr U.out) +
+    trX (U.frag.flipIn (Symp.eZ (.inr a)) 0) = 0
   /-- A `Z` error on the input of an ancilla is undone by the `Z` rule. -/
-  ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
-    trZ (U.frag.flipIn (zAt (.inr a)) 0) = 0
+  ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (Symp.eZ (.inr a)) 0) (.inr U.out) +
+    trZ (U.frag.flipIn (Symp.eZ (.inr a)) 0) = 0
 
 variable {U}
 

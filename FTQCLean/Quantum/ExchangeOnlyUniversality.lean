@@ -135,7 +135,7 @@ theorem pulseL_mGate (θ : ℝ) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, mGate, logicalZ, logicalY, sqrt3, Complex.cos_ofReal_re,
+    simp [pulseL, mGate, logicalZ, NoiselessSubsystem.pauliY, sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
 
 end Quaternion

@@ -351,17 +351,14 @@ end DisjointPacking
 
 namespace DegenerateHammingAll
 
-/-- Quaternary Hamming ball volume `∑_{i=0}^{t} 3^i (r choose i)`. -/
-def vol (t r : ℕ) : ℕ := ∑ i ∈ range (t + 1), 3 ^ i * r.choose i
-
-theorem vol_pos (t r : ℕ) : 1 ≤ vol t r := by
+theorem vol_pos (t r : ℕ) : 1 ≤ QCode.volume t r := by
   have h0 : (0 : ℕ) ∈ range (t + 1) := Finset.mem_range.2 (Nat.succ_pos t)
   have hle : 3 ^ 0 * r.choose 0 ≤ ∑ i ∈ range (t + 1), 3 ^ i * r.choose i :=
     Finset.single_le_sum (f := fun i => 3 ^ i * r.choose i) (fun _ _ => Nat.zero_le _) h0
-  rw [vol]
+  rw [QCode.volume]
   simpa only [pow_zero, Nat.choose_zero_right, mul_one] using hle
 
-theorem vol_mono {t r₁ r₂ : ℕ} (h : r₁ ≤ r₂) : vol t r₁ ≤ vol t r₂ :=
+theorem vol_mono {t r₁ r₂ : ℕ} (h : r₁ ≤ r₂) : QCode.volume t r₁ ≤ QCode.volume t r₂ :=
   Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.choose_le_choose i h)
 
 /-- Bernoulli ratio bound: for `t ≥ 1`, `r ≥ 4 t²`, and `i ≤ t`,
@@ -467,20 +464,21 @@ theorem choose_add_le_two_mul {t r i : ℕ} (ht : 1 ≤ t) (hr : 4 * t ^ 2 ≤ r
   have hreal : ((r + 2 * t).choose i : ℝ) ≤ 2 * (r.choose i : ℝ) := by linarith
   exact_mod_cast hreal
 
-/-- Doubling bound on `vol t`: for `t ≥ 1` and `r ≥ 4 t²`, `vol t (r + 2t) ≤ 2 * vol t r`. -/
+/-- Doubling bound on `QCode.volume t`: for `t ≥ 1` and `r ≥ 4 t²`,
+    `QCode.volume t (r + 2t) ≤ 2 * QCode.volume t r`. -/
 theorem vol_add_le_two_mul {t r : ℕ} (ht : 1 ≤ t) (hr : 4 * t ^ 2 ≤ r) :
-    vol t (r + 2 * t) ≤ 2 * vol t r := by
-  rw [vol, vol, Finset.mul_sum]
+    QCode.volume t (r + 2 * t) ≤ 2 * QCode.volume t r := by
+  rw [QCode.volume, QCode.volume, Finset.mul_sum]
   refine Finset.sum_le_sum fun i hi => ?_
   have hi' : i ≤ t := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
   calc 3 ^ i * (r + 2 * t).choose i
       ≤ 3 ^ i * (2 * r.choose i) := Nat.mul_le_mul_left _ (choose_add_le_two_mul ht hr hi')
     _ = 2 * (3 ^ i * r.choose i) := by ring
 
-/-- Iterated doubling bound on `vol t` when the reduced length stays at least `4 t²`. -/
+/-- Iterated doubling bound on `QCode.volume t` when the reduced length stays at least `4 t²`. -/
 theorem vol_le_pow_mul_vol {t n m : ℕ} (ht : 1 ≤ t) (hm : 1 ≤ m)
     (hrem : 4 * t ^ 2 ≤ n - 2 * t * m) :
-    2 * vol t (n - 2 * t) ≤ 2 ^ m * vol t (n - 2 * t * m) := by
+    2 * QCode.volume t (n - 2 * t) ≤ 2 ^ m * QCode.volume t (n - 2 * t * m) := by
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
   induction k with
   | zero => simp
@@ -488,18 +486,20 @@ theorem vol_le_pow_mul_vol {t n m : ℕ} (ht : 1 ≤ t) (hm : 1 ≤ m)
     have h4 : 1 ≤ 4 * t ^ 2 := by nlinarith
     have hmul : 2 * t * (k + 1 + 1) = 2 * t * (k + 1) + 2 * t := by ring
     have h1 : n - 2 * t * (k + 1) = (n - 2 * t * (k + 1 + 1)) + 2 * t := by omega
-    have hstep : vol t (n - 2 * t * (k + 1)) ≤ 2 * vol t (n - 2 * t * (k + 1 + 1)) := by
+    have hstep : QCode.volume t (n - 2 * t * (k + 1)) ≤ 2 * QCode.volume t (n - 2 * t * (k + 1 + 1))
+        := by
       rw [h1]
       exact vol_add_le_two_mul ht hrem
     have hih := ih (by omega) (by omega)
-    calc 2 * vol t (n - 2 * t)
-        ≤ 2 ^ (k + 1) * vol t (n - 2 * t * (k + 1)) := hih
-      _ ≤ 2 ^ (k + 1) * (2 * vol t (n - 2 * t * (k + 1 + 1))) := Nat.mul_le_mul_left _ hstep
-      _ = 2 ^ (k + 1 + 1) * vol t (n - 2 * t * (k + 1 + 1)) := by ring
+    calc 2 * QCode.volume t (n - 2 * t)
+        ≤ 2 ^ (k + 1) * QCode.volume t (n - 2 * t * (k + 1)) := hih
+      _ ≤ 2 ^ (k + 1) * (2 * QCode.volume t (n - 2 * t * (k + 1 + 1))) :=
+          Nat.mul_le_mul_left _ hstep
+      _ = 2 ^ (k + 1 + 1) * QCode.volume t (n - 2 * t * (k + 1 + 1)) := by ring
 
-/-- Crude polynomial upper bound `vol t r ≤ (t + 1) * 3^t * (r + 1)^t`. -/
-theorem vol_le_poly (t r : ℕ) : vol t r ≤ (t + 1) * 3 ^ t * (r + 1) ^ t := by
-  calc vol t r = ∑ i ∈ range (t + 1), 3 ^ i * r.choose i := rfl
+/-- Crude polynomial upper bound `QCode.volume t r ≤ (t + 1) * 3^t * (r + 1)^t`. -/
+theorem vol_le_poly (t r : ℕ) : QCode.volume t r ≤ (t + 1) * 3 ^ t * (r + 1) ^ t := by
+  calc QCode.volume t r = ∑ i ∈ range (t + 1), 3 ^ i * r.choose i := rfl
     _ ≤ ∑ _i ∈ range (t + 1), (3 ^ t * (r + 1) ^ t) := by
         refine Finset.sum_le_sum fun i hi => ?_
         have hi' : i ≤ t := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
@@ -512,11 +512,12 @@ theorem vol_le_poly (t r : ℕ) : vol t r ≤ (t + 1) * 3 ^ t * (r + 1) ^ t := b
     _ = (t + 1) * (3 ^ t * (r + 1) ^ t) := by simp
     _ = (t + 1) * 3 ^ t * (r + 1) ^ t := by ring
 
-/-- For every `t ≥ 1`, there exists `N` such that `2 * vol t (n - 2t) ≤ 2^m * vol t (n - 2t m)`
+/-- For every `t ≥ 1`, there exists `N` such that `2 * QCode.volume t (n - 2t) ≤ 2^m * QCode.volume
+    t (n - 2t m)`
 for every `n ≥ N` and every `m ≥ 1`. -/
 theorem exists_threshold_vol_ineq {t : ℕ} (ht : 1 ≤ t) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ m ≥ 1,
-      2 * vol t (n - 2 * t) ≤ 2 ^ m * vol t (n - 2 * t * m) := by
+      2 * QCode.volume t (n - 2 * t) ≤ 2 ^ m * QCode.volume t (n - 2 * t * m) := by
   set C : ℕ := 2 * (t + 1) * 3 ^ t * (4 * t ^ 2 + 6 * t + 1) ^ t
   have hlim : Filter.Tendsto (fun M : ℕ => (M : ℝ) ^ t / (2 : ℝ) ^ M) Filter.atTop (nhds 0) :=
     tendsto_pow_const_div_const_pow_of_one_lt t (by norm_num : (1 : ℝ) < 2)
@@ -532,8 +533,8 @@ theorem exists_threshold_vol_ineq {t : ℕ} (ht : 1 ≤ t) :
     have hreal : (C : ℝ) * (M : ℝ) ^ t ≤ (2 : ℝ) ^ M := by
       nlinarith [pow_nonneg (Nat.cast_nonneg (α := ℝ) M) t]
     exact_mod_cast hreal
-  have hvolM : 2 * vol t (4 * t ^ 2 + 2 * t * (M + 2)) ≤ 2 ^ M := by
-    calc 2 * vol t (4 * t ^ 2 + 2 * t * (M + 2))
+  have hvolM : 2 * QCode.volume t (4 * t ^ 2 + 2 * t * (M + 2)) ≤ 2 ^ M := by
+    calc 2 * QCode.volume t (4 * t ^ 2 + 2 * t * (M + 2))
         ≤ 2 * ((t + 1) * 3 ^ t * (4 * t ^ 2 + 2 * t * (M + 2) + 1) ^ t) :=
           Nat.mul_le_mul_left _ (vol_le_poly t _)
       _ ≤ 2 * ((t + 1) * 3 ^ t * ((4 * t ^ 2 + 6 * t + 1) * M) ^ t) := by
@@ -553,12 +554,12 @@ theorem exists_threshold_vol_ineq {t : ℕ} (ht : 1 ≤ t) :
           have : 2 * t * (M + 1) < 2 * t * m := by omega
           nlinarith
         have hM2 : 2 * t * (M + 2) = 2 * t * (M + 1) + 2 * t := by ring
-        calc 2 * vol t (n - 2 * t)
-            ≤ 2 * vol t (4 * t ^ 2 + 2 * t * (M + 2)) :=
+        calc 2 * QCode.volume t (n - 2 * t)
+            ≤ 2 * QCode.volume t (4 * t ^ 2 + 2 * t * (M + 2)) :=
               Nat.mul_le_mul_left _ (vol_mono (by omega))
           _ ≤ 2 ^ M := hvolM
           _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm_ge
-          _ ≤ 2 ^ m * vol t (n - 2 * t * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
+          _ ≤ 2 ^ m * QCode.volume t (n - 2 * t * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
     · -- Inductive step `n = n' + 2t` with `n' ≥ N`.
       rcases eq_or_lt_of_le hm with rfl | hm2
       · simp
@@ -573,24 +574,26 @@ theorem exists_threshold_vol_ineq {t : ℕ} (ht : 1 ≤ t) :
             rw [this]; ring
           omega
         have h2tM : 2 * t ≤ 2 * t * (M + 1) := by nlinarith
-        have hdouble : vol t n' ≤ 2 * vol t (n' - 2 * t) := by
+        have hdouble : QCode.volume t n' ≤ 2 * QCode.volume t (n' - 2 * t) := by
           have hadd : n' = (n' - 2 * t) + 2 * t := by omega
           conv_lhs => rw [hadd]
           exact vol_add_le_two_mul ht (by omega)
-        calc 2 * vol t (n - 2 * t) = 2 * vol t n' := rfl
-          _ ≤ 2 * (2 * vol t (n' - 2 * t)) := Nat.mul_le_mul_left _ hdouble
-          _ ≤ 2 * (2 ^ m' * vol t (n' - 2 * t * m')) := Nat.mul_le_mul_left _ hih
-          _ = 2 ^ m * vol t (n - 2 * t * m) := by
+        calc 2 * QCode.volume t (n - 2 * t) = 2 * QCode.volume t n' := rfl
+          _ ≤ 2 * (2 * QCode.volume t (n' - 2 * t)) := Nat.mul_le_mul_left _ hdouble
+          _ ≤ 2 * (2 ^ m' * QCode.volume t (n' - 2 * t * m')) := Nat.mul_le_mul_left _ hih
+          _ = 2 ^ m * QCode.volume t (n - 2 * t * m) := by
               rw [← hsub, ← mul_assoc, ← pow_succ', show m' + 1 = m by omega]
 
 /-! ### Explicit `t = 2` (`n ≥ 57`) and `t = 1` (`n ≥ 11`) inequalities -/
 
-theorem vol_two_eq (r : ℕ) : vol 2 r = 1 + 3 * r + 9 * (r * (r - 1) / 2) := by
-  simp only [vol, sum_range_succ, sum_range_zero, Nat.choose_zero_right, Nat.choose_one_right,
+theorem vol_two_eq (r : ℕ) : QCode.volume 2 r = 1 + 3 * r + 9 * (r * (r - 1) / 2) := by
+  simp only [QCode.volume, sum_range_succ, sum_range_zero, Nat.choose_zero_right,
+      Nat.choose_one_right,
     Nat.choose_two_right]
   ring
 
-theorem vol_two_add_four_le {r : ℕ} (hr : 10 ≤ r) : vol 2 (r + 4) ≤ 2 * vol 2 r := by
+theorem vol_two_add_four_le {r : ℕ} (hr : 10 ≤ r) : QCode.volume 2 (r + 4) ≤ 2 * QCode.volume 2 r :=
+    by
   rw [vol_two_eq, vol_two_eq]
   have hev : Even (r * (r - 1)) := Nat.even_mul_pred_self r
   obtain ⟨q, hq⟩ := hev
@@ -612,17 +615,18 @@ theorem vol_two_add_four_le {r : ℕ} (hr : 10 ≤ r) : vol 2 (r + 4) ≤ 2 * vo
   omega
 
 theorem vol_two_ineq_of_ge_57 :
-    ∀ n ≥ 57, ∀ m ≥ 1, 2 * vol 2 (n - 4) ≤ 2 ^ m * vol 2 (n - 4 * m) := by
+    ∀ n ≥ 57, ∀ m ≥ 1, 2 * QCode.volume 2 (n - 4) ≤ 2 ^ m * QCode.volume 2 (n - 4 * m) := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro hn m hm
     by_cases hbase : n ≤ 60
     · by_cases hm15 : 15 ≤ m
-      · calc 2 * vol 2 (n - 4) ≤ 2 * vol 2 56 := Nat.mul_le_mul_left _ (vol_mono (by omega))
+      · calc 2 * QCode.volume 2 (n - 4) ≤ 2 * QCode.volume 2 56 :=
+          Nat.mul_le_mul_left _ (vol_mono (by omega))
           _ ≤ 2 ^ 15 := by decide
           _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm15
-          _ ≤ 2 ^ m * vol 2 (n - 4 * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
+          _ ≤ 2 ^ m * QCode.volume 2 (n - 4 * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
       · interval_cases n <;> interval_cases m <;> decide
     · rcases eq_or_lt_of_le hm with rfl | hm2
       · simp
@@ -630,32 +634,34 @@ theorem vol_two_ineq_of_ge_57 :
         set m' := m - 1
         have hih := ih n' (by omega) (by omega) m' (by omega)
         have hsub : n - 4 * m = n' - 4 * m' := by omega
-        have hdouble : vol 2 n' ≤ 2 * vol 2 (n' - 4) := by
+        have hdouble : QCode.volume 2 n' ≤ 2 * QCode.volume 2 (n' - 4) := by
           have hadd : n' = (n' - 4) + 4 := by omega
           conv_lhs => rw [hadd]
           exact vol_two_add_four_le (by omega)
-        calc 2 * vol 2 (n - 4) = 2 * vol 2 n' := rfl
-          _ ≤ 2 * (2 * vol 2 (n' - 4)) := Nat.mul_le_mul_left _ hdouble
-          _ ≤ 2 * (2 ^ m' * vol 2 (n' - 4 * m')) := Nat.mul_le_mul_left _ hih
-          _ = 2 ^ m * vol 2 (n - 4 * m) := by
+        calc 2 * QCode.volume 2 (n - 4) = 2 * QCode.volume 2 n' := rfl
+          _ ≤ 2 * (2 * QCode.volume 2 (n' - 4)) := Nat.mul_le_mul_left _ hdouble
+          _ ≤ 2 * (2 ^ m' * QCode.volume 2 (n' - 4 * m')) := Nat.mul_le_mul_left _ hih
+          _ = 2 ^ m * QCode.volume 2 (n - 4 * m) := by
               rw [← hsub, ← mul_assoc, ← pow_succ', show m' + 1 = m by omega]
 
-theorem vol_one_eq (r : ℕ) : vol 1 r = 1 + 3 * r := by
-  simp only [vol, sum_range_succ, sum_range_zero, Nat.choose_zero_right, Nat.choose_one_right]
+theorem vol_one_eq (r : ℕ) : QCode.volume 1 r = 1 + 3 * r := by
+  simp only [QCode.volume, sum_range_succ, sum_range_zero, Nat.choose_zero_right,
+      Nat.choose_one_right]
   ring
 
 theorem vol_one_ineq_of_ge_11 :
-    ∀ n ≥ 11, ∀ m ≥ 1, 2 * vol 1 (n - 2) ≤ 2 ^ m * vol 1 (n - 2 * m) := by
+    ∀ n ≥ 11, ∀ m ≥ 1, 2 * QCode.volume 1 (n - 2) ≤ 2 ^ m * QCode.volume 1 (n - 2 * m) := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro hn m hm
     by_cases hbase : n ≤ 12
     · by_cases hm6 : 6 ≤ m
-      · calc 2 * vol 1 (n - 2) ≤ 2 * vol 1 10 := Nat.mul_le_mul_left _ (vol_mono (by omega))
+      · calc 2 * QCode.volume 1 (n - 2) ≤ 2 * QCode.volume 1 10 :=
+          Nat.mul_le_mul_left _ (vol_mono (by omega))
           _ ≤ 2 ^ 6 := by decide
           _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm6
-          _ ≤ 2 ^ m * vol 1 (n - 2 * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
+          _ ≤ 2 ^ m * QCode.volume 1 (n - 2 * m) := Nat.le_mul_of_pos_right _ (vol_pos _ _)
       · interval_cases n <;> interval_cases m <;> decide
     · rcases eq_or_lt_of_le hm with rfl | hm2
       · simp
@@ -663,12 +669,12 @@ theorem vol_one_ineq_of_ge_11 :
         set m' := m - 1
         have hih := ih n' (by omega) (by omega) m' (by omega)
         have hsub : n - 2 * m = n' - 2 * m' := by omega
-        have hdouble : vol 1 n' ≤ 2 * vol 1 (n' - 2) := by
+        have hdouble : QCode.volume 1 n' ≤ 2 * QCode.volume 1 (n' - 2) := by
           rw [vol_one_eq, vol_one_eq]; omega
-        calc 2 * vol 1 (n - 2) = 2 * vol 1 n' := rfl
-          _ ≤ 2 * (2 * vol 1 (n' - 2)) := Nat.mul_le_mul_left _ hdouble
-          _ ≤ 2 * (2 ^ m' * vol 1 (n' - 2 * m')) := Nat.mul_le_mul_left _ hih
-          _ = 2 ^ m * vol 1 (n - 2 * m) := by
+        calc 2 * QCode.volume 1 (n - 2) = 2 * QCode.volume 1 n' := rfl
+          _ ≤ 2 * (2 * QCode.volume 1 (n' - 2)) := Nat.mul_le_mul_left _ hdouble
+          _ ≤ 2 * (2 ^ m' * QCode.volume 1 (n' - 2 * m')) := Nat.mul_le_mul_left _ hih
+          _ = 2 ^ m * QCode.volume 1 (n - 2 * m) := by
               rw [← hsub, ← mul_assoc, ← pow_succ', show m' + 1 = m by omega]
 
 /-! ### Small-length (`5 ≤ n ≤ 10`) certificates for Nemec–Tansuwannont Corollary 2 (`t = 1`) -/
@@ -681,7 +687,7 @@ def certOK1 (n : ℕ) (c : Cert) : Bool :=
   (List.range n).all (fun i => decide (0 ≤ wFast n (n - c.k0) c.cB c.cS (i + 1))) &&
   (List.range 2).all (fun i =>
     decide (0 < wFast n (n - c.k0) c.cB c.cS 0 + wFast n (n - c.k0) c.cB c.cS (i + 1))) &&
-  decide (2 ^ c.k0 * vol 1 (n - 2) ≤ 2 ^ n) &&
+  decide (2 ^ c.k0 * QCode.volume 1 (n - 2) ≤ 2 ^ n) &&
   decide (c.k0 ≤ n)
 
 /-- Sparse integer dual certificates excluding degenerate `[[n, k0(n), 3]]` codes for
@@ -728,7 +734,7 @@ theorem not_distGE_three_of_certOK1 {ι : Type} [Fintype ι] (S : StabCode ι) {
     exact ⟨j, hj0, by omega, hpos⟩
 
 theorem pow_mul_vol1_le {n : ℕ} {c : DegenerateHammingTwo.Cert} (hc : certOK1 n c = true) :
-    2 ^ c.k0 * vol 1 (n - 2) ≤ 2 ^ n := by
+    2 ^ c.k0 * QCode.volume 1 (n - 2) ≤ 2 ^ n := by
   simp only [certOK1, Bool.and_eq_true, decide_eq_true_eq] at hc
   exact hc.1.2
 
@@ -751,12 +757,12 @@ theorem degenerate_hamming_asymptotic {t : ℕ} (ht : 1 ≤ t) :
   refine ⟨N, fun {ι} _ S hn hd hdeg => ?_⟩
   obtain ⟨m, hm, hbound⟩ := exists_disjoint_degenerate_hamming_le hd hdeg
   have hvol := hN (Fintype.card ι) hn m hm
-  calc 2 ^ (S.numLogical + 1) * vol t (Fintype.card ι - 2 * t)
-      = 2 ^ S.numLogical * (2 * vol t (Fintype.card ι - 2 * t)) := by
+  calc 2 ^ (S.numLogical + 1) * QCode.volume t (Fintype.card ι - 2 * t)
+      = 2 ^ S.numLogical * (2 * QCode.volume t (Fintype.card ι - 2 * t)) := by
         rw [pow_succ, mul_assoc]
-    _ ≤ 2 ^ S.numLogical * (2 ^ m * vol t (Fintype.card ι - 2 * t * m)) :=
+    _ ≤ 2 ^ S.numLogical * (2 ^ m * QCode.volume t (Fintype.card ι - 2 * t * m)) :=
         Nat.mul_le_mul_left _ hvol
-    _ = 2 ^ (S.numLogical + m) * vol t (Fintype.card ι - 2 * t * m) := by
+    _ = 2 ^ (S.numLogical + m) * QCode.volume t (Fintype.card ι - 2 * t * m) := by
         rw [pow_add, ← mul_assoc]
     _ ≤ 2 ^ Fintype.card ι := hbound
 
@@ -768,12 +774,12 @@ theorem degenerate_hamming_two_of_card_ge_57 {ι : Type*} [Fintype ι] (S : Stab
       2 ^ Fintype.card ι := by
   obtain ⟨m, hm, hbound⟩ := exists_disjoint_degenerate_hamming_le (t := 2) hd hdeg
   have hvol := vol_two_ineq_of_ge_57 (Fintype.card ι) hn m hm
-  calc 2 ^ (S.numLogical + 1) * vol 2 (Fintype.card ι - 4)
-      = 2 ^ S.numLogical * (2 * vol 2 (Fintype.card ι - 4)) := by
+  calc 2 ^ (S.numLogical + 1) * QCode.volume 2 (Fintype.card ι - 4)
+      = 2 ^ S.numLogical * (2 * QCode.volume 2 (Fintype.card ι - 4)) := by
         rw [pow_succ, mul_assoc]
-    _ ≤ 2 ^ S.numLogical * (2 ^ m * vol 2 (Fintype.card ι - 4 * m)) :=
+    _ ≤ 2 ^ S.numLogical * (2 ^ m * QCode.volume 2 (Fintype.card ι - 4 * m)) :=
         Nat.mul_le_mul_left _ hvol
-    _ = 2 ^ (S.numLogical + m) * vol 2 (Fintype.card ι - 4 * m) := by
+    _ = 2 ^ (S.numLogical + m) * QCode.volume 2 (Fintype.card ι - 4 * m) := by
         rw [pow_add, ← mul_assoc]
     _ ≤ 2 ^ Fintype.card ι := hbound
 
@@ -798,12 +804,12 @@ theorem degenerate_hamming_one_of_card_ge_11 {ι : Type*} [Fintype ι] (S : Stab
       2 ^ Fintype.card ι := by
   obtain ⟨m, hm, hbound⟩ := exists_disjoint_degenerate_hamming_le (t := 1) hd hdeg
   have hvol := vol_one_ineq_of_ge_11 (Fintype.card ι) hn m hm
-  calc 2 ^ (S.numLogical + 1) * vol 1 (Fintype.card ι - 2)
-      = 2 ^ S.numLogical * (2 * vol 1 (Fintype.card ι - 2)) := by
+  calc 2 ^ (S.numLogical + 1) * QCode.volume 1 (Fintype.card ι - 2)
+      = 2 ^ S.numLogical * (2 * QCode.volume 1 (Fintype.card ι - 2)) := by
         rw [pow_succ, mul_assoc]
-    _ ≤ 2 ^ S.numLogical * (2 ^ m * vol 1 (Fintype.card ι - 2 * m)) :=
+    _ ≤ 2 ^ S.numLogical * (2 ^ m * QCode.volume 1 (Fintype.card ι - 2 * m)) :=
         Nat.mul_le_mul_left _ hvol
-    _ = 2 ^ (S.numLogical + m) * vol 1 (Fintype.card ι - 2 * m) := by
+    _ = 2 ^ (S.numLogical + m) * QCode.volume 1 (Fintype.card ι - 2 * m) := by
         rw [pow_add, ← mul_assoc]
     _ ≤ 2 ^ Fintype.card ι := hbound
 
@@ -816,7 +822,7 @@ theorem degenerate_hamming_one {ι : Type} [Fintype ι] (S : StabCode ι)
       2 ^ Fintype.card ι := by
   by_cases hn : 11 ≤ Fintype.card ι
   · exact degenerate_hamming_one_of_card_ge_11 S hn hd hdeg
-  · change 2 ^ (S.numLogical + 1) * vol 1 (Fintype.card ι - 2) ≤ 2 ^ Fintype.card ι
+  · change 2 ^ (S.numLogical + 1) * QCode.volume 1 (Fintype.card ι - 2) ≤ 2 ^ Fintype.card ι
     by_cases hsmall : Fintype.card ι ≤ 4
     · have hk : S.numLogical = 0 := by
         by_contra hk

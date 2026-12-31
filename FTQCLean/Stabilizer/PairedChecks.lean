@@ -30,12 +30,9 @@ def Paired (g : κ ⊕ κ → Symp ι F2) : Prop :=
     (⟨g (.inl j) (.inr i), g (.inr j) (.inr i)⟩ : GF4) =
       u * ⟨g (.inl j) (.inl i), g (.inr j) (.inl i)⟩
 
-def localForm {τ : Type*} (g : τ → Symp ι F2) (i : ι) (a b : τ) : F2 :=
-  g a (.inl i) * g b (.inr i) + g b (.inl i) * g a (.inr i)
-
 /-- The rectangular cross part, viewed as `m²` bits. -/
 def cross (g : κ ⊕ κ → Symp ι F2) (i : ι) (p : κ × κ) : F2 :=
-  localForm g i (.inl p.1) (.inr p.2)
+  Corners.cross g i (.inl p.1) (.inr p.2)
 
 private theorem rectangle : ∀ u a b : GF4,
     a.re * (u * b).re + b.re * (u * a).re =
@@ -45,8 +42,8 @@ private theorem rectangle : ∀ u a b : GF4,
       a.re * (u * b).re + b.re * (u * a).re := by decide +kernel
 
 theorem Paired.identities (hp : Paired g) (i : ι) (j k : κ) :
-    localForm g i (.inl j) (.inl k) = cross g i (j, k) + cross g i (k, j) ∧
-    localForm g i (.inr j) (.inr k) = localForm g i (.inl j) (.inl k) := by
+    Corners.cross g i (.inl j) (.inl k) = cross g i (j, k) + cross g i (k, j) ∧
+    Corners.cross g i (.inr j) (.inr k) = Corners.cross g i (.inl j) (.inl k) := by
   obtain ⟨u, hu⟩ := hp i
   have hh := rectangle u ⟨g (.inl j) (.inl i), g (.inr j) (.inl i)⟩
     ⟨g (.inl k) (.inl i), g (.inr k) (.inl i)⟩
@@ -54,14 +51,14 @@ theorem Paired.identities (hp : Paired g) (i : ι) (j k : κ) :
   exact hh
 
 theorem form_pick [Fintype ρ] {τ : Type*} (g : τ → Symp ι F2) (e : ρ ↪ ι) (a b : τ) :
-    form (pick g e a) (pick g e b) = ∑ i, localForm g (e i) a b := by
+    form (pick g e a) (pick g e b) = ∑ i, Corners.cross g (e i) a b := by
   rw [form_eq_add, dotProduct, dotProduct, ← Finset.sum_add_distrib]
   rfl
 
 theorem Paired.commute [Fintype ρ] {e : ρ ↪ ι} (hp : Paired g)
     (hz : ∀ p, ∑ i, cross g (e i) p = 0) :
     ∀ a b, form (pick g e a) (pick g e b) = 0 := by
-  have hh (j k : κ) : ∑ i, localForm g (e i) (.inl j) (.inl k) = 0 := by
+  have hh (j k : κ) : ∑ i, Corners.cross g (e i) (.inl j) (.inl k) = 0 := by
     simp_rw [fun i => (hp.identities (e i) j k).1, Finset.sum_add_distrib, hz, add_zero]
   rintro (j | j) (k | k)
   · rw [form_pick, hh]

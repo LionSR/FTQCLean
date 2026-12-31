@@ -1459,30 +1459,6 @@ namespace BPT
 
 /-! ### Stabilizer Erasure Singleton Bound -/
 
-private theorem finrank_symp_supported {ι : Type*} (C : Finset ι) :
-    finrank F2 (Symp.supported (C : Set ι) : Submodule F2 (Symp ι F2)) = 2 * C.card := by
-  classical
-  let e : (Symp.supported (C : Set ι) : Submodule F2 (Symp ι F2)) ≃ₗ[F2]
-      ({i // i ∈ C} → F2) × ({i // i ∈ C} → F2) :=
-    { toFun := fun v => (fun i => Symp.x v.val i.val, fun i => Symp.z v.val i.val)
-      map_add' := fun _ _ => Prod.ext rfl rfl
-      map_smul' := fun _ _ => Prod.ext rfl rfl
-      invFun := fun p =>
-        ⟨Symp.mk (fun i => if h : i ∈ C then p.1 ⟨i, h⟩ else 0)
-          (fun i => if h : i ∈ C then p.2 ⟨i, h⟩ else 0),
-          fun i hi => by simp [Finset.mem_coe.not.1 hi]⟩
-      left_inv := fun v => by
-        apply Subtype.ext
-        apply Symp.ext_xz <;> funext i <;> by_cases hi : i ∈ C
-        · simp [hi]
-        · simp [hi, (v.property i hi).1]
-        · simp [hi]
-        · simp [hi, (v.property i hi).2]
-      right_inv := fun p => Prod.ext (funext fun ⟨i, hi⟩ => by simp [hi])
-        (funext fun ⟨i, hi⟩ => by simp [hi]) }
-  rw [e.finrank_eq, Module.finrank_prod, Module.finrank_fintype_fun_eq_card,
-    Fintype.card_coe, two_mul]
-
 /-- **Stabilizer Erasure Singleton Bound** (Bravyi–Terhal 2009 / Bravyi–Poulin–Terhal 2010):
 if a stabilizer code `S` corrects erasures on `A` and corrects erasures on `B`, and `A ∪ B ∪ C`
 covers all physical qubits, then `S.numLogical ≤ C.card`. -/
@@ -1542,7 +1518,7 @@ theorem numLogical_le_card_of_correctsErasure {ι : Type*} [Fintype ι]
     calc finrank F2 (LinearMap.range resC)
         ≤ finrank F2 (Symp.supported (C : Set ι) : Submodule F2 (Symp ι F2)) :=
           Submodule.finrank_le _
-      _ = 2 * C.card := finrank_symp_supported C
+      _ = 2 * C.card := Symp.finrank_supported C
   have hrn := LinearMap.finrank_range_add_finrank_ker resC
   omega
 

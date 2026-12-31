@@ -52,9 +52,6 @@ open Pauli StabCode
   have : ∀ x : F2, x + x = 0 := by decide
   rw [this, add_zero]
 
-theorem eq_add_iff {κ : Type*} (a b c : κ → F2) : a = b + c ↔ b = a + c := by
-  constructor <;> rintro rfl <;> rw [add_add_cancel]
-
 /-! ### The grading -/
 
 variable {ι lam κ : Type*} [Fintype ι] [Fintype lam] {S : StabCode ι}
@@ -127,7 +124,7 @@ theorem decodedMatrix_mulVec (E : Pauli ι) (v : (lam → F2) × (κ → F2) →
   rw [sum_comm, Fintype.sum_eq_single (s' + F.syndrome E) fun s hs =>
     sum_eq_zero fun x _ => by
       split_ifs with h
-      · exact absurd ((eq_add_iff _ _ _).1 h) hs
+      · exact absurd ((F2.vec_eq_add_comm _ _ _).1 h) hs
       · exact zero_mul _]
   simp only [add_add_cancel, ↓reduceIte]
   change ∑ x, toMatrix (la F E s') x' x * v (x, s' + F.syndrome E) = _

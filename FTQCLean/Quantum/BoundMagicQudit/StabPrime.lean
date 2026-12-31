@@ -345,7 +345,7 @@ theorem wigner_negative_not_distillable_prime (hp : d.Prime) (h5 : 5 ≤ d) :
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   have hodd : Odd d := hp.odd_of_ne_two (by omega)
   have h2 : (2 : ZMod d) ≠ 0 := by
-    simpa using natCast_ne_zero_of_lt (d := d) (m := 2) two_pos (by omega)
+    simpa using ZMod.natCast_ne_zero_of_lt (d := d) (m := 2) two_pos (by omega)
   obtain ⟨σ, hσ, hW, h⟩ := wigner_negative_fidelity_gap hodd h5
   refine ⟨σ, hσ, hW, fun ψ hψ hns => h Unit ψ hψ fun u hu c hc => hns ?_⟩
   exact proj_mem_pureStab_of_weyl_eigen hp h2 hψ hu hc

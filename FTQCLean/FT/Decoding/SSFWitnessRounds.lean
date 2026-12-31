@@ -253,7 +253,7 @@ theorem residual_rounds_witnessed (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
     exact mem_biUnion.2 ⟨r, mem_range.2 hr, mem_filter.2 ⟨mem_univ _, hC⟩⟩
   calc _ ≤ ∑ ω ∈ init ∪ (range T).biUnion bad, w ω :=
         sum_le_sum_of_subset_of_nonneg hsub fun ω _ _ ↦ hw0 ω
-    _ ≤ ∑ ω ∈ init, w ω + ∑ ω ∈ (range T).biUnion bad, w ω := sum_union_le_of_nonneg hw0 _ _
+    _ ≤ ∑ ω ∈ init, w ω + ∑ ω ∈ (range T).biUnion bad, w ω := Finset.sum_union_le_of_nonneg hw0 _ _
     _ ≤ ∑ ω ∈ init, w ω + ∑ r ∈ range T, ∑ ω ∈ bad r, w ω :=
         add_le_add le_rfl (sum_biUnion_le_sum_of_nonneg _ _ _ hw0)
     _ ≤ ∑ ω ∈ init, w ω + ∑ _r ∈ range T, ε := add_le_add le_rfl (sum_le_sum fun r _ ↦ hbad r)

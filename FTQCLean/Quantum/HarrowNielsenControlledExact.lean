@@ -55,6 +55,7 @@ inequalities (73)–(74) (arXiv:quant-ph/0301108, §V.B):
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder InnerProductSpace
 
 namespace HarrowNielsen
@@ -352,60 +353,6 @@ private theorem posSemidef_sum {ι n : Type*} (s : Finset ι) {f : ι → Matrix
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-private theorem trace_posSemidef_re {n : Type*} [Fintype n]
-    {M : Matrix n n ℂ} (hM : M.PosSemidef) :
-    0 ≤ M.trace.re ∧ M.trace = (M.trace.re : ℂ) := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
-  have htr : (∑ i : Fin m, vecMulVec (u i) (star (u i))).trace =
-      ((∑ i : Fin m, ∑ x : n, ‖u i x‖ ^ 2 : ℝ) : ℂ) := by
-    rw [trace_sum, Complex.ofReal_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change (pureMat (u i)).trace = _
-    rw [trace_pureMat, Complex.ofReal_sum]
-    simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul',
-      ← Complex.ofReal_pow]
-  refine ⟨?_, ?_⟩
-  · rw [htr, Complex.ofReal_re]
-    exact Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
-  · rw [htr, Complex.ofReal_re]
-
-private theorem eq_zero_of_posSemidef_trace_zero {n : Type*} [Fintype n]
-    {M : Matrix n n ℂ} (hM : M.PosSemidef) (h0 : M.trace.re = 0) : M = 0 := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
-  have hre : ∑ i : Fin m, ∑ x : n, ‖u i x‖ ^ 2 = 0 := by
-    rw [← h0, trace_sum, Complex.re_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change (∑ x : n, ‖u i x‖ ^ 2) = (pureMat (u i)).trace.re
-    rw [trace_pureMat, Matrix.dotProduct_star_self_re]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  have hi : ∑ x : n, ‖u i x‖ ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg
-      (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)).1 hre i (Finset.mem_univ i)
-  have hu : u i = 0 := by
-    ext x
-    have hx : ‖u i x‖ ^ 2 = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1 hi x (Finset.mem_univ x)
-    exact norm_eq_zero.1 (sq_eq_zero_iff.1 hx)
-  simp [hu]
-
-private theorem posSemidef_kronecker {A B : Type*} [Finite A] [Finite B]
-    {α : Matrix A A ℂ} {β : Matrix B B ℂ} (hα : α.PosSemidef) (hβ : β.PosSemidef) :
-    (α ⊗ₖ β).PosSemidef := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hα
-  obtain ⟨k, v, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hβ
-  have heq : (∑ i : Fin m, vecMulVec (u i) (star (u i))) ⊗ₖ
-      (∑ j : Fin k, vecMulVec (v j) (star (v j))) =
-      ∑ i : Fin m, ∑ j : Fin k,
-        vecMulVec (tvec (u i) (v j)) (star (tvec (u i) (v j))) := by
-    ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-    simp only [kroneckerMap_apply, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply, tvec,
-      star_mul']
-    rw [Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  rw [heq]
-  exact posSemidef_sum _ fun i _ => posSemidef_sum _ fun j _ =>
-    Matrix.posSemidef_vecMulVec_self_star _
-
 /-- Applying a CPTP operation to a density matrix produces a density matrix. -/
 theorem isDensity_apply_of_isCPTP {A B : Type*} [Fintype A] [Fintype B]
     {E : OpMap A B} (hE : IsCPTP E) {ρ : Matrix (A × B) (A × B) ℂ} (hρ : IsDensity ρ) :
@@ -430,10 +377,10 @@ theorem mem_sep_apply_prod_of_isSepCP {A B : Type*} [Fintype A] [Fintype B]
   have hN_psd : ∀ r, (N r).PosSemidef := fun r => hβ.1.mul_mul_conjTranspose_same (KB r)
   let a : Fin m → ℝ := fun r => (M r).trace.re
   let b : Fin m → ℝ := fun r => (N r).trace.re
-  have ha_nn : ∀ r, 0 ≤ a r := fun r => (trace_posSemidef_re (hM_psd r)).1
-  have hb_nn : ∀ r, 0 ≤ b r := fun r => (trace_posSemidef_re (hN_psd r)).1
-  have ha_eq : ∀ r, (M r).trace = (a r : ℂ) := fun r => (trace_posSemidef_re (hM_psd r)).2
-  have hb_eq : ∀ r, (N r).trace = (b r : ℂ) := fun r => (trace_posSemidef_re (hN_psd r)).2
+  have ha_nn : ∀ r, 0 ≤ a r := fun r => (trace_posSemidef_eq_ofReal_re (hM_psd r)).1
+  have hb_nn : ∀ r, 0 ≤ b r := fun r => (trace_posSemidef_eq_ofReal_re (hN_psd r)).1
+  have ha_eq : ∀ r, (M r).trace = (a r : ℂ) := fun r => (trace_posSemidef_eq_ofReal_re (hM_psd r)).2
+  have hb_eq : ∀ r, (N r).trace = (b r : ℂ) := fun r => (trace_posSemidef_eq_ofReal_re (hN_psd r)).2
   have hE_eq : E (α ⊗ₖ β) = ∑ r : Fin m, M r ⊗ₖ N r := by
     rw [hK (α ⊗ₖ β)]
     refine Finset.sum_congr rfl fun r _ => ?_
@@ -460,8 +407,8 @@ theorem mem_sep_apply_prod_of_isSepCP {A B : Type*} [Fintype A] [Fintype B]
       have hle : a r * b r ≤ 0 := not_lt.1 (by simpa [sPos] using hr)
       have h0 : a r * b r = 0 := le_antisymm hle (mul_nonneg (ha_nn r) (hb_nn r))
       rcases mul_eq_zero.1 h0 with ha0 | hb0
-      · simp [eq_zero_of_posSemidef_trace_zero (hM_psd r) ha0]
-      · simp [eq_zero_of_posSemidef_trace_zero (hN_psd r) hb0]
+      · simp [Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero (hM_psd r) ha0]
+      · simp [Matrix.PosSemidef.eq_zero_of_re_trace_eq_zero (hN_psd r) hb0]
     rw [← Finset.sum_subset (Finset.filter_subset _ _) (fun r _ hr => hzero r hr)]
     refine Finset.sum_congr rfl fun r hr => ?_
     have hpos : 0 < a r * b r := (Finset.mem_filter.1 hr).2
@@ -494,7 +441,7 @@ theorem globalStateRob_apply_prod_le_opGlobalRob {A B : Type*} [Fintype A] [Fint
       IsCPTP F ∧ IsSepCP (E + (t : ℂ) • F)}.Nonempty) :
     globalStateRob (E (α ⊗ₖ β)) ≤ opGlobalRob E := by
   have hρ_dens : IsDensity (α ⊗ₖ β) :=
-    ⟨posSemidef_kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
+    ⟨Matrix.PosSemidef.kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
   refine le_csInf hne ?_
   rintro t ⟨ht, F, hF, hSep⟩
   have hF_dens : IsDensity (F (α ⊗ₖ β)) := isDensity_apply_of_isCPTP hF hρ_dens
@@ -527,7 +474,7 @@ theorem stateRob_apply_prod_le_opSepRob {A B : Type*} [Fintype A] [Fintype B]
       IsSepCPTP F ∧ IsSepCP (E + (t : ℂ) • F)}.Nonempty) :
     stateRob (E (α ⊗ₖ β)) ≤ opSepRob E := by
   have hρ_dens : IsDensity (α ⊗ₖ β) :=
-    ⟨posSemidef_kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
+    ⟨Matrix.PosSemidef.kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
   refine le_csInf hne ?_
   rintro t ⟨ht, F, hF, hSep⟩
   have hF_tr : (F (α ⊗ₖ β)).trace.re = 1 := by

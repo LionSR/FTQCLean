@@ -271,21 +271,6 @@ noncomputable def smoothGrownCode : StabCode (SurfaceQubit m ⊕ SurfaceQubit m)
     (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m))
     (zzOp_isHermitian _ _) (zzOp_mem_normalizer _ _) (zzOp_toSymp_notMem_hat _ _) 0
 
-/-- `joint` is additive in the first argument. -/
-private theorem joint_add_left {ι α : Type*} (Ψ Ψ' : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    joint (Ψ + Ψ') φ = joint Ψ φ + joint Ψ' φ := by
-  funext y; simp [joint, add_mul]
-
-/-- `joint` is homogeneous in the first argument. -/
-private theorem joint_smul_left {ι α : Type*} (c : ℂ) (Ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    joint (c • Ψ) φ = c • joint Ψ φ := by
-  funext y; simp [joint, mul_assoc]
-
-/-- `joint` of zero on the left is zero. -/
-private theorem joint_zero_left {ι α : Type*} (φ : (α → F2) → ℂ) :
-    joint (0 : (ι → F2) → ℂ) φ = 0 := by
-  funext y; simp [joint]
-
 /-- The frame-corrected patch state of the smooth split for a representative `w`. -/
 noncomputable def smoothSplitPatchState (w : SurfaceMergeQubit m → F2) :
     (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ :=
@@ -387,17 +372,17 @@ theorem seamProjX_mulVec_smoothMerge_codeSpace (s : Fin m → F2)
         ← Matrix.star_eq_conjTranspose, (Matrix.mem_unitaryGroup_iff').1 hU, Matrix.mul_one,
         ← Matrix.mulVec_mulVec,
         CSSCode.seamProj_mulVec_cosetState_eq_zero (C := (surfaceMergeCode m).dual) _ _ _ h,
-        Matrix.mulVec_zero, Matrix.mulVec_zero, joint_zero_left]
+        Matrix.mulVec_zero, Matrix.mulVec_zero, AncillaMeas.joint_zero_left]
   | zero => exact ⟨0, Submodule.zero_mem _, by
-      rw [Matrix.mulVec_zero, Matrix.mulVec_zero, joint_zero_left]⟩
+      rw [Matrix.mulVec_zero, Matrix.mulVec_zero, AncillaMeas.joint_zero_left]⟩
   | add x y _ _ hx hy =>
     obtain ⟨Φx, hΦx, ex⟩ := hx
     obtain ⟨Φy, hΦy, ey⟩ := hy
     exact ⟨Φx + Φy, Submodule.add_mem _ hΦx hΦy, by
-      rw [Matrix.mulVec_add, ex, ey, Matrix.mulVec_add, joint_add_left]⟩
+      rw [Matrix.mulVec_add, ex, ey, Matrix.mulVec_add, AncillaMeas.joint_add_left]⟩
   | smul c x _ hx =>
     obtain ⟨Φ, hΦ, e⟩ := hx
     exact ⟨c • Φ, Submodule.smul_mem _ c hΦ, by
-      rw [Matrix.mulVec_smul, e, Matrix.mulVec_smul, joint_smul_left]⟩
+      rw [Matrix.mulVec_smul, e, Matrix.mulVec_smul, AncillaMeas.joint_smul_left]⟩
 
 end LatticeSurgery

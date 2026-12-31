@@ -58,6 +58,11 @@ p. 89). The phase gate is `R_{π/4}` and the `π/8` gate is `R_{π/8}`. -/
 noncomputable def rot (θ : ℝ) : Matrix F2 F2 ℂ :=
   Matrix.diagonal fun a : F2 => Complex.exp ((-1 : ℂ) ^ (a.val + 1) * θ * Complex.I)
 
+/-- The lower diagonal entry of `rot θ` is `exp(iθ)`. -/
+theorem rot_apply_one_one_eq_exp (θ : ℝ) : rot θ 1 1 = Complex.exp (θ * Complex.I) := by
+  rw [rot, Matrix.diagonal_apply_eq, show (1 : F2).val + 1 = 2 from rfl]
+  ring_nf
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit matrix `K` acting on qubit `j` of the register `ι`, with the identity on the
@@ -140,6 +145,22 @@ theorem onSite_conjTranspose (j : ι) (K : Matrix F2 F2 ℂ) : (onSite j K)ᴴ =
   by_cases h : i = j
   · subst h; simp
   · simp [Function.update_of_ne h]
+
+/-- The one-qubit Hadamard matrix is unitary. -/
+theorem hadamard_mem_unitaryGroup : Qubit.hadamard ∈ Matrix.unitaryGroup F2 ℂ := by
+  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
+    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
+  have hsq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+  ext a b
+  rw [Qubit.hadamard, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hstar,
+    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
+    norm_num
 
 end Qubit
 
@@ -262,6 +283,15 @@ theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s 
 /-- The controlled-NOT is its own inverse. -/
 theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 :=
   permMat_mul_self_of_involutive (cnotMap_invol h)
+
+/-- The controlled-NOT matrix is symmetric. -/
+theorem transpose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᵀ = cnot c t := by
+  ext s' s
+  simp only [transpose_apply, cnot, of_apply]
+  have hiff : s = Function.update s' t (s' t + s' c) ↔ s' = Function.update s t (s t + s c) := by
+    constructor <;> rintro rfl <;> funext i <;> by_cases hi : i = t <;>
+      simp [hi, h, add_assoc, F2.add_self]
+  simp only [hiff]
 
 /-- The controlled-NOT is Hermitian. -/
 theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t :=

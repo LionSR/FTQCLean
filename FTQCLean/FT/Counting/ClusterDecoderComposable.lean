@@ -85,7 +85,7 @@ contains every kernel vector of weight less than `d`, then `Φ` does not avoid `
 for every `k ≥ 1` with `(Δ + 1) ^ k < d`. -/
 theorem not_avoiding_of_fails [DecidableRel (faultGraph H).Adj] {S : Submodule F2 (F → F2)}
     {d k w Δ : ℕ} (hd : ∀ y, H *ᵥ y = 0 → #(univ.filter (y · ≠ 0)) < d → y ∈ S)
-    (hw : ∀ f, #(checks H f) ≤ w) (hΔ : ∀ f, #((faultGraph H).neighborFinset f) ≤ Δ)
+    (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w) (hΔ : ∀ f, #((faultGraph H).neighborFinset f) ≤ Δ)
     (hk : 1 ≤ k) (hkd : (Δ + 1) ^ k < d) {Φ : Finset F} (hΦ : Fails H S Φ) :
     ¬ (clusterBad H w k).Avoiding Φ := by
   classical

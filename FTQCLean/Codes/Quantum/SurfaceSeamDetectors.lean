@@ -162,23 +162,13 @@ theorem fits_iff (h : History m T) (o : Tape m T) :
 
 def problem (m T : ℕ) : DistProblem (Point m T) Unit (Slot m T) := ⟨H m T,L m T⟩
 
-private theorem norm_slice {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
-    (i : α) (f : β → F2) :
-    hammingNorm (fun p : α × β => if p.1 = i then f p.2 else 0) = hammingNorm f := by
-  simp only [hammingNorm,card_filter,Fintype.sum_prod_type]
-  rw [sum_eq_single i]
-  · simp
-  · intro j _ ne
-    simp [ne]
-  · simp
-
 private theorem norm_spike {α : Type*} [Fintype α] [DecidableEq α] (p : α) :
     hammingNorm (fun q : α => if q = p then (1 : F2) else 0) = 1 := by
   simp [hammingNorm,card_filter]
 
 private theorem fresh_weight (p : Point m T) : hammingNorm (fresh p) ≤ 5 := by
   unfold fresh
-  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_spike,norm_slice]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_spike,hammingNorm_ite_fst]
   have b := surfaceMerge_rowWeightLe_Z m p.2
   change hammingNorm ((surfaceMergeHZ m).row p.2) + 1 + hammingNorm (0 : Patches m → F2) ≤ 5
   rw [hammingNorm_zero]

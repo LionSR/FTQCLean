@@ -11,6 +11,7 @@ import QICLean.Analysis.Norm.ContractionChain
 import QICLean.Analysis.Norm.MatrixL2Contraction
 import QICLean.Channel.Dilation.KrausFamilyTraceNorm
 import QICLean.Analysis.TraceNorm.SubmatrixTraceNorm
+import QICLean.Analysis.Norm.KroneckerOperatorNorm
 
 /-!
 # The diamond norm
@@ -65,6 +66,10 @@ M. Vyalyi, *Classical and Quantum Computation*, Section 11.
 
 open Matrix
 open scoped Kronecker Matrix.Norms.L2Operator
+
+/-- The maximally entangled vector `M^{-1/2} ∑_x |x⟩|x⟩` of a system and a copy of it. -/
+noncomputable def Capacity.maxEntVec (k : Type) [Fintype k] [DecidableEq k] (p : k × k) : ℂ :=
+  if p.1 = p.2 then ((√(Fintype.card k : ℝ))⁻¹ : ℝ) else 0
 
 namespace IndependentNoise
 
@@ -232,12 +237,6 @@ theorem l2_opNorm_kronecker_one_le' {m n R : Type*} [Fintype m] [Fintype n] [Fin
     [DecidableEq n] [DecidableEq R] (A : Matrix m n ℂ) : ‖A ⊗ₖ (1 : Matrix R R ℂ)‖ ≤ ‖A‖ := by
   rw [l2_opNorm_kronecker]
   exact mul_le_of_le_one_right (norm_nonneg _) l2_opNorm_one_le
-
-/-- `‖1 ⊗ A‖ ≤ ‖A‖`. -/
-theorem l2_opNorm_one_kronecker_le' {m n R : Type*} [Fintype m] [Fintype n] [Fintype R]
-    [DecidableEq n] [DecidableEq R] (A : Matrix m n ℂ) : ‖(1 : Matrix R R ℂ) ⊗ₖ A‖ ≤ ‖A‖ := by
-  rw [l2_opNorm_kronecker]
-  exact mul_le_of_le_one_left (norm_nonneg _) l2_opNorm_one_le
 
 end Sandwich
 
@@ -432,7 +431,8 @@ theorem rectangularTraceNorm_blockExt_le (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix
           (euclideanOuterProduct u' v') * ((1 : Matrix l l ℂ) ⊗ₖ W')ᴴ)
       ≤ rectangularTraceNorm (blockExt Φ k (euclideanOuterProduct u' v')) :=
         rectangularTraceNorm_mul_conjTranspose_le _ _ _
-          ((l2_opNorm_one_kronecker_le' W).trans hW) ((l2_opNorm_one_kronecker_le' W').trans hW')
+          ((Matrix.l2_opNorm_one_kronecker_le W).trans hW) ((Matrix.l2_opNorm_one_kronecker_le
+              W').trans hW')
     _ ≤ diamondNorm Φ * rectangularTraceNorm (euclideanOuterProduct u' v') :=
         rectangularTraceNorm_blockExt_self_le Φ _
     _ ≤ diamondNorm Φ * (‖u'‖ * ‖v'‖) :=

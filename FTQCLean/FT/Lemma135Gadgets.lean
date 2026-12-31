@@ -807,7 +807,7 @@ theorem tL_mem_unitaryGroup : phL omega8 ∈ Matrix.unitaryGroup (Fin 1 → F2) 
 /-- **`T X T† = T̄ X̄ T̄†`**: the measured operator of the Steane magic-state preparation is
 `V P V†` with `V = T`, `P = X`. -/
 theorem conjOps_tL_xP (a : ℕ) : conjOps (phL omega8) (fun _ => xP) a = tBar := by
-  refine PauliFrame.matrix_eq_of_forall_mulVec fun v => funext fun s => ?_
+  refine Matrix.mulVec_injective <| funext <| fun v => funext fun s => ?_
   have h11 : (1 : F2) + 1 = 0 := rfl
   rw [conjOps, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, phL_conjTranspose,
     phL_mulVec_apply, xP, toMatrix_xz_zero_mulVec, phL_mulVec_apply, tBar_mulVec_apply,
@@ -836,7 +836,7 @@ theorem correction_eq (b : F2) :
     Unitary.mul_star_self_of_mem tL_mem_unitaryGroup
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp only [↓reduceIte, map_one, Matrix.mul_one, hV', sgn_zero, one_pow, phL_one]
-  · refine PauliFrame.matrix_eq_of_forall_mulVec fun v => funext fun s => ?_
+  · refine Matrix.mulVec_injective <| funext <| fun v => funext fun s => ?_
     simp only [show (1 : F2) ≠ 0 by decide, ↓reduceIte]
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, phL_conjTranspose, phL_mulVec_apply, zP,
       toMatrix_xz_zero_left_mulVec, phL_mulVec_apply, phL_mulVec_apply, sgn_one]

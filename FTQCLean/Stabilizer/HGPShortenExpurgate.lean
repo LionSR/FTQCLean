@@ -65,10 +65,6 @@ theorem mulVec_eq_submatrix_mulVec {r : Type*} (H : Matrix r n F2) {S : Finset n
     Finset.sum_eq_zero fun j _ => by rw [hc j.val (not_not.1 j.property), mul_zero]
   rw [h0, add_zero]
 
-/-- The zero extension of a word on the remaining bits. -/
-def extendZero {S : Finset n} (y : {j // j ∉ S} → F2) : n → F2 :=
-  fun j => if h : j ∈ S then 0 else y ⟨j, h⟩
-
 omit [Fintype n] in
 theorem extendZero_vanish {S : Finset n} (y : {j // j ∉ S} → F2) :
     ∀ j ∈ S, extendZero y j = 0 := fun j hj => by

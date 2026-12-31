@@ -171,11 +171,7 @@ theorem braket_psiMinus_psiPlus (X : Op ι) :
 
 /-! ### Matrix elements of Pauli matrices -/
 
-theorem ite_pos' {α : Type*} {c : Prop} [Decidable c] (h : c) (a b : α) :
-    (if c then a else b) = a := by simp [h]
 
-theorem ite_neg' {α : Type*} {c : Prop} [Decidable c] (h : ¬c) (a b : α) :
-    (if c then a else b) = b := by simp [h]
 
 /-- The phase `i^(#Y)` of `σ_v`. -/
 noncomputable def phaseY (v : Symp ι F2) : ℂ := Complex.I ^ ((Pauli.numY v : ℕ) : ZMod 4).val
@@ -185,22 +181,22 @@ theorem pauli_zero_zero (v : Symp ι F2) :
   rw [pauli_apply]
   by_cases h : Symp.x v = 0
   · simp [h, phaseY]
-  · rw [ite_neg' (fun h' => h (by rw [zero_add] at h'; exact h'.symm)), ite_neg' h]
+  · rw [if_neg (fun h' => h (by rw [zero_add] at h'; exact h'.symm)), if_neg h]
 
 theorem sum_pauli_row (v : Symp ι F2) :
     ∑ b, pauli v 0 b = phaseY v * (-1) ^ (Symp.z v ⬝ᵥ Symp.x v).val := by
   rw [Finset.sum_eq_single (Symp.x v)]
-  · rw [pauli_apply, ite_pos' (F2.vec_add_self _).symm, phaseY]
+  · rw [pauli_apply, if_pos (F2.vec_add_self _).symm, phaseY]
   · intro b _ hb
-    rw [pauli_apply, ite_neg']
-    intro h; apply hb; rw [eq_add_comm, zero_add] at h; exact h
+    rw [pauli_apply, if_neg]
+    intro h; apply hb; rw [F2.vec_eq_add_comm, zero_add] at h; exact h
   · simp
 
 theorem sum_pauli_col (v : Symp ι F2) : ∑ a, pauli v a 0 = phaseY v := by
   rw [Finset.sum_eq_single (Symp.x v)]
-  · rw [pauli_apply, ite_pos' (zero_add _).symm, phaseY]; simp
+  · rw [pauli_apply, if_pos (zero_add _).symm, phaseY]; simp
   · intro a _ ha
-    rw [pauli_apply, ite_neg']
+    rw [pauli_apply, if_neg]
     intro h; exact ha (by rw [h, zero_add])
   · simp
 
@@ -210,8 +206,8 @@ theorem sum_pauli_all (v : Symp ι F2) :
   have h : ∀ b, ∑ a, pauli v a b = phaseY v * (-1) ^ (Symp.z v ⬝ᵥ b).val := by
     intro b
     rw [Finset.sum_eq_single (b + Symp.x v)]
-    · rw [pauli_apply, ite_pos' rfl, phaseY]
-    · intro a _ ha; rw [pauli_apply, ite_neg' ha]
+    · rw [pauli_apply, if_pos rfl, phaseY]
+    · intro a _ ha; rw [pauli_apply, if_neg ha]
     · simp
   simp only [h, ← Finset.mul_sum]
   have h2 : ∑ b : ι → F2, (-1 : ℂ) ^ (Symp.z v ⬝ᵥ b).val =
@@ -236,7 +232,7 @@ theorem braket_psiMinus_pauli_psiPlus {v : Symp ι F2} (hv : v = 0 ∨ flagInd v
     linear_combination -this
   · have hf : Symp.z v ⬝ᵥ Symp.x v = 0 ∧ Symp.x v ≠ 0 ∧ Symp.z v ≠ 0 := by
       by_contra h; simp [flagInd, h] at hv
-    rw [ite_neg' hf.2.1, ite_neg' hf.2.2, hf.1]
+    rw [if_neg hf.2.1, if_neg hf.2.2, hf.1]
     simp
 
 theorem pauli_zero : pauli (0 : Symp ι F2) = 1 := by
@@ -415,7 +411,7 @@ theorem two_pow_smul_zeroState :
   simp only [diagonal_apply]
   by_cases h : a = b
   · subst h
-    rw [Finset.sum_congr rfl fun z _ => ite_pos' rfl _ _]
+    rw [Finset.sum_congr rfl fun z _ => if_pos rfl]
     have : ∑ z : ι → F2, (-1 : ℂ) ^ (z ⬝ᵥ a).val = if a = 0 then 2 ^ Fintype.card ι else 0 :=
       F2.sum_neg_one_pow_dotProduct a
     rw [this]

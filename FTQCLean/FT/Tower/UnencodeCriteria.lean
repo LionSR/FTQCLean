@@ -131,10 +131,10 @@ theorem IsDecoding.of_checks {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
       U.outX g + trX (U.frag.flipIn (extendInl g) 0) = 0)
     (hsZ : ∀ g : Symp G.B F2, Symp.weight g ≤ t →
       U.outZ g + trZ (U.frag.flipIn (extendInl g) 0) = 0)
-    (ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
-      trX (U.frag.flipIn (zAt (.inr a)) 0) = 0)
-    (ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
-      trZ (U.frag.flipIn (zAt (.inr a)) 0) = 0) :
+    (ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (Symp.eZ (.inr a)) 0) (.inr U.out) +
+      trX (U.frag.flipIn (Symp.eZ (.inr a)) 0) = 0)
+    (ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (Symp.eZ (.inr a)) 0) (.inr U.out) +
+      trZ (U.frag.flipIn (Symp.eZ (.inr a)) 0) = 0) :
     U.IsDecoding V t lx lz trX trZ RU where
   correctX _ _ hl hdec := correct_of_checks U.outX U.outX_add lx trX trX_add hiso hlx
     (fun m hm => ⟨hflip m hm, hX m hm⟩) hsX hl hdec
@@ -202,14 +202,14 @@ variable {Out O : Type} (X : OutCirc Out O)
 /-- **The hypothesis at level `0` from single-qubit `Z` errors** (Gottesman `1310.2984v3`,
 Section 6, lines 441–502): the final error of a `Z`-type input error is the sum of those of its
 single-qubit components, so the hypothesis `h0` of `Gadgets.Unenc.isSound_levW` holds for a
-subspace `Sp` of Pauli errors once it holds for every input error `zAt q`. -/
+subspace `Sp` of Pauli errors once it holds for every input error `Symp.eZ q`. -/
 theorem comap_outFrame_mem_of_zAt {Sp : Submodule F2 (Symp O F2)}
-    (h : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0) ∈ Sp) :
+    (h : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (Symp.eZ q) 0) ∈ Sp) :
     ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
       Symp.comap X.out (X.circ.frag.outFrame v 0) ∈ Sp := by
   intro v hv
   suffices hs : ∀ s : Finset X.circ.Q,
-      Symp.comap X.out (X.circ.frag.outFrame (∑ q ∈ s, zAt q) 0) ∈ Sp by
+      Symp.comap X.out (X.circ.frag.outFrame (∑ q ∈ s, Symp.eZ q) 0) ∈ Sp by
     rw [eq_sum_zAt hv]
     exact hs _
   intro s

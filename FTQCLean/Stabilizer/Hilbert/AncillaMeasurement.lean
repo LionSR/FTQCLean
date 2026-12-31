@@ -187,25 +187,13 @@ section Hadamard
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-omit [Fintype κ] [DecidableEq κ] in
-private theorem eq_iff' (j : κ) (t s : κ → F2) :
-    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-  constructor
-  · rintro rfl
-    exact ⟨fun _ _ => rfl, rfl⟩
-  · rintro ⟨hne, hj⟩
-    ext i
-    by_cases hi : i = j
-    · subst hi; exact hj
-    · exact hne i hi
-
 /-- The Hadamard gate on qubit `j` is `(X_j + Z_j) / √2` (Gottesman, eq. (6.5)). -/
 theorem hadamard_eq_smul (j : κ) :
     Clifford.hadamard j = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (toMatrix (X j) + toMatrix (Z j)) := by
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
     toMatrix_Z_apply]
-  simp only [Qubit.eq_add_single_iff j t s, eq_iff' j t s]
+  simp only [Qubit.eq_add_single_iff j t s, Function.eq_iff_forall_ne_and j t s]
   by_cases h : ∀ i ≠ j, t i = s i
   · rcases F2.eq_zero_or_eq_one (t j) with ht | ht <;>
       rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;>
@@ -405,12 +393,6 @@ theorem ancBranch_pauliMeasCircuit (P : Pauli ι) (ψ : (ι → F2) → ℂ) (b 
   rw [pauliMeasCircuit_mulVec]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
 
-/-- The two Kraus operators add up to the identity. -/
-theorem measProj_zero_add_measProj_one (P : Pauli ι) : measProj P 0 + measProj P 1 = 1 := by
-  rw [measProj_zero_eq, measProj_one_eq, ← smul_add, add_add_sub_cancel, ← two_smul ℂ (1 : _),
-    smul_smul]
-  norm_num
-
 /-- For a Hermitian Pauli operator `P` the Kraus operators `(1 ± P)/2` are orthogonal
 projectors. -/
 theorem conjTranspose_measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
@@ -425,7 +407,7 @@ theorem sum_star_ancBranch_pauliMeasCircuit {P : Pauli ι} (hP : P.IsHermitian)
         ancBranch b (pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0)) = star ψ ⬝ᵥ ψ := by
   simp only [ancBranch_pauliMeasCircuit, Matrix.star_mulVec_dotProduct_mulVec,
     conjTranspose_measProj_mul_self hP]
-  rw [F2.sum_eq, ← dotProduct_add, ← Matrix.add_mulVec, measProj_zero_add_measProj_one,
+  rw [F2.sum_eq, ← dotProduct_add, ← Matrix.add_mulVec, Pauli.measProj_zero_add_measProj_one,
     Matrix.one_mulVec]
 
 /-- **Measuring a stabilizer element does not disturb a codeword.** If `(-1)^b P` stabilizes
@@ -840,7 +822,7 @@ theorem rot_eq_cos_smul_sub_sin_smul (θ : ℝ) (i : ι) :
     simp [Qubit.rot, hexp]
   · simp only [hts, ↓reduceIte, smul_zero, sub_zero]
     split_ifs with h
-    · have hi : t i ≠ s i := fun hi => hts ((eq_iff' i t s).2 ⟨h, hi⟩)
+    · have hi : t i ≠ s i := fun hi => hts ((Function.eq_iff_forall_ne_and i t s).2 ⟨h, hi⟩)
       simp [Qubit.rot, Matrix.diagonal_apply_ne _ hi]
     · rfl
 

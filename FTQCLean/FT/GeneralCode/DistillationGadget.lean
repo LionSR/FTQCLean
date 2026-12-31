@@ -863,11 +863,6 @@ theorem rot_zero_zero (θ : ℝ) :
   push_cast
   simp
 
-theorem rot_one_one (θ : ℝ) : Qubit.rot θ 1 1 = Complex.exp ((θ : ℂ) * Complex.I) := by
-  rw [rot_apply_self]
-  congr 1
-  simp [ZMod.val_one]
-
 theorem star_exp_ofReal_mul_I (r : ℝ) :
     star (Complex.exp ((r : ℂ) * Complex.I)) = Complex.exp (((-r : ℝ) : ℂ) * Complex.I) := by
   rw [Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
@@ -897,20 +892,20 @@ theorem slot_phase (x o : F2) :
     ring
   · have h1 : (0 : F2) + 1 = 1 := by decide
     simp only [ite_true, h1, show (1 : F2) ≠ 0 by decide, ite_false, rot_zero_zero,
-      rot_one_one, star_exp_ofReal_mul_I, one_mul, ← Complex.exp_add]
+      Qubit.rot_apply_one_one_eq_exp, star_exp_ofReal_mul_I, one_mul, ← Complex.exp_add]
     symm
     convert Complex.exp_zero using 2
     push_cast
     ring
   · simp only [show (1 : F2) ≠ 0 by decide, ite_false, ite_true, add_zero, corrS, hI3,
-      rot_one_one, star_exp_ofReal_mul_I, ← Complex.exp_add]
+      Qubit.rot_apply_one_one_eq_exp, star_exp_ofReal_mul_I, ← Complex.exp_add]
     rw [← hmI]
     congr 1
     push_cast
     ring
   · have h1 : (1 : F2) + 1 = 0 := by decide
     simp only [show (1 : F2) ≠ 0 by decide, ite_false, h1, corrS, one_pow, one_mul,
-      rot_zero_zero, rot_one_one, star_exp_ofReal_mul_I, ← Complex.exp_add]
+      rot_zero_zero, Qubit.rot_apply_one_one_eq_exp, star_exp_ofReal_mul_I, ← Complex.exp_add]
     symm
     convert Complex.exp_zero using 2
     push_cast

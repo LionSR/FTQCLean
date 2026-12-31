@@ -342,14 +342,6 @@ theorem hammingNorm_ite_snd {α β : Type*} [Fintype α] [Fintype β] [Decidable
   rw [Finset.sum_eq_single b₀ (fun b _ hb => by simp [hb]) (by simp)]
   simp
 
-omit [DecidableEq M] in
-theorem hammingNorm_ite_fst {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] (a₀ : α)
-    (f : β → F2) :
-    hammingNorm (fun p : α × β => if p.1 = a₀ then f p.2 else 0) = hammingNorm f := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single a₀ (fun b _ hb => by simp [hb]) (by simp)]
-  simp
-
 omit [Fintype R] [DecidableEq R] in
 variable (C H) in
 /-- The number of `X`-checks on the qubit `(c₁, a)`. -/

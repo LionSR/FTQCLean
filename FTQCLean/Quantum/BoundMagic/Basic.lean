@@ -48,9 +48,6 @@ theorem add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
   funext i
   simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
 
-theorem eq_add_comm {ι : Type*} (t s x : ι → F2) : t = s + x ↔ s = t + x := by
-  constructor <;> rintro rfl <;> rw [add_add_cancel]
-
 end Signs
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -87,7 +84,7 @@ theorem theta_mul_self (v : Symp ι F2) : theta v * theta v = 1 :=
 theorem transpose_pauli (v : Symp ι F2) : (pauli v)ᵀ = theta v • pauli v := by
   ext t s
   rw [transpose_apply, Matrix.smul_apply, pauli_apply, pauli_apply]
-  simp only [← eq_add_comm t s]
+  simp only [← F2.vec_eq_add_comm t s]
   split_ifs with h
   · subst h
     rw [dotProduct_add, F2.neg_one_pow_val_add, theta, smul_eq_mul]

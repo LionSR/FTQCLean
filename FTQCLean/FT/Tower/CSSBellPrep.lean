@@ -334,7 +334,8 @@ theorem act_prepAt (Pl : Finset R) (a : R) (v : Symp R F2) :
   unfold prepAt
   split_ifs <;> rfl
 
-theorem act_cnotOr {c t : R} (h : c ≠ t) (v : Symp R F2) : (cnotOr c t).act v = cnotAct c t v := by
+theorem act_cnotOr {c t : R} (h : c ≠ t) (v : Symp R F2) : (cnotOr c t).act v =
+    Symp.cnotAct c t v := by
   simp only [cnotOr, h, ↓reduceDIte]
   rfl
 
@@ -398,18 +399,18 @@ theorem foldl_cnotOr (Ctl : R → Prop) (L : List (R × R))
     have hne : c ≠ t := fun h => hct.2 (h ▸ hct.1)
     have hL' : ∀ pr ∈ L, Ctl pr.1 ∧ ¬ Ctl pr.2 := fun pr h => hL pr (List.mem_cons_of_mem _ h)
     rw [List.map_cons, List.foldl_cons, act_cnotOr hne, ih hL']
-    have h1 : ∀ pr ∈ L, cnotAct c t v (.inl pr.1) = v (.inl pr.1) := fun pr h => by
+    have h1 : ∀ pr ∈ L, Symp.cnotAct c t v (.inl pr.1) = v (.inl pr.1) := fun pr h => by
       have : pr.1 ≠ t := fun e => hct.2 (e ▸ (hL' pr h).1)
-      simp [cnotAct, this]
-    have h2 : ∀ pr ∈ L, cnotAct c t v (.inr pr.2) = v (.inr pr.2) := fun pr h => by
+      simp [Symp.cnotAct, this]
+    have h2 : ∀ pr ∈ L, Symp.cnotAct c t v (.inr pr.2) = v (.inr pr.2) := fun pr h => by
       have : pr.2 ≠ c := fun e => (hL' pr h).2 (e ▸ hct.1)
-      simp [cnotAct, this]
+      simp [Symp.cnotAct, this]
     funext s
     rcases s with a | a
     · simp only [Symp.mk_inl, List.map_cons, List.sum_cons]
       rw [List.map_congr_left (g := fun pr => if pr.2 = a then v (.inl pr.1) else 0)
         fun pr hpr => by rw [h1 pr hpr]]
-      simp only [cnotAct, Symp.mk_inl, Function.update_apply, Symp.x_apply]
+      simp only [Symp.cnotAct, Symp.mk_inl, Function.update_apply, Symp.x_apply]
       by_cases ha : a = t
       · subst ha
         simp only [ite_true]
@@ -419,7 +420,7 @@ theorem foldl_cnotOr (Ctl : R → Prop) (L : List (R × R))
     · simp only [Symp.mk_inr, List.map_cons, List.sum_cons]
       rw [List.map_congr_left (g := fun pr => if pr.1 = a then v (.inr pr.2) else 0)
         fun pr hpr => by rw [h2 pr hpr]]
-      simp only [cnotAct, Symp.mk_inr, Function.update_apply, Symp.z_apply]
+      simp only [Symp.cnotAct, Symp.mk_inr, Function.update_apply, Symp.z_apply]
       by_cases ha : a = c
       · subst ha
         simp only [ite_true]

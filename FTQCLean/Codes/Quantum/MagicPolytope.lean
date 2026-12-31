@@ -35,9 +35,6 @@ open Matrix Finset MagicTwirl
 
 namespace MagicPolytope
 
-/-- The Pauli matrices `X, Y, Z`, indexed by `Fin 3`. -/
-noncomputable def sigma : Fin 3 → Matrix F2 F2 ℂ := ![sigmaX, sigmaY, sigmaZ]
-
 /-- The one-qubit operator with Bloch vector `r`: `(1 + r_x X + r_y Y + r_z Z) / 2`. -/
 noncomputable def bloch (r : Fin 3 → ℝ) : Matrix F2 F2 ℂ :=
   (2 : ℂ)⁻¹ • (1 + ∑ i, r i • sigma i)

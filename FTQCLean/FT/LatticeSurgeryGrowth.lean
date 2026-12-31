@@ -103,13 +103,6 @@ theorem synProj_fixed {A : Matrix (ι → F2) (ι → F2) ℂ} {r : ℕ} {M : Fi
     (hψ : A *ᵥ ψ = ψ) : A *ᵥ (AncillaMeas.synProj M s *ᵥ ψ) = AncillaMeas.synProj M s *ᵥ ψ := by
   rw [Matrix.mulVec_mulVec, (commute_synProj h s).eq, ← Matrix.mulVec_mulVec, hψ]
 
-/-- The outcome projectors of a measurement sum to the identity. -/
-theorem sum_synProj' {r : ℕ} (M : Fin r → Pauli ι) : ∑ s, AncillaMeas.synProj M s = 1 := by
-  rw [← Finset.sum_fiberwise Finset.univ (fun s : Fin r → F2 => ∑ j, s j),
-    show (Finset.univ : Finset F2) = {0, 1} from rfl, Finset.sum_pair (by decide)]
-  simp only [LatticeSurgery.sum_synProj_eq_measProj]
-  exact AncillaMeas.measProj_zero_add_measProj_one _
-
 /-- Measuring two families of checks on a nonzero state leaves a nonzero branch. -/
 theorem exists_twoRound_branch_ne_zero {r r' : ℕ} (M : Fin r → Pauli ι) (N : Fin r' → Pauli ι)
     {ψ : (ι → F2) → ℂ} (hψ : ψ ≠ 0) :
@@ -118,7 +111,7 @@ theorem exists_twoRound_branch_ne_zero {r r' : ℕ} (M : Fin r → Pauli ι) (N 
   push Not at hcon
   apply hψ
   have e : ∑ s, ∑ t, AncillaMeas.synProj M s *ᵥ (AncillaMeas.synProj N t *ᵥ ψ) = ψ := by
-    simp only [← Matrix.mulVec_sum, ← Matrix.sum_mulVec, sum_synProj', Matrix.one_mulVec]
+    simp only [← Matrix.mulVec_sum, ← Matrix.sum_mulVec, AncillaMeas.sum_synProj, Matrix.one_mulVec]
   rw [← e]
   exact Finset.sum_eq_zero fun s _ => Finset.sum_eq_zero fun t _ => hcon s t
 
@@ -176,10 +169,10 @@ noncomputable def cosetW (W : Submodule F2 (ι → F2)) (u : ι → F2) : (ι �
 theorem synProj_ofZ_mulVec (s : Fin r' → F2) (φ : (ι → F2) → ℂ) :
     AncillaMeas.synProj (fun k => Pauli.ofZ (hz k)) s *ᵥ φ =
       fun y => if (fun k => hz k ⬝ᵥ y) = s then φ y else 0 := by
-  have hφ : φ = ∑ v, φ v • PlanarInjection.basisVec v := by
+  have hφ : φ = ∑ v, φ v • CSSCode.basisVec v := by
     funext y
-    simp [PlanarInjection.basisVec, Finset.sum_apply]
-  have hmem : ∀ v, PlanarInjection.basisVec v ∈
+    simp [CSSCode.basisVec, Finset.sum_apply]
+  have hmem : ∀ v, CSSCode.basisVec v ∈
       Pauli.syndromeSpace (fun k => Pauli.ofZ (hz k)) (fun k => hz k ⬝ᵥ v) :=
     fun v k => toMatrix_ofZ_mulVec_basisVec _ _
   conv_lhs => rw [hφ, Matrix.mulVec_sum]
@@ -187,10 +180,10 @@ theorem synProj_ofZ_mulVec (s : Fin r' → F2) (φ : (ι → F2) → ℂ) :
   funext y
   rw [Finset.sum_apply, Finset.sum_eq_single y]
   · by_cases hy : (fun k => hz k ⬝ᵥ y) = s
-    · simp [hy, PlanarInjection.basisVec]
+    · simp [hy, CSSCode.basisVec]
     · simp [Ne.symm hy, hy]
   · intro v _ hv
-    split_ifs <;> simp [PlanarInjection.basisVec, Ne.symm hv]
+    split_ifs <;> simp [CSSCode.basisVec, Ne.symm hv]
   · simp
 
 omit [DecidableEq ι] in

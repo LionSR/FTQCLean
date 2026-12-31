@@ -655,7 +655,7 @@ theorem pauliBell_comp_decodePair (M : (Matrix G G F2)ˣ) (v : Symp G F2) :
     (decodeLabel M v) * (-1) ^ ((Symp.z v ᵥ* Mi) ⬝ᵥ a).val else 0) * amp (G → F2))
   by_cases hb : b = a + (M : Matrix G G F2) *ᵥ Symp.x v
   · rw [ite_eq_left (hiff.2 hb), ite_eq_left hb, hdot]
-    have h := star_I_pow_mul_self (Pauli.numY (decodeLabel M v))
+    have h := Complex.star_I_pow_mul_self (Pauli.numY (decodeLabel M v))
     linear_combination (-(Complex.I ^ Pauli.numY v * (-1) ^ ((Symp.z v ᵥ* Mi) ⬝ᵥ a).val *
       amp (G → F2))) * h
   · rw [ite_eq_right fun h => hb (hiff.1 h), ite_eq_right hb]
@@ -664,8 +664,8 @@ theorem pauliBell_comp_decodePair (M : (Matrix G G F2)ˣ) (v : Symp G F2) :
 /-- The phase of `BB84.pauliBell_comp_decodePair` has modulus one. -/
 theorem star_phase_mul_phase (m k : ℕ) :
     star (Complex.I ^ m * star (Complex.I ^ k)) * (Complex.I ^ m * star (Complex.I ^ k)) = 1 := by
-  have h1 := star_I_pow_mul_self m
-  have h2 := star_I_pow_mul_self k
+  have h1 := Complex.star_I_pow_mul_self m
+  have h2 := Complex.star_I_pow_mul_self k
   rw [star_mul', star_star]
   linear_combination (star (Complex.I ^ k) * Complex.I ^ k) * h1 + h2
 

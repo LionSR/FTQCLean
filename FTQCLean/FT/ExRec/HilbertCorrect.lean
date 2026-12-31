@@ -437,7 +437,7 @@ theorem filter_mul_starDecode_of_forall_mem {Z : Type*} [Fintype Z] {s : ℕ}
     ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen s) *
         ((F.embed z)ᴴ * lead) = (F.embed z)ᴴ * lead := by
   have hPi : (S.errorSpace s).projMatrix * lead = lead :=
-    PauliFrame.matrix_eq_of_forall_mulVec fun v => by
+    Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec, (S.errorSpace s).projMatrix_mulVec_of_mem (h v)]
   calc ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen s) *
         ((F.embed z)ᴴ * lead)

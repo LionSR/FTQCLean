@@ -229,7 +229,7 @@ theorem op_true_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → �
   obtain ⟨c, -, -, hcs, hct, rfl⟩ := hg'
   funext y
   change (Pauli.toMatrix (Pauli.ofX _) *ᵥ _) y = _
-  rw [SurfaceUniversal.toMatrix_ofX_mulVec_apply, rotEin_mulVec_apply, rotEin_mulVec_apply]
+  rw [Pauli.toMatrix_ofX_mulVec_apply, rotEin_mulVec_apply, rotEin_mulVec_apply]
   cases hcD : patchD L c.1 c.2
   · have h0 := resD_vec_checkSupp_start h1 hcD hcs
     have hA : vec L (checkSupp (start L) c) ∈ ancSpan L := Submodule.subset_span ⟨hg, h0⟩
@@ -301,7 +301,7 @@ theorem rotEin_X (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ) :
   have h1 : 1 ≤ L := by omega
   funext y
   change _ = (Pauli.toMatrix (Pauli.ofX (X0 L)) *ᵥ _) y
-  simp only [rotEin_mulVec_apply, SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+  simp only [rotEin_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply]
   rw [← (padD_logical h1).1, resD_add, resD_padD h1, padD_add, add_add_add_self]
 
 /-- `Z̄` of the patch is `Z̄_D`. -/
@@ -339,8 +339,8 @@ theorem rotEout_mem (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ)
     funext x
     have hx := congrFun hfix (padR L x)
     change (Pauli.toMatrix (Pauli.ofX _) *ᵥ φ) _ = _ at hx
-    rw [SurfaceUniversal.toMatrix_ofX_mulVec_apply] at hx
-    rw [CSSCode.checkGenerators_inl, SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+    rw [Pauli.toMatrix_ofX_mulVec_apply] at hx
+    rw [CSSCode.checkGenerators_inl, Pauli.toMatrix_ofX_mulVec_apply,
       rotEout_mulVec_apply, rotEout_mulVec_apply, padR_add]
     exact hx
   · obtain ⟨hchk, hvec⟩ := padR_hgpHZ h1 c
@@ -381,9 +381,9 @@ theorem rotEout_Z (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ) :
       Pauli.toMatrix (Pauli.ofX (surfaceXLog (L - 1))) *ᵥ (rotEout L *ᵥ φ) := by
   have h1 : 1 ≤ L := by omega
   funext x
-  rw [rotEout_mulVec_apply, SurfaceUniversal.toMatrix_ofX_mulVec_apply, rotEout_mulVec_apply,
+  rw [rotEout_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, rotEout_mulVec_apply,
     padR_add, (padR_logical h1).2]
-  exact SurfaceUniversal.toMatrix_ofX_mulVec_apply _ _ _
+  exact Pauli.toMatrix_ofX_mulVec_apply _ _ _
 
 /-- **The patch inside the register of the rotation** (the instance of `RotationEmbedding`),
 for every `L ≥ 2`. -/

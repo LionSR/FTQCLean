@@ -89,17 +89,6 @@ noncomputable def zMat : Matrix F2 F2 ℂ := diagonal fun b : F2 => (-1 : ℂ) ^
 /-- The single-qubit `X` matrix. -/
 noncomputable def xMat : Matrix F2 F2 ℂ := Matrix.of fun a b : F2 => if a = b then 0 else 1
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem eq_iff_forall_ne_and (j : ι) (t s : ι → F2) :
-    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-  constructor
-  · rintro rfl; exact ⟨fun _ _ => rfl, rfl⟩
-  · rintro ⟨h, hj⟩
-    funext i
-    by_cases hi : i = j
-    · subst hi; exact hj
-    · exact h i hi
-
 theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite j zMat := by
   ext t s
   rw [toMatrix_Z_apply, Qubit.onSite_apply]
@@ -107,7 +96,7 @@ theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite
   · subst hts
     simp [zMat]
   · by_cases h : ∀ i ≠ j, t i = s i
-    · have hj : t j ≠ s j := fun hj => hts ((eq_iff_forall_ne_and j t s).2 ⟨h, hj⟩)
+    · have hj : t j ≠ s j := fun hj => hts ((Function.eq_iff_forall_ne_and j t s).2 ⟨h, hj⟩)
       rw [ite_eq_right hts, ite_eq_left h, zMat, diagonal_apply_ne _ hj]
     · rw [ite_eq_right hts, ite_eq_right h]
 

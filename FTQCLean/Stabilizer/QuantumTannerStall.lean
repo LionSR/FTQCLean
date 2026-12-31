@@ -37,6 +37,8 @@ open Finset LinearCode
 
 namespace QuantumTanner
 
+open SingleShot (ov)
+
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 

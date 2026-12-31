@@ -47,7 +47,7 @@ theorem trS_single (t : G) (p : G ⊕ G) :
 
 omit [DecidableEq G] in
 theorem row_mem_dual (a b : G → F2) (g : G) :
-    (HX a b).row g ∈ (CSSCode.abelianTwoBlock a b).C_Z.dual :=
+    (circTwoBlockHX a b).row g ∈ (CSSCode.abelianTwoBlock a b).C_Z.dual :=
   (CSSCode.abelianTwoBlock a b).orth (row_mem a b g)
 
 /-- **Two unit products give even exponents.** -/
@@ -56,13 +56,14 @@ theorem four_mul_eq_zero_of_unit_products {a b : G → F2} {e : G ⊕ G → ZMod
       diagGate e *ᵥ (CSSCode.abelianTwoBlock a b).cosetState u ∈
         (CSSCode.abelianTwoBlock a b).toStabCode.codeSpace)
     {q₀ q₁ g h g' h' : G}
-    (h₁ : (HX a b).row g * (HX a b).row h = Pi.single (Sum.inl q₀) 1)
-    (h₂ : (HX a b).row g' * (HX a b).row h' = Pi.single (Sum.inr q₁) 1) (q : G ⊕ G) :
+    (h₁ : (circTwoBlockHX a b).row g * (circTwoBlockHX a b).row h = Pi.single (Sum.inl q₀) 1)
+    (h₂ : (circTwoBlockHX a b).row g' * (circTwoBlockHX a b).row h' =
+        Pi.single (Sum.inr q₁) 1) (q : G ⊕ G) :
     4 * e q = 0 := by
   set Q := CSSCode.abelianTwoBlock a b
   -- every single qubit is a product of two translated rows
   have hsingle : ∀ p : G ⊕ G, ∃ g₁ h₁ : G,
-      (HX a b).row g₁ * (HX a b).row h₁ = Pi.single p 1 := by
+      (circTwoBlockHX a b).row g₁ * (circTwoBlockHX a b).row h₁ = Pi.single p 1 := by
     rintro (p | p)
     · refine ⟨g - (q₀ - p), h - (q₀ - p), ?_⟩
       rw [← trS_row, ← trS_row, ← trS_mul, h₁, trS_single]
@@ -85,7 +86,7 @@ theorem four_mul_eq_zero_of_unit_products {a b : G → F2} {e : G ⊕ G → ZMod
     refine ⟨_, row_mem a b g₁, ?_⟩
     have := congrFun hp p
     simp only [Pi.mul_apply, Pi.single_eq_same] at this
-    rcases F2.eq_zero_or_eq_one ((HX a b).row g₁ p) with h0 | h0
+    rcases F2.eq_zero_or_eq_one ((circTwoBlockHX a b).row g₁ p) with h0 | h0
     · rw [h0, zero_mul] at this
       exact absurd this zero_ne_one
     · exact h0
@@ -98,13 +99,15 @@ namespace BB144
 open TwoBlockDiagonalGates GrossCode
 
 theorem row_mul_row₁ :
-    (HX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 1) *
-        (HX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 2) = Pi.single (Sum.inl (0, 0)) 1 := by
+    (circTwoBlockHX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 1) *
+        (circTwoBlockHX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 2) = Pi.single (Sum.inl (0,
+            0)) 1 := by
   decide +kernel
 
 theorem row_mul_row₂ :
-    (HX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 3) *
-        (HX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (1, 0) = Pi.single (Sum.inr (0, 0)) 1 := by
+    (circTwoBlockHX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 3) *
+        (circTwoBlockHX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (1, 0) = Pi.single (Sum.inr (0,
+            0)) 1 := by
   decide +kernel
 
 /-- **The gross code has no transversal non-Clifford diagonal gate**: every transversal gate

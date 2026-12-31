@@ -39,11 +39,6 @@ namespace CSSCode.IsHorizontalSplit
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {C : CSSCode ι} {VX VZ : LinearCode F2 ι}
   {P : ι → Prop} (S : C.IsHorizontalSplit VX VZ P)
 
-omit [Fintype ι] [Fintype κ] in
-theorem finrank_comap_equiv (e : ι ≃ κ) (D : LinearCode F2 ι) :
-    finrank F2 (D.comap (LinearEquiv.funCongrLeft F2 F2 e).toLinearMap) = finrank F2 D := by
-  rw [Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
-
 /-- Relabelling the qubits does not change the number of logical qubits of the horizontal
 subsystem code. -/
 theorem numLogical_reindex (e : ι ≃ κ) :
@@ -51,7 +46,7 @@ theorem numLogical_reindex (e : ι ≃ κ) :
   have h1 := (S.reindex e).numLogical_add
   have h2 := S.numLogical_add
   have h3 : Fintype.card κ = Fintype.card ι := (Fintype.card_congr e).symm
-  have h4 : finrank F2 (C.reindex e).C_X = finrank F2 C.C_X := finrank_comap_equiv e C.C_X
+  have h4 : finrank F2 (C.reindex e).C_X = finrank F2 C.C_X := CSSCode.finrank_comap e C.C_X
   have h5 : finrank F2 ((C.reindex e).C_Z ⊔
       VZ.comap (LinearEquiv.funCongrLeft F2 F2 e).toLinearMap : LinearCode F2 κ) =
       finrank F2 (C.C_Z ⊔ VZ : LinearCode F2 ι) := by

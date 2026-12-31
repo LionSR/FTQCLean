@@ -417,4 +417,9 @@ theorem HasParams.toClassical [DecidableEq K] [Fintype K] {C : LinearCode K ι} 
   rw [← h.finrank_eq, ← Nat.card_coe_set_eq, ← Nat.card_eq_fintype_card]
   exact Module.natCard_eq_pow_finrank (K := K) (V := C)
 
+/-- The zero extension of a word on the bits outside `S`. -/
+def extendZero {ι : Type*} [DecidableEq ι] {S : Finset ι} (y : {j // j ∉ S} → ZMod 2) : ι →
+    ZMod 2 :=
+  fun j => if h : j ∈ S then 0 else y ⟨j, h⟩
+
 end LinearCode

@@ -47,6 +47,7 @@ Toffoli (`CCX`) and `CCZ` gates (`ℂ⁴ ⊗ ℂ²`) and the `k`-controlled NOT 
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder
 
 namespace HarrowNielsen

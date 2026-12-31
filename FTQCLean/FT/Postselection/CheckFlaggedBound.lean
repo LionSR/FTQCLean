@@ -142,14 +142,15 @@ theorem fm_eq (k : Fin N) : fm k = frameM (raw k).1 (raw k).2 := by
     List.getElem?_eq_getElem (by rw [faults_length]; exact k.isLt)]; rfl
 
 theorem frame_fault (k : Fin N) : (frame (fault k).1 (fault k).2).1 = (if (fm k).1 then 1 else 0) ∧
-    (frame (fault k).1 (fault k).2).2.toSymp = Symp.mk (vec (fm k).2.1) (vec (fm k).2.2) := by
+    (frame (fault k).1 (fault k).2).2.toSymp = Symp.mk (maskVec (fm k).2.1) (maskVec (fm k).2.2) :=
+        by
   obtain ⟨h1, h2, h3⟩ := frame_eq (raw k) (List.getElem_mem _)
   rw [fm_eq]
   exact ⟨h1, by rw [GenPauli.toSymp]; exact congrArg₂ _ h2 h3⟩
 
 theorem out_zero_of {S : Finset (Fin N)} {r : Bool} {x z : ℕ} (ha : accept r x z = true)
     (hr : (frun gA (insP S true)).z 6 = if r then 1 else 0)
-    (hs : (fin S).toSymp = Symp.mk (vec x) (vec z)) {φ : (Fin 7 → F2) → ℂ}
+    (hs : (fin S).toSymp = Symp.mk (maskVec x) (maskVec z)) {φ : (Fin 7 → F2) → ℂ}
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) : star φ ⬝ᵥ out S = 0 := by
   rw [out, full, full_lift, dotProduct_smul]
   split_ifs with h
@@ -168,7 +169,7 @@ theorem out_le_two {S : Finset (Fin N)} (hS : S.card ≤ 2) {φ : (Fin 7 → F2)
   · obtain rfl := card_eq_zero.1 (show S.card = 0 by omega)
     refine out_zero_of (r := false) (x := 0) (z := 0) (by decide) ?_ ?_ hφ hφm
     · rw [syn_eq]; simp
-    · rw [symp_fin]; funext t; rcases t with t | t <;> simp [Symp.mk, vec]
+    · rw [symp_fin]; funext t; rcases t with t | t <;> simp [Symp.mk, maskVec]
   rcases Nat.lt_or_ge S.card 2 with h1' | h2
   · obtain ⟨k, rfl⟩ := card_eq_one.1 (show S.card = 1 by omega)
     obtain ⟨e1, e2⟩ := frame_fault k

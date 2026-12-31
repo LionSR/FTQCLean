@@ -46,6 +46,14 @@ open Matrix
 theorem Complex.ofReal_sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
   exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
 
+theorem Complex.star_I_pow_mul_self (k : ℕ) : star (Complex.I ^ k) * Complex.I ^ k = 1 := by
+  rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
+    one_pow]
+
+theorem ZMod.natCast_ne_zero_of_lt {N n : ℕ} (h0 : 0 < n) (hn : n < N) : (n : ZMod N) ≠ 0 := by
+  rw [Ne, ZMod.natCast_eq_zero_iff]
+  exact fun h => absurd (Nat.le_of_dvd h0 h) (by omega)
+
 namespace Pauli
 
 /-- The character `k ↦ i^k` of the phases `ZMod 4`. -/
@@ -53,6 +61,9 @@ noncomputable def phaseChar : AddChar (ZMod 4) ℂ :=
   AddChar.zmodChar 4 (ζ := Complex.I) Complex.I_pow_four
 
 theorem phaseChar_apply (k : ZMod 4) : phaseChar k = Complex.I ^ k.val := rfl
+
+theorem normSq_phaseChar (a : ZMod 4) : Complex.normSq (phaseChar a) = 1 := by
+  rw [phaseChar_apply, map_pow, Complex.normSq_I, one_pow]
 
 @[simp] theorem phaseChar_one : phaseChar 1 = Complex.I := by
   rw [phaseChar_apply, show (1 : ZMod 4).val = 1 from rfl, pow_one]
@@ -210,6 +221,12 @@ theorem isHermitian_toMatrix_iff {P : Pauli ι} : (toMatrix P).IsHermitian ↔ P
 theorem toMatrix_mul_self_of_isHermitian {P : Pauli ι} (h : P.IsHermitian) :
     toMatrix P * toMatrix P = 1 := by
   rw [← map_mul, GenPauli.isHermitian_iff_mul_self.1 h, map_one]
+
+omit [DecidableEq ι] in
+/-- A `Z`-type Pauli operator is Hermitian. -/
+theorem isHermitian_ofZ (z : ι → F2) : (ofZ z : Pauli ι).IsHermitian := by
+  have h : z + z = 0 := funext fun i => CharTwo.add_self_eq_zero (z i)
+  rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add, h, GenPauli.ofZ_zero]
 
 /-- Two Pauli matrices commute exactly when the symplectic form of their vectors vanishes
 (Gottesman, Proposition 3.14, p. 56). -/

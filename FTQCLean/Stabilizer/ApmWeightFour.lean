@@ -47,15 +47,7 @@ namespace AllApm
 
 variable {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
 
-/-- A check of the block matrix of affine permutations sums the word at the variable of each block
-column that lies in this check. -/
-theorem mulVec_apply (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J)
-    (x : ZMod P) :
-    (blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v) (i, x) = ∑ j, v (j, (A i j).eval x) := by
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix_apply]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  have h := AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
-  simpa only [Matrix.mulVec, dotProduct] using h
+
 
 /-- **Partners.** If a word of `ker H` contains the variable `(q, y)`, then the check of `(q, y)`
 in every block row contains a variable of the word in another block column. -/

@@ -1621,9 +1621,8 @@ theorem clifford_fin2_decomp (U : Clifford (Fin 2)) :
         Matrix.mul_smul, smul_smul, Pauli.conjTranspose_toMatrix, ← map_mul,
         inv_mul_cancel, map_one] at h1
       simpa using congrFun (congrFun h1 0) 0
-    have hI_unit : star (Complex.I ^ Q.phase.val) * (Complex.I ^ Q.phase.val) = 1 := by
-      rw [star_pow, Complex.star_def, Complex.conj_I, ← mul_pow, neg_mul, Complex.I_mul_I,
-        neg_neg, one_pow]
+    have hI_unit : star (Complex.I ^ Q.phase.val) * (Complex.I ^ Q.phase.val) = 1 :=
+      Complex.star_I_pow_mul_self _
     let α := c * Complex.I ^ Q.phase.val
     have hα : star α * α = 1 := by
       simp only [α, star_mul']

@@ -55,19 +55,15 @@ theorem pow_card_filter {α : Type*} [Fintype α] (p : α → Prop) [DecidablePr
     x ^ (univ.filter p).card = ∏ i, if p i then x else 1 := by
   rw [prod_ite, prod_const_one, mul_one, prod_const]
 
-omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-theorem sum_prod_pow {β α : Type*} [Fintype β] [DecidableEq β] [Fintype α] (g : α → ℝ) :
-    ∑ x : β → α, ∏ i, g (x i) = (∑ a, g a) ^ Fintype.card β := by
-  rw [← Fintype.prod_sum (fun _ a => g a), prod_const, card_univ]
-
 /-- The generating function of the fault count. -/
 theorem sum_pow_nf (r : ℝ) :
     ∑ σ : Cfg ι κ, r ^ nf σ = (1 + 4 * r) ^ Fintype.card ι * (1 + r) ^ Fintype.card κ := by
   classical
   rw [Fintype.sum_prod_type]
   simp only [nf, pow_add, ← mul_sum, ← sum_mul, pow_card_filter]
-  rw [sum_prod_pow (fun o : Option (F2 × F2) => if o ≠ none then r else 1),
-    sum_prod_pow (fun c : Fin 2 => if c ≠ 0 then r else 1)]
+  rw [← Fintype.prod_sum (fun _ => (fun o : Option (F2 × F2) => if o ≠ none then r else 1)),
+      ← Fintype.prod_sum (fun _ => (fun c : Fin 2 => if c ≠ 0 then r else 1)),
+    Finset.prod_const, Finset.prod_const, Finset.card_univ, Finset.card_univ]
   simp only [Fintype.sum_option, ne_eq, reduceCtorEq, not_false_eq_true, ite_true,
     not_true_eq_false, ite_false, sum_const, card_univ, Fintype.card_prod, ZMod.card,
     nsmul_eq_mul]

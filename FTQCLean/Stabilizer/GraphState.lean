@@ -703,15 +703,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι]
 
-theorem mapAut_mul (φ ψ : PauliAut ι) (S : StabCode ι) :
-    (S.mapAut ψ).mapAut φ = S.mapAut (φ * ψ) := by
-  ext P
-  simp [mem_mapAut]
-
-@[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) :
-    (S.mapAut φ).rank = S.rank :=
-  rank_map _ _ S
-
 @[simp] theorem numLogical_mapAut (φ : PauliAut ι) (S : StabCode ι) :
     (S.mapAut φ).numLogical = S.numLogical := by
   rw [numLogical, rank_mapAut, numLogical]
@@ -914,7 +905,7 @@ theorem exists_localClifford_eq_ofGraph (S : StabCode ι) (hS : S.numLogical = 0
       (PauliAut.isLocalClifford_mul (PauliAut.inner_mem_localClifford _)
         (PauliAut.phaseGateOn_mem_localClifford D))
       (PauliAut.hadamardOn_mem_localClifford T)
-  · rw [← mapAut_mul, ← mapAut_mul]
+  · rw [mapAut_mul, mapAut_mul]
     exact hb
 
 end StabCode

@@ -64,8 +64,8 @@ theorem fm_S3 : fm ((22 : Fin N) : ℕ) = (true, 256, 352) ∧
     fm ((235 : Fin N) : ℕ) = (true, 3584, 2144) ∧
     fm ((532 : Fin N) : ℕ) = (false, 32256, 2048) := by decide +kernel
 
-theorem fin_S3 : (frun gA (insP S3 true)).z 6 = 0 ∧ (fin S3).x = vec 28928 ∧
-    (fin S3).z = vec 256 := by
+theorem fin_S3 : (frun gA (insP S3 true)).z 6 = 0 ∧ (fin S3).x = maskVec 28928 ∧
+    (fin S3).z = maskVec 256 := by
   obtain ⟨h1, h2, h3⟩ := fm_S3
   have e := fun k => frame_fault k
   have hsum : ∀ {M : Type} [AddCommMonoid M] (f : Fin N → M),

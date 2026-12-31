@@ -43,9 +43,6 @@ theorem coord_apply (j : W) (v : V) : coord X Y j v = Sum.inl (v, j) := rfl
 abbrev place [DecidableEq W] (X Y : Type*) (j : W) (f : V → F2) : Q V X W Y → F2 :=
   hgpLogicalZ X Y f j
 
-/-- Only one column of the measured syndrome can fire. -/
-def lift [DecidableEq W] (j : W) (s : X → F2) (x : X × W) := if x.2 = j then s x.1 else 0
-
 /-- Contract the first block with a word in the second code. -/
 def project [Fintype W] (y : W → F2) (e : Q V X W Y → F2) (v : V) :=
   ∑ j, e (.inl (v, j)) * y j
@@ -142,10 +139,10 @@ theorem syndrome (e : Q V X W Y → F2) (x : X) (j : W) :
   simp
 
 theorem syndrome_place (j : W) (f : V → F2) :
-    hgpHX A B *ᵥ place X Y j f = lift j (A *ᵥ f) := by
+    hgpHX A B *ᵥ place X Y j f = CSSCode.place j (A *ᵥ f) := by
   funext ⟨x, i⟩
   rw [syndrome]
-  by_cases h : i = j <;> simp [place, hgpLogicalZ, lift, h, mulVec, dotProduct]
+  by_cases h : i = j <;> simp [place, hgpLogicalZ, CSSCode.place, h, mulVec, dotProduct]
 
 theorem syndrome_project {y : W → F2} (hy : B *ᵥ y = 0) (e : Q V X W Y → F2) (x : X) :
     (A *ᵥ project y e) x = ∑ j, (hgpHX A B *ᵥ e) (x, j) * y j := by
@@ -190,7 +187,7 @@ variable {A B} {j : W} {y : W → F2}
 /-- Read off a classical correction from an arbitrary quantum phase decoder. -/
 noncomputable def induced (j : W) (y : W → F2) (dec : Decoder (phaseProblem A B)) :
     Decoder (classicalProblem A) where
-  decode s := project y (dec.decode (lift j s))
+  decode s := project y (dec.decode (CSSCode.place j s))
 
 theorem induced_consistent (hy : B *ᵥ y = 0) (hj : y j = 1)
     {dec : Decoder (phaseProblem A B)} (hd : dec.IsConsistent) :
@@ -200,9 +197,9 @@ theorem induced_consistent (hy : B *ᵥ y = 0) (hj : y j = 1)
       hgpHX A B *ᵥ place X Y j f := hd (place X Y j f)
   rw [syndrome_place] at he
   funext x
-  change (A *ᵥ project y (dec.decode (lift j (A *ᵥ f)))) x = (A *ᵥ f) x
+  change (A *ᵥ project y (dec.decode (CSSCode.place j (A *ᵥ f)))) x = (A *ᵥ f) x
   rw [syndrome_project A B hy, he]
-  simp [lift, ite_mul, hj]
+  simp [CSSCode.place, ite_mul, hj]
 
 /-- **Exact preservation of minimum weight.** The lifted syndrome has
 the same minimum cost as the classical syndrome. Every minimizer in
@@ -223,7 +220,7 @@ theorem induced_minWeight (hy : B *ᵥ y = 0) (hj : y j = 1)
 theorem minWeight_eq (hy : B *ᵥ y = 0) (hj : y j = 1)
     {dec : Decoder (phaseProblem A B)} (hd : dec.IsMinWeight)
     {d : Decoder (classicalProblem A)} (hd' : d.IsMinWeight) (f : V → F2) :
-    hammingNorm (dec.decode (lift j (A *ᵥ f))) = hammingNorm (d.decode (A *ᵥ f)) := by
+    hammingNorm (dec.decode (CSSCode.place j (A *ᵥ f))) = hammingNorm (d.decode (A *ᵥ f)) := by
   have hmin := induced_minWeight hy hj hd
   have hs : hgpHX A B *ᵥ place X Y j (d.decode (A *ᵥ f)) = hgpHX A B *ᵥ place X Y j f := by
     rw [syndrome_place, syndrome_place, show A *ᵥ d.decode (A *ᵥ f) = A *ᵥ f from hd'.1 f]
@@ -255,7 +252,8 @@ theorem success_iff (hy : B *ᵥ y = 0) (hj : y j = 1)
     (δ : (X → F2) → V → F2) (D : Finset V) :
     (phaseProblem A B).L *ᵥ (fromClassical A B j δ).residualOfSet (D.map (coord X Y j)) = 0 ↔
       δ (A *ᵥ F2.indicator D) = F2.indicator D := by
-  have hl (s : X → F2) : (fun i => lift j s (i, j)) = s := by funext i; simp [lift]
+  have hl (s : X → F2) : (fun i => CSSCode.place j s (i, j)) = s :=
+      by funext i; simp [CSSCode.place]
   constructor
   · intro hs
     have he := exact_of_success hy hj (fromClassical A B j δ) D hs

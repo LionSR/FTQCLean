@@ -18,7 +18,7 @@ state, with register-level semantics.
 ## The model
 
 * **Logical side.** A logical state of the register `ι` is a function `(ι → Fin 2) → ℂ`
-  (`MBQC.LState`). A Pauli frame `X^a Z^b` acts by `(X^a Z^b φ)(y) = (-1)^{b·(y+a)} φ (y + a)`
+  (`MBQC.RegState`). A Pauli frame `X^a Z^b` acts by `(X^a Z^b φ)(y) = (-1)^{b·(y+a)} φ (y + a)`
   (`MBQC.pauliFrame`). One-qubit matrices act on a slice (`MBQC.applyAt`), the `CNOT` by a
   permutation of the basis (`MBQC.cnotAct`); these are the library's `Qubit.onSite` and
   `Clifford.cnot` (`MBQC.onSite_toF2_mulVec`, `MBQC.cnot_mulVec`).
@@ -90,9 +90,6 @@ section Logical
 
 variable {ι : Type*}
 
-/-- A logical state of the register `ι`, as its amplitudes. -/
-abbrev LState (ι : Type*) := (ι → Fin 2) → ℂ
-
 /-- The bit of a Boolean. -/
 def bitOf (b : Bool) : Fin 2 := if b then 1 else 0
 
@@ -119,18 +116,18 @@ def flipBy (a : ι → Bool) (y : ι → Fin 2) : ι → Fin 2 := fun i => y i +
 
 /-- **The Pauli frame** `X^a Z^b = ∏_i X_i^{a_i} Z_i^{b_i}` acting on a logical state:
 `(X^a Z^b φ) (y) = (-1)^{b · (y + a)} φ (y + a)`. -/
-def pauliFrame [Fintype ι] (a b : ι → Bool) (φ : LState ι) : LState ι :=
+def pauliFrame [Fintype ι] (a b : ι → Bool) (φ : RegState ι) : RegState ι :=
   fun y => (∏ i, zsgn (b i) (flipBy a y i)) * φ (flipBy a y)
 
 /-- A one-qubit matrix acting on the qubit `j` of a logical state. -/
-def applyAt [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (φ : LState ι) : LState ι :=
+def applyAt [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (φ : RegState ι) : RegState ι :=
   fun y => ∑ α : Fin 2, A (y j) α * φ (Function.update y j α)
 
 /-- The controlled-`NOT` with control `c` and target `t` acting on a logical state. -/
-def cnotAct [DecidableEq ι] (c t : ι) (φ : LState ι) : LState ι :=
+def cnotAct [DecidableEq ι] (c t : ι) (φ : RegState ι) : RegState ι :=
   fun y => φ (Function.update y t (y t + y c))
 
-theorem pauliFrame_false [Fintype ι] (φ : LState ι) :
+theorem pauliFrame_false [Fintype ι] (φ : RegState ι) :
     pauliFrame (fun _ => false) (fun _ => false) φ = φ := by
   funext y
   have hf : flipBy (fun _ : ι => false) y = y := by
@@ -138,13 +135,14 @@ theorem pauliFrame_false [Fintype ι] (φ : LState ι) :
     simp [flipBy, bitOf]
   simp [pauliFrame, hf, zsgn_false]
 
-theorem pauliFrame_smul [Fintype ι] (a b : ι → Bool) (κ : ℂ) (φ : LState ι) :
+theorem pauliFrame_smul [Fintype ι] (a b : ι → Bool) (κ : ℂ) (φ : RegState ι) :
     pauliFrame a b (κ • φ) = κ • pauliFrame a b φ := by
   funext y
   simp only [pauliFrame, Pi.smul_apply, smul_eq_mul]
   ring
 
-theorem applyAt_smul [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (κ : ℂ) (φ : LState ι) :
+theorem applyAt_smul [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (κ : ℂ) (φ : RegState ι)
+    :
     applyAt j A (κ • φ) = κ • applyAt j A φ := by
   funext y
   simp only [applyAt, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
@@ -158,7 +156,7 @@ theorem xPow_mul_zPow_mulVec (a b : Bool) (ψ : Fin 2 → ℂ) (β : Fin 2) :
     simp [xPow, zPow, pauliX, pauliZ, zsgn, bitOf, neg1, mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- The one-qubit slice of `applyAt`. -/
-theorem applyAt_update [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (φ : LState ι)
+theorem applyAt_update [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (φ : RegState ι)
     (y : ι → Fin 2) (β : Fin 2) :
     applyAt j A φ (Function.update y j β) =
       (A *ᵥ fun α => φ (Function.update y j α)) β := by
@@ -182,7 +180,7 @@ theorem prod_split [Fintype ι] [DecidableEq ι] (j : ι) (f : ι → ℂ) :
 of a state in the frame `X^a Z^b` gives `c` times the state `N φ` in the frame updated at `j`. -/
 theorem applyAt_pauliFrame [Fintype ι] [DecidableEq ι] {j : ι} {M N : Matrix (Fin 2) (Fin 2) ℂ}
     {a b : ι → Bool} {a₂ b₂ : Bool} {c : ℂ}
-    (hM : M * (xPow (a j) * zPow (b j)) = c • (xPow a₂ * zPow b₂ * N)) (φ : LState ι) :
+    (hM : M * (xPow (a j) * zPow (b j)) = c • (xPow a₂ * zPow b₂ * N)) (φ : RegState ι) :
     applyAt j M (pauliFrame a b φ) =
       c • pauliFrame (Function.update a j a₂) (Function.update b j b₂) (applyAt j N φ) := by
   funext y
@@ -226,7 +224,7 @@ theorem applyAt_pauliFrame [Fintype ι] [DecidableEq ι] {j : ι} {M N : Matrix 
 
 /-- The output of the `CNOT` pattern on a register, before its scalar: the Pauli byproduct
 `Z_c^{s₁} Z_t^{s₁} X_t^{s₂}` after the `CNOT`. -/
-def cnotOut [DecidableEq ι] (s₁ s₂ : Bool) (c t : ι) (φ : LState ι) : LState ι :=
+def cnotOut [DecidableEq ι] (s₁ s₂ : Bool) (c t : ι) (φ : RegState ι) : RegState ι :=
   fun y => zsgn s₁ (y c) * zsgn s₁ (y t) *
     φ (Function.update y t (y t + bitOf s₂ + y c))
 
@@ -235,7 +233,7 @@ def cnotFrameA [DecidableEq ι] (s₂ : Bool) (c t : ι) (a : ι → Bool) : ι 
   Function.update a t (xor (xor (a t) (a c)) s₂)
 
 /-- The frame bits after the `CNOT` pattern (`Z` part). -/
-theorem cnotOut_smul [DecidableEq ι] (s₁ s₂ : Bool) (c t : ι) (κ : ℂ) (φ : LState ι) :
+theorem cnotOut_smul [DecidableEq ι] (s₁ s₂ : Bool) (c t : ι) (κ : ℂ) (φ : RegState ι) :
     cnotOut s₁ s₂ c t (κ • φ) = κ • cnotOut s₁ s₂ c t φ := by
   funext y
   simp only [cnotOut, Pi.smul_apply, smul_eq_mul]
@@ -256,7 +254,7 @@ private theorem cnot_exponent (yc yt : Fin 2) (ac at' bc bt s₁ s₂ : Bool) :
 the `CNOT` applied to a state in the frame `X^a Z^b` is, up to a sign, the `CNOT` of the state in
 the updated frame (`CNOT` maps `X_c ↦ X_c X_t`, `Z_t ↦ Z_c Z_t`, and fixes `X_t`, `Z_c`). -/
 theorem cnotOut_pauliFrame [Fintype ι] [DecidableEq ι] {c t : ι} (hct : c ≠ t) (s₁ s₂ : Bool)
-    (a b : ι → Bool) (φ : LState ι) :
+    (a b : ι → Bool) (φ : RegState ι) :
     cnotOut s₁ s₂ c t (pauliFrame a b φ) =
       zsgn s₁ (bitOf (a t) + bitOf s₂) •
         pauliFrame (cnotFrameA s₂ c t a) (cnotFrameB s₁ c t b) (cnotAct c t φ) := by
@@ -305,7 +303,7 @@ theorem toF2_apply (A : Matrix (Fin 2) (Fin 2) ℂ) (a b : F2) : toF2 A a b = A 
 
 /-- **A one-qubit gate of the library acts on the slice of its qubit.** -/
 theorem onSite_toF2_mulVec [Fintype ι] [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ)
-    (φ : LState ι) : Qubit.onSite j (toF2 A) *ᵥ φ = applyAt j A φ := by
+    (φ : RegState ι) : Qubit.onSite j (toF2 A) *ᵥ φ = applyAt j A φ := by
   funext y
   have hent : ∀ s : ι → F2, Qubit.onSite j (toF2 A) y s =
       if ∀ i ≠ j, y i = s i then A (y j) (s j) else 0 := by
@@ -329,7 +327,7 @@ theorem onSite_toF2_mulVec [Fintype ι] [DecidableEq ι] (j : ι) (A : Matrix (F
   · exact congrArg (fun z => A (y j) (s j) * φ z) (hli s hs).symm
 
 /-- **The library's `CNOT` acts on logical states by permuting the basis.** -/
-theorem cnot_mulVec [Fintype ι] [DecidableEq ι] {c t : ι} (hct : c ≠ t) (φ : LState ι) :
+theorem cnot_mulVec [Fintype ι] [DecidableEq ι] {c t : ι} (hct : c ≠ t) (φ : RegState ι) :
     Clifford.cnot c t *ᵥ φ = cnotAct c t φ := by
   funext y
   have hiff : ∀ s : ι → F2, (y = Function.update s t (s t + s c)) ↔
@@ -393,12 +391,12 @@ noncomputable def vfac (pos : ι → ℕ) (ang : ι × Fin (K + 1) → ℝ) (s :
 /-- **The register state encoding the logical state `Φ`** at the depths `pos`: the product of the
 vertex factors, times `Φ` evaluated on the current vertices. -/
 noncomputable def encodedState (K : ℕ) (pos : ι → ℕ) (ang : ι × Fin (K + 1) → ℝ)
-    (s : ι × Fin (K + 1) → Bool) (Φ : LState ι) : RegState (ι × Fin (K + 1)) :=
+    (s : ι × Fin (K + 1) → Bool) (Φ : RegState ι) : RegState (ι × Fin (K + 1)) :=
   fun x => (∏ v, vfac pos ang s v (x v)) * Φ (fun j => x (vtx K j (pos j)))
 
 omit [DecidableEq ι] in
 theorem encodedState_smul (pos : ι → ℕ) (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool)
-    (κ : ℂ) (Φ : LState ι) :
+    (κ : ℂ) (Φ : RegState ι) :
     encodedState K pos ang s (κ • Φ) = κ • encodedState K pos ang s Φ := by
   funext x
   simp only [encodedState, Pi.smul_apply, smul_eq_mul]
@@ -445,7 +443,7 @@ measuring it at the angle `θ` maps the encoded state of `Φ` to the encoded sta
 `2^{-1/2} X^{s} H R_z(θ) Φ` on the advanced wire, the measured vertex being left in its basis
 state. -/
 theorem runPattern_rot_step (pos : ι → ℕ) (j : ι) (hj : pos j + 1 ≤ K)
-    (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool) (θ : ℝ) (Φ : LState ι) :
+    (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool) (θ : ℝ) (Φ : RegState ι) :
     runPattern [Cmd.E (vtx K j (pos j)) (vtx K j (pos j + 1)),
         Cmd.M (vtx K j (pos j)) θ (s (vtx K j (pos j)))] (encodedState K pos ang s Φ) =
       encodedState K (Function.update pos j (pos j + 1))
@@ -523,7 +521,7 @@ measuring `t₀` and `m` in the `X` basis, maps the encoded state of `Φ` to the
 `(1/2) (-1)^{s₁ s₂} Z_c^{s₁} Z_t^{s₁} X_t^{s₂} CNOT Φ` (`cnotOut`) on the target wire advanced by
 two, the measured vertices being left in their basis states. -/
 theorem runPattern_cnot_step (pos : ι → ℕ) {c t : ι} (hct : c ≠ t) (ht : pos t + 2 ≤ K)
-    (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool) (Φ : LState ι) :
+    (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool) (Φ : RegState ι) :
     runPattern [Cmd.E (vtx K t (pos t)) (vtx K t (pos t + 1)),
         Cmd.E (vtx K t (pos t + 1)) (vtx K t (pos t + 2)),
         Cmd.E (vtx K c (pos c)) (vtx K t (pos t + 1)),
@@ -735,7 +733,7 @@ maps the encoded state of `κ X^a Z^b χ` to the encoded state of `κ' X^{a'} Z^
 the unitary of the gate, `(a', b')` the updated frame and `κ' = κ 2^{-m/2} c` for the `m`
 measurements of the gate and a phase `c`. -/
 theorem runPattern_gate (s : ι × Fin (K + 1) → Bool) (g : MGate ι) (hg : g.WF)
-    (pos : ι → ℕ) (hpos : ∀ i, pos i + 2 ≤ K) (ctl : Ctl ι K) (χ : LState ι) (κ : ℂ) :
+    (pos : ι → ℕ) (hpos : ∀ i, pos i + 2 ≤ K) (ctl : Ctl ι K) (χ : RegState ι) (κ : ℂ) :
     ∃ c : ℂ, ‖c‖ = 1 ∧
       runPattern ((g.edges K pos).map (fun e => Cmd.E e.1 e.2) ++ g.meas K s pos ctl)
           (encodedState K pos ctl.ang s (κ • pauliFrame ctl.a ctl.b χ)) =
@@ -826,7 +824,7 @@ after the other on the encoded state of `κ X^a Z^b χ` gives the encoded state 
 `κ 2^{-m/2} c X^{a'} Z^{b'} U χ`, with `U` the unitary of the circuit, `m` its number of measured
 qubits, `c` a phase and `X^{a'} Z^{b'}` the final Pauli frame. -/
 theorem runPattern_circSeq (s : ι × Fin (K + 1) → Bool) :
-    ∀ (C : List (MGate ι)) (pos : ι → ℕ) (ctl : Ctl ι K) (χ : LState ι) (κ : ℂ),
+    ∀ (C : List (MGate ι)) (pos : ι → ℕ) (ctl : Ctl ι K) (χ : RegState ι) (κ : ℂ),
       (∀ g ∈ C, g.WF) → (∀ i, pos i + 2 * C.length ≤ K) →
       ∃ c : ℂ, ‖c‖ = 1 ∧
         runPattern (circSeq K s C pos ctl)
@@ -957,12 +955,12 @@ theorem runPattern_circSeq_eq (s : ι × Fin (K + 1) → Bool) :
 
 /-- The input state of the pattern: the logical input `φ` on the first vertex of each wire, and
 `|+⟩` on every other vertex. -/
-noncomputable def inputState (K : ℕ) (φ : LState ι) : RegState (ι × Fin (K + 1)) :=
+noncomputable def inputState (K : ℕ) (φ : RegState ι) : RegState (ι × Fin (K + 1)) :=
   fun x => (∏ v : ι × Fin (K + 1), if (v.2 : ℕ) = 0 then 1 else plus (x v)) *
     φ (fun j => x (j, 0))
 
 omit [DecidableEq ι] in
-theorem inputState_eq (φ : LState ι) (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool) :
+theorem inputState_eq (φ : RegState ι) (ang : ι × Fin (K + 1) → ℝ) (s : ι × Fin (K + 1) → Bool) :
     inputState K φ = encodedState K 0 ang s φ := by
   funext x
   have hv : ∀ j : ι, vtx K j 0 = (j, 0) := fun j => Prod.ext rfl (Fin.ext (by simp [vtx]))
@@ -993,7 +991,7 @@ Pauli byproduct `X^a Z^b` computed from the outcomes (`finalCtl`), a phase `c` a
 measured vertices are left in the basis states of their measurements and the unused vertices in
 `|+⟩`. -/
 theorem runPattern_circuit (C : List (MGate ι)) (hC : ∀ g ∈ C, g.WF)
-    (s : ι × Fin (2 * C.length + 1) → Bool) (φ : LState ι) :
+    (s : ι × Fin (2 * C.length + 1) → Bool) (φ : RegState ι) :
     ∃ c : ℂ, ‖c‖ = 1 ∧
       runPattern ((circEdges (2 * C.length) C 0).map (fun e => Cmd.E e.1 e.2) ++
           circMeas (2 * C.length) s C 0 (Ctl.init ι _)) (inputState (2 * C.length) φ) =
@@ -1188,7 +1186,7 @@ encoded state of `2^{-m/2} c X^a Z^b U φ`, with the Pauli byproduct `X^a Z^b` c
 outcomes and a phase `c`. -/
 theorem exists_pattern_of_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) :
     ∃ C : List (MGate ι), (∀ g ∈ C, g.WF) ∧
-      ∀ (s : ι × Fin (2 * C.length + 1) → Bool) (φ : LState ι), ∃ c : ℂ, ‖c‖ = 1 ∧
+      ∀ (s : ι × Fin (2 * C.length + 1) → Bool) (φ : RegState ι), ∃ c : ℂ, ‖c‖ = 1 ∧
         runPattern ((circEdges (2 * C.length) C 0).map (fun e => Cmd.E e.1 e.2) ++
             circMeas (2 * C.length) s C 0 (Ctl.init ι _)) (inputState (2 * C.length) φ) =
           encodedState (2 * C.length) (finalPos C 0)

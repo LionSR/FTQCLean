@@ -318,7 +318,7 @@ theorem act_dec (o : RawOp) (h : N.Valid o) (s : ℕ × ℕ) :
   all_goals
     funext i
     rcases i with q | q <;>
-      simp only [hAct, sAct, cnotAct, Symp.mk_inl, Symp.mk_inr, Symp.x_apply, Symp.z_apply,
+      simp only [hAct, sAct, Symp.cnotAct, Symp.mk_inl, Symp.mk_inr, Symp.x_apply, Symp.z_apply,
         dec_inl, dec_inr, Function.update_apply, testBit_setBit, emb,
         Function.Embedding.coeFn_mk, ↓reduceIte, h0, e0] <;>
       split_ifs <;> simp_all

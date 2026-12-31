@@ -936,20 +936,14 @@ theorem logT_mulVec_superpos (α β : ℂ) :
     B.logPhase_mulVec_ket]
   simp [smul_smul, mul_comm]
 
-private theorem measProj_zero_add_one (P : Pauli ι) :
-    Pauli.measProj P 0 + Pauli.measProj P 1 = 1 := by
-  simp only [Pauli.measProj, Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, ← smul_add]
-  rw [add_add_add_comm, add_neg_cancel, add_zero, ← two_smul ℂ, smul_smul]
-  norm_num
-
 private theorem measProj_zero_mul_one {P : Pauli ι} (hP : P.IsHermitian) :
     Pauli.measProj P 0 * Pauli.measProj P 1 = 0 := by
-  rw [eq_sub_of_add_eq' (measProj_zero_add_one P), mul_sub, mul_one,
+  rw [eq_sub_of_add_eq' (Pauli.measProj_zero_add_measProj_one P), mul_sub, mul_one,
     Pauli.measProj_mul_self hP, sub_self]
 
 private theorem measProj_one_mul_zero {P : Pauli ι} (hP : P.IsHermitian) :
     Pauli.measProj P 1 * Pauli.measProj P 0 = 0 := by
-  rw [eq_sub_of_add_eq' (measProj_zero_add_one P), sub_mul, one_mul,
+  rw [eq_sub_of_add_eq' (Pauli.measProj_zero_add_measProj_one P), sub_mul, one_mul,
     Pauli.measProj_mul_self hP, sub_self]
 
 /-- For any unit-modulus `θ`, `logPhase θ` is unitary on the full physical Hilbert space. -/
@@ -964,7 +958,7 @@ theorem logPhase_mem_unitaryGroup {θ : ℂ} (hθ : star θ * θ = 1) :
     Pauli.measProj_mul_self B.isHermitian_logZ 0,
     Pauli.measProj_mul_self B.isHermitian_logZ 1,
     measProj_zero_mul_one B.isHermitian_logZ, measProj_one_mul_zero B.isHermitian_logZ,
-    smul_zero, smul_zero, add_zero, zero_add, hθ, one_smul, measProj_zero_add_one]
+    smul_zero, smul_zero, add_zero, zero_add, hθ, one_smul, Pauli.measProj_zero_add_measProj_one]
 
 /-- `logS` is unitary on the full physical Hilbert space. -/
 theorem logS_mem_unitaryGroup : B.logS ∈ Matrix.unitaryGroup (ι → F2) ℂ :=

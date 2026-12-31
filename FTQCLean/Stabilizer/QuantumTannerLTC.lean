@@ -154,16 +154,6 @@ theorem sum_placeG_mem_C_X {u : Bool × G → A × B → F2} (hu : ∀ t, u t �
 
 /-! ### Gluing local views -/
 
-omit [Group G] [Fintype G] [DecidableEq G] in
-theorem hammingNorm_sum_le {ι : Type*} [Fintype ι] {κ : Type*} (s : Finset κ)
-    (f : κ → ι → F2) : hammingNorm (∑ i ∈ s, f i) ≤ ∑ i ∈ s, hammingNorm (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (hammingNorm_add_le _ _).trans (Nat.add_le_add_left ih _)
-
 /-- **Gluing**: arrays of `C_A ⊗ C_B` at the generator vertices whose placements sum to zero
 are the local views of a word of the classical Tanner code, namely the sum of the type-`00`
 placements. -/

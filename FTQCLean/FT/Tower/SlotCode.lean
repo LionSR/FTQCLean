@@ -154,11 +154,6 @@ private theorem dotProduct_prod (u v : S × T → F2) :
     u ⬝ᵥ v = ∑ s, (fun t => u (s, t)) ⬝ᵥ fun t => v (s, t) := by
   simp only [dotProduct, Fintype.sum_prod_type]
 
-/-- The weight of a word on `S × T` is the sum of the weights of its blocks. -/
-private theorem hammingNorm_prod (v : S × T → F2) :
-    hammingNorm v = ∑ s, hammingNorm fun t => v (s, t) := by
-  simp only [hammingNorm, card_filter, Fintype.sum_prod_type]
-
 /-- The weight of a binary word as the sum of the values of its letters. -/
 private theorem sum_val_eq_hammingNorm (u : S → F2) :
     ∑ s, ((u s).val : ZMod 8) = (hammingNorm u : ZMod 8) := by

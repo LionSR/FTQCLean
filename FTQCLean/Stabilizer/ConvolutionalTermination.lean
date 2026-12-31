@@ -169,11 +169,6 @@ section Cyclic
 
 variable {ι κ : Type*} [Fintype ι] {N : ℕ} {m₀ m₁ : κ → Symp ι F2} {e : ZMod N → Symp ι F2}
 
-omit [Fintype ι] in
-theorem natCast_ne_zero_of_lt {n : ℕ} (h0 : 0 < n) (hn : n < N) : (n : ZMod N) ≠ 0 := fun h => by
-  rw [ZMod.natCast_eq_zero_iff] at h
-  exact absurd (Nat.le_of_dvd h0 h) (by omega)
-
 theorem weight_add_weight_le_sum [NeZero N] {a b : ZMod N} (hab : a ≠ b) :
     Symp.weight (e a) + Symp.weight (e b) ≤ ∑ g, Symp.weight (e g) := by
   classical
@@ -224,9 +219,9 @@ theorem eq_zero_of_cyclic_syndrome [NeZero N] (hN : 3 ≤ N)
     (hsyn : ∀ k j, Symp.form (e k) (m₀ j) + Symp.form (e (k + 1)) (m₁ j) = 0)
     (hw : ∑ g, Symp.weight (e g) ≤ 2) : e = 0 := by
   classical
-  have h1ne : (1 : ZMod N) ≠ 0 := by exact_mod_cast natCast_ne_zero_of_lt one_pos (by omega)
+  have h1ne : (1 : ZMod N) ≠ 0 := by exact_mod_cast ZMod.natCast_ne_zero_of_lt one_pos (by omega)
   have h2ne : (1 + 1 : ZMod N) ≠ 0 := by
-    rw [one_add_one_eq_two]; exact_mod_cast natCast_ne_zero_of_lt two_pos (by omega)
+    rw [one_add_one_eq_two]; exact_mod_cast ZMod.natCast_ne_zero_of_lt two_pos (by omega)
   have hsucc : ∀ g : ZMod N, g ≠ g + 1 := fun g h => h1ne (left_eq_add.1 h)
   have hpred : ∀ g : ZMod N, g ≠ g - 1 := fun g h => h1ne (sub_eq_self.1 h.symm)
   by_contra hne0
@@ -281,7 +276,7 @@ theorem eq_zero_of_cyclic_syndrome_of_le_one [NeZero N] (hN : 2 ≤ N)
     (hsyn : ∀ k j, Symp.form (e k) (m₀ j) + Symp.form (e (k + 1)) (m₁ j) = 0)
     (hw : ∑ g, Symp.weight (e g) ≤ 1) : e = 0 := by
   classical
-  have h1ne : (1 : ZMod N) ≠ 0 := by exact_mod_cast natCast_ne_zero_of_lt one_pos (by omega)
+  have h1ne : (1 : ZMod N) ≠ 0 := by exact_mod_cast ZMod.natCast_ne_zero_of_lt one_pos (by omega)
   by_contra hne0
   obtain ⟨g, hg⟩ : ∃ g, e g ≠ 0 := by
     by_contra h
@@ -349,7 +344,7 @@ theorem weight_flatSymp_foldVec {N : ℕ} [NeZero N] (hN : 2 ≤ N) {v : Symp ι
     (hv : SupportedIn v 0 2) :
     Symp.weight (flatSymp (foldVec N v)) = Symp.weight (blk v 0) + Symp.weight (blk v 1) := by
   classical
-  have h1 : (1 : ZMod N) ≠ 0 := by exact_mod_cast natCast_ne_zero_of_lt one_pos (by omega)
+  have h1 : (1 : ZMod N) ≠ 0 := by exact_mod_cast ZMod.natCast_ne_zero_of_lt one_pos (by omega)
   have hb : ∀ b, Symp.block b (flatSymp (foldVec N v)) =
       (if 0 = b then blk v 0 else 0) + (if 1 = b then blk v 1 else 0) := fun b => by
     have := blk_delay_smul_foldVec hv (0 : ZMod N) b

@@ -48,13 +48,6 @@ theorem conjTranspose_mul_of_mem_unitaryGroup {U : Matrix n n ℂ}
 
 end Unitary
 
-/-- A matrix is determined by its action on vectors. -/
-theorem eq_of_forall_mulVec_eq [Fintype n] {A B : Matrix m n ℂ} (h : ∀ v, A *ᵥ v = B *ᵥ v) :
-    A = B := by
-  classical
-  exact Matrix.mulVecLin_injective (LinearMap.ext fun v => by
-    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, h v])
-
 /-- The Kronecker product is additive in its first factor. -/
 theorem sum_kronecker (s : Finset ι) (A : ι → Matrix m m ℂ) (B : Matrix n n ℂ) :
     (∑ i ∈ s, A i) ⊗ₖ B = ∑ i ∈ s, A i ⊗ₖ B := by

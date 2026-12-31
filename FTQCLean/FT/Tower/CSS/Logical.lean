@@ -146,7 +146,7 @@ theorem logFrame_colAct (L : D.B → F2) (hS : (D.sPow : F2) = 1) (k : Kind) (hm
       simp [logFrame, blockFrame_colAct_S, Op.act, Op.loc, sAct, lxOf, lzOf, hS]
   case cnot =>
     rcases s with j | j <;> fin_cases j <;>
-      simp [logFrame, blockFrame_colAct_cnot, Op.act, Op.loc, cnotAct, lxOf, lzOf, Fin.ext_iff]
+      simp [logFrame, blockFrame_colAct_cnot, Op.act, Op.loc, Symp.cnotAct, lxOf, lzOf, Fin.ext_iff]
   case wait =>
     rw [colAct_colCircuit_of_trivial (by simp)]
     rfl

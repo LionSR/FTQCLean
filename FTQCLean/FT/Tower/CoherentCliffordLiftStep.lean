@@ -119,25 +119,6 @@ theorem toMatrix_ne_zero (π : Pauli Q) : Pauli.toMatrix π ≠ 0 := fun h => by
   rw [h, Matrix.zero_mul] at this
   exact zero_ne_one this
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem symp_add_eq_zero_iff {a b : Symp Q F2} : a + b = 0 ↔ a = b := by
-  constructor
-  · intro h
-    funext i
-    have := congrFun h i
-    simp only [Pi.add_apply, Pi.zero_apply] at this
-    revert this
-    generalize a i = u
-    generalize b i = v
-    revert u v
-    decide
-  · rintro rfl
-    funext i
-    simp only [Pi.add_apply, Pi.zero_apply]
-    generalize a i = u
-    revert u
-    decide
-
 omit [DecidableEq Q] in
 theorem symp_mul_inv (ρ σ : Pauli Q) : (σ⁻¹ * ρ).toSymp = σ.toSymp + ρ.toSymp := by
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv]
@@ -173,7 +154,7 @@ theorem symp_of_mul_prj {G0 R : Pauli Q} (hG : G0.toSymp ≠ 0)
   have hm : Pauli.toMatrix (G0 * R) = c 0 • 1 := by
     rw [map_mul, hR', Matrix.mul_smul, hGG]
   have hs : (G0 * R).toSymp ≠ 0 := by
-    rw [GenPauli.toSymp_mul, Ne, symp_add_eq_zero_iff]
+    rw [GenPauli.toSymp_mul, Ne, Pauli.symp_add_eq_zero_iff]
     exact fun e => hne.2 e.symm
   have ht2 := congrArg Matrix.trace hm
   rw [trace_toMatrix_of_ne hs, trace_smul, trace_one, smul_eq_mul] at ht2
@@ -268,7 +249,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 omit [DecidableEq Q] in
 theorem symp_eq_of {ρ σ : Pauli Q} (h : (σ⁻¹ * ρ).toSymp = 0) : σ.x = ρ.x ∧ σ.z = ρ.z := by
-  rw [symp_mul_inv, symp_add_eq_zero_iff] at h
+  rw [symp_mul_inv, Pauli.symp_add_eq_zero_iff] at h
   exact ⟨congrArg Symp.x h, congrArg Symp.z h⟩
 
 omit [DecidableEq Q] in

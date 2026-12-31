@@ -144,10 +144,6 @@ omit [DecidableEq ι] in
 theorem isHermitian_ofX (a : ι → F2) : (Pauli.ofX a : Pauli ι).IsHermitian := by
   rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofX_add, F2.vec_add_self, GenPauli.ofX_zero]
 
-omit [DecidableEq ι] in
-theorem isHermitian_ofZ (b : ι → F2) : (Pauli.ofZ b : Pauli ι).IsHermitian := by
-  rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add, F2.vec_add_self, GenPauli.ofZ_zero]
-
 /-- The gauge pairs `(X^{a_i}, Z^{b_i})` of a list of vector pairs `(a_i, b_i)`. -/
 noncomputable def gaugeMats (v : List ((ι → F2) × (ι → F2))) :
     List (Matrix (ι → F2) (ι → F2) ℂ × Matrix (ι → F2) (ι → F2) ℂ) :=
@@ -165,13 +161,13 @@ theorem GaugeVecs.gaugePairs {v : List ((ι → F2) × (ι → F2))} (hv : Gauge
     exact Pauli.isHermitian_toMatrix_iff.2 (isHermitian_ofX p.1)
   herm_snd q hq := by
     obtain ⟨p, -, rfl⟩ := List.mem_map.1 hq
-    exact Pauli.isHermitian_toMatrix_iff.2 (isHermitian_ofZ p.2)
+    exact Pauli.isHermitian_toMatrix_iff.2 (Pauli.isHermitian_ofZ p.2)
   sq_fst q hq := by
     obtain ⟨p, -, rfl⟩ := List.mem_map.1 hq
     exact Pauli.toMatrix_mul_self_of_isHermitian (isHermitian_ofX p.1)
   sq_snd q hq := by
     obtain ⟨p, -, rfl⟩ := List.mem_map.1 hq
-    exact Pauli.toMatrix_mul_self_of_isHermitian (isHermitian_ofZ p.2)
+    exact Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_ofZ p.2)
   anti q hq := by
     obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hq
     exact Pauli.toMatrix_mul_eq_neg_iff.2 (by rw [form_ofX_ofZ, hv.anti p hp])

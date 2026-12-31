@@ -27,13 +27,13 @@ variable {n m k u v t l : ℕ} {p : ℝ}
 /-- Numerator for the first `t` layers with integer weights `a,b`. -/
 def layers (n a b : ℕ) : ℕ → ℕ
   | 0 => 0
-  | t+1 => layers n a b t + binom n t * a ^ t * b ^ (n-t)
+  | t+1 => layers n a b t + Nat.chooseFast n t * a ^ t * b ^ (n-t)
 
 theorem layers_eq (n a b t : ℕ) :
     layers n a b t = ∑ j ∈ range t, n.choose j * a ^ j * b ^ (n-j) := by
   induction t with
   | zero => simp [layers]
-  | succ t ih => rw [layers,ih,binom_eq,sum_range_succ]
+  | succ t ih => rw [layers,ih,Nat.chooseFast_eq,sum_range_succ]
 
 /-- The small-weight sum, including the multiplicity `a^j`. -/
 theorem layers_sum (hu : u ≤ v) (hv : 0 < v) (n a t : ℕ) :

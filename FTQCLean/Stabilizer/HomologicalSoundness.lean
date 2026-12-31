@@ -251,15 +251,6 @@ private theorem hammingNorm_eq_zero_iff {ι : Type*} [Fintype ι] {v : ι → F2
   simp only [hammingNorm, Finset.card_eq_zero, Finset.filter_eq_empty_iff, Finset.mem_univ,
     true_implies, not_not, funext_iff, Pi.zero_apply]
 
-private theorem hammingNorm_sum_le {γ ι : Type*} [Fintype ι] (S : Finset γ) (f : γ → ι → F2) :
-    hammingNorm (∑ i ∈ S, f i) ≤ ∑ i ∈ S, hammingNorm (f i) := by
-  classical
-  induction S using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (hammingNorm_add_le (f a) (∑ i ∈ s, f i)).trans (Nat.add_le_add_left ih _)
-
 /-- Total Hamming weight of a binary matrix (number of nonzero entries). -/
 def matrixWeight (A : Matrix α β F2) : ℕ :=
   hammingNorm (fun p : α × β => A p.1 p.2)
@@ -483,16 +474,6 @@ private theorem cell2Equiv_symm_inr_inl (A B : BasedComplex) (p : A.Cell 1 × B.
 
 private theorem cell2Equiv_symm_inr_inr (A B : BasedComplex) (p : A.Cell 0 × B.Cell 2) :
     (cell2Equiv A B).symm (Sum.inr (Sum.inr p)) = ⟨Antidiag.mk 0 2 rfl, p⟩ := rfl
-
-private theorem ofBlocks1_10 (A B : BasedComplex)
-    (s₁₀ : Matrix (A.Cell 1) (B.Cell 0) F2) (s₀₁ : Matrix (A.Cell 0) (B.Cell 1) F2)
-    (p : A.Cell 1 × B.Cell 0) :
-    ofBlocks1 A B s₁₀ s₀₁ ⟨Antidiag.mk 1 0 rfl, p⟩ = s₁₀ p.1 p.2 := rfl
-
-private theorem ofBlocks1_01 (A B : BasedComplex)
-    (s₁₀ : Matrix (A.Cell 1) (B.Cell 0) F2) (s₀₁ : Matrix (A.Cell 0) (B.Cell 1) F2)
-    (p : A.Cell 0 × B.Cell 1) :
-    ofBlocks1 A B s₁₀ s₀₁ ⟨Antidiag.mk 0 1 rfl, p⟩ = s₀₁ p.1 p.2 := rfl
 
 private theorem ofBlocks2_20 (A B : BasedComplex)
     (e₂₀ : Matrix (A.Cell 2) (B.Cell 0) F2)
@@ -1295,12 +1276,6 @@ private theorem tensorBlock_eq_right_of_eq (C₁ C₂ : BasedComplex) {a b a' b'
     tensorBlock C₁ C₂ a b a' b' (x, y) (x', y') =
       if x = ha ▸ x' then C₂.d b y (hb ▸ y') else 0 := by
   subst ha hb; simp [tensorBlock]
-
-private theorem tensor_cell_eqRec (C₁ C₂ : BasedComplex) {m n a b : ℕ}
-    (hmn : m = n) (hm : a + b = m) (p : C₁.Cell a × C₂.Cell b) :
-    hmn ▸ (⟨⟨(a, b), Finset.mem_antidiagonal.2 hm⟩, p⟩ : (C₁.tensor C₂).Cell m) =
-      ⟨⟨(a, b), Finset.mem_antidiagonal.2 (hm.trans hmn)⟩, p⟩ := by
-  subst hmn; rfl
 
 private theorem tensor_d_eqRec_right (C₁ C₂ : BasedComplex) {m n a b a' b' : ℕ}
     (hmn : n = m + 1) (hm : a + b = m) (hn : a' + b' = n)

@@ -80,14 +80,14 @@ theorem solvable_last {z : F → F2} (hz : H *ᵥ z = σ) (c : C) :
 
 /-- The output of a cluster decoder: faults inside the final clusters with the measured syndrome. -/
 def IsOutput (H : Matrix C F F2) (σ : C → F2) (x : F → F2) : Prop :=
-  (∀ f, x f ≠ 0 → ∃ c, checks H f ⊆ clAt H σ (lastRound C) c) ∧ H *ᵥ x = σ
+  (∀ f, x f ≠ 0 → ∃ c, FlipDecoder.nbr H f ⊆ clAt H σ (lastRound C) c) ∧ H *ᵥ x = σ
 
 /-- The decoder has an output for the syndrome of every error. -/
 theorem exists_isOutput {z : F → F2} (hz : H *ᵥ z = σ) : ∃ x, IsOutput H σ x := by
   classical
   choose y hy hHy using solvable_last (H := H) hz
   let 𝒩 : Finset (Finset C) := univ.image (clAt H σ (lastRound C))
-  have h : ∀ N ∈ 𝒩, ∃ x : F → F2, (∀ f, x f ≠ 0 → checks H f ⊆ N) ∧
+  have h : ∀ N ∈ 𝒩, ∃ x : F → F2, (∀ f, x f ≠ 0 → FlipDecoder.nbr H f ⊆ N) ∧
       ∀ c, (H *ᵥ x) c = if c ∈ N then σ c else 0 := by
     intro N hN
     obtain ⟨u, -, rfl⟩ := mem_image.1 hN
@@ -112,14 +112,15 @@ theorem exists_isOutput {z : F → F2} (hz : H *ᵥ z = σ) : ∃ x, IsOutput H 
 /-! ### The number of rounds -/
 
 /-- **Long growth has a dense connected witness.** -/
-theorem exists_witness_of_active [DecidableEq F] {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w)
+theorem exists_witness_of_active [DecidableEq F] {z : F → F2} {w : ℕ} (hw : ∀ f,
+    #(FlipDecoder.nbr H f) ≤ w)
     (hz : H *ᵥ z = σ) {s : ℕ} {c : C} (hact : ¬ Solvable H σ (clAt H σ s c)) {Φ : Finset F}
     (hΦ : ∀ f, z f ≠ 0 → f ∈ Φ) :
     ∃ T : Finset F, s / w + 1 ≤ #T ∧ (faultGraph H).IsConnectedFinset T ∧
       #T ≤ (12 * w + 1) * #(T ∩ Φ) := by
   classical
   obtain ⟨u, -, hcore⟩ := exists_core hact
-  obtain ⟨f, hf, huf⟩ : ∃ f, z f ≠ 0 ∧ u ∈ checks H f := by
+  obtain ⟨f, hf, huf⟩ : ∃ f, z f ≠ 0 ∧ u ∈ FlipDecoder.nbr H f := by
     by_contra hno
     push Not at hno
     refine hcore.1 ?_
@@ -141,7 +142,7 @@ theorem exists_witness_of_active [DecidableEq F] {z : F → F2} {w : ℕ} (hw : 
 
 /-- The checks `c` and `c'` are joined by a fault of `z` or lie in one final cluster. -/
 def stepGraph (H : Matrix C F F2) (σ : C → F2) (z : F → F2) : SimpleGraph C where
-  Adj c c' := c ≠ c' ∧ ((∃ f, z f ≠ 0 ∧ c ∈ checks H f ∧ c' ∈ checks H f) ∨
+  Adj c c' := c ≠ c' ∧ ((∃ f, z f ≠ 0 ∧ c ∈ FlipDecoder.nbr H f ∧ c' ∈ FlipDecoder.nbr H f) ∨
     c' ∈ clAt H σ (lastRound C) c)
   symm := ⟨fun c c' ⟨h, h'⟩ => ⟨h.symm, h'.imp (fun ⟨f, hf, h1, h2⟩ => ⟨f, hf, h2, h1⟩)
     fun h' => by rw [clAt_eq h']; exact UnionFind.self_mem_cluster _ _⟩⟩
@@ -150,10 +151,10 @@ def stepGraph (H : Matrix C F F2) (σ : C → F2) (z : F → F2) : SimpleGraph C
 /-- **A dense connected set between two checks.** Two checks joined by faults of `z` and final
 clusters are equal or touched by one connected set of faults with a fraction `1 / (12 w + 1)` of
 faults of `z`. -/
-theorem exists_dense_of_reachable {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w)
+theorem exists_dense_of_reachable {z : F → F2} {w : ℕ} (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w)
     (hz : H *ᵥ z = σ) {a b : C} (hab : (stepGraph H σ z).Reachable a b) (hne : a ≠ b) :
-    ∃ T : Finset F, (faultGraph H).IsConnectedFinset T ∧ (∃ f ∈ T, a ∈ checks H f) ∧
-      (∃ f ∈ T, b ∈ checks H f) ∧ #T ≤ (12 * w + 1) * #(T.filter (z · ≠ 0)) := by
+    ∃ T : Finset F, (faultGraph H).IsConnectedFinset T ∧ (∃ f ∈ T, a ∈ FlipDecoder.nbr H f) ∧
+      (∃ f ∈ T, b ∈ FlipDecoder.nbr H f) ∧ #T ≤ (12 * w + 1) * #(T.filter (z · ≠ 0)) := by
   classical
   obtain ⟨p, hp⟩ := hab.exists_walk_length_eq_dist
   -- the segments: steps of a shortest walk inside a final cluster
@@ -190,7 +191,7 @@ theorem exists_dense_of_reachable {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks
     exact hne (SimpleGraph.Walk.eq_of_length_eq_zero (Nat.eq_zero_of_not_pos h))
   have hstep : ∀ i < p.length, (stepGraph H σ z).Adj (p.getVert i) (p.getVert (i + 1)) :=
     fun i hi => p.adj_getVert_succ hi
-  have hstart : (∃ f, z f ≠ 0 ∧ a ∈ checks H f) ∨ ∃ y, Seg a y ∧ a ≠ y := by
+  have hstart : (∃ f, z f ≠ 0 ∧ a ∈ FlipDecoder.nbr H f) ∨ ∃ y, Seg a y ∧ a ≠ y := by
     have h := hstep 0 hlen
     rw [SimpleGraph.Walk.getVert_zero] at h
     rcases h.2 with ⟨f, hf, h1, -⟩ | h1
@@ -198,7 +199,7 @@ theorem exists_dense_of_reachable {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks
     · exact Or.inr ⟨_, ⟨0, hlen, p.getVert_zero.symm, rfl, h1⟩, h.1⟩
   obtain ⟨T, hconn, hta, hTz, hTseg, hcard, -⟩ :=
     exists_dense hw hz Seg (fun ⟨_, _, _, _, h⟩ => h) huniq hstart
-  have hall : ∀ i ≤ p.length, ∃ f ∈ T, p.getVert i ∈ checks H f := by
+  have hall : ∀ i ≤ p.length, ∃ f ∈ T, p.getVert i ∈ FlipDecoder.nbr H f := by
     intro i
     induction i with
     | zero => intro _; rw [SimpleGraph.Walk.getVert_zero]; exact hta
@@ -228,7 +229,8 @@ theorem dist_lt_card [Fintype C] {T : Finset F} (hT : (faultGraph H).IsConnected
 the error `z ⊆ Φ`, and let `a` and `b` be faults of one connected set of faults of the residual
 error `z + x`, at distance more than `k ≥ 1`. Then there is a connected set of at least `k` faults
 of which a fraction `1 / (12 w + 1)` lies in `Φ`. -/
-theorem exists_wide_witness [DecidableEq F] {z x : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w)
+theorem exists_wide_witness [DecidableEq F] {z x : F → F2} {w : ℕ} (hw : ∀ f,
+    #(FlipDecoder.nbr H f) ≤ w)
     (hz : H *ᵥ z = σ) (hx : IsOutput H σ x) {Φ : Finset F} (hΦ : ∀ f, z f ≠ 0 → f ∈ Φ)
     {Y : Finset F} (hY : (faultGraph H).IsConnectedFinset Y) (hYr : ∀ f ∈ Y, z f + x f ≠ 0)
     {a b : F} (ha : a ∈ Y) (hb : b ∈ Y) {k : ℕ} (hk : 1 ≤ k) (hab : k < (faultGraph H).dist a b) :
@@ -236,7 +238,8 @@ theorem exists_wide_witness [DecidableEq F] {z x : F → F2} {w : ℕ} (hw : ∀
       #T ≤ (12 * w + 1) * #(T ∩ Φ) := by
   classical
   -- checks of one fault of the residual error are joined
-  have h1 : ∀ f ∈ Y, ∀ c ∈ checks H f, ∀ c' ∈ checks H f, (stepGraph H σ z).Reachable c c' := by
+  have h1 : ∀ f ∈ Y, ∀ c ∈ FlipDecoder.nbr H f, ∀ c' ∈ FlipDecoder.nbr H f,
+      (stepGraph H σ z).Reachable c c' := by
     intro f hf c hc c' hc'
     by_cases hcc : c = c'
     · exact hcc ▸ .refl _
@@ -246,7 +249,8 @@ theorem exists_wide_witness [DecidableEq F] {z x : F → F2} {w : ℕ} (hw : ∀
       exact Or.inr (by rw [clAt_eq (hu hc)]; exact hu hc')
     · exact Or.inl ⟨f, hzf, hc, hc'⟩
   have hwalk : ∀ {u v : (Y : Set F)} (_ : ((faultGraph H).induce (Y : Set F)).Walk u v),
-      ∀ c ∈ checks H u.val, ∀ c' ∈ checks H v.val, (stepGraph H σ z).Reachable c c' := by
+      ∀ c ∈ FlipDecoder.nbr H u.val, ∀ c' ∈ FlipDecoder.nbr H v.val,
+          (stepGraph H σ z).Reachable c c' := by
     intro u v p
     induction p with
     | nil => exact h1 _ (Subtype.property _)
@@ -257,7 +261,7 @@ theorem exists_wide_witness [DecidableEq F] {z x : F → F2} {w : ℕ} (hw : ∀
   obtain ⟨p⟩ := hY.preconnected ⟨a, ha⟩ ⟨b, hb⟩
   -- both faults have checks
   have hchecks : ∀ {u v : (Y : Set F)} (_ : ((faultGraph H).induce (Y : Set F)).Walk u v), u ≠ v →
-      (checks H u.val).Nonempty := by
+      (FlipDecoder.nbr H u.val).Nonempty := by
     intro u v p hne
     cases p with
     | nil => exact absurd rfl hne
@@ -272,7 +276,7 @@ theorem exists_wide_witness [DecidableEq F] {z x : F → F2} {w : ℕ} (hw : ∀
   obtain ⟨ca, hca⟩ := hchecks p hne
   obtain ⟨cb, hcb⟩ := hchecks p.reverse hne.symm
   -- a step between faults with a common check
-  have hstep : ∀ {f g : F} {c : C}, c ∈ checks H f → c ∈ checks H g →
+  have hstep : ∀ {f g : F} {c : C}, c ∈ FlipDecoder.nbr H f → c ∈ FlipDecoder.nbr H g →
       ∃ q : (faultGraph H).Walk f g, q.length ≤ 1 := by
     intro f g c hf hg
     by_cases h : f = g
@@ -320,7 +324,7 @@ variable [DecidableRel (faultGraph H).Adj] {w Δ : ℕ} {W : Finset F → ℝ} {
 /-- **The growth of clusters stops after `O(log |F|)` rounds, for every parity-check matrix of
 bounded degree.** The event says that for some error inside the fault set some cluster is not
 solvable in round `s`. -/
-theorem prob_active_le (hw : ∀ f, #(checks H f) ≤ w)
+theorem prob_active_le (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w)
     (hΔ : ∀ f, #((faultGraph H).neighborFinset f) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     (h : IsLocalStochastic W (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hpq : p ≤ q ^ (12 * w + 1)) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) (s : ℕ) :
@@ -340,7 +344,7 @@ def Wide (H : Matrix C F F2) (k : ℕ) (Φ : Finset F) : Prop :=
 
 /-- **The connected parts of the residual error are narrow**, for every choice of solutions inside
 the clusters. -/
-theorem prob_wide_le (hw : ∀ f, #(checks H f) ≤ w)
+theorem prob_wide_le (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w)
     (hΔ : ∀ f, #((faultGraph H).neighborFinset f) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     (h : IsLocalStochastic W (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hpq : p ≤ q ^ (12 * w + 1)) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) {k : ℕ} (hk : 1 ≤ k) :
@@ -427,7 +431,7 @@ theorem exists_component_of_notMem {S : Submodule F2 (F → F2)} {d : ℕ}
   refine hne ((Submodule.Quotient.mk_eq_zero S).2 (hd _ ?_ (lt_of_le_of_lt ?_ (not_le.1 hlt))))
   · funext c
     rw [Pi.zero_apply]
-    by_cases hc : ∃ f ∈ Y, c ∈ checks H f
+    by_cases hc : ∃ f ∈ Y, c ∈ FlipDecoder.nbr H f
     · obtain ⟨f, hf, hcf⟩ := hc
       rw [mulVec_congr (y := y), hy, Pi.zero_apply]
       intro g hg
@@ -453,7 +457,7 @@ fails with probability at most `|F| / (e Δ) · r ^ k / (1 - r)`, whatever solut
 clusters. -/
 theorem prob_fail_le {S : Submodule F2 (F → F2)} {d k : ℕ}
     (hd : ∀ y, H *ᵥ y = 0 → #(univ.filter (y · ≠ 0)) < d → y ∈ S)
-    (hw : ∀ f, #(checks H f) ≤ w)
+    (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w)
     (hΔ : ∀ f, #((faultGraph H).neighborFinset f) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     (h : IsLocalStochastic W (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hpq : p ≤ q ^ (12 * w + 1)) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) (hk : 1 ≤ k)

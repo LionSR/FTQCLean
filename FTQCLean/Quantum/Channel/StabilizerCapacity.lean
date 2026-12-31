@@ -140,14 +140,6 @@ section TensorPow
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- An additive character sends a finite sum to the product of its values. -/
-theorem addChar_map_sum {α A : Type*} [AddCommMonoid A] (χ : AddChar A ℂ) (s : Finset α)
-    (f : α → A) : χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-- The matrix of the Pauli operator without phase above `v` is the tensor product of the
 single-qubit matrices `qubitKraus (v_x i, v_z i)`. -/
 theorem toMatrix_ofSymp_eq_piKron (v : Symp ι F2) :
@@ -162,7 +154,7 @@ theorem toMatrix_ofSymp_eq_piKron (v : Symp ι F2) :
     have hi : ∀ i, t i = s i + v (Sum.inl i) := fun i ↦ congrFun h i
     simp only [hi, ite_true]
     simp only [← phaseChar_toPhase]
-    rw [dotProduct, map_sum, addChar_map_sum]
+    rw [dotProduct, map_sum, GenPauli.addChar_map_sum]
     rfl
   · rw [ite_eq_right h]
     have hex : ∃ i, t i ≠ s i + v (Sum.inl i) := by
@@ -473,12 +465,6 @@ theorem one_sub_entropy_le_quantumCapacity_pauliChannel {p : Fin 4 → ℝ} (hp 
     rw [sub_mul, one_mul, div_mul_cancel₀ _ hlog2.ne'] at h1
     linarith
 
-/-- The Shannon entropy of the depolarizing distribution is `h(p) + p log 3`. -/
-theorem sum_negMulLog_depolarizing' (p : ℝ) :
-    ∑ i, Real.negMulLog ((![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i) =
-      Real.binEntropy p + p * Real.log 3 := by
-  rw [← entropy_pauliDist, pauliDist_depolarizing, entropy_depolarizingDist]
-
 /-- **The hashing bound on the quantum capacity of the depolarizing channel**:
 `Q(D_p) ≥ 1 - h₂(p) - p log₂ 3` (Bennett–DiVincenzo–Smolin–Wootters 1996). -/
 theorem hashing_le_quantumCapacity_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -486,7 +472,7 @@ theorem hashing_le_quantumCapacity_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p)
       quantumCapacity (depolarizingChannel p) := by
   have h := one_sub_entropy_le_quantumCapacity_pauliChannel (depolarizing_weight_nonneg hp0 hp1)
     (sum_depolarizing_weight p)
-  rwa [sum_negMulLog_depolarizing'] at h
+  rwa [sum_negMulLog_depolarizing] at h
 
 end Hashing
 

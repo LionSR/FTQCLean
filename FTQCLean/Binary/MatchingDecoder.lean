@@ -440,17 +440,6 @@ noncomputable def chainOf {σ : V → F2} (P : Finset (Sym2 (Defect σ))) : E �
     ∑ u ∈ univ \ cover P, pathVec ends u.val (nearestOpen ends O u.val)
 
 omit [DecidableEq E] in
-/-- The weight of a sum of chains is at most the sum of their weights. -/
-theorem hammingNorm_sum_le {ι : Type*} (s : Finset ι) (f : ι → E → F2) :
-    hammingNorm (∑ i ∈ s, f i) ≤ ∑ i ∈ s, hammingNorm (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [sum_insert hi, sum_insert hi]
-    exact (hammingNorm_add_le _ _).trans (by omega)
-
-omit [DecidableEq E] in
 /-- A pairing of cost at most `|E|` uses only pairs at finite distance and defects with a
 reachable open vertex. -/
 theorem lt_of_pairingCost_lt {σ : V → F2} {P : Finset (Sym2 (Defect σ))}

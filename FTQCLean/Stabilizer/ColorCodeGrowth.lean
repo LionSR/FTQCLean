@@ -167,18 +167,12 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The projector of the outcome `(-1)^b` of the measurement of `P` is `(1 + (-1)^b P) / 2`. -/
-theorem measProj_mulVec (P : Pauli ι) (b : F2) (φ : (ι → F2) → ℂ) :
-    measProj P b *ᵥ φ = (1 / 2 : ℂ) • (φ + (-1 : ℂ) ^ b.val • (toMatrix P *ᵥ φ)) := by
-  rw [measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simp
-  · simp [toMatrix_neg, Matrix.neg_mulVec, show (1 : F2).val = 1 from rfl]
+
 
 /-- A state fixed by `P` has no component of the outcome `-1` of the measurement of `P`. -/
 theorem measProj_one_mulVec_of_fixed {P : Pauli ι} {φ : (ι → F2) → ℂ}
     (h : toMatrix P *ᵥ φ = φ) : measProj P 1 *ᵥ φ = 0 := by
-  rw [measProj_mulVec, h, show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul,
+  rw [LatticeSurgery.measProj_mulVec, h, show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul,
     add_neg_cancel, smul_zero]
 
 /-- `X(u)` is an involution. -/
@@ -201,7 +195,7 @@ theorem ofX_mulVec_measProj_ofX (u v : ι → F2) (a : F2) (φ : (ι → F2) →
     toMatrix (ofX u) *ᵥ (measProj (ofX v) a *ᵥ φ) =
       measProj (ofX v) (a + 0) *ᵥ (toMatrix (ofX u) *ᵥ φ) := by
   funext t
-  simp only [add_zero, measProj_mulVec, Pi.smul_apply, Pi.add_apply,
+  simp only [add_zero, LatticeSurgery.measProj_mulVec, Pi.smul_apply, Pi.add_apply,
     Pauli.toMatrix_ofX_mulVec_apply, smul_eq_mul, add_right_comm t u v]
 
 /-- `Z(u)` commutes with the measurement of `Z(v)`. -/
@@ -209,7 +203,7 @@ theorem ofZ_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) →
     toMatrix (ofZ u) *ᵥ (measProj (ofZ v) b *ᵥ φ) =
       measProj (ofZ v) (b + 0) *ᵥ (toMatrix (ofZ u) *ᵥ φ) := by
   funext t
-  simp only [add_zero, measProj_mulVec, Pi.smul_apply, Pi.add_apply,
+  simp only [add_zero, LatticeSurgery.measProj_mulVec, Pi.smul_apply, Pi.add_apply,
     Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul]
   ring
 
@@ -218,7 +212,8 @@ theorem ofZ_mulVec_measProj_ofX (w v : ι → F2) (a : F2) (φ : (ι → F2) →
     toMatrix (ofZ w) *ᵥ (measProj (ofX v) a *ᵥ φ) =
       measProj (ofX v) (a + w ⬝ᵥ v) *ᵥ (toMatrix (ofZ w) *ᵥ φ) := by
   funext t
-  simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, Pauli.toMatrix_ofX_mulVec_apply,
+  simp only [LatticeSurgery.measProj_mulVec, Pi.smul_apply, Pi.add_apply,
+      Pauli.toMatrix_ofX_mulVec_apply,
     Pauli.toMatrix_ofZ_mulVec_apply,
     smul_eq_mul, dotProduct_add, F2.neg_one_pow_val_add]
   linear_combination (-(1 / 2 : ℂ) * (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ (w ⬝ᵥ t).val *
@@ -229,7 +224,8 @@ theorem ofX_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) →
     toMatrix (ofX u) *ᵥ (measProj (ofZ v) b *ᵥ φ) =
       measProj (ofZ v) (b + v ⬝ᵥ u) *ᵥ (toMatrix (ofX u) *ᵥ φ) := by
   funext t
-  simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, Pauli.toMatrix_ofX_mulVec_apply,
+  simp only [LatticeSurgery.measProj_mulVec, Pi.smul_apply, Pi.add_apply,
+      Pauli.toMatrix_ofX_mulVec_apply,
     Pauli.toMatrix_ofZ_mulVec_apply,
     smul_eq_mul, dotProduct_add, F2.neg_one_pow_val_add]
   ring
@@ -237,14 +233,14 @@ theorem ofX_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) →
 /-- `X(v)` acts as the identity after the outcome `+1` of the measurement of `X(v)`. -/
 theorem ofX_mulVec_measProj_ofX_zero (v : ι → F2) (φ : (ι → F2) → ℂ) :
     toMatrix (ofX v) *ᵥ (measProj (ofX v) 0 *ᵥ φ) = measProj (ofX v) 0 *ᵥ φ := by
-  rw [measProj_mulVec, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_smul,
+  rw [LatticeSurgery.measProj_mulVec, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_smul,
     ofX_mulVec_ofX_mulVec, show (0 : F2).val = 0 from rfl, pow_zero, one_smul, one_smul,
     add_comm]
 
 /-- `Z(v)` acts as the identity after the outcome `+1` of the measurement of `Z(v)`. -/
 theorem ofZ_mulVec_measProj_ofZ_zero (v : ι → F2) (φ : (ι → F2) → ℂ) :
     toMatrix (ofZ v) *ᵥ (measProj (ofZ v) 0 *ᵥ φ) = measProj (ofZ v) 0 *ᵥ φ := by
-  rw [measProj_mulVec, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_smul,
+  rw [LatticeSurgery.measProj_mulVec, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_smul,
     ofZ_mulVec_ofZ_mulVec, show (0 : F2).val = 0 from rfl, pow_zero, one_smul, one_smul,
     add_comm]
 
@@ -270,13 +266,6 @@ theorem synProj_three_mulVec (M : Fin 3 → Pauli ι) (s : Fin 3 → F2) (φ : (
     AncillaMeas.synProj M s *ᵥ φ =
       measProj (M 0) (s 0) *ᵥ (measProj (M 1) (s 1) *ᵥ (measProj (M 2) (s 2) *ᵥ φ)) := by
   simp [AncillaMeas.synProj, List.ofFn_succ, Matrix.mulVec_mulVec]
-
-/-- The branch projectors of all outcome vectors sum to the identity. -/
-theorem sum_synProj {r : ℕ} (M : Fin r → Pauli ι) : ∑ s, AncillaMeas.synProj M s = 1 := by
-  rw [← Finset.sum_fiberwise Finset.univ (fun s : Fin r → F2 => ∑ j, s j),
-    show (Finset.univ : Finset F2) = {0, 1} from rfl, Finset.sum_pair (by decide)]
-  simp only [LatticeSurgery.sum_synProj_eq_measProj]
-  exact AncillaMeas.measProj_zero_add_measProj_one _
 
 end Measurement
 
@@ -640,7 +629,7 @@ theorem grownState_eq_sum {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ tri7.toSta
         toMatrix (ofZ (growthCorr a)) *ᵥ (toMatrix (ofX (growthCorr b)) *ᵥ grownEncode ψ)
       else 0 := by
   have hsum : grownState e7to19 pair19 ψ = ∑ a, ∑ b, growthBranch a b ψ := by
-    simp only [growthBranch, ← Matrix.mulVec_sum, ← Matrix.sum_mulVec, sum_synProj,
+    simp only [growthBranch, ← Matrix.mulVec_sum, ← Matrix.sum_mulVec, AncillaMeas.sum_synProj,
       Matrix.one_mulVec]
   rw [hsum]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_

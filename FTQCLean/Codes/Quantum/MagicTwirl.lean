@@ -411,6 +411,9 @@ def sigmaZ : Matrix F2 F2 ℂ := xzMat 0 1
 /-- The Pauli matrix `Y = i X Z`. -/
 noncomputable def sigmaY : Matrix F2 F2 ℂ := Complex.I • xzMat 1 1
 
+/-- The Pauli matrices `X, Y, Z`, indexed by `Fin 3`. -/
+noncomputable def _root_.MagicPolytope.sigma : Fin 3 → Matrix F2 F2 ℂ := ![sigmaX, sigmaY, sigmaZ]
+
 /-- The operator `X + Y + Z`, whose `±1` eigenstates are the face magic states `|R±⟩`. -/
 noncomputable def sigmaSum : Matrix F2 F2 ℂ := sigmaX + sigmaY + sigmaZ
 

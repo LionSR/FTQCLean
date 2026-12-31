@@ -22,9 +22,6 @@ results.
 
 namespace QHBStage5
 
-/-- `(n choose k)`, computed as `n (n-1) ⋯ (n-k+1) / k!`. -/
-def chooseF (n k : ℕ) : ℕ := n.descFactorial k / k.factorial
-
 /-- A list sum over `0, …, m - 1`. -/
 def lsum (m : ℕ) (f : ℕ → ℚ) : ℚ := ((List.range m).map f).sum
 
@@ -32,7 +29,7 @@ def lsum (m : ℕ) (f : ℕ → ℚ) : ℚ := ((List.range m).map f).sum
 def lprod (a b : ℕ) (f : ℕ → ℚ) : ℚ := ((List.range' a (b - a)).map f).prod
 
 /-- `w_k(N) = 3^k (N choose k)` in `ℚ`. -/
-def wq (N k : ℕ) : ℚ := 3 ^ k * chooseF N k
+def wq (N k : ℕ) : ℚ := 3 ^ k * Nat.chooseFast N k
 
 /-- The rational `E(s)`. -/
 def EQ (t n s : ℕ) : ℚ :=
@@ -40,7 +37,7 @@ def EQ (t n s : ℕ) : ℚ :=
   let R0 : ℚ := 3 * (n - t + 1 : ℕ)
   let b := (s + 1) / 2
   let q : ℚ := (t - b : ℕ) / R
-  let P := lsum (s + 1) fun r => (chooseF s r : ℚ) * q ^ ((s + r + 1) / 2 - b)
+  let P := lsum (s + 1) fun r => (Nat.chooseFast s r : ℚ) * q ^ ((s + r + 1) / 2 - b)
   let Bb := 2 ^ s * wq (n - s) t * (R / (R - t)) * ((t.descFactorial b : ℚ) / R ^ b) * P
   let Λ := lprod 1 s fun σ => 1 - 4 * t / (3 * (n : ℚ) - 5 * σ + 2)
   wq n t * (R0 / (R0 - t)) * Bb / (wq (n - 1) t * Λ) ^ 2
@@ -48,9 +45,6 @@ def EQ (t n s : ℕ) : ℚ :=
 /-- `EQ t (6t - 1) s < 1` for every `1 ≤ s ≤ 2t`. -/
 def check (t : ℕ) : Bool :=
   (List.range' 1 (2 * t)).all fun s => decide (EQ t (6 * t - 1) s < 1)
-
-theorem chooseF_eq (n k : ℕ) : chooseF n k = n.choose k :=
-  (Nat.choose_eq_descFactorial_div_factorial n k).symm
 
 theorem lsum_eq (m : ℕ) (f : ℕ → ℚ) : lsum m f = ∑ i ∈ Finset.range m, f i := by
   induction m with
@@ -66,7 +60,7 @@ theorem lprod_eq (a b : ℕ) (f : ℕ → ℚ) : lprod a b f = ∏ σ ∈ Finset
 /-- The rational `E` is the real `E` of Stage 2. -/
 theorem EQ_cast (t n s : ℕ) : (EQ t n s : ℝ) = QHBStage2.E t n s := by
   simp only [EQ, QHBStage2.E, QHBStage2.Bb, QHBStage2.P, QHBStage2.F, QHBStage2.w,
-    QHBCrude.Λ, QHBCrude.fac, wq, lsum_eq, lprod_eq, chooseF_eq]
+    QHBCrude.Λ, QHBCrude.fac, wq, lsum_eq, lprod_eq, Nat.chooseFast_eq]
   push_cast
   rfl
 

@@ -330,14 +330,6 @@ theorem card_numLogical_eq_one_fin_three :
 
 /-! ### The Clifford group acting on stabilizer codes -/
 
-theorem mapAut_mul_eq_mapAut_mapAut (φ ψ : PauliAut ι) (S : StabCode ι) :
-    S.mapAut (φ * ψ) = (S.mapAut ψ).mapAut φ := by
-  ext P
-  simp [mul_inv_rev]
-
-private theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
-  rank_map _ _ _
-
 /-- Orbit-stabilizer for the action of the Clifford group modulo phases on stabilizer codes:
 since the Clifford group acts transitively on the stabilizers with `r` generators (Gottesman,
 Section 6.4.1, `StabCode.exists_mapAut_eq`), the Clifford operations preserving a stabilizer `S`
@@ -354,12 +346,12 @@ theorem card_fixer_mul_card_rank_eq (S : StabCode ι) :
     obtain ⟨ψ, hψ⟩ := exists_mapAut_eq T.property.symm
     exact Nat.card_congr
       { toFun := fun φ => ⟨ψ⁻¹ * φ.val, by
-          rw [mapAut_mul_eq_mapAut_mapAut,
+          rw [mapAut_mul,
             show S.mapAut φ.val = T.val from congrArg Subtype.val φ.property, ← hψ,
-            ← mapAut_mul_eq_mapAut_mapAut, inv_mul_cancel, mapAut_one]⟩
+            ← mapAut_mul, inv_mul_cancel, mapAut_one]⟩
         invFun := fun φ => ⟨ψ * φ.val, Subtype.ext (by
           change S.mapAut (ψ * φ.val) = T.val
-          rw [mapAut_mul_eq_mapAut_mapAut, φ.property, hψ])⟩
+          rw [mapAut_mul, φ.property, hψ])⟩
         left_inv := fun φ => Subtype.ext (mul_inv_cancel_left ψ φ.val)
         right_inv := fun φ => Subtype.ext (inv_mul_cancel_left ψ φ.val) }
   rw [LinearMap.BilinForm.card_eq_sum_card_fiber f, sum_congr rfl fun T _ => hfib T, sum_const,

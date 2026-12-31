@@ -481,25 +481,13 @@ theorem ecA {σ : Unit → ℕ} (hσ : σ () ≤ 1) {W : Op ι κ} (hW : W ∈ g
 
 /-- A power of `i` has modulus one. -/
 theorem I_pow_mul_star_I_pow (n : ℕ) : Complex.I ^ n * star (Complex.I ^ n) = 1 := by
-  rw [star_pow, Complex.star_def, Complex.conj_I, ← mul_pow, mul_neg, Complex.I_mul_I, neg_neg,
-    one_pow]
+  rw [mul_comm, Complex.star_I_pow_mul_self]
 
 /-- A common phase of the two vectors does not change the decoded output. -/
 theorem decodeOut_smul_smul {Λ K B : Type*} [Fintype K] [Fintype B] (D : K → Matrix Λ (ι → F2) ℂ)
     (W : B → Matrix (ι → F2) (ι → F2) ℂ) {a : ℂ} (ha : a * star a = 1) (u v : (ι → F2) → ℂ) :
     decodeOut D W (a • u) (a • v) = decodeOut D W u v := by
   rw [decodeOut_smul_left, decodeOut_smul_right, smul_smul, ha, one_smul]
-
-omit [DecidableEq lam] [Fintype κ] [DecidableEq κ] in
-/-- An element of `S` up to phase acts on all code states by one phase. -/
-theorem exists_forall_toMatrix_mulVec_eq {P : Pauli ι} (hP : P.toSymp ∈ S.hat) :
-    ∃ k : ZMod 4, ∀ ψ ∈ S.codeSpace, toMatrix P *ᵥ ψ = Complex.I ^ k.val • ψ := by
-  obtain ⟨a, ha⟩ := StabCode.toSymp_mem_hat_iff.1 hP
-  refine ⟨-a, fun ψ hψ => ?_⟩
-  have hPe : P = GenPauli.scalar (-a) * (GenPauli.scalar a * P) := by
-    rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
-  rw [hPe, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec,
-    StabCode.mem_codeSpace.1 hψ _ ha]
 
 variable (z : F.toLogicalFrame.ZeroState)
 
@@ -589,7 +577,7 @@ theorem ecB (hmin : F.IsMinWeight) (hd : S.DistGE 3) {σ r : Unit → ℕ} (hrσ
     obtain ⟨G, N, hout, hG, hN, hNw⟩ := (toRun F Φ P δ (F.dec s) hP hΦ).ecB_card hmin (by
       change (F.dec s).weight + _ ≤ 1
       omega)
-    obtain ⟨k, hk⟩ := exists_forall_toMatrix_mulVec_eq (hd N hN (by omega))
+    obtain ⟨k, hk⟩ := StabCode.exists_mulVec_eq_smul_of_toSymp_mem_hat (hd N hN (by omega))
     rw [← mul_toRun_out F hP hΦ, hout, ← mul_assoc, map_mul, ← mulVec_mulVec, ← mulVec_mulVec,
       hk _ (hmem φ), hk _ (hmem φ'), mulVec_smul, mulVec_smul,
       decodeOut_smul_smul _ _ (I_pow_mul_star_I_pow _),

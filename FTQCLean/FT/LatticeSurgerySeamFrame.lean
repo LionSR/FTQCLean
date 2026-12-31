@@ -77,20 +77,7 @@ section XChecks
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `X^v` translates the argument of a state: `(X^v ψ)(y) = ψ(y + v)`. -/
-theorem toMatrix_ofX_mulVec_apply' (v : ι → F2) (ψ : (ι → F2) → ℂ) (y : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) y = ψ (y + v) := by
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_eq_single (y + v)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro x _ hx
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro h
-    apply hx
-    rw [h, add_assoc, F2.vec_add_self, add_zero]
-  · simp
+
 
 /-- The measurement projector of an `X`-type operator with outcome `t` averages the two
 translates: `(Π_{X^h}^{(t)} ψ)(y) = ½ ∑_κ (-1)^{κ t} ψ(y + κ h)` (Gottesman, eq. (6.61)). -/
@@ -101,8 +88,8 @@ theorem measProj_ofX_mulVec_apply (h : ι → F2) (t : F2) (ψ : (ι → F2) →
   rw [huniv, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj, Matrix.smul_mulVec,
     Matrix.add_mulVec, Matrix.one_mulVec]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl
-  · simp [toMatrix_ofX_mulVec_apply']
-  · simp [Pauli.toMatrix_neg, Matrix.neg_mulVec, toMatrix_ofX_mulVec_apply',
+  · simp [Pauli.toMatrix_ofX_mulVec_apply]
+  · simp [Pauli.toMatrix_neg, Matrix.neg_mulVec, Pauli.toMatrix_ofX_mulVec_apply,
       show (1 : F2).val = 1 from rfl]
 
 /-- **The syndrome projector of `X`-type checks.** Measuring the commuting checks

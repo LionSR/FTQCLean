@@ -19,10 +19,6 @@ namespace Symp.Checks.Corners
 
 variable {ι κ : Type*} (g : κ → Symp ι F2)
 
-/-- Contribution of a single site to the commutator. -/
-def cross (i : ι) (j k : κ) : F2 :=
-  g j (.inl i) * g k (.inr i) + g k (.inl i) * g j (.inr i)
-
 theorem another [Fintype ι] (ho : ∀ j k, form (g j) (g k) = 0)
     {i : ι} {j k : κ} (hc : cross g i j k ≠ 0) :
     ∃ a, a ≠ i ∧ cross g a j k ≠ 0 := by

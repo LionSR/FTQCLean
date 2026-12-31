@@ -257,7 +257,7 @@ theorem exists_ec_mul_enc [Nonempty L] {B : Matrix (∀ i, X i) (∀ i, X i) ℂ
     exact hB.ecrp (by omega) _
   · obtain ⟨A, hA⟩ := hB.eccp w hwf
     have hfix : filterProj C w * (G * D.enc.toMatrix) = G * D.enc.toMatrix := by
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+      refine Matrix.mulVec_injective <| funext <| fun v => ?_
       rw [← Matrix.mulVec_mulVec, filterProj_mulVec_eq_self_iff.mpr]
       rw [← Matrix.mulVec_mulVec]
       exact mulVec_mem_filterSpace hG (D.enc.mulVec_mem _)

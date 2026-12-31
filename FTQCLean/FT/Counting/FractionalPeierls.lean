@@ -39,6 +39,12 @@ clusters with the connected-set count gives the bound.
 
 open Finset
 
+/-- The cost of a union of two sets is at most the sum of their costs, for nonnegative costs. -/
+theorem Finset.sum_union_le_of_nonneg {ι : Type*} [DecidableEq ι] {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i)
+    (A B : Finset ι) : ∑ i ∈ A ∪ B, c i ≤ ∑ i ∈ A, c i + ∑ i ∈ B, c i := by
+  rw [← Finset.sum_union_inter]
+  exact le_add_of_nonneg_right (Finset.sum_nonneg fun i _ => hc i)
+
 namespace BadFamily
 
 variable {Ω : Type*}

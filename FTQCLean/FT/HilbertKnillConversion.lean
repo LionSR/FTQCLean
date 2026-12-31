@@ -802,7 +802,7 @@ theorem switchOp_mul_projector (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
     (F₂ : S₂.Frame lam κ₂) (z₂ : F₂.toLogicalFrame.ZeroState) :
     switchOp F z F₂ z₂ * S.projector = switchOp F z F₂ z₂ := by
   have hPE : S.projector * F.encoderMatrix z = F.encoderMatrix z := by
-    refine matrix_eq_of_forall_mulVec fun v => ?_
+    refine Matrix.mulVec_injective <| funext <| fun v => ?_
     rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
     exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
   have hH : S.projectorᴴ = S.projector := by

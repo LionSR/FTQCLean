@@ -26,18 +26,6 @@ namespace StabCode
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     {S : StabCode ι} {G : κ → Pauli ι}
 
-/-- The spectral projections of two commuting Pauli checks commute for
-every pair of outcomes. -/
-theorem _root_.Pauli.commute_measProj {P Q : Pauli ι} (h : Commute P Q) (a b : F2) :
-    Commute (measProj P a) (measProj Q b) := by
-  have hc : Commute (signed a P) (signed b Q) :=
-    (GenPauli.commute_congr (toSymp_signed a P) (toSymp_signed b Q)).2 h
-  have hm : Commute (1 + toMatrix (signed a P)) (1 + toMatrix (signed b Q)) :=
-    (Commute.one_left _).add_left ((Commute.one_right _).add_right
-      (GenPauli.toMatrix_commute phaseChar hc))
-  change measProj P a * measProj Q b = measProj Q b * measProj P a
-  simp only [measProj, Matrix.mul_smul, Matrix.smul_mul, hm.eq]
-
 /-- The checks select the joint syndrome sector even when it vanishes. -/
 theorem IsGeneratedBy.syndrome_checkedBy (hG : S.IsGeneratedBy G) (z : κ → F2) :
     (syndromeSpace G z).CheckedBy (fun a => measProj (G a) (z a)) where

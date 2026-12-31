@@ -35,11 +35,9 @@ open scoped Kronecker ComplexOrder
 
 namespace VidalTarrach
 
-/-! ### General bipartite definitions -/
+open GateRobustness (IsDensity)
 
-/-- A density matrix on a finite-dimensional Hilbert space. -/
-def IsDensity {n : Type*} [Fintype n] (α : Matrix n n ℂ) : Prop :=
-  α.PosSemidef ∧ α.trace = 1
+/-! ### General bipartite definitions -/
 
 /-- Separable states on `A × B`: the convex hull of products `α ⊗ β` of density matrices. -/
 noncomputable def Sep (A B : Type*) [Fintype A] [Fintype B] :
@@ -147,34 +145,37 @@ theorem globalStateRob_le_stateRob {A B : Type*} [Fintype A] [Fintype B]
 
 section FourPhase
 
-/-- The four fourth roots of unity `1, i, -1, -i` in `ℂ`. -/
-private def ph4 : Fin 4 → ℂ := ![1, Complex.I, -1, -Complex.I]
+private theorem ph4_mul_star (m : Fin 4) : GateRobustness.phC m * star (GateRobustness.phC m) = 1 :=
+    by
+  fin_cases m <;> simp [GateRobustness.phC]
 
-private theorem ph4_mul_star (m : Fin 4) : ph4 m * star (ph4 m) = 1 := by
-  fin_cases m <;> simp [ph4]
-
-private theorem star_mul_ph4 (m : Fin 4) : star (ph4 m) * ph4 m = 1 := by
-  fin_cases m <;> simp [ph4]
+private theorem star_mul_ph4 (m : Fin 4) : star (GateRobustness.phC m) * GateRobustness.phC m = 1 :=
+    by
+  fin_cases m <;> simp [GateRobustness.phC]
 
 private theorem sum_ph4_single (a b c d : Bool) :
     ∑ m : Fin 4,
-      (if a then ph4 m else 1) * (if b then star (ph4 m) else 1) *
-        (if c then star (ph4 m) else 1) * (if d then ph4 m else 1) =
+      (if a then GateRobustness.phC m else 1) * (if b then star (GateRobustness.phC m) else 1) *
+        (if c then star (GateRobustness.phC m) else 1) * (if d then GateRobustness.phC m else 1) =
     if ((a == b) && (c == d)) || ((a == c) && (b == d)) then (4 : ℂ) else 0 := by
   cases a <;> cases b <;> cases c <;> cases d <;>
-    simp [Fin.sum_univ_four, ph4] <;> ring
+    simp [Fin.sum_univ_four, GateRobustness.phC] <;> ring
 
 /-- Uniform fourth-moment average of independent `Fin 4` phases: keeps exactly the two
 Wick pairings `(j = k ∧ l = r) ∨ (j = l ∧ k = r)`. -/
 private theorem avg_ph4_quad {κ : Type*} [Fintype κ] [DecidableEq κ] (j k l r : κ) :
     ∑ φ : κ → Fin 4,
-      ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r) =
+      GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k)) * star (GateRobustness.phC (φ l)) *
+          GateRobustness.phC (φ r) =
     if (j = k ∧ l = r) ∨ (j = l ∧ k = r) then (4 : ℂ) ^ Fintype.card κ else 0 := by
   let w : κ → Fin 4 → ℂ := fun x m =>
-    (if decide (j = x) then ph4 m else 1) * (if decide (k = x) then star (ph4 m) else 1) *
-      (if decide (l = x) then star (ph4 m) else 1) * (if decide (r = x) then ph4 m else 1)
+    (if decide (j = x) then GateRobustness.phC m else 1) * (if decide (k =
+        x) then star (GateRobustness.phC m) else 1) *
+      (if decide (l = x) then star (GateRobustness.phC m) else 1) * (if decide (r =
+          x) then GateRobustness.phC m else 1)
   have hprod : ∀ φ : κ → Fin 4,
-      ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r) = ∏ x : κ, w x (φ x) := by
+      GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k)) * star (GateRobustness.phC (φ l)) *
+          GateRobustness.phC (φ r) = ∏ x : κ, w x (φ x) := by
     intro φ
     simp only [w, Finset.prod_mul_distrib, decide_eq_true_eq, Finset.prod_ite_eq, Finset.mem_univ,
       ↓reduceIte]
@@ -279,8 +280,8 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
     (e : κ → A → ℂ) (f : κ → B → ℂ) :
     ((1 / ((4 : ℝ) ^ Fintype.card κ)) : ℝ) •
         (∑ φ : κ → Fin 4, pureMat (tvec
-          (∑ k : κ, (ph4 (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k)
-          (∑ k : κ, (star (ph4 (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k))) =
+          (∑ k : κ, (GateRobustness.phC (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k)
+          (∑ k : κ, (star (GateRobustness.phC (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k))) =
       pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k)) +
         ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureMat (tvec (e j) (f k)) := by
   have h4ne : ((4 : ℂ) ^ Fintype.card κ) ≠ 0 := by positivity
@@ -290,12 +291,14 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
     Complex.star_def, map_mul, map_sum, Complex.conj_ofReal, Complex.conj_conj,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_pow, Complex.ofReal_ofNat]
   have hexpand : ∀ φ : κ → Fin 4,
-      (∑ j : κ, ph4 (φ j) * ↑(Real.sqrt (s j)) * e j a₁) *
-        (∑ k : κ, (starRingEnd ℂ) (ph4 (φ k)) * ↑(Real.sqrt (s k)) * f k b₁) *
-        ((∑ l : κ, (starRingEnd ℂ) (ph4 (φ l)) * ↑(Real.sqrt (s l)) * (starRingEnd ℂ) (e l a₂)) *
-        (∑ r : κ, ph4 (φ r) * ↑(Real.sqrt (s r)) * (starRingEnd ℂ) (f r b₂))) =
+      (∑ j : κ, GateRobustness.phC (φ j) * ↑(Real.sqrt (s j)) * e j a₁) *
+        (∑ k : κ, (starRingEnd ℂ) (GateRobustness.phC (φ k)) * ↑(Real.sqrt (s k)) * f k b₁) *
+        ((∑ l : κ, (starRingEnd ℂ) (GateRobustness.phC (φ l)) * ↑(Real.sqrt (s l)) * (starRingEnd ℂ)
+            (e l a₂)) *
+        (∑ r : κ, GateRobustness.phC (φ r) * ↑(Real.sqrt (s r)) * (starRingEnd ℂ) (f r b₂))) =
       ∑ j : κ, ∑ k : κ, ∑ l : κ, ∑ r : κ,
-        (ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r)) *
+        (GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k)) * star (GateRobustness.phC (φ
+            l)) * GateRobustness.phC (φ r)) *
           (↑(Real.sqrt (s j)) * ↑(Real.sqrt (s k)) * ↑(Real.sqrt (s l)) * ↑(Real.sqrt (s r)) *
             (e j a₁ * f k b₁ * (starRingEnd ℂ) (e l a₂) * (starRingEnd ℂ) (f r b₂))) := by
     intro φ
@@ -312,7 +315,8 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
   simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (κ → Fin 4)))]
   have hpull :
       ∑ j : κ, ∑ k : κ, ∑ l : κ, ∑ r : κ, ∑ φ : κ → Fin 4,
-        (ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r)) *
+        (GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k)) * star (GateRobustness.phC (φ
+            l)) * GateRobustness.phC (φ r)) *
           (↑(Real.sqrt (s j)) * ↑(Real.sqrt (s k)) * ↑(Real.sqrt (s l)) * ↑(Real.sqrt (s r)) *
             (e j a₁ * f k b₁ * (starRingEnd ℂ) (e l a₂) * (starRingEnd ℂ) (f r b₂))) =
       (4 : ℂ) ^ Fintype.card κ *
@@ -465,36 +469,40 @@ theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 
       rw [sq, ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
     linarith
   let aOpt : (κ → Fin 4) → A → ℂ := fun φ =>
-    ∑ k : κ, (ph4 (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k
+    ∑ k : κ, (GateRobustness.phC (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k
   let bOpt : (κ → Fin 4) → B → ℂ := fun φ =>
-    ∑ k : κ, (star (ph4 (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k
+    ∑ k : κ, (star (GateRobustness.phC (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k
   have haOpt_norm : ∀ φ, star (aOpt φ) ⬝ᵥ aOpt φ = (S : ℂ) := by
     intro φ
     have hst : star (aOpt φ) =
-        ∑ j : κ, (star (ph4 (φ j)) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (e j) := by
+        ∑ j : κ, (star (GateRobustness.phC (φ j)) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (e j) := by
       ext a
       simp [aOpt, star_sum]
     rw [hst, sum_dotProduct, show (S : ℂ) = ∑ k : κ, (s k : ℂ) from Complex.ofReal_sum _ _]
     simp only [aOpt, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul, he,
       mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ => ?_
-    calc ph4 (φ k) * ↑(Real.sqrt (s k)) * (star (ph4 (φ k)) * ↑(Real.sqrt (s k)))
-        = (ph4 (φ k) * star (ph4 (φ k))) * (↑(Real.sqrt (s k)) * ↑(Real.sqrt (s k))) := by ring
+    calc GateRobustness.phC (φ k) * ↑(Real.sqrt (s k)) * (star (GateRobustness.phC (φ k)) *
+        ↑(Real.sqrt (s k)))
+        = (GateRobustness.phC (φ k) * star (GateRobustness.phC (φ k))) * (↑(Real.sqrt (s k)) *
+            ↑(Real.sqrt (s k))) := by ring
       _ = 1 * ((Real.sqrt (s k) * Real.sqrt (s k) : ℝ) : ℂ) := by
           rw [ph4_mul_star, Complex.ofReal_mul]
       _ = (s k : ℂ) := by rw [one_mul, Real.mul_self_sqrt (hs k)]
   have hbOpt_norm : ∀ φ, star (bOpt φ) ⬝ᵥ bOpt φ = (S : ℂ) := by
     intro φ
     have hst : star (bOpt φ) =
-        ∑ j : κ, (ph4 (φ j) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (f j) := by
+        ∑ j : κ, (GateRobustness.phC (φ j) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (f j) := by
       ext b
       simp [bOpt, star_sum]
     rw [hst, sum_dotProduct, show (S : ℂ) = ∑ k : κ, (s k : ℂ) from Complex.ofReal_sum _ _]
     simp only [bOpt, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul, hf,
       mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ => ?_
-    calc star (ph4 (φ k)) * ↑(Real.sqrt (s k)) * (ph4 (φ k) * ↑(Real.sqrt (s k)))
-        = (star (ph4 (φ k)) * ph4 (φ k)) * (↑(Real.sqrt (s k)) * ↑(Real.sqrt (s k))) := by ring
+    calc star (GateRobustness.phC (φ k)) * ↑(Real.sqrt (s k)) * (GateRobustness.phC (φ k) *
+        ↑(Real.sqrt (s k)))
+        = (star (GateRobustness.phC (φ k)) * GateRobustness.phC (φ k)) * (↑(Real.sqrt (s k)) *
+            ↑(Real.sqrt (s k))) := by ring
       _ = 1 * ((Real.sqrt (s k) * Real.sqrt (s k) : ℝ) : ℂ) := by
           rw [star_mul_ph4, Complex.ofReal_mul]
       _ = (s k : ℂ) := by rw [one_mul, Real.mul_self_sqrt (hs k)]

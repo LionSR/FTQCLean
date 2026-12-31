@@ -112,7 +112,7 @@ instrument. -/
 theorem isProj_of_measProj {n : ℕ} {P : Pauli (Fin n)} (hP : P.IsHermitian)
     (h0 : ∀ b, Pauli.measProj P b ≠ 0) {K : Bool → Matrix (Fin n → F2) (Fin n → F2) ℂ}
     (h : ∀ m, (K m)ᴴ * K m = Pauli.measProj P (F2.ofBool m)) : (KFam.mk Bool K).IsProj := by
-  have h1 := AncillaMeas.measProj_zero_add_measProj_one P
+  have h1 := Pauli.measProj_zero_add_measProj_one P
   refine ⟨?_, fun m hm => h0 (F2.ofBool m) ?_, fun a b hab => ?_⟩
   · change ∑ m, (K m)ᴴ * K m = 1
     rw [Fintype.sum_bool, h, h, add_comm]

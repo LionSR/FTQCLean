@@ -139,10 +139,6 @@ open IndependentNoise
 
 variable {k : Type} [Fintype k] [DecidableEq k]
 
-/-- The maximally entangled vector `M^{-1/2} ∑_x |x⟩|x⟩` of a system and a copy of it. -/
-noncomputable def maxEntVec (k : Type) [Fintype k] [DecidableEq k] (p : k × k) : ℂ :=
-  if p.1 = p.2 then ((√(Fintype.card k : ℝ))⁻¹ : ℝ) else 0
-
 theorem maxEntVec_mul_star [Nonempty k] (p q : k × k) :
     maxEntVec k p * star (maxEntVec k q) =
       if p.1 = p.2 ∧ q.1 = q.2 then ((Fintype.card k : ℂ))⁻¹ else 0 := by
@@ -851,5 +847,17 @@ theorem quantumCapacity_congr {N N' : KrausFamily α β} (h : N.map = N'.map) :
   exact ⟨fun hR ↦ hR.of_map_eq h, fun hR ↦ hR.of_map_eq h.symm⟩
 
 end Codes
+
+/-- The Shannon entropy of the depolarizing distribution is `h(p) + p log 3`. -/
+theorem sum_negMulLog_depolarizing (p : ℝ) :
+    ∑ v, Real.negMulLog ((![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) v) =
+      Real.binEntropy p + p * Real.log 3 := by
+  rw [Fin.sum_univ_four, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · simp only [Real.negMulLog, Real.log_div hp (by norm_num : (3 : ℝ) ≠ 0)]
+    ring
 
 end Capacity

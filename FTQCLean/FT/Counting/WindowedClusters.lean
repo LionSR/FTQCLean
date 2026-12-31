@@ -285,14 +285,6 @@ theorem marks_compIn_eq_zero [Finite ι] {S : Finset ι} {u : ι} {P : V → Pro
   · push Not at h
     exact marks_eq_zero_of_not_incident ends h
 
-omit [DecidableEq V] in
-/-- The cost of a union of two sets is at most the sum of their costs, for nonnegative costs. -/
-theorem sum_union_le_of_nonneg {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) (A B : Finset ι) :
-    ∑ i ∈ A ∪ B, c i ≤ ∑ i ∈ A, c i + ∑ i ∈ B, c i := by
-  have := sum_union_inter (s₁ := A) (s₂ := B) (f := c)
-  have h0 : 0 ≤ ∑ i ∈ A ∩ B, c i := sum_nonneg fun i _ => hc i
-  linarith
-
 omit [DecidableEq ι] [DecidableEq V] in
 /-- The cost is monotone under inclusion, for nonnegative costs. -/
 theorem sum_le_sum_of_subset_nonneg {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) {A B : Finset ι}
@@ -339,7 +331,7 @@ theorem cost_le_of_closed [Finite ι] (hD : IsMinCostWindowDecoder ends W dec c)
     change i ∉ windowOutput ends W dec F ⟨k, hk⟩ at hiD
     tauto
   have hsplit := sum_inter_add_sum_sdiff Z D c
-  have hle := (sum_le_sum_of_subset_nonneg hc hsub).trans (sum_union_le_of_nonneg hc _ _)
+  have hle := (sum_le_sum_of_subset_nonneg hc hsub).trans (Finset.sum_union_le_of_nonneg hc _ _)
   linarith
 
 end Facts
@@ -620,7 +612,7 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     sum_le_sum_of_subset_nonneg hc inter_subset_right
   have e5 : ∑ x ∈ Z ∩ F, c x ≤ ∑ x ∈ (Z \ W') ∩ F, c x + ∑ x ∈ W' ∩ F, c x := by
     refine (sum_le_sum_of_subset_nonneg hc fun x hx => ?_).trans
-      (sum_union_le_of_nonneg hc _ _)
+      (Finset.sum_union_le_of_nonneg hc _ _)
     simp only [mem_inter, mem_union, mem_sdiff] at hx ⊢
     tauto
   have e6 : ∑ x ∈ (Z \ W') ∩ F, c x + ∑ x ∈ W' ∩ F, c x = ∑ x ∈ X ∩ F, c x := by

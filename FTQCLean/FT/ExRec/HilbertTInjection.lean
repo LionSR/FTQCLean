@@ -694,7 +694,7 @@ theorem cxMat_unitary :
     · simp [h, this.2 h]
     · simp [h, show ¬ cxMap t = s from fun h' => h (this.1 h')]
   rw [hsymm]
-  refine matrix_eq_of_forall_mulVec fun f => ?_
+  refine Matrix.mulVec_injective <| funext <| fun f => ?_
   rw [← Matrix.mulVec_mulVec, cxMat_mulVec, cxMat_mulVec, Matrix.one_mulVec]
   funext t
   simp [cxMap_cxMap]
@@ -1026,7 +1026,7 @@ theorem steaneT_realizesGatePauli (m : Fin 7 → F2) {Ψ : Finset (TLoc (Fin 7) 
 theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
     (tau 0 / 2) • (1 + Pauli.toMatrix (Pauli.Z (0 : Fin 1))) +
       (tau 1 / 2) • (1 - Pauli.toMatrix (Pauli.Z (0 : Fin 1))) := by
-  refine matrix_eq_of_forall_mulVec fun v => ?_
+  refine Matrix.mulVec_injective <| funext <| fun v => ?_
   funext t
   have ht : ∀ s : Fin 1 → F2, s = t ↔ s 0 = t 0 := fun s =>
     ⟨fun h => h ▸ rfl, fun h => funext fun i => by rw [Fin.fin_one_eq_zero i]; exact h⟩
@@ -1049,7 +1049,7 @@ theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
 /-- The encoded `T` through the logical `Z̄ = Z^⊗7`. -/
 theorem Ubar_eq : Ubar = (tau 0 / 2) • (1 + Pauli.toMatrix logicalZ) +
     (tau 1 / 2) • (1 - Pauli.toMatrix logicalZ) := by
-  refine matrix_eq_of_forall_mulVec fun v => ?_
+  refine Matrix.mulVec_injective <| funext <| fun v => ?_
   funext t
   rw [Ubar_mulVec_apply, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
     Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec]

@@ -102,8 +102,8 @@ theorem comap_copyEmb_prefix_zAt (o o' : O) (a : U.UAnc) {pfx : List (U.step Y).
     (hpfx : ∀ c ∈ pfx, ∃ o'', o'' ≠ o' ∧ ∃ z, c = Sum.inr (o'', z)) :
     Symp.comap (U.copyEmb Y o')
         ((((G.compile Y.circ).frag.order.map Sum.inl : List (U.step Y).circ.frag.Loc) ++
-          pfx).foldl (errStep (U.step Y).circ.frag.op 0) (zAt (U.copyEmb Y o (Sum.inr a)))) =
-      if o' = o then zAt (Sum.inr a) else 0 := by
+          pfx).foldl (errStep (U.step Y).circ.frag.op 0) (Symp.eZ (U.copyEmb Y o (Sum.inr a)))) =
+      if o' = o then Symp.eZ (Sum.inr a) else 0 := by
   have h1 : ∀ c ∈ ((G.compile Y.circ).frag.order.map Sum.inl : List (U.step Y).circ.frag.Loc),
       U.copyEmb Y o (Sum.inr a) ∉ ((U.step Y).circ.frag.op c).support ∧
         (0 : (U.step Y).circ.frag.Loc → Symp (U.step Y).circ.Q F2) c = 0 := by
@@ -133,7 +133,7 @@ theorem comap_copyEmb_prefix_zAt (o o' : O) (a : U.UAnc) {pfx : List (U.step Y).
 /-- The flip of the input error `Z` on the ancilla `a` of the copy of `o` at the locations of the
 encoded circuit: nothing. -/
 theorem flipIn_step_zAt_anc_inl (o : O) (a : U.UAnc) (l : (G.compile Y.circ).frag.Loc) :
-    (U.step Y).circ.frag.flipIn (zAt (U.copyEmb Y o (Sum.inr a))) 0 (Sum.inl l) = 0 := by
+    (U.step Y).circ.frag.flipIn (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0 (Sum.inl l) = 0 := by
   refine (Frag.flipIn_segment (U.step Y).circ.frag (G.compile Y.circ).frag
     Function.Embedding.inl Function.Embedding.inl (U.op_inl Y) (pfx := [])
     (sfx := (((univ : Finset O).toList ×ˢ U.frag.order).map Sum.inr :
@@ -152,8 +152,8 @@ theorem flipIn_step_zAt_anc_inl (o : O) (a : U.UAnc) (l : (G.compile Y.circ).fra
 
 /-- The flip of the input error `Z` on the ancilla `a` of the copy of `o` at the copy of `o'`. -/
 theorem flipIn_step_zAt_anc_copy (o o' : O) (a : U.UAnc) (y : U.frag.Loc) :
-    (U.step Y).circ.frag.flipIn (zAt (U.copyEmb Y o (Sum.inr a))) 0 (U.locCopy Y o' y) =
-      U.frag.flipIn (if o' = o then zAt (Sum.inr a) else 0) 0 y := by
+    (U.step Y).circ.frag.flipIn (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0 (U.locCopy Y o' y) =
+      U.frag.flipIn (if o' = o then Symp.eZ (Sum.inr a) else 0) 0 y := by
   obtain ⟨pfx, sfx, hord, hother⟩ := U.exists_order_step Y o'
   rw [Frag.flipIn_segment _ U.frag _ _ (U.op_locCopy Y o') hord,
     comap_copyEmb_prefix_zAt o o' a fun c hc => hother c (List.mem_append_left _ hc)]
@@ -163,8 +163,8 @@ theorem flipIn_step_zAt_anc_copy (o o' : O) (a : U.UAnc) (y : U.frag.Loc) :
 `o`. -/
 theorem comap_outFrame_step_zAt_anc (o o' : O) (a : U.UAnc) :
     Symp.comap (U.copyEmb Y o')
-        ((U.step Y).circ.frag.outFrame (zAt (U.copyEmb Y o (Sum.inr a))) 0) =
-      U.frag.outFrame (if o' = o then zAt (Sum.inr a) else 0) 0 := by
+        ((U.step Y).circ.frag.outFrame (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0) =
+      U.frag.outFrame (if o' = o then Symp.eZ (Sum.inr a) else 0) 0 := by
   obtain ⟨pfx, sfx, hord, hother⟩ := U.exists_order_step Y o'
   have hsfx : ∀ c ∈ sfx, ∀ b, U.copyEmb Y o' b ∉ ((U.step Y).circ.frag.op c).support := by
     intro c hc b
@@ -199,24 +199,25 @@ theorem stabTerm_step_anc {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
       ((decState (G := G) (fun l => r (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))) 0 ∈ RU) :
     (U.step Y).stabTerm
       (fun r => U.frStep Y trX trZ r + fr₀ (G.decode Y.circ fun l => r (Sum.inl l)))
-      (zAt (U.copyEmb Y o (Sum.inr a))) r = 0 := by
-  have hinl : ∀ l, (r + (U.step Y).circ.frag.flipIn (zAt (U.copyEmb Y o (Sum.inr a))) 0)
+      (Symp.eZ (U.copyEmb Y o (Sum.inr a))) r = 0 := by
+  have hinl : ∀ l, (r + (U.step Y).circ.frag.flipIn (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0)
       (Sum.inl l) = r (Sum.inl l) := fun l =>
     (congrArg (r (Sum.inl l) + ·) (flipIn_step_zAt_anc_inl o a l)).trans (add_zero _)
-  have hcopy : ∀ o' y, (r + (U.step Y).circ.frag.flipIn (zAt (U.copyEmb Y o (Sum.inr a))) 0)
+  have hcopy : ∀ o' y, (r + (U.step Y).circ.frag.flipIn (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0)
       (U.locCopy Y o' y) = r (U.locCopy Y o' y) +
-        U.frag.flipIn (if o' = o then zAt (Sum.inr a) else 0) 0 y := fun o' y =>
+        U.frag.flipIn (if o' = o then Symp.eZ (Sum.inr a) else 0) 0 y := fun o' y =>
     congrArg (r (U.locCopy Y o' y) + ·) (flipIn_step_zAt_anc_copy o o' a y)
   have hz : U.frag.outFrame 0 0 = 0 := by
     rw [Frag.outFrame_eq]
     exact foldl_errStep_zero _ _ fun _ _ => rfl
   have hf : U.frag.flipIn 0 0 = 0 := by rw [Frag.flipIn_zero, Frag.flip_zero]
   have hdec : decState (G := G) (fun l => (r + (U.step Y).circ.frag.flipIn
-      (zAt (U.copyEmb Y o (Sum.inr a))) 0) (Sum.inl l)) Y.circ.frag.order =
+      (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0) (Sum.inl l)) Y.circ.frag.order =
       decState (G := G) (fun l => r (Sum.inl l)) Y.circ.frag.order :=
     congrArg (fun f => decState (G := G) f Y.circ.frag.order) (funext hinl)
   have hD : G.decode Y.circ (fun l => (r + (U.step Y).circ.frag.flipIn
-      (zAt (U.copyEmb Y o (Sum.inr a))) 0) (Sum.inl l)) = G.decode Y.circ fun l => r (Sum.inl l) :=
+      (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0) (Sum.inl l)) =
+          G.decode Y.circ fun l => r (Sum.inl l) :=
     congrArg _ (funext hinl)
   have hshift : ∀ {tr : (U.frag.Loc → F2) → F2} {ρ c d : U.frag.Loc → F2},
       (∀ δ, tr (ρ + c + δ) = tr (ρ + c) + tr δ) →
@@ -229,8 +230,8 @@ theorem stabTerm_step_anc {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
     ring
   refine Symp.ext_xz (funext fun o' => ?_) (funext fun o' => ?_)
   · have hx : Symp.x (Symp.comap (U.step Y).out
-        ((U.step Y).circ.frag.outFrame (zAt (U.copyEmb Y o (Sum.inr a))) 0)) o' =
-        Symp.x (U.frag.outFrame (if o' = o then zAt (Sum.inr a) else 0) 0) (Sum.inr U.out) :=
+        ((U.step Y).circ.frag.outFrame (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0)) o' =
+        Symp.x (U.frag.outFrame (if o' = o then Symp.eZ (Sum.inr a) else 0) 0) (Sum.inr U.out) :=
       congrArg (fun e => Symp.x e (Sum.inr U.out)) (comap_outFrame_step_zAt_anc o o' a)
     simp only [OutCirc.stabTerm, map_add, Pi.add_apply, frStep, Symp.x_mk, trackX, hcopy, hx]
     rw [hdec, hD, f2_add_add_add, map_zero, Pi.zero_apply]
@@ -242,8 +243,8 @@ theorem stabTerm_step_anc {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
     · simp only [h, ↓reduceIte, hz, hf, Pi.zero_apply, add_zero, map_zero, zero_add]
       exact CharTwo.add_self_eq_zero _
   · have hzz : Symp.z (Symp.comap (U.step Y).out
-        ((U.step Y).circ.frag.outFrame (zAt (U.copyEmb Y o (Sum.inr a))) 0)) o' =
-        Symp.z (U.frag.outFrame (if o' = o then zAt (Sum.inr a) else 0) 0) (Sum.inr U.out) :=
+        ((U.step Y).circ.frag.outFrame (Symp.eZ (U.copyEmb Y o (Sum.inr a))) 0)) o' =
+        Symp.z (U.frag.outFrame (if o' = o then Symp.eZ (Sum.inr a) else 0) 0) (Sum.inr U.out) :=
       congrArg (fun e => Symp.z e (Sum.inr U.out)) (comap_outFrame_step_zAt_anc o o' a)
     simp only [OutCirc.stabTerm, map_add, Pi.add_apply, frStep, Symp.z_mk, trackZ, hcopy, hzz]
     rw [hdec, hD, f2_add_add_add, map_zero, Pi.zero_apply]

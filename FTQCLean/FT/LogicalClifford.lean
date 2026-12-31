@@ -76,22 +76,16 @@ variable {ι lam : Type*} [Fintype ι] [Fintype lam]
 
 /-! ### Clifford gadgets: Theorem 11.3 and Pauli gadgets -/
 
-/-- Composition of gadgets acts on stabilizers as the composition of the actions. -/
-private theorem mapAut_mul_aux (φ ψ : PauliAut ι) (S : StabCode ι) :
-    S.mapAut (φ * ψ) = (S.mapAut ψ).mapAut φ := by
-  ext P
-  simp [_root_.mul_inv_rev]
-
 /-- A product of two gadgets is a gadget (Gottesman, Proposition 11.2, for Clifford gadgets). -/
 theorem mapAut_mul_of_eq {S : StabCode ι} {φ ψ : PauliAut ι} (hφ : S.mapAut φ = S)
     (hψ : S.mapAut ψ = S) : S.mapAut (φ * ψ) = S := by
-  rw [mapAut_mul_aux, hψ, hφ]
+  rw [mapAut_mul, hψ, hφ]
 
 /-- The inverse of a gadget is a gadget. -/
 theorem mapAut_inv_of_eq {S : StabCode ι} {φ : PauliAut ι} (hφ : S.mapAut φ = S) :
     S.mapAut φ⁻¹ = S := by
   conv_lhs => rw [← hφ]
-  rw [← mapAut_mul_aux, inv_mul_cancel]
+  rw [← mapAut_mul, inv_mul_cancel]
   ext P
   simp
 
@@ -570,12 +564,6 @@ namespace Matrix
 open scoped Kronecker
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
-
-/-- The operator exchanging two registers of the same kind: `|a, b⟩ ↦ |b, a⟩`. For two blocks of
-a code it is the transversal SWAP, which swaps every qubit of the first block with the
-corresponding qubit of the second block. -/
-def swapOp (m : Type*) [DecidableEq m] : Matrix (m × m) (m × m) ℂ :=
-  Matrix.of fun a b => if a = b.swap then 1 else 0
 
 /-- The SWAP of two registers intertwines `A ⊗ B` with `B ⊗ A`. -/
 theorem swapOp_mul_kronecker (A B : Matrix m n ℂ) :

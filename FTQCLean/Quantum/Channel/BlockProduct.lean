@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Code.ErasureRecovery
+import FTQCLean.Semantics.SupportedGate
 
 /-!
 # Composition of finite quantum capacity codes
@@ -16,18 +17,6 @@ act only by parallel repetition, outer processing and relabelling.
 -/
 
 open Finset Matrix KrausFamily
-
-namespace KrausFamily
-
-variable {α β : Type} [Fintype α]
-
-theorem map_eq_of_index_equiv {K L : KrausFamily α β} (e : K.Index ≃ L.Index)
-    (h : ∀ i, K.op i = L.op (e i)) : K.map = L.map := by
-  refine LinearMap.ext fun ρ => ?_
-  rw [KrausFamily.map_apply, KrausFamily.map_apply, ← e.sum_comp]
-  simp only [h]
-
-end KrausFamily
 
 namespace Capacity
 
@@ -65,7 +54,7 @@ theorem tensorPow_blocks (N : KrausFamily α β) (ι : Type) [Fintype ι] [Decid
     ((N.tensorPow (Fintype.card ι * m)).reindex (concatenate ι m α) (concatenate ι m β)).map =
       (KrausFamily.pi (fun _ : ι => N.tensorPow m)).map := by
   symm
-  apply map_eq_of_index_equiv (concatenate ι m N.Index)
+  apply KrausFamily.map_eq_of_equiv (concatenate ι m N.Index)
   intro i
   change ι → Fin m → N.Index at i
   ext y x

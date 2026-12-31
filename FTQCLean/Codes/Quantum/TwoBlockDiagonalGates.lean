@@ -185,20 +185,19 @@ variable {G : Type*} [AddCommGroup G] [Fintype G]
 /-- Translation on both blocks. -/
 def trS (h : G) (x : G ⊕ G → F2) : G ⊕ G → F2 := fun p => x (Sum.map (· + h) (· + h) p)
 
-/-- The `X`-check matrix of the two-block code. -/
-abbrev HX (a b : G → F2) : Matrix G (G ⊕ G) F2 := twoBlockMatrixHX (circMatrix a) (circMatrix b)
-
 omit [Fintype G] in
-theorem trS_row (a b : G → F2) (h g : G) : trS h ((HX a b).row g) = (HX a b).row (g - h) := by
+theorem trS_row (a b : G → F2) (h g : G) : trS h ((circTwoBlockHX a b).row g) =
+    (circTwoBlockHX a b).row (g - h) := by
   funext p
-  rcases p with k | k <;> simp [trS, HX, twoBlockMatrixHX, Matrix.row, sub_add_eq_sub_sub,
+  rcases p with k | k <;> simp [trS, circTwoBlockHX, twoBlockMatrixHX, Matrix.row,
+      sub_add_eq_sub_sub,
     sub_right_comm]
 
 theorem trS_mem {a b : G → F2} {s : G ⊕ G → F2}
     (hs : s ∈ (CSSCode.abelianTwoBlock a b).C_X) (h : G) :
     trS h s ∈ (CSSCode.abelianTwoBlock a b).C_X := by
-  change s ∈ Submodule.span F2 (Set.range (HX a b).row) at hs
-  change trS h s ∈ Submodule.span F2 (Set.range (HX a b).row)
+  change s ∈ Submodule.span F2 (Set.range (circTwoBlockHX a b).row) at hs
+  change trS h s ∈ Submodule.span F2 (Set.range (circTwoBlockHX a b).row)
   induction hs using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨g, rfl⟩ := hx
@@ -209,7 +208,7 @@ theorem trS_mem {a b : G → F2} {s : G ⊕ G → F2}
   | smul c x _ hx => exact Submodule.smul_mem _ c hx
 
 theorem row_mem (a b : G → F2) (g : G) :
-    (HX a b).row g ∈ (CSSCode.abelianTwoBlock a b).C_X :=
+    (circTwoBlockHX a b).row g ∈ (CSSCode.abelianTwoBlock a b).C_X :=
   Submodule.subset_span ⟨g, rfl⟩
 
 /-- The number of translates of row `0` that cover a coordinate. -/
@@ -217,19 +216,21 @@ def cnt (a b : G → F2) : G ⊕ G → ZMod 8 :=
   Sum.elim (fun _ => ∑ g, ((a g).val : ZMod 8)) (fun _ => ∑ g, ((b g).val : ZMod 8))
 
 theorem sum_trS_val (a b : G → F2) (p : G ⊕ G) :
-    ∑ h : G, (((trS h ((HX a b).row 0)) p).val : ZMod 8) = cnt a b p := by
+    ∑ h : G, (((trS h ((circTwoBlockHX a b).row 0)) p).val : ZMod 8) = cnt a b p := by
   rcases p with k | k
-  · simp only [trS, HX, twoBlockMatrixHX, Matrix.row, Matrix.of_apply, Sum.map_inl, Sum.elim_inl,
+  · simp only [trS, circTwoBlockHX, twoBlockMatrixHX, Matrix.row, Matrix.of_apply, Sum.map_inl,
+      Sum.elim_inl,
       circMatrix_apply, cnt]
     exact Fintype.sum_equiv (Equiv.subLeft (0 - k)) _ _ fun h => by
       simp [sub_add_eq_sub_sub]
-  · simp only [trS, HX, twoBlockMatrixHX, Matrix.row, Matrix.of_apply, Sum.map_inr, Sum.elim_inr,
+  · simp only [trS, circTwoBlockHX, twoBlockMatrixHX, Matrix.row, Matrix.of_apply, Sum.map_inr,
+      Sum.elim_inr,
       circMatrix_apply, cnt]
     exact Fintype.sum_equiv (Equiv.subLeft (0 - k)) _ _ fun h => by
       simp [sub_add_eq_sub_sub]
 
 theorem sum_wt_trS (a b : G → F2) (e : G ⊕ G → ZMod 8) (w : G ⊕ G → F2) :
-    ∑ h : G, wt e (w * trS h ((HX a b).row 0)) = ∑ q, e q * (w q).val * cnt a b q := by
+    ∑ h : G, wt e (w * trS h ((circTwoBlockHX a b).row 0)) = ∑ q, e q * (w q).val * cnt a b q := by
   simp only [wt, Pi.mul_apply, F2.val_mul, Nat.cast_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun q _ => ?_
@@ -252,7 +253,7 @@ theorem four_mul_wt_mul_eq_zero [DecidableEq G] {a b : G → F2} (ha : Odd (∑ 
         (CSSCode.abelianTwoBlock a b).toStabCode.codeSpace)
     {u v : G ⊕ G → F2} (hu : u ∈ (CSSCode.abelianTwoBlock a b).C_Z.dual)
     (hv : v ∈ (CSSCode.abelianTwoBlock a b).C_Z.dual) : 4 * wt e (u * v) = 0 := by
-  have hsum : ∑ h : G, 4 * wt e (u * v * trS h ((HX a b).row 0)) = 0 :=
+  have hsum : ∑ h : G, 4 * wt e (u * v * trS h ((circTwoBlockHX a b).row 0)) = 0 :=
     Finset.sum_eq_zero fun h _ => four_mul_wt_mul_mul hD hu hv (trS_mem (row_mem a b 0) h)
   rw [← Finset.mul_sum, sum_wt_trS, Finset.mul_sum] at hsum
   have hc : ∀ q, (4 : ZMod 8) * cnt a b q = 4 := by
@@ -308,7 +309,7 @@ theorem two_mul_wt_eq_zero [DecidableEq G] {a b : G → F2} (ha : Odd (∑ g, (a
         (CSSCode.abelianTwoBlock a b).toStabCode.codeSpace)
     {u : G ⊕ G → F2} (hu : u ∈ (CSSCode.abelianTwoBlock a b).C_Z.dual) : 2 * wt e u = 0 := by
   set N : ZMod 8 := ((∑ g, (a g).val : ℕ) : ZMod 8) with hN
-  have hsum : ∑ h : G, 2 * wt e (u * trS h ((HX a b).row 0)) = 0 :=
+  have hsum : ∑ h : G, 2 * wt e (u * trS h ((circTwoBlockHX a b).row 0)) = 0 :=
     Finset.sum_eq_zero fun h _ => two_mul_wt_mul hD hu (trS_mem (row_mem a b 0) h)
   rw [← Finset.mul_sum, sum_wt_trS, Finset.mul_sum] at hsum
   have h2 : 2 * N * wt e u = 0 := by

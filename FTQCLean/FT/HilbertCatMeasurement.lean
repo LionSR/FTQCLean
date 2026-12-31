@@ -575,7 +575,7 @@ ideal measurement of the measured operator onto the parity `∑ m` of the record
 theorem measX_catU_catVec (m : κ → F2) :
     measX m * catU C * attach (Equiv.refl _) (catVec κ) =
       (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ) • catProj C (∑ k, m k) := by
-  refine matrix_eq_of_forall_mulVec fun χ => ?_
+  refine Matrix.mulVec_injective <| funext <| fun χ => ?_
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec, catVec]
   have hlin : tensor (Equiv.refl (ι ⊕ κ)) χ
       (Pi.single (0 : κ → F2) (1 : ℂ) + Pi.single (1 : κ → F2) (1 : ℂ)) =
@@ -1070,7 +1070,7 @@ theorem RealizesStep.decoheresCorrect {Ψ : Type*} [Fintype κ'] [DecidableEq κ
     obtain ⟨c₄, hc₄⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
       (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
         (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
-    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
+    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => Matrix.mulVec_injective <| funext <| fun v => ?_⟩
     have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
     have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
         (c * c₁ * c₂ * c₃) • (Pauli.toMatrix (GenPauli.ofSymp f) *ᵥ

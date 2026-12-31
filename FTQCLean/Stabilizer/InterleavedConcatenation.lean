@@ -341,9 +341,6 @@ theorem numLogical_copies :
 
 variable [DecidableEq κ]
 
-/-- The vector on `ι₁ × κ` equal to `v` on the column `k` and to zero elsewhere. -/
-def place (k : κ) (v : ι₁ → F2) : ι₁ × κ → F2 := fun p => if p.2 = k then v p.1 else 0
-
 omit [Fintype ι₁] [Fintype κ] in
 theorem col_place (k k' : κ) (v : ι₁ → F2) : col (place k v) k' = if k' = k then v else 0 := by
   funext i

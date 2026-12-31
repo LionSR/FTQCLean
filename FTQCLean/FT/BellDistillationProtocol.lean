@@ -1312,7 +1312,7 @@ theorem unencodeMat_kronecker_bellDiag (m : ℕ) (hm : 1 ≤ m) (c : Symp (Fin (
     rw [hmul, star_smul]
     ext i j
     simp only [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
-    have hI := BellPair.star_I_pow_mul_self k
+    have hI := Complex.star_I_pow_mul_self k
     linear_combination (BellPair.pauliBell (unencodeSymp m hm v) i *
       star (BellPair.pauliBell (unencodeSymp m hm v) j)) * hI
   simp only [BellPair.pauliBell] at hvec

@@ -5,6 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.Checker
 import FTQCLean.Stabilizer.BivariateBicycle
+import FTQCLean.Stabilizer.BivariateBicycle108
+import FTQCLean.Stabilizer.BivariateBicycle72
+import FTQCLean.Stabilizer.BivariateBicycle90
 
 /-!
 # The bivariate bicycle codes of the table of Bravyi et al.
@@ -41,8 +44,9 @@ arXiv:2308.07915, Table 3 and Lemma 1. Error Correction Zoo:
   bivariate bicycle code from bit masks of a logical operator and of an anticommuting partner.
 * `BB72.numLogical`, `BB72.distance_le`, `BB90.numLogical`, `BB90.distance_le`,
   `BB108.numLogical`, `BB108.distance_le`, `BB288.numLogical`, `BB288.distance_le`, all in the
-  namespace `BivariateBicycleTable` (the namespaces `BB72`, `BB90` and `BB108` at the root hold
-  the exact-distance developments of `FTQCLean.Stabilizer.BivariateBicycle72` and its siblings).
+  namespace `BivariateBicycleTable`. For the first three codes the polynomials, the code, its
+  length and `dim (ker A ∩ ker B)` are those of the namespaces `BB72`, `BB90` and `BB108` at the
+  root (`FTQCLean.Stabilizer.BivariateBicycle72` and its siblings).
 -/
 
 open Finset Matrix Module FTQCLean.Cert
@@ -120,80 +124,19 @@ end BivariateBicycleTable
 
 namespace BivariateBicycleTable.BB72
 
-/-- Support of `A = x³ + y + y²` in `ZMod 6 × ZMod 6`. -/
-def A : Finset (ZMod 6 × ZMod 6) :=
-  {(3, 0), (0, 1), (0, 2)}
-
-/-- Support of `B = y³ + x + x²` in `ZMod 6 × ZMod 6`. -/
-def B : Finset (ZMod 6 × ZMod 6) :=
-  {(0, 3), (1, 0), (2, 0)}
-
-/-- The `[[72, 12, 6]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
-`ℓ = 6`, `m = 6`, `A = x³ + y + y²`, `B = y³ + x + x²`.
-
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb72> -/
-def css : CSSCode ((ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6)) :=
-  CSSCode.bivariateBicycle 6 6 A B
-
-/-- The code has `72` physical qubits. -/
-theorem card_qubits :
-    Fintype.card ((ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6)) = 72 := by
-  simp
-
-private def kMask : Fin 6 → ℕ :=
-  ![0x1b6c06db, 0x2db40b6d, 0x14f9de891, 0x28553c7b9, 0x4453e77a2, 0x88a78ff05]
-
-private def piv : Fin 6 → Fin 36 :=
-  ![28, 29, 32, 33, 34, 35]
-
-private def selList : List (Fin 36 ⊕ Fin 36) :=
-  [Sum.inl 0, Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inl 4, Sum.inl 5, Sum.inl 6, Sum.inl 7,
-   Sum.inl 8, Sum.inl 9, Sum.inl 10, Sum.inl 11, Sum.inl 12, Sum.inl 13, Sum.inl 14, Sum.inl 15,
-   Sum.inl 16, Sum.inl 17, Sum.inl 18, Sum.inl 19, Sum.inl 24, Sum.inl 25, Sum.inl 30, Sum.inl 31,
-   Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3, Sum.inr 6, Sum.inr 7]
-
-private def sel : Fin 30 → Fin 36 ⊕ Fin 36 :=
-  fun i => selList.get ⟨i.val, by
-    have hlen : selList.length = 30 := rfl
-    omega⟩
-
-private def rMaskArr : List ℕ :=
-  [0x35fbb921, 0x5f84121, 0xaf7bef0, 0x19200600, 0x3f0807e1, 0x1cd04700, 0x100000, 0x18c04600,
-   0x253bfd21, 0x253bf921, 0x253bf121, 0x3ddbb761, 0x400000, 0x404000, 0x40c000, 0x41c000,
-   0x43c000, 0x839000, 0x23d840e0, 0x292bfe23, 0x3003f804, 0xf0fffd9, 0x13d7b8e0, 0x262801c1,
-   0x18e04600, 0x3dcbb7e1, 0x18d04700, 0x3dfbb921, 0x0, 0x0, 0xc04000, 0xc3b000, 0x0, 0x0, 0x0,
-   0x0]
-
-private def rMask : Fin 36 → ℕ :=
-  fun u => rMaskArr.get ⟨u.val, by
-    have hlen : rMaskArr.length = 36 := rfl
-    omega⟩
-
-/-- `ker A ∩ ker B` has dimension `6`. -/
-theorem finrank_ker_inf :
-    Module.finrank F2
-      ↥(LinearCode.ofCheck (circMatrix (bbPoly 6 6 A)) ⊓
-        LinearCode.ofCheck (circMatrix (bbPoly 6 6 B))) = 6 :=
-  finrank_inf_ofCheck_triple_eq_of_bitmasks (gridEquiv 6 6) (by omega : 30 + 6 = 36)
-    (a₀ := (3, 0)) (a₁ := (0, 1)) (a₂ := (0, 2))
-    (b₀ := (0, 3)) (b₁ := (1, 0)) (b₂ := (2, 0))
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    kMask piv sel rMask (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
-
 /-- The code encodes exactly `12` logical qubits (Bravyi et al., arXiv:2308.07915, Table 3). -/
-theorem numLogical : css.toStabCode.numLogical = 12 := by
-  rw [css, CSSCode.numLogical_bivariateBicycle, finrank_ker_inf]
+theorem numLogical : _root_.BB72.css.toStabCode.numLogical = 12 := by
+  rw [_root_.BB72.css, CSSCode.numLogical_bivariateBicycle, _root_.BB72.finrank_ker_inf]
 
 /-- The `X`-distance and `Z`-distance are equal. -/
-theorem xDistance_eq_zDistance : css.xDistance = css.zDistance :=
-  CSSCode.xDistance_eq_zDistance_bivariateBicycle 6 6 A B
+theorem xDistance_eq_zDistance : _root_.BB72.css.xDistance = _root_.BB72.css.zDistance :=
+  CSSCode.xDistance_eq_zDistance_bivariateBicycle 6 6 _root_.BB72.A _root_.BB72.B
 
 /-- The distance is at most `6`, witnessed by a logical operator of weight `6` (Bravyi et al.,
 arXiv:2308.07915, Table 3, where `d = 6`).
 
 **Scope restriction (distance):** only the upper bound `d ≤ 6` is proved. -/
-theorem distance_le : css.toStabCode.distance ≤ 6 :=
+theorem distance_le : _root_.BB72.css.toStabCode.distance ≤ 6 :=
   BivariateBicycleTable.distance_le_of_masks (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) 0x10004001 0x4001010
     0x440027 0x0 6
@@ -203,84 +146,19 @@ end BivariateBicycleTable.BB72
 
 namespace BivariateBicycleTable.BB90
 
-/-- Support of `A = x⁹ + y + y²` in `ZMod 15 × ZMod 3`. -/
-def A : Finset (ZMod 15 × ZMod 3) :=
-  {(9, 0), (0, 1), (0, 2)}
-
-/-- Support of `B = 1 + x² + x⁷` in `ZMod 15 × ZMod 3`. -/
-def B : Finset (ZMod 15 × ZMod 3) :=
-  {(0, 0), (2, 0), (7, 0)}
-
-/-- The `[[90, 8, 10]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
-`ℓ = 15`, `m = 3`, `A = x⁹ + y + y²`, `B = 1 + x² + x⁷`.
-
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb90> -/
-def css : CSSCode ((ZMod 15 × ZMod 3) ⊕ (ZMod 15 × ZMod 3)) :=
-  CSSCode.bivariateBicycle 15 3 A B
-
-/-- The code has `90` physical qubits. -/
-theorem card_qubits :
-    Fintype.card ((ZMod 15 × ZMod 3) ⊕ (ZMod 15 × ZMod 3)) = 90 := by
-  simp
-
-private def kMask : Fin 4 → ℕ :=
-  ![0x1b0d86c361b, 0x2d168b45a2d, 0xc361b0d86c3, 0x145a2d168b45]
-
-private def piv : Fin 4 → Fin 45 :=
-  ![40, 41, 43, 44]
-
-private def selList : List (Fin 45 ⊕ Fin 45) :=
-  [Sum.inl 0, Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inl 4, Sum.inl 5, Sum.inl 6, Sum.inl 7,
-   Sum.inl 8, Sum.inl 9, Sum.inl 10, Sum.inl 11, Sum.inl 12, Sum.inl 13, Sum.inl 14, Sum.inl 15,
-   Sum.inl 16, Sum.inl 17, Sum.inl 18, Sum.inl 19, Sum.inl 20, Sum.inl 21, Sum.inl 22, Sum.inl 23,
-   Sum.inl 24, Sum.inl 25, Sum.inl 26, Sum.inl 27, Sum.inl 28, Sum.inl 29, Sum.inl 30, Sum.inl 31,
-   Sum.inl 32, Sum.inl 33, Sum.inl 34, Sum.inl 35, Sum.inl 36, Sum.inl 39, Sum.inl 42, Sum.inr 0,
-   Sum.inr 1]
-
-private def sel : Fin 41 → Fin 45 ⊕ Fin 45 :=
-  fun i => selList.get ⟨i.val, by
-    have hlen : selList.length = 41 := rfl
-    omega⟩
-
-private def rMaskArr : List ℕ :=
-  [0x8006e001c0, 0x100020001c0, 0x1803ce00000, 0x1c0c00030, 0x1c0400028, 0x1c0800018, 0xe06000180,
-   0xe02000140, 0xe040000c0, 0x903ef801c6, 0x110221807c6, 0x1902cf80a06, 0x2000000000,
-   0x20c0803018, 0x2140405028, 0x4000000000, 0x46040180c0, 0x4a02028140, 0x803ee001c1,
-   0x1003a0001c2, 0x18004e00004, 0xc00038, 0x400038, 0x800038, 0x60001c0, 0x20001c0, 0x40001c0,
-   0x800ee00fc0, 0x10012000fc0, 0x1801ce00e00, 0x180c07030, 0x140407028, 0xc0807018, 0xc06038180,
-   0xa02038140, 0x6040380c0, 0x803ee401c6, 0x1003a0801c5, 0x18004f00003, 0xe00000, 0x0, 0x0,
-   0x7000000, 0x0, 0x0]
-
-private def rMask : Fin 45 → ℕ :=
-  fun u => rMaskArr.get ⟨u.val, by
-    have hlen : rMaskArr.length = 45 := rfl
-    omega⟩
-
-/-- `ker A ∩ ker B` has dimension `4`. -/
-theorem finrank_ker_inf :
-    Module.finrank F2
-      ↥(LinearCode.ofCheck (circMatrix (bbPoly 15 3 A)) ⊓
-        LinearCode.ofCheck (circMatrix (bbPoly 15 3 B))) = 4 :=
-  finrank_inf_ofCheck_triple_eq_of_bitmasks (gridEquiv 15 3) (by omega : 41 + 4 = 45)
-    (a₀ := (9, 0)) (a₁ := (0, 1)) (a₂ := (0, 2))
-    (b₀ := (0, 0)) (b₁ := (2, 0)) (b₂ := (7, 0))
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    kMask piv sel rMask (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
-
 /-- The code encodes exactly `8` logical qubits (Bravyi et al., arXiv:2308.07915, Table 3). -/
-theorem numLogical : css.toStabCode.numLogical = 8 := by
-  rw [css, CSSCode.numLogical_bivariateBicycle, finrank_ker_inf]
+theorem numLogical : _root_.BB90.css.toStabCode.numLogical = 8 := by
+  rw [_root_.BB90.css, CSSCode.numLogical_bivariateBicycle, _root_.BB90.finrank_ker_inf]
 
 /-- The `X`-distance and `Z`-distance are equal. -/
-theorem xDistance_eq_zDistance : css.xDistance = css.zDistance :=
-  CSSCode.xDistance_eq_zDistance_bivariateBicycle 15 3 A B
+theorem xDistance_eq_zDistance : _root_.BB90.css.xDistance = _root_.BB90.css.zDistance :=
+  CSSCode.xDistance_eq_zDistance_bivariateBicycle 15 3 _root_.BB90.A _root_.BB90.B
 
 /-- The distance is at most `10`, witnessed by a logical operator of weight `10` (Bravyi et al.,
 arXiv:2308.07915, Table 3, where `d = 10`).
 
 **Scope restriction (distance):** only the upper bound `d ≤ 10` is proved. -/
-theorem distance_le : css.toStabCode.distance ≤ 10 :=
+theorem distance_le : _root_.BB90.css.toStabCode.distance ≤ 10 :=
   BivariateBicycleTable.distance_le_of_masks (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) 0x80208001210 0x4000000418
     0x28140a05028 0x0 10
@@ -290,88 +168,19 @@ end BivariateBicycleTable.BB90
 
 namespace BivariateBicycleTable.BB108
 
-/-- Support of `A = x³ + y + y²` in `ZMod 9 × ZMod 6`. -/
-def A : Finset (ZMod 9 × ZMod 6) :=
-  {(3, 0), (0, 1), (0, 2)}
-
-/-- Support of `B = y³ + x + x²` in `ZMod 9 × ZMod 6`. -/
-def B : Finset (ZMod 9 × ZMod 6) :=
-  {(0, 3), (1, 0), (2, 0)}
-
-/-- The `[[108, 8, 10]]` bivariate bicycle code of Bravyi et al. (arXiv:2308.07915, Table 3),
-`ℓ = 9`, `m = 6`, `A = x³ + y + y²`, `B = y³ + x + x²`.
-
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/bb108> -/
-def css : CSSCode ((ZMod 9 × ZMod 6) ⊕ (ZMod 9 × ZMod 6)) :=
-  CSSCode.bivariateBicycle 9 6 A B
-
-/-- The code has `108` physical qubits. -/
-theorem card_qubits :
-    Fintype.card ((ZMod 9 × ZMod 6) ⊕ (ZMod 9 × ZMod 6)) = 108 := by
-  simp
-
-private def kMask : Fin 4 → ℕ :=
-  ![0x6db01b6c06db, 0xb6d02db40b6d, 0x1b01b6c06db01b, 0x2d02db40b6d02d]
-
-private def piv : Fin 4 → Fin 54 :=
-  ![46, 47, 52, 53]
-
-private def selList : List (Fin 54 ⊕ Fin 54) :=
-  [Sum.inl 0, Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inl 4, Sum.inl 5, Sum.inl 6, Sum.inl 7,
-   Sum.inl 8, Sum.inl 9, Sum.inl 10, Sum.inl 11, Sum.inl 12, Sum.inl 13, Sum.inl 14, Sum.inl 15,
-   Sum.inl 16, Sum.inl 17, Sum.inl 18, Sum.inl 19, Sum.inl 20, Sum.inl 21, Sum.inl 22, Sum.inl 23,
-   Sum.inl 24, Sum.inl 25, Sum.inl 26, Sum.inl 27, Sum.inl 28, Sum.inl 29, Sum.inl 30, Sum.inl 31,
-   Sum.inl 32, Sum.inl 33, Sum.inl 34, Sum.inl 35, Sum.inl 36, Sum.inl 37, Sum.inl 38, Sum.inl 39,
-   Sum.inl 42, Sum.inl 43, Sum.inl 44, Sum.inl 45, Sum.inl 48, Sum.inl 49, Sum.inl 50, Sum.inl 51,
-   Sum.inr 0, Sum.inr 1]
-
-private def sel : Fin 50 → Fin 54 ⊕ Fin 54 :=
-  fun i => selList.get ⟨i.val, by
-    have hlen : selList.length = 50 := rfl
-    omega⟩
-
-private def rMaskArr : List ℕ :=
-  [0x1ff5aeb325973, 0x2aaa9e7635d67, 0x355c30cbd0405, 0x1ff0aeb025940, 0x2aa09e7035d40,
-   0x355330c110411, 0x90023000180, 0x60037000c80, 0xc002f000940, 0xc002f000d40, 0xc002f000540,
-   0x30004000c40, 0x9008c0006000, 0x600dc0032000, 0xc00bc0025000, 0xc00bc0035000, 0xc00bc0015000,
-   0x300100031000, 0x1ffdaebbe5975, 0x2aa19e7135d70, 0x355130c310430, 0x1ff1aeb725970,
-   0x2aa29e7e35d61, 0x355730cd50412, 0x10000000000, 0xd002b000940, 0x1000c000400, 0xd0033000140,
-   0xe0017000d00, 0x70035000c80, 0x100000000000, 0xd00ac0025000, 0x100300010000, 0xd00cc0005000,
-   0xe005c0034000, 0x700d40032000, 0x1ff3aeb125950, 0x2aa69e7235d60, 0x355f30c510410,
-   0x1ff6aebde596a, 0x2aac9e7bf5d55, 0x355030c010420, 0xf002b000940, 0xa0027000d40, 0xf0014000c00,
-   0xa00180007c0, 0x0, 0x0, 0xf00ac0025000, 0xa009c0035000, 0xf00500030000, 0xa0060001f000, 0x0,
-   0x0]
-
-private def rMask : Fin 54 → ℕ :=
-  fun u => rMaskArr.get ⟨u.val, by
-    have hlen : rMaskArr.length = 54 := rfl
-    omega⟩
-
-/-- `ker A ∩ ker B` has dimension `4`. -/
-theorem finrank_ker_inf :
-    Module.finrank F2
-      ↥(LinearCode.ofCheck (circMatrix (bbPoly 9 6 A)) ⊓
-        LinearCode.ofCheck (circMatrix (bbPoly 9 6 B))) = 4 :=
-  finrank_inf_ofCheck_triple_eq_of_bitmasks (gridEquiv 9 6) (by omega : 50 + 4 = 54)
-    (a₀ := (3, 0)) (a₁ := (0, 1)) (a₂ := (0, 2))
-    (b₀ := (0, 3)) (b₁ := (1, 0)) (b₂ := (2, 0))
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    kMask piv sel rMask (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
-
 /-- The code encodes exactly `8` logical qubits (Bravyi et al., arXiv:2308.07915, Table 3). -/
-theorem numLogical : css.toStabCode.numLogical = 8 := by
-  rw [css, CSSCode.numLogical_bivariateBicycle, finrank_ker_inf]
+theorem numLogical : _root_.BB108.css.toStabCode.numLogical = 8 := by
+  rw [_root_.BB108.css, CSSCode.numLogical_bivariateBicycle, _root_.BB108.finrank_ker_inf]
 
 /-- The `X`-distance and `Z`-distance are equal. -/
-theorem xDistance_eq_zDistance : css.xDistance = css.zDistance :=
-  CSSCode.xDistance_eq_zDistance_bivariateBicycle 9 6 A B
+theorem xDistance_eq_zDistance : _root_.BB108.css.xDistance = _root_.BB108.css.zDistance :=
+  CSSCode.xDistance_eq_zDistance_bivariateBicycle 9 6 _root_.BB108.A _root_.BB108.B
 
 /-- The distance is at most `10`, witnessed by a logical operator of weight `10` (Bravyi et al.,
 arXiv:2308.07915, Table 3, where `d = 10`).
 
 **Scope restriction (distance):** only the upper bound `d ≤ 10` is proved. -/
-theorem distance_le : css.toStabCode.distance ≤ 10 :=
+theorem distance_le : _root_.BB108.css.toStabCode.distance ≤ 10 :=
   BivariateBicycleTable.distance_le_of_masks (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) 0x2000004020400 0x204021000101
     0x6c001b0006c0 0x0 10

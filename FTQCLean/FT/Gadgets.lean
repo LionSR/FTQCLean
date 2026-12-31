@@ -1645,19 +1645,6 @@ section JointMeasProj
 
 variable {α β : Type*} [Fintype α] [DecidableEq α]
 
-private theorem commute_measProj_of_commute {P Q : Pauli α} (h : Commute P Q) (a b : F2) :
-    Commute (Pauli.measProj P a) (Pauli.measProj Q b) := by
-  have hPQ : Commute (Pauli.signed a P) (Pauli.signed b Q) := by
-    rw [Pauli.commute_iff, Pauli.toSymp_signed, Pauli.toSymp_signed]
-    exact Pauli.commute_iff.1 h
-  have hM : Pauli.toMatrix (Pauli.signed a P) * Pauli.toMatrix (Pauli.signed b Q) =
-      Pauli.toMatrix (Pauli.signed b Q) * Pauli.toMatrix (Pauli.signed a P) :=
-    (GenPauli.toMatrix_commute Pauli.phaseChar hPQ).eq
-  change Pauli.measProj P a * Pauli.measProj Q b = Pauli.measProj Q b * Pauli.measProj P a
-  simp only [Pauli.measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_one, Matrix.one_mul, smul_add, hM]
-  abel
-
 private theorem commute_measProj_toMatrix {P Q : Pauli α} (h : Commute P Q) (b : F2) :
     Commute (Pauli.measProj P b) (Pauli.toMatrix Q) := by
   have hPQ : Commute (Pauli.signed b P) Q := by
@@ -1670,16 +1657,6 @@ private theorem commute_measProj_toMatrix {P Q : Pauli α} (h : Commute P Q) (b 
   simp only [Pauli.measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
     Matrix.mul_one, Matrix.one_mul, hM]
 
-private theorem measProj_mul_toMatrix_self {P : Pauli α} (hP : P.IsHermitian) (b : F2) :
-    Pauli.measProj P b * Pauli.toMatrix P = ((-1 : ℂ) ^ b.val) • Pauli.measProj P b := by
-  have hsq : Pauli.toMatrix P * Pauli.toMatrix P = 1 := Pauli.toMatrix_mul_self_of_isHermitian hP
-  have hsign : (-1 : ℂ) ^ b.val * (-1 : ℂ) ^ b.val = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  have hcoef : (-1 : ℂ) ^ b.val * ((-1 : ℂ) ^ b.val * (1 / 2)) = 1 / 2 := by
-    rw [← mul_assoc, hsign, one_mul]
-  simp only [Pauli.measProj, Pauli.toMatrix_signed, Matrix.smul_mul, Matrix.add_mul,
-    Matrix.one_mul, hsq, smul_add, smul_smul, mul_comm (1 / 2 : ℂ), hcoef, add_comm]
-
 private theorem setPairwise_commute_fun {M : Type*} [Mul M] {γ : Type*} {f : γ → M}
     (hc : ∀ i j, Commute (f i) (f j)) (s : Set γ) :
     s.Pairwise (Function.onFun Commute f) :=
@@ -1690,7 +1667,7 @@ private theorem setPairwise_commute_fun {M : Type*} [Mul M] {γ : Type*} {f : γ
 noncomputable def jointMeasProj [Fintype β] (G : β → Pauli α)
     (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2) : Matrix (α → F2) (α → F2) ℂ :=
   Finset.univ.noncommProd (fun j => Pauli.measProj (G j) (b j))
-    (setPairwise_commute_fun (fun i j => commute_measProj_of_commute (hcomm i j) (b i) (b j)) _)
+    (setPairwise_commute_fun (fun i j => Pauli.commute_measProj (hcomm i j) (b i) (b j)) _)
 
 private theorem commute_jointMeasProj_toMatrix [Fintype β] (G : β → Pauli α)
     (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2) {Q : Pauli α}
@@ -1712,14 +1689,14 @@ private theorem jointMeasProj_mul_toMatrix_gen [Fintype β] (G : β → Pauli α
   have hcomm_erase : Commute ((Finset.univ.erase j).noncommProd
       (fun k => Pauli.measProj (G k) (b k))
       ((setPairwise_commute_fun
-        (fun i k => commute_measProj_of_commute (hcomm i k) (b i) (b k)) _).mono
+        (fun i k => Pauli.commute_measProj (hcomm i k) (b i) (b k)) _).mono
         (Finset.erase_subset j Finset.univ))) (Pauli.toMatrix (G j)) := by
     refine Finset.noncommProd_induction _ _ _ (fun M => Commute M (Pauli.toMatrix (G j)))
       (fun _ _ hA hB => Commute.mul_left hA hB) (Commute.one_left _) ?_
     intro k _
     exact commute_measProj_toMatrix (hcomm k j) (b k)
   rw [Matrix.mul_assoc, hcomm_erase.eq, ← Matrix.mul_assoc,
-    measProj_mul_toMatrix_self (hH j) (b j), Matrix.smul_mul]
+    Pauli.measProj_mul_toMatrix_self (hH j) (b j), Matrix.smul_mul]
 
 private theorem jointMeasProj_mul_toMatrix_prod [Fintype β] (G : β → Pauli α)
     (hH : ∀ j, (G j).IsHermitian) (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2)

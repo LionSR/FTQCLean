@@ -276,12 +276,6 @@ theorem Layout.sum_bad_le (L : Layout Loc α) (hw : IsLocalStochastic w p)
     _ = P * ∏ a, ∑ i ∈ range L.N, Q a ^ i + ∑ a, Q a ^ L.N := by
         rw [← Finset.mul_sum, Finset.sum_prod_piFinset]
 
-/-- `∑_{i < N} Q^i ≤ 1 / (1 - Q)` for `0 ≤ Q < 1`. -/
-theorem geom_sum_le_inv {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q < 1) (N : ℕ) :
-    ∑ i ∈ range N, Q ^ i ≤ 1 / (1 - Q) := by
-  have := geom_sum_Ico_le_of_lt_one (m := 0) (n := N) h0 h1
-  rwa [← Finset.range_eq_Ico, pow_zero] at this
-
 open Classical in
 /-- **Eq. (14.33)**: dividing by `1 - Q_a` for each post-selected ancilla. The probability that
 the exRec is incorrect is at most `P / ∏_a (1 - Q_a) + ∑_a Q_a^N`. -/
@@ -302,7 +296,7 @@ theorem Layout.sum_bad_le_div (L : Layout Loc α) (hw : IsLocalStochastic w p)
   refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun a _ => Finset.sum_nonneg
     fun i _ => pow_nonneg (hQ0 a) i) fun a _ => ?_) hP0
   rw [← one_div]
-  exact geom_sum_le_inv (hQ0 a) (hQ1 a) L.N
+  simpa using geom_sum_Ico_le_of_lt_one (m := 0) (n := L.N) (hQ0 a) (hQ1 a)
 
 omit [Fintype Loc] [DecidableEq Loc] in
 /-- Summed over the `k`-subsets of `R`, the products of rates at most `q` are at most

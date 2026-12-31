@@ -78,7 +78,7 @@ private theorem eq_of_mem_codeSpace {ψ : (SurfaceQubit m → F2) → ℂ}
       ψ (surfaceXLog m) • (Pauli.toMatrix (Pauli.ofX (surfaceXLog m)) *ᵥ stabInd m) := by
   classical
   funext x
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, toMatrix_ofX_mulVec_apply,
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pauli.toMatrix_ofX_mulVec_apply,
     stabInd_apply]
   have hsub : x - surfaceXLog m = x + surfaceXLog m := by
     funext q

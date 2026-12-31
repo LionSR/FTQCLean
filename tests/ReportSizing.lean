@@ -95,10 +95,10 @@ theorem tuned_reports : sender.Reliable (1 / 250000) (7 / 2 ^ 43) := by
   rw [Flags.flag_bits]
   change IsLocalStochastic.Count.bound 121000000 657 174
     (((1 : ℕ) : ℝ) / (250000 : ℕ)) ≤ 7 / 2 ^ 43
-  rw [bound_eq,div_le_div_iff₀ (by exact_mod_cast (show 0 < binom 657 174 * 250000 ^ 174
+  rw [bound_eq,div_le_div_iff₀ (by exact_mod_cast (show 0 < Nat.chooseFast 657 174 * 250000 ^ 174
     by decide +kernel)) (by positivity)]
-  exact_mod_cast (show binom 121000000 174 * 1 ^ 174 * 2 ^ 43 ≤
-    7 * (binom 657 174 * 250000 ^ 174) by decide +kernel)
+  exact_mod_cast (show Nat.chooseFast 121000000 174 * 1 ^ 174 * 2 ^ 43 ≤
+    7 * (Nat.chooseFast 657 174 * 250000 ^ 174) by decide +kernel)
 
 open Classical in
 /-- End-to-end risk, allowing the classical transmission seven eighths

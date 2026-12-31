@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.ForestMoat
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.Classical.LDPC.FlipDecoder
 
 /-!
 # Growing clusters for a general parity-check matrix
@@ -37,9 +38,6 @@ namespace ClusterGrowth
 
 variable {C F : Type*} [Fintype C] [DecidableEq C] [Fintype F]
 
-/-- The checks of a fault. -/
-def checks (H : Matrix C F F2) (f : F) : Finset C := univ.filter fun c => H c f ≠ 0
-
 /-- Pairs of checks, labelled by a fault. -/
 def ends (e : F × C × C) : C × C := e.2
 
@@ -47,21 +45,22 @@ variable (H : Matrix C F F2)
 
 /-- The pairs of checks of one fault inside the region `U`. -/
 def pairs (U : Finset C) : Finset (F × C × C) :=
-  univ.filter fun e => e.2.1 ∈ checks H e.1 ∧ e.2.2 ∈ checks H e.1 ∧ e.2.1 ∈ U ∧ e.2.2 ∈ U
+  univ.filter fun e => e.2.1 ∈ FlipDecoder.nbr H e.1 ∧ e.2.2 ∈ FlipDecoder.nbr H e.1 ∧ e.2.1 ∈ U ∧
+      e.2.2 ∈ U
 
 /-- The cluster of `c` in the region `U`. -/
 noncomputable abbrev cl (U : Finset C) (c : C) : Finset C := cluster ends (pairs H U) c
 
 /-- The syndrome `σ` has a solution inside `N`. -/
 def Solvable (σ : C → F2) (N : Finset C) : Prop :=
-  ∃ x : F → F2, (∀ f, x f ≠ 0 → checks H f ⊆ N) ∧ ∀ c ∈ N, (H *ᵥ x) c = σ c
+  ∃ x : F → F2, (∀ f, x f ≠ 0 → FlipDecoder.nbr H f ⊆ N) ∧ ∀ c ∈ N, (H *ᵥ x) c = σ c
 
 open Classical in
 /-- One round: the clusters that are not solvable absorb the checks that share a fault with
 them. -/
 noncomputable def grow (σ : C → F2) (U : Finset C) : Finset C :=
-  U ∪ univ.filter fun c => ∃ f, c ∈ checks H f ∧
-    ∃ d ∈ checks H f, d ∈ U ∧ ¬ Solvable H σ (cl H U d)
+  U ∪ univ.filter fun c => ∃ f, c ∈ FlipDecoder.nbr H f ∧
+    ∃ d ∈ FlipDecoder.nbr H f, d ∈ U ∧ ¬ Solvable H σ (cl H U d)
 
 /-- The region after `s` rounds. -/
 noncomputable def region (σ : C → F2) (s : ℕ) : Finset C :=
@@ -73,7 +72,8 @@ noncomputable abbrev clAt (σ : C → F2) (s : ℕ) (c : C) : Finset C := cl H (
 variable {H} {σ : C → F2}
 
 omit [DecidableEq C] [Fintype F] in
-theorem mem_checks {c : C} {f : F} : c ∈ checks H f ↔ H c f ≠ 0 := by simp [checks]
+theorem mem_checks {c : C} {f : F} : c ∈ FlipDecoder.nbr H f ↔ H c f ≠ 0 :=
+    by simp [FlipDecoder.nbr]
 
 theorem region_succ (s : ℕ) : region H σ (s + 1) = grow H σ (region H σ s) :=
   Function.iterate_succ_apply' _ _ _
@@ -97,16 +97,16 @@ theorem clAt_eq {s : ℕ} {c d : C} (h : d ∈ clAt H σ s c) : clAt H σ s d = 
   cluster_eq_of_mem h
 
 /-- Two checks of a fault in the region lie in one cluster. -/
-theorem mem_cl_of_checks {U : Finset C} {f : F} {c d : C} (hc : c ∈ checks H f)
-    (hd : d ∈ checks H f) (hcU : c ∈ U) (hdU : d ∈ U) : d ∈ cl H U c :=
+theorem mem_cl_of_checks {U : Finset C} {f : F} {c d : C} (hc : c ∈ FlipDecoder.nbr H f)
+    (hd : d ∈ FlipDecoder.nbr H f) (hcU : c ∈ U) (hdU : d ∈ U) : d ∈ cl H U c :=
   mem_cluster.2 (reachable_ends (ends := ends) (e := (f, c, d))
     (mem_filter.2 ⟨mem_univ _, hc, hd, hcU, hdU⟩))
 
 /-- After the round in which a cluster is not solvable, the faults that meet it lie in its
 cluster. -/
-theorem checks_subset_of_not_solvable {s : ℕ} {c : C} {f : F} (hc : c ∈ checks H f)
+theorem checks_subset_of_not_solvable {s : ℕ} {c : C} {f : F} (hc : c ∈ FlipDecoder.nbr H f)
     (hcU : c ∈ region H σ s) (hact : ¬ Solvable H σ (clAt H σ s c)) :
-    checks H f ⊆ clAt H σ (s + 1) c := by
+    FlipDecoder.nbr H f ⊆ clAt H σ (s + 1) c := by
   classical
   intro d hd
   refine mem_cl_of_checks hc hd (region_mono (Nat.le_succ s) hcU) ?_
@@ -148,10 +148,10 @@ def Closed (H : Matrix C F F2) (σ : C → F2) (B : C → Prop) : Prop :=
 
 /-- A vector restricted to the faults with all checks in `N`. -/
 def restrict (H : Matrix C F F2) (N : Finset C) (x : F → F2) (f : F) : F2 :=
-  if checks H f ⊆ N then x f else 0
+  if FlipDecoder.nbr H f ⊆ N then x f else 0
 
 omit [DecidableEq C] in
-theorem mulVec_congr {x y : F → F2} {c : C} (h : ∀ f, c ∈ checks H f → x f = y f) :
+theorem mulVec_congr {x y : F → F2} {c : C} (h : ∀ f, c ∈ FlipDecoder.nbr H f → x f = y f) :
     (H *ᵥ x) c = (H *ᵥ y) c := by
   refine sum_congr rfl fun f _ => ?_
   by_cases hf : H c f = 0
@@ -162,11 +162,11 @@ theorem mulVec_restrict_of_notMem {N : Finset C} {x : F → F2} {c : C} (hc : c 
     (H *ᵥ restrict H N x) c = 0 := by
   rw [mulVec_congr (y := 0), mulVec_zero, Pi.zero_apply]
   intro f hf
-  have : ¬ checks H f ⊆ N := fun h => hc (h hf)
+  have : ¬ FlipDecoder.nbr H f ⊆ N := fun h => hc (h hf)
   simp [restrict, this]
 
 theorem mulVec_restrict_of_mem {N : Finset C} {x : F → F2} {c : C}
-    (h : ∀ f, x f ≠ 0 → c ∈ checks H f → checks H f ⊆ N) :
+    (h : ∀ f, x f ≠ 0 → c ∈ FlipDecoder.nbr H f → FlipDecoder.nbr H f ⊆ N) :
     (H *ᵥ restrict H N x) c = (H *ᵥ x) c := by
   refine mulVec_congr fun f hf => ?_
   unfold restrict
@@ -181,7 +181,8 @@ set `B` be violated and lie in a solvable cluster in some round before `n`. Then
 `B` is the syndrome of faults each of which lies inside a cluster of a round before `n`. -/
 theorem exists_solution_of_closed (n : ℕ) : ∀ B : C → Prop, Closed H σ B →
     (∀ u, B u → σ u ≠ 0 ∧ ¬ PreCore H σ n u) →
-    ∃ x : F → F2, (∀ f, x f ≠ 0 → ∀ c ∈ checks H f, ∃ s < n, checks H f ⊆ clAt H σ s c) ∧
+    ∃ x : F → F2, (∀ f, x f ≠ 0 → ∀ c ∈ FlipDecoder.nbr H f, ∃ s < n,
+        FlipDecoder.nbr H f ⊆ clAt H σ s c) ∧
       ∀ c, (H *ᵥ x) c = if B c then 1 else 0 := by
   induction n with
   | zero =>
@@ -203,7 +204,7 @@ theorem exists_solution_of_closed (n : ℕ) : ∀ B : C → Prop, Closed H σ B 
     -- the clusters of round `n` that contain a core of `B`
     let B₂ : C → Prop := fun u => B u ∧ PreCore H σ n u
     let 𝒩 : Finset (Finset C) := (univ.filter B₂).image (clAt H σ n)
-    have hN : ∀ N ∈ 𝒩, ∃ y : F → F2, (∀ f, y f ≠ 0 → checks H f ⊆ N) ∧
+    have hN : ∀ N ∈ 𝒩, ∃ y : F → F2, (∀ f, y f ≠ 0 → FlipDecoder.nbr H f ⊆ N) ∧
         ∀ c, (H *ᵥ y) c = if c ∈ N ∧ B₂ c then 1 else 0 := by
       intro N hN
       obtain ⟨u, hu, rfl⟩ := mem_image.1 hN
@@ -276,10 +277,12 @@ closed under the merges of cores and contains with one check of a fault of `z` a
 cores of round `s + 1` in the cluster `N` of round `s` lie in `t`, then a fault of `z` with checks
 in `t` meets `N` and is not contained in `N`. -/
 theorem exists_crossing {z : F → F2} (hz : H *ᵥ z = σ) {t : C → Prop} (ht : Closed H σ t)
-    (htz : ∀ f, z f ≠ 0 → ∀ c ∈ checks H f, ∀ d ∈ checks H f, t c → t d) {s : ℕ} {w : C}
+    (htz : ∀ f, z f ≠ 0 → ∀ c ∈ FlipDecoder.nbr H f, ∀ d ∈ FlipDecoder.nbr H f, t c →
+        t d) {s : ℕ} {w : C}
     (hw : PreCore H σ (s + 1) w)
     (hmerge : ∀ v, PreCore H σ (s + 1) v → v ∈ clAt H σ s w → t v) :
-    ∃ f, z f ≠ 0 ∧ ∃ c ∈ checks H f, t c ∧ c ∈ clAt H σ s w ∧ ¬ checks H f ⊆ clAt H σ s w := by
+    ∃ f, z f ≠ 0 ∧ ∃ c ∈ FlipDecoder.nbr H f, t c ∧ c ∈ clAt H σ s w ∧ ¬ FlipDecoder.nbr H f ⊆ clAt
+        H σ s w := by
   classical
   by_contra hno
   push Not at hno
@@ -294,7 +297,7 @@ theorem exists_crossing {z : F → F2} (hz : H *ᵥ z = σ) {t : C → Prop} (ht
       exact ht n v u htv hnv hnu (by
         rw [clAt_eq hvu]; exact self_mem_cluster _ _))
     fun u hu => ⟨hu.2.1, fun h => hu.2.2 (hmerge u h hu.1)⟩
-  let z' : F → F2 := fun f => if ∃ c ∈ checks H f, t c then z f else 0
+  let z' : F → F2 := fun f => if ∃ c ∈ FlipDecoder.nbr H f, t c then z f else 0
   refine ⟨restrict H (clAt H σ s w) (z' + x), fun f hf => ?_, fun c hc => ?_⟩
   · by_contra h
     exact hf (by simp [restrict, h])
@@ -303,7 +306,7 @@ theorem exists_crossing {z : F → F2} (hz : H *ᵥ z = σ) {t : C → Prop} (ht
     · have h1 : (H *ᵥ z') c = σ c := by
         rw [← hz]
         refine mulVec_congr fun f hf => ?_
-        have : ∃ c ∈ checks H f, t c := ⟨c, hf, htc⟩
+        have : ∃ c ∈ FlipDecoder.nbr H f, t c := ⟨c, hf, htc⟩
         simp only [z', this, ite_true]
       rw [h1]
       simp [htc]
@@ -324,7 +327,7 @@ theorem exists_crossing {z : F → F2} (hz : H *ᵥ z = σ) {t : C → Prop} (ht
       obtain ⟨r, hr, hsub⟩ := hx f hxf c hcf
       rw [← clAt_eq hc]
       exact hsub.trans (clAt_mono (by omega) c)
-    · have hex : ∃ d ∈ checks H f, t d := by
+    · have hex : ∃ d ∈ FlipDecoder.nbr H f, t d := by
         by_contra h
         exact hz' (by simp only [z', h, ite_false])
       have hzf : z f ≠ 0 := by simpa only [z', hex, ite_true] using hz'

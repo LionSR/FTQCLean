@@ -69,22 +69,6 @@ theorem LCEquiv.isEquivalent (h : LCEquiv S T) : S.IsEquivalent T := by
       GenPauli.weight_eq_card_support, hφ.isLocal.support_apply]
   · rw [PauliAut.toMulAut_apply, mem_mapAut, PauliAut.inv_apply_apply]
 
-/-- The one-qubit Hadamard matrix is unitary. -/
-private theorem qubit_hadamard_mem_unitaryGroup : Qubit.hadamard ∈ unitaryGroup F2 ℂ := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  have hsq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-    norm_num
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
-  ext a b
-  rw [Qubit.hadamard, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hstar,
-    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_eq]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
-    norm_num
-
 /-- The one-qubit rotations `R_θ` are unitary. -/
 private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) : Qubit.rot θ ∈ unitaryGroup F2 ℂ := by
   rw [mem_unitaryGroup_iff', star_eq_conjTranspose, Qubit.rot, diagonal_conjTranspose,
@@ -124,7 +108,7 @@ theorem _root_.PauliAut.IsLocalClifford.exists_piKron {φ : PauliAut ι}
   induction hφ' using Subgroup.closure_induction with
   | mem ψ hψ =>
     rcases hψ with ⟨j, rfl⟩ | ⟨j, rfl⟩
-    · exact ⟨_, update_mem_unitaryGroup qubit_hadamard_mem_unitaryGroup j,
+    · exact ⟨_, update_mem_unitaryGroup Qubit.hadamard_mem_unitaryGroup j,
         Clifford.hadamard_mul_toMatrix j⟩
     · exact ⟨_, update_mem_unitaryGroup (qubit_rot_mem_unitaryGroup (Real.pi / 4)) j,
         Clifford.phaseGate_mul_toMatrix j⟩

@@ -195,19 +195,13 @@ namespace DegenerateHammingTwo
 
 /-! ### Fast evaluation of the certificates -/
 
-/-- Binomial coefficients through descending factorials. -/
-def chooseFast (n k : ℕ) : ℕ := n.descFactorial k / k.factorial
-
-theorem chooseFast_eq (n k : ℕ) : chooseFast n k = n.choose k :=
-  (Nat.choose_eq_descFactorial_div_factorial n k).symm
-
-/-- The Krawtchouk polynomial with `chooseFast`. -/
+/-- The Krawtchouk polynomial with `Nat.chooseFast`. -/
 def krawFast (c n j z : ℕ) : ℤ :=
   ∑ m ∈ range (j + 1),
-    (-1) ^ m * (c : ℤ) ^ (j - m) * (chooseFast z m : ℤ) * (chooseFast (n - z) (j - m) : ℤ)
+    (-1) ^ m * (c : ℤ) ^ (j - m) * (Nat.chooseFast z m : ℤ) * (Nat.chooseFast (n - z) (j - m) : ℤ)
 
 theorem krawFast_eq (c n j z : ℕ) : krawFast c n j z = krawtchouk c n j z := by
-  simp only [krawFast, krawtchouk, chooseFast_eq]
+  simp only [krawFast, krawtchouk, Nat.chooseFast_eq]
 
 /-- A function `ℕ → ℤ` given by a list of (index, value) pairs. -/
 def ofList (l : List (ℕ × ℤ)) (j : ℕ) : ℤ := (l.map fun p => if p.1 = j then p.2 else 0).sum

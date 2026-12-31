@@ -190,6 +190,14 @@ theorem coe_mapAut (φ : PauliAut ι) (S : StabCode ι) :
 @[simp] theorem mapAut_one (S : StabCode ι) : S.mapAut 1 = S := by
   ext P; simp
 
+theorem mapAut_mul (φ ψ : PauliAut ι) (S : StabCode ι) :
+    S.mapAut (φ * ψ) = (S.mapAut ψ).mapAut φ := by
+  ext P
+  simp [_root_.mul_inv_rev]
+
+@[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
+  rank_map _ (by simp) S
+
 /-- Two stabilizers on the same qubits with the same number of independent generators are
 related by a Clifford operation: stabilizer codes with the same parameters `n` and `k` are
 equivalent under the Clifford group (Gottesman, Section 6.4.1, p. 104). -/

@@ -183,17 +183,9 @@ noncomputable def castM : ZMat →+* Mat := GaussianInt.toComplex.mapMatrix
 
 theorem castM_apply (M : ZMat) (i j : Idx) : castM M i j = GaussianInt.toComplex (M i j) := rfl
 
-/-- Conjugation of a Gaussian integer. -/
-def cj (z : GaussianInt) : GaussianInt := ⟨z.re, -z.im⟩
-
-theorem toComplex_cj (z : GaussianInt) :
-    GaussianInt.toComplex (cj z) = star (GaussianInt.toComplex z) := by
-  rw [GaussianInt.toComplex_def, GaussianInt.toComplex_def]
-  apply Complex.ext <;> simp [cj]
-
 /-- `u u†` for a Gaussian-integer vector. -/
 def vvZ {n : Type*} (u : n → GaussianInt) : Matrix n n GaussianInt :=
-  Matrix.of fun i j => u i * cj (u j)
+  Matrix.of fun i j => u i * star (u j)
 
 /-- The product vector `a ⊗ b`. -/
 def pv (a : XA → GaussianInt) (b : YB → GaussianInt) : Idx → GaussianInt := fun i => a i.1 * b i.2
@@ -223,15 +215,13 @@ theorem gateU_eq : gateU = GaussianInt.toComplex.mapMatrix gateZ := by
     Matrix.smul_apply, Matrix.one_apply, Matrix.single_apply]
   split_ifs <;> norm_num [GaussianInt.toComplex_def]
 
-theorem sqrt6_sq : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
-
 theorem castM_vvZ {n : Type*} [Fintype n] [DecidableEq n] (u : n → GaussianInt) :
     GaussianInt.toComplex.mapMatrix (vvZ u) =
       vecMulVec (fun i => GaussianInt.toComplex (u i))
         (star fun i => GaussianInt.toComplex (u i)) := by
   ext i j
   simp only [RingHom.mapMatrix_apply, Matrix.map_apply, vvZ, Matrix.of_apply, vecMulVec_apply,
-    Pi.star_apply, map_mul, toComplex_cj]
+    Pi.star_apply, map_mul, GaussianInt.toComplex_star, starRingEnd_apply]
 
 theorem rhoU_eq : rhoU = (1 / 6 : ℝ) • castM (vvZ psiZ) := by
   have h6 : (Real.sqrt 6 : ℂ) * (Real.sqrt 6 : ℂ) = 6 := by
@@ -239,7 +229,8 @@ theorem rhoU_eq : rhoU = (1 / 6 : ℝ) • castM (vvZ psiZ) := by
   rw [rhoU, gateU_eq]
   ext i j
   simp only [choiVec, vecMulVec_apply, Pi.star_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
-    ← psiZ_eq_gateZ, Matrix.smul_apply, castM_apply, vvZ, Matrix.of_apply, map_mul, toComplex_cj,
+    ← psiZ_eq_gateZ, Matrix.smul_apply, castM_apply, vvZ, Matrix.of_apply, map_mul,
+        GaussianInt.toComplex_star,
     star_div₀, Complex.star_def, Complex.conj_ofReal, Complex.real_smul]
   have hs : (Real.sqrt 6 : ℂ) ≠ 0 := by
     rw [Complex.ofReal_ne_zero]; positivity
@@ -411,11 +402,11 @@ theorem castM_vvZ_pv (a : XA → GaussianInt) (b : YB → GaussianInt) :
       GaussianInt.toComplex.mapMatrix (vvZ a) ⊗ₖ GaussianInt.toComplex.mapMatrix (vvZ b) := by
   ext i j
   simp only [castM_apply, RingHom.mapMatrix_apply, Matrix.map_apply, kroneckerMap_apply, vvZ,
-    Matrix.of_apply, pv, map_mul, toComplex_cj, star_mul']
+    Matrix.of_apply, pv, map_mul, GaussianInt.toComplex_star, starRingEnd_apply, star_mul']
   ring
 
 theorem isDensity_vvZ {n : Type*} [Fintype n] [DecidableEq n] (a : n → GaussianInt) (na : ℕ)
-    (hna : 0 < na) (ha : ∑ x, a x * cj (a x) = na) :
+    (hna : 0 < na) (ha : ∑ x, a x * star (a x) = na) :
     IsDensity (((1 : ℝ) / na) • GaussianInt.toComplex.mapMatrix (vvZ a)) := by
   refine ⟨(vvZ_posSemidef a).smul (by positivity), ?_⟩
   have ht : trace (GaussianInt.toComplex.mapMatrix (vvZ a)) = na := by
@@ -428,8 +419,8 @@ theorem isDensity_vvZ {n : Type*} [Fintype n] [DecidableEq n] (a : n → Gaussia
 
 /-- A normalized sum of products of rank-one integer projectors is separable. -/
 theorem sum_mem_sep {m : ℕ} (A : Fin m → XA → GaussianInt) (B : Fin m → YB → GaussianInt)
-    (na nb : Fin m → ℕ) (N : ℕ) (ha : ∀ k, ∑ x, A k x * cj (A k x) = na k)
-    (hb : ∀ k, ∑ y, B k y * cj (B k y) = nb k) (hpa : ∀ k, 0 < na k) (hpb : ∀ k, 0 < nb k)
+    (na nb : Fin m → ℕ) (N : ℕ) (ha : ∀ k, ∑ x, A k x * star (A k x) = na k)
+    (hb : ∀ k, ∑ y, B k y * star (B k y) = nb k) (hpa : ∀ k, 0 < na k) (hpb : ∀ k, 0 < nb k)
     (hN : ∑ k, na k * nb k = N) (hN0 : 0 < N) :
     ((1 : ℝ) / N) • castM (∑ k, vvZ (pv (A k) (B k))) ∈ Sep := by
   have key : ∀ k, ((1 : ℝ) / (na k * nb k)) • castM (vvZ (pv (A k) (B k))) ∈ Sep := fun k =>
@@ -470,7 +461,7 @@ def SigF : ZMat := vvZ (pv u0 (eB - fB)) + vvZ (pv u1 (eB + fB))
 /-- The `R_A A` vectors for `ψ(U) ψ(U)† + σ_F`. -/
 def aS (k : Fin 4) : XA → GaussianInt := u0 + ph k • u1
 /-- The `R_B B` vectors for `ψ(U) ψ(U)† + σ_F`. -/
-def bS (k : Fin 4) : YB → GaussianInt := (eB + fB) + cj (ph k) • (eB - fB)
+def bS (k : Fin 4) : YB → GaussianInt := (eB + fB) + star (ph k) • (eB - fB)
 
 set_option maxRecDepth 100000 in
 theorem SigF_cert : ∑ k, vvZ (pv (aS k) (bS k)) = (4 : ℤ) • (vvZ psiZ + SigF) := by
@@ -522,7 +513,7 @@ def SigE : ZMat := vvZ (pv ((32 : GaussianInt) • (u0 - u1)) eB) +
 /-- The `R_A A` vectors for `1600 ψψ† + E`. -/
 def aR (k : Fin 4) : XA → GaussianInt := (5 : GaussianInt) • (u0 + u1) + (4 * ph k) • (u0 - u1)
 /-- The `R_B B` vectors for `1600 ψψ† + E`. -/
-def bR (k : Fin 4) : YB → GaussianInt := (4 : GaussianInt) • eB + (5 * cj (ph k)) • fB
+def bR (k : Fin 4) : YB → GaussianInt := (4 : GaussianInt) • eB + (5 * star (ph k)) • fB
 
 set_option maxRecDepth 100000 in
 theorem SigE_cert :
@@ -707,17 +698,9 @@ private theorem trace_vecMulVec {ι : Type*} [Fintype ι] (u v : ι → ℂ) :
   simp only [trace, diag, vecMulVec_apply, dotProduct]
   exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
 
-private theorem vecMulVec_mul_vecMulVec {ι : Type*} [Fintype ι] (u v w z : ι → ℂ) :
-    vecMulVec u v * vecMulVec w z = (v ⬝ᵥ w) • vecMulVec u z := by
-  ext i j
-  simp only [Matrix.mul_apply, vecMulVec_apply, Matrix.smul_apply, smul_eq_mul, dotProduct,
-    Finset.sum_mul]
-  refine Finset.sum_congr rfl fun _ _ => ?_
-  ring
-
 private theorem trace_vecMulVec_mul_vecMulVec {ι : Type*} [Fintype ι] (u v w z : ι → ℂ) :
     trace (vecMulVec u v * vecMulVec w z) = (v ⬝ᵥ w) * (z ⬝ᵥ u) := by
-  rw [vecMulVec_mul_vecMulVec, trace_smul, trace_vecMulVec, smul_eq_mul]
+  rw [Matrix.vecMulVec_mul_vecMulVec, vecMulVec_smul, trace_smul, trace_vecMulVec, smul_eq_mul]
 
 /-- The Schmidt decomposition of `|ψ(U)⟩`:
 `|ψ(U)⟩ = √(2/3) |g⟩|e⟩ + √(1/3) |h⟩|f⟩`. -/
@@ -1072,8 +1055,9 @@ private theorem P3_mul_self : P3 * P3 = P3 := by
       one_div, Complex.ofReal_inv]
     linear_combination inv_sqrt2_sq_add
   unfold P3
-  simp only [Matrix.add_mul, Matrix.mul_add, vecMulVec_mul_vecMulVec,
-    h11, h12, h13, h21, h22, h23, h31, h32, h33, one_smul, zero_smul, add_zero, zero_add]
+  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.vecMulVec_mul_vecMulVec,
+    h11, h12, h13, h21, h22, h23, h31, h32, h33, one_smul, zero_smul, vecMulVec_zero, add_zero,
+        zero_add]
 
 private theorem half_one_sub_WOpt_posSemidef :
     ((1 / 2 : ℝ) • (1 : Mat) - WOpt).PosSemidef := by

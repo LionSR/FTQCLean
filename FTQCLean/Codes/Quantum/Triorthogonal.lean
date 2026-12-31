@@ -95,7 +95,7 @@ theorem mem_oddRows_or_evenRows (G : (ρ → ι → F2)) (a : ρ) :
   · exact Or.inl h
 
 /-- Membership in the dual of a span is orthogonality to the spanning set. -/
-theorem mem_dual_span_iff {S : Set (ι → F2)} {y : ι → F2} :
+theorem mem_dual_span {S : Set (ι → F2)} {y : ι → F2} :
     y ∈ LinearCode.dual (Submodule.span F2 S : LinearCode F2 ι) ↔ ∀ v ∈ S, v ⬝ᵥ y = 0 := by
   rw [mem_dual]
   refine ⟨fun h v hv ↦ h v (Submodule.subset_span hv), fun h x hx ↦ ?_⟩
@@ -117,7 +117,7 @@ theorem dotProduct_of_mem_evenRows (hG : IsTriorthogonal G) {a : ρ} (ha : a ∈
 /-- Every vector of `𝒢₀` is orthogonal to every row. -/
 theorem dotProduct_of_mem_span₀ (hG : IsTriorthogonal G) {f : ι → F2} (hf : f ∈ span₀ G)
     (b : ρ) : f ⬝ᵥ G b = 0 := by
-  have : G b ∈ (span₀ G).dual := mem_dual_span_iff.mpr fun v ⟨a, ha, hv⟩ ↦ by
+  have : G b ∈ (span₀ G).dual := mem_dual_span.mpr fun v ⟨a, ha, hv⟩ ↦ by
     rw [← hv]; exact dotProduct_of_mem_evenRows hG ha b
   exact mem_dual.mp this f hf
 
@@ -196,7 +196,7 @@ theorem span₀_eq_inf_dual [Finite ρ] (hG : IsTriorthogonal G) :
   have := Fintype.ofFinite ρ
   refine le_antisymm (le_inf (span₀_le G) ?_) ?_
   · intro f hf
-    refine mem_dual_span_iff.mpr ?_
+    refine mem_dual_span.mpr ?_
     rintro _ ⟨b, rfl⟩
     rw [dotProduct_comm]
     exact dotProduct_of_mem_span₀ hG hf b
@@ -225,7 +225,7 @@ theorem dual_span₀_eq [Finite ρ] (hG : IsTriorthogonal G) :
     have hf1 : f ∈ span₁ G := Submodule.sum_mem _ fun a ha ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, by simpa using ha, rfl⟩)
     refine Submodule.mem_sup.mpr ⟨f, hf1, y - f, ?_, by abel⟩
-    refine mem_dual_span_iff.mpr ?_
+    refine mem_dual_span.mpr ?_
     rintro _ ⟨b, rfl⟩
     rw [dotProduct_comm, sub_dotProduct]
     rcases mem_oddRows_or_evenRows G b with hb | hb
@@ -234,12 +234,12 @@ theorem dual_span₀_eq [Finite ρ] (hG : IsTriorthogonal G) :
         smul_eq_mul, mul_one, sub_self]
     · have h1 : y ⬝ᵥ G b = 0 := by
         rw [dotProduct_comm]; exact mem_dual.mp hy _ (Submodule.subset_span ⟨b, hb, rfl⟩)
-      have hb' : G b ∈ (span G).dual := mem_dual_span_iff.mpr <| by
+      have hb' : G b ∈ (span G).dual := mem_dual_span.mpr <| by
         rintro _ ⟨a, rfl⟩; rw [dotProduct_comm]; exact dotProduct_of_mem_evenRows hG hb a
       rw [h1, mem_dual.mp hb' f (span₁_le G hf1), sub_zero]
   · refine Submodule.span_le.mpr ?_
     rintro _ ⟨a, ha, rfl⟩
-    refine mem_dual_span_iff.mpr ?_
+    refine mem_dual_span.mpr ?_
     rintro _ ⟨b, hb, rfl⟩
     exact dotProduct_of_mem_evenRows hG hb a
 

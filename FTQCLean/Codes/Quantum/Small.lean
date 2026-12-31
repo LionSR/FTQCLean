@@ -559,6 +559,14 @@ theorem mem_C_Z_iff (x : Fin 7 → F2) :
     x ∈ css.C_Z ↔ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x := by
   rw [css, CSSCode.ofWeaklySelfDual_C_Z, Hamming743.dual_code, LinearCode.mem_ofGenerator]
 
+/-- In the Steane code, a Pauli operator lies in the normalizer exactly when both of its parts are
+words of the Hamming code. -/
+theorem mem_normalizer_iff {P : Pauli (Fin 7)} :
+    P ∈ code.normalizer ↔
+      Hamming743.checkMatrix *ᵥ P.x = 0 ∧ Hamming743.checkMatrix *ᵥ P.z = 0 := by
+  rw [code, CSSCode.mem_normalizer_toStabCode]
+  simp [css, Hamming743.code, LinearCode.mem_ofCheck]
+
 end Steane713
 
 /-! ### The Shor `[[9, 1, 3]]` code -/

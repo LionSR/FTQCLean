@@ -21,23 +21,16 @@ namespace SparseReports
 variable {X : Type*} [Fintype X] [DecidableEq X]
   {n b c j k t u v : ℕ} {q : ℝ}
 
-/-- Evaluate a binomial coefficient in time proportional to `t`
-arithmetic operations rather than recursing on `n`. -/
-def binom (n t : ℕ) := n.descFactorial t / t.factorial
-
-theorem binom_eq (n t : ℕ) : binom n t = n.choose t :=
-  (Nat.choose_eq_descFactorial_div_factorial _ _).symm
-
 /-- One-shell upper bound on the bit count. -/
 theorem bits_le (ht : 2 * t ≤ n)
-    (hb : (n + 1 - t) * binom n t ≤ (n + 1 - 2 * t) * 2 ^ b) :
+    (hb : (n + 1 - t) * Nat.chooseFast n t ≤ (n + 1 - 2 * t) * 2 ^ b) :
     bits n t ≤ b := by
-  rw [binom_eq] at hb
+  rw [Nat.chooseFast_eq] at hb
   exact Nat.clog_le_of_le_pow (Nat.le_of_mul_le_mul_left
     ((volume_mul_le n t).trans hb) (by omega))
 
-theorem bits_gt (hb : 2 ^ b < binom n t) : b < bits n t := by
-  rw [binom_eq] at hb
+theorem bits_gt (hb : 2 ^ b < Nat.chooseFast n t) : b < bits n t := by
+  rw [Nat.chooseFast_eq] at hb
   by_contra! h
   exact hb.not_ge ((choose_le_volume n t).trans ((Nat.clog_le_iff_le_pow (by decide)).mp h))
 
@@ -60,19 +53,19 @@ private theorem order_eq (ht : t ≤ n) (hj : 1 ≤ j) (hu : u ≤ v) (hv : 1 �
 
 theorem bound_eq (n t j u v : ℕ) :
     Count.bound n t j (u / (v : ℝ)) =
-      ((binom n j * u ^ j : ℕ) : ℝ) / ((binom t j * v ^ j : ℕ) : ℝ) := by
+      ((Nat.chooseFast n j * u ^ j : ℕ) : ℝ) / ((Nat.chooseFast t j * v ^ j : ℕ) : ℝ) := by
   rw [Count.bound, div_pow, ← mul_div_assoc, div_div, mul_comm ((v : ℝ) ^ j)]
-  simp [binom_eq]
+  simp [Nat.chooseFast_eq]
 
 /-- Overflow mass at most `2⁻ᵏ`, for a cap of `t`. -/
 def Tail (u v n t j k : ℕ) : Prop :=
-  j ≤ t + 1 ∧ binom n j * u ^ j * 2 ^ k ≤ binom (t + 1) j * v ^ j
+  j ≤ t + 1 ∧ Nat.chooseFast n j * u ^ j * 2 ^ k ≤ Nat.chooseFast (t + 1) j * v ^ j
 
 instance : Decidable (Tail u v n t j k) := by unfold Tail; infer_instance
 
 theorem Tail.le (h : Tail u v n t j k) (hv : 1 ≤ v) :
     Count.bound n (t + 1) j (u / (v : ℝ)) ≤ 1 / 2 ^ k := by
-  have hn : 0 < binom (t+1) j := by rw [binom_eq]; exact Nat.choose_pos h.1
+  have hn : 0 < Nat.chooseFast (t+1) j := by rw [Nat.chooseFast_eq]; exact Nat.choose_pos h.1
   rw [bound_eq, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
   exact_mod_cast h.2
 
@@ -86,8 +79,8 @@ uniform `t`-sets. The two comparisons with `j` certify the sharp order. -/
 def TooShort (u v n b t j k : ℕ) : Prop :=
   1 ≤ v ∧ u ≤ v ∧ 1 ≤ j ∧ j ≤ t ∧ t ≤ n ∧
   u * (n + 1 - j) < (t + 1 - j) * v ∧ (t - j) * v ≤ u * (n - j) ∧
-  binom n j * u ^ j * 2 ^ k * 2 ^ b + binom t j * v ^ j * binom n t <
-    binom n j * u ^ j * 2 ^ k * binom n t
+  Nat.chooseFast n j * u ^ j * 2 ^ k * 2 ^ b + Nat.chooseFast t j * v ^ j * Nat.chooseFast n t <
+    Nat.chooseFast n j * u ^ j * 2 ^ k * Nat.chooseFast n t
 
 instance : Decidable (TooShort u v n b t j k) := by unfold TooShort; infer_instance
 
@@ -104,11 +97,11 @@ theorem Code.Reliable.gt_of_test {C : Code X c}
     (hc : C.Reliable (u / (v : ℝ)) (1 / 2 ^ k))
     (test : TooShort u v (Fintype.card X) b t j k) : b < c := by
   obtain ⟨hv,hu,hj,hjt,ht,hl,hr,hi⟩ := test
-  have hn : 0 < binom t j := by rw [binom_eq]; exact Nat.choose_pos hjt
+  have hn : 0 < Nat.chooseFast t j := by rw [Nat.chooseFast_eq]; exact Nat.choose_pos hjt
   have hv' : (0 : ℝ) < v := by positivity
   have ha := hc.necessary ht (by positivity) ((div_le_one hv').mpr (by exact_mod_cast hu))
   dsimp only [Count.sharp] at ha
-  rw [order_eq ht hj hu hv hl hr hjt, bound_eq, ← binom_eq _ t] at ha
+  rw [order_eq ht hj hu hv hl hr hjt, bound_eq, ← Nat.chooseFast_eq _ t] at ha
   by_contra! h
   refine impossible (by positivity) hi (ha.trans ?_)
   gcongr

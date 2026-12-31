@@ -45,13 +45,13 @@ private theorem between {x y : κ} (hx : x ∈ A ∪ B ∪ C) (hy : y ∈ A ∪ 
   · exact .inr (.inl ⟨hx, hy⟩)
   · exact .inl (.inl (.inl (edge hx hy)))
   · exact .inl (.inl (.inr (edge hx hy)))
-  · rw [pair_flip]
+  · rw [Finset.pair_comm]
     exact .inl (.inl (.inl (edge hy hx)))
   · exact .inr (.inr (.inl ⟨hx, hy⟩))
   · exact .inl (.inr (edge hx hy))
-  · rw [pair_flip]
+  · rw [Finset.pair_comm]
     exact .inl (.inl (.inr (edge hy hx)))
-  · rw [pair_flip]
+  · rw [Finset.pair_comm]
     exact .inl (.inr (edge hy hx))
   exact .inr (.inr (.inr ⟨hx, hy⟩))
 
@@ -96,7 +96,7 @@ private theorem second (i : ι) (h : A ∪ B ∪ C = univ) :
     · obtain ⟨x, hx, y, hy, rfl⟩ := src he
       refine ⟨x, y, rfl, fun _ ha hb => ?_⟩
       simp only [inside, across, mem_union]
-      rw [pair_flip]
+      rw [Finset.pair_comm]
       exact .inr (edge (mem_inter.mpr ⟨hb, hy⟩) (mem_inter.mpr ⟨ha, hx⟩))
     obtain ⟨x, hx, y, hy, rfl⟩ := src he
     refine ⟨x, y, rfl, fun _ ha hb => ?_⟩

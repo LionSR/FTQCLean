@@ -295,23 +295,15 @@ theorem prodCut_posSemidef (c : Fin 3) {α β : Matrix Q2 Q2 ℂ} (hα : α.PosS
   ext t s
   rfl
 
-/-- Conjugation of a Gaussian integer. -/
-def cj (z : GaussianInt) : GaussianInt := ⟨z.re, -z.im⟩
-
-theorem toComplex_cj (z : GaussianInt) :
-    GaussianInt.toComplex (cj z) = star (GaussianInt.toComplex z) := by
-  rw [GaussianInt.toComplex_def, GaussianInt.toComplex_def]
-  apply Complex.ext <;> simp [cj]
-
 /-- `u u†` for a Gaussian-integer vector. -/
-def vvZ (u : Q4 → GaussianInt) : ZM := Matrix.of fun t s => u t * cj (u s)
+def vvZ (u : Q4 → GaussianInt) : ZM := Matrix.of fun t s => u t * star (u s)
 
 theorem castM_vvZ (u : Q4 → GaussianInt) :
     castM (vvZ u) = vecMulVec (fun t => GaussianInt.toComplex (u t))
       (star fun t => GaussianInt.toComplex (u t)) := by
   ext t s
   simp only [castM_apply, vvZ, Matrix.of_apply, vecMulVec_apply, Pi.star_apply, map_mul,
-    toComplex_cj]
+    GaussianInt.toComplex_star, starRingEnd_apply]
 
 theorem gam_castM (c : Fin 3) (M : ZM) : gam c (castM M) = castM (gam c M) := rfl
 
@@ -416,7 +408,7 @@ set_option maxRecDepth 100000 in
 theorem W4Z_cert (c : Fin 3) : W4Z = vvZ (lowP c) + gam c (∑ i, vvZ (lowQ c i)) := by
   fin_cases c <;> decide +kernel
 
-theorem lowP_real (c : Fin 3) (t : Q4) : cj (lowP c t) = lowP c t := by
+theorem lowP_real (c : Fin 3) (t : Q4) : star (lowP c t) = lowP c t := by
   revert c t; decide +kernel
 
 /-- **The witness is nonnegative on bi-entangling states.** -/
@@ -446,7 +438,8 @@ theorem Lfun_nonneg_of_mem {M : M4} (hM : M ∈ BiEnt) : 0 ≤ Lfun M := by
 
 /-- The product `a a† ⊗ b b†` across the splitting `c`, unnormalized. -/
 def prodZ (c : Fin 3) (a b : Q2 → GaussianInt) : ZM := Matrix.of fun t s =>
-  a (side (cutX c) t) * cj (a (side (cutX c) s)) * b (side (cutY c) t) * cj (b (side (cutY c) s))
+  a (side (cutX c) t) * star (a (side (cutX c) s)) * b (side (cutY c) t) * star (b (side (cutY c)
+      s))
 
 /-! The 160 vectors of the decomposition of `J_{p*}`: the ten base products and their conjugates
 by the sixteen elements of the stabilizer group of the Choi state of the CNOT. -/
@@ -759,7 +752,8 @@ theorem castM_prodZ (c : Fin 3) {a b : Q2 → GaussianInt} (ha : 0 < normZ a) (h
   have hb' : (normZ b : ℝ) ≠ 0 := by exact_mod_cast hb.ne'
   ext t s
   simp only [castM_apply, prodZ, prodCut, dens, cvec, Matrix.of_apply, Matrix.smul_apply,
-    vecMulVec_apply, Pi.star_apply, map_mul, toComplex_cj, smul_eq_mul, Complex.real_smul]
+    vecMulVec_apply, Pi.star_apply, map_mul, GaussianInt.toComplex_star, starRingEnd_apply,
+        smul_eq_mul, Complex.real_smul]
   push_cast
   field_simp
 
@@ -769,8 +763,6 @@ theorem mem_products {c : Fin 3} {a b : Q2 → GaussianInt} (ha : 0 < normZ a) (
 
 /-- The threshold `p* = (8 - 2√6)/5`. -/
 noncomputable def pStar : ℝ := (8 - 2 * Real.sqrt 6) / 5
-
-theorem sqrt6_sq : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
 
 theorem sqrt6_bounds : 12 / 5 < Real.sqrt 6 ∧ Real.sqrt 6 < 5 / 2 := by
   constructor
@@ -789,7 +781,7 @@ theorem castM_zsmul_sum (r : Fin 10 → ℤ) :
 theorem pStar_coeffs : (1 - pStar) ^ 2 / 4 = 2112 / 6400 - 768 / 6400 * Real.sqrt 6 ∧
     pStar * (1 - pStar) / 8 = -1536 / 6400 + 704 / 6400 * Real.sqrt 6 ∧
     pStar ^ 2 / 16 = 1408 / 6400 - 512 / 6400 * Real.sqrt 6 := by
-  have h := sqrt6_sq
+  have h : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
   unfold pStar
   refine ⟨?_, ?_, ?_⟩
   · linear_combination (1 / 25 : ℝ) * h
@@ -954,7 +946,7 @@ theorem not_mem_of_lt {p : ℝ} (hp : p < pStar) : noisyChoi p ∉ BiEnt := by
   intro h
   have hL := Lfun_nonneg_of_mem h
   rw [Lfun_noisyChoi] at hL
-  have h6 := sqrt6_sq
+  have h6 : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
   have hb := sqrt6_bounds
   have key : 5 * p ^ 2 - 16 * p + 8 = 5 * (pStar - p) * ((8 + 2 * Real.sqrt 6) / 5 - p) := by
     unfold pStar; linear_combination (4 / 5 : ℝ) * h6

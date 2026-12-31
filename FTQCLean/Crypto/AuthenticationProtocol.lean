@@ -140,11 +140,11 @@ theorem exists_toMatrix_herm_mulVec_eq_smul {S : StabCode ι} {w : Symp ι F2} (
     conv_lhs => rw [Pauli.eq_scalar_mul_herm P]
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
   refine ⟨star (Complex.I ^ k), ?_, fun φ hφ => ?_⟩
-  · rw [star_star, mul_comm, BellPair.star_I_pow_mul_self]
+  · rw [star_star, mul_comm, Complex.star_I_pow_mul_self]
   · have h1 : Pauli.toMatrix P *ᵥ φ = φ := StabCode.mem_codeSpace.1 hφ P hP
     rw [hk, smul_mulVec] at h1
     conv_rhs => rw [← h1]
-    rw [smul_smul, BellPair.star_I_pow_mul_self, one_smul]
+    rw [smul_smul, Complex.star_I_pow_mul_self, one_smul]
 
 /-- **A detected error leaves the code space**: if `w` is not in the normalizer `N(S)`, then
 `σ_w φ` is orthogonal to the code space for every code vector `φ`. -/

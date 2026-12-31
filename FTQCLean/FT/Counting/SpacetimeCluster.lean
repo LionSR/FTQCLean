@@ -133,7 +133,7 @@ theorem spacetime_distance {S : Submodule F2 (Q → F2)} {d : ℕ}
 /-! ### Degrees -/
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem card_checks_spacetime {w : ℕ} (hw : ∀ q, #(checks H q) ≤ w) (h2 : 2 ≤ w)
+theorem card_checks_spacetime {w : ℕ} (hw : ∀ q, #(FlipDecoder.nbr H q) ≤ w) (h2 : 2 ≤ w)
     (f : (Fin T × Q) ⊕ (Fin T × C)) : #(checks (spacetime H T) f) ≤ w := by
   classical
   obtain ⟨t, q⟩ | ⟨t, c⟩ := f
@@ -217,7 +217,7 @@ space-time matrix fails with probability at most `T (|Q| + |C|) / (e Δ) · r ^ 
 every `k ≥ 1` with `(Δ + 1) ^ k < d`, whatever solutions it takes in the clusters. -/
 theorem prob_spacetime_fail_le {S : Submodule F2 (Q → F2)} {d w ρ k : ℕ}
     (hd : ∀ x, H *ᵥ x = 0 → hammingNorm x < d → x ∈ S)
-    (hw : ∀ q, #(checks H q) ≤ w) (hw2 : 2 ≤ w)
+    (hw : ∀ q, #(FlipDecoder.nbr H q) ≤ w) (hw2 : 2 ≤ w)
     (hρ : ∀ c, #(univ.filter fun q => H c q ≠ 0) ≤ ρ)
     {W : Finset ((Fin T × Q) ⊕ (Fin T × C)) → ℝ} {p q : ℝ}
     (h : IsLocalStochastic W (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)

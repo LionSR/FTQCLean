@@ -1070,15 +1070,6 @@ section HilbertBridge
 
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
 
-private theorem addChar_sum {α A : Type*} [AddCommMonoid A]
-    (χ : AddChar A ℂ) (s : Finset α) (f : α → A) :
-    χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 namespace Pauli
 
 /-- The matrix of a block-wise product of Pauli operators is the `Matrix.piKron` tensor product of
@@ -1099,10 +1090,10 @@ theorem toMatrix_blockProd (M : ι₁ → Pauli ι₂) :
           phaseChar (F2.toPhase ((M i).z ⬝ᵥ fun j => s (i, j)))) := by
       refine Finset.prod_congr rfl fun i _ => ?_
       rw [GenPauli.toMatrix_apply, ite_eq_left (hblk i)]
-    rw [hrhs, Finset.prod_mul_distrib, blockProd_phase, addChar_sum,
+    rw [hrhs, Finset.prod_mul_distrib, blockProd_phase, GenPauli.addChar_map_sum,
       show (blockProd M).z ⬝ᵥ s = ∑ i, (M i).z ⬝ᵥ (fun j => s (i, j)) by
         simp [dotProduct, Fintype.sum_prod_type],
-      map_sum, addChar_sum]
+      map_sum, GenPauli.addChar_map_sum]
   · rw [ite_eq_right h]
     have hex : ∃ i, (fun j => t (i, j)) ≠ (fun j => s (i, j)) + (M i).x := by
       by_contra hall
@@ -1199,7 +1190,7 @@ theorem toMatrix_encodeTop_mul_blockPower (z : L.ZeroState) (P : Pauli ι₁) :
         rw [show qMat (site P i) (t i) (s i) = toMatrix (site P i) (e (t i)) (e (s i)) from rfl,
           GenPauli.toMatrix_apply, ite_eq_left hti, site_phase, AddChar.map_zero_eq_one, one_mul]
         simp [e, dotProduct]
-      rw [hrhs, ← addChar_sum, ← map_sum]
+      rw [hrhs, ← GenPauli.addChar_map_sum, ← map_sum]
       rfl
     · rw [ite_eq_right h]
       have hex : ∃ i, t i ≠ s i + P.x i := by

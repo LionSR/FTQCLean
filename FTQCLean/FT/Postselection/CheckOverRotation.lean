@@ -257,8 +257,8 @@ theorem rot_bound {εA εB : Fin 7 → ℝ} {s : ℝ} (hA : ∀ j, |Real.sin (ε
 /-- The rotations of data labels `3`, `1` after the first layer and `5` before the last. -/
 def SZ : Finset (Fin N) := sof {3, 1} {5}
 
-theorem fin_SZ : (frun gA (insP SZ true)).z 6 = 0 ∧ (fin SZ).x = vec 0 ∧
-    (fin SZ).z = vec 265 := by
+theorem fin_SZ : (frun gA (insP SZ true)).z 6 = 0 ∧ (fin SZ).x = maskVec 0 ∧
+    (fin SZ).z = maskVec 265 := by
   have h1 : fm ((2 : Fin N) : ℕ) = (true, 0, 97) ∧ fm ((11 : Fin N) : ℕ) = (true, 0, 104) ∧
       fm ((839 : Fin N) : ℕ) = (false, 0, 256) := by decide +kernel
   obtain ⟨h1, h2, h3⟩ := h1

@@ -266,7 +266,7 @@ theorem isFTBlockGate_of_isFTGate (D : IdealDecoder (X := fun _ : ι => F2) C t 
     obtain ⟨A, hA⟩ := h.gcp R hr
     have hfix : filterProj (X := fun _ : B × ι => F2) Cp R * (Ep * Dp.enc.toMatrix) =
         Ep * Dp.enc.toMatrix := by
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+      refine Matrix.mulVec_injective <| funext <| fun v => ?_
       rw [← Matrix.mulVec_mulVec, filterProj_mulVec_eq_self_iff.mpr]
       rw [← Matrix.mulVec_mulVec]
       exact mulVec_mem_filterSpace hEp (Dp.enc.mulVec_mem _)

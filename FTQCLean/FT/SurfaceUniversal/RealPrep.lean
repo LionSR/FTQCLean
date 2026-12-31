@@ -68,7 +68,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- An `X` shift preserves the squared norm. -/
 theorem vecNormSq_shift_mulVec (u : ι → F2) (φ : (ι → F2) → ℂ) :
     vecNormSq (shift u *ᵥ φ) = vecNormSq φ := by
-  simp only [vecNormSq, toMatrix_ofX_mulVec_apply]
+  simp only [vecNormSq, Pauli.toMatrix_ofX_mulVec_apply]
   exact Fintype.sum_equiv (Equiv.addRight u) _ _ fun _ => rfl
 
 /-- A `Z` phase preserves the squared norm. -/
@@ -293,7 +293,7 @@ theorem sum_vecNormSq_onL_readout {α : Type} [Fintype α] [DecidableEq α] (χ 
     simp only [vecNormSq]
     rw [sum_word_pair, Finset.sum_mul_sum]
     refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-    rw [onL_mulVec, ← mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply]
+    rw [onL_mulVec, ← mulVec_mulVec, vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply]
     simp [lslice, Complex.normSq_mul, mul_comm]
   simp only [h, ← Finset.mul_sum]
   congr 1
