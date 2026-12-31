@@ -78,14 +78,6 @@ theorem toMatrix_X_eq_permMat (j : ι) :
   rw [toMatrix_X_apply]
   rfl
 
-theorem toMatrix_Z_eq_diagonal (j : ι) :
-    Pauli.toMatrix (Pauli.Z j) = Matrix.diagonal fun s : ι → F2 => (-1 : ℂ) ^ (s j).val := by
-  ext t s
-  rw [toMatrix_Z_apply, Matrix.diagonal_apply]
-  by_cases h : t = s
-  · subst h; simp
-  · simp [h]
-
 theorem cnot_eq_permMat (c t : ι) :
     cnot c t = permMat (fun s => Function.update s t (s t + s c)) :=
   rfl
@@ -170,21 +162,21 @@ private theorem tof_mul_diagonal_mul_tof_of_indep (hat : a ≠ t) (hbt : b ≠ t
 /-- **Eq. (13.7)**: `Tof Z_a Tof = Z_a`. -/
 theorem tof_mul_Z_left_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
     tof a b t * Pauli.toMatrix (Pauli.Z a) * tof a b t = Pauli.toMatrix (Pauli.Z a) := by
-  rw [toMatrix_Z_eq_diagonal]
+  rw [Pauli.toMatrix_Z_eq_diagonal]
   exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
     rw [Function.update_of_ne hat]
 
 /-- **Eq. (13.8)**: `Tof Z_b Tof = Z_b`. -/
 theorem tof_mul_Z_right_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
     tof a b t * Pauli.toMatrix (Pauli.Z b) * tof a b t = Pauli.toMatrix (Pauli.Z b) := by
-  rw [toMatrix_Z_eq_diagonal]
+  rw [Pauli.toMatrix_Z_eq_diagonal]
   exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
     rw [Function.update_of_ne hbt]
 
 /-- **Eq. (13.9)**: `Tof Z_t Tof = CZ_{a,b} Z_t`. -/
 theorem tof_mul_Z_target_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
     tof a b t * Pauli.toMatrix (Pauli.Z t) * tof a b t = cz a b * Pauli.toMatrix (Pauli.Z t) := by
-  rw [toMatrix_Z_eq_diagonal, cz, Matrix.diagonal_mul_diagonal, tof,
+  rw [Pauli.toMatrix_Z_eq_diagonal, cz, Matrix.diagonal_mul_diagonal, tof,
     permMat_mul_diagonal_of_involutive (tofMap_involutive hat hbt), Matrix.mul_assoc,
     permMat_mul_self_of_involutive (tofMap_involutive hat hbt), Matrix.mul_one]
   congr 1
@@ -260,7 +252,7 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
       rw [this]
       exact mul_mem (cz_mem_clifford hab) (ofPauli _).property
     · refine hcomm _ ?_
-      rw [toMatrix_Z_eq_diagonal]
+      rw [Pauli.toMatrix_Z_eq_diagonal]
       exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
         rw [Function.update_of_ne hit]
 
@@ -288,7 +280,7 @@ private theorem F2_cases (x : F2) : x = 0 ∨ x = 1 := F2.eq_zero_or_eq_one x
 
 private theorem ccz_eq_ctrlBoth :
     ccz a b t = ctrlBoth a b * Pauli.toMatrix (Pauli.Z t) + (1 - ctrlBoth a b) := by
-  rw [ccz, ctrlBoth, toMatrix_Z_eq_diagonal, Matrix.diagonal_mul_diagonal]
+  rw [ccz, ctrlBoth, Pauli.toMatrix_Z_eq_diagonal, Matrix.diagonal_mul_diagonal]
   ext s' s
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.diagonal_apply]
   by_cases h : s' = s

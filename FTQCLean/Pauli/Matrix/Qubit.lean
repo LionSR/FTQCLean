@@ -76,6 +76,11 @@ theorem phaseChar_injective : Function.Injective phaseChar := by
     | rfl
     | norm_num [phaseChar_three, Complex.ext_iff] at h
 
+/-- Every fourth root of unity is a phase. -/
+theorem exists_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) : ∃ k : ZMod 4, phaseChar k = c := by
+  obtain ⟨i, hi, rfl⟩ := Complex.isPrimitiveRoot_I.eq_pow_of_pow_eq_one hc
+  exact ⟨i, by rw [phaseChar_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hi]⟩
+
 /-- The sign character `a ↦ (-1)^a` of `F2` is primitive. -/
 theorem isPrimitive_phaseChar_toPhase : (phaseChar.compAddMonoidHom F2.toPhase).IsPrimitive := by
   intro a ha h
@@ -107,6 +112,15 @@ theorem toMatrix_X_apply (j : ι) (t s : ι → F2) :
 theorem toMatrix_Z_apply (j : ι) (t s : ι → F2) :
     toMatrix (Z j) t s = if t = s then (-1) ^ (s j).val else 0 := by
   simp [toMatrix_apply, single_dotProduct]
+
+/-- `Z` at the qubit `j` is the diagonal matrix of the signs of the bit `j`. -/
+theorem toMatrix_Z_eq_diagonal (j : ι) :
+    toMatrix (Z j) = Matrix.diagonal fun s : ι → F2 => (-1 : ℂ) ^ (s j).val := by
+  ext t s
+  rw [toMatrix_Z_apply, Matrix.diagonal_apply]
+  by_cases h : t = s
+  · subst h; simp
+  · simp [h]
 
 /-- `Y` at the qubit `j` flips the bit `j` and multiplies by `i` times its sign: it sends `|0⟩`
 to `i |1⟩` and `|1⟩` to `-i |0⟩` (Gottesman, eq. (3.1), p. 44). -/

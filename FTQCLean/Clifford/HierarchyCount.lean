@@ -93,13 +93,6 @@ theorem phaseClasses_hierarchy_finite (k : ℕ) : (phaseClasses (hierarchy ι k)
   obtain ⟨V, hV, c, hc⟩ := hrep U hU
   exact ⟨V, hV, phaseClass_eq_iff.mpr ⟨c, hc⟩⟩
 
-private theorem coe_conj (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
-    ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-      Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  change (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * star (U : Matrix _ _ ℂ) = _
-  rw [Matrix.star_eq_conjTranspose]
-
 /-- The generators `X_j` (left copy) and `Z_j` (right copy). -/
 private def gens : ι ⊕ ι → Pauli ι := Sum.elim X Z
 
@@ -201,7 +194,7 @@ theorem ncard_phaseClasses_hierarchy_add_two_le (k : ℕ) :
       refine Pauli.hom_ext ?_ (fun j ↦ hj (Sum.inl j)) (fun j ↦ hj (Sum.inr j))
       simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
       apply Subtype.ext
-      rw [coe_conj, coe_conj, toMatrix_scalar, Matrix.mul_smul, Matrix.mul_one,
+      rw [coe_conj_toUnitary, coe_conj_toUnitary, toMatrix_scalar, Matrix.mul_smul, Matrix.mul_one,
         Matrix.smul_mul, mul_conjTranspose_self, Matrix.mul_smul, Matrix.mul_one,
         Matrix.smul_mul, mul_conjTranspose_self]
     have hP : ∀ P : Pauli ι,
@@ -210,7 +203,7 @@ theorem ncard_phaseClasses_hierarchy_add_two_le (k : ℕ) :
       intro P
       have := congrArg Subtype.val (DFunLike.congr_fun hhom P)
       simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at this
-      rwa [coe_conj, coe_conj] at this
+      rwa [coe_conj_toUnitary, coe_conj_toUnitary] at this
     obtain ⟨c, -, hc⟩ :=
       exists_smul_eq_of_forall_conj_eq (R C').property (R C).property (fun P ↦ (hP P).symm)
     apply Subtype.ext

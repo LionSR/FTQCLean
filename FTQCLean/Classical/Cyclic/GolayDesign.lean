@@ -47,12 +47,6 @@ theorem card_words (C : LinearCode (ZMod 2) ι) : #(words C) = 2 ^ finrank (ZMod
   rw [← h, Fintype.card_subtype]
   simp [words]
 
-/-- The support of a binary word. -/
-def supp (c : ι → ZMod 2) : Finset ι := univ.filter fun i => c i ≠ 0
-
-omit [DecidableEq ι] in
-theorem card_supp (c : ι → ZMod 2) : #(supp c) = hammingNorm c := rfl
-
 omit [DecidableEq ι] in
 theorem hammingNorm_add_one (c : ι → ZMod 2) :
     hammingNorm (c + 1) = Fintype.card ι - hammingNorm c := by
@@ -184,14 +178,14 @@ theorem card_dodecads : A C 12 = 2576 := by
 
 /-- The octads, as subsets of the coordinates. -/
 noncomputable def octads (C : LinearCode (ZMod 2) ι) : Finset (Finset ι) :=
-  ((words C).filter fun c => hammingNorm c = 8).image supp
+  ((words C).filter fun c => hammingNorm c = 8).image F2.support
 
 omit [DecidableEq ι] in
-theorem supp_injective : Function.Injective (supp : (ι → ZMod 2) → Finset ι) := by
+theorem supp_injective : Function.Injective (F2.support : (ι → ZMod 2) → Finset ι) := by
   intro c c' h
   ext i
   have := congrArg (i ∈ ·) h
-  simp only [supp, mem_filter, mem_univ, true_and, eq_iff_iff] at this
+  simp only [F2.support, mem_filter, mem_univ, true_and, eq_iff_iff] at this
   rcases F2.eq_zero_or_eq_one (c i) with h1 | h1 <;>
     rcases F2.eq_zero_or_eq_one (c' i) with h2 | h2 <;> simp_all
 
@@ -204,35 +198,35 @@ omit [DecidableEq ι] in
 theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : ℕ}
     (hd : ∀ x ∈ C, x ≠ 0 → d ≤ hammingNorm x) (hlt : 2 * (w - t) < d)
     {c c' : ι → ZMod 2} (hc : c ∈ C) (hc' : c' ∈ C) (hw : hammingNorm c = w)
-    (hw' : hammingNorm c' = w) {T : Finset ι} (hT : #T = t) (hTc : T ⊆ supp c)
-    (hTc' : T ⊆ supp c') : c = c' := by
+    (hw' : hammingNorm c' = w) {T : Finset ι} (hT : #T = t) (hTc : T ⊆ F2.support c)
+    (hTc' : T ⊆ F2.support c') : c = c' := by
   classical
   by_contra hne
   have hsub : c + c' ≠ 0 := by
     intro h
     exact hne (by rw [← F2.vec_add_add_cancel c c', h, zero_add])
   have hlow := hd _ (C.add_mem hc hc') hsub
-  have hss : supp (c + c') ⊆ (supp c \ T) ∪ (supp c' \ T) := by
+  have hss : F2.support (c + c') ⊆ (F2.support c \ T) ∪ (F2.support c' \ T) := by
     intro i hi
-    simp only [supp, mem_filter, mem_univ, true_and, Pi.add_apply] at hi
+    simp only [F2.support, mem_filter, mem_univ, true_and, Pi.add_apply] at hi
     simp only [mem_union, mem_sdiff]
     by_cases hiT : i ∈ T
     · exfalso
       have h1 := hTc hiT
       have h2 := hTc' hiT
-      simp only [supp, mem_filter, mem_univ, true_and] at h1 h2
+      simp only [F2.support, mem_filter, mem_univ, true_and] at h1 h2
       rw [F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2] at hi
       exact hi (by decide)
     · by_cases h1 : c i = 0
       · right
         refine ⟨?_, hiT⟩
-        simp only [supp, mem_filter, mem_univ, true_and]
+        simp only [F2.support, mem_filter, mem_univ, true_and]
         rw [h1, zero_add] at hi
         exact hi
       · left
-        exact ⟨by simp [supp, h1], hiT⟩
+        exact ⟨by simp [F2.support, h1], hiT⟩
   have := (card_le_card hss).trans (card_union_le _ _)
-  rw [card_supp, card_sdiff_of_subset hTc, card_sdiff_of_subset hTc', card_supp, card_supp,
+  rw [F2.card_support, card_sdiff_of_subset hTc, card_sdiff_of_subset hTc', F2.card_support, F2.card_support,
     hw, hw', hT] at this
   omega
 
@@ -276,11 +270,11 @@ theorem steiner (T : Finset ι) (hT : #T = 5) : ∃! B ∈ octads C, T ⊆ B := 
     ?_ T hT
   · simp only [octads, mem_image, mem_filter, mem_words] at hB
     obtain ⟨c, ⟨_, hw⟩, rfl⟩ := hB
-    rw [card_supp, hw]
+    rw [F2.card_support, hw]
   · simp only [octads, mem_image, mem_filter, mem_words] at hB hB'
     obtain ⟨c, ⟨hc, hw⟩, rfl⟩ := hB
     obtain ⟨c', ⟨hc', hw'⟩, rfl⟩ := hB'
-    exact congrArg supp (BinaryDesign.eq_of_subset h8 (by norm_num) hc hc' hw hw' hS h h')
+    exact congrArg F2.support (BinaryDesign.eq_of_subset h8 (by norm_num) hc hc' hw hw' hS h h')
   · rw [h24, card_octads', card_octads h24 hk hsd h4 h8]
     decide
 
@@ -300,6 +294,6 @@ theorem exists_steiner_system_5_8_24 :
   · intro b hb
     simp only [octads, mem_image, mem_filter, mem_words] at hb
     obtain ⟨c, ⟨_, hw⟩, rfl⟩ := hb
-    rw [card_supp, hw]
+    rw [F2.card_support, hw]
 
 end GolayDesign

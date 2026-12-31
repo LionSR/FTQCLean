@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import Mathlib
 
 /-!
@@ -131,20 +132,17 @@ section Differences
 
 variable [DecidableEq D]
 
-/-- The indicator vector of a set of qubits. -/
-def ind (S : Finset D) : D → ZMod 2 := fun i => if i ∈ S then 1 else 0
-
 /-- First difference at `a`. -/
-def Δ1 (f : (D → ZMod 2) → ZMod 8) (a : D) : ZMod 8 := f (ind {a}) - f (ind ∅)
+def Δ1 (f : (D → ZMod 2) → ZMod 8) (a : D) : ZMod 8 := f (F2.indicator {a}) - f (F2.indicator ∅)
 
 /-- Second difference at `a, b`. -/
 def Δ2 (f : (D → ZMod 2) → ZMod 8) (a b : D) : ZMod 8 :=
-  f (ind {a, b}) - f (ind {a}) - f (ind {b}) + f (ind ∅)
+  f (F2.indicator {a, b}) - f (F2.indicator {a}) - f (F2.indicator {b}) + f (F2.indicator ∅)
 
 /-- Third difference at `a, b, c`. -/
 def Δ3 (f : (D → ZMod 2) → ZMod 8) (a b c : D) : ZMod 8 :=
-  f (ind {a, b, c}) - f (ind {a, b}) - f (ind {a, c}) - f (ind {b, c})
-    + f (ind {a}) + f (ind {b}) + f (ind {c}) - f (ind ∅)
+  f (F2.indicator {a, b, c}) - f (F2.indicator {a, b}) - f (F2.indicator {a, c}) - f (F2.indicator {b, c})
+    + f (F2.indicator {a}) + f (F2.indicator {b}) + f (F2.indicator {c}) - f (F2.indicator ∅)
 
 lemma Δ1_add_const (f : (D → ZMod 2) → ZMod 8) (c : ZMod 8) (a : D) :
     Δ1 (fun x => f x + c) a = Δ1 f a := by simp only [Δ1]; ring
@@ -155,8 +153,8 @@ lemma Δ2_add_const (f : (D → ZMod 2) → ZMod 8) (c : ZMod 8) (a b : D) :
 lemma Δ3_add_const (f : (D → ZMod 2) → ZMod 8) (c : ZMod 8) (a b c' : D) :
     Δ3 (fun x => f x + c) a b c' = Δ3 f a b c' := by simp only [Δ3]; ring
 
-lemma lin_ind [Fintype D] (y : D → ZMod 2) (S : Finset D) : ∑ i, y i * ind S i = ∑ i ∈ S, y i := by
-  simp [ind, mul_ite]
+lemma lin_ind [Fintype D] (y : D → ZMod 2) (S : Finset D) : ∑ i, y i * F2.indicator S i = ∑ i ∈ S, y i := by
+  simp [F2.indicator, mul_ite]
 
 /-- `4 Δ1` of a term. -/
 lemma four_Δ1_term [Fintype D] (τ : Term D) (a : D) :

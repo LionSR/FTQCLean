@@ -7,6 +7,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
+import Mathlib.InformationTheory.Hamming
 
 /-!
 # The field with two elements
@@ -104,5 +105,26 @@ theorem toPhase_injective : Function.Injective toPhase := by
 /-- A sign squares to one: `2a + 2a = 0` in `ZMod 4`. -/
 @[simp] theorem toPhase_add_self (a : F2) : toPhase a + toPhase a = 0 := by
   revert a; decide
+
+/-- The support of a binary vector `f : ι → F2`: the finset of coordinates where `f` is nonzero. -/
+def support [Fintype ι] (f : ι → F2) : Finset ι :=
+  Finset.univ.filter fun i => f i ≠ 0
+
+@[simp]
+theorem mem_support [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i ≠ 0 := by
+  simp [support]
+
+@[simp]
+theorem card_support [Fintype ι] (f : ι → F2) : (support f).card = hammingNorm f :=
+  rfl
+
+/-- The indicator vector `ι → F2` of a finset `S : Finset ι`. -/
+def indicator [DecidableEq ι] (S : Finset ι) : ι → F2 :=
+  fun i => if i ∈ S then 1 else 0
+
+@[simp]
+theorem indicator_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
+    indicator S i = if i ∈ S then 1 else 0 :=
+  rfl
 
 end F2

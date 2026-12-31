@@ -145,7 +145,8 @@ theorem separate_of_scan (h : scan r 0 L = true) : Separate (matrix r L) := by
   rw [columns_matrix, columns_matrix] at he
   exact h2 (vecOfMask_inj (h1 p).1.1 (h1 q).1.1 he)
 
-private theorem gate (a b i j : ℕ) :
+/-- A bit of `b`, or of zero, selected by bit `i` of `a`. -/
+theorem bitAt_ite_testBit (a b i j : ℕ) :
     bitAt (if a.testBit i then b else 0) j = bitAt a i * bitAt b j := by
   by_cases h : a.testBit i = true <;> simp [bitAt, h]
 
@@ -158,7 +159,7 @@ theorem gram_bit (L : List Pair) (i j : Fin r) :
   induction L with
   | nil => simp [gram]
   | cons p L ih =>
-    rw [gram, bitAt_xor, bitAt_xor, gate, gate, ih]
+    rw [gram, bitAt_xor, bitAt_xor, bitAt_ite_testBit, bitAt_ite_testBit, ih]
     erw [Fin.sum_univ_succ]
     simp [mul_comm]
 

@@ -31,14 +31,6 @@ namespace Clifford
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem toMatrix_Z_eq_diagonal (j : ι) :
-    Pauli.toMatrix (Pauli.Z j) = diagonal fun s : ι → F2 => (-1 : ℂ) ^ (s j).val := by
-  ext t s
-  rw [Pauli.toMatrix_Z_apply, diagonal_apply]
-  split_ifs with h
-  · subst h; rfl
-  · rfl
-
 /-- **Pauli expansion of `CZ`** (arXiv:2312.03982v1, Methods, "Clifford and non-Clifford gates,
 and universality"; with the coefficient corrected): `CZ_{ab} = ½(II + Z_a + Z_b − Z_a Z_b)`.
 
@@ -48,7 +40,7 @@ sides are `Z_a`. -/
 theorem cz_eq_pauli_sum (a b : ι) :
     cz a b = (1 / 2 : ℂ) • (1 + Pauli.toMatrix (Pauli.Z a) + Pauli.toMatrix (Pauli.Z b) -
       Pauli.toMatrix (Pauli.Z a) * Pauli.toMatrix (Pauli.Z b)) := by
-  rw [cz, toMatrix_Z_eq_diagonal, toMatrix_Z_eq_diagonal, diagonal_mul_diagonal, ← diagonal_one]
+  rw [cz, Pauli.toMatrix_Z_eq_diagonal, Pauli.toMatrix_Z_eq_diagonal, diagonal_mul_diagonal, ← diagonal_one]
   simp only [diagonal_add, diagonal_sub, ← diagonal_smul]
   congr 1
   funext s

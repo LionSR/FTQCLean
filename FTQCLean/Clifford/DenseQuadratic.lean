@@ -60,12 +60,6 @@ private theorem neg_one_pow_sq (n : ℕ) : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
 private theorem neg_one_pow_pow_four (n : ℕ) : ((-1 : ℂ) ^ n) ^ 4 = 1 := by
   rw [show 4 = 2 * 2 from rfl, pow_mul, neg_one_pow_sq, one_pow]
 
-/-- Every fourth root of unity is a qubit phase `i^k`. -/
-private theorem exists_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) :
-    ∃ k : ZMod 4, Pauli.phaseChar k = c := by
-  obtain ⟨i, hi, rfl⟩ := Complex.isPrimitiveRoot_I.eq_pow_of_pow_eq_one hc
-  exact ⟨i, by rw [Pauli.phaseChar_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hi]⟩
-
 omit [Fintype κ] in
 /-- A property of binary vectors that holds at zero, is preserved by sums and holds at every
 unit vector holds at every binary vector. -/
@@ -267,7 +261,7 @@ theorem mem_clifford_of_isQuadraticPhase {V : Matrix.unitaryGroup (κ → F2) �
   have hu := mul_star_self_of_diagonal hV
   refine Clifford.mem_iff.mpr fun P => ?_
   obtain ⟨c, z, hc, h⟩ := exists_translate_of_isQuadraticPhase hd P.x
-  obtain ⟨m, rfl⟩ := exists_phaseChar_eq hc
+  obtain ⟨m, rfl⟩ := Pauli.exists_phaseChar_eq hc
   refine ⟨⟨P.x, P.z + z, P.phase + m⟩, ?_⟩
   ext t s
   rw [hV, diagonal_mul_mul_conjTranspose_apply, Pauli.toMatrix_apply, Pauli.toMatrix_apply]

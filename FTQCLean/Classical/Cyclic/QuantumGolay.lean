@@ -58,7 +58,7 @@ theorem exists_weight_seven (hα : IsPrimitiveRoot α 23)
   obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.1 hx
   have hnone : ∑ i, c i ≠ 0 := by
     have := hTB hTnone
-    simp only [GolayDesign.supp, mem_filter, mem_univ, true_and] at this
+    simp only [F2.support, mem_filter, mem_univ, true_and] at this
     exact this
   refine ⟨c, hc, ?_, hnone⟩
   rw [hammingNorm_extend, ite_eq_right hnone] at hw
@@ -117,7 +117,7 @@ theorem exists_quantumGolay :
   obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root (ℓ := 2) (p := 23) (by norm_num)
   have h2 : IsSquare (2 : ZMod 23) :=
     (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
-  obtain ⟨g, hg⟩ := QR.exists_lift hα.pow_eq_one (by norm_num) h2
+  obtain ⟨g, hg⟩ := QuditQR.exists_lift hα.pow_eq_one (by norm_num) (by exact_mod_cast h2)
   exact ⟨code hα hg, numLogical_eq hα hg, distance_eq hα hg⟩
 
 end CyclicCode.QuantumGolay

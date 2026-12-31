@@ -266,11 +266,11 @@ def csPhase (x : Option E → ZMod 2) : ZMod 8 :=
 
 omit [Fintype E] in
 lemma bitZ8_ind (S : Finset (Option E)) (a : Option E) :
-    bitZ8 (ind S a) = if a ∈ S then 1 else 0 := by
-  unfold ind; split_ifs <;> rfl
+    bitZ8 (F2.indicator S a) = if a ∈ S then 1 else 0 := by
+  unfold F2.indicator; split_ifs <;> rfl
 
 lemma csPhase_ind (S : Finset (Option E)) :
-    csPhase (ind S) = if none ∈ S then 2 * ((Finset.univ.filter fun i => some i ∈ S).card : ZMod 8)
+    csPhase (F2.indicator S) = if none ∈ S then 2 * ((Finset.univ.filter fun i => some i ∈ S).card : ZMod 8)
       else 0 := by
   simp only [csPhase, bitZ8_ind]
   split_ifs <;> simp [Finset.sum_boole]

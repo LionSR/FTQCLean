@@ -230,7 +230,7 @@ theorem IsSemiClifford.exists_isDiag {U : Matrix.unitaryGroup (ι → F2) ℂ}
       Matrix.unitaryGroup (ι → F2) ℂ)) : Matrix (ι → F2) (ι → F2) ℂ) = c₁ᴴ * u * c₂ := by
     change (((C₁ : Matrix.unitaryGroup (ι → F2) ℂ)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
       Matrix (ι → F2) (ι → F2) ℂ) * u * c₂ = _
-    rw [coe_inv]
+    rw [coe_inv_unitary]
   rw [hD]
   -- From `u (c₂ Z c₂ᴴ) uᴴ = c₁ Z c₁ᴴ`.
   have e : u * c₂ * toMatrix (Z i) = c₁ * toMatrix (Z i) * c₁ᴴ * u * c₂ := by

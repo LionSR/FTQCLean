@@ -181,15 +181,6 @@ section Between
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem cliffordBetween_cons_succ (i : CircuitInstr ι) (c : FlatCircuit ι) (a b : ℕ) :
-    FlatCircuit.cliffordBetween (i :: c) (a + 1) (b + 1) = c.cliffordBetween a b := by
-  simp [FlatCircuit.cliffordBetween, FlatCircuit.cliffordPrefix, List.take_succ_cons,
-    mul_assoc]
-
-theorem cliffordBetween_cons_zero (i : CircuitInstr ι) (c : FlatCircuit ι) (b : ℕ) :
-    FlatCircuit.cliffordBetween (i :: c) 0 (b + 1) = c.cliffordBetween 0 b * i.toPauliAut := by
-  simp [FlatCircuit.cliffordPrefix, List.take_succ_cons]
-
 end Between
 
 /-- The flip of measurement `m` by an error `E` before step `t`, with `t` a natural number: the
@@ -212,14 +203,14 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
         rw [flips, ← this]
         change Symp.form ((FlatCircuit.cliffordBetween (.gate g :: toFlat l) 0
           ((toFlat l).measStep m).val.succ) E).toSymp _ = _
-        rw [Nat.succ_eq_add_one, cliffordBetween_cons_zero]
+        rw [Nat.succ_eq_add_one, FlatCircuit.cliffordBetween_cons_zero]
         rfl
       | succ t =>
         rw [flips, ← ih t E s hE m]
         change (if t + 1 ≤ ((toFlat l).measStep m).val + 1 then Symp.form
           ((FlatCircuit.cliffordBetween (.gate g :: toFlat l) (t + 1)
             (((toFlat l).measStep m).val + 1)) E).toSymp _ else 0) = _
-        rw [cliffordBetween_cons_succ]
+        rw [FlatCircuit.cliffordBetween_cons_succ]
         simp only [Nat.add_le_add_iff_right]
         rfl
     | mpp mx mz =>
@@ -243,7 +234,7 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
             ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) 0
               (((toFlat l).measStep m').val + 1)) E).toSymp ((toFlat l).measPauli m').toSymp
             else 0) = bitAt (Nat.bit _ _) (m'.val + 1)
-          rw [bitAt_bit_succ, ← ih 0 E s hE m', cliffordBetween_cons_zero]
+          rw [bitAt_bit_succ, ← ih 0 E s hE m', FlatCircuit.cliffordBetween_cons_zero]
           simp only [zero_le, ite_true, CircuitInstr.toPauliAut_mpp, mul_one]
         | succ t =>
           rw [flips]
@@ -251,7 +242,7 @@ theorem flip_eq_bitAt (l : List (MInstr n)) (t : ℕ) (E : Pauli (Fin n)) (s : �
             ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) (t + 1)
               (((toFlat l).measStep m').val + 1)) E).toSymp ((toFlat l).measPauli m').toSymp
             else 0) = bitAt (Nat.bit _ _) (m'.val + 1)
-          rw [bitAt_bit_succ, ← ih t E s hE m', cliffordBetween_cons_succ]
+          rw [bitAt_bit_succ, ← ih t E s hE m', FlatCircuit.cliffordBetween_cons_succ]
           simp only [Nat.add_le_add_iff_right]
 
 /-- **Flip vectors on masks**: the flip of measurement `m` by a Pauli fault `E` with masks `s`

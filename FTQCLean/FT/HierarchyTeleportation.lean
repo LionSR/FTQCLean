@@ -383,12 +383,6 @@ section Hierarchy
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem coe_inv_unitary (U : unitaryGroup (ι → F2) ℂ) :
-    ((U⁻¹ : unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [← star_eq_conjTranspose]
-  rfl
-
 /-- Bob's correction `U P U†` in Protocol 13.1 for the Bell outcome `P`. -/
 noncomputable def teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     unitaryGroup (ι → F2) ℂ :=
@@ -397,7 +391,7 @@ noncomputable def teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι)
 theorem coe_teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     (teleportCorr U P : Matrix (ι → F2) (ι → F2) ℂ) =
       (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [teleportCorr, ← coe_inv_unitary]
+  rw [teleportCorr, ← Clifford.coe_inv_unitary]
   rfl
 
 /-- **Corrections go one level down the hierarchy** (Definition 13.1): for `U ∈ C_{k+2}` every

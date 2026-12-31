@@ -167,9 +167,9 @@ theorem mem_vanishing {D : LinearCode (ZMod 2) ι} {T : Finset ι} {u : ι → Z
   rw [vanishing, mem_filter, mem_words]
 
 theorem supp_subset_compl {T : Finset ι} {u : ι → ZMod 2} (hu : ∀ i ∈ T, u i = 0) :
-    supp u ⊆ univ \ T := by
+    F2.support u ⊆ univ \ T := by
   intro i hi
-  simp only [supp, mem_filter, mem_univ, true_and] at hi
+  simp only [F2.support, mem_filter, mem_univ, true_and] at hi
   simp only [mem_sdiff, mem_univ, true_and]
   exact fun hiT => hi (hu i hiT)
 
@@ -181,17 +181,17 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
       (Fintype.card ι - #T).choose j * #(words D) := by
   set P := (univ \ T).powersetCard j with hP
   have key := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := vanishing D T) (t := P)
-    (r := fun u S => S ⊆ supp u)
+    (r := fun u S => S ⊆ F2.support u)
   simp only [bipartiteAbove, bipartiteBelow] at key
-  have h1 : ∀ u ∈ vanishing D T, #(P.filter fun S => S ⊆ supp u) = (hammingNorm u).choose j := by
+  have h1 : ∀ u ∈ vanishing D T, #(P.filter fun S => S ⊆ F2.support u) = (hammingNorm u).choose j := by
     intro u hu
     have hsub := supp_subset_compl (mem_vanishing.1 hu).2
-    have : (P.filter fun S => S ⊆ supp u) = (supp u).powersetCard j := by
+    have : (P.filter fun S => S ⊆ F2.support u) = (F2.support u).powersetCard j := by
       ext S
       simp only [hP, mem_filter, mem_powersetCard]
       exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨h.1.trans hsub, h.2⟩, h.1⟩⟩
-    rw [this, card_powersetCard, card_supp]
-  have h2 : ∀ S ∈ P, 2 ^ (#T + j) * #((vanishing D T).filter fun u => S ⊆ supp u) =
+    rw [this, card_powersetCard, F2.card_support]
+  have h2 : ∀ S ∈ P, 2 ^ (#T + j) * #((vanishing D T).filter fun u => S ⊆ F2.support u) =
       #(words D) := by
     intro S hS
     rw [hP, mem_powersetCard, subset_sdiff] at hS
@@ -202,7 +202,7 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
       (fun i => if i ∈ S then 1 else 0)]
     congr 2
     ext u
-    simp only [vanishing, supp, mem_filter, mem_univ, true_and, mem_union, subset_iff, and_assoc]
+    simp only [vanishing, F2.support, mem_filter, mem_univ, true_and, mem_union, subset_iff, and_assoc]
     refine and_congr_right fun _ => ⟨fun ⟨hT, hSu⟩ i hi => ?_,
       fun h => ⟨fun i hi => ?_, fun i hi => ?_⟩⟩
     · by_cases hiS : i ∈ S
@@ -323,7 +323,7 @@ theorem N_eq_zero {D : LinearCode (ZMod 2) ι} {T : Finset ι} {w : ℕ} (hw0 : 
   rw [mem_filter, mem_words]
   refine ⟨hu'.1, fun h => hw0 (by rw [← huw, h, hammingNorm_zero]), ?_⟩
   have := card_le_card (supp_subset_compl hu'.2)
-  rwa [card_supp, card_sdiff_of_subset (subset_univ _), card_univ] at this
+  rwa [F2.card_support, card_sdiff_of_subset (subset_univ _), card_univ] at this
 
 theorem sum_N (D : LinearCode (ZMod 2) ι) (T : Finset ι) (f : ℕ → ℕ) :
     ∑ u ∈ vanishing D T, f (hammingNorm u) =
@@ -399,7 +399,7 @@ theorem card_lowWeights_le (D : LinearCode (ZMod 2) ι) {m t : ℕ} (hmt : m ≤
 
 /-- The words of `D` of weight `w` whose support contains `T`. -/
 noncomputable def through (D : LinearCode (ZMod 2) ι) (w : ℕ) (T : Finset ι) : ℕ :=
-  #((words D).filter fun u => hammingNorm u = w ∧ T ⊆ supp u)
+  #((words D).filter fun u => hammingNorm u = w ∧ T ⊆ F2.support u)
 
 /-- **Inclusion–exclusion.** -/
 theorem through_eq_sum (D : LinearCode (ZMod 2) ι) (w : ℕ) (T : Finset ι) :
@@ -425,10 +425,10 @@ theorem through_eq_sum (D : LinearCode (ZMod 2) ι) (w : ℕ) (T : Finset ι) :
     · intro h
       exact ⟨fun i hi => (h hi).1, fun i hi => (h hi).2⟩
   rw [hpow, sum_powerset_neg_one_pow_card]
-  have : (T.filter fun i => u i = 0) = ∅ ↔ T ⊆ supp u := by
+  have : (T.filter fun i => u i = 0) = ∅ ↔ T ⊆ F2.support u := by
     rw [filter_eq_empty_iff]
-    simp [subset_iff, supp]
-  by_cases h : T ⊆ supp u
+    simp [subset_iff, F2.support]
+  by_cases h : T ⊆ F2.support u
   · simp [this.2 h, h]
   · have h2 : ¬ (T.filter fun i => u i = 0) = ∅ := fun h' => h (this.1 h')
     simp [h2, h]
@@ -474,19 +474,19 @@ theorem mul_choose_eq {D : LinearCode (ZMod 2) ι} {w t lam : ℕ}
     lam * (Fintype.card ι).choose t = A D w * w.choose t := by
   have key := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
     (s := (words D).filter fun u => hammingNorm u = w) (t := (univ : Finset ι).powersetCard t)
-    (r := fun u T => T ⊆ supp u)
+    (r := fun u T => T ⊆ F2.support u)
   simp only [bipartiteAbove, bipartiteBelow] at key
   have h1 : ∀ u ∈ (words D).filter (fun u => hammingNorm u = w),
-      #(((univ : Finset ι).powersetCard t).filter fun T => T ⊆ supp u) = w.choose t := by
+      #(((univ : Finset ι).powersetCard t).filter fun T => T ⊆ F2.support u) = w.choose t := by
     intro u hu
-    have : (((univ : Finset ι).powersetCard t).filter fun T => T ⊆ supp u) =
-        (supp u).powersetCard t := by
+    have : (((univ : Finset ι).powersetCard t).filter fun T => T ⊆ F2.support u) =
+        (F2.support u).powersetCard t := by
       ext T
       simp only [mem_filter, mem_powersetCard, subset_univ, true_and]
       tauto
-    rw [this, card_powersetCard, card_supp, (mem_filter.1 hu).2]
+    rw [this, card_powersetCard, F2.card_support, (mem_filter.1 hu).2]
   have h2 : ∀ T ∈ (univ : Finset ι).powersetCard t,
-      #(((words D).filter fun u => hammingNorm u = w).filter fun u => T ⊆ supp u) = lam := by
+      #(((words D).filter fun u => hammingNorm u = w).filter fun u => T ⊆ F2.support u) = lam := by
     intro T hT
     rw [← h T (mem_powersetCard.1 hT).2, through, filter_filter]
   rw [sum_congr rfl h1, sum_congr rfl h2, sum_const, sum_const, card_powersetCard, card_univ,

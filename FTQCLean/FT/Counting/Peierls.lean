@@ -96,30 +96,9 @@ namespace F2
 
 variable {ι : Type*}
 
-/-- The support of a binary vector `f : ι → F2`: the finset of coordinates where `f` is nonzero. -/
-def support [Fintype ι] (f : ι → F2) : Finset ι :=
-  Finset.univ.filter fun i => f i ≠ 0
-
-@[simp]
-theorem mem_support [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i ≠ 0 := by
-  simp [support]
-
 theorem mem_support_iff_eq_one [Fintype ι] {f : ι → F2} {i : ι} : i ∈ support f ↔ f i = 1 := by
   rw [mem_support]
   exact ⟨F2.eq_one_of_ne_zero, fun h => h ▸ one_ne_zero⟩
-
-@[simp]
-theorem card_support [Fintype ι] (f : ι → F2) : (support f).card = hammingNorm f :=
-  rfl
-
-/-- The indicator vector `ι → F2` of a finset `S : Finset ι`. -/
-def indicator [DecidableEq ι] (S : Finset ι) : ι → F2 :=
-  fun i => if i ∈ S then 1 else 0
-
-@[simp]
-theorem indicator_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
-    indicator S i = if i ∈ S then 1 else 0 :=
-  rfl
 
 @[simp]
 theorem support_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
