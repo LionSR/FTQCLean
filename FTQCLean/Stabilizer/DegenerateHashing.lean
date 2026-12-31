@@ -173,7 +173,7 @@ noncomputable def repSyndromeDist (p : ℝ) (s : F2 × F2) : ℝ :=
 /-- The conditional entropy `H(L | S) = H(S, L) - H(S)` of the logical class given the
 syndrome, in natural units. -/
 noncomputable def repCondEntropy (p : ℝ) : ℝ :=
-  IIDProb.entropy (repJoint p) - IIDProb.entropy (repSyndromeDist p)
+  DiscreteEntropy.H (repJoint p) - DiscreteEntropy.H (repSyndromeDist p)
 
 /-- The DiVincenzo–Shor–Smolin rate `(1 - H₂(L | S))/3` of the three-qubit repetition code
 concatenated with an outer hashing code, in qubits per channel use. -/
@@ -182,7 +182,7 @@ noncomputable def dssRate (p : ℝ) : ℝ :=
 
 /-- The hashing rate `1 - H₂(p)` of the depolarizing channel. -/
 noncomputable def hashingRate (p : ℝ) : ℝ :=
-  1 - IIDProb.entropy (depolarizingDist p) / Real.log 2
+  1 - DiscreteEntropy.H (depolarizingDist p) / Real.log 2
 
 /-- The probability that no qubit is bit-flipped and the phase flips have even parity. -/
 noncomputable def repA (p : ℝ) : ℝ := ((1 - 2 * p / 3) ^ 3 + (1 - 4 * p / 3) ^ 3) / 2
@@ -341,17 +341,17 @@ theorem repSyndromeDist_apply (p : ℝ) (s : F2 × F2) :
 
 /-- The joint entropy `H(S, L)` in closed form. -/
 theorem entropy_repJoint (p : ℝ) :
-    IIDProb.entropy (repJoint p) = negMulLog (repA p) + negMulLog (repB p) +
+    DiscreteEntropy.H (repJoint p) = negMulLog (repA p) + negMulLog (repB p) +
       2 * negMulLog (repC p) + 6 * negMulLog (repD p) + 6 * negMulLog (repE p) := by
-  simp only [IIDProb.entropy, repJoint_apply, Fintype.sum_prod_type, F2.sum_eq, repJointClosed]
+  simp only [DiscreteEntropy.H, repJoint_apply, Fintype.sum_prod_type, F2.sum_eq, repJointClosed]
   simp
   ring
 
 /-- The syndrome entropy `H(S)` in closed form. -/
 theorem entropy_repSyndromeDist (p : ℝ) :
-    IIDProb.entropy (repSyndromeDist p) = negMulLog (repA p + repB p + 2 * repC p) +
+    DiscreteEntropy.H (repSyndromeDist p) = negMulLog (repA p + repB p + 2 * repC p) +
       3 * negMulLog (2 * repD p + 2 * repE p) := by
-  simp only [IIDProb.entropy, repSyndromeDist_apply, Fintype.sum_prod_type, F2.sum_eq]
+  simp only [DiscreteEntropy.H, repSyndromeDist_apply, Fintype.sum_prod_type, F2.sum_eq]
   simp
   ring
 
@@ -414,8 +414,8 @@ theorem log_q1_mem : (-55186869929 / 20000000000 : ℝ) ≤ Real.log (19 / 300 :
 /-- **The hashing rate is negative at `p = 0.19`**: `H(0.19) > 1` bit, the entropy of the
 depolarizing distribution exceeds `log 2`. -/
 theorem log_two_lt_entropy_depolarizing :
-    Real.log 2 < IIDProb.entropy (depolarizingDist (19 / 100)) := by
-  simp only [IIDProb.entropy, depolarizingDist, Fintype.sum_prod_type, F2.sum_eq, Prod.mk_eq_zero,
+    Real.log 2 < DiscreteEntropy.H (depolarizingDist (19 / 100)) := by
+  simp only [DiscreteEntropy.H, depolarizingDist, Fintype.sum_prod_type, F2.sum_eq, Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte, Real.negMulLog]
   rw [show (1 : ℝ) - 19 / 100 = 81 / 100 by norm_num, show (19 / 100 : ℝ) / 3 = 19 / 300 by
     norm_num]

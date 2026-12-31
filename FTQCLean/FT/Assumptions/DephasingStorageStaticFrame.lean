@@ -45,7 +45,7 @@ theorem entropy_of_visibility (hp : 0 < p) (hp' : 2 * p < 1)
     (hm₀ : 0 ≤ m) (hm : m ≤ D.card) (hP : FrameLaw P) (hη : 0 < η) (hη' : η < 1)
     (ht : η ≤ tv t (runSteps p T M P)) :
     2 * p * log 2 * (m * η) * log (m * η / (1 - η)) ≤
-      -log (2 * p) * shannonEntropy (runSteps p T M P) := by
+      -log (2 * p) * DiscreteEntropy.H (runSteps p T M P) := by
   let x := m * η / (1 - η)
   let c := 2 * p * log 2 / (-log (2 * p))
   have hl := neg_pos.mpr (log_neg (by positivity) hp')
@@ -67,7 +67,7 @@ theorem entropy_of_visibility (hp : 0 < p) (hp' : 2 * p < 1)
   have hm' := (mul_le_mul (add_le_add (mul_le_mul_of_nonneg_right hm hp₀) le_rfl)
     ht hη.le (add_nonneg (mul_nonneg (Nat.cast_nonneg _) hp₀) hL)).trans h
   have he : x * (1 - η) = m * η := div_mul_cancel₀ _ (sub_pos.mpr hη').ne'
-  have hr : c * (m * η) * log x ≤ shannonEntropy (runSteps p T M P) := by
+  have hr : c * (m * η) * log x ≤ DiscreteEntropy.H (runSteps p T M P) := by
     linarith only [hm', congrArg (fun y : ℝ => c * y) he]
   rw [show c * (m * η) * log x =
     (2 * p * log 2 * (m * η) * log x) / (-log (2 * p)) by unfold c; ring] at hr

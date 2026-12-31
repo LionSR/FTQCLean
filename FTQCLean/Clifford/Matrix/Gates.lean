@@ -58,6 +58,15 @@ p. 89). The phase gate is `R_{π/4}` and the `π/8` gate is `R_{π/8}`. -/
 noncomputable def rot (θ : ℝ) : Matrix F2 F2 ℂ :=
   Matrix.diagonal fun a : F2 => Complex.exp ((-1 : ℂ) ^ (a.val + 1) * θ * Complex.I)
 
+/-- The Hadamard matrix is symmetric. -/
+theorem transpose_hadamard : hadamard.transpose = hadamard := by
+  ext a b
+  simp [hadamard, mul_comm]
+
+/-- The rotation `R_θ` is symmetric. -/
+theorem transpose_rot (θ : ℝ) : (rot θ).transpose = rot θ :=
+  Matrix.diagonal_transpose _
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit matrix `K` acting on qubit `j` of the register `ι`, with the identity on the

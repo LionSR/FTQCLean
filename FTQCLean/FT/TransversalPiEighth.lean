@@ -42,7 +42,7 @@ namespace CSSCode
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The eighth root of unity `e^{i k π/4}` depends only on `k mod 8`. -/
-private theorem exp_nat_mul_pi_div_four_I_mod (k : ℕ) :
+theorem exp_nat_mul_pi_div_four_I_mod (k : ℕ) :
     Complex.exp (((k % 8 : ℕ) : ℂ) * (Real.pi / 4) * Complex.I) =
       Complex.exp ((k : ℂ) * (Real.pi / 4) * Complex.I) := by
   rw [Complex.exp_eq_exp_iff_exists_int]

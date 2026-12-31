@@ -170,7 +170,7 @@ theorem gFoot_defer (a : MInstr κ lam ι R) : gFoot (defer a) = a.foot := by
     change (univ : Finset (κ g ⊕ lam g)).map (e.sumMap s) = _
     ext (i | r) <;> simp [MInstr.foot]
   | meas q s =>
-    change (univ : Finset (Unit ⊕ Unit)).map ((unitEmb q).sumMap (unitEmb s)) = _
+    change (univ : Finset (Unit ⊕ Unit)).map ((Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) = _
     ext (i | r) <;> simp [MInstr.foot, eq_comm]
 
 /-- **Relabelling the instructions keeps the number of locations.** -/

@@ -8,6 +8,7 @@ import FTQCLean.Classical.Linear
 import FTQCLean.Stabilizer.HGP
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Algebra.Order.Field.GeomSum
+import FTQCLean.ForMathlib.Combinatorics.PermCount
 
 /-!
 # Random LDPC codes from the configuration model
@@ -341,14 +342,6 @@ theorem descFactorial_mul_pow_le {a b : ℕ} (hab : a ≤ b) (L : ℕ) :
       _ ≤ ((b - L) * a) * (b.descFactorial L * a ^ L) := Nat.mul_le_mul key ih
       _ = (b - L) * b.descFactorial L * (a ^ L * a) := by ring
 
-/-- `C(a, L) / C(b, L) ≤ (a / b)^L` for `a ≤ b`. -/
-theorem choose_mul_pow_le {a b : ℕ} (hab : a ≤ b) (L : ℕ) :
-    a.choose L * b ^ L ≤ b.choose L * a ^ L := by
-  have h := descFactorial_mul_pow_le hab L
-  rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.descFactorial_eq_factorial_mul_choose,
-    mul_assoc, mul_assoc] at h
-  exact Nat.le_of_mul_le_mul_left h (Nat.factorial_pos L)
-
 /-- `C(n, k) ≤ (3 n / k)^k`. -/
 theorem choose_le_three_mul_div_pow (n : ℕ) {k : ℕ} (hk : 1 ≤ k) :
     (n.choose k : ℝ) ≤ (3 * n / k) ^ k := by
@@ -400,7 +393,7 @@ theorem card_evenConfig_le (hcard : Fintype.card α * c = Fintype.card β * r) (
   set B := Fintype.card β
   have h1 := card_evenConfig_mul_choose_le hcard S hL hh
   have hle : h * r ≤ B * r := Nat.mul_le_mul_right _ hh
-  have h2 := choose_mul_pow_le hle (2 * h)
+  have h2 := Nat.choose_mul_pow_le_choose_mul_pow_of_le hle (2 * h)
   have h2h : 2 * h ≤ B * r := by
     have h3 : B * 2 ≤ B * r := Nat.mul_le_mul_left B hr
     omega

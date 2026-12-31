@@ -61,13 +61,13 @@ theorem UniformAlong.reveal (h : UniformAlong P W) (c : V) :
   ring
 
 theorem UniformAlong.entropy (h : UniformAlong P W) (hP : FrameLaw P) :
-    finrank F2 W * log 2 ≤ shannonEntropy P := by
+    finrank F2 W * log 2 ≤ DiscreteEntropy.H P := by
   classical
   have hc : (Fintype.card W : ℝ) = 2 ^ finrank F2 W := by
     rw [Module.card_eq_pow_finrank (K := F2), show Fintype.card F2 = 2 by decide]
     push_cast
     rfl
-  rw [shannonEntropy, ← one_mul (finrank F2 W * log 2), ← hP.total, Finset.sum_mul]
+  rw [DiscreteEntropy.H, ← one_mul (finrank F2 W * log 2), ← hP.total, Finset.sum_mul]
   refine sum_le_sum fun x _ => ?_
   rcases (hP.nonneg x).eq_or_lt with hx | hx
   · simp [← hx]

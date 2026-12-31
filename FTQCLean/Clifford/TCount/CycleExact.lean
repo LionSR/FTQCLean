@@ -176,8 +176,6 @@ lemma chainPhase_cycle (hk : 2 ≤ k) (x : Fin k × Fin 2 → ZMod 2) :
     simp [cv, nxt]
   rw [e1, e2, e3]
 
-lemma fin_eq_iff_val {a b : Fin k} : a = b ↔ a.val = b.val := Fin.ext_iff
-
 namespace Circuit
 
 /-- The lower bound `4k + 3` for a cycle of `k ≥ 5` blocks, from the chordless-cycle
@@ -196,24 +194,24 @@ theorem cycleLayer_tCount_ge_of_five (hk : 5 ≤ k) {A : Type*} [DecidableEq A]
   · -- block `C_0 = {p, u_0, u_r}`
     refine mem_image.mpr ⟨⟨k - 1, by omega⟩, mem_univ _, ?_⟩
     ext ⟨a, b⟩
-    simp only [cycBlock, cv, cw, mem_insert, mem_singleton, Prod.mk.injEq, fin_eq_iff_val,
+    simp only [cycBlock, cv, cw, mem_insert, mem_singleton, Prod.mk.injEq, Fin.ext_iff,
       nxt_val, Nat.zero_mod, show k - 1 + 1 = k by omega, ite_true, hmod (k - 1) (by omega)]
     tauto
   · -- blocks `C_i = {u_{i-1}, u_i, w_i}`
     intro i hi1 hi2
     refine mem_image.mpr ⟨⟨i - 1, by omega⟩, mem_univ _, ?_⟩
     ext ⟨a, b⟩
-    simp only [cycBlock, cv, cw, mem_insert, mem_singleton, Prod.mk.injEq, fin_eq_iff_val,
+    simp only [cycBlock, cv, cw, mem_insert, mem_singleton, Prod.mk.injEq, Fin.ext_iff,
       nxt_val, hmod (i - 1) (by omega), hmod i (by omega), show i - 1 + 1 = i by omega,
       show ¬ (i = k) by omega, ite_false]
     tauto
   · simp [cw, cv]
   · simp [cw, cv]
-  · simp only [cv, ne_eq, Prod.mk.injEq, and_true, fin_eq_iff_val, hmod (k - 1) (by omega),
+  · simp only [cv, ne_eq, Prod.mk.injEq, and_true, Fin.ext_iff, hmod (k - 1) (by omega),
       Nat.zero_mod]
     omega
   · intro i hi1 hi2
-    simp only [cv, ne_eq, Prod.mk.injEq, and_true, fin_eq_iff_val, hmod (i - 1) (by omega),
+    simp only [cv, ne_eq, Prod.mk.injEq, and_true, Fin.ext_iff, hmod (i - 1) (by omega),
       hmod i (by omega)]
     omega
   · intro i _ _; simp [cv, cw]
@@ -224,7 +222,7 @@ theorem cycleLayer_tCount_ge_of_five (hk : 5 ≤ k) {A : Type*} [DecidableEq A]
     simp only [cv, cw] at hp hu
     rw [cycBlock_one] at hp
     rw [cycBlock_zero, ← hp] at hu
-    simp only [fin_eq_iff_val, nxt_val, hmod i (by omega), hmod (k - 1) (by omega),
+    simp only [Fin.ext_iff, nxt_val, hmod i (by omega), hmod (k - 1) (by omega),
       show k - 1 + 1 = k by omega, ite_true] at hu
     omega
   · -- `w_1` is not adjacent to `w_r`
@@ -241,7 +239,7 @@ theorem cycleLayer_tCount_ge_of_five (hk : 5 ≤ k) {A : Type*} [DecidableEq A]
     simp only [cv] at h1 h2
     rw [cycBlock_zero] at h1 h2
     have hj := j.isLt
-    simp only [fin_eq_iff_val, nxt_val, hmod 1 (by omega), hmod (k - 1 - 1) (by omega)] at h1 h2
+    simp only [Fin.ext_iff, nxt_val, hmod 1 (by omega), hmod (k - 1 - 1) (by omega)] at h1 h2
     split_ifs at h1 h2 <;> omega
 
 /-- The lower bound `15` for the cycle of three blocks (the triangle). -/

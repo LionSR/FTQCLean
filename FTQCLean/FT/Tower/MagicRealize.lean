@@ -1015,14 +1015,14 @@ theorem exists_rgate {M : Matrix (ι → F2) (ι → F2) ℂ}
       rw [Universality.su2H, Universality.onSite_smul]
       rfl
     · refine ⟨.had j, Complex.I, by simp, ?_⟩
-      rw [SolovayKitaev.coe_inv_specialUnitary]
+      rw [Matrix.specialUnitaryGroup.coe_inv]
       change Qubit.onSite j (star Universality.su2H) = _
       rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, hadamard_conjTranspose,
         Universality.onSite_smul]
       simp [RGate.mat, Clifford.hadamard]
     · exact ⟨.t j, 1, by simp, by rw [one_smul]; rfl⟩
     · refine ⟨.tdg j, 1, by simp, ?_⟩
-      rw [SolovayKitaev.coe_inv_specialUnitary, one_smul]
+      rw [Matrix.specialUnitaryGroup.coe_inv, one_smul]
       change Qubit.onSite j (star (Qubit.rot (Real.pi / 8))) = _
       rw [star_rot]
       rfl

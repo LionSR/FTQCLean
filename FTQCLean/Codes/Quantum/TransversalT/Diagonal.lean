@@ -21,15 +21,6 @@ namespace TransversalT
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private theorem eq_projMatrix_of_isHermitian' {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ}
-    (hH : P.IsHermitian) (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- **Projector criterion.** A diagonal unitary `diag(d)` maps `V` into itself iff the orthogonal
 projector onto `V` vanishes at every `(s, t)` with `d s ≠ d t`. -/
 theorem diagonal_mem_iff_projMatrix (V : Submodule ℂ (n → ℂ)) (d : n → ℂ)
@@ -60,7 +51,7 @@ theorem diagonal_mem_iff_projMatrix (V : Submodule ℂ (n → ℂ)) (d : n → �
       obtain ⟨φ, hφ, rfl⟩ := hψ
       simpa [Matrix.mulVec_mulVec, hDsD] using hφ
     have hM : D * V.projMatrix * Ds = V.projMatrix := by
-      refine eq_projMatrix_of_isHermitian' ?_ (fun ψ => ?_) (fun ψ hψ => ?_)
+      refine Submodule.eq_projMatrix_of_isHermitian ?_ (fun ψ => ?_) (fun ψ hψ => ?_)
       · rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
           V.conjTranspose_projMatrix, Matrix.diagonal_conjTranspose,
           Matrix.diagonal_conjTranspose, Matrix.mul_assoc]

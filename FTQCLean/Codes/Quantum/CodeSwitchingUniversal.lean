@@ -198,7 +198,7 @@ theorem exists_physGate (g : SU[F2]) (hg : g ∈ cliffordTGateSet) :
   · refine ⟨_, Or.inl rfl, -(8 * α * Complex.I), ?_, ?_⟩
     · rw [norm_neg, norm_mul, norm_mul, hα, Complex.norm_I]
       norm_num
-    · rw [h8, coe_inv_specialUnitary]
+    · rw [h8, Matrix.specialUnitaryGroup.coe_inv]
       change _ = _ • (encoder * star ((-Complex.I) • Qubit.hadamard))
       rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, hadamard_conjTranspose,
         Matrix.mul_smul, smul_smul, star_neg, Complex.star_def,
@@ -207,7 +207,7 @@ theorem exists_physGate (g : SU[F2]) (hg : g ∈ cliffordTGateSet) :
     rw [one_smul, conjTranspose_transversalT_mul_encoder]
     rfl
   · refine ⟨_, Or.inr (Or.inl rfl), 1, norm_one, ?_⟩
-    rw [one_smul, transversalT_mul_encoder, coe_inv_specialUnitary]
+    rw [one_smul, transversalT_mul_encoder, Matrix.specialUnitaryGroup.coe_inv]
     change _ = encoder * star (Qubit.rot (Real.pi / 8))
     rw [Matrix.star_eq_conjTranspose, rot_conjTranspose]
 

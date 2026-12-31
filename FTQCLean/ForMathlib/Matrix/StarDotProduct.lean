@@ -8,6 +8,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import QICLean.Algebra.Matrix.MatrixAux
 
 /-!
 # The inner product of complex vectors in matrix style
@@ -71,11 +72,6 @@ theorem star_mulVec_dotProduct_mulVec [Fintype m] [Fintype n] [Fintype k] (A : M
 theorem star_dotProduct_conjTranspose_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
     (ψ : n → ℂ) (φ : m → ℂ) : star ψ ⬝ᵥ (Aᴴ *ᵥ φ) = star (A *ᵥ ψ) ⬝ᵥ φ := by
   rw [star_mulVec, dotProduct_mulVec]
-
-/-- `⟨ψ, A φ⟩ = ⟨Aᴴ ψ, φ⟩`. -/
-theorem star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
-    (ψ : m → ℂ) (φ : n → ℂ) : star ψ ⬝ᵥ (A *ᵥ φ) = star (Aᴴ *ᵥ ψ) ⬝ᵥ φ := by
-  rw [star_mulVec, conjTranspose_conjTranspose, dotProduct_mulVec]
 
 /-- Conjugate symmetry: the conjugate of `⟨ψ, A φ⟩` is `⟨φ, Aᴴ ψ⟩`. -/
 theorem star_star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)

@@ -90,13 +90,6 @@ theorem onSite_mulVec_vecState_zero (j : ι) {K : Matrix F2 F2 ℂ} (hK : Kᵀ =
   simp only [vecState, mul_onSite_apply, update_block, h (u (0, j))]
   simp
 
-theorem hadamard_transpose : (Qubit.hadamard)ᵀ = Qubit.hadamard := by
-  ext a b
-  simp [Qubit.hadamard, mul_comm]
-
-theorem rot_transpose (θ : ℝ) : (Qubit.rot θ)ᵀ = Qubit.rot θ := by
-  simp [Qubit.rot]
-
 /-- **A gate on the block `1`** multiplies a vectorized operator from the left. -/
 theorem blockGate_one (g : Gate ι) (A : Matrix (ι → F2) (ι → F2) ℂ) :
     (blockGate 1 g).val.toMatrix *ᵥ vecState A = vecState (g.val.toMatrix * A) := by
@@ -119,8 +112,8 @@ theorem blockGate_zero (g : Gate ι) (A : Matrix (ι → F2) (ι → F2) ℂ) :
     (blockGate 0 g).val.toMatrix *ᵥ vecState A = vecState (A * g.val.toMatrix) := by
   obtain ⟨g, hg⟩ := g
   cases g with
-  | H j => exact onSite_mulVec_vecState_zero j hadamard_transpose A
-  | S j => exact onSite_mulVec_vecState_zero j (rot_transpose _) A
+  | H j => exact onSite_mulVec_vecState_zero j Qubit.transpose_hadamard A
+  | S j => exact onSite_mulVec_vecState_zero j (Qubit.transpose_rot _) A
   | CNOT c t h =>
     funext u
     have h' : ((0 : Fin 2), c) ≠ (0, t) := fun e => h (congrArg Prod.snd e)

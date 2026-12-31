@@ -432,7 +432,7 @@ def withOrder (σ : P.Sched) {o : List P.Loc} (hn : o.Nodup) (hm : ∀ l, l ∈ 
     have hne : a ≠ b := by
       rintro rfl
       exact List.nodup_iff_sublist.1 hn a hab
-    rcases List.pair_sublist_or_of_ne (P.mem_order a) (P.mem_order b) hne with h' | h'
+    rcases List.pair_sublist_or (P.mem_order a) (P.mem_order b) hne with h' | h'
     · exact List.pairwise_iff_forall_sublist.1 σ.compat h' q hqa hqb
     · exact absurd hqa (disjoint_left.1 (h b a h' hab) hqb)
 

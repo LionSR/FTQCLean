@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
+import FTQCLean.ForMathlib.Coding.ShannonEntropy
 
 /-!
 # Unconditional Clifford dephasing bounds, Fourier analysis, and R2 refutation
@@ -1415,10 +1416,6 @@ end DamagedDirection
 
 section ExampleMix
 
-/-- Classical Shannon entropy (in nats) `H(P) = ∑_y -P(y) log P(y)`. -/
-noncomputable def shannonEntropy {V : Type*} [Fintype V] (P : V → ℝ) : ℝ :=
-  ∑ y : V, Real.negMulLog (P y)
-
 /-- Binary entropy `h(p) = -p log p - (1 - p) log (1 - p)`. -/
 noncomputable def binEntropy (p : ℝ) : ℝ :=
   Real.negMulLog p + Real.negMulLog (1 - p)
@@ -1616,11 +1613,11 @@ theorem lam_stepNoise_mixDist {p a : ℝ} (_ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
 /-- Exact entropy production of `P_a`: `H(P_a * N_B) - H(P_a) = (1 - a) * (3 * h(p))`
 (Example `ex:mix`). -/
 theorem entropy_diff_mixDist {p a : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha1 : a < 1) :
-    shannonEntropy (stepNoise p mixBlock (mixDist a)) - shannonEntropy (mixDist a) =
+    DiscreteEntropy.H (stepNoise p mixBlock (mixDist a)) - DiscreteEntropy.H (mixDist a) =
       (1 - a) * (3 * binEntropy p) := by
   have h1a : 0 < 1 - a := by linarith
   have h1p : 0 < 1 - p := by linarith
-  unfold shannonEntropy
+  unfold DiscreteEntropy.H
   have hsplit_sum : ∀ g : (Fin 4 → ZMod 2) → ℝ,
       ∑ y : Fin 4 → ZMod 2, g y =
         (∑ u : Fin 3 → ZMod 2, g (split4 (u, 0))) +
@@ -1710,7 +1707,7 @@ theorem perStep_lam_conjecture_false {c C : ℝ} (hc : 0 < c) (hC : 0 ≤ C) :
     ∃ (p : ℝ) (P : (Fin 4 → ZMod 2) → ℝ),
       0 < p ∧ p < 1 / 2 ∧ (∀ y, 0 ≤ P y) ∧ (∑ y, P y = 1) ∧
       lam mixShift (stepNoise p mixBlock P) - lam mixShift P <
-        c * p * Real.exp (-(C * (shannonEntropy (stepNoise p mixBlock P) - shannonEntropy P) / p)) *
+        c * p * Real.exp (-(C * (DiscreteEntropy.H (stepNoise p mixBlock P) - DiscreteEntropy.H P) / p)) *
           (1 - 2 * lam mixShift P) := by
   let p' : ℝ := min (1 / 4) (c / 7)
   have hp'0 : 0 < p' := lt_min (by norm_num) (by positivity)
@@ -2072,7 +2069,7 @@ private lemma neg_mul_log_le_tangent {t c : ℝ} (ht : 0 ≤ t) (hc : 0 < c) :
 `H(P) ≤ H(P * Q)`. -/
 theorem shannonEntropy_le_conv {V : Type*} [AddCommGroup V] [Fintype V]
     {P Q : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hQ0 : ∀ x, 0 ≤ Q x) (hQsum : ∑ x, Q x = 1) :
-    shannonEntropy P ≤ shannonEntropy (conv P Q) := by
+    DiscreteEntropy.H P ≤ DiscreteEntropy.H (conv P Q) := by
   have hpoint : ∀ y : V,
       ∑ z : V, Q z * (-(P (y - z) * log (P (y - z)))) ≤
         -(conv P Q y * log (conv P Q y)) := by
@@ -2104,31 +2101,31 @@ theorem shannonEntropy_le_conv {V : Type*} [AddCommGroup V] [Fintype V]
               · refine Finset.sum_congr rfl fun z _ => by ring
         _ = -(conv P Q y * log (conv P Q y)) := by
             rw [← hconv, hQsum, mul_one]; ring
-  calc shannonEntropy P
-      = (∑ z : V, Q z) * shannonEntropy P := by rw [hQsum, one_mul]
+  calc DiscreteEntropy.H P
+      = (∑ z : V, Q z) * DiscreteEntropy.H P := by rw [hQsum, one_mul]
     _ = ∑ z : V, Q z * ∑ y : V, -(P (y - z) * log (P (y - z))) := by
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun z _ => ?_
         congr 1
-        unfold shannonEntropy
+        unfold DiscreteEntropy.H
         simp only [Real.negMulLog, neg_mul]
         exact (sum_sub_shift (fun u => -(P u * log (P u))) z).symm
     _ = ∑ y : V, ∑ z : V, Q z * (-(P (y - z) * log (P (y - z)))) := by
         simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
     _ ≤ ∑ y : V, -(conv P Q y * log (conv P Q y)) :=
         Finset.sum_le_sum fun y _ => hpoint y
-    _ = shannonEntropy (conv P Q) := by
-        unfold shannonEntropy; simp only [Real.negMulLog, neg_mul]
+    _ = DiscreteEntropy.H (conv P Q) := by
+        unfold DiscreteEntropy.H; simp only [Real.negMulLog, neg_mul]
 
 /-- Upper bound on Shannon entropy by `log |V|`. -/
 theorem shannonEntropy_le_log_card {V : Type*} [Fintype V] [Nonempty V]
     {P : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
-    shannonEntropy P ≤ log (Fintype.card V : ℝ) := by
+    DiscreteEntropy.H P ≤ log (Fintype.card V : ℝ) := by
   set N : ℝ := (Fintype.card V : ℝ)
   have hN : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
   have hinv : 0 < N⁻¹ := inv_pos.mpr hN
-  calc shannonEntropy P
-      = ∑ y : V, -(P y * log (P y)) := by unfold shannonEntropy; simp only [Real.negMulLog, neg_mul]
+  calc DiscreteEntropy.H P
+      = ∑ y : V, -(P y * log (P y)) := by unfold DiscreteEntropy.H; simp only [Real.negMulLog, neg_mul]
     _ ≤ ∑ y : V, (-(P y * log N⁻¹) + N⁻¹ - P y) :=
         Finset.sum_le_sum fun y _ => neg_mul_log_le_tangent (hP0 y) hinv
     _ = (∑ y : V, P y) * log N + N * N⁻¹ - ∑ y : V, P y := by
@@ -2139,7 +2136,7 @@ theorem shannonEntropy_le_log_card {V : Type*} [Fintype V] [Nonempty V]
 /-- On `Fin r → ZMod 2`, Shannon entropy is at most `r * log 2`. -/
 theorem shannonEntropy_le_mul_log_two {r : ℕ} {P : (Fin r → ZMod 2) → ℝ}
     (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
-    shannonEntropy P ≤ (r : ℝ) * log 2 := by
+    DiscreteEntropy.H P ≤ (r : ℝ) * log 2 := by
   have h := shannonEntropy_le_log_card hP0 hPsum
   have hcard : (Fintype.card (Fin r → ZMod 2) : ℝ) = (2 : ℝ) ^ r := by
     simp [Fintype.card_pi, ZMod.card]
@@ -2294,8 +2291,8 @@ theorem block_reduction {r n : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         tv t (stepNoise p M P) ≤ tv t (stepNoise p B P) ∧
         leCam t (stepNoise p M P) ≤ leCam t (stepNoise p B P) ∧
         lam t (stepNoise p B P) ≤ lam t (stepNoise p M P) ∧
-        shannonEntropy (stepNoise p B P) - shannonEntropy P ≤
-          shannonEntropy (stepNoise p M P) - shannonEntropy P) := by
+        DiscreteEntropy.H (stepNoise p B P) - DiscreteEntropy.H P ≤
+          DiscreteEntropy.H (stepNoise p M P) - DiscreteEntropy.H P) := by
   classical
   obtain ⟨J, hsum, hind⟩ := exists_minimal_subset_sum_linearIndependent M t ht
   let B : Fin J.card → (Fin r → ZMod 2) := fun i => M (J.equivFin.symm i).val
@@ -2324,9 +2321,9 @@ for any sequence of probability laws `P : ℕ → (Fin r → ZMod 2) → ℝ`, t
 entropy increments over `T` steps telescope and are bounded by `r * log 2 - H(P 0)`. -/
 theorem sum_shannonEntropy_increment_le {r T : ℕ} (P : ℕ → (Fin r → ZMod 2) → ℝ)
     (hPT0 : ∀ x, 0 ≤ P T x) (hPTsum : ∑ x, P T x = 1) :
-    ∑ τ ∈ Finset.range T, (shannonEntropy (P (τ + 1)) - shannonEntropy (P τ)) ≤
-      (r : ℝ) * log 2 - shannonEntropy (P 0) := by
-  rw [Finset.sum_range_sub (fun τ => shannonEntropy (P τ))]
+    ∑ τ ∈ Finset.range T, (DiscreteEntropy.H (P (τ + 1)) - DiscreteEntropy.H (P τ)) ≤
+      (r : ℝ) * log 2 - DiscreteEntropy.H (P 0) := by
+  rw [Finset.sum_range_sub (fun τ => DiscreteEntropy.H (P τ))]
   have h := shannonEntropy_le_mul_log_two hPT0 hPTsum
   linarith
 

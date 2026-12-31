@@ -108,7 +108,7 @@ theorem isTransversalTCode_of_isTE (h : IsTE S d) (hn : Fintype.card β % 8 = r)
     (hr : r % 2 = 1) : IsTransversalTCode S 1 r d where
   weight_D := fun a ha => Nat.mod_eq_zero_of_dvd (h.eight_dvd a ha)
   weight_coset := fun a ha => by
-    have h1 := hammingNorm_one_add a
+    have h1 := hammingNorm_one_add_add_hammingNorm a
     obtain ⟨k, hk⟩ := h.eight_dvd a ha
     omega
   odd := hr

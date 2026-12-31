@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Transversal
+import FTQCLean.FT.TransversalPiEighth
 
 /-!
 # Codes with transversal `π/8` gates: the weight conditions of eq. (11.38)
@@ -61,19 +62,6 @@ theorem hammingNorm_add_mod_eight_of_weights (C : CSSCode ι)
 
 variable [DecidableEq ι]
 
-/-- The eighth root of unity `e^{i k π/4}` depends only on `k mod 8`. -/
-private theorem exp_nat_mul_pi_div_four_I_mod (k : ℕ) :
-    Complex.exp (((k % 8 : ℕ) : ℂ) * (Real.pi / 4) * Complex.I) =
-      Complex.exp ((k : ℂ) * (Real.pi / 4) * Complex.I) := by
-  have hsplit : (k : ℂ) * (Real.pi / 4) * Complex.I =
-      ((k / 8 : ℕ) : ℂ) * (2 * Real.pi * Complex.I) +
-        ((k % 8 : ℕ) : ℂ) * (Real.pi / 4) * Complex.I := by
-    have hnat : (k : ℂ) = 8 * ((k / 8 : ℕ) : ℂ) + ((k % 8 : ℕ) : ℂ) := by
-      exact_mod_cast (Nat.div_add_mod k 8).symm
-    rw [hnat]
-    ring
-  rw [hsplit, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul]
-
 /-- **Eq. (11.38)** (Gottesman, Section 11.5.1): if every word of `C_X` (the book's `C₂⊥`) has
 weight divisible by `8` and `wt(u · x)` is divisible by `4` for every `x ∈ C_X`, then the
 transversal `π/8` gate multiplies the coset state `|u + C_X⟩` by `e^{i(φ + π wt u / 4)}`, where
@@ -86,17 +74,5 @@ theorem transversalT_mulVec_cosetState_of_weights (C : CSSCode ι)
         (hammingNorm u : ℂ) * (Real.pi / 4)) * Complex.I) • C.cosetState u := by
   rw [transversalT_mulVec_cosetState C u (C.hammingNorm_add_mod_eight_of_weights h8 h4),
     exp_nat_mul_pi_div_four_I_mod, ← Complex.exp_add, add_mul]
-
-/-- **The transversal `π/8` gate is a valid gadget** (Gottesman, Section 11.5.1, after
-eq. (11.38)): if every word of `C_X` (the book's `C₂⊥`) has weight divisible by `8` and
-`wt(u · x)` is divisible by `4` for all `u ∈ C_Z⊥` (the book's `C₁`) and `x ∈ C_X`, then the
-transversal `π/8` gate maps the code space onto itself. -/
-theorem map_codeSpace_transversalT_of_weights (C : CSSCode ι)
-    (h8 : ∀ x ∈ C.C_X, 8 ∣ hammingNorm x)
-    (h4 : ∀ u ∈ C.C_Z.dual, ∀ x ∈ C.C_X, 4 ∣ hammingNorm (fun i => u i * x i)) :
-    C.toStabCode.codeSpace.map (Clifford.transversalT ι).mulVecLin =
-      C.toStabCode.codeSpace :=
-  C.map_codeSpace_transversalT fun u hu =>
-    C.hammingNorm_add_mod_eight_of_weights h8 (h4 u hu)
 
 end CSSCode

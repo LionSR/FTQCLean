@@ -144,7 +144,7 @@ private theorem hammingNorm_eq_sum_val {κ : Type*} [Fintype κ] (x : κ → F2)
 
 /-- Addition law for Hamming weight modulo `4`:
 `|x + y| ≡ |x| + |y| + 2 (x · y) (mod 4)`. -/
-private theorem hammingNorm_add_zmod4 {κ : Type*} [Fintype κ] (x y : κ → F2) :
+theorem CSSCode.natCast_hammingNorm_add {κ : Type*} [Fintype κ] (x y : κ → F2) :
     (hammingNorm (x + y) : ZMod 4) =
       (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
   simp only [hammingNorm_eq_sum_val, Nat.cast_sum, dotProduct, map_sum, ← Finset.sum_add_distrib]
@@ -924,7 +924,7 @@ theorem transversalSFun_mul (P Q : Pauli ι) :
   · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) + (hammingNorm (P.x + Q.x) : ZMod 4) =
       P.phase + (hammingNorm P.x : ZMod 4) + (Q.phase + (hammingNorm Q.x : ZMod 4)) +
         F2.toPhase ((P.z + P.x) ⬝ᵥ Q.x)
-    rw [hammingNorm_add_zmod4, add_dotProduct, map_add]
+    rw [CSSCode.natCast_hammingNorm_add, add_dotProduct, map_add]
     abel
 
 end Pauli

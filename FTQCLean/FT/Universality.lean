@@ -13,6 +13,7 @@ import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import Mathlib.Topology.Order.IntermediateValue
 import QICLean.Circuit.Compile.Universality
+import QICLean.Analysis.TraceNorm.Variational
 
 /-!
 # Quantum Gate Universality of Clifford + T
@@ -3734,14 +3735,6 @@ theorem exists_toUnitaryCircuit_eq {ι : Type} [Fintype ι] [DecidableEq ι]
 end CliffordTCircuit
 
 open scoped Matrix.Norms.L2Operator in
-private theorem norm_unitary_le_one {α : Type*} [Fintype α] [DecidableEq α]
-    {U : Matrix α α ℂ} (hU : U ∈ Matrix.unitaryGroup α ℂ) : ‖U‖ ≤ 1 := by
-  rcases isEmpty_or_nonempty α with hE | hNE
-  · have : U = 0 := Subsingleton.elim _ _
-    simp [this]
-  · exact le_of_eq (CStarRing.norm_of_mem_unitary hU)
-
-open scoped Matrix.Norms.L2Operator in
 private theorem norm_conj_sub_le {α : Type*} [Fintype α] [DecidableEq α]
     {V U : Matrix α α ℂ} (hV : V ∈ Matrix.unitaryGroup α ℂ) (hU : U ∈ Matrix.unitaryGroup α ℂ)
     (ρ : Matrix α α ℂ) : ‖V * ρ * Vᴴ - U * ρ * Uᴴ‖ ≤ 2 * ‖V - U‖ * ‖ρ‖ := by
@@ -3750,8 +3743,8 @@ private theorem norm_conj_sub_le {α : Type*} [Fintype α] [DecidableEq α]
     abel
   have hV_le : ‖Vᴴ‖ ≤ 1 := by
     rw [← Matrix.star_eq_conjTranspose, norm_star]
-    exact norm_unitary_le_one hV
-  have hU_le : ‖U‖ ≤ 1 := norm_unitary_le_one hU
+    exact Matrix.l2_opNorm_unitary_le_one hV
+  have hU_le : ‖U‖ ≤ 1 := Matrix.l2_opNorm_unitary_le_one hU
   have h1 : ‖(V - U) * ρ * Vᴴ‖ ≤ ‖V - U‖ * ‖ρ‖ := by
     calc ‖(V - U) * ρ * Vᴴ‖
         ≤ ‖(V - U) * ρ‖ * ‖Vᴴ‖ := norm_mul_le _ _

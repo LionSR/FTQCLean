@@ -104,9 +104,6 @@ local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 theorem coe_mem_unitary (U : SU[n]) : (U : Matrix n n ℂ) ∈ unitary (Matrix n n ℂ) :=
   U.property.1
 
-@[simp] theorem coe_inv_specialUnitary (U : SU[n]) :
-    ((U⁻¹ : SU[n]) : Matrix n n ℂ) = star (U : Matrix n n ℂ) := rfl
-
 theorem coe_groupComm_specialUnitary (V W : SU[n]) :
     ((V * W * V⁻¹ * W⁻¹ : SU[n]) : Matrix n n ℂ) =
       groupComm (V : Matrix n n ℂ) (W : Matrix n n ℂ) := rfl

@@ -65,8 +65,8 @@ theorem xzDist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a : F2 × F2) :
 
 /-- **The entropy of independent `X` and `Z` flips is `2 h(p)`** (DKLP §4.6, the `2 H₂(p)` of
 the rate, in natural units). -/
-theorem entropy_xzDist (p : ℝ) : IIDProb.entropy (xzDist p) = 2 * Real.binEntropy p := by
-  simp only [IIDProb.entropy, xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq,
+theorem entropy_xzDist (p : ℝ) : DiscreteEntropy.H (xzDist p) = 2 * Real.binEntropy p := by
+  simp only [DiscreteEntropy.H, xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq,
     one_ne_zero_F2, ↓reduceIte, Real.negMulLog_mul]
   rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   ring

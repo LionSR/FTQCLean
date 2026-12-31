@@ -78,7 +78,7 @@ theorem code271 :
   · rw [show css = toCSS S271 from rfl,
       transversalT_mulVec_cosetState te271.eight_dvd one_mem_dual_C_Z]
     have hw : hammingNorm (1 : Q271 → F2) % 8 = 7 % 8 := by
-      have h0 := hammingNorm_one_add (0 : Q271 → F2)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : Q271 → F2)
       rw [add_zero, hammingNorm_zero, add_zero, card271] at h0
       omega
     rw [exp_pi_div_four_eq hw]
