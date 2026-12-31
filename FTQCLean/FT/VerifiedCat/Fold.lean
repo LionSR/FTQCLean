@@ -55,7 +55,7 @@ noncomputable def xs (A : Finset ι) : Matrix (ι → F2) (ι → F2) ℂ :=
   piKron fun q => if q ∈ A then xpow 1 else 1
 
 theorem xs_mulVec (A : Finset ι) (v : (ι → F2) → ℂ) (σ : ι → F2) :
-    (xs A *ᵥ v) σ = v (σ + ind A) := by
+    (xs A *ᵥ v) σ = v (σ + F2.indicator A) := by
   have h : xs A = completion ∅ A := by
     rw [xs, completion]
     simp
@@ -93,7 +93,7 @@ theorem cnot_xs_of_notMem {p c : ι} {A : Finset ι} (hp : p ∉ A) (hc : c ∉ 
   funext q
   by_cases hq : q = c
   · subst hq
-    simp [ind, hp, hc]
+    simp [F2.indicator_apply, hp, hc]
   · simp [hq]
 
 /-- A CNOT gate copies `X` from its control to its target. -/
@@ -110,8 +110,8 @@ theorem cnot_xs_of_mem {p c : ι} {A : Finset ι} (hp : p ∈ A) (hc : c ∉ A) 
     have h : σ q + σ p = σ q + 1 + (σ p + 1) := by
       have h2 : (1 : F2) + 1 = 0 := rfl
       linear_combination -h2
-    simpa [ind, hp, hc] using h
-  · simp [hq, ind]
+    simpa [F2.indicator_apply, hp, hc] using h
+  · simp [hq, F2.indicator_apply]
 
 theorem cnot_mul_self {p c : ι} (hpc : p ≠ c) : cnot p c * cnot p c = 1 := by
   refine ext_mulVec fun v => funext fun σ => ?_
@@ -232,11 +232,11 @@ theorem measure_eq (r : ι) : single r (projX 0) = (2⁻¹ : ℂ) • (1 + xs {r
   refine ext_mulVec fun v => funext fun σ => ?_
   rw [single_mulVec, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Pi.smul_apply,
     Pi.add_apply, xs_mulVec, Fintype.sum_eq_add (σ r) (σ r + 1)]
-  · have h1 : Function.update σ r (σ r + 1) = σ + ind {r} := by
+  · have h1 : Function.update σ r (σ r + 1) = σ + F2.indicator {r} := by
       funext q
       by_cases hq : q = r
-      · subst hq; simp [ind]
-      · simp [hq, ind]
+      · subst hq; simp [F2.indicator_apply]
+      · simp [hq, F2.indicator_apply]
     rw [Function.update_eq_self, h1]
     simp [projX, mul_add]
   · intro h
@@ -515,7 +515,7 @@ contains the `k` terminal pairs `bad` of the fold and one more qubit. Then `|L| 
 wrong state pass the ideal decoder, with real `T` gates. The input is the encoded magic state. -/
 theorem harmful (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : ind L ∈ C.C_Z.dual) (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card) {r : ι}
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) {r : ι}
     {es : List (ι × ι)} (htree : IsTree {r} es Finset.univ) {qs : List ι} (hqs : qs.Nodup)
     (hall : ∀ q, q ∈ qs) {bad : ι × ι → Bool} (hbad : Terminal bad es)
     (hPL : pairs bad es ⊂ L) :
@@ -538,7 +538,7 @@ all qubits but one of a logical operator of least weight `2 k + 1`, then `k + 1`
 harmful. -/
 theorem half_distance (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : ind L ∈ C.C_Z.dual) (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card) {r : ι}
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) {r : ι}
     {es : List (ι × ι)} (htree : IsTree {r} es Finset.univ) {qs : List ι} (hqs : qs.Nodup)
     (hall : ∀ q, q ∈ qs) {bad : ι × ι → Bool} (hbad : Terminal bad es)
     (hPL : pairs bad es ⊆ L) (hcard : L.card = 2 * es.countP bad + 1) :
@@ -554,7 +554,7 @@ theorem half_distance (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEve
 operator of least weight at least three: `|L| - 1` faults are harmful. -/
 theorem harmful_last (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : ind L ∈ C.C_Z.dual) (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card) (h3 : 3 ≤ L.card)
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (h3 : 3 ≤ L.card)
     {r : ι} {es : List (ι × ι)} {e : ι × ι} (htree : IsTree {r} (es ++ [e]) Finset.univ)
     {qs : List ι} (hqs : qs.Nodup) (hall : ∀ q, q ∈ qs) (h1 : e.1 ∈ L) (h2 : e.2 ∈ L) :
     ∃ K, Run (circuit r (es ++ [e]) qs) (L.card - 1) K ∧
@@ -670,7 +670,7 @@ some fold check with real `T` gates lets a wrong state pass after `(|L| + 1) / 2
 verification of a cat, the same code needs `|L|` faults (`VerifiedCat.exists_check`). -/
 theorem exists_half_distance (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : ind L ∈ C.C_Z.dual) (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card) (hodd : Odd L.card) :
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (hodd : Odd L.card) :
     ∃ (r : ι) (es : List (ι × ι)), IsTree {r} es Finset.univ ∧
       ∃ K, Run (circuit r es Finset.univ.toList) ((L.card + 1) / 2) K ∧
         ¬ ∃ z : ℂ, ∀ φ ∈ C.toStabCode.codeSpace,
@@ -766,7 +766,7 @@ open ColorCode2D
 
 /-- Every pair of qubits of the `[[7, 1, 3]]` code lies in a logical operator of weight three. -/
 theorem tri7_pair : ∀ p c : Fin 7, p ≠ c → ∃ L : Finset (Fin 7), p ∈ L ∧ c ∈ L ∧ L.card = 3 ∧
-    tri7.checkMatrix *ᵥ ind L = 0 := by
+    tri7.checkMatrix *ᵥ F2.indicator L = 0 := by
   decide +kernel
 
 /-- **Every fold on the `[[7, 1, 3]]` color code has fault distance at most two** with real `T`

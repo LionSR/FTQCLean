@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.ViewClass
 import FTQCLean.FT.Universal.Program
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The state after the resets of a program
@@ -208,12 +209,6 @@ theorem facTE_gate_inj {a : QK Q} {q : Q} (h : a = .inj q) (m : Q → F2) (o : a
   subst h
   exact facTE_inj q o A Φ
 
-/-- The conjugation of the projector onto `v` by `M` is the projector onto `M v`. -/
-theorem mul_vecMulVec_star_mul_conjTranspose {X : Type} [Fintype X] (M : Matrix X X ℂ)
-    (v : X → ℂ) :
-    M * vecMulVec v (star v) * Mᴴ = vecMulVec (M *ᵥ v) (star (M *ᵥ v)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
-
 variable {Out : Type}
 
 /-- **The reduced state after the resets** (Gottesman, Section 13.5): for a realization
@@ -296,7 +291,7 @@ theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
           rw [Fintype.sum_prod_type]
           refine Finset.sum_congr rfl fun k _ => ?_
           rw [Matrix.mul_sum, Matrix.sum_mul]
-          exact Finset.sum_congr rfl fun i _ => mul_vecMulVec_star_mul_conjTranspose _ _
+          exact Finset.sum_congr rfl fun i _ => Matrix.mul_vecMulVec_star_mul_conjTranspose _ _
         · simp [Ne.symm hm']
       · rcases Nat.lt_succ_iff_lt_or_eq.mp hq with hq | hq
         · have hqne : q ∉ A.layout.blk j := by

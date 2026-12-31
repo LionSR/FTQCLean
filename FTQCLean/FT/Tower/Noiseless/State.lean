@@ -51,12 +51,12 @@ theorem junkMat_one_mulVec (a : J ↪ T) (χ : (J → F2) → ℂ) (v : (T → F
 theorem vanishOff_junk {D : Finset T} (a : J ↪ T) (hD : ∀ j, a j ∉ D) (χ : (J → F2) → ℂ)
     {v : (T → F2) → ℂ} (hv : VanishOff (D ∪ univ.map a) v) : VanishOff D (junk a χ v) := by
   intro y hy t ht
-  have h1 : v (zeroOn (univ.map a) y) ≠ 0 := right_ne_zero_of_mul hy
+  have h1 : v (Finset.piecewise (univ.map a) 0 y) ≠ 0 := right_ne_zero_of_mul hy
   have h2 := hv _ h1 t (mem_union_left _ ht)
   have hta : t ∉ univ.map a := by
     simp only [mem_map, mem_univ, true_and, not_exists]
     exact fun j hj => hD j (hj ▸ ht)
-  simpa [zeroOn, hta] using h2
+  simpa [Finset.piecewise, hta] using h2
 
 theorem vanishOff_mono {D D' : Finset T} (h : D' ⊆ D) {v : (T → F2) → ℂ} (hv : VanishOff D v) :
     VanishOff D' v :=

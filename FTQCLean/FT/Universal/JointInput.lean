@@ -90,7 +90,7 @@ theorem readOut_univ_joint {Eb : Type} (a : (Q → F2) → ℂ) (ha : (vecMulVec
   have hs : ∑ c, a c * star (a c) = 1 := by simpa [trace, vecMulVec_apply] using ha
   ext ⟨x, e⟩ ⟨x', e'⟩
   simp only [readOut_apply, partialTraceRight_apply, submatrix_apply, Function.comp_apply,
-    swapOn, mixOn_univ, copyEquiv, envEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk,
+    swapOn, Finset.piecewise_univ, copyEquiv, envEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk,
     kroneckerMap_apply, vecMulVec_apply, Pi.star_apply, Equiv.trans_apply,
     Equiv.prodComm_apply, Prod.swap_prod_mk]
   rw [← Finset.sum_mul, hs, one_mul]

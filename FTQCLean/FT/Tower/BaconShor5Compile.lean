@@ -1246,7 +1246,7 @@ theorem recDistI_pure {Out : Type} (C : Circuit Out) (v : (C.Q → F2) → ℂ) 
   rw [recDistI, Matrix.trace_sum, Complex.re_sum]
   refine Finset.sum_congr rfl fun m _ => ?_
   split_ifs
-  · exact re_trace_pure _ _
+  · exact Matrix.re_trace_mul_vecMulVec_mul_conjTranspose _ _
   · simp
 
 /-- The weights of the branches sum to one over the outcomes, the register outcomes being

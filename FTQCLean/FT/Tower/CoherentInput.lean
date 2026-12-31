@@ -129,7 +129,7 @@ theorem sum_norm_encVI (C : STower.Circuit Out) {ψ : (C.Q → F2) → ℂ}
   have h := (isDensity_inputI C (isDensity_pure hψ) L).trace_eq
   rw [inputI_pure, Matrix.trace_vecMulVec] at h
   have h' := congrArg Complex.re h
-  rwa [re_dotProduct_star', Complex.one_re] at h'
+  rwa [Matrix.re_dotProduct_star, Complex.one_re] at h'
 
 variable [Nontrivial H]
 

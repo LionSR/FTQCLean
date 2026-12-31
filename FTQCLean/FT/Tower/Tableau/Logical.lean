@@ -198,10 +198,10 @@ theorem eq_junkMat_of_fixes {r s : ℕ} (D : StabData (Q ⊕ R → F2) r s) (hD 
   ext y x
   set b := a.trans (Function.Embedding.inl : Q ↪ Q ⊕ R)
   have key := congrFun (D.eq_smul hD (hM (y ∘ a)) hE c hcz hcc hEc)
-    (Sum.elim (zeroOn (univ.map a) y) x)
-  have hz : ∀ j, Sum.elim (zeroOn (univ.map a) y) x (b j) = 0 := fun j => by
-    simp [b, zeroOn]
-  have hsum : Sum.elim (zeroOn (univ.map a) y) x + Function.extend b (y ∘ a) 0 =
+    (Sum.elim (Finset.piecewise (univ.map a) 0 y) x)
+  have hz : ∀ j, Sum.elim (Finset.piecewise (univ.map a) 0 y) x (b j) = 0 := fun j => by
+    simp [b, Finset.piecewise]
+  have hsum : Sum.elim (Finset.piecewise (univ.map a) 0 y) x + Function.extend b (y ∘ a) 0 =
       Sum.elim y x := by
     funext t
     rcases t with q | q
@@ -209,10 +209,10 @@ theorem eq_junkMat_of_fixes {r s : ℕ} (D : StabData (Q ⊕ R → F2) r s) (hD 
       · obtain ⟨j, rfl⟩ := h
         have : b j = Sum.inl (a j) := rfl
         rw [Pi.add_apply, ← this, b.injective.extend_apply]
-        simp [b, zeroOn]
+        simp [b, Finset.piecewise]
       · have h' : ¬∃ j, b j = Sum.inl q := fun ⟨j, hj⟩ => h ⟨j, Sum.inl_injective hj⟩
         rw [Pi.add_apply, Function.extend_apply' _ _ _ h']
-        simp only [Sum.elim_inl, Pi.zero_apply, add_zero, zeroOn]
+        simp only [Sum.elim_inl, Pi.zero_apply, add_zero, Finset.piecewise]
         rw [ite_eq_right_iff.2 fun hq => absurd (by simpa using hq) h]
     · have h' : ¬∃ j, b j = Sum.inr q := fun ⟨j, hj⟩ => Sum.inl_ne_inr hj
       rw [Pi.add_apply, Function.extend_apply' _ _ _ h']

@@ -424,13 +424,10 @@ theorem forall_facT_iff_mem_perfectOff {v : (Q → F2) → ℂ} {E : Finset Q} :
   rw [Distillation.mem_perfectOff_iff h0]
   exact forall₂_congr fun q _ => ⟨fun h x a b => h.gen x a b, fun h τ => h τ 1 0⟩
 
-/-- Reset the qubits of `S` to `0`. -/
-def reset (S : Finset Q) (τ : Q → F2) : Q → F2 := fun q => if q ∈ S then 0 else τ q
-
 omit [Fintype Q] in
 /-- **`FacT` on a set of qubits is a product form.** -/
 theorem facT_prod {v : (Q → F2) → ℂ} (S : Finset Q) (h : ∀ q ∈ S, FacT v q) (τ : Q → F2) :
-    v τ * ∏ _q ∈ S, magicStateT 0 = (∏ q ∈ S, magicStateT (τ q)) * v (reset S τ) := by
+    v τ * ∏ _q ∈ S, magicStateT 0 = (∏ q ∈ S, magicStateT (τ q)) * v (Finset.piecewise S 0 τ) := by
   exact Distillation.mul_prod_eq_of_forall_update 0 S (fun q hq x a => (h q hq).gen x a 0) τ
 
 variable {Q₀ : Type} [Fintype Q₀] [DecidableEq Q₀] {g : Q₀ → Q} (hg : Function.Injective g)

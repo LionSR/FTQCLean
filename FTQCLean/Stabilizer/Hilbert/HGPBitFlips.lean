@@ -20,51 +20,49 @@ namespace Pauli
 
 variable {Q : Type} [DecidableEq Q]
 
-def bits (X : Finset Q) (q : Q) : F2 := if q ∈ X then 1 else 0
-
 variable [Fintype Q]
 
 /-- Apply X to exactly the sites of the pattern. -/
-def bitFlip (X : Finset Q) : Pauli Q := ofX (bits X)
+def bitFlip (X : Finset Q) : Pauli Q := ofX (F2.indicator X)
 
 @[simp] theorem support_bitFlip (X : Finset Q) : (bitFlip X).support = X := by
   ext q
-  simp [bitFlip, bits]
+  simp [bitFlip, F2.indicator]
 
 @[simp] theorem bitFlip_support_ofX (x : Q → F2) : bitFlip (ofX x : Pauli Q).support =
     ofX x := by
   unfold bitFlip
   congr 1
   funext q
-  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [bits, h]
+  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [F2.indicator, h]
 
 theorem bitFlip_conflict_iff {C : CSSCode Q} {X Y : Finset Q} :
     C.toStabCode.Conflict bitFlip X Y ↔
-      bits Y - bits X ∈ C.C_Z.dual ∧ bits Y - bits X ∉ C.C_X := by
+      F2.indicator Y - F2.indicator X ∈ C.C_Z.dual ∧ F2.indicator Y - F2.indicator X ∉ C.C_X := by
   rw [StabCode.Conflict, bitFlip, bitFlip, GenPauli.ofX_inv, ← GenPauli.ofX_add,
-    add_comm (-bits X), ← sub_eq_add_neg, ofX_mem_normalizer_toStabCode_iff,
+    add_comm (-F2.indicator X), ← sub_eq_add_neg, ofX_mem_normalizer_toStabCode_iff,
     mem_hat_toStabCode]
   simp
 
 /-- Apply Z to exactly the sites of the pattern. -/
-def phaseFlip (X : Finset Q) : Pauli Q := ofZ (bits X)
+def phaseFlip (X : Finset Q) : Pauli Q := ofZ (F2.indicator X)
 
 @[simp] theorem support_phaseFlip (X : Finset Q) : (phaseFlip X).support = X := by
   ext q
-  simp [phaseFlip, bits]
+  simp [phaseFlip, F2.indicator]
 
 @[simp] theorem phaseFlip_support_ofZ (x : Q → F2) : phaseFlip (ofZ x : Pauli Q).support =
     ofZ x := by
   unfold phaseFlip
   congr 1
   funext q
-  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [bits, h]
+  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [F2.indicator, h]
 
 theorem phaseFlip_conflict_iff {C : CSSCode Q} {X Y : Finset Q} :
     C.toStabCode.Conflict phaseFlip X Y ↔
-      bits Y - bits X ∈ C.C_X.dual ∧ bits Y - bits X ∉ C.C_Z := by
+      F2.indicator Y - F2.indicator X ∈ C.C_X.dual ∧ F2.indicator Y - F2.indicator X ∉ C.C_Z := by
   rw [StabCode.Conflict, phaseFlip, phaseFlip, GenPauli.ofZ_inv, ← GenPauli.ofZ_add,
-    add_comm (-bits X), ← sub_eq_add_neg, ofZ_mem_normalizer_toStabCode_iff,
+    add_comm (-F2.indicator X), ← sub_eq_add_neg, ofZ_mem_normalizer_toStabCode_iff,
     mem_hat_toStabCode]
   simp
 
@@ -87,11 +85,11 @@ variable {M N U V : Type} [DecidableEq M] [DecidableEq N] [DecidableEq U] [Decid
 
 omit [DecidableEq J] in
 theorem sector_of_split (ht : 2 * t ≤ d + 1) (ha : A.card ≤ t) (hb : B.card ≤ t)
-    (h : BendIn H K d e (A ∪ B)) : Sector H K ((bits B - bits A) ∘ e) := by
+    (h : BendIn H K d e (A ∪ B)) : Sector H K ((F2.indicator B - F2.indicator A) ∘ e) := by
   classical
   obtain ⟨D, hD⟩ := h
   obtain ⟨_, _, _, hd, he⟩ := D.partition ht ha hb (D.path_subset_iff.mpr hD)
-  have hv : (bits B - bits A) ∘ e = hgpBlockWord D.segments D.joint := by
+  have hv : (F2.indicator B - F2.indicator A) ∘ e = hgpBlockWord D.segments D.joint := by
     funext q
     have hm : hgpBlockWord D.segments D.joint q ≠ 0 ↔ e q ∈ A ∪ B := by
       rw [← he]
@@ -99,12 +97,12 @@ theorem sector_of_split (ht : 2 * t ≤ d + 1) (ha : A.card ≤ t) (hb : B.card 
     by_cases hA : e q ∈ A
     · have hB := disjoint_left.mp hd hA
       have hq := F2.eq_one_of_ne_zero (hm.mpr (mem_union_left _ hA))
-      simp [bits, hA, hB, hq, CharTwo.sub_eq_add]
+      simp [F2.indicator, hA, hB, hq, CharTwo.sub_eq_add]
     by_cases hB : e q ∈ B
     · have hq := F2.eq_one_of_ne_zero (hm.mpr (mem_union_right _ hB))
-      simp [bits, hA, hB, hq]
+      simp [F2.indicator, hA, hB, hq]
     · have hq := not_ne_iff.mp (mt hm.mp (by simp [hA, hB]))
-      simp [bits, hA, hB, hq]
+      simp [F2.indicator, hA, hB, hq]
   rw [hv]
   exact ⟨D.logical.1, D.contraction⟩
 

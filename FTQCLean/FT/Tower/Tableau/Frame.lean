@@ -125,9 +125,9 @@ theorem junkMat_inr_delta (ω : Fin n → Matrix (B → F2) F2 ℂ) (c : ℂ) :
   simp only [junkMat, encLoc, Pi.smul_apply, smul_eq_mul, delta0, Matrix.smul_apply]
   by_cases h : ∀ a, y (.inr a) = 0
   · have h' : y ∘ Function.Embedding.inr = 0 := funext h
-    rw [ite_eq_left h', ite_eq_left (fun a => by simp [zeroOn]), ite_eq_left h]
-    have hz : ∀ j b, zeroOn (univ.map (Function.Embedding.inr : Anc ↪ Fin n × B ⊕ Anc)) y
-        (.inl (j, b)) = y (.inl (j, b)) := fun j b => by simp [zeroOn]
+    rw [ite_eq_left h', ite_eq_left (fun a => by simp [Finset.piecewise]), ite_eq_left h]
+    have hz : ∀ j b, Finset.piecewise (univ.map (Function.Embedding.inr : Anc ↪ Fin n × B ⊕ Anc)) 0 y
+        (.inl (j, b)) = y (.inl (j, b)) := fun j b => by simp [Finset.piecewise]
     simp only [hz, mul_one]
   · have h' : y ∘ Function.Embedding.inr ≠ 0 := fun e => h fun a => congrFun e a
     rw [ite_eq_right h', ite_eq_right h]

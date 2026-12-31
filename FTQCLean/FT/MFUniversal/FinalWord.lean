@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.MFUniversal.DistCT
 import FTQCLean.FT.Universal.GateSet
 import FTQCLean.FT.Universal.LinWord
+import FTQCLean.Quantum.Register.MatrixIdentities
 /-!
 # Clifford+`T` words as circuits without measurement (Section 15.3.1)
 
@@ -164,13 +165,6 @@ theorem prod_reverse_take_add_one {M : Type*} [Monoid M] (l : List M) (m : ℕ) 
   · rw [List.getElem?_eq_none (not_lt.1 h), List.getD_eq_default _ _ (not_lt.1 h)]
     simp
 
-omit [Fintype W] [DecidableEq W] in
-/-- Conjugating the outer product `|v⟩⟨v|` by `A` gives the outer product of `A |v⟩` with
-itself. -/
-theorem mul_vecMulVec_mul_conjTranspose {X : Type} [Fintype X] (A : Matrix X X ℂ) (v : X → ℂ) :
-    A * vecMulVec v (star v) * Aᴴ = vecMulVec (A *ᵥ v) (star (A *ᵥ v)) := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
-
 /-- **The ideal channel of a location of `kindOf L`**, when the locations of `L` are the gates
 `labFam V ∅` for the members `V` of `Us`: conjugation by the member `m` of `Us`, or by the
 identity beyond the end of `Us`. -/
@@ -218,7 +212,7 @@ theorem idealState_kindOf_list {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : 
     simp only [List.length_map] at this
     omega
   rw [key, List.take_of_length_le hl]
-  exact mul_vecMulVec_mul_conjTranspose _ _
+  exact Matrix.mul_vecMulVec_star_mul_conjTranspose _ _
 
 /-- **The ideal state of a circuit of unitary locations**: if every location of the list `L`
 is a gate reading no wire (`labFam (U i) ∅` for the member `i`), the ideal state after all

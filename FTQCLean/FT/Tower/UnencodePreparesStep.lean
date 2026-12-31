@@ -558,12 +558,12 @@ theorem junkMat_outEnc_mul_apply (χ : (U.JunkQ → F2) → ℂ) {γ : Type}
   simp only [junkMat]
   congr 1
   rw [Matrix.mul_apply, Finset.sum_eq_single (fun _ => z (.inr U.out))]
-  · rw [outEnc, ite_eq_left_iff.2 fun h => absurd ⟨fun q hq => by simp [zeroOn, (hmem q).2 hq],
-      by simp [zeroOn, hmem]⟩ h, one_mul]
+  · rw [outEnc, ite_eq_left_iff.2 fun h => absurd ⟨fun q hq => by simp [Finset.piecewise, (hmem q).2 hq],
+      by simp [Finset.piecewise, hmem]⟩ h, one_mul]
   · intro w' _ hw'
     rw [outEnc, ite_eq_right_iff.2 fun h => absurd (funext fun _ => ?_) hw', zero_mul]
     rw [← h.2]
-    simp [zeroOn, hmem]
+    simp [Finset.piecewise, hmem]
   · exact fun h => absurd (mem_univ _) h
 
 /-- **Fresh ancillas give the encoded input** of the decoding gadget. -/

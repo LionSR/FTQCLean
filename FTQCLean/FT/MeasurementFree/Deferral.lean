@@ -885,15 +885,15 @@ theorem bf_decide (x : F2) : bf (decide (x = 1)) = x := by
 
 /-- A fault restricted to one qubit of `Q`. -/
 theorem maskTo_inl (q : lv.B.Q) (y : lv.B.Q ⊕ lv.B.L → F2) :
-    maskTo {Sum.inl q} y = Sum.elim (Pi.single q (y (Sum.inl q))) (0 : lv.B.L → F2) := by
+    F2.restrict {Sum.inl q} y = Sum.elim (Pi.single q (y (Sum.inl q))) (0 : lv.B.L → F2) := by
   funext i
   cases i with
-  | inl q' => by_cases h : q' = q <;> simp [maskTo, h]
-  | inr l' => simp [maskTo]
+  | inl q' => by_cases h : q' = q <;> simp [F2.restrict, h]
+  | inr l' => simp [F2.restrict]
 
 /-- A fault restricted to two distinct qubits of `Q`. -/
 theorem maskTo_inl_inl {a c : lv.B.Q} (hac : a ≠ c) (y : lv.B.Q ⊕ lv.B.L → F2) :
-    maskTo {Sum.inl a, Sum.inl c} y =
+    F2.restrict {Sum.inl a, Sum.inl c} y =
       Sum.elim (Pi.single a (y (Sum.inl a)) + Pi.single c (y (Sum.inl c))) (0 : lv.B.L → F2) := by
   funext i
   cases i with
@@ -901,20 +901,20 @@ theorem maskTo_inl_inl {a c : lv.B.Q} (hac : a ≠ c) (y : lv.B.Q ⊕ lv.B.L →
     by_cases ha : q' = a
     · have hc : q' ≠ c := fun hc => hac (ha.symm.trans hc)
       subst ha
-      simp [maskTo, hc]
+      simp [F2.restrict, hc]
     · by_cases hc : q' = c
-      · subst hc; simp [maskTo, ha]
-      · simp [maskTo, ha, hc]
-  | inr l' => simp [maskTo]
+      · subst hc; simp [F2.restrict, ha]
+      · simp [F2.restrict, ha, hc]
+  | inr l' => simp [F2.restrict]
 
 /-- A fault restricted to a qubit of `Q` and the cell of `l`. -/
 theorem maskTo_inl_inr (q : lv.B.Q) (l : lv.B.L) (y : lv.B.Q ⊕ lv.B.L → F2) :
-    maskTo {Sum.inl q, Sum.inr l} y =
+    F2.restrict {Sum.inl q, Sum.inr l} y =
       Sum.elim (Pi.single q (y (Sum.inl q))) (Pi.single l (y (Sum.inr l))) := by
   funext i
   cases i with
-  | inl q' => by_cases h : q' = q <;> simp [maskTo, h]
-  | inr l' => by_cases h : l' = l <;> simp [maskTo, h]
+  | inl q' => by_cases h : q' = q <;> simp [F2.restrict, h]
+  | inr l' => by_cases h : l' = l <;> simp [F2.restrict, h]
 
 /-- The record flip of an `X` fault on one cell. -/
 theorem mflip_single (l : lv.B.L) (e : F2) :
@@ -1148,7 +1148,7 @@ theorem add_single_self (r : lv.B.L → Bool) (l : lv.B.L) (v : Bool) :
     ((r + Pi.single l v : lv.B.L → Bool)) l = r l + v := by simp
 
 /-- A flip at `l` is forgotten when the bit at `l` is reset. -/
-theorem update_add_single (r : lv.B.L → Bool) (l : lv.B.L) (v : Bool) :
+theorem F2.update_add_single (r : lv.B.L → Bool) (l : lv.B.L) (v : Bool) :
     Function.update (r + Pi.single l v) l false = Function.update r l false := by
   funext l'
   by_cases h : l' = l
@@ -1185,7 +1185,7 @@ theorem cqOf_block_meas (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
       maskTo_inl_inr, Matrix.mul_one, ← mulVec_mulVec, Gate.mat]
     rw [cqOf_pmat]
     simp only [Sum.elim_inl, Sum.elim_inr, mflip_single, hm, Bool.true_and]
-    rw [cqOf_cnot_meas lv hm hΨ, add_single_self, update_add_single]
+    rw [cqOf_cnot_meas lv hm hΨ, add_single_self, F2.update_add_single]
     simp only [hkraus, baseH, baseKraus, Bool.false_eq_true, ite_false, flipOf, faultX, faultZ,
       toF_single, bf_decide, CSSTower.conj_mul]
     rfl
@@ -1218,7 +1218,7 @@ theorem cqOf_block_meas (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
       cqOf_pmat]
     simp only [Sum.elim_inl, Sum.elim_inr, mflip_single, hm, Bool.true_and]
     rw [cqOf_cnot_meas lv hm (liftF_mulVec_cell _ (liftF_mulVec_cell _ hΨ)), add_single_self,
-      update_add_single, cqOf_liftF lv _ (fun _ => _) (fun _ => rfl),
+      F2.update_add_single, cqOf_liftF lv _ (fun _ => _) (fun _ => rfl),
       cqOf_liftF lv _ (fun _ => _) (fun _ => rfl)]
     simp only [← CSSTower.conj_mul, G1.mat]
     obtain ⟨s, hs⟩ := measX_kraus q (x0 (Sum.inl q)) (z0 (Sum.inl q)) (x1 (Sum.inl q))

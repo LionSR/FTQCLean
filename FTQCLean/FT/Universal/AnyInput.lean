@@ -58,31 +58,18 @@ section Copy
 
 variable {Eb : Type} [Fintype Eb] [DecidableEq Eb]
 
-/-- The configuration equal to `a` on `V` and to `b` elsewhere. -/
-def mixOn (V : Finset Q) (a b : Q → F2) : Q → F2 :=
-  fun v => if v ∈ V then a v else b v
-
-/-- Mixing on every qubit takes the first configuration. -/
-@[simp] theorem mixOn_univ (a b : Q → F2) : mixOn univ a b = a :=
-  funext fun _ => ite_eq_left (mem_univ _)
-
-omit [Fintype Q] in
-/-- Mixing on no qubit takes the second configuration. -/
-@[simp] theorem mixOn_empty (a b : Q → F2) : mixOn ∅ a b = b :=
-  funext fun _ => ite_eq_right (notMem_empty _)
-
 /-- **The exchange of the register and the copy register on the qubits of `V`**, the
 environment untouched. -/
 def swapOn (V : Finset Q) (p : ((Q → F2) × (Q → Eb)) × (Q → F2)) :
     ((Q → F2) × (Q → Eb)) × (Q → F2) :=
-  ((mixOn V p.2 p.1.1, p.1.2), mixOn V p.1.1 p.2)
+  ((Finset.piecewise V p.2 p.1.1, p.1.2), Finset.piecewise V p.1.1 p.2)
 
 omit [Fintype Q] [Fintype Eb] [DecidableEq Eb] in
 /-- The exchange on `V` is its own inverse. -/
 theorem swapOn_involutive (V : Finset Q) : Function.Involutive (swapOn (Eb := Eb) V) := by
   rintro ⟨⟨x, e⟩, c⟩
   refine Prod.ext (Prod.ext (funext fun v => ?_) rfl) (funext fun v => ?_) <;>
-    simp only [swapOn, mixOn] <;> split_ifs <;> rfl
+    simp only [swapOn, Finset.piecewise] <;> split_ifs <;> rfl
 
 /-- The exchange of the register and the copy register on `V`, as a permutation. -/
 def swapEquiv (V : Finset Q) : Equiv.Perm (((Q → F2) × (Q → Eb)) × (Q → F2)) :=
@@ -94,7 +81,7 @@ theorem swapOn_comp {V V' : Finset Q} (h : Disjoint V V') :
     swapOn (Eb := Eb) V ∘ swapOn V' = swapOn (V ∪ V') := by
   funext ⟨⟨x, e⟩, c⟩
   refine Prod.ext (Prod.ext (funext fun v => ?_) rfl) (funext fun v => ?_) <;>
-    simp only [Function.comp_apply, swapOn, mixOn, mem_union] <;>
+    simp only [Function.comp_apply, swapOn, Finset.piecewise, mem_union] <;>
     by_cases hv : v ∈ V <;> by_cases hv' : v ∈ V' <;>
     first | exact absurd hv' (disjoint_left.1 h hv) | simp [hv, hv']
 
@@ -188,26 +175,26 @@ theorem kronecker_submatrix_swapOn {S V : Finset Q} (hSV : Disjoint S V)
   by_cases hc : ∃ v ∈ V, c v ≠ c' v
   · obtain ⟨v, hv, hne⟩ := hc
     have hvS : v ∉ S := fun h => hS v h hv
-    rw [hK.apply_eq_zero' hvS (Or.inl (by simpa [mixOn, hv] using hne)),
+    rw [hK.apply_eq_zero' hvS (Or.inl (by simpa [Finset.piecewise, hv] using hne)),
       hZ.apply_eq_zero hvS hne, zero_mul, mul_zero]
   by_cases hx : ∃ v ∈ V, x v ≠ x' v
   · obtain ⟨v, hv, hne⟩ := hx
     have hvS : v ∉ S := fun h => hS v h hv
     rw [hK.apply_eq_zero' hvS (Or.inl hne),
-      hZ.apply_eq_zero (σ := mixOn V x c) (τ := mixOn V x' c') hvS (by simpa [mixOn, hv] using hne),
+      hZ.apply_eq_zero (σ := Finset.piecewise V x c) (τ := Finset.piecewise V x' c') hvS (by simpa [Finset.piecewise, hv] using hne),
       zero_mul, mul_zero]
   push Not at hc hx
   congr 1
-  · refine hK.apply_eq' (fun v hv => ⟨by simp [mixOn, hS v hv], rfl⟩)
-      (fun v hv => ⟨by simp [mixOn, hS v hv], rfl⟩) fun v _ => ?_
+  · refine hK.apply_eq' (fun v hv => ⟨by simp [Finset.piecewise, hS v hv], rfl⟩)
+      (fun v hv => ⟨by simp [Finset.piecewise, hS v hv], rfl⟩) fun v _ => ?_
     by_cases hvV : v ∈ V
-    · simp [mixOn, hvV, hx v hvV, hc v hvV]
-    · simp [mixOn, hvV]
-  · refine hZ.apply_eq (fun v hv => by simp [mixOn, hS v hv])
-      (fun v hv => by simp [mixOn, hS v hv]) fun v _ => ?_
+    · simp [Finset.piecewise, hvV, hx v hvV, hc v hvV]
+    · simp [Finset.piecewise, hvV]
+  · refine hZ.apply_eq (fun v hv => by simp [Finset.piecewise, hS v hv])
+      (fun v hv => by simp [Finset.piecewise, hS v hv]) fun v _ => ?_
     by_cases hvV : v ∈ V
-    · simp [mixOn, hvV, hx v hvV, hc v hvV]
-    · simp [mixOn, hvV]
+    · simp [Finset.piecewise, hvV, hx v hvV, hc v hvV]
+    · simp [Finset.piecewise, hvV]
 
 omit [DecidableEq Eb] in
 /-- **A location acting on qubits already read from the register** commutes with the readout:
@@ -340,7 +327,7 @@ theorem isBlockLocal_resetOp {q : Q}
   simp only [regroupOp_apply, resetOp, submatrix_apply, id]
   congr 1
   refine Prod.ext (Prod.ext (funext fun v => ?_) (funext fun v => ?_)) (funext fun v => ?_) <;>
-    by_cases hv : v = q <;> simp [copyEquiv, swapOn, mixOn, swapSite, hv]
+    by_cases hv : v = q <;> simp [copyEquiv, swapOn, Finset.piecewise, swapSite, hv]
 
 /-- A finite sum of matrices read through maps of the indices. -/
 theorem sum_submatrix {ι X Y : Type} (s : Finset ι) (M : ι → Matrix X X ℂ) (f g : Y → X) :
@@ -401,7 +388,7 @@ theorem resetOp_prepBra (q : Q) (s : F2 → ℂ) (x y : F2) (A : Matrix (Q → E
     fun a b d => forall_congr' fun c => imp_congr_right fun hc => by simp [hc]
   ext ⟨z, f⟩ ⟨z', f'⟩
   simp only [resetOp, copyReset, submatrix_apply, kroneckerMap_apply, CompiledEC.place1_apply,
-    id, swapOn, mixOn, copyEquiv, envEquiv, ket0bra, prepBra, of_apply, mem_singleton,
+    id, swapOn, Finset.piecewise, copyEquiv, envEquiv, ket0bra, prepBra, of_apply, mem_singleton,
     Equiv.coe_fn_mk, hite, ite_true]
   by_cases h1 : ∀ c, c ≠ q → z c = z' c <;> by_cases h2 : ∀ c, c ≠ q → (f c).2 = (f' c).2 <;>
     by_cases h3 : (f' q).2 = x <;> by_cases h4 : (f q).2 = 0 <;> by_cases h5 : z' q = y <;>

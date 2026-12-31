@@ -128,7 +128,7 @@ theorem sum_recDistI_pure {Out' : Type} [DecidableEq Out'] (C : STower.Circuit O
     (fun κ m => (trace (skprod C.basis (h κ) (p κ) C.dg F C.prog m * vecMulVec ψ (star ψ) *
       (skprod C.basis (h κ) (p κ) C.dg F C.prog m)ᴴ)).re) x]
   refine Finset.sum_congr rfl fun m _ => ?_
-  rw [MagicRealize.re_trace_pure]
+  rw [Matrix.re_trace_mul_vecMulVec_mul_conjTranspose]
 
 theorem adaptLaw_eq_sum (A : FCircuit Out) [DecidableEq Out]
     (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) (x : Out) :
@@ -576,20 +576,20 @@ theorem prod_form {Z : Type} [DecidableEq Z] (w : (A.C.Q ⊕ Z → F2) → ℂ)
       fun a b e => M.inj (Sum.inl_injective e)
     rw [Finset.prod_image fun a _ b _ e => hinj e, Finset.prod_image fun a _ b _ e => hinj e]
       at hS
-    have hr : reset ((Finset.univ : Finset Rm).image fun r =>
-        (Sum.inl (M.ι r) : A.C.Q ⊕ Z)) τ = Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr) := by
+    have hr : Finset.piecewise ((Finset.univ : Finset Rm).image fun r =>
+        (Sum.inl (M.ι r) : A.C.Q ⊕ Z)) 0 τ = Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr) := by
       funext s
       rcases s with q | z
       · by_cases hq : ∃ r, M.ι r = q
         · obtain ⟨r, rfl⟩ := hq
-          simp [reset]
+          simp [Finset.piecewise]
         · have hm : (Sum.inl q : A.C.Q ⊕ Z) ∉ (Finset.univ : Finset Rm).image
               fun r => (Sum.inl (M.ι r) : A.C.Q ⊕ Z) := by
             simp only [Finset.mem_image, Finset.mem_univ, true_and, Sum.inl.injEq]
             exact hq
-          simp only [reset, hm, ↓reduceIte, Sum.elim_inl]
+          simp only [Finset.piecewise, hm, ↓reduceIte, Sum.elim_inl]
           exact h q fun r e => hq ⟨r, e⟩
-      · simp [reset]
+      · simp [Finset.piecewise]
     rw [hr] at hS
     rw [hS, phiT]
     simp only [Function.comp_apply]

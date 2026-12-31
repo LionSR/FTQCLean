@@ -144,4 +144,27 @@ theorem trace_eq_re_of_posSemidef [Fintype n] {A : Matrix n n ℂ} (hA : A.PosSe
     A.trace = (A.trace.re : ℂ) :=
   Complex.ext rfl (by simp [← (Complex.nonneg_iff.1 hA.trace_nonneg).2])
 
+/-- A unitary matrix preserves the squared norm `∑ i, |v i|²` of a vector. -/
+theorem sum_normSq_mulVec_of_unitary [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
+    (hU : Uᴴ * U = 1) (v : n → ℂ) :
+    ∑ i, Complex.normSq ((U *ᵥ v) i) = ∑ i, Complex.normSq (v i) := by
+  have key : ∀ w : n → ℂ, ((∑ i, Complex.normSq (w i) : ℝ) : ℂ) = star w ⬝ᵥ w := by
+    intro w
+    simp [dotProduct, Complex.normSq_eq_conj_mul_self]
+  apply Complex.ofReal_injective
+  rw [key, key, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hU,
+    Matrix.one_mulVec]
+
+/-- The real part of `v ⬝ᵥ star v` is the sum of the squares `‖v i‖²`. -/
+theorem re_dotProduct_star [Fintype n] (v : n → ℂ) : (v ⬝ᵥ star v).re = ∑ i, ‖v i‖ ^ 2 := by
+  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+
+/-- The trace of `K |v⟩⟨v| Kᴴ` is `‖K v‖²`: the Born probability of the branch `K` on the pure
+input `v`. -/
+theorem re_trace_mul_vecMulVec_mul_conjTranspose [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
+    (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ i, ‖(K *ᵥ v) i‖ ^ 2 := by
+  rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, re_dotProduct_star]
+
 end Matrix

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.Program
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The program of a circuit with feed-forward has its outcome distribution
@@ -78,11 +79,6 @@ theorem runK_single (a : QK Q) (m : Q → F2) (ρ : Matrix (Q → F2) (Q → F2)
     runK [a] (Pi.single m ρ) =
       ∑ k, Pi.single (a.op.upd m k) (a.op.gate m k * ρ * (a.op.gate m k)ᴴ) :=
   step_single a.ck m ρ
-
-/-- Conjugating the density matrix of a vector is applying the operator to the vector. -/
-theorem conj_vecMulVec {X : Type} [Fintype X] (M : Matrix X X ℂ) (φ : X → ℂ) :
-    M * vecMulVec φ (star φ) * Mᴴ = vecMulVec (M *ᵥ φ) (star (M *ᵥ φ)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
 /-- An operator on one site applied to a vector. -/
 theorem place1_mulVec_apply {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
@@ -359,7 +355,7 @@ theorem runK_trOp_prep :
   change ∑ x : F2, Pi.single (M := fun _ => _) m
     (place1 (Sum.inl q : UQ A) (ket0bra x) * pureM (liftR A c ψ) *
       (place1 (Sum.inl q : UQ A) (ket0bra x))ᴴ) = _
-  simp only [conj_vecMulVec, place1_inl_mulVec_liftR, baseKraus_prep_mulVec]
+  simp only [Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR, baseKraus_prep_mulVec]
   refine (Fin.sum_univ_two _).trans ?_
   rw [Fintype.sum_bool, ← Pi.single_add, add_comm]
   rfl
@@ -372,7 +368,7 @@ theorem runK_trOp_cnot (a b : A.C.Q) (h : a ≠ b) :
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
     (cxQ (Sum.inl a : UQ A) (Sum.inl b) * pureM (liftR A c ψ) *
       (cxQ (Sum.inl a : UQ A) (Sum.inl b))ᴴ) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, cxQ_inl_mulVec_liftR A c ψ a b h]
+  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, cxQ_inl_mulVec_liftR A c ψ a b h]
 
 /-- A measurement of the circuit, copied onto its record qubit in `|0⟩`: the outcome `o` is
 written in the memory and in the record qubit, and the qubit is projected. -/
@@ -386,10 +382,10 @@ theorem runK_trOp_meas (hc : c (some l) = 0) :
   change runK _ (∑ _x : Unit, Pi.single (M := fun _ => _) m
     (cxQ (Sum.inl q : UQ A) (Sum.inr (some l)) * pureM (liftR A c ψ) *
       (cxQ (Sum.inl q : UQ A) (Sum.inr (some l)))ᴴ)) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, runK_single]
+  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, runK_single]
   change ∑ o : F2, Pi.single (M := fun _ => _) (Function.update m (.inr (some l)) o)
     (place1 (Sum.inr (some l) : UQ A) (hZ o) * _ * (place1 (Sum.inr (some l) : UQ A) (hZ o))ᴴ) = _
-  simp only [conj_vecMulVec, measZ_mulVec_cx_liftR A c ψ l q _ hc]
+  simp only [Matrix.mul_vecMulVec_star_mul_conjTranspose, measZ_mulVec_cx_liftR A c ψ l q _ hc]
 
 /-- A wait with the Hadamard flag is the Hadamard gate of the program. -/
 theorem runK_trOp_wait_had (h : A.had (fun _ => false) l = true) :
@@ -398,7 +394,7 @@ theorem runK_trOp_wait_had (h : A.had (fun _ => false) l = true) :
   rw [show trOp A (l, .wait q) = [.had (.inl q)] by simp [trOp, h], runK_single]
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
     (place1 (Sum.inl q : UQ A) hadM * pureM (liftR A c ψ) * (place1 (Sum.inl q : UQ A) hadM)ᴴ) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, place1_inl_mulVec_liftR, hadM_eq]
+  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR, hadM_eq]
   rfl
 
 /-- A wait without the Hadamard flag is the phase gate of the program, chosen on the record in
@@ -414,7 +410,7 @@ theorem runK_trOp_wait_ph (h : A.had (fun _ => false) l = false) :
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
     (place1 (Sum.inl q : UQ A) (phaseM _) * pureM (liftR A c ψ) *
       (place1 (Sum.inl q : UQ A) (phaseM _))ᴴ) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, place1_inl_mulVec_liftR]
+  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR]
   congr 1
   change pureM _ = pureM _
   set k := Complex.exp (-(Real.pi / 4 * Complex.I))

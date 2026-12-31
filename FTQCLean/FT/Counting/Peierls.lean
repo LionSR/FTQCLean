@@ -112,15 +112,6 @@ theorem mem_support_iff_eq_one [Fintype ι] {f : ι → F2} {i : ι} : i ∈ sup
 theorem card_support [Fintype ι] (f : ι → F2) : (support f).card = hammingNorm f :=
   rfl
 
-/-- The indicator vector `ι → F2` of a finset `S : Finset ι`. -/
-def indicator [DecidableEq ι] (S : Finset ι) : ι → F2 :=
-  fun i => if i ∈ S then 1 else 0
-
-@[simp]
-theorem indicator_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
-    indicator S i = if i ∈ S then 1 else 0 :=
-  rfl
-
 @[simp]
 theorem support_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     support (indicator S) = S := by
@@ -139,16 +130,6 @@ theorem indicator_support [Fintype ι] [DecidableEq ι] (f : ι → F2) :
 theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     hammingNorm (indicator S) = S.card := by
   rw [← card_support, support_indicator]
-
-/-- Restriction of a binary vector `f : ι → F2` to a finset `C : Finset ι`, zeroing coordinates
-outside `C`. -/
-def restrict [DecidableEq ι] (C : Finset ι) (f : ι → F2) : ι → F2 :=
-  fun i => if i ∈ C then f i else 0
-
-@[simp]
-theorem restrict_apply [DecidableEq ι] (C : Finset ι) (f : ι → F2) (i : ι) :
-    restrict C f i = if i ∈ C then f i else 0 :=
-  rfl
 
 theorem restrict_eq_indicator_of_subset [Fintype ι] [DecidableEq ι] {C : Finset ι} {f : ι → F2}
     (hC : C ⊆ support f) : restrict C f = indicator C := by
