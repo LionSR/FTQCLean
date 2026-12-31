@@ -299,7 +299,8 @@ theorem sum_hadamardBranch_kraus :
     rw [hadamardBranch_mul_encoder List.length_ofFn List.length_ofFn, hH, Matrix.mul_smul,
       conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       Matrix.mul_assoc, ← Matrix.mul_assoc encoderᴴ, ← decoder, decoder_mul_encoder,
-      Matrix.one_mul, Clifford.qubit_hadamard_conjTranspose_mul_self, Complex.star_def, Complex.conj_mul', hα]
+      Matrix.one_mul, Clifford.qubit_hadamard_conjTranspose_mul_self, Complex.star_def,
+        Complex.conj_mul', hα]
     norm_num
   rw [Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun s' _ => hterm s s']
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_pi, Fintype.card_bool,

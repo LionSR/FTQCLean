@@ -318,7 +318,8 @@ private theorem prep_anc (s : Sector) (a : Anc L) (Q : Pauli Unit) :
       if s.spreads a && s.component Q () != 0 then legs a else 0 := by
   change s.component (1 * dataPauli _) = _
   rw [one_mul, component_data, prep_frame]
-  have hs : s.component (Pauli.atSite (.inl a) Q) = seed a (partner .east a) (s.component Q ()) 0 := by
+  have hs : s.component (Pauli.atSite (.inl a) Q) =
+      seed a (partner .east a) (s.component Q ()) 0 := by
     rw [component_site]
     funext w
     rcases w with v | e <;> simp [seed, Pi.single_apply]
@@ -423,7 +424,8 @@ def Slot.anchor : Slot L → Wire L
 
 theorem Fault.prepared_off (f : Fault L) (s : Sector) {w : Wire L}
     (hw : w ≠ f.slot.anchor) : s.component f.insert.prepared w = 0 := by
-  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, Pauli.atSite, Sector.component]
+  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, Pauli.atSite,
+    Sector.component]
 
 theorem Fault.afterCnot_off (f : Fault L) (s : Sector) (d : Direction) {w : Wire L}
     (hw : w ≠ f.slot.anchor) (hm : (Sum.elim (fun a => Sum.inr (partner d a))
@@ -447,7 +449,8 @@ theorem Fault.afterCnot_off (f : Fault L) (s : Sector) (d : Direction) {w : Wire
 
 theorem Fault.outputIdle_off (f : Fault L) (s : Sector) {e : Edge L}
     (he : Sum.inr e ≠ f.slot.anchor) : s.component f.insert.outputIdle e = 0 := by
-  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, Pauli.atSite, Sector.component]
+  cases f <;> cases s <;> simp_all [slot, Slot.anchor, insert, quiet, Pauli.atSite,
+    Sector.component]
 
 theorem Fault.readError_off (f : Fault L) {a : Anc L}
     (ha : Sum.inl a ≠ f.slot.anchor) : f.insert.readError a = 0 := by

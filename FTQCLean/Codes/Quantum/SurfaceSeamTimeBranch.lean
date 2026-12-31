@@ -44,7 +44,8 @@ theorem shift_ideal (v : DataBits m) (s : Rows m) :
   simp only [ideal,branch_apply,ideal_record,GenPauli.ofX_x,GenPauli.ofX_z,GenPauli.ofX_phase,
     zero_dotProduct,bitSign,ZMod.val_zero,pow_zero,one_mul,mul_one,syn_add]
   change (if syndrome y + syndrome v = s ∧ patch y + patch v = x then _ else _) = _
-  exact if_ctx_congr (and_congr (F2.vec_add_eq_iff ..) (F2.vec_add_eq_iff ..)) (fun _ => rfl) (fun _ => rfl)
+  exact if_ctx_congr (and_congr (F2.vec_add_eq_iff ..) (F2.vec_add_eq_iff ..)) (fun _ => rfl)
+    (fun _ => rfl)
 
 theorem reread_attach (s : Rows m) : reread s * attach m = ideal s := by
   ext y x

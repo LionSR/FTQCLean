@@ -183,7 +183,8 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
   have key := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := vanishing D T) (t := P)
     (r := fun u S => S ⊆ F2.support u)
   simp only [bipartiteAbove, bipartiteBelow] at key
-  have h1 : ∀ u ∈ vanishing D T, #(P.filter fun S => S ⊆ F2.support u) = (hammingNorm u).choose j := by
+  have h1 : ∀ u ∈ vanishing D T, #(P.filter fun S => S ⊆ F2.support u) =
+      (hammingNorm u).choose j := by
     intro u hu
     have hsub := supp_subset_compl (mem_vanishing.1 hu).2
     have : (P.filter fun S => S ⊆ F2.support u) = (F2.support u).powersetCard j := by
@@ -202,7 +203,8 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
       (fun i => if i ∈ S then 1 else 0)]
     congr 2
     ext u
-    simp only [vanishing, F2.support, mem_filter, mem_univ, true_and, mem_union, subset_iff, and_assoc]
+    simp only [vanishing, F2.support, mem_filter, mem_univ, true_and, mem_union, subset_iff,
+      and_assoc]
     refine and_congr_right fun _ => ⟨fun ⟨hT, hSu⟩ i hi => ?_,
       fun h => ⟨fun i hi => ?_, fun i hi => ?_⟩⟩
     · by_cases hiS : i ∈ S

@@ -150,7 +150,8 @@ support contains the set. -/
 theorem weight_and_subset (h0 : (0 : ι → ZMod 2) ∈ C)
     (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
     {T : Finset ι} (hT : #T = e + 1) {c : ι → ZMod 2} (hc : c ∈ C)
-    (hdist : hammingDist (F2.indicator T) c ≤ e) : hammingNorm c = 2 * e + 1 ∧ T ⊆ F2.support c := by
+    (hdist : hammingDist (F2.indicator T) c ≤ e) : hammingNorm c = 2 * e + 1 ∧
+      T ⊆ F2.support c := by
   have hne : c ≠ 0 := by
     rintro rfl
     rw [hammingDist_zero_right, hammingNorm_ind] at hdist
@@ -159,7 +160,8 @@ theorem weight_and_subset (h0 : (0 : ι → ZMod 2) ∈ C)
     have := hd c hc 0 h0 hne
     rwa [hammingDist_zero_right] at this
   rw [hammingDist_ind] at hdist
-  have hsplit : #(F2.support c \ T) + #(F2.support c ∩ T) = #(F2.support c) := card_sdiff_add_card_inter _ _
+  have hsplit : #(F2.support c \ T) + #(F2.support c ∩ T) = #(F2.support c) :=
+    card_sdiff_add_card_inter _ _
   have hsplit' : #(T \ F2.support c) + #(T ∩ F2.support c) = #T := card_sdiff_add_card_inter _ _
   rw [inter_comm] at hsplit'
   rw [F2.card_support] at hsplit

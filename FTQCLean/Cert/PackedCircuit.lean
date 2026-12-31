@@ -62,7 +62,8 @@ theorem pauliFlipVec_gate_succ (g : CliffordGate ι) (c : FlatCircuit ι) (t : �
     FlatCircuit.pauliFlipVec (.gate g :: c) ⟨t + 1, ht⟩ E m =
       c.pauliFlipVec ⟨t, by simpa using ht⟩ E m := by
   simp only [FlatCircuit.pauliFlipVec, FlatCircuit.measStep_cons_gate, Fin.val_succ,
-    FlatCircuit.measPauli_cons_gate, Nat.add_le_add_iff_right, FlatCircuit.cliffordBetween_cons_succ]
+    FlatCircuit.measPauli_cons_gate, Nat.add_le_add_iff_right,
+      FlatCircuit.cliffordBetween_cons_succ]
 
 theorem pauliFlipVec_gate_zero (g : CliffordGate ι) (c : FlatCircuit ι) (ht : 0 < c.length + 2)
     (E : Pauli ι) (m : Fin c.numMeas) :
@@ -82,7 +83,8 @@ theorem pauliFlipVec_mpp_succ_succ (P : Pauli ι) (c : FlatCircuit ι) (t : ℕ)
     FlatCircuit.pauliFlipVec (.mpp P :: c) ⟨t + 1, ht⟩ E m.succ =
       c.pauliFlipVec ⟨t, by simpa using ht⟩ E m := by
   simp only [FlatCircuit.pauliFlipVec, FlatCircuit.measStep_cons_mpp_succ, Fin.val_succ,
-    FlatCircuit.measPauli_cons_mpp_succ, Nat.add_le_add_iff_right, FlatCircuit.cliffordBetween_cons_succ]
+    FlatCircuit.measPauli_cons_mpp_succ, Nat.add_le_add_iff_right,
+      FlatCircuit.cliffordBetween_cons_succ]
 
 theorem pauliFlipVec_mpp_zero_zero (P : Pauli ι) (c : FlatCircuit ι) (ht : 0 < c.length + 2)
     (E : Pauli ι) :

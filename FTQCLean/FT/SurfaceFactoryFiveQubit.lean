@@ -54,7 +54,8 @@ theorem ket0_zero : (rect 1 1).ket0 0 = 1 / 4 := by
   have e (g : RX 1 1 → F2) :
       ((bitSign ((0 : RX 1 1 → F2) ⬝ᵥ g) • Persistent.shift ((HX 1 1)ᵀ *ᵥ g)) *ᵥ
         (Pi.single 0 1 : Bits5 → ℂ)) 0 = if g = 0 then 1 else 0 := by
-    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct, zero_add]
+    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct,
+      zero_add]
     simp [bitSign, Pi.single_apply, independent]
   simp only [rect_HX, e, sum_ite_eq', mem_univ, ↓reduceIte, mul_one]
   norm_num [RX]

@@ -65,7 +65,8 @@ theorem resets :
   · rw [plus, unitKet, Matrix.mulVec_smul]
     have h : Persistent.shift C.xL *ᵥ positive C = positive C := by
       funext x
-      rw [LatticeSurgery.Seam.Time.shift_apply, positive_entry, positive_entry, Matrix.mulVec_add, C.hxL,
+      rw [LatticeSurgery.Seam.Time.shift_apply, positive_entry, positive_entry, Matrix.mulVec_add,
+        C.hxL,
         add_zero]
     rw [h]
   · rw [zero, unitKet, Matrix.mulVec_smul, C.zph_zL_ket0]

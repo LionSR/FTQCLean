@@ -150,7 +150,8 @@ private theorem prepare_apply (p : (prepare m).Index) (a : Row m → F2) (d : Da
   erw [piKronecker_apply,Fintype.prod_sum_type,Fintype.prod_sum_type]
   change (∏ r, if a r = (0 : Row m → F2) r then (1 : ℂ) else 0) *
     ((∏ q, (1 : Matrix F2 F2 ℂ) ((d ∘ Sum.inl) q) (x q)) * ∏ _ : Fin m, plusAmp) = _
-  simp only [Matrix.one_apply,Fintype.prod_boole, ← funext_iff,prod_const,card_univ,Fintype.card_fin,mul_assoc]
+  simp only [Matrix.one_apply,Fintype.prod_boole,
+    ← funext_iff,prod_const,card_univ,Fintype.card_fin,mul_assoc]
 
 theorem read_apply (p : (readout m).Index) (a : Row m → F2) (d y : Data m → F2) :
     (readout m).kraus KrausGate.ev p (output y) (Sum.elim a d) =

@@ -257,7 +257,8 @@ theorem card_image_puncture {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) (hw : ha
   intro c hc c' hc' h
   by_contra hne
   have := six_le_hammingDist h8 hc hc' hne
-  rw [show puncture (F2.support c₀) c = puncture (F2.support c₀) c' from h, hammingDist_self] at this
+  rw [show puncture (F2.support c₀) c = puncture (F2.support c₀) c' from h,
+    hammingDist_self] at this
   omega
 
 end Golay

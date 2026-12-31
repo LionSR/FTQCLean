@@ -177,7 +177,8 @@ theorem maxSize_of_steiner {n w t s M : ℕ} (hs : s ≤ t) (htw : t ≤ w) (hsn
   obtain ⟨Y, _, _, B, hY, -, hw, hB⟩ := h
   obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset Y)) (n := s)
     (by rw [card_univ, hY]; exact hsn)
-  refine ⟨{y // y ∉ S}, inferInstance, inferInstance, derived B S, by rw [Fintype.card_subtype_compl, Fintype.card_coe, hY, hS],
+  refine ⟨{y // y ∉ S}, inferInstance, inferInstance, derived B S,
+    by rw [Fintype.card_subtype_compl, Fintype.card_coe, hY, hS],
     hS ▸ isPacking_derived (isPacking_of_steiner hw hB) S, ?_⟩
   have hc := PerfectCode.card_filter_mul_choose B hw hB S (by omega)
   rw [hS, hY] at hc

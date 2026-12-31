@@ -149,7 +149,8 @@ theorem shiftRight_split (X : ℕ) : (X >>> 22) % 256 % 16 = (X >>> 22) % 16 ∧
 theorem D2K_eq (p : Pic) (X : ℕ) : D2K p X = D2 p X := by
   obtain ⟨h1, h2⟩ := shiftRight_split X
   have h : ∀ a b : Bool, cond a true b = (a || b) := by decide
-  cases p <;> simp only [D2K, D2, dfOK_eq, dfTK_eq, land_15, land_2047, Nat.shiftRight_eq, h, h1, h2]
+  cases p <;> simp only [D2K, D2, dfOK_eq, dfTK_eq, land_15, land_2047, Nat.shiftRight_eq, h, h1,
+    h2]
 
 /-! ### The masks -/
 

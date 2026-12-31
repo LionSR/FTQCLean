@@ -288,7 +288,8 @@ theorem two_mul_val_dotProduct_mem (B : ι → F2) :
       ZMod 8)) = fun s => (((B p * B q).val : ℕ) : ZMod 8) *
         (4 * (((s p).val : ℕ) : ZMod 8) * (((s q).val : ℕ) : ZMod 8)) := by
     funext s
-    rw [Finset.prod_pair hpq, F2.val_mul, Nat.cast_mul, F2.val_mul, Nat.cast_mul, F2.val_mul, Nat.cast_mul, F2.val_mul, Nat.cast_mul]
+    rw [Finset.prod_pair hpq, F2.val_mul, Nat.cast_mul, F2.val_mul, Nat.cast_mul, F2.val_mul,
+      Nat.cast_mul, F2.val_mul, Nat.cast_mul]
     ring
   rw [hfun']
   exact smul_mem_sczPhases (four_mul_mem_sczPhases hpq) _
@@ -306,7 +307,8 @@ theorem four_mul_val_mul_dotProduct_mem (B B' : ι → F2) :
       ∑ p : ι, ∑ q : ι, (((B p * B' q).val : ℕ) : ZMod 8) *
         (4 * (((s p).val : ℕ) : ZMod 8) * (((s q).val : ℕ) : ZMod 8)) := by
     funext s
-    rw [mul_assoc, ← F2.val_mul, Nat.cast_mul, dotProduct, dotProduct, Finset.sum_mul_sum, four_mul_val_sum]
+    rw [mul_assoc, ← F2.val_mul, Nat.cast_mul, dotProduct, dotProduct, Finset.sum_mul_sum,
+      four_mul_val_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
     rw [four_mul_val_sum]
     refine Finset.sum_congr rfl fun q _ => ?_

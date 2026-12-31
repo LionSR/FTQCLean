@@ -54,7 +54,8 @@ abbrev StabIdx (m r : ℕ) := {S : Finset (Fin m) // S.Nonempty ∧ #S ≤ r}
 
 variable {m r : ℕ}
 
-theorem card_qubit (m : ℕ) : Fintype.card (Qubit m) + 1 = 2 ^ m := LinearCode.card_binaryHammingCode_index m
+theorem card_qubit (m : ℕ) : Fintype.card (Qubit m) + 1 = 2 ^ m :=
+    LinearCode.card_binaryHammingCode_index m
 
 /-- Puncturing at the origin keeps the weight of a word vanishing there. -/
 theorem hammingNorm_subtype_of_zero (f : (Fin m → ZMod 2) → ZMod 2) (h0 : f 0 = 0) :

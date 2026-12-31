@@ -270,7 +270,8 @@ lemma bitZ8_ind (S : Finset (Option E)) (a : Option E) :
   unfold F2.indicator; split_ifs <;> rfl
 
 lemma csPhase_ind (S : Finset (Option E)) :
-    csPhase (F2.indicator S) = if none ∈ S then 2 * ((Finset.univ.filter fun i => some i ∈ S).card : ZMod 8)
+    csPhase (F2.indicator S) = if none ∈ S then 2 * ((Finset.univ.filter fun i => some i ∈ S).card :
+      ZMod 8)
       else 0 := by
   simp only [csPhase, bitZ8_ind]
   split_ifs <;> simp [Finset.sum_boole]

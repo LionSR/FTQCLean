@@ -37,7 +37,8 @@ namespace Eventown
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem ind_dotProduct (A B : Finset ι) : F2.indicator A ⬝ᵥ F2.indicator B = (#(A ∩ B) : ZMod 2) := by
+theorem ind_dotProduct (A B : Finset ι) : F2.indicator A ⬝ᵥ F2.indicator B =
+    (#(A ∩ B) : ZMod 2) := by
   simp only [dotProduct, F2.indicator, ite_zero_mul_ite_zero, mul_one]
   rw [sum_boole]
   congr 2

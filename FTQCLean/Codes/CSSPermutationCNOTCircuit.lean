@@ -48,7 +48,8 @@ theorem transvection_transpose {R : Type*} [CommRing R] (i j : n) (c : R) :
 /-- `(1 + E_{ij})^{-T} = 1 + E_{ji}` over `F₂`. -/
 theorem inv_transpose_transvection_one {i j : n} (h : i ≠ j) :
     (transvection i j (1 : F2))⁻¹ᵀ = transvection j i 1 := by
-  rw [Matrix.inv_eq_right_inv (by rw [transvection_mul_transvection_same _ _ h, CharTwo.add_self_eq_zero,
+  rw [Matrix.inv_eq_right_inv (by rw [transvection_mul_transvection_same _ _ h,
+    CharTwo.add_self_eq_zero,
     transvection_zero]), transvection_transpose]
 
 /-- The inverse transpose of a product of binary transvections `1 + E_{ij}` is the product, in the

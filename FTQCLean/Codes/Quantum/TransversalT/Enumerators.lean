@@ -116,7 +116,8 @@ theorem sum_krawtchouk_B (k : ℕ) :
 
 /-- `∑_i K_k(i) A_i = |D| (P_k + Q_k)`. -/
 theorem sum_krawtchouk_A (k : ℕ) :
-    ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (LinearCode.weightDistribution D i : ℤ) =
+    ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i *
+      (LinearCode.weightDistribution D i : ℤ) =
       #(LinearCode.words D) * ((P D x k : ℤ) + Q D x k) := by
   have h := sum_coset_krawtchouk D 0 k
   simp only [zero_dotProduct, LinearCode.sgn_zero, sum_const, nsmul_eq_mul, mul_one,
@@ -172,7 +173,8 @@ variable {D x}
 
 /-- Every vector of `D` lies in `D^⊥` and is orthogonal to `x`, so `A_k ≤ P_k`. -/
 theorem A_le_P {r : ℕ} (h8 : ∀ a ∈ D, hammingNorm a % 8 = 0)
-    (hr : ∀ a ∈ D, hammingNorm (x + a) % 8 = r) (k : ℕ) : LinearCode.weightDistribution D k ≤ P D x k := by
+    (hr : ∀ a ∈ D, hammingNorm (x + a) % 8 = r) (k : ℕ) : LinearCode.weightDistribution D k ≤ P D x
+      k := by
   refine card_le_card fun a ha => ?_
   simp only [mem_filter, LinearCode.mem_words] at ha ⊢
   refine ⟨LinearCode.mem_dual.2 fun b hb => ?_, ha.2, ?_⟩

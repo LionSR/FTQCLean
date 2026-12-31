@@ -133,7 +133,8 @@ theorem unique_number : Function.Injective (number (k := k)) := by
     rw [Finset.sum_map, Finset.sum_map]
     exact h
   have he : b.val.map e = c.val.map e := by
-    rw [← Finset.toFinset_bitIndices_sum_two_pow (b.val.map e), h', Finset.toFinset_bitIndices_sum_two_pow]
+    rw [← Finset.toFinset_bitIndices_sum_two_pow (b.val.map e), h',
+      Finset.toFinset_bitIndices_sum_two_pow]
   exact Subtype.ext (map_injective _ he)
 
 def stride (i : ℕ) (j : Fin k) := 2 ^ j.val + (2 ^ k - 1) * i

@@ -87,7 +87,8 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
         exact ⟨D.zero_mem, rfl⟩
     simp only [LinearCode.weightDistribution, this, card_singleton, Nat.cast_one]
   A_eq_zero := fun i hi => by
-    simp only [LinearCode.weightDistribution, Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff, LinearCode.mem_words]
+    simp only [LinearCode.weightDistribution, Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff,
+      LinearCode.mem_words]
     intro a ha hai
     apply hi
     have := h.weight_D a ha
@@ -103,8 +104,10 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
     have h1 := sum_krawtchouk_A D x k
     have h2 := sum_krawtchouk_B D x k
     have : ∑ i ∈ range (Fintype.card ι + 1),
-        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((LinearCode.weightDistribution D i : ℝ) + B D x i) =
-        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (LinearCode.weightDistribution D i : ℤ) +
+        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((LinearCode.weightDistribution D i : ℝ) +
+          B D x i) =
+        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i *
+          (LinearCode.weightDistribution D i : ℤ) +
           ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (B D x i : ℤ) :
             ℤ) : ℝ) := by
       push_cast
@@ -117,8 +120,10 @@ noncomputable def lpData (h : IsTransversalTCode D x r d) :
     have h1 := sum_krawtchouk_A D x k
     have h2 := sum_krawtchouk_B D x k
     have : ∑ i ∈ range (Fintype.card ι + 1),
-        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((LinearCode.weightDistribution D i : ℝ) - B D x i) =
-        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (LinearCode.weightDistribution D i : ℤ) -
+        (krawtchouk 1 (Fintype.card ι) k i : ℝ) * ((LinearCode.weightDistribution D i : ℝ) -
+          B D x i) =
+        ((∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i *
+          (LinearCode.weightDistribution D i : ℤ) -
           ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (B D x i : ℤ) :
             ℤ) : ℝ) := by
       push_cast

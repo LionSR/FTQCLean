@@ -168,7 +168,8 @@ theorem mem_of_dist [Finite V] {S : Submodule F2 (E → F2)} {D : Finset E} {d :
   choose π hπD hπbd hπwt using fun v => exists_pathVec (hreach v)
   refine mem_of_centers c π hc (fun f hf => hd _ ?_ ?_) (fun o o' ho ho' hoo => hd _ ?_ ?_) hw hw0
   · refine relBd_eq_zero_of fun v _ => ?_
-    rw [map_add, map_add, hπbd, hπbd, bd_single, hc f hf, EndpointPairing.mark_comm (c (ends f).2) (ends f).1,
+    rw [map_add, map_add, hπbd, hπbd, bd_single, hc f hf, EndpointPairing.mark_comm (c (ends f).2)
+      (ends f).1,
       mark_add_mark, F2.vec_add_self]
     rfl
   · have h1 := hammingNorm_add_le (π (ends f).1 + π (ends f).2) (Pi.single f (1 : F2))

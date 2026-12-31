@@ -119,7 +119,8 @@ noncomputable def gainVec (i : Fin 2) (g d : ℕ) (m : ℕ) : ℝ :=
   (m : ℝ) ^ d * (Real.sqrt (m.descFactorial g) * amp N S i (m - g))
 
 theorem lossErr_mulVec {D : ℕ} (hD : dim N S ≤ D) (ℓ d : ℕ) (i : Fin 2) :
-    lossDephOp D ℓ d *ᵥ wordIn N S D i = fun m : Fin D => ((lossVec N S i ℓ d (m : ℕ) : ℝ) : ℂ) := by
+    lossDephOp D ℓ d *ᵥ wordIn N S D i = fun m : Fin D =>
+      ((lossVec N S i ℓ d (m : ℕ) : ℝ) : ℂ) := by
   have hz : ∀ n, D ≤ n → ((amp N S i n : ℝ) : ℂ) = 0 := fun n hn => by
     rw [amp_eq_zero_of_le N S (hD.trans hn), Complex.ofReal_zero]
   funext m

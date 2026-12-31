@@ -128,7 +128,8 @@ theorem hits_nonneg {w : Finset ι → ℝ} (hw : ∀ I, 0 ≤ w I) {P : Protoco
   | done E => exact le_rfl
   | free Φ next ih => exact sum_nonneg fun c _ => ih c (hP.2.2 c) (hP.1 c ρ hρ)
   | read I G next ih =>
-    exact add_nonneg (mul_nonneg (hw I) ((Complex.nonneg_iff.1 hρ.trace_nonneg).1)) (ih hP.2.2 (hP.1.pos x ρ hρ))
+    exact add_nonneg (mul_nonneg (hw I) ((Complex.nonneg_iff.1 hρ.trace_nonneg).1)) (ih hP.2.2
+      (hP.1.pos x ρ hρ))
 
 omit [DecidableEq n] [DecidableEq ι] in
 theorem hits_sum {ξ : Type*} (s : Finset ξ) (w : ξ → Finset ι → ℝ) (P : Protocol ι α n)

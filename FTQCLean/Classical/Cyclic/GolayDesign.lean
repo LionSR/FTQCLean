@@ -100,7 +100,8 @@ theorem A_zero : weightDistribution C 0 = 1 := by
   exact ⟨fun h => h.2, fun h => ⟨h ▸ C.zero_mem, h⟩⟩
 
 /-- The all-ones word is the only word of full weight. -/
-theorem _root_.BinaryDesign.A_card (hsd : C.IsSelfDual) : weightDistribution C (Fintype.card ι) = 1 := by
+theorem _root_.BinaryDesign.A_card (hsd : C.IsSelfDual) : weightDistribution C (Fintype.card ι) =
+    1 := by
   rw [weightDistribution, card_eq_one]
   refine ⟨1, ext fun c => ?_⟩
   have h : hammingNorm c = Fintype.card ι ↔ c = 1 := by
@@ -124,13 +125,15 @@ theorem A_sixteen : weightDistribution C 16 = weightDistribution C 8 := by
 include h24 hsd h4 h8 in
 theorem sum_eq (f : ℕ → ℕ) :
     ∑ c ∈ words C, f (hammingNorm c) =
-      f 0 * weightDistribution C 0 + f 8 * weightDistribution C 8 + f 12 * weightDistribution C 12 + f 16 * weightDistribution C 16 + f 24 * weightDistribution C 24 := by
+      f 0 * weightDistribution C 0 + f 8 * weightDistribution C 8 + f 12 * weightDistribution C 12 +
+        f 16 * weightDistribution C 16 + f 24 * weightDistribution C 24 := by
   rw [← sum_fiberwise_of_maps_to (g := hammingNorm) (t := {0, 8, 12, 16, 24})
     fun c hc => weight_mem h24 hsd h4 h8 (mem_words.1 hc)]
   have : ∀ w, ∑ c ∈ (words C).filter (fun c => hammingNorm c = w), f (hammingNorm c) =
       f w * weightDistribution C w := by
     intro w
-    rw [sum_congr rfl fun c hc => by rw [(mem_filter.1 hc).2], sum_const, smul_eq_mul, weightDistribution,
+    rw [sum_congr rfl fun c hc => by rw [(mem_filter.1 hc).2], sum_const, smul_eq_mul,
+      weightDistribution,
       mul_comm]
   simp only [this]
   rw [sum_insert (by decide), sum_insert (by decide), sum_insert (by decide),
@@ -215,7 +218,8 @@ theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : �
       · left
         exact ⟨by simp [F2.support, h1], hiT⟩
   have := (card_le_card hss).trans (card_union_le _ _)
-  rw [F2.card_support, card_sdiff_of_subset hTc, card_sdiff_of_subset hTc', F2.card_support, F2.card_support,
+  rw [F2.card_support, card_sdiff_of_subset hTc, card_sdiff_of_subset hTc', F2.card_support,
+    F2.card_support,
     hw, hw', hT] at this
   omega
 

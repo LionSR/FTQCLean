@@ -40,7 +40,8 @@ sides are `Z_a`. -/
 theorem cz_eq_pauli_sum (a b : ι) :
     cz a b = (1 / 2 : ℂ) • (1 + Pauli.toMatrix (Pauli.Z a) + Pauli.toMatrix (Pauli.Z b) -
       Pauli.toMatrix (Pauli.Z a) * Pauli.toMatrix (Pauli.Z b)) := by
-  rw [cz, Pauli.toMatrix_Z_eq_diagonal, Pauli.toMatrix_Z_eq_diagonal, diagonal_mul_diagonal, ← diagonal_one]
+  rw [cz, Pauli.toMatrix_Z_eq_diagonal, Pauli.toMatrix_Z_eq_diagonal, diagonal_mul_diagonal,
+    ← diagonal_one]
   simp only [diagonal_add, diagonal_sub, ← diagonal_smul]
   congr 1
   funext s

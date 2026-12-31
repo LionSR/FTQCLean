@@ -472,7 +472,8 @@ theorem ket0_zero_ne : C.ket0 0 ≠ 0 := by
   have e : ∀ g : QX → F2, ((bitSign ((0 : QX → F2) ⬝ᵥ g) • shift (C.HXᵀ *ᵥ g)) *ᵥ
       (Pi.single 0 1 : (P → F2) → ℂ)) 0 = if C.HXᵀ *ᵥ g = 0 then 1 else 0 := by
     intro g
-    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct, zero_add]
+    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct,
+      zero_add]
     simp [bitSign, Pi.single_apply]
   simp only [e]
   rw [Finset.sum_boole]

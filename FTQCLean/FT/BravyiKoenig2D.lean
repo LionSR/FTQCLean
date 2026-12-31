@@ -60,7 +60,8 @@ open BPT
 variable {L : ℕ}
 
 /-- The `ℓ^∞` distance of the grid. -/
-def gdist (p q : Fin L × Fin L) : ℕ := max (LocalCode.ad p.1.val q.1.val) (LocalCode.ad p.2.val q.2.val)
+def gdist (p q : Fin L × Fin L) : ℕ := max (LocalCode.ad p.1.val q.1.val) (LocalCode.ad p.2.val
+    q.2.val)
 
 theorem isDist_gdist : IsDist (gdist (L := L)) where
   refl _ := by simp only [gdist, LocalCode.ad, Nat.sub_self, add_zero, max_self]
@@ -210,7 +211,8 @@ def cornerPiece (L c : ℕ) (g : Fin L × Fin L) : Finset (Fin L × Fin L) :=
   Finset.univ.filter fun p => LocalCode.ad p.1.val g.1.val ≤ c ∧ LocalCode.ad p.2.val g.2.val ≤ c
 
 theorem mem_cornerPiece {c : ℕ} {g p : Fin L × Fin L} :
-    p ∈ cornerPiece L c g ↔ LocalCode.ad p.1.val g.1.val ≤ c ∧ LocalCode.ad p.2.val g.2.val ≤ c := by
+    p ∈ cornerPiece L c g ↔
+      LocalCode.ad p.1.val g.1.val ≤ c ∧ LocalCode.ad p.2.val g.2.val ≤ c := by
   simp [cornerPiece]
 
 /-- The part of the edge region along the vertical line `x`, in the `l`-th row of tiles. -/
