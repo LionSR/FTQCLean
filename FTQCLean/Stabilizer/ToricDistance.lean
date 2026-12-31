@@ -29,7 +29,7 @@ cycles (the coordinate `k`-tori) and of full vertex cochains with single edges.
 * `BasedComplex.hasSysLE_toricComplex`, `BasedComplex.hasCosysLE_toricComplex`: both bounds are
   attained for `k ≤ D`.
 * `BasedComplex.zDistance_toricComplex_css`, `BasedComplex.xDistance_toricComplex_css`.
-* `BasedComplex.card_qubits_toric4D_css`, `BasedComplex.distance_toric4D_css`,
+* `BasedComplex.card_qubits_toric4D`, `BasedComplex.distance_toric4D_css`,
   `BasedComplex.toric4D_css_parameters`: the 4D toric code is a `[[6L⁴, 6, L²]]` code.
 -/
 
@@ -327,11 +327,6 @@ theorem distance_toricComplex_css {D i : ℕ} (hi : i + 1 ≤ D) :
 
 /-! ### The 4D toric code -/
 
-/-- **The 4D toric code has `6L⁴` qubits** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1,
-L334–336): the 2-cells of `(ℤ/L)⁴`. -/
-theorem card_qubits_toric4D_css : Fintype.card ((toric4D L hL).Cell 2) = 6 * L ^ 4 :=
-  card_cell_toricComplex L hL 4 2
-
 /-- **The 4D toric code has distance `L²`** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1,
 L334–336): its minimal logical operators are the coordinate 2-tori, of `L²` plaquettes, on both
 the `X` and the `Z` side. -/
@@ -344,7 +339,7 @@ theorem toric4D_css_parameters :
     Fintype.card ((toric4D L hL).Cell 2) = 6 * L ^ 4 ∧
       ((toric4D L hL).css 1).toStabCode.numLogical = 6 ∧
       ((toric4D L hL).css 1).toStabCode.distance = (L ^ 2 : ℕ) :=
-  ⟨card_qubits_toric4D_css L hL, numLogical_toric4D_css L hL, distance_toric4D_css L hL⟩
+  ⟨card_qubits_toric4D L hL, numLogical_toric4D_css L hL, distance_toric4D_css L hL⟩
 
 end Torus
 

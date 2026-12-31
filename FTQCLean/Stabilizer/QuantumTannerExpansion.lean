@@ -43,11 +43,6 @@ theorem isRegular_L11 : Bipartite.IsRegular (L11 A B) (A.card * B.card) :=
   card_filter_label isChart_11
 
 omit [DecidableEq G] in
-/-- Right translation permutes the group. -/
-theorem sum_mul_right (v : G → ℝ) (b : G) : ∑ g, v (g * b) = ∑ g, v g :=
-  Fintype.sum_equiv (Equiv.mulRight b) _ _ fun _ => rfl
-
-omit [DecidableEq G] in
 /-- Left translation permutes the group. -/
 theorem sum_mul_left (v : G → ℝ) (a : G) : ∑ g, v (a * g) = ∑ g, v g :=
   Fintype.sum_equiv (Equiv.mulLeft a) _ _ fun _ => rfl
@@ -64,7 +59,8 @@ omit [DecidableEq G] in
 theorem sum_rightOp_eq_zero {v : G → ℝ} (hv : ∑ g, v g = 0) : ∑ g, rightOp B v g = 0 := by
   unfold rightOp
   rw [Finset.sum_comm]
-  exact Finset.sum_eq_zero fun b _ => by rw [sum_mul_right, hv]
+  exact Finset.sum_eq_zero fun b _ => by rw [(Equiv.sum_comp (Equiv.mulRight b) v : ∑ g, v (g * b) =
+      _), hv]
 
 omit [DecidableEq G] in
 /-- The biadjacency form of the square graph is `⟨u, L_A R_B v⟩`. -/

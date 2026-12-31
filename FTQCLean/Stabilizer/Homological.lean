@@ -1045,14 +1045,14 @@ def tensorMat {C₁ C₁' C₂ C₂' : BasedComplex}
     else
       0
 
-private theorem tensorMat_apply_same {C₁ C₁' C₂ C₂' : BasedComplex}
+theorem tensorMat_apply_same {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} (u : Antidiag k)
     (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell u.val.1 × C₂.Cell u.val.2) :
     tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.val.1 ⊗ₖ P₂ u.val.2) p q :=
   dite_eq_left rfl
 
-private theorem tensorMat_apply_ne {C₁ C₁' C₂ C₂' : BasedComplex}
+theorem tensorMat_apply_ne {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} {u w : Antidiag k} (h : w ≠ u)
     (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell w.val.1 × C₂.Cell w.val.2) :

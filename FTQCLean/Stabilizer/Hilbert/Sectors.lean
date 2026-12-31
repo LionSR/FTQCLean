@@ -270,4 +270,15 @@ theorem forall_mulVec_eq_iff {P Q : Pauli ι} :
       _ = toMatrix Q *ᵥ ψ := by
         rw [Matrix.mulVec_mulVec, ← map_mul, mul_inv_cancel_left]
 
+/-- An operator which is an element of the stabilizer up to a phase acts on the code space as a
+phase (Gottesman, Section 3.4.2). -/
+theorem exists_mulVec_eq_smul_of_toSymp_mem_hat {P : Pauli ι} (h : P.toSymp ∈ S.hat) :
+    ∃ a : ZMod 4, ∀ ψ ∈ S.codeSpace, toMatrix P *ᵥ ψ = Complex.I ^ a.val • ψ := by
+  obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 h
+  refine ⟨-a, fun ψ hψ => ?_⟩
+  have hPa : P = scalar (-a) * (scalar a * P) := by
+    rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
+  rw [hPa, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec,
+    hψ _ ha]
+
 end StabCode

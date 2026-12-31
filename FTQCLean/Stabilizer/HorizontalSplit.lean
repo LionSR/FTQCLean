@@ -208,22 +208,6 @@ theorem dressedDistGE {dX dZ : ℕ}
 
 /-! ### Relabelling the qubits -/
 
-omit S in
-theorem mem_dual_comap {e : ι ≃ κ} {D : LinearCode F2 ι} {y : κ → F2} :
-    y ∈ LinearCode.dual (D.comap (LinearEquiv.funCongrLeft F2 F2 e).toLinearMap) ↔
-      y ∘ e ∈ D.dual := by
-  rw [LinearCode.mem_dual, LinearCode.mem_dual]
-  constructor
-  · intro h z hz
-    have h1 := h (z ∘ e.symm) (by
-      change (z ∘ e.symm) ∘ e ∈ D
-      simpa [Function.comp_assoc] using hz)
-    rwa [comp_equiv_symm_dotProduct] at h1
-  · intro h w hw
-    have h1 := h (w ∘ e) hw
-    rwa [← comp_equiv_symm_dotProduct, Function.comp_assoc, Equiv.self_comp_symm,
-      Function.comp_id] at h1
-
 omit [Fintype ι] [Fintype κ] S in
 theorem mem_sup_comap {e : ι ≃ κ} {D D' : LinearCode F2 ι} {y : κ → F2} :
     y ∈ D.comap (LinearEquiv.funCongrLeft F2 F2 e).toLinearMap ⊔

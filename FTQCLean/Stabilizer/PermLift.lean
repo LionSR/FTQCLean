@@ -1694,6 +1694,22 @@ end SparseRankCertificate
 
 /-! ### Certified instance 1: non-abelian `[[64, 34, 4]]` Kasai APM-LDPC code -/
 
+namespace AllApm
+
+variable {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
+
+/-- A check of the block matrix of affine permutations sums the word at the variable of each block
+column that lies in this check. -/
+theorem mulVec_apply (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J)
+    (x : ZMod P) :
+    (blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v) (i, x) = ∑ j, v (j, (A i j).eval x) := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have h := AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
+  simpa only [Matrix.mulVec, dotProduct] using h
+
+end AllApm
+
 namespace ApmSmall64
 
 /-- Left-half affine permutations `F : ZMod 4 → AffinePerm 8` (non-circulant, with `F 0` breaking
@@ -1859,19 +1875,11 @@ def logicalZ : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
 def anticommX : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
   finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 0), (Sum.inl 1, 4)}
 
-private theorem allApm_mulVec_apply {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
-    (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J) (x : ZMod P) :
-    (blockMatrix (fun i' j => (A i' j).toMatrix) *ᵥ v) (i, x) =
-      ∑ j : κ, v (j, (A i j).eval x) := by
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix_apply]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  exact AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
-
 private theorem allApm_mulVec_eq_zero {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
     {A : Fin J → κ → AffinePerm P} {v : κ × ZMod P → F2}
     (h : ∀ i x, ∑ j, v (j, (A i j).eval x) = 0) :
     blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v = 0 :=
-  funext fun ⟨i, x⟩ => (allApm_mulVec_apply A v i x).trans (h i x)
+  funext fun ⟨i, x⟩ => (AllApm.mulVec_apply A v i x).trans (h i x)
 
 private theorem logicalX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ logicalX = 0 :=
   allApm_mulVec_eq_zero (by decide)

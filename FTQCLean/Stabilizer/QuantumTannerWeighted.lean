@@ -23,6 +23,8 @@ open Finset LinearCode CayleyFamily
 
 namespace QuantumTanner
 
+open SingleShot (ov)
+
 variable {G : Type*} [Group G] [Fintype G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 variable {Δ : ℕ} {c ρ ε α : ℝ}

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.QuantumTannerTypes
+import FTQCLean.Classical.LDPC.SingleShot
 
 /-!
 # Line decompositions of the mismatch
@@ -35,6 +36,8 @@ open Finset LinearCode
 
 namespace QuantumTanner
 
+open SingleShot (ov)
+
 variable {G : Type*} [Group G] [Fintype G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 
@@ -43,9 +46,6 @@ variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 section Overlap
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The overlap of two binary words: the positions where both are nonzero. -/
-def ov (x y : ι → F2) : ℕ := #{p | x p ≠ 0 ∧ y p ≠ 0}
 
 /-- `|x + y| + 2 ov(x, y) = |x| + |y|` over `F₂`. -/
 theorem hammingNorm_add_add_ov (x y : ι → F2) :

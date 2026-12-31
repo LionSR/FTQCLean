@@ -308,6 +308,14 @@ theorem isSymplecticFamily_single [DecidableEq ι] :
   apply_z_x_self i := by simp
   apply_z_x_of_ne i j hij := by simp [hij]
 
+/-- The symplectic dual of a sum of subspaces is the intersection of their duals. -/
+theorem dual_sup (V W : Submodule K (Symp ι K)) : dual (V ⊔ W) = dual V ⊓ dual W :=
+  LinearMap.BilinForm.orthogonal_sup
+
+/-- The symplectic dual of an intersection of subspaces is the sum of their duals. -/
+theorem dual_inf (V W : Submodule K (Symp ι K)) : dual (V ⊓ W) = dual V ⊔ dual W :=
+  LinearMap.BilinForm.orthogonal_inf_of_nondegenerate form_nondegenerate form_isRefl
+
 end Dual
 
 end Symp

@@ -75,7 +75,7 @@ theorem dual_bot_eq : Symp.dual (⊥ : Submodule F2 (Symp ι F2)) = ⊤ :=
     rw [(Submodule.mem_bot _).1 hw, map_zero, LinearMap.zero_apply]
 
 /-- A vector is orthogonal to the span of a set iff it is orthogonal to each element. -/
-theorem mem_dual_span_iff {s : Set (Symp ι F2)} {u : Symp ι F2} :
+theorem mem_dual_span {s : Set (Symp ι F2)} {u : Symp ι F2} :
     u ∈ Symp.dual (Submodule.span F2 s) ↔ ∀ x ∈ s, Symp.form x u = 0 := by
   refine ⟨fun h x hx => Symp.mem_dual.1 h x (Submodule.subset_span hx), fun h => ?_⟩
   have hle : Submodule.span F2 s ≤ LinearMap.ker (Symp.form.flip u) :=
@@ -165,7 +165,7 @@ theorem mem_foldl_measureHat_of_mem (V : Submodule F2 (Symp ι F2)) (ps : List (
     (hps : ∀ p ∈ ps, ∀ q ∈ ps, Symp.form p q = 0) {u : Symp ι F2} (hu : u ∈ V)
     (hpu : ∀ p ∈ ps, Symp.form p u = 0) : u ∈ ps.foldl measureHat V := by
   rw [foldl_measureHat_eq V ps hps]
-  exact Submodule.mem_sup_right ⟨hu, mem_dual_span_iff.2 hpu⟩
+  exact Submodule.mem_sup_right ⟨hu, mem_dual_span.2 hpu⟩
 
 /-- Two `Z`-type classes are orthogonal. -/
 theorem form_mk_zero_mk_zero (a b : ι → F2) : Symp.form (Symp.mk 0 a) (Symp.mk 0 b) = 0 := by

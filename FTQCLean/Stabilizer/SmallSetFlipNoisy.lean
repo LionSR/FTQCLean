@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.SmallSetFlipHGP
+import FTQCLean.Classical.LDPC.SingleShot
 
 /-!
 # The small-set-flip decoder of quantum expander codes with noisy syndromes
@@ -125,10 +126,6 @@ def wNorm (w : ι → ℕ) (e : ι → F2) : ℕ := ∑ q, if e q ≠ 0 then w q
 /-- The weighted weight of the common support of `a` and `b`. -/
 def wMeet (w : ι → ℕ) (a b : ι → F2) : ℕ := ∑ q, if a q ≠ 0 ∧ b q ≠ 0 then w q else 0
 
-/-- The size of the common support of two vectors (FGL, arXiv:1808.03821, §3.2: `|σ ∩ σ_X(F)|`).
--/
-def meet (a b : ι → F2) : ℕ := (univ.filter fun q ↦ a q ≠ 0 ∧ b q ≠ 0).card
-
 /-- `N(a + b) + 2 N(a ∧ b) = N(a) + N(b)` (FGL, arXiv:1808.03821, §3.2,
 `‖E₁ ⊕ E₂‖ = ‖E₁‖ + ‖E₂‖ - 2 ‖E₁ ∩ E₂‖`). -/
 theorem wNorm_add_add_two_mul (w : ι → ℕ) (a b : ι → F2) :
@@ -212,22 +209,10 @@ theorem wNorm_le_mul_hammingNorm {w : ι → ℕ} {a : ℕ} (hw : ∀ q, w q ≤
   · simp [h, hw q]
   · simp [h]
 
-/-- The common support of `s` with a sum is covered by the common supports with the summands
-(FGL, arXiv:1808.03821, §3.2: `S ≥ |σ ∩ σ_X(E)|`). -/
-theorem meet_add_le (s t₁ t₂ : ι → F2) : meet s (t₁ + t₂) ≤ meet s t₁ + meet s t₂ := by
-  classical
-  refine (card_le_card fun q hq ↦ ?_).trans (card_union_le _ _)
-  obtain ⟨-, hs, ht⟩ := mem_filter.1 hq
-  by_cases h₁ : t₁ q ≠ 0
-  · exact mem_union_left _ (mem_filter.2 ⟨mem_univ _, hs, h₁⟩)
-  · refine mem_union_right _ (mem_filter.2 ⟨mem_univ _, hs, ?_⟩)
-    intro h₂
-    exact ht (by simp [not_not.1 h₁, h₂])
-
 /-- `|x| ≤ |(x + D) ∧ x| + |D|` (FGL, arXiv:1808.03821, §3.2:
 `|(σ_X(E) ⊕ D) ∩ σ_X(E)| = |σ_X(E)| - |D ∩ σ_X(E)|`). -/
 theorem hammingNorm_le_meet_add (x D : ι → F2) :
-    hammingNorm x ≤ meet (x + D) x + hammingNorm D := by
+    hammingNorm x ≤ SingleShot.ov (x + D) x + hammingNorm D := by
   classical
   refine (card_le_card fun q hq ↦ ?_).trans (card_union_le _ _)
   have hx := (mem_filter.1 hq).2
@@ -238,9 +223,9 @@ theorem hammingNorm_le_meet_add (x D : ι → F2) :
 /-- A flip that does not decrease `|s|` meets `s` on at most half of its syndrome (FGL,
 arXiv:1808.03821, §3.2, `Δ(σ, F) = 2 |σ ∩ σ_X(F)| - |σ_X(F)|`). -/
 theorem two_mul_meet_le {s t : ι → F2} (h : hammingNorm s ≤ hammingNorm (s + t)) :
-    2 * meet s t ≤ hammingNorm t := by
+    2 * SingleShot.ov s t ≤ hammingNorm t := by
   have := hammingNorm_add_add_two_mul s t
-  rw [← meet] at this
+  rw [← SingleShot.ov] at this
   omega
 
 end Weighted
@@ -687,7 +672,7 @@ theorem peel_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ�
     (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (hem : hammingNorm e ≤ min m₁ m₂)
     (hred : ∀ g, wNorm (hgpWeight Δ₁ Δ₂) e ≤
       wNorm (hgpWeight Δ₁ Δ₂) (e + (hgpHZ H₁ H₂).row g)) :
-    ∃ T U : ℕ, meet s (hgpHX H₁ H₂ *ᵥ e) ≤ U ∧ 2 * U ≤ T ∧
+    ∃ T U : ℕ, SingleShot.ov s (hgpHX H₁ H₂ *ᵥ e) ≤ U ∧ 2 * U ≤ T ∧
       (T : ℝ) ≤ hammingNorm (hgpHX H₁ H₂ *ᵥ e) + 4 * δ * wNorm (hgpWeight Δ₁ Δ₂) e ∧
       wNorm (hgpWeight Δ₁ Δ₂) e ≤ 2 * T := by
   induction hn : wNorm (hgpWeight Δ₁ Δ₂) e using Nat.strong_induction_on generalizing e with
@@ -695,7 +680,7 @@ theorem peel_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ�
     by_cases he : e = 0
     · subst he
       refine ⟨0, 0, ?_, le_rfl, ?_, ?_⟩
-      · simp [meet]
+      · simp [SingleShot.ov]
       · simp [← hn]
       · simp [← hn]
     obtain ⟨F, hF, hFe, hpos, h2F, hdec⟩ := exists_subflip_hgp hL hδ0 he hem hred
@@ -703,11 +688,12 @@ theorem peel_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ�
     obtain ⟨T, U, h1, h2, h3, h4⟩ := ih _ (by omega) (e + F)
       ((hammingNorm_add_le_of_subset hFe).trans hem)
       (fun g ↦ wNorm_le_wNorm_add_of_subset (add_subset_of_subset hFe) (hred g)) rfl
-    refine ⟨T + hammingNorm (hgpHX H₁ H₂ *ᵥ F), U + meet s (hgpHX H₁ H₂ *ᵥ F), ?_, ?_, ?_, ?_⟩
+    refine ⟨T + hammingNorm (hgpHX H₁ H₂ *ᵥ F), U + SingleShot.ov s (hgpHX H₁ H₂ *ᵥ F), ?_, ?_, ?_,
+        ?_⟩
     · have heq : hgpHX H₁ H₂ *ᵥ e = hgpHX H₁ H₂ *ᵥ (e + F) + hgpHX H₁ H₂ *ᵥ F := by
         rw [mulVec_add, add_assoc, F2.vec_add_self, add_zero]
       rw [heq]
-      exact (meet_add_le _ _ _).trans (by omega)
+      exact (SingleShot.ov_add_le _ _ _).trans (by omega)
     · have := two_mul_meet_le (hs F hF)
       omega
     · have hsub' : (wNorm (hgpWeight Δ₁ Δ₂) (e + F) : ℝ) + wNorm (hgpWeight Δ₁ Δ₂) F =

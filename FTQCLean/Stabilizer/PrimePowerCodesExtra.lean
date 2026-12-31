@@ -595,13 +595,6 @@ theorem blockPower_innerEncoder (D : TraceDualBasis (ZMod 2) F κ) (L : T.Logica
   ext x y
   rfl
 
-/-- Every element of `T` fixes the encoder of `L`. -/
-theorem toMatrix_mul_encoderMatrix_of_mem (L : T.LogicalFrame κ) (z : L.ZeroState)
-    {M : Pauli ι₂} (hM : M ∈ T) : toMatrix M * L.encoderMatrix z = L.encoderMatrix z := by
-  have h := L.toMatrix_mul_encoderMatrix z ⟨M, T.mem_normalizer_of_mem hM⟩
-  rw [L.logicalHom_eq_one_iff.2 hM, map_one, Matrix.mul_one] at h
-  exact h
-
 omit [Fintype F] [DecidableEq F] in
 /-- Block stabilizers fix the block power of the inner encoder. -/
 theorem toMatrix_blockProd_mul_blockPower_innerEncoder (D : TraceDualBasis (ZMod 2) F κ)
@@ -611,7 +604,7 @@ theorem toMatrix_blockProd_mul_blockPower_innerEncoder (D : TraceDualBasis (ZMod
   rw [toMatrix_blockProd_mul_blockPower']
   have h : ∀ i, toMatrix (M i) * innerEncoder D L z = innerEncoder D L z := fun i => by
     rw [innerEncoder]
-    conv_rhs => rw [← toMatrix_mul_encoderMatrix_of_mem L z (hM i)]
+    conv_rhs => rw [← L.toMatrix_mul_encoderMatrix_of_mem z (hM i)]
     ext a b
     simp [Matrix.mul_apply]
   simp_rw [h]

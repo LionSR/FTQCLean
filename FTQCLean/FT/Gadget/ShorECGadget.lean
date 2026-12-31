@@ -489,17 +489,6 @@ theorem decodeOut_smul_smul {Λ K B : Type*} [Fintype K] [Fintype B] (D : K → 
     decodeOut D W (a • u) (a • v) = decodeOut D W u v := by
   rw [decodeOut_smul_left, decodeOut_smul_right, smul_smul, ha, one_smul]
 
-omit [DecidableEq lam] [Fintype κ] [DecidableEq κ] in
-/-- An element of `S` up to phase acts on all code states by one phase. -/
-theorem exists_forall_toMatrix_mulVec_eq {P : Pauli ι} (hP : P.toSymp ∈ S.hat) :
-    ∃ k : ZMod 4, ∀ ψ ∈ S.codeSpace, toMatrix P *ᵥ ψ = Complex.I ^ k.val • ψ := by
-  obtain ⟨a, ha⟩ := StabCode.toSymp_mem_hat_iff.1 hP
-  refine ⟨-a, fun ψ hψ => ?_⟩
-  have hPe : P = GenPauli.scalar (-a) * (GenPauli.scalar a * P) := by
-    rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
-  rw [hPe, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec,
-    StabCode.mem_codeSpace.1 hψ _ ha]
-
 variable (z : F.toLogicalFrame.ZeroState)
 
 omit [DecidableEq κ] in
@@ -588,7 +577,7 @@ theorem ecB (hmin : F.IsMinWeight) (hd : S.DistGE 3) {σ r : Unit → ℕ} (hrσ
     obtain ⟨G, N, hout, hG, hN, hNw⟩ := (toRun F Φ P δ (F.dec s) hP hΦ).ecB_card hmin (by
       change (F.dec s).weight + _ ≤ 1
       omega)
-    obtain ⟨k, hk⟩ := exists_forall_toMatrix_mulVec_eq (hd N hN (by omega))
+    obtain ⟨k, hk⟩ := StabCode.exists_mulVec_eq_smul_of_toSymp_mem_hat (hd N hN (by omega))
     rw [← mul_toRun_out F hP hΦ, hout, ← mul_assoc, map_mul, ← mulVec_mulVec, ← mulVec_mulVec,
       hk _ (hmem φ), hk _ (hmem φ'), mulVec_smul, mulVec_smul,
       decodeOut_smul_smul _ _ (I_pow_mul_star_I_pow _),
