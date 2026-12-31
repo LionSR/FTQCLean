@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.FT.Threshold.SteaneScheduleBranches
 
 /-!
@@ -61,19 +62,8 @@ theorem residual_one (v : Label) (h : (pauli v).weight ≤ 1) : residual v = 1 :
     GenPauli.ofX_x, GenPauli.ofZ_x, GenPauli.ofX_z, GenPauli.ofZ_z, add_zero, zero_add, hx, hz]
   exact inv_mul_cancel _
 
-/-- Squared mass on the physical computational register. -/
-noncomputable def mass {B : Type*} [Fintype B] (v : B → ℂ) : ℝ := ∑ b, Complex.normSq (v b)
-
-theorem mass_unitary {B : Type*} [Fintype B] [DecidableEq B] (U : Matrix B B ℂ)
-    (hU : U ∈ Matrix.unitaryGroup B ℂ) (v : B → ℂ) : mass (U *ᵥ v) = mass v := by
-  have eq := Matrix.star_mulVec_dotProduct_mulVec_of_isometry
-    (Matrix.mem_unitaryGroup_iff'.mp hU) v v
-  have re (x : B → ℂ) : (star x ⬝ᵥ x).re = mass x := by
-    simp [mass, dotProduct, Complex.mul_re, Complex.normSq_apply]
-  exact (re _).symm.trans ((congrArg Complex.re eq).trans (re _))
-
-theorem zeroKet_mass : mass zeroKet = 1 := by
+theorem zeroKet_mass : vecNormSq zeroKet = 1 := by
   have eq := congrArg Complex.re zeroKet_norm
-  simpa [mass, dotProduct, Complex.mul_re, Complex.normSq_apply] using eq
+  simpa [vecNormSq, dotProduct, Complex.mul_re, Complex.normSq_apply] using eq
 
 end Steane713.Syndrome.PauliHistory

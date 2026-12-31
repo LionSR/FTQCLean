@@ -93,7 +93,7 @@ open CSSTower HTower PhaseTower
 /-! ### Bits of a block -/
 
 /-- The parity of a word of `F2`, as a bit. -/
-theorem sum_w3 (w : Fin 3 → F2) : ∑ i, w i = F2.ofBool (par3 fun i => MTower.tb (w i)) := by
+theorem sum_w3 (w : Fin 3 → F2) : ∑ i, w i = F2.ofBool (par3 fun i => F2.toBool (w i)) := by
   revert w; decide
 
 theorem card_par3 (b : F2) : Fintype.card {w : W3 // F2.ofBool (par3 w) = b} = 4 := by
@@ -107,7 +107,7 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)}
 
 /-- The word of the data block `q` of a basis state of `PFT(D)`. -/
-def pblk (y : PQ P → F2) (q : Q) : W3 := fun i => MTower.tb (y (Sum.inl (q, i)))
+def pblk (y : PQ P → F2) (q : Q) : W3 := fun i => F2.toBool (y (Sum.inl (q, i)))
 
 /-- **A valid basis state**: the ancillas are `0` (each data block may hold any word). -/
 def Valid (y : PQ P → F2) : Prop := ∀ b, y (Sum.inr b) = 0
@@ -164,15 +164,15 @@ def fibEquiv (z : Q → F2) :
     ⟨fun _ => rfl, funext fun q => by
       have e : pblk (P := P) (fun p => Sum.elim (fun x => F2.ofBool ((f x.1).val x.2)) (fun _ => 0)
         p) q =
-          (f q).val := funext fun i => MTower.tb_bf _
+          (f q).val := funext fun i => F2.toBool_ofBool _
       rw [lval, e]; exact (f q).property⟩⟩
   left_inv y := Subtype.ext (funext fun p => by
     rcases p with ⟨q, i⟩ | b
-    · exact MTower.bf_tb _
+    · exact F2.ofBool_decide _
     · exact (y.property.1 b).symm)
   right_inv f := funext fun q => Subtype.ext (funext fun i => by
-    change MTower.tb (F2.ofBool ((f q).val i)) = (f q).val i
-    exact MTower.tb_bf _)
+    change F2.toBool (F2.ofBool ((f q).val i)) = (f q).val i
+    exact F2.toBool_ofBool _)
 
 /-- **`4 ^ |Q|` valid basis states of each logical value.** -/
 theorem card_fiber (z : Q → F2) :
@@ -243,7 +243,7 @@ theorem lval_add {s s' : Bool} (hL : LiftP (P := P) (s, u, v) (s', U, V)) (y : P
   funext q
   have e : pblk (y + toF U) q = pblk y q + bU (s', U, V) q := by
     funext i
-    simp only [pblk, Pi.add_apply, toF_apply, MTower.tb_add, MTower.tb_bf, bU]
+    simp only [pblk, Pi.add_apply, toF_apply, F2.toBool_add, F2.toBool_ofBool, bU]
   simp only [lval, e, par3_add, (hL.2.1 q).1, bf_add, Pi.add_apply, toF_apply]
 
 variable [Fintype Q] [Fintype L]

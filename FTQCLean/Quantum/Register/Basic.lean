@@ -41,6 +41,9 @@ Source: Gottesman, Sections 1.3 and 2.4.2 (registers, p. 32), Section 9.1 (block
 
 * `Register.cut`: the cut of a configuration along a set of sites.
 * `Register.blocks`: configurations of `κ × ι` as `κ`-tuples of configurations of `ι`.
+* `Register.snocSites`: the sites of `l` levels and one more position as the sites of `l + 1`
+  levels.
+* `Matrix.kronVec`, `Matrix.piVec`: product vectors of two vectors and of a family of vectors.
 * `Matrix.placeOn`: the operator `K ⊗ 1` for `K` acting on the sites of `S`.
 * `Matrix.reducedOn`: the partial trace over the sites outside `S`.
 * `Matrix.piKron`: the product operator `⨂ i, K i` of a family of single-site matrices,
@@ -129,6 +132,30 @@ def snocSites (ι : Type*) (l : ℕ) : (Fin l → ι) × ι ≃ (Fin (l + 1) →
 end Register
 
 namespace Matrix
+
+section ProductVectors
+
+variable {X Y X' Y' : Type*}
+
+/-- The product vector `ψ ⊗ φ` of two vectors. -/
+def kronVec (ψ : X → ℂ) (φ : Y → ℂ) : X × Y → ℂ := fun p => ψ p.1 * φ p.2
+
+/-- A Kronecker product of matrices acts factorwise on a product vector. -/
+theorem kronecker_mulVec_kronVec [Fintype X] [Fintype Y] (A : Matrix X' X ℂ) (B : Matrix Y' Y ℂ)
+    (ψ : X → ℂ) (φ : Y → ℂ) : (A ⊗ₖ B) *ᵥ kronVec ψ φ = kronVec (A *ᵥ ψ) (B *ᵥ φ) := by
+  funext p
+  simp only [mulVec, dotProduct, kronVec, kroneckerMap_apply, Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_mul_mul_comm _ _ _ _
+
+theorem kronVec_zero (ψ : X → ℂ) : kronVec ψ (0 : Y → ℂ) = 0 := by
+  funext p
+  exact mul_zero _
+
+/-- The product vector `⨂_i φ_i` of a family of vectors. -/
+def piVec {κ X : Type*} [Fintype κ] (φ : κ → X → ℂ) : (κ → X) → ℂ := fun x => ∏ i, φ i (x i)
+
+end ProductVectors
 
 section Cut
 

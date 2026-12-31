@@ -43,7 +43,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- A Clifford unitary: a unitary that conjugates every Hermitian Pauli matrix to plus or minus
 a Hermitian Pauli matrix (the normalizer of the Pauli group, arXiv:2611.34872,
 Preliminaries). -/
-structure IsClifford (U : Op ι) : Prop where
+structure IsClifford (U : QubitOp ι) : Prop where
   conjTranspose_mul_self : Uᴴ * U = 1
   mul_conjTranspose_self : U * Uᴴ = 1
   conj_pauli : ∀ v, ∃ w, U * pauli v * Uᴴ = pauli w ∨ U * pauli v * Uᴴ = -pauli w
@@ -59,7 +59,7 @@ theorem conjLin_apply {α β : Type*} [Fintype α] (A : Matrix β α ℂ) (X : M
     conjLin A X = A * X * Aᴴ := rfl
 
 /-- A conjugate of a state by a matrix with `Aᴴ A = 1` is a state. -/
-theorem IsState.conj {κ : Type*} [Fintype κ] [DecidableEq κ] {ω : Op ι} (hω : IsState ω)
+theorem IsState.conj {κ : Type*} [Fintype κ] [DecidableEq κ] {ω : QubitOp ι} (hω : IsState ω)
     {A : Matrix (κ → F2) (ι → F2) ℂ} (hA : Aᴴ * A = 1) : IsState (A * ω * Aᴴ) := by
   refine ⟨hω.1.mul_mul_conjTranspose_same A, ?_⟩
   rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hA, Matrix.one_mul, hω.2]
@@ -76,19 +76,19 @@ theorem sum_pushforward_mul {M : Type*} [AddCommMonoid M] [Module ℝ M]
   refine Finset.sum_congr rfl fun w _ => Finset.sum_congr rfl fun v hv => ?_
   rw [(Finset.mem_filter.1 hv).2]
 
-theorem IsClifford.choose_spec {U : Op ι} (hU : IsClifford U) (v : Symp ι F2) :
+theorem IsClifford.choose_spec {U : QubitOp ι} (hU : IsClifford U) (v : Symp ι F2) :
     U * pauli v * Uᴴ = pauli (hU.conj_pauli v).choose ∨
       U * pauli v * Uᴴ = -pauli (hU.conj_pauli v).choose :=
   (hU.conj_pauli v).choose_spec
 
 /-- The Pauli labels of the conjugated Pauli matrices. -/
-noncomputable def IsClifford.labelMap {U : Op ι} (hU : IsClifford U) (v : Symp ι F2) :
+noncomputable def IsClifford.labelMap {U : QubitOp ι} (hU : IsClifford U) (v : Symp ι F2) :
     Symp ι F2 := (hU.conj_pauli v).choose
 
 /-- Conjugating a Pauli channel by a Clifford unitary gives the Pauli channel with the
 pushforward error rates: `U E(X) U† = E'(U X U†)`. -/
-theorem IsClifford.conj_pauliChannel {U : Op ι} (hU : IsClifford U) (p : Symp ι F2 → ℝ)
-    (X : Op ι) :
+theorem IsClifford.conj_pauliChannel {U : QubitOp ι} (hU : IsClifford U) (p : Symp ι F2 → ℝ)
+    (X : QubitOp ι) :
     U * pauliChannel p X * Uᴴ = pauliChannel (pushforward hU.labelMap p) (U * X * Uᴴ) := by
   have key : ∀ v, U * (pauli v * X * pauli v) * Uᴴ =
       pauli (hU.labelMap v) * (U * X * Uᴴ) * pauli (hU.labelMap v) := by
@@ -100,14 +100,14 @@ theorem IsClifford.conj_pauliChannel {U : Op ι} (hU : IsClifford U) (p : Symp �
         ← Matrix.mul_assoc Uᴴ U, hU.conjTranspose_mul_self, Matrix.one_mul]
     rw [e]
     rcases hU.choose_spec v with h | h <;> rw [h] <;> simp [IsClifford.labelMap]
-  have hl : ∀ Y : Op ι, ∀ c : ℝ, (c : ℂ) • Y = c • Y := fun Y c => by
+  have hl : ∀ Y : QubitOp ι, ∀ c : ℝ, (c : ℂ) • Y = c • Y := fun Y c => by
     rw [← Complex.coe_smul]
   simp only [pauliChannel, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
     key, hl]
   rw [sum_pushforward_mul]
 
 /-- Clifford conjugation maps PPT Pauli channels to PPT Pauli channels. -/
-theorem IsClifford.isPPTPauli_pushforward {U : Op ι} (hU : IsClifford U) {p : Symp ι F2 → ℝ}
+theorem IsClifford.isPPTPauli_pushforward {U : QubitOp ι} (hU : IsClifford U) {p : Symp ι F2 → ℝ}
     (hp : IsPPTPauli p) : IsPPTPauli (pushforward hU.labelMap p) where
   nonneg w := Finset.sum_nonneg fun v _ => hp.nonneg v
   sum_eq_one := by
@@ -117,7 +117,7 @@ theorem IsClifford.isPPTPauli_pushforward {U : Op ι} (hU : IsClifford U) {p : S
   ppt := by
     -- `T ∘ Ad_U ∘ E ∘ Ad_U† = Ad_Ū ∘ (T ∘ E) ∘ Ad_U†`
     have h := hp.ppt.conj_comp (Uᴴ)ᵀ Uᴴ
-    refine (show (fun X : Op ι => (pauliChannel (pushforward hU.labelMap p) X)ᵀ) =
+    refine (show (fun X : QubitOp ι => (pauliChannel (pushforward hU.labelMap p) X)ᵀ) =
       fun X => (Uᴴ)ᵀ * (pauliChannel p (Uᴴ * X * Uᴴᴴ))ᵀ * ((Uᴴ)ᵀ)ᴴ from ?_) ▸ h
     funext X
     have hX : X = U * (Uᴴ * X * U) * Uᴴ := by
@@ -131,7 +131,8 @@ theorem IsClifford.isPPTPauli_pushforward {U : Op ι} (hU : IsClifford U) {p : S
     simp
 
 /-- **Theorem 1 (ii)** of arXiv:2611.34872: `B_n` is closed under Clifford unitaries. -/
-theorem conj_mem_boundSet {U : Op ι} (hU : IsClifford U) {ρ : Op ι} (hρ : ρ ∈ boundSet ι) :
+theorem conj_mem_boundSet {U : QubitOp ι} (hU : IsClifford U) {ρ : QubitOp ι}
+    (hρ : ρ ∈ boundSet ι) :
     U * ρ * Uᴴ ∈ boundSet ι := by
   have himg : conjLin U '' pptOutputs ι ⊆ pptOutputs ι := by
     rintro _ ⟨_, ⟨p, ω, hp, hω, rfl⟩, rfl⟩
@@ -180,7 +181,7 @@ noncomputable def dephasing (ι : Type*) [Fintype ι] (v : Symp ι F2) : ℝ :=
   if Symp.x v = 0 then ((2 : ℝ) ^ Fintype.card ι)⁻¹ else 0
 
 /-- The fully dephasing channel keeps the diagonal of its input. -/
-theorem pauliChannel_dephasing (X : Op ι) :
+theorem pauliChannel_dephasing (X : QubitOp ι) :
     pauliChannel (dephasing ι) X = diagonal fun s => X s s := by
   rw [pauliChannel, sum_symp]
   have hx : ∀ x : ι → F2, ∑ z : ι → F2, (dephasing ι (Symp.mk x z) : ℂ) •
@@ -236,7 +237,7 @@ theorem isPPTPauli_dephasing : IsPPTPauli (dephasing ι) where
     · simp
 
 /-- The all-zero state `|0…0⟩⟨0…0|`. -/
-noncomputable def zeroState (ι : Type*) [Fintype ι] [DecidableEq ι] : Op ι :=
+noncomputable def zeroState (ι : Type*) [Fintype ι] [DecidableEq ι] : QubitOp ι :=
   Matrix.single 0 0 1
 
 theorem isState_zeroState : IsState (zeroState ι) := by
@@ -260,11 +261,11 @@ theorem zeroState_mem_pptOutputs : zeroState ι ∈ pptOutputs ι := by
     · rfl
 
 /-- The pure stabilizer states: Clifford images of the all-zero state. -/
-def pureStab (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Op ι) :=
+def pureStab (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (QubitOp ι) :=
   {ρ | ∃ U, IsClifford U ∧ ρ = U * zeroState ι * Uᴴ}
 
 /-- The stabilizer polytope `STAB_n`: the convex hull of the pure stabilizer states. -/
-noncomputable def stabSet (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Op ι) :=
+noncomputable def stabSet (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (QubitOp ι) :=
   convexHull ℝ (pureStab ι)
 
 /-- **Theorem 1 (vi)**, first part, of arXiv:2611.34872: `STAB_n ⊆ B_n`. -/

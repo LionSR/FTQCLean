@@ -360,7 +360,7 @@ on a row of the grid, where the source says column.
 Definition \texttt{defn:circuit-noise} of \cite[SI]{X23} (circuit-level
 depolarizing noise) is formalized as a product distribution of Pauli errors
 and measurement flips (\leanid{CircuitNoise.depolarizing},
-\leanid{CircuitNoise.measFlip}); the set of faulty locations is local
+\leanid{bernoulliWeight}); the set of faulty locations is local
 stochastic with rate $p$ per location
 (\leanid{CircuitNoise.isLocalStochastic_circuitDepolarizing}; module
 \texttt{FTQCLean/FT/CircuitDepolarizingNoise.lean}).

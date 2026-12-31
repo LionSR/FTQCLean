@@ -37,7 +37,7 @@ def Admits (S : StabCode ι) (M : κ → Pauli ι) (block : J → B) (t : ℕ)
 /-- Some labeling of the available sites leads to silent failure. -/
 def CanSlip (S : StabCode ι) (M : κ → Pauli ι) (block : J → B)
     (Q : Recovery ι κ J B) (A : AcceptRule κ J) (U : Finset (J × ι)) : Prop :=
-  ∃ e, (∀ j, Symp.support (e j) ⊆ slice (Prod.mk j) U) ∧
+  ∃ e, (∀ j, Symp.support (e j) ⊆ Fintype.preimage (Prod.mk j) U) ∧
     A (fun j => sympSyndrome M (e j)) ∧ Fails S M block Q e
 
 /-- Silent-failure target for the whole schedule. A flagged run
@@ -94,7 +94,7 @@ theorem Admits.forced (h : Admits S M block t Q A) (hm : S.IsGeneratedBy M) (j :
   intro i
   by_cases hi : i = j
   · subst i
-    simpa [oneStage, slice] using ha
+    simpa [oneStage, Fintype.preimage] using ha
   simp [oneStage, hi]
 
 /-- Repeating the optimal single-stage detector suffices. -/

@@ -587,7 +587,7 @@ open HGPSSF SmallSetFlip
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
 
 /-- **The row weight of the `X`-type checks of `hgp H H`** is at most `2 D`. -/
-theorem card_row_hgpHZ_le {H : Matrix κ ι F2} {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D)
+theorem card_row_hgpHZ_le {H : Matrix κ ι F2} {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (c : ι × κ) : #(univ.filter (hgpHZ H H c · ≠ 0)) ≤ D + D := by
   refine (card_le_card_of_injOn (hgpSwapEquiv κ ι κ ι) (fun q hq => ?_)
     (hgpSwapEquiv κ ι κ ι).injective.injOn).trans (card_row_hgpHX_le hcn hrn c.swap)
@@ -604,7 +604,8 @@ assignment of slots, live blocks and transversal `CNOT`s (with at most one contr
 the `X` and `Z` effects of the counted locations have spreads of size at most `sc = 2 D` and
 multiplicities at most `K' = S₀`, the constants of `CSSProtocol.FailBound` and
 `CSSProtocol.TowerBound`. -/
-theorem exists_hgp_eff {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem exists_hgp_eff {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j)
+    ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (2 * (D + D + D - 1) + 2))
       (τZ : ι × κ → Qb κ ι → Fin (2 * (D + D + D - 1) + 2)),

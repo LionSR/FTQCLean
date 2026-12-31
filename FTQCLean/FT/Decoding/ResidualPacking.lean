@@ -416,7 +416,7 @@ theorem minimal (J : Finset V) :
     refine mem_completions.mpr ⟨empty_subset _, check_unit hi, fun F _ hf he => ?_⟩
     rcases subset_singleton_iff.mp hf with rfl | rfl
     · have := congrFun he ()
-      simp [row_sum] at this
+      simp at this
     · rfl
 
 theorem capacity_eq (J : Finset V) (p : V → ℝ) :

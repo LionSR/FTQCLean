@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.Quantum.Channel.DiamondNorm
 
@@ -102,9 +103,6 @@ open scoped Matrix.Norms.L2Operator ComplexOrder
 
 namespace WaitingAncillas
 
-/-- Operators on one qubit. -/
-abbrev M2 := Matrix (ZMod 2) (ZMod 2) ℂ
-
 /-! ### Matrix units -/
 
 theorem norm_single_one_le {k : Type} [Fintype k] [DecidableEq k] (a b : k) :
@@ -132,56 +130,57 @@ theorem norm_single_one_le {k : Type} [Fintype k] [DecidableEq k] (a b : k) :
   nlinarith [norm_nonneg (Matrix.single a b (1 : ℂ) : Matrix k k ℂ)]
 
 theorem diamondNorm_sandwich_single_le (a b c d : ZMod 2) :
-    diamondNorm (sandwich (Matrix.single a b (1 : ℂ) : M2) (Matrix.single c d 1)) ≤ 1 :=
+    diamondNorm (sandwich (Matrix.single a b (1 : ℂ) : QubitMat) (Matrix.single c d 1)) ≤ 1 :=
   (diamondNorm_sandwich_le _ _).trans (by
     nlinarith [norm_single_one_le a b, norm_single_one_le c d,
-      norm_nonneg (Matrix.single a b (1 : ℂ) : M2), norm_nonneg (Matrix.single c d (1 : ℂ) : M2)])
+      norm_nonneg (Matrix.single a b (1 : ℂ) : QubitMat), norm_nonneg (Matrix.single c d (1 : ℂ) :
+        QubitMat)])
 
 /-! ### The maps of the decomposition -/
 
 /-- The preparation (replacement) channel `X ↦ tr X • σ`: discard the qubit and prepare `σ`. -/
-noncomputable def prepMap (σ : M2) : M2 →ₗ[ℂ] M2 :=
+noncomputable def prepMap (σ : QubitMat) : QubitMat →ₗ[ℂ] QubitMat :=
   (Matrix.traceLinearMap (ZMod 2) ℂ ℂ).smulRight σ
 
-theorem prepMap_apply (σ X : M2) : prepMap σ X = X.trace • σ := rfl
+theorem prepMap_apply (σ X : QubitMat) : prepMap σ X = X.trace • σ := rfl
 
 /-- `|1⟩⟨1| - |0⟩⟨0|`. -/
-noncomputable def zdiff : M2 := Matrix.single 1 1 1 - Matrix.single 0 0 1
+noncomputable def zdiff : QubitMat := Matrix.single 1 1 1 - Matrix.single 0 0 1
 
 /-- The population part `X ↦ (η X₁₁ - (1 - η) X₀₀) (|1⟩⟨1| - |0⟩⟨0|)`, as a combination of
 sandwiches by matrix units. -/
-noncomputable def popMap (η : ℝ) : M2 →ₗ[ℂ] M2 :=
+noncomputable def popMap (η : ℝ) : QubitMat →ₗ[ℂ] QubitMat :=
   (η : ℂ) • (sandwich (Matrix.single 1 1 1) (Matrix.single 1 1 1) -
       sandwich (Matrix.single 0 1 1) (Matrix.single 0 1 1)) -
     ((1 - η : ℝ) : ℂ) • (sandwich (Matrix.single 1 0 1) (Matrix.single 1 0 1) -
       sandwich (Matrix.single 0 0 1) (Matrix.single 0 0 1))
 
 /-- The coherence part `X ↦ X₀₁ |0⟩⟨1| + X₁₀ |1⟩⟨0|`. -/
-noncomputable def cohMap : M2 →ₗ[ℂ] M2 :=
+noncomputable def cohMap : QubitMat →ₗ[ℂ] QubitMat :=
   sandwich (Matrix.single 0 0 1) (Matrix.single 1 1 1) +
     sandwich (Matrix.single 1 1 1) (Matrix.single 0 0 1)
 
-theorem m2_ext {A B : M2} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
+theorem m2_ext {A B : QubitMat} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
     (h11 : A 1 1 = B 1 1) : A = B := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     assumption
 
-theorem popMap_apply (η : ℝ) (X : M2) :
+theorem popMap_apply (η : ℝ) (X : QubitMat) :
     popMap η X = ((η : ℂ) * X 1 1 - ((1 - η : ℝ) : ℂ) * X 0 0) • zdiff := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
   apply m2_ext <;> simp [popMap, zdiff, sandwich_apply, h10, h10.symm]
   ring
 
-theorem cohMap_apply (X : M2) :
+theorem cohMap_apply (X : QubitMat) :
     cohMap X = X 0 1 • Matrix.single 0 1 1 + X 1 0 • Matrix.single 1 0 1 := by
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
   apply m2_ext <;> simp [cohMap, sandwich_apply, h10, h10.symm]
 
 theorem diamondNorm_popMap_le {η : ℝ} (hη : 0 ≤ η) (hη1 : η ≤ 1) : diamondNorm (popMap η) ≤ 2 := by
   have hs : ∀ a b c d e f g h : ZMod 2,
-      diamondNorm (sandwich (Matrix.single a b (1 : ℂ) : M2) (Matrix.single c d 1) -
-        sandwich (Matrix.single e f (1 : ℂ) : M2) (Matrix.single g h 1)) ≤ 2 :=
+      diamondNorm (sandwich (Matrix.single a b (1 : ℂ) : QubitMat) (Matrix.single c d 1) -
+        sandwich (Matrix.single e f (1 : ℂ) : QubitMat) (Matrix.single g h 1)) ≤ 2 :=
     fun a b c d e f g h => (diamondNorm_sub_le _ _).trans (by
       linarith [diamondNorm_sandwich_single_le a b c d, diamondNorm_sandwich_single_le e f g h])
   refine (diamondNorm_sub_le _ _).trans ?_
@@ -198,11 +197,11 @@ theorem diamondNorm_cohMap_le : diamondNorm cohMap ≤ 2 :=
 /-- A linear map on a qubit acts as (generalized) amplitude damping with decay probability `p`
 towards a bath whose thermal state has ground population `η`: the populations relax by
 `p (η X₁₁ - (1 - η) X₀₀)` and the coherences shrink by `√(1 - p)`. -/
-structure IsDamping (Φ : M2 →ₗ[ℂ] M2) (p η : ℝ) : Prop where
-  apply00 : ∀ X : M2, Φ X 0 0 = X 0 0 + p * (η * X 1 1 - (1 - η) * X 0 0)
-  apply11 : ∀ X : M2, Φ X 1 1 = X 1 1 + p * ((1 - η) * X 0 0 - η * X 1 1)
-  apply01 : ∀ X : M2, Φ X 0 1 = (√(1 - p) : ℝ) * X 0 1
-  apply10 : ∀ X : M2, Φ X 1 0 = (√(1 - p) : ℝ) * X 1 0
+structure IsDamping (Φ : QubitMat →ₗ[ℂ] QubitMat) (p η : ℝ) : Prop where
+  apply00 : ∀ X : QubitMat, Φ X 0 0 = X 0 0 + p * (η * X 1 1 - (1 - η) * X 0 0)
+  apply11 : ∀ X : QubitMat, Φ X 1 1 = X 1 1 + p * ((1 - η) * X 0 0 - η * X 1 1)
+  apply01 : ∀ X : QubitMat, Φ X 0 1 = (√(1 - p) : ℝ) * X 0 1
+  apply10 : ∀ X : QubitMat, Φ X 1 0 = (√(1 - p) : ℝ) * X 1 0
 
 /-- Generalized amplitude damping is a damping map. -/
 theorem isDamping_gadChannel {p η : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) :
@@ -226,7 +225,7 @@ theorem isDamping_amplitudeDamping {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
 
 namespace IsDamping
 
-variable {Φ : M2 →ₗ[ℂ] M2} {p η : ℝ}
+variable {Φ : QubitMat →ₗ[ℂ] QubitMat} {p η : ℝ}
 
 theorem map_thermal (h : IsDamping Φ p η) : Φ (thermal η) = thermal η := by
   obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
@@ -355,18 +354,15 @@ section Register
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- Operators on the register of the qubits `ι`. -/
-abbrev Op (ι : Type) := Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ
-
 /-- The map `φ` on qubit `a` of the register, the identity on the other qubits. -/
-noncomputable def onSite (a : ι) (φ : M2 →ₗ[ℂ] M2) : Op ι →ₗ[ℂ] Op ι :=
+noncomputable def onSite (a : ι) (φ : QubitMat →ₗ[ℂ] QubitMat) : QubitOp ι →ₗ[ℂ] QubitOp ι :=
   piMap (X := fun _ => ZMod 2) (Function.update (fun _ => LinearMap.id) a φ)
 
-theorem diamondNorm_onSite_le (a : ι) (φ : M2 →ₗ[ℂ] M2) :
+theorem diamondNorm_onSite_le (a : ι) (φ : QubitMat →ₗ[ℂ] QubitMat) :
     diamondNorm (onSite a φ) ≤ diamondNorm φ :=
   diamondNorm_piMap_update_id_le (X := fun _ => ZMod 2) a φ
 
-theorem onSite_sub (a : ι) (φ ψ : M2 →ₗ[ℂ] M2) :
+theorem onSite_sub (a : ι) (φ ψ : QubitMat →ₗ[ℂ] QubitMat) :
     onSite a φ - onSite a ψ = onSite a (φ - ψ) := by
   simp only [onSite, ← piMapMultilinear_apply]
   exact (MultilinearMap.map_update_sub _ _ _ _ _).symm
@@ -375,16 +371,16 @@ theorem onSite_sub (a : ι) (φ ψ : M2 →ₗ[ℂ] M2) :
 
 /-- A step of a circuit on the register: a map (a gate, possibly noisy, or a wait) or the
 preparation of an ancilla qubit. -/
-abbrev Step (ι : Type) := (Op ι →ₗ[ℂ] Op ι) ⊕ ι
+abbrev Step (ι : Type) := (QubitOp ι →ₗ[ℂ] QubitOp ι) ⊕ ι
 
 /-- The map of a step, when preparations are implemented by the single-qubit map `P`. -/
-noncomputable def stepMap (P : M2 →ₗ[ℂ] M2) : Step ι → (Op ι →ₗ[ℂ] Op ι)
+noncomputable def stepMap (P : QubitMat →ₗ[ℂ] QubitMat) : Step ι → (QubitOp ι →ₗ[ℂ] QubitOp ι)
   | .inl Φ => Φ
   | .inr a => onSite a P
 
 /-- The map of a circuit (its first step is applied first), when preparations are implemented by
 the single-qubit map `P`. -/
-noncomputable def sem (P : M2 →ₗ[ℂ] M2) : List (Step ι) → (Op ι →ₗ[ℂ] Op ι)
+noncomputable def sem (P : QubitMat →ₗ[ℂ] QubitMat) : List (Step ι) → (QubitOp ι →ₗ[ℂ] QubitOp ι)
   | [] => LinearMap.id
   | s :: C => sem P C ∘ₗ stepMap P s
 
@@ -395,7 +391,7 @@ def numPreps (C : List (Step ι)) : ℕ := C.countP fun s => s.isRight
 with any noise. -/
 def GatesBounded (C : List (Step ι)) : Prop := ∀ Φ, Sum.inl Φ ∈ C → diamondNorm Φ ≤ 1
 
-theorem diamondNorm_sem_le {P : M2 →ₗ[ℂ] M2} (hP : diamondNorm P ≤ 1) :
+theorem diamondNorm_sem_le {P : QubitMat →ₗ[ℂ] QubitMat} (hP : diamondNorm P ≤ 1) :
     ∀ {C : List (Step ι)}, GatesBounded C → diamondNorm (sem P C) ≤ 1
   | [], _ => diamondNorm_id_le
   | s :: C, hC => by
@@ -409,7 +405,7 @@ theorem diamondNorm_sem_le {P : M2 →ₗ[ℂ] M2} (hP : diamondNorm P ≤ 1) :
 
 /-- **The hybrid argument**: implementing the preparations of a circuit by `P` instead of `Q`
 changes the map of the circuit by at most the number of preparations times `‖P - Q‖_◇`. -/
-theorem diamondNorm_sem_sub_le {P Q : M2 →ₗ[ℂ] M2} (hP : diamondNorm P ≤ 1)
+theorem diamondNorm_sem_sub_le {P Q : QubitMat →ₗ[ℂ] QubitMat} (hP : diamondNorm P ≤ 1)
     (hQ : diamondNorm Q ≤ 1) :
     ∀ {C : List (Step ι)}, GatesBounded C →
       diamondNorm (sem P C - sem Q C) ≤ numPreps C * diamondNorm (P - Q)
@@ -527,7 +523,8 @@ in diamond norm, as the threshold theorem provides for gate noise and preparatio
 below the threshold. If every preparation is instead done by letting a used qubit sit for `k`
 steps with `p k ≥ 2 log (4 N_P / δ)`, the circuit implements `T` within `ε + δ`. -/
 theorem diamondNorm_sem_wait_sub_target_le {p η : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hη : 0 ≤ η)
-    (hη1 : η ≤ 1) {C : List (Step ι)} (hC : GatesBounded C) {T : Op ι →ₗ[ℂ] Op ι} {ε δ : ℝ}
+    (hη1 : η ≤ 1) {C : List (Step ι)} (hC : GatesBounded C) {T : QubitOp ι →ₗ[ℂ] QubitOp ι}
+      {ε δ : ℝ}
     (hε : diamondNorm (sem (prepMap (thermal η)) C - T) ≤ ε) (hδ : 0 < δ) {k : ℕ}
     (hk : 2 * Real.log (4 * numPreps C / δ) ≤ p * k) :
     diamondNorm (sem ((gadChannel p η).map ^ k) C - T) ≤ ε + δ := by
@@ -543,9 +540,10 @@ theorem diamondNorm_sem_wait_sub_target_le {p η : ℝ} (hp : 0 < p) (hp1 : p �
 `diamondNorm_sem_wait_sub_target_le`, for every input state `ρ` of the register the output of
 the circuit with waiting ancillas is within trace norm `ε + δ` of the target output. -/
 theorem traceNorm_sem_wait_sub_target_le {p η : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hη : 0 ≤ η)
-    (hη1 : η ≤ 1) {C : List (Step ι)} (hC : GatesBounded C) {T : Op ι →ₗ[ℂ] Op ι} {ε δ : ℝ}
+    (hη1 : η ≤ 1) {C : List (Step ι)} (hC : GatesBounded C) {T : QubitOp ι →ₗ[ℂ] QubitOp ι}
+      {ε δ : ℝ}
     (hε : diamondNorm (sem (prepMap (thermal η)) C - T) ≤ ε) (hδ : 0 < δ) {k : ℕ}
-    (hk : 2 * Real.log (4 * numPreps C / δ) ≤ p * k) {ρ : Op ι} (hρ : ρ.PosSemidef)
+    (hk : 2 * Real.log (4 * numPreps C / δ) ≤ p * k) {ρ : QubitOp ι} (hρ : ρ.PosSemidef)
     (hρ1 : ρ.trace = 1) :
     rectangularTraceNorm (sem ((gadChannel p η).map ^ k) C ρ - T ρ) ≤ ε + δ := by
   have h := rectangularTraceNorm_map_le (sem ((gadChannel p η).map ^ k) C - T) ρ

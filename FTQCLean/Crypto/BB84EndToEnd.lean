@@ -233,13 +233,9 @@ theorem pauliBell_splitPair_symm (σ : κ ⊕ τ ≃ ι) (e : Symp ι F2)
     pauliBell_apply_eq_prod, ← Equiv.prod_comp σ, Fintype.prod_sum_type]
   simp
 
-/-- The product vector `φ ⊗ χ`. -/
-def prodVec {P Q : Type} (φ : P → ℂ) (χ : Q → ℂ) : P × Q → ℂ :=
-  fun x => φ x.1 * χ x.2
-
 /-- The tensor product of two Bell states is the Bell state of the joint label. -/
-theorem prodVec_pauliBell (σ : κ ⊕ τ ≃ ι) (v : Symp κ F2) (w : Symp τ F2) :
-    prodVec (pauliBell v) (pauliBell w) =
+theorem kronVec_pauliBell (σ : κ ⊕ τ ≃ ι) (v : Symp κ F2) (w : Symp τ F2) :
+    kronVec (pauliBell v) (pauliBell w) =
       pauliBell ((splitSymp σ).symm (v, w)) ∘ (splitPair σ).symm := by
   funext x
   obtain ⟨p, q⟩ := x
@@ -252,7 +248,7 @@ omit [Fintype κ] [DecidableEq κ] in
 theorem star_dotProduct_partialTraceRight_mulVec {P : Type} [Fintype P]
     (Y : Matrix (P × ((τ → F2) × (τ → F2))) (P × ((τ → F2) × (τ → F2))) ℂ) (φ : P → ℂ) :
     star φ ⬝ᵥ (partialTraceRight Y *ᵥ φ) =
-      ∑ w : Symp τ F2, star (prodVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ prodVec φ (pauliBell w)) := by
+      ∑ w : Symp τ F2, star (kronVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ kronVec φ (pauliBell w)) := by
   have hc : ∀ t t' : (τ → F2) × (τ → F2),
       ∑ w : Symp τ F2, star (pauliBell w t) * pauliBell w t' = if t = t' then 1 else 0 := by
     intro t t'
@@ -264,10 +260,10 @@ theorem star_dotProduct_partialTraceRight_mulVec {P : Type} [Fintype P]
     rw [← h]
     exact sum_congr rfl fun w _ => mul_comm _ _
   symm
-  calc ∑ w : Symp τ F2, star (prodVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ prodVec φ (pauliBell w))
+  calc ∑ w : Symp τ F2, star (kronVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ kronVec φ (pauliBell w))
       = ∑ x, ∑ y, star (φ x.1) * Y x y * φ y.1 *
           ∑ w : Symp τ F2, star (pauliBell w x.2) * pauliBell w y.2 := by
-        simp only [dotProduct, mulVec, prodVec, Pi.star_apply, star_mul', Finset.mul_sum]
+        simp only [dotProduct, mulVec, kronVec, Pi.star_apply, star_mul', Finset.mul_sum]
         rw [Finset.sum_comm]
         refine sum_congr rfl fun x _ => ?_
         rw [Finset.sum_comm]
@@ -320,7 +316,7 @@ theorem star_pauliBell_partialTrace_splitPair (σ : κ ⊕ τ ≃ ι)
         (splitPair σ).symm) *ᵥ pauliBell v) =
       ∑ e, if (splitSymp σ e).1 = v then star (pauliBell e) ⬝ᵥ (X *ᵥ pauliBell e) else 0 := by
   rw [star_dotProduct_partialTraceRight_mulVec]
-  simp only [prodVec_pauliBell σ, star_comp_dotProduct_submatrix_mulVec]
+  simp only [kronVec_pauliBell σ, star_comp_dotProduct_submatrix_mulVec]
   exact sum_splitSymp_symm σ v fun e => star (pauliBell e) ⬝ᵥ (X *ᵥ pauliBell e)
 
 end Split

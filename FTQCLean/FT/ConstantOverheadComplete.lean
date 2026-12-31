@@ -30,16 +30,16 @@ section Complete
 /-- Operators whose squared norms add up to that of the vector are complete. -/
 theorem sum_conjTranspose_mul_eq_one {M m n : Type*} [Fintype M] [Fintype m] [Fintype n]
     [DecidableEq n] {K : M → Matrix m n ℂ}
-    (h : ∀ ψ, ∑ r, sqNorm (K r *ᵥ ψ) = sqNorm ψ) :
+    (h : ∀ ψ, ∑ r, vecNormSq (K r *ᵥ ψ) = vecNormSq ψ) :
     ∑ r, (K r)ᴴ * K r = 1 := by
   refine ext_of_star_dotProduct_mulVec fun ψ φ => ?_
   have h2 := star_dotProduct_mulVec_eq_of_diag (Q := ⊤) (A := ∑ r, (K r)ᴴ * K r) (c := 1)
     (fun ψ _ => ?_) ψ trivial φ trivial
   · rw [h2, one_mul, one_mulVec]
-  · rw [one_mul, ← ofReal_sqNorm, ← h ψ, Complex.ofReal_sum,
+  · rw [one_mul, ← vecNormSq_eq_dotProduct, ← h ψ, Complex.ofReal_sum,
       Matrix.sum_mulVec, dotProduct_sum]
     refine sum_congr rfl fun r _ => ?_
-    rw [ofReal_sqNorm, ← mulVec_mulVec, Matrix.dotProduct_mulVec,
+    rw [vecNormSq_eq_dotProduct, ← mulVec_mulVec, Matrix.dotProduct_mulVec,
       ← star_mulVec]
 
 /-- Operators on a part of a register are complete if they are complete on that part. -/
@@ -58,20 +58,20 @@ theorem sum_liftM_conj {A B M : Type} [Fintype A] [DecidableEq A] [Fintype B] [D
   rw [h2, h, liftM_one hg]
 
 /-- The outcomes of the transversal measurement of two blocks are complete. -/
-theorem sum_sqNorm_contract {ι Q : Type} [Fintype ι] [DecidableEq ι] [Fintype Q] [DecidableEq Q]
+theorem sum_vecNormSq_contract {ι Q : Type} [Fintype ι] [DecidableEq ι] [Fintype Q] [DecidableEq Q]
     (σ : ι ⊕ (ι ⊕ ι) ≃ Q) (Ψ : (Q → F2) → ℂ) :
-    ∑ mZ, ∑ mX, sqNorm (contract σ mX mZ *ᵥ Ψ) = sqNorm Ψ := by
-  have h : sqNorm Ψ = ∑ d : ι → F2, ∑ a : ι → F2, ∑ b : ι → F2, ‖Ψ (glue σ d a b)‖ ^ 2 := by
-    rw [sqNorm, ← Equiv.sum_comp (σ.arrowCongr (Equiv.refl F2)),
+    ∑ mZ, ∑ mX, vecNormSq (contract σ mX mZ *ᵥ Ψ) = vecNormSq Ψ := by
+  have h : vecNormSq Ψ = ∑ d : ι → F2, ∑ a : ι → F2, ∑ b : ι → F2, ‖Ψ (glue σ d a b)‖ ^ 2 := by
+    rw [vecNormSq_eq_sum_norm_sq, ← Equiv.sum_comp (σ.arrowCongr (Equiv.refl F2)),
       ← Equiv.sum_comp (Equiv.sumArrowEquivProdArrow _ _ _).symm, Fintype.sum_prod_type]
     refine sum_congr rfl fun d _ => ?_
     rw [← Equiv.sum_comp (Equiv.sumArrowEquivProdArrow _ _ _).symm, Fintype.sum_prod_type]
     rfl
   rw [h]
-  simp only [sqNorm, contract_mulVec]
+  simp only [vecNormSq_eq_sum_norm_sq, contract_mulVec]
   calc _ = ∑ mZ, ∑ d, ∑ a, ‖Ψ (glue σ d a mZ)‖ ^ 2 := sum_congr rfl fun mZ _ => by
         rw [sum_comm]
-        exact sum_congr rfl fun d _ => sum_sqNorm_hadRow fun a => Ψ (glue σ d a mZ)
+        exact sum_congr rfl fun d _ => sum_vecNormSq_hadRow fun a => Ψ (glue σ d a mZ)
     _ = _ := by
         rw [sum_comm]
         exact sum_congr rfl fun d _ => sum_comm
@@ -80,11 +80,11 @@ variable {β Q Cp Cb Op Ob : Type} [Fintype β] [DecidableEq β] [Fintype Q] [De
   [Fintype Cp] [DecidableEq Cp] [Fintype Cb] [DecidableEq Cb] [Fintype Op] [Fintype Ob]
   {S D a : ℕ} {act : ℕ → β → Prop} [∀ t, DecidablePred (act t)]
 
-theorem sqNorm_pmat {A : Type} [Fintype A] [DecidableEq A] (x z : A → F2) (ψ : (A → F2) → ℂ) :
-    sqNorm (pmat x z *ᵥ ψ) = sqNorm ψ := sqNorm_toMatrix _ _
+theorem vecNormSq_pmat {A : Type} [Fintype A] [DecidableEq A] (x z : A → F2) (ψ : (A → F2) → ℂ) :
+    vecNormSq (pmat x z *ᵥ ψ) = vecNormSq ψ := Pauli.vecNormSq_toMatrix_mulVec _ _
 
-theorem sqNorm_cnotMat {A : Type} [Fintype A] [DecidableEq A] (ψ : (Fin 3 × A → F2) → ℂ) :
-    sqNorm (cnotMat (0 : Fin 3) 1 *ᵥ ψ) = sqNorm ψ := by
+theorem vecNormSq_cnotMat {A : Type} [Fintype A] [DecidableEq A] (ψ : (Fin 3 × A → F2) → ℂ) :
+    vecNormSq (cnotMat (0 : Fin 3) 1 *ᵥ ψ) = vecNormSq ψ := by
   have h : Function.Involutive (cnotMap (ι := A) (0 : Fin 3) 1) := fun v => by
     funext ⟨i, q⟩
     simp only [cnotMap]
@@ -93,7 +93,7 @@ theorem sqNorm_cnotMat {A : Type} [Fintype A] [DecidableEq A] (ψ : (Fin 3 × A 
     · simp [add_assoc, CharTwo.add_self_eq_zero]
     · simp
   rw [cnotMat_mulVec]
-  exact sqNorm_comp h.toPerm ψ
+  exact vecNormSq_comp h.toPerm ψ
 
 /-- A sum over the records of all blocks that are zero on the blocks without `p`. -/
 theorem sum_onBlk {A B M : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
@@ -138,7 +138,7 @@ theorem extraction_complete {Q Cp Cb : Type} [Fintype Q] [DecidableEq Q] [Fintyp
     ∑ r : (Cp → F2) × (Cb → F2), (matOf (extractionRound HX τX HZ τZ F G r.1 r.2) * pmat x z)ᴴ *
       (matOf (extractionRound HX τX HZ τZ F G r.1 r.2) * pmat x z) = 1 := by
   refine sum_conjTranspose_mul_eq_one fun ψ => ?_
-  rw [← sqNorm_pmat x z ψ, ← sum_sqNorm_extractionRound h F G (pmat x z *ᵥ ψ),
+  rw [← vecNormSq_pmat x z ψ, ← sum_vecNormSq_extractionRound h F G (pmat x z *ᵥ ψ),
     Fintype.sum_prod_type]
   refine sum_congr rfl fun mX _ => sum_congr rfl fun mZ _ => ?_
   rw [← mulVec_mulVec, matOf_mulVec (fun χ ψ => extractionRound_add _ _ _ _ F G mX mZ χ ψ)
@@ -184,13 +184,14 @@ theorem sum_roundO {Pp : DistProblem Cp Op Q} {τp : Cp → Q → Fin S} {Pb : D
     omega
 
 /-- The squared norm does not change if the measured qubits are left in basis states. -/
-theorem sqNorm_reset {A : Type} [Fintype A] [DecidableEq A] (mX mZ : A → F2)
-    (φ : (A → F2) → ℂ) : sqNorm (fun u : Fin 3 × A → F2 =>
+theorem vecNormSq_reset {A : Type} [Fintype A] [DecidableEq A] (mX mZ : A → F2)
+    (φ : (A → F2) → ℂ) : vecNormSq (fun u : Fin 3 × A → F2 =>
       if (fun q => u (0, q)) = mZ ∧ (fun q => u (1, q)) = mX then φ fun q => u (2, q) else 0) =
-      sqNorm φ := by
+      vecNormSq φ := by
   let σ := knillEquiv A
-  rw [sqNorm, ← Equiv.sum_comp (σ.arrowCongr (Equiv.refl F2)),
-    ← Equiv.sum_comp (Equiv.sumArrowEquivProdArrow _ _ _).symm, Fintype.sum_prod_type]
+  rw [vecNormSq_eq_sum_norm_sq, ← Equiv.sum_comp (σ.arrowCongr (Equiv.refl F2)),
+    ← Equiv.sum_comp (Equiv.sumArrowEquivProdArrow _ _ _).symm, Fintype.sum_prod_type,
+    vecNormSq_eq_sum_norm_sq φ]
   refine sum_congr rfl fun d _ => ?_
   rw [← Equiv.sum_comp (Equiv.sumArrowEquivProdArrow _ _ _).symm, Fintype.sum_prod_type,
     sum_eq_single mZ, sum_eq_single mX]
@@ -211,23 +212,23 @@ theorem sum_teleO (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → Pauli2)
     (hy : ∀ r, (y r t).2 = r) :
     ∑ r, (teleO ctrl e co (y r) t)ᴴ * teleO ctrl e co (y r) t = 1 := by
   refine sum_liftM_conj (teleP_injective ctrl t) (sum_conjTranspose_mul_eq_one fun ψ => ?_)
-  have h1 : ∀ r, sqNorm ((fun u v => if (fun q => u (0, q)) = (y r t).2.2 ∧
+  have h1 : ∀ r, vecNormSq ((fun u v => if (fun q => u (0, q)) = (y r t).2.2 ∧
       (fun q => u (1, q)) = (y r t).2.1 then teleK ctrl e co (y r) t (fun q => u (2, q)) v
         else 0 : Matrix (Fin 3 × ActReg act Q t → F2) (Fin 3 × ActReg act Q t → F2) ℂ) *ᵥ ψ) =
-      sqNorm (contract (knillEquiv _) r.2 r.1 *ᵥ (cnotMat 0 1 *ᵥ
+      vecNormSq (contract (knillEquiv _) r.2 r.1 *ᵥ (cnotMat 0 1 *ᵥ
         (pmat (fun w => (telePre ctrl e co t w).1) (fun w => (telePre ctrl e co t w).2) *ᵥ
           ψ))) := by
     intro r
-    refine Eq.trans (b := sqNorm (teleK ctrl e co (y r) t *ᵥ ψ)) ?_ ?_
-    · rw [← sqNorm_reset (y r t).2.1 (y r t).2.2]
+    refine Eq.trans (b := vecNormSq (teleK ctrl e co (y r) t *ᵥ ψ)) ?_ ?_
+    · rw [← vecNormSq_reset (y r t).2.1 (y r t).2.2]
       refine congrArg _ (funext fun u => ?_)
       rw [mulVec, dotProduct]
       split_ifs with h
       · exact sum_congr rfl fun v _ => congrArg (· * _) (ite_eq_left h)
       · exact sum_eq_zero fun v _ => (congrArg (· * _) (ite_eq_right h)).trans (zero_mul _)
-    · rw [teleK, ← mulVec_mulVec, sqNorm_pmat, ← mulVec_mulVec, ← mulVec_mulVec, hy]
+    · rw [teleK, ← mulVec_mulVec, vecNormSq_pmat, ← mulVec_mulVec, ← mulVec_mulVec, hy]
   simp only [h1]
-  rw [Fintype.sum_prod_type, sum_sqNorm_contract, sqNorm_cnotMat, sqNorm_pmat]
+  rw [Fintype.sum_prod_type, sum_vecNormSq_contract, vecNormSq_cnotMat, vecNormSq_pmat]
 
 end Complete
 

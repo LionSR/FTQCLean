@@ -38,7 +38,7 @@ theorem Light.block_price (hf : Light pos d F univ) (E : List Link)
   obtain ⟨R, hr, hn, he⟩ := hf.coarsen hd' E
   rw [card_univ] at hn
   obtain ⟨f, hF⟩ := hr.label
-  have hc (i : ↥R) : C.IsCorrectable (block f i : Set δ) := by
+  have hc (i : ↥R) : C.IsCorrectable (Fintype.fiber f i : Set δ) := by
     rw [hF]
     exact isCorrectable_of_card_lt hd _ (hr.small _ i.property)
   refine (mul_le_mul_of_nonneg_right (hq f hc) hη).trans ?_

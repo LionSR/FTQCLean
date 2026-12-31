@@ -140,8 +140,8 @@ theorem ltz_local_arith_w {nA nB X Y Z T Xb Yb : ℤ} (hX : 0 ≤ X) (hY : 0 ≤
 
 /-- Adding the generator `(a, b)` to the flip of `(P, Q)` gives the flip of the complement. -/
 theorem flipVec_add_hgpHZ {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP : P ⊆ rn H b)
-    (hQ : Q ⊆ cn H a) :
-    flipVec a b P Q + hgpHZ H H (a, b) = flipVec a b (rn H b \ P) (cn H a \ Q) := by
+    (hQ : Q ⊆ FlipDecoder.nbr H a) :
+    flipVec a b P Q + hgpHZ H H (a, b) = flipVec a b (rn H b \ P) (FlipDecoder.nbr H a \ Q) := by
   rw [hgpHZ_eq_flipVec]
   funext q
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
@@ -149,9 +149,9 @@ theorem flipVec_add_hgpHZ {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP 
     simp only [flipVec, Pi.add_apply, Sum.elim_inl, mem_sdiff]
     by_cases h1 : j₁ = a <;> by_cases h2 : j₂ ∈ P <;> by_cases h3 : j₂ ∈ rn H b <;>
       simp_all [F2.add_self]
-  · have hQi : i₁ ∈ Q → i₁ ∈ cn H a := fun h => hQ h
+  · have hQi : i₁ ∈ Q → i₁ ∈ FlipDecoder.nbr H a := fun h => hQ h
     simp only [flipVec, Pi.add_apply, Sum.elim_inr, mem_sdiff]
-    by_cases h1 : i₂ = b <;> by_cases h2 : i₁ ∈ Q <;> by_cases h3 : i₁ ∈ cn H a <;>
+    by_cases h1 : i₂ = b <;> by_cases h2 : i₁ ∈ Q <;> by_cases h3 : i₁ ∈ FlipDecoder.nbr H a <;>
       simp_all [F2.add_self]
 
 /-- Flipping `(P, Q)` changes the weighted weight by at most `d_A |P| + d_B |Q|`, less twice the
@@ -206,15 +206,15 @@ degree of `a` and `cB` the degree of `b`, and `x` reduced for the weighted weigh
 generator, `cA |P₀| + cB |Q₀| ≤ cA cB`, the flip also leaves `x` with a representative, modulo the
 stabilizers, of weighted weight at most `nw x`. -/
 theorem exists_flip_local23_w (x : Qb κ ι → F2) (σ : κ × ι → F2) {a : ι} {b : κ} {cA cB : ℕ}
-    (hdA : #(cn H a) = cA) (hdB : #(rn H b) = cB)
-    {UA : Finset κ} {UB : Finset ι} (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b)
-    (huA : 2 * #(cn H a) + 1 ≤ 3 * #UA) (huB : 2 * #(rn H b) + 1 ≤ 3 * #UB)
+    (hdA : #(FlipDecoder.nbr H a) = cA) (hdB : #(rn H b) = cB)
+    {UA : Finset κ} {UB : Finset ι} (hUA : UA ⊆ FlipDecoder.nbr H a) (hUB : UB ⊆ rn H b)
+    (huA : 2 * #(FlipDecoder.nbr H a) + 1 ≤ 3 * #UA) (huB : 2 * #(rn H b) + 1 ≤ 3 * #UB)
     {P₀ : Finset ι} {Q₀ : Finset κ} (hP₀ : P₀ ⊆ UB) (hQ₀ : Q₀ ⊆ UA)
     (hxP : ∀ j ∈ P₀, x (Sum.inl (a, j)) ≠ 0) (hxQ : ∀ i ∈ Q₀, x (Sum.inr (i, b)) ≠ 0)
     (hσ : ∀ i ∈ UA, ∀ j ∈ UB,
       σ (i, j) = (if j ∈ P₀ then 1 else 0) + (if i ∈ Q₀ then 1 else 0))
     (hne : 0 < #P₀ + #Q₀) (hred : cA * #P₀ + cB * #Q₀ ≤ cA * cB) :
-    ∃ P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
+    ∃ P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧
       ((#P + #Q : ℕ) : ℤ) ≤
         3 * ((hammingNorm σ : ℤ) - hammingNorm (σ + hgpHX H H *ᵥ flipVec a b P Q)) ∧
       ∃ z ∈ stab H, nw cA cB (x + flipVec a b P Q + z) ≤ nw cA cB x := by
@@ -229,34 +229,37 @@ theorem exists_flip_local23_w (x : Qb κ ι → F2) (σ : κ × ι → F2) {a : 
   have hQcard : #(UA \ Q₀) = #UA - #Q₀ := card_sdiff_of_subset hQ₀
   -- the flip `x ∪ χ` and its weight
   have hP₁ : rn H b \ (UB \ P₀) ⊆ rn H b := sdiff_subset
-  have hQ₁ : cn H a \ (UA \ Q₀) ⊆ cn H a := sdiff_subset
+  have hQ₁ : FlipDecoder.nbr H a \ (UA \ Q₀) ⊆ FlipDecoder.nbr H a := sdiff_subset
   have hP₀₁ : P₀ ⊆ rn H b \ (UB \ P₀) := fun j hj =>
     mem_sdiff.2 ⟨hUB (hP₀ hj), fun h => (mem_sdiff.1 h).2 hj⟩
-  have hQ₀₁ : Q₀ ⊆ cn H a \ (UA \ Q₀) := fun i hi =>
+  have hQ₀₁ : Q₀ ⊆ FlipDecoder.nbr H a \ (UA \ Q₀) := fun i hi =>
     mem_sdiff.2 ⟨hUA (hQ₀ hi), fun h => (mem_sdiff.1 h).2 hi⟩
   have hcardP₁ : #(rn H b \ (UB \ P₀)) = #(rn H b) - (#UB - #P₀) := by
     rw [card_sdiff_of_subset (hPc.trans hUB), hPcard]
-  have hcardQ₁ : #(cn H a \ (UA \ Q₀)) = #(cn H a) - (#UA - #Q₀) := by
+  have hcardQ₁ : #(FlipDecoder.nbr H a \ (UA \ Q₀)) = #(FlipDecoder.nbr H a) - (#UA - #Q₀) := by
     rw [card_sdiff_of_subset (hQc.trans hUA), hQcard]
-  have hw₁ : ((#(rn H b) : ℤ) - #UB) * #(cn H a) + ((#(cn H a) : ℤ) - #UA) * #(rn H b) ≤
-      #P₀ * #(cn H a) + #Q₀ * #(rn H b) →
-      nw #(cn H a) #(rn H b) (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) ≤
-        nw #(cn H a) #(rn H b) x := by
+  have hw₁ : ((#(rn H b) : ℤ) - #UB) * #(FlipDecoder.nbr H a) + ((#(FlipDecoder.nbr H a) : ℤ) - #UA)
+      * #(rn H b) ≤
+      #P₀ * #(FlipDecoder.nbr H a) + #Q₀ * #(rn H b) →
+      nw #(FlipDecoder.nbr H a) #(rn H b) (x + flipVec a b (rn H b \ (UB \ P₀)) (FlipDecoder.nbr H a
+          \ (UA \ Q₀))) ≤
+        nw #(FlipDecoder.nbr H a) #(rn H b) x := by
     intro hZT
-    have h := nw_add_flipVec_le #(cn H a) #(rn H b) x a b hP₀₁ hQ₀₁ hxP hxQ
+    have h := nw_add_flipVec_le #(FlipDecoder.nbr H a) #(rn H b) x a b hP₀₁ hQ₀₁ hxP hxQ
     rw [hcardP₁, hcardQ₁] at h
-    have h' : ((nw #(cn H a) #(rn H b)
-          (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) : ℕ) : ℤ) +
-        2 * (#(cn H a) * #P₀ + #(rn H b) * #Q₀) ≤
-        nw #(cn H a) #(rn H b) x + (#(cn H a) * (#(rn H b) - (#UB - #P₀)) +
-          #(rn H b) * (#(cn H a) - (#UA - #Q₀))) := by
+    have h' : ((nw #(FlipDecoder.nbr H a) #(rn H b)
+          (x + flipVec a b (rn H b \ (UB \ P₀)) (FlipDecoder.nbr H a \ (UA \ Q₀))) : ℕ) : ℤ) +
+        2 * (#(FlipDecoder.nbr H a) * #P₀ + #(rn H b) * #Q₀) ≤
+        nw #(FlipDecoder.nbr H a) #(rn H b) x + (#(FlipDecoder.nbr H a) * (#(rn H b) - (#UB - #P₀))
+            +
+          #(rn H b) * (#(FlipDecoder.nbr H a) - (#UA - #Q₀))) := by
       have := h
       zify [hp, hq, Nat.sub_le_of_le_add (by omega : #UB ≤ #(rn H b) + #P₀),
-        Nat.sub_le_of_le_add (by omega : #UA ≤ #(cn H a) + #Q₀)] at this
+        Nat.sub_le_of_le_add (by omega : #UA ≤ #(FlipDecoder.nbr H a) + #Q₀)] at this
       linarith
-    have : ((nw #(cn H a) #(rn H b)
-        (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) : ℕ) : ℤ) ≤
-        nw #(cn H a) #(rn H b) x := by nlinarith
+    have : ((nw #(FlipDecoder.nbr H a) #(rn H b)
+        (x + flipVec a b (rn H b \ (UB \ P₀)) (FlipDecoder.nbr H a \ (UA \ Q₀))) : ℕ) : ℤ) ≤
+        nw #(FlipDecoder.nbr H a) #(rn H b) x := by nlinarith
     exact_mod_cast this
   -- the drop of `x`
   have hd1 := drop_flipVec_ge σ hUA hUB hP₀ hQ₀
@@ -269,20 +272,22 @@ theorem exists_flip_local23_w (x : Qb κ ι → F2) (σ : κ × ι → F2) {a : 
     by_cases hjP : j ∈ P₀ <;> by_cases hiQ : i ∈ Q₀ <;>
       simp [hjP, hiQ, hi, hj, F2.add_self]] at hd2
   rw [hPcard, hQcard] at hd2
-  have hred' : ((#P₀ : ℕ) : ℤ) * #(cn H a) + (#Q₀ : ℤ) * #(rn H b) ≤
-      (#(cn H a) : ℤ) * #(rn H b) := by
-    have : ((#(cn H a) * #P₀ + #(rn H b) * #Q₀ : ℕ) : ℤ) ≤ ((#(cn H a) * #(rn H b) : ℕ) : ℤ) := by
+  have hred' : ((#P₀ : ℕ) : ℤ) * #(FlipDecoder.nbr H a) + (#Q₀ : ℤ) * #(rn H b) ≤
+      (#(FlipDecoder.nbr H a) : ℤ) * #(rn H b) := by
+    have : ((#(FlipDecoder.nbr H a) * #P₀ + #(rn H b) * #Q₀ : ℕ) : ℤ)
+        ≤ ((#(FlipDecoder.nbr H a) * #(rn H b) : ℕ) : ℤ) := by
       exact_mod_cast hred
     push_cast at this; linarith
-  have key := ltz_local_arith_w (nA := #(cn H a)) (nB := #(rn H b)) (X := #P₀) (Y := #Q₀)
-    (Z := #(rn H b) - #UB) (T := #(cn H a) - #UA) (Xb := #UB - #P₀) (Yb := #UA - #Q₀)
+  have key := ltz_local_arith_w (nA := #(FlipDecoder.nbr H a)) (nB := #(rn H b)) (X := #P₀) (Y :=
+      #Q₀)
+    (Z := #(rn H b) - #UB) (T := #(FlipDecoder.nbr H a) - #UA) (Xb := #UB - #P₀) (Yb := #UA - #Q₀)
     (by positivity) (by positivity) (by omega) (by omega) (by omega) (by omega) (by ring)
     (by ring) (by omega) (by omega) (by exact_mod_cast hne) hred'
   rcases key with h | ⟨hZT, h0, h⟩ | ⟨hZT, h⟩
   · refine ⟨P₀, Q₀, hP₀.trans hUB, hQ₀.trans hUA, hne, ?_, 0, zero_mem _, ?_⟩
     · push_cast; linarith
     · rw [add_zero]
-      have := nw_add_flipVec_le #(cn H a) #(rn H b) x a b subset_rfl subset_rfl hxP hxQ
+      have := nw_add_flipVec_le #(FlipDecoder.nbr H a) #(rn H b) x a b subset_rfl subset_rfl hxP hxQ
       omega
   · refine ⟨UB \ P₀, UA \ Q₀, hPc.trans hUB, hQc.trans hUA, by omega, ?_,
       hgpHZ H H (a, b), hgpHZ_mem_stab (H := H) (a, b), ?_⟩
@@ -291,13 +296,15 @@ theorem exists_flip_local23_w (x : Qb κ ι → F2) (σ : κ × ι → F2) {a : 
       linarith
     · rw [add_assoc, flipVec_add_hgpHZ (hPc.trans hUB) (hQc.trans hUA)]
       exact hw₁ (by linarith)
-  · refine ⟨rn H b \ (UB \ P₀), cn H a \ (UA \ Q₀), hP₁, hQ₁, ?_, ?_, 0, zero_mem _, ?_⟩
+  · refine ⟨rn H b \ (UB \ P₀), FlipDecoder.nbr H a \ (UA \ Q₀), hP₁, hQ₁, ?_, ?_, 0, zero_mem _,
+        ?_⟩
     · rw [hcardP₁, hcardQ₁]
       omega
     · rw [hgpHX_mulVec_flipVec_compl (hPc.trans hUB) (hQc.trans hUA), hcardP₁, hcardQ₁]
       push_cast [Nat.cast_sub hp, Nat.cast_sub hq, Nat.cast_sub hcA, Nat.cast_sub hcB,
         Nat.cast_sub (Nat.sub_le_of_le_add (by omega : #UB ≤ #(rn H b) + #P₀)),
-        Nat.cast_sub (Nat.sub_le_of_le_add (by omega : #UA ≤ #(cn H a) + #Q₀))] at hd2 h ⊢
+        Nat.cast_sub (Nat.sub_le_of_le_add (by omega : #UA ≤ #(FlipDecoder.nbr H a) + #Q₀))]
+        at hd2 h ⊢
       linarith
     · rw [add_zero]
       exact hw₁ (by linarith)
@@ -320,10 +327,10 @@ syndrome weight by at least `|F|/3` (part (i)), and `x + F` has a representative
 stabilizers, of weighted weight at most `nw x` (part (ii) for the weighted weight). In particular
 the syndrome of `x` is nonzero. -/
 theorem exists_good_flip_of_nred {WA WB cA cB : ℕ} (hA : UniqA23 H WA) (hB : UniqB23 H WB)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (x : Qb κ ι → F2) (hx0 : x ≠ 0) (hWA : hammingNorm (x ∘ Sum.inl) < WA)
     (hWB : hammingNorm (x ∘ Sum.inr) < WB) (hred : NRed H cA cB x) :
-    ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
+    ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧
       ((#P + #Q : ℕ) : ℤ) ≤ 3 * ((hammingNorm (hgpHX H H *ᵥ x) : ℤ) -
         hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ flipVec a b P Q)) ∧
       ∃ z ∈ stab H, nw cA cB (x + flipVec a b P Q + z) ≤ nw cA cB x := by
@@ -389,7 +396,7 @@ theorem exists_good_flip_of_nred {WA WB cA cB : ℕ} (hA : UniqA23 H WA) (hB : U
       have hxQ : ∀ i ∈ Q₀, x (Sum.inr (i, b)) ≠ 0 := fun i hi => (mem_filter.1 hi).2
       -- `x` is reduced for the weighted weight: `x + y ≤ 1` on the generator `(a, b)`
       have hhalf : cA * #P₀ + cB * #Q₀ ≤ cA * cB := by
-        have hw := nw_add_flipVec_le cA cB x a b (P := rn H b) (Q := cn H a)
+        have hw := nw_add_flipVec_le cA cB x a b (P := rn H b) (Q := FlipDecoder.nbr H a)
           ((filter_subset _ _).trans (uB_subset E b)) ((filter_subset _ _).trans
             (uA_subset SA a)) hxP hxQ
         have hr := hred _ (hgpHZ_mem_stab (H := H) (a, b))
@@ -417,7 +424,8 @@ theorem exists_good_flip_of_nred {WA WB cA cB : ℕ} (hA : UniqA23 H WA) (hB : U
       obtain ⟨⟨i, b'⟩, hq, rfl⟩ := mem_image.1 hbT
       exact ⟨i, by simpa using hq⟩
     obtain ⟨a, ha⟩ := hB.exists_bit hW1 i
-    refine ⟨a, b, ∅, {i}, empty_subset _, singleton_subset_iff.2 (by simpa [cn] using ha),
+    refine ⟨a, b, ∅, {i}, empty_subset _, singleton_subset_iff.2 (by simpa [FlipDecoder.nbr] using
+        ha),
       by simp, single_B23 σ (uB_subset TB b) huB ha fun j hj => ?_, 0, zero_mem _, ?_⟩
     · rw [hσdef, hgpHX_mulVec_apply, sum_col_eq x (hTB i) hj, Finset.sum_eq_zero, zero_add]
       · exact hi
@@ -435,7 +443,7 @@ Corollary 9, with Lemma 8 (ii) for the weighted weight). Under the hypotheses of
 `exists_good_flip_of_nred`, if `x` has a representative modulo the stabilizers of weighted weight
 below `cA WA` and below `cB WB`, it has one of Hamming weight at most `3 |σ_X(x)|`. -/
 theorem robust_of_uniq23_w {WA WB cA cB : ℕ} (hA : UniqA23 H WA) (hB : UniqB23 H WB)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (x : Qb κ ι → F2)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (x : Qb κ ι → F2)
     (hx : ∃ z ∈ stab H, nw cA cB (x + z) < cA * WA ∧ nw cA cB (x + z) < cB * WB) :
     ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
   induction hn : hammingNorm (hgpHX H H *ᵥ x) using Nat.strong_induction_on generalizing x with
@@ -502,7 +510,7 @@ checks below `WB`. If `max(cA, cB) m ≤ cA WA` and `max(cA, cB) m ≤ cB WB`, e
 representative modulo the stabilizers of weight less than `m` has one of weight at most
 `3 |σ_X(x)|`: `w_R(x) < m` implies `|σ_X(x)| ≥ w_R(x) / 3`. -/
 theorem robust_of_uniq23_ham {WA WB cA cB m : ℕ} (hA : UniqA23 H WA) (hB : UniqB23 H WB)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA)
     (hmA : max cA cB * m ≤ cA * WA) (hmB : max cA cB * m ≤ cB * WB) (x : Qb κ ι → F2)
     (hx : ∃ z ∈ stab H, hammingNorm (x + z) < m) :
     ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
@@ -524,7 +532,8 @@ have degree `cA > 0` and every check degree `cB > 0`, let the bits be `(γ, δ)`
 `m = γ min(n_A, n_B)` satisfies both conditions: this is the radius of the paper. With
 `WA = γ_A n_A`, `WB = γ_B n_B` and `n_B ≤ n_A`, the conditions allow `m = min(γ_A, γ_B) n_B`,
 the paper's radius when `γ_B ≤ γ_A` and `γ_A n_B` when `γ_A < γ_B`. -/
-theorem robust_of_expansion_w {WA WB cA cB m : ℕ} {δA δB : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem robust_of_expansion_w {WA WB cA cB m : ℕ} {δA δB : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a)
+    = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hδA : δA < 1 / 6)
     (hδB : δB < 1 / 6)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < WA →
@@ -542,7 +551,8 @@ theorem robust_of_expansion_w {WA WB cA cB m : ℕ} {δA δB : ℝ} (hdegA : ∀
 every bit and every check of `H` have degree `c > 0` and both have unique-neighbour expansion with
 ratio `2/3` below `W`, then `w_R(x) < W` implies `|σ_X(x)| ≥ w_R(x) / 3`. -/
 theorem robust_of_uniq23 {W c : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
-    (hdegA : ∀ a, #(cn H a) = c) (hdegB : ∀ b, #(rn H b) = c) (hc : 0 < c) (x : Qb κ ι → F2)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = c) (hdegB : ∀ b, #(rn H b) = c) (hc : 0 < c) (x : Qb κ ι
+        → F2)
     (hx : ∃ z ∈ stab H, hammingNorm (x + z) < W) :
     ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) :=
   robust_of_uniq23_ham hA hB hdegA hdegB hc (by rw [max_self]) (by rw [max_self]) x hx
@@ -551,7 +561,7 @@ theorem robust_of_uniq23 {W c : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
 `Δ_A = Δ_B`). Let every bit and every check of `H` have degree `c > 0`, and let the bits and the
 checks be `(γ, δ)`-expanding below `W` with `δ < 1/6`. Then every `x` of reduced weight
 `w_R(x) < W` has `|σ_X(x)| ≥ w_R(x) / 3`. -/
-theorem robust_of_expansion {W c : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = c)
+theorem robust_of_expansion {W c : ℕ} {δ : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = c)
     (hdegB : ∀ b, #(rn H b) = c) (hc : 0 < c) (hδ : δ < 1 / 6)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * c * #S ≤ #(FlipDecoder.nbhd H S))

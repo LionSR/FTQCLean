@@ -213,13 +213,13 @@ theorem codeZ_secondSwap (b : Bool) :
 
 /-- The logical action `Z/2 + (√3/2) X` of the second exchange of a block. -/
 noncomputable def nGate : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX
+  (1 / 2 : ℂ) • Matrix.pauliZ + (sqrt3 / 2) • logicalX
 
 theorem sqrt3_eq : sqrt3 = ((Real.sqrt 3 : ℝ) : ℂ) := rfl
 
 /-- **The first exchange of a block acts as the logical `-Z`** on that block's qubit. -/
 theorem permOp_firstSwap_mul_sixEncoder (b : Bool) :
-    permOp (firstSwap b) * sixEncoder = sixEncoder * blockGate b (-logicalZ) := by
+    permOp (firstSwap b) * sixEncoder = sixEncoder * blockGate b (-Matrix.pauliZ) := by
   refine mul_sixEncoder_of_frame (permOp_mul_frameC one_ne_zero (codeZ_firstSwap b)) ?_
   rintro ⟨a, b'⟩ ⟨c, d⟩
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
@@ -227,7 +227,7 @@ theorem permOp_firstSwap_mul_sixEncoder (b : Bool) :
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     cases b <;>
-    simp [kFirst, blockGate, logicalZ]
+    simp [kFirst, blockGate, Matrix.pauliZ]
 
 /-- **The second exchange of a block acts as `Z/2 + (√3/2) X`** on that block's qubit. -/
 theorem permOp_secondSwap_mul_sixEncoder (b : Bool) :
@@ -243,7 +243,8 @@ theorem permOp_secondSwap_mul_sixEncoder (b : Bool) :
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Int.cast_neg, Int.cast_ofNat, Int.cast_one,
       Int.cast_zero, Int.reduceNeg, Matrix.add_apply, Matrix.smul_apply, Nat.ofNat_nonneg,
       Pi.smul_apply, Real.mul_self_sqrt, add_zero, blockGate, diagonal_apply_eq, diagonal_apply_ne,
-      kSecond, kk, kroneckerMap_apply, logicalX, logicalZ, map_apply, mul_neg, mul_one, mul_zero,
+      kSecond, kk, kroneckerMap_apply, logicalX, Matrix.pauliZ, map_apply, mul_neg, mul_one,
+        mul_zero,
       nGate, ne_eq, neg_inj, neg_mul, neg_zero, not_false_eq_true, of_apply, one_apply_eq,
       one_apply_ne, one_div, one_mul, one_ne_zero, rho, rt, smul_eq_mul, smul_of, sqrt3_eq,
       zero_add, zero_mul, zero_ne_one, ↓reduceIte] <;>
@@ -398,14 +399,14 @@ def kB1 (b d : ZMod 2) : ℂ :=
 
 /-- The frame action of `8 C`. -/
 def frameK : Matrix Pair Pair ℂ := Matrix.of fun i j ↦
-  if i.1 = j.1 then (if i.1 = 0 then -8 * logicalZ i.2 j.2 else kB1 i.2 j.2) else 0
+  if i.1 = j.1 then (if i.1 = 0 then -8 * Matrix.pauliZ i.2 j.2 else kB1 i.2 j.2) else 0
 
 theorem toC_rhsG : toC rhsG = frameC * frameK := by
   ext x ⟨a, b⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_zmod_two, sum_zmod_two, sum_zmod_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [toC, rhsG, frameK, kB1, logicalZ, frameC, codeG, toComplex_iG, map_ofNat] <;> ring
+    simp [toC, rhsG, frameK, kB1, Matrix.pauliZ, frameC, codeG, toComplex_iG, map_ofNat] <;> ring
 
 theorem conjSwap_mul_frameC : conjSwap * frameC = frameC * ((1 / 8 : ℂ) • frameK) := by
   simp only [conjSwap, conjW, conjWinv, exchangeGate_pi_div_four, exchangeGate_neg_pi_div_four,
@@ -428,7 +429,7 @@ theorem conjSwap_mul_frameC : conjSwap * frameC = frameC * ((1 / 8 : ℂ) • fr
 
 /-- The action `Z/2 + (√3/2) Y` on the second qubit when the first is `|1⟩`. -/
 noncomputable def mGate : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • NoiselessSubsystem.pauliY
+  (1 / 2 : ℂ) • Matrix.pauliZ + (sqrt3 / 2) • NoiselessSubsystem.pauliY
 
 /-- The controlled gate `|0⟩⟨0| ⊗ k 0 + |1⟩⟨1| ⊗ k 1`, controlled by the first encoded qubit. -/
 def ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) : Matrix Pair Pair ℂ :=
@@ -437,7 +438,7 @@ def ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) : Matrix Pair Pair �
 /-- **The logical action of the conjugated exchange**: `|0⟩⟨0| ⊗ (-Z) + |1⟩⟨1| ⊗ (Z/2 + (√3/2) Y)`,
 an involution whose two branches are reflections about axes at `120°`. -/
 noncomputable def entL : Matrix Pair Pair ℂ :=
-  ctrlGate fun a ↦ if a = 0 then -logicalZ else mGate
+  ctrlGate fun a ↦ if a = 0 then -Matrix.pauliZ else mGate
 
 /-- **The conjugated exchange preserves the code and acts on it as `entL`.** -/
 theorem conjSwap_mul_sixEncoder : conjSwap * sixEncoder = sixEncoder * entL := by
@@ -451,7 +452,7 @@ theorem conjSwap_mul_sixEncoder : conjSwap * sixEncoder = sixEncoder * entL := b
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Matrix.add_apply, Matrix.smul_apply,
       Nat.ofNat_nonneg, OfNat.ofNat_ne_zero, Pi.smul_apply, Real.mul_self_sqrt, add_zero, ctrlGate,
       diagonal_apply_eq, diagonal_apply_ne, diagonal_neg, entL, frameK, inv_mul_cancel₀, kB1,
-      NoiselessSubsystem.pauliY, logicalZ, mGate, mul_neg, mul_one, mul_zero, ne_eq, neg_inj,
+      NoiselessSubsystem.pauliY, Matrix.pauliZ, mGate, mul_neg, mul_one, mul_zero, ne_eq, neg_inj,
       neg_mul, neg_neg,
       neg_zero, not_false_eq_true, of_apply, one_div, one_mul, one_ne_zero, rho, rt, smul_eq_mul,
       smul_of, sqrt3_eq, zero_add, zero_mul, zero_ne_one, ↓reduceIte] <;>
@@ -492,14 +493,14 @@ theorem conjPulse_entangles {θ : ℝ} (hθ : Real.sin θ ≠ 0) :
       simp [Matrix.mulVec_add, Matrix.mulVec_single]
     have h00 : pulseL entL θ (0, 0) (0, 0) + pulseL entL θ (0, 0) (1, 0) =
         Real.cos θ + Complex.I * Real.sin θ := by
-      simp [pulseL, entL, ctrlGate, logicalZ]
+      simp [pulseL, entL, ctrlGate, Matrix.pauliZ]
     have h01 : pulseL entL θ (0, 1) (0, 0) + pulseL entL θ (0, 1) (1, 0) = 0 := by
-      simp [pulseL, entL, ctrlGate, logicalZ]
+      simp [pulseL, entL, ctrlGate, Matrix.pauliZ]
     have h11 : pulseL entL θ (1, 1) (0, 0) + pulseL entL θ (1, 1) (1, 0) =
         sqrt3 / 2 * Real.sin θ := by
       rw [show pulseL entL θ (1, 1) (0, 0) + pulseL entL θ (1, 1) (1, 0) =
           -(Complex.I * Real.sin θ * (sqrt3 / 2 * Complex.I)) by
-        simp [pulseL, entL, ctrlGate, mGate, logicalZ, NoiselessSubsystem.pauliY]]
+        simp [pulseL, entL, ctrlGate, mGate, Matrix.pauliZ, NoiselessSubsystem.pauliY]]
       linear_combination (-(sqrt3 / 2 * Real.sin θ)) * Complex.I_sq
     rw [e, e, e, e, h00, h01, h11, zero_mul]
     refine mul_ne_zero ?_ (mul_ne_zero (div_ne_zero sqrt3_ne_zero two_ne_zero) ?_)

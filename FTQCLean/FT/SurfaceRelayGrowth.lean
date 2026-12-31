@@ -31,7 +31,7 @@ namespace Strip
 variable {P Q U : Type} [Fintype P] [DecidableEq P] [Fintype Q] [DecidableEq Q]
   [Fintype U] [DecidableEq U]
 
-theorem with_fresh {K V : Op P} (e : Q ↪ P) (plus : Bool) {a : Bell.Mask Q}
+theorem with_fresh {K V : QubitOp P} (e : Q ↪ P) (plus : Bool) {a : Bell.Mask Q}
     {b : Bell.Mask P} (h : Scales (K * pa (push e a)) (pa b * V)) :
     Scales ((K * Expansion.fresh e plus) * pa a) (pa b * (V * Expansion.fresh e plus)) := by
   rw [Matrix.mul_assoc, fresh_pa, ← Matrix.mul_assoc, ← Matrix.mul_assoc]

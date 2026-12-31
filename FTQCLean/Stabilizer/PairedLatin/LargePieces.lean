@@ -53,8 +53,8 @@ theorem cuts_unique {p : Piece V} (h : p.Valid) (ha : 4 ≤ #p.a) (hb : 4 ≤ #p
 theorem cut_inside (p : Piece V) (t : Fin 3) : p.cuts t ⊆ p.a ∪ p.b ∪ p.c := by
   fin_cases t <;> intro j hj <;> simp [cuts] at hj ⊢ <;> tauto
 
-theorem bit_sum (s : Finset V) (j : V) : ∑ a ∈ s, bit {a} j = bit s j := by
-  simp [bit]
+theorem bit_sum (s : Finset V) (j : V) : ∑ a ∈ s, F2.indicator {a} j = F2.indicator s j := by
+  simp [F2.indicator]
 
 theorem wedge_sum (s t : Finset V) (j k : V) :
     wedge s t j k = ∑ a ∈ s, ∑ b ∈ t, edgeSign j k (a, b) := by

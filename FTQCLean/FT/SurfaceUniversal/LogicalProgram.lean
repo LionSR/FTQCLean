@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.Instrument
 import FTQCLean.Binary.ExtendZero
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Lattice-surgery programs on logical qubits and the compilation of Clifford + `T` words
@@ -99,23 +100,6 @@ noncomputable def LInstr.kraus : LInstr κ → F2 → Matrix (κ → F2) (κ →
   | .mz i, b => zProj (Pi.single i 1) b
   | .mx i, b => xProj (Pi.single i 1) b
   | .prep i s, b => resetOp i s.vec b
-
-/-- The zero vector has squared norm zero. -/
-@[simp] theorem vecNormSq_zero {V : Type*} [Fintype V] : vecNormSq (0 : V → ℂ) = 0 := by
-  simp [vecNormSq]
-
-/-- The squared norm of a vector as the pairing of the vector with itself. -/
-theorem vecNormSq_eq_dotProduct {V : Type*} [Fintype V] (ψ : V → ℂ) :
-    (vecNormSq ψ : ℂ) = star ψ ⬝ᵥ ψ := by
-  simp [vecNormSq, dotProduct, Complex.normSq_eq_conj_mul_self]
-
-/-- A unitary matrix preserves the squared norm of a vector. -/
-theorem vecNormSq_mulVec_of_mem_unitaryGroup {V : Type*} [Fintype V] [DecidableEq V]
-    {M : Matrix V V ℂ} (hM : M ∈ Matrix.unitaryGroup V ℂ) (ψ : V → ℂ) :
-    vecNormSq (M *ᵥ ψ) = vecNormSq ψ := by
-  apply Complex.ofReal_injective
-  rw [vecNormSq_eq_dotProduct, vecNormSq_eq_dotProduct, star_mulVec, ← dotProduct_mulVec,
-    mulVec_mulVec, ← star_eq_conjTranspose, (Matrix.mem_unitaryGroup_iff').mp hM, one_mulVec]
 
 /-- The action of the projector `zProj v b`: multiplication by the indicator of the outcome. -/
 theorem zProj_mulVec (v : κ → F2) (b : F2) (ψ : (κ → F2) → ℂ) (u : κ → F2) :
@@ -820,13 +804,6 @@ theorem runGadget_eq (o : ℕ) (F : (ℕ → F2) → (ι → F2) × (ι → F2))
     simp only [smul_tens, tens_smul_left, step, MagicRealize.RGate.mat]
     exact ⟨_, rfl⟩
 
-/-- The position of the qubit `i` in the enumeration of `ι`. -/
-noncomputable def idx (i : ι) : ℕ := (Fintype.equivFin ι i : ℕ)
-
-omit [DecidableEq ι] in
-/-- The position of a qubit is less than the number of qubits. -/
-theorem idx_lt (i : ι) : idx i < Fintype.card ι := (Fintype.equivFin ι i).isLt
-
 /-- **The Pauli frame after the first `k` gadgets** of the word `gl`, whose gadgets start at the
 position `N`, as a function of the records. -/
 def frame (gl : List (MagicRealize.RGate ι)) (N : ℕ) : ℕ → (ℕ → F2) → (ι → F2) × (ι → F2)
@@ -938,23 +915,19 @@ theorem prod_ketZero (v : ι → F2) :
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [GateTeleportation.ketZero, hi'])
 
 omit [DecidableEq ι] in
-/-- The positions of distinct qubits are distinct. -/
-theorem idx_injective : Function.Injective (idx (ι := ι)) := fun _ _ h =>
-  (Fintype.equivFin ι).injective (Fin.ext h)
-
-omit [DecidableEq ι] in
 /-- The position of the qubit at position `k`. -/
 @[simp] theorem idx_symm (k : ℕ) (hk : k < Fintype.card ι) :
-    idx ((Fintype.equivFin ι).symm ⟨k, hk⟩) = k := by
-  simp [idx]
+    Fintype.index ((Fintype.equivFin ι).symm ⟨k, hk⟩) = k := by
+  simp [Fintype.index]
 
 /-- **The resets of the data qubits**: after the first `k` steps, the qubits at the positions
 before `k` are in `|0⟩`, and the state is the initial state with their bits replaced by the
 records. -/
 theorem stv_init (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2) (φ : (Option ι → F2) → ℂ) :
     ∀ k ≤ Fintype.card ι, ∀ u, stv (opAt gl r) φ k u =
-      (∏ i, if idx i < k then GateTeleportation.ketZero (u (some i)) else 1) *
-        φ (fun q => Option.elim q (u none) fun i => if idx i < k then r (idx i) else u (some i))
+      (∏ i, if Fintype.index i < k then GateTeleportation.ketZero (u (some i)) else 1) *
+        φ (fun q => Option.elim q (u none) fun i => if Fintype.index i < k then r (Fintype.index i)
+            else u (some i))
   | 0, _, u => by
     simp only [stv, not_lt_zero, ↓reduceIte, Finset.prod_const_one, one_mul]
     congr 1
@@ -963,30 +936,32 @@ theorem stv_init (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2) (φ : (Opt
   | k + 1, hk, u => by
     have hk' : k < Fintype.card ι := hk
     set i0 := (Fintype.equivFin ι).symm ⟨k, hk'⟩
-    have hi0 : idx i0 = k := idx_symm k hk'
+    have hi0 : Fintype.index i0 = k := idx_symm k hk'
     have hop : opAt gl r k = resetOp (some i0) GateTeleportation.ketZero (r k) := by
       simp only [opAt, instrAt, hk', ↓reduceDIte, gk_ug, LInstr.kraus, PrepState.vec, i0]
     rw [stv, hop, resetOp_mulVec, stv_init gl r φ k (by omega)]
-    have hfar : ∀ i, i ≠ i0 → idx i ≠ k ∧ (some i : Option ι) ≠ some i0 := fun i hne =>
-      ⟨fun h => hne (idx_injective (h.trans hi0.symm)), by simpa using hne⟩
-    have hprod : ∏ i, (if idx i < k + 1 then GateTeleportation.ketZero (u (some i)) else 1) =
-        GateTeleportation.ketZero (u (some i0)) * ∏ i, (if idx i < k then
+    have hfar : ∀ i, i ≠ i0 → Fintype.index i ≠ k ∧ (some i : Option ι) ≠ some i0 := fun i hne =>
+      ⟨fun h => hne (Fintype.index_injective (h.trans hi0.symm)), by simpa using hne⟩
+    have hprod : ∏ i, (if Fintype.index i < k + 1 then GateTeleportation.ketZero (u (some i)) else
+        1) =
+        GateTeleportation.ketZero (u (some i0)) * ∏ i, (if Fintype.index i < k then
           GateTeleportation.ketZero (Function.update u (some i0) (r k) (some i)) else 1) := by
       rw [Fintype.prod_eq_mul_prod_compl i0, Fintype.prod_eq_mul_prod_compl i0
-        (f := fun i => if idx i < k then
+        (f := fun i => if Fintype.index i < k then
           GateTeleportation.ketZero (Function.update u (some i0) (r k) (some i)) else 1)]
       simp only [hi0, lt_irrefl, ↓reduceIte, lt_add_one, one_mul]
       congr 1
       refine Finset.prod_congr rfl fun i hi => ?_
       obtain ⟨hidx, hsome⟩ := hfar i (by simpa using hi)
       rw [Function.update_of_ne hsome]
-      by_cases h : idx i < k
+      by_cases h : Fintype.index i < k
       · simp [h, Nat.lt_succ_of_lt h]
-      · simp [h, show ¬ idx i < k + 1 by omega]
+      · simp [h, show ¬ Fintype.index i < k + 1 by omega]
     have harg : (fun q => Option.elim q (Function.update u (some i0) (r k) none) fun i =>
-        if idx i < k then r (idx i) else Function.update u (some i0) (r k) (some i)) =
+        if Fintype.index i < k then r (Fintype.index i) else Function.update u (some i0) (r k)
+            (some i)) =
         fun q => Option.elim q (u none) fun i =>
-          if idx i < k + 1 then r (idx i) else u (some i) := by
+          if Fintype.index i < k + 1 then r (Fintype.index i) else u (some i) := by
       funext q
       cases q with
       | none => simp
@@ -995,19 +970,19 @@ theorem stv_init (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2) (φ : (Opt
         · subst hne; simp [hi0]
         · obtain ⟨hidx, hsome⟩ := hfar i hne
           simp only [Option.elim, Function.update_of_ne hsome]
-          by_cases h : idx i < k
+          by_cases h : Fintype.index i < k
           · simp [h, Nat.lt_succ_of_lt h]
-          · simp [h, show ¬ idx i < k + 1 by omega]
+          · simp [h, show ¬ Fintype.index i < k + 1 by omega]
     rw [hprod, harg]
     ring
 
 /-- After the resets, the data qubits are in `|0…0⟩`. -/
 theorem stv_card (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2) (φ : (Option ι → F2) → ℂ) :
     stv (opAt gl r) φ (Fintype.card ι) = tens (Pi.single 0 1)
-      (fun w => φ (fun q => Option.elim q w fun i => r (idx i))) := by
+      (fun w => φ (fun q => Option.elim q w fun i => r (Fintype.index i))) := by
   funext u
   rw [stv_init gl r φ _ le_rfl]
-  simp only [idx_lt, ↓reduceIte, prod_ketZero, tens]
+  simp only [Fintype.index_lt_card, ↓reduceIte, prod_ketZero, tens]
 
 /-- Six steps of the vector. -/
 theorem stv_add_six {V : Type*} [Fintype V] (B : ℕ → Matrix V V ℂ) (φ : V → ℂ) (o : ℕ) :
@@ -1057,14 +1032,15 @@ data qubits, the vector is that before them times the indicator that the measure
 records. -/
 theorem stv_final (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2) (φ : (Option ι → F2) → ℂ) :
     ∀ j ≤ Fintype.card ι, ∀ u, stv (opAt gl r) φ (Fintype.card ι + 6 * gl.length + j) u =
-      (∏ i, if idx i < j then
-        (if u (some i) = r (Fintype.card ι + 6 * gl.length + idx i) then 1 else 0) else 1) *
+      (∏ i, if Fintype.index i < j then
+        (if u (some i) = r (Fintype.card ι + 6 * gl.length + Fintype.index i) then 1 else 0) else 1)
+            *
         stv (opAt gl r) φ (Fintype.card ι + 6 * gl.length) u
   | 0, _, u => by simp
   | j + 1, hj, u => by
     have hj' : j < Fintype.card ι := hj
     set i0 := (Fintype.equivFin ι).symm ⟨j, hj'⟩
-    have hi0 : idx i0 = j := idx_symm j hj'
+    have hi0 : Fintype.index i0 = j := idx_symm j hj'
     have hop : opAt gl r (Fintype.card ι + 6 * gl.length + j) =
         zProj (Pi.single (some i0) 1) (r (Fintype.card ι + 6 * gl.length + j)) := by
       have hnone : gl[(Fintype.card ι + 6 * gl.length + j - Fintype.card ι) / 6]? = none :=
@@ -1082,18 +1058,20 @@ theorem stv_final (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2) (φ : (Op
       Fintype.card ι + 6 * gl.length + j + 1 by ring, stv, hop, zProj_mulVec, hsum,
       stv_final gl r φ j (by omega) u, ← mul_assoc]
     congr 1
-    rw [Fintype.prod_eq_mul_prod_compl i0 (f := fun i => if idx i < j + 1 then
-        (if u (some i) = r (Fintype.card ι + 6 * gl.length + idx i) then 1 else 0) else 1),
-      Fintype.prod_eq_mul_prod_compl i0 (f := fun i => if idx i < j then
-        (if u (some i) = r (Fintype.card ι + 6 * gl.length + idx i) then 1 else 0) else 1)]
+    rw [Fintype.prod_eq_mul_prod_compl i0 (f := fun i => if Fintype.index i < j + 1 then
+        (if u (some i) = r (Fintype.card ι + 6 * gl.length + Fintype.index i) then 1 else 0) else
+            1),
+      Fintype.prod_eq_mul_prod_compl i0 (f := fun i => if Fintype.index i < j then
+        (if u (some i) = r (Fintype.card ι + 6 * gl.length + Fintype.index i) then 1 else 0) else
+            1)]
     simp only [hi0, lt_irrefl, ↓reduceIte, lt_add_one, one_mul]
     congr 1
     refine Finset.prod_congr rfl fun i hi => ?_
-    have hidx : idx i ≠ j := fun h =>
-      (by simpa using hi : i ≠ i0) (idx_injective (h.trans hi0.symm))
-    by_cases h : idx i < j
+    have hidx : Fintype.index i ≠ j := fun h =>
+      (by simpa using hi : i ≠ i0) (Fintype.index_injective (h.trans hi0.symm))
+    by_cases h : Fintype.index i < j
     · simp [h, Nat.lt_succ_of_lt h]
-    · simp [h, show ¬ idx i < j + 1 by omega]
+    · simp [h, show ¬ Fintype.index i < j + 1 by omega]
 
 /-- **The weight of a record word**: the squared norm of the final vector is the Born weight of
 the bits read (measured bits plus the `X` part of the frame) times the squared norm of the vector
@@ -1102,14 +1080,14 @@ theorem vecNormSq_stv_final (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2)
     (φ : (Option ι → F2) → ℂ) :
     vecNormSq (stv (opAt gl r) φ (Fintype.card ι + 6 * gl.length + Fintype.card ι)) =
       Complex.normSq ((wordMat gl gl.length *ᵥ Pi.single 0 1) (fun i =>
-        r (Fintype.card ι + 6 * gl.length + idx i) +
+        r (Fintype.card ι + 6 * gl.length + Fintype.index i) +
           (frame gl (Fintype.card ι) gl.length r).1 i)) *
       vecNormSq (stv (opAt gl r) φ (Fintype.card ι + 6 * gl.length)) := by
   obtain ⟨χ, hχ⟩ := stv_gadgets gl r φ gl.length le_rfl
   set W := wordMat gl gl.length *ᵥ Pi.single 0 1
   set x := (frame gl (Fintype.card ι) gl.length r).1
   set z := (frame gl (Fintype.card ι) gl.length r).2
-  set m' : ι → F2 := fun i => r (Fintype.card ι + 6 * gl.length + idx i)
+  set m' : ι → F2 := fun i => r (Fintype.card ι + 6 * gl.length + Fintype.index i)
   have hW : vecNormSq W = 1 := by
     rw [vecNormSq_mulVec_of_mem_unitaryGroup (wordMat_mem_unitaryGroup _ _)]
     simp [vecNormSq, Pi.single_apply]
@@ -1117,7 +1095,8 @@ theorem vecNormSq_stv_final (gl : List (MagicRealize.RGate ι)) (r : ℕ → F2)
       (if (fun i => u (some i)) = m' then 1 else 0) * tens (pf x z W) χ u := by
     intro u
     rw [stv_final gl r φ _ le_rfl u, hχ]
-    simp only [idx_lt, ↓reduceIte, Finset.prod_boole, funext_iff, m', Finset.mem_univ,
+    simp only [Fintype.index_lt_card, ↓reduceIte, Finset.prod_boole, funext_iff, m',
+        Finset.mem_univ,
       forall_const]
   let e := (Equiv.piOptionEquivProd (β := fun _ : Option ι => F2)).symm
   have hsplit := Fintype.sum_equiv e
@@ -1156,14 +1135,15 @@ theorem progOp_prog (gl : List (MagicRealize.RGate ι)) (t : Fin (prog gl).lengt
 final frame. -/
 noncomputable def outFn (gl : List (MagicRealize.RGate ι)) (l : Fin (prog gl).length → F2) :
     ι → F2 := fun i =>
-  F2.ext0 l (Fintype.card ι + 6 * gl.length + idx i) +
+  F2.ext0 l (Fintype.card ι + 6 * gl.length + Fintype.index i) +
     (frame gl (Fintype.card ι) gl.length (F2.ext0 l)).1 i
 
 /-- The splitting of a word of records into the records before the final measurements and the
 final measured bits. -/
 noncomputable def splitEquiv {n K : ℕ} (hn : n = K + Fintype.card ι) :
     (Fin n → F2) ≃ (Fin K → F2) × (ι → F2) where
-  toFun l := (fun s => l ⟨s, by omega⟩, fun i => l ⟨K + idx i, by have := idx_lt i; omega⟩)
+  toFun l := (fun s => l ⟨s, by omega⟩, fun i => l ⟨K + Fintype.index i, by
+      have := Fintype.index_lt_card i; omega⟩)
   invFun pm t := if h : (t : ℕ) < K then pm.1 ⟨t, h⟩ else
     pm.2 ((Fintype.equivFin ι).symm ⟨t - K, by omega⟩)
   left_inv l := funext fun t => by
@@ -1172,13 +1152,13 @@ noncomputable def splitEquiv {n K : ℕ} (hn : n = K + Fintype.card ι) :
     · simp only [h, ↓reduceDIte]
       congr 1
       ext
-      simp [idx]
+      simp [Fintype.index]
       omega
   right_inv pm := by
     refine Prod.ext (funext fun s => by simp) (funext fun i => ?_)
-    have : ¬ K + idx i < K := by omega
+    have : ¬ K + Fintype.index i < K := by omega
     simp only [this, ↓reduceDIte]
-    exact congrArg pm.2 (by rw [Equiv.symm_apply_eq]; ext; simp [idx])
+    exact congrArg pm.2 (by rw [Equiv.symm_apply_eq]; ext; simp [Fintype.index])
 
 /-- **The law of the output of the program** is the Born law of the word applied to `|0…0⟩`,
 from every normalized initial state. -/
@@ -1196,11 +1176,12 @@ theorem progLaw_prog (gl : List (MagicRealize.RGate ι)) (φ : (Option ι → F2
   have hext : ∀ l, ∀ s < Fintype.card ι + 6 * gl.length, F2.ext0 l s = F2.ext0 (e l).1 s := fun l s
     hs => by
     simp [F2.ext0, e, splitEquiv, hs, show s < (prog gl).length by omega]
-  have hlast : ∀ l i, F2.ext0 l (Fintype.card ι + 6 * gl.length + idx i) = (e l).2 i := fun l i =>
+  have hlast : ∀ l i, F2.ext0 l (Fintype.card ι + 6 * gl.length + Fintype.index i) = (e l).2 i :=
+      fun l i =>
     by
-    have := idx_lt i
+    have := Fintype.index_lt_card i
     simp [F2.ext0, e, splitEquiv,
-      show Fintype.card ι + 6 * gl.length + idx i < (prog gl).length by omega]
+      show Fintype.card ι + 6 * gl.length + Fintype.index i < (prog gl).length by omega]
   have hterm : ∀ l, vecNormSq (runProd _ (progOp (prog gl)) l *ᵥ φ) =
       Complex.normSq (W ((e l).2 + X (e l).1)) * A (e l).1 := fun l => by
     rw [runProd_mulVec_eq φ l (opAt gl (F2.ext0 l)) _ _ fun t => progOp_prog gl t l,

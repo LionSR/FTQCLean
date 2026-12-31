@@ -54,7 +54,7 @@ theorem copyLabel_mass (f : (Q → F2) → I) (ψ : (Q → F2) × A → ℂ) :
   · simp
   · simp [Ne.symm hi]
 
-theorem copyLabel_act {f g : (Q → F2) → I} {U : Op Q}
+theorem copyLabel_act {f g : (Q → F2) → I} {U : QubitOp Q}
     (h : ∀ x y, U x y ≠ 0 → f x = g y) (ψ : (Q → F2) × A → ℂ) :
     copyLabel f (act U ψ) = act U (copyLabel g ψ) := by
   funext ⟨x,i,a⟩
@@ -73,7 +73,7 @@ theorem copyLabel_act {f g : (Q → F2) → I} {U : Op Q}
       · rw [ite_eq_right (fun hy => hi ((h x y he).trans hy)), mul_zero]
 
 omit [Fintype A] [DecidableEq A] in
-private theorem forget_complete {U : R → Op Q}
+private theorem forget_complete {U : R → QubitOp Q}
     (hu : ∑ y, (U y)ᴴ * U y = 1) (ψ : (Q → F2) × A → ℂ) :
     ∑ y, ∑ x, vecMulVec (fun a => (U y *ᵥ (fun q => ψ (q, a))) x)
       (star fun a => (U y *ᵥ (fun q => ψ (q, a))) x) =
@@ -88,7 +88,7 @@ private theorem forget_complete {U : R → Op Q}
 omit [Fintype I] in
 /-- A complete instrument can be erased after a label has been copied,
 including when the reference is entangled with the measured input. -/
-theorem observe_complete [Finite I] {U : R → Op Q} {f g : (Q → F2) → I}
+theorem observe_complete [Finite I] {U : R → QubitOp Q} {f g : (Q → F2) → I}
     (hu : ∑ y, (U y)ᴴ * U y = 1) (h : ∀ r x y, U r x y ≠ 0 → f x = g y)
     (ψ : (Q → F2) × A → ℂ) :
     ∑ y, observe f (act (U y) ψ) = observe g ψ := by
@@ -279,7 +279,7 @@ theorem recordLabel_state (f : (Q → F2) → I) (V : Finset L → R → (Q → 
   rw [state, ← map_sum, Fintype.sum_prod_type]
   rfl
 
-theorem copyLabel_fixed {U : Op Q} (h : pinch C U = U) (ψ : (Q → F2) × A → ℂ) :
+theorem copyLabel_fixed {U : QubitOp Q} (h : pinch C U = U) (ψ : (Q → F2) × A → ℂ) :
     copyLabel (label C) (act U ψ) = act U (copyLabel (label C) ψ) := by
   refine copyLabel_act (fun x y hn => ?_) ψ
   by_contra he

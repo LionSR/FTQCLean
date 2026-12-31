@@ -50,12 +50,9 @@ variable {Q : Type*} [Fintype Q] [DecidableEq Q] (D : Finset Q) {ω : ℂ}
 
 
 
-/-- The indicator of `D`. -/
-def indD : Q → F2 := fun q ↦ if q ∈ D then 1 else 0
-
 theorem hbarXY_mulVec_apply (v : (Q → F2) → ℂ) (t : Q → F2) :
-    (hbarXY D ω *ᵥ v) t = hxyPhase D ω (t + indD D) * v (t + indD D) := by
-  unfold indD
+    (hbarXY D ω *ᵥ v) t = hxyPhase D ω (t + F2.indicator D) * v (t + F2.indicator D) := by
+  unfold F2.indicator
   simp only [mulVec, dotProduct, hbarXY_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (t + fun q ↦ if q ∈ D then 1 else 0)]
   · simp [add_assoc, F2.vec_add_self]
@@ -139,14 +136,14 @@ theorem hbarXY_mulVec_mem (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q →
       Finset.sum_const, hm]
     simp only [nsmul_eq_mul, mul_one, Nat.cast_mul]
     rw [show ((4 : ℕ) : F2) = 0 by decide, zero_mul]
-  have hcD1 : c ⬝ᵥ indD D = 0 := by
-    have h := congrArg (fun t ↦ c ⬝ᵥ t) (show indD D = indD D from rfl)
+  have hcD1 : c ⬝ᵥ F2.indicator D = 0 := by
+    have h := congrArg (fun t ↦ c ⬝ᵥ t) (show F2.indicator D = F2.indicator D from rfl)
     clear h
     rw [dotProduct]
-    rw [Finset.sum_congr rfl fun q _ ↦ show c q * indD D q = c q * c q by
+    rw [Finset.sum_congr rfl fun q _ ↦ show c q * F2.indicator D q = c q * c q by
       by_cases hq : c q = 0
       · rw [hq, zero_mul, zero_mul]
-      · simp [F2.eq_one_of_ne_zero hq, indD, hcD q hq]]
+      · simp [F2.eq_one_of_ne_zero hq, F2.indicator, hcD q hq]]
     exact hcc
   have hZt : ∀ t, (-1 : ℂ) ^ (c ⬝ᵥ t).val * v t = v t := fun t ↦ by
     have h := congrFun hZ t
@@ -154,18 +151,19 @@ theorem hbarXY_mulVec_mem (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q →
   have hXt : ∀ t, v (t + c) = v t := fun t ↦ by
     have h := congrFun hX t
     rwa [Pauli.toMatrix_ofX_mulVec_apply] at h
-  have hZ1 : ∀ t, (-1 : ℂ) ^ (c ⬝ᵥ t).val * v (t + indD D) = v (t + indD D) := fun t ↦ by
-    have h := hZt (t + indD D)
+  have hZ1 : ∀ t, (-1 : ℂ) ^ (c ⬝ᵥ t).val * v (t + F2.indicator D) = v (t + F2.indicator D) :=
+      fun t ↦ by
+    have h := hZt (t + F2.indicator D)
     rwa [dotProduct_add, hcD1, add_zero] at h
   constructor
   · funext t
     rw [Pauli.toMatrix_ofZ_mulVec_apply, hbarXY_mulVec_apply]
-    linear_combination hxyPhase D ω (t + indD D) * hZ1 t
+    linear_combination hxyPhase D ω (t + F2.indicator D) * hZ1 t
   · funext t
     rw [Pauli.toMatrix_ofX_mulVec_apply, hbarXY_mulVec_apply, hbarXY_mulVec_apply,
-      show t + c + indD D = t + indD D + c by abel, hxyPhase_add D hu hω hcD h4,
-      hXt (t + indD D), dotProduct_add, hcD1, add_zero]
-    linear_combination hxyPhase D ω (t + indD D) * hZ1 t
+      show t + c + F2.indicator D = t + F2.indicator D + c by abel, hxyPhase_add D hu hω hcD h4,
+      hXt (t + F2.indicator D), dotProduct_add, hcD1, add_zero]
+    linear_combination hxyPhase D ω (t + F2.indicator D) * hZ1 t
 
 /-- `H̄_XY` commutes with `X(c)` for `c` disjoint from `D`: if `v` is fixed by `X(c)`, so is
 `H̄_XY v`. -/
@@ -179,7 +177,7 @@ theorem hbarXY_mulVec_mem_of_disjoint {c : Q → F2} (hc : ∀ q ∈ D, c q = 0)
     Finset.prod_congr rfl fun q hq ↦ by rw [Pi.add_apply, hc q hq, add_zero]
   funext t
   rw [Pauli.toMatrix_ofX_mulVec_apply, hbarXY_mulVec_apply, hbarXY_mulVec_apply,
-    show t + c + indD D = t + indD D + c by abel, hph, hXt]
+    show t + c + F2.indicator D = t + F2.indicator D + c by abel, hph, hXt]
 
 end General
 

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.AmplitudeChoice
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
@@ -68,45 +69,44 @@ theorem weight_sum (h : ∀ i, load f q i ≤ η) (hη : 0 ≤ η) (i : I) (m : 
     · simp [← h0]
     · exact (div_le_one h').mpr (h i)
 
-def rank (l : L) := (Fintype.equivFin L l).val
-
 /-- A selected slot is faulty, earlier slots of its charge are actual
 and later ones ideal. -/
 def assign (l : L) : Mode → Option L → Mode
   | .actual, _ => .actual
   | .ideal, _ => .ideal
   | .fault, none => .ideal
-  | .fault, some r => if l = r then .fault else if rank l < rank r then .actual else .ideal
+  | .fault, some r => if l = r then .fault else if Fintype.index l < Fintype.index r then .actual
+        else .ideal
 
 def install (i : I) (b : L → Mode) (m : Mode) (d : Option L) (l : L) : Mode :=
   if f l = i then assign l m d else b l
 
 def prefixAt (i : I) (b : L → Mode) (k : ℕ) (l : L) : Mode :=
-  if f l = i then (if rank l < k then .actual else .ideal) else b l
+  if f l = i then (if Fintype.index l < k then .actual else .ideal) else b l
 
 omit [Fintype I] in
 theorem difference (hp : Varying P q) (i : I) (b : L → Mode) (l : L) :
-    P (prefixAt f i b (rank l + 1)) - P (prefixAt f i b (rank l)) =
+    P (prefixAt f i b (Fintype.index l + 1)) - P (prefixAt f i b (Fintype.index l)) =
       if f l = i then (q l : ℂ) • P (install f i b .fault (some l)) else 0 := by
-  have hne (r : L) (hr : r ≠ l) : rank r ≠ rank l := by
+  have hne (r : L) (hr : r ≠ l) : Fintype.index r ≠ Fintype.index l := by
     intro e
     exact hr ((Fintype.equivFin L).injective (Fin.ext e))
   have away (r : L) (hr : r ≠ l) :
-      prefixAt f i b (rank l + 1) r = prefixAt f i b (rank l) r := by
-    have h : rank r < rank l + 1 ↔ rank r < rank l := by
+      prefixAt f i b (Fintype.index l + 1) r = prefixAt f i b (Fintype.index l) r := by
+    have h : Fintype.index r < Fintype.index l + 1 ↔ Fintype.index r < Fintype.index l := by
       have := hne r hr
       omega
     simp only [prefixAt, h]
   by_cases h : f l = i
-  · let a (m : Mode) (r : L) := if r = l then m else prefixAt f i b (rank l) r
+  · let a (m : Mode) (r : L) := if r = l then m else prefixAt f i b (Fintype.index l) r
     have ha : Varies l a :=
       ⟨fun m => by simp [a], fun r hr m => by simp [a, hr]⟩
-    have act : prefixAt f i b (rank l + 1) = a .actual := by
+    have act : prefixAt f i b (Fintype.index l + 1) = a .actual := by
       funext r
       by_cases hr : r = l
       · subst r; simp [a, prefixAt, h]
       · simp [a, away r hr, hr]
-    have idl : prefixAt f i b (rank l) = a .ideal := by
+    have idl : prefixAt f i b (Fintype.index l) = a .ideal := by
       funext r
       by_cases hr : r = l
       · subst r; simp [a, prefixAt, h]
@@ -118,7 +118,7 @@ theorem difference (hp : Varying P q) (i : I) (b : L → Mode) (l : L) :
       · simp [a, install, assign, prefixAt, hr]
     have he : P (a .actual) = P (a .ideal) + (q l : ℂ) • P (a .fault) := hp l a ha
     rw [ite_eq_left h, act, idl, err, he, add_sub_cancel_left]
-  · have he : prefixAt f i b (rank l + 1) = prefixAt f i b (rank l) := by
+  · have he : prefixAt f i b (Fintype.index l + 1) = prefixAt f i b (Fintype.index l) := by
       funext r
       by_cases hr : r = l
       · subst r; simp [prefixAt, h]
@@ -131,7 +131,7 @@ theorem telescope (hp : Varying P q) (i : I) (b : L → Mode) :
       ∑ l, if f l = i then (q l : ℂ) • P (install f i b .fault (some l)) else 0 := by
   have hx : install f i b .actual none = prefixAt f i b (Fintype.card L) := by
     funext l
-    simp [install, assign, prefixAt, rank]
+    simp [install, assign, prefixAt, Fintype.index]
   have hy : install f i b .ideal none = prefixAt f i b 0 := by
     funext l
     simp [install, assign, prefixAt]

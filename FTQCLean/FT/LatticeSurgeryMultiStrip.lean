@@ -104,16 +104,16 @@ theorem ancillaMerge_split {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k :
     (hκx : ∑ j, κx j • k j = x) (φ : (ι → F2) → ℂ) :
     seamProj Sum.inr x *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofX (Sum.elim (h j) (k j))) t *ᵥ
-          joint φ (ancKet 0)) =
+          tensorSum φ (ancKet 0)) =
       ((1 / 2 : ℂ) ^ r * 2 * (-1 : ℂ) ^ (∑ j, κx j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofX (∑ j, κx j • h j)) *ᵥ
+        tensorSum (Pauli.toMatrix (Pauli.ofX (∑ j, κx j • h j)) *ᵥ
           (Pauli.measProj (Pauli.ofX (∑ j, h j)) (∑ j, t j) *ᵥ φ)) (ancKet x) := by
   funext y
   rw [seamProj_mulVec_apply, Pi.smul_apply, smul_eq_mul]
   by_cases hy : y ∘ Sum.inr = x
   swap
-  · simp [hy, joint, ancKet]
-  simp only [hy, ite_true, joint, ancKet, mul_one]
+  · simp [hy, tensorSum, ancKet]
+  simp only [hy, ite_true, tensorSum, ancKet, mul_one]
   rw [synProj_ofX_mulVec_apply]
   have hcomp : ∀ κ : Fin r → F2, (y + ∑ j, κ j • Sum.elim (h j) (k j)) ∘ Sum.inr =
       x + ∑ j, κ j • k j := by
@@ -130,7 +130,7 @@ theorem ancillaMerge_split {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k :
     constructor
     · intro e; funext a; exact (CharTwo.add_eq_zero.mp (congrFun e a)).symm
     · intro e; rw [e, F2.vec_add_self]
-  simp only [joint, ancKet, hcomp, hcompl, hiff, mul_ite, mul_one, mul_zero]
+  simp only [tensorSum, ancKet, hcomp, hcompl, hiff, mul_ite, mul_one, mul_zero]
   rw [sum_ite_ancilla_eq hr k x κx hκx hker hone, Pauli.toMatrix_ofX_mulVec_apply,
     measProj_ofX_mulVec_apply, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun κ₀ _ => ?_
@@ -210,9 +210,9 @@ theorem stripMerge_split (n : ℕ) (z : Fin (n + 1) → ι → F2) (t : Fin (n +
     (x : Fin n → F2) (φ : (ι → F2) → ℂ) :
     seamProj Sum.inr x *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofX (Sum.elim (z j) (stripAnc n j))) t *ᵥ
-          joint φ (ancKet 0)) =
+          tensorSum φ (ancKet 0)) =
       ((1 / 2 : ℂ) ^ (n + 1) * 2 * (-1 : ℂ) ^ (∑ j, seamPrefix n x j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofX (∑ j, seamPrefix n x j • z j)) *ᵥ
+        tensorSum (Pauli.toMatrix (Pauli.ofX (∑ j, seamPrefix n x j • z j)) *ᵥ
           (Pauli.measProj (Pauli.ofX (∑ j, z j)) (∑ j, t j) *ᵥ φ)) (ancKet x) :=
   ancillaMerge_split (Nat.succ_pos n) z (stripAnc n) (stripAnc_ker n) (sum_stripAnc_eq_zero n)
     t x _ (sum_seamPrefix_smul_stripAnc n x) φ
@@ -228,10 +228,10 @@ variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq
 /-- The transversal Hadamard gate on a joint register acts factorwise on product states
 (Nielsen--Chuang §4.5: `H^{⊗(n+m)} = H^{⊗n} ⊗ H^{⊗m}`). -/
 theorem transversalH_mulVec_joint (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    Clifford.transversalH (ι ⊕ α) *ᵥ joint ψ φ =
-      joint (Clifford.transversalH ι *ᵥ ψ) (Clifford.transversalH α *ᵥ φ) := by
+    Clifford.transversalH (ι ⊕ α) *ᵥ tensorSum ψ φ =
+      tensorSum (Clifford.transversalH ι *ᵥ ψ) (Clifford.transversalH α *ᵥ φ) := by
   ext t
-  simp only [Matrix.mulVec, dotProduct, Clifford.transversalH, Matrix.piKron_apply, joint]
+  simp only [Matrix.mulVec, dotProduct, Clifford.transversalH, Matrix.piKron_apply, tensorSum]
   have hL : (∑ s : ι ⊕ α → F2, (∏ i, Qubit.hadamard (t i) (s i)) *
       (ψ (s ∘ Sum.inl) * φ (s ∘ Sum.inr))) =
       ∑ p : (ι → F2) × (α → F2),
@@ -298,9 +298,9 @@ theorem ancillaMerge_split_Z {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k
     (Clifford.transversalH (ι ⊕ α) * seamProj Sum.inr x *
         (Clifford.transversalH (ι ⊕ α))ᴴ) *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofZ (Sum.elim (h j) (k j))) t *ᵥ
-          joint ψ (Clifford.transversalH α *ᵥ ancKet 0)) =
+          tensorSum ψ (Clifford.transversalH α *ᵥ ancKet 0)) =
       ((1 / 2 : ℂ) ^ r * 2 * (-1 : ℂ) ^ (∑ j, κx j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofZ (∑ j, κx j • h j)) *ᵥ
+        tensorSum (Pauli.toMatrix (Pauli.ofZ (∑ j, κx j • h j)) *ᵥ
           (Pauli.measProj (Pauli.ofZ (∑ j, h j)) (∑ j, t j) *ᵥ ψ))
           (Clifford.transversalH α *ᵥ ancKet x) := by
   have hUι := Clifford.transversalH_mem_unitaryGroup (ι := ι)
@@ -309,14 +309,14 @@ theorem ancillaMerge_split_Z {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k
     rw [← Matrix.star_eq_conjTranspose]; exact (Matrix.mem_unitaryGroup_iff).1 hUι
   have ht : (Clifford.transversalH (ι ⊕ α))ᴴ * Clifford.transversalH (ι ⊕ α) = 1 := by
     rw [← Matrix.star_eq_conjTranspose]; exact (Matrix.mem_unitaryGroup_iff').1 hUt
-  have hψ : joint ψ (Clifford.transversalH α *ᵥ ancKet 0) =
-      Clifford.transversalH (ι ⊕ α) *ᵥ joint ((Clifford.transversalH ι)ᴴ *ᵥ ψ) (ancKet 0) := by
+  have hψ : tensorSum ψ (Clifford.transversalH α *ᵥ ancKet 0) =
+      Clifford.transversalH (ι ⊕ α) *ᵥ tensorSum ((Clifford.transversalH ι)ᴴ *ᵥ ψ) (ancKet 0) := by
     rw [transversalH_mulVec_joint, Matrix.mulVec_mulVec, hι, Matrix.one_mulVec]
   have key : AncillaMeas.synProj (fun j => Pauli.ofZ (Sum.elim (h j) (k j))) t *ᵥ
-      (Clifford.transversalH (ι ⊕ α) *ᵥ joint ((Clifford.transversalH ι)ᴴ *ᵥ ψ) (ancKet 0)) =
+      (Clifford.transversalH (ι ⊕ α) *ᵥ tensorSum ((Clifford.transversalH ι)ᴴ *ᵥ ψ) (ancKet 0)) =
       Clifford.transversalH (ι ⊕ α) *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofX (Sum.elim (h j) (k j))) t *ᵥ
-          joint ((Clifford.transversalH ι)ᴴ *ᵥ ψ) (ancKet 0)) := by
+          tensorSum ((Clifford.transversalH ι)ᴴ *ᵥ ψ) (ancKet 0)) := by
     rw [Matrix.mulVec_mulVec, synProj_ofZ_mul_transversalH (fun j => Sum.elim (h j) (k j)),
       ← Matrix.mulVec_mulVec]
   have hP : (Clifford.transversalH (ι ⊕ α) * seamProj Sum.inr x *
@@ -353,9 +353,9 @@ theorem stripMerge_split_Z (n : ℕ) (z : Fin (n + 1) → ι → F2) (t : Fin (n
     (Clifford.transversalH (ι ⊕ Fin n) * seamProj Sum.inr x *
         (Clifford.transversalH (ι ⊕ Fin n))ᴴ) *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofZ (Sum.elim (z j) (stripAnc n j))) t *ᵥ
-          joint ψ (Clifford.transversalH (Fin n) *ᵥ ancKet 0)) =
+          tensorSum ψ (Clifford.transversalH (Fin n) *ᵥ ancKet 0)) =
       ((1 / 2 : ℂ) ^ (n + 1) * 2 * (-1 : ℂ) ^ (∑ j, seamPrefix n x j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofZ (∑ j, seamPrefix n x j • z j)) *ᵥ
+        tensorSum (Pauli.toMatrix (Pauli.ofZ (∑ j, seamPrefix n x j • z j)) *ᵥ
           (Pauli.measProj (Pauli.ofZ (∑ j, z j)) (∑ j, t j) *ᵥ ψ))
           (Clifford.transversalH (Fin n) *ᵥ ancKet x) :=
   ancillaMerge_split_Z (Nat.succ_pos n) z (stripAnc n) (stripAnc_ker n) (sum_stripAnc_eq_zero n)

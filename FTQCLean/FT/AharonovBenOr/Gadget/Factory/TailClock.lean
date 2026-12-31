@@ -283,7 +283,6 @@ including the probe words and the coherent preliminary bank.
 namespace FTQCLean.AharonovBenOr.FactoryInverseClock
 
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 open RecoveryFaultLocations (FourierDirection fourierLayer fourierLayer_inverse fourierReplacement)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
@@ -303,15 +302,15 @@ local instance : Fintype (WithPreBank R I p) := inferInstance
 
 /-- A cut after this number of gates of the declared coordinate order.
 Zero denotes entry and the final index denotes exit. -/
-abbrev Cut (I : Type) [Fintype I] := Fin ((coordinates I).length + 1)
+abbrev Cut (I : Type) [Fintype I] := Fin ((Fintype.univList I).length + 1)
 
 /-- The exact occurrence of an inverse gate, followed by any disjoint
 first-word slot. A wait on its own wire is charged separately at a
 boundary cut, rather than counted as an idle during an active gate. -/
 structure FirstSlot (I : Type) [Fintype I] where
-  tick : Fin (coordinates I).length
+  tick : Fin (Fintype.univList I).length
   coordinate : I
-  idle : coordinate ≠ (coordinates I)[tick.val]
+  idle : coordinate ≠ (Fintype.univList I)[tick.val]
 
 def FirstSlot.cut (s : FirstSlot I) : Cut I :=
   ⟨s.tick.val + 1, Nat.succ_lt_succ s.tick.isLt⟩
@@ -320,33 +319,34 @@ private noncomputable def firstPart (w : I → (ZMod p)ˣ) (xs : List I) : Matri
   AddressedOnsiteClock.run (fun j => FourierDirection.inverse.factor (w j)) xs
 
 private theorem firstPart_split (w : I → (ZMod p)ˣ) (t : Cut I) :
-    firstPart p w ((coordinates I).drop t.val) * firstPart p w ((coordinates I).take t.val) =
+    firstPart p w ((Fintype.univList I).drop t.val) * firstPart p w ((Fintype.univList I).take
+        t.val) =
       fourierLayer .inverse w := by
   apply AddressedOnsiteClock.run_split
   · rw [List.take_append_drop]
     exact Finset.nodup_toList _
   · intro j
     rw [List.take_append_drop]
-    simp [coordinates]
+    simp [Fintype.univList]
 
 /-- The ideal serial cut is the literal existing inverse operator in
 the full allocated basis. -/
 theorem ideal_split (w : I → (ZMod p)ˣ) (t : Cut I) :
-    firstBlockOp p (R := R) (firstPart p w ((coordinates I).drop t.val)) *
-      firstBlockOp p (firstPart p w ((coordinates I).take t.val)) = undoFirst p w := by
+    firstBlockOp p (R := R) (firstPart p w ((Fintype.univList I).drop t.val)) *
+      firstBlockOp p (firstPart p w ((Fintype.univList I).take t.val)) = undoFirst p w := by
   rw [← firstBlockOp_mul, firstPart_split, fourierLayer_inverse]
   rfl
 
 /-- Exact physical inverse with one first-word idle replaced at a cut. -/
 noncomputable def firstWait (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) : LiveOp :=
-  firstBlockOp p (firstPart p w ((coordinates I).drop t.val)) *
+  firstBlockOp p (firstPart p w ((Fintype.univList I).drop t.val)) *
     firstBlockOp p (ManyBody.placeAt (X := fun _ : I => ZMod p) j K) *
-    firstBlockOp p (firstPart p w ((coordinates I).take t.val))
+    firstBlockOp p (firstPart p w ((Fintype.univList I).take t.val))
 
 /-- The resolved gate has the physical idle on the input or output
 side of the onsite Fourier, according to the actual cut. -/
 noncomputable def replacement (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) : DitOp :=
-  if j ∈ (coordinates I).take t.val then K * FourierDirection.inverse.factor (w j)
+  if j ∈ (Fintype.univList I).take t.val then K * FourierDirection.inverse.factor (w j)
   else FourierDirection.inverse.factor (w j) * K
 
 theorem firstWait_eq (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) :
@@ -358,7 +358,7 @@ theorem firstWait_eq (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) :
     exact Finset.nodup_toList _
   · intro k
     rw [List.take_append_drop]
-    simp [coordinates]
+    simp [Fintype.univList]
 
 /-- Insert an arbitrary linear operator on the still-live complement
 of the first word. Single-dit held idles are instances of this map. -/
@@ -374,8 +374,8 @@ private theorem restOp_commute (A : Matrix W W ℂ) (E : Matrix Rest Rest ℂ) :
 /-- Physical inverse cut with a fault on its complement. The operator
 and all outputs remain live before any paired report is fixed. -/
 noncomputable def heldWait (w : I → (ZMod p)ˣ) (t : Cut I) (E : Matrix Rest Rest ℂ) : LiveOp :=
-  firstBlockOp p (firstPart p w ((coordinates I).drop t.val)) * restOp p E *
-    firstBlockOp p (firstPart p w ((coordinates I).take t.val))
+  firstBlockOp p (firstPart p w ((Fintype.univList I).drop t.val)) * restOp p E *
+    firstBlockOp p (firstPart p w ((Fintype.univList I).take t.val))
 
 theorem heldWait_push (w : I → (ZMod p)ˣ) (t : Cut I) (E : Matrix Rest Rest ℂ) :
     heldWait p w t E = restOp p E * undoFirst p w := by

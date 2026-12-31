@@ -169,7 +169,7 @@ theorem exists_level_statDist_line_det [Fintype Out] (X : LinePlaced Out) (h0 : 
           (X.C.bornLaw 0) ≤ ε := by
   have hdet' : ∀ o', o' ≠ o → (ofCSS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
     (congrFun (ofCSS_bornLaw X.C 0) o').trans (hdet o' ho')
-  have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
+  have hpt : X.C.bornLaw 0 = pointDistOn o :=
     (ofCSS_bornLaw X.C 0).symm.trans (bornLaw_eq_point (ofCSS X.C) hdet')
   obtain ⟨m₀, hm₀⟩ :=
     exists_level_wrongProbQ_line (H := H) X h0 hP hq hq' (Real.sqrt_pos.mpr hε)
@@ -313,19 +313,19 @@ statistical distance `ε`. -/
 theorem exists_level_statDist_chan_memLine (T : ℕ) {q : ℝ} (hq : 0 ≤ q)
     (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (ofCSS (lineTower (memLine T) m).C) K q,
-      statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
-  have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
+      statDist N.law (pointDistOn false) ≤ ε := by
+  have hlaw : (memLine T).C.bornLaw 0 = pointDistOn false := by
     rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),
       CSSTower.noisy_ideal]
     have hg : (memC T).outcome 0 = fun _ => false := funext (outcome_memC T)
     funext x
     change CSSTower.lawOf ((memC T).outcome 0) x = _
     rw [hg]
-    unfold CSSTower.lawOf PauliFrame.pointDistOn
+    unfold CSSTower.lawOf pointDistOn
     cases x <;> simp
   have hdet : ∀ o', o' ≠ false → (memLine T).C.bornLaw 0 o' = 0 := fun o' ho' => by
     rw [hlaw]
-    simp [PauliFrame.pointDistOn, ho']
+    simp [pointDistOn, ho']
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_chan_line_det (K := K) (memLine T)
     (lineNN_memLine T) (firstPrep_memLine T) hq hq' hdet hε
   exact ⟨m₀, fun m hm N => hlaw ▸ hm₀ m hm N⟩

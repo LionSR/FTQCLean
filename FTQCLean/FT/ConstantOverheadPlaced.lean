@@ -36,7 +36,7 @@ section Free
 variable {A B P : Type}
 
 /-- The function `r` of the bits of a register does not depend on the qubits `g a`. -/
-def Free (g : A → P) (r : (P → F2) → ℂ) : Prop := ∀ u u', Off g u u' → r u = r u'
+def Free (g : A → P) (r : (P → F2) → ℂ) : Prop := ∀ u u', F2.EqOffRange g u u' → r u = r u'
 
 theorem Free.mono {g : A → P} {g' : B → P} {r : (P → F2) → ℂ} (h : Free g r)
     (hg : ∀ b, ∃ a, g a = g' b) : Free g' r := fun u u' hu =>
@@ -60,11 +60,11 @@ theorem liftM_mulVec_mul [DecidableEq A] {g : A → P} (hg : Function.Injective 
   funext u
   rw [liftM_mulVec hg, mulVec, dotProduct, sum_mul]
   refine sum_congr rfl fun a _ => ?_
-  rw [Function.extend_comp hg, hr _ _ (off_symm (off_extend a u)), mul_assoc]
+  rw [Function.extend_comp hg, hr _ _ (F2.eqOffRange_symm (off_extend a u)), mul_assoc]
 
 /-- **The norm of a product state of two parts of a register.** -/
 theorem sum_mul_free [DecidableEq A] {g : A → P} (hg : Function.Injective g)
-    (f : (A → F2) → ℝ) {r : (P → F2) → ℝ} (hr : ∀ u u', Off g u u' → r u = r u') :
+    (f : (A → F2) → ℝ) {r : (P → F2) → ℝ} (hr : ∀ u u', F2.EqOffRange g u u' → r u = r u') :
     2 ^ Fintype.card A * ∑ u, f (u ∘ g) * r u = (∑ a, f a) * ∑ u, r u := by
   have h1 : ∀ a : A → F2, ∑ u, f ((u + Function.extend g a 0) ∘ g) * r u =
       ∑ u, f (u ∘ g) * r u := fun a => by
@@ -117,7 +117,7 @@ theorem liftM_tele {I J K : Type} [Fintype I] [DecidableEq I] (σ : I ⊕ J ≃ 
       · exact (congrArg _ (h1 i).symm).trans (hw.extend_apply _ _ _)
       · exact (congrArg _ (h2 i).symm).trans (hw.extend_apply _ _ _)
   have e3 : ∀ a, r (Function.extend w a u) = r u := fun a =>
-    hr _ _ (off_symm (off_extend a u))
+    hr _ _ (F2.eqOffRange_symm (off_extend a u))
   simp only [e1, e2, e3, Function.comp_apply, h0, h1, h2, onPart, h3, h4]
   split_ifs
   · rw [one_mul, mulVec, dotProduct, sum_mul]

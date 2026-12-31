@@ -87,7 +87,7 @@ single-shot decoding and a final perfect round has a logical error with probabil
 theorem exists_hgp_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -113,7 +113,7 @@ theorem exists_hgp_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) 
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
     fun S t T ht1 ht τ decS hdecS w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
     card_row_hgpHX_le hcn' hrn' j
@@ -172,7 +172,7 @@ stochastic with rate `p ≤ p_comp(r, S, s, K') > 0`. -/
 theorem exists_hgp_composite_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T s K' : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 → 1 ≤ s → 1 ≤ K' →
@@ -199,7 +199,7 @@ theorem exists_hgp_composite_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
     fun S t T s K' ht1 ht hs1 hK1 τ decS hdecS Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
     card_row_hgpHX_le hcn' hrn' j

@@ -50,14 +50,10 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-! ### Products of `X` -/
 
-/-- The product of `X` over the qubits of `A`. -/
-noncomputable def xs (A : Finset ι) : Matrix (ι → F2) (ι → F2) ℂ :=
-  piKron fun q => if q ∈ A then xpow 1 else 1
-
-theorem xs_mulVec (A : Finset ι) (v : (ι → F2) → ℂ) (σ : ι → F2) :
-    (xs A *ᵥ v) σ = v (σ + F2.indicator A) := by
-  have h : xs A = completion ∅ A := by
-    rw [xs, completion]
+theorem xProd_mulVec (A : Finset ι) (v : (ι → F2) → ℂ) (σ : ι → F2) :
+    (xProd A *ᵥ v) σ = v (σ + F2.indicator A) := by
+  have h : xProd A = completion ∅ A := by
+    rw [xProd, completion]
     simp
   rw [h, completion_mulVec (Finset.empty_subset A)]
   simp
@@ -65,8 +61,9 @@ theorem xs_mulVec (A : Finset ι) (v : (ι → F2) → ℂ) (σ : ι → F2) :
 theorem ext_mulVec {A B : Matrix (ι → F2) (ι → F2) ℂ} (h : ∀ v, A *ᵥ v = B *ᵥ v) : A = B :=
   Matrix.mulVec_injective (funext h)
 
-theorem xs_mul_of_disjoint {A B : Finset ι} (h : Disjoint A B) : xs A * xs B = xs (A ∪ B) := by
-  rw [xs, xs, xs, piKron_mul]
+theorem xProd_mul_of_disjoint {A B : Finset ι} (h : Disjoint A B) :
+    xProd A * xProd B = xProd (A ∪ B) := by
+  rw [xProd, xProd, xProd, piKron_mul]
   congr 1
   funext q
   by_cases hA : q ∈ A
@@ -75,19 +72,19 @@ theorem xs_mul_of_disjoint {A B : Finset ι} (h : Disjoint A B) : xs A * xs B = 
   · by_cases hB : q ∈ B <;> simp [hA, hB]
 
 omit [DecidableEq ι] in
-theorem xs_empty [DecidableEq ι] : xs (∅ : Finset ι) = 1 := by
-  simp only [xs, Finset.notMem_empty, ↓reduceIte]
+theorem xProd_empty [DecidableEq ι] : xProd (∅ : Finset ι) = 1 := by
+  simp only [xProd, Finset.notMem_empty, ↓reduceIte]
   exact piKron_one
 
-theorem isSupportedOn_xs (A : Finset ι) :
-    (xs A).IsSupportedOn (X := fun _ : ι => F2) A :=
+theorem isSupportedOn_xProd (A : Finset ι) :
+    (xProd A).IsSupportedOn (X := fun _ : ι => F2) A :=
   Matrix.isSupportedOn_piKron_ite (X := fun _ : ι => F2) A fun _ => xpow 1
 
 /-- A CNOT gate commutes with `X` on other qubits. -/
-theorem cnot_xs_of_notMem {p c : ι} {A : Finset ι} (hp : p ∉ A) (hc : c ∉ A) :
-    cnot p c * xs A = xs A * cnot p c := by
+theorem cnot_xProd_of_notMem {p c : ι} {A : Finset ι} (hp : p ∉ A) (hc : c ∉ A) :
+    cnot p c * xProd A = xProd A * cnot p c := by
   refine ext_mulVec fun v => funext fun σ => ?_
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, cnot_mulVec, xs_mulVec, xs_mulVec,
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, cnot_mulVec, xProd_mulVec, xProd_mulVec,
     cnot_mulVec]
   congr 1
   funext q
@@ -97,11 +94,11 @@ theorem cnot_xs_of_notMem {p c : ι} {A : Finset ι} (hp : p ∉ A) (hc : c ∉ 
   · simp [hq]
 
 /-- A CNOT gate copies `X` from its control to its target. -/
-theorem cnot_xs_of_mem {p c : ι} {A : Finset ι} (hp : p ∈ A) (hc : c ∉ A) :
-    cnot p c * xs A = xs (insert c A) * cnot p c := by
+theorem cnot_xProd_of_mem {p c : ι} {A : Finset ι} (hp : p ∈ A) (hc : c ∉ A) :
+    cnot p c * xProd A = xProd (insert c A) * cnot p c := by
   have hpc : p ≠ c := by rintro rfl; exact hc hp
   refine ext_mulVec fun v => funext fun σ => ?_
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, cnot_mulVec, xs_mulVec, xs_mulVec,
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, cnot_mulVec, xProd_mulVec, xProd_mulVec,
     cnot_mulVec]
   congr 1
   funext q
@@ -208,12 +205,12 @@ noncomputable def undo (es : List (ι × ι)) : Matrix (ι → F2) (ι → F2) �
 
 theorem undo_cons (e : ι × ι) (es : List (ι × ι)) : undo (e :: es) = undo es * cnot e.1 e.2 := rfl
 
-theorem undo_xs {A B : Finset ι} {es : List (ι × ι)} (h : IsTree A es B) :
-    undo es * xs A = xs B * undo es := by
+theorem undo_xProd {A B : Finset ι} {es : List (ι × ι)} (h : IsTree A es B) :
+    undo es * xProd A = xProd B * undo es := by
   induction h with
   | nil A => simp [undo, seqOp]
   | cons p c hp hc _ ih =>
-    rw [undo_cons, Matrix.mul_assoc, cnot_xs_of_mem hp hc, ← Matrix.mul_assoc, ih,
+    rw [undo_cons, Matrix.mul_assoc, cnot_xProd_of_mem hp hc, ← Matrix.mul_assoc, ih,
       Matrix.mul_assoc]
 
 theorem undo_mul_fold {A B : Finset ι} {es : List (ι × ι)} (h : IsTree A es B) :
@@ -228,10 +225,10 @@ theorem undo_mul_fold {A B : Finset ι} {es : List (ι × ι)} (h : IsTree A es 
       ← Matrix.mul_assoc (cnot p c), cnot_mul_self hpc, Matrix.one_mul, ih]
 
 /-- The measurement of `X` on the root. -/
-theorem measure_eq (r : ι) : single r (projX 0) = (2⁻¹ : ℂ) • (1 + xs {r}) := by
+theorem measure_eq (r : ι) : single r (projX 0) = (2⁻¹ : ℂ) • (1 + xProd {r}) := by
   refine ext_mulVec fun v => funext fun σ => ?_
   rw [single_mulVec, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Pi.smul_apply,
-    Pi.add_apply, xs_mulVec, Fintype.sum_eq_add (σ r) (σ r + 1)]
+    Pi.add_apply, xProd_mulVec, Fintype.sum_eq_add (σ r) (σ r + 1)]
   · have h1 : Function.update σ r (σ r + 1) = σ + F2.indicator {r} := by
       funext q
       by_cases hq : q = r
@@ -251,9 +248,9 @@ theorem measure_eq (r : ι) : single r (projX 0) = (2⁻¹ : ℂ) • (1 + xs {r
 /-- The contraction, the measurement and its reversal measure `X^{⊗ n}`. -/
 theorem fold_measures {r : ι} {es : List (ι × ι)} (h : IsTree {r} es Finset.univ) :
     undo es * (single r (projX 0) * seqOp op (es.reverse.map .fold)) =
-      (2⁻¹ : ℂ) • (1 + xs Finset.univ) := by
+      (2⁻¹ : ℂ) • (1 + xProd Finset.univ) := by
   rw [measure_eq, Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, Matrix.mul_add,
-    Matrix.mul_one, undo_xs h, Matrix.add_mul, undo_mul_fold h, Matrix.mul_assoc,
+    Matrix.mul_one, undo_xProd h, Matrix.add_mul, undo_mul_fold h, Matrix.mul_assoc,
     undo_mul_fold h, Matrix.mul_one]
 
 /-! ### Faults -/
@@ -261,8 +258,8 @@ theorem fold_measures {r : ι} {es : List (ι × ι)} (h : IsTree {r} es Finset.
 /-- The faults: `X X` after the CNOT gates of `bad`, and `X` after the last `T` gate on `B`. -/
 noncomputable def attack (bad : ι × ι → Bool) (B : Finset ι) :
     Loc ι → Matrix (ι → F2) (ι → F2) ℂ
-  | .unfold e => if bad e then xs {e.1, e.2} * cnot e.1 e.2 else cnot e.1 e.2
-  | .closing q => if q ∈ B then xs {q} * single q tGate else single q tGate
+  | .unfold e => if bad e then xProd {e.1, e.2} * cnot e.1 e.2 else cnot e.1 e.2
+  | .closing q => if q ∈ B then xProd {q} * single q tGate else single q tGate
   | ℓ => op ℓ
 
 /-- The faulty locations. -/
@@ -299,32 +296,32 @@ theorem pairs_disjoint {bad : ι × ι → Bool} {e : ι × ι} {es : List (ι �
       exact ⟨⟨h2.symm, h4.symm⟩, h3.symm, h5.symm⟩
     · exact h1
 
-theorem undo_xs_of_disjoint {A : Finset ι} {es : List (ι × ι)}
-    (h : ∀ e ∈ es, e.1 ∉ A ∧ e.2 ∉ A) : undo es * xs A = xs A * undo es := by
+theorem undo_xProd_of_disjoint {A : Finset ι} {es : List (ι × ι)}
+    (h : ∀ e ∈ es, e.1 ∉ A ∧ e.2 ∉ A) : undo es * xProd A = xProd A * undo es := by
   induction es with
   | nil => simp [undo, seqOp]
   | cons e es ih =>
     obtain ⟨h1, h2⟩ := h e List.mem_cons_self
-    rw [undo_cons, Matrix.mul_assoc, cnot_xs_of_notMem h1 h2, ← Matrix.mul_assoc,
+    rw [undo_cons, Matrix.mul_assoc, cnot_xProd_of_notMem h1 h2, ← Matrix.mul_assoc,
       ih fun e' he' => h e' (List.mem_cons_of_mem _ he'), Matrix.mul_assoc]
 
 /-- Faults at terminal gates leave `X` on their pairs. -/
 theorem attack_unfold {bad : ι × ι → Bool} {B : Finset ι} {es : List (ι × ι)}
     (h : Terminal bad es) :
-    seqOp (attack bad B) (es.map .unfold) = xs (pairs bad es) * undo es := by
+    seqOp (attack bad B) (es.map .unfold) = xProd (pairs bad es) * undo es := by
   induction es with
-  | nil => simp [seqOp, pairs, xs_empty, undo]
+  | nil => simp [seqOp, pairs, xProd_empty, undo]
   | cons e es ih =>
     obtain ⟨h1, h2⟩ := List.pairwise_cons.1 h
     rw [List.map_cons, seqOp, ih h2, attack, pairs, undo_cons]
     split_ifs with hb
     · have h3 := fun e' he' => h1 e' he' hb
-      have h4 : undo es * xs {e.1, e.2} = xs {e.1, e.2} * undo es :=
-        undo_xs_of_disjoint fun e' he' => by
+      have h4 : undo es * xProd {e.1, e.2} = xProd {e.1, e.2} * undo es :=
+        undo_xProd_of_disjoint fun e' he' => by
           obtain ⟨a, b, c, d⟩ := h3 e' he'
           simp [a, b, c, d]
       rw [Matrix.mul_assoc, ← Matrix.mul_assoc (undo es), h4, Matrix.mul_assoc,
-        ← Matrix.mul_assoc, xs_mul_of_disjoint (pairs_disjoint h3).symm, Finset.union_comm]
+        ← Matrix.mul_assoc, xProd_mul_of_disjoint (pairs_disjoint h3).symm, Finset.union_comm]
     · rw [Matrix.mul_assoc]
 
 /-- A layer of single-qubit operators. -/
@@ -359,7 +356,7 @@ theorem attack_mulVec (C : CSSCode ι) (hDE : C.IsDoublyEven) {r : ι} {es : Lis
     · simp [prodOn]
     · rw [attack]
       split_ifs
-      · rw [xs, single, single, piKron_mul]
+      · rw [xProd, single, single, piKron_mul]
         congr 1
         funext q'
         by_cases h : q' = q <;> simp [h]
@@ -374,10 +371,10 @@ theorem attack_mulVec (C : CSSCode ι) (hDE : C.IsDoublyEven) {r : ι} {es : Lis
     simp [seqOp, attack, op]
   have hK : seqOp (attack bad (L \ P)) (circuit r es qs) =
       (2⁻¹ : ℂ) • ((piKron fun q => (if q ∈ L \ P then xpow 1 else 1) * tGate) *
-        (xs P * ((1 + xs Finset.univ) * piKron fun _ : ι => tGateᴴ))) := by
+        (xProd P * ((1 + xProd Finset.univ) * piKron fun _ : ι => tGateᴴ))) := by
     rw [circuit, seqOp_append, seqOp_append, seqOp_append, seqOp_append, hopen, hclose, hfold,
       hmeas, attack_unfold hbad]
-    calc _ = (piKron fun q => (if q ∈ L \ P then xpow 1 else 1) * tGate) * (xs P *
+    calc _ = (piKron fun q => (if q ∈ L \ P then xpow 1 else 1) * tGate) * (xProd P *
           ((undo es * (single r (projX 0) * seqOp op (es.reverse.map .fold))) *
             piKron fun _ : ι => tGateᴴ)) := by
               simp only [Matrix.mul_assoc]
@@ -385,18 +382,18 @@ theorem attack_mulVec (C : CSSCode ι) (hDE : C.IsDoublyEven) {r : ι} {es : Lis
       _ = _ := by rw [fold_measures htree]; simp only [Matrix.smul_mul, Matrix.mul_smul]
   -- the two terms of the projection agree on the magic state
   have hone : (piKron fun q => (if q ∈ L \ P then xpow 1 else 1) * tGate) *
-      (xs P * piKron fun _ : ι => tGateᴴ) = completion P L := by
-    rw [xs, piKron_mul, piKron_mul, completion]
+      (xProd P * piKron fun _ : ι => tGateᴴ) = completion P L := by
+    rw [xProd, piKron_mul, piKron_mul, completion]
     congr 1
     funext q
     by_cases hq : q ∈ P
     · simp [hq, ← Matrix.mul_assoc, tGate_conj]
     · by_cases hq' : q ∈ L <;> simp [hq, hq', Matrix.mul_assoc, tGate_unitary]
   have htwo : (piKron fun q => (if q ∈ L \ P then xpow 1 else 1) * tGate) *
-      (xs P * (xs Finset.univ * piKron fun _ : ι => tGateᴴ)) = completion P L * hxyN ι := by
+      (xProd P * (xProd Finset.univ * piKron fun _ : ι => tGateᴴ)) = completion P L * hxyN ι := by
     rw [← hone, Matrix.mul_assoc, Matrix.mul_assoc]
     congr 2
-    rw [xs, hxyN, piKron_mul, piKron_mul]
+    rw [xProd, hxyN, piKron_mul, piKron_mul]
     congr 1
     funext q
     have hU : tGateᴴ * tGate = 1 := mul_eq_one_comm.1 tGate_unitary
@@ -421,12 +418,12 @@ theorem attack_supported (bad : ι × ι → Bool) (B : Finset ι) (ℓ : Loc ι
   | unfold e =>
     rw [attack]
     split_ifs
-    · exact (isSupportedOn_xs _).mul (isSupportedOn_cnot _ _)
+    · exact (isSupportedOn_xProd _).mul (isSupportedOn_cnot _ _)
     · exact isSupportedOn_cnot _ _
   | closing q =>
     rw [attack]
     split_ifs
-    · exact (isSupportedOn_xs _).mul (isSupportedOn_single _ _)
+    · exact (isSupportedOn_xProd _).mul (isSupportedOn_single _ _)
     · exact isSupportedOn_single _ _
 
 theorem attack_eq_op (bad : ι × ι → Bool) (B : Finset ι) (ℓ : Loc ι)

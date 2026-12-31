@@ -60,9 +60,12 @@ namespace QSpec
 
 /-! ### Matrix identities -/
 
-theorem hZ_zero_mul_ket0bra (o : F2) : hZ 0 * ket0bra o = ket0bra o := by
+theorem hZ_zero_mul_ket0bra (o : F2) : hZ 0 * Matrix.single (0 : F2) o (1 : ℂ) = Matrix.single
+    (0 : F2) o
+      (1 : ℂ) := by
   ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [Matrix.mul_apply, F2.sum_eq, hZ, ket0bra]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [Matrix.mul_apply, F2.sum_eq, hZ,
+    Matrix.single_apply]
 
 /-- The two outcomes of the `X` measurement of `|0⟩` differ by a bit flip. -/
 theorem hX_add_one_mul_hZ (a : F2) : hX (a + 1) * hZ 0 = xzMat 1 0 * (hX a * hZ 0) := by
@@ -78,11 +81,12 @@ theorem hadM_mul_pauliM : hadM * xzMat 1 0 = xzMat 0 1 * hadM := by
       (ZMod.val_one 2)]
 
 /-- A preparation does not see a phase flip. -/
-theorem ket0bra_mul_pauliM (o : F2) : ket0bra o * xzMat 0 1 = (-1 : ℂ) ^ o.val • ket0bra o := by
+theorem ket0bra_mul_pauliM (o : F2) : Matrix.single (0 : F2) o (1 : ℂ) * xzMat 0 1 =
+    (-1 : ℂ) ^ o.val • Matrix.single (0 : F2) o (1 : ℂ) := by
   ext x y
   rcases F2.eq_zero_or_eq_one o with rfl | rfl <;> rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    simp [Matrix.mul_apply, ket0bra, xzMat, (ZMod.val_one 2)]
+    simp [Matrix.mul_apply, Matrix.single_apply, xzMat, (ZMod.val_one 2)]
 
 /-- **Conjugating the input and the output of a sum of Kraus terms**: if
 `V' k U = s k T V k S` with `|s k| = 1`, then `∑ V' (U ρ U†) V'† = T (∑ V (S ρ S†) V†) T†`. -/
@@ -242,8 +246,10 @@ theorem cellBlock_state_one (c : Fin (3 + 2) → F2) :
     r.cellBlock (r.state 1) c =
       r.onQubit (hZ 0) * r.cellBlock (r.state 1) c * (r.onQubit (hZ 0))ᴴ := by
   obtain ⟨A₀, o, hA⟩ : ∃ (A₀ : r.I 0 → Matrix _ _ ℂ) (o : r.I 0 → F2), ∀ k b, r.stepOp 0 k b =
-      place1 () (if b = 0 then ket0bra (o k) else 0) ⊗ₖ A₀ k :=
-    (exists_block_prep () ket0bra _ _ (r.ideal 0 (by decide) 0)).imp fun _ h => ⟨_, h⟩
+      place1 () (if b = 0 then Matrix.single (0 : F2) (o k) (1 : ℂ) else 0) ⊗ₖ A₀ k :=
+    (exists_block_prep () (fun x => Matrix.single (0 : F2) x
+      (1 : ℂ)) _ _ (r.ideal 0 (by decide) 0)).imp fun _ h => ⟨_,
+      h⟩
   have hs : r.cellBlock (r.state 1) c = ∑ k, r.stepOp 0 k (c 0) *
       r.cellBlock (r.state 0) (Function.update c 0 0) * (r.stepOp 0 k (c 0))ᴴ :=
     r.cellBlock_succ (t := 0) (by norm_num) c
@@ -299,8 +305,10 @@ theorem cellBlock_state_three (c : Fin (3 + 2) → F2) :
 theorem cellBlock_state_four (c : Fin (3 + 2) → F2) :
     r.cellBlock (r.state 4) (flipCell c) = r.cellBlock (r.state 4) c := by
   obtain ⟨A₀, o, hA⟩ : ∃ (A₀ : r.I 3 → Matrix _ _ ℂ) (o : r.I 3 → F2), ∀ k b, r.stepOp 3 k b =
-      place1 () (if b = 0 then ket0bra (o k) else 0) ⊗ₖ A₀ k :=
-    (exists_block_prep () ket0bra _ _ (r.ideal 3 (by decide) 0)).imp fun _ h => ⟨_, h⟩
+      place1 () (if b = 0 then Matrix.single (0 : F2) (o k) (1 : ℂ) else 0) ⊗ₖ A₀ k :=
+    (exists_block_prep () (fun x => Matrix.single (0 : F2) x
+      (1 : ℂ)) _ _ (r.ideal 3 (by decide) 0)).imp fun _ h => ⟨_,
+      h⟩
   have hs : ∀ c, r.cellBlock (r.state 4) c = ∑ k, r.stepOp 3 k (c 3) *
       r.cellBlock (r.state 3) (Function.update c 3 0) * (r.stepOp 3 k (c 3))ᴴ :=
     r.cellBlock_succ (t := 3) (by norm_num)
@@ -479,7 +487,7 @@ noncomputable def recallU (j : Fin (3 + 2)) (e : Unit → F2) : Matrix (Unit →
 theorem recallU_unitary (j : Fin (3 + 2)) (e : Unit → F2) : (recallU j e)ᴴ * recallU j e = 1 := by
   unfold recallU
   split_ifs
-  · rw [place1_conjTranspose, place1_mul, pauliM_unitary, place1_one]
+  · rw [place1_conjTranspose, place1_mul, conjTranspose_xzMat_mul_self, place1_one]
   · rw [conjTranspose_one, Matrix.one_mul]
 
 theorem recallU_eq_one (j : Fin (3 + 2)) (hj : j ∉ ({4} : Finset (Fin (3 + 2)))) (e : Unit → F2) :
@@ -506,13 +514,14 @@ theorem out_recallView : recallView.real.toViewRealization.out 1 = 0 := by
     (ρ₀ := recallSpec.circuit.inState ⊗ₖ recallView.real.env) (t := 4) (by norm_num)
     (fun m x e q he => stateFrom_copyView_eq_zero 4 m x e q he) (fun _ m₁ o y hm => ?_) (x, e)
   obtain rfl : m₁ = m := hm
-  change (recallU 4 m₁ * place1 () (ket0bra o)) x y = 0
+  change F2 at o
+  change (recallU 4 m₁ * place1 () (Matrix.single (0 : F2) o (1 : ℂ))) x y = 0
   rw [recallU, ite_eq_left rfl, place1_mul, CompiledEC.place1_apply]
   split_ifs
   · rw [Matrix.mul_apply, F2.sum_eq]
     rcases F2.eq_zero_or_eq_one (m₁ ()) with h | h <;> rcases F2.eq_zero_or_eq_one (x ()) with h1 |
       h1 <;>
-      simp_all [xzMat, ket0bra, (F2.add_self 1)]
+      simp_all [xzMat, Matrix.single_apply, (F2.add_self 1)]
   · rfl
 
 /-! ### The inclusion is strict -/

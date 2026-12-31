@@ -214,7 +214,7 @@ noncomputable def anc (m : (wordConsumer g).A.C.L → Bool) : Fin k → F2 → �
 
 /-- The state of the register after the word. -/
 noncomputable def wordState : (ι → F2) → ℂ :=
-  (List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ket0
+  (List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) (Pi.single 0 1)
 
 /-- The program of `wordConsumer`. -/
 noncomputable def wprog : List ((TIdx g ⊕ WLab g) × Op (ι ⊕ Fin k)) :=
@@ -242,23 +242,25 @@ theorem foldl_wprog (r m : TIdx g ⊕ WLab g → Bool)
         (Sum.elim (fun _ => false) (Sum.elim (fun _ => false) (hadL g)))
         (Sum.elim (fun _ => false) (Sum.elim (fun _ => false) (phL g (r ∘ Sum.inr ∘ Sum.inr))))
         (Sum.elim (fun _ => false) (Sum.elim (fun _ => false) (dgL g))) 0 (wprog g) m *ᵥ
-          (c • psi0 g ket0) =
+          (c • psi0 g (Pi.single 0 1)) =
       (c * ∏ l, amp g l (m l)) • MagicRealize.pst (wordState g) (anc g m) := by
-  have hz : ∀ x, ZeroAt (psi0 g ket0) (pQ g x) := fun x τ hτ => by
+  have hz : ∀ x, ZeroAt (psi0 g (Pi.single 0 1)) (pQ g x) := fun x τ hτ => by
     have h := zeroAt_phiT g x τ hτ
     rw [phiT_tQ g] at h
     exact (mul_eq_zero.1 h).resolve_left (pow_ne_zero _ (inv_ne_zero tPhase_ne_zero))
   have h1 := foldl_trivial (fun _ => false) (fun _ => false) (fun _ => false) (m ∘ Sum.inl)
-    (psi0 g ket0) ((univ : Finset (TIdx g)).toList.map fun r => (r, .wait (tQ g r))) (fun x hx => by
+    (psi0 g (Pi.single 0 1)) ((univ : Finset (TIdx g)).toList.map fun r => (r,
+      .wait (tQ g r))) (fun x hx => by
       obtain ⟨r, -, rfl⟩ := List.mem_map.1 hx
       exact skraus_wait_mulVec _ _ _ _) c
   have h2 := fun c => foldl_trivial (fun _ => false) (fun _ => false) (fun _ => false)
-    (m ∘ Sum.inr ∘ Sum.inl) (psi0 g ket0)
+    (m ∘ Sum.inr ∘ Sum.inl) (psi0 g (Pi.single 0 1))
     ((univ : Finset (ι ⊕ CIdx g)).toList.map fun x => (x, .prep (pQ g x))) (fun x hx => by
       obtain ⟨r, -, rfl⟩ := List.mem_map.1 hx
       exact skraus_prep_mulVec _ _ (hz r)) c
   have h3 := fun c => foldl_gadgets g (r ∘ Sum.inr ∘ Sum.inr) (m ∘ Sum.inr ∘ Sum.inr) hr
-    (List.finRange k) c ket0 (nu0 g) (List.nodup_finRange k) (fun i _ hT => by simp [nu0, hT])
+    (List.finRange k) c (Pi.single 0 1) (nu0 g) (List.nodup_finRange k) (fun i _ hT => by simp [nu0,
+      hT])
   have h4 := fun c => foldl_trivial (hadL g) (phL g (r ∘ Sum.inr ∘ Sum.inr)) (dgL g)
     (m ∘ Sum.inr ∘ Sum.inr) (MagicRealize.pst (wordState g) (anc g m)) progW (fun x hx => by
       obtain ⟨r, -, rfl⟩ := List.mem_map.1 hx
@@ -287,7 +289,8 @@ theorem branch_word (κ m : (wordConsumer g).A.C.L → Bool)
         (wordConsumer g).A.C.dg 0 (wordConsumer g).A.C.prog m *ᵥ phiT (tQ g) =
       ((tPhase⁻¹) ^ Fintype.card (TIdx g) * ∏ l, amp g l (m l)) •
         MagicRealize.pst (wordState g) (anc g m) := by
-  have hφ : phiT (tQ g) = (tPhase⁻¹) ^ Fintype.card (TIdx g) • psi0 g ket0 := funext (phiT_tQ g)
+  have hφ : phiT (tQ g) = (tPhase⁻¹) ^ Fintype.card (TIdx g) • psi0 g (Pi.single 0 1) :=
+      funext (phiT_tQ g)
   have hb : (wordConsumer g).A.C.basis = fun _ => false := funext fun l => by
     rcases l with _ | _ | _ | _ <;> rfl
   rw [hb, prog_wordConsumer]
@@ -310,7 +313,7 @@ theorem dot_pst (c : ℂ) (φ : (ι → F2) → ℂ) (ν : Fin k → F2 → ℂ)
   have e : (DistillTower.liftM Sum.inl N : Matrix (ι ⊕ Fin k → F2) (ι ⊕ Fin k → F2) ℂ) =
       MagicRealize.liftR N := by
     ext s t
-    have h : Off (Sum.inl : ι → ι ⊕ Fin k) s t ↔
+    have h : F2.EqOffRange (Sum.inl : ι → ι ⊕ Fin k) s t ↔
         (fun i => s (Sum.inr i)) = fun i => t (Sum.inr i) :=
       ⟨fun h => funext fun i => h _ fun _ => Sum.inl_ne_inr, fun h x hx => by
         rcases x with j | i

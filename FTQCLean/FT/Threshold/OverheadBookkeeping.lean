@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
+import FTQCLean.ForMathlib.Coding.ChannelCoding
 import FTQCLean.FT.Threshold.SpaceTimeOverhead
 import FTQCLean.FT.Threshold.ThresholdSurface
 import FTQCLean.FT.ExRec.MultiBlockSimulation
@@ -51,7 +53,6 @@ Figure 12.15 (pp. 220–222).
 ## Main definitions
 
 * `PauliFrame.MBGadgetLayout`, `MBGadgetLayout.ftLayout`, `PauliFrame.mbLogLayout`.
-* `CatState.iidWeight`: independent errors of probability `p` on `m` qubits.
 
 ## Main statements
 
@@ -433,27 +434,25 @@ end PauliFrame
 
 namespace CatState
 
-/-- The probability of the error pattern `e` (`e i` = a phase error on qubit `i`) under
-independent errors of probability `p` on each of `m` qubits. -/
-noncomputable def iidWeight (p : ℝ) {m : ℕ} (e : Fin m → Bool) : ℝ :=
-  ∏ i, if e i then p else 1 - p
-
-theorem sum_iidWeight_mul (p : ℝ) (m : ℕ) (f : Bool → ℝ) :
-    ∑ e : Fin m → Bool, iidWeight p e * ∏ i, f (e i) = (p * f true + (1 - p) * f false) ^ m := by
-  simp only [iidWeight, ← Finset.prod_mul_distrib]
+theorem sum_iid_bernoulliWeight_mul (p : ℝ) (m : ℕ) (f : Bool → ℝ) :
+    ∑ e : Fin m → Bool, DiscreteEntropy.iid (bernoulliWeight p) e * ∏ i,
+        f (e i) = (p * f true + (1 - p) * f false) ^ m := by
+  simp only [DiscreteEntropy.iid, bernoulliWeight, ← Finset.prod_mul_distrib]
   rw [← Fintype.prod_sum (fun (_ : Fin m) (b : Bool) => (if b then p else 1 - p) * f b)]
   simp [Finset.prod_const]
 
 /-- The weights are a probability distribution. -/
-theorem sum_iidWeight (p : ℝ) (m : ℕ) : ∑ e : Fin m → Bool, iidWeight p e = 1 := by
-  have := sum_iidWeight_mul p m fun _ => 1
+theorem sum_iid_bernoulliWeight (p : ℝ) (m : ℕ) : ∑ e : Fin m → Bool,
+    DiscreteEntropy.iid (bernoulliWeight p) e = 1 := by
+  have := sum_iid_bernoulliWeight_mul p m fun _ => 1
   simpa using this
 
 /-- **An `m`-qubit cat state has no phase error with probability `(1 - p)^m`** (Gottesman,
 Section 12.5.1, p. 221). -/
 theorem prob_noPhaseError (p : ℝ) (m : ℕ) :
-    ∑ e : Fin m → Bool, (if ∀ i, e i = false then iidWeight p e else 0) = (1 - p) ^ m := by
-  have := sum_iidWeight_mul p m fun b => if b then 0 else 1
+    ∑ e : Fin m → Bool, (if ∀ i, e i = false then DiscreteEntropy.iid (bernoulliWeight p) e else 0)
+        = (1 - p) ^ m := by
+  have := sum_iid_bernoulliWeight_mul p m fun b => if b then 0 else 1
   simp only [Bool.false_eq_true, ↓reduceIte, mul_zero, mul_one, zero_add] at this
   rw [← this]
   refine Finset.sum_congr rfl fun e _ => ?_
@@ -476,9 +475,10 @@ theorem prob_noPhaseError_le {p : ℝ} (hp1 : p ≤ 1) (m : ℕ) :
 /-- **The parity measured with a cat state is wrong with probability `(1 - (1 - 2p)^m) / 2`**:
 the measured syndrome bit is flipped by an odd number of phase errors. -/
 theorem prob_odd (p : ℝ) (m : ℕ) :
-    ∑ e : Fin m → Bool, iidWeight p e * (if Odd #{i | e i = true} then 1 else 0) =
+    ∑ e : Fin m → Bool, DiscreteEntropy.iid (bernoulliWeight p) e * (if Odd #{i | e i
+        = true} then 1 else 0) =
       (1 - (1 - 2 * p) ^ m) / 2 := by
-  have hsign := sum_iidWeight_mul p m fun b => if b then -1 else 1
+  have hsign := sum_iid_bernoulliWeight_mul p m fun b => if b then -1 else 1
   have hprod : ∀ e : Fin m → Bool,
       (∏ i, if e i then (-1 : ℝ) else 1) = (-1) ^ #{i | e i = true} := by
     intro e
@@ -488,11 +488,13 @@ theorem prob_odd (p : ℝ) (m : ℕ) :
     · simp [Nat.not_odd_iff_even.2 h, h.neg_one_pow]
     · simp only [h, ↓reduceIte, h.neg_one_pow]; norm_num
   simp only [hprod, Bool.false_eq_true, ↓reduceIte] at hsign
-  calc ∑ e : Fin m → Bool, iidWeight p e * (if Odd #{i | e i = true} then 1 else 0)
-      = ∑ e : Fin m → Bool, (iidWeight p e - iidWeight p e * (-1) ^ #{i | e i = true}) / 2 :=
+  calc ∑ e : Fin m → Bool, DiscreteEntropy.iid (bernoulliWeight p) e * (if Odd #{i | e i
+      = true} then 1 else 0)
+      = ∑ e : Fin m → Bool, (DiscreteEntropy.iid (bernoulliWeight p) e - DiscreteEntropy.iid
+          (bernoulliWeight p) e * (-1) ^ #{i | e i = true}) / 2 :=
         Finset.sum_congr rfl fun e _ => by rw [hodd]; ring
     _ = (1 - (1 - 2 * p) ^ m) / 2 := by
-        rw [← Finset.sum_div, Finset.sum_sub_distrib, sum_iidWeight, hsign]; ring_nf
+        rw [← Finset.sum_div, Finset.sum_sub_distrib, sum_iid_bernoulliWeight, hsign]; ring_nf
 
 /-- **The bias of the measured syndrome bit** is `(1 - 2p)^m ≤ e^{-2 m p}`: when `m p ≳ 1` the
 outcome is nearly uniformly random (Gottesman, Section 12.5.1, p. 222). -/

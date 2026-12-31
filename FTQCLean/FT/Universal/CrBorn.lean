@@ -208,15 +208,16 @@ outcomes of its measurement letters, the ancillas in product states. -/
 theorem KA_mulVec_psi0 (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool)
     (hr : ∀ i, ((sh g i).isT = true → r (.inl (i, 1)) = m (.inl (i, 1))) ∧
       ((g i).isMeas = true → r (.inl (i, 0)) = m (.inl (i, 0)))) :
-    KA g r m *ᵥ psi0 (sh g) ket0 = fun s => if ∀ q, s (.inl q) = F2.ofBool (m (.inr q)) then
+    KA g r m *ᵥ psi0 (sh g) (Pi.single 0 1) = fun s => if ∀ q, s (.inl q)
+      = F2.ofBool (m (.inr q)) then
       ((∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))) •
-        pst (wvec g (fun i => m (.inl (i, 0))) ket0)
+        pst (wvec g (fun i => m (.inl (i, 0))) (Pi.single 0 1))
           ((List.finRange k).foldl (fun ν i => (sh g i).upd i (m (.inl (i, 1))) ν)
             (nu0 (sh g)))) s
       else 0 := by
   rw [KA, skprod_mulVec, List.foldl_append, foldl_progA, psi0,
-    ← one_smul ℂ (pst ket0 (nu0 (sh g))),
-    foldl_gadgetsA g r m hr (List.finRange k) 1 ket0 (nu0 (sh g)) (List.nodup_finRange k)
+    ← one_smul ℂ (pst (Pi.single 0 1) (nu0 (sh g))),
+    foldl_gadgetsA g r m hr (List.finRange k) 1 (Pi.single 0 1) (nu0 (sh g)) (List.nodup_finRange k)
       (fun i _ hT => by simp [nu0, hT]), foldl_progMA]
   funext s
   rw [one_mul, Fintype.prod_prod_type, Fin.prod_univ_def]
@@ -314,7 +315,7 @@ theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
     ∀ n, n ≤ k → brRun (((List.finRange k).take n).map fun i => (g i).toB) = fun ρ =>
       ∑ u : Fin k → Bool, if (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false) ∧
         recAllU g u = ρ then
-        ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ket0
+        ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) (Pi.single 0 1)
       else 0
   | 0, _ => by
     funext ρ
@@ -326,7 +327,7 @@ theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
       simp only [List.take_zero, List.map_nil, List.foldl_nil, h0]
       by_cases hρ : ρ = 0
       · subst hρ
-        simp [brRun, ket0]
+        simp [brRun, Pi.single_apply]
       · simp [brRun, hρ, Ne.symm hρ]
     · intro u _ hu
       refine ite_eq_right ?_
@@ -412,10 +413,11 @@ theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
             exact h j (hj.imp_left fun hj => by omega)
       have hW : ((List.finRange k).take n).foldl (fun φ i => (g i).act
             (recU g i (Function.update u ⟨n, hnk⟩ true))
-            (Function.update u ⟨n, hnk⟩ true i) φ) ket0 =
-          ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ket0 :=
+            (Function.update u ⟨n, hnk⟩ true i) φ) (Pi.single 0 1) =
+          ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ)
+            (Pi.single 0 1) :=
         foldl_take_act_congr g n (fun j hj => Function.update_of_ne
-          (fun e => by rw [e] at hj; exact lt_irrefl _ hj) _ _) ket0
+          (fun e => by rw [e] at hj; exact lt_irrefl _ hj) _ _) (Pi.single 0 1)
       have hrec1 := recAllU_update g hg hs u true
       have hrec0 : recAllU g u s = 0 := by
         have h := recAllU_update g hg hs u false
@@ -428,7 +430,7 @@ theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
       · simp [hCn]
       simp only [eq_true hCn, true_and]
       generalize ((List.finRange k).take n).foldl
-        (fun φ i => (g i).act (recU g i u) (u i) φ) ket0 = w
+        (fun φ i => (g i).act (recU g i u) (u i) φ) (Pi.single 0 1) = w
       simp only [show F2.ofBool true = 1 from rfl, show F2.ofBool false = 0 from rfl]
       rcases F2.eq_zero_or_eq_one (ρ s) with hρs | hρs
       · have e1 : Function.update ρ s 0 = ρ := by
@@ -460,7 +462,7 @@ is the register vector of the word on the outcomes `u` of its measurements whose
 is written once. -/
 theorem brRun_wordB (g : Fin k → ALetter ι R) (hg : SlotsInj g) (ρ : R → F2) (x : ι → F2) :
     brRun (wordB g) ρ x = ∑ u : Fin k → Bool,
-      if (∀ j, (g j).isMeas = false → u j = false) ∧ recAllU g u = ρ then wvec g u ket0 x
+      if (∀ j, (g j).isMeas = false → u j = false) ∧ recAllU g u = ρ then wvec g u (Pi.single 0 1) x
       else 0 := by
   have h := congrFun (congrFun (brRun_take g hg k le_rfl) ρ) x
   rw [List.take_of_length_le (by simp)] at h
@@ -592,13 +594,13 @@ states on the ancillas of the injections) the adaptive law of `acircR g rd` is t
 of the word, when every record slot is written at most once. -/
 theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
     (rd : (ι → F2) → (R → F2) → Out) :
-    (acircR g rd).adaptLaw (inp (sh g) ket0) = awLaw g rd := by
+    (acircR g rd).adaptLaw (inp (sh g) (Pi.single 0 1)) = awLaw g rd := by
   funext o
   have hword : awLaw g rd o = ∑ u, if (∀ j, (g j).isMeas = false → u j = false) then
-      ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
+      ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u (Pi.single 0 1) x‖ ^ 2 else 0) else 0 := by
     have e1 : ∀ ρ x, (if rd x ρ = o then ‖brRun (wordB g) ρ x‖ ^ 2 else 0) =
         ∑ u, if (∀ j, (g j).isMeas = false → u j = false) ∧ recAllU g u = ρ then
-          (if rd x ρ = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
+          (if rd x ρ = o then ‖wvec g u (Pi.single 0 1) x‖ ^ 2 else 0) else 0 := by
       intro ρ x
       rw [brRun_wordB g hg, norm_sum_ite_sq _ _ fun u u' hu hu' =>
         eq_of_recAllU_eq g hg hu.1 hu'.1 (hu.2.trans hu'.2.symm)]
@@ -613,23 +615,25 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
       rw [Finset.sum_comm]
       simp
     · simp [eq_false hC]
-  have hcirc : (acircR g rd).adaptLaw (inp (sh g) ket0) o = ∑ u,
+  have hcirc : (acircR g rd).adaptLaw (inp (sh g) (Pi.single 0 1)) o = ∑ u,
       if (∀ j, (g j).isMeas = false → u j = false) then
-        ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
-    have e : (acircR g rd).adaptLaw (inp (sh g) ket0) o = ∑ r,
+        ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u (Pi.single 0 1) x‖ ^ 2 else 0) else 0 := by
+    have e : (acircR g rd).adaptLaw (inp (sh g) (Pi.single 0 1)) o = ∑ r,
         if rd (fun q => F2.ofBool (r (.inr q))) (recAllU g fun j => r (.inl (j, 0))) = o then
           ∑ m, (if qrec (fun _ => false) 0 (progA g ++ progM) m = r then
-            (trace (KA g r m * inp (sh g) ket0 * (KA g r m)ᴴ)).re else 0) else 0 := rfl
+            (trace (KA g r m * inp (sh g) (Pi.single 0 1) * (KA g r m)ᴴ)).re else 0) else 0 := rfl
     rw [e, sum_record_swap]
     have e2 : ∀ m : Fin k × Fin 3 ⊕ ι → Bool,
         (if rd (fun q => F2.ofBool (qrec (fun _ => false) 0 (progA g ++ progM) m (.inr q)))
             (recAllU g fun j => qrec (fun _ => false) 0 (progA g ++ progM) m (.inl (j, 0))) = o
           then (trace (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m) m *
-            inp (sh g) ket0 * (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m) m)ᴴ)).re
+            inp (sh g) (Pi.single 0 1) * (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m)
+              m)ᴴ)).re
           else 0) =
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))‖ ^ 2 *
           (if rd (fun q => F2.ofBool (m (.inr q))) (recAllU g fun j => m (.inl (j, 0))) = o then
-            ‖wvec g (fun i => m (.inl (i, 0))) ket0 (fun q => F2.ofBool (m (.inr q)))‖ ^ 2 else 0)
+            ‖wvec g (fun i => m (.inl (i, 0))) (Pi.single 0 1)
+              (fun q => F2.ofBool (m (.inr q)))‖ ^ 2 else 0)
               := by
       intro m
       set r := qrec (fun _ => false) 0 (progA g ++ progM) m
@@ -671,13 +675,13 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
     have e3 : ∀ U : Fin k × Fin 3 → Bool, ∑ v : ι → Bool,
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (U p)‖ ^ 2 *
           (if rd (fun q => F2.ofBool (v q)) (recAllU g fun j => U (j, 0)) = o then
-            ‖wvec g (fun i => U (i, 0)) ket0 (fun q => F2.ofBool (v q))‖ ^ 2 else 0) =
+            ‖wvec g (fun i => U (i, 0)) (Pi.single 0 1) (fun q => F2.ofBool (v q))‖ ^ 2 else 0) =
         ∑ u, ((∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (U p)‖ ^ 2) *
           (if (fun i => U (i, 0)) = u then 1 else 0)) *
-          ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) := by
+          ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u (Pi.single 0 1) x‖ ^ 2 else 0) := by
       intro U
       rw [← Finset.mul_sum, sum_bf_comp (fun x => if rd x (recAllU g fun j => U (j, 0)) = o
-        then ‖wvec g (fun i => U (i, 0)) ket0 x‖ ^ 2 else 0),
+        then ‖wvec g (fun i => U (i, 0)) (Pi.single 0 1) x‖ ^ 2 else 0),
         Finset.sum_eq_single (fun i => U (i, 0))]
       · simp [norm_prod, Finset.prod_pow]
       · intro u _ hu

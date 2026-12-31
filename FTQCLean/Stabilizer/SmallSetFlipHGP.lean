@@ -136,7 +136,7 @@ theorem hgpHX_mulVec_apply (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂
 Appendix B). -/
 theorem hgpHX_mulVec_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (j₁ : n₁) (i₂ : r₂)
     (A : Finset n₂) (B : Finset r₁) :
-    hgpHX H₁ H₂ *ᵥ lineVec j₁ i₂ A B = flipSyn (HGPSSF.cn H₁ j₁) (HGPSSF.rn H₂ i₂) B A := by
+    hgpHX H₁ H₂ *ᵥ lineVec j₁ i₂ A B = flipSyn (FlipDecoder.nbr H₁ j₁) (HGPSSF.rn H₂ i₂) B A := by
   funext ⟨i₁, j₂⟩
   rw [hgpHX_mulVec_apply]
   have h1 : ∑ j, H₁ i₁ j * lineVec j₁ i₂ A B (Sum.inl (j, j₂)) =
@@ -148,14 +148,15 @@ theorem hgpHX_mulVec_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n�
     rw [sum_eq_single i₂ (fun i _ hi ↦ by simp [lineVec, hi]) (by simp)]
     simp [lineVec]
   rw [h1, h2]
-  simp only [flipSyn, HGPSSF.cn, HGPSSF.rn, mem_filter, mem_univ, true_and]
+  simp only [flipSyn, FlipDecoder.nbr, HGPSSF.rn, mem_filter, mem_univ, true_and]
   rcases F2.eq_zero_or_eq_one (H₁ i₁ j₁) with h | h <;>
     rcases F2.eq_zero_or_eq_one (H₂ i₂ j₂) with h' | h' <;> simp [h, h']
 
 omit [Fintype n₁] [Fintype r₂] in
 /-- The `Z`-generator `(j₁, i₂)` is the vector of all its lines. -/
 theorem hgpHZ_row_eq_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (j₁ : n₁)
-    (i₂ : r₂) : (hgpHZ H₁ H₂).row (j₁, i₂) = lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (HGPSSF.cn H₁ j₁) := by
+    (i₂ : r₂) : (hgpHZ H₁ H₂).row (j₁, i₂) = lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (FlipDecoder.nbr H₁ j₁)
+        := by
   funext q
   rcases q with ⟨j₁', j₂⟩ | ⟨i₁, i₂'⟩
   · simp only [Matrix.row_apply, hgpHZ_apply_inl, lineVec, Sum.elim_inl, HGPSSF.rn, mem_filter,
@@ -164,7 +165,8 @@ theorem hgpHZ_row_eq_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n�
     · subst hj
       rcases F2.eq_zero_or_eq_one (H₂ i₂ j₂) with h | h <;> simp [h]
     · simp [hj, Ne.symm hj]
-  · simp only [Matrix.row_apply, hgpHZ_apply_inr, lineVec, Sum.elim_inr, HGPSSF.cn, mem_filter,
+  · simp only [Matrix.row_apply, hgpHZ_apply_inr, lineVec, Sum.elim_inr, FlipDecoder.nbr,
+        mem_filter,
       mem_univ, true_and]
     by_cases hi : i₂' = i₂
     · subst hi
@@ -225,8 +227,8 @@ theorem exists_critical_left {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : ℕ} {δ
     (hdeg : ∀ j, hammingNorm (H₁.col j) = Δ₁) (hΔ : 0 < Δ₁)
     (hexp : IsVertexExpanding H₁ Δ₁ m₁ δ₁) (hδ : δ₁ < 1 / 6) (hrow : ∀ i, ∃ j, H₁ i j ≠ 0)
     {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (he : e ≠ 0) (hem : hammingNorm e ≤ m₁) :
-    ∃ j₁ : n₁, ∃ GC : Finset r₁, GC ⊆ HGPSSF.cn H₁ j₁ ∧
-      3 * (HGPSSF.cn H₁ j₁ \ GC).card < (HGPSSF.cn H₁ j₁).card ∧
+    ∃ j₁ : n₁, ∃ GC : Finset r₁, GC ⊆ FlipDecoder.nbr H₁ j₁ ∧
+      3 * (FlipDecoder.nbr H₁ j₁ \ GC).card < (FlipDecoder.nbr H₁ j₁).card ∧
       (∀ i₁ ∈ GC, ∀ j₁', j₁' ≠ j₁ → H₁ i₁ j₁' ≠ 0 → ∀ j₂, e (Sum.inl (j₁', j₂)) = 0) ∧
       ((∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, ∃ i₂, e (Sum.inr (i₁, i₂)) ≠ 0) := by
   classical
@@ -248,8 +250,8 @@ theorem exists_critical_left {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : ℕ} {δ
     rcases q with p | ⟨i₁, i₂⟩
     · exact absurd (hV p) hq
     obtain ⟨j₁, hj₁⟩ := hrow i₁
-    have hi₁ : i₁ ∈ HGPSSF.cn H₁ j₁ := mem_filter.2 ⟨mem_univ _, hj₁⟩
-    refine ⟨j₁, HGPSSF.cn H₁ j₁, subset_rfl, ?_, fun _ _ _ _ _ j₂ ↦ hV _, ?_⟩
+    have hi₁ : i₁ ∈ FlipDecoder.nbr H₁ j₁ := mem_filter.2 ⟨mem_univ _, hj₁⟩
+    refine ⟨j₁, FlipDecoder.nbr H₁ j₁, subset_rfl, ?_, fun _ _ _ _ _ j₂ ↦ hV _, ?_⟩
     · rw [sdiff_self, bot_eq_empty, card_empty, mul_zero]
       exact card_pos.2 ⟨i₁, hi₁⟩
     · exact Or.inr ⟨i₁, hi₁, i₂, hq⟩
@@ -328,7 +330,7 @@ noncomputable def hgpFlips (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂
 
 /-- A set of lines of the generator `(j₁, i₂)` is a candidate flip. -/
 theorem lineVec_mem_hgpFlips {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {j₁ : n₁} {i₂ : r₂}
-    {A : Finset n₂} {B : Finset r₁} (hA : A ⊆ HGPSSF.rn H₂ i₂) (hB : B ⊆ HGPSSF.cn H₁ j₁) :
+    {A : Finset n₂} {B : Finset r₁} (hA : A ⊆ HGPSSF.rn H₂ i₂) (hB : B ⊆ FlipDecoder.nbr H₁ j₁) :
     lineVec j₁ i₂ A B ∈ hgpFlips H₁ H₂ := by
   classical
   simp only [hgpFlips, mem_filter, mem_univ, true_and]
@@ -394,16 +396,16 @@ theorem exists_flip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2
       omega
   -- the error covers at most half of the generator
   have hred : 2 * ((GC.filter (u · ≠ 0)).card + (GV.filter (w · ≠ 0)).card) ≤
-      (HGPSSF.cn H₁ j₁).card + (HGPSSF.rn H₂ i₂).card := by
+      (FlipDecoder.nbr H₁ j₁).card + (HGPSSF.rn H₂ i₂).card := by
     have hg := hmin (j₁, i₂)
     rw [hgpHZ_row_eq_lineVec] at hg
     have hid := SmallSetFlip.hammingNorm_add_add_two_mul e'
-      (lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (HGPSSF.cn H₁ j₁))
+      (lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (FlipDecoder.nbr H₁ j₁))
     rw [hammingNorm_lineVec] at hid
     have hsub := card_le_card (s := univ.filter fun q ↦
         lineVec j₁ i₂ (GV.filter (w · ≠ 0)) (GC.filter (u · ≠ 0)) q ≠ 0)
       (t := univ.filter fun q ↦ e' q ≠ 0 ∧
-        lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (HGPSSF.cn H₁ j₁) q ≠ 0) (by
+        lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (FlipDecoder.nbr H₁ j₁) q ≠ 0) (by
       intro q hq
       have hq' := (mem_filter.1 hq).2
       refine mem_filter.2 ⟨mem_univ _, ?_⟩

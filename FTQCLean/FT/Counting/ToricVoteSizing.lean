@@ -176,9 +176,9 @@ sites, and an integer side certificate. The bound is for the physical
 Pauli correction and both error sectors together. -/
 theorem prob_fails_of_fits {Ω : Type*} [Fintype Ω] (run : Ω → PauliRun L T) {w : Ω → ℝ}
     (hw : ∀ ω, 0 ≤ w ω)
-    (zNoise : IsLocalStochastic (mapLaw w fun ω => (run ω).sectorSupports.1)
+    (zNoise : IsLocalStochastic (fiberWeight (fun ω => (run ω).sectorSupports.1) w)
       (Sum.elim (fun _ => p) fun _ => q))
-    (xNoise : IsLocalStochastic (mapLaw w fun ω => (run ω).sectorSupports.2)
+    (xNoise : IsLocalStochastic (fiberWeight (fun ω => (run ω).sectorSupports.2) w)
       (Sum.elim (fun _ => p) fun _ => q))
     (hp : 0 ≤ p) (hq : 0 ≤ q) (hq' : q ≤ 1 / 2)
     (windowOK : Supports B b p q) (fit : Fits (bins T B) k b L) :

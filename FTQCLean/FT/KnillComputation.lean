@@ -852,15 +852,15 @@ theorem prob_le_of_win {Ev Ps : Type*} [Fintype Ev] [DecidableEq Ev] [Finite Ps]
     hdisj e x y (mem_filter.1 hx).2 (mem_filter.1 hy).2
   have hP' : ∀ x, ∑ e with x ∈ sp e, π e ≤ P := fun x => by
     refine le_of_eq_of_le (sum_congr (by ext e; simp [sp]) fun _ _ => rfl) (hP x)
-  have hmem : ∀ Ψ x, x ∈ eventFaultPath sp Ψ ↔ ∃ e ∈ Ψ, e ∈ win x := fun Ψ x => by
-    simp [eventFaultPath, sp]
+  have hmem : ∀ (Ψ : Finset Ev) x, x ∈ Ψ.biUnion sp ↔ ∃ e ∈ Ψ, e ∈ win x := fun Ψ x => by
+    simp [sp]
   calc ∑ Ψ with E Ψ, w Ψ
-      ≤ ∑ Ψ ∈ 𝒲.biUnion (fun W => univ.filter fun Ψ => W ⊆ eventFaultPath sp Ψ), w Ψ := by
+      ≤ ∑ Ψ ∈ 𝒲.biUnion (fun W => univ.filter fun Ψ => W ⊆ Ψ.biUnion sp), w Ψ := by
         refine sum_le_sum_of_subset_of_nonneg (fun Ψ hΨ => ?_) fun Ψ _ _ => hw.nonneg Ψ
         obtain ⟨W, hW, hWΨ⟩ := hE Ψ (mem_filter.1 hΨ).2
         exact mem_biUnion.2 ⟨W, hW, mem_filter.2 ⟨mem_univ _, fun x hx => (hmem Ψ x).2
           (hWΨ x hx)⟩⟩
-    _ ≤ ∑ W ∈ 𝒲, ∑ Ψ with W ⊆ eventFaultPath sp Ψ, w Ψ :=
+    _ ≤ ∑ W ∈ 𝒲, ∑ Ψ with W ⊆ Ψ.biUnion sp, w Ψ :=
         sum_biUnion_le_sum_of_nonneg _ _ _ hw.nonneg
     _ ≤ ∑ W ∈ 𝒲, P ^ #W := sum_le_sum fun W _ =>
         hw.sum_superset_eventFaultPath_le sp (m := 1) hm hP0 hP' W (j := #W) (by omega)

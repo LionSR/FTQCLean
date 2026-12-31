@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.LinearAlgebra.Matrix.IsDiag
@@ -420,16 +421,9 @@ noncomputable def quditCZ (m : ℕ) [NeZero m] :
     Matrix (Config (UniformDim 2 m)) (Config (UniformDim 2 m)) ℂ :=
   diagonal fun x => ZMod.stdAddChar (x 0 * x 1)
 
-theorem one_ne_zero_zmod {m : ℕ} (hm : 2 ≤ m) : (1 : ZMod m) ≠ 0 := by
-  have : NeZero m := ⟨by omega⟩
-  intro h
-  have hdvd : m ∣ 1 := (ZMod.natCast_eq_zero_iff 1 m).1 (by simpa using h)
-  have hle : m ≤ 1 := Nat.le_of_dvd Nat.one_pos hdvd
-  omega
-
 theorem not_isDiag_quditSUM {m : ℕ} [NeZero m] (hm : 2 ≤ m) : ¬ (quditSUM m).IsDiag := by
   intro h
-  have h10 : (1 : ZMod m) ≠ 0 := one_ne_zero_zmod hm
+  have h10 : (1 : ZMod m) ≠ 0 := ZMod.one_ne_zero_of_two_le hm
   have hne : (![(1 : ZMod m), 1] : Config (UniformDim 2 m)) ≠ ![1, 0] := fun hEq =>
     h10 (by simpa using congrFun hEq 1)
   have hzero := h hne
@@ -442,7 +436,7 @@ theorem not_isDiag_quditSUM {m : ℕ} [NeZero m] (hm : 2 ≤ m) : ¬ (quditSUM m
 
 theorem not_isDiag_quditSwap {m : ℕ} [NeZero m] (hm : 2 ≤ m) : ¬ (quditSwap m).IsDiag := by
   intro h
-  have h10 : (1 : ZMod m) ≠ 0 := one_ne_zero_zmod hm
+  have h10 : (1 : ZMod m) ≠ 0 := ZMod.one_ne_zero_of_two_le hm
   have hne : (![(0 : ZMod m), 1] : Config (UniformDim 2 m)) ≠ ![1, 0] := fun hEq =>
     h10 (by simpa using (congrFun hEq 0).symm)
   have hzero := h hne
@@ -455,7 +449,7 @@ theorem not_isDiag_quditSwap {m : ℕ} [NeZero m] (hm : 2 ≤ m) : ¬ (quditSwap
 theorem not_isDiag_quditToffoli {m : ℕ} [NeZero m] (hm : 2 ≤ m) :
     ¬ (quditToffoli m).IsDiag := by
   intro h
-  have h10 : (1 : ZMod m) ≠ 0 := one_ne_zero_zmod hm
+  have h10 : (1 : ZMod m) ≠ 0 := ZMod.one_ne_zero_of_two_le hm
   have hne : (![(1 : ZMod m), 1, 1] : Config (UniformDim 3 m)) ≠ ![1, 1, 0] := fun hEq =>
     h10 (by simpa using congrFun hEq 2)
   have hzero := h hne

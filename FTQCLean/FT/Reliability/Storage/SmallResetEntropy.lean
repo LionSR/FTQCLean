@@ -31,10 +31,10 @@ private theorem lower_intercept (hx : 0 ≤ x) (hx' : x ≤ 1 / 4) :
   linarith only [hh, hu]
 
 private theorem upper_slope (hx : 0 ≤ x) (hx' : x ≤ 1 / 4) :
-    slope (1 / 2 - x) ≤ 4 * x + 16 * x ^ 2 := by
+    negLogit (1 / 2 - x) ≤ 4 * x + 16 * x ^ 2 := by
   have hp : 0 < 1 / 2 - x := by linarith
   have hq : 0 < 1 - (1 / 2 - x) := by linarith
-  rw [slope, ← log_div hq.ne' hp.ne']
+  rw [negLogit, ← log_div hq.ne' hp.ne']
   refine (log_le_sub_one_of_pos (div_pos hq hp)).trans ?_
   rw [sub_le_iff_le_add, div_le_iff₀ hp]
   linarith only [mul_nonneg (sq_nonneg x) (sub_nonneg.mpr hx')]

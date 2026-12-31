@@ -55,7 +55,7 @@ def sc (x : F2) (v : V7) : V7 := fun i => x * v i
 theorem syn_sc_lw : ∀ (x : F2) (k : Fin 7), syn (wb (sc x (lw k))) = 0 := by
   decide +kernel
 
-theorem par_sc_lw : ∀ (x : F2) (k : Fin 7), par (wb (sc x (lw k))) = boolOf x := by
+theorem par_sc_lw : ∀ (x : F2) (k : Fin 7), par (wb (sc x (lw k))) = F2.toBool x := by
   decide +kernel
 
 /-- The change of line is a simplex word. -/
@@ -173,19 +173,19 @@ theorem ec_step (k : Lnk P) (W : Fr (FQ P)) (x z : F2) (kL kL' : Fin 7)
     simp [setB, hy]
   · cases h
     · refine ⟨fun j => ?_, ?_⟩
-      · change Exact (fun i => boolOf (sZ i)) false
+      · change Exact (fun i => F2.toBool (sZ i)) false
         exact hsZ
-      · change syn (fun i => boolOf (W.1 (d, i))) = 0
-        have : (fun i => boolOf (W.1 (d, i))) = wb (sc x (lw kL)) := by
+      · change syn (fun i => F2.toBool (W.1 (d, i))) = 0
+        have : (fun i => F2.toBool (W.1 (d, i))) = wb (sc x (lw kL)) := by
           funext i; rw [(hW i).1]; rfl
         rw [this]
         exact syn_sc_lw x kL
     · refine ⟨fun j => ?_, ?_⟩
-      · change Exact (fun i => boolOf (sX i)) false
+      · change Exact (fun i => F2.toBool (sX i)) false
         exact hsX
-      · change syn (fun i => boolOf ((setB W d (fun i => W.1 (d, i))
+      · change syn (fun i => F2.toBool ((setB W d (fun i => W.1 (d, i))
           (fun i => W.2 (d, i) + sZ i)).2 (d, i))) = 0
-        have : (fun i => boolOf ((setB W d (fun i => W.1 (d, i))
+        have : (fun i => F2.toBool ((setB W d (fun i => W.1 (d, i))
             (fun i => W.2 (d, i) + sZ i)).2 (d, i))) = wb (sc z (lw kL')) := by
           funext i; simp only [setB, ↓reduceIte]; rw [(hW i).2, hZ]; rfl
         rw [this]
@@ -297,7 +297,7 @@ theorem gad_prep (hnd : (P.map Prod.fst).Nodup) (l : L) (q : Q) (hm : (l, Op.pre
       rw [a1, a2]
       simp [setB, blk, prepBlk, h1 q (List.mem_singleton_self q)]
     · refine ⟨fun j => ?_, ?_, ?_⟩
-      · change Exact (fun i => boolOf ((0 : V7) i)) false
+      · change Exact (fun i => F2.toBool ((0 : V7) i)) false
         exact exact_wb_zero
       · exact syn_wb_zero
       · rfl
@@ -339,7 +339,7 @@ theorem gad_prep (hnd : (P.map Prod.fst).Nodup) (l : L) (q : Q) (hm : (l, Op.pre
         rw [a1]
         simp [setB, blk, prepBlk, h1 q (List.mem_singleton_self q), swp]
     · refine ⟨fun j => ?_, ?_, ?_⟩
-      · change Exact (fun i => boolOf ((0 : V7) i)) false
+      · change Exact (fun i => F2.toBool ((0 : V7) i)) false
         exact exact_wb_zero
       · exact syn_wb_zero
       · rfl
@@ -375,7 +375,7 @@ theorem gad_meas (hnd : (P.map Prod.fst).Nodup) (l : L) (q : Q) (hm : (l, Op.mea
     fun i h => by rw [(hW i).1, (hW i).2, lw_eq_zero h]; simp
   have hoff : ∀ y : FQ P, (∀ q' ∈ [q], y.1 ≠ Sum.inl q') → y.1 ≠ Sum.inl q :=
     fun y h => h q (List.mem_singleton_self q)
-  have gok : ∀ x : F2, (∀ i, boolOf (x * lw kL i) = wb (sc x (lw kL)) i) := fun x i => rfl
+  have gok : ∀ x : F2, (∀ i, F2.toBool (x * lw kL i) = wb (sc x (lw kL)) i) := fun x i => rfl
   cases hβl : β l
   · simp only [hβl, Bool.false_eq_true, ↓reduceIte] at ha hc
     set u := sc (w.2 q + w'.2 q) (lw kL)
@@ -401,10 +401,10 @@ theorem gad_meas (hnd : (P.map Prod.fst).Nodup) (l : L) (q : Q) (hm : (l, Op.mea
       rw [a1, a2]
       simp [setB, hoff y h1]
     · refine ⟨fun j => exact_wb_zero, ?_, ?_⟩
-      · change syn (fun i => boolOf (W.1 (Sum.inl q, i))) = 0
+      · change syn (fun i => F2.toBool (W.1 (Sum.inl q, i))) = 0
         simp only [(hW _).1, gok]
         exact syn_sc_lw _ _
-      · change par (fun i => boolOf (W.1 (Sum.inl q, i))) = a
+      · change par (fun i => F2.toBool (W.1 (Sum.inl q, i))) = a
         simp only [(hW _).1, gok]
         rw [par_sc_lw, ha]
   · simp only [hβl, ↓reduceIte] at ha hc
@@ -434,10 +434,10 @@ theorem gad_meas (hnd : (P.map Prod.fst).Nodup) (l : L) (q : Q) (hm : (l, Op.mea
       rw [a1, a2]
       simp [setB, hoff y h1, swp]
     · refine ⟨fun j => exact_wb_zero, ?_, ?_⟩
-      · change syn (fun i => boolOf (W.2 (Sum.inl q, i))) = 0
+      · change syn (fun i => F2.toBool (W.2 (Sum.inl q, i))) = 0
         simp only [(hW _).2, gok]
         exact syn_sc_lw _ _
-      · change par (fun i => boolOf (W.2 (Sum.inl q, i))) = a
+      · change par (fun i => F2.toBool (W.2 (Sum.inl q, i))) = a
         simp only [(hW _).2, gok]
         rw [par_sc_lw, ha]
 

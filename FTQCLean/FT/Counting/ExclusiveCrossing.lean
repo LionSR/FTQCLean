@@ -44,7 +44,7 @@ bit has the sum of the rates of all mechanisms with that label. -/
 theorem bitChoice_mass (σ : ι → I) (q : ι → ℝ) (i : I) (e : Sym2 V)
     (hl : ∀ μ, σ μ = i → G.lab μ = none ∨ G.lab μ = some e) (b : Bool) :
     ∑ x with G.bitChoice σ i e b x, siteProb σ q i x =
-      coin (∑ μ with σ μ = i, if G.lab μ = some e then q μ else 0) b := by
+      bernoulliWeight (∑ μ with σ μ = i, if G.lab μ = some e then q μ else 0) b := by
   have ht : ∑ x with G.bitChoice σ i e true x, siteProb σ q i x =
       ∑ μ with σ μ = i, if G.lab μ = some e then q μ else 0 := by
     rw [sum_filter,Fintype.sum_option,sum_filter]
@@ -110,19 +110,19 @@ private theorem dot_row (hinj : Function.Injective site) (z : I → Option ι) {
     {x y : I → Option ι} (hx : x ∈ G.rowEvent σ site v (a, false))
     (hy : y ∈ G.rowEvent σ site v (a, true))
     (U : Set V) {f : ι → F2} (hf : ∀ μ, f μ = (G.lab μ).elim 0 (Sym2.incidence U)) :
-    f ⬝ᵥ (F2.indicator (choicePath σ (replace (univ.image site) z x)) +
-      F2.indicator (choicePath σ (replace (univ.image site) z y))) =
+    f ⬝ᵥ (F2.indicator (choicePath σ ((univ.image site).piecewise x z)) +
+      F2.indicator (choicePath σ ((univ.image site).piecewise y z))) =
         s(v 0, v (m + 1)).incidence U := by
   rw [dotProduct_add,G.dotProduct_choicePath _ _ U hf,G.dotProduct_choicePath _ _ U hf,
     ← sum_add_distrib,← sum_subset (subset_univ (univ.image site))
-      (by intro i _ hi; simp [replace,hi,CharTwo.add_self_eq_zero]),sum_image hinj.injOn,
+      (by intro i _ hi; simp [Finset.piecewise,hi,CharTwo.add_self_eq_zero]),sum_image hinj.injOn,
     ← incidence_string]
   refine sum_congr rfl fun i _ => ?_
   have hi : site i ∈ univ.image site := mem_image_of_mem _ (mem_univ _)
   have ex := mem_cylinder.mp hx i
   have ey := mem_cylinder.mp hy i
   unfold bitChoice at ex ey
-  simp only [replace,hi,ite_true,ex,ey]
+  simp only [Finset.piecewise,hi,ite_true,ex,ey]
   have h := mask_compl a i
   cases e : mask (a, false) i <;> cases e' : mask (a, true) i <;> simp_all only
     [ne_eq,not_true_eq_false,Bool.false_eq_true,Bool.true_eq_false,ite_true,ite_false,
@@ -135,8 +135,8 @@ theorem logical_row (o : Obs) (hinj : Function.Injective site)
     (z : I → Option ι) {a : Patterns m}
     {x y : I → Option ι} (hx : x ∈ G.rowEvent σ site v (a, false))
     (hy : y ∈ G.rowEvent σ site v (a, true)) :
-    P.IsLogical (F2.indicator (choicePath σ (replace (univ.image site) z x)) +
-      F2.indicator (choicePath σ (replace (univ.image site) z y))) := by
+    P.IsLogical (F2.indicator (choicePath σ ((univ.image site).piecewise x z)) +
+      F2.indicator (choicePath σ ((univ.image site).piecewise y z))) := by
   classical
   constructor
   · funext d

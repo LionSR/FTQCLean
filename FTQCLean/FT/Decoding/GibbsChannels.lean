@@ -231,26 +231,26 @@ theorem total_trajectory (σ : (Fin n → Y) → U) (X : (Fin n → Y) → U →
 
 end Marks
 
-variable [Fintype J] {δ : ℝ} {K : Fin n → Bool × J → QOp V}
+variable [Fintype J] {δ : ℝ} {K : Fin n → Bool × J → QubitOp V}
   {P : Fin n → Bool × J → Option (Pauli V) → ℂ}
 
 /-- After splitting each environment at its principal direction, every marked
 trajectory has zero scalar coefficient at a mark. At an unmarked location the
 residual operators have their own, potentially much smaller, energy bound. -/
-structure MarkedExpansion (T : Fin n → Finset V) (K : Fin n → Bool × J → QOp V)
+structure MarkedExpansion (T : Fin n → Finset V) (K : Fin n → Bool × J → QubitOp V)
     (α ε : ℝ) (P : Fin n → Bool × J → Option (Pauli V) → ℂ) : Prop where
   exp : Expansion T K (Real.sqrt ε) P
   complete : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1
   jump : ∀ l j, P l (false, j) none = 0
   quietBound : ∀ l, ∑ j, (K l (true, j) - P l (true, j) none • 1)ᴴ *
-    (K l (true, j) - P l (true, j) none • 1) ≤ α • (1 : QOp V)
+    (K l (true, j) - P l (true, j) none • 1) ≤ α • (1 : QubitOp V)
 
 open KrausCenter in
 /-- The split can be made without changing any channel, increasing any
 footprint, or incurring a Kraus-rank or local-dimension penalty. -/
-theorem MixedNoise.marked_expansion {L : Fin n → J → QOp V}
+theorem MixedNoise.marked_expansion {L : Fin n → J → QubitOp V}
     (h : MixedNoise T L (fun _ => δ) (fun _ => ε)) (hε : 0 ≤ ε) (hs : ε < 1) :
-    ∃ K : Fin n → Bool × J → QOp V, ∃ P,
+    ∃ K : Fin n → Bool × J → QubitOp V, ∃ P,
       MarkedExpansion T K (quietEnergy δ ε) ε P ∧
       ∀ l, (KrausFamily.mk (Bool × J) (K l)).map = (KrausFamily.mk J (L l)).map := by
   choose c hc hc' he hα using fun l =>
@@ -263,7 +263,7 @@ theorem MixedNoise.marked_expansion {L : Fin n → J → QOp V}
     rw [← Complex.coe_smul]
     apply IsSupportedOn.smul
     unfold average
-    refine sum_induction _ (fun A : QOp V => Matrix.IsSupportedOn (X := fun _ : V => F2)
+    refine sum_induction _ (fun A : QubitOp V => Matrix.IsSupportedOn (X := fun _ : V => F2)
       A (T l)) (fun _ _ ha hb => ha.add hb) (IsSupportedOn.zero _) ?_
     exact fun j _ => (h.support l j).smul _
   have ht (l j) : Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l) := by
@@ -288,7 +288,7 @@ theorem MixedNoise.marked_expansion {L : Fin n → J → QOp V}
 theorem MarkedExpansion.quiet_mask_le (h : MarkedExpansion T K α ε P)
     (hα : 0 ≤ α) (hε : 0 ≤ ε) {U F L : Finset (Fin n)} (hF : F ⊆ U) (hL : L ⊆ F) :
     let O := fun l j => op (T l) (mask (quiet P L) U F l j)
-    ∑ j, (ordered O j)ᴴ * ordered O j ≤ (α ^ #L * ε ^ #(F \ L)) • (1 : QOp V) := by
+    ∑ j, (ordered O j)ᴴ * ordered O j ≤ (α ^ #L * ε ^ #(F \ L)) • (1 : QubitOp V) := by
   intro O
   let b := fun l => (if l ∈ L then α else 1) * (if l ∈ F \ L then ε else 1)
   have hb : ∏ l, b l = α ^ #L * ε ^ #(F \ L) := by
@@ -366,9 +366,9 @@ theorem MarkedExpansion.readout (h : MarkedExpansion T K α ε P)
   rfl
 
 /-- The map of an ordered Kraus product depends only on the map at each location. -/
-theorem map_chain (L : Fin n → J → QOp V) :
+theorem map_chain (L : Fin n → J → QubitOp V) :
     (chain L).map = (List.ofFn fun l => (KrausFamily.mk J (L l)).map).prod := by
-  let O : Fin n → J → Module.End ℂ (QOp V) := fun l j => sandwich (L l j) (L l j)
+  let O : Fin n → J → Module.End ℂ (QubitOp V) := fun l j => sandwich (L l j) (L l j)
   have he (u : Fin n → J) : ordered O u = sandwich (ordered L u) (ordered L u) :=
     ChannelMasks.ordered_sandwich L u u
   have h := ordered_sum O (fun _ _ => 1)
@@ -379,7 +379,7 @@ theorem map_chain (L : Fin n → J → QOp V) :
 omit [Fintype κ] [DecidableEq κ] in
 /-- Born probabilities for a syndrome instrument depend only on the map,
 even for inputs entangled with a reference. -/
-theorem syndromeLaw_trace (M : κ → Pauli V) (L : J → QOp V)
+theorem syndromeLaw_trace (M : κ → Pauli V) (L : J → QubitOp V)
     (ψ : (V → F2) × B → ℂ) (s : κ → F2) :
     syndromeLaw M L ψ s =
       (blockExt ((KrausFamily.single (Pauli.syndromeSpace M s).projMatrix).map ∘ₗ
@@ -397,7 +397,7 @@ theorem syndromeLaw_trace (M : κ → Pauli V) (L : J → QOp V)
   rfl
 
 omit [Fintype κ] [DecidableEq κ] in
-theorem syndromeLaw_congr {L : Fin n → J → QOp V} {A : Fin n → W → QOp V}
+theorem syndromeLaw_congr {L : Fin n → J → QubitOp V} {A : Fin n → W → QubitOp V}
     (h : ∀ l, (KrausFamily.mk J (L l)).map = (KrausFamily.mk W (A l)).map) :
     syndromeLaw M (ordered L) ψ = syndromeLaw M (ordered A) ψ := by
   have he : (chain L).map = (chain A).map := by simp only [map_chain, h]
@@ -414,7 +414,7 @@ geometric hypothesis or reordering of intersecting locations.
 
 This is equality in law on the measured checks, sufficient for any decoder
 statistic depending on that input. It does not equate recovered channels. -/
-theorem MixedNoise.models {L : Fin n → J → QOp V}
+theorem MixedNoise.models {L : Fin n → J → QubitOp V}
     (h : MixedNoise T L (fun _ => δ) (fun _ => ε))
     (hM : S.IsGeneratedBy M) (hψ : star ψ ⬝ᵥ ψ = 1)
     (hφ : ∀ a, (fun b => ψ (b, a)) ∈ S.codeSpace)

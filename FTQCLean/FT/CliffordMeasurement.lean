@@ -84,6 +84,9 @@ namespace CliffordMeasurement
 
 /-! ### Powers modulo `r` and spectral projectors -/
 
+-- `ω c = e^{2πi c/r}`: the primitive `r`-th root of unity as an additive character.
+local notation "ω" => ZMod.stdAddChar
+
 section Projectors
 
 variable {r : ℕ} [NeZero r] {n : Type*} [Fintype n] [DecidableEq n]
@@ -110,9 +113,6 @@ theorem zpowMod_zero : zpowMod U (0 : ZMod r) = 1 := by
 omit [NeZero r] in
 theorem zpowMod_one (hU : U ^ r = 1) : zpowMod U (1 : ZMod r) = U := by
   rw [zpowMod, ZMod.val_one_eq_one_mod, pow_mod_of_pow_eq_one hU, pow_one]
-
-/-- The primitive `r`-th root of unity as an additive character of `ZMod r`: `ω c = e^{2πi c/r}`. -/
-noncomputable abbrev ω : AddChar (ZMod r) ℂ := ZMod.stdAddChar
 
 /-- **The spectral projector of `U` for the eigenvalue `ω^c`** (`U^r = 1`):
 `Π_c = r⁻¹ ∑_b ω^{-c b} U^b`. -/
@@ -216,7 +216,7 @@ theorem eigProj_mulVec_self_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ �
 
 omit [Fintype n] [DecidableEq n] in
 /-- The values of `ω` lie on the unit circle: `ω̄ x = ω (-x)`. -/
-theorem star_ω (x : ZMod r) : star (ω x) = ω (-x) := by
+theorem star_stdAddChar (x : ZMod r) : star (ω x) = ω (-x) := by
   have hpow : (ω x) ^ r = 1 := by
     rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
       AddChar.map_zero_eq_one]
@@ -241,7 +241,7 @@ theorem zpowMod_conjTranspose (hUu : U ∈ Matrix.unitaryGroup n ℂ) (hU : U ^ 
 theorem eigProj_conjTranspose (hUu : U ∈ Matrix.unitaryGroup n ℂ) (hU : U ^ r = 1)
     (c : ZMod r) : (eigProj U c)ᴴ = eigProj U c := by
   rw [eigProj, conjTranspose_smul, conjTranspose_sum]
-  simp_rw [conjTranspose_smul, star_ω, zpowMod_conjTranspose hUu hU, neg_neg]
+  simp_rw [conjTranspose_smul, star_stdAddChar, zpowMod_conjTranspose hUu hU, neg_neg]
   have h := Equiv.sum_comp (Equiv.neg (ZMod r)) (fun b => ω (-(c * b)) • zpowMod U b)
   simp only [Equiv.neg_apply, mul_neg, neg_neg] at h
   rw [h]
@@ -678,7 +678,7 @@ open HierarchyTeleportation
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- `ω 1 = -1` for `r = 2`. -/
-theorem ω_two_one : (ω : AddChar (ZMod 2) ℂ) 1 = -1 := by
+theorem stdAddChar_two_one : (ω : AddChar (ZMod 2) ℂ) 1 = -1 := by
   have hsq : (ω : AddChar (ZMod 2) ℂ) 1 * (ω : AddChar (ZMod 2) ℂ) 1 = 1 := by
     rw [← AddChar.map_add_eq_mul, show (1 : ZMod 2) + 1 = 0 from rfl, AddChar.map_zero_eq_one]
   have hne : (ω : AddChar (ZMod 2) ℂ) 1 ≠ 1 := by
@@ -708,7 +708,8 @@ theorem eigProj_two_conj {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : V ∈ Ma
     Matrix.add_mul, hV', Matrix.mul_smul, Matrix.smul_mul]
   rcases F2.eq_zero_or_eq_one c with rfl | rfl
   · simp
-  · rw [show -((1 : ZMod 2) * 1) = 1 from rfl, ω_two_one, show (1 : ZMod 2).val = 1 from rfl]
+  · rw [show -((1 : ZMod 2) * 1) = 1 from rfl, stdAddChar_two_one, show
+      (1 : ZMod 2).val = 1 from rfl]
     simp
 
 open SmallExamples in

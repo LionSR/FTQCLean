@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.ForMathlib.Analysis.BernoulliBounds
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 
@@ -21,24 +22,15 @@ noncomputable section
 
 namespace Reliability.ExactMemory.LocalFaults.Supply
 
-/-- Derivative of binary entropy at an interior point. -/
-def slope (p : ℝ) : ℝ := log (1 - p) - log p
-
 /-- Height of the tangent above the entropy at one half. -/
-def intercept (p : ℝ) : ℝ := binEntropy p + (1 / 2 - p) * slope p - log 2
+def intercept (p : ℝ) : ℝ := binEntropy p + (1 / 2 - p) * negLogit p - log 2
 
 variable {p q : ℝ}
 
-theorem slope_pos (hp : 0 < p) (hp' : p < 1 / 2) : 0 < slope p :=
-  sub_pos.mpr (log_lt_log hp (by linarith))
-
-theorem slope_anti (hp : 0 < p) (he : p ≤ q) (hq : q < 1) : slope q ≤ slope p :=
-  sub_le_sub (log_le_log (by linarith) (by linarith)) (log_le_log hp he)
-
 /-- Tangent inequality with both points in the interior. -/
 theorem tangent (hp : 0 < p) (hp' : p < 1) (hq : 0 < q) (hq' : q < 1) :
-    binEntropy q ≤ binEntropy p + (q - p) * slope p := by
-  simp only [binEntropy, log_inv, slope]
+    binEntropy q ≤ binEntropy p + (q - p) * negLogit p := by
+  simp only [binEntropy, log_inv, negLogit]
   linarith only [BernoulliShift.log_ratio_le hp hq,
     BernoulliShift.log_ratio_le (sub_pos.mpr hp') (sub_pos.mpr hq')]
 
@@ -50,7 +42,7 @@ theorem intercept_nonneg (hp : 0 < p) (hp' : p < 1) : 0 ≤ intercept p := by
 theorem intercept_eq (hp : 0 < p) (hp' : p < 1) :
     2 * intercept p = log (1 / (4 * p * (1 - p))) := by
   have h : 0 < 1 - p := sub_pos.mpr hp'
-  simp only [intercept, slope, binEntropy, log_inv]
+  simp only [intercept, negLogit, binEntropy, log_inv]
   rw [log_div one_ne_zero (by positivity), log_one,
     log_mul (by positivity) h.ne', log_mul (by norm_num) hp.ne',
     show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]

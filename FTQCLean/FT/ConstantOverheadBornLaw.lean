@@ -77,12 +77,12 @@ theorem circuitProb_eq_mul (hC : IsCodeOf C Pp Pb) (hτ : IsMeasuringCSS Pp.H Pb
       simp only [DistillTower.liftM, of_apply, N, diagonal_apply]
       by_cases h : σ = τ
       · subst h
-        simp only [off_refl, ite_true, home_eq]
+        simp only [F2.eqOffRange_refl, ite_true, home_eq]
         rfl
       · rw [ite_eq_right h]
         split_ifs with h2 h3 <;> try rfl
         refine absurd ?_ h
-        rw [eq_extend_of_off ho h2, ← h3, ← eq_extend_of_off ho (off_refl σ)]
+        rw [eq_extend_of_off ho h2, ← h3, ← eq_extend_of_off ho (F2.eqOffRange_refl σ)]
     rw [h1, trace]
     simp [mul_diagonal, sum_filter]
   rw [circuitProb_eq Pp τp Pb τb hact decB ctrl _ E hw (isCausalOrder_facL clk)]

@@ -122,7 +122,7 @@ theorem persistent_leakage_constant_time (hL : 2 ≤ L) (hT : 1 ≤ T)
     ∃ (Ω : Type) (_ : Fintype Ω) (w : Ω → ℝ) (M : Ω → Finset (Mech L T))
       (A : Ω → FaultAssignment L T),
       (∀ ω, 0 ≤ w ω) ∧ (∑ ω, w ω = 1) ∧
-      Mechanism.mechanismLaw M w = faultWeight (rate 0 p) ∧
+      fiberWeight M w = faultWeight (rate 0 p) ∧
       (∀ ω, Mechanism.Explains footprintPersistent (A ω) (M ω)) ∧
       ∀ D : Finset (Mech L T) → Idle.Decoder L,
         let err := ∑ ω with RecordFailure hL (A ω) (D (M ω)), w ω

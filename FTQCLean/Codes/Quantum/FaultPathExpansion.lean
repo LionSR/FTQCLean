@@ -120,12 +120,12 @@ open Classical in
 /-- **The acceptance probability to first order** (Bravyi–Haah, arXiv:1209.2426v1, §4,
 `P_s = 1 − (8 + 3k)p + O(p²)`): if every single `Z` fault is detected, then
 `|P_s − (1 − n p)| ≤ (n² + 2^n) p²`. -/
-theorem abs_acceptProb_sub_le (C : CSSCode ι) (h1 : ∀ q, faultVec {q} ∉ C.C_X.dual) {p : ℝ}
+theorem abs_acceptProb_sub_le (C : CSSCode ι) (h1 : ∀ q, F2.indicator {q} ∉ C.C_X.dual) {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     |C.acceptProb p - (1 - Fintype.card ι * p)| ≤
       ((Fintype.card ι : ℝ) ^ 2 + 2 ^ Fintype.card ι) * p ^ 2 := by
   set n := Fintype.card ι
-  set S := (univ : Finset (Finset ι)).filter fun Φ => faultVec Φ ∈ C.C_X.dual
+  set S := (univ : Finset (Finset ι)).filter fun Φ => F2.indicator Φ ∈ C.C_X.dual
   have hmem : (∅ : Finset ι) ∈ S := by simp [S, C.C_X.dual.zero_mem]
   have hacc : C.acceptProb p = faultWeight (fun _ => p) (∅ : Finset ι) +
       ∑ Φ ∈ S.erase ∅, faultWeight (fun _ => p) Φ := by
@@ -161,7 +161,7 @@ open Classical in
 logical `X̄ = X(f)` of an output, the probability that this output is wrong (Bravyi–Haah,
 arXiv:1209.2426v1, §4, the per-output error `q_a` before normalization). -/
 noncomputable def outputErrProb (C : CSSCode ι) (f : ι → F2) (p : ℝ) : ℝ :=
-  ∑ Φ with faultVec Φ ∈ C.C_X.dual ∧ f ⬝ᵥ faultVec Φ = 1, faultWeight (fun _ => p) Φ
+  ∑ Φ with F2.indicator Φ ∈ C.C_X.dual ∧ f ⬝ᵥ F2.indicator Φ = 1, faultWeight (fun _ => p) Φ
 
 open Classical in
 /-- **Total undetected logical error to second order**: for a code with `Z`-distance at least
@@ -169,19 +169,20 @@ two, `|P_L − N₂ p²| ≤ (n N₂ + 2^n) p³`, where `N₂` is the number of 
 weight two (Litinski, arXiv:1808.02892v3, §3.2: `N₂ = 7` for 14-to-2 and `22` for 20-to-4). -/
 theorem abs_logicalZErrProb_sub_le (C : CSSCode ι) (hd : C.ZDistGE 2) {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    |C.logicalZErrProb p - #({Φ | #Φ = 2 ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} :
+    |C.logicalZErrProb p - #({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z} :
         Finset (Finset ι)) * p ^ 2| ≤
-      (Fintype.card ι * #({Φ | #Φ = 2 ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} :
+      (Fintype.card ι * #({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z} :
         Finset (Finset ι)) + 2 ^ Fintype.card ι) * p ^ 3 := by
-  set S := (univ : Finset (Finset ι)).filter fun Φ => faultVec Φ ∈ C.C_X.dual ∧
-    faultVec Φ ∉ C.C_Z
+  set S := (univ : Finset (Finset ι)).filter fun Φ => F2.indicator Φ ∈ C.C_X.dual ∧
+    F2.indicator Φ ∉ C.C_Z
   have hS : ∀ Φ ∈ S, 2 ≤ #Φ := fun Φ hΦ => by
     obtain ⟨hmem, hnot⟩ := (mem_filter.1 hΦ).2
     by_contra hlt
     push Not at hlt
-    exact hnot (hd _ hmem (by rw [hammingNorm_faultVec]; exact hlt))
+    exact hnot (hd _ hmem (by rw [F2.hammingNorm_indicator]; exact hlt))
   have hfilt : S.filter (fun Φ => #Φ = 2) =
-      ({Φ | #Φ = 2 ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} : Finset (Finset ι)) := by
+      ({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z} :
+          Finset (Finset ι)) := by
     ext Φ; simp [S, and_comm]
   have h := abs_sum_faultWeight_sub_le S hS hp0 hp1
   rw [hfilt] at h
@@ -197,23 +198,24 @@ code has `Z`-distance at least two, the probability that the output read by `f` 
 `N₂ p²` up to `(n N₂ + 2^n) p³`. -/
 theorem abs_outputErrProb_sub_le (C : CSSCode ι) (hd : C.ZDistGE 2) {f : ι → F2}
     (hf : f ∈ C.C_Z.dual) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    |C.outputErrProb f p - #({Φ | #Φ = 2 ∧ faultVec Φ ∈ C.C_X.dual ∧ f ⬝ᵥ faultVec Φ = 1} :
+    |C.outputErrProb f p - #({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ C.C_X.dual ∧ f ⬝ᵥ F2.indicator Φ = 1} :
         Finset (Finset ι)) * p ^ 2| ≤
-      (Fintype.card ι * #({Φ | #Φ = 2 ∧ faultVec Φ ∈ C.C_X.dual ∧ f ⬝ᵥ faultVec Φ = 1} :
+      (Fintype.card ι * #({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ C.C_X.dual ∧ f ⬝ᵥ F2.indicator Φ = 1} :
         Finset (Finset ι)) + 2 ^ Fintype.card ι) * p ^ 3 := by
-  set S := (univ : Finset (Finset ι)).filter fun Φ => faultVec Φ ∈ C.C_X.dual ∧
-    f ⬝ᵥ faultVec Φ = 1
+  set S := (univ : Finset (Finset ι)).filter fun Φ => F2.indicator Φ ∈ C.C_X.dual ∧
+    f ⬝ᵥ F2.indicator Φ = 1
   have hS : ∀ Φ ∈ S, 2 ≤ #Φ := fun Φ hΦ => by
     obtain ⟨hmem, hone⟩ := (mem_filter.1 hΦ).2
     by_contra hlt
     push Not at hlt
-    have hZ := hd _ hmem (by rw [hammingNorm_faultVec]; exact hlt)
-    have h0 : f ⬝ᵥ faultVec Φ = 0 := by
+    have hZ := hd _ hmem (by rw [F2.hammingNorm_indicator]; exact hlt)
+    have h0 : f ⬝ᵥ F2.indicator Φ = 0 := by
       rw [dotProduct_comm]; exact (LinearCode.mem_dual.1 hf) _ hZ
     rw [h0] at hone
     exact zero_ne_one hone
   have hfilt : S.filter (fun Φ => #Φ = 2) =
-      ({Φ | #Φ = 2 ∧ faultVec Φ ∈ C.C_X.dual ∧ f ⬝ᵥ faultVec Φ = 1} : Finset (Finset ι)) := by
+      ({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ C.C_X.dual ∧ f ⬝ᵥ F2.indicator Φ = 1} :
+          Finset (Finset ι)) := by
     ext Φ; simp [S, and_comm]
   have h := abs_sum_faultWeight_sub_le S hS hp0 hp1
   rw [hfilt] at h
@@ -317,19 +319,20 @@ open Classical in
 of weight `d`. -/
 theorem abs_logicalZErrProb_sub_le_pow (C : CSSCode ι) {d : ℕ} (hd : C.ZDistGE d) {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    |C.logicalZErrProb p - #({Φ | #Φ = d ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} :
+    |C.logicalZErrProb p - #({Φ | #Φ = d ∧ F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z} :
         Finset (Finset ι)) * p ^ d| ≤
-      (Fintype.card ι * #({Φ | #Φ = d ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} :
+      (Fintype.card ι * #({Φ | #Φ = d ∧ F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z} :
         Finset (Finset ι)) + 2 ^ Fintype.card ι) * p ^ (d + 1) := by
-  set S := (univ : Finset (Finset ι)).filter fun Φ => faultVec Φ ∈ C.C_X.dual ∧
-    faultVec Φ ∉ C.C_Z
+  set S := (univ : Finset (Finset ι)).filter fun Φ => F2.indicator Φ ∈ C.C_X.dual ∧
+    F2.indicator Φ ∉ C.C_Z
   have hS : ∀ Φ ∈ S, d ≤ #Φ := fun Φ hΦ => by
     obtain ⟨hmem, hnot⟩ := (mem_filter.1 hΦ).2
     by_contra hlt
     push Not at hlt
-    exact hnot (hd _ hmem (by rw [hammingNorm_faultVec]; exact hlt))
+    exact hnot (hd _ hmem (by rw [F2.hammingNorm_indicator]; exact hlt))
   have hfilt : S.filter (fun Φ => #Φ = d) =
-      ({Φ | #Φ = d ∧ faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z} : Finset (Finset ι)) := by
+      ({Φ | #Φ = d ∧ F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z} :
+          Finset (Finset ι)) := by
     ext Φ; simp [S, and_comm]
   have h := abs_sum_faultWeight_sub_le_pow S d hS hp0 hp1
   rw [hfilt] at h

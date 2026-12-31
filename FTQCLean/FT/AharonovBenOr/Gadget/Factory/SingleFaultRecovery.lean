@@ -28,7 +28,6 @@ namespace FTQCLean.AharonovBenOr.FactoryGateIndex
 open PreparedFactory
 open PreparedFactory.Schedule (HeadGate Step nativeSchedule)
 open FactoryWireClock
-open ElementaryReplacement (coordinates)
 open FactoryResourceCoverage (BlockTick Fill)
 open FactoryResourceClock (seedSites)
 open FactoryHeadCouplingCoverage (ForwardTick CouplingTick)
@@ -51,7 +50,7 @@ inductive Tick (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
   | forward (j : ForwardTick I)
   | privateProgram (j : FactoryPrivateGateCoverage.FactoryTick p α h₀ d)
   | coupling (j : CouplingTick (I := I) p)
-  | inverse (j : Fin (coordinates I).length)
+  | inverse (j : Fin (Fintype.univList I).length)
   | selection (j : SelectionTick (I := I) p)
 
 variable {α : I → ZMod p} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0} {d : ℕ} {e : Fin d ↪ I}
@@ -120,12 +119,12 @@ noncomputable def seedIndex (j : Fin (seedSites e).length) : Fin d :=
 phase the replacement's coefficient index selects the same wire as
 the serialized seed traversal. -/
 noncomputable def Tick.step : Tick p α ha h₀ e → Step I p
-  | .seed b j => .seedFourier (coordinates (Fin 5))[b.val] (e (seedIndex j))
-  | .fill b j => .fill (coordinates (Fin 5))[b.val] (Fill p α ha h₀ e)[j.val]
+  | .seed b j => .seedFourier (Fintype.univList (Fin 5))[b.val] (e (seedIndex j))
+  | .fill b j => .fill (Fintype.univList (Fin 5))[b.val] (Fill p α ha h₀ e)[j.val]
   | .forward j => let q := (FactoryForwardClock.schedule I)[j.val]; .head q.2 q.1
   | .privateProgram j => j.label p
   | .coupling j => .coupling (j.activeLane _) (j.activeGate _)
-  | .inverse j => .inverseFourier (coordinates I)[j.val]
+  | .inverse j => .inverseFourier (Fintype.univList I)[j.val]
   | .selection j => .swap (FactorySelectionCoverage.gates p)[j.val]
 
 theorem Tick.operation_occurrence (t : Tick p α ha h₀ e) :
@@ -144,7 +143,7 @@ theorem Tick.operation_occurrence (t : Tick p α ha h₀ e) :
 /-- Attach a replacement to the named block of the physical resource schedule. -/
 noncomputable def inResource (_b : BlockTick) (l : NativePreparationLocation p α ha h₀ e)
     (_K : Matrix (l.Local p) (l.Local p) ℂ) : LocatedFault p α ha h₀ e :=
-  match FactoryInitialization.blockResource (coordinates (Fin 5))[_b.val] with
+  match FactoryInitialization.blockResource (Fintype.univList (Fin 5))[_b.val] with
   | .inl x => .sourcePreparation x l _K
   | .inr x => .probePreparation x l _K
 
@@ -181,7 +180,7 @@ noncomputable def Tick.fault : (t : Tick p α ha h₀ e) → GateReplacement p t
     let gs := ElementaryCoupling.cellSteps p
     .lateGate (.couplingGate (j.activeLane _) ⟨gs.take j.gate.val, j.activeGate _,
       gs.drop (j.gate.val + 1), index_split gs j.gate, K.val, K.property⟩)
-  | .inverse j, K => .lateGate (.inverseRotation (coordinates I)[j.val] K)
+  | .inverse j, K => .lateGate (.inverseRotation (Fintype.univList I)[j.val] K)
   | .selection j, K =>
     let gs := FactorySelectionCoverage.gates (I := I) p
     .finalTail (.swap ⟨gs.take j.val, gs[j.val], gs.drop (j.val + 1),
@@ -613,7 +612,6 @@ open FactoryWireClock
 open FactoryWireCoverage (NativeWait)
 open FactoryGateIndex (GateReplacement)
 open FactoryOutputRecovery (branchSlice decodedSlice)
-open ElementaryReplacement (coordinates)
 open FactoryInitialization (Initializer blockResource)
 open FactoryTerminalClock (readPart portOp beforeReadout)
 open FinalFactoryFault (projectReport)
@@ -657,12 +655,12 @@ noncomputable def Location.occurrence (l : Location p α ha h₀ e) :
   l.elim (ActiveLocation.occurrence p) (NativeWait.occurrence p)
 
 private theorem resource_initializer_at (b : FactoryResourceCoverage.BlockTick)
-    (j : Fin (coordinates I).length) :
+    (j : Fin (Fintype.univList I).length) :
     ∃ s : Initializer p e,
       operation p (FactoryResourceCoverage.occurrence p α ha h₀ e b (.allocate j)) = s.step p := by
   classical
-  let i := (coordinates I)[j.val]
-  let k := (coordinates (Fin 5))[b.val]
+  let i := (Fintype.univList I)[j.val]
+  let k := (Fintype.univList (Fin 5))[b.val]
   have h := FactoryResourceCoverage.allocation_operation p α ha h₀ e b j
   change operation p (FactoryResourceCoverage.occurrence p α ha h₀ e b (.allocate j)) =
     (if i ∈ Set.range e then .initializeSeed k i else .initializeResource k i) at h
@@ -699,7 +697,7 @@ theorem active_at (t : Occurrence p (nativeSchedule p α ha h₀ e)) :
   · obtain ⟨j, rfl⟩ := FactoryWireCoverage.inverseOccurrence_exists p α ha h₀ e t hi
     exact ⟨.inl (.inverse j), rfl⟩
   · obtain ⟨j, rfl⟩ := FactorySelectionCoverage.scratchOccurrence_exists p α ha h₀ e t hs
-    exact ⟨.inr (.inl ⟨(_, .scratch (coordinates I)[j.val]),
+    exact ⟨.inr (.inl ⟨(_, .scratch (Fintype.univList I)[j.val]),
       FactorySelectionCoverage.scratch_operation p α ha h₀ e j⟩), rfl⟩
   · obtain ⟨j, rfl⟩ := FactorySelectionCoverage.selectionOccurrence_exists p α ha h₀ e t hx
     exact ⟨.inl (.selection j), rfl⟩
@@ -746,7 +744,7 @@ the replacement is immediately before that flag's projector, with
 earlier and later projections held fixed at the observed report. -/
 noncomputable def terminalColumns (t : FactoryTerminalClock.Tick I) (K : DitOp)
     (f : W) : Matrix Work Work ℂ :=
-  let is := coordinates I
+  let is := Fintype.univList I
   match t with
   | .selectedIdle j =>
     readPart p is f * portOp p (is[j.val], some .data) K
@@ -755,10 +753,10 @@ noncomputable def terminalColumns (t : FactoryTerminalClock.Tick I) (K : DitOp)
     readPart p (is.drop (j.val + 1)) f *
       (readPart p [i] f * portOp p (i, some .reject) K) * readPart p (is.take j.val) f
 
-theorem readout_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
+theorem readout_columns (j : Fin (Fintype.univList I).length) (K : DitOp) (f : W) :
     terminalColumns (R := R) p (.flagReadout j) K f =
-      projectReport p f * portOp p ((coordinates I)[j.val], some .reject) K := by
-  let is := coordinates I
+      projectReport p f * portOp p ((Fintype.univList I)[j.val], some .reject) K := by
+  let is := Fintype.univList I
   let i := is[j.val]
   let pre := is.take j.val
   let post := is.drop (j.val + 1)
@@ -779,13 +777,13 @@ theorem readout_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
     ← Matrix.mul_assoc (readPart p post f), FactoryTerminalClock.readPart_append, hsplit,
     FactoryTerminalClock.readPart_complete]
 
-theorem selected_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
+theorem selected_columns (j : Fin (Fintype.univList I).length) (K : DitOp) (f : W) :
     terminalColumns (R := R) p (.selectedIdle j) K f =
-      portOp p ((coordinates I)[j.val], some .data) K * projectReport p f := by
+      portOp p ((Fintype.univList I)[j.val], some .data) K * projectReport p f := by
   have h := FactoryTerminalClock.Wire.commutes_readPart (R := R) p
-    (.selected (coordinates I)[j.val]) K (coordinates I) f
-  change Commute (readPart p (coordinates I) f)
-    (portOp p ((coordinates I)[j.val], some .data) K) at h
+    (.selected (Fintype.univList I)[j.val]) K (Fintype.univList I) f
+  change Commute (readPart p (Fintype.univList I) f)
+    (portOp p ((Fintype.univList I)[j.val], some .data) K) at h
   rw [terminalColumns, h.eq, FactoryTerminalClock.readPart_complete]
 
 private theorem ideal_branch (f : W) :
@@ -820,19 +818,19 @@ theorem Location.support [Nonempty I] (hd : 1 ≤ d) (hm : Fintype.card I = 3 * 
         terminalColumns p (.selectedIdle j) K f * beforeReadout p α ha h₀ e) ψ t)
       have he (f : W) : terminalColumns (R := R) p (.selectedIdle j) K f *
           beforeReadout p α ha h₀ e =
-          portOp p ((coordinates I)[j.val], some .data) K *
+          portOp p ((Fintype.univList I)[j.val], some .data) K *
           nativeFactoryBranch p R α ha h₀ e 0 f := by
         rw [selected_columns (R := R) p j K f, Matrix.mul_assoc, ← ideal_branch]
       simp only [he, portOp]
       exact FactoryOutputRecovery.gridOutput_support p α ha h₀ e hm
-        ((coordinates I)[j.val], some .data) K ψ t
+        ((Fintype.univList I)[j.val], some .data) K ψ t
     | flagReadout j =>
       change DitOp at K
       change SelectedSupport p _ (branchSlice p (fun f =>
         terminalColumns p (.flagReadout j) K f * beforeReadout p α ha h₀ e) ψ t)
       simp only [readout_columns (R := R) p j K, Matrix.mul_assoc, portOp]
       exact FactoryOutputRecovery.readout_support p α ha h₀ e hm
-        (coordinates I)[j.val] K ψ t
+        (Fintype.univList I)[j.val] K ψ t
   · exact FactoryOutputRecovery.nativeWait_support p α ha h₀ e hd hm _ K ψ t
 
 /-- Every original single quantum location in the declared serial clock

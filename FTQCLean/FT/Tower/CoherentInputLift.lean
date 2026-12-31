@@ -247,18 +247,19 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)}
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem toF_tb {X : Type} (x : X → F2) : toF (fun y => tb (x y)) = x :=
-  funext fun y => by simp
+theorem toF_tb {X : Type} (x : X → F2) : toF (fun y => F2.toBool (x y)) = x :=
+  funext fun y => F2.ofBool_decide (x y)
 
 omit [Fintype Q] [Fintype L] in
 /-- The encoded frame is a lift of its bits: Hamming codewords of the parities of the bits on the
 data blocks, nothing on the ancillas. -/
 theorem liftS_encF (cur : Q → Fin 7) (w : Fr Q) :
-    LiftS (P := P) (false, fun q => tb (w.1 q), fun q => tb (w.2 q))
-      (false, fun y => tb ((encF P cur w).1 y), fun y => tb ((encF P cur w).2 y)) := by
+    LiftS (P := P) (false, fun q => F2.toBool (w.1 q), fun q => F2.toBool (w.2 q))
+      (false, fun y => F2.toBool ((encF P cur w).1 y),
+          fun y => F2.toBool ((encF P cur w).2 y)) := by
   refine ⟨rfl, fun q => ⟨syn_sc_lw (w.1 q) (cur q), par_sc_lw (w.1 q) (cur q),
     syn_sc_lw (w.2 q) (cur q), par_sc_lw (w.2 q) (cur q)⟩,
-    fun b i => ⟨by simp [encF, tb], by simp [encF, tb]⟩⟩
+    fun b i => ⟨by simp [encF, F2.toBool], by simp [encF, F2.toBool]⟩⟩
 
 omit [Fintype L] [DecidableEq L] in
 theorem pmat_mul_apply_rect {R : Type} (a b : Q → F2) (N : Matrix (Q → F2) R ℂ) (u : Q → F2)
@@ -277,12 +278,12 @@ theorem pmat_mul_apply_rect {R : Type} (a b : Q → F2) (N : Matrix (Q → F2) R
 theorem encF_mul_encM (cur : Q → Fin 7) (w : Fr Q) :
     pmat (encF P cur w).1 (encF P cur w).2 * encM P = encM P * pmat w.1 w.2 := by
   have hL := liftS_encF (P := P) cur w
-  set U : FQ P → Bool := fun y => tb ((encF P cur w).1 y)
-  set V : FQ P → Bool := fun y => tb ((encF P cur w).2 y)
+  set U : FQ P → Bool := fun y => F2.toBool ((encF P cur w).1 y)
+  set V : FQ P → Bool := fun y => F2.toBool ((encF P cur w).2 y)
   have eU : (encF P cur w).1 = toF U := (toF_tb _).symm
   have eV : (encF P cur w).2 = toF V := (toF_tb _).symm
-  have eu : w.1 = toF fun q => tb (w.1 q) := (toF_tb _).symm
-  have ev : w.2 = toF fun q => tb (w.2 q) := (toF_tb _).symm
+  have eu : w.1 = toF fun q => F2.toBool (w.1 q) := (toF_tb _).symm
+  have ev : w.2 = toF fun q => F2.toBool (w.2 q) := (toF_tb _).symm
   ext y z
   rw [eU, eV, pmat_mul_apply_rect, encM_mul, pmat_apply]
   have hE : ∀ y' : FQ P → F2, encM P y' z = if Valid y' ∧ lval y' = z then (nrm Q : ℂ) else 0 :=

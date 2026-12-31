@@ -35,7 +35,7 @@ def ReliableAt (hL : 2 ≤ L) (T ℓ : ℕ) (p pL ε : ℝ) : Prop :=
   ∃ D : List (Anc L → F2) → Pauli (Edge L),
     ∀ (Ω : Type) [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
       (w : Ω → ℝ), (∀ ω, 0 ≤ w ω) → (∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω)) →
-      IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL) →
+      IsLocalStochastic (fiberWeight M w) (rate p pL) →
       ∑ ω with RecordFailure hL (A ω) D, w ω ≤ ε
 
 /-- The block decoder witnesses the sufficient side bound. -/
@@ -203,7 +203,7 @@ theorem failureMass_tendsto_zero_compressed {L T ℓ : ℕ → ℕ} (hL : ∀ n,
     (hw : ∀ n ω, 0 ≤ w n ω)
     (hexp : ∀ n ω, Mechanism.Explains (footprint (ℓ n)) (A n ω) (M n ω))
     {p pL : ℕ → ℝ} (hp : ∀ n, 0 ≤ p n) (hpL : ∀ n, 0 ≤ pL n)
-    (noise : ∀ n, IsLocalStochastic (Mechanism.mechanismLaw (M n) (w n)) (rate (p n) (pL n)))
+    (noise : ∀ n, IsLocalStochastic (fiberWeight (M n) (w n)) (rate (p n) (pL n)))
     {ρ c s : ℝ} {a : ℕ} (hρ : ρ < 1) (bound : ∀ n, compressedRatio (ℓ n) (p n) (pL n) ≤ ρ)
     (hc : 0 ≤ c) (hs : 0 ≤ s) (slow : s * ρ < 1)
     (time : ∀ᶠ n in atTop, (((T n + ℓ n - 1) / ℓ n : ℕ) : ℝ) ≤

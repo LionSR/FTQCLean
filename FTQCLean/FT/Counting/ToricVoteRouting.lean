@@ -66,13 +66,13 @@ private theorem integrate_single (i : Fin (M + 1)) (u : Site L) (x : Detector L 
   simp
 
 private theorem integrate_delay (j : Fin M) (u : Site L) (late : Bool) (x : Detector L M) :
-    integrate (Pi.single (atTime j late,u) 1) x =
+    integrate (Pi.single (Fin.succIf j late,u) 1) x =
       (if j.val ≤ x.1.val then (Pi.single u 1 : Site L → F2) x.2 else 0) +
         (if late then spike (j,u) x else 0) := by
   rw [integrate_single]
   cases late
-  · simp [atTime]
-  simp only [atTime, ite_true, Fin.val_succ, spike, liftSite, Pi.single_apply, Prod.ext_iff]
+  · simp [Fin.succIf]
+  simp only [Fin.succIf, ite_true, Fin.val_succ, spike, liftSite, Pi.single_apply, Prod.ext_iff]
   by_cases h : x.1 = j.castSucc
   · simp [h, F2.add_self]
   have hn : x.1.val ≠ j.val := fun e => h (Fin.ext e)
@@ -90,7 +90,8 @@ theorem integrate_spatial (j : Fin M) (e : Edge L) (a b : Bool) :
 theorem integrate_vertical (y : Fin M × Site L) :
     integrate (edgeMark ends (.inr y)) = spike y := by
   funext x
-  change integrate (Pi.single (atTime y.1 false,y.2) 1 + Pi.single (atTime y.1 true,y.2) 1) x = _
+  change integrate (Pi.single (Fin.succIf y.1 false,y.2) 1 + Pi.single (Fin.succIf y.1 true,y.2) 1)
+      x = _
   rw [map_add, Pi.add_apply, integrate_delay, integrate_delay]
   simp only [Bool.false_eq_true, ite_false, ite_true, add_zero, ← add_assoc, F2.add_self, zero_add]
 

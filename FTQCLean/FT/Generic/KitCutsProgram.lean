@@ -624,7 +624,7 @@ operator before every measurement. The other fault paths have the given total am
 the rate of the ordinary locations and `ω` that of the preparations of the raw magic states. -/
 theorem exists_cutsProgram {g : List (ALetter κ S)} (hs : (slots (bword g)).Nodup)
     {u : (S → F2) → List (Matrix (κ → F2) (κ → F2) ℂ)} {c : (S → F2) → ℂ}
-    (hu : IsResolution.{w} (bword g) 0 ket0 u c) {r a : ℕ} (ha : locU r 1 2 ≤ a) :
+    (hu : IsResolution.{w} (bword g) 0 (Pi.single 0 1) u c) {r a : ℕ} (ha : locU r 1 2 ≤ a) :
     ∃ (s : KSpec (alph True fun _ => ()) (OutC (bword g))) (ks : List ℕ)
       (u' : OutC (bword g) → List (Matrix (s.B → F2) (s.B → F2) ℂ))
       (𝒢 : Set (Finset (Fin (s.n + 2)))), Fintype.card s.B = Fintype.card κ + a ∧
@@ -668,7 +668,8 @@ theorem exists_cutsProgram {g : List (ALetter κ S)} (hs : (slots (bword g)).Nod
         outC _ r') ∧
       ∀ Us, Us.length = (slots (bword g)).length → ∀ N ∈ s.circ.prog.data.cutsOps (· ∈ Φ) v
         (List.finRange (s.n + 2)) 0 (ks.zip (Us.map (onReg a))) s.circ.m0,
-          N *ᵥ Pi.single default 1 ∈ prodSub Sum.inl (runWith (bword g) 0 Us r' ket0) := by
+          N *ᵥ Pi.single default 1 ∈ prodSub Sum.inl (runWith (bword g) 0 Us r' (Pi.single 0 1)) :=
+            by
     intro Φ hΦ v
     let v' : ∀ x, (alph True fun _ : F2 => ()).Ov (D.sh x) :=
       Equiv.piCongrLeft (fun x => (alph True fun _ : F2 => ()).Ov (D.sh x)) E v
@@ -689,10 +690,10 @@ theorem exists_cutsProgram {g : List (ALetter κ S)} (hs : (slots (bword g)).Nod
           (fun i => (mem_map' E.toEmbedding).symm) v' _ 0 (ks.zip (Us.map (onReg a))) (ini 0)).le hN
         exact (congrArg (fun l => N ∈ D.cutsOps (· ∈ Φ.map E.toEmbedding) v' l 0
           (ks.zip (Us.map (onReg a))) (ini 0)) hE).mp h5
-      have h5 : (Pi.single default 1 : (κ ⊕ Fin a → F2) → ℂ) ∈ prodSub Sum.inl ket0 := by
+      have h5 : (Pi.single default 1 : (κ ⊕ Fin a → F2) → ℂ) ∈ prodSub Sum.inl (Pi.single 0 1) := by
         rw [← ket0_eq_single, ← regInp_ket0 (Sum.inl : κ → κ ⊕ Fin a)]
         exact regInp_mem_prodSub _ _
-      have h6 := h.run _ hΦ v' 0 Us ket0 hUs (mem_act h3 h5)
+      have h6 := h.run _ hΦ v' 0 Us (Pi.single 0 1) hUs (mem_act h3 h5)
       rwa [one_mulVec] at h6
   refine ⟨s, ks, fun o => (u o.val).map (onReg a), {Φ | Φ.map E.toEmbedding ∈ 𝒢}, ?_, ?_, h.sorted,
     fun j hj => ?_, ⟨fun o => ?_, fun o U hU => ?_, fun Φ hΦ => ?_, fun Φ hΦ o v N hN τ hτ => ?_⟩,
@@ -714,7 +715,8 @@ theorem exists_cutsProgram {g : List (ALetter κ S)} (hs : (slots (bword g)).Nod
       exact Kit.lift_one _
     exact h1
   · have h1 : Resolves.{w} (slots (bword g)).length
-        (fun Us => ∀ r', runWith (bword g) 0 Us r' ket0 = 0) (fun o : OutC (bword g) => u o.val)
+        (fun Us => ∀ r', runWith (bword g) 0 Us r' (Pi.single 0 1) = 0)
+          (fun o : OutC (bword g) => u o.val)
           fun o => c o.val := fun E _ _ G hG h0 =>
       (hu.resolves E G hG h0).trans (sum_outC (bword g) (f := fun r => c r • G (u r))
         fun r hr x hx => hu.support r (fun h => hr (by rw [h, zero_smul])) x hx).symm

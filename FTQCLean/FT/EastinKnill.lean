@@ -62,7 +62,7 @@ Computer in a Classical World* (draft of 7 May 2024), Chapters 12–13.
 * `EastinKnill.LocalUnitary.toMatrix`, `LocalUnitary.toMatrixHom`: the product unitary `⨂ i, u i`.
 * `EastinKnill.PreservesCode Q U`: `U * Q.projMatrix = Q.projMatrix * U`.
 * `EastinKnill.TransversalGroup Q`: the subgroup of `LocalUnitary X` preserving `Q`.
-* `EastinKnill.logicalAction Q U`, `EastinKnill.logicalUnitary V u`,
+* `QCode.compress Q U`, `EastinKnill.logicalUnitary V u`,
   `EastinKnill.logicalUnitaryHom V`: the induced logical action on `Q`.
 * `EastinKnill.ActsAsScalarOn Q U`, `EastinKnill.ScalarKernel Q`: transversal unitaries acting as
   a global phase on `Q`.
@@ -247,17 +247,10 @@ theorem isClosed_preservesCode (Q : QCode α) :
     IsClosed {U : Matrix α α ℂ | PreservesCode Q U} :=
   isClosed_eq (continuous_id.mul continuous_const) (continuous_const.mul continuous_id)
 
-/-- The logical compression `Π U Π` of an operator `U` to the code space `Q`. -/
-noncomputable def logicalAction (Q : QCode α) (U : Matrix α α ℂ) : Matrix α α ℂ :=
-  Q.projMatrix * U * Q.projMatrix
-
-theorem logicalAction_one (Q : QCode α) : logicalAction Q 1 = Q.projMatrix := by
-  simp [logicalAction]
-
-theorem logicalAction_mul {Q : QCode α} {U V : Matrix α α ℂ}
+theorem compress_mul {Q : QCode α} {U V : Matrix α α ℂ}
     (hV : PreservesCode Q V) :
-    logicalAction Q (U * V) = logicalAction Q U * logicalAction Q V := by
-  simp only [logicalAction]
+    QCode.compress Q (U * V) = QCode.compress Q U * QCode.compress Q V := by
+  simp only [QCode.compress]
   have hVP : Q.projMatrix * V * Q.projMatrix = V * Q.projMatrix := by
     rw [← hV, Matrix.mul_assoc, Submodule.projMatrix_mul_self]
   calc
@@ -448,8 +441,8 @@ def ScalarKernel (Q : QCode (∀ i, X i)) : Subgroup (TransversalGroup Q) where
     obtain ⟨c₁, hc₁, h₁⟩ := hu
     obtain ⟨c₂, hc₂, h₂⟩ := hv
     refine ⟨c₁ * c₂, by simp [hc₁, hc₂], ?_⟩
-    change logicalAction Q (u.val * v.val).toMatrix = (c₁ * c₂) • Q.projMatrix
-    rw [LocalUnitary.toMatrix_mul, logicalAction_mul v.property]
+    change QCode.compress Q (u.val * v.val).toMatrix = (c₁ * c₂) • Q.projMatrix
+    rw [LocalUnitary.toMatrix_mul, compress_mul v.property]
     change (Q.projMatrix * u.val.toMatrix * Q.projMatrix) *
       (Q.projMatrix * v.val.toMatrix * Q.projMatrix) = (c₁ * c₂) • Q.projMatrix
     rw [h₁, h₂, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Submodule.projMatrix_mul_self]
@@ -473,9 +466,9 @@ instance scalarKernel_normal (Q : QCode (∀ i, X i)) : (ScalarKernel Q).Normal 
     have hg_inv : PreservesCode Q g.val⁻¹.toMatrix := by
       rw [LocalUnitary.toMatrix_inv]
       exact g.property.conjTranspose
-    change logicalAction Q (g.val * u.val * g.val⁻¹).toMatrix = c • Q.projMatrix
+    change QCode.compress Q (g.val * u.val * g.val⁻¹).toMatrix = c • Q.projMatrix
     rw [LocalUnitary.toMatrix_mul, LocalUnitary.toMatrix_mul,
-      logicalAction_mul hg_inv, logicalAction_mul u.property]
+      compress_mul hg_inv, compress_mul u.property]
     change (Q.projMatrix * g.val.toMatrix * Q.projMatrix) *
       (Q.projMatrix * u.val.toMatrix * Q.projMatrix) *
       (Q.projMatrix * g.val⁻¹.toMatrix * Q.projMatrix) = c • Q.projMatrix

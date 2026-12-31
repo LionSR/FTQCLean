@@ -81,18 +81,18 @@ theorem ports_complete {n} (h : History n) (a : Axis) (g : Gates h a) (r : Recor
 
 theorem ec_marginal {n} (h : History n) (a : Axis) (g : Gates h a) (p : Paths h.factory)
     (m : Words) (d : Old × Old → ℂ) :
-    (∑ t : Readings, mass (consume h a g ⟨p,m,t⟩ d)) =
-      mass (nativeFactory h.factory p g.encoder a g.check g.finish m d) := by
-  have scaling (c : ℂ) (v : Vector) : mass (c • v) = Complex.normSq c * mass v := by
-    simp only [mass,Pi.smul_apply,smul_eq_mul,Complex.normSq_mul,mul_sum]
+    (∑ t : Readings, vecNormSq (consume h a g ⟨p,m,t⟩ d)) =
+      vecNormSq (nativeFactory h.factory p g.encoder a g.check g.finish m d) := by
+  have scaling (c : ℂ) (v : Vector) : vecNormSq (c • v) = Complex.normSq c * vecNormSq v := by
+    simp only [vecNormSq,Pi.smul_apply,smul_eq_mul,Complex.normSq_mul,mul_sum]
   simp only [transfer,native_factory,scaling,frame_mass,target_mass,mul_one,
     factoryWeight,Complex.normSq_mul,← mul_sum,rows_mass]
 
 theorem recorded_law {n} (h : History n) (a : Axis) (g : Gates h a)
     (d : Old × Old → ℂ) (f : Flags → ℝ) :
     (∑ x : Old × Old, ∑ s : LowerRecords, ∑ m, ∑ t : Readings,
-      mass (consume h a g ⟨(recordEquiv h.factory).symm (x,s),m,t⟩ d) *
-        f (flags (select s) m)) = mass d * f (historyFlags h.factory) := by
+      vecNormSq (consume h a g ⟨(recordEquiv h.factory).symm (x,s),m,t⟩ d) *
+        f (flags (select s) m)) = vecNormSq d * f (historyFlags h.factory) := by
   simp only [← sum_mul,ec_marginal]
   exact native_distribution h.factory g.encoder a g.check g.finish d f
 

@@ -97,7 +97,7 @@ faulty. -/
 def coverSum (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (supp : J → Finset Loc)
     (D : J → A)
     (P Q : Finset J) (S : Finset Loc) : A :=
-  ∑ F with P ⊆ F ∧ Disjoint F Q ∧ S ⊆ eventFaultPath supp F, M (F.piecewise D 1)
+  ∑ F with P ⊆ F ∧ Disjoint F Q ∧ S ⊆ F.biUnion supp, M (F.piecewise D 1)
 
 /-- The events that can make the location `l` faulty and are not excluded. -/
 def coverers (supp : J → Finset Loc) (Q : Finset J) (l : Loc) : Finset J :=
@@ -114,7 +114,7 @@ theorem coverSum_split (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
   unfold coverSum
   set C := coverers supp Q l
   have hpair : (C : Set J).PairwiseDisjoint fun j => univ.filter fun F : Finset J =>
-      insert j P ⊆ F ∧ Disjoint F (Q ∪ C.filter (· < j)) ∧ S ⊆ eventFaultPath supp F := by
+      insert j P ⊆ F ∧ Disjoint F (Q ∪ C.filter (· < j)) ∧ S ⊆ F.biUnion supp := by
     intro j₁ hj₁ j₂ hj₂ hne
     rw [Function.onFun, disjoint_left]
     intro F hF₁ hF₂
@@ -133,7 +133,7 @@ theorem coverSum_split (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
   simp only [mem_filter, mem_univ, true_and, mem_biUnion]
   constructor
   · rintro ⟨hP, hQ, hS⟩
-    obtain ⟨j₀, hj₀F, hlj₀⟩ := mem_eventFaultPath.mp (hS hl)
+    obtain ⟨j₀, hj₀F, hlj₀⟩ := mem_biUnion.mp (hS hl)
     have hne : (F.filter fun j => l ∈ supp j).Nonempty := ⟨j₀, mem_filter.mpr ⟨hj₀F, hlj₀⟩⟩
     set j := (F.filter fun j => l ∈ supp j).min' hne
     have hjm := mem_filter.mp ((F.filter fun j => l ∈ supp j).min'_mem hne)
@@ -153,7 +153,7 @@ elsewhere. -/
 theorem coverSum_of_subset (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (supp : J → Finset Loc)
     (D : J → A) {P Q : Finset J} (hPQ : Disjoint P Q) {S : Finset Loc}
-    (hS : S ⊆ eventFaultPath supp P) :
+    (hS : S ⊆ P.biUnion supp) :
     coverSum M supp D P Q S =
       M (fun j => if j ∈ P then D j else if j ∈ Q then 1 else D j + 1) := by
   unfold coverSum
@@ -167,11 +167,6 @@ theorem coverSum_of_subset (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A)
   · rintro ⟨h1, h2⟩
     exact ⟨h1, h2, hS.trans (biUnion_subset_biUnion_of_subset_left _ h1)⟩
 
-omit [Fintype J] in
-theorem eventFaultPath_insert (supp : J → Finset Loc) (j : J) (P : Finset J) :
-    eventFaultPath supp (insert j P) = supp j ∪ eventFaultPath supp P := by
-  simp [eventFaultPath, biUnion_insert]
-
 /-- **The covering bound for operators** (the operator form of `IsLocalStochastic.sum_cover_le`,
 for the interaction expansion of Aharonov, Kitaev and Preskill). Let the evolution `M` be
 contractive in each factor, every factor `X j` a contraction, every event touch at most `m`
@@ -184,7 +179,7 @@ theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (supp : J → Finset Loc) (X : J → A)
     (hX : ∀ j, ‖X j‖ ≤ 1) {m : ℕ} (hm : ∀ j, #(supp j) ≤ m) {R : ℝ} (hR0 : 0 ≤ R)
     (hR1 : R ≤ 1) (hR : ∀ l, ∑ j with l ∈ supp j, ‖X j - 1‖ ≤ R) (S : Finset Loc) :
-    ∀ n (P Q : Finset J), Disjoint P Q → #(S \ eventFaultPath supp P) = n →
+    ∀ n (P Q : Finset J), Disjoint P Q → #(S \ P.biUnion supp) = n →
       ∀ k, m * k < n + m →
         ‖coverSum M supp (fun j => X j - 1) P Q S‖ ≤ (∏ j ∈ P, ‖X j - 1‖) * R ^ k := by
   intro n
@@ -200,7 +195,7 @@ theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (
       · have := Nat.le_mul_of_pos_right m (show 0 < k + 1 by omega)
         omega
     subst hk0
-    have hS : S ⊆ eventFaultPath supp P := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hn)
+    have hS : S ⊆ P.biUnion supp := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hn)
     rw [coverSum_of_subset M supp _ hPQ hS, pow_zero, mul_one]
     refine (hM _).trans ?_
     calc ∏ j, ‖(if j ∈ P then X j - 1 else if j ∈ Q then 1 else X j - 1 + 1)‖
@@ -212,26 +207,26 @@ theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (
           · rw [sub_add_cancel]
             exact hX j
       _ = ∏ j ∈ P, ‖X j - 1‖ := by rw [prod_ite_mem, univ_inter]
-  · obtain ⟨l, hl⟩ := card_pos.mp (by omega : 0 < #(S \ eventFaultPath supp P))
+  · obtain ⟨l, hl⟩ := card_pos.mp (by omega : 0 < #(S \ P.biUnion supp))
     rw [mem_sdiff] at hl
     rw [coverSum_split M supp _ P Q S hl.1]
     set C := coverers supp Q l
     have hCP : ∀ j ∈ C, j ∉ P := fun j hj hjP =>
-      hl.2 (mem_eventFaultPath.mpr ⟨j, hjP, (mem_filter.mp hj).2.1⟩)
+      hl.2 (mem_biUnion.mpr ⟨j, hjP, (mem_filter.mp hj).2.1⟩)
     -- the bound for each first covering event
-    have hterm : ∀ j ∈ C, ∀ k', m * k' < #(S \ eventFaultPath supp (insert j P)) + m →
+    have hterm : ∀ j ∈ C, ∀ k', m * k' < #(S \ (insert j P).biUnion supp) + m →
         ‖coverSum M supp (fun j => X j - 1) (insert j P) (Q ∪ C.filter (· < j)) S‖ ≤
           ‖X j - 1‖ * ((∏ i ∈ P, ‖X i - 1‖) * R ^ k') := by
       intro j hj k' hk'
-      have hlt : #(S \ eventFaultPath supp (insert j P)) < n := by
+      have hlt : #(S \ (insert j P).biUnion supp) < n := by
         rw [← hn]
         refine card_lt_card ⟨sdiff_subset_sdiff subset_rfl ?_, fun h => ?_⟩
-        · rw [eventFaultPath_insert]
+        · rw [biUnion_insert]
           exact subset_union_right
-        · have hlmem : l ∈ S \ eventFaultPath supp P := mem_sdiff.mpr hl
+        · have hlmem : l ∈ S \ P.biUnion supp := mem_sdiff.mpr hl
           have := mem_sdiff.mp (h hlmem)
           refine this.2 ?_
-          rw [eventFaultPath_insert]
+          rw [biUnion_insert]
           exact mem_union_left _ (mem_filter.mp hj).2.1
       have hdisj : Disjoint (insert j P) (Q ∪ C.filter (· < j)) := by
         rw [disjoint_insert_left, disjoint_union_right]
@@ -244,22 +239,22 @@ theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (
       rw [prod_insert (hCP j hj)] at h
       rw [mul_assoc] at h
       exact h
-    have hcard : ∀ j ∈ C, n ≤ #(S \ eventFaultPath supp (insert j P)) + m := by
+    have hcard : ∀ j ∈ C, n ≤ #(S \ (insert j P).biUnion supp) + m := by
       intro j hj
       rw [← hn]
-      calc #(S \ eventFaultPath supp P)
-          ≤ #((S \ eventFaultPath supp (insert j P)) ∪ supp j) := by
+      calc #(S \ P.biUnion supp)
+          ≤ #((S \ (insert j P).biUnion supp) ∪ supp j) := by
             refine card_le_card fun i hi => ?_
             rw [mem_sdiff] at hi
             by_cases hij : i ∈ supp j
             · exact mem_union_right _ hij
             · refine mem_union_left _ (mem_sdiff.mpr ⟨hi.1, fun h => ?_⟩)
-              rw [eventFaultPath_insert] at h
+              rw [biUnion_insert] at h
               rcases mem_union.mp h with h | h
               · exact hij h
               · exact hi.2 h
-        _ ≤ #(S \ eventFaultPath supp (insert j P)) + #(supp j) := card_union_le _ _
-        _ ≤ #(S \ eventFaultPath supp (insert j P)) + m := Nat.add_le_add_left (hm j) _
+        _ ≤ #(S \ (insert j P).biUnion supp) + #(supp j) := card_union_le _ _
+        _ ≤ #(S \ (insert j P).biUnion supp) + m := Nat.add_le_add_left (hm j) _
     have hsumC : ∑ j ∈ C, ‖X j - 1‖ ≤ R :=
       (sum_le_sum_of_subset_of_nonneg (fun j hj => mem_filter.mpr ⟨mem_univ _,
         (mem_filter.mp hj).2.1⟩) fun _ _ _ => norm_nonneg _).trans (hR l)
@@ -300,20 +295,20 @@ Kitaev and Preskill, Section III; Gottesman, eqs. (15.46)-(15.49) for events on 
 def coverWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (supp : J → Finset Loc)
     (X : J → A)
     (Ω : Finset Loc) : A :=
-  ∑ F : Finset J with eventFaultPath supp F = Ω, M (F.piecewise (fun j => X j - 1) 1)
+  ∑ F : Finset J with F.biUnion supp = Ω, M (F.piecewise (fun j => X j - 1) 1)
 
 /-- The fault-path operators sum to the evolution: `U = ∑ Ω, W_Ω`. -/
 theorem sum_coverWeight [Fintype Loc] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (supp : J → Finset Loc) (X : J → A) : ∑ Ω, coverWeight M supp X Ω = M X := by
   unfold coverWeight
-  rw [sum_fiberwise_of_maps_to (g := eventFaultPath supp) (fun _ _ => mem_univ _)]
+  rw [sum_fiberwise_of_maps_to (g := fun ω : Finset J => ω.biUnion supp) (fun _ _ => mem_univ _)]
   conv_rhs => rw [show X = (fun j => X j - 1) + 1 by funext j; simp]
   rw [M.map_add_univ]
 
 omit [Fintype J] [NormedAlgebra ℂ A] in
 /-- `W_Ω` performs the fault-free evolution at every event touching a location outside `Ω`. -/
 theorem piecewise_eq_one_of_not_subset {supp : J → Finset Loc} {X : J → A} {F : Finset J}
-    {Ω : Finset Loc} (hF : eventFaultPath supp F = Ω) {j : J} (hj : ¬ supp j ⊆ Ω) :
+    {Ω : Finset Loc} (hF : F.biUnion supp = Ω) {j : J} (hj : ¬ supp j ⊆ Ω) :
     F.piecewise (fun j => X j - 1) 1 j = 1 := by
   have hjF : j ∉ F := fun h => hj (hF ▸ subset_biUnion_of_mem supp h)
   simp [Finset.piecewise, hjF]
@@ -326,8 +321,8 @@ theorem sum_superset_coverWeight [Fintype Loc]
   unfold coverWeight coverSum
   symm
   rw [← sum_fiberwise_of_maps_to
-    (s := univ.filter fun F : Finset J => ∅ ⊆ F ∧ Disjoint F ∅ ∧ S ⊆ eventFaultPath supp F)
-    (t := univ.filter fun Ω : Finset Loc => S ⊆ Ω) (g := eventFaultPath supp)
+    (s := univ.filter fun F : Finset J => ∅ ⊆ F ∧ Disjoint F ∅ ∧ S ⊆ F.biUnion supp)
+    (t := univ.filter fun Ω : Finset Loc => S ⊆ Ω) (g := fun ω : Finset J => ω.biUnion supp)
     (fun F hF => by simp only [mem_filter, mem_univ, true_and] at hF ⊢; exact hF.2.2)]
   refine sum_congr rfl fun Ω hΩ => ?_
   rw [filter_filter]
@@ -365,7 +360,7 @@ theorem isLocallyBounded_coverWeight [Fintype Loc] [NormOneClass A]
   have hk : m * k < #S + m := by omega
   have hk' : #S ≤ m * k := by omega
   have h := norm_coverSum_le M hM supp X hX hm hR0 hR1 hR S #S ∅ ∅ (disjoint_empty_left _)
-    (by simp [eventFaultPath]) k hk
+    (by simp) k hk
   rw [prod_empty, one_mul] at h
   calc ‖coverSum M supp (fun j => X j - 1) ∅ ∅ S‖ ≤ R ^ k := h
     _ ≤ (r ^ m) ^ k := pow_le_pow_left₀ hR0 hRr k

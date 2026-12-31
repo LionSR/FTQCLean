@@ -26,15 +26,12 @@ namespace Toric.Spacetime.Erased
 
 variable {L T B j : ℕ} {p q u v : ℝ}
 
-/-- Independent data and measurement flip rates on the original locations. -/
-def iidRate (p q : ℝ) : Location L T → ℝ := Sum.elim (fun _ => p) fun _ => q
-
-theorem iidRate_nonneg (hp : 0 ≤ p) (hq : 0 ≤ q) (i : Location L T) : 0 ≤ iidRate p q i := by
+theorem phenomRate_nonneg (hp : 0 ≤ p) (hq : 0 ≤ q) (i : Location L T) : 0 ≤ phenomRate p q i := by
   cases i
   · exact hp
   · exact hq
 
-theorem iidRate_le_one (hp : p ≤ 1) (hq : q ≤ 1) (i : Location L T) : iidRate p q i ≤ 1 := by
+theorem phenomRate_le_one (hp : p ≤ 1) (hq : q ≤ 1) (i : Location L T) : phenomRate p q i ≤ 1 := by
   cases i
   · exact hp
   · exact hq
@@ -58,33 +55,33 @@ theorem disjoint_columns (T B j : ℕ) {x y : Column L} (ne : x ≠ y) :
 open Classical in
 private theorem witness_rate (hfull : (j + 1) * B ≤ T) (hu : (1 - 2 * p) ^ (2 * B) ≤ u)
     (hv : 4 * B * (1 / 2 - q) ^ 2 ≤ v) (x : Column L) :
-    ∑ C ∈ witnesses T B j x, ∏ i ∈ C, (1 - erasure (iidRate p q) i) ≤
+    ∑ C ∈ witnesses T B j x, ∏ i ∈ C, (1 - erasure (phenomRate p q) i) ≤
       Sum.elim (fun _ => u) (fun _ => v) x := by
   have hinj (y : Column L) : Function.Injective (fun t : Fin T => loc t y) :=
     fun _ _ e => (loc_inj e).1
   cases x with
   | inl e =>
     rw [witnesses, sum_singleton, column, prod_image (hinj _).injOn]
-    simp only [erasure, iidRate, loc, Sum.elim_inl, prod_const, Vote.times_card hfull]
+    simp only [erasure, phenomRate, loc, Sum.elim_inl, prod_const, Vote.times_card hfull]
     rw [show 1 - 4*p*(1-p) = (1-2 * p) ^ 2 by ring, ← pow_mul]
     exact hu
   | inr a =>
     rw [witnesses, sum_image (fun _ _ _ _ e => singleton_injective e)]
     rw [column, sum_image (hinj _).injOn]
-    simp only [prod_singleton, erasure, iidRate,
+    simp only [prod_singleton, erasure, phenomRate,
       loc, Sum.elim_inr, sum_const, Vote.times_card hfull, nsmul_eq_mul]
     linarith
 
 theorem blocked_noise {w : Finset (Location L T) → ℝ}
-    (h : IsLocalStochastic w (fun i => 1 - erasure (iidRate p q) i))
+    (h : IsLocalStochastic w (fun i => 1 - erasure (phenomRate p q) i))
     (hfull : (j + 1) * B ≤ T) (hu : (1 - 2 * p) ^ (2 * B) ≤ u)
     (hv : 4 * B * (1 / 2 - q) ^ 2 ≤ v) :
-    IsLocalStochastic (mapLaw w (blocked B j)) (Sum.elim (fun _ => u) fun _ => v) where
+    IsLocalStochastic (fiberWeight (blocked B j) w) (Sum.elim (fun _ => u) fun _ => v) where
   nonneg _ := sum_nonneg fun _ _ => h.nonneg _
-  sum_eq_one := by unfold mapLaw; rw [sum_fiberwise, h.sum_eq_one]
+  sum_eq_one := by rw [sum_fiberWeight, h.sum_eq_one]
   sum_superset_le R := by
     classical
-    rw [sum_mapLaw]
+    rw [sum_fiberWeight_filter]
     refine (h.sum_le_prod_of_disjoint_witness R (witnesses T B j)
       (fun F => R ⊆ blocked B j F) ?_).trans (prod_le_prod₀
         (fun _ _ => sum_nonneg fun _ _ => prod_nonneg fun i _ => h.rate_nonneg i)
@@ -109,13 +106,13 @@ private theorem cap_bound [NeZero L] (x : Column L) :
     simpa [causes, Incident, eq_comm] using he
 
 theorem missing_noise (hL : 2 ≤ L) {w : Finset (Location L T) → ℝ}
-    (h : IsLocalStochastic w (fun i => 1 - erasure (iidRate p q) i))
+    (h : IsLocalStochastic w (fun i => 1 - erasure (phenomRate p q) i))
     (hfull : (j + 1) * B ≤ T) (hu : (1 - 2 * p) ^ (2 * B) ≤ u)
     (hv : 4 * B * (1 / 2 - q) ^ 2 ≤ v ^ 4) (hu0 : 0 ≤ u) (hv0 : 0 ≤ v) (hr : u + 2 * v < 1 / 3) :
-    IsLocalStochastic (mapLaw w (missing B j)) (fun _ => u + 2 * v) := by
+    IsLocalStochastic (fiberWeight (missing B j) w) (fun _ => u + 2 * v) := by
   have : NeZero L := ⟨by omega⟩
   have hn := blocked_noise h hfull hu hv
-  have hb := mapLaw_of_replication h.nonneg hn (missing B j) causes
+  have hb := fiberWeight_of_replication h.nonneg hn (missing B j) causes
     (fun _ _ he => (mem_filter.mp he).2) cap cap_bound
     (Sum.elim (fun _ => u) fun _ => v) (by rintro (_|_) <;> assumption)
     (by rintro (_|_) <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> linarith)
@@ -126,11 +123,11 @@ theorem missing_noise (hL : 2 ≤ L) {w : Finset (Location L T) → ℝ}
   linarith
 
 private theorem law_compl (w : Finset (Location L T) → ℝ) (B j : ℕ) :
-    mapLaw (fun F => w Fᶜ) (missing B j) = fun F => mapLaw w (plane B j) Fᶜ := by
+    fiberWeight (missing B j) (fun F => w Fᶜ) = fun F => fiberWeight (plane B j) w Fᶜ := by
   let e : Equiv.Perm (Finset (Location L T)) :=
     ⟨Compl.compl, Compl.compl, compl_compl, compl_compl⟩
   funext F
-  unfold mapLaw
+  unfold fiberWeight
   rw [sum_filter, sum_filter]
   conv => lhs; rw [← Equiv.sum_comp e]
   simp [e, plane]
@@ -141,17 +138,18 @@ theorem prob_dual_plane (hL : 2 ≤ L) (hp : 0 ≤ p) (hp' : p ≤ 1)
     (hq : 0 ≤ q) (hq' : q ≤ 1) (hfull : (j + 1) * B ≤ T)
     (hu : (1 - 2 * p) ^ (2 * B) ≤ u) (hv : 4 * B * (1 / 2 - q) ^ 2 ≤ v ^ 4)
     (hu0 : 0 ≤ u) (hv0 : 0 ≤ v) (hr : u + 2 * v < 1 / 3) (o : Bool) :
-    eventProb (faultWeight (erasure (iidRate p q))) (fun E : Finset (Location L T) =>
+    eventProb (faultWeight (erasure (phenomRate p q))) (fun E : Finset (Location L T) =>
       Wraps o (dualEdges (plane B j E)ᶜ)) ≤ cutWrapBound L (u + 2 * v) := by
   classical
   have h := isLocalStochastic_faultWeight_compl
-    (erasure_nonneg (iidRate_nonneg (L := L) (T := T) hp hq) (iidRate_le_one hp' hq'))
+    (erasure_nonneg (phenomRate_nonneg (L := L) (T := T) hp hq) (phenomRate_le_one hp' hq'))
     (erasure_le_one _)
   have hm := missing_noise hL h hfull hu hv hu0 hv0 hr
   rw [law_compl] at hm
-  have hw := prob_dual_wraps_le (w := mapLaw (faultWeight (erasure (iidRate p q)))
-    (plane (T := T) B j)) hm o (fun _ h' => prob_wraps_le_cut hL h' hr o)
-  rwa [← sum_filter_eq_eventProb, sum_mapLaw, sum_filter_eq_eventProb] at hw
+  have hw := prob_dual_wraps_le
+    (w := fiberWeight (plane (T := T) B j) (faultWeight (erasure (phenomRate p q)))) hm o
+    (fun _ h' => prob_wraps_le_cut hL h' hr o)
+  rwa [← sum_filter_eq_eventProb, sum_fiberWeight_filter, sum_filter_eq_eventProb] at hw
 
 /-- Assign each obstructed data edge to one endpoint. There are just
 two such edges at each site, in addition to its own readout column. -/
@@ -193,16 +191,16 @@ in a column. In particular, this approach avoids the fourth root. -/
 theorem prob_dual_plane_sites (hL : 2 ≤ L) (hp : 0 ≤ p) (hp' : p ≤ 1)
     (hq : 0 ≤ q) (hq' : q ≤ 1) (hfull : (j + 1) * B ≤ T)
     (hu : (1 - 2 * p) ^ (2 * B) ≤ u) (hv : 4 * B * (1 / 2 - q) ^ 2 ≤ v) (o : Bool) :
-    eventProb (faultWeight (erasure (iidRate p q))) (fun E : Finset (Location L T) =>
+    eventProb (faultWeight (erasure (phenomRate p q))) (fun E : Finset (Location L T) =>
       Wraps o (dualEdges (plane B j E)ᶜ)) ≤ Sites.bound L (2 * u + v) := by
   classical
-  let w : Finset (Location L T) → ℝ := faultWeight (erasure (iidRate p q))
-  have h : IsLocalStochastic (fun F => w Fᶜ) (fun i => 1 - erasure (iidRate p q) i) :=
+  let w : Finset (Location L T) → ℝ := faultWeight (erasure (phenomRate p q))
+  have h : IsLocalStochastic (fun F => w Fᶜ) (fun i => 1 - erasure (phenomRate p q) i) :=
     isLocalStochastic_faultWeight_compl
-      (erasure_nonneg (iidRate_nonneg hp hq) (iidRate_le_one hp' hq')) (erasure_le_one _)
+      (erasure_nonneg (phenomRate_nonneg hp hq) (phenomRate_le_one hp' hq')) (erasure_le_one _)
   have hn := (blocked_noise h hfull hu hv).pushWeight tag
   have hh := Sites.prob_blocks_le hL (hn.mono (fun x => (tag_rate u v x).le)) o
-  rw [← sum_filter_eq_eventProb, sum_pushWeight, sum_mapLaw] at hh
+  rw [← sum_filter_eq_eventProb, sum_pushWeight, sum_fiberWeight_filter] at hh
   refine le_trans ?_ hh
   rw [← sum_filter_eq_eventProb, sum_filter,
     ← Equiv.sum_comp (Function.Involutive.toPerm compl compl_involutive), ← sum_filter]
@@ -249,9 +247,9 @@ private theorem obstructed_inter (B M : ℕ) (o : Bool) (E : Finset (Location L 
 uses the whole history has to contend with all these trials. -/
 theorem prob_obstructed_le (hp : 0 ≤ p) (hp' : p ≤ 1) (hq : 0 ≤ q) (hq' : q ≤ 1)
     {M : ℕ} (hfull : M * B ≤ T) {r : ℝ} (hr : 0 ≤ r) (o : Bool)
-    (single : ∀ j, (j + 1) * B ≤ T → eventProb (faultWeight (erasure (iidRate p q)))
+    (single : ∀ j, (j + 1) * B ≤ T → eventProb (faultWeight (erasure (phenomRate p q)))
       (fun E : Finset (Location L T) => Wraps o (dualEdges (plane B j E)ᶜ)) ≤ r) :
-    eventProb (faultWeight (erasure (iidRate p q))) (obstructed (L := L) (T := T) B M o) ≤
+    eventProb (faultWeight (erasure (phenomRate p q))) (obstructed (L := L) (T := T) B M o) ≤
       r ^ M := by
   classical
   induction M with
@@ -271,6 +269,6 @@ theorem prob_obstructed_le (hp : 0 ≤ p) (hp' : p ≤ 1) (hq : 0 ≤ q) (hq' : 
     refine mul_le_mul (ih ((Nat.mul_le_mul_right B M.le_succ).trans hfull))
       (single M hfull) ?_ (pow_nonneg hr _)
     exact sum_nonneg fun _ _ => faultWeight_nonneg
-      (erasure_nonneg (iidRate_nonneg hp hq) (iidRate_le_one hp' hq')) (erasure_le_one _) _
+      (erasure_nonneg (phenomRate_nonneg hp hq) (phenomRate_le_one hp' hq')) (erasure_le_one _) _
 
 end Toric.Spacetime.Erased

@@ -100,7 +100,7 @@ def chain (D L m : ℕ) [NeZero L] (i : Fin D) : Site D L × Fin D → F2 := fun
 
 theorem chi_halfChain {m : ℕ} (hm : m ≤ L) (T : ℕ) (i : Fin D) (f : Site D L × Fin D)
     (s : Fin (T + 1)) :
-    chi (halfChain D L T m i) (.inl (f, s)) = if s = 0 then chain D L m i f else 0 := by
+    F2.indicator (halfChain D L T m i) (.inl (f, s)) = if s = 0 then chain D L m i f else 0 := by
   have h : (.inl (f, s) : Fault D L T) ∈ halfChain D L T m i ↔
       s = 0 ∧ f.2 = i ∧ (∀ k, k ≠ i → f.1 k = 0) ∧ (f.1 i).val < m := by
     unfold halfChain
@@ -123,13 +123,13 @@ theorem chi_halfChain {m : ℕ} (hm : m ≤ L) (T : ℕ) (i : Fin D) (f : Site D
       by_cases hk : k = j
       · subst hk; simp
       · simp [hk, h2 k hk]
-  unfold chi chain
+  unfold F2.indicator chain
   by_cases hs : s = 0
   · subst hs; simp [h]
   · simp [h, hs]
 
 theorem accum_halfChain {m : ℕ} (hm : m ≤ L) (T : ℕ) (i : Fin D) (t : ℕ) :
-    accum (chi (halfChain D L T m i)) t = chain D L m i := by
+    accum (F2.indicator (halfChain D L T m i)) t = chain D L m i := by
   funext f
   unfold accum
   rw [Finset.sum_apply, sum_eq_single_of_mem 0 (by simp) fun s _ hs => ?_]
@@ -137,11 +137,11 @@ theorem accum_halfChain {m : ℕ} (hm : m ≤ L) (T : ℕ) (i : Fin D) (t : ℕ)
   · exact (chi_halfChain hm T i f s).trans (ite_eq_right hs)
 
 theorem outcome_halfChain {m : ℕ} (hm : m ≤ L) (T : ℕ) (i : Fin D) (t : ℕ) (x : Site D L) :
-    outcome (chi (halfChain D L T m i)) t x =
+    outcome (F2.indicator (halfChain D L T m i)) t x =
       if t ≤ T then relBd ends noOpen (chain D L m i) x else 0 := by
-  have h : ∀ e : Site D L × Fin T, chi (halfChain D L T m i) (.inr e) = 0 := by
+  have h : ∀ e : Site D L × Fin T, F2.indicator (halfChain D L T m i) (.inr e) = 0 := by
     intro e
-    simp [chi, halfChain]
+    simp [F2.indicator, halfChain]
   simp only [outcome, accum_halfChain hm, h, dite_eq_ite, ite_self, add_zero]
 
 /-- The chain and its translate by half the length of the torus are a closed line. -/
@@ -187,23 +187,23 @@ machine which is invariant under translations, with any memory, any rule and any
 the at most `m` errors of `halfChain` in the first round, with correct outcomes. -/
 theorem uniform_fails {M : StreamMachine (Site D L) F2 B SiteAdj}
     {read : ℕ → Site D L → B → Fin D → F2} (h : Uniform M read) {m : ℕ} (hL : L = 2 * m)
-    (i : Fin D) (T ℓ : ℕ) : MachineFails M read T ℓ (chi (halfChain D L T m i)) := by
+    (i : Fin D) (T ℓ : ℕ) : MachineFails M read T ℓ (F2.indicator (halfChain D L T m i)) := by
   have hm : 0 < m := by have := NeZero.pos L; omega
   have hmL : m ≤ L := by omega
   let v : Site D L := Pi.single i (m : ZMod L)
   -- the outcomes and the corrections are invariant
-  have h1 : ∀ t x, outcome (chi (halfChain D L T m i)) t (x + v) =
-      outcome (chi (halfChain D L T m i)) t x := by
+  have h1 : ∀ t x, outcome (F2.indicator (halfChain D L T m i)) t (x + v) =
+      outcome (F2.indicator (halfChain D L T m i)) t x := by
     intro t x
     rw [outcome_halfChain hmL, outcome_halfChain hmL, relBd_chain_add hL]
   let c : Site D L × Fin D → F2 := fun e => ∑ t ∈ range (T + 1 + ℓ),
-    read t e.1 (M.run (outcome (chi (halfChain D L T m i))) (t + 1) e.1) e.2
+    read t e.1 (M.run (outcome (F2.indicator (halfChain D L T m i))) (t + 1) e.1) e.2
   have hc : ∀ x j, c (x + v, j) = c (x, j) := fun x j =>
     sum_congr rfl fun t _ => by rw [h.run h1, h.read]
   rintro ⟨h2, -⟩
-  have h3 : accum (chi (halfChain D L T m i)) T + c = chain D L m i + c := by
+  have h3 : accum (F2.indicator (halfChain D L T m i)) T + c = chain D L m i + c := by
     rw [accum_halfChain hmL]
-  change relBd ends noOpen (accum (chi (halfChain D L T m i)) T + c) = 0 at h2
+  change relBd ends noOpen (accum (F2.indicator (halfChain D L T m i)) T + c) = 0 at h2
   rw [h3] at h2
   -- the fluxes through the planes `m - 1` and `-1`
   have h4 := sum_planes (chain D L m i + c) i m

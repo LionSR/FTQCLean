@@ -49,7 +49,7 @@ def commViews (u : δ → κ) : CheckViews β δ (β × κ → F2) where
 private theorem commViews_rank [Finite β] [Finite κ] (he : span F2 (Set.range g) = S.hat)
     (u : δ → κ) (j : β) :
     (commViews b g u).localRank j + 2 * finrank F2 (radical b S j) ≤
-      2 * (sites b {j}).card := by
+      2 * (Fintype.preimage b {j}).card := by
   let f : (κ → F2) →ₗ[F2] (β × κ → F2) :=
     LinearMap.pi fun x => if x.1 = j then LinearMap.proj x.2 else 0
   let K := (commCode b g S).map (localBits j)
@@ -92,7 +92,7 @@ the commutation map supplies two additional trials per missing row. -/
 theorem meanPart_comm_ge (he : span F2 (Set.range g) = S.hat)
     {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) {w a : ℕ}
     (hw : ∀ k, (blocks b (g k)).card ≤ w)
-    (ha : ∀ j, 2 * (sites b {j}).card ≤ a) (t : ℕ) :
+    (ha : ∀ j, 2 * (Fintype.preimage b {j}).card ≤ a) (t : ℕ) :
     checkFloor p w a t (finrank F2 (commCode b g S)) (Fintype.card β) +
       p * slope t a ((1 - p) ^ (w - 1)) * (2 * finrank F2 (hidden b S g)) ≤
         LinearCode.meanPart Prod.fst (commCode b g S) (1 - p) := by

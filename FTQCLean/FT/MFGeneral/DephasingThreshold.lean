@@ -50,7 +50,7 @@ namespace HilbertMB
 
 open HilbertStrip SteaneCh Wire MFGad MagicRealize CRec MemTower.FProg
 open NonUnitalQubit FreshAncilla IndependentNoise NonUnital
-open WaitingAncillas hiding M2
+open WaitingAncillas
 open BravyiKoenig (IsLayer layerMat)
 open scoped ComplexOrder
 
@@ -81,7 +81,7 @@ def StockSim {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) (k
       (∀ q, diamondNorm ((B q).map - prepZero.map) ≤ δ) →
     ∀ M : CoolQ Z.W N 0 → KrausFamily F2 F2, (∀ q, (M q).IsTP) →
       (∀ q, diamondNorm ((M q).map - LinearMap.id) ≤ δ) →
-      ∀ σ : Op (CoolQ Z.W N 0), σ.PosSemidef → σ.trace = 1 →
+      ∀ σ : QubitOp (CoolQ Z.W N 0), σ.PosSemidef → σ.trace = 1 →
         statDist (poolOut Z.Ws.read ((noiseOn M (wireQ univ)).map
           ((noisyRun Λ (Ls.map layerMat)).map ((noiseOn B (regQ Z.W N 0)).map σ)))) τ₀ ≤ ε
 

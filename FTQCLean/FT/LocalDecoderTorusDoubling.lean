@@ -77,11 +77,12 @@ theorem doublingDecoder_bounds (hD : 0 < D) (hL : 2 ≤ L)
     (hpq : p ≤ q ^ 58) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
     ∃ τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ,
       (∀ Φ n, τ Φ ≤ n → Valid ends noOpen (doublingDecoder D L n) Φ ∧
-        doublingDecoder D L n (relBd ends noOpen (chi Φ)) =
-          doublingDecoder D L (τ Φ) (relBd ends noOpen (chi Φ))) ∧
+        doublingDecoder D L n (relBd ends noOpen (F2.indicator Φ)) =
+          doublingDecoder D L (τ Φ) (relBd ends noOpen (F2.indicator Φ))) ∧
       ∑ Φ, w Φ * τ Φ ≤ 117 * (D : ℝ) * (Nat.log 2 L + 1) *
         (Nat.clog 2 (56 * D) + Nat.clog 2 (Nat.log 2 L + 1)) ∧
-      ∑ Φ with chi Φ + doublingDecoder D L (τ Φ) (relBd ends noOpen (chi Φ)) ∉ noWinding D L,
+      ∑ Φ with F2.indicator Φ + doublingDecoder D L (τ Φ) (relBd ends noOpen (F2.indicator Φ)) ∉
+          noWinding D L,
         w Φ ≤ (L : ℝ) ^ D * (8 * Real.exp 1 * D * q) ^ L := by
   -- hide the large power from the arithmetic tactics
   have hpq' : Unit → p ≤ q ^ 58 := fun _ => hpq
@@ -94,10 +95,10 @@ theorem doublingDecoder_bounds (hD : 0 < D) (hL : 2 ≤ L)
   have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
   have hcardV : Fintype.card (Fin D → ZMod L) = N := by simp [hN]
   have hcardE : Fintype.card ((Fin D → ZMod L) × Fin D) = N * D := by simp [hN]
-  have hfaults : ∀ Φ : Finset ((Fin D → ZMod L) × Fin D), faults (chi Φ) ∅ ⊆ Φ := by
+  have hfaults : ∀ Φ : Finset ((Fin D → ZMod L) × Fin D), faults (F2.indicator Φ) ∅ ⊆ Φ := by
     intro Φ e he
     by_contra h
-    simp [faults, chi, h] at he
+    simp [faults, F2.indicator, h] at he
   have hdeg := card_neighbor_le (D := D) (L := L)
   have hΔ1 : 1 ≤ 4 * D := by omega
   set r := 8 * Real.exp 1 * D * q with hr
@@ -147,20 +148,21 @@ theorem doublingDecoder_bounds (hD : 0 < D) (hL : 2 ≤ L)
     by_contra h
     rw [show J = 0 by omega, pow_zero] at hJ
     omega
-  refine ⟨fun Φ => DoublingAutomaton.settle ends noOpen (number D L) R J (chi Φ) ∅,
+  refine ⟨fun Φ => DoublingAutomaton.settle ends noOpen (number D L) R J (F2.indicator Φ) ∅,
     fun Φ n hn => ⟨?_,
-      (DoublingAutomaton.run_out_settle hO number_injective R J (chi Φ) ∅ hn).trans
-        (DoublingAutomaton.run_out_settle hO number_injective R J (chi Φ) ∅ le_rfl).symm⟩,
+      (DoublingAutomaton.run_out_settle hO number_injective R J (F2.indicator Φ) ∅ hn).trans
+        (DoublingAutomaton.run_out_settle hO number_injective R J (F2.indicator Φ) ∅ le_rfl).symm⟩,
       ?_, ?_⟩
   · -- validity
-    change relBd ends noOpen (doublingDecoder D L n (relBd ends noOpen (chi Φ))) = _
-    have h1 := DoublingAutomaton.run_out_settle hO number_injective R J (chi Φ) ∅ hn
+    change relBd ends noOpen (doublingDecoder D L n (relBd ends noOpen (F2.indicator Φ))) = _
+    have h1 := DoublingAutomaton.run_out_settle hO number_injective R J (F2.indicator Φ) ∅ hn
     unfold doublingDecoder
     rw [h1]
     exact DoublingAutomaton.relBd_corrFinal hO number_injective _ _
   · -- mean time
     have h1 := DoublingAutomaton.mean_settle_le (O := noOpen) hO
-      (number_injective (D := D) (L := L)) hdeg hΔ1 h hp0 hq0 hq1 (hpq' ()) hr1 hR1 hJ (ζ := chi)
+      (number_injective (D := D) (L := L)) hdeg hΔ1 h hp0 hq0 hq1 (hpq' ()) hr1 hR1 hJ (ζ :=
+          F2.indicator)
       (η := fun _ => ∅) hfaults
     refine h1.trans ?_
     rw [hrr]
@@ -228,9 +230,9 @@ theorem doublingDecoder_bounds (hD : 0 < D) (hL : 2 ≤ L)
     rw [hN] at h2
     push_cast at h2
     refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ) h2
-    refine mem_filter.2 ⟨mem_univ _, chi Φ, ∅, hfaults Φ, ?_⟩
+    refine mem_filter.2 ⟨mem_univ _, F2.indicator Φ, ∅, hfaults Φ, ?_⟩
     have h3 := (mem_filter.1 hΦ).2
     unfold doublingDecoder at h3
-    rwa [DoublingAutomaton.run_out_settle hO number_injective R J (chi Φ) ∅ le_rfl] at h3
+    rwa [DoublingAutomaton.run_out_settle hO number_injective R J (F2.indicator Φ) ∅ le_rfl] at h3
 
 end LocalDecoder.Torus

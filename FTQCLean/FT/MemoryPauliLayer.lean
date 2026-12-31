@@ -57,7 +57,7 @@ theorem success_card_le (hM : S.IsGeneratedBy M) (block : J → B)
 a logical error. -/
 def CanFail (S : StabCode ι) (M : κ → Pauli ι) (block : J → B)
     (Q : Recovery ι κ J B) (U : Finset (J × ι)) : Prop :=
-  ∃ e, (∀ j, Symp.support (e j) ⊆ slice (fun i => (j,i)) U) ∧ Fails S M block Q e
+  ∃ e, (∀ j, Symp.support (e j) ⊆ Fintype.preimage (fun i => (j,i)) U) ∧ Fails S M block Q e
 
 open Classical in
 /-- An adversary may choose a different witness on each bad support. -/
@@ -121,7 +121,7 @@ private theorem good_supports (hM : S.IsGeneratedBy M) (block : J → B)
       rw [show x v j = v by simp [x],(mem_filter.mp hm).2]
       intro k hk
       obtain ⟨l,hl,rfl⟩ := mem_image.mp hk
-      simp [slice,hl]
+      simp [Fintype.preimage,hl]
     · simp [x,hi]
   intro v hv
   obtain ⟨z,_,hm⟩ := mem_biUnion.mp hv

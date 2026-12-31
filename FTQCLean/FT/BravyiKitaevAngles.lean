@@ -22,7 +22,7 @@ Bravyi and Kitaev (§3) turn their two kinds of magic states into resource state
   into `e^{iπ/12}|A_{−π/6}⟩` (`hadamard_gammaKet`).
 
 Registers: one qubit is indexed by `F2`; two qubits by `F2 × F2`, product vectors being
-`OperatorQEC.tensorVec`. `K` is the phase gate `Qudit.sGate 2 = diag(1, i)` and `H` is
+`Matrix.kronVec`. `K` is the phase gate `Qudit.sGate 2 = diag(1, i)` and `H` is
 `Qubit.hadamard`; `FT.Magic.aState θ = |0⟩ + e^{iθ}|1⟩` is unnormalized, so BK's `|A_θ⟩` is
 `(1/√2) aState θ`.
 
@@ -132,11 +132,11 @@ theorem exp_pi_div_four_sq :
 /-- **The `Z ⊗ Z` measurement on `|T⟩ ⊗ |T⟩` followed by `XOR`** (BK, arXiv:quant-ph/0403025v2,
 §3): with outcome `+1`, the state becomes `(cos²β|0⟩ + i sin²β|1⟩) ⊗ |0⟩`. -/
 theorem xor_zzPlus_tKet :
-    xor12 (zzPlus (tensorVec tKet tKet)) =
-      tensorVec (fun a ↦ if a = 0 then ((Real.cos beta ^ 2 : ℝ) : ℂ)
+    xor12 (zzPlus (Matrix.kronVec tKet tKet)) =
+      Matrix.kronVec (fun a ↦ if a = 0 then ((Real.cos beta ^ 2 : ℝ) : ℂ)
         else Complex.I * ((Real.sin beta ^ 2 : ℝ) : ℂ)) (fun b ↦ if b = 0 then 1 else 0) := by
   ext ⟨a, b⟩
-  simp only [xor12, zzPlus, tensorVec, tKet]
+  simp only [xor12, zzPlus, Matrix.kronVec, tKet]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [zero_add, add_zero, show (1 : F2) + 1 = 0 from rfl, ite_true,
       show (1 : F2) ≠ 0 from by decide, show (0 : F2) ≠ 1 from by decide, ite_false, mul_one,
@@ -148,7 +148,7 @@ theorem xor_zzPlus_tKet :
 /-- **The outcome `+1` has probability `2/3`** (BK, arXiv:quant-ph/0403025v2, §3:
 `p₊ = cos⁴β + sin⁴β = 2/3`). -/
 theorem zzPlus_tKet_prob :
-    star (zzPlus (tensorVec tKet tKet)) ⬝ᵥ zzPlus (tensorVec tKet tKet) = 2 / 3 := by
+    star (zzPlus (Matrix.kronVec tKet tKet)) ⬝ᵥ zzPlus (Matrix.kronVec tKet tKet) = 2 / 3 := by
   have hz : star (Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I)) *
       Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) = 1 := by
     rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add, map_mul, Complex.conj_ofReal,
@@ -160,7 +160,8 @@ theorem zzPlus_tKet_prob :
   have hs := congrArg (fun x : ℝ ↦ (x : ℂ)) sin_beta_sq
   simp only [Complex.ofReal_pow, Complex.ofReal_div, Complex.ofReal_add, Complex.ofReal_sub,
     Complex.ofReal_one, Complex.ofReal_inv, Complex.ofReal_ofNat] at hc hs
-  simp only [dotProduct, Fintype.sum_prod_type, F2.sum_eq, zzPlus, tensorVec, tKet, Pi.star_apply,
+  simp only [dotProduct, Fintype.sum_prod_type, F2.sum_eq, zzPlus, Matrix.kronVec, tKet,
+    Pi.star_apply,
     ite_true, show (1 : F2) ≠ 0 from by decide, show (0 : F2) ≠ 1 from by decide, ite_false,
     mul_zero, add_zero, zero_add, Complex.star_def]
   generalize Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) = z at hz ⊢

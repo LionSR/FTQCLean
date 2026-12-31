@@ -45,14 +45,14 @@ private noncomputable def weight (m : ℕ) (p : ℝ) (Φ : Finset (Fin W)) : ℝ
   faultWeight (fun _ => p ^ (m + 1)) Φ
 
 private theorem local_noise (m W : ℕ) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) :
-    IsLocalStochastic (pathLaw (path (W := W) m) (weight m p)) (fun _ => p) := by
+    IsLocalStochastic (fiberWeight (path (W := W) m) (weight m p)) (fun _ => p) := by
   have pos (Φ : Finset (Fin W)) : 0 ≤ weight m p Φ :=
     faultWeight_nonneg (fun _ => pow_nonneg hp _) (fun _ => pow_le_one₀ hp hp') Φ
   refine ⟨fun S => sum_nonneg (fun Φ _ => pos Φ), ?_, ?_⟩
   · simpa [weight, sum_faultWeight] using
-      sum_pathLaw_filter (path (W := W) m) (weight m p) (fun _ => True)
+      sum_fiberWeight_filter (path (W := W) m) (weight m p) (fun _ => True)
   intro S
-  rw [sum_pathLaw_filter, prod_const]
+  rw [sum_fiberWeight_filter, prod_const]
   let T := S.image Prod.fst
   have projection {Φ : Finset (Fin W)} (h : S ⊆ path m Φ) : T ⊆ Φ := by
     intro i hi
@@ -123,7 +123,7 @@ private noncomputable def output (m W : ℕ) (p : ℝ) (b : F2) :=
   ∑ Φ : Finset (Fin W), weight m p Φ * read m Φ.card b
 
 example (m W : ℕ) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) :
-    IsLocalStochastic (pathLaw (path (W := W) m) (weight m p)) (fun _ => p) ∧
+    IsLocalStochastic (fiberWeight (path (W := W) m) (weight m p)) (fun _ => p) ∧
       statDist (output m W p) (read m 0) = (1 - (1 - 2 * p ^ (m + 1)) ^ W) / 2 := by
   refine ⟨local_noise m W hp hp', ?_⟩
   have norm : output m W p 0 + output m W p 1 = 1 := by

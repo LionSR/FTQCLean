@@ -57,14 +57,14 @@ theorem mem_detRecords_of_recLaw_ne_zero (k : Kind) (hk : k.IsPrep)
   erw [Numbering.S0_of_prep _ hk]
   refine mem_detRecords_of_ne_zero _ _ (Numbering.gFr (D := data ecFrag ecTrack) k) s
     (fun e he => wNum.fixes_S0f k hin e he _) fun h0 => hs ?_
-  rw [Frag.recLaw_eq_nsq, ← encLoc_fresh_mulVec (B := (data ecFrag ecTrack).B)
+  rw [Frag.recLaw_eq_vecNormSq, ← encLoc_fresh_mulVec (B := (data ecFrag ecTrack).B)
     (A := (data ecFrag ecTrack).GAnc) (n := k.arity),
     mulVec_mulVec]
-  change nsq ((((data ecFrag ecTrack).gate k).locOp s *
+  change vecNormSq ((((data ecFrag ecTrack).gate k).locOp s *
     Numbering.gFr (D := data ecFrag ecTrack) k) *ᵥ
     Pi.single 0 1) = 0
   rw [h0, zero_mulVec]
-  simp [nsq]
+  simp [vecNormSq]
 
 /-- The parity at a list of positions of a record of a fragment numbered by its positions. -/
 theorem sgnBit_posRec_eq (L : List RawOp) {N : Num (Fin 1 × Fin 17 ⊕ Fin 51)}

@@ -58,9 +58,9 @@ def vStep (t β g : Bool) : Op Q → (Q → F2) → Q → F2
 a preparation with a source only in the other basis, a measurement and a `CNOT` in the basis
 `t`, no wait. -/
 def PStep (t β g : Bool) : Op Q → (Q → F2) → Bool → Bool → Prop
-  | .prep q, v, f, α => (β = t → g = false) ∧ f = (if β = t then boolOf (v q) else false) ∧
-      α = (if β = t then false else boolOf (v q))
-  | .meas q, v, f, α => β = t ∧ g = false ∧ f = boolOf (v q) ∧ α = false
+  | .prep q, v, f, α => (β = t → g = false) ∧ f = (if β = t then F2.toBool (v q) else false) ∧
+      α = (if β = t then false else F2.toBool (v q))
+  | .meas q, v, f, α => β = t ∧ g = false ∧ f = F2.toBool (v q) ∧ α = false
   | .cnot _ _ _, _, f, α => β = t ∧ f = false ∧ α = false
   | .wait _, _, _, _ => False
 
@@ -298,14 +298,14 @@ the block, the preparations in the basis `t` flip their cells by the bits before
 them, those in the other basis give the sign of the bits before. -/
 theorem pRun_tprep (t : Bool) (β g F A : L → Bool) (b : B) (lab : Fin 7 → L)
     (hg : ∀ i, β (lab i) = t → g (lab i) = false) (v : B × Fin 7 → F2)
-    (hF : ∀ i, F (lab i) = if β (lab i) = t then boolOf (v (b, i)) else false)
-    (hA : ∀ i, A (lab i) = if β (lab i) = t then false else boolOf (v (b, i))) :
+    (hF : ∀ i, F (lab i) = if β (lab i) = t then F2.toBool (v (b, i)) else false)
+    (hA : ∀ i, A (lab i) = if β (lab i) = t then false else F2.toBool (v (b, i))) :
     PRun t β g F A ((List.finRange 7).map fun i => (lab i, Op.prep (b, i))) v
       (fun x => if x.1 = b then (if β (lab x.2) = t then 0 else F2.ofBool (g (lab x.2))) else v x)
         := by
   have key : ∀ (is : List (Fin 7)), is.Nodup → ∀ v : B × Fin 7 → F2,
-      (∀ j ∈ is, F (lab j) = if β (lab j) = t then boolOf (v (b, j)) else false) →
-      (∀ j ∈ is, A (lab j) = if β (lab j) = t then false else boolOf (v (b, j))) →
+      (∀ j ∈ is, F (lab j) = if β (lab j) = t then F2.toBool (v (b, j)) else false) →
+      (∀ j ∈ is, A (lab j) = if β (lab j) = t then false else F2.toBool (v (b, j))) →
       PRun t β g F A (is.map fun i => (lab i, Op.prep (b, i))) v
         (fun x => if x.1 = b ∧ x.2 ∈ is then (if β (lab x.2) =
           t then 0 else F2.ofBool (g (lab x.2)))
@@ -623,7 +623,7 @@ theorem prepCell_mem_prepCells (E : STower.Circuit Out) (σ : E.L → ℕ) {l : 
 
 /-- The flip of a cell of a preparation, read through the sources of the encoder. -/
 theorem prep_flip_bits (c : Prop) {_ : Decidable c} (a t e : Bool) (h : c ↔ a = true) :
-    (if c then false else e) = (if (t + a) = t then boolOf (F2.ofBool e) else false) := by
+    (if c then false else e) = (if (t + a) = t then F2.toBool (F2.ofBool e) else false) := by
   by_cases hc : c
   · simp only [hc, ↓reduceIte, h.mp hc]
     cases t <;> rfl
@@ -642,7 +642,7 @@ theorem cell_sign_bits (c : Prop) {_ : Decidable c} (e b : Bool)
 
 /-- The sign bit of a cell of a preparation, read through the sources of the encoder. -/
 theorem prep_sign_bits (c : Prop) {_ : Decidable c} (a t e : Bool) (h : c ↔ a = true) :
-    (if c then e else false) = (if (t + a) = t then false else boolOf (F2.ofBool e)) := by
+    (if c then e else false) = (if (t + a) = t then false else F2.toBool (F2.ofBool e)) := by
   by_cases hc : c
   · simp only [hc, ↓reduceIte, h.mp hc]
     cases t <;> cases e <;> rfl
@@ -726,11 +726,11 @@ theorem act_flFrame_prep (E : STower.Circuit Out) (σ : E.L → ℕ)
     (fun c : (ftW E σ).L => if c ∈ prepCells E σ then T c else false) (Sum.inl s) with hA
   have hpr := pRun_tprep t D.basis 0 F A (Sum.inl q : BN E.Q E.L (Lnk P)) lab
     (fun _ _ => rfl) v (fun i => by
-      change F (lab i) = if t + srcs i = t then boolOf (v (Sum.inl q, i)) else false
+      change F (lab i) = if t + srcs i = t then F2.toBool (v (Sum.inl q, i)) else false
       simp only [hF]
       rw [hv, hTl]
       exact prep_flip_bits _ _ _ _ (hpc i)) (fun i => by
-      change A (lab i) = if t + srcs i = t then false else boolOf (v (Sum.inl q, i))
+      change A (lab i) = if t + srcs i = t then false else F2.toBool (v (Sum.inl q, i))
       simp only [hA]
       rw [hv, hTl]
       exact prep_sign_bits _ _ _ _ (hpc i))
@@ -813,7 +813,8 @@ section MeasParts
 cells are flipped by its bits. -/
 theorem pRun_tmeas {L B : Type} [DecidableEq B] (t : Bool) (β g F A : L → Bool) (b : B)
     (lab : Fin 7 → L) (hβ : ∀ i, β (lab i) = t) (hg : ∀ i, g (lab i) = false)
-    (v : B × Fin 7 → F2) (hF : ∀ i, F (lab i) = boolOf (v (b, i))) (hA : ∀ i, A (lab i) = false) :
+    (v : B × Fin 7 → F2) (hF : ∀ i, F (lab i) = F2.toBool (v (b, i)))
+        (hA : ∀ i, A (lab i) = false) :
     ∀ is : List (Fin 7), PRun t β g F A (is.map fun i => (lab i, Op.meas (b, i))) v v
   | [] => rfl
   | i :: is => ⟨⟨hβ i, hg i, hF i, hA i⟩, pRun_tmeas t β g F A b lab hβ hg v hF hA is⟩
@@ -1061,7 +1062,7 @@ theorem act_flFrame_meas (E : STower.Circuit Out) (σ : E.L → ℕ)
   have hpr := pRun_tmeas t D.basis 0 F (fun _ => false) b lab (fun _ => rfl) (fun _ => rfl) v
     (fun i => by
       change cellWord (measCell E σ l.val) d (measCell E σ l.val i) =
-        boolOf (qubWord (ancQub E σ l.val) d (ancQub E σ l.val i))
+        F2.toBool (qubWord (ancQub E σ l.val) d (ancQub E σ l.val i))
       rw [cellWord_apply (measCell_injective E σ l.val),
         qubWord_apply (fun i j h => (ancQub_inj h).2)]
       cases d i <;> rfl) (fun _ => rfl) (List.finRange 7)

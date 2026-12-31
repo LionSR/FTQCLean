@@ -565,7 +565,7 @@ theorem scratch_normal (s : FactoryScratchClock.Slot I)
     Normal p (fun j f => s.branch (R := Unit) p (zeroLabelCode α h₀ k)
       (reedSolomon α (Fintype.card I - k)) (M j) f * beforeCopies p α ha h₀ e) := by
   have hp := (h.put s.site).follow (Matrix.mem_unitaryGroup_iff'.mp
-    (eval_unitary (ElementarySwap.addressedSteps p (ElementaryReplacement.coordinates I))))
+    (eval_unitary (ElementarySwap.addressedSteps p (Fintype.univList I))))
   obtain ⟨L, hl, he⟩ := grid_normal p α ha h₀ e _ hp
   refine ⟨L, hl, ?_⟩
   intro j f

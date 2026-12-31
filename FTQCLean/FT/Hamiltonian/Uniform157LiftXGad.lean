@@ -482,7 +482,7 @@ theorem xStep_prep_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
   have e1 := congrArg Prod.fst e
   simp only [xStep, offQ_bp_update, Function.update_idem] at e1 ⊢
   refine Prod.ext e1 ?_
-  cases β <;> cases hx : x r <;> cases hz : z r <;> simp [bp, boolOf, hx, hz]
+  cases β <;> cases hx : x r <;> cases hz : z r <;> simp [bp, F2.toBool, hx, hz]
 
 end Steps
 
@@ -504,7 +504,7 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
     rw [Bool.add_false]
     exact Function.update_eq_self _ _
   cases β <;> cases g
-  · simp [xStep, abit, bp, QRead.boolOf_bf]
+  · simp [xStep, abit, bp]
   · simp only [xStep, abit, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
     refine Prod.ext (GenPauli.ext ?_ ?_ ?_) ?_
     · simp [bp, sq_x]
@@ -512,8 +512,8 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
       rw [F2.add_single_eq_update, bf_update, bf_add]
       rfl
     · simp [bp, QCoh.sq]
-    · simp [bp, QRead.boolOf_bf]
-  · simp [xStep, abit, bp, QRead.boolOf_bf]
+    · simp [bp]
+  · simp [xStep, abit, bp]
   · simp only [xStep, abit, Bool.not_true, ↓reduceIte, Bool.false_eq_true]
     refine Prod.ext (GenPauli.ext ?_ ?_ ?_) ?_
     · simp only [GenPauli.mul_x, sq_x, Bool.false_eq_true, ↓reduceIte, bp]
@@ -523,7 +523,7 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
     · simp only [GenPauli.mul_phase, bp, QCoh.sq, Bool.false_eq_true, ↓reduceIte,
         dotProduct_single, mul_one, add_zero, Bool.and_true]
       cases hz : z r <;> simp [F2.toPhase_one]
-    · simp [bp, QRead.boolOf_bf]
+    · simp [bp]
 
 end Steps2
 

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.FT.ExRec.HilbertLevelReduction
 import FTQCLean.FT.ExRec.HilbertTInjection
 
@@ -76,17 +77,6 @@ open PauliFrame
 variable {ι lam κ : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype κ] [DecidableEq κ] {S : StabCode ι}
 
-/-- The pure state of the trivial syndrome `0`. -/
-noncomputable def synZero : Matrix (κ → F2) (κ → F2) ℂ :=
-  vecMulVec (Pi.single 0 1) (star (Pi.single 0 1))
-
-omit [DecidableEq κ] in
-theorem synZero_psd : (synZero (κ := κ)).PosSemidef :=
-  posSemidef_vecMulVec_self_star _
-
-theorem synZero_trace : (synZero (κ := κ)).trace = 1 := by
-  simp [synZero, trace, vecMulVec_apply, Pi.single_apply]
-
 /-- **The one-block simulation of a circuit by a stabilizer code, from the gadget properties**
 (Gottesman, Definitions 10.5, 10.6, 10.9–10.18). The physical system is one code block `ι → F2`;
 the \*-decoder is `(F.embed z)†` (Section 14.4.2), with the syndromes `κ → F2` as register `R`; the
@@ -103,10 +93,12 @@ noncomputable def codeSim {n : ℕ} {Out : Type} (C : StripCircuit n (lam → F2
   dec := (F.embed z)ᴴ
   dec_isometry := by rw [conjTranspose_conjTranspose, F.embed_mul_conjTranspose z]
   dec_unitary := by rw [conjTranspose_conjTranspose, F.conjTranspose_embed_mul_embed z]
-  initState := F.embed z * (vecMulVec C.input (star C.input) ⊗ₖ synZero) * (F.embed z)ᴴ
-  initEnv := synZero
-  initEnv_psd := synZero_psd
-  initEnv_trace := synZero_trace
+  initState := F.embed z * (vecMulVec C.input (star C.input) ⊗ₖ Matrix.pureProj (Pi.single 0 1 :
+    (κ → F2) → ℂ))
+    * (F.embed z)ᴴ
+  initEnv := Matrix.pureProj (Pi.single 0 1 : (κ → F2) → ℂ)
+  initEnv_psd := Matrix.pureProj_posSemidef _
+  initEnv_trace := by rw [Matrix.trace_pureProj]; simp [dotProduct, Pi.single_apply]
   dec_initState := by
     simp only [conjTranspose_conjTranspose, ← Matrix.mul_assoc,
       F.conjTranspose_embed_mul_embed z, Matrix.one_mul]
@@ -393,8 +385,9 @@ theorem codeSim_correct :
   refine ⟨Pauli.syndromeFilter F.gen s₁, Pauli.isHermitian_syndromeFilter _ _,
     syndromeFilter_mul_self F s₁, fun hj0 => ?_, fun hj0 => ?_, ?_⟩
   · -- the preparation: the trivial syndrome passes the filter
-    change Pauli.syndromeFilter F.gen s₁ * synZero = synZero
-    rw [synZero, Matrix.mul_vecMulVec]
+    change Pauli.syndromeFilter F.gen s₁ * Matrix.pureProj (Pi.single 0 1 : (κ → F2) → ℂ)
+      = Matrix.pureProj (Pi.single 0 1 : (κ → F2) → ℂ)
+    rw [Matrix.pureProj, Matrix.mul_vecMulVec]
     congr 1
     funext s
     rw [Pauli.syndromeFilter, mulVec_diagonal]

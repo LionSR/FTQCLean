@@ -52,7 +52,7 @@ Section 15.6 (pp. 298-300), Section 15.7 (pp. 300-304, eqs. (15.12)-(15.13)) and
 
 ## Main definitions
 
-* `eventFaultPath`, `eventPathWeight`: the fault path caused by a set of events and its law.
+* `eventPathWeight`: the law of the fault path `ω.biUnion supp` of a set of events.
 * `Leakage.compIncl`, `Leakage.leakProj`, `Leakage.leakProb`: the computational isometry, the
   leaked projection and the leakage probability.
 * `Leakage.IsLRU`: leakage-reduction units.
@@ -97,30 +97,19 @@ section CorrelatedEvents
 
 variable {Ev Loc : Type*} [DecidableEq Loc]
 
-/-- The fault path caused by a set `ω` of fault events: every event `e` makes all locations of
-its support `supp e` faulty (Gottesman, Section 15.8.1, p. 305: an error source that causes a
-pair of qubits to fail at the same time; Section 15.6.2, p. 299: a leaked qubit spoils every
-gate until it is replaced). -/
-def eventFaultPath (supp : Ev → Finset Loc) (ω : Finset Ev) : Finset Loc :=
-  ω.biUnion supp
-
-theorem mem_eventFaultPath {supp : Ev → Finset Loc} {ω : Finset Ev} {l : Loc} :
-    l ∈ eventFaultPath supp ω ↔ ∃ e ∈ ω, l ∈ supp e :=
-  mem_biUnion
-
 /-- The probability of a fault path when the fault events are distributed according to `w`. -/
 def eventPathWeight [Fintype Ev] (supp : Ev → Finset Loc) (w : Finset Ev → ℝ)
     (Φ : Finset Loc) : ℝ :=
-  ∑ ω with eventFaultPath supp ω = Φ, w ω
+  ∑ ω with ω.biUnion supp = Φ, w ω
 
 /-- The probability that all of `S` is faulty, computed on the events. -/
 theorem sum_superset_eventPathWeight [Fintype Ev] [Fintype Loc] (supp : Ev → Finset Loc)
     (w : Finset Ev → ℝ) (S : Finset Loc) :
-    ∑ Φ with S ⊆ Φ, eventPathWeight supp w Φ = ∑ ω with S ⊆ eventFaultPath supp ω, w ω := by
+    ∑ Φ with S ⊆ Φ, eventPathWeight supp w Φ = ∑ ω with S ⊆ ω.biUnion supp, w ω := by
   unfold eventPathWeight
   symm
-  rw [← sum_fiberwise_of_maps_to (s := univ.filter fun ω => S ⊆ eventFaultPath supp ω)
-    (t := univ.filter fun Φ : Finset Loc => S ⊆ Φ) (g := eventFaultPath supp)
+  rw [← sum_fiberwise_of_maps_to (s := univ.filter fun ω : Finset Ev => S ⊆ ω.biUnion supp)
+    (t := univ.filter fun Φ : Finset Loc => S ⊆ Φ) (g := fun ω : Finset Ev => ω.biUnion supp)
     (fun ω hω => by simpa using hω)]
   refine sum_congr rfl fun Φ hΦ => ?_
   rw [filter_filter]
@@ -153,7 +142,7 @@ private theorem card_sdiff_union_ge (S A B : Finset Loc) :
 /-- The covering bound behind correlated faults. Let the fault events be local stochastic with
 rates `π`, let every event touch at most `m` locations, and let the total rate of the events
 touching any one location be at most `P`. Then, for every set `T` of events and every `j` with
-`m * j < #(S \ eventFaultPath supp T) + m`, the probability that all events of `T` occur and
+`m * j < #(S \ T.biUnion supp) + m`, the probability that all events of `T` occur and
 all of `S` is faulty is at most `(∏ e ∈ T, π e) * P ^ j`. Covering `k` locations requires at
 least `⌈k / m⌉` events. -/
 theorem IsLocalStochastic.sum_cover_le [Fintype Ev] [DecidableEq Ev] {w : Finset Ev → ℝ}
@@ -161,8 +150,8 @@ theorem IsLocalStochastic.sum_cover_le [Fintype Ev] [DecidableEq Ev] {w : Finset
     (hw : IsLocalStochastic w π) (supp : Ev → Finset Loc) {m : ℕ}
     (hm : ∀ e, #(supp e) ≤ m) {P : ℝ} (hP0 : 0 ≤ P)
     (hP : ∀ l, ∑ e with l ∈ supp e, π e ≤ P) (S : Finset Loc) :
-    ∀ (j : ℕ) (T : Finset Ev), m * j < #(S \ eventFaultPath supp T) + m →
-      ∑ ω with T ⊆ ω ∧ S ⊆ eventFaultPath supp ω, w ω ≤ (∏ e ∈ T, π e) * P ^ j := by
+    ∀ (j : ℕ) (T : Finset Ev), m * j < #(S \ T.biUnion supp) + m →
+      ∑ ω with T ⊆ ω ∧ S ⊆ ω.biUnion supp, w ω ≤ (∏ e ∈ T, π e) * P ^ j := by
   intro j
   induction j with
   | zero =>
@@ -174,37 +163,37 @@ theorem IsLocalStochastic.sum_cover_le [Fintype Ev] [DecidableEq Ev] {w : Finset
     exact hω.1
   | succ j ih =>
     intro T hT
-    have hpos : 0 < #(S \ eventFaultPath supp T) := by
+    have hpos : 0 < #(S \ T.biUnion supp) := by
       rw [mul_add, mul_one] at hT
       omega
     obtain ⟨l, hl⟩ := card_pos.mp hpos
     rw [mem_sdiff] at hl
     -- the events that can make `l` faulty
     let Cov : Finset Ev := univ.filter fun e => l ∈ supp e
-    have hsub : (univ.filter fun ω => T ⊆ ω ∧ S ⊆ eventFaultPath supp ω) ⊆
+    have hsub : (univ.filter fun ω => T ⊆ ω ∧ S ⊆ ω.biUnion supp) ⊆
         Cov.biUnion fun e => univ.filter fun ω =>
-          insert e T ⊆ ω ∧ S ⊆ eventFaultPath supp ω := by
+          insert e T ⊆ ω ∧ S ⊆ ω.biUnion supp := by
       intro ω hω
       simp only [mem_filter, mem_univ, true_and] at hω
-      obtain ⟨e, heω, hle⟩ := mem_eventFaultPath.mp (hω.2 hl.1)
+      obtain ⟨e, heω, hle⟩ := mem_biUnion.mp (hω.2 hl.1)
       refine mem_biUnion.mpr ⟨e, by simp [Cov, hle], ?_⟩
       simp only [mem_filter, mem_univ, true_and]
       exact ⟨insert_subset heω hω.1, hω.2⟩
     have hnotin : ∀ e ∈ Cov, e ∉ T := fun e he heT =>
-      hl.2 (mem_eventFaultPath.mpr ⟨e, heT, (mem_filter.mp he).2⟩)
+      hl.2 (mem_biUnion.mpr ⟨e, heT, (mem_filter.mp he).2⟩)
     have hprod0 : 0 ≤ ∏ e ∈ T, π e := prod_nonneg fun e _ => hw.rate_nonneg e
-    calc ∑ ω with T ⊆ ω ∧ S ⊆ eventFaultPath supp ω, w ω
+    calc ∑ ω with T ⊆ ω ∧ S ⊆ ω.biUnion supp, w ω
         ≤ ∑ ω ∈ Cov.biUnion (fun e => univ.filter fun ω =>
-            insert e T ⊆ ω ∧ S ⊆ eventFaultPath supp ω), w ω :=
+            insert e T ⊆ ω ∧ S ⊆ ω.biUnion supp), w ω :=
           sum_le_sum_of_subset_of_nonneg hsub fun ω _ _ => hw.nonneg ω
-      _ ≤ ∑ e ∈ Cov, ∑ ω with insert e T ⊆ ω ∧ S ⊆ eventFaultPath supp ω, w ω :=
+      _ ≤ ∑ e ∈ Cov, ∑ ω with insert e T ⊆ ω ∧ S ⊆ ω.biUnion supp, w ω :=
           sum_biUnion_le_sum_of_nonneg _ _ _ hw.nonneg
       _ ≤ ∑ e ∈ Cov, π e * ((∏ e ∈ T, π e) * P ^ j) := by
           refine sum_le_sum fun e he => ?_
-          have hcard : m * j < #(S \ eventFaultPath supp (insert e T)) + m := by
-            have h1 := card_sdiff_union_ge S (supp e) (eventFaultPath supp T)
-            have h2 : eventFaultPath supp (insert e T) = supp e ∪ eventFaultPath supp T := by
-              simp [eventFaultPath, biUnion_insert]
+          have hcard : m * j < #(S \ (insert e T).biUnion supp) + m := by
+            have h1 := card_sdiff_union_ge S (supp e) (T.biUnion supp)
+            have h2 : (insert e T).biUnion supp = supp e ∪ T.biUnion supp := by
+              simp [biUnion_insert]
             rw [h2]
             have h3 := hm e
             rw [mul_add, mul_one] at hT
@@ -224,8 +213,8 @@ theorem IsLocalStochastic.sum_superset_eventFaultPath_le [Fintype Ev] [Decidable
     (hm : ∀ e, #(supp e) ≤ m) {P : ℝ} (hP0 : 0 ≤ P)
     (hP : ∀ l, ∑ e with l ∈ supp e, π e ≤ P) (S : Finset Loc) {j : ℕ}
     (hj : m * j < #S + m) :
-    ∑ ω with S ⊆ eventFaultPath supp ω, w ω ≤ P ^ j := by
-  have h := hw.sum_cover_le supp hm hP0 hP S j ∅ (by simpa [eventFaultPath] using hj)
+    ∑ ω with S ⊆ ω.biUnion supp, w ω ≤ P ^ j := by
+  have h := hw.sum_cover_le supp hm hP0 hP S j ∅ (by simpa using hj)
   simpa using h
 
 /-- **Correlated faults with bounded supports are local stochastic.** If the fault events are
@@ -252,7 +241,7 @@ theorem IsLocalStochastic.pathWeight [Fintype Ev] [DecidableEq Ev] [Fintype Loc]
     generalize n % m = k at hdm hmod
     have hj : m * j < #S + m := by omega
     have hj' : #S ≤ m * j := by omega
-    calc ∑ ω with S ⊆ eventFaultPath supp ω, w ω ≤ P ^ j :=
+    calc ∑ ω with S ⊆ ω.biUnion supp, w ω ≤ P ^ j :=
           hw.sum_superset_eventFaultPath_le supp hm hP0 hP S hj
       _ ≤ (r ^ m) ^ j := pow_le_pow_left₀ hP0 hPr j
       _ = r ^ (m * j) := by rw [pow_mul]
@@ -270,7 +259,7 @@ all of `S` is faulty with probability at most `P ^ ⌈#S / 2⌉`. -/
 theorem IsLocalStochastic.sum_superset_pairs_le {w : Finset Ev → ℝ} {π : Ev → ℝ}
     (hw : IsLocalStochastic w π) (supp : Ev → Finset Loc) (hm : ∀ e, #(supp e) ≤ 2)
     {P : ℝ} (hP0 : 0 ≤ P) (hP : ∀ l, ∑ e with l ∈ supp e, π e ≤ P) (S : Finset Loc) :
-    ∑ ω with S ⊆ eventFaultPath supp ω, w ω ≤ P ^ ((#S + 1) / 2) :=
+    ∑ ω with S ⊆ ω.biUnion supp, w ω ≤ P ^ ((#S + 1) / 2) :=
   hw.sum_superset_eventFaultPath_le supp hm hP0 hP S (by omega)
 
 /-- The bound of the exercise of Gottesman, Section 15.8.1, p. 305: the probability of faults
@@ -280,7 +269,7 @@ on all of a set of `s` locations is at most `(1 + P) (2 P) ^ (s / 2)` for even `
 theorem IsLocalStochastic.sum_superset_pairs_le_book {w : Finset Ev → ℝ} {π : Ev → ℝ}
     (hw : IsLocalStochastic w π) (supp : Ev → Finset Loc) (hm : ∀ e, #(supp e) ≤ 2)
     {P : ℝ} (hP0 : 0 ≤ P) (hP : ∀ l, ∑ e with l ∈ supp e, π e ≤ P) (S : Finset Loc) :
-    ∑ ω with S ⊆ eventFaultPath supp ω, w ω ≤
+    ∑ ω with S ⊆ ω.biUnion supp, w ω ≤
       if Even #S then (1 + P) * (2 * P) ^ (#S / 2) else P * (2 * P) ^ ((#S - 1) / 2) := by
   refine (hw.sum_superset_pairs_le supp hm hP0 hP S).trans ?_
   have h2 : P ^ (#S / 2) ≤ (2 * P) ^ (#S / 2) := pow_le_pow_left₀ hP0 (by linarith) _
@@ -346,15 +335,15 @@ theorem sum_faultWeight_disjoint (π : Ev → ℝ) (A : Finset Ev) :
 /-- Under independent fault events the probability that a location `l` is faulty is
 `1 - ∏ (1 - π e)` over the events touching `l` (Gottesman, Section 15.8.1, p. 305). -/
 theorem sum_mem_eventFaultPath_faultWeight (supp : Ev → Finset Loc) (π : Ev → ℝ) (l : Loc) :
-    ∑ ω with l ∈ eventFaultPath supp ω, faultWeight π ω =
+    ∑ ω with l ∈ ω.biUnion supp, faultWeight π ω =
       1 - ∏ e with l ∈ supp e, (1 - π e) := by
-  have h := sum_filter_add_sum_filter_not univ (fun ω => l ∈ eventFaultPath supp ω)
+  have h := sum_filter_add_sum_filter_not univ (fun ω => l ∈ ω.biUnion supp)
     (faultWeight π)
   rw [sum_faultWeight] at h
-  have hc : (univ.filter fun ω => l ∉ eventFaultPath supp ω) =
+  have hc : (univ.filter fun ω => l ∉ ω.biUnion supp) =
       univ.filter fun ω => Disjoint ω (univ.filter fun e => l ∈ supp e) := by
     ext ω
-    simp [mem_eventFaultPath, disjoint_left]
+    simp [mem_biUnion, disjoint_left]
   rw [hc, sum_faultWeight_disjoint] at h
   linarith
 
@@ -363,7 +352,7 @@ theorem sum_mem_eventFaultPath_faultWeight (supp : Ev → Finset Loc) (π : Ev �
 theorem one_sub_pow_le_sum_mem_eventFaultPath (supp : Ev → Finset Loc) {π : Ev → ℝ}
     (hπ1 : ∀ e, π e ≤ 1) (l : Loc) {p₂ : ℝ} (hp : ∀ e, l ∈ supp e → p₂ ≤ π e) :
     1 - (1 - p₂) ^ #(univ.filter fun e => l ∈ supp e) ≤
-      ∑ ω with l ∈ eventFaultPath supp ω, faultWeight π ω := by
+      ∑ ω with l ∈ ω.biUnion supp, faultWeight π ω := by
   rw [sum_mem_eventFaultPath_faultWeight, ← prod_const]
   refine sub_le_sub_left (prod_le_prod₀ (fun e _ => sub_nonneg.mpr (hπ1 e)) fun e he => ?_) 1
   exact sub_le_sub_left (hp e (mem_filter.mp he).2) 1

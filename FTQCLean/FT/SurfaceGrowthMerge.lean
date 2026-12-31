@@ -63,6 +63,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 open Finset Matrix
 open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
+open LatticeSurgery.Rect (xRow zCol)
 open ZFrame (zph xMeas)
 
 namespace SurfaceGrowth
@@ -658,15 +659,7 @@ theorem telescope : ∀ (n a : ℕ) (_ : a ≤ n) (g : Fin (n + 1) → F2),
       rw [add_assoc, ← add_assoc (g (Fin.last n).castSucc), CharTwo.add_self_eq_zero, zero_add]
       rfl
 
-/-- The row `j` of the rectangular patch: a representative of `X̄`. -/
-def xRow {a b : ℕ} (j : Fin (a + 1)) : Qubit a b → F2 :=
-  Sum.elim (fun p => if p.1 = j then 1 else 0) 0
-
-/-- The column `j` of the rectangular patch: a representative of `Z̄`. -/
-def zCol {a b : ℕ} (j : Fin (b + 1)) : Qubit a b → F2 :=
-  Sum.elim (fun p => if p.2 = j then 1 else 0) 0
-
-theorem HZ_xRow (a b : ℕ) (j : Fin (a + 1)) : HZ a b *ᵥ xRow j = 0 := by
+theorem HZ_xRow (a b : ℕ) (j : Fin (a + 1)) : HZ a b *ᵥ xRow a b j = 0 := by
   funext ⟨j₁, i₂⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, xRow, Sum.elim_inl, Sum.elim_inr,
     Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, Fintype.sum_prod_type,
@@ -677,7 +670,7 @@ theorem HZ_xRow (a b : ℕ) (j : Fin (a + 1)) : HZ a b *ᵥ xRow j = 0 := by
   · exact sum_openRepCheck_row b i₂
   · simp
 
-theorem HX_zCol (a b : ℕ) (j : Fin (b + 1)) : HX a b *ᵥ zCol j = 0 := by
+theorem HX_zCol (a b : ℕ) (j : Fin (b + 1)) : HX a b *ᵥ zCol a b j = 0 := by
   funext ⟨c, j₂⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, zCol, Sum.elim_inl, Sum.elim_inr,
     Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, Fintype.sum_prod_type,
@@ -711,7 +704,7 @@ small patch (its last row) times the logical `X̄` of the fresh region (its last
 outcome is random on `|ψ̄⟩ ⊗ |0̄⟩` and fixed by the gauge operators. -/
 theorem sum_new_HX {a a' b : ℕ} (h : a ≤ a') (q : Qubit a' b) :
     ∑ c ∈ univ.filter (fun c : RX a' b => a ≤ c.1.val), HX a' b c q =
-      xRow (⟨a, by omega⟩ : Fin (a' + 1)) q + xRow (Fin.last a') q := by
+      xRow a' b ⟨a, by omega⟩ q + xRow a' b (Fin.last a') q := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · rw [Finset.sum_filter, Fintype.sum_prod_type]
     simp only [hgpHX_apply_inl]
@@ -746,7 +739,7 @@ those of columns `b ≤ i < b'`, is `Z` on column `b` (the logical `Z̄` of the 
 grown patch (`HX_zCol`). -/
 theorem sum_new_HZ {a b b' : ℕ} (h : b ≤ b') (q : Qubit a b') :
     ∑ c ∈ univ.filter (fun c : RZ a b' => b ≤ c.2.val), HZ a b' c q =
-      zCol (⟨b, by omega⟩ : Fin (b' + 1)) q + zCol (Fin.last b') q := by
+      zCol a b' ⟨b, by omega⟩ q + zCol a b' (Fin.last b') q := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · rw [Finset.sum_filter, Fintype.sum_prod_type]
     simp only [hgpHZ_apply_inl]

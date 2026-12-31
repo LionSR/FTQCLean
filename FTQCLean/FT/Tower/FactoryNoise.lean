@@ -62,14 +62,14 @@ theorem isNearLS_parts [∀ t, Fintype (J t)]
     (reg : ∀ t, J t → Set (L t)) (hdis : ∀ t j j', j ≠ j' → Disjoint (reg t j) (reg t j'))
     (hsub : ∀ t j, ∀ M ∈ wit t j, ∀ s ∈ M, s ∈ reg t j)
     {μ : Finset (X ⊕ Σ t, L t) → ℝ} {p ρ : ℝ} {ε : τ → ℝ} (hw : IsLocalStochastic μ fun _ => p)
-    (hp0 : 0 ≤ p) (hρ : 0 ≤ ρ) (hcom : ∀ t, mass (fun _ => p) (com t) ≤ ε t)
-    (hwit : ∀ t j, mass (fun _ => p) (wit t j) ≤ ρ)
+    (hp0 : 0 ≤ p) (hρ : 0 ≤ ρ) (hcom : ∀ t, familyWeight (fun _ => p) (com t) ≤ ε t)
+    (hwit : ∀ t j, familyWeight (fun _ => p) (wit t j) ≤ ρ)
     (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c) {f : (Σ t, J t) → R}
     {a : ℕ} (hf : ∀ r, #{j | f j = r} ≤ a) (out : Finset (X ⊕ Σ t, L t) → Finset R)
     (hout : ∀ Φ, (∀ t, ∀ M ∈ com t, ¬ M ⊆ inPart Φ t) → ∀ r ∈ out Φ,
       (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
         ∃ j, f j = r ∧ ∃ M ∈ wit j.1 j.2, M ⊆ inPart Φ j.1) :
-    IsNearLS (mapLaw out μ) (fun _ => c * p + a * ρ) (∑ t, ε t) := by
+    IsNearLS (fiberWeight out μ) (fun _ => c * p + a * ρ) (∑ t, ε t) := by
   let emb : ∀ t, L t → X ⊕ Σ t, L t := fun t s => Sum.inr ⟨t, s⟩
   have hemb : ∀ t, Function.Injective (emb t) := fun t =>
     Sum.inr_injective.comp (sigma_mk_injective (i := t))
@@ -84,9 +84,9 @@ theorem isNearLS_parts [∀ t, Fintype (J t)]
       (fun s => ∃ j : J s.1, f ⟨s.1, j⟩ = r ∧ s.2 ∈ reg s.1 j) s
   have hE : ∑ Φ with ∃ M ∈ com', M ⊆ Φ, μ Φ ≤
       ∑ t, ε t := by
-    refine (hw.sum_exists_le com').trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
+    refine (hw.sum_exists_le com').trans ((familyWeight_biUnion_le (fun _ => hp0) _ _).trans
       (sum_le_sum fun t _ => ?_))
-    rw [mass_image (hemb t)]
+    rw [familyWeight_image (hemb t)]
     exact hcom t
   refine (isNearLS_of_region hw out W Reg (fun r r' hr => ?_) (fun r M hM s hs => ?_)
     (fun Φ => ∃ M ∈ com', M ⊆ Φ) hE fun Φ hΦ r hr => ?_).mono (fun r => ?_) le_rfl
@@ -115,13 +115,13 @@ theorem isNearLS_parts [∀ t, Fintype (J t)]
         singleton_subset_iff.2 hs⟩
     · exact ⟨M.image (emb j.1), mem_union_right _ (mem_biUnion.2 ⟨j, mem_filter.2 ⟨mem_univ _, hj⟩,
         mem_image_of_mem _ hM⟩), image_subset_iff_inPart.2 hs⟩
-  · refine (mass_union_le hp0 _ _).trans ((add_le_add ?_ ?_).trans le_rfl)
+  · refine (familyWeight_union_le (fun _ => hp0) _ _).trans ((add_le_add ?_ ?_).trans le_rfl)
     · refine (sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => hp0).trans ?_
       simp only [prod_singleton, sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hd r)) hp0
-    · refine (mass_biUnion_le (fun _ => hp0) _ _).trans ?_
+    · refine (familyWeight_biUnion_le (fun _ => hp0) _ _).trans ?_
       refine (sum_le_card_nsmul _ _ ρ fun j _ => ?_).trans ?_
-      · rw [mass_image (hemb j.1)]
+      · rw [familyWeight_image (hemb j.1)]
         exact hwit j.1 j.2
       · rw [nsmul_eq_mul]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hf r)) hρ
@@ -158,7 +158,7 @@ theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ)
     (hout : ∀ Φ, (∀ t, ∀ M ∈ (T t).common w k, ¬ M ⊆ inFac Φ t) → ∀ r ∈ out Φ,
       (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
         ∃ j, f j = r ∧ ∃ M ∈ (T j.1).wit w j.2 k, M ⊆ inFac Φ j.1) :
-    IsNearLS (mapLaw out μ) (fun _ => (c + 2 * nears w) * p)
+    IsNearLS (fiberWeight out μ) (fun _ => (c + 2 * nears w) * p)
       (∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w)) := by
   exact (isNearLS_parts (fun t => (T t).common w k) (fun t j => (T t).wit w j k)
     (fun t j => ((T t).tower w k).regs.reg j) (fun t => ((T t).tower w k).regs.disjoint)
@@ -183,7 +183,7 @@ theorem isNearLS_errPlaces (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ)
     {μ : Finset (FacLoc T w k X) → ℝ} {p : ℝ} (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p)
     (hp : 2 * (pairs w * p) ≤ 1) (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c)
     {f : (Σ t, J t) → R} (hf : Function.Injective f) :
-    IsNearLS (mapLaw (errPlaces T w k d f) μ) (fun _ => (c + 2 * nears w) * p)
+    IsNearLS (fiberWeight (errPlaces T w k d f) μ) (fun _ => (c + 2 * nears w) * p)
       (∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w)) :=
   isNearLS_factories T w k hw hp0 hp d hd hf _ fun _ hΦ _ hr =>
     (mem_filter.1 hr).2.resolve_left fun ⟨t, M, hM, hs⟩ => hΦ t M hM hs

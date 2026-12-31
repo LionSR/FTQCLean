@@ -53,7 +53,7 @@ be certified as a complete program. -/
 structure Drives (L : Program D τ cx cz σ) (E : Type) [Fintype E] [DecidableEq E] where
   pre : ∀ t, Drive (L.stage t) E
   post : Raw J K V s → Drive L.back E
-  certified : ∀ y (M : Fin (s + 3) → List (Quantum.Op R)) N,
+  certified : ∀ y (M : Fin (s + 3) → List (QubitOp R)) N,
     (∀ t, (pre t).Writes (M t)) → (post y).Writes N →
     ∃ P : Program D τ cx cz σ, P.stage = M ∧ P.back = N
 

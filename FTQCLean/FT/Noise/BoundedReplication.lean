@@ -40,18 +40,16 @@ private theorem prod_image_le {p r : X → ℝ} (hp : ∀ x, 0 ≤ p x) (hr : �
 /-- **Variable replication bound.** Only the number of outputs a particular
 source can affect enters its own root loss in the rate. No independence
 and no fixed choice of witnesses are required. -/
-theorem mapLaw_of_replication {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω) {A : Ω → Finset X}
-    {p : X → ℝ} (noise : IsLocalStochastic (mapLaw w A) p)
+theorem fiberWeight_of_replication {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω) {A : Ω → Finset X}
+    {p : X → ℝ} (noise : IsLocalStochastic (fiberWeight A w) p)
     (B : Ω → Finset Y) (src : Y → Finset X)
     (cause : ∀ ω y, y ∈ B ω → ∃ x ∈ src y, x ∈ A ω)
     (k : X → ℕ) (cap : ∀ x, (univ.filter fun y => x ∈ src y).card ≤ k x)
     (r : X → ℝ) (hr : ∀ x, 0 ≤ r x) (hr' : ∀ x, r x ≤ 1) (rate : ∀ x, p x ≤ r x ^ k x) :
-    IsLocalStochastic (mapLaw w B) (fun y => ∑ x ∈ src y, r x) where
+    IsLocalStochastic (fiberWeight B w) (fun y => ∑ x ∈ src y, r x) where
   nonneg _ := sum_nonneg fun ω _ => hw ω
   sum_eq_one := by
-    have := noise.sum_eq_one
-    unfold mapLaw at *
-    rw [sum_fiberwise, ← this, sum_fiberwise]
+    rw [sum_fiberWeight, ← noise.sum_eq_one, sum_fiberWeight]
   sum_superset_le S := by
     classical
     let choices := Fintype.piFinset fun i : S => src i.val
@@ -61,11 +59,11 @@ theorem mapLaw_of_replication {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω) {A : Ω
       choose f hf hmem using fun i : S => cause ω i.val ((mem_filter.mp hω).2 i.property)
       exact mem_biUnion.mpr ⟨f, Fintype.mem_piFinset.mpr hf,
         mem_filter.mpr ⟨mem_univ _, image_subset_iff.mpr fun i _ => hmem i⟩⟩
-    rw [sum_mapLaw, ← prod_attach, show S.attach = univ from rfl, prod_univ_sum]
+    rw [sum_fiberWeight_filter, ← prod_attach, show S.attach = univ from rfl, prod_univ_sum]
     refine (sum_le_sum_of_subset_of_nonneg cover (fun ω _ _ => hw ω)).trans
       ((sum_biUnion_le_sum_of_nonneg _ _ _ hw).trans (sum_le_sum fun f hf => ?_))
     have h := noise.sum_superset_le (univ.image f)
-    rw [sum_mapLaw] at h
+    rw [sum_fiberWeight_filter] at h
     exact h.trans (prod_image_le noise.rate_nonneg hr hr' k rate src cap S f
       (Fintype.mem_piFinset.mp hf))
 

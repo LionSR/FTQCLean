@@ -49,7 +49,7 @@ variable {P Z X : Type} [Fintype P] [Fintype Z] [Fintype X]
 
 noncomputable def rounds (R : Round P Z X) (f : Ledger P Z X T)
     (o : Fin (T + 1) → (Z → F2) × (X → F2)) :=
-  runPrefix (1 : Bell.Op P) (fun i s => R.native (atRound f i) s.1 s.2) o (Fin.last T)
+  runPrefix (1 : QubitOp P) (fun i s => R.native (atRound f i) s.1 s.2) o (Fin.last T)
 
 theorem rounds_eq (R : Round P Z X) (f : Ledger P Z X T)
     (o : Fin (T + 1) → (Z → F2) × (X → F2)) :

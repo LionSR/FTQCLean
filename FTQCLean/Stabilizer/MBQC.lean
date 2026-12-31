@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -38,7 +39,7 @@ Computer in a Classical World* (2026 draft), Chapter 20 (titled only).
 
 ## Main definitions
 
-* `MBQC.hadamard`, `MBQC.pauliX`, `MBQC.pauliZ`, `MBQC.rz`, `MBQC.cz`, `MBQC.plus`,
+* `MBQC.hadamard`, `FinTwo.pauliX`, `FinTwo.pauliZ`, `MBQC.rz`, `MBQC.cz`, `MBQC.plus`,
   `MBQC.measVec`: gates, states and measurement bases.
 * `MBQC.teleStep`, `MBQC.teleChain`: measuring a chain.
 * `MBQC.adaptiveAngles`, `MBQC.byproduct`, `MBQC.idealOp`: the adaptive protocol.
@@ -85,40 +86,37 @@ theorem normSq_s2 : Complex.normSq s2 = 1 / 2 := by
 /-- The Hadamard gate. -/
 noncomputable def hadamard : Matrix (Fin 2) (Fin 2) ℂ := !![s2, s2; s2, -s2]
 
-/-- The Pauli `X` gate. -/
-def pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-
-/-- The Pauli `Z` gate. -/
-def pauliZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
-
 /-- The rotation about the `Z` axis, `diag (1, e^{-iθ})` (up to a global phase,
 `exp (-i θ Z / 2)`). -/
 noncomputable def rz (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, Complex.exp (-(θ * I))]
 
 /-- `X ^ s`. -/
-def xPow (s : Bool) : Matrix (Fin 2) (Fin 2) ℂ := if s then pauliX else 1
+def xPow (s : Bool) : Matrix (Fin 2) (Fin 2) ℂ := if s then FinTwo.pauliX else 1
 
 /-- `Z ^ s`. -/
-def zPow (s : Bool) : Matrix (Fin 2) (Fin 2) ℂ := if s then pauliZ else 1
+def zPow (s : Bool) : Matrix (Fin 2) (Fin 2) ℂ := if s then FinTwo.pauliZ else 1
 
-theorem hadamard_mul_pauliX : hadamard * pauliX = pauliZ * hadamard := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hadamard, pauliX, pauliZ]
+theorem hadamard_mul_pauliX : hadamard * FinTwo.pauliX = FinTwo.pauliZ * hadamard := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hadamard, FinTwo.pauliX_eq,
+    FinTwo.pauliZ_eq]
 
-theorem hadamard_mul_pauliZ : hadamard * pauliZ = pauliX * hadamard := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hadamard, pauliX, pauliZ]
+theorem hadamard_mul_pauliZ : hadamard * FinTwo.pauliZ = FinTwo.pauliX * hadamard := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hadamard, FinTwo.pauliX_eq,
+    FinTwo.pauliZ_eq]
 
 /-- Commuting `X` through a `Z` rotation flips the angle, at the price of a global phase. -/
 theorem rz_mul_pauliX (θ : ℝ) :
-    rz θ * pauliX = Complex.exp (-(θ * I)) • (pauliX * rz (-θ)) := by
+    rz θ * FinTwo.pauliX = Complex.exp (-(θ * I)) • (FinTwo.pauliX * rz (-θ)) := by
   have h : Complex.exp (-(θ * I)) * Complex.exp (θ * I) = 1 := by
     rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rz, pauliX, h]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [rz, FinTwo.pauliX_eq, h]
 
-theorem rz_mul_pauliZ (θ : ℝ) : rz θ * pauliZ = pauliZ * rz θ := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rz, pauliZ]
+theorem rz_mul_pauliZ (θ : ℝ) : rz θ * FinTwo.pauliZ = FinTwo.pauliZ * rz θ := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [rz, FinTwo.pauliZ_eq]
 
-theorem pauliZ_mul_pauliX : pauliZ * pauliX = (-1 : ℂ) • (pauliX * pauliZ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pauliX, pauliZ]
+theorem pauliZ_mul_pauliX : FinTwo.pauliZ * FinTwo.pauliX =
+    (-1 : ℂ) • (FinTwo.pauliX * FinTwo.pauliZ) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [FinTwo.pauliX_eq, FinTwo.pauliZ_eq]
 
 theorem hadamard_mul_xPow (a : Bool) : hadamard * xPow a = zPow a * hadamard := by
   cases a
@@ -152,8 +150,8 @@ theorem zPow_mul_xPow (a b : Bool) :
   · exact ⟨-1, by simp, by simpa [xPow, zPow] using pauliZ_mul_pauliX⟩
 
 theorem xPow_mul_xPow (a b : Bool) : xPow a * xPow b = xPow (xor a b) := by
-  have hXX : pauliX * pauliX = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [pauliX]
+  have hXX : FinTwo.pauliX * FinTwo.pauliX = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [FinTwo.pauliX_eq]
   cases a <;> cases b <;> simp [xPow, hXX]
 
 theorem rz_sgn_sgn (a : Bool) (θ : ℝ) : rz (F2.boolSign ℝ a * (F2.boolSign ℝ a * θ)) = rz θ := by
@@ -212,7 +210,8 @@ theorem teleStep_eq (θ : ℝ) (s : Bool) (ψ : Fin 2 → ℂ) :
   funext b
   rw [teleStep_apply]
   fin_cases b <;> cases s <;>
-    simp [measCovec, cz, prodState, plus, Fin.sum_univ_two, xPow, hadamard, rz, pauliX, F2.boolSign,
+    simp [measCovec, cz, prodState, plus, Fin.sum_univ_two, xPow, hadamard, rz,
+      FinTwo.pauliX_eq, F2.boolSign,
       dotProduct] <;> ring
 
 /-- The norm of a state, squared. -/
@@ -236,7 +235,8 @@ theorem normSq2_teleStep (θ : ℝ) (s : Bool) (ψ : Fin 2 → ℂ) :
     ring
   rw [teleStep_eq]
   cases s <;>
-    simp [normSq2, Fin.sum_univ_two, xPow, hadamard, rz, pauliX, dotProduct, normSq_s2] <;>
+    simp [normSq2, Fin.sum_univ_two, xPow, hadamard, rz, FinTwo.pauliX_eq, dotProduct,
+      normSq_s2] <;>
     linarith [key]
 
 /-! ## A chain of measurements: the one-dimensional cluster state -/

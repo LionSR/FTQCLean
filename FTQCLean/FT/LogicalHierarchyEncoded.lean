@@ -45,13 +45,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : Type*} [Fintype m] [Dec
   {Q : QCode (ι → F2)}
 
 /-- The logical action `W† V W` of an operator `V` through the encoder `W`. -/
-def logicalBar (E : Encoder Q m) (V : Op ι) : Matrix m m ℂ :=
+def logicalBar (E : Encoder Q m) (V : QubitOp ι) : Matrix m m ℂ :=
   E.toMatrixᴴ * V * E.toMatrix
 
 variable (E : Encoder Q m)
 
 /-- An operator preserving the code acts on encoded states through its logical action. -/
-theorem mul_encoder_of_preserves {V : Op ι} (hV : Preserves Q V) :
+theorem mul_encoder_of_preserves {V : QubitOp ι} (hV : Preserves Q V) :
     V * E.toMatrix = E.toMatrix * logicalBar E V := by
   refine Matrix.mulVecLin_injective (LinearMap.ext fun x => ?_)
   rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
@@ -60,7 +60,7 @@ theorem mul_encoder_of_preserves {V : Op ι} (hV : Preserves Q V) :
     ← Matrix.mulVec_mulVec, ← hy, Matrix.mulVec_mulVec y E.toMatrixᴴ E.toMatrix, E.isometry,
     Matrix.one_mulVec]
 
-theorem logicalBar_mul {A B : Op ι} (hB : Preserves Q B) :
+theorem logicalBar_mul {A B : QubitOp ι} (hB : Preserves Q B) :
     logicalBar E (A * B) = logicalBar E A * logicalBar E B := by
   calc E.toMatrixᴴ * (A * B) * E.toMatrix = E.toMatrixᴴ * A * (B * E.toMatrix) := by
         simp only [Matrix.mul_assoc]
@@ -69,15 +69,15 @@ theorem logicalBar_mul {A B : Op ι} (hB : Preserves Q B) :
     _ = logicalBar E A * logicalBar E B := by
         simp only [logicalBar, Matrix.mul_assoc]
 
-theorem logicalBar_conjTranspose (A : Op ι) :
+theorem logicalBar_conjTranspose (A : QubitOp ι) :
     logicalBar E Aᴴ = (logicalBar E A)ᴴ := by
   simp only [logicalBar, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
     Matrix.mul_assoc]
 
-theorem logicalBar_one : logicalBar E (1 : Op ι) = 1 := by
+theorem logicalBar_one : logicalBar E (1 : QubitOp ι) = 1 := by
   rw [logicalBar, Matrix.mul_one, E.isometry]
 
-theorem logicalBar_gcomm {A B : Op ι} (hA : IsLogical Q A) (hB : IsLogical Q B) :
+theorem logicalBar_gcomm {A B : QubitOp ι} (hA : IsLogical Q A) (hB : IsLogical Q B) :
     logicalBar E (gcomm A B) =
       logicalBar E A * logicalBar E B * (logicalBar E A)ᴴ * (logicalBar E B)ᴴ := by
   rw [gcomm, logicalBar_mul E hB.preserves_conjTranspose,
@@ -85,19 +85,19 @@ theorem logicalBar_gcomm {A B : Op ι} (hA : IsLogical Q A) (hB : IsLogical Q B)
     logicalBar_conjTranspose, logicalBar_conjTranspose]
 
 /-- The logical action of a logical unitary is unitary. -/
-theorem logicalBar_mem_unitaryGroup {V : Op ι} (hV : IsLogical Q V) :
+theorem logicalBar_mem_unitaryGroup {V : QubitOp ι} (hV : IsLogical Q V) :
     logicalBar E V ∈ Matrix.unitaryGroup m ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
     ← logicalBar_conjTranspose, ← logicalBar_mul E hV.preserves,
     ← Matrix.star_eq_conjTranspose, Unitary.star_mul_self_of_mem hV.unitary, logicalBar_one]
 
 /-- The logical action as an element of the unitary group. -/
-def logicalU {V : Op ι} (hV : IsLogical Q V) : Matrix.unitaryGroup m ℂ :=
+def logicalU {V : QubitOp ι} (hV : IsLogical Q V) : Matrix.unitaryGroup m ℂ :=
   ⟨logicalBar E V, logicalBar_mem_unitaryGroup E hV⟩
 
 /-- A logical unitary acts on the code as a scalar exactly when its logical action is that
 scalar. -/
-theorem forall_mulVec_eq_smul_iff {V : Op ι} (hV : Preserves Q V) (c : ℂ) :
+theorem forall_mulVec_eq_smul_iff {V : QubitOp ι} (hV : Preserves Q V) (c : ℂ) :
     (∀ ψ ∈ Q, V *ᵥ ψ = c • ψ) ↔ logicalBar E V = c • 1 := by
   constructor
   · intro h
@@ -118,11 +118,11 @@ logical operators `𝓟` act through the encoder `E` as Pauli operators of the l
 every Pauli operator of the logical qubits arises this way. Then a logical unitary `V` is at
 level `k` of the logical hierarchy exactly when its logical action `W† V W` lies in the `k`-th
 level of the Clifford hierarchy. -/
-theorem logicalLevel_iff_mem_hierarchy (E : Encoder Q (lam → F2)) {𝓟 : Set (Op ι)}
+theorem logicalLevel_iff_mem_hierarchy (E : Encoder Q (lam → F2)) {𝓟 : Set (QubitOp ι)}
     (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P)
     (hbar : ∀ P ∈ 𝓟, ∃ P' : Pauli lam, logicalBar E P = Pauli.toMatrix P')
     (hsurj : ∀ P' : Pauli lam, ∃ P ∈ 𝓟, logicalBar E P = Pauli.toMatrix P') :
-    ∀ (k : ℕ) {V : Op ι} (hV : IsLogical Q V),
+    ∀ (k : ℕ) {V : QubitOp ι} (hV : IsLogical Q V),
       LogicalLevel Q 𝓟 k V ↔ logicalU E hV ∈ Clifford.hierarchy lam k
   | 0, V, hV => by
     rw [logicalLevel_zero, Clifford.mem_hierarchy_zero_iff]
@@ -169,7 +169,7 @@ qubits.** A logical unitary `V` of the stabilizer code `S` is at level `k` of th
 hierarchy relative to the normalizer exactly when its action `W† V W` on the encoded qubits, for
 the encoder `W` of a logical frame and an encoded zero state, is in the `k`-th level of the
 Clifford hierarchy. -/
-theorem logicalLevel_iff_mem_hierarchy_encoder (k : ℕ) {V : Op ι}
+theorem logicalLevel_iff_mem_hierarchy_encoder (k : ℕ) {V : QubitOp ι}
     (hV : IsLogical S.codeSpace V) :
     LogicalLevel S.codeSpace (logicalPaulis S) k V ↔
       logicalU (L.encoder z) hV ∈ Clifford.hierarchy lam k := by
@@ -182,18 +182,18 @@ theorem logicalLevel_iff_mem_hierarchy_encoder (k : ℕ) {V : Op ι}
 
 /-- A logical unitary at level two of the logical hierarchy acts on the encoded qubits as a
 Clifford unitary. -/
-theorem logicalU_mem_clifford_of_logicalLevel_two {V : Op ι} (hV : IsLogical S.codeSpace V)
+theorem logicalU_mem_clifford_of_logicalLevel_two {V : QubitOp ι} (hV : IsLogical S.codeSpace V)
     (h : LogicalLevel S.codeSpace (logicalPaulis S) 2 V) :
     logicalU (L.encoder z) hV ∈ Clifford lam := by
   rw [← Clifford.mem_hierarchy_two_iff]
   exact (logicalLevel_iff_mem_hierarchy_encoder L z 2 hV).1 h
 
-theorem logicalU_mul {U V : Op ι} (hU : IsLogical S.codeSpace U)
+theorem logicalU_mul {U V : QubitOp ι} (hU : IsLogical S.codeSpace U)
     (hV : IsLogical S.codeSpace V) :
     logicalU (L.encoder z) (hU.mul hV) = logicalU (L.encoder z) hU * logicalU (L.encoder z) hV :=
   Subtype.ext (logicalBar_mul (L.encoder z) hV.preserves)
 
-theorem logicalU_conjTranspose {U : Op ι} (hU : IsLogical S.codeSpace U) :
+theorem logicalU_conjTranspose {U : QubitOp ι} (hU : IsLogical S.codeSpace U) :
     logicalU (L.encoder z) hU.conjTranspose = (logicalU (L.encoder z) hU)⁻¹ :=
   Subtype.ext (logicalBar_conjTranspose (L.encoder z) U)
 
@@ -205,14 +205,14 @@ variable {S : StabCode ι}
 
 /-- Level two of the logical hierarchy of a stabilizer code, through any logical frame, is the
 Clifford group of the encoded qubits. -/
-theorem logicalLevel_two_iff_mem_clifford {U : Op ι} (hU : IsLogical S.codeSpace U)
+theorem logicalLevel_two_iff_mem_clifford {U : QubitOp ι} (hU : IsLogical S.codeSpace U)
     (L : S.LogicalFrame lam) (z : L.ZeroState) :
     LogicalLevel S.codeSpace (logicalPaulis S) 2 U ↔ logicalU (L.encoder z) hU ∈ Clifford lam := by
   rw [logicalLevel_iff_mem_hierarchy_encoder L z 2 hU, Clifford.mem_hierarchy_two_iff]
 
 /-- **The logical Clifford gates form a group**: a product of logical gates at level two of the
 logical hierarchy is at level two. -/
-theorem LogicalLevel.two_mul {U V : Op ι} (hU : IsLogical S.codeSpace U)
+theorem LogicalLevel.two_mul {U V : QubitOp ι} (hU : IsLogical S.codeSpace U)
     (hV : IsLogical S.codeSpace V) (h₁ : LogicalLevel S.codeSpace (logicalPaulis S) 2 U)
     (h₂ : LogicalLevel S.codeSpace (logicalPaulis S) 2 V) :
     LogicalLevel S.codeSpace (logicalPaulis S) 2 (U * V) := by
@@ -224,7 +224,7 @@ theorem LogicalLevel.two_mul {U V : Op ι} (hU : IsLogical S.codeSpace U)
   exact mul_mem h₁ h₂
 
 /-- The inverse of a logical Clifford gate is a logical Clifford gate. -/
-theorem LogicalLevel.two_conjTranspose {U : Op ι} (hU : IsLogical S.codeSpace U)
+theorem LogicalLevel.two_conjTranspose {U : QubitOp ι} (hU : IsLogical S.codeSpace U)
     (h : LogicalLevel S.codeSpace (logicalPaulis S) 2 U) :
     LogicalLevel S.codeSpace (logicalPaulis S) 2 Uᴴ := by
   obtain ⟨L⟩ := S.exists_logicalFrame
@@ -241,7 +241,8 @@ unitary spreading operators by at most `ρ` acts on the encoded qubits as a Clif
 theorem Grid.logicalU_mem_clifford_of_isLocal2D {L r d ρ : ℕ} {S : StabCode (Fin L × Fin L)}
     (hloc : BPT.IsLocal2D L r S) (hr : 1 ≤ r) (hd : S.DistGE d)
     (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) (Lf : S.LogicalFrame lam) (z : Lf.ZeroState)
-    {U : Op (Fin L × Fin L)} (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball BPT.dist2D ρ)) :
+    {U : QubitOp (Fin L × Fin L)} (hUl : IsLogical S.codeSpace U)
+      (hU : IsLocal U (ball BPT.dist2D ρ)) :
     logicalU (Lf.encoder z) hUl ∈ Clifford lam :=
   logicalU_mem_clifford_of_logicalLevel_two Lf z hUl
     (Grid.logicalLevel_two_of_isLocal2D hloc hr hd hdρ hUl hU)
@@ -255,7 +256,7 @@ variable {S : StabCode ι} (Lf : S.LogicalFrame lam) (z : Lf.ZeroState)
 /-- The logical actions, through the encoder of `Lf` and `z`, of the logical gates of `S`
 implemented by locality-preserving unitaries with enlargement `enl`. -/
 def logicalActions (enl : Finset ι → Finset ι) : Set (Matrix.unitaryGroup (lam → F2) ℂ) :=
-  {W | ∃ (U : Op ι) (hUl : IsLogical S.codeSpace U),
+  {W | ∃ (U : QubitOp ι) (hUl : IsLogical S.codeSpace U),
     IsLocal U enl ∧ logicalU (Lf.encoder z) hUl = W}
 
 /-- **Bravyi–König non-universality.** If the regions `A₁, …, A_k` and the core region

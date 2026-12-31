@@ -146,10 +146,13 @@ def zeroOn (T : Set B) : Submodule ℂ ((B → F2) → ℂ) where
 
 /-- The operator `|0⟩⟨o|` on a qubit. -/
 theorem place1_ket0bra_mem [DecidableEq B] (b : B) (o : F2) {T : Set B} {x : (B → F2) → ℂ}
-    (hx : x ∈ zeroOn T) : BlockCode.place1 b (ket0bra o) *ᵥ x ∈ zeroOn (insert b T) := by
+    (hx : x ∈ zeroOn T) : BlockCode.place1 b (Matrix.single (0 : F2) o
+      (1 : ℂ)) *ᵥ x ∈ zeroOn (insert b T) := by
   intro τ b' hb' hτ
   rw [place1_mulVec_apply]
   refine sum_eq_zero fun z _ => ?_
+  have hk := Matrix.single_zero_one_apply
+  rw [hk]
   change (if τ b = 0 ∧ z = o then (1 : ℂ) else 0) * _ = 0
   split_ifs with h
   · rcases hb' with rfl | hb'
@@ -169,7 +172,8 @@ theorem act_locSp_prep_le [DecidableEq B] (b : B) (w) (T : Set B) :
     obtain hN | ⟨o, -, rfl⟩ := hN
     · exact hN.elim
     have h1 : (liftA (unary b)).toLinearMap ((alph u rdL).gate SSh.prep () o) =
-        BlockCode.place1 b (ket0bra o) := liftI_const_place1 b (ket0bra o)
+        BlockCode.place1 b (Matrix.single (0 : F2) o (1 : ℂ)) :=
+          liftI_const_place1 b (Matrix.single (0 : F2) o (1 : ℂ))
     rw [h1]
     exact place1_ket0bra_mem b o hx
   | zero =>
@@ -249,7 +253,7 @@ theorem sh_initSpec_inr (i : Fin (s.n + 2)) : (initSpec rdL s).circ.prog.sh
 theorem act_ops_initSpec_le (v : ∀ i, (alph u rdL).Ov ((initSpec rdL s).circ.prog.sh i)) (m : s.M) :
     act ((initSpec rdL s).circ.prog.data.ops (fun _ => False) v
       (((List.finRange (3 * Fintype.card s.B + s.n + 2)).take (2 * Fintype.card s.B)).drop
-        (Fintype.card s.B)) m) ⊤ ≤ Submodule.span ℂ {CDist.ket0} := by
+        (Fintype.card s.B)) m) ⊤ ≤ Submodule.span ℂ {Pi.single 0 1} := by
   have key : ∀ (y : Σ σ : (alph u rdL).Sh, (Fin ((alph u rdL).ar σ) ↪ s.B) × (alph u rdL).P σ)
       (b : s.B), y = ⟨SSh.prep, unary b, ()⟩ → ∀ w (T : Set s.B),
         act ((locSp y.1 False y.2.2 w).map (liftA y.2.1).toLinearMap) (zeroOn T) ≤
@@ -280,7 +284,7 @@ theorem act_ops_initSpec_le (v : ∀ i, (alph u rdL).Ov ((initSpec rdL s).circ.p
   refine (act_mono le_rfl fun x _ => ?_).trans (h1.trans fun x hx => ?_)
   · exact fun _ _ h => absurd h (Set.notMem_empty _)
   · refine Submodule.mem_span_singleton.2 ⟨x 0, funext fun τ => ?_⟩
-    rw [Pi.smul_apply, CDist.ket0, smul_eq_mul]
+    rw [Pi.smul_apply, Pi.single_apply, smul_eq_mul]
     split_ifs with hτ
     · rw [hτ, mul_one]
     · obtain ⟨b, hb⟩ := Function.ne_iff.1 hτ

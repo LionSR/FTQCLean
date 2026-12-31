@@ -130,8 +130,8 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 a product state (Litinski, arXiv:1808.02892, §2). -/
 theorem measProj_inl_mulVec_joint (P : Pauli ι) (b : F2) (ψ : (ι → F2) → ℂ)
     (φ : (α → F2) → ℂ) :
-    measProj (GenPauli.inl P : Pauli (ι ⊕ α)) b *ᵥ AncillaMeas.joint ψ φ =
-      AncillaMeas.joint (measProj P b *ᵥ ψ) φ := by
+    measProj (GenPauli.inl P : Pauli (ι ⊕ α)) b *ᵥ tensorSum ψ φ =
+      tensorSum (measProj P b *ᵥ ψ) φ := by
   have hs : signed b (GenPauli.inl P : Pauli (ι ⊕ α)) = GenPauli.inl (signed b P) := by
     ext1
     · rfl
@@ -140,8 +140,8 @@ theorem measProj_inl_mulVec_joint (P : Pauli ι) (b : F2) (ψ : (ι → F2) → 
         P.phase + F2.toPhase b + (1 : Pauli α).phase
       ring
   rw [measProj, measProj, hs, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
-    AncillaMeas.toMatrix_inl_mulVec_joint, Matrix.smul_mulVec, Matrix.add_mulVec,
-    Matrix.one_mulVec, ← AncillaMeas.joint_add_left, ← AncillaMeas.joint_smul_left]
+    AncillaMeas.toMatrix_inl_mulVec_tensorSum, Matrix.smul_mulVec, Matrix.add_mulVec,
+    Matrix.one_mulVec, ← tensorSum_add_left, ← tensorSum_smul_left]
 
 /-- **Merging through an ancilla region measures the product of the new checks** (Litinski,
 arXiv:1808.02892, §2, Fig. 5, and Appendix A). Let the new checks `c₀, …, c_{r-1}` act on the
@@ -152,13 +152,13 @@ theorem sum_synProj_mulVec_joint {r : ℕ} (c : Fin r → Pauli (ι ⊕ α)) (P 
     (hc : (List.ofFn c).prod = GenPauli.inl P) (b : F2) (ψ : (ι → F2) → ℂ)
     (φ : (α → F2) → ℂ) :
     ∑ s ∈ Finset.univ.filter (fun s : Fin r → F2 => ∑ j, s j = b),
-        AncillaMeas.synProj c s *ᵥ AncillaMeas.joint ψ φ =
-      AncillaMeas.joint (measProj P b *ᵥ ψ) φ := by
+        AncillaMeas.synProj c s *ᵥ tensorSum ψ φ =
+      tensorSum (measProj P b *ᵥ ψ) φ := by
   rw [← Matrix.sum_mulVec, sum_synProj_eq_measProj, hc, measProj_inl_mulVec_joint]
 
 /-- The inner product of two product states is the product of the inner products. -/
 theorem star_joint_dotProduct (ψ ψ' : (ι → F2) → ℂ) (φ φ' : (α → F2) → ℂ) :
-    star (AncillaMeas.joint ψ φ) ⬝ᵥ AncillaMeas.joint ψ' φ' =
+    star (tensorSum ψ φ) ⬝ᵥ tensorSum ψ' φ' =
       (star ψ ⬝ᵥ ψ') * (star φ ⬝ᵥ φ') := by
   simp only [dotProduct, Finset.sum_mul_sum]
   rw [← (Equiv.sumArrowEquivProdArrow ι α F2).symm.sum_comp, Fintype.sum_prod_type]
@@ -167,7 +167,7 @@ theorem star_joint_dotProduct (ψ ψ' : (ι → F2) → ℂ) (φ φ' : (α → F
     funext i; simp
   have h2 : (Equiv.sumArrowEquivProdArrow ι α F2).symm (x, y) ∘ Sum.inr = y := by
     funext i; simp
-  simp only [Pi.star_apply, AncillaMeas.joint, h1, h2, star_mul']
+  simp only [Pi.star_apply, tensorSum, h1, h2, star_mul']
   ring
 
 /-- **The outcome probabilities of the merge** (Litinski, arXiv:1808.02892, §2). Under the
@@ -178,7 +178,7 @@ theorem sum_prob_synProj_joint {r : ℕ} (c : Fin r → Pauli (ι ⊕ α)) (P : 
     (hc : (List.ofFn c).prod = GenPauli.inl P) (b : F2) (ψ : (ι → F2) → ℂ)
     (φ : (α → F2) → ℂ) :
     ∑ s ∈ Finset.univ.filter (fun s : Fin r → F2 => ∑ j, s j = b),
-        star (AncillaMeas.joint ψ φ) ⬝ᵥ (AncillaMeas.synProj c s *ᵥ AncillaMeas.joint ψ φ) =
+        star (tensorSum ψ φ) ⬝ᵥ (AncillaMeas.synProj c s *ᵥ tensorSum ψ φ) =
       (star ψ ⬝ᵥ (measProj P b *ᵥ ψ)) * (star φ ⬝ᵥ φ) := by
   rw [← dotProduct_sum, sum_synProj_mulVec_joint c P hc, star_joint_dotProduct]
 
@@ -212,8 +212,8 @@ outcomes is the outcome of the measurement of `Z(z)`. -/
 theorem zMerge_mulVec_joint {r : ℕ} (h : Fin r → ι ⊕ α → F2)
     (hanc : ∀ a, ∑ j, h j (Sum.inr a) = 0) (b : F2) (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
     ∑ s ∈ Finset.univ.filter (fun s : Fin r → F2 => ∑ j, s j = b),
-        AncillaMeas.synProj (fun j => GenPauli.ofZ (h j)) s *ᵥ AncillaMeas.joint ψ φ =
-      AncillaMeas.joint (measProj (GenPauli.ofZ fun i => ∑ j, h j (Sum.inl i)) b *ᵥ ψ) φ := by
+        AncillaMeas.synProj (fun j => GenPauli.ofZ (h j)) s *ᵥ tensorSum ψ φ =
+      tensorSum (measProj (GenPauli.ofZ fun i => ∑ j, h j (Sum.inl i)) b *ᵥ ψ) φ := by
   refine sum_synProj_mulVec_joint _ _ ?_ b ψ φ
   rw [list_prod_ofFn_ofZ, ← ofZ_sumElim_zero]
   congr 1
@@ -261,8 +261,8 @@ theorem stripMerge_mulVec_joint {n : ℕ} (z : Fin (n + 1) → ι → F2) (b : F
     (ψ : (ι → F2) → ℂ) (φ : (Fin n → F2) → ℂ) :
     ∑ s ∈ Finset.univ.filter (fun s : Fin (n + 1) → F2 => ∑ j, s j = b),
         AncillaMeas.synProj (fun j => GenPauli.ofZ (Sum.elim (z j) (stripAnc n j))) s *ᵥ
-          AncillaMeas.joint ψ φ =
-      AncillaMeas.joint
+          tensorSum ψ φ =
+      tensorSum
         (measProj (List.ofFn fun j => (GenPauli.ofZ (z j) : Pauli ι)).prod b *ᵥ ψ) φ := by
   rw [zMerge_mulVec_joint _ (fun a => by simpa using sum_stripAnc n a), list_prod_ofFn_ofZ]
   congr 4

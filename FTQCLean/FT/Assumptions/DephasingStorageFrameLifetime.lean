@@ -72,7 +72,7 @@ any mixture of normalized stabilizer sectors. The terminal decoder
 is any Kraus channel. With fixed `p, ε` this gives `T log T = O(r)`.
 At small `p` the factor `log(1/(2p))` remains. -/
 theorem NormalizedFrame.log_time (hG : NormalizedFrame G)
-    (hX : RefSigns G pX tX) (hZ : RefSigns G pZ tZ)
+    (hX : RefSigns G FinTwo.pauliX tX) (hZ : RefSigns G FinTwo.pauliZ tZ)
     (hP : FrameLaw P) (hU : ∀ i, (U i)ᴴ * U i = 1)
     (hD : ∀ i, PhaseSigns (conjGens U G (i + 1)) (D i))
     (hp : 0 < p) (hp' : 2 * p < 1) (hε : 0 < ε) (hε' : ε < 1 / 2)
@@ -83,9 +83,9 @@ theorem NormalizedFrame.log_time (hG : NormalizedFrame G)
       3 * r * (-log (2 * p)) := by
   classical
   let M : Fin T → Fin n → Word := fun i => D i.val
-  have hx (i : ℕ) : RefSigns (conjGens U G i) pX tX :=
+  have hx (i : ℕ) : RefSigns (conjGens U G i) FinTwo.pauliX tX :=
     onRef_comm_conj_unitary _ U hU _ tX hX i
-  have hz (i : ℕ) : RefSigns (conjGens U G i) pZ tZ :=
+  have hz (i : ℕ) : RefSigns (conjGens U G i) FinTwo.pauliZ tZ :=
     onRef_comm_conj_unitary _ U hU _ tZ hZ i
   have hcov (i : Fin T) : InLayer (M i) tX ∨ InLayer (M i) tZ ∨ InLayer (M i) (tX + tZ) := by
     have h := hG.evolve hU (i.val + 1)
@@ -93,7 +93,7 @@ theorem NormalizedFrame.log_time (hG : NormalizedFrame G)
   rw [storageState_frameMix p U hU G D hD P T] at hs
   have hf := hG.evolve hU T
   have hQ := hP.run hp.le (by linarith) M
-  have hh {V : Axis} {t : Word} (hv : V = pX ∨ V = pY ∨ V = pZ)
+  have hh {V : Axis} {t : Word} (hv : V = FinTwo.pauliX ∨ V = FinTwo.pauliY ∨ V = FinTwo.pauliZ)
       (hvh : V.IsHermitian) (hvs : V * V = 1) (ht : RefSigns (conjGens U G T) V t) :
       lam t (runSteps p T M P) ≤ ε := by
     refine (lam_le_one_sub_bellFidelity_frameMix F2.vec_add_self hv t _

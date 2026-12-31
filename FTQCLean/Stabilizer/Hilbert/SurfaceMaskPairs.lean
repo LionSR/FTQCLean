@@ -103,9 +103,9 @@ theorem union_masks (P : Pick m n t) (e : Qubit m n ≃ Qubit a b) :
   rw [plain, mixed, union_insert, Turn.path, Turn.sites, Turn.sites, Turn.sites,
     ← image_union, union_compl]
 
-private theorem endpoints {r r' : Fin m} {u v : Bool} (h : endpoint r u = endpoint r' v)
-    (h' : endpoint r (!u) = endpoint r' (!v)) : r = r' ∧ u = v := by
-  cases u <;> cases v <;> simp [endpoint, Fin.ext_iff] at h h' ⊢ <;> omega
+private theorem endpoints {r r' : Fin m} {u v : Bool} (h : Fin.succIf r u = Fin.succIf r' v)
+    (h' : Fin.succIf r (!u) = Fin.succIf r' (!v)) : r = r' ∧ u = v := by
+  cases u <;> cases v <;> simp [Fin.succIf, Fin.ext_iff] at h h' ⊢ <;> omega
 
 private theorem eq_of_le {P Q : Pick m n t} (h : P.plain e = Q.plain e)
     (hp : P.turn.s.castSucc ≤ Q.turn.s.castSucc) : P = Q := by
@@ -141,7 +141,7 @@ theorem mixed_injective (e : Qubit m n ≃ Qubit a b) (hl : t < n + 1) :
   have hu : P.turn.up = Q.turn.up := by
     by_contra hn
     cases h₁ : P.turn.up <;> cases h₂ : Q.turn.up <;>
-      simp [h₁, h₂, endpoint, Fin.ext_iff] at hn he <;> split at he <;> simp at he
+      simp [h₁, h₂, Fin.succIf, Fin.ext_iff] at hn he <;> split at he <;> simp at he
   exact ext (compl_injective hc) (Turn.ext hr hu hs)
 
 end Pick

@@ -779,10 +779,10 @@ theorem sigOpt_mem : sigOpt ∈ Sep := by
       (by norm_num) (by norm_num) (by norm_num)
   simpa only [sigOpt, smul_add] using hconv
 
-private theorem phC_mul_star (k : Fin 4) : phC k * star (phC k) = 1 := by
+theorem phC_mul_star (k : Fin 4) : phC k * star (phC k) = 1 := by
   fin_cases k <;> simp [phC]
 
-private theorem star_phC_mul (k : Fin 4) : star (phC k) * phC k = 1 := by
+theorem star_phC_mul (k : Fin 4) : star (phC k) * phC k = 1 := by
   fin_cases k <;> simp [phC]
 
 private theorem dot_aOpt (k : Fin 4) :

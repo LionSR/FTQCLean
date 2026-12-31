@@ -237,21 +237,21 @@ theorem recover_image (o : Record J K V r T) (P : Pauli Q)
 matrix elements and linear combinations of trajectories with the same
 record. The input projector is part of the definition. -/
 def responses (o : Record J K V r T) (s : J ⊕ K → F2)
-    (F : Finset (Site J K Q V r T)) : Submodule ℂ (Op Q) :=
-  Submodule.span ℂ {U | ∃ M : Fin T → Op Q, (∀ t, (o.round F t).allows D.p D.a D.b (M t)) ∧
+    (F : Finset (Site J K Q V r T)) : Submodule ℂ (QubitOp Q) :=
+  Submodule.span ℂ {U | ∃ M : Fin T → QubitOp Q, (∀ t, (o.round F t).allows D.p D.a D.b (M t)) ∧
     U = D.recovery o s * evolve M * C.toStabCode.projector}
 
-theorem response {M : Fin T → Op Q} (h : ∀ t, (o.round F t).allows D.p D.a D.b (M t))
+theorem response {M : Fin T → QubitOp Q} (h : ∀ t, (o.round F t).allows D.p D.a D.b (M t))
     (s : J ⊕ K → F2) :
     D.recovery o s * evolve M * C.toStabCode.projector ∈ D.responses o s F :=
   Submodule.subset_span ⟨_,h,rfl⟩
 
-variable {U : Op Q} {s : J ⊕ K → F2}
+variable {U : QubitOp Q} {s : J ⊕ K → F2}
 
 /-- A response violating any linear constraint has a witness whose
 Pauli path realizes the *specified* terminal syndrome. -/
 theorem response_witness (hu : U ∈ D.responses o s F)
-    {L : Submodule ℂ (Op Q)} (hn : U ∉ L) :
+    {L : Submodule ℂ (QubitOp Q)} (hn : U ∉ L) :
     ∃ E : Fin (T + 1) → Pauli Q, E 0 = 1 ∧
       (∀ t : Fin T, (o.round F t).Step D.p D.a D.b (E t.castSucc) (E t.succ)) ∧
       s = Sum.elim (D.A *ᵥ (E (Fin.last T)).z) (D.B *ᵥ (E (Fin.last T)).x) ∧
@@ -287,7 +287,7 @@ theorem scalar (hu : U ∈ D.responses o s F) (hg : ¬ D.Mismatch o s F) :
 on every good set of charged faults the corrected Kraus matrix restricted
 to the code is a scalar times the identity on the code. No phase of the
 encoded information can leak into the observed or unobserved record. -/
-theorem coherent {M : Fin T → Op Q}
+theorem coherent {M : Fin T → QubitOp Q}
     (h : ∀ t, (o.round F t).allows D.p D.a D.b (M t))
     (hg : D.Good o F) (s : J ⊕ K → F2) :
     ∃ c : ℂ, D.recovery o s * evolve M * C.toStabCode.projector =
@@ -310,7 +310,7 @@ theorem good_of_lt_half {d : ℕ} (hd : C.toStabCode.DistGE d) (hf : 2 * #F < d)
 /-- **Full-distance quantum memory.** Recovery sees only the observed
 record and terminal syndrome. It is independent of the faulty locations,
 the chosen Kraus operators and the input state. -/
-theorem correct {M : Fin T → Op Q}
+theorem correct {M : Fin T → QubitOp Q}
     (h : ∀ t, (o.round F t).allows D.p D.a D.b (M t))
     {d : ℕ} (hd : C.toStabCode.DistGE d) (hf : 2 * #F < d) (s : J ⊕ K → F2) :
     ∃ c : ℂ, D.recovery o s * evolve M * C.toStabCode.projector =
@@ -320,7 +320,7 @@ theorem correct {M : Fin T → Op Q}
 /-- A physical fault set on which some allowed corrected branch could
 fail to be proportional to the identity on the code. -/
 def Failure (F : Finset (Site J K Q V r T)) : Prop :=
-  ∃ (o : Record J K V r T) (M : Fin T → Op Q) (s : J ⊕ K → F2),
+  ∃ (o : Record J K V r T) (M : Fin T → QubitOp Q) (s : J ⊕ K → F2),
     (∀ t, (o.round F t).allows D.p D.a D.b (M t)) ∧
     ¬ ∃ c : ℂ, D.recovery o s * evolve M * C.toStabCode.projector =
       c • C.toStabCode.projector

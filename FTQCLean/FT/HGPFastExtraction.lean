@@ -524,13 +524,14 @@ every bit and check of `H` has degree at most `D ≥ 1`, `hgp H H` admits a vali
 bare-ancilla extraction slot of `3 D + 2` time steps (down from `6 D` in `exists_xfirst_hgp`, and
 strictly shorter than even the `4 D + 1` greedy interleaved benchmark for `D ≥ 2`). -/
 theorem exists_evenOrder_hgp_threeD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (3 * D + 2))
       (τZ : ι × κ → Qb κ ι → Fin (3 * D + 2)),
       EvenOrder (hgpHX H H) (hgpHZ H H) τX τZ := by
   have heq : 2 * D + D + 2 = 3 * D + 2 := by omega
   have hrow : ∀ i, #(univ.filter fun j => H i j ≠ 0) ≤ D := fun i => by simpa [rn] using hrn i
-  have hcol : ∀ j, #(univ.filter fun i => H i j ≠ 0) ≤ D := fun j => by simpa [cn] using hcn j
+  have hcol : ∀ j, #(univ.filter fun i => H i j ≠ 0) ≤ D := fun j => by
+      simpa [FlipDecoder.nbr] using hcn j
   obtain ⟨τX, τZ, h⟩ := exists_evenOrder_hgp_asym hD hD hrow hcol hrow hcol
   exact ⟨fun c q => Fin.cast heq (τX c q), fun c q => Fin.cast heq (τZ c q),
     { two_le := by omega
@@ -547,7 +548,7 @@ theorem exists_evenOrder_hgp_threeD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ 
 König's theorem on `hgpHX H H` (row and column degrees at most `2 D`), improving `exists_xfirst_hgp`
 from `6 D` to `4 D + 2`. -/
 theorem exists_xfirst_hgp_fourD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (2 * D))
       (τZ : ι × κ → Qb κ ι → Fin (2 * D)),
       Valid (hgpHX H H) τX ∧ Valid (hgpHZ H H) τZ ∧
@@ -571,13 +572,14 @@ matching the exact degree lower bound `EvenOrder.row_weight_add_two_le_X`; `2 D 
 cutting `exists_xfirst_hgp` (`6 D`) by nearly `3×` and improving `exists_evenOrder_hgp_threeD`
 (`3 D + 2`) for every `D ≥ 2`. -/
 theorem exists_evenOrder_hgp_twoD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (2 * D + D % 2 + 2))
       (τZ : ι × κ → Qb κ ι → Fin (2 * D + D % 2 + 2)),
       EvenOrder (hgpHX H H) (hgpHZ H H) τX τZ := by
   have heq : D + D + D % 2 + 2 = 2 * D + D % 2 + 2 := by omega
   have hrow : ∀ i, #(univ.filter fun j => H i j ≠ 0) ≤ D := fun i => by simpa [rn] using hrn i
-  have hcol : ∀ j, #(univ.filter fun i => H i j ≠ 0) ≤ D := fun j => by simpa [cn] using hcn j
+  have hcol : ∀ j, #(univ.filter fun i => H i j ≠ 0) ≤ D := fun j => by
+      simpa [FlipDecoder.nbr] using hcn j
   obtain ⟨τX, τZ, h⟩ := exists_evenOrder_hgp_palindromic_asym hD hD hrow hcol hrow hcol
   exact ⟨fun c q => Fin.cast heq (τX c q), fun c q => Fin.cast heq (τZ c q),
     { two_le := by omega
@@ -592,7 +594,7 @@ theorem exists_evenOrder_hgp_twoD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D)
 
 /-- **Exact degree-optimal `EvenOrder` slot of depth `2 D + 2` for `hgp H H` with even `D ≥ 2`.** -/
 theorem exists_evenOrder_hgp_twoD_of_even {H : Matrix κ ι F2} {D : ℕ} (hD : 2 ≤ D)
-    (heven : Even D) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
+    (heven : Even D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (2 * D + 2))
       (τZ : ι × κ → Qb κ ι → Fin (2 * D + 2)),
       EvenOrder (hgpHX H H) (hgpHZ H H) τX τZ := by
@@ -637,7 +639,7 @@ set_option synthInstance.maxSize 4096 in
 `arXiv:1310.2984v3`, Sections 5 and 7; improves `PhysEff.exists_hgp_eff` from `S₀ = K' = 6 D` to
 `S₀ = K' = 3 D + 2` while keeping spread `sc = 2 D`). -/
 theorem exists_hgp_eff_threeD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (3 * D + 2))
       (τZ : ι × κ → Qb κ ι → Fin (3 * D + 2)),
       EvenOrder (hgpHX H H) (hgpHZ H H) τX τZ ∧
@@ -665,7 +667,7 @@ set_option synthInstance.maxSize 4096 in
 cuts `S₀ = K'` from `6 D` and `3 D + 2` down to the degree-optimal `2 D + (D % 2) + 2` while
 keeping spread `sc = 2 D`). -/
 theorem exists_hgp_eff_twoD {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (2 * D + D % 2 + 2))
       (τZ : ι × κ → Qb κ ι → Fin (2 * D + D % 2 + 2)),
       EvenOrder (hgpHX H H) (hgpHZ H H) τX τZ ∧

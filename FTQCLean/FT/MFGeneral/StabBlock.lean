@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.MFGeneral.StabJoint
 import FTQCLean.FT.GeneralCode.BlockBridge
 /-!
@@ -41,29 +42,18 @@ section Product
 variable {B ι lam : Type} [Fintype B] [DecidableEq B] [Fintype ι] [DecidableEq ι] [Fintype lam]
   [DecidableEq lam]
 
-/-- **The product of matrices over blocks**, from the qubits `B × ι` to the qubits `lam` for each
-block. -/
-def bk (K : B → Matrix (ι → F2) (lam → F2) ℂ) : Matrix (B × ι → F2) (B × lam → F2) ℂ :=
-  Matrix.of fun q x => ∏ b, K b (fun i => q (b, i)) fun j => x (b, j)
-
 omit [DecidableEq B] [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam] in
 /-- The product over the blocks as a tensor product. -/
-theorem bk_eq (K : B → Matrix (ι → F2) (lam → F2) ℂ) :
-    bk K = (Matrix.piKron K).submatrix (Register.blocks fun _ : B × ι => F2)
+theorem copyKron_eq (K : B → Matrix (ι → F2) (lam → F2) ℂ) :
+    copyKron K = (Matrix.piKron K).submatrix (Register.blocks fun _ : B × ι => F2)
       (Register.blocks fun _ : B × lam => F2) := rfl
 
 omit [Fintype lam] [DecidableEq lam] in
 /-- A product of Pauli operators acts on every block. -/
-theorem blockProd_mul_bk (M : B → Pauli ι) (K : B → Matrix (ι → F2) (lam → F2) ℂ) :
-    toMatrix (blockProd M) * bk K = bk fun b => toMatrix (M b) * K b := by
-  rw [Pauli.toMatrix_blockProd, bk_eq, bk_eq, Matrix.submatrix_mul_equiv, Matrix.piKron_mul]
-
-omit [DecidableEq B] [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam] in
-/-- Scalars of the blocks. -/
-theorem bk_smul (c : B → ℂ) (K : B → Matrix (ι → F2) (lam → F2) ℂ) :
-    (bk fun b => c b • K b) = (∏ b, c b) • bk K := by
-  ext q x
-  simp only [bk, of_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
+theorem blockProd_mul_copyKron (M : B → Pauli ι) (K : B → Matrix (ι → F2) (lam → F2) ℂ) :
+    toMatrix (blockProd M) * copyKron K = copyKron fun b => toMatrix (M b) * K b := by
+  rw [Pauli.toMatrix_blockProd, copyKron_eq, copyKron_eq, Matrix.submatrix_mul_equiv,
+    Matrix.piKron_mul]
 
 end Product
 
@@ -77,7 +67,7 @@ noncomputable def enc₁ (s : κ → F2) : Matrix (ι → F2) (lam → F2) ℂ :
 
 /-- **The states of the blocks `B` with the syndromes `σ`** (Gottesman, Definition 10.8). -/
 noncomputable def encP (σ : B → κ → F2) : Matrix (B × ι → F2) (B × lam → F2) ℂ :=
-  bk fun b => enc₁ F z (σ b)
+  copyKron fun b => enc₁ F z (σ b)
 
 /-- **The operator of the table for the syndromes `σ` of the blocks.** -/
 def errC (σ : B → κ → F2) : Pauli (B × ι) := blockProd fun b => F.dec (σ b)
@@ -103,7 +93,7 @@ omit [Fintype κ] in
 /-- The operator of the table for the syndromes. -/
 theorem toMatrix_errC (σ : B → κ → F2) :
     toMatrix (errC F σ) * encP F z 0 = encP F z σ := by
-  rw [errC, encP, blockProd_mul_bk]
+  rw [errC, encP, blockProd_mul_copyKron]
   simp only [Pi.zero_apply, dec_mul_enc₁]
   rfl
 
@@ -125,21 +115,21 @@ theorem gen_mul_encP (b : B) (k : κ) (σ : B → κ → F2) :
       map_mul, toMatrix_scalar, map_mul]
     simp only [Matrix.smul_mul, Matrix.one_mul, Matrix.mul_assoc, h1]
     rfl
-  rw [embedBlock_eq_blockProd, encP, blockProd_mul_bk]
+  rw [embedBlock_eq_blockProd, encP, blockProd_mul_copyKron]
   have h4 : (fun b' => toMatrix ((Pi.mulSingle b (F.gen k) : B → Pauli ι) b') *
       enc₁ F z (σ b')) = fun b' => (if b' = b then sgn (σ b k) else 1) • enc₁ F z (σ b') := by
     funext b'
     by_cases h : b' = b
     · rw [h, Pi.mulSingle_eq_same, h2, ite_eq_left rfl]
     · rw [Pi.mulSingle_eq_of_ne h, map_one, Matrix.one_mul, ite_eq_right h, one_smul]
-  rw [h4, bk_smul, prod_ite_eq' univ b fun _ => sgn (σ b k), ite_eq_left (mem_univ _)]
+  rw [h4, copyKron_smul, prod_ite_eq' univ b fun _ => sgn (σ b k), ite_eq_left (mem_univ _)]
 
 omit [Fintype κ] in
 /-- **The logical operators** act on the code states (Gottesman, Section 3.4.2). -/
 theorem lop_mul_encP_zero (P : Pauli (B × lam)) :
     toMatrix (lop F B P) * encP F z 0 = encP F z 0 * toMatrix P := by
   have h : encP F z (0 : B → κ → F2) = F.toLogicalFrame.blockPowerEnc z B := by
-    rw [encP, bk_eq, StabCode.LogicalFrame.blockPowerEnc]
+    rw [encP, copyKron_eq, StabCode.LogicalFrame.blockPowerEnc]
     simp only [Pi.zero_apply, enc₁_zero]
   rw [h]
   exact StabCode.LogicalFrame.toMatrix_toHom_mul_blockPowerEnc z _ (fun _ => rfl) (fun _ => rfl) P
@@ -188,7 +178,7 @@ theorem exists_mul_encP_zero {Cl : Type} [DecidableEq Cl] {cl : ι → Cl} (hF :
   refine ⟨Complex.I ^ E.phase.val * ∏ b, c b, ?_⟩
   conv_lhs => rw [eq_scalar_mul_blockProd_blockSlice E]
   rw [map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul, encP,
-    blockProd_mul_bk, mul_smul, encP, ← bk_smul]
+    blockProd_mul_copyKron, mul_smul, encP, ← copyKron_smul]
   simp only [Pi.zero_apply, hc]
 
 omit [Fintype κ] [DecidableEq ι] [DecidableEq lam] in
@@ -219,7 +209,7 @@ theorem sum_encP_mul_conjTranspose [DecidableEq κ] :
       (Matrix.piKron fun b => enc₁ F z (σ b) * (enc₁ F z (σ b))ᴴ).submatrix
         (Register.blocks fun _ : B × ι => F2) (Register.blocks fun _ : B × ι => F2) := by
     intro σ
-    rw [encP, bk_eq, Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv,
+    rw [encP, copyKron_eq, Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv,
       Matrix.piKron_conjTranspose, Matrix.piKron_mul]
   simp only [h2]
   ext q q'

@@ -99,7 +99,7 @@ theorem absorption_witness (Φ : Finset (Site Edge n)) {T : Finset (Fin n)}
 adversarial subset-domination law on the original path distribution. -/
 theorem absorption_rates {w : Finset (Site Edge n) → ℝ} {q : ℝ}
     (h : IsLocalStochastic w (fun _ => q)) :
-    IsLocalStochastic (ExRecCounting.pushWeight (fun Φ => bad s.wire Φ ∪ s.absorptionSources Φ) w)
+    IsLocalStochastic (fiberWeight (fun Φ => bad s.wire Φ ∪ s.absorptionSources Φ) w)
       (fun i => ((s.ports i).pairs : ℝ) * q ^ 2) := by
   simpa only [union_eq_left.mpr (s.absorption_subset _)] using s.gate_rates h
 

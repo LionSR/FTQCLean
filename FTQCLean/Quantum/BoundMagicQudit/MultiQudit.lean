@@ -25,7 +25,7 @@ This file closes that gap for every finite register of qudits of odd prime dimen
 * **Register-peeling reduction** (`exists_clifford_peel_unit`): every multi-qudit non-stabilizer
   pure state that is a nontrivial Weyl eigenvector is Clifford-equivalent (after relabelling) to
   `ψ' ⊗ |x₀⟩` with `ψ'` a non-stabilizer pure state on one fewer qudit.
-* **Pure states of `B_n` are stabilizer states** (`proj_mem_boundSet_iff_pureStab`): for every
+* **Pure states of `B_n` are stabilizer states** (`pureProj_mem_boundSet_iff_pureStab`): for every
   odd prime `d` and every finite register `κ`, a pure state lies in `boundSet d κ` if and only
   if it lies in `pureStab d κ` (arXiv:2611.41046, Lemma 2, for all `n` qudits).
 * **Multi-qudit fidelity gap and VFGE counterexample**
@@ -41,7 +41,7 @@ This file closes that gap for every finite register of qudits of odd prime dimen
 
 * Composite odd dimensions `d` (where `ZMod d` has zero divisors) and `d = 3` (where the
   Wigner-negative bound-magic example `σ` is not constructed) remain outside the scope of this
-  file; note that `exists_fidelity_gap_mem_boundSet`, `proj_mem_boundSet_iff_pureStab`, and
+  file; note that `exists_fidelity_gap_mem_boundSet`, `pureProj_mem_boundSet_iff_pureStab`, and
   `Reach.exists_fidelity_gap_of_not_pureStab` hold for every odd prime `d ≥ 3`.
 -/
 
@@ -56,14 +56,6 @@ universe u
 variable {d : ℕ} [NeZero d]
 
 /-! ### Helper lemmas on Weyl labels, `boundSet`, and relabelling -/
-
-section RectHelpers
-
-theorem proj_mulVec_rect {α β : Type*} [Fintype α] (A : Matrix β α ℂ) (v : α → ℂ) :
-    proj (A *ᵥ v) = A * proj v * Aᴴ := by
-  rw [proj, proj, star_mulVec, mul_vecMulVec, vecMulVec_mul]
-
-end RectHelpers
 
 section BasicHelpers
 
@@ -145,8 +137,8 @@ theorem tensorOp_zeroState :
   rw [zeroState, zeroState, zeroState, ← h0, single_elim]
 
 /-- On an empty register every unit vector defines the unique pure stabilizer state. -/
-theorem proj_mem_pureStab_of_isEmpty [IsEmpty κ] {ψ : (κ → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) : proj ψ ∈ pureStab d κ := by
+theorem pureProj_mem_pureStab_of_isEmpty [IsEmpty κ] {ψ : (κ → ZMod d) → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) : pureProj ψ ∈ pureStab d κ := by
   have h1 : IsClifford (1 : Op d κ) := by
     have := isClifford_weyl (d := d) (ι := κ) 0
     rwa [weyl_zero] at this
@@ -158,15 +150,15 @@ theorem proj_mem_pureStab_of_isEmpty [IsEmpty κ] {ψ : (κ → ZMod d) → ℂ}
     rfl
   ext s t
   rw [Subsingleton.elim s 0, Subsingleton.elim t 0]
-  simp only [proj, vecMulVec_apply, Pi.star_apply, zeroState, Matrix.single_apply,
+  simp only [pureProj, vecMulVec_apply, Pi.star_apply, zeroState, Matrix.single_apply,
     and_self, ↓reduceIte]
   rw [mul_comm, h0]
 
 theorem nonempty_of_not_pureStab {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hns : proj ψ ∉ pureStab d κ) : Nonempty κ := by
+    (hns : pureProj ψ ∉ pureStab d κ) : Nonempty κ := by
   by_contra h
   have : IsEmpty κ := not_nonempty_iff.mp h
-  exact hns (proj_mem_pureStab_of_isEmpty hψ)
+  exact hns (pureProj_mem_pureStab_of_isEmpty hψ)
 
 end BasicHelpers
 
@@ -616,10 +608,10 @@ is an eigenvector of some nontrivial Weyl operator `W_u`, then some Clifford `U`
 split off wire `i` as a computational basis state `|x₀⟩`, leaving a non-stabilizer pure state
 `ψ'` on the remaining wires `{j // j ≠ i}`. -/
 theorem exists_clifford_peel_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
-    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ)
     {u : Lab d κ} (hu : u ≠ 0) {lam : ℂ} (h : weyl u *ᵥ ψ = lam • ψ) :
     ∃ (i : κ) (U : Op d κ) (x₀ : ZMod d) (ψ' : ({j : κ // j ≠ i} → ZMod d) → ℂ),
-      IsClifford U ∧ star ψ' ⬝ᵥ ψ' = 1 ∧ proj ψ' ∉ pureStab d {j : κ // j ≠ i} ∧
+      IsClifford U ∧ star ψ' ⬝ᵥ ψ' = 1 ∧ pureProj ψ' ∉ pureStab d {j : κ // j ≠ i} ∧
       relabelMat d (splitEquiv i) *ᵥ (U *ᵥ ψ) = embed {j : κ // j ≠ i} (k x₀) *ᵥ ψ' := by
   obtain ⟨U, i, r, c, hU, hr, hc, hUc⟩ := exists_clifford_conj_single_Z hp h2 hu
   let φ := U *ᵥ ψ
@@ -670,7 +662,7 @@ theorem exists_clifford_peel_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
       rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, conjTranspose_relabelMat_mul,
         one_mulVec]
     rw [← h1, ← hfactor, h2', hφ1]
-  have hψ'ns : proj ψ' ∉ pureStab d κ' := by
+  have hψ'ns : pureProj ψ' ∉ pureStab d κ' := by
     rintro ⟨V, hV, hproj'⟩
     have hsingle : Matrix.single (k x₀) (k x₀) (1 : ℂ) =
         weyl (lab1 x₀ 0) * zeroState d Unit * (weyl (lab1 x₀ 0))ᴴ := by
@@ -678,14 +670,14 @@ theorem exists_clifford_peel_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
         funext t
         rw [eq_k t, weyl_lab1_mulVec_apply]
         simp [Pi.single_apply, k, sub_eq_zero, funext_iff]
-      rw [zeroState_eq_proj, ← proj_mulVec_eq, hvec]
+      rw [zeroState_eq_pureProj, ← pureProj_mulVec_rect, hvec]
       ext a b
-      simp only [proj, vecMulVec_apply, Pi.star_apply, Pi.single_apply, Matrix.single_apply]
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, Pi.single_apply, Matrix.single_apply]
       by_cases ha : a = k x₀ <;> by_cases hb : b = k x₀ <;> simp [ha, hb, eq_comm]
-    have hprojRel : proj (relabelMat d e *ᵥ φ) =
+    have hprojRel : pureProj (relabelMat d e *ᵥ φ) =
         tensorOp V (weyl (lab1 x₀ 0)) * zeroState d (κ' ⊕ Unit) *
           (tensorOp V (weyl (lab1 x₀ 0)))ᴴ := by
-      rw [hfactor, proj_mulVec_rect, embed_mul_mul_conjTranspose, hproj', hsingle,
+      rw [hfactor, pureProj_mulVec_rect, embed_mul_mul_conjTranspose, hproj', hsingle,
         ← tensorOp_zeroState, conjTranspose_tensorOp, tensorOp_mul, tensorOp_mul]
     let W : Op d κ := Uᴴ * (relabelMat d e.symm * tensorOp V (weyl (lab1 x₀ 0)) *
       (relabelMat d e.symm)ᴴ)
@@ -697,7 +689,7 @@ theorem exists_clifford_peel_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
         rw [mulVec_mulVec, conjTranspose_relabelMat_mul, one_mulVec]
       rw [← hφeq]
       simp only [φ, mulVec_mulVec, hU.conjTranspose_mul_self, one_mulVec]
-    rw [hψeq, proj_mulVec_rect, proj_mulVec_rect, hprojRel, conjTranspose_relabelMat]
+    rw [hψeq, pureProj_mulVec_rect, pureProj_mulVec_rect, hprojRel, conjTranspose_relabelMat]
     have hZ0 : relabelMat d e.symm * zeroState d (κ' ⊕ Unit) * (relabelMat d e.symm)ᴴ =
         zeroState d κ := zeroState_eq_relabel e.symm
     rw [← hZ0]
@@ -715,7 +707,7 @@ end Peel
 /-- Strong-induction worker for `exists_fidelity_gap_mem_boundSet`. -/
 private theorem exists_fidelity_gap_mem_boundSet_aux (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0) :
     ∀ (n : ℕ) {κ : Type u} [Fintype κ] [DecidableEq κ], Fintype.card κ = n →
-      ∀ {ψ : (κ → ZMod d) → ℂ}, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
+      ∀ {ψ : (κ → ZMod d) → ℂ}, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab d κ →
         ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -773,22 +765,22 @@ and every pure non-stabilizer state `ψ` (`|ψ⟩⟨ψ| ∉ pureStab d κ`), the
 `Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` for every `ρ ∈ boundSet d κ`. -/
 theorem exists_fidelity_gap_mem_boundSet (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
     {κ : Type u} [Fintype κ] [DecidableEq κ] {ψ : (κ → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
   exists_fidelity_gap_mem_boundSet_aux hp h2 (Fintype.card κ) rfl hψ hns
 
 /-- **Pure states of `B_n` are exactly the pure stabilizer states** (arXiv:2611.41046, Lemma 2,
 for every finite number of qudits of odd prime dimension `d`): for every unit vector `ψ` on a
 finite register `κ`, `|ψ⟩⟨ψ| ∈ boundSet d κ` if and only if `|ψ⟩⟨ψ| ∈ pureStab d κ`. -/
-theorem proj_mem_boundSet_iff_pureStab (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
+theorem pureProj_mem_boundSet_iff_pureStab (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
     {κ : Type u} [Fintype κ] [DecidableEq κ] {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ := by
+    pureProj ψ ∈ boundSet d κ ↔ pureProj ψ ∈ pureStab d κ := by
   constructor
   · intro hB
     by_contra hns
     obtain ⟨ε, hε, hgap⟩ := exists_fidelity_gap_mem_boundSet hp h2 hψ hns
-    have hle := hgap (proj ψ) hB
-    have h1 : star ψ ⬝ᵥ proj ψ *ᵥ ψ = 1 := by simp [proj_mulVec, hψ]
+    have hle := hgap (pureProj ψ) hB
+    have h1 : star ψ ⬝ᵥ pureProj ψ *ᵥ ψ = 1 := by simp [pureProj_mulVec, hψ]
     rw [h1, Complex.one_re] at hle
     linarith
   · intro hS
@@ -802,7 +794,7 @@ non-stabilizer target `ψ` (`|ψ⟩⟨ψ| ∉ pureStab d κ`), there is `ε > 0`
 theorem Reach.exists_fidelity_gap_of_not_pureStab (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
     {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀} (h₀ : ρ₀ ∈ boundSet d ι₀)
     {κ : Type} [Fintype κ] [DecidableEq κ] {ψ : (κ → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach ρ₀ κ X →
       (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   obtain ⟨ε, hε, hgap⟩ := exists_fidelity_gap_mem_boundSet hp h2 hψ hns
@@ -824,7 +816,7 @@ operator `X` produced by stabilizer operations from any number of copies of `σ`
 theorem wigner_negative_not_distillable_prime_all (hp : d.Prime) (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod d) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
+        star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab d κ →
         ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   have hodd : Odd d := hp.odd_of_ne_two (by omega)
@@ -840,16 +832,16 @@ multi-qudit pure non-stabilizer state `|ψ⟩⟨ψ|`. -/
 theorem wigner_negative_exact_not_distillable_prime_all (hp : d.Prime) (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op d κ), Reach σ κ X →
-        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab d κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   obtain ⟨σ, hσ, hW, hall⟩ := wigner_negative_not_distillable_prime_all hp h5
   refine ⟨σ, hσ, hW, fun κ _ _ X hX ψ hψ hns c hc hEq => ?_⟩
   obtain ⟨ε, hε, hgap⟩ := hall κ ψ hψ hns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul,
     hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
-  have htr : (proj ψ).trace = 1 := by
-    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr : (pureProj ψ).trace = 1 := by
+    rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 

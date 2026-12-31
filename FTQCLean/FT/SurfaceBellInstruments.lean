@@ -32,7 +32,7 @@ open SurfaceDual PatchRegister
 
 variable {m n T : ℕ}
 
-theorem orient_act (g : Pair n) {K V : Op (Patches m)} (a b : Sheet m)
+theorem orient_act (g : Pair n) {K V : QubitOp (Patches m)} (a b : Sheet m)
     (e : Scales (K * pa (rotateBoth g.rough a)) (pa b * V)) :
     Scales (g.oriented K * pa a) (pa (rotateBoth g.rough b) * g.oriented V) := by
   by_cases h : g.rough

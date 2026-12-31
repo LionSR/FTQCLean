@@ -25,18 +25,18 @@ namespace SyndromeTransfer.LocalChannel
 
 variable {V J : Type} [Fintype V] [DecidableEq V] [Fintype J]
   {m n D r f b : ℕ} {T : Fin m → Finset V} {S : Fin n → Finset V}
-  {K : Fin m → J → QOp V} {L : Fin n → J → QOp V} {η : ℝ} {mode : Charge}
+  {K : Fin m → J → QubitOp V} {L : Fin n → J → QubitOp V} {η : ℝ} {mode : Charge}
 
 /-- A bound on operator propagation. `R v` lists the allowed outputs for input site
 `v`. The forward and backward cardinality bounds need not coincide. -/
-structure Influence (U : QOp V) (R : V → Finset V) (f b : ℕ) : Prop where
+structure Influence (U : QubitOp V) (R : V → Finset V) (f b : ℕ) : Prop where
   isometry : Uᴴ * U = 1
   forward : ∀ v, #(R v) ≤ f
   backward : ∀ v, #{u | v ∈ R u} ≤ b
-  support : ∀ A : QOp V, ∀ X : Finset V, Matrix.IsSupportedOn (X := fun _ : V => F2) A X →
+  support : ∀ A : QubitOp V, ∀ X : Finset V, Matrix.IsSupportedOn (X := fun _ : V => F2) A X →
     Matrix.IsSupportedOn (X := fun _ : V => F2) (U * A * Uᴴ) (X.biUnion R)
 
-variable {U : QOp V} {R : V → Finset V}
+variable {U : QubitOp V} {R : V → Finset V}
 
 theorem Influence.spread (h : Influence U R f b) (ht : ∀ i, #(T i) ≤ r) (i : Fin m) :
     #((T i).biUnion R) ≤ r * f :=
@@ -66,11 +66,11 @@ theorem near_append (T : Fin m → Finset V) (S : Fin n → Finset V) (v : V) :
   simp only [near, card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
 
 /-- The composed channel uses an independent choice of Kraus index at each location. -/
-noncomputable def chain (K : Fin m → J → QOp V) : KrausFamily (V → F2) (V → F2) :=
+noncomputable def chain (K : Fin m → J → QubitOp V) : KrausFamily (V → F2) (V → F2) :=
   KrausFamily.mk (Fin m → J) (ordered K)
 
 omit [Fintype J] in
-theorem ordered_append (K : Fin m → J → QOp V) (L : Fin n → J → QOp V)
+theorem ordered_append (K : Fin m → J → QubitOp V) (L : Fin n → J → QubitOp V)
     (u : Fin m → J) (v : Fin n → J) :
     ordered (Fin.append K L) (Fin.append u v) = ordered K u * ordered L v := by
   rw [ordered, List.ofFn_add, List.prod_append]
@@ -78,7 +78,7 @@ theorem ordered_append (K : Fin m → J → QOp V) (L : Fin n → J → QOp V)
     Fin.append K L (Fin.castAdd n i) (Fin.append u v (Fin.castAdd n i))).prod * _ = _
   simp only [Fin.append_left, Fin.append_right, ordered]
 
-theorem chain_append (K : Fin m → J → QOp V) (L : Fin n → J → QOp V) :
+theorem chain_append (K : Fin m → J → QubitOp V) (L : Fin n → J → QubitOp V) :
     (chain (Fin.append K L)).map = (chain K).map ∘ₗ (chain L).map := by
   refine LinearMap.ext fun x => ?_
   rw [LinearMap.comp_apply, ← KrausFamily.map_comp, KrausFamily.map_apply, KrausFamily.map_apply]
@@ -105,11 +105,11 @@ theorem Noise.append (hK : Noise T K η mode) (hL : Noise S L η mode) :
     · simpa only [Fin.append_right] using hL.small j
 
 /-- Push a location to the output of an ideal unitary. -/
-noncomputable def push (U : QOp V) (K : Fin m → J → QOp V) (i : Fin m) (j : J) :=
+noncomputable def push (U : QubitOp V) (K : Fin m → J → QubitOp V) (i : Fin m) (j : J) :=
   U * K i j * Uᴴ
 
 omit [Fintype J] in
-theorem ordered_push (hU : Uᴴ * U = 1) (K : Fin m → J → QOp V) (u : Fin m → J) :
+theorem ordered_push (hU : Uᴴ * U = 1) (K : Fin m → J → QubitOp V) (u : Fin m → J) :
     ordered (push U K) u * U = U * ordered K u := by
   induction m with
   | zero => simp [ordered]
@@ -119,7 +119,7 @@ theorem ordered_push (hU : Uᴴ * U = 1) (K : Fin m → J → QOp V) (u : Fin m 
     rw [Matrix.mul_assoc, hi, ← Matrix.mul_assoc, Matrix.mul_assoc _ Uᴴ, hU, Matrix.mul_one,
       Matrix.mul_assoc]
 
-theorem map_push (hU : Uᴴ * U = 1) (K : Fin m → J → QOp V) :
+theorem map_push (hU : Uᴴ * U = 1) (K : Fin m → J → QubitOp V) :
     (chain (push U K)).map ∘ₗ (KrausFamily.single U).map =
       (KrausFamily.single U).map ∘ₗ (chain K).map := by
   refine LinearMap.ext fun x => ?_
@@ -133,7 +133,7 @@ theorem map_push (hU : Uᴴ * U = 1) (K : Fin m → J → QOp V) :
   simp only [Matrix.mul_assoc]
   rw [hh, ← Matrix.mul_assoc (ordered (push U K) i), ordered_push hU, Matrix.mul_assoc]
 
-private theorem sum_push (hU : Uᴴ * U = 1) (A : J → QOp V) :
+private theorem sum_push (hU : Uᴴ * U = 1) (A : J → QubitOp V) :
     ∑ j, (U * A j * Uᴴ)ᴴ * (U * A j * Uᴴ) = U * (∑ j, (A j)ᴴ * A j) * Uᴴ := by
   rw [Matrix.mul_sum, Matrix.sum_mul]
   refine sum_congr rfl fun j _ => ?_
@@ -141,7 +141,7 @@ private theorem sum_push (hU : Uᴴ * U = 1) (A : J → QOp V) :
   rw [← Matrix.mul_assoc Uᴴ U, hU, Matrix.one_mul]
 
 /-- Conjugation cannot increase the diamond distance to the identity. -/
-theorem diamondNorm_push_le (hU : Uᴴ * U = 1) (K : Fin m → J → QOp V) (i : Fin m) :
+theorem diamondNorm_push_le (hU : Uᴴ * U = 1) (K : Fin m → J → QubitOp V) (i : Fin m) :
     diamondNorm ((KrausFamily.mk J (push U K i)).map - LinearMap.id) ≤
       diamondNorm ((KrausFamily.mk J (K i)).map - LinearMap.id) := by
   have hu := mul_eq_one_comm.mp hU
@@ -203,19 +203,19 @@ theorem Noise.push (hK : Noise T K η mode) (h : Influence U R f b) :
 followed by a sequence of local errors of arity at most `r`, with at most `D` of
 them meeting any site. `J` is the common Kraus label set for a single location. -/
 structure Effective (J : Type) [Fintype J] (P : KrausFamily (V → F2) (V → F2))
-    (W : QOp V) (D r : ℕ) (η : ℝ) (mode : Charge := .paired) : Prop where
+    (W : QubitOp V) (D r : ℕ) (η : ℝ) (mode : Charge := .paired) : Prop where
   isometry : Wᴴ * W = 1
-  decomp : ∃ (m : ℕ) (T : Fin m → Finset V) (K : Fin m → J → QOp V),
+  decomp : ∃ (m : ℕ) (T : Fin m → Finset V) (K : Fin m → J → QubitOp V),
     Noise T K η mode ∧ (∀ v, #(near T v) ≤ D) ∧ (∀ i, #(T i) ≤ r) ∧
     P.map = (chain K).map ∘ₗ (KrausFamily.single W).map
 
-variable {P : KrausFamily (V → F2) (V → F2)} {W : QOp V}
+variable {P : KrausFamily (V → F2) (V → F2)} {W : QubitOp V}
 
 /-- A noiseless starting point, with no error locations. -/
 theorem Effective.start (J : Type) [Fintype J] (hW : Wᴴ * W = 1) (η : ℝ) :
     Effective J (KrausFamily.single W) W 0 1 η mode := by
   let T : Fin 0 → Finset V := Fin.elim0
-  let K : Fin 0 → J → QOp V := Fin.elim0
+  let K : Fin 0 → J → QubitOp V := Fin.elim0
   refine ⟨hW, 0, T, K, ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0⟩, ?_,
     fun i => i.elim0, ?_⟩
   · intro v
@@ -263,14 +263,14 @@ theorem Effective.mono (h : Effective J P W D r η mode) {D' r' : ℕ} (hD : D �
   exact ⟨h.isometry, m, T, K, hK, fun v => (hd v).trans hD, fun i => (hs i).trans hr, he⟩
 
 /-- One ideal layer of disjoint local gates with an explicit arity bound. -/
-structure Layer (T : Fin m → Finset V) (G : Fin m → QOp V) (r : ℕ) : Prop where
+structure Layer (T : Fin m → Finset V) (G : Fin m → QubitOp V) (r : ℕ) : Prop where
   arity : 1 ≤ r
   size : ∀ i, #(T i) ≤ r
   disjoint : ∀ i j, i ≠ j → Disjoint (T i) (T j)
   unitary : ∀ i, (G i)ᴴ * G i = 1
   support : ∀ i, Matrix.IsSupportedOn (X := fun _ : V => F2) (G i) (T i)
 
-variable {G : Fin m → QOp V}
+variable {G : Fin m → QubitOp V}
 
 /-- A live gate on `v` supplies all possible outputs. An idle site influences itself. -/
 def mates (T : Fin m → Finset V) (v : V) : Finset V :=
@@ -319,7 +319,7 @@ theorem Layer.cover (h : Layer T G r) (X : Finset V) (i : Fin m) :
 
 theorem Layer.influence (h : Layer T G r) : Influence (List.ofFn G).prod (mates T) r r := by
   constructor
-  · refine List.prod_induction (fun A : QOp V => Aᴴ * A = 1) ?_ ?_ ?_
+  · refine List.prod_induction (fun A : QubitOp V => Aᴴ * A = 1) ?_ ?_ ?_
     · intro A B hA hB
       rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA, Matrix.one_mul, hB]
     · rw [conjTranspose_one, Matrix.one_mul]
@@ -335,10 +335,10 @@ theorem Layer.influence (h : Layer T G r) : Influence (List.ofFn G).prod (mates 
     exact h.card_mates v
   · intro A X hA
     let Y := X.biUnion (mates T)
-    let supported (B : QOp V) := Matrix.IsSupportedOn (X := fun _ : V => F2) B Y
+    let supported (B : QubitOp V) := Matrix.IsSupportedOn (X := fun _ : V => F2) B Y
     have hs : X ⊆ Y := fun v hv => mem_biUnion.mpr ⟨v, hv, mem_mates.mpr (Or.inl rfl)⟩
     refine List.prod_induction (l := List.ofFn G)
-      (fun U : QOp V => ∀ B, supported B → supported (U * B * Uᴴ))
+      (fun U : QubitOp V => ∀ B, supported B → supported (U * B * Uᴴ))
       ?_ ?_ ?_ A (hA.mono hs)
     · intro U W hU hW B hB
       have hx := hU _ (hW B hB)
@@ -383,7 +383,7 @@ theorem Layer.interleaved (h : Layer T G r) (hK : Noise T K η mode) (u : Fin m 
     simp only [Matrix.mul_assoc]
 
 /-- Actual noisy layer with explicit physical Kraus operators `K i j * G i`. -/
-noncomputable def noisy (G : Fin m → QOp V) (K : Fin m → J → QOp V) :
+noncomputable def noisy (G : Fin m → QubitOp V) (K : Fin m → J → QubitOp V) :
     KrausFamily (V → F2) (V → F2) :=
   chain fun i j => K i j * G i
 
@@ -421,10 +421,10 @@ theorem Effective.layer {t : ℕ} (h : Effective J P W (∑ i ∈ range t, r ^ i
 /-- A finite sequence of actual noisy layers, each specified gate by gate. The index
 `t` is depth. The pair of outputs comprises the noisy channel and the ideal unitary. -/
 inductive Circuit (J : Type) [Fintype J] (V : Type) [Fintype V] [DecidableEq V]
-    (r : ℕ) (η : ℝ) (mode : Charge) : ℕ → KrausFamily (V → F2) (V → F2) → QOp V → Prop
+    (r : ℕ) (η : ℝ) (mode : Charge) : ℕ → KrausFamily (V → F2) (V → F2) → QubitOp V → Prop
   | empty : Circuit J V r η mode 0 (KrausFamily.single 1) 1
-  | next {t m : ℕ} {P : KrausFamily (V → F2) (V → F2)} {W : QOp V}
-      {T : Fin m → Finset V} {G : Fin m → QOp V} {K : Fin m → J → QOp V}
+  | next {t m : ℕ} {P : KrausFamily (V → F2) (V → F2)} {W : QubitOp V}
+      {T : Fin m → Finset V} {G : Fin m → QubitOp V} {K : Fin m → J → QubitOp V}
       (prev : Circuit J V r η mode t P W) (hg : Layer T G r) (hk : Noise T K η mode) :
       Circuit J V r η mode (t + 1) ((noisy G K).comp P) ((List.ofFn G).prod * W)
 

@@ -298,10 +298,10 @@ theorem prob_le_of_witness {w : Finset Ev → ℝ} {π : Ev → ℝ} (hw : IsLoc
     (𝒲 : Finset (Finset Pos)) (E : Finset Ev → Prop) [DecidablePred E]
     (hE : ∀ Ψ, E Ψ → ∃ W ∈ 𝒲, W ⊆ Ψ.image pos) :
     ∑ Ψ with E Ψ, w Ψ ≤ ∑ W ∈ 𝒲, P ^ #W := by
-  have himg : ∀ Ψ : Finset Ev, eventFaultPath (fun e => {pos e}) Ψ = Ψ.image pos := by
+  have himg : ∀ Ψ : Finset Ev, Ψ.biUnion (fun e => {pos e}) = Ψ.image pos := by
     intro Ψ
     ext x
-    simp [eventFaultPath, mem_biUnion, eq_comm]
+    simp [mem_biUnion, eq_comm]
   calc ∑ Ψ with E Ψ, w Ψ
       ≤ ∑ Ψ ∈ 𝒲.biUnion (fun W => univ.filter fun Ψ => W ⊆ Ψ.image pos), w Ψ := by
         refine sum_le_sum_of_subset_of_nonneg (fun Ψ hΨ => ?_) fun Ψ _ _ => hw.nonneg Ψ

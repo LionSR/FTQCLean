@@ -144,7 +144,8 @@ theorem skprod_mulVec_eq_zero {L : Type} (β had ph dg : L → Bool) (m : L → 
     funext s
     rw [place1_mulVec_apply, Pi.zero_apply]
     refine Finset.sum_eq_zero fun z _ => ?_
-    simp only [ket0bra, Matrix.of_apply]
+    have hk := Matrix.single_zero_one_apply
+    rw [hk]
     split_ifs with h
     · rw [hz _ (by rw [Function.update_self, h.2]; decide), mul_zero]
     · rw [zero_mul]
@@ -180,7 +181,7 @@ theorem isSupportedOn_liftM {g : Q₀ → Q} (hg : Function.Injective g)
         exact hK.1 _ _ ⟨u, fun hu => hv ((hm u).2 hu), hne⟩
       · exact absurd (hoff v fun u e => hr ⟨u, e⟩) hne
     · rfl
-  · have ho : ∀ {a b : Q → F2}, (∀ v ∉ S.map ⟨g, hg⟩, a v = b v) → DistillTower.Off g a b :=
+  · have ho : ∀ {a b : Q → F2}, (∀ v ∉ S.map ⟨g, hg⟩, a v = b v) → F2.EqOffRange g a b :=
       fun h v hv => h v fun hm' => by
         obtain ⟨u, -, rfl⟩ := Finset.mem_map.1 hm'
         exact hv u rfl

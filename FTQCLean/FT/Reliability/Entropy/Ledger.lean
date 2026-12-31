@@ -84,7 +84,8 @@ theorem ledger (hn : ∀ t, IsKrausCPTP (N t)) (hc : ∀ t, (C t).IsTP)
 /-- Bell readout after a schedule of supplies of zero qubits. -/
 theorem bell_ledger [NeZero r] (hn : ∀ t, IsKrausCPTP (N t))
     {u : ℕ → ℕ} {U : ∀ t, Gate d (u t)} (hu : ∀ t, (U t)ᴴ * U t = 1)
-    (hp : ρ.PosSemidef) (ht : ρ.trace = 1) (hm : partialTraceRight ρ = mixed r)
+    (hp : ρ.PosSemidef) (ht : ρ.trace = 1) (hm : partialTraceRight ρ
+      = Matrix.maximallyMixedOn (dA := r))
     (hw : ∀ t, 0 ≤ w t) (hx : ∀ t, 0 ≤ x t) (hl : ∀ t, Step (N t) (w t) (x t) (y t))
     (T : ℕ) {D : Map d r} (hd : IsKrausCPTP D) :
     let A := idTensorMap D (run N (fun t ↦ fresh (U t)) ρ T)
@@ -97,12 +98,12 @@ theorem bell_ledger [NeZero r] (hn : ∀ t, IsKrausCPTP (N t))
   have hD := idTensorMapLM_isKrausCPTP (δ := Fin r) hd
   have ha : A.PosSemidef := hD.map_posSemidef hs
   have ta : A.trace = 1 := (hD.trace_map _).trans ts
-  have hh : partialTraceRight A = mixed r := by
+  have hh : partialTraceRight A = Matrix.maximallyMixedOn (dA := r) := by
     unfold A
     rw [_root_.partialTraceRight_idTensorMap hd.trace_map, marginal hn hc, hm]
   have h := ledger hn hc hp ht hw hx hl T
     ((bell ha ta hh).trans (coherentInfo_idTensorMap_le hd hs ts))
-  rw [hm, mixed, stateEntropy_maximallyMixed, funext (fresh_cost U)] at h
+  rw [hm, Matrix.maximallyMixedOn, stateEntropy_maximallyMixed, funext (fresh_cost U)] at h
   exact h
 
 theorem phase_step {v : ℝ} (hv : 0 < v) (hw : v ≤ 1) :

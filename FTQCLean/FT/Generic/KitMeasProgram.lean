@@ -147,9 +147,12 @@ theorem phaseM_eq (j : ZMod 4) : MemEC.phaseM j = Wire.phaseM j := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp
 
 /-- The operator `|0⟩⟨b|` of a preparation. -/
-theorem ket0bra_eq (b : F2) : ket0bra b = MLoc.ketbra (fun y => if y = 0 then 1 else 0) b := by
+theorem ket0bra_eq (b : F2) : Matrix.single (0 : F2) b
+    (1 : ℂ) = Matrix.ketbra (fun y => if y = 0 then 1 else 0) b := by
+  have hk := Matrix.single_zero_one_apply b
   ext x y
-  simp only [ket0bra, MLoc.ketbra, Matrix.of_apply]
+  rw [hk]
+  simp only [Matrix.ketbra, Matrix.of_apply]
   by_cases h : x = 0
   · by_cases h' : y = b
     · rw [ite_eq_left ⟨h, h'⟩, ite_eq_left h', ite_eq_left h]
@@ -157,9 +160,9 @@ theorem ket0bra_eq (b : F2) : ket0bra b = MLoc.ketbra (fun y => if y = 0 then 1 
   · rw [ite_eq_right fun e => h e.1, ite_eq_right h, ite_self]
 
 /-- The operator `T|+⟩⟨b|` of a preparation of a magic state. -/
-theorem ketAbra_eq (b : F2) : ketAbra b = MLoc.ketbra MLoc.tAmp b := by
+theorem ketAbra_eq (b : F2) : ketAbra b = Matrix.ketbra MLoc.tAmp b := by
   ext x y
-  simp only [ketAbra, MLoc.ketbra, Matrix.of_apply]
+  simp only [ketAbra, Matrix.ketbra, Matrix.of_apply]
   refine if_congr Iff.rfl ?_ rfl
   rcases F2.eq_zero_or_eq_one x with rfl | rfl
   · rw [magicAmp, MLoc.tAmp, ite_eq_left rfl, ite_eq_right zero_ne_one, mul_one, one_div]

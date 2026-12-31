@@ -32,7 +32,7 @@ section
 
 open FactoryProbes (lift lift_mul lift_mulVec_fiber)
 open PairedReplacement (Input Output Bank Probe Lane LaneSite Spectator SpareBank splitFlags)
-open ElementaryReplacement (WithWork appendScratch coordinates)
+open ElementaryReplacement (WithWork appendScratch)
 open AddressedFaultSupport
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
@@ -305,12 +305,12 @@ private theorem localProgram_supported (j : I) :
 
 private theorem schedule_eq_cell (j : I) (u : Words)
     (hz : u.2.2 = 0) (hf : ∀ i ≠ j, u.2.1.1 i = 0) :
-    ElementarySwap.schedulePerm p (ElementarySwap.steps p (coordinates I)) (wires p u) =
+    ElementarySwap.schedulePerm p (ElementarySwap.steps p (Fintype.univList I)) (wires p u) =
       ElementarySwap.schedulePerm p (ElementarySwap.cellSteps p j) (wires p u) := by
   classical
   funext ⟨i, port⟩
-  have hn : (coordinates I).Nodup := Finset.nodup_toList _
-  have hi : i ∈ coordinates I := by simp [coordinates]
+  have hn : (Fintype.univList I).Nodup := Finset.nodup_toList _
+  have hi : i ∈ Fintype.univList I := by simp [Fintype.univList]
   rw [ElementarySwap.steps_at p _ hn, ElementarySwap.cellSteps_at, ite_eq_left hi]
   by_cases hij : i = j
   · rw [ite_eq_left hij]
@@ -320,7 +320,7 @@ private theorem schedule_eq_cell (j : I) (u : Words)
 
 private theorem eval_on_local_flags (j : I) (a : Word → ℂ) (η : Residue → Rest → ℂ)
     (hη : ∀ v s, η v s ≠ 0 → v.2 = 0 ∧ ∀ i ≠ j, v.1.1 i = 0) :
-    workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *ᵥ workKet p a η =
+    workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *ᵥ workKet p a η =
       workOp p (localProgram p j) *ᵥ workKet p a η := by
   funext x
   rw [workOp, workOp, lift_mulVec_fiber, lift_mulVec_fiber]
@@ -350,7 +350,7 @@ structure SwapCut where
   before : List (Gate Sys)
   gate : Gate Sys
   after : List (Gate Sys)
-  cut : ElementarySwap.addressedSteps p (coordinates I) = before ++ gate :: after
+  cut : ElementarySwap.addressedSteps p (Fintype.univList I) = before ++ gate :: after
   replacement : Matrix Basis Basis ℂ
   support : replacement ∈ ManyBody.supportedOperators Sys gate.ports
 
@@ -436,7 +436,7 @@ private noncomputable def selectedBank (C D : Set Word) : Fault p C D → Matrix
   | .swap _ => PairedReplacement.predicateBank p C D
 
 private noncomputable def selectedProgram (C D : Set Word) : Fault p C D → Matrix Basis Basis ℂ
-  | .predicate _ _ => eval (ElementarySwap.addressedSteps p (coordinates I))
+  | .predicate _ _ => eval (ElementarySwap.addressedSteps p (Fintype.univList I))
   | .swap loc => eval loc.after * loc.replacement * eval loc.before
 
 private noncomputable def unrecorded (C D : Set Word) (fault : Fault p C D) :
@@ -467,7 +467,7 @@ copy, scratch attachment, selection and final flag report are retained. -/
 noncomputable def predicateBranchWithProgram (B : Matrix (Bank I p) (Bank I p) ℂ)
     (f : Word) : Matrix Work (Input R I p) ℂ :=
   projectReport p f *
-    (workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+    (workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
       (Matrix.basisInclusion (appendScratch p) * byBank p B))
 
 theorem branch_predicate_eq_program (C D : Set Word) (j : I) (loc : PredicateCut p C D)
@@ -492,7 +492,7 @@ private theorem local_factor (C D : Set Word) (fault : Fault p C D) (a : Word �
       eval_on_local_flags p j a _ hlocal, hlocal⟩
   | swap loc =>
     obtain ⟨j, _, hports, E, hE, heq⟩ := ElementarySwap.replace_one_elementary p
-      (coordinates I) loc.before loc.after loc.gate loc.cut loc.replacement loc.support
+      (Fintype.univList I) loc.before loc.after loc.gate loc.cut loc.replacement loc.support
     have hlocal := compiledWeight_local p C D j (PairedReplacement.predicateBank p C D)
       (fun raw b hraw hb i _ => congrFun (idealBank_off p C D raw hraw b hb) i) η hη
     refine ⟨j, E * localProgram p j, hports, mul_mem hE (localProgram_supported p j), ?_, hlocal⟩
@@ -541,7 +541,7 @@ theorem branch_outputSlice (C D : Set Word) (fault : Fault p C D) (a : Word → 
 agrees with the earlier factory interface, on all input flag words. -/
 theorem swapColumns_factor :
     ElementaryReplacement.swapColumns p R =
-      workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+      workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
         Matrix.basisInclusion (appendScratch p) := by
   apply Matrix.ext
   intro y x

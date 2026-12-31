@@ -56,17 +56,18 @@ namespace WaitingAncillas
 
 /-- A qubit map is the sum over the matrix units `|a⟩⟨b|` of the input and `|c⟩⟨d|` of the output
 of the sandwiches `X ↦ |c⟩⟨a| X |b⟩⟨d|`. -/
-theorem eq_sum_smul_sandwich_single (Ψ : M2 →ₗ[ℂ] M2) :
+theorem eq_sum_smul_sandwich_single (Ψ : QubitMat →ₗ[ℂ] QubitMat) :
     Ψ = ∑ p : (ZMod 2 × ZMod 2) × ZMod 2 × ZMod 2,
       Ψ (Matrix.single p.1.1 p.1.2 1) p.2.1 p.2.2 •
-        sandwich (Matrix.single p.2.1 p.1.1 (1 : ℂ) : M2) (Matrix.single p.2.2 p.1.2 1) := by
+        sandwich (Matrix.single p.2.1 p.1.1 (1 : ℂ) : QubitMat) (Matrix.single p.2.2 p.1.2 1) := by
   refine LinearMap.ext fun X => ?_
   have hX : X = ∑ q : ZMod 2 × ZMod 2, X q.1 q.2 • Matrix.single q.1 q.2 (1 : ℂ) := by
     rw [Fintype.sum_prod_type]
     conv_lhs => rw [matrix_eq_sum_single X]
     refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
     rw [smul_single, smul_eq_mul, mul_one]
-  have hM : ∀ M : M2, M = ∑ q : ZMod 2 × ZMod 2, M q.1 q.2 • Matrix.single q.1 q.2 (1 : ℂ) := by
+  have hM : ∀ M : QubitMat, M = ∑ q : ZMod 2 × ZMod 2, M q.1 q.2 • Matrix.single q.1 q.2 (1 : ℂ) :=
+      by
     intro M
     rw [Fintype.sum_prod_type]
     conv_lhs => rw [matrix_eq_sum_single M]
@@ -84,7 +85,7 @@ theorem eq_sum_smul_sandwich_single (Ψ : M2 →ₗ[ℂ] M2) :
 
 /-- **From Hilbert-Schmidt to diamond norm on a qubit**: if the images of the four matrix units
 have squared Hilbert-Schmidt norm at most `c ^ 2`, the diamond norm is at most `16 c`. -/
-theorem diamondNorm_le_of_hsNormSq_single_le {Ψ : M2 →ₗ[ℂ] M2} {c : ℝ} (hc : 0 ≤ c)
+theorem diamondNorm_le_of_hsNormSq_single_le {Ψ : QubitMat →ₗ[ℂ] QubitMat} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ a b, hsNormSq (Ψ (Matrix.single a b 1)) ≤ c ^ 2) : diamondNorm Ψ ≤ 16 * c := by
   have hentry : ∀ a b x y, ‖Ψ (Matrix.single a b 1) x y‖ ≤ c := by
     intro a b x y
@@ -92,7 +93,7 @@ theorem diamondNorm_le_of_hsNormSq_single_le {Ψ : M2 →ₗ[ℂ] M2} {c : ℝ} 
     rw [← Complex.normSq_eq_norm_sq]
     exact (entry_normSq_le_hsNormSq _ x y).trans (h a b)
   have hsum : ∀ (s : Finset ((ZMod 2 × ZMod 2) × ZMod 2 × ZMod 2))
-      (F : (ZMod 2 × ZMod 2) × ZMod 2 × ZMod 2 → M2 →ₗ[ℂ] M2),
+      (F : (ZMod 2 × ZMod 2) × ZMod 2 × ZMod 2 → QubitMat →ₗ[ℂ] QubitMat),
       diamondNorm (∑ p ∈ s, F p) ≤ ∑ p ∈ s, diamondNorm (F p) := by
     intro s F
     induction s using Finset.induction_on with
@@ -111,7 +112,7 @@ theorem diamondNorm_le_of_hsNormSq_single_le {Ψ : M2 →ₗ[ℂ] M2} {c : ℝ} 
 
 section NonUnital
 
-variable {K : KrausFamily (ZMod 2) (ZMod 2)} {ρ : M2}
+variable {K : KrausFamily (ZMod 2) (ZMod 2)} {ρ : QubitMat}
 
 /-- **Waiting under any non-unital channel, in diamond norm** (Gottesman, Section 15.4.3,
 p. 294). Let `ρ` be a state fixed by the channel `K`. Then `k` steps of `K` differ from the
@@ -132,7 +133,7 @@ theorem diamondNorm_pow_sub_prepMap_le (hK : K.IsTP) (hρ : ρ.PosSemidef) (hρ1
   have hsq : (2 * √(factor K.map) ^ k) ^ 2 = factor K.map ^ k * 4 := by
     rw [mul_pow, ← pow_mul, mul_comm k 2, pow_mul, Real.sq_sqrt hμ]
     ring
-  have hE : hsNormSq (Matrix.single a b (1 : ℂ) : M2) = 1 := by
+  have hE : hsNormSq (Matrix.single a b (1 : ℂ) : QubitMat) = 1 := by
     unfold hsNormSq
     rw [sum_eq_single a (fun x _ hx => sum_eq_zero fun y _ => by
         rw [single_apply_of_row_ne (Ne.symm hx), map_zero]) (by simp),
@@ -140,17 +141,17 @@ theorem diamondNorm_pow_sub_prepMap_le (hK : K.IsTP) (hρ : ρ.PosSemidef) (hρ1
         rw [single_apply_of_col_ne _ _ (Ne.symm hy), map_zero]) (by simp),
       single_apply_same, map_one]
   have heq : (K.map ^ k - prepMap ρ) (Matrix.single a b 1) =
-      K.map^[k] (Matrix.single a b 1 - (Matrix.single a b (1 : ℂ) : M2).trace • ρ) := by
+      K.map^[k] (Matrix.single a b 1 - (Matrix.single a b (1 : ℂ) : QubitMat).trace • ρ) := by
     rw [LinearMap.sub_apply, prepMap_apply, ← pow_apply_eq_iterate, map_sub, map_smul, hfix]
   rw [heq, hsq]
   refine (hP.isContraction.hsNormSq_iterate_le hμ k ?_).trans
     (mul_le_mul_of_nonneg_left ?_ (pow_nonneg hμ k))
   · rw [trace_sub, trace_smul, hρ1, smul_eq_mul, mul_one, sub_self]
-  · have hpar := hsNormSq_add_add_hsNormSq_sub (Matrix.single a b (1 : ℂ) : M2)
-      ((Matrix.single a b (1 : ℂ) : M2).trace • ρ)
+  · have hpar := hsNormSq_add_add_hsNormSq_sub (Matrix.single a b (1 : ℂ) : QubitMat)
+      ((Matrix.single a b (1 : ℂ) : QubitMat).trace • ρ)
     have hnn := hsNormSq_nonneg
-      ((Matrix.single a b (1 : ℂ) : M2) + (Matrix.single a b (1 : ℂ) : M2).trace • ρ)
-    have hle : hsNormSq ((Matrix.single a b (1 : ℂ) : M2).trace • ρ) ≤ 1 := by
+      ((Matrix.single a b (1 : ℂ) : QubitMat) + (Matrix.single a b (1 : ℂ) : QubitMat).trace • ρ)
+    have hle : hsNormSq ((Matrix.single a b (1 : ℂ) : QubitMat).trace • ρ) ≤ 1 := by
       by_cases hab : a = b
       · subst hab
         rw [trace_single_eq_same, one_smul]
@@ -209,9 +210,9 @@ a used qubit sit for `k` steps under `K`, where `(1 - μ) k ≥ 2 log (64 N_P / 
 within `ε + δ`. -/
 theorem exists_fixedState_diamondNorm_sem_wait_sub_target_le (hK : K.IsTP)
     (hnon : K.map half ≠ half) :
-    factor K.map < 1 ∧ ∃ ρ : M2, ρ.PosSemidef ∧ ρ.trace = 1 ∧ K.map ρ = ρ ∧ ρ ≠ half ∧
-      (∀ σ : M2, σ.trace = 1 → K.map σ = σ → σ = ρ) ∧
-      ∀ {C : List (Step ι)}, GatesBounded C → ∀ {T : Op ι →ₗ[ℂ] Op ι} {ε δ : ℝ},
+    factor K.map < 1 ∧ ∃ ρ : QubitMat, ρ.PosSemidef ∧ ρ.trace = 1 ∧ K.map ρ = ρ ∧ ρ ≠ half ∧
+      (∀ σ : QubitMat, σ.trace = 1 → K.map σ = σ → σ = ρ) ∧
+      ∀ {C : List (Step ι)}, GatesBounded C → ∀ {T : QubitOp ι →ₗ[ℂ] QubitOp ι} {ε δ : ℝ},
         diamondNorm (sem (prepMap ρ) C - T) ≤ ε → 0 < δ → ∀ {k : ℕ},
         2 * Real.log (64 * numPreps C / δ) ≤ (1 - factor K.map) * k →
         diamondNorm (sem (K.map ^ k) C - T) ≤ ε + δ := by

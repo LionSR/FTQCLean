@@ -230,17 +230,17 @@ location and leakage law. A leak is charged only once, even if its footprint
 straddles two time bins. -/
 theorem block_noise (hℓ : 1 ≤ ℓ) {Ω : Type*} [Fintype Ω] (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) {p pL : ℝ} (hp : 0 ≤ p) (hpL : 0 ≤ pL)
-    (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL)) :
-    IsLocalStochastic (Mechanism.mechanismLaw (fun ω => (M ω).image (blockOf hℓ)) w)
+    (noise : IsLocalStochastic (fiberWeight M w) (rate p pL)) :
+    IsLocalStochastic (fiberWeight (fun ω => (M ω).image (blockOf hℓ)) w)
       (fun _ => blockRate ℓ p pL) := by
   let f := fun x : Mech L T => some (blockOf hℓ x)
   have himage (S : Finset (Mech L T)) : labelSet f S = S.image (blockOf hℓ) := by
     ext b
     simp [f]
-  have law : Mechanism.mechanismLaw (fun ω => (M ω).image (blockOf hℓ)) w =
-      pushWeight f (Mechanism.mechanismLaw M w) := by
+  have law : fiberWeight (fun ω => (M ω).image (blockOf hℓ)) w =
+      pushWeight f (fiberWeight M w) := by
     funext S
-    unfold pushWeight Mechanism.mechanismLaw
+    unfold pushWeight fiberWeight
     rw [sum_fiberwise_eq_sum_filter]
     simp [himage]
   rw [law]
@@ -292,7 +292,7 @@ theorem block_failureMass_le (hL : 2 ≤ L) (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
     {p pL : ℝ} (hp : 0 ≤ p) (hpL : 0 ≤ pL)
-    (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (noise : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (hr : blockRatio ℓ p pL < 1) :
     Mechanism.failureMass hL (blockFootprint ℓ) A w ≤
       (L : ℝ) * ((T + ℓ - 1) / ℓ : ℕ) / 100 *
@@ -313,7 +313,7 @@ theorem failureMass_le_compressed (hL : 2 ≤ L) (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
     {p pL : ℝ} (hp : 0 ≤ p) (hpL : 0 ≤ pL)
-    (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (noise : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (hr : compressedRatio ℓ p pL < 1) :
     Mechanism.failureMass hL (footprint ℓ) A w ≤
       (L : ℝ) * ((T + ℓ - 1) / ℓ : ℕ) / 100 *

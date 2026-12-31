@@ -43,22 +43,22 @@ theorem occurs [DecidableEq V] [DecidableEq A.Event] (f : Ω → Finset A.Event)
 variable [Fintype Ω] [Fintype V] [DecidableEq V] [DecidableEq A.Event]
 
 theorem stochastic (f : Ω → Finset A.Event) {μ : Ω → ℝ} {p : A.Event → ℝ} {q : ℝ}
-    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (pathLaw f μ) p)
+    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (fiberWeight f μ) p)
     (hq : 0 ≤ q) (hp : ∀ e, p e ≤ q) :
-    IsLocalStochastic (pathLaw (A.path f) μ) (fun _ => q) where
+    IsLocalStochastic (fiberWeight (A.path f) μ) (fun _ => q) where
   nonneg _ := sum_nonneg fun ω _ => hμ ω
   sum_eq_one := by
-    have a := sum_pathLaw_filter (A.path f) μ (fun _ => True)
-    have b := sum_pathLaw_filter f μ (fun _ => True)
-    have h₁ : ∑ S, pathLaw (A.path f) μ S = ∑ ω, μ ω := by simpa using a
-    have h₂ : ∑ S, pathLaw f μ S = ∑ ω, μ ω := by simpa using b
+    have a := sum_fiberWeight_filter (A.path f) μ (fun _ => True)
+    have b := sum_fiberWeight_filter f μ (fun _ => True)
+    have h₁ : ∑ S, fiberWeight (A.path f) μ S = ∑ ω, μ ω := by simpa using a
+    have h₂ : ∑ S, fiberWeight f μ S = ∑ ω, μ ω := by simpa using b
     exact h₁.trans (h₂.symm.trans noise.sum_eq_one)
   sum_superset_le S := by
-    rw [sum_pathLaw_filter]
+    rw [sum_fiberWeight_filter]
     by_cases h : ∃ U : Finset A.Event, S = U.map A.place
     · obtain ⟨U, rfl⟩ := h
       have b := noise.sum_superset_le U
-      rw [sum_pathLaw_filter] at b
+      rw [sum_fiberWeight_filter] at b
       simp only [path, map_subset_map, prod_const, card_map]
       refine b.trans ?_
       rw [← prod_const]

@@ -129,11 +129,12 @@ theorem exists_xStep_of_sstep {β h p : Bool} (d : Bool) {op : Op Q} {ρ : Pauli
   cases op with
   | prep q =>
     obtain ⟨ha, hoff, hq⟩ := hs
-    exact ⟨boolOf (if β then w'.1 q else w'.2 q), ha, prep_xz β ρ q w' _ (bf_boolOf _) hoff hq⟩
+    exact ⟨F2.toBool (if β then w'.1 q else w'.2 q), ha, prep_xz β ρ q w' _ (F2.ofBool_decide _)
+        hoff hq⟩
   | meas q =>
     obtain ⟨ha, hoff, hq⟩ := hs
-    refine ⟨boolOf (if β then w'.1 q + ρ.x q else w'.2 q + ρ.z q), ?_,
-      meas_xz β ρ q w' _ (bf_boolOf _) hoff hq⟩
+    refine ⟨F2.toBool (if β then w'.1 q + ρ.x q else w'.2 q + ρ.z q), ?_,
+      meas_xz β ρ q w' _ (F2.ofBool_decide _) hoff hq⟩
     rw [ha]
     cases β <;> rfl
   | cnot c t hct =>

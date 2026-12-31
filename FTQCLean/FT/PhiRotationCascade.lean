@@ -58,9 +58,9 @@ with the measurement pattern of §2, Fig. 3). For an involution `P`, measuring `
 `P^b P_{±φ}|ψ⟩ ⊗ |b_X⟩` times `(−1)^{ab} e^{iφ}/2`: the rotation `P_φ` for `a = 0` and `P_{−φ}`
 for `a = 1`, up to the Pauli correction `P^b`. -/
 theorem phi_injection (φ : ℝ) (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ) (a b : F2) :
-    eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ (phiKet φ)) =
+    eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ (phiKet φ)) =
       ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp ((φ : ℂ) * Complex.I) / 2) •
-        tensorVec ((P ^ b.val * rot (if a = 0 then φ else -φ) P) *ᵥ ψ) (xKet b) := by
+        Matrix.kronVec ((P ^ b.val * rot (if a = 0 then φ else -φ) P) *ᵥ ψ) (xKet b) := by
   have hPP : ∀ v : n → ℂ, P *ᵥ (P *ᵥ v) = v := fun v ↦ by
     rw [mulVec_mulVec, hP, one_mulVec]
   set ζ := Complex.exp ((φ : ℂ) * Complex.I) with hζ
@@ -99,7 +99,7 @@ for a Hermitian involution `P`, the squared norm of every post-measurement vecto
 of that of `|ψ⟩`, so each outcome `a` of the `P ⊗ Z` measurement has probability `1/2`. -/
 theorem phi_injection_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ = P) (φ : ℝ)
     (ψ : n → ℂ) (a b : F2) :
-    let v := eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ (phiKet φ))
+    let v := eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ (phiKet φ))
     star v ⬝ᵥ v = (1 / 4 : ℂ) * (star ψ ⬝ᵥ ψ) := by
   intro v
   have hv : v = _ := phi_injection φ P hP ψ a b

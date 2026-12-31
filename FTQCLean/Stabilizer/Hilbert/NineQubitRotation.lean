@@ -71,8 +71,8 @@ rotated by `R_θ` on qubit `i` with the syndrome register as
 theorem extract_rot {ψ : (Fin 3 × Fin 3 → F2) → ℂ} (hψ : ψ ∈ code.codeSpace) (θ : ℝ)
     (i : Fin 3 × Fin 3) :
     AncillaMeas.extract checks (Clifford.rot θ i *ᵥ ψ) =
-      (Real.cos θ : ℂ) • AncillaMeas.joint ψ (AncillaMeas.ancKet 0) -
-        (Complex.I * Real.sin θ) • AncillaMeas.joint (toMatrix (Pauli.Z i) *ᵥ ψ)
+      (Real.cos θ : ℂ) • tensorSum ψ (AncillaMeas.ancKet 0) -
+        (Complex.I * Real.sin θ) • tensorSum (toMatrix (Pauli.Z i) *ᵥ ψ)
           (AncillaMeas.ancKet (syndrome checks (Pauli.Z i))) :=
   AncillaMeas.extract_rot isGeneratedBy_checks hψ θ i
 

@@ -330,8 +330,9 @@ theorem act_ops_prepData_le (v) (l : List J) (m : Unit) (ψ : (κ → F2) → �
   refine act_locSp_le (A := alph True fun _ => ()) (σ := SSh.prep) (p := ()) fun o _ x hx => ?_
   have h1 : Kit.lift (unary (.inr (y j) : κ ⊕ Fin a))
       ((alph True fun _ : F2 => ()).gate SSh.prep () o) =
-        BlockCode.place1 (.inr (y j)) (ket0bra o) := liftI_const_place1 _ (ket0bra o)
-  exact h1 ▸ place1_inr_mulVec_mem (y j) (ket0bra o) hx
+        BlockCode.place1 (.inr (y j)) (Matrix.single (0 : F2) o (1 : ℂ)) :=
+          liftI_const_place1 _ (Matrix.single (0 : F2) o (1 : ℂ))
+  exact h1 ▸ place1_inr_mulVec_mem (y j) (Matrix.single (0 : F2) o (1 : ℂ)) hx
 
 /-- **Preparations of ancillas** leave them in `|0⟩`. -/
 theorem act_ops_prepData_zeroOn (v) (l : List J) (m : Unit) :
@@ -390,7 +391,7 @@ theorem nonempty_gateQ : Nonempty (GateQ g r) :=
 state. -/
 noncomputable def gateProg : KSpec (alph True fun _ => ()) (Fin (gateAr g) → F2) :=
   haveI := nonempty_gateQ g r
-  (ofQSpec ((wordProg [gateLoc g] r).withRegister (gReg_injective [gateLoc g] r) ket0
+  (ofQSpec ((wordProg [gateLoc g] r).withRegister (gReg_injective [gateLoc g] r) (Pi.single 0 1)
     ket0_norm)).withRd (fun _ => ()) fun m _ i => m (gReg [gateLoc g] r i)
 
 variable {g r} {a : ℕ} (y : GateQ g r ↪ Fin a)
@@ -452,7 +453,8 @@ theorem pos_gateProg_ne {Φ : Finset (Fin ((gateProg g r).n + 2))}
     (hj : j ∈ Φ) (c) (i) :
     (gateProg g r).circ.prog.data.pos j c ≠ gReg [gateLoc g] r i := fun h => by
   have := nonempty_gateQ g r
-  let P := (wordProg [gateLoc g] r).withRegister (gReg_injective [gateLoc g] r) ket0 ket0_norm
+  let P := (wordProg [gateLoc g] r).withRegister (gReg_injective [gateLoc g] r)
+      (Pi.single 0 1) ket0_norm
   have h1 : gReg [gateLoc g] r i ∈ (ofQSpec P).circ.layout.blk j :=
     mem_map.2 ⟨c, mem_univ c, h⟩
   obtain ⟨q, hq, hjq⟩ := (isInj_kindOfList_progKs_iff _ _ _).1 (hΦ.1 j hj)
@@ -538,7 +540,7 @@ theorem hasBlock_gate (g : RGate κ) (r : ℕ) {a : ℕ} (ha : locU r 1 2 ≤ a)
           fun j => if (wordProg [gateLoc g] r).injKind j = true then ω else q := funext fun j =>
         congrArg (fun b : Bool => if b = true then ω else q)
           ((isInj_sh_ofQSpec ((wordProg [gateLoc g] r).withRegister (gReg_injective [gateLoc g] r)
-            ket0 ket0_norm) j).trans (decide_eq_decide.2 (isInj_unK _ _)))
+            (Pi.single 0 1) ket0_norm) j).trans (decide_eq_decide.2 (isInj_unK _ _)))
       rw [h1]
       exact hA
     have h3 := (ampLE_prepData.{w} (κ := κ) (fun q : GateAnc g r => y q.val) q ω).sum hA'

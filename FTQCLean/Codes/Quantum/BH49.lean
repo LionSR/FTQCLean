@@ -211,13 +211,13 @@ private theorem three_col_ne_zero {i j k : Fin 49} (hij : i ≠ j) (hik : i ≠ 
   · exact s12 _ _ _ (s23 _ _ _ (s12 _ _ _ (H k j i h3 h1)))
 
 private theorem eq_faultVec_support (z : Fin 49 → F2) :
-    z = CSSCode.faultVec (univ.filter fun q ↦ z q ≠ 0) := by
+    z = F2.indicator (univ.filter fun q ↦ z q ≠ 0) := by
   ext q
-  rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [CSSCode.faultVec, h]
+  rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [F2.indicator, h]
 
 private theorem mulVec_faultVec_apply (r : Fin 13) (S : Finset (Fin 49)) :
-    (bh49G₀ *ᵥ CSSCode.faultVec S) r = ∑ q ∈ S, bh49G₀ r q := by
-  simp [mulVec, dotProduct, CSSCode.faultVec, Finset.sum_ite_mem]
+    (bh49G₀ *ᵥ F2.indicator S) r = ∑ q ∈ S, bh49G₀ r q := by
+  simp [mulVec, dotProduct, F2.indicator, Finset.sum_ite_mem]
 
 /-- **The `Z`-distance is at least `5`** (Bravyi–Haah, Appendix `app49`, eq. `distance1`: the
 minimum odd weight in `𝒢₀^⊥` is `5`): a `Z` error of weight at most `4` with trivial syndrome is
@@ -230,16 +230,16 @@ theorem bh49_zDistGE_five : bh49.toCSSCode.ZDistGE 5 := by
   set S := univ.filter fun q ↦ z q ≠ 0 with hS
   have hzS := eq_faultVec_support z
   rw [← hS] at hzS
-  have hcard : hammingNorm z = #S := by rw [hzS, CSSCode.hammingNorm_faultVec]
+  have hcard : hammingNorm z = #S := by rw [hzS, F2.hammingNorm_indicator]
   have hodd : #S % 2 = 1 := by
     by_contra heven
     apply hG₁
     ext a
     rw [hzS]
     have hones : ∀ q, bh49G₁ a q = 1 := fun q ↦ bh49Row_thirteen q
-    have : (bh49G₁ *ᵥ CSSCode.faultVec S) a = ∑ q ∈ S, (1 : F2) := by
-      simp [mulVec, dotProduct, CSSCode.faultVec, Finset.sum_ite_mem, hones]
-    change (bh49G₁ *ᵥ CSSCode.faultVec S) a = 0
+    have : (bh49G₁ *ᵥ F2.indicator S) a = ∑ q ∈ S, (1 : F2) := by
+      simp [mulVec, dotProduct, F2.indicator, Finset.sum_ite_mem, hones]
+    change (bh49G₁ *ᵥ F2.indicator S) a = 0
     rw [this, sum_const, nsmul_eq_mul, mul_one]
     have h2 : 2 ∣ #S := by omega
     obtain ⟨c, hc⟩ := h2
@@ -264,14 +264,14 @@ theorem bh49_zDistGE_five : bh49.toCSSCode.ZDistGE 5 := by
 the weight-five `Z` error on these qubits is an undetected logical error. -/
 theorem bh49_exists_logical_weight_five :
     ∃ z ∈ bh49.toCSSCode.C_X.dual, z ∉ bh49.toCSSCode.C_Z ∧ hammingNorm z = 5 := by
-  refine ⟨CSSCode.faultVec {0, 1, 2, 15, 16}, ?_, ?_, ?_⟩
+  refine ⟨F2.indicator {0, 1, 2, 15, 16}, ?_, ?_, ?_⟩
   · rw [TriorthogonalMatrix.mem_C_X_dual_iff]
     decide +kernel
   · rw [TriorthogonalMatrix.notMem_C_Z_iff]
     · decide +kernel
     · rw [TriorthogonalMatrix.mem_C_X_dual_iff]
       decide +kernel
-  · rw [CSSCode.hammingNorm_faultVec]
+  · rw [F2.hammingNorm_indicator]
     rfl
 
 end BH49

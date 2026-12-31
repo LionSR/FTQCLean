@@ -348,7 +348,7 @@ theorem quantumRelativeEntropy_single_zero_kronecker {ρ σ : Matrix m m ℂ}
 /-- The Hermitian unitary `U = 1 ⊗ P + X ⊗ (1 - P)` implementing `{P, 1 - P}` on an ancilla. -/
 private noncomputable def projMeasUnitary (P : Matrix m m ℂ) :
     Matrix (Fin 2 × m) (Fin 2 × m) ℂ :=
-  (1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ P + pX ⊗ₖ (1 - P)
+  (1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ P + FinTwo.pauliX ⊗ₖ (1 - P)
 
 omit [Fintype m] in
 private lemma projMeasUnitary_herm {P : Matrix m m ℂ} (hPh : P.IsHermitian) :
@@ -380,20 +380,20 @@ private lemma partialTraceRight_projMeasUnitary_conj {P : Matrix m m ℂ}
   have h01 : (1 - P) * P = 0 := by rw [Matrix.sub_mul, Matrix.one_mul, hPP, sub_self]
   have h11 : (1 - P) * (1 - P) = 1 - P := by
     rw [Matrix.mul_sub, Matrix.mul_one, h01, sub_zero]
-  have hX0 : pX * ket0Bra0 = Matrix.single (1 : Fin 2) (0 : Fin 2) (1 : ℂ) := by
-    rw [pX_eq, ket0Bra0]; ext i j; fin_cases i <;> fin_cases j <;>
+  have hX0 : FinTwo.pauliX * ket0Bra0 = Matrix.single (1 : Fin 2) (0 : Fin 2) (1 : ℂ) := by
+    rw [FinTwo.pauliX_eq, ket0Bra0]; ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Matrix.single_apply]
-  have h0X : ket0Bra0 * pX = Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℂ) := by
-    rw [pX_eq, ket0Bra0]; ext i j; fin_cases i <;> fin_cases j <;>
+  have h0X : ket0Bra0 * FinTwo.pauliX = Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℂ) := by
+    rw [FinTwo.pauliX_eq, ket0Bra0]; ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Matrix.single_apply]
-  have hX0X : Matrix.single (1 : Fin 2) (0 : Fin 2) (1 : ℂ) * pX =
+  have hX0X : Matrix.single (1 : Fin 2) (0 : Fin 2) (1 : ℂ) * FinTwo.pauliX =
       Matrix.single (1 : Fin 2) (1 : Fin 2) (1 : ℂ) := by
-    rw [pX_eq]; ext i j; fin_cases i <;> fin_cases j <;>
+    rw [FinTwo.pauliX_eq]; ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Matrix.single_apply]
   have hexp :
-      ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ P + pX ⊗ₖ (1 - P)) *
+      ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ P + FinTwo.pauliX ⊗ₖ (1 - P)) *
         (ket0Bra0 ⊗ₖ X) *
-        ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ P + pX ⊗ₖ (1 - P)) =
+        ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ P + FinTwo.pauliX ⊗ₖ (1 - P)) =
       ket0Bra0 ⊗ₖ (P * X * P) +
       Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℂ) ⊗ₖ (P * X * (1 - P)) +
       Matrix.single (1 : Fin 2) (0 : Fin 2) (1 : ℂ) ⊗ₖ ((1 - P) * X * P) +
@@ -656,12 +656,12 @@ private lemma cfc_abs_eq_smul_one_of_sq {D : Matrix (Fin 2) (Fin 2) ℂ} (hD : D
 `δ(α, Z α Z) = √(r_x² + r_y²)`. -/
 theorem traceDistance_qubit_pauli {α : Matrix (Fin 2) (Fin 2) ℂ}
     (hα : α.IsHermitian) (hα1 : α.trace = 1) :
-    let rx := (pX * α).trace.re
-    let ry := (pY * α).trace.re
-    let rz := (pZ * α).trace.re
-    traceDistance α (pX * α * pXᴴ) = Real.sqrt (ry ^ 2 + rz ^ 2) ∧
-    traceDistance α (pY * α * pYᴴ) = Real.sqrt (rx ^ 2 + rz ^ 2) ∧
-    traceDistance α (pZ * α * pZᴴ) = Real.sqrt (rx ^ 2 + ry ^ 2) := by
+    let rx := (FinTwo.pauliX * α).trace.re
+    let ry := (FinTwo.pauliY * α).trace.re
+    let rz := (FinTwo.pauliZ * α).trace.re
+    traceDistance α (FinTwo.pauliX * α * FinTwo.pauliXᴴ) = Real.sqrt (ry ^ 2 + rz ^ 2) ∧
+    traceDistance α (FinTwo.pauliY * α * FinTwo.pauliYᴴ) = Real.sqrt (rx ^ 2 + rz ^ 2) ∧
+    traceDistance α (FinTwo.pauliZ * α * FinTwo.pauliZᴴ) = Real.sqrt (rx ^ 2 + ry ^ 2) := by
   intro rx ry rz
   set a0 := (α 0 0).re
   set a1 := (α 1 1).re
@@ -686,36 +686,36 @@ theorem traceDistance_qubit_pauli {α : Matrix (Fin 2) (Fin 2) ℂ}
     simpa [a0, a1, Matrix.trace, Fin.sum_univ_two] using this
   have ha1 : a1 = 1 - a0 := by linarith
   have hrx : rx = 2 * b := by
-    change (pX * α).trace.re = _
-    rw [pX_eq, hα_eq]
+    change (FinTwo.pauliX * α).trace.re = _
+    rw [FinTwo.pauliX_eq, hα_eq]
     simp [Matrix.trace, Fin.sum_univ_two]; ring
   have hry : ry = -2 * c := by
-    change (pY * α).trace.re = _
-    rw [pY_eq, hα_eq]
+    change (FinTwo.pauliY * α).trace.re = _
+    rw [FinTwo.pauliY_eq, hα_eq]
     simp [Matrix.trace, Fin.sum_univ_two]; ring
   have hrz : rz = 2 * a0 - 1 := by
-    change (pZ * α).trace.re = _
-    rw [pZ_eq, hα_eq]
+    change (FinTwo.pauliZ * α).trace.re = _
+    rw [FinTwo.pauliZ_eq, hα_eq]
     simp [Matrix.trace, Fin.sum_univ_two]; linarith
-  have hX_sq : (α - pX * α * pXᴴ) * (α - pX * α * pXᴴ) =
+  have hX_sq : (α - FinTwo.pauliX * α * FinTwo.pauliXᴴ) * (α - FinTwo.pauliX * α * FinTwo.pauliXᴴ) =
       (((Real.sqrt (ry ^ 2 + rz ^ 2)) ^ 2 : ℝ) : ℂ) • 1 := by
-    rw [Real.sq_sqrt (by positivity), pX_herm.eq, pX_eq, hα_eq, hry, hrz, ha1]
+    rw [Real.sq_sqrt (by positivity), pX_herm.eq, FinTwo.pauliX_eq, hα_eq, hry, hrz, ha1]
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, -Complex.ofReal_pow, -Complex.ofReal_add] <;>
       ring
-  have hY_sq : (α - pY * α * pYᴴ) * (α - pY * α * pYᴴ) =
+  have hY_sq : (α - FinTwo.pauliY * α * FinTwo.pauliYᴴ) * (α - FinTwo.pauliY * α * FinTwo.pauliYᴴ) =
       (((Real.sqrt (rx ^ 2 + rz ^ 2)) ^ 2 : ℝ) : ℂ) • 1 := by
-    rw [Real.sq_sqrt (by positivity), pY_herm.eq, pY_eq, hα_eq, hrx, hrz, ha1]
+    rw [Real.sq_sqrt (by positivity), pY_herm.eq, FinTwo.pauliY_eq, hα_eq, hrx, hrz, ha1]
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, -Complex.ofReal_pow, -Complex.ofReal_add] <;>
       ring
-  have hZ_sq : (α - pZ * α * pZᴴ) * (α - pZ * α * pZᴴ) =
+  have hZ_sq : (α - FinTwo.pauliZ * α * FinTwo.pauliZᴴ) * (α - FinTwo.pauliZ * α * FinTwo.pauliZᴴ) =
       (((Real.sqrt (rx ^ 2 + ry ^ 2)) ^ 2 : ℝ) : ℂ) • 1 := by
-    rw [Real.sq_sqrt (by positivity), pZ_herm.eq, pZ_eq, hα_eq, hrx, hry, ha1]
+    rw [Real.sq_sqrt (by positivity), pZ_herm.eq, FinTwo.pauliZ_eq, hα_eq, hrx, hry, ha1]
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
@@ -723,22 +723,23 @@ theorem traceDistance_qubit_pauli {α : Matrix (Fin 2) (Fin 2) ℂ}
       ring
   refine ⟨?_, ?_, ?_⟩
   · unfold traceDistance
-    rw [cfc_abs_eq_smul_one_of_sq (hα.sub (isHermitian_mul_mul_conjTranspose pX hα))
+    rw [cfc_abs_eq_smul_one_of_sq (hα.sub (isHermitian_mul_mul_conjTranspose FinTwo.pauliX hα))
       (Real.sqrt_nonneg _) hX_sq, trace_smul, trace_one, Fintype.card_fin]
     simp
   · unfold traceDistance
-    rw [cfc_abs_eq_smul_one_of_sq (hα.sub (isHermitian_mul_mul_conjTranspose pY hα))
+    rw [cfc_abs_eq_smul_one_of_sq (hα.sub (isHermitian_mul_mul_conjTranspose FinTwo.pauliY hα))
       (Real.sqrt_nonneg _) hY_sq, trace_smul, trace_one, Fintype.card_fin]
     simp
   · unfold traceDistance
-    rw [cfc_abs_eq_smul_one_of_sq (hα.sub (isHermitian_mul_mul_conjTranspose pZ hα))
+    rw [cfc_abs_eq_smul_one_of_sq (hα.sub (isHermitian_mul_mul_conjTranspose FinTwo.pauliZ hα))
       (Real.sqrt_nonneg _) hZ_sq, trace_smul, trace_one, Fintype.card_fin]
     simp
 
 /-- Bloch sphere bound `r_x² + r_y² + r_z² ≤ 1` for every `2 × 2` density matrix `α`. -/
 theorem bloch_norm_sq_le_one {α : Matrix (Fin 2) (Fin 2) ℂ}
     (hα : α.PosSemidef) (hα1 : α.trace = 1) :
-    (pX * α).trace.re ^ 2 + (pY * α).trace.re ^ 2 + (pZ * α).trace.re ^ 2 ≤ 1 := by
+    (FinTwo.pauliX * α).trace.re ^ 2 + (FinTwo.pauliY * α).trace.re ^ 2 + (FinTwo.pauliZ
+      * α).trace.re ^ 2 ≤ 1 := by
   set a0 := (α 0 0).re
   set a1 := (α 1 1).re
   set b := (α 0 1).re
@@ -790,12 +791,12 @@ theorem bloch_norm_sq_le_one {α : Matrix (Fin 2) (Fin 2) ℂ}
         simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]; ring
       rw [hcalc] at hre
       nlinarith
-  have hrx : (pX * α).trace.re = 2 * b := by
-    rw [pX_eq, hα_eq]; simp [Matrix.trace, Fin.sum_univ_two]; ring
-  have hry : (pY * α).trace.re = -2 * c := by
-    rw [pY_eq, hα_eq]; simp [Matrix.trace, Fin.sum_univ_two]; ring
-  have hrz : (pZ * α).trace.re = 2 * a0 - 1 := by
-    rw [pZ_eq, hα_eq]; simp [Matrix.trace, Fin.sum_univ_two]; linarith
+  have hrx : (FinTwo.pauliX * α).trace.re = 2 * b := by
+    rw [FinTwo.pauliX_eq, hα_eq]; simp [Matrix.trace, Fin.sum_univ_two]; ring
+  have hry : (FinTwo.pauliY * α).trace.re = -2 * c := by
+    rw [FinTwo.pauliY_eq, hα_eq]; simp [Matrix.trace, Fin.sum_univ_two]; ring
+  have hrz : (FinTwo.pauliZ * α).trace.re = 2 * a0 - 1 := by
+    rw [FinTwo.pauliZ_eq, hα_eq]; simp [Matrix.trace, Fin.sum_univ_two]; linarith
   rw [hrx, hry, hrz]
   nlinarith
 
@@ -918,8 +919,8 @@ theorem pauliSum_product_ge {α : Matrix (Fin 2) (Fin 2) ℂ}
     {σ : Matrix β β ℂ} (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
     (3 - Real.sqrt 6) / 2 ≤ pauliSum (α ⊗ₖ σ) ∧
     (1 - Real.sqrt (2 / 3)) / 2 ≤
-      max (helstrom pX (α ⊗ₖ σ))
-        (max (helstrom pY (α ⊗ₖ σ)) (helstrom pZ (α ⊗ₖ σ))) := by
+      max (helstrom FinTwo.pauliX (α ⊗ₖ σ))
+        (max (helstrom FinTwo.pauliY (α ⊗ₖ σ)) (helstrom FinTwo.pauliZ (α ⊗ₖ σ))) := by
   have htr : ∀ V : Matrix (Fin 2) (Fin 2) ℂ, Vᴴ * V = 1 →
       onRef (β := β) V * (α ⊗ₖ σ) * (onRef V)ᴴ =
         (V * α * Vᴴ) ⊗ₖ σ := fun V _ => by
@@ -934,9 +935,9 @@ theorem pauliSum_product_ge {α : Matrix (Fin 2) (Fin 2) ℂ}
       (by rw [trace_mul_comm, ← Matrix.mul_assoc, hV, Matrix.one_mul]) hσ hσ1
   obtain ⟨hX, hY, hZ⟩ := traceDistance_qubit_pauli hα.isHermitian hα1
   have hbloch := bloch_norm_sq_le_one hα hα1
-  set rx := (pX * α).trace.re
-  set ry := (pY * α).trace.re
-  set rz := (pZ * α).trace.re
+  set rx := (FinTwo.pauliX * α).trace.re
+  set ry := (FinTwo.pauliY * α).trace.re
+  set rz := (FinTwo.pauliZ * α).trace.re
   set a := Real.sqrt (ry ^ 2 + rz ^ 2)
   set b := Real.sqrt (rx ^ 2 + rz ^ 2)
   set c := Real.sqrt (rx ^ 2 + ry ^ 2)
@@ -968,10 +969,12 @@ theorem pauliSum_product_ge {α : Matrix (Fin 2) (Fin 2) ℂ}
     nlinarith [Real.sqrt_nonneg (2 / 3), sq_nonneg (min a (min b c) - Real.sqrt (2 / 3))]
   constructor
   · unfold pauliSum helstrom
-    rw [htd pX pX_unitary, htd pY pY_unitary, htd pZ pZ_unitary, hX, hY, hZ]
+    rw [htd FinTwo.pauliX pX_unitary, htd FinTwo.pauliY pY_unitary, htd FinTwo.pauliZ pZ_unitary,
+      hX, hY, hZ]
     linarith
   · unfold helstrom
-    rw [htd pX pX_unitary, htd pY pY_unitary, htd pZ pZ_unitary, hX, hY, hZ]
+    rw [htd FinTwo.pauliX pX_unitary, htd FinTwo.pauliY pY_unitary, htd FinTwo.pauliZ pZ_unitary,
+      hX, hY, hZ]
     rcases le_total a (min b c) with h1 | h1
     · rw [min_eq_left h1] at hmin_le
       exact le_trans (by linarith) (le_max_left _ _)
@@ -1012,17 +1015,17 @@ theorem max_helstrom_ge_of_separable {ι : Type*} (s : Finset ι) (w : ι → �
     (hα : ∀ i ∈ s, (α i).PosSemidef) (hα1 : ∀ i ∈ s, (α i).trace = 1)
     (hσ : ∀ i ∈ s, (σ i).PosSemidef) (hσ1 : ∀ i ∈ s, (σ i).trace = 1) :
     (1 - Real.sqrt (2 / 3)) / 2 ≤
-      max (helstrom pX (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i)))
-        (max (helstrom pY (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i)))
-          (helstrom pZ (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i)))) := by
+      max (helstrom FinTwo.pauliX (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i)))
+        (max (helstrom FinTwo.pauliY (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i)))
+          (helstrom FinTwo.pauliZ (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i)))) := by
   have hsum := pauliSum_ge_of_separable s w hw hw1 α σ hα hα1 hσ hσ1
   have hsqrt : Real.sqrt 6 = 3 * Real.sqrt (2 / 3) := by
     have h6 : (6 : ℝ) = 3 ^ 2 * (2 / 3) := by norm_num
     rw [h6, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
   unfold pauliSum at hsum
-  set mX := helstrom pX (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i))
-  set mY := helstrom pY (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i))
-  set mZ := helstrom pZ (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i))
+  set mX := helstrom FinTwo.pauliX (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i))
+  set mY := helstrom FinTwo.pauliY (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i))
+  set mZ := helstrom FinTwo.pauliZ (∑ i ∈ s, (w i : ℂ) • (α i ⊗ₖ σ i))
   have hmX : mX ≤ max mX (max mY mZ) := le_max_left _ _
   have hmY : mY ≤ max mX (max mY mZ) := (le_max_left _ _).trans (le_max_right _ _)
   have hmZ : mZ ≤ max mX (max mY mZ) := (le_max_right _ _).trans (le_max_right _ _)
@@ -1649,13 +1652,13 @@ def pairSubgroup {n : ℕ} (F : Fin n → ZMod 2) : AddSubgroup (Fin n → ZMod 
       exact Or.inr (neg_eq_of_add_eq_zero_right (DephasingStorageClifford.zmod2_add_self F))
 
 /-- Hamming weight of `F : Fin n → ZMod 2`. -/
-def hammingWeight {n : ℕ} (F : Fin n → ZMod 2) : ℕ :=
+def Bonami.wt {n : ℕ} (F : Fin n → ZMod 2) : ℕ :=
   (Finset.univ.filter fun i : Fin n => F i ≠ 0).card
 
 /-- **Lemma `lem:dec` (pair subgroup)**: for `G = {0, F}`,
-`μ_G(p) = 2 * DephasingStorageClifford.mu p (hammingWeight F)`. -/
+`μ_G(p) = 2 * DephasingStorageClifford.mu p (Bonami.wt F)`. -/
 theorem muSubgroup_pair {n : ℕ} (F : Fin n → ZMod 2) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    muSubgroup (pairSubgroup F) p = 2 * DephasingStorageClifford.mu p (hammingWeight F) := by
+    muSubgroup (pairSubgroup F) p = 2 * DephasingStorageClifford.mu p (Bonami.wt F) := by
   set S := Finset.univ.filter fun i : Fin n => F i ≠ 0
   have hinf : ∀ H : Fin n → ZMod 2,
       (Finset.univ : Finset (pairSubgroup F)).inf'
@@ -1740,7 +1743,7 @@ theorem muSubgroup_pair {n : ℕ} (F : Fin n → ZMod 2) {p : ℝ} (hp0 : 0 ≤ 
     rw [hadd, hpi, hpi]
     exact (min_mul_of_nonneg _ _ (DephasingStorageClifford.piBern_nonneg hp0 hp1 _ b)).symm
   simp_rw [hterm, ← Finset.mul_sum, DephasingStorageClifford.sum_piBern, mul_one]
-  unfold DephasingStorageClifford.mu DephasingStorageClifford.lam hammingWeight
+  unfold DephasingStorageClifford.mu DephasingStorageClifford.lam Bonami.wt
   ring
 
 /-- The coordinate subgroup `F₂^S = {g | ∀ i ∉ S, g i = 0}` for `S : Finset (Fin n)`. -/
@@ -1845,7 +1848,7 @@ theorem helstrom_dephN_sub_ge_of_exact_logical {n : ℕ} (F : Fin n → ZMod 2)
     {σ : Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ} (hσ : σ.PosSemidef)
     (hact : ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp F) * σ *
         ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp F)ᴴ = onRef V * σ * (onRef V)ᴴ) :
-    DephasingStorageClifford.mu p (hammingWeight F) * (1 - 2 * helstrom V σ) ≤
+    DephasingStorageClifford.mu p (Bonami.wt F) * (1 - 2 * helstrom V σ) ≤
       helstrom V (idTensorMap (dephN (1 - 2 * p) n) σ) - helstrom V σ := by
   by_cases hF0 : F = 0
   · subst hF0

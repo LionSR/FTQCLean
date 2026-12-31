@@ -2632,7 +2632,7 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
     -- the losses must cover `S_E`, and the Pauli faults of `S_P` must occur
     let supp : P.LossEvent ⊕ ι → Finset ι := Sum.elim P.footprint fun _ => ∅
     let F : Finset (P.LossEvent ⊕ ι) := S_P.map Function.Embedding.inr
-    have hF : eventFaultPath supp F = ∅ := by ext; simp [mem_eventFaultPath, F, supp]
+    have hF : F.biUnion supp = ∅ := by ext; simp [mem_biUnion, F, supp]
     -- at least `j = ⌈#S_E / c_loss⌉` losses are needed
     obtain ⟨j, hj, hj'⟩ : ∃ j, P.c_loss * j < S_E.card + P.c_loss ∧ S_E.card ≤ P.c_loss * j := by
       have h1 := Nat.div_add_mod (S_E.card + P.c_loss - 1) P.c_loss
@@ -2672,14 +2672,14 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
               (Real.rpow_le_one hpL0 hpL1 (by positivity)) hj') (by positivity) (by positivity)
         _ = P.effErasureRate p_L ^ S_E.card := by rw [effErasureRate, mul_pow]
     calc ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ
-        ≤ ∑ Ψ with F ⊆ Ψ ∧ S_E ⊆ eventFaultPath supp Ψ, w_phys Ψ := by
+        ≤ ∑ Ψ with F ⊆ Ψ ∧ S_E ⊆ Ψ.biUnion supp, w_phys Ψ := by
           refine Finset.sum_le_sum_of_subset_of_nonneg (fun Ψ hΨ => ?_) fun Ψ _ _ => hw.nonneg Ψ
           have h := (Finset.mem_filter.1 hΨ).2
           refine Finset.mem_filter.2 ⟨Finset.mem_univ _, fun x hx => ?_, fun u hu => ?_⟩
           · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.1 hx
             simpa [inflate, physPauliSet] using h (mem_pauliSet.1 hu)
           · have := h (mem_erasureSet.1 hu)
-            simpa [inflate, physLossSet, mem_eventFaultPath, supp] using this
+            simpa [inflate, physLossSet, mem_biUnion, supp] using this
       _ ≤ (∏ x ∈ F, Sum.elim (fun _ => p_L) (fun _ => p_P) x) * (P.k_loss * p_L) ^ j := hcover
       _ = (P.k_loss * p_L) ^ j * p_P ^ S_P.card := by simp [F, mul_comm]
       _ ≤ P.effErasureRate p_L ^ S_E.card * p_P ^ S_P.card :=

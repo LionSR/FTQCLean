@@ -168,7 +168,7 @@ theorem kron_unit_mulVec (N : Matrix (Q → F2) (Q → F2) ℂ) (v : (Q → F2) 
 
 /-- An ideal preparation leaves its qubit in `|0⟩`. -/
 theorem zeroAt_prep (q : Q) (x : F2) (v : (Q → F2) → ℂ) :
-    ZeroAt (place1 q (ket0bra x) *ᵥ v) q := fun τ hτ => by
+    ZeroAt (place1 q (Matrix.single (0 : F2) x (1 : ℂ)) *ᵥ v) q := fun τ hτ => by
   rw [← kron_unit_mulVec]
   exact zeroAtE_prep (E := Unit) q x 1 (fun p => v p.1) () τ hτ
 

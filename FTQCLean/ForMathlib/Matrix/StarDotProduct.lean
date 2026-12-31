@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
@@ -17,12 +18,14 @@ For vectors `ψ φ : n → ℂ` the inner product, antilinear in the first argum
 `star ψ ⬝ᵥ φ`, and the adjoint of a matrix is `ᴴ`. This file collects the few identities that
 move a matrix or its adjoint across this inner product, the polarization identity on a
 subspace, and the facts about isometries (matrices with `Uᴴ * U = 1`) that the theory of codes
-uses. With these, statements about codes stay in matrix style and never mention a norm.
+uses. With these, statements about codes stay in matrix style and never mention a norm of a
+vector.
 
 Two pitfalls of the setting are worth recording. The norm that Lean finds on `n → ℂ` is the
 supremum norm, not the Hilbert-space norm, and `Matrix m n ℂ` carries no norm unless one of
 the scoped instances (for instance `Matrix.Norms.L2Operator`) is opened. Statements here use
-`star ψ ⬝ᵥ ψ` for the squared length of `ψ` and avoid both.
+`star ψ ⬝ᵥ ψ`, or the real number `vecNormSq ψ = ∑ i, |ψ i|²`, for the squared length of `ψ` and
+avoid both.
 
 Source: general linear algebra, used throughout Gottesman, Chapter 2 (pp. 25-42); the
 polarization step is the one in the proof of Proposition 2.11 (p. 39).
@@ -36,6 +39,8 @@ polarization step is the one in the proof of Proposition 2.11 (p. 39).
 * `Matrix.star_mulVec_dotProduct_mulVec_of_isometry`: an isometry preserves inner products.
 * `Matrix.star_dotProduct_self_nonneg`, `Matrix.star_dotProduct_self_eq_zero`: positivity of
   the squared length.
+* `vecNormSq_mulVec_of_isometry`: an isometry preserves the squared length.
+* `Matrix.posSemidef_single_one`: the projector onto a basis vector is positive semidefinite.
 -/
 
 open Matrix
@@ -181,3 +186,68 @@ theorem re_trace_mul_vecMulVec_mul_conjTranspose [Fintype n] (K : Matrix n n ℂ
   rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, re_dotProduct_star]
 
 end Matrix
+
+/-! ### The squared norm as a real number -/
+
+/-- The squared Euclidean norm `∑ i, |v i|²` of a vector. -/
+def vecNormSq {ι : Type*} [Fintype ι] (v : ι → ℂ) : ℝ := ∑ i, Complex.normSq (v i)
+
+section VecNormSq
+
+variable {ι : Type*} [Fintype ι]
+
+theorem vecNormSq_eq_sum_norm_sq (v : ι → ℂ) : vecNormSq v = ∑ i, ‖v i‖ ^ 2 :=
+  Finset.sum_congr rfl fun i _ => Complex.normSq_eq_norm_sq (v i)
+
+theorem vecNormSq_nonneg (v : ι → ℂ) : 0 ≤ vecNormSq v :=
+  Finset.sum_nonneg fun i _ => Complex.normSq_nonneg (v i)
+
+@[simp] theorem vecNormSq_zero : vecNormSq (0 : ι → ℂ) = 0 := by simp [vecNormSq]
+
+/-- A nonzero vector has positive squared norm. -/
+theorem vecNormSq_pos {v : ι → ℂ} (h : v ≠ 0) : 0 < vecNormSq v := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp h
+  exact Finset.sum_pos' (fun i _ => Complex.normSq_nonneg _)
+    ⟨i, Finset.mem_univ _, Complex.normSq_pos.mpr hi⟩
+
+/-- The squared norm of a multiple of a vector. -/
+theorem vecNormSq_smul (c : ℂ) (v : ι → ℂ) :
+    vecNormSq (c • v) = Complex.normSq c * vecNormSq v := by
+  simp [vecNormSq, Complex.normSq_mul, Finset.mul_sum]
+
+/-- The squared norm of a vector as the pairing of the vector with itself. -/
+theorem vecNormSq_eq_dotProduct (v : ι → ℂ) : (vecNormSq v : ℂ) = star v ⬝ᵥ v := by
+  simp [vecNormSq, dotProduct, Complex.normSq_eq_conj_mul_self]
+
+/-- A unitary matrix preserves the squared norm of a vector. -/
+theorem vecNormSq_mulVec_of_mem_unitaryGroup [DecidableEq ι] {M : Matrix ι ι ℂ}
+    (hM : M ∈ Matrix.unitaryGroup ι ℂ) (v : ι → ℂ) : vecNormSq (M *ᵥ v) = vecNormSq v :=
+  Matrix.sum_normSq_mulVec_of_unitary (Matrix.mem_unitaryGroup_iff'.mp hM) v
+
+/-- An isometry preserves the squared norm of a vector. -/
+theorem vecNormSq_mulVec_of_isometry {κ : Type*} [Fintype κ] [DecidableEq ι] {E : Matrix κ ι ℂ}
+    (hE : Eᴴ * E = 1) (f : ι → ℂ) : vecNormSq (E *ᵥ f) = vecNormSq f := by
+  have h : (vecNormSq (E *ᵥ f) : ℂ) = vecNormSq f := by
+    rw [vecNormSq_eq_dotProduct, vecNormSq_eq_dotProduct]
+    exact Matrix.star_mulVec_dotProduct_mulVec_of_isometry hE f f
+  exact_mod_cast h
+
+/-- A matrix with orthonormal columns preserves the sum of the squared moduli of the entries of a
+vector. -/
+theorem sum_norm_sq_mulVec_of_isometry {κ : Type*} [Fintype κ] [DecidableEq ι] {E : Matrix κ ι ℂ}
+    (hE : Eᴴ * E = 1) (f : ι → ℂ) : ∑ x, ‖(E *ᵥ f) x‖ ^ 2 = ∑ x, ‖f x‖ ^ 2 := by
+  simpa only [vecNormSq_eq_sum_norm_sq] using vecNormSq_mulVec_of_isometry hE f
+
+/-- A unitary matrix preserves the sum of the squared moduli of the entries of a vector. -/
+theorem sum_norm_sq_mulVec_of_mem_unitaryGroup [DecidableEq ι] {U : Matrix ι ι ℂ}
+    (hU : U ∈ Matrix.unitaryGroup ι ℂ) (v : ι → ℂ) : ∑ x, ‖(U *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 :=
+  sum_norm_sq_mulVec_of_isometry (Matrix.mem_unitaryGroup_iff'.mp hU) v
+
+end VecNormSq
+
+open scoped ComplexOrder in
+/-- The projector onto a basis vector is positive semidefinite. -/
+theorem Matrix.posSemidef_single_one {ι : Type*} [DecidableEq ι] (a : ι) :
+    (Matrix.single a a (1 : ℂ)).PosSemidef := by
+  rw [← Matrix.diagonal_single]
+  exact Matrix.posSemidef_diagonal_iff.2 fun b => by rw [Pi.single_apply]; split_ifs <;> simp

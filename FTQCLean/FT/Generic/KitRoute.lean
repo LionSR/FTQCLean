@@ -109,8 +109,8 @@ theorem fan_run_ideal {a : W} : ∀ {l : List W} {i : ℕ} {r r' : ℕ → F2}
     funext σ w
     by_cases hw : w = x
     · subst hw
-      simp [cnotMap, fanMap]
-    · simp [cnotMap, fanMap, hw]
+      simp [F2.cnotMap, fanMap]
+    · simp [F2.cnotMap, fanMap, hw]
   | y :: x :: l, i, r, r', M, hl, h => by
     obtain ⟨r₁, M₁, M₂, h1, h2, rfl⟩ := MRun.cons_ideal h
     obtain ⟨r₂, M₃, M₄, h3, h4, rfl⟩ := MRun.append_ideal h2
@@ -130,10 +130,10 @@ theorem fan_run_ideal {a : W} : ∀ {l : List W} {i : ℕ} {r r' : ℕ → F2}
     have hya : a ≠ y := fun h => hay (h ▸ List.mem_cons_self)
     by_cases hw : w = y
     · subst hw
-      simp only [Function.comp_apply, cnotMap, fanMap, Function.update_self, hy, ↓reduceIte,
+      simp only [Function.comp_apply, F2.cnotMap, fanMap, Function.update_self, hy, ↓reduceIte,
         List.mem_cons_self, Function.update_of_ne hxy, Function.update_of_ne hya]
       rw [add_assoc, ← add_assoc (σ x), CharTwo.add_self_eq_zero, zero_add]
-    · simp only [Function.comp_apply, cnotMap, fanMap, Function.update_of_ne hw,
+    · simp only [Function.comp_apply, F2.cnotMap, fanMap, Function.update_of_ne hw,
         Function.update_of_ne hya, List.mem_cons (a := w) (b := y), hw, false_or]
 
 end Fan
@@ -181,7 +181,7 @@ theorem lift_mul_ket (N : Matrix (V → F2) (V → F2) ℂ) (z : W → F2) (T : 
 
 /-- **A `CNOT` on data qubits.** -/
 theorem permM_cnotMap_eq_lift (a b : V) :
-    permM (cnotMap (ι a) (ι b)) = lift ι (permM (cnotMap a b)) := by
+    permM (F2.cnotMap (ι a) (ι b)) = lift ι (permM (F2.cnotMap a b)) := by
   ext σ τ
   rw [permM_apply, lift_apply, permM_apply]
   by_cases h : ∀ w, (∀ v, ι v ≠ w) → σ w = τ w
@@ -191,8 +191,8 @@ theorem permM_cnotMap_eq_lift (a b : V) :
       rw [Function.comp_apply, h']
       by_cases hv : v = b
       · subst hv
-        simp [cnotMap]
-      · rw [cnotMap, cnotMap, Function.update_of_ne hv, Function.update_of_ne
+        simp [F2.cnotMap]
+      · rw [F2.cnotMap, F2.cnotMap, Function.update_of_ne hv, Function.update_of_ne
           fun h => hv (ι.injective h)]
         rfl
     · funext w
@@ -201,17 +201,17 @@ theorem permM_cnotMap_eq_lift (a b : V) :
         refine (congrFun h' v).trans ?_
         by_cases hv : v = b
         · subst hv
-          simp [cnotMap]
-        · rw [cnotMap, cnotMap, Function.update_of_ne hv, Function.update_of_ne
+          simp [F2.cnotMap]
+        · rw [F2.cnotMap, F2.cnotMap, Function.update_of_ne hv, Function.update_of_ne
             fun h => hv (ι.injective h)]
           rfl
       · push Not at hw
-        rw [cnotMap, Function.update_of_ne (hw b).symm]
+        rw [F2.cnotMap, Function.update_of_ne (hw b).symm]
         exact h w hw
   · rw [ite_eq_right h, ite_eq_right]
     rintro rfl
     refine h fun w hw => ?_
-    rw [cnotMap, Function.update_of_ne (hw b).symm]
+    rw [F2.cnotMap, Function.update_of_ne (hw b).symm]
 
 /-- **An operator on one data qubit.** -/
 theorem on1_eq_lift (a : V) (e : Matrix F2 F2 ℂ) :
@@ -451,12 +451,12 @@ theorem routeLoc_run_ideal (hD : 1 ≤ D) {j : ℕ} {k : MLoc V Bc} (hk : k.Ok) 
     simp only [Function.comp_apply, fanMap, h5, ↓reduceIte]
     by_cases hw : w ∈ path a b
     · have hwb : w ≠ ι b := fun h => hb (h ▸ hw)
-      simp only [hw, List.mem_cons_of_mem _ hw, ↓reduceIte, cnotMap, Function.update_of_ne hwb]
+      simp only [hw, List.mem_cons_of_mem _ hw, ↓reduceIte, F2.cnotMap, Function.update_of_ne hwb]
       rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
     · by_cases hwb : w = ι b
       · subst hwb
-        simp [cnotMap, hw]
-      · simp [cnotMap, hw, hwb]
+        simp [F2.cnotMap, hw]
+      · simp [F2.cnotMap, hw, hwb]
 
 include hpath in
 /-- **A routed location with faults**, on a basis state of the ancillas, is a combination of the

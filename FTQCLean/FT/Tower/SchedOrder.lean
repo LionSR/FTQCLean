@@ -386,7 +386,7 @@ theorem locOp_withOrder (h : P.Reorders o) (s : P.Loc → F2) :
 /-- **The ideal record law of the reordered fragment** is that of the fragment. -/
 theorem recLaw_withOrder (h : P.Reorders o) : (P.withOrder o hn hm).recLaw = P.recLaw := by
   funext s
-  rw [recLaw_eq_nsq, recLaw_eq_nsq, locOp_withOrder h]
+  rw [recLaw_eq_vecNormSq, recLaw_eq_vecNormSq, locOp_withOrder h]
 
 end Frag
 

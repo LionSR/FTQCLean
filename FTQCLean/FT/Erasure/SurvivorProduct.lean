@@ -77,7 +77,7 @@ namespace Refresh
 
 omit [Fintype Ω] in
 private theorem swap_sum (i : Fin n) (g : (Fin n → Bool) → Ω)
-    (hg : ∀ s, g (flip i s) = g s) (f : Ω → Ω → ℝ) (a c : Ω) :
+    (hg : ∀ s, g (KKL.flip i s) = g s) (f : Ω → Ω → ℝ) (a c : Ω) :
     (∑ s, f (g s) a) + ∑ s, f (g s) c =
       2 * ∑ s, f (g s) (if s i then a else c) := by
   rw [two_mul, ← sum_add_distrib]

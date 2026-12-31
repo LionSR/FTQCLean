@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 
@@ -44,30 +45,28 @@ open scoped Kronecker
 
 namespace CovariantHKS
 
-/-- The Pauli matrix `Z`. -/
-def pZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
-
-/-- The Pauli matrix `X`. -/
-def pX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-
 /-- The physical Hamiltonian `H = Z + X`. -/
-def hS : Matrix (Fin 2) (Fin 2) ℂ := pZ + pX
+def hS : Matrix (Fin 2) (Fin 2) ℂ := FinTwo.pauliZ + FinTwo.pauliX
 
 /-- `Z - X`, which anticommutes with `H`. -/
-def kS : Matrix (Fin 2) (Fin 2) ℂ := pZ - pX
+def kS : Matrix (Fin 2) (Fin 2) ℂ := FinTwo.pauliZ - FinTwo.pauliX
 
 theorem hS_mul_kS_add : hS * kS + kS * hS = 0 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, kS, pZ, pX]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, kS, FinTwo.pauliZ_eq,
+    FinTwo.pauliX_eq]
 
 theorem hS_mul_hS : hS * hS = (2 : ℂ) • 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, pZ, pX, Matrix.mul_apply, Fin.sum_univ_two] <;>
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, FinTwo.pauliZ_eq,
+    FinTwo.pauliX_eq, Matrix.mul_apply, Fin.sum_univ_two] <;>
     norm_num
 
-theorem pZ_eq : pZ = (1 / 2 : ℂ) • (hS + kS) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, kS, pZ, pX] <;> ring
+theorem pZ_eq : FinTwo.pauliZ = (1 / 2 : ℂ) • (hS + kS) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, kS, FinTwo.pauliZ_eq,
+    FinTwo.pauliX_eq] <;> ring
 
 theorem hS_conjTranspose : hSᴴ = hS := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, pZ, pX]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hS, FinTwo.pauliZ_eq,
+    FinTwo.pauliX_eq]
 
 /-! ## The physical system with a noiseless ancilla -/
 
@@ -77,7 +76,8 @@ variable {A : Type*} [Fintype A] [DecidableEq A]
 def H (A : Type*) [Fintype A] [DecidableEq A] : Matrix (Fin 2 × A) (Fin 2 × A) ℂ := hS ⊗ₖ 1
 
 /-- `Z ⊗ I`. -/
-def Z (A : Type*) [Fintype A] [DecidableEq A] : Matrix (Fin 2 × A) (Fin 2 × A) ℂ := pZ ⊗ₖ 1
+def Z (A : Type*) [Fintype A] [DecidableEq A] : Matrix (Fin 2 × A) (Fin 2 × A) ℂ :=
+    FinTwo.pauliZ ⊗ₖ 1
 
 /-- `(Z - X) ⊗ I`. -/
 def K (A : Type*) [Fintype A] [DecidableEq A] : Matrix (Fin 2 × A) (Fin 2 × A) ℂ := kS ⊗ₖ 1
@@ -145,7 +145,7 @@ theorem expect_Z_of_eigen {v : Fin 2 × A → ℂ} {l : ℂ} (hv : H A *ᵥ v = 
 
 /-- The Kraus operators `√(1 - p) I` and `√p Z` of dephasing along `Z` with probability `p`. -/
 noncomputable def kraus (p : ℝ) : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ :=
-  ![(Real.sqrt (1 - p) : ℂ) • 1, (Real.sqrt p : ℂ) • pZ]
+  ![(Real.sqrt (1 - p) : ℂ) • 1, (Real.sqrt p : ℂ) • FinTwo.pauliZ]
 
 /-- The Kraus span `span {K_aᴴ K_b}` of the dephasing channel. -/
 noncomputable def krausSpan (p : ℝ) : Submodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) :=
@@ -165,10 +165,10 @@ theorem hS_notMem_krausSpan (p : ℝ) : hS ∉ krausSpan p := by
     rintro _ ⟨⟨a, b⟩, rfl⟩
     change (_ : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0
     fin_cases a <;> fin_cases b <;>
-      simp [kraus, pZ, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_smul]
+      simp [kraus, FinTwo.pauliZ_eq, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_smul]
   intro h
   have : hS 0 1 = 0 := hle h
-  simp [hS, pZ, pX] at this
+  simp [hS, FinTwo.pauliZ_eq, FinTwo.pauliX_eq] at this
 
 /-! ## No perfect covariant code -/
 
@@ -205,7 +205,8 @@ theorem no_perfect_covariant_code {L : Type*} [Fintype L] [DecidableEq L] {p : �
   obtain ⟨i, j, hij⟩ := exists_eigenvalues_ne hHL hnt
   -- the Knill–Laflamme condition for `Z ⊗ I`
   obtain ⟨α, hα⟩ := hKL 0 1
-  have hprod : (kraus p 0)ᴴ * kraus p 1 = ((Real.sqrt (1 - p) * Real.sqrt p : ℝ) : ℂ) • pZ := by
+  have hprod : (kraus p 0)ᴴ * kraus p 1 =
+      ((Real.sqrt (1 - p) * Real.sqrt p : ℝ) : ℂ) • FinTwo.pauliZ := by
     simp only [kraus, Matrix.cons_val_zero, Matrix.cons_val_one, conjTranspose_smul,
       conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul]
     congr 1

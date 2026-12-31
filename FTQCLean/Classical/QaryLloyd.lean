@@ -61,16 +61,16 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι] {ζ
 omit [DecidableEq ι] in
 /-- `ψ(x · u)` as a product over coordinates. -/
 theorem ψ_dotProduct (hζ : IsPrimitiveRoot ζ p) (x u : ι → ZMod p) :
-    ψ ζ (x ⬝ᵥ u) = ∏ i, ψ ζ (u i * x i) := by
+    ZMod.powChar ζ (x ⬝ᵥ u) = ∏ i, ZMod.powChar ζ (u i * x i) := by
   rw [dotProduct, ψ_sum hζ]
   simp_rw [mul_comm (x _)]
 
 /-- **Orthogonality of characters.** `∑_x ψ(x · u)` is `p^n` if `u = 0` and `0` otherwise. -/
 theorem sum_ψ_univ (hζ : IsPrimitiveRoot ζ p) (u : ι → ZMod p) :
-    ∑ x : ι → ZMod p, ψ ζ (x ⬝ᵥ u) = if u = 0 then (p : ℂ) ^ Fintype.card ι else 0 := by
+    ∑ x : ι → ZMod p, ZMod.powChar ζ (x ⬝ᵥ u) = if u = 0 then (p : ℂ) ^ Fintype.card ι else 0 := by
   classical
   simp_rw [ψ_dotProduct hζ]
-  rw [← Fintype.prod_sum (fun i a => ψ ζ (u i * a))]
+  rw [← Fintype.prod_sum (fun i a => ZMod.powChar ζ (u i * a))]
   split_ifs with hu
   · simp [hu, ZMod.card]
   · obtain ⟨i, hi⟩ : ∃ i, u i ≠ 0 := by
@@ -81,7 +81,7 @@ theorem sum_ψ_univ (hζ : IsPrimitiveRoot ζ p) (u : ι → ZMod p) :
 
 /-- The Fourier transform `Ĉ(u) = ∑_{c ∈ C} ψ(c · u)` of a set of words. -/
 noncomputable def fourier (ζ : ℂ) (C : Finset (ι → ZMod p)) (u : ι → ZMod p) : ℂ :=
-  ∑ c ∈ C, ψ ζ (c ⬝ᵥ u)
+  ∑ c ∈ C, ZMod.powChar ζ (c ⬝ᵥ u)
 
 /-- The Hamming ball of radius `e` about `0`. -/
 noncomputable def ball (e : ℕ) : Finset (ι → ZMod p) :=
@@ -94,7 +94,7 @@ variable {C : Finset (ι → ZMod p)} {e : ℕ}
 theorem fourier_mul_eq_zero (hζ : IsPrimitiveRoot ζ p)
     (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
     (hcov : ∀ x, ∃ c ∈ C, hammingDist x c ≤ e) {u : ι → ZMod p} (hu : u ≠ 0) :
-    fourier ζ C u * ∑ y ∈ ball e, ψ ζ (y ⬝ᵥ u) = 0 := by
+    fourier ζ C u * ∑ y ∈ ball e, ZMod.powChar ζ (y ⬝ᵥ u) = 0 := by
   have h0 := sum_ψ_univ hζ u
   simp only [hu, ite_false] at h0
   rw [← h0, fourier, sum_mul_sum, ← sum_product']
@@ -123,14 +123,14 @@ theorem fourier_mul_eq_zero (hζ : IsPrimitiveRoot ζ p)
     exact hxc
   · rintro ⟨c, y⟩ _
     simp only
-    rw [add_dotProduct, ψ_add hζ]
+    rw [add_dotProduct, ZMod.powChar_add hζ.pow_eq_one]
 
 /-- The `p`-ary Lloyd polynomial `L_e(w) = ∑_{j ≤ e} K_j(w)`, with `c + 1 = p` letters. -/
 def lloydPoly (c n e w : ℕ) : ℤ := ∑ j ∈ range (e + 1), krawtchouk c n j w
 
 /-- **The ball sum is the Lloyd polynomial.** -/
 theorem sum_ball_ψ (hζ : IsPrimitiveRoot ζ p) (u : ι → ZMod p) :
-    ∑ y ∈ ball e, ψ ζ (y ⬝ᵥ u) =
+    ∑ y ∈ ball e, ZMod.powChar ζ (y ⬝ᵥ u) =
       (lloydPoly (p - 1) (Fintype.card ι) e (hammingNorm u) : ℂ) := by
   classical
   rw [lloydPoly, Int.cast_sum]
@@ -147,7 +147,7 @@ theorem sum_ball_ψ (hζ : IsPrimitiveRoot ζ p) (u : ι → ZMod p) :
     have := mem_range.1 hj
     omega
   rw [hfil]
-  have key := sum_prod_eq_krawtchouk (R := ℂ) (fun a b : ZMod p => ψ ζ (a * b))
+  have key := sum_prod_eq_krawtchouk (R := ℂ) (fun a b : ZMod p => ZMod.powChar ζ (a * b))
     (fun b => by simp) (fun a => by simp) (fun a ha => sum_ψ_mul hζ ha) u j
   rw [ZMod.card] at key
   rw [← key]
@@ -162,16 +162,16 @@ noncomputable def coeff (S : Finset ι) (i : ι) (a : ZMod p) : ℂ :=
 omit [Fintype ι] in
 /-- The `i`-th factor: `p [u_i ≠ 0]` for `i ∈ S`, and `1` otherwise. -/
 theorem sum_coeff_mul_ψ (hζ : IsPrimitiveRoot ζ p) (S : Finset ι) (i : ι) (b : ZMod p) :
-    ∑ a : ZMod p, coeff S i a * ψ ζ (b * a) =
+    ∑ a : ZMod p, coeff S i a * ZMod.powChar ζ (b * a) =
       if i ∈ S then (if b = 0 then 0 else (p : ℂ)) else 1 := by
   classical
   by_cases hi : i ∈ S
   · simp only [coeff, hi, ite_true]
-    have : ∀ a : ZMod p, (if a = 0 then (p : ℂ) - 1 else -1) * ψ ζ (b * a) =
-        -ψ ζ (b * a) + (if a = 0 then (p : ℂ) else 0) := by
+    have : ∀ a : ZMod p, (if a = 0 then (p : ℂ) - 1 else -1) * ZMod.powChar ζ (b * a) =
+        -ZMod.powChar ζ (b * a) + (if a = 0 then (p : ℂ) else 0) := by
       intro a
       split_ifs with ha
-      · rw [ha, mul_zero, ψ_zero]
+      · rw [ha, mul_zero, ZMod.powChar_zero]
         ring
       · ring
     rw [sum_congr rfl fun a _ => this a, sum_add_distrib, sum_neg_distrib,
@@ -188,11 +188,11 @@ noncomputable def indic (S : Finset ι) (r : ι → ZMod p) : ℂ := ∏ i, coef
 
 /-- **Expansion of the indicator.** `∑_r indic_S(r) ψ(r · u) = p^{|S|} [S ⊆ supp u]`. -/
 theorem sum_indic_mul_ψ (hζ : IsPrimitiveRoot ζ p) (S : Finset ι) (u : ι → ZMod p) :
-    ∑ r, indic S r * ψ ζ (r ⬝ᵥ u) =
+    ∑ r, indic S r * ZMod.powChar ζ (r ⬝ᵥ u) =
       (p : ℂ) ^ #S * if S ⊆ univ.filter (fun i => u i ≠ 0) then 1 else 0 := by
   classical
   simp_rw [indic, ψ_dotProduct hζ, ← prod_mul_distrib]
-  rw [← Fintype.prod_sum (fun i a => coeff S i a * ψ ζ (u i * a))]
+  rw [← Fintype.prod_sum (fun i a => coeff S i a * ZMod.powChar ζ (u i * a))]
   simp_rw [sum_coeff_mul_ψ hζ]
   rw [prod_ite, prod_const_one, mul_one]
   by_cases h : S ⊆ univ.filter (fun i => u i ≠ 0)
@@ -221,11 +221,11 @@ theorem hammingNorm_le_of_indic_ne_zero {S : Finset ι} {r : ι → ZMod p} (h :
 
 /-- The character sum against a translate of the code that avoids `0`. -/
 theorem sum_fourier_mul_ψ (hζ : IsPrimitiveRoot ζ p) {v : ι → ZMod p}
-    (hv : ∀ c ∈ C, c + v ≠ 0) : ∑ u, fourier ζ C u * ψ ζ (v ⬝ᵥ u) = 0 := by
+    (hv : ∀ c ∈ C, c + v ≠ 0) : ∑ u, fourier ζ C u * ZMod.powChar ζ (v ⬝ᵥ u) = 0 := by
   simp_rw [fourier, sum_mul]
   rw [sum_comm]
   refine sum_eq_zero fun c hc => ?_
-  simp_rw [← ψ_add hζ, ← add_dotProduct]
+  simp_rw [← ZMod.powChar_add hζ.pow_eq_one, ← add_dotProduct]
   rw [sum_congr rfl fun x _ => by rw [dotProduct_comm], sum_ψ_univ hζ,
     ite_eq_right_of_eq_false _ _ (eq_false (hv c hc))]
 
@@ -233,12 +233,13 @@ theorem sum_fourier_mul_ψ (hζ : IsPrimitiveRoot ζ p) {v : ι → ZMod p}
 every codeword, `∑_u Ĉ(u) C(wt u, j) ψ(-z · u) = 0`. -/
 theorem sum_fourier_choose (hζ : IsPrimitiveRoot ζ p) {z : ι → ZMod p} {j : ℕ}
     (hz : ∀ c ∈ C, j < hammingDist z c) :
-    ∑ u : ι → ZMod p, fourier ζ C u * ((hammingNorm u).choose j : ℂ) * ψ ζ (-z ⬝ᵥ u) = 0 := by
+    ∑ u : ι → ZMod p, fourier ζ C u *
+      ((hammingNorm u).choose j : ℂ) * ZMod.powChar ζ (-z ⬝ᵥ u) = 0 := by
   classical
   have hcount : ∀ u : ι → ZMod p, (p : ℂ) ^ j * ((hammingNorm u).choose j : ℂ) =
-      ∑ S ∈ (univ : Finset ι).powersetCard j, ∑ r, indic S r * ψ ζ (r ⬝ᵥ u) := by
+      ∑ S ∈ (univ : Finset ι).powersetCard j, ∑ r, indic S r * ZMod.powChar ζ (r ⬝ᵥ u) := by
     intro u
-    have hS : ∀ S ∈ (univ : Finset ι).powersetCard j, ∑ r, indic S r * ψ ζ (r ⬝ᵥ u) =
+    have hS : ∀ S ∈ (univ : Finset ι).powersetCard j, ∑ r, indic S r * ZMod.powChar ζ (r ⬝ᵥ u) =
         (p : ℂ) ^ j * if S ⊆ univ.filter (fun i => u i ≠ 0) then 1 else 0 := by
       intro S hS
       rw [sum_indic_mul_ψ hζ, (mem_powersetCard.1 hS).2]
@@ -254,17 +255,19 @@ theorem sum_fourier_choose (hζ : IsPrimitiveRoot ζ p) {z : ι → ZMod p} {j :
   refine (mul_eq_zero.1 (?_ : (p : ℂ) ^ j * _ = 0)).resolve_left hp
   rw [mul_sum]
   have : ∀ u : ι → ZMod p, (p : ℂ) ^ j *
-      (fourier ζ C u * ((hammingNorm u).choose j : ℂ) * ψ ζ (-z ⬝ᵥ u)) =
+      (fourier ζ C u * ((hammingNorm u).choose j : ℂ) * ZMod.powChar ζ (-z ⬝ᵥ u)) =
         ∑ S ∈ (univ : Finset ι).powersetCard j, ∑ r,
-          indic S r * (fourier ζ C u * ψ ζ ((-z + r) ⬝ᵥ u)) := by
+          indic S r * (fourier ζ C u * ZMod.powChar ζ ((-z + r) ⬝ᵥ u)) := by
     intro u
-    rw [show (p : ℂ) ^ j * (fourier ζ C u * ((hammingNorm u).choose j : ℂ) * ψ ζ (-z ⬝ᵥ u)) =
-        ((p : ℂ) ^ j * ((hammingNorm u).choose j : ℂ)) * (fourier ζ C u * ψ ζ (-z ⬝ᵥ u)) by
+    rw [show (p : ℂ) ^ j * (fourier ζ C u *
+      ((hammingNorm u).choose j : ℂ) * ZMod.powChar ζ (-z ⬝ᵥ u)) =
+        ((p : ℂ) ^ j *
+          ((hammingNorm u).choose j : ℂ)) * (fourier ζ C u * ZMod.powChar ζ (-z ⬝ᵥ u)) by
       ring, hcount, sum_mul]
     refine sum_congr rfl fun S _ => ?_
     rw [sum_mul]
     refine sum_congr rfl fun r _ => ?_
-    rw [add_dotProduct, ψ_add hζ]
+    rw [add_dotProduct, ZMod.powChar_add hζ.pow_eq_one]
     ring
   rw [sum_congr rfl fun u _ => this u, sum_comm]
   refine sum_eq_zero fun S hS => ?_
@@ -333,14 +336,15 @@ theorem le_card_weights (hζ : IsPrimitiveRoot ζ p)
       rw [hammingDist_comm c z, hammingDist_comm z c₀, hzc₀] at h2
       omega
   have h := AssmusMattson.eq_zero_of_sum_mul_choose (N := hammingNorm) (u₀ := (0 : ι → ZMod p))
-    (fun _ => hammingNorm_eq_zero) (fun u => fourier ζ C u * ψ ζ (-z ⬝ᵥ u)) (W := weights ζ C)
+    (fun _ => hammingNorm_eq_zero) (fun u => fourier ζ C u * ZMod.powChar ζ (-z ⬝ᵥ u))
+      (W := weights ζ C)
     (fun h => ?_) (fun u hu h => mem_weights.2 ⟨u, hu, left_ne_zero_of_mul h, rfl⟩) fun i hi => ?_
-  · simp only [fourier, dotProduct_zero, ψ_zero, mul_one, sum_const, nsmul_eq_mul,
+  · simp only [fourier, dotProduct_zero, ZMod.powChar_zero, mul_one, sum_const, nsmul_eq_mul,
       Nat.cast_eq_zero] at h
     exact card_ne_zero_of_mem hc₀ h
   · obtain ⟨u, hu, -, hu0⟩ := mem_weights.1 h
     exact hu (hammingNorm_eq_zero.1 hu0)
-  · simp only [mul_right_comm _ (ψ ζ _)]
+  · simp only [mul_right_comm _ (ZMod.powChar ζ _)]
     exact sum_fourier_choose hζ fun c hc => (hi.trans_lt hlt).trans_le (hz c hc)
 
 omit [DecidableEq ι] in

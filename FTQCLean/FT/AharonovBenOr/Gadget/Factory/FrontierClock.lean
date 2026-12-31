@@ -70,7 +70,7 @@ private noncomputable abbrev program : List (I × ElementarySwap.GateSpec Port p
 chronology, with a separate occurrence for each of the two negations. -/
 theorem coupling_schedule_labels :
     (program (I := I) p).map (fun x => Schedule.Step.coupling x.1 x.2) =
-      (ElementaryReplacement.coordinates I).flatMap
+      (Fintype.univList I).flatMap
         (fun j => (cellSteps p).map (Schedule.Step.coupling j)) :=
   AddressedLaneClock.schedule_labels (cellSteps p) Schedule.Step.coupling
 

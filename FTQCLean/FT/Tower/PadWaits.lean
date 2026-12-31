@@ -298,9 +298,9 @@ records `0`, and otherwise the probability of its part on the locations of the f
 theorem recLaw_padAfter (s : P.Loc ⊕ W → F2) :
     (P.padAfter W own wq key).recLaw s =
       if ∀ w, s (.inr w) = 0 then P.recLaw fun l => s (.inl l) else 0 := by
-  rw [recLaw_eq_nsq, locOp_padAfter]
+  rw [recLaw_eq_vecNormSq, locOp_padAfter]
   split_ifs
-  · exact (P.recLaw_eq_nsq _).symm
+  · exact (P.recLaw_eq_vecNormSq _).symm
   · simp
 
 /-- **A record of the padded fragment of positive probability** (`Frag.recLaw_padAfter`): its

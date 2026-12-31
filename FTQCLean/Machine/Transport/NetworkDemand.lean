@@ -44,12 +44,12 @@ theorem common_demand (hd : C.DistGE d) (hd' : 0 < d)
   obtain ⟨f, h⟩ := hD.label
   rw [card_univ] at hn
   let m := blockWidth (Fintype.card δ) d w
-  have hc (i : ↥D) : C.IsCorrectable (block f i : Set δ) := by
+  have hc (i : ↥D) : C.IsCorrectable (Fintype.fiber f i : Set δ) := by
     rw [h]
     exact isCorrectable_of_card_lt hd _ (hD.small _ i.property)
   have hm (j : J) : ((G j).support.image f).card ≤ m :=
     le_min (card_image_le.trans (hw j)) ((card_le_univ _).trans ((Fintype.card_coe D).trans_le hn))
-  have hsum : (∑ i, pairCount (V.map (Symp.restrict (block f i : Set δ)))) ≤
+  have hsum : (∑ i, pairCount (V.map (Symp.restrict (Fintype.fiber f i : Set δ)))) ≤
       ∑ U ∈ F, crossings E U := by
     refine le_trans ?_ he
     rw [← sum_attach D]

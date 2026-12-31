@@ -197,7 +197,7 @@ theorem correlated_law {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1) :
 
 theorem exhaustion_mass (a : Axis) (s : OldPair) (d : OldPair → ℂ) (q : ℝ) :
     (∑ b : Bool, weight q b * recorded (history b b) a s d
-      (fun v => if v = .exhausted then 1 else 0)) = q^2 * mass d := by
+      (fun v => if v = .exhausted then 1 else 0)) = q^2 * vecNormSq d := by
   simp [recorded_law,selected,decision,history,accepted,weight]
 
 end ResidentRetryRegression

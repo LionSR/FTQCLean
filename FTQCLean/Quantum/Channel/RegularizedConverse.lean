@@ -852,17 +852,6 @@ theorem bddAbove_mutualInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
   obtain ⟨hω, hω1⟩ := blockExt_state hN hρ hρ1
   exact refMutualInfo_le_two_mul_log hω hω1
 
-/-- A basis projector is a state. -/
-theorem posSemidef_single_one {γ : Type} [Finite γ] [DecidableEq γ] (a : γ) :
-    (Matrix.single a a (1 : ℂ)).PosSemidef := by
-  cases nonempty_fintype γ
-  have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
-    ext i j
-    simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
-    split_ifs <;> simp_all
-  rw [this]
-  exact posSemidef_vecMulVec_self_star _
-
 /-- A product input with a one-dimensional reference has mutual information zero. -/
 theorem zero_mem_mutualInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) :
     (0 : ℝ) ∈ mutualInfoValues N := by

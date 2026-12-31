@@ -100,21 +100,6 @@ theorem mem_support_iff_eq_one [Fintype ι] {f : ι → F2} {i : ι} : i ∈ sup
   rw [mem_support]
   exact ⟨F2.eq_one_of_ne_zero, fun h => h ▸ one_ne_zero⟩
 
-@[simp]
-theorem indicator_support [Fintype ι] [DecidableEq ι] (f : ι → F2) :
-    indicator (support f) = f := by
-  funext i
-  by_cases hi : f i = 0
-  · simp [hi]
-  · simp [F2.eq_one_of_ne_zero hi]
-
-/-- The indicator of a symmetric difference is the sum of the indicators. -/
-theorem indicator_symmDiff [DecidableEq ι] (A B : Finset ι) :
-    indicator (symmDiff A B) = indicator A + indicator B := by
-  funext i
-  simp only [Pi.add_apply, indicator_apply, Finset.mem_symmDiff]
-  by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;> simp [hA, hB, CharTwo.add_self_eq_zero]
-
 theorem restrict_eq_indicator_of_subset [Fintype ι] [DecidableEq ι] {C : Finset ι} {f : ι → F2}
     (hC : C ⊆ support f) : restrict C f = indicator C := by
   funext i

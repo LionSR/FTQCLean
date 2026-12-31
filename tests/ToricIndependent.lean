@@ -22,15 +22,15 @@ example : width (1 / 15625) = 15625 := by norm_num [width]
 
 -- Single sector, all decoders at any side of at least eight.
 example {L : ℕ} (hL : 8 ≤ L) (d : Vote.Recovery L 1000000000) :
-    21 / 40 ≤ Vote.failure (by omega) d (faultWeight (iidRate (1 / 15625) (499 / 1000))) :=
+    21 / 40 ≤ Vote.failure (by omega) d (faultWeight (phenomRate (1 / 15625) (499 / 1000))) :=
   failure_ge_finite hL (by decide) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) d
 
 -- Use only four of 64,000 available blocks for a small arithmetic proof.
 example (D : Vote.PauliRecovery 15 1000000000) :
     937 / 1000 ≤ jointFailure (by decide) D
-      (faultWeight (iidRate (1 / 15625) (499 / 1000)))
-      (faultWeight (iidRate (1 / 15625) (499 / 1000))) := by
+      (faultWeight (phenomRate (1 / 15625) (499 / 1000)))
+      (faultWeight (phenomRate (1 / 15625) (499 / 1000))) := by
   have hw := windows_half (L := 15) (T := 1000000000) (M := 4)
     (p := 1 / 15625) (q := 499 / 1000) (by decide) (by decide) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
@@ -53,6 +53,6 @@ example : 1 / 10 ^ 10 ≤ maxIndependentRate (by decide : 2 ≤ 113) 1000000000
 
 -- Endpoints of the model, nearly random and exactly random readout.
 example (d : Vote.Recovery 9 1000) :
-    21 / 40 ≤ Vote.failure (by decide) d (faultWeight (iidRate (1 / 1000) (1 / 2))) :=
+    21 / 40 ≤ Vote.failure (by decide) d (faultWeight (phenomRate (1 / 1000) (1 / 2))) :=
   failure_ge_finite (by decide) (by decide) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) d

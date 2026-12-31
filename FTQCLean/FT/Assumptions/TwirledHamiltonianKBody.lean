@@ -261,7 +261,7 @@ theorem isLocalStochastic_faultLaw_of_kbodyHamiltonian_preskill (F : HermitianEr
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (supp : ∀ i : Fin D, Fin (r i + 1) → Finset K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -302,7 +302,7 @@ theorem isLocalStochastic_faultLaw_of_kbodyHamiltonian_two_m_alpha (F : Hermitia
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (supp : ∀ i : Fin D, Fin (r i + 1) → Finset K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -343,7 +343,7 @@ theorem isLocalStochastic_faultLaw_of_kbodyHamiltonian_four_m_alpha (F : Hermiti
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (supp : ∀ i : Fin D, Fin (r i + 1) → Finset K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -455,7 +455,7 @@ theorem steane_twirledRun_statDist_le_of_kbodyHamiltonian
     (hη : ∀ d loc, ∀ i < Kmax,
       ∑ a : Fin (r d + 1) with loc ∈ supp d a ∧ κ d a = i + 1, str d a ≤ m * η i / i.factorial)
     {α : ℝ} (hα : 0 < α) (hηα : ∀ i, η i ≤ α ^ (i + 1)) (hαth : 2 * m * α ≤ 1 / 573)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun out => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -584,7 +584,7 @@ theorem agp_twirledRun_statDist_le_of_kbodyHamiltonian
     (hη : ∀ d loc, ∀ i < Kmax,
       ∑ a : Fin (r d + 1) with loc ∈ supp d a ∧ κ d a = i + 1, str d a ≤ m * η i / i.factorial)
     {α : ℝ} (hα : 0 < α) (hηα : ∀ i, η i ≤ α ^ (i + 1)) (hαth : 2 * m * α ≤ 1 / 198)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun out => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -712,7 +712,7 @@ theorem steane_twirledRun_statDist_le_of_kbodyFactorialHamiltonian
     (hη : ∀ d loc, ∀ i < Kmax,
       ∑ a : Fin (r d + 1) with loc ∈ supp d a ∧ κ d a = i + 1, str d a ≤ m * η i / i.factorial)
     {α : ℝ} (hα : 0 < α) (hηα : ∀ i, η i ≤ (i + 1).factorial * α ^ (i + 1))
-    (hαth : 4 * m * α ≤ 1 / 573) (hψ : sumSq ψ = 1) :
+    (hαth : 4 * m * α ≤ 1 / 573) (hψ : vecNormSq ψ = 1) :
     statDist
         (fun out => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -841,7 +841,7 @@ theorem agp_twirledRun_statDist_le_of_kbodyFactorialHamiltonian
     (hη : ∀ d loc, ∀ i < Kmax,
       ∑ a : Fin (r d + 1) with loc ∈ supp d a ∧ κ d a = i + 1, str d a ≤ m * η i / i.factorial)
     {α : ℝ} (hα : 0 < α) (hηα : ∀ i, η i ≤ (i + 1).factorial * α ^ (i + 1))
-    (hαth : 4 * m * α ≤ 1 / 198) (hψ : sumSq ψ = 1) :
+    (hαth : 4 * m * α ≤ 1 / 198) (hψ : vecNormSq ψ = 1) :
     statDist
         (fun out => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,

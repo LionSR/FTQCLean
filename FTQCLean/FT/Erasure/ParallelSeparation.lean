@@ -30,10 +30,11 @@ theorem SupportOdds.strictLocal_parallel (h : SupportOdds X u q)
     (κ : Type) [Fintype κ] [DecidableEq κ]
     (hp : ∀ t, 0 ≤ u t) (hu : ∑ t, u t = 1) (h₀ : ∃ t, 0 < u t ∧ X t = ∅)
     (hq : q ≤ 1) (hδ : 0 ≤ δ) (hδ' : δ ≤ 1) (hgap : δ < 4 * q - 2) :
-    StrictLocal (PatternLoss.parallel κ X) (productWeight κ u) δ := by
+    StrictLocal (PatternLoss.parallel κ X) (DiscreteEntropy.iid (M := κ) u) δ := by
   obtain ⟨t, ht, he⟩ := h₀
   refine (h.parallel κ hp (by linarith only [hδ, hgap]) hq).strictLocal
-    (productWeight_nonneg κ hp) (sum_productWeight κ hu) ⟨fun _ => t, ?_, ?_⟩ hq hδ hδ' hgap
+    (DiscreteEntropy.iid_nonneg hp) (DiscreteEntropy.sum_iid (M := κ) hu) ⟨fun _ => t, ?_,
+        ?_⟩ hq hδ hδ' hgap
   · exact prod_pos fun _ _ => ht
   ext
   simp [he]
@@ -42,13 +43,13 @@ theorem SupportOdds.strictLocal_parallel (h : SupportOdds X u q)
 one radius that works simultaneously on all finite tensor powers. -/
 theorem strictLocal_powers_iff (hp : ∀ a, 0 ≤ u a) (hu : ∑ a, u a = 1) :
     (∃ δ : ℝ, 0 < δ ∧ ∀ n : ℕ,
-      StrictLocal (parallel (Fin n) X) (productWeight (Fin n) u) δ) ↔
+      StrictLocal (parallel (Fin n) X) (DiscreteEntropy.iid (M := Fin n) u) δ) ↔
     ∃ δ : ℝ, 0 < δ ∧ StrictLocal X u δ := by
   rw [strictLocal_iff hp hu]
   constructor
   · rintro ⟨δ, hδ, h⟩ T hT
     let A := T ×ˢ (univ : Finset (Fin 1))
-    have he := (h 1).support (sum_productWeight _ hu) hδ A (hT.product univ_nonempty)
+    have he := (h 1).support (DiscreteEntropy.sum_iid hu) hδ A (hT.product univ_nonempty)
     simp_rw [parallel_compl] at he
     rw [parallel_mass, parallel_mass, Fintype.prod_unique, Fintype.prod_unique] at he
     have hA (k : Fin 1) : ({i | (i, k) ∈ A} : Finset ι) = T := by
@@ -63,10 +64,10 @@ theorem strictLocal_powers_iff (hp : ∀ a, 0 ≤ u a) (hu : ∑ a, u a = 1) :
 
 private theorem column_sum (κ : Type) [Fintype κ] [DecidableEq κ]
     (hu : ∑ a, u a = 1) (f : Ω → ℝ) :
-    ∑ a, productWeight κ u a * (∑ k, f (a k)) = Fintype.card κ * ∑ b, u b * f b := by
+    ∑ a, DiscreteEntropy.iid (M := κ) u a * (∑ k, f (a k)) = Fintype.card κ * ∑ b, u b * f b := by
   simp_rw [mul_sum]
   rw [sum_comm]
-  simp only [productWeight_marginal hu, sum_const, card_univ, nsmul_eq_mul, mul_sum]
+  simp only [DiscreteEntropy.sum_iid_mul_one hu, sum_const, card_univ, nsmul_eq_mul, mul_sum]
 
 omit [Fintype Ω] in
 private theorem section_parallel (X : Ω → Finset ι) (a : κ → Ω) (k : κ) :
@@ -78,9 +79,9 @@ variable (κ) (X)
 
 /-- Exact additivity for replicated stabilizer inputs. -/
 theorem inputInfo_parallel (hu : ∑ a, u a = 1) (S : StabCode ι) :
-    inputInfo (parallel κ X) (productWeight κ u) (S.copies κ).mixedState =
+    inputInfo (parallel κ X) (DiscreteEntropy.iid (M := κ) u) (S.copies κ).mixedState =
       Fintype.card κ * inputInfo X u S.mixedState := by
-  rw [inputInfo_mixedState _ (sum_productWeight κ hu), inputInfo_mixedState X hu,
+  rw [inputInfo_mixedState _ (DiscreteEntropy.sum_iid (M := κ) hu), inputInfo_mixedState X hu,
     netLogical, netLogical, StabCode.numLogical_copies, Nat.cast_mul, meanLogical, meanLogical]
   simp only [StabCode.logicalCount_copies, section_parallel, Nat.cast_sum]
   rw [column_sum κ hu (fun a => S.logicalCount (X a))]
@@ -89,7 +90,7 @@ theorem inputInfo_parallel (hu : ∑ a, u a = 1) (S : StabCode ι) :
 /-- A stabilizer separation on one copy gives a linear separation in
 the number of copies. No regularization argument is needed. -/
 theorem coherentGain_parallel (hu : ∑ a, u a = 1) (S : StabCode ι) :
-    coherentGain (parallel κ X) (productWeight κ u) (S.copies κ).mixedState =
+    coherentGain (parallel κ X) (DiscreteEntropy.iid (M := κ) u) (S.copies κ).mixedState =
       Fintype.card κ * coherentGain X u S.mixedState := by
   rw [coherentGain_mixedState, coherentGain_mixedState]
   simp only [parallel_compl, StabCode.stabilizerCount_copies, section_parallel, Nat.cast_sum,
@@ -98,10 +99,12 @@ theorem coherentGain_parallel (hu : ∑ a, u a = 1) (S : StabCode ι) :
     mul_assoc]
 
 theorem inputInfo_uniform_parallel (hu : ∑ a, u a = 1) :
-    inputInfo (parallel κ X) (productWeight κ u) (((2 : ℂ) ^ Fintype.card (ι × κ))⁻¹ • 1) =
+    inputInfo (parallel κ X) (DiscreteEntropy.iid (M :=
+        κ) u) (((2 : ℂ) ^ Fintype.card (ι × κ))⁻¹ • 1) =
       Fintype.card κ * inputInfo X u (((2 : ℂ) ^ Fintype.card ι)⁻¹ • 1) := by
   let S : StabCode ι := ⊥
-  have h := inputInfo_sub_uniform (parallel κ X) (sum_productWeight κ hu) (S.copies κ).mixedState
+  have h := inputInfo_sub_uniform (parallel κ X) (DiscreteEntropy.sum_iid (M :=
+      κ) hu) (S.copies κ).mixedState
   rw [inputInfo_parallel κ X hu, coherentGain_parallel κ X hu,
     ← inputInfo_sub_uniform X hu, mul_sub] at h
   exact sub_right_injective h
@@ -115,7 +118,7 @@ theorem inputInfo_le_tensorPow (hp : ∀ a, 0 ≤ u a) (hu : ∑ a, u a = 1)
   rw [← he]
   apply le_csSup (bddAbove_cohInfoValues (KrausFamily.isTP_tensorPow (channel_isTP X hp hu) _))
   rw [KrausFamily.tensorPow, cohInfoValues_pi_channel _ X hp]
-  exact inputInfo_mem _ (productWeight_nonneg (Fin m) hp)
+  exact inputInfo_mem _ (DiscreteEntropy.iid_nonneg hp)
     (S.copies (Fin m)).mixedState_posSemidef (S.copies (Fin m)).trace_mixedState
 
 private theorem scaled_one {a b L : Type} [DecidableEq a] [DecidableEq b] [SMul L ℂ]
@@ -137,7 +140,7 @@ private theorem band_equiv {a b : Type} [DecidableEq a] [DecidableEq b]
 /-- Translate strictness in flattened coordinates to the physical channel
 on arbitrary purified inputs on the original array of registers. -/
 theorem StrictLocal.outCohInfo_pi_lt {κ : Type} [Fintype κ] [DecidableEq κ]
-    {X : Ω → Finset ι} (h : StrictLocal (parallel κ X) (productWeight κ u) δ)
+    {X : Ω → Finset ι} (h : StrictLocal (parallel κ X) (DiscreteEntropy.iid (M := κ) u) δ)
     (hp : ∀ a, 0 ≤ u a) (hu : ∑ a, u a = 1) {R : Type} [Fintype R] [DecidableEq R]
     (ψ : (κ → ι → F2) × R → ℂ) (ht : (vecMulVec ψ (star ψ)).trace = 1)
     (hne : ptrR (vecMulVec ψ (star ψ)) ≠ ((2 : ℂ) ^ Fintype.card (ι × κ))⁻¹ • 1)

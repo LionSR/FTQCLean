@@ -34,7 +34,7 @@ open ManyBody QuantumCircuit
 namespace PulseGate
 
 variable {I : Type} [Fintype I] [DecidableEq I]
-variable {m : ℕ} {σ : I → I} {U : Bell.Op I}
+variable {m : ℕ} {σ : I → I} {U : QubitOp I}
 
 theorem x (a : I → F2) : Onsite id (Pauli.toMatrix (Pauli.ofX a)) := by
   simpa only [pa, CodeGrowth.W, zph_zero, Matrix.mul_one] using pauli (a, 0)

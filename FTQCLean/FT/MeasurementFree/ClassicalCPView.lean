@@ -305,7 +305,7 @@ end CPReal
 /-- **The ideal outcome distribution of the circuit of instruments** is the outcome of the bit
 circuit without faults. -/
 theorem toCh_ideal [DecidableEq Out] :
-    C.toCh.toCM.ideal = PauliFrame.pointDistOn (C.outcome fun _ => none) := by
+    C.toCh.toCM.ideal = pointDistOn (C.outcome fun _ => none) := by
   obtain ⟨r⟩ := C.nonempty_cpReal ∅
   have h := r.meets_toView
   rw [map_empty] at h

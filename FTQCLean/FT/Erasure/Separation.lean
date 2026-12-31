@@ -174,7 +174,7 @@ theorem fidelity_le_exp_at_delfosseZemor {ι β k : Type} {κ : Type*}
     (b : ι → β) {S : StabCode ι} {M : κ → Pauli ι} {p γ : ℝ} {w B : ℕ}
     (hM : S.IsGeneratedBy M) (hp : 0 < p) (hp' : p < 1 / 2)
     (hw : ∀ i, (blocks b (M i).toSymp).card ≤ w) (hw0 : 0 < w)
-    (hB : ∀ j, (sites b {j}).card ≤ B) (hB0 : 0 < B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B) (hB0 : 0 < B)
     (hγ : γ * Fintype.card ι = Fintype.card β) (hγ0 : 0 ≤ γ)
     (hwp : (B : ℝ) * γ ≤ (w : ℝ) * p)
     (hR : delfosseZemor p w * Fintype.card ι ≤ S.numLogical)

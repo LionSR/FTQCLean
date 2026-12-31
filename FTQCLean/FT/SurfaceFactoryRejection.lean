@@ -74,7 +74,7 @@ open scoped Classical in
 theorem prob_reject [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
     (sep : (step D C).Separated) (hp : 0 ≤ p) (small : p < threshold)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (S : Finset Retry) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (S : Finset Retry) :
     ∑ t with ∀ c ∈ S, Reject D C c t, Draw.weightAt (records D C) μ t ≤
       rejectCost N₀ p K r ^ S.card := by
   have w := reject_witness D C sep hp small hr

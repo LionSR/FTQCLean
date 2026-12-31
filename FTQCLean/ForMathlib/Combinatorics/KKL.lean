@@ -214,7 +214,7 @@ theorem totalInf_eq (f : (Fin n → Bool) → ℝ) :
   simp only [totalInf, inf_eq]
   rw [sum_comm]
   refine sum_congr rfl fun y _ => ?_
-  rw [wt, card_filter, Nat.cast_sum, sum_mul]
+  rw [wt, Fintype.trueSet, card_filter, Nat.cast_sum, sum_mul]
   exact sum_congr rfl fun i _ => by split_ifs <;> simp
 
 /-- The variance `Var f = ∑_{S ≠ ∅} f̂(S)² = 𝔼 f² - (𝔼 f)²`. -/
@@ -222,7 +222,7 @@ noncomputable def var (f : (Fin n → Bool) → ℝ) : ℝ :=
   ∑ y, if y = zero then 0 else fhat f y ^ 2
 
 theorem wt_eq_zero_iff (y : Fin n → Bool) : wt y = 0 ↔ y = zero := by
-  rw [wt, card_eq_zero, filter_eq_empty_iff]
+  rw [wt, card_eq_zero, Fintype.trueSet, filter_eq_empty_iff]
   constructor
   · intro h; funext i; simpa [zero] using h (mem_univ i)
   · rintro rfl i _; simp [zero]
@@ -435,7 +435,7 @@ theorem var_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) {δ : ℝ} (hδ : 
     refine sum_congr rfl fun y _ => ?_
     split_ifs with h
     · have hw : (wt y : ℝ) = ∑ i, if y i = true then 1 else 0 := by
-        rw [wt, card_filter, Nat.cast_sum]; simp
+        rw [wt, Fintype.trueSet, card_filter, Nat.cast_sum]; simp
       rw [hw, sum_mul]
       exact sum_congr rfl fun i _ => by by_cases hi : y i = true <;> simp [hi, h]
     · exact (sum_eq_zero fun i _ => by simp [h]).symm

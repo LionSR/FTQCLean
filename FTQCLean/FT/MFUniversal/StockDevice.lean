@@ -48,11 +48,11 @@ def prepZero : KrausFamily (ZMod 2) (ZMod 2) := discardPrep (ZMod 2) (Pi.single 
 
 theorem prepZero_isTP : prepZero.IsTP := discardPrep_isTP (by simp [Pi.single_apply])
 
-theorem map_prepZero (X : M2) : prepZero.map X = X.trace • single 0 0 1 :=
+theorem map_prepZero (X : QubitMat) : prepZero.map X = X.trace • single 0 0 1 :=
   map_discardPrep_single 0 X
 
 /-- A channel that does not change `|0⟩` does nothing after a preparation of `|0⟩`. -/
-theorem comp_map_prepZero {φ : M2 →ₗ[ℂ] M2} (h : φ (single 0 0 1) = single 0 0 1) :
+theorem comp_map_prepZero {φ : QubitMat →ₗ[ℂ] QubitMat} (h : φ (single 0 0 1) = single 0 0 1) :
     φ ∘ₗ prepZero.map = prepZero.map :=
   LinearMap.ext fun X => by rw [LinearMap.comp_apply, map_prepZero, map_smul, h]
 
@@ -70,7 +70,8 @@ theorem map_resetRoot_zero :
     refine ⟨fun h => by rw [h, Function.update_self], fun h => funext fun i => ?_⟩
     cases i
     exact h.trans (Function.update_self (root 0) 0 z).symm
-  have h2 : ∀ a : ZMod 2, ((resetRoot 0).op a * single x y 1 * ((resetRoot 0).op a)ᴴ : Op (CIdx 0))
+  have h2 : ∀ a : ZMod 2, ((resetRoot 0).op a * single x y 1 * ((resetRoot 0).op a)ᴴ :
+      QubitOp (CIdx 0))
       σ τ = (if σ (root 0) = 0 ∧ x (root 0) = a then 1 else 0) *
         if τ (root 0) = 0 ∧ y (root 0) = a then 1 else 0 := by
     intro a
@@ -102,8 +103,9 @@ theorem map_placeFam_resetRoot_zero (κ : CIdx 0 ↪ ι) :
 /-- A product of channels that act on every qubit on its own and do nothing to `|0⟩` is such a
 channel. -/
 theorem exists_piMap_seqFam : ∀ {Fs : List (KrausFamily (ι → ZMod 2) (ι → ZMod 2))},
-    (∀ F ∈ Fs, ∃ φ : ι → M2 →ₗ[ℂ] M2, F.map = piMap φ ∧ ∀ q, φ q ∘ₗ prepZero.map = prepZero.map) →
-      ∃ φ : ι → M2 →ₗ[ℂ] M2, (seqFam Fs).map = piMap φ ∧
+    (∀ F ∈ Fs, ∃ φ : ι → QubitMat →ₗ[ℂ] QubitMat, F.map = piMap φ ∧ ∀ q, φ q ∘ₗ prepZero.map
+      = prepZero.map) →
+      ∃ φ : ι → QubitMat →ₗ[ℂ] QubitMat, (seqFam Fs).map = piMap φ ∧
         ∀ q, φ q ∘ₗ prepZero.map = prepZero.map
   | [], _ => ⟨fun _ => LinearMap.id, map_single_one.trans piMap_id.symm, fun _ =>
       LinearMap.id_comp _⟩
@@ -124,7 +126,7 @@ not change `|0⟩`, the steps of the registers act on every qubit on its own and
 `|0⟩`. -/
 theorem exists_piMap_regFams (hu : ∀ v p i, u v p i = 1)
     (hK0 : ∀ q, (K q).map (single 0 0 1) = single 0 0 1) (j : Fin m) :
-    ∃ φ : CoolQ W N L → M2 →ₗ[ℂ] M2,
+    ∃ φ : CoolQ W N L → QubitMat →ₗ[ℂ] QubitMat,
       (seqFam (regFams T S τ lg u K j)).map = piMap φ ∧
         ∀ q, φ q ∘ₗ prepZero.map = prepZero.map := by
   refine exists_piMap_seqFam fun F hF => ?_
@@ -198,10 +200,10 @@ theorem prod_noiseOn_regsAt (h1 : ∀ j, τ j < N + 1)
     (h3 : ∀ w, ∀ s < N + 1, ∃ j, w ∈ S j ∧ τ j = s)
     (B : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2)) :
     (List.ofFn fun i : Fin m =>
-      ((noiseOn B (regsAt (S i.rev) (τ i.rev))).map : Module.End ℂ (Op (CoolQ W N L)))).prod =
+      ((noiseOn B (regsAt (S i.rev) (τ i.rev))).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod =
       (noiseOn B (regQ W N L)).map := by
   have key := List.prod_ofFn_rev_biUnion
-    (f := fun A => ((noiseOn B A).map : Module.End ℂ (Op (CoolQ W N L)))) (noiseOn_empty B)
+    (f := fun A => ((noiseOn B A).map : Module.End ℂ (QubitOp (CoolQ W N L)))) (noiseOn_empty B)
     (fun A A' h => (noiseOn_union B h).symm) (fun i : Fin m => regsAt (S i) (τ i))
     fun i j hij => ?_
   · rw [key]
@@ -268,7 +270,7 @@ theorem WSpec.exists_stockCircuit (Ws : WSpec W n Out) {N : ℕ} {τ : Fin (n + 
         (∀ q, diamondNorm ((B q).map - prepZero.map) ≤ δ) →
       ∀ M : CoolQ W N 0 → KrausFamily (ZMod 2) (ZMod 2), (∀ q, (M q).IsTP) →
         (∀ q, diamondNorm ((M q).map - LinearMap.id) ≤ δ) →
-        ∀ σ : Op (CoolQ W N 0), σ.PosSemidef → σ.trace = 1 →
+        ∀ σ : QubitOp (CoolQ W N 0), σ.PosSemidef → σ.trace = 1 →
           ∑ o, |poolOut Ws.read ((noiseOn M (wireQ univ)).map ((noisyRun K (Ls.map layerMat)).map
             ((noiseOn B (regQ W N 0)).map σ))) o - τ₀ o| ≤ κ := by
   obtain ⟨lg, hlg, hLs, h⟩ := Ws.exists_poolCircuit (L := 0) h1 h2 h3 hloc hk1 hk

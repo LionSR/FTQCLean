@@ -371,7 +371,6 @@ readout reads the final flags only, after coherent selection.
 
 namespace FTQCLean.AharonovBenOr.PreparedFactory.Schedule
 
-open ElementaryReplacement (coordinates)
 open AddressedFaultSupport
 
 variable {I : Type} [Fintype I] [DecidableEq I]
@@ -444,7 +443,7 @@ allocations of each private bank and the terminal measurement order. -/
 noncomputable def nativeSegments (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : NativeSegments p I := by
   classical
-  let ix := coordinates I
+  let ix := Fintype.univList I
   let blocks := (Finset.univ : Finset (Fin 5)).toList
   let seeds := (Finset.univ : Finset (Fin d)).toList
   let pre := PrivateRejectionFlags.visits I
@@ -489,7 +488,7 @@ and every report read comes after that declared delay. -/
 theorem nativeSchedule_suffix (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     ∃ earlier, nativeSchedule p α ha h₀ e = earlier ++
-      (coordinates I).map Step.selectedIdle ++ (coordinates I).map Step.flagReadout := by
+      (Fintype.univList I).map Step.selectedIdle ++ (Fintype.univList I).map Step.flagReadout := by
   unfold nativeSchedule NativeSegments.steps nativeSegments
   exact ⟨_, rfl⟩
 

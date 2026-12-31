@@ -603,7 +603,7 @@ theorem Observed.report (h : Observed c v P R u (Terminal.root G o) s)
     (hs : s.project F = ∅) (f : Wire B Q → O) :
     Observes ((Terminal.root G o).compile P R r) (P.compile r u)
       (flatten m r (marks F))
-      (fun z => (repeatedRead c v r B).adjoint.map (test f z))
+      (fun z => (repeatedRead c v r B).adjoint.map (Matrix.fiberProj f z))
       (f ∘ R.ballot r B) := by
   apply h
   exact initial_test u o f fun j => by simp [bits, hs]

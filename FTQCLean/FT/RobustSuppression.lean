@@ -592,8 +592,8 @@ theorem pec_depth_lower_bound {p : ℝ} (hp : 0 ≤ p) (hp34 : p < 3 / 4) (L : �
     {q : κ → Ω → ℝ} (hq1 : ∀ i, ∑ ω, q i ω = 1) {f : Ω → ℝ} (hf : ∀ ω, f ω ^ 2 = 1) {Ns : ℕ}
     (hNs : 0 < Ns) :
     (1 - 4 * p / 3)⁻¹ ^ L ≤ gamma c ∧
-      ((1 - 4 * p / 3)⁻¹ ^ (2 * L) - (∑ i, c i * mean (q i) f) ^ 2) / Ns ≤
-        variance (prodWeight (pecWeight c q) Ns) (sampleMean (pecEstimator c f) Ns) := by
+      ((1 - 4 * p / 3)⁻¹ ^ (2 * L) - (∑ i, c i * (q i ⬝ᵥ f)) ^ 2) / Ns ≤
+        variance (DiscreteEntropy.iid (pecWeight c q)) (sampleMean (pecEstimator c f) Ns) := by
   have h1 := inv_pow_le_diamondNorm_depolInverseMap_pow hp hp34 L
   have h0 : 0 ≤ (1 - 4 * p / 3)⁻¹ ^ L := by
     have : 0 < 1 - 4 * p / 3 := by linarith

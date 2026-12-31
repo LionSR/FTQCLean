@@ -90,7 +90,7 @@ section Basis
 theorem tBasis_complete_apply (a a' : F2) :
     ∑ b, tBasis b a * star (tBasis b a') = if a = a' then 1 else 0 := by
   have h := congrFun (congrFun tBasis_complete a) a'
-  simpa [Matrix.sum_apply, ketBra, vecMulVec_apply, Matrix.one_apply] using h
+  simpa [Matrix.sum_apply, pureProj, vecMulVec_apply, Matrix.one_apply] using h
 
 theorem tBasis_orth_apply (b b' : Bool) :
     ∑ a, tBasis b a * star (tBasis b' a) = if b = b' then 1 else 0 := by

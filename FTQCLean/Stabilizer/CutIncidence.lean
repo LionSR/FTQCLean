@@ -29,8 +29,8 @@ direction costs only the number of blocks touched by its representative. -/
 theorem IsGeneratedBy.sum_restriction_loss (hG : S.IsGeneratedBy G) (f : ι → β)
     (hw : ∀ j, ((G j).support.image f).card ≤ w) {V : Submodule F2 (Symp ι F2)}
     (hv : V ≤ S.hat) :
-    (∑ i, finrank F2 (S.cutSpace (block f i))) ≤
-      (∑ i, finrank F2 (V.map (Symp.restrict (block f i : Set ι)))) +
+    (∑ i, finrank F2 (S.cutSpace (Fintype.fiber f i))) ≤
+      (∑ i, finrank F2 (V.map (Symp.restrict (Fintype.fiber f i : Set ι)))) +
         w * (S.rank - finrank F2 V) := by
   classical
   obtain ⟨J, hj, _, hfill⟩ := complete_from_checks _ _ V hG.hat_eq hv
@@ -47,12 +47,12 @@ theorem IsGeneratedBy.sum_restriction_loss (hG : S.IsGeneratedBy G) (f : ι → 
   refine le_trans ?_ (Nat.add_le_add_left hc _)
   rw [← sum_add_distrib]
   refine sum_le_sum fun i _ => ?_
-  let r := Symp.restrict (K := F2) (block f i : Set ι)
+  let r := Symp.restrict (K := F2) (Fintype.fiber f i : Set ι)
   let extra := Submodule.span F2 (Set.range fun j : ↥(J' i) => r (G j).toSymp)
   have he : finrank F2 extra ≤ (J' i).card :=
     (finrank_range_le_card (R := F2) (fun j : ↥(J' i) => r (G j).toSymp)).trans_eq
       (Fintype.card_coe _)
-  have hs : S.cutSpace (block f i) ≤ V.map r ⊔ extra := by
+  have hs : S.cutSpace (Fintype.fiber f i) ≤ V.map r ⊔ extra := by
     apply Submodule.map_le_iff_le_comap.2
     apply hfill
     · exact Submodule.map_le_iff_le_comap.1 le_sup_left
@@ -68,12 +68,12 @@ theorem IsGeneratedBy.sum_restriction_loss (hG : S.IsGeneratedBy G) (f : ι → 
 
 /-- Checks assembled solely from pieces internal to the blocks. -/
 private def internalSpace (S : StabCode ι) (f : ι → β) : Space :=
-  S.hat ⊓ ⨅ i, S.hat.comap (Symp.restrict (block f i : Set ι))
+  S.hat ⊓ ⨅ i, S.hat.comap (Symp.restrict (Fintype.fiber f i : Set ι))
 
 omit [Fintype β] in
 private theorem internal_inf (S : StabCode ι) (f : ι → β) (i : β) :
-    internalSpace S f ⊓ supported (block f i : Set ι) =
-      S.hat ⊓ supported (block f i : Set ι) := by
+    internalSpace S f ⊓ supported (Fintype.fiber f i : Set ι) =
+      S.hat ⊓ supported (Fintype.fiber f i : Set ι) := by
   refine le_antisymm (inf_le_inf_right _ inf_le_left) ?_
   rintro v ⟨hv, hi⟩
   refine ⟨⟨hv, (Submodule.mem_iInf _).mpr fun j => ?_⟩, hi⟩
@@ -81,8 +81,8 @@ private theorem internal_inf (S : StabCode ι) (f : ι → β) (i : β) :
   by_cases hj : i = j
   · subst j
     rwa [restrict_eq_self_iff.mpr hi]
-  have hh : (block f i : Set ι) ⊆ (block f j : Set ι)ᶜ :=
-    fun _ h h' => hj ((mem_block.mp h).symm.trans (mem_block.mp h'))
+  have hh : (Fintype.fiber f i : Set ι) ⊆ (Fintype.fiber f j : Set ι)ᶜ :=
+    fun _ h h' => hj ((Fintype.mem_fiber.mp h).symm.trans (Fintype.mem_fiber.mp h'))
   rw [restrict_eq_zero_of_mem_supported_compl (supported_mono hh hi)]
   exact Submodule.zero_mem _
 
@@ -90,13 +90,13 @@ private theorem internal_inf (S : StabCode ι) (f : ι → β) (i : β) :
 `w` correctable blocks per check, then the sum `E` of the forced cut
 ebits satisfies `2 E + w k ≤ w E`. Blocks can have arbitrary sizes. -/
 theorem IsGeneratedBy.cut_incidence (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι))
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι))
     (hw : ∀ j, ((G j).support.image f).card ≤ w) :
-    let E := ∑ i, S.cutEbits (block f i)
+    let E := ∑ i, S.cutEbits (Fintype.fiber f i)
     2 * E + w * S.numLogical ≤ w * E := by
   intro E
   let V := internalSpace S f
-  let B := block f
+  let B := Fintype.fiber f
   let a := fun i => finrank F2 (S.hat ⊓ supported (B i : Set ι) : Space)
   have hv : V ≤ S.hat := inf_le_left
   have hi : (∑ i, a i) ≤ finrank F2 V := by
@@ -111,7 +111,7 @@ theorem IsGeneratedBy.cut_incidence (hG : S.IsGeneratedBy G) (f : ι → β)
   have hdim : (∑ i, a i) + 2 * E = ∑ i, finrank F2 (S.cutSpace (B i)) := by
     rw [show E = ∑ i, S.cutEbits (B i) from rfl, mul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun i _ => ?_
-    have he := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace (block f i))
+    have he := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace (Fintype.fiber f i))
     rw [(hc i).radical_cutSpace] at he
     exact he.symm
   have hsmall : (∑ i, finrank F2 (V.map (Symp.restrict (B i : Set ι)))) ≤ ∑ i, a i := by
@@ -136,12 +136,12 @@ theorem IsGeneratedBy.weight_rate (hG : S.IsGeneratedBy G) (hd : S.DistGE 2)
     (hw : ∀ j, (G j).support.card ≤ w) :
     w * S.numLogical ≤ (w - 2) * Fintype.card ι := by
   classical
-  have hb (i : ι) : block id i = {i} := by ext; simp
-  have hc (i : ι) : S.IsCorrectable (block id i : Set ι) :=
+  have hb (i : ι) : Fintype.fiber id i = {i} := by ext; simp
+  have hc (i : ι) : S.IsCorrectable (Fintype.fiber id i : Set ι) :=
     isCorrectable_of_card_lt hd _ (by simp [hb])
   have hs := hG.cut_incidence id hc (fun j => card_image_le.trans (hw j))
-  have hn : ∑ i, S.cutEbits (block id i) ≤ Fintype.card ι := by
-    have he (i : ι) : S.cutEbits (block id i) ≤ 1 :=
+  have hn : ∑ i, S.cutEbits (Fintype.fiber id i) ≤ Fintype.card ι := by
+    have he (i : ι) : S.cutEbits (Fintype.fiber id i) ≤ 1 :=
       (Nat.le_add_right _ _).trans_eq ((hc i).cutEbits_add.trans (by simp [hb]))
     simpa using sum_le_sum (s := univ) fun i _ => he i
   refine le_trans ?_ (Nat.mul_le_mul_left (w - 2) hn)

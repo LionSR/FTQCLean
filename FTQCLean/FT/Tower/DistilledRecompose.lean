@@ -193,8 +193,9 @@ theorem distill_cool_statDist_le (n : ℕ) {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 
     statDist (fun o => ∑ i, ν.w i * HCool.coolPhysLaw (dlv A M F n) e (ν.real i).val o)
       (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ dBound A M F n (p + q) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (dlv A M F n).B ν
-    (fun x => HCool.coolCoin (e x)) (fun x c => by cases c <;> simp [HCool.coolCoin, he0 x, he1 x])
-    (fun x => by simp [HCool.coolCoin]) (HCool.coolFault (dlv A M F n).B) e
+    (fun x => bernoulliWeight (e x)) (fun x c => by cases c <;> simp [bernoulliWeight, he0 x,
+        he1 x])
+    (fun x => by simp [bernoulliWeight]) (HCool.coolFault (dlv A M F n).B) e
     (fun x => HCool.sum_coolFault_le _ (he0 x) x)
   have h := distill_le A M F n ν' (by linarith) hth fun L => by
     rw [hrate]

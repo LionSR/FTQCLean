@@ -44,7 +44,7 @@ section Magic
 
 variable {H : Matrix Φ κ F2} (h : H * Hᵀ = 0)
 
-theorem colorIndicator_univ : colorIndicator (Finset.univ : Finset κ) = 1 := by
+theorem colorIndicator_univ : F2.indicator (Finset.univ : Finset κ) = 1 := by
   funext q
   simp
 

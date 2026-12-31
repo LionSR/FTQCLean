@@ -105,13 +105,13 @@ pattern of faults confined to `Φ`, and its outcome is the point mass at the out
 with the tape `ω`. -/
 noncomputable def Circuit.atTape (C : Circuit Out) (ω : C.L → Bool) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := PostSelect.dirac (C.outcome F.val ω)
-  ideal := PostSelect.dirac (C.outcome 0 ω)
-  isProbDist_out _ := PostSelect.isProbDist_dirac _
-  isProbDist_ideal := PostSelect.isProbDist_dirac _
+  out F := pointDistOn (C.outcome F.val ω)
+  ideal := pointDistOn (C.outcome 0 ω)
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty F := by
     have : F.val = 0 := funext fun l => F.property l (notMem_empty l)
-    change PostSelect.dirac (C.outcome F.val ω) = _
+    change pointDistOn (C.outcome F.val ω) = _
     rw [this]
 
 /-- **The outcome law of a CSS circuit is the average over the tape** of the point masses of the
@@ -120,8 +120,8 @@ theorem noisy_out_eq_average (C : Circuit Out) {Φ : Finset C.L} (F : (noisy C).
     (noisy C).out F = (NoisyCircuit.average C.atTape).out fun _ => F := by
   funext x
   change lawOf (C.outcome F.val) x =
-    (Fintype.card (C.L → Bool) : ℝ)⁻¹ * ∑ ω, PostSelect.dirac (C.outcome F.val ω) x
-  simp only [lawOf, PostSelect.dirac, sum_boole, card_tape, Nat.cast_pow, Nat.cast_ofNat]
+    (Fintype.card (C.L → Bool) : ℝ)⁻¹ * ∑ ω, pointDistOn (C.outcome F.val ω) x
+  simp only [lawOf, pointDistOn, sum_boole, card_tape, Nat.cast_pow, Nat.cast_ofNat]
   rw [div_eq_inv_mul]
   congr 2
   exact congrArg _ (filter_congr fun ω _ => eq_comm)

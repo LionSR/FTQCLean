@@ -247,7 +247,7 @@ def out (B : Finset ι) (b : ι) (y : ι → ZMod 2) : ι → ZMod 2 := fun i =>
   if i ∈ B then (if i = b then maj B y else 0) else y i
 
 /-- The Kraus operator of the majority gate for the measurement result `z`. -/
-def gateOp (B : Finset ι) (b : ι) (z : ι → ZMod 2) : Op ι := Matrix.of fun x y =>
+def gateOp (B : Finset ι) (b : ι) (z : ι → ZMod 2) : QubitOp ι := Matrix.of fun x y =>
   if z = (fun i => if i ∈ B then y i else 0) ∧ x = out B b y then 1 else 0
 
 theorem gateOp_apply (B : Finset ι) (b : ι) (z x y : ι → ZMod 2) :
@@ -313,7 +313,7 @@ theorem isGate_gate (B : Finset ι) (b : ι) : IsGate B B (gate B b) := by
     · simp
 
 /-- The diagonal state of independent bits. -/
-noncomputable def bitState (v : ZMod 2) (e : ι → ℝ) : Op ι :=
+noncomputable def bitState (v : ZMod 2) (e : ι → ℝ) : QubitOp ι :=
   diagonal fun x => ((prob v e x : ℝ) : ℂ)
 
 theorem gate_map_diagonal (B : Finset ι) (b : ι) (p : (ι → ZMod 2) → ℝ) :
@@ -321,7 +321,7 @@ theorem gate_map_diagonal (B : Finset ι) (b : ι) (p : (ι → ZMod 2) → ℝ)
       diagonal fun x => ((∑ y, if x = out B b y then p y else 0 : ℝ) : ℂ) := by
   ext x x'
   rw [KrausFamily.map_apply, Matrix.sum_apply]
-  set D : Op ι := diagonal fun x => ((p x : ℝ) : ℂ) with hD
+  set D : QubitOp ι := diagonal fun x => ((p x : ℝ) : ℂ) with hD
   change ∑ z : ι → ZMod 2, (gateOp B b z * D * (gateOp B b z)ᴴ) x x' = _
   have hz (z : ι → ZMod 2) : (gateOp B b z * D * (gateOp B b z)ᴴ) x x' =
       ∑ y, gateOp B b z x y * ((p y : ℝ) : ℂ) * star (gateOp B b z x' y) := by
@@ -676,8 +676,8 @@ theorem exists_run_eq_bitState {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) (hk : 16 
     obtain ⟨e₂, h20, h21, hmap, -, hon⟩ := layer_bitState (v := v) (blk := treeBlk k T t) hl
       univ.toList (nodup_toList _) h10 h11
     refine ⟨e₂, h20, h21, ?_, fun x hx => ?_⟩
-    · rw [run, hrun, noise_bitState v q allQubits (nodup_toList _)]
-      simpa [mem_allQubits, he₁] using hmap
+    · rw [run, hrun, noise_bitState v q (Fintype.univList _) (nodup_toList _)]
+      simpa [Fintype.mem_univList, he₁] using hmap
     · have hxt : x ⟨t, h⟩ = 0 := hx ⟨t, h⟩ (Nat.lt_succ_self t)
       have hxx : treeBlk k T t x = x := by
         rw [treeBlk, dite_eq_left h, ← hxt, Function.update_eq_self]
@@ -739,7 +739,7 @@ gates on `k ^ T` qubits (von Neumann's construction). -/
 theorem exists_circuit_of_sixteen_le {k : ℕ} {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1)
     (hk : 16 ≤ k * (1 - q) ^ 2) (T : ℕ) :
     ∃ (ι : Type) (_ : Fintype ι) (_ : DecidableEq ι) (blk : ℕ → ι → ι)
-      (G : ℕ → ι → KrausFamily (ι → ZMod 2) (ι → ZMod 2)) (ρ σ E : Op ι) (i : ι),
+      (G : ℕ → ι → KrausFamily (ι → ZMod 2) (ι → ZMod 2)) (ρ σ E : QubitOp ι) (i : ι),
       (∀ t b, IsGate (blockSet (blk t) b) (blockSet (blk t) b) (G t b)) ∧
       (∀ t b, (blockSet (blk t) b).card ≤ k) ∧
       ρ.PosSemidef ∧ ρ.trace = 1 ∧ σ.PosSemidef ∧ σ.trace = 1 ∧ IsLocal {i} E ∧ IsEffect E ∧

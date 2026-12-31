@@ -374,42 +374,30 @@ section NoGo
 
 variable {X A : Type} [Fintype X] [DecidableEq X] [Fintype A] [DecidableEq A]
 
-/-- The product vector `ψ ⊗ a` of a data register and an ancilla register. -/
-def prodVec (ψ : X → ℂ) (a : A → ℂ) : X × A → ℂ :=
-  fun p => ψ p.1 * a p.2
-
-omit [DecidableEq X] [DecidableEq A] in
-theorem kronecker_mulVec_prodVec (M : Matrix X X ℂ) (N : Matrix A A ℂ) (ψ : X → ℂ)
-    (a : A → ℂ) : (M ⊗ₖ N) *ᵥ prodVec ψ a = prodVec (M *ᵥ ψ) (N *ᵥ a) := by
-  ext ⟨x, α⟩
-  simp only [mulVec, dotProduct, prodVec, kroneckerMap_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-
 omit [Fintype X] [DecidableEq X] [Fintype A] [DecidableEq A] in
 /-- If `u ⊗ v = u' ⊗ w` with `v ≠ 0`, then `u` is a multiple of `u'`. -/
-theorem exists_smul_of_prodVec_eq {u u' : X → ℂ} {v w : A → ℂ}
-    (h : prodVec u v = prodVec u' w) (hv : v ≠ 0) : ∃ c : ℂ, u = c • u' := by
+theorem exists_smul_of_kronVec_eq {u u' : X → ℂ} {v w : A → ℂ}
+    (h : kronVec u v = kronVec u' w) (hv : v ≠ 0) : ∃ c : ℂ, u = c • u' := by
   obtain ⟨α, hα⟩ : ∃ α, v α ≠ 0 := by
     by_contra hc
     push Not at hc
     exact hv (funext hc)
   refine ⟨w α / v α, funext fun x => ?_⟩
   have hx := congrFun h (x, α)
-  simp only [prodVec] at hx
+  simp only [kronVec] at hx
   rw [Pi.smul_apply, smul_eq_mul, div_mul_eq_mul_div, eq_div_iff hα, hx]
   ring
 
 omit [Fintype X] [DecidableEq X] [Fintype A] [DecidableEq A] in
-theorem prodVec_eq_zero_iff {u : X → ℂ} {v : A → ℂ} (hv : v ≠ 0) : prodVec u v = 0 ↔ u = 0 := by
+theorem kronVec_eq_zero_iff {u : X → ℂ} {v : A → ℂ} (hv : v ≠ 0) : kronVec u v = 0 ↔ u = 0 := by
   constructor
   · intro h
-    obtain ⟨c, hc⟩ := exists_smul_of_prodVec_eq (u' := 0) (w := v)
-      (h.trans (funext fun p => by simp [prodVec])) hv
+    obtain ⟨c, hc⟩ := exists_smul_of_kronVec_eq (u' := 0) (w := v)
+      (h.trans (funext fun p => by simp [kronVec])) hv
     rw [hc, smul_zero]
   · rintro rfl
     funext p
-    simp [prodVec]
+    simp [kronVec]
 
 /-- **Coherent error correction by Pauli-propagating unitaries is impossible** (the obstruction to
 compiling the EC gadgets of `FT(C)` into Clifford locations without measurement; Gottesman,
@@ -427,8 +415,8 @@ theorem exists_smul_of_coherentEC (U : Matrix (X × A) (X × A) ℂ) (hU : Uᴴ 
     {a₀ : A → ℂ} (ha₀ : a₀ ≠ 0) (E P : Fin 3 → Matrix X X ℂ) (Qm : Fin 3 → Matrix A A ℂ)
     (hEu : ∀ i, (E i)ᴴ * E i = 1) (hprop : ∀ i, U * (E i ⊗ₖ 1) = (P i ⊗ₖ Qm i) * U)
     (code : Set (X → ℂ)) (aout : Option (Fin 3) → A → ℂ)
-    (hcorr0 : ∀ ψ ∈ code, U *ᵥ prodVec ψ a₀ = prodVec ψ (aout none))
-    (hcorr : ∀ i, ∀ ψ ∈ code, U *ᵥ prodVec (E i *ᵥ ψ) a₀ = prodVec ψ (aout (some i)))
+    (hcorr0 : ∀ ψ ∈ code, U *ᵥ kronVec ψ a₀ = kronVec ψ (aout none))
+    (hcorr : ∀ i, ∀ ψ ∈ code, U *ᵥ kronVec (E i *ᵥ ψ) a₀ = kronVec ψ (aout (some i)))
     (hL : ∀ ψ ∈ code, (E 0 * E 1 * E 2) *ᵥ ψ ∈ code) :
     ∀ ψ ∈ code, ∃ c : ℂ, (E 0 * E 1 * E 2) *ᵥ ψ = c • ψ := by
   intro ψ hψ
@@ -439,25 +427,25 @@ theorem exists_smul_of_coherentEC (U : Matrix (X × A) (X × A) ℂ) (hU : Uᴴ 
     rw [← one_mulVec v, ← hU, ← mulVec_mulVec, hv, mulVec_zero]
   have hEinj : ∀ i v, E i *ᵥ v = 0 → v = 0 := fun i v hv => by
     rw [← one_mulVec v, ← hEu i, ← mulVec_mulVec, hv, mulVec_zero]
-  have hzero : ∀ u : X → ℂ, prodVec u (0 : A → ℂ) = 0 := fun u => funext fun p => by
-    simp [prodVec]
-  have hk : ∀ i w, prodVec (E i *ᵥ w) a₀ = (E i ⊗ₖ 1) *ᵥ prodVec w a₀ := fun i w => by
-    rw [kronecker_mulVec_prodVec, one_mulVec]
+  have hzero : ∀ u : X → ℂ, kronVec u (0 : A → ℂ) = 0 := fun u => funext fun p => by
+    simp [kronVec]
+  have hk : ∀ i w, kronVec (E i *ᵥ w) a₀ = (E i ⊗ₖ 1) *ᵥ kronVec w a₀ := fun i w => by
+    rw [kronecker_mulVec_kronVec, one_mulVec]
   have hstep : ∀ i v, U *ᵥ ((E i ⊗ₖ 1) *ᵥ v) = (P i ⊗ₖ Qm i) *ᵥ (U *ᵥ v) := fun i v => by
     rw [mulVec_mulVec, hprop i, ← mulVec_mulVec]
   -- every propagated error acts on `ψ` as a scalar
   have hP : ∀ i, ∃ c : ℂ, P i *ᵥ ψ = c • ψ := by
     intro i
-    have h1 : U *ᵥ prodVec (E i *ᵥ ψ) a₀ = prodVec (P i *ᵥ ψ) (Qm i *ᵥ aout none) := by
-      rw [hk, hstep, hcorr0 ψ hψ, kronecker_mulVec_prodVec]
+    have h1 : U *ᵥ kronVec (E i *ᵥ ψ) a₀ = kronVec (P i *ᵥ ψ) (Qm i *ᵥ aout none) := by
+      rw [hk, hstep, hcorr0 ψ hψ, kronecker_mulVec_kronVec]
     have hQ : Qm i *ᵥ aout none ≠ 0 := by
       intro h0
       rw [h0, hzero] at h1
       have h2 := hUinj _ h1
-      rw [prodVec_eq_zero_iff ha₀] at h2
+      rw [kronVec_eq_zero_iff ha₀] at h2
       exact hψ0 (hEinj i ψ h2)
     rw [hcorr i ψ hψ] at h1
-    exact exists_smul_of_prodVec_eq h1.symm hQ
+    exact exists_smul_of_kronVec_eq h1.symm hQ
   obtain ⟨c₀, h₀⟩ := hP 0
   obtain ⟨c₁, h₁⟩ := hP 1
   obtain ⟨c₂, h₂⟩ := hP 2
@@ -466,19 +454,19 @@ theorem exists_smul_of_coherentEC (U : Matrix (X × A) (X × A) ℂ) (hU : Uᴴ 
     intro h0
     have h := hcorr0 ψ hψ
     rw [h0, hzero] at h
-    exact hψ0 ((prodVec_eq_zero_iff ha₀).1 (hUinj _ h))
+    exact hψ0 ((kronVec_eq_zero_iff ha₀).1 (hUinj _ h))
   -- the logical operator, propagated through `U`
   have hLψ : (E 0 * E 1 * E 2) *ᵥ ψ = E 0 *ᵥ (E 1 *ᵥ (E 2 *ᵥ ψ)) := by
     rw [mulVec_mulVec, mulVec_mulVec]
-  have hprop3 : U *ᵥ prodVec ((E 0 * E 1 * E 2) *ᵥ ψ) a₀ =
-      prodVec ((c₀ * c₁ * c₂) • ψ) (Qm 0 *ᵥ (Qm 1 *ᵥ (Qm 2 *ᵥ aout none))) := by
-    rw [hLψ, hk, hstep, hk, hstep, hk, hstep, hcorr0 ψ hψ, kronecker_mulVec_prodVec,
-      kronecker_mulVec_prodVec, kronecker_mulVec_prodVec]
+  have hprop3 : U *ᵥ kronVec ((E 0 * E 1 * E 2) *ᵥ ψ) a₀ =
+      kronVec ((c₀ * c₁ * c₂) • ψ) (Qm 0 *ᵥ (Qm 1 *ᵥ (Qm 2 *ᵥ aout none))) := by
+    rw [hLψ, hk, hstep, hk, hstep, hk, hstep, hcorr0 ψ hψ, kronecker_mulVec_kronVec,
+      kronecker_mulVec_kronVec, kronecker_mulVec_kronVec]
     simp only [h₀, h₁, h₂, mulVec_smul, smul_smul]
     congr 2
     ring
   rw [hcorr0 _ (hL ψ hψ)] at hprop3
-  obtain ⟨d, hd⟩ := exists_smul_of_prodVec_eq hprop3 ha1
+  obtain ⟨d, hd⟩ := exists_smul_of_kronVec_eq hprop3 ha1
   exact ⟨d * (c₀ * c₁ * c₂), by rw [hd, smul_smul]⟩
 
 /-- **No Pauli-propagating coherent EC for a code with a nontrivial weight-3 logical** (the
@@ -492,8 +480,8 @@ theorem not_coherentEC_of_not_scalar (U : Matrix (X × A) (X × A) ℂ) (hU : U�
     (code : Set (X → ℂ)) (hL : ∀ ψ ∈ code, (E 0 * E 1 * E 2) *ᵥ ψ ∈ code)
     (hnt : ∃ ψ ∈ code, ∀ c : ℂ, (E 0 * E 1 * E 2) *ᵥ ψ ≠ c • ψ) :
     ¬ ∃ aout : Option (Fin 3) → A → ℂ,
-      (∀ ψ ∈ code, U *ᵥ prodVec ψ a₀ = prodVec ψ (aout none)) ∧
-        ∀ i, ∀ ψ ∈ code, U *ᵥ prodVec (E i *ᵥ ψ) a₀ = prodVec ψ (aout (some i)) := by
+      (∀ ψ ∈ code, U *ᵥ kronVec ψ a₀ = kronVec ψ (aout none)) ∧
+        ∀ i, ∀ ψ ∈ code, U *ᵥ kronVec (E i *ᵥ ψ) a₀ = kronVec ψ (aout (some i)) := by
   rintro ⟨aout, h0, h⟩
   obtain ⟨ψ, hψ, hne⟩ := hnt
   obtain ⟨c, hc⟩ := exists_smul_of_coherentEC U hU ha₀ E P Qm hEu hprop code aout h0 h hL ψ hψ

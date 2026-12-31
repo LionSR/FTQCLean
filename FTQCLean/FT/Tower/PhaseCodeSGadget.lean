@@ -390,15 +390,13 @@ section Sim
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
 
-/-- The expectation `⟨Y| X^c Z^c |Y⟩`: `1`, or `⟨Y| X Z |Y⟩ = -i`. -/
-def eY (c : Bool) : ℂ := if c then -Complex.I else 1
-
 /-- **An operator of the compiled circuit lifting an operator of `D`**: the same `X` and `Z` bits
 on the data qubits, `X^{α l} Z^{α l}` on the ancilla `l`, nothing on the ancillas of `S`, and
 the phase corrected by the expectations of the ancillas on `|Y⟩`. -/
 def RelS (S : L → Prop) (w : PV Q) (W : PV (Q ⊕ L)) : Prop :=
   ∃ α : L → Bool, W.2.1 = Sum.elim w.2.1 α ∧ W.2.2 = Sum.elim w.2.2 α ∧
-    (∀ l, S l → α l = false) ∧ Pauli.phaseChar W.1 * ∏ l, eY (α l) = Pauli.phaseChar w.1
+    (∀ l, S l → α l = false) ∧ Pauli.phaseChar W.1 * ∏ l, PhaseTower.yPhase (α l)
+      = Pauli.phaseChar w.1
 
 /-- A lift of an operator or of zero. -/
 def RelO (S : L → Prop) : PW Q → PW (Q ⊕ L) → Prop
@@ -435,18 +433,19 @@ abbrev cβ (β ph : L → Bool) : L ⊕ L × Bool → Bool := Sum.elim β fun x 
 abbrev cA (a b : L → Bool) : L ⊕ L × Bool → Bool := Sum.elim a fun x => x.2 && b x.1
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem prod_eY_update (α : L → Bool) (l : L) (hl : α l = false) (c : Bool) :
-    ∏ l', eY (Function.update α l c l') = eY c * ∏ l', eY (α l') := by
+theorem prod_PhaseTower.yPhase_update (α : L → Bool) (l : L) (hl : α l = false) (c : Bool) :
+    ∏ l', PhaseTower.yPhase (Function.update α l c l')
+      = PhaseTower.yPhase c * ∏ l', PhaseTower.yPhase (α l') := by
   rw [← Finset.mul_prod_erase univ _ (mem_univ l),
-    ← Finset.mul_prod_erase univ (fun l' => eY (α l')) (mem_univ l)]
-  simp only [Function.update_self, hl, eY, Bool.false_eq_true, ↓reduceIte, one_mul]
+    ← Finset.mul_prod_erase univ (fun l' => PhaseTower.yPhase (α l')) (mem_univ l)]
+  simp only [Function.update_self, hl, PhaseTower.yPhase, Bool.false_eq_true, ↓reduceIte, one_mul]
   congr 1
   exact Finset.prod_congr rfl fun x hx => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hx)]
 
-theorem phaseChar_neg_bph (c : Bool) : Pauli.phaseChar (-bph c) = eY c := by
+theorem phaseChar_neg_bph (c : Bool) : Pauli.phaseChar (-bph c) = PhaseTower.yPhase c := by
   cases c
-  · simp [bph, eY]
-  · simp only [bph, eY, ↓reduceIte, Pauli.phaseChar_apply]
+  · simp [bph, PhaseTower.yPhase]
+  · simp only [bph, PhaseTower.yPhase, ↓reduceIte, Pauli.phaseChar_apply]
     rw [show (-1 : ZMod 4).val = 3 from rfl, pow_succ, Complex.I_sq]
     ring
 
@@ -470,7 +469,7 @@ theorem stepD_S (β c : Bool) (q : Q) (f : Fault) (k : ZMod 4) (u v : Q → Bool
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
 /-- A location of `D` other than a wait acts on lifts as its copy on the data qubits. -/
 theorem relO_lift (S : L → Prop) (α : L → Bool) (hfr : ∀ l, S l → α l = false) {k k' : ZMod 4}
-    (hph : Pauli.phaseChar k' * ∏ l, eY (α l) = Pauli.phaseChar k) (R : HW Q) :
+    (hph : Pauli.phaseChar k' * ∏ l, PhaseTower.yPhase (α l) = Pauli.phaseChar k) (R : HW Q) :
     RelO S (liftW k R) ((liftW k' R).map fun w => (w.1, Sum.elim w.2.1 α, Sum.elim w.2.2 α)) := by
   rcases R with _ | ⟨s, u', v'⟩
   · trivial
@@ -490,7 +489,7 @@ theorem phase_combine {k k' : ZMod 4} {P : ℂ} (hph : Pauli.phaseChar k' * P = 
 theorem phase_combineS {k k' : ZMod 4} {P : ℂ}
     (hph : Pauli.phaseChar k' * P = Pauli.phaseChar k) (s1 s2 s3 sD c : Bool)
     (h : s1 + s2 + s3 = sD) :
-    Pauli.phaseChar (k' + sgn4 s1 + sgn4 s2 + sgn4 s3) * (eY c * P) =
+    Pauli.phaseChar (k' + sgn4 s1 + sgn4 s2 + sgn4 s3) * (PhaseTower.yPhase c * P) =
       Pauli.phaseChar (k + sgn4 sD - bph c) := by
   rw [sub_eq_add_neg, AddChar.map_add_eq_mul (x := k + sgn4 sD), phaseChar_neg_bph,
     ← phase_combine hph s1 s2 s3 sD h]
@@ -545,7 +544,7 @@ theorem blk_step (β ph a b : L → Bool) (G : L → Fault) (G' : L ⊕ L × Boo
       · simp only [Function.update_self, hbq]
       · rw [Function.update_of_ne h.2]
         exact hfr' l' h
-      · rw [prod_eY_update α l hαl]
+      · rw [prod_PhaseTower.yPhase_update α l hαl]
         simp only [Function.update_self, hG, hbq, hαl]
         refine phase_combineS hph _ _ _ _ _ ?_
         simp only [bool_and_eq_mul, bool_mul_false, Bool.add_false]
@@ -823,10 +822,10 @@ theorem heis_dS_zc (D : STower.Circuit Out) (G : D.L → Fault) (a : D.L → Boo
   rw [hsp, hsp, h0, crec_add', dotProduct_add, Bool.add_false, Bool.add_false, sgn4_add]
   rfl
 
-theorem ey_bf (c : Bool) : ey (F2.ofBool c) (F2.ofBool c) = eY c := by
+theorem ey_bf (c : Bool) : ey (F2.ofBool c) (F2.ofBool c) = PhaseTower.yPhase c := by
   cases c
-  · simpa [eY] using ey_zero
-  · simpa [eY] using ey_one
+  · simpa [PhaseTower.yPhase] using ey_zero
+  · simpa [PhaseTower.yPhase] using ey_one
 
 /-- **The expectation of a lift on the input with `|Y⟩` ancillas** is that of the lifted
 operator on the input. -/
@@ -842,7 +841,8 @@ theorem trace_relO {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [Decidab
     subst hU hV
     simp only [pmatO, pmat4, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
     rw [trace_yIn_pmat]
-    have e : ∀ l, ey (toF (Sum.elim u α) (.inr l)) (toF (Sum.elim v α) (.inr l)) = eY (α l) :=
+    have e : ∀ l, ey (toF (Sum.elim u α) (.inr l)) (toF (Sum.elim v α) (.inr l))
+        = PhaseTower.yPhase (α l) :=
       fun l => ey_bf (α l)
     simp only [e]
     rw [← hph]
@@ -918,7 +918,7 @@ theorem bornLawI_cmp (D : STower.Circuit Out) (hH : ∀ l, D.had l = false)
     have hS := sim D.basis D.ph a b (gOf D G') G' D.prog D.nodup
       (fun x hx => by simp only [gOf, opOf_spec D hx]) (fun _ => True) (0, 0, 0) (0, 0, 0)
       ⟨fun _ => false, by funext j; rcases j with j | j <;> rfl,
-        by funext j; rcases j with j | j <;> rfl, fun _ _ => rfl, by simp [eY]⟩
+        by funext j; rcases j with j | j <;> rfl, fun _ _ => rfl, by simp [PhaseTower.yPhase]⟩
       (fun _ _ => trivial)
       (match_of_split _ _ _ _ _ _ D.prog fun P₁ x P₂ hP w' hw q hq => by
         obtain ⟨l, op⟩ := x

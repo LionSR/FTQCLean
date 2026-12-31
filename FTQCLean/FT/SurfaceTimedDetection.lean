@@ -36,7 +36,6 @@ variable {K r n k : ℕ}
 
 
 open Sweep.Latency (selectSite)
-open Bell.LastPulse (weight)
 
 theorem phase_start {Y : Type} {w : ℕ} (s : Pad.Shift n w) (i : Fin n)
     (P : Logical.Circuit n Y k) :
@@ -51,13 +50,13 @@ theorem phase_start {Y : Type} {w : ℕ} (s : Pad.Shift n w) (i : Fin n)
 theorem experiment (n : ℕ) (hk : 0 < k) :
     ∃ K r, ∀ (j : Fin (8 * k)) (p : ℝ), 0 < p → p ≤ 1 →
       let f := path K r (Pad.width n) j
-      IsLocalStochastic (pathLaw f (weight p)) (fun _ => p) ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
       instant hk (key K r (Pad.width n) j) + 1 = launch K j.val + duration K r ∧
       (∀ v : Stock K r (Pad.width n) k, ∀ y,
         word y (lines v j (Fin.succ 0)).station.base.feedback =
           y + Pi.single (corner K) 1) ∧
       ∀ {Y : Type} [DecidableEq Y] (P : Logical.Circuit n Y k) (x : Logical.Bits n),
-        (∀ ω, Implements f marks x hk P ω) ∧ outputLaw f marks x hk P (weight p) =
+        (∀ ω, Implements f marks x hk P ω) ∧ outputLaw f marks x hk P (bernoulliWeight p) =
           P.law (Logical.ket x) := by
   obtain ⟨K, r, good⟩ := choose_clear (Pad.width n) k 1
   refine ⟨K, r, ?_⟩
@@ -71,7 +70,7 @@ theorem experiment (n : ℕ) (hk : 0 < k) :
   unfold outputLaw
   rw [Fintype.sum_bool, ideal _ _ x hk P (ok true),
     ideal _ _ x hk P (ok false), ← add_mul]
-  simp [Bell.LastPulse.weight]
+  simp [bernoulliWeight]
 
 end Detected
 

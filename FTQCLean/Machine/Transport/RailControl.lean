@@ -32,13 +32,13 @@ open Cat.Timeline (select tailBlock)
 variable {A B E I : Type} [Fintype A] [DecidableEq A] {n : ℕ}
 
 /-- Conjugation by a control preserves a specified local algebra. -/
-def Keeps (S : Finset A) (G : Quantum.Op A) : Prop :=
-  ∀ ⦃H : Quantum.Op A⦄, H.IsSupportedOn S →
-    ∃ K : Quantum.Op A, K.IsSupportedOn S ∧ G * H = K * G
+def Keeps (S : Finset A) (G : QubitOp A) : Prop :=
+  ∀ ⦃H : QubitOp A⦄, H.IsSupportedOn S →
+    ∃ K : QubitOp A, K.IsSupportedOn S ∧ G * H = K * G
 
 namespace Keeps
 
-variable {S : Finset A} {G H : Quantum.Op A}
+variable {S : Finset A} {G H : QubitOp A}
 
 theorem one (S : Finset A) : Keeps S 1 :=
   fun _ h => ⟨_, h, by simp⟩
@@ -49,7 +49,7 @@ theorem mul (hg : Keeps S G) (hh : Keeps S H) : Keeps S (G * H) := by
   obtain ⟨N,hn,g⟩ := hg hm
   exact ⟨N,hn,by rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, g, Matrix.mul_assoc]⟩
 
-theorem all {L : Fin n → Quantum.Op A} (h : ∀ i, Keeps S (L i)) :
+theorem all {L : Fin n → QubitOp A} (h : ∀ i, Keeps S (L i)) :
     Keeps S (evolve L) := by
   induction n with
   | zero => exact one _
@@ -82,26 +82,26 @@ end Keeps
 
 /-- Chronological controls. A motion interval can be split into
 arbitrarily many shorter intervals. -/
-def total (L : List (Quantum.Op A)) : Quantum.Op A := L.reverse.prod
+def total (L : List (QubitOp A)) : QubitOp A := L.reverse.prod
 
-theorem total_get (L : List (Quantum.Op A)) : total L = evolve L.get := by
+theorem total_get (L : List (QubitOp A)) : total L = evolve L.get := by
   simp [total, evolve]
 
-theorem total_append (L M : List (Quantum.Op A)) : total (L ++ M) = total M * total L := by
+theorem total_append (L M : List (QubitOp A)) : total (L ++ M) = total M * total L := by
   simp [total]
 
-def Clean (L : List (Quantum.Op A)) : Prop := ∀ G ∈ L, Gᴴ * G = 1
+def Clean (L : List (QubitOp A)) : Prop := ∀ G ∈ L, Gᴴ * G = 1
 
-def Preserves (S : Finset A) (L : List (Quantum.Op A)) : Prop := ∀ G ∈ L, Keeps S G
+def Preserves (S : Finset A) (L : List (QubitOp A)) : Prop := ∀ G ∈ L, Keeps S G
 
-theorem Clean.append {L M : List (Quantum.Op A)} (h : Clean L) (g : Clean M) :
+theorem Clean.append {L M : List (QubitOp A)} (h : Clean L) (g : Clean M) :
     Clean (L ++ M) := fun G hG => (List.mem_append.mp hG).elim (h G) (g G)
 
-theorem Preserves.append {S : Finset A} {L M : List (Quantum.Op A)}
+theorem Preserves.append {S : Finset A} {L M : List (QubitOp A)}
     (h : Preserves S L) (g : Preserves S M) : Preserves S (L ++ M) :=
   fun G hG => (List.mem_append.mp hG).elim (h G) (g G)
 
-theorem Clean.gram {L : List (Quantum.Op A)} (h : Clean L) : (total L)ᴴ * total L = 1 := by
+theorem Clean.gram {L : List (QubitOp A)} (h : Clean L) : (total L)ᴴ * total L = 1 := by
   induction L with
   | nil => simp [total]
   | cons G L ih =>
@@ -113,10 +113,10 @@ variable [Fintype E] [DecidableEq E]
 
 /-- With a common bath, a single bath block is a *coherent sum* of
 paths. The final perturbation is still supported on the original set. -/
-theorem push (G : Fin n → Quantum.Op A) (P : Fin n → Joint A E) {S : Finset A}
+theorem push (G : Fin n → QubitOp A) (P : Fin n → Joint A E) {S : Finset A}
     (hg : ∀ t, Keeps S (G t))
     (hp : ∀ t i j, (envBlock (P t) i j).IsSupportedOn S) (i j : E) :
-    ∃ H : Quantum.Op A, H.IsSupportedOn S ∧
+    ∃ H : QubitOp A, H.IsSupportedOn S ∧
       envBlock (evolve fun t => P t * (G t ⊗ₖ 1)) i j = H * evolve G := by
   induction n generalizing j with
   | zero =>
@@ -139,25 +139,25 @@ theorem push (G : Fin n → Quantum.Op A) (P : Fin n → Joint A E) {S : Finset 
 
 section Driven
 
-variable {L : List (Quantum.Op A)}
+variable {L : List (QubitOp A)}
 
-def FollowedBy (S : Finset A) (L : List (Quantum.Op A)) (F : Joint A E) : Prop :=
-  ∀ i j, ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock F i j = H * total L
+def FollowedBy (S : Finset A) (L : List (QubitOp A)) (F : Joint A E) : Prop :=
+  ∀ i j, ∃ H : QubitOp A, H.IsSupportedOn S ∧ envBlock F i j = H * total L
 
 /-- A list of physical controls with a common environment. Its
 allowed classical choices may vary independently from slot to slot. -/
-structure Drive (L : List (Quantum.Op A)) (E : Type) [Fintype E] [DecidableEq E] where
+structure Drive (L : List (QubitOp A)) (E : Type) [Fintype E] [DecidableEq E] where
   op : Fin L.length → Joint A E
   unitary : ∀ t, (op t)ᴴ * op t = 1
-  alphabet : Fin L.length → Set (Quantum.Op A)
+  alphabet : Fin L.length → Set (QubitOp A)
   blocks : ∀ t i j, envBlock (op t) i j ∈ Submodule.span ℂ (alphabet t)
 
 namespace Drive
 
 variable (D : Drive L E)
 
-def Writes (G : List (Quantum.Op A)) : Prop :=
-  ∃ f : Fin L.length → Quantum.Op A, (∀ t, f t ∈ D.alphabet t) ∧ G = List.ofFn f
+def Writes (G : List (QubitOp A)) : Prop :=
+  ∃ f : Fin L.length → QubitOp A, (∀ t, f t ∈ D.alphabet t) ∧ G = List.ofFn f
 
 def realizes (S : Finset A) : Set (Joint A E) :=
   {F | ∃ G, D.Writes G ∧ (Preserves S G → FollowedBy S G F)}
@@ -170,7 +170,7 @@ def fixed (E : Type) [Fintype E] [DecidableEq E] (h : Clean L) : Drive L E where
     rw [envBlock_kronecker]
     exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
 
-theorem writes_fixed {h : Clean L} {G : List (Quantum.Op A)}
+theorem writes_fixed {h : Clean L} {G : List (QubitOp A)}
     (hg : (fixed E h).Writes G) : G = L := by
   obtain ⟨f, hf, rfl⟩ := hg
   rw [show f = L.get from funext fun i => hf i, List.ofFn_get]
@@ -214,7 +214,7 @@ end Drive
 
 end Driven
 
-variable (L : List (Quantum.Op A)) (cell : I → Finset A)
+variable (L : List (QubitOp A)) (cell : I → Finset A)
   (E : Type) [Fintype E] [DecidableEq E]
 
 /-- One ordered sequence of residual interactions per time slice.
@@ -279,7 +279,7 @@ theorem gram (h : Clean L) (a : Fin L.length × I → Mode) :
 
 theorem support {S : Finset A} (hc : Preserves S L) {a : Fin L.length × I → Mode}
     (h : ∀ t i, a (t, i) ≠ .ideal → cell i ⊆ S) (i j : E) :
-    ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock (P.run a) i j = H * total L := by
+    ∃ H : QubitOp A, H.IsSupportedOn S ∧ envBlock (P.run a) i j = H * total L := by
   rw [total_get]
   exact push L.get (fun t => (P.act t).eval (fun i => a (t, i)))
     (fun t => hc _ (List.get_mem L t)) (fun t => (P.act t).block_support (h t)) i j
@@ -292,14 +292,14 @@ variable {E} [Fintype B] [DecidableEq B]
 
 /-- An ideal implementation must restore the secondary word. Only
 the input, not the output, has to be fresh in a noisy run. -/
-def Carries (G : Quantum.Op A) (L : List (Quantum.Op (A ⊕ B))) (w : B → F2 := 1) : Prop :=
+def Carries (G : QubitOp A) (L : List (QubitOp (A ⊕ B))) (w : B → F2 := 1) : Prop :=
   total L * (select A w)ᴴ = (select A w)ᴴ * G
 
-theorem Carries.append {G H : Quantum.Op A} {L M : List (Quantum.Op (A ⊕ B))}
+theorem Carries.append {G H : QubitOp A} {L M : List (QubitOp (A ⊕ B))}
     {w : B → F2} (h : Carries G L w) (g : Carries H M w) : Carries (H * G) (L ++ M) w := by
   rw [Carries, total_append, Matrix.mul_assoc, h, ← Matrix.mul_assoc, g, Matrix.mul_assoc]
 
-variable {L : List (Quantum.Op (A ⊕ B))} {cell : I → Finset (A ⊕ B)}
+variable {L : List (QubitOp (A ⊕ B))} {cell : I → Finset (A ⊕ B)}
   (P : Noise L cell E)
 
 /-- Trace out the partners at the end of the stage. No selection for
@@ -312,10 +312,10 @@ theorem discard_bound {p : Prop} (hc : Clean L) (a : Fin L.length × I → Mode)
     MassBound p (mass fun z => discard P a z *ᵥ v) (star v ⬝ᵥ v) :=
   Cat.Timeline.tail_bound (P.gram hc a).1 ((P.gram hc a).2 ∘ he) _ _
 
-theorem discard_block {G : Quantum.Op A} {S : Finset A} {T : Finset B}
+theorem discard_block {G : QubitOp A} {S : Finset A} {T : Finset B}
     (hc : Preserves (S.disjSum T) L) (hg : Carries G L) {a : Fin L.length × I → Mode}
     (h : ∀ t i, a (t, i) ≠ .ideal → cell i ⊆ S.disjSum T) (z : B → F2) (i j : E) :
-    ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock (discard P a z) i j = H * G := by
+    ∃ H : QubitOp A, H.IsSupportedOn S ∧ envBlock (discard P a z) i j = H * G := by
   obtain ⟨N,hn,he⟩ := P.support hc h i j
   have hs : N.IsSupportedOn (S.disjSum univ) :=
     hn.mono (disjSum_mono (Subset.refl _) (subset_univ _))

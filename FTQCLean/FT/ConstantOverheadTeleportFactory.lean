@@ -59,7 +59,7 @@ theorem teleported_computation_factory (C : CSSCode ι) {Cp Cb : Type*} [Fintype
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
     ∑ ω : Fin N → StepNoise ι with BadRun (C.zDistProblem Hp) (C.xDistProblem Hb) d ω,
-        prodWeight (stepWeight wM (fun Φ => ∑ ω, runWeight q ω * out ω Φ) wF wK) ω ≤
+        DiscreteEntropy.iid (stepWeight wM (fun Φ => ∑ ω, runWeight q ω * out ω Φ) wF wK) ω ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +
         peierlsBlockFail (Fintype.card ι) Δb d (pM + pF + pK + 2 * ε) +
           2 * ((1 - a) ^ r + ε_f)) ∧
@@ -129,7 +129,8 @@ theorem teleported_family_factory {Q Cp Cb : ℕ → Type*} [∀ m, Fintype (Q m
         (∀ ω, ¬ ServesBadly ω → IsLocalStochastic (out ω) (fun _ => ε)) →
         ∑ ω : Fin N → StepNoise (Q m) with
             BadRun ((C m).zDistProblem (Hp m)) ((C m).xDistProblem (Hb m)) (d m) ω,
-          prodWeight (stepWeight wM (fun Φ => ∑ ω, runWeight q ω * out ω Φ) wF wK) ω ≤ η := by
+          DiscreteEntropy.iid (stepWeight wM (fun Φ => ∑ ω,
+              runWeight q ω * out ω Φ) wF wK) ω ≤ η := by
   set p := pM + pF + pK + 2 * ε with hpdef
   have hp0 : 0 ≤ p := by positivity
   set ρ := peierlsRatio Δ p with hρ

@@ -233,7 +233,7 @@ explanation of cost at most that of `h` whose seam word has the other parity. -/
 def SeamAmbiguous (h : SHist m T) (s : Fin (m + 1) → F2) : Prop :=
   ∃ (h' : SHist m T) (s' : Fin (m + 1) → F2),
     SeamReadout.tape (model m) h' s' = SeamReadout.tape (model m) h s ∧ h'.cost ≤ h.cost ∧
-      SeamReadout.bit s' ≠ SeamReadout.bit s
+      F2.parity s' ≠ F2.parity s
 
 /-- **Ambiguity in the detector model** (DKLP §5.2): the same, for detector histories. -/
 def DetAmbiguous (h : Seam.Time.History m T) (s : Rows m) : Prop :=
@@ -242,7 +242,7 @@ def DetAmbiguous (h : Seam.Time.History m T) (s : Rows m) : Prop :=
       Seam.Time.bit s' ≠ Seam.Time.bit s
 
 /-- The two models announce the same parity of a seam word (Horsman et al. §3). -/
-theorem bit_eq (s : Fin (m + 1) → F2) : SeamReadout.bit s = Seam.Time.bit s := rfl
+theorem bit_eq (s : Fin (m + 1) → F2) : F2.parity s = Seam.Time.bit s := rfl
 
 /-- **The transport identifies the ambiguity events** (DKLP §5.2): a seam readout history is
 ambiguous iff its detector history is. -/
@@ -276,7 +276,7 @@ theorem seamAmbiguous_ofDetector (h : Seam.Time.History m T) (h0 : h.terminal = 
 /-- **A failure of the seam readout decoder is ambiguous** (DKLP §5.2: the decoder's explanation
 has cost at most that of the actual history). -/
 theorem seamAmbiguous_of_decode_ne (h : SHist m T) (s : Fin (m + 1) → F2)
-    (bad : SeamReadout.decode (model m) (SeamReadout.tape (model m) h s) ≠ SeamReadout.bit s) :
+    (bad : SeamReadout.decode (model m) (SeamReadout.tape (model m) h s) ≠ F2.parity s) :
     SeamAmbiguous h s := by
   classical
   have hx : ∃ n, ∃ (h' : SHist m T) (s' : Fin (m + 1) → F2),
@@ -348,15 +348,15 @@ opposite parities. A minimum-cost decoder of the record fails on exactly one of 
 which one is the decoder's choice among equal-cost explanations. -/
 theorem exists_tie (M : Model P S O) (r : S) (s : S → F2) :
     ∃ h h' : History P S O 1, tape M h s = tape M h' (s + Pi.single r 1) ∧ h.cost = 1 ∧
-      h'.cost = 1 ∧ bit (s + Pi.single r 1) ≠ bit s ∧
-      (decode M (tape M h s) ≠ bit s ∨ decode M (tape M h' (s + Pi.single r 1)) ≠
-        bit (s + Pi.single r 1)) := by
+      h'.cost = 1 ∧ F2.parity (s + Pi.single r 1) ≠ F2.parity s ∧
+      (decode M (tape M h s) ≠ F2.parity s ∨ decode M (tape M h' (s + Pi.single r 1)) ≠
+        F2.parity (s + Pi.single r 1)) := by
   classical
   let h : History P S O 1 := ⟨0, 0, fun i => if i = 0 then Pi.single r 1 else 0⟩
   let h' : History P S O 1 := ⟨0, 0, fun i => if i = 0 then 0 else Pi.single r 1⟩
-  have hbit : bit (s + Pi.single r 1) ≠ bit s := by
-    rw [bit_add]
-    simp [bit, Finset.sum_pi_single']
+  have hbit : F2.parity (s + Pi.single r 1) ≠ F2.parity s := by
+    rw [F2.parity_add]
+    simp [F2.parity, Finset.sum_pi_single']
   have ht : tape M h s = tape M h' (s + Pi.single r 1) := by
     funext i
     fin_cases i <;> ext x <;>
@@ -367,7 +367,7 @@ theorem exists_tie (M : Model P S O) (r : S) (s : S → F2) :
   · simp [History.cost, History.slice, h, Fin.sum_univ_two, norm1]
   · simp [History.cost, History.slice, h', Fin.sum_univ_two, norm1]
   · rw [← ht]
-    by_cases e : decode M (tape M h s) = bit s
+    by_cases e : decode M (tape M h s) = F2.parity s
     · right
       rw [e]
       exact hbit.symm

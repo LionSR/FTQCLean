@@ -402,7 +402,8 @@ least size among all such link sets. -/
 theorem exists_decode_rect (h : History (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T)
     (s : Fin (m + 1) → F2) :
     ∃ (h' : History (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T) (s' : Fin (m + 1) → F2),
-      tape (model m) h' s' = tape (model m) h s ∧ decode (model m) (tape (model m) h s) = bit s' ∧
+      tape (model m) h' s' = tape (model m) h s ∧ decode (model m) (tape (model m) h s) =
+        F2.parity s' ∧
       IsRelClosed RectSpacetime.ends (seamBd m T)
         ((links h).map (labEquiv m T).toEmbedding ∆ (links h').map (labEquiv m T).toEmbedding) ∧
       ∀ G, IsRelClosed RectSpacetime.ends (seamBd m T)

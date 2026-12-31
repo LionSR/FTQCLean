@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SeparatorBound
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Distance bounds from level functions on the connectivity graph
@@ -33,18 +34,15 @@ open Finset
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {G : Set (Pauli ι)}
 
-/-- The level `i` of `f`. -/
-def level (f : ι → ℕ) (i : ℕ) : Finset ι := univ.filter fun p => f p = i
-
 /-- `f` changes by at most `1` across every generator of `G`. -/
 def IsLevelFunction (G : Set (Pauli ι)) (f : ι → ℕ) : Prop :=
   ∀ g ∈ G, ∀ p ∈ g.support, ∀ q ∈ g.support, f p ≤ f q + 1
 
 omit [DecidableEq ι] in
 theorem unlinked_level {f : ι → ℕ} (hf : IsLevelFunction G f) {i j : ℕ} (hij : i + 2 ≤ j ∨
-    j + 2 ≤ i) : Unlinked G (level f i) (level f j) := by
+    j + 2 ≤ i) : Unlinked G (Fintype.fiber f i) (Fintype.fiber f j) := by
   intro p hp q hq
-  simp only [level, mem_filter, mem_univ, true_and] at hp hq
+  simp only [Fintype.fiber, mem_filter, mem_univ, true_and] at hp hq
   refine ⟨fun h => by subst h; omega, fun g hg ⟨hpg, hqg⟩ => ?_⟩
   have h1 := hf g hg p hpg q hqg
   have h2 := hf g hg q hqg p hpg
@@ -55,9 +53,9 @@ def parityLevels (f : ι → ℕ) (b : Bool) : Finset ι := univ.filter fun p =>
 
 theorem parityLevels_eq_biUnion (f : ι → ℕ) (b : Bool) :
     parityLevels f b =
-      ((univ.image f).filter fun i => (i % 2 == 1) = b).biUnion (level f) := by
+      ((univ.image f).filter fun i => (i % 2 == 1) = b).biUnion (Fintype.fiber f) := by
   ext p
-  simp only [parityLevels, level, mem_filter, mem_univ, true_and, mem_biUnion, mem_image]
+  simp only [parityLevels, Fintype.fiber, mem_filter, mem_univ, true_and, mem_biUnion, mem_image]
   constructor
   · intro h
     exact ⟨f p, ⟨⟨p, rfl⟩, h⟩, rfl⟩
@@ -67,7 +65,8 @@ theorem parityLevels_eq_biUnion (f : ι → ℕ) (b : Bool) :
 omit [DecidableEq ι] in
 theorem correctsErasure_parityLevels (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ}
     (hd : S.DistGE d) {f : ι → ℕ} (hf : IsLevelFunction G f)
-    (hsmall : ∀ i, (level f i).card < d) (b : Bool) : S.CorrectsErasure (parityLevels f b) := by
+    (hsmall : ∀ i, (Fintype.fiber f i).card < d) (b : Bool) : S.CorrectsErasure (parityLevels f b)
+        := by
   classical
   rw [parityLevels_eq_biUnion]
   refine correctsErasure_biUnion_of_unlinked hG _ _
@@ -86,7 +85,7 @@ omit [DecidableEq ι] in
 has a level with at least `d` qubits. -/
 theorem exists_level_card_ge (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ} (hd : S.DistGE d)
     (hk : 0 < S.numLogical) {f : ι → ℕ} (hf : IsLevelFunction G f) :
-    ∃ i, d ≤ (level f i).card := by
+    ∃ i, d ≤ (Fintype.fiber f i).card := by
   classical
   by_contra h
   push Not at h
@@ -123,18 +122,20 @@ level has at most `C` more qubits than the previous one, a code encoding a qubit
 least `d` has `d² ≤ 2 C n + C²`. -/
 theorem sq_le_of_level_growth (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ} (hd : S.DistGE d)
     (hk : 0 < S.numLogical) {f : ι → ℕ} (hf : IsLevelFunction G f) {C : ℕ}
-    (h0 : (level f 0).card ≤ C) (hstep : ∀ i, (level f (i + 1)).card ≤ (level f i).card + C) :
+    (h0 : (Fintype.fiber f 0).card ≤ C) (hstep : ∀ i, (Fintype.fiber f (i + 1)).card
+        ≤ (Fintype.fiber f i).card + C) :
     (d : ℝ) ^ 2 ≤ 2 * C * Fintype.card ι + C ^ 2 := by
   classical
   obtain ⟨j, hj⟩ := exists_level_card_ge hG hd hk hf
-  have h := sq_sub_le_of_growth (C := C) (by positivity) (a := fun i => ((level f i).card : ℝ))
+  have h := sq_sub_le_of_growth (C := C) (by positivity) (a := fun i => ((Fintype.fiber f i).card
+      : ℝ))
     (fun i => by positivity) (by exact_mod_cast h0) (fun i => by exact_mod_cast hstep i) j d
     (by positivity) (by exact_mod_cast hj)
-  have hsum : ∑ i ∈ range (j + 1), ((level f i).card : ℝ) ≤ Fintype.card ι := by
-    have hdisj : (range (j + 1) : Set ℕ).PairwiseDisjoint (level f) := by
+  have hsum : ∑ i ∈ range (j + 1), ((Fintype.fiber f i).card : ℝ) ≤ Fintype.card ι := by
+    have hdisj : (range (j + 1) : Set ℕ).PairwiseDisjoint (Fintype.fiber f) := by
       intro i _ i' _ hii'
       refine disjoint_left.2 fun p hp hp' => hii' ?_
-      simp only [level, mem_filter] at hp hp'
+      simp only [Fintype.fiber, mem_filter] at hp hp'
       rw [← hp.2, ← hp'.2]
     rw [← Nat.cast_sum, ← card_biUnion hdisj, ← card_univ]
     exact_mod_cast card_le_card (subset_univ _)

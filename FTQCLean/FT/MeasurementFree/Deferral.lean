@@ -70,14 +70,14 @@ theorem liftF_mulVec (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) (Ψ :
 
 /-- A `CNOT` applied to a vector permutes its arguments by the bit map of the `CNOT`. -/
 theorem mulVec_cnot {c t : Q} (h : c ≠ t) (φ : (Q → F2) → ℂ) (u : Q → F2) :
-    (Clifford.cnot c t *ᵥ φ) u = φ (cmap c t u) := by
+    (Clifford.cnot c t *ᵥ φ) u = φ (F2.cnotMap c t u) := by
   simp only [mulVec, dotProduct, Clifford.cnot, of_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (cmap c t u)]
-  · rw [ite_eq_left (by rw [← cmap, cmap_cmap h])]
+  rw [Finset.sum_eq_single (F2.cnotMap c t u)]
+  · rw [ite_eq_left (by rw [← F2.cnotMap, F2.cnotMap_cnotMap h])]
   · intro v _ hv
     rw [ite_eq_right]
     intro he
-    exact hv (by rw [show u = cmap c t v from he, cmap_cmap h])
+    exact hv (by rw [show u = F2.cnotMap c t v from he, F2.cnotMap_cnotMap h])
   · simp
 
 omit [DecidableEq Q] [DecidableEq L] in
@@ -198,10 +198,11 @@ and `Z` from the target to the control, with no sign. -/
 theorem cnot_mulVec_pmat {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c ≠ t)
     (x z : V → F2) (φ : (V → F2) → ℂ) :
     Clifford.cnot c t *ᵥ (pmat x z *ᵥ φ) =
-      pmat (cmap c t x) (Function.update z c (z c + z t)) *ᵥ (Clifford.cnot c t *ᵥ φ) := by
+      pmat (F2.cnotMap c t x) (Function.update z c (z c + z t)) *ᵥ (Clifford.cnot c t *ᵥ φ) := by
   funext u
-  rw [mulVec_cnot h, pmat_mulVec_apply, pmat_mulVec_apply, mulVec_cnot h, ← dot_cmap, cmap_add,
-      cmap_cmap h]
+  rw [mulVec_cnot h, pmat_mulVec_apply, pmat_mulVec_apply, mulVec_cnot h, ← dot_cmap,
+      F2.cnotMap_add,
+      F2.cnotMap_cnotMap h]
 
 end Gen
 
@@ -745,7 +746,8 @@ theorem cqOf_cnot_meas {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = true)
       Pauli.measProj (Pauli.Z q) (c l) *ᵥ memb lv Ψ (Function.update c l 0) := by
     intro c
     funext a
-    simp only [memb, mulVec_cnot Sum.inl_ne_inr, MagicRealize.measZ_mulVec, cmap, Sum.elim_inr,
+    simp only [memb, mulVec_cnot Sum.inl_ne_inr, MagicRealize.measZ_mulVec, F2.cnotMap,
+        Sum.elim_inr,
       Sum.elim_inl, ← Sum.elim_update_right]
     by_cases h : a q = c l
     · rw [ite_eq_left h, h, F2.add_self]
@@ -818,7 +820,7 @@ theorem cqOf_cnot_prep {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = false)
     intro c
     funext a
     rw [hBv]
-    simp only [memb, mulVec_cnot Sum.inl_ne_inr, mulVec_cnot Sum.inr_ne_inl, cmap,
+    simp only [memb, mulVec_cnot Sum.inl_ne_inr, mulVec_cnot Sum.inr_ne_inl, F2.cnotMap,
       Sum.elim_inr, Sum.elim_inl, ← Sum.elim_update_left, ← Sum.elim_update_right,
       Function.update_self]
     by_cases ha : a q = 0
@@ -1198,9 +1200,9 @@ theorem cqOf_block_meas (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
 
 /-- The `CNOT` from the cell of `l` onto `q` on a fault supported on both. -/
 theorem cmap_elim_single (q : lv.B.Q) (l : lv.B.L) (a b : F2) :
-    cmap (Sum.inr l) (Sum.inl q) (Sum.elim (Pi.single q a) (Pi.single l b)) =
+    F2.cnotMap (Sum.inr l) (Sum.inl q) (Sum.elim (Pi.single q a) (Pi.single l b)) =
       Sum.elim (Pi.single q (a + b)) (Pi.single l b) := by
-  rw [cmap_eq]
+  rw [F2.cnotMap_eq]
   funext i
   cases i with
   | inl q' => by_cases h : q' = q <;> simp [h]

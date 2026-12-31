@@ -39,11 +39,11 @@ theorem Free.prod {g : B → P} {ι : Type*} (s : Finset ι) {r : ι → (P → 
 
 /-- The norm of a factor of a product state. -/
 theorem sum_norm_drop {g : A → P} (hg : Function.Injective g) {f : (A → F2) → ℂ}
-    (hf : sqNorm f = 1) {r : (P → F2) → ℂ} (hr : Free g r) :
+    (hf : vecNormSq f = 1) {r : (P → F2) → ℂ} (hr : Free g r) :
     ∑ u, ‖r u‖ ^ 2 = 2 ^ Fintype.card A * ∑ u, ‖f (u ∘ g) * r u‖ ^ 2 := by
   have h := sum_mul_free hg (fun a => ‖f a‖ ^ 2) (r := fun u => ‖r u‖ ^ 2)
     fun u u' h => by rw [hr u u' h]
-  rw [show ∑ a, ‖f a‖ ^ 2 = 1 from hf, one_mul] at h
+  rw [show ∑ a, ‖f a‖ ^ 2 = 1 from (vecNormSq_eq_sum_norm_sq f).symm.trans hf, one_mul] at h
   rw [← h]
   simp only [norm_mul, mul_pow]
 
@@ -51,13 +51,13 @@ end Norms
 
 section Step
 
-theorem sqNorm_prodBlk {γ Q : Type} [Fintype γ] [DecidableEq γ] [Fintype Q] [DecidableEq Q]
-    {χ : γ → (Q → F2) → ℂ} (h : ∀ c, sqNorm (χ c) = 1) : sqNorm (prodBlk χ) = 1 := by
-  unfold sqNorm prodBlk
+theorem vecNormSq_prodBlk {γ Q : Type} [Fintype γ] [DecidableEq γ] [Fintype Q] [DecidableEq Q]
+    {χ : γ → (Q → F2) → ℂ} (h : ∀ c, vecNormSq (χ c) = 1) : vecNormSq (prodBlk χ) = 1 := by
+  simp only [vecNormSq_eq_sum_norm_sq]; unfold prodBlk
   rw [← Equiv.sum_comp (Equiv.curry γ Q F2).symm]
   simp only [norm_prod, ← prod_pow]
   exact (prod_univ_sum (fun _ => univ) fun c (y : Q → F2) => ‖χ c y‖ ^ 2).symm.trans
-    (prod_eq_one fun c _ => h c)
+    (prod_eq_one fun c _ => (vecNormSq_eq_sum_norm_sq _).symm.trans (h c))
 
 variable {β Q Cp Cb Op Ob : Type} [Fintype β] [DecidableEq β] [Fintype Q] [DecidableEq Q]
   [Fintype Cp] [DecidableEq Cp] [Fintype Cb] [DecidableEq Cb] [Fintype Op] [Fintype Ob]
@@ -220,15 +220,15 @@ structure Inv {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
     (R.F r) (R.G r) (recP r) (recB r) χ n fun x => u (homeO act ctrl n (x.1.val, x.2))) *
       (restO pt φ n u * s u)
 
-theorem sqNorm_wordState {x : (Fin D × Fin a) ⊕ β} {Ψ : Finset (FacLoc G k x)}
-    (h : ¬ Fails (G x).get k k Ψ) : sqNorm (wordState (G x).get) = 1 := by
+theorem vecNormSq_wordState {x : (Fin D × Fin a) ⊕ β} {Ψ : Finset (FacLoc G k x)}
+    (h : ¬ Fails (G x).get k k Ψ) : vecNormSq (wordState (G x).get) = 1 := by
   refine Complex.ofReal_injective ?_
-  rw [ofReal_sqNorm, Complex.ofReal_one]
+  rw [vecNormSq_eq_dotProduct, Complex.ofReal_one]
   exact star_wordState_dotProduct h
 
-theorem sqNorm_outS {v w : ∀ x, FacReg act Q D a x → F2 × F2} (x : (Fin D × Fin a) ⊕ β)
-    {Ψ : Finset (FacLoc G k x)} (h : ¬ Fails (G x).get k k Ψ) : sqNorm (outS G v w x) = 1 :=
-  (sqNorm_toMatrix _ _).trans (sqNorm_wordState h)
+theorem vecNormSq_outS {v w : ∀ x, FacReg act Q D a x → F2 × F2} (x : (Fin D × Fin a) ⊕ β)
+    {Ψ : Finset (FacLoc G k x)} (h : ¬ Fails (G x).get k k Ψ) : vecNormSq (outS G v w x) = 1 :=
+  (Pauli.vecNormSq_toMatrix_mulVec _ _).trans (vecNormSq_wordState h)
 
 /-- **The state after the round `t`.** -/
 theorem roundO_mulVec {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
@@ -407,7 +407,7 @@ theorem Inv.step {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
     c * c₁ * (w * z) * b * (R * (f * (O * s))) := by ring
   set φ := outS G (corO G k y.1) (errO E B y)
   set i₀ := ctrl y.2 t
-  have hφ : ∀ x, sqNorm (φ x) = 1 := fun x => sqNorm_outS x (hΦ x)
+  have hφ : ∀ x, vecNormSq (φ x) = 1 := fun x => vecNormSq_outS x (hΦ x)
   let o : (OutReg act Q D a → F2) → ℂ := fun u =>
     ∏ i with i ≠ i₀, φ (.inl (t, i)) fun q => u ⟨.inl (t, i), q⟩
   let T : (OutReg act Q D a → F2) → ℂ := fun u => o u * (restO pt φ (t + 1) u * s u)
@@ -483,14 +483,14 @@ theorem Inv.step {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
     if (fun i => x (0, i)) = (y.2 t).2.2 ∧ (fun i => x (1, i)) = (y.2 t).2.1 then 1 else 0
   refine ⟨c * c₁ * (w * z), fun u => f (u ∘ v) * (o u * s u), ?_, ?_, ?_, ?_⟩
   · -- the norm of the factor
-    have hn : ‖z‖ ^ 2 * sqNorm (vecState ((R.steps y.2 t).U *
+    have hn : ‖z‖ ^ 2 * vecNormSq (vecState ((R.steps y.2 t).U *
         (blockCSS {b // act t b} C).toStabCode.projector)) = 1 := by
-      rw [← sqNorm_smul, ← hz]
-      exact sqNorm_wordState (hΦ (.inl (t, i₀)))
+      rw [← Complex.normSq_eq_norm_sq, ← vecNormSq_smul, ← hz]
+      exact vecNormSq_wordState (hΦ (.inl (t, i₀)))
     have h3 := h.norm
     rw [AdaptiveRun.ancNorm] at h3 ⊢
     rw [prod_range_succ, norm_mul, norm_mul, norm_mul, hc₁, hw, mul_one, one_mul, mul_pow]
-    linear_combination ‖z‖ ^ 2 * sqNorm (vecState ((R.steps y.2 t).U *
+    linear_combination ‖z‖ ^ 2 * vecNormSq (vecState ((R.steps y.2 t).U *
         (blockCSS {b // act t b} C).toStabCode.projector)) * h3 + hn
   · -- the qubits that are held after the step
     have hq : ∀ q : {q // Held pt (ctrl y.2) (t + 1) q}, Held pt (ctrl y.2) t q.val ∧
@@ -527,7 +527,7 @@ theorem Inv.step {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
       have := teleP_injective _ t hx
       simp only [Prod.mk.injEq] at this
       exact Prod.ext (Fin.castSucc_injective _ this.1) this.2
-    have hf : sqNorm f = 1 := by
+    have hf : vecNormSq f = 1 := by
       have h3 : ∀ x : Fin 2 × ActReg act Q t → F2, ((fun i => x (0, i)) = (y.2 t).2.2 ∧
           (fun i => x (1, i)) = (y.2 t).2.1) ↔
           x = fun p => if p.1 = 0 then (y.2 t).2.2 p.2 else (y.2 t).2.1 p.2 := fun x => by
@@ -535,7 +535,7 @@ theorem Inv.step {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
         fin_cases i
         · exact congrFun h.1 p
         · exact congrFun h.2 p
-      simp [sqNorm, f, h3, apply_ite]
+      simp [vecNormSq_eq_sum_norm_sq, f, h3, apply_ite]
     have n1 := sum_norm_drop hv hf (hr2.mono fun x => ⟨_, rfl⟩)
     have n2 := sum_norm_drop (g := fun q : FacReg act Q D a (.inl (t, i₀)) =>
       (⟨.inl (t, i₀), q⟩ : OutReg act Q D a)) sigma_mk_injective (hφ (.inl (t, i₀)))
@@ -547,7 +547,7 @@ theorem Inv.step {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
         obtain ⟨⟨b, hb⟩, q⟩ := x
         obtain ⟨⟨b', hb'⟩, q'⟩ := x'
         cases hx
-        rfl) (sqNorm_prodBlk fun b : {b // pt b = t} => hφ (.inr b.val))
+        rfl) (vecNormSq_prodBlk fun b : {b // pt b = t} => hφ (.inr b.val))
       (hr1.mono fun x => ⟨(⟨x.1.val, Nat.lt_succ_of_le (congrArg Fin.val x.1.property).le⟩, x.2),
         homeO_unborn hact _ (congrArg Fin.val x.1.property).ge _⟩)
     have n4 : ∀ u, prodBlk (fun b : {b // pt b = t} => φ (.inr b.val))
@@ -637,7 +637,8 @@ theorem mainO_mulVec (hact : ∀ t b, act t b → (pt b).val < t + 1)
           simp only [norm_prod, ← prod_pow]
           exact (prod_univ_sum (fun _ => univ) fun x (v : FacReg act Q D a x → F2) =>
             ‖outS G (corO G k y.1) (errO E B y) x v‖ ^ 2).symm.trans
-              (prod_eq_one fun x _ => sqNorm_outS x (hΦ x))
+              (prod_eq_one fun x _ =>
+                (vecNormSq_eq_sum_norm_sq _).symm.trans (vecNormSq_outS x (hΦ x)))
         have : IsEmpty (Born (fun b => (pt b).val) 0 × Q) :=
           ⟨fun x => Nat.not_lt_zero _ x.1.property⟩
         simp [h1, h2]

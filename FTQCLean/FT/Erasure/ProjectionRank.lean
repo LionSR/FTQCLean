@@ -34,7 +34,7 @@ noncomputable def hiddenDim (E : Finset β) : ℕ :=
 
 theorem hidden_part (E : Finset β) :
     LinearCode.flagPart (Sum.elim b b) (hidden b S g) E =
-      hidden b S g ⊓ Symp.supported (sites b E : Set ι) := by
+      hidden b S g ⊓ Symp.supported (Fintype.preimage b E : Set ι) := by
   ext v
   rw [LinearCode.mem_flagPart, Submodule.mem_inf, Symp.mem_supported]
   simp [Sum.forall, forall_and]
@@ -53,7 +53,7 @@ theorem hidden_le_radicals (he : span F2 (Set.range g) = S.hat) :
 /-- If all individual loss groups are correctable, all radical elements
 are stabilizers. -/
 theorem radicals_le_hidden (hg : ∀ k, g k ∈ S.hat)
-    (hc : ∀ j, S.CorrectsErasure (sites b {j})) : radicals b S univ ≤ hidden b S g := by
+    (hc : ∀ j, S.CorrectsErasure (Fintype.preimage b {j})) : radicals b S univ ≤ hidden b S g := by
   refine le_inf (Finset.sup_le_iff.2 fun j _ => ?_) (radicals_le_ker b S g hg _)
   intro v hv
   exact StabCode.correctsErasure_iff_symp.1 (hc j) ⟨hv.2, radical_supported b S j hv⟩
@@ -61,8 +61,9 @@ theorem radicals_le_hidden (hg : ∀ k, g k ∈ S.hat)
 omit [Fintype β] in
 /-- The part of the direct sum of radicals outside the stabilizer leaks. -/
 theorem radicals_le_logical_add_hidden (hg : ∀ k, g k ∈ S.hat) (E : Finset β) :
-    (∑ j ∈ E, finrank F2 (radical b S j)) ≤ S.logicalCount (sites b E) + hiddenDim b S g E := by
-  let V := Symp.supported (sites b E : Set ι) (K := F2)
+    (∑ j ∈ E, finrank F2 (radical b S j)) ≤ S.logicalCount (Fintype.preimage b E) + hiddenDim b S g
+        E := by
+  let V := Symp.supported (Fintype.preimage b E : Set ι) (K := F2)
   have hsup : radicals b S E ⊔ (S.hat ⊓ V) ≤ Symp.dual S.hat ⊓ V :=
     sup_le (le_inf (radicals_le_dual b S E) (radicals_supported b S E))
       (inf_le_inf_right _ S.hat_le_dual)
@@ -86,14 +87,15 @@ noncomputable def commDim (E : Finset β) : ℕ :=
   finrank F2 (LinearCode.flagPart Prod.fst (commCode b g S) E)
 
 theorem stabilizerCount_le_comm_add_hidden (E : Finset β) :
-    S.stabilizerCount (sites b E) ≤ commDim b S g E + hiddenDim b S g E := by
-  let V := S.hat ⊓ Symp.supported (sites b E : Set ι)
+    S.stabilizerCount (Fintype.preimage b E) ≤ commDim b S g E + hiddenDim b S g E := by
+  let V := S.hat ⊓ Symp.supported (Fintype.preimage b E : Set ι)
   have h : V.map (commBits b g) ≤ LinearCode.flagPart Prod.fst (commCode b g S) E := by
     rintro _ ⟨v, hv, rfl⟩
     refine (LinearCode.mem_flagPart _).2 ⟨⟨v, hv.1, rfl⟩, ?_⟩
     rintro ⟨j, k⟩ hj
     rw [commBits_apply, project_zero_of_support b hv.2 hj, map_zero]
-  have he : V ⊓ LinearMap.ker (commBits b g) = hidden b S g ⊓ Symp.supported (sites b E : Set ι) :=
+  have he : V ⊓ LinearMap.ker (commBits b g) = hidden b S g ⊓ Symp.supported (Fintype.preimage b E
+      : Set ι) :=
     inf_right_comm _ _ _
   rw [StabCode.stabilizerCount, commDim, hiddenDim, hidden_part]
   change finrank F2 V ≤ _
@@ -104,7 +106,7 @@ theorem stabilizerCount_le_comm_add_hidden (E : Finset β) :
 lost groups can only lie in the local radicals. -/
 theorem comm_add_hidden_le_survivors (he : span F2 (Set.range g) = S.hat) (E : Finset β) :
     commDim b S g Eᶜ + finrank F2 (hidden b S g) ≤
-      S.stabilizerCount (sites b E)ᶜ + ∑ j ∈ E, finrank F2 (radical b S j) := by
+      S.stabilizerCount (Fintype.preimage b E)ᶜ + ∑ j ∈ E, finrank F2 (radical b S j) := by
   let T := commBits b g
   let U := LinearCode.flagPart Prod.fst (commCode b g S) Eᶜ
   let D := S.hat ⊓ U.comap T
@@ -121,7 +123,8 @@ theorem comm_add_hidden_le_survivors (he : span F2 (Set.range g) = S.hat) (E : F
     apply project_mem_radicals b S g he hv.1
     have h : T v ∈ U := hv.2
     exact fun j hj k => ((LinearCode.mem_flagPart _).1 h).2 (j, k) (by simpa)
-  have hK : D ⊓ LinearMap.ker (project b E) ≤ S.hat ⊓ Symp.supported (↑(sites b E)ᶜ : Set ι) := by
+  have hK : D ⊓ LinearMap.ker (project b E) ≤ S.hat ⊓ Symp.supported (↑(Fintype.preimage b E)ᶜ
+      : Set ι) := by
     rw [coe_compl]
     exact fun v hv => ⟨hv.1.1, Symp.mem_supported_compl_of_restrict_eq_zero hv.2⟩
   have hd := Submodule.finrank_map_add_finrank_inf_ker T D

@@ -472,9 +472,9 @@ theorem spinState_exact_logical_Z {n : ℕ} (hn : 1 ≤ n) {θ : ℝ} (hθ0 : 0 
     (hθ1 : θ < Real.pi / 4) :
     ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp (fun _ => 1)) * spinState n θ *
         ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp (fun _ => 1))ᴴ =
-      onRef pZ * spinState n θ * (onRef pZ)ᴴ := by
+      onRef FinTwo.pauliZ * spinState n θ * (onRef FinTwo.pauliZ)ᴴ := by
   have hvec : ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp (fun _ => 1)) *ᵥ spinPsiVec n θ =
-      onRef pZ *ᵥ spinPsiVec n θ := by
+      onRef FinTwo.pauliZ *ᵥ spinPsiVec n θ := by
     ext ⟨i, u⟩
     have hz : zOp (fun _ : Fin n => (1 : ZMod 2)) u u =
         ((-1 : ℂ) ^ bitWeight ((bitsEquiv n).symm u)) := by
@@ -490,7 +490,7 @@ theorem spinState_exact_logical_Z {n : ℕ} (hn : 1 ≤ n) {θ : ℝ} (hθ0 : 0 
         Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, one_mul]
       rw [← hz]
       simp [zOp]
-    have hR : (onRef pZ *ᵥ spinPsiVec n θ) (i, u) =
+    have hR : (onRef FinTwo.pauliZ *ᵥ spinPsiVec n θ) (i, u) =
         (if i = 0 then (1 : ℂ) else -1) * spinPsiVec n θ (i, u) := by
       simp only [onRef, pZ_eq_diagonal, Matrix.mulVec, dotProduct, Fintype.sum_prod_type,
         kroneckerMap_apply, Matrix.one_apply, Matrix.diagonal_apply, mul_ite, mul_zero, ite_mul,

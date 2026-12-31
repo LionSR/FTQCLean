@@ -303,8 +303,8 @@ theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (init : Initializer p e) :
     init.step p ∈ Schedule.nativeSchedule p α ha h₀ e := by
   classical
-  have hc (i : I) : i ∈ ElementaryReplacement.coordinates I := by
-    simp [ElementaryReplacement.coordinates]
+  have hc (i : I) : i ∈ Fintype.univList I := by
+    simp [Fintype.univList]
   cases init with
   | seed b j =>
     unfold Schedule.nativeSchedule Schedule.NativeSegments.steps Schedule.nativeSegments
@@ -327,7 +327,7 @@ theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
       Initializer.step, PrivateRejectionFlags.visits]
   | preliminaryWorkspace lane s =>
     have hw : Schedule.Step.initializePreWorkspace (p := p) lane s.val ∈
-        (ElementaryReplacement.coordinates I).flatMap
+        (Fintype.univList I).flatMap
           (fun i => ((Finset.univ : Finset (CompilerSite I p)).toList.filter
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializePreWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
@@ -339,7 +339,7 @@ theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
       Initializer.step, PairedReplacement.visits]
   | finalWorkspace lane s =>
     have hw : Schedule.Step.initializeFinalWorkspace (p := p) lane s.val ∈
-        (ElementaryReplacement.coordinates I).flatMap
+        (Fintype.univList I).flatMap
           (fun i => ((Finset.univ : Finset (PairedReplacement.LaneSite I p)).toList.filter
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializeFinalWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
@@ -397,7 +397,6 @@ namespace FTQCLean.AharonovBenOr.FactoryWorkspaceClock
 open AddressedFaultSupport (eval)
 open FactoryInitialization (FirstTouch WorkspaceSite workspace_blank)
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 
 variable {A J I R : Type} [Fintype A] [DecidableEq A] [Fintype J] [DecidableEq J]
 
@@ -414,7 +413,7 @@ noncomputable def copiedSites : Finset (J × LaneSite) :=
 
 /-- The exact native compiler initializer order, before any arithmetic. -/
 noncomputable def allocationOrder : List (J × LaneSite) :=
-  (coordinates J).flatMap fun j =>
+  (Fintype.univList J).flatMap fun j =>
     ((Finset.univ : Finset LaneSite).toList.filter (fun s => !Schedule.isCopySite s)).map (j, ·)
 
 omit [DecidableEq A] [DecidableEq J] in
@@ -446,7 +445,7 @@ theorem mem_allocationOrder (s : J × LaneSite) :
   constructor
   · exact allocationOrder_noncopy p
   · intro h
-    exact List.mem_flatMap.mpr ⟨s.1, by simp [coordinates],
+    exact List.mem_flatMap.mpr ⟨s.1, by simp [Fintype.univList],
       List.mem_map.mpr ⟨s.2, by simp [h], by cases s; rfl⟩⟩
 
 abbrev Slot (J A : Type) [Fintype J] [DecidableEq J] [Fintype A] [DecidableEq A] :=

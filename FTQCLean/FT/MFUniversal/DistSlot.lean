@@ -249,7 +249,7 @@ theorem exists_liftI_of_isSupportedOn {W' : Type} [Fintype W'] [DecidableEq W'] 
         · push Not at hv
           rw [hoff _ _ _ hv, hoff _ _ _ hv]
           exact iff_of_true (h x hv) rfl
-    · unfold OffImg at h
+    · unfold F2.EqOffRange at h
       push Not at h
       obtain ⟨x, hx, hne⟩ := h
       refine hM.1 σ τ ⟨x, fun hm => ?_, hne⟩

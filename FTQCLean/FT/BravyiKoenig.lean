@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.Machine.Schedule
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 
@@ -63,9 +64,6 @@ namespace BravyiKoenig
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The operators on the qubits `ι`. -/
-abbrev Op (ι : Type*) := Matrix (ι → F2) (ι → F2) ℂ
-
 /-! ### Pauli conjugation keeps supports -/
 
 /-- The part of a Pauli operator on the set `S`, with its phase. -/
@@ -101,7 +99,7 @@ theorem support_restrC_disjoint (S : Finset ι) (P : Pauli ι) : Disjoint (restr
   simp [restrC, hiS] at hi
 
 /-- **Conjugation by a Pauli matrix keeps supports.** -/
-theorem isSupportedOn_toMatrix_mul_conjTranspose (P : Pauli ι) {A : Op ι} {S : Finset ι}
+theorem isSupportedOn_toMatrix_mul_conjTranspose (P : Pauli ι) {A : QubitOp ι} {S : Finset ι}
     (hA : A.IsSupportedOn S) :
     (Pauli.toMatrix P * A * (Pauli.toMatrix P)ᴴ).IsSupportedOn S := by
   have hR := (Pauli.isSupportedOn_toMatrix (restr S P)).mono (support_restr_subset S P)
@@ -128,24 +126,24 @@ theorem isSupportedOn_toMatrix_mul_conjTranspose (P : Pauli ι) {A : Op ι} {S :
 variable (Q : QCode (ι → F2))
 
 /-- `A` maps the code into itself. -/
-def Preserves (A : Op ι) : Prop := ∀ ψ ∈ Q, A *ᵥ ψ ∈ Q
+def Preserves (A : QubitOp ι) : Prop := ∀ ψ ∈ Q, A *ᵥ ψ ∈ Q
 
 /-- `A` and `B` act in the same way on the code. -/
-def EqOn (A B : Op ι) : Prop := ∀ ψ ∈ Q, A *ᵥ ψ = B *ᵥ ψ
+def EqOn (A B : QubitOp ι) : Prop := ∀ ψ ∈ Q, A *ᵥ ψ = B *ᵥ ψ
 
 /-- A logical unitary: a unitary that maps the code into itself. -/
-structure IsLogical (A : Op ι) : Prop where
+structure IsLogical (A : QubitOp ι) : Prop where
   unitary : A ∈ Matrix.unitaryGroup (ι → F2) ℂ
   preserves : Preserves Q A
 
 /-- The group commutator `A B A† B†`. -/
-def gcomm (A B : Op ι) : Op ι := A * B * Aᴴ * Bᴴ
+def gcomm (A B : QubitOp ι) : QubitOp ι := A * B * Aᴴ * Bᴴ
 
 variable {Q}
 
 /-- A unitary mapping the (finite-dimensional) code into itself maps it onto itself, so its
 adjoint maps the code into itself as well. -/
-theorem IsLogical.preserves_conjTranspose {A : Op ι} (hA : IsLogical Q A) :
+theorem IsLogical.preserves_conjTranspose {A : QubitOp ι} (hA : IsLogical Q A) :
     Preserves Q Aᴴ := by
   have hAA : Aᴴ * A = 1 := Unitary.star_mul_self_of_mem hA.unitary
   let f : Q →ₗ[ℂ] Q := A.mulVecLin.restrict fun ψ hψ => hA.preserves ψ hψ
@@ -162,22 +160,22 @@ theorem IsLogical.preserves_conjTranspose {A : Op ι} (hA : IsLogical Q A) :
   rw [← h', mulVec_mulVec, hAA, one_mulVec]
   exact φ.property
 
-theorem IsLogical.conjTranspose {A : Op ι} (hA : IsLogical Q A) : IsLogical Q Aᴴ :=
+theorem IsLogical.conjTranspose {A : QubitOp ι} (hA : IsLogical Q A) : IsLogical Q Aᴴ :=
   ⟨by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem hA.unitary,
     hA.preserves_conjTranspose⟩
 
-theorem IsLogical.mul {A B : Op ι} (hA : IsLogical Q A) (hB : IsLogical Q B) :
+theorem IsLogical.mul {A B : QubitOp ι} (hA : IsLogical Q A) (hB : IsLogical Q B) :
     IsLogical Q (A * B) :=
   ⟨Submonoid.mul_mem _ hA.unitary hB.unitary, fun ψ hψ => by
     rw [← mulVec_mulVec]
     exact hA.preserves _ (hB.preserves ψ hψ)⟩
 
-theorem IsLogical.gcomm {A B : Op ι} (hA : IsLogical Q A) (hB : IsLogical Q B) :
+theorem IsLogical.gcomm {A B : QubitOp ι} (hA : IsLogical Q A) (hB : IsLogical Q B) :
     IsLogical Q (gcomm A B) :=
   ((hA.mul hB).mul hA.conjTranspose).mul hB.conjTranspose
 
 /-- The adjoints of two logical unitaries that agree on the code agree on the code. -/
-theorem EqOn.conjTranspose {A B : Op ι} (hA : IsLogical Q A) (hB : IsLogical Q B)
+theorem EqOn.conjTranspose {A B : QubitOp ι} (hA : IsLogical Q A) (hB : IsLogical Q B)
     (h : EqOn Q A B) : EqOn Q Aᴴ Bᴴ := by
   intro ψ hψ
   have hBB : B * Bᴴ = 1 := Unitary.mul_star_self_of_mem hB.unitary
@@ -188,13 +186,13 @@ theorem EqOn.conjTranspose {A B : Op ι} (hA : IsLogical Q A) (hB : IsLogical Q 
     _ = Aᴴ *ᵥ (A *ᵥ (Bᴴ *ᵥ ψ)) := by rw [h _ hφ]
     _ = Bᴴ *ᵥ ψ := by rw [mulVec_mulVec, hAA, one_mulVec]
 
-theorem EqOn.mul {A A' B B' : Op ι} (hB : Preserves Q B) (hA : EqOn Q A A')
+theorem EqOn.mul {A A' B B' : QubitOp ι} (hB : Preserves Q B) (hA : EqOn Q A A')
     (hB' : EqOn Q B B') : EqOn Q (A * B) (A' * B') := by
   intro ψ hψ
   rw [← mulVec_mulVec, ← mulVec_mulVec, ← hB' ψ hψ, hA _ (hB ψ hψ)]
 
 /-- **The group commutator of logical unitaries depends only on their action on the code.** -/
-theorem eqOn_gcomm {A A' B B' : Op ι} (hA : IsLogical Q A) (hA' : IsLogical Q A')
+theorem eqOn_gcomm {A A' B B' : QubitOp ι} (hA : IsLogical Q A) (hA' : IsLogical Q A')
     (hB : IsLogical Q B) (hB' : IsLogical Q B') (h₁ : EqOn Q A A') (h₂ : EqOn Q B B') :
     EqOn Q (gcomm A B) (gcomm A' B') :=
   (((h₁.mul hB.preserves h₂).mul hA.preserves_conjTranspose
@@ -202,7 +200,7 @@ theorem eqOn_gcomm {A A' B B' : Op ι} (hA : IsLogical Q A) (hA' : IsLogical Q A
     (h₂.conjTranspose hB hB'))
 
 /-- **A detectable operator that preserves the code acts on it as a scalar.** -/
-theorem exists_smul_of_detectable {A : Op ι} (hA : A ∈ QCode.detectable Q)
+theorem exists_smul_of_detectable {A : QubitOp ι} (hA : A ∈ QCode.detectable Q)
     (hp : Preserves Q A) : ∃ c : ℂ, ∀ ψ ∈ Q, A *ᵥ ψ = c • ψ := by
   obtain ⟨c, hc⟩ := hA
   refine ⟨c, fun ψ hψ => ?_⟩
@@ -216,18 +214,18 @@ theorem exists_smul_of_detectable {A : Op ι} (hA : A ∈ QCode.detectable Q)
 /-- The logical hierarchy of a code `Q` relative to a set `𝓟` of logical operators: level `0`
 is the operators acting on the code as scalars, and `V` is at level `k + 1` when its group
 commutator with every member of `𝓟` is at level `k`. -/
-def LogicalLevel (Q : QCode (ι → F2)) (𝓟 : Set (Op ι)) : ℕ → Op ι → Prop
+def LogicalLevel (Q : QCode (ι → F2)) (𝓟 : Set (QubitOp ι)) : ℕ → QubitOp ι → Prop
   | 0, V => ∃ c : ℂ, ∀ ψ ∈ Q, V *ᵥ ψ = c • ψ
   | k + 1, V => ∀ P ∈ 𝓟, LogicalLevel Q 𝓟 k (gcomm V P)
 
-theorem logicalLevel_zero {𝓟 : Set (Op ι)} {V : Op ι} :
+theorem logicalLevel_zero {𝓟 : Set (QubitOp ι)} {V : QubitOp ι} :
     LogicalLevel Q 𝓟 0 V ↔ ∃ c : ℂ, ∀ ψ ∈ Q, V *ᵥ ψ = c • ψ := Iff.rfl
 
-theorem logicalLevel_succ {𝓟 : Set (Op ι)} {k : ℕ} {V : Op ι} :
+theorem logicalLevel_succ {𝓟 : Set (QubitOp ι)} {k : ℕ} {V : QubitOp ι} :
     LogicalLevel Q 𝓟 (k + 1) V ↔ ∀ P ∈ 𝓟, LogicalLevel Q 𝓟 k (gcomm V P) := Iff.rfl
 
 /-- Level `0` depends only on the action on the code. -/
-theorem logicalLevel_zero_congr {𝓟 : Set (Op ι)} {V V' : Op ι} (h : EqOn Q V V')
+theorem logicalLevel_zero_congr {𝓟 : Set (QubitOp ι)} {V V' : QubitOp ι} (h : EqOn Q V V')
     (hV : LogicalLevel Q 𝓟 0 V') : LogicalLevel Q 𝓟 0 V := by
   obtain ⟨c, hc⟩ := hV
   exact ⟨c, fun ψ hψ => by rw [h ψ hψ, hc ψ hψ]⟩
@@ -236,12 +234,12 @@ theorem logicalLevel_zero_congr {𝓟 : Set (Op ι)} {V V' : Op ι} (h : EqOn Q 
 
 /-- `U` is locality preserving with enlargement `enl`: conjugation by `U` and by `U†` maps
 every operator supported on `S` to one supported on `enl S`, and `S ⊆ enl S`. -/
-structure IsLocal (U : Op ι) (enl : Finset ι → Finset ι) : Prop where
+structure IsLocal (U : QubitOp ι) (enl : Finset ι → Finset ι) : Prop where
   subset : ∀ S, S ⊆ enl S
-  conj : ∀ (S : Finset ι) (A : Op ι), A.IsSupportedOn S → (U * A * Uᴴ).IsSupportedOn (enl S)
-  conj' : ∀ (S : Finset ι) (A : Op ι), A.IsSupportedOn S → (Uᴴ * A * U).IsSupportedOn (enl S)
+  conj : ∀ (S : Finset ι) (A : QubitOp ι), A.IsSupportedOn S → (U * A * Uᴴ).IsSupportedOn (enl S)
+  conj' : ∀ (S : Finset ι) (A : QubitOp ι), A.IsSupportedOn S → (Uᴴ * A * U).IsSupportedOn (enl S)
 
-variable {U : Op ι} {enl : Finset ι → Finset ι}
+variable {U : QubitOp ι} {enl : Finset ι → Finset ι}
 
 /-- The commutator `[U, P]` of a locality-preserving `U` with a Pauli operator `P` is
 supported on `supp(P)⁺`. -/
@@ -282,7 +280,7 @@ theorem IsLocal.isSupportedOn_gcomm_gcomm (hU : IsLocal U enl) (P R : Pauli ι) 
 
 /-! ### The theorems -/
 
-variable {𝓟 : Set (Op ι)}
+variable {𝓟 : Set (QubitOp ι)}
 
 /-- **Bravyi–König in one dimension.** Let `U` be a locality-preserving logical unitary. If
 every logical Pauli operator `P ∈ 𝓟` agrees on the code with a Pauli operator `P'` whose
@@ -352,7 +350,7 @@ theorem logicalLevel_two_of_regions (hUl : IsLogical Q U) (hU : IsLocal U enl)
 open StabCode Pauli in
 /-- The logical Pauli operators of a stabilizer code: the matrices of the elements of its
 normalizer. -/
-noncomputable def logicalPaulis (S : StabCode ι) : Set (Op ι) :=
+noncomputable def logicalPaulis (S : StabCode ι) : Set (QubitOp ι) :=
   toMatrix '' (S.normalizer : Set (Pauli ι))
 
 section Stabilizer
@@ -374,9 +372,9 @@ theorem isLogical_of_mem_logicalPaulis : ∀ P ∈ logicalPaulis S, IsLogical S.
 supported on it is detectable) exactly when it is correctable for erasures. -/
 theorem detects_supportedOperators_iff {L : Finset ι} :
     QCode.Detects S.codeSpace (supportedOperators (fun _ : ι => F2) L) ↔ S.CorrectsErasure L := by
-  rw [show (supportedOperators (fun _ : ι => F2) L : Set (Op ι)) =
+  rw [show (supportedOperators (fun _ : ι => F2) L : Set (QubitOp ι)) =
       (Subalgebra.toSubmodule (supportedOperators (fun _ : ι => F2) L).toSubalgebra :
-        Set (Op ι)) from rfl,
+        Set (QubitOp ι)) from rfl,
     ← GenPauli.span_toMatrix_support_subset (φ := F2.toPhase) Pauli.phaseChar
       Pauli.isPrimitive_phaseChar_toPhase L,
     QCode.detects_span_iff, detects_codeSpace_iff, correctsErasure_iff]

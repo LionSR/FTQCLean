@@ -215,9 +215,9 @@ theorem constant_overhead_universal_circuit_law {C : ∀ m, CSSCode (F.Q m)}
       wordState E.blockWord.get ∈ (C m).toStabCode.codeSpace := by
     refine fun b => mem_codeSpace_of_prodBlk (β := Fin ((F.spacetimeFamily 0).numBlocks m W))
       (χ := fun _ => wordState E.blockWord.get) (hΨ ▸ E.mem []) (fun h => ?_) b
-    have h14 := E.sqNorm_state []
+    have h14 := E.vecNormSq_state []
     rw [hΨ, h] at h14
-    simp [sqNorm] at h14
+    simp [vecNormSq_eq_sum_norm_sq] at h14
   have hnn : ∀ Φ (s : JointStrategy clk d Φ) v, 0 ≤ ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB
       ctrl (fun r y => E.out (y + Symp.x (frame r))) s w y v := fun Φ s v =>
     sum_nonneg fun y _ => circuitProb_nonneg _ _ _ _ _ _ _ _ _ _ _

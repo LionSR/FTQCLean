@@ -252,7 +252,7 @@ theorem isProbDist_out [Fintype Out] (r : C.CPReal Φ) : IsProbDist r.out where
 
 /-- Without faults the outcome is the ideal outcome. -/
 theorem out_of_empty (r : C.CPReal ∅) :
-    r.out = PauliFrame.pointDistOn (C.outcome fun _ => none) := by
+    r.out = pointDistOn (C.outcome fun _ => none) := by
   funext o
   have hterm : ∀ s : C.Cfg, (if C.readout s.2 = o then marg r.state s else 0) =
       if o = C.outcome (fun _ => none) then marg r.state s else 0 := by
@@ -267,7 +267,7 @@ theorem out_of_empty (r : C.CPReal ∅) :
     · have hF : ∀ F : C.L → Option MFault, C.Confined ∅ F → F = fun _ => none :=
         fun F hF => funext fun l => hF l (notMem_empty l)
       rw [r.marg_state_eq_zero fun F hF' he => hs ((hF F hF') ▸ he).symm, ite_self, ite_self]
-  rw [out, sum_congr rfl fun s _ => hterm s, PauliFrame.pointDistOn]
+  rw [out, sum_congr rfl fun s _ => hterm s, pointDistOn]
   split_ifs
   · exact r.sum_marg_state
   · exact sum_const_zero
@@ -360,14 +360,14 @@ theorem exists_advNoise_of_cp (C : MCircuit Out) [Fintype C.K] {I : Type} [Finty
     · exact sum_const_zero
   · funext x
     change ∑ p : I × Out, ν.w p.1 * (R p.1).out p.2 *
-        PauliFrame.pointDistOn (C.outcome (G p).val) x = ∑ i, ν.w i * (R i).out x
+        pointDistOn (C.outcome (G p).val) x = ∑ i, ν.w i * (R i).out x
     rw [Fintype.sum_prod_type]
     refine sum_congr rfl fun i _ => ?_
-    have hterm : ∀ o, ν.w i * (R i).out o * PauliFrame.pointDistOn (C.outcome (G (i, o)).val) x =
+    have hterm : ∀ o, ν.w i * (R i).out o * pointDistOn (C.outcome (G (i, o)).val) x =
         if x = o then ν.w i * (R i).out o else 0 := fun o => by
       by_cases ho : (R i).out o = 0
       · simp [ho]
-      · rw [hG (i, o) ho, PauliFrame.pointDistOn, mul_ite, mul_one, mul_zero]
+      · rw [hG (i, o) ho, pointDistOn, mul_ite, mul_one, mul_zero]
     rw [sum_congr rfl fun o _ => hterm o, sum_ite_eq, ite_eq_left (mem_univ x)]
 
 /-- The output register of every level of the tower is finite. -/

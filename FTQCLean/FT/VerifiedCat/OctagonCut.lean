@@ -82,8 +82,9 @@ noncomputable def cutSet : Finset (Qubit k ⊕ Fin (octNB k)) :=
 variable {k}
 
 theorem ind_cutSet {n : ℕ} (hn : n < (combTmpl k).N) :
-    cutInd (cutSet k) (lab (octLayout k) (combTmpl k) 0 n) = if 24 * k + 10 ≤ n then 1 else 0 := by
-  unfold cutInd cutSet
+    F2.indicator (cutSet k) (lab (octLayout k) (combTmpl k) 0 n) = if 24 * k + 10 ≤ n then 1 else 0
+        := by
+  unfold F2.indicator cutSet
   congr 1
   apply propext
   constructor
@@ -160,9 +161,10 @@ theorem comb_cut (hk : 1 ≤ k) (D : Finset (Qubit k)) (R : ℕ) :
       ∃ a : ((Qubit k ⊕ Fin (octNB k)) ⊕ (Fin R × Fin (Tk).P) → F2) → ℂ, a 0 ≠ 0 ∧
         ∀ v m, slice (K *ᵥ input v) m = a m •
           (prodOn (gSupp Finset.univ) (fun q => Sum.elim (patGate D) (fun _ => 1) q *
-              xpow (cutInd (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v +
+              xpow (F2.indicator (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v +
             prodOn (gSupp Finset.univ) (fun q => Sum.elim (patGate D) (fun _ => 1) q *
-              xpow (1 + cutInd (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v) := by
+              xpow (1 + F2.indicator (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v)
+                  := by
   have ht := combTmpl_valid (k := k)
   have htN := combTmpl_N_le (k := k)
   have hn₀N : 24 * k + 10 < (Tk).N := combTmpl_N_gt
@@ -171,8 +173,8 @@ theorem comb_cut (hk : 1 ≤ k) (D : Finset (Qubit k)) (R : ℕ) :
   have hmem : pq₀ ∈ gGrow Lk Tk 0 := by
     refine List.mem_map.2 ⟨24 * k + 10, List.mem_range'_1.2 ⟨by omega, by omega⟩, ?_⟩
     rw [hpq₀, show (Tk).par (24 * k + 10) = 0 from combTmpl_par_cut]
-  have hS : ∀ pq ∈ gGrow Lk Tk 0, cutInd (cutSet k) pq.2 =
-      cutInd (cutSet k) pq.1 + if pq = pq₀ then 1 else 0 := by
+  have hS : ∀ pq ∈ gGrow Lk Tk 0, F2.indicator (cutSet k) pq.2 =
+      F2.indicator (cutSet k) pq.1 + if pq = pq₀ then 1 else 0 := by
     intro pq hpq
     obtain ⟨n, hn, rfl⟩ := List.mem_map.1 hpq
     rw [List.mem_range'_1] at hn
@@ -202,7 +204,7 @@ theorem comb_cut (hk : 1 ≤ k) (D : Finset (Qubit k)) (R : ℕ) :
   have hr : lab Lk Tk 0 0 ∉ cutSet k := by
     intro h
     have := ind_cutSet (k := k) (n := 0) (by have := hn₀N; omega)
-    simp only [cutInd, h, ↓reduceIte, show ¬ 24 * k + 10 ≤ 0 by omega] at this
+    simp only [F2.indicator, h, ↓reduceIte, show ¬ 24 * k + 10 ≤ 0 by omega] at this
     exact absurd this (by decide)
   have hP : 8 * k + 3 < (Tk).P := by
     change 8 * k + 3 < (2 * k + 1) * (8 * k + 5) - 3
@@ -217,7 +219,8 @@ theorem comb_cut (hk : 1 ≤ k) (D : Finset (Qubit k)) (R : ℕ) :
     rw [this, Finset.card_product, Finset.card_univ, Fintype.card_fin, Finset.card_singleton,
       mul_one]
   have hXind : ∀ e : Fin R × Fin (Tk).P, (if e ∈ X then (1 : F2) else 0) =
-      cutInd (cutSet k) (gEnds Lk Tk 0 e).1 + cutInd (cutSet k) (gEnds Lk Tk 0 e).2 := by
+      F2.indicator (cutSet k) (gEnds Lk Tk 0 e).1 + F2.indicator (cutSet k)
+          (gEnds Lk Tk 0 e).2 := by
     intro e
     simp only [gEnds]
     rw [ind_cutSet (ht.pa_lt _ e.2.isLt), ind_cutSet (ht.pb_lt _ e.2.isLt)]

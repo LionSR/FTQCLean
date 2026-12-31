@@ -75,7 +75,7 @@ def MechFull.pauli : MechFull → Pauli (Fin 13)
 /-- The masks of the Pauli operator of a fault. -/
 def MechFull.masks : MechFull → ℕ × ℕ
   | .one _ q τ => spMask q τ
-  | .two k a b => xorMask (optMask (cxPair k).1 a) (optMask (cxPair k).2 b)
+  | .two k a b => Nat.xorPair (optMask (cxPair k).1 a) (optMask (cxPair k).2 b)
   | .ro _ => (0, 0)
 
 /-- The readout mask of a fault. -/
@@ -87,7 +87,7 @@ theorem MechFull.toSymp_pauli (μ : MechFull) : μ.pauli.toSymp = sympOf 13 μ.m
   cases μ with
   | one t q τ => exact toSymp_toPauli q τ
   | two k a b =>
-    simp only [pauli, masks, GenPauli.toSymp_mul, toSymp_optPauli, xorMask, sympOf_xor]
+    simp only [pauli, masks, GenPauli.toSymp_mul, toSymp_optPauli, Nat.xorPair, sympOf_xor]
   | ro m => simp [pauli, masks, sympOf]
 
 /-- **The fault model at every step** of the double check. -/

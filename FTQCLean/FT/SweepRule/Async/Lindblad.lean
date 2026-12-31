@@ -50,12 +50,12 @@ theorem sum_split {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [Dec
 theorem isLocalStochastic_noi (b : Bool) {r : Fin T × (Cell 4 L × Bool × Bool) → ℝ}
     (h0 : ∀ l, 0 ≤ r l) (h1 : ∀ l, r l ≤ 1) {p : ℝ}
     (hp : ∀ t c, ∑ k : Bool × Bool with (if b then k.2 else k.1) = true, r (t, c, k) ≤ p) :
-    IsLocalStochastic (mapLaw (noi b) (faultWeight r)) (fun _ : Loc T 4 L => p) where
-  nonneg := mapLaw_nonneg (faultWeight_nonneg h0 h1)
-  sum_eq_one := by rw [sum_mapLaw, sum_faultWeight]
+    IsLocalStochastic (fiberWeight (noi b) (faultWeight r)) (fun _ : Loc T 4 L => p) where
+  nonneg := fiberWeight_nonneg (faultWeight_nonneg h0 h1)
+  sum_eq_one := by rw [sum_fiberWeight, sum_faultWeight]
   sum_superset_le S := by
     classical
-    rw [sum_mapLaw_filter]
+    rw [sum_fiberWeight_filter]
     refine ((isLocalStochastic_faultWeight h0 h1).sum_le_prod_of_disjoint_witness S (fun l =>
       (univ.filter fun k : Bool × Bool => (if b then k.2 else k.1) = true).image fun k =>
         {(l.1, side b l.2, k)}) _ fun Ω hΩ => ?_).trans (prod_le_prod₀ (fun l _ =>
@@ -111,7 +111,7 @@ theorem sum_fail_le (b : Bool) {r : Fin T × Ev L → ℝ} (h0 : ∀ l, 0 ≤ r 
       exact sum_congr rfl fun Φ _ => by
         rw [mul_comm (faultWeight _ Φ), mul_assoc]
         congr!
-    rw [sum_congr rfl fun Ψ _ => h3 Ψ, ← sum_mapLaw_mul (noi b) _ fun Ψ =>
+    rw [sum_congr rfl fun Ψ _ => h3 Ψ, ← sum_fiberWeight_mul (noi b) _ fun Ψ =>
       ∑ Φ, faultWeight (fun _ : Loc T 4 L => q) Φ * G Φ Ψ, sum_filter, Fintype.sum_prod_type_right]
     refine sum_congr rfl fun Ψ _ => ?_
     rw [mul_sum]
@@ -190,7 +190,8 @@ theorem boundary_single_dual (c f : Cell 4 L) : boundary (Pi.single c 1) f =
     congr!
 
 /-- The checks do not change the code state. -/
-theorem err_boundary {ρ : Op (Face L)} (hρ : ρᴴ = ρ) (h : ∀ z, pauli (check z) * ρ = ρ) (b : Bool)
+theorem err_boundary {ρ : QubitOp (Face L)} (hρ : ρᴴ = ρ) (h : ∀ z, pauli (check z) * ρ = ρ)
+    (b : Bool)
     {E : Cell 4 L → F2} (hE : E ∈ boundaries 4 L) : err ρ (lift b E) = ρ := by
   classical
   have hadd : ∀ E E' : Cell 4 L → F2, lift b (E + E') = lift b E + lift b E' := fun E E' => by
@@ -220,7 +221,7 @@ theorem err_boundary {ρ : Op (Face L)} (hρ : ρᴴ = ρ) (h : ∀ z, pauli (ch
 
 /-- **The recovery**: measure all checks, without errors, and apply the correction of `decoder` in
 both sectors. -/
-noncomputable def toomRecovery : Op (Face L) → Op (Face L) := recovery check fun s =>
+noncomputable def toomRecovery : QubitOp (Face L) → QubitOp (Face L) := recovery check fun s =>
   lift false (decoder (L / 5) fun c => s (false, c)) +
     lift true (decoder (L / 5) fun c => s (true, c))
 
@@ -237,7 +238,7 @@ theorem isChain_decoder (s : ℕ) (σ : Cell 4 L → F2) : IsChain 2 (decoder s 
 def Good (a : Symp (Face L) F2) : Prop := ∀ b, sec b a + decoder (L / 5) (boundary (sec b a)) ∈
   boundaries 4 L
 
-theorem err_good {ρ : Op (Face L)} (hρ : ρᴴ = ρ) (h : ∀ z, pauli (check z) * ρ = ρ)
+theorem err_good {ρ : QubitOp (Face L)} (hρ : ρᴴ = ρ) (h : ∀ z, pauli (check z) * ρ = ρ)
     {a : Symp (Face L) F2} (ha : Good a) : err ρ
       ((lift false (decoder (L / 5) fun c => Symp.form (check (false, c)) a) +
         lift true (decoder (L / 5) fun c => Symp.form (check (true, c)) a)) + a) = ρ := by
@@ -382,16 +383,17 @@ theorem weight_bound {γ : Cell 4 L → Bool × Bool → ℝ} (hγ : ∀ c k, 0 
 /-! ### The theorem -/
 
 /-- The time evolution `exp(t 𝓛) ρ`. -/
-noncomputable def evolve {ι : Type} [Fintype ι] [DecidableEq ι] (𝓛 : Op ι →ₗ[ℂ] Op ι) (t : ℝ)
-    (ρ : Op ι) : Op ι :=
+noncomputable def evolve {ι : Type} [Fintype ι] [DecidableEq ι] (𝓛 : QubitOp ι →ₗ[ℂ] QubitOp ι)
+    (t : ℝ)
+    (ρ : QubitOp ι) : QubitOp ι :=
   let Λ : ((ι → F2) → (ι → F2) → ℂ) →L[ℂ] ((ι → F2) → (ι → F2) → ℂ) :=
     LinearMap.toContinuousLinearMap 𝓛
   NormedSpace.exp (t • Λ) ρ
 
 /-- `exp(t 𝓛) ρ` solves the master equation. By `solution_eq` it is the only solution for the
 generator and the states below. -/
-theorem isSolution_evolve {ι : Type} [Fintype ι] [DecidableEq ι] (𝓛 : Op ι →ₗ[ℂ] Op ι)
-    (ρ : Op ι) : IsSolution 𝓛 (fun t => evolve 𝓛 t ρ) ∧ evolve 𝓛 0 ρ = ρ := by
+theorem isSolution_evolve {ι : Type} [Fintype ι] [DecidableEq ι] (𝓛 : QubitOp ι →ₗ[ℂ] QubitOp ι)
+    (ρ : QubitOp ι) : IsSolution 𝓛 (fun t => evolve 𝓛 t ρ) ∧ evolve 𝓛 0 ρ = ρ := by
   let Λ : ((ι → F2) → (ι → F2) → ℂ) →L[ℂ] ((ι → F2) → (ι → F2) → ℂ) :=
     LinearMap.toContinuousLinearMap 𝓛
   refine ⟨fun t _ x y => ?_, ?_⟩
@@ -410,11 +412,11 @@ both checks at the forward edges of the face `f` are violated, on the lattice an
 lattice. `A = (true, false), (true, true), (false, true)` stands for `Z, Y, X`. The sum also has
 `A = (false, false)` and cells that are not faces; they give `0`, see `toomLindbladian_apply`. -/
 noncomputable def toomLindbladian (γ : Cell 4 L → Bool × Bool → ℝ) :
-    Op (Face L) →ₗ[ℂ] Op (Face L) :=
+    QubitOp (Face L) →ₗ[ℂ] QubitOp (Face L) :=
   generatorHom evPauli evCond (evRate γ)
 
 /-- On code states the evolution is the mixture of Pauli errors with the weights `weight γ t`. -/
-theorem evolve_eq_mix (γ : Cell 4 L → Bool × Bool → ℝ) {t : ℝ} (ht : 0 ≤ t) {ρ : Op (Face L)}
+theorem evolve_eq_mix (γ : Cell 4 L → Bool × Bool → ℝ) {t : ℝ} (ht : 0 ≤ t) {ρ : QubitOp (Face L)}
     (hρ : ρᴴ = ρ) (hfix : ∀ z, pauli (check z) * ρ = ρ) :
     evolve (toomLindbladian γ) t ρ = MasterEquation.mix ρ (weight γ t) := by
   have hcond : ∀ j : Ev L, Fixed ρ (evCond j) := by
@@ -454,7 +456,7 @@ theorem toom_memory : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0 < Δ ∧ 0 < 
       (∀ f, γ f (true, false) + γ f (true, true) ≤ p₀) →
       (∀ f, γ f (false, true) + γ f (true, true) ≤ p₀) → ∀ t > (0 : ℝ),
         ∃ c : ℝ, 1 - 2 * (⌈t / Δ⌉₊ * L ^ 4 * (1 / 2) ^ (L / b)) ≤ c ∧
-          ∀ ρ : Op (Face L), ρ.PosSemidef → (∀ z, pauli (check z) * ρ = ρ) →
+          ∀ ρ : QubitOp (Face L), ρ.PosSemidef → (∀ z, pauli (check z) * ρ = ρ) →
             (toomRecovery (evolve (toomLindbladian γ) t ρ) - (c : ℂ) • ρ).PosSemidef := by
   classical
   obtain ⟨p₀, hp₀, Δ, b, L₀, hΔ, hb, h⟩ := async_threshold (d := 4) (by norm_num)

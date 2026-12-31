@@ -106,7 +106,7 @@ section Sets
 
 omit [Fintype ι] in
 /-- Twirls commute, so twirling a list of qubits only depends on the list up to permutation. -/
-theorem twirlList_perm {l l' : List ι} (h : l.Perm l') (X : Op ι) :
+theorem twirlList_perm {l l' : List ι} (h : l.Perm l') (X : QubitOp ι) :
     twirlList l X = twirlList l' X := by
   induction h generalizing X with
   | nil => rfl
@@ -118,13 +118,13 @@ theorem twirlList_perm {l l' : List ι} (h : l.Perm l') (X : Op ι) :
 
 omit [Fintype ι] in
 /-- Depolarizing two qubits in either order gives the same result. -/
-theorem depolSite_comm (q : ℝ) (i j : ι) (X : Op ι) :
+theorem depolSite_comm (q : ℝ) (i j : ι) (X : QubitOp ι) :
     depolSite q i (depolSite q j X) = depolSite q j (depolSite q i X) := by
   simp only [depolSite_apply, map_add, map_smul, twirl_comm i j]
   module
 
 omit [Fintype ι] in
-theorem depolList_perm (q : ℝ) {l l' : List ι} (h : l.Perm l') (X : Op ι) :
+theorem depolList_perm (q : ℝ) {l l' : List ι} (h : l.Perm l') (X : QubitOp ι) :
     depolList q l X = depolList q l' X := by
   induction h generalizing X with
   | nil => rfl
@@ -135,53 +135,54 @@ theorem depolList_perm (q : ℝ) {l l' : List ι} (h : l.Perm l') (X : Op ι) :
   | trans _ _ ih1 ih2 => exact (ih1 X).trans (ih2 X)
 
 /-- Twirling every qubit of the set `S`: `X ↦ (I / 2 ^ |S|) ⊗ Tr_S X`. -/
-noncomputable def twirlSet (S : Finset ι) : Op ι →ₗ[ℂ] Op ι := twirlList S.toList
+noncomputable def twirlSet (S : Finset ι) : QubitOp ι →ₗ[ℂ] QubitOp ι := twirlList S.toList
 
 /-- Depolarizing every qubit of the set `S` with strength `q`. -/
-noncomputable def depolSet (q : ℝ) (S : Finset ι) : Op ι →ₗ[ℂ] Op ι := depolList q S.toList
+noncomputable def depolSet (q : ℝ) (S : Finset ι) : QubitOp ι →ₗ[ℂ] QubitOp ι :=
+    depolList q S.toList
 
 omit [Fintype ι] in
-@[simp] theorem twirlSet_empty (X : Op ι) : twirlSet ∅ X = X := by
+@[simp] theorem twirlSet_empty (X : QubitOp ι) : twirlSet ∅ X = X := by
   simp [twirlSet, twirlList]
 
 omit [Fintype ι] in
-@[simp] theorem depolSet_empty (q : ℝ) (X : Op ι) : depolSet q ∅ X = X := by
+@[simp] theorem depolSet_empty (q : ℝ) (X : QubitOp ι) : depolSet q ∅ X = X := by
   simp [depolSet, depolList]
 
 omit [Fintype ι] in
-theorem twirlSet_insert {i : ι} {S : Finset ι} (h : i ∉ S) (X : Op ι) :
+theorem twirlSet_insert {i : ι} {S : Finset ι} (h : i ∉ S) (X : QubitOp ι) :
     twirlSet (insert i S) X = twirlSet S (twirl i X) := by
   rw [twirlSet, twirlList_perm (toList_insert h)]
   rfl
 
 omit [Fintype ι] in
-theorem depolSet_insert (q : ℝ) {i : ι} {S : Finset ι} (h : i ∉ S) (X : Op ι) :
+theorem depolSet_insert (q : ℝ) {i : ι} {S : Finset ι} (h : i ∉ S) (X : QubitOp ι) :
     depolSet q (insert i S) X = depolSet q S (depolSite q i X) := by
   rw [depolSet, depolList_perm q (toList_insert h)]
   rfl
 
 omit [Fintype ι] in
-theorem twirl_twirlSet (i : ι) (S : Finset ι) (X : Op ι) :
+theorem twirl_twirlSet (i : ι) (S : Finset ι) (X : QubitOp ι) :
     twirl i (twirlSet S X) = twirlSet S (twirl i X) :=
   twirl_twirlList i _ X
 
 omit [Fintype ι] in
-theorem twirl_twirlSet_of_mem {i : ι} {S : Finset ι} (h : i ∈ S) (X : Op ι) :
+theorem twirl_twirlSet_of_mem {i : ι} {S : Finset ι} (h : i ∈ S) (X : QubitOp ι) :
     twirl i (twirlSet S X) = twirlSet S X :=
   twirl_twirlList_of_mem i _ (mem_toList.2 h) X
 
 omit [Fintype ι] in
-theorem twirl_depolSet (q : ℝ) (i : ι) (S : Finset ι) (X : Op ι) :
+theorem twirl_depolSet (q : ℝ) (i : ι) (S : Finset ι) (X : QubitOp ι) :
     twirl i (depolSet q S X) = depolSet q S (twirl i X) :=
   twirl_depolList q i _ X
 
 omit [Fintype ι] in
-theorem depolSite_depolSet (q : ℝ) (i : ι) (S : Finset ι) (X : Op ι) :
+theorem depolSite_depolSet (q : ℝ) (i : ι) (S : Finset ι) (X : QubitOp ι) :
     depolSite q i (depolSet q S X) = depolSet q S (depolSite q i X) :=
   depolSite_depolList q i _ X
 
 omit [Fintype ι] in
-theorem twirlSet_comm (S T : Finset ι) (X : Op ι) :
+theorem twirlSet_comm (S T : Finset ι) (X : QubitOp ι) :
     twirlSet S (twirlSet T X) = twirlSet T (twirlSet S X) := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
@@ -189,7 +190,7 @@ theorem twirlSet_comm (S T : Finset ι) (X : Op ι) :
     rw [twirlSet_insert hi, twirlSet_insert hi, twirl_twirlSet, ih]
 
 omit [Fintype ι] in
-theorem twirlSet_union {S T : Finset ι} (h : Disjoint S T) (X : Op ι) :
+theorem twirlSet_union {S T : Finset ι} (h : Disjoint S T) (X : QubitOp ι) :
     twirlSet (S ∪ T) X = twirlSet S (twirlSet T X) := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
@@ -200,7 +201,7 @@ theorem twirlSet_union {S T : Finset ι} (h : Disjoint S T) (X : Op ι) :
       twirl_twirlSet]
 
 omit [Fintype ι] in
-theorem twirlSet_twirlSet (S : Finset ι) (X : Op ι) :
+theorem twirlSet_twirlSet (S : Finset ι) (X : QubitOp ι) :
     twirlSet S (twirlSet S X) = twirlSet S X := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
@@ -209,14 +210,14 @@ theorem twirlSet_twirlSet (S : Finset ι) (X : Op ι) :
 
 omit [Fintype ι] in
 /-- Twirling a set absorbs the twirl of a subset. -/
-theorem twirlSet_twirlSet_of_subset {S T : Finset ι} (h : S ⊆ T) (X : Op ι) :
+theorem twirlSet_twirlSet_of_subset {S T : Finset ι} (h : S ⊆ T) (X : QubitOp ι) :
     twirlSet T (twirlSet S X) = twirlSet T X := by
   rw [← sdiff_union_of_subset h, twirlSet_union disjoint_sdiff_self_left,
     twirlSet_union disjoint_sdiff_self_left, twirlSet_twirlSet]
 
 omit [Fintype ι] in
 /-- An operator fixed by the twirl of every qubit of `S` is fixed by the twirl of `S`. -/
-theorem twirlSet_eq_self {S : Finset ι} {X : Op ι} (h : ∀ i ∈ S, twirl i X = X) :
+theorem twirlSet_eq_self {S : Finset ι} {X : QubitOp ι} (h : ∀ i ∈ S, twirl i X = X) :
     twirlSet S X = X := by
   induction S using Finset.induction_on with
   | empty => simp
@@ -225,7 +226,7 @@ theorem twirlSet_eq_self {S : Finset ι} {X : Op ι} (h : ∀ i ∈ S, twirl i X
       ih fun j hj => h j (mem_insert_of_mem hj)]
 
 omit [Fintype ι] in
-theorem twirlSet_depolSet (q : ℝ) (S T : Finset ι) (X : Op ι) :
+theorem twirlSet_depolSet (q : ℝ) (S T : Finset ι) (X : QubitOp ι) :
     twirlSet T (depolSet q S X) = depolSet q S (twirlSet T X) := by
   induction T using Finset.induction_on generalizing X with
   | empty => simp
@@ -233,7 +234,7 @@ theorem twirlSet_depolSet (q : ℝ) (S T : Finset ι) (X : Op ι) :
     rw [twirlSet_insert hi, twirlSet_insert hi, twirl_depolSet, ih]
 
 omit [Fintype ι] in
-theorem depolSet_union (q : ℝ) {S T : Finset ι} (h : Disjoint S T) (X : Op ι) :
+theorem depolSet_union (q : ℝ) {S T : Finset ι} (h : Disjoint S T) (X : QubitOp ι) :
     depolSet q (S ∪ T) X = depolSet q S (depolSet q T X) := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
@@ -245,7 +246,7 @@ theorem depolSet_union (q : ℝ) {S T : Finset ι} (h : Disjoint S T) (X : Op ι
 
 omit [Fintype ι] in
 /-- Twirling the qubits of `S` erases the depolarizing noise on them. -/
-theorem twirlSet_depolSet_self (q : ℝ) (S : Finset ι) (X : Op ι) :
+theorem twirlSet_depolSet_self (q : ℝ) (S : Finset ι) (X : QubitOp ι) :
     twirlSet S (depolSet q S X) = twirlSet S X := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
@@ -253,14 +254,14 @@ theorem twirlSet_depolSet_self (q : ℝ) (S : Finset ι) (X : Op ι) :
     rw [twirlSet_insert hi, depolSet_insert q hi, twirl_depolSet, twirl_depolSite_self, ih,
       twirlSet_insert hi]
 
-theorem trace_twirlSet (S : Finset ι) (X : Op ι) : (twirlSet S X).trace = X.trace :=
+theorem trace_twirlSet (S : Finset ι) (X : QubitOp ι) : (twirlSet S X).trace = X.trace :=
   trace_twirlList _ X
 
-theorem trace_depolSet (q : ℝ) (S : Finset ι) (X : Op ι) : (depolSet q S X).trace = X.trace :=
+theorem trace_depolSet (q : ℝ) (S : Finset ι) (X : QubitOp ι) : (depolSet q S X).trace = X.trace :=
   trace_depolList q _ X
 
 /-- The twirl of a set of qubits is self-adjoint for the trace pairing. -/
-theorem trace_mul_twirlSet (S : Finset ι) (A B : Op ι) :
+theorem trace_mul_twirlSet (S : Finset ι) (A B : QubitOp ι) :
     (A * twirlSet S B).trace = (twirlSet S A * B).trace := by
   induction S using Finset.induction_on generalizing A B with
   | empty => simp
@@ -269,7 +270,7 @@ theorem trace_mul_twirlSet (S : Finset ι) (A B : Op ι) :
       twirl_twirlSet]
 
 omit [Fintype ι] in
-theorem posSemidef_twirlSet [Finite ι] (S : Finset ι) {X : Op ι} (hX : X.PosSemidef) :
+theorem posSemidef_twirlSet [Finite ι] (S : Finset ι) {X : QubitOp ι} (hX : X.PosSemidef) :
     (twirlSet S X).PosSemidef := by
   induction S using Finset.induction_on generalizing X with
   | empty => simpa using hX
@@ -278,15 +279,16 @@ theorem posSemidef_twirlSet [Finite ι] (S : Finset ι) {X : Op ι} (hX : X.PosS
     exact ih (posSemidef_twirl i hX)
 
 /-- Twirling every qubit gives the multiple of the identity with the same trace. -/
-theorem twirlSet_univ (X : Op ι) :
+theorem twirlSet_univ (X : QubitOp ι) :
     twirlSet univ X = (X.trace / Fintype.card (ι → ZMod 2)) • 1 :=
   twirlList_allQubits X
 
-theorem hsNormSq_twirl_le (i : ι) (X : Op ι) : hsNormSq (twirl i X) ≤ hsNormSq X := by
+theorem hsNormSq_twirl_le (i : ι) (X : QubitOp ι) : hsNormSq (twirl i X) ≤ hsNormSq X := by
   rw [hsNormSq_eq_twirl_add i X]
   linarith [hsNormSq_nonneg (X - twirl i X)]
 
-theorem hsNormSq_twirlSet_le (S : Finset ι) (X : Op ι) : hsNormSq (twirlSet S X) ≤ hsNormSq X := by
+theorem hsNormSq_twirlSet_le (S : Finset ι) (X : QubitOp ι) :
+    hsNormSq (twirlSet S X) ≤ hsNormSq X := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
   | insert i S hi ih =>
@@ -302,7 +304,7 @@ section Weights
 /-- Depolarizing one qubit with strength `q` keeps the part of `X` that does not depend on the
 qubit and shrinks the rest by `μ = 1 - q`:
 `‖N_i X‖² = μ² ‖X‖² + (1 - μ²) ‖twirl_i X‖²` (Kempe, Regev, Unger and de Wolf, Observation 4). -/
-theorem hsNormSq_depolSite_eq (q : ℝ) (i : ι) (X : Op ι) :
+theorem hsNormSq_depolSite_eq (q : ℝ) (i : ι) (X : QubitOp ι) :
     hsNormSq (depolSite q i X) =
       (1 - q) ^ 2 * hsNormSq X + (1 - (1 - q) ^ 2) * hsNormSq (twirl i X) := by
   rw [hsNormSq_depolSite, hsNormSq_eq_twirl_add i X]
@@ -312,7 +314,7 @@ theorem hsNormSq_depolSite_eq (q : ℝ) (i : ι) (X : Op ι) :
 `‖N_B Y‖² = ∑_{a ⊆ B} μ^(2|a|) (1 - μ²)^(|B| - |a|) ‖twirl_{B \ a} Y‖²`: a Pauli string with
 support `s` on `B` is shrunk by `μ^|s|`, and `μ^(2|s|) = ∑_{s ⊆ a ⊆ B} μ^(2|a|) (1-μ²)^(|B|-|a|)`.
 This is the identity in the proof of Lemma 7 of Kempe, Regev, Unger and de Wolf. -/
-theorem hsNormSq_depolSet (q : ℝ) (B : Finset ι) (Y : Op ι) :
+theorem hsNormSq_depolSet (q : ℝ) (B : Finset ι) (Y : QubitOp ι) :
     hsNormSq (depolSet q B Y) = ∑ a ∈ B.powerset,
       ((1 - q) ^ 2) ^ a.card * (1 - (1 - q) ^ 2) ^ (B.card - a.card) *
         hsNormSq (twirlSet (B \ a) Y) := by
@@ -346,24 +348,24 @@ theorem hsNormSq_depolSet (q : ℝ) (B : Finset ι) (Y : Op ι) :
 `‖(I / 2 ^ |Vᶜ|) ⊗ Tr_{Vᶜ} X‖²`. In the Pauli basis it is `2 ^ (-n)` times the sum of the squares
 of the coefficients `Tr (σ_s X)` over the Pauli strings `s` supported in `V`, the quantity
 `∑_{S ∈ P^V} δ̂_V(S) ^ 2` of Kempe, Regev, Unger and de Wolf up to the factor `2 ^ n`. -/
-noncomputable def localNormSq (V : Finset ι) (X : Op ι) : ℝ := hsNormSq (twirlSet Vᶜ X)
+noncomputable def localNormSq (V : Finset ι) (X : QubitOp ι) : ℝ := hsNormSq (twirlSet Vᶜ X)
 
-theorem localNormSq_nonneg (V : Finset ι) (X : Op ι) : 0 ≤ localNormSq V X :=
+theorem localNormSq_nonneg (V : Finset ι) (X : QubitOp ι) : 0 ≤ localNormSq V X :=
   hsNormSq_nonneg _
 
 /-- Enlarging the set of qubits can only increase the local norm (Observation 3). -/
-theorem localNormSq_mono {V W : Finset ι} (h : V ⊆ W) (X : Op ι) :
+theorem localNormSq_mono {V W : Finset ι} (h : V ⊆ W) (X : QubitOp ι) :
     localNormSq V X ≤ localNormSq W X := by
   rw [localNormSq, localNormSq, ← twirlSet_twirlSet_of_subset (compl_subset_compl.2 h)]
   exact hsNormSq_twirlSet_le _ _
 
 /-- A traceless operator has no part on the empty set of qubits. -/
-theorem localNormSq_empty {X : Op ι} (htr : X.trace = 0) : localNormSq ∅ X = 0 := by
+theorem localNormSq_empty {X : QubitOp ι} (htr : X.trace = 0) : localNormSq ∅ X = 0 := by
   rw [localNormSq, compl_empty, twirlSet_univ, htr, zero_div, zero_smul, hsNormSq_zero]
 
 /-- **Noise on every qubit, seen from a set `B` of qubits.** With `μ = 1 - q`,
 `L_B(N X) = ∑_{a ⊆ B} μ^(2|a|) (1 - μ²)^(|B| - |a|) L_a(X)`, where `L` is `localNormSq`. -/
-theorem localNormSq_depolSet_univ (q : ℝ) (B : Finset ι) (X : Op ι) :
+theorem localNormSq_depolSet_univ (q : ℝ) (B : Finset ι) (X : QubitOp ι) :
     localNormSq B (depolSet q univ X) = ∑ a ∈ B.powerset,
       ((1 - q) ^ 2) ^ a.card * (1 - (1 - q) ^ 2) ^ (B.card - a.card) * localNormSq a X := by
   have hsplit : depolSet q univ X = depolSet q B (depolSet q Bᶜ X) := by
@@ -390,8 +392,8 @@ end Weights
 section Bimodule
 
 /-- A gate acting trivially on the qubits of `T` commutes with their twirl. -/
-theorem twirlSet_conj_of_disjoint {S T : Finset ι} {V : Op ι} (hV : IsLocal S V)
-    (h : Disjoint T S) (X : Op ι) : twirlSet T (V * X * Vᴴ) = V * twirlSet T X * Vᴴ := by
+theorem twirlSet_conj_of_disjoint {S T : Finset ι} {V : QubitOp ι} (hV : IsLocal S V)
+    (h : Disjoint T S) (X : QubitOp ι) : twirlSet T (V * X * Vᴴ) = V * twirlSet T X * Vᴴ := by
   induction T using Finset.induction_on generalizing X with
   | empty => simp
   | insert i T hi ih =>
@@ -401,15 +403,16 @@ theorem twirlSet_conj_of_disjoint {S T : Finset ι} {V : Op ι} (hV : IsLocal S 
       twirl_mul_left hVi, ih (disjoint_of_subset_left (subset_insert i T) h)]
 
 /-- The trace pairing separates operators. -/
-theorem eq_of_forall_trace_mul_eq {A B : Op ι} (h : ∀ M : Op ι, (M * A).trace = (M * B).trace) :
+theorem eq_of_forall_trace_mul_eq {A B : QubitOp ι} (h : ∀ M :
+    QubitOp ι, (M * A).trace = (M * B).trace) :
     A = B := by
   ext x y
   simpa [trace_single_mul] using h (single y x 1)
 
 /-- **Twirling the qubits of a gate erases the gate**: if the unitary `V` acts on `S`, then
 `twirl_S (V X Vᴴ) = twirl_S X` (the partial trace over `S` does not see a unitary on `S`). -/
-theorem twirlSet_conj_self {S : Finset ι} {V : Op ι} (hV : IsLocal S V) (hVu : Vᴴ * V = 1)
-    (X : Op ι) : twirlSet S (V * X * Vᴴ) = twirlSet S X := by
+theorem twirlSet_conj_self {S : Finset ι} {V : QubitOp ι} (hV : IsLocal S V) (hVu : Vᴴ * V = 1)
+    (X : QubitOp ι) : twirlSet S (V * X * Vᴴ) = twirlSet S X := by
   refine eq_of_forall_trace_mul_eq fun M => ?_
   set T := twirlSet S M
   have hT : IsLocal Sᶜ T := fun i hi => twirl_twirlSet_of_mem (by simpa using hi) M
@@ -427,7 +430,7 @@ variable {β : Type} [DecidableEq β]
 either the gate acts inside the union, and is a unitary there, or it acts outside, and is erased
 by the partial trace (Observation 2). -/
 theorem localNormSq_conj_block {blk : ι → β} {B : Finset ι} (hB : IsBlockClosed blk B) {b : β}
-    {V : Op ι} (hV : IsLocal (blockSet blk b) V) (hVu : Vᴴ * V = 1) (Z : Op ι) :
+    {V : QubitOp ι} (hV : IsLocal (blockSet blk b) V) (hVu : Vᴴ * V = 1) (Z : QubitOp ι) :
     localNormSq B (V * Z * Vᴴ) = localNormSq B Z := by
   unfold localNormSq
   by_cases h : ∃ i ∈ blockSet blk b, i ∈ B
@@ -444,8 +447,8 @@ theorem localNormSq_conj_block {blk : ι → β} {B : Finset ι} (hB : IsBlockCl
       twirlSet_twirlSet_of_subset hsub]
 
 theorem localNormSq_conj_prod_block {blk : ι → β} {B : Finset ι} (hB : IsBlockClosed blk B)
-    {V : β → Op ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1) :
-    ∀ (L : List β) (Z : Op ι),
+    {V : β → QubitOp ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1) :
+    ∀ (L : List β) (Z : QubitOp ι),
       localNormSq B ((L.map V).prod * Z * ((L.map V).prod)ᴴ) = localNormSq B Z
   | [], Z => by simp
   | b :: L, Z => by
@@ -458,15 +461,15 @@ theorem localNormSq_conj_prod_block {blk : ι → β} {B : Finset ι} (hB : IsBl
 a set `B` of at most `k |V|` qubits whose local norm `W` preserves: `L_B (W Y Wᴴ) = L_B Y`. A
 layer of gates on blocks of at most `k` qubits has this property, with `B` the union of the
 blocks meeting `V` (`hasNormLightCone_layer`). -/
-def HasNormLightCone (k : ℕ) (W : Op ι) : Prop :=
+def HasNormLightCone (k : ℕ) (W : QubitOp ι) : Prop :=
   ∀ V : Finset ι, ∃ B : Finset ι, V ⊆ B ∧ B.card ≤ k * V.card ∧
-    ∀ Y : Op ι, localNormSq B (W * Y * Wᴴ) = localNormSq B Y
+    ∀ Y : QubitOp ι, localNormSq B (W * Y * Wᴴ) = localNormSq B Y
 
 /-- **A layer of `k`-qubit gates has norm light cone factor `k`.** The layer is the product, in
 any order, of unitaries `V b` each acting on the block `b` of a partition of the qubits into
 blocks of at most `k` qubits. -/
 theorem hasNormLightCone_layer {blk : ι → β} {k : ℕ} (hk : ∀ b, (blockSet blk b).card ≤ k)
-    {V : β → Op ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1)
+    {V : β → QubitOp ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1)
     (L : List β) : HasNormLightCone k (L.map V).prod :=
   fun R => ⟨blockClosure blk R, subset_blockClosure blk R, card_blockClosure_le hk R,
     localNormSq_conj_prod_block (isBlockClosed_blockClosure blk R) hV hVu L⟩
@@ -509,19 +512,19 @@ theorem sum_update_zero {M : Type*} [AddCommMonoid M] (i : ι) (G : (ι → ZMod
   rw [← sum_sum_ite_eq i, F2.sum_eq, sum_ite_update_eq' i G 1 0]
 
 /-- The diagonal projection onto the states with bit `i` equal to `0`. -/
-noncomputable def zeroProj (i : ι) : Op ι := diagonal fun x => if x i = 0 then 1 else 0
+noncomputable def zeroProj (i : ι) : QubitOp ι := diagonal fun x => if x i = 0 then 1 else 0
 
 /-- Projecting qubit `i` onto `|0⟩` and doubling, `X ↦ 2 P_i X P_i`. On `(I / 2) ⊗ Y` it gives
 `|0⟩⟨0| ⊗ Y`, which has the same trace and twice the purity (`trace_cut`, `hsNormSq_cut`). -/
-noncomputable def cut (i : ι) (X : Op ι) : Op ι := (2 : ℂ) • (zeroProj i * X * zeroProj i)
+noncomputable def cut (i : ι) (X : QubitOp ι) : QubitOp ι := (2 : ℂ) • (zeroProj i * X * zeroProj i)
 
-theorem cut_apply (i : ι) (X : Op ι) (x y : ι → ZMod 2) :
+theorem cut_apply (i : ι) (X : QubitOp ι) (x y : ι → ZMod 2) :
     cut i X x y = 2 * ((if x i = 0 then 1 else 0) * X x y * (if y i = 0 then 1 else 0)) := by
   simp only [cut, zeroProj, Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul]
 
-theorem posSemidef_cut (i : ι) {X : Op ι} (hX : X.PosSemidef) :
+theorem posSemidef_cut (i : ι) {X : QubitOp ι} (hX : X.PosSemidef) :
     (cut i X).PosSemidef := by
-  have hP : (zeroProj i : Op ι)ᴴ = zeroProj i := by
+  have hP : (zeroProj i : QubitOp ι)ᴴ = zeroProj i := by
     rw [zeroProj, diagonal_conjTranspose]
     congr 1
     funext x
@@ -533,7 +536,8 @@ theorem posSemidef_cut (i : ι) {X : Op ι} (hX : X.PosSemidef) :
   exact Complex.zero_le_real.2 (by norm_num)
 
 /-- Projecting qubit `i` commutes with the twirl of another qubit. -/
-theorem twirl_cut {i j : ι} (hij : j ≠ i) (X : Op ι) : twirl j (cut i X) = cut i (twirl j X) := by
+theorem twirl_cut {i j : ι} (hij : j ≠ i) (X : QubitOp ι) : twirl j (cut i X) = cut i (twirl j X) :=
+    by
   have hP : twirl j (zeroProj i) = zeroProj i := by
     refine (isLocal_diagonal (S := {i}) fun x y h => ?_) j (by simpa using hij)
     rw [h i (mem_singleton_self i)]
@@ -543,7 +547,7 @@ omit [Fintype ι] in
 theorem update_zero_of_eq {i : ι} {x : ι → ZMod 2} (hx : x i = 0) : Function.update x i 0 = x :=
   Function.update_eq_self_iff.2 hx.symm
 
-theorem trace_cut {i : ι} {X : Op ι} (hX : twirl i X = X) : (cut i X).trace = X.trace := by
+theorem trace_cut {i : ι} {X : QubitOp ι} (hX : twirl i X = X) : (cut i X).trace = X.trace := by
   have hX' := (twirl_eq_self_iff i X).1 hX
   have h1 : X.trace = ∑ x, X (Function.update x i 0) (Function.update x i 0) := by
     simp only [trace, diag_apply]
@@ -558,7 +562,7 @@ theorem trace_cut {i : ι} {X : Op ι} (hX : twirl i X = X) : (cut i X).trace = 
   rw [h1, h2, sum_update_zero i fun v => X v v]
   ring
 
-theorem hsNormSq_cut {i : ι} {X : Op ι} (hX : twirl i X = X) :
+theorem hsNormSq_cut {i : ι} {X : QubitOp ι} (hX : twirl i X = X) :
     hsNormSq (cut i X) = 2 * hsNormSq X := by
   have hX' := (twirl_eq_self_iff i X).1 hX
   set G : (ι → ZMod 2) → ℝ := fun v =>
@@ -599,7 +603,7 @@ theorem hsNormSq_cut {i : ι} {X : Op ι} (hX : twirl i X = X) :
 operator `X` fixed by the twirl of every qubit of `R`, that is `X = (I / 2 ^ |R|) ⊗ Y`, has
 `‖X‖² = ‖Y‖² / 2 ^ |R| ≤ (Tr X) ² / 2 ^ |R|`. -/
 theorem hsNormSq_le_of_forall_twirl (R : Finset ι) :
-    ∀ X : Op ι, X.PosSemidef → (∀ i ∈ R, twirl i X = X) →
+    ∀ X : QubitOp ι, X.PosSemidef → (∀ i ∈ R, twirl i X = X) →
       hsNormSq X ≤ X.trace.re ^ 2 / 2 ^ R.card := by
   induction R using Finset.induction_on with
   | empty =>
@@ -619,7 +623,7 @@ theorem hsNormSq_le_of_forall_twirl (R : Finset ι) :
       _ ≤ _ := h
 
 /-- The local norm of a state on the qubits `V` is at most `2 ^ |V| / 2 ^ n`. -/
-theorem localNormSq_le_of_state {ρ : Op ι} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1)
+theorem localNormSq_le_of_state {ρ : QubitOp ι} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1)
     (V : Finset ι) : localNormSq V ρ ≤ 1 / 2 ^ Vᶜ.card := by
   have h := hsNormSq_le_of_forall_twirl Vᶜ (twirlSet Vᶜ ρ) (posSemidef_twirlSet _ hρ)
     fun i hi => twirl_twirlSet_of_mem hi ρ
@@ -648,20 +652,22 @@ section Threshold
 /-- **The circuit model** of Kempe, Regev, Unger and de Wolf with every gate noisy: at level `t`
 every qubit is depolarized with strength `q` (each input wire of each gate is replaced by the
 maximally mixed state with probability `q`), then the layer `W t` of gates acts. -/
-noncomputable def noisyRun (q : ℝ) (W : ℕ → Op ι) (ρ : Op ι) : ℕ → Op ι
+noncomputable def noisyRun (q : ℝ) (W : ℕ → QubitOp ι) (ρ : QubitOp ι) : ℕ → QubitOp ι
   | 0 => ρ
   | t + 1 => W t * depolSet q univ (noisyRun q W ρ t) * (W t)ᴴ
 
-@[simp] theorem noisyRun_zero (q : ℝ) (W : ℕ → Op ι) (ρ : Op ι) : noisyRun q W ρ 0 = ρ := rfl
+@[simp] theorem noisyRun_zero (q : ℝ) (W : ℕ → QubitOp ι) (ρ : QubitOp ι) : noisyRun q W ρ 0 = ρ :=
+    rfl
 
 /-- The difference of two runs evolves linearly. -/
-theorem noisyRun_sub_succ (q : ℝ) (W : ℕ → Op ι) (ρ σ : Op ι) (t : ℕ) :
+theorem noisyRun_sub_succ (q : ℝ) (W : ℕ → QubitOp ι) (ρ σ : QubitOp ι) (t : ℕ) :
     noisyRun q W ρ (t + 1) - noisyRun q W σ (t + 1) =
       W t * depolSet q univ (noisyRun q W ρ t - noisyRun q W σ t) * (W t)ᴴ := by
   simp only [noisyRun]
   rw [map_sub, Matrix.mul_sub, Matrix.sub_mul]
 
-theorem trace_noisyRun_sub (q : ℝ) {W : ℕ → Op ι} (hWu : ∀ t, (W t)ᴴ * W t = 1) {ρ σ : Op ι}
+theorem trace_noisyRun_sub (q : ℝ) {W : ℕ → QubitOp ι} (hWu : ∀ t, (W t)ᴴ * W t = 1) {ρ σ :
+    QubitOp ι}
     (htr : ρ.trace = σ.trace) :
     ∀ t, (noisyRun q W ρ t - noisyRun q W σ t).trace = 0
   | 0 => by rw [noisyRun_zero, noisyRun_zero, trace_sub, htr, sub_self]
@@ -681,9 +687,9 @@ preserves; the noise splits `L_B` into `∑_{a ⊆ B} μ^(2|a|) (1 - μ²)^(|B|-
 `(2 / 2 ^ n) θ ^ t ∑_a (2 μ²)^|a| (1 - μ²)^(|B|-|a|) = (2 / 2 ^ n) θ ^ t (1 + μ²)^|B|`, and
 `(1 + μ²) ^ (k |V|) ≤ (2 θ) ^ |V| ≤ 2 ^ |V| θ`. -/
 theorem localNormSq_noisyRun_sub_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ} {θ : ℝ}
-    (hθ1 : θ ≤ 1) (hkθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : ℕ → Op ι}
+    (hθ1 : θ ≤ 1) (hkθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : ℕ → QubitOp ι}
     (hWu : ∀ t, (W t)ᴴ * W t = 1) (hW : ∀ t, HasNormLightCone k (W t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
     (hσ1 : σ.trace = 1) (t : ℕ) (V : Finset ι) :
     localNormSq V (noisyRun q W ρ t - noisyRun q W σ t) ≤
       2 / 2 ^ Fintype.card ι * 2 ^ V.card * θ ^ t := by
@@ -767,7 +773,7 @@ theorem normSq_trace_mul_le {α : Type} [Fintype α] (A B : Matrix α α ℂ) :
     _ ≤ _ := h2
 
 /-- An effect on `n` qubits has `‖M‖² = Tr M² ≤ Tr M ≤ 2 ^ n`. -/
-theorem hsNormSq_le_of_isEffect {M : Op ι} (hE : IsEffect M) :
+theorem hsNormSq_le_of_isEffect {M : QubitOp ι} (hE : IsEffect M) :
     hsNormSq M ≤ 2 ^ Fintype.card ι := by
   have h1 := hE.1.re_trace_mul_nonneg hE.2
   have h2 := hE.2.trace_nonneg
@@ -795,10 +801,10 @@ qubits), let `(1 + (1 - q) ^ 2) ^ k ≤ 2 θ` with `θ ≤ 1`. For any two input
 `q > 1 - √(2 ^ (1 / k) - 1)` (`one_add_sq_pow_lt_two_iff`), the output of a circuit of depth
 `O(log (1 / ε))` on a bounded number of output qubits is `ε`-independent of its input. -/
 theorem sq_sub_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ} {θ : ℝ}
-    (hθ1 : θ ≤ 1) (hkθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : ℕ → Op ι}
+    (hθ1 : θ ≤ 1) (hkθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : ℕ → QubitOp ι}
     (hWu : ∀ t, (W t)ᴴ * W t = 1) (hW : ∀ t, HasNormLightCone k (W t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {M : Op ι} (hM : IsLocal S M)
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) :
     (((M * noisyRun q W ρ t).trace).re - ((M * noisyRun q W σ t).trace).re) ^ 2 ≤
       2 ^ (S.card + 1) * θ ^ t := by
@@ -826,10 +832,10 @@ depolarized with strength `q` before each level. With `(1 + (1 - q) ^ 2) ^ k ≤
 difference is at most `2 ^ (|S| + 1) θ ^ t`. -/
 theorem sq_sub_le_of_layers {β : Type} [DecidableEq β] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     {k : ℕ} {θ : ℝ} (hθ1 : θ ≤ 1) (hkθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {blk : ℕ → ι → β}
-    (hk : ∀ t b, (blockSet (blk t) b).card ≤ k) {V : ℕ → β → Op ι}
+    (hk : ∀ t b, (blockSet (blk t) b).card ≤ k) {V : ℕ → β → QubitOp ι}
     (hV : ∀ t b, IsLocal (blockSet (blk t) b) (V t b)) (hVu : ∀ t b, (V t b)ᴴ * V t b = 1)
-    (L : ℕ → List β) {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
-    (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {M : Op ι}
+    (L : ℕ → List β) {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
+    (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {M : QubitOp ι}
     (hM : IsLocal S M) (hE : IsEffect M) :
     (((M * noisyRun q (fun t => ((L t).map (V t)).prod) ρ t).trace).re -
         ((M * noisyRun q (fun t => ((L t).map (V t)).prod) σ t).trace).re) ^ 2 ≤
@@ -912,10 +918,10 @@ theorem two_mul_one_sub_gt_one_and_one_add_sq_sq_lt_two :
 `ε > 0` there is a depth `T` beyond which no test on the output qubits `S` distinguishes any two
 inputs: the squared difference of the probabilities is at most `ε`. -/
 theorem exists_sq_sub_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
-    (hk2 : (1 + (1 - q) ^ 2) ^ k < 2) {W : ℕ → Op ι}
+    (hk2 : (1 + (1 - q) ^ 2) ^ k < 2) {W : ℕ → QubitOp ι}
     (hWu : ∀ t, (W t)ᴴ * W t = 1) (hW : ∀ t, HasNormLightCone k (W t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) {S : Finset ι} {M : Op ι} (hM : IsLocal S M) (hE : IsEffect M)
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M) (hE : IsEffect M)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ T : ℕ, ∀ t, T ≤ t →
       (((M * noisyRun q W ρ t).trace).re - ((M * noisyRun q W σ t).trace).re) ^ 2 ≤ ε := by

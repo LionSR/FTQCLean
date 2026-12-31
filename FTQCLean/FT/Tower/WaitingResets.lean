@@ -263,7 +263,7 @@ state-dependent behaviour `β l γ` of the location (`none`: ideal). -/
 noncomputable def physOut (C : BitCircuit Out) (ν : AdvNoise (noisy C) I) (μ : C.L → Γ → ℝ)
     (β : C.L → Γ → Option (St C.Q C.K → Fault)) (o : Out) : ℝ :=
   ∑ i, ∑ c : C.L → Γ, ν.w i * (∏ l, μ l (c l)) *
-    PauliFrame.pointDistOn (C.readout (runG C.prog (behav C (ν.real i) β c) St.init).r) o
+    pointDistOn (C.readout (runG C.prog (behav C (ν.real i) β c) St.init).r) o
 
 /-- **The physical process is an adversarial local stochastic noise** whose rates are those of
 `ν` plus the probabilities `q l` of the coins that make a location misbehave. -/
@@ -303,7 +303,7 @@ theorem exists_advNoise (C : BitCircuit Out) (ν : AdvNoise (noisy C) I) (μ : C
   · funext o
     simp only [AdvNoise.out, physOut, Fintype.sum_prod_type]
     refine sum_congr rfl fun i _ => sum_congr rfl fun c _ => ?_
-    change _ * PauliFrame.pointDistOn (C.readout (run C.prog (F (i, c)) St.init).r) o = _
+    change _ * pointDistOn (C.readout (run C.prog (F (i, c)) St.init).r) o = _
     rw [hrun]
 
 end Bit

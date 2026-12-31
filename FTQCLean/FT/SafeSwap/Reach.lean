@@ -139,10 +139,12 @@ theorem mul_mem_sp_of_reset {a : QK Q} {q : Q} (ha : a = .prep q ∨ a = .inj q)
       rcases ha with rfl | rfl
       · have h1 : (QK.prep q).op.gate m o' = place1 q (Matrix.of fun a b : F2 =>
             if b = (show F2 from o') then (if a = 0 then (1 : ℂ) else 0) else 0) := by
-          change place1 q (ket0bra o') = _
+          change place1 q (Matrix.single (0 : F2) (o' : F2) (1 : ℂ)) = _
+          have hk := Matrix.single_zero_one_apply
           congr 1
           ext a b
-          simp only [ket0bra, Matrix.of_apply, ite_and]
+          refine (hk o' a b).trans ?_
+          simp only [Matrix.of_apply, ite_and]
           split_ifs <;> rfl
         rw [h1, place1_mul, key]
         change place1Hom q (∑ y, _) ∈ _
@@ -151,10 +153,12 @@ theorem mul_mem_sp_of_reset {a : QK Q} {q : Q} (ha : a = .prep q ∨ a = .inj q)
         change place1 q (_ • _) ∈ _
         rw [place1_smul]
         refine Submodule.smul_mem _ _ (Submodule.subset_span (Or.inr ⟨y, rfl, ?_⟩))
-        change _ = place1 q (ket0bra y)
+        change _ = place1 q (Matrix.single (0 : F2) y (1 : ℂ))
+        have hk := Matrix.single_zero_one_apply
         congr 1
         ext a b
-        simp only [ket0bra, Matrix.of_apply, ite_and]
+        rw [hk]
+        simp only [Matrix.of_apply, ite_and]
         split_ifs <;> rfl
       · change place1 q (Matrix.of fun a b : F2 =>
           if b = (show F2 from o') then magicAmp a else 0) * _ ∈ _

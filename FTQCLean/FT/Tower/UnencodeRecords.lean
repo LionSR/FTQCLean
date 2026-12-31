@@ -279,8 +279,8 @@ theorem SupportedIn.mem_step {H : G.IsLogical} {RU : Set (U.frag.Loc → F2)}
     (fun y => s (U.locCopy Y o y)) + U.frag.flipIn (extendInl
       ((decState (G := G) (fun l => s (Sum.inl l)) Y.circ.frag.order).1 (Y.out o))) 0 ∈ RU := by
   refine hUS.mem _ _ fun hM => hs ?_
-  rw [Frag.recLaw_eq_nsq, locOp_step_mulVec_eq_zero H hY o (hact o) (hnm o) s hM]
-  simp [nsq]
+  rw [Frag.recLaw_eq_vecNormSq, locOp_step_mulVec_eq_zero H hY o (hact o) (hnm o) s hM]
+  simp [vecNormSq]
 
 end Gadgets.Unenc
 

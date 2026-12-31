@@ -49,7 +49,7 @@ bits `bit x`. -/
 def parityStep (bit : Site D L → Record D L → F2) {n T : ℕ}
     (program : ℕ → List F2 → Edge D L → F2) (Φ : Finset (Fin n × Fault D L T)) (i : ℕ)
     (l : List F2) : F2 :=
-  if h : i < n then ∑ x, bit x (record (program i l) (chi (blockFaults ⟨i, h⟩ Φ))) else 0
+  if h : i < n then ∑ x, bit x (record (program i l) (F2.indicator (blockFaults ⟨i, h⟩ Φ))) else 0
 
 /-- The bits of the window decoder. -/
 noncomputable def windowBit (d₀ : Fin D) (T R : ℕ) (x : Site D L) (r : Record D L) : F2 :=

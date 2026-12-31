@@ -36,10 +36,6 @@ namespace SurfaceComputation
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
-/-- Squared norms of vectors are nonnegative. -/
-theorem vecNormSq_nonneg {V : Type*} [Fintype V] (ψ : V → ℂ) : 0 ≤ vecNormSq ψ :=
-  Finset.sum_nonneg fun v _ => Complex.normSq_nonneg (ψ v)
-
 /-- A basis vector has squared norm one. -/
 theorem vecNormSq_single {V : Type*} [Fintype V] [DecidableEq V] (u : V) :
     vecNormSq (Pi.single u (1 : ℂ)) = 1 := by

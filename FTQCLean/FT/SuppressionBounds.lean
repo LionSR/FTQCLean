@@ -875,7 +875,7 @@ theorem sum_pecWeight_mul_sq_pecEstimator {c : ι → ℝ} (hγ : 0 < gamma c) {
 where `t = ∑_i c_i E_i` is the mitigated (ideal) expectation value. -/
 theorem variance_pecEstimator_eq {c : ι → ℝ} (hγ : 0 < gamma c) {p : ι → Ω → ℝ}
     (hp1 : ∀ i, ∑ ω, p i ω = 1) {f : Ω → ℝ} (hf : ∀ ω, f ω ^ 2 = 1) :
-    variance (pecWeight c p) (pecEstimator c f) = gamma c ^ 2 - (∑ i, c i * mean (p i) f) ^ 2 := by
+    variance (pecWeight c p) (pecEstimator c f) = gamma c ^ 2 - (∑ i, c i * (p i ⬝ᵥ f)) ^ 2 := by
   rw [variance_eq _ (sum_pecWeight hγ hp1), sum_pecWeight_mul_sq_pecEstimator hγ hp1 hf,
     mean_pecEstimator hγ]
 
@@ -888,7 +888,7 @@ theorem variance_pecEstimator_ge {Φ : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ
     {N : κ → KrausFamily n n} {c : κ → ℝ} (h : IsQuasiProbRep Φ N c) (hN : ∀ i, (N i).IsTP)
     (hγ : 0 < gamma c) {p : κ → Ω → ℝ} (hp1 : ∀ i, ∑ ω, p i ω = 1) {f : Ω → ℝ}
     (hf : ∀ ω, f ω ^ 2 = 1) :
-    diamondNorm Φ ^ 2 - (∑ i, c i * mean (p i) f) ^ 2 ≤
+    diamondNorm Φ ^ 2 - (∑ i, c i * (p i ⬝ᵥ f)) ^ 2 ≤
       variance (pecWeight c p) (pecEstimator c f) := by
   rw [variance_pecEstimator_eq hγ hp1 hf]
   have := pow_le_pow_left₀ (diamondNorm_nonneg Φ) (diamondNorm_le_gamma h hN) 2
@@ -899,8 +899,8 @@ theorem variance_sampleMean_pec_ge {Φ : Matrix n n ℂ →ₗ[ℂ] Matrix n n �
     {N : κ → KrausFamily n n} {c : κ → ℝ} (h : IsQuasiProbRep Φ N c) (hN : ∀ i, (N i).IsTP)
     (hγ : 0 < gamma c) {p : κ → Ω → ℝ} (hp1 : ∀ i, ∑ ω, p i ω = 1) {f : Ω → ℝ}
     (hf : ∀ ω, f ω ^ 2 = 1) {Ns : ℕ} (hNs : 0 < Ns) :
-    (diamondNorm Φ ^ 2 - (∑ i, c i * mean (p i) f) ^ 2) / Ns ≤
-      variance (prodWeight (pecWeight c p) Ns) (sampleMean (pecEstimator c f) Ns) := by
+    (diamondNorm Φ ^ 2 - (∑ i, c i * (p i ⬝ᵥ f)) ^ 2) / Ns ≤
+      variance (DiscreteEntropy.iid (pecWeight c p)) (sampleMean (pecEstimator c f) Ns) := by
   rw [variance_sampleMean (sum_pecWeight hγ hp1) hNs]
   have hN' : (0 : ℝ) < Ns := by exact_mod_cast hNs
   exact div_le_div_of_nonneg_right (variance_pecEstimator_ge h hN hγ hp1 hf) hN'.le
@@ -914,9 +914,9 @@ theorem pec_samples_ge {Φ : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ}
     {N : κ → KrausFamily n n} {c : κ → ℝ} (h : IsQuasiProbRep Φ N c) (hN : ∀ i, (N i).IsTP)
     (hγ : 0 < gamma c) {p : κ → Ω → ℝ} (hp1 : ∀ i, ∑ ω, p i ω = 1) {f : Ω → ℝ}
     (hf : ∀ ω, f ω ^ 2 = 1) {Ns : ℕ} (hNs : 0 < Ns) {ε : ℝ} (hε : 0 < ε)
-    (hacc : variance (prodWeight (pecWeight c p) Ns) (sampleMean (pecEstimator c f) Ns) ≤
+    (hacc : variance (DiscreteEntropy.iid (pecWeight c p)) (sampleMean (pecEstimator c f) Ns) ≤
       ε ^ 2) :
-    (diamondNorm Φ ^ 2 - (∑ i, c i * mean (p i) f) ^ 2) / ε ^ 2 ≤ Ns := by
+    (diamondNorm Φ ^ 2 - (∑ i, c i * (p i ⬝ᵥ f)) ^ 2) / ε ^ 2 ≤ Ns := by
   have h1 := (variance_sampleMean_pec_ge h hN hγ hp1 hf hNs).trans hacc
   have hN' : (0 : ℝ) < Ns := by exact_mod_cast hNs
   rw [div_le_iff₀ hN'] at h1
@@ -1132,8 +1132,8 @@ theorem depolarizing_pec_lower_bound {p : ℝ} (hp : 0 ≤ p) (hp34 : p < 3 / 4)
     {q : κ → Ω → ℝ} (hq1 : ∀ i, ∑ ω, q i ω = 1) {f : Ω → ℝ} (hf : ∀ ω, f ω ^ 2 = 1) {Ns : ℕ}
     (hNs : 0 < Ns) :
     (3 + 2 * p) / (3 - 4 * p) ≤ gamma c ∧
-      (((3 + 2 * p) / (3 - 4 * p)) ^ 2 - (∑ i, c i * mean (q i) f) ^ 2) / Ns ≤
-        variance (prodWeight (pecWeight c q) Ns) (sampleMean (pecEstimator c f) Ns) := by
+      (((3 + 2 * p) / (3 - 4 * p)) ^ 2 - (∑ i, c i * (q i ⬝ᵥ f)) ^ 2) / Ns ≤
+        variance (DiscreteEntropy.iid (pecWeight c q)) (sampleMean (pecEstimator c f) Ns) := by
   have h' : IsQuasiProbRep (depolInverseMap p) N c := fun ρ => by
     rw [depolInverseMap_apply]
     exact h ρ

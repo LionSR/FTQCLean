@@ -117,11 +117,12 @@ noncomputable def prepSpec (gl : List (RGate κ)) (r : ℕ) : KSpec (alph True f
 
 /-- A register in `|0…0⟩` beside qubits in `|0⟩`. -/
 theorem regInp_ket0 {Q : Type} [Fintype Q] [DecidableEq Q] (reg : κ → Q) :
-    regInp reg ket0 = ket0 := by
+    regInp reg (Pi.single 0 1) = (Pi.single 0 1) := by
   funext τ
   have h : ∀ q, (MemTower.clr reg τ) q = if ∃ i, reg i = q then 0 else τ q := fun _ => rfl
-  change (if MemTower.clr reg τ = 0 then (if τ ∘ reg = 0 then (1 : ℂ) else 0) else 0) =
-    if τ = 0 then 1 else 0
+  change (if MemTower.clr reg τ = 0 then (Pi.single 0 1 : (κ → F2) → ℂ) (τ ∘ reg) else 0) =
+    (Pi.single 0 1 : (Q → F2) → ℂ) τ
+  simp only [Pi.single_apply]
   by_cases hτ : τ = 0
   · subst hτ
     have h1 : MemTower.clr reg 0 = 0 := funext fun q => by
@@ -141,13 +142,13 @@ theorem regInp_ket0 {Q : Type} [Fintype Q] [DecidableEq Q] (reg : κ → Q) :
 
 /-- The input of the program is the state `|0…0⟩` of all its qubits. -/
 theorem magicSpec_input_eq (gl : List (RGate κ)) (r : ℕ) :
-    (magicSpec gl r).circ.input = ket0 :=
+    (magicSpec gl r).circ.input = (Pi.single 0 1) :=
   regInp_ket0 fun i => (Sum.inl (wordReg gl r i) : WQ gl r)
 
 /-- A unitary matrix maps `|0…0⟩` to a given unit vector. -/
 theorem exists_isometry_mulVec_ket0 {X : Type} [Fintype X] [DecidableEq X] {φ : (X → F2) → ℂ}
     (hφ : star φ ⬝ᵥ φ = 1) :
-    ∃ U : Matrix (X → F2) (X → F2) ℂ, Uᴴ * U = 1 ∧ U *ᵥ ket0 = φ := by
+    ∃ U : Matrix (X → F2) (X → F2) ℂ, Uᴴ * U = 1 ∧ U *ᵥ (Pi.single 0 1) = φ := by
   obtain ⟨U, hU, h⟩ := exists_unitary_column (0 : X → F2)
     (G := fun a => (of fun _ _ => φ a : Matrix Unit Unit ℂ)) (by
       ext x y
@@ -157,15 +158,16 @@ theorem exists_isometry_mulVec_ket0 {X : Type} [Fintype X] [DecidableEq X] {φ :
   refine ⟨U.submatrix f f, ?_, funext fun a => ?_⟩
   · rw [conjTranspose_submatrix, submatrix_mul_equiv, ← star_eq_conjTranspose,
       (Unitary.mem_iff.1 hU).1, submatrix_one_equiv]
-  · rw [mulVec, dotProduct, sum_eq_single 0 (fun b _ hb => by rw [ket0, ite_eq_right hb, mul_zero])
-      (fun h => absurd (mem_univ _) h), ket0, ite_eq_left rfl, mul_one]
+  · rw [mulVec, dotProduct, sum_eq_single 0 (fun b _ hb => by rw [Pi.single_apply, ite_eq_right hb,
+      mul_zero])
+      (fun h => absurd (mem_univ _) h), Pi.single_apply, ite_eq_left rfl, mul_one]
     exact h a () ()
 
 /-- **The operators that map the prepared state to the inputs of the outcomes.** -/
 theorem exists_magicIn_op (gl : List (RGate κ)) (r : ℕ) :
     ∃ U : (κ → F2) → Matrix ((magicSpec gl r).B → F2) ((magicSpec gl r).B → F2) ℂ,
-      (∀ o, (U o)ᴴ * U o = 1) ∧ (∀ o, U o *ᵥ ket0 = magicIn gl r o) ∧
-        (1 - ∑ o, wordVec gl o • U o) *ᵥ ket0 = 0 := by
+      (∀ o, (U o)ᴴ * U o = 1) ∧ (∀ o, U o *ᵥ (Pi.single 0 1) = magicIn gl r o) ∧
+        (1 - ∑ o, wordVec gl o • U o) *ᵥ (Pi.single 0 1) = 0 := by
   choose U hU h using fun o => exists_isometry_mulVec_ket0 (magicIn_norm gl r o)
   refine ⟨U, hU, h, ?_⟩
   rw [sub_mulVec, one_mulVec, sum_mulVec, sub_eq_zero]
@@ -281,7 +283,8 @@ theorem lt_of_nxt_prep {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) (v : V) (i)
 /-- **On the good fault paths an operator that maps the prepared state to zero leaves no fault
 run.** -/
 theorem prep_eq_zero (hΦ : Φ ∈ prepGood gl r e)
-    {U : Matrix ((magicSpec gl r).B → F2) ((magicSpec gl r).B → F2) ℂ} (hU : U *ᵥ ket0 = 0)
+    {U : Matrix ((magicSpec gl r).B → F2) ((magicSpec gl r).B → F2) ℂ}
+      (hU : U *ᵥ (Pi.single 0 1) = 0)
     {ξ : ((prepSpec gl r).place e).circ.Rec × (V → lam → F2) → ℂ}
     (hξ : ξ ∈ ((prepSpec gl r).place e).circ.cutSpan (idleOp (splitAt e F2) U)
       (2 * Fintype.card (WQ gl r)) Φ) : ξ = 0 :=
@@ -298,7 +301,7 @@ theorem prep_eq_zero (hΦ : Φ ∈ prepGood gl r e)
 give the outcome `o`, if the raw magic states are apart from the other qubits. -/
 theorem prep_good {m : ℕ} (he : (magicSpec gl r).Apart e isInj m) (hΦ : Φ ∈ prepGood gl r e)
     {o : κ → F2} {U : Matrix ((magicSpec gl r).B → F2) ((magicSpec gl r).B → F2) ℂ}
-    (hU : U *ᵥ ket0 = magicIn gl r o)
+    (hU : U *ᵥ (Pi.single 0 1) = magicIn gl r o)
     {ξ : ((prepSpec gl r).place e).circ.Rec × (V → lam → F2) → ℂ}
     (hξ : ξ ∈ ((prepSpec gl r).place e).circ.cutSpan (idleOp (splitAt e F2) U)
       (2 * Fintype.card (WQ gl r)) Φ) (p)

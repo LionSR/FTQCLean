@@ -263,11 +263,11 @@ theorem dec_input (e : Symp (Fin 7) F2) :
 /-! ### The finite checks on vectors -/
 
 theorem dec_dual_check (u : Fin 7 → F2) (h : cls u % 8 = 0) :
-    decSynX u = 0 ∧ decSynZ u = 0 ∧ decOutX u = u ⬝ᵥ ones ∧ decOutZ u = u ⬝ᵥ ones := by
+    decSynX u = 0 ∧ decSynZ u = 0 ∧ decOutX u = u ⬝ᵥ 1 ∧ decOutZ u = u ⬝ᵥ 1 := by
   revert u
   decide +kernel
 
-theorem dec_V_check (u : Fin 7 → F2) (h : cls u = 0) : u ⬝ᵥ ones = 0 := by
+theorem dec_V_check (u : Fin 7 → F2) (h : cls u = 0) : u ⬝ᵥ 1 = 0 := by
   revert u
   decide +kernel
 
@@ -307,12 +307,12 @@ theorem dec_flip_mem (e : Symp (Fin 7) F2) (hx : cls (Symp.x e) % 8 = 0)
     (decSyn_decRin_17 e).trans (dec_dual_check _ hz).2.1⟩
 
 theorem dec_logicalX (e : Symp (Fin 7) F2) (hx : cls (Symp.x e) % 8 = 0) :
-    uOutX e + decTrX (uFlip e) = CSS.lxOf ones e := by
+    uOutX e + decTrX (uFlip e) = CSS.lxOf 1 e := by
   rw [dec_correctX, (dec_dual_check _ hx).1, (dec_dual_check _ hx).2.2.1, decKap_zero, add_zero]
   rfl
 
 theorem dec_logicalZ (e : Symp (Fin 7) F2) (hz : cls (Symp.z e) % 8 = 0) :
-    uOutZ e + decTrZ (uFlip e) = CSS.lzOf ones e := by
+    uOutZ e + decTrZ (uFlip e) = CSS.lzOf 1 e := by
   rw [dec_correctZ, (dec_dual_check _ hz).2.1, (dec_dual_check _ hz).2.2.2, decKap_zero,
     add_zero]
   rfl
@@ -343,10 +343,10 @@ theorem dec_ancZ : Symp.z (decFrag.outFrame (Symp.eZ (.inr ())) 0) (.inr ()) +
 
 /-- **The certificate of the Steane decoding gadget** (Gottesman `1310.2984v3`, Section 6,
 lines 449–502): `Gadgets.Unenc.IsDecoding` for the Steane code, `t = 1`, the logical coordinates
-`lxOf ones` and `lzOf ones`, the majority rules `decTrX`, `decTrZ` and the records of zero
+`lxOf 1` and `lzOf 1`, the majority rules `decTrX`, `decTrZ` and the records of zero
 syndrome. -/
 theorem steaneUnenc_isDecoding :
-    steaneUnenc.IsDecoding V 1 (CSS.lxOf ones) (CSS.lzOf ones) decTrX decTrZ decRU :=
+    steaneUnenc.IsDecoding V 1 (CSS.lxOf 1) (CSS.lzOf 1) decTrX decTrZ decRU :=
   Gadgets.Unenc.IsDecoding.of_checks Steane713.code.hat_le_dual
     (fun n hn => dec_V_check _ ((mem_V_iff n).1 hn).1)
     (fun n hn => dec_V_check _ ((mem_V_iff n).1 hn).2) decTrX_add decTrZ_add

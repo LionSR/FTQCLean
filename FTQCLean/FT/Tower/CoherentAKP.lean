@@ -396,7 +396,7 @@ theorem suppBy_coverWeight [Fintype J] [LinearOrder J] (P : PairSchedule D H J)
   classical
   unfold coverWeight
   refine suppBy_sum _ fun F hF => ?_
-  have hΩ : eventFaultPath supp F = Ω := (mem_filter.mp hF).2
+  have hΩ : F.biUnion supp = Ω := (mem_filter.mp hF).2
   rw [evolM_apply]
   have hy : ∀ j, SuppBy (AgreeOff (if j ∈ F then bits j else ∅))
       (F.piecewise (fun j => X j - 1) 1 j) := by
@@ -413,7 +413,7 @@ theorem suppBy_coverWeight [Fintype J] [LinearOrder J] (P : PairSchedule D H J)
     by_cases hj : j ∈ F
     · simp only [hj, ↓reduceIte] at hb
       rw [← hΩ]
-      exact mem_eventFaultPath.mpr ⟨j, hj, htouch pre j post hσ b hb l hl⟩
+      exact mem_biUnion.mpr ⟨j, hj, htouch pre j post hσ b hb l hl⟩
     · simp only [hj, ↓reduceIte] at hb
       exact absurd hb (notMem_empty b)
   have h := suppBy_schedProd Ω _ P.G _ hy P.sched ∅ (by rw [P.prog_eq]; exact D.nodup)

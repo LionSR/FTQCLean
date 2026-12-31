@@ -90,7 +90,8 @@ def IsUniformMarginal (ψ : (ι → ZMod d) → ℂ) (S : Finset ι) : Prop :=
     ∑ c : {i // i ∉ S} → ZMod d, ψ (mergeCfg S r c) * star (ψ (mergeCfg S r' c)) =
       if r = r' then ((d : ℂ) ^ S.card)⁻¹ else 0
 
-private theorem sum_phaseChar_dotProduct_eq_zero {α : Type*} [Fintype α] [DecidableEq α]
+/-- The sum of the characters `r ↦ ω ^ (z ⬝ᵥ r)` of a nonzero `z` vanishes. -/
+theorem sum_phaseChar_dotProduct_eq_zero {α : Type*} [Fintype α] [DecidableEq α]
     {z : α → ZMod d} (hz : z ≠ 0) :
     ∑ r : α → ZMod d, QuditPauli.phaseChar d (z ⬝ᵥ r) = 0 := by
   obtain ⟨i₀, hi₀⟩ : ∃ i₀, z i₀ ≠ 0 := Function.ne_iff.1 hz

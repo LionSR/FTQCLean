@@ -23,7 +23,7 @@ whole memory**.
 
 `QOp Q R`: the locations of a gadget on the qubits `Q` whose relevant classical memory is `R`:
 
-* `prep q`: the preparation of `|0⟩` (Kraus operators `|0⟩⟨x|`, `ket0bra`);
+* `prep q`: the preparation of `|0⟩` (Kraus operators `|0⟩⟨x|`, `Matrix.single (0 : F2) x 1`);
 * `had q`: the Hadamard gate; `cx q q'`: the `CNOT` (`cxQ`);
 * `meas q w`, `measX q w`: the `Z` and `X` measurements (Kraus operators `|o⟩⟨o|` and `|o⟩⟨o| H`),
   the outcome written noiselessly into the memory by `w`;
@@ -111,9 +111,10 @@ open HilbertStrip SteaneCh BlockCode EnvSlice PauliFrame.ECCircuit PauliFrame.TI
 
 /-! ### Single-qubit and two-qubit operators -/
 
-/-- `|0⟩⟨x|`: the Kraus operator of the preparation of `|0⟩` on a qubit found in `|x⟩`. -/
-def ket0bra (x : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b => if a = 0 ∧ b = x then 1 else 0
+/-- The entries of the matrix unit `|0⟩⟨c|` of a qubit. -/
+theorem _root_.Matrix.single_zero_one_apply (c a b : F2) :
+    Matrix.single (0 : F2) c (1 : ℂ) a b = if a = 0 ∧ b = c then 1 else 0 := by
+  simp [Matrix.single_apply, eq_comm]
 
 /-- The phase gate `diag(1, i^c)` on a qubit: the identity, `S`, `Z`, `S†` for `c = 0, 1, 2, 3`. -/
 noncomputable def phaseM (c : ZMod 4) : Matrix F2 F2 ℂ :=
@@ -132,15 +133,11 @@ section Qubits
 
 variable {Q : Type} [DecidableEq Q]
 
-/-- The basis map of the `CNOT` from `q` to `q'`. -/
-def cxMap (q q' : Q) (σ : Q → F2) : Q → F2 :=
-  Function.update σ q' (σ q' + σ q)
-
 variable [Fintype Q]
 
 /-- **The `CNOT` from the qubit `q` to the qubit `q'`.** -/
 noncomputable def cxQ (q q' : Q) : Matrix (Q → F2) (Q → F2) ℂ :=
-  DepthOne.permM (cxMap q q')
+  DepthOne.permM (F2.cnotMap q q')
 
 end Qubits
 
@@ -305,7 +302,7 @@ variable [Fintype Q]
 
 /-- **The ideal Kraus operator of the outcome `o`, the memory being `r`.** -/
 noncomputable def gate : (a : QOp Q R) → R → a.O → Matrix (Q → F2) (Q → F2) ℂ
-  | prep q, _, x => place1 q (ket0bra x)
+  | prep q, _, x => place1 q (Matrix.single (0 : F2) x (1 : ℂ))
   | had q, _, _ => place1 q hadM
   | cx q q', _, _ => cxQ q q'
   | meas q _, _, o => place1 q (hZ o)
@@ -354,7 +351,8 @@ variable {α β : Type} [Fintype α] [Fintype β] [DecidableEq β]
 
 omit [Fintype α] [Fintype β] [DecidableEq β] in
 theorem offImg_comp {ι : α → β} {α' : Type} {ι' : α' → α} (hι : Function.Injective ι)
-    {σ τ : β → F2} : OffImg (ι ∘ ι') σ τ ↔ OffImg ι σ τ ∧ OffImg ι' (σ ∘ ι) (τ ∘ ι) := by
+    {σ τ : β → F2} : F2.EqOffRange (ι ∘ ι') σ τ ↔ F2.EqOffRange ι σ τ ∧ F2.EqOffRange ι' (σ ∘ ι)
+        (τ ∘ ι) := by
   constructor
   · intro h
     refine ⟨fun b hb => h b fun a' ha' => hb (ι' a') ha', fun a ha => ?_⟩
@@ -371,9 +369,9 @@ theorem liftI_liftI [DecidableEq α] {α' : Type} [Fintype α'] {ι : α → β}
     (M : Matrix (α' → F2) (α' → F2) ℂ) : liftI ι (liftI ι' M) = liftI (ι ∘ ι') M := by
   ext σ τ
   simp only [liftI, Matrix.of_apply]
-  by_cases h1 : OffImg ι σ τ
+  by_cases h1 : F2.EqOffRange ι σ τ
   · rw [ite_eq_left h1]
-    by_cases h2 : OffImg ι' (σ ∘ ι) (τ ∘ ι)
+    by_cases h2 : F2.EqOffRange ι' (σ ∘ ι) (τ ∘ ι)
     · rw [ite_eq_left h2, ite_eq_left ((offImg_comp hι).2 ⟨h1, h2⟩)]
       rfl
     · rw [ite_eq_right h2, ite_eq_right fun h => h2 ((offImg_comp hι).1 h).2]
@@ -400,26 +398,27 @@ theorem liftI_cxQ [DecidableEq α] {ι : α → β} (hι : Function.Injective ι
     liftI ι (cxQ q q') = cxQ (ι q) (ι q') := by
   ext σ τ
   simp only [liftI, cxQ, DepthOne.permM_apply, Matrix.of_apply]
-  have key : σ = cxMap (ι q) (ι q') τ ↔ OffImg ι σ τ ∧ σ ∘ ι = cxMap q q' (τ ∘ ι) := by
+  have key : σ = F2.cnotMap (ι q) (ι q') τ ↔ F2.EqOffRange ι σ τ ∧ σ ∘ ι = F2.cnotMap q q' (τ ∘ ι)
+      := by
     constructor
     · rintro rfl
       refine ⟨fun b hb => ?_, funext fun a => ?_⟩
-      · rw [cxMap, Function.update_of_ne fun h => hb q' h.symm]
-      · simp only [cxMap, Function.comp_apply, Function.update_apply, hι.eq_iff]
+      · rw [F2.cnotMap, Function.update_of_ne fun h => hb q' h.symm]
+      · simp only [F2.cnotMap, Function.comp_apply, Function.update_apply, hι.eq_iff]
     · rintro ⟨h1, h2⟩
       funext b
       by_cases hb : ∃ a, ι a = b
       · obtain ⟨a, rfl⟩ := hb
         have := congrFun h2 a
-        simp only [cxMap, Function.comp_apply, Function.update_apply, hι.eq_iff] at this ⊢
+        simp only [F2.cnotMap, Function.comp_apply, Function.update_apply, hι.eq_iff] at this ⊢
         exact this
-      · rw [cxMap, Function.update_of_ne fun h => hb ⟨q', h.symm⟩]
+      · rw [F2.cnotMap, Function.update_of_ne fun h => hb ⟨q', h.symm⟩]
         exact h1 b fun a ha => hb ⟨a, ha⟩
-  by_cases h : σ = cxMap (ι q) (ι q') τ
+  by_cases h : σ = F2.cnotMap (ι q) (ι q') τ
   · obtain ⟨h1, h2⟩ := key.1 h
     rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
   · rw [ite_eq_right h]
-    by_cases h1 : OffImg ι σ τ
+    by_cases h1 : F2.EqOffRange ι σ τ
     · rw [ite_eq_left h1, ite_eq_right fun h2 => h (key.2 ⟨h1, h2⟩)]
     · rw [ite_eq_right h1]
 
@@ -493,7 +492,7 @@ theorem exists_liftI_of_isSupportedOn {ι : α → β} (hι : Function.Injective
   refine ⟨Matrix.of fun u u' => M (glueI ι u 0) (glueI ι u' 0), ?_, ?_, ?_⟩
   · ext σ τ
     simp only [liftI, Matrix.of_apply]
-    by_cases ho : OffImg ι σ τ
+    by_cases ho : F2.EqOffRange ι σ τ
     · rw [ite_eq_left ho]
       refine hM.apply_eq (fun v hv => ?_) (fun v hv => ?_) (fun v hv => ?_)
       · obtain ⟨a, -, rfl⟩ := Finset.mem_map.1 hv
@@ -508,7 +507,7 @@ theorem exists_liftI_of_isSupportedOn {ι : α → β} (hι : Function.Injective
           rw [hoff _ v hb, hoff _ v hb]
           exact ⟨fun _ => rfl, fun _ => ho v hb⟩
     · rw [ite_eq_right ho]
-      simp only [OffImg, not_forall] at ho
+      simp only [F2.EqOffRange, not_forall] at ho
       obtain ⟨v, hv, hne⟩ := ho
       exact hM.apply_eq_zero (fun h => by
         obtain ⟨a, -, ha⟩ := Finset.mem_map.1 h
@@ -536,14 +535,14 @@ theorem exists_liftI_of_isSupportedOn {ι : α → β} (hι : Function.Injective
 end LiftI
 
 theorem cxMap_of_notMem {Q : Type} [DecidableEq Q] {q q' v : Q}
-    (hv : v ∉ ({q, q'} : Finset Q)) (τ : Q → F2) : cxMap q q' τ v = τ v := by
+    (hv : v ∉ ({q, q'} : Finset Q)) (τ : Q → F2) : F2.cnotMap q q' τ v = τ v := by
   have hv' : v ≠ q' := fun h => hv (by simp [h])
-  simp only [cxMap, Function.update_of_ne hv']
+  simp only [F2.cnotMap, Function.update_of_ne hv']
 
 theorem cxMap_congr {Q : Type} [DecidableEq Q] {q q' v : Q} {τ τ' : Q → F2}
     (h : ∀ v ∈ ({q, q'} : Finset Q), τ v = τ' v) (hv : v ∈ ({q, q'} : Finset Q)) :
-    cxMap q q' τ v = cxMap q q' τ' v := by
-  simp only [cxMap, Function.update_apply]
+    F2.cnotMap q q' τ v = F2.cnotMap q q' τ' v := by
+  simp only [F2.cnotMap, Function.update_apply]
   split_ifs
   · rw [h q' (by simp), h q (by simp)]
   · exact h v hv
@@ -556,7 +555,7 @@ theorem isSupportedOn_cxQ {Q : Type} [Fintype Q] [DecidableEq Q] (q q' : Q) :
     rintro rfl
     exact hne (cxMap_of_notMem hv τ)
   · simp only [cxQ, DepthOne.permM_apply]
-    have hiff : σ = cxMap q q' τ ↔ σ' = cxMap q q' τ' := by
+    have hiff : σ = F2.cnotMap q q' τ ↔ σ' = F2.cnotMap q q' τ' := by
       constructor
       · intro h
         funext v
@@ -570,7 +569,7 @@ theorem isSupportedOn_cxQ {Q : Type} [Fintype Q] [DecidableEq Q] (q q' : Q) :
         · rw [h1 v hv, h, cxMap_congr h2 hv]
         · rw [cxMap_of_notMem hv]
           exact h3 v hv
-    by_cases h : σ = cxMap q q' τ
+    by_cases h : σ = F2.cnotMap q q' τ
     · rw [ite_eq_left h, ite_eq_left (hiff.1 h)]
     · rw [ite_eq_right h, ite_eq_right fun h' => h (hiff.2 h')]
 
@@ -652,7 +651,7 @@ theorem csl_mul [Fintype α] [DecidableEq α] [Fintype γ] [DecidableEq γ] [Fin
   rfl
 
 theorem offImg_glueE_inl (σ τ : α → F2) (c c' : γ → F2) :
-    OffImg (e ∘ Sum.inl) (glueE e σ c) (glueE e τ c') ↔ c = c' := by
+    F2.EqOffRange (e ∘ Sum.inl) (glueE e σ c) (glueE e τ c') ↔ c = c' := by
   constructor
   · intro h
     funext g
@@ -665,7 +664,7 @@ theorem offImg_glueE_inl (σ τ : α → F2) (c c' : γ → F2) :
     · rw [glueE_inr, glueE_inr]
 
 theorem offImg_glueE_inr (σ τ : α → F2) (c c' : γ → F2) :
-    OffImg (e ∘ Sum.inr) (glueE e σ c) (glueE e τ c') ↔ σ = τ := by
+    F2.EqOffRange (e ∘ Sum.inr) (glueE e σ c) (glueE e τ c') ↔ σ = τ := by
   constructor
   · intro h
     funext a
@@ -1352,30 +1351,23 @@ def injOp {R : Type} : ℕ → QOp (Fin 7) R
   | 8 => .cx 1 4
   | t => encOp (t - 2)
 
-theorem cxMap_cxMap {Q : Type} [DecidableEq Q] {q q' : Q} (h : q ≠ q') (σ : Q → F2) :
-    cxMap q q' (cxMap q q' σ) = σ := by
-  funext v
-  by_cases h1 : v = q'
-  · subst h1
-    simp only [cxMap, Function.update_self, Function.update_of_ne h]
-    rw [add_assoc, F2.add_self, add_zero]
-  · simp only [cxMap, Function.update_of_ne h1]
-
 /-- The basis map of the nine `CNOT`s of the encoder. -/
 def encMap (σ : Fin 7 → F2) : Fin 7 → F2 :=
-  cxMap 6 4 (cxMap 6 2 (cxMap 6 0 (cxMap 5 4 (cxMap 5 1 (cxMap 5 0 (cxMap 3 2 (cxMap 3 1
-    (cxMap 3 0 σ))))))))
+  F2.cnotMap 6 4 (F2.cnotMap 6 2 (F2.cnotMap 6 0 (F2.cnotMap 5 4 (F2.cnotMap 5 1 (F2.cnotMap 5 0
+      (F2.cnotMap 3 2 (F2.cnotMap 3 1
+    (F2.cnotMap 3 0 σ))))))))
 
 /-- Its inverse. -/
 def encInv (σ : Fin 7 → F2) : Fin 7 → F2 :=
-  cxMap 3 0 (cxMap 3 1 (cxMap 3 2 (cxMap 5 0 (cxMap 5 1 (cxMap 5 4 (cxMap 6 0 (cxMap 6 2
-    (cxMap 6 4 σ))))))))
+  F2.cnotMap 3 0 (F2.cnotMap 3 1 (F2.cnotMap 3 2 (F2.cnotMap 5 0 (F2.cnotMap 5 1 (F2.cnotMap 5 4
+      (F2.cnotMap 6 0 (F2.cnotMap 6 2
+    (F2.cnotMap 6 4 σ))))))))
 
 theorem encMap_encInv (σ : Fin 7 → F2) : encMap (encInv σ) = σ := by
-  simp (disch := decide) only [encMap, encInv, cxMap_cxMap]
+  simp (disch := decide) only [encMap, encInv, F2.cnotMap_cnotMap]
 
 theorem encInv_encMap (σ : Fin 7 → F2) : encInv (encMap σ) = σ := by
-  simp (disch := decide) only [encMap, encInv, cxMap_cxMap]
+  simp (disch := decide) only [encMap, encInv, F2.cnotMap_cnotMap]
 
 /-- **The words of the simplex code are the images of the words supported on the qubits
 `3, 5, 6`.** -/
@@ -1384,11 +1376,12 @@ theorem isSx_iff_encInv : ∀ w : Fin 7 → F2,
   decide +kernel
 
 theorem hadM_mul_ket0bra_apply (b a c : F2) :
-    (hadM * ket0bra b) a c = if c = b then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 0 := by
+    (hadM * Matrix.single (0 : F2) b (1 : ℂ)) a c = if c = b then
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 0 := by
   rw [Matrix.mul_apply, Finset.sum_eq_single 0 (fun d _ hd => by
-    simp [ket0bra, hd]) (fun h => absurd (mem_univ _) h)]
-  simp only [hadM, ket0bra, Matrix.of_apply, true_and, hb, mul_zero, sgn_zero, mul_one]
-  split_ifs <;> simp
+    simp [Ne.symm hd]) (fun h => absurd (mem_univ _) h)]
+  simp only [hadM, Matrix.single_apply, Matrix.of_apply, true_and, hb, mul_zero, sgn_zero, mul_one]
+  split_ifs <;> simp_all [eq_comm]
 
 /-- The normalization of the encoder. -/
 noncomputable def encK : ℂ := (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ 3
@@ -1398,7 +1391,8 @@ theorem encK_ne_zero : encK ≠ 0 :=
 
 /-- The preparations and Hadamards of the encoder, factor by factor. -/
 noncomputable def encFac (x : Fin 7 → F2) (i : Fin 7) : Matrix F2 F2 ℂ :=
-  if i = 3 ∨ i = 5 ∨ i = 6 then hadM * ket0bra (x i) else ket0bra (x i)
+  if i = 3 ∨ i = 5 ∨ i = 6 then hadM * Matrix.single (0 : F2) (x i) (1 : ℂ)
+  else Matrix.single (0 : F2) (x i) (1 : ℂ)
 
 theorem encFac_apply (x : Fin 7 → F2) (i : Fin 7) (a b : F2) :
     encFac x i a b = if b = x i ∧ (¬(i = 3 ∨ i = 5 ∨ i = 6) → a = 0) then
@@ -1408,8 +1402,8 @@ theorem encFac_apply (x : Fin 7 → F2) (i : Fin 7) (a b : F2) :
   · rw [ite_eq_left hi, ite_eq_left hi, hadM_mul_ket0bra_apply]
     simp [hi]
   · rw [ite_eq_right hi, ite_eq_right hi]
-    simp only [ket0bra, Matrix.of_apply, hi, not_false_eq_true, forall_const]
-    by_cases h1 : a = 0 <;> by_cases h2 : b = x i <;> simp [h1, h2]
+    simp only [Matrix.single_apply, hi, not_false_eq_true, forall_const]
+    by_cases h1 : a = 0 <;> by_cases h2 : b = x i <;> simp [h1, h2, eq_comm]
 
 theorem prod_encFac_apply (x u v : Fin 7 → F2) :
     piKron (encFac x) u v = if v = x ∧ (u 0 = 0 ∧ u 1 = 0 ∧ u 2 = 0 ∧ u 4 = 0) then encK
@@ -1460,13 +1454,13 @@ theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   obtain ⟨_, h16⟩ := hY 16 (by norm_num)
   obtain ⟨_, h17⟩ := hY 17 (by norm_num)
   obtain ⟨_, h18⟩ := hY 18 (by norm_num)
-  change Y 0 = place1 0 (ket0bra o0) at h0
-  change Y 1 = place1 1 (ket0bra o1) at h1
-  change Y 2 = place1 2 (ket0bra o2) at h2
-  change Y 3 = place1 3 (ket0bra o3) at h3
-  change Y 4 = place1 4 (ket0bra o4) at h4
-  change Y 5 = place1 5 (ket0bra o5) at h5
-  change Y 6 = place1 6 (ket0bra o6) at h6
+  change Y 0 = place1 0 (Matrix.single (0 : F2) o0 (1 : ℂ)) at h0
+  change Y 1 = place1 1 (Matrix.single (0 : F2) o1 (1 : ℂ)) at h1
+  change Y 2 = place1 2 (Matrix.single (0 : F2) o2 (1 : ℂ)) at h2
+  change Y 3 = place1 3 (Matrix.single (0 : F2) o3 (1 : ℂ)) at h3
+  change Y 4 = place1 4 (Matrix.single (0 : F2) o4 (1 : ℂ)) at h4
+  change Y 5 = place1 5 (Matrix.single (0 : F2) o5 (1 : ℂ)) at h5
+  change Y 6 = place1 6 (Matrix.single (0 : F2) o6 (1 : ℂ)) at h6
   change Y 7 = place1 3 hadM at h7
   change Y 8 = place1 5 hadM at h8
   change Y 9 = place1 6 hadM at h9
@@ -1484,8 +1478,9 @@ theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   have hP1 : prodUpTo Y 10 = piKron (encFac x) := by
     simp only [prodUpTo_succ, prodUpTo_zero, Matrix.mul_one]
     rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-    rw [show place1 (0 : Fin 7) (ket0bra o0) = piKron (Function.update (fun _ => 1) 0
-      (ket0bra o0)) from rfl]
+    rw [show place1 (0 : Fin 7) (Matrix.single (0 : F2) o0
+      (1 : ℂ)) = piKron (Function.update (fun _ => 1) 0
+      (Matrix.single (0 : F2) o0 (1 : ℂ))) from rfl]
     simp only [place1_mul_piKron]
     congr 1
     funext i

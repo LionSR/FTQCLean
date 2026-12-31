@@ -260,9 +260,9 @@ theorem tM_mul_phaseM_three :
   ring
 
 /-- The basis-state matrix of the `CNOT` of the wires is the `CNOT` of the circuits. -/
-theorem permM_cnotMap (c u : W) : DepthOne.permM (cnotMap c u) = Clifford.cnot c u := by
+theorem permM_cnotMap (c u : W) : DepthOne.permM (F2.cnotMap c u) = Clifford.cnot c u := by
   ext σ τ
-  simp only [DepthOne.permM_apply, Clifford.cnot, cnotMap, Matrix.of_apply]
+  simp only [DepthOne.permM_apply, Clifford.cnot, F2.cnotMap, Matrix.of_apply]
   exact if_congr Iff.rfl rfl rfl
 
 /-- **The matrices of the locations of a gate of a word**: the product of the ideal unitaries
@@ -287,7 +287,7 @@ theorem exists_rgLocs_prod (a : RGate ι) :
     simp [RGate.mat, Clifford.rot, ← on1_eq_ctl1, on1_eq_onSite, Qubit.onSite_mul,
       tM_mul_phaseM_three, Universality.onSite_smul]
   | cx c u h =>
-    refine ⟨[DepthOne.permM (cnotMap c u)], 1, norm_one, rfl, ?_⟩
+    refine ⟨[DepthOne.permM (F2.cnotMap c u)], 1, norm_one, rfl, ?_⟩
     simp [RGate.mat, permM_cnotMap]
 
 /-- **The matrices of the locations of a word**: the product of the ideal unitaries of the

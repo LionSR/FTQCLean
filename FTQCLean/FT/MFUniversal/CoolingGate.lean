@@ -36,7 +36,8 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Matrix Finset FreshAncilla IndependentNoise NonUnital WaitingAncillas HilbertMB
 open HilbertStrip
-open HilbertMB.SteaneCh (liftI OffImg liftI_mul liftI_one liftI_conjTranspose isSupportedOn_liftI
+open HilbertMB.SteaneCh (liftI liftI_mul liftI_one liftI_conjTranspose
+    isSupportedOn_liftI
   isSupportedOn_permM)
 open BravyiKoenig (IsLayer layerMat)
 open scoped Kronecker ComplexOrder
@@ -100,7 +101,7 @@ theorem onBlocks_isTP {F : KrausFamily (CoolQ W N L → ZMod 2) (CoolQ W N L →
     ext p p'
     simp only [Matrix.sum_apply, submatrix_apply]
   rw [h]
-  exact (congrArg (fun M : Op (CoolQ W N L) => M.submatrix (coolEquiv W N L).symm
+  exact (congrArg (fun M : QubitOp (CoolQ W N L) => M.submatrix (coolEquiv W N L).symm
     (coolEquiv W N L).symm) hF).trans (submatrix_one_equiv _)
 
 theorem diamondNorm_onBlocks_sub_le
@@ -121,7 +122,7 @@ theorem diamondNorm_onBlocks_sub_le
 theorem prod_onBlocks (X : Matrix ((W → F2) × (W → RegEnv N L)) ((W → F2) × (W → RegEnv N L)) ℂ) :
     ∀ Fs : List (KrausFamily (CoolQ W N L → ZMod 2) (CoolQ W N L → ZMod 2)),
       (Fs.map fun F => ((onBlocks F).toKraus.map : Module.End ℂ _)).prod X =
-        (((Fs.map fun F => (F.map : Module.End ℂ (Op (CoolQ W N L)))).prod
+        (((Fs.map fun F => (F.map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod
           (X.submatrix (coolEquiv W N L) (coolEquiv W N L))).submatrix (coolEquiv W N L).symm
             (coolEquiv W N L).symm)
   | [] => by
@@ -145,7 +146,7 @@ theorem inr_mem_blockQ {S : Finset W} {y : W × Fin (N + 1) × CIdx L} :
   simp [blockQ]
 
 /-- An operator on the wires of `S` and their registers is an operator on the blocks `S`. -/
-theorem isBlockLocal_of_blockQ {M : Op (CoolQ W N L)} {S : Finset W}
+theorem isBlockLocal_of_blockQ {M : QubitOp (CoolQ W N L)} {S : Finset W}
     (h : M.IsSupportedOn (blockQ S)) :
     IsBlockLocal (M.submatrix (coolEquiv W N L).symm (coolEquiv W N L).symm) S := by
   refine ⟨fun g g' ⟨v, hv, hne⟩ => ?_, fun g g' f f' h1 h2 h3 h4 => ?_⟩
@@ -178,7 +179,7 @@ theorem inr_mem_regQ (y : W × Fin (N + 1) × CIdx L) : (Sum.inr y : CoolQ W N L
   mem_map_of_mem _ (mem_univ y)
 
 /-- An operator on the registers is an operator of the environment. -/
-theorem exists_env_of_regQ {M : Op (CoolQ W N L)} (h : M.IsSupportedOn (regQ W N L)) :
+theorem exists_env_of_regQ {M : QubitOp (CoolQ W N L)} (h : M.IsSupportedOn (regQ W N L)) :
     ∃ R : Matrix (W → RegEnv N L) (W → RegEnv N L) ℂ,
       M.submatrix (coolEquiv W N L).symm (coolEquiv W N L).symm = 1 ⊗ₖ R := by
   refine ⟨Matrix.of fun r r' =>
@@ -254,7 +255,8 @@ theorem IsUnitaryLoc.exists_gate {k : WLoc W} (hk : IsUnitaryLoc k) (t : ℕ) :
     rw [← Finset.sum_mul, ← Matrix.sum_apply, ← Matrix.mul_sum]
     refine Eq.trans ?_ (congrArg (fun M => (U * M) x x' * _) (Wire.sum_projOn D).symm)
     rw [Matrix.mul_one, Matrix.one_apply]
-    change (if OffImg Sum.inl ((coolEquiv W N L).symm (x, r)) ((coolEquiv W N L).symm (x', r'))
+    change (if F2.EqOffRange Sum.inl ((coolEquiv W N L).symm (x, r)) ((coolEquiv W N L).symm (x',
+        r'))
       then U x x' else 0) = _
     by_cases hr : r = r'
     · rw [ite_eq_left hr, mul_one, ite_eq_left]
@@ -266,7 +268,7 @@ theorem IsUnitaryLoc.exists_gate {k : WLoc W} (hk : IsUnitaryLoc k) (t : ℕ) :
 
 /-- A normalized state of a qubit is a column of a unitary. -/
 theorem exists_unitary_col (z : ZMod 2 → ℂ) (hz : ∑ x, Complex.normSq (z x) = 1) :
-    ∃ u : M2, uᴴ * u = 1 ∧ ∀ y, u y 0 = z y := by
+    ∃ u : QubitMat, uᴴ * u = 1 ∧ ∀ y, u y 0 = z y := by
   have h : star (z 0) * z 0 + star (z 1) * z 1 = 1 := by
     have h1 : (∑ x, Complex.normSq (z x) : ℝ) = Complex.normSq (z 0) + Complex.normSq (z 1) :=
       Fin.sum_univ_two fun x : ZMod 2 => Complex.normSq (z x)
@@ -289,7 +291,7 @@ theorem exists_unitary_col (z : ZMod 2 → ℂ) (hz : ∑ x, Complex.normSq (z x
 theorem placeFam_resetRoot_apply (κ : CIdx L ↪ CoolQ W N L) (a : ZMod 2)
     (σ τ : CoolQ W N L → ZMod 2) : (placeFam κ (resetRoot L)).op a σ τ =
       if σ = Function.update τ (κ (root L)) 0 ∧ τ (κ (root L)) = a then 1 else 0 := by
-  change (if OffImg κ σ τ then (if σ ∘ κ = Function.update (τ ∘ κ) (root L) 0 ∧
+  change (if F2.EqOffRange κ σ τ then (if σ ∘ κ = Function.update (τ ∘ κ) (root L) 0 ∧
     (τ ∘ κ) (root L) = a then (1 : ℂ) else 0) else 0) = _
   rw [← ite_and]
   refine if_congr ?_ rfl rfl

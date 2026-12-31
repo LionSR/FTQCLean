@@ -340,7 +340,7 @@ theorem place1_eqW (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
   ext σ τ
   rw [submatrix_apply, place1_apply',
     ite_eq_left (fun c hc => absurd (Fin.fin_one_eq_zero c) hc), mul_one]
-  have hoff : OffImg (ιP (0 : Fin 1)) σ τ ↔
+  have hoff : F2.EqOffRange (ιP (0 : Fin 1)) σ τ ↔
       (fun y => σ (0, Sum.inr y)) = fun y => τ (0, Sum.inr y) := by
     constructor
     · intro h
@@ -538,7 +538,7 @@ theorem wrap_prep {P : Type} (a : QOp (Fin 3 × Fin 7) R1) (q : Fin 3 × Fin 7)
     (s : P × (Fin 1 × MQ → F2))
     (o : SSh.O (shOf (wrap (P := P) (slotOp (ιP (0 : Fin 1)) (vRd 0) a)) h)) :
     (wrap (P := P) (slotOp (ιP (0 : Fin 1)) (vRd 0) a)).gate s (toO _ h o) =
-      liftI (ιP (0 : Fin 1)) (place1 q (ket0bra (obit _ o))) ∧
+      liftI (ιP (0 : Fin 1)) (place1 q (Matrix.single (0 : F2) (obit _ o) (1 : ℂ))) ∧
     (wrap (P := P) (slotOp (ιP (0 : Fin 1)) (vRd 0) a)).supp = {ιP (0 : Fin 1) q} := by
   subst ha
   exact ⟨(liftI_place1 (ιP_injective 0) q _).symm, rfl⟩
@@ -551,7 +551,9 @@ theorem vOp_lt_seven {i : ℕ} (hi : i < 7) : vOp i = .prep ((0 : Fin 3), fin7 i
 theorem prep_head (p : (SSh.prep : SSh u).P) (x : Fin ((steaneKit u).ng SSh.prep + 2))
     (hx : x.val < 7) (m : Fin 1 → MQ → F2) (o : ((steaneKit u).gadC SSh.prep p).O x) :
     ((steaneKit u).gadC SSh.prep p).gate x m o = liftI (ιP (0 : Fin 1))
-        (place1 ((0 : Fin 3), fin7 x.val) (ket0bra (obit (gshS SSh.prep x.val) o))) ∧
+        (place1 ((0 : Fin 3), fin7 x.val) (Matrix.single
+          (0 : F2) (obit (gshS SSh.prep x.val) o)
+            (1 : ℂ))) ∧
       ((steaneKit u).gadAt SSh.prep p).blk x = {ιP (0 : Fin 1) ((0 : Fin 3), fin7 x.val)} := by
   have h := wrap_prep (vOp x.val) _ (vOp_lt_seven hx) (injOK_gq (SSh.prep : SSh u) x.val)
     (p, unc m) o
@@ -623,7 +625,7 @@ theorem sl_prep_head_mem (p : (SSh.prep : SSh u).P) {R : Type} [Fintype R] [Deci
     rintro _ rfl
     refine ⟨_, rfl, fun _ z z' hz => ?_⟩
     by_contra h
-    exact hz (by simp [ket0bra, h])
+    exact hz (by simp [Ne.symm h])
 
 /-- **The preparation of the data qubits, in raw coordinates**: a product of operators allowed
 at the seven locations preparing the data qubits sees, on the inputs passing the `r`-filter,
@@ -828,7 +830,12 @@ theorem steane_prep (p : (alphabet u).P (SSh.prep : SSh u)) :
   · intro pth
     have h := (Classical.choose_spec (key pth)).1
     refine h.trans ?_
-    change _ = place1 (0 : Fin 1) (ket0bra _) ⊗ₖ _
+    have hs (b : F2) : Matrix.single (0 : F2) b (1 : ℂ) =
+        Matrix.of fun x y : F2 => if x = 0 ∧ y = b then (1 : ℂ) else 0 := by
+      ext x y
+      simp [Matrix.single_apply, eq_comm]
+    change _ = place1 (0 : Fin 1) (Matrix.single (0 : F2) _ (1 : ℂ)) ⊗ₖ _
+    rw [hs]
     rfl
   · intro pth
     exact (Classical.choose_spec (key pth)).2

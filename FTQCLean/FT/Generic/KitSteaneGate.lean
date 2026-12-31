@@ -209,7 +209,8 @@ theorem kCol_ideal (x y : (Fin a → MemTower.QSpec.WSM) × R) (S : Finset (Fin 
     intro z w
     funext c
     simp [colιM, cfgK_dq, CompiledEC.extC, c.property]
-  have hoff : ∀ z z' : {c // c ∈ S} → F2, OffImg (colιM S i) (cfgK (CompiledEC.extC S i z) x.1)
+  have hoff : ∀ z z' : {c // c ∈ S} → F2, F2.EqOffRange (colιM S i) (cfgK (CompiledEC.extC S i z)
+      x.1)
       (cfgK (CompiledEC.extC S i z') y.1) ↔ x.1 = y.1 := by
     intro z z'
     rw [ws_eq_iff (CompiledEC.extC S i z) (CompiledEC.extC S i z')]
@@ -410,7 +411,8 @@ theorem steane_pauli (p : (alphabet u).P (SSh.pauli : SSh u)) :
   have h7 : ∀ i : Fin 7, fin7 i.val = i := fun i => Fin.ext (fin7_val_of_lt i.isLt)
   set c0 : {c // c ∈ ({0} : Finset (Fin 1))} := ⟨0, Finset.mem_singleton_self 0⟩
   have key := isGaMB_sCodeF (isGaMB_of_mem_span_partG ({0} : Finset (Fin 1))
-    (fun _ => place1 c0 (xzMat px pz)) (fun _ => unitary_place1 c0 (pauliM_unitary px pz))
+    (fun _ => place1 c0 (xzMat px pz)) (fun _ => unitary_place1 c0 (conjTranspose_xzMat_mul_self px
+      pz))
     (hU_single 0 _ _ (hU_pauliM px pz)) F
     (kSl_pOp_mem (a := 1) {0} _ r (fun i m k e e' => (hloc i m k e e').mono ?_)
       (fun i m o => ?_) s pth (w, e) (w', e')))

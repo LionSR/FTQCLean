@@ -39,11 +39,11 @@ omit [Fintype X] in
 private theorem strip_pair (w v : I → X → ℝ) (i : I) {g : X → X}
     (same : ∀ j, j ≠ i → v j = w j)
     (drop : ∀ a, v i a = w i a - min (w i a) (w i (g a))) (x : I → X) :
-    weight w x - weight v x =
+    productWeight w x - productWeight v x =
       min (w i (x i)) (w i (g (x i))) * ∏ j ∈ univ.erase i, w j (x j) := by
   have eq : ∏ j ∈ univ.erase i, v j (x j) = ∏ j ∈ univ.erase i, w j (x j) :=
     prod_congr rfl fun j hj => congrFun (same j (mem_erase.mp hj).1) _
-  unfold weight
+  unfold productWeight
   rw [← mul_prod_erase _ _ (mem_univ i), ← mul_prod_erase _ (fun j => v j (x j)) (mem_univ i),
     eq, ← sub_mul, drop, sub_sub_cancel]
 
@@ -52,10 +52,10 @@ private theorem strip (w v : I → X → ℝ) (hw : ∀ i x, 0 ≤ w i x)
     (same : ∀ j, j ≠ i → v j = w j)
     (drop : ∀ a, v i a = w i a - min (w i a) (w i (g a)))
     {f : (I → X) → ℝ} (opp : ∀ x, f x + f (Function.update x i (g (x i))) ≤ 0) :
-    ∑ x, weight w x * f x ≤ ∑ x, weight v x * f x := by
+    ∑ x, productWeight w x * f x ≤ ∑ x, productWeight v x * f x := by
   let flip (x : I → X) := Function.update x i (g (x i))
   have inv : Function.Involutive flip := fun x => by simp [flip, hg _]
-  let d (x : I → X) := weight w x - weight v x
+  let d (x : I → X) := productWeight w x - productWeight v x
   have pos (x) : 0 ≤ d x := by
     rw [show d x = _ from strip_pair w v i same drop x]
     exact mul_nonneg (le_min (hw _ _) (hw _ _)) (prod_nonneg fun _ _ => hw _ _)
@@ -84,16 +84,17 @@ theorem overlap_bound {w : X → ℝ} (hw : ∀ x, 0 ≤ w x) (hw1 : ∑ a, w a 
     {g : X → X} (hg : Function.Involutive g)
     {f : (I → X) → ℝ} (upper : ∀ x, f x ≤ 1)
     (opp : ∀ i x, f x + f (Function.update x i (g (x i))) ≤ 0) :
-    ∑ x, weight (fun _ => w) x * f x ≤ (1 - overlap w g) ^ Fintype.card I := by
+    ∑ x, productWeight (fun _ => w) x * f x ≤ (1 - overlap w g) ^ Fintype.card I := by
   let v (a : X) := w a - min (w a) (w (g a))
   have hv (x) : 0 ≤ v x := sub_nonneg.mpr (min_le_left _ _)
   let rates (s : Finset I) (i : I) := if i ∈ s then w else v
   have all (s : Finset I) :
-      ∑ x, weight (rates s) x * f x ≤ ∑ x : I → X, weight (fun _ => v) x := by
+      ∑ x, productWeight (rates s) x * f x ≤ ∑ x : I → X, productWeight (fun _ => v) x := by
     induction s using Finset.induction_on with
     | empty =>
       simp only [rates, notMem_empty, ite_false]
-      exact sum_le_sum fun x _ => mul_le_of_le_one_right (weight_nonneg (fun _ => hv) x) (upper x)
+      exact sum_le_sum fun x _ => mul_le_of_le_one_right (productWeight_nonneg (fun _
+          => hv) x) (upper x)
     | @insert i s hi ih =>
       refine (strip (rates (insert i s)) (rates s) ?_ i hg ?_ ?_ (opp i)).trans ih
       · intro j a
@@ -109,7 +110,7 @@ theorem overlap_bound {w : X → ℝ} (hw : ∀ x, 0 ≤ w x) (hw1 : ∑ a, w a 
   simp only [rates, mem_univ, ite_true] at h
   refine h.trans_eq ?_
   have hs : ∑ a, v a = 1 - overlap w g := by simp [v, overlap, hw1]
-  simp only [weight, ← Fintype.prod_sum, hs, prod_const, card_univ]
+  simp only [productWeight, ← Fintype.prod_sum, hs, prod_const, card_univ]
 
 /-- Exact overlap with the bitwise complement in a length-`n`
 repetition block at flip probability `q`. -/

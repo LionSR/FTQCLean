@@ -598,14 +598,14 @@ theorem tower_out (k : ℕ) : ∀ {Φ : Finset (T.tower w k).C.L} {F : (T.tower 
 /-! ### The laws of the failures -/
 
 theorem mass_mal_le (p : ℝ) (l : T.C.L) :
-    mass (fun _ => p) (T.mal w l) ≤ pairs w * p ^ 2 := by
+    familyWeight (fun _ => p) (T.mal w l) ≤ pairs w * p ^ 2 := by
   refine (sum_le_card_nsmul _ _ (p ^ 2) fun M hM => ?_).trans ?_
   · rw [prod_const, (mem_powersetCard.1 hM).2]
   · rw [nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast T.card_mal_le w l) (sq_nonneg p)
 
-/-- **The mass of the common failures** is doubly exponentially small in the number of levels. -/
-theorem mass_common_le (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p → mass (fun _ => p) (T.common w k) ≤
+/-- **The weight of the common failures** is doubly exponentially small in the number of levels. -/
+theorem mass_common_le (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p → familyWeight (fun _ => p) (T.common w k) ≤
     Fintype.card T.C.L * ((pairs w * p) ^ 2 ^ k / pairs w) := by
   induction k with
   | zero =>
@@ -617,27 +617,29 @@ theorem mass_common_le (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p → mass (fun _ => p) 
     rw [mul_div_cancel_left₀ _ h]
   | succ k ih =>
     intro p hp
-    refine (mass_graft_const hp ((T.tower w k).mass_mal_le w p) _).trans ((ih (by positivity)).trans
+    refine (familyWeight_graft_const hp ((T.tower w k).mass_mal_le w p) _).trans ((ih (by
+        positivity)).trans
       (le_of_eq ?_))
     rw [pow_succ 2 k, mul_comm (2 ^ k) 2, pow_mul]
     congr 3
     ring
 
-/-- **The mass of the failures at an output** is linear in `p`, for any number of levels. -/
+/-- **The weight of the failures at an output** is linear in `p`, for any number of levels. -/
 theorem mass_wit_le (i : I) (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p → 2 * (pairs w * p) ≤ 1 →
-    mass (fun _ => p) (T.wit w i k) ≤ 2 * nears w * p := by
+    familyWeight (fun _ => p) (T.wit w i k) ≤ 2 * nears w * p := by
   induction k with
   | zero => exact fun hp _ => sum_empty.trans_le (by positivity)
   | succ k ih =>
     intro p hp h1
     have h2 : pairs w * p ^ 2 ≤ p / 2 := by nlinarith
-    have h3 := (mass_graft_const hp ((T.tower w k).mass_mal_le w p) (T.wit w i k)).trans
+    have h3 := (familyWeight_graft_const hp ((T.tower w k).mass_mal_le w p) (T.wit w i k)).trans
       (ih (by positivity) (by nlinarith))
-    have h4 : mass (fun _ => p) (((T.tower w k).near w i).image fun l => {l}) ≤ nears w * p := by
+    have h4 : familyWeight (fun _ => p) (((T.tower w k).near w i).image fun l => {l})
+        ≤ nears w * p := by
       refine (sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => hp).trans ?_
       simp only [prod_singleton, sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast (T.tower w k).card_near_le w i) hp
-    refine (mass_union_le hp _ _).trans ((add_le_add h4 h3).trans ?_)
+    refine (familyWeight_union_le (fun _ => hp) _ _).trans ((add_le_add h4 h3).trans ?_)
     have h5 := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (α := ℝ) (2 * nears w))
     push_cast at h5
     linarith
@@ -680,7 +682,7 @@ theorem isNearLS_tower (k : ℕ) {μ : Finset (T.tower w k).C.L → ℝ} {p : �
     (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p) (hp : 2 * (pairs w * p) ≤ 1)
     (out : Finset (T.tower w k).C.L → Finset I)
     (hout : ∀ Φ, (∀ M ∈ T.common w k, ¬ M ⊆ Φ) → ∀ i ∈ out Φ, ∃ M ∈ T.wit w i k, M ⊆ Φ) :
-    IsNearLS (mapLaw out μ) (fun _ => 2 * nears w * p)
+    IsNearLS (fiberWeight out μ) (fun _ => 2 * nears w * p)
       (Fintype.card T.C.L * ((pairs w * p) ^ 2 ^ k / pairs w)) := by
   have h1 : ∑ Φ with ∃ M ∈ T.common w k, M ⊆ Φ, μ Φ ≤
       Fintype.card T.C.L * ((pairs w * p) ^ 2 ^ k / pairs w) :=

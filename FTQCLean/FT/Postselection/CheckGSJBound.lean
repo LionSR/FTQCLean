@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.FT.Postselection.CheckGSJ
 import Mathlib.Algebra.Order.Chebyshev
 
@@ -148,19 +149,12 @@ theorem out_single (k : Fin N) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.
 
 /-! ### Norms -/
 
-/-- The squared `ℓ²` norm. -/
-noncomputable def sq {n : Type*} [Fintype n] (w : n → ℂ) : ℝ := ∑ i, ‖w i‖ ^ 2
-
-theorem sq_unitary {n : Type*} [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
-    (hU : U ∈ unitaryGroup n ℂ) (w : n → ℂ) : sq (U *ᵥ w) = sq w :=
-  CheckMagic.sum_norm_sq_mulVec_unitary ((mem_unitaryGroup_iff').1 hU) w
-
 /-- **A postselected `+1` outcome of a Pauli measurement, between two unitaries, does not
 increase the norm.** -/
 theorem sq_proj_le {ι : Type*} [Fintype ι] [DecidableEq ι] {U W : Matrix (ι → F2) (ι → F2) ℂ}
     (hU : U ∈ unitaryGroup _ ℂ) (hW : W ∈ unitaryGroup _ ℂ) {x : Pauli ι} (hx : x * x = 1)
     (w : (ι → F2) → ℂ) :
-    sq ((U * ((1 / 2 : ℂ) • (1 + (1 : ℂ) • toMatrix x)) * W) *ᵥ w) ≤ sq w := by
+    vecNormSq ((U * ((1 / 2 : ℂ) • (1 + (1 : ℂ) • toMatrix x)) * W) *ᵥ w) ≤ vecNormSq w := by
   have hxx : toMatrix x * toMatrix x = 1 := by rw [← map_mul, hx, map_one]
   have hh : (toMatrix x)ᴴ = toMatrix x := by
     rw [conjTranspose_toMatrix, inv_eq_of_mul_eq_one_right hx]
@@ -170,51 +164,55 @@ theorem sq_proj_le {ι : Type*} [Fintype ι] [DecidableEq ι] {U W : Matrix (ι 
       mul_one, hxx]
     rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix x + (toMatrix x + 1) =
       (2 : ℂ) • (1 + toMatrix x) by rw [two_smul]; abel, smul_smul]; norm_num
-  rw [← mulVec_mulVec, ← mulVec_mulVec, sq_unitary hU]
-  exact (CheckRound.sum_norm_sq_mulVec_le hp (by simp [p, conjTranspose_smul, hh]) _).trans
-    (sq_unitary hW w).le
+  rw [← mulVec_mulVec, ← mulVec_mulVec, vecNormSq_mulVec_of_mem_unitaryGroup hU,
+    ← vecNormSq_mulVec_of_mem_unitaryGroup hW w, vecNormSq_eq_sum_norm_sq,
+    vecNormSq_eq_sum_norm_sq]
+  exact CheckRound.sum_norm_sq_mulVec_le hp (by simp [p, conjTranspose_smul, hh]) _
 
 theorem ins_mem (S : Finset (Fin N)) (b : Bool) (n : ℕ) : ins S b n ∈ unitaryGroup _ ℂ :=
   Submonoid.list_prod_mem _ fun _ hM => by
     obtain ⟨k, -, rfl⟩ := List.mem_map.1 hM; exact toMatrix_mem_unitaryGroup _
 
-theorem sq_full_le (S : Finset (Fin N)) (w : V13) : sq (full S *ᵥ w) ≤ sq w :=
+theorem sq_full_le (S : Finset (Fin N)) (w : V13) : vecNormSq (full S *ᵥ w) ≤ vecNormSq w :=
   sq_proj_le (run_mem _ _ (ins_mem S false)) (run_mem _ _ (ins_mem S true))
     (by ext i <;> simp [x5, CharTwo.add_self_eq_zero]) w
 
 theorem sum13 (f : (Fin 13 → F2) → ℝ) : ∑ y, f y = ∑ x, ∑ p, f (join x p) := by
   rw [← Fintype.sum_prod_type', ← split.symm.sum_comp]; rfl
 
-theorem sq_lift (w : (Fin 7 → F2) → ℂ) : sq (lift w) = 64 * sq w := by
-  simp only [sq, sum13, lift, join_dq, sum_const, card_univ, Fintype.card_fun, ZMod.card,
+theorem sq_lift (w : (Fin 7 → F2) → ℂ) : vecNormSq (lift w) = 64 * vecNormSq w := by
+  simp only [vecNormSq_eq_sum_norm_sq, sum13, lift, join_dq, sum_const, card_univ,
+      Fintype.card_fun, ZMod.card,
     Fintype.card_fin, nsmul_eq_mul, mul_sum]; norm_num
 
-theorem sq_readout_le (u : V13) : sq (readout u) ≤ 64 * sq u := by
-  rw [sq, sq, sum13, mul_sum]
+theorem sq_readout_le (u : V13) : vecNormSq (readout u) ≤ 64 * vecNormSq u := by
+  rw [vecNormSq_eq_sum_norm_sq, vecNormSq_eq_sum_norm_sq, sum13, mul_sum]
   refine sum_le_sum fun x _ => ?_
   refine (pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2).trans ?_
   have := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun p => ‖u (join x p)‖)
   simpa using this
 
-theorem sq_out_le (S : Finset (Fin N)) : sq (out S) ≤ sq mag := by
+theorem sq_out_le (S : Finset (Fin N)) : vecNormSq (out S) ≤ vecNormSq mag := by
   have hT : tN ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 tN_unitary
   have hT' : tNᴴ ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 (by
     rw [star_eq_conjTranspose, conjTranspose_conjTranspose]; exact tN_mul_conjTranspose)
   have h1 := sq_readout_le (full S *ᵥ lift (tNᴴ *ᵥ mag))
   have h2 := sq_full_le S (lift (tNᴴ *ᵥ mag))
-  rw [sq_lift, sq_unitary hT'] at h2
-  have : sq (out S) = (1 / 4096) * sq (readout (full S *ᵥ lift (tNᴴ *ᵥ mag))) := by
-    rw [out, ← sq_unitary hT (readout _), sq, sq, mul_sum]
+  rw [sq_lift, vecNormSq_mulVec_of_mem_unitaryGroup hT'] at h2
+  have : vecNormSq (out S) = (1 / 4096) * vecNormSq (readout (full S *ᵥ lift (tNᴴ *ᵥ mag))) := by
+    rw [out, ← vecNormSq_mulVec_of_mem_unitaryGroup hT (readout _), vecNormSq_eq_sum_norm_sq,
+      vecNormSq_eq_sum_norm_sq, mul_sum]
     refine sum_congr rfl fun x _ => ?_
     simp [Pi.smul_apply, mul_pow]; norm_num
   rw [this]; nlinarith
 
 theorem norm_dot_le {n : Type*} [Fintype n] (φ w : n → ℂ) :
-    ‖star φ ⬝ᵥ w‖ ≤ Real.sqrt (sq φ * sq w) := by
+    ‖star φ ⬝ᵥ w‖ ≤ Real.sqrt (vecNormSq φ * vecNormSq w) := by
   have h := norm_inner_le_norm (𝕜 := ℂ) (WithLp.toLp 2 φ : EuclideanSpace ℂ n) (WithLp.toLp 2 w)
   rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm] at h
-  rw [Real.sqrt_mul (show (0 : ℝ) ≤ sq φ from sum_nonneg fun _ _ => by positivity)]
-  convert h using 2 <;> rw [EuclideanSpace.norm_eq] <;> rfl
+  rw [vecNormSq_eq_sum_norm_sq, vecNormSq_eq_sum_norm_sq,
+    Real.sqrt_mul (show (0 : ℝ) ≤ ∑ i, ‖φ i‖ ^ 2 from sum_nonneg fun _ _ => by positivity)]
+  convert h using 2 <;> rw [EuclideanSpace.norm_eq]
 
 /-- **The tail of the fault sets with at least `k` faults**, out of `M` fault terms. -/
 theorem tail_sum {M : ℕ} (k : ℕ) (hM : 0 < M) {q : ℝ} (hq0 : 0 ≤ q) (hq : M * q ≤ 1) :
@@ -246,7 +244,8 @@ accepted norm. -/
 theorem gsj_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S‖ ≤ q ^ S.card) (hq0 : 0 ≤ q)
     (hq : 606 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace)
     (hφm : star φ ⬝ᵥ mag = 0) :
-    ‖star φ ⬝ᵥ ∑ S, c S • out S‖ ≤ Real.exp 1 * (606 * q) ^ 2 * Real.sqrt (sq φ * sq mag) := by
+    ‖star φ ⬝ᵥ ∑ S, c S • out S‖ ≤ Real.exp 1 * (606 * q) ^ 2 * Real.sqrt (vecNormSq φ * vecNormSq
+        mag) := by
   have ht := tail_sum (M := N) 2 (by norm_num) hq0 (by simpa [N] using hq)
   simp only [N, Nat.cast_ofNat] at ht
   rw [dotProduct_sum]
@@ -256,7 +255,7 @@ theorem gsj_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S‖ 
   rw [norm_mul]
   split_ifs with h
   · exact mul_le_mul (hc S) ((norm_dot_le _ _).trans (Real.sqrt_le_sqrt
-      (mul_le_mul_of_nonneg_left (sq_out_le S) (sum_nonneg fun _ _ => by positivity))))
+      (mul_le_mul_of_nonneg_left (sq_out_le S) (vecNormSq_nonneg _))))
       (norm_nonneg _) (pow_nonneg hq0 _)
   · have h0 : star φ ⬝ᵥ out S = 0 := by
       rcases Nat.lt_or_ge S.card 1 with h1 | h1

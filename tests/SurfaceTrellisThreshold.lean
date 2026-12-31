@@ -65,7 +65,7 @@ open Merged.Deadline
 example {m T : ℕ} (D : Decision m T 1) {p : ℝ} (hp : 0 < p) (hu : p ≤ 1 / 2) :
     ∃ b, p ≤ statDist (bitLaw D p b) (expected m b) := by
   have e : 1 - ceiling p 1 = p := by
-    rw [ceiling, pow_one, ToggleLaw.odds]
+    rw [ceiling, pow_one, probOdds]
     have h : 0 < 1 - p := by linarith
     have d : 0 < 1 + p / (1 - p) := by positivity
     field_simp

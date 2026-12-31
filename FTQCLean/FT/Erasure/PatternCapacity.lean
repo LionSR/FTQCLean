@@ -49,7 +49,8 @@ include hp hu in
 theorem repeated_below_optimal (hR : 0 ≤ R) (hr : R < repeatedRate X u) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ m : ℕ in atTop, ∃ S : StabCode (ι × Fin m),
       R * m ≤ S.numLogical ∧
-      1 - inverseClasses (parallel (Fin m) X) S (productWeight (Fin m) u) ≤ exp (-(c * m)) := by
+      1 - inverseClasses (parallel (Fin m) X) S (DiscreteEntropy.iid (M :=
+          Fin m) u) ≤ exp (-(c * m)) := by
   let δ := (repeatedRate X u - R) / 3
   have hδ : 0 < δ := by unfold δ; linarith
   obtain ⟨t, c, ht, ht', hc, he⟩ := choose_tilt (Fintype.card ι) hδ
@@ -67,7 +68,7 @@ theorem repeated_below_optimal (hR : 0 ≤ R) (hr : R < repeatedRate X u) :
   obtain ⟨S, hs, U, V, hd, hf⟩ := exists_parallel_code (full_diameter X)
     hp hu hk (by positivity)
   refine ⟨S, by rw [hs]; exact Nat.le_ceil _, ?_⟩
-  exact (sub_le_sub_left (fidelity_le _ (productWeight_nonneg _ hp) U hd) 1).trans
+  exact (sub_le_sub_left (fidelity_le _ (DiscreteEntropy.iid_nonneg hp) U hd) 1).trans
     ((hf t ht ht').trans (he m))
 
 include hp hu in
@@ -77,14 +78,14 @@ even one nontrivial logical Pauli supported on the loss. -/
 theorem repeated_below (hR : 0 ≤ R) (hr : R < repeatedRate X u) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ m : ℕ in atTop, ∃ S : StabCode (ι × Fin m),
       R * m ≤ S.numLogical ∧
-      erasureFailure (parallel (Fin m) X) S (productWeight (Fin m) u) ≤
+      erasureFailure (parallel (Fin m) X) S (DiscreteEntropy.iid (M := Fin m) u) ≤
         2 * exp (-(c * m)) := by
   obtain ⟨c, hc, hs⟩ := repeated_below_optimal hp hu hR hr
   refine ⟨c, hc, ?_⟩
   filter_upwards [hs] with m hm
   obtain ⟨S, hk, hf⟩ := hm
-  exact ⟨S, hk, (failure_bounds _ S (productWeight_nonneg _ hp)
-    (sum_productWeight _ hu)).2.trans (mul_le_mul_of_nonneg_left hf zero_le_two)⟩
+  exact ⟨S, hk, (failure_bounds _ S (DiscreteEntropy.iid_nonneg hp)
+    (DiscreteEntropy.sum_iid hu)).2.trans (mul_le_mul_of_nonneg_left hf zero_le_two)⟩
 
 include hp hu in
 /-- **Strong converse.** This bound holds at every block length. -/
@@ -92,7 +93,7 @@ theorem repeated_above (hr : repeatedRate X u < R) :
     ∃ c : ℝ, 0 < c ∧ ∀ (m : ℕ) (S : StabCode (ι × Fin m)), R * m ≤ S.numLogical →
       ∀ {K : Type} [Fintype K] [DecidableEq K] (U : Encoder S.codeSpace K)
         {V : KrausFamily (ι × Fin m → Option F2) K}, V.IsTP →
-        fidelity (parallel (Fin m) X) (productWeight (Fin m) u)
+        fidelity (parallel (Fin m) X) (DiscreteEntropy.iid (M := Fin m) u)
           (KrausFamily.single U.toMatrix) V ≤ exp (-(c * m)) := by
   obtain ⟨t, c, ht, ht', hc, he⟩ := choose_tilt (Fintype.card ι) (sub_pos.mpr hr)
   refine ⟨c, hc, fun m S hs _ _ _ U _ hd => ?_⟩
@@ -109,12 +110,14 @@ theorem repeated_above_diamond (hr : repeatedRate X u < R) :
     ∃ c : ℝ, 0 < c ∧ ∀ (m : ℕ) (S : StabCode (ι × Fin m)), R * m ≤ S.numLogical →
       ∀ {K : Type} [Fintype K] [DecidableEq K] (U : Encoder S.codeSpace K)
         {V : KrausFamily (ι × Fin m → Option F2) K}, V.IsTP →
-        2 * (1 - exp (-(c * m))) ≤ diamondError (parallel (Fin m) X) (productWeight (Fin m) u)
+        2 * (1 - exp (-(c * m))) ≤ diamondError (parallel (Fin m) X) (DiscreteEntropy.iid (M :=
+            Fin m) u)
           (KrausFamily.single U.toMatrix) V := by
   obtain ⟨c, hc, hs⟩ := repeated_above hp hu hr
   refine ⟨c, hc, fun m S hk _ _ _ U _ hd => ?_⟩
   exact (mul_le_mul_of_nonneg_left (sub_le_sub_left (hs m S hk U hd) 1) zero_le_two).trans
-    (twice_infidelity_le_diamondError _ (productWeight_nonneg _ hp) (sum_productWeight _ hu) U hd)
+    (twice_infidelity_le_diamondError _ (DiscreteEntropy.iid_nonneg hp) (DiscreteEntropy.sum_iid
+        hu) U hd)
 
 include hp hu in
 /-- The direct bound refers to the actual tensor power of the channel
@@ -132,7 +135,7 @@ theorem repeated_achievable_diamond (hR : 0 ≤ R) (hr : R < repeatedRate X u) :
   obtain ⟨U⟩ := QCode.nonempty_encoder S.codeSpace
   rw [S.finrank_codeSpace] at U
   obtain ⟨V, hd, hl⟩ := (optimal_diamondError (parallel (Fin m) X)
-    (productWeight_nonneg _ hp) (sum_productWeight _ hu) U).1
+    (DiscreteEntropy.iid_nonneg hp) (DiscreteEntropy.sum_iid hu) U).1
   have hU : (KrausFamily.single U.toMatrix).IsTP := by
     rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single, U.isometry]
   refine ⟨2 ^ S.numLogical, ?_, parallelCode X u hU hd, ?_⟩

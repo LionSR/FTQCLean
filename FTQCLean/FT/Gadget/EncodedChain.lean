@@ -294,27 +294,6 @@ theorem isTP_mulLeftK [DecidableEq Y] {V : Matrix Z Y ℂ} (hV : Vᴴ * V = 1)
   simp_rw [← Matrix.mul_assoc Vᴴ V, hV, Matrix.one_mul, hK']
 
 omit [Fintype X] [DecidableEq X] in
-/-- A Kraus family preceded by the operator `V`. -/
-def mulRightK (K : KrausFamily Y Z) (V : Matrix Y X ℂ) : KrausFamily X Z :=
-  ⟨K.Index, fun c ↦ K.op c * V⟩
-
-omit [Fintype Z] [DecidableEq X] in
-theorem mulRightK_map (K : KrausFamily Y Z) (V : Matrix Y X ℂ) (ρ : Matrix X X ℂ) :
-    (mulRightK K V).map ρ = K.map (V * ρ * Vᴴ) := by
-  rw [KrausFamily.map_apply, KrausFamily.map_apply]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  change K.op c * V * ρ * (K.op c * V)ᴴ = _
-  simp only [conjTranspose_mul, Matrix.mul_assoc]
-
-omit [Fintype X] [DecidableEq X] in
-theorem effect_mulRightK (K : KrausFamily Y Z) (V : Matrix Y X ℂ) :
-    (mulRightK K V).effect = Vᴴ * K.effect * V := by
-  rw [KrausFamily.effect, KrausFamily.effect, Matrix.mul_sum, Matrix.sum_mul]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  change (K.op c * V)ᴴ * (K.op c * V) = _
-  simp only [conjTranspose_mul, Matrix.mul_assoc]
-
-omit [Fintype X] [DecidableEq X] in
 theorem effect_comp (L : KrausFamily Y Z) (K : KrausFamily X Y) :
     (L.comp K).effect = ∑ j, (K.op j)ᴴ * L.effect * K.op j := by
   change ∑ p : L.Index × K.Index, (L.op p.1 * K.op p.2)ᴴ * (L.op p.1 * K.op p.2) = _
@@ -612,7 +591,7 @@ noncomputable def effGate (i : ℕ) : KrausFamily (Λ × K) (Λ × K) :=
 
 /-- The effective measurement. -/
 noncomputable def effMeas (m : Λ) : KrausFamily (Λ × K) Unit :=
-  if r.B (C.n + 1) then mulRightK (r.measRect m) R.udᴴ else stdMeas m
+  if r.B (C.n + 1) then KrausFamily.precomp (r.measRect m) R.udᴴ else stdMeas m
 
 /-- The correctness of the preparation group when the preparation is good. -/
 theorem decodeOut_prepRect (h : (0 : Fin (C.n + 2)) ∉ EncodedChain.bad own C.n t Φ) :
@@ -672,9 +651,9 @@ noncomputable def toEff : C.EffReal K (EncodedChain.bad own C.n t Φ) where
   sum_effect_meas := by
     unfold effMeas
     split_ifs
-    · calc ∑ m, (mulRightK (r.measRect m) R.udᴴ).effect
+    · calc ∑ m, (KrausFamily.precomp (r.measRect m) R.udᴴ).effect
           = R.udᴴᴴ * (∑ m, (r.measRect m).effect) * R.udᴴ := by
-            simp only [effect_mulRightK]
+            simp only [KrausFamily.effect_precomp]
             rw [Matrix.mul_sum, Matrix.sum_mul]
         _ = 1 := by
           rw [r.sum_effect_measRect, Matrix.mul_one, conjTranspose_conjTranspose,
@@ -733,7 +712,7 @@ theorem toEff_out : r.toEff.out = r.out := by
   change ((r.effMeas m).map (r.toEff.state C.n)).trace.re = ((r.famM m).map (r.postEC C.n)).trace.re
   rw [r.toEff_state (le_refl C.n), effMeas]
   split_ifs with hb
-  · rw [mulRightK_map, ← Matrix.mul_assoc, ← Matrix.mul_assoc, R.conjTranspose_mul_ud,
+  · rw [KrausFamily.map_precomp, ← Matrix.mul_assoc, ← Matrix.mul_assoc, R.conjTranspose_mul_ud,
       Matrix.one_mul, Matrix.mul_assoc, conjTranspose_conjTranspose, R.conjTranspose_mul_ud,
       Matrix.mul_one, measRect, KrausFamily.map_comp, r.postEC_eq]
   · have hgood : Fin.last (C.n + 1) ∉ EncodedChain.bad own C.n t Φ :=

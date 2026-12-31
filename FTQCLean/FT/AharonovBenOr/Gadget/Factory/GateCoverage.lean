@@ -30,7 +30,6 @@ open PreparedFactory.Schedule (Step nativeSegments nativeSchedule)
 open FactoryWireClock
 open FactoryPrivateWireCoverage (ProgramStage preCopyWire finalCopyWire)
 open FactoryHeldRecordClock (FinalTick)
-open ElementaryReplacement (coordinates)
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 

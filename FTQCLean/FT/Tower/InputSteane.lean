@@ -72,15 +72,6 @@ open CSSTower HTower STower ATower
 
 /-! ### Bits -/
 
-/-- The bit of an element of `F2`. -/
-def tb (x : F2) : Bool := decide (x = 1)
-
-@[simp] theorem tb_bf (b : Bool) : tb (F2.ofBool b) = b := by cases b <;> decide
-
-@[simp] theorem bf_tb (x : F2) : F2.ofBool (tb x) = x := by revert x; decide
-
-theorem tb_add (x y : F2) : tb (x + y) = (tb x + tb y) := by revert x y; decide
-
 /-! ### The Hamming code -/
 
 theorem eq_of_syn {v : W7} (h : syn v = 0) :
@@ -118,7 +109,7 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)}
 
 /-- The word of the data block `q` of a basis state of `FT(C)`. -/
-def blk (y : FQ P → F2) (q : Q) : W7 := fun i => tb (y (Sum.inl q, i))
+def blk (y : FQ P → F2) (q : Q) : W7 := fun i => F2.toBool (y (Sum.inl q, i))
 
 /-- **A valid basis state**: the ancilla blocks are `0` and every data block is a Hamming
 codeword. -/
@@ -176,18 +167,18 @@ def fibEquiv (z : Q → F2) :
     ⟨fun _ _ => rfl, fun q => by
       have e : blk (P := P) (fun p => Sum.elim (fun q => F2.ofBool ((f q).val p.2)) (fun _ => 0)
         p.1) q =
-          (f q).val := funext fun i => tb_bf _
+          (f q).val := funext fun i => F2.toBool_ofBool _
       rw [e]; exact (f q).property.1⟩, funext fun q => by
       have e : blk (P := P) (fun p => Sum.elim (fun q => F2.ofBool ((f q).val p.2)) (fun _ => 0)
         p.1) q =
-          (f q).val := funext fun i => tb_bf _
+          (f q).val := funext fun i => F2.toBool_ofBool _
       rw [lval, e]; exact (f q).property.2⟩
   left_inv y := Subtype.ext (funext fun p => by
     obtain ⟨b, i⟩ := p
     rcases b with q | b
-    · exact bf_tb _
+    · exact F2.ofBool_decide _
     · exact (y.property.1.1 b i).symm)
-  right_inv f := funext fun q => Subtype.ext (funext fun i => tb_bf _)
+  right_inv f := funext fun q => Subtype.ext (funext fun i => F2.toBool_ofBool _)
 
 /-- **`8 ^ |Q|` valid basis states of each logical value.** -/
 theorem card_fiber (z : Q → F2) :
@@ -238,7 +229,7 @@ omit [Fintype Q] [Fintype L] in
 theorem blk_add (y : FQ P → F2) (q : Q) :
     blk (y + toF U) q = blk y q + getU ((false, U, V) : HV (FQ P)) (Sum.inl q) := by
   funext i
-  simp only [blk, Pi.add_apply, toF_apply, tb_add, tb_bf, getU]
+  simp only [blk, Pi.add_apply, toF_apply, F2.toBool_add, F2.toBool_ofBool, getU]
 
 omit [Fintype Q] [Fintype L] in
 theorem valid_add (hL : LiftS (P := P) (false, u, v) (false, U, V)) (y : FQ P → F2) :
@@ -262,7 +253,7 @@ theorem dot_lval (hL : LiftS (P := P) (false, u, v) (false, U, V)) {y : FQ P →
     intro q
     have e : ∑ i : Fin 7, toF V (Sum.inl q, i) * y (Sum.inl q, i) =
         toF (getV ((false, U, V) : HV (FQ P)) (Sum.inl q)) ⬝ᵥ toF (blk y q) := by
-      simp only [dotProduct, toF_apply, blk, bf_tb, getV]
+      simp only [dotProduct, toF_apply, blk, F2.ofBool_decide, getV]
     rw [e, ← bf_dot, dot_eq_of_syn (hL.2.1 q).2.2.1 (hy.2 q), (hL.2.1 q).2.2.2, F2.ofBool_and]
     rfl
   rw [dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type]

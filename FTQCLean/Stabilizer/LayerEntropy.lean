@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.Binary.BitEntropy
 import FTQCLean.Stabilizer.CheckEntropy
 
@@ -45,30 +46,24 @@ open Symp.Checks
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {S : StabCode ι} {M : κ → Pauli ι}
   {p c : ℝ} {r k : ℕ}
 
-/-- Marginal cost of one extra set bit. -/
-noncomputable def bitPrice (p : ℝ) := log (1 - p) - log p
-
-theorem bitPrice_pos (hp : 0 < p) (hp' : p < 1 / 2) : 0 < bitPrice p :=
-  sub_pos.mpr (log_lt_log hp (by linarith))
-
 private theorem charge {q x : ℝ} (hp : 0 < p)
-    (hc : 0 ≤ c) (hc' : c ≤ 2) (hx : q ≤ x) (hh : 2 * c * x ≤ bitPrice p) :
-    c * (x - p) ^ 2 ≤ 2 * (q - p) ^ 2 + (x - q) * bitPrice p := by
-  have ha : c * (x + q - 2 * p) ≤ bitPrice p := by
+    (hc : 0 ≤ c) (hc' : c ≤ 2) (hx : q ≤ x) (hh : 2 * c * x ≤ negLogit p) :
+    c * (x - p) ^ 2 ≤ 2 * (q - p) ^ 2 + (x - q) * negLogit p := by
+  have ha : c * (x + q - 2 * p) ≤ negLogit p := by
     linarith [mul_le_mul_of_nonneg_left (show x + q - 2 * p ≤ 2 * x by linarith) hc]
   linarith [mul_le_mul_of_nonneg_left ha (sub_nonneg.mpr hx),
     mul_le_mul_of_nonneg_right hc' (sq_nonneg (q - p))]
 
 /-- **Entropy plus imbalance on the measured rows.** The coefficient
 `c` can be zero with no rate condition. If `2n ≤ 3k+1`, it can be
-`min 2 (bitPrice p / 2)` by the trivial weight bound. -/
+`min 2 (negLogit p / 2)` by the trivial weight bound. -/
 theorem IsGeneratedBy.layer_stability (hM : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (hp : 0 < p) (hp' : p < 1 / 2) (hc : 0 ≤ c) (hc' : c ≤ 2)
-    (hw : ∀ j, 2 * c * (2 * (M j).weight / (3 * (S.numLogical : ℝ) + 1)) ≤ bitPrice p) :
+    (hw : ∀ j, 2 * c * (2 * (M j).weight / (3 * (S.numLogical : ℝ) + 1)) ≤ negLogit p) :
     let N := 3 * (S.numLogical : ℝ) + 1
     let m : ℝ := Fintype.card κ
     log N + c * ∑ j, (2 * (M j).weight / N - p) ^ 2 ≤
-      m * binEntropy p + (2 * (∑ j, (M j).weight : ℕ) / N - m * p) * bitPrice p := by
+      m * binEntropy p + (2 * (∑ j, (M j).weight : ℕ) / N - m * p) * negLogit p := by
   obtain ⟨g, hg, h⟩ := hM.exists_restricted_checks hd
   have hs := separate_iff.mpr h
   let N := 3 * (S.numLogical : ℝ) + 1
@@ -77,7 +72,7 @@ theorem IsGeneratedBy.layer_stability (hM : S.IsGeneratedBy M) (hd : S.DistGE 3)
   have ht : T.Nonempty := ⟨0, zero_mem_syndromes g⟩
   have hh (j : κ) :
       binEntropy (F2.frequency T j) + c * (x j - p) ^ 2 ≤
-        binEntropy p + (x j - p) * bitPrice p := by
+        binEntropy p + (x j - p) * negLogit p := by
     have hq := F2.frequency_mem T j
     have hf := BernoulliShift.entropy_tangent hp (by linarith) hq.1 hq.2
     have hx : F2.frequency T j ≤ x j := by
@@ -85,7 +80,7 @@ theorem IsGeneratedBy.layer_stability (hM : S.IsGeneratedBy M) (hd : S.DistGE 3)
       rw [hs.frequency_eq, Fintype.card_fin]
       gcongr
       exact hg j
-    change _ ≤ binEntropy p + (F2.frequency T j - p) * bitPrice p at hf
+    change _ ≤ binEntropy p + (F2.frequency T j - p) * negLogit p at hf
     linarith [charge hp hc hc' hx (hw j)]
   have hl := sum_le_sum (s := univ) fun j _ => hh j
   rw [sum_add_distrib, ← mul_sum, sum_add_distrib, sum_const, ← sum_mul, sum_sub_distrib,
@@ -105,9 +100,9 @@ theorem IsGeneratedBy.layer_entropy (hM : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (hp : 0 < p) (hp' : p < 1 / 2) :
     let N := 3 * (S.numLogical : ℝ) + 1
     log N ≤ S.rank * binEntropy p +
-      (2 * (∑ j, (M j).weight : ℕ) / N - S.rank * p) * bitPrice p := by
+      (2 * (∑ j, (M j).weight : ℕ) / N - S.rank * p) * negLogit p := by
   obtain ⟨e, he, hw⟩ := hM.exists_basis_embedding
-  have hp₀ := bitPrice_pos hp hp'
+  have hp₀ := negLogit_pos hp hp'
   have hh := he.isGeneratedBy.layer_stability hd hp hp' (c := 0) le_rfl (by norm_num)
     (by intro j; simpa only [mul_zero, zero_mul] using hp₀.le)
   simp only [zero_mul, add_zero, Fintype.card_fin, Function.comp_apply] at hh
@@ -123,19 +118,19 @@ theorem IsGeneratedBy.layer_lower (hM : S.IsGeneratedBy M) (hd : S.DistGE 3)
     (3 * (k : ℝ) + 1) * (r : ℝ) * p ≤ 2 * (∑ j, (M j).weight : ℕ) := by
   let N := 3 * (S.numLogical : ℝ) + 1
   let W : ℝ := (∑ j, (M j).weight : ℕ)
-  have he : log N ≤ S.rank * binEntropy p + (2 * W / N - S.rank * p) * bitPrice p :=
+  have he : log N ≤ S.rank * binEntropy p + (2 * W / N - S.rank * p) * negLogit p :=
     hM.layer_entropy hd hp hp'
-  have hi : 0 ≤ binEntropy p - p * bitPrice p := by
+  have hi : 0 ≤ binEntropy p - p * negLogit p := by
     have hh := log_nonpos (by linarith : 0 ≤ 1 - p) (by linarith : 1 - p ≤ 1)
-    simp only [binEntropy, bitPrice, log_inv]
+    simp only [binEntropy, negLogit, log_inv]
     linarith
   have hb : (3 * (k : ℝ) + 1) ≤ N := by unfold N; gcongr
   have ht := hl.trans (log_le_log (by positivity) hb)
   have hr' : (S.rank : ℝ) ≤ r := by exact_mod_cast hr
-  have hh : 0 ≤ (2 * W / N - r * p) * bitPrice p := by
+  have hh : 0 ≤ (2 * W / N - r * p) * negLogit p := by
     linarith [mul_le_mul_of_nonneg_right hr' hi]
   have h₀ : (r : ℝ) * p ≤ 2 * W / N :=
-    sub_nonneg.mp (nonneg_of_mul_nonneg_left hh (bitPrice_pos hp hp'))
+    sub_nonneg.mp (nonneg_of_mul_nonneg_left hh (negLogit_pos hp hp'))
   have hn : 0 < N := by unfold N; positivity
   rw [le_div_iff₀ hn] at h₀
   linarith [mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ (r : ℝ) * p)]

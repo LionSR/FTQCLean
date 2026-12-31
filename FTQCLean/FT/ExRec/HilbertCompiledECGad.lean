@@ -76,7 +76,8 @@ theorem res_gOp_liftI_kron (b : B) (g0 : B → (Q → F2) × (Q → E))
       G ⊗ₖ Matrix.of fun e e' => A (envLift b g0 e) (envLift b g0 e') := by
   ext ⟨σ, e⟩ ⟨σ', e'⟩
   simp only [res, gOp, of_apply, submatrix_apply, grp_symm_update, kroneckerMap_apply, liftI]
-  have hoff : OffImg (fun q : Q => (b, q)) (fun x => if x.1 = b then σ x.2 else (g0 x.1).1 x.2)
+  have hoff : F2.EqOffRange (fun q : Q => (b, q)) (fun x => if x.1 = b then σ x.2 else (g0 x.1).1
+      x.2)
       (fun x => if x.1 = b then σ' x.2 else (g0 x.1).1 x.2) := by
     rintro ⟨c, q⟩ hcq
     have hc : c ≠ b := fun h => hcq q (by rw [h])

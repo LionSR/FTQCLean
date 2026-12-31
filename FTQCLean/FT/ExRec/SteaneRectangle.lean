@@ -167,13 +167,13 @@ output of the wait exRec with the ideally decoded output of its leading EC: for 
 errors `X₂` and `Z₅` alike they differ by the logical `Z̄`, although the logical errors of the
 whole exRec differ (`fig_14_6`). -/
 theorem fig_14_6_rectangle :
-    vDec V (waitExRec (xAt 1)) + vDec V (faultyLeadEC (xAt 1)) + zBar ∈ V ∧
+    vDec V (waitExRec (Symp.eX 1)) + vDec V (faultyLeadEC (Symp.eX 1)) + zBar ∈ V ∧
       vDec V (waitExRec (zAt 4)) + vDec V (faultyLeadEC (zAt 4)) + zBar ∈ V := by
   have hD : DecoderSpec (Subtype.val : V → Symp (Fin 7) F2)
       (minWeightSympDecoder Subtype.val) V 1 :=
     ⟨iso, span_range_subtype_val V, dist, isSympDecoder_minWeightSympDecoder _ 1⟩
   -- the frames after the leading EC are one phase error `Z₁` away from `X₁ X₂ X₇` and from `0`
-  have hlx : faultyLeadEC (xAt 1) + zAt 0 + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 = 0 := by
+  have hlx : faultyLeadEC (Symp.eX 1) + zAt 0 + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 = 0 := by
     decide
   have hlz : faultyLeadEC (zAt 4) + zAt 0 + 0 = 0 := by
     decide
@@ -182,12 +182,12 @@ theorem fig_14_6_rectangle :
   have hL : Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 ∈ Symp.dual V := by
     rw [mem_dual_V]
     decide
-  have hdx : vDec V (faultyLeadEC (xAt 1)) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 ∈ V :=
+  have hdx : vDec V (faultyLeadEC (Symp.eX 1)) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 ∈ V :=
     hD.idealDec_add_mem le_rfl hL ⟨zAt 0, hw, by rw [hlx]; exact Submodule.zero_mem V⟩
   have hdz : vDec V (faultyLeadEC (zAt 4)) + 0 ∈ V :=
     hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem ⟨zAt 0, hw,
         by rw [hlz]; exact Submodule.zero_mem V⟩
-  have ha : waitExRec (xAt 1) ∈ Symp.dual V := by
+  have ha : waitExRec (Symp.eX 1) ∈ Symp.dual V := by
     rw [waitExRec_x, mem_dual_V]
     decide
   have hb : waitExRec (zAt 4) ∈ Symp.dual V := by
@@ -195,7 +195,7 @@ theorem fig_14_6_rectangle :
     decide
   have hva := vDec_add_self_mem dist ha
   have hvb := vDec_add_self_mem dist hb
-  have hY : waitExRec (xAt 1) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 + zBar ∈ V := by
+  have hY : waitExRec (Symp.eX 1) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 + zBar ∈ V := by
     rw [waitExRec_x, mem_V, LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
     exact ⟨⟨0, by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
   have hZ : waitExRec (zAt 4) + zBar ∈ V := by
@@ -203,10 +203,11 @@ theorem fig_14_6_rectangle :
     exact ⟨⟨0, by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
   refine ⟨?_, ?_⟩
   · have := Submodule.add_mem V (Submodule.add_mem V hva hdx) hY
-    rwa [show vDec V (waitExRec (xAt 1)) + waitExRec (xAt 1) +
-        (vDec V (faultyLeadEC (xAt 1)) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0) +
-        (waitExRec (xAt 1) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 + zBar) =
-        vDec V (waitExRec (xAt 1)) + vDec V (faultyLeadEC (xAt 1)) + zBar by f2_abel] at this
+    rwa [show vDec V (waitExRec (Symp.eX 1)) + waitExRec (Symp.eX 1) +
+        (vDec V (faultyLeadEC (Symp.eX 1)) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0) +
+        (waitExRec (Symp.eX 1) + Symp.mk ![1, 1, 0, 0, 0, 0, 1] 0 + zBar) =
+        vDec V (waitExRec (Symp.eX 1)) + vDec V (faultyLeadEC (Symp.eX 1))
+          + zBar by f2_abel] at this
   · have := Submodule.add_mem V (Submodule.add_mem V hvb hdz) hZ
     rwa [show vDec V (waitExRec (zAt 4)) + waitExRec (zAt 4) +
         (vDec V (faultyLeadEC (zAt 4)) + 0) + (waitExRec (zAt 4) + zBar) =

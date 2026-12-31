@@ -2283,7 +2283,7 @@ theorem bk_theorem2_cliffordCircuit {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1)
         let out := FaceDistillation.toQubit
           ((circuitProtocolH r).eval
             (Matrix.piKron fun _ : Fin r → {x : Fin 4 → ZMod 2 // x ≠ 0} => ρ))
-        out.trace⁻¹ • out) atTop (𝓝 (ketBra GateTeleportation.magicStateT)) := by
+        out.trace⁻¹ • out) atTop (𝓝 (pureProj GateTeleportation.magicStateT)) := by
   obtain ⟨hpos, hlim⟩ := bk_theorem2_protocol hρ hε h0 hth
   refine ⟨fun r => ?_, ?_⟩
   · obtain ⟨a, ha, htr⟩ := hpos r

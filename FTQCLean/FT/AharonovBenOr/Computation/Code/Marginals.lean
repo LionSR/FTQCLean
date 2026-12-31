@@ -250,16 +250,17 @@ variable [DecidableEq O]
 theorem outcome_mul {K : Device Q S B} (ht : K.IsTP)
     (f : Wire A Q → O) (g : Wire B Q → O) (T : Act Q S A)
     (h : ∀ i x y, (K.op i * T) y x ≠ 0 → g y = f x) (z : O) :
-    K.adjoint.map (test g z) * T = T * test f z := by
-  have he (i : K.Index) : test g z * (K.op i * T) = K.op i * T * test f z := by
+    K.adjoint.map (Matrix.fiberProj g z) * T = T * Matrix.fiberProj f z := by
+  have he (i : K.Index) : Matrix.fiberProj g z * (K.op i * T) = K.op i * T * Matrix.fiberProj f z :=
+      by
     ext y x
-    rw [test, test, Matrix.diagonal_mul, Matrix.mul_diagonal]
+    rw [Matrix.fiberProj, Matrix.fiberProj, Matrix.diagonal_mul, Matrix.mul_diagonal]
     by_cases hz : (K.op i * T) y x = 0
     · simp [hz]
     rw [h i x y hz, mul_comm]
   calc
-    _ = K.effect * (T * test f z) := by
-      change (∑ i, (K.op i)ᴴ * test g z * ((K.op i)ᴴ)ᴴ) * T = _
+    _ = K.effect * (T * Matrix.fiberProj f z) := by
+      change (∑ i, (K.op i)ᴴ * Matrix.fiberProj g z * ((K.op i)ᴴ)ᴴ) * T = _
       rw [KrausFamily.effect, Matrix.sum_mul, Matrix.sum_mul]
       refine sum_congr rfl fun i _ => ?_
       rw [Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc, Matrix.mul_assoc,
@@ -270,7 +271,8 @@ variable {c : Code Q S} {u : Script G S S}
 
 theorem Corrects.logical_outcome [Nonempty Q] (hc : Corrects c q u) (hr : RecoveryRange c u)
     (hk : k ≤ q) {T : Act Q S one} (ht : T ∈ sector c k) (z : Q) :
-    (logical c u).adjoint.map (test (oneBasis Q) z) * T = T * test (oneBasis Q) z := by
+    (logical c u).adjoint.map (Matrix.fiberProj (oneBasis Q) z) * T
+      = T * Matrix.fiberProj (oneBasis Q) z := by
   refine outcome_mul hr.logical_tp _ _ _ ?_ z
   intro i x y h
   obtain ⟨a, ha⟩ := hc.logical_reads hk i T ht

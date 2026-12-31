@@ -36,7 +36,7 @@ def Fails (S : StabCode ι) (M : κ → Pauli ι) (block : J → B)
 
 /-- An arbitrary choice of Pauli labels on faulty sites. -/
 def Supported (E : Finset (J × ι) → J → Symp ι F2) : Prop :=
-  ∀ U j, Symp.support (E U j) ⊆ slice (fun i => (j,i)) U
+  ∀ U j, Symp.support (E U j) ⊆ Fintype.preimage (fun i => (j,i)) U
 
 open Classical in
 /-- The memory survives with probability at least `1-ε` for every
@@ -126,25 +126,25 @@ theorem part_compl (v : Symp ι F2) (U : Finset (Symp.support v)) :
 
 /-- Local Pauli labels from a fixed logical operator at all stages. -/
 def along (v : Symp ι F2) (U : Finset (J × ι)) (j : J) : Symp ι F2 :=
-  part v (slice (fun i : Symp.support v => (j,i.val)) U)
+  part v (Fintype.preimage (fun i : Symp.support v => (j,i.val)) U)
 
 omit [Fintype J] in
 theorem along_supported (v : Symp ι F2) : Supported (J := J) (along v) := by
   intro U j i hi
   have ht := Symp.mem_supported_iff.mp (Symp.restrict_mem_supported
-    (↑((slice (fun k : Symp.support v => (j,k.val)) U).image Subtype.val) : Set ι) v)
+    (↑((Fintype.preimage (fun k : Symp.support v => (j,k.val)) U).image Subtype.val) : Set ι) v)
   obtain ⟨k,hk,rfl⟩ := mem_image.mp (ht hi)
   exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hk).2⟩
 
 omit [Fintype J] in
 theorem slice_image (v : Symp ι F2) (U : Finset (Symp.support v)) (j i : J) :
-    slice (fun k : Symp.support v => (i,k.val)) (U.image fun k => (j,k.val)) =
+    Fintype.preimage (fun k : Symp.support v => (i,k.val)) (U.image fun k => (j,k.val)) =
       if i = j then U else ∅ := by
   ext k
   by_cases hj : i = j
   · subst i
-    simp [slice]
-  simp [slice, hj, Ne.symm hj]
+    simp [Fintype.preimage]
+  simp [Fintype.preimage, hj, Ne.symm hj]
 
 open Classical in
 /-- **Local-stochastic converse.** A single fault law and fixed Pauli
@@ -201,10 +201,10 @@ theorem independent_lower (hM : S.IsGeneratedBy M) (block : J → B)
       simp [part_compl]
     simp [h]
   have he (U : Finset (J × ι)) :
-      sample G U = fun j => slice (fun k : Symp.support v => (j,k.val)) U := by
+      sample G U = fun j => Fintype.preimage (fun k : Symp.support v => (j,k.val)) U := by
     funext j
     ext k
-    simp [mem_sample, G, slice]
+    simp [mem_sample, G, Fintype.preimage]
   have h := opposed_sample (fun _ => p) G hd p (by simp [G]) hp hp' P ho
   simp only [he, Fintype.card_coe] at h
   exact h

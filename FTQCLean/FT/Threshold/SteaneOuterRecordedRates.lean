@@ -55,13 +55,13 @@ noncomputable def outcome (h : History) (e : EncoderPaths h) (a : Axis)
     (c : CheckPath (h.check false) (h.check true)) (r : FinishPath a (h.last false))
     (d : Old × Old → ℂ) (f : Flags → ℝ) : ℝ :=
   ∑ x : Old × Old, ∑ s : LowerRecords, ∑ m,
-    PauliHistory.mass (nativeFactory h ((recordEquiv h).symm (x,s)) e a c r m d) *
+    vecNormSq (nativeFactory h ((recordEquiv h).symm (x,s)) e a c r m d) *
       f (flags (select s) m)
 
 theorem outcome_eq (h : History) (e : EncoderPaths h) (a : Axis)
     (c : CheckPath (h.check false) (h.check true)) (r : FinishPath a (h.last false))
     (d : Old × Old → ℂ) (f : Flags → ℝ) :
-    outcome h e a c r d f = PauliHistory.mass d * f (historyFlags h) :=
+    outcome h e a c r d f = vecNormSq d * f (historyFlags h) :=
   native_distribution h e a c r d f
 
 def Fails (h : History) (a : Axis) (f : Flags) : Prop := f.check ≠ true ∨
@@ -75,23 +75,23 @@ theorem recorded_bounds {I : Type*} [Fintype I] (h : I → History) (w : I → �
     (c : ∀ i, CheckPath ((h i).check false) ((h i).check true))
     (r : ∀ i, FinishPath a ((h i).last false)) (d : Old × Old → ℂ) :
     (∑ i, w i * outcome (h i) (e i) a (c i) (r i) d
-      (fun f => if f.lower = true then 0 else 1)) ≤ PauliHistory.mass d * (3374*q) ∧
+      (fun f => if f.lower = true then 0 else 1)) ≤ vecNormSq d * (3374*q) ∧
     (∑ i, w i * outcome (h i) (e i) a (c i) (r i) d
       (fun f => if f.lower = true ∧ Fails (h i) a f then 1 else 0)) ≤
-        PauliHistory.mass d * (9568125*q^2) ∧
+        vecNormSq d * (9568125*q^2) ∧
     (∑ i, w i * outcome (h i) (e i) a (c i) (r i) d
       (fun f => if LowerClean (h i) ∧ Fails (h i) a f then 1 else 0)) ≤
-        PauliHistory.mass d * (349461*q^2) := by
-  have mass0 : 0 ≤ PauliHistory.mass d := sum_nonneg fun _ _ => Complex.normSq_nonneg _
+        vecNormSq d * (349461*q^2) := by
+  have mass0 : 0 ≤ vecNormSq d := sum_nonneg fun _ _ => Complex.normSq_nonneg _
   have scale (P : I → Prop) [DecidablePred P] (k : ℝ) (est : ∑ i with P i, w i ≤ k) :
-      (∑ i, w i * (PauliHistory.mass d * (if P i then 1 else 0))) ≤ PauliHistory.mass d*k := by
-    simpa [sum_filter,mul_sum,sum_mul,mul_ite,ite_mul,mul_comm (PauliHistory.mass d)] using
+      (∑ i, w i * (vecNormSq d * (if P i then 1 else 0))) ≤ vecNormSq d*k := by
+    simpa [sum_filter,mul_sum,sum_mul,mul_ite,ite_mul,mul_comm (vecNormSq d)] using
       mul_le_mul_of_nonneg_left est mass0
   obtain ⟨low,bad⟩ := failure_bounds h a path w hw ins law le
   have clean := clean_lower_bound h a path w hw ins law le
   simp only [outcome_eq,lower_flag]
-  change _ ∧ (∑ i, w i * (PauliHistory.mass d * (if LowerOK (h i) ∧ OuterBad (h i) a
-    then 1 else 0))) ≤ _ ∧ (∑ i, w i * (PauliHistory.mass d * (if LowerClean (h i) ∧
+  change _ ∧ (∑ i, w i * (vecNormSq d * (if LowerOK (h i) ∧ OuterBad (h i) a
+    then 1 else 0))) ≤ _ ∧ (∑ i, w i * (vecNormSq d * (if LowerClean (h i) ∧
       OuterBad (h i) a then 1 else 0))) ≤ _
   exact ⟨by simpa only [ite_not] using scale _ _ low,scale _ _ bad,scale _ _ clean⟩
 

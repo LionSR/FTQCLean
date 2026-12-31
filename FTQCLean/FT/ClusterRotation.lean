@@ -23,7 +23,7 @@ namespace ClusterRotation
 
 /-- The rotation `exp (- i θ Z)`. -/
 noncomputable def rotation (θ : ℝ) : Matrix F2 F2 ℂ :=
-  (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) • pauli (0, 1)
+  (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) • xzMat 0 1
 
 /-- The rotation is the diagonal matrix with entries `exp (- i θ)` and `exp (i θ)`. -/
 theorem rotation_eq_diagonal (θ : ℝ) : rotation θ =
@@ -42,7 +42,7 @@ theorem rotation_eq_diagonal (θ : ℝ) : rotation θ =
   rw [e1, e2]
   ext t s
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
-    simp [rotation, pauli, h10, h01, v0, v1] <;> ring
+    simp [rotation, xzMat, h10, h01, v0, v1] <;> ring
 
 theorem isKrausFamily_rotation (θ : ℝ) : IsKrausFamily fun _ : Unit => rotation θ := by
   have h : ∀ z : ℂ, star (Complex.exp z) * Complex.exp z = Complex.exp (star z + z) := fun z => by
@@ -67,7 +67,7 @@ theorem coef_rotation (θ : ℝ) (q : F2 × F2) : coef (rotation θ) q =
   have v0 : (0 : F2).val = 0 := rfl
   obtain ⟨a, b⟩ := q
   simp only [coef, rotation, Matrix.trace, Matrix.diag, Matrix.mul_apply, F2.sum_eq,
-    conjTranspose_apply, pauli, Matrix.of_apply, Matrix.sub_apply, Matrix.smul_apply,
+    conjTranspose_apply, xzMat, Matrix.of_apply, Matrix.sub_apply, Matrix.smul_apply,
     Matrix.one_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   all_goals simp [h10, h01, h11, v0, v1]

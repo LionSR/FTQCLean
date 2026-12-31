@@ -243,7 +243,7 @@ noncomputable def state (Ψ₀ : (β × Q → F2) → ℂ) (r : Record β Q Cp C
 
 /-- The squared norm of the ancillas `vecState (U Π)` of the steps before `n`. -/
 noncomputable def ancNorm (r : Record β Q Cp Cb act D) (n : ℕ) : ℝ :=
-  ∏ t ∈ range n, sqNorm (vecState ((R.steps r t).U *
+  ∏ t ∈ range n, vecNormSq (vecState ((R.steps r t).U *
     (blockCSS {b // act t b} C).toStabCode.projector))
 
 /-- The probability of the record `r` and the value `v` of the readout, with normalized ancillas.
@@ -261,7 +261,7 @@ noncomputable def law [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V)
 theorem recLaw_nonneg [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (r : Record β Q Cp Cb act D)
     (v : V) : 0 ≤ R.recLaw Ψ₀ r v :=
   div_nonneg (sum_nonneg fun _ _ => by positivity)
-    (prod_nonneg fun _ _ => sum_nonneg fun _ _ => by positivity)
+    (prod_nonneg fun _ _ => vecNormSq_nonneg _)
 
 theorem law_nonneg [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : 0 ≤ R.law Ψ₀ v :=
   sum_nonneg fun _ _ => R.recLaw_nonneg Ψ₀ _ v
@@ -292,9 +292,9 @@ theorem sum_state_succ (hτ : IsMeasuringCSS Pp.H Pb.H τp τb)
     (hanc : ∀ r (t : Fin D), vecState ((R.steps r t).U *
       (blockCSS {b // act t b} C).toStabCode.projector) ≠ 0)
     (Ψ₀ : (β × Q → F2) → ℂ) (n : Fin D) (r : Record β Q Cp Cb act D) :
-    ∑ x, sqNorm (R.state Ψ₀ (Function.update r n x) (n + 1)) /
+    ∑ x, vecNormSq (R.state Ψ₀ (Function.update r n x) (n + 1)) /
         R.ancNorm (Function.update r n x) (n + 1) =
-      sqNorm (R.state Ψ₀ r n) / R.ancNorm r n := by
+      vecNormSq (R.state Ψ₀ r n) / R.ancNorm r n := by
   have hne : ∀ x (i : Fin D), i.val < n.val → Function.update r n x i = r i := fun x i hi =>
     Function.update_of_ne (fun h => (h ▸ hi).ne rfl) _ _
   have hproper : IsProperCSS (blockMat β Pp.H) (blockMat β Pb.H) (blockSched β τp)
@@ -313,19 +313,19 @@ theorem sum_state_succ (hτ : IsMeasuringCSS Pp.H Pb.H τp τb)
     simp only [recP, recB, n.isLt, dite_true, Fin.eta, Function.update_self]
     rfl
   have h2 : ∀ x, R.ancNorm (Function.update r n x) (n + 1) = R.ancNorm r n *
-      sqNorm (vecState ((R.steps (Function.update r n x) n).U *
+      vecNormSq (vecState ((R.steps (Function.update r n x) n).U *
         (blockCSS {b // act n b} C).toStabCode.projector)) := fun x => by
     rw [← R.ancNorm_congr n.isLt.le (hne x), ancNorm, prod_range_succ]
     rfl
   -- the sum over the Bell records
-  have h3 : ∀ m, ∑ b, sqNorm (R.state Ψ₀ (Function.update r n (m, b)) (n + 1)) /
+  have h3 : ∀ m, ∑ b, vecNormSq (R.state Ψ₀ (Function.update r n (m, b)) (n + 1)) /
       R.ancNorm (Function.update r n (m, b)) (n + 1) =
-        sqNorm (E m.1 m.2) / R.ancNorm r n := fun m => by
+        vecNormSq (E m.1 m.2) / R.ancNorm r n := fun m => by
     set s := R.steps (Function.update r n (m, 0)) n with hs
     have hg := fun b => R.gate_causal n (Function.update r n (m, b)) (Function.update r n (m, 0))
       (fun i hi => (hne _ i hi).trans (hne _ i hi).symm) (by simp)
-    have hN : 0 < sqNorm (vecState (s.U * (blockCSS {b // act n b} C).toStabCode.projector)) :=
-      sqNorm_pos (hanc _ n)
+    have hN : 0 < vecNormSq (vecState (s.U * (blockCSS {b // act n b} C).toStabCode.projector)) :=
+      vecNormSq_pos (hanc _ n)
     have h4 : ∀ b, (R.steps (Function.update r n (m, b)) n).apply
         (blockCSS {b // act n b} C).toStabCode = fun χ =>
           teleBranch (s.U * (blockCSS {b // act n b} C).toStabCode.projector)
@@ -336,28 +336,28 @@ theorem sum_state_succ (hτ : IsMeasuringCSS Pp.H Pb.H τp τb)
       rw [Function.update_self] at b1 b2
       funext χ
       rw [Step.apply, g1, g2, g3, g4, g5, g6, g7, g8, b1, b2]
-    have h5 := sum_sqNorm_onPart (blockSplit Q (act n)) (fun b => (R.steps
+    have h5 := sum_vecNormSq_onPart (blockSplit Q (act n)) (fun b => (R.steps
       (Function.update r n (m, b)) n).apply (blockCSS {b // act n b} C).toStabCode)
-      (c := sqNorm (vecState (s.U * (blockCSS {b // act n b} C).toStabCode.projector)))
+      (c := vecNormSq (vecState (s.U * (blockCSS {b // act n b} C).toStabCode.projector)))
       (fun χ => by
         simp only [h4]
         rw [Fintype.sum_prod_type]
-        refine (sum_sqNorm_teleBranch _ (fun mx mz =>
+        refine (sum_vecNormSq_teleBranch _ (fun mx mz =>
           (R.steps (Function.update r n (m, (mx, mz))) n).c) (R.supp _ n) _ _ _).trans ?_
-        rw [sqNorm_toMatrix]) (E m.1 m.2)
+        rw [Pauli.vecNormSq_toMatrix_mulVec]) (E m.1 m.2)
     simp only [h1, h2, fun b => (hg b).1]
     rw [← sum_div, h5, mul_comm (R.ancNorm r n), mul_div_mul_left _ _ hN.ne']
   rw [Fintype.sum_prod_type]
   simp only [h3]
   rw [← sum_div, Fintype.sum_prod_type]
-  exact congrArg (· / _) (sum_sqNorm_extractionRound hproper _ _ _)
+  exact congrArg (· / _) (sum_vecNormSq_extractionRound hproper _ _ _)
 
 /-- **The outcome law is a probability law**, if the ancillas are not zero. -/
 theorem sum_law [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp τb)
     (hanc : ∀ r (t : Fin D), vecState ((R.steps r t).U *
       (blockCSS {b // act t b} C).toStabCode.projector) ≠ 0)
-    {Ψ₀ : (β × Q → F2) → ℂ} (h1 : sqNorm Ψ₀ = 1) : ∑ v, R.law Ψ₀ v = 1 := by
-  have h := sum_records (fun n r => sqNorm (R.state Ψ₀ r n) / R.ancNorm r n) (a := 1)
+    {Ψ₀ : (β × Q → F2) → ℂ} (h1 : vecNormSq Ψ₀ = 1) : ∑ v, R.law Ψ₀ v = 1 := by
+  have h := sum_records (fun n r => vecNormSq (R.state Ψ₀ r n) / R.ancNorm r n) (a := 1)
     (fun r => by simp [state, circRun, ancNorm, h1]) (R.sum_state_succ hτ hanc Ψ₀)
   refine Eq.trans ?_ h
   unfold law recLaw
@@ -365,7 +365,7 @@ theorem sum_law [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp 
   refine sum_congr rfl fun r _ => ?_
   rw [← sum_div]
   congr 1
-  rw [sum_fiberwise]
+  rw [sum_fiberwise, vecNormSq_eq_sum_norm_sq]
   exact Equiv.sum_comp (Equiv.addRight fun x : β × Q => outErr Pp τp Pb τb (e r) x.1 x.2)
     fun y => ‖R.state Ψ₀ r D y‖ ^ 2
 
@@ -447,7 +447,7 @@ theorem law_eq [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp �
     (hanc : ∀ r (t : Fin D), vecState ((R.steps r t).U *
       (blockCSS {b // act t b} C).toStabCode.projector) ≠ 0)
     (hex : ∀ r, CircuitExactOutput Pp τp Pb τb C decP decB act (e r)) {Ψ₀ : (β × Q → F2) → ℂ}
-    (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (h1 : sqNorm Ψ₀ = 1) {l : V → ℝ}
+    (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (h1 : vecNormSq Ψ₀ = 1) {l : V → ℝ}
     (hl : R.HasIdealLaw Ψ₀ l) (hl1 : ∑ v, l v = 1) : R.law Ψ₀ = l := by
   choose w hw using fun r => R.exists_recLaw_eq hΨ₀ hl (hex r)
   have h3 : ∀ v, R.law Ψ₀ v = (∑ r, w r) * l v := fun v => by
@@ -668,12 +668,12 @@ theorem AdaptiveRun.sum_abs_mean_law_le {C : CSSCode Q} {decP : ∀ T, Decoder (
     (run : ∀ Φ e, AdaptiveRun Pp τp Pb τb C decP decB act (er Φ e) O)
     (hU : ∀ Φ e r (t : Fin D), ((run Φ e).steps r t).U ∈ Matrix.unitaryGroup _ ℂ)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace)
-    (h1 : sqNorm Ψ₀ = 1) {l : O → ℝ} (hl : ∀ v, 0 ≤ l v) (hl1 : ∑ v, l v = 1)
+    (h1 : vecNormSq Ψ₀ = 1) {l : O → ℝ} (hl : ∀ v, 0 ≤ l v) (hl1 : ∑ v, l v = 1)
     (hid : ∀ Φ e, (run Φ e).HasIdealLaw Ψ₀ l) {bad : I → Prop} [DecidablePred bad]
     (hb : ∀ Φ, ¬ bad Φ → ∀ e r, CircuitExactOutput Pp τp Pb τb C decP decB act (er Φ e r)) {ε : ℝ}
     (h : ∑ Φ, (if bad Φ then μ Φ else 0) ≤ ε) :
     ∑ v, |∑ Φ, ∑ e, μ Φ * κ Φ e * (run Φ e).law Ψ₀ v - l v| ≤ 2 * ε := by
-  have h0 : Ψ₀ ≠ 0 := fun h0 => by simp [h0, sqNorm] at h1
+  have h0 : Ψ₀ ≠ 0 := fun h0 => by simp [h0, vecNormSq_eq_sum_norm_sq] at h1
   have hanc := fun Φ e r (t : Fin D) =>
     vecState_mul_projector_ne_zero hΨ₀ h0 (act t) (hU Φ e r t)
   have hP1 : ∀ Φ, ∑ v, ∑ e, κ Φ e * (run Φ e).law Ψ₀ v = 1 := fun Φ => by
@@ -707,7 +707,7 @@ theorem AdaptiveRun.sum_abs_mean_strategy_le {C : CSSCode Q}
     (run : ∀ Φ e, AdaptiveRun Pp τp Pb τb C decP decB act (fun r => regRealize (ω Φ) (e.val r)) O)
     (hU : ∀ Φ e r (t : Fin D), ((run Φ e).steps r t).U ∈ Matrix.unitaryGroup _ ℂ)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace)
-    (hn : sqNorm Ψ₀ = 1) {l : O → ℝ} (hl : ∀ v, 0 ≤ l v) (hl1 : ∑ v, l v = 1)
+    (hn : vecNormSq Ψ₀ = 1) {l : O → ℝ} (hl : ∀ v, 0 ≤ l v) (hl1 : ∑ v, l v = 1)
     (hid : ∀ Φ e, (run Φ e).HasIdealLaw Ψ₀ l) :
     ∑ v, |∑ Φ, ∑ e, μ Φ * adv Φ e * (run Φ e).law Ψ₀ v - l v| ≤ 2 * ε := by
   have : Nonempty (RegLoc β Q Cp Cb S D → Pauli2) := ⟨fun _ => 0⟩

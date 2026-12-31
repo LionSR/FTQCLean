@@ -165,11 +165,11 @@ the accepted output `Π U ℰ^{⊗n}(T̂ |G⟩⟨G| T̂^†) U^† Π` of the su
 theorem alternative_eq_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι) (sgn : ι → Bool)
     {G : CliffordCircuit ι} (hG : ∀ g ∈ G, g.IsSCZ) (p : ℝ) (w : ι → F2) :
     T.altKraus sgn G w *
-        zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) *
+        zNoise p (pureProj (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) *
         (T.altKraus sgn G w)ᴴ =
       T.toCSSCode.toStabCode.projector *
           ((CliffordCircuit.toMatrix G) *
-            zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
+            zNoise p (pureProj (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
             ((CliffordCircuit.toMatrix G))ᴴ) *
           T.toCSSCode.toStabCode.projector := by
   classical
@@ -183,7 +183,7 @@ theorem alternative_eq_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ �
   have hs : ∀ k : ℕ, (-1 : ℂ) ^ k * star ((-1 : ℂ) ^ k) = 1 := fun k => by
     rw [star_pow, star_neg, star_one, ← mul_pow]
     simp
-  rw [altKraus_mulVec_ofZ _ _ hG, hu, ketBra_smul, hs, one_smul]
+  rw [altKraus_mulVec_ofZ _ _ hG, hu, pureProj_smul, hs, one_smul]
 
 /-- **The alternative distillation subroutine** (Bravyi–Haah, arXiv:1209.2426v1, Appendix
 "Alternative distillation subroutine"): for a triorthogonal matrix and any pattern of `T` and
@@ -195,10 +195,10 @@ theorem bravyiHaah_alternative_subroutine [DecidableEq κ] (T : TriorthogonalMat
     (sgn : ι → Bool) :
     ∃ G : CliffordCircuit ι, (∀ g ∈ G, g.IsSCZ) ∧ ∀ (p : ℝ) (w : ι → F2),
       T.altKraus sgn G w *
-          zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) *
+          zNoise p (pureProj (Clifford.transversalSignedT sgn *ᵥ fun _ => 1)) *
           (T.altKraus sgn G w)ᴴ =
         ∑ x, (T.pOut p x : ℂ) •
-          ketBra (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
+          pureProj (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
   obtain ⟨G, hG, h⟩ := T.bravyiHaah_subroutine sgn
   exact ⟨G, hG, fun p w => (T.alternative_eq_subroutine sgn hG p w).trans (h p)⟩
 

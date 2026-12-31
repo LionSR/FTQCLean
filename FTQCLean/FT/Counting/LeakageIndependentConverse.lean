@@ -35,7 +35,7 @@ theorem Guarantees.deterministic {D : Finset (Mech L T) → Idle.Decoder L}
     ∑ S with RecordFailure hL (A S) (D S), faultWeight (rate 0 p) S ≤ ε := by
   apply h _ A id _ (pure_nonneg hp hp') he
   funext S
-  simp [Mechanism.mechanismLaw, sum_filter]
+  simp [fiberWeight, sum_filter]
 
 namespace Windows
 

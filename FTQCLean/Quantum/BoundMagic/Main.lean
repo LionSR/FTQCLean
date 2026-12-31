@@ -47,29 +47,30 @@ open scoped ComplexOrder
 namespace BoundMagic
 
 /-- The operators produced by stabilizer operations from any number of copies of `ρ₀`. -/
-inductive Reach {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] (ρ₀ : Op ι₀) :
-    (κ : Type) → [Fintype κ] → [DecidableEq κ] → Op κ → Prop
+inductive Reach {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] (ρ₀ : QubitOp ι₀) :
+    (κ : Type) → [Fintype κ] → [DecidableEq κ] → QubitOp κ → Prop
   | input : Reach ρ₀ ι₀ ρ₀
   | prepare (κ : Type) [Fintype κ] [DecidableEq κ] : Reach ρ₀ κ (zeroState κ)
   | tensor {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]
-      {X : Op κ} {Y : Op μ} : Reach ρ₀ κ X → Reach ρ₀ μ Y → Reach ρ₀ (κ ⊕ μ) (tensorOp X Y)
-  | clifford {κ : Type} [Fintype κ] [DecidableEq κ] {X U : Op κ} :
+      {X : QubitOp κ} {Y : QubitOp μ} : Reach ρ₀ κ X → Reach ρ₀ μ Y
+        → Reach ρ₀ (κ ⊕ μ) (tensorOp X Y)
+  | clifford {κ : Type} [Fintype κ] [DecidableEq κ] {X U : QubitOp κ} :
       IsClifford U → Reach ρ₀ κ X → Reach ρ₀ κ (U * X * Uᴴ)
   | measure {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]
-      {X : Op (κ ⊕ μ)} (s : μ → F2) :
+      {X : QubitOp (κ ⊕ μ)} (s : μ → F2) :
       Reach ρ₀ (κ ⊕ μ) X → Reach ρ₀ κ ((embed κ s)ᴴ * X * embed κ s)
   | relabel {κ κ' : Type} [Fintype κ] [DecidableEq κ] [Fintype κ'] [DecidableEq κ']
-      {X : Op κ} (e : κ ≃ κ') :
+      {X : QubitOp κ} (e : κ ≃ κ') :
       Reach ρ₀ κ X → Reach ρ₀ κ' (relabelMat e * X * (relabelMat e)ᴴ)
-  | add {κ : Type} [Fintype κ] [DecidableEq κ] {X Y : Op κ} :
+  | add {κ : Type} [Fintype κ] [DecidableEq κ] {X Y : QubitOp κ} :
       Reach ρ₀ κ X → Reach ρ₀ κ Y → Reach ρ₀ κ (X + Y)
-  | smul {κ : Type} [Fintype κ] [DecidableEq κ] {X : Op κ} {c : ℝ} :
+  | smul {κ : Type} [Fintype κ] [DecidableEq κ] {X : QubitOp κ} {c : ℝ} :
       0 ≤ c → Reach ρ₀ κ X → Reach ρ₀ κ ((c : ℂ) • X)
 
 /-- Every operator reachable by stabilizer operations from `ρ₀ ∈ B` is a nonnegative multiple
 of an element of `B` (Theorem 1 of arXiv:2611.34872, all items together). -/
-theorem Reach.isInCone {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op ι₀}
-    (h₀ : ρ₀ ∈ boundSet ι₀) {κ : Type} [Fintype κ] [DecidableEq κ] {X : Op κ}
+theorem Reach.isInCone {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : QubitOp ι₀}
+    (h₀ : ρ₀ ∈ boundSet ι₀) {κ : Type} [Fintype κ] [DecidableEq κ] {X : QubitOp κ}
     (hX : Reach ρ₀ κ X) : IsInCone (boundSet κ) X := by
   induction hX with
   | input => exact ⟨1, zero_le_one, ρ₀, h₀, by simp⟩
@@ -101,7 +102,7 @@ nonnegative multiple of a stabilizer state (an element of `STAB_1`). -/
 theorem bound_magic {ι : Type} [Fintype ι] [DecidableEq ι] (hn : 3 ≤ Fintype.card ι)
     (hodd : Odd (Fintype.card ι)) :
     rhoB ι ∉ stabSet ι ∧
-      ∀ X : Op Unit, Reach (rhoB ι) Unit X →
+      ∀ X : QubitOp Unit, Reach (rhoB ι) Unit X →
         ∃ c : ℝ, 0 ≤ c ∧ ∃ ρ ∈ stabSet Unit, X = (c : ℂ) • ρ := by
   refine ⟨rhoB_not_mem_stabSet hn hodd, fun X hX => ?_⟩
   obtain ⟨c, hc, ρ, hρ, rfl⟩ := hX.isInCone (rhoB_mem_boundSet (by omega))

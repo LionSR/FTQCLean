@@ -148,22 +148,22 @@ operator within distance `δ + 1` of each of its defects. -/
 theorem tqoTwo (hL4 : 4 ≤ L) {Λ : ℕ} (hΛ : 2 ≤ Λ) (hL : 3 * Λ + 3 ≤ L) (K : Finset (V L))
     (δ : ℕ) (hδ : δ ≤ Λ) (hK : (cubicCode L hL4).CDiam K δ)
     (hn : (cubicCode L hL4).Neutral Λ K) :
-    ∃ O, H O = LogBarrier.ind K ∧
+    ∃ O, H O = F2.indicator K ∧
       ∀ i : Q L, O i ≠ 0 → ∀ c ∈ K, cubeDist i.2 c ≤ δ + 1 := by
   obtain ⟨O, hO, hOd⟩ := hn
-  replace hO : H O = LogBarrier.ind K := hO
+  replace hO : H O = F2.indicator K := hO
   rcases K.eq_empty_or_nonempty with rfl | ⟨c₀, hc₀⟩
-  · exact ⟨0, by rw [map_zero]; funext c; simp [LogBarrier.ind], fun i hi => absurd rfl hi⟩
+  · exact ⟨0, by rw [map_zero]; funext c; simp [F2.indicator], fun i hi => absurd rfl hi⟩
   have hO0 : H O ≠ 0 := by
     intro h
     have := congrFun hO c₀
     rw [h] at this
-    simp [LogBarrier.ind, hc₀] at this
+    simp [F2.indicator, hc₀] at this
   obtain ⟨a, ha⟩ := exists_corner_of_diam hL4 (by omega) hOd
   obtain ⟨g, hg, hsupp⟩ := tqo_two (Lt := Λ) hΛ (by omega) ha hO0
   have hset : {c | H O c ≠ 0} = (K : Set (V L)) := by
     ext c
-    simp [hO, LogBarrier.ind]
+    simp [hO, F2.indicator]
   obtain ⟨b, hb⟩ := exists_corner (M := K) (δ := δ) (by omega) hK
   refine ⟨O + g, by rw [map_add, H_S (by omega) hg, add_zero, hO], fun i hi c hc => ?_⟩
   have hx := hsupp i hi

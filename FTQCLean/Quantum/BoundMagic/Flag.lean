@@ -83,7 +83,7 @@ theorem isKraus_pauliChannel {p : Symp ι F2 → ℝ} (hp : ∀ v, 0 ≤ p v) :
 /-- If the Pauli eigenvalues of `E` vanish on every Pauli operator with an odd number of `Y`
 factors, then `E(Xᵀ) = E(X)`. -/
 theorem pauliChannel_transpose_of_eigenvalue (p : Symp ι F2 → ℝ)
-    (h : ∀ a, theta a = -1 → eigenvalue p a = 0) (X : Op ι) :
+    (h : ∀ a, theta a = -1 → eigenvalue p a = 0) (X : QubitOp ι) :
     pauliChannel p Xᵀ = pauliChannel p X := by
   conv_lhs => rw [Pauli.eq_sum_trace_smul_toMatrix_herm X]
   conv_rhs => rw [Pauli.eq_sum_trace_smul_toMatrix_herm X]
@@ -318,7 +318,7 @@ theorem flagRates_nonneg (v : Symp ι F2) : 0 ≤ flagRates ι v := by
     (mul_nonneg (div_nonneg (by positivity) hD.le) (by split_ifs <;> norm_num))
 
 /-- The flag channel commutes with the transposition in the strong sense `F(Xᵀ) = F(X)`. -/
-theorem pauliChannel_flagRates_transpose (X : Op ι) :
+theorem pauliChannel_flagRates_transpose (X : QubitOp ι) :
     pauliChannel (flagRates ι) Xᵀ = pauliChannel (flagRates ι) X :=
   pauliChannel_transpose_of_eigenvalue _ (eigenvalue_flagRates_of_theta hn) X
 
@@ -329,7 +329,7 @@ theorem isPPTPauli_flagRates : IsPPTPauli (flagRates ι) where
   nonneg := flagRates_nonneg hn
   sum_eq_one := sum_flagRates hn
   ppt := by
-    have : (fun X : Op ι => (pauliChannel (flagRates ι) X)ᵀ) = pauliChannel (flagRates ι) :=
+    have : (fun X : QubitOp ι => (pauliChannel (flagRates ι) X)ᵀ) = pauliChannel (flagRates ι) :=
       funext fun X => by rw [transpose_pauliChannel, pauliChannel_flagRates_transpose hn]
     rw [this]
     exact isKraus_pauliChannel (flagRates_nonneg hn)

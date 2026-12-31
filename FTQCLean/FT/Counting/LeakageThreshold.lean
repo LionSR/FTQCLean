@@ -326,7 +326,7 @@ a mechanism persists in time. The root count also saves a factor of `d`. -/
 theorem failureMass_le_of_distance (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (M ω)) {q : ℝ}
-    (noise : IsLocalStochastic (mechanismLaw M w) (fun _ => q)) {d Δ : ℕ}
+    (noise : IsLocalStochastic (fiberWeight M w) (fun _ => q)) {d Δ : ℕ}
     (hd : 1 ≤ d) (dist : ∀ F K, Explains fp F K →
       records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 →
       CircuitLogicalFailure hL F (emptyAssignment L T) → d ≤ K.card)
@@ -353,8 +353,8 @@ theorem failureMass_le_of_distance (hL : 2 ≤ L) (fp : X → Finset (ChargedLoc
       apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun ω _ _ => hw ω)
       intro ω hf
       exact mem_filter.mpr ⟨mem_univ _, sub ω (mem_filter.mp hf).2⟩
-    _ = ∑ S with bad S, mechanismLaw M w S := by
-      unfold mechanismLaw
+    _ = ∑ S with bad S, fiberWeight M w S := by
+      unfold fiberWeight
       rw [Finset.sum_fiberwise_eq_sum_filter]
       simp
     _ ≤ _ := H.prob_exists_halfFaulty_connected_le_div_dist (Δ := Δ) hΔ hΔ1 hd noise hr
@@ -368,7 +368,7 @@ footprint have at most `m` locations and let the overlap graph of footprints hav
 theorem failureMass_le (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (M ω)) {q : ℝ}
-    (noise : IsLocalStochastic (mechanismLaw M w) (fun _ => q)) {m Δ : ℕ}
+    (noise : IsLocalStochastic (fiberWeight M w) (fun _ => q)) {m Δ : ℕ}
     (hm : ∀ x, (fp x).card ≤ m) (hm1 : 1 ≤ m)
     (hΔ : ∀ x, ((graph (detectorOverlap hL T) fp).neighborFinset x).card ≤ Δ) (hΔ1 : 1 ≤ Δ)
     (hr : 2 * Real.exp 1 * Δ * Real.sqrt q < 1) :
@@ -423,13 +423,13 @@ is local stochastic with rate `k * q ^ (1 / m)`. -/
 theorem supportLaw_isLocalStochastic {Ω : Type*} [Fintype Ω] (fp : X → Finset (ChargedLocation L T))
     (A : Ω → FaultAssignment L T) (M : Ω → Finset X) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
     (hexp : ∀ ω, Explains fp (A ω) (M ω)) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (noise : IsLocalStochastic (mechanismLaw M w) (fun _ => q)) {m k : ℕ} (hm1 : 1 ≤ m)
+    (noise : IsLocalStochastic (fiberWeight M w) (fun _ => q)) {m k : ℕ} (hm1 : 1 ≤ m)
     (hm : ∀ x, (fp x).card ≤ m) (hk : ∀ i, (univ.filter fun x => i ∈ fp x).card ≤ k) :
     IsLocalStochastic (supportLaw A w) (fun _ => k * q ^ ((1 : ℝ) / m)) where
   nonneg S := sum_nonneg fun ω _ => hw ω
   sum_eq_one := by
     rw [← noise.sum_eq_one]
-    unfold supportLaw mechanismLaw
+    unfold supportLaw fiberWeight
     rw [Finset.sum_fiberwise (univ : Finset Ω) (fun ω => occupiedSites (A ω)) w,
       Finset.sum_fiberwise (univ : Finset Ω) M w]
   sum_superset_le R := by
@@ -439,13 +439,13 @@ theorem supportLaw_isLocalStochastic {Ω : Type*} [Fintype Ω] (fp : X → Finse
       rw [Finset.sum_fiberwise_eq_sum_filter]
       simp
     have mid : ∑ ω with R ⊆ occupiedSites (A ω), w ω ≤
-        ∑ F with R ⊆ F.biUnion fp, mechanismLaw M w F := by
+        ∑ F with R ⊆ F.biUnion fp, fiberWeight M w F := by
       calc _ ≤ ∑ ω with R ⊆ (M ω).biUnion fp, w ω := by
             apply sum_le_sum_of_subset_of_nonneg _ fun ω _ _ => hw ω
             intro ω hω
             exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hω).2.trans (hexp ω)⟩
         _ = _ := by
-          unfold mechanismLaw
+          unfold fiberWeight
           rw [Finset.sum_fiberwise_eq_sum_filter]
           simp
     let choices := Fintype.piFinset fun i : R => univ.filter fun x => i.val ∈ fp x
@@ -481,7 +481,7 @@ theorem supportLaw_isLocalStochastic {Ω : Type*} [Fintype Ω] (fp : X → Finse
       rw [one_div_mul_eq_div, div_le_iff₀ hm0]
       exact_mod_cast (by rw [mul_comm] at hfib; exact hfib)
     calc ∑ S with R ⊆ S, supportLaw A w S
-        ≤ ∑ F with R ⊆ F.biUnion fp, mechanismLaw M w F := lhs ▸ mid
+        ≤ ∑ F with R ⊆ F.biUnion fp, fiberWeight M w F := lhs ▸ mid
       _ ≤ ∑ S ∈ family, ∏ _x ∈ S, q := cover
       _ ≤ ∑ c ∈ choices, ∏ _x ∈ univ.image c, q :=
           sum_image_le_sum_of_nonneg _ _ (fun S => ∏ _x ∈ S, q) fun S => prod_nonneg fun _ _ => hq0
@@ -623,13 +623,13 @@ minimum-mechanism estimate fails with probability at most
 theorem failureMass_le (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
-    {p pL : ℝ} (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    {p pL : ℝ} (noise : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (hr : 2 * Real.exp 1 * degreeBound ℓ * Real.sqrt (max p pL) < 1) :
     Mechanism.failureMass hL (footprint ℓ) A w ≤
       (Fintype.card (Mech L T) : ℝ) / (Real.exp 1 * degreeBound ℓ) *
       (2 * Real.exp 1 * degreeBound ℓ * Real.sqrt (max p pL)) ^ ((L + 7 * ℓ - 1) / (7 * ℓ)) /
       (1 - 2 * Real.exp 1 * degreeBound ℓ * Real.sqrt (max p pL)) := by
-  have noise' : IsLocalStochastic (Mechanism.mechanismLaw M w) (fun _ => max p pL) :=
+  have noise' : IsLocalStochastic (fiberWeight M w) (fun _ => max p pL) :=
     noise.mono fun x => by cases x <;> simp [rate]
   exact Mechanism.failureMass_le hL (footprint ℓ) A M w hw hexp noise' (card_footprint_le hℓ)
     (by omega) (graph_degree_le hL hℓ) (one_le_degreeBound hℓ) hr
@@ -650,7 +650,7 @@ theorem unaware_failureMass_le (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
     {p pL : ℝ} (hp0 : 0 ≤ p) (hq1 : max p pL ≤ 1)
-    (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (noise : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (hr : 2 * Real.exp 1 * 115200 *
       Real.sqrt ((2 * ℓ + 1 : ℕ) * max p pL ^ ((1 : ℝ) / (7 * ℓ : ℕ))) < 1) :
     circuitFailureMass hL A w ≤
@@ -659,7 +659,7 @@ theorem unaware_failureMass_le (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
         Real.sqrt ((2 * ℓ + 1 : ℕ) * max p pL ^ ((1 : ℝ) / (7 * ℓ : ℕ)))) ^ L /
       (1 - 2 * Real.exp 1 * 115200 *
         Real.sqrt ((2 * ℓ + 1 : ℕ) * max p pL ^ ((1 : ℝ) / (7 * ℓ : ℕ)))) := by
-  have noise' : IsLocalStochastic (Mechanism.mechanismLaw M w) (fun _ => max p pL) :=
+  have noise' : IsLocalStochastic (fiberWeight M w) (fun _ => max p pL) :=
     noise.mono fun x => by cases x <;> simp [rate]
   have support := Mechanism.supportLaw_isLocalStochastic (footprint ℓ) A M w hw hexp
     (le_max_of_le_left hp0) hq1 noise' (m := 7 * ℓ) (by omega) (card_footprint_le hℓ)
@@ -675,7 +675,7 @@ theorem failureMass_tendsto_zero {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {T : ℕ → ℕ
     (M : ∀ n, Ω n → Finset (Mech (n + 2) (T n))) (w : ∀ n, Ω n → ℝ)
     (hw : ∀ n ω, 0 ≤ w n ω)
     (hexp : ∀ n ω, Mechanism.Explains (footprint ℓ) (A n ω) (M n ω)) {p pL : ℝ}
-    (hp : 0 ≤ p) (noise : ∀ n, IsLocalStochastic (Mechanism.mechanismLaw (M n) (w n)) (rate p pL))
+    (hp : 0 ≤ p) (noise : ∀ n, IsLocalStochastic (fiberWeight (M n) (w n)) (rate p pL))
     (small : max p pL < ((2 * Real.exp 1 * degreeBound ℓ) ^ 2)⁻¹) {c : ℝ} {d : ℕ}
     (time : ∀ n, (T n : ℝ) ≤ c * ((n + 2 : ℕ) : ℝ) ^ d) :
     Tendsto (fun n => Mechanism.failureMass (L := n + 2) (by omega) (footprint ℓ) (A n) (w n))

@@ -58,7 +58,8 @@ theorem fidelity_le_one (C : CapacityCode N n M) (S : Finset (Fin n))
 omit [DecidableEq α] in
 theorem expand (C : CapacityCode N n M) (ht : 0 ≤ t) (ht' : t ≤ 1)
     (hmix : N.map = (mix2 t G A).map) :
-    C.fidelity = ∑ x : Fin n → Bool, weight (law t) x * fidelity C G A (lost x) := by
+    C.fidelity = ∑ x : Fin n → Bool, DiscreteEntropy.iid (bernoulliWeight t) x * fidelity C G A
+        (lost x) := by
   let Λ (S : Finset (Fin n)) := (C.dec.comp ((patternChannel G A S).comp C.enc)).map
   have h : C.channel = ∑ S : Finset (Fin n), (erasureWeight t S : ℂ) • Λ S := by
     refine LinearMap.ext fun ρ => ?_
@@ -126,7 +127,7 @@ theorem strong_converse_of_mix (ht : 0 ≤ t) (ht' : t ≤ 1) (hG : G.IsTP)
   obtain ⟨b,D,hb,hD,h⟩ := choices_exponential β hhi
   let J := opposite ht ht'
   let c (a : Bool) := if a then log (Fintype.card β) else 0
-  have hc : ∑ a, law t a * c a < g := by simpa [law,c] using hlo
+  have hc : ∑ a, bernoulliWeight t a * c a < g := by simpa [bernoulliWeight,c] using hlo
   obtain ⟨b',hb',h'⟩ := iid_mean_le J.marginal_nonneg J.total hc
   refine ⟨min b b',D+1,lt_min hb hb',by positivity,?_⟩
   intro n M C hm

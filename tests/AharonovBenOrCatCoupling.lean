@@ -100,7 +100,7 @@ example (ρ : Matrix (Bool × W) (Bool × W) ℂ)
   simp only [map_zero, zero_sub, badWord_parity, eq_self, ite_true, Cat.parityCode_card,
     Fintype.card_fin, pow_one, Nat.cast_ofNat]
 
-example : reportVote (2 : ZMod 3) 0 0 = 0 := by decide
+example : FTQCLean.Classical.StoredControl.vote (2 : ZMod 3) 0 0 = 0 := by decide
 
 private def terminalShift : Error :=
   ⟨fun s => if s = .inl (some 0) then 1 else 0, 0, 0⟩

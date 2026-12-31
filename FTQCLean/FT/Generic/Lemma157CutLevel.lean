@@ -256,7 +256,7 @@ theorem exists_passes_of_idle {k : ℕ} {f : B × W → Matrix Lb Lb ℂ}
     (hf : ∀ x, f x ≠ 1 → (K.cdata C).Hits (Fc K C F') (aft K C k) x) {s : (B → Rb) → ℂ}
     (hs : Passes K.code (Rk K C F' D k) s) (S : Finset B)
     (hS : ∀ b ∈ S, ∃ u, FU C k b u ∧ u ∉ D ∧ K.Idle Q (C.prog.sh u)) :
-    ∃ s', (∀ φ, bdec K.code (piKron (blkPart S f)) *ᵥ tens φ s = tens φ s') ∧
+    ∃ s', (∀ φ, bdec K.code (piKron (blkPart S f)) *ᵥ kronVec φ s = kronVec φ s') ∧
       Passes K.code (fun b r => b ∉ S ∧ Rk K C F' D k b r) s' := by
   induction S using Finset.induction_on with
   | empty =>
@@ -292,12 +292,12 @@ theorem exists_passes_of_idle {k : ℕ} {f : B × W → Matrix Lb Lb ℂ}
       have h4 := congrArg (dplace (B := B) (C.prog.pos u)) hY
       rw [dplace_mul, dplace_kronecker, dplace_kronecker, lift_one] at h4
       rw [piKron_blkPart_insert hb, bdec_mul, ← mulVec_mulVec, h1, piKron_eq_lift _ hbl, bdec_lift]
-      have h6 : tens φ s₁ = ((1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ lift (C.prog.pos u)
-          (K.code.gFilt univ fun c => lead K C F' u (C.prog.pos u c))) *ᵥ tens φ s₁ := by
-        rw [kronecker_mulVec_tens, one_mulVec, h3]
+      have h6 : kronVec φ s₁ = ((1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ lift (C.prog.pos u)
+          (K.code.gFilt univ fun c => lead K C F' u (C.prog.pos u c))) *ᵥ kronVec φ s₁ := by
+        rw [kronecker_mulVec_kronVec, one_mulVec, h3]
       rw [h6, mulVec_mulVec]
-      refine (congrArg (· *ᵥ tens φ s₁) h4).trans ?_
-      rw [kronecker_mulVec_tens, one_mulVec]
+      refine (congrArg (· *ᵥ kronVec φ s₁) h4).trans ?_
+      rw [kronecker_mulVec_kronVec, one_mulVec]
     · have hb' : b' ≠ C.prog.pos u c := fun h' => h.1 (h' ▸ mem_insert_self _ _)
       have h5 : BlockCode.place1 b' (K.code.filt r) * lift (C.prog.pos u) Y =
           lift (C.prog.pos u) Y * BlockCode.place1 b' (K.code.filt r) :=
@@ -370,7 +370,7 @@ theorem logical_comm_of_idle {k : ℕ} {f : B × W → Matrix Lb Lb ℂ}
     obtain ⟨s', h3, -⟩ := exists_passes_of_idle hD hK hf hs S hS
     rw [hX] at h3
     change ((U ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) * X) *ᵥ _ = (X * _) *ᵥ _
-    rw [← mulVec_mulVec, ← mulVec_mulVec, h3, kronecker_mulVec_tens, kronecker_mulVec_tens,
+    rw [← mulVec_mulVec, ← mulVec_mulVec, h3, kronecker_mulVec_kronVec, kronecker_mulVec_kronVec,
       one_mulVec, one_mulVec, h3]
   have h3 : ((U ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) * X) *ᵥ y =
       (X * (U ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ))) *ᵥ y := h2 hy
@@ -392,7 +392,7 @@ theorem logical_mem_inv {k : ℕ} (U : Matrix (B → Lb') (B → Lb') ℂ)
     refine Submodule.span_le.2 ?_
     rintro _ ⟨g, v, s, hg, hv, hs, rfl⟩
     change (U ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) *ᵥ _ ∈ Inv _ _ _ _
-    rw [kronecker_mulVec_tens, one_mulVec, mulVec_mulVec]
+    rw [kronecker_mulVec_kronVec, one_mulVec, mulVec_mulVec]
     refine Submodule.subset_span ⟨fun _ => 1, (U * piKron g) *ᵥ v, s, fun _ _ => rfl, mem_act
       (Submodule.mul_mem_mul (Submodule.mem_span_singleton_self U)
         (Submodule.subset_span ⟨g, fun b hb => ?_, rfl⟩)) hv, hs, by rw [piKron_one, one_mulVec]⟩

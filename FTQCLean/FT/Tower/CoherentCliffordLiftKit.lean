@@ -83,12 +83,12 @@ theorem sstep_of_zero (β h p : Bool) (op : Op Q) (w : (Q → F2) × (Q → F2))
   | prep q =>
     obtain ⟨h1, h2⟩ := hw q (by simp [opSupp])
     refine ⟨?_, fun _ _ => ⟨rfl, rfl⟩, ?_⟩
-    · cases β <;> simp [h1, h2] <;> rfl
+    · cases β <;> simp [h1, h2]
     · cases β <;> simp [h1, h2]
   | meas q =>
     obtain ⟨h1, h2⟩ := hw q (by simp [opSupp])
     refine ⟨?_, fun _ _ => ⟨rfl, rfl⟩, ?_⟩
-    · cases β <;> simp [h1, h2] <;> rfl
+    · cases β <;> simp [h1, h2]
     · cases β <;> simp
   | cnot c t hct =>
     obtain ⟨c1, c2⟩ := hw c (by simp [opSupp])

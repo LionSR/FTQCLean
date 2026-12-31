@@ -123,7 +123,7 @@ def splitRef (M : Model P S O) (h : History P S O T) (x : (O → F2) × (S → F
 /-- **The quantity a split must learn**: the parity of the seam checks at the moment of the cut,
 which fixes the Pauli frame of the two outgoing patches (Horsman et al., arXiv:1111.4022, §3). -/
 def splitBit (M : Model P S O) (h : History P S O T) (x : (O → F2) × (S → F2)) : F2 :=
-  bit (splitRef M h x).2
+  F2.parity (splitRef M h x).2
 
 omit [Fintype P] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 /-- **The duality between splits and merges** (DKLP §4.2: the spacetime decoding problem has no

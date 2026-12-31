@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.SyndromeQueries
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -149,15 +150,10 @@ theorem strip (x : Fin n → Bool) (hw : weight h n z x ≠ 0) (j : Fin n) :
       rw [ht, sum_filter, add_assoc] at hh
       simpa only [Fin.succ_le_succ_iff, Fin.tail] using hh
 
-def support (x : Fin n → Bool) := univ.filter fun i => x i = true
-
-@[simp] theorem mem_support {x : Fin n → Bool} {i : Fin n} :
-    i ∈ support x ↔ x i = true := by simp [support]
-
 theorem flip_support (x : Fin n → Bool) :
-    support (flip n x) = univ \ support x := by
+    Fintype.trueSet (flip n x) = univ \ Fintype.trueSet x := by
   ext i
-  rw [mem_support, mem_sdiff, mem_support]
+  rw [Fintype.mem_trueSet, mem_sdiff, Fintype.mem_trueSet]
   change (!x i) = true ↔ _
   simp
 
@@ -189,7 +185,7 @@ theorem prior_nonneg (hp : 0 ≤ p) (hp' : p ≤ 1) (j i : Fin n) (a : Bool) :
   ite_nonneg (ite_nonneg hp (sub_nonneg.mpr hp')) (by norm_num)
 
 theorem prior_sum (p : ℝ) (j : Fin n) {T : Finset (Fin n)} (ht : T ⊆ Iic j) :
-    ∑ x : Fin n → Bool with T ⊆ support x, ∏ i, prior p j i (x i) = p ^ #T := by
+    ∑ x : Fin n → Bool with T ⊆ Fintype.trueSet x, ∏ i, prior p j i (x i) = p ^ #T := by
   let g := fun (i : Fin n) (a : Bool) => if i ∈ T → a = true then prior p j i a else 0
   have he (i : Fin n) : ∑ a, g i a = if i ∈ T then p else 1 := by
     rw [Fintype.sum_bool]
@@ -203,9 +199,9 @@ theorem prior_sum (p : ℝ) (j : Fin n) {T : Finset (Fin n)} (ht : T ⊆ Iic j) 
   rw [Fintype.prod_sum] at hl
   rw [← hl, sum_filter]
   refine sum_congr rfl fun x _ => ?_
-  have hx : T ⊆ support x ↔ ∀ i ∈ univ, i ∈ T → x i = true := by
-    simp only [mem_univ, forall_const, subset_iff, mem_support]
-  by_cases h : T ⊆ support x
+  have hx : T ⊆ Fintype.trueSet x ↔ ∀ i ∈ univ, i ∈ T → x i = true := by
+    simp only [mem_univ, forall_const, subset_iff, Fintype.mem_trueSet]
+  by_cases h : T ⊆ Fintype.trueSet x
   · simp only [g, prod_ite_zero, ite_eq_left h, ite_eq_left (hx.mp h)]
   · simp only [g, prod_ite_zero, ite_eq_right h, ite_eq_right (mt hx.mpr h)]
 
@@ -266,7 +262,7 @@ theorem mass_bound [NeZero b] (hh : 0 < h) (hu : 1 ≤ u) (n : ℕ) :
 The future is summed with unbiased weights. -/
 theorem mask_law [NeZero b] (hh : 0 < h) (hp : 0 ≤ p) (hp' : p ≤ 1) (hu : 1 ≤ u)
     (h₁ : 1 / 2 ≤ b * u * p) (h₀ : 1 / 2 ≤ b * u⁻¹ * (1 - p)) (n : ℕ) :
-    MaskLaw (n := n) b n support (law h) (mass b h n u) p := by
+    MaskLaw (n := n) b n Fintype.trueSet (law h) (mass b h n u) p := by
   obtain ⟨hpos, hle⟩ := mass_bound (b := b) hh hu n
   refine ⟨law_nonneg hh, law_total hh n, hpos.le, hle, hp, fun j T ht => ?_⟩
   rw [min_eq_left j.isLt.le, ← prior_sum p j ht, mul_sum, mul_sum]
@@ -299,7 +295,7 @@ theorem odds_bounds [NeZero b] (hp : 0 ≤ p) (hp' : p ≤ 1 / 2) :
 
 theorem critical [NeZero b] (hh : 0 < h) (hp : 0 ≤ p) (hp' : p ≤ 1 / 2)
     (hc : 1 ≤ base b p) (n : ℕ) :
-    MaskLaw (n := n) b n support (law h) (mass b h n (odds b p)) p := by
+    MaskLaw (n := n) b n Fintype.trueSet (law h) (mass b h n (odds b p)) p := by
   have hu := (odds_bounds (b := b) hp hp').1
   refine mask_law hh hp (by linarith) hu ?_ ?_ n
   · have hs := one_le_pow₀ hc (n := 2)
@@ -318,7 +314,7 @@ including those that know the law and use the full syndrome. -/
 theorem miss (hh : 0 < h) (hp : 0 ≤ p) (hp' : p ≤ 1 / 2) (hc : 1 ≤ base b p)
     (δ : (Node b n n → F2) → F2) :
     mass b h n (odds b p) / 2 ≤ risk (H b n n) (root b n n)
-      (along b n support (law h) (mass b h n (odds b p))) δ := by
+      (along b n Fintype.trueSet (law h) (mass b h n (odds b p))) δ := by
   unfold risk
   have hw := critical hh hp hp' hc n
   have his := hw.paired (flip n) (law_flip h)

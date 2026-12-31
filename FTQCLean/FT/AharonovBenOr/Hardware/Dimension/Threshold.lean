@@ -205,14 +205,14 @@ variable {a : Adapter Q T} {U : Space Q B A} {V : Space T B A}
 theorem selection (h : Fits a.cut U V)
     (hf : Insensitive U h.output f) (z : O) {M : Act T B A}
     (hm : M ∈ V) :
-    test (f ∘ a.output) z * M ∈
+    Matrix.fiberProj (f ∘ a.output) z * M ∈
       a.cut.through h.input h.output (selected f z U) := by
   let W := a.cut.through h.input h.output (selected f z U)
-  let D : Act T B B := test (f ∘ a.output) z
+  let D : Act T B B := Matrix.fiberProj (f ∘ a.output) z
   refine Submodule.span_induction (p := fun (N : Act T B A) _ => D * N ∈ W)
     ?_ ?_ ?_ ?_ (h.inside hm)
   · rintro _ ⟨L, R, G, hl, hr, hg, rfl⟩
-    have he : D * (bank R * G) = bank R * (test f z * G) := by
+    have he : D * (bank R * G) = bank R * (Matrix.fiberProj f z * G) := by
       refine test_through (f := f ∘ a.output) ?_
       intro x y b hx hy
       exact hf _ _ ⟨G, hg, b, hy⟩ (Adapter.agree hr hx)

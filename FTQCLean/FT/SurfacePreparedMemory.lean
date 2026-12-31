@@ -34,14 +34,14 @@ open Initialization (chain)
 
 variable {u : Line m} {D : R → EndDraw m} {v : Relay.Row m}
 
-theorem lift_phase {x y : Bell.Op (Patches m)} (i j : Fin n) (h : Scanned.Phase x y) :
+theorem lift_phase {x y : QubitOp (Patches m)} (i j : Fin n) (h : Scanned.Phase x y) :
     Scanned.Phase (PatchRegister.lift i j x) (PatchRegister.lift i j y) := by
   obtain ⟨c, hc, rfl⟩ := h
   refine ⟨c, hc, ?_⟩
   ext u v
   simp only [PatchRegister.lift, Matrix.smul_apply, smul_eq_mul, mul_assoc]
 
-theorem rotate_phase {x y : Bell.Op (Patches m)} (g : Pair n) (h : Scanned.Phase x y) :
+theorem rotate_phase {x y : QubitOp (Patches m)} (g : Pair n) (h : Scanned.Phase x y) :
     Scanned.Phase (g.oriented x) (g.oriented y) := by
   unfold Pair.oriented
   split

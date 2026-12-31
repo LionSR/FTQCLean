@@ -339,14 +339,14 @@ theorem prepT_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
       (ES_mono (Nat.zero_le (∑ b, r b)) Submodule.subset_span k3)
     rintro _ ⟨_, rfl, rfl⟩
     refine ⟨1, _, ⟨_, ⟨0, ⟨rfl, c, rfl⟩, fun h => absurd h Bool.false_ne_true⟩, rfl⟩, ?_⟩
-    change on1 _ (MLoc.ketbra MLoc.tAmp c) * trB eL _ = _
+    change on1 _ (Matrix.ketbra MLoc.tAmp c) * trB eL _ = _
     rw [← one_smul ℂ (on1 _ _)]
     exact mul_trB_eq _ g (smul_on1_tr ha _ _)
   · rintro _ ⟨x, _, ⟨L, hL, rfl⟩, rfl⟩
     have h5 : (2 : ℂ) • (iot x * (on1 ((), (g a).2)
-        (MLoc.ketbra (fun y => if y = 0 then 1 else 0) c) * L)) ∈ Submodule.span ℂ
+        (Matrix.ketbra (fun y => if y = 0 then 1 else 0) c) * L)) ∈ Submodule.span ℂ
           {K : Matrix ((Fin 2 × Unit) × lam → F2) (B → Lb) ℂ | ∃ x, ∃ L ∈
-            (fun L => on1 ((), (g a).2) (MLoc.ketbra (fun y => if y = 0 then 1 else 0) c) * L) ''
+            (fun L => on1 ((), (g a).2) (Matrix.ketbra (fun y => if y = 0 then 1 else 0) c) * L) ''
               {trB eL (e₁ (g a).1 ha)}, K = iot x * L} :=
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, _, ⟨L, hL, rfl⟩, rfl⟩)
     refine (congrArg (· ∈ Submodule.span ℂ _) ?_).mpr h5
@@ -371,7 +371,7 @@ theorem cnot_sim_aux {N : Type} [Fintype N] [DecidableEq N] {e : N ≃ B} {n₀ 
     M * encCol (lay cl F z₀ eL) ρ ∈ outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
       (cur eL g ((MLoc.cnot (eQ e g n) (eQ e g m) : MLoc Q Bc).logSet θ b)) := by
   refine cg_sim (C₀ := 1) (c := 2 * (1 + Complex.I))
-    (L := DepthOne.permM (cnotMap (eQ e g n) (eQ e g m))) hF hd ?_ (fun _ _ => rfl) h hs hρ
+    (L := DepthOne.permM (F2.cnotMap (eQ e g n) (eQ e g m))) hF hd ?_ (fun _ _ => rfl) h hs hρ
     ⟨0, ⟨rfl, rfl⟩, fun h => absurd h Bool.false_ne_true⟩ ?_
   · intro Pl hPl
     simp only [cnP, List.mem_cons, List.not_mem_nil, or_false] at hPl

@@ -29,12 +29,6 @@ section
 
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [Fintype E] [DecidableEq E]
 
-/-- The squared norm of a data state. -/
-noncomputable def nsq (w : (ι → F2) → ℂ) : ℝ := ∑ d, Complex.normSq (w d)
-
-theorem nsq_smul (a : ℂ) (w : (ι → F2) → ℂ) : nsq (a • w) = Complex.normSq a * nsq w := by
-  simp [nsq, Complex.normSq_mul, Finset.mul_sum]
-
 theorem normSq_projX (s b : F2) : Complex.normSq (projX s b 0) = 1 / 4 := by
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [projX, Complex.normSq] <;> norm_num
@@ -77,13 +71,13 @@ theorem tree_outcome (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ =
     (hes : es.Nodup) (hall : ∀ e, e ∈ es)
     (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
     (htree : IsTreeFrom {r} gs) (v : (ι → F2) → ℂ) :
-    ∑ m, nsq (slice ((Check.tree U hU ends sign r gs hl supp hsupp es hes hall).ideal
+    ∑ m, vecNormSq (slice ((Check.tree U hU ends sign r gs hl supp hsupp es hes hall).ideal
         (Check.tree U hU ends sign r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m) =
       (1 / 2) ^ ((r :: gs.map Prod.snd).toFinset.card + 1) *
-        nsq (v + (∏ q ∈ (r :: gs.map Prod.snd).toFinset, if sign q = 0 then (1 : ℂ) else -1) •
+        vecNormSq (v + (∏ q ∈ (r :: gs.map Prod.snd).toFinset, if sign q = 0 then (1 : ℂ) else -1) •
           ((Check.tree U hU ends sign r gs hl supp hsupp es hes hall).measured *ᵥ v)) := by
   simp_rw [Check.tree_ideal_eq U hU ends sign r gs hl supp hsupp es hes hall hends htree v,
-    nsq_smul]
+    vecNormSq_smul]
   rw [← Finset.sum_mul]
   congr 1
   set n := (r :: gs.map Prod.snd).toFinset.card
@@ -195,10 +189,10 @@ theorem tree_accept (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 
     (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
     (htree : IsTreeFrom {r} gs) (v : (ι → F2) → ℂ) :
     ∑ s ∈ accSigns (r :: gs.map Prod.snd).toFinset,
-      ∑ m, nsq (slice ((Check.tree U hU ends s r gs hl supp hsupp es hes hall).ideal
+      ∑ m, vecNormSq (slice ((Check.tree U hU ends s r gs hl supp hsupp es hes hall).ideal
         (Check.tree U hU ends s r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m) =
-      nsq ((1 / 2 : ℂ) • (v + (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ
-        v)) := by
+      vecNormSq ((1 / 2 : ℂ) •
+        (v + (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ v)) := by
   set C := (r :: gs.map Prod.snd).toFinset with hC
   have hr : r ∈ C := List.mem_toFinset.2 List.mem_cons_self
   rw [Finset.sum_congr rfl fun s hs => tree_outcome U hU ends s r gs hl supp hsupp es hes hall
@@ -207,8 +201,8 @@ theorem tree_accept (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 
     fun s hs => (Finset.mem_filter.1 hs).2
   rw [Finset.sum_congr rfl fun s hs => by rw [heps s hs, one_smul]]
   change ∑ s ∈ accSigns C, (1 / 2 : ℝ) ^ (C.card + 1) *
-    nsq (v + (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ v) = _
-  rw [Finset.sum_const, card_accSigns C hr, nsq_smul, nsmul_eq_mul, ← mul_assoc]
+    vecNormSq (v + (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ v) = _
+  rw [Finset.sum_const, card_accSigns C hr, vecNormSq_smul, nsmul_eq_mul, ← mul_assoc]
   congr 1
   have hpos : 0 < C.card := Finset.card_pos.2 ⟨r, hr⟩
   obtain ⟨n, hn⟩ : ∃ n, C.card = n + 1 := ⟨C.card - 1, by omega⟩
@@ -229,9 +223,9 @@ theorem tree_accept_eig (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)�
     (htree : IsTreeFrom {r} gs) {v : (ι → F2) → ℂ}
     (hv : (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ v = v) :
     ∑ s ∈ accSigns (r :: gs.map Prod.snd).toFinset,
-      ∑ m, nsq (slice ((Check.tree U hU ends s r gs hl supp hsupp es hes hall).ideal
+      ∑ m, vecNormSq (slice ((Check.tree U hU ends s r gs hl supp hsupp es hes hall).ideal
         (Check.tree U hU ends s r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m) =
-      nsq v := by
+      vecNormSq v := by
   rw [tree_accept U hU ends r gs hl supp hsupp es hes hall hends htree v, hv, ← two_smul ℂ v,
     smul_smul]
   norm_num
@@ -262,9 +256,9 @@ with eigenvalue `+1` with certainty**, summed over the accepted strings of outco
 theorem gCheck_accept {v : (ι → F2) → ℂ}
     (hv : compress (κ := B) (gCheck L t c ht htN U hU T hT R).measured *ᵥ v = v) :
     ∑ s ∈ accSigns (lab L t c 0 :: (gGrow L t c).map Prod.snd).toFinset,
-      ∑ m, nsq (slice ((gCheckS L t c ht htN U hU T hT R s).ideal
+      ∑ m, vecNormSq (slice ((gCheckS L t c ht htN U hU T hT R s).ideal
         (gCheckS L t c ht htN U hU T hT R s).circuit *ᵥ input (ext (κ := B) v)) m) =
-      nsq (ext (κ := B) v) := by
+      vecNormSq (ext (κ := B) v) := by
   have htree : IsTreeFrom {lab L t c 0} (gGrow L t c) := by
     have h := isTreeFrom_of_par (lab L t c) (fun k => if k < t.N then t.par k else 0)
       (fun k hk => by split_ifs with h; exacts [ht.par_lt k h hk, hk]) (t.N - 1) 1 one_pos

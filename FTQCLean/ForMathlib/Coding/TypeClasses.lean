@@ -19,7 +19,7 @@ The *type* of a sequence `x : Fin n → α` is its vector of letter counts. Sequ
 * `MethodOfTypes.prod_eq_prod_pow`: an i.i.d. probability depends only on the type.
 * `MethodOfTypes.card_typeClass_mul_prod_pow_le`: `|T_c| ∏ c_a^{c_a} ≤ n^n` (multinomial bound).
 * `MethodOfTypes.card_typeClass_le_exp`: `|T_c| ≤ exp(n H(c/n))`.
-* `MethodOfTypes.sum_typeClass_prodDist_le_exp`: `Pⁿ(T_c) ≤ exp(-n D(c/n ‖ P))`.
+* `MethodOfTypes.sum_typeClass_iid_le_exp`: `Pⁿ(T_c) ≤ exp(-n D(c/n ‖ P))`.
 -/
 
 open Finset Real NoiselessCoding
@@ -74,11 +74,11 @@ theorem card_typeClass_mul_prod_le (c : α → ℕ) (hc : ∑ a, c a = n) :
     rw [hp, ← sum_div, div_eq_one_iff_eq hn'.ne']
     exact_mod_cast hc
   have hp0 : ∀ a, 0 ≤ p a := fun a => by positivity
-  have key : ∑ x ∈ typeClass n c, prodDist n p x = #(typeClass n c) * ∏ a, p a ^ c a := by
+  have key : ∑ x ∈ typeClass n c, DiscreteEntropy.iid p x = #(typeClass n c) * ∏ a, p a ^ c a := by
     rw [← nsmul_eq_mul, ← sum_const]
     refine sum_congr rfl fun x hx => ?_
-    rw [prodDist, prod_eq_prod_pow, (mem_filter.1 hx).2]
-  rw [← key, ← sum_prodDist (n := n) hp1]
+    rw [DiscreteEntropy.iid, prod_eq_prod_pow, (mem_filter.1 hx).2]
+  rw [← key, ← DiscreteEntropy.sum_iid (M := Fin n) hp1]
   exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun x _ _ =>
     prod_nonneg fun i _ => hp0 (x i)
 
@@ -124,18 +124,19 @@ theorem card_typeClass_le_exp (c : α → ℕ) (hc : ∑ a, c a = n) :
   rwa [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one, one_mul] at this
 
 /-- The i.i.d. probability of the type class `T_c`. -/
-theorem sum_typeClass_prodDist (c : α → ℕ) (P : α → ℝ) :
-    ∑ x ∈ typeClass n c, prodDist n P x = #(typeClass n c) * ∏ a, P a ^ c a := by
+theorem sum_typeClass_iid (c : α → ℕ) (P : α → ℝ) :
+    ∑ x ∈ typeClass n c, DiscreteEntropy.iid P x = #(typeClass n c) * ∏ a, P a ^ c a := by
   rw [← nsmul_eq_mul, ← sum_const]
   refine sum_congr rfl fun x hx => ?_
-  rw [prodDist, prod_eq_prod_pow, (mem_filter.1 hx).2]
+  rw [DiscreteEntropy.iid, prod_eq_prod_pow, (mem_filter.1 hx).2]
 
 /-- **Type-class probability, product form.** For any `P ≥ 0`, with `Q = c/n`,
 `Pⁿ(T_c) · ∏ Q_a^{c_a} ≤ ∏ P_a^{c_a}`. -/
-theorem sum_typeClass_prodDist_mul_le (c : α → ℕ) (hc : ∑ a, c a = n) {P : α → ℝ}
+theorem sum_typeClass_iid_mul_le (c : α → ℕ) (hc : ∑ a, c a = n) {P : α → ℝ}
     (hP : ∀ a, 0 ≤ P a) :
-    (∑ x ∈ typeClass n c, prodDist n P x) * ∏ a, ((c a : ℝ) / n) ^ c a ≤ ∏ a, P a ^ c a := by
-  rw [sum_typeClass_prodDist, mul_comm _ (∏ a, P a ^ c a), mul_assoc]
+    (∑ x ∈ typeClass n c, DiscreteEntropy.iid P x) * ∏ a, ((c a : ℝ) / n) ^ c a ≤ ∏ a,
+        P a ^ c a := by
+  rw [sum_typeClass_iid, mul_comm _ (∏ a, P a ^ c a), mul_assoc]
   have h := card_typeClass_mul_prod_le c hc
   have h0 : 0 ≤ ∏ a, P a ^ c a := prod_nonneg fun a _ => pow_nonneg (hP a) _
   calc (∏ a, P a ^ c a) * ((#(typeClass n c) : ℝ) * ∏ a, ((c a : ℝ) / n) ^ c a)
@@ -147,11 +148,11 @@ noncomputable def klDiv (Q P : α → ℝ) : ℝ := ∑ a, Q a * log (Q a / P a)
 
 /-- **Sanov-type bound.** For a distribution `P > 0` and a type `c` with `Q = c/n`,
 `Pⁿ(T_c) ≤ exp(-n D(Q ‖ P))`. -/
-theorem sum_typeClass_prodDist_le_exp (c : α → ℕ) (hc : ∑ a, c a = n) {P : α → ℝ}
+theorem sum_typeClass_iid_le_exp (c : α → ℕ) (hc : ∑ a, c a = n) {P : α → ℝ}
     (hP : ∀ a, 0 < P a) :
-    ∑ x ∈ typeClass n c, prodDist n P x ≤
+    ∑ x ∈ typeClass n c, DiscreteEntropy.iid P x ≤
       exp (-(n * klDiv (fun a => (c a : ℝ) / n) P)) := by
-  have h := sum_typeClass_prodDist_mul_le c hc fun a => (hP a).le
+  have h := sum_typeClass_iid_mul_le c hc fun a => (hP a).le
   have hQ : ∀ a, 0 < c a → (0 : ℝ) < (c a : ℝ) / n := fun a hpos => by
     have hcn : c a ≤ n := hc ▸ single_le_sum (fun a _ => Nat.zero_le (c a)) (mem_univ a)
     have : (0 : ℝ) < c a := by exact_mod_cast hpos

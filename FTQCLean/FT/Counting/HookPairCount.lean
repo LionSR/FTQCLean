@@ -27,7 +27,7 @@ This file states that count for an arbitrary family of *mechanisms* `μ`, each f
   pairwise disjoint faulty hooks inside `A` and an injective choice of further faulty
   mechanisms for the other links of `A`, none of them in `J`.
 * `sum_cover_le`: hence `P(A is covered) ≤ ∑_J ∏_{μ ∈ J} r μ ∏_{s ∈ A \ ⋃J} α s`, where
-  `α s` (`touchRate`) is the total rate of the mechanisms meeting `s`.
+  `α s` (`siteRate`) is the total rate of the mechanisms meeting `s`.
 * `sum_heavy_le`: **the binomial count.** If `α s ≤ θ s²` and every half-heavy subset `A ⊆ C`
   has `∏_A θ² ≤ ∏_C θ`, then
   `P(C ∩ pat F is half-heavy) ≤ ∏_{s ∈ C} 2 θ s ∏_{μ hook anchored at s} (1 + ρ μ / 4)` with
@@ -57,11 +57,6 @@ open Finset
 namespace HookPairs
 
 variable {S M : Type*} [Fintype S] [DecidableEq S] [Fintype M] [DecidableEq M]
-
-/-- The total rate of the mechanisms that flip the link `s` (DKLP §7: the probability of an
-error on a given link, single errors and hooks meeting it). -/
-def touchRate (eff : M → Finset S) (r : M → ℝ) (s : S) : ℝ :=
-  ∑ μ with s ∈ eff μ, r μ
 
 /-- The hooks inside `A`: mechanisms flipping exactly two links, both in `A` (DKLP §7). -/
 def pairs (eff : M → Finset S) (A : Finset S) : Finset M :=
@@ -143,12 +138,6 @@ theorem exists_cover [Fintype M] (eff : M → Finset S) (heff : ∀ μ, (eff μ)
     exact notIn u _ hu (hσe _)
   · exact fun u => hσF _
 
-omit [Fintype S] [DecidableEq M] in
-/-- The rates are nonnegative, so the total rate of a link is. -/
-theorem touchRate_nonneg (eff : M → Finset S) {r : M → ℝ} (hr : ∀ μ, 0 ≤ r μ) (s : S) :
-    0 ≤ touchRate eff r s :=
-  sum_nonneg fun μ _ => hr μ
-
 omit [Fintype S] in
 /-- **Union bound over hook placements** (DKLP §7, toric.tex lines 1344–1350). Under a local
 stochastic law `W` of rates `r` on mechanisms flipping at most two links each, the probability
@@ -158,7 +147,7 @@ theorem sum_cover_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (A : Finset S) :
     ∑ F with A ⊆ F.biUnion eff, W F ≤
       ∑ J ∈ disjointPairs eff A,
-        (∏ μ ∈ J, r μ) * ∏ s ∈ A \ J.biUnion eff, touchRate eff r s := by
+        (∏ μ ∈ J, r μ) * ∏ s ∈ A \ J.biUnion eff, siteRate eff r s := by
   classical
   have hr := noise.rate_nonneg
   let P := fun J : Finset M => Fintype.piFinset
@@ -216,13 +205,13 @@ theorem sum_cover_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
           simp only [hz, sum_const_zero]
           exact mul_nonneg (prod_nonneg fun μ _ => hr μ) (prod_nonneg fun u _ => hr _)
     _ = ∑ J ∈ disjointPairs eff A,
-          (∏ μ ∈ J, r μ) * ∏ s ∈ A \ J.biUnion eff, touchRate eff r s := by
+          (∏ μ ∈ J, r μ) * ∏ s ∈ A \ J.biUnion eff, siteRate eff r s := by
         refine sum_congr rfl fun J _ => ?_
         rw [← mul_sum]
         congr 1
         rw [← prod_univ_sum (t := fun u : ↥(A \ J.biUnion eff) =>
           univ.filter fun μ => u.val ∈ eff μ) (f := fun _ μ => r μ)]
-        rw [← prod_coe_sort (A \ J.biUnion eff) (touchRate eff r)]
+        rw [← prod_coe_sort (A \ J.biUnion eff) (siteRate eff r)]
         rfl
 
 omit [Fintype S] [DecidableEq M] in
@@ -242,14 +231,14 @@ theorem card_filter_superset_le (C B : Finset S) (hB : B ⊆ C) :
 omit [Fintype S] in
 /-- **The binomial count of hook positions, hooks inside the chain** (DKLP §7, toric.tex
 lines 1344–1376). Mechanisms `eff μ` of at most two links with a local stochastic law of rates
-`r`; a weight `θ s > 0` per link with `α s ≤ θ s²` (`touchRate`); and a notion `half` of heavy
+`r`; a weight `θ s > 0` per link with `α s ≤ θ s²` (`siteRate`); and a notion `half` of heavy
 subsets of the chain `C` with `∏_A θ² ≤ ∏_C θ`. If the flipped pattern `pat F` is flipped by
 faulty mechanisms, then
 `P(C ∩ pat F is heavy) ≤ ∏_{s ∈ C} 2 θ s · ∏_{μ hook, eff μ ⊆ C} (1 + ρ μ / 4)`: only the hooks
 with both links on the chain carry a factor. -/
 theorem sum_heavy_le_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (θ : S → ℝ)
-    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, touchRate eff r s ≤ θ s ^ 2) (pat : Finset M → Finset S)
+    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, siteRate eff r s ≤ θ s ^ 2) (pat : Finset M → Finset S)
     (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) (half : Finset S → Prop)
     [DecidablePred half] (hhalf : ∀ A ⊆ C, half A → ∏ s ∈ A, θ s ^ 2 ≤ ∏ s ∈ C, θ s) :
     ∑ F with half (C ∩ pat F), W F ≤
@@ -285,7 +274,7 @@ theorem sum_heavy_le_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card 
                 (fun F _ _ => noise.nonneg F)
           _ ≤ _ := sum_biUnion_le_sum_of_nonneg _ _ _ noise.nonneg
     _ ≤ ∑ A ∈ C.powerset with half A, ∑ J ∈ disjointPairs eff A,
-          (∏ μ ∈ J, r μ) * ∏ s ∈ A \ J.biUnion eff, touchRate eff r s :=
+          (∏ μ ∈ J, r μ) * ∏ s ∈ A \ J.biUnion eff, siteRate eff r s :=
         sum_le_sum fun A _ => sum_cover_le eff heff noise A
     _ ≤ ∑ A ∈ C.powerset with half A, ∑ J ∈ disjointPairs eff A,
           (∏ μ ∈ J, ρ μ) * ∏ s ∈ C, θ s := by
@@ -297,10 +286,10 @@ theorem sum_heavy_le_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card 
           rw [hρdef, hookRatio, div_mul_cancel₀ _ (hθ2 μ).ne']
         rw [hrJ, mul_assoc]
         refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun μ _ => hρ μ)
-        calc (∏ t ∈ J.biUnion eff, θ t ^ 2) * ∏ s ∈ A \ J.biUnion eff, touchRate eff r s
+        calc (∏ t ∈ J.biUnion eff, θ t ^ 2) * ∏ s ∈ A \ J.biUnion eff, siteRate eff r s
             ≤ (∏ t ∈ J.biUnion eff, θ t ^ 2) * ∏ s ∈ A \ J.biUnion eff, θ s ^ 2 :=
               mul_le_mul_of_nonneg_left (prod_le_prod₀
-                (fun s _ => touchRate_nonneg eff hr s) (fun s _ => htouch s))
+                (fun s _ => siteRate_nonneg eff hr s) (fun s _ => htouch s))
                 (prod_nonneg fun t _ => sq_nonneg _)
           _ = ∏ s ∈ A, θ s ^ 2 := by rw [mul_comm, prod_sdiff (subU hJ)]
           _ ≤ ∏ s ∈ C, θ s := hhalf A (mem_powerset.mp hAC) hhA
@@ -347,13 +336,13 @@ theorem sum_heavy_le_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card 
 
 /-- **The binomial count of hook positions** (DKLP §7, toric.tex lines 1344–1376). Mechanisms
 `eff μ` of at most two links with a local stochastic law of rates `r`; a weight `θ s > 0` per
-link with `α s ≤ θ s²` (`touchRate`); an anchor `anc μ ∈ eff μ` for every hook; and a notion
+link with `α s ≤ θ s²` (`siteRate`); an anchor `anc μ ∈ eff μ` for every hook; and a notion
 `half` of heavy subsets of the chain `C` with `∏_A θ² ≤ ∏_C θ`. If the flipped pattern
 `pat F` is flipped by faulty mechanisms, then
 `P(C ∩ pat F is heavy) ≤ ∏_{s ∈ C} 2 θ s ∏_{μ hook, anc μ = s} (1 + ρ μ / 4)`. -/
 theorem sum_heavy_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (θ : S → ℝ)
-    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, touchRate eff r s ≤ θ s ^ 2) (anc : M → S)
+    (hθ : ∀ s, 0 < θ s) (htouch : ∀ s, siteRate eff r s ≤ θ s ^ 2) (anc : M → S)
     (hanc : ∀ μ, (eff μ).card = 2 → anc μ ∈ eff μ) (pat : Finset M → Finset S)
     (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) (half : Finset S → Prop)
     [DecidablePred half] (hhalf : ∀ A ⊆ C, half A → ∏ s ∈ A, θ s ^ 2 ≤ ∏ s ∈ C, θ s) :
@@ -409,7 +398,7 @@ half-heavy on `C` (`∑_C c ≤ 2 ∑_{C ∩ pat F} c`) with probability at most
 `∏_{s ∈ C} 2 θ s ∏_{μ hook anchored at s} (1 + ρ μ / 4)`. -/
 theorem sum_heavy_le_cost (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (c : S → ℕ) {b : ℝ}
-    (hb : 1 ≤ b) (htouch : ∀ s, touchRate eff r s ≤ ((b ^ c s)⁻¹) ^ 2) (anc : M → S)
+    (hb : 1 ≤ b) (htouch : ∀ s, siteRate eff r s ≤ ((b ^ c s)⁻¹) ^ 2) (anc : M → S)
     (hanc : ∀ μ, (eff μ).card = 2 → anc μ ∈ eff μ) (pat : Finset M → Finset S)
     (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) :
     ∑ F with ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ C ∩ pat F, c s, W F ≤
@@ -427,7 +416,7 @@ lie on `C`: the residual pattern of a minimum-cost decoder is half-heavy on `C` 
 at most `∏_{s ∈ C} 2 θ s · ∏_{μ hook, eff μ ⊆ C} (1 + ρ μ / 4)`, `θ s = b ^ (- c s)`. -/
 theorem sum_heavy_le_cost_pairs (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {W : Finset M → ℝ} {r : M → ℝ} (noise : IsLocalStochastic W r) (c : S → ℕ) {b : ℝ}
-    (hb : 1 ≤ b) (htouch : ∀ s, touchRate eff r s ≤ ((b ^ c s)⁻¹) ^ 2)
+    (hb : 1 ≤ b) (htouch : ∀ s, siteRate eff r s ≤ ((b ^ c s)⁻¹) ^ 2)
     (pat : Finset M → Finset S) (hpat : ∀ F, pat F ⊆ F.biUnion eff) (C : Finset S) :
     ∑ F with ∑ s ∈ C, c s ≤ 2 * ∑ s ∈ C ∩ pat F, c s, W F ≤
       (∏ s ∈ C, 2 * (b ^ c s)⁻¹) *

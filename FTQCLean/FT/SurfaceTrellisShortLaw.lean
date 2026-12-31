@@ -51,7 +51,7 @@ variable {Ω : Type} [Fintype Ω] {p : ℝ}
 
 include faithful in
 theorem reliable_for (μ : Ω → ℝ) (valid : IsProbDist μ)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hp : 0 ≤ p)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hp : 0 ≤ p)
     (hsmall : p ≤ rate) (b : F2) :
     1 - cost m r target ≤
     ∑ ω, μ ω * ∑ o, born (Merged.draw path labels ω) b o * D.answer o b := by
@@ -68,7 +68,7 @@ theorem reliable_for (μ : Ω → ℝ) (valid : IsProbDist μ)
   rw [ite_eq_right bad, sub_zero, identifies hr D faithful _ bad, mul_one]
 
 theorem reliable (μ : Ω → ℝ) (valid : IsProbDist μ)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hp : 0 ≤ p)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hp : 0 ≤ p)
     (hsmall : p ≤ rate) (b : F2) :
     1 - cost m r target ≤
     ∑ ω, μ ω * ∑ o, born (Merged.draw path labels ω) b o * (rule hr m).answer o b :=

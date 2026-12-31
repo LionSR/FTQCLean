@@ -135,15 +135,15 @@ is up to a nonzero scalar the output of a word of at most `238 n ^ 2 + |D|` gate
 theorem exists_word_ancilla (S : StabCode Q) (D : List (RGate Q)) :
     ∃ (W : List (RGate (Fin 2 × Q))) (c : ℂ), c ≠ 0 ∧
       W.length ≤ 238 * Fintype.card Q ^ 2 + D.length ∧
-      wordVec W CDist.ket0 = c • vecState (wordMat D * S.projector) := by
+      wordVec W (Pi.single 0 1) = c • vecState (wordMat D * S.projector) := by
   obtain ⟨W, c, hc, hl, h⟩ := exists_prepare_ancilla S []
   refine ⟨W.flatMap ofGate ++ D.map RGate.second, c, hc, ?_, ?_⟩
   · have := length_ofGates W
     rw [List.length_append, List.length_map]
     omega
-  · have h0 : (CDist.ket0 : (Fin 2 × Q → F2) → ℂ) = Pi.single 0 1 := by
+  · have h0 : (Pi.single 0 1 : (Fin 2 × Q → F2) → ℂ) = Pi.single 0 1 := by
       funext u
-      simp [CDist.ket0, Pi.single_apply]
+      simp [Pi.single_apply]
     have h1 : gatesMat ([] : List (Gate Q)) = 1 := rfl
     rw [wordVec_append, wordVec_ofGates, h0, h, wordVec_smul, wordVec_second, h1, Matrix.one_mul]
 

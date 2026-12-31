@@ -255,9 +255,9 @@ def opVec1 {X : Type*} (M : Matrix X X ℂ) : X × X → ℂ := fun p => M p.2 p
 
 theorem choiState_krausOp (K : Matrix (A × B) (A × B) ℂ) :
     choiState (krausOp K) =
-      ((Fintype.card A * Fintype.card B : ℂ)⁻¹) • pureMat (opVec K) := by
+      ((Fintype.card A * Fintype.card B : ℂ)⁻¹) • pureProj (opVec K) := by
   ext p q
-  simp only [choiState, krausOp_apply, Matrix.of_apply, Matrix.smul_apply, pureMat,
+  simp only [choiState, krausOp_apply, Matrix.of_apply, Matrix.smul_apply, pureProj,
     vecMulVec_apply, opVec, Pi.star_apply, smul_eq_mul]
   congr 1
   simp only [Matrix.mul_apply, Matrix.single_apply, conjTranspose_apply, mul_ite, mul_one,
@@ -286,8 +286,8 @@ theorem opVec_kronecker (KA : Matrix A A ℂ) (KB : Matrix B B ℂ) :
 theorem choiState_krausOp_kronecker (KA : Matrix A A ℂ) (KB : Matrix B B ℂ) :
     choiState (krausOp (KA ⊗ₖ KB)) =
       ((Fintype.card A * Fintype.card B : ℂ)⁻¹) •
-        (pureMat (opVec1 KA) ⊗ₖ pureMat (opVec1 KB)) := by
-  rw [choiState_krausOp, opVec_kronecker, pureMat_tvec]
+        (pureProj (opVec1 KA) ⊗ₖ pureProj (opVec1 KB)) := by
+  rw [choiState_krausOp, opVec_kronecker, pureProj_tvec]
 
 /-! ### Harrow–Nielsen Theorems 1, 2, 3 and eq. (51) -/
 
@@ -307,14 +307,14 @@ theorem isCP_iff_choiState_posSemidef [Nonempty A] [Nonempty B] (E : OpMap A B) 
       simp [hE X, Matrix.sum_apply]
     have hchoi : choiState E =
         ((Fintype.card A * Fintype.card B : ℝ)⁻¹ : ℝ) •
-          ∑ r : Fin m, pureMat (opVec (K r)) := by
+          ∑ r : Fin m, pureProj (opVec (K r)) := by
       rw [hE_eq, choiState_sum, Finset.smul_sum]
       refine Finset.sum_congr rfl fun r _ => ?_
       rw [choiState_krausOp]
       ext p q
       simp [Complex.real_smul]
     rw [hchoi]
-    exact (Matrix.posSemidef_sum _ fun r _ => pureMat_posSemidef (opVec (K r))).smul
+    exact (Matrix.posSemidef_sum _ fun r _ => pureProj_posSemidef (opVec (K r))).smul
       (inv_nonneg.2 hd_pos.le)
   · intro hpos
     obtain ⟨m, v, hv⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hpos
@@ -330,7 +330,7 @@ theorem isCP_iff_choiState_posSemidef [Nonempty A] [Nonempty B] (E : OpMap A B) 
     refine Finset.sum_congr rfl fun r _ => ?_
     rw [choiState_krausOp]
     ext p q
-    simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, opVec, K, Matrix.of_apply,
+    simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, opVec, K, Matrix.of_apply,
       Pi.star_apply, smul_eq_mul, Complex.star_def, map_mul, Complex.conj_ofReal]
     have hcsq : (c : ℂ) * (c : ℂ) = (Fintype.card A * Fintype.card B : ℂ) := by
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt hd_pos.le]
@@ -421,7 +421,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
       ext X ab ab'
       simp [hE X, Matrix.sum_apply]
     have hchoi : choiState E =
-        ∑ r : Fin m, (D⁻¹ : ℝ) • (pureMat (opVec1 (KA r)) ⊗ₖ pureMat (opVec1 (KB r))) := by
+        ∑ r : Fin m, (D⁻¹ : ℝ) • (pureProj (opVec1 (KA r)) ⊗ₖ pureProj (opVec1 (KB r))) := by
       rw [hE_eq, choiState_sum]
       refine Finset.sum_congr rfl fun r _ => ?_
       rw [choiState_krausOp_kronecker]
@@ -450,7 +450,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
         rw [hchoi, trace_sum, Complex.re_sum, Complex.ofReal_re] at h1
         rw [← h1]
         refine Finset.sum_congr rfl fun r _ => ?_
-        rw [trace_smul, Matrix.trace_kronecker, trace_pureMat, trace_pureMat, hnA_eq r, hnB_eq r,
+        rw [trace_smul, Matrix.trace_kronecker, trace_pureProj, trace_pureProj, hnA_eq r, hnB_eq r,
           ← Complex.ofReal_mul, Complex.real_smul, ← Complex.ofReal_mul, Complex.ofReal_re]
       have hsub : ∑ r ∈ Spos, w r = ∑ r : Fin m, w r := by
         refine Finset.sum_subset (Finset.filter_subset _ _) fun r _ hr => ?_
@@ -466,11 +466,11 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
         _ = 1 := div_self hc.ne'
     have hdecomp : (c⁻¹ : ℝ) • choiState E =
         ∑ r ∈ Spos, w r •
-          ((((nA r)⁻¹ : ℝ) • pureMat (opVec1 (KA r))) ⊗ₖ
-            (((nB r)⁻¹ : ℝ) • pureMat (opVec1 (KB r)))) := by
+          ((((nA r)⁻¹ : ℝ) • pureProj (opVec1 (KA r))) ⊗ₖ
+            (((nB r)⁻¹ : ℝ) • pureProj (opVec1 (KB r)))) := by
       rw [hchoi, Finset.smul_sum]
       have hzero : ∀ r : Fin m, r ∉ Spos →
-          (c⁻¹ : ℝ) • ((D⁻¹ : ℝ) • (pureMat (opVec1 (KA r)) ⊗ₖ pureMat (opVec1 (KB r)))) = 0 := by
+          (c⁻¹ : ℝ) • ((D⁻¹ : ℝ) • (pureProj (opVec1 (KA r)) ⊗ₖ pureProj (opVec1 (KB r)))) = 0 := by
         intro r hr
         have hle : nA r * nB r ≤ 0 := not_lt.1 (by simpa [Spos] using hr)
         have h0 : nA r * nB r = 0 := le_antisymm hle (mul_nonneg (hnA0 r) (hnB0 r))
@@ -482,7 +482,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
             have hx := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
               hA0 x (Finset.mem_univ x)
             exact norm_eq_zero.1 (sq_eq_zero_iff.1 hx)
-          simp [hv0, pureMat]
+          simp [hv0, pureProj]
         · have hv0 : opVec1 (KB r) = 0 := by
             ext y
             simp only [nB] at hB0
@@ -490,7 +490,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
             have hy := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
               hB0 y (Finset.mem_univ y)
             exact norm_eq_zero.1 (sq_eq_zero_iff.1 hy)
-          simp [hv0, pureMat]
+          simp [hv0, pureProj]
       rw [← Finset.sum_subset (Finset.filter_subset _ _) (fun r _ hr => hzero r hr)]
       refine Finset.sum_congr rfl fun r hr => ?_
       have hpos_prod : 0 < nA r * nB r := (Finset.mem_filter.1 hr).2
@@ -505,10 +505,10 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
           (((nA r * nB r) / (D * c) * ((nA r)⁻¹ * (nB r)⁻¹) : ℝ) : ℂ) :=
         congrArg Complex.ofReal hcoef
       push_cast at hcoefC
-      calc (c : ℂ)⁻¹ * ((D : ℂ)⁻¹ * (pureMat (opVec1 (KA r)) p.1 q.1 *
-              pureMat (opVec1 (KB r)) p.2 q.2))
+      calc (c : ℂ)⁻¹ * ((D : ℂ)⁻¹ * (pureProj (opVec1 (KA r)) p.1 q.1 *
+              pureProj (opVec1 (KB r)) p.2 q.2))
           = ((c : ℂ)⁻¹ * (D : ℂ)⁻¹) *
-            (pureMat (opVec1 (KA r)) p.1 q.1 * pureMat (opVec1 (KB r)) p.2 q.2) := by ring
+            (pureProj (opVec1 (KA r)) p.1 q.1 * pureProj (opVec1 (KB r)) p.2 q.2) := by ring
         _ = _ := by rw [hcoefC]; ring
     rw [hdecomp]
     refine (convex_convexHull ℝ _).sum_mem
@@ -517,13 +517,13 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
     have hpos_prod : 0 < nA r * nB r := (Finset.mem_filter.1 hr).2
     have hA_pos : 0 < nA r := lt_of_le_of_ne (hnA0 r) (fun h => by simp [← h] at hpos_prod)
     have hB_pos : 0 < nB r := lt_of_le_of_ne (hnB0 r) (fun h => by simp [← h] at hpos_prod)
-    refine subset_convexHull ℝ _ ⟨((nA r)⁻¹ : ℝ) • pureMat (opVec1 (KA r)),
-      ((nB r)⁻¹ : ℝ) • pureMat (opVec1 (KB r)), ?_, ?_, rfl⟩
-    · refine ⟨(pureMat_posSemidef _).smul (inv_nonneg.2 hA_pos.le), ?_⟩
-      rw [trace_smul, trace_pureMat, hnA_eq r, Complex.real_smul, ← Complex.ofReal_mul,
+    refine subset_convexHull ℝ _ ⟨((nA r)⁻¹ : ℝ) • pureProj (opVec1 (KA r)),
+      ((nB r)⁻¹ : ℝ) • pureProj (opVec1 (KB r)), ?_, ?_, rfl⟩
+    · refine ⟨(pureProj_posSemidef _).smul (inv_nonneg.2 hA_pos.le), ?_⟩
+      rw [trace_smul, trace_pureProj, hnA_eq r, Complex.real_smul, ← Complex.ofReal_mul,
         inv_mul_cancel₀ hA_pos.ne', Complex.ofReal_one]
-    · refine ⟨(pureMat_posSemidef _).smul (inv_nonneg.2 hB_pos.le), ?_⟩
-      rw [trace_smul, trace_pureMat, hnB_eq r, Complex.real_smul, ← Complex.ofReal_mul,
+    · refine ⟨(pureProj_posSemidef _).smul (inv_nonneg.2 hB_pos.le), ?_⟩
+      rw [trace_smul, trace_pureProj, hnB_eq r, Complex.real_smul, ← Complex.ofReal_mul,
         inv_mul_cancel₀ hB_pos.ne', Complex.ofReal_one]
   · intro hmem
     rw [VidalTarrach.Sep, _root_.convexHull_eq] at hmem
@@ -536,7 +536,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
     -- For each `i ∈ s`, extract `α i ⊗ β i` and decompose both PSD factors into rank-1 sums.
     have hfac : ∀ i : s,
         ∃ (mA mB : ℕ) (uA : Fin mA → A × A → ℂ) (uB : Fin mB → B × B → ℂ),
-          z i.val = (∑ p : Fin mA, pureMat (uA p)) ⊗ₖ (∑ q : Fin mB, pureMat (uB q)) := by
+          z i.val = (∑ p : Fin mA, pureProj (uA p)) ⊗ₖ (∑ q : Fin mB, pureProj (uB q)) := by
       intro i
       obtain ⟨α, β, hα, hβ, hzeq⟩ := hz i.val i.property
       obtain ⟨mA, uA, hαeq⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hα.1
@@ -583,7 +583,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
       have h0 : KB (eFin ⟨i, (a, b)⟩) = KB0 ⟨i, (a, b)⟩ := by simp [KB]
       rw [h0]; ext ⟨rB, y⟩; rfl
     rw [hKA, hKB]
-    simp only [Matrix.smul_apply, kroneckerMap_apply, pureMat, vecMulVec_apply, Pi.smul_apply,
+    simp only [Matrix.smul_apply, kroneckerMap_apply, pureProj, vecMulVec_apply, Pi.smul_apply,
       Pi.star_apply, smul_eq_mul, Complex.star_def, map_mul, Complex.conj_ofReal]
     have hsq : ((Real.sqrt (D * (c * w i.val)) : ℝ) : ℂ) *
         ((Real.sqrt (D * (c * w i.val)) : ℝ) : ℂ) = ((D * (c * w i.val) : ℝ) : ℂ) := by
@@ -736,7 +736,7 @@ theorem choiState_gateU_eq :
     choiState (krausOp GateRobustness.gateU) = GateRobustness.rhoU := by
   rw [choiState_krausOp]
   ext p q
-  simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, opVec, GateRobustness.rhoU,
+  simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, opVec, GateRobustness.rhoU,
     GateRobustness.choiVec, Pi.star_apply, smul_eq_mul, Fintype.card_fin, Nat.cast_ofNat,
     Complex.star_def, map_div₀, Complex.conj_ofReal]
   have h6 : ((Real.sqrt 6 : ℝ) : ℂ) * ((Real.sqrt 6 : ℝ) : ℂ) = 6 := by
@@ -915,13 +915,13 @@ theorem opSepRob_cGate_le_one {V : Matrix B B ℂ} (hV : V ∈ Matrix.unitaryGro
 
 private theorem cGate_choiState_eq_pureMat [Nonempty B] (V : Matrix B B ℂ) :
     choiState (krausOp (cGate V)) =
-      pureMat (fun p => opVec (cGate V) p /
+      pureProj (fun p => opVec (cGate V) p /
         ((Real.sqrt (2 * (Fintype.card B : ℝ)) : ℝ) : ℂ)) := by
   have hd_pos : (0 : ℝ) < (Fintype.card B : ℝ) := Nat.cast_pos.2 Fintype.card_pos
   have h2d_pos : (0 : ℝ) < 2 * (Fintype.card B : ℝ) := by positivity
   rw [choiState_krausOp]
   ext p q
-  simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, Pi.star_apply, smul_eq_mul,
+  simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.star_apply, smul_eq_mul,
     Fintype.card_fin, Nat.cast_ofNat, Complex.star_def, map_div₀, Complex.conj_ofReal]
   have hsq : ((Real.sqrt (2 * (Fintype.card B : ℝ)) : ℝ) : ℂ) *
       ((Real.sqrt (2 * (Fintype.card B : ℝ)) : ℝ) : ℂ) =
@@ -1162,7 +1162,7 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
     have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • tvec g e0 := by
       rw [Fin.sum_univ_one, hψ_raw, hf'0]
       ext p; simp [tvec, e0]; ring
-    change stateRob (pureMat ψ) = Real.sqrt (1 - r ^ 2)
+    change stateRob (pureProj ψ) = Real.sqrt (1 - r ^ 2)
     rw [hψ1, stateRob_pure_eq (s := fun _ : Fin 1 => (1 : ℝ)) (fun _ => by norm_num) (by simp)
       (e := fun _ => g) (fun j k => by fin_cases j; fin_cases k; simpa using hgg)
       (f := fun _ => e0) (fun j k => by fin_cases j; fin_cases k; simpa using he0_unit), hr1]
@@ -1244,7 +1244,7 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
             ((Real.sqrt ((1 - r) / 2) : ℝ) : ℂ) * ((Real.sqrt (2 * (1 - r)) : ℝ) : ℂ)⁻¹ *
               (h x * f' y) := by rw [hcoef (1 + r) h1p, hcoef (1 - r) h1m]
         _ = _ := by ring
-    change stateRob (pureMat ψ) = Real.sqrt (1 - r ^ 2)
+    change stateRob (pureProj ψ) = Real.sqrt (1 - r ^ 2)
     rw [hψ2, stateRob_pure_eq hs_nn hs_sq heB_orth hfB_orth]
     simp only [Fin.sum_univ_two, s, Matrix.cons_val_zero, Matrix.cons_val_one]
     have hprod : Real.sqrt ((1 + r) / 2) * Real.sqrt ((1 - r) / 2) =
@@ -1280,15 +1280,15 @@ theorem cGate_robustness_eq_one_of_trace_zero [Nonempty B] {V : Matrix B B ℂ}
   have hglob_le_sep : opGlobalRob (krausOp (cGate V)) ≤ opSepRob (krausOp (cGate V)) :=
     opGlobalRob_le_opSepRob hne_sep
   have hchoi_pure : ∃ ψ : (Fin 2 × Fin 2) × (B × B) → ℂ,
-      star ψ ⬝ᵥ ψ = 1 ∧ choiState (krausOp (cGate V)) = pureMat ψ := by
+      star ψ ⬝ᵥ ψ = 1 ∧ choiState (krausOp (cGate V)) = pureProj ψ := by
     set d : ℝ := (Fintype.card B : ℝ)
     have h2d_pos : 0 < 2 * d := by positivity
     let ψ : (Fin 2 × Fin 2) × (B × B) → ℂ :=
       fun p => opVec (cGate V) p / ((Real.sqrt (2 * d) : ℝ) : ℂ)
-    have hchoi_eq : choiState (krausOp (cGate V)) = pureMat ψ := by
+    have hchoi_eq : choiState (krausOp (cGate V)) = pureProj ψ := by
       rw [choiState_krausOp]
       ext p q
-      simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, ψ, Pi.star_apply, smul_eq_mul,
+      simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, ψ, Pi.star_apply, smul_eq_mul,
         Fintype.card_fin, Nat.cast_ofNat, Complex.star_def, map_div₀, Complex.conj_ofReal]
       have hsq : ((Real.sqrt (2 * d) : ℝ) : ℂ) * ((Real.sqrt (2 * d) : ℝ) : ℂ) =
           ((2 : ℂ) * (Fintype.card B : ℂ)) := by
@@ -1297,7 +1297,7 @@ theorem cGate_robustness_eq_one_of_trace_zero [Nonempty B] {V : Matrix B B ℂ}
         exact_mod_cast (Real.sqrt_pos.2 h2d_pos).ne'
       rw [← hsq]; field_simp
     refine ⟨ψ, ?_, hchoi_eq⟩
-    rw [← trace_pureMat, ← hchoi_eq]
+    rw [← trace_pureProj, ← hchoi_eq]
     exact trace_choiState_eq_one_of_isTP hTP
   obtain ⟨ψ, hψ1, hψeq⟩ := hchoi_pure
   have h1_le_glob : 1 ≤ opGlobalRob (krausOp (cGate V)) := by

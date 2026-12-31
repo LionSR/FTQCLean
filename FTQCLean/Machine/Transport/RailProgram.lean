@@ -152,8 +152,8 @@ def ending {Y : Type} (s : ℕ) (L : List Y) : Fin (s + 3) → List Y :=
 structure Program (D : Quantum.Design C J K V (s + 1)) (τ : Perm (Fin s))
     (cx : Ports D.Aᵀ (Fin nx)) (cz : Ports D.Bᵀ (Fin nz))
     (σ : Supply Q (Tips J K V) s := Supply.dual Q (Tips J K V) s) where
-  stage : Fin (s + 3) → List (Quantum.Op (A ⊕ σ.Atom))
-  back : List (Quantum.Op (A ⊕ σ.Atom))
+  stage : Fin (s + 3) → List (QubitOp (A ⊕ σ.Atom))
+  back : List (QubitOp (A ⊕ σ.Atom))
   unitary : ∀ t, Clean (stage t)
   returned : Clean back
   ideal : ∀ t, Carries (zeroOp (gates D τ cx cz t))

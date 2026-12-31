@@ -79,7 +79,7 @@ def blockFaults {n : ℕ} (i : Fin n) (Φ : Finset (Fin n × Fault D L T)) : Fin
 noncomputable def noisyStep (d₀ : Fin D) (T R : ℕ) {n : ℕ}
     (program : ℕ → List F2 → Edge D L → F2) (Φ : Finset (Fin n × Fault D L T)) (i : ℕ)
     (l : List F2) : F2 :=
-  if h : i < n then announce d₀ T R (program i l) (chi (blockFaults ⟨i, h⟩ Φ)) else 0
+  if h : i < n then announce d₀ T R (program i l) (F2.indicator (blockFaults ⟨i, h⟩ Φ)) else 0
 
 /-- The step `i` of the computation without noise. -/
 def idealStep (d₀ : Fin D) (program : ℕ → List F2 → Edge D L → F2) (i : ℕ) (l : List F2) : F2 :=
@@ -100,7 +100,8 @@ theorem prob_transcript_ne_le (d₀ : Fin D) (hL : 2 ≤ L) {R n : ℕ} (hR : 1 
   set β := (T + 1) * (L : ℝ) ^ D *
     ((8 * Real.exp 1 * (D + 1) * q) ^ L + (8 * Real.exp 1 * (D + 1) * q) ^ (R + 1))
   -- the noise on one block is local stochastic
-  have hblock : ∀ i : Fin n, ∑ Φ with WindowFails D L T R (chi (blockFaults i Φ)), w Φ ≤ β := by
+  have hblock : ∀ i : Fin n, ∑ Φ with WindowFails D L T R (F2.indicator (blockFaults i Φ)),
+      w Φ ≤ β := by
     intro i
     set lab : Fin n × Fault D L T → Option (Fault D L T) :=
       fun l => if l.1 = i then some l.2 else none with hlab
@@ -119,7 +120,7 @@ theorem prob_transcript_ne_le (d₀ : Fin D) (hL : 2 ≤ L) {R n : ℕ} (hR : 1 
   have hsub : (univ.filter fun Φ => transcript (noisyStep d₀ T R program Φ) n ≠
       transcript (idealStep d₀ program) n) ⊆
       univ.biUnion fun i : Fin n => univ.filter fun Φ => WindowFails D L T R
-        (chi (blockFaults i Φ)) := by
+        (F2.indicator (blockFaults i Φ)) := by
     intro Φ hΦ
     by_contra hno
     refine (mem_filter.1 hΦ).2 (transcript_congr fun i hi l => ?_)
@@ -127,7 +128,7 @@ theorem prob_transcript_ne_le (d₀ : Fin D) (hL : 2 ≤ L) {R n : ℕ} (hR : 1 
     refine announce_eq d₀ _ fun hf => hno ?_
     exact mem_biUnion.2 ⟨⟨i, hi⟩, mem_univ _, mem_filter.2 ⟨mem_univ _, hf⟩⟩
   calc _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ => h.nonneg Φ
-    _ ≤ ∑ i : Fin n, ∑ Φ with WindowFails D L T R (chi (blockFaults i Φ)), w Φ :=
+    _ ≤ ∑ i : Fin n, ∑ Φ with WindowFails D L T R (F2.indicator (blockFaults i Φ)), w Φ :=
         sum_biUnion_le_sum_of_nonneg _ _ _ h.nonneg
     _ ≤ ∑ _i : Fin n, β := sum_le_sum fun i _ => hblock i
     _ = n * β := by simp

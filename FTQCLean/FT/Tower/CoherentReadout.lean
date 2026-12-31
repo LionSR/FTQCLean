@@ -374,9 +374,7 @@ end Levels
 
 section Bits
 
-theorem boolOf_bf (b : Bool) : boolOf (F2.ofBool b) = b := by cases b <;> rfl
-
-theorem boolOf_add_bf (x : F2) (b : Bool) : boolOf (x + F2.ofBool b) = boolOf x + b := by
+theorem boolOf_add_bf (x : F2) (b : Bool) : F2.toBool (x + F2.ofBool b) = F2.toBool x + b := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> cases b <;> rfl
 
 theorem bf_mul (a b : Bool) : F2.ofBool (a * b) = F2.ofBool a * F2.ofBool b := by cases a <;>
@@ -437,7 +435,7 @@ section Encode
 variable {n m : ℕ}
 
 /-- The blocks of a qubit configuration. -/
-def blkQ (y : RQ n m → F2) (j : Fin n) : Wd m := fun p => boolOf (y (j, p))
+def blkQ (y : RQ n m → F2) (j : Fin n) : Wd m := fun p => F2.toBool (y (j, p))
 
 /-- All blocks are codewords. -/
 def AllCw (y : RQ n m → F2) : Prop := ∀ j, IsCw m (blkQ y j)
@@ -536,7 +534,7 @@ theorem xv_dot (j : Fin n) (w : Wd m) (y : RQ n m → F2) :
     xv j w ⬝ᵥ y = F2.ofBool (w ⬝ᵥ blkQ y j) := by
   rw [dotProduct, dotProduct, bf_sum, Fintype.sum_prod_type, sum_eq_single j]
   · refine sum_congr rfl fun p _ => ?_
-    simp only [xv, ite_true, blkQ, bf_mul, bf_boolOf]
+    simp only [xv, ite_true, blkQ, bf_mul, F2.ofBool_decide]
   · intro i _ hi
     exact sum_eq_zero fun p _ => by simp [xv, hi]
   · simp
@@ -572,8 +570,8 @@ theorem encA_smul (c : ℂ) (ψ : (Fin n → Bool) → ℂ) : encA m (c • ψ) 
 def blkEquiv (n m : ℕ) : (RQ n m → F2) ≃ (Fin n → Wd m) where
   toFun y j := blkQ y j
   invFun w q := F2.ofBool (w q.1 q.2)
-  left_inv y := funext fun q => bf_boolOf (y q)
-  right_inv w := funext fun j => funext fun p => boolOf_bf (w j p)
+  left_inv y := funext fun q => F2.ofBool_decide (y q)
+  right_inv w := funext fun j => funext fun p => F2.toBool_ofBool (w j p)
 
 /-- **The encoder is an isometry.** -/
 theorem sum_norm_encA (ψ : (Fin n → Bool) → ℂ) :

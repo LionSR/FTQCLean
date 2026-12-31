@@ -321,7 +321,8 @@ private theorem reachable_qubitGraph_of_clusterGraph {S : Finset (Qb κ ι ⊕ (
 
 /-- **Qubit-only cluster witnesses for FGL Algorithm 2** (FGL, Lemma 25) with exact constant
 `cZero cA δ β` (no `+ 1`). -/
-theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b,
+    #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {Φ C : Finset (Qb κ ι ⊕ (κ × ι))} {x : Qb κ ι → F2}
     (hred : Red (stab H) x) (hsize : cB * hammingNorm x < cA * W)
@@ -416,7 +417,7 @@ theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB 
 
 /-- **Qubit-only witnesses for the whole residual of FGL Algorithm 2** (FGL, Lemma 26) with exact
 constant `cZero cA δ β`. -/
-theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β)
     (hβ : β < 1 - 16 * δ) (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W)
@@ -428,7 +429,7 @@ theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
     ∃ y ∈ stab H, ∀ T : Finset (Qb κ ι), (∀ q ∈ T, (errQ Φ + st.2 + y) q ≠ 0) →
       SingleShotPerc.GoodQ (hgpHX H H) (gen H) (cZero cA δ β) Φ T := by
   have hcB1 : 1 ≤ cB := by omega
-  have hcn : ∀ j, #(cn H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
+  have hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
   have hrn : ∀ i, #(rn H i) ≤ cB := fun i => (hdegB i).le
   have hcol := card_nbr_hgpHX_le hcn hrn
   obtain ⟨L, hL, rfl⟩ := exists_fglRun_of_reflTransGen hrun
@@ -527,7 +528,7 @@ theorem witnessedQ_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
 /-- **Exact Theorem 13 of Fawzi–Grospellier–Leverrier** (arXiv:1808.03821, Theorem 13, joint
 form): Algorithm 2 at the paper's exact `δ < 1/16`, `0 < β < 1 - 16 δ`, and **exact rate exponent
 `p_synd^{1 / c₀}`** (`c₀ = ⌈4 / (cA (1 - 16 δ - β))⌉`, no `+ 1`). -/
-theorem theorem13_exact_of_expansion {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem theorem13_exact_of_expansion {W t : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β)
     (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
@@ -561,7 +562,7 @@ theorem theorem13_exact_of_expansion {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
             (1 - (2 : ℝ) ^ cB * Real.exp 1 *
               ((cB * (cB + cB) + cB * (cB + cB) + cB + (cB + cB) : ℕ) : ℝ) * q) := by
   classical
-  have hcn : ∀ j, #(cn H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
+  have hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
   have hrn : ∀ i, #(rn H i) ≤ cB := fun i => (hdegB i).le
   have hG1 : 1 ≤ cB * (cB + cB) + cB * (cB + cB) + cB + (cB + cB) := by omega
   have hΔG := card_neighborFinset_hgp_le hcn hrn
@@ -600,7 +601,7 @@ theorem theorem13_exact_of_expansion {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
 /-- **Exact Theorem 13 of Fawzi–Grospellier–Leverrier, conditional form**
 (arXiv:1808.03821, Theorem 13): exact `δ < 1/16`, `0 < β < 1 - 16 δ`, conditional probability on
 `NoFrac`, and exact syndrome-error rate exponent `p_synd^{1 / c₀}`. -/
-theorem theorem13_exact_of_expansion_cond {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem theorem13_exact_of_expansion_cond {W t : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β)
     (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →

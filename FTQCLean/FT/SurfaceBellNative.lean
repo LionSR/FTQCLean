@@ -290,7 +290,7 @@ noncomputable def destroy (r : Mask I) : Matrix (I → F2) (Triple I) ℂ :=
   Matrix.of fun b x => ∏ i, Qubit.hadamard (r.2 i) (x.1 i) *
     (1 : Matrix F2 F2 ℂ) (r.1 i) (x.2.1 i) * (1 : Matrix F2 F2 ℂ) (b i) (x.2.2 i)
 
-noncomputable def single (e : I → PairMark) : Op I :=
+noncomputable def single (e : I → PairMark) : QubitOp I :=
   Matrix.of fun y x => ∏ i, atom (e i) (y i) (x i)
 
 omit [DecidableEq I] in

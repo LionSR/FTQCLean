@@ -95,14 +95,14 @@ theorem pulseL_ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) (θ : ℝ)
   · simp [pulseL, ctrlGate, Matrix.one_apply, h]
 
 theorem toPair_cz_eq_ctrlGate :
-    toPair (Clifford.cz (0 : Fin 2) 1) = ctrlGate fun a ↦ if a = 0 then 1 else logicalZ := by
+    toPair (Clifford.cz (0 : Fin 2) 1) = ctrlGate fun a ↦ if a = 0 then 1 else Matrix.pauliZ := by
   rw [toPair_cz]
   ext ⟨a, b⟩ ⟨c, d⟩
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [ctrlGate, logicalZ]
+    simp [ctrlGate, Matrix.pauliZ]
 
 end Ctrl
 
@@ -111,12 +111,12 @@ end Ctrl
 section Quaternion
 
 theorem pulseL_neg_logicalZ (θ : ℝ) :
-    pulseL (-logicalZ) θ = su2OfAxis (Real.cos θ) 0 0 (-Real.sin θ) := by
+    pulseL (-Matrix.pauliZ) θ = su2OfAxis (Real.cos θ) 0 0 (-Real.sin θ) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, logicalZ, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
+    simp [pulseL, Matrix.pauliZ, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
 
 theorem pulseL_nGate (θ : ℝ) :
     pulseL nGate θ =
@@ -125,7 +125,7 @@ theorem pulseL_nGate (θ : ℝ) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, nGate, logicalZ, logicalX, sqrt3, Complex.cos_ofReal_re,
+    simp [pulseL, nGate, Matrix.pauliZ, logicalX, sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
 
 theorem pulseL_mGate (θ : ℝ) :
@@ -135,7 +135,7 @@ theorem pulseL_mGate (θ : ℝ) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, mGate, logicalZ, NoiselessSubsystem.pauliY, sqrt3, Complex.cos_ofReal_re,
+    simp [pulseL, mGate, Matrix.pauliZ, NoiselessSubsystem.pauliY, sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
 
 end Quaternion
@@ -204,10 +204,10 @@ theorem sixRealizes_blockGate (b : Bool) (U : Matrix.specialUnitaryGroup (ZMod 2
   have hU := congrArg (dfs4Encoderᴴ * ·) hV
   simp only [← Matrix.mul_assoc, dfs4Encoder_isometry, Matrix.one_mul] at hU
   have f1 : ∀ θ, exchangeGate (firstSwap b) θ * sixEncoder =
-      sixEncoder * blockGate b (pulseL (-logicalZ) θ) := fun θ ↦ by
+      sixEncoder * blockGate b (pulseL (-Matrix.pauliZ) θ) := fun θ ↦ by
     rw [exchangeGate_mul_sixEncoder (permOp_firstSwap_mul_sixEncoder b), pulseL_blockGate]
   have f2 : ∀ θ, exchangeGate (secondSwap b) θ * sixEncoder =
-      sixEncoder * blockGate b (pulseL ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) θ) :=
+      sixEncoder * blockGate b (pulseL ((1 / 2 : ℂ) • Matrix.pauliZ + (sqrt3 / 2) • logicalX) θ) :=
     fun θ ↦ by
       rw [exchangeGate_mul_sixEncoder (permOp_secondSwap_mul_sixEncoder b), pulseL_blockGate]
       rfl
@@ -393,7 +393,7 @@ theorem toPair_cz_eq_ctrlMinusIZ :
   · ext b c
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-      apply Complex.ext <;> simp [logicalZ]
+      apply Complex.ext <;> simp [Matrix.pauliZ]
 
 theorem sixPhaseRealizes_cz : SixPhaseRealizes (toPair (Clifford.cz (0 : Fin 2) 1)) := by
   rw [toPair_cz_eq_ctrlMinusIZ]
@@ -513,7 +513,7 @@ theorem det_su2OfAxis_one {c x y z : ℝ} (h : c ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = 1
     (su2OfAxis c x y z).det = 1 := by
   rw [su2OfAxis_det, h, Complex.ofReal_one]
 
-theorem det_pulseL_neg_logicalZ (θ : ℝ) : (pulseL (-logicalZ) θ).det = 1 := by
+theorem det_pulseL_neg_logicalZ (θ : ℝ) : (pulseL (-Matrix.pauliZ) θ).det = 1 := by
   rw [pulseL_neg_logicalZ]
   exact det_su2OfAxis_one (by linear_combination Real.cos_sq_add_sin_sq θ)
 
@@ -605,8 +605,8 @@ theorem sixRealizes_I : SixRealizes (Complex.I • 1) := by
   have h := hZ.mul (sixRealizes_ctrlMinusIZ.mul sixRealizes_ctrlMinusIZ)
   convert h using 1
   rw [ctrlMinusIZ_mul_self]
-  change Complex.I • 1 = blockGate false (Complex.I • logicalZ) * _
-  rw [blockGate_smul, logicalZ, blockGate_false_diagonal, Matrix.smul_mul, ctrlGate_mul,
+  change Complex.I • 1 = blockGate false (Complex.I • Matrix.pauliZ) * _
+  rw [blockGate_smul, Matrix.pauliZ, blockGate_false_diagonal, Matrix.smul_mul, ctrlGate_mul,
     ← ctrlGate_one]
   congr 2
   funext a

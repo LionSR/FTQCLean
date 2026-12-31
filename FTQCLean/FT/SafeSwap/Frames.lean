@@ -172,26 +172,26 @@ noncomputable def swapM (u v : W) : Matrix (W → F2) (W → F2) ℂ :=
 theorem swapM_mulVec_apply {u v : W} (h : u ≠ v) (φ : (W → F2) → ℂ) (x : W → F2) :
     (swapM u v *ᵥ φ) x = φ (x ∘ Equiv.swap u v) := by
   rw [swapM, ← mulVec_mulVec, ← mulVec_mulVec, cxQ, cxQ,
-    permM_mulVec_apply (cxMap_cxMap h), permM_mulVec_apply (cxMap_cxMap h.symm),
-    permM_mulVec_apply (cxMap_cxMap h)]
+    permM_mulVec_apply (F2.cnotMap_cnotMap h), permM_mulVec_apply (F2.cnotMap_cnotMap h.symm),
+    permM_mulVec_apply (F2.cnotMap_cnotMap h)]
   congr 1
   funext w
   have h2 : ∀ a b : F2, a + b + b = a := fun a b => by
     rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   by_cases hu : w = u
   · subst hu
-    simp only [cxMap, Function.comp_apply, Equiv.swap_apply_left, Function.update_self,
+    simp only [F2.cnotMap, Function.comp_apply, Equiv.swap_apply_left, Function.update_self,
       Function.update_of_ne h, Function.update_of_ne h.symm]
     rw [add_comm (x v), ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
   · by_cases hv : w = v
     · subst hv
-      simp only [cxMap, Function.comp_apply, Equiv.swap_apply_right, Function.update_self,
+      simp only [F2.cnotMap, Function.comp_apply, Equiv.swap_apply_right, Function.update_self,
         Function.update_of_ne h, Function.update_of_ne hu]
       generalize x w = a
       generalize x u = b
       revert a b
       decide
-    · simp only [cxMap, Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hu hv,
+    · simp only [F2.cnotMap, Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hu hv,
         Function.update_of_ne hu, Function.update_of_ne hv]
 
 omit [Fintype D] [DecidableEq D] in

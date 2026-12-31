@@ -26,7 +26,7 @@ open scoped Kronecker
 namespace FTQCLean.AharonovBenOr.FactoryTailChronology
 
 open PairedReplacement (Probe Bank Input Output)
-open ElementaryReplacement (WithWork appendScratch coordinates)
+open ElementaryReplacement (WithWork appendScratch)
 open RepeatedExtraction (addressedExtraction wordBasis)
 open AddressedFaultSupport (eval eval_append)
 
@@ -410,7 +410,7 @@ noncomputable def waitingBranch (C D : Set W) (c : HoldCut (I := I))
     (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) (f : W) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   FinalFactoryFault.projectReport p f *
-    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
       heldColumns p C D c K)
 
 theorem waitingBranch_one (C D : Set W) (c : HoldCut (I := I)) (f : W) :
@@ -448,10 +448,10 @@ theorem waitingBranch_resolve (C D : Set W) (c : HoldCut (I := I))
     ∃ r : FinalFactoryFault.SwapCut (I := I) p, ∀ f : W,
       waitingBranch (R := R) p C D c (dataWaitOp p spare i K) f =
         FinalFactoryFault.branch p C D (.swap r) f := by
-  let gs := ElementarySwap.addressedSteps p (coordinates I)
+  let gs := ElementarySwap.addressedSteps p (Fintype.univList I)
   let E := ManyBody.placeAt (X := fun _ : ElementarySwap.Site I => ZMod p) (dataSite spare i) K
   have ht : ∃ g ∈ gs, dataSite spare i ∈ g.ports :=
-    ElementarySwap.addressedSteps_touches p (coordinates I) i (by simp [coordinates])
+    ElementarySwap.addressedSteps_touches p (Fintype.univList I) i (by simp [Fintype.univList])
       (dataSite spare i).2
   have hE : E ∈ ManyBody.supportedOperators (fun _ : ElementarySwap.Site I => ZMod p)
       {dataSite spare i} := ManyBody.placeAt_mem_supportedOperators _ _
@@ -490,7 +490,7 @@ noncomputable def AllocationTick.branch (C D : Set W) (t : AllocationTick p I)
     (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) (f : W) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   FinalFactoryFault.projectReport p f *
-    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
       t.columns p C D K)
 
 theorem AllocationTick.branch_eq (C D : Set W) (t : AllocationTick p I)
@@ -637,7 +637,7 @@ noncomputable def CompilerIdle.branch (C D : Set W) (j : CompilerIdle p C D)
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   match j with
   | .data t spare i => FinalFactoryFault.projectReport p f *
-      (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+      (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
         compilerDataColumns p C D t (dataWaitOp p spare i K))
   | .bank s => FinalFactoryFault.predicateBranchWithProgram p (s.run p C D K) f
 

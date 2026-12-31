@@ -40,12 +40,12 @@ variable [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Location K r n k → �
 open scoped Classical in
 omit [Fintype Y] [DecidableEq Y] in
 theorem bad_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
     (∑ ω with Bad path L ω, μ ω) ≤ budget K r n k :=
   Witnessed.prob_le hμ noise (witnessed path L noise.rate_nonneg hp)
 
 theorem output_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate)
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate)
     {ψ : Logical.State n} (unit : mass ψ = 1) :
     IsProbDist (output path L hn P μ ψ) ∧ IsProbDist (P.law ψ) ∧
       statDist (output path L hn P μ ψ) (P.law ψ) ≤ budget K r n k := by

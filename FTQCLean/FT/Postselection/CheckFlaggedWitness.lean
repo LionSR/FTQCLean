@@ -108,30 +108,30 @@ theorem wrong_triple : ‖star CheckGSJWitness.mperp ⬝ᵥ out S3‖ = 8 := by
 theorem flagged_relative (c : Finset (Fin N) → ℂ) (hc0 : c ∅ = 1) {q : ℝ}
     (hc : ∀ S, ‖c S‖ ≤ q ^ S.card) (hq0 : 0 ≤ q) (hq : 912 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ}
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
-    ‖star φ ⬝ᵥ ∑ S, c S • out S‖ * ((1 - Real.exp 1 * (912 * q)) * CheckGSJBound.sq mag) ≤
-      Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) *
+    ‖star φ ⬝ᵥ ∑ S, c S • out S‖ * ((1 - Real.exp 1 * (912 * q)) * vecNormSq mag) ≤
+      Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) *
         ‖star mag ⬝ᵥ ∑ S, c S • out S‖ := by
   have hw := flagged_bound c hc hq0 hq hφ hφm
   have ha := CheckGSJAccepted.accepted_close_of (M := N) (by norm_num) out out_empty sq_out_le c
     hc0 hc hq0 (by simpa [N] using hq)
   simp only [N, Nat.cast_ofNat] at ha
-  have hm : 0 ≤ CheckGSJBound.sq mag := sum_nonneg fun _ _ => by positivity
-  have hmm : ‖star mag ⬝ᵥ mag‖ = CheckGSJBound.sq mag := by
-    rw [show star mag ⬝ᵥ mag = ((CheckGSJBound.sq mag : ℝ) : ℂ) by
-      simp [dotProduct, CheckGSJBound.sq, Complex.conj_mul'], Complex.norm_of_nonneg hm]
+  have hm : 0 ≤ vecNormSq mag := vecNormSq_nonneg _
+  have hmm : ‖star mag ⬝ᵥ mag‖ = vecNormSq mag := by
+    rw [show star mag ⬝ᵥ mag = ((vecNormSq mag : ℝ) : ℂ) by
+      simp [dotProduct, vecNormSq_eq_sum_norm_sq, Complex.conj_mul'], Complex.norm_of_nonneg hm]
   have h1 := norm_sub_norm_le (star mag ⬝ᵥ mag) (star mag ⬝ᵥ ∑ S, c S • out S)
   rw [norm_sub_rev, hmm] at h1
   have h2 := norm_nonneg (star mag ⬝ᵥ ∑ S, c S • out S)
   have h3 := norm_nonneg (star φ ⬝ᵥ ∑ S, c S • out S)
   have h4 : 0 ≤ Real.exp 1 * (912 * q) ^ 3 *
-      Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by positivity
+      Real.sqrt (vecNormSq φ * vecNormSq mag) := by positivity
   generalize ‖star mag ⬝ᵥ ∑ S, c S • out S - star mag ⬝ᵥ mag‖ = D at ha h1
   generalize ‖star mag ⬝ᵥ ∑ S, c S • out S‖ = A at h1 h2 ⊢
   generalize ‖star φ ⬝ᵥ ∑ S, c S • out S‖ = w at hw h3 ⊢
-  generalize Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) =
+  generalize Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) =
     W at hw h4 ⊢
   generalize Real.exp 1 * (912 * q) = E at ha ⊢
-  generalize CheckGSJBound.sq mag = m at ha h1 hm ⊢
+  generalize vecNormSq mag = m at ha h1 hm ⊢
   have hA : (1 - E) * m ≤ A := by nlinarith
   by_cases hT : 0 ≤ (1 - E) * m
   · exact mul_le_mul hw hA hT (h3.trans hw)

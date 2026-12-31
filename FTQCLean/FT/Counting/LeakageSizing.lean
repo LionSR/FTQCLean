@@ -194,7 +194,7 @@ upper bound for the ratio is `220000 ((16ℓ + 2)p + 4ℓ pL)`. -/
 theorem failureMass_le_of_fits (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
-    (hp : 0 ≤ p) (hpL : 0 ≤ pL) (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (hp : 0 ≤ p) (hpL : 0 ≤ pL) (noise : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (huv : u < v) (hq : 220000 * blockRate ℓ p pL ≤ (u : ℝ) / v)
     (fit : Fits u v ((T + ℓ - 1) / ℓ) k L) :
     Mechanism.failureMass fit.1 (footprint ℓ) A w ≤ 1 / 2 ^ k := by
@@ -207,7 +207,7 @@ theorem failureMass_le_of_fits (hℓ : 1 ≤ ℓ)
 theorem block_failureMass_le_of_fits (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
-    (hp : 0 ≤ p) (hpL : 0 ≤ pL) (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (hp : 0 ≤ p) (hpL : 0 ≤ pL) (noise : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (huv : u < v) (hq : 161850 * blockRate ℓ p pL ≤ (u : ℝ) / v)
     (fit : Fits u v ((T + ℓ - 1) / ℓ) k L) :
     Mechanism.failureMass fit.1 (blockFootprint ℓ) A w ≤ 1 / 2 ^ k := by

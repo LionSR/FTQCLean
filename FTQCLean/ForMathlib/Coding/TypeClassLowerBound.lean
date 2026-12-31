@@ -20,7 +20,7 @@ Continuing `FTQCLean.ForMathlib.Coding.TypeClasses`:
 * `exp_le_card_typeClass` : **the lower bound** `exp(n H(c/n)) ≤ (n+1)^{|α|} |T_c|`, matching
   the upper bound `card_typeClass_le_exp` up to the polynomial factor.
 * `exp_le_prob_typeClass` : **the Sanov-type lower bound**
-  `exp(-n D(c/n ‖ P)) ≤ (n+1)^{|α|} Pⁿ(T_c)`, matching `sum_typeClass_prodDist_le_exp`.
+  `exp(-n D(c/n ‖ P)) ≤ (n+1)^{|α|} Pⁿ(T_c)`, matching `sum_typeClass_iid_le_exp`.
 
 ## References
 
@@ -122,9 +122,9 @@ theorem factorial_mul_pow_le (c c' : ℕ) :
 
 /-- Under `P = c/n`, no type class is more likely than `T_c`. -/
 theorem prob_typeClass_le {c c' : α → ℕ} (hc : ∑ a, c a = n) (hc' : ∑ a, c' a = n) :
-    ∑ x ∈ typeClass n c', prodDist n (fun a => (c a : ℝ) / n) x ≤
-      ∑ x ∈ typeClass n c, prodDist n (fun a => (c a : ℝ) / n) x := by
-  rw [sum_typeClass_prodDist, sum_typeClass_prodDist]
+    ∑ x ∈ typeClass n c', DiscreteEntropy.iid (fun a => (c a : ℝ) / n) x ≤
+      ∑ x ∈ typeClass n c, DiscreteEntropy.iid (fun a => (c a : ℝ) / n) x := by
+  rw [sum_typeClass_iid, sum_typeClass_iid]
   obtain ⟨x₀, hx₀⟩ := typeClass_nonempty hc
   obtain ⟨x₁, hx₁⟩ := typeClass_nonempty hc'
   have hT := card_typeClass_mul_prod_factorial hx₀
@@ -168,16 +168,16 @@ theorem exp_le_card_typeClass {c : α → ℕ} (hc : ∑ a, c a = n) (hn : 0 < n
     rw [← sum_div, div_eq_one_iff_eq hn'.ne']
     exact_mod_cast hc
   set t := (univ : Finset (Fin n → α)).image count
-  have hsplit : ∑ c' ∈ t, ∑ x ∈ typeClass n c', prodDist n P x = 1 := by
-    rw [← sum_prodDist (n := n) hP1]
+  have hsplit : ∑ c' ∈ t, ∑ x ∈ typeClass n c', DiscreteEntropy.iid P x = 1 := by
+    rw [← DiscreteEntropy.sum_iid (M := Fin n) hP1]
     exact sum_fiberwise_of_maps_to (fun x _ => mem_image_of_mem count (mem_univ x)) _
-  have hle : (1 : ℝ) ≤ #t * ∑ x ∈ typeClass n c, prodDist n P x := by
+  have hle : (1 : ℝ) ≤ #t * ∑ x ∈ typeClass n c, DiscreteEntropy.iid P x := by
     rw [← hsplit, ← nsmul_eq_mul, ← sum_const]
     refine sum_le_sum fun c' hc' => ?_
     obtain ⟨x, -, rfl⟩ := mem_image.mp hc'
     exact prob_typeClass_le hc (sum_count x)
   have ht : (#t : ℝ) ≤ (n + 1) ^ Fintype.card α := by exact_mod_cast card_types_le
-  rw [sum_typeClass_prodDist, prod_pow_eq_exp hc] at hle
+  rw [sum_typeClass_iid, prod_pow_eq_exp hc] at hle
   have hpos : 0 ≤ (#(typeClass n c) : ℝ) * exp (-(n * DiscreteEntropy.H P)) := by positivity
   have h2 := hle.trans (mul_le_mul_of_nonneg_right ht hpos)
   have h3 := mul_le_mul_of_nonneg_right h2 (exp_pos (n * DiscreteEntropy.H P)).le
@@ -189,10 +189,10 @@ theorem exp_le_card_typeClass {c : α → ℕ} (hc : ∑ a, c a = n) (hn : 0 < n
 theorem exp_le_prob_typeClass {c : α → ℕ} (hc : ∑ a, c a = n) (hn : 0 < n) {P : α → ℝ}
     (hP : ∀ a, 0 < P a) :
     exp (-(n * klDiv (fun a => (c a : ℝ) / n) P)) ≤
-      ((n + 1) ^ Fintype.card α : ℝ) * ∑ x ∈ typeClass n c, prodDist n P x := by
+      ((n + 1) ^ Fintype.card α : ℝ) * ∑ x ∈ typeClass n c, DiscreteEntropy.iid P x := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hcard := exp_le_card_typeClass hc hn
-  rw [sum_typeClass_prodDist]
+  rw [sum_typeClass_iid]
   have hprodP : ∏ a, P a ^ c a = exp (∑ a, (c a : ℝ) * log (P a)) := by
     rw [exp_sum]
     refine prod_congr rfl fun a _ => ?_

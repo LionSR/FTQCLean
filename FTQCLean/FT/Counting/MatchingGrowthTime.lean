@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.ClusterAutomaton
 import FTQCLean.FT.Counting.PricedMatching
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.ForMathlib.Combinatorics.NonBacktrackingWords
@@ -70,12 +71,9 @@ there. -/
 def start (j : E × Bool) : V ⊕ (E × Bool) :=
   if O (endOf ends j) then .inr j else .inl (endOf ends j)
 
-/-- The reversed dart. -/
-def rev (j : E × Bool) : E × Bool := (j.1, !j.2)
-
 /-- The dart `j` moves a walker from its start to its end; elsewhere it has weight `0`. -/
 def move [DecidableEq E] (u : V ⊕ (E × Bool)) (j : E × Bool) : V ⊕ (E × Bool) :=
-  if start ends O j = u then start ends O (rev j) else start ends O j
+  if start ends O j = u then start ends O (ClusterAutomaton.mirror j) else start ends O j
 
 /-- The weight of a dart for a walker at `u`. -/
 noncomputable def dartWeight [DecidableEq E] (x : E → ℝ) (u : V ⊕ (E × Bool)) (j : E × Bool) : ℝ :=
@@ -84,31 +82,30 @@ noncomputable def dartWeight [DecidableEq E] (x : E → ℝ) (u : V ⊕ (E × Bo
 variable {ends O}
 
 omit [DecidableEq V] [Fintype E] in
-@[simp] theorem rev_rev (j : E × Bool) : rev (rev j) = j := by simp [rev]
+theorem endOf_rev (j : E × Bool) : endOf ends (ClusterAutomaton.mirror j) = tgt ends j := rfl
 
 omit [DecidableEq V] [Fintype E] in
-theorem endOf_rev (j : E × Bool) : endOf ends (rev j) = tgt ends j := rfl
-
-omit [DecidableEq V] [Fintype E] in
-theorem tgt_rev (j : E × Bool) : tgt ends (rev j) = endOf ends j := by
-  rw [← endOf_rev, rev_rev]
+theorem tgt_rev (j : E × Bool) : tgt ends (ClusterAutomaton.mirror j) = endOf ends j := by
+  rw [← endOf_rev, ClusterAutomaton.mirror_mirror]
 
 omit [DecidableEq V] [Fintype E] in
 theorem start_rev_ne {j : E × Bool} (h : endOf ends j ≠ tgt ends j) :
-    start ends O (rev j) ≠ start ends O j := by
-  have hr : rev j ≠ j := fun h' => by simpa [rev] using congrArg Prod.snd h'
+    start ends O (ClusterAutomaton.mirror j) ≠ start ends O j := by
+  have hr : ClusterAutomaton.mirror j ≠ j := fun h' => by
+      simpa [ClusterAutomaton.mirror] using congrArg Prod.snd h'
   unfold start
   rw [endOf_rev]
   split_ifs <;> simp [hr, h.symm]
 
 omit [Fintype E] in
 theorem dartWeight_symm [DecidableEq E] (x : E → ℝ) (u : V ⊕ (E × Bool)) (j : E × Bool) :
-    dartWeight ends O x (move ends O u j) (rev j) = dartWeight ends O x u j := by
+    dartWeight ends O x (move ends O u j) (ClusterAutomaton.mirror j) =
+        dartWeight ends O x u j := by
   unfold dartWeight move
   rw [endOf_rev, tgt_rev]
   by_cases hl : endOf ends j ≠ tgt ends j
   · by_cases hu : start ends O j = u
-    · simp [hu, hl, hl.symm, rev]
+    · simp [hu, hl, hl.symm, ClusterAutomaton.mirror]
     · simp [hu, start_rev_ne hl]
   · have hl' : ¬ tgt ends j ≠ endOf ends j := fun h => hl h.symm
     simp only [hl, hl', and_false, ite_false]
@@ -183,20 +180,22 @@ theorem weight_eq_of_isWalk [DecidableEq E] (x : E → ℝ) {l : List (E × Bool
     obtain ⟨h1, -, h3, h4⟩ := hl
     have hs : start ends O j = .inl v := by simp [start, h1, hv]
     have hw : dartWeight ends O x (.inl v) j = x j.1 := by simp [dartWeight, hs, h3]
-    have hm : move ends O (.inl v) j = start ends O (rev j) := by simp [move, hs]
+    have hm : move ends O (.inl v) j = start ends O (ClusterAutomaton.mirror j) := by
+        simp [move, hs]
     rw [NBWord.weight, hw, hm, List.map_cons, List.prod_cons]
     congr 1
     by_cases ht : O (tgt ends j)
     · cases l with
       | nil => rfl
       | cons i l => exact absurd ht h4.2.1
-    · have : start ends O (rev j) = .inl (tgt ends j) := by simp [start, endOf_rev, ht]
+    · have : start ends O (ClusterAutomaton.mirror j) = .inl (tgt ends j) := by
+          simp [start, endOf_rev, ht]
       rw [this]
       exact ih h4 ht
 
 omit [DecidableEq V] in
 theorem mem_words_of_nodup [DecidableEq E] {l : List (E × Bool)} (h : (l.map Prod.fst).Nodup) :
-    l ∈ NBWord.words rev l.length := by
+    l ∈ NBWord.words ClusterAutomaton.mirror l.length := by
   refine NBWord.mem_words.2 ⟨rfl, ?_⟩
   have h1 : (l.map Prod.fst).IsChain (· ≠ ·) := h.isChain
   rw [List.isChain_map] at h1
@@ -206,7 +205,8 @@ open Classical in
 /-- The nonempty walks from `v` without repeated edges. -/
 noncomputable def walksFrom (ends : E → V × V) (O : V → Prop) (v : V) :
     Finset (List (E × Bool)) :=
-  ((range (Fintype.card E)).biUnion fun n => NBWord.words rev (n + 1)).filter fun l =>
+  ((range (Fintype.card E)).biUnion fun n => NBWord.words ClusterAutomaton.mirror (n + 1)).filter
+      fun l =>
     (l.map Prod.fst).Nodup ∧ ∃ w, IsWalk ends O v l w
 
 omit [DecidableEq V] [DecidablePred O] in
@@ -253,11 +253,12 @@ theorem sum_walksFrom_le {x : E → ℝ} {X : ℝ} (hx : ∀ e, 0 ≤ x e) (hX :
         refine sum_congr rfl fun l hl => ?_
         obtain ⟨-, -, w, hw⟩ := mem_walksFrom.1 hl
         exact (weight_eq_of_isWalk x hw hv).symm
-    _ ≤ ∑ l ∈ (range (Fintype.card E)).biUnion fun n => NBWord.words rev (n + 1),
+    _ ≤ ∑ l ∈ (range (Fintype.card E)).biUnion fun n => NBWord.words ClusterAutomaton.mirror
+        (n + 1),
           NBWord.weight (move ends O) (dartWeight ends O x) (.inl v) l :=
         sum_le_sum_of_subset_of_nonneg (by unfold walksFrom; convert filter_subset _ _)
           fun l _ _ => hnn l _
-    _ ≤ ∑ n ∈ range (Fintype.card E), ∑ l ∈ NBWord.words rev (n + 1),
+    _ ≤ ∑ n ∈ range (Fintype.card E), ∑ l ∈ NBWord.words ClusterAutomaton.mirror (n + 1),
           NBWord.weight (move ends O) (dartWeight ends O x) (.inl v) l :=
         (sum_biUnion fun a _ b _ hab => disjoint_left.2 fun l ha hb => hab (by
           have h1 := (NBWord.mem_words.1 ha).1

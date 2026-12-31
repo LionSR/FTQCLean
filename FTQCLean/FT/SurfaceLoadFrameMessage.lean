@@ -175,6 +175,7 @@ open SurfaceGrowth PatchRegister SurfaceUniversal
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Message
 
 open HGP.OpenPatch (Qubit)
+open LatticeSurgery.Rect (zCol)
 
 open SurfaceComputation.Window FrameDem
 
@@ -185,7 +186,7 @@ open Disclosure (Samples Reports produced)
 
 variable {m b n : ℕ} (j : Fin (m + 1))
 
-noncomputable def parity (y : PatchWord m) := zCol j ⬝ᵥ y
+noncomputable def parity (y : PatchWord m) := zCol m m j ⬝ᵥ y
 
 theorem add (x y : PatchWord m) :
     parity j (x + y) = parity j x + parity j y := dotProduct_add ..
@@ -198,10 +199,10 @@ theorem clean (y : PatchWord m) (h : (square m).goal false y ≠ 0) : parity j y
   have t : HZ m m *ᵥ y = 0 := (mem_surfaceCode_C_Z_dual_iff y).mp hy
   let D := univ.filter (fun c : RZ m m => j.val ≤ c.2.val)
   have e (q : Qubit m m) :
-      zCol j q + zCol (Fin.last m) q = ∑ c ∈ D, HZ m m c q :=
+      zCol m m j q + zCol m m (Fin.last m) q = ∑ c ∈ D, HZ m m c q :=
     (sum_new_HZ (Nat.le_of_lt_succ j.isLt) q).symm
   have z : parity j y + Readout.rawBit y = 0 := by
-    change zCol j ⬝ᵥ y + zCol (Fin.last m) ⬝ᵥ y = 0
+    change zCol m m j ⬝ᵥ y + zCol m m (Fin.last m) ⬝ᵥ y = 0
     rw [← add_dotProduct,dotProduct]
     simp_rw [Pi.add_apply,e,Finset.sum_mul]
     rw [sum_comm]

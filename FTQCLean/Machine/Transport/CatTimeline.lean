@@ -156,7 +156,7 @@ def charges := Batch.faults (Sum.elim c.x.faults c.z.faults)
 specified marked cells is a valid decoder response. -/
 theorem system (hτ : ∀ j, τ j ≠ j)
     (hr : Batch.Reports c D.A D.B (fun i => y (.inr i)) (fun i => y (.inl i)))
-    (L : Fin (s + 3) → Quantum.Op (Register J K Q V s))
+    (L : Fin (s + 3) → QubitOp (Register J K Q V s))
     (hl : ∀ t, L t ∈ errorsAt (marked D (charges c) c.ok t) (gates D τ cx cz t)) :
     c.allows D.p D.a D.b (select Q y * evolve L * Bath.attach Q 1) := by
   let G := charges c

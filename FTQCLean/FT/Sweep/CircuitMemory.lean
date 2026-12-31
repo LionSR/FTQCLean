@@ -382,24 +382,24 @@ omit [NeZero L] in
 /-- The probability of an event for the caused faults, computed on the causes. -/
 theorem _root_.sum_eventPathWeight_filter {Ev Loc : Type*} [Fintype Ev] [Fintype Loc]
     [DecidableEq Loc] (supp : Ev → Finset Loc) (w : Finset Ev → ℝ) (P : Finset Loc → Prop)
-    [DecidablePred P] [DecidablePred fun ω => P (eventFaultPath supp ω)] :
-    ∑ Φ with P Φ, eventPathWeight supp w Φ = ∑ ω with P (eventFaultPath supp ω), w ω := by
+    [DecidablePred P] [DecidablePred fun ω : Finset Ev => P (ω.biUnion supp)] :
+    ∑ Φ with P Φ, eventPathWeight supp w Φ = ∑ ω : Finset Ev with P (ω.biUnion supp), w ω := by
   unfold eventPathWeight
   simp only [sum_filter]
-  have h2 : ∀ Φ, (if P Φ then ∑ ω, (if eventFaultPath supp ω = Φ then w ω else 0) else 0) =
-      ∑ ω, if eventFaultPath supp ω = Φ then
-        (if P (eventFaultPath supp ω) then w ω else 0) else 0 := by
+  have h2 : ∀ Φ, (if P Φ then ∑ ω, (if ω.biUnion supp = Φ then w ω else 0) else 0) =
+      ∑ ω, if ω.biUnion supp = Φ then
+        (if P (ω.biUnion supp) then w ω else 0) else 0 := by
     intro Φ
     by_cases hΦ : P Φ
     · rw [ite_eq_left hΦ]
       refine sum_congr rfl fun ω _ => ?_
-      by_cases hf : eventFaultPath supp ω = Φ
+      by_cases hf : ω.biUnion supp = Φ
       · rw [ite_eq_left hf, ite_eq_left hf, ite_eq_left (hf ▸ hΦ)]
       · rw [ite_eq_right hf, ite_eq_right hf]
     · rw [ite_eq_right hΦ]
       symm
       refine sum_eq_zero fun ω _ => ?_
-      by_cases hf : eventFaultPath supp ω = Φ
+      by_cases hf : ω.biUnion supp = Φ
       · rw [ite_eq_left hf, ite_eq_right fun h => hΦ (hf ▸ h)]
       · rw [ite_eq_right hf]
   rw [sum_congr rfl fun Φ _ => h2 Φ, sum_comm]
@@ -413,7 +413,7 @@ for all local stochastic noise of rate `r`, it fails with probability at most `�
 for all local stochastic noise of rate `p`, `144 p ≤ r^8`, on its locations. -/
 theorem circuit_fails_le {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p r ε : ℝ}
     (hM : ∀ w : Finset (Fault 2 L T) → ℝ, IsLocalStochastic w (fun _ => r) →
-      ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤ ε) (hp : 0 ≤ p) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+      ∑ Φ with RunFails M ℓ (F2.indicator Φ), w Φ ≤ ε) (hp : 0 ≤ p) (hr : 0 ≤ r) (hr1 : r ≤ 1)
     (hpr : 144 * p ≤ r ^ 8) {w : Finset (Loc L T) → ℝ} (h : IsLocalStochastic w fun _ => p) :
     ∑ Φ with ∃ E, Compat Φ E ∧ CircuitFails M ℓ T E, w Φ ≤ ε := by
   have hw : IsLocalStochastic (eventPathWeight touch w) fun _ => r := by
@@ -431,10 +431,10 @@ theorem circuit_fails_le {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p r 
   obtain ⟨E, hE, hfail⟩ := (mem_filter.1 hΦ).2
   refine mem_filter.2 ⟨mem_univ _, univ.filter fun f => phen E T f = 1, fun f hf => ?_, ?_⟩
   · obtain ⟨l, hl, h2⟩ := cause hE (mem_filter.1 hf).2
-    exact mem_eventFaultPath.2 ⟨l, hl, h2⟩
-  · have e : chi (univ.filter fun f => phen E T f = 1) = phen E T := by
+    exact mem_biUnion.2 ⟨l, hl, h2⟩
+  · have e : F2.indicator (univ.filter fun f => phen E T f = 1) = phen E T := by
       funext f
-      unfold chi
+      unfold F2.indicator
       rcases F2.eq_zero_or_eq_one (phen E T f) with h0 | h0
       · rw [ite_eq_right (by simp [h0]), h0]
       · rw [ite_eq_left (by simp [h0]), h0]

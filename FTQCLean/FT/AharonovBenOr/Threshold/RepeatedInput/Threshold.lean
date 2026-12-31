@@ -67,7 +67,7 @@ theorem simple_point [DecidableEq O] (l : P.LocalRule c.cut k)
   have hd : Link id o u.ideal v.ideal := he.extension.run _ _
   rw [expected, ← hd.born, Point.observed]
   funext b
-  have hb := LinearMap.congr_fun hz (test (project o f) b)
+  have hb := LinearMap.congr_fun hz (Matrix.fiberProj (project o f) b)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, c.outcome_test, c.project_test, hc,
     pull_comp] at hb
   have heq := congrArg (fun X : Act Q start start => X default default) hb

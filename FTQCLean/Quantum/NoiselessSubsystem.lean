@@ -64,7 +64,7 @@ Qubits are numbered from `0` in Lean (`Fin 4`) and from `1` in the prose: `SWAP_
 * `NoiselessSubsystem.frame3`, `NoiselessSubsystem.noiselessEncoder3`,
   `NoiselessSubsystem.collectiveNoise3`: the three-qubit example.
 * `NoiselessSubsystem.permOp`, `NoiselessSubsystem.exchangeGate`, `NoiselessSubsystem.dfs4Encoder`,
-  `NoiselessSubsystem.logicalZ`, `NoiselessSubsystem.logicalX`: the four-qubit example.
+  `NoiselessSubsystem.logicalX`: the four-qubit example (its logical `Z` is `Matrix.pauliZ`).
 
 ## Main statements
 
@@ -903,9 +903,6 @@ since `P_σ² = 1` (`permOp_swap_mul_self`). -/
 noncomputable def exchangeGate (σ : Equiv.Perm ι) (θ : ℝ) : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
   (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) • permOp σ
 
-/-- The logical Pauli `Z = diag(1, -1)`. -/
-def logicalZ : Matrix (ZMod 2) (ZMod 2) ℂ := diagonal fun i ↦ if i = 0 then 1 else -1
-
 /-- The logical Pauli `X`. -/
 def logicalX : Matrix (ZMod 2) (ZMod 2) ℂ := Matrix.of fun i j ↦ if i = j then 0 else 1
 
@@ -966,9 +963,9 @@ theorem dfs4Z_swap12 (x : Fin 4 → ZMod 2) :
 /-- **The exchange `SWAP_{12}` acts on the DFS as the logical `-Z`** (Bacon–Kempe–Lidar–Whaley;
 Gottesman, Section 18.1): `SWAP_{12} V = V (-Z)`. -/
 theorem permOp_swap01_mul_dfs4Encoder :
-    permOp (Equiv.swap (0 : Fin 4) 1) * dfs4Encoder = dfs4Encoder * -logicalZ := by
+    permOp (Equiv.swap (0 : Fin 4) 1) * dfs4Encoder = dfs4Encoder * -Matrix.pauliZ := by
   ext x i
-  rw [permOp_mul_apply, Matrix.mul_neg, Matrix.neg_apply, logicalZ, mul_diagonal,
+  rw [permOp_mul_apply, Matrix.mul_neg, Matrix.neg_apply, Matrix.pauliZ, mul_diagonal,
     dfs4Encoder_apply, dfs4Encoder_apply]
   obtain ⟨h0, h1⟩ := dfs4Z_swap01 x
   rcases F2.eq_zero_or_eq_one i with rfl | rfl
@@ -980,7 +977,7 @@ theorem permOp_swap01_mul_dfs4Encoder :
 /-- **The exchange `SWAP_{23}` acts on the DFS as `Z/2 + (√3/2) X`**. -/
 theorem permOp_swap12_mul_dfs4Encoder :
     permOp (Equiv.swap (1 : Fin 4) 2) * dfs4Encoder =
-      dfs4Encoder * ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) := by
+      dfs4Encoder * ((1 / 2 : ℂ) • Matrix.pauliZ + (sqrt3 / 2) • logicalX) := by
   ext x i
   rw [permOp_mul_apply, Matrix.mul_apply, F2.sum_eq]
   obtain ⟨h0, h1⟩ := dfs4Z_swap12 x
@@ -993,13 +990,13 @@ theorem permOp_swap12_mul_dfs4Encoder :
   have hs := sqrt3_mul_self
   have hne := sqrt3_ne_zero
   rcases F2.eq_zero_or_eq_one i with rfl | rfl
-  · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
+  · simp only [dfs4Encoder_apply, Matrix.pauliZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h0']
     change _ = _ * _ + (dfs4Z x 1 : ℂ) / (2 * sqrt3) * _
     simp
     field_simp
-  · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
+  · simp only [dfs4Encoder_apply, Matrix.pauliZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h1']
     change _ = (dfs4Z x 0 : ℂ) / 2 * _ + (dfs4Z x 1 : ℂ) / (2 * sqrt3) * _
@@ -1027,7 +1024,7 @@ theorem exchange_logicalX :
 is `exp(iθ Z)`. -/
 theorem exchangeGate_swap01_mul_dfs4Encoder (θ : ℝ) :
     exchangeGate (Equiv.swap (0 : Fin 4) 1) θ * dfs4Encoder =
-      dfs4Encoder * ((Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • logicalZ) := by
+      dfs4Encoder * ((Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • Matrix.pauliZ) := by
   rw [exchangeGate, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul,
     permOp_swap01_mul_dfs4Encoder, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul,
     Matrix.mul_one, Matrix.mul_neg, smul_neg, sub_neg_eq_add]
@@ -1095,9 +1092,9 @@ theorem permOp_mulVec_mem_singletSpace {σ : Equiv.Perm (Fin 4)}
   rw [← range_dfs4Encoder] at hψ ⊢
   obtain ⟨v, rfl⟩ := hψ
   rcases hσ with rfl | rfl
-  · refine ⟨(-logicalZ) *ᵥ v, ?_⟩
+  · refine ⟨(-Matrix.pauliZ) *ᵥ v, ?_⟩
     simp only [Matrix.mulVecLin_apply, mulVec_mulVec, permOp_swap01_mul_dfs4Encoder]
-  · refine ⟨((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) *ᵥ v, ?_⟩
+  · refine ⟨((1 / 2 : ℂ) • Matrix.pauliZ + (sqrt3 / 2) • logicalX) *ᵥ v, ?_⟩
     simp only [Matrix.mulVecLin_apply, mulVec_mulVec, permOp_swap12_mul_dfs4Encoder]
 
 /-- The Pauli `Y = [[0, -i], [i, 0]]`. -/
@@ -1109,13 +1106,13 @@ qubits, `SWAP = (1 + X⊗X + Y⊗Y + Z⊗Z) / 2`; so the Heisenberg coupling `J 
 `(J/2) SWAP - J/4`, and evolving under it implements the exchange gates above. -/
 theorem permOp_swap_eq_heisenberg :
     permOp (Equiv.swap (0 : Fin 2) 1) = (1 / 2 : ℂ) • (1 + Matrix.piKron (fun _ ↦ logicalX) +
-      Matrix.piKron (fun _ ↦ pauliY) + Matrix.piKron (fun _ ↦ logicalZ)) := by
+      Matrix.piKron (fun _ ↦ pauliY) + Matrix.piKron (fun _ ↦ Matrix.pauliZ)) := by
   have hfun : ∀ u v : Fin 2 → ZMod 2, u = v ↔ u 0 = v 0 ∧ u 1 = v 1 := fun u v ↦
     ⟨fun h ↦ h ▸ ⟨rfl, rfl⟩, fun ⟨h₀, h₁⟩ ↦ funext fun i ↦ by fin_cases i <;> assumption⟩
   ext x y
   simp only [permOp, Matrix.of_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
     Matrix.piKron_apply, Fin.prod_univ_two, hfun, Function.comp_apply, Equiv.swap_apply_left,
-    Equiv.swap_apply_right, logicalX, pauliY, logicalZ, diagonal_apply, smul_eq_mul]
+    Equiv.swap_apply_right, logicalX, pauliY, Matrix.pauliZ, diagonal_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one (x 0) with h₁ | h₁ <;>
     rcases F2.eq_zero_or_eq_one (x 1) with h₂ | h₂ <;>
     rcases F2.eq_zero_or_eq_one (y 0) with h₃ | h₃ <;>

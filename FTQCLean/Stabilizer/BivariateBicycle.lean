@@ -56,7 +56,7 @@ Source:
 * `twoBlockHX`, `twoBlockHZ`, `CSSCode.twoBlockGroupAlgebra`: Lin–Pryadko 2BGA CSS codes.
 * `circMatrix`, `circTwoBlockHX`, `circTwoBlockHZ`, `CSSCode.abelianTwoBlock`: additive abelian
   two-block circulant CSS codes.
-* `finsetIndicator`, `bbPoly`, `bbHX`, `bbHZ`, `CSSCode.bivariateBicycle`: Bravyi et al. bivariate
+* `F2.indicator`, `bbPoly`, `bbHX`, `bbHZ`, `CSSCode.bivariateBicycle`: Bravyi et al. bivariate
   bicycle (BB) CSS codes on `ZMod ℓ × ZMod m`.
 * `BB18`: the certified `[[18, 4, 4]]` weight-6 BB code.
 * `GrossCode`: the `[[144, 12, 12]]` weight-6 gross code of Bravyi et al. (Nature 2024).
@@ -767,26 +767,10 @@ end AdditiveAbelian
 
 section BivariateBicycle
 
-/-- Indicator function `G → F2` of a finite support set `S : Finset G`. -/
-def finsetIndicator {G : Type*} [DecidableEq G] (S : Finset G) : G → F2 :=
-  fun g => if g ∈ S then 1 else 0
-
-@[simp] theorem finsetIndicator_apply {G : Type*} [DecidableEq G] (S : Finset G) (g : G) :
-    finsetIndicator S g = if g ∈ S then 1 else 0 :=
-  rfl
-
-/-- The Hamming weight of `finsetIndicator S` is the cardinality `#S`. -/
-theorem hammingNorm_finsetIndicator {G : Type*} [Fintype G] [DecidableEq G] (S : Finset G) :
-    hammingNorm (finsetIndicator S) = #S := by
-  rw [hammingNorm]
-  congr 1
-  ext g
-  by_cases hg : g ∈ S <;> simp [hg]
-
 /-- The binary bivariate polynomial in `F2[ZMod ℓ × ZMod m]` with monomial support `S`. -/
 def bbPoly (ℓ m : ℕ) [NeZero ℓ] [NeZero m] (S : Finset (ZMod ℓ × ZMod m)) :
     ZMod ℓ × ZMod m → F2 :=
-  finsetIndicator S
+  F2.indicator S
 
 /-- The `X`-check matrix of the bivariate bicycle code on `ZMod ℓ × ZMod m` defined by
 monomial supports `A` and `B`. -/
@@ -834,50 +818,50 @@ theorem CSSCode.numLogical_bivariateBicycle (ℓ m : ℕ) [NeZero ℓ] [NeZero m
 theorem hammingNorm_row_bbHX (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (g : ZMod ℓ × ZMod m) :
     hammingNorm ((bbHX ℓ m A B).row g) = #A + #B := by
-  rw [bbHX, hammingNorm_row_circTwoBlockHX, bbPoly, bbPoly, hammingNorm_finsetIndicator,
-    hammingNorm_finsetIndicator]
+  rw [bbHX, hammingNorm_row_circTwoBlockHX, bbPoly, bbPoly, F2.hammingNorm_indicator,
+    F2.hammingNorm_indicator]
 
 /-- Every `Z`-check of a bivariate bicycle code has exact weight `#A + #B`. -/
 theorem hammingNorm_row_bbHZ (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (g : ZMod ℓ × ZMod m) :
     hammingNorm ((bbHZ ℓ m A B).row g) = #A + #B := by
-  rw [bbHZ, hammingNorm_row_circTwoBlockHZ, bbPoly, bbPoly, hammingNorm_finsetIndicator,
-    hammingNorm_finsetIndicator]
+  rw [bbHZ, hammingNorm_row_circTwoBlockHZ, bbPoly, bbPoly, F2.hammingNorm_indicator,
+    F2.hammingNorm_indicator]
 
 /-- Every left-block qubit of a bivariate bicycle code participates in `#A` `X`-checks. -/
 theorem hammingNorm_col_bbHX_inl (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (h : ZMod ℓ × ZMod m) :
     hammingNorm ((bbHX ℓ m A B).col (Sum.inl h)) = #A := by
   rw [bbHX, circTwoBlockHX, hammingNorm_col_twoBlockMatrixHX_inl, hammingNorm_col_circMatrix,
-    bbPoly, hammingNorm_finsetIndicator]
+    bbPoly, F2.hammingNorm_indicator]
 
 /-- Every right-block qubit of a bivariate bicycle code participates in `#B` `X`-checks. -/
 theorem hammingNorm_col_bbHX_inr (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (h : ZMod ℓ × ZMod m) :
     hammingNorm ((bbHX ℓ m A B).col (Sum.inr h)) = #B := by
   rw [bbHX, circTwoBlockHX, hammingNorm_col_twoBlockMatrixHX_inr, hammingNorm_col_circMatrix,
-    bbPoly, hammingNorm_finsetIndicator]
+    bbPoly, F2.hammingNorm_indicator]
 
 /-- Every left-block qubit of a bivariate bicycle code participates in `#B` `Z`-checks. -/
 theorem hammingNorm_col_bbHZ_inl (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (h : ZMod ℓ × ZMod m) :
     hammingNorm ((bbHZ ℓ m A B).col (Sum.inl h)) = #B := by
   rw [bbHZ, circTwoBlockHZ, hammingNorm_col_twoBlockMatrixHZ_inl, hammingNorm_row_circMatrix,
-    bbPoly, hammingNorm_finsetIndicator]
+    bbPoly, F2.hammingNorm_indicator]
 
 /-- Every right-block qubit of a bivariate bicycle code participates in `#A` `Z`-checks. -/
 theorem hammingNorm_col_bbHZ_inr (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (h : ZMod ℓ × ZMod m) :
     hammingNorm ((bbHZ ℓ m A B).col (Sum.inr h)) = #A := by
   rw [bbHZ, circTwoBlockHZ, hammingNorm_col_twoBlockMatrixHZ_inr, hammingNorm_row_circMatrix,
-    bbPoly, hammingNorm_finsetIndicator]
+    bbPoly, F2.hammingNorm_indicator]
 
 /-- Every physical qubit of a bivariate bicycle code participates in `#A + #B` total checks. -/
 theorem qubitCheckDegree_bivariateBicycle (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) (q : (ZMod ℓ × ZMod m) ⊕ (ZMod ℓ × ZMod m)) :
     hammingNorm ((bbHX ℓ m A B).col q) + hammingNorm ((bbHZ ℓ m A B).col q) = #A + #B := by
-  rw [bbHX, bbHZ, qubitCheckDegree_circTwoBlock, bbPoly, bbPoly, hammingNorm_finsetIndicator,
-    hammingNorm_finsetIndicator]
+  rw [bbHX, bbHZ, qubitCheckDegree_circTwoBlock, bbPoly, bbPoly, F2.hammingNorm_indicator,
+    F2.hammingNorm_indicator]
 
 /-- The `X`-distance and `Z`-distance of every bivariate bicycle code are equal. -/
 theorem CSSCode.xDistance_eq_zDistance_bivariateBicycle (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
@@ -906,9 +890,9 @@ private theorem boolToF2_xor3 (a b c : Bool) :
 /-- Action of a 3-term circulant matrix on a vector `v : G → F2`. -/
 theorem circMatrix_triple_mulVec_apply {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     {t₀ t₁ t₂ : G} (h01 : t₀ ≠ t₁) (h02 : t₀ ≠ t₂) (h12 : t₁ ≠ t₂) (v : G → F2) (g : G) :
-    (circMatrix (finsetIndicator ({t₀, t₁, t₂} : Finset G)) *ᵥ v) g =
+    (circMatrix (F2.indicator ({t₀, t₁, t₂} : Finset G)) *ᵥ v) g =
       v (g - t₀) + v (g - t₁) + v (g - t₂) := by
-  simp only [Matrix.mulVec, dotProduct, circMatrix_apply, finsetIndicator_apply]
+  simp only [Matrix.mulVec, dotProduct, circMatrix_apply, F2.indicator_apply]
   have hsub : ∀ h : G, g - h ∈ ({t₀, t₁, t₂} : Finset G) ↔
       h ∈ ({g - t₀, g - t₁, g - t₂} : Finset G) := by
     intro h
@@ -938,14 +922,14 @@ theorem circMatrix_triple_mulVec_apply {G : Type*} [AddCommGroup G] [Fintype G] 
 theorem circMatrix_triple_transpose_mulVec_apply {G : Type*} [AddCommGroup G] [Fintype G]
     [DecidableEq G] {t₀ t₁ t₂ : G} (h01 : t₀ ≠ t₁) (h02 : t₀ ≠ t₂) (h12 : t₁ ≠ t₂)
     (v : G → F2) (g : G) :
-    ((circMatrix (finsetIndicator ({t₀, t₁, t₂} : Finset G)))ᵀ *ᵥ v) g =
+    ((circMatrix (F2.indicator ({t₀, t₁, t₂} : Finset G)))ᵀ *ᵥ v) g =
       v (g + t₀) + v (g + t₁) + v (g + t₂) := by
-  have htr : (circMatrix (finsetIndicator ({t₀, t₁, t₂} : Finset G)))ᵀ =
-      circMatrix (finsetIndicator ({-t₀, -t₁, -t₂} : Finset G)) := by
+  have htr : (circMatrix (F2.indicator ({t₀, t₁, t₂} : Finset G)))ᵀ =
+      circMatrix (F2.indicator ({-t₀, -t₁, -t₂} : Finset G)) := by
     rw [circMatrix_transpose]
     congr 1
     funext x
-    simp only [finsetIndicator_apply, Finset.mem_insert, Finset.mem_singleton]
+    simp only [F2.indicator_apply, Finset.mem_insert, Finset.mem_singleton]
     have hiff : -x = t₀ ∨ -x = t₁ ∨ -x = t₂ ↔ x = -t₀ ∨ x = -t₁ ∨ x = -t₂ := by
       simp [neg_eq_iff_eq_neg]
     simp [hiff]
@@ -982,10 +966,10 @@ theorem finrank_inf_ofCheck_triple_eq_of_bitmasks {G : Type*} [AddCommGroup G] [
          (rMask (e (e.symm u - b₀)) ^^^ rMask (e (e.symm u - b₁))) ^^^ rMask (e (e.symm u - b₂)))
       = 2 ^ i.val) :
     Module.finrank F2
-      ↥(LinearCode.ofCheck (circMatrix (finsetIndicator ({a₀, a₁, a₂} : Finset G))) ⊓
-        LinearCode.ofCheck (circMatrix (finsetIndicator ({b₀, b₁, b₂} : Finset G)))) = k₀ := by
-  set A := circMatrix (finsetIndicator ({a₀, a₁, a₂} : Finset G))
-  set B := circMatrix (finsetIndicator ({b₀, b₁, b₂} : Finset G))
+      ↥(LinearCode.ofCheck (circMatrix (F2.indicator ({a₀, a₁, a₂} : Finset G))) ⊓
+        LinearCode.ofCheck (circMatrix (F2.indicator ({b₀, b₁, b₂} : Finset G)))) = k₀ := by
+  set A := circMatrix (F2.indicator ({a₀, a₁, a₂} : Finset G))
+  set B := circMatrix (F2.indicator ({b₀, b₁, b₂} : Finset G))
   set W := LinearCode.ofCheck A ⊓ LinearCode.ofCheck B
   -- Lower bound `k₀ ≤ finrank F2 W` from the `k₀` linearly independent kernel vectors.
   let v : Fin k₀ → G → F2 := fun i g => F2.ofBool ((kMask i).testBit (e g).val)
@@ -1272,11 +1256,11 @@ theorem four_le_minDist_dual_C_Z :
 /-- Weight-4 `X`-logical representative of `BB18` supported on `inl {(0,0),(0,1),(1,0)}` and
 `inr {(0,0)}`. -/
 def logicalX : (ZMod 3 × ZMod 3) ⊕ (ZMod 3 × ZMod 3) → F2 :=
-  Sum.elim (finsetIndicator {(0, 0), (0, 1), (1, 0)}) (finsetIndicator {(0, 0)})
+  Sum.elim (F2.indicator {(0, 0), (0, 1), (1, 0)}) (F2.indicator {(0, 0)})
 
 /-- Weight-4 `Z`-logical representative of `BB18` anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 3 × ZMod 3) ⊕ (ZMod 3 × ZMod 3) → F2 :=
-  Sum.elim (finsetIndicator {(0, 1), (0, 2), (1, 1)}) (finsetIndicator {(0, 1)})
+  Sum.elim (F2.indicator {(0, 1), (0, 2), (1, 1)}) (F2.indicator {(0, 1)})
 
 /-- The `X`-distance of `BB18` is exactly `4`. -/
 theorem xDistance : css.xDistance = 4 := by

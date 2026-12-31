@@ -17,7 +17,7 @@ the rest of the protocol. The output of one factory is described by
 ## Main statements
 
 * `DistillTower.Consumer.mass_common_le`: the faults that can make a factory with `k` levels and `r`
-  rounds of distillation fail have mass at most
+  rounds of distillation fail have weight at most
   `|L| p_th (p / p_th) ^ (2 ^ k) + |R| 105 ^ (2 ^ r - 1) (37 p) ^ (2 ^ r)`. Here `|L|` is the number
   of locations of the factory at the level `0`, and `|R|` the number of magic states of the
   consumer.
@@ -63,7 +63,7 @@ noncomputable def failWeight (k : ℕ) (p : ℝ) : ℝ :=
     Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ 2 ^ F.dep)
 
 theorem mass_common_le (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2) :
-    mass (fun _ => p) (D.common F k) ≤ D.failWeight F k p := by
+    familyWeight (fun _ => p) (D.common F k) ≤ D.failWeight F k p := by
   have hK : 327645 * p ≤ 1 / 2 := by
     rw [towerThreshold_eq] at hp
     linarith
@@ -97,7 +97,8 @@ theorem isNearLS_distilled {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [De
         ¬ S ⊆ ((T t).distilled (F t)).fail k (inPart Φ t)) → ∀ r ∈ out Φ,
       (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
         ∃ j, f j = r ∧ ((T j.1).distilled (F j.1)).hit j.2 k (inPart Φ j.1)) :
-    IsNearLS (mapLaw out μ) (fun _ => (c + a * 1644) * p) (∑ t, (T t).failWeight (F t) k p) := by
+    IsNearLS (fiberWeight out μ) (fun _ => (c + a * 1644) * p)
+      (∑ t, (T t).failWeight (F t) k p) := by
   have hK : 327645 * p ≤ 1 / 2 := by
     rw [towerThreshold_eq] at hp
     linarith
@@ -138,7 +139,7 @@ theorem isNearLS_errPlaces {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [De
     (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (d : X → P) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c) {f : (Σ t, J t) → P}
     {a : ℕ} (hf : ∀ r, #{j | f j = r} ≤ a) :
-    IsNearLS (mapLaw (errPlaces T F k d f) μ) (fun _ => (c + a * 1644) * p)
+    IsNearLS (fiberWeight (errPlaces T F k d f) μ) (fun _ => (c + a * 1644) * p)
       (∑ t, (T t).failWeight (F t) k p) :=
   isNearLS_distilled T F k hw hp0 hp d hd hf _ fun _ hΦ _ hr =>
     (by simpa only [errPlaces, mem_filter, mem_univ, true_and] using hr :

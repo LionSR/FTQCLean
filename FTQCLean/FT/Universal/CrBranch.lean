@@ -109,36 +109,6 @@ theorem brRun_append_units (c : List (BStep ι R))
 
 open scoped Matrix.Norms.L2Operator
 
-section Weight
-
-variable {n : Type} [Fintype n] [DecidableEq n]
-
-/-- A matrix moves the squared length of a vector by at most the square of its operator
-norm. -/
-theorem sum_norm_sq_mulVec_le (M : Matrix n n ℂ) (v : n → ℂ) :
-    ∑ x, ‖(M *ᵥ v) x‖ ^ 2 ≤ ‖M‖ ^ 2 * ∑ x, ‖v x‖ ^ 2 := by
-  have h := CompilingBudget.norm_circuitOut_le M ((EuclideanSpace.equiv n ℂ).symm v)
-  have e₁ : ∑ x, ‖(M *ᵥ v) x‖ ^ 2 =
-      ‖CompilingBudget.circuitOut M ((EuclideanSpace.equiv n ℂ).symm v)‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]; rfl
-  have e₂ : ∑ x, ‖v x‖ ^ 2 = ‖(EuclideanSpace.equiv n ℂ).symm v‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]; rfl
-  rw [e₁, e₂, ← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) h 2
-
-/-- A unitary matrix keeps the squared length of every vector. -/
-theorem sum_norm_sq_mulVec_of_mem {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ)
-    (v : n → ℂ) : ∑ x, ‖(U *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
-  have h := CompilingBudget.norm_circuitOut_of_unitary hU ((EuclideanSpace.equiv n ℂ).symm v)
-  have e₁ : ∑ x, ‖(U *ᵥ v) x‖ ^ 2 =
-      ‖CompilingBudget.circuitOut U ((EuclideanSpace.equiv n ℂ).symm v)‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]; rfl
-  have e₂ : ∑ x, ‖v x‖ ^ 2 = ‖(EuclideanSpace.equiv n ℂ).symm v‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]; rfl
-  rw [e₁, e₂, h]
-
-end Weight
-
 /-- **The branches as one vector**: the family `Ψ ρ x` as a vector of the Euclidean space of
 the pairs of records and register states. -/
 noncomputable def brVec :
@@ -205,7 +175,7 @@ theorem norm_brVec_bStep_le {a : BStep ι R} (ha : BUnitary [a]) (Ψ : (R → F2
   | unit U =>
     have h := norm_brVec_le_of_forall (Ψ := bStep (.unit U) Ψ) (Φ := Ψ) zero_le_one fun ρ => by
       rw [one_pow, one_mul]
-      exact (sum_norm_sq_mulVec_of_mem (ha U (List.mem_singleton_self _) ρ) (Ψ ρ)).le
+      exact (sum_norm_sq_mulVec_of_mem_unitaryGroup (ha U (List.mem_singleton_self _) ρ) (Ψ ρ)).le
     rwa [one_mul] at h
   | meas q s =>
     refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp ?_
@@ -258,7 +228,7 @@ theorem exists_norm_brVec_bStep_sub_le {δ ε : ℝ} (hδ : 0 ≤ δ) {a b : BSt
     refine (norm_add_le _ _).trans (add_le_add ((norm_brVec_bStep_le ha _).trans h) ?_)
     rw [norm_smul, hμ, one_mul]
     have h₂ := norm_brVec_le_of_forall (Ψ := fun ρ => (U ρ - ν • U' ρ) *ᵥ Φ ρ) (Φ := Φ) hδ
-      fun ρ => (sum_norm_sq_mulVec_le _ _).trans (by gcongr; exact hUU' ρ)
+      fun ρ => (Matrix.sum_norm_mulVec_sq_le _ _).trans (by gcongr; exact hUU' ρ)
     exact h₂.trans (mul_le_of_le_one_right hδ hΦ)
 
 /-- **Errors add up along two close runs**: if the branches `Ψ` are within `ε` of `μ Φ` for a
@@ -387,7 +357,7 @@ theorem brRun_weight {c : List (BStep ι R)} (hu : BUnitary c)
       simp only [List.filterMap_cons, List.filterMap_nil, BStep.slot, List.append_nil]
       refine ⟨?_, fun ρ x hx s hs => ?_⟩
       · rw [← hw]
-        exact sum_congr rfl fun ρ _ => sum_norm_sq_mulVec_of_mem (ha U (by simp) ρ) _
+        exact sum_congr rfl fun ρ _ => sum_norm_sq_mulVec_of_mem_unitaryGroup (ha U (by simp) ρ) _
       · have h0 : brRun c ρ ≠ 0 := fun h0 => hx (by simp [bStep, h0])
         obtain ⟨x', hx'⟩ := Function.ne_iff.mp h0
         exact hsupp ρ x' hx' s hs

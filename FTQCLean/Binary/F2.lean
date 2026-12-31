@@ -7,6 +7,7 @@ import FTQCLean.ForMathlib.Coding.Hamming
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Ring.BooleanRing
 import Mathlib.Algebra.Star.Basic
 import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.ZMod.Basic
@@ -31,7 +32,10 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 * `F2.boolSign`, `F2.boolSpin`: the two signs of a Boolean.
 * `F2.ofBool`: a Boolean as a bit.
 * `F2.ofNatBit`: a bit of a natural number as an element of `F2`.
-
+* `F2.toBool`: a bit as a Boolean.
+* `F2.parity`, `F2.EqOffRange`: the sum of the bits of a word, and agreement of two words outside
+  the image of a map.
+* `F2.cnotMap`: the action of the `CNOT` on binary words.
 * `F2.support`, `F2.indicator`, `F2.restrict`: support, indicator and restriction of binary
   vectors.
 
@@ -149,6 +153,14 @@ def ofBool (b : Bool) : F2 :=
 /-- Reading a bit as a Boolean and back gives the bit. -/
 theorem ofBool_decide (x : F2) : ofBool (decide (x = 1)) = x := by
   revert x; decide
+
+/-- A bit as a Boolean. -/
+abbrev toBool (x : F2) : Bool := decide (x = 1)
+
+@[simp] theorem toBool_ofBool (b : Bool) : toBool (ofBool b) = b := by cases b <;> decide
+
+theorem toBool_add (x y : F2) : toBool (x + y) = (toBool x + toBool y) := by
+  revert x y; decide
 
 @[simp] theorem ofBool_false : ofBool false = 0 := rfl
 
@@ -370,6 +382,69 @@ theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     hammingNorm (indicator S) = S.card := by
   rw [← card_support, support_indicator]
 
+@[simp]
+theorem indicator_empty [DecidableEq ι] : indicator (∅ : Finset ι) = 0 := by
+  funext i
+  simp
+
+/-- A binary vector is the indicator of its support. -/
+@[simp]
+theorem indicator_support [Fintype ι] [DecidableEq ι] (f : ι → F2) :
+    indicator (support f) = f := by
+  funext i
+  obtain h | h := eq_zero_or_eq_one (f i) <;> simp [support, h]
+
+theorem indicator_injective [DecidableEq ι] :
+    Function.Injective (indicator : Finset ι → ι → F2) := by
+  intro s t he
+  ext j
+  have hh := congrFun he j
+  by_cases hs : j ∈ s <;> by_cases ht : j ∈ t <;> simp_all
+
+/-- The indicators of disjoint sets add to the indicator of their union. -/
+theorem indicator_add_of_disjoint [DecidableEq ι] {s t : Finset ι} (h : Disjoint s t) :
+    indicator s + indicator t = indicator (s ∪ t) := by
+  funext j
+  by_cases hs : j ∈ s
+  · simp [hs, Finset.disjoint_left.mp h hs]
+  simp [hs]
+
+/-- The indicator of a symmetric difference is the sum of the indicators. -/
+theorem indicator_symmDiff [DecidableEq ι] (s t : Finset ι) :
+    indicator (symmDiff s t) = indicator s + indicator t := by
+  funext i
+  by_cases h1 : i ∈ s <;> by_cases h2 : i ∈ t <;> simp [Finset.mem_symmDiff, h1, h2, add_self]
+
+/-- The indicator of a union of pairwise disjoint sets is the sum of the indicators. -/
+theorem indicator_biUnion {κ : Type*} [DecidableEq ι] {c : κ → Finset ι}
+    (hc : ∀ i j, i ≠ j → Disjoint (c i) (c j)) (S : Finset κ) :
+    indicator (S.biUnion c) = ∑ i ∈ S, indicator (c i) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | @insert a S ha ih =>
+    have hd : Disjoint (c a) (S.biUnion c) := by
+      rw [Finset.disjoint_biUnion_right]
+      exact fun i hi => hc a i fun h => ha (h ▸ hi)
+    rw [Finset.biUnion_insert, Finset.sum_insert ha, ← ih, indicator_add_of_disjoint hd]
+
+/-- The product of two indicators is the indicator of the intersection. -/
+theorem indicator_mul_indicator [DecidableEq ι] (s t : Finset ι) (i : ι) :
+    indicator s i * indicator t i = indicator (s ∩ t) i := by
+  by_cases hs : i ∈ s <;> by_cases ht : i ∈ t <;> simp [hs, ht]
+
+/-- The dot product of two indicators counts the intersection modulo two. -/
+theorem indicator_dotProduct_indicator [Fintype ι] [DecidableEq ι] (s t : Finset ι) :
+    indicator s ⬝ᵥ indicator t = ((s ∩ t).card : F2) := by
+  simp only [dotProduct]
+  simp_rw [indicator_mul_indicator]
+  simp only [indicator_apply, Finset.sum_boole, Finset.filter_univ_mem]
+
+/-- Two indicators are orthogonal exactly when the intersection is even. -/
+theorem indicator_dotProduct_indicator_eq_zero_iff [Fintype ι] [DecidableEq ι] (s t : Finset ι) :
+    indicator s ⬝ᵥ indicator t = 0 ↔ 2 ∣ (s ∩ t).card := by
+  rw [indicator_dotProduct_indicator, ZMod.natCast_eq_zero_iff]
+
 /-- A binary vector is determined by its support. -/
 theorem support_injective [Fintype ι] : Function.Injective (support : (ι → F2) → Finset ι) := by
   intro c c' h
@@ -417,6 +492,59 @@ theorem update_add_single [DecidableEq ι] (u : ι → F2) (i : ι) (a b : F2) :
   by_cases hk : k = i
   · subst hk; simp
   · simp [hk]
+
+/-- Two binary words agree outside the image of `g`. -/
+def EqOffRange {α : Type*} (g : α → ι) (σ τ : ι → F2) : Prop := ∀ b, (∀ a, g a ≠ b) → σ b = τ b
+
+instance {α : Type*} [Fintype α] [Fintype ι] [DecidableEq ι] (g : α → ι) (σ τ : ι → F2) :
+    Decidable (EqOffRange g σ τ) := by
+  unfold EqOffRange
+  infer_instance
+
+theorem eqOffRange_refl {α : Type*} {g : α → ι} (σ : ι → F2) : EqOffRange g σ σ :=
+  fun _ _ => rfl
+
+theorem eqOffRange_symm {α : Type*} {g : α → ι} {σ τ : ι → F2} (h : EqOffRange g σ τ) :
+    EqOffRange g τ σ :=
+  fun b hb => (h b hb).symm
+
+theorem eqOffRange_trans {α : Type*} {g : α → ι} {σ ρ τ : ι → F2} (h : EqOffRange g σ ρ)
+    (h' : EqOffRange g ρ τ) : EqOffRange g σ τ :=
+  fun b hb => (h b hb).trans (h' b hb)
+
+/-- The parity of a binary word: the sum of its bits. -/
+def parity [Fintype ι] (s : ι → F2) : F2 := ∑ i, s i
+
+theorem parity_add [Fintype ι] (s u : ι → F2) : parity (s + u) = parity s + parity u := by
+  simp [parity, Finset.sum_add_distrib]
+
+/-- The action of the `CNOT` with control `c` and target `t` on binary words. -/
+def cnotMap [DecidableEq ι] (c t : ι) (s : ι → F2) : ι → F2 :=
+  Function.update s t (s t + s c)
+
+theorem cnotMap_eq [DecidableEq ι] (c t : ι) (s : ι → F2) :
+    cnotMap c t s = s + Pi.single t (s c) := by
+  funext q
+  by_cases h : q = t
+  · subst h; simp [cnotMap]
+  · simp [cnotMap, h]
+
+/-- The `CNOT` between two different positions is an involution. -/
+theorem cnotMap_cnotMap [DecidableEq ι] {c t : ι} (h : c ≠ t) (s : ι → F2) :
+    cnotMap c t (cnotMap c t s) = s := by
+  funext q
+  by_cases hq : q = t
+  · subst hq
+    simp only [cnotMap, Function.update_self, Function.update_of_ne h]
+    rw [add_assoc, add_self, add_zero]
+  · simp only [cnotMap, Function.update_of_ne hq]
+
+theorem cnotMap_add [DecidableEq ι] (c t : ι) (s s' : ι → F2) :
+    cnotMap c t (s + s') = cnotMap c t s + cnotMap c t s' := by
+  rw [cnotMap_eq, cnotMap_eq, cnotMap_eq]
+  funext q
+  simp only [Pi.add_apply, Pi.single_apply]
+  split_ifs <;> abel
 
 /-- Bit `i` of the natural number `x`, as an element of `F2`. -/
 def ofNatBit (x i : ℕ) : F2 := if x.testBit i then 1 else 0

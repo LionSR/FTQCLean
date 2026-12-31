@@ -638,7 +638,7 @@ def noisy (C : MCircuit Out) : NoisyCircuit C.L Out where
     rw [this]
 
 theorem noisy_ideal (C : MCircuit Out) :
-    (noisy C).ideal = PauliFrame.pointDistOn (C.outcome fun _ => none) := rfl
+    (noisy C).ideal = pointDistOn (C.outcome fun _ => none) := rfl
 
 end Noisy
 
@@ -1359,8 +1359,8 @@ def levelReduction (C : MCircuit Out) : LevelReduction (noisy (ft C)) (noisy C) 
   sim {Φ} F := by
     obtain ⟨F₀, hF₀, h⟩ := exists_sim C.nodup (Φ := Φ) (F' := F.val) F.property
     refine ⟨⟨F₀, hF₀⟩, ?_⟩
-    change PauliFrame.pointDistOn (C.readout (mrun C.prog F₀ BitTower.St.init).r) =
-      PauliFrame.pointDistOn (C.readout (dec (mrun (ftProg C.prog) F.val BitTower.St.init).r))
+    change pointDistOn (C.readout (mrun C.prog F₀ BitTower.St.init).r) =
+      pointDistOn (C.readout (dec (mrun (ftProg C.prog) F.val BitTower.St.init).r))
     rw [h]
   exists_disjoint_witness Φ := C.wiring.exists_disjoint_witness_full Φ
 
@@ -1655,7 +1655,7 @@ of `demo` outputs `1` except with probability at most `7 * (1 / 16653) * (16653 
 is coherent (`tower_isCoherent`). -/
 theorem demo_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 16653)
     (l : ℕ) (ν : AdvNoise (noisy (tower demo l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (PauliFrame.pointDistOn true) ≤ 7 * (1 / 16653 * (16653 * p) ^ (2 ^ l)) := by
+    statDist ν.out (pointDistOn true) ≤ 7 * (1 / 16653 * (16653 * p) ^ (2 ^ l)) := by
   have h := tower_statDist_le_num demo hp0 hp l ν hν
   rwa [noisy_ideal, demo_outcome, show Fintype.card demo.L = 7 from rfl, Nat.cast_ofNat] at h
 

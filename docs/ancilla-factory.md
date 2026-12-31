@@ -117,7 +117,7 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | One noise on the factories and the code blocks gives `IsNearLS` on `RegLoc` | `STower.OutCircuit.isNearLS_errPlaces` |
 | Main theorem | Substitution | `ConstantOverheadProtocol.constant_overhead_clifford_output` |
 | Main theorem | Clifford + `T` words of length at most `K n²`, with a factory for each of the `a` possible gates of a step: `α < 1/2` and `(c + 1644 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_word_output` |
-| Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_sqNorm_extractionRound`, `ConstantOverheadProtocol.sum_sqNorm_teleBranch` |
+| Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_vecNormSq_extractionRound`, `ConstantOverheadProtocol.sum_vecNormSq_teleBranch` |
 | Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record that the noise can cause | `ConstantOverheadProtocol.constant_overhead_word_law` |
 | Section 6 | Every circuit of Hadamard, `T`, `T†` and controlled-NOT gates on encoded qubits compiles into teleported gates with corrections | `MagicRealize.IsEncoder.exists_compiled` |
 | Main theorem | The first state of the computation is the product of the outputs of one factory for each block, prepared one after the other | `ConstantOverheadProtocol.Encoding.state_nil_eq_prod`, `ConstantOverheadProtocol.facPlace` |

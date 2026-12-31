@@ -22,42 +22,33 @@ namespace WeightFour
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The indicator vector of a set of qubits. -/
-def ind (A : Finset ι) : ι → F2 := fun i => if i ∈ A then 1 else 0
-
-theorem support_ofX_ind (A : Finset ι) : (Pauli.ofX (ind A) : Pauli ι).support = A := by
+theorem support_ofX_indicator (A : Finset ι) :
+    (Pauli.ofX (F2.indicator A) : Pauli ι).support = A := by
   ext k
   rw [GenPauli.mem_support]
-  by_cases hk : k ∈ A <;> simp [ind, hk]
+  by_cases hk : k ∈ A <;> simp [F2.indicator, hk]
 
-theorem support_ofZ_ind (A : Finset ι) : (Pauli.ofZ (ind A) : Pauli ι).support = A := by
+theorem support_ofZ_indicator (A : Finset ι) :
+    (Pauli.ofZ (F2.indicator A) : Pauli ι).support = A := by
   ext k
   rw [GenPauli.mem_support]
-  by_cases hk : k ∈ A <;> simp [ind, hk]
-
-theorem ind_dotProduct_ind (A B : Finset ι) : ind A ⬝ᵥ ind B = ((A ∩ B).card : F2) := by
-  have h (i : ι) : ind A i * ind B i = if i ∈ A ∩ B then 1 else 0 := by
-    by_cases ha : i ∈ A <;> by_cases hb : i ∈ B <;> simp [ind, ha, hb]
-  simp only [dotProduct, h]
-  rw [sum_boole]
-  congr 2
-  ext i
-  simp
+  by_cases hk : k ∈ A <;> simp [F2.indicator, hk]
 
 theorem two_dvd_card_inter {S : StabCode ι} {G : Set (Pauli ι)}
     (hG : Subgroup.closure G = S.toSubgroup) {A B : Finset ι}
-    (hA : (Pauli.ofX (ind A) : Pauli ι) ∈ G) (hB : (Pauli.ofZ (ind B) : Pauli ι) ∈ G) :
+    (hA : (Pauli.ofX (F2.indicator A) : Pauli ι) ∈ G) (hB : (Pauli.ofZ (F2.indicator B) : Pauli ι) ∈
+        G) :
     2 ∣ (A ∩ B).card := by
-  have h1 : (Pauli.ofX (ind A) : Pauli ι) ∈ S := by
+  have h1 : (Pauli.ofX (F2.indicator A) : Pauli ι) ∈ S := by
     change _ ∈ S.toSubgroup
     rw [← hG]
     exact Subgroup.subset_closure hA
-  have h2 : (Pauli.ofZ (ind B) : Pauli ι) ∈ S := by
+  have h2 : (Pauli.ofZ (F2.indicator B) : Pauli ι) ∈ S := by
     change _ ∈ S.toSubgroup
     rw [← hG]
     exact Subgroup.subset_closure hB
-  have h := (CSSCode.commute_ofX_ofZ_iff (ind A) (ind B)).1 (S.commute h1 h2)
-  rw [ind_dotProduct_ind] at h
+  have h := (CSSCode.commute_ofX_ofZ_iff (F2.indicator A) (F2.indicator B)).1 (S.commute h1 h2)
+  rw [F2.indicator_dotProduct_indicator] at h
   exact (ZMod.natCast_eq_zero_iff _ _).1 h
 
 /-- **Weight-4 CSS codes in which every qubit lies in two `X` and two `Z` checks have `d = O(√n)`.**
@@ -84,8 +75,9 @@ qubits, the `Z` checks are closed walks of length at most `4` (`onShortWalk_of_e
 even overlaps of `X` and `Z` checks are derived from the commutation of the generators. The constant
 is not optimized, and the bound is on `d` only (with `k ≥ 1`), not on `k d²`. -/
 theorem sq_le_of_css_twoX_twoZ {S : StabCode ι} (Xs Zs : Finset (Finset ι))
-    (hG : Subgroup.closure ((Xs.image fun A => (Pauli.ofX (ind A) : Pauli ι) : Set (Pauli ι)) ∪
-      (Zs.image fun B => (Pauli.ofZ (ind B) : Pauli ι) : Set (Pauli ι))) = S.toSubgroup)
+    (hG : Subgroup.closure ((Xs.image fun A => (Pauli.ofX (F2.indicator A) : Pauli ι)
+        : Set (Pauli ι)) ∪
+      (Zs.image fun B => (Pauli.ofZ (F2.indicator B) : Pauli ι) : Set (Pauli ι))) = S.toSubgroup)
     {d : ℕ} (hd : S.DistGE d) (hk : 0 < S.numLogical)
     (hXw : ∀ A ∈ Xs, A.card ≤ 4) (hZw : ∀ B ∈ Zs, B.card ≤ 4)
     (hX2 : ∀ e, (Xs.filter (e ∈ ·)).card = 2) (hZ2 : ∀ e, (Zs.filter (e ∈ ·)).card = 2)
@@ -121,11 +113,12 @@ theorem sq_le_of_css_twoX_twoZ {S : StabCode ι} (Xs Zs : Finset (Finset ι))
     simp only [star, mem_filter, mem_univ, true_and]
     rw [hpi e v, eq_comm, @eq_comm _ (t e)]
   have hdeg (v : {A // A ∈ Xs}) : (star s t v).card ≤ 4 := by rw [hstar]; exact hXw v.val v.property
-  set G : Set (Pauli ι) := (Xs.image fun A => (Pauli.ofX (ind A) : Pauli ι) : Set (Pauli ι)) ∪
-    (Zs.image fun B => (Pauli.ofZ (ind B) : Pauli ι) : Set (Pauli ι))
-  have hXG {A : Finset ι} (hA : A ∈ Xs) : (Pauli.ofX (ind A) : Pauli ι) ∈ G :=
+  set G : Set (Pauli ι) := (Xs.image fun A => (Pauli.ofX (F2.indicator A) : Pauli ι)
+      : Set (Pauli ι)) ∪
+    (Zs.image fun B => (Pauli.ofZ (F2.indicator B) : Pauli ι) : Set (Pauli ι))
+  have hXG {A : Finset ι} (hA : A ∈ Xs) : (Pauli.ofX (F2.indicator A) : Pauli ι) ∈ G :=
     Or.inl (mem_coe.2 (mem_image_of_mem _ hA))
-  have hZG {B : Finset ι} (hB : B ∈ Zs) : (Pauli.ofZ (ind B) : Pauli ι) ∈ G :=
+  have hZG {B : Finset ι} (hB : B ∈ Zs) : (Pauli.ofZ (F2.indicator B) : Pauli ι) ∈ G :=
     Or.inr (mem_coe.2 (mem_image_of_mem _ hB))
   have heven {B : Finset ι} (hB : B ∈ Zs) : EvenAt s t B := by
     intro v
@@ -197,9 +190,9 @@ theorem sq_le_of_css_twoX_twoZ {S : StabCode ι} (Xs Zs : Finset (Finset ι))
   have hgen : ∀ g ∈ G, (∃ v, g.support ⊆ star s t v) ∨ OnShortWalk s t g.support := by
     rintro g (hg | hg)
     · obtain ⟨A, hA, rfl⟩ := mem_image.1 (mem_coe.1 hg)
-      exact Or.inl ⟨⟨A, hA⟩, by rw [support_ofX_ind, hstar]⟩
+      exact Or.inl ⟨⟨A, hA⟩, by rw [support_ofX_indicator, hstar]⟩
     · obtain ⟨B, hB, rfl⟩ := mem_image.1 (mem_coe.1 hg)
-      rw [support_ofZ_ind]
+      rw [support_ofZ_indicator]
       exact Or.inr (onShortWalk_of_evenAt hst (hZw B hB) (heven hB) (hsplit' hB) v0)
   exact sq_le_of_graph hG hd hk s t hst hconn' hdeg hlink hgen
 

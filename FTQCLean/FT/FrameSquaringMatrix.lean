@@ -296,14 +296,6 @@ theorem coef_piS (S : Finset ι) (U : Matrix ((ι → F2) × B) ((ι → F2) × 
     split_ifs <;> simp_all [coef_pauli_mul_lift, coef_zero]) (by simp)]
   split_ifs <;> simp_all [coef_pauli_mul_lift, coef_zero]
 
-omit [Fintype ι] [DecidableEq ι] [Fintype B] [DecidableEq B] in
-/-- `‖A v‖² ≤ ‖A‖² ‖v‖²` for the operator norm, written with sums of squares. -/
-theorem sum_norm_mulVec_sq_le {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ)
-    (v : n → ℂ) : ∑ i, ‖(A *ᵥ v) i‖ ^ 2 ≤ ‖A‖ ^ 2 * ∑ i, ‖v i‖ ^ 2 := by
-  have h := pow_le_pow_left₀ (norm_nonneg _) (Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 v)) 2
-  rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
-  simpa using h
-
 /-- Parseval for the characters: `∑_z |2⁻ⁿ ∑_s (-1)^{z·s} w s|² = 2⁻ⁿ ∑_s |w s|²`. -/
 theorem sum_norm_ph_sq (w : (ι → F2) → ℂ) :
     ∑ z : ι → F2, ‖((2 : ℂ) ^ Fintype.card ι)⁻¹ * ∑ s, ph z s * w s‖ ^ 2 =

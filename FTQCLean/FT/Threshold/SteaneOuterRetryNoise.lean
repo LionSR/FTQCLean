@@ -96,14 +96,14 @@ theorem recorded_bounds {I : Type*} [Fintype I] (h : I → History) (a : Axis) (
     (ins : ∀ i, Confined (h i) (path i)) {p : Site → ℝ} {q : ℝ}
     (law : IsLocalStochastic (fun Φ => ∑ i with path i = Φ, w i) p) (le : ∀ s, p s ≤ q) :
     (∑ i, w i * recorded (h i) a s d (fun v => if v = .exhausted then 1 else 0)) ≤
-      mass d * (19140625 * q^2) ∧
+      vecNormSq d * (19140625 * q^2) ∧
     (∑ i, w i * recorded (h i) a s d (fun v => if tooMany (h i) a v then 1 else 0)) ≤
-      mass d * (((39333 : ℕ).choose 2 : ℕ) * q^2) := by
+      vecNormSq d * (((39333 : ℕ).choose 2 : ℕ) * q^2) := by
   obtain ⟨ex,bad⟩ := seed_bounds h a path w hw ins law le
   have event (ev : I → Prop) [DecidablePred ev] (c : ℝ) (cap : ∑ i with ev i, w i ≤ c) :
-      (∑ i, w i * (mass d * (if ev i then 1 else 0))) ≤ mass d * c := by
-    have nonneg : 0 ≤ mass d := sum_nonneg fun _ _ => Complex.normSq_nonneg _
-    simpa [sum_filter,mul_sum,sum_mul,mul_ite,ite_mul,mul_comm (mass d)] using
+      (∑ i, w i * (vecNormSq d * (if ev i then 1 else 0))) ≤ vecNormSq d * c := by
+    have nonneg : 0 ≤ vecNormSq d := sum_nonneg fun _ _ => Complex.normSq_nonneg _
+    simpa [sum_filter,mul_sum,sum_mul,mul_ite,ite_mul,mul_comm (vecNormSq d)] using
       mul_le_mul_of_nonneg_left cap nonneg
   simp only [recorded_law]
   exact ⟨event _ _ ex,event _ _ bad⟩

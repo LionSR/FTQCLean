@@ -169,7 +169,7 @@ theorem finish_branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
 noncomputable abbrev copyBank (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (v : I × I)
     (K : KrausFamily PUnit D) : KrausFamily R (H × Bank) :=
-  followMatrix (afterMatrix (rawFamily p v K) (nativeHead p R α ha h₀ e 0))
+  followMatrix (KrausFamily.precomp (rawFamily p v K) (nativeHead p R α ha h₀ e 0))
     (bankProgram p (zeroLabelCode α h₀ d))
 
 noncomputable abbrev copyPrefix (α : W) (ha : Function.Injective α)
@@ -183,7 +183,7 @@ theorem copyPrefix_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α 
   apply finish_isTP
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (bankProgram_isometry p _)]
   exact KrausFamily.isTP_iff_effect_eq_one.mp
-    (afterMatrix_isTP (rawFamily_isTP p v hK) (nativeHead_isometry p α ha h₀ e))
+    (KrausFamily.IsTP.precomp (rawFamily_isTP p v hK) (nativeHead_isometry p α ha h₀ e))
 
 theorem copyBank_zero_op (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (v : I × I) (t : (KrausFamily.prepare (0 : D)).Index) :
@@ -256,7 +256,7 @@ theorem workspaceHom_star (lane : I) (s : S) (E : Matrix D D ℂ) :
   simp only [workspaceHom, RingHom.comp_apply, addressedHom_star, rightTensorHom_star]
 
 theorem blank_allocate (lane : I) (s : S) :
-    workspaceHom (R := R) p lane s (blankProjector (0 : D)) *
+    workspaceHom (R := R) p lane s (Matrix.single (0 : D) (0 : D) (1 : ℂ)) *
       Matrix.basisInclusion (PrivateRejectionFlags.allocateBank p) =
       Matrix.basisInclusion (PrivateRejectionFlags.allocateBank p) := by
   apply fixes_basisInclusion
@@ -264,10 +264,10 @@ theorem blank_allocate (lane : I) (s : S) :
   let z := PrivateRejectionFlags.allocateBank (R := Live) p x
   have hz : z.2 lane s.val = 0 := workspace_blank p s (x.2 lane)
   let P := ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
-    (blankProjector (0 : D))
+    (Matrix.single (0 : D) (0 : D) (1 : ℂ))
   have he : P (y.2 lane) (z.2 lane) = (1 : Matrix Lane Lane ℂ) (y.2 lane) (z.2 lane) :=
     placeAt_blank_column s.val 0 _ _ hz
-  change (workspaceHom p lane s (blankProjector (0 : D))) y z = _
+  change (workspaceHom p lane s (Matrix.single (0 : D) (0 : D) (1 : ℂ))) y z = _
   rw [← (workspaceHom (R := R) p lane s).map_one]
   change ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt lane P) y z =
     ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
@@ -312,7 +312,8 @@ theorem beforeWorkspace_isometry (α : W) (ha : Function.Injective α)
 
 theorem blank_beforeWorkspace (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S) :
-    workspaceHom (R := R) p lane s (blankProjector (0 : D)) * beforeWorkspace p α ha h₀ e =
+    workspaceHom (R := R) p lane s (Matrix.single (0 : D) (0 : D)
+      (1 : ℂ)) * beforeWorkspace p α ha h₀ e =
       beforeWorkspace p α ha h₀ e := by
   dsimp only [beforeWorkspace]
   rw [← Matrix.mul_assoc, blank_allocate]
@@ -338,7 +339,7 @@ theorem onWorkspace_op (lane : I) (s : S) (K : KrausFamily PUnit D) (t : K.Index
 noncomputable abbrev workspaceBank (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S)
     (K : KrausFamily PUnit D) : KrausFamily R (H × Bank) :=
-  followMatrix (afterMatrix (onWorkspace p lane s K) (beforeWorkspace p α ha h₀ e))
+  followMatrix (KrausFamily.precomp (onWorkspace p lane s K) (beforeWorkspace p α ha h₀ e))
     ((1 : Matrix H H ℂ) ⊗ₖ PrivateRejectionFlags.predicateBank p (zeroLabelCode α h₀ d))
 
 theorem workspaceBank_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -348,7 +349,7 @@ theorem workspaceBank_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
   have hU := predicateBank_isometry p (zeroLabelCode α h₀ d : Set W)
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (isometry_tensor h hU)]
   apply KrausFamily.isTP_iff_effect_eq_one.mp
-  apply afterMatrix_isTP_of_effect_fixes _ _ (beforeWorkspace_isometry p α ha h₀ e)
+  apply precomp_isTP_of_effect_fixes _ _ (beforeWorkspace_isometry p α ha h₀ e)
   rw [placeFamily_effect _ (workspaceHom_star p lane s), blankFamily_effect hK,
     blank_beforeWorkspace]
 

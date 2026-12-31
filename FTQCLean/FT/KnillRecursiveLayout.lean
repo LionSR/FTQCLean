@@ -292,31 +292,17 @@ section Families
 
 variable {Loc : Type*}
 
-/-- The weight of a family of sets of locations with the rates `p`. -/
-def wt (p : Loc → ℝ) (𝒱 : Finset (Finset Loc)) : ℝ := ∑ V ∈ 𝒱, ∏ l ∈ V, p l
-
 variable {p : Loc → ℝ}
-
-theorem wt_nonneg (hp : ∀ l, 0 ≤ p l) (𝒱 : Finset (Finset Loc)) : 0 ≤ wt p 𝒱 :=
-  sum_nonneg fun _ _ => prod_nonneg fun l _ => hp l
 
 variable [DecidableEq Loc]
 
-theorem wt_union_le (hp : ∀ l, 0 ≤ p l) (𝒱 𝒲 : Finset (Finset Loc)) :
-    wt p (𝒱 ∪ 𝒲) ≤ wt p 𝒱 + wt p 𝒲 :=
-  sum_union_le_add hp
+theorem familyWeight_biUnion_le_card (hp : ∀ l, 0 ≤ p l) {ι : Type*} (s : Finset ι)
+    (t : ι → Finset (Finset Loc)) {b : ℝ} (hb : ∀ i ∈ s, familyWeight p (t i) ≤ b) :
+    familyWeight p (s.biUnion t) ≤ #s * b :=
+  (familyWeight_biUnion_le hp s t).trans ((sum_le_card_nsmul _ _ b hb).trans (by rw [nsmul_eq_mul]))
 
-theorem wt_biUnion_le (hp : ∀ l, 0 ≤ p l) {ι : Type*} (s : Finset ι)
-    (t : ι → Finset (Finset Loc)) : wt p (s.biUnion t) ≤ ∑ i ∈ s, wt p (t i) :=
-  sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => prod_nonneg fun l _ => hp l
-
-theorem wt_biUnion_le_card (hp : ∀ l, 0 ≤ p l) {ι : Type*} (s : Finset ι)
-    (t : ι → Finset (Finset Loc)) {b : ℝ} (hb : ∀ i ∈ s, wt p (t i) ≤ b) :
-    wt p (s.biUnion t) ≤ #s * b :=
-  (wt_biUnion_le hp s t).trans ((sum_le_card_nsmul _ _ b hb).trans (by rw [nsmul_eq_mul]))
-
-theorem wt_image_singleton (hp : ∀ l, 0 ≤ p l) (P : Finset Loc) :
-    wt p (P.image singleton) ≤ ∑ l ∈ P, p l := by
+theorem familyWeight_image_singleton (hp : ∀ l, 0 ≤ p l) (P : Finset Loc) :
+    familyWeight p (P.image singleton) ≤ ∑ l ∈ P, p l := by
   refine (sum_image_le_sum_of_nonneg _ _ (fun V => ∏ l ∈ V, p l)
     (fun V => prod_nonneg fun l _ => hp l)).trans (le_of_eq ?_)
   simp
@@ -329,9 +315,9 @@ theorem mem_pairFam {𝒱 𝒲 : Finset (Finset Loc)} {V V' : Finset Loc} (hV : 
     (h : Disjoint V V') : V ∪ V' ∈ pairFam 𝒱 𝒲 :=
   mem_image.2 ⟨(V, V'), mem_filter.2 ⟨mem_product.2 ⟨hV, hV'⟩, h⟩, rfl⟩
 
-theorem wt_pairFam_le (hp : ∀ l, 0 ≤ p l) (𝒱 𝒲 : Finset (Finset Loc)) :
-    wt p (pairFam 𝒱 𝒲) ≤ wt p 𝒱 * wt p 𝒲 := by
-  unfold wt pairFam
+theorem familyWeight_pairFam_le (hp : ∀ l, 0 ≤ p l) (𝒱 𝒲 : Finset (Finset Loc)) :
+    familyWeight p (pairFam 𝒱 𝒲) ≤ familyWeight p 𝒱 * familyWeight p 𝒲 := by
+  unfold familyWeight pairFam
   refine (sum_image_le_sum_of_nonneg _ _ (fun V => ∏ l ∈ V, p l)
     (fun V => prod_nonneg fun l _ => hp l)).trans ?_
   rw [sum_filter, sum_mul_sum, ← sum_product']
@@ -365,8 +351,9 @@ theorem sum_glue_le (hp : ∀ l, 0 ≤ p l) {α : Type*} [DecidableEq α] (W : F
     (mk : α → Finset (Finset Loc)) (G : Finset ((μ : α) → μ ∈ W → Finset Loc))
     (hG : G ⊆ W.pi mk) (hd : ∀ f ∈ G, ∀ μ (hμ : μ ∈ W) μ' (hμ' : μ' ∈ W), μ ≠ μ' →
       Disjoint (f μ hμ) (f μ' hμ')) :
-    ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.val μ.property), p l ≤ ∏ μ ∈ W, wt p (mk μ) := by
-  unfold wt
+    ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.val μ.property), p l ≤ ∏ μ ∈ W,
+        familyWeight p (mk μ) := by
+  unfold familyWeight
   rw [prod_sum]
   calc ∑ f ∈ G, ∏ l ∈ W.attach.biUnion (fun μ => f μ.val μ.property), p l
       = ∑ f ∈ G, ∏ μ ∈ W.attach, ∏ l ∈ f μ.val μ.property, p l := by
@@ -378,10 +365,11 @@ theorem sum_glue_le (hp : ∀ l, 0 ≤ p l) {α : Type*} [DecidableEq α] (W : F
         sum_le_sum_of_subset_of_nonneg hG fun f _ _ =>
           prod_nonneg fun μ _ => prod_nonneg fun l _ => hp l
 
-theorem wt_glueFam_le (hp : ∀ l, 0 ≤ p l) {α : Type*} [DecidableEq α] (F : Finset (Finset α))
+theorem familyWeight_glueFam_le (hp : ∀ l, 0 ≤ p l) {α : Type*} [DecidableEq α] (F : Finset (Finset
+    α))
     (mk : α → Finset (Finset Loc)) :
-    wt p (glueFam F mk) ≤ ∑ W ∈ F, ∏ μ ∈ W, wt p (mk μ) := by
-  refine (wt_biUnion_le hp _ _).trans (sum_le_sum fun W _ => ?_)
+    familyWeight p (glueFam F mk) ≤ ∑ W ∈ F, ∏ μ ∈ W, familyWeight p (mk μ) := by
+  refine (familyWeight_biUnion_le hp _ _).trans (sum_le_sum fun W _ => ?_)
   refine (sum_image_le_sum_of_nonneg _ _ (fun V => ∏ l ∈ V, p l)
     (fun V => prod_nonneg fun l _ => hp l)).trans ?_
   exact sum_glue_le hp W mk _ (filter_subset _ _) fun f hf => (mem_filter.1 hf).2
@@ -524,28 +512,29 @@ variable {Λ}
 
 /-- A half of at most `hs k` gadgets weighs at most `hs k` times the failure rate of a gadget. -/
 theorem wt_half_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) {k : ℕ} (S : Finset (Gd k))
-    (hS : #S ≤ hs k) (hk : ∀ h ∈ S, wt p (Λ.fam k h).1 ≤ (kbG c d r (fun k => hs k) k).1) :
-    wt p (S.biUnion fun h => (Λ.fam k h).1) ≤ hs k * (kbG c d r (fun k => hs k) k).1 :=
-  (wt_biUnion_le_card hC.rate_nonneg S _ hk).trans (mul_le_mul_of_nonneg_right
+    (hS : #S ≤ hs k) (hk : ∀ h ∈ S, familyWeight p (Λ.fam k h).1 ≤ (kbG c d r (fun k
+        => hs k) k).1) :
+    familyWeight p (S.biUnion fun h => (Λ.fam k h).1) ≤ hs k * (kbG c d r (fun k => hs k) k).1 :=
+  (familyWeight_biUnion_le_card hC.rate_nonneg S _ hk).trans (mul_le_mul_of_nonneg_right
     (by exact_mod_cast hS) (kbG_nonneg (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg k).1)
 
 /-- **The weight of the explanations of a mark** is at most its rate, if the failure families of
 the lower levels weigh at most `kbG`. -/
 theorem wt_markFam_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) {m : ℕ}
-    (ih : ∀ k < m, ∀ h : Gd k, wt p (Λ.fam k h).1 ≤ (kbG c d r (fun k => hs k) k).1 ∧
-      wt p (Λ.fam k h).2 ≤ (kbG c d r (fun k => hs k) k).2)
+    (ih : ∀ k < m, ∀ h : Gd k, familyWeight p (Λ.fam k h).1 ≤ (kbG c d r (fun k => hs k) k).1 ∧
+      familyWeight p (Λ.fam k h).2 ≤ (kbG c d r (fun k => hs k) k).2)
     (g : Gd m) (μ : Mark m) :
-    wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ) ≤ νG c d r hs m (nlev m μ.1) μ.2 := by
+    familyWeight p (Λ.markFam (fun k _ h => Λ.fam k h) g μ) ≤ νG c d r hs m (nlev m μ.1) μ.2 := by
   have hp := hC.rate_nonneg
   unfold markFam νG
   by_cases h0 : nlev m μ.1 = 0
   · simp only [h0, ↓reduceDIte, ↓reduceIte]
-    exact (wt_image_singleton hp _).trans (hC.phys_le m g μ.1 h0)
+    exact (familyWeight_image_singleton hp _).trans (hC.phys_le m g μ.1 h0)
   simp only [h0, ↓reduceDIte, ↓reduceIte]
-  refine (wt_union_le hp _ _).trans (add_le_add ?_ ?_)
+  refine (familyWeight_union_le hp _ _).trans (add_le_add ?_ ?_)
   · by_cases hr : nlev m μ.1 < m
     · simp only [hr, ↓reduceDIte, ↓reduceIte]
-      refine wt_biUnion_le_card hp _ _
+      refine familyWeight_biUnion_le_card hp _ _
         (b := famPick μ.2 (kbG c d r (fun k => hs k) (nlev m μ.1))) (fun h _ => ?_) |>.trans ?_
       · have := ih _ hr h
         cases μ.2
@@ -554,26 +543,26 @@ theorem wt_markFam_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) {m : ℕ}
       · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hC.loc_le m g μ.1 h0)
           (famPick_kbG_nonneg hC.r_nonneg _ _)
     · simp only [hr, ↓reduceDIte, ↓reduceIte]
-      simp [wt]
+      simp [familyWeight]
   · have hk := bell_lt h0
     have hX : 0 ≤ (hs (nlev m μ.1 - 1) : ℝ) * (kbG c d r (fun k => hs k) (nlev m μ.1 - 1)).1 :=
       mul_nonneg (Nat.cast_nonneg _)
         (kbG_nonneg (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg _).1
-    refine (wt_biUnion_le_card hp _ _ (b := ((hs (nlev m μ.1 - 1) : ℝ) *
+    refine (familyWeight_biUnion_le_card hp _ _ (b := ((hs (nlev m μ.1 - 1) : ℝ) *
       (kbG c d r (fun k => hs k) (nlev m μ.1 - 1)).1) ^ 2) (fun SS hSS => ?_)).trans ?_
-    · refine (wt_pairFam_le hp _ _).trans ?_
+    · refine (familyWeight_pairFam_le hp _ _).trans ?_
       have hs' := hC.half_le m g μ.1 SS hSS
       have h1 := wt_half_leG hC SS.1 hs'.1 fun h _ => (ih _ hk h).1
       have h2 := wt_half_leG hC SS.2 hs'.2 fun h _ => (ih _ hk h).1
       rw [sq]
-      exact mul_le_mul h1 h2 (wt_nonneg hp _) hX
+      exact mul_le_mul h1 h2 (familyWeight_nonneg hp _) hX
     · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hC.bell_le m g μ.1 h0) (sq_nonneg _)
 
 /-- **The recursion with halves of `hs k` gadgets is closed**: the failure families of every
 level-`m` gadget weigh at most `kbG c d r hs m`. -/
 theorem wt_fam_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) : ∀ (m : ℕ) (g : Gd m),
-    wt p (Λ.fam m g).1 ≤ (kbG c d r (fun k => hs k) m).1 ∧
-      wt p (Λ.fam m g).2 ≤ (kbG c d r (fun k => hs k) m).2 := by
+    familyWeight p (Λ.fam m g).1 ≤ (kbG c d r (fun k => hs k) m).1 ∧
+      familyWeight p (Λ.fam m g).2 ≤ (kbG c d r (fun k => hs k) m).2 := by
   intro m
   induction m using Nat.strong_induction_on with
   | _ m ih =>
@@ -581,11 +570,12 @@ theorem wt_fam_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) : ∀ (m : �
     have hp := hC.rate_nonneg
     have hmk := wt_markFam_leG hC ih g
     have hsum := sum_witF_le (ν := νG c d r hs m) m
-      (fun μ => wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ)) (fun μ => wt_nonneg hp _) hmk
+      (fun μ => familyWeight p (Λ.markFam (fun k _ h => Λ.fam k h) g μ)) (fun μ
+          => familyWeight_nonneg hp _) hmk
     have heb := ebF_νG_le (c := c) (d := d) (hs := hs) hC.r_nonneg m
     rw [fam_eq]
-    exact ⟨(wt_glueFam_le hp _ _).trans (hsum.1.trans heb.1),
-      (wt_glueFam_le hp _ _).trans (hsum.2.trans heb.2)⟩
+    exact ⟨(familyWeight_glueFam_le hp _ _).trans (hsum.1.trans heb.1),
+      (familyWeight_glueFam_le hp _ _).trans (hsum.2.trans heb.2)⟩
 
 /-- The rates of the marks of a level-`m` block: `r` at a qubit; `c kb + d X ^ 2` below the
 root; `d X ^ 2` at the root. -/
@@ -649,25 +639,26 @@ theorem Counts.toCountsG (hC : Λ.Counts p c d r) : Λ.CountsG p c d r (hsz c) :
     hC.half_le, hC.phys_le⟩
 
 theorem wt_half_le (hC : Λ.Counts p c d r) {k : ℕ} (S : Finset (Gd k)) (hS : #S ≤ hsz c k)
-    (hk : ∀ h ∈ S, wt p (Λ.fam k h).1 ≤ (kb c d r k).1) :
-    wt p (S.biUnion fun h => (Λ.fam k h).1) ≤ kX c d r k := by
+    (hk : ∀ h ∈ S, familyWeight p (Λ.fam k h).1 ≤ (kb c d r k).1) :
+    familyWeight p (S.biUnion fun h => (Λ.fam k h).1) ≤ kX c d r k := by
   have h := wt_half_leG hC.toCountsG S hS (by rwa [kbG_hsz])
   rwa [kbG_hsz, hsz_cast, ← kX_eq] at h
 
 /-- **The weight of the explanations of a mark** is at most its rate, if the failure families of
 the lower levels weigh at most `kb`. -/
 theorem wt_markFam_le (hC : Λ.Counts p c d r) {m : ℕ}
-    (ih : ∀ k < m, ∀ h : Gd k, wt p (Λ.fam k h).1 ≤ (kb c d r k).1 ∧
-      wt p (Λ.fam k h).2 ≤ (kb c d r k).2)
+    (ih : ∀ k < m, ∀ h : Gd k, familyWeight p (Λ.fam k h).1 ≤ (kb c d r k).1 ∧
+      familyWeight p (Λ.fam k h).2 ≤ (kb c d r k).2)
     (g : Gd m) (μ : Mark m) :
-    wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ) ≤ νL c d r m (nlev m μ.1) μ.2 := by
+    familyWeight p (Λ.markFam (fun k _ h => Λ.fam k h) g μ) ≤ νL c d r m (nlev m μ.1) μ.2 := by
   rw [νL_eq]
   exact wt_markFam_leG hC.toCountsG (by rwa [kbG_hsz]) g μ
 
 /-- **The recursion of Knill's scheme is closed**: the failure families of every level-`m`
 gadget weigh at most `kb c d r m`. -/
 theorem wt_fam_le (hC : Λ.Counts p c d r) : ∀ (m : ℕ) (g : Gd m),
-    wt p (Λ.fam m g).1 ≤ (kb c d r m).1 ∧ wt p (Λ.fam m g).2 ≤ (kb c d r m).2 := by
+    familyWeight p (Λ.fam m g).1 ≤ (kb c d r m).1 ∧ familyWeight p (Λ.fam m g).2
+        ≤ (kb c d r m).2 := by
   rw [← kbG_hsz]
   exact wt_fam_leG hC.toCountsG
 
@@ -937,7 +928,7 @@ theorem prob_all_fail_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (
     refine ⟨V, hV, fun i hi j hj hij => (hdisj i hi j hj hij).mono ?_ ?_⟩
     · exact fam_sub hS _ (g i) _ (mem_union_left _ (hV i hi).1)
     · exact fam_sub hS _ (g j) _ (mem_union_left _ (hV j hj).1)
-  · exact prod_le_prod₀ (fun i _ => wt_nonneg hC.rate_nonneg _) fun i _ =>
+  · exact prod_le_prod₀ (fun i _ => familyWeight_nonneg hC.rate_nonneg _) fun i _ =>
       (wt_fam_le hC (lev i) (g i)).1
 
 end Threshold

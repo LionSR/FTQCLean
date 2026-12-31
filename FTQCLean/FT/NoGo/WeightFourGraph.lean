@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.NoGo.LevelBound
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import Mathlib.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -267,26 +268,20 @@ theorem joins_of_mem_star (hst : ∀ e, s e ≠ t e) {e : ι} {w : V} (he : e �
 
 variable [Fintype V]
 
-/-- The sphere of radius `r`. -/
-def sphere (D : V → ℕ) (r : ℕ) : Finset V := univ.filter fun v => D v = r
-
 /-- The vertices of the sphere of radius `r` with exactly one parent edge. -/
 def single (s t : ι → V) (D : V → ℕ) (r : ℕ) : Finset V :=
-  (sphere D r).filter fun w => (par s t D w).card = 1
+  (Fintype.fiber D r).filter fun w => (par s t D w).card = 1
 
-omit [Fintype ι] [DecidableEq V] in
-theorem mem_sphere {r : ℕ} {v : V} : v ∈ sphere D r ↔ D v = r := by simp [sphere]
-
-theorem sphere_zero (h : IsBFS s t D o) : sphere D 0 = {o} := by
+theorem sphere_zero (h : IsBFS s t D o) : Fintype.fiber D 0 = {o} := by
   ext v
-  simp only [mem_sphere, mem_singleton]
+  simp only [Fintype.mem_fiber, mem_singleton]
   exact ⟨h.eq_of_zero v, fun hv => hv ▸ h.zero⟩
 
 theorem card_sphere_one_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
-    (hdeg : ∀ v, (star s t v).card ≤ 4) : (sphere D 1).card ≤ 4 := by
-  have hsub : sphere D 1 ⊆ (star s t o).image fun e => other s t e o := by
+    (hdeg : ∀ v, (star s t v).card ≤ 4) : (Fintype.fiber D 1).card ≤ 4 := by
+  have hsub : Fintype.fiber D 1 ⊆ (star s t o).image fun e => other s t e o := by
     intro w hw
-    rw [mem_sphere] at hw
+    rw [Fintype.mem_fiber] at hw
     obtain ⟨e, he, hDe⟩ := h.parent w (by omega)
     have ho : other s t e w = o := h.eq_of_zero _ (by omega)
     obtain ⟨hj, hoo⟩ := joins_of_mem_star hst he
@@ -310,14 +305,14 @@ theorem card_single_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
   have hsingle {w : V} {r' : ℕ} (hw : w ∈ (single s t D r' : Set V)) :
       D w = r' ∧ ∃ f, par s t D w = {f} := by
     rw [mem_coe] at hw
-    simp only [single, mem_filter, mem_sphere] at hw
+    simp only [single, mem_filter, Fintype.mem_fiber] at hw
     exact ⟨hw.1, card_eq_one.1 hw.2⟩
   refine card_le_card_of_injOn φ (fun w hw => ?_) (fun w1 hw1 w2 hw2 h12 => ?_)
   · obtain ⟨hDw, f, hf⟩ := hsingle hw
     have hfp : f ∈ par s t D w := by rw [hf]; exact mem_singleton_self f
     have hD := (mem_filter.1 hfp).2
     rw [mem_coe, hφ hf]
-    simp only [single, mem_filter, mem_sphere]
+    simp only [single, mem_filter, Fintype.mem_fiber]
     exact ⟨by omega, card_par_eq_one_of_child hst h hdeg hlink hf (by omega)⟩
   · obtain ⟨hDw1, f1, hf1⟩ := hsingle hw1
     obtain ⟨hDw2, f2, hf2⟩ := hsingle hw2
@@ -351,25 +346,26 @@ theorem card_single_le_four (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
 
 /-- Both sides count the edges between the spheres `r` and `r + 1`. -/
 theorem sum_card_par_eq (hst : ∀ e, s e ≠ t e) (r : ℕ) :
-    ∑ w ∈ sphere D (r + 1), (par s t D w).card = ∑ v ∈ sphere D r, (chi s t D v).card := by
+    ∑ w ∈ Fintype.fiber D (r + 1), (par s t D w).card = ∑ v ∈ Fintype.fiber D r, (chi s t D v).card
+        := by
   classical
-  have h1 (w : V) (hw : w ∈ sphere D (r + 1)) : (par s t D w).card =
-      ∑ v ∈ sphere D r, ((par s t D w).filter fun e => other s t e w = v).card :=
+  have h1 (w : V) (hw : w ∈ Fintype.fiber D (r + 1)) : (par s t D w).card =
+      ∑ v ∈ Fintype.fiber D r, ((par s t D w).filter fun e => other s t e w = v).card :=
     card_eq_sum_card_fiberwise fun e he => by
       have := (mem_filter.1 (mem_coe.1 he)).2
-      rw [mem_sphere] at hw
-      rw [mem_coe, mem_sphere]
+      rw [Fintype.mem_fiber] at hw
+      rw [mem_coe, Fintype.mem_fiber]
       omega
-  have h2 (v : V) (hv : v ∈ sphere D r) : (chi s t D v).card =
-      ∑ w ∈ sphere D (r + 1), ((chi s t D v).filter fun e => other s t e v = w).card :=
+  have h2 (v : V) (hv : v ∈ Fintype.fiber D r) : (chi s t D v).card =
+      ∑ w ∈ Fintype.fiber D (r + 1), ((chi s t D v).filter fun e => other s t e v = w).card :=
     card_eq_sum_card_fiberwise fun e he => by
       have := (mem_filter.1 (mem_coe.1 he)).2
-      rw [mem_sphere] at hv
-      rw [mem_coe, mem_sphere]
+      rw [Fintype.mem_fiber] at hv
+      rw [mem_coe, Fintype.mem_fiber]
       omega
   rw [sum_congr rfl h1, sum_congr rfl h2, sum_comm]
   refine sum_congr rfl fun v hv => sum_congr rfl fun w hw => congrArg card ?_
-  rw [mem_sphere] at hv hw
+  rw [Fintype.mem_fiber] at hv hw
   ext e
   simp only [mem_filter, par, chi]
   constructor
@@ -385,24 +381,24 @@ theorem card_sphere_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
     (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
       ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
-    (r : ℕ) : (sphere D (r + 1)).card ≤ (sphere D r).card + 4 := by
+    (r : ℕ) : (Fintype.fiber D (r + 1)).card ≤ (Fintype.fiber D r).card + 4 := by
   classical
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · exact (card_sphere_one_le hst h hdeg).trans (Nat.le_add_left _ _)
   have hpar (w : V) (hw : 0 < D w) : 1 ≤ (par s t D w).card := by
     obtain ⟨e, he, hDe⟩ := h.parent w hw
     exact card_pos.2 ⟨e, mem_filter.2 ⟨he, hDe⟩⟩
-  have hA : 2 * (sphere D (r + 1)).card ≤
-      ∑ w ∈ sphere D (r + 1), (par s t D w).card + (single s t D (r + 1)).card := by
+  have hA : 2 * (Fintype.fiber D (r + 1)).card ≤
+      ∑ w ∈ Fintype.fiber D (r + 1), (par s t D w).card + (single s t D (r + 1)).card := by
     rw [single, card_filter, ← sum_add_distrib, mul_comm, ← smul_eq_mul, ← sum_const]
     refine sum_le_sum fun w hw => ?_
-    have := hpar w (by rw [mem_sphere] at hw; omega)
+    have := hpar w (by rw [Fintype.mem_fiber] at hw; omega)
     split_ifs <;> omega
-  have hB : ∑ v ∈ sphere D r, (chi s t D v).card ≤
-      2 * (sphere D r).card + (single s t D r).card := by
+  have hB : ∑ v ∈ Fintype.fiber D r, (chi s t D v).card ≤
+      2 * (Fintype.fiber D r).card + (single s t D r).card := by
     rw [single, card_filter, mul_comm, ← smul_eq_mul, ← sum_const, ← sum_add_distrib]
     refine sum_le_sum fun v hv => ?_
-    have h1 := hpar v (by rw [mem_sphere] at hv; omega)
+    have h1 := hpar v (by rw [Fintype.mem_fiber] at hv; omega)
     have h2 := card_par_add_card_chi_le (D := D) hdeg v
     split_ifs <;> omega
   have h1 := card_single_le_four hst h hdeg hlink r hr
@@ -438,12 +434,12 @@ theorem card_vertices_le (h : IsBFS s t D o) : Fintype.card V ≤ Fintype.card �
 
 omit [Fintype ι] [DecidableEq V] in
 theorem sum_card_sphere_le (j : ℕ) :
-    ∑ i ∈ range (j + 1), (sphere D i).card ≤ Fintype.card V := by
+    ∑ i ∈ range (j + 1), (Fintype.fiber D i).card ≤ Fintype.card V := by
   classical
-  have hdisj : (range (j + 1) : Set ℕ).PairwiseDisjoint (sphere D) := by
+  have hdisj : (range (j + 1) : Set ℕ).PairwiseDisjoint (Fintype.fiber D) := by
     intro i _ i' _ hii'
     refine disjoint_left.2 fun p hp hp' => hii' ?_
-    rw [mem_sphere] at hp hp'
+    rw [Fintype.mem_fiber] at hp hp'
     rw [← hp, ← hp']
   rw [← card_biUnion hdisj, ← card_univ]
   exact card_le_card (subset_univ _)
@@ -459,22 +455,22 @@ theorem edgeLevel_of_joins {e : ι} {x y : V} (hj : Joins s t e x y) :
   · rw [edgeLevel, hs, ht, min_comm]
 
 theorem card_level_le (hdeg : ∀ v, (star s t v).card ≤ 4) (j : ℕ) :
-    (StabCode.level (edgeLevel s t D) j).card ≤ 4 * (sphere D j).card := by
+    (Fintype.fiber (edgeLevel s t D) j).card ≤ 4 * (Fintype.fiber D j).card := by
   classical
-  have hsub : StabCode.level (edgeLevel s t D) j ⊆ (sphere D j).biUnion (star s t) := by
+  have hsub : Fintype.fiber (edgeLevel s t D) j ⊆ (Fintype.fiber D j).biUnion (star s t) := by
     intro e he
-    have he' : edgeLevel s t D e = j := by simpa [StabCode.level] using he
+    have he' : edgeLevel s t D e = j := by simpa [Fintype.fiber] using he
     rw [edgeLevel] at he'
     refine mem_biUnion.2 ?_
     by_cases hle : D (s e) ≤ D (t e)
     · rw [min_eq_left hle] at he'
-      exact ⟨s e, mem_sphere.2 he', by simp [star]⟩
+      exact ⟨s e, Fintype.mem_fiber.2 he', by simp [star]⟩
     · rw [min_eq_right (by omega)] at he'
-      exact ⟨t e, mem_sphere.2 he', by simp [star]⟩
+      exact ⟨t e, Fintype.mem_fiber.2 he', by simp [star]⟩
   calc _ ≤ _ := card_le_card hsub
-    _ ≤ ∑ v ∈ sphere D j, (star s t v).card := card_biUnion_le
-    _ ≤ ∑ _v ∈ sphere D j, 4 := sum_le_sum fun v _ => hdeg v
-    _ = 4 * (sphere D j).card := by rw [sum_const, smul_eq_mul, mul_comm]
+    _ ≤ ∑ v ∈ Fintype.fiber D j, (star s t v).card := card_biUnion_le
+    _ ≤ ∑ _v ∈ Fintype.fiber D j, 4 := sum_le_sum fun v _ => hdeg v
+    _ = 4 * (Fintype.fiber D j).card := by rw [sum_const, smul_eq_mul, mul_comm]
 
 /-! ## Generators on stars and short closed walks -/
 
@@ -609,17 +605,17 @@ theorem sq_le_of_graph {ι V : Type*} [Fintype ι] [Finite V] [DecidableEq V]
   have h := isBFS_dist hst hconn o
   set D : V → ℕ := fun v => (graph s t).dist o v
   obtain ⟨j, hj⟩ := StabCode.exists_level_card_ge hG hd hk (isLevelFunction_edgeLevel h hgen)
-  have hdj : (d : ℝ) ≤ 4 * (sphere D j).card := by
+  have hdj : (d : ℝ) ≤ 4 * (Fintype.fiber D j).card := by
     exact_mod_cast hj.trans (card_level_le (D := D) hdeg j)
   have hgr := StabCode.sq_sub_le_of_growth (C := 4) (by norm_num)
-    (a := fun i => ((sphere D i).card : ℝ)) (fun i => by positivity)
+    (a := fun i => ((Fintype.fiber D i).card : ℝ)) (fun i => by positivity)
     (by rw [sphere_zero h, card_singleton]; norm_num)
     (fun i => by exact_mod_cast card_sphere_succ_le hst h hdeg hlink i) j ((d : ℝ) / 4)
     (by positivity) (by linarith)
-  have hsum : ∑ i ∈ range (j + 1), ((sphere D i).card : ℝ) ≤ Fintype.card ι + 1 := by
+  have hsum : ∑ i ∈ range (j + 1), ((Fintype.fiber D i).card : ℝ) ≤ Fintype.card ι + 1 := by
     have h1 := sum_card_sphere_le (D := D) j
     have h2 := card_vertices_le h
-    have : ∑ i ∈ range (j + 1), (sphere D i).card ≤ Fintype.card ι + 1 := h1.trans h2
+    have : ∑ i ∈ range (j + 1), (Fintype.fiber D i).card ≤ Fintype.card ι + 1 := h1.trans h2
     exact_mod_cast this
   nlinarith
 

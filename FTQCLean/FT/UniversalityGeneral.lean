@@ -86,24 +86,6 @@ namespace Universality
 
 section Quat
 
-/-- The `2 × 2` complex matrix of a real quaternion `q = c + x i + y j + z k`, namely
-`c I - i (x X + y Y + z Z)`. -/
-def quatMat (q : ℍ[ℝ]) : Matrix F2 F2 ℂ :=
-  su2OfAxis q.re q.imI q.imJ q.imK
-
-theorem quatMat_mul (p q : ℍ[ℝ]) : quatMat (p * q) = quatMat p * quatMat q := by
-  rw [quatMat, quatMat, quatMat, su2OfAxis_mul]
-  congr 1 <;>
-    simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
-      Quaternion.imK_mul] <;> ring
-
-theorem quatMat_star (q : ℍ[ℝ]) : quatMat (star q) = (quatMat q)ᴴ := by
-  rw [quatMat, quatMat, su2OfAxis_conjTranspose]
-  simp
-
-theorem quatMat_one : quatMat 1 = 1 := by
-  simpa [quatMat] using su2OfAxis_one
-
 theorem quatMat_mem_iff (q : ℍ[ℝ]) :
     quatMat q ∈ Matrix.specialUnitaryGroup F2 ℂ ↔ normSq q = 1 := by
   rw [quatMat, su2OfAxis_mem_specialUnitaryGroup_iff, Quaternion.normSq_def']
@@ -1132,7 +1114,7 @@ def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
   one_mem' := ⟨1, norm_one, 1, K.one_mem, by simp⟩
   inv_mem' := by
     rintro W ⟨μ, hμ, W', hW', hW⟩
-    refine ⟨star μ, by rw [norm_star, hμ], W'⁻¹, K.inv_mem hW', ?_⟩
+    refine ⟨star μ, by rw [_root_.norm_star, hμ], W'⁻¹, K.inv_mem hW', ?_⟩
     change star (W : Matrix (ι → F2) (ι → F2) ℂ) = star μ • star W'.val
     rw [hW, StarModule.star_smul]
 

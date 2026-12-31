@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.Machine.Transport.RailCollective
 import FTQCLean.Machine.Transport.RailDrift
 
@@ -91,7 +92,7 @@ theorem add_one (m : M) (l : List M) (x : R → F2) (h : m ∉ l) :
     fun i hi => he ⟨i, (congrArg Prod.snd hi).symm⟩
   rw [other _ _ hu, edit_idle _ _ _ _ he, edit_idle _ _ _ _ he]
 
-def fan (l : List M) : Quantum.Op R :=
+def fan (l : List M) : QubitOp R :=
   total (l.map fun m => encode (link e m))
 
 theorem fan_apply {l : List M} (hl : l.Nodup) (v : (R → F2) → ℂ) (x : R → F2) :
@@ -143,15 +144,14 @@ theorem signal_parked (x : R → F2) (m : M) {b : B} (h : ¬∃ i, e i = b) :
     signal e s x (m, b) = F2.sign ℝ (x (.inr (m, b))) := by
   simp [signal, Function.extend_apply' _ _ _ h]
 
-def all (M : Type) [Fintype M] := (univ : Finset M).toList
-
 omit [DecidableEq A] [DecidableEq B] [Fintype A] [Fintype B] in
 theorem on_fresh (x : R → F2) (hx : ∀ z, x (.inr z) = s z.1) :
-    signal e s (edit e (all M) x) = signal e s (edit e (all M) (Sum.elim 0 (fresh s))) := by
+    signal e s (edit e (Fintype.univList M) x) = signal e s (edit e (Fintype.univList M) (Sum.elim 0
+        (fresh s))) := by
   have haux (v : R → F2) (hv : ∀ z, v (.inr z) = s z.1) (m : M) (i : A) :
-      signal e s (edit e (all M) v) (m, e i) = 0 := by
+      signal e s (edit e (Fintype.univList M) v) (m, e i) = 0 := by
     rw [signal_link, edit_main, edit_link, hv]
-    simp [all, F2.sign_add]
+    simp [Fintype.univList, F2.sign_add]
   funext ⟨m, b⟩
   by_cases h : ∃ i, e i = b
   · obtain ⟨i, rfl⟩ := h
@@ -190,14 +190,14 @@ theorem diagonal_wave (t : M × B → ℝ) :
   by_cases h : x i = 0 <;> simp [Echo.turn, F2.sign_eq_ite, h]
 
 def scalar (t : M × B → ℝ) : ℂ :=
-  wave t (signal e s (edit e (all M) (Sum.elim 0 (fresh s))))
+  wave t (signal e s (edit e (Fintype.univList M) (Sum.elim 0 (fresh s))))
 
 omit [Fintype A] [DecidableEq A] [DecidableEq B] in
 theorem unimodular (t : M × B → ℝ) : star (scalar e s t) * scalar e s t = 1 := by
   rw [scalar, wave, ← starRingEnd_apply, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
     Complex.conj_I, ← Complex.exp_add, mul_neg, neg_add_cancel, Complex.exp_zero]
 
-def field (t : M × B → ℝ) : Quantum.Op R :=
+def field (t : M × B → ℝ) : QubitOp R :=
   star (scalar e s t) • rotation (profile e s t)
 
 theorem gram (t : M × B → ℝ) : (field e s t)ᴴ * field e s t = 1 := by
@@ -216,14 +216,14 @@ theorem diagonal_commute (t : M × B → ℝ) (g : (A → F2) → ℂ) :
   exact congrArg (fun h => star (scalar e s t) • diagonal h) (funext fun _ => mul_comm _ _)
 
 theorem fixed (t : M × B → ℝ) :
-    field e s t * (fan e (all M) * (select A (fresh s : M × B → F2))ᴴ) =
-      fan e (all M) * (select A (fresh s : M × B → F2))ᴴ := by
-  have hall : (all M).Nodup := nodup_toList _
+    field e s t * (fan e (Fintype.univList M) * (select A (fresh s : M × B → F2))ᴴ) =
+      fan e (Fintype.univList M) * (select A (fresh s : M × B → F2))ᴴ := by
+  have hall : (Fintype.univList M).Nodup := nodup_toList _
   apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun v => ?_
   rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec, ← mulVec_mulVec]
   funext w
-  obtain ⟨x, rfl⟩ := (reverse e (all M)).surjective w
+  obtain ⟨x, rfl⟩ := (reverse e (Fintype.univList M)).surjective w
   rw [field, Matrix.smul_mulVec, Pi.smul_apply, diagonal_wave, mulVec_diagonal,
     fan_apply _ hall, reverse]
   by_cases h : ∀ z, x (.inr z) = s z.1
@@ -250,7 +250,7 @@ theorem allowed (V : (M × B → ℝ) → Matrix E E ℂ) (i j : E) :
 
 /-- A single primaries-to-partners bank for each nontrivial copy. -/
 def shield : Shield A (M × B) (M × B → ℝ) where
-  tracks := (all M).map (link e)
+  tracks := (Fintype.univList M).map (link e)
   word := fresh s
   phase := field e s
   gram := gram e s
@@ -258,7 +258,7 @@ def shield : Shield A (M × B) (M × B → ℝ) where
   diagonal_commute := diagonal_commute e s
   twice := by
     rw [List.map_map]
-    exact twice e (show (all M).Nodup from nodup_toList _)
+    exact twice e (show (Fintype.univList M).Nodup from nodup_toList _)
   fixed t := by
     rw [List.map_map]
     exact fixed e s t
@@ -273,15 +273,15 @@ def idleSpin (x : M × B → F2) (z : M × B) : ℝ :=
 
 omit [DecidableEq A] in
 theorem split_signal (x : M × B → F2) (d : A → F2) (t : M × B → ℝ) :
-    wave t (signal e s (edit e (all M) (Sum.elim d x))) =
+    wave t (signal e s (edit e (Fintype.univList M) (Sum.elim d x))) =
       wave t (idleSpin e x) * ∏ i, turn (drift e s x t i) (d i) (d i) := by
-  let q := signal e s (edit e (all M) (Sum.elim d x))
+  let q := signal e s (edit e (Fintype.univList M) (Sum.elim d x))
   have h (m : M) :
       (∑ b, (t (m, b) * q (m, b) - t (m, b) * idleSpin e x (m, b))) =
         ∑ i, t (m, e i) * (F2.sign ℝ (x (m, e i)) - F2.sign ℝ (s m)) * F2.sign ℝ (d i) := by
     rw [← sum_subset (subset_univ (univ.map e)) ?_, Finset.sum_map]
     · refine sum_congr rfl fun i _ => ?_
-      simp [q, signal_link, edit_link, all, idleSpin, F2.sign_add]
+      simp [q, signal_link, edit_link, Fintype.univList, idleSpin, F2.sign_add]
       ring
     · intro b _ hb
       have h' : ¬∃ a, e a = b := by simpa using hb
@@ -307,16 +307,16 @@ theorem shifts {x : M × B → F2} {S : Finset A}
   refine ⟨star (scalar e s t) * wave t (idleSpin e x), drift e s x t, ?_, ?_⟩
   · intro i hi
     simp [drift, h i hi]
-  have gate : (shield e s).gate = fan e (all M) := by
+  have gate : (shield e s).gate = fan e (Fintype.univList M) := by
     simp [Shield.gate, shield, fan, Function.comp_def]
   have entry {Y : Type} (N : Matrix (R → F2) Y ℂ) (z : R → F2) (j : Y) :
-      (fan e (all M) * N) z j = N (edit e (all M) z) j :=
-    fan_apply e (show (all M).Nodup from nodup_toList _) (fun i => N i j) z
+      (fan e (Fintype.univList M) * N) z j = N (edit e (Fintype.univList M) z) j :=
+    fan_apply e (show (Fintype.univList M).Nodup from nodup_toList _) (fun i => N i j) z
   rw [gate, show (shield e s).phase t = field e s t from rfl,
     field, Matrix.smul_mul, diagonal_wave, Echo.rotation_diagonal]
   ext z d
   rw [Matrix.smul_apply, diagonal_mul, Matrix.smul_apply, mul_diagonal, entry]
-  obtain ⟨y, rfl⟩ := (reverse e (all M)).surjective z
+  obtain ⟨y, rfl⟩ := (reverse e (Fintype.univList M)).surjective z
   rw [reverse, Matrix.conjTranspose_apply]
   by_cases hy : Sum.elim d x = y
   · subst y

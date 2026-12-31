@@ -459,7 +459,7 @@ distance at least `d`, every logical unitary that spreads operators by at most `
 `ℓ^∞` distance acts as a logical Clifford gate (level two of the Clifford hierarchy), provided
 `8 (5 r + 10 ρ + 1) r² < d`. -/
 theorem logicalLevel_two_of_isLocal2D (hloc : IsLocal2D L r S) (hr : 1 ≤ r) (hd : S.DistGE d)
-    {ρ : ℕ} (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) {U : Op (Fin L × Fin L)}
+    {ρ : ℕ} (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) {U : QubitOp (Fin L × Fin L)}
     (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball dist2D ρ)) :
     LogicalLevel S.codeSpace (logicalPaulis S) 2 U := by
   have hsT : 5 * r + 10 * ρ + 1 ≤ 2 * (5 * r + 10 * ρ + 1) * r := by
@@ -488,7 +488,7 @@ theorem logicalLevel_two_of_circuit_isLocal2D (hloc : IsLocal2D L r S) (hr : 1 �
 gate implemented by a unitary spreading operators by at most `ρ` is a logical Clifford gate as
 soon as `352 + 320 ρ < 2 m + 1`. -/
 theorem rotatedSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 2 * m + 1)
-    {U : Op (Fin (2 * m + 1) × Fin (2 * m + 1))}
+    {U : QubitOp (Fin (2 * m + 1) × Fin (2 * m + 1))}
     (hUl : IsLogical (rotatedSurfaceCode m).toStabCode.codeSpace U)
     (hU : IsLocal U (ball dist2D ρ)) :
     LogicalLevel (rotatedSurfaceCode m).toStabCode.codeSpace
@@ -502,7 +502,7 @@ theorem rotatedSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 
 /-- **XZZX surface code.** The same statement for the XZZX surface code of distance
 `2 m + 1`. -/
 theorem xzzxSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 2 * m + 1)
-    {U : Op (Fin (2 * m + 1) × Fin (2 * m + 1))}
+    {U : QubitOp (Fin (2 * m + 1) × Fin (2 * m + 1))}
     (hUl : IsLogical (xzzxSurfaceCode m).codeSpace U) (hU : IsLocal U (ball dist2D ρ)) :
     LogicalLevel (xzzxSurfaceCode m).codeSpace (logicalPaulis (xzzxSurfaceCode m)) 2 U := by
   refine logicalLevel_two_of_isLocal2D (d := 2 * m + 1)

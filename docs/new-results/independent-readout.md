@@ -15,7 +15,7 @@ note derives a separate lower bound directly on the product distribution.
 
 ## Rate and resource implications
 
-For one sector the distribution is `faultWeight (iidRate p q)` on data
+For one sector the distribution is `faultWeight (phenomRate p q)` on data
 edges and checks at each time. Write $p_*$ for the supremum of all
 $p\in[0,1/2]$ at which some decoder has failure probability at most $ε$,
 with failure measured modulo the Z stabilizers. For $L\ge8$, $T\ge1$,

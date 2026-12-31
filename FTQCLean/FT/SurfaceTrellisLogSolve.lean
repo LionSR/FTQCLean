@@ -69,7 +69,7 @@ noncomputable def policy (m : ℕ) (ht : width m ≤ T + 1) : Decision m T (widt
 theorem logarithmic {Ω : Type} [Fintype Ω] {p : ℝ}
     (path : Ω → Support m T) (labels : Ω → Location m T → Stamp)
     (μ : Ω → ℝ) (valid : IsProbDist μ)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hp : 0 ≤ p)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hp : 0 ≤ p)
     (hsmall : p ≤ rate) (hm : 32 ≤ m + 1) (ht : width m ≤ T + 1) :
     ∀ b, 1 - 24 / (m + 1 : ℝ) ≤
       ∑ ω, μ ω * ∑ o, born (Merged.draw path labels ω) b o * (policy m ht).answer o b := by

@@ -133,15 +133,15 @@ section Ev
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem ev_sum {κ : Type*} (s : Finset κ) (p : ℝ) (f : κ → Finset ι → ℝ) :
-    ev p (fun Φ => ∑ v ∈ s, f v Φ) = ∑ v ∈ s, ev p (f v) := by
-  simp only [ev, mul_sum]
+theorem iidExpect_sum {κ : Type*} (s : Finset κ) (p : ℝ) (f : κ → Finset ι → ℝ) :
+    iidExpect p (fun Φ => ∑ v ∈ s, f v Φ) = ∑ v ∈ s, iidExpect p (f v) := by
+  simp only [iidExpect, mul_sum]
   exact sum_comm
 
-theorem ev_lin (p a b : ℝ) (f : Finset ι → ℝ) :
-    ev p (fun Φ => a + b * f Φ) = a + b * ev p f := by
-  have h := ev_const (ι := ι) p a
-  simp only [ev, mul_add, sum_add_distrib, mul_sum] at h ⊢
+theorem iidExpect_lin (p a b : ℝ) (f : Finset ι → ℝ) :
+    iidExpect p (fun Φ => a + b * f Φ) = a + b * iidExpect p f := by
+  have h := iidExpect_const (ι := ι) p a
+  simp only [iidExpect, mul_add, sum_add_distrib, mul_sum] at h ⊢
   rw [h]
   exact congrArg _ (sum_congr rfl fun _ _ => by ring)
 
@@ -173,18 +173,19 @@ theorem mean_missing_le {p l δ : ℝ} {R w K r : ℕ} (hL : 2 ≤ L) (hR : R < 
     (hK : (1 - p ^ (w * R ^ 2)) ^ K ≤ δ) (hT : T = w * K + r) {F : ℕ → Finset (Cell 4 L)}
     (hF : ∀ t, ∀ x ∈ cls F t, ∀ y ∈ cls F t, ¬ Adj x y)
     (hc : ∀ s x, ∃ t, s ≤ t ∧ t < s + w ∧ x ∈ cls F t) :
-    ev (1 / 2) (fun Γ : Finset (Loc T 4 L) => ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ)) ≤
+    iidExpect (1 / 2) (fun Γ : Finset (Loc T 4 L) => iidExpect p fun H
+        => (L ^ 2 - #(run F Γ H T) : ℝ)) ≤
       2 * δ * L ^ 2 := by
   have hq : 0 < 1 - p := by linarith
   set u := (1 + p) / (1 - p) with hu
   have hu1 : 1 < u := (one_lt_div hq).2 (by linarith)
   have hRr : (0 : ℝ) < R := Nat.cast_pos.2 hR0
   -- one box
-  have hbox : ∀ v : Site L, (1 - 2 * δ) * R ^ 2 ≤ ev (1 / 2) fun Γ : Finset (Loc T 4 L) =>
-      ev p fun H => (#(run F Γ H T ∩ box R v) : ℝ) := by
+  have hbox : ∀ v : Site L, (1 - 2 * δ) * R ^ 2 ≤ iidExpect (1 / 2) fun Γ : Finset (Loc T 4 L) =>
+      iidExpect p fun H => (#(run F Γ H T ∩ box R v) : ℝ) := by
     intro v
     have h2 := le_op_windows hL hp hp1 h0 h1 hl hu (B := box R v) (fun s x _ => hc s x) K r 0 ∅
-    have h3 := ev_foldl (pos := pos) p (fun A => (#(A ∩ box R v) : ℝ)) (upds F T T)
+    have h3 := iidExpect_foldl (pos := pos) p (fun A => (#(A ∩ box R v) : ℝ)) (upds F T T)
       (nodup_upds F T) ∅
     rw [map_pos_upds F le_rfl] at h3
     rw [← hT, ← h3] at h2
@@ -231,13 +232,14 @@ theorem mean_missing_le {p l δ : ℝ} {R w K r : ℕ} (hL : 2 ≤ L) (hR : R < 
     nlinarith [mul_le_mul_of_nonneg_left h9 h11]
   -- all boxes
   have h2 := sum_le_sum fun v (_ : v ∈ (univ : Finset (Site L))) => hbox v
-  rw [← ev_sum] at h2
-  simp only [← ev_sum, sum_card_box hR.le, sum_const, nsmul_eq_mul, card_univ,
+  rw [← iidExpect_sum] at h2
+  simp only [← iidExpect_sum, sum_card_box hR.le, sum_const, nsmul_eq_mul, card_univ,
     Fintype.card_prod, ZMod.card] at h2
-  have e1 : ∀ (q : ℝ) (f : Finset (Loc T 4 L) → ℝ), ev q (fun Φ => (R : ℝ) ^ 2 * f Φ) =
-      R ^ 2 * ev q f := fun q f => by simpa using ev_lin q 0 (R ^ 2) f
-  have e2 : ∀ (q : ℝ) (f : Finset (Loc T 4 L) → ℝ), ev q (fun Φ => (L : ℝ) ^ 2 - f Φ) =
-      L ^ 2 - ev q f := fun q f => by simpa [sub_eq_add_neg] using ev_lin q (L ^ 2) (-1) f
+  have e1 : ∀ (q : ℝ) (f : Finset (Loc T 4 L) → ℝ), iidExpect q (fun Φ => (R : ℝ) ^ 2 * f Φ) =
+      R ^ 2 * iidExpect q f := fun q f => by simpa using iidExpect_lin q 0 (R ^ 2) f
+  have e2 : ∀ (q : ℝ) (f : Finset (Loc T 4 L) → ℝ), iidExpect q (fun Φ => (L : ℝ) ^ 2 - f Φ) =
+      L ^ 2 - iidExpect q f := fun q f => by
+    simpa [sub_eq_add_neg] using iidExpect_lin q (L ^ 2) (-1) f
   simp only [e1] at h2
   simp only [e2]
   push_cast at h2
@@ -494,7 +496,7 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
   -- Markov's inequality
   have hbad : ∀ Γ : Finset (Loc T 4 L), ∑ Φ with ¬ Fails (errors F Γ Φ T),
       ∑ H with used F Γ H = Φ, faultWeight (fun _ => p) H ≤
-        2 / L ^ 2 * ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) := by
+        2 / L ^ 2 * iidExpect p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) := by
     intro Γ
     have h1 := Balanced.sum_fiberwise_filter (faultWeight fun _ : Loc T 4 L => p) (used F Γ)
       fun Φ => ¬ Fails (errors F Γ Φ T)
@@ -503,7 +505,7 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
           ∑ H with ¬ Fails (errors F Γ (used F Γ H) T), faultWeight (fun _ => p) H := by
       convert h1
     refine h2.trans_le ?_
-    rw [ev, mul_sum, sum_filter]
+    rw [iidExpect, mul_sum, sum_filter]
     refine sum_le_sum fun H _ => ?_
     have hw := faultWeight_nonneg (fun _ => hp.le) (fun _ => hp1.le) H
     have hcard : (#(run F Γ H T) : ℝ) ≤ L ^ 2 := by
@@ -520,14 +522,14 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
         rw [div_mul_eq_mul_div, le_div_iff₀ hLr]
         linarith
       nlinarith
-  calc _ ≤ ev (1 / 2) fun Γ => 2 / (L : ℝ) ^ 2 *
-          ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) :=
+  calc _ ≤ iidExpect (1 / 2) fun Γ => 2 / (L : ℝ) ^ 2 *
+          iidExpect p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) :=
         sum_le_sum fun Γ _ => mul_le_mul_of_nonneg_left (hbad Γ)
           (faultWeight_nonneg (fun _ => by norm_num) (fun _ => by norm_num) Γ)
-    _ = 2 / (L : ℝ) ^ 2 * ev (1 / 2) fun Γ =>
-          ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) := by
-        simpa using ev_lin (1 / 2) 0 (2 / (L : ℝ) ^ 2) fun Γ : Finset (Loc T 4 L) =>
-          ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ)
+    _ = 2 / (L : ℝ) ^ 2 * iidExpect (1 / 2) fun Γ =>
+          iidExpect p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) := by
+        simpa using iidExpect_lin (1 / 2) 0 (2 / (L : ℝ) ^ 2) fun Γ : Finset (Loc T 4 L) =>
+          iidExpect p fun H => (L ^ 2 - #(run F Γ H T) : ℝ)
     _ ≤ 2 / (L : ℝ) ^ 2 * (2 * δ * L ^ 2) := mul_le_mul_of_nonneg_left hmean (by positivity)
     _ = ε := by
         rw [hδ]

@@ -158,10 +158,10 @@ theorem map_noisyRun_readout (hT : 0 < T) (h1 : ∀ j, τ j < T)
     (hlg : ∀ j, (lg j).supp = useSites (S j) (τ j))
     (K : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2))
     (M : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2)) :
-    ((noiseOn M (wireQ univ)).map : Module.End ℂ (Op (CoolQ W N L))) *
+    ((noiseOn M (wireQ univ)).map : Module.End ℂ (QubitOp (CoolQ W N L))) *
         (noisyRun K ((coolLayers T S τ lg u).map layerMat)).map =
       (List.ofFn fun i : Fin m => (((noiseOn M (wireQ (lastOn T S τ i.rev))).comp
-        (segFam T S τ lg u K i.rev)).map : Module.End ℂ (Op (CoolQ W N L)))).prod := by
+        (segFam T S τ lg u K i.rev)).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod := by
   have hlast : ∀ j i w, w ∈ lastOn T S τ j → j < i → w ∉ S i := by
     intro j i w hw hji hw'
     have h4 : τ j + 1 = T := by
@@ -182,14 +182,14 @@ theorem map_noisyRun_readout (hT : 0 < T) (h1 : ∀ j, τ j < T)
     refine mem_biUnion.2 ⟨j, mem_univ _, ?_⟩
     rwa [lastOn, ite_eq_left (by omega)]
   have h6 : (fun i : Fin m => (((noiseOn M (wireQ (lastOn T S τ i.rev))).comp
-      (segFam T S τ lg u K i.rev)).map : Module.End ℂ (Op (CoolQ W N L)))) =
+      (segFam T S τ lg u K i.rev)).map : Module.End ℂ (QubitOp (CoolQ W N L)))) =
         fun i => ((noiseOn M (wireQ (lastOn T S τ i.rev))).map :
-          Module.End ℂ (Op (CoolQ W N L))) * (segFam T S τ lg u K i.rev).map :=
+          Module.End ℂ (QubitOp (CoolQ W N L))) * (segFam T S τ lg u K i.rev).map :=
     funext fun i => LinearMap.ext fun X => KrausFamily.map_comp _ _ X
   rw [h6, List.prod_ofFn_rev_mul
-    (fun j => ((noiseOn M (wireQ (lastOn T S τ j))).map : Module.End ℂ (Op (CoolQ W N L))))
+    (fun j => ((noiseOn M (wireQ (lastOn T S τ j))).map : Module.End ℂ (QubitOp (CoolQ W N L))))
     (fun j => (segFam T S τ lg u K j).map) fun i j hij => ?_, List.prod_ofFn_rev_biUnion
-      (f := fun A => ((noiseOn M (wireQ A)).map : Module.End ℂ (Op (CoolQ W N L))))
+      (f := fun A => ((noiseOn M (wireQ A)).map : Module.End ℂ (QubitOp (CoolQ W N L))))
       (noiseOn_empty M) (fun A A' h => ?_) _ hdisj, huniv, map_noisyRun_cooling h1 h2 hlg h3 K]
   · refine (noiseOn_union M (disjoint_left.2 fun x hx hx' => ?_)).symm.trans
       (congrArg (fun S => (noiseOn M S).map) (map_union A A').symm)
@@ -212,25 +212,26 @@ theorem map_noisyRun_prod (hT : 0 < T) (h1 : ∀ j, τ j < T)
     {P : Fin m → KrausFamily (CoolQ W N L → ZMod 2) (CoolQ W N L → ZMod 2)}
     (hPs : ∀ j i, ((P j).op i).IsSupportedOn (regQ W N L ∩ blockQ (S j)))
     (hPc : ∀ i j, j < i →
-      Commute ((P i).map : Module.End ℂ (Op (CoolQ W N L))) (segFam T S τ lg u K j).map)
-    (σ : Op (CoolQ W N L)) :
+      Commute ((P i).map : Module.End ℂ (QubitOp (CoolQ W N L))) (segFam T S τ lg u K j).map)
+    (σ : QubitOp (CoolQ W N L)) :
     (List.ofFn fun i : Fin m => ((((noiseOn M (wireQ (lastOn T S τ i.rev))).comp
-      (segFam T S τ lg u K i.rev)).comp (P i.rev)).map : Module.End ℂ (Op (CoolQ W N L)))).prod σ =
+      (segFam T S τ lg u K i.rev)).comp (P i.rev)).map :
+        Module.End ℂ (QubitOp (CoolQ W N L)))).prod σ =
       (noiseOn M (wireQ univ)).map ((noisyRun K ((coolLayers T S τ lg u).map layerMat)).map
         ((List.ofFn fun i : Fin m =>
-          ((P i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod σ)) := by
+          ((P i.rev).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod σ)) := by
   have h5 : (fun i : Fin m => ((((noiseOn M (wireQ (lastOn T S τ i.rev))).comp
-      (segFam T S τ lg u K i.rev)).comp (P i.rev)).map : Module.End ℂ (Op (CoolQ W N L)))) =
+      (segFam T S τ lg u K i.rev)).comp (P i.rev)).map : Module.End ℂ (QubitOp (CoolQ W N L)))) =
       fun i => (((noiseOn M (wireQ (lastOn T S τ i.rev))).comp (segFam T S τ lg u K i.rev)).map :
-        Module.End ℂ (Op (CoolQ W N L))) * (P i.rev).map :=
+        Module.End ℂ (QubitOp (CoolQ W N L))) * (P i.rev).map :=
     funext fun i => LinearMap.ext fun X => KrausFamily.map_comp _ _ X
   rw [h5, List.prod_ofFn_rev_mul
     (fun j => (((noiseOn M (wireQ (lastOn T S τ j))).comp (segFam T S τ lg u K j)).map :
-      Module.End ℂ (Op (CoolQ W N L)))) (fun j => (P j).map) fun i j hij => ?_,
+      Module.End ℂ (QubitOp (CoolQ W N L)))) (fun j => (P j).map) fun i j hij => ?_,
     ← map_noisyRun_readout hT h1 h2 h3 hlg K M]
   · rfl
   · have h6 : (((noiseOn M (wireQ (lastOn T S τ j))).comp (segFam T S τ lg u K j)).map :
-        Module.End ℂ (Op (CoolQ W N L))) =
+        Module.End ℂ (QubitOp (CoolQ W N L))) =
           (noiseOn M (wireQ (lastOn T S τ j))).map * (segFam T S τ lg u K j).map :=
       LinearMap.ext fun X => KrausFamily.map_comp _ _ X
     rw [h6]
@@ -337,7 +338,7 @@ theorem WSpec.exists_poolCircuit (Ws : WSpec W n Out) {N L T : ℕ} {τ : Fin (n
       ∀ P : Fin (n + 2) → KrausFamily (CoolQ W N L → ZMod 2) (CoolQ W N L → ZMod 2),
         (∀ j, (P j).IsTP) →
         (∀ j i, ((P j).op i).IsSupportedOn (regQ W N L ∩ blockQ (Ws.supp j))) →
-        (∀ i j, j < i → Commute ((P i).map : Module.End ℂ (Op (CoolQ W N L)))
+        (∀ i j, j < i → Commute ((P i).map : Module.End ℂ (QubitOp (CoolQ W N L)))
           (segFam T Ws.supp τ lg u K j).map) →
         (∀ j q, ¬IsUnitaryLoc (Ws.kind j) → Ws.supp j = {q} →
           diamondNorm ((seqFam (regFams T Ws.supp τ lg u K j)).map ∘ₗ (P j).map -
@@ -345,11 +346,12 @@ theorem WSpec.exists_poolCircuit (Ws : WSpec W n Out) {N L T : ℕ} {τ : Fin (n
               (seqFam (regFams T Ws.supp τ lg u K j)).map ∘ₗ (P j).map) ≤ η) →
         ∀ M : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2), (∀ q, (M q).IsTP) →
           (∀ q, diamondNorm ((M q).map - LinearMap.id) ≤ δ) →
-          ∀ σ : Op (CoolQ W N L), σ.PosSemidef → σ.trace = 1 →
+          ∀ σ : QubitOp (CoolQ W N L), σ.PosSemidef → σ.trace = 1 →
             ∑ o, |poolOut Ws.read ((noiseOn M (wireQ univ)).map
               ((noisyRun K ((coolLayers T Ws.supp τ lg u).map layerMat)).map
                 ((List.ofFn fun i : Fin (n + 2) =>
-                  ((P i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod σ))) o - τ₀ o| ≤ κ := by
+                  ((P i.rev).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod σ))) o - τ₀ o| ≤ κ :=
+                    by
   classical
   -- the gates, and what happens to the register before the gate of a location without fault
   have hg : ∀ j, ∃ (g : BravyiKoenig.Gate (CoolQ W N L))
@@ -365,7 +367,7 @@ theorem WSpec.exists_poolCircuit (Ws : WSpec W n Out) {N L T : ℕ} {τ : Fin (n
       refine ⟨g, KrausFamily.single 1, hg, isTP_single (by rw [conjTranspose_one,
         Matrix.one_mul]), fun _ => isSupportedOn_one _, fun i => ?_, Or.inl rfl⟩
       obtain ⟨A, hA⟩ := hi i.1
-      exact ⟨A, (congrArg (fun M : Op (CoolQ W N L) => M.submatrix (coolEquiv W N L).symm
+      exact ⟨A, (congrArg (fun M : QubitOp (CoolQ W N L) => M.submatrix (coolEquiv W N L).symm
         (coolEquiv W N L).symm) (Matrix.mul_one g.mat)).trans hA⟩
     · obtain ⟨g, q, hq, hg, hi⟩ := ((hloc j).resolve_left h).exists_gate (N := N) (L := L) (τ j)
       have hq' : Ws.supp j = {q} := hq
@@ -418,9 +420,9 @@ theorem WSpec.exists_poolCircuit (Ws : WSpec W n Out) {N L T : ℕ} {τ : Fin (n
     set Y := (noiseOn M (wireQ univ)).map
       ((noisyRun K ((coolLayers T Ws.supp τ lg u).map layerMat)).map
         ((List.ofFn fun i : Fin (n + 2) =>
-          ((P i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod σ))
+          ((P i.rev).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod σ))
     have hprod : (List.ofFn fun i : Fin (n + 2) =>
-        ((F i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod σ = Y :=
+        ((F i.rev).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod σ = Y :=
       map_noisyRun_prod ((Nat.zero_le _).trans_lt (h1 0)) h1 h2 h3 hlg K M hPs hPc σ
     have h4 : StripCircuit.chanState (σ.submatrix (coolEquiv W N L).symm (coolEquiv W N L).symm)
         (fun j => onBlocks (F j)) =
@@ -429,7 +431,7 @@ theorem WSpec.exists_poolCircuit (Ws : WSpec W n Out) {N L T : ℕ} {τ : Fin (n
         (List.ofFn fun i : Fin (n + 2) => F i.rev)
       rw [List.map_ofFn, List.map_ofFn, submatrix_submatrix, Equiv.symm_comp_self,
         submatrix_id_id] at h5
-      exact h5.trans (congrArg (fun Z : Op (CoolQ W N L) => Z.submatrix (coolEquiv W N L).symm
+      exact h5.trans (congrArg (fun Z : QubitOp (CoolQ W N L) => Z.submatrix (coolEquiv W N L).symm
         (coolEquiv W N L).symm) hprod)
     rw [StripCircuit.chanOut, h4]
     change ∑ x : CoolQ W N L → ZMod 2 with _, _ = ∑ x : W → F2 with _, _
@@ -492,10 +494,10 @@ theorem WSpec.exists_coolCircuit (Ws : WSpec W n Out) {N L T : ℕ}
       (∀ gs ∈ Ls, IsLayer gs ∧ ∀ g ∈ gs, g.supp.card ≤ k * (1 + 3 ^ L)) ∧
       ∀ M : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2), (∀ q, (M q).IsTP) →
         (∀ q, diamondNorm ((M q).map - LinearMap.id) ≤ δ) →
-        ∀ σ : Op (CoolQ W N L), σ.PosSemidef → σ.trace = 1 →
+        ∀ σ : QubitOp (CoolQ W N L), σ.PosSemidef → σ.trace = 1 →
           ∑ o, |poolOut Ws.read ((noiseOn M (wireQ univ)).map
             ((noisyRun K (Ls.map layerMat)).map σ)) o - τ₀ o| ≤ κ := by
-  have h1' : ((KrausFamily.single (1 : Op (CoolQ W N L))).map : Module.End ℂ _) = 1 :=
+  have h1' : ((KrausFamily.single (1 : QubitOp (CoolQ W N L))).map : Module.End ℂ _) = 1 :=
     map_single_one
   obtain ⟨lg, -, hLs, h⟩ := Ws.exists_poolCircuit h1 h2 h3
     (fun j => (hloc j).imp_right And.left) hk1 hk u hδ0 hη0 hI hρ0 hρ hκ hκ1

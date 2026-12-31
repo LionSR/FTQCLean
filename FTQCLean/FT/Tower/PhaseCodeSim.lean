@@ -781,4 +781,7 @@ theorem sim_z (hP : (P.map Prod.fst).Nodup) (β : L → Bool) {B : Finset L} {F 
 
 end SimZ
 
+/-- The phase `⟨Y| X^c Z^c |Y⟩`: `1`, or `⟨Y| X Z |Y⟩ = -i`. -/
+def yPhase (c : Bool) : ℂ := if c then -Complex.I else 1
+
 end PhaseTower

@@ -53,7 +53,7 @@ example {Ω Loc : Type} [Fintype Ω] [Fintype Loc] [DecidableEq Loc] {path : Ω 
     (x y : Ω → Finset (Place (d - 1) (d - 1)))
     (hx : ∀ ω, (x ω).map a ⊆ path ω) (hy : ∀ ω, (y ω).map b ⊆ path ω)
     {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) :
     ∑ ω with Bad (x ω) ∧ Bad (y ω), μ ω ≤ (uniformBound 12 10 (effectiveRate p) d) ^ 2 := by
   rw [sq]
   exact Witnessed.prob_le hμ noise (Witnessed.and (fun _ => hp) disj

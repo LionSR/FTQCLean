@@ -121,7 +121,7 @@ theorem failureMass_le (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
     (A : Ω → FaultAssignment L T) (M : Ω → Finset (Bool × X)) (w : Ω → ℝ)
     (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (erasureSet (M ω) ∪ pauliSet (M ω)))
     {pE pP : ℝ} (he : 0 ≤ pE) (hp : 0 ≤ pP) (hp' : pP ≤ 1)
-    (noise : IsLocalStochastic (mechanismLaw M w) (erasurePauliRate pE pP))
+    (noise : IsLocalStochastic (fiberWeight M w) (erasurePauliRate pE pP))
     {d Δ : ℕ} (hd : 1 ≤ d) (dist : ∀ F K, Explains fp F K →
       records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 →
       CircuitLogicalFailure hL F (emptyAssignment L T) → d ≤ K.card)
@@ -144,8 +144,8 @@ theorem failureMass_le (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
         (hexp ω) (mem_filter.mp hω).2
       exact mem_filter.mpr ⟨mem_univ _, K, SimpleGraph.mem_connectedClustersGE.mpr
         ⟨dist F K hF silent logical, conn⟩, hh⟩
-    _ = ∑ Φ with bad Φ, mechanismLaw M w Φ := by
-      unfold mechanismLaw
+    _ = ∑ Φ with bad Φ, fiberWeight M w Φ := by
+      unfold fiberWeight
       rw [sum_fiberwise_eq_sum_filter]
       simp
     _ ≤ _ := BadFamily.prob_exists_erasureHalfFaulty_le noise (G.connectedClustersGE d)

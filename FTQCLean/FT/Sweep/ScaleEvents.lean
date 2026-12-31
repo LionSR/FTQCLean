@@ -326,9 +326,9 @@ theorem not_circuitFails_of_no_badAt {m : ℕ} (hL : 5000 * 128 ^ m ≤ L)
   classical
   rw [circuitFails_iff]
   set Ψ : Finset (Fault 2 L T) := univ.filter fun f => phen (errorsOf hs) T f = 1 with hΨ
-  have e : chi Ψ = phen (errorsOf hs) T := by
+  have e : F2.indicator Ψ = phen (errorsOf hs) T := by
     funext f
-    unfold chi
+    unfold F2.indicator
     rcases F2.eq_zero_or_eq_one (phen (errorsOf hs) T f) with h0 | h0
     · rw [ite_eq_right (by simp [hΨ, h0]), h0]
     · rw [ite_eq_left (by simp [hΨ, h0]), h0]

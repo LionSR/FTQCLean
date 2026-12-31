@@ -267,7 +267,7 @@ depolarizing noise of strength `p < 1/960` on every operation, the corrected log
 within `5 (T + 2) d ρ ^ d / (1 - ρ)` of its noiseless value, with `ρ = √(960 p)`. -/
 theorem eightStep_tvDist_memoryLaw_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 960)
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hdec : IsSideDecoder p p dec) :
-    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p p dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 960) ^ (m + 1) / (1 - √(p * 960)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).le.trans
     (eightStep_logicalFail_le_of_side hp hp0 hm hdec)
@@ -276,7 +276,7 @@ theorem eightStep_tvDist_memoryLaw_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 
 the size of the code, for the printed circuit. -/
 theorem tendsto_eightStep_tvDist_memoryLaw_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 960)
     {dec : ∀ n, Decoder (problem b (n + 1) (n + 1))} (hdec : ∀ n, IsSideDecoder p p (dec n)) :
-    Filter.Tendsto (fun n => tvDist (memoryLaw p p (dec n)) (delta (some 0))) Filter.atTop
+    Filter.Tendsto (fun n => tvDist (memoryLaw p p (dec n)) (pointDistOn (some 0))) Filter.atTop
       (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => eightStep_tvDist_memoryLaw_le_of_side hp hp0 (Nat.succ_pos n) (hdec n))
@@ -285,7 +285,7 @@ theorem tendsto_eightStep_tvDist_memoryLaw_of_side {p : ℝ} (hp : 0 < p) (hp0 :
 /-- The threshold theorem for the output of the six-step circuit, with threshold `1/740`. -/
 theorem sixStep_tvDist_memoryLaw_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 740)
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hdec : IsSideDecoder p 0 dec) :
-    tvDist (memoryLaw p 0 dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 740) ^ (m + 1) / (1 - √(p * 740)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) le_rfl zero_le_one dec).le.trans
     (sixStep_logicalFail_le_of_side hp hp0 hm hdec)

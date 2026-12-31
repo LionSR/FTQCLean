@@ -454,16 +454,16 @@ namespace LocalChannel
 open ClusterChannels
 
 variable {V κ J B : Type} [Fintype V] [DecidableEq V] [Fintype J] {n : ℕ}
-  {T : Fin n → Finset V} {K : Fin n → J → QOp V} {δ ε : Fin n → ℝ}
+  {T : Fin n → Finset V} {K : Fin n → J → QubitOp V} {δ ε : Fin n → ℝ}
 
 /-- Local noise bounds that retain both the diamond and the infidelity parameters
 at each individual location. Only the two reported metrics enter the budget. -/
-structure MixedNoise (T : Fin n → Finset V) (K : Fin n → J → QOp V) (δ ε : Fin n → ℝ) :
+structure MixedNoise (T : Fin n → Finset V) (K : Fin n → J → QubitOp V) (δ ε : Fin n → ℝ) :
     Prop where
   complete : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1
   support : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l)
   dist : ∀ l, diamondNorm ((KrausFamily.mk J (K l)).map - LinearMap.id) / 2 ≤ δ l
-  infidelity : ∀ l, ∀ ρ : QOp V, ρ.PosSemidef → ρ.trace = 1 →
+  infidelity : ∀ l, ∀ ρ : QubitOp V, ρ.PosSemidef → ρ.trace = 1 →
     1 - ‖KrausCenter.center (K l) ρ‖ ^ 2 ≤ ε l
 
 theorem MixedNoise.nonneg (h : MixedNoise T K δ ε) (l : Fin n ⊕ Fin n) :

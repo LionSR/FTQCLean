@@ -25,21 +25,18 @@ noncomputable section
 
 variable {d n r : ℕ}
 
-/-- The tracial marginal on the reference obtained by sending half of a Bell state. -/
-def mixed (r : ℕ) := ((r : ℂ))⁻¹ • (1 : Matrix (Fin r) (Fin r) ℂ)
-
 /-- Coherent information certified by one projector on a pair of dimension r. -/
 def certified (r : ℕ) (F : ℝ) : ℝ :=
   binaryRelativeEntropy F ((r : ℝ)⁻¹ / r) - Real.log r
 
 theorem bell [NeZero r] {A : State r r} (ha : A.PosSemidef) (ht : A.trace = 1)
-    (hm : partialTraceRight A = mixed r) :
+    (hm : partialTraceRight A = Matrix.maximallyMixedOn (dA := r)) :
     certified r (maxEntangledOverlap r A) ≤ coherentInfo A := by
   have h := binaryRelativeEntropy_le_mutualInformation ha ht
     (omegaProj_posSemidef r) (one_sub_omegaProj_posSemidef r)
   rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, hm, trace_mul_comm A,
     trace_mul_comm (_ ⊗ₖ _), ← maxEntangledOverlap_def, ← maxEntangledOverlap_def,
-    maxEntangledOverlap_kronecker, mixed, stateEntropy_maximallyMixed] at h
+    maxEntangledOverlap_kronecker, Matrix.maximallyMixedOn, stateEntropy_maximallyMixed] at h
   have he : (((r : ℂ)⁻¹ • (1 : Matrix (Fin r) (Fin r) ℂ))ᵀ * partialTraceLeft A).trace.re =
       (r : ℝ)⁻¹ := by
     rw [transpose_smul, transpose_one, smul_mul_assoc, one_mul, trace_smul,
@@ -64,7 +61,8 @@ discarded. The error appears only in the terminal Bell overlap. -/
 theorem bell_supply [NeZero r] {v : ℕ → ℝ} (hv : ∀ t, 0 < v t) (hw : ∀ t, v t ≤ 1)
     {u : ℕ → ℕ} {U : ∀ t, Gate (2 ^ n) (u t)} (hu : ∀ t, (U t)ᴴ * U t = 1)
     {ρ : State r (2 ^ n)} (hp : ρ.PosSemidef) (ht : ρ.trace = 1)
-    (hm : partialTraceRight ρ = mixed r) (T : ℕ) {D : Map (2 ^ n) r} (hd : IsKrausCPTP D) :
+    (hm : partialTraceRight ρ = Matrix.maximallyMixedOn
+      (dA := r)) (T : ℕ) {D : Map (2 ^ n) r} (hd : IsKrausCPTP D) :
     let A := idTensorMap D (run (fun t ↦ dephN (v t) n) (fun t ↦ fresh (U t)) ρ T)
     (1 + ∑ t ∈ Finset.range T, price (v t)) * certified r (maxEntangledOverlap r A) ≤
       ((n : ℝ) + ∑ t ∈ Finset.range T, (u t : ℝ)) * Real.log 2 - stateEntropy ρ := by
@@ -75,7 +73,7 @@ theorem bell_supply [NeZero r] {v : ℕ → ℝ} (hv : ∀ t, 0 < v t) (hw : ∀
   have hD := idTensorMapLM_isKrausCPTP (δ := Fin r) hd
   have ha : A.PosSemidef := hD.map_posSemidef hs
   have hi : A.trace = 1 := (hD.trace_map _).trans he
-  have hj : partialTraceRight A = mixed r := by
+  have hj : partialTraceRight A = Matrix.maximallyMixedOn (dA := r) := by
     unfold A
     rw [partialTraceRight_idTensorMap hd.trace_map, marginal hn hc, hm]
   have hpos : 0 ≤ 1 + ∑ t ∈ Finset.range T, price (v t) :=

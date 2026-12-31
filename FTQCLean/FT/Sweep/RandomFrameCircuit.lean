@@ -111,7 +111,8 @@ theorem idlePart_add (s : Slot L) (a b : Label) :
   · constructor <;> funext e' <;> exact (add_zero (0 : F2)).symm
 
 theorem sum_idlePart_endLabels (E : Finset (Toric.Edge L)) :
-    ∑ s, (idlePart s (endLabels E s)).x = 0 ∧ ∑ s, (idlePart s (endLabels E s)).z = chi E := by
+    ∑ s, (idlePart s (endLabels E s)).x = 0 ∧ ∑ s, (idlePart s (endLabels E s)).z = F2.indicator E
+        := by
   have h0 : ∀ s : Slot L, (∀ e, s ≠ .finalIdle e) → endLabels E s = 0 := fun s hs =>
     ite_eq_right fun ⟨e, _, h⟩ => hs e h
   have hz : ∀ s : Slot L, (idlePart s 0).x = 0 ∧ (idlePart s 0).z = 0 := fun s => by
@@ -135,7 +136,7 @@ theorem sum_idlePart_endLabels (E : Finset (Toric.Edge L)) :
     · rw [h0 s fun e he => hs ⟨e, he⟩, (hz s).1]
   · funext e
     rw [Finset.sum_apply, sum_eq_single_of_mem (.finalIdle e) (mem_univ _) fun s _ hs => ?_]
-    · rw [(hp _ _).2, Pi.single_eq_same, hf, chi]
+    · rw [(hp _ _).2, Pi.single_eq_same, hf, F2.indicator]
       split_ifs <;> rfl
     · by_cases hs' : ∃ e, s = .finalIdle e
       · obtain ⟨e', rfl⟩ := hs'
@@ -177,7 +178,7 @@ theorem phaseErrors_mul_round (ω : Slot L → Label) (E : Finset (Toric.Edge L)
         add_comm])
     (by
       rw [GenPauli.mul_z, hz, hz']
-      change chi E + ∑ s, (idlePart s (ω s)).z = ∑ s, (idlePart s (ω s + endLabels E s)).z
+      change F2.indicator E + ∑ s, (idlePart s (ω s)).z = ∑ s, (idlePart s (ω s + endLabels E s)).z
       rw [sum_congr rfl fun s _ => (idlePart_add s (ω s) (endLabels E s)).2, sum_add_distrib, hz'',
         add_comm])
   refine ⟨c, hc, ?_⟩

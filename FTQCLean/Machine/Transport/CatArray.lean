@@ -116,12 +116,12 @@ theorem window_vacuum {s : ℕ} (ψ : (Q → F2) → ℂ) (d : Q → F2) :
   rfl
 
 /-- An arbitrary factory error acting as the identity on the added data. -/
-def liftMatrix (Q : Type) [Fintype Q] [DecidableEq Q] (E : Quantum.Op U) :
-    Quantum.Op (Q ⊕ U) :=
+def liftMatrix (Q : Type) [Fintype Q] [DecidableEq Q] (E : QubitOp U) :
+    QubitOp (Q ⊕ U) :=
   Matrix.of fun x y => if (fun i => x (.inl i)) = (fun i => y (.inl i))
     then E (fun i => x (.inr i)) (fun i => y (.inr i)) else 0
 
-theorem window_liftMatrix (E : Quantum.Op U) (ψ : (Q ⊕ U → F2) → ℂ) (d : Q → F2) :
+theorem window_liftMatrix (E : QubitOp U) (ψ : (Q ⊕ U → F2) → ℂ) (d : Q → F2) :
     window (liftMatrix Q E *ᵥ ψ) d = E *ᵥ window ψ d := by
   funext u
   symm
@@ -137,7 +137,7 @@ theorem window_liftMatrix (E : Quantum.Op U) (ψ : (Q ⊕ U → F2) → ℂ) (d 
 
 omit [DecidableEq U] in
 theorem liftMatrix_one :
-    liftMatrix Q (1 : Quantum.Op U) = 1 := by
+    liftMatrix Q (1 : QubitOp U) = 1 := by
   classical
   apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun ψ => ?_
@@ -146,11 +146,11 @@ theorem liftMatrix_one :
   obtain ⟨d, u, rfl⟩ : ∃ d u, x = Sum.elim d u :=
     ⟨fun q => x (.inl q), fun i => x (.inr i), by funext i; cases i <;> rfl⟩
   rw [Matrix.one_mulVec]
-  change window (liftMatrix Q (1 : Quantum.Op U) *ᵥ ψ) d u = _
+  change window (liftMatrix Q (1 : QubitOp U) *ᵥ ψ) d u = _
   rw [window_liftMatrix, Matrix.one_mulVec, window]
 
 theorem window_cascade {n : ℕ} (L : Fin n → FlatCircuit U)
-    (L' : Fin n → FlatCircuit (Q ⊕ U)) (E : Fin n → Quantum.Op U)
+    (L' : Fin n → FlatCircuit (Q ⊕ U)) (E : Fin n → QubitOp U)
     (d : Q → F2) (ψ : (Q ⊕ U → F2) → ℂ) (φ : (U → F2) → ℂ) (c : ℂ)
     (h : ∀ j v, window (zeroOp (L' j) *ᵥ v) d = zeroOp (L j) *ᵥ window v d)
     (hψ : window ψ d = c • φ) :
@@ -313,7 +313,7 @@ def outcomes : (W (Tips J K V) s → F2) ≃
 /-- Physical branch, defined column by column by inserting the supported
 factory matrices into the full register, executing the contact matrix
 and resolving the final measurement. -/
-def run (E : Faults (Tips J K V) s) (M : Quantum.Op (Contacts.Register J K Q V s))
+def run (E : Faults (Tips J K V) s) (M : QubitOp (Contacts.Register J K Q V s))
     (y : Tips J K V → F2) (z : Record (Tips J K V) s → F2) :
     Matrix (Contacts.Register J K Q V s → F2) (Q → F2) ℂ :=
   Matrix.of fun x d => finish y z
@@ -322,7 +322,7 @@ def run (E : Faults (Tips J K V) s) (M : Quantum.Op (Contacts.Register J K Q V s
 /-- The final ancilla state is the observed computational string.
 This identity allows arbitrary joint errors at every designated cut. -/
 theorem resolved (hτ : ∀ j, τ j ≠ j) (E : Faults (Tips J K V) s)
-    (M : Quantum.Op (Contacts.Register J K Q V s))
+    (M : QubitOp (Contacts.Register J K Q V s))
     (y : Tips J K V → F2) (z : Record (Tips J K V) s → F2) :
     run p τ E M y z =
       initAncilla .inl (wires 0 y z) * Contacts.branch p τ E M y z := by
@@ -419,7 +419,7 @@ theorem realize {u v e h : ℕ} {params : Params} (hz : Zoned params) (he : 0 < 
 
 /-- The clean branch acting on the data alone. Its argument is the string
 of all ancilla outcomes in wire order. -/
-def data (r : W (Tips J K V) s → F2) : Quantum.Op Q :=
+def data (r : W (Tips J K V) s → F2) : QubitOp Q :=
   Contacts.branch p τ ⟨1, fun _ => 1⟩ (zeroOp (Contacts.circuit a b cx cz _))
     (fun x => r (.inl x)) (fun x => r (.inr x))
 
@@ -432,7 +432,7 @@ theorem branch_data (hτ : ∀ j, τ j ≠ j) (r : W (Tips J K V) s → F2) :
 
 /-- Discarding the measured ancillary register gives exactly the data
 map on any selected set of records, without a normalization assumption. -/
-theorem data_map (hτ : ∀ j, τ j ≠ j) (S : Finset (W (Tips J K V) s → F2)) (ρ : Quantum.Op Q) :
+theorem data_map (hτ : ∀ j, τ j ≠ j) (S : Finset (W (Tips J K V) s → F2)) (ρ : QubitOp Q) :
     (dataFamily (program p τ a b cx cz) .inl .inl 0
       (S.map (outcomes p τ a b cx cz).toEmbedding)).map ρ =
       ∑ r ∈ S, data p τ a b cx cz r * ρ * (data p τ a b cx cz r)ᴴ := by

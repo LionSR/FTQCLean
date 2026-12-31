@@ -66,7 +66,7 @@ namespace HilbertMB
 
 open HilbertStrip SteaneCh Wire MFGad MagicRealize CRec MemTower.FProg
 open NonUnitalQubit FreshAncilla IndependentNoise NonUnital
-open WaitingAncillas hiding M2
+open WaitingAncillas
 open BravyiKoenig (IsLayer layerMat)
 open scoped ComplexOrder
 
@@ -97,7 +97,8 @@ theorem isUnitaryLoc_or_isEraseLoc {bit : W → Bool} {k : WLoc W} (hk : k ∈ m
   | idle S => exact Or.inl (isUnitaryLoc_idle S)
   | hold S => exact Or.inl (isUnitaryLoc_hold S)
   | cnot a b =>
-    exact Or.inl ⟨_, ∅, rfl, conjTranspose_permM_mul_self (cnotMap_involutive h.1).injective,
+    exact Or.inl ⟨_, ∅, rfl, conjTranspose_permM_mul_self (Function.LeftInverse.injective
+        (F2.cnotMap_cnotMap h.1)),
       isSupportedOn_cnotMap (mem_insert_self a {b}) (mem_insert_of_mem (mem_singleton_self b))⟩
   | had a =>
     refine Or.inl ⟨_, ∅, rfl, ?_, ?_⟩
@@ -120,7 +121,8 @@ theorem isUnitaryLoc_or_isEraseLoc {bit : W → Bool} {k : WLoc W} (hk : k ∈ m
     have hqc : q ≠ c := fun e => by
       subst e
       exact Bool.false_ne_true (h.1.symm.trans h.2)
-    exact Or.inl ⟨_, {q, c}, rfl, conjTranspose_permM_mul_self (cnotMap_involutive hqc).injective,
+    exact Or.inl ⟨_, {q, c}, rfl, conjTranspose_permM_mul_self (Function.LeftInverse.injective
+        (F2.cnotMap_cnotMap hqc)),
       isSupportedOn_cnotMap (mem_insert_self q {c}) (mem_insert_of_mem (mem_singleton_self c))⟩
   | bgate S g =>
     exact Or.inl ⟨_, S, rfl, conjTranspose_permM_mul_self (bgMap_injective S g),
@@ -173,7 +175,7 @@ theorem exists_unitary_cycle {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
     ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ s : ℝ, 0 < s → ∃ N : ℕ, ∀ K : CIdx L → KrausFamily F2 F2,
       (∀ i, (K i).IsTP ∧ diamondNorm ((K i).map - LinearMap.id) ≤ δ₀ ∧
         s ≤ hsNormSq ((K i).map half - half) ∧
-        ∃ ρ : M2, ρ.trace = 1 ∧ (K i).map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
+        ∃ ρ : QubitMat, ρ.trace = 1 ∧ (K i).map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
       ∃ u : ℕ → Matrix.unitaryGroup (Bits L) ℂ,
         diamondNorm ((noisyRun K ((List.range N).map fun i => (u i).val)).map - (resetRoot L).map ∘ₗ
           (noisyRun K ((List.range N).map fun i => (u i).val)).map) ≤ η := by
@@ -183,7 +185,7 @@ theorem exists_unitary_cycle {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
   refine ⟨k₀ + ((gates L).length + 1), fun K hK => ?_⟩
   obtain ⟨W, hW, hcyc⟩ := hcool K (fun i => (hK i).1) (fun i => (hK i).2.1) (fun i => (hK i).2.2.1)
     fun i => (hK i).2.2.2
-  set l : List (Op (CIdx L)) := List.replicate k₀ 1 ++ coolSteps W with hl
+  set l : List (QubitOp (CIdx L)) := List.replicate k₀ 1 ++ coolSteps W with hl
   have hiso : ∀ U ∈ l, Uᴴ * U = 1 := fun U hU => by
     rcases List.mem_append.1 hU with hU | hU
     · rw [List.eq_of_mem_replicate hU, conjTranspose_one, Matrix.one_mul]
@@ -232,7 +234,7 @@ def NonUnitalSim {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)
         (∀ gs ∈ Ls, IsLayer gs ∧ ∀ g ∈ gs, g.supp.card ≤ K.toMFKit.wires 2 * (1 + 3 ^ L)) ∧
         ∀ M : CoolQ Z.W N L → KrausFamily F2 F2, (∀ q, (M q).IsTP) →
           (∀ q, diamondNorm ((M q).map - LinearMap.id) ≤ δ) →
-          ∀ σ : Op (CoolQ Z.W N L), σ.PosSemidef → σ.trace = 1 →
+          ∀ σ : QubitOp (CoolQ Z.W N L), σ.PosSemidef → σ.trace = 1 →
             statDist (poolOut Z.Ws.read ((noiseOn M (wireQ univ)).map
               ((noisyRun Λ (Ls.map layerMat)).map σ))) τ₀ ≤ ε
 
@@ -275,7 +277,7 @@ theorem threshold_nonUnital_gateSet (ht : 1 ≤ t) : ∃ C a : ℕ, ∀ {r : ℝ
     ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ (𝒩 : Set (KrausFamily F2 F2)) {s : ℝ}, 0 < s →
       (∀ Λ ∈ 𝒩, Λ.IsTP ∧ diamondNorm (Λ.map - LinearMap.id) ≤ δ₀ ∧
         s ≤ hsNormSq (Λ.map half - half) ∧
-        ∃ ρ : M2, ρ.trace = 1 ∧ Λ.map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
+        ∃ ρ : QubitMat, ρ.trace = 1 ∧ Λ.map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
       ∃ N : ℕ, ∀ {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)]
         [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)] (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ),
         ∃ Ks : ℝ, 0 ≤ Ks ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι]
@@ -383,7 +385,7 @@ theorem threshold_nonUnital_stabCode {ι₀ : Type} [Fintype ι₀] [DecidableEq
       ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ (𝒩 : Set (KrausFamily F2 F2)) {s : ℝ}, 0 < s →
         (∀ Λ ∈ 𝒩, Λ.IsTP ∧ diamondNorm (Λ.map - LinearMap.id) ≤ δ₀ ∧
           s ≤ hsNormSq (Λ.map half - half) ∧
-          ∃ ρ : M2, ρ.trace = 1 ∧ Λ.map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
+          ∃ ρ : QubitMat, ρ.trace = 1 ∧ Λ.map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
         ∃ N : ℕ, ∀ {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)]
           [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
           (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ),

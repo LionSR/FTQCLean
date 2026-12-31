@@ -25,7 +25,7 @@ open HGP.OpenPatch (Qubit)
 namespace LatticeSurgery.Seam.Parallel.Initialization
 
 open FrameDem Window
-open ToggleLaw (indicator)
+open SignedNoise (ind)
 
 namespace Patch
 
@@ -36,7 +36,7 @@ open Column (noise addresses full)
 
 noncomputable def sparseMass (b : ℕ) (p : ℝ) :=
   ∑ S : Finset B.Location,
-    faultWeight (fun _ => p) S * indicator (¬B.overflow plus b (noise B S))
+    faultWeight (fun _ => p) S * SignedNoise.ind (¬B.overflow plus b (noise B S))
 
 variable {p : ℝ} {b : ℕ}
 

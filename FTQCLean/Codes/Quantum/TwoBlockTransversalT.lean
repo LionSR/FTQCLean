@@ -71,7 +71,7 @@ def bSet : Finset G := {0, 1, 2, 3, 4, 5, 6, 7}
 
 /-- The code `[[30, 2, 3]]`. -/
 def css : CSSCode (G ⊕ G) :=
-  CSSCode.abelianTwoBlock (finsetIndicator aSet) (finsetIndicator bSet)
+  CSSCode.abelianTwoBlock (F2.indicator aSet) (F2.indicator bSet)
 
 /-- Generator matrix of the punctured Reed–Muller code `R*(1, 4)`, in the cyclic order. -/
 def Gr : Matrix (Fin 5) G F2 := bitMat 5 15 [6897, 13794, 27588, 19832, 32767]
@@ -107,8 +107,8 @@ def onesRow : Matrix (Fin 1) G F2 := Matrix.of fun _ _ => 1
 def onesInv : Matrix G (Fin 1) F2 := Matrix.of fun g _ => if g = 0 then 1 else 0
 
 /-- The matrices `A` and `B` of the code. -/
-abbrev Amat : Matrix G G F2 := circMatrix (finsetIndicator aSet)
-abbrev Bmat : Matrix G G F2 := circMatrix (finsetIndicator bSet)
+abbrev Amat : Matrix G G F2 := circMatrix (F2.indicator aSet)
+abbrev Bmat : Matrix G G F2 := circMatrix (F2.indicator bSet)
 
 /-- The `X`-check matrix `[A | B]`. -/
 abbrev HX : Matrix G (G ⊕ G) F2 := twoBlockMatrixHX Amat Bmat
@@ -465,11 +465,11 @@ theorem three_le_minDist_dual_C_Z :
   rwa [hammingNorm_comp_equiv] at hle
 
 /-- A weight-`3` `X`-logical operator. -/
-def logicalX3 : G ⊕ G → F2 := Sum.elim 0 (finsetIndicator {0, 1, 4})
+def logicalX3 : G ⊕ G → F2 := Sum.elim 0 (F2.indicator {0, 1, 4})
 
 /-- A `Z`-logical operator anticommuting with `logicalX3`. -/
 def logicalZ3 : G ⊕ G → F2 :=
-  Sum.elim (finsetIndicator {1, 2, 3}) (finsetIndicator {0, 1, 2, 4, 5, 8, 10})
+  Sum.elim (F2.indicator {1, 2, 3}) (F2.indicator {0, 1, 2, 4, 5, 8, 10})
 
 /-- **The distance is `3`.** -/
 theorem distance : css.toStabCode.distance = 3 := by
@@ -477,7 +477,7 @@ theorem distance : css.toStabCode.distance = 3 := by
   refine le_antisymm ?_ (three_le_minDist_dual_C_Z.trans css.minDist_dual_le_xDistance)
   have hle := CSSCode.xDistance_le_of_anticomm
     (twoBlockMatrixHX_mul_twoBlockMatrixHZ_transpose (circMatrix_mul_comm
-      (finsetIndicator aSet) (finsetIndicator bSet)))
+      (F2.indicator aSet) (F2.indicator bSet)))
     (x := logicalX3) (z := logicalZ3) (by decide) (by decide) (by decide)
   have hwt : hammingNorm logicalX3 = 3 := by decide
   rw [hwt] at hle
@@ -518,7 +518,7 @@ transversal gate `T^{⊗15} ⊗ I^{⊗15}`, which preserves its code space and a
 non-Clifford gate. -/
 theorem not_A2BGATransversalCliffordConjecture : ¬ A2BGATransversalCliffordConjecture := by
   intro h
-  have := h TwoBlockT15.G (finsetIndicator TwoBlockT15.aSet) (finsetIndicator TwoBlockT15.bSet)
+  have := h TwoBlockT15.G (F2.indicator TwoBlockT15.aSet) (F2.indicator TwoBlockT15.bSet)
     TwoBlockT15.gates TwoBlockT15.gates_mem_unitaryGroup
     (by rw [show CSSCode.abelianTwoBlock _ _ = TwoBlockT15.css from rfl, TwoBlockT15.distance])
     (fun ψ hψ => TwoBlockT15.tBlock_mulVec_mem_codeSpace hψ) _

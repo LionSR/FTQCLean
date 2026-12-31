@@ -64,8 +64,8 @@ theorem restricted_sum (p : ℝ) (h : ∑ u, a u = 1) (i : I) :
   by_cases e : i ∈ s <;> simp [restricted, single, e, ← mul_sum, h]
 
 theorem marginal (p : ℝ) (h : ∑ u, a u = 1) :
-    pathLaw support (law p a) s = faultWeight (fun _ => p) s := by
-  rw [pathLaw, sum_filter]
+    fiberWeight support (law p a) s = faultWeight (fun _ => p) s := by
+  rw [fiberWeight, sum_filter]
   simp_rw [factor]
   rw [← Fintype.prod_sum]
   simp_rw [restricted_sum s p h]
@@ -74,8 +74,8 @@ theorem marginal (p : ℝ) (h : ∑ u, a u = 1) :
     (prod_congr rfl fun i hi => ite_eq_right (mem_compl.mp hi))
 
 theorem stochastic (hp : 0 ≤ p) (hu : p ≤ 1) (h : ∑ u, a u = 1) :
-    IsLocalStochastic (pathLaw (support (I := I)) (law p a)) (fun _ => p) := by
-  have e : pathLaw (support (I := I)) (law p a) = faultWeight (fun _ => p) :=
+    IsLocalStochastic (fiberWeight (support (I := I)) (law p a)) (fun _ => p) := by
+  have e : fiberWeight (support (I := I)) (law p a) = faultWeight (fun _ => p) :=
     funext fun s => marginal s p h
   rw [e]
   exact isLocalStochastic_faultWeight (fun _ => hp) (fun _ => hu)

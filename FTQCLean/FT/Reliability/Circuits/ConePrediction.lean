@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.Quantum.Channel.Capacity
 
 /-!
@@ -23,18 +24,11 @@ noncomputable section
 
 variable {X Y J : Type*} [Fintype X] [Fintype Y]
 
-/-- Squared norm in orthonormal coordinates. -/
-def mass (v : X → ℂ) : ℝ := ∑ x, Complex.normSq (v x)
-
-private theorem inner_mass (v : X → ℂ) :
-    (mass v : ℂ) = star v ⬝ᵥ v := by
-  simp only [mass, dotProduct, Complex.ofReal_sum,
-    Complex.normSq_eq_conj_mul_self, Pi.star_apply, Complex.star_def]
-
 theorem parseval [DecidableEq X] (U : Matrix Y X ℂ) (h : Uᴴ * U = 1) (v : X → ℂ) :
-    mass (U *ᵥ v) = mass v := by
+    vecNormSq (U *ᵥ v) = vecNormSq v := by
   apply Complex.ofReal_injective
-  rw [inner_mass, inner_mass, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec,
+  rw [vecNormSq_eq_dotProduct, vecNormSq_eq_dotProduct, Matrix.star_mulVec,
+      ← Matrix.dotProduct_mulVec,
     Matrix.mulVec_mulVec, h, one_mulVec]
 
 /-- The expected value of a real function of the measurement result. -/
@@ -59,10 +53,10 @@ theorem variance_eq [DecidableEq X] [DecidableEq Y] (U : Matrix Y X ℂ) (h : U 
     (x : X) (f : Y → ℝ) :
     mean (U.col x) (fun y ↦ f y ^ 2) - mean (U.col x) f ^ 2 =
       ∑ z ∈ univ.erase x, Complex.normSq (response U x f z) := by
-  have hm : mass (response U x f) = mean (U.col x) (fun y ↦ f y ^ 2) := by
+  have hm : vecNormSq (response U x f) = mean (U.col x) (fun y ↦ f y ^ 2) := by
     rw [response, parseval Uᴴ (by rw [conjTranspose_conjTranspose, h])]
-    simp only [mass, mean, col_apply, map_mul, Complex.normSq_ofReal, sq]
-  rw [← hm, mass, ← add_sum_erase _ _ (mem_univ x), diagonal, Complex.normSq_ofReal]
+    simp only [vecNormSq, mean, col_apply, map_mul, Complex.normSq_ofReal, sq]
+  rw [← hm, vecNormSq, ← add_sum_erase _ _ (mem_univ x), diagonal, Complex.normSq_ofReal]
   ring
 
 omit [Fintype X] in
@@ -201,7 +195,7 @@ private theorem add_sq (a b : ℂ) :
 private theorem compare [DecidableEq X] (U : Matrix Y X ℂ) (hu : Uᴴ * U = 1)
     (S : Finset Y) (ψ φ : E → X → ℂ) :
     prob S (fun e ↦ U *ᵥ ψ e) ≤ 2 * prob S (fun e ↦ U *ᵥ φ e) +
-      2 * ∑ e, mass (ψ e - φ e) := by
+      2 * ∑ e, vecNormSq (ψ e - φ e) := by
   unfold prob
   rw [mul_sum, mul_sum, ← sum_add_distrib]
   refine sum_le_sum fun e _ ↦ ?_
@@ -232,8 +226,8 @@ theorem test_kept (U : Matrix Y X ℂ) (S : Finset Y) (ψ : E → X → ℂ) (x 
   rw [sum_comm]
 
 theorem kept_error (ψ : E → X → ℂ) (x : X) :
-    (∑ e, mass (ψ e - keep ψ x e)) = prob (univ.erase x) ψ := by
-  unfold prob mass
+    (∑ e, vecNormSq (ψ e - keep ψ x e)) = prob (univ.erase x) ψ := by
+  unfold prob vecNormSq
   refine sum_congr rfl fun e _ ↦ ?_
   rw [← add_sum_erase _ _ (mem_univ x)]
   simp only [keep, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
@@ -256,7 +250,7 @@ theorem prediction (U : Matrix Y X ℂ) (hu : Uᴴ * U = 1) (S : Finset Y)
   apply le_of_eq
   congr 2
   exact sum_congr rfl fun e _ ↦ by
-    rw [← neg_sub (ψ e), mass, mass]
+    rw [← neg_sub (ψ e), vecNormSq, vecNormSq]
     simp only [Pi.neg_apply, Complex.normSq_neg]
 
 end Prediction

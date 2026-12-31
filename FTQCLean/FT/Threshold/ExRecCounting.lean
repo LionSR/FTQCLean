@@ -43,18 +43,15 @@ theorem fault_count (Φ : Finset A) (T : Finset V) (g : V → Finset A)
 
 variable [Fintype A] [DecidableEq A] [Fintype V] [DecidableEq V]
 
-def pushWeight (flags : Finset A → Finset V) (w : Finset A → ℝ) (B : Finset V) : ℝ :=
-  ∑ Φ with flags Φ = B, w Φ
-
 /-- Transfer a pathwise subset-probability bound to the distribution of flags. -/
 theorem push_noise (flags : Finset A → Finset V) {w : Finset A → ℝ} {p : A → ℝ}
     (h : IsLocalStochastic w p) (rate : V → ℝ)
     (bound : ∀ T : Finset V, ∑ Φ with T ⊆ flags Φ, w Φ ≤ ∏ i ∈ T, rate i) :
-    IsLocalStochastic (pushWeight flags w) rate where
+    IsLocalStochastic (fiberWeight flags w) rate where
   nonneg _ := sum_nonneg fun Φ _ => h.nonneg Φ
   sum_eq_one := (sum_fiberwise_of_maps_to (g := flags) (fun _ _ => mem_univ _) w).trans h.sum_eq_one
   sum_superset_le T := by
-    unfold pushWeight
+    unfold fiberWeight
     rw [sum_fiberwise_eq_sum_filter]
     simpa only [mem_filter, mem_univ, true_and] using bound T
 

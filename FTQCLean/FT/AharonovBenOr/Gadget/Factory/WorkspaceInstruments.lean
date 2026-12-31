@@ -109,8 +109,8 @@ theorem gridProgram_isTP (j : SelectionTick (I := I) p) {fault : KrausFamily Gri
     replaceOps_isTP fault L (fun i => by
       change (gridAfter p j * fault.op i)ᴴ * (gridAfter p j * fault.op i) = _
       rw [gram_mul, ha, mul_one]) hF
-  change (afterMatrix (replaceOps fault L) (gridBefore p j)).IsTP
-  exact afterMatrix_isTP hL hb
+  change (KrausFamily.precomp (replaceOps fault L) (gridBefore p j)).IsTP
+  exact KrausFamily.IsTP.precomp hL hb
 
 /-- Clean copy and predicate stages, and actual scratch attachment,
 ending before the first active selection gate. -/
@@ -138,13 +138,13 @@ alternative uses the physical unmeasured output, including scratch. -/
 noncomputable abbrev selectionPrefix (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (j : SelectionTick (I := I) p)
     (fault : KrausFamily Grid Grid) : KrausFamily R Work :=
-  afterMatrix (placeFamily (workHom p) (gridProgram p j fault)) (beforeGrid p α ha h₀ e)
+  KrausFamily.precomp (placeFamily (workHom p) (gridProgram p j fault)) (beforeGrid p α ha h₀ e)
 
 theorem selectionPrefix_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (j : SelectionTick (I := I) p)
     {fault : KrausFamily Grid Grid} (hF : fault.IsTP) :
     (selectionPrefix (R := R) p α ha h₀ e j fault).IsTP :=
-  afterMatrix_isTP (placeFamily_isTP _ (fun M => (work_conjTranspose (R := R) p M).symm)
+  KrausFamily.IsTP.precomp (placeFamily_isTP _ (fun M => (work_conjTranspose (R := R) p M).symm)
     (gridProgram_isTP p j hF)) (beforeGrid_isometry p α ha h₀ e)
 
 /-- The report projector is the original projector after the entire
@@ -230,13 +230,13 @@ local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
 local instance : DecidableEq Rest := FinalFactoryFault.finalDecEqRest p
 
 private theorem work_blank_column (i : I) (y x : Work) (hx : x.2 i = 0) :
-    (portRingHom (R := R) p (i, none)) (blankProjector (0 : D)) y x =
+    (portRingHom (R := R) p (i, none)) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) y x =
       (1 : Matrix Work Work ℂ) y x := by
   let z := ElementarySwap.withScratch p (PairedReplacement.layout p x.1).2 x.2
   have hz : z (i, none) = 0 := hx
   have h (u : Grid) := placeAt_blank_column (i, none) 0 u z hz
   change FinalFactoryFault.workOp p (ManyBody.placeAt (X := Sys) (i, none)
-    (blankProjector (0 : D))) y x = _
+    (Matrix.single (0 : D) (0 : D) (1 : ℂ))) y x = _
   rw [← (workHom (R := R) p).map_one]
   change _ = FinalFactoryFault.workOp p (1 : Matrix Grid Grid ℂ) y x
   rw [FinalFactoryFault.workOp_apply, FinalFactoryFault.workOp_apply]
@@ -244,7 +244,7 @@ private theorem work_blank_column (i : I) (y x : Work) (hx : x.2 i = 0) :
     (PairedReplacement.layout p y.1).1 (PairedReplacement.layout p x.1).1) (h _)
 
 private theorem blank_append (i : I) :
-    (portRingHom (R := R) p (i, none)) (blankProjector (0 : D)) *
+    (portRingHom (R := R) p (i, none)) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) *
         Matrix.basisInclusion (ElementaryReplacement.appendScratch (R := TRef) p) =
       Matrix.basisInclusion (ElementaryReplacement.appendScratch (R := TRef) p) := by
   apply fixes_basisInclusion
@@ -255,7 +255,7 @@ private theorem blank_append (i : I) :
 reference columns and all other live hardware coordinates. -/
 theorem blank_beforeGrid (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (i : I) :
-    (portRingHom (R := R) p (i, none)) (blankProjector (0 : D)) *
+    (portRingHom (R := R) p (i, none)) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) *
       beforeGrid p α ha h₀ e = beforeGrid p α ha h₀ e := by
   dsimp only [beforeGrid]
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, blank_append]
@@ -267,7 +267,7 @@ noncomputable abbrev onScratch (i : I) (K : KrausFamily PUnit D) : KrausFamily W
 
 theorem onScratch_effect (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
     (onScratch (R := R) p i K).effect =
-      (portRingHom p (i, none)) (blankProjector (0 : D)) := by
+      (portRingHom p (i, none)) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) := by
   rw [placeFamily_effect _ (fun M => (portOp_star (R := R) p (i, none) M).symm),
     blankFamily_effect hK]
 
@@ -283,7 +283,7 @@ theorem onScratch_op (i : I) (K : KrausFamily PUnit D) (t : K.Index) :
   exact blankFamily_entry K 0 t x y
 
 private noncomputable abbrev swapEvaluation : Matrix Grid Grid ℂ :=
-  AddressedFaultSupport.eval (ElementarySwap.addressedSteps p (ElementaryReplacement.coordinates I))
+  AddressedFaultSupport.eval (ElementarySwap.addressedSteps p (Fintype.univList I))
 
 private theorem selection_isometry :
     (FinalFactoryFault.workOp (R := TRef) p (swapEvaluation (I := I) p))ᴴ *
@@ -306,7 +306,7 @@ theorem swapColumns_isometry :
 scratch value and acts on all flag values; no clean reduction is used. -/
 noncomputable abbrev scratchPrefix (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (i : I) (K : KrausFamily PUnit D) : KrausFamily R Work :=
-  followMatrix (afterMatrix (onScratch p i K) (beforeGrid p α ha h₀ e))
+  followMatrix (KrausFamily.precomp (onScratch p i K) (beforeGrid p α ha h₀ e))
     (FinalFactoryFault.workOp p (swapEvaluation p))
 
 /-- The full native prefix is complete, although its artificially
@@ -316,7 +316,7 @@ theorem scratchPrefix_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
     (scratchPrefix (R := R) p α ha h₀ e i K).IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (selection_isometry p)]
   apply KrausFamily.isTP_iff_effect_eq_one.mp
-  apply afterMatrix_isTP_of_effect_fixes _ _ (beforeGrid_isometry p α ha h₀ e)
+  apply precomp_isTP_of_effect_fixes _ _ (beforeGrid_isometry p α ha h₀ e)
   rw [onScratch_effect p i hK, blank_beforeGrid]
 
 /-- The fault model specializes exactly to the already-defined clean
@@ -326,7 +326,7 @@ theorem scratchPrefix_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
     (scratchPrefix (R := R) p α ha h₀ e i (KrausFamily.prepare 0)).op t =
       RecoveryComplementaryFactory.cleanBeforeReadout p α ha h₀ e := by
   have h : (onScratch (R := R) p i (KrausFamily.prepare 0)).op t =
-      (portRingHom p (i, none)) (blankProjector (0 : D)) :=
+      (portRingHom p (i, none)) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) :=
     congrArg (portRingHom p (i, none)) (blankFamily_prepare_op 0 t)
   change FinalFactoryFault.workOp p (swapEvaluation p) *
     ((onScratch p i (KrausFamily.prepare 0)).op t * beforeGrid p α ha h₀ e) = _
@@ -455,7 +455,7 @@ theorem workspaceHom_star (lane : I) (s : S) (E : Matrix D D ℂ) :
 /-- The actual allocated columns fix the targeted workspace projector.
 In particular this proof leaves every copied raw dit untouched. -/
 theorem blank_allocate (lane : I) (s : S) :
-    workspaceHom (R := R) p lane s (blankProjector (0 : D)) *
+    workspaceHom (R := R) p lane s (Matrix.single (0 : D) (0 : D) (1 : ℂ)) *
       Matrix.basisInclusion (PairedReplacement.allocateBank p) =
       Matrix.basisInclusion (PairedReplacement.allocateBank p) := by
   apply fixes_basisInclusion
@@ -463,10 +463,10 @@ theorem blank_allocate (lane : I) (s : S) :
   let z := PairedReplacement.allocateBank (R := TRef) p x
   have hz : z.2 lane s.val = 0 := workspace_blank p s (x.2 lane)
   let P := ManyBody.placeAt (X := fun _ : PairedReplacement.LaneSite I p => D) s.val
-    (blankProjector (0 : D))
+    (Matrix.single (0 : D) (0 : D) (1 : ℂ))
   have he : P (y.2 lane) (z.2 lane) = (1 : Matrix L L ℂ) (y.2 lane) (z.2 lane) :=
     placeAt_blank_column s.val 0 _ _ hz
-  change (workspaceHom p lane s (blankProjector (0 : D))) y z = _
+  change (workspaceHom p lane s (Matrix.single (0 : D) (0 : D) (1 : ℂ))) y z = _
   rw [← (workspaceHom (R := R) p lane s).map_one]
   change ((1 : Matrix In In ℂ) ⊗ₖ ManyBody.placeAt lane P) y z =
     ((1 : Matrix In In ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => L) lane
@@ -523,7 +523,8 @@ theorem beforeWorkspace_isometry (α : W) (ha : Function.Injective α)
 
 theorem blank_beforeWorkspace (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S) :
-    workspaceHom (R := R) p lane s (blankProjector (0 : D)) * beforeWorkspace p α ha h₀ e =
+    workspaceHom (R := R) p lane s (Matrix.single (0 : D) (0 : D)
+      (1 : ℂ)) * beforeWorkspace p α ha h₀ e =
       beforeWorkspace p α ha h₀ e := by
   dsimp only [beforeWorkspace]
   rw [← Matrix.mul_assoc, blank_allocate]
@@ -533,7 +534,8 @@ noncomputable abbrev onWorkspace (lane : I) (s : S) (K : KrausFamily PUnit D) :
   placeFamily (workspaceHom p lane s) (blankFamily K 0)
 
 theorem onWorkspace_effect (lane : I) (s : S) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (onWorkspace (R := R) p lane s K).effect = workspaceHom p lane s (blankProjector (0 : D)) := by
+    (onWorkspace (R := R) p lane s K).effect = workspaceHom p lane s (Matrix.single (0 : D)
+      (0 : D) (1 : ℂ)) := by
   rw [placeFamily_effect _ (fun M => workspaceHom_star (R := R) p lane s M),
     blankFamily_effect hK]
 
@@ -556,7 +558,7 @@ at the allocation, keeping separate mixed-initializer alternatives. -/
 noncomputable abbrev workspacePrefix (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S)
     (K : KrausFamily PUnit D) : KrausFamily R Work :=
-  followMatrix (afterMatrix (onWorkspace p lane s K) (beforeWorkspace p α ha h₀ e))
+  followMatrix (KrausFamily.precomp (onWorkspace p lane s K) (beforeWorkspace p α ha h₀ e))
     (ElementaryReplacement.swapColumns p TRef * bankIsometry p (zeroLabelCode α h₀ d)
       (reedSolomon α (Fintype.card I - d)))
 
@@ -568,7 +570,7 @@ theorem workspacePrefix_isTP (α : W) (ha : Function.Injective α)
     (bankIsometry_gram (R := R) p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d)))
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ h]
   apply KrausFamily.isTP_iff_effect_eq_one.mp
-  apply afterMatrix_isTP_of_effect_fixes _ _ (beforeWorkspace_isometry p α ha h₀ e)
+  apply precomp_isTP_of_effect_fixes _ _ (beforeWorkspace_isometry p α ha h₀ e)
   rw [onWorkspace_effect p lane s hK, blank_beforeWorkspace]
 
 theorem workspacePrefix_clean (α : W) (ha : Function.Injective α)
@@ -577,7 +579,7 @@ theorem workspacePrefix_clean (α : W) (ha : Function.Injective α)
     (workspacePrefix p α ha h₀ e lane s (KrausFamily.prepare 0)).op t =
       RecoveryComplementaryFactory.cleanBeforeReadout (R := R) p α ha h₀ e := by
   have h : (onWorkspace (R := R) p lane s (KrausFamily.prepare 0)).op t =
-      workspaceHom p lane s (blankProjector (0 : D)) :=
+      workspaceHom p lane s (Matrix.single (0 : D) (0 : D) (1 : ℂ)) :=
     congrArg (workspaceHom p lane s) (blankFamily_prepare_op 0 t)
   change _ * ((onWorkspace p lane s (KrausFamily.prepare 0)).op t *
     beforeWorkspace p α ha h₀ e) = _
@@ -674,7 +676,7 @@ theorem atCopy_op (v : J × A) (K : KrausFamily PUnit D) (t : K.Index) :
   exact blankFamily_entry K 0 t x y
 
 theorem blank_inputEmbedding (v : J × A) :
-    addressedHom (some v.1, v.2) (blankProjector (0 : D)) *
+    addressedHom (some v.1, v.2) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) *
       Matrix.basisInclusion (inputEmbedding (A := A) (J := J) p) =
       Matrix.basisInclusion (inputEmbedding p) := by
   apply fixes_basisInclusion
@@ -682,7 +684,8 @@ theorem blank_inputEmbedding (v : J × A) :
   exact placeAt_blank_column (some v.1, v.2) 0 _ _ (inputEmbedding_zero p v x)
 
 theorem atCopy_effect (v : J × A) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (atCopy p v K).effect = addressedHom (some v.1, v.2) (blankProjector (0 : D)) := by
+    (atCopy p v K).effect = addressedHom (some v.1, v.2) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) :=
+      by
   rw [placeFamily_effect _ (addressedHom_star _), blankFamily_effect hK]
 
 /-- A normalized source-to-raw channel, for the actual addressed SUM
@@ -690,7 +693,7 @@ list and any finite preparation family on the chosen resident wire. -/
 noncomputable abbrev copied (visits : List (J × A)) (v : J × A) (K : KrausFamily PUnit D) :
     KrausFamily W (W × Raw) :=
   reindexOutput
-    (followMatrix (afterMatrix (atCopy p v K) (Matrix.basisInclusion (inputEmbedding p)))
+    (followMatrix (KrausFamily.precomp (atCopy p v K) (Matrix.basisInclusion (inputEmbedding p)))
       (eval (addressedExtraction visits)))
     (wordBasis (p := p)).symm
 
@@ -700,7 +703,7 @@ theorem copied_isTP (visits : List (J × A)) (v : J × A)
     (eval_unitary (addressedExtraction (p := p) visits))
   rw [KrausFamily.isTP_iff_effect_eq_one, reindexOutput_effect, followMatrix_effect _ h]
   apply KrausFamily.isTP_iff_effect_eq_one.mp
-  apply afterMatrix_isTP_of_effect_fixes _ _ (Matrix.basisInclusion_isIsometry (inputEmbedding p))
+  apply precomp_isTP_of_effect_fixes _ _ (Matrix.basisInclusion_isIsometry (inputEmbedding p))
   rw [atCopy_effect p v hK, blank_inputEmbedding]
 
 theorem copied_op (visits : List (J × A)) (v : J × A) (K : KrausFamily PUnit D) (t : K.Index) :
@@ -718,7 +721,7 @@ theorem copied_zero_op (visits : List (J × A)) (v : J × A)
       eval (addressedExtraction visits) ((wordBasis (p := p)).symm y)
         ((wordBasis (p := p)).symm (x, 0)) := by
   have h : (atCopy p v (KrausFamily.prepare 0)).op t =
-      addressedHom (some v.1, v.2) (blankProjector (0 : D)) :=
+      addressedHom (some v.1, v.2) (Matrix.single (0 : D) (0 : D) (1 : ℂ)) :=
     congrArg (addressedHom (some v.1, v.2)) (blankFamily_prepare_op 0 t)
   change (eval (addressedExtraction visits) * ((atCopy p v (KrausFamily.prepare 0)).op t *
     Matrix.basisInclusion (inputEmbedding p)) : Matrix Grid W ℂ)
@@ -816,7 +819,7 @@ theorem afterCopies_isometry (C D' : Set W) :
 noncomputable abbrev copyPrefix (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (v : Visit) (K : KrausFamily PUnit D) :
     KrausFamily R Work :=
-  followMatrix (afterMatrix (rawFamily p v K) (beforeCopies p α ha h₀ e))
+  followMatrix (KrausFamily.precomp (rawFamily p v K) (beforeCopies p α ha h₀ e))
     (afterCopies p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d)))
 
 theorem copyPrefix_isTP (α : W) (ha : Function.Injective α)
@@ -825,7 +828,7 @@ theorem copyPrefix_isTP (α : W) (ha : Function.Injective α)
     (copyPrefix (R := R) p α ha h₀ e v K).IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (afterCopies_isometry p _ _)]
   exact KrausFamily.isTP_iff_effect_eq_one.mp
-    (afterMatrix_isTP (rawFamily_isTP p v hK) (beforeCopies_isometry p α ha h₀ e))
+    (KrausFamily.IsTP.precomp (rawFamily_isTP p v hK) (beforeCopies_isometry p α ha h₀ e))
 
 theorem copyPrefix_clean (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (v : Visit)

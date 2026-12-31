@@ -286,7 +286,7 @@ theorem roundH_piKron (ρ : Matrix F2 F2 ℂ) :
 
 /-- The state `(1 - e) |T⟩⟨T| + e Z|T⟩⟨T|Z`. -/
 noncomputable def mixT (e : ℝ) : Matrix F2 F2 ℂ :=
-  ((1 - e : ℝ) : ℂ) • ketBra magicStateT + (e : ℂ) • ketBra magicStateTPerp
+  ((1 - e : ℝ) : ℂ) • pureProj magicStateT + (e : ℂ) • pureProj magicStateTPerp
 
 theorem trace_mixT (e : ℝ) : (mixT e).trace = 1 := by
   rw [mixT, Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul, trace_ketBra_magicStateT,
@@ -298,8 +298,8 @@ theorem fidelity_mixT (e : ℝ) :
     star magicStateT ⬝ᵥ (mixT e *ᵥ magicStateT) = 1 - e := by
   have h00 : star magicStateT ⬝ᵥ magicStateT = 1 := tBasis_orthonormal false false
   have h10 : star magicStateTPerp ⬝ᵥ magicStateT = 0 := tBasis_orthonormal true false
-  rw [mixT, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, ketBra_mulVec,
-    ketBra_mulVec, h00, h10, dotProduct_add, dotProduct_smul, dotProduct_smul, dotProduct_smul,
+  rw [mixT, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, pureProj_mulVec,
+    pureProj_mulVec, h00, h10, dotProduct_add, dotProduct_smul, dotProduct_smul, dotProduct_smul,
     dotProduct_smul, h00]
   simp
 
@@ -354,7 +354,7 @@ theorem bk_theorem2_protocol {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : 
     (hth : ε < bk15Threshold) :
     (∀ r, ∃ a : ℝ, 0 < a ∧ (protocol roundH r (inputPow ρ r)).trace = a) ∧
       Tendsto (fun r ↦ (protocol roundH r (inputPow ρ r)).trace⁻¹ •
-        protocol roundH r (inputPow ρ r)) atTop (𝓝 (ketBra magicStateT)) := by
+        protocol roundH r (inputPow ρ r)) atTop (𝓝 (pureProj magicStateT)) := by
   have hacc := fun r ↦ (normIter_roundH hρ hε r).2.2.1
   have h : ∀ r, (roundH (piKron fun _ : Q15 ↦ normIter roundH ρ r)).trace ≠ 0 :=
     fun r ↦ by rw [hacc]; exact_mod_cast (acceptProb_pos _).ne'
@@ -378,9 +378,9 @@ theorem bk_theorem2_protocol {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : 
       rw [Complex.ofReal_zero] at this
       exact this
     have hlim : Tendsto (fun r ↦ mixT (distill15Err ε (r + 1))) atTop
-        (𝓝 (ketBra magicStateT)) := by
+        (𝓝 (pureProj magicStateT)) := by
       have := (((tendsto_const_nhds (x := (1 : ℂ))).sub he').smul_const
-        (ketBra magicStateT)).add (he'.smul_const (ketBra magicStateTPerp))
+        (pureProj magicStateT)).add (he'.smul_const (pureProj magicStateTPerp))
       simpa [mixT] using this
     refine (tendsto_add_atTop_iff_nat 1).1 (hlim.congr fun r ↦ ?_)
     obtain ⟨a, ha, he⟩ := hpos (r + 1)

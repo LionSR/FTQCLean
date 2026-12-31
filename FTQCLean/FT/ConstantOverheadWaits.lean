@@ -317,7 +317,7 @@ theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
                 (fun _ => Fac.depth k) k d (facPlace act pt) Φ) (e.val r)) O),
             (∀ Φ e r (t : Fin D), ∃ i, ((run Φ e).steps r t).U = wordMat (G (t, i))) →
           ∀ Ψ₀ ∈ (blockCSS (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m)).toStabCode.codeSpace,
-            sqNorm Ψ₀ = 1 →
+            vecNormSq Ψ₀ = 1 →
           ∀ l : O → ℝ, (∀ v, 0 ≤ l v) → ∑ v, l v = 1 →
             (∀ Φ e, (run Φ e).HasIdealLaw Ψ₀ l) →
             ∑ v, |∑ Φ, ∑ e, μ Φ * adv Φ e * (run Φ e).law Ψ₀ v - l v| ≤ 2 * ε := by

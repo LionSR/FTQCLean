@@ -37,7 +37,7 @@ theorem smul (h : FactorsOut φ ψ) (c : ℂ) : FactorsOut φ (c • ψ) := by
   exact ⟨c * a, fun w => by rw [Pi.smul_apply, smul_eq_mul, ha, mul_assoc]⟩
 
 theorem other (h : FactorsOut φ ψ) {i : Fin 6} (ne : i ≠ target)
-    (M : Op (SurfaceQubit m)) : FactorsOut φ (onPatch i M *ᵥ ψ) := by
+    (M : QubitOp (SurfaceQubit m)) : FactorsOut φ (onPatch i M *ᵥ ψ) := by
   intro y
   choose c hc using h
   refine ⟨∑ v, M (getP i y) v * c (setP i y v), fun w => ?_⟩
@@ -45,7 +45,7 @@ theorem other (h : FactorsOut φ ψ) {i : Fin 6} (ne : i ≠ target)
   refine sum_congr rfl fun v _ => ?_
   rw [PatchRegister.setP_comm (Ne.symm ne), hc, mul_assoc]
 
-theorem here (h : FactorsOut φ ψ) (M : Op (SurfaceQubit m)) :
+theorem here (h : FactorsOut φ ψ) (M : QubitOp (SurfaceQubit m)) :
     FactorsOut (M *ᵥ φ) (onPatch target M *ᵥ ψ) := by
   intro y
   obtain ⟨c, hc⟩ := h y

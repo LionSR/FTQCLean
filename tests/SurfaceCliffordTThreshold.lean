@@ -104,7 +104,7 @@ private theorem physical {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 1)
       statDist (program.physical selectSite (Table.schedule (table p)) w ψ) (program.law ψ) ≤
         48 * (cost p 2 + injWeight 1 p) := by
   classical
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := fiberWeight_id w
   obtain ⟨hs, hg, -⟩ := below zero_le_one hp small
   have hl : Table.Live (table p) w := fun i _ Φ _ _ => live i Φ
   have b := Register.output_bound (path := id) (d := 2) (by decide) hp hs hg noise.nonneg
@@ -125,7 +125,8 @@ example :
   have noise : IsLocalStochastic (faultWeight fun _ : Loc => 0) (fun _ => 0) :=
     isLocalStochastic_faultWeight (fun _ => le_rfl) (fun _ => zero_le_one)
   have b := (physical le_rfl (cutoff_pos zero_le_one) noise norm).2
-  exact le_antisymm (by simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate, injWeight] using b)
+  exact le_antisymm (by simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate,
+      injWeight] using b)
     (statDist_nonneg ..)
 
 end SurfaceCliffordTTest

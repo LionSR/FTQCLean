@@ -148,7 +148,7 @@ example (ε : ℝ) (hε : 0 < ε) (he : ε ≤ 1) :
       (path : Ω → Finset (Syndrome.Location K r 2 7))
       (L : Syndrome.FaultLabels Ω K r 2 7)
       (μ : Ω → ℝ) (p : Syndrome.Location K r 2 7 → ℝ),
-      (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p → (∀ l, p l ≤ Syndrome.rate) →
+      (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p → (∀ l, p l ≤ Syndrome.rate) →
       ∀ ψ : Logical.State 2, mass ψ = 1 →
         statDist (Syndrome.output path L (by decide) program μ ψ) (program.law ψ) ≤ ε := by
   obtain ⟨_, _, _, result⟩ := Syndrome.uniform_threshold
@@ -238,9 +238,9 @@ example :
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le)
       (fun _ => by unfold p Syndrome.rate; norm_num)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
     simp [mass, Logical.ket, Pi.single_apply]
   obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
@@ -268,9 +268,9 @@ example :
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le)
       (fun _ => by unfold p Live.rate Live.q; norm_num)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
     simp [mass, Logical.ket, Pi.single_apply]
   obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
@@ -291,7 +291,7 @@ example {K r n k : ℕ} (hk : 0 < K) (L : Syndrome.FaultLabels Bool K r n k)
     (enc : ψ ∈ surfRegCode (n + 1) (K + 1)) (unit : mass ψ = 1) :
     let I := Live.Corner.tick L u h true
     (∀ t, 0 < mass (I.op t *ᵥ ψ) → I.op t *ᵥ ψ ∉ surfRegCode (n + 1) (K + 1)) ∧
-    (∑ b, Bell.LastPulse.weight p b *
+    (∑ b, bernoulliWeight p b *
       (Live.Corner.tick L u h b).eval (fun _ => (Live.Corner.next L u v i s .t b).eval V) ψ) =
       ((Act.read i .t).ideal (K + 1)).eval V ψ :=
   (Live.Corner.experiment L u h hk hp high v .t ok hv enc unit).2.2
@@ -317,9 +317,9 @@ example :
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le)
       (fun _ => by unfold p Live.rate Live.q; norm_num)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
     simp [mass, Logical.ket, Pi.single_apply]
   obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
@@ -365,11 +365,11 @@ example :
       let L := Relay.Corner.labels K r 2 7
       let S := Relay.roots f L true
       (∀ bits, firstLoad W ∈ requests W bits (program.compile Sweep.Latency.selectSite) 0) ∧
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
-      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun R => Target.supply (Relay.Clock.lookup 2 W R (firstLoad W)).ket .t ∉
         (surfaceCode (K + 1)).toStabCode.codeSpace) ∧
-      Relay.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
+      Relay.output f L (by decide) program (bernoulliWeight p) (Logical.ket 0) (0, 0) =
         (2 + Real.sqrt 2) / 4 := by
   obtain ⟨K, r, i, all⟩ := Relay.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
   refine ⟨K, r, i, ?_⟩
@@ -491,9 +491,9 @@ example :
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le)
       (fun _ => by unfold p Live.rate Live.q; norm_num)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
     simp [mass, Logical.ket, Pi.single_apply]
   obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
@@ -510,11 +510,11 @@ example :
       let L := Scanned.Corner.labels K r 2 7
       let S := Scanned.roots f L true
       (∀ bits, firstLoad W ∈ requests W bits (program.compile Sweep.Latency.selectSite) 0) ∧
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
-      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun R => Target.supply (Relay.Clock.lookup 2 W R (firstLoad W)).ket .t ∉
         (surfaceCode (K + 1)).toStabCode.codeSpace) ∧
-      Scanned.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
+      Scanned.output f L (by decide) program (bernoulliWeight p) (Logical.ket 0) (0, 0) =
         (2 + Real.sqrt 2) / 4 := by
   obtain ⟨K, r, i, all⟩ := Scanned.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
   refine ⟨K, r, i, ?_⟩
@@ -540,11 +540,11 @@ example :
       let f := Prepared.Corner.path K r 2 (k := 7) (by decide)
       let L : Prepared.FaultLabels Bool K r 2 7 := Prepared.Route.marks
       let S := Prepared.batch f L true
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
-      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun x => Prepared.input f L true x.1 (Logical.ket 0) ∉
         surfRegCode 3 (K + 1)) ∧
-      Prepared.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
+      Prepared.output f L (by decide) program (bernoulliWeight p) (Logical.ket 0) (0, 0) =
         (2 + Real.sqrt 2) / 4 := by
   obtain ⟨K, r, all⟩ := Prepared.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
   refine ⟨K, r, ?_⟩
@@ -571,9 +571,9 @@ example :
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le)
       (fun _ => Prepared.rate_le_one)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
     simp [mass, Logical.ket, Pi.single_apply]
   obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
@@ -660,11 +660,11 @@ example :
       let f := Prepared.Basis.Strike.path K r (k := 7) (by decide) (1 : Fin 2)
       let L : Prepared.FaultLabels Bool K r 2 7 := Prepared.Route.marks
       let S := Prepared.Basis.batch f L (axis 1) true
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
-      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun t => Prepared.Basis.input (by decide) t.1 ∉ surfRegCode 3 (K + 1)) ∧
       Prepared.Basis.output f L (axis 1) (by decide) (by decide) program
-        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+        (bernoulliWeight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
   obtain ⟨K, r, all⟩ := Prepared.Basis.Strike.experiment (n := 2) (k := 7)
     (by decide) (by decide)
   refine ⟨K, r, ?_⟩
@@ -688,9 +688,9 @@ example :
   let p : Prepared.Location K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   obtain ⟨hn, hi, tv⟩ := (use program id L (axis 1)).2 _ p noise.nonneg
     (by rwa [h]) (fun _ => le_rfl)
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
@@ -729,10 +729,10 @@ example :
       let f := Prepared.Basis.Strike.path K r (k := 7) (by decide) (2 : Fin 3)
       let S := Timed.Strike.draw (k := 7) (by decide) K r (2 : Fin 3)
         ((Timed.Pad.choose 2).bits (axis 1))
-      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun v => Prepared.Basis.input (by decide) v ∉ surfRegCode 4 (K + 1)) ∧
       Timed.outputLaw f Prepared.Route.marks (axis 1) (by decide) program
-        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+        (bernoulliWeight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
   obtain ⟨K, r, all⟩ := Timed.Strike.experiment (n := 2) (k := 7) (by decide)
   refine ⟨K, r, ?_⟩
   intro p hp h1 f S
@@ -751,7 +751,7 @@ example :
         Timed.word y (Timed.Detected.lines v j (Fin.succ 0)).station.base.feedback =
           y + Pi.single (Prepared.Route.corner K) 1) ∧
       Timed.outputLaw f Prepared.Route.marks (axis 1) (by decide) program
-        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+        (bernoulliWeight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
   obtain ⟨K, r, all⟩ := Timed.Detected.experiment (k := 7) 2 (by decide)
   refine ⟨K, r, ?_⟩
   intro p hp h1 j f
@@ -774,9 +774,9 @@ example :
   let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   obtain ⟨hn, hi, tv⟩ := (use program id L (axis 1)).2 _ p noise.nonneg
     (by rwa [h]) (fun _ => le_rfl)
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
@@ -866,9 +866,9 @@ example :
   let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   obtain ⟨plans, result⟩ := use program id M (axis 1)
   obtain ⟨_, hn, hi, tv⟩ := result _ p noise.nonneg (by rwa [h]) (fun _ => le_rfl)
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
@@ -948,7 +948,7 @@ example :
       let a := Prepared.Basis.atData K r (k := 7) (by decide)
         (⟨2, by decide⟩ : Fin (Timed.Pad.width 2))
       let f := Buffered.Boundary.path a
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
       Epoch.time (Buffered.Boundary.key a) < Timed.start K r ∧
       Buffered.Boundary.Exercised (by decide) program (axis 1) a ∧
       let x := (Timed.Pad.choose 2).bits (axis 1)
@@ -956,9 +956,9 @@ example :
         (∀ u, 0 < Buffered.Feedback.weight f Prepared.Route.marks x C true u →
           Buffered.Boundary.Seen a x u) ∧
         Buffered.Feedback.law (n := 2) f Prepared.Route.marks (axis 1) C (by decide) program
-          (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 ∧
+          (bernoulliWeight p) (0, 0) = (2 - Real.sqrt 2) / 4 ∧
         Buffered.Compiled.law f Prepared.Route.marks (axis 1) (by decide) program
-          (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+          (bernoulliWeight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
   obtain ⟨K, r, big, trial⟩ := Buffered.Boundary.experiment 2 (k := 7) (by decide)
   refine ⟨K, r, big, ?_⟩
   intro p hp h1 a f
@@ -994,9 +994,9 @@ example :
   let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => Prepared.rate_pos.le) (fun _ => Prepared.rate_le_one)
-  have h : pathLaw id (faultWeight p) = faultWeight p := by
+  have h : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   obtain ⟨plans, result⟩ := use program id M (axis 1)
   obtain ⟨_, hn, hi, tv⟩ := result _ p noise.nonneg (by rwa [h])
     (fun _ => Buffered.rate_eq.ge)
@@ -1030,9 +1030,9 @@ example :
   let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => Prepared.rate_pos.le) (fun _ => Prepared.rate_le_one)
-  have he : pathLaw id (faultWeight p) = faultWeight p := by
+  have he : fiberWeight id (faultWeight p) = faultWeight p := by
     funext u
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   obtain ⟨eq, hn, hi, tv⟩ := (programs program).2 _ p noise.nonneg (by rwa [he]) (fun _ => le_rfl)
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
   rw [sum_singleton, sum_singleton, bias_one] at b
@@ -1066,11 +1066,11 @@ example :
   norm_num [Timed.Pad.width] at size
   refine ⟨K, r, _, plan, size, ?_⟩
   intro μ pos total bound
-  have noise : IsLocalStochastic (pathLaw events μ) (fun _ => Prepared.rate) := by
+  have noise : IsLocalStochastic (fiberWeight events μ) (fun _ => Prepared.rate) := by
     refine ⟨fun _ => sum_nonneg fun z _ => pos z, ?_, ?_⟩
-    · simpa using (sum_pathLaw_filter events μ (fun _ => True)).trans (by simpa using total)
+    · simpa using (sum_fiberWeight_filter events μ (fun _ => True)).trans (by simpa using total)
     intro S
-    rw [sum_pathLaw_filter events μ (fun A => S ⊆ A), prod_const]
+    rw [sum_fiberWeight_filter events μ (fun A => S ⊆ A), prod_const]
     exact bound S
   obtain ⟨_, _, result⟩ := use program events marks (axis 1) μ
   obtain ⟨hn, hi, tv⟩ := result _ pos noise (fun _ => le_rfl)

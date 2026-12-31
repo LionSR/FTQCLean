@@ -36,25 +36,21 @@ def u : Fin 2 → ZMod 2 := ![0, 1]
 def v : Fin 2 → ZMod 2 := ![1, 0]
 
 /-- The difference of the projections onto `(|01⟩ ± |10⟩) / √2`. -/
-def bellDiff : Op (Fin 2) := single u v 1 + single v u 1
+def bellDiff : QubitOp (Fin 2) := single u v 1 + single v u 1
 
 /-- The sum of the projections onto `(|01⟩ ± |10⟩) / √2`. -/
-def bellSum : Op (Fin 2) := single u u 1 + single v v 1
+def bellSum : QubitOp (Fin 2) := single u u 1 + single v v 1
 
 theorem u_ne_v : u ≠ v := fun h => by simpa [u, v] using congrFun h 0
 
-theorem trace_mul_bellDiff (W : Op (Fin 2)) : (W * bellDiff).trace = W v u + W u v := by
+theorem trace_mul_bellDiff (W : QubitOp (Fin 2)) : (W * bellDiff).trace = W v u + W u v := by
   simp [bellDiff, Matrix.mul_add, trace_mul_single]
 
-theorem trace_mul_bellSum (W : Op (Fin 2)) : (W * bellSum).trace = W u u + W v v := by
+theorem trace_mul_bellSum (W : QubitOp (Fin 2)) : (W * bellSum).trace = W u u + W v v := by
   simp [bellSum, Matrix.mul_add, trace_mul_single]
 
-theorem posSemidef_bellSum : bellSum.PosSemidef := by
-  have h (w : Fin 2 → ZMod 2) : (single w w (1 : ℂ)).PosSemidef := by
-    rw [← diagonal_single]
-    exact PosSemidef.diagonal fun x => by
-      by_cases hx : x = w <;> simp [hx]
-  exact (h u).add (h v)
+theorem posSemidef_bellSum : bellSum.PosSemidef :=
+  (posSemidef_single_one u).add (posSemidef_single_one v)
 
 theorem bellDiff_mul_self : bellDiff * bellDiff = bellSum := by
   simp [bellDiff, bellSum, Matrix.mul_add, Matrix.add_mul, u_ne_v, u_ne_v.symm, add_comm]
@@ -148,7 +144,7 @@ open NoiseLimit in
 /-- **No coefficient below `2 λ² / (1 + λ)` satisfies the noise step.** If `h` can replace `η` in
 `ChiBound.depolSite` for two qubits, then `2 (1 - q)² / (1 + (1 - q)) ≤ h`. -/
 theorem two_mul_sq_div_le_of_noise_step {q h : ℝ} (hq1 : q ≤ 1)
-    (H : ∀ (X M : Op (Fin 2)) (a b : ℝ), M.PosSemidef → 0 ≤ a → 0 ≤ b → ChiBound univ a X M →
+    (H : ∀ (X M : QubitOp (Fin 2)) (a b : ℝ), M.PosSemidef → 0 ≤ a → 0 ≤ b → ChiBound univ a X M →
       ChiBound (univ.erase 0) b X M →
       ChiBound univ (h * a + (1 - h) * b) (depolSite q 0 X) (depolSite q 0 M)) :
     2 * (1 - q) ^ 2 / (1 + (1 - q)) ≤ h := by

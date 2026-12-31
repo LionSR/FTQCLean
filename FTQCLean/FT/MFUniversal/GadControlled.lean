@@ -524,7 +524,7 @@ theorem ctl_col_op {S : Finset W} {q : W} {i : Fin 7} {T : Finset (W × ECQ2)}
     refine forall_congr' fun w => forall_congr' fun hw => ?_
     rw [show (labOf S (σ ∘ col i)).val w = _ from ite_eq_left hw]
     rfl
-  have hc : (OffImg ι σ' σ ∧ ∀ x, x ≠ qT → σ' (ι x) = σ (ι x)) ↔
+  have hc : (F2.EqOffRange ι σ' σ ∧ ∀ x, x ≠ qT → σ' (ι x) = σ (ι x)) ↔
       ∀ x, x ≠ col i q → σ' x = σ x := by
     constructor
     · rintro ⟨h1, h2⟩ x hx
@@ -543,7 +543,7 @@ theorem ctl_col_op {S : Finset W} {q : W} {i : Fin 7} {T : Finset (W × ECQ2)}
       rfl
     · rw [ite_eq_right hg, ite_eq_right fun h' => hg (hκ.1 h'), mul_zero, zero_mul]
   · rw [ite_eq_right h, zero_mul]
-    by_cases h1 : OffImg ι σ' σ
+    by_cases h1 : F2.EqOffRange ι σ' σ
     · rw [ite_eq_left h1, ite_eq_right fun h2 => h (hc.1 ⟨h1, h2⟩)]
     · rw [ite_eq_right h1]
 

@@ -66,13 +66,13 @@ theorem dist_observed {μ : Ω → ℝ} (hμ : IsProbDist μ) : IsProbDist (weig
   simpa only [mul_one, (dist S hμ).sum_eq_one] using sum_observed S μ (fun _ => 1)
 
 theorem path_eq [DecidableEq Loc] (path : Ω → Finset Loc) (μ : Ω → ℝ) :
-    pathLaw (path ∘ seed S) (weightAt S μ) = pathLaw path μ := by
+    fiberWeight (path ∘ seed S) (weightAt S μ) = fiberWeight path μ := by
   classical
   funext W
   have h := sum_observed S μ (fun t => if path t.fst = W then 1 else 0)
   simp only [mul_ite, mul_one, mul_zero, ← sum_filter] at h
   refine h.trans ?_
-  unfold pathLaw
+  unfold fiberWeight
   convert marginal S μ (fun ω => path ω = W) using 2 <;> ext <;> simp
 
 end Draw

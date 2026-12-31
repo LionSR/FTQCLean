@@ -202,7 +202,7 @@ theorem replacedDitRun_sum_dot (s : Schedule I) (C : LinearCode Dit I) (q : ℕ)
       exact (gram_mul V _).trans (by rw [hV, Matrix.mul_one]; rfl)
     rw [KrausFamily.isTP_iff_effect_eq_one, h]
     exact KrausFamily.isTP_iff_effect_eq_one.mp (sumPort_isTP f hN)
-  exact runHalfInput_sum_dot s C q b (afterMatrix A U) (afterMatrix_isTP hA hU) v w
+  exact runHalfInput_sum_dot s C q b (KrausFamily.precomp A U) (KrausFamily.IsTP.precomp hA hU) v w
 
 /-- Summing all actual compiler bank outcomes and both final ideal
 syndrome words counts each branch exactly once. -/

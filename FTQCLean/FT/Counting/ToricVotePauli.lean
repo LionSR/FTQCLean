@@ -64,11 +64,12 @@ open Classical in
 theorem prob_fails_le (run : Ω → PauliRun L T) {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω)
     (hL : 2 ≤ L) (dz dx : Recovery L T) :
     ∑ ω with fails hL (correction dz dx) (run ω), w ω ≤
-      failure hL dz (mapLaw w fun ω => (run ω).sectorSupports.1) +
-      failure hL dx (mapLaw w fun ω => (run ω).sectorSupports.2) := by
+      failure hL dz (fiberWeight (fun ω => (run ω).sectorSupports.1) w) +
+      failure hL dx (fiberWeight (fun ω => (run ω).sectorSupports.2) w) := by
   classical
   unfold failure
-  rw [sum_mapLaw, sum_mapLaw, sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
+  rw [sum_fiberWeight_filter, sum_fiberWeight_filter, sum_filter, sum_filter, sum_filter,
+    ← sum_add_distrib]
   refine sum_le_sum fun ω _ => ?_
   have h := hw ω
   simp only [fails_iff, sectorFails]
@@ -80,9 +81,9 @@ are on the actual marginal laws. In particular, a Y fault can contribute to
 both supports. No restriction is placed on the phase of a physical fault. -/
 theorem prob_fails_le_quadratic (run : Ω → PauliRun L T) {w : Ω → ℝ}
     (hw : ∀ ω, 0 ≤ w ω) (hL : 2 ≤ L) {p q : ℝ}
-    (zNoise : IsLocalStochastic (mapLaw w fun ω => (run ω).sectorSupports.1)
+    (zNoise : IsLocalStochastic (fiberWeight (fun ω => (run ω).sectorSupports.1) w)
       (Sum.elim (fun _ => p) fun _ => q))
-    (xNoise : IsLocalStochastic (mapLaw w fun ω => (run ω).sectorSupports.2)
+    (xNoise : IsLocalStochastic (fiberWeight (fun ω => (run ω).sectorSupports.2) w)
       (Sum.elim (fun _ => p) fun _ => q))
     (hT : 1 ≤ T) (hp : 0 ≤ p) (hq : 0 ≤ q) (hq' : q ≤ 1 / 2) (hpq : p ≤ safeRate T q) :
     ∑ ω with fails hL (correction (recover p q) (recover p q)) (run ω), w ω ≤
@@ -100,7 +101,7 @@ def zOnly (S : Finset (Location L T)) : PauliRun L T :=
 
 @[simp] theorem zOnly_supports (S : Finset (Location L T)) :
     (zOnly S).sectorSupports = (S,∅) := by
-  simp [zOnly, PauliRun.sectorSupports, faultVector_ofSet]
+  simp [zOnly, PauliRun.sectorSupports, faultVector_ofSet, -F2.indicator_empty]
 
 /-- Read out the Z correction of an arbitrary joint decoder when its
 second input is the clean record. -/
@@ -138,22 +139,22 @@ open Classical in
 on the two marginals. -/
 theorem Hard.pauli {p q u : ℝ} {hL : 2 ≤ L} (h : Hard hL T p q u) (hp : 0 ≤ p) (hq : 0 ≤ q) :
     ∃ w : Finset (Location L T) → ℝ, (∀ S, 0 ≤ w S) ∧
-      IsLocalStochastic (mapLaw w fun S => (zOnly S).sectorSupports.1)
+      IsLocalStochastic (fiberWeight (fun S => (zOnly S).sectorSupports.1) w)
         (Sum.elim (fun _ => p) fun _ => q) ∧
-      IsLocalStochastic (mapLaw w fun S => (zOnly S).sectorSupports.2)
+      IsLocalStochastic (fiberWeight (fun S => (zOnly S).sectorSupports.2) w)
         (Sum.elim (fun _ => p) fun _ => q) ∧
       ∀ D, u ≤ ∑ S with fails hL D (zOnly S), w S := by
   obtain ⟨w,hw,low⟩ := h
   refine ⟨w,hw.nonneg,?_,?_,fun D =>
     (low (zPart D)).trans (failure_le_pauli hL D w hw.nonneg)⟩
-  · suffices mapLaw w (fun S => (zOnly S).sectorSupports.1) = w by rwa [this]
+  · suffices fiberWeight (fun S => (zOnly S).sectorSupports.1) w = w by rwa [this]
     funext S
-    simp [mapLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   · refine ⟨fun _ => sum_nonneg fun S _ => hw.nonneg S, ?_, ?_⟩
     · simpa [hw.sum_eq_one] using
-        sum_mapLaw w (fun S => (zOnly S).sectorSupports.2) (fun _ => True)
+        sum_fiberWeight_filter (fun S => (zOnly S).sectorSupports.2) w (fun _ => True)
     intro S
-    rw [sum_mapLaw]
+    rw [sum_fiberWeight_filter]
     rcases S.eq_empty_or_nonempty with rfl | hS
     · simp [hw.sum_eq_one]
     · simp only [zOnly_supports, subset_empty, hS.ne_empty, filter_false, sum_empty]

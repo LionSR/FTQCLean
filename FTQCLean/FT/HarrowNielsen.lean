@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.UpperBounds
 
 /-!
@@ -92,7 +93,7 @@ section Separability
 
 /-- **Parseval for the two-qubit Pauli expansion**: `∑_p Tr (σ_p ρ) ^ 2 = 4 Tr ρ²` for a positive
 semidefinite `ρ` (whose Pauli coefficients are real). -/
-theorem sum_sq_coeff {ρ : M4} (hρ : ρ.PosSemidef) :
+theorem sum_sq_coeff {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) :
     ∑ p, (coeff p ρ).re ^ 2 = 4 * (ρ * ρ).trace.re := by
   have h := congrArg (fun X => (ρ * X).trace) (pauli_expansion ρ)
   simp only [Matrix.mul_smul, Matrix.mul_sum, trace_smul, trace_sum, smul_eq_mul] at h
@@ -113,7 +114,7 @@ theorem sum_sq_coeff {ρ : M4} (hρ : ρ.PosSemidef) :
 /-- **The Pauli `ℓ¹` norm of a two-qubit state**: `∑_{p ≠ 00} |Tr (σ_p ρ)| ≤ 3 √5`. By
 Parseval and the purity bound `Tr ρ² ≤ 1`, the fifteen non-identity coefficients have
 `∑ c_p ² ≤ 3`; Cauchy-Schwarz gives `(∑ |c_p|) ² ≤ 15 · 3`. -/
-theorem sum_abs_coeff_le {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
+theorem sum_abs_coeff_le {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
     ∑ p ∈ univ.erase ((0, 0) : Fin 4 × Fin 4), |(coeff p ρ).re| ≤ 3 * √5 := by
   set E := univ.erase ((0, 0) : Fin 4 × Fin 4)
   have hpur : (ρ * ρ).trace.re ≤ 1 := by
@@ -179,7 +180,7 @@ theorem isSeparable_of_sum_abs_le (d : Fin 4 × Fin 4 → ℝ)
 
 /-- **Mixing a state with the maximally mixed state.** If `a, b ≥ 0` and `3 √5 a ≤ a + b`, then
 `a ρ + b I / 4` is separable for every two-qubit state `ρ`. -/
-theorem isSeparable_smul_add_smul_half {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1)
+theorem isSeparable_smul_add_smul_half {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1)
     {a b : ℝ} (ha : 0 ≤ a) (hab : 3 * √5 * a ≤ a + b) :
     IsSeparable ((a : ℂ) • ρ + (b : ℂ) • (half ⊗ₖ half)) := by
   set c : Fin 4 × Fin 4 → ℝ := fun p => (coeff p ρ).re
@@ -221,11 +222,11 @@ theorem isSeparable_smul_add_smul_half {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ
   nlinarith
 
 /-- A one-qubit marginal of a two-qubit state is a state. -/
-theorem isState_partialTraceRight {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
+theorem isState_partialTraceRight {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
     IsState (partialTraceRight ρ) :=
   ⟨hρ.partialTraceRight, by rw [trace_partialTraceRight, htr]⟩
 
-theorem isState_partialTraceLeft {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
+theorem isState_partialTraceLeft {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
     IsState (partialTraceLeft ρ) :=
   ⟨hρ.partialTraceLeft, by rw [trace_partialTraceLeft, htr]⟩
 
@@ -236,7 +237,7 @@ result is separable. Following Harrow and Nielsen, eq. (71), the output splits a
 which are products of states; the first part is in the separable ball by
 `sum_abs_coeff_le`. -/
 theorem isSeparable_depol2_of_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (hq : (3 * √5 - 1) * (1 - q) ^ 2 ≤ q ^ 2) {ρ : M4} (hρ : ρ.PosSemidef)
+    (hq : (3 * √5 - 1) * (1 - q) ^ 2 ≤ q ^ 2) {ρ : TwoQubitMat} (hρ : ρ.PosSemidef)
     (htr : ρ.trace = 1) : IsSeparable (depol2 q ρ) := by
   have hsplit : depol2 q ρ = ((((1 - q) ^ 2 : ℝ) : ℂ) • ρ + ((q ^ 2 : ℝ) : ℂ) • (half ⊗ₖ half)) +
       ((((1 - q) * q : ℝ) : ℂ) • (partialTraceRight ρ ⊗ₖ half) +
@@ -279,8 +280,8 @@ theorem harrowNielsen_constant_sq :
 both qubits after a two-qubit unitary, the output is separable for every input state, entangled
 or not. (The bound `0.71` of `sq_le_of_ge` is below Harrow and Nielsen's constant: they ask for
 separability of the gate with ancillas, while only separability of the outputs is needed.) -/
-theorem isSeparable_depol2_gate {q : ℝ} (hq : (8 - √8) / 7 ≤ q) (hq1 : q ≤ 1) {U : M4}
-    (hU : Uᴴ * U = 1) {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
+theorem isSeparable_depol2_gate {q : ℝ} (hq : (8 - √8) / 7 ≤ q) (hq1 : q ≤ 1) {U : TwoQubitMat}
+    (hU : Uᴴ * U = 1) {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
     IsSeparable (depol2 q (U * ρ * Uᴴ)) := by
   have h8 : √8 < 3 := by
     rw [Real.sqrt_lt' (by norm_num)]
@@ -296,12 +297,12 @@ end Separability
 
 section Gates
 
-theorem partialTraceLeft_add' (X Y : M4) :
+theorem partialTraceLeft_add' (X Y : TwoQubitMat) :
     partialTraceLeft (X + Y) = partialTraceLeft X + partialTraceLeft Y := by
   ext i j
   simp [partialTraceLeft_apply, sum_add_distrib]
 
-theorem partialTraceLeft_smul' (c : ℂ) (X : M4) :
+theorem partialTraceLeft_smul' (c : ℂ) (X : TwoQubitMat) :
     partialTraceLeft (c • X) = c • partialTraceLeft X := by
   ext i j
   simp only [partialTraceLeft_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
@@ -309,7 +310,7 @@ theorem partialTraceLeft_smul' (c : ℂ) (X : M4) :
 /-- Depolarizing noise of strength `q` on both qubits, as a linear map: each qubit is
 independently replaced by the maximally mixed state with probability `q`. On states it is
 `UpperBounds.TwoQubit.depol2` (`depol2L_apply`). -/
-noncomputable def depol2L (q : ℝ) : M4 →ₗ[ℂ] M4 where
+noncomputable def depol2L (q : ℝ) : TwoQubitMat →ₗ[ℂ] TwoQubitMat where
   toFun X := (((1 - q) ^ 2 : ℝ) : ℂ) • X + (((1 - q) * q : ℝ) : ℂ) • (partialTraceRight X ⊗ₖ half) +
     ((q * (1 - q) : ℝ) : ℂ) • (half ⊗ₖ partialTraceLeft X) +
     ((q ^ 2 : ℝ) : ℂ) • (X.trace • (half ⊗ₖ half))
@@ -323,10 +324,10 @@ noncomputable def depol2L (q : ℝ) : M4 →ₗ[ℂ] M4 where
     rw [smul_comm c (((1 - q) ^ 2 : ℝ) : ℂ), smul_comm c (((1 - q) * q : ℝ) : ℂ),
       smul_comm c ((q * (1 - q) : ℝ) : ℂ), smul_comm c ((q ^ 2 : ℝ) : ℂ)]
 
-theorem depol2L_apply {q : ℝ} {X : M4} (htr : X.trace = 1) : depol2L q X = depol2 q X := by
+theorem depol2L_apply {q : ℝ} {X : TwoQubitMat} (htr : X.trace = 1) : depol2L q X = depol2 q X := by
   simp [depol2L, depol2, htr]
 
-theorem trace_depol2L (q : ℝ) (X : M4) : (depol2L q X).trace = X.trace := by
+theorem trace_depol2L (q : ℝ) (X : TwoQubitMat) : (depol2L q X).trace = X.trace := by
   have hh : (half ⊗ₖ half).trace = 1 := by
     rw [trace_kronecker, isState_half.2, one_mul]
   simp only [depol2L, LinearMap.coe_mk, AddHom.coe_mk, trace_add, trace_smul, trace_kronecker,
@@ -336,19 +337,20 @@ theorem trace_depol2L (q : ℝ) (X : M4) : (depol2L q X).trace = X.trace := by
   ring
 
 /-- Conjugation by a two-qubit unitary, as a linear map. -/
-noncomputable def conjL (U : M4) : M4 →ₗ[ℂ] M4 where
+noncomputable def conjL (U : TwoQubitMat) : TwoQubitMat →ₗ[ℂ] TwoQubitMat where
   toFun X := U * X * Uᴴ
   map_add' X Y := by rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' c X := by rw [Matrix.mul_smul, Matrix.smul_mul]; rfl
 
 /-- **A noisy two-qubit gate** in the model of Harrow and Nielsen, eq. (70): the unitary `U`
 followed by depolarizing noise of strength `q` on each of its two qubits. -/
-noncomputable def noisyGate (q : ℝ) (U : M4) : M4 →ₗ[ℂ] M4 := (depol2L q).comp (conjL U)
+noncomputable def noisyGate (q : ℝ) (U : TwoQubitMat) : TwoQubitMat →ₗ[ℂ] TwoQubitMat :=
+    (depol2L q).comp (conjL U)
 
 /-- A two-qubit channel *preserves separability on products* when it maps every product of
 one-qubit states to a separable state of trace one. (By convexity it then maps separable states
 to separable states; Harrow and Nielsen's class `SP` of Section III C.) -/
-def IsSepPreserving (Φ : M4 →ₗ[ℂ] M4) : Prop :=
+def IsSepPreserving (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) : Prop :=
   ∀ A B : M2, IsState A → IsState B → IsSeparable (Φ (A ⊗ₖ B)) ∧ (Φ (A ⊗ₖ B)).trace = 1
 
 theorem isState_conj {A U : M2} (hA : IsState A) (hU : Uᴴ * U = 1) : IsState (U * A * Uᴴ) :=
@@ -361,7 +363,7 @@ theorem isState_kronecker {A B : M2} (hA : IsState A) (hB : IsState B) : (A ⊗�
 /-- **Noisy gates above Harrow and Nielsen's threshold preserve separability**: for every
 two-qubit unitary `U` and `q ≥ (8 - √8) / 7`, the noisy gate maps product states to separable
 states. -/
-theorem isSepPreserving_noisyGate {q : ℝ} (hq : (8 - √8) / 7 ≤ q) (hq1 : q ≤ 1) {U : M4}
+theorem isSepPreserving_noisyGate {q : ℝ} (hq : (8 - √8) / 7 ≤ q) (hq1 : q ≤ 1) {U : TwoQubitMat}
     (hU : Uᴴ * U = 1) : IsSepPreserving (noisyGate q U) := by
   intro A B hA hB
   have hAB : (A ⊗ₖ B).PosSemidef := hA.1.kronecker hB.1
@@ -398,11 +400,8 @@ section Register
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- Operators on the register of qubits `ι`, in the computational basis `ι → Fin 2`. -/
-abbrev Reg (ι : Type) := Matrix (ι → Fin 2) (ι → Fin 2) ℂ
-
 /-- The product operator `⊗_l s_l` of one-qubit operators. -/
-def prodOp (s : ι → M2) : Reg ι := Matrix.of fun x y => ∏ l, s l (x l) (y l)
+def prodOp (s : ι → M2) : FinTwoOp ι := Matrix.of fun x y => ∏ l, s l (x l) (y l)
 
 /-- Setting the bits `i` and `j` of a basis state to the pair `a`. -/
 def setPair (i j : ι) (x : ι → Fin 2) (a : Fin 2 × Fin 2) : ι → Fin 2 :=
@@ -412,7 +411,8 @@ def setPair (i j : ι) (x : ι → Fin 2) (a : Fin 2 × Fin 2) : ι → Fin 2 :=
 `(Φ ⊗ id)(X)_{xy} = ∑_{a b} Φ(|a⟩⟨b|)_{(x_i x_j)(y_i y_j)} X_{x[ij ↦ a], y[ij ↦ b]}`. On product
 operators it acts on the factors `i` and `j` (`liftPair_prodOp`), and it is the identity for
 `Φ = id` (`liftPair_id`). -/
-noncomputable def liftPair (Φ : M4 →ₗ[ℂ] M4) (i j : ι) : Reg ι →ₗ[ℂ] Reg ι where
+noncomputable def liftPair (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) (i j : ι) :
+    FinTwoOp ι →ₗ[ℂ] FinTwoOp ι where
   toFun X := Matrix.of fun x y => ∑ a, ∑ b,
     Φ (single a b 1) (x i, x j) (y i, y j) * X (setPair i j x a) (setPair i j y b)
   map_add' X Y := by
@@ -423,7 +423,8 @@ noncomputable def liftPair (Φ : M4 →ₗ[ℂ] M4) (i j : ι) : Reg ι →ₗ[�
     simp [mul_sum, mul_left_comm]
 
 omit [Fintype ι] in
-theorem liftPair_apply (Φ : M4 →ₗ[ℂ] M4) (i j : ι) (X : Reg ι) (x y : ι → Fin 2) :
+theorem liftPair_apply (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) (i j : ι) (X : FinTwoOp ι)
+    (x y : ι → Fin 2) :
     liftPair Φ i j X x y = ∑ a, ∑ b,
       Φ (single a b 1) (x i, x j) (y i, y j) * X (setPair i j x a) (setPair i j y b) := rfl
 
@@ -447,7 +448,7 @@ theorem setPair_self (i j : ι) (x : ι → Fin 2) : setPair i j x (x i, x j) = 
 
 omit [Fintype ι] in
 /-- **Acting on no qubit at all**: the identity map lifts to the identity. -/
-theorem liftPair_id (i j : ι) (X : Reg ι) : liftPair LinearMap.id i j X = X := by
+theorem liftPair_id (i j : ι) (X : FinTwoOp ι) : liftPair LinearMap.id i j X = X := by
   ext x y
   rw [liftPair_apply]
   simp only [LinearMap.id_apply, single_apply, ite_mul, one_mul, zero_mul]
@@ -484,7 +485,7 @@ theorem restProd_setPair {i j : ι} (s : ι → M2) (x y : ι → Fin 2) (a b : 
 
 /-- **Lifted maps act on the factors `i` and `j` of a product operator**:
 `(Φ ⊗ id)(⊗_l s_l) = Φ(s_i ⊗ s_j) ⊗ (⊗_{l ≠ i, j} s_l)`. -/
-theorem liftPair_prodOp (Φ : M4 →ₗ[ℂ] M4) {i j : ι} (hij : i ≠ j) (s : ι → M2)
+theorem liftPair_prodOp (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) {i j : ι} (hij : i ≠ j) (s : ι → M2)
     (x y : ι → Fin 2) :
     liftPair Φ i j (prodOp s) x y = Φ (s i ⊗ₖ s j) (x i, x j) (y i, y j) * restProd i j s x y := by
   have hΦ : Φ (s i ⊗ₖ s j) = ∑ a, ∑ b, (s i a.1 b.1 * s j a.2 b.2) • Φ (single a b 1) := by
@@ -507,7 +508,8 @@ theorem liftPair_prodOp (Φ : M4 →ₗ[ℂ] M4) {i j : ι} (hij : i ≠ j) (s :
 
 /-- The operator `∑_k t_k A_k ⊗ B_k` of a finite list of weighted pairs of one-qubit
 operators. -/
-def decompOp (L : List (ℝ × M2 × M2)) : M4 := (L.map fun e => (e.1 : ℂ) • (e.2.1 ⊗ₖ e.2.2)).sum
+def decompOp (L : List (ℝ × M2 × M2)) : TwoQubitMat :=
+    (L.map fun e => (e.1 : ℂ) • (e.2.1 ⊗ₖ e.2.2)).sum
 
 /-- A separable decomposition: nonnegative weights and one-qubit states. -/
 def IsValidDecomp (L : List (ℝ × M2 × M2)) : Prop :=
@@ -515,7 +517,7 @@ def IsValidDecomp (L : List (ℝ × M2 × M2)) : Prop :=
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **Separable operators have finite decompositions into products of states.** -/
-theorem exists_decomp {X : M4} (hX : IsSeparable X) :
+theorem exists_decomp {X : TwoQubitMat} (hX : IsSeparable X) :
     ∃ L : List (ℝ × M2 × M2), IsValidDecomp L ∧ X = decompOp L := by
   induction hX using AddSubmonoid.closure_induction with
   | mem X hX =>
@@ -570,7 +572,7 @@ theorem prodOp_updPair {i j : ι} (hij : i ≠ j) (s : ι → M2) (A B : M2) (x 
     Function.update_of_ne (ne_of_mem_erase (mem_of_mem_erase hl))]
 
 /-- The mixture `∑_e w_e ⊗_l s_{e,l}` of a finite list of weighted product operators. -/
-def mixOp (P : List (ℝ × (ι → M2))) : Reg ι := (P.map fun e => (e.1 : ℂ) • prodOp e.2).sum
+def mixOp (P : List (ℝ × (ι → M2))) : FinTwoOp ι := (P.map fun e => (e.1 : ℂ) • prodOp e.2).sum
 
 omit [DecidableEq ι] in
 @[simp] theorem mixOp_nil : mixOp ([] : List (ℝ × (ι → M2))) = 0 := rfl
@@ -609,7 +611,8 @@ theorem decompOp_apply_mul {i j : ι} (hij : i ≠ j) (L : List (ℝ × M2 × M2
 /-- **One gate on a product state**: if `Φ(s_i ⊗ s_j) = ∑_k t_k A_k ⊗ B_k`, then
 `(Φ ⊗ id)(⊗_l s_l) = ∑_k t_k ⊗_l s'_{k,l}` with `s'_k` equal to `s` except `A_k` at `i` and `B_k`
 at `j`. -/
-theorem liftPair_prodOp_eq_mixOp (Φ : M4 →ₗ[ℂ] M4) {i j : ι} (hij : i ≠ j) {s : ι → M2}
+theorem liftPair_prodOp_eq_mixOp (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) {i j : ι} (hij : i ≠ j) {s :
+    ι → M2}
     {L : List (ℝ × M2 × M2)} (hΦ : Φ (s i ⊗ₖ s j) = decompOp L) :
     liftPair Φ i j (prodOp s) = mixOp (L.map fun d => (d.1, updPair s i j d.2.1 d.2.2)) := by
   ext x y
@@ -623,7 +626,7 @@ def stepLaw (dec : M2 → M2 → List (ℝ × M2 × M2)) (i j : ι) (P : List (�
     List (ℝ × (ι → M2)) :=
   P.flatMap fun e => (dec (e.2 i) (e.2 j)).map fun d => (e.1 * d.1, updPair e.2 i j d.2.1 d.2.2)
 
-theorem liftPair_mixOp (Φ : M4 →ₗ[ℂ] M4) {i j : ι} (hij : i ≠ j)
+theorem liftPair_mixOp (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) {i j : ι} (hij : i ≠ j)
     (dec : M2 → M2 → List (ℝ × M2 × M2)) :
     ∀ P : List (ℝ × (ι → M2)), (∀ e ∈ P, Φ (e.2 i ⊗ₖ e.2 j) = decompOp (dec (e.2 i) (e.2 j))) →
       liftPair Φ i j (mixOp P) = mixOp (stepLaw dec i j P)
@@ -650,20 +653,21 @@ structure Gate (ι : Type) where
   snd : ι
   ne : fst ≠ snd
   /-- The two-qubit operation. -/
-  map : M4 →ₗ[ℂ] M4
+  map : TwoQubitMat →ₗ[ℂ] TwoQubitMat
 
 /-- The state of the register after the circuit `C`, the first gate acting first. -/
-noncomputable def runQ : List (Gate ι) → Reg ι → Reg ι
+noncomputable def runQ : List (Gate ι) → FinTwoOp ι → FinTwoOp ι
   | [], X => X
   | g :: C, X => runQ C (liftPair g.map g.fst g.snd X)
 
 open Classical in
 /-- A separable decomposition of `Φ (A ⊗ B)`, chosen when it exists (Harrow and Nielsen find it
 by a search over a grid of product states, Carathéodory giving at most `16` terms). -/
-noncomputable def sepDecomp (Φ : M4 →ₗ[ℂ] M4) (A B : M2) : List (ℝ × M2 × M2) :=
+noncomputable def sepDecomp (Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat) (A B : M2) : List (ℝ × M2 × M2) :=
   if h : IsSeparable (Φ (A ⊗ₖ B)) then Classical.choose (exists_decomp h) else []
 
-theorem sepDecomp_spec {Φ : M4 →ₗ[ℂ] M4} {A B : M2} (h : IsSeparable (Φ (A ⊗ₖ B))) :
+theorem sepDecomp_spec {Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat} {A B : M2}
+    (h : IsSeparable (Φ (A ⊗ₖ B))) :
     IsValidDecomp (sepDecomp Φ A B) ∧ Φ (A ⊗ₖ B) = decompOp (sepDecomp Φ A B) := by
   unfold sepDecomp
   split_ifs
@@ -695,7 +699,7 @@ theorem weight_map_updPair (w : ℝ) (s : ι → M2) (i j : ι) (L : List (ℝ �
 
 omit [Fintype ι] in
 /-- **One step of the process keeps a probability distribution over product states.** -/
-theorem stepLaw_valid {Φ : M4 →ₗ[ℂ] M4} (hΦ : IsSepPreserving Φ) (i j : ι) :
+theorem stepLaw_valid {Φ : TwoQubitMat →ₗ[ℂ] TwoQubitMat} (hΦ : IsSepPreserving Φ) (i j : ι) :
     ∀ P : List (ℝ × (ι → M2)), IsValidLaw P →
       IsValidLaw (stepLaw (sepDecomp Φ) i j P) ∧ weight (stepLaw (sepDecomp Φ) i j P) = weight P
   | [], _ => ⟨by simp [IsValidLaw, stepLaw], by simp [weight, stepLaw]⟩
@@ -822,7 +826,7 @@ started in a product state, the measured output distribution is that of the clas
 `simLaw` over product states. -/
 theorem noisyCircuit_simulation {q : ℝ} (hq : (8 - √8) / 7 ≤ q) (hq1 : q ≤ 1)
     (C : List (Gate ι))
-    (hC : ∀ g ∈ C, (∃ U : M4, Uᴴ * U = 1 ∧ g.map = noisyGate q U) ∨
+    (hC : ∀ g ∈ C, (∃ U : TwoQubitMat, Uᴴ * U = 1 ∧ g.map = noisyGate q U) ∨
       ∃ u v : M2, uᴴ * u = 1 ∧ vᴴ * v = 1 ∧ g.map = conjL (u ⊗ₖ v))
     {s : ι → M2} (hs : ∀ l, IsState (s l)) (y : ι → Fin 2) :
     (runQ C (prodOp s) y y).re = ((simLaw C [(1, s)]).map fun e => e.1 * prodProb e.2 y).sum ∧

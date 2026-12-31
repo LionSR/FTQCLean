@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Analysis.PiDivEight
 import FTQCLean.Clifford.NoisyGates.DepolarizingThreshold
 import FTQCLean.Quantum.Register.MatrixIdentities
 
@@ -344,11 +345,6 @@ theorem pDep_rzGate_eq_halfPi {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ Real.p
 
 /-! ### Exact adversarial noise threshold for every `Z`-rotation on `[0, π / 2]` -/
 
-private theorem cos_pi_div_eight_sq : Real.cos (Real.pi / 8) ^ 2 = (2 + Real.sqrt 2) / 4 := by
-  have h1 := Real.cos_two_mul (Real.pi / 8)
-  rw [show 2 * (Real.pi / 8) = Real.pi / 4 by ring, Real.cos_pi_div_four] at h1
-  linarith
-
 private theorem cos_pi_div_eight_pos : 0 < Real.cos (Real.pi / 8) :=
   Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
 
@@ -362,8 +358,8 @@ private theorem sin_pi_div_eight_eq :
   have hsq : Real.sin (Real.pi / 8) ^ 2 = ((Real.sqrt 2 - 1) * Real.cos (Real.pi / 8)) ^ 2 := by
     have hcs := Real.cos_sq_add_sin_sq (Real.pi / 8)
     have hs2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    rw [mul_pow, cos_pi_div_eight_sq]
-    nlinarith [cos_pi_div_eight_sq, hcs, hs2]
+    rw [mul_pow, Real.cos_pi_div_eight_sq]
+    nlinarith [Real.cos_pi_div_eight_sq, hcs, hs2]
   nlinarith [sq_nonneg (Real.sin (Real.pi / 8) - (Real.sqrt 2 - 1) * Real.cos (Real.pi / 8))]
 
 private theorem normSq_trace_T_clifford_le {V : Matrix.unitaryGroup (Fin 1 → F2) ℂ}
@@ -526,7 +522,7 @@ theorem pU_rzGate_ge {θ : ℝ} (hcos : Real.cos (Real.pi / 8 - θ / 2) ≠ 0) :
   have hsum_ub : ∑ j, q j * Complex.normSq ((Tᴴ * (V j : Q1)).trace) ≤
       4 * Real.cos (Real.pi / 8) ^ 2 := by
     have h4 : 2 + Real.sqrt 2 = 4 * Real.cos (Real.pi / 8) ^ 2 := by
-      rw [cos_pi_div_eight_sq]; ring
+      rw [Real.cos_pi_div_eight_sq]; ring
     calc ∑ j, q j * Complex.normSq ((Tᴴ * (V j : Q1)).trace)
         ≤ ∑ j, q j * (4 * Real.cos (Real.pi / 8) ^ 2) :=
           Finset.sum_le_sum fun j _ =>
@@ -834,7 +830,7 @@ theorem pU_rzGate_le_pU_T (θ : ℝ) : pU (rzGate θ) ≤ (2 - Real.sqrt 2) / 4 
       Real.cos (Real.pi / 8) ^ 2 / Real.cos (Real.pi / 8 - φ / 2) ^ 2 := by
     rw [le_div_iff₀ (sq_pos_of_pos hc_pos)]
     nlinarith [sq_nonneg (Real.cos (Real.pi / 8))]
-  rw [cos_pi_div_eight_sq] at hdiv_ge ⊢
+  rw [Real.cos_pi_div_eight_sq] at hdiv_ge ⊢
   linarith
 
 /-- The supremum of the adversarial noise threshold over all `Z`-rotations `rzGate θ` (`θ : ℝ`)

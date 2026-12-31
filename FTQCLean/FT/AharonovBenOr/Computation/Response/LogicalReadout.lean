@@ -301,7 +301,7 @@ structure Observes (w : Terminal G J B) (u : Net G J A B) (a : J → Bool)
 
 theorem initial_test [DecidableEq O] (u : Net G J A B) (e : B ↪ J) (f : Wire B Q → O)
     {a : J → Bool} (ha : ∀ j, a j = false) :
-    Observes (Terminal.root G e) u a (test f) f := by
+    Observes (Terminal.root G e) u a (Matrix.fiberProj f) f := by
   refine ⟨?_, Or.inr ha, (Terminal.initial u e f ha).report⟩
   intro _
   simpa only [Matrix.mul_one] using test_resolution f (1 : Act Q B B)
@@ -359,7 +359,7 @@ theorem sparse_observation [DecidableEq O] [Nonempty Q] [Nonempty B]
     (u : Net G J A B) (e : B ↪ J) (f : Wire B Q → O)
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) :
     Observes ((Terminal.root G e).compile P R r) (P.compile r u) (flatten m r a)
-      (fun z => (repeatedRead c v r B).adjoint.map (test f z)) (f ∘ R.ballot r B) :=
+      (fun z => (repeatedRead c v r B).adjoint.map (Matrix.fiberProj f z)) (f ∘ R.ballot r B) :=
   Observes.recursive (a := a) hc hr hk hp hd (initial_test _ _ _ ha)
 
 end
@@ -395,19 +395,19 @@ theorem Observes.selected (hv : Observes w u h D g) (hm : M ∈ u.path h)
 theorem Observes.intertwines [Finite O] [DecidableEq O]
     (hv : Observes w u h D g) (hm : M ∈ u.path h)
     (ht : T ∈ w.directions h) (z : O) :
-    test g z * (T * M) = T * (D z * M) := by
+    Matrix.fiberProj g z * (T * M) = T * (D z * M) := by
   let : Fintype O := Fintype.ofFinite O
   have he : ∑ i, D i * M = M := by rw [← Matrix.sum_mul, hv.resolves, Matrix.one_mul]
   conv_lhs => rw [← he, Matrix.mul_sum, Matrix.mul_sum]
   rw [Finset.sum_eq_single z]
   · ext x a
-    rw [test, Matrix.diagonal_mul]
+    rw [Matrix.fiberProj, Matrix.diagonal_mul]
     by_cases he : (T * (D z * M)) x a = 0
     · rw [he, mul_zero]
     rw [hv.selected hm ht _ _ _ he, ite_eq_left rfl, one_mul]
   · intro y _ hy
     ext x a
-    rw [test, Matrix.diagonal_mul, Matrix.zero_apply]
+    rw [Matrix.fiberProj, Matrix.diagonal_mul, Matrix.zero_apply]
     by_cases he : (T * (D y * M)) x a = 0
     · rw [he, mul_zero]
     rw [hv.selected hm ht _ _ _ he, ite_eq_right hy, zero_mul]
@@ -426,9 +426,9 @@ variable [Finite O] [DecidableEq O] {h : J → Bool}
 
 theorem Observes.pull (hv : Observes w u h D g) (hm : M ∈ u.path h)
     (hl : L ∈ cross (w.directions h)) (z : O) :
-    L (test g z) * M = L 1 * (D z * M) := by
+    L (Matrix.fiberProj g z) * M = L 1 * (D z * M) := by
   refine Submodule.span_induction
-    (p := fun (R : Pull Q B B) _ => R (test g z) * M = R 1 * (D z * M)) ?_ ?_ ?_ ?_ hl
+    (p := fun (R : Pull Q B B) _ => R (Matrix.fiberProj g z) * M = R 1 * (D z * M)) ?_ ?_ ?_ ?_ hl
   · rintro _ ⟨T, _, V, hv', rfl⟩
     simp only [sandwich_apply, Matrix.mul_assoc, Matrix.one_mul, hv.intertwines hm hv']
   · simp
@@ -440,9 +440,9 @@ theorem Observes.pull (hv : Observes w u h D g) (hm : M ∈ u.path h)
 theorem Observes.pull_complete (hv : Observes w u h D g)
     (hl : L ∈ cross (w.directions h)) (ht : L 1 = 1)
     {K : Pull Q A B} (hk : K ∈ cross (u.path h)) (z : O) :
-    K (L (test g z)) = K (D z) := by
+    K (L (Matrix.fiberProj g z)) = K (D z) := by
   refine Submodule.span_induction
-    (p := fun (R : Pull Q A B) _ => R (L (test g z)) = R (D z)) ?_ ?_ ?_ ?_ hk
+    (p := fun (R : Pull Q A B) _ => R (L (Matrix.fiberProj g z)) = R (D z)) ?_ ?_ ?_ ?_ hk
   · rintro _ ⟨T, _, V, hv', rfl⟩
     rw [sandwich_apply, sandwich_apply, Matrix.mul_assoc, Matrix.mul_assoc, hv.pull hv' hl,
       ht, Matrix.one_mul]
@@ -510,7 +510,7 @@ variable [Finite O] [DecidableEq O] {h : J → Bool}
 
 theorem Observes.replaced (hw : Observes w u h D g)
     (d : Hardware G J) (z : O) :
-    ((w.finish u).run h d).adjoint.map (test g z) = (u.run h d).adjoint.map (D z) := by
+    ((w.finish u).run h d).adjoint.map (Matrix.fiberProj g z) = (u.run h d).adjoint.map (D z) := by
   have hf := cross_pull (u.run h d) (u.run_mem h d)
   rcases w with ⟨_ | t, e⟩
   · exact hw.pull_complete (L := .id) (by
@@ -518,7 +518,7 @@ theorem Observes.replaced (hw : Observes w u h D g)
       have hi : (1 : Act Q B B) ∈ Submodule.span ℂ {(1 : Act Q B B)} :=
         Submodule.subset_span (Set.mem_singleton _)
       exact cross_mem hi hi) rfl hf z
-  change ((t.run h d).comp (u.run h d)).adjoint.map (test g z) = _
+  change ((t.run h d).comp (u.run h d)).adjoint.map (Matrix.fiberProj g z) = _
   rw [pull_comp]
   exact hw.pull_complete (cross_pull (t.run h d) (t.run_mem h d)) (pull_one _ (t.run_tp h d)) hf z
 

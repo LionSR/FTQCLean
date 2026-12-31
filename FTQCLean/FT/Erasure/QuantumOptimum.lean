@@ -52,13 +52,13 @@ over arbitrary joint inputs on the combined register. -/
 theorem coherentGain_max (m : ℕ) :
     IsGreatest {b | ∃ ρ : Matrix (ι × Fin m → F2) (ι × Fin m → F2) ℂ,
       ρ.PosSemidef ∧ ρ.trace = 1 ∧
-        coherentGain (parallel (Fin m) X) (productWeight (Fin m) u) ρ = b}
+        coherentGain (parallel (Fin m) X) (DiscreteEntropy.iid (M := Fin m) u) ρ = b}
       (chanCohInfo ((channel (α := F2) X u).tensorPow m) -
         m * inputInfo X u (((2 : ℂ) ^ Fintype.card ι)⁻¹ • 1)) := by
   let Y := parallel (Fin m) X
-  let v := productWeight (Fin m) u
-  have hv := sum_productWeight (Fin m) hu
-  have h := inputInfo_max Y (productWeight_nonneg _ hp) hv
+  let v := DiscreteEntropy.iid (M := Fin m) u
+  have hv := DiscreteEntropy.sum_iid (M := Fin m) hu
+  have h := inputInfo_max Y (DiscreteEntropy.iid_nonneg hp) hv
   have hb := inputInfo_uniform_parallel (Fin m) X hu
   rw [Fintype.card_fin] at hb
   have he : chanCohInfo ((channel (α := F2) X u).tensorPow m) = chanCohInfo
@@ -79,7 +79,7 @@ of a concrete family of entropy differences in finite dimensions. -/
 theorem coherentGain_lub :
     IsLUB {b | ∃ m : ℕ, 0 < m ∧ ∃ ρ : Matrix (ι × Fin m → F2) (ι × Fin m → F2) ℂ,
       ρ.PosSemidef ∧ ρ.trace = 1 ∧
-      coherentGain (parallel (Fin m) X) (productWeight (Fin m) u) ρ / m = b}
+      coherentGain (parallel (Fin m) X) (DiscreteEntropy.iid (M := Fin m) u) ρ / m = b}
       (regCohInfo (channel (α := F2) X u) -
         inputInfo X u (((2 : ℂ) ^ Fintype.card ι)⁻¹ • 1)) := by
   have hK := channel_isTP (α := F2) X hp hu

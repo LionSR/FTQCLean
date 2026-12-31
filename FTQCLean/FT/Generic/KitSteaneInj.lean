@@ -361,7 +361,7 @@ theorem eq_of_eqW_symm (d d' : Fin 7 → F2) (w w' : MemTower.QSpec.WSM)
 /-- Two configurations of one block agree off its data qubits exactly when their workspaces
 agree. -/
 theorem offImg_ιI_iff (d d' : Fin 1 → Fin 7 → F2) (w w' : Fin 1 → MemTower.QSpec.WSM) :
-    OffImg ιI ((Equiv.curry (Fin 1) MQ F2).symm fun b => eqW.symm (d b, w b))
+    F2.EqOffRange ιI ((Equiv.curry (Fin 1) MQ F2).symm fun b => eqW.symm (d b, w b))
       ((Equiv.curry (Fin 1) MQ F2).symm fun b => eqW.symm (d' b, w' b)) ↔ w = w' := by
   constructor
   · intro h

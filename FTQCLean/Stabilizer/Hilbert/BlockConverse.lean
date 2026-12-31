@@ -25,7 +25,7 @@ variable {ι β κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [Decidabl
 /-- Product of the Schmidt ranks over the single blocks. Grouping the blocks
 can only decrease this quantity. -/
 noncomputable def blockRankProd (f : ι → β) (φ : EuclideanSpace ℂ (ι → F2)) : ℕ :=
-  ∏ i, cutRank (X := fun _ => F2) (block f i) φ
+  ∏ i, cutRank (X := fun _ => F2) (Fintype.fiber f i) φ
 
 theorem blockRankProd_comp_le (f : ι → β) (φ : EuclideanSpace ℂ (ι → F2))
     {γ : Type*} [Fintype γ] [DecidableEq γ] (c : β → γ) :
@@ -34,23 +34,23 @@ theorem blockRankProd_comp_le (f : ι → β) (φ : EuclideanSpace ℂ (ι → F
   have hu (A B : Finset ι) (hd : Disjoint A B) : D (A ∪ B) ≤ D A * D B := by
     simp only [D, ← rank_regionState_eq_cutRank]
     exact rank_regionMatrix_union_le (fun _ => F2) (posSemidef_vecMulVec_self_star _) A B hd
-  have hI (I : Finset β) : D (I.biUnion (block f)) ≤ ∏ i ∈ I, D (block f i) := by
+  have hI (I : Finset β) : D (I.biUnion (Fintype.fiber f)) ≤ ∏ i ∈ I, D (Fintype.fiber f i) := by
     induction I using Finset.induction_on with
     | empty =>
       rw [biUnion_empty, prod_empty]
       exact cutRank_empty_le_one _
     | insert i I hi ih =>
-      have hd : Disjoint (block f i) (I.biUnion (block f)) := by
+      have hd : Disjoint (Fintype.fiber f i) (I.biUnion (Fintype.fiber f)) := by
         refine (disjoint_biUnion_right ..).2 fun j hj => ?_
         exact disjoint_left.2 fun q hqi hqj => hi
-          ((mem_block.1 hqj).symm.trans (mem_block.1 hqi) ▸ hj)
+          ((Fintype.mem_fiber.1 hqj).symm.trans (Fintype.mem_fiber.1 hqi) ▸ hj)
       rw [biUnion_insert, prod_insert hi]
       exact (hu _ _ hd).trans (Nat.mul_le_mul_left _ ih)
   unfold blockRankProd
-  change _ ≤ ∏ i, D (block f i)
-  rw [← Finset.prod_fiberwise univ c (fun i => D (block f i))]
+  change _ ≤ ∏ i, D (Fintype.fiber f i)
+  rw [← Finset.prod_fiberwise univ c (fun i => D (Fintype.fiber f i))]
   refine Finset.prod_le_prod fun a _ => ?_
-  have hA : block (c ∘ f) a = (univ.filter fun i => c i = a).biUnion (block f) := by
+  have hA : Fintype.fiber (c ∘ f) a = (univ.filter fun i => c i = a).biUnion (Fintype.fiber f) := by
     ext q
     simp [and_comm]
   rw [hA]
@@ -62,15 +62,15 @@ variable {S : StabCode ι} {G : κ → Pauli ι} {w t : ℕ}
 required and available Schmidt ranks. The exponent can use the entire sum
 of single-block ebits, which is at least the number of encoded qubits. -/
 theorem IsGeneratedBy.exists_block_rank_gap (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι))
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι))
     (hw : ∀ j, ((G j).support.image f).card ≤ w + 1) (ht : 0 < t)
     (φ : EuclideanSpace ℂ (ι → F2)) {p q : ℝ} (hp : 0 ≤ p) (hq : 1 ≤ q)
     (h : (p ^ t * blockRankProd f φ) ^ t ≤
-      q ^ ((t - 2 * w) * ∑ i, S.cutEbits (block f i))) :
-    ∃ U : Finset β, p * cutRank (X := fun _ => F2) (U.biUnion (block f)) φ ≤
-      q ^ S.cutEbits (U.biUnion (block f)) := by
+      q ^ ((t - 2 * w) * ∑ i, S.cutEbits (Fintype.fiber f i))) :
+    ∃ U : Finset β, p * cutRank (X := fun _ => F2) (U.biUnion (Fintype.fiber f)) φ ≤
+      q ^ S.cutEbits (U.biUnion (Fintype.fiber f)) := by
   obtain ⟨c, hsum⟩ := exists_coarsening_cutEbits hG f hc hw ht
-  let A (a : Fin t) := block (c ∘ f) a
+  let A (a : Fin t) := Fintype.fiber (c ∘ f) a
   let R (a : Fin t) := cutRank (X := fun _ => F2) (A a) φ
   have hq' := lt_of_lt_of_le zero_lt_one hq
   have hprod : ∏ a, p * (R a : ℝ) ≤ ∏ a, q ^ S.cutEbits (A a) := by
@@ -88,7 +88,7 @@ theorem IsGeneratedBy.exists_block_rank_gap (hG : S.IsGeneratedBy G) (f : ι →
     exact (not_lt_of_ge hprod) (prod_lt_prod_of_nonempty₀
       (fun i _ => pow_pos hq' _) (fun i _ => hgt i) univ_nonempty)
   refine ⟨univ.filter fun i => c i = a, ?_⟩
-  have he : (univ.filter (fun i => c i = a)).biUnion (block f) = A a := by
+  have he : (univ.filter (fun i => c i = a)).biUnion (Fintype.fiber f) = A a := by
     ext q
     simp [A, and_comm]
   rw [he]
@@ -100,17 +100,17 @@ and is homogeneous in the input. The generating-function parameter `x`
 can be chosen to optimize the allowable radius. -/
 theorem IsGeneratedBy.block_syndrome_converse [Fintype κ] [DecidableEq κ]
     (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι))
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι))
     (hw : ∀ j, ((G j).support.image f).card ≤ w + 1) (ht : 0 < t)
     (φ : EuclideanSpace ℂ (ι → F2)) {p q x : ℝ} (hp : 0 ≤ p) (hq : 1 ≤ q)
     (hx : 0 ≤ x) (hqx : q * (1 + x) ^ 2 ≤ 2)
     (h : (p ^ t * blockRankProd f φ) ^ t ≤
-      q ^ ((t - 2 * w) * ∑ i, S.cutEbits (block f i))) (z : κ → F2) (b : ℕ) :
+      q ^ ((t - 2 * w) * ∑ i, S.cutEbits (Fintype.fiber f i))) (z : κ → F2) (b : ℕ) :
     p * x ^ b * syndromeBallMass G φ z b ≤ ‖φ‖ ^ 2 := by
   by_cases hφ : φ = 0
   · simp [hφ, syndromeBallMass, syndromeMass]
   obtain ⟨U, hU⟩ := hG.exists_block_rank_gap f hc hw ht φ hp hq h
-  let A := U.biUnion (block f)
+  let A := U.biUnion (Fintype.fiber f)
   have hpos : (0 : ℝ) < cutRank (X := fun _ => F2) A φ :=
     Nat.cast_pos.2 (cutRank_pos (by exact mt (WithLp.ofLp_eq_zero 2).1 hφ))
   have hm : 0 ≤ syndromeBallMass G φ z b :=
@@ -144,7 +144,7 @@ at most `2^(-r)` for every integer satisfying the displayed tradeoff. Taking
 `t = 4w` gives the simple sufficient condition `2B + 8wr ≤ k`. -/
 theorem IsGeneratedBy.mul_normSq_projector_le_of_blockRankProd
     (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι))
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι))
     (hw : ∀ j, ((G j).support.image f).card ≤ w + 1) (ht : 0 < t)
     (φ : EuclideanSpace ℂ (ι → F2)) {B r : ℕ} (hR : blockRankProd f φ ≤ 2 ^ B)
     (h : t * (B + t * r) ≤ (t - 2 * w) * S.numLogical) :
@@ -154,9 +154,9 @@ theorem IsGeneratedBy.mul_normSq_projector_le_of_blockRankProd
   have h' := h.trans (Nat.mul_le_mul_left _ (S.numLogical_le_sum_block_cutEbits f hc))
   have hp := power_budget (q := 2) (m := 1) (a := 1) (r := r) (t := t) (by norm_num)
     (by decide) (by norm_num) hR (by simpa using h' :
-      1 * t * (B + t * r) ≤ 1 * ((t - 2 * w) * ∑ i, S.cutEbits (block f i)))
+      1 * t * (B + t * r) ≤ 1 * ((t - 2 * w) * ∑ i, S.cutEbits (Fintype.fiber f i)))
   obtain ⟨U, hU⟩ := hG.exists_block_rank_gap f hc hw ht φ (by positivity) (by norm_num) hp
-  let A := U.biUnion (block f)
+  let A := U.biUnion (Fintype.fiber f)
   have hpos : (0 : ℝ) < cutRank (X := fun _ => F2) A φ :=
     Nat.cast_pos.2 (cutRank_pos (mt (WithLp.ofLp_eq_zero 2).1 hφ))
   apply (mul_le_mul_iff_right₀ hpos).mp
@@ -170,7 +170,7 @@ states can pass even a test allowing `b` violations with probability at most
 `2^(-r)` whenever `10w(r + 4b) ≤ k`. -/
 theorem IsGeneratedBy.mul_syndromeBallMass_le_of_blockRankProd [Fintype κ] [DecidableEq κ]
     (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι))
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι))
     (hw : ∀ j, ((G j).support.image f).card ≤ w + 1) (ht : 0 < t)
     (φ : EuclideanSpace ℂ (ι → F2)) (z : κ → F2) {B r b : ℕ}
     (hR : blockRankProd f φ ≤ 2 ^ B)

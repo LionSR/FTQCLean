@@ -77,7 +77,7 @@ variable {ι β κ : Type*} [Fintype ι] [Fintype β] [DecidableEq β]
 theorem meanLogical_ge_recoveryRate (hM : S.IsGeneratedBy M)
     (hp : 0 < p) (hp' : p ≤ 1 / 2) (hw : 2 ≤ w)
     (hg : ∀ k, (blocks b (M k).toSymp).card ≤ w)
-    (ha : ∀ j, 2 * (sites b {j}).card ≤ a)
+    (ha : ∀ j, 2 * (Fintype.preimage b {j}).card ≤ a)
     {γ : ℝ} (hγ : γ * Fintype.card ι = Fintype.card β) (t : ℕ) :
     recoverySlope p w a t * (S.numLogical - recoveryCeiling p w a t γ * Fintype.card ι) ≤
       lossFactor b S * meanLogical b S (fun _ => p) := by

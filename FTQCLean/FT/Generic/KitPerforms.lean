@@ -108,9 +108,7 @@ variable {Out : Type}
 
 /-- The state `|0…0⟩`. -/
 theorem ket0_eq_single {X : Type} [Fintype X] :
-    (ket0 : (X → F2) → ℂ) = Pi.single default 1 := by
-  funext τ
-  rw [Pi.single_apply]
+    (Pi.single 0 1 : (X → F2) → ℂ) = Pi.single default 1 :=
   rfl
 
 section Init
@@ -204,7 +202,7 @@ theorem slice_mem_of_initGood (he : Function.Injective fun b => (e b).1)
           fun b => (alph True fun _ => ()).rdL (y (e b).1 (e b).2)) ∧
       ∀ z, slice (splitAt e F2) z (fun y => ξ (o, y)) ∈
         act (s.circ.prog.data.ops (· ∈ KSpec.tail Φ) v (List.finRange (s.n + 2)) s.circ.m0)
-          (Submodule.span ℂ {U *ᵥ ket0}) := by
+          (Submodule.span ℂ {U *ᵥ (Pi.single 0 1)}) := by
   classical
   have hN : 0 < Fintype.card s.B := Fintype.card_pos
   exact KSpec.slice_mem_of_cutSpan (s := s) (N := Fintype.card s.B)
@@ -226,7 +224,7 @@ theorem slice_mem_of_initGood (he : Function.Injective fun b => (e b).1)
 /-- **On the good fault paths an operator that maps the prepared state to zero leaves no fault
 run.** -/
 theorem init_eq_zero (he : Function.Injective fun b => (e b).1) (hΦ : Φ ∈ initGood s 𝒢)
-    {U : Matrix (s.B → F2) (s.B → F2) ℂ} (hU : U *ᵥ ket0 = 0)
+    {U : Matrix (s.B → F2) (s.B → F2) ℂ} (hU : U *ᵥ (Pi.single 0 1) = 0)
     {ξ : ((initSpec (fun _ => ()) s).place e).circ.Rec × (V → lam → F2) → ℂ}
     (hξ : ξ ∈ ((initSpec (fun _ => ()) s).place e).circ.cutSpan (idleOp (splitAt e F2) U)
       (2 * Fintype.card s.B) Φ) : ξ = 0 := by
@@ -246,7 +244,7 @@ if those of the program on the state that it maps `|0…0⟩` to do. -/
 theorem init_good (he : Function.Injective fun b => (e b).1) (hΦ : Φ ∈ initGood s 𝒢) {o : Out}
     {U : Matrix (s.B → F2) (s.B → F2) ℂ}
     (h : ∀ Φ ∈ 𝒢, ∀ v, ∀ N ∈ s.circ.prog.data.ops (· ∈ Φ) v (List.finRange (s.n + 2)) s.circ.m0,
-      ∀ τ, (N *ᵥ (U *ᵥ ket0)) τ ≠ 0 →
+      ∀ τ, (N *ᵥ (U *ᵥ (Pi.single 0 1))) τ ≠ 0 →
         s.circ.read (s.circ.prog.data.memL v (List.finRange (s.n + 2)) s.circ.m0)
           (fun b => (alph True fun _ => ()).rdL (τ b)) = o)
     {ξ : ((initSpec (fun _ => ()) s).place e).circ.Rec × (V → lam → F2) → ℂ}
@@ -256,7 +254,7 @@ theorem init_good (he : Function.Injective fun b => (e b).1) (hΦ : Φ ∈ initG
   obtain ⟨o', y⟩ := p
   obtain ⟨v, hv, h1⟩ := slice_mem_of_initGood he hΦ U hξ o'
   have key : act (s.circ.prog.data.ops (· ∈ KSpec.tail Φ) v (List.finRange (s.n + 2)) s.circ.m0)
-      (Submodule.span ℂ {U *ᵥ ket0}) ≤ (LinearMap.proj (R := ℂ) (φ := fun _ => ℂ)
+      (Submodule.span ℂ {U *ᵥ (Pi.single 0 1)}) ≤ (LinearMap.proj (R := ℂ) (φ := fun _ => ℂ)
         fun b => y (e b).1 (e b).2).ker := by
     refine act_le.2 fun N hN x hx => ?_
     obtain ⟨z, rfl⟩ := Submodule.mem_span_singleton.1 hx

@@ -78,17 +78,6 @@ open Finset DagExRec
 
 namespace PauliFrame
 
-/-- The point distribution at `a` on a finite type. -/
-def pointDistOn {α : Type*} [DecidableEq α] (a x : α) : ℝ :=
-  if x = a then 1 else 0
-
-theorem isProbDist_pointDistOn {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
-    IsProbDist (pointDistOn a) where
-  nonneg x := by
-    unfold pointDistOn
-    split_ifs <;> norm_num
-  sum_eq_one := by simp [pointDistOn]
-
 /-! ### Circuits on several code blocks -/
 
 /-- A gate of a circuit on `m` code blocks: a one-block gate with label in `G₁` on the block `b`,

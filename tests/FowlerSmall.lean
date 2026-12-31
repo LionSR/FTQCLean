@@ -20,33 +20,33 @@ open ComposableFT FowlerCircuit FowlerCircuit.Sizing
 variable (b : CheckBasis)
 
 example : tvDist (memoryLaw (1 / 1000) (1 / 1000)
-    (shortBlossomDecoder b 140 999999)) (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (shortBlossomDecoder b 140 999999)) (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (short_firstPassage (short_eightStep_per_mille b) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by decide)).trans
       ((show Fits 707 500 999999 40 141 by decide +kernel).envelope
         (by decide) (by decide) (by norm_num))
 
 example : tvDist (memoryLaw (1 / 1000) 0 (shortBlossomDecoder b 64 999999))
-    (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (short_firstPassage (short_sixStep_per_mille b) (by norm_num) le_rfl
     (by norm_num) (by norm_num) (by decide)).trans
       ((show Fits 211 100 999999 40 65 by decide +kernel).envelope
         (by decide) (by decide) (by norm_num))
 
 example : tvDist (memoryLaw (1 / 1000) 0 (blossomDecoder b 79 999999))
-    (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (unit_firstPassage (unit_sixStep_per_mille b) (by norm_num) le_rfl
     (by norm_num) (by norm_num) (by decide)).trans
       ((show Fits 46 25 999999 40 80 by decide +kernel).envelope
         (by decide) (by decide) (by norm_num))
 
 example : tvDist (memoryLaw (1 / 10000) (1 / 10000) (blossomDecoder b 22 999999))
-    (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   unit_tvDist_of_bits (a := 3) (by decide) (by norm_num) (by norm_num) le_rfl
     (by norm_num) (by decide) (by decide +kernel)
 
 example : tvDist (memoryLaw (1 / 100000) (1 / 100000) (blossomDecoder b 13 999999))
-    (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   unit_tvDist_of_bits (a := 5) (by decide) (by norm_num) (by norm_num) le_rfl
     (by norm_num) (by decide) (by decide +kernel)
 

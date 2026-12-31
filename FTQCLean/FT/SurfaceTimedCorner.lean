@@ -26,7 +26,7 @@ namespace Timed
 
 open Relay (RowIndex)
 open Route (marks corner)
-open Bell.LastPulse (weight corner_seen)
+open Bell.LastPulse (corner_seen)
 open Calendar (instant idOf jobTime beginAt)
 
 namespace Strike

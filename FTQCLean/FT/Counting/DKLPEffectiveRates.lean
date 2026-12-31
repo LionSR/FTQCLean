@@ -20,7 +20,7 @@ by counting the faulty locations of the syndrome-measurement circuit that produc
   (distinct mechanisms to distinct locations). This is DKLP's "the mechanism occurs if one of
   these locations is faulty"; the Pauli fault at each location may be chosen adversarially,
   since `att` is an arbitrary function of the faulty set.
-* `HookPairs.isLocalStochastic_patternLaw_of_attribution`: **the count of faulty locations,
+* `HookPairs.isLocalStochastic_fiberWeight_of_attribution`: **the count of faulty locations,
   without higher orders.** If the circuit faults are local stochastic with rates `p`, the fired
   mechanisms are local stochastic with rates `∑_{l ∈ gen m} p l`. DKLP's "`+ h.o.`" disappears:
   the linear count is an upper bound for the local stochastic rate, not an approximation.
@@ -74,17 +74,17 @@ def IsAttribution (gen : M → Finset Loc) (att : Finset Loc → Finset M) : Pro
 faulty set of circuit locations is local stochastic with rates `p` and the fired mechanisms are
 attributed to faulty locations of their generating sets, the law of the fired mechanisms is local
 stochastic with rate `∑_{l ∈ gen m} p l` for the mechanism `m`. -/
-theorem isLocalStochastic_patternLaw_of_attribution {w : Finset Loc → ℝ} {p : Loc → ℝ}
+theorem isLocalStochastic_fiberWeight_of_attribution {w : Finset Loc → ℝ} {p : Loc → ℝ}
     (hw : IsLocalStochastic w p) (gen : M → Finset Loc) (att : Finset Loc → Finset M)
     (hatt : IsAttribution gen att) :
-    IsLocalStochastic (patternLaw att w) fun m => ∑ l ∈ gen m, p l where
+    IsLocalStochastic (fiberWeight att w) fun m => ∑ l ∈ gen m, p l where
   nonneg P := sum_nonneg fun Φ _ => hw.nonneg Φ
   sum_eq_one := by
-    simp only [patternLaw]
+    simp only [fiberWeight]
     rw [sum_fiberwise univ att w, hw.sum_eq_one]
   sum_superset_le S := by
     classical
-    rw [sum_patternLaw att w (fun P => S ⊆ P)]
+    rw [sum_fiberWeight_filter att w (fun P => S ⊆ P)]
     -- the choices of one generating location for each mechanism of `S`
     set C := (S.pi gen).filter fun c =>
       Function.Injective fun x : {a // a ∈ S} => c x.val x.property
@@ -213,10 +213,10 @@ theorem isLocalStochastic_dklpRate {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
     (gen : DKLPHooks L T → Finset Loc)
     (hgen : ∀ m k, #((gen m).filter fun l => kind l = k) ≤ count m k)
     (att : Finset Loc → Finset (DKLPHooks L T)) (hatt : HookPairs.IsAttribution gen att) :
-    IsLocalStochastic (HookPairs.patternLaw att w)
+    IsLocalStochastic (fiberWeight att w)
       (dklpRate (DKLPRegion.pSingle pC ps) (DKLPRegion.qSingle pp pC ps pm)
         (DKLPRegion.pHook pC ps) (DKLPRegion.qHook pC ps)) :=
-  (HookPairs.isLocalStochastic_patternLaw_of_attribution hw gen att hatt).mono fun m =>
+  (HookPairs.isLocalStochastic_fiberWeight_of_attribution hw gen att hatt).mono fun m =>
     sum_gen_le hpp hpC hps hpm kind m (gen m) (hgen m)
 
 end DKLPRates
@@ -308,6 +308,6 @@ theorem prob_logicalFailure_le_dklpLocations {Loc : Type*} [Fintype Loc] [Decida
       90000 * T * L ^ 2 * (199 / 200) ^ (L - 1) := by
   have noise := DKLPRates.isLocalStochastic_dklpRate hpp hpC hps hpm kind hw gen hgen att hatt
   have b := prob_logicalFailure_le_dklpPrinted hL cut hpp hpC hps hpm noise pat hpat hq hprep
-  rwa [HookPairs.sum_patternLaw att w (fun F => logicalFailure cut 1 1 (pat F) = true)] at b
+  rwa [sum_fiberWeight_filter att w (fun F => logicalFailure cut 1 1 (pat F) = true)] at b
 
 end Toric.Spacetime

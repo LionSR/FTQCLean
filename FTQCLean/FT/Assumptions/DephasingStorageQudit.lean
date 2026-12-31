@@ -2303,16 +2303,19 @@ theorem stateEntropy_tensorMapId_quditDep_ge {d : ℕ} [NeZero d]
     change (tensorMapIdLM Ψ τ).trace = 1; rw [hΨ0.trace_map, hτ1]
   have hB : (partialTraceLeft τ).PosSemidef := hτ.partialTraceLeft
   have hB1 : (partialTraceLeft τ).trace = 1 := by rw [trace_partialTraceLeft, hτ1]
-  have hdep_eq : tensorMapId (replaceMap d 1) τ = siteMixed d ⊗ₖ partialTraceLeft τ := by
+  have hdep_eq : tensorMapId (replaceMap d 1) τ = Matrix.maximallyMixedOn
+      (dA := d) ⊗ₖ partialTraceLeft τ := by
     rw [tensorMapId_replaceMap]
-    simp only [sub_self, Complex.ofReal_zero, zero_smul, zero_add, siteMixed, smul_kronecker]
+    simp only [sub_self, Complex.ofReal_zero, zero_smul, zero_add, Matrix.maximallyMixedOn,
+      smul_kronecker]
     congr 1; push_cast; simp
-  have hdep_psd : (siteMixed d ⊗ₖ partialTraceLeft τ).PosSemidef :=
-    (posSemidef_siteMixed (d := d)).kronecker hB
-  have hdep_tr : (siteMixed d ⊗ₖ partialTraceLeft τ).trace = 1 := by
-    rw [Matrix.trace_kronecker, trace_siteMixed, hB1, mul_one]
+  have hdep_psd : (Matrix.maximallyMixedOn (dA := d) ⊗ₖ partialTraceLeft τ).PosSemidef :=
+    (Matrix.maximallyMixedOn_posSemidef (dA := d)).kronecker hB
+  have hdep_tr : (Matrix.maximallyMixedOn (dA := d) ⊗ₖ partialTraceLeft τ).trace = 1 := by
+    rw [Matrix.trace_kronecker, Matrix.maximallyMixedOn_trace, hB1, mul_one]
   have hmix : tensorMapId N τ =
-      (1 - q) • tensorMapId Ψ τ + q • (siteMixed d ⊗ₖ partialTraceLeft τ) := by
+      (1 - q) • tensorMapId Ψ τ + q • (Matrix.maximallyMixedOn (dA := d) ⊗ₖ partialTraceLeft τ) :=
+        by
     rw [← hdep_eq]
     ext ⟨a, b⟩ ⟨a', b'⟩
     rw [tensorMapId_apply, hN_eq, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply,
@@ -2323,9 +2326,11 @@ theorem stateEntropy_tensorMapId_quditDep_ge {d : ℕ} [NeZero d]
   rw [← hmix] at hconc
   have hunital : stateEntropy τ ≤ stateEntropy (tensorMapId Ψ τ) :=
     stateEntropy_le_of_unital hΨ0 (tensorMapId_one hΨ1) hτ
-  have hk := vonNeumannEntropy_kronecker (posSemidef_siteMixed (d := d)) hB
-    (trace_siteMixed (d := d)) hB1
-  rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, stateEntropy_siteMixed] at hk
+  have hk := vonNeumannEntropy_kronecker (Matrix.maximallyMixedOn_posSemidef (dA := d)) hB
+    (Matrix.maximallyMixedOn_trace (dA := d)) hB1
+  have hm : stateEntropy (Matrix.maximallyMixedOn (dA := d)) = Real.log d :=
+    stateEntropy_maximallyMixed (d := d)
+  rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, hm] at hk
   rw [hk] at hconc
   rw [condEntropy]
   nlinarith

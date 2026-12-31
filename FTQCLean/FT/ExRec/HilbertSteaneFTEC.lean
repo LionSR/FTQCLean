@@ -81,16 +81,9 @@ section LiftI
 
 variable {α β : Type} [Fintype α] [Fintype β] [DecidableEq β]
 
-/-- Two configurations agreeing off the image of `ι`. -/
-def OffImg (ι : α → β) (σ τ : β → F2) : Prop := ∀ b, (∀ a, ι a ≠ b) → σ b = τ b
-
-instance (ι : α → β) (σ τ : β → F2) : Decidable (OffImg ι σ τ) := by
-  unfold OffImg
-  infer_instance
-
 /-- **An operator on the qubits `α` placed on the qubits `ι α`**, the identity elsewhere. -/
 def liftI (ι : α → β) (M : Matrix (α → F2) (α → F2) ℂ) : Matrix (β → F2) (β → F2) ℂ :=
-  Matrix.of fun σ τ => if OffImg ι σ τ then M (σ ∘ ι) (τ ∘ ι) else 0
+  Matrix.of fun σ τ => if F2.EqOffRange ι σ τ then M (σ ∘ ι) (τ ∘ ι) else 0
 
 /-- The configuration `u` on the image of `ι`, `σ` elsewhere. -/
 noncomputable def glueI (ι : α → β) (u : α → F2) (σ : β → F2) : β → F2 :=
@@ -105,13 +98,13 @@ theorem glueI_comp {ι : α → β} (hι : Function.Injective ι) (u : α → F2
   rw [hι h.choose_spec]
 
 omit [Fintype β] in
-theorem offImg_glueI (ι : α → β) (u : α → F2) (σ : β → F2) : OffImg ι (glueI ι u σ) σ := by
+theorem offImg_glueI (ι : α → β) (u : α → F2) (σ : β → F2) : F2.EqOffRange ι (glueI ι u σ) σ := by
   intro b hb
   simp only [glueI]
   rw [dite_eq_right (fun ⟨a, ha⟩ => hb a ha)]
 
 omit [Fintype β] in
-theorem eq_glueI {ι : α → β} {ρ σ : β → F2} (h : OffImg ι ρ σ) :
+theorem eq_glueI {ι : α → β} {ρ σ : β → F2} (h : F2.EqOffRange ι ρ σ) :
     ρ = glueI ι (ρ ∘ ι) σ := by
   funext b
   simp only [glueI]
@@ -119,18 +112,9 @@ theorem eq_glueI {ι : α → β} {ρ σ : β → F2} (h : OffImg ι ρ σ) :
   · rw [Function.comp_apply, hb.choose_spec]
   · exact h b fun a ha => hb ⟨a, ha⟩
 
-omit [Fintype α] [Fintype β] [DecidableEq β] in
-theorem offImg_symm {ι : α → β} {σ τ : β → F2} (h : OffImg ι σ τ) : OffImg ι τ σ :=
-  fun b hb => (h b hb).symm
-
-omit [Fintype α] [Fintype β] [DecidableEq β] in
-theorem offImg_trans {ι : α → β} {σ ρ τ : β → F2} (h : OffImg ι σ ρ) (h' : OffImg ι ρ τ) :
-    OffImg ι σ τ :=
-  fun b hb => (h b hb).trans (h' b hb)
-
 theorem sum_offImg [DecidableEq α] {ι : α → β} (hι : Function.Injective ι) (f : (β → F2) → ℂ)
     (σ : β → F2)
-    (hf : ∀ ρ, f ρ ≠ 0 → OffImg ι ρ σ) : ∑ ρ, f ρ = ∑ u, f (glueI ι u σ) := by
+    (hf : ∀ ρ, f ρ ≠ 0 → F2.EqOffRange ι ρ σ) : ∑ ρ, f ρ = ∑ u, f (glueI ι u σ) := by
   have hinj : Function.Injective fun u : α → F2 => glueI ι u σ := fun u u' h => by
     rw [← glueI_comp hι u σ, ← glueI_comp hι u' σ]
     exact congrArg (· ∘ ι) h
@@ -146,18 +130,18 @@ theorem liftI_mul [DecidableEq α] {ι : α → β} (hι : Function.Injective ι
   ext σ τ
   rw [Matrix.mul_apply]
   simp only [liftI, Matrix.of_apply]
-  by_cases h : OffImg ι σ τ
+  by_cases h : F2.EqOffRange ι σ τ
   · rw [ite_eq_left h, Matrix.mul_apply, sum_offImg hι _ σ (fun ρ hρ => by
       by_contra h'
-      exact hρ (by rw [ite_eq_right (fun h'' => h' (offImg_symm h'')), zero_mul]))]
+      exact hρ (by rw [ite_eq_right (fun h'' => h' (F2.eqOffRange_symm h'')), zero_mul]))]
     refine Finset.sum_congr rfl fun u _ => ?_
-    have h1 : OffImg ι σ (glueI ι u σ) := offImg_symm (offImg_glueI ι u σ)
-    have h2 : OffImg ι (glueI ι u σ) τ := offImg_trans (offImg_glueI ι u σ) h
+    have h1 : F2.EqOffRange ι σ (glueI ι u σ) := F2.eqOffRange_symm (offImg_glueI ι u σ)
+    have h2 : F2.EqOffRange ι (glueI ι u σ) τ := F2.eqOffRange_trans (offImg_glueI ι u σ) h
     rw [ite_eq_left h1, ite_eq_left h2, glueI_comp hι]
   · rw [ite_eq_right h]
     refine (Finset.sum_eq_zero fun ρ _ => ?_).symm
-    by_cases h1 : OffImg ι σ ρ
-    · rw [ite_eq_right (fun h2 => h (offImg_trans h1 h2)), mul_zero]
+    by_cases h1 : F2.EqOffRange ι σ ρ
+    · rw [ite_eq_right (fun h2 => h (F2.eqOffRange_trans h1 h2)), mul_zero]
     · rw [ite_eq_right h1, zero_mul]
 
 theorem liftI_one (ι : α → β) :
@@ -166,10 +150,10 @@ theorem liftI_one (ι : α → β) :
   simp only [liftI, Matrix.of_apply, Matrix.one_apply]
   by_cases h : σ = τ
   · subst h
-    have h1 : OffImg ι σ σ := fun _ _ => rfl
+    have h1 : F2.EqOffRange ι σ σ := fun _ _ => rfl
     simp [h1]
   · rw [ite_eq_right h]
-    by_cases h' : OffImg ι σ τ
+    by_cases h' : F2.EqOffRange ι σ τ
     · rw [ite_eq_left h', ite_eq_right]
       intro he
       apply h
@@ -222,7 +206,7 @@ theorem liftI_piKron {ι : α → β} (hι : Function.Injective ι)
     refine Finset.prod_congr rfl fun a _ => ?_
     rw [dite_choose hι K 1 a]
   have hoff : ∏ b ∈ (univ.image ι)ᶜ, (if h : ∃ a, ι a = b then K h.choose else 1) (σ b) (τ b) =
-      if OffImg ι σ τ then 1 else 0 := by
+      if F2.EqOffRange ι σ τ then 1 else 0 := by
     rw [Finset.prod_congr rfl (g := fun b => if σ b = τ b then (1 : ℂ) else 0) (fun b hb => by
       have hb' : ¬∃ a, ι a = b := fun ⟨a, ha⟩ => by
         simp only [Finset.mem_compl, Finset.mem_image, Finset.mem_univ, true_and] at hb
@@ -399,7 +383,7 @@ theorem xsl_liftI_inl (x x'' : XQ → F2) (A : Matrix Reg Reg ℂ) :
     xsl x x'' (liftI Sum.inl A) = if x = x'' then A else 0 := by
   ext σ τ
   simp only [xsl, liftI, Matrix.of_apply]
-  have e : OffImg Sum.inl (Sum.elim σ x : Reg2) (Sum.elim τ x'') ↔ x = x'' := by
+  have e : F2.EqOffRange Sum.inl (Sum.elim σ x : Reg2) (Sum.elim τ x'') ↔ x = x'' := by
     constructor
     · intro h
       funext p
@@ -449,8 +433,8 @@ theorem elim_comp_ιV (κ : Fin 2) (σ : Reg) (x : XQ → F2) :
   · rfl
 
 theorem offImg_ιV_iff (κ : Fin 2) (σ τ : Reg) (x x' : XQ → F2) :
-    OffImg (ιV κ) (Sum.elim σ x : Reg2) (Sum.elim τ x') ↔
-      OffX κ x x' ∧ OffImg (blkι κ.succ) σ τ := by
+    F2.EqOffRange (ιV κ) (Sum.elim σ x : Reg2) (Sum.elim τ x') ↔
+      OffX κ x x' ∧ F2.EqOffRange (blkι κ.succ) σ τ := by
   constructor
   · intro h
     refine ⟨⟨fun p hp => h (Sum.inr p) fun a ha => hp (ιV_eq_inr ha),
@@ -489,7 +473,7 @@ theorem xsl_liftI_ιV (κ : Fin 2) (x x' : XQ → F2) (N : Matrix Reg Reg ℂ) :
   simp only [xsl, liftI, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, offImg_ιV_iff,
     elim_comp_ιV]
   by_cases h1 : OffX κ x x'
-  · by_cases h2 : OffImg (blkι κ.succ) σ τ
+  · by_cases h2 : F2.EqOffRange (blkι κ.succ) σ τ
     · rw [ite_eq_left ⟨h1, h2⟩, ite_eq_left h1, ite_eq_left h2, one_mul]
       rfl
     · rw [ite_eq_right (fun h => h2 h.2), ite_eq_right h2, mul_zero]
@@ -500,7 +484,7 @@ theorem xsl_liftI_ιV (κ : Fin 2) (x x' : XQ → F2) (N : Matrix Reg Reg ℂ) :
 theorem liftI_blk_colOp (c : Fin 3) (f : (Fin 7 → F2) → ℂ) (y : Fin 7 → F2) :
     liftI (blkι c) (colOp f y) = kr (resetV c f y) 1 := by
   ext σ τ
-  have hoff : OffImg (blkι c) σ τ ↔ (∀ q : Fin 3 × Fin 7, q.1 ≠ c → σ (Sum.inl q) =
+  have hoff : F2.EqOffRange (blkι c) σ τ ↔ (∀ q : Fin 3 × Fin 7, q.1 ≠ c → σ (Sum.inl q) =
       τ (Sum.inl q)) ∧ σ ∘ Sum.inr = τ ∘ Sum.inr := by
     constructor
     · intro h
@@ -515,7 +499,8 @@ theorem liftI_blk_colOp (c : Fin 3) (f : (Fin 7 → F2) → ℂ) (y : Fin 7 → 
         rw [h]
         rfl
       · exact congrFun h2 q
-  change (if OffImg (blkι c) σ τ then (if τ ∘ blkι c = y then f (σ ∘ blkι c) else 0) else 0) =
+  change
+      (if F2.EqOffRange (blkι c) σ τ then (if τ ∘ blkι c = y then f (σ ∘ blkι c) else 0) else 0) =
     (if τ ∘ blkι c = y ∧ ∀ q : Fin 3 × Fin 7, q.1 ≠ c → σ (Sum.inl q) = τ (Sum.inl q) then
       f (σ ∘ blkι c) else 0) * (if σ ∘ Sum.inr = τ ∘ Sum.inr then 1 else 0)
   by_cases h1 : ∀ q : Fin 3 × Fin 7, q.1 ≠ c → σ (Sum.inl q) = τ (Sum.inl q) <;>

@@ -53,7 +53,7 @@ def relabelSympEquiv (e : κ ≃ κ') : Symp κ F2 ≃ Symp κ' F2 where
   right_inv := relabelSymp_symm' e
 
 omit [Fintype κ'] [DecidableEq κ'] in
-theorem relabelMat_mul_mul_conjTranspose_apply (e : κ ≃ κ') (A : Op κ) (t t' : κ' → F2) :
+theorem relabelMat_mul_mul_conjTranspose_apply (e : κ ≃ κ') (A : QubitOp κ) (t t' : κ' → F2) :
     (relabelMat e * A * (relabelMat e)ᴴ) t t' = A (t ∘ e) (t' ∘ e) := by
   simp only [Matrix.mul_apply, conjTranspose_apply, relabelMat, Matrix.of_apply]
   rw [Finset.sum_eq_single (t' ∘ e)]
@@ -80,7 +80,7 @@ theorem conjTranspose_relabelMat_mul (e : κ ≃ κ') :
 omit [DecidableEq κ'] in
 theorem relabelMat_mul_conjTranspose (e : κ ≃ κ') : relabelMat e * (relabelMat e)ᴴ = 1 := by
   ext t t'
-  have h := relabelMat_mul_mul_conjTranspose_apply e (1 : Op κ) t t'
+  have h := relabelMat_mul_mul_conjTranspose_apply e (1 : QubitOp κ) t t'
   rw [Matrix.mul_one] at h
   rw [h]
   have : t ∘ e = t' ∘ e ↔ t = t' :=
@@ -113,7 +113,7 @@ theorem relabelMat_mul_pauli (e : κ ≃ κ') (v : Symp κ F2) :
   simp only [hc, hd]
 
 /-- Relabelling a Pauli channel output: `P_e E_p(ω) P_eᴴ = E_{p ∘ e⁻¹}(P_e ω P_eᴴ)`. -/
-theorem relabelMat_pauliChannel (e : κ ≃ κ') (p : Symp κ F2 → ℝ) (ω : Op κ) :
+theorem relabelMat_pauliChannel (e : κ ≃ κ') (p : Symp κ F2 → ℝ) (ω : QubitOp κ) :
     relabelMat e * pauliChannel p ω * (relabelMat e)ᴴ =
       pauliChannel (fun w => p (relabelSymp e.symm w)) (relabelMat e * ω * (relabelMat e)ᴴ) := by
   have key : ∀ v, relabelMat e * (pauli v * ω * pauli v) * (relabelMat e)ᴴ =
@@ -149,7 +149,7 @@ theorem IsPPTPauli.relabel (e : κ ≃ κ') {p : Symp κ F2 → ℝ} (hp : IsPPT
     simp only [Matrix.mul_assoc]
 
 /-- Relabelling the qubits maps `B_κ` into `B_{κ'}`. -/
-theorem relabel_mem_boundSet (e : κ ≃ κ') {ρ : Op κ} (hρ : ρ ∈ boundSet κ) :
+theorem relabel_mem_boundSet (e : κ ≃ κ') {ρ : QubitOp κ} (hρ : ρ ∈ boundSet κ) :
     relabelMat e * ρ * (relabelMat e)ᴴ ∈ boundSet κ' := by
   have himg : conjLin (relabelMat e) '' pptOutputs κ ⊆ pptOutputs κ' := by
     rintro _ ⟨_, ⟨p, ω, hp, hω, rfl⟩, rfl⟩

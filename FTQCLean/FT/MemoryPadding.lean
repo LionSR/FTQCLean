@@ -23,11 +23,11 @@ namespace IsLocalStochastic
 theorem EventBudget.slice {ι τ : Type*} [Fintype ι] [Fintype τ] [DecidableEq ι]
     [DecidableEq τ] {P : Finset ι → Prop} {p δ : ℝ} (h : EventBudget P p δ)
     {f : ι → τ} (hf : Function.Injective f) :
-    EventBudget (P ∘ Count.slice f) p δ := by
+    EventBudget (P ∘ Fintype.preimage f) p δ := by
   classical
   intro w hw
   have ht := h _ (slice_local hw f hf)
-  rw [sum_mapLaw] at ht
+  rw [sum_fiberWeight_filter] at ht
   exact ht
 
 end IsLocalStochastic
@@ -39,7 +39,7 @@ variable {m n k : ℕ} {S : StabCode (Fin m)} {P : Finset (Fin m) → Prop}
 
 theorem ObstructionCover.pad (h : ObstructionCover S P) (hn : m ≤ n) :
     ∃ (T : StabCode (Fin n)) (f : Fin m ↪ Fin n),
-      T.rank ≤ S.rank + (n - m) ∧ ObstructionCover T (P ∘ slice f) := by
+      T.rank ≤ S.rank + (n - m) ∧ ObstructionCover T (P ∘ Fintype.preimage f) := by
   let e : Fin m ⊕ Fin (n - m) ≃ Fin n :=
     Fintype.equivOfCardEq (by simp [Nat.add_sub_of_le hn])
   let f : Fin m ↪ Fin n := Function.Embedding.inl.trans e.toEmbedding
@@ -58,12 +58,12 @@ theorem ObstructionCover.pad (h : ObstructionCover S P) (hn : m ≤ n) :
   apply (mem_hat_reindex e).mpr
   rw [hat_directSum] at hg ⊢
   refine mem_sumHat.mpr ⟨?_, distGE_iff_symp.mp ha _ (snd_mem_dual hg) ?_⟩
-  · apply correctsErasure_iff_symp.mp (h (slice f U) (slice f V) hu hv)
+  · apply correctsErasure_iff_symp.mp (h (Fintype.preimage f U) (Fintype.preimage f V) hu hv)
     refine ⟨fst_mem_dual hg, mem_supported_iff.mpr (coe_subset.mpr ?_)⟩
     intro i hi
     have hi' : e (.inl i) ∈ (Symp.reindex e w).support := by simpa [fst] using hi
     have hj := coe_subset.mp (mem_supported_iff.mp hmem.2) hi'
-    simp only [mem_union, slice, mem_filter, mem_univ, true_and]
+    simp only [mem_union, Fintype.preimage, mem_filter, mem_univ, true_and]
     exact mem_union.mp hj
   simpa using Nat.lt_succ_of_le (weight_le_card (snd w))
 

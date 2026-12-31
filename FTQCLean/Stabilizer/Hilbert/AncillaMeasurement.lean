@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.TensorSum
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Stabilizer.ConcatDecoding
@@ -14,7 +15,7 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 Hilbert-space semantics of the ancilla circuits with which Gottesman measures Pauli operators and
 error syndromes, and of the discretization of a coherent error by syndrome measurement.
 
-A data register `ι` and an ancilla register `α` form the register `ι ⊕ α`; `joint ψ φ` is the
+A data register `ι` and an ancilla register `α` form the register `ι ⊕ α`; `tensorSum ψ φ` is the
 product state `|ψ⟩ ⊗ |φ⟩` and `ancKet a` the ancilla basis state `|a⟩`. For a single ancilla
 (`α = Unit`) a state is written `branch v₀ v₁ = |0⟩ ⊗ v₀ + |1⟩ ⊗ v₁`, and `ancBranch b` extracts
 the data state of the ancilla outcome `b`; applied to the output of a circuit on `|ψ⟩ ⊗ |0⟩` it
@@ -51,7 +52,7 @@ Section 2.2.2 (Figure 2.1, eq. (2.8)), Section 2.4.1 (eqs. (2.21)–(2.24)), Sec
 
 ## Main definitions
 
-* `AncillaMeas.joint`, `AncillaMeas.ancKet`, `AncillaMeas.branch`, `AncillaMeas.ancBranch`.
+* `tensorSum`, `AncillaMeas.ancKet`, `AncillaMeas.branch`, `AncillaMeas.ancBranch`.
 * `AncillaMeas.ctrlPauli`, `AncillaMeas.pauliMeasCircuit`, `AncillaMeas.faultyPauliMeasCircuit`.
 * `AncillaMeas.cnotList`, `AncillaMeas.parityMap`, `AncillaMeas.parityCheck`,
   `AncillaMeas.synFilter`.
@@ -90,33 +91,9 @@ section Joint
 
 variable {ι α : Type*}
 
-/-- The product state `|ψ⟩ ⊗ |φ⟩` of a data register `ι` and an ancilla register `α`, as a state
-of the joint register `ι ⊕ α`. -/
-def joint (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) : (ι ⊕ α → F2) → ℂ :=
-  fun s => ψ (s ∘ Sum.inl) * φ (s ∘ Sum.inr)
-
 /-- The computational basis state `|a⟩` of the ancilla register. -/
 def ancKet [Fintype α] [DecidableEq α] (a : α → F2) : (α → F2) → ℂ :=
   fun s => if s = a then 1 else 0
-
-theorem joint_add_left (ψ ψ' : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    joint (ψ + ψ') φ = joint ψ φ + joint ψ' φ := by
-  ext s
-  simp [joint, add_mul]
-
-theorem joint_smul_left (c : ℂ) (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    joint (c • ψ) φ = c • joint ψ φ := by
-  ext s
-  simp [joint, mul_assoc]
-
-theorem joint_sub_left (ψ ψ' : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    joint (ψ - ψ') φ = joint ψ φ - joint ψ' φ := by
-  ext s
-  simp [joint, sub_mul]
-
-theorem joint_zero_left (φ : (α → F2) → ℂ) : joint (0 : (ι → F2) → ℂ) φ = 0 := by
-  ext s
-  simp [joint]
 
 variable [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 
@@ -142,11 +119,11 @@ private theorem sumElim_dotProduct_eq {a : ι → F2} {b : α → F2}
   simp [dotProduct, Fintype.sum_sum_type]
 
 /-- A Pauli operator on the data register acts on the data factor of a product state. -/
-theorem toMatrix_inl_mulVec_joint (P : Pauli ι) (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    toMatrix (GenPauli.inl P : Pauli (ι ⊕ α)) *ᵥ joint ψ φ = joint (toMatrix P *ᵥ ψ) φ := by
+theorem toMatrix_inl_mulVec_tensorSum (P : Pauli ι) (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
+    toMatrix (GenPauli.inl P : Pauli (ι ⊕ α)) *ᵥ tensorSum ψ φ = tensorSum (toMatrix P *ᵥ ψ) φ := by
   ext t
   rw [toMatrix_mulVec_apply]
-  simp only [joint]
+  simp only [tensorSum]
   rw [toMatrix_mulVec_apply]
   have hx : (GenPauli.inl P : Pauli (ι ⊕ α)).x = Sum.elim P.x 0 := rfl
   have hz : (GenPauli.inl P : Pauli (ι ⊕ α)).z = Sum.elim P.z 0 := rfl
@@ -161,11 +138,11 @@ theorem toMatrix_inl_mulVec_joint (P : Pauli ι) (ψ : (ι → F2) → ℂ) (φ 
   ring
 
 /-- A Pauli operator on the ancilla register acts on the ancilla factor of a product state. -/
-theorem toMatrix_inr_mulVec_joint (Q : Pauli α) (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
-    toMatrix (GenPauli.inr Q : Pauli (ι ⊕ α)) *ᵥ joint ψ φ = joint ψ (toMatrix Q *ᵥ φ) := by
+theorem toMatrix_inr_mulVec_tensorSum (Q : Pauli α) (ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
+    toMatrix (GenPauli.inr Q : Pauli (ι ⊕ α)) *ᵥ tensorSum ψ φ = tensorSum ψ (toMatrix Q *ᵥ φ) := by
   ext t
   rw [toMatrix_mulVec_apply]
-  simp only [joint]
+  simp only [tensorSum]
   rw [toMatrix_mulVec_apply]
   have hx : (GenPauli.inr Q : Pauli (ι ⊕ α)).x = Sum.elim (0 : ι → F2) Q.x := rfl
   have hz : (GenPauli.inr Q : Pauli (ι ⊕ α)).z = Sum.elim (0 : ι → F2) Q.z := rfl
@@ -249,19 +226,19 @@ theorem branch_ancBranch (Φ : (ι ⊕ Unit → F2) → ℂ) :
   · rw [hs 1 ((F2.eq_zero_or_eq_one _).resolve_left h)]
 
 /-- The branch form is the sum of the product states `|ψ_b⟩ ⊗ |b⟩`. -/
-theorem branch_eq_joint (v₀ v₁ : (ι → F2) → ℂ) :
-    branch v₀ v₁ = joint v₀ (ancKet fun _ => 0) + joint v₁ (ancKet fun _ => 1) := by
+theorem branch_eq_tensorSum (v₀ v₁ : (ι → F2) → ℂ) :
+    branch v₀ v₁ = tensorSum v₀ (ancKet fun _ => 0) + tensorSum v₁ (ancKet fun _ => 1) := by
   ext s
   have h0 : (s ∘ Sum.inr = fun _ : Unit => (0 : F2)) ↔ s anc = 0 :=
     ⟨fun h => congrFun h (), fun h => funext fun u => by cases u; exact h⟩
   have h1 : (s ∘ Sum.inr = fun _ : Unit => (1 : F2)) ↔ s anc = 1 :=
     ⟨fun h => congrFun h (), fun h => funext fun u => by cases u; exact h⟩
-  simp only [branch, Pi.add_apply, joint, ancKet, h0, h1]
+  simp only [branch, Pi.add_apply, tensorSum, ancKet, h0, h1]
   rcases F2.eq_zero_or_eq_one (s anc) with h | h <;> simp [h]
 
 theorem joint_ancKet_zero (ψ : (ι → F2) → ℂ) :
-    joint ψ (ancKet fun _ => 0) = branch ψ 0 := by
-  rw [branch_eq_joint, joint_zero_left, add_zero]
+    tensorSum ψ (ancKet fun _ => 0) = branch ψ 0 := by
+  rw [branch_eq_tensorSum, tensorSum_zero_left, add_zero]
 
 theorem branch_add (v₀ v₁ w₀ w₁ : (ι → F2) → ℂ) :
     branch v₀ v₁ + branch w₀ w₁ = branch (v₀ + w₀) (v₁ + w₁) := by
@@ -312,8 +289,9 @@ theorem toMatrix_Z_anc_mulVec_branch (v₀ v₁ : (ι → F2) → ℂ) :
 theorem toMatrix_inl_mulVec_branch (P : Pauli ι) (v₀ v₁ : (ι → F2) → ℂ) :
     toMatrix (GenPauli.inl P : Pauli (ι ⊕ Unit)) *ᵥ branch v₀ v₁ =
       branch (toMatrix P *ᵥ v₀) (toMatrix P *ᵥ v₁) := by
-  rw [branch_eq_joint, Matrix.mulVec_add, toMatrix_inl_mulVec_joint, toMatrix_inl_mulVec_joint,
-    branch_eq_joint]
+  rw [branch_eq_tensorSum, Matrix.mulVec_add, toMatrix_inl_mulVec_tensorSum,
+    toMatrix_inl_mulVec_tensorSum,
+    branch_eq_tensorSum]
 
 /-- The Hadamard gate on the ancilla. -/
 theorem hadamard_anc_mulVec_branch (v₀ v₁ : (ι → F2) → ℂ) :
@@ -366,7 +344,7 @@ theorem measProj_one_eq (P : Pauli ι) : measProj P 1 = (1 / 2 : ℂ) • (1 - t
 /-- **The one-ancilla circuit measures `P`** (Gottesman, Figure 3.1, Section 12.1.1,
 Figure 12.1a): on `|ψ⟩ ⊗ |0⟩` the circuit produces `|0⟩ ⊗ (1 + P)ψ/2 + |1⟩ ⊗ (1 - P)ψ/2`. -/
 theorem pauliMeasCircuit_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
-    pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0) =
+    pauliMeasCircuit P *ᵥ tensorSum ψ (ancKet fun _ => 0) =
       branch (measProj P 0 *ᵥ ψ) (measProj P 1 *ᵥ ψ) := by
   rw [pauliMeasCircuit, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, joint_ancKet_zero,
     hadamard_anc_mulVec_branch, ctrlPauli_mulVec_branch, hadamard_anc_mulVec_branch,
@@ -381,15 +359,15 @@ theorem pauliMeasCircuit_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
 
 /-- The same output as a superposition of product states: `∑_b ((1 + (-1)^b P)/2) ψ ⊗ |b⟩`. -/
 theorem pauliMeasCircuit_mulVec_eq_sum (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
-    pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0) =
-      ∑ b : F2, joint (measProj P b *ᵥ ψ) (ancKet fun _ => b) := by
-  rw [pauliMeasCircuit_mulVec, branch_eq_joint, F2.sum_eq]
+    pauliMeasCircuit P *ᵥ tensorSum ψ (ancKet fun _ => 0) =
+      ∑ b : F2, tensorSum (measProj P b *ᵥ ψ) (ancKet fun _ => b) := by
+  rw [pauliMeasCircuit_mulVec, branch_eq_tensorSum, F2.sum_eq]
 
 /-- **Kraus operators of the one-ancilla circuit.** The data state left by the ancilla outcome
 `b` is `(1 + (-1)^b P) ψ / 2`: the Kraus operators of the circuit are the projectors
 `(I ± P)/2` (Gottesman, Section 12.1.1). -/
 theorem ancBranch_pauliMeasCircuit (P : Pauli ι) (ψ : (ι → F2) → ℂ) (b : F2) :
-    ancBranch b (pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0)) = measProj P b *ᵥ ψ := by
+    ancBranch b (pauliMeasCircuit P *ᵥ tensorSum ψ (ancKet fun _ => 0)) = measProj P b *ᵥ ψ := by
   rw [pauliMeasCircuit_mulVec]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
 
@@ -403,8 +381,8 @@ theorem conjTranspose_measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b :
 `‖(1 ± P) ψ / 2‖²` of the two ancilla outcomes add up to `‖ψ‖²`. -/
 theorem sum_star_ancBranch_pauliMeasCircuit {P : Pauli ι} (hP : P.IsHermitian)
     (ψ : (ι → F2) → ℂ) :
-    ∑ b : F2, star (ancBranch b (pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0))) ⬝ᵥ
-        ancBranch b (pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0)) = star ψ ⬝ᵥ ψ := by
+    ∑ b : F2, star (ancBranch b (pauliMeasCircuit P *ᵥ tensorSum ψ (ancKet fun _ => 0))) ⬝ᵥ
+        ancBranch b (pauliMeasCircuit P *ᵥ tensorSum ψ (ancKet fun _ => 0)) = star ψ ⬝ᵥ ψ := by
   simp only [ancBranch_pauliMeasCircuit, Matrix.star_mulVec_dotProduct_mulVec,
     conjTranspose_measProj_mul_self hP]
   rw [F2.sum_eq, ← dotProduct_add, ← Matrix.add_mulVec, Pauli.measProj_zero_add_measProj_one,
@@ -415,7 +393,7 @@ theorem sum_star_ancBranch_pauliMeasCircuit {P : Pauli ι} (hP : P.IsHermitian)
 (Gottesman, Sections 3.3 and 12.1.1). -/
 theorem pauliMeasCircuit_mulVec_of_mem {S : Set (Pauli ι)} {P : Pauli ι} {b : F2}
     (h : signed b P ∈ S) {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace S) :
-    pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0) = joint ψ (ancKet fun _ => b) := by
+    pauliMeasCircuit P *ᵥ tensorSum ψ (ancKet fun _ => 0) = tensorSum ψ (ancKet fun _ => b) := by
   have h' : signed (b + 1 + 1) P ∈ S := by
     rwa [add_assoc, show (1 : F2) + 1 = 0 from rfl, add_zero]
   have hb := measProj_mulVec_of_mem h hψ
@@ -424,7 +402,7 @@ theorem pauliMeasCircuit_mulVec_of_mem {S : Set (Pauli ι)} {P : Pauli ι} {b : 
   · rw [hb]
   · intro c hc
     have hc' : c = b + 1 := (by decide : ∀ b c : F2, c ≠ b → c = b + 1) b c hc
-    rw [hc', hb1, joint_zero_left]
+    rw [hc', hb1, tensorSum_zero_left]
 
 /-- The circuit of Figure 12.1b: the controlled-`P = R L` gate is performed as the controlled-`L`
 gates followed by the controlled-`R` gates, and a bit flip `X` hits the ancilla in between. -/
@@ -438,9 +416,9 @@ controlled-`L` and the controlled-`R` gates has the same effect as the ideal mea
 data qubit acted on after the fault receives an error (Gottesman, Section 12.1.1). -/
 theorem faultyPauliMeasCircuit_mulVec {L R : Pauli ι} (hR : R.IsHermitian)
     (ψ : (ι → F2) → ℂ) :
-    faultyPauliMeasCircuit L R *ᵥ joint ψ (ancKet fun _ => 0) =
+    faultyPauliMeasCircuit L R *ᵥ tensorSum ψ (ancKet fun _ => 0) =
       toMatrix (Z anc) *ᵥ (toMatrix (GenPauli.inl R : Pauli (ι ⊕ Unit)) *ᵥ
-        (pauliMeasCircuit (R * L) *ᵥ joint ψ (ancKet fun _ => 0))) := by
+        (pauliMeasCircuit (R * L) *ᵥ tensorSum ψ (ancKet fun _ => 0))) := by
   have hRR : ∀ v : (ι → F2) → ℂ, toMatrix R *ᵥ (toMatrix R *ᵥ v) = v := fun v => by
     rw [Matrix.mulVec_mulVec, toMatrix_mul_self_of_isHermitian hR, Matrix.one_mulVec]
   rw [pauliMeasCircuit_mulVec, faultyPauliMeasCircuit, ← Matrix.mulVec_mulVec,
@@ -460,7 +438,7 @@ theorem faultyPauliMeasCircuit_mulVec {L R : Pauli ι} (hR : R.IsHermitian)
 error `R` applied to the state the ideal measurement of `R L` leaves. -/
 theorem ancBranch_faultyPauliMeasCircuit {L R : Pauli ι} (hR : R.IsHermitian)
     (ψ : (ι → F2) → ℂ) (b : F2) :
-    ancBranch b (faultyPauliMeasCircuit L R *ᵥ joint ψ (ancKet fun _ => 0)) =
+    ancBranch b (faultyPauliMeasCircuit L R *ᵥ tensorSum ψ (ancKet fun _ => 0)) =
       (-1 : ℂ) ^ b.val • (toMatrix R *ᵥ (measProj (R * L) b *ᵥ ψ)) := by
   rw [faultyPauliMeasCircuit_mulVec hR, pauliMeasCircuit_mulVec, toMatrix_inl_mulVec_branch,
     toMatrix_Z_anc_mulVec_branch]
@@ -474,10 +452,10 @@ the ancilla right after the first controlled-`X` leaves the error `X` on the oth
 qubits: a single fault produces a weight-five data error. -/
 theorem faultyPauliMeasCircuit_ofX_six (ψ : (Fin 6 → F2) → ℂ) :
     faultyPauliMeasCircuit (X 0) (GenPauli.ofX ![0, 1, 1, 1, 1, 1]) *ᵥ
-        joint ψ (ancKet fun _ => 0) =
+        tensorSum ψ (ancKet fun _ => 0) =
       toMatrix (Z anc) *ᵥ (toMatrix (GenPauli.inl (GenPauli.ofX ![0, 1, 1, 1, 1, 1]) :
         Pauli (Fin 6 ⊕ Unit)) *ᵥ
-        (pauliMeasCircuit (GenPauli.ofX 1) *ᵥ joint ψ (ancKet fun _ => 0))) ∧
+        (pauliMeasCircuit (GenPauli.ofX 1) *ᵥ tensorSum ψ (ancKet fun _ => 0))) ∧
     (GenPauli.ofX ![0, 1, 1, 1, 1, 1] : Pauli (Fin 6)).weight = 5 := by
   have h : (GenPauli.ofX ![0, 1, 1, 1, 1, 1] : Pauli (Fin 6)) * X 0 = GenPauli.ofX 1 := by
     decide
@@ -559,7 +537,7 @@ def synFilter (l : List (ι × α)) (a : α → F2) (ψ : (ι → F2) → ℂ) :
 `|ψ⟩ ⊗ |0⟩` the circuit produces `∑_a |ψ_a⟩ ⊗ |a⟩`, where `ψ_a` is the part of `ψ` on the data
 strings with parities `a`. -/
 theorem cnotList_mulVec_joint (l : List (ι × α)) (ψ : (ι → F2) → ℂ) :
-    cnotList l *ᵥ joint ψ (ancKet 0) = ∑ a, joint (synFilter l a ψ) (ancKet a) := by
+    cnotList l *ᵥ tensorSum ψ (ancKet 0) = ∑ a, tensorSum (synFilter l a ψ) (ancKet a) := by
   ext s
   rw [cnotList_mulVec_apply, Finset.sum_apply, Fintype.sum_eq_single (s ∘ Sum.inr)]
   · have h1 : (s + Sum.elim (0 : ι → F2) (parityMap l (s ∘ Sum.inl))) ∘ Sum.inl = s ∘ Sum.inl := by
@@ -576,10 +554,10 @@ theorem cnotList_mulVec_joint (l : List (ι × α)) (ψ : (ι → F2) → ℂ) :
       · intro h
         ext j
         simp [h, F2.add_self]
-    simp only [joint, ancKet, synFilter, h1, h2, hiff]
+    simp only [tensorSum, ancKet, synFilter, h1, h2, hiff]
     split_ifs <;> simp
   · intro a ha
-    simp [joint, ancKet, Ne.symm ha]
+    simp [tensorSum, ancKet, Ne.symm ha]
 
 /-- The `Z`-type parity checks measured by `cnotList l`: the check of the ancilla `j` acts on the
 data qubits wired to `j` (with multiplicity). -/
@@ -640,11 +618,11 @@ theorem synFilter_of_mem_syndromeSpace {l : List (ι × α)} {a' : α → F2} {�
 and leaves the data unchanged (Gottesman, Section 2.2.2 and Figure 5.1). -/
 theorem cnotList_mulVec_joint_of_mem_syndromeSpace {l : List (ι × α)} {a' : α → F2}
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ syndromeSpace (parityCheck l) a') :
-    cnotList l *ᵥ joint ψ (ancKet 0) = joint ψ (ancKet a') := by
+    cnotList l *ᵥ tensorSum ψ (ancKet 0) = tensorSum ψ (ancKet a') := by
   rw [cnotList_mulVec_joint, Fintype.sum_eq_single a']
   · simp only [synFilter_of_mem_syndromeSpace hψ, ↓reduceIte]
   · intro a ha
-    simp only [synFilter_of_mem_syndromeSpace hψ, ha, ↓reduceIte, joint_zero_left]
+    simp only [synFilter_of_mem_syndromeSpace hψ, ha, ↓reduceIte, tensorSum_zero_left]
 
 /-- **Figure 5.1: one ancilla in `|0⟩` and `CNOT`s from the data measure the parity check
 `Z^h`.** With a single ancilla the data state of the outcome `b` is `(1 + (-1)^b Z^h) ψ / 2`:
@@ -766,8 +744,8 @@ state `E ψ` unchanged: the measurement learns the error without learning (or di
 encoded state (Gottesman, Section 2.2.2). -/
 theorem cnotList_bitFlipWiring_mulVec {ψ : (Fin 3 → F2) → ℂ}
     (hψ : ψ ∈ BitFlip3.code.codeSpace) (E : Pauli (Fin 3)) :
-    cnotList bitFlipWiring *ᵥ joint (toMatrix E *ᵥ ψ) (ancKet 0) =
-      joint (toMatrix E *ᵥ ψ)
+    cnotList bitFlipWiring *ᵥ tensorSum (toMatrix E *ᵥ ψ) (ancKet 0) =
+      tensorSum (toMatrix E *ᵥ ψ)
         (ancKet (syndrome (fun j => (GenPauli.ofZ (BitFlip3.checkVec j) : Pauli (Fin 3))) E)) := by
   refine cnotList_mulVec_joint_of_mem_syndromeSpace ?_
   rw [parityCheck_bitFlipWiring]
@@ -886,7 +864,7 @@ the error-correction circuit produces before the ancillas are measured (Gottesma
 `cnotList_mulVec_joint` is this map for `Z`-type checks. -/
 noncomputable def extract {r : ℕ} (M : Fin r → Pauli ι) (ψ : (ι → F2) → ℂ) :
     (ι ⊕ Fin r → F2) → ℂ :=
-  ∑ s, joint (synProj M s *ᵥ ψ) (ancKet s)
+  ∑ s, tensorSum (synProj M s *ᵥ ψ) (ancKet s)
 
 variable {S : StabCode ι} {r : ℕ} {M : Fin r → Pauli ι}
 
@@ -911,14 +889,14 @@ theorem synProj_mulVec_rot (hM : S.IsGeneratedBy M) {ψ : (ι → F2) → ℂ}
 theorem extract_rot (hM : S.IsGeneratedBy M) {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ S.codeSpace)
     (θ : ℝ) (i : ι) :
     extract M (Clifford.rot θ i *ᵥ ψ) =
-      (Real.cos θ : ℂ) • joint ψ (ancKet 0) -
-        (Complex.I * Real.sin θ) • joint (toMatrix (Z i) *ᵥ ψ) (ancKet (syndrome M (Z i))) := by
-  simp only [extract, synProj_mulVec_rot hM hψ, joint_sub_left, Finset.sum_sub_distrib]
+      (Real.cos θ : ℂ) • tensorSum ψ (ancKet 0) -
+        (Complex.I * Real.sin θ) • tensorSum (toMatrix (Z i) *ᵥ ψ) (ancKet (syndrome M (Z i))) := by
+  simp only [extract, synProj_mulVec_rot hM hψ, tensorSum_sub_left, Finset.sum_sub_distrib]
   congr 1
-  · rw [Fintype.sum_eq_single 0 (fun s hs => by simp [hs, joint_zero_left])]
-    simp [joint_smul_left]
-  · rw [Fintype.sum_eq_single (syndrome M (Z i)) (fun s hs => by simp [hs, joint_zero_left])]
-    simp [joint_smul_left]
+  · rw [Fintype.sum_eq_single 0 (fun s hs => by simp [hs, tensorSum_zero_left])]
+    simp [tensorSum_smul_left]
+  · rw [Fintype.sum_eq_single (syndrome M (Z i)) (fun s hs => by simp [hs, tensorSum_zero_left])]
+    simp [tensorSum_smul_left]
 
 private theorem star_smul_dotProduct_smul (c : ℂ) (v : (ι → F2) → ℂ) :
     star (c • v) ⬝ᵥ (c • v) = (star c * c) * (star v ⬝ᵥ v) := by
@@ -985,7 +963,7 @@ theorem synFilter_mem_syndromeSpace {α : Type*} [Fintype α] [DecidableEq α]
 `|ψ⟩ ⊗ |0…0⟩`, `cnotList l` produces `extract (parityCheck l) ψ` (Gottesman, Figures 2.1 and 5.1
 and eq. (2.22)). -/
 theorem cnotList_mulVec_joint_eq_extract {r : ℕ} (l : List (ι × Fin r)) (ψ : (ι → F2) → ℂ) :
-    cnotList l *ᵥ joint ψ (ancKet 0) = extract (parityCheck l) ψ := by
+    cnotList l *ᵥ tensorSum ψ (ancKet 0) = extract (parityCheck l) ψ := by
   have hsum : ψ = ∑ a', synFilter l a' ψ := by
     ext x
     simp [synFilter, Finset.sum_apply]

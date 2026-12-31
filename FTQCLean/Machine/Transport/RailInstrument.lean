@@ -53,7 +53,7 @@ theorem project (z y : B → F2) :
   simpa [hne, Matrix.one_apply] using select_entry 1 z y u v
 
 theorem restored {n : ℕ} {G : Fin n → FlatCircuit A}
-    {L : Fin n → List (Quantum.Op (A ⊕ B))}
+    {L : Fin n → List (QubitOp (A ⊕ B))}
     {fresh : B → F2} (h : ∀ i, Carries (zeroOp (G i)) (L i) fresh) :
     evolve (fun i => total (L i)) * (select A fresh)ᴴ =
       (select A fresh)ᴴ * zeroOp (Cat.layers G) := by
@@ -116,7 +116,7 @@ theorem returns (y : Raw J K V s) :
 /-- A row resolving the recorded bits and the two registers which
 are traced out at the end. The only control using these bits in the
 ideal instrument is the classical Pauli frame. -/
-def data (y : Raw J K V s) (w : B → F2) (z : Raw J K V s) : Quantum.Op Q :=
+def data (y : Raw J K V s) (w : B → F2) (z : Raw J K V s) : QubitOp Q :=
   select Q z * (select A w * (L.branch y * initAncilla .inl 0))
 
 theorem data_eq (hτ : ∀ j, τ j ≠ j) (y : Raw J K V s) (w : B → F2) (z : Raw J K V s) :
@@ -130,7 +130,7 @@ theorem data_eq (hτ : ∀ j, τ j ≠ j) (y : Raw J K V s) (w : B → F2) (z : 
 
 /-- Every matrix, every syndrome, with both discarded registers summed
 out. No return to a designated word is required by this map. -/
-theorem projective (hτ : ∀ j, τ j ≠ j) (σ : J ⊕ K → F2) (ρ : Quantum.Op Q) :
+theorem projective (hτ : ∀ j, τ j ≠ j) (σ : J ⊕ K → F2) (ρ : QubitOp Q) :
     ∑ y ∈ univ.filter (fun y => syndrome D.p D.a D.B y = σ),
       ∑ w, ∑ z, update D.p D.a D.b y * L.data y w z * ρ *
         (update D.p D.a D.b y * L.data y w z)ᴴ = sector D.A D.B σ * ρ * sector D.A D.B σ := by

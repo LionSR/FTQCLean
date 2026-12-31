@@ -57,7 +57,7 @@ private theorem crossings_biUnion (E : List Link) (G : Finset β) (U : β → Fi
 
 /-- Each data site lies in a unique part of a light partition. -/
 theorem Light.label (hf : Light pos d F univ) :
-    ∃ f : ι → ↥F, ∀ i, block f i = sites pos i.val := by
+    ∃ f : ι → ↥F, ∀ i, Fintype.fiber f i = sites pos i.val := by
   classical
   have hl (j : ι) : ∃ i : ↥F, j ∈ sites pos i.val := by
     have hj : j ∈ F.biUnion (sites pos) := hf.cover.symm ▸ mem_univ _
@@ -66,7 +66,7 @@ theorem Light.label (hf : Light pos d F univ) :
   choose f h using hl
   refine ⟨f, fun i => ?_⟩
   ext j
-  rw [mem_block]
+  rw [Fintype.mem_fiber]
   constructor
   · exact fun h' => h' ▸ h j
   intro hj
@@ -75,10 +75,10 @@ theorem Light.label (hf : Light pos d F univ) :
     (fun he => h' (Subtype.ext he))) (h j) hj
 
 private theorem sum_merged_le (E : List Link) (c : ↥F → Fin k) :
-    (∑ a, crossings E ((block c a).biUnion Subtype.val)) ≤ ∑ U ∈ F, crossings E U := by
-  refine (sum_le_sum fun a _ => crossings_biUnion E (block c a) Subtype.val).trans ?_
+    (∑ a, crossings E ((Fintype.fiber c a).biUnion Subtype.val)) ≤ ∑ U ∈ F, crossings E U := by
+  refine (sum_le_sum fun a _ => crossings_biUnion E (Fintype.fiber c a) Subtype.val).trans ?_
   rw [← sum_biUnion (pairwiseDisjoint_block c univ)]
-  have hc : univ.biUnion (block c) = univ := by ext; simp
+  have hc : univ.biUnion (Fintype.fiber c) = univ := by ext; simp
   rw [hc, ← sum_attach F]
   exact le_rfl
 
@@ -91,20 +91,21 @@ theorem Light.grouped (hf : Light pos d F univ) (E : List Link) (hd : C.DistGE d
       (k - 2 * w) * C.numLogical ≤ k * ∑ a, C.cutEbits (sites pos (V a)) ∧
       (∑ a, crossings E (V a)) ≤ ∑ U ∈ F, crossings E U := by
   obtain ⟨f, hf'⟩ := hf.label
-  have hc (i : ↥F) : C.IsCorrectable (block f i : Set ι) := by
+  have hc (i : ↥F) : C.IsCorrectable (Fintype.fiber f i : Set ι) := by
     rw [hf' i]
     exact isCorrectable_of_card_lt hd _ (hf.small i.val i.property)
   obtain ⟨c, hm⟩ := exists_coarsening_cutEbits hM f hc
     (fun j => card_image_le.trans (hw j)) hk
-  have he (a : Fin k) : block (c ∘ f) a = sites pos ((block c a).biUnion Subtype.val) := by
+  have he (a : Fin k) : Fintype.fiber (c ∘ f) a = sites pos ((Fintype.fiber c a).biUnion
+      Subtype.val) := by
     ext j
-    simp only [mem_block, Function.comp_apply, mem_sites, mem_biUnion]
+    simp only [Fintype.mem_fiber, Function.comp_apply, mem_sites, mem_biUnion]
     constructor
-    · exact fun ha => ⟨_, ha, mem_sites.mp ((hf' (f j)) ▸ mem_block.mpr rfl)⟩
+    · exact fun ha => ⟨_, ha, mem_sites.mp ((hf' (f j)) ▸ Fintype.mem_fiber.mpr rfl)⟩
     rintro ⟨i, hi, hj⟩
-    have hj' : j ∈ block f i := by rw [hf' i]; exact mem_sites.mpr hj
-    rwa [mem_block.mp hj']
-  refine ⟨fun a => (block c a).biUnion Subtype.val, ?_, sum_merged_le E c⟩
+    have hj' : j ∈ Fintype.fiber f i := by rw [hf' i]; exact mem_sites.mpr hj
+    rwa [Fintype.mem_fiber.mp hj']
+  refine ⟨fun a => (Fintype.fiber c a).biUnion Subtype.val, ?_, sum_merged_le E c⟩
   simp only [he] at hm
   exact (Nat.mul_le_mul_left _ (C.numLogical_le_sum_block_cutEbits f hc)).trans hm
 

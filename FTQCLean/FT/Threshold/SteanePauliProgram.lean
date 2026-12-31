@@ -63,20 +63,20 @@ variable {Ref Out : Type*} [Fintype Ref] [DecidableEq Out]
 structure Input (Ref : Type*) [Fintype Ref] where
   ket : Ref → State
   encoded : ∀ t, ket t ∈ Encoded
-  normalized : ∑ t, mass (ket t) = 1
+  normalized : ∑ t, vecNormSq (ket t) = 1
 
 /-- Classical postprocessing of the two physical Z records on the final encoded blocks. -/
 noncomputable def readout (decode : Registers → Out) (d : Ref → State) (o : Out) : ℝ :=
   ∑ t, ∑ x : Registers, if decode x = o then Complex.normSq (d t x) else 0
 
 theorem readout_total [Fintype Out] (decode : Registers → Out) (v : Ref → State) :
-    ∑ o, readout decode v o = ∑ t, mass (v t) := by
+    ∑ o, readout decode v o = ∑ t, vecNormSq (v t) := by
   unfold readout
   rw [sum_comm]
   apply sum_congr rfl
   intro t _
   rw [sum_comm]
-  simp [mass]
+  simp [vecNormSq]
 
 noncomputable def logicalOut (decode : Registers → Out) (d : Input Ref) (gs : List Logical) :
     Out → ℝ := readout decode fun t => runLogic gs (d.ket t)
@@ -102,7 +102,7 @@ theorem logical_prob [Fintype Out] (decode : Registers → Out) (d : Input Ref) 
   nonneg o := sum_nonneg fun _ _ => sum_nonneg fun _ _ =>
     ite_nonneg (Complex.normSq_nonneg _) le_rfl
   sum_eq_one := by
-    have unit (v : State) : mass (runLogic gs v) = mass v := by
+    have unit (v : State) : vecNormSq (runLogic gs v) = vecNormSq v := by
       induction gs generalizing v with
       | nil => rfl
       | cons g rest ih => exact (ih (g.run v)).trans (g.mass_eq v)

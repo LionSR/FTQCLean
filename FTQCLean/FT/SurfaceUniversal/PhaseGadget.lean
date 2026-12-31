@@ -52,10 +52,10 @@ theorem Gadget.prob_fails_le {W V : Type} [Fintype W] [Fintype V] [DecidableEq V
     {ν : Finset g.Slot → ℝ} (noise : IsLocalStochastic ν (fun _ => p)) {Ψ : V → ℂ}
     (hΨ : vecNormSq Ψ = 1) :
     ∑ θ with g.fails θ, ν θ.1 * vecNormSq (g.op θ.1 θ.2 *ᵥ Ψ) ≤ β := by
-  have h : pathLaw (fun θ : Finset g.Slot × g.Rec => θ.1)
+  have h : fiberWeight (fun θ : Finset g.Slot × g.Rec => θ.1)
       (fun θ => ν θ.1 * vecNormSq (g.op θ.1 θ.2 *ᵥ Ψ)) = ν := by
     funext S
-    rw [pathLaw, sum_filter, Fintype.sum_prod_type, sum_eq_single S]
+    rw [fiberWeight, sum_filter, Fintype.sum_prod_type, sum_eq_single S]
     · simp only [↓reduceIte]
       rw [← mul_sum, g.complete, hΨ, mul_one]
     · intro F _ hF

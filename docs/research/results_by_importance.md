@@ -21,13 +21,13 @@ and none of this has been refereed.
    postselection, mixing); explicitly the fidelity is at most `(1 + μ)/2` with
    `μ = max_{u≠0} |⟨ψ|W_u|ψ⟩| < 1`. `BoundMagicQudit.wigner_negative_not_distillable_prime`: VFGE's
    question literally, for prime `d ≥ 5` and every non-stabilizer one-qudit target (Weyl
-   eigenvectors are stabilizer states in prime dimension: `proj_mem_pureStab_of_weyl_eigen`).
+   eigenvectors are stabilizer states in prime dimension: `pureProj_mem_pureStab_of_weyl_eigen`).
    `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
    `Quantum/BoundMagicQudit/MultiQudit.lean` closes the multi-qudit gap completely for every odd
    prime `d ≥ 5` and every finite register `κ` (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
    `BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all`, and for every odd prime `d ≥ 3`:
    `BoundMagicQudit.exists_fidelity_gap_mem_boundSet`,
-   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`), covering every pure non-stabilizer target `ψ`
+   `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab`), covering every pure non-stabilizer target `ψ`
    (including multi-qudit Weyl eigenvectors) via constructive Clifford peeling of single-site `Z`
    eigenvectors.
    The counterexample is Yu Luo's (arXiv:2611.41046, unrefereed); the Lean proof is independent and
@@ -2448,7 +2448,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
   decoding subgraph* (edge degree `≤ 2`), check degree `≤ 7`, and *Reduced number of syndrome
   rounds* (`≤ 5r + 7`) directly from surface-code transversal CNOT, fold-`H`, and fold-`S`
   circuits (`docs/paper-gaps/cain25_reduced_rounds.tex` resolved). `DKLPRates.propagate_printedPair` exposes the
-  broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_patternLaw_of_attribution`
+  broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_fiberWeight_of_attribution`
   removes "`+ h.o.`" from local-stochastic attribution and
   `Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear` proves an explicit
   typed-degree threshold on the corrected ENSW toric extraction circuit. Further milestones include
@@ -3110,7 +3110,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     fidelity gap and pure-stabilizer characterization) and every finite register `κ`
     (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
     `wigner_negative_exact_not_distillable_prime_all`, `exists_fidelity_gap_mem_boundSet`,
-    `proj_mem_boundSet_iff_pureStab` in `Quantum/BoundMagicQudit/MultiQudit.lean`);
+    `pureProj_mem_boundSet_iff_pureStab` in `Quantum/BoundMagicQudit/MultiQudit.lean`);
     (2) mixed-dimension qudit bias-preserving continuous-path no-go and iff diagonal
     characterization (`BiasNoGoQudit.isBiasPreserving_iff_perm_mul_diag`,
     `isBiasPreserving_propagated_iff`, `exists_biasPreserving_path_iff_isDiag`, `not_path_quditSUM`,
@@ -3163,7 +3163,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     (3) Reichardt's multi-qubit stabilizer reduction `|ψ⟩⟨ψ| ∈ B_κ ↔ |ψ⟩⟨ψ| ∈ pureStab κ`,
     compactness of `pptOutputs κ` + uniform fidelity gaps, closing the multi-qubit target scope
     restriction in `BoundMagic/Main.lean` (`BoundMagic.isCompact_pptOutputs`,
-    `BoundMagic.pureStab_amp_props`, `BoundMagic.proj_mem_boundSet_iff_pureStab`,
+    `BoundMagic.pureStab_amp_props`, `BoundMagic.pureProj_mem_boundSet_iff_pureStab`,
     `BoundMagic.exists_fidelity_gap_mem_boundSet`, `BoundMagic.bound_magic_all`,
     `BoundMagic.bound_magic_exact_all` in `Quantum/BoundMagic/MultiQubit.lean`);
     and (4) exact closed-form adversarial noise threshold

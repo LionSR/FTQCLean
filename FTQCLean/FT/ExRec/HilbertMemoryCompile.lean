@@ -117,11 +117,12 @@ open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection PauliFrame.ECCi
 section OneQubit
 
 theorem ket0bra_conj_mul (x : F2) :
-    (ket0bra x)ᴴ * ket0bra x = Matrix.diagonal fun a => if a = x then 1 else 0 := by
+    (Matrix.single (0 : F2) x (1 : ℂ))ᴴ * Matrix.single (0 : F2) x
+      (1 : ℂ) = Matrix.diagonal fun a => if a = x then 1 else 0 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    simp [Matrix.mul_apply, conjTranspose_apply, ket0bra]
+    simp [Matrix.mul_apply, Matrix.single_apply]
 
 theorem hZ_conj_mul (o : F2) :
     (hZ o)ᴴ * hZ o = Matrix.diagonal fun a => if a = o then 1 else 0 := by
@@ -132,13 +133,6 @@ theorem hZ_conj_mul (o : F2) :
 
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
   rw [hadM_conjTranspose, hadM_mul_self]
-
-theorem pauliM_unitary (x z : F2) : (xzMat x z)ᴴ * xzMat x z = 1 := by
-  ext s s'
-  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s' with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
-      <;>
-    simp [Matrix.mul_apply, conjTranspose_apply, xzMat, (F2.add_self 1), (ZMod.val_one 2)]
 
 /-- The phase gates `diag(1, i ^ c)` are unitary. -/
 theorem phaseM_unitary (c : ZMod 4) : (phaseM c)ᴴ * phaseM c = 1 := by
@@ -185,7 +179,7 @@ theorem isProj_ketAbra : (KFam.mk F2 ketAbra).IsProj :=
   isProj_of_diag _ (fun x a => a = x) (fun x => ketAbra_conj_mul x)
     (fun a => ⟨a, rfl, fun _ h => h.symm⟩) (fun x => ⟨x, rfl⟩)
 
-theorem isProj_ket0bra : (KFam.mk F2 ket0bra).IsProj :=
+theorem isProj_ket0bra : (KFam.mk F2 (fun x => Matrix.single (0 : F2) x (1 : ℂ))).IsProj :=
   isProj_of_diag _ (fun x a => a = x) (fun x => ket0bra_conj_mul x)
     (fun a => ⟨a, rfl, fun _ h => h.symm⟩) (fun x => ⟨x, rfl⟩)
 
@@ -230,7 +224,7 @@ theorem cxQ_unitary {Q : Type} [Fintype Q] [DecidableEq Q] {q q' : Q} (h : q ≠
     (cxQ q q')ᴴ * cxQ q q' = 1 := by
   ext σ τ
   simp only [Matrix.mul_apply, conjTranspose_apply, cxQ, DepthOne.permM_apply, Matrix.one_apply]
-  rw [Finset.sum_eq_single (cxMap q q' σ) (fun ρ _ hρ => by
+  rw [Finset.sum_eq_single (F2.cnotMap q q' σ) (fun ρ _ hρ => by
       rw [ite_eq_right (fun h' => hρ h')]; simp)
     (fun hm => absurd (mem_univ _) hm)]
   simp only [ite_true, star_one, one_mul]
@@ -240,8 +234,8 @@ theorem cxQ_unitary {Q : Type} [Fintype Q] [DecidableEq Q] {q q' : Q} (h : q ≠
   · rw [ite_eq_right, ite_eq_right hστ]
     intro h'
     apply hστ
-    have := congrArg (cxMap q q') h'
-    rwa [cxMap_cxMap h, cxMap_cxMap h] at this
+    have := congrArg (F2.cnotMap q q') h'
+    rwa [F2.cnotMap_cnotMap h, F2.cnotMap_cnotMap h] at this
 
 end OneQubit
 
@@ -340,7 +334,8 @@ theorem isProj_gateK : ∀ (a : QK Q), a.Valid → ∀ m, (a.op.gateK m).IsProj
   | cx _ _, h, _ => KFam.isProj_unitFam (cxQ_unitary h.ne)
   | measZ q, _, _ => isProj_placeFam1 q isProj_hZ
   | measX q, _, _ => isProj_placeFam1 q isProj_hX
-  | pauli q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (pauliM_unitary (f m).1 (f m).2))
+  | pauli q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (conjTranspose_xzMat_mul_self (f m).1
+      (f m).2))
   | phase q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (phaseM_unitary (f m)))
   | inj q, _, _ => isProj_placeFam1 q isProj_ketAbra
 

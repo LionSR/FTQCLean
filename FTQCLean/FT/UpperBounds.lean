@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.Assumptions.FreshAncilla
 import QICLean.Analysis.TraceNorm.TraceNormContractivity
 import Mathlib.Algebra.Order.Chebyshev
@@ -108,9 +109,6 @@ open scoped ComplexOrder MatrixOrder
 
 namespace UpperBounds
 
-/-- Operators on the register of the qubits `ι`, in the computational basis `ι → ZMod 2`. -/
-abbrev Op (ι : Type) := Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-! ## The twirl as a map on observables -/
@@ -119,7 +117,7 @@ section TwirlDual
 
 /-- The trace pairing `Tr (A * twirl i B)` in coordinates: a sum over pairs of basis states
 agreeing at `i` of the averages of `A` and `B`. -/
-theorem trace_mul_twirl_eq_sum (i : ι) (A B : Op ι) :
+theorem trace_mul_twirl_eq_sum (i : ι) (A B : QubitOp ι) :
     (A * twirl i B).trace =
       ∑ x, ∑ y, if x i = y i then avg i A x y * avg i B y x else 0 := by
   have h1 : (A * twirl i B).trace =
@@ -148,7 +146,7 @@ theorem trace_mul_twirl_eq_sum (i : ι) (A B : Op ι) :
 /-- **The twirl is self-adjoint** for the trace pairing: `Tr (A twirl_i(B)) = Tr (twirl_i(A) B)`.
 In the Heisenberg picture, replacing qubit `i` by the maximally mixed state acts on an
 observable by the same twirl. -/
-theorem trace_mul_twirl (i : ι) (A B : Op ι) :
+theorem trace_mul_twirl (i : ι) (A B : QubitOp ι) :
     (A * twirl i B).trace = (twirl i A * B).trace := by
   rw [trace_mul_twirl_eq_sum, trace_mul_comm, trace_mul_twirl_eq_sum]
   rw [sum_comm]
@@ -159,13 +157,13 @@ theorem trace_mul_twirl (i : ι) (A B : Op ι) :
 
 omit [Fintype ι] in
 /-- The twirl is the depolarizing map of strength `q = 1`. -/
-theorem twirl_eq_depolSite_one (i : ι) (X : Op ι) : twirl i X = depolSite 1 i X := by
+theorem twirl_eq_depolSite_one (i : ι) (X : QubitOp ι) : twirl i X = depolSite 1 i X := by
   simp [depolSite_apply]
 
 omit [Fintype ι] in
 /-- The twirl of a positive semidefinite matrix is positive semidefinite: it is the depolarizing
 channel of eq. (1.20) with `p = 3 / 4`. -/
-theorem posSemidef_twirl [Finite ι] (i : ι) {M : Op ι} (hM : M.PosSemidef) :
+theorem posSemidef_twirl [Finite ι] (i : ι) {M : QubitOp ι} (hM : M.PosSemidef) :
     (twirl i M).PosSemidef := by
   have := Fintype.ofFinite ι
   have h := map_siteKraus_depolarizingChannel (p := 3 / 4) (by norm_num) (by norm_num) i M
@@ -174,20 +172,20 @@ theorem posSemidef_twirl [Finite ι] (i : ι) {M : Op ι} (hM : M.PosSemidef) :
   exact KrausFamily.map_posSemidef _ hM
 
 /-- The depolarizing map is self-adjoint for the trace pairing. -/
-theorem trace_mul_depolSite (q : ℝ) (i : ι) (A B : Op ι) :
+theorem trace_mul_depolSite (q : ℝ) (i : ι) (A B : QubitOp ι) :
     (A * depolSite q i B).trace = (depolSite q i A * B).trace := by
   simp only [depolSite_apply, Matrix.mul_add, Matrix.add_mul, trace_add, Matrix.mul_smul,
     Matrix.smul_mul, trace_smul, trace_mul_twirl]
 
 omit [Fintype ι] in
 /-- Depolarizing one qubit commutes with depolarizing a list of qubits. -/
-theorem depolSite_depolList (q : ℝ) (i : ι) (l : List ι) (X : Op ι) :
+theorem depolSite_depolList (q : ℝ) (i : ι) (l : List ι) (X : QubitOp ι) :
     depolSite q i (depolList q l X) = depolList q l (depolSite q i X) := by
   rw [depolSite_apply, depolSite_apply, map_add, map_smul, map_smul, twirl_depolList]
 
 /-- Depolarizing a list of qubits is self-adjoint for the trace pairing. -/
 theorem trace_mul_depolList (q : ℝ) :
-    ∀ (l : List ι) (A B : Op ι), (A * depolList q l B).trace = (depolList q l A * B).trace
+    ∀ (l : List ι) (A B : QubitOp ι), (A * depolList q l B).trace = (depolList q l A * B).trace
   | [], _, _ => rfl
   | i :: l, A, B => by
     simp only [depolList, LinearMap.comp_apply]
@@ -202,18 +200,18 @@ section Locality
 /-- An operator *acts on the qubits `S`* (is `S`-local) when it acts as the identity on every
 other qubit: the twirl of every qubit outside `S` fixes it. Equivalently it has the form
 `A ⊗ I` with `A` an operator on the qubits of `S`. -/
-def IsLocal (S : Finset ι) (M : Op ι) : Prop := ∀ i, i ∉ S → twirl i M = M
+def IsLocal (S : Finset ι) (M : QubitOp ι) : Prop := ∀ i, i ∉ S → twirl i M = M
 
 omit [Fintype ι] in
-theorem IsLocal.mono {S T : Finset ι} {M : Op ι} (h : IsLocal S M) (hST : S ⊆ T) :
+theorem IsLocal.mono {S T : Finset ι} {M : QubitOp ι} (h : IsLocal S M) (hST : S ⊆ T) :
     IsLocal T M :=
   fun i hi => h i fun hS => hi (hST hS)
 
-theorem isLocal_one (S : Finset ι) : IsLocal S (1 : Op ι) := fun i _ => twirl_one i
+theorem isLocal_one (S : Finset ι) : IsLocal S (1 : QubitOp ι) := fun i _ => twirl_one i
 
 omit [Fintype ι] in
 /-- Twirling the qubit `i` of an `S`-local operator gives an operator acting on `S \ {i}`. -/
-theorem IsLocal.twirl_erase {S : Finset ι} {M : Op ι} (h : IsLocal S M) (i : ι) :
+theorem IsLocal.twirl_erase {S : Finset ι} {M : QubitOp ι} (h : IsLocal S M) (i : ι) :
     IsLocal (S.erase i) (twirl i M) := by
   intro j hj
   by_cases hji : j = i
@@ -222,12 +220,12 @@ theorem IsLocal.twirl_erase {S : Finset ι} {M : Op ι} (h : IsLocal S M) (i : �
     rw [twirl_comm, h j hjS]
 
 /-- An operator acting on no qubit is a multiple of the identity. -/
-theorem IsLocal.eq_smul_one_of_empty {M : Op ι} (h : IsLocal ∅ M) : M = M 0 0 • 1 :=
+theorem IsLocal.eq_smul_one_of_empty {M : QubitOp ι} (h : IsLocal ∅ M) : M = M 0 0 • 1 :=
   eq_smul_one_of_forall_twirl_eq fun i => h i (notMem_empty i)
 
 omit [Fintype ι] in
 /-- The operators fixed by the twirl of qubit `i` are those of the form `A ⊗ I_i`. -/
-theorem twirl_eq_self_iff (i : ι) (A : Op ι) :
+theorem twirl_eq_self_iff (i : ι) (A : QubitOp ι) :
     twirl i A = A ↔ ∀ x y, A x y =
       if x i = y i then A (Function.update x i 0) (Function.update y i 0) else 0 := by
   constructor
@@ -283,7 +281,7 @@ theorem sum_ite_update_eq (i : ι) (G : (ι → ZMod 2) → ℂ) (c d : ZMod 2) 
   · rfl
 
 /-- The product of two operators acting trivially on qubit `i` acts trivially on qubit `i`. -/
-theorem twirl_mul_of_eq {i : ι} {A B : Op ι} (hA : twirl i A = A) (hB : twirl i B = B) :
+theorem twirl_mul_of_eq {i : ι} {A B : QubitOp ι} (hA : twirl i A = A) (hB : twirl i B = B) :
     twirl i (A * B) = A * B := by
   rw [twirl_eq_self_iff] at hA hB ⊢
   have hprod : ∀ x y, (A * B) x y = ∑ z, if x i = z i then (if z i = y i then
@@ -325,7 +323,7 @@ theorem twirl_mul_of_eq {i : ι} {A B : Op ι} (hA : twirl i A = A) (hB : twirl 
 
 omit [Fintype ι] in
 /-- The adjoint of an operator acting trivially on qubit `i` acts trivially on qubit `i`. -/
-theorem twirl_conjTranspose_of_eq {i : ι} {A : Op ι} (hA : twirl i A = A) :
+theorem twirl_conjTranspose_of_eq {i : ι} {A : QubitOp ι} (hA : twirl i A = A) :
     twirl i Aᴴ = Aᴴ := by
   rw [twirl_eq_self_iff] at hA ⊢
   intro x y
@@ -358,7 +356,7 @@ theorem sum_ite_sum_update (i : ι) (a : ZMod 2) (F : (ι → ZMod 2) → ℂ) :
   linear_combination (hsplit.symm.trans htot) / 2
 
 /-- **An operator acting trivially on qubit `i` passes through its twirl**, on the left. -/
-theorem twirl_mul_left {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
+theorem twirl_mul_left {i : ι} {A : QubitOp ι} (hA : twirl i A = A) (X : QubitOp ι) :
     twirl i (A * X) = A * twirl i X := by
   have hA' := (twirl_eq_self_iff i A).1 hA
   ext x y
@@ -403,7 +401,7 @@ theorem twirl_mul_left {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
 
 omit [Fintype ι] in
 /-- The twirl commutes with taking adjoints. -/
-theorem twirl_conjTranspose (i : ι) (X : Op ι) : twirl i Xᴴ = (twirl i X)ᴴ := by
+theorem twirl_conjTranspose (i : ι) (X : QubitOp ι) : twirl i Xᴴ = (twirl i X)ᴴ := by
   ext x y
   simp only [twirl_apply, avg, conjTranspose_apply]
   by_cases h : x i = y i
@@ -412,7 +410,7 @@ theorem twirl_conjTranspose (i : ι) (X : Op ι) : twirl i Xᴴ = (twirl i X)ᴴ
   · rw [ite_eq_right h, ite_eq_right (Ne.symm h), star_zero]
 
 /-- An operator acting trivially on qubit `i` passes through its twirl, on the right. -/
-theorem twirl_mul_right {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
+theorem twirl_mul_right {i : ι} {A : QubitOp ι} (hA : twirl i A = A) (X : QubitOp ι) :
     twirl i (X * A) = twirl i X * A := by
   calc twirl i (X * A) = (twirl i (Aᴴ * Xᴴ))ᴴ := by
         rw [← twirl_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose,
@@ -422,12 +420,12 @@ theorem twirl_mul_right {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
         rw [conjTranspose_mul, conjTranspose_conjTranspose, twirl_conjTranspose,
           conjTranspose_conjTranspose]
 
-theorem IsLocal.mul {S : Finset ι} {A B : Op ι} (hA : IsLocal S A) (hB : IsLocal S B) :
+theorem IsLocal.mul {S : Finset ι} {A B : QubitOp ι} (hA : IsLocal S A) (hB : IsLocal S B) :
     IsLocal S (A * B) :=
   fun i hi => twirl_mul_of_eq (hA i hi) (hB i hi)
 
 omit [Fintype ι] in
-theorem IsLocal.conjTranspose {S : Finset ι} {A : Op ι} (hA : IsLocal S A) :
+theorem IsLocal.conjTranspose {S : Finset ι} {A : QubitOp ι} (hA : IsLocal S A) :
     IsLocal S Aᴴ :=
   fun i hi => twirl_conjTranspose_of_eq (hA i hi)
 
@@ -435,7 +433,7 @@ theorem IsLocal.conjTranspose {S : Finset ι} {A : Op ι} (hA : IsLocal S A) :
 def keepOn (S : Finset ι) (x : ι → ZMod 2) : ι → ZMod 2 := fun i => if i ∈ S then x i else 0
 
 /-- The entries of an operator acting trivially on every qubit of `R`. -/
-theorem apply_eq_of_forall_twirl (A : Op ι) :
+theorem apply_eq_of_forall_twirl (A : QubitOp ι) :
     ∀ (R : Finset ι), (∀ i ∈ R, twirl i A = A) → ∀ x y, A x y =
       if ∀ i ∈ R, x i = y i then
         A (fun j => if j ∈ R then 0 else x j) (fun j => if j ∈ R then 0 else y j) else 0 := by
@@ -473,7 +471,7 @@ theorem apply_eq_of_forall_twirl (A : Op ι) :
 
 /-- The entries of an `S`-local operator: `A x y` vanishes unless `x` and `y` agree outside `S`,
 and then only depends on the bits of `x` and `y` in `S`. -/
-theorem IsLocal.apply_eq {S : Finset ι} {A : Op ι} (h : IsLocal S A) (x y : ι → ZMod 2) :
+theorem IsLocal.apply_eq {S : Finset ι} {A : QubitOp ι} (h : IsLocal S A) (x y : ι → ZMod 2) :
     A x y = if ∀ i, i ∉ S → x i = y i then A (keepOn S x) (keepOn S y) else 0 := by
   have hR : ∀ i ∈ Sᶜ, twirl i A = A := fun i hi => h i (mem_compl.1 hi)
   have hk : ∀ z : ι → ZMod 2, (fun j => if j ∉ S then 0 else z j) = keepOn S z := by
@@ -486,7 +484,7 @@ theorem IsLocal.apply_eq {S : Finset ι} {A : Op ι} (h : IsLocal S A) (x y : ι
   exact this
 
 /-- The entries of a product of operators acting on disjoint sets of qubits. -/
-theorem IsLocal.mul_apply_of_disjoint {S T : Finset ι} {A B : Op ι} (hA : IsLocal S A)
+theorem IsLocal.mul_apply_of_disjoint {S T : Finset ι} {A B : QubitOp ι} (hA : IsLocal S A)
     (hB : IsLocal T B) (hST : Disjoint S T) (x y : ι → ZMod 2) :
     (A * B) x y = if ∀ i, i ∉ S → i ∉ T → x i = y i then
       A (keepOn S x) (keepOn S y) * B (keepOn T x) (keepOn T y) else 0 := by
@@ -532,7 +530,7 @@ theorem IsLocal.mul_apply_of_disjoint {S T : Finset ι} {A B : Op ι} (hA : IsLo
     exact absurd (mem_univ m) h
 
 /-- **Operators acting on disjoint sets of qubits commute.** -/
-theorem IsLocal.commute_of_disjoint {S T : Finset ι} {A B : Op ι} (hA : IsLocal S A)
+theorem IsLocal.commute_of_disjoint {S T : Finset ι} {A B : QubitOp ι} (hA : IsLocal S A)
     (hB : IsLocal T B) (hST : Disjoint S T) : A * B = B * A := by
   ext x y
   rw [hA.mul_apply_of_disjoint hB hST, hB.mul_apply_of_disjoint hA hST.symm]
@@ -574,9 +572,9 @@ section Effects
 
 /-- An *effect*: an operator `M` with `0 ≤ M ≤ 1`, the operator of one outcome of a
 measurement (a two-outcome test). -/
-def IsEffect (M : Op ι) : Prop := M.PosSemidef ∧ (1 - M).PosSemidef
+def IsEffect (M : QubitOp ι) : Prop := M.PosSemidef ∧ (1 - M).PosSemidef
 
-theorem IsEffect.twirl {M : Op ι} (h : IsEffect M) (i : ι) :
+theorem IsEffect.twirl {M : QubitOp ι} (h : IsEffect M) (i : ι) :
     IsEffect (FreshAncilla.twirl i M) := by
   refine ⟨posSemidef_twirl i h.1, ?_⟩
   have : 1 - FreshAncilla.twirl i M = FreshAncilla.twirl i (1 - M) := by
@@ -584,7 +582,7 @@ theorem IsEffect.twirl {M : Op ι} (h : IsEffect M) (i : ι) :
   rw [this]
   exact posSemidef_twirl i h.2
 
-theorem IsEffect.conj {M : Op ι} (h : IsEffect M) {U : Op ι} (hU : Uᴴ * U = 1) :
+theorem IsEffect.conj {M : QubitOp ι} (h : IsEffect M) {U : QubitOp ι} (hU : Uᴴ * U = 1) :
     IsEffect (Uᴴ * M * U) := by
   refine ⟨h.1.conjTranspose_mul_mul_same U, ?_⟩
   have : 1 - Uᴴ * M * U = Uᴴ * (1 - M) * U := by
@@ -593,7 +591,8 @@ theorem IsEffect.conj {M : Op ι} (h : IsEffect M) {U : Op ι} (hU : Uᴴ * U = 
   exact h.2.conjTranspose_mul_mul_same U
 
 /-- The probability of an effect in a state lies in `[0, 1]`. -/
-theorem IsEffect.re_trace_mul_mem {M : Op ι} (h : IsEffect M) {ρ : Op ι} (hρ : ρ.PosSemidef)
+theorem IsEffect.re_trace_mul_mem {M : QubitOp ι} (h : IsEffect M) {ρ : QubitOp ι}
+    (hρ : ρ.PosSemidef)
     (htr : ρ.trace = 1) : 0 ≤ ((M * ρ).trace).re ∧ ((M * ρ).trace).re ≤ 1 := by
   refine ⟨h.1.re_trace_mul_nonneg hρ, ?_⟩
   have h2 := h.2.re_trace_mul_nonneg hρ
@@ -601,7 +600,8 @@ theorem IsEffect.re_trace_mul_mem {M : Op ι} (h : IsEffect M) {ρ : Op ι} (hρ
   linarith
 
 /-- Two states give probabilities within `1` of each other to every effect. -/
-theorem IsEffect.abs_sub_le_one {M : Op ι} (h : IsEffect M) {ρ σ : Op ι} (hρ : ρ.PosSemidef)
+theorem IsEffect.abs_sub_le_one {M : QubitOp ι} (h : IsEffect M) {ρ σ : QubitOp ι}
+    (hρ : ρ.PosSemidef)
     (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) :
     |((M * ρ).trace).re - ((M * σ).trace).re| ≤ 1 := by
   have h1 := h.re_trace_mul_mem hρ hρ1
@@ -676,10 +676,10 @@ qubits of the list `l` (without repetitions) have been depolarized with strength
 acting on `S` sees it with weight at most `a (|S \ l| + (1 - q) |S ∩ l|)`: each qubit of `S` that
 has been depolarized contributes only with probability `1 - q`, since with probability `q` it is
 replaced by the maximally mixed state and the observable no longer depends on it. -/
-theorem abs_re_trace_depolList_le {q a : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {Y : Op ι}
-    (hY : ∀ (R : Finset ι) (M : Op ι), IsLocal R M → IsEffect M →
+theorem abs_re_trace_depolList_le {q a : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {Y : QubitOp ι}
+    (hY : ∀ (R : Finset ι) (M : QubitOp ι), IsLocal R M → IsEffect M →
       |((M * Y).trace).re| ≤ a * R.card) :
-    ∀ (l : List ι), l.Nodup → ∀ (S : Finset ι) (M : Op ι), IsLocal S M → IsEffect M →
+    ∀ (l : List ι), l.Nodup → ∀ (S : Finset ι) (M : QubitOp ι), IsLocal S M → IsEffect M →
       |((depolList q l M * Y).trace).re| ≤
         a * ((S.filter (· ∉ l)).card + (1 - q) * (S.filter (· ∈ l)).card)
   | [], _, S, M, hM, hE => by
@@ -733,15 +733,16 @@ theorem abs_re_trace_depolList_le {q a : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {Y
 /-- Depolarizing every qubit of the register: an effect acting on `S` sees the result with weight
 at most `(1 - q) a |S|`. -/
 theorem abs_re_trace_mul_depolList_allQubits_le {q a : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    {Y : Op ι} (hY : ∀ (R : Finset ι) (M : Op ι), IsLocal R M → IsEffect M →
-      |((M * Y).trace).re| ≤ a * R.card) {S : Finset ι} {M : Op ι} (hM : IsLocal S M)
+    {Y : QubitOp ι} (hY : ∀ (R : Finset ι) (M : QubitOp ι), IsLocal R M → IsEffect M →
+      |((M * Y).trace).re| ≤ a * R.card) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) :
-    |((M * depolList q allQubits Y).trace).re| ≤ (1 - q) * a * S.card := by
+    |((M * depolList q (Fintype.univList _) Y).trace).re| ≤ (1 - q) * a * S.card := by
   rw [trace_mul_depolList]
-  have h := abs_re_trace_depolList_le hq0 hq1 hY allQubits (nodup_toList _) S M hM hE
-  have h1 : S.filter (· ∉ (allQubits : List ι)) = ∅ :=
-    filter_false_of_mem fun j _ => not_not.2 (mem_allQubits j)
-  have h2 : S.filter (· ∈ (allQubits : List ι)) = S := filter_true_of_mem fun j _ => mem_allQubits j
+  have h := abs_re_trace_depolList_le hq0 hq1 hY (Fintype.univList _) (nodup_toList _) S M hM hE
+  have h1 : S.filter (· ∉ Fintype.univList ι) = ∅ :=
+    filter_false_of_mem fun j _ => not_not.2 (Fintype.mem_univList j)
+  have h2 : S.filter (· ∈ Fintype.univList ι) = S := filter_true_of_mem fun j _ =>
+      Fintype.mem_univList j
   rw [h1, h2, card_empty] at h
   calc _ ≤ a * (((0 : ℕ) : ℝ) + (1 - q) * S.card) := h
     _ = (1 - q) * a * S.card := by push_cast; ring
@@ -756,8 +757,8 @@ section LightCone
 observable acting on `R` qubits to an observable acting on at most `k |R|` qubits. A layer of
 gates on disjoint sets of at most `k` qubits has light cone factor `k`
 (`hasLightCone_layer`). -/
-def HasLightCone (k : ℕ) (U : Op ι) : Prop :=
-  ∀ (R : Finset ι) (M : Op ι), IsLocal R M →
+def HasLightCone (k : ℕ) (U : QubitOp ι) : Prop :=
+  ∀ (R : Finset ι) (M : QubitOp ι), IsLocal R M →
     ∃ R' : Finset ι, R'.card ≤ k * R.card ∧ IsLocal R' (Uᴴ * M * U)
 
 variable {β : Type} [DecidableEq β]
@@ -795,8 +796,8 @@ theorem isBlockClosed_blockClosure (blk : ι → β) (R : Finset ι) :
 /-- Conjugating an observable acting on a union of blocks by a gate acting on one block gives an
 observable acting on the same union: either the block is inside the union, or the gate commutes
 with the observable. -/
-theorem IsLocal.conj_block {blk : ι → β} {N : Finset ι} (hN : IsBlockClosed blk N) {M : Op ι}
-    (hM : IsLocal N M) {b : β} {V : Op ι} (hV : IsLocal (blockSet blk b) V)
+theorem IsLocal.conj_block {blk : ι → β} {N : Finset ι} (hN : IsBlockClosed blk N) {M : QubitOp ι}
+    (hM : IsLocal N M) {b : β} {V : QubitOp ι} (hV : IsLocal (blockSet blk b) V)
     (hVu : Vᴴ * V = 1) : IsLocal N (Vᴴ * M * V) := by
   by_cases h : ∃ i ∈ blockSet blk b, i ∈ N
   · obtain ⟨i, hi, hiN⟩ := h
@@ -813,8 +814,8 @@ theorem IsLocal.conj_block {blk : ι → β} {N : Finset ι} (hN : IsBlockClosed
     exact hM
 
 theorem IsLocal.conj_prod_block {blk : ι → β} {N : Finset ι} (hN : IsBlockClosed blk N)
-    {V : β → Op ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1) :
-    ∀ (L : List β) {M : Op ι}, IsLocal N M →
+    {V : β → QubitOp ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1) :
+    ∀ (L : List β) {M : QubitOp ι}, IsLocal N M →
       IsLocal N ((L.map V).prodᴴ * M * (L.map V).prod)
   | [], M, hM => by simpa using hM
   | b :: L, M, hM => by
@@ -825,7 +826,7 @@ theorem IsLocal.conj_prod_block {blk : ι → β} {N : Finset ι} (hN : IsBlockC
 
 omit [DecidableEq β] in
 /-- A product of unitaries is unitary. -/
-theorem conjTranspose_mul_self_prod {V : β → Op ι} (hVu : ∀ b, (V b)ᴴ * V b = 1) :
+theorem conjTranspose_mul_self_prod {V : β → QubitOp ι} (hVu : ∀ b, (V b)ᴴ * V b = 1) :
     ∀ L : List β, ((L.map V).prod)ᴴ * (L.map V).prod = 1
   | [] => by simp
   | b :: L => by
@@ -836,7 +837,7 @@ theorem conjTranspose_mul_self_prod {V : β → Op ι} (hVu : ∀ b, (V b)ᴴ * 
 the product, in any order and with any repetitions, of gates `V b`, each acting on the block `b`
 of a partition of the qubits into blocks of at most `k` qubits. -/
 theorem hasLightCone_layer {blk : ι → β} {k : ℕ} (hk : ∀ b, (blockSet blk b).card ≤ k)
-    {V : β → Op ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1)
+    {V : β → QubitOp ι} (hV : ∀ b, IsLocal (blockSet blk b) (V b)) (hVu : ∀ b, (V b)ᴴ * V b = 1)
     (L : List β) : HasLightCone k (L.map V).prod :=
   fun R _ hM => ⟨blockClosure blk R, card_blockClosure_le hk R,
     IsLocal.conj_prod_block (isBlockClosed_blockClosure blk R) hV hVu L
@@ -849,9 +850,9 @@ end LightCone
 section Razborov
 
 /-- The difference of two noisy evolutions is evolved linearly. -/
-theorem evolve_sub_succ (q : ℝ) (U : ℕ → Op ι) (ρ σ : Op ι) (t : ℕ) :
+theorem evolve_sub_succ (q : ℝ) (U : ℕ → QubitOp ι) (ρ σ : QubitOp ι) (t : ℕ) :
     evolve q U ρ (t + 1) - evolve q U σ (t + 1) =
-      depolList q allQubits (U t * (evolve q U ρ t - evolve q U σ t) * (U t)ᴴ) := by
+      depolList q (Fintype.univList _) (U t * (evolve q U ρ t - evolve q U σ t) * (U t)ᴴ) := by
   simp only [evolve]
   rw [← map_sub, Matrix.mul_sub, Matrix.sub_mul]
 
@@ -870,13 +871,13 @@ For `q > 1 - 1 / k` the factor `k (1 - q)` is less than `1`: the output of a cir
 `O(log m)` already forget their input. No fault-tolerance scheme can work at such noise rates:
 the threshold for depolarizing noise with `k`-qubit gates is at most `1 - 1 / k`. -/
 theorem abs_sub_le_card_mul_pow {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {M : Op ι} (hM : IsLocal S M)
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) :
     |((M * evolve q U ρ t).trace).re - ((M * evolve q U σ t).trace).re| ≤
       S.card * (k * (1 - q)) ^ t := by
-  have key : ∀ t (S : Finset ι) (M : Op ι), IsLocal S M → IsEffect M →
+  have key : ∀ t (S : Finset ι) (M : QubitOp ι), IsLocal S M → IsEffect M →
       |((M * (evolve q U ρ t - evolve q U σ t)).trace).re| ≤ S.card * (k * (1 - q)) ^ t := by
     intro t
     induction t with
@@ -896,7 +897,7 @@ theorem abs_sub_le_card_mul_pow {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : �
       intro S M hM hE
       rw [evolve_sub_succ]
       set Δ := evolve q U ρ t - evolve q U σ t
-      have hY : ∀ (R : Finset ι) (M' : Op ι), IsLocal R M' → IsEffect M' →
+      have hY : ∀ (R : Finset ι) (M' : QubitOp ι), IsLocal R M' → IsEffect M' →
           |((M' * (U t * Δ * (U t)ᴴ)).trace).re| ≤ (k * (k * (1 - q)) ^ t) * R.card := by
         intro R M' hM' hE'
         have htr : (M' * (U t * Δ * (U t)ᴴ)).trace = ((U t)ᴴ * M' * U t * Δ).trace := by
@@ -919,8 +920,8 @@ theorem abs_sub_le_card_mul_pow {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : �
 computational-basis measurement of the qubits of `S` (a predicate depending only on the bits in
 `S`), the probabilities of `E` for any two inputs differ by at most `|S| (k (1 - q)) ^ t`. -/
 theorem abs_prob_sub_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
     (hσ1 : σ.trace = 1) (t : ℕ) (S : Finset ι) (E : (ι → ZMod 2) → Prop) [DecidablePred E]
     (hES : ∀ x y, (∀ i ∈ S, x i = y i) → (E x ↔ E y)) :
     |∑ x with E x, (evolve q U ρ t x x).re - ∑ x with E x, (evolve q U σ t x x).re| ≤
@@ -929,7 +930,7 @@ theorem abs_prob_sub_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
     isLocal_diagonal fun x y hxy => by simp only [hES x y hxy]
   have h := abs_sub_le_card_mul_pow hq0 hq1 hU hk hρ hσ hρ1 hσ1 t hloc
     (isEffect_diagonal_indicator E)
-  have htr : ∀ A : Op ι, ((diagonal fun x => if E x then (1 : ℂ) else 0) * A).trace.re =
+  have htr : ∀ A : QubitOp ι, ((diagonal fun x => if E x then (1 : ℂ) else 0) * A).trace.re =
       ∑ x with E x, (A x x).re := by
     intro A
     simp only [trace, diag_apply, diagonal_mul, ite_mul, one_mul, zero_mul, Complex.re_sum,
@@ -951,9 +952,9 @@ after `t` steps with `|S| (k (1 - q)) ^ t ≤ ε` (in particular after
 distinguishes any two inputs with advantage more than `ε`. -/
 theorem abs_sub_le_of_log_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
     (hkq : 1 - 1 / (k : ℝ) < q) (hk0 : 0 < k)
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) {S : Finset ι} (hS : S.Nonempty) {M : Op ι} (hM : IsLocal S M)
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) {S : Finset ι} (hS : S.Nonempty) {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) {ε : ℝ} (hε : 0 < ε) {t : ℕ}
     (ht : Real.log (S.card / ε) ≤ t * Real.log (1 / (k * (1 - q)))) :
     |((M * evolve q U ρ t).trace).re - ((M * evolve q U σ t).trace).re| ≤ ε := by
@@ -985,16 +986,16 @@ replaces a qubit by the maximally mixed state with probability `q = 4 p / 3`: th
 forgotten when `k (1 - 4 p / 3) < 1`. For two-qubit gates (`k = 2`) this happens for
 `p > 3 / 8`. -/
 theorem abs_sub_le_card_mul_pow_depolarizing {p : ℝ} (hp : 0 ≤ p) (hp34 : p ≤ 3 / 4) {k : ℕ}
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
-    (ρ σ : ℕ → Op ι)
-    (hρ : ∀ t, ρ (t + 1) = depolarizeAll p allQubits (U t * ρ t * (U t)ᴴ))
-    (hσ : ∀ t, σ (t + 1) = depolarizeAll p allQubits (U t * σ t * (U t)ᴴ))
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hk : ∀ t, HasLightCone k (U t))
+    (ρ σ : ℕ → QubitOp ι)
+    (hρ : ∀ t, ρ (t + 1) = depolarizeAll p (Fintype.univList _) (U t * ρ t * (U t)ᴴ))
+    (hσ : ∀ t, σ (t + 1) = depolarizeAll p (Fintype.univList _) (U t * σ t * (U t)ᴴ))
     (hρ0 : (ρ 0).PosSemidef) (hσ0 : (σ 0).PosSemidef) (hρ1 : (ρ 0).trace = 1)
-    (hσ1 : (σ 0).trace = 1) (t : ℕ) {S : Finset ι} {M : Op ι} (hM : IsLocal S M)
+    (hσ1 : (σ 0).trace = 1) (t : ℕ) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) :
     |((M * ρ t).trace).re - ((M * σ t).trace).re| ≤ S.card * (k * (1 - 4 * p / 3)) ^ t := by
-  have hev : ∀ (τ : ℕ → Op ι),
-      (∀ t, τ (t + 1) = depolarizeAll p allQubits (U t * τ t * (U t)ᴴ)) →
+  have hev : ∀ (τ : ℕ → QubitOp ι),
+      (∀ t, τ (t + 1) = depolarizeAll p (Fintype.univList _) (U t * τ t * (U t)ᴴ)) →
       ∀ t, τ t = evolve (4 * p / 3) U (τ 0) t := by
     intro τ hτ t
     induction t with
@@ -1049,7 +1050,7 @@ theorem hsNormSq_le_one {α : Type} [Fintype α] {ρ : Matrix α α ℂ}
   simpa [htr] using hsNormSq_le_sq_trace hρ
 
 /-- The Hilbert-Schmidt distance of a state to the maximally mixed state is at most `1`. -/
-theorem hsNormSq_sub_maxMixed_le_one {ρ : Op ι} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
+theorem hsNormSq_sub_maxMixed_le_one {ρ : QubitOp ι} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
     hsNormSq (ρ - maxMixed) ≤ 1 := by
   rw [hsNormSq_sub_maxMixed htr]
   have : (0 : ℝ) ≤ (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ := by positivity
@@ -1078,12 +1079,12 @@ time steps of arbitrary unitaries followed by depolarizing noise of strength `q`
 the distribution of the outcomes of a computational-basis measurement of all `n` qubits is within
 `ℓ¹` distance `2 ^ (n / 2) (1 - q) ^ t` of the uniform distribution. -/
 theorem sum_norm_diag_evolve_sub_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hU' : ∀ t, U t * (U t)ᴴ = 1)
-    {ρ₀ : Op ι} (hρ : ρ₀.PosSemidef) (htr : ρ₀.trace = 1) (t : ℕ) :
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hU' : ∀ t, U t * (U t)ᴴ = 1)
+    {ρ₀ : QubitOp ι} (hρ : ρ₀.PosSemidef) (htr : ρ₀.trace = 1) (t : ℕ) :
     ∑ x, ‖evolve q U ρ₀ t x x - (Fintype.card (ι → ZMod 2) : ℂ)⁻¹‖ ≤
       √(Fintype.card (ι → ZMod 2)) * (1 - q) ^ t := by
   have hd : ∀ x, evolve q U ρ₀ t x x - (Fintype.card (ι → ZMod 2) : ℂ)⁻¹ =
-      (evolve q U ρ₀ t - (maxMixed : Op ι)) x x := by
+      (evolve q U ρ₀ t - (maxMixed : QubitOp ι)) x x := by
     intro x
     simp [maxMixed]
   simp only [hd]
@@ -1103,8 +1104,8 @@ qubits, with depolarizing noise of strength `q > 0` on every qubit at every step
 `t ≥ (n log 2 / 2 + log (1 / ε)) / q` steps the output distribution of the `n` qubits is
 `ε`-close to uniform in `ℓ¹` distance, whatever the circuit. -/
 theorem sum_norm_diag_evolve_sub_le_of_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hU' : ∀ t, U t * (U t)ᴴ = 1)
-    {ρ₀ : Op ι} (hρ : ρ₀.PosSemidef) (htr : ρ₀.trace = 1) {ε : ℝ} (hε : 0 < ε) {t : ℕ}
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hU' : ∀ t, U t * (U t)ᴴ = 1)
+    {ρ₀ : QubitOp ι} (hρ : ρ₀.PosSemidef) (htr : ρ₀.trace = 1) {ε : ℝ} (hε : 0 < ε) {t : ℕ}
     (ht : Fintype.card ι * Real.log 2 / 2 + Real.log (1 / ε) ≤ q * t) :
     ∑ x, ‖evolve q U ρ₀ t x x - (Fintype.card (ι → ZMod 2) : ℂ)⁻¹‖ ≤ ε := by
   refine (sum_norm_diag_evolve_sub_le hq0 hq1 hU hU' hρ htr t).trans ?_
@@ -1127,14 +1128,14 @@ theorem sum_norm_diag_evolve_sub_le_of_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤
     _ = ε := by rw [Real.exp_neg, Real.exp_log (by positivity), one_div, inv_inv]
 
 /-- The maximally mixed state is a fixed point of the noisy evolution. -/
-theorem evolve_maxMixed (q : ℝ) {U : ℕ → Op ι} (hU' : ∀ t, U t * (U t)ᴴ = 1) :
+theorem evolve_maxMixed (q : ℝ) {U : ℕ → QubitOp ι} (hU' : ∀ t, U t * (U t)ᴴ = 1) :
     ∀ t, evolve q U maxMixed t = maxMixed
   | 0 => rfl
   | t + 1 => by
     rw [evolve, evolve_maxMixed q hU' t, maxMixed, Matrix.mul_smul, Matrix.mul_one,
       Matrix.smul_mul, hU' t, depolList_smul_one]
 
-theorem posSemidef_maxMixed : (maxMixed : Op ι).PosSemidef := by
+theorem posSemidef_maxMixed : (maxMixed : QubitOp ι).PosSemidef := by
   rw [maxMixed]
   refine PosSemidef.one.smul ?_
   rw [card_basis]
@@ -1145,8 +1146,8 @@ of gates with light cone factor `k` and depolarizing strength `q`, every event o
 the qubits of `S` has probability within `|S| (k (1 - q)) ^ t` of its probability `#E / 2 ^ n`
 under the uniform distribution, for every input state. -/
 theorem abs_prob_sub_uniform_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
-    {U : ℕ → Op ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hU' : ∀ t, U t * (U t)ᴴ = 1)
-    (hk : ∀ t, HasLightCone k (U t)) {ρ : Op ι} (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1)
+    {U : ℕ → QubitOp ι} (hU : ∀ t, (U t)ᴴ * U t = 1) (hU' : ∀ t, U t * (U t)ᴴ = 1)
+    (hk : ∀ t, HasLightCone k (U t)) {ρ : QubitOp ι} (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1)
     (t : ℕ) (S : Finset ι) (E : (ι → ZMod 2) → Prop) [DecidablePred E]
     (hES : ∀ x y, (∀ i ∈ S, x i = y i) → (E x ↔ E y)) :
     |∑ x with E x, (evolve q U ρ t x x).re -
@@ -1154,9 +1155,9 @@ theorem abs_prob_sub_uniform_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : �
       S.card * (k * (1 - q)) ^ t := by
   have h := abs_prob_sub_le hq0 hq1 hU hk hρ posSemidef_maxMixed hρ1 trace_maxMixed t S E hES
   rw [evolve_maxMixed q hU' t] at h
-  have hmm : ∑ x with E x, ((maxMixed : Op ι) x x).re =
+  have hmm : ∑ x with E x, ((maxMixed : QubitOp ι) x x).re =
       (univ.filter E).card / (Fintype.card (ι → ZMod 2) : ℝ) := by
-    have hd : ∀ x, ((maxMixed : Op ι) x x).re = (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ := by
+    have hd : ∀ x, ((maxMixed : QubitOp ι) x x).re = (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ := by
       intro x
       rw [maxMixed, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, ← Complex.ofReal_natCast,
         ← Complex.ofReal_inv, Complex.ofReal_re]
@@ -1176,9 +1177,6 @@ open scoped Kronecker ComplexOrder
 
 /-- One-qubit operators. -/
 abbrev M2 := Matrix (Fin 2) (Fin 2) ℂ
-
-/-- Two-qubit operators. -/
-abbrev M4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ
 
 /-- The Pauli matrices `σ_0 = I`, `σ_1 = X`, `σ_2 = Y`, `σ_3 = Z`. -/
 def pauli : Fin 4 → M2 :=
@@ -1200,10 +1198,10 @@ theorem trace_pauli (a : Fin 4) : (pauli a).trace = if a = 0 then 2 else 0 := by
   fin_cases a <;> simp [pauli, trace, Fin.sum_univ_two]
 
 /-- The two-qubit Pauli operator `σ_a ⊗ σ_b`. -/
-def pauli2 (p : Fin 4 × Fin 4) : M4 := pauli p.1 ⊗ₖ pauli p.2
+def pauli2 (p : Fin 4 × Fin 4) : TwoQubitMat := pauli p.1 ⊗ₖ pauli p.2
 
 /-- The Pauli coefficient `Tr ((σ_a ⊗ σ_b) ρ)`. -/
-def coeff (p : Fin 4 × Fin 4) (ρ : M4) : ℂ := (pauli2 p * ρ).trace
+def coeff (p : Fin 4 × Fin 4) (ρ : TwoQubitMat) : ℂ := (pauli2 p * ρ).trace
 
 /-- The kernel of the two-qubit Pauli expansion. -/
 theorem sum_pauli2_mul_pauli2 (u v x y : Fin 2 × Fin 2) :
@@ -1221,7 +1219,7 @@ theorem sum_pauli2_mul_pauli2 (u v x y : Fin 2 × Fin 2) :
 
 /-- **The Pauli expansion** of a two-qubit operator:
 `ρ = (1 / 4) ∑_{a, b} Tr ((σ_a ⊗ σ_b) ρ) σ_a ⊗ σ_b`. -/
-theorem pauli_expansion (ρ : M4) : ρ = (1 / 4 : ℂ) • ∑ p, coeff p ρ • pauli2 p := by
+theorem pauli_expansion (ρ : TwoQubitMat) : ρ = (1 / 4 : ℂ) • ∑ p, coeff p ρ • pauli2 p := by
   ext x y
   simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, coeff, trace, diag_apply,
     Matrix.mul_apply]
@@ -1275,7 +1273,7 @@ theorem posSemidef_half_one_add {n : Type*} [Fintype n] [DecidableEq n] {P : Mat
   exact posSemidef_conjTranspose_mul_self _
 
 /-- **The Pauli coefficients of a state are real numbers in `[-1, 1]`.** -/
-theorem coeff_im_eq_zero {ρ : M4} (hρ : ρ.PosSemidef) (p : Fin 4 × Fin 4) :
+theorem coeff_im_eq_zero {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (p : Fin 4 × Fin 4) :
     (coeff p ρ).im = 0 := by
   have h : star (coeff p ρ) = coeff p ρ := by
     rw [coeff, ← trace_conjTranspose, conjTranspose_mul, hρ.isHermitian.eq,
@@ -1284,7 +1282,7 @@ theorem coeff_im_eq_zero {ρ : M4} (hρ : ρ.PosSemidef) (p : Fin 4 × Fin 4) :
   simp only [Complex.star_def, Complex.conj_im] at this
   linarith
 
-theorem abs_coeff_re_le_one {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1)
+theorem abs_coeff_re_le_one {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1)
     (p : Fin 4 × Fin 4) : |(coeff p ρ).re| ≤ 1 := by
   have hplus := (posSemidef_half_one_add (conjTranspose_pauli2 p) (pauli2_mul_self p) 1
     (by norm_num)).re_trace_mul_nonneg hρ
@@ -1305,19 +1303,19 @@ def IsState (A : M2) : Prop := A.PosSemidef ∧ A.trace = 1
 
 /-- The cone of (unnormalized) separable two-qubit operators: sums of nonnegative multiples of
 products of one-qubit states. -/
-def sepCone : AddSubmonoid M4 :=
+def sepCone : AddSubmonoid TwoQubitMat :=
   AddSubmonoid.closure {X | ∃ t : ℝ, 0 ≤ t ∧ ∃ A B : M2, IsState A ∧ IsState B ∧
     X = (t : ℂ) • (A ⊗ₖ B)}
 
 /-- A two-qubit operator is *separable* when it lies in the separable cone; for a state, it is
 a convex combination of product states. -/
-def IsSeparable (ρ : M4) : Prop := ρ ∈ sepCone
+def IsSeparable (ρ : TwoQubitMat) : Prop := ρ ∈ sepCone
 
 theorem isSeparable_kronecker {A B : M2} (hA : IsState A) (hB : IsState B) {t : ℝ}
     (ht : 0 ≤ t) : IsSeparable ((t : ℂ) • (A ⊗ₖ B)) :=
   AddSubmonoid.subset_closure ⟨t, ht, A, B, hA, hB, rfl⟩
 
-theorem IsSeparable.smul {X : M4} (hX : IsSeparable X) {t : ℝ} (ht : 0 ≤ t) :
+theorem IsSeparable.smul {X : TwoQubitMat} (hX : IsSeparable X) {t : ℝ} (ht : 0 ≤ t) :
     IsSeparable ((t : ℂ) • X) := by
   induction hX using AddSubmonoid.closure_induction with
   | mem X hX =>
@@ -1415,7 +1413,7 @@ theorem isSeparable_of_sum_abs_le_one (c : Fin 4 × Fin 4 → ℝ) (hc0 : c (0, 
   rw [hdecomp]
   refine add_mem (AddSubmonoid.sum_mem _ fun p hp => ?_) ?_
   · exact (isSeparable_quarter_one_add (Finset.ne_of_mem_erase hp) (hs1 p)).smul (abs_nonneg _)
-  · have hq : (1 / 4 : ℂ) • (1 : M4) = ((1 : ℝ) : ℂ) • (half ⊗ₖ half) := by
+  · have hq : (1 / 4 : ℂ) • (1 : TwoQubitMat) = ((1 : ℝ) : ℂ) • (half ⊗ₖ half) := by
       simp only [half, smul_kronecker, kronecker_smul, smul_smul, one_kronecker_one]
       norm_num
     rw [hq]
@@ -1425,7 +1423,7 @@ theorem isSeparable_of_sum_abs_le_one (c : Fin 4 × Fin 4 → ℝ) (hc0 : c (0, 
 
 /-- Depolarizing noise of strength `q` on each of the two qubits: each qubit is independently
 replaced by the maximally mixed state with probability `q`. -/
-noncomputable def depol2 (q : ℝ) (ρ : M4) : M4 :=
+noncomputable def depol2 (q : ℝ) (ρ : TwoQubitMat) : TwoQubitMat :=
   (((1 - q) ^ 2 : ℝ) : ℂ) • ρ + (((1 - q) * q : ℝ) : ℂ) • (partialTraceRight ρ ⊗ₖ half) +
     ((q * (1 - q) : ℝ) : ℂ) • (half ⊗ₖ partialTraceLeft ρ) + ((q ^ 2 : ℝ) : ℂ) • (half ⊗ₖ half)
 
@@ -1440,22 +1438,22 @@ theorem trace_pauli_mul_half (a : Fin 4) : (pauli a * half).trace = if a = 0 the
   rw [half, Matrix.mul_smul, Matrix.mul_one, trace_smul, trace_pauli]
   split_ifs <;> norm_num
 
-theorem trace_pauli_mul_partialTraceRight (a : Fin 4) (ρ : M4) :
+theorem trace_pauli_mul_partialTraceRight (a : Fin 4) (ρ : TwoQubitMat) :
     (pauli a * partialTraceRight ρ).trace = coeff (a, 0) ρ := by
   rw [trace_mul_comm, trace_partialTraceRight_mul, coeff, trace_mul_comm, pauli2]
   simp [pauli]
 
-theorem trace_pauli_mul_partialTraceLeft (b : Fin 4) (ρ : M4) :
+theorem trace_pauli_mul_partialTraceLeft (b : Fin 4) (ρ : TwoQubitMat) :
     (pauli b * partialTraceLeft ρ).trace = coeff (0, b) ρ := by
   rw [trace_mul_comm, trace_partialTraceLeft_mul, coeff, trace_mul_comm, pauli2]
   simp [pauli]
 
 /-- **Depolarizing shrinks every Pauli coefficient by `1 - q` per non-identity factor.** -/
-theorem coeff_depol2 (q : ℝ) {ρ : M4} (htr : ρ.trace = 1) (p : Fin 4 × Fin 4) :
+theorem coeff_depol2 (q : ℝ) {ρ : TwoQubitMat} (htr : ρ.trace = 1) (p : Fin 4 × Fin 4) :
     coeff p (depol2 q ρ) = ((1 - q) ^ weight p : ℝ) * coeff p ρ := by
-  have hlin : ∀ (t : ℝ) (X : M4), coeff p ((t : ℂ) • X) = t * coeff p X := by
+  have hlin : ∀ (t : ℝ) (X : TwoQubitMat), coeff p ((t : ℂ) • X) = t * coeff p X := by
     intro t X; rw [coeff, Matrix.mul_smul, trace_smul, smul_eq_mul]; rfl
-  have hadd : ∀ X Y : M4, coeff p (X + Y) = coeff p X + coeff p Y := by
+  have hadd : ∀ X Y : TwoQubitMat, coeff p (X + Y) = coeff p X + coeff p Y := by
     intro X Y; rw [coeff, Matrix.mul_add, trace_add]; rfl
   have h00 : coeff (0, 0) ρ = 1 := by
     rw [coeff, pauli2]; simp [pauli, htr]
@@ -1497,7 +1495,7 @@ qubits of a two-qubit gate are depolarized with strength `q` and `6 (1 - q) + 9 
 the output is separable for every two-qubit input state: every Pauli correlation coefficient is
 shrunk below the separable ball. -/
 theorem isSeparable_depol2 {q : ℝ} (hq1 : q ≤ 1) (hq : 6 * (1 - q) + 9 * (1 - q) ^ 2 ≤ 1)
-    {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) : IsSeparable (depol2 q ρ) := by
+    {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) : IsSeparable (depol2 q ρ) := by
   set r : Fin 4 × Fin 4 → ℝ := fun p => (1 - q) ^ weight p * (coeff p ρ).re
   have hc : ∀ p, coeff p (depol2 q ρ) = (r p : ℂ) := by
     intro p
@@ -1524,8 +1522,8 @@ theorem isSeparable_depol2 {q : ℝ} (hq1 : q ≤ 1) (hq : 6 * (1 - q) + 9 * (1 
 2003, with a weaker constant): every two-qubit unitary `U` followed by depolarizing noise of
 strength `q ≥ 7 / 8` on both qubits (for the channel of eq. (1.20), error probability
 `p ≥ 21 / 32`) outputs a separable state on every input. -/
-theorem isSeparable_depol2_gate {q : ℝ} (hq : 7 / 8 ≤ q) (hq1 : q ≤ 1) {U : M4}
-    (hU : Uᴴ * U = 1) {ρ : M4} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
+theorem isSeparable_depol2_gate {q : ℝ} (hq : 7 / 8 ≤ q) (hq1 : q ≤ 1) {U : TwoQubitMat}
+    (hU : Uᴴ * U = 1) {ρ : TwoQubitMat} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
     IsSeparable (depol2 q (U * ρ * Uᴴ)) := by
   have hx0 : 0 ≤ 1 - q := by linarith
   have hx1 : 1 - q ≤ 1 / 8 := by linarith

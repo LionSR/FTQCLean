@@ -61,7 +61,7 @@ namespace TwoBlockFlag
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
 
 /-- The indicator of the three terms `a 0, a 1, a 2`. -/
-def poly (a : Fin 3 → G) : G → F2 := finsetIndicator (univ.image a)
+def poly (a : Fin 3 → G) : G → F2 := F2.indicator (univ.image a)
 
 /-- The qubits of the `X`-check of `g`, in the order of the gates. -/
 def xPos (a b : Fin 3 → G) (g : G) : Fin 6 → G ⊕ G :=
@@ -200,9 +200,9 @@ theorem xCirc_pauli (g : G) : (xCirc ha hb g).pauli = Symp.mk ((HX a b).row g) 0
   funext p
   rcases p with h | h
   · simp only [Matrix.row, HX, twoBlockMatrixHX_apply_inl, circMatrix_apply, poly,
-      finsetIndicator_apply, mem_image_iff_xPos_left]
+      F2.indicator_apply, mem_image_iff_xPos_left]
   · simp only [Matrix.row, HX, twoBlockMatrixHX_apply_inr, circMatrix_apply, poly,
-      finsetIndicator_apply, mem_image_iff_xPos_right]
+      F2.indicator_apply, mem_image_iff_xPos_right]
 
 theorem zCirc_pauli (g : G) : (zCirc ha hb g).pauli = Symp.mk 0 ((HZ a b).row g) := by
   rw [FlagCircuit.pauli, zCirc, push_mk_zero_one (zPos_injective ha hb g)]
@@ -210,9 +210,9 @@ theorem zCirc_pauli (g : G) : (zCirc ha hb g).pauli = Symp.mk 0 ((HZ a b).row g)
   funext p
   rcases p with h | h
   · simp only [Matrix.row, HZ, twoBlockMatrixHZ_apply_inl,
-      circMatrix_apply, poly, finsetIndicator_apply, mem_image_iff_zPos_left]
+      circMatrix_apply, poly, F2.indicator_apply, mem_image_iff_zPos_left]
   · simp only [Matrix.row, HZ, twoBlockMatrixHZ_apply_inr,
-      circMatrix_apply, poly, finsetIndicator_apply, mem_image_iff_zPos_right]
+      circMatrix_apply, poly, F2.indicator_apply, mem_image_iff_zPos_right]
 
 omit [DecidableEq G] in
 theorem card_pos : 0 < Fintype.card G := Fintype.card_pos_iff.2 ⟨0⟩

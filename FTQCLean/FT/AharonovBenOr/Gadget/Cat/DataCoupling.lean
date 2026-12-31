@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.StoredControl
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Verification
 
 /-!
@@ -798,15 +799,6 @@ theorem purePhase_on_coset (R : Type) [Fintype R] [DecidableEq R]
       else 0 := by
   rw [residual_on_coset p R 0 e r z ρ hρ]
   simp only [dataPhase_zero, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one]
-
-section IndependentReports
-
-variable {S : Type} [DecidableEq S]
-
-/-- Decode three readings of a stable syndrome when one reading may differ. -/
-def reportVote (a b c : S) : S := if a = b then a else c
-
-end IndependentReports
 
 section IdealVerification
 

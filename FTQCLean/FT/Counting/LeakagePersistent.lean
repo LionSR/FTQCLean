@@ -368,7 +368,7 @@ theorem persistent_leakage_lower_bound (hL : 2 ≤ L) (hT : 2 ≤ T) {pL : ℝ}
     ∃ (Ω : Type) (_ : Fintype Ω) (w : Ω → ℝ) (M : Ω → Finset (Mech L T))
       (A : Ω → FaultAssignment L T),
       (∀ ω, 0 ≤ w ω) ∧ (∑ ω, w ω = 1) ∧
-      Mechanism.mechanismLaw M w = faultWeight (rate 0 pL) ∧
+      fiberWeight M w = faultWeight (rate 0 pL) ∧
       (∀ ω, Mechanism.Explains footprintPersistent (A ω) (M ω)) ∧
       ∀ dec : List (Anc L → F2) → FaultAssignment L T,
         (1 / 2) * (1 - (L : ℝ) * (1 - pL) ^ (T - 1)) ≤
@@ -391,9 +391,9 @@ theorem persistent_leakage_lower_bound (hL : 2 ≤ L) (hT : 2 ≤ T) {pL : ℝ}
           faultWeight (rate 0 pL) S := fun _ => by ring
     simp_rw [h2]
     exact hfw.sum_eq_one
-  have hlaw : Mechanism.mechanismLaw M w = faultWeight (rate 0 pL) := by
+  have hlaw : fiberWeight M w = faultWeight (rate 0 pL) := by
     funext S
-    simp only [Mechanism.mechanismLaw, M, w, Ω]
+    simp only [fiberWeight, M, w, Ω]
     have hfilt : (univ.filter fun p : Finset (Mech L T) × Bool => p.1 = S) =
         {(S, false), (S, true)} := by
       ext ⟨S', b⟩

@@ -131,10 +131,6 @@ theorem patFactor_Z (D : Finset κ) (q : κ) :
 noncomputable def zs (A : Finset κ) : Matrix (κ → F2) (κ → F2) ℂ :=
   piKron fun q => if q ∈ A then Universality.pauliZ else 1
 
-/-- The product of `X` over a set. -/
-noncomputable def xProd (A : Finset κ) : Matrix (κ → F2) (κ → F2) ℂ :=
-  piKron fun q => if q ∈ A then xpow 1 else 1
-
 theorem piKron_smul_ite (A : Finset κ) (a : κ → ℂ) (g : κ → Matrix F2 F2 ℂ) :
     piKron (fun q => if q ∈ A then a q • g q else 1) =
       (∏ q ∈ A, a q) • piKron fun q => if q ∈ A then g q else 1 := by
@@ -175,11 +171,11 @@ theorem patM_Z (D S : Finset κ) : patM D * zs S * patM D = ((-1 : ℂ) ^ S.card
     exact patFactor_Z D q
   · simp [hq, patFactor_mul_self]
 
-theorem xProd_eq (S : Finset κ) : xProd S = Pauli.toMatrix (Pauli.ofX (colorIndicator S)) := by
+theorem xProd_eq (S : Finset κ) : xProd S = Pauli.toMatrix (Pauli.ofX (F2.indicator S)) := by
   rw [← piKron_X, xProd]
   simp
 
-theorem zs_eq (S : Finset κ) : zs S = Pauli.toMatrix (Pauli.ofZ (colorIndicator S)) := by
+theorem zs_eq (S : Finset κ) : zs S = Pauli.toMatrix (Pauli.ofZ (F2.indicator S)) := by
   rw [← piKron_Z, zs]
   simp only [hadamard_conj]
   rfl
@@ -199,17 +195,17 @@ def faceSupp (f : Φ) : Finset κ := Finset.univ.filter fun q => H f q = 1
 def IsPattern (D : Finset κ) : Prop := ∀ f, 4 ∣ (faceSupp H f).card + 2 * (faceSupp H f ∩ D).card
 
 omit [Fintype Φ] in
-theorem colorIndicator_faceSupp (f : Φ) : colorIndicator (faceSupp H f) = H.row f := by
+theorem colorIndicator_faceSupp (f : Φ) : F2.indicator (faceSupp H f) = H.row f := by
   funext q
   rcases F2.eq_zero_or_eq_one (H f q) with h | h <;> simp [faceSupp, Matrix.row, h]
 
 omit [Fintype Φ] in
 /-- The number of qubits of a face in a set, modulo two. -/
 theorem mulVec_colorIndicator (D : Finset κ) (f : Φ) :
-    (H *ᵥ colorIndicator D) f = ((faceSupp H f ∩ D).card : F2) := by
-  change H f ⬝ᵥ colorIndicator D = _
+    (H *ᵥ F2.indicator D) f = ((faceSupp H f ∩ D).card : F2) := by
+  change H f ⬝ᵥ F2.indicator D = _
   rw [show H f = H.row f from rfl, ← colorIndicator_faceSupp, dotProduct]
-  simp only [colorIndicator_apply, mul_ite, mul_one, mul_zero, ← ite_and]
+  simp only [F2.indicator_apply, mul_ite, mul_one, mul_zero, ← ite_and]
   rw [Finset.sum_boole]
   congr 2
   ext q
@@ -228,12 +224,12 @@ theorem exists_pattern [Finite Φ] (hH : LinearIndependent F2 H.row) :
     exact hH.rank_matrix
   obtain ⟨x, hx⟩ := hsurj fun f => (((faceSupp H f).card / 2 : ℕ) : F2)
   refine ⟨Finset.univ.filter fun q => x q = 1, fun f => ?_⟩
-  have hxD : colorIndicator (Finset.univ.filter fun q => x q = 1) = x := by
+  have hxD : F2.indicator (Finset.univ.filter fun q => x q = 1) = x := by
     funext q
     rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [h]
   have h1 := mulVec_colorIndicator H (Finset.univ.filter fun q => x q = 1) f
   have h2 := mulVec_colorIndicator H (faceSupp H f) f
-  have h3 : (H *ᵥ colorIndicator (faceSupp H f)) f = 0 := by
+  have h3 : (H *ᵥ F2.indicator (faceSupp H f)) f = 0 := by
     rw [colorIndicator_faceSupp]
     exact congrFun (congrFun h f) f
   rw [hxD, show (H *ᵥ x) f = _ from congrFun hx f] at h1
@@ -298,8 +294,8 @@ theorem exists_magic (hD : IsPattern H D) (hn : Odd (Fintype.card κ))
     refine ⟨Submodule.zero_mem _, ?_⟩
     rw [CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     funext f
-    change H f ⬝ᵥ colorIndicator Finset.univ = 0
-    have h1 : H f ⬝ᵥ colorIndicator Finset.univ = ((faceSupp H f).card : F2) := by
+    change H f ⬝ᵥ F2.indicator Finset.univ = 0
+    have h1 : H f ⬝ᵥ F2.indicator Finset.univ = ((faceSupp H f).card : F2) := by
       rw [← show H.row f = H f from rfl, ← colorIndicator_faceSupp]
       simp [dotProduct]
     obtain ⟨m, hm⟩ : ∃ m, (faceSupp H f).card = 2 * m := by

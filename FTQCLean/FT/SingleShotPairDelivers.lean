@@ -140,8 +140,8 @@ the probabilities of the ideal records. -/
 theorem isOutput_ideal (hρ : MTower.IsDensity ρ) : Z.IsOutput (Z.ideal ρ) where
   psd F s' := by
     refine (hρ.psd.mul_mul_conjTranspose_same _).smul ?_
-    rw [Z.out.circ.frag.recLaw_eq_nsq]
-    exact_mod_cast Noiseless.nsq_nonneg _
+    rw [Z.out.circ.frag.recLaw_eq_vecNormSq]
+    exact_mod_cast vecNormSq_nonneg _
   sum_trace F hF := by
     simp only [(delivers_ideal Z ρ).trace hF, hρ.trace_eq, mul_one]
     exact Z.out.circ.frag.sum_recLaw_add_right _
@@ -163,8 +163,8 @@ theorem isOutput_towerOut (h : Z.out.Prepares Z.fr ρ) (hρ : MTower.IsDensity �
     rw [e, Z.out.towerOut_of_prepares h]
     refine PosSemidef.mul_mul_conjTranspose_same ?_ _
     refine (hρ.psd.mul_mul_conjTranspose_same _).smul ?_
-    rw [Z.out.circ.frag.recLaw_eq_nsq]
-    exact_mod_cast Noiseless.nsq_nonneg _
+    rw [Z.out.circ.frag.recLaw_eq_vecNormSq]
+    exact_mod_cast vecNormSq_nonneg _
   sum_trace F hF := by
     simp only [h.delivers.trace hF, hρ.trace_eq, mul_one]
     exact Z.out.circ.frag.sum_recLaw_add_right _

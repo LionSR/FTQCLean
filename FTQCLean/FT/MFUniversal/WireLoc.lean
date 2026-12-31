@@ -129,10 +129,6 @@ def phaseM (j : ZMod 4) : Matrix F2 F2 ℂ :=
 def ctl1 (S : Finset W) (q : W) (P : Lab S → Matrix F2 F2 ℂ) : Matrix (W → F2) (W → F2) ℂ :=
   Matrix.of fun σ τ => if ∀ w, w ≠ q → σ w = τ w then P (labOf S τ) (σ q) (τ q) else 0
 
-/-- The basis-state map of the `CNOT` from the wire `a` onto the wire `b`. -/
-def cnotMap (a b : W) (σ : W → F2) : W → F2 :=
-  Function.update σ b (σ b + σ a)
-
 /-- The basis-state map of the gate `g` on the wires of `S`. -/
 def bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) (σ : W → F2) : W → F2 :=
   fun w => if w ∈ S then (g (labOf S σ)).val w else σ w
@@ -282,17 +278,6 @@ theorem isProj_eraseFam (S : Finset W) {ζ : Lab S → ℂ} (hζ : ∑ s, Comple
 /-! ### Unitarity of the gates -/
 
 omit [Fintype W] in
-/-- The `CNOT` between two different wires is an involution of the basis states. -/
-theorem cnotMap_involutive {a b : W} (h : a ≠ b) : Function.Involutive (cnotMap a b) := by
-  intro σ
-  funext w
-  by_cases hw : w = b
-  · subst hw
-    simp only [cnotMap, Function.update_self, Function.update_of_ne h]
-    rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  · simp only [cnotMap, Function.update_of_ne hw]
-
-omit [Fintype W] in
 /-- The gate `g` on the wires of `S` changes their value by `g`. -/
 theorem labOf_bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) (σ : W → F2) :
     labOf S (bgMap S g σ) = g (labOf S σ) :=
@@ -437,13 +422,13 @@ theorem isSupportedOn_ctl1 {S T : Finset W} {q : W} {P : Lab S → Matrix F2 F2 
 
 /-- The `CNOT` from `a` to `b` acts on every set of wires containing `a` and `b`. -/
 theorem isSupportedOn_cnotMap {a b : W} {T : Finset W} (ha : a ∈ T) (hb : b ∈ T) :
-    Matrix.IsSupportedOn (X := fun _ : W => F2) (DepthOne.permM (cnotMap a b)) T := by
+    Matrix.IsSupportedOn (X := fun _ : W => F2) (DepthOne.permM (F2.cnotMap a b)) T := by
   refine isSupportedOn_permM _ _
     (fun τ q hq => Function.update_of_ne (by rintro rfl; exact hq hb) _ _) fun τ τ' h q hq => ?_
   by_cases hqb : q = b
   · subst hqb
-    simp only [cnotMap, Function.update_self, h q hq, h a ha]
-  · simp only [cnotMap, Function.update_of_ne hqb, h q hq]
+    simp only [F2.cnotMap, Function.update_self, h q hq, h a ha]
+  · simp only [F2.cnotMap, Function.update_of_ne hqb, h q hq]
 
 /-- The reversible gate `g` on the wires of `S` acts on the wires of `S`. -/
 theorem isSupportedOn_bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) :
@@ -455,7 +440,7 @@ theorem isSupportedOn_bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) :
 
 omit [Fintype W] [DecidableEq W] in
 /-- Two configurations agreeing off the image of `ι` and on it are equal. -/
-theorem eq_of_offImg {ι : W → W'} {σ τ : W' → F2} (h : OffImg ι σ τ) (h' : σ ∘ ι = τ ∘ ι) :
+theorem eq_of_offImg {ι : W → W'} {σ τ : W' → F2} (h : F2.EqOffRange ι σ τ) (h' : σ ∘ ι = τ ∘ ι) :
     σ = τ := by
   funext b
   by_cases hb : ∃ a, ι a = b
@@ -524,7 +509,7 @@ theorem liftI_projOn (ι : W ↪ W') (D : Finset W) (s : Lab D) :
   simp only [liftI, projOn, of_apply, diagonal_apply, labOf_map_eq_labPush_iff]
   by_cases h : σ = τ
   · subst h
-    have ho : OffImg ι σ σ := fun _ _ => rfl
+    have ho : F2.EqOffRange ι σ σ := fun _ _ => rfl
     rw [ite_eq_left ho, ite_eq_left rfl, ite_eq_left rfl]
   · rw [ite_eq_right h]
     split_ifs with h1 h2 <;> first | rfl | exact absurd (eq_of_offImg h1 h2) h
@@ -543,7 +528,7 @@ omit [DecidableEq W] in
 /-- **A basis-state permutation placed on other wires** is the basis-state permutation that
 acts as `f` on the wires `ι w` and leaves the other wires unchanged. -/
 theorem liftI_permM (ι : W ↪ W') {f : (W → F2) → W → F2} {g : (W' → F2) → W' → F2}
-    (h1 : ∀ σ, g σ ∘ ι = f (σ ∘ ι)) (h2 : ∀ σ, OffImg ι (g σ) σ) :
+    (h1 : ∀ σ, g σ ∘ ι = f (σ ∘ ι)) (h2 : ∀ σ, F2.EqOffRange ι (g σ) σ) :
     liftI ι (DepthOne.permM f) = DepthOne.permM g := by
   ext σ τ
   simp only [liftI, DepthOne.permM_apply, of_apply]
@@ -552,7 +537,7 @@ theorem liftI_permM (ι : W ↪ W') {f : (W → F2) → W → F2} {g : (W' → F
     rw [ite_eq_left (h2 τ), ite_eq_left (h1 τ), ite_eq_left rfl]
   · rw [ite_eq_right h]
     split_ifs with h3 h4
-    · exact absurd (eq_of_offImg (offImg_trans h3 (offImg_symm (h2 τ)))
+    · exact absurd (eq_of_offImg (F2.eqOffRange_trans h3 (F2.eqOffRange_symm (h2 τ)))
         (h4.trans (h1 τ).symm)) h
     · rfl
     · rfl
@@ -565,7 +550,7 @@ theorem liftI_ctl1 (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.map �
   subst hS
   ext σ τ
   simp only [liftI, ctl1, of_apply, Function.comp_apply, hP]
-  have hc : (OffImg ι σ τ ∧ ∀ w, w ≠ q → σ (ι w) = τ (ι w)) ↔
+  have hc : (F2.EqOffRange ι σ τ ∧ ∀ w, w ≠ q → σ (ι w) = τ (ι w)) ↔
       ∀ w', w' ≠ ι q → σ w' = τ w' := by
     refine ⟨fun ⟨ho, hw⟩ w' hw' => ?_, fun h =>
       ⟨fun b hb => h b fun e => hb q e.symm, fun w hw => h (ι w) (ι.injective.ne hw)⟩⟩
@@ -592,7 +577,7 @@ theorem liftI_eraseOp (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.ma
   ext σ τ
   simp only [liftI, eraseOp, of_apply, Function.comp_apply, hζ, labOf_map_eq_labPush_iff]
   have hc : (∀ w', w' ∉ S.map ι → σ w' = τ w') ↔
-      OffImg ι σ τ ∧ ∀ w, w ∉ S → σ (ι w) = τ (ι w) := by
+      F2.EqOffRange ι σ τ ∧ ∀ w, w ∉ S → σ (ι w) = τ (ι w) := by
     refine ⟨fun h => ⟨fun b hb => h b fun hm => ?_, fun w hw => h (ι w) fun hm =>
       hw ((Finset.mem_map' ι).1 hm)⟩, fun ⟨ho, hS⟩ w' hw' => ?_⟩
     · obtain ⟨w, -, rfl⟩ := Finset.mem_map.1 hm
@@ -612,13 +597,13 @@ theorem liftI_eraseOp (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.ma
 omit [Fintype W] [Fintype W'] in
 /-- The `CNOT` between placed wires, read on the placed wires. -/
 theorem cnotMap_comp (ι : W ↪ W') (a b : W) (σ : W' → F2) :
-    cnotMap (ι a) (ι b) σ ∘ ι = cnotMap a b (σ ∘ ι) :=
+    F2.cnotMap (ι a) (ι b) σ ∘ ι = F2.cnotMap a b (σ ∘ ι) :=
   Function.update_comp_eq_of_injective σ ι.injective b _
 
 omit [Fintype W] [DecidableEq W] [Fintype W'] in
 /-- The `CNOT` between placed wires leaves the other wires unchanged. -/
 theorem offImg_cnotMap (ι : W ↪ W') (a b : W) (σ : W' → F2) :
-    OffImg ι (cnotMap (ι a) (ι b) σ) σ :=
+    F2.EqOffRange ι (F2.cnotMap (ι a) (ι b) σ) σ :=
   fun _ hw => Function.update_of_ne (fun e => hw b e.symm) _ _
 
 omit [Fintype W] [Fintype W'] in
@@ -636,7 +621,7 @@ theorem bgMap_comp (ι : W ↪ W') (S : Finset W) (g : Equiv.Perm (Lab S)) (σ :
 omit [Fintype W] [DecidableEq W] [Fintype W'] in
 /-- The placed reversible gate leaves the other wires unchanged. -/
 theorem offImg_bgMap (ι : W ↪ W') (S : Finset W) (g : Equiv.Perm (Lab (S.map ι)))
-    (σ : W' → F2) : OffImg ι (bgMap (S.map ι) g σ) σ := fun _ hw =>
+    (σ : W' → F2) : F2.EqOffRange ι (bgMap (S.map ι) g σ) σ := fun _ hw =>
   ite_eq_right fun hm => by
     obtain ⟨w, -, rfl⟩ := Finset.mem_map.1 hm
     exact hw w rfl
@@ -708,11 +693,11 @@ reads: the bits of the location, and the qubit of a copy. -/
 noncomputable def fam [Fintype W] [DecidableEq W] : WLoc W → KFam (W → F2)
   | idle _ => labFam 1 ∅
   | hold S => labFam 1 S
-  | cnot a b => labFam (DepthOne.permM (cnotMap a b)) ∅
+  | cnot a b => labFam (DepthOne.permM (F2.cnotMap a b)) ∅
   | had a => labFam (on1 a hadM) ∅
   | prep S ζ => eraseFam S ζ
   | reset c => eraseFam {c} fun s => if s.val c = 0 then 1 else 0
-  | copy q c => labFam (DepthOne.permM (cnotMap q c)) {q, c}
+  | copy q c => labFam (DepthOne.permM (F2.cnotMap q c)) {q, c}
   | bgate S g => labFam (DepthOne.permM (bgMap S g)) S
   | cpauli S q a b => labFam (ctl1 S q fun s => pauli1 (a s) (b s)) S
   | cphase c q j =>
@@ -741,7 +726,8 @@ theorem isProj_fam {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) : k.fam.IsProj
   | idle S => exact isProj_labFam (by rw [conjTranspose_one, Matrix.one_mul]) ∅
   | hold S => exact isProj_labFam (by rw [conjTranspose_one, Matrix.one_mul]) S
   | cnot a b =>
-    exact isProj_labFam (conjTranspose_permM_mul_self (cnotMap_involutive h.1).injective) ∅
+    exact isProj_labFam (conjTranspose_permM_mul_self (Function.LeftInverse.injective
+        (F2.cnotMap_cnotMap h.1))) ∅
   | had a =>
     refine isProj_labFam ?_ ∅
     rw [on1_eq_ctl1]
@@ -753,7 +739,8 @@ theorem isProj_fam {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) : k.fam.IsProj
     have hqc : q ≠ c := fun e => by
       subst e
       exact Bool.false_ne_true (h.1.symm.trans h.2)
-    exact isProj_labFam (conjTranspose_permM_mul_self (cnotMap_involutive hqc).injective) _
+    exact isProj_labFam (conjTranspose_permM_mul_self (Function.LeftInverse.injective
+        (F2.cnotMap_cnotMap hqc))) _
   | bgate S g => exact isProj_labFam (conjTranspose_permM_mul_self (bgMap_injective S g)) S
   | cpauli S q a b =>
     exact isProj_labFam (conjTranspose_ctl1_mul_self

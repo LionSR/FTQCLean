@@ -74,8 +74,10 @@ one first rephases it (`CliffordMeasurement.exists_rephase_pow_eq_one`).
 -/
 
 open Finset Matrix
-open CliffordMeasurement (ω eigProj zpowMod zpowMod_add zpowMod_zero zpowMod_mul_eigProj
+open CliffordMeasurement (eigProj zpowMod zpowMod_add zpowMod_zero zpowMod_mul_eigProj
   eigProj_mul_eigProj sum_eigProj sum_mulShift_ω)
+
+local notation "ω" => ZMod.stdAddChar
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
 

@@ -100,8 +100,8 @@ theorem wrong_display (g : Gates history .bit) (r : Resident.Record history) (d 
 
 theorem full_release_mass (g : Gates history .bit) (d : Old × Old → ℂ) :
     (∑ x : Old × Old, ∑ s : LowerRecords, ∑ m, ∑ t : Readings,
-      mass (consume history .bit g ⟨(recordEquiv history.factory).symm (x,s),m,t⟩ d) *
-        (if (flags (select s) m).ok then (1 : ℝ) else 0)) = mass d := by
+      vecNormSq (consume history .bit g ⟨(recordEquiv history.factory).symm (x,s),m,t⟩ d) *
+        (if (flags (select s) m).ok then (1 : ℝ) else 0)) = vecNormSq d := by
   simpa only [factory_accepts,ite_true,mul_one] using
     recorded_law history .bit g d (fun f => if f.ok then 1 else 0)
 
@@ -113,11 +113,11 @@ theorem released_wrong_mass (d : Old × Old → ℂ) :
     (∑ x : Old × Old, ∑ s : LowerRecords, ∑ m, ∑ t : Readings,
       (∑ u, if BareRead.Nested.display u = 1 then Complex.normSq
         (consume history .bit g ⟨(recordEquiv history.factory).symm (x,s),m,t⟩ d u) else 0) *
-          (if (flags (select s) m).ok then (1 : ℝ) else 0)) = mass d := by
+          (if (flags (select s) m).ok then (1 : ℝ) else 0)) = vecNormSq d := by
   let g := gates history .bit
   have bit (r : Resident.Record history) :
       (∑ u, if BareRead.Nested.display u = 1 then Complex.normSq (consume history .bit g r d u)
-        else 0) = mass (consume history .bit g r d) := by
+        else 0) = vecNormSq (consume history .bit g r d) := by
     apply sum_congr rfl
     intro u _
     by_cases nz : consume history .bit g r d u ≠ 0

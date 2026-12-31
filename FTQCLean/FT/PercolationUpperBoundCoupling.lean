@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.PercolationUpperBoundExtra
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Entanglement-breaking percolation: fixed-schedule coupling and unconditional memory bounds
@@ -206,14 +208,11 @@ section LocalOps
 
 variable {Q : Type}
 
-/-- Matrices on the `Q` physical qubits. -/
-abbrev QMat (Q : Type) := Matrix (Q → Fin 2) (Q → Fin 2) ℂ
-
 /-- Matrices on `R × Q` (reference qubit `Fin 2` and physical qubits `Q`). -/
 abbrev RegMat (Q : Type) := Matrix (Fin 2 × (Q → Fin 2)) (Fin 2 × (Q → Fin 2)) ℂ
 
-/-- Lift a linear map `Φ : QMat Q →ₗ[ℂ] Matrix β β ℂ` to `id_R ⊗ Φ` acting on `R × Q`. -/
-def extR {β : Type} (Φ : QMat Q →ₗ[ℂ] Matrix β β ℂ) :
+/-- Lift a linear map `Φ : FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ` to `id_R ⊗ Φ` acting on `R × Q`. -/
+def extR {β : Type} (Φ : FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ) :
     RegMat Q →ₗ[ℂ] Matrix (Fin 2 × β) (Fin 2 × β) ℂ where
   toFun ρ := Matrix.of fun p q => Φ (Matrix.of fun x y => ρ (p.1, x) (q.1, y)) p.2 q.2
   map_add' ρ₁ ρ₂ := by
@@ -235,60 +234,60 @@ def extR {β : Type} (Φ : QMat Q →ₗ[ℂ] Matrix β β ℂ) :
           c • (Matrix.of fun x y => ρ (p.1, x) (q.1, y)) := by ext x y; rfl
     rw [hblk, map_smul]; rfl
 
-theorem extR_apply {β : Type} (Φ : QMat Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q)
+theorem extR_apply {β : Type} (Φ : FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q)
     (r r' : Fin 2) (a b : β) :
     extR Φ ρ (r, a) (r', b) = Φ (Matrix.of fun x y => ρ (r, x) (r', y)) a b := rfl
 
-theorem extR_comp {β : Type} (Ψ : QMat Q →ₗ[ℂ] Matrix β β ℂ)
-    (Φ : QMat Q →ₗ[ℂ] QMat Q) (ρ : RegMat Q) :
+theorem extR_comp {β : Type} (Ψ : FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ)
+    (Φ : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q) (ρ : RegMat Q) :
     extR (Ψ.comp Φ) ρ = extR Ψ (extR Φ ρ) := by
   ext ⟨r, a⟩ ⟨r', b⟩
   simp only [extR_apply, LinearMap.comp_apply]
   congr 1
 
-theorem extR_add {β : Type} (Φ Ψ : QMat Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q) :
+theorem extR_add {β : Type} (Φ Ψ : FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q) :
     extR (Φ + Ψ) ρ = extR Φ ρ + extR Ψ ρ := by
   ext ⟨r, a⟩ ⟨r', b⟩; simp [extR_apply]
 
-theorem extR_smul {β : Type} (c : ℂ) (Φ : QMat Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q) :
+theorem extR_smul {β : Type} (c : ℂ) (Φ : FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q) :
     extR (c • Φ) ρ = c • extR Φ ρ := by
   ext ⟨r, a⟩ ⟨r', b⟩; simp [extR_apply]
 
 theorem extR_sum {ι β : Type} (s : Finset ι)
-    (Φ : ι → QMat Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q) :
+    (Φ : ι → FinTwoOp Q →ₗ[ℂ] Matrix β β ℂ) (ρ : RegMat Q) :
     extR (∑ i ∈ s, Φ i) ρ = ∑ i ∈ s, extR (Φ i) ρ := by
   ext ⟨r, a⟩ ⟨r', b⟩
   simp [extR_apply, LinearMap.sum_apply, Matrix.sum_apply]
 
 variable [Fintype Q] [DecidableEq Q]
 
-/-- Lift an operator `K` acting on a subset `S ⊆ Q` of qubits to `QMat Q`. -/
+/-- Lift an operator `K` acting on a subset `S ⊆ Q` of qubits to `FinTwoOp Q`. -/
 def liftQ (S : Finset Q)
-    (K : Matrix ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2) ℂ) : QMat Q :=
+    (K : Matrix ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2) ℂ) : FinTwoOp Q :=
   Matrix.of fun x y =>
     if ∀ q, q ∉ S → x q = y q then K (fun q => x q.val) (fun q => y q.val) else 0
 
-/-- Linear map of a Kraus family `K` supported on qubit subset `S ⊆ Q` on `QMat Q`. -/
+/-- Linear map of a Kraus family `K` supported on qubit subset `S ⊆ Q` on `FinTwoOp Q`. -/
 noncomputable def gateMapQ (S : Finset Q)
     (K : KrausFamily ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2)) :
-    QMat Q →ₗ[ℂ] QMat Q where
+    FinTwoOp Q →ₗ[ℂ] FinTwoOp Q where
   toFun ρ := ∑ k : K.Index, liftQ S (K.op k) * ρ * (liftQ S (K.op k))ᴴ
   map_add' ρ₁ ρ₂ := by simp [Matrix.mul_add, Matrix.add_mul, Finset.sum_add_distrib]
   map_smul' c ρ := by simp [Finset.smul_sum]
 
-/-- Lift a 1-qubit operator `M : M2` acting on qubit `q` to `QMat Q`. -/
-def lift1Q (q : Q) (M : M2) : QMat Q :=
+/-- Lift a 1-qubit operator `M : M2` acting on qubit `q` to `FinTwoOp Q`. -/
+def lift1Q (q : Q) (M : M2) : FinTwoOp Q :=
   Matrix.of fun x y => if ∀ i, i ≠ q → x i = y i then M (x q) (y q) else 0
 
 /-- Linear map of a 1-qubit Kraus family `K` on qubit `q`. -/
 noncomputable def kraus1MapQ (q : Q) (K : KrausFamily (Fin 2) (Fin 2)) :
-    QMat Q →ₗ[ℂ] QMat Q where
+    FinTwoOp Q →ₗ[ℂ] FinTwoOp Q where
   toFun ρ := ∑ k : K.Index, lift1Q q (K.op k) * ρ * (lift1Q q (K.op k))ᴴ
   map_add' ρ₁ ρ₂ := by simp [Matrix.mul_add, Matrix.add_mul, Finset.sum_add_distrib]
   map_smul' c ρ := by simp [Finset.smul_sum]
 
 /-- Linear map of a 1-qubit measure-and-prepare branch `(F, σ)` on qubit `q`. -/
-def mp1MapQ (q : Q) (F σ : M2) : QMat Q →ₗ[ℂ] QMat Q where
+def mp1MapQ (q : Q) (F σ : M2) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q where
   toFun ρ := Matrix.of fun x y =>
     (∑ a : Fin 2, ∑ b : Fin 2, F b a * ρ (Function.update x q a) (Function.update y q b)) *
       σ (x q) (y q)
@@ -309,7 +308,7 @@ def mp1MapQ (q : Q) (F σ : M2) : QMat Q →ₗ[ℂ] QMat Q where
     rw [h]; ring
 
 /-- Linear map of a 1-qubit EB channel `E = ∑ j, Tr(F_j ·) σ_j` on qubit `q`. -/
-def eb1MapQ {J : Type} [Fintype J] (q : Q) (F σ : J → M2) : QMat Q →ₗ[ℂ] QMat Q :=
+def eb1MapQ {J : Type} [Fintype J] (q : Q) (F σ : J → M2) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
   ∑ j : J, mp1MapQ q (F j) (σ j)
 
 /-- Helper: bijection restricting `z : Q → Fin 2` to `S` when `z` agrees with `x` outside `S`. -/
@@ -337,7 +336,7 @@ private theorem sum_filter_outside_eq (S : Finset Q) (x : Q → Fin 2)
 
 /-- Coordinate formula for `liftQ S K * ρ * (liftQ S K)ᴴ`. -/
 theorem liftQ_sandwich_apply (S : Finset Q)
-    (K : Matrix ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2) ℂ) (ρ : QMat Q)
+    (K : Matrix ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2) ℂ) (ρ : FinTwoOp Q)
     (x x' : Q → Fin 2) :
     (liftQ S K * ρ * (liftQ S K)ᴴ) x x' =
       ∑ u : {q // q ∈ S} → Fin 2, ∑ v : {q // q ∈ S} → Fin 2,
@@ -374,7 +373,7 @@ theorem liftQ_sandwich_apply (S : Finset Q)
     funext ⟨i, hi⟩; simp [hi]
   rw [hv]
 
-/-- Trace of `liftQ S K` effect equals the lifted effect on `QMat Q`. -/
+/-- Trace of `liftQ S K` effect equals the lifted effect on `FinTwoOp Q`. -/
 theorem sum_liftQ_conjTranspose_mul {ι : Type} [Fintype ι] (S : Finset Q)
     (K : ι → Matrix ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2) ℂ)
     (hTP : ∑ i, (K i)ᴴ * K i = 1) :
@@ -452,7 +451,7 @@ theorem sum_liftQ_conjTranspose_mul {ι : Type} [Fintype ι] (S : Finset Q)
     simp [hne]
 
 /-- `kraus1MapQ q K` preserves trace when `K.IsTP`. -/
-theorem trace_kraus1MapQ {q : Q} {K : KrausFamily (Fin 2) (Fin 2)} (hK : K.IsTP) (ρ : QMat Q) :
+theorem trace_kraus1MapQ {q : Q} {K : KrausFamily (Fin 2) (Fin 2)} (hK : K.IsTP) (ρ : FinTwoOp Q) :
     (kraus1MapQ q K ρ).trace = ρ.trace := by
   have h1 : ∑ k : K.Index, (lift1Q q (K.op k))ᴴ * lift1Q q (K.op k) = 1 := by
     let e : ({i // i ∈ ({q} : Finset Q)} → Fin 2) ≃ Fin 2 :=
@@ -490,7 +489,7 @@ theorem trace_kraus1MapQ {q : Q} {K : KrausFamily (Fin 2) (Fin 2)} (hK : K.IsTP)
 
 /-- `eb1MapQ q F σ` preserves trace when `∑ j, F j = 1` and each `σ j` has trace `1`. -/
 theorem trace_eb1MapQ {J : Type} [Fintype J] {q : Q} {F σ : J → M2}
-    (hF1 : ∑ j, F j = 1) (hσ : ∀ j, (σ j).trace = 1) (ρ : QMat Q) :
+    (hF1 : ∑ j, F j = 1) (hσ : ∀ j, (σ j).trace = 1) (ρ : FinTwoOp Q) :
     (eb1MapQ q F σ ρ).trace = ρ.trace := by
   simp only [eb1MapQ, LinearMap.sum_apply, trace_sum]
   have hterm : ∀ j : J,
@@ -1061,7 +1060,7 @@ theorem extR_decoder_of_isSplitPSD_empty (D : KrausFamily (Q → Fin 2) (Fin 2))
   let WR : M2 := ωL.submatrix eL eL
   have hWR : WR.PosSemidef := hL.submatrix eL
   let eR : (Q → Fin 2) → ({q // q ∉ (∅ : Finset Q)} → Fin 2) := fun x q => x q.val
-  let WQ : QMat Q := ωR.submatrix eR eR
+  let WQ : FinTwoOp Q := ωR.submatrix eR eR
   have hWQ : WQ.PosSemidef := hR.submatrix eR
   let Wout : M2 := D.map WQ
   have hWout : Wout.PosSemidef := by
@@ -1137,7 +1136,7 @@ def gateSupport (t : Fin (T + 1)) (g : Fin (C.sched.numGates t)) : Finset Q :=
   univ.filter fun q => C.sched.gate t q = g
 
 /-- Embed input state `ρ : M2` onto `sched.inputQubit` and fresh states onto all other qubits. -/
-def initEmbed : M2 →ₗ[ℂ] QMat Q where
+def initEmbed : M2 →ₗ[ℂ] FinTwoOp Q where
   toFun ρ := Matrix.of fun x y =>
     ρ (x C.sched.inputQubit) (y C.sched.inputQubit) *
       ∏ q ∈ univ.erase C.sched.inputQubit, C.initState q (x q) (y q)
@@ -1188,7 +1187,7 @@ theorem trace_initEmbed (ρ : M2) : (C.initEmbed ρ).trace = ρ.trace := by
 
 /-- Apply gates `0, 1, ..., m - 1` at time `t` for outcome tuple `y : Fin m → C.Out`. -/
 noncomputable def applyGatesPrefix (t : Fin (T + 1)) (hist : List C.Out) :
-    (m : ℕ) → m ≤ C.sched.numGates t → (Fin m → C.Out) → (QMat Q →ₗ[ℂ] QMat Q)
+    (m : ℕ) → m ≤ C.sched.numGates t → (Fin m → C.Out) → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | 0, _, _ => LinearMap.id
   | m + 1, hm, y =>
       (gateMapQ (C.gateSupport t ⟨m, hm⟩)
@@ -1197,12 +1196,12 @@ noncomputable def applyGatesPrefix (t : Fin (T + 1)) (hist : List C.Out) :
 
 /-- Full gate layer at time `t` for outcome tuple `y : Fin (numGates t) → Out`. -/
 noncomputable def gateLayerMap (t : Fin (T + 1)) (hist : List C.Out)
-    (y : Fin (C.sched.numGates t) → C.Out) : QMat Q →ₗ[ℂ] QMat Q :=
+    (y : Fin (C.sched.numGates t) → C.Out) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
   C.applyGatesPrefix t hist (C.sched.numGates t) le_rfl y
 
 /-- Summing a single gate instrument over all outcomes `o : Out` preserves trace. -/
 theorem trace_sum_gateInst (t : Fin (T + 1)) (hist : List C.Out)
-    (g : Fin (C.sched.numGates t)) (ρ : QMat Q) :
+    (g : Fin (C.sched.numGates t)) (ρ : FinTwoOp Q) :
     (∑ o : C.Out, gateMapQ (C.gateSupport t g) (C.gateInst t hist g o) ρ).trace = ρ.trace := by
   let S := C.gateSupport t g
   let idx := Σ o : C.Out, (C.gateInst t hist g o).Index
@@ -1235,7 +1234,7 @@ theorem trace_sum_gateInst (t : Fin (T + 1)) (hist : List C.Out)
 
 /-- Summing `applyGatesPrefix` over all outcome tuples preserves trace. -/
 theorem trace_sum_applyGatesPrefix (t : Fin (T + 1)) (hist : List C.Out) :
-    ∀ (m : ℕ) (hm : m ≤ C.sched.numGates t) (ρ : QMat Q),
+    ∀ (m : ℕ) (hm : m ≤ C.sched.numGates t) (ρ : FinTwoOp Q),
       (∑ y : Fin m → C.Out, C.applyGatesPrefix t hist m hm y ρ).trace = ρ.trace
   | 0, _, ρ => by simp [applyGatesPrefix]
   | m + 1, hm, ρ => by
@@ -1259,7 +1258,7 @@ theorem trace_sum_applyGatesPrefix (t : Fin (T + 1)) (hist : List C.Out) :
       rw [← trace_sum]
       exact trace_sum_applyGatesPrefix t hist m (Nat.le_of_succ_le hm) ρ
 
-theorem trace_sum_gateLayerMap (t : Fin (T + 1)) (hist : List C.Out) (ρ : QMat Q) :
+theorem trace_sum_gateLayerMap (t : Fin (T + 1)) (hist : List C.Out) (ρ : FinTwoOp Q) :
     (∑ y : Fin (C.sched.numGates t) → C.Out, C.gateLayerMap t hist y ρ).trace = ρ.trace :=
   C.trace_sum_applyGatesPrefix t hist (C.sched.numGates t) le_rfl ρ
 
@@ -1271,7 +1270,7 @@ theorem isSplitPSD_extR_applyGatesPrefix (t : Fin (T + 1)) (hist : List C.Out)
     ∀ (m : ℕ) (hm : m ≤ C.sched.numGates t) (y : Fin m → C.Out) {ρ : RegMat Q},
       IsSplitPSD A ρ → IsSplitPSD A (extR (C.applyGatesPrefix t hist m hm y) ρ)
   | 0, _, _, ρ, hρ => by
-      have hid : extR (LinearMap.id : QMat Q →ₗ[ℂ] QMat Q) ρ = ρ := by
+      have hid : extR (LinearMap.id : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q) ρ = ρ := by
         ext ⟨r, x⟩ ⟨r', x'⟩; rfl
       simpa [applyGatesPrefix, hid] using hρ
   | m + 1, hm, y, ρ, hρ => by
@@ -1299,50 +1298,49 @@ theorem gateSupport_subset_or_disjoint_activeSet (Φ : Finset (Fin T × Q))
 /-! #### Wire noise layers and coin expansion -/
 
 /-- Full noisy channel on wire `(t, q)`: `a_e M_e + (1 - a_e) E_e`. -/
-noncomputable def wireMap (t : Fin T) (q : Q) : QMat Q →ₗ[ℂ] QMat Q :=
+noncomputable def wireMap (t : Fin T) (q : Q) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
   ((C.openProb (t, q) : ℝ) : ℂ) • kraus1MapQ q (C.remNoise t q) +
   ((1 - C.openProb (t, q) : ℝ) : ℂ) • eb1MapQ q (C.ebF t q) (C.ebSigma t q)
 
 /-- Fixed-coin wire channel on wire `(t, q)` given open subset `S ⊆ Q` at step `t`. -/
-noncomputable def wireMapGivenS (S : Finset Q) (t : Fin T) (q : Q) : QMat Q →ₗ[ℂ] QMat Q :=
+noncomputable def wireMapGivenS (S : Finset Q) (t : Fin T) (q : Q) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
   if q ∈ S then kraus1MapQ q (C.remNoise t q)
   else eb1MapQ q (C.ebF t q) (C.ebSigma t q)
 
 /-- Fixed-coin wire channel on wire `(t, q)` given global open edge set `Φ`. -/
 noncomputable def wireMapGiven (Φ : Finset (Fin T × Q)) (t : Fin T) (q : Q) :
-    QMat Q →ₗ[ℂ] QMat Q :=
+    FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
   if (t, q) ∈ Φ then kraus1MapQ q (C.remNoise t q)
   else eb1MapQ q (C.ebF t q) (C.ebSigma t q)
 
 /-- Compose `wireMap t q` over a list `l : List Q` of qubits. -/
-noncomputable def applyWireList (t : Fin T) : List Q → (QMat Q →ₗ[ℂ] QMat Q)
+noncomputable def applyWireList (t : Fin T) : List Q → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | [] => LinearMap.id
   | q :: qs => (C.wireMap t q).comp (applyWireList t qs)
 
 /-- Compose `wireMapGivenS S t q` over a list `l : List Q` of qubits. -/
-noncomputable def applyWireListGivenS (S : Finset Q) (t : Fin T) : List Q → (QMat Q →ₗ[ℂ] QMat Q)
+noncomputable def applyWireListGivenS (S : Finset Q) (t : Fin T) :
+    List Q → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | [] => LinearMap.id
   | q :: qs => (C.wireMapGivenS S t q).comp (applyWireListGivenS S t qs)
 
 /-- Compose `wireMapGiven Φ t q` over a list `l : List Q` of qubits. -/
 noncomputable def applyWireListGiven (Φ : Finset (Fin T × Q)) (t : Fin T) :
-    List Q → (QMat Q →ₗ[ℂ] QMat Q)
+    List Q → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | [] => LinearMap.id
   | q :: qs => (C.wireMapGiven Φ t q).comp (applyWireListGiven Φ t qs)
 
-/-- Canonical ordering of all qubits `Q` as a duplicate-free list. -/
-noncomputable def allQubits (Q : Type) [Fintype Q] : List Q := (Finset.univ : Finset Q).toList
-
 /-- Full noise layer at time `t : Fin T`. -/
-noncomputable def noiseLayer (t : Fin T) : QMat Q →ₗ[ℂ] QMat Q :=
-  C.applyWireList t (allQubits Q)
+noncomputable def noiseLayer (t : Fin T) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
+  C.applyWireList t (Fintype.univList Q)
 
 /-- Fixed-coin noise layer at time `t : Fin T` given global open edge set `Φ`. -/
-noncomputable def noiseLayerGiven (Φ : Finset (Fin T × Q)) (t : Fin T) : QMat Q →ₗ[ℂ] QMat Q :=
-  C.applyWireListGiven Φ t (allQubits Q)
+noncomputable def noiseLayerGiven (Φ : Finset (Fin T × Q)) (t : Fin T) :
+    FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
+  C.applyWireListGiven Φ t (Fintype.univList Q)
 
 theorem trace_applyWireListGiven (Φ : Finset (Fin T × Q)) (t : Fin T) :
-    ∀ (l : List Q) (ρ : QMat Q), (C.applyWireListGiven Φ t l ρ).trace = ρ.trace
+    ∀ (l : List Q) (ρ : FinTwoOp Q), (C.applyWireListGiven Φ t l ρ).trace = ρ.trace
   | [], _ => rfl
   | q :: qs, ρ => by
       simp only [applyWireListGiven, LinearMap.comp_apply, wireMapGiven]
@@ -1351,9 +1349,9 @@ theorem trace_applyWireListGiven (Φ : Finset (Fin T × Q)) (t : Fin T) :
       · rw [trace_eb1MapQ (C.hebF_sum t q) (fun j => (C.hebSigma_state t q j).2),
           trace_applyWireListGiven Φ t qs ρ]
 
-theorem trace_noiseLayerGiven (Φ : Finset (Fin T × Q)) (t : Fin T) (ρ : QMat Q) :
+theorem trace_noiseLayerGiven (Φ : Finset (Fin T × Q)) (t : Fin T) (ρ : FinTwoOp Q) :
     (C.noiseLayerGiven Φ t ρ).trace = ρ.trace :=
-  C.trace_applyWireListGiven Φ t (allQubits Q) ρ
+  C.trace_applyWireListGiven Φ t (Fintype.univList Q) ρ
 
 private theorem applyWireListGivenS_congr {S₁ S₂ : Finset Q} (t : Fin T) :
     ∀ (l : List Q), (∀ q ∈ l, q ∈ S₁ ↔ q ∈ S₂) →
@@ -1449,9 +1447,9 @@ theorem noiseLayer_eq_sum (t : Fin T) :
     C.noiseLayer t =
       ∑ S : Finset Q,
         (faultWeight (fun q => C.openProb (t, q)) S : ℂ) •
-          C.applyWireListGivenS S t (allQubits Q) := by
-  have h := C.applyWireList_eq_sum t (allQubits Q) (Finset.nodup_toList _)
-  have hfs : (allQubits Q).toFinset = univ := by simp [allQubits]
+          C.applyWireListGivenS S t (Fintype.univList Q) := by
+  have h := C.applyWireList_eq_sum t (Fintype.univList Q) (Finset.nodup_toList _)
+  have hfs : (Fintype.univList Q).toFinset = univ := by simp [Fintype.univList]
   rw [noiseLayer, h, hfs, Finset.powerset_univ]
   rfl
 
@@ -1512,7 +1510,7 @@ theorem extR_applyWireListGiven_isSumSplit (Φ : Finset (Fin T × Q)) (t : Fin T
         simp only [hqΦ, ↓reduceIte]
         rw [eb1MapQ, extR_sum]
 
-/-- Specialized to `allQubits`: `extR (noiseLayerGiven Φ t)` maps `IsSplitPSD At` to a finite
+/-- Specialized to `Fintype.univList`: `extR (noiseLayerGiven Φ t)` maps `IsSplitPSD At` to a finite
 sum of `IsSplitPSD At'` states whenever `At` and `At'` agree on open wires `(t, q) ∈ Φ`. -/
 theorem extR_noiseLayerGiven_isSumSplit (Φ : Finset (Fin T × Q)) (t : Fin T)
     (At At' : Finset Q) (hopen : ∀ q, (t, q) ∈ Φ → (q ∈ At ↔ q ∈ At'))
@@ -1521,11 +1519,12 @@ theorem extR_noiseLayerGiven_isSumSplit (Φ : Finset (Fin T × Q)) (t : Fin T)
       (∀ b, IsSplitPSD At' (M b)) ∧ extR (C.noiseLayerGiven Φ t) ρ = ∑ b : β, M b := by
   have hinit : (At' ∩ ∅) ∪ (At \ ∅) = At := by simp
   have hfin :
-      (At' ∩ (∅ ∪ (allQubits Q).toFinset)) ∪ (At \ (∅ ∪ (allQubits Q).toFinset)) = At' := by
-    have hu : (allQubits Q).toFinset = univ := by simp [allQubits]
+      (At' ∩ (∅ ∪ (Fintype.univList Q).toFinset)) ∪ (At \ (∅ ∪ (Fintype.univList Q).toFinset)) = At'
+          := by
+    have hu : (Fintype.univList Q).toFinset = univ := by simp [Fintype.univList]
     simp [hu]
   obtain ⟨β, _, M, hM, hEq⟩ :=
-    C.extR_applyWireListGiven_isSumSplit Φ t At At' hopen (allQubits Q)
+    C.extR_applyWireListGiven_isSumSplit Φ t At At' hopen (Fintype.univList Q)
       (Finset.nodup_toList _) ∅ (fun _ _ => notMem_empty _) (hinit.symm ▸ hρ)
   exact ⟨β, inferInstance, M, fun b => hfin ▸ hM b, hEq⟩
 
@@ -1534,7 +1533,7 @@ theorem extR_noiseLayerGiven_isSumSplit (Φ : Finset (Fin T × Q)) (t : Fin T)
 /-- Remaining evolution of the full noisy circuit from step `t` (`t.val + rem = T`) to time `T`,
 given prior classical measurement history `hist`. -/
 noncomputable def evolveFrom : (rem : ℕ) → (t : Fin (T + 1)) → t.val + rem = T →
-    List C.Out → (QMat Q →ₗ[ℂ] M2)
+    List C.Out → (FinTwoOp Q →ₗ[ℂ] M2)
   | 0, t, _, hist =>
       ∑ y : Fin (C.sched.numGates t) → C.Out,
         (C.decoder (hist ++ List.ofFn y)).map.comp (C.gateLayerMap t hist y)
@@ -1546,7 +1545,7 @@ noncomputable def evolveFrom : (rem : ℕ) → (t : Fin (T + 1)) → t.val + rem
 
 /-- Remaining evolution of the circuit with open wire set fixed to `Φ : Finset (Fin T × Q)`. -/
 noncomputable def evolveFromGiven (Φ : Finset (Fin T × Q)) :
-    (rem : ℕ) → (t : Fin (T + 1)) → t.val + rem = T → List C.Out → (QMat Q →ₗ[ℂ] M2)
+    (rem : ℕ) → (t : Fin (T + 1)) → t.val + rem = T → List C.Out → (FinTwoOp Q →ₗ[ℂ] M2)
   | 0, t, _, hist =>
       ∑ y : Fin (C.sched.numGates t) → C.Out,
         (C.decoder (hist ++ List.ofFn y)).map.comp (C.gateLayerMap t hist y)
@@ -1592,7 +1591,7 @@ private theorem evolveFromGiven_congr :
               simp only [applyWireListGiven, ih]
               congr 1
               simp [wireMapGiven, h ⟨t.val, by omega⟩ q le_rfl]
-        exact hlist (allQubits Q)
+        exact hlist (Fintype.univList Q)
       rw [hnl, evolveFromGiven_congr rem (Fin.succ ⟨t.val, by omega⟩) (by simp; omega)
         (hist ++ List.ofFn y) (fun s q hs => h s q (by simp at hs; omega))]
 
@@ -1810,9 +1809,9 @@ theorem evolveFrom_eq_sum :
           have hfw := C.faultWeight_tailSplitEquiv t' S Ψ'
           change _ = (faultWeight _ (tailSplitEquiv Q t' (S, Ψ')) : ℂ)
           rw [hfw]; push_cast; ring
-        have hnl : C.applyWireListGivenS S t' (allQubits Q) =
+        have hnl : C.applyWireListGivenS S t' (Fintype.univList Q) =
             C.noiseLayerGiven ((eSplit (S, Ψ')).map emb) t' := by
-          refine C.applyWireListGivenS_eq_given _ t' S (fun q => ?_) (allQubits Q)
+          refine C.applyWireListGivenS_eq_given _ t' S (fun q => ?_) (Fintype.univList Q)
           simp only [eSplit, tailSplitEquiv, Equiv.coe_fn_mk, mem_map, hemb, mem_union,
             Prod.mk.injEq]
           constructor
@@ -1914,7 +1913,7 @@ theorem storageChannel_eq_sum_faultWeight (ρ : M2) :
 
 /-- Trace preservation of `evolveFromGiven Φ`. -/
 theorem trace_evolveFromGiven (Φ : Finset (Fin T × Q)) :
-    ∀ (rem : ℕ) (t : Fin (T + 1)) (ht : t.val + rem = T) (hist : List C.Out) (ρ : QMat Q),
+    ∀ (rem : ℕ) (t : Fin (T + 1)) (ht : t.val + rem = T) (hist : List C.Out) (ρ : FinTwoOp Q),
       (C.evolveFromGiven Φ rem t ht hist ρ).trace = ρ.trace
   | 0, t, _, hist, ρ => by
       simp only [evolveFromGiven, LinearMap.sum_apply, LinearMap.comp_apply, trace_sum]
@@ -1948,7 +1947,7 @@ private def initBellMat : RegMat Q :=
     (if p.1 = p.2 C.sched.inputQubit ∧ p'.1 = p'.2 C.sched.inputQubit then (1 : ℂ) else 0) *
       ∏ q ∈ univ.erase C.sched.inputQubit, C.initState q (p.2 q) (p'.2 q)
 
-private theorem choiM_comp_initEmbed (L : QMat Q →ₗ[ℂ] M2) :
+private theorem choiM_comp_initEmbed (L : FinTwoOp Q →ₗ[ℂ] M2) :
     choiM (L.comp C.initEmbed) = extR L C.initBellMat := by
   ext ⟨r, a⟩ ⟨r', b⟩
   rw [choiM_apply, extR_apply, LinearMap.comp_apply]

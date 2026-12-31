@@ -62,14 +62,11 @@ section Basic
 
 variable {Q Q' : Type} {g : Q → Q'}
 
-/-- Two basis states agree outside the image of `g`. -/
-def Off (g : Q → Q') (σ τ : Q' → F2) : Prop := ∀ q', (∀ q, g q ≠ q') → σ q' = τ q'
-
-theorem off_extend (u : Q → F2) (σ : Q' → F2) : Off g σ (Function.extend g u σ) := by
+theorem off_extend (u : Q → F2) (σ : Q' → F2) : F2.EqOffRange g σ (Function.extend g u σ) := by
   intro q' hq'
   rw [Function.extend_apply' _ _ _ fun ⟨q, h⟩ => hq' q h]
 
-theorem eq_extend_of_off (hg : Function.Injective g) {σ τ : Q' → F2} (h : Off g σ τ) :
+theorem eq_extend_of_off (hg : Function.Injective g) {σ τ : Q' → F2} (h : F2.EqOffRange g σ τ) :
     τ = Function.extend g (τ ∘ g) σ := by
   funext q'
   by_cases hq : ∃ q, g q = q'
@@ -84,13 +81,6 @@ theorem extend_injective (hg : Function.Injective g) (σ : Q' → F2) :
   intro u u' h
   have := congrArg (· ∘ g) h
   simpa only [Function.extend_comp hg] using this
-
-theorem off_trans {σ τ ρ : Q' → F2} (h1 : Off g σ τ) (h2 : Off g τ ρ) : Off g σ ρ :=
-  fun q' hq => (h1 q' hq).trans (h2 q' hq)
-
-theorem off_symm {σ τ : Q' → F2} (h : Off g σ τ) : Off g τ σ := fun q' hq => (h q' hq).symm
-
-theorem off_refl (σ : Q' → F2) : Off g σ σ := fun _ _ => rfl
 
 theorem extend_zero : Function.extend g (0 : Q → F2) 0 = 0 := by
   funext x
@@ -115,13 +105,10 @@ section Lift
 
 variable {Q Q' : Type} [Fintype Q] [Fintype Q'] [DecidableEq Q']
 
-instance (g : Q → Q') (σ τ : Q' → F2) : Decidable (Off g σ τ) := by
-  unfold Off; infer_instance
-
 /-- **The operator `K ⊗ 1`** on the qubits `Q'`, `K` acting on the image of `g`. -/
 noncomputable def liftM (g : Q → Q') (K : Matrix (Q → F2) (Q → F2) ℂ) :
     Matrix (Q' → F2) (Q' → F2) ℂ :=
-  Matrix.of fun σ τ => if Off g σ τ then K (σ ∘ g) (τ ∘ g) else 0
+  Matrix.of fun σ τ => if F2.EqOffRange g σ τ then K (σ ∘ g) (τ ∘ g) else 0
 
 variable {g : Q → Q'}
 
@@ -150,7 +137,7 @@ theorem liftM_mulVec (K : Matrix (Q → F2) (Q → F2) ℂ) (v : (Q' → F2) →
   classical
   simp only [mulVec, dotProduct, liftM, Matrix.of_apply]
   have hz : ∀ τ ∉ (Finset.univ.image fun u : Q → F2 => Function.extend g u σ),
-      (if Off g σ τ then K (σ ∘ g) (τ ∘ g) else 0) * v τ = 0 := by
+      (if F2.EqOffRange g σ τ then K (σ ∘ g) (τ ∘ g) else 0) * v τ = 0 := by
     intro τ hτ
     rw [ite_eq_right fun h => hτ (Finset.mem_image.mpr ⟨τ ∘ g, Finset.mem_univ _,
       (eq_extend_of_off hg h).symm⟩)]
@@ -168,13 +155,14 @@ theorem liftM_mul (K₁ K₂ : Matrix (Q → F2) (Q → F2) ℂ) :
     simp [Matrix.mul_apply, mulVec, dotProduct]
   rw [e, liftM_mulVec hg]
   simp only [liftM, Matrix.of_apply]
-  by_cases h : Off g σ τ
+  by_cases h : F2.EqOffRange g σ τ
   · rw [ite_eq_left h]
     refine Finset.sum_congr rfl fun u _ => ?_
-    rw [ite_eq_left (off_trans (off_symm (off_extend u σ)) h), Function.extend_comp hg]
+    rw [ite_eq_left (F2.eqOffRange_trans (F2.eqOffRange_symm (off_extend u σ)) h),
+        Function.extend_comp hg]
   · rw [ite_eq_right h]
     refine (Finset.sum_eq_zero fun u _ => ?_).symm
-    rw [ite_eq_right fun h' => h (off_trans (off_extend u σ) h')]
+    rw [ite_eq_right fun h' => h (F2.eqOffRange_trans (off_extend u σ) h')]
     simp
 
 omit [DecidableEq Q] in
@@ -184,11 +172,11 @@ theorem liftM_one : liftM g (1 : Matrix (Q → F2) (Q → F2) ℂ) = 1 := by
   simp only [liftM, Matrix.of_apply, Matrix.one_apply]
   by_cases h : σ = τ
   · subst h
-    simp [off_refl]
+    simp [F2.eqOffRange_refl]
   · rw [ite_eq_right h]
-    by_cases ho : Off g σ τ
+    by_cases ho : F2.EqOffRange g σ τ
     · refine (ite_eq_left ho).trans (ite_eq_right fun he => h ?_)
-      rw [eq_extend_of_off hg ho, ← he, ← eq_extend_of_off hg (off_refl σ)]
+      rw [eq_extend_of_off hg ho, ← he, ← eq_extend_of_off hg (F2.eqOffRange_refl σ)]
     · exact ite_eq_right ho
 
 include hg in
@@ -196,7 +184,7 @@ theorem liftM_onSite (q : Q) (M : Matrix F2 F2 ℂ) :
     liftM g (Qubit.onSite q M) = Qubit.onSite (g q) M := by
   ext σ τ
   simp only [liftM, Matrix.of_apply, Qubit.onSite_apply, Function.comp_apply]
-  have key : (Off g σ τ ∧ ∀ i ≠ q, σ (g i) = τ (g i)) ↔ ∀ x ≠ g q, σ x = τ x := by
+  have key : (F2.EqOffRange g σ τ ∧ ∀ i ≠ q, σ (g i) = τ (g i)) ↔ ∀ x ≠ g q, σ x = τ x := by
     constructor
     · rintro ⟨h1, h2⟩ x hx
       by_cases hr : ∃ i, g i = x
@@ -228,7 +216,7 @@ theorem liftM_pmat (a b : Q → F2) :
     liftM g (pmat a b) = pmat (Function.extend g a 0) (Function.extend g b 0) := by
   ext σ τ
   simp only [liftM, Matrix.of_apply, pmat_apply]
-  have key : (Off g σ τ ∧ σ ∘ g = τ ∘ g + a) ↔ σ = τ + Function.extend g a 0 := by
+  have key : (F2.EqOffRange g σ τ ∧ σ ∘ g = τ ∘ g + a) ↔ σ = τ + Function.extend g a 0 := by
     constructor
     · rintro ⟨h1, h2⟩
       funext x
@@ -284,7 +272,7 @@ theorem liftM_cnot {a c : Q} (hac : a ≠ c) :
   ext σ τ
   simp only [liftM, Matrix.of_apply, Clifford.cnot, Function.comp_apply]
   have hac' : g a ≠ g c := fun e => hac (hg e)
-  have key : (Off g σ τ ∧ σ ∘ g = Function.update (τ ∘ g) c (τ (g c) + τ (g a))) ↔
+  have key : (F2.EqOffRange g σ τ ∧ σ ∘ g = Function.update (τ ∘ g) c (τ (g c) + τ (g a))) ↔
       σ = Function.update τ (g c) (τ (g c) + τ (g a)) := by
     constructor
     · rintro ⟨h1, h2⟩

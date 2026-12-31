@@ -507,9 +507,9 @@ theorem liftI_conjTranspose (ι : α → β) (M : Matrix (α → F2) (α → F2)
     (liftI ι M)ᴴ = liftI ι Mᴴ := by
   ext σ τ
   simp only [liftI, conjTranspose_apply, Matrix.of_apply]
-  by_cases h : OffImg ι τ σ
-  · rw [ite_eq_left h, ite_eq_left (offImg_symm h)]
-  · rw [ite_eq_right h, ite_eq_right (fun h' => h (offImg_symm h')), star_zero]
+  by_cases h : F2.EqOffRange ι τ σ
+  · rw [ite_eq_left h, ite_eq_left (F2.eqOffRange_symm h)]
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h (F2.eqOffRange_symm h')), star_zero]
 
 theorem liftI_zero (ι : α → β) : liftI ι (0 : Matrix (α → F2) (α → F2) ℂ) = 0 := by
   ext σ τ
@@ -519,8 +519,8 @@ theorem eq_zero_of_liftI_eq_zero {ι : α → β} (hι : Function.Injective ι)
     {M : Matrix (α → F2) (α → F2) ℂ} (h : liftI ι M = 0) : M = 0 := by
   ext u v
   have h1 := congrFun (congrFun h (glueI ι u 0)) (glueI ι v 0)
-  have hoff : OffImg ι (glueI ι u 0) (glueI ι v 0) :=
-    offImg_trans (offImg_glueI ι u 0) (offImg_symm (offImg_glueI ι v 0))
+  have hoff : F2.EqOffRange ι (glueI ι u 0) (glueI ι v 0) :=
+    F2.eqOffRange_trans (offImg_glueI ι u 0) (F2.eqOffRange_symm (offImg_glueI ι v 0))
   simp only [liftI, Matrix.of_apply, ite_eq_left hoff, glueI_comp hι, Matrix.zero_apply] at h1
   exact h1
 

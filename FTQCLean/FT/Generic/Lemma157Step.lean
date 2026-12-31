@@ -61,7 +61,7 @@ logical systems of the blocks `P`, and `u` a vector of the syndromes passing the
 def Inv (V : Submodule ℂ ((B → Lb) → ℂ)) (P : B → Prop) (R : B → ℕ → Prop) :
     Submodule ℂ ((B → Lb) × (B → Rb) → ℂ) :=
   Submodule.span ℂ {x | ∃ (f : B → Matrix Lb Lb ℂ) (v : (B → Lb) → ℂ) (u : (B → Rb) → ℂ),
-    (∀ b, ¬ P b → f b = 1) ∧ v ∈ V ∧ Passes Q R u ∧ x = tens (piKron f *ᵥ v) u}
+    (∀ b, ¬ P b → f b = 1) ∧ v ∈ V ∧ Passes Q R u ∧ x = kronVec (piKron f *ᵥ v) u}
 
 variable {Q}
 
@@ -84,7 +84,7 @@ theorem slice_mem_of_mem_inv {V : Submodule ℂ ((B → Lb) → ℂ)} {P : B →
     rintro _ ⟨f, v, u, hf, hv, -, rfl⟩
     have h1 : piKron f *ᵥ v = v := by
       rw [show f = fun _ => 1 from funext fun b => hf b (hP b), piKron_one, one_mulVec]
-    have h2 : φ (tens (piKron f *ᵥ v) u) = u s • v := by
+    have h2 : φ (kronVec (piKron f *ᵥ v) u) = u s • v := by
       rw [h1]
       funext l
       exact mul_comm _ _
@@ -178,16 +178,16 @@ theorem inv_step {O : Type} [Fintype O] (pos : α ↪ B)
     refine Submodule.span_le.2 ?_
     rintro _ ⟨f, v, u, hf, hv, hu, rfl⟩
     change dplace pos M *ᵥ _ ∈ Inv Q V' P' R'
-    have h1 : dplace pos M *ᵥ tens (piKron f *ᵥ v) u =
-        ∑ o, tens (lift pos (g o) *ᵥ (piKron f *ᵥ v)) (lift pos (A o) *ᵥ u) := by
-      have h2 : dplace pos M *ᵥ tens (piKron f *ᵥ v) u =
+    have h1 : dplace pos M *ᵥ kronVec (piKron f *ᵥ v) u =
+        ∑ o, kronVec (lift pos (g o) *ᵥ (piKron f *ᵥ v)) (lift pos (A o) *ᵥ u) := by
+      have h2 : dplace pos M *ᵥ kronVec (piKron f *ᵥ v) u =
           dplace pos (M * ((1 : Matrix (α → Lb) (α → Lb) ℂ) ⊗ₖ Fi)) *ᵥ
-            tens (piKron f *ᵥ v) u := by
+            kronVec (piKron f *ᵥ v) u := by
         have h3 : dplace (B := B) pos (M * ((1 : Matrix (α → Lb) (α → Lb) ℂ) ⊗ₖ Fi)) =
             dplace pos M * dplace pos ((1 : Matrix (α → Lb) (α → Lb) ℂ) ⊗ₖ Fi) := by
           rw [dplace, dplace, dplace, klift, klift, klift, submatrix_mul_equiv,
             ← mul_kronecker_mul, Matrix.mul_one]
-        rw [h3, ← mulVec_mulVec, dplace_kronecker, kronecker_mulVec_tens, lift_one, one_mulVec,
+        rw [h3, ← mulVec_mulVec, dplace_kronecker, kronecker_mulVec_kronVec, lift_one, one_mulVec,
           hFi u hu]
       have h4 : dplace (B := B) pos (∑ o, g o ⊗ₖ A o) = ∑ o, lift pos (g o) ⊗ₖ lift pos (A o) := by
         simp only [← dplace_kronecker]
@@ -195,7 +195,7 @@ theorem inv_step {O : Type} [Fintype O] (pos : α ↪ B)
         simp only [dplace, klift, submatrix_apply, kroneckerMap_apply, Matrix.sum_apply,
           Finset.sum_mul]
       rw [h2, hA, h4, Matrix.sum_mulVec]
-      exact sum_congr rfl fun o _ => kronecker_mulVec_tens _ _ _ _
+      exact sum_congr rfl fun o _ => kronecker_mulVec_kronVec _ _ _ _
     rw [h1]
     refine Submodule.sum_mem _ fun o _ => ?_
     by_cases ho : o ∈ s
@@ -212,7 +212,7 @@ theorem inv_step {O : Type} [Fintype O] (pos : α ↪ B)
               (fun h => hbp (mem_map.2 ⟨a, mem_univ a, h⟩)) _ _).symm
           rw [mulVec_mulVec, h5, ← mulVec_mulVec, hu b r hbr]
         · rw [mulVec_mulVec, ← lift_place1, ← lift_mul, ← hAo o, ← Matrix.mul_assoc, ha]
-    · rw [hAs o ho, lift_zero, zero_mulVec, tens_zero]
+    · rw [hAs o ho, lift_zero, zero_mulVec, kronVec_zero]
       exact Submodule.zero_mem _
   exact h hx
 
@@ -240,7 +240,7 @@ theorem inv_step_ec_bad (pos : Unit ↪ B)
         Finset.sum_mul]
     rw [hA, h4, Matrix.sum_mulVec]
     refine Submodule.sum_mem _ fun p _ => ?_
-    rw [kronecker_mulVec_tens, mulVec_mulVec, lift_unit_eq_place1, BlockCode.place1_mul_piKron]
+    rw [kronecker_mulVec_kronVec, mulVec_mulVec, lift_unit_eq_place1, BlockCode.place1_mul_piKron]
     refine Submodule.subset_span ⟨_, _, _, fun b hb => ?_, hv, fun b r hbr => ?_, rfl⟩
     · have hb' : b ≠ pos () := fun h => hb (h ▸ hPb')
       rw [Function.update_of_ne hb']

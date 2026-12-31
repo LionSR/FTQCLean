@@ -32,13 +32,13 @@ private theorem pos (n r : ℕ) : (0 : ℝ) < hammingBallCard 2 n r := by
 /-- A ball increment dominates the entropy derivative at the
 corresponding fraction with denominator n+1. -/
 theorem increment (hj : j < n) :
-    slope (((j : ℝ) + 1) / (n + 1)) ≤
+    negLogit (((j : ℝ) + 1) / (n + 1)) ≤
       log (hammingBallCard 2 n (j + 1)) - log (hammingBallCard 2 n j) := by
   have hn : (j : ℝ) < n := by exact_mod_cast hj
   have hl : 0 < (j + (1 : ℝ)) / (n + 1) := by positivity
   have hu : 0 < 1 - (j + (1 : ℝ)) / (n + 1) :=
     sub_pos.mpr ((div_lt_one (by positivity)).mpr (by linarith))
-  unfold slope
+  unfold negLogit
   rw [← log_div hu.ne' hl.ne', ← log_div (pos n (j + 1)).ne' (pos n j).ne']
   refine log_le_log (div_pos hu hl) ?_
   have h₀ : (n - (j : ℝ)) * hammingBallCard 2 n j ≤
@@ -74,7 +74,7 @@ private theorem single (h : 2 * (j + (d + 1)) < n) :
     push_cast
     field_simp
     linarith
-  refine le_trans ?_ ((slope_anti (by positivity) hc (bias_lt _ _)).trans (increment (by omega)))
+  refine le_trans ?_ ((negLogit_anti (by positivity) hc (bias_lt _ _)).trans (increment (by omega)))
   have he := tangent ha (bias_lt _ _) hb (bias_lt _ _)
   have hf : bias n d - bias n (d + 1) = 1 / ((n : ℝ) + 1) := by
     unfold bias
@@ -101,7 +101,7 @@ positive bias below a half. It can be summed across different resets. -/
 theorem price (h : 2 * (j + d) < n)
     (hk : hammingBallCard 2 n (j + d) ≤ hammingBallCard 2 n j * 2 ^ k)
     (hp : 0 < p) (hp' : p < 1) :
-    slope p * d ≤ (k : ℝ) * log 2 + (n + 1) * intercept p := by
+    negLogit p * d ≤ (k : ℝ) * log 2 + (n + 1) * intercept p := by
   have hh := log_le_log (pos n (j + d)) (show (hammingBallCard 2 n (j + d) : ℝ) ≤
     hammingBallCard 2 n j * 2 ^ k by exact_mod_cast hk)
   rw [log_mul (pos n j).ne' (by positivity), log_pow] at hh
@@ -117,7 +117,7 @@ theorem price (h : 2 * (j + d) < n)
   linarith only [displacement h, hh, hu]
 
 private theorem gradient (hp : 0 < p) (hp' : p ≤ 1 / 2) :
-    2 * (1 - 2 * p) ≤ slope p := by
+    2 * (1 - 2 * p) ≤ negLogit p := by
   have hn : 0 ≤ (1 - 2 * p) / p := div_nonneg (by linarith) hp.le
   have hh := le_log_one_add_of_nonneg hn
   have he : 1 + (1 - 2 * p) / p = (1 - p) / p := by field_simp; ring

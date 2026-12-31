@@ -78,7 +78,7 @@ theorem isLocalMat_liftM_image {A B : Type} [Fintype A] [Fintype B] [DecidableEq
         exact h.1 _ _ ⟨a, fun ha => hq (mem_image_of_mem _ ha), hxy⟩
       · exact absurd (ho q fun a ha => hr ⟨a, ha⟩) hxy
     · rfl
-  · have h2 : Off g (x + z) (y + z) ↔ Off g x y := by simp [Off]
+  · have h2 : F2.EqOffRange g (x + z) (y + z) ↔ F2.EqOffRange g x y := by simp [F2.EqOffRange]
     simp only [DistillTower.liftM, of_apply]
     exact if_congr h2 (h.2 (x ∘ g) (y ∘ g) (z ∘ g) fun a ha => hz _ (mem_image_of_mem _ ha)) rfl
 

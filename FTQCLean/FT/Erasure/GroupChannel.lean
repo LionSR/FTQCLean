@@ -24,17 +24,17 @@ variable {ι β : Type} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq 
 
 /-- Common flagged loss within each group, independent between groups. -/
 noncomputable def channel (r : β → ℝ) : KrausFamily (ι → F2) (ι → Option F2) :=
-  PatternLoss.channel (sites b) (faultWeight r)
+  PatternLoss.channel (Fintype.preimage b) (faultWeight r)
 
 theorem channel_isTP {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r j ≤ 1) :
     (channel b r).IsTP :=
-  PatternLoss.channel_isTP (sites b) (faultWeight_nonneg hr hr') (sum_faultWeight r)
+  PatternLoss.channel_isTP (Fintype.preimage b) (faultWeight_nonneg hr hr') (sum_faultWeight r)
 
 /-- The channel is the indicated convex mixture of fixed flagged erasures. -/
 theorem channel_map {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r j ≤ 1) :
     (channel b r).map =
-      ∑ E, (faultWeight r E : ℂ) • (flaggedErasure (α := F2) (sites b E)).map :=
-  PatternLoss.channel_map (sites b) (faultWeight_nonneg hr hr')
+      ∑ E, (faultWeight r E : ℂ) • (flaggedErasure (α := F2) (Fintype.preimage b E)).map :=
+  PatternLoss.channel_map (Fintype.preimage b) (faultWeight_nonneg hr hr')
 
 /-- Independent singleton flags recover the usual tensor product of binary erasure
 channels on the physical qubits. -/
@@ -56,15 +56,15 @@ patterns of loss groups give the same physical flags. -/
 theorem fidelity_eq {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r j ≤ 1)
     (U : Encoder S.codeSpace k) (D : KrausFamily (ι → Option F2) k) :
     fidelity b r U D = ∑ E, faultWeight r E *
-      entFidelity (D.map ∘ₗ (flaggedErasure (sites b E)).map ∘ₗ
+      entFidelity (D.map ∘ₗ (flaggedErasure (Fintype.preimage b E)).map ∘ₗ
         (KrausFamily.single U.toMatrix).map) :=
-  PatternLoss.fidelity_eq (sites b) (faultWeight_nonneg hr hr') _ _
+  PatternLoss.fidelity_eq (Fintype.preimage b) (faultWeight_nonneg hr hr') _ _
 
 /-- **Fidelity converse for grouped losses.** The decoder may be any trace-preserving
 Kraus family on the flagged register. -/
 theorem fidelity_le {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r j ≤ 1)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
-    fidelity b r U D ≤ ∑ E, faultWeight r E * ((2 : ℝ) ^ S.logicalCount (sites b E))⁻¹ :=
-  PatternLoss.fidelity_le (sites b) (faultWeight_nonneg hr hr') U hD
+    fidelity b r U D ≤ ∑ E, faultWeight r E * ((2 : ℝ) ^ S.logicalCount (Fintype.preimage b E))⁻¹ :=
+  PatternLoss.fidelity_le (Fintype.preimage b) (faultWeight_nonneg hr hr') U hD
 
 end GroupLoss

@@ -102,8 +102,8 @@ theorem recLaw_decode_ne_zero_of_sum {C : Circ Out}
     {s₁ : G.EncLoc C → F2} (h : (G.compile C).frag.recLaw s₁ ≠ 0) :
     C.frag.recLaw (G.decode C s₁) ≠ 0 := by
   have hnn : ∀ s, 0 ≤ (G.compile C).frag.recLaw s := fun s => by
-    rw [Frag.recLaw_eq_nsq]
-    exact Noiseless.nsq_nonneg _
+    rw [Frag.recLaw_eq_vecNormSq]
+    exact vecNormSq_nonneg _
   intro h0
   rw [← hlaw] at h0
   have hm : s₁ ∈ univ.filter fun x => G.decode C x = G.decode C s₁ := by simp

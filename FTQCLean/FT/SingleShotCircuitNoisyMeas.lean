@@ -155,18 +155,18 @@ noncomputable def spreadR (l : Λ ⊕ RLoc β Q T) :
 
 theorem noisyFaults_subset (ω : Finset (Λ ⊕ RLoc β Q T))
     (xy : (ExtLoc (β × Q) (β × κ) S T → F2) × (RLoc β Q T → F2)) :
-    noisyFaults HX τ eff ω xy ⊆ eventFaultPath (spreadR HX τ eff) ω := by
+    noisyFaults HX τ eff ω xy ⊆ ω.biUnion (spreadR HX τ eff) := by
   intro b hb
   rcases b with b | l
   · rw [noisyFaults, inl_mem_disjSum] at hb
-    obtain ⟨e, he, hbe⟩ := mem_eventFaultPath.mp
+    obtain ⟨e, he, hbe⟩ := mem_biUnion.mp
       (faults_restrictTo_biUnion_subset (bdiag HX) τ eff ω.toLeft xy.1 hb)
-    exact mem_eventFaultPath.mpr ⟨.inl e, mem_toLeft.mp he, by simp [spreadR, hbe]⟩
+    exact mem_biUnion.mpr ⟨.inl e, mem_toLeft.mp he, by simp [spreadR, hbe]⟩
   · rw [noisyFaults, inr_mem_disjSum, mem_filter] at hb
     have hl : Sum.inr l ∈ ω := by
       by_contra hn
       exact hb.2 (by simp [readFlip, hn])
-    exact mem_eventFaultPath.mpr ⟨.inr l, hl, by simp [spreadR]⟩
+    exact mem_biUnion.mpr ⟨.inr l, hl, by simp [spreadR]⟩
 
 -- The location space is a nested sum of products.
 set_option synthInstance.maxSize 1024 in
@@ -272,7 +272,7 @@ most `(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (
 theorem exists_hgp_circuit_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 : 121 ≤ c)
     (hc : c ≤ r) (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T s K' : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 → 1 ≤ s → 1 ≤ K' →
@@ -308,7 +308,7 @@ theorem exists_hgp_circuit_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc
     exists_hgp_blocks_gates_noisy_meas_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 β _ _ Ms a d ha1 hd1
     ha hd Meas τ decS hdecS decS₁ hdecS₁ Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨hrate', hKp⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hp
   rw [prob_noisy_meas_eq (hgpHX H H) τ (fun s => blin (Ms s)) eff (fun s => blin_add (Ms s))

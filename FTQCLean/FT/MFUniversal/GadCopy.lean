@@ -868,7 +868,7 @@ theorem cn_faultCn_mem [Fintype W] {q : W} {l : F2} {i₀ : Fin 7}
 
 /-- The `CNOT` of the column `i` from the data qubit to the ancilla qubit of the block `q`. -/
 noncomputable def cnM [Fintype W] (q : W) (i : Fin 7) : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ :=
-  DepthOne.permM (cnotMap (q, dW i) (q, aW i))
+  DepthOne.permM (F2.cnotMap (q, dW i) (q, aW i))
 
 /-- The first `n` columns of the transversal `CNOT`, on configurations. -/
 def cnN (q : W) (n : ℕ) (x : W × ECQ2 → F2) : W × ECQ2 → F2 :=
@@ -876,11 +876,11 @@ def cnN (q : W) (n : ℕ) (x : W × ECQ2 → F2) : W × ECQ2 → F2 :=
 
 /-- One more column of the transversal `CNOT`. -/
 theorem cnotMap_cnN (q : W) {n : ℕ} (hn : n < 7) (x : W × ECQ2 → F2) :
-    cnotMap (q, dW ⟨n, hn⟩) (q, aW ⟨n, hn⟩) (cnN q n x) = cnN q (n + 1) x := by
+    F2.cnotMap (q, dW ⟨n, hn⟩) (q, aW ⟨n, hn⟩) (cnN q n x) = cnN q (n + 1) x := by
   have hd : ∀ i m, cnN q m x (q, bW 0 i) = x (q, bW 0 i) := fun i m =>
     setW_bW_ne (by decide) _ x i
   funext w
-  simp only [cnotMap, aW_eq_bW, dW_eq_bW]
+  simp only [F2.cnotMap, aW_eq_bW, dW_eq_bW]
   by_cases hw : ∃ i, w = (q, bW 1 i)
   · obtain ⟨i, rfl⟩ := hw
     by_cases hi : i = ⟨n, hn⟩
@@ -931,7 +931,8 @@ theorem isSupportedOn_cnM [Fintype W] (q : W) (i : Fin 7) :
 
 /-- The `CNOT` of a column is an involution. -/
 theorem cnM_mul_self [Fintype W] (q : W) (i : Fin 7) : cnM q i * cnM q i = 1 := by
-  rw [cnM, permM_mul, (cnotMap_involutive (fun h => dW_ne_aW i i (Prod.mk.inj h).2)).comp_self,
+  rw [cnM, permM_mul, Function.LeftInverse.comp_eq_id
+      (F2.cnotMap_cnotMap (fun h => dW_ne_aW i i (Prod.mk.inj h).2)),
     DepthOne.permM_id]
 
 /-- **A factor commuting with all others moves to the front of an ordered product.** -/
@@ -1053,8 +1054,8 @@ variable [DecidableEq W]
 /-- Changing the first ancilla block of `q` does not change the wires off the placed verified
 preparation. -/
 theorem offImg_setW_iff (q : W) (a : Fin 7 → F2) (x τ : W × ECQ2 → F2) :
-    OffImg (ιq q) (setW q 1 a x) τ ↔ OffImg (ιq q) x τ := by
-  unfold OffImg
+    F2.EqOffRange (ιq q) (setW q 1 a x) τ ↔ F2.EqOffRange (ιq q) x τ := by
+  unfold F2.EqOffRange
   refine forall_congr' fun b => imp_congr_right fun hb => ?_
   rw [setW_of_ne fun i hi => hb (Sum.inl (0, i)) (by rw [hi]; rfl)]
 
@@ -1081,7 +1082,7 @@ theorem liftI_mulVec_mem_cylW {q : W} {P : Submodule ℂ ((Fin 7 → F2) → ℂ
   intro x
   have hcol : ∀ τ, (fun a => liftI (ιq q) M (setW q 1 a x) τ) ∈ P := by
     intro τ
-    by_cases h : OffImg (ιq q) x τ
+    by_cases h : F2.EqOffRange (ιq q) x τ
     · have e : (fun a => liftI (ιq q) M (setW q 1 a x) τ) = fun a =>
           vsl (fun i => x (ιq q (Sum.inl (1, i)))) (fun i => x (ιq q (Sum.inl (2, i))))
             (b1 ((τ ∘ ιq q) ∘ Sum.inl)) (b2 ((τ ∘ ιq q) ∘ Sum.inl))
@@ -1253,7 +1254,7 @@ theorem eq_update_of_copy {a b : W} {x : (WLoc.copy a b).fam.idx} {y y' : W → 
 the other wires unchanged. -/
 theorem of_map_op_ne_zero {V : Type} [Fintype V] [DecidableEq V] (ι : V ↪ W) (k : WLoc V)
     {b : (k.map ι).fam.idx} {y y' : W → F2} (h : (k.map ι).fam.op b y' y ≠ 0) :
-    OffImg ι y' y ∧ ∃ a, k.fam.op a (y' ∘ ι) (y ∘ ι) ≠ 0 := by
+    F2.EqOffRange ι y' y ∧ ∃ a, k.fam.op a (y' ∘ ι) (y ∘ ι) ≠ 0 := by
   obtain ⟨a, ha⟩ := WLoc.exists_liftI_op ι k b
   rw [← ha] at h
   simp only [liftI, Matrix.of_apply] at h
@@ -1807,9 +1808,9 @@ theorem aSet_mem {k : WLoc W} {F : Finset ℕ} {l : ℕ}
 
 /-- The Kraus operator of a `CNOT`. -/
 theorem cnot_op (a b : W × ECQ2) (x : (WLoc.cnot a b).fam.idx) :
-    (WLoc.cnot a b).fam.op x = DepthOne.permM (cnotMap a b) := by
+    (WLoc.cnot a b).fam.op x = DepthOne.permM (F2.cnotMap a b) := by
   revert x
-  change ∀ x : Lab (∅ : Finset (W × ECQ2)), DepthOne.permM (cnotMap a b) * projOn ∅ x = _
+  change ∀ x : Lab (∅ : Finset (W × ECQ2)), DepthOne.permM (F2.cnotMap a b) * projOn ∅ x = _
   intro x
   rw [projOn_empty, Matrix.mul_one]
 
@@ -2466,18 +2467,18 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
     change ∃ A : Lab ({q, c} : Finset W) → Matrix (W → MRb × (ECQ2 → Eb))
         (W → MRb × (ECQ2 → Eb)) ℂ,
       X * ((1 : Matrix (W → F2) (W → F2) ℂ) ⊗ₖ BlockCode.fFilt Q {q, c} r) =
-        ∑ s, (DepthOne.permM (cnotMap q c) * projOn {q, c} s) ⊗ₖ A s
+        ∑ s, (DepthOne.permM (F2.cnotMap q c) * projOn {q, c} s) ⊗ₖ A s
     have hMl : IsBlockLocal
         (X * ((1 : Matrix (W → F2) (W → F2) ℂ) ⊗ₖ BlockCode.fFilt Q {q, c} r)) {q, c} :=
       hX.mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
         (BlockCode.fFilt_supp Q _ r))
-    refine exists_eq_sum_permM_projOn (π := cnotMap q c)
+    refine exists_eq_sum_permM_projOn (π := F2.cnotMap q c)
       (fun x w hw => ?_) (fun x x' hxx w hw => ?_) hMl fun u' u hne => ?_
     · exact Function.update_of_ne (fun h => hw (by simp [h])) _ _
     · rcases Finset.mem_insert.1 hw with h | h
-      · rw [h, cnotMap, cnotMap, Function.update_of_ne hqc, Function.update_of_ne hqc]
+      · rw [h, F2.cnotMap, F2.cnotMap, Function.update_of_ne hqc, Function.update_of_ne hqc]
         exact hxx q (by simp)
-      · rw [Finset.mem_singleton.1 h, cnotMap, cnotMap, Function.update_self,
+      · rw [Finset.mem_singleton.1 h, F2.cnotMap, F2.cnotMap, Function.update_self,
           Function.update_self, hxx c (by simp), hxx q (by simp)]
     · rw [hfilt, mul_diagonal]
       by_contra h0
@@ -2488,11 +2489,11 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
       obtain ⟨h1, -, h3, -⟩ := hent r hr' u' u (hpass r u hu).1 (hpass r u hu).2 hX0
       refine hne (funext fun w => ?_)
       by_cases hwc : w = c
-      · rw [hwc, h3, cnotMap, Function.update_self]
+      · rw [hwc, h3, F2.cnotMap, Function.update_self]
       by_cases hwq : w = q
-      · rw [hwq, h1, cnotMap, Function.update_of_ne hqc]
+      · rw [hwq, h1, F2.cnotMap, Function.update_of_ne hqc]
       have hw : w ∉ ({q, c} : Finset W) := by simp [hwq, hwc]
-      rw [cnotMap, Function.update_of_ne hwc]
+      rw [F2.cnotMap, Function.update_of_ne hwc]
       by_contra hne'
       exact hX0 (hX.1 (fun b => (u'.1 b, u'.2 b)) (fun b => (u.1 b, u.2 b))
         ⟨w, hw, fun e => hne' (congrArg Prod.fst e)⟩)

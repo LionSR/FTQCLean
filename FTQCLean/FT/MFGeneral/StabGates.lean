@@ -116,13 +116,13 @@ theorem zx_sq {a b : N} (hab : a ≠ b) : zx a b * zx a b = 1 := by
 /-- **The `CNOT` gate** as a product of rotations. -/
 theorem rotV_cnot (θ : Bc → F2) {a b : N} (hab : a ≠ b) :
     rotV θ [one Bc (GenPauli.scalar 2 * zx a b), one Bc (aX b), one Bc (aZ a)] =
-      (2 * (1 + Complex.I)) • DepthOne.permM (cnotMap a b) := by
+      (2 * (1 + Complex.I)) • DepthOne.permM (F2.cnotMap a b) := by
   have hZ : toMatrix (aZ a) * toMatrix (aZ a) = 1 := by rw [← map_mul, aZ_sq, map_one]
   have hX : toMatrix (aX b) * toMatrix (aX b) = 1 := by rw [← map_mul, aX_sq, map_one]
   have hc : toMatrix (aX b) * toMatrix (aZ a) = toMatrix (aZ a) * toMatrix (aX b) := by
     rw [← map_mul, ← map_mul, (commute_zx hab).eq]
   have h2 : toMatrix (aZ a) + toMatrix (aX b) + 1 - toMatrix (aZ a) * toMatrix (aX b) =
-      (2 : ℂ) • DepthOne.permM (cnotMap a b) := by
+      (2 : ℂ) • DepthOne.permM (F2.cnotMap a b) := by
     have hZd : toMatrix (aZ a) = diagonal fun τ : N → F2 => sgn (τ a) := by
       ext σ τ
       rw [Pauli.toMatrix_apply, diagonal_apply]
@@ -143,8 +143,8 @@ theorem rotV_cnot (θ : Bc → F2) {a b : N} (hab : a ≠ b) :
     rw [Matrix.sub_apply, Matrix.add_apply, Matrix.add_apply, hZd, diagonal_mul, hXp,
       Matrix.smul_apply, DepthOne.permM_apply, diagonal_apply, Matrix.one_apply]
     rcases F2.eq_zero_or_eq_one (τ a) with h | h
-    · have h6 : cnotMap a b τ = τ := by
-        rw [cnotMap, h, add_zero, Function.update_eq_self]
+    · have h6 : F2.cnotMap a b τ = τ := by
+        rw [F2.cnotMap, h, add_zero, Function.update_eq_self]
       rw [h6]
       by_cases h7 : σ = τ
       · subst h7
@@ -155,9 +155,9 @@ theorem rotV_cnot (θ : Bc → F2) {a b : N} (hab : a ≠ b) :
         · rw [h8, ha, h]
           simp
         · simp [h7, h8]
-    · have h6 : cnotMap a b τ = τ + Pi.single b 1 := by
+    · have h6 : F2.cnotMap a b τ = τ + Pi.single b 1 := by
         funext w
-        rw [cnotMap, h]
+        rw [F2.cnotMap, h]
         by_cases hw : w = b
         · rw [hw, Function.update_self, Pi.add_apply, Pi.single_eq_same]
         · rw [Function.update_of_ne hw, Pi.add_apply, Pi.single_eq_of_ne hw, add_zero]
@@ -239,7 +239,7 @@ theorem proj_meas (n : N) (b : F2) : 1 + sgn b • toMatrix (aZ n) =
 
 /-- The projection of the preparation of `|0⟩`. -/
 theorem proj_prep (n : N) (b : F2) : toMatrix (pw (aX n) b) * (1 + sgn b • toMatrix (aZ n)) =
-    (2 : ℂ) • on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) := by
+    (2 : ℂ) • on1 n (Matrix.ketbra (fun y => if y = 0 then 1 else 0) b) := by
   have h : toMatrix (pw (aX n) b) = on1 n (pauli1 b 0) := by
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · rw [pw, ite_eq_right zero_ne_one, ← toMatrix_ofX_single, Pi.single_zero, GenPauli.ofX_zero]
@@ -250,7 +250,7 @@ theorem proj_prep (n : N) (b : F2) : toMatrix (pw (aX n) b) * (1 + sgn b • toM
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp [Matrix.mul_apply, F2.sum_eq, pauli1, MLoc.ketbra, show (1 + 1 : F2) = 0 from rfl]
+    simp [Matrix.mul_apply, F2.sum_eq, pauli1, Matrix.ketbra, show (1 + 1 : F2) = 0 from rfl]
 
 /-! ### Change of labels -/
 
@@ -293,13 +293,13 @@ theorem on1_mul_tr (e : N ≃ B) (n : N) (U : Matrix F2 F2 ℂ) :
 
 /-- The `CNOT` gate and the change of labels. -/
 theorem cnot_mul_tr (e : N ≃ B) (n m : N) :
-    DepthOne.permM (cnotMap n m) * tr e = tr e * DepthOne.permM (cnotMap (e n) (e m)) := by
+    DepthOne.permM (F2.cnotMap n m) * tr e = tr e * DepthOne.permM (F2.cnotMap (e n) (e m)) := by
   ext a b
   rw [mul_tr, tr_mul, DepthOne.permM_apply, DepthOne.permM_apply]
   refine ite_congr (propext ?_) (fun _ => rfl) fun _ => rfl
-  have h : cnotMap n m (b ∘ e) = cnotMap (e n) (e m) b ∘ e := by
+  have h : F2.cnotMap n m (b ∘ e) = F2.cnotMap (e n) (e m) b ∘ e := by
     funext w
-    simp only [cnotMap, Function.comp_apply]
+    simp only [F2.cnotMap, Function.comp_apply]
     by_cases hw : w = m
     · rw [hw, Function.update_self, Function.update_self]
     · rw [Function.update_of_ne hw, Function.update_of_ne fun h' => hw (e.injective h')]

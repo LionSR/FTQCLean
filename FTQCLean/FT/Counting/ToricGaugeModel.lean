@@ -456,25 +456,22 @@ private theorem firstRoundLoops_add_mem (hL : 2 ≤ L) (base : Site L) (w : F2 �
   · exact chainBoundary_firstRoundLoops base w
   · exact ((mem_range_plaquetteHom_iff hL s).1 hs).1
 
-/-- The rates of the phenomenological model: `p` for every data edge and `q` for every syndrome
-bit. -/
-abbrev phenomRate (L T : ℕ) (p q : ℝ) : Location L T → ℝ := Sum.elim (fun _ => p) fun _ => q
-
 private theorem phenomRate_pos {p q : ℝ} (hp0 : 0 < p) (hq0 : 0 < q) (l : Location L T) :
-    0 < phenomRate L T p q l := by
+    0 < phenomRate p q l := by
   rcases l with _ | _
   exacts [hp0, hq0]
 
 private theorem phenomRate_lt_one {p q : ℝ} (hp1 : p < 1) (hq1 : q < 1) (l : Location L T) :
-    phenomRate L T p q l < 1 := by
+    phenomRate p q l < 1 := by
   rcases l with _ | _
   exacts [hp1, hq1]
 
 private theorem cosetProb_eq_gaugePartition' {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hq0 : 0 < q)
     (hq1 : q < 1) (e : Location L (T + 1) → F2) :
     CosetDecoding.cosetProb (plaquetteHom L T).range
-        (fun x => faultWeight (phenomRate L (T + 1) p q) (F2.support x)) e =
-      (∏ l, Real.sqrt (phenomRate L (T + 1) p q l * (1 - phenomRate L (T + 1) p q l))) /
+        (fun x => faultWeight (phenomRate (L := L) (T := T + 1) p q) (F2.support x)) e =
+      (∏ l, Real.sqrt (phenomRate (L := L) (T := T + 1) p q l *
+        (1 - phenomRate (L := L) (T := T + 1) p q l))) /
         Nat.card (plaquetteHom L T).ker * gaugePartition (nishimoriBeta p) (nishimoriBeta q) e := by
   rw [Nishimori.cosetProb_range_eq_signedPartition (phenomRate_pos hp0 hq0)
     (phenomRate_lt_one hp1 hq1), gaugePartition_eq_signedPartition]
@@ -503,10 +500,10 @@ partition function `gaugePartition` with the signs `(-1)^{e}` on the plaquettes 
 (Gottesman, Section 17.3.5, the fault-tolerant case). -/
 theorem posterior_eq_gaugePartition_ratio (hL : 2 ≤ L) {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     (hq0 : 0 < q) (hq1 : q < 1) (base : Site L) (E : Finset (Location L (T + 1))) (w : F2 × F2) :
-    eventProb (faultWeight (phenomRate L (T + 1) p q)) (fun F =>
+    eventProb (faultWeight (phenomRate (L := L) (T := T + 1) p q)) (fun F =>
         chainBoundary (ofSet F) = chainBoundary (ofSet E) ∧
           project (ofSet F) + project (ofSet E) + loops base w ∈ (toricCode L hL).C_Z) /
-      eventProb (faultWeight (phenomRate L (T + 1) p q)) (fun F =>
+      eventProb (faultWeight (phenomRate (L := L) (T := T + 1) p q)) (fun F =>
         chainBoundary (ofSet F) = chainBoundary (ofSet E)) =
     gaugePartition (nishimoriBeta p) (nishimoriBeta q)
         (F2.indicator E + firstRoundLoops base w) /
@@ -555,10 +552,10 @@ theorem succProb_eq_sum_gaugePartition (hL : 2 ≤ L) {p q : ℝ} (hp0 : 0 < p) 
     {Q : (Fin (T + 2) → Site L → F2) → Location L (T + 1) → F2}
     (hQ : CosetDecoding.IsMaxLikelihood (plaquetteHom L T).range
       (fun e => chainBoundary (ofWord e))
-      (fun e => faultWeight (phenomRate L (T + 1) p q) (F2.support e)) Q) :
+      (fun e => faultWeight (phenomRate (L := L) (T := T + 1) p q) (F2.support e)) Q) :
     CosetDecoding.succProb (plaquetteHom L T).range (fun e => chainBoundary (ofWord e))
-        (fun e => faultWeight (phenomRate L (T + 1) p q) (F2.support e)) Q =
-      ∑ E, faultWeight (phenomRate L (T + 1) p q) (F2.support E) *
+        (fun e => faultWeight (phenomRate (L := L) (T := T + 1) p q) (F2.support e)) Q =
+      ∑ E, faultWeight (phenomRate (L := L) (T := T + 1) p q) (F2.support E) *
         ((⨆ w, gaugePartition (nishimoriBeta p) (nishimoriBeta q) (E + firstRoundLoops base w)) /
           ∑ w, gaugePartition (nishimoriBeta p) (nishimoriBeta q) (E + firstRoundLoops base w)) :=
   CosetDecoding.succProb_eq_sum_of_isMaxLikelihood (detector_eq_iff hL)
@@ -671,7 +668,7 @@ and the same homology class have together the probability
 theorem cosetProb_eq_gaugePartition (hL : 2 ≤ L) {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     (hq0 : 0 < q) (hq1 : q < 1) (e : Location L (T + 1) → F2) :
     CosetDecoding.cosetProb (plaquetteHom L T).range
-        (fun x => faultWeight (phenomRate L (T + 1) p q) (F2.support x)) e =
+        (fun x => faultWeight (phenomRate (L := L) (T := T + 1) p q) (F2.support x)) e =
       (p * (1 - p)) ^ (L ^ 2 * (T + 1)) * Real.sqrt (q * (1 - q)) ^ (L ^ 2 * (T + 1)) /
         2 ^ (L ^ 2 * T + 1) * gaugePartition (nishimoriBeta p) (nishimoriBeta q) e := by
   rw [cosetProb_eq_gaugePartition' hp0 hp1 hq0 hq1, card_ker_plaquetteHom hL]

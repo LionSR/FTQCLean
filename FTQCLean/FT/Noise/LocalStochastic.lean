@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.ForMathlib.Probability.UnionBound
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -71,6 +72,10 @@ theorem faultWeight_nonneg {p : Loc → ℝ} (hp0 : ∀ l, 0 ≤ p l) (hp1 : ∀
 theorem faultWeight_eq_pow (η : ℝ) (Φ : Finset Loc) :
     faultWeight (fun _ => η) Φ = η ^ Φ.card * (1 - η) ^ (Fintype.card Loc - Φ.card) := by
   rw [faultWeight, prod_const, prod_const, card_compl]
+
+/-- The expectation of `f` over the fault paths of independent noise with one rate `p`. -/
+noncomputable def iidExpect (p : ℝ) (f : Finset Loc → ℝ) : ℝ :=
+  ∑ Φ, faultWeight (fun _ => p) Φ * f Φ
 
 /-- Under independent noise the probability that all locations of `S` are faulty is the product
 of their rates. No condition on `p` is needed. -/

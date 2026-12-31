@@ -216,8 +216,8 @@ theorem injGates_mulVec_single {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac 
     (s₁ : Lab ({c} : Finset W)) (s₂ : Lab (∅ : Finset W)) (s₃ : Lab ({a, c} : Finset W))
     (s₄ : Lab ({c} : Finset W)) (ρ : W → F2) :
     (ctl1 {c} q fun s => phaseM (if ∀ w ∈ ({c} : Finset W), s.val w = 1 then 1 else 0)) *ᵥ
-      (projOn {c} s₄ *ᵥ (DepthOne.permM (cnotMap a c) *ᵥ (projOn {a, c} s₃ *ᵥ
-        (DepthOne.permM (cnotMap q a) *ᵥ (projOn ∅ s₂ *ᵥ
+      (projOn {c} s₄ *ᵥ (DepthOne.permM (F2.cnotMap a c) *ᵥ (projOn {a, c} s₃ *ᵥ
+        (DepthOne.permM (F2.cnotMap q a) *ᵥ (projOn ∅ s₂ *ᵥ
           (eraseOp {c} (fun s => if s.val c = 0 then 1 else 0) s₁ *ᵥ Pi.single ρ 1)))))) =
       if labOf {c} ρ = s₁ ∧ s₃.val c = 0 ∧ ρ a + ρ q = s₃.val a ∧ s₄.val c = s₃.val a then
         phaseM (if s₃.val a = 1 then 1 else 0) (ρ q) (ρ q) •
@@ -229,20 +229,20 @@ theorem injGates_mulVec_single {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac 
   · simp only [mulVec_zero, h₁, false_and, ite_false]
   rw [ite_eq_left h₁, projOn_mulVec_single, ite_eq_left (labOf_eq_iff.2 fun w hw =>
     absurd hw (Finset.notMem_empty w)), permM_mulVec_single, projOn_mulVec_single]
-  have e₂ : labOf {a, c} (cnotMap q a (Function.update ρ c 0)) = s₃ ↔
+  have e₂ : labOf {a, c} (F2.cnotMap q a (Function.update ρ c 0)) = s₃ ↔
       s₃.val c = 0 ∧ ρ a + ρ q = s₃.val a := by
     simp only [labOf_eq_iff, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp,
-      forall_eq, cnotMap, Function.update_apply, hac, hac.symm, hqc, ite_true, ite_false]
+      forall_eq, F2.cnotMap, Function.update_apply, hac, hac.symm, hqc, ite_true, ite_false]
     exact and_comm.trans (and_congr_left' eq_comm)
   by_cases h₂ : s₃.val c = 0 ∧ ρ a + ρ q = s₃.val a
   swap
   · rw [ite_eq_right (mt e₂.1 h₂), ite_eq_right fun h => h₂ ⟨h.2.1, h.2.2.1⟩]
     simp only [mulVec_zero]
   rw [ite_eq_left (e₂.2 h₂), permM_mulVec_single, projOn_mulVec_single]
-  have hρ₃ : cnotMap a c (cnotMap q a (Function.update ρ c 0)) =
+  have hρ₃ : F2.cnotMap a c (F2.cnotMap q a (Function.update ρ c 0)) =
       Function.update (Function.update ρ a (s₃.val a)) c (s₃.val a) := by
     funext w
-    simp only [cnotMap, Function.update_apply, hac, hac.symm, hqc, ite_true, ite_false,
+    simp only [F2.cnotMap, Function.update_apply, hac, hac.symm, hqc, ite_true, ite_false,
       zero_add, h₂.2]
     by_cases hw : w = c <;> simp only [hw, ite_true, ite_false]
   rw [hρ₃]
@@ -293,8 +293,8 @@ theorem exists_injT_eq {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac : a ≠ 
     · simp
     · simp
   change (ctl1 {c} q (fun s => phaseM (if ∀ w ∈ ({c} : Finset W), s.val w = 1 then 1 else 0)) *
-      projOn {c} s₄) * (DepthOne.permM (cnotMap a c) * projOn {a, c} s₃) *
-      (DepthOne.permM (cnotMap q a) * projOn ∅ s₂) *
+      projOn {c} s₄) * (DepthOne.permM (F2.cnotMap a c) * projOn {a, c} s₃) *
+      (DepthOne.permM (F2.cnotMap q a) * projOn ∅ s₂) *
       eraseOp {c} (fun s => if s.val c = 0 then 1 else 0) s₁ * eraseOp {a} (tState a) s₀ = _
   refine Matrix.ext_of_mulVec_single fun τ => ?_
   simp only [← Matrix.mulVec_mulVec, eraseOp_mulVec_single, smul_mulVec, mulVec_smul]

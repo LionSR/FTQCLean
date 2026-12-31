@@ -279,7 +279,7 @@ def drive (h : L.Valid) (C : ℕ → Response G E) : Drive (Code.run G f L) E wh
   alphabet i := Set.range fun g => (slot G f L i).op G g
   blocks i := (C i).span (f i) _
 
-theorem written {H : List (Quantum.Op (A ⊕ B))} (hG : (drive G f L h C).Writes H) :
+theorem written {H : List (QubitOp (A ⊕ B))} (hG : (drive G f L h C).Writes H) :
     ∃ g, Code.run G g L = H := by
   obtain ⟨U, hU, rfl⟩ := hG
   change ∀ i, ∃ v, (slot G f L i).op G v = U i at hU

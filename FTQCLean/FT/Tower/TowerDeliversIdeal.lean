@@ -80,7 +80,7 @@ semidefinite matrix is positive semidefinite. -/
 theorem posSemidef_idealDelivered (hρ : ρ.PosSemidef) (F : X.circ.Loc → Symp X.circ.Q F2)
     (s' : X.circ.Loc → F2) : (X.idealDelivered fr ρ F s').PosSemidef := by
   refine (hρ.mul_mul_conjTranspose_same _).smul ?_
-  rw [X.circ.frag.recLaw_eq_nsq]
-  exact_mod_cast Noiseless.nsq_nonneg _
+  rw [X.circ.frag.recLaw_eq_vecNormSq]
+  exact_mod_cast vecNormSq_nonneg _
 
 end FTQCLean.Tower.OutCirc

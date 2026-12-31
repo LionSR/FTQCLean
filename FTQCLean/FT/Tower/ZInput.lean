@@ -107,13 +107,13 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q)
 
 /-- An input error of `Z` type fixes the input state `|0…0⟩`. -/
 theorem toMatrix_mul_ρ₀ {v : Symp Q F2} (hv : Symp.x v = 0) :
-    Pauli.toMatrix (GenPauli.ofSymp v : Pauli Q) * ρ₀ *
-      (Pauli.toMatrix (GenPauli.ofSymp v : Pauli Q))ᴴ = ρ₀ := by
+    Pauli.toMatrix (GenPauli.ofSymp v : Pauli Q) * (Matrix.pureProj (Pi.single 0 1)) *
+      (Pauli.toMatrix (GenPauli.ofSymp v : Pauli Q))ᴴ = (Matrix.pureProj (Pi.single 0 1)) := by
   have he : Pauli.toMatrix (GenPauli.ofSymp v : Pauli Q) *ᵥ (Pi.single 0 1 : (Q → F2) → ℂ) =
       Pi.single 0 1 := by
     rw [Pauli.toMatrix, GenPauli.toMatrix_mulVec_single]
     simp [hv]
-  rw [ρ₀, Matrix.mul_vecMulVec, he, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, he]
+  rw [Matrix.pureProj, Matrix.mul_vecMulVec, he, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, he]
 
 /-- **The ideal record law is invariant under the flip of an input error of `Z` type.** -/
 theorem recLaw_add_flipIn {v : Symp Q F2} (hv : Symp.x v = 0) (s : P.Loc → F2) :
@@ -136,10 +136,10 @@ theorem recLaw_add_flipIn {v : Symp Q F2} (hv : Symp.x v = 0) (s : P.Loc → F2)
     set B' := FlatCircuit.branchOp P.flat (r + sh)
     set M := Pauli.toMatrix E
     set U := Pauli.toMatrix (P.flat.cliffordAut E)
-    calc P.law (r + sh) = ((U * B') * ρ₀ * (U * B')ᴴ).trace.re := by
+    calc P.law (r + sh) = ((U * B') * (Matrix.pureProj (Pi.single 0 1)) * (U * B')ᴴ).trace.re := by
           rw [trace_mul_left_unitary (Pauli.toMatrix_mem_unitaryGroup _)]
           rfl
-      _ = (B * (M * ρ₀ * Mᴴ) * Bᴴ).trace.re := by
+      _ = (B * (M * (Matrix.pureProj (Pi.single 0 1)) * Mᴴ) * Bᴴ).trace.re := by
           rw [← h, Matrix.conjTranspose_mul]
           simp only [Matrix.mul_assoc]
       _ = P.law r := by rw [toMatrix_mul_ρ₀ hv]; rfl

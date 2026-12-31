@@ -146,13 +146,13 @@ theorem selected_rate {w : Finset (Site Edge n) → ℝ} {q : ℝ}
 
 theorem gate_rates {w : Finset (Site Edge n) → ℝ} {q : ℝ}
     (h : IsLocalStochastic w (fun _ => q)) :
-    IsLocalStochastic (ExRecCounting.pushWeight (bad s.wire) w)
+    IsLocalStochastic (fiberWeight (bad s.wire) w)
       (fun i => ((s.ports i).pairs : ℝ) * q ^ 2) := by
   simpa only [s.full_pairs] using uniform_flag_noise s.wire h
 
 theorem uniform_rate {w : Finset (Site Edge n) → ℝ} {q : ℝ}
     (h : IsLocalStochastic w (fun _ => q)) :
-    IsLocalStochastic (ExRecCounting.pushWeight (bad s.wire) w) (fun _ => 138020805 * q ^ 2) := by
+    IsLocalStochastic (fiberWeight (bad s.wire) w) (fun _ => 138020805 * q ^ 2) := by
   apply (s.gate_rates h).mono
   intro i
   apply mul_le_mul_of_nonneg_right _ (sq_nonneg q)
@@ -165,7 +165,7 @@ theorem rate_contracts {q : ℝ} (hq : 0 < q) (small : q < 1 / 138020805) :
 
 theorem adversarial_rate {Out I : Type*} [Fintype Out] [Fintype I]
     {N : NoisyCircuit (Site Edge n) Out} (ν : AdvNoise N I) {q : ℝ} (hq : ∀ a, ν.rate a ≤ q) :
-    IsLocalStochastic (ExRecCounting.pushWeight (bad s.wire) ν.pathWeight)
+    IsLocalStochastic (fiberWeight (bad s.wire) ν.pathWeight)
       (fun _ => 138020805 * q ^ 2) :=
   s.uniform_rate (ν.isLocalStochastic_pathWeight.mono hq)
 

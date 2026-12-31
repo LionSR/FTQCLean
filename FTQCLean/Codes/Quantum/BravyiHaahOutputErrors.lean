@@ -97,12 +97,12 @@ open TriorthogonalMatrix CSSCode
 /-- Every single `Z` fault on a Bravyi–Haah code is detected: every column of `G₀` is
 nonzero. -/
 theorem bravyiHaah_single_detected (m : ℕ) (q : BHQubit m) :
-    faultVec {q} ∉ (bravyiHaah m).C_X.dual := by
+    F2.indicator {q} ∉ (bravyiHaah m).C_X.dual := by
   rw [bravyiHaah, mem_C_X_dual_iff, bravyiHaahTriorthogonal_G₀]
   intro h
   have hcol : ∀ r, bhG₀ m r q = 0 := fun r => by
     have := congrFun h r
-    simpa [faultVec, mulVec, dotProduct, Finset.mem_singleton] using this
+    simpa [F2.indicator, mulVec, dotProduct, Finset.mem_singleton] using this
   rcases q with ⟨j, t⟩ | d
   · fin_cases t
     · exact absurd (hcol 0) (by simp [bhG₀])
@@ -121,10 +121,11 @@ theorem bravyiHaah_abs_acceptProb_sub_le (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp
 
 open Classical in
 private theorem bh_filter_logical (m : ℕ) :
-    (({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah m).C_Z} :
+    (({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah m).C_X.dual ∧
+        F2.indicator Φ ∉ (bravyiHaah m).C_Z} :
         Finset (Finset (BHQubit m)))) =
       ((univ : Finset (BHQubit m)).powersetCard 2).filter fun Φ =>
-        bhG₀ m *ᵥ faultVec Φ = 0 ∧ bhG₁ m *ᵥ faultVec Φ ≠ 0 := by
+        bhG₀ m *ᵥ F2.indicator Φ = 0 ∧ bhG₁ m *ᵥ F2.indicator Φ ≠ 0 := by
   classical
   ext Φ
   simp only [mem_filter, mem_univ, true_and, mem_powersetCard, subset_univ]
@@ -133,15 +134,15 @@ private theorem bh_filter_logical (m : ℕ) :
     have hX' := (mem_C_X_dual_iff _ _).1 hX
     exact ⟨h2, hX', (notMem_C_Z_iff (bravyiHaahTriorthogonal m) hX).1 hZ⟩
   · rintro ⟨h2, hX, hZ⟩
-    have hX' : faultVec Φ ∈ (bravyiHaah m).C_X.dual := (mem_C_X_dual_iff _ _).2 hX
+    have hX' : F2.indicator Φ ∈ (bravyiHaah m).C_X.dual := (mem_C_X_dual_iff _ _).2 hX
     exact ⟨h2, hX', (notMem_C_Z_iff (bravyiHaahTriorthogonal m) hX').2 hZ⟩
 
 open Classical in
 private theorem bh_filter_output (m : ℕ) (a : Fin (2 * m)) :
-    (({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧
-        (bhG₁ m).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit m)))) =
+    (({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah m).C_X.dual ∧
+        (bhG₁ m).row a ⬝ᵥ F2.indicator Φ = 1} : Finset (Finset (BHQubit m)))) =
       ((univ : Finset (BHQubit m)).powersetCard 2).filter fun Φ =>
-        bhG₀ m *ᵥ faultVec Φ = 0 ∧ (bhG₁ m *ᵥ faultVec Φ) a = 1 := by
+        bhG₀ m *ᵥ F2.indicator Φ = 0 ∧ (bhG₁ m *ᵥ F2.indicator Φ) a = 1 := by
   classical
   ext Φ
   simp only [mem_filter, mem_univ, true_and, mem_powersetCard, subset_univ]
@@ -152,7 +153,8 @@ private theorem bh_filter_output (m : ℕ) (a : Fin (2 * m)) :
 open Classical in
 /-- The 14-to-2 code (`m = 1`) has `7` undetected logical errors of weight two. -/
 theorem bravyiHaah_one_card_logical :
-    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah 1).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah 1).C_Z} :
+    #(({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah 1).C_X.dual ∧
+        F2.indicator Φ ∉ (bravyiHaah 1).C_Z} :
         Finset (Finset (BHQubit 1)))) = 7 := by
   rw [bh_filter_logical]
   decide
@@ -160,7 +162,8 @@ theorem bravyiHaah_one_card_logical :
 open Classical in
 /-- The 20-to-4 code (`m = 2`) has `22` undetected logical errors of weight two. -/
 theorem bravyiHaah_two_card_logical :
-    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah 2).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah 2).C_Z} :
+    #(({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah 2).C_X.dual ∧
+        F2.indicator Φ ∉ (bravyiHaah 2).C_Z} :
         Finset (Finset (BHQubit 2)))) = 22 := by
   rw [bh_filter_logical]
   decide
@@ -168,8 +171,8 @@ theorem bravyiHaah_two_card_logical :
 open Classical in
 /-- Each output of the 14-to-2 code is wrong for `7 = 1 + 3k` undetected weight-two errors. -/
 theorem bravyiHaah_one_card_output (a : Fin (2 * 1)) :
-    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah 1).C_X.dual ∧
-        (bhG₁ 1).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit 1)))) = 7 := by
+    #(({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah 1).C_X.dual ∧
+        (bhG₁ 1).row a ⬝ᵥ F2.indicator Φ = 1} : Finset (Finset (BHQubit 1)))) = 7 := by
   rw [bh_filter_output]
   revert a
   decide
@@ -177,8 +180,8 @@ theorem bravyiHaah_one_card_output (a : Fin (2 * 1)) :
 open Classical in
 /-- Each output of the 20-to-4 code is wrong for `13 = 1 + 3k` undetected weight-two errors. -/
 theorem bravyiHaah_two_card_output (a : Fin (2 * 2)) :
-    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah 2).C_X.dual ∧
-        (bhG₁ 2).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit 2)))) = 13 := by
+    #(({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah 2).C_X.dual ∧
+        (bhG₁ 2).row a ⬝ᵥ F2.indicator Φ = 1} : Finset (Finset (BHQubit 2)))) = 13 := by
   rw [bh_filter_output]
   revert a
   decide
@@ -291,9 +294,9 @@ theorem bhPartner_irrefl (m : ℕ) (x : BHQubit m) : ¬ bhPartner m x x := by
   cases x <;> simp [bhPartner]
 
 theorem CSSCode.mulVec_faultVec_pair {κ ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix κ ι F2)
-    {x y : ι} (hxy : x ≠ y) : M *ᵥ faultVec {x, y} = fun r => M r x + M r y := by
+    {x y : ι} (hxy : x ≠ y) : M *ᵥ F2.indicator {x, y} = fun r => M r x + M r y := by
   ext r
-  simp only [mulVec, dotProduct, faultVec, mul_ite, mul_one, mul_zero]
+  simp only [mulVec, dotProduct, F2.indicator, mul_ite, mul_one, mul_zero]
   rw [sum_ite_mem, univ_inter, sum_pair hxy]
 
 private theorem bhG₀_inl_eq (m : ℕ) (r : Fin 3) (j : Fin (2 * m)) (t : Fin 3) :
@@ -306,7 +309,7 @@ private theorem bhG₀_inr_eq (m : ℕ) (r : Fin 3) (d : Fin 8) :
 
 /-- Two distinct qubits have the same `G₀` column iff they are partners. -/
 theorem bhG₀_mulVec_pair_eq_zero_iff (m : ℕ) {x y : BHQubit m} (hxy : x ≠ y) :
-    bhG₀ m *ᵥ faultVec {x, y} = 0 ↔ bhPartner m x y := by
+    bhG₀ m *ᵥ F2.indicator {x, y} = 0 ↔ bhPartner m x y := by
   rw [mulVec_faultVec_pair _ hxy, funext_iff]
   simp only [Pi.zero_apply]
   rcases x with ⟨j, t⟩ | d <;> rcases y with ⟨j', t'⟩ | d'
@@ -332,7 +335,7 @@ theorem bhG₀_mulVec_pair_eq_zero_iff (m : ℕ) {x y : BHQubit m} (hxy : x ≠ 
 
 /-- Partners are a logical error when there is at least one output. -/
 theorem bhG₁_mulVec_pair_ne_zero (m : ℕ) (hm : 0 < m) {x y : BHQubit m}
-    (h : bhPartner m x y) : bhG₁ m *ᵥ faultVec {x, y} ≠ 0 := by
+    (h : bhPartner m x y) : bhG₁ m *ᵥ F2.indicator {x, y} ≠ 0 := by
   have hxy : x ≠ y := fun h' => bhPartner_irrefl m x (h' ▸ h)
   rw [mulVec_faultVec_pair _ hxy]
   intro h0
@@ -426,7 +429,8 @@ theorem card_outPartner_ordered (m : ℕ) (a : Fin (2 * m)) :
 
 open Classical in
 private theorem bh_filter_logical_eq_pairs (m : ℕ) (hm : 0 < m) :
-    (({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah m).C_Z} :
+    (({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah m).C_X.dual ∧
+        F2.indicator Φ ∉ (bravyiHaah m).C_Z} :
         Finset (Finset (BHQubit m)))) =
       (univ : Finset (Finset (BHQubit m))).filter fun Φ => ∃ x y, bhPartner m x y ∧ Φ = {x, y} := by
   ext Φ
@@ -440,7 +444,7 @@ private theorem bh_filter_logical_eq_pairs (m : ℕ) (hm : 0 < m) :
     exact ⟨x, y, (bhG₀_mulVec_pair_eq_zero_iff m hxy).1 ((hdual _).1 hX), rfl⟩
   · rintro ⟨x, y, hp, rfl⟩
     have hxy : x ≠ y := fun h => bhPartner_irrefl m x (h ▸ hp)
-    have hX : faultVec {x, y} ∈ (bravyiHaah m).C_X.dual :=
+    have hX : F2.indicator {x, y} ∈ (bravyiHaah m).C_X.dual :=
       (hdual _).2 ((bhG₀_mulVec_pair_eq_zero_iff m hxy).2 hp)
     refine ⟨card_pair hxy, hX, ?_⟩
     rw [bravyiHaah, notMem_C_Z_iff (bravyiHaahTriorthogonal m) hX, bravyiHaahTriorthogonal_G₁]
@@ -448,8 +452,8 @@ private theorem bh_filter_logical_eq_pairs (m : ℕ) (hm : 0 < m) :
 
 open Classical in
 private theorem bh_filter_output_eq_pairs (m : ℕ) (a : Fin (2 * m)) :
-    (({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧
-        (bhG₁ m).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit m)))) =
+    (({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah m).C_X.dual ∧
+        (bhG₁ m).row a ⬝ᵥ F2.indicator Φ = 1} : Finset (Finset (BHQubit m)))) =
       (univ : Finset (Finset (BHQubit m))).filter fun Φ =>
         ∃ x y, bhOutPartner m a x y ∧ Φ = {x, y} := by
   ext Φ
@@ -458,7 +462,7 @@ private theorem bh_filter_output_eq_pairs (m : ℕ) (a : Fin (2 * m)) :
     rw [show (bravyiHaah m).C_X = (bravyiHaahTriorthogonal m).toCSSCode.C_X from rfl,
       mem_C_X_dual_iff, bravyiHaahTriorthogonal_G₀]
   have hrow : ∀ {x y : BHQubit m}, x ≠ y →
-      (bhG₁ m).row a ⬝ᵥ faultVec {x, y} = bhG₁ m a x + bhG₁ m a y := fun hxy => by
+      (bhG₁ m).row a ⬝ᵥ F2.indicator {x, y} = bhG₁ m a x + bhG₁ m a y := fun hxy => by
     have := congrFun (mulVec_faultVec_pair (bhG₁ m) hxy) a
     exact this
   constructor
@@ -477,7 +481,8 @@ code `[[3k + 8, k, 2]]` has `3k(k − 1)/2 + 4 = 3m(2m − 1) + 4` undetected lo
 weight two: two equal positions of two triples (`3 · C(k, 2)`) and the core pairs `{d, d + 4}`
 (`4`). For `k = 2, 4` this is Litinski's `7` and `22` (arXiv:1808.02892v3, §3.2). -/
 theorem bravyiHaah_card_logical (m : ℕ) (hm : 0 < m) :
-    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧ faultVec Φ ∉ (bravyiHaah m).C_Z} :
+    #(({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah m).C_X.dual ∧
+        F2.indicator Φ ∉ (bravyiHaah m).C_Z} :
         Finset (Finset (BHQubit m)))) = 3 * m * (2 * m - 1) + 4 := by
   rw [bh_filter_logical_eq_pairs m hm]
   have h := Finset.two_mul_card_pairs (bhPartner m) (bhPartner_symm m) (bhPartner_irrefl m)
@@ -492,8 +497,8 @@ weight-two errors (Bravyi–Haah, arXiv:1209.2426v1, §4, `q_a = (1 + 3k) p² + 
 `3(k − 1)` pairs of equal positions in triple `a` and another triple, and the `4` core
 pairs. -/
 theorem bravyiHaah_card_output (m : ℕ) (a : Fin (2 * m)) :
-    #(({Φ | #Φ = 2 ∧ faultVec Φ ∈ (bravyiHaah m).C_X.dual ∧
-        (bhG₁ m).row a ⬝ᵥ faultVec Φ = 1} : Finset (Finset (BHQubit m)))) = 6 * m + 1 := by
+    #(({Φ | #Φ = 2 ∧ F2.indicator Φ ∈ (bravyiHaah m).C_X.dual ∧
+        (bhG₁ m).row a ⬝ᵥ F2.indicator Φ = 1} : Finset (Finset (BHQubit m)))) = 6 * m + 1 := by
   rw [bh_filter_output_eq_pairs m a]
   have hsymm : ∀ x y, bhOutPartner m a x y → bhOutPartner m a y x := fun x y h =>
     ⟨bhPartner_symm m x y h.1, by rw [add_comm]; exact h.2⟩

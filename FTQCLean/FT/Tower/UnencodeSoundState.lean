@@ -67,22 +67,25 @@ record it causes. The Pauli operator `cliffordAut E`, whose symplectic vector is
 theorem toMatrix_cliffordAut_conj_branch {v : Symp Q F2} (hv : Symp.x v = 0)
     (r : Fin P.flat.numMeas → F2) :
     Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q)) *
-        (FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v)) * ρ₀ *
+        (FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v))
+          * (Matrix.pureProj (Pi.single 0 1)) *
           (FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v)))ᴴ) *
         (Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q)))ᴴ =
-      FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ := by
+      FlatCircuit.branchOp P.flat r * (Matrix.pureProj (Pi.single 0 1))
+        * (FlatCircuit.branchOp P.flat r)ᴴ := by
   have h := FlatCircuit.branchOp_mul_toMatrix P.flat r (GenPauli.ofSymp v : Pauli Q)
   set B := FlatCircuit.branchOp P.flat r
   set B' := FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v))
   set M := Pauli.toMatrix (GenPauli.ofSymp v : Pauli Q)
   set W := Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q))
-  calc W * (B' * ρ₀ * B'ᴴ) * Wᴴ = (W * B') * ρ₀ * (W * B')ᴴ := by
+  calc W * (B' * (Matrix.pureProj (Pi.single 0 1)) * B'ᴴ) * Wᴴ
+    = (W * B') * (Matrix.pureProj (Pi.single 0 1)) * (W * B')ᴴ := by
         rw [Matrix.conjTranspose_mul]
         simp only [Matrix.mul_assoc]
-    _ = B * (M * ρ₀ * Mᴴ) * Bᴴ := by
+    _ = B * (M * (Matrix.pureProj (Pi.single 0 1)) * Mᴴ) * Bᴴ := by
         rw [← h, Matrix.conjTranspose_mul]
         simp only [Matrix.mul_assoc]
-    _ = B * ρ₀ * Bᴴ := by rw [toMatrix_mul_ρ₀ hv]
+    _ = B * (Matrix.pureProj (Pi.single 0 1)) * Bᴴ := by rw [toMatrix_mul_ρ₀ hv]
 
 /-- **The final error of a `Z`-type input error stabilizes the prepared state** when the input
 error flips no measurement (for instance when the fragment has none): it fixes the unnormalized
@@ -91,9 +94,11 @@ theorem toMatrix_cliffordAut_conj_branch_of_flip {v : Symp Q F2} (hv : Symp.x v 
     (hsh : P.flat.pauliFlipVec 0 (GenPauli.ofSymp v : Pauli Q) = 0)
     (r : Fin P.flat.numMeas → F2) :
     Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q)) *
-        (FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ) *
+        (FlatCircuit.branchOp P.flat r * (Matrix.pureProj (Pi.single 0 1))
+          * (FlatCircuit.branchOp P.flat r)ᴴ) *
         (Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q)))ᴴ =
-      FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ := by
+      FlatCircuit.branchOp P.flat r * (Matrix.pureProj (Pi.single 0 1))
+        * (FlatCircuit.branchOp P.flat r)ᴴ := by
   have h := P.toMatrix_cliffordAut_conj_branch hv r
   rwa [hsh, add_zero] at h
 

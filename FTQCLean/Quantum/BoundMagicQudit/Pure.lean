@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.Quantum.BoundMagicQudit.Basic
 import Mathlib.Analysis.Matrix.PosDef
 
@@ -15,14 +16,14 @@ exactly the stabilizer states; this is the step "pure states of `B_n` are stabil
 arXiv:2611.41046, Lemma 2, in the form needed to exclude a pure target.
 
 The proof: a pure state is extremal among states, so some PPT Weyl output `E_p(ω)` in the convex
-combination equals `|ψ⟩⟨ψ|` (`fidelity_le_one`, `eq_proj_of_fidelity`); then `W_v ω W_v† =
+combination equals `|ψ⟩⟨ψ|` (`fidelity_le_one`, `eq_pureProj_of_fidelity`); then `W_v ω W_v† =
 |ψ⟩⟨ψ|` for every `v` in the support of `p`. The support has two labels `v ≠ w`, since
 `X ↦ (W_v X W_v†)ᵀ` is never completely positive (`not_isKraus_transpose_weyl`, by the Choi
 functional); hence `W_v† ψ ∝ W_w† ψ`, and `ψ` is an eigenvector of `W_w W_v† ∝ W_{w-v}`.
 
 ## Main statements
 
-* `BoundMagicQudit.fidelity_le_one`, `BoundMagicQudit.eq_proj_of_fidelity`.
+* `BoundMagicQudit.fidelity_le_one`, `BoundMagicQudit.eq_pureProj_of_fidelity`.
 * `BoundMagicQudit.weyl_mul_conjTranspose_weyl`: `W_w W_v† = χ(-(w₂ - v₂)·v₁) W_{w-v}`.
 * `BoundMagicQudit.not_isKraus_transpose_weyl`, `BoundMagicQudit.IsPPTWeyl.exists_ne`.
 * `BoundMagicQudit.exists_weyl_eigen_of_mem_boundSet`.
@@ -35,55 +36,21 @@ namespace BoundMagicQudit
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The projector `|φ⟩⟨φ|`. -/
-def proj (φ : n → ℂ) : Matrix n n ℂ := vecMulVec φ (star φ)
-
-omit [DecidableEq n] in
-theorem proj_mulVec (φ x : n → ℂ) : proj φ *ᵥ x = (star φ ⬝ᵥ x) • φ := by
-  ext i
-  simp [proj, mulVec, vecMulVec_apply, dotProduct, Finset.mul_sum, mul_comm, mul_left_comm]
-
-omit [DecidableEq n] in
-theorem trace_mul_proj (ω : Matrix n n ℂ) (φ : n → ℂ) :
-    (ω * proj φ).trace = star φ ⬝ᵥ ω *ᵥ φ := by
-  simp only [Matrix.trace, diag_apply, Matrix.mul_apply, proj, vecMulVec_apply, dotProduct,
-    mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  ring
-
-omit [DecidableEq n] in
-theorem proj_mul_proj {φ : n → ℂ} (hφ : star φ ⬝ᵥ φ = 1) : proj φ * proj φ = proj φ := by
-  simp only [proj, vecMulVec_mul_vecMulVec, hφ, one_smul]
-
-omit [Fintype n] [DecidableEq n] in
-theorem isHermitian_proj (φ : n → ℂ) : (proj φ).IsHermitian := by
-  simp [proj, IsHermitian, conjTranspose_vecMulVec]
-
 /-- For a state `ω` and a unit vector `φ`, the matrix `(1 - |φ⟩⟨φ|) ω (1 - |φ⟩⟨φ|)` is
 positive semidefinite of trace `1 - ⟨φ|ω|φ⟩`. -/
 theorem trace_compl (ω : Matrix n n ℂ) {φ : n → ℂ} (hφ : star φ ⬝ᵥ φ = 1) :
-    ((1 - proj φ) * ω * (1 - proj φ)).trace = ω.trace - star φ ⬝ᵥ ω *ᵥ φ := by
-  rw [Matrix.trace_mul_cycle, Matrix.mul_assoc, ← Matrix.mul_assoc (1 - proj φ)]
-  have : (1 - proj φ) * (1 - proj φ) = 1 - proj φ := by
-    rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, proj_mul_proj hφ]; simp
+    ((1 - pureProj φ) * ω * (1 - pureProj φ)).trace = ω.trace - star φ ⬝ᵥ ω *ᵥ φ := by
+  rw [Matrix.trace_mul_cycle, Matrix.mul_assoc, ← Matrix.mul_assoc (1 - pureProj φ)]
+  have : (1 - pureProj φ) * (1 - pureProj φ) = 1 - pureProj φ := by
+    rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, pureProj_mul_self hφ]; simp
   rw [this, Matrix.sub_mul, Matrix.one_mul, Matrix.trace_sub, Matrix.trace_mul_comm,
-    trace_mul_proj]
+    trace_mul_pureProj]
 
-omit [DecidableEq n] in
-theorem proj_mul_mul_proj (ω : Matrix n n ℂ) (φ : n → ℂ) :
-    proj φ * ω * proj φ = (star φ ⬝ᵥ ω *ᵥ φ) • proj φ := by
-  unfold proj
-  rw [vecMulVec_mul, vecMulVec_mul_vecMulVec, ← dotProduct_mulVec]
-  ext i j
-  rw [Matrix.smul_apply, vecMulVec_apply, vecMulVec_apply, Pi.smul_apply, smul_eq_mul,
-    smul_eq_mul]
-  ring
-
-theorem compl_proj_posSemidef {ω : Matrix n n ℂ} (hω : ω.PosSemidef) (φ : n → ℂ) :
-    ((1 - proj φ) * ω * (1 - proj φ)).PosSemidef := by
-  have h : (1 - proj φ)ᴴ = 1 - proj φ := by
-    rw [conjTranspose_sub, conjTranspose_one, (isHermitian_proj φ).eq]
-  have := hω.mul_mul_conjTranspose_same (1 - proj φ)
+theorem compl_pureProj_posSemidef {ω : Matrix n n ℂ} (hω : ω.PosSemidef) (φ : n → ℂ) :
+    ((1 - pureProj φ) * ω * (1 - pureProj φ)).PosSemidef := by
+  have h : (1 - pureProj φ)ᴴ = 1 - pureProj φ := by
+    rw [conjTranspose_sub, conjTranspose_one, (isHermitian_pureProj φ).eq]
+  have := hω.mul_mul_conjTranspose_same (1 - pureProj φ)
   rwa [h] at this
 
 omit [DecidableEq n] in
@@ -91,36 +58,37 @@ omit [DecidableEq n] in
 theorem fidelity_le_one {ω : Matrix n n ℂ} (hω : ω.PosSemidef) (htr : ω.trace = 1) {φ : n → ℂ}
     (hφ : star φ ⬝ᵥ φ = 1) : star φ ⬝ᵥ ω *ᵥ φ ≤ 1 := by
   classical
-  have := (compl_proj_posSemidef hω φ).trace_nonneg
+  have := (compl_pureProj_posSemidef hω φ).trace_nonneg
   rw [trace_compl ω hφ, htr] at this
   exact sub_nonneg.1 this
 
 omit [DecidableEq n] in
 /-- **A state of fidelity one with a pure state is that pure state.** -/
-theorem eq_proj_of_fidelity {ω : Matrix n n ℂ} (hω : ω.PosSemidef) (htr : ω.trace = 1)
-    {φ : n → ℂ} (hφ : star φ ⬝ᵥ φ = 1) (h1 : star φ ⬝ᵥ ω *ᵥ φ = 1) : ω = proj φ := by
+theorem eq_pureProj_of_fidelity {ω : Matrix n n ℂ} (hω : ω.PosSemidef) (htr : ω.trace = 1)
+    {φ : n → ℂ} (hφ : star φ ⬝ᵥ φ = 1) (h1 : star φ ⬝ᵥ ω *ᵥ φ = 1) : ω = pureProj φ := by
   classical
-  have hQ : (1 - proj φ) * ω * (1 - proj φ) = 0 := by
-    rw [← (compl_proj_posSemidef hω φ).trace_eq_zero_iff, trace_compl ω hφ, htr, h1, sub_self]
-  have hB : (1 - proj φ)ᴴ = 1 - proj φ := by
-    rw [conjTranspose_sub, conjTranspose_one, (isHermitian_proj φ).eq]
-  have hωB : ω * (1 - proj φ) = 0 := by
+  have hQ : (1 - pureProj φ) * ω * (1 - pureProj φ) = 0 := by
+    rw [← (compl_pureProj_posSemidef hω φ).trace_eq_zero_iff, trace_compl ω hφ, htr, h1, sub_self]
+  have hB : (1 - pureProj φ)ᴴ = 1 - pureProj φ := by
+    rw [conjTranspose_sub, conjTranspose_one, (isHermitian_pureProj φ).eq]
+  have hωB : ω * (1 - pureProj φ) = 0 := by
     refine ext_of_mulVec_single fun i => ?_
     rw [zero_mulVec, ← mulVec_mulVec]
     rw [← hω.dotProduct_mulVec_zero_iff]
-    have : star ((1 - proj φ) *ᵥ Pi.single i 1) ⬝ᵥ ω *ᵥ ((1 - proj φ) *ᵥ Pi.single i 1) =
-        star (Pi.single i (1 : ℂ)) ⬝ᵥ ((1 - proj φ) * ω * (1 - proj φ)) *ᵥ Pi.single i 1 := by
+    have : star ((1 - pureProj φ) *ᵥ Pi.single i 1) ⬝ᵥ ω *ᵥ ((1 - pureProj φ) *ᵥ Pi.single i 1) =
+        star (Pi.single i (1 : ℂ)) ⬝ᵥ ((1 - pureProj φ) * ω * (1 - pureProj φ)) *ᵥ Pi.single i 1 :=
+          by
       rw [star_mulVec, ← dotProduct_mulVec, hB, ← mulVec_mulVec, ← mulVec_mulVec,
         dotProduct_mulVec]
     rw [this, hQ, zero_mulVec, dotProduct_zero]
-  have e1 : ω = ω * proj φ := by
+  have e1 : ω = ω * pureProj φ := by
     rw [Matrix.mul_sub, Matrix.mul_one, sub_eq_zero] at hωB; exact hωB
-  have e2 : ω = proj φ * ω := by
+  have e2 : ω = pureProj φ * ω := by
     have := congrArg conjTranspose e1
-    rwa [conjTranspose_mul, hω.1.eq, (isHermitian_proj φ).eq] at this
-  calc ω = proj φ * ω := e2
-    _ = proj φ * (ω * proj φ) := by rw [← e1]
-    _ = proj φ := by rw [← Matrix.mul_assoc, proj_mul_mul_proj ω φ, h1, one_smul]
+    rwa [conjTranspose_mul, hω.1.eq, (isHermitian_pureProj φ).eq] at this
+  calc ω = pureProj φ * ω := e2
+    _ = pureProj φ * (ω * pureProj φ) := by rw [← e1]
+    _ = pureProj φ := by rw [← Matrix.mul_assoc, pureProj_mul_mul_pureProj φ ω, h1, one_smul]
 
 /-! ### Weyl operators -/
 
@@ -290,10 +258,10 @@ theorem unit_conjTranspose_weyl_mulVec (v : Lab d ι) {ψ : (ι → ZMod d) → 
 
 omit [DecidableEq n] in
 /-- Equal rank-one projectors come from proportional vectors. -/
-theorem eq_smul_of_proj_eq {a b : n → ℂ} (ha : star a ⬝ᵥ a = 1) (h : proj a = proj b) :
+theorem eq_smul_of_pureProj_eq {a b : n → ℂ} (ha : star a ⬝ᵥ a = 1) (h : pureProj a = pureProj b) :
     a = (star b ⬝ᵥ a) • b := by
   have := congrArg (· *ᵥ a) h
-  simp only [proj_mulVec, ha, one_smul] at this
+  simp only [pureProj_mulVec, ha, one_smul] at this
   exact this
 
 /-- **A PPT Weyl output of fidelity one with a pure state**: if `⟨ψ|E_p(ω)|ψ⟩ = 1` for a PPT
@@ -313,12 +281,12 @@ theorem exists_weyl_eigen_of_fidelity {p : Lab d ι → ℝ} (hp : IsPPTWeyl p) 
     simp
   have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun v _ =>
     mul_nonneg (Complex.zero_le_real.2 (hp.nonneg v)) (sub_nonneg.2 (hle v))).1 hsum
-  have hone : ∀ v, 0 < p v → ω = proj (φ v) := by
+  have hone : ∀ v, 0 < p v → ω = pureProj (φ v) := by
     intro v hv
     have := hterm v (Finset.mem_univ v)
     rcases mul_eq_zero.1 this with h | h
     · exact absurd (Complex.ofReal_eq_zero.1 h) hv.ne'
-    · exact eq_proj_of_fidelity hω.1 hω.2 (hφ v) (sub_eq_zero.1 h).symm
+    · exact eq_pureProj_of_fidelity hω.1 hω.2 (hφ v) (sub_eq_zero.1 h).symm
   -- two labels in the support
   obtain ⟨v, hv⟩ : ∃ v, 0 < p v := by
     by_contra h
@@ -327,7 +295,7 @@ theorem exists_weyl_eigen_of_fidelity {p : Lab d ι → ℝ} (hp : IsPPTWeyl p) 
     rw [hp.sum_eq_one] at this
     norm_num at this
   obtain ⟨w, hwv, hw⟩ := hp.exists_ne hst v
-  have hvw := eq_smul_of_proj_eq (hφ v) ((hone v hv).symm.trans (hone w hw))
+  have hvw := eq_smul_of_pureProj_eq (hφ v) ((hone v hv).symm.trans (hone w hw))
   -- `W_w W_v† ψ = λ ψ`
   refine ⟨w - v, sub_ne_zero.2 hwv, (star (φ w) ⬝ᵥ φ v) * star (chi (-((w.2 - v.2) ⬝ᵥ v.1))),
     ?_⟩
@@ -350,14 +318,14 @@ Veitch–Ferrie–Gross–Emerson): if `|ψ⟩⟨ψ| ∈ B_n`, then `ψ` is an e
 operator `W_u` with `u ≠ 0`. The hypothesis `s₀ ≠ t₀` says that the register has two different
 computational basis states (`n ≥ 1` and `d ≥ 2`). -/
 theorem exists_weyl_eigen_of_mem_boundSet {s₀ t₀ : ι → ZMod d} (hst : s₀ ≠ t₀)
-    {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (h : proj ψ ∈ boundSet d ι) :
+    {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (h : pureProj ψ ∈ boundSet d ι) :
     ∃ u : Lab d ι, u ≠ 0 ∧ ∃ c : ℂ, weyl u *ᵥ ψ = c • ψ := by
   rw [boundSet, convexHull_eq] at h
   obtain ⟨κ, t, w, z, hw0, hw1, hz, hcm⟩ := h
   rw [Finset.centerMass_eq_of_sum_1 _ _ hw1] at hcm
   set F : Op d ι → ℂ := fun ρ => star ψ ⬝ᵥ ρ *ᵥ ψ
-  have hF1 : F (proj ψ) = 1 := by
-    simp only [F, proj_mulVec, hψ, one_smul]
+  have hF1 : F (pureProj ψ) = 1 := by
+    simp only [F, pureProj_mulVec, hψ, one_smul]
   have hlin : F (∑ i ∈ t, w i • z i) = ∑ i ∈ t, (w i : ℂ) * F (z i) := by
     simp only [F, Matrix.sum_mulVec, dotProduct_sum]
     refine Finset.sum_congr rfl fun i _ => ?_

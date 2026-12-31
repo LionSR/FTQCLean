@@ -124,15 +124,15 @@ theorem Location.step_mem (α : W) (ha : Function.Injective α) (h₀ : ∀ i, �
     (q.initializer (p := p) (e := e)).step p ∈
       (RecoveryComplementaryFactory.nativeSegments p α ha h₀ e).steps p := by
   classical
-  have hc (i : I) : i ∈ ElementaryReplacement.coordinates I := by
-    simp [ElementaryReplacement.coordinates]
+  have hc (i : I) : i ∈ Fintype.univList I := by
+    simp [Fintype.univList]
   cases q with
   | finalCopy lane source =>
     simp [RecoveryComplementaryFactory.nativeSegments, Schedule.NativeSegments.steps,
       Schedule.nativeSegments, Location.initializer, Initializer.step, PairedReplacement.visits]
   | finalWorkspace lane site =>
     have hw : Schedule.Step.initializeFinalWorkspace (p := p) lane site.val ∈
-        (ElementaryReplacement.coordinates I).flatMap
+        (Fintype.univList I).flatMap
           (fun i => ((Finset.univ : Finset (PairedReplacement.LaneSite I p)).toList.filter
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializeFinalWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
@@ -174,7 +174,7 @@ noncomputable def tailBranch (C D : Set W) (q : Location I p)
     FinalFactoryFault.predicateBranchWithProgram p (workspaceProgram p C D lane s a) f
   | .scratch i => FinalFactoryFault.swapBranchWithProgram p C D
       (AddressedFaultSupport.eval
-        (ElementarySwap.addressedSteps p (ElementaryReplacement.coordinates I)) *
+        (ElementarySwap.addressedSteps p (Fintype.univList I)) *
         inputOp p (i, none) a) f
 
 theorem workspaceBranch_eq (C D : Set W) (lane : I) (s : WorkspaceSite (Bool × I) p)

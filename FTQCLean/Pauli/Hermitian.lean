@@ -188,6 +188,14 @@ theorem isHermitian_Y (j : ι) : (Y j).IsHermitian :=
 theorem isHermitian_Z (j : ι) : (Z j : Pauli ι).IsHermitian :=
   GenPauli.isHermitian_iff_mul_self.2 (Z_mul_Z j)
 
+/-- The operator `Z_i Z_j`. -/
+def ZZ (i j : ι) : Pauli ι := Z i * Z j
+
+theorem isHermitian_ZZ (i j : ι) : (ZZ i j).IsHermitian :=
+  (isHermitian_Z i).mul (isHermitian_Z j) (commute_iff.2 (by
+    rw [Symp.form_eq_add]
+    simp))
+
 /-- The Hermitian representative of the vector of `Y` at a site is `Y` at that site. -/
 theorem herm_toSymp_Y (j : ι) : herm (Y j).toSymp = Y j :=
   Eq.symm <| (eq_herm_iff (P := Y j)).2 <| by

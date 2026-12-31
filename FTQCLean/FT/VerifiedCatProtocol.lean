@@ -51,8 +51,7 @@ behind this description are in `FTQCLean.FT.CliffordMeasurement`.
   stabilizer code of distance at least `2 t + 1`.
 * `PauliFrame.verShorPrep_decodes`, `PauliFrame.verShorPrep_isPPP_isPCP` (**Theorem 13.1 with
   verified cats**).
-* `PauliFrame.verProtocol` (**Theorem 13.3 with verified cats**), and
-  `PauliFrame.exists_ftProtocol_verified`.
+* `PauliFrame.verProtocol` (**Theorem 13.3 with verified cats**).
 * `PauliFrame.verProtocol_ec`, `PauliFrame.verProtocol_prep`: the gadgets of the protocol are
   the verified ones.
 * `PauliFrame.verifiedCatLocated`, `PauliFrame.verLocations`: the locations of the verified cat
@@ -499,7 +498,7 @@ theorem verProtocol_statDist_out_le_thresholdRate (ht : t ≠ 0) {n : ℕ}
     {I : Type*} [Fintype I] {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (((verProtocol L hd j₀).toLocated hd (verLocations L hd j₀)).ftCircuit c
       hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    statDist ν.out (pointDistOn 0) ≤ (n + 2) *
       (thresholdRate ((verExRecSize S L t).choose (t + 1)) t *
         (p / thresholdRate ((verExRecSize S L t).choose (t + 1)) t) ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := verProtocol_levelReduces L hd j₀ c hdet I hp ν hν
@@ -522,17 +521,5 @@ theorem verProtocol_isDeterministic_waits (n : ℕ) :
     (isStateHat_zeroLogHat L).le_dual (zbar_mem_zeroLogHat L j₀) τ hτ
 
 end VerLocated
-
-/-- **Theorem 13.3 with verified cat states**: every stabilizer code of distance at least `2 t + 1`
-with a logical qubit has a fault-tolerant protocol in which every cat state is built by the
-circuit of Figure 12.3a and verified by the parity checks of Figure 12.4: the witness is
-`PauliFrame.verProtocol` (`verProtocol_ec`, `verProtocol_prep`, `verProtocol_clifford`). -/
-theorem exists_ftProtocol_verified {ι lam : Type} [Fintype ι] [Fintype lam]
-    [DecidableEq lam] (S : StabCode ι) (L : S.LogicalFrame lam) {t : ℕ}
-    (hd : S.DistGE (2 * t + 1)) (j₀ : lam) :
-    Nonempty (FTProtocol S L t) := by
-  classical
-  have := nonempty_of_distGE L hd j₀
-  exact ⟨verProtocol L hd j₀⟩
 
 end PauliFrame

@@ -18,12 +18,12 @@ the masses of these families.
 
 * `InjCircuit.lift`, `InjCircuit.exists_lift`: if a set of locations of the circuit fails, the
   faults of the tower contain a set of the lifted family.
-* `InjCircuit.mass_lift_le`: the mass of the lifted family is at most that of the family itself, for
-  rates that are doubly exponentially small in the number of levels, except at the input. The rate
-  at the input is not suppressed (`MInj.ωRate_le`), because an injection encoder is not fault
+* `InjCircuit.mass_lift_le`: the weight of the lifted family is at most that of the family itself,
+  for rates that are doubly exponentially small in the number of levels, except at the input. The
+  rate at the input is not suppressed (`MInj.ωRate_le`), because an injection encoder is not fault
   tolerant.
 * `InjCircuit.wit`, `InjCircuit.exists_wit_of_hit`: the same for a fault next to an output.
-* `InjCircuit.mass_wit_le`: the mass is at most `1644 p`, for any number of levels.
+* `InjCircuit.mass_wit_le`: the weight is at most `1644 p`, for any number of levels.
 * `InjCircuit.wit_subset`: these faults are in the region of the output. The regions of different
   outputs are disjoint.
 
@@ -96,14 +96,14 @@ theorem wl_injective (X : InjCircuit R I rJ) : Function.Injective X.wl := fun r 
 /-- **The rates after one level**: `327645 c²`, and `327645 c² + 17 c + ω` at the input. -/
 theorem mass_mal_le (X : InjCircuit R I rJ) {p : X.next.C.L → ℝ} {c ω : ℝ} (h0 : ∀ l, 0 ≤ p l)
     (hc : ∀ l, (∀ r, l ≠ X.next.wl r) → p l ≤ c) (hω : ∀ r, p (X.next.wl r) ≤ ω) :
-    (∀ l, (∀ r, l ≠ X.wl r) → mass p (X.mal l) ≤ 327645 * c ^ 2) ∧
-      ∀ r, mass p (X.mal (X.wl r)) ≤ 327645 * c ^ 2 + 17 * c + ω := by
+    (∀ l, (∀ r, l ≠ X.wl r) → familyWeight p (X.mal l) ≤ 327645 * c ^ 2) ∧
+      ∀ r, familyWeight p (X.mal (X.wl r)) ≤ 327645 * c ^ 2 + 17 * c + ω := by
   have h1 : ∀ s, (p ∘ X.emb) (Sum.inr s) ≤ c := fun s => hc _ fun r h => Sum.inr_ne_inl h
   have h2 : ∀ (r : R) (m : Fin 18), m ≠ 0 → (p ∘ X.emb) (Sum.inl (r, m)) ≤ c := fun r m hm =>
     hc _ fun r' h => hm (congrArg Prod.snd (Sum.inl_injective h))
-  have hle : ∀ l, mass p (X.mal l) ≤ 327645 * c ^ 2 +
+  have hle : ∀ l, familyWeight p (X.mal l) ≤ 327645 * c ^ 2 +
       ∑ _r ∈ univ.filter (fun r => X.wl r = l), (17 * c + ω) := fun l =>
-    (mass_image_comp X.emb_injective p _).trans_le
+    (familyWeight_image_comp X.emb_injective p _).trans_le
       (sum_malS_le X.fix X.wl (fun l => h0 _) h1 h2 hω l)
   refine ⟨fun l hl => (hle l).trans ?_, fun r => (hle _).trans ?_⟩
   · rw [filter_eq_empty_iff.2 fun r _ h => hl r h.symm, sum_empty, add_zero]
@@ -114,21 +114,21 @@ theorem mass_mal_le (X : InjCircuit R I rJ) {p : X.next.C.L → ℝ} {c ω : ℝ
     rw [this, sum_singleton]
     linarith
 
-/-- **The mass of the lifted sets**, for rates at most `c`, and `ω` at the input. -/
+/-- **The weight of the lifted sets**, for rates at most `c`, and `ω` at the input. -/
 theorem mass_lift_le (X : InjCircuit R I rJ) (W : Finset (Finset X.C.L)) (k : ℕ) :
     ∀ {p : (X.tower k).C.L → ℝ} {c ω : ℝ}, (∀ l, 0 ≤ p l) → 0 ≤ c →
       (∀ l, (∀ r, l ≠ (X.tower k).wl r) → p l ≤ c) → (∀ r, p ((X.tower k).wl r) ≤ ω) →
       ∃ q : X.C.L → ℝ, (∀ l, 0 ≤ q l) ∧ (∀ l, (∀ r, l ≠ X.wl r) → q l ≤ cRate k c) ∧
-        (∀ r, q (X.wl r) ≤ ωRate k c ω) ∧ mass p (X.lift W k) ≤ mass q W := by
+        (∀ r, q (X.wl r) ≤ ωRate k c ω) ∧ familyWeight p (X.lift W k) ≤ familyWeight q W := by
   induction k with
   | zero => exact fun {p _ _} h0 _ h1 h2 => ⟨p, h0, h1, h2, le_rfl⟩
   | succ k ih =>
     intro p c ω h0 hc0 hc hω
-    obtain ⟨q, h1, h2, h3, h4⟩ := ih (p := fun l => mass p ((X.tower k).mal l))
-      (c := 327645 * c ^ 2) (ω := 327645 * c ^ 2 + 17 * c + ω) (fun l => mass_nonneg h0 _)
+    obtain ⟨q, h1, h2, h3, h4⟩ := ih (p := fun l => familyWeight p ((X.tower k).mal l))
+      (c := 327645 * c ^ 2) (ω := 327645 * c ^ 2 + 17 * c + ω) (fun l => familyWeight_nonneg h0 _)
       (by positivity) ((X.tower k).mass_mal_le h0 hc hω).1 ((X.tower k).mass_mal_le h0 hc hω).2
-    exact ⟨q, h1, h2, h3, ((mass_biUnion_le h0 _ _).trans (sum_le_sum fun M _ =>
-      mass_graft_le h0 _ M)).trans h4⟩
+    exact ⟨q, h1, h2, h3, ((familyWeight_biUnion_le h0 _ _).trans (sum_le_sum fun M _ =>
+      familyWeight_graft_le h0 _ M)).trans h4⟩
 
 /-! ### Faults next to an output -/
 
@@ -194,9 +194,9 @@ theorem card_near_le (X : InjCircuit R I rJ) (i : I) : #(X.near i) ≤ 822 :=
       (card_fin 12).le))
 
 theorem mass_malP_le (X : InjCircuit R I rJ) {p : ℝ} (l : X.C.L) :
-    mass (fun _ => p) (X.malP l) ≤ 327645 * p ^ 2 := by
+    familyWeight (fun _ => p) (X.malP l) ≤ 327645 * p ^ 2 := by
   have h : Function.Injective (X.emb ∘ Sum.inr) := X.emb_injective.comp Sum.inr_injective
-  refine (mass_image h p _).trans_le ?_
+  refine (familyWeight_image h p _).trans_le ?_
   refine (sum_le_card_nsmul _ _ (p ^ 2) fun M hM => ?_).trans ?_
   · rw [prod_const, (mem_powersetCard.1 hM).2]
   · rw [nsmul_eq_mul, card_powersetCard]
@@ -205,21 +205,21 @@ theorem mass_malP_le (X : InjCircuit R I rJ) {p : ℝ} (l : X.C.L) :
       (card_exRec_le X.fix.toHCircuit.toCircuit l _))).trans (le_of_eq ?_)
     norm_num [Nat.choose_two_right]
 
-/-- **The mass of the faults next to an output** is linear in `p`, for any number of levels. -/
+/-- **The weight of the faults next to an output** is linear in `p`, for any number of levels. -/
 theorem mass_wit_le (X : InjCircuit R I rJ) (i : I) (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p →
-    327645 * p ≤ 1 / 2 → mass (fun _ => p) (X.wit i k) ≤ 1644 * p := by
+    327645 * p ≤ 1 / 2 → familyWeight (fun _ => p) (X.wit i k) ≤ 1644 * p := by
   induction k with
   | zero => exact fun hp _ => sum_empty.trans_le (by positivity)
   | succ k ih =>
     intro p hp h1
     have h2 : 327645 * p ^ 2 ≤ p / 2 := by nlinarith
-    have h3 := (mass_graft_const hp (X.tower k).mass_malP_le (X.wit i k)).trans
+    have h3 := (familyWeight_graft_const hp (X.tower k).mass_malP_le (X.wit i k)).trans
       (ih (by positivity) (by nlinarith))
-    have h4 : mass (fun _ => p) (((X.tower k).near i).image fun l => {l}) ≤ 822 * p := by
+    have h4 : familyWeight (fun _ => p) (((X.tower k).near i).image fun l => {l}) ≤ 822 * p := by
       refine (sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => hp).trans ?_
       simp only [prod_singleton, sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast (X.tower k).card_near_le i) hp
-    refine (mass_union_le hp _ _).trans ((add_le_add h4 h3).trans ?_)
+    refine (familyWeight_union_le (fun _ => hp) _ _).trans ((add_le_add h4 h3).trans ?_)
     linarith
 
 /-- A location of the extended rectangle of a location of the region of an output is in its region

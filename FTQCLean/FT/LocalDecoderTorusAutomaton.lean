@@ -194,10 +194,11 @@ theorem decoder_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod 
     (hpq : p ≤ q ^ 6) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
     ∃ τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ,
       (∀ Φ n, τ Φ ≤ n → Valid ends noOpen (decoder D L n) Φ ∧
-        decoder D L n (relBd ends noOpen (chi Φ)) =
-          decoder D L (τ Φ) (relBd ends noOpen (chi Φ))) ∧
+        decoder D L n (relBd ends noOpen (F2.indicator Φ)) =
+          decoder D L (τ Φ) (relBd ends noOpen (F2.indicator Φ))) ∧
       ∑ Φ, w Φ * τ Φ ≤ 792 * (D : ℝ) ^ 2 * (Nat.log 2 L + 1) ^ 2 ∧
-      ∑ Φ with chi Φ + decoder D L (τ Φ) (relBd ends noOpen (chi Φ)) ∉ noWinding D L, w Φ ≤
+      ∑ Φ with F2.indicator Φ + decoder D L (τ Φ) (relBd ends noOpen (F2.indicator Φ)) ∉ noWinding D
+          L, w Φ ≤
         (L : ℝ) ^ D * (8 * Real.exp 1 * D * q) ^ L := by
   set R := radius D L with hR
   set N := L ^ D with hN
@@ -205,10 +206,10 @@ theorem decoder_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod 
   have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
   have hcardV : Fintype.card (Fin D → ZMod L) = N := by simp [hN]
   have hcardE : Fintype.card ((Fin D → ZMod L) × Fin D) = N * D := by simp [hN]
-  have hfaults : ∀ Φ : Finset ((Fin D → ZMod L) × Fin D), faults (chi Φ) ∅ ⊆ Φ := by
+  have hfaults : ∀ Φ : Finset ((Fin D → ZMod L) × Fin D), faults (F2.indicator Φ) ∅ ⊆ Φ := by
     intro Φ e he
     by_contra h
-    simp [faults, chi, h] at he
+    simp [faults, F2.indicator, h] at he
   have hdeg := card_neighbor_le (D := D) (L := L)
   have hΔ1 : 1 ≤ 4 * D := by omega
   set r := 8 * Real.exp 1 * D * q with hr
@@ -241,13 +242,14 @@ theorem decoder_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod 
   have hR1 : 1 ≤ R := by
     rw [hR, radius]
     exact Nat.one_le_iff_ne_zero.2 (by positivity)
-  refine ⟨fun Φ => Automaton.settle ends noOpen (number D L) R (3 * R) (chi Φ) ∅,
-    fun Φ n hn => ⟨Automaton.relBd_run_settle number_injective R (3 * R) (chi Φ) ∅ hn,
-      (Automaton.run_out_settle number_injective R (3 * R) (chi Φ) ∅ hn).trans
-        (Automaton.run_out_settle number_injective R (3 * R) (chi Φ) ∅ le_rfl).symm⟩, ?_, ?_⟩
+  refine ⟨fun Φ => Automaton.settle ends noOpen (number D L) R (3 * R) (F2.indicator Φ) ∅,
+    fun Φ n hn => ⟨Automaton.relBd_run_settle number_injective R (3 * R) (F2.indicator Φ) ∅ hn,
+      (Automaton.run_out_settle number_injective R (3 * R) (F2.indicator Φ) ∅ hn).trans
+        (Automaton.run_out_settle number_injective R (3 * R) (F2.indicator Φ) ∅ le_rfl).symm⟩, ?_,
+            ?_⟩
   · -- mean time
     have h1 := Automaton.mean_settle_le (O := noOpen) (number_injective (D := D) (L := L)) hdeg hΔ1
-      h hp0 hq0 hq1 hpq hr1 hR1 (ζ := chi) (η := fun _ => ∅) hfaults
+      h hp0 hq0 hq1 hpq hr1 hR1 (ζ := F2.indicator) (η := fun _ => ∅) hfaults
     refine h1.trans ?_
     rw [hrr]
     have h2 := hpre (R + 1)
@@ -311,10 +313,10 @@ theorem decoder_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod 
     rw [hN] at h2
     push_cast at h2
     refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ) h2
-    refine mem_filter.2 ⟨mem_univ _, chi Φ, ∅, _, hfaults Φ, le_rfl, ?_⟩
+    refine mem_filter.2 ⟨mem_univ _, F2.indicator Φ, ∅, _, hfaults Φ, le_rfl, ?_⟩
     rw [Automaton.run_out_final number_injective R (3 * R) le_rfl]
     have h3 := (mem_filter.1 hΦ).2
     unfold decoder at h3
-    rwa [Automaton.run_out_settle number_injective R (3 * R) (chi Φ) ∅ le_rfl] at h3
+    rwa [Automaton.run_out_settle number_injective R (3 * R) (F2.indicator Φ) ∅ le_rfl] at h3
 
 end LocalDecoder.Torus

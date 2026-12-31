@@ -169,7 +169,7 @@ theorem vis_rep : ∀ (σ : SSh u) (v : σ.Ov), vis σ (rep σ v) = v
 /-- **The Kraus operator of an outcome**: `|0⟩⟨x|`, `H`, `CNOT`, `|o⟩⟨o|`, `|o⟩⟨o| H`,
 `X^a Z^b`, `diag(1, i^c)`, `|A⟩⟨x|`. -/
 noncomputable def gate : ∀ σ : SSh u, σ.P → σ.O → Matrix (Fin σ.ar → F2) (Fin σ.ar → F2) ℂ
-  | prep, _, x => place1 (0 : Fin 1) (ket0bra x)
+  | prep, _, x => place1 (0 : Fin 1) (Matrix.single (0 : F2) x (1 : ℂ))
   | had, _, _ => place1 (0 : Fin 1) hadM
   | cx, _, _ => cxQ (0 : Fin 2) (1 : Fin 2)
   | measZ, _, o => place1 (0 : Fin 1) (hZ o)
@@ -184,7 +184,8 @@ theorem gate_proj : ∀ (σ : SSh u) (p : σ.P), (KFam.mk σ.O (gate σ p)).IsPr
   | cx, _ => KFam.isProj_unitFam (cxQ_unitary (show (0 : Fin 2) ≠ 1 by simp))
   | measZ, _ => isProj_placeFam1 (0 : Fin 1) isProj_hZ
   | measX, _ => isProj_placeFam1 (0 : Fin 1) isProj_hX
-  | pauli, p => isProj_placeFam1 (0 : Fin 1) (KFam.isProj_unitFam (pauliM_unitary p.1 p.2))
+  | pauli, p => isProj_placeFam1 (0 : Fin 1) (KFam.isProj_unitFam (conjTranspose_xzMat_mul_self p.1
+      p.2))
   | phase, c => isProj_placeFam1 (0 : Fin 1) (KFam.isProj_unitFam (phaseM_unitary c))
   | inj _, _ => isProj_placeFam1 (0 : Fin 1) isProj_ketAbra
 

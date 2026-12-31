@@ -33,7 +33,7 @@ def flips (U : Finset ι) : Symp ι F2 := Symp.mk (fun i => if i ∈ U then 1 el
   ext i
   simp [Symp.mem_support,flips,Symp.mk]
 
-def flipHistory (U : Finset (J × ι)) (j : J) := flips (slice (fun i => (j,i)) U)
+def flipHistory (U : Finset (J × ι)) (j : J) := flips (Fintype.preimage (fun i => (j,i)) U)
 
 omit [Fintype J] in
 theorem flip_supported : Supported (ι := ι) (J := J) flipHistory := by
@@ -43,12 +43,12 @@ theorem flip_supported : Supported (ι := ι) (J := J) flipHistory := by
 omit [Fintype J] in
 private theorem placed_flips {I : Type*} (f : I → ι) (U : Finset I) (j i : J) :
     flipHistory (U.image fun u => (j,f u)) i = if i = j then flips (U.image f) else 0 := by
-  have he : slice (fun x => (i,x)) (U.image fun u => (j,f u)) =
+  have he : Fintype.preimage (fun x => (i,x)) (U.image fun u => (j,f u)) =
       if i = j then U.image f else ∅ := by
     ext k
     by_cases h : i = j
-    · simp [h,slice]
-    simp [h,Ne.symm h,slice]
+    · simp [h,Fintype.preimage]
+    simp [h,Ne.symm h,Fintype.preimage]
   rw [flipHistory,he]
   split_ifs
   · rfl

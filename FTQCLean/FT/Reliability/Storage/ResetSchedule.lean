@@ -39,7 +39,7 @@ def faults (s : List (ℕ × ℕ)) : ℕ := (s.map Prod.fst).sum
 def qubits (s : List (ℕ × ℕ)) : ℕ := (s.map Prod.snd).sum
 
 /-- Number of occasions on which the controller receives pure qubits. -/
-def occasions (s : List (ℕ × ℕ)) : ℕ := (s.map fun z ↦ event z.2).sum
+def occasions (s : List (ℕ × ℕ)) : ℕ := (s.map fun z ↦ z.2.nz).sum
 
 /-- Largest integer strictly below half the width for positive n. -/
 def midpoint (n : ℕ) : ℕ := (n - 1) / 2
@@ -89,9 +89,9 @@ theorem Bound.finite (h : Bound (Fintype.card ι) c a b)
 /-- At every bias p this bounds the total duration purely in terms of
 the width, the initial gauge, the total supply and the number of resets. -/
 theorem duration (hs : Defends A g (s.map (stage ι))) (hp : 0 < p) (hp' : p < 1 / 2) :
-    slope p * (radius (Fintype.card ι) g + (faults s : ℝ) - midpoint (Fintype.card ι)) ≤
+    negLogit p * (radius (Fintype.card ι) g + (faults s : ℝ) - midpoint (Fintype.card ι)) ≤
       log 2 * qubits s +
-        (slope p + (Fintype.card ι + (1 : ℝ)) * intercept p) * occasions s :=
+        (negLogit p + (Fintype.card ι + (1 : ℝ)) * intercept p) * occasions s :=
   (Bound.entropy _ hp hp').finite hs
 
 /-- A square root bound convenient when the resets are small

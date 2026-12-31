@@ -391,7 +391,7 @@ theorem Corrects.guarded_point (a : Adapter Q T)
   rw [expected, Point.observed]
   funext z
   have hz := hc.loaded_point hr (by omega : radius ≤ q) hp hl hw he hs x
-    (a.lowerPull_path _ _ (Net.full_le _ _ hn)) hc' hK (test f z)
+    (a.lowerPull_path _ _ (Net.full_le _ _ hn)) hc' hK (Matrix.fiberProj f z)
   rw [a.lowerPull_apply, a.pack_pull] at hz
   rw [Point.outcome, Point.outcome]
   rw [← eq z] at hz

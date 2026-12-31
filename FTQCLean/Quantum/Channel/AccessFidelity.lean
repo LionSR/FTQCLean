@@ -32,7 +32,7 @@ def score (S : Finset ι) (D : KrausFamily (Part X (fun i => i ∉ S)) K) :=
 of the decoder with the encoded state. -/
 theorem score_eq (S : Finset ι) (D : KrausFamily (Part X (fun i => i ∉ S)) K) :
     score enc S D =
-      energy (apply (Register.cut X S) D (input enc)) / (Fintype.card K : ℝ) ^ 2 := by
+      vecNormSq (apply (Register.cut X S) D (input enc)) / (Fintype.card K : ℝ) ^ 2 := by
   let T := KrausFamily.traceOut (X := X) S
   have he (j : D.Index) (a : Part X (fun i => i ∈ S)) (s : enc.Index) :
       (D.op j * (T.op a * enc.op s)).trace =
@@ -43,7 +43,7 @@ theorem score_eq (S : Finset ι) (D : KrausFamily (Part X (fun i => i ∉ S)) K)
   congr 1
   change (∑ p : D.Index × (Part X (fun i => i ∈ S)) × enc.Index,
     Complex.normSq (D.op p.1 * (T.op p.2.1 * enc.op p.2.2)).trace) = _
-  simp only [Fintype.sum_prod_type,he,energy,Complex.sq_norm]
+  simp only [Fintype.sum_prod_type,he,vecNormSq_eq_sum_norm_sq,Complex.sq_norm]
   rw [sum_comm]
   conv_lhs =>
     arg 2

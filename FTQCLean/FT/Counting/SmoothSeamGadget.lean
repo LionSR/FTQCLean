@@ -171,7 +171,7 @@ def IsSeamMerge {P S O : Type} [Fintype P] [Fintype S] [Fintype O] (M : Model P 
     (path : Ω → Finset Loc) (R : Finset Loc) (E : Ω → Prop) : Prop :=
   ∃ (emb : Lab P S O T ↪ Loc) (h : Ω → History P S O T) (s : Ω → S → F2),
     univ.map emb ⊆ R ∧ (∀ ω, (links (h ω)).map emb ⊆ path ω) ∧
-      ∀ ω, E ω → decode M (tape M (h ω) (s ω)) ≠ bit (s ω)
+      ∀ ω, E ω → decode M (tape M (h ω) (s ω)) ≠ F2.parity (s ω)
 
 /-- **A split of a seam readout model `M` after `T + 1` rounds** (Horsman et al. §3; the merge
 read backwards in time, `splitTape`): the links of its spacetime graph embedded at distinct

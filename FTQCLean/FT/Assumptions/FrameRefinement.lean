@@ -273,15 +273,6 @@ theorem run_eq_zero {E : Loc → Q → G} (h : ∀ l, E l = 0) : C.run E = 0 :=
 
 end Circuit
 
-/-- The point mass at `o`. -/
-def pointMass {Out : Type*} [DecidableEq Out] (o : Out) (x : Out) : ℝ :=
-  if x = o then 1 else 0
-
-theorem isProbDist_pointMass {Out : Type*} [Fintype Out] [DecidableEq Out] (o : Out) :
-    IsProbDist (pointMass o) where
-  nonneg x := by unfold pointMass; split_ifs <;> norm_num
-  sum_eq_one := by simp [pointMass]
-
 namespace Circuit
 
 variable {Loc Out : Type*} [Fintype Out] [DecidableEq Out]
@@ -291,12 +282,12 @@ choice of errors after the locations of `Φ`, each supported on its location, an
 `obs` of the final frame. -/
 def toNoisy (C : Circuit Loc Q G Out) : NoisyCircuit Loc Out where
   Real Φ := {E : Loc → Q → G // C.Confined Φ E}
-  out r := pointMass (C.obs (C.run r.val))
-  ideal := pointMass (C.obs 0)
-  isProbDist_out _ := isProbDist_pointMass _
-  isProbDist_ideal := isProbDist_pointMass _
+  out r := pointDistOn (C.obs (C.run r.val))
+  ideal := pointDistOn (C.obs 0)
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty r := by
-    change pointMass (C.obs (C.run r.val)) = _
+    change pointDistOn (C.obs (C.run r.val)) = _
     rw [C.run_eq_zero fun l => r.property.2 l (notMem_empty l)]
 
 end Circuit
@@ -394,7 +385,7 @@ def refinement (N : Fin m → Op D G) (B : Fin m → List (Op P G)) (V : (P → 
         obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp
         exact r.property.2 ⟨k, i⟩ fun h => hk (mem_image.mpr ⟨_, h, rfl⟩)
     refine ⟨⟨E', hconf⟩, ?_⟩
-    change pointMass (obs _) = pointMass (obs (V _))
+    change pointDistOn (obs _) = pointDistOn (obs (V _))
     congr 2
     change runPairs _ 0 = V ((ofBlocks B (obs ∘ V)).run r.val)
     rw [run_ofBlocks, V_runPairs_flatMap N B V h1, map_zero]

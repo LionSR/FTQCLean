@@ -38,7 +38,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 -/
 
 open Matrix Finset FreshAncilla IndependentNoise NonUnital WaitingAncillas HilbertMB
-open HilbertMB.SteaneCh (liftI OffImg liftI_mul liftI_one liftI_sum liftI_conjTranspose
+open HilbertMB.SteaneCh (liftI liftI_mul liftI_one liftI_sum liftI_conjTranspose
   isSupportedOn_liftI)
 open BravyiKoenig (IsLayer layerMat)
 open scoped ComplexOrder Kronecker
@@ -53,7 +53,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 theorem map_commute_of_disjoint {F G : KrausFamily (ι → ZMod 2) (ι → ZMod 2)} {S T : Finset ι}
     (hF : ∀ i, (F.op i).IsSupportedOn S) (hG : ∀ i, (G.op i).IsSupportedOn T)
     (hST : Disjoint S T) :
-    Commute (F.map : Module.End ℂ (Op ι)) (G.map : Module.End ℂ (Op ι)) := by
+    Commute (F.map : Module.End ℂ (QubitOp ι)) (G.map : Module.End ℂ (QubitOp ι)) := by
   refine LinearMap.ext fun X => ?_
   change F.map (G.map X) = G.map (F.map X)
   rw [← KrausFamily.map_comp, ← KrausFamily.map_comp, KrausFamily.map_apply, KrausFamily.map_apply]
@@ -130,12 +130,12 @@ theorem diamondNorm_noiseOn_sub_id_le (hK : ∀ q, (K q).IsTP) {S : Finset ι} {
     (hδ : ∀ q ∈ S, diamondNorm ((K q).map - LinearMap.id) ≤ δ) :
     diamondNorm ((noiseOn K S).map - LinearMap.id) ≤ S.card * δ := by
   have h := diamondNorm_pi_sub_id_le
-    (K := fun q : ι => if q ∈ S then K q else KrausFamily.single (1 : M2)) fun q => by
+    (K := fun q : ι => if q ∈ S then K q else KrausFamily.single (1 : QubitMat)) fun q => by
       split_ifs
       · exact hK q
       · exact isTP_single (by rw [conjTranspose_one, Matrix.one_mul])
   refine h.trans ?_
-  have h1 : ∀ q : ι, diamondNorm ((if q ∈ S then K q else KrausFamily.single (1 : M2)).map -
+  have h1 : ∀ q : ι, diamondNorm ((if q ∈ S then K q else KrausFamily.single (1 : QubitMat)).map -
       LinearMap.id) = if q ∈ S then diamondNorm ((K q).map - LinearMap.id) else 0 := by
     intro q
     split_ifs
@@ -201,7 +201,7 @@ theorem layerMat_isometry : ∀ gs : List (BravyiKoenig.Gate ι), (layerMat gs)�
 /-- **A layer followed by the noise on its qubits is the product of its gates with their noise.** -/
 theorem map_noise_layer : ∀ {gs : List (BravyiKoenig.Gate ι)}, IsLayer gs →
     (noiseOn K (layerSupp gs)).map ∘ₗ (KrausFamily.single (layerMat gs)).map =
-      (gs.map fun g => ((gateNoise K g).map : Module.End ℂ (Op ι))).prod
+      (gs.map fun g => ((gateNoise K g).map : Module.End ℂ (QubitOp ι))).prod
   | [], _ => by
     rw [layerSupp, List.foldr_nil, noiseOn_empty, layerMat, map_single_one]
     rfl
@@ -230,7 +230,7 @@ theorem map_noise_layer : ∀ {gs : List (BravyiKoenig.Gate ι)}, IsLayer gs →
 /-! ### Schedules -/
 
 /-- A circuit after another circuit. -/
-theorem map_noisyRun_append (Vs : List (Op ι)) : ∀ Us : List (Op ι),
+theorem map_noisyRun_append (Vs : List (QubitOp ι)) : ∀ Us : List (QubitOp ι),
     (noisyRun K (Us ++ Vs)).map = (noisyRun K Vs).map ∘ₗ (noisyRun K Us).map
   | [] => by rw [List.nil_append, noisyRun, map_single_one, LinearMap.comp_id]
   | U :: Us => by
@@ -238,7 +238,7 @@ theorem map_noisyRun_append (Vs : List (Op ι)) : ∀ Us : List (Op ι),
     simp only [List.cons_append, noisyRun, LinearMap.comp_apply, KrausFamily.map_comp,
       map_noisyRun_append Vs Us]
 
-theorem map_noisyRun_singleton (U : Op ι) : (noisyRun K [U]).map =
+theorem map_noisyRun_singleton (U : QubitOp ι) : (noisyRun K [U]).map =
     (noiseOn K univ).map ∘ₗ (KrausFamily.single U).map := by
   refine LinearMap.ext fun X => ?_
   rw [noisyRun, noisyRun, KrausFamily.map_comp, map_single_one, LinearMap.id_apply,
@@ -293,14 +293,14 @@ theorem map_noisyRun_schedule : ∀ (T : ℕ) (l : List E), (∀ e ∈ l, τ e <
     (l.Pairwise fun a b => Disjoint (g a).supp (g b).supp ∨ τ b < τ a) →
     (∀ t < T, ∀ q, ∃ e ∈ l, τ e = t ∧ q ∈ (g e).supp) →
     (noisyRun K ((List.range T).map fun t => layerMat (layerAt g τ l t))).map =
-      (l.map fun e => ((gateNoise K (g e)).map : Module.End ℂ (Op ι))).prod
+      (l.map fun e => ((gateNoise K (g e)).map : Module.End ℂ (QubitOp ι))).prod
   | 0, l, hT, _, _ => by
     have hl : l = [] := List.eq_nil_iff_forall_not_mem.2 fun e he => Nat.not_lt_zero _ (hT e he)
     rw [hl, List.range_zero, List.map_nil, List.map_nil, List.prod_nil, noisyRun, map_single_one]
     rfl
   | T + 1, l, hT, hl, hc => by
     have hsplit := List.prod_map_eq_filter_mul
-      (fun e => ((gateNoise K (g e)).map : Module.End ℂ (Op ι))) (fun e => decide (τ e = T)) l
+      (fun e => ((gateNoise K (g e)).map : Module.End ℂ (QubitOp ι))) (fun e => decide (τ e = T)) l
       (hl.imp_of_mem fun {a b} ha hb hab hpa hpb => by
         have h1 := of_decide_eq_false hpa
         have h2 := of_decide_eq_true hpb
@@ -378,10 +378,11 @@ theorem map_placeFam_pi (K : ι → KrausFamily (ZMod 2) (ZMod 2)) :
     fun c => ite_eq_left (mem_map_of_mem κ (mem_univ c))
   have h2 : ∏ q ∈ (univ.map κ)ᶜ, (if q ∈ univ.map κ then (K q).map else LinearMap.id)
       (single (x q) (y q) 1) (σ q) (τ q) =
-        if OffImg κ σ x ∧ OffImg κ τ y then 1 else 0 := by
+        if F2.EqOffRange κ σ x ∧ F2.EqOffRange κ τ y then 1 else 0 := by
     rw [prod_congr rfl fun q hq => by
       rw [ite_eq_right (mem_compl.1 hq), LinearMap.id_apply, single_apply], prod_boole]
-    have hiff : (∀ q ∈ (univ.map κ)ᶜ, x q = σ q ∧ y q = τ q) ↔ OffImg κ σ x ∧ OffImg κ τ y := by
+    have hiff : (∀ q ∈ (univ.map κ)ᶜ, x q = σ q ∧ y q = τ q) ↔ F2.EqOffRange κ σ x ∧ F2.EqOffRange κ
+        τ y := by
       refine ⟨fun h => ⟨fun q hq => ?_, fun q hq => ?_⟩, fun h q hq => ?_⟩
       · exact (h q (mem_compl.2 fun hm => by
           obtain ⟨c, -, hc⟩ := mem_map.1 hm
@@ -392,15 +393,15 @@ theorem map_placeFam_pi (K : ι → KrausFamily (ZMod 2) (ZMod 2)) :
       · have hq' : ∀ c, κ c ≠ q := fun c hc =>
           mem_compl.1 hq (hc ▸ mem_map_of_mem κ (mem_univ c))
         exact ⟨(h.1 q hq').symm, (h.2 q hq').symm⟩
-    by_cases h : OffImg κ σ x ∧ OffImg κ τ y
+    by_cases h : F2.EqOffRange κ σ x ∧ F2.EqOffRange κ τ y
     · rw [ite_eq_left h, ite_eq_left (hiff.2 h)]
     · rw [ite_eq_right h, ite_eq_right (mt hiff.1 h)]
   have h3 : ∀ i : (KrausFamily.pi fun c => K (κ c)).Index,
       ((placeFam κ (KrausFamily.pi fun c => K (κ c))).op i * single x y 1 *
-        ((placeFam κ (KrausFamily.pi fun c => K (κ c))).op i)ᴴ : Op ι) σ τ =
-      if OffImg κ σ x ∧ OffImg κ τ y then
+        ((placeFam κ (KrausFamily.pi fun c => K (κ c))).op i)ᴴ : QubitOp ι) σ τ =
+      if F2.EqOffRange κ σ x ∧ F2.EqOffRange κ τ y then
         ((KrausFamily.pi fun c => K (κ c)).op i * single (x ∘ κ) (y ∘ κ) 1 *
-          ((KrausFamily.pi fun c => K (κ c)).op i)ᴴ : Op C) (σ ∘ κ) (τ ∘ κ) else 0 := by
+          ((KrausFamily.pi fun c => K (κ c)).op i)ᴴ : QubitOp C) (σ ∘ κ) (τ ∘ κ) else 0 := by
     intro i
     have h4 : ∀ {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (a b p q : n),
         (A * single a b (1 : ℂ) * Aᴴ) p q = A p a * star (A q b) := by
@@ -409,8 +410,8 @@ theorem map_placeFam_pi (K : ι → KrausFamily (ZMod 2) (ZMod 2)) :
         rw [Matrix.mul_single_apply_of_ne _ _ _ _ _ hx, zero_mul]) fun h => absurd (mem_univ _) h,
         Matrix.mul_single_apply_same, mul_one, conjTranspose_apply]
     rw [h4, h4]
-    change (if OffImg κ σ x then _ else 0) * star (if OffImg κ τ y then _ else 0) = _
-    by_cases ha : OffImg κ σ x <;> by_cases hb : OffImg κ τ y <;> simp [ha, hb]
+    change (if F2.EqOffRange κ σ x then _ else 0) * star (if F2.EqOffRange κ τ y then _ else 0) = _
+    by_cases ha : F2.EqOffRange κ σ x <;> by_cases hb : F2.EqOffRange κ τ y <;> simp [ha, hb]
   rw [h2]
   refine (sum_congr rfl fun i _ => h3 i).trans ?_
   split_ifs
@@ -445,14 +446,14 @@ theorem liftI_eq_submatrix (M : Matrix (C → ZMod 2) (C → ZMod 2) ℂ) :
       (splitEquiv κ) (splitEquiv κ) := by
   ext σ τ
   rw [submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
-  change (if OffImg κ σ τ then M (σ ∘ κ) (τ ∘ κ) else 0) = M (σ ∘ κ) (τ ∘ κ) *
+  change (if F2.EqOffRange κ σ τ then M (σ ∘ κ) (τ ∘ κ) else 0) = M (σ ∘ κ) (τ ∘ κ) *
     if (fun q : {q // ¬∃ c, κ c = q} => σ q) = (fun q : {q // ¬∃ c, κ c = q} => τ q)
       then 1 else 0
-  have h : OffImg κ σ τ ↔ (fun q : {q // ¬∃ c, κ c = q} => σ q) =
+  have h : F2.EqOffRange κ σ τ ↔ (fun q : {q // ¬∃ c, κ c = q} => σ q) =
       (fun q : {q // ¬∃ c, κ c = q} => τ q) :=
     ⟨fun h => funext fun q => h q fun c hc => q.property ⟨c, hc⟩,
       fun h q hq => congrFun h ⟨q, fun ⟨c, hc⟩ => hq c hc⟩⟩
-  by_cases hO : OffImg κ σ τ
+  by_cases hO : F2.EqOffRange κ σ τ
   · rw [ite_eq_left hO, ite_eq_left (h.1 hO), mul_one]
   · rw [ite_eq_right hO, ite_eq_right fun h' => hO (h.2 h'), mul_zero]
 

@@ -56,7 +56,7 @@ theorem memory :
       (M : Ω → Finset (Mech 11 10000000)) (w : Ω → ℝ),
       (∀ ω, 0 ≤ w ω) →
       (∀ ω, Mechanism.Explains (footprint 10) (A ω) (M ω)) →
-      IsLocalStochastic (Mechanism.mechanismLaw M w) (rate 0 (1 / 10 ^ 7)) →
+      IsLocalStochastic (fiberWeight M w) (rate 0 (1 / 10 ^ 7)) →
       ∑ ω with RecordFailure (by decide) (A ω)
         (Flags.fromWord (by decide) C (C.send (Flags.flags (by decide : 1 ≤ 10) (M ω)))),
           w ω ≤ 1 / 2 ^ 40 := by
@@ -107,7 +107,7 @@ theorem tuned_memory {Ω : Type} [Fintype Ω] (A : Ω → FaultAssignment 11 100
     (M : Ω → Finset (Mech 11 10000000)) (w : Ω → ℝ)
     (hw : ∀ ω, 0 ≤ w ω)
     (he : ∀ ω, Mechanism.Explains (footprint 10) (A ω) (M ω))
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate 0 (1 / 10 ^ 7))) :
+    (hn : IsLocalStochastic (fiberWeight M w) (rate 0 (1 / 10 ^ 7))) :
     ∑ ω with RecordFailure (by decide) (A ω)
       (Flags.fromWord (by decide) sender
         (sender.send (Flags.flags (by decide : 1 ≤ 10) (M ω)))), w ω ≤ 1 / 2 ^ 40 := by

@@ -43,7 +43,7 @@ private theorem chars (z x : Fin n → Bool) :
     cases x i <;> norm_num
   simp_rw [h]
   rw [← sum_mul, sum_sub_distrib, ← sum_filter]
-  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, wt, mul_one]
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, wt, Fintype.trueSet, mul_one]
   ring
 
 private theorem affine_hat (a : ℝ) (f : ℕ → ℝ) (z : Fin n → Bool) :

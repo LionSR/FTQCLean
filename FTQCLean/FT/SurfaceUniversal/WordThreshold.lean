@@ -113,7 +113,7 @@ theorem prob_not_good_le [Fintype Loc] [DecidableEq Loc] (R : Realization P Loc 
     {p β : ℝ} (hp : 0 ≤ p) (region : Fin P.length → Finset Loc)
     (hW : ∀ t, Witnessed R.path (fun _ => p) (region t) (fun ω => ¬ R.good t ω) β)
     (μ : (Fin P.length → Θ) → ℝ) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw R.path μ) (fun _ => p)) :
+    (noise : IsLocalStochastic (fiberWeight R.path μ) (fun _ => p)) :
     ∑ ω with ¬ ∀ t, R.good t ω, μ ω ≤ P.length * β := by
   have h := Witnessed.biUnion (fun _ => hp) univ (fun t _ => hW t)
   rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h

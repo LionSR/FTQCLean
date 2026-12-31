@@ -33,21 +33,9 @@ section Law
 variable {β Q κ : Type} [Fintype β] [DecidableEq β] [Fintype Q] [DecidableEq Q]
   {C : CSSCode Q} {W : List (RGate Q)} {l : κ → Q} {g : κ → Q → F2}
 
-theorem ofReal_sqNorm {α : Type*} [Fintype α] (ψ : α → ℂ) : (sqNorm ψ : ℂ) = star ψ ⬝ᵥ ψ := by
-  rw [sqNorm, Complex.ofReal_sum, dotProduct]
-  refine sum_congr rfl fun y _ => ?_
-  rw [Pi.star_apply, Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq]
-
-theorem sqNorm_unitary {α : Type*} [Fintype α] [DecidableEq α] {U : Matrix α α ℂ}
-    (hU : U ∈ Matrix.unitaryGroup α ℂ) (ψ : α → ℂ) : sqNorm (U *ᵥ ψ) = sqNorm ψ := by
-  refine Complex.ofReal_injective ?_
-  rw [ofReal_sqNorm, ofReal_sqNorm, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec,
-    Matrix.mulVec_mulVec, ← Matrix.star_eq_conjTranspose, Matrix.mem_unitaryGroup_iff'.1 hU,
-    Matrix.one_mulVec]
-
-theorem sqNorm_wordMat {A : Type} [Fintype A] [DecidableEq A] (W : List (RGate A))
-    (Ψ : (A → F2) → ℂ) : sqNorm (wordMat W *ᵥ Ψ) = sqNorm Ψ :=
-  sqNorm_unitary (wordMat_mem W) Ψ
+theorem vecNormSq_wordMat {A : Type} [Fintype A] [DecidableEq A] (W : List (RGate A))
+    (Ψ : (A → F2) → ℂ) : vecNormSq (wordMat W *ᵥ Ψ) = vecNormSq Ψ :=
+  vecNormSq_mulVec_of_mem_unitaryGroup (wordMat_mem W) Ψ
 
 /-- **The readout of encoded qubits**: the logical `Z` values of the encoded state have the law of
 the bare qubits. -/
@@ -56,8 +44,9 @@ theorem IsEncoder.sum_law (hE : IsEncoder C W l g) {n : ℕ} (s : Fin n → β �
     ∑ y with (fun a => g (s a).2 ⬝ᵥ fun q => y ((s a).1, q)) = v,
         ‖(wordMat (encAll W) *ᵥ Ξ) y‖ ^ 2 =
       ∑ x with (fun a => x ((s a).1, l (s a).2)) = v, ‖Ξ x‖ ^ 2 := by
-  have h := sqNorm_wordMat (encAll W) fun x => if (fun a => x ((s a).1, l (s a).2)) = v
+  have h := vecNormSq_wordMat (encAll W) fun x => if (fun a => x ((s a).1, l (s a).2)) = v
     then Ξ x else 0
+  rw [vecNormSq_eq_sum_norm_sq, vecNormSq_eq_sum_norm_sq] at h
   rw [sum_filter, sum_filter]
   refine Eq.trans (sum_congr rfl fun y _ => ?_) (h.trans (sum_congr rfl fun x _ => ?_))
   · have e : (wordMat (encAll W) *ᵥ fun x => if (fun a => x ((s a).1, l (s a).2)) = v
@@ -81,8 +70,7 @@ theorem IsEncoder.sum_law (hE : IsEncoder C W l g) {n : ℕ} (s : Fin n → β �
         · rw [ite_eq_right fun e => hy ((h1 x hx).trans e), mul_zero]
     rw [e]
     split_ifs <;> simp
-  · beta_reduce
-    split_ifs <;> simp
+  · split_ifs <;> simp
 
 /-- The outcomes of a word on some qubits, when all qubits start in `|0⟩`. -/
 theorem sum_liftMat_ket0 {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]

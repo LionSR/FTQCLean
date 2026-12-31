@@ -516,12 +516,6 @@ theorem exists_leafGrowth_op_ne_zero {K : ℕ} (F : Finset (LeafSlot K))
       Function.update_of_ne (fun e => by simp [e] at hk') _ _]
     exact hs
 
-/-- A nonzero vector has positive squared norm. -/
-theorem vecNormSq_pos {V : Type*} [Fintype V] {ψ : V → ℂ} (h : ψ ≠ 0) : 0 < vecNormSq ψ := by
-  obtain ⟨v, hv⟩ := Function.ne_iff.mp h
-  exact Finset.sum_pos' (fun v _ => Complex.normSq_nonneg _)
-    ⟨v, mem_univ _, Complex.normSq_pos.mpr hv⟩
-
 /-- **The growth is a complete instrument up to a positive mass**: the total squared norm of
 the grown states does not vanish, for any fault set, as soon as the raw state does not. -/
 theorem leafNorm_pos (K : ℕ) {α β : ℂ} (hαβ : (α, β) ≠ (0, 0)) (F : Finset (LeafSlot K)) :

@@ -393,9 +393,9 @@ omit [Fintype R] [DecidableEq R] [Fintype I] [DecidableEq I] [Fintype J] in
 location, at most `540` on each of its at most two qubits. -/
 theorem sum_padMal_le (T : TInj R I rJ) {p : PadLab T.gap → ℝ} {c : ℝ} (hc0 : 0 ≤ c)
     (l : T.X.C.L) (hc : ∀ s, padBase (n := T.gap) s = l → (∀ l', s ≠ Sum.inl l') → p s ≤ c) :
-    mass p (padMal T.gap l) ≤ p (Sum.inl l) + 1080 * c := by
+    familyWeight p (padMal T.gap l) ≤ p (Sum.inl l) + 1080 * c := by
   classical
-  have h1 : mass p (padMal T.gap l) = ∑ s with padBase (n := T.gap) s = l, p s :=
+  have h1 : familyWeight p (padMal T.gap l) = ∑ s with padBase (n := T.gap) s = l, p s :=
     (sum_image fun _ _ _ _ h => singleton_injective h).trans
       (sum_congr rfl fun s _ => prod_singleton _ _)
   let W : Finset (PadLab T.gap) := (T.X.C.opAt l).supp.toFinset.biUnion
@@ -441,15 +441,15 @@ theorem sum_padMal_le (T : TInj R I rJ) {p : PadLab T.gap → ℝ} {c : ℝ} (hc
 theorem mass_step_le (T : TInj R I rJ) {p : T.next.X.C.L → ℝ} {c ω : ℝ} (h0 : ∀ l, 0 ≤ p l)
     (hc0 : 0 ≤ c) (hc : ∀ l, (∀ r, l ≠ T.next.X.wl r) → p l ≤ c)
     (hω : ∀ r, p (T.next.X.wl r) ≤ ω) :
-    (∀ l, (∀ r, l ≠ T.X.wl r) → mass p (T.step.mal l) ≤ 327645 * (1081 * c) ^ 2) ∧
-      ∀ r, mass p (T.step.mal (T.X.wl r)) ≤ 327645 * (1081 * c) ^ 2 + 19457 * c + ω := by
-  have h1 : ∀ l, mass p (T.step.mal l) ≤
-      mass (fun s => mass p (padMal T.core.gap s)) (T.X.mal l) := fun l =>
-    (mass_biUnion_le h0 _ _).trans (sum_le_sum fun M _ => mass_graft_le h0 _ M)
-  have h2 : ∀ s, mass p (padMal T.core.gap s) ≤ p (Sum.inl s) + 1080 * c := fun s =>
+    (∀ l, (∀ r, l ≠ T.X.wl r) → familyWeight p (T.step.mal l) ≤ 327645 * (1081 * c) ^ 2) ∧
+      ∀ r, familyWeight p (T.step.mal (T.X.wl r)) ≤ 327645 * (1081 * c) ^ 2 + 19457 * c + ω := by
+  have h1 : ∀ l, familyWeight p (T.step.mal l) ≤
+      familyWeight (fun s => familyWeight p (padMal T.core.gap s)) (T.X.mal l) := fun l =>
+    (familyWeight_biUnion_le h0 _ _).trans (sum_le_sum fun M _ => familyWeight_graft_le h0 _ M)
+  have h2 : ∀ s, familyWeight p (padMal T.core.gap s) ≤ p (Sum.inl s) + 1080 * c := fun s =>
     T.core.sum_padMal_le hc0 s fun t _ ht => hc t fun r => ht _
-  have h3 := T.X.mass_mal_le (p := fun s => mass p (padMal T.core.gap s)) (c := 1081 * c)
-    (ω := ω + 1080 * c) (fun s => mass_nonneg h0 _) (fun s hs => (h2 s).trans (by
+  have h3 := T.X.mass_mal_le (p := fun s => familyWeight p (padMal T.core.gap s)) (c := 1081 * c)
+    (ω := ω + 1080 * c) (fun s => familyWeight_nonneg h0 _) (fun s hs => (h2 s).trans (by
       have := hc (Sum.inl s) fun r h => hs r (Sum.inl_injective h)
       linarith)) fun r => (h2 _).trans (add_le_add (hω r) le_rfl)
   exact ⟨fun l hl => (h1 l).trans (h3.1 l hl), fun r => (h1 _).trans ((h3.2 r).trans (by linarith))⟩
@@ -465,14 +465,14 @@ theorem waitThreshold_pos : 0 < waitThreshold := by
 theorem mass_mal_le (T : TInj R I rJ) (k : ℕ) :
     ∀ {p : (T.tower k).X.C.L → ℝ} {c ω : ℝ}, (∀ l, 0 ≤ p l) → 0 ≤ c → c ≤ waitThreshold / 2 →
       (∀ l, (∀ r, l ≠ (T.tower k).X.wl r) → p l ≤ c) → (∀ r, p ((T.tower k).X.wl r) ≤ ω) →
-      (∀ l, (∀ r, l ≠ T.X.wl r) → mass p ((T.sim k).mal l) ≤
+      (∀ l, (∀ r, l ≠ T.X.wl r) → familyWeight p ((T.sim k).mal l) ≤
         waitThreshold * (c / waitThreshold) ^ 2 ^ k) ∧
-      ∀ r, mass p ((T.sim k).mal (T.X.wl r)) ≤ ω + 38915 * c := by
+      ∀ r, familyWeight p ((T.sim k).mal (T.X.wl r)) ≤ ω + 38915 * c := by
   have hT := waitThreshold_pos
   induction k with
   | zero =>
     intro p c ω h0 hc0 _ hc hω
-    have h1 : ∀ l, mass p ((T.sim 0).mal l) = p l := fun l =>
+    have h1 : ∀ l, familyWeight p ((T.sim 0).mal l) = p l := fun l =>
       (sum_singleton _ _).trans (prod_singleton _ _)
     refine ⟨fun l hl => ?_, fun r => ?_⟩
     · rw [h1, pow_zero, pow_one, mul_div_cancel₀ _ hT.ne']
@@ -489,23 +489,24 @@ theorem mass_mal_le (T : TInj R I rJ) (k : ℕ) :
       have h3 : c * c ≤ c * (waitThreshold / 2) := mul_le_mul_of_nonneg_left hc1 hc0
       unfold waitThreshold at h3
       nlinarith
-    obtain ⟨h3, h4⟩ := ih (p := fun s => mass p ((T.tower k).step.mal s))
+    obtain ⟨h3, h4⟩ := ih (p := fun s => familyWeight p ((T.tower k).step.mal s))
       (c := 327645 * (1081 * c) ^ 2) (ω := 327645 * (1081 * c) ^ 2 + 19457 * c + ω)
-      (fun s => mass_nonneg h0 _) (by positivity) (by linarith) h1.1 h1.2
-    have h5 : ∀ l, mass p ((T.sim (k + 1)).mal l) ≤
-        mass (fun s => mass p ((T.tower k).step.mal s)) ((T.sim k).mal l) := fun l =>
-      (mass_biUnion_le h0 _ _).trans (sum_le_sum fun M _ => mass_graft_le h0 _ M)
+      (fun s => familyWeight_nonneg h0 _) (by positivity) (by linarith) h1.1 h1.2
+    have h5 : ∀ l, familyWeight p ((T.sim (k + 1)).mal l) ≤
+        familyWeight (fun s => familyWeight p ((T.tower k).step.mal s)) ((T.sim k).mal l) :=
+            fun l =>
+      (familyWeight_biUnion_le h0 _ _).trans (sum_le_sum fun M _ => familyWeight_graft_le h0 _ M)
     refine ⟨fun l hl => (h5 l).trans ((h3 l hl).trans (le_of_eq ?_)), fun r => (h5 _).trans
       ((h4 r).trans (by linarith))⟩
     rw [e, mul_div_cancel_left₀ _ hT.ne', ← pow_mul, pow_succ' 2 k]
 
 /-- The faults next to an output, for one level. -/
 theorem mass_step_wit_le (T : TInj R I rJ) (i : I) {p : ℝ} (hp : 0 ≤ p) :
-    mass (fun _ => p) (T.step.wit i) ≤ 888582 * p := by
+    familyWeight (fun _ => p) (T.step.wit i) ≤ 888582 * p := by
   have h1 : T.step.wit i = ∅ ∪ ((T.X.near i).image fun l => {l}).biUnion
       (graft (padMal T.core.gap)) := rfl
   rw [h1, empty_union]
-  refine (mass_graft_const hp (y := 1081 * p) (fun s => ?_) _).trans ?_
+  refine (familyWeight_graft_const hp (y := 1081 * p) (fun s => ?_) _).trans ?_
   · exact (T.core.sum_padMal_le (p := fun _ => p) hp s fun _ _ _ => le_rfl).trans (by linarith)
   · refine (sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => by positivity).trans ?_
     refine (sum_congr rfl fun s _ => prod_singleton _ _).trans_le ?_
@@ -515,7 +516,7 @@ theorem mass_step_wit_le (T : TInj R I rJ) (i : I) {p : ℝ} (hp : 0 ≤ p) :
 
 /-- **The errors on an output have a rate linear in `p`**, for any number of levels. -/
 theorem mass_wit_le (T : TInj R I rJ) (i : I) (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p →
-    p ≤ waitThreshold / 2 → mass (fun _ => p) ((T.sim k).wit i) ≤ 1777164 * p := by
+    p ≤ waitThreshold / 2 → familyWeight (fun _ => p) ((T.sim k).wit i) ≤ 1777164 * p := by
   induction k with
   | zero => exact fun hp _ => sum_empty.trans_le (by positivity)
   | succ k ih =>
@@ -526,13 +527,14 @@ theorem mass_wit_le (T : TInj R I rJ) (i : I) (k : ℕ) : ∀ {p : ℝ}, 0 ≤ p
       nlinarith
     have h1 := ((T.tower k).mass_step_le (p := fun _ => p) (ω := p) (fun _ => hp) hp
       (fun _ _ => le_rfl) fun _ => le_rfl).1
-    have h3 : mass (fun _ => p) (((T.sim k).wit i).biUnion (graft (T.tower k).step.mal)) ≤
-        mass (fun _ => 327645 * (1081 * p) ^ 2) ((T.sim k).wit i) :=
-      (mass_biUnion_le (fun _ => hp) _ _).trans (sum_le_sum fun M hM =>
-        (mass_graft_le (fun _ => hp) _ M).trans (prod_le_prod₀
-          (fun _ _ => mass_nonneg (fun _ => hp) _) fun s hs => h1 s fun r h =>
+    have h3 : familyWeight (fun _ => p) (((T.sim k).wit i).biUnion (graft (T.tower k).step.mal)) ≤
+        familyWeight (fun _ => 327645 * (1081 * p) ^ 2) ((T.sim k).wit i) :=
+      (familyWeight_biUnion_le (fun _ => hp) _ _).trans (sum_le_sum fun M hM =>
+        (familyWeight_graft_le (fun _ => hp) _ M).trans (prod_le_prod₀
+          (fun _ _ => familyWeight_nonneg (fun _ => hp) _) fun s hs => h1 s fun r h =>
             (T.sim k).inp i r (h ▸ (T.sim k).wit_reg i M hM s hs)))
-    refine (mass_union_le hp _ _).trans ((add_le_add ((T.tower k).mass_step_wit_le i hp)
+    refine (familyWeight_union_le (fun _ => hp) _ _).trans ((add_le_add ((T.tower
+        k).mass_step_wit_le i hp)
       (h3.trans (ih (by positivity) (by linarith)))).trans ?_)
     linarith
 
@@ -554,9 +556,9 @@ theorem card_tower_le (T : TInj R I rJ) : ∀ k, Fintype.card (T.tower k).X.C.L 
         (fun _ _ => mem_univ _) _ fun l _ => ?_
       have h3 := T'.core.sum_padMal_le (p := fun _ => 1) (c := 1) zero_le_one l
         fun _ _ _ => le_rfl
-      have h4 : mass (fun _ => (1 : ℝ)) (padMal T'.core.gap l) =
+      have h4 : familyWeight (fun _ => (1 : ℝ)) (padMal T'.core.gap l) =
           #(univ.filter fun s : PadLab T'.core.gap => padBase s = l) := by
-        unfold mass
+        unfold familyWeight
         simp only [prod_const_one, sum_const, nsmul_eq_mul, mul_one]
         rw [padMal, card_image_of_injective _ singleton_injective]
       rw [h4] at h3

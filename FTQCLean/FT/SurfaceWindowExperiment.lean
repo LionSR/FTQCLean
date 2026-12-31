@@ -65,11 +65,11 @@ theorem experiment (n : ℕ) (hk : 0 < k) :
     ∃ K r, 4 ≤ K + 2 ∧ ∀ (i : Fin (Timed.Pad.width n)) (p : ℝ), 0 < p → p ≤ 1 →
       let a := Basis.atData K r hk i
       let f := path a
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
       Timed.SpaceTime.Epoch.time (key a) < start K r ∧
       ∀ {Y : Type} [DecidableEq Y] (P : Logical.Circuit n Y k) (x : Logical.Bits n),
         Exercised hk P x a ∧
-        layoutLaw f marks x hk P (Bell.LastPulse.weight p) = P.law (Logical.ket x) := by
+        layoutLaw f marks x hk P (bernoulliWeight p) = P.law (Logical.ket x) := by
   obtain ⟨K, r, size, pay⟩ := fit (Timed.Pad.width n) hk 1
   refine ⟨K, r, size, ?_⟩
   intro i p hp h1 a f
@@ -82,7 +82,7 @@ theorem experiment (n : ℕ) (hk : 0 < k) :
   funext y
   unfold outputLaw
   rw [Fintype.sum_bool, ideal _ _ x hk P (ok true), ideal _ _ x hk P (ok false), ← add_mul]
-  simp [Bell.LastPulse.weight]
+  simp [bernoulliWeight]
 
 end Boundary
 

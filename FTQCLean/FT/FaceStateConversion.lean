@@ -127,7 +127,7 @@ theorem vecMulVec_tKet : vecMulVec tKet (star tKet) = MagicTwirl.projRPlus := by
   simp only [vecMulVec_apply, Pi.star_apply, tKet, MagicTwirl.projRPlus, MagicTwirl.faceState,
     MagicTwirl.invSqrt3, MagicTwirl.sigmaSum, MagicTwirl.sigmaX, MagicTwirl.sigmaY,
     MagicTwirl.sigmaZ, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
-    MagicTwirl.xzMat_apply, smul_eq_mul]
+    xzMat_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [ite_true, show (1 : F2) ≠ 0 by decide, show (0 : F2) ≠ 1 by decide, ite_false,
       show (0 : F2) + 1 = 1 from rfl, show (1 : F2) + 1 = 0 from rfl, zero_add, add_zero,
@@ -204,10 +204,10 @@ theorem conversion_prob :
   rw [← zzPlus_tKet_prob, dotProduct, dotProduct, sum_fin_two_arrow, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   have h : (Pauli.measProj (Pauli.ofZ 1) 0 *ᵥ GateTeleportation.tensorVec tKet tKet) ![a, b] =
-      zzPlus (OperatorQEC.tensorVec tKet tKet) (a, b) := by
+      zzPlus (Matrix.kronVec tKet tKet) (a, b) := by
     rw [measProj_ofZ_mulVec]
     simp only [dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul, Matrix.cons_val_zero,
-      Matrix.cons_val_one, zzPlus, GateTeleportation.tensorVec, OperatorQEC.tensorVec]
+      Matrix.cons_val_one, zzPlus, GateTeleportation.tensorVec, Matrix.kronVec]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2) ≠ 0 by decide]

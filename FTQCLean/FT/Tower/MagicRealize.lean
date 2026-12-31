@@ -1072,7 +1072,7 @@ theorem hth_adaptLaw :
     push_cast
     ring_nf
   rw [key, hcos, ← mul_assoc, show (1 / 2 : ℂ) * 2 = 1 by norm_num, one_mul, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs, Universality.cos_pi_div_eight_sq]
+    Real.norm_eq_abs, sq_abs, Real.cos_pi_div_eight_sq]
 
 /-- The input of the example is a density matrix. -/
 theorem isDensity_inp_hth : IsDensity (inp hth.get e0) := isDensity_inp _ _ sum_norm_e0

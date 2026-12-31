@@ -127,15 +127,9 @@ theorem glue_smul (m : ℕ) (κ : F2) (u₁ u₂ : SurfaceQubit m → F2) (s : F
   funext q
   rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp only [glue, Pi.smul_apply] <;> split_ifs <;> rfl
 
-/-- The logical `X` string along row `r` of `surfaceCode m`. -/
-def xRow (m : ℕ) (r : Fin (m + 1)) : SurfaceQubit m → F2 :=
-  Sum.elim (fun p => if p.1 = r then 1 else 0) 0
-
-/-- The logical `X` string along the last row of `surfaceCode m` has overlap one with the logical
-`Z` string along the right column. -/
 theorem xRow_dotProduct_surfaceZLogRight (m : ℕ) (r : Fin (m + 1)) :
-    xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
-  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
+    Rect.xRow m m r ⬝ᵥ surfaceZLogRight m = 1 := by
+  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, Rect.xRow, surfaceZLogRight,
     Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
   rw [Finset.sum_eq_single r]
   · rw [Finset.sum_eq_single (Fin.last m)]
@@ -164,7 +158,7 @@ theorem combine_vecMul (m : ℕ) (w₁ w₂ : Fin m × Fin (m + 1) → F2) (κ :
     combine m w₁ w₂ κ ᵥ* roughHX m =
       glue m (w₁ ᵥ* hgpHX (openRepCheck m) (openRepCheck m))
         (w₂ ᵥ* hgpHX (openRepCheck m) (openRepCheck m)) 0 +
-      κ • glue m (xRow m (Fin.last m)) (xRow m 0) 0 := by
+      κ • glue m (Rect.xRow m m (Fin.last m)) (Rect.xRow m m 0) 0 := by
   rw [glue_eq_rect m (by omega), glue_eq_rect m (by omega)]
   exact Rect.combine_vecMul (n := 2 * m + 1) (by omega) w₁ w₂ κ
 
@@ -173,13 +167,13 @@ on the seam is the logical `X` string along the bottom row of the top patch plus
 the top row of the bottom patch; the seam qubits cancel. -/
 theorem roughMerge_seam_sum (m : ℕ) :
     ∑ c : Fin (m + 1), (roughHX m).row (⟨m, by omega⟩, c) =
-      glue m (xRow m (Fin.last m)) (xRow m 0) 0 := by
+      glue m (Rect.xRow m m (Fin.last m)) (Rect.xRow m m 0) 0 := by
   rw [glue_eq_rect m (by omega)]
   exact Rect.seam_sum (n := 2 * m + 1) (by omega)
 
 /-- `X̄_top X̄_bottom` is an `X` stabilizer of the merged patch. -/
 theorem roughMerge_XX_mem (m : ℕ) :
-    glue m (xRow m (Fin.last m)) (xRow m 0) 0 ∈ (roughMergeCode m).C_X := by
+    glue m (Rect.xRow m m (Fin.last m)) (Rect.xRow m m 0) 0 ∈ (roughMergeCode m).C_X := by
   rw [← roughMerge_seam_sum]
   exact Submodule.sum_mem _ fun c _ => LinearCode.row_mem_ofGenerator _ _
 
@@ -209,7 +203,7 @@ stabilizer of the top patch, an `X` stabilizer of the bottom patch, and possibly
 theorem roughSplit_iff (m : ℕ) (v : RoughQubit m → F2) :
     (v ∈ (roughMergeCode m).C_X ∧ ∀ j, v (seam m j) = 0) ↔
       ∃ u₁ ∈ (surfaceCode m).C_X, ∃ u₂ ∈ (surfaceCode m).C_X, ∃ κ : F2,
-        v = glue m u₁ u₂ 0 + κ • glue m (xRow m (Fin.last m)) (xRow m 0) 0 := by
+        v = glue m u₁ u₂ 0 + κ • glue m (Rect.xRow m m (Fin.last m)) (Rect.xRow m m 0) 0 := by
   simp only [glue_eq_rect m (by omega)]
   exact Rect.split_iff (n := 2 * m + 1) (by omega) v
 
@@ -226,13 +220,13 @@ theorem roughMerge_Z_check (m : ℕ) (r : Fin (2 * m + 2)) (j : Fin m) :
 /-- The `X` string along any row of `surfaceCode m` commutes with the `Z` checks and is not an
 `X` stabilizer: it is a logical `X̄`. -/
 theorem xRow_logical (m : ℕ) (r : Fin (m + 1)) :
-    xRow m r ∈ (surfaceCode m).C_Z.dual ∧ xRow m r ∉ (surfaceCode m).C_X := by
-  have hdual : xRow m r ∈ (surfaceCode m).C_Z.dual := by
+    Rect.xRow m m r ∈ (surfaceCode m).C_Z.dual ∧ Rect.xRow m m r ∉ (surfaceCode m).C_X := by
+  have hdual : Rect.xRow m m r ∈ (surfaceCode m).C_Z.dual := by
     rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
       LinearCode.mem_ofCheck]
     funext ⟨r', j⟩
     simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-      hgpHZ_apply_inl, xRow, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero,
+      hgpHZ_apply_inl, Rect.xRow, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero,
       Finset.sum_const_zero, add_zero]
     rw [Finset.sum_eq_single r']
     · by_cases h : r' = r
@@ -245,9 +239,9 @@ theorem xRow_logical (m : ℕ) (r : Fin (m + 1)) :
     · simp
   refine ⟨hdual, fun hX => ?_⟩
   have hz := surfaceZLogRight_mem_dual_C_X m
-  have h0 : xRow m r ⬝ᵥ surfaceZLogRight m = 0 := LinearCode.mem_dual.1 hz _ hX
-  have h1 : xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
-    simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
+  have h0 : Rect.xRow m m r ⬝ᵥ surfaceZLogRight m = 0 := LinearCode.mem_dual.1 hz _ hX
+  have h1 : Rect.xRow m m r ⬝ᵥ surfaceZLogRight m = 1 := by
+    simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, Rect.xRow, surfaceZLogRight,
       Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
     rw [Finset.sum_eq_single r]
     · rw [Finset.sum_eq_single (Fin.last m)]
@@ -461,28 +455,28 @@ section Steane
 
 /-- Fault sets on seven qubits correspond to binary words. -/
 def faultEquiv : Finset (Fin 7) ≃ (Fin 7 → F2) where
-  toFun := CSSCode.faultVec
+  toFun := F2.indicator
   invFun x := univ.filter fun q => x q ≠ 0
-  left_inv Φ := by ext q; simp [CSSCode.faultVec]
+  left_inv Φ := by ext q; simp [F2.indicator]
   right_inv x := by
     funext q
     by_cases h : x q = 0
-    · simp [CSSCode.faultVec, h]
-    · simp [CSSCode.faultVec, F2.eq_one_of_ne_zero h]
+    · simp [F2.indicator, h]
+    · simp [F2.indicator, F2.eq_one_of_ne_zero h]
 
 private theorem sum_faults (P : (Fin 7 → F2) → Prop) [DecidablePred P]
-    (Q : Finset (Fin 7) → Prop) [DecidablePred Q] (hPQ : ∀ Φ, Q Φ ↔ P (CSSCode.faultVec Φ))
+    (Q : Finset (Fin 7) → Prop) [DecidablePred Q] (hPQ : ∀ Φ, Q Φ ↔ P (F2.indicator Φ))
     (p : ℝ) :
     ∑ Φ with Q Φ, faultWeight (fun _ => p) Φ =
       ∑ x with P x, p ^ hammingNorm x * (1 - p) ^ (7 - hammingNorm x) := by
   rw [sum_filter, sum_filter]
   refine Fintype.sum_equiv faultEquiv _ _ fun Φ => ?_
-  change _ = if P (CSSCode.faultVec Φ) then p ^ hammingNorm (CSSCode.faultVec Φ) *
-    (1 - p) ^ (7 - hammingNorm (CSSCode.faultVec Φ)) else 0
-  rw [CSSCode.hammingNorm_faultVec, faultWeight_eq_pow, Fintype.card_fin]
+  change _ = if P (F2.indicator Φ) then p ^ hammingNorm (F2.indicator Φ) *
+    (1 - p) ^ (7 - hammingNorm (F2.indicator Φ)) else 0
+  rw [F2.hammingNorm_indicator, faultWeight_eq_pow, Fintype.card_fin]
   by_cases h : Q Φ
   · simp only [h, (hPQ Φ).mp h, ↓reduceIte]
-  · have h' : ¬ P (CSSCode.faultVec Φ) := fun h' => h ((hPQ Φ).mpr h')
+  · have h' : ¬ P (F2.indicator Φ) := fun h' => h ((hPQ Φ).mpr h')
     simp only [h, h', ↓reduceIte]
 
 private theorem sum_by_weight (S : Finset (Fin 7 → F2)) (g : ℕ → ℝ) :

@@ -108,7 +108,7 @@ theorem uniform_runs {w : Finset (Site E G n) → ℝ} {q : ℝ}
 
 /-- Law of the entire set of flags, including the empty outcome. -/
 def flagWeight (w : Finset (Site E G n) → ℝ) (B : Finset (Fin n)) : ℝ :=
-  ExRecCounting.pushWeight bad w B
+  fiberWeight bad w B
 
 /-- Local-stochastic subset domination pushes forward to heterogeneous logical
 rates obtained by summing products of the two physical rates in each full pair. -/

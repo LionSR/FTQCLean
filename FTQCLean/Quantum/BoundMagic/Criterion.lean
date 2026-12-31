@@ -93,7 +93,7 @@ theorem eigenvalue_pptRates (p : Symp ι F2 → ℝ) (a : Symp ι F2) :
 
 /-- `(E_p X)ᵀ = E_q X` with `q = pptRates p`: the transpose of a Pauli channel is of Pauli
 form (Proposition 1 of arXiv:2611.34872, first part). -/
-theorem transpose_pauliChannel_eq (p : Symp ι F2 → ℝ) (X : Op ι) :
+theorem transpose_pauliChannel_eq (p : Symp ι F2 → ℝ) (X : QubitOp ι) :
     (pauliChannel p X)ᵀ = pauliChannel (pptRates p) X := by
   rw [transpose_pauliChannel]
   conv_lhs => rw [Pauli.eq_sum_trace_smul_toMatrix_herm X]
@@ -149,7 +149,7 @@ theorem isPPTPauli_iff {p : Symp ι F2 → ℝ} (hp : ∀ v, 0 ≤ p v) (hs : �
     exact (mul_nonneg_iff_of_pos_right (by positivity)).1 h3
   · intro hq
     refine ⟨hp, hs, ?_⟩
-    have : (fun X : Op ι => (pauliChannel p X)ᵀ) = pauliChannel (pptRates p) :=
+    have : (fun X : QubitOp ι => (pauliChannel p X)ᵀ) = pauliChannel (pptRates p) :=
       funext (transpose_pauliChannel_eq p)
     rw [this]
     exact isKraus_pauliChannel hq

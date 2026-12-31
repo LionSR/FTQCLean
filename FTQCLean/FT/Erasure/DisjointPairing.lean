@@ -17,23 +17,6 @@ The outcomes may contain more information than the physical loss flags.
 
 open Finset
 
-namespace PatternLoss
-
-variable {ι Ω : Type*} [DecidableEq ι] [Fintype Ω] (loss : Ω → Finset ι) (p : Ω → ℝ)
-
-/-- Marginal probability of losing a site. -/
-noncomputable def siteRate (i : ι) : ℝ := ∑ a with i ∈ loss a, p a
-
-theorem sum_siteRate [Fintype ι] :
-    ∑ a, p a * (loss a).card = ∑ i, siteRate loss p i := by
-  have h (a) : ((loss a).card : ℝ) = ∑ i, if i ∈ loss a then (1 : ℝ) else 0 := by
-    rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul, mul_one]
-  simp_rw [h, mul_sum]
-  rw [sum_comm]
-  simp only [siteRate, mul_ite, mul_one, mul_zero, ← sum_filter]
-
-end PatternLoss
-
 /-- A coupling of two copies with disjoint physical erasures. -/
 structure ErasurePairing {Ω ι : Type*} [Fintype Ω] (loss : Ω → Finset ι) (p : Ω → ℝ) where
   mass : Ω → Ω → ℝ
@@ -66,7 +49,7 @@ private theorem sum_pair (f : Ω → ℝ) :
 include Q in
 /-- The common loss probability of either copy cannot exceed one half. -/
 theorem siteRate_le_half [DecidableEq ι] (hp : ∑ a, p a = 1) (i : ι) :
-    PatternLoss.siteRate loss p i ≤ 1 / 2 := by
+    siteRate loss p i ≤ 1 / 2 := by
   let f (a : Ω) := if i ∈ loss a then (1 : ℝ) else 0
   have h : 2 * ∑ a, p a * f a ≤ 1 := by
     rw [← Q.sum_pair f, ← hp]
@@ -81,7 +64,7 @@ theorem siteRate_le_half [DecidableEq ι] (hp : ∑ a, p a = 1) (i : ι) :
     · exact False.elim (disjoint_left.1 (Q.disjoint a c h) ha hc)
     all_goals norm_num
   simp only [f, mul_ite, mul_one, mul_zero, ← sum_filter] at h
-  unfold PatternLoss.siteRate
+  unfold siteRate
   linarith
 
 variable [Fintype ι] [DecidableEq ι]

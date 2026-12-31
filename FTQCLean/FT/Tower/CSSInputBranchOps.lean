@@ -60,12 +60,13 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- **An entry of a pure branch state**: `(K ρ₀ K†) u v = K u 0 · conj (K v 0)`, with
 `ρ₀ = |0…0⟩⟨0…0|`. -/
 theorem mul_ρ₀_mul_conjTranspose_apply (K : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
-    (K * (Frag.ρ₀ : Matrix (Q → F2) (Q → F2) ℂ) * Kᴴ) u v = K u 0 * star (K v 0) := by
-  simp [Matrix.mul_apply, Frag.ρ₀, vecMulVec_apply, Pi.single_apply]
+    (K * (Matrix.pureProj (Pi.single 0 1) : Matrix (Q → F2) (Q → F2) ℂ) * Kᴴ) u v
+      = K u 0 * star (K v 0) := by
+  simp [Matrix.mul_apply, Matrix.pureProj, vecMulVec_apply, Pi.single_apply]
 
 /-- The trace of a pure branch state is real. -/
 theorem im_trace_mul_ρ₀_mul_conjTranspose (K : Matrix (Q → F2) (Q → F2) ℂ) :
-    (K * (Frag.ρ₀ : Matrix (Q → F2) (Q → F2) ℂ) * Kᴴ).trace.im = 0 := by
+    (K * (Matrix.pureProj (Pi.single 0 1) : Matrix (Q → F2) (Q → F2) ℂ) * Kᴴ).trace.im = 0 := by
   rw [Matrix.trace, Complex.im_sum]
   refine Finset.sum_eq_zero fun u _ => ?_
   rw [diag_apply, mul_ρ₀_mul_conjTranspose_apply, Complex.star_def, Complex.mul_conj,
@@ -84,8 +85,8 @@ theorem outExt_sum {ι : Type} (s : Finset ι) (σ : ι → Matrix (O → F2) (O
 /-- **A pure branch state extended by `|0⟩` is the branch state of the placed operator**:
 `(K ρ₀ K†) ⊗ |0…0⟩⟨0…0| = (K ⊗ 1) ρ₀ (K ⊗ 1)†`. -/
 theorem outExt_conj_ρ₀ (K : Matrix (O → F2) (O → F2) ℂ) :
-    outExt out (K * Frag.ρ₀ * Kᴴ) =
-      ManyBody.placeAlong (X := fun _ => F2) out K * Frag.ρ₀ *
+    outExt out (K * (Matrix.pureProj (Pi.single 0 1)) * Kᴴ) =
+      ManyBody.placeAlong (X := fun _ => F2) out K * (Matrix.pureProj (Pi.single 0 1)) *
         (ManyBody.placeAlong (X := fun _ => F2) out K)ᴴ := by
   ext u v
   rw [mul_ρ₀_mul_conjTranspose_apply, outExt, Matrix.of_apply, mul_ρ₀_mul_conjTranspose_apply,
@@ -109,8 +110,9 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {B : ι → Type} [∀ i, Fin
 branch in every block, of the branch states of the tensor products of the branch operators. -/
 theorem sigmaTensor_sum_conj_ρ₀ {J : ι → Type} (A : ∀ i, J i → Matrix (B i → F2) (B i → F2) ℂ)
     (S : ∀ i, Finset (J i)) :
-    sigmaTensor (fun i => ∑ a ∈ S i, A i a * Frag.ρ₀ * (A i a)ᴴ) =
-      ∑ a ∈ Fintype.piFinset S, sigmaTensor (fun i => A i (a i)) * Frag.ρ₀ *
+    sigmaTensor (fun i => ∑ a ∈ S i, A i a * (Matrix.pureProj (Pi.single 0 1)) * (A i a)ᴴ) =
+      ∑ a ∈ Fintype.piFinset S, sigmaTensor (fun i => A i (a i))
+        * (Matrix.pureProj (Pi.single 0 1)) *
         (sigmaTensor fun i => A i (a i))ᴴ := by
   ext u v
   have h : ∀ (M : ∀ i, Matrix (B i → F2) (B i → F2) ℂ) (u v : (Σ i, B i) → F2),
@@ -147,9 +149,10 @@ branches `m` of the circuit with record `r`, of the squared norms `tr (K_m M_a �
 of the joint operators. -/
 theorem recDistI_sum_conj_ρ₀ {α : Type} (s : Finset α) (M : α → Matrix (C.Q → F2) (C.Q → F2) ℂ)
     (F : C.L → Fault) (r : C.L → Bool) :
-    recDistI C (∑ a ∈ s, M a * Frag.ρ₀ * (M a)ᴴ) F r =
+    recDistI C (∑ a ∈ s, M a * (Matrix.pureProj (Pi.single 0 1)) * (M a)ᴴ) F r =
       ∑ a ∈ s, ∑ m, if C.qrecord F m = r then
-        (trace (C.krausOf F m * M a * Frag.ρ₀ * (C.krausOf F m * M a)ᴴ)).re else 0 := by
+        (trace (C.krausOf F m * M a * (Matrix.pureProj (Pi.single 0 1)) * (C.krausOf F m
+          * M a)ᴴ)).re else 0 := by
   unfold recDistI
   rw [Finset.sum_comm]
   simp only [Matrix.mul_sum, Matrix.sum_mul]
@@ -175,11 +178,12 @@ with record `r`, of the squared norm `tr (J ρ₀ J†)` of the joint operator
 theorem recDistI_outExt_sigmaTensor_branches (e : (Σ i, B i) ↪ C.Q) {J : ι → Type}
     (A : ∀ i, J i → Matrix (B i → F2) (B i → F2) ℂ) (S : ∀ i, Finset (J i)) (F : C.L → Fault)
     (r : C.L → Bool) :
-    recDistI C (outExt e (sigmaTensor fun i => ∑ a ∈ S i, A i a * Frag.ρ₀ * (A i a)ᴴ)) F r =
+    recDistI C (outExt e (sigmaTensor fun i => ∑ a ∈ S i, A i a * (Matrix.pureProj (Pi.single 0 1))
+      * (A i a)ᴴ)) F r =
       ∑ a ∈ Fintype.piFinset S, ∑ m, if C.qrecord F m = r then
         (trace (C.krausOf F m *
             ManyBody.placeAlong (X := fun _ => F2) e (sigmaTensor fun i => A i (a i)) *
-              Frag.ρ₀ *
+              (Matrix.pureProj (Pi.single 0 1)) *
           (C.krausOf F m *
             ManyBody.placeAlong (X := fun _ => F2) e (sigmaTensor fun i => A i (a i)))ᴴ)).re
         else 0 := by
@@ -221,7 +225,7 @@ variable {X} (R : X.Branches)
 states `A_j ρ₀ A_j†` of the branches `j` with record `s'`. -/
 noncomputable def state (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc → F2) :
     Matrix (X.circ.Q → F2) (X.circ.Q → F2) ℂ :=
-  ∑ j with R.record F j = s', R.op F j * Frag.ρ₀ * (R.op F j)ᴴ
+  ∑ j with R.record F j = s', R.op F j * (Matrix.pureProj (Pi.single 0 1)) * (R.op F j)ᴴ
 
 /-- **The branches realize a family of outputs**: at all faults `F` and records `s'`, the output
 `outs F s'` is the partial trace of the state of the branches with record `s'` onto the output

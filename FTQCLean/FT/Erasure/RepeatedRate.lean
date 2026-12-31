@@ -24,19 +24,22 @@ variable {ι κ ν Ω : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [Decida
 
 /-- Projection of an i.i.d. pattern vector onto any ordered subset
 of its copies. The unrestricted coordinates sum out exactly. -/
-theorem productWeight_restrict (hu : ∑ a, u a = 1) (e : κ ↪ ν) (f : (κ → Ω) → ℝ) :
-    ∑ a, productWeight ν u a * f (a ∘ e) = ∑ b, productWeight κ u b * f b := by
+theorem iid_restrict (hu : ∑ a, u a = 1) (e : κ ↪ ν) (f : (κ → Ω) → ℝ) :
+    ∑ a, DiscreteEntropy.iid (M := ν) u a * f (a ∘ e) = ∑ b,
+        DiscreteEntropy.iid (M := κ) u b * f b := by
   classical
   obtain ⟨z⟩ : Nonempty Ω := by
     by_contra h
     rw [not_nonempty_iff] at h
     simp at hu
-  rw [← sum_fiberwise univ (fun a : ν → Ω => a ∘ e) (fun a => productWeight ν u a * f (a ∘ e))]
+  rw [← sum_fiberwise univ (fun a : ν → Ω => a ∘ e) (fun a => DiscreteEntropy.iid (M :=
+      ν) u a * f (a ∘ e))]
   refine sum_congr rfl fun b _ => ?_
   have he := sum_iid_mul_ind hu (univ.map e) (Function.extend e b (fun _ => z))
   simp only [prod_map, e.injective.extend_apply, Fintype.prod_boole,
     mul_ite, mul_zero, mul_one, ← funext_iff, ← sum_filter] at he
-  have hb : (∑ a with a ∘ e = b, productWeight ν u a) = productWeight κ u b := he
+  have hb : (∑ a with a ∘ e = b, DiscreteEntropy.iid (M := ν) u a) = DiscreteEntropy.iid (M :=
+      κ) u b := he
   rw [← hb, sum_mul]
   exact sum_congr rfl fun a ha => by rw [show a ∘ e = b from (mem_filter.mp ha).2]
 
@@ -55,8 +58,8 @@ theorem repeatedOptimum_pack {m n t : ℕ} (h : m * t ≤ n) :
     rw [mem_parallel] at hi
     exact mem_parallel.mpr hi
   have hl := stabilizerOptimum_cover (X := parallel (Fin m) X)
-    (u := productWeight (Fin m) u) e B (productWeight_nonneg _ hp) hsub
-    fun k g => productWeight_restrict hu (f k) (fun a => g (parallel (Fin m) X a))
+    (u := DiscreteEntropy.iid (M := Fin m) u) e B (DiscreteEntropy.iid_nonneg hp) hsub
+    fun k g => iid_restrict hu (f k) (fun a => g (parallel (Fin m) X a))
   rw [Fintype.card_fin] at hl
   exact hl
 
@@ -66,8 +69,8 @@ theorem stabilizerOptimum_le_repeated (m : ℕ) :
   let B (k : Fin m) (a : Fin m → Ω) := X (a k)
   have hsub (k a i) (hi : (i, k) ∈ parallel (Fin m) X a) : i ∈ B k a := mem_parallel.mp hi
   have hl := stabilizerOptimum_cover (X := X) (u := u)
-    (Function.Embedding.refl _) B (productWeight_nonneg _ hp) hsub
-    fun k g => productWeight_marginal hu k (fun b => g (X b))
+    (Function.Embedding.refl _) B (DiscreteEntropy.iid_nonneg hp) hsub
+    fun k g => DiscreteEntropy.sum_iid_mul_one hu k (fun b => g (X b))
   rw [Fintype.card_fin] at hl
   exact hl
 
@@ -78,7 +81,7 @@ noncomputable def repeatedRate (X : Ω → Finset ι) (u : Ω → ℝ) : ℝ :=
 include hp in
 theorem repeatedOptimum_le (m : ℕ) : repeatedOptimum X u m ≤ Fintype.card ι * (m : ℝ) := by
   simpa only [repeatedOptimum, Fintype.card_prod, Fintype.card_fin, Nat.cast_mul] using
-    stabilizerOptimum_le (parallel (Fin m) X) (productWeight_nonneg _ hp)
+    stabilizerOptimum_le (parallel (Fin m) X) (DiscreteEntropy.iid_nonneg hp)
 
 include hp in
 theorem repeatedRate_lub :

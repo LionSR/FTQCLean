@@ -542,7 +542,7 @@ theorem Reset.runBound {P H α t : ℚ} {n : Exponents} (cert : Reset b P H α t
     {p h : ℝ} (hp : 0 ≤ p) (hh : 0 ≤ h) (hP : p ≤ P) (hH : h ≤ H) (hm : 1 ≤ m)
     (hn : ∀ k s, k ≠ .long → 0 < n k s) :
     tvDist (memoryLaw p h (isPatchGraph_matchingGraph.weightedBlossomRunDecoder (T := T) n hn
-      (Or.inr fun _ _ _ => sub_mem_directions) (b := b) (m := m))) (delta (some 0)) ≤
+      (Or.inr fun _ _ _ => sub_mem_directions) (b := b) (m := m))) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   obtain ⟨hP1, hH1, hα, hα1, -, ht⟩ := cert
   have hp1 : p ≤ 1 := hP.trans (by exact_mod_cast hP1)
@@ -566,7 +566,7 @@ theorem Repeated.runBound {S : Finset (RepeatedReport b m T)} {e : OpRates}
     (hlong : (∀ x, 0 < n .long x) ∨ ∀ μ u v,
       (repeatedGraph b m T S).lab μ = some s(u, v) → v - u ∈ directions b) :
     tvDist (repeatedLaw e S
-        (isPatchGraph_repeatedGraph.weightedBlossomRunDecoder n hn hlong)) (delta (some 0)) ≤
+        (isPatchGraph_repeatedGraph.weightedBlossomRunDecoder n hn hlong)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   obtain ⟨hα, hα1, -, ht⟩ := cert
   have h0 : (0 : ℝ) < α := by exact_mod_cast hα
@@ -615,7 +615,7 @@ theorem blossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (σ : Det m T → 
 
 /-- **Unit-weight `Edmonds.Blossom.Impl.run` decoder**, eight steps, `p ≤ 0.0009`. -/
 theorem unit_eightStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 9 / 10000) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (blossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (blossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (11 / 10) ^ (m + 1) := by
   have cert := unit_eightStep_rate b
   obtain ⟨hP1, hH1, hα, hα1, -, ht⟩ := cert
@@ -643,7 +643,7 @@ theorem unit_eightStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 9 / 10000
 
 /-- **Unit-weight `Edmonds.Blossom.Impl.run` decoder**, six steps, `p ≤ 0.00124`. -/
 theorem unit_sixStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 124 / 100000) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (blossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (blossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (109 / 100) ^ (m + 1) := by
   have cert := unit_sixStep_rate b
   obtain ⟨hP1, hH1, hα, hα1, -, ht⟩ := cert
@@ -689,7 +689,7 @@ theorem shortBlossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (σ : Det m T
 
 /-- **3–4 weight `Edmonds.Blossom.Impl.run` decoder**, eight steps, `p ≤ 0.001068`. -/
 theorem short_eightStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 1068 / 1000000) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (shortBlossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (shortBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1) := by
   have h := (short_eightStep_rate b).runBound (T := T) hp hp (by simpa using hP)
     (by simpa using hP) hm
@@ -698,7 +698,7 @@ theorem short_eightStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 1068 / 1
 
 /-- **3–4 weight `Edmonds.Blossom.Impl.run` decoder**, six steps, `p ≤ 0.00137`. -/
 theorem short_sixStep_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 137 / 100000) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (shortBlossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (shortBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1) := by
   have h := (short_sixStep_rate b).runBound (T := T) hp le_rfl (by simpa using hP)
     (by norm_num) hm
@@ -729,7 +729,7 @@ theorem eightStepBlossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (σ : Det
 (`1206.0800v2`, Fig. 2), both bases. -/
 theorem eightStep_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 541 / 500000)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (eightStepBlossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (eightStepBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1) := by
   have h := (eightStep_rate b).runBound (T := T) hp hp (by simpa using hP)
     (by simpa using hP) hm
@@ -739,7 +739,7 @@ theorem eightStep_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 5
 theorem tendsto_eightStep_run_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 541 / 500000) :
     Filter.Tendsto
       (fun n => tvDist (memoryLaw p p (eightStepBlossomRunDecoder b (n + 1) (n + 1)))
-        (delta (some 0)))
+        (pointDistOn (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => eightStep_run_tvDist_firstPassage hp hP (Nat.succ_pos n))
@@ -769,7 +769,7 @@ theorem sixStepBlossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (σ : Det m
 bases. -/
 theorem sixStep_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 141 / 100000)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (sixStepBlossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (sixStepBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1) := by
   have h := (sixStep_rate b).runBound (T := T) hp le_rfl (by simpa using hP) (by norm_num) hm
     (fun k s hk => by cases k <;> cases b <;> cases s <;> first | exact absurd rfl hk | decide)
@@ -778,7 +778,7 @@ theorem sixStep_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 141
 theorem tendsto_sixStep_run_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 141 / 100000) :
     Filter.Tendsto
       (fun n => tvDist (memoryLaw p 0 (sixStepBlossomRunDecoder b (n + 1) (n + 1)))
-        (delta (some 0)))
+        (pointDistOn (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => sixStep_run_tvDist_firstPassage hp hP (Nat.succ_pos n))
@@ -814,7 +814,8 @@ theorem repeatedBlossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (σ : Det 
 
 /-- **Unit-weight `Edmonds.Blossom.Impl.run` threshold `1.5 · 10⁻³`** on `1009.3686`, Fig. 1. -/
 theorem tvDist_repeatedLaw_blossomRun_le {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 3 / 2000) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomRunDecoder b m T)) (pointDistOn
+        (some 0)) ≤
       2500 / 3 * (T + 2) * (m + 1) * (497 / 500) ^ (m + 1) :=
   tvDist_repeatedLaw_minWeight_le hp hp0 hm isMinWeightMatching_repeatedBlossomRunDecoder
 
@@ -843,7 +844,7 @@ theorem repeatedShortBlossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (σ :
 (`1009.3686`, Fig. 1, with at most `1/12` subdivided edges of the region decoder). -/
 theorem short_ionTrap_run_tvDist {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 229 / 100000) (hm : 1 ≤ m) :
     tvDist (repeatedLaw ⟨p, p / 1000, p / 100, 0, p / 100⟩ ∅
-        (repeatedShortBlossomRunDecoder b m T)) (delta (some 0)) ≤
+        (repeatedShortBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (21 / 20) ^ (m + 1) := by
   let e : OpRates := ⟨p, p / 1000, p / 100, 0, p / 100⟩
   have he : e.IsValid := by constructor <;> simp only [e] <;> linarith
@@ -878,7 +879,7 @@ theorem repeatedWeightedBlossomRunCosted_cost_le (b : CheckBasis) (m T : ℕ) (�
 theorem standard_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 173 / 100000)
     (hm : 1 ≤ m) :
     tvDist (repeatedLaw (standardRates p) ∅ (repeatedWeightedBlossomRunDecoder b m T))
-        (delta (some 0)) ≤
+        (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (26 / 25) ^ (m + 1) := by
   have h := (standard_rate b).runBound (T := T) (S := ∅)
     (isValid_standardRates hp (by linarith))
@@ -890,7 +891,7 @@ theorem standard_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 17
 theorem tendsto_standard_run_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 173 / 100000) :
     Filter.Tendsto
       (fun n => tvDist (repeatedLaw (standardRates p) ∅
-        (repeatedWeightedBlossomRunDecoder b (n + 1) (n + 1))) (delta (some 0)))
+        (repeatedWeightedBlossomRunDecoder b (n + 1) (n + 1))) (pointDistOn (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => standard_run_tvDist_firstPassage hp hP (Nat.succ_pos n))
@@ -921,7 +922,7 @@ theorem full_run_tvDist_firstPassage {e : OpRates} (he : e.IsValid)
     (hg : e.gate ≤ 1589 / 1000000) (hi : e.idle ≤ 1589 / 1000000)
     (hq : e.project ≤ 1589 / 1000000) (hp : e.prep ≤ 1589 / 1000000)
     (h0 : e.misread = 0) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomRunDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (51 / 50) ^ (m + 1) := by
   have h := (full_rate b).runBound (T := T) (S := ∅) he
     (by constructor <;> push_cast <;> linarith) hm
@@ -933,7 +934,7 @@ theorem full_run_tvDist_firstPassage {e : OpRates} (he : e.IsValid)
 theorem balanced_run_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 178 / 100000)
     (hm : 1 ≤ m) :
     tvDist (repeatedLaw ⟨p, 4 / 5 * p, 8 / 15 * p, 0, 8 / 15 * p⟩ ∅
-        (repeatedRegionBlossomRunDecoder b m T)) (delta (some 0)) ≤
+        (repeatedRegionBlossomRunDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (21 / 20) ^ (m + 1) := by
   let e : OpRates := ⟨p, 4 / 5 * p, 8 / 15 * p, 0, 8 / 15 * p⟩
   have he : e.IsValid := by constructor <;> simp only [e] <;> linarith
@@ -972,7 +973,7 @@ theorem misreport_run_tvDist_firstPassage {e : OpRates} {S : Finset (RepeatedRep
     (hg : e.gate ≤ 117 / 100000) (hi : e.idle ≤ 117 / 100000)
     (hM : e.project + e.misread ≤ 117 / 100000) (hP : e.prep ≤ 117 / 100000)
     (he : e.IsValid) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e S (repeatedMisreportBlossomRunDecoder b m T S)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e S (repeatedMisreportBlossomRunDecoder b m T S)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (27 / 25) ^ (m + 1) := by
   have h := (misreport_rate b).runBound (T := T) (S := S) he
     (by
@@ -1010,7 +1011,7 @@ theorem reportShort_run_tvDist {e : OpRates} {S : Finset (RepeatedReport b m T)}
     (hg : e.gate ≤ 115 / 100000) (hi : e.idle ≤ 115 / 100000)
     (hM : e.project + e.misread ≤ 115 / 100000) (hP : e.prep ≤ 115 / 100000)
     (he : e.IsValid) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e S (reportShortBlossomRunDecoder b m T S)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e S (reportShortBlossomRunDecoder b m T S)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (21 / 20) ^ (m + 1) := by
   have h := (short_misreport_rate b).runBound (T := T) (S := S) he
     (by

@@ -96,7 +96,7 @@ theorem FiveSite.tensor_separation (m : ℕ) (hδ : 0 ≤ δ) (hδ' : δ < 2 / 4
     let X := lost (clipped 5 2)
     let u := faultWeight (fun _ : Fin (5 + (2 - 1)) => (2 / 7 : ℝ))
     let Y := parallel (Fin m) X
-    let v := productWeight (Fin m) u
+    let v := DiscreteEntropy.iid (M := Fin m) u
     StrictLocal Y v δ ∧
     inputInfo Y v (((2 : ℂ) ^ Fintype.card (Fin 5 × Fin m))⁻¹ • 1) =
       m * (5 / 49 * log 2) ∧

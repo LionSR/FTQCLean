@@ -395,7 +395,7 @@ noncomputable def malLevelReduction (hdet : P.IsDeterministic c) :
   malignant := P.minMal c
   sim r := by
     obtain ⟨o, ho⟩ := exists_logFlip_eqBy hdet (goodCorrect_mal r.property)
-    exact ⟨o, by change pointDist _ = pointDist _; rw [ho]⟩
+    exact ⟨o, by change pointDistOn _ = pointDistOn _; rw [ho]⟩
   exists_disjoint_witness Φ := by
     obtain ⟨g, hg, hd⟩ := exists_disjoint_witnessBy (Bad := P.Mal c) (fam := P.minMal c)
       (fun _ _ _ h => exists_minMal_subset h) Φ

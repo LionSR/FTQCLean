@@ -112,7 +112,7 @@ theorem loss_prob (p : β → ℝ) (i : ι) :
 
 theorem expected_card [Fintype ι] (p : β → ℝ) :
     ∑ E, faultWeight p E * ((lost H E).card : ℝ) = ∑ i, rate H p i := by
-  rw [PatternLoss.sum_siteRate]
+  rw [sum_siteRate]
   exact sum_congr rfl fun i _ => loss_prob H p i
 
 omit [DecidableEq β] in

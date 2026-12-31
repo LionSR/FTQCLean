@@ -26,7 +26,7 @@ variable {ι κ J B : Type*} [Fintype ι] [DecidableEq ι] [Fintype J] [Decidabl
 
 /-- A fault support on which some labeling causes a rejection. -/
 def CanFlag (M : κ → Pauli ι) (A : AcceptRule κ J) (U : Finset (J × ι)) : Prop :=
-  ∃ e : J → Symp ι F2, (∀ j, Symp.support (e j) ⊆ slice (Prod.mk j) U) ∧
+  ∃ e : J → Symp ι F2, (∀ j, Symp.support (e j) ⊆ Fintype.preimage (Prod.mk j) U) ∧
     ¬A (fun j => sympSyndrome M (e j))
 
 /-- Any decoder obeying the mandatory correction promise controls
@@ -37,7 +37,7 @@ theorem Admits.total (h : Admits S M block t Q A) (p : ℝ) :
   refine EventBudget.of_rows (fun _ U => t + 1 ≤ #U) (fun _ => EventBudget.layer _ _) ?_
   intro U hu
   by_contra! hn
-  have hh (e : J → Symp ι F2) (he : ∀ j, (e j).support ⊆ slice (Prod.mk j) U) :
+  have hh (e : J → Symp ι F2) (he : ∀ j, (e j).support ⊆ Fintype.preimage (Prod.mk j) U) :
       ∀ j, (e j).weight ≤ t := fun j => (card_le_card (he j)).trans (Nat.le_of_lt_succ (hn j))
   rcases hu with ⟨e, he, hf⟩ | ⟨e, he, _, hf⟩
   · exact hf (h _ (hh _ he)).1

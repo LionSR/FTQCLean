@@ -32,7 +32,8 @@ noncomputable def parallelCode (u : Ω → ℝ) (he : U.IsTP) (hd : V.IsTP) :
 
 theorem parallelCode_channel (hp : ∀ a, 0 ≤ u a) (he : U.IsTP) (hd : V.IsTP) :
     (parallelCode X u he hd).channel =
-      V.map ∘ₗ (channel (parallel (Fin m) X) (productWeight (Fin m) u)).map ∘ₗ U.map := by
+      V.map ∘ₗ
+        (channel (parallel (Fin m) X) (DiscreteEntropy.iid (M := Fin m) u)).map ∘ₗ U.map := by
   rw [CapacityCode.channel, parallelCode, KrausFamily.tensorPow, map_pi_channel _ X hp]
   refine LinearMap.ext fun ρ => ?_
   simp only [LinearMap.comp_apply, KrausFamily.map_reindex_eq,
@@ -41,7 +42,7 @@ theorem parallelCode_channel (hp : ∀ a, 0 ≤ u a) (he : U.IsTP) (hd : V.IsTP)
 
 theorem parallelCode_fidelity (hp : ∀ a, 0 ≤ u a) (he : U.IsTP) (hd : V.IsTP) :
     (parallelCode X u he hd).fidelity =
-      fidelity (parallel (Fin m) X) (productWeight (Fin m) u) U V := by
+      fidelity (parallel (Fin m) X) (DiscreteEntropy.iid (M := Fin m) u) U V := by
   rw [CapacityCode.fidelity, parallelCode_channel X hp]
   rfl
 

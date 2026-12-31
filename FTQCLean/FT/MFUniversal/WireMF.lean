@@ -205,23 +205,23 @@ theorem kr_permM_one (f : V → V) :
 
 /-- The `CNOT` from the qubit `(c, k)` to the qubit `(g, k)` is the `CNOT` between their wires. -/
 theorem cxOp_eq (c g : Fin 3) (k : Fin 7) :
-    cxOp c g k = DepthOne.permM (Wire.cnotMap (Sum.inl (c, k)) (Sum.inl (g, k))) := by
+    cxOp c g k = DepthOne.permM (F2.cnotMap (Sum.inl (c, k)) (Sum.inl (g, k))) := by
   rw [cxOp, cx1, kr_permM_one]
   congr 1
   funext σ w
   rcases w with q | q
-  · simp only [Sum.elim_inl, cnot1Map, Function.comp_apply, Wire.cnotMap, Function.update_apply,
+  · simp only [Sum.elim_inl, cnot1Map, Function.comp_apply, F2.cnotMap, Function.update_apply,
       Sum.inl.injEq]
     split_ifs <;> simp_all
-  · simp [Wire.cnotMap]
+  · simp [F2.cnotMap]
 
 /-- The copy of a qubit onto a record bit is the `CNOT` between their wires. -/
 theorem copyOp_eq (s : Fin 3 × Fin 7) (q : RIdx) :
-    copyOp s q = DepthOne.permM (Wire.cnotMap (Sum.inl s) (Sum.inr q)) := by
+    copyOp s q = DepthOne.permM (F2.cnotMap (Sum.inl s) (Sum.inr q)) := by
   rw [copyOp]
   congr 1
   funext σ x
-  simp only [copyMap, Wire.cnotMap, Function.update_apply]
+  simp only [copyMap, F2.cnotMap, Function.update_apply]
   split_ifs with h
   · rw [h]
   · rw [add_zero]
@@ -805,24 +805,24 @@ qubits `i`. -/
 theorem liftI_colι_blkCX (b₁ b₂ : B) (i : Fin 7) :
     liftI (colι (pairBlocks b₁ b₂) i)
         (blkCX ⟨b₁, mem_pairBlocks_left b₁ b₂⟩ ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ F2) =
-      DepthOne.permM (Wire.cnotMap (b₁, dq i) (b₂, dq i)) := by
+      DepthOne.permM (F2.cnotMap (b₁, dq i) (b₂, dq i)) := by
   set j₁ : {c // c ∈ pairBlocks b₁ b₂} := ⟨b₁, mem_pairBlocks_left b₁ b₂⟩
   set j₂ : {c // c ∈ pairBlocks b₁ b₂} := ⟨b₂, mem_pairBlocks_right b₁ b₂⟩
   have hj : ∀ c : {c // c ∈ pairBlocks b₁ b₂}, colι _ i c = (b₂, dq i) ↔ c = j₂ := fun c => by
     simp [colι, j₂, Subtype.ext_iff]
-  have key : ∀ σ τ : B × ECQ2 → F2, σ = Wire.cnotMap (b₁, dq i) (b₂, dq i) τ ↔
-      OffImg (colι (pairBlocks b₁ b₂) i) σ τ ∧
+  have key : ∀ σ τ : B × ECQ2 → F2, σ = F2.cnotMap (b₁, dq i) (b₂, dq i) τ ↔
+      F2.EqOffRange (colι (pairBlocks b₁ b₂) i) σ τ ∧
         σ ∘ colι _ i = blkCXBits j₁ j₂ (τ ∘ colι _ i) := by
     intro σ τ
     constructor
     · rintro rfl
       refine ⟨fun x hx => ?_, funext fun c => ?_⟩
-      · rw [Wire.cnotMap,
+      · rw [F2.cnotMap,
           Function.update_of_ne (show x ≠ (b₂, dq i) from fun e => hx j₂ e.symm)]
       · by_cases hc : c = j₂
         · rw [hc]
-          simp [Wire.cnotMap, blkCXBits, colι, j₁, j₂]
-        · rw [Function.comp_apply, Wire.cnotMap, Function.update_of_ne (fun e => hc ((hj c).1 e)),
+          simp [F2.cnotMap, blkCXBits, colι, j₁, j₂]
+        · rw [Function.comp_apply, F2.cnotMap, Function.update_of_ne (fun e => hc ((hj c).1 e)),
             blkCXBits, Function.update_of_ne hc]
           rfl
     · rintro ⟨h1, h2⟩
@@ -837,18 +837,18 @@ theorem liftI_colι_blkCX (b₁ b₂ : B) (i : Fin 7) :
           rw [Function.update_self]
           exact e
         · rw [Function.comp_apply, blkCXBits, Function.update_of_ne hc] at e
-          rw [Wire.cnotMap, Function.update_of_ne (fun e' => hc ((hj c).1 e')), e]
+          rw [F2.cnotMap, Function.update_of_ne (fun e' => hc ((hj c).1 e')), e]
           rfl
       · simp only [not_exists] at hx
-        rw [h1 x hx, Wire.cnotMap,
+        rw [h1 x hx, F2.cnotMap,
           Function.update_of_ne (show x ≠ (b₂, dq i) from fun e => hx j₂ e.symm)]
   ext σ τ
   simp only [liftI, blkCX, DepthOne.permM_apply, Matrix.of_apply]
-  by_cases h' : σ = Wire.cnotMap (b₁, dq i) (b₂, dq i) τ
+  by_cases h' : σ = F2.cnotMap (b₁, dq i) (b₂, dq i) τ
   · obtain ⟨h1, h2⟩ := (key σ τ).1 h'
     rw [ite_eq_left h', ite_eq_left h1, ite_eq_left h2]
   · rw [ite_eq_right h']
-    by_cases h1 : OffImg (colι (pairBlocks b₁ b₂) i) σ τ
+    by_cases h1 : F2.EqOffRange (colι (pairBlocks b₁ b₂) i) σ τ
     · rw [ite_eq_left h1, ite_eq_right fun h2 => h' ((key σ τ).2 ⟨h1, h2⟩)]
     · rw [ite_eq_right h1]
 
@@ -874,7 +874,7 @@ theorem exists_wloc_col (g : DGate B) (i : Fin 7) : ∃ k : WLoc (B × ECQ2),
       simp only [WLoc.supp, Finset.mem_insert, Finset.mem_singleton] at hw
       rcases hw with rfl | rfl <;> simp [DGate.blk]
     · have e : liftI (colι (DGate.cx b₁ b₂ h).blk i) (DGate.cx b₁ b₂ h).colGate =
-          DepthOne.permM (Wire.cnotMap (b₁, dq i) (b₂, dq i)) := liftI_colι_blkCX b₁ b₂ i
+          DepthOne.permM (F2.cnotMap (b₁, dq i) (b₂, dq i)) := liftI_colι_blkCX b₁ b₂ i
       change liftI (colι (DGate.cx b₁ b₂ h).blk i) (DGate.cx b₁ b₂ h).colGate ∈ _
       rw [e]
       exact mem_span_labFam _ ∅

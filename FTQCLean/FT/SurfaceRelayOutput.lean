@@ -84,7 +84,7 @@ theorem evaluate_eq {ω : Ω} (ok : ¬ Bad path L ω) (ψ : Logical.State n) :
 variable [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Location K r n k → ℝ}
 
 theorem output_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate)
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate)
     {ψ : Logical.State n} (unit : mass ψ = 1) :
     IsProbDist (output path L hn P μ ψ) ∧ IsProbDist (P.law ψ) ∧
       statDist (output path L hn P μ ψ) (P.law ψ) ≤ budget K r n k := by

@@ -19,7 +19,6 @@ open Matrix
 
 namespace FTQCLean.AharonovBenOr.FactoryLaneClock
 
-open ElementaryReplacement (coordinates)
 open AddressedFaultSupport (eval)
 
 variable {I S : Type} [Fintype I]
@@ -37,11 +36,11 @@ noncomputable abbrev schedule : List (I × Spec) :=
 
 theorem schedule_labels {T : Type} (label : I → Spec → T) :
     (schedule p gates).map (fun x => label x.1 x.2) =
-      (coordinates I).flatMap (fun j => gates.map (label j)) :=
+      (Fintype.univList I).flatMap (fun j => gates.map (label j)) :=
   AddressedLaneClock.schedule_labels gates label
 
 structure Tick where
-  lane : Fin (coordinates I).length
+  lane : Fin (Fintype.univList I).length
   gate : Fin gates.length
 
 private def Tick.toAddressed (t : Tick (I := I) p gates) :
@@ -61,7 +60,7 @@ noncomputable abbrev Tick.after (t : Tick (I := I) p gates) : List (I × Spec) :
 
 theorem Tick.before_snoc (t : Tick (I := I) p gates) :
     t.before p gates =
-      (((coordinates I).take t.lane.val).flatMap (fun j => gates.map (j, ·)) ++
+      (((Fintype.univList I).take t.lane.val).flatMap (fun j => gates.map (j, ·)) ++
         (gates.take t.gate.val).map (t.activeLane p gates, ·)) ++
         [(t.activeLane p gates, t.activeGate p gates)] :=
   (t.toAddressed p gates).before_snoc gates
@@ -139,7 +138,6 @@ is active. The entire dirty bank remains in the recorded branch.
 
 namespace FTQCLean.AharonovBenOr.FactoryCompilerClock
 
-open ElementaryReplacement (coordinates)
 open PairedReplacement (Bank Lane LaneSite laneSchedule predicateBank)
 open AddressedFaultSupport (eval)
 
@@ -156,13 +154,13 @@ noncomputable abbrev schedule : List (I × Spec) :=
 
 theorem schedule_labels :
     (schedule p C D).map (fun x => PreparedFactory.Schedule.Step.finalPredicate x.1 x.2) =
-      (coordinates I).flatMap
+      (Fintype.univList I).flatMap
         (fun j => (laneSchedule p C D).map (PreparedFactory.Schedule.Step.finalPredicate j)) :=
   FactoryLaneClock.schedule_labels p (laneSchedule p C D)
     PreparedFactory.Schedule.Step.finalPredicate
 
 structure Tick where
-  lane : Fin (coordinates I).length
+  lane : Fin (Fintype.univList I).length
   gate : Fin (laneSchedule p C D).length
 
 private def Tick.toLaneClock (t : Tick p C D) :
@@ -183,7 +181,7 @@ noncomputable abbrev Tick.after (t : Tick p C D) : List (I × Spec) :=
 
 theorem Tick.before_snoc (t : Tick p C D) :
     t.before p C D =
-      (((coordinates I).take t.lane.val).flatMap
+      (((Fintype.univList I).take t.lane.val).flatMap
         (fun j => (laneSchedule p C D).map (j, ·)) ++
         ((laneSchedule p C D).take t.gate.val).map (t.activeLane p C D, ·)) ++
         [(t.activeLane p C D, t.activeGate p C D)] :=
@@ -265,7 +263,6 @@ paired flags are read at the original final boundary.
 namespace FTQCLean.AharonovBenOr.FactoryPreliminaryChronology
 
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 open PrivateRejectionFlags (laneSchedule predicateBank)
 
 variable {I R : Type} [Fintype I] [DecidableEq I]
@@ -281,7 +278,7 @@ abbrev ArithmeticSlot (C : Set W) := FactoryLaneClock.Slot (I := I) p (laneSched
 theorem compiler_schedule_labels (C : Set W) :
     (FactoryLaneClock.schedule p (laneSchedule p C)).map
         (fun x => Schedule.Step.prePredicate x.1 x.2) =
-      (coordinates I).flatMap
+      (Fintype.univList I).flatMap
         (fun j => (laneSchedule p C).map (Schedule.Step.prePredicate j)) :=
   FactoryLaneClock.schedule_labels p (laneSchedule p C) Schedule.Step.prePredicate
 

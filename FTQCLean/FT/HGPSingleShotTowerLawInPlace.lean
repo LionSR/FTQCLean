@@ -311,7 +311,8 @@ theorem towerLawPF_eq_jointBorn (hR : ∀ t, (R t).Realizes (outs t))
                     (E.placeQ (X := towerCircs Z) fun c o => towerOutQ Z (pick b) ⟨c, o⟩)).qrecord
                     (fun l => flt ω b r l.val) m l) = r then
                 (trace (E.jointOp Z R (ctl b) P hP (fun l => (E.withFinal (basb b)).basis l.val)
-                    (pick b) ω.1.1 ω.1.2.2 (fun l => flt ω b r l.val) j m * Frag.ρ₀ *
+                    (pick b) ω.1.1 ω.1.2.2 (fun l => flt ω b r l.val) j m
+                      * (Matrix.pureProj (Pi.single 0 1)) *
                   (E.jointOp Z R (ctl b) P hP (fun l => (E.withFinal (basb b)).basis l.val)
                     (pick b) ω.1.1 ω.1.2.2 (fun l => flt ω b r l.val) j m)ᴴ)).re
               else 0
@@ -377,7 +378,7 @@ theorem towerLawM_eq_jointBorn (hR : ∀ t, (R t).Realizes (outs t))
                     (fun l => (E.withFinal (basb b)).basis l.val) (pick b) ω.1.1 ω.1.2.2
                     (fun l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val
                       (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) ω.2))) 0 l.val) j m *
-                    Frag.ρ₀ *
+                    (Matrix.pureProj (Pi.single 0 1)) *
                   (E.jointOp Z R (ctl b) E.circProgJ (List.Perm.refl _)
                     (fun l => (E.withFinal (basb b)).basis l.val) (pick b) ω.1.1 ω.1.2.2
                     (fun l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val

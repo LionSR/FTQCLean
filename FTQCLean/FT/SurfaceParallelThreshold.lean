@@ -40,16 +40,16 @@ variable [Fintype Loc] [DecidableEq Loc] [Fintype Ω] {path : Ω → Finset Loc}
   {μ : Ω → ℝ}
 
 theorem prob_seed (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) : IsProbDist μ := by
-  have eq : ∑ Φ, pathLaw path μ Φ = ∑ ω, μ ω := by
-    simpa using sum_pathLaw_filter path μ (fun _ => True)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) : IsProbDist μ := by
+  have eq : ∑ Φ, fiberWeight path μ Φ = ∑ ω, μ ω := by
+    simpa using sum_fiberWeight_filter path μ (fun _ => True)
   exact ⟨hμ, eq.symm.trans noise.sum_eq_one⟩
 
 open scoped Classical in
 /-- Charge all possible regions before running the controller. The law
 need only bound the global support. No independence between regions is used. -/
 theorem prob_unsafe (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold)
-    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p))
+    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p))
     (D : Layout Ω (d - 1) k s)
     (emb : Fin k → Fin s → Operation (d - 1) (d - 1) ↪ Loc)
     (fits : ∀ i c ω, ((D i c).loc ω).map (emb i c) ⊆ path ω) :
@@ -63,7 +63,7 @@ theorem prob_unsafe (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold)
 /-- A finite-distance guarantee on the actual normalized classical output law. -/
 theorem adaptive_bound [Fintype Y] [DecidableEq Y] (hd : 1 ≤ d)
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p))
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p))
     (P : Program n s Y k) (D : Layout Ω (d - 1) k s)
     (emb : Fin k → Fin s → Operation (d - 1) (d - 1) ↪ Loc)
     (fits : ∀ i c ω, ((D i c).loc ω).map (emb i c) ⊆ path ω)
@@ -124,7 +124,7 @@ theorem adaptive_threshold (hp : 0 ≤ p) (small : p < threshold) :
         Fintype.card (Operation (d - 1) (d - 1)) ≤ 102 * d ^ 3 ∧
         ∀ {n s k : ℕ} {Loc Ω Y : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
           [Fintype Y] [DecidableEq Y] (path : Ω → Finset Loc) (μ : Ω → ℝ),
-          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) (fun _ => p) →
           ∀ (P : Program n s Y k) (D : Layout Ω (d - 1) k s)
             (emb : Fin k → Fin s → Operation (d - 1) (d - 1) ↪ Loc),
             k * s ≤ N → (∀ i c ω, ((D i c).loc ω).map (emb i c) ⊆ path ω) →
@@ -190,7 +190,7 @@ theorem output_bound [Fintype Y] [DecidableEq Y] [DecidableEq (CircuitSlot (d - 
       statDist (P.physical f.layout w ψ) (P.ideal ψ) ≤
         (k : ℝ) * s * uniformBound 36 10 (effectiveRate p) d := by
   classical
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := fiberWeight_id w
   refine adaptive_bound (path := id) hd hp small noise.nonneg (by rwa [law])
     P f.layout address ?_ enc unit
   intro i c Φ u hu

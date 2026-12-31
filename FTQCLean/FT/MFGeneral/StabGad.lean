@@ -44,7 +44,8 @@ theorem mem_anT {k : MLoc V Bc} : k ∈ anT w ↔
     k = .pauli (qW w) (fun _ _ => 0) (fun _ _ => 0) ∨
       ∃ x, k = .pauli (cW w x) (fun _ _ => 0) fun _ _ => 0 := by
   rw [anT, List.mem_cons, pau, List.mem_map]
-  exact or_congr Iff.rfl ⟨fun ⟨x, _, h⟩ => ⟨x, h.symm⟩, fun ⟨x, h⟩ => ⟨x, mem_sites x, h.symm⟩⟩
+  exact or_congr Iff.rfl ⟨fun ⟨x, _, h⟩ => ⟨x, h.symm⟩, fun ⟨x, h⟩ => ⟨x, Fintype.mem_univList x,
+      h.symm⟩⟩
 
 /-- The number of locations of the identity on the ancillas. -/
 theorem length_anT : (anT (Bc := Bc) w).length = Fintype.card D + 1 := by

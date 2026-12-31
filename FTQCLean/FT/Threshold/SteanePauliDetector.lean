@@ -26,8 +26,8 @@ def halfRecord (t : HalfRaw) : Record :=
 
 noncomputable def verifier (v : Label) : Ket := act (pauli v) zeroKet
 
-theorem verifier_mass (v : Label) : mass (verifier v) = 1 :=
-  (mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup _) _).trans zeroKet_mass
+theorem verifier_mass (v : Label) : vecNormSq (verifier v) = 1 :=
+  (vecNormSq_mulVec_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _) _).trans zeroKet_mass
 
 /-- The seven verifier Paulis follow the seven check CNOTs and precede Z readout. -/
 noncomputable def detectorFactory (v : Label) (m : Word) : Ket :=

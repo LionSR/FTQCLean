@@ -80,8 +80,8 @@ noncomputable def mPh (E : STower.Circuit Out) (σ : E.L → ℕ)
   fun c => ∑ l : E.L, ∑ i : Fin 7,
     if measCell E σ l i = c then
       (match measKind E l with
-        | some false => boolOf (W.z (ancQub E σ l i))
-        | some true => boolOf (W.x (ancQub E σ l i))
+        | some false => F2.toBool (W.z (ancQub E σ l i))
+        | some true => F2.toBool (W.x (ancQub E σ l i))
         | none => false)
     else false
 
@@ -111,7 +111,7 @@ noncomputable def bfr (E : STower.Circuit Out) (σ : E.L → ℕ)
 the block of a location, of the `Z` bits of the seven qubits of the data block of a qubit. -/
 noncomputable def BFr.word (E : STower.Circuit Out) (σ : E.L → ℕ)
     (W : BFr (ftW E σ).L (ftW E σ).Q) : {l : E.L // IsLive E l} ⊕ E.Q → W7 :=
-  Sum.elim (fun l j => W.a (liveCell E σ l.val j)) fun q j => boolOf (W.z (dataQub E σ q j))
+  Sum.elim (fun l j => W.a (liveCell E σ l.val j)) fun q j => F2.toBool (W.z (dataQub E σ q j))
 
 /-! ### The frames through the change of basis of the decoder -/
 
@@ -232,8 +232,8 @@ measurement in the basis `Z` (in the basis `X`). -/
 noncomputable def mBit (E : STower.Circuit Out) (σ : E.L → ℕ)
     (W : BFr (ftW E σ).L (ftW E σ).Q) (l : E.L) (i : Fin 7) : Bool :=
   match measKind E l with
-  | some false => boolOf (W.z (ancQub E σ l i))
-  | some true => boolOf (W.x (ancQub E σ l i))
+  | some false => F2.toBool (W.z (ancQub E σ l i))
+  | some true => F2.toBool (W.x (ancQub E σ l i))
   | none => false
 
 /-- The measured qubits of the measurements are distinct. -/
@@ -375,8 +375,8 @@ theorem measUncopy_op (E : STower.Circuit Out) (σ : E.L → ℕ)
       | none => simp [mBit, hk]
       | some b =>
         cases b
-        · simp [mBit, hk, bf_boolOf]
-        · simp only [mBit, hk, mCopy_ancQub E σ W.c hk, bf_boolOf, ↓reduceIte, bf_add,
+        · simp [mBit, hk, F2.ofBool_decide]
+        · simp only [mBit, hk, mCopy_ancQub E σ W.c hk, F2.ofBool_decide, ↓reduceIte, bf_add,
             Option.some.injEq, Bool.true_eq_false, add_zero]
           exact e _ _ _ _
     have hs := Finset.sum_congr rfl fun l (_ : l ∈ univ) =>
@@ -485,7 +485,7 @@ theorem prod_sg_cellWord {L : Type} [Fintype L] [DecidableEq L] (a : L → Bool)
 pairing of the word with the `Z` bits of the qubits. -/
 theorem sg_dotProduct_qubWord {Q : Type} [Fintype Q] [DecidableEq Q] (z : Q → F2)
     {c : Fin 7 → Q} (hc : Function.Injective c) (u : W7) :
-    F2.sign ℂ (z ⬝ᵥ qubWord c u) = pairing u (fun j => boolOf (z (c j))) := by
+    F2.sign ℂ (z ⬝ᵥ qubWord c u) = pairing u (fun j => F2.toBool (z (c j))) := by
   have e : z ⬝ᵥ qubWord c u = ∑ j, z (c j) * (if u j then 1 else 0) := by
     rw [dotProduct, ← sum_subset (subset_univ (univ.image c)) fun x _ hx => ?_,
       sum_image fun i _ j _ h => hc h]
@@ -495,7 +495,7 @@ theorem sg_dotProduct_qubWord {Q : Type} [Fintype Q] [DecidableEq Q] (z : Q → 
   rw [e, pairing_eq_prod_sg]
   simp only [Fin.sum_univ_seven, Fin.prod_univ_seven, F2.sign_add]
   have h : ∀ (b : Bool) (x : F2), F2.sign ℂ (x * if b then 1 else 0) =
-    F2.sign ℂ (F2.ofBool (b && boolOf x)) :=
+    F2.sign ℂ (F2.ofBool (b && F2.toBool x)) :=
     fun b x => by
       cases b <;> rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [boolOf_zero, boolOf_one]
   simp only [h]

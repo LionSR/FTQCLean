@@ -349,7 +349,7 @@ theorem diagGate_mulVec_cosetState_pm_one [DecidableEq G] {a b : G → F2} (ha :
 theorem sum_val_bbPoly (ℓ m : ℕ) [NeZero ℓ] [NeZero m] (S : Finset (ZMod ℓ × ZMod m)) :
     ∑ g, (bbPoly ℓ m S g).val = S.card := by
   classical
-  simp only [bbPoly, finsetIndicator]
+  simp only [bbPoly, F2.indicator]
   rw [Finset.card_eq_sum_ones, ← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ S),
     Finset.filter_mem_eq_inter, Finset.univ_inter]
   have h1 : ∀ g ∈ Finset.univ.filter (· ∉ S), (if g ∈ S then (1 : F2) else 0).val = 0 :=

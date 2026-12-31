@@ -277,9 +277,6 @@ section Law
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ} (g : Fin k → RGate ι)
 
-/-- The basis vector `|0…0⟩` of the register. -/
-noncomputable def ket0 : (ι → F2) → ℂ := fun u => if u = 0 then 1 else 0
-
 theorem tPhase_mul_self : tPhase * tPhase = Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) := by
   rw [tPhase, ← Complex.exp_add]
   congr 1
@@ -296,14 +293,14 @@ theorem magicStateT_eq (a : F2) :
     field_simp [tPhase_ne_zero]
 
 theorem phiT_tQ (u : ι ⊕ Fin k → F2) :
-    phiT (tQ g) u = (tPhase⁻¹) ^ Fintype.card (TIdx g) * psi0 g ket0 u := by
+    phiT (tQ g) u = (tPhase⁻¹) ^ Fintype.card (TIdx g) * psi0 g (Pi.single 0 1) u := by
   unfold phiT psi0 MagicRealize.pst
   split_ifs with hc
   · have h1 : (fun q => u (Sum.inl q)) = 0 := funext fun j => hc _ fun r => Sum.inr_ne_inl
     have h2 : ∀ i : CIdx g, nu0 g i.val (u (Sum.inr i.val)) = 1 := fun ⟨i, hi⟩ => by
       have : u (Sum.inr i) = 0 := hc _ fun r e => hi (Sum.inr_injective e ▸ r.property)
       simp [nu0, hi, this]
-    rw [ket0, ite_eq_left h1, one_mul,
+    rw [Pi.single_apply, ite_eq_left h1, one_mul,
       ← Fintype.prod_subtype_mul_prod_subtype (fun i => (g i).isT = true),
       Finset.prod_congr rfl fun i _ => h2 i, Finset.prod_const_one, mul_one]
     have h3 : ∀ i : TIdx g, nu0 g i.val (u (Sum.inr i.val)) = magA (u (Sum.inr i.val)) :=
@@ -317,7 +314,7 @@ theorem phiT_tQ (u : ι ⊕ Fin k → F2) :
     refine mul_eq_zero_of_right _ ?_
     rcases q with j | i
     · refine mul_eq_zero_of_left ?_ _
-      rw [ket0, ite_eq_right fun h => hu (congrFun h j)]
+      rw [Pi.single_apply, ite_eq_right fun h => hu (congrFun h j)]
     · have hi : ¬ (g i).isT = true := fun h => hq ⟨i, h⟩ rfl
       refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (Finset.mem_univ i) ?_)
       simp [nu0, hi, hu]
@@ -325,10 +322,11 @@ theorem phiT_tQ (u : ι ⊕ Fin k → F2) :
 omit [DecidableEq ι] in
 /-- **Perfect magic states on the magic qubits, `|0⟩` elsewhere, is the input `|0…0⟩ ⊗ |A⟩…` of
 `MagicRealize.circ`.** -/
-theorem embed_tQ : embed (tQ g) sigmaT = inp g ket0 := by
+theorem embed_tQ : embed (tQ g) sigmaT = inp g (Pi.single 0 1) := by
   classical
   rw [embed_sigmaT (tQ_injective g), inp]
-  have hφ : phiT (tQ g) = (tPhase⁻¹) ^ Fintype.card (TIdx g) • psi0 g ket0 := funext (phiT_tQ g)
+  have hφ : phiT (tQ g) = (tPhase⁻¹) ^ Fintype.card (TIdx g) • psi0 g (Pi.single 0 1) :=
+      funext (phiT_tQ g)
   have hc : (tPhase⁻¹) ^ Fintype.card (TIdx g) * star ((tPhase⁻¹) ^ Fintype.card (TIdx g)) = 1 := by
     rw [star_pow, ← mul_pow, star_inv₀, Complex.star_def, MagicTwirl.star_tPhase, inv_inv,
       inv_mul_cancel₀ MagicTwirl.tPhase_ne_zero, one_pow]
@@ -346,7 +344,7 @@ theorem zeroAt_phiT (x : ι ⊕ CIdx g) : ZeroAt (phiT (tQ g)) (pQ g x) := by
 `|0⟩` elsewhere, the consumer (the preparations, the input waits and `circ g`) has the outcome
 distribution of `circ g` on `|0…0⟩ ⊗ |A⟩…`. -/
 theorem adaptLaw_ccirc :
-    (ccirc g).adaptLaw (embed (tQ g) sigmaT) = (circ g).adaptLaw (inp g ket0) := by
+    (ccirc g).adaptLaw (embed (tQ g) sigmaT) = (circ g).adaptLaw (inp g (Pi.single 0 1)) := by
   have h1 := adaptLaw_withWaits (pcirc g) (tQ g) (embed (tQ g) sigmaT)
   have e : (embed (tQ g) sigmaT : Matrix ((circ g).C.Q → F2) ((circ g).C.Q → F2) ℂ) =
       vecMulVec (phiT (tQ g)) (star (phiT (tQ g))) := embed_sigmaT (tQ_injective g)
@@ -362,8 +360,6 @@ theorem adaptLaw_ccirc_word (gl : List (RGate ι)) :
       born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)) := by
   rw [adaptLaw_ccirc, ← adaptLaw_word]
   congr 2
-  funext u
-  simp [ket0]
 
 end Law
 
@@ -759,9 +755,9 @@ theorem hth_distilled_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold /
   have h1 := word_distilled_statDist_le hth r n ν hp0 hp.le hν
   rw [← adaptLaw_ccirc_word, adaptLaw_ccirc] at h1
   simp only [Fintype.card_fin] at h1
-  have he : (ket0 : (Fin 1 → F2) → ℂ) = MagicRealize.e0 := by
+  have he : (Pi.single 0 1 : (Fin 1 → F2) → ℂ) = MagicRealize.e0 := by
     funext u
-    simp only [ket0, MagicRealize.e0]
+    simp only [Pi.single_apply, MagicRealize.e0]
   rw [he] at h1
   exact h1.trans_lt h
 

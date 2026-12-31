@@ -153,7 +153,8 @@ theorem applyAt_smul [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) 
 theorem xPow_mul_zPow_mulVec (a b : Bool) (ψ : Fin 2 → ℂ) (β : Fin 2) :
     ((xPow a * zPow b) *ᵥ ψ) β = zsgn b (β + bitOf a) * ψ (β + bitOf a) := by
   cases a <;> cases b <;> fin_cases β <;>
-    simp [xPow, zPow, pauliX, pauliZ, zsgn, bitOf, neg1, mulVec, dotProduct, Fin.sum_univ_two]
+    simp [xPow, zPow, FinTwo.pauliX_eq, FinTwo.pauliZ_eq, zsgn, bitOf, neg1, mulVec, dotProduct,
+      Fin.sum_univ_two]
 
 /-- The one-qubit slice of `applyAt`. -/
 theorem applyAt_update [DecidableEq ι] (j : ι) (A : Matrix (Fin 2) (Fin 2) ℂ) (φ : RegState ι)
@@ -512,7 +513,8 @@ theorem cnotPattern_out_apply (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) (
     ((zPow s₁ ⊗ₖ (zPow s₁ * xPow s₂)) *ᵥ (MBQC.cnot *ᵥ ψ)) (c, o) =
       zsgn s₁ c * zsgn s₁ o * ψ (c, o + bitOf s₂ + c) := by
   cases s₁ <;> cases s₂ <;> fin_cases c <;> fin_cases o <;>
-    simp [-mulVec_mulVec, mulVec, dotProduct, MBQC.cnot, zPow, xPow, pauliX, pauliZ, zsgn, bitOf,
+    simp [-mulVec_mulVec, mulVec, dotProduct, MBQC.cnot, zPow, xPow, FinTwo.pauliX_eq,
+      FinTwo.pauliZ_eq, zsgn, bitOf,
       neg1, Fintype.sum_prod_type, kroneckerMap_apply, Fin.sum_univ_two]
 
 /-- **The `CNOT` pattern on the register**: entangling the current vertex `t₀` of the target wire

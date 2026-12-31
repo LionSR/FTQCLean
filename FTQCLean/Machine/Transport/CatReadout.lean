@@ -88,14 +88,14 @@ theorem measure_pauli (P : Pauli (Wire Q U R))
 /-- The unnormalized data matrix defined by the actual input,
 contact matrix and final measurement. -/
 def contract (χ : (R → F2) → (U → F2) → ℂ) (y : U → F2) (z : R → F2)
-    (M : Quantum.Op (Wire Q U R)) : Quantum.Op Q :=
+    (M : QubitOp (Wire Q U R)) : QubitOp Q :=
   Matrix.of fun d e => ConstantOverheadCSS.measure y z
     (M *ᵥ input χ (Pi.single e 1)) d
 
 theorem contract_pauli (P : Pauli (Wire Q U R))
     (hf : ∀ i, P.x (.inr (.inr i)) = 0 ∧ P.z (.inr (.inr i)) = 0)
     (χ : (R → F2) → (U → F2) → ℂ) (y : U → F2) (z : R → F2)
-    (M : Quantum.Op (Wire Q U R)) :
+    (M : QubitOp (Wire Q U R)) :
     contract χ y z (Pauli.toMatrix P * M) =
       factor P y • (Pauli.toMatrix (data P) * contract χ (toggle P y) z M) := by
   ext d e
@@ -105,12 +105,12 @@ theorem contract_pauli (P : Pauli (Wire Q U R))
 
 variable (χ : (R → F2) → (U → F2) → ℂ) (y : U → F2) (z : R → F2)
 
-theorem contract_add (M N : Quantum.Op (Wire Q U R)) :
+theorem contract_add (M N : QubitOp (Wire Q U R)) :
     contract χ y z (M + N) = contract χ y z M + contract χ y z N := by
   ext d e
   simp [contract, ConstantOverheadCSS.measure, Matrix.add_mulVec, mul_add, sum_add_distrib]
 
-theorem contract_smul (c : ℂ) (M : Quantum.Op (Wire Q U R)) :
+theorem contract_smul (c : ℂ) (M : QubitOp (Wire Q U R)) :
     contract χ y z (c • M) = c • contract χ y z M := by
   ext d e
   simp only [contract, ConstantOverheadCSS.measure, Matrix.smul_mulVec, Matrix.of_apply,
@@ -178,12 +178,12 @@ theorem reports_toggle {P : Pauli (Wire Q (Tips J K V) R)}
     rw [toggle, (untouched hP h).2, add_zero]
 
 variable (p : Fin (s + 1) → Perm V) (τ : Perm (Fin s)) {E : Faults (Tips J K V) s}
-  {M : Quantum.Op (Wire Q (Tips J K V) (Record (Tips J K V) s))}
+  {M : QubitOp (Wire Q (Tips J K V) (Record (Tips J K V) s))}
 
 /-- Unnormalized data branch of the physical round, with an arbitrary
 sequence of noisy contact gates. -/
 def branch (E : Faults (Tips J K V) s)
-    (M : Quantum.Op (Wire Q (Tips J K V) (Record (Tips J K V) s)))
+    (M : QubitOp (Wire Q (Tips J K V) (Record (Tips J K V) s)))
     (y : Tips J K V → F2) (z : Record (Tips J K V) s → F2) :=
   contract (noisy (Batch.parallel (J ⊕ K) p) τ E) y z M
 
@@ -218,7 +218,7 @@ theorem allows (a : Ports A V) (b : Ports B V)
   | zero =>
     rw [Matrix.zero_mul]
     have hz : contract (noisy (Batch.parallel (J ⊕ K) p) τ E) y z
-        (0 : Quantum.Op (Wire Q (Tips J K V) (Record (Tips J K V) s))) = 0 := by
+        (0 : QubitOp (Wire Q (Tips J K V) (Record (Tips J K V) s))) = 0 := by
       ext
       simp [contract, ConstantOverheadCSS.measure]
     rw [hz]
@@ -240,7 +240,7 @@ abbrev Register (J K Q V : Type) (s : ℕ) :=
 and the verification bits. The Kraus matrices are hidden. -/
 structure Trial (J K Q V : Type) (s : ℕ) where
   factory : Faults (Tips J K V) s
-  contact : Quantum.Op (Register J K Q V s)
+  contact : QubitOp (Register J K Q V s)
   y : Tips J K V → F2
   z : Record (Tips J K V) s → F2
 
@@ -260,7 +260,7 @@ def observed : Quantum.Record J K V (s + 1) T where
   mx t j := Batch.report (X t).y (.inl j)
   mz t k := Batch.report (X t).y (.inr k)
 
-def matrices (t : Fin T) : Quantum.Op Q :=
+def matrices (t : Fin T) : QubitOp Q :=
   branch D.p τ (X t).factory (X t).contact (X t).y (X t).z
 
 set_option synthInstance.maxSize 1024 in

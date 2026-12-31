@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.AddressedIdle
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import QICLean.Algebra.Kronecker.PiKronecker
 import QICLean.ManyBody.Sites.Placement.PlaceAlong
 
@@ -23,10 +24,6 @@ open AddressedFaultSupport (Gate eval eval_append)
 
 variable {I G : Type} [Fintype I]
 
-/-- A fixed traversal of the finite set of lane labels. -/
-noncomputable abbrev coordinates (I : Type) [Fintype I] : List I :=
-  (Finset.univ : Finset I).toList
-
 variable (gates : List G)
 
 private def inLane (j : I) (gs : List G) : List (I × G) :=
@@ -35,39 +32,39 @@ private def inLane (j : I) (gs : List G) : List (I × G) :=
 /-- Every allocated lane runs the addressed gate list in the native
 coordinate traversal. -/
 noncomputable def schedule : List (I × G) :=
-  (coordinates I).flatMap fun j => inLane j gates
+  (Fintype.univList I).flatMap fun j => inLane j gates
 
 theorem schedule_labels {T : Type} (label : I → G → T) :
     (schedule gates).map (fun x => label x.1 x.2) =
-      (coordinates I).flatMap (fun j => gates.map (label j)) := by
+      (Fintype.univList I).flatMap (fun j => gates.map (label j)) := by
   simp [schedule, inLane, List.map_flatMap, List.map_map, Function.comp_def]
 
 /-- A serial tick has a unique lane-list index and a unique occurrence
 in that lane's addressed list, even when gate specifications coincide. -/
 structure Tick where
-  lane : Fin (coordinates I).length
+  lane : Fin (Fintype.univList I).length
   gate : Fin gates.length
 
 noncomputable def Tick.activeLane (t : Tick (I := I) gates) : I :=
-  (coordinates I)[t.lane.val]
+  (Fintype.univList I)[t.lane.val]
 
 noncomputable def Tick.activeGate (t : Tick (I := I) gates) : G :=
   gates[t.gate.val]
 
 /-- The clock puts the active gate before the disjoint idle slots. -/
 noncomputable def Tick.before (t : Tick (I := I) gates) : List (I × G) :=
-  ((coordinates I).take t.lane.val).flatMap (fun j => inLane j gates) ++
+  ((Fintype.univList I).take t.lane.val).flatMap (fun j => inLane j gates) ++
     inLane (t.activeLane gates) (gates.take (t.gate.val + 1))
 
 noncomputable def Tick.after (t : Tick (I := I) gates) : List (I × G) :=
   inLane (t.activeLane gates) (gates.drop (t.gate.val + 1)) ++
-    ((coordinates I).drop (t.lane.val + 1)).flatMap (fun j => inLane j gates)
+    ((Fintype.univList I).drop (t.lane.val + 1)).flatMap (fun j => inLane j gates)
 
 /-- The named gate is the final active operation before the idle,
 also when equal gate specifications occur elsewhere in the list. -/
 theorem Tick.before_snoc (t : Tick (I := I) gates) :
     t.before gates =
-      (((coordinates I).take t.lane.val).flatMap (fun j => inLane j gates) ++
+      (((Fintype.univList I).take t.lane.val).flatMap (fun j => inLane j gates) ++
         inLane (t.activeLane gates) (gates.take t.gate.val)) ++
         [(t.activeLane gates, t.activeGate gates)] := by
   unfold Tick.before
@@ -77,7 +74,7 @@ theorem Tick.before_snoc (t : Tick (I := I) gates) :
 
 theorem Tick.split (t : Tick (I := I) gates) :
     t.before gates ++ t.after gates = schedule gates := by
-  have hc := List.take_append_drop (t.lane.val + 1) (coordinates I)
+  have hc := List.take_append_drop (t.lane.val + 1) (Fintype.univList I)
   rw [List.take_succ_eq_append_getElem t.lane.isLt] at hc
   unfold Tick.before Tick.after schedule
   rw [List.append_assoc, ← List.append_assoc
@@ -100,8 +97,8 @@ private theorem length_lanes (lanes : List I) :
     exact Nat.add_comm _ _
 
 theorem length_schedule :
-    (schedule (I := I) gates).length = (coordinates I).length * gates.length :=
-  length_lanes gates (coordinates I)
+    (schedule (I := I) gates).length = (Fintype.univList I).length * gates.length :=
+  length_lanes gates (Fintype.univList I)
 
 /-- The actual serial list position of a lane visit and its addressed
 gate. The position distinguishes equal gate labels. -/
@@ -119,7 +116,7 @@ theorem Tick.position_lt (t : Tick (I := I) gates) :
 theorem Tick.getElem_position (t : Tick (I := I) gates) :
     (schedule (I := I) gates)[t.position gates]'(t.position_lt gates) =
       (t.activeLane gates, t.activeGate gates) := by
-  let prior := ((coordinates I).take t.lane.val).flatMap (fun j => inLane j gates) ++
+  let prior := ((Fintype.univList I).take t.lane.val).flatMap (fun j => inLane j gates) ++
     inLane (t.activeLane gates) (gates.take t.gate.val)
   have hp : prior.length = t.position gates := by
     dsimp only [prior]
@@ -142,7 +139,7 @@ current lane's gate prefix. This also applies to changing wire bases. -/
 theorem Tick.take_position_map {T : Type} (t : Tick (I := I) gates)
     (label : I → G → T) (after : Bool) :
     ((schedule gates).map (fun x => label x.1 x.2)).take (t.position gates + after.toNat) =
-      ((coordinates I).take t.lane.val).flatMap (fun j => gates.map (label j)) ++
+      ((Fintype.univList I).take t.lane.val).flatMap (fun j => gates.map (label j)) ++
         (gates.take (t.gate.val + after.toNat)).map (label (t.activeLane gates)) := by
   have hlen : (t.before gates).length = t.position gates + 1 := by
     unfold Tick.before Tick.position
@@ -159,7 +156,7 @@ theorem Tick.take_position_map {T : Type} (t : Tick (I := I) gates)
   | false =>
     have hs := congrArg (List.take (t.position gates)) htake
     rw [List.take_take, Nat.min_eq_left (Nat.le_succ _), t.before_snoc] at hs
-    have hp : (((coordinates I).take t.lane.val).flatMap (fun j => inLane j gates) ++
+    have hp : (((Fintype.univList I).take t.lane.val).flatMap (fun j => inLane j gates) ++
         inLane (t.activeLane gates) (gates.take t.gate.val)).length = t.position gates := by
       rw [List.length_append, length_lanes]
       simp only [inLane, List.length_map, List.length_take,
@@ -173,7 +170,7 @@ theorem Tick.take_position_map {T : Type} (t : Tick (I := I) gates)
 An empty lane program has no serial positions. -/
 theorem exists_tick_at (n : Fin (schedule (I := I) gates).length) :
     ∃ t : Tick (I := I) gates, t.position gates = n.val := by
-  have hn : n.val < (coordinates I).length * gates.length := by
+  have hn : n.val < (Fintype.univList I).length * gates.length := by
     simpa only [length_schedule] using n.isLt
   have hg : 0 < gates.length := by
     by_contra h
@@ -216,8 +213,8 @@ private theorem project_nodup (j : I) (coords : List I) (h : coords.Nodup) (gs :
     · simp [he, Ne.symm he]
 
 theorem project_schedule (j : I) : project j (schedule gates) = gates := by
-  rw [schedule, project_nodup j (coordinates I) (Finset.nodup_toList _)]
-  simp [coordinates]
+  rw [schedule, project_nodup j (Fintype.univList I) Fintype.nodup_univList]
+  simp [Fintype.univList]
 
 variable {S : Type} [Fintype S] [DecidableEq S] (p : ℕ) [NeZero p]
 variable (address : G → Gate (fun _ : S => ZMod p))

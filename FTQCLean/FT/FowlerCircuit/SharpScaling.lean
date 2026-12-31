@@ -55,7 +55,7 @@ theorem rate_band (hp : 0 < p) (hr : 12 ≤ rateLog p) :
 theorem unitDistance_works (b : CheckBasis) (hp : 0 < p) (hr : 12 ≤ rateLog p)
     (hh : 0 ≤ h) (hhp : h ≤ p) (T k : ℕ) :
     tvDist (memoryLaw p h (blossomDecoder b (unitDistance p T k - 1) T))
-      (delta (some 0)) ≤ 1 / 2 ^ k :=
+      (pointDistOn (some 0)) ≤ 1 / 2 ^ k :=
   distanceCap_works b (bit_bounds hr).1 hp.le hh hhp (rate_band hp hr).2 T k
 
 private theorem width_bounds (b : CheckBasis) (hp : 0 < p) (hr : 12 ≤ rateLog p)

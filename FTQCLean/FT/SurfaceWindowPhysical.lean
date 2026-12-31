@@ -67,7 +67,7 @@ theorem faithful {ω : Ω} (ok : ¬ Bad path (Timed.fuse L) ω) :
 
 theorem distribution_bound [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Location K r n k → ℝ}
     (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
     IsProbDist (distribution path L x fit hk P μ) ∧ IsProbDist (P.law (Logical.ket x)) ∧
       statDist (distribution path L x fit hk P μ) (P.law (Logical.ket x)) ≤ budget K r n k := by
   classical

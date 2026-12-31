@@ -183,10 +183,10 @@ theorem experiment (h : i ≠ j) (hk : 0 < K) {p : ℝ} (hp : 0 < p) (high : p �
     {V : Follow (n + 1) (K + 1)} (hv : Homogeneous V)
     {ψ : Vector n (K + 1)} (enc : ψ ∈ surfRegCode (n + 1) (K + 1)) (unit : mass ψ = 1) :
     let I := tick L u h true
-    IsLocalStochastic (pathLaw (trace u) (LastPulse.weight p)) (fun _ => p) ∧
-    LastPulse.weight p true * (∑ t, mass (I.op t *ᵥ ψ)) = p ∧
+    IsLocalStochastic (fiberWeight (trace u) (bernoulliWeight p)) (fun _ => p) ∧
+    bernoulliWeight p true * (∑ t, mass (I.op t *ᵥ ψ)) = p ∧
     (∀ t, 0 < mass (I.op t *ᵥ ψ) → I.op t *ᵥ ψ ∉ surfRegCode (n + 1) (K + 1)) ∧
-    (∑ b, LastPulse.weight p b * (tick L u h b).eval (fun _ => (next L u v i s dst b).eval V) ψ) =
+    (∑ b, bernoulliWeight p b * (tick L u h b).eval (fun _ => (next L u v i s dst b).eval V) ψ) =
       ((Act.read i dst).ideal (K + 1)).eval V ψ := by
   intro I
   refine ⟨coin _ hp.le high, ?_, exits L u h enc, ?_⟩
@@ -194,7 +194,7 @@ theorem experiment (h : i ≠ j) (hk : 0 < K) {p : ℝ} (hp : 0 < p) (high : p �
     rfl
   · simp_rw [continuation L u h hk v dst ok hv enc]
     rw [← Finset.sum_mul, Fintype.sum_bool]
-    simp [LastPulse.weight]
+    simp [bernoulliWeight]
 
 end Corner
 

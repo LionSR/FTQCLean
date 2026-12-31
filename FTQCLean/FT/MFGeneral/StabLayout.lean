@@ -253,7 +253,7 @@ theorem ket_eq_enc1 (u₀ : U) (y : LA ι U → F2) (σ : Fin 2 × Unit → κ �
       · exact absurd ⟨((j, ()), i), rfl⟩ hv
       · exact congrFun h v
   by_cases h : (fun v => q (.inr v)) = fun v => y (.inr v)
-  · rw [ite_eq_left (h1.2 h), lcol, ite_eq_left h, mul_one, encP, bk, of_apply,
+  · rw [ite_eq_left (h1.2 h), lcol, ite_eq_left h, mul_one, encP, copyKron, of_apply,
       Fintype.prod_prod_type, Fin.prod_univ_two, univ_unique, prod_singleton, prod_singleton]
     rfl
   · rw [ite_eq_right (mt h1.1 h), lcol, ite_eq_right h, mul_zero, mul_zero]
@@ -295,7 +295,7 @@ theorem ket_eq_encCol (y : B × LA ι U → F2) (σ : Fin 2 × N → κ → F2)
         exact Prod.ext (e.apply_symm_apply b) rfl
       · exact congrFun (h b) v
   by_cases h : ∀ b, (fun v => q (b, .inr v)) = fun v => y (b, .inr v)
-  · rw [ite_eq_left (h1.2 h), encP, bk, of_apply, Fintype.prod_prod_type, Fin.prod_univ_two,
+  · rw [ite_eq_left (h1.2 h), encP, copyKron, of_apply, Fintype.prod_prod_type, Fin.prod_univ_two,
       ← prod_mul_distrib, ← e.prod_comp]
     refine prod_congr rfl fun n _ => ?_
     rw [lcol, ite_eq_left (h (e n)), mul_one]

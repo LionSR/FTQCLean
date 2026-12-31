@@ -141,10 +141,10 @@ theorem placeAlong_mulVec_single (e : S ↪ T) (K : Matrix (S → F2) (S → F2)
     have : Function.extend e a σ ≠ 0 := fun h0 => hσ ((hext a).1 h0).2
     simp [this]
 
-theorem eq_zero_of_nsq_eq_zero {ι : Type*} [Fintype ι] {v : ι → ℂ} (h : nsq v = 0) : v = 0 := by
-  funext i
-  have := (sum_eq_zero_iff_of_nonneg fun j _ => Complex.normSq_nonneg (v j)).1 h i (mem_univ _)
-  exact Complex.normSq_eq_zero.1 this
+theorem eq_zero_of_vecNormSq_eq_zero {ι : Type*} [Fintype ι] {v : ι → ℂ} (h : vecNormSq v = 0) : v
+    = 0 := by
+  by_contra hv
+  exact (vecNormSq_pos hv).ne' h
 
 end Noiseless
 
@@ -199,17 +199,17 @@ theorem locOp_eq (s : P.Loc → F2) :
 probability restricts to a record of the block of nonzero ideal probability. -/
 theorem recLaw_ne_zero {s : P.Loc → F2} (hs : P.recLaw s ≠ 0) : B.recLaw (s ∘ H.loc) ≠ 0 := by
   intro h0
-  rw [B.recLaw_eq_nsq] at h0
-  have hv := eq_zero_of_nsq_eq_zero h0
+  rw [B.recLaw_eq_vecNormSq] at h0
+  have hv := eq_zero_of_vecNormSq_eq_zero h0
   apply hs
-  rw [P.recLaw_eq_nsq, H.locOp_eq, ← Matrix.mulVec_mulVec]
+  rw [P.recLaw_eq_vecNormSq, H.locOp_eq, ← Matrix.mulVec_mulVec]
   have : ManyBody.placeAlong (X := fun _ : Q => F2) H.qubit (B.locOp (s ∘ H.loc)) *ᵥ
       Pi.single 0 1 = 0 := by
     funext σ
     rw [placeAlong_mulVec_single, hv]
     simp
   rw [this, Matrix.mulVec_zero]
-  simp [nsq]
+  simp [vecNormSq]
 
 end Block
 

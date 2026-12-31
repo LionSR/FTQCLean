@@ -231,20 +231,22 @@ noncomputable def EndWaits.failWeight (k : ℕ) (p : ℝ) : ℝ :=
     Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (38916 * p) ^ 2 ^ F.dep)
 
 theorem EndWaits.mass_common_le (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ TInj.waitThreshold / 2) :
-    mass (fun _ => p) (W.common F k) ≤ W.failWeight F k p := by
+    familyWeight (fun _ => p) (W.common F k) ≤ W.failWeight F k p := by
   have hT := TInj.waitThreshold_pos
   obtain ⟨h1, h2⟩ := (W.timed F).mass_mal_le k (p := fun _ => p) (c := p) (ω := p) (fun _ => hp0)
     hp0 hp (fun _ _ => le_rfl) fun _ => le_rfl
-  set q : (W.timed F).X.C.L → ℝ := fun l => mass (fun _ => p) (((W.timed F).sim k).mal l) with hq
+  set q : (W.timed F).X.C.L → ℝ := fun l => familyWeight (fun _
+      => p) (((W.timed F).sim k).mal l) with hq
   set c := TInj.waitThreshold * (p / TInj.waitThreshold) ^ 2 ^ k with hc
   have hc0 : 0 ≤ c := by positivity
-  have h0 : ∀ l, 0 ≤ q l := fun l => mass_nonneg (fun _ => hp0) _
-  have h3 : mass (fun _ => p) (W.common F k) ≤ mass q (W.malSet F) :=
-    (mass_biUnion_le (fun _ => hp0) _ _).trans
-      (sum_le_sum fun M _ => mass_graft_le (fun _ => hp0) _ M)
+  have h0 : ∀ l, 0 ≤ q l := fun l => familyWeight_nonneg (fun _ => hp0) _
+  have h3 : familyWeight (fun _ => p) (W.common F k) ≤ familyWeight q (W.malSet F) :=
+    (familyWeight_biUnion_le (fun _ => hp0) _ _).trans
+      (sum_le_sum fun M _ => familyWeight_graft_le (fun _ => hp0) _ M)
   refine h3.trans ((sum_union_le_of_nonneg (fun S => prod_nonneg fun l _ => h0 l) _ _).trans ?_)
-  have h4 : mass q ((DistillTower.malSet D.A D.M F).image fun S => S.image Sum.inl) =
-      mass (q ∘ Sum.inl) (DistillTower.malSet D.A D.M F) := mass_image_comp Sum.inl_injective q _
+  have h4 : familyWeight q ((DistillTower.malSet D.A D.M F).image fun S => S.image Sum.inl) =
+      familyWeight (q ∘ Sum.inl) (DistillTower.malSet D.A D.M F) :=
+          familyWeight_image_comp Sum.inl_injective q _
   have h5 := sum_malSet_le D.A D.M F (q := q ∘ Sum.inl) (c := c) (ω := 38916 * p)
     (fun l => h0 _) hc0 (fun l => h1 _ fun r h => Sum.inr_ne_inl (Sum.inl_injective h))
     (fun y => (h2 y).trans (by linarith)) (by positivity)
@@ -278,7 +280,7 @@ theorem isNearLS_timed {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [Decida
         ¬ S ⊆ (((W t).timed (F t)).sim k).fail (inPart Φ t)) → ∀ r ∈ out Φ,
       (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
         ∃ j, f j = r ∧ (((W j.1).timed (F j.1)).sim k).hit j.2 (inPart Φ j.1)) :
-    IsNearLS (mapLaw out μ) (fun _ => (c + a * 1777164) * p)
+    IsNearLS (fiberWeight out μ) (fun _ => (c + a * 1777164) * p)
       (∑ t, (W t).failWeight (F t) k p) := by
   refine (isNearLS_parts (fun t => (W t).common (F t) k)
     (fun t j => (((W t).timed (F t)).sim k).wit j)
@@ -315,7 +317,7 @@ theorem isNearLS_errPlacesW {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [D
     (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p) (hp : p ≤ TInj.waitThreshold / 2)
     (d : X → P) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c) {f : (Σ t, J t) → P}
     {a : ℕ} (hf : ∀ r, #{j | f j = r} ≤ a) :
-    IsNearLS (mapLaw (errPlacesW W F k d f) μ) (fun _ => (c + a * 1777164) * p)
+    IsNearLS (fiberWeight (errPlacesW W F k d f) μ) (fun _ => (c + a * 1777164) * p)
       (∑ t, (W t).failWeight (F t) k p) :=
   isNearLS_timed W F k hw hp0 hp d hd hf _ fun _ hΦ _ hr =>
     (by simpa only [errPlacesW, mem_filter, mem_univ, true_and] using hr :

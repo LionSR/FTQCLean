@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.NumberTheory.PowChar
 import FTQCLean.FT.MagicStateUniversality
 import FTQCLean.FT.BravyiKitaevRandomWalk
 import FTQCLean.FT.BravyiKitaevAngles
@@ -61,36 +62,27 @@ section Walk
 
 variable {q : ℕ} [NeZero q] (ω : ℂ)
 
-/-- The character `n ↦ ω^{n}` of `ℤ_q`, for `ω^q = 1`. -/
-noncomputable def chi (n : ZMod q) : ℂ := ω ^ n.val
-
 variable {ω}
 
-theorem chi_add (hω : ω ^ q = 1) (a b : ZMod q) : chi ω (a + b) = chi ω a * chi ω b := by
-  rw [chi, chi, chi, ZMod.val_add, ← pow_add]
-  conv_rhs => rw [← Nat.mod_add_div (a.val + b.val) q, pow_add, pow_mul, hω, one_pow, mul_one]
-
-omit [NeZero q] in
-theorem chi_zero : chi ω (0 : ZMod q) = 1 := by simp [chi]
-
-theorem chi_neg_mul_self (hω : ω ^ q = 1) (a : ZMod q) : chi ω (-a) * chi ω a = 1 := by
-  rw [← chi_add hω, neg_add_cancel, chi_zero]
+theorem chi_neg_mul_self (hω : ω ^ q = 1) (a : ZMod q) :
+    ZMod.powChar ω (-a) * ZMod.powChar ω a = 1 := by
+  rw [← ZMod.powChar_add hω, neg_add_cancel, ZMod.powChar_zero]
 
 variable (ω) in
 /-- The phase gate `Λ(ω^n) = diag(1, ω^n)` on qubit `j`. -/
 noncomputable def lamPow (j : ι) (n : ZMod q) : Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.diagonal fun x ↦ chi ω n ^ (x j).val
+  Matrix.diagonal fun x ↦ ZMod.powChar ω n ^ (x j).val
 
 theorem lamPow_add (hω : ω ^ q = 1) (j : ι) (a b : ZMod q) :
     lamPow ω j (a + b) = lamPow ω j a * lamPow ω j b := by
   rw [lamPow, lamPow, lamPow, Matrix.diagonal_mul_diagonal]
   congr 1
   funext x
-  rw [chi_add hω, mul_pow]
+  rw [ZMod.powChar_add hω, mul_pow]
 
 omit [DecidableEq ι] [NeZero q] in
 theorem lamPow_zero (j : ι) : lamPow ω j (0 : ZMod q) = 1 := by
-  simp [lamPow, chi_zero]
+  simp [lamPow, ZMod.powChar_zero]
 
 /-- The outcome `b` of the `θ`-gadget moves the walk by `+1` (`b = 0`) or `-1` (`b = 1`). -/
 def stepZ (b : F2) : ZMod q := if b = 0 then 1 else -1
@@ -101,19 +93,19 @@ def aSt : F2 → ℂ := fun c ↦ ω ^ c.val
 
 theorem twist_aSt [Fact (1 < q)] (hω : ω ^ q = 1) (hω' : star ω * ω = 1) (j : ι) (b : F2)
     (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
-    twist j b ((1 / 2 : ℂ) • MagicTwirl.ketBra (aSt ω)) ρ =
+    twist j b ((1 / 2 : ℂ) • Matrix.pureProj (aSt ω)) ρ =
       (1 / 2 : ℂ) • (lamPow ω j (stepZ b : ZMod q) * ρ * (lamPow ω j (stepZ b : ZMod q))ᴴ) := by
-  have h1 : chi ω (1 : ZMod q) = ω := by simp [chi, ZMod.val_one]
-  have hm1 : chi ω (-1 : ZMod q) = star ω := by
+  have h1 : ZMod.powChar ω (1 : ZMod q) = ω := by simp [ZMod.powChar, ZMod.val_one]
+  have hm1 : ZMod.powChar ω (-1 : ZMod q) = star ω := by
     have h := chi_neg_mul_self hω (1 : ZMod q)
     rw [h1] at h
     have hω0 : ω ≠ 0 := by rintro rfl; simp at hω'
-    calc chi ω (-1) = chi ω (-1) * ω * star ω := by
+    calc ZMod.powChar ω (-1) = ZMod.powChar ω (-1) * ω * star ω := by
           rw [mul_assoc, mul_comm ω, hω', mul_one]
       _ = star ω := by rw [h, one_mul]
   have hω'' : ω * star ω = 1 := by rw [mul_comm]; exact hω'
   ext x y
-  simp only [twist, Matrix.of_apply, Matrix.smul_apply, MagicTwirl.ketBra, Matrix.vecMulVec_apply,
+  simp only [twist, Matrix.of_apply, Matrix.smul_apply, Matrix.pureProj, Matrix.vecMulVec_apply,
     aSt, Pi.star_apply, smul_eq_mul, lamPow, Matrix.diagonal_mul, Matrix.mul_diagonal,
     Matrix.diagonal_conjTranspose, Pi.star_apply, stepZ, star_pow]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
@@ -161,7 +153,7 @@ noncomputable def succProb (k : ℕ) (x : ZMod q) : ℝ :=
 probability. -/
 theorem walkMap_ideal [Fact (1 < q)] (hω : ω ^ q = 1) (hω' : star ω * ω = 1) (j : ι) :
     ∀ (k : ℕ) (x : ZMod q) (ρ : Matrix (ι → F2) (ι → F2) ℂ),
-      walkMap q j ((1 / 2 : ℂ) • MagicTwirl.ketBra (aSt ω)) k x ρ =
+      walkMap q j ((1 / 2 : ℂ) • Matrix.pureProj (aSt ω)) k x ρ =
         (succProb k x : ℂ) • (lamPow ω j (1 - x) * ρ * (lamPow ω j (1 - x))ᴴ)
   | 0, x, ρ => by
     by_cases hx : x = 1
@@ -170,8 +162,8 @@ theorem walkMap_ideal [Fact (1 < q)] (hω : ω ^ q = 1) (hω' : star ω * ω = 1
   | k + 1, x, ρ => by
     by_cases hx : x = 1
     · subst hx; simp [walkMap, succProb, BKRandomWalk.avoidCount, lamPow_zero]
-    · have hstep : ∀ b : F2, walkMap q j ((1 / 2 : ℂ) • MagicTwirl.ketBra (aSt ω)) k
-          (x + stepZ b) (twistBil j b ((1 / 2 : ℂ) • MagicTwirl.ketBra (aSt ω)) ρ) =
+    · have hstep : ∀ b : F2, walkMap q j ((1 / 2 : ℂ) • Matrix.pureProj (aSt ω)) k
+          (x + stepZ b) (twistBil j b ((1 / 2 : ℂ) • Matrix.pureProj (aSt ω)) ρ) =
           ((1 / 2 : ℂ) * succProb k (x + stepZ b)) •
             (lamPow ω j (1 - x) * ρ * (lamPow ω j (1 - x))ᴴ) := by
         intro b
@@ -318,7 +310,7 @@ theorem lamPow_one (j : ι) : lamPow ω12 j (1 : ZMod 12) = Qubit.onSite j lamV.
   rw [lamV, onSite_diagonal, lamPow]
   congr 1
   funext x
-  simp [chi, aSt, ZMod.val_one]
+  simp [ZMod.powChar, aSt, ZMod.val_one]
 
 /-- `Λ(e^{-iπ/6})` on qubit `j` is not a Clifford unitary: it conjugates `X_j` to `M` with
 `M X_j M† = ω² X_j ≠ ±X_j` on the matrix entry `(e_j, 0)`. -/
@@ -402,11 +394,11 @@ noncomputable def invW : GateW ι → GateW ι
   | .inl C => .inl C⁻¹
   | .inr (j, x) => .inr (j, 2 - x)
 
-theorem star_chi (a : ZMod 12) : star (chi ω12 a) = chi ω12 (-a) := by
-  have h1 : star (chi ω12 a) * chi ω12 a = 1 := by
-    rw [chi, star_pow, ← mul_pow, star_ω12_mul, one_pow]
+theorem star_chi (a : ZMod 12) : star (ZMod.powChar ω12 a) = ZMod.powChar ω12 (-a) := by
+  have h1 : star (ZMod.powChar ω12 a) * ZMod.powChar ω12 a = 1 := by
+    rw [ZMod.powChar, star_pow, ← mul_pow, star_ω12_mul, one_pow]
   have h2 := chi_neg_mul_self ω12_pow a
-  have h0 : chi ω12 a ≠ 0 := by rintro h; rw [h, mul_zero] at h1; exact zero_ne_one h1
+  have h0 : ZMod.powChar ω12 a ≠ 0 := by rintro h; rw [h, mul_zero] at h1; exact zero_ne_one h1
   exact mul_right_cancel₀ h0 (h1.trans h2.symm)
 
 theorem opW_invW (g : GateW ι) : opW (invW g) = (opW g)ᴴ := by
@@ -504,7 +496,7 @@ noncomputable def weightW (K : ℕ) : List (GateW ι) → ℝ
   | g :: gs => weightW K gs * wt K g
 
 /-- The ideal resource state `|A_θ⟩⟨A_θ|`, `|A_θ⟩ = (|0⟩ + ω|1⟩)/√2`, `ω = e^{-iπ/6}`. -/
-noncomputable def tauIdeal : Matrix F2 F2 ℂ := (1 / 2 : ℂ) • MagicTwirl.ketBra (aSt ω12)
+noncomputable def tauIdeal : Matrix F2 F2 ℂ := (1 / 2 : ℂ) • Matrix.pureProj (aSt ω12)
 
 theorem stepW_ideal (K : ℕ) (g : GateW ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
     stepW tauIdeal K g ρ = (wt K g : ℂ) • (opW g * ρ * (opW g)ᴴ) := by
@@ -696,9 +688,10 @@ noncomputable def resource (σ : Matrix F2 F2 ℂ) : Matrix F2 F2 ℂ :=
   (convMap (σ ⊗ₖ σ)).trace⁻¹ • convMap (σ ⊗ₖ σ)
 
 theorem kronecker_ketBra (u v : F2 → ℂ) :
-    MagicTwirl.ketBra u ⊗ₖ MagicTwirl.ketBra v = MagicTwirl.ketBra (OperatorQEC.tensorVec u v) := by
+    Matrix.pureProj u ⊗ₖ Matrix.pureProj v
+      = Matrix.pureProj (Matrix.kronVec u v) := by
   ext x y
-  simp [MagicTwirl.ketBra, Matrix.vecMulVec_apply, OperatorQEC.tensorVec]
+  simp [Matrix.pureProj, Matrix.vecMulVec_apply, Matrix.kronVec]
   ring
 
 theorem xorMat_zzProj_mulVec (v : F2 × F2 → ℂ) :
@@ -715,10 +708,10 @@ theorem xorMat_zzProj_mulVec (v : F2 × F2 → ℂ) :
   rw [← Matrix.mulVec_mulVec, hz, hx]
 
 theorem trSnd_ketBra (g : F2 → ℂ) :
-    trSnd (MagicTwirl.ketBra (OperatorQEC.tensorVec g fun b ↦ if b = 0 then 1 else 0)) =
-      MagicTwirl.ketBra g := by
+    trSnd (Matrix.pureProj (Matrix.kronVec g fun b ↦ if b = 0 then 1 else 0)) =
+      Matrix.pureProj g := by
   ext a a'
-  simp [trSnd, MagicTwirl.ketBra, Matrix.vecMulVec_apply, OperatorQEC.tensorVec]
+  simp [trSnd, Matrix.pureProj, Matrix.vecMulVec_apply, Matrix.kronVec]
 
 end Conversion
 
@@ -738,7 +731,7 @@ theorem cos_beta_mul_sin_beta : Real.cos beta * Real.sin beta = (√6)⁻¹ := b
   rw [mul_pow, cos_beta_sq, sin_beta_sq, h6]
   nlinarith [h3]
 
-theorem projRPlus_eq_ketBra : MagicTwirl.projRPlus = MagicTwirl.ketBra tKet := by
+theorem projRPlus_eq_ketBra : MagicTwirl.projRPlus = Matrix.pureProj tKet := by
   have hc := congrArg (fun x : ℝ ↦ (x : ℂ)) cos_beta_sq
   have hs := congrArg (fun x : ℝ ↦ (x : ℂ)) sin_beta_sq
   have hcs := congrArg (fun x : ℝ ↦ (x : ℂ)) cos_beta_mul_sin_beta
@@ -767,7 +760,7 @@ theorem projRPlus_eq_ketBra : MagicTwirl.projRPlus = MagicTwirl.ketBra tKet := b
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [MagicTwirl.projRPlus, MagicTwirl.faceState, MagicTwirl.sigmaSum, MagicTwirl.sigmaX,
-      MagicTwirl.sigmaY, MagicTwirl.sigmaZ, MagicTwirl.xzMat_apply, MagicTwirl.ketBra,
+      MagicTwirl.sigmaY, MagicTwirl.sigmaZ, xzMat_apply, Matrix.pureProj,
       Matrix.vecMulVec_apply, tKet, MagicTwirl.invSqrt3, -Complex.ofReal_cos,
       -Complex.ofReal_sin, hexp, h11, hv, Complex.conj_ofReal, Complex.conj_I]
   · linear_combination -hc
@@ -777,8 +770,8 @@ theorem projRPlus_eq_ketBra : MagicTwirl.projRPlus = MagicTwirl.ketBra tKet := b
       (((Real.sin beta : ℝ) : ℂ) ^ 2 / 2) * h2 - hs
 
 theorem convMap_ideal : ∃ c : ℂ, c ≠ 0 ∧
-    convMap (MagicTwirl.ketBra tKet ⊗ₖ MagicTwirl.ketBra tKet) =
-      c • MagicTwirl.ketBra (aSt ω12) := by
+    convMap (Matrix.pureProj tKet ⊗ₖ Matrix.pureProj tKet) =
+      c • Matrix.pureProj (aSt ω12) := by
   refine ⟨((√(2 / 3) : ℝ) * Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * Complex.I) *
         ((√2 : ℝ) : ℂ)⁻¹) * star ((√(2 / 3) : ℝ) *
         Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * Complex.I) * ((√2 : ℝ) : ℂ)⁻¹), ?_, ?_⟩
@@ -789,17 +782,17 @@ theorem convMap_ideal : ∃ c : ℂ, c ≠ 0 ∧
       mul_ne_zero (mul_ne_zero h1 (Complex.exp_ne_zero _)) (inv_ne_zero h2)
     exact mul_ne_zero hk (star_ne_zero.2 hk)
   · simp only [convMap, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [kronecker_ketBra, DistillationHilbert.mul_ketBra_mul_conjTranspose, xorMat_zzProj_mulVec,
+    rw [kronecker_ketBra, ← pureProj_mulVec_rect, xorMat_zzProj_mulVec,
         xor_zzPlus_tKet, trSnd_ketBra,
-      DistillationHilbert.mul_ketBra_mul_conjTranspose, hadamard_gammaKet,
-          DistillationHilbert.ketBra_smul]
+      ← pureProj_mulVec_rect, hadamard_gammaKet,
+          Matrix.pureProj_smul]
     rfl
 
-theorem trace_ketBra_aSt : (MagicTwirl.ketBra (aSt ω12)).trace = 2 := by
+theorem trace_ketBra_aSt : (Matrix.pureProj (aSt ω12)).trace = 2 := by
   have hv : ZMod.val (1 : F2) = 1 := rfl
   have h := star_ω12_mul
   rw [mul_comm, Complex.star_def] at h
-  simp [Matrix.trace, F2.sum_eq, MagicTwirl.ketBra, Matrix.vecMulVec_apply, aSt, hv, h]
+  simp [Matrix.trace, F2.sum_eq, Matrix.pureProj, Matrix.vecMulVec_apply, aSt, hv, h]
   norm_num
 
 theorem resource_projRPlus : resource MagicTwirl.projRPlus = tauIdeal := by

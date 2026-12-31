@@ -167,21 +167,16 @@ theorem sysPauli_eq_pmat (x z : Q → F2) : sysPauli x z = pmat x z := by
   simp only [ph, F2.sign_eq_ite]
   rcases F2.eq_zero_or_eq_one (z ⬝ᵥ t) with h | h <;> simp [h]
 
-/-- The bit of an element of `F2`. -/
-def bit (c : F2) : Bool := decide (c = 1)
-
-theorem bf_bit (c : F2) : F2.ofBool (bit c) = c := by
-  rcases F2.eq_zero_or_eq_one c with h | h <;> simp [h, bit]
-
 /-- A Pauli label `e = (x, z)` is supported on the qubits of the location `op`. -/
 def Supp (op : Op Q) (e : (Q → F2) × (Q → F2)) : Prop :=
   ∀ q, q ∉ op.supp → e.1 q = 0 ∧ e.2 q = 0
 
 /-- **The fault of a location with the Pauli label `e`** (no record flip). -/
 def enc : Op Q → (Q → F2) × (Q → F2) → Fault
-  | .cnot a b _, e => (((bit (e.1 a), bit (e.1 b)), false), ((bit (e.2 a), bit (e.2 b)), false))
+  | .cnot a b _, e => (((F2.toBool (e.1 a), F2.toBool (e.1 b)), false),
+        ((F2.toBool (e.2 a), F2.toBool (e.2 b)), false))
   | .prep q, e | .meas q, e | .wait q, e =>
-    (((bit (e.1 q), false), false), ((bit (e.2 q), false), false))
+    (((F2.toBool (e.1 q), false), false), ((F2.toBool (e.2 q), false), false))
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem enc_zero (op : Op Q) : enc op 0 = 0 := by
@@ -206,21 +201,21 @@ theorem pf_enc {op : Op Q} {e : (Q → F2) × (Q → F2)} (he : Supp op e) :
   cases op with
   | cnot a b hab =>
     have hx : ∀ y : Q → F2, (∀ q, q ∉ [a, b] → y q = 0) →
-        toF (Pi.single a (bit (y a)) + Pi.single b (bit (y b))) = y := fun y hy => by
+        toF (Pi.single a (F2.toBool (y a)) + Pi.single b (F2.toBool (y b))) = y := fun y hy => by
       funext r
       simp only [toF_apply, Pi.add_apply]
       by_cases hra : r = a
-      · subst hra; simp [Pi.single_eq_of_ne hab, bf_bit]
+      · subst hra; simp [Pi.single_eq_of_ne hab, F2.ofBool_decide]
       · by_cases hrb : r = b
-        · subst hrb; simp [Pi.single_eq_of_ne hra, bf_bit]
+        · subst hrb; simp [Pi.single_eq_of_ne hra, F2.ofBool_decide]
         · simp [Pi.single_eq_of_ne hra, Pi.single_eq_of_ne hrb,
             hy r (by simp [hra, hrb])]
     simp only [enc, faultX, faultZ]
     rw [hx _ fun q hq => (he q hq).1, hx _ fun q hq => (he q hq).2]
   | prep q | meas q | wait q =>
-    have hx : ∀ y : Q → F2, (∀ r, r ∉ [q] → y r = 0) → toF (Pi.single q (bit (y q))) = y :=
+    have hx : ∀ y : Q → F2, (∀ r, r ∉ [q] → y r = 0) → toF (Pi.single q (F2.toBool (y q))) = y :=
       fun y hy => by
-        rw [toF_single, bf_bit]
+        rw [toF_single, F2.ofBool_decide]
         exact single_eq_of_supp fun r hr => hy r (by simp [hr])
     simp only [enc, faultX, faultZ]
     rw [hx _ fun r hr => (he r hr).1, hx _ fun r hr => (he r hr).2]
@@ -401,7 +396,7 @@ theorem sysK_eq_smul {E : D.L → (D.Q → F2) × (D.Q → F2)} (hE : ∀ x ∈ 
           Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_comm]
       rw [h1]
       exact ih (fun y hy => hP y (List.mem_cons_of_mem _ hy)) _ _ (by
-        rw [norm_mul, hc, CSSTower.norm_sg, one_mul])
+        rw [norm_mul, hc, F2.norm_sign, one_mul])
   obtain ⟨c, hc, h⟩ := key D.prog (fun x hx => hx) 1 1 norm_one
   rw [one_smul] at h
   exact ⟨c, hc, h⟩

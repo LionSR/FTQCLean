@@ -22,7 +22,7 @@ rotation.
 All statements here are for an arbitrary operator `P` on an arbitrary finite register with
 `P² = 1` (and `Pᴴ = P` for the probabilities); a Hermitian Pauli product is the case of
 interest. The ancilla is a qubit indexed by `F2`, and the joint register is `n × F2`; product
-vectors are `OperatorQEC.tensorVec`. A measurement of an involution `M` with outcome `(−1)^a`
+vectors are `Matrix.kronVec`. A measurement of an involution `M` with outcome `(−1)^a`
 applies the projector `(1 + (−1)^a M)/2` (`eigProj`).
 
 Source: D. Litinski, *A Game of Surface Codes*, Quantum 3 (2019) 128, arXiv:1808.02892v3, §2,
@@ -72,15 +72,15 @@ section Tensor
 variable {n : Type} [Fintype n]
 
 theorem kronecker_mulVec_tensorVec (A : Matrix n n ℂ) (B : Matrix F2 F2 ℂ) (ψ : n → ℂ)
-    (φ : F2 → ℂ) : (A ⊗ₖ B) *ᵥ tensorVec ψ φ = tensorVec (A *ᵥ ψ) (B *ᵥ φ) := by
+    (φ : F2 → ℂ) : (A ⊗ₖ B) *ᵥ Matrix.kronVec ψ φ = Matrix.kronVec (A *ᵥ ψ) (B *ᵥ φ) := by
   ext ⟨i, c⟩
-  simp only [mulVec, dotProduct, tensorVec, kroneckerMap_apply, Fintype.sum_prod_type,
+  simp only [mulVec, dotProduct, Matrix.kronVec, kroneckerMap_apply, Fintype.sum_prod_type,
     Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 omit [Fintype n] in
 theorem tensorVec_apply (ψ : n → ℂ) (φ : F2 → ℂ) (i : n) (c : F2) :
-    tensorVec ψ φ (i, c) = ψ i * φ c := rfl
+    Matrix.kronVec ψ φ (i, c) = ψ i * φ c := rfl
 
 end Tensor
 
@@ -176,9 +176,9 @@ leaves `P^b (P_{−π/4})^a P_{π/8}|ψ⟩ ⊗ |b_X⟩` times `(−1)^{ab} e^{i�
 is performed up to the Pauli correction `P` (outcome `b = 1`) and the Clifford correction
 `P_{π/4}` (outcome `a = 1`). -/
 theorem piEight_injection (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ) (a b : F2) :
-    eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ magicKet) =
+    eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ magicKet) =
       ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) / 2) •
-        tensorVec ((P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val * rot (Real.pi / 8) P) *ᵥ ψ)
+        Matrix.kronVec ((P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val * rot (Real.pi / 8) P) *ᵥ ψ)
           (xKet b) := by
   have hPP : ∀ v : n → ℂ, P *ᵥ (P *ᵥ v) = v := fun v ↦ by
     rw [mulVec_mulVec, hP, one_mulVec]
@@ -222,9 +222,9 @@ consumption leaves the data in `P_{π/8}|ψ⟩`. -/
 theorem piEight_injection_corrected (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ)
     (a b : F2) :
     ((rot (Real.pi / 4) P ^ a.val * P ^ b.val) ⊗ₖ (1 : Matrix F2 F2 ℂ)) *ᵥ
-        (eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ magicKet)) =
+        (eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ magicKet)) =
       ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) / 2) •
-        tensorVec (rot (Real.pi / 8) P *ᵥ ψ) (xKet b) := by
+        Matrix.kronVec (rot (Real.pi / 8) P *ᵥ ψ) (xKet b) := by
   rw [piEight_injection P hP, mulVec_smul, kronecker_mulVec_tensorVec, one_mulVec,
     mulVec_mulVec]
   congr 3
@@ -238,8 +238,8 @@ theorem piEight_injection_corrected (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : 
 
 omit [DecidableEq n] in
 theorem star_tensorVec_dotProduct (ψ : n → ℂ) (φ : F2 → ℂ) :
-    star (tensorVec ψ φ) ⬝ᵥ tensorVec ψ φ = (star ψ ⬝ᵥ ψ) * (star φ ⬝ᵥ φ) := by
-  simp only [dotProduct, tensorVec, Pi.star_apply, star_mul', Fintype.sum_prod_type,
+    star (Matrix.kronVec ψ φ) ⬝ᵥ Matrix.kronVec ψ φ = (star ψ ⬝ᵥ ψ) * (star φ ⬝ᵥ φ) := by
+  simp only [dotProduct, Matrix.kronVec, Pi.star_apply, star_mul', Fintype.sum_prod_type,
     Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
@@ -281,7 +281,7 @@ private theorem star_unit_mul_self {z : ℂ} (hz : star z * z = 1) (c : ℂ) :
 is a quarter of that of `|ψ⟩`. -/
 theorem piEight_injection_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ = P)
     (ψ : n → ℂ) (a b : F2) :
-    let v := eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ magicKet)
+    let v := eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ magicKet)
     star v ⬝ᵥ v = (1 / 4 : ℂ) * (star ψ ⬝ᵥ ψ) := by
   intro v
   have hv : v = _ := piEight_injection P hP ψ a b
@@ -310,9 +310,9 @@ an ancilla in `|0⟩`, measuring `P ⊗ Y` (outcome `a`) and then `X` on the anc
 leaves `(−i)^{a+b} P^{a+b} P_{−π/4}|ψ⟩ ⊗ |b_X⟩ / 2`: a π/4 rotation up to the Pauli
 correction `P`. -/
 theorem selective_piFour_X (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ) (a b : F2) :
-    eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ tensorVec ψ (Pi.single 0 1)) =
+    eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ Matrix.kronVec ψ (Pi.single 0 1)) =
       ((-Complex.I) ^ (a + b).val / 2) •
-        tensorVec ((P ^ (a + b).val * rot (-(Real.pi / 4)) P) *ᵥ ψ) (xKet b) := by
+        Matrix.kronVec ((P ^ (a + b).val * rot (-(Real.pi / 4)) P) *ᵥ ψ) (xKet b) := by
   have hPP : ∀ v : n → ℂ, P *ᵥ (P *ᵥ v) = v := fun v ↦ by
     rw [mulVec_mulVec, hP, one_mulVec]
   have hR1 : ∀ φ : ℝ, ∀ i, (P *ᵥ (rot φ P *ᵥ ψ)) i =
@@ -344,9 +344,9 @@ theorem selective_piFour_X (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ
 measuring the ancilla in the `Z` basis instead (outcome `c`) leaves `P^c|ψ⟩ ⊗ |c⟩` times
 `(i(−1)^a)^c/2`: the identity up to the Pauli correction `P`. -/
 theorem selective_piFour_Z (P : Matrix n n ℂ) (ψ : n → ℂ) (a c : F2) :
-    eigProj (1 ⊗ₖ σZ) c *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ tensorVec ψ (Pi.single 0 1)) =
+    eigProj (1 ⊗ₖ σZ) c *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ Matrix.kronVec ψ (Pi.single 0 1)) =
       ((Complex.I * (-1 : ℂ) ^ a.val) ^ c.val / 2) •
-        tensorVec ((P ^ c.val) *ᵥ ψ) (Pi.single c 1) := by
+        Matrix.kronVec ((P ^ c.val) *ᵥ ψ) (Pi.single c 1) := by
   rw [eigProj_kronecker_mulVec P σY a, kronecker_mulVec_tensorVec,
     eigProj_kronecker_mulVec, mulVec_smul, mulVec_add, mulVec_smul, kronecker_mulVec_tensorVec,
     kronecker_mulVec_tensorVec, one_mulVec, one_mulVec]
@@ -364,7 +364,7 @@ theorem selective_piFour_Z (P : Matrix n n ℂ) (ψ : n → ℂ) (a c : F2) :
 /-- Each branch of the selective π/4 rotation (`X` measurement) has probability `1/4`. -/
 theorem selective_piFour_X_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ = P)
     (ψ : n → ℂ) (a b : F2) :
-    let v := eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ tensorVec ψ (Pi.single 0 1))
+    let v := eigProj (1 ⊗ₖ σX) b *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ Matrix.kronVec ψ (Pi.single 0 1))
     star v ⬝ᵥ v = (1 / 4 : ℂ) * (star ψ ⬝ᵥ ψ) := by
   intro v
   have hv : v = _ := selective_piFour_X P hP ψ a b
@@ -382,7 +382,7 @@ theorem selective_piFour_X_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : P�
 /-- Each branch of the selective π/4 rotation (`Z` measurement) has probability `1/4`. -/
 theorem selective_piFour_Z_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ = P)
     (ψ : n → ℂ) (a c : F2) :
-    let v := eigProj (1 ⊗ₖ σZ) c *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ tensorVec ψ (Pi.single 0 1))
+    let v := eigProj (1 ⊗ₖ σZ) c *ᵥ (eigProj (P ⊗ₖ σY) a *ᵥ Matrix.kronVec ψ (Pi.single 0 1))
     star v ⬝ᵥ v = (1 / 4 : ℂ) * (star ψ ⬝ᵥ ψ) := by
   intro v
   have hv : v = _ := selective_piFour_Z P ψ a c
@@ -410,7 +410,8 @@ section Corrected
 /-- A measurement of `A ⊗ 1` on a product vector measures `A` on the first factor. -/
 theorem eigProj_kronecker_one_mulVec_tensorVec {m : Type} [Fintype m] [DecidableEq m]
     (A : Matrix m m ℂ) (a : F2) (v : m → ℂ) (φ : F2 → ℂ) :
-    eigProj (A ⊗ₖ (1 : Matrix F2 F2 ℂ)) a *ᵥ tensorVec v φ = tensorVec (eigProj A a *ᵥ v) φ := by
+    eigProj (A ⊗ₖ (1 : Matrix F2 F2 ℂ)) a *ᵥ Matrix.kronVec v φ
+      = Matrix.kronVec (eigProj A a *ᵥ v) φ := by
   rw [eigProj_kronecker_mulVec, kronecker_mulVec_tensorVec, one_mulVec, eigProj, smul_mulVec,
     add_mulVec, one_mulVec, smul_mulVec]
   ext ⟨i, c⟩
@@ -496,7 +497,7 @@ private theorem rot_one_kron_Z_mul_eigProj {P : Matrix n n ℂ} (hP : P * P = 1)
 the data, the magic state, and the correction qubit (Litinski, arXiv:1808.02892v3, §3.4 and
 §5). -/
 noncomputable def resourceVec (ψ : n → ℂ) : (n × F2) × F2 → ℂ :=
-  tensorVec (tensorVec ψ magicKet) (Pi.single 0 1)
+  Matrix.kronVec (Matrix.kronVec ψ magicKet) (Pi.single 0 1)
 
 /-- The vector after the measurements of `P ⊗ Z ⊗ 1` (outcome `a`) and of `1 ⊗ Z ⊗ Y`
 (outcome `a'`), the measurement of the correction qubit by the operator `C` (outcome `e`), and
@@ -513,13 +514,13 @@ private theorem correctedBranch_of {P : Matrix n n ℂ} (hP : P * P = 1) (C : Ma
     (a a' e b : F2) (ψ : n → ℂ) (κ : ℂ) (B : Matrix n n ℂ) (φ : F2 → ℂ) (s : ℂ)
     (hsel : eigProj ((1 : Matrix (n × F2) (n × F2) ℂ) ⊗ₖ C) e *ᵥ
         (eigProj (((1 : Matrix n n ℂ) ⊗ₖ σZ) ⊗ₖ σY) a' *ᵥ
-          tensorVec (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ magicKet) (Pi.single 0 1)) =
-        κ • tensorVec (s • ((B ⊗ₖ (1 : Matrix F2 F2 ℂ)) *ᵥ
-          (eigProj (P ⊗ₖ σZ) a *ᵥ tensorVec ψ magicKet))) φ) :
+          Matrix.kronVec (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ magicKet) (Pi.single 0 1)) =
+        κ • Matrix.kronVec (s • ((B ⊗ₖ (1 : Matrix F2 F2 ℂ)) *ᵥ
+          (eigProj (P ⊗ₖ σZ) a *ᵥ Matrix.kronVec ψ magicKet))) φ) :
     correctedBranch P C a a' e b ψ =
       (κ * s * ((-1 : ℂ) ^ (a.val * b.val) *
         Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) / 2)) •
-        tensorVec (tensorVec ((B * (P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val *
+        Matrix.kronVec (Matrix.kronVec ((B * (P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val *
           rot (Real.pi / 8) P)) *ᵥ ψ) (xKet b)) φ := by
   rw [correctedBranch, resourceVec, eigProj_kronecker_one_mulVec_tensorVec, hsel, mulVec_smul,
     eigProj_kronecker_one_mulVec_tensorVec, mulVec_smul, mulVec_mulVec,
@@ -537,7 +538,7 @@ theorem correctedBranch_Z {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) 
     correctedBranch P σZ a a' e b ψ =
       ((Complex.I * (-1 : ℂ) ^ a'.val) ^ e.val / 2 * ((-1 : ℂ) ^ a.val) ^ e.val *
         ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) / 2)) •
-        tensorVec (tensorVec ((P ^ e.val * P ^ b.val *
+        Matrix.kronVec (Matrix.kronVec ((P ^ e.val * P ^ b.val *
           rot ((-1 : ℝ) ^ a.val * (Real.pi / 8)) P) *ᵥ ψ) (xKet b)) (Pi.single e 1) := by
   have h := correctedBranch_of hP σZ a a' e b ψ ((Complex.I * (-1 : ℂ) ^ a'.val) ^ e.val / 2)
     (P ^ e.val) (Pi.single e 1) (((-1 : ℂ) ^ a.val) ^ e.val) (by
@@ -558,7 +559,7 @@ theorem correctedBranch_X {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) 
     correctedBranch P σX a a' e b ψ =
       ((-Complex.I) ^ (a' + e).val / 2 * ((-1 : ℂ) ^ a.val) ^ (a' + e).val *
         ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) / 2)) •
-        tensorVec (tensorVec ((P ^ (a' + e).val * P ^ b.val *
+        Matrix.kronVec (Matrix.kronVec ((P ^ (a' + e).val * P ^ b.val *
           rot (-((-1 : ℝ) ^ a.val * (Real.pi / 8))) P) *ᵥ ψ) (xKet b)) (xKet e) := by
   have h := correctedBranch_of hP σX a a' e b ψ ((-Complex.I) ^ (a' + e).val / 2)
     (rot (-(Real.pi / 4)) (((-1 : ℂ) ^ a.val) • P) * P ^ (a' + e).val) (xKet e)
@@ -569,7 +570,7 @@ theorem correctedBranch_X {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) 
         kron_one_mul_kron_one, smul_mulVec, ← mulVec_mulVec])
   rw [h]
   refine congrArg (fun M : Matrix n n ℂ =>
-    _ • tensorVec (tensorVec (M *ᵥ ψ) (xKet b)) (xKet e)) ?_
+    _ • Matrix.kronVec (Matrix.kronVec (M *ᵥ ψ) (xKet b)) (xKet e)) ?_
   have hc : ∀ k : ℕ, Commute (rot (-(Real.pi / 4)) P) (P ^ k) := commute_rot_pow _ P
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [ZMod.val_zero, pow_zero, one_smul, mul_one]
@@ -600,7 +601,7 @@ arXiv:1808.02892v3, §3.4, Fig. 12b): in every branch the data are left in `P^j 
 theorem autoCorrected_eq {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) (ψ : n → ℂ) :
     ∃ (κ : ℂ) (j : ℕ) (φ : F2 → ℂ), κ ≠ 0 ∧
       autoCorrected P a a' e b ψ =
-        κ • tensorVec (tensorVec ((P ^ j * rot (Real.pi / 8) P) *ᵥ ψ) (xKet b)) φ := by
+        κ • Matrix.kronVec (Matrix.kronVec ((P ^ j * rot (Real.pi / 8) P) *ᵥ ψ) (xKet b)) φ := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · have h := correctedBranch_Z hP 0 a' e b ψ
     rw [show ((-1 : ℝ) ^ (0 : F2).val * (Real.pi / 8)) = Real.pi / 8 by simp, ← pow_add] at h

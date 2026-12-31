@@ -41,23 +41,23 @@ private theorem batch_mass (v : Batch) : ∑ r : Words, Complex.normSq (amplitud
   simp [FactoryHistory.weight_mass]
 
 private theorem encoded_mass (z : F2 → ℂ) :
-    mass (BareRead.Nested.encodeTwice *ᵥ z) = mass z := by
+    vecNormSq (BareRead.Nested.encodeTwice *ᵥ z) = vecNormSq z := by
   have eq := Matrix.star_mulVec_dotProduct_mulVec_of_isometry BareRead.Nested.twice_isometry z z
-  simpa [mass,dotProduct,Complex.mul_re,Complex.normSq_apply] using congrArg Complex.re eq
+  simpa [vecNormSq,dotProduct,Complex.mul_re,Complex.normSq_apply] using congrArg Complex.re eq
 
-theorem target_mass (a : Axis) : mass (target a) = 1 := by
+theorem target_mass (a : Axis) : vecNormSq (target a) = 1 := by
   rw [target,encoded_mass]
   cases a
   · simp only [basisKet,BareRead.basis,one_mulVec]
-    simp [mass,Pi.single_apply]
-  · change mass (Qubit.hadamard *ᵥ Pi.single 0 1) = 1
+    simp [vecNormSq,Pi.single_apply]
+  · change vecNormSq (Qubit.hadamard *ᵥ Pi.single 0 1) = 1
     rw [mulVec_single_one]
-    norm_num [mass,Fin.sum_univ_two,Qubit.hadamard,Complex.normSq_inv,Complex.normSq_ofReal,
+    norm_num [vecNormSq,Fin.sum_univ_two,Qubit.hadamard,Complex.normSq_inv,Complex.normSq_ofReal,
       Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
-theorem frame_mass (E : Frames) (d : Vector) : mass (applyFrames E d) = mass d := by
+theorem frame_mass (E : Frames) (d : Vector) : vecNormSq (applyFrames E d) = vecNormSq d := by
   let x : Words := fun j => (E j).x
-  unfold mass
+  unfold vecNormSq
   rw [← Equiv.sum_comp (Equiv.addRight x) (fun m => Complex.normSq (applyFrames E d m))]
   simp only [Equiv.coe_addRight,applyFrames,Complex.normSq_mul,map_prod,Extraction.coefficient_mass,
     prod_const_one,one_mul]
@@ -123,10 +123,10 @@ finite reference, by evaluating each reference slice and summing. -/
 theorem distribution (h : History) (a : Axis) (q : Wire → CNOT.Gate.ideal.circuit.Index)
     (r : FinishPath a (h.last false)) (d : Old × Old → ℂ) (f : Flags → ℝ) :
     (∑ x : Old × Old, ∑ s : LowerRecords, ∑ m,
-      mass (branch h ((recordEquiv h).symm (x,s)) a q r m d) * f (flags (select s) m)) =
-      mass d * f (historyFlags h) := by
+      vecNormSq (branch h ((recordEquiv h).symm (x,s)) a q r m d) * f (flags (select s) m)) =
+      vecNormSq d * f (historyFlags h) := by
   have branchMass (x : Old × Old) (s : LowerRecords) (m : Words) :
-      mass (branch h ((recordEquiv h).symm (x,s)) a q r m d) =
+      vecNormSq (branch h ((recordEquiv h).symm (x,s)) a q r m d) =
         Complex.normSq (d x) *
           Complex.normSq (reportWeight h s * applyFrames (detectorFrame h) zero m) := by
     let p := (recordEquiv h).symm (x,s)
@@ -135,9 +135,9 @@ theorem distribution (h : History) (a : Axis) (q : Wire → CNOT.Gate.ideal.circ
     have hs : (reports _ (p false),reports _ (p true)) = s := congrArg Prod.snd key
     have w : lowerWeight h p = reportWeight h s := by rw [← hs]; rfl
     rw [branch_eq]
-    change mass ((_ * lowerWeight h p * _) • _) = _
-    have scaleMass (c : ℂ) (v : Vector) : mass (c • v) = Complex.normSq c * mass v := by
-      simp only [mass,Pi.smul_apply,smul_eq_mul,Complex.normSq_mul,mul_sum]
+    change vecNormSq ((_ * lowerWeight h p * _) • _) = _
+    have scaleMass (c : ℂ) (v : Vector) : vecNormSq (c • v) = Complex.normSq c * vecNormSq v := by
+      simp only [vecNormSq,Pi.smul_apply,smul_eq_mul,Complex.normSq_mul,mul_sum]
     rw [scaleMass,frame_mass,target_mass,mul_one,w,hx,mul_assoc,Complex.normSq_mul]
   simp only [branchMass,mul_assoc,← mul_sum,flag_payoff,← sum_mul]
   rfl

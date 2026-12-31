@@ -238,7 +238,7 @@ def IsMergeXX (path : Ω → Finset Loc) (R : Finset Loc) (E : Ω → Prop) (d :
     (h : Ω → History (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (SurfaceMergeXCheck (d - 1)) (d - 1))
     (s : Ω → Fin (d - 1 + 1) → F2),
     univ.map emb ⊆ R ∧ (∀ ω, (links (h ω)).map emb ⊆ path ω) ∧
-      ∀ ω, E ω → decode (model (d - 1)) (tape (model (d - 1)) (h ω) (s ω)) ≠ bit (s ω)
+      ∀ ω, E ω → decode (model (d - 1)) (tape (model (d - 1)) (h ω) (s ω)) ≠ F2.parity (s ω)
 
 /-- **The `X̄ X̄` merge is witnessed with the uniform gadget bound** for `Δ ≥ 2` and `c ≥ 12`
 (DKLP §5.2–5.3 on the decoding graph of the merge, `RoughSeam.graph`; distance

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Code.Erasure
@@ -56,18 +57,6 @@ open Matrix
 section StandIn
 
 namespace Matrix
-
-/-- The Pauli matrix `X` of one qubit: the bit flip. -/
-def pauliX : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Matrix.of fun a b ↦ if a = b + 1 then 1 else 0
-
-/-- The Pauli matrix `Z` of one qubit: the phase flip. -/
-def pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Matrix.diagonal fun a ↦ if a = 0 then 1 else -1
-
-/-- The Pauli matrix `Y = i X Z` of one qubit. -/
-def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Complex.I • (pauliX * pauliZ)
 
 /-- A sum over the two basis states of a qubit. -/
 theorem sum_zmod_two (f : ZMod 2 → ℂ) : ∑ a, f a = f 0 + f 1 :=

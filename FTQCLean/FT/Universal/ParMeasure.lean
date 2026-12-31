@@ -242,12 +242,12 @@ theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
         y i = Function.update y (.inr s) (y (.inr s) + y (.inl q)) i := fun i hi =>
       (Function.update_of_ne (fun h => hi (.inr ()) h.symm) _ _).symm
     have hP : y ∘ (Function.Embedding.punit q).sumMap (Function.Embedding.punit s) =
-        cxMap (.inl ()) (.inr ())
+        F2.cnotMap (.inl ()) (.inr ())
         (Function.update y (.inr s) (y (.inr s) + y (.inl q)) ∘
           (Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) := by
       funext k
       rcases k with ⟨⟩ | ⟨⟩ <;>
-        simp [cxMap, Function.Embedding.punit, add_assoc, CharTwo.add_self_eq_zero]
+        simp [F2.cnotMap, Function.Embedding.punit, add_assoc, CharTwo.add_self_eq_zero]
     simp only [hP, ↓reduceIte]
     exact ite_eq_left hC
   · rw [ite_eq_right_iff.2 fun h' => absurd h' h]
@@ -255,7 +255,7 @@ theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
     · refine absurd (funext fun i => ?_) h
       have h1 := congrFun hP (.inl ())
       have h2 := congrFun hP (.inr ())
-      simp [cxMap, Function.Embedding.punit] at h1 h2
+      simp [F2.cnotMap, Function.Embedding.punit] at h1 h2
       by_cases his : i = .inr s
       · subst his
         simp [h2, ← h1, add_assoc, CharTwo.add_self_eq_zero]

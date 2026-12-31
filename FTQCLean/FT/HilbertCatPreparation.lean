@@ -164,26 +164,18 @@ noncomputable def parityCircuit (i j : κ) (b : F2) :
   supp := parSupp i j
   eval := (parOut b).compMultilinearMap (parBody i j)
 
-/-- The measured operator `Z_i Z_j`. -/
-def zzPauli (i j : κ) : Pauli κ := Pauli.Z i * Pauli.Z j
-
-theorem zzPauli_isHermitian (i j : κ) : (zzPauli i j).IsHermitian :=
-  (Pauli.isHermitian_Z i).mul (Pauli.isHermitian_Z j) (Pauli.commute_iff.2 (by
-    rw [Symp.form_eq_add]
-    simp))
-
 /-- **The ideal parity check**: the record `b` keeps the part of the cat state of parity `b` on
 the qubits `i`, `j`, that is the projection onto the eigenvalue `(-1)^b` of `Z_i Z_j`. -/
 theorem parity_ideal (i j : κ) (b : F2) (χ : (κ → F2) → ℂ) :
     measZ (fun _ : Unit => b) *ᵥ (cnotM (Sum.inl j) (Sum.inr ()) *ᵥ
       (cnotM (Sum.inl i) (Sum.inr ()) *ᵥ tensor (Equiv.refl (κ ⊕ Unit)) χ ancZero)) =
-      pauliProj (zzPauli i j) b *ᵥ χ := by
+      pauliProj (Pauli.ZZ i j) b *ᵥ χ := by
   funext d
   rw [measZ_mulVec, cnotM, cnotM, permMat_mulVec, permMat_mulVec, Function.comp_apply,
     Function.comp_apply, pauliProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     Matrix.smul_mulVec, Pi.smul_apply, Pi.add_apply, Pi.smul_apply, toMatrix_mulVec_apply]
   simp only [tensor, Equiv.refl_apply, cnotQ, Pi.add_apply, Sum.elim_inl, Pi.single_apply,
-    reduceCtorEq, ↓reduceIte, add_zero, ancZero, zzPauli, GenPauli.mul_phase, GenPauli.mul_x,
+    reduceCtorEq, ↓reduceIte, add_zero, ancZero, Pauli.ZZ, GenPauli.mul_phase, GenPauli.mul_x,
     GenPauli.mul_z, GenPauli.Z_x, GenPauli.Z_z, GenPauli.Z_phase, smul_eq_mul, Sum.elim_inr,
     dotProduct_zero, map_zero, AddChar.map_zero_eq_one, one_mul, add_dotProduct,
     single_dotProduct]
@@ -217,7 +209,7 @@ theorem card_parLoc (Φ : Finset ParLoc) :
 of the ideal measurement of `Z_i Z_j` and the measurement record `b`. -/
 theorem parityCircuit_realizesStep (i j : κ) (b : F2) {Φ : Finset ParLoc}
     {Pf : ParLoc → Pauli (κ ⊕ Unit)} (hPf : (parityCircuit i j b).IsPauliFault Φ Pf) :
-    RealizesStep (parityCheck i j) (pauliProj (zzPauli i j)) Φ.card b
+    RealizesStep (parityCheck i j) (pauliProj (Pauli.ZZ i j)) Φ.card b
       ((parityCircuit i j b).pauliBranch Pf) := by
   obtain ⟨hPf1, hPf2⟩ := hPf
   have hzero : ∀ (l : ParLoc) (q : κ ⊕ Unit), q ∉ parSupp i j l →
@@ -341,10 +333,10 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-- The cat state is fixed by every `Z_a Z_c`. -/
 theorem toMatrix_zzPauli_catVec (a c : κ) :
-    Pauli.toMatrix (zzPauli a c) *ᵥ catVec κ = catVec κ := by
+    Pauli.toMatrix (Pauli.ZZ a c) *ᵥ catVec κ = catVec κ := by
   funext s
   rw [toMatrix_mulVec_apply]
-  simp only [zzPauli, GenPauli.mul_phase, GenPauli.mul_x, GenPauli.mul_z, GenPauli.Z_x,
+  simp only [Pauli.ZZ, GenPauli.mul_phase, GenPauli.mul_x, GenPauli.mul_z, GenPauli.Z_x,
     GenPauli.Z_z, GenPauli.Z_phase, add_zero, dotProduct_zero, map_zero, AddChar.map_zero_eq_one,
     one_mul, add_dotProduct, single_dotProduct, catVec, Pi.add_apply, Pi.single_apply]
   by_cases h0 : s = 0
@@ -357,7 +349,7 @@ theorem toMatrix_zzPauli_catVec (a c : κ) :
 /-- The projector of the ideal measurement of `Z_a Z_c` keeps the cat state for the outcome `0`
 and annihilates it for the outcome `1`. -/
 theorem pauliProj_zzPauli_catVec (a c : κ) (β : F2) :
-    pauliProj (zzPauli a c) β *ᵥ catVec κ = if β = 0 then catVec κ else 0 := by
+    pauliProj (Pauli.ZZ a c) β *ᵥ catVec κ = if β = 0 then catVec κ else 0 := by
   rw [pauliProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec,
     toMatrix_zzPauli_catVec]
   rcases F2.eq_zero_or_eq_one β with rfl | rfl
@@ -417,7 +409,7 @@ round reports `0` in the frame model. -/
 theorem roundApply_frame {K : ℕ → Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ}
     {s : ℕ → ℕ}
     (hK : ∀ j < n, RealizesStep (chainChecks n j)
-      (pauliProj (zzPauli (chainLo n j) (chainHi n j))) (s j) 0 (K j))
+      (pauliProj (Pauli.ZZ (chainLo n j) (chainHi n j))) (s j) 0 (K j))
     (v : Symp (Fin (n + 1)) F2) (j : ℕ) (hj : j ≤ n) :
     ∃ ρ : ℕ → ParityFaults, (∀ j' < j, (ρ j').count ≤ s j') ∧ ∃ c : ℂ,
       (c ≠ 0 → ∀ j' < j, (chainChecks n j').bit (roundTraj (chainChecks n) v ρ j') (ρ j') = 0) ∧
@@ -465,7 +457,7 @@ theorem roundApply_frame {K : ℕ → Matrix (Fin (n + 1) → F2) (Fin (n + 1) �
 theorem allApply_frame {K : ℕ → ℕ → Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ}
     {s : ℕ → ℕ → ℕ} (e : Symp (Fin (n + 1)) F2) (i : ℕ)
     (hK : ∀ i' < i, ∀ j < n, RealizesStep (chainChecks n j)
-      (pauliProj (zzPauli (chainLo n j) (chainHi n j))) (s i' j) 0 (K i' j)) :
+      (pauliProj (Pauli.ZZ (chainLo n j) (chainHi n j))) (s i' j) 0 (K i' j)) :
     ∃ ρ : ℕ → ℕ → ParityFaults,
       (∀ i' < i, roundFaults (chainChecks n) n (ρ i') ≤ ∑ j ∈ range n, s i' j) ∧ ∃ c : ℂ,
       (c ≠ 0 → ∀ i' < i, shorSynd (chainChecks n) n e ρ i' = 0) ∧
@@ -550,7 +542,7 @@ theorem allApply_realizesPrep {Φe : Type*} {E : PrepGadget (Fin (n + 1)) Φe}
     {K : ℕ → ℕ → Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ} {s : ℕ → ℕ → ℕ}
     {φ0 : Φe} (h00 : E.faults φ0 = 0) (h0 : E.out φ0 = 0) (φe : Φe) (cE : ℂ) (t : ℕ)
     (hK : ∀ i < t, ∀ j < n, RealizesStep (chainChecks n j)
-      (pauliProj (zzPauli (chainLo n j) (chainHi n j))) (s i j) 0 (K i j)) :
+      (pauliProj (Pauli.ZZ (chainLo n j) (chainHi n j))) (s i j) 0 (K i j)) :
     RealizesPrep (detectPrep E (chainChecks n) n t)
       (E.faults φe + ∑ i ∈ range t, ∑ j ∈ range n, s i j) (catVec (Fin (n + 1)))
       (allApply n K (cE • frameState (E.out φe) (catVec (Fin (n + 1)))) t) := by

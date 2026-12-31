@@ -76,7 +76,7 @@ def kraus (s : Schedule M a d) (x : Wires a → F2) : Matrix (ι → F2) (ι →
 private theorem summand (s : Schedule M a d) (x : Wires a → F2) (b : Fin r → F2) :
     s.amplitude b • (walsh (Wires a) x (copies a b) • toMatrix (s.run (copies a b))) =
       (unit (Fintype.card (Wires a)) * unit r) •
-        (sign (parity a x) b • toMatrix (serial (fun j => select (M j) (b j)))) := by
+        (F2.sign ℂ (parity a x ⬝ᵥ b) • toMatrix (serial (fun j => select (M j) (b j)))) := by
   rw [← s.corrected b, map_mul, toMatrix_scalar, Matrix.smul_mul, one_mul,
     amplitude, walsh, Matrix.of_apply, sign_copies]
   simp only [smul_smul]

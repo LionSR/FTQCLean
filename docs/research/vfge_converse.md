@@ -62,7 +62,7 @@ stabilized by a nontrivial Weyl operator up to a phase.
 
 So for prime `d` the hypothesis "not a Weyl eigenvector" means exactly "non-stabilizer". The
 direction needed is formalized in `StabPrime.lean`, for odd prime `d`:
-`BoundMagicQudit.proj_mem_pureStab_of_weyl_eigen` shows that a Weyl eigenvector is a Clifford
+`BoundMagicQudit.pureProj_mem_pureStab_of_weyl_eigen` shows that a Weyl eigenvector is a Clifford
 image of `|0⟩`. The corollary `BoundMagicQudit.wigner_negative_not_distillable_prime` states
 the gap for every pure non-stabilizer one-qudit target, for prime `d ≥ 5`. For composite `d`, eigenspaces can be degenerate (for `d = 9`, `X³` has three
 eigenvalues), and the two notions differ.

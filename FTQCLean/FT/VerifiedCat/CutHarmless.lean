@@ -205,9 +205,11 @@ theorem tree_cut_harmless {D : Finset κ} (hD : IsPattern H D) {ψ : (κ → F2)
     (hes : es.Nodup) (hall : ∀ e, e ∈ es)
     (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
     (htree : IsTreeFrom {r} gs) (S : Finset (κ ⊕ B)) (pq₀ : (κ ⊕ B) × (κ ⊕ B))
-    (hS : ∀ pq ∈ gs, cutInd S pq.2 = cutInd S pq.1 + if pq = pq₀ then 1 else 0) (hr : r ∉ S)
+    (hS : ∀ pq ∈ gs, F2.indicator S pq.2 = F2.indicator S pq.1 + if pq = pq₀ then 1 else 0) (hr
+        : r ∉ S)
     (X : Finset E)
-    (hX : ∀ e, (if e ∈ X then (1 : F2) else 0) = cutInd S (ends e).1 + cutInd S (ends e).2)
+    (hX : ∀ e, (if e ∈ X then (1 : F2) else 0) = F2.indicator S (ends e).1 + F2.indicator S
+        (ends e).2)
     (m : (κ ⊕ B) ⊕ E → F2) :
     ∃ y : ℂ, ∀ φ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace,
       star (ext (κ := B) φ) ⬝ᵥ slice ((Check.tree _ hU ends 0 r gs hl supp hsupp es hes hall).faulty
@@ -216,12 +218,12 @@ theorem tree_cut_harmless {D : Finset κ} (hD : IsPattern H D) {ψ : (κ → F2)
   have hcut := fun P => proj_comm_line (patM_conjTranspose D) (patM_mul_self D)
     (fun _ hv => patM_mem h hD hv) hψM hline (prodOn_patFactor_comm D P)
   obtain ⟨y₀, h₀⟩ := hcut (Finset.univ.filter fun q => Sum.inl q ∈ supp ∧
-    cutInd S (Sum.inl q : κ ⊕ B) = 1)
+    F2.indicator S (Sum.inl q : κ ⊕ B) = 1)
   obtain ⟨y₁, h₁⟩ := hcut (Finset.univ.filter fun q => Sum.inl q ∈ supp ∧
-    1 + cutInd S (Sum.inl q : κ ⊕ B) = 1)
+    1 + F2.indicator S (Sum.inl q : κ ⊕ B) = 1)
   rw [Check.tree_cut_state _ hU ends r gs hl supp hsupp es hes hall hends htree S pq₀ hS hr X hX,
-    prodOn_mulVec_ext_cut D supp hdata (fun q => cutInd S q),
-    prodOn_mulVec_ext_cut D supp hdata (fun q => 1 + cutInd S q)]
+    prodOn_mulVec_ext_cut D supp hdata (fun q => F2.indicator S q),
+    prodOn_mulVec_ext_cut D supp hdata (fun q => 1 + F2.indicator S q)]
   exact proj_smul_ext_add h₀ h₁ _
 
 end Tree

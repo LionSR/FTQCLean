@@ -101,12 +101,13 @@ noncomputable def catO (t : ℕ) (x₀ : D) (l : ℕ) (r : ℕ → F2) : D → F
 variable (w) in
 /-- **The bit flips** that turn a state with the parities decided into a cat state. -/
 noncomputable def flips (t : ℕ) (x₀ : D) (l : ℕ) : List (MLoc V Bc) :=
-  (sites D).map fun x => .pauli (cW w x) (fun r _ => catO Bc w t x₀ l r x) fun _ _ => 0
+  (Fintype.univList D).map fun x => .pauli (cW w x) (fun r _ => catO Bc w t x₀ l r x) fun _ _ => 0
 
 variable (w) in
 /-- The preparation of the cat qubits in `|+…+⟩`. -/
 noncomputable def plus : List (MLoc V Bc) :=
-  (sites D).map (fun x => .prep0 (cW w x)) ++ (sites D).map fun x => .had (cW w x)
+  (Fintype.univList D).map (fun x => .prep0 (cW w x)) ++ (Fintype.univList D).map fun x => .had
+      (cW w x)
 
 variable (w) in
 /-- **The preparation of a cat state** (Gottesman, Section 12.2.3). -/
@@ -116,8 +117,8 @@ noncomputable def prepCat (t : ℕ) (x₀ : D) (l : ℕ) : List (MLoc V Bc) :=
 
 omit [Fintype V] [DecidableEq D] in
 /-- The number of data qubits. -/
-theorem length_sites : (sites D).length = Fintype.card D := by
-  rw [sites, length_toList, card_univ]
+theorem length_sites : (Fintype.univList D).length = Fintype.card D := by
+  rw [Fintype.univList, length_toList, card_univ]
 
 omit [DecidableEq V] [Fintype V] [DecidableEq D] in
 /-- The number of locations of a round of parity checks. -/
@@ -327,7 +328,7 @@ theorem prepCat_rough (hw : Spaced p q w) {t : ℕ} {x₀ : D} {l s : ℕ} {r r'
   rw [Matrix.mul_assoc, Matrix.mul_assoc]
   refine mul_mem_of_span ?_ h5
   rintro _ ⟨z₁, b, hz₁, rfl⟩
-  refine Submodule.span_mono ?_ (flips_run_aux hw nodup_sites h4 z₁ T)
+  refine Submodule.span_mono ?_ (flips_run_aux hw Fintype.nodup_univList h4 z₁ T)
   rintro _ ⟨z₂, hz₂, rfl⟩
   refine ⟨z₂, b, (colCard_le_add q fun x hx => ?_).trans
     ((Nat.add_le_add hz₁ hz₂).trans (by omega)), rfl⟩
@@ -335,7 +336,8 @@ theorem prepCat_rough (hw : Spaced p q w) {t : ℕ} {x₀ : D} {l s : ℕ} {r r'
   by_contra hcon
   push Not at hcon
   refine (mem_filter.1 hx).2 ?_
-  rw [hcon.2 (mem_univ _), hcon.1 (mem_univ _), ite_eq_left (mem_sites x), add_right_comm,
+  rw [hcon.2 (mem_univ _), hcon.1 (mem_univ _), ite_eq_left (Fintype.mem_univList x),
+      add_right_comm,
     CharTwo.add_self_eq_zero]
   rfl
 

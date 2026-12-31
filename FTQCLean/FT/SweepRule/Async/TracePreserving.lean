@@ -23,14 +23,14 @@ namespace SweepRule.Dim
 
 variable {L : ℕ} [NeZero L] {γ : Cell 4 L → Bool × Bool → ℝ} {t : ℝ}
 
-theorem trace_dissipator {ι : Type} [Fintype ι] [DecidableEq ι] (A X : Op ι) :
+theorem trace_dissipator {ι : Type} [Fintype ι] [DecidableEq ι] (A X : QubitOp ι) :
     (dissipator A X).trace = 0 := by
   rw [dissipator, Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_add, Matrix.trace_mul_cycle,
     Matrix.trace_mul_comm X, smul_eq_mul]
   ring
 
 /-- **The evolution preserves the trace.** -/
-theorem trace_evolve_toom (ht : 0 ≤ t) (X : Op (Face L)) :
+theorem trace_evolve_toom (ht : 0 ≤ t) (X : QubitOp (Face L)) :
     (evolve (toomLindbladian γ) t X).trace = X.trace := by
   have h3 : ∀ Y, (toomLindbladian γ Y).trace = 0 := fun Y => by
     change (generator evPauli evCond (evRate γ) Y).trace = 0
@@ -45,7 +45,7 @@ theorem trace_evolve_toom (ht : 0 ≤ t) (X : Op (Face L)) :
   rw [h5, (isSolution_evolve _ X).2]
 
 /-- **Code states evolve to positive matrices.** From `weight_bound` with the bound `1`. -/
-theorem posSemidef_evolve_toom (hγ : ∀ f A, 0 ≤ γ f A) (ht : 0 < t) {ρ : Op (Face L)}
+theorem posSemidef_evolve_toom (hγ : ∀ f A, 0 ≤ γ f A) (ht : 0 < t) {ρ : QubitOp (Face L)}
     (hρ : ρ.PosSemidef) (hfix : ∀ z, pauli (check z) * ρ = ρ) :
     (evolve (toomLindbladian γ) t ρ).PosSemidef := by
   classical
@@ -69,7 +69,7 @@ theorem toom_memory_traceDistance : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0
     ∀ (L : ℕ) [NeZero L], L₀ ≤ L → ∀ γ : Cell 4 L → Bool × Bool → ℝ, (∀ f A, 0 ≤ γ f A) →
       (∀ f, γ f (true, false) + γ f (true, true) ≤ p₀) →
       (∀ f, γ f (false, true) + γ f (true, true) ≤ p₀) → ∀ t > (0 : ℝ),
-        ∀ ρ : Op (Face L), ρ.PosSemidef → ρ.trace = 1 → (∀ z, pauli (check z) * ρ = ρ) →
+        ∀ ρ : QubitOp (Face L), ρ.PosSemidef → ρ.trace = 1 → (∀ z, pauli (check z) * ρ = ρ) →
           Matrix.traceDistance (toomRecovery (evolve (toomLindbladian γ) t ρ)) ρ ≤
             2 * (⌈t / Δ⌉₊ * L ^ 4 * (1 / 2) ^ (L / b)) := by
   obtain ⟨p₀, hp₀, Δ, b, L₀, hΔ, hb, h⟩ := toom_memory

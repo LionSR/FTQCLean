@@ -60,6 +60,16 @@ omit [DecidableEq M] [Fintype γ] in
 theorem iid_nonneg (hr0 : ∀ a, 0 ≤ r a) (c : M → γ) : 0 ≤ iid r c :=
   prod_nonneg fun _ _ => hr0 _
 
+omit [DecidableEq M] [Fintype γ] in
+theorem iid_pos (hr0 : ∀ a, 0 < r a) (c : M → γ) : 0 < iid r c :=
+  prod_pos fun _ _ => hr0 _
+
+/-- Integrating a product function against an i.i.d. law factorizes. -/
+theorem sum_iid_mul_prod (r : γ → ℝ) (F : M → γ → ℝ) :
+    ∑ c, iid r c * ∏ j, F j (c j) = ∏ j, ∑ a, r a * F j a := by
+  rw [Fintype.prod_sum]
+  exact sum_congr rfl fun c _ => by rw [iid, ← prod_mul_distrib]
+
 theorem sum_iid (hr1 : ∑ a, r a = 1) : ∑ c : M → γ, iid r c = 1 := by
   change ∑ c : M → γ, ∏ j, r (c j) = 1
   rw [← Fintype.prod_sum]

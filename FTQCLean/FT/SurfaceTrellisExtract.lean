@@ -30,7 +30,7 @@ namespace Streaming
 namespace Comparison
 
 open Relay.Ledger (mem_restrict)
-open ToggleLaw (indicator)
+open SignedNoise (ind)
 open Relay (RowIndex)
 
 theorem marginal {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
@@ -71,13 +71,13 @@ theorem underlying (S : Draws K r n k) :
 
 noncomputable def passes (b : ℕ) (p : ℝ) :=
   ∑ S : Draws K r n k, faultWeight (fun _ => p) S *
-    indicator (¬(square (K + 1)).overflow false b
+    SignedNoise.ind (¬(square (K + 1)).overflow false b
       (Basis.pulses id (Timed.fuse (label K r n k)) S i))
 
 theorem passes_eq (b : ℕ) (p : ℝ) : passes i b p = (square (K + 1)).sparseMass false b p := by
   unfold passes
   simp_rw [underlying]
-  exact marginal p (slot i) (fun s => indicator (¬(square (K + 1)).overflow false b
+  exact marginal p (slot i) (fun s => SignedNoise.ind (¬(square (K + 1)).overflow false b
     (Initialization.Patch.Column.noise (square (K + 1)) s)))
 
 end Comparison

@@ -943,29 +943,6 @@ namespace DistillationHilbert
 
 open MagicTwirl GateTeleportation
 
-theorem mul_ketBra_mul_conjTranspose {m n : Type} [Fintype n] (M : Matrix m n ℂ)
-    (v : n → ℂ) : M * ketBra v * Mᴴ = ketBra (M *ᵥ v) := by
-  rw [ketBra, ketBra, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
-
-theorem ketBra_smul {n : Type} (c : ℂ) (v : n → ℂ) :
-    ketBra (c • v) = (c * star c) • ketBra v := by
-  ext i j
-  simp only [ketBra, Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply,
-    star_mul', Matrix.smul_apply]
-  ring
-
-theorem ketBra_mulVec {n : Type} [Fintype n] (v w : n → ℂ) :
-    ketBra v *ᵥ w = (star v ⬝ᵥ w) • v := by
-  funext i
-  simp only [ketBra, Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply, Pi.star_apply,
-    Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  ring
-
-theorem ketBra_zero {n : Type} : ketBra (0 : n → ℂ) = 0 := by
-  ext i j
-  simp [ketBra, Matrix.vecMulVec_apply]
-
 section Product
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
@@ -973,10 +950,10 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 omit [DecidableEq ι] in
 /-- `|v⟩⟨v|^{⊗ n} = |v^{⊗ n}⟩⟨v^{⊗ n}|`. -/
 theorem piKron_ketBra (v : F2 → ℂ) :
-    Matrix.piKron (fun _ : ι => ketBra v) = ketBra (fun y => ∏ j, v (y j)) := by
+    Matrix.piKron (fun _ : ι => pureProj v) = pureProj (fun y => ∏ j, v (y j)) := by
   ext x y
   rw [Matrix.piKron_apply]
-  simp only [ketBra, Matrix.vecMulVec_apply, Pi.star_apply, Finset.prod_mul_distrib, star_prod]
+  simp only [pureProj, Matrix.vecMulVec_apply, Pi.star_apply, Finset.prod_mul_distrib, star_prod]
 
 /-- The magic state of transversal `T` is the product `|T⟩^{⊗ n}` of single-qubit magic
 states. -/
@@ -1022,9 +999,9 @@ theorem neg_one_pow_mul_star (k : ℕ) (c : ℂ) :
   rw [star_mul', star_pow, star_neg, star_one, mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg,
     one_pow, one_mul]
 
-theorem ketBra_xzMat_magicStateT (β : F2) :
-    ketBra (xzMat 0 β *ᵥ magicStateT) =
-      if β = 0 then ketBra magicStateT else ketBra magicStateTPerp := by
+theorem pureProj_xzMat_magicStateT (β : F2) :
+    pureProj (xzMat 0 β *ᵥ magicStateT) =
+      if β = 0 then pureProj magicStateT else pureProj magicStateTPerp := by
   rcases F2.eq_zero_or_eq_one β with rfl | rfl
   · rw [xzMat_zero_zero, Matrix.one_mulVec, ite_eq_left rfl]
   · rw [ite_eq_right (by decide), magicStateTPerp, sigmaZ]
@@ -1037,36 +1014,38 @@ open Classical in
 /-- The output of Protocol 13.2 for the noisy magic states `Z^e |T⟩^{⊗ 15}`, summed over the
 teleportation outcomes. -/
 theorem sum_protocol132Kraus_ketBra (e : Q15 → F2) :
-    ∑ b, ketBra (protocol132Kraus b *ᵥ
+    ∑ b, pureProj (protocol132Kraus b *ᵥ
         (Pauli.toMatrix (Pauli.ofZ e) *ᵥ magicState (Clifford.transversalT Q15))) =
       if e ∈ QRM15.C_X.dual then
-        (if e ∈ QRM15.C_Z then ketBra magicStateT else ketBra magicStateTPerp) else 0 := by
+        (if e ∈ QRM15.C_Z then pureProj magicStateT else pureProj magicStateTPerp) else 0 := by
   simp_rw [protocol132Kraus_mulVec_ofZ]
   by_cases h1 : e ∈ QRM15.C_X.dual
-  · simp only [h1, ↓reduceIte, ketBra_smul, neg_one_pow_mul_star]
-    rw [← Finset.sum_smul, sum_telNorm_mul_star, one_smul, ketBra_xzMat_magicStateT]
+  · simp only [h1, ↓reduceIte, pureProj_smul, neg_one_pow_mul_star]
+    rw [← Finset.sum_smul, sum_telNorm_mul_star, one_smul, pureProj_xzMat_magicStateT]
     by_cases h2 : e ∈ QRM15.C_Z
     · rw [ite_eq_left (mem_C_Z_iff.1 h2).2, ite_eq_left h2]
     · have hβ : e ⬝ᵥ 1 ≠ 0 := fun h => h2 (mem_C_Z_iff.2 ⟨h1, h⟩)
       rw [ite_eq_right hβ, ite_eq_right h2]
-  · simp only [h1, ↓reduceIte, ketBra_zero, Finset.sum_const_zero]
+  · simp only [h1, ↓reduceIte, pureProj_zero, Finset.sum_const_zero]
 
 open Classical in
 /-- Summing the outcome of each phase-error pattern with its weight: accepted patterns in `C_Z`
 give `|T⟩`, accepted patterns outside `C_Z` give `Z|T⟩`. -/
 theorem sum_faultWeight_smul_outcome (ε : ℝ) :
     ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
-        (if faultVec Φ ∈ QRM15.C_X.dual then
-          (if faultVec Φ ∈ QRM15.C_Z then ketBra magicStateT else ketBra magicStateTPerp)
+        (if F2.indicator Φ ∈ QRM15.C_X.dual then
+          (if F2.indicator Φ ∈ QRM15.C_Z then pureProj magicStateT else pureProj magicStateTPerp)
         else 0) =
-      ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • ketBra magicStateT +
-        (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp := by
+      ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • pureProj magicStateT +
+        (QRM15.logicalZErrProb ε : ℂ) • pureProj magicStateTPerp := by
   rw [QRM15.acceptProb, QRM15.logicalZErrProb, ← Finset.sum_filter_add_sum_filter_not
-    (Finset.univ.filter fun Φ => faultVec Φ ∈ QRM15.C_X.dual) (fun Φ => faultVec Φ ∈ QRM15.C_Z),
+    (Finset.univ.filter fun Φ => F2.indicator Φ ∈ QRM15.C_X.dual)
+    (fun Φ => F2.indicator Φ ∈ QRM15.C_Z),
     Finset.filter_filter, Finset.filter_filter, add_sub_assoc]
   have hsame : (Finset.univ.filter fun Φ : Finset Q15 =>
-      faultVec Φ ∈ QRM15.C_X.dual ∧ ¬ faultVec Φ ∈ QRM15.C_Z) =
-      Finset.univ.filter fun Φ => faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z := rfl
+      F2.indicator Φ ∈ QRM15.C_X.dual ∧ ¬ F2.indicator Φ ∈ QRM15.C_Z) =
+      Finset.univ.filter fun Φ =>
+        F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z := rfl
   rw [hsame, sub_self, add_zero]
   push_cast
   rw [Finset.sum_smul, Finset.sum_smul, Finset.sum_filter, Finset.sum_filter,
@@ -1079,19 +1058,19 @@ theorem piKron_twirlT_eq_sum_ketBra {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1)
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     Matrix.piKron (fun _ : Q15 => twirlT ρ) =
       ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
-        ketBra (Pauli.toMatrix (Pauli.ofZ (faultVec Φ)) *ᵥ
+        pureProj (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           magicState (Clifford.transversalT Q15)) := by
   rw [Distillation.piKron_twirlT_eq_sum hρ hε]
   refine Finset.sum_congr rfl fun Φ _ => ?_
-  rw [← Distillation.toMatrix_ofZ_faultVec, piKron_ketBra, ← magicState_transversalT,
-    ← mul_ketBra_mul_conjTranspose, conjTranspose_toMatrix_ofZ]
+  rw [← Distillation.toMatrix_ofZ_indicator, piKron_ketBra, ← magicState_transversalT,
+    pureProj_mulVec_rect, conjTranspose_toMatrix_ofZ]
 
 theorem mul_sum_ketBra_mul {m n κ : Type} [Fintype n] (K : Matrix m n ℂ) (s : Finset κ)
     (c : κ → ℂ) (v : κ → n → ℂ) :
-    K * (∑ k ∈ s, c k • ketBra (v k)) * Kᴴ = ∑ k ∈ s, c k • ketBra (K *ᵥ v k) := by
+    K * (∑ k ∈ s, c k • pureProj (v k)) * Kᴴ = ∑ k ∈ s, c k • pureProj (K *ᵥ v k) := by
   rw [Matrix.mul_sum, Matrix.sum_mul]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [Matrix.mul_smul, Matrix.smul_mul, mul_ketBra_mul_conjTranspose]
+  rw [Matrix.mul_smul, Matrix.smul_mul, ← pureProj_mulVec_rect]
 
 open Classical in
 /-- **Protocol 13.2 on twirled noisy magic states reproduces the 15-to-1 error model**
@@ -1107,11 +1086,11 @@ theorem protocol132_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : �
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     ∑ b, protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) *
         (protocol132Kraus b)ᴴ =
-      ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • ketBra magicStateT +
-        (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp := by
+      ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • pureProj magicStateT +
+        (QRM15.logicalZErrProb ε : ℂ) • pureProj magicStateTPerp := by
   have hK : ∀ b, protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) *
       (protocol132Kraus b)ᴴ = ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
-        ketBra (protocol132Kraus b *ᵥ (Pauli.toMatrix (Pauli.ofZ (faultVec Φ)) *ᵥ
+        pureProj (protocol132Kraus b *ᵥ (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           magicState (Clifford.transversalT Q15))) := fun b => by
     rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul]
   simp_rw [hK]
@@ -1129,11 +1108,11 @@ local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
 open QRM15
 
-theorem trace_ketBra_magicStateT : (ketBra magicStateT).trace = 1 := by
-  rw [ketBra, Matrix.trace_vecMulVec, dotProduct_comm, star_magicStateT_dotProduct]
+theorem trace_ketBra_magicStateT : (pureProj magicStateT).trace = 1 := by
+  rw [pureProj, Matrix.trace_vecMulVec, dotProduct_comm, star_magicStateT_dotProduct]
 
-theorem trace_ketBra_magicStateTPerp : (ketBra magicStateTPerp).trace = 1 := by
-  rw [ketBra, Matrix.trace_vecMulVec, dotProduct_comm]
+theorem trace_ketBra_magicStateTPerp : (pureProj magicStateTPerp).trace = 1 := by
+  rw [pureProj, Matrix.trace_vecMulVec, dotProduct_comm]
   exact tBasis_orthonormal true true
 
 /-- The acceptance probability of Protocol 13.2: the trace of the accepted output is
@@ -1159,7 +1138,8 @@ theorem protocol132_output_error {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {�
   have h11 : star magicStateTPerp ⬝ᵥ magicStateTPerp = 1 := tBasis_orthonormal true true
   have h10 : star magicStateT ⬝ᵥ magicStateTPerp = 0 := tBasis_orthonormal false true
   rw [protocol132_output hρ hε, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
-    ketBra_mulVec, ketBra_mulVec, h10, h11, smul_smul, smul_smul, dotProduct_add, dotProduct_smul,
+    pureProj_mulVec, pureProj_mulVec, h10, h11, smul_smul, smul_smul, dotProduct_add,
+      dotProduct_smul,
     dotProduct_smul, h01, h11]
   simp
 
@@ -1375,18 +1355,18 @@ theorem protocol133_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : �
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     protocol133Kraus * Matrix.piKron (fun _ : Q15 => twirlT ρ) * protocol133Krausᴴ =
       (1024 : ℂ)⁻¹ • (((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) •
-        ketBra magicStateT + (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp) := by
+        pureProj magicStateT + (QRM15.logicalZErrProb ε : ℂ) • pureProj magicStateTPerp) := by
   rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul, ← sum_faultWeight_smul_outcome,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun Φ _ => ?_
   rw [protocol133Kraus_mulVec_ofZ, smul_comm]
   congr 1
   split_ifs with h1 h2
-  · rw [ketBra_smul, ketBra_xzMat_magicStateT, ite_eq_left (mem_C_Z_iff.1 h2).2]
+  · rw [pureProj_smul, pureProj_xzMat_magicStateT, ite_eq_left (mem_C_Z_iff.1 h2).2]
     norm_num
-  · rw [ketBra_smul, ketBra_xzMat_magicStateT,
+  · rw [pureProj_smul, pureProj_xzMat_magicStateT,
       ite_eq_right fun h => h2 (mem_C_Z_iff.2 ⟨h1, h⟩)]
     norm_num
-  · rw [ketBra_zero, smul_zero]
+  · rw [pureProj_zero, smul_zero]
 
 end DistillationHilbert

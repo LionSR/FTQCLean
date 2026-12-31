@@ -264,7 +264,7 @@ theorem coherent_unitary (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ �
     (hc : ∀ ℓ v, v ≠ 0 → ‖coef (U ℓ) v‖ ≤ q) (hq0 : 0 ≤ q) (hq : 954 * q ≤ 1)
     {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ outL (circ posP U)‖ ≤
-      Real.exp 1 * (954 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
+      Real.exp 1 * (954 * q) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) := by
   have hUe : U = Uop tmQ (fun ℓ => coef (U ℓ) 0) (fun ℓ k => coef (U ℓ) (fault k).2.toSymp *
       phaseChar (numY (fault k).2.toSymp : ZMod 4)) := funext fun ℓ => expand ℓ (U ℓ) (hS ℓ)
   have ha : ∀ ℓ, ‖coef (U ℓ) 0‖ ≤ 1 := fun ℓ => norm_coef0_le (hU ℓ)

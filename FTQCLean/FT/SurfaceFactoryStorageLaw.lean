@@ -99,7 +99,7 @@ theorem lost_witness (c : Retry) (u : QRM15Point) (hp : 0 ≤ p) (small : p < th
 open scoped Classical in
 theorem prob_lost [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (c : Retry) (u : QRM15Point) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (c : Retry) (u : QRM15Point) :
     ∑ t with Lost D C c u t, Draw.weightAt (records D C) μ t ≤
       Hold.delay u * cost p (K + 2) :=
   Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [Draw.path_eq])
@@ -111,7 +111,8 @@ children in a single physically placed attempt. -/
 theorem prob_lost_set [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ} {B : ℕ}
     (L : Layout.Marks Ω Loc (K + 1) B) (e : Layout.Tree B K (r + 1) ↪ Loc)
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (c : Retry) (S : Finset QRM15Point) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (c : Retry)
+    (S : Finset QRM15Point) :
     let A := Layout.node path L (r := r) e
     ∑ t with ∀ u ∈ S, Lost A C c u t, Draw.weightAt (records A C) μ t ≤
       ∏ u ∈ S, (Hold.delay u * cost p (K + 2)) := by

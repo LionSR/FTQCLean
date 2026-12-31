@@ -118,7 +118,7 @@ theorem tvDist_unionFind_sharp_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 5700000) :
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
-        dec 0 (inputState b m T) w) (delta (some 0)) ≤
+        dec 0 (inputState b m T) w) (pointDistOn (some 0)) ≤
       150 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 5700000) ^ m :=
   (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
     (failProb_le_of_forall hdec hw.nonneg fun _ h =>
@@ -430,7 +430,7 @@ corrected logical operator is within `200 (T + 2) d² √(430000 p) ^ (d - 1)` o
 -/ theorem tvDist_memoryLaw_unionFind_sharp_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     (hdec : (matchingGraph b m T).IsUnionFind ∅ dec) {p h : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / 430000) (hh : 0 ≤ h) (hhp : h ≤ p) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p h dec) (pointDistOn (some 0)) ≤
       200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 430000) ^ m := by
   have hp1 : p ≤ 1 := hp.trans (by norm_num)
   exact (tvDist_memoryLaw_eq hp0 hp1 hh (hhp.trans hp1) dec).trans_le

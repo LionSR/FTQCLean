@@ -30,7 +30,7 @@ namespace Streaming
 
 namespace Comparison
 
-open ToggleLaw (indicator)
+open SignedNoise (ind)
 open Filter
 open scoped Topology
 
@@ -38,10 +38,11 @@ variable {p ε : ℝ}
 
 theorem opposite {Ω : Type} [Fintype Ω] {μ : Ω → ℝ} (pos : ∀ s, 0 ≤ μ s)
     (total : ∑ s, μ s = 1) (A B E : Ω → Prop) [DecidablePred B]
-    (ha : ∑ s, μ s * indicator (¬A s) < ε / 2) (hb : ∑ s with B s, μ s ≤ ε / 2)
-    (he : ∀ s, A s → ¬B s → E s) : 1 - ε < ∑ s, μ s * indicator (E s) := by
+    (ha : ∑ s, μ s * SignedNoise.ind (¬A s) < ε / 2) (hb : ∑ s with B s, μ s ≤ ε / 2)
+    (he : ∀ s, A s → ¬B s → E s) : 1 - ε < ∑ s, μ s * SignedNoise.ind (E s) := by
   have point (s : Ω) :
-      μ s ≤ μ s * indicator (¬A s) + (if B s then μ s else 0) + μ s * indicator (E s) := by
+      μ s ≤ μ s * SignedNoise.ind (¬A s) +
+          (if B s then μ s else 0) + μ s * SignedNoise.ind (E s) := by
     have hn (P : Prop) := mul_nonneg (pos s) (ToggleLaw.unit P).1
     by_cases h : B s
     · rw [ite_eq_left h]
@@ -57,11 +58,12 @@ theorem opposite {Ω : Type} [Fintype Ω] {μ : Ω → ℝ} (pos : ∀ s, 0 ≤ 
   linarith
 
 theorem independent {I : Type} [Fintype I] [DecidableEq I] (hp : 0 < p) (hu : p ≤ 1) :
-    IsLocalStochastic (pathLaw (id : Finset I → _) (faultWeight (fun _ => p))) (fun _ => p) := by
-  have e : pathLaw (id : Finset I → _) (faultWeight (fun _ => p)) =
+    IsLocalStochastic (fiberWeight (id : Finset I → _) (faultWeight (fun _ => p))) (fun _ => p) :=
+        by
+  have e : fiberWeight (id : Finset I → _) (faultWeight (fun _ => p)) =
       faultWeight (fun _ => p) := by
     funext s
-    simp [pathLaw, sum_filter]
+    simp [fiberWeight, sum_filter]
   rw [e]
   exact isLocalStochastic_faultWeight (fun _ => hp.le) (fun _ => hu)
 
@@ -96,7 +98,7 @@ theorem successful {hk : 0 < k} (S : Finset (Timed.Space K r n k))
 noncomputable def separation (hk : 0 < k) (i : RowIndex K r (Timed.Pad.width n) k)
     (b : ℕ) (p : ℝ) :=
   ∑ S : Finset (Timed.Space K r n k), faultWeight (fun _ => p) S *
-    indicator (overflow i b S ∧ exact_draw K r n hk S)
+    SignedNoise.ind (overflow i b S ∧ exact_draw K r n hk S)
 
 /-- The physical draw, including all the gates outside the selected
 preparation, is common to both assertions. No postselection. -/

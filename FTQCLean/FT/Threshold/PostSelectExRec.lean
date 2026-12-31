@@ -67,16 +67,6 @@ open Finset
 
 namespace PostSelect
 
-/-- The point mass at `o`. -/
-def dirac {Out : Type*} [DecidableEq Out] (o x : Out) : ℝ :=
-  if x = o then 1 else 0
-
-/-- The point mass is a probability distribution. -/
-theorem isProbDist_dirac {Out : Type*} [Fintype Out] [DecidableEq Out] (o : Out) :
-    IsProbDist (dirac o) where
-  nonneg x := by unfold dirac; split_ifs <;> norm_num
-  sum_eq_one := by simp [dirac]
-
 /-- A sum over the members of a filter is at most the sums over the filters of two families of
 predicates, if every member satisfies one of them. -/
 theorem sum_filter_le_sum_add_sum {β ι κ : Type*} [Fintype ι] [Fintype κ] {s : Finset β}
@@ -245,23 +235,23 @@ variable [Fintype Out] [DecidableEq Out]
 used attempts. -/
 noncomputable def toNoisy (N : ℕ) [NeZero N] : NoisyCircuit (E.Site N) Out where
   Real Φ := {r : U × (E.Site N → F) // ∀ x ∉ Φ, r.2 x = 0}
-  out r := dirac (E.out r.val.1 (E.pull r.val.2 (E.used r.val.2)))
-  ideal := dirac E.ideal
-  isProbDist_out _ := isProbDist_dirac _
-  isProbDist_ideal := isProbDist_dirac _
+  out r := pointDistOn (E.out r.val.1 (E.pull r.val.2 (E.used r.val.2)))
+  ideal := pointDistOn E.ideal
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty r := by
     have h : r.val.2 = 0 := funext fun x => r.property x (notMem_empty x)
     rw [h]
-    exact congrArg dirac (E.out_zero _)
+    exact congrArg pointDistOn (E.out_zero _)
 
 /-- **The simulated location**: one location whose realizations without fault have the ideal
 outcome and whose faulty realizations have any outcome. -/
 def logical (o : Out) : NoisyCircuit Unit Out where
   Real Φ := {e : Out // Φ = ∅ → e = o}
-  out e := dirac e.val
-  ideal := dirac o
-  isProbDist_out _ := isProbDist_dirac _
-  isProbDist_ideal := isProbDist_dirac _
+  out e := pointDistOn e.val
+  ideal := pointDistOn o
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty e := by rw [e.property rfl]
 
 end Noisy

@@ -227,7 +227,7 @@ theorem carries (l : Source A) (f : ℕ → Φ) :
     Carries (zeroOp l.gates) (Code.run G f (C.controls l)) G.word := by
   induction l generalizing f with
   | nil =>
-    change Carries (1 : Quantum.Op A) ([] : List (Quantum.Op (A ⊕ B))) G.word
+    change Carries (1 : QubitOp A) ([] : List (QubitOp (A ⊕ B))) G.word
     simp [Carries, total]
   | cons a l ih =>
     change Carries (zeroOp (a.gates ++ Source.gates l)) (Code.run G f (C.layer a ++ C.controls l))
@@ -255,7 +255,7 @@ theorem drift {S : Finset A} {x : B → F2} (hx : G.Shifts x S) (l : Source A)
     Drift S (zeroOp l.gates) (Code.run G f (C.controls l)) x := by
   induction l generalizing f with
   | nil =>
-    change Drift S (1 : Quantum.Op A) ([] : List (Quantum.Op (A ⊕ B))) x
+    change Drift S (1 : QubitOp A) ([] : List (QubitOp (A ⊕ B))) x
     exact Drift.of_carries _ (by simp [Carries, total])
   | cons a l ih =>
     change Drift S (zeroOp (a.gates ++ Source.gates l))

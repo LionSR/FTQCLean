@@ -36,7 +36,7 @@ theorem counts (hT : 0 < T) (hk : 0 < k) :
     faults (interval T k) = T ∧ qubits (interval T k) = k ∧ occasions (interval T k) = 1 := by
   cases T with
   | zero => omega
-  | succ v => simp [faults, interval, qubits, occasions, event, hk.ne']
+  | succ v => simp [faults, interval, qubits, occasions, Nat.nz, hk.ne']
 
 theorem repeat_iff (hT : 0 < T) :
     Returns F2 g ((interval T k).map (stage ι)) ↔

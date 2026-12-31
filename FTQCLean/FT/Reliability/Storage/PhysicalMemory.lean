@@ -34,7 +34,7 @@ noncomputable def failure (enc dec : B × I ≃ Pattern G × Fin n) (p : ℝ) :
     ℕ → (B → B × I) → ℝ
   | 0, z => if ∃ j, ∀ b, z b = (b, j) then 0 else 1
   | t + 1, z =>
-      ∑ e, mass (coin p) e * failure enc dec p t (fun b ↦ step enc dec e (z b))
+      ∑ e, productWeight (coin p) e * failure enc dec p t (fun b ↦ step enc dec e (z b))
 
 theorem failure_le_one (enc dec : B × I ≃ Pattern G × Fin n)
     {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (t : ℕ) (z : B → B × I) :
@@ -45,8 +45,9 @@ theorem failure_le_one (enc dec : B × I ≃ Pattern G × Fin n)
     split <;> norm_num
   | succ t ih =>
     rw [failure]
-    refine le_trans (sum_le_sum (g := mass (coin p)) (fun e _ ↦ ?_)) (sum_mass (coin_sum p)).le
-    exact mul_le_of_le_one_right (mass_nonneg (coin_nonneg h0 h1) e) (ih _)
+    refine le_trans (sum_le_sum (g := productWeight (coin p)) (fun e _ ↦ ?_))
+      (sum_productWeight (coin_sum p)).le
+    exact mul_le_of_le_one_right (productWeight_nonneg (coin_nonneg h0 h1) e) (ih _)
 
 namespace Frame
 
@@ -89,12 +90,12 @@ theorem failure_le_risk (h0 : 0 ≤ p) (h1 : p ≤ 1) (hv : ∀ y, 0 < v y)
     let z := order (A.input θ) n i
     rw [failure, Trial.risk, ← Equiv.sum_comp (flip (F.base z.1))]
     refine sum_le_sum fun y _ ↦ ?_
-    change mass (coin p) (flip (F.base z.1) y) *
+    change productWeight (coin p) (flip (F.base z.1) y) *
       failure enc dec p t (fun b ↦ step enc dec (flip (F.base z.1) y) (b, i)) ≤
-      mass (coin p) (flip (F.base z.1) y) *
+      productWeight (coin p) (flip (F.base z.1) y) *
       (if F.bad z.1 y then 1 else (A.process θ F.bad n).risk t
         ((order A.output n).symm (F.classOf y, z.2)))
-    apply mul_le_mul_of_nonneg_left _ (mass_nonneg (coin_nonneg h0 h1) _)
+    apply mul_le_mul_of_nonneg_left _ (productWeight_nonneg (coin_nonneg h0 h1) _)
     split
     · exact failure_le_one _ _ h0 h1 _ _
     · next hy =>

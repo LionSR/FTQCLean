@@ -37,7 +37,7 @@ variable {J K Q U V E : Type} {r : ℕ}
 
 section Block
 
-theorem select_entry (H : Quantum.Op (Q ⊕ U)) (z y : U → F2) (d e : Q → F2) :
+theorem select_entry (H : QubitOp (Q ⊕ U)) (z y : U → F2) (d e : Q → F2) :
     (select Q z * H * (select Q y)ᴴ) d e = H (Sum.elim d z) (Sum.elim e y) := by
   simp [Matrix.mul_apply, select, ite_mul, mul_ite]
 
@@ -49,7 +49,7 @@ theorem select_iso (y : U → F2) : select Q y * (select Q y)ᴴ = 1 := by
 
 /-- An arbitrary block between two ancilla words acts only on the
 data support of the joint operator. -/
-theorem select_support {H : Quantum.Op (Q ⊕ U)} {S : Finset Q}
+theorem select_support {H : QubitOp (Q ⊕ U)} {S : Finset Q}
     (h : H.IsSupportedOn (S.disjSum univ)) (z y : U → F2) :
     (select Q z * H * (select Q y)ᴴ).IsSupportedOn S := by
   constructor
@@ -157,7 +157,7 @@ variable [Fintype J] [Fintype K] [Fintype V]
 
 /-- A post-measurement error on the paid data qubits consumes no
 further decoder locations. -/
-theorem left_allowed {M H : Quantum.Op Q} (hm : c.allows p a b M)
+theorem left_allowed {M H : QubitOp Q} (hm : c.allows p a b M)
     (hh : H.IsSupportedOn (damaged c.ok)) : c.allows p a b (H * M) := by
   have hs := LocGadget.isSupportedOn_mem_span_pauli hh
   clear hh

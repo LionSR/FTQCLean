@@ -164,7 +164,7 @@ variable {n m : ℕ} {i j : Fin n}
 
 namespace Frame
 
-theorem pair_move (h : i ≠ j) (a : Frame n m) (K : Op (Patches m)) :
+theorem pair_move (h : i ≠ j) (a : Frame n m) (K : QubitOp (Patches m)) :
     lift i j K * a.part ((univ.erase i).erase j) =
       a.part ((univ.erase i).erase j) * lift i j K := by
   apply Frame.part_move
@@ -175,7 +175,7 @@ theorem pair_move (h : i ≠ j) (a : Frame n m) (K : Op (Patches m)) :
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, onPatch_lift_comm h hk.2.1 hk.1]
 
 theorem lift_act (h : i ≠ j) (a : Frame n m) (b : Sheet m)
-    {K V : Op (Patches m)} (e : Scales (K * pa (a.pair i j)) (pa b * V)) :
+    {K V : QubitOp (Patches m)} (e : Scales (K * pa (a.pair i j)) (pa b * V)) :
     Scales (lift i j K * a.op) ((a.place i j b).op * lift i j V) := by
   rw [Frame.part_pair h a, place_op h, Matrix.mul_assoc, ← pair_move h,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc (lift i j (pa _)), lift_mul h, lift_mul h]
@@ -194,19 +194,19 @@ theorem single_drop (a : Frame n m) (i : Fin n) (b : Single m) :
   intro k hk
   exact Function.update_of_ne (mem_erase.mp hk).1 _ _
 
-theorem single_move (a : Frame n m) (i : Fin n) (K : Op (SurfaceQubit m)) :
+theorem single_move (a : Frame n m) (i : Fin n) (K : QubitOp (SurfaceQubit m)) :
     onPatch i K * a.part (univ.erase i) = a.part (univ.erase i) * onPatch i K :=
   a.part_move _ _ (fun _ hk => onPatch_comm (Ne.symm (mem_erase.mp hk).1) _ _)
 
 theorem single_eq (a : Frame n m) (i : Fin n) (b : Single m)
-    {K V : Op (SurfaceQubit m)} {c : ℂ} (e : K * pa (a i) = c • (pa b * V)) :
+    {K V : QubitOp (SurfaceQubit m)} {c : ℂ} (e : K * pa (a i) = c • (pa b * V)) :
     onPatch i K * a.op = c • ((a.set i b).op * onPatch i V) := by
   rw [single_drop, op, part_single a (mem_univ i), Matrix.mul_assoc, ← single_move,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc (onPatch i (pa _)), onPatch_mul, onPatch_mul]
   rw [e, onPatch_smul, Matrix.smul_mul]
 
 theorem single_act (a : Frame n m) (i : Fin n) (b : Single m)
-    {K V : Op (SurfaceQubit m)} (e : Scales (K * pa (a i)) (pa b * V)) :
+    {K V : QubitOp (SurfaceQubit m)} (e : Scales (K * pa (a i)) (pa b * V)) :
     Scales (onPatch i K * a.op) ((a.set i b).op * onPatch i V) := by
   obtain ⟨c, eq⟩ := e
   exact ⟨c, a.single_eq i b eq⟩

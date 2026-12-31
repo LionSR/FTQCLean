@@ -203,7 +203,7 @@ end Optimality
 section ChoiAndFid
 
 /-- The unnormalized Choi matrix `J(Φ) = ∑_{i, j} |i⟩⟨j| ⊗ Φ(|i⟩⟨j|)` of `Φ`. -/
-noncomputable def choiM (Φ : M2 → M2) : M4 :=
+noncomputable def choiM (Φ : M2 → M2) : TwoQubitMat :=
   ∑ i : Fin 2, ∑ j : Fin 2, single i j 1 ⊗ₖ Φ (single i j 1)
 
 theorem choiM_apply (Φ : M2 → M2) (p q : Fin 2 × Fin 2) :
@@ -259,14 +259,15 @@ theorem entFid_eq_bell_quadForm (Φ : M2 → M2) :
 and `Tr(choiM Φ) = 2` via `|bell⟩⟨bell| ≤ 2 I₄`. -/
 theorem re_entFid_le_one_of_choiM {Φ : M2 → M2} (hCP : (choiM Φ).PosSemidef)
     (hTr : (choiM Φ).trace = 2) : (entFid Φ).re ≤ 1 := by
-  have hdiff : ((2 : ℂ) • (1 : M4) - Matrix.vecMulVec bellVec (star bellVec)).PosSemidef := by
+  have hdiff : ((2 : ℂ) • (1 : TwoQubitMat) - Matrix.vecMulVec bellVec (star bellVec)).PosSemidef :=
+      by
     rw [Matrix.posSemidef_iff_dotProduct_mulVec]
     refine ⟨?_, fun x => ?_⟩
-    · have h1 : ((2 : ℂ) • (1 : M4)).IsHermitian := by
+    · have h1 : ((2 : ℂ) • (1 : TwoQubitMat)).IsHermitian := by
         simp [Matrix.IsHermitian]
       exact h1.sub (Matrix.posSemidef_vecMulVec_self_star bellVec).isHermitian
     · have hquad :
-          star x ⬝ᵥ (((2 : ℂ) • (1 : M4) -
+          star x ⬝ᵥ (((2 : ℂ) • (1 : TwoQubitMat) -
               Matrix.vecMulVec bellVec (star bellVec)) *ᵥ x) =
             2 * (star x ⬝ᵥ x) - (star x ⬝ᵥ bellVec) * (star bellVec ⬝ᵥ x) := by
         rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
@@ -334,7 +335,7 @@ theorem exists_krausFamily_of_choiM (Φ : M2 →ₗ[ℂ] M2) (hCP : (choiM Φ).P
     (hTP : partialTraceRight (choiM Φ) = 1) :
     ∃ K : KrausFamily (Fin 2) (Fin 2), K.IsTP ∧ K.map = Φ := by
   classical
-  let S : M4 := CFC.sqrt (choiM Φ)
+  let S : TwoQubitMat := CFC.sqrt (choiM Φ)
   have hS_psd : S.PosSemidef := Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg (choiM Φ))
   have hS_herm : Sᴴ = S := hS_psd.isHermitian.eq
   have hSS : S * Sᴴ = choiM Φ := by

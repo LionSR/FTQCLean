@@ -26,7 +26,7 @@ variable {κ : Type*} [Fintype κ] {a : κ → ℕ}
 
 /-- The product X-basis change on a finite register. -/
 def walsh (κ : Type*) [Fintype κ] : Matrix (κ → F2) (κ → F2) ℂ :=
-  Matrix.of fun x y => unit (Fintype.card κ) * sign x y
+  Matrix.of fun x y => unit (Fintype.card κ) * F2.sign ℂ (x ⬝ᵥ y)
 
 theorem walsh_entry (x y : κ → F2) :
     walsh κ x y = ∏ j, (unit 1 * (-1 : ℂ) ^ (x j * y j).val) := by
@@ -37,7 +37,7 @@ theorem walsh_unitary [DecidableEq κ] : (walsh κ)ᴴ * walsh κ = 1 := by
   ext x y
   have he (b : κ → F2) : star (walsh κ b x) * walsh κ b y =
       unit (Fintype.card κ) * unit (Fintype.card κ) * (-1 : ℂ) ^ (b ⬝ᵥ (x + y)).val := by
-    rw [walsh, Matrix.of_apply, Matrix.of_apply, sign, sign, star_mul, unit_real,
+    rw [walsh, Matrix.of_apply, Matrix.of_apply, F2.sign, F2.sign, star_mul, unit_real,
       star_pow, star_neg, star_one, dotProduct_add, F2.neg_one_pow_val_add]
     ring
   have hx : x + y = 0 ↔ x = y := by
@@ -57,8 +57,8 @@ theorem parity_dot (x : Wires a → F2) (b : κ → F2) :
   simp only [dotProduct, Wires, Fintype.sum_sigma, parity, sum_mul, copies]
 
 theorem sign_copies (x : Wires a → F2) (b : κ → F2) :
-    sign x (copies a b) = sign (parity a x) b := by
-  rw [sign, parity_dot, sign]
+    F2.sign ℂ (x ⬝ᵥ copies a b) = F2.sign ℂ (parity a x ⬝ᵥ b) := by
+  rw [F2.sign, parity_dot, F2.sign]
 
 theorem wires_card (a : κ → ℕ) : Fintype.card (Wires a) = ∑ j, a j := by
   simp [Wires, Fintype.card_sigma]

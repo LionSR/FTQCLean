@@ -67,7 +67,7 @@ theorem uniform_threshold :
           (∀ ω : Ω, Clock.Executes hn K (Timing.ticks K r) k (driver path L ω)
             (root path L ω) (P.compile selectSite) 0 (evaluate path L hn P ω)) ∧
           ∀ (μ : Ω → ℝ) (p : Location K r n k → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ rate) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               let actual := output path L hn P μ ψ

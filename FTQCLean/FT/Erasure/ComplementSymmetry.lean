@@ -83,7 +83,7 @@ theorem ComplementSymmetric.mean (h : ComplementSymmetric X u) (f : Finset ι �
 
 theorem ComplementSymmetric.parallel (h : ComplementSymmetric X u)
     (κ : Type) [Fintype κ] [DecidableEq κ] :
-    ComplementSymmetric (PatternLoss.parallel κ X) (productWeight κ u) := by
+    ComplementSymmetric (PatternLoss.parallel κ X) (DiscreteEntropy.iid (M := κ) u) := by
   rw [complementSymmetric_iff]
   intro T
   unfold supportGap

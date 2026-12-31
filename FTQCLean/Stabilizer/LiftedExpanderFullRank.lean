@@ -105,7 +105,7 @@ omit [DecidableEq G] [Fintype mA] [DecidableEq mA] [DecidableEq nA] in
 `j_ℓ c ∈ C(A)`"; review §4.3, L557–558). -/
 theorem blockMatrix_mulVec_const (A : mA → nA → (G → F2)) (c : nA → F2) (i : mA) (g : G) :
     (blockMatrix A *ᵥ fun p => c p.1) (i, g) = (augMatrix A *ᵥ c) i := by
-  simp only [mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix, augMatrix, augmentation,
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix, augMatrix, F2.parity,
     Matrix.of_apply, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ => ?_
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft g)) _ _ fun h => rfl
@@ -115,7 +115,7 @@ omit [DecidableEq G] [Fintype nA] [DecidableEq mA] [DecidableEq nA] in
 (Panteleev–Kalachev, arXiv:2012.04068v2, §V; review §4.3, L557–558). -/
 theorem blockMatrix_transpose_mulVec_const (A : mA → nA → (G → F2)) (c : mA → F2) (j : nA)
     (g : G) : ((blockMatrix A)ᵀ *ᵥ fun p => c p.1) (j, g) = ((augMatrix A)ᵀ *ᵥ c) j := by
-  simp only [mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix, augMatrix, augmentation,
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix, augMatrix, F2.parity,
     transpose_apply, Matrix.of_apply, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ => ?_
   exact Fintype.sum_equiv (Equiv.mulRight g⁻¹) _ _ fun h => by

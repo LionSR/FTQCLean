@@ -82,6 +82,8 @@ open scoped Matrix.Norms.L2Operator
 
 namespace SolovayKitaev
 
+open Universality (quatMat)
+
 /-! ### Counting words -/
 
 section Counting
@@ -444,8 +446,8 @@ theorem inv_two_mul_le_norm_gridSU_sub (K : ℕ) {k k' : Fin 3 → Fin K} (hkk :
     1 / (2 * (K : ℝ)) ≤ ‖((gridSU K k : SU[F2]) : Matrix F2 F2 ℂ) - gridSU K k'‖ := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hkk
   have hK : (0 : ℝ) < K := by exact_mod_cast Fin.pos (k i)
-  change 1 / (2 * (K : ℝ)) ≤ ‖quatToMat (gridQuat K k) - quatToMat (gridQuat K k')‖
-  rw [← quatToMat_sub, norm_quatToMat]
+  change 1 / (2 * (K : ℝ)) ≤ ‖quatMat (gridQuat K k) - quatMat (gridQuat K k')‖
+  rw [← quatMat_sub, norm_quatMat]
   -- one imaginary coordinate differs by at least `1 / (2 K)`
   have hcoord : 1 / (2 * (K : ℝ)) ≤ |quatCoord K k i - quatCoord K k' i| := by
     have hne : ((k i : ℕ) : ℤ) ≠ ((k' i : ℕ) : ℤ) := by exact_mod_cast fun h => hi (Fin.ext h)

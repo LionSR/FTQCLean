@@ -797,7 +797,7 @@ theorem gramDecodes_of_det [Finite Out] (C : STower.Circuit Out)
   intro ξ hξ ξ' hξ'
   refine ⟨gramQ (readQ (towerS C L)) ξ ξ' o, fun o' => ?_⟩
   rw [bornLaw_eq_point C hdet]
-  unfold PauliFrame.pointDistOn
+  unfold pointDistOn
   split_ifs with h
   · rw [h, Complex.ofReal_one, mul_one]
   · rw [Complex.ofReal_zero, mul_zero]

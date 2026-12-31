@@ -26,8 +26,8 @@ variable {A A' B B' X K S U V W Y : Type}
 
 /-- Arithmetic mean form of the bound on an inner product. -/
 theorem bracket_le [Fintype X] (f g : X → ℂ) :
-    ‖bracket f g‖ ≤ (energy f + energy g) / 2 := by
-  rw [energy, energy, ← sum_add_distrib,sum_div]
+    ‖bracket f g‖ ≤ (vecNormSq f + vecNormSq g) / 2 := by
+  rw [vecNormSq_eq_sum_norm_sq, vecNormSq_eq_sum_norm_sq, ← sum_add_distrib,sum_div]
   refine (norm_sum_le _ _).trans (sum_le_sum fun x _ => ?_)
   rw [norm_mul,Complex.norm_conj]
   linarith only [sq_nonneg (‖f x‖ - ‖g x‖)]
@@ -54,14 +54,14 @@ theorem overlap_slice [Fintype U] [Fintype V] (hd : D.IsTP) (he : E.IsTP)
   let T := D.Index × E.Index × K
   let f (u : U) (p : T) := E.op p.2.1 p.2.2 (a u) * z u p.1
   let g (v : V) (p : T) := D.op p.1 p.2.2 (b v) * w v p.2.1
-  have hz : energy (fun p => ∑ u, f u p) = ∑ u, ∑ j, ‖z u j‖ ^ 2 := by
-    simp only [energy,T]
+  have hz : vecNormSq (fun p => ∑ u, f u p) = ∑ u, ∑ j, ‖z u j‖ ^ 2 := by
+    simp only [vecNormSq_eq_sum_norm_sq,T]
     rw [Fintype.sum_prod_type,sum_comm (s := (univ : Finset U))]
     refine sum_congr rfl fun j _ => ?_
     rw [Fintype.sum_prod_type]
     exact isometry he a ha (fun u => z u j)
-  have hw : energy (fun p => ∑ v, g v p) = ∑ v, ∑ k, ‖w v k‖ ^ 2 := by
-    simp only [energy,T]
+  have hw : vecNormSq (fun p => ∑ v, g v p) = ∑ v, ∑ k, ‖w v k‖ ^ 2 := by
+    simp only [vecNormSq_eq_sum_norm_sq,T]
     simp only [Fintype.sum_prod_type]
     rw [sum_comm,sum_comm (s := (univ : Finset V))]
     exact sum_congr rfl fun k _ => isometry hd b hb (fun v => w v k)
@@ -96,7 +96,7 @@ variable {e : X ≃ A × B} {f : X ≃ A' × B'} (H : Regions e f U V W Y)
 include H in
 theorem overlap_pull [Fintype A] [Fintype A'] (hd : D.IsTP) (he : E.IsTP)
     (z : S × A × D.Index → ℂ) (r : S × A' × E.Index → ℂ) :
-    ‖bracket (pull e D z) (pull f E r)‖ ≤ Fintype.card W * ((energy z + energy r) / 2) := by
+    ‖bracket (pull e D z) (pull f E r)‖ ≤ Fintype.card W * ((vecNormSq z + vecNormSq r) / 2) := by
   let := Fintype.ofFinite Y
   let := Fintype.ofFinite U
   let := Fintype.ofFinite V
@@ -126,7 +126,7 @@ theorem overlap_pull [Fintype A] [Fintype A'] (hd : D.IsTP) (he : E.IsTP)
       (fun _ _ h => (Prod.mk.inj (H.seenRight.injective h)).2)
       (fun _ _ h => (Prod.mk.inj (H.seenLeft.injective h)).2)
       (fun u j => z (s,H.lostLeft (y,u),j)) (fun v k => r (s,H.lostRight (y,v),k))
-  simp only [bracket,energy,Fintype.sum_prod_type]
+  simp only [bracket,vecNormSq_eq_sum_norm_sq,Fintype.sum_prod_type]
   rw [← sum_add_distrib,sum_div,mul_sum]
   exact (norm_sum_le _ _).trans (sum_le_sum fun s _ => one s)
 
@@ -137,7 +137,7 @@ include H in
 a purification with an arbitrary environment. -/
 theorem response_overlap (hd : D.IsTP) (he : E.IsTP) (u : S × X × K → ℂ) :
     ‖bracket (response e D u) (response f E u)‖ ≤
-      Fintype.card W * (Fintype.card K * energy u) := by
+      Fintype.card W * (Fintype.card K * vecNormSq u) := by
   let := Fintype.ofFinite Y
   let := Fintype.ofFinite U
   let := Fintype.ofFinite V

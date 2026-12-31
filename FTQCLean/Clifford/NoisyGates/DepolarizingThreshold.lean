@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.NoisyGates.WorstCaseNoiseUpper
+import FTQCLean.ForMathlib.Analysis.PiDivEight
 
 /-!
 # Exact depolarizing and `T`-gate noise thresholds for one-qubit Clifford mixtures
@@ -1162,10 +1163,8 @@ theorem pU_T_le : pU (rzGate (Real.pi / 4)) ≤ (2 - Real.sqrt 2) / 4 := by
   have hq_sq : ∑ j, q j ^ 2 = 1 := by
     simp only [q, v4, Fin.sum_univ_four, sq, mul_zero, add_zero]
     simpa [sq] using Real.cos_sq_add_sin_sq (Real.pi / 8)
-  have hcos_sq : Real.cos (Real.pi / 8) ^ 2 = (2 + Real.sqrt 2) / 4 := by
-    have h1 := Real.cos_two_mul (Real.pi / 8)
-    rw [show 2 * (Real.pi / 8) = Real.pi / 4 by ring, Real.cos_pi_div_four] at h1
-    linarith
+  have hcos_sq : Real.cos (Real.pi / 8) ^ 2 = (2 + Real.sqrt 2) / 4 :=
+    Real.cos_pi_div_eight_sq
   have hsin_cos : Real.cos (Real.pi / 8) * Real.sin (Real.pi / 8) = Real.sqrt 2 / 4 := by
     have h1 := Real.sin_two_mul (Real.pi / 8)
     rw [show 2 * (Real.pi / 8) = Real.pi / 4 by ring, Real.sin_pi_div_four] at h1

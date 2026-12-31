@@ -107,10 +107,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 private def mixBits (T : Finset ι) (a u : ι → F2) : ι → F2 :=
   fun i => if i ∈ T then a i else u i
 
-/-- Restrict a bitstring to `T` (zero outside `T`). -/
-private def restrBits (T : Finset ι) (a : ι → F2) : ι → F2 :=
-  fun i => if i ∈ T then a i else 0
-
 /-- The set of bitstrings supported on `T` (vanishing outside `T`). -/
 private def suppBits (T : Finset ι) : Finset (ι → F2) :=
   univ.filter fun u => ∀ i, i ∉ T → u i = 0
@@ -120,8 +116,8 @@ private theorem mem_suppBits {T : Finset ι} {u : ι → F2} :
   simp [suppBits]
 
 private theorem restrBits_mem_suppBits (T : Finset ι) (a : ι → F2) :
-    restrBits T a ∈ suppBits T := by
-  rw [mem_suppBits]; intro i hi; simp [restrBits, hi]
+    F2.restrict T a ∈ suppBits T := by
+  rw [mem_suppBits]; intro i hi; simp [F2.restrict, hi]
 
 private theorem mixBits_compl (T : Finset ι) (a u : ι → F2) :
     mixBits Tᶜ a u = mixBits T u a := by
@@ -393,28 +389,28 @@ private theorem marginalOp_apply (ψ : (ι → F2) → ℂ) (T : Finset ι) (a b
     swap
     · exact absurd ((huniq (a + b) hab_mem).2 rfl) h
     congr 1
-    refine sum_bij (fun d _ => restrBits Tᶜ d) (fun d _ => restrBits_mem_suppBits Tᶜ d)
+    refine sum_bij (fun d _ => F2.restrict Tᶜ d) (fun d _ => restrBits_mem_suppBits Tᶜ d)
       (fun d₁ hd₁ d₂ hd₂ h => ?_) (fun u hu => ⟨mixBits T a u, ?_, ?_⟩) (fun d hd => ?_)
     · simp only [mem_filter, mem_univ, true_and] at hd₁ hd₂
       funext i
       by_cases hi : i ∈ T
       · rw [← hd₁ i hi, ← hd₂ i hi]
-      · have := congrFun h i; simpa [restrBits, hi] using this
+      · have := congrFun h i; simpa [F2.restrict, hi] using this
     · simp only [mem_filter, mem_univ, true_and]
       intro i hi; simp [mixBits, hi]
     · funext i; by_cases hi : i ∈ T
-      · simp [restrBits, hi, mem_suppBits.1 hu i (by simp [hi])]
-      · simp [restrBits, mixBits, hi]
+      · simp [F2.restrict, hi, mem_suppBits.1 hu i (by simp [hi])]
+      · simp [F2.restrict, mixBits, hi]
     · simp only [mem_filter, mem_univ, true_and] at hd
-      have hd1 : d = mixBits T a (restrBits Tᶜ d) := by
+      have hd1 : d = mixBits T a (F2.restrict Tᶜ d) := by
         funext i; by_cases hi : i ∈ T
         · simp [mixBits, hi, hd i hi]
-        · simp [mixBits, restrBits, hi]
-      have hd2 : d + (a + b) = mixBits T b (restrBits Tᶜ d) := by
+        · simp [mixBits, F2.restrict, hi]
+      have hd2 : d + (a + b) = mixBits T b (F2.restrict Tᶜ d) := by
         funext i; by_cases hi : i ∈ T
         · simp only [Pi.add_apply, mixBits, hi, ↓reduceIte, ← hd i hi]
           rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
-        · simp only [Pi.add_apply, mixBits, restrBits, mem_compl, hi, not_false_eq_true,
+        · simp only [Pi.add_apply, mixBits, F2.restrict, mem_compl, hi, not_false_eq_true,
             ↓reduceIte, hagree i hi, CharTwo.add_self_eq_zero, add_zero]
       rw [← hd1, ← hd2]
   · refine sum_eq_zero fun x hx => ?_
@@ -488,38 +484,38 @@ private theorem marginalOp_mulVec {ψ : (ι → F2) → ℂ} {d' : ℕ} {T : Fin
       else 0) * ψ b =
       ∑ x ∈ suppBits T, (2 : ℂ) ^ T.card *
         (∑ u ∈ suppBits Tᶜ, ψ (mixBits T a u) * star (ψ (x + u))) *
-          ψ (x + restrBits Tᶜ a) := by
+          ψ (x + F2.restrict Tᶜ a) := by
     simp only [ite_mul, zero_mul, sum_ite, sum_const_zero, add_zero]
-    refine sum_bij (fun b _ => restrBits T b) (fun b _ => restrBits_mem_suppBits T b)
-      (fun b₁ hb₁ b₂ hb₂ h => ?_) (fun x hx => ⟨x + restrBits Tᶜ a, ?_, ?_⟩) (fun b hb => ?_)
+    refine sum_bij (fun b _ => F2.restrict T b) (fun b _ => restrBits_mem_suppBits T b)
+      (fun b₁ hb₁ b₂ hb₂ h => ?_) (fun x hx => ⟨x + F2.restrict Tᶜ a, ?_, ?_⟩) (fun b hb => ?_)
     · simp only [mem_filter, mem_univ, true_and] at hb₁ hb₂
       funext i; by_cases hi : i ∈ T
-      · have := congrFun h i; simpa [restrBits, hi] using this
+      · have := congrFun h i; simpa [F2.restrict, hi] using this
       · rw [← hb₁ i hi, ← hb₂ i hi]
     · simp only [mem_filter, mem_univ, true_and]
-      intro i hi; simp [restrBits, hi, mem_suppBits.1 hx i hi]
+      intro i hi; simp [F2.restrict, hi, mem_suppBits.1 hx i hi]
     · funext i; by_cases hi : i ∈ T
-      · simp [restrBits, hi]
-      · simp [restrBits, hi, mem_suppBits.1 hx i hi]
+      · simp [F2.restrict, hi]
+      · simp [F2.restrict, hi, mem_suppBits.1 hx i hi]
     · simp only [mem_filter, mem_univ, true_and] at hb
-      have hb_eq : b = restrBits T b + restrBits Tᶜ a := by
+      have hb_eq : b = F2.restrict T b + F2.restrict Tᶜ a := by
         funext i; by_cases hi : i ∈ T
-        · simp [restrBits, hi]
-        · simp [restrBits, hi, hb i hi]
+        · simp [F2.restrict, hi]
+        · simp [F2.restrict, hi, hb i hi]
       congr 1
       · congr 1; refine sum_congr rfl fun u hu => ?_
-        rw [show mixBits T b u = restrBits T b + u by
+        rw [show mixBits T b u = F2.restrict T b + u by
           rw [← mixBits_eq_add_of_supp (restrBits_mem_suppBits T b) hu]
-          funext i; by_cases hi : i ∈ T <;> simp [mixBits, restrBits, hi]]
+          funext i; by_cases hi : i ∈ T <;> simp [mixBits, F2.restrict, hi]]
       · rw [← hb_eq]
   rw [hfilt]
   have h2ne : ((2 : ℂ) ^ Tᶜ.card) ≠ 0 := pow_ne_zero _ two_ne_zero
   have hswap : ∑ x ∈ suppBits T, (2 : ℂ) ^ T.card *
-        (∑ u ∈ suppBits Tᶜ, ψ (mixBits T a u) * star (ψ (x + u))) * ψ (x + restrBits Tᶜ a) =
+        (∑ u ∈ suppBits Tᶜ, ψ (mixBits T a u) * star (ψ (x + u))) * ψ (x + F2.restrict Tᶜ a) =
       (2 : ℂ) ^ (T.card - Tᶜ.card) *
         ∑ u ∈ suppBits Tᶜ, ψ (mixBits T a u) *
           ((2 : ℂ) ^ Tᶜ.card *
-            ∑ x ∈ suppBits T, star (ψ (x + u)) * ψ (x + restrBits Tᶜ a)) := by
+            ∑ x ∈ suppBits T, star (ψ (x + u)) * ψ (x + F2.restrict Tᶜ a)) := by
     have hpow : (2 : ℂ) ^ T.card = (2 : ℂ) ^ (T.card - Tᶜ.card) * (2 : ℂ) ^ Tᶜ.card := by
       rw [← pow_add, Nat.sub_add_cancel hle]
     simp_rw [hpow, mul_sum, sum_mul]
@@ -528,14 +524,14 @@ private theorem marginalOp_mulVec {ψ : (ι → F2) → ℂ} {d' : ℕ} {T : Fin
   rw [hswap]
   have hinner : ∀ u ∈ suppBits Tᶜ,
       ψ (mixBits T a u) *
-        ((2 : ℂ) ^ Tᶜ.card * ∑ x ∈ suppBits T, star (ψ (x + u)) * ψ (x + restrBits Tᶜ a)) =
-      if u = restrBits Tᶜ a then ψ (mixBits T a u) else 0 := fun u hu => by
+        ((2 : ℂ) ^ Tᶜ.card * ∑ x ∈ suppBits T, star (ψ (x + u)) * ψ (x + F2.restrict Tᶜ a)) =
+      if u = F2.restrict Tᶜ a then ψ (mixBits T a u) else 0 := fun u hu => by
     rw [sum_slices_eq_ite hnorm hpure hcard hu (restrBits_mem_suppBits Tᶜ a)]
     split_ifs <;> simp
-  rw [sum_congr rfl hinner, sum_ite_eq' (suppBits Tᶜ) (restrBits Tᶜ a)]
+  rw [sum_congr rfl hinner, sum_ite_eq' (suppBits Tᶜ) (F2.restrict Tᶜ a)]
   simp only [restrBits_mem_suppBits Tᶜ a, ↓reduceIte]
-  have ha_eq : mixBits T a (restrBits Tᶜ a) = a := by
-    funext i; by_cases hi : i ∈ T <;> simp [mixBits, restrBits, hi]
+  have ha_eq : mixBits T a (F2.restrict Tᶜ a) = a := by
+    funext i; by_cases hi : i ∈ T <;> simp [mixBits, F2.restrict, hi]
   rw [ha_eq]
 
 /-- Projector identity: `marginalOp ψ T * marginalOp ψ T = 2^{|T| - |Tᶜ|} • marginalOp ψ T`
@@ -576,26 +572,26 @@ private theorem marginalOp_mul_self {ψ : (ι → F2) → ℂ} {d' : ℕ} {T : F
         · simp
         · simp
       simp_rw [hcond, sum_ite, sum_const_zero, add_zero]
-      refine sum_bij (fun b _ => restrBits T b) (fun b _ => restrBits_mem_suppBits T b)
-        (fun b₁ hb₁ b₂ hb₂ h => ?_) (fun x hx => ⟨x + restrBits Tᶜ a, ?_, ?_⟩) (fun b hb => ?_)
+      refine sum_bij (fun b _ => F2.restrict T b) (fun b _ => restrBits_mem_suppBits T b)
+        (fun b₁ hb₁ b₂ hb₂ h => ?_) (fun x hx => ⟨x + F2.restrict Tᶜ a, ?_, ?_⟩) (fun b hb => ?_)
       · simp only [mem_filter, mem_univ, true_and] at hb₁ hb₂
         funext i; by_cases hi : i ∈ T
-        · have := congrFun h i; simpa [restrBits, hi] using this
+        · have := congrFun h i; simpa [F2.restrict, hi] using this
         · rw [← hb₁ i hi, ← hb₂ i hi]
       · simp only [mem_filter, mem_univ, true_and]
-        intro i hi; simp [restrBits, hi, mem_suppBits.1 hx i hi]
+        intro i hi; simp [F2.restrict, hi, mem_suppBits.1 hx i hi]
       · funext i; by_cases hi : i ∈ T
-        · simp [restrBits, hi]
-        · simp [restrBits, hi, mem_suppBits.1 hx i hi]
+        · simp [F2.restrict, hi]
+        · simp [F2.restrict, hi, mem_suppBits.1 hx i hi]
       · congr 1
         · congr 1; refine sum_congr rfl fun u hu => ?_
-          rw [show mixBits T b u = restrBits T b + u by
+          rw [show mixBits T b u = F2.restrict T b + u by
             rw [← mixBits_eq_add_of_supp (restrBits_mem_suppBits T b) hu]
-            funext i; by_cases hi : i ∈ T <;> simp [mixBits, restrBits, hi]]
+            funext i; by_cases hi : i ∈ T <;> simp [mixBits, F2.restrict, hi]]
         · congr 1; refine sum_congr rfl fun v hv => ?_
-          rw [show mixBits T b v = restrBits T b + v by
+          rw [show mixBits T b v = F2.restrict T b + v by
             rw [← mixBits_eq_add_of_supp (restrBits_mem_suppBits T b) hv]
-            funext i; by_cases hi : i ∈ T <;> simp [mixBits, restrBits, hi]]
+            funext i; by_cases hi : i ∈ T <;> simp [mixBits, F2.restrict, hi]]
     rw [hfilt]
     have hpow : (2 : ℂ) ^ T.card = (2 : ℂ) ^ (T.card - Tᶜ.card) * (2 : ℂ) ^ Tᶜ.card := by
       rw [← pow_add, Nat.sub_add_cancel hle]

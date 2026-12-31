@@ -81,21 +81,6 @@ end RecLaw
 
 section Input
 
-section Norm
-
-variable {m n : Type} [Fintype m] [Fintype n]
-
-/-- A matrix with orthonormal columns keeps the squared length of every vector. -/
-theorem sum_norm_sq_mulVec_of_isometry [DecidableEq n] {M : Matrix m n ℂ} (hM : Mᴴ * M = 1)
-    (v : n → ℂ) : ∑ x, ‖(M *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
-  have h : star (M *ᵥ v) ⬝ᵥ (M *ᵥ v) = star v ⬝ᵥ v := by
-    rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hM,
-      Matrix.one_mulVec]
-  exact_mod_cast (Matrix.star_dotProduct_self_eq_sum _).symm.trans (h.trans
-      (Matrix.star_dotProduct_self_eq_sum _))
-
-end Norm
-
 variable {Out : Type} (A : UCirc Out) {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀)
 
 /-- **The pure input encoded once more per level**: `ψ` at the level `0`, and at the level

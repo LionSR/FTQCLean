@@ -511,7 +511,7 @@ theorem MatrixTP.follow [DecidableEq Y] {M : J → Matrix Y X ℂ}
 theorem MatrixTP.start [DecidableEq Z] {M : J → Matrix Y X ℂ}
     (h : MatrixTP M) {V : Matrix X Z ℂ} (hV : Vᴴ * V = 1) :
     MatrixTP (fun j => M j * V) :=
-  afterMatrix_isTP (K := KrausFamily.mk J M) h hV
+  KrausFamily.IsTP.precomp (N := KrausFamily.mk J M) h hV
 
 theorem MatrixTP.put {M : J → Matrix X X ℂ} (h : MatrixTP M)
     {I : Type} [Fintype I] [DecidableEq I] (i : I) :
@@ -776,7 +776,7 @@ theorem terminal_wait_normal (q : FactoryWireCoverage.TerminalWait p I)
     refine ⟨_, (wire_tp p z.wire M h).start ha', ?_⟩
     intro j f
     have hc := z.wire.commutes_readPart (R := Unit) p (M j)
-      (ElementaryReplacement.coordinates I) f
+      (Fintype.univList I) f
     rw [readPart_complete] at hc
     simp only [terminalWaitBranch, FactoryTerminalClock.Slot.columns_terminal,
       ← Matrix.mul_assoc, hc.eq]

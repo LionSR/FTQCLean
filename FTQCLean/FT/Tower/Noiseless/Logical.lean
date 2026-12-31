@@ -151,7 +151,7 @@ structure IsLogical where
         ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
           ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)
   /-- The junk states of a gate fragment that is not a measurement have total squared norm `1`. -/
-  sum_gateJunk : ∀ k, ¬k.IsMeas → ∀ fin, ∑ t, nsq (gateJunk k fin t) = 1
+  sum_gateJunk : ∀ k, ¬k.IsMeas → ∀ fin, ∑ t, vecNormSq (gateJunk k fin t) = 1
   /-- The junk state of all the qubits of a measurement fragment. -/
   measJunk : ∀ k, Symp (Fin k.arity × G.B) F2 → ((G.gate k).Loc → F2) →
     (Fin k.arity × G.B ⊕ G.GAnc → F2) → ℂ
@@ -166,7 +166,7 @@ structure IsLogical where
   /-- The junk states of the records of a measurement read off as `b` have total squared norm
   `1`. -/
   sum_measJunk : ∀ k, k.IsMeas → ∀ fin b,
-    ∑ t with G.readout k fin t = b, nsq (measJunk k fin t) = 1
+    ∑ t with G.readout k fin t = b, vecNormSq (measJunk k fin t) = 1
   /-- The junk state of the ancillas of error correction. -/
   ecJunk : Symp G.B F2 → (G.ec.Loc → F2) → (G.EAnc → F2) → ℂ
   /-- **Error correction** maps the block encoded with a frame to the block encoded with the
@@ -175,7 +175,7 @@ structure IsLogical where
     junkMat Function.Embedding.inr (ecJunk f t)
       (encLoc G.ecBlk Sum.inr fun _ => enc (G.ecTrack f t))
   /-- The junk states of error correction have total squared norm `1`. -/
-  sum_ecJunk : ∀ f, ∑ t, nsq (ecJunk f t) = 1
+  sum_ecJunk : ∀ f, ∑ t, vecNormSq (ecJunk f t) = 1
 
 variable {Out : Type} (C : Circ Out)
 

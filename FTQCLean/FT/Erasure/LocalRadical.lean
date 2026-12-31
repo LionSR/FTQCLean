@@ -24,7 +24,8 @@ variable {ι β κ : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq β]
 def radical (j : β) : Submodule F2 (Symp ι F2) :=
   S.hat.map (project b {j}) ⊓ Symp.dual S.hat
 
-theorem radical_supported (j : β) : radical b S j ≤ Symp.supported (sites b {j} : Set ι) := by
+theorem radical_supported (j : β) : radical b S j ≤ Symp.supported (Fintype.preimage b {j} : Set ι)
+    := by
   rintro _ ⟨⟨v, _, rfl⟩, _⟩
   exact Symp.restrict_mem_supported _ _
 
@@ -35,7 +36,7 @@ theorem radicals_le_dual (E : Finset β) : radicals b S E ≤ Symp.dual S.hat :=
   Finset.sup_le_iff.2 fun _ _ => inf_le_right
 
 theorem radicals_supported (E : Finset β) :
-    radicals b S E ≤ Symp.supported (sites b E : Set ι) :=
+    radicals b S E ≤ Symp.supported (Fintype.preimage b E : Set ι) :=
   Finset.sup_le_iff.2 fun j hj => (radical_supported b S j).trans
     (Symp.supported_mono (sites_mono b (singleton_subset_iff.2 hj)))
 
@@ -58,9 +59,9 @@ theorem finrank_radicals (E : Finset β) :
 
 private theorem projection_le (j : β) :
     finrank F2 (S.hat.map (project b {j})) + finrank F2 (radical b S j) ≤
-      2 * (sites b {j}).card := by
+      2 * (Fintype.preimage b {j}).card := by
   let R := radical b S j
-  let A := sites b {j}
+  let A := Fintype.preimage b {j}
   have hR : R ≤ Symp.supported (A : Set ι) := radical_supported b S j
   have h0 : R ⊓ Symp.supported (↑Aᶜ : Set ι) = ⊥ := by
     refine eq_bot_iff.2 fun v hv => (Submodule.mem_bot F2).2 ?_
@@ -100,7 +101,7 @@ theorem mem_radical_iff (he : span F2 (Set.range g) = S.hat)
 the available rank of the commutation bits by at least two. -/
 theorem localBits_rank (he : span F2 (Set.range g) = S.hat) (j : β) :
     finrank F2 ((commCode b g S).map (localBits j)) + 2 * finrank F2 (radical b S j) ≤
-      2 * (sites b {j}).card := by
+      2 * (Fintype.preimage b {j}).card := by
   have hker : LinearMap.ker (CheckWeight.syndrome g) = Symp.dual S.hat := by
     ext v
     rw [LinearMap.mem_ker, CheckWeight.syndrome_eq_zero, he]

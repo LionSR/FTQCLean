@@ -86,7 +86,7 @@ theorem read_eq (i : Fin (steps n (Timing.ticks K r) k))
 
 theorem prob_not_good [Fintype Ω] (j : Fin (8 * k)) (hp : 0 ≤ p) (small : p < cutoff 25)
     {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) :
     ∑ t with status path L j t ≠ .good, Draw.weightAt (reports path L) μ t ≤
       supplyCost p K r :=
   Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [Draw.path_eq])

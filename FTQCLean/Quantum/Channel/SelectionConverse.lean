@@ -71,18 +71,19 @@ theorem responses_sq (hΩ : Ω.IsTP) {F : ℝ}
     (hf : ∀ x, entFidelity (D.comp (readout (select β (choices S x)) Ω)).map = F)
     {μ : Bool → ℝ} (ht : ∑ a, μ a = 1) :
     (Fintype.card K : ℝ) ^ 3 * F ^ 2 ≤
-      ∑ i, ‖∑ x, (weight μ x : ℂ) * responses Ω D S x i‖ ^ 2 := by
+      ∑ i, ‖∑ x, (DiscreteEntropy.iid μ x : ℂ) * responses Ω D S x i‖ ^ 2 := by
   have h (x : Fin n → Bool) : bracket (input Ω) (responses Ω D S x) =
       ↑((Fintype.card K : ℝ) ^ 2 * F) := by
     rw [responses,response_score,← hf x,energy_readout,mul_div_cancel₀ _ (by positivity)]
-  have hm : bracket (input Ω) (fun i => ∑ x, (weight μ x : ℂ) * responses Ω D S x i) =
+  have hm : bracket (input Ω) (fun i => ∑ x, (DiscreteEntropy.iid μ x : ℂ) * responses Ω D S x i) =
       ↑((Fintype.card K : ℝ) ^ 2 * F) := by
     unfold bracket at *
     simp_rw [map_sum,map_mul,Complex.conj_ofReal,mul_sum]
     rw [sum_comm]
-    simp_rw [mul_left_comm _ (weight μ _ : ℂ),← mul_sum,h]
-    rw [← sum_mul,← Complex.ofReal_sum,sum_weight ht,Complex.ofReal_one,one_mul]
-  have hh := cauchy (input Ω) (fun i => ∑ x, (weight μ x : ℂ) * responses Ω D S x i)
+    simp_rw [mul_left_comm _ (DiscreteEntropy.iid μ _ : ℂ),← mul_sum,h]
+    rw [← sum_mul,← Complex.ofReal_sum,DiscreteEntropy.sum_iid ht,Complex.ofReal_one,one_mul]
+  have hh := cauchy (input Ω) (fun i => ∑ x, (DiscreteEntropy.iid μ x : ℂ) * responses Ω D S x i)
+  rw [← vecNormSq_eq_sum_norm_sq]
   rw [hm,Complex.norm_real,Real.norm_eq_abs,sq_abs,input_energy hΩ] at hh
   apply le_of_mul_le_mul_left _ (by positivity : (0 : ℝ) < Fintype.card K)
   exact le_trans (le_of_eq (by ring)) hh
@@ -93,6 +94,7 @@ theorem responses_controlled [Nonempty β] (hΩ : Ω.IsTP) (hd : D.IsTP)
       (responses Ω D S) := by
   constructor
   · intro x
+    rw [← vecNormSq_eq_sum_norm_sq]
     refine (response_energy (select β (choices S x)) hd (input Ω)).trans_eq ?_
     rw [input_energy hΩ]
     ring

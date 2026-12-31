@@ -28,7 +28,7 @@ blocks:
 * the simulated branch is a product over the logical qubits: an operation acting on every
   logical qubit maps a product of vectors of the copies to the product of the images
   (`Op.laneMat_mulVec_prodVec`), so its squared norm is the product of the record laws of the
-  copies (`Frag.nsq_listOp_laneMat`).
+  copies (`Frag.vecNormSq_listOp_laneMat`).
 
 The records of nonzero law of the encoded circuit are ideal when the junk states of the fragments
 are supported on ideal records (`RGadgets.IsLogical.SupportedIn.recordsIdeal`), the register form
@@ -89,13 +89,14 @@ theorem sum_runOut {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [Decidab
     (Rel : List ι → Fr → ℝ → (m → ℂ) → (n → ℂ) → Prop)
     (hstep : ∀ i ℓ f c Φ ψ x, Rel (i :: ℓ) f c Φ ψ →
       Rel ℓ (step i f x).1 (c * wt i f x) (K i x *ᵥ Φ) (A i (step i f x).2 *ᵥ ψ))
-    (hend : ∀ f c Φ ψ, Rel [] f c Φ ψ → nsq Φ = c * nsq ψ)
+    (hend : ∀ f c Φ ψ, Rel [] f c Φ ψ → vecNormSq Φ = c * vecNormSq ψ)
     (hwt : ∀ i f b, A i b ≠ 0 → ∑ x with (step i f x).2 = b, wt i f x = 1)
     (ℓ : List ι) (hℓ : ℓ.Nodup) (f : Fr) (c : ℝ) (Φ : m → ℂ) (ψ : n → ℂ) (h : Rel ℓ f c Φ ψ)
     (r r₀ : ι → Ω) (s₀ : ∀ i, X i) :
     ∑ s ∈ agreeOff ℓ s₀, (if (runOut step s ℓ (f, r)).2 = r₀ then
-        nsq (listOp (fun i => K i (s i)) ℓ *ᵥ Φ) else 0) =
-      if ∀ i, i ∉ ℓ → r i = r₀ i then c * nsq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ ψ) else 0 := by
+        vecNormSq (listOp (fun i => K i (s i)) ℓ *ᵥ Φ) else 0) =
+      if ∀ i, i ∉ ℓ → r i = r₀ i then c * vecNormSq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ ψ) else 0 :=
+          by
   induction ℓ generalizing f c Φ ψ r s₀ with
   | nil =>
     have hset : agreeOff [] s₀ = {s₀} := by
@@ -116,9 +117,10 @@ theorem sum_runOut {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [Decidab
     simp_rw [agreeOff_filter hi]
     have key : ∀ x : X i, ∑ s ∈ agreeOff ℓ (Function.update s₀ i x),
         (if (runOut step s (i :: ℓ) (f, r)).2 = r₀ then
-          nsq (listOp (fun i => K i (s i)) (i :: ℓ) *ᵥ Φ) else 0) =
+          vecNormSq (listOp (fun i => K i (s i)) (i :: ℓ) *ᵥ Φ) else 0) =
         if (step i f x).2 = r₀ i ∧ ∀ j, j ∉ i :: ℓ → r j = r₀ j then
-          c * wt i f x * nsq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ (A i (r₀ i) *ᵥ ψ)) else 0 := by
+          c * wt i f x * vecNormSq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ (A i (r₀ i) *ᵥ ψ)) else 0 :=
+              by
       intro x
       have hs : ∀ s ∈ agreeOff ℓ (Function.update s₀ i x), s i = x := fun s hs => by
         rw [(mem_filter.1 hs).2 i hi, Function.update_self]
@@ -151,7 +153,7 @@ theorem sum_runOut {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [Decidab
     · rw [ite_eq_left hag]
       rw [sum_congr rfl fun x _ => if_congr (and_iff_left hag) rfl rfl, ← sum_filter]
       by_cases hA : A i (r₀ i) = 0
-      · simp [hA, nsq_zero]
+      · simp [hA, vecNormSq_zero]
       · rw [← sum_mul, ← mul_sum, hwt i f (r₀ i) hA, mul_one]
     · rw [ite_eq_right hag]
       exact sum_eq_zero fun x _ => ite_eq_right fun hc => hag hc.2
@@ -214,8 +216,9 @@ theorem regVac_eq_prodVec :
     exact (prod_eq_zero (mem_univ a) (ite_eq_right fun h' => h (congrFun h' q))).symm
 
 /-- The squared norm of a product of vectors is the product of the squared norms. -/
-theorem nsq_prodVec (ψ : μ → (Q → F2) → ℂ) : nsq (prodVec ψ) = ∏ a, nsq (ψ a) := by
-  simp only [nsq, prodVec, map_prod]
+theorem vecNormSq_prodVec (ψ : μ → (Q → F2) → ℂ) : vecNormSq (prodVec ψ) = ∏ a,
+    vecNormSq (ψ a) := by
+  simp only [vecNormSq, prodVec, map_prod]
   rw [Fintype.prod_sum]
   exact (Fintype.sum_equiv (Equiv.piComm fun (_ : Q) (_ : μ) => F2) _ _ fun τ => rfl)
 
@@ -239,11 +242,12 @@ theorem listOp_laneMat_mulVec_prodVec (P : Frag Q) (s : μ → P.Loc → F2) :
 /-- **The simulated branch of a register factors over the logical qubits**: the squared norm of
 the branch with outcomes `s a L` of the fragment acting on every logical qubit is the product
 over `a` of the ideal record laws of `s a`. -/
-theorem nsq_listOp_laneMat (P : Frag Q) (s : μ → P.Loc → F2) :
-    nsq (Noiseless.listOp (fun L => (P.op L).laneMat fun a => s a L) P.order *ᵥ regVac (μ → F2) Q) =
+theorem vecNormSq_listOp_laneMat (P : Frag Q) (s : μ → P.Loc → F2) :
+    vecNormSq (Noiseless.listOp (fun L => (P.op L).laneMat fun a => s a L) P.order *ᵥ regVac (μ
+        → F2) Q) =
       ∏ a, P.recLaw (s a) := by
-  rw [Op.regVac_eq_prodVec, listOp_laneMat_mulVec_prodVec, Op.nsq_prodVec]
-  exact prod_congr rfl fun a _ => (P.recLaw_eq_nsq (s a)).symm
+  rw [Op.regVac_eq_prodVec, listOp_laneMat_mulVec_prodVec, Op.vecNormSq_prodVec]
+  exact prod_congr rfl fun a _ => (P.recLaw_eq_vecNormSq (s a)).symm
 
 end Frag
 
@@ -445,11 +449,11 @@ theorem inv_step (L : C.Loc) (ℓ : List C.Loc) (f : C.Q → Symp G.toGadgets.B 
 
 /-- At the end, the squared norm of the encoded vector is the weight times the squared norm of
 the simulated vector. -/
-theorem inv_nsq_eq {f : C.Q → Symp G.toGadgets.B F2} {c : ℝ}
+theorem inv_vecNormSq_eq {f : C.Q → Symp G.toGadgets.B F2} {c : ℝ}
     {Φ : (G.toGadgets.EncQ C → F2) → ℂ} {ψ : (C.Q → μ → F2) → ℂ} (h : H.Inv (C := C) [] f c Φ ψ) :
-    nsq Φ = c * nsq ψ := by
+    vecNormSq Φ = c * vecNormSq ψ := by
   obtain ⟨-, -, D, ω, hE, hI1, -, -, hI4, -⟩ := h
-  exact hE.nsq_eq (vanishOff_regEnc ω ψ D fun q b hqb => (hI1 q b hqb).2) hI4
+  exact hE.vecNormSq_eq (vanishOff_regEnc ω ψ D fun q b hqb => (hI1 q b hqb).2) hI4
 
 include H in
 /-- **Noiseless simulation of a register along the decoder**: for a well-formed circuit, the
@@ -457,11 +461,11 @@ ideal law of the records of the encoded circuit decoded to the outcomes `r₀` i
 of the simulated branch `r₀`, every location acting on every logical qubit of its blocks. -/
 theorem sum_rdecode_recLaw (hC : C.frag.WellFormed) (r₀ : C.Loc → μ → F2) :
     ∑ s₁ with G.rdecode C s₁ = r₀, (G.toGadgets.compile C).frag.recLaw s₁ =
-      nsq (listOp (fun L => (C.frag.op L).laneMat (r₀ L)) C.frag.order *ᵥ
+      vecNormSq (listOp (fun L => (C.frag.op L).laneMat (r₀ L)) C.frag.order *ᵥ
         regVac (μ → F2) C.Q) := by
   have hrun := sum_runOut (G.rframeStep C) (fun L b => (C.frag.op L).laneMat b)
     (G.toGadgets.rectOp C) H.wt H.Inv (fun L ℓ f c Φ ψ x h => H.inv_step L ℓ f c Φ ψ x h)
-    (fun _ _ _ _ h => H.inv_nsq_eq h) (fun L f b hb => H.sum_wt L f b hb) C.frag.order
+    (fun _ _ _ _ h => H.inv_vecNormSq_eq h) (fun L f b hb => H.sum_wt L f b hb) C.frag.order
     C.frag.nodup _ _ _ _ (H.inv_init hC) (fun _ => 0) r₀ (fun _ _ => 0)
   have hall : agreeOff C.frag.order (fun _ _ => 0 : ∀ L : C.Loc,
       G.toGadgets.RectLoc (C.frag.op L).kind → F2) = univ :=
@@ -471,7 +475,7 @@ theorem sum_rdecode_recLaw (hC : C.frag.WellFormed) (r₀ : C.Loc → μ → F2)
   refine Fintype.sum_equiv
     (Equiv.piCurry fun (L : C.Loc) (_ : G.toGadgets.RectLoc (C.frag.op L).kind) => F2)
     _ _ fun s => ?_
-  have h1 := (G.toGadgets.compile C).frag.recLaw_eq_nsq s
+  have h1 := (G.toGadgets.compile C).frag.recLaw_eq_vecNormSq s
   have h2 := G.toGadgets.locOp_compile C s
   exact if_congr Iff.rfl (h1.trans (by rw [h2]; rfl)) rfl
 
@@ -499,7 +503,7 @@ theorem IsLogical.law (H : G.IsLogical) {κ Out' : Type} (C' : RCirc (μ × κ) 
       funext a L
       exact congrFun (congrFun h L) a
   rw [filter_congr fun s₁ _ => key s₁]
-  exact (H.sum_rdecode_recLaw hC' _).trans (C'.frag.nsq_listOp_laneMat s₀)
+  exact (H.sum_rdecode_recLaw hC' _).trans (C'.frag.vecNormSq_listOp_laneMat s₀)
 
 end RGadgets
 

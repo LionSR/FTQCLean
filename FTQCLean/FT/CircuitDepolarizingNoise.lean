@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.FT.Noise.LocalStochastic
 import Mathlib
 
@@ -22,7 +23,7 @@ a qubit, so the identity is the constant function `0`. A measurement flip is a `
 ## Main definitions
 
 * `depolarizing m p`: the distribution of the Pauli error after an `m`-qubit gate.
-* `measFlip p`: the distribution of a measurement flip.
+* `bernoulliWeight p`: the distribution of a measurement flip.
 * `productWeight q c`: the probability of a configuration `c` of errors at all locations when the
   locations are independent with distributions `q l`.
 
@@ -55,11 +56,6 @@ operators with probability `p / (4 ^ m - 1)` (arXiv:2308.08648, SI, Definition
 `defn:circuit-noise`, items 1 and 2 for `m = 1, 2`). -/
 noncomputable def depolarizing (m : ℕ) (p : ℝ) (P : Fin m → Fin 4) : ℝ :=
   if P = 0 then 1 - p else p / (4 ^ m - 1)
-
-/-- The distribution of a measurement flip at rate `p` (arXiv:2308.08648, SI, Definition
-`defn:circuit-noise`, item 3). -/
-def measFlip (p : ℝ) (b : Bool) : ℝ :=
-  if b then p else 1 - p
 
 theorem depolarizing_zero (m : ℕ) (p : ℝ) : depolarizing m p 0 = 1 - p := by
   simp [depolarizing]
@@ -94,22 +90,8 @@ theorem depolarizing_nonneg {m : ℕ} (hm : 0 < m) {p : ℝ} (hp0 : 0 ≤ p) (hp
   · linarith
   · exact div_nonneg hp0 (by linarith)
 
-theorem sum_measFlip_ne_false (p : ℝ) :
-    ∑ b ∈ univ.filter (· ≠ false), measFlip p b = p := by
-  have : univ.filter (fun b : Bool => b ≠ false) = {true} := by
-    ext b; cases b <;> simp
-  rw [this, sum_singleton]
-  rfl
-
-theorem measFlip_false (p : ℝ) : measFlip p false = 1 - p := rfl
-
 variable {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
   {X : Loc → Type*} [∀ l, Fintype (X l)] [∀ l, DecidableEq (X l)]
-
-/-- The probability of the configuration `c` of errors when the error at each location `l` is
-drawn independently from `q l`. -/
-def productWeight (q : ∀ l, X l → ℝ) (c : ∀ l, X l) : ℝ :=
-  ∏ l, q l (c l)
 
 /-- The set of faulty locations of a configuration: those where the error is not the trivial
 one `o l`. -/
@@ -180,7 +162,7 @@ def LocType.triv : (τ : LocType) → τ.Err
 /-- The error distribution of a location at rate `p`. -/
 noncomputable def LocType.dist (p : ℝ) : (τ : LocType) → τ.Err → ℝ
   | .gate m _ => depolarizing m p
-  | .meas => measFlip p
+  | .meas => bernoulliWeight p
 
 theorem LocType.dist_triv (p : ℝ) (τ : LocType) : τ.dist p τ.triv = 1 - p := by
   cases τ
@@ -191,7 +173,7 @@ theorem LocType.sum_dist_ne_triv (p : ℝ) (τ : LocType) :
     ∑ x ∈ univ.filter (· ≠ τ.triv), τ.dist p x = p := by
   cases τ with
   | gate m hm => exact sum_depolarizing_ne_zero hm p
-  | meas => exact sum_measFlip_ne_false p
+  | meas => exact sum_bernoulliWeight_ne_false p
 
 /-- Circuit-level depolarizing noise at rate `p ∈ [0, 1]` (arXiv:2308.08648, SI, Definition
 `defn:circuit-noise`) on a circuit whose locations have types `τ`: the set of faulty locations

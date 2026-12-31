@@ -336,7 +336,7 @@ theorem tvDist_greedy_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
     (hp0 : 0 ≤ p) (hp : p < 1 / (95551488 * (81 * 2 ^ 14))) :
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
-        dec 0 (inputState b m T) w) (delta (some 0)) ≤
+        dec 0 (inputState b m T) w) (pointDistOn (some 0)) ≤
       (T + 1) * (p / (1 / (95551488 * (81 * 2 ^ 14)))) ^
         ((((m + 1 : ℕ) : ℝ) / 4) ^ Real.logb 3 2) :=
   (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
@@ -354,7 +354,7 @@ theorem exists_threshold_greedy : ∃ pth > (0 : ℝ), ∃ c > (0 : ℝ),
     ∀ (w : Finset (circuit b m T).Mech → ℝ) (p : ℝ), IsLocationStochastic location w p → 0 ≤ p →
     p < pth → ∀ dec : Decoder (problem b m T), (matchingGraph b m T).IsGreedy dec →
       tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T)
-          (circuit b m T).faultModel dec 0 (inputState b m T) w) (delta (some 0)) ≤
+          (circuit b m T).faultModel dec 0 (inputState b m T) w) (pointDistOn (some 0)) ≤
         (p / pth) ^ (c * ((m + 1 : ℕ) : ℝ) ^ Real.logb 3 2) := by
   refine ⟨1 / (95551488 * (81 * 2 ^ 14) * (2 ^ 4 * 9)), by positivity, (1 / 4) ^ Real.logb 3 2,
     by positivity, ?_⟩

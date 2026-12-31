@@ -91,13 +91,6 @@ theorem sum_vecNormSq_mul_mulVec {α U V W : Type} [Fintype α] [Fintype U] [Fin
   rw [← dotProduct_sum, ← Matrix.sum_mulVec, h, Matrix.one_mulVec]
   exact (vecNormSq_eq_dotProduct _).symm.trans (ofReal_vecNormSq_mulVec B v)
 
-/-- An isometry preserves the squared norm. -/
-theorem vecNormSq_mulVec_of_conjTranspose_mul_self {V W : Type} [Fintype V] [Fintype W]
-    [DecidableEq W] (M : Matrix V W ℂ) (h : Mᴴ * M = 1) (w : W → ℂ) :
-    vecNormSq (M *ᵥ w) = vecNormSq w := by
-  apply Complex.ofReal_injective
-  rw [ofReal_vecNormSq_mulVec, h, Matrix.one_mulVec, vecNormSq_eq_dotProduct]
-
 /-- A complete family followed by complete families depending on its outcome is complete. -/
 theorem sum_conjTranspose_mul_prod {α β U V W : Type} [Fintype α] [Fintype β] [Fintype V]
     [DecidableEq V] [DecidableEq W] [Fintype U]
@@ -317,7 +310,7 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
         (Pauli.toMatrix_mem_unitaryGroup _))) (LatticeSurgery.Seam.attach_isometry m))
     have key := card_mul_sum_vecNormSq_update (0 : Fin (T + 1)) (fun _ => W) (fun _ _ => rfl)
       _ (sum_round_conjTranspose_mul (h.flip 0) (FrameDem.flip z 0)) ψ
-    simp only [vecNormSq_mulVec_of_conjTranspose_mul_self W hW, Finset.sum_const,
+    simp only [vecNormSq_mulVec_of_isometry hW, Finset.sum_const,
       Finset.card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow] at key
     have e : ∀ τ : Fin (T + 1) → Rec m × (SurfaceMergeXCheck m → F2),
         throughZ h z (fun j => (τ j).1) (fun j => (τ j).2) 0 =
@@ -395,8 +388,7 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
     simp only [finishedZ, Matrix.mul_assoc]
   simp only [e, sum_vecNormSq_mul_mulVec _ hT]
   simp only [← Matrix.mulVec_mulVec,
-    vecNormSq_mulVec_of_conjTranspose_mul_self _ ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
-      (Pauli.toMatrix_mem_unitaryGroup _)))]
+    vecNormSq_mulVec_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)]
   rw [sum_vecNormSq_throughZ, Fin.val_last, Nat.sub_self, pow_zero, one_mul]
 
 /-- The Hadamard transform of all qubits is Hermitian. -/
@@ -417,7 +409,7 @@ theorem vecNormSq_dual_mulVec (v : Early.Word m → ℂ) :
     funext q
     simp [SurfaceDual.trP_involutive m q]
   rw [SurfaceDual.dual, SurfaceDual.hperm, ← Matrix.mulVec_mulVec,
-    vecNormSq_mulVec_of_conjTranspose_mul_self _ hH, SurfaceDual.wordPerm_mulVec]
+    vecNormSq_mulVec_of_isometry hH, SurfaceDual.wordPerm_mulVec]
   exact Equiv.sum_comp (hinv.toPerm _) fun x => Complex.normSq (v x)
 
 end Completeness

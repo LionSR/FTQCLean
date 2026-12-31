@@ -201,7 +201,7 @@ theorem statDist_out_le_thresholdRate (hdet : P.IsDeterministic c) [DecidableEq 
     [DecidableEq Lp] [DecidableEq Lm] [∀ g, DecidableEq (Lg g)] {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg A) (ht : t ≠ 0) (hAt : t + 1 ≤ A) {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (P.ftCircuit c hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (thresholdRate (A.choose (t + 1)) t *
+    statDist ν.out (pointDistOn 0) ≤ (n + 2) * (thresholdRate (A.choose (t + 1)) t *
       (p / thresholdRate (A.choose (t + 1)) t) ^ (t + 1)) := by
   have hc : (0 : ℝ) < A.choose (t + 1) := by exact_mod_cast Nat.choose_pos hAt
   have h := P.statDist_out_le c hdet hA hp ν hν
@@ -262,7 +262,7 @@ theorem malStatDist_out_le (hdet : P.IsDeterministic c) [DecidableEq Le] [Decida
     [DecidableEq Lm] [∀ g, DecidableEq (Lg g)] {I : Type*} [Fintype I] {p₀ θ : ℝ}
     (hp₀ : 0 < p₀) (hθ : ∀ j, ∑ M ∈ P.minMal c j, p₀ ^ M.card ≤ θ * p₀) {q : ℝ} (hq0 : 0 ≤ q)
     (hq : q ≤ p₀) (ν : AdvNoise (P.ftCircuit c hdet) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (θ / p₀ ^ t * q ^ (t + 1)) := by
+    statDist ν.out (pointDistOn 0) ≤ (n + 2) * (θ / p₀ ^ t * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := P.malLevelReduces_of_enumerator_le c hdet I hp₀ hθ hq0 hq ν hν
   rw [← hout]
   have h := ν'.statDist_out_ideal_le_card_mul hrate
@@ -530,7 +530,7 @@ theorem idealProtocol_statDist_out_le (hV : V ≤ Symp.dual V) (hd : DistGE V (2
     (ν : AdvNoise ((idealProtocol hV hd act hact hP).ftCircuit c
       (idealProtocol_isDeterministic hV hd act hact hP c)) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    statDist ν.out (pointDistOn 0) ≤ (n + 2) *
       ((max (3 * Fintype.card ι) (Fintype.card ι + (2 * t + 1))).choose (t + 1) *
         q ^ (t + 1)) := by
   have h := (idealProtocol hV hd act hact hP).statDist_out_le c

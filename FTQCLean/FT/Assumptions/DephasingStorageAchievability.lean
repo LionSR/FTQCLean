@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.DephasingStorageUnital
+import FTQCLean.ForMathlib.Combinatorics.Bonami
 
 /-!
 # Achievability (`Ω(n / (p log(n/ε)))`) and exponential storage with reset under dephasing
@@ -196,48 +197,44 @@ end BitstringDephasing
 
 section BinomialTail
 
-/-- Hamming weight of a Boolean error pattern `e : Fin L → Bool`. -/
-def hammingWeight {L : ℕ} (e : Fin L → Bool) : ℕ :=
-  (Finset.univ.filter fun i : Fin L => e i = true).card
-
 theorem errProb_eq_pow {L : ℕ} (q : ℝ) (e : Fin L → Bool) :
-    errProb q e = q ^ hammingWeight e * (1 - q) ^ (L - hammingWeight e) := by
+    errProb q e = q ^ Bonami.wt e * (1 - q) ^ (L - Bonami.wt e) := by
   let S := Finset.univ.filter fun i : Fin L => e i = true
-  have hS : S.card = hammingWeight e := rfl
-  have hSc : Sᶜ.card = L - hammingWeight e := by
+  have hS : S.card = Bonami.wt e := rfl
+  have hSc : Sᶜ.card = L - Bonami.wt e := by
     rw [Finset.card_compl, Fintype.card_fin, hS]
   rw [errProb, ← Finset.prod_mul_prod_compl S]
-  have h1 : ∏ i ∈ S, (if e i = true then q else 1 - q) = q ^ hammingWeight e := by
+  have h1 : ∏ i ∈ S, (if e i = true then q else 1 - q) = q ^ Bonami.wt e := by
     calc ∏ i ∈ S, (if e i = true then q else 1 - q)
         = ∏ _i ∈ S, q := Finset.prod_congr rfl fun i hi => by
             simp [(Finset.mem_filter.1 hi).2]
-      _ = q ^ hammingWeight e := by rw [Finset.prod_const, hS]
-  have h2 : ∏ i ∈ Sᶜ, (if e i = true then q else 1 - q) = (1 - q) ^ (L - hammingWeight e) := by
+      _ = q ^ Bonami.wt e := by rw [Finset.prod_const, hS]
+  have h2 : ∏ i ∈ Sᶜ, (if e i = true then q else 1 - q) = (1 - q) ^ (L - Bonami.wt e) := by
     calc ∏ i ∈ Sᶜ, (if e i = true then q else 1 - q)
         = ∏ _i ∈ Sᶜ, (1 - q) := Finset.prod_congr rfl fun i hi => by
             have hne : e i ≠ true := by
               simpa [S, Finset.mem_compl, Finset.mem_filter] using hi
             simp [hne]
-      _ = (1 - q) ^ (L - hammingWeight e) := by rw [Finset.prod_const, hSc]
+      _ = (1 - q) ^ (L - Bonami.wt e) := by rw [Finset.prod_const, hSc]
   rw [h1, h2]
 
 /-- Failure probability of an odd-length `L = 2 m + 1` repetition code under i.i.d. error rate `q`:
 the probability that strictly more than `m` errors occur. -/
 def failProb (m : ℕ) (q : ℝ) : ℝ :=
-  ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e), errProb q e
+  ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e), errProb q e
 
 theorem sum_good_errProb (m : ℕ) (q : ℝ) :
-    ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => hammingWeight e ≤ m),
+    ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => Bonami.wt e ≤ m),
       errProb q e = 1 - failProb m q := by
   have hsplit := Finset.sum_filter_add_sum_filter_not
     (s := (Finset.univ : Finset (Fin (2 * m + 1) → Bool)))
-    (p := fun e => hammingWeight e ≤ m) (f := errProb q)
+    (p := fun e => Bonami.wt e ≤ m) (f := errProb q)
   rw [sum_errProb] at hsplit
-  have hnot : (Finset.univ.filter fun e : Fin (2 * m + 1) → Bool => ¬hammingWeight e ≤ m) =
-      Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e) := by
+  have hnot : (Finset.univ.filter fun e : Fin (2 * m + 1) → Bool => ¬Bonami.wt e ≤ m) =
+      Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e) := by
     ext e; simp
   rw [hnot] at hsplit
-  change _ = 1 - ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e),
+  change _ = 1 - ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e),
     errProb q e
   linarith
 
@@ -254,54 +251,54 @@ theorem failProb_le_rpow (m : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1 / 2)
   rcases eq_or_lt_of_le hq0 with rfl | hqpos
   · have hzero : failProb m 0 = 0 := by
       refine Finset.sum_eq_zero fun e he => ?_
-      have hgt : m < hammingWeight e := (Finset.mem_filter.1 he).2
+      have hgt : m < Bonami.wt e := (Finset.mem_filter.1 he).2
       rw [errProb_eq_pow, zero_pow (by omega), zero_mul]
     rw [hzero]
     exact Real.sqrt_nonneg _
   · have h1q : 0 < 1 - q := by linarith
-    have hterm : ∀ e ∈ Finset.univ.filter (fun e : Fin L → Bool => m < hammingWeight e),
+    have hterm : ∀ e ∈ Finset.univ.filter (fun e : Fin L → Bool => m < Bonami.wt e),
         errProb q e ≤ Real.sqrt ((q * (1 - q)) ^ L) := by
       intro e he
-      have hgt : m < hammingWeight e := (Finset.mem_filter.1 he).2
-      have hwle : hammingWeight e ≤ L := by
-        simpa [hammingWeight, L] using Finset.card_le_univ (Finset.univ.filter fun i : Fin L =>
-          e i = true)
-      have h2w : L ≤ 2 * hammingWeight e := by omega
+      have hgt : m < Bonami.wt e := (Finset.mem_filter.1 he).2
+      have hwle : Bonami.wt e ≤ L := by
+        simpa [Bonami.wt, Fintype.trueSet, L] using
+          Finset.card_le_univ (Finset.univ.filter fun i : Fin L => e i = true)
+      have h2w : L ≤ 2 * Bonami.wt e := by omega
       rw [errProb_eq_pow]
-      have hlhs_nonneg : 0 ≤ q ^ hammingWeight e * (1 - q) ^ (L - hammingWeight e) := by positivity
+      have hlhs_nonneg : 0 ≤ q ^ Bonami.wt e * (1 - q) ^ (L - Bonami.wt e) := by positivity
       refine Real.le_sqrt_of_sq_le ?_
-      have hratio : (q / (1 - q)) ^ (2 * hammingWeight e - L) ≤ 1 :=
+      have hratio : (q / (1 - q)) ^ (2 * Bonami.wt e - L) ≤ 1 :=
         pow_le_one₀ (by positivity) ((div_le_one h1q).2 (by linarith))
-      have hsq : (q ^ hammingWeight e * (1 - q) ^ (L - hammingWeight e)) ^ 2 =
-          (q * (1 - q)) ^ L * (q / (1 - q)) ^ (2 * hammingWeight e - L) := by
+      have hsq : (q ^ Bonami.wt e * (1 - q) ^ (L - Bonami.wt e)) ^ 2 =
+          (q * (1 - q)) ^ L * (q / (1 - q)) ^ (2 * Bonami.wt e - L) := by
         rw [mul_pow, mul_pow, div_pow, ← pow_mul, ← pow_mul]
-        have hqpow : q ^ L * q ^ (2 * hammingWeight e - L) = q ^ (hammingWeight e * 2) := by
+        have hqpow : q ^ L * q ^ (2 * Bonami.wt e - L) = q ^ (Bonami.wt e * 2) := by
           rw [← pow_add]; congr 1; omega
-        have h1qpow : (1 - q) ^ ((L - hammingWeight e) * 2) *
-            (1 - q) ^ (2 * hammingWeight e - L) = (1 - q) ^ L := by
+        have h1qpow : (1 - q) ^ ((L - Bonami.wt e) * 2) *
+            (1 - q) ^ (2 * Bonami.wt e - L) = (1 - q) ^ L := by
           rw [← pow_add]; congr 1; omega
-        have hne : (1 - q) ^ (2 * hammingWeight e - L) ≠ 0 := pow_ne_zero _ h1q.ne'
+        have hne : (1 - q) ^ (2 * Bonami.wt e - L) ≠ 0 := pow_ne_zero _ h1q.ne'
         field_simp [hne]
-        calc q ^ (hammingWeight e * 2) * (1 - q) ^ ((L - hammingWeight e) * 2) *
-              (1 - q) ^ (2 * hammingWeight e - L)
-            = q ^ (hammingWeight e * 2) * ((1 - q) ^ ((L - hammingWeight e) * 2) *
-                (1 - q) ^ (2 * hammingWeight e - L)) := by ring
-          _ = q ^ (hammingWeight e * 2) * (1 - q) ^ L := by rw [h1qpow]
-          _ = (q ^ L * q ^ (2 * hammingWeight e - L)) * (1 - q) ^ L := by rw [hqpow]
-          _ = q ^ L * (1 - q) ^ L * q ^ (2 * hammingWeight e - L) := by ring
+        calc q ^ (Bonami.wt e * 2) * (1 - q) ^ ((L - Bonami.wt e) * 2) *
+              (1 - q) ^ (2 * Bonami.wt e - L)
+            = q ^ (Bonami.wt e * 2) * ((1 - q) ^ ((L - Bonami.wt e) * 2) *
+                (1 - q) ^ (2 * Bonami.wt e - L)) := by ring
+          _ = q ^ (Bonami.wt e * 2) * (1 - q) ^ L := by rw [h1qpow]
+          _ = (q ^ L * q ^ (2 * Bonami.wt e - L)) * (1 - q) ^ L := by rw [hqpow]
+          _ = q ^ L * (1 - q) ^ L * q ^ (2 * Bonami.wt e - L) := by ring
       rw [hsq]
       nlinarith [pow_nonneg (mul_nonneg hq0 h1q.le) L]
-    have hcard : ((Finset.univ.filter (fun e : Fin L → Bool => m < hammingWeight e)).card : ℝ) ≤
+    have hcard : ((Finset.univ.filter (fun e : Fin L → Bool => m < Bonami.wt e)).card : ℝ) ≤
         (2 : ℝ) ^ L := by
-      have hcl : (Finset.univ.filter fun e : Fin L → Bool => m < hammingWeight e).card ≤ 2 ^ L := by
-        calc (Finset.univ.filter fun e : Fin L → Bool => m < hammingWeight e).card
+      have hcl : (Finset.univ.filter fun e : Fin L → Bool => m < Bonami.wt e).card ≤ 2 ^ L := by
+        calc (Finset.univ.filter fun e : Fin L → Bool => m < Bonami.wt e).card
             ≤ Fintype.card (Fin L → Bool) := Finset.card_le_univ _
           _ = 2 ^ L := by simp
       exact_mod_cast hcl
     calc failProb m q
-        ≤ ∑ _e ∈ Finset.univ.filter (fun e : Fin L → Bool => m < hammingWeight e),
+        ≤ ∑ _e ∈ Finset.univ.filter (fun e : Fin L → Bool => m < Bonami.wt e),
             Real.sqrt ((q * (1 - q)) ^ L) := Finset.sum_le_sum hterm
-      _ = ((Finset.univ.filter (fun e : Fin L → Bool => m < hammingWeight e)).card : ℝ) *
+      _ = ((Finset.univ.filter (fun e : Fin L → Bool => m < Bonami.wt e)).card : ℝ) *
             Real.sqrt ((q * (1 - q)) ^ L) := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ (2 : ℝ) ^ L * Real.sqrt ((q * (1 - q)) ^ L) :=
             mul_le_mul_of_nonneg_right hcard (Real.sqrt_nonneg _)
@@ -348,7 +345,7 @@ def repSyn {m : ℕ} (c : Fin (2 * m + 1) → Bool) : Fin (2 * m) → Bool :=
 /-- Minimum-weight error `e*(s)` with syndrome `s` for length `2 m + 1`:
 `(false, s)` if `wt(s) ≤ m`, else `(true, !s)`. -/
 def repMinErr {m : ℕ} (s : Fin (2 * m) → Bool) : Fin (2 * m + 1) → Bool :=
-  let flip := decide (m < hammingWeight s)
+  let flip := decide (m < Bonami.wt s)
   fun i =>
     if h : i.val = 0 then flip
     else xor flip (s ⟨i.val - 1, by omega⟩)
@@ -358,7 +355,7 @@ theorem repSyn_repMinErr {m : ℕ} (s : Fin (2 * m) → Bool) :
   funext j
   simp only [repSyn, repMinErr, Fin.val_zero, ↓reduceDIte, Nat.add_eq_zero_iff, one_ne_zero,
     and_false, Nat.add_sub_cancel]
-  cases decide (m < hammingWeight s) <;> cases s j <;> rfl
+  cases decide (m < Bonami.wt s) <;> cases s j <;> rfl
 
 theorem repSyn_xor {m : ℕ} (c₁ c₂ : Fin (2 * m + 1) → Bool) :
     repSyn (fun i => xor (c₁ i) (c₂ i)) = fun j => xor (repSyn c₁ j) (repSyn c₂ j) := by
@@ -373,12 +370,12 @@ theorem repSyn_not {m : ℕ} (c : Fin (2 * m + 1) → Bool) :
   simp only [repSyn]
   cases c 0 <;> cases c ⟨j.val + 1, by omega⟩ <;> rfl
 
-theorem repMinErr_repSyn {m : ℕ} {e : Fin (2 * m + 1) → Bool} (he : hammingWeight e ≤ m) :
+theorem repMinErr_repSyn {m : ℕ} {e : Fin (2 * m + 1) → Bool} (he : Bonami.wt e ≤ m) :
     repMinErr (repSyn e) = e := by
-  have hwt_split : hammingWeight e =
+  have hwt_split : Bonami.wt e =
       (if e 0 = true then 1 else 0) +
         (Finset.univ.filter fun j : Fin (2 * m) => e ⟨j.val + 1, by omega⟩ = true).card := by
-    rw [hammingWeight]
+    rw [Bonami.wt, Fintype.trueSet]
     let f : Fin (2 * m) → Fin (2 * m + 1) := fun j => ⟨j.val + 1, by omega⟩
     have hf : Function.Injective f := fun a b h => Fin.ext (by
       have := congrArg Fin.val h; dsimp [f] at this; omega)
@@ -415,25 +412,25 @@ theorem repMinErr_repSyn {m : ℕ} {e : Fin (2 * m + 1) → Bool} (he : hammingW
       · have := congrArg Fin.val (Finset.mem_singleton.1 hi1); simp [f] at this
       · exact Finset.notMem_empty _ hi1
   cases he0 : e 0
-  · have hsyn_wt : hammingWeight (repSyn e) ≤ m := by
-      have hEq : hammingWeight (repSyn e) =
+  · have hsyn_wt : Bonami.wt (repSyn e) ≤ m := by
+      have hEq : Bonami.wt (repSyn e) =
           (Finset.univ.filter fun j : Fin (2 * m) => e ⟨j.val + 1, by omega⟩ = true).card := by
-        simp [hammingWeight, repSyn, he0]
+        simp [Bonami.wt, Fintype.trueSet, repSyn, he0]
       rw [he0] at hwt_split; simp at hwt_split; omega
     funext i
-    simp only [repMinErr, decide_eq_false (by omega : ¬m < hammingWeight (repSyn e))]
+    simp only [repMinErr, decide_eq_false (by omega : ¬m < Bonami.wt (repSyn e))]
     split_ifs with h0
     · have : i = 0 := Fin.ext h0; rw [this, he0]
     · simp only [repSyn, he0, Bool.false_xor]
       congr 1; ext; dsimp; omega
-  · have hsyn_wt : m < hammingWeight (repSyn e) := by
-      have hEq : hammingWeight (repSyn e) =
+  · have hsyn_wt : m < Bonami.wt (repSyn e) := by
+      have hEq : Bonami.wt (repSyn e) =
           2 * m - (Finset.univ.filter fun j : Fin (2 * m) =>
             e ⟨j.val + 1, by omega⟩ = true).card := by
         have hcompl : (Finset.univ.filter fun j : Fin (2 * m) => repSyn e j = true) =
             (Finset.univ.filter fun j : Fin (2 * m) => e ⟨j.val + 1, by omega⟩ = true)ᶜ := by
           ext j; simp [repSyn, he0]
-        rw [hammingWeight, hcompl, Finset.card_compl, Fintype.card_fin]
+        rw [Bonami.wt, Fintype.trueSet, hcompl, Finset.card_compl, Fintype.card_fin]
       rw [he0] at hwt_split; simp at hwt_split; omega
     funext i
     simp only [repMinErr, decide_eq_true hsyn_wt]
@@ -1024,7 +1021,7 @@ def writeSyn (m n off : ℕ) (a : Fin n → Fin 2) (s : Fin (2 * m) → Bool) : 
 ancillas at `[off, off + 2 m)`: restores `0` (resp. `1`) on the code qubits and writes `repSyn e`
 into the ancillas. -/
 theorem corrPerm_mergeCodeAnc {m n off : ℕ} (hL : 2 * m + 1 ≤ off) (hOff : off + 2 * m ≤ n)
-    {e : Fin (2 * m + 1) → Bool} (he : hammingWeight e ≤ m)
+    {e : Fin (2 * m + 1) → Bool} (he : Bonami.wt e ≤ m)
     {a : Fin n → Fin 2} (ha : ∀ i : Fin n, off ≤ i.val → i.val < off + 2 * m → a i = 0)
     (b : Bool) :
     corrPerm m n off hL hOff (mergeCodeAnc (L := 2 * m + 1) (if b then fun i => !e i else e) a) =
@@ -1080,7 +1077,7 @@ theorem corrUnitary_unitary (m n off : ℕ) (hL : 2 * m + 1 ≤ off) (hOff : off
 /-- On any encoded EPR state with error weight `≤ m` and zero ancillas at `[off, off + 2 m)`,
 `corrUnitary` restores the error-free encoded EPR state and writes `repSyn e` into the ancillas. -/
 theorem idTensorMap_corrUnitary_codeErrMat {m n off : ℕ} (hL : 2 * m + 1 ≤ off)
-    (hOff : off + 2 * m ≤ n) {e : Fin (2 * m + 1) → Bool} (he : hammingWeight e ≤ m)
+    (hOff : off + 2 * m ≤ n) {e : Fin (2 * m + 1) → Bool} (he : Bonami.wt e ≤ m)
     {a : Fin n → Fin 2} (ha : ∀ i : Fin n, off ≤ i.val → i.val < off + 2 * m → a i = 0) :
     idTensorMap (singleKrausMap (corrUnitary m n off hL hOff))
         (codeErrMat (by omega : 2 * m + 1 ≤ n) e a) =
@@ -1216,7 +1213,7 @@ def decPerm (m n : ℕ) (hL : 2 * m + 1 ≤ n) : (Fin n → Fin 2) ≃ (Fin n �
         simp only [decInv, dite_eq_right h0, dite_eq_right h1]
 
 theorem decPerm_mergeCodeAnc {m n : ℕ} (hL : 2 * m + 1 ≤ n)
-    {e : Fin (2 * m + 1) → Bool} (he : hammingWeight e ≤ m)
+    {e : Fin (2 * m + 1) → Bool} (he : Bonami.wt e ≤ m)
     (a : Fin n → Fin 2) (b : Bool) :
     decPerm m n hL (mergeCodeAnc (L := 2 * m + 1) (if b then fun i => !e i else e) a) =
       fun i : Fin n =>
@@ -1284,7 +1281,7 @@ theorem isKrausCPTP_decChannel (m n : ℕ) (hL : 2 * m + 1 ≤ n) :
 /-- The decoder maps every encoded EPR state with error weight `≤ m` (and arbitrary ancilla state
 `a`) exactly to the maximally entangled EPR state `eprMat`. -/
 theorem idTensorMap_decChannel_codeErrMat {m n : ℕ} (hL : 2 * m + 1 ≤ n)
-    {e : Fin (2 * m + 1) → Bool} (he : hammingWeight e ≤ m) (a : Fin n → Fin 2) :
+    {e : Fin (2 * m + 1) → Bool} (he : Bonami.wt e ≤ m) (a : Fin n → Fin 2) :
     idTensorMap (decChannel m n hL) (codeErrMat hL e a) = eprMat := by
   have hn : n = (n - 1) + 1 := by omega
   let eCongr : Fin (2 ^ n) ≃ Fin (2 ^ ((n - 1) + 1)) := finCongr (by rw [← hn])
@@ -1397,7 +1394,7 @@ qubits has weight at most `m` equals `1 - failProb m q`. -/
 private theorem sum_good_errProb_full (m n : ℕ) (hL : 2 * m + 1 ≤ n) (q : ℝ) :
     ∑ e ∈ Finset.univ.filter
         (fun e : Fin n → Bool =>
-          hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
+          Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
         errProb q e = 1 - failProb m q := by
   let split : (Fin n → Bool) ≃ (Fin (2 * m + 1) → Bool) × (Fin (n - (2 * m + 1)) → Bool) :=
     { toFun := fun e => (fun i => e ⟨i.val, by omega⟩, fun j => e ⟨2 * m + 1 + j.val, by omega⟩)
@@ -1454,9 +1451,9 @@ private theorem sum_good_errProb_full (m n : ℕ) (hL : 2 * m + 1 ≤ n) (q : �
   have hsum_eq :
       ∑ e ∈ Finset.univ.filter
           (fun e : Fin n → Bool =>
-            hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
+            Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
           errProb q e =
-        ∑ p ∈ (Finset.univ.filter fun e₁ : Fin (2 * m + 1) → Bool => hammingWeight e₁ ≤ m) ×ˢ
+        ∑ p ∈ (Finset.univ.filter fun e₁ : Fin (2 * m + 1) → Bool => Bonami.wt e₁ ≤ m) ×ˢ
           (Finset.univ : Finset (Fin (n - (2 * m + 1)) → Bool)), errProb q (split.symm p) := by
     refine Finset.sum_nbij' (fun e => split e) (fun p => split.symm p) ?_ ?_ ?_ ?_ ?_
     · intro e he
@@ -1503,7 +1500,7 @@ theorem dominatesCodeMix_round {m n off : ℕ} (hL : 2 * m + 1 ≤ off) (hOff : 
   obtain ⟨μ, hμ0, hμsupp, hμw, hpsd⟩ := hρ
   have hLn : 2 * m + 1 ≤ n := by omega
   let good : Finset (Fin n → Bool) :=
-    Finset.univ.filter fun e => hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
+    Finset.univ.filter fun e => Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
   let f : (Fin n → Fin 2) × (Fin n → Bool) → (Fin n → Fin 2) := fun p =>
     writeSyn m n off p.1 (repSyn fun i : Fin (2 * m + 1) => p.2 ⟨i.val, by omega⟩)
   let μ' : (Fin n → Fin 2) → ℝ := fun a' =>
@@ -1529,7 +1526,7 @@ theorem dominatesCodeMix_round {m n off : ℕ} (hL : 2 * m + 1 ≤ off) (hOff : 
     simp only [← Finset.mul_sum, hgood_sum, ← Finset.sum_mul]
     have hfail_le : failProb m q ≤ 1 := by
       rw [failProb]
-      calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e),
+      calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e),
               errProb q e
           ≤ ∑ e : Fin (2 * m + 1) → Bool, errProb q e :=
             Finset.sum_le_univ_sum_of_nonneg (fun e => errProb_nonneg hq0 (by linarith) e)
@@ -1577,7 +1574,7 @@ theorem dominatesCodeMix_round {m n off : ℕ} (hL : 2 * m + 1 ≤ off) (hOff : 
       · simp [hμa]
       · have ha0 : ∀ i : Fin n, off ≤ i.val → i.val < off + 2 * m → a i = 0 := fun i h1' _ =>
           hμsupp a hμa i h1'
-        have hge : hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
+        have hge : Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
           (Finset.mem_filter.1 he).2
         rw [show U = singleKrausMap (corrUnitary m n off hL hOff) from rfl,
           idTensorMap_corrUnitary_codeErrMat hL hOff hge ha0]
@@ -1633,7 +1630,7 @@ theorem fidelity_decChannel_dephN_ge {m n cut : ℕ} (hL : 2 * m + 1 ≤ n)
         (idTensorMap (decChannel m n hL) (idTensorMap (dephN (1 - 2 * q) n) ρ) *ᵥ eprVec)).re := by
   obtain ⟨μ, hμ0, -, hμw, hpsd⟩ := hρ
   let good : Finset (Fin n → Bool) :=
-    Finset.univ.filter fun e => hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
+    Finset.univ.filter fun e => Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
   let D := decChannel m n hL
   let T := D ∘ₗ dephN (1 - 2 * q) n
   have hT : IsKrausCPTP T :=
@@ -1673,7 +1670,7 @@ theorem fidelity_decChannel_dephN_ge {m n cut : ℕ} (hL : 2 * m + 1 ≤ n)
         refine Finset.sum_congr rfl fun a _ => ?_
         rw [Finset.mul_sum, Complex.ofReal_sum, Finset.sum_smul]
         refine Finset.sum_congr rfl fun e he => ?_
-        have hge : hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
+        have hge : Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
           (Finset.mem_filter.1 he).2
         rw [show D = decChannel m n hL from rfl, idTensorMap_decChannel_codeErrMat hL hge a]
       rw [hgood_eq]
@@ -1735,7 +1732,7 @@ theorem fidelity_decChannel_dephN_ge {m n cut : ℕ} (hL : 2 * m + 1 ≤ n)
     hepr_quad, mul_one, Complex.sub_re, Complex.ofReal_re] at hquad
   have hfail_le : failProb m q ≤ 1 := by
     rw [failProb]
-    calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e),
+    calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e),
             errProb q e
         ≤ ∑ e : Fin (2 * m + 1) → Bool, errProb q e :=
           Finset.sum_le_univ_sum_of_nonneg (fun e => errProb_nonneg hq0 (by linarith) e)
@@ -1815,7 +1812,7 @@ theorem storage_achievability_exact {p : ℝ} (hp0 : 0 < p) (hp16 : p ≤ 1 / 16
     rcases Nat.eq_zero_or_pos T with rfl | hTpos
     · -- `T = 0`: `storageState ... 0 = ρ₀`, decoder recovers `eprMat` with fidelity `1`
       have hdec0 : idTensorMap Dec ρ₀ = eprMat :=
-        idTensorMap_decChannel_codeErrMat hLn (by simp [hammingWeight]) (fun _ => 0)
+        idTensorMap_decChannel_codeErrMat hLn (by simp [Bonami.wt, Fintype.trueSet]) (fun _ => 0)
       simp only [storageState, hdec0, eprMat_fidelity_self, Nat.zero_div, Nat.cast_zero, zero_add,
         one_mul]
       linarith
@@ -2426,7 +2423,7 @@ theorem reset_exponential_storage {p : ℝ} (hp0 : 0 ≤ p) (hp8 : p ≤ 1 / 8)
     isKrausCPTP_comp (singleKrausMap_isKrausCPTP _ (corrUnitary_unitary m n (2 * m + 1) le_rfl hN'))
       (isKrausCPTP_resetAncMap m n hN)
   have hdec0 : idTensorMap Dec ρ₀ = eprMat :=
-    idTensorMap_decChannel_codeErrMat hL (by simp [hammingWeight]) (fun _ => 0)
+    idTensorMap_decChannel_codeErrMat hL (by simp [Bonami.wt, Fintype.trueSet]) (fun _ => 0)
   refine ⟨ρ₀, Φ, Dec, codeErrMat_posSemidef hL _ _, codeErrMat_trace hL _ _,
     partialTraceRight_codeErrMat hL (by omega) _ _, hΦ, isKrausCPTP_decChannel m n hL, hdec0, ?_⟩
   set α := (7 / 16 : ℝ) ^ (((2 * m + 1 : ℕ) : ℝ) / 2)
@@ -2491,7 +2488,7 @@ theorem reset_exponential_storage {p : ℝ} (hp0 : 0 ≤ p) (hp8 : p ≤ 1 / 8)
     rw [idTensorMap_comp]
     have hcorr : idTensorMap (singleKrausMap (corrUnitary m n (2 * m + 1) le_rfl hN')) ρ₀ = ρ₀ := by
       have h := idTensorMap_corrUnitary_codeErrMat (m := m) (n := n) (off := 2 * m + 1)
-        le_rfl hN' (e := fun _ => false) (by simp [hammingWeight]) (a := fun _ => 0)
+        le_rfl hN' (e := fun _ => false) (by simp [Bonami.wt, Fintype.trueSet]) (a := fun _ => 0)
         (fun _ _ _ => rfl)
       have hws : writeSyn m n (2 * m + 1) (fun _ => 0) (repSyn fun _ : Fin (2 * m + 1) => false) =
           fun _ => 0 := by

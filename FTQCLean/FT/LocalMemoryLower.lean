@@ -144,14 +144,14 @@ theorem stDecoder_isLocal (ℓ : ℕ) : IsLocal (stWindow ℓ) (stDecoder M read
 
 /-- If the corrected state has no syndrome, the decoder on the space-time graph is valid. -/
 theorem valid_of_streamValid {ℓ : ℕ} {Φ : Finset (Fault D L T)}
-    (h : StreamValid M read T ℓ (chi Φ)) :
+    (h : StreamValid M read T ℓ (F2.indicator Φ)) :
     Valid stEnds stOpen (stDecoder M read T ℓ) Φ := by
   unfold Valid
-  set σ := relBd stEnds stOpen (chi Φ) with hσ
+  set σ := relBd stEnds stOpen (F2.indicator Φ) with hσ
   set c := stDecoder M read T ℓ σ with hc
-  have hm : outcomeOf T σ = outcome (chi Φ) := outcomeOf_relBd _
+  have hm : outcomeOf T σ = outcome (F2.indicator Φ) := outcomeOf_relBd _
   -- the outcomes for the faults `c`
-  have hout : ∀ s ≤ T, outcome c s = outcome (chi Φ) s := by
+  have hout : ∀ s ≤ T, outcome c s = outcome (F2.indicator Φ) s := by
     intro s hs
     funext x
     rcases Nat.lt_or_eq_of_le hs with hlt | rfl
@@ -162,7 +162,7 @@ theorem valid_of_streamValid {ℓ : ℕ} {Φ : Finset (Fault D L T)}
         exact ite_eq_right (by omega)
       rw [outcome, ite_eq_left hs, h1, map_zero, Pi.zero_apply, zero_add, dite_eq_left hlt, ← hm]
       rfl
-    · have h1 : accum c s = streamCorrection M read s ℓ (outcome (chi Φ)) := by
+    · have h1 : accum c s = streamCorrection M read s ℓ (outcome (F2.indicator Φ)) := by
         unfold accum
         rw [sum_eq_single_of_mem (Fin.last s) (by simp) fun s' _ hs' => ?_]
         · funext e
@@ -175,8 +175,8 @@ theorem valid_of_streamValid {ℓ : ℕ} {Φ : Finset (Fault D L T)}
       rw [outcome, outcome, ite_eq_left hs, ite_eq_left hs, h1, dite_eq_right (lt_irrefl _),
         dite_eq_right (lt_irrefl _), add_zero, add_zero]
       revert h2
-      generalize relBd ends noOpen (accum (chi Φ) s) x = a
-      generalize relBd ends noOpen (streamCorrection M read s ℓ (outcome (chi Φ))) x = b
+      generalize relBd ends noOpen (accum (F2.indicator Φ) s) x = a
+      generalize relBd ends noOpen (streamCorrection M read s ℓ (outcome (F2.indicator Φ))) x = b
       revert a b
       decide
   funext ⟨x, s⟩
@@ -203,13 +203,13 @@ theorem inl_mem_lastChain {ℓ K : ℕ} {d : Fin D} {k : Fin D → Fin K} {e : S
     exact ⟨e, he, rfl⟩
 
 theorem relBd_lastChain {ℓ K : ℕ} (d : Fin D) (k : Fin D → Fin K) (x : Site D L)
-    (s : Fin (T + 1)) : relBd stEnds stOpen (chi (lastChain T ℓ d k)) (x, s) =
-      if s = Fin.last T then relBd ends noOpen (chi (chain L ℓ d k)) x else 0 := by
-  rw [relBd_st, sum_eq_zero fun s' _ => by simp [chi, lastChain], add_zero]
-  have h1 : dataErr (chi (lastChain T ℓ d k)) s =
-      if s = Fin.last T then chi (chain L ℓ d k) else 0 := by
+    (s : Fin (T + 1)) : relBd stEnds stOpen (F2.indicator (lastChain T ℓ d k)) (x, s) =
+      if s = Fin.last T then relBd ends noOpen (F2.indicator (chain L ℓ d k)) x else 0 := by
+  rw [relBd_st, sum_eq_zero fun s' _ => by simp [F2.indicator, lastChain], add_zero]
+  have h1 : dataErr (F2.indicator (lastChain T ℓ d k)) s =
+      if s = Fin.last T then F2.indicator (chain L ℓ d k) else 0 := by
     funext e
-    by_cases hs : s = Fin.last T <;> simp [dataErr, chi, inl_mem_lastChain, hs]
+    by_cases hs : s = Fin.last T <;> simp [dataErr, F2.indicator, inl_mem_lastChain, hs]
   rw [h1]
   split_ifs
   · rfl
@@ -261,7 +261,7 @@ probability at most `(1 + (p/(1-p))^(2ℓ+3))^(-K^D)`, for independent faults of
 The memory of the sites is not bounded. -/
 theorem prob_stream_valid_le (hD : 0 < D) {ℓ K : ℕ} (hL : (4 * ℓ + 6) * K ≤ L) {p : ℝ}
     (hp0 : 0 < p) (hp : p ≤ 1 / 2) :
-    ∑ Φ with StreamValid M read T ℓ (chi Φ), faultWeight (fun _ => p) Φ ≤
+    ∑ Φ with StreamValid M read T ℓ (F2.indicator Φ), faultWeight (fun _ => p) Φ ≤
       ((1 + (p / (1 - p)) ^ (2 * ℓ + 3)) ^ K ^ D)⁻¹ := by
   have h := LocalDecoder.prob_valid_le (stPacking (T := T) hL ⟨0, hD⟩)
     (stDecoder_isLocal M read ℓ) hp0 hp
@@ -276,12 +276,12 @@ open Classical in
 theorem prob_stream_not_valid_ge (hD : 0 < D) {ℓ : ℕ} (hL : 4 * ℓ + 6 ≤ L) {p : ℝ}
     (hp0 : 0 < p) (hp : p ≤ 1 / 2) :
     (p / (1 - p)) ^ (2 * ℓ + 3) / 2 ≤
-      ∑ Φ with ¬ StreamValid M read T ℓ (chi Φ), faultWeight (fun _ => p) Φ := by
+      ∑ Φ with ¬ StreamValid M read T ℓ (F2.indicator Φ), faultWeight (fun _ => p) Φ := by
   have hq : 0 < 1 - p := by linarith
   have h := prob_stream_valid_le (T := T) (ℓ := ℓ) M read (K := 1) hD (by omega) hp0 hp
   rw [one_pow, pow_one] at h
   have h1 := sum_filter_add_sum_filter_not univ
-    (fun Φ => StreamValid M read T ℓ (chi Φ)) (faultWeight fun _ => p)
+    (fun Φ => StreamValid M read T ℓ (F2.indicator Φ)) (faultWeight fun _ => p)
   rw [sum_faultWeight] at h1
   have hx0 : 0 < (p / (1 - p)) ^ (2 * ℓ + 3) := by positivity
   have hx1 : (p / (1 - p)) ^ (2 * ℓ + 3) ≤ 1 :=

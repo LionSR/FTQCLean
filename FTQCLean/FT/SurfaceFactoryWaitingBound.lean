@@ -63,7 +63,7 @@ theorem witnessed (hp : 0 ≤ p) (small : p < cutoff 25) :
 variable {Y : Type} [DecidableEq Y] [Fintype Y] [Fintype Ω] {μ : Ω → ℝ}
 
 theorem output_bound (hp : 0 ≤ p) (small : p < cutoff 25) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hn : 0 < n)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hn : 0 < n)
     (P : Logical.Circuit n Y k) {ψ : Logical.State n} (unit : mass ψ = 1) :
     IsProbDist (output path L hn P μ ψ) ∧ IsProbDist (P.law ψ) ∧
       statDist (output path L hn P μ ψ) (P.law ψ) ≤

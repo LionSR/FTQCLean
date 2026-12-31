@@ -632,7 +632,7 @@ theorem globalStateRob_pure_two_branch {X Y : Type*} [Fintype X] [Fintype Y]
     (hu01 : star u₀ ⬝ᵥ u₁ = 0) (hu10 : star u₁ ⬝ᵥ u₀ = 0)
     (hv00 : star v₀ ⬝ᵥ v₀ = 1) (hv11 : star v₁ ⬝ᵥ v₁ = 1) :
     globalStateRob
-        (pureMat (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tvec u₀ v₀ + tvec u₁ v₁))) =
+        (pureProj (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tvec u₀ v₀ + tvec u₁ v₁))) =
       Real.sqrt (1 - ‖star v₀ ⬝ᵥ v₁‖ ^ 2) := by
   set r : ℝ := ‖star v₀ ⬝ᵥ v₁‖
   have hr_nn : 0 ≤ r := norm_nonneg _
@@ -660,7 +660,7 @@ theorem globalStateRob_pure_two_branch {X Y : Type*} [Fintype X] [Fintype Y]
     have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • tvec g e0 := by
       rw [Fin.sum_univ_one, hψ_raw, hf'0]
       ext p; simp [tvec, e0]; ring
-    change globalStateRob (pureMat ψ) = Real.sqrt (1 - r ^ 2)
+    change globalStateRob (pureProj ψ) = Real.sqrt (1 - r ^ 2)
     rw [hψ1, globalStateRob_pure_eq (s := fun _ : Fin 1 => (1 : ℝ)) (fun _ => by norm_num) (by simp)
       (e := fun _ => g) (fun j k => by fin_cases j; fin_cases k; simpa using hgg)
       (f := fun _ => e0) (fun j k => by fin_cases j; fin_cases k; simpa using he0_unit), hr1]
@@ -737,7 +737,7 @@ theorem globalStateRob_pure_two_branch {X Y : Type*} [Fintype X] [Fintype Y]
             ((Real.sqrt ((1 - r) / 2) : ℝ) : ℂ) * ((Real.sqrt (2 * (1 - r)) : ℝ) : ℂ)⁻¹ *
               (h x * f' y) := by rw [hcoef (1 + r) h1p, hcoef (1 - r) h1m]
         _ = _ := by ring
-    change globalStateRob (pureMat ψ) = Real.sqrt (1 - r ^ 2)
+    change globalStateRob (pureProj ψ) = Real.sqrt (1 - r ^ 2)
     rw [hψ2, globalStateRob_pure_eq hs_nn hs_sq heB_orth hfB_orth]
     simp only [Fin.sum_univ_two, s, Matrix.cons_val_zero, Matrix.cons_val_one]
     have hprod : Real.sqrt ((1 + r) / 2) * Real.sqrt ((1 - r) / 2) =
@@ -766,10 +766,10 @@ theorem sqrt_one_sub_sq_norm_expect_le_opGlobalRob_cGate {B : Type*} [Fintype B]
         ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
         2 * (((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ))⁻¹ := by ring
     rw [h11, hs2_sq]; norm_num
-  have hα : IsDensity (pureMat plus) :=
-    ⟨Matrix.posSemidef_vecMulVec_self_star plus, by rw [trace_pureMat, hplus_u]⟩
-  have hβ : IsDensity (pureMat x) :=
-    ⟨Matrix.posSemidef_vecMulVec_self_star x, by rw [trace_pureMat, hx]⟩
+  have hα : IsDensity (pureProj plus) :=
+    ⟨Matrix.posSemidef_vecMulVec_self_star plus, by rw [trace_pureProj, hplus_u]⟩
+  have hβ : IsDensity (pureProj x) :=
+    ⟨Matrix.posSemidef_vecMulVec_self_star x, by rw [trace_pureProj, hx]⟩
   have hne_glob : {t : ℝ | 0 ≤ t ∧ ∃ F : OpMap (Fin 2) B,
       IsCPTP F ∧ IsSepCP (krausOp (cGate V) + (t : ℂ) • F)}.Nonempty := by
     obtain ⟨F, hF, hS⟩ := exists_sepCPTP_cGate_one hV
@@ -777,8 +777,8 @@ theorem sqrt_one_sub_sq_norm_expect_le_opGlobalRob_cGate {B : Type*} [Fintype B]
   have hmono := globalStateRob_apply_prod_le_opGlobalRob
     (isCPTP_krausOp_of_unitary (cGate_mem_unitary hV)) hα hβ hne_glob
   let ψ : Fin 2 × B → ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tvec ![1, 0] x + tvec ![0, 1] (V *ᵥ x))
-  have hact : krausOp (cGate V) (pureMat plus ⊗ₖ pureMat x) = pureMat ψ := by
-    rw [← pureMat_tvec]
+  have hact : krausOp (cGate V) (pureProj plus ⊗ₖ pureProj x) = pureProj ψ := by
+    rw [← pureProj_tvec]
     have hmv : cGate V *ᵥ tvec plus x = ψ := by
       ext ⟨a, b⟩
       simp only [mulVec, dotProduct, Fintype.sum_prod_type, cGate, Matrix.add_apply,
@@ -798,7 +798,7 @@ theorem sqrt_one_sub_sq_norm_expect_le_opGlobalRob_cGate {B : Type*} [Fintype B]
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun b' _ => by ring
     ext p q
-    simp only [krausOp_apply, pureMat, Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply,
+    simp only [krausOp_apply, pureProj, Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply,
       Pi.star_apply]
     have hlhs : ∑ r : Fin 2 × B,
         (∑ s : Fin 2 × B, cGate V p s * (tvec plus x s * star (tvec plus x r))) *
@@ -816,7 +816,7 @@ theorem sqrt_one_sub_sq_norm_expect_le_opGlobalRob_cGate {B : Type*} [Fintype B]
     have hVV : Vᴴ * V = 1 := Matrix.mem_unitaryGroup_iff'.mp hV
     rw [Matrix.star_mulVec, dotProduct_mulVec, vecMul_vecMul, hVV, Matrix.vecMul_one]
     exact hx
-  have hrob : globalStateRob (pureMat ψ) = Real.sqrt (1 - ‖star x ⬝ᵥ (V *ᵥ x)‖ ^ 2) :=
+  have hrob : globalStateRob (pureProj ψ) = Real.sqrt (1 - ‖star x ⬝ᵥ (V *ᵥ x)‖ ^ 2) :=
     globalStateRob_pure_two_branch
       (by simp [dotProduct, Fin.sum_univ_two]) (by simp [dotProduct, Fin.sum_univ_two])
       (by simp [dotProduct, Fin.sum_univ_two]) (by simp [dotProduct, Fin.sum_univ_two])

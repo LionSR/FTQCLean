@@ -69,7 +69,7 @@ def xw (s : ℕ) : List ℕ → W7
   | b :: bs => wd s b + xw s bs
 
 /-- The test of nonzero syndrome of a number is that of its word. -/
-theorem nz_syn_bw : ∀ x < 128, AGP.nz (AGP.syn x) = (nzW (bw x)).toNat := by
+theorem nz_syn_bw : ∀ x < 128, Nat.nz (AGP.syn x) = (nzW (bw x)).toNat := by
   decide +kernel
 
 /-- The parity of a number is that of its word. -/
@@ -105,8 +105,8 @@ theorem bw_xblk (s : ℕ) (l : List ℕ) : bw (xblk s l) = xw s l := by
 
 /-! ### The features as words -/
 
-theorem nz_fval_syn (l : List ℕ) (s : ℕ) : nz (fval (.syn, l) s) = (nzW (xw s l)).toNat := by
-  change nz (AGP.syn (xblk s l)) = _
+theorem nz_fval_syn (l : List ℕ) (s : ℕ) : Nat.nz (fval (.syn, l) s) = (nzW (xw s l)).toNat := by
+  change Nat.nz (AGP.syn (xblk s l)) = _
   rw [nz_syn_bw _ (xblk_lt s l), bw_xblk]
 
 theorem fval_par (l : List ℕ) (s : ℕ) : fval (.par, l) s = (CSSTower.par (xw s l)).toNat := by

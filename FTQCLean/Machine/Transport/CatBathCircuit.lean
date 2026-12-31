@@ -39,7 +39,7 @@ set_option synthInstance.maxSize 1024
 
 section Timeline
 
-variable {S : Finset U} {m l : FlatCircuit U} {N M : Quantum.Op U}
+variable {S : Finset U} {m l : FlatCircuit U} {N M : QubitOp U}
 
 theorem first_fault (h : Interleaved S m M) (hn : N.IsSupportedOn S) :
     Interleaved S m (M * N) := by
@@ -59,7 +59,7 @@ theorem prepend (h : Closed S m) (g : Interleaved S l M) :
     rw [List.cons_append, zeroOp_gate, ← Matrix.mul_assoc]
     simpa only [Matrix.mul_one] using Interleaved.gate (g := b) (Matrix.isSupportedOn_one S) hi
 
-theorem interleaved_layers (L : Fin n → FlatCircuit U) (H : Fin n → Quantum.Op U)
+theorem interleaved_layers (L : Fin n → FlatCircuit U) (H : Fin n → QubitOp U)
     (hl : Closed S (Cat.layers L)) (hh : ∀ t, (H t).IsSupportedOn S) :
     Interleaved S (Cat.layers L) (evolve fun t => H t * zeroOp (L t)) := by
   induction n with

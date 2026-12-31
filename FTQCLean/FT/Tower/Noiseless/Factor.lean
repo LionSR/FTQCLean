@@ -20,8 +20,9 @@ reindexing the register.
 longer acted on. The state is then `junk a χ v : y ↦ χ (y ∘ a) * v (y with the qubits of a set to
 0)`: the vector `χ` on the discarded qubits `a` tensored with a state `v` whose discarded qubits
 are `0`. Operators acting away from the discarded qubits act on `v` only (`mulVec_junk`), and
-squared norms multiply (`nsq_junk`). Together these give the step of the noiseless simulation
-(`nsq_step`): if every operator acting away from the discarded qubits `D` sees the states `Ψ` and
+squared norms multiply (`vecNormSq_junk`). Together these give the step of the noiseless simulation
+(`vecNormSq_step`): if every operator acting away from the discarded qubits `D` sees the states `Ψ`
+and
 `v` with the same squared norms up to the factor `w`, and an operator `K` acting away from `D`
 maps `v` to `junk a χ v'`, then every operator acting away from `D` and `a` sees `K Ψ` and `v'`
 with the same squared norms up to `w * ‖χ‖²`.
@@ -33,8 +34,8 @@ gadget); Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sect
 
 * `FTQCLean.Tower.Noiseless.placeAlong_mul_apply_of_factor`,
   `FTQCLean.Tower.Noiseless.mul_placeAlong_apply_of_factor`: placed operators act on factors.
-* `FTQCLean.Tower.Noiseless.nsq_junk`, `FTQCLean.Tower.Noiseless.mulVec_junk`.
-* `FTQCLean.Tower.Noiseless.nsq_step`: one step of the noiseless simulation.
+* `vecNormSq_junk`, `FTQCLean.Tower.Noiseless.mulVec_junk`.
+* `vecNormSq_step`: one step of the noiseless simulation.
 -/
 
 open Finset Matrix
@@ -128,9 +129,9 @@ theorem junkMat_mulVec {J X : Type} [Fintype J] [DecidableEq J] [Fintype X] (a :
 def VanishOff (R : Finset T) (v : (T → F2) → ℂ) : Prop := ∀ y, v y ≠ 0 → ∀ t ∈ R, y t = 0
 
 /-- **Squared norms multiply** when a register is discarded. -/
-theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J → F2) → ℂ)
+theorem vecNormSq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J → F2) → ℂ)
     (v : (T → F2) → ℂ) (hv : VanishOff (univ.map a) v) :
-    nsq (junk a χ v) = nsq χ * nsq v := by
+    vecNormSq (junk a χ v) = vecNormSq χ * vecNormSq v := by
   set R := univ.map a
   have hnot : ∀ t, t ∉ R → ¬∃ j, a j = t := fun t ht ⟨j, hj⟩ => ht (by simp [R, ← hj])
   let e : (T → F2) ≃ (J → F2) × {y : T → F2 // ∀ t ∈ R, y t = 0} :=
@@ -155,11 +156,11 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
           split_ifs with ht
           · exact (p.2.property t ht).symm
           · rw [Function.extend_apply' _ _ _ (hnot t ht)] }
-  have hsub : ∑ y : {y : T → F2 // ∀ t ∈ R, y t = 0}, Complex.normSq (v y) = nsq v := by
+  have hsub : ∑ y : {y : T → F2 // ∀ t ∈ R, y t = 0}, Complex.normSq (v y) = vecNormSq v := by
     rw [← Finset.sum_subtype (p := fun y : T → F2 => ∀ t ∈ R, y t = 0)
       (univ.filter fun y : T → F2 => ∀ t ∈ R, y t = 0) (by simp) (fun y => Complex.normSq (v y)),
-      sum_filter_of_ne fun y _ hy => hv y fun h => hy (by simp [h]), nsq]
-  calc nsq (junk a χ v) = ∑ p : (J → F2) × {y : T → F2 // ∀ t ∈ R, y t = 0},
+      sum_filter_of_ne fun y _ hy => hv y fun h => hy (by simp [h]), vecNormSq]
+  calc vecNormSq (junk a χ v) = ∑ p : (J → F2) × {y : T → F2 // ∀ t ∈ R, y t = 0},
         Complex.normSq (junk a χ v (e.symm p)) := (e.symm.sum_comp _).symm
     _ = ∑ c : J → F2, ∑ y : {y : T → F2 // ∀ t ∈ R, y t = 0},
         Complex.normSq (χ c) * Complex.normSq (v y) := by
@@ -170,8 +171,8 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
       congr 3
       · exact congrArg Prod.fst h
       · exact congrArg (fun p => p.2.val) h
-    _ = nsq χ * nsq v := by
-      rw [nsq, sum_mul]
+    _ = vecNormSq χ * vecNormSq v := by
+      rw [vecNormSq, sum_mul]
       exact sum_congr rfl fun c _ => by rw [← mul_sum, hsub]
 
 end FTQCLean.Tower.Noiseless

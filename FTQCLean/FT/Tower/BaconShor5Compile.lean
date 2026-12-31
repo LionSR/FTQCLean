@@ -169,7 +169,7 @@ noncomputable def fr (x z : ι → F2) (φ : (ι → F2) → ℂ) : (ι → F2) 
 omit [DecidableEq ι] in
 theorem norm_fr (x z : ι → F2) (φ : (ι → F2) → ℂ) (s : ι → F2) :
     ‖fr x z φ s‖ = ‖φ (s + x)‖ := by
-  rw [fr, norm_mul, CSSTower.norm_sg, one_mul]
+  rw [fr, norm_mul, F2.norm_sign, one_mul]
 
 omit [DecidableEq ι] in
 theorem fr_zero (φ : (ι → F2) → ℂ) : fr 0 0 φ = φ := by
@@ -672,7 +672,7 @@ theorem norm_magA_sq (a : F2) : ‖magA a‖ ^ 2 = 1 / 2 := by
 
 theorem norm_cV_sq (y zq : F2) : ‖cV y zq‖ ^ 2 = 1 / 2 := by
   simp only [cV, norm_mul, mul_pow, norm_is2_sq]
-  split_ifs <;> simp [CSSTower.norm_sg]
+  split_ifs <;> simp [F2.norm_sign]
 
 theorem norm_sXc_sq (y d : F2) : ‖is2 * hatW magY y * F2.sign ℂ (y * d)‖ ^ 2 = 1 / 2 := by
   have h : ‖hatW magY y‖ ^ 2 = 1 := by
@@ -680,14 +680,14 @@ theorem norm_sXc_sq (y d : F2) : ‖is2 * hatW magY y * F2.sign ℂ (y * d)‖ ^
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
       simp [hatW, magY, is2, Complex.normSq_apply] <;> ring_nf <;>
       simp [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
-  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, h, CSSTower.norm_sg]
+  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, h, F2.norm_sign]
   norm_num
 
 theorem sum_norm_dlt (y : F2) : ∑ a, ‖dlt y a‖ ^ 2 = 1 := sum_norm_delta y
 
 theorem sum_norm_pmY (y : F2) : ∑ a, ‖pmY y a‖ ^ 2 = 1 := by
   rw [F2.sum_eq]
-  simp only [pmY, norm_mul, mul_pow, norm_is2_sq, CSSTower.norm_sg]
+  simp only [pmY, norm_mul, mul_pow, norm_is2_sq, F2.norm_sign]
   norm_num
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -743,7 +743,7 @@ theorem gate_had (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (rr mm : 
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Qubit.onSite_mul, Qubit.onSite_mul,
     svs_fr, pst_smul, smul_smul, h1, h3, h5]
   refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-  · simp only [norm_mul, mul_pow, norm_neg, CSSTower.norm_sg, norm_bz_sq, norm_magY_sq, norm_cV_sq,
+  · simp only [norm_mul, mul_pow, norm_neg, F2.norm_sign, norm_bz_sq, norm_magY_sq, norm_cV_sq,
       Fin.prod_univ_six]
     simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
     cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> norm_num

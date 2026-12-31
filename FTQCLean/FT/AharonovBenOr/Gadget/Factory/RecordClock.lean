@@ -442,7 +442,7 @@ noncomputable def FinalTick.branch {C D : Set W} (t : FinalTick p C D)
   | .compiler t => FinalFactoryFault.projectReport p f *
       (FinalFactoryFault.workOp p
         (AddressedFaultSupport.eval (ElementarySwap.addressedSteps p
-          (ElementaryReplacement.coordinates I))) * compilerDataColumns p C D t (tailLiveOp p E))
+          (Fintype.univList I))) * compilerDataColumns p C D t (tailLiveOp p E))
 
 private theorem waitingBranch_transport (C D : Set W) (c : HoldCut (I := I))
     (E : Matrix TR TR ℂ) (f : W) :

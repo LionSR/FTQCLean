@@ -54,7 +54,6 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix Edmonds
-open SurfaceCode.CombinatorialMap (indicator hammingNorm_indicator)
 
 namespace Edmonds
 
@@ -567,21 +566,21 @@ noncomputable def vertexDist {V E 𝕜 : Type*} [DecidableEq V] [Fintype E] [Fie
 
 /-- For `C ⊆ T`, the indicators of `T` and `C` add up to the indicator of `T \ C`. -/
 theorem indicator_add_indicator_of_subset {E : Type*} [DecidableEq E] {C T : Finset E}
-    (h : C ⊆ T) : indicator T + indicator C = indicator (T \ C) := by
+    (h : C ⊆ T) : F2.indicator T + F2.indicator C = F2.indicator (T \ C) := by
   funext e
   by_cases hC : e ∈ C
-  · simp [indicator, hC, h hC, F2.add_self]
-  · by_cases hT : e ∈ T <;> simp [indicator, hC, hT]
+  · simp [F2.indicator, hC, h hC, F2.add_self]
+  · by_cases hT : e ∈ T <;> simp [F2.indicator, hC, hT]
 
 /-- Removing from a chain `z` some of its edges `C` lowers its cost by the cost of `C`. -/
 theorem chainCost_add_indicator {E 𝕜 : Type*} [Fintype E] [DecidableEq E] [Field 𝕜] (w : E → 𝕜)
     {z : E → F2} {C : Finset E} (h : ∀ e ∈ C, z e ≠ 0) :
-    chainCost w (z + indicator C) + chainCost w (indicator C) = chainCost w z := by
+    chainCost w (z + F2.indicator C) + chainCost w (F2.indicator C) = chainCost w z := by
   rw [chainCost, chainCost, chainCost, ← sum_add_distrib]
   refine sum_congr rfl fun e _ => ?_
   by_cases hC : e ∈ C
-  · simp [indicator, hC, F2.eq_one_of_ne_zero (h e hC), F2.add_self]
-  · simp [indicator, hC]
+  · simp [F2.indicator, hC, F2.eq_one_of_ne_zero (h e hC), F2.add_self]
+  · simp [F2.indicator, hC]
 
 namespace Cellulation
 
@@ -629,7 +628,7 @@ theorem exists_vertexPairing (hw : ∀ e, 0 ≤ w e) (z : E → F2) :
   obtain ⟨u, hu⟩ := ne_empty_iff_nonempty.mp hD
   have hu' := (K.mem_defects R).1 hu
   set T := univ.filter fun e => z e ≠ 0 with hT
-  have hzT : z = indicator T := SurfaceCode.CombinatorialMap.eq_indicator z
+  have hzT : z = F2.indicator T := (F2.indicator_support z).symm
   have hTn : T.card = n := hzn
   have hbd : bd K.ends z = ∑ e ∈ T, LabelledCycles.edgeMark K.ends e := by
     conv_lhs => rw [hzT]
@@ -642,19 +641,20 @@ theorem exists_vertexPairing (hw : ∀ e, 0 ≤ w e) (z : E → F2) :
     · exact absurd (p.eq_of_length_eq_zero h) (Ne.symm hvu)
     · omega
   have hCle : C.card ≤ T.card := card_le_card hCT
-  have hz'eq : z + indicator C = indicator (T \ C) := by
+  have hz'eq : z + F2.indicator C = F2.indicator (T \ C) := by
     conv_lhs => rw [hzT]
     exact indicator_add_indicator_of_subset hCT
-  have hz'n : hammingNorm (z + indicator C) = T.card - C.card := by
-    rw [hz'eq, hammingNorm_indicator, card_sdiff_of_subset hCT]
-  have hbdC : bd K.ends (indicator C) = EndpointPairing.mark u v := bd_indicator_of_isPath K.ends hC
-  have hdist : chainDist K.ends w u v ≤ chainCost w (indicator C) := minWeight_le K.ends w hbdC
-  have hcost : chainCost w (z + indicator C) + chainCost w (indicator C) = chainCost w z :=
+  have hz'n : hammingNorm (z + F2.indicator C) = T.card - C.card := by
+    rw [hz'eq, F2.hammingNorm_indicator, card_sdiff_of_subset hCT]
+  have hbdC : bd K.ends (F2.indicator C) = EndpointPairing.mark u v := bd_indicator_of_isPath K.ends
+      hC
+  have hdist : chainDist K.ends w u v ≤ chainCost w (F2.indicator C) := minWeight_le K.ends w hbdC
+  have hcost : chainCost w (z + F2.indicator C) + chainCost w (F2.indicator C) = chainCost w z :=
     chainCost_add_indicator w fun e he => (mem_filter.mp (hCT he)).2
-  obtain ⟨P', hP', hcov', hcost'⟩ := ih _ (by omega) (z + indicator C) hz'n
+  obtain ⟨P', hP', hcov', hcost'⟩ := ih _ (by omega) (z + F2.indicator C) hz'n
   by_cases hvR : v ∈ R
-  · have hdef : K.defects R (z + indicator C) = (K.defects R z).erase u := by
-      rw [K.defects_add_of_bd_eq_mark R z (indicator C) hu'.1 hvR hbdC]
+  · have hdef : K.defects R (z + F2.indicator C) = (K.defects R z).erase u := by
+      rw [K.defects_add_of_bd_eq_mark R z (F2.indicator C) hu'.1 hvR hbdC]
       ext w
       by_cases hwu : w = u
       · subst hwu; simp [mem_symmDiff, hu]

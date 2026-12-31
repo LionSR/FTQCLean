@@ -100,18 +100,11 @@ theorem one_coordinate {s : Finset I} {a : I → ℝ} {μ : R → ℝ} {f : I �
 
 variable [DecidableEq G] [Fintype G]
 
-/-- Product weights have unit mass when each individual weight does. -/
-theorem sum_mass {μ : G → R → ℝ} (h1 : ∀ j, ∑ r, μ j r = 1) :
-    ∑ x, mass μ x = 1 := by
-  unfold mass
-  rw [← Fintype.prod_sum μ]
-  simp [h1]
-
 /-- Average again in one coordinate. -/
 theorem resample {μ : G → R → ℝ} (h1 : ∀ j, ∑ r, μ j r = 1) (j : G)
     (g : (G → R) → ℝ) :
-    ∑ x, mass μ x * g x = ∑ x, mass μ x * ∑ r, μ j r * g (update x j r) := by
-  rw [sum_mass_change (w := μ) (fun _ _ ↦ rfl) (h1 j) g]
+    ∑ x, productWeight μ x * g x = ∑ x, productWeight μ x * ∑ r, μ j r * g (update x j r) := by
+  rw [sum_productWeight_change (w := μ) (fun _ _ ↦ rfl) (h1 j) g]
   simp_rw [mul_sum]
   rw [sum_comm]
   exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ mul_left_comm _ _ _
@@ -153,8 +146,8 @@ private theorem finner_aux [Nonempty R] {s : Finset I} {N : I → Finset G}
     (h1 : ∀ j, ∑ r, μ j r = 1) (J : Finset G) (f : I → (G → R) → ℝ)
     (hf : ∀ i ∈ s, ∀ x, 0 ≤ f i x)
     (hloc : ∀ i ∈ s, ∀ x y, (∀ j ∈ J, j ∈ N i → x j = y j) → f i x = f i y) :
-    ∑ x, mass μ x * (∏ i ∈ s, f i x ^ a i) ≤
-      ∏ i ∈ s, (∑ x, mass μ x * f i x) ^ a i := by
+    ∑ x, productWeight μ x * (∏ i ∈ s, f i x ^ a i) ≤
+      ∏ i ∈ s, (∑ x, productWeight μ x * f i x) ^ a i := by
   induction J using Finset.induction_on generalizing f with
   | empty =>
     let y := fun _ : G ↦ Classical.arbitrary R
@@ -162,14 +155,14 @@ private theorem finner_aux [Nonempty R] {s : Finset I} {N : I → Finset G}
       hloc i hi x y (fun _ hj ↦ (notMem_empty _ hj).elim)
     have hprod (x : G → R) : ∏ i ∈ s, f i x ^ a i = ∏ i ∈ s, f i y ^ a i :=
       prod_congr rfl fun i hi ↦ by rw [hc i hi x]
-    have hm (i : I) (hi : i ∈ s) : ∑ x, mass μ x * f i x = f i y := by
+    have hm (i : I) (hi : i ∈ s) : ∑ x, productWeight μ x * f i x = f i y := by
       have hh := sum_congr (s₁ := univ) rfl fun x _ ↦
-        congrArg (fun z ↦ mass μ x * z) (hc i hi x)
-      rw [hh, ← sum_mul, sum_mass h1, one_mul]
-    rw [show (∑ x, mass μ x * ∏ i ∈ s, f i x ^ a i) =
-      ∑ x, mass μ x * ∏ i ∈ s, f i y ^ a i from
-        sum_congr rfl fun x _ ↦ congrArg (fun z ↦ mass μ x * z) (hprod x)]
-    rw [← sum_mul, sum_mass h1, one_mul]
+        congrArg (fun z ↦ productWeight μ x * z) (hc i hi x)
+      rw [hh, ← sum_mul, sum_productWeight h1, one_mul]
+    rw [show (∑ x, productWeight μ x * ∏ i ∈ s, f i x ^ a i) =
+      ∑ x, productWeight μ x * ∏ i ∈ s, f i y ^ a i from
+        sum_congr rfl fun x _ ↦ congrArg (fun z ↦ productWeight μ x * z) (hprod x)]
+    rw [← sum_mul, sum_productWeight h1, one_mul]
     exact le_of_eq (prod_congr rfl fun i hi ↦ by rw [hm i hi])
   | @insert j J hj ih =>
     let g := fun i x ↦ ∑ r, μ j r * f i (update x j r)
@@ -184,13 +177,13 @@ private theorem finner_aux [Nonempty R] {s : Finset I} {N : I → Finset G}
         simp
       · have hne := ne_of_mem_of_not_mem h hj
         rw [update_of_ne hne, update_of_ne hne, he l h hli]
-    have heq : ∏ i ∈ s, (∑ x, mass μ x * f i x) ^ a i =
-        ∏ i ∈ s, (∑ x, mass μ x * g i x) ^ a i :=
+    have heq : ∏ i ∈ s, (∑ x, productWeight μ x * f i x) ^ a i =
+        ∏ i ∈ s, (∑ x, productWeight μ x * g i x) ^ a i :=
       prod_congr rfl fun i _ ↦ congrArg (fun t : ℝ ↦ t ^ a i) (resample h1 j (f i))
     rw [heq, resample h1 j (fun x ↦ ∏ i ∈ s, f i x ^ a i)]
     refine (sum_le_sum (s := univ) ?_).trans (ih g hg hl)
     intro x _
-    refine mul_le_mul_of_nonneg_left ?_ (mass_nonneg hμ x)
+    refine mul_le_mul_of_nonneg_left ?_ (productWeight_nonneg hμ x)
     refine integrate_coordinate j x ha (hs j) hμ h1 hf ?_
     intro i hi hji r
     refine hloc i hi _ _ fun l _ hli ↦ update_of_ne ?_ _ _
@@ -204,8 +197,8 @@ theorem finner [Nonempty R] {s : Finset I} {N : I → Finset G}
     (h1 : ∀ j, ∑ r, μ j r = 1) (f : I → (G → R) → ℝ)
     (hf : ∀ i ∈ s, ∀ x, 0 ≤ f i x)
     (hloc : ∀ i ∈ s, ∀ x y, (∀ j ∈ N i, x j = y j) → f i x = f i y) :
-    ∑ x, mass μ x * (∏ i ∈ s, f i x ^ a i) ≤
-      ∏ i ∈ s, (∑ x, mass μ x * f i x) ^ a i :=
+    ∑ x, productWeight μ x * (∏ i ∈ s, f i x ^ a i) ≤
+      ∏ i ∈ s, (∑ x, productWeight μ x * f i x) ^ a i :=
   finner_aux ha hs hμ h1 univ f hf fun i hi x y hh ↦
     hloc i hi x y fun j hj ↦ hh j (mem_univ _) hj
 

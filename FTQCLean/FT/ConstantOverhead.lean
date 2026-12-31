@@ -842,7 +842,7 @@ theorem qicCircuit_block_tv_le (F : GoodLDPCFamily) (m : ℕ)
     {w : Finset Λ.Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < peierlsThreshold F.Δ) :
     ComposableFT.tvDist (ComposableFT.mixedDecodedOutLaw c δ Λ dec d₀ ρ w)
-        (ComposableFT.liftIdeal (ComposableFT.delta o₀)) ≤
+        (ComposableFT.liftIdeal (pointDistOn o₀)) ≤
       F.blockFail m p := by
   have htv := ComposableFT.qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec hdem F.hΔ_pos hd
     (F.hd_pos m) ρ d₀ o₀ hdet hw hp0 hp

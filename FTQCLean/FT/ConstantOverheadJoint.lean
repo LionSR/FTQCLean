@@ -502,7 +502,7 @@ theorem sum_law [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp 
     (hΦ : ∀ x, ¬ Fails (G x).get k k (inPart Φ x))
     (hanc : ∀ s r (t : Fin D), vecState (((J.run s).steps r t).U *
       (blockCSS {b // act t b} C).toStabCode.projector) ≠ 0)
-    {Ψ₀ : (β × Q → F2) → ℂ} (h1 : sqNorm Ψ₀ = 1) : ∑ v, J.law E B Ψ₀ v = 1 := by
+    {Ψ₀ : (β × Q → F2) → ℂ} (h1 : vecNormSq Ψ₀ = 1) : ∑ v, J.law E B Ψ₀ v = 1 := by
   -- the weights of the parts
   let f : ∀ o : Option ((Fin D × Fin a) ⊕ β), (∀ o, PartRec G k Cp Cb o) → ℝ
     | none => fun z => ∑ v, (J.run (partEquiv z).1).recLaw Ψ₀ (partEquiv z).2 v
@@ -563,9 +563,10 @@ theorem law_eq [Fintype Z] [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.
       (regRealize (Consumer.errPlacesW (fun x => wordEnd (G x).get) (fun _ => Fac.depth k) k d
         (facPlace act pt) Φ) e))
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace)
-    (h1 : sqNorm Ψ₀ = 1) {l : V → ℝ} (hl : ∀ s, (J.run s).HasIdealLaw Ψ₀ l) (hl1 : ∑ v, l v = 1) :
+    (h1 : vecNormSq Ψ₀ = 1) {l : V → ℝ} (hl : ∀ s, (J.run s).HasIdealLaw Ψ₀ l) (hl1 : ∑ v,
+        l v = 1) :
     J.law E B Ψ₀ = l := by
-  have h0 : Ψ₀ ≠ 0 := fun h0 => by simp [h0, sqNorm] at h1
+  have h0 : Ψ₀ ≠ 0 := fun h0 => by simp [h0, vecNormSq_eq_sum_norm_sq] at h1
   choose w hw using fun y : JointRecord G k Cp Cb =>
     (J.run y.1).exists_recLaw_eq (r := y.2) hΨ₀ (hl y.1) (by
       have h2 := hex (jointErr ctrl E B y)
@@ -636,7 +637,7 @@ theorem sum_abs_mean_joint_le [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS 
     {U : ∀ x : Fin D × Fin a, Matrix (ActReg act Q x.1 → F2) (ActReg act Q x.1 → F2) ℂ}
     (hU : ∀ x, U x ∈ Matrix.unitaryGroup _ ℂ) {ctrl : Record β Q Cp Cb act D → ℕ → Fin a}
     {read : Record β Q Cp Cb act D → (β × Q → F2) → V} {Ψ₀ : (β × Q → F2) → ℂ}
-    (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (hn : sqNorm Ψ₀ = 1) {l : V → ℝ}
+    (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (hn : vecNormSq Ψ₀ = 1) {l : V → ℝ}
     (hl : ∀ v, 0 ≤ l v) (hl1 : ∑ v, l v = 1)
     (hid : ∀ e (R : AdaptiveRun Pp τp Pb τb C decP decB act e V),
       (∀ r (t : Fin D), (R.steps r t).U = U (t, ctrl r t)) → R.read = read → R.HasIdealLaw Ψ₀ l)

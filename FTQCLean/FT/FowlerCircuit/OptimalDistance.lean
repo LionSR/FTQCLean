@@ -27,11 +27,11 @@ variable {b : CheckBasis} {p h : ℝ} {m T d a k : ℕ}
 /-- A distance for which **some** decoder attains the requested accuracy. -/
 def Attainable (b : CheckBasis) (p h : ℝ) (T k d : ℕ) : Prop :=
   1 ≤ d ∧ ∃ dec : Decoder (problem b (d - 1) T),
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤ 1 / 2 ^ k
+    tvDist (memoryLaw p h dec) (pointDistOn (some 0)) ≤ 1 / 2 ^ k
 
 theorem attainable_succ : Attainable b p h T k (m + 1) ↔
     ∃ dec : Decoder (problem b m T),
-      tvDist (memoryLaw p h dec) (delta (some 0)) ≤ 1 / 2 ^ k := by
+      tvDist (memoryLaw p h dec) (pointDistOn (some 0)) ≤ 1 / 2 ^ k := by
   simp [Attainable]
 
 /-- The optimum, with the unused value zero when no distance works. -/
@@ -176,7 +176,7 @@ theorem rate_bits (ha : 2 ≤ a)
 theorem distanceCap_works (b : CheckBasis) (ha : 2 ≤ a) (hp : 0 ≤ p)
     (hh : 0 ≤ h) (hhp : h ≤ p) (hhi : p ≤ 1 / 2 ^ (2 * a + 8)) (T k : ℕ) :
     tvDist (memoryLaw p h (blossomDecoder b (distanceCap T k a - 1) T))
-      (delta (some 0)) ≤ 1 / 2 ^ k := by
+      (pointDistOn (some 0)) ≤ 1 / 2 ^ k := by
   have hd := distanceCap_ge_two T k a
   refine unit_tvDist_of_bits ha hp hh hhp (rate_bits ha hhp hhi) (by omega) ?_
   rw [Nat.sub_add_cancel (by omega : 1 ≤ distanceCap T k a)]

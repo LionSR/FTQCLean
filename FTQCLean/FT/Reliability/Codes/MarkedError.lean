@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.Quantum.Channel.Twirling
 import Mathlib.Analysis.Matrix.Order
 
@@ -25,11 +26,8 @@ noncomputable section
 
 variable {ι J : Type} [Fintype ι] [DecidableEq ι] [Fintype J]
 
-/-- Operators on the qubits at sites of type ι. -/
-abbrev Op (ι : Type) := Matrix (ι → F2) (ι → F2) ℂ
-
 /-- Synthesis of a Pauli expansion. -/
-def synth (f : Symp ι F2 → ℂ) : Op ι := ∑ u, f u • (hermBasis ι).op u
+def synth (f : Symp ι F2 → ℂ) : QubitOp ι := ∑ u, f u • (hermBasis ι).op u
 
 /-- Squared norm of the coefficients on T. -/
 def mass (T : Finset (Symp ι F2)) (f : Symp ι F2 → ℂ) : ℝ :=
@@ -63,7 +61,7 @@ private theorem vanish (u w v : Symp ι F2) (h : w + v ≠ u) :
 
 /-- Only the labels v that can combine with a nonzero coefficient of A
 to give u affect the u coefficient of the product. -/
-theorem discard (A : Op ι) (f : Symp ι F2 → ℂ) (T : Finset (Symp ι F2))
+theorem discard (A : QubitOp ι) (f : Symp ι F2 → ℂ) (T : Finset (Symp ι F2))
     (u : Symp ι F2) (h : ∀ w v, (hermBasis ι).coeff A w ≠ 0 → w + v = u → v ∈ T) :
     (hermBasis ι).coeff (A * synth f) u =
       (hermBasis ι).coeff (A * synth (cut T f)) u := by
@@ -81,7 +79,7 @@ theorem discard (A : Op ι) (f : Symp ι F2 → ℂ) (T : Finset (Symp ι F2))
   · rw [cut, ite_eq_left hv]
   rw [he v hv, mul_zero, mul_zero]
 
-private theorem parseval (A : Op ι) :
+private theorem parseval (A : QubitOp ι) :
     mass Finset.univ ((hermBasis ι).coeff A) =
       (Fintype.card (ι → F2) : ℝ)⁻¹ * (Aᴴ * A).trace.re := by
   have h := congrArg Complex.re ((hermBasis ι).sum_normSq_coeff A)
@@ -90,8 +88,8 @@ private theorem parseval (A : Op ι) :
   simpa only [mass, Complex.normSq_eq_norm_sq] using h
 
 /-- The squared norm bound is paid only once across all outcomes. -/
-theorem joint (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : Op ι))
-    (D : Op ι) :
+theorem joint (A : J → QubitOp ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : QubitOp ι))
+    (D : QubitOp ι) :
     ∑ j, mass Finset.univ ((hermBasis ι).coeff (A j * D)) ≤
       c * mass Finset.univ ((hermBasis ι).coeff D) := by
   have hp := nonneg_iff_posSemidef.mp (sub_nonneg.mpr ha)
@@ -106,7 +104,7 @@ theorem joint (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : �
 
 /-- A bound for any two collections of input and output labels. The
 condition on T only concerns Pauli products with nonzero coefficients. -/
-theorem projection (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : Op ι))
+theorem projection (A : J → QubitOp ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : QubitOp ι))
     (f : Symp ι F2 → ℂ) (U T : Finset (Symp ι F2))
     (h : ∀ j w v, (hermBasis ι).coeff (A j) w ≠ 0 → w + v ∈ U → v ∈ T) :
     ∑ j, mass U ((hermBasis ι).coeff (A j * synth f)) ≤ c * mass T f := by
@@ -122,7 +120,7 @@ theorem projection (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (
 
 /-- Support estimate. The multiplier can be arbitrary,
 including a diagonal density minus the identity. -/
-theorem marked (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : Op ι))
+theorem marked (A : J → QubitOp ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : QubitOp ι))
     (f : Symp ι F2 → ℂ) (S : Finset ι) (t : ℕ)
     (hs : ∀ j w, (hermBasis ι).coeff (A j) w ≠ 0 → Symp.support w ⊆ S) :
     ∑ j, mass (ball ι t) ((hermBasis ι).coeff (A j * synth f)) ≤
@@ -137,7 +135,7 @@ theorem marked (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : 
 
 /-- Degree estimate. Every operator may superpose terms
 of weight at most s. The output cutoff t need not equal s. -/
-theorem degree (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : Op ι))
+theorem degree (A : J → QubitOp ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : ℂ) • (1 : QubitOp ι))
     (f : Symp ι F2 → ℂ) (s t : ℕ)
     (hs : ∀ j w, (hermBasis ι).coeff (A j) w ≠ 0 → Symp.weight w ≤ s) :
     ∑ j, mass (ball ι t) ((hermBasis ι).coeff (A j * synth f)) ≤
@@ -151,7 +149,7 @@ theorem degree (A : J → Op ι) {c : ℝ} (ha : ∑ j, (A j)ᴴ * A j ≤ (c : 
 variable {K : KrausFamily (ι → F2) (ι → F2)}
 
 private theorem effect_le (hk : K.IsTP) :
-    ∑ j, (K.op j)ᴴ * K.op j ≤ ((1 : ℝ) : ℂ) • (1 : Op ι) := by
+    ∑ j, (K.op j)ᴴ * K.op j ≤ ((1 : ℝ) : ℂ) • (1 : QubitOp ι) := by
   rw [Complex.ofReal_one, one_smul]
   exact (KrausFamily.isTP_iff_effect_eq_one.mp hk).le
 

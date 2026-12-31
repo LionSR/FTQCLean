@@ -27,7 +27,6 @@ namespace Buffered
 open Memory.Extraction (xStamp)
 open Initialization.Patch (readAt)
 open Initialization.Patch.Spike (fault second Handoff every_tape)
-open Bell.LastPulse (weight)
 open Route (marks)
 open Timed.Calendar (Key idOf)
 

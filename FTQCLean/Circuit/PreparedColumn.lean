@@ -27,21 +27,18 @@ any other input basis state. -/
 def blankRow [DecidableEq D] (z : D) : Matrix PUnit D ℂ :=
   Matrix.of fun _ x => if x = z then 1 else 0
 
-def blankProjector [DecidableEq D] (z : D) : Matrix D D ℂ :=
-  diagonal fun x => if x = z then 1 else 0
-
 theorem blankRow_gram [DecidableEq D] (z : D) :
-    (blankRow z)ᴴ * blankRow z = blankProjector z := by
+    (blankRow z)ᴴ * blankRow z = Matrix.single z z (1 : ℂ) := by
   ext x y
   by_cases hx : x = z
   · subst x
-    simp [blankRow, blankProjector, Matrix.mul_apply, Matrix.diagonal_apply, eq_comm]
-  · simp [blankRow, blankProjector, Matrix.mul_apply, Matrix.diagonal_apply, hx]
+    simp [blankRow, ← Matrix.diagonal_single, Matrix.mul_apply, Matrix.diagonal_apply, eq_comm]
+  · simp [blankRow, ← Matrix.diagonal_single, Matrix.mul_apply, Matrix.diagonal_apply, hx]
 
 /-- A rectangular preparation fills only the designated blank column. -/
 noncomputable abbrev blankFamily [DecidableEq D] (K : KrausFamily PUnit D) (z : D) :
     KrausFamily D D :=
-  afterMatrix K (blankRow z)
+  KrausFamily.precomp K (blankRow z)
 
 theorem blankFamily_entry [DecidableEq D] (K : KrausFamily PUnit D) (z : D)
     (i : K.Index) (x y : D) :
@@ -53,7 +50,7 @@ theorem blankFamily_entry [DecidableEq D] (K : KrausFamily PUnit D) (z : D)
 when viewed as a square operator on a preexisting index. -/
 theorem blankFamily_prepare_op [DecidableEq D] (z : D)
     (i : (KrausFamily.prepare z).Index) :
-    (blankFamily (KrausFamily.prepare z) z).op i = blankProjector z := by
+    (blankFamily (KrausFamily.prepare z) z).op i = Matrix.single z z (1 : ℂ) := by
   have h : (KrausFamily.prepare z).op i = (blankRow z)ᴴ := by
     ext x y
     cases y
@@ -68,8 +65,9 @@ theorem blankFamily_prepare_op [DecidableEq D] (z : D)
 /-- Complete preparation families need only be normalized in sum:
 no individual environmental alternative must have norm one. -/
 theorem blankFamily_effect [Fintype D] [DecidableEq D] {K : KrausFamily PUnit D}
-    (hK : K.IsTP) (z : D) : (blankFamily K z).effect = blankProjector z := by
-  rw [afterMatrix_effect, KrausFamily.isTP_iff_effect_eq_one.mp hK, Matrix.mul_one, blankRow_gram]
+    (hK : K.IsTP) (z : D) : (blankFamily K z).effect = Matrix.single z z (1 : ℂ) := by
+  rw [KrausFamily.effect_precomp, KrausFamily.isTP_iff_effect_eq_one.mp hK, Matrix.mul_one,
+    blankRow_gram]
 
 /-- A valid initializer is not a square trace-preserving operation
 if the ambient register has any nonblank basis state. -/
@@ -80,19 +78,20 @@ theorem blankFamily_isTP_iff [Fintype D] [DecidableEq D] {K : KrausFamily PUnit 
   · intro h a
     by_contra ha
     have h' := congrFun (congrFun h a) a
-    simp [blankProjector, ha] at h'
+    simp [← Matrix.diagonal_single, ha] at h'
   · intro h
     ext a b
-    simp [blankProjector, Matrix.diagonal_apply, Matrix.one_apply, h a]
+    simp [← Matrix.diagonal_single, Matrix.diagonal_apply, Matrix.one_apply, h a]
 
 /-- An addressed blank projector fixes precisely the known-blank
 columns, independently of all spectator coordinates. -/
 theorem placeAt_blank_column {S : Type} [Fintype S] [DecidableEq S] [DecidableEq D]
     (s : S) (z : D) (y x : S → D) (hx : x s = z) :
-    ManyBody.placeAt (X := fun _ : S => D) s (blankProjector z) y x =
+    ManyBody.placeAt (X := fun _ : S => D) s (Matrix.single z z (1 : ℂ)) y x =
       (1 : Matrix (S → D) (S → D) ℂ) y x := by
   rw [← ManyBody.placeAt_one (X := fun _ : S => D) s]
-  simp only [ManyBody.placeAt_apply, blankProjector, Matrix.diagonal_apply, Matrix.one_apply]
+  simp only [ManyBody.placeAt_apply, ← Matrix.diagonal_single, Matrix.diagonal_apply,
+    Matrix.one_apply]
   by_cases h : y s = x s
   · simp [h, hx]
   · simp [h]
@@ -121,10 +120,10 @@ theorem followMatrix_effect [Fintype B] [Fintype C] [DecidableEq B]
 
 /-- A square family with restricted input support can nevertheless
 be complete after a physical prefix whose image it supports. -/
-theorem afterMatrix_isTP_of_effect_fixes [Fintype B] [Fintype C] [DecidableEq A]
+theorem precomp_isTP_of_effect_fixes [Fintype B] [Fintype C] [DecidableEq A]
     (K : KrausFamily B C) (V : Matrix B A ℂ) (hV : Vᴴ * V = 1)
-    (hK : K.effect * V = V) : (afterMatrix K V).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, afterMatrix_effect, Matrix.mul_assoc, hK, hV]
+    (hK : K.effect * V = V) : (KrausFamily.precomp K V).IsTP := by
+  rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_precomp, Matrix.mul_assoc, hK, hV]
 
 /-- Physical placement in a homogeneous register preserves products,
 sums and the identity, including on states outside the blank input. -/

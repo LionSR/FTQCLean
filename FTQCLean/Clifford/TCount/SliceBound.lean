@@ -301,7 +301,7 @@ theorem Circuit.controlledS_tCount_ge {A : Type*} [DecidableEq A]
       sub_zero, Finset.notMem_empty, add_zero]
     decide
   · intro i i' _
-    simp [Δ2, csPhase_ind]
+    simp [Δ2, csPhase_ind, -F2.indicator_empty]
   · intro i i' hii
     simp only [Δ3, csPhase_ind]
     simp only [Finset.mem_insert, reduceCtorEq, Finset.mem_singleton, or_self, or_false,

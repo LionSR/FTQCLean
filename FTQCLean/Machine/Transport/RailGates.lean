@@ -99,7 +99,7 @@ variable {Φ : Type}
 
 namespace Cycle
 
-def op (G : Shield A B Φ) (f : Φ) : Cycle A B → Quantum.Op (A ⊕ B)
+def op (G : Shield A B Φ) (f : Φ) : Cycle A B → QubitOp (A ⊕ B)
   | pulse m => zeroOp m
   | wait => 1
   | flight => G.phase f

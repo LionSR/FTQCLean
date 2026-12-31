@@ -76,17 +76,17 @@ variable (F : MultilinearMap (RingHom.id ℂ) (fun _ : G ↦ A) E) (q b : Scalar
 
 /-- A bound for the partial expansion. Only the sites in S are expanded. -/
 def Bound (S : Finset G) (a : G → A) : Prop :=
-  energy (mass (K.factor S)) (fun x ↦ F (K.columns a x)) ≤ (q a).re * √(b a).re
+  energy (productWeight (K.factor S)) (fun x ↦ F (K.columns a x)) ≤ (q a).re * √(b a).re
 
 private theorem directional {S : Finset G} {a : G → A} {i : G} (hi : i ∉ S)
     (d : A) (hp : K.Bound F q b S (update a i (a i + d)))
     (hm : K.Bound F q b S (update a i (a i - d)))
     (hqp : 0 ≤ (q (update a i (a i + d))).re) (hqm : 0 ≤ (q (update a i (a i - d))).re)
     (hbp : 0 ≤ (b (update a i (a i + d))).re) (hbm : 0 ≤ (b (update a i (a i - d))).re) :
-    energy (mass (K.factor S)) (fun x ↦ F (K.columns a x)) +
-        energy (mass (K.factor S)) (fun x ↦ F (update (K.columns a x) i d)) / 3 ≤
+    energy (productWeight (K.factor S)) (fun x ↦ F (K.columns a x)) +
+        energy (productWeight (K.factor S)) (fun x ↦ F (update (K.columns a x) i d)) / 3 ≤
       (q a).re * √(b a).re := by
-  let w := mass (K.factor S)
+  let w := productWeight (K.factor S)
   let X := fun x ↦ F (K.columns a x)
   let Y := fun x ↦ F (update (K.columns a x) i d)
   have he (c : A) : energy w (fun x ↦ F (K.columns (update a i c) x)) =
@@ -110,16 +110,16 @@ private theorem directional {S : Finset G} {a : G → A} {i : G} (hi : i ∉ S)
   have hp' : energy w (X' + Y) ≤ (q (update a i (a i + d))).re *
       √(b (update a i (a i + d))).re := by
     unfold Bound at hp
-    rw [show mass (K.factor S) = w from rfl, he] at hp
+    rw [show productWeight (K.factor S) = w from rfl, he] at hp
     simp_rw [F.map_update_add] at hp
     exact hp
   have hm' : energy w (X' - Y) ≤ (q (update a i (a i - d))).re *
       √(b (update a i (a i - d))).re := by
     unfold Bound at hm
-    rw [show mass (K.factor S) = w from rfl, he] at hm
+    rw [show productWeight (K.factor S) = w from rfl, he] at hm
     simp_rw [F.map_update_sub] at hm
     exact hm
-  have h := two_signs (mass_nonneg (K.factor_nonneg S)) hqp hqm hbp hbm hp' hm'
+  have h := two_signs (productWeight_nonneg (K.factor_nonneg S)) hqp hqm hbp hbm hp' hm'
   have avg (f : Scalar G A) :
       ((f (update a i (a i + d))).re + (f (update a i (a i - d))).re) / 2 = (f a).re := by
     rw [f.map_update_add, f.map_update_sub, update_eq_self, Complex.add_re, Complex.sub_re]
@@ -137,11 +137,11 @@ def Pointwise : Prop :=
 private theorem one_term (h : K.Pointwise F q b) {S : Finset G} {a : G → A}
     {i : G} (hi : i ∉ S) (ha : ∀ j, a j ∈ K.allowed j) (hc : a i = K.center i)
     (ih : ∀ c ∈ K.allowed i, K.Bound F q b S (update a i c)) (r : R) :
-    energy (mass (K.factor S)) (fun x ↦ F (K.columns a x)) +
+    energy (productWeight (K.factor S)) (fun x ↦ F (K.columns a x)) +
         K.radius ^ 2 / 3 *
-          energy (mass (K.factor S)) (fun x ↦ F (update (K.columns a x) i (K.term i r))) ≤
+          energy (productWeight (K.factor S)) (fun x ↦ F (update (K.columns a x) i (K.term i r))) ≤
       (q a).re * √(b a).re := by
-  let w := mass (K.factor S)
+  let w := productWeight (K.factor S)
   let X := fun x ↦ F (K.columns a x)
   let Y := fun c x ↦ F (update (K.columns a x) i c)
   have hc' (c : A) (hci : c ∈ K.allowed i) : ∀ j, update a i c j ∈ K.allowed j := by
@@ -175,7 +175,8 @@ private theorem one_term (h : K.Pointwise F q b) {S : Finset G} {a : G → A}
   rw [hm', energy_smul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
     sq_abs] at hm
   have hpar := congrArg (fun z ↦ K.radius ^ 2 * z) (energy_parallelogram w Z T)
-  have ht := mul_nonneg (sq_nonneg K.radius) (energy_nonneg (mass_nonneg (K.factor_nonneg S)) T)
+  have ht := mul_nonneg (sq_nonneg K.radius) (energy_nonneg (productWeight_nonneg (K.factor_nonneg
+      S)) T)
   change 0 ≤ K.radius ^ 2 * energy w T at ht
   change energy w X + K.radius ^ 2 / 3 * energy w Z ≤ _
   linarith
@@ -190,7 +191,7 @@ private theorem expand [Nonempty R] (h : K.Pointwise F q b) (S : Finset G)
       ext i r
       cases r <;> simp [factor]
     unfold Bound energy
-    rw [hf, sum_mass_point (fun _ ↦ none)]
+    rw [hf, sum_productWeight_point (fun _ ↦ none)]
     exact (h a ha).2.2
   | @insert i S hi ih =>
     have ih' (c : A) (hc' : c ∈ K.allowed i) : K.Bound F q b S (update a i c) := by
@@ -205,7 +206,7 @@ private theorem expand [Nonempty R] (h : K.Pointwise F q b) (S : Finset G)
         have hji : j ≠ i := ne_of_mem_of_not_mem hj hi
         rw [update_of_ne hji]
         exact hc j (mem_insert_of_mem hj)
-    let w := mass (K.factor S)
+    let w := productWeight (K.factor S)
     let X := fun x ↦ F (K.columns a x)
     let Y := fun r x ↦ F (update (K.columns a x) i (K.term i r))
     have ht (r : R) : energy w X + K.radius ^ 2 / 3 * energy w (Y r) ≤
@@ -232,7 +233,7 @@ private theorem expand [Nonempty R] (h : K.Pointwise F q b) (S : Finset G)
         simp [columns]
       · simp [columns, update_of_ne hj]
     unfold Bound energy
-    rw [sum_mass_change hne hone, Fintype.sum_option]
+    rw [sum_productWeight_change hne hone, Fintype.sum_option]
     change K.factor (insert i S) i none * (∑ x, w x * ‖X (update x i none)‖ ^ 2) +
       (∑ r, K.factor (insert i S) i (some r) *
         ∑ x, w x * ‖X (update x i (some r))‖ ^ 2) ≤ _

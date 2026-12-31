@@ -208,7 +208,7 @@ theorem exists_level_statDist_diam_line_det_exact {Out : Type} [Fintype Out] [De
   classical
   have hdet' : ∀ o', o' ≠ o → (ofCSS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
     (congrFun (ofCSS_bornLaw X.C 0) o').trans (hdet o' ho')
-  have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
+  have hpt : X.C.bornLaw 0 = pointDistOn o :=
     (ofCSS_bornLaw X.C 0).symm.trans (bornLaw_eq_point (ofCSS X.C) hdet')
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform_exact X h0 hP hq
@@ -226,19 +226,19 @@ with eq. (15.31)), at `ε₀ ≤ 1 / (64 · 10¹⁰⁸) = 1.5625 × 10⁻¹¹⁰
 theorem exists_level_statDist_diam_memLine_exact (T : ℕ) {ε₀ : ℝ}
     (hε₀ : ε₀ ≤ 1 / (64 * 10 ^ 108)) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (ofCSS (lineTower (memLine T) m).C) ε₀,
-      statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
-  have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
+      statDist N.law (pointDistOn false) ≤ ε := by
+  have hlaw : (memLine T).C.bornLaw 0 = pointDistOn false := by
     rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),
       CSSTower.noisy_ideal]
     have hg : (memC T).outcome 0 = fun _ => false := funext (outcome_memC T)
     funext x
     change CSSTower.lawOf ((memC T).outcome 0) x = _
     rw [hg]
-    unfold CSSTower.lawOf PauliFrame.pointDistOn
+    unfold CSSTower.lawOf pointDistOn
     cases x <;> simp
   have hdet : ∀ o', o' ≠ false → (memLine T).C.bornLaw 0 o' = 0 := fun o' ho' => by
     rw [hlaw]
-    simp [PauliFrame.pointDistOn, ho']
+    simp [pointDistOn, ho']
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_diam_line_det_exact (memLine T) (lineNN_memLine T)
     (firstPrep_memLine T) hε₀ hdet hε
   exact ⟨m₀, fun m hm N => hlaw ▸ hm₀ m hm N⟩
@@ -421,9 +421,9 @@ theorem exists_level_statDistU_det_exact {Out : Type} [Fintype Out] [DecidableEq
     rw [Fintype.sum_eq_add_sum_compl o, sum_eq_zero fun o' ho' => hdet o' (by simpa using ho'),
       add_zero] at h
     exact h
-  have hpt : A.bornLaw = PauliFrame.pointDistOn o := by
+  have hpt : A.bornLaw = pointDistOn o := by
     funext o'
-    unfold PauliFrame.pointDistOn
+    unfold pointDistOn
     split_ifs with h
     · rw [h, h1]
     · exact hdet o' h
@@ -443,7 +443,7 @@ theorem exists_level_statDistU_det_exact {Out : Type} [Fintype Out] [DecidableEq
   refine le_trans (le_of_eq (sum_congr ?_ fun _ _ => rfl)) h
   ext p
   simp only [mem_filter, mem_univ, true_and, hpt]
-  unfold PauliFrame.pointDistOn
+  unfold pointDistOn
   split_ifs with h' <;> simp [h']
 
 /-- **Every universal circuit laid out on a line by SWAP gates below `2.5 × 10⁻⁵⁵`**. -/
@@ -988,7 +988,7 @@ theorem threshold_word_coherent_exact {ι : Type} [Fintype ι] [DecidableEq ι] 
       ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
         [Nontrivial H]
         (Ns : UNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv H q) (h₀ : H),
-        ∑ p with word g ket0
+        ∑ p with word g (Pi.single 0 1)
             ((jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv.readU p) = 0,
           ‖Ns.evolution (vec 0 (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)) h₀)
             p‖ ^ 2 ≤ ε * ‖h₀‖ ^ 2 := by
@@ -1013,7 +1013,7 @@ theorem threshold_word_kraus_exact {ι : Type} [Fintype ι] [DecidableEq ι] {k 
     ∃ r : ℕ, ∀ {N : ℕ} (e : (facF g r).Q ≃ Fin N),
       ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ {Kr : Type} [Fintype Kr]
         (Ns : UKNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv Kr q),
-        ∑ o with word g ket0 o = 0,
+        ∑ o with word g (Pi.single 0 1) o = 0,
           Ns.law (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)) o ≤ ε := by
   have hk0 : 0 ≤ kEncLine * q := by unfold kEncLine; positivity
   obtain ⟨r, hr⟩ := exists_isTolerant_lineU.{0} g hk0 (kEncLine_mul_le_factory hq')
@@ -1039,7 +1039,7 @@ theorem threshold_word_diamond_exact {ι : Type} [Fintype ι] [DecidableEq ι] {
     ∃ r : ℕ, ∀ {N : ℕ} (e : (facF g r).Q ≃ Fin N),
       ∃ m₀ : ℕ, ∀ m, m₀ ≤ m →
         ∀ Ns : UDiamNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv ε₀,
-        ∑ o with word g ket0 o = 0,
+        ∑ o with word g (Pi.single 0 1) o = 0,
           Ns.law (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)) o ≤ ε := by
   have hk0 : 0 ≤ kEncLine * (2 * Real.sqrt ε₀) := by unfold kEncLine; positivity
   obtain ⟨r, hr⟩ := exists_isTolerant_lineU.{0} g hk0
@@ -1058,13 +1058,13 @@ theorem threshold_word_diamond_exact {ι : Type} [Fintype ι] [DecidableEq ι] {
 words on a single 1D line with in-line magic-state distillation** under independent diamond-norm
 noise `ε₀ ≤ 1 / (64 · 10¹⁰⁸) = 1.5625 × 10⁻¹¹⁰` (**`6.25 × 10¹⁰×`** sharper). -/
 theorem threshold_word_statDist_exact {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ}
-    (g : Fin k → CTGate ι) {o : ι → F2} (hw : ∀ o', o' ≠ o → word g ket0 o' = 0)
+    (g : Fin k → CTGate ι) {o : ι → F2} (hw : ∀ o', o' ≠ o → word g (Pi.single 0 1) o' = 0)
     {ε₀ : ℝ} (hε₀' : ε₀ ≤ 1 / (64 * 10 ^ 108)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r : ℕ, ∀ {N : ℕ} (e : (facF g r).Q ≃ Fin N),
       ∃ m₀ : ℕ, ∀ m, m₀ ≤ m →
         ∀ Ns : UDiamNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv ε₀,
         statDist (Ns.law (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)))
-          (fun o' => ‖word g ket0 o'‖ ^ 2) ≤ ε := by
+          (fun o' => ‖word g (Pi.single 0 1) o'‖ ^ 2) ≤ ε := by
   have hk0 : 0 ≤ kEncLine * (2 * Real.sqrt ε₀) := by unfold kEncLine; positivity
   obtain ⟨r, hr⟩ := exists_isTolerant_lineU.{0} g hk0
     (kEncLine_mul_le_factory (BS5Line.two_mul_sqrt_le_exact hε₀')) (Real.sqrt_pos.mpr hε)

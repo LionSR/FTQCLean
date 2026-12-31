@@ -798,7 +798,6 @@ section
 
 open PreparedFactory RecoveryFaultSets FactoryInitialization
 open FactorySelectionCoverage (SelectionTick gates)
-open ElementaryReplacement (coordinates)
 
 noncomputable section
 
@@ -852,7 +851,7 @@ def births (e : Fin k ↪ I) : Birth I p ≃ Initializer p e where
     | nonseed b i hi => rw [address, allocation, dite_eq_right hi, resource_inverse]
     | _ => rfl
 
-abbrev Terminal (I : Type) [Fintype I] := Bool × Fin (coordinates I).length
+abbrev Terminal (I : Type) [Fintype I] := Bool × Fin (Fintype.univList I).length
 
 def terminalTick : Terminal I → FactoryTerminalClock.Tick I
   | (false, i) => .selectedIdle i

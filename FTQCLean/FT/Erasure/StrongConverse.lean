@@ -36,7 +36,7 @@ theorem fidelity_le_exp {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, r
 
 /-- Uniform group loss with a bound on the number of qubits per group. -/
 theorem fidelity_le_of_density {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
-    {B : ℕ} (hB : ∀ j, (sites b {j}).card ≤ B)
+    {B : ℕ} (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP)
     {δ : ℝ} (hδ : 0 ≤ δ) (hl : δ * Fintype.card ι ≤ meanLogical b S (fun _ => p)) :
     fidelity b (fun _ => p) U D ≤ exp (-(Fintype.card ι * δ ^ 2) / (8 * p * B)) := by
@@ -51,7 +51,7 @@ omit [DecidableEq ι] in
 theorem meanLogical_ge_of_rate {M : κ → Pauli ι} (hM : S.IsGeneratedBy M)
     {p : ℝ} (hp : 0 < p) (hp' : p ≤ 1 / 2) {w a t : ℕ}
     (hw : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    (ha : ∀ j, 2 * (sites b {j}).card ≤ a)
+    (ha : ∀ j, 2 * (Fintype.preimage b {j}).card ≤ a)
     {γ : ℝ} (hγ : γ * Fintype.card ι = Fintype.card β)
     {ε : ℝ} (hgap : (rateCeiling p w a t γ + ε) * Fintype.card ι ≤ S.numLogical) :
     rateSlope p w a t * ε * Fintype.card ι ≤ meanLogical b S (fun _ => p) := by
@@ -69,7 +69,7 @@ as `n / B` for fixed `p`. -/
 theorem fidelity_le_of_rate {M : κ → Pauli ι} (hM : S.IsGeneratedBy M)
     {p : ℝ} (hp : 0 < p) (hp' : p ≤ 1 / 2) {w B t : ℕ}
     (hw : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    (hB : ∀ j, (sites b {j}).card ≤ B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     {γ : ℝ} (hγ : γ * Fintype.card ι = Fintype.card β)
     {ε : ℝ} (hε : 0 ≤ ε)
     (hgap : (rateCeiling p w (2 * B) t γ + ε) * Fintype.card ι ≤ S.numLogical)

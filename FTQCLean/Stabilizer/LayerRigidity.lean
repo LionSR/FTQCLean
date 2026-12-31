@@ -37,10 +37,10 @@ theorem layoutLoss_nonneg (p : ℝ) (r g : ℕ) (S : StabCode (Fin n))
   positivity
 
 /-- Coefficient in the finite stability estimate. -/
-def rigidity (p : ℝ) := min 2 (min (bitPrice p / 2) (-log (1 - p)))
+def rigidity (p : ℝ) := min 2 (min (negLogit p / 2) (-log (1 - p)))
 
 theorem rigidity_pos (hp : 0 < p) (hp' : p < 1 / 2) : 0 < rigidity p :=
-  lt_min (by norm_num) (lt_min (half_pos (bitPrice_pos hp hp'))
+  lt_min (by norm_num) (lt_min (half_pos (negLogit_pos hp hp'))
     (neg_pos.mpr (log_neg (by linarith) (by linarith))))
 
 /-- **Finite stability.** Charge rank at the tangent intercept,
@@ -50,15 +50,15 @@ theorem IsBasis.rigidity_bound (hM : S.IsBasis M) (hd : S.DistGE 3)
     (hn : 2 * n ≤ 3 * S.numLogical + 1) (hp : 0 < p) (hp' : p < 1 / 2) :
     let K := 3 * (S.numLogical : ℝ) + 1
     log K + rigidity p * layoutLoss p r g S M ≤
-      r * binEntropy p + (2 * (g : ℝ) / K - r * p) * bitPrice p := by
+      r * binEntropy p + (2 * (g : ℝ) / K - r * p) * negLogit p := by
   have h₀ := rigidity_pos hp hp'
-  have hb := bitPrice_pos hp hp'
+  have hb := negLogit_pos hp hp'
   have hc : rigidity p ≤ 2 := min_le_left _ _
-  have hc' : rigidity p ≤ bitPrice p / 2 := (min_le_right _ _).trans (min_le_left _ _)
-  have he : rigidity p ≤ binEntropy p - p * bitPrice p := by
+  have hc' : rigidity p ≤ negLogit p / 2 := (min_le_right _ _).trans (min_le_left _ _)
+  have he : rigidity p ≤ binEntropy p - p * negLogit p := by
     have hh : rigidity p ≤ -log (1 - p) := (min_le_right _ _).trans (min_le_right _ _)
     refine hh.trans ?_
-    simp only [binEntropy, bitPrice, log_inv]
+    simp only [binEntropy, negLogit, log_inv]
     exact le_of_eq (by ring)
   let K := 3 * (S.numLogical : ℝ) + 1
   have hk : 0 < K := by unfold K; positivity
@@ -71,7 +71,7 @@ theorem IsBasis.rigidity_bound (hM : S.IsBasis M) (hd : S.DistGE 3)
       (by linarith))
   rw [Fintype.card_fin] at hh
   have hw : (∑ j, (M j).weight : ℕ) ≤ (g : ℝ) := by exact_mod_cast hg
-  have hx := mul_le_mul_of_nonneg_right (show rigidity p ≤ bitPrice p by linarith)
+  have hx := mul_le_mul_of_nonneg_right (show rigidity p ≤ negLogit p by linarith)
     (div_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (sub_nonneg.mpr hw)) hk.le)
   have hy := mul_le_mul_of_nonneg_left he
     (sub_nonneg.mpr (show (S.rank : ℝ) ≤ r by exact_mod_cast hr))
@@ -84,7 +84,7 @@ private theorem loss_unit (hM : S.IsBasis M) (hd : S.DistGE 3)
     (hn : 3 * r ≤ n) (hr' : 0 < r) (hp : 0 < p) (hp' : p < 1 / 2) :
     layoutLoss p r g S M / r ≤
       (binEntropy p + (2 * ((g : ℝ) / (n * (r : ℝ))) / (3 * (1 - (r : ℝ) / n)) - p) *
-        bitPrice p - log n / r) / rigidity p := by
+        negLogit p - log n / r) / rigidity p := by
   have hs := S.rank_add_numLogical
   rw [Fintype.card_fin] at hs
   have hh := hM.rigidity_bound hd hr hg (by omega) hp hp'
@@ -105,7 +105,7 @@ private theorem loss_unit (hM : S.IsBasis M) (hd : S.DistGE 3)
     field_simp
   have h₂ := mul_le_mul_of_nonneg_right
     (div_le_div_of_nonneg_left (show (0 : ℝ) ≤ 2 * g by positivity)
-      (mul_pos (by norm_num : (0 : ℝ) < 3) (sub_pos.mpr hn')) hw) (bitPrice_pos hp hp').le
+      (mul_pos (by norm_num : (0 : ℝ) < 3) (sub_pos.mpr hn')) hw) (negLogit_pos hp hp').le
   rw [← h₁] at h₂
   rw [le_div_iff₀ (rigidity_pos hp hp'), div_mul_eq_mul_div, div_le_iff₀ ha, sub_mul,
     div_mul_cancel₀ _ ha.ne']
@@ -128,9 +128,9 @@ theorem layoutLoss_limit {α : Type*} {l : Filter α} {N R G : α → ℕ}
   have hs := LayerScale.small_of_log hn (binEntropy_pos hp (by linarith)) hr
   have h₀ : Tendsto (fun i => (R i : ℝ) / N i) l (𝓝 0) := by simpa using hs.negligible 1
   have h₁ := (hg.const_mul 2).div ((h₀.const_sub 1).const_mul 3) (by norm_num)
-  have h₂ := ((((h₁.sub_const p).mul_const (bitPrice p)).const_add (binEntropy p)).sub hr).div_const
+  have h₂ := ((((h₁.sub_const p).mul_const (negLogit p)).const_add (binEntropy p)).sub hr).div_const
     (rigidity p)
-  rw [show (binEntropy p + (2 * (3 * p / 2) / (3 * (1 - 0)) - p) * bitPrice p -
+  rw [show (binEntropy p + (2 * (3 * p / 2) / (3 * (1 - 0)) - p) * negLogit p -
     binEntropy p) / rigidity p = 0 by ring] at h₂
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₂
     (Eventually.of_forall fun _ => div_nonneg (layoutLoss_nonneg _ _ _ _ _) (Nat.cast_nonneg _)) ?_

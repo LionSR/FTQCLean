@@ -31,14 +31,15 @@ theorem project_zero {j : β} {v : Symp ι F2} (h : j ∉ blocks b v) :
   cases i <;> simp [project]
 
 theorem project_zero_of_support {j : β} {v : Symp ι F2} {E : Finset β}
-    (hv : v ∈ Symp.supported (sites b E : Set ι)) (hj : j ∉ E) : project b {j} v = 0 := by
+    (hv : v ∈ Symp.supported (Fintype.preimage b E : Set ι)) (hj : j ∉ E) :
+        project b {j} v = 0 := by
   apply project_zero
   rintro h
   obtain ⟨i, hi, rfl⟩ := mem_image.1 h
-  exact hj ((mem_sites _).1 (Symp.mem_supported_iff.1 hv hi))
+  exact hj (Fintype.mem_preimage.1 (Symp.mem_supported_iff.1 hv hi))
 
 theorem project_eq_self {j : β} {v : Symp ι F2}
-    (hv : v ∈ Symp.supported (sites b {j} : Set ι)) : project b {j} v = v :=
+    (hv : v ∈ Symp.supported (Fintype.preimage b {j} : Set ι)) : project b {j} v = v :=
   Symp.restrict_eq_self_iff.2 hv
 
 theorem project_project {k j : β} (h : k ≠ j) (v : Symp ι F2) :

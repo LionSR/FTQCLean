@@ -76,7 +76,7 @@ pp. 237–244); S. Bravyi and A. Kitaev, PRA 71, 022316 (2005), `quant-ph/040302
   `Distillation.distill15Step_lt_iff`, `Distillation.distill15Step_lt_self`,
   `Distillation.lt_distill15Step`: exact 15-to-1 analysis.
 * `Distillation.piKron_mix_eq_sum`, `Distillation.piKron_twirlT_eq_sum`,
-  `Distillation.toMatrix_ofZ_faultVec`: the twirled input is the independent `Z`-error model.
+  `Distillation.toMatrix_ofZ_indicator`: the twirled input is the independent `Z`-error model.
 * `FaceDistillation.toMatrix_eq_smul_piKron`,
   `FaceDistillation.trace_piKron_faceState_mul_toMatrix`: Pauli expectations in product states.
 * `FaceDistillation.projector_cyclic`, `FaceDistillation.hsign_stabElt`,
@@ -168,15 +168,15 @@ open Classical in
 `[15, 11]` Hamming code and its dual simplex code): summing `x ^ |Φ| y ^ (15 - |Φ|)` over the
 `Z`-fault sets `Φ` with trivial `X` syndrome gives `((x + y)^15 + 15 (x + y)^7 (y - x)^8) / 16`. -/
 theorem sum_accepted_pow (x y : ℝ) :
-    ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual, x ^ #Φ * y ^ (15 - #Φ) =
+    ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual, x ^ #Φ * y ^ (15 - #Φ) =
       ((x + y) ^ 15 + 15 * (x + y) ^ 7 * (y - x) ^ 8) / 16 := by
   classical
   have hind : ∀ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0},
-      (if faultVec Φ ∈ QRM15.C_X.dual then (1 : ℝ) else 0) =
+      (if F2.indicator Φ ∈ QRM15.C_X.dual then (1 : ℝ) else 0) =
         16⁻¹ * ∑ a, ∏ q ∈ Φ, chi a q.val := by
     intro Φ
     simp_rw [← chi_sum]
-    rw [sum_chi, faultVec_mem_dual_C_X_iff]
+    rw [sum_chi, indicator_mem_dual_C_X_iff]
     split_ifs <;> norm_num
   have hterm : ∀ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}, ∀ a : Fin 4 → ZMod 2,
       (∏ q ∈ Φ, chi a q.val) * (x ^ #Φ * y ^ (15 - #Φ)) =
@@ -185,7 +185,7 @@ theorem sum_accepted_pow (x y : ℝ) :
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_const, Finset.card_compl, card]
     ring
   rw [Finset.sum_filter]
-  calc ∑ Φ, (if faultVec Φ ∈ QRM15.C_X.dual then x ^ #Φ * y ^ (15 - #Φ) else 0)
+  calc ∑ Φ, (if F2.indicator Φ ∈ QRM15.C_X.dual then x ^ #Φ * y ^ (15 - #Φ) else 0)
       = ∑ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0},
           16⁻¹ * ∑ a, (∏ q ∈ Φ, chi a q.val) * (x ^ #Φ * y ^ (15 - #Φ)) := by
         refine Finset.sum_congr rfl fun Φ _ => ?_
@@ -222,13 +222,13 @@ theorem acceptProb_eq (ε : ℝ) : QRM15.acceptProb ε = (1 + 15 * (1 - 2 * ε) 
 /-- For an accepted fault set, the logical `Z` error is present exactly when the number of
 faults is odd. -/
 theorem notMem_C_Z_iff_odd {Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}}
-    (hΦ : faultVec Φ ∈ QRM15.C_X.dual) : faultVec Φ ∉ QRM15.C_Z ↔ Odd #Φ := by
+    (hΦ : F2.indicator Φ ∈ QRM15.C_X.dual) : F2.indicator Φ ∉ QRM15.C_Z ↔ Odd #Φ := by
   constructor
   · intro h
     simpa using odd_hammingNorm_logicalZ hΦ h
   · intro hodd hmem
     have := even_hammingNorm_C_Z hmem
-    rw [hammingNorm_faultVec] at this
+    rw [F2.hammingNorm_indicator] at this
     exact Nat.not_even_iff_odd.2 hodd this
 
 open Classical in
@@ -242,26 +242,26 @@ theorem logicalZErrProb_eq (ε : ℝ) :
   have hacc := sum_accepted_pow ε (1 - ε)
   have hsgn := sum_accepted_pow (-ε) (1 - ε)
   have hsplit : ∀ x y : ℝ,
-      ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual, x ^ #Φ * y ^ (15 - #Φ) =
-        ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z,
+      ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual, x ^ #Φ * y ^ (15 - #Φ) =
+        ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z,
             x ^ #Φ * y ^ (15 - #Φ) +
-          ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ ¬ faultVec Φ ∉ QRM15.C_Z,
+          ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ ¬ F2.indicator Φ ∉ QRM15.C_Z,
             x ^ #Φ * y ^ (15 - #Φ) := by
     intro x y
-    rw [← Finset.sum_filter_add_sum_filter_not _ (fun Φ => faultVec Φ ∉ QRM15.C_Z),
+    rw [← Finset.sum_filter_add_sum_filter_not _ (fun Φ => F2.indicator Φ ∉ QRM15.C_Z),
       Finset.filter_filter, Finset.filter_filter]
-  have hodd : ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z,
+  have hodd : ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z,
       (-ε) ^ #Φ * (1 - ε) ^ (15 - #Φ) =
-        -∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z,
+        -∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z,
           ε ^ #Φ * (1 - ε) ^ (15 - #Φ) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun Φ hΦ => ?_
     obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hΦ).2
     rw [(notMem_C_Z_iff_odd h1).1 h2 |>.neg_pow]
     ring
-  have heven : ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ ¬ faultVec Φ ∉ QRM15.C_Z,
+  have heven : ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ ¬ F2.indicator Φ ∉ QRM15.C_Z,
       (-ε) ^ #Φ * (1 - ε) ^ (15 - #Φ) =
-        ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ ¬ faultVec Φ ∉ QRM15.C_Z,
+        ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ ¬ F2.indicator Φ ∉ QRM15.C_Z,
           ε ^ #Φ * (1 - ε) ^ (15 - #Φ) := by
     refine Finset.sum_congr rfl fun Φ hΦ => ?_
     obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hΦ).2
@@ -468,14 +468,14 @@ theorem piKron_twirlT_eq_sum {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : 
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     piKron (fun _ : ι => twirlT ρ) =
       ∑ Φ : Finset ι, (faultWeight (fun _ => ε) Φ : ℂ) •
-        (zOn Φ * piKron (fun _ => ketBra magicStateT) * zOn Φ) := by
-  have h : twirlT ρ = ((1 - ε : ℝ) : ℂ) • ketBra magicStateT +
-      (ε : ℂ) • (sigmaZ * ketBra magicStateT * sigmaZ) := by
+        (zOn Φ * piKron (fun _ => pureProj magicStateT) * zOn Φ) := by
+  have h : twirlT ρ = ((1 - ε : ℝ) : ℂ) • pureProj magicStateT +
+      (ε : ℂ) • (sigmaZ * pureProj magicStateT * sigmaZ) := by
     rw [twirlT_eq_zError hρ, hε]
     push_cast
     ring_nf
-  rw [show (fun _ : ι => twirlT ρ) = fun _ : ι => ((1 - ε : ℝ) : ℂ) • ketBra magicStateT +
-      (ε : ℂ) • (sigmaZ * ketBra magicStateT * sigmaZ) from funext fun _ => h,
+  rw [show (fun _ : ι => twirlT ρ) = fun _ : ι => ((1 - ε : ℝ) : ℂ) • pureProj magicStateT +
+      (ε : ℂ) • (sigmaZ * pureProj magicStateT * sigmaZ) from funext fun _ => h,
     piKron_mix_eq_sum]
   simp_rw [piKron_ite_conj]
 
@@ -1233,14 +1233,15 @@ namespace Distillation
 
 open MagicTwirl
 
-/-- The `Z`-error operator of a fault set is the matrix of the Pauli operator `Z^{faultVec Φ}`. -/
-theorem toMatrix_ofZ_faultVec (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    Pauli.toMatrix (GenPauli.ofZ (QRM15.faultVec Φ)) = zOn Φ := by
+/-- The `Z`-error operator of a fault set is the matrix of the Pauli operator
+`Z^{F2.indicator Φ}`. -/
+theorem toMatrix_ofZ_indicator (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
+    Pauli.toMatrix (GenPauli.ofZ (F2.indicator Φ)) = zOn Φ := by
   rw [FaceDistillation.toMatrix_eq_smul_piKron, zOn]
   simp only [GenPauli.ofZ, AddChar.map_zero_eq_one, one_smul]
   congr 1
   funext q
-  simp only [Pi.zero_apply, QRM15.faultVec]
+  simp only [Pi.zero_apply, F2.indicator]
   split_ifs
   · rfl
   · ext a b
@@ -1546,11 +1547,11 @@ end TreeProb
 
 /-- The independent-error weight of a `Z`-error pattern on `QRM15`. -/
 theorem faultWeight_eq_prod (e : ℝ) (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    faultWeight (fun _ => e) Φ = ∏ q, if QRM15.faultVec Φ q = 1 then e else 1 - e := by
+    faultWeight (fun _ => e) Φ = ∏ q, if F2.indicator Φ q = 1 then e else 1 - e := by
   classical
-  have h : ∀ q, (if QRM15.faultVec Φ q = 1 then e else 1 - e) = if q ∈ Φ then e else 1 - e := by
+  have h : ∀ q, (if F2.indicator Φ q = 1 then e else 1 - e) = if q ∈ Φ then e else 1 - e := by
     intro q
-    by_cases hq : q ∈ Φ <;> simp [QRM15.faultVec, hq]
+    by_cases hq : q ∈ Φ <;> simp [F2.indicator, hq]
   rw [Finset.prod_congr rfl fun q _ => h q, Finset.prod_ite, faultWeight]
   have h1 : Finset.univ.filter (fun q => q ∈ Φ) = Φ := by ext; simp
   have h2 : Finset.univ.filter (fun q => q ∉ Φ) = Φᶜ := by ext; simp
@@ -1563,8 +1564,8 @@ theorem logicalZErrProb_eq_sum (e : ℝ) :
     QRM15.logicalZErrProb e = ∑ z : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2,
       if z ∈ QRM15.C_X.dual ∧ z ∉ QRM15.C_Z then ∏ q, (if z q = 1 then e else 1 - e) else 0 := by
   rw [QRM15.logicalZErrProb, Finset.sum_filter, ← Fintype.sum_equiv QRM15.faultVecEquiv
-    (fun Φ => if QRM15.faultVec Φ ∈ QRM15.C_X.dual ∧ QRM15.faultVec Φ ∉ QRM15.C_Z then
-      ∏ q, (if QRM15.faultVec Φ q = 1 then e else 1 - e) else 0) _ (fun Φ => rfl)]
+    (fun Φ => if F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z then
+      ∏ q, (if F2.indicator Φ q = 1 then e else 1 - e) else 0) _ (fun Φ => rfl)]
   simp_rw [faultWeight_eq_prod]
 
 open Classical in
@@ -1573,8 +1574,8 @@ theorem acceptProb_eq_sum' (e : ℝ) :
     QRM15.acceptProb e = ∑ z : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2,
       if z ∈ QRM15.C_X.dual then ∏ q, (if z q = 1 then e else 1 - e) else 0 := by
   rw [QRM15.acceptProb, Finset.sum_filter, ← Fintype.sum_equiv QRM15.faultVecEquiv
-    (fun Φ => if QRM15.faultVec Φ ∈ QRM15.C_X.dual then
-      ∏ q, (if QRM15.faultVec Φ q = 1 then e else 1 - e) else 0) _ (fun Φ => rfl)]
+    (fun Φ => if F2.indicator Φ ∈ QRM15.C_X.dual then
+      ∏ q, (if F2.indicator Φ q = 1 then e else 1 - e) else 0) _ (fun Φ => rfl)]
   simp_rw [faultWeight_eq_prod]
 
 open Classical in

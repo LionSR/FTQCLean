@@ -26,14 +26,14 @@ variable {V κ I B k : Type} [Fintype V] [DecidableEq V] [Fintype κ] [Decidable
 
 /-- Full physical process including the syndrome instrument and correction. -/
 noncomputable def process (M : κ → Pauli V) (C : (κ → F2) → Symp V F2)
-    (L : I → QOp V) : KrausFamily (V → F2) (V → F2) :=
+    (L : I → QubitOp V) : KrausFamily (V → F2) (V → F2) :=
   (KrausFamily.mk (κ → F2) (correct M C)).comp (KrausFamily.mk I L)
 
-theorem process_isTP (hM : S.IsGeneratedBy M) {L : I → QOp V} (hL : ∑ i, (L i)ᴴ * L i = 1) :
+theorem process_isTP (hM : S.IsGeneratedBy M) {L : I → QubitOp V} (hL : ∑ i, (L i)ᴴ * L i = 1) :
     (process M C L).IsTP :=
   KrausFamily.IsTP.comp (sum_correct hM.isHermitian hM.commute C) hL
 
-theorem process_pure (L : I → QOp V) (ψ : (V → F2) × B → ℂ) :
+theorem process_pure (L : I → QubitOp V) (ψ : (V → F2) × B → ℂ) :
     blockExt (process M C L).map B (vecMulVec ψ (star ψ)) = recovered M C L ψ := by
   rw [blockExt_kraus]
   change ∑ p : (κ → F2) × I, ((correct M C p.1 * L p.2) ⊗ₖ (1 : Matrix B B ℂ)) *
@@ -70,7 +70,7 @@ theorem blockExt_encoded (U : Encoder S.codeSpace k) (x : k × B → ℂ) :
 
 /-- Lift any estimate valid for inputs entangled with a reference to the diamond norm
 on the full logical register. -/
-theorem diamond_le_of_recovered (U : Encoder S.codeSpace k) {L : I → QOp V} {ε : ℝ}
+theorem diamond_le_of_recovered (U : Encoder S.codeSpace k) {L : I → QubitOp V} {ε : ℝ}
     (hε : 0 ≤ ε)
     (h : ∀ ψ : (V → F2) × (k ⊕ k) → ℂ, star ψ ⬝ᵥ ψ = 1 →
       (∀ a, (fun b => ψ (b, a)) ∈ S.codeSpace) →
@@ -85,7 +85,7 @@ theorem diamond_le_of_recovered (U : Encoder S.codeSpace k) {L : I → QOp V} {�
   rw [← he, blockExt_comp, blockExt_encoded, process_pure, traceDistance_comm]
   exact h _ (encoded_norm U hx) (encoded_mem U x)
 
-variable {n : ℕ} {J : Type} [Fintype J] {T : Fin n → Finset V} {K : Fin n → J → QOp V}
+variable {n : ℕ} {J : Type} [Fintype J] {T : Fin n → Finset V} {K : Fin n → J → QubitOp V}
   {η : ℝ} {mode : Charge}
 
 /-- The ordered local noise and ideal recovery together are trace preserving. -/

@@ -170,9 +170,9 @@ theorem statDist_eq_sum_of_det {O : Type} [Fintype O] {d b : O → ℝ} (hd : Is
     rw [Fintype.sum_eq_add_sum_compl o, sum_eq_zero fun o' ho' => hdet o' (by simpa using ho'),
       add_zero] at h
     exact h
-  have hpt : b = PauliFrame.pointDistOn o := by
+  have hpt : b = pointDistOn o := by
     funext o'
-    unfold PauliFrame.pointDistOn
+    unfold pointDistOn
     split_ifs with h
     · rw [h, hb1]
     · exact hdet o' h

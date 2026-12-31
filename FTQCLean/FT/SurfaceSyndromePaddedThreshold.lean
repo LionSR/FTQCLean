@@ -62,7 +62,7 @@ theorem padded_threshold :
             (rows (path' path L) (marks path L) ω) (P.compile selectSite) 0
             (evaluate (L.seed path ω) hn P)) ∧
           ∀ (μ : Ω → ℝ) (p : Address K r n k → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ rate) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               let actual := paddedOutput path L hn P μ ψ

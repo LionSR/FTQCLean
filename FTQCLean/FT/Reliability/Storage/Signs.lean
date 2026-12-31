@@ -113,25 +113,26 @@ variable [Fintype G]
 
 /-- Independent phase noise with probability p on each position. -/
 noncomputable def kernel (p : ℝ) (x : X) (y : Pattern G) : ℝ :=
-  mass (coin p) (flip (F.base x) y)
+  productWeight (coin p) (flip (F.base x) y)
 
 theorem kernel_nonneg {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (x : X) (y : Pattern G) :
-    0 ≤ F.kernel p x y := mass_nonneg (coin_nonneg h0 h1) _
+    0 ≤ F.kernel p x y := productWeight_nonneg (coin_nonneg h0 h1) _
 
 theorem kernel_total [DecidableEq G] (p : ℝ) (x : X) : ∑ y, F.kernel p x y = 1 :=
-  (Equiv.sum_comp (flip (F.base x)) (mass (coin p))).trans (sum_mass (coin_sum p))
+  (Equiv.sum_comp (flip (F.base x)) (productWeight (coin p))).trans
+    (sum_productWeight (coin_sum p))
 
 theorem kernel_column [Fintype X] {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (y : Pattern G) :
     ∑ x, F.kernel p x y ≤ 1 := by
   classical
   let e : X ↪ Pattern G := ⟨F.base, F.inj⟩
-  let f : Pattern G → ℝ := fun z ↦ mass (coin p) (flip y z)
-  have he (x : X) : F.kernel p x y = f (e x) := congrArg (mass (coin p)) (flip_comm _ _)
+  let f : Pattern G → ℝ := fun z ↦ productWeight (coin p) (flip y z)
+  have he (x : X) : F.kernel p x y = f (e x) := congrArg (productWeight (coin p)) (flip_comm _ _)
   simp_rw [he]
   rw [← sum_map]
   refine (sum_le_sum_of_subset_of_nonneg (subset_univ (univ.map e))
-    (fun z _ _ ↦ mass_nonneg (coin_nonneg h0 h1) (flip y z))).trans_eq ?_
-  exact (Equiv.sum_comp (flip y) (mass (coin p))).trans (sum_mass (coin_sum p))
+    (fun z _ _ ↦ productWeight_nonneg (coin_nonneg h0 h1) (flip y z))).trans_eq ?_
+  exact (Equiv.sum_comp (flip y) (productWeight (coin p))).trans (sum_productWeight (coin_sum p))
 
 /-- The allocation for a given band and choice of raw output distribution. -/
 noncomputable def allocation [DecidableEq G] [Fintype X] {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1)

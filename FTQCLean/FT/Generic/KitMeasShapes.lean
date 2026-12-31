@@ -52,7 +52,8 @@ section Ops
 
 /-- A measurement followed by a preparation. -/
 theorem ketbra_mul_single (ψ : F2 → ℂ) (x b : F2) :
-    MLoc.ketbra ψ x * Matrix.single b b 1 = (if x = b then (1 : ℂ) else 0) • MLoc.ketbra ψ b := by
+    Matrix.ketbra ψ x * Matrix.single b b 1 = (if x = b then (1 : ℂ) else 0) • Matrix.ketbra ψ b :=
+      by
   ext y z
   rw [Matrix.mul_apply, sum_eq_single b
     (fun w _ hw => by rw [Matrix.single_apply_of_row_ne hw.symm, mul_zero])
@@ -61,9 +62,9 @@ theorem ketbra_mul_single (ψ : F2 → ℂ) (x b : F2) :
   · subst hz
     by_cases hx : x = b
     · subst hx
-      simp [MLoc.ketbra]
-    · simp [MLoc.ketbra, hx, Ne.symm hx]
-  · simp [MLoc.ketbra, hz, Ne.symm hz]
+      simp [Matrix.ketbra]
+    · simp [Matrix.ketbra, hx, Ne.symm hx]
+  · simp [Matrix.ketbra, hz, Ne.symm hz]
 
 /-- A Hadamard gate followed by a measurement of `Z` is a measurement of `X`. -/
 theorem single_mul_hadM (b : F2) : Matrix.single b b 1 * hadM = hX b := by

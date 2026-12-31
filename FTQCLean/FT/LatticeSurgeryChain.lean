@@ -217,10 +217,10 @@ theorem chainMergeSplit {n : ℕ} (dR dL : Fin (n + 1) → ι → F2) (hdR : ∑
         (Clifford.transversalH ((ChainQubit ι r ⊕ ι) ⊕ Fin n))ᴴ) *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofZ (Sum.elim
           (Sum.elim (chainLast (dR j) r) (dL j)) (stripAnc n j))) t *ᵥ
-          joint (tensorSum (chainState B zR zL τ r) (B.ketX 0))
+          tensorSum (tensorSum (chainState B zR zL τ r) (B.ketX 0))
             (Clifford.transversalH (Fin n) *ᵥ ancKet 0)) =
       ((1 / 2 : ℂ) ^ (n + 1) * 2 * (-1 : ℂ) ^ (∑ j, seamPrefix n s j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofZ (∑ j, seamPrefix n s j •
+        tensorSum (Pauli.toMatrix (Pauli.ofZ (∑ j, seamPrefix n s j •
             (Sum.elim (chainLast (dR j) r) (dL j) : ChainQubit ι r ⊕ ι → F2))) *ᵥ
           chainState B zR zL τ (r + 1))
           (Clifford.transversalH (Fin n) *ᵥ ancKet s) := by
@@ -303,12 +303,12 @@ theorem surfaceChainMergeSplit (m : ℕ) (τ : ℕ → F2) (r : ℕ) (t : Fin (m
         (AncillaMeas.synProj (fun j => Pauli.ofZ (Sum.elim
           (Sum.elim (chainLast (colVec m (Fin.last m) (Pi.single j 1)) r)
             (colVec m 0 (Pi.single j 1))) (stripAnc m j))) t *ᵥ
-          joint (tensorSum
+          tensorSum (tensorSum
               (chainState (surfaceLogicalBlock m) (surfaceZLogRight m) (surfaceZLogLeft m) τ r)
               (surfaceLogicalBlock m).ketPlus)
             (Clifford.transversalH (Fin m) *ᵥ ancKet 0)) =
       ((1 / 2 : ℂ) ^ (m + 1) * 2 * (-1 : ℂ) ^ (∑ j, seamPrefix m s j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofZ (∑ j, seamPrefix m s j •
+        tensorSum (Pauli.toMatrix (Pauli.ofZ (∑ j, seamPrefix m s j •
             (Sum.elim (chainLast (colVec m (Fin.last m) (Pi.single j 1)) r)
               (colVec m 0 (Pi.single j 1)) :
               ChainQubit (SurfaceQubit m) r ⊕ SurfaceQubit m → F2))) *ᵥ
@@ -418,9 +418,9 @@ theorem roughChainMergeSplit {ι : Type} [Fintype ι] [DecidableEq ι] (B : Logi
     seamProj Sum.inr s *ᵥ
         (AncillaMeas.synProj (fun j => Pauli.ofX (Sum.elim
           (Sum.elim (chainLast (dB j) r) (dT j)) (stripAnc n j))) t *ᵥ
-          joint (tensorSum (roughChainState B xB xT τ r) (B.ket 0)) (ancKet 0)) =
+          tensorSum (tensorSum (roughChainState B xB xT τ r) (B.ket 0)) (ancKet 0)) =
       ((1 / 2 : ℂ) ^ (n + 1) * 2 * (-1 : ℂ) ^ (∑ j, seamPrefix n s j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofX (∑ j, seamPrefix n s j •
+        tensorSum (Pauli.toMatrix (Pauli.ofX (∑ j, seamPrefix n s j •
             (Sum.elim (chainLast (dB j) r) (dT j) : ChainQubit ι r ⊕ ι → F2))) *ᵥ
           roughChainState B xB xT τ (r + 1)) (ancKet s) := by
   have h := stripMerge_split n (fun j => Sum.elim (chainLast (dB j) r) (dT j)) t s
@@ -477,15 +477,16 @@ theorem ofCSS_ofX_mulVec_ketX {κ : Type*} [Fintype κ] [DecidableEq κ] (C : CS
   · simp only [show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul, smul_neg, smul_add]
     ext q; simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]; ring
 
-/-- The sum of all `X` checks of `surfaceCode m` equals `xRow m 0 + xRow m (Fin.last m)`. -/
+/-- The sum of all `X` checks of `surfaceCode m` equals
+`Rect.xRow m m 0 + Rect.xRow m m (Fin.last m)`. -/
 theorem xRow_last_add_surfaceXLog_mem (m : ℕ) :
-    xRow m (Fin.last m) + surfaceXLog m ∈ (surfaceCode m).C_X := by
+    Rect.xRow m m (Fin.last m) + surfaceXLog m ∈ (surfaceCode m).C_X := by
   rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
   refine ⟨fun _ => 1, ?_⟩
   funext q
   rcases q with ⟨r, c⟩ | ⟨i, j⟩
   · simp only [Matrix.vecMul, dotProduct, one_mul, Fintype.sum_prod_type, hgpHX_apply_inl,
-      Pi.add_apply, xRow, surfaceXLog, Sum.elim_inl]
+      Pi.add_apply, Rect.xRow, surfaceXLog, Sum.elim_inl]
     have hinner : ∀ i' : Fin m,
         ∑ c' : Fin (m + 1), (if c' = c then openRepCheck m i' r else 0) = openRepCheck m i' r := by
       intro i'; rw [Finset.sum_eq_single c] <;> simp
@@ -532,7 +533,7 @@ theorem xRow_last_add_surfaceXLog_mem (m : ℕ) :
     · rw [ite_eq_left hl, ite_eq_right h0, ite_eq_left hl, ite_eq_right h0]; decide
     · rw [ite_eq_right hl, ite_eq_right h0, ite_eq_right hl, ite_eq_right h0]; decide
   · simp only [Matrix.vecMul, dotProduct, one_mul, Fintype.sum_prod_type, hgpHX_apply_inr,
-      Pi.add_apply, xRow, surfaceXLog, Sum.elim_inr, add_zero]
+      Pi.add_apply, Rect.xRow, surfaceXLog, Sum.elim_inr, add_zero]
     rw [Finset.sum_eq_single i]
     · simp only [ite_true]
       have hsplit : ∀ c' : Fin (m + 1), openRepCheck m j c' =
@@ -551,32 +552,32 @@ theorem xRow_last_add_surfaceXLog_mem (m : ℕ) :
 
 /-- `X̄` along the bottom row acts on `|+̄_a⟩` of `surfaceCode m` as `(-1)^a`. -/
 theorem surface_ofX_last_mulVec_ketX (m : ℕ) (a : F2) :
-    Pauli.toMatrix (Pauli.ofX (xRow m (Fin.last m))) *ᵥ (surfaceLogicalBlock m).ketX a =
+    Pauli.toMatrix (Pauli.ofX (Rect.xRow m m (Fin.last m))) *ᵥ (surfaceLogicalBlock m).ketX a =
       (-1 : ℂ) ^ a.val • (surfaceLogicalBlock m).ketX a :=
   ofCSS_ofX_mulVec_ketX _ _ _ _ _ _ (xRow_last_add_surfaceXLog_mem m) a
 
 /-- `X̄` along the top row acts on `|+̄_a⟩` of `surfaceCode m` as `(-1)^a`. -/
 theorem surface_ofX_zero_mulVec_ketX (m : ℕ) (a : F2) :
-    Pauli.toMatrix (Pauli.ofX (xRow m 0)) *ᵥ (surfaceLogicalBlock m).ketX a =
+    Pauli.toMatrix (Pauli.ofX (Rect.xRow m m 0)) *ᵥ (surfaceLogicalBlock m).ketX a =
       (-1 : ℂ) ^ a.val • (surfaceLogicalBlock m).ketX a :=
   ofCSS_ofX_mulVec_ketX _ _ _ _ _ _ (by
-    have hx : xRow m 0 = surfaceXLog m := rfl
+    have hx : Rect.xRow m m 0 = surfaceXLog m := rfl
     rw [hx, F2.vec_add_self]
     exact (surfaceCode m).C_X.zero_mem) a
 
-/-- The seam data parts along a row sum to `xRow m r`. -/
+/-- The seam data parts along a row sum to `Rect.xRow m m r`. -/
 theorem sum_rowVec_single (m : ℕ) (r : Fin (m + 1)) :
-    ∑ j : Fin (m + 1), rowVec m r (Pi.single j 1) = xRow m r := by
+    ∑ j : Fin (m + 1), rowVec m r (Pi.single j 1) = Rect.xRow m m r := by
   funext q
   rcases q with ⟨r', c⟩ | q
-  · by_cases h : r' = r <;> simp [rowVec, xRow, Finset.sum_apply, h, Pi.single_apply]
-  · simp [rowVec, xRow, Finset.sum_apply]
+  · by_cases h : r' = r <;> simp [rowVec, Rect.xRow, Finset.sum_apply, h, Pi.single_apply]
+  · simp [rowVec, Rect.xRow, Finset.sum_apply]
 
 /-- **Hadamard-basis GHZ states of `r + 1` planar patches on the physical qubits** (Horsman et al.,
 arXiv:1111.4022, §5.2, Experiment 1): for `surfaceCode m` patches the rough chain state is
 `2^{-r/2}` times the encoded Hadamard-basis GHZ state of `surfaceChain_ket_zero`. -/
 theorem surfaceRoughChainState_eq (m : ℕ) (τ : ℕ → F2) (r : ℕ) :
-    roughChainState (surfaceLogicalBlock m) (xRow m (Fin.last m)) (xRow m 0) τ r =
+    roughChainState (surfaceLogicalBlock m) (Rect.xRow m m (Fin.last m)) (Rect.xRow m m 0) τ r =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ r •
         (chainBlock (fun _ => surfaceLogicalBlock m) (chainCum τ) r).ket 0 := by
   rw [roughChainState_eq _ _ _ (surface_ofX_last_mulVec_ketX m) (surface_ofX_zero_mulVec_ketX m),
@@ -593,12 +594,13 @@ theorem surfaceRoughChainMergeSplit (m : ℕ) (τ : ℕ → F2) (r : ℕ) (t : F
         (AncillaMeas.synProj (fun j => Pauli.ofX (Sum.elim
           (Sum.elim (chainLast (rowVec m (Fin.last m) (Pi.single j 1)) r)
             (rowVec m 0 (Pi.single j 1))) (stripAnc m j))) t *ᵥ
-          joint (tensorSum
-              (roughChainState (surfaceLogicalBlock m) (xRow m (Fin.last m)) (xRow m 0) τ r)
+          tensorSum (tensorSum
+              (roughChainState (surfaceLogicalBlock m) (Rect.xRow m m (Fin.last m))
+                (Rect.xRow m m 0) τ r)
               ((surfaceLogicalBlock m).ket 0))
             (ancKet 0)) =
       ((1 / 2 : ℂ) ^ (m + 1) * 2 * (-1 : ℂ) ^ (∑ j, seamPrefix m s j * t j).val) •
-        joint (Pauli.toMatrix (Pauli.ofX (∑ j, seamPrefix m s j •
+        tensorSum (Pauli.toMatrix (Pauli.ofX (∑ j, seamPrefix m s j •
             (Sum.elim (chainLast (rowVec m (Fin.last m) (Pi.single j 1)) r)
               (rowVec m 0 (Pi.single j 1)) :
               ChainQubit (SurfaceQubit m) r ⊕ SurfaceQubit m → F2))) *ᵥ

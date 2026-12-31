@@ -30,8 +30,9 @@ theorem bitKet_shift (b : F2) : bitKet b = act (Pauli.ofX (fun _ => b)) zeroKet 
   simp only [bitKet, act, zeroKet, Gadget.steaneZeroState, mulVec_smul,
     css.toMatrix_ofX_mulVec_cosetState, zero_add]
 
-theorem bitKet_mass (b : F2) : mass (bitKet b) = 1 := by
-  rw [bitKet_shift, act, mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup _), zeroKet_mass]
+theorem bitKet_mass (b : F2) : vecNormSq (bitKet b) = 1 := by
+  rw [bitKet_shift, act, vecNormSq_mulVec_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _),
+      zeroKet_mass]
 
 theorem bitKet_support {x : Word} {b : F2} (h : bitKet b x ≠ 0) : parity x = b := by
   classical
@@ -45,7 +46,7 @@ theorem bitKet_support {x : Word} {b : F2} (h : bitKet b x ≠ 0) : parity x = b
 
 noncomputable def basisPair (b : Bits) := tensorBlock (bitKet b.1) (bitKet b.2)
 
-theorem basisPair_mass (b : Bits) : mass (basisPair b) = 1 := by
+theorem basisPair_mass (b : Bits) : vecNormSq (basisPair b) = 1 := by
   rw [pair_mass]
   change (∑ x : Word, ∑ y : Word, Complex.normSq (bitKet b.1 x * bitKet b.2 y)) = 1
   simp_rw [Complex.normSq_mul, ← mul_sum]

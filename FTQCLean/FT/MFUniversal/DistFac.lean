@@ -198,24 +198,24 @@ theorem had_op_mul_apply (a : W) (s : Lab (∅ : Finset W)) (B : Matrix (W → F
 
 /-- The Kraus operator of a `CNOT` is the matrix of its map of basis states. -/
 theorem cnot_op_eq (a b : W) (s : Lab (∅ : Finset W)) :
-    (WLoc.cnot a b).fam.op s = DepthOne.permM (cnotMap a b) := by
-  change DepthOne.permM (cnotMap a b) * projOn ∅ s = _
+    (WLoc.cnot a b).fam.op s = DepthOne.permM (F2.cnotMap a b) := by
+  change DepthOne.permM (F2.cnotMap a b) * projOn ∅ s = _
   rw [projOn_empty, Matrix.mul_one]
 
 /-- A row of the Kraus operator of a `CNOT` times `B`. -/
 theorem cnot_op_mul_apply {a b : W} (hab : a ≠ b) (s : Lab (∅ : Finset W))
     (B : Matrix (W → F2) (W → F2) ℂ) (σ τ : W → F2) :
-    ((WLoc.cnot a b).fam.op s * B) σ τ = B (cnotMap a b σ) τ := by
-  change (DepthOne.permM (cnotMap a b) * projOn ∅ s * B) σ τ = _
-  rw [projOn_empty, Matrix.mul_one, permM_mul_apply (cnotMap_involutive hab)]
+    ((WLoc.cnot a b).fam.op s * B) σ τ = B (F2.cnotMap a b σ) τ := by
+  change (DepthOne.permM (F2.cnotMap a b) * projOn ∅ s * B) σ τ = _
+  rw [projOn_empty, Matrix.mul_one, permM_mul_apply (F2.cnotMap_cnotMap hab)]
 
 /-- A row of a Kraus operator of the copy of the qubit `q` onto the bit `c` times `B`. -/
 theorem copy_op_mul_apply {q c : W} (hqc : q ≠ c) (l : Lab ({q, c} : Finset W))
     (B : Matrix (W → F2) (W → F2) ℂ) (σ τ : W → F2) :
     ((WLoc.copy q c).fam.op l * B) σ τ =
-      (if labOf {q, c} (cnotMap q c σ) = l then 1 else 0) * B (cnotMap q c σ) τ := by
-  change (DepthOne.permM (cnotMap q c) * projOn {q, c} l * B) σ τ = _
-  rw [Matrix.mul_assoc, permM_mul_apply (cnotMap_involutive hqc), projOn_mul_apply]
+      (if labOf {q, c} (F2.cnotMap q c σ) = l then 1 else 0) * B (F2.cnotMap q c σ) τ := by
+  change (DepthOne.permM (F2.cnotMap q c) * projOn {q, c} l * B) σ τ = _
+  rw [Matrix.mul_assoc, permM_mul_apply (F2.cnotMap_cnotMap hqc), projOn_mul_apply]
 
 /-- A row of a Kraus operator of a Pauli `Z` controlled by bits times `B`. -/
 theorem cpauli_op_mul_apply (S : Finset W) (q : W) (b : Lab S → F2)
@@ -306,9 +306,9 @@ theorem hadList_mul_apply (g : W → F2 → ℂ) :
     rw [Matrix.mul_assoc, e, IH, List.map_cons, List.prod_cons]
     ring
 
-/-- The map of basis states of a location: `cnotMap a b` for a `CNOT`, the identity otherwise. -/
+/-- The map of basis states of a location: `F2.cnotMap a b` for a `CNOT`, the identity otherwise. -/
 def locMap : WLoc W → (W → F2) → W → F2
-  | WLoc.cnot a b => cnotMap a b
+  | WLoc.cnot a b => F2.cnotMap a b
   | _ => id
 
 /-- The map of basis states of a list of locations, the head applied first. -/
@@ -486,19 +486,19 @@ theorem listMap_eq_withQ : ∀ {L : List (WLoc FW)},
   | k :: L, hL, σ => by
     obtain ⟨a, b, rfl⟩ := hL k (by simp)
     have IH := listMap_eq_withQ (L := L) (fun k hk => hL k (by simp [hk]))
-      (cnotMap (FW.q a) (FW.q b) σ)
-    have h1 : qv (cnotMap (FW.q a) (FW.q b) σ) = qcnot (WLoc.cnot (FW.q a) (FW.q b)) (qv σ) := by
+      (F2.cnotMap (FW.q a) (FW.q b) σ)
+    have h1 : qv (F2.cnotMap (FW.q a) (FW.q b) σ) = qcnot (WLoc.cnot (FW.q a) (FW.q b)) (qv σ) := by
       funext i
       by_cases hi : i = b
       · subst hi
-        simp [qv, qcnot, cnotMap]
-      · simp [qv, qcnot, cnotMap, Function.update_of_ne hi,
+        simp [qv, qcnot, F2.cnotMap]
+      · simp [qv, qcnot, F2.cnotMap, Function.update_of_ne hi,
           Function.update_of_ne (show FW.q i ≠ FW.q b from fun h => hi (FW.q.inj h))]
-    change listMap L (cnotMap (FW.q a) (FW.q b) σ) =
+    change listMap L (F2.cnotMap (FW.q a) (FW.q b) σ) =
       withQ σ (qcnots L (qcnot (WLoc.cnot (FW.q a) (FW.q b)) (qv σ)))
     rw [IH, h1]
     funext w
-    cases w <;> simp [withQ, cnotMap]
+    cases w <;> simp [withQ, F2.cnotMap]
 
 /-- The encoding `CNOT`s act between qubits of the code. -/
 theorem mem_encC {k : WLoc FW} (hk : k ∈ encC) : ∃ a b, k = WLoc.cnot (FW.q a) (FW.q b) := by
@@ -955,8 +955,8 @@ theorem outForm_had {x : FW → F2} {Pp Ph P4 : Matrix (FW → F2) (FW → F2) �
 
 /-- A `CNOT` commutes with changing a third wire. -/
 theorem cnotMap_update_of_ne {q c o : FW} (hq : q ≠ o) (hc : c ≠ o) (σ : FW → F2) (t : F2) :
-    cnotMap q c (Function.update σ o t) = Function.update (cnotMap q c σ) o t := by
-  simp only [cnotMap, Function.update_of_ne hq, Function.update_of_ne hc]
+    F2.cnotMap q c (Function.update σ o t) = Function.update (F2.cnotMap q c σ) o t := by
+  simp only [F2.cnotMap, Function.update_of_ne hq, Function.update_of_ne hc]
   exact (Function.update_comm hc _ _ _).symm
 
 /-- The condition of the form may be weakened. -/
@@ -970,24 +970,25 @@ theorem OutForm.mono {x : FW → F2} {φ : F2 → ℂ} {C C' : (FW → F2) → P
 theorem OutForm.copy {x : FW → F2} {φ : F2 → ℂ} {C : (FW → F2) → Prop}
     {B : Matrix (FW → F2) (FW → F2) ℂ} {q c : FW} (hqc : q ≠ c) (hq : q ≠ FW.out)
     (hc : c ≠ FW.out) (l : Lab ({q, c} : Finset FW)) (h : OutForm x φ C B) :
-    OutForm x φ (fun σ => (if labOf {q, c} (cnotMap q c σ) = l then (1 : ℂ) else 0) ≠ 0 ∧
-      C (cnotMap q c σ)) ((WLoc.copy q c).fam.op l * B) :=
+    OutForm x φ (fun σ => (if labOf {q, c} (F2.cnotMap q c σ) = l then (1 : ℂ) else 0) ≠ 0 ∧
+      C (F2.cnotMap q c σ)) ((WLoc.copy q c).fam.op l * B) :=
   OutForm.step _ _ (copy_op_mul_apply hqc l B)
     (fun σ t => by
       rw [cnotMap_update_of_ne hq hc, labOf_update_of_notMem (by simp [hq.symm, hc.symm])])
     (fun σ t => cnotMap_update_of_ne hq hc σ t)
-    (fun σ => by simp only [cnotMap, Function.update_of_ne hc.symm]) h
+    (fun σ => by simp only [F2.cnotMap, Function.update_of_ne hc.symm]) h
 
 /-- The four copies add the stabilizer qubits onto the syndrome bits and keep the stabilizer qubits.
 -/
 theorem copies_apply (σ : FW → F2) (k : Fin 4) :
-    cnotMap (FW.q (synQ 0)) (FW.s 0) (cnotMap (FW.q (synQ 1)) (FW.s 1)
-      (cnotMap (FW.q (synQ 2)) (FW.s 2) (cnotMap (FW.q (synQ 3)) (FW.s 3) σ))) (FW.s k) =
+    F2.cnotMap (FW.q (synQ 0)) (FW.s 0) (F2.cnotMap (FW.q (synQ 1)) (FW.s 1)
+      (F2.cnotMap (FW.q (synQ 2)) (FW.s 2) (F2.cnotMap (FW.q (synQ 3)) (FW.s 3) σ))) (FW.s k) =
         σ (FW.s k) + σ (FW.q (synQ k)) ∧
-    cnotMap (FW.q (synQ 0)) (FW.s 0) (cnotMap (FW.q (synQ 1)) (FW.s 1)
-      (cnotMap (FW.q (synQ 2)) (FW.s 2) (cnotMap (FW.q (synQ 3)) (FW.s 3) σ))) (FW.q (synQ k)) =
+    F2.cnotMap (FW.q (synQ 0)) (FW.s 0) (F2.cnotMap (FW.q (synQ 1)) (FW.s 1)
+      (F2.cnotMap (FW.q (synQ 2)) (FW.s 2) (F2.cnotMap (FW.q (synQ 3)) (FW.s 3) σ)))
+          (FW.q (synQ k)) =
         σ (FW.q (synQ k)) := by
-  fin_cases k <;> simp [cnotMap, synQ]
+  fin_cases k <;> simp [F2.cnotMap, synQ]
 
 /-- Every column of the check matrix is nonzero. -/
 theorem exists_rmH (i₀ : Fin 15) : ∃ k, rmH i₀ k = true := by

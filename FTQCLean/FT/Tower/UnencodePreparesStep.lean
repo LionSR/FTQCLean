@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.Tower.UnencodePrepares
 import FTQCLean.FT.Tower.Noiseless.OutJoint
 import FTQCLean.FT.Tower.UnencodeDecodeState
@@ -44,7 +45,7 @@ The preparation property is pointwise in the record: no sum over records is need
 
 ## Main definitions
 
-* `FTQCLean.Tower.Noiseless.copyKron`, `FTQCLean.Tower.Noiseless.copyCol`: Kronecker products of
+* `Matrix.copyKron`, `FTQCLean.Tower.Noiseless.copyCol`: Kronecker products of
   matrices on copies of a register.
 * `FTQCLean.Tower.Noiseless.zeroExt`: fresh ancillas.
 
@@ -61,7 +62,8 @@ The preparation property is pointwise in the record: no sum over records is need
 * `FTQCLean.Tower.Gadgets.Unenc.prepares_step`: one step of unencoding preserves the preparation
   property.
 * `FTQCLean.Tower.Noiseless.hadamard_inr_mulVec_zeroExt`,
-  `FTQCLean.Tower.Noiseless.nsq_measProj_hadamard_zeroExt`: preparation of `|+⟩` and measurement
+  `vecNormSq_measProj_hadamard_zeroExt`: preparation of `|+⟩` and
+  measurement
   of `Z` on a fresh qubit give either outcome with probability `1/2`.
 -/
 
@@ -81,12 +83,6 @@ section Copies
 
 variable {O Z Z' : Type} [Fintype O] [DecidableEq O] [Fintype Z] [DecidableEq Z] [Fintype Z']
   [DecidableEq Z']
-
-/-- **The Kronecker product over copies**: the matrix `K o` on the copy `o` of the register `Z`,
-for every `o`, on the register `O × Z`. -/
-noncomputable def copyKron (K : O → Matrix (Z → F2) (Z' → F2) ℂ) :
-    Matrix (O × Z → F2) (O × Z' → F2) ℂ :=
-  Matrix.of fun a x => ∏ o, K o (fun z => a (o, z)) (fun z => x (o, z))
 
 /-- **The Kronecker product over copies with one column index per copy**: the matrix `K o` from
 `γ` to the copy `o` of the register `Z`. The encoder of blocks `blocksEnc` is the case
@@ -108,24 +104,6 @@ theorem copyKron_mul_copyCol {γ : Type} (K : O → Matrix (Z → F2) (Z' → F2
   ext a y
   simp only [copyKron, copyCol, Matrix.mul_apply, of_apply, ← prod_mul_distrib]
   exact sum_prod_copy fun o w => K o (fun z => a (o, z)) w * L o w (y o)
-
-theorem copyKron_mul {Z'' : Type} [Fintype Z''] [DecidableEq Z'']
-    (K : O → Matrix (Z → F2) (Z' → F2) ℂ) (L : O → Matrix (Z' → F2) (Z'' → F2) ℂ) :
-    copyKron K * copyKron L = copyKron fun o => K o * L o := by
-  ext a y
-  simp only [copyKron, Matrix.mul_apply, of_apply, ← prod_mul_distrib]
-  exact sum_prod_copy fun o w => K o (fun z => a (o, z)) w * L o w (fun z => y (o, z))
-
-theorem copyKron_one : copyKron (fun _ : O => (1 : Matrix (Z → F2) (Z → F2) ℂ)) = 1 := by
-  ext a x
-  simp only [copyKron, of_apply, Matrix.one_apply, prod_boole, mem_univ, true_implies]
-  refine if_congr ⟨fun h => funext fun p => ?_, fun h o => by rw [h]⟩ rfl rfl
-  exact congrFun (h p.1) p.2
-
-theorem conjTranspose_copyKron (K : O → Matrix (Z → F2) (Z' → F2) ℂ) :
-    (copyKron K)ᴴ = copyKron fun o => (K o)ᴴ := by
-  ext a x
-  simp [copyKron, star_prod]
 
 /-- **A matrix on one copy** is the Kronecker product with the identity on the other copies. -/
 theorem placeAlong_mk_eq_copyKron (i : O) (A : Matrix (Z → F2) (Z → F2) ℂ) :
@@ -309,12 +287,13 @@ theorem hadamard_inr_mulVec_zeroExt (ψ : (Z₁ → F2) → ℂ) (r : Z₂) (σ 
 /-- **Preparation of `|+⟩` and measurement of `Z` on a fresh qubit**: either outcome of the
 measurement of `Z` on the fresh qubit `r`, after the Hadamard gate there, has probability `1/2`,
 whatever the vector `ψ` of the other qubits. -/
-theorem nsq_measProj_hadamard_zeroExt (ψ : (Z₁ → F2) → ℂ) (r : Z₂) (b : F2) :
-    nsq (Pauli.measProj (Pauli.Z (Sum.inr r : Z₁ ⊕ Z₂)) b *ᵥ
-        (Clifford.hadamard (Sum.inr r : Z₁ ⊕ Z₂) *ᵥ (zeroExt (Z₂ := Z₂) *ᵥ ψ))) = 2⁻¹ * nsq ψ := by
+theorem vecNormSq_measProj_hadamard_zeroExt (ψ : (Z₁ → F2) → ℂ) (r : Z₂) (b : F2) :
+    vecNormSq (Pauli.measProj (Pauli.Z (Sum.inr r : Z₁ ⊕ Z₂)) b *ᵥ
+        (Clifford.hadamard (Sum.inr r : Z₁ ⊕ Z₂) *ᵥ (zeroExt (Z₂ :=
+            Z₂) *ᵥ ψ))) = 2⁻¹ * vecNormSq ψ := by
   have hn : Complex.normSq ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
     rw [Complex.normSq_inv, Complex.normSq_ofReal, Real.mul_self_sqrt zero_le_two]
-  rw [GateTeleportation.measProj_Z_eq_diagonal, nsq, Fintype.sum_sumArrow, nsq, mul_sum]
+  rw [GateTeleportation.measProj_Z_eq_diagonal, vecNormSq, Fintype.sum_sumArrow, vecNormSq, mul_sum]
   refine sum_congr rfl fun u _ => ?_
   simp only [mulVec_diagonal, hadamard_inr_mulVec_zeroExt, Sum.elim_inr, Sum.elim_inl]
   rw [Finset.sum_eq_single (Pi.single r b)]
@@ -450,15 +429,15 @@ theorem sum_recLaw_glue (s₁ : P₁.Loc → F2) :
     rw [List.map_id] at h
     exact h.symm
   have key : ∀ s₂ : P₂.Loc → F2, (P₁.glue P₂ ι₁ ι₂).recLaw (Sum.elim s₁ s₂) =
-      Noiseless.nsq (P₂'.locOp s₂ *ᵥ (ManyBody.placeAlong (X := fun _ : Q₁ ⊕ Q₂ => F2)
+      vecNormSq (P₂'.locOp s₂ *ᵥ (ManyBody.placeAlong (X := fun _ : Q₁ ⊕ Q₂ => F2)
         Function.Embedding.inl (P₁.locOp s₁) *ᵥ Pi.single 0 1)) := fun s₂ => by
-    refine ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_nsq _).trans ?_
-    exact (congrArg (fun M => Noiseless.nsq (M *ᵥ Pi.single 0 1))
-      (locOp_glue P₁ P₂ ι₁ ι₂ (Sum.elim s₁ s₂))).trans (congrArg Noiseless.nsq
+    refine ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_vecNormSq _).trans ?_
+    exact (congrArg (fun M => vecNormSq (M *ᵥ Pi.single 0 1))
+      (locOp_glue P₁ P₂ ι₁ ι₂ (Sum.elim s₁ s₂))).trans (congrArg vecNormSq
         ((Matrix.mulVec_mulVec _ _ _).symm.trans (congrArg (· *ᵥ _) (h₂ s₂))))
   refine (Finset.sum_congr rfl fun s₂ _ => key s₂).trans ?_
-  rw [Tableau.sum_nsq_locOp_mulVec P₂', Noiseless.placeAlong_inl_mulVec_vac,
-    Tableau.nsq_mulVec_of_isometry _ Noiseless.conjTranspose_zeroExt_mul, recLaw_eq_nsq]
+  rw [Tableau.sum_vecNormSq_locOp_mulVec P₂', Noiseless.placeAlong_inl_mulVec_vac,
+    vecNormSq_mulVec_of_isometry Noiseless.conjTranspose_zeroExt_mul, recLaw_eq_vecNormSq]
 
 /-- **A record of a glued pair of nonzero probability restricts to a record of the first
 fragment of nonzero probability.** -/
@@ -467,7 +446,7 @@ theorem recLaw_inl_ne_zero_of_glue {s : (P₁.glue P₂ ι₁ ι₂).Loc → F2}
   intro h0
   rw [← sum_recLaw_glue P₁ P₂ ι₁ ι₂] at h0
   have h := (Finset.sum_eq_zero_iff_of_nonneg fun s₂ _ => le_of_le_of_eq
-    (Noiseless.nsq_nonneg _) ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_nsq _).symm).1 h0
+    (vecNormSq_nonneg _) ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_vecNormSq _).symm).1 h0
       (fun l => s (Sum.inr l)) (mem_univ _)
   have he : Sum.elim (fun l => s (Sum.inl l)) (fun l => s (Sum.inr l)) = s :=
     Sum.elim_comp_inl_inr s
@@ -713,8 +692,8 @@ theorem trace_outTrace_outState (fr : (X.circ.Loc → F2) → Symp O F2) (s : X.
     rw [← Matrix.star_eq_conjTranspose]
     exact Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup _)
   rw [trace_outTrace, outState, Frag.corrState, Matrix.trace_mul_cycle, hu, Matrix.one_mul,
-    Frag.recState_eq_vecMulVec, trace_vecMulVec, dotProduct_comm, dotProduct_star_self_eq_nsq,
-    Frag.recLaw_eq_nsq]
+    Frag.recState_eq_vecMulVec, trace_vecMulVec, dotProduct_comm, ← vecNormSq_eq_dotProduct,
+    Frag.recLaw_eq_vecNormSq]
 
 end OutCirc
 

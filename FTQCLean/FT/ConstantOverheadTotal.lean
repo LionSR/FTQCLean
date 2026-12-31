@@ -162,7 +162,7 @@ theorem sum_cellOp [DecidableEq (Event G k ⊕ Fin D)] (hτ : IsMeasuringCSS Pp.
     exact sum_liftM_conj (outPl_injective G k) (sum_teleO _ _ _ t _ h6)
   · simp only [cellOp_out Pp τp Pb τb hctrl E (h _)]
     exact sum_liftM_conj (M := Unit) (outPl_injective G k) (sum_liftM_conj (M := Unit)
-      (teleP_injective _ t) (sum_conjTranspose_mul_eq_one fun ψ => by simp [sqNorm_pmat]))
+      (teleP_injective _ t) (sum_conjTranspose_mul_eq_one fun ψ => by simp [vecNormSq_pmat]))
 
 variable {V : Type} [DecidableEq V]
 

@@ -15,7 +15,7 @@ squared norms by the weight `c` on states vanishing off `D`. This file shows tha
 outside `D`, the reduced state of `Φ` is `c` times the reduced state of the encoded state `u`
 (`Noiseless.EncState.outTrace_eq`): the operator `J` is invisible to every observable placed off
 `D`. The proof is polarisation: a sesquilinear form vanishing on the diagonal of a complex
-subspace vanishes on the subspace (`Noiseless.dotProduct_mulVec_eq_of_nsq`), so `J` multiplies
+subspace vanishes on the subspace (`Noiseless.dotProduct_mulVec_eq_of_vecNormSq`), so `J` multiplies
 inner products by `c` on states vanishing off `D`; operators placed off `D` preserve these states
 and commute with `J`; and the partial trace onto the outputs is read from the expectations of
 the matrix units placed on the outputs (`Noiseless.outTrace_vecMulVec_apply`).
@@ -135,21 +135,16 @@ end Reduced
 
 /-! ### Polarisation -/
 
-theorem dotProduct_star_self_eq_nsq {ι : Type} [Fintype ι] (v : ι → ℂ) :
-    star v ⬝ᵥ v = (nsq v : ℂ) := by
-  simp only [dotProduct, Pi.star_apply, nsq, Complex.ofReal_sum, Complex.star_def,
-    mul_comm (starRingEnd ℂ _), Complex.mul_conj]
-
 /-- **Polarisation**: an operator that multiplies squared norms by `c` on a complex subspace
 (given by a predicate closed under sums and scalar multiples) multiplies inner products by `c`
 on it. -/
-theorem dotProduct_mulVec_eq_of_nsq {ι κ : Type} [Fintype ι] [Fintype κ]
+theorem dotProduct_mulVec_eq_of_vecNormSq {ι κ : Type} [Fintype ι] [Fintype κ]
     {J : Matrix κ ι ℂ} {c : ℝ} {V : (ι → ℂ) → Prop} (hadd : ∀ v w, V v → V w → V (v + w))
-    (hsmul : ∀ (k : ℂ) v, V v → V (k • v)) (hJ : ∀ v, V v → nsq (J *ᵥ v) = c * nsq v)
+    (hsmul : ∀ (k : ℂ) v, V v → V (k • v)) (hJ : ∀ v, V v → vecNormSq (J *ᵥ v) = c * vecNormSq v)
     {v w : ι → ℂ} (hv : V v) (hw : V w) :
     star (J *ᵥ v) ⬝ᵥ (J *ᵥ w) = c * (star v ⬝ᵥ w) := by
   have key : ∀ x, V x → star (J *ᵥ x) ⬝ᵥ (J *ᵥ x) = c * (star x ⬝ᵥ x) := fun x hx => by
-    rw [dotProduct_star_self_eq_nsq, dotProduct_star_self_eq_nsq, hJ x hx, Complex.ofReal_mul]
+    rw [← vecNormSq_eq_dotProduct, ← vecNormSq_eq_dotProduct, hJ x hx, Complex.ofReal_mul]
   have h1 := key (v + w) (hadd v w hv hw)
   have h2 := key (v + Complex.I • w) (hadd v _ hv (hsmul _ w hw))
   have hv' := key v hv
@@ -217,7 +212,7 @@ theorem EncState.outTrace_eq {O : Type} [Fintype O]
     intro u
     rw [mulVec_mulVec, mulVec_mulVec, (hcomm O out (Matrix.single b a 1) hout).eq]
   rw [Matrix.smul_apply, outTrace_vecMulVec_apply, outTrace_vecMulVec_apply, hc, smul_eq_mul]
-  exact dotProduct_mulVec_eq_of_nsq (fun _ _ => vanishOff_add) (fun k _ => vanishOff_smul k)
+  exact dotProduct_mulVec_eq_of_vecNormSq (fun _ _ => vanishOff_add) (fun k _ => vanishOff_smul k)
     hnsq hv (vanishOff_placeAlong_mulVec out hout _ hv)
 
 end EncState
@@ -648,8 +643,8 @@ theorem exists_outTrace_compile (hC : C.frag.WellFormed) {O : Type} [Fintype O] 
     (out : O ↪ C.Q) (hact : ∀ o, ∃ L, out o ∈ (C.frag.op L).support)
     (hnm : ∀ o L, out o ∈ (C.frag.op L).support → ¬(C.frag.op L).kind.IsMeas)
     (s : G.EncLoc C → F2) :
-    ∃ c : ℝ, nsq ((G.compile C).frag.locOp s *ᵥ vac (G.EncQ C)) =
-        c * nsq (C.frag.locOp (G.decode C s) *ᵥ vac C.Q) ∧
+    ∃ c : ℝ, vecNormSq ((G.compile C).frag.locOp s *ᵥ vac (G.EncQ C)) =
+        c * vecNormSq (C.frag.locOp (G.decode C s) *ᵥ vac C.Q) ∧
       outTrace (outBlocks (B := G.B) (Anc := C.Loc × (G.GAnc ⊕ Fin 2 × G.EAnc)) out)
           (vecMulVec ((G.compile C).frag.locOp s *ᵥ vac (G.EncQ C))
             (star ((G.compile C).frag.locOp s *ᵥ vac (G.EncQ C)))) =
@@ -671,7 +666,7 @@ theorem exists_outTrace_compile (hC : C.frag.WellFormed) {O : Type} [Fintype O] 
   have hψ : C.frag.locOp (G.decode C s) =
       listOp (fun L => (C.frag.op L).locMat (G.decode C s L)) C.frag.order := rfl
   rw [hΦ, hψ]
-  refine ⟨c, hE.nsq_eq hvan hI4, (hE.outTrace_eq hvan _ fun x => (hout x.1).1 x.2).trans ?_⟩
+  refine ⟨c, hE.vecNormSq_eq hvan hI4, (hE.outTrace_eq hvan _ fun x => (hout x.1).1 x.2).trans ?_⟩
   rw [outTrace_enc out (fun o => by rw [(hout o).2, H.enc_isometry]) hI4]
   simp only [(hout _).2]
 

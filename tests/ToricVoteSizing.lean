@@ -50,9 +50,9 @@ example : Fintype.card (Edge 15) = 450 ∧
 open Classical in
 example {Ω : Type} [Fintype Ω] (run : Ω → PauliRun 15 1000000000)
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
-    (zNoise : IsLocalStochastic (mapLaw w fun ω => (run ω).sectorSupports.1)
+    (zNoise : IsLocalStochastic (fiberWeight (fun ω => (run ω).sectorSupports.1) w)
       (Sum.elim (fun _ => 1 / 10 ^ 12) fun _ => 499 / 1000))
-    (xNoise : IsLocalStochastic (mapLaw w fun ω => (run ω).sectorSupports.2)
+    (xNoise : IsLocalStochastic (fiberWeight (fun ω => (run ω).sectorSupports.2) w)
       (Sum.elim (fun _ => 1 / 10 ^ 12) fun _ => 499 / 1000)) :
     ∑ ω with fails (by decide) (correction (correct 6100000) (correct 6100000)) (run ω),
       w ω ≤ 1 / 2 ^ 40 :=

@@ -35,23 +35,23 @@ variable {Q U : Type} [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U]
 section Registers
 
 /-- Tensor product in the register ordering used by the actual array. -/
-def tensor (D : Quantum.Op Q) (G : Quantum.Op U) : Quantum.Op (Q ⊕ U) :=
+def tensor (D : QubitOp Q) (G : QubitOp U) : QubitOp (Q ⊕ U) :=
   Matrix.of fun x y => D (fun i => x (.inl i)) (fun i => y (.inl i)) *
     G (fun i => x (.inr i)) (fun i => y (.inr i))
 
 omit [Fintype U] [DecidableEq U] in
-theorem tensor_one (G : Quantum.Op U) :
-    tensor (1 : Quantum.Op Q) G = Cat.Array.liftMatrix Q G := by
+theorem tensor_one (G : QubitOp U) :
+    tensor (1 : QubitOp Q) G = Cat.Array.liftMatrix Q G := by
   ext
   simp [tensor, Cat.Array.liftMatrix, Matrix.one_apply, ite_mul]
 
 omit [DecidableEq U] [DecidableEq Q] in
 theorem tensor_id :
-    tensor (1 : Quantum.Op Q) (1 : Quantum.Op U) = 1 := by
+    tensor (1 : QubitOp Q) (1 : QubitOp U) = 1 := by
   classical
   rw [tensor_one, Cat.Array.liftMatrix_one]
 
-theorem tensor_mul (D D' : Quantum.Op Q) (G G' : Quantum.Op U) :
+theorem tensor_mul (D D' : QubitOp Q) (G G' : QubitOp U) :
     tensor D G * tensor D' G' = tensor (D * D') (G * G') := by
   ext x y
   rw [Matrix.mul_apply, ← (sumArrowEquivProdArrow Q U F2).symm.sum_comp, Fintype.sum_prod_type]
@@ -62,7 +62,7 @@ theorem tensor_mul (D D' : Quantum.Op Q) (G G' : Quantum.Op U) :
   refine sum_congr rfl fun u _ => ?_
   exact mul_mul_mul_comm _ _ _ _
 
-theorem tensor_attach (D : Quantum.Op Q) (G H : Quantum.Op U) :
+theorem tensor_attach (D : QubitOp Q) (G H : QubitOp U) :
     tensor D G * attach Q H = attach Q (G * H) * D := by
   ext w d
   rw [Matrix.mul_apply, ← (sumArrowEquivProdArrow Q U F2).symm.sum_comp, Fintype.sum_prod_type]
@@ -71,14 +71,14 @@ theorem tensor_attach (D : Quantum.Op Q) (G H : Quantum.Op U) :
   change (∑ x, ∑ y, D _ x * G _ y * if x = d then H y 0 else 0) = _
   simp [mul_ite, Finset.mul_sum, mul_comm, mul_assoc]
 
-theorem tensor_evolve (D : Fin n → Quantum.Op Q) (G : Fin n → Quantum.Op U) :
+theorem tensor_evolve (D : Fin n → QubitOp Q) (G : Fin n → QubitOp U) :
     (evolve fun t => tensor (D t) (G t)) = tensor (evolve D) (evolve G) := by
   induction n with
   | zero => exact tensor_id.symm
   | succ n ih =>
     rw [evolve_succ, evolve_succ D, evolve_succ G, ih, tensor_mul]
 
-theorem evolve_support (D : Fin n → Quantum.Op Q) {S : Finset Q}
+theorem evolve_support (D : Fin n → QubitOp Q) {S : Finset Q}
     (hd : ∀ t, (D t).IsSupportedOn S) : (evolve D).IsSupportedOn S := by
   induction n with
   | zero => exact Matrix.isSupportedOn_one S
@@ -95,9 +95,9 @@ theorem tensor_factors (B : Q ⊕ U → Matrix F2 F2 ℂ) :
 omit [Fintype U] [Fintype Q] [DecidableEq U] [DecidableEq Q] in
 /-- Arbitrarily correlated errors straddling the data and ancillas
 are spanned by terms with separate support on the two registers. -/
-theorem tensor_span [Finite Q] [Finite U] {S : Finset Q} {T : Finset U} {M : Quantum.Op (Q ⊕ U)}
+theorem tensor_span [Finite Q] [Finite U] {S : Finset Q} {T : Finset U} {M : QubitOp (Q ⊕ U)}
     (hm : M.IsSupportedOn (S.disjSum T)) :
-    M ∈ Submodule.span ℂ {N | ∃ (D : Quantum.Op Q) (G : Quantum.Op U),
+    M ∈ Submodule.span ℂ {N | ∃ (D : QubitOp Q) (G : QubitOp U),
       D.IsSupportedOn S ∧ G.IsSupportedOn T ∧ N = tensor D G} := by
   classical
   let _ := Fintype.ofFinite Q
@@ -115,12 +115,12 @@ theorem tensor_span [Finite Q] [Finite U] {S : Finset Q} {T : Finset U} {M : Qua
 
 /-- Split off a subset of the ancilla wires. Its factor acts trivially
 on the data, which may also be noisy on the other side of the split. -/
-theorem tail_span {S : Finset (Q ⊕ U)} {T : Finset U} {M : Quantum.Op (Q ⊕ U)}
+theorem tail_span {S : Finset (Q ⊕ U)} {T : Finset U} {M : QubitOp (Q ⊕ U)}
     (hd : Disjoint S ((∅ : Finset Q).disjSum T))
     (hm : M.IsSupportedOn (S ∪ (∅ : Finset Q).disjSum T)) :
-    M ∈ Submodule.span ℂ {N | ∃ (D : Quantum.Op (Q ⊕ U)) (G : Quantum.Op U),
+    M ∈ Submodule.span ℂ {N | ∃ (D : QubitOp (Q ⊕ U)) (G : QubitOp U),
       D.IsSupportedOn S ∧ G.IsSupportedOn T ∧
-      N = D * tensor (1 : Quantum.Op Q) G} := by
+      N = D * tensor (1 : QubitOp Q) G} := by
   let Z := (∅ : Finset Q).disjSum T
   have h : M ∈ Subalgebra.toSubmodule
       (supportedOperators (fun _ : Q ⊕ U => F2) (S ∪ Z)).toSubalgebra := hm
@@ -128,7 +128,7 @@ theorem tail_span {S : Finset (Q ⊕ U)} {T : Finset U} {M : Quantum.Op (Q ⊕ U
   refine Submodule.span_mono ?_ h
   rintro L ⟨B, rfl⟩
   have he : (piKron fun i => if i ∈ Z then B i else 1) =
-      tensor (1 : Quantum.Op Q) (piKron fun i => if i ∈ T then B (.inr i) else 1) := by
+      tensor (1 : QubitOp Q) (piKron fun i => if i ∈ T then B (.inr i) else 1) := by
     rw [tensor_factors]
     simp [Z]
   refine ⟨_, _, Matrix.isSupportedOn_piKron_ite S B,
@@ -237,12 +237,12 @@ theorem evolve_last {I : Type} [Monoid I] (L : Fin (n + 1) → I) :
     List.reverse_singleton, List.singleton_append, List.prod_cons]
   rfl
 
-theorem insert_last {Z : Fin (n + 1) → Finset Q} {M : Quantum.Op Q}
-    (L H : Fin (n + 1) → Quantum.Op Q)
+theorem insert_last {Z : Fin (n + 1) → Finset Q} {M : QubitOp Q}
+    (L H : Fin (n + 1) → QubitOp Q)
     (hh : ∀ t, (H t).IsSupportedOn (Z t)) (hm : M.IsSupportedOn (Z (Fin.last n))) :
-    ∃ G : Fin (n + 1) → Quantum.Op Q, (∀ t, (G t).IsSupportedOn (Z t)) ∧
+    ∃ G : Fin (n + 1) → QubitOp Q, (∀ t, (G t).IsSupportedOn (Z t)) ∧
       M * (evolve fun t => H t * L t) = evolve fun t => G t * L t := by
-  refine ⟨Fin.snoc (α := fun _ => Quantum.Op Q) (fun t => H t.castSucc)
+  refine ⟨Fin.snoc (α := fun _ => QubitOp Q) (fun t => H t.castSucc)
     (M * H (Fin.last n)), ?_, ?_⟩
   · intro t
     cases t using Fin.lastCases with
@@ -253,28 +253,28 @@ theorem insert_last {Z : Fin (n + 1) → Finset Q} {M : Quantum.Op Q}
 
 /-- Each moment contributes an error at the end of its ideal gate
 list, supported on a specified region. -/
-def errorsAt (Z : Finset U) (m : FlatCircuit U) : Set (Quantum.Op U) :=
-  {L | ∃ H : Quantum.Op U, H.IsSupportedOn Z ∧ L = H * zeroOp m}
+def errorsAt (Z : Finset U) (m : FlatCircuit U) : Set (QubitOp U) :=
+  {L | ∃ H : QubitOp U, H.IsSupportedOn Z ∧ L = H * zeroOp m}
 
 def acts (G : Finset (Loc U (s + 1))) (c : Cut s) (S : Finset Q) :
-    Set (Quantum.Op (Q ⊕ W U s)) :=
+    Set (QubitOp (Q ⊕ W U s)) :=
   errorsAt (S.disjSum (area p c G)) (stage p τ Q c)
 
 /-- The coherent span of preparations with data noise moved to the
 start of the contact sequence. -/
 def prepares (G : Finset (Loc U (s + 1))) (S : Finset Q) :
-    Submodule ℂ (Quantum.Op (Q ⊕ W U s)) :=
-  Submodule.span ℂ {N | ∃ (D : Quantum.Op Q) (H : Cut s → Quantum.Op (W U s)),
+    Submodule ℂ (QubitOp (Q ⊕ W U s)) :=
+  Submodule.span ℂ {N | ∃ (D : QubitOp Q) (H : Cut s → QubitOp (W U s)),
     D.IsSupportedOn S ∧ (∀ c, (H c).IsSupportedOn (area p c G)) ∧
       N = tensor D (evolve fun t => H (finSuccEquiv (s + 1) t) *
         zeroOp (Bath.gate p τ (finSuccEquiv (s + 1) t)))}
 
 theorem prep_support (hτ : ∀ j, τ j ≠ j) (G : Finset (Loc U (s + 1))) (S : Finset Q)
-    (L : Fin (s + 2) → Quantum.Op (Q ⊕ W U s))
+    (L : Fin (s + 2) → QubitOp (Q ⊕ W U s))
     (hl : ∀ t, L t ∈ acts p τ G (finSuccEquiv (s + 1) t) S) :
     evolve L ∈ prepares p τ G S := by
   let e := finSuccEquiv (s + 1)
-  refine evolve_span L (fun t => {N | ∃ (D : Quantum.Op Q) (H : Quantum.Op (W U s)),
+  refine evolve_span L (fun t => {N | ∃ (D : QubitOp Q) (H : QubitOp (W U s)),
     D.IsSupportedOn S ∧ H.IsSupportedOn (area p (e t) G) ∧
       N = tensor D (H * zeroOp (Bath.gate p τ (e t)))}) ?_ ?_
   · intro t
@@ -295,8 +295,8 @@ theorem prep_support (hτ : ∀ j, τ j ≠ j) (G : Finset (Loc U (s + 1))) (S :
 /-- When the unused cat wires are brought back across the contacts,
 absorb their errors in the last factory cut. -/
 theorem last_fault {G : Finset (Loc U (s + 1))}
-    (H : Cut s → Quantum.Op (W U s)) (hH : ∀ c, (H c).IsSupportedOn (area p c G))
-    {F : Quantum.Op (W U s)} (hf : F.IsSupportedOn (area p (some (Fin.last s)) G)) :
+    (H : Cut s → QubitOp (W U s)) (hH : ∀ c, (H c).IsSupportedOn (area p c G))
+    {F : QubitOp (W U s)} (hf : F.IsSupportedOn (area p (some (Fin.last s)) G)) :
     ∃ R : Faults U s, Supported p G R ∧
       (F * (evolve fun t => H (finSuccEquiv (s + 1) t) *
         zeroOp (Bath.gate p τ (finSuccEquiv (s + 1) t)))) *ᵥ vacuum =
@@ -314,9 +314,9 @@ section End
 
 /-- Moving perturbations to the input of a circuit that never couples
 the marked region to unmarked wires. -/
-theorem pull {S : Finset U} {m : FlatCircuit U} {N : Quantum.Op U}
+theorem pull {S : Finset U} {m : FlatCircuit U} {N : QubitOp U}
     (h : Closed S m) (hn : N.IsSupportedOn S) :
-    ∃ M : Quantum.Op U, M.IsSupportedOn S ∧ N * zeroOp m = zeroOp m * M := by
+    ∃ M : QubitOp U, M.IsSupportedOn S ∧ N * zeroOp m = zeroOp m * M := by
   induction m generalizing N with
   | nil => exact ⟨_, hn, by rw [zeroOp_nil, Matrix.mul_one, Matrix.one_mul]⟩
   | cons a m ih =>
@@ -335,8 +335,8 @@ theorem pull {S : Finset U} {m : FlatCircuit U} {N : Quantum.Op U}
         g.isSupportedOn_toMatrix.commute_of_disjoint hl hd]
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq U] in
-theorem data_support {D : Quantum.Op Q} {S : Finset Q} (hd : D.IsSupportedOn S) :
-    (tensor D (1 : Quantum.Op U)).IsSupportedOn (S.disjSum ∅) := by
+theorem data_support {D : QubitOp Q} {S : Finset Q} (hd : D.IsSupportedOn S) :
+    (tensor D (1 : QubitOp U)).IsSupportedOn (S.disjSum ∅) := by
   constructor
   · rintro x y ⟨u | u, hu, he⟩
     · have h : D (fun i => x (.inl i)) (fun i => y (.inl i)) = 0 :=
@@ -356,7 +356,7 @@ theorem data_support {D : Quantum.Op Q} {S : Finset Q} (hd : D.IsSupportedOn S) 
       (fun i hi => he' (.inl i) (by simpa using hi))
 
 /-- Action of both halves on an inserted register of zeroes. -/
-theorem meet (A P : Quantum.Op (Q ⊕ U)) (D : Quantum.Op Q) (F G : Quantum.Op U) :
+theorem meet (A P : QubitOp (Q ⊕ U)) (D : QubitOp Q) (F G : QubitOp U) :
     A * (P * tensor 1 F) * tensor D G * attach Q 1 =
       A * (P * tensor D 1) * attach Q (F * G) := by
   rw [Matrix.mul_assoc A, Matrix.mul_assoc P, tensor_mul, Matrix.one_mul]
@@ -390,7 +390,7 @@ variable {J K V : Type} [Fintype J] [Fintype K] [Fintype V]
   (p : Fin (s + 1) → Perm V) (τ : Perm (Fin s)) (a : Ports A V) (b : Ports B V)
   (cx : Ports Aᵀ (Fin nx)) (cz : Ports Bᵀ (Fin nz))
   {c : Quantum.Round J K Q V (s + 1)}
-  {P M : Quantum.Op (Register J K Q V s)}
+  {P M : QubitOp (Register J K Q V s)}
 
 -- The wire type contains the data, both banks and all reference flags.
 set_option synthInstance.maxSize 1024 in

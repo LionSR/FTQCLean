@@ -24,6 +24,9 @@ namespace QCode
 
 variable {ι X κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
 
+/-- Input sites where the measured word differs from a reference. -/
+def failures (x y : ι → X) : Finset ι := univ.filter fun i => x i ≠ y i
+
 /-- Projection onto register words agreeing with the specified word on a region. -/
 def basisProjector (x : ι → X) (S : Finset ι) : Matrix (ι → X) (ι → X) ℂ :=
   diagonal fun y => if ∀ i ∈ S, y i = x i then 1 else 0

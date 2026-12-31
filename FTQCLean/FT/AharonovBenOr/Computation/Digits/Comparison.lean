@@ -119,7 +119,7 @@ theorem guarded_result (h : Retains c v P L u e t)
   obtain ⟨K, hk, h1, eq⟩ := (hd.guard a).point hb hm
   rw [expected, Point.observed]
   funext i
-  have hi := h.point hr a ht x hk h1 (test f i)
+  have hi := h.point hr a ht x hk h1 (Matrix.fiberProj f i)
   rw [← eq i] at hi
   exact congrArg Complex.re hi
 
@@ -195,9 +195,9 @@ theorem extract_at [DecidableEq O] (a : Adapter Q (words E T)) (D : Device Q B C
     {N : Device T (grid A E) (grid B E)} {M : Pull T (grid A E) (grid B E)}
     (he : Point.Matches y (a.load x) N.adjoint.map M) (z : O) :
     born f ((extract a D).map (N.map (density y))) z =
-      ((gather M) ((a.unpack _).adjoint.map (D.adjoint.map (test f z)))
+      ((gather M) ((a.unpack _).adjoint.map (D.adjoint.map (Matrix.fiberProj f z)))
         (a.input x) (a.input x)).re := by
-  rw [born, ← trace_test, Matrix.trace_mul_comm, (extract a D).trace_map_mul,
+  rw [born, ← trace_fiberProj_mul, Matrix.trace_mul_comm, (extract a D).trace_map_mul,
     N.trace_map_mul, density, (prepare y).trace_map_mul, Matrix.one_mul,
     Matrix.trace, Fintype.sum_unique, Matrix.diag_apply, Point.prepared, he, extract_pull]
   rfl
@@ -256,7 +256,7 @@ variable [Finite O] [DecidableEq O]
 theorem digit_read (a : Adapter Q (words E T)) {z : J → Bool}
     {u : Net G J A B} {w : Terminal G J B} {b : Net G J A B}
     (D : Device Q B C) (x : Wire A Q) (f : Wire C Q → O) (g : Wire B Q → O)
-    (hd : Observes w u z (fun i => D.adjoint.map (test f i)) g)
+    (hd : Observes w u z (fun i => D.adjoint.map (Matrix.fiberProj f i)) g)
     (hb : (b.guard a).path z ≤ serial ((u.guard a).path z) ⊤)
     (j : InputMap.Plan T (grid A E)) (y : Wire (grid A E) T)
     (hy : InputMap.value j y = a.load x)
@@ -321,7 +321,7 @@ theorem digit_compare (h : Retains c v P L u e t) (hr : RecoveryRange c v)
   rw [expected, Point.observed]
   funext i
   rw [extract_at a _ _ _ _ he, Point.outcome]
-  exact congrArg Complex.re (h.point hr a hF x hh.mem hh.norm (test f i))
+  exact congrArg Complex.re (h.point hr a hF x hh.mem hh.norm (Matrix.fiberProj f i))
 
 end
 

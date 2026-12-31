@@ -267,7 +267,8 @@ theorem cnotPattern_eq (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
   simp only [cnotPattern, hterm, ← Finset.mul_sum, s2_pow_four]
   cases s₁ <;> cases s₂ <;> fin_cases c <;> fin_cases o <;>
     simp [-mulVec_mulVec, Fin.sum_univ_two, czSign, mulVec, dotProduct, cnot, zPow, xPow,
-      pauliX, pauliZ, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply] <;> ring
+      FinTwo.pauliX_eq, FinTwo.pauliZ_eq, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply]
+        <;> ring
 
 /-- The squared norm of a two-qubit state. -/
 noncomputable def normSq4 (ψ : Fin 2 × Fin 2 → ℂ) : ℝ := ∑ p, Complex.normSq (ψ p)
@@ -278,7 +279,7 @@ theorem normSq4_cnotPattern (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
   rw [cnotPattern_eq]
   cases s₁ <;> cases s₂ <;>
     simp [-mulVec_mulVec, normSq4, Fin.sum_univ_two, mulVec, dotProduct, cnot, zPow, xPow,
-      pauliX, pauliZ, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply,
+      FinTwo.pauliX_eq, FinTwo.pauliZ_eq, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply,
         Complex.normSq_mul] <;> ring
 
 /-! ### Universality -/

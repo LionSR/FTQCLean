@@ -44,14 +44,14 @@ private def standardized (p : ℝ) (a : Bool) :=
   ((if a then 1 else 0) - p) / √(p * (1-p))
 
 private theorem mean_zero (p : ℝ) :
-    ∑ a, law p a * standardized p a = 0 := by
-  simp [law,standardized]
+    ∑ a, bernoulliWeight p a * standardized p a = 0 := by
+  simp [bernoulliWeight,standardized]
   ring
 
 private theorem unit_moment (hp : 0 < p) (hp' : p < 1) :
-    ∑ a, law p a * (standardized p a)^2 = 1 := by
+    ∑ a, bernoulliWeight p a * (standardized p a)^2 = 1 := by
   have hv := mul_pos hp (sub_pos.mpr hp')
-  simp [law,standardized,div_pow,sq_sqrt hv.le]
+  simp [bernoulliWeight,standardized,div_pow,sq_sqrt hv.le]
   have := sub_pos.mpr hp'
   field_simp
   ring
@@ -71,8 +71,8 @@ private theorem statistic_eq (p : ℝ) (x : Fin n → Bool) :
 theorem tail_standard (hp : 0 < p) (hp' : p < 1) (t : ℝ) :
     Tendsto (fun n : ℕ => tail n p (n * p + t * deviation n p))
       atTop (𝓝 (FiniteCLT.upper t)) := by
-  have hw (a : Bool) : 0 ≤ law p a := by cases a <;> simp [law] <;> linarith
-  have ht : ∑ a, law p a = 1 := by simp [law]
+  have hw (a : Bool) : 0 ≤ bernoulliWeight p a := by cases a <;> simp [bernoulliWeight] <;> linarith
+  have ht : ∑ a, bernoulliWeight p a = 1 := by simp [bernoulliWeight]
   refine (FiniteCLT.upper_limit hw ht (standardized p) (mean_zero p) (unit_moment hp hp')
     t).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn

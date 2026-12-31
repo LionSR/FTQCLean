@@ -134,12 +134,12 @@ theorem xDistGE : css.XDistGE 10 :=
 
 /-- A weight-`10` `X`-logical operator. -/
 def logicalX : (ZMod 9 × ZMod 6) ⊕ (ZMod 9 × ZMod 6) → F2 :=
-  Sum.elim (finsetIndicator {(0, 0), (1, 1), (3, 4), (7, 3)})
-    (finsetIndicator {(0, 4), (3, 1), (3, 2), (5, 4), (6, 5), (8, 2)})
+  Sum.elim (F2.indicator {(0, 0), (1, 1), (3, 4), (7, 3)})
+    (F2.indicator {(0, 4), (3, 1), (3, 2), (5, 4), (6, 5), (8, 2)})
 
 /-- A `Z`-logical operator anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 9 × ZMod 6) ⊕ (ZMod 9 × ZMod 6) → F2 :=
-  Sum.elim (finsetIndicator
+  Sum.elim (F2.indicator
     {(0, 0), (0, 2), (0, 3), (0, 5), (3, 0), (3, 2),
       (3, 3), (3, 5), (6, 0), (6, 2), (6, 3), (6, 5)}) 0
 

@@ -18,12 +18,9 @@ open Steane713.Ancilla.FactoryHistory
 
 namespace Steane713.Ancilla.Preparation
 
-def resetBit (u : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun y x => if y = 0 ∧ x = u then 1 else 0
-
 def resetPair : KrausFamily Cell Cell :=
   ⟨Cell, fun u => Matrix.of fun y x =>
-    resetBit u.1 y.1 x.1 * resetBit u.2 y.2 x.2⟩
+    Matrix.single (0 : F2) u.1 (1 : ℂ) y.1 x.1 * Matrix.single (0 : F2) u.2 (1 : ℂ) y.2 x.2⟩
 
 noncomputable def reset : PairLayer := Layer.ofOnsite fun _ => resetPair
 
@@ -35,9 +32,14 @@ def oldBits : reset.Index ≃ Joint where
 
 private theorem reset_entry (u y x : Cell) : resetPair.op u y x =
     (if y = 0 then 1 else 0) * (if x = u then 1 else 0 : ℂ) := by
-  simp only [resetPair,resetBit,Matrix.of_apply]
-  simp only [Prod.ext_iff, Prod.fst_zero, Prod.snd_zero]
-  split_ifs <;> simp_all
+  have h (a b c : F2) : Matrix.single (0 : F2) a (1 : ℂ) b c =
+      (if b = 0 then 1 else 0) * (if c = a then 1 else 0 : ℂ) := by
+    simp only [Matrix.single_apply, @eq_comm _ (0 : F2), @eq_comm _ a, ite_and, ite_mul,
+      one_mul, zero_mul]
+  change Matrix.single (0 : F2) u.1 (1 : ℂ) y.1 x.1 * Matrix.single (0 : F2) u.2 (1 : ℂ) y.2 x.2 = _
+  rw [h, h]
+  simp only [Prod.ext_iff, Prod.fst_zero, Prod.snd_zero, ite_and]
+  split_ifs <;> simp
 
 theorem reset_kraus (p : reset.Index) (d : JointKet) :
     reset.kraus KrausGate.ev p *ᵥ d = d (oldBits p) • product vacuum vacuum := by

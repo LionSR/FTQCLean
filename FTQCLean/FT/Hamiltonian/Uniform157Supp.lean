@@ -208,10 +208,10 @@ theorem xStep_zPauli_of_notMem (β h p d : Bool) {z : Q} {op : Op Q} (hz : z ∉
     have hq : q ≠ z := fun e => hz (by simp [Op.supp, e])
     have e : offQ (zPauli z) q = zPauli z := offQ_of_triv rfl (by simp [zPauli, hq])
     simp only [xStep, e]
-    cases β <;> simp [zPauli, hq, boolOf]
+    cases β <;> simp [zPauli, hq, F2.toBool]
   | meas q =>
     have hq : q ≠ z := fun e => hz (by simp [Op.supp, e])
-    cases β <;> simp [xStep, zPauli, abit, hq, boolOf]
+    cases β <;> simp [xStep, zPauli, abit, hq, F2.toBool]
   | cnot a b hab =>
     have ha : a ≠ z := fun e => hz (by simp [Op.supp, e])
     have hb : b ≠ z := fun e => hz (by simp [Op.supp, e])
@@ -226,9 +226,9 @@ theorem xStep_one (β h p d : Bool) (op : Op Q) :
     xStep β h p d false op (1 : Pauli Q) = (1, false, false, false) := by
   cases op with
   | prep q =>
-    cases β <;> simp [xStep, offQ_of_triv (π := (1 : Pauli Q)) (q := q) rfl rfl, boolOf]
+    cases β <;> simp [xStep, offQ_of_triv (π := (1 : Pauli Q)) (q := q) rfl rfl, F2.toBool]
   | meas q =>
-    cases β <;> simp [xStep, abit, boolOf]
+    cases β <;> simp [xStep, abit, F2.toBool]
   | cnot a b hab =>
     cases β <;> ext <;> simp [xStep, Pauli.cnotFun]
   | wait q =>
@@ -246,7 +246,7 @@ theorem xStep_prep_zPauli (β h p d : Bool) (z : Q) :
       ext <;> simp [zPauli]
     rw [h, mul_inv_cancel]
   simp only [xStep, e]
-  cases β <;> simp [zPauli, boolOf]
+  cases β <;> simp [zPauli, F2.toBool]
 
 end XSingle
 

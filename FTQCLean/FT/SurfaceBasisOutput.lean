@@ -42,7 +42,7 @@ theorem unit (x : Logical.Bits n) : mass (Logical.ket x) = 1 := by
 variable [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Location K r n k → ℝ}
 
 theorem output_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
     IsProbDist (output path L x hn hk P μ) ∧ IsProbDist (P.law (Logical.ket x)) ∧
       statDist (output path L x hn hk P μ) (P.law (Logical.ket x)) ≤ budget K r n k := by
   classical

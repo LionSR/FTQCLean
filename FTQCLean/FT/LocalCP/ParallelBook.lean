@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.LocalCP.ParallelTower
 import FTQCLean.FT.Universal.CrFamily
 import FTQCLean.FT.Universal.CrInstrumentFinal
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # The threshold theorem for circuits local on a line, with the size `T polylog (T / ε)`
@@ -287,13 +288,6 @@ def ACircuit.serial (c : ACircuit κ A ι R) : ACircuit κ A ι R where
   nodup := by rw [← List.flatMap_def, List.flatMap_singleton']; exact c.nodup
   disj := layersDisj_singletons _ _
 
-/-- The qubits of a register on a line. -/
-noncomputable def linePos (ι : Type) [Fintype ι] (x : ι) : ℕ :=
-  (Fintype.equivFin ι x).val
-
-theorem linePos_injective (ι : Type) [Fintype ι] : Function.Injective (linePos ι) :=
-  Fin.val_injective.comp (Fintype.equivFin ι).injective
-
 variable [Fintype ι]
 
 /-- Its outcome law is that of the circuit. -/
@@ -304,7 +298,7 @@ theorem aLaw_serial [Fintype R] [DecidableEq R] [∀ k, DecidableEq (κ k)]
   rw [← List.flatMap_def, List.flatMap_singleton']
 
 theorem ACircuit.lineLocal_serial (c : ACircuit κ A ι R) :
-    c.serial.LineLocal (linePos ι) (Fintype.card ι - 1) :=
+    c.serial.LineLocal (Fintype.index (α := ι)) (Fintype.card ι - 1) :=
   layersLocal_singletons _ _ fun x => (Fintype.equivFin ι x).isLt
 
 /-- **The size of the circuit run one instruction at a time, on a line** (Proposition 15.3): the
@@ -334,7 +328,7 @@ time with its qubits on a line (`CRec.ftLineC`). -/
 noncomputable abbrev ftSerial [Fintype ι] [DecidableEq R] {S : Type} {R₁ K₁ G₁ : ℕ}
     (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k))) (r : ℕ)
     (E : LevelLayout S R₁ K₁ G₁) (e : ℕ × Bool → S) (l : ℕ) :=
-  ftLineC c.serial w (linePos ι) (Fintype.card ι - 1) r E e l
+  ftLineC c.serial w (Fintype.index (α := ι)) (Fintype.card ι - 1) r E e l
 
 /-- **The threshold theorem with nearest-neighbour gates for arbitrary ideal circuits**
 (Section 15.2.2 with Proposition 15.3 and Theorem 10.4). As `threshold_adaptive_layout`, for every
@@ -358,7 +352,8 @@ theorem threshold_adaptive_general_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E :
             (ftSerial c (ws n) r E e l).spec.IsFull (ftSerial c (ws n) r E e l).time ∧
             (ftSerial c (ws n) r E e l).Placed Adj ∧
             (∀ {I : Type} [Fintype I] (ν : AdvNoise
-              (ftNoisyLineC c.serial (ws n) (linePos ι) (Fintype.card ι - 1) r E e l) I),
+              (ftNoisyLineC c.serial (ws n) (Fintype.index (α := ι)) (Fintype.card ι - 1) r E e l)
+                  I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
             (((ftSerial c (ws n) r E e l).n + 2 : ℕ) : ℝ) ≤
               polyBound Kc (a + 32) (Fintype.card ι ^ 3 * c.size) ε := by
@@ -367,7 +362,7 @@ theorem threshold_adaptive_general_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E :
   refine ⟨ws, Kc * 2 * (1 + 2 * Real.log 2) ^ (a + 32), by positivity,
     fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
   obtain ⟨n, r, l, hS, hF, hP, herr, hs⟩ :=
-    hK hp0 hp c.serial (linePos_injective ι) c.lineLocal_serial hε
+    hK hp0 hp c.serial (Fintype.index_injective) c.lineLocal_serial hε
   refine ⟨n, r, l, hS, hF, hP, fun ν hν => aLaw_serial V c ▸ herr ν hν, hs.trans ?_⟩
   exact polyBound_le_of_le_mul _ hK0 (by norm_num) (by exact_mod_cast c.size_serial_le) hε
 

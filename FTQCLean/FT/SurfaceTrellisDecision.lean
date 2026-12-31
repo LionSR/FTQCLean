@@ -61,8 +61,8 @@ theorem bit_prob (hp : 0 < p) (hu : p ≤ 1 / 2) (b : F2) : IsProbDist (bitLaw D
   exact (raw_prob hp hu b).sum_eq_one
 
 theorem indistinguishable (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) (y : F2) :
-    odds p ^ w * bitLaw D p 0 y ≤ bitLaw D p 1 y ∧
-    odds p ^ w * bitLaw D p 1 y ≤ bitLaw D p 0 y := by
+    probOdds p ^ w * bitLaw D p 0 y ≤ bitLaw D p 1 y ∧
+    probOdds p ^ w * bitLaw D p 1 y ≤ bitLaw D p 0 y := by
   have e : bitLaw D p 1 y = ∑ o, raw p 1 (twin (0 : Fin (m + 1)) T w o) * D.answer o y := by
     rw [bitLaw, ← (twin (0 : Fin (m + 1)) T w).sum_comp]
     simp_rw [sealed_answer]
@@ -75,12 +75,12 @@ theorem indistinguishable (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) (y 
   rw [← mul_assoc]
   exact mul_le_mul_of_nonneg_right (reverse 0 hp hu hw o) ((D.prob o).nonneg _)
 
-noncomputable def ceiling (p : ℝ) (w : ℕ) := 1 / (1 + odds p ^ w)
+noncomputable def ceiling (p : ℝ) (w : ℕ) := 1 / (1 + probOdds p ^ w)
 
 theorem gap (hp : 0 < p) (hu : p ≤ 1 / 2) (w : ℕ) :
     0 < ceiling p w ∧ ceiling p w < 1 := by
-  have a : 0 < odds p ^ w := pow_pos (div_pos hp (by linarith : 0 < 1 - p)) _
-  exact ⟨one_div_pos.mpr (by linarith), (div_lt_one (by linarith : 0 < 1 + odds p ^ w)).mpr
+  have a : 0 < probOdds p ^ w := pow_pos (div_pos hp (by linarith : 0 < 1 - p)) _
+  exact ⟨one_div_pos.mpr (by linarith), (div_lt_one (by linarith : 0 < 1 + probOdds p ^ w)).mpr
     (by linarith)⟩
 
 theorem binary (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) :
@@ -89,7 +89,7 @@ theorem binary (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) :
   simp_rw [F2.sum_eq] at u
   have z := (indistinguishable D hp hu hw 0).1
   have t := (indistinguishable D hp hu hw 1).2
-  have a : 0 < odds p ^ w := pow_pos (div_pos hp (by linarith : 0 < 1 - p)) _
+  have a : 0 < probOdds p ^ w := pow_pos (div_pos hp (by linarith : 0 < 1 - p)) _
   rw [F2.sum_eq, ceiling, ← mul_div_assoc, le_div_iff₀ (by linarith)]
   linarith only [u 0, u 1, z, t]
 

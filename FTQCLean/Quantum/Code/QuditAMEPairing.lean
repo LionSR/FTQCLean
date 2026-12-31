@@ -86,43 +86,6 @@ private theorem sigma_braket_pair_eq (φ ψ : (ι → ZMod d) → ℂ) (v : Symp
   · intro t _ ht; simp [ht]
   · simp
 
-private theorem sum_phaseChar_dotProduct_eq_zero_pair {β : Type*} [Fintype β] [DecidableEq β]
-    {z : β → ZMod d} (hz : z ≠ 0) :
-    ∑ r : β → ZMod d, QuditPauli.phaseChar d (z ⬝ᵥ r) = 0 := by
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀, z i₀ ≠ 0 := Function.ne_iff.1 hz
-  let e : (β → ZMod d) ≃ ZMod d × ({j : β // j ≠ i₀} → ZMod d) :=
-    { toFun := fun r => (r i₀, fun j => r j.val)
-      invFun := fun p j => if h : j = i₀ then p.fst else p.snd ⟨j, h⟩
-      left_inv := fun r => by funext j; by_cases h : j = i₀ <;> simp [h]
-      right_inv := fun p => by
-        ext
-        · simp
-        · rename_i j; simp [j.property] }
-  rw [Fintype.sum_equiv e _ (fun p => QuditPauli.phaseChar d (z ⬝ᵥ e.symm p))
-    (fun r => by rw [e.symm_apply_apply]), Fintype.sum_prod_type]
-  have hsplit : ∀ (a : ZMod d) (g : {j : β // j ≠ i₀} → ZMod d),
-      QuditPauli.phaseChar d (z ⬝ᵥ e.symm (a, g)) =
-      QuditPauli.phaseChar d (z i₀ * a) *
-        QuditPauli.phaseChar d (∑ j : {j : β // j ≠ i₀}, z j.val * g j) := fun a g => by
-    rw [← AddChar.map_add_eq_mul]
-    congr 1
-    rw [dotProduct, ← add_sum_erase _ _ (mem_univ i₀)]
-    congr 1
-    · simp [e]
-    · refine sum_bij (fun j hj => ⟨j, (mem_erase.1 hj).1⟩) (fun _ _ => mem_univ _)
-        (fun _ _ _ _ h => congrArg Subtype.val h)
-        (fun j _ => ⟨j.val, mem_erase.2 ⟨j.property, mem_univ _⟩, rfl⟩) fun j hj => ?_
-      simp [e, (mem_erase.1 hj).1]
-  simp_rw [hsplit]
-  have hfac : ∑ a : ZMod d, ∑ g : {j : β // j ≠ i₀} → ZMod d,
-      QuditPauli.phaseChar d (z i₀ * a) *
-        QuditPauli.phaseChar d (∑ j : {j : β // j ≠ i₀}, z j.val * g j) =
-      (∑ a : ZMod d, QuditPauli.phaseChar d (z i₀ * a)) *
-        (∑ g : {j : β // j ≠ i₀} → ZMod d,
-          QuditPauli.phaseChar d (∑ j : {j : β // j ≠ i₀}, z j.val * g j)) := by
-    rw [sum_mul]; refine sum_congr rfl fun a _ => (mul_sum ..).symm
-  rw [hfac, sum_phaseChar_mul_eq_zero hi₀, zero_mul]
-
 private theorem isQuditPure_range_iff_braket {V : Matrix (ι → ZMod d) α ℂ} (hV : Vᴴ * V = 1)
     {d' : ℕ} :
     QCode.IsQuditPure (LinearMap.range V.mulVecLin : QCode (ι → ZMod d)) d' ↔
@@ -321,7 +284,7 @@ theorem isQuditPure_range_iff_isUniformMarginalIso {V : Matrix (ι → ZMod d) �
           · exact hxi (congrFun hx0 ⟨i, Symp.mem_support.2 (Or.inl hxi)⟩)
           · exact hzi (congrFun hz ⟨i, Symp.mem_support.2 (Or.inr hzi)⟩)
         simp only [hx0, add_zero, true_and, ↓reduceIte, ← sum_mul]
-        rw [sum_phaseChar_dotProduct_eq_zero_pair hz0, zero_mul]
+        rw [sum_phaseChar_dotProduct_eq_zero hz0, zero_mul]
       · refine sum_eq_zero fun r _ => ?_
         have hne : r ≠ r + xS := fun h => hx0 (by
           funext i; have := congrFun h i

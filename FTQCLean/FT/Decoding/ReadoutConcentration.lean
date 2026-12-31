@@ -107,7 +107,7 @@ theorem inner_input (x : (V → F2) → ℂ) :
 
 /-- Exact Born law at a nontrivial syndrome for independent local phase channels
 sharing a common transition. -/
-theorem syndrome_transition {E : Fin n → QOp V} (hM : S.IsGeneratedBy M) (hs : s ≠ 0)
+theorem syndrome_transition {E : Fin n → QubitOp V} (hM : S.IsGeneratedBy M) (hs : s ≠ 0)
     (hx : x ∈ S.codeSpace) (hy : y ∈ Pauli.syndromeSpace M s) (hy1 : star y ⬝ᵥ y = 1)
     (hu : ∀ i, E i *ᵥ (x + y) = x + y) (hv : ∀ i, E i *ᵥ (x - y) = 0)
     {z : Fin n → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1) :

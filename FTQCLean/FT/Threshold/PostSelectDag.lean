@@ -105,10 +105,10 @@ variable [Fintype Out] [DecidableEq Out]
 any record; the outcome is the readout of the records. -/
 def toNoisy : NoisyCircuit Loc Out where
   Real := C.Real
-  out r := dirac (C.readout r.val.2)
-  ideal := dirac (C.readout fun j => C.res j C.ideal)
-  isProbDist_out _ := isProbDist_dirac _
-  isProbDist_ideal := isProbDist_dirac _
+  out r := pointDistOn (C.readout r.val.2)
+  ideal := pointDistOn (C.readout fun j => C.res j C.ideal)
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty r := by
     have h1 : r.val.1 = C.ideal := C.eq_ideal fun k => r.property.1 k (notMem_empty _)
     have h2 : r.val.2 = fun j => C.res j C.ideal :=
@@ -174,10 +174,10 @@ variable [Fintype Out] [DecidableEq Out] (N : ℕ) [NeZero N]
 and the outcome is the readout of the decoded records for the faults of the attempts used. -/
 noncomputable def ftNoisy : NoisyCircuit (SN Lk se sg N) Out where
   Real Φ := {φ : SN Lk se sg N → F // ∀ s ∉ Φ, φ s = 0}
-  out φ := dirac (C.readout (T.decR (Acc.pull φ.val (T.toAcc.used φ.val))))
-  ideal := dirac (C.readout fun j => C.res j C.ideal)
-  isProbDist_out _ := isProbDist_dirac _
-  isProbDist_ideal := isProbDist_dirac _
+  out φ := pointDistOn (C.readout (T.decR (Acc.pull φ.val (T.toAcc.used φ.val))))
+  ideal := pointDistOn (C.readout fun j => C.res j C.ideal)
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty φ := by
     have h0 : φ.val = 0 := funext fun s => φ.property s (notMem_empty _)
     have hp : Acc.pull φ.val (T.toAcc.used φ.val) = 0 := by

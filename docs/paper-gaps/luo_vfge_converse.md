@@ -17,10 +17,10 @@ from the paper's route in the following places.
 3. **Scope of targets.** `Gap.lean` and `StabPrime.lean` cover targets that are not eigenvectors of
    any nontrivial Weyl operator (which, for one qudit of prime dimension, are all non-stabilizer
    pure states). `MultiQudit.lean` (`BoundMagicQudit.exists_fidelity_gap_mem_boundSet`,
-   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`,
+   `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab`,
    `BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
    `BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all`) closes the multi-qudit
-   reduction for every odd prime `d ≥ 5` (and `proj_mem_boundSet_iff_pureStab` /
+   reduction for every odd prime `d ≥ 5` (and `pureProj_mem_boundSet_iff_pureStab` /
    `exists_fidelity_gap_mem_boundSet` for every odd prime `d ≥ 3`) and every finite register `κ` by
    explicit Clifford peeling of single-site `Z` eigenvectors. What remains outside scope:
    - for composite odd `d`, the step from "Weyl eigenvector" to "stabilizer state".

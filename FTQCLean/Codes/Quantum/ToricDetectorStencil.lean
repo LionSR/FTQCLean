@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ToricDetectorCover
 import FTQCLean.Codes.Quantum.ToricCircuitDistance
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Exact two-endpoint stencil of toric circuit Z faults
@@ -155,18 +156,15 @@ private theorem late_correct (hL : 2 ≤ L) (f : Fault L) :
   simp only [Function.comp_apply, Insertions.nextDetector, Pi.add_apply, syndrome_checks]
   rfl
 
-/-- Place a local endpoint at its immediate or delayed detector time. -/
-def time (t : Fin T) (b : Bool) : Fin (T + 1) := if b then t.succ else t.castSucc
-
 private theorem parity_time (o : Site L) (t : Fin T) (b : Bool) (ps : List Point)
     (k : Fin (T + 1)) (u : Site L) :
-    parity (fun q : Bool × Point => (time t q.1, site o q.2)) (ps.map fun p => (b,p)) (k,u) =
-      if k = time t b then parity (site o) ps u else 0 := by
+    parity (fun q : Bool × Point => (Fin.succIf t q.1, site o q.2)) (ps.map fun p => (b,p)) (k,u) =
+      if k = Fin.succIf t b then parity (site o) ps u else 0 := by
   induction ps with
   | nil => simp
   | cons p ps ih =>
     simp only [List.map_cons, parity_cons, Pi.add_apply, ih]
-    by_cases h : k = time t b <;> simp [Pi.single_apply, h]
+    by_cases h : k = Fin.succIf t b <;> simp [Pi.single_apply, h]
 
 /-- Z-error (star) sector of the actual physical difference detector column.
 The last detector time is included. -/
@@ -174,12 +172,12 @@ def zSignature (hL : 2 ≤ L) (t : Fin T) (f : Fault L) (v : Detector L T) : F2 
   detectorColumn hL t f v.1 (.inl v.2)
 
 theorem signature_eq_stencil (hL : 2 ≤ L) (t : Fin T) (f : Fault L) :
-    zSignature hL t f = parity (fun q : Bool × Point => (time t q.1, site (form f).1 q.2))
+    zSignature hL t f = parity (fun q : Bool × Point => (Fin.succIf t q.1, site (form f).1 q.2))
       (stencil (form f).2) := by
   funext ⟨k,u⟩
   rw [stencil, parity_cancel, parity_append, Pi.add_apply, parity_time, parity_time,
     early_correct, late_correct hL]
-  simp [zSignature, detectorColumn, time, Fin.ext_iff]
+  simp [zSignature, detectorColumn, Fin.succIf, Fin.ext_iff]
 
 /-- The star column of an arbitrary Pauli label can be realized by projecting
 the actual fault at the same location to its Z component. -/
@@ -193,7 +191,7 @@ theorem signature_project (hL : 2 ≤ L) (t : Fin T) (f : Fault L) :
   | readIdle e Q | finalIdle e Q => cases e <;> rfl
 
 private def placeVertex (t : Fin T) (o : Site L) (q : Bool × Point) : Detector L T :=
-  (time t q.1,site o q.2)
+  (Fin.succIf t q.1,site o q.2)
 
 /-- Compute the two labelled detector endpoints directly from the small
 integer stencil. If endpoints coincide after periodic placement they cancel. -/
@@ -263,7 +261,7 @@ theorem nonzero_mem {α β : Type*} [DecidableEq β] (p : α → β) (xs : List 
       exact ⟨b,List.mem_cons_of_mem _ hb,he⟩
 
 private def placedPorts (t : Fin T) (f : Fault L) : Finset (Detector L T) :=
-  ((form f).2.ports.map (fun q => (time t q.1, site (form f).1 q.2))).toFinset
+  ((form f).2.ports.map (fun q => (Fin.succIf t q.1, site (form f).1 q.2))).toFinset
 
 private theorem placedPorts_slot (t : Fin T) (f g : Fault L) (hs : f.slot = g.slot) :
     placedPorts t f = placedPorts t g := by

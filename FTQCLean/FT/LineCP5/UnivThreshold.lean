@@ -223,9 +223,9 @@ theorem exists_level_statDistU_det [Fintype Out] (A : UCirc Out) {N₀ : ℕ} (e
     rw [Fintype.sum_eq_add_sum_compl o, sum_eq_zero fun o' ho' => hdet o' (by simpa using ho'),
       add_zero] at h
     exact h
-  have hpt : A.bornLaw = PauliFrame.pointDistOn o := by
+  have hpt : A.bornLaw = pointDistOn o := by
     funext o'
-    unfold PauliFrame.pointDistOn
+    unfold pointDistOn
     split_ifs with h
     · rw [h, h1]
     · exact hdet o' h
@@ -244,7 +244,7 @@ theorem exists_level_statDistU_det [Fintype Out] (A : UCirc Out) {N₀ : ℕ} (e
   refine le_trans (le_of_eq (sum_congr ?_ fun _ _ => rfl)) h
   ext p
   simp only [mem_filter, mem_univ, true_and, hpt]
-  unfold PauliFrame.pointDistOn
+  unfold pointDistOn
   split_ifs with h' <;> simp [h']
 
 /-! ### Every universal circuit, laid out on the line -/

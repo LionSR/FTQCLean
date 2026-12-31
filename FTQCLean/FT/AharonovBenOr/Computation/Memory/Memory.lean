@@ -319,17 +319,18 @@ theorem test_zero {U : Space Q B A} {b : Wire A Q} {f : Wire B Q → Bool}
     (hu : ∀ M ∈ U, ∀ c, M c b ≠ 0 → f c ≠ true)
     {K : Device Q A B} (hk : K.adjoint.map ∈ Network.cross U) :
     born f (K.map (density b)) true = 0 := by
-  rw [born, ← trace_test, Matrix.trace_mul_comm, K.trace_map_mul]
-  suffices (K.adjoint.map (test f true)) b b = 0 by rw [load_zero b this, Complex.zero_re]
+  rw [born, ← trace_fiberProj_mul, Matrix.trace_mul_comm, K.trace_map_mul]
+  suffices (K.adjoint.map (Matrix.fiberProj f true)) b b
+      = 0 by rw [load_zero b this, Complex.zero_re]
   refine Submodule.span_induction
-    (p := fun L _ => L (test f true) b b = 0) ?_ rfl ?_ ?_ hk
+    (p := fun L _ => L (Matrix.fiberProj f true) b b = 0) ?_ rfl ?_ ?_ hk
   · rintro _ ⟨M, hm, N, _, rfl⟩
     rw [sandwich_apply, Matrix.mul_apply]
     apply sum_eq_zero
     intro c _
     by_cases hc : M c b = 0
-    · simp [test, hc]
-    simp [test, hu M hm c hc]
+    · simp [Matrix.fiberProj, hc]
+    simp [Matrix.fiberProj, hu M hm c hc]
   · intro L R _ _ hl hr
     rw [LinearMap.add_apply, Matrix.add_apply, hl, hr, add_zero]
   intro a L _ hl

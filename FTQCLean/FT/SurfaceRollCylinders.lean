@@ -29,7 +29,7 @@ noncomputable def chance {I : Type} [Fintype I] [DecidableEq I] (q : ℝ) (E : F
 
 omit [Fintype I] in
 theorem score_event (L : Finset U) (S : Finset I) :
-    score A g L S = indicator (Event A g L S) := by
+    score A g L S = SignedNoise.ind (Event A g L S) := by
   classical
   unfold score
   by_cases h : Event A g L S

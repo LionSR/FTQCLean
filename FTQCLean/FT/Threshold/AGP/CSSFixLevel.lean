@@ -149,8 +149,8 @@ noncomputable def levelReductionSel (M : ℕ) : LevelReduction (ftLawS D M) D.no
       ⟨_, rfl⟩
     obtain ⟨r', hr'⟩ :=
       ((psftSel c hS hG hU hPO hMP hML).levelReduction (M + 1)).sim (Φ := Φ) φ
-    change PostSelect.dirac (fun l => (D.fix c).isMeasAt l && r'.val.2 l) =
-      PostSelect.dirac (fun l => (D.fix c).isMeasAt l &&
+    change pointDistOn (fun l => (D.fix c).isMeasAt l && r'.val.2 l) =
+      pointDistOn (fun l => (D.fix c).isMeasAt l &&
         psDecR (D.fix c) (ψ ∘ (fixSiteEquiv c hS hG).symm) l) at hr'
     have e := eq_of_dirac_eq hr'
     obtain ⟨G, hG0, hGr⟩ := exists_fault_of_real

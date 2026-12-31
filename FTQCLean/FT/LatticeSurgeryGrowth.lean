@@ -911,9 +911,9 @@ theorem rectXChecks_mem_extW (j : Fin (Fintype.card (Fin m × Fin (m + 1 + 1))))
     rw [e, surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X]
     exact LinearCode.row_mem_ofGenerator _ _
 
-theorem xRow_comp_emb : Rect.xRow m (m + 1) 0 ∘ emb m = xRow m 0 := by
+theorem xRow_comp_emb : Rect.xRow m (m + 1) 0 ∘ emb m = Rect.xRow m m 0 := by
   funext q
-  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [Rect.xRow, xRow, emb]
+  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [Rect.xRow, emb]
 
 theorem zCol_zero_dotProduct_eq_zero (w : GrownQubit m → F2) (hw : w ∈ extW m) :
     Rect.zCol m (m + 1) 0 ⬝ᵥ w = 0 := by
@@ -940,7 +940,7 @@ theorem plusPad_ket (a : F2) :
   · rw [rowBlock, LogicalBlock.ofCSS_ket_one]
     simp only [plusPad, Pi.smul_apply, cosetW, CSSCode.cosetState,
       show (1 : F2) ≠ 0 by decide, ↓reduceIte]
-    have e : y ∘ emb m - xRow m 0 = (y + Rect.xRow m (m + 1) 0) ∘ emb m := by
+    have e : y ∘ emb m - Rect.xRow m m 0 = (y + Rect.xRow m (m + 1) 0) ∘ emb m := by
       rw [Function.comp_def, Function.comp_def, ← xRow_comp_emb]
       funext q
       simp [sub_eq_add_neg]

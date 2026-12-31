@@ -26,7 +26,7 @@ factorized state the part of `P_v` on the ancillas acts on the junk state
 adds to the tracked frame of the output; by the frame laws of a tracked set of gadgets
 (`Gadgets.IsTracked`) the sum is the tracked frame of `t` at `f`. The junk states are chosen
 factorizations (`Tableau.specJunk`); their total squared norm is `1` by completeness of the branch
-operators (`Tableau.sum_nsq_junk_mul`). A junk state is nonzero only at a record at which the
+operators (`Tableau.sum_vecNormSq_junk_mul`). A junk state is nonzero only at a record at which the
 branch operator does not annihilate the input, and then the record corrected by the flip of the
 input frame is detector-consistent (`Tableau.add_flipIn_mem_detRecords`).
 
@@ -66,20 +66,9 @@ namespace Tableau
 
 /-! ### Norms -/
 
-theorem nsq_mulVec_of_isometry {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
-    (U : Matrix m n ℂ) (hU : Uᴴ * U = 1) (ψ : n → ℂ) : nsq (U *ᵥ ψ) = nsq ψ := by
-  rw [nsq_mulVec, hU, one_mulVec, nsq_eq_re]
-
-theorem nsq_toMatrix_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (p : Pauli Q)
-    (ψ : (Q → F2) → ℂ) : nsq (Pauli.toMatrix p *ᵥ ψ) = nsq ψ :=
-  nsq_mulVec_of_isometry _ (by
-    have h := Pauli.toMatrix_mem_unitaryGroup p
-    rw [Matrix.mem_unitaryGroup_iff'] at h
-    exact h) ψ
-
-theorem nsq_single_one {n : Type} [Fintype n] [DecidableEq n] (i : n) :
-    nsq (Pi.single i (1 : ℂ)) = 1 := by
-  rw [nsq, Finset.sum_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
+theorem vecNormSq_single_one {n : Type} [Fintype n] [DecidableEq n] (i : n) :
+    vecNormSq (Pi.single i (1 : ℂ)) = 1 := by
+  rw [vecNormSq, Finset.sum_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
   simp
 
 /-- The branch operator of a kind that does not measure is an isometry. -/
@@ -140,14 +129,6 @@ theorem exists_locMat_eigen {k : Kind} (hk : k.IsMeas) (b : F2) :
   · rw [mulVec_mulVec, Pauli.measProj_mul_self hP]
   · rw [mulVec_mulVec, hcomp, zero_mulVec]
 
-theorem nsq_ne_zero {ι : Type} [Fintype ι] {v : ι → ℂ} (hv : v ≠ 0) : nsq v ≠ 0 := by
-  intro h
-  apply hv
-  funext i
-  have h' := (Finset.sum_eq_zero_iff_of_nonneg fun j _ => Complex.normSq_nonneg (v j)).1 h i
-    (Finset.mem_univ i)
-  simpa using h'
-
 /-- An encoder with ancillas `Sum.inr` vanishes off ancillas `0`. -/
 theorem vanishOff_encLoc {P S A : Type} [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S]
     [Fintype A] [DecidableEq A] {B : Type} [Fintype B] (blkL : P → B → S ⊕ A)
@@ -185,13 +166,14 @@ theorem ofSymp_extendInl_mul_encE {B A : Type} [Fintype B] [DecidableEq B] [Fint
 
 /-- **Junk states of total squared norm `1`**, from the weights of the junk states at a vector
 `ψ` whose image has the same squared norm under every output as under the input. -/
-theorem sum_nsq_eq_one_of_junk {Q J X : Type} [Fintype Q] [DecidableEq Q] [Fintype J]
+theorem sum_vecNormSq_eq_one_of_junk {Q J X : Type} [Fintype Q] [DecidableEq Q] [Fintype J]
     [DecidableEq J] [Fintype X] (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) X ℂ)
     (χ : (P.Loc → F2) → (J → F2) → ℂ) (W : (P.Loc → F2) → Matrix (Q → F2) X ℂ)
     (h : ∀ t, P.locOp t * E = junkMat a (χ t) (W t)) (ψ : X → ℂ)
-    (hv : ∀ t, VanishOff (univ.map a) (W t *ᵥ ψ)) (hW : ∀ t, nsq (W t *ᵥ ψ) = nsq (E *ᵥ ψ))
-    (hne : nsq (E *ᵥ ψ) ≠ 0) : ∑ t, nsq (χ t) = 1 := by
-  have h1 := sum_nsq_junk_mul P a E χ W h ψ hv
+    (hv : ∀ t, VanishOff (univ.map a) (W t *ᵥ ψ)) (hW : ∀ t,
+        vecNormSq (W t *ᵥ ψ) = vecNormSq (E *ᵥ ψ))
+    (hne : vecNormSq (E *ᵥ ψ) ≠ 0) : ∑ t, vecNormSq (χ t) = 1 := by
+  have h1 := sum_vecNormSq_junk_mul P a E χ W h ψ hv
   simp only [hW, ← Finset.sum_mul] at h1
   exact (mul_eq_right₀ hne).1 h1
 
@@ -661,14 +643,14 @@ theorem prep_spec (k : Kind) (hp : k.IsPrep) (fin) (t) :
   rw [gOut, ite_eq_left hp]
   exact T.prep_cert k hp t ht
 
-theorem nsq_enc_mulVec (k : Kind) (fs : Fin k.arity → Symp G.B F2)
+theorem vecNormSq_enc_mulVec (k : Kind) (fs : Fin k.arity → Symp G.B F2)
     (φ : (Fin k.arity → F2) → ℂ) :
-    nsq (encLoc (G.gateBlk k) Sum.inr (fun j => T.enc (fs j)) *ᵥ φ) = nsq φ :=
-  nsq_encG_mulVec (Anc := G.GAnc) _ (fun _ => T.enc_isometry _) φ
+    vecNormSq (encLoc (G.gateBlk k) Sum.inr (fun j => T.enc (fs j)) *ᵥ φ) = vecNormSq φ :=
+  vecNormSq_encG_mulVec (Anc := G.GAnc) _ (fun _ => T.enc_isometry _) φ
 
-theorem nsq_eIn_mulVec (f : Symp G.B F2) (ψ : (Unit → F2) → ℂ) :
-    nsq (T.eIn f *ᵥ ψ) = nsq (T.eIn 0 *ᵥ ψ) := by
-  rw [T.eIn_frame f, ← mulVec_mulVec, nsq_toMatrix_mulVec]
+theorem vecNormSq_eIn_mulVec (f : Symp G.B F2) (ψ : (Unit → F2) → ℂ) :
+    vecNormSq (T.eIn f *ᵥ ψ) = vecNormSq (T.eIn 0 *ᵥ ψ) := by
+  rw [T.eIn_frame f, ← mulVec_mulVec, Pauli.vecNormSq_toMatrix_mulVec]
 
 section Frames
 
@@ -678,35 +660,35 @@ include hT
 
 /-- The junk states of a gate fragment that does not measure have total squared norm `1`. -/
 theorem sum_gateJunk (k : Kind) (hm : ¬k.IsMeas) (fin : Symp (Fin k.arity × G.B) F2) :
-    ∑ t, nsq (T.gateJunk k fin t) = 1 := by
+    ∑ t, vecNormSq (T.gateJunk k fin t) = 1 := by
   have hU := Tableau.locMat_zero_isometry hm
   by_cases hp : k.IsPrep
   · have hE : G.gFresh k *ᵥ Pi.single 0 1 = Pi.single 0 1 := encLoc_fresh_mulVec
-    refine sum_nsq_eq_one_of_junk (G.gate k) _ (G.gFresh k) _ (T.gOut k 0)
+    refine sum_vecNormSq_eq_one_of_junk (G.gate k) _ (G.gFresh k) _ (T.gOut k 0)
       (T.prep_spec k hp fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
     · simp only [gOut, hp, ↓reduceIte]
       rw [← mulVec_mulVec]
       exact vanishOff_encLoc _ _ _
     · simp only [gOut, hp, ↓reduceIte]
-      rw [← mulVec_mulVec, ← mulVec_mulVec, placeAt_freshProj_mulVec, T.nsq_enc_mulVec,
-        nsq_mulVec_of_isometry _ hU, hE, nsq_single_one, nsq_single_one]
-    · rw [hE, nsq_single_one]
+      rw [← mulVec_mulVec, ← mulVec_mulVec, placeAt_freshProj_mulVec, T.vecNormSq_enc_mulVec,
+        vecNormSq_mulVec_of_isometry hU, hE, vecNormSq_single_one, vecNormSq_single_one]
+    · rw [hE, vecNormSq_single_one]
       exact one_ne_zero
-  · refine sum_nsq_eq_one_of_junk (G.gate k) _ (T.gIn k fin) _ (T.gOut k fin)
+  · refine sum_vecNormSq_eq_one_of_junk (G.gate k) _ (T.gIn k fin) _ (T.gOut k fin)
       (T.gate_spec hT k hp hm fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
     · simp only [gOut, hp, ↓reduceIte]
       rw [← mulVec_mulVec]
       exact vanishOff_encLoc _ _ _
     · simp only [gOut, hp, ↓reduceIte]
-      rw [← mulVec_mulVec, T.nsq_enc_mulVec, nsq_mulVec_of_isometry _ hU, gIn,
-        T.nsq_enc_mulVec]
-    · rw [gIn, T.nsq_enc_mulVec, nsq_single_one]
+      rw [← mulVec_mulVec, T.vecNormSq_enc_mulVec, vecNormSq_mulVec_of_isometry hU, gIn,
+        T.vecNormSq_enc_mulVec]
+    · rw [gIn, T.vecNormSq_enc_mulVec, vecNormSq_single_one]
       exact one_ne_zero
 
 /-- The junk states of the records of a measurement read off as `b` have total squared norm
 `1`. -/
 theorem sum_measJunk (k : Kind) (hm : k.IsMeas) (fin : Symp (Fin k.arity × G.B) F2) (b : F2) :
-    ∑ t with G.readout k fin t = b, nsq (T.measJunk k fin t) = 1 := by
+    ∑ t with G.readout k fin t = b, vecNormSq (T.measJunk k fin t) = 1 := by
   obtain ⟨ψ, hψ0, hψb, hψb1⟩ := Tableau.exists_locMat_eigen hm b
   have hv : ∀ t, VanishOff (univ.map (Function.Embedding.refl _)) (T.mOut k fin t *ᵥ ψ) := by
     intro t y hy q _
@@ -721,26 +703,27 @@ theorem sum_measJunk (k : Kind) (hm : k.IsMeas) (fin : Symp (Fin k.arity × G.B)
       exact congrFun hj c
     · by_contra hya
       exact ha (ite_eq_right_iff.2 fun h => absurd (h a) hya)
-  have hW : ∀ t, nsq (T.mOut k fin t *ᵥ ψ) = if G.readout k fin t = b then nsq ψ else 0 := by
+  have hW : ∀ t, vecNormSq (T.mOut k fin t *ᵥ ψ) = if G.readout k fin t
+      = b then vecNormSq ψ else 0 := by
     intro t
     rw [mOut, ← mulVec_mulVec]
     by_cases hr : G.readout k fin t = b
     · rw [ite_eq_left hr, hr, hψb]
-      refine nsq_enc (Anc := G.GAnc) _ ψ fun q => ?_
+      refine vecNormSq_enc (Anc := G.GAnc) _ ψ fun q => ?_
       have h := congrArg (· *ᵥ ψ) (T.measEnc_proj k hm b q)
       simp only [← mulVec_mulVec, hψb] at h
       exact h
     · have key : ∀ r c : F2, r ≠ c → r = c + 1 := by decide
       have hr' : G.readout k fin t = b + 1 := key _ _ hr
-      rw [ite_eq_right hr, hr', hψb1, mulVec_zero, nsq_zero]
-  have h1 := sum_nsq_junk_mul (G.gate k) (Function.Embedding.refl _) (T.gIn k fin)
+      rw [ite_eq_right hr, hr', hψb1, mulVec_zero, vecNormSq_zero]
+  have h1 := sum_vecNormSq_junk_mul (G.gate k) (Function.Embedding.refl _) (T.gIn k fin)
     (T.measJunk k fin) (T.mOut k fin) (T.meas_spec hT k hm fin) ψ hv
   simp only [hW, mul_ite, mul_zero] at h1
-  rw [← Finset.sum_filter, ← Finset.sum_mul, gIn, T.nsq_enc_mulVec] at h1
-  exact (mul_eq_right₀ (nsq_ne_zero hψ0)).1 h1
+  rw [← Finset.sum_filter, ← Finset.sum_mul, gIn, T.vecNormSq_enc_mulVec] at h1
+  exact (mul_eq_right₀ (vecNormSq_pos hψ0).ne').1 h1
 
 /-- The junk states of error correction have total squared norm `1`. -/
-theorem sum_ecJunk (f : Symp G.B F2) : ∑ t, nsq (T.ecJunk f t) = 1 := by
+theorem sum_ecJunk (f : Symp G.B F2) : ∑ t, vecNormSq (T.ecJunk f t) = 1 := by
   obtain ⟨y, w, hyw⟩ : ∃ y w, T.enc 0 y w ≠ 0 := by
     by_contra h
     push Not at h
@@ -748,13 +731,13 @@ theorem sum_ecJunk (f : Symp G.B F2) : ∑ t, nsq (T.ecJunk f t) = 1 := by
     rw [show T.enc 0 = 0 from Matrix.ext h, Matrix.mul_zero] at h1
     exact zero_ne_one h1
   set ψ : (Unit → F2) → ℂ := Pi.single (fun _ => w) 1
-  have hne : nsq (T.eIn 0 *ᵥ ψ) ≠ 0 := by
-    refine nsq_ne_zero fun h => hyw ?_
+  have hne : vecNormSq (T.eIn 0 *ᵥ ψ) ≠ 0 := by
+    refine (vecNormSq_pos fun h => hyw ?_).ne'
     have h' := congrFun h (Sum.elim y 0)
     simpa [ψ, mulVec_single_one, eIn, encLoc, Gadgets.ecBlk] using h'
-  refine sum_nsq_eq_one_of_junk G.ec _ (T.eIn f) _ _ (T.ec_spec hT f) ψ
-    (fun t => vanishOff_encLoc _ _ _) (fun t => ?_) (by rwa [T.nsq_eIn_mulVec])
-  exact (T.nsq_eIn_mulVec _ ψ).trans (T.nsq_eIn_mulVec f ψ).symm
+  refine sum_vecNormSq_eq_one_of_junk G.ec _ (T.eIn f) _ _ (T.ec_spec hT f) ψ
+    (fun t => vanishOff_encLoc _ _ _) (fun t => ?_) (by rwa [T.vecNormSq_eIn_mulVec])
+  exact (T.vecNormSq_eIn_mulVec _ ψ).trans (T.vecNormSq_eIn_mulVec f ψ).symm
 
 /-- **The gadgets are logical.** -/
 noncomputable def isLogical : G.IsLogical where

@@ -42,66 +42,57 @@ namespace UnencodedInput
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The matrix unit `|a⟩⟨a|` of a qubit. -/
-def proj (a : ZMod 2) : Matrix (ZMod 2) (ZMod 2) ℂ := Matrix.single a a 1
+theorem trace_single_one (a : ZMod 2) : (Matrix.single a a (1 : ℂ)).trace = 1 :=
+    trace_single_eq_same a 1
 
-theorem posSemidef_proj (a : ZMod 2) : (proj a).PosSemidef := by
-  have h : proj a = vecMulVec (Pi.single a (1 : ℂ)) (star (Pi.single a (1 : ℂ))) := by
-    ext i j
-    rw [vecMulVec_apply, proj, Matrix.single_apply, Pi.star_apply, Pi.single_apply, Pi.single_apply]
-    by_cases hi : i = a
-    · by_cases hj : j = a
-      · simp [hi, hj]
-      · simp [hj, Ne.symm hj]
-    · simp [hi, Ne.symm hi]
-  rw [h]
-  exact posSemidef_vecMulVec_self_star _
-
-theorem trace_proj (a : ZMod 2) : (proj a).trace = 1 := trace_single_eq_same a 1
-
-theorem proj_zero_add_proj_one : proj 0 + proj 1 = 1 := by
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [proj]
+theorem single_zero_add_single_one :
+    Matrix.single (0 : ZMod 2) 0 (1 : ℂ) + Matrix.single (1 : ZMod 2) 1 (1 : ℂ) =
+      (1 : Matrix (ZMod 2) (ZMod 2) ℂ) := by
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp
 
 /-- The depolarizing channel exchanges `|0⟩` and `|1⟩` with probability `2p/3`. -/
-theorem map_depolarizing_proj {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (a : ZMod 2) :
-    (depolarizingChannel p).map (proj a) =
-      ((1 - 2 * p / 3 : ℝ) : ℂ) • proj a + ((2 * p / 3 : ℝ) : ℂ) • proj (a + 1) := by
-  have h1 : (1 : Matrix (ZMod 2) (ZMod 2) ℂ) = proj a + proj (a + 1) := by
+theorem map_depolarizing_single {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (a : ZMod 2) :
+    (depolarizingChannel p).map (Matrix.single a a (1 : ℂ)) =
+      ((1 - 2 * p / 3 : ℝ) : ℂ) • Matrix.single a a (1 : ℂ) +
+        ((2 * p / 3 : ℝ) : ℂ) • Matrix.single (a + 1) (a + 1) (1 : ℂ) := by
+  have h1 : (1 : Matrix (ZMod 2) (ZMod 2) ℂ) = Matrix.single a a
+      (1 : ℂ) + Matrix.single (a + 1) (a + 1) (1 : ℂ) := by
     rcases F2.eq_zero_or_eq_one a with rfl | rfl
-    · rw [zero_add, proj_zero_add_proj_one]
-    · rw [show (1 : ZMod 2) + 1 = 0 from rfl, add_comm, proj_zero_add_proj_one]
-  rw [map_depolarizingChannel' hp hp1, trace_proj, h1, smul_add, ← add_assoc, ← add_smul]
+    · rw [zero_add, single_zero_add_single_one]
+    · rw [show (1 : ZMod 2) + 1 = 0 from rfl, add_comm, single_zero_add_single_one]
+  rw [map_depolarizingChannel' hp hp1, trace_single_one, h1, smul_add, ← add_assoc, ← add_smul]
   congr 2 <;> push_cast <;> ring
 
 /-- The probability of the effect `M` after the channel `K` on the input `ρ`. -/
-noncomputable def prob (M : Op ι) (K : KrausFamily (ZMod 2) (ι → ZMod 2))
+noncomputable def prob (M : QubitOp ι) (K : KrausFamily (ZMod 2) (ι → ZMod 2))
     (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) : ℝ :=
   ((M * K.map ρ).trace).re
 
-theorem prob_add_smul (M : Op ι) (K : KrausFamily (ZMod 2) (ι → ZMod 2)) (a b : ℝ)
+theorem prob_add_smul (M : QubitOp ι) (K : KrausFamily (ZMod 2) (ι → ZMod 2)) (a b : ℝ)
     (ρ σ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     prob M K ((a : ℂ) • ρ + (b : ℂ) • σ) = a * prob M K ρ + b * prob M K σ := by
   simp [prob, Matrix.mul_add, trace_add, trace_smul, Complex.add_re]
 
-theorem prob_mem {M : Op ι} (hM : IsEffect M) {K : KrausFamily (ZMod 2) (ι → ZMod 2)}
-    (hK : K.IsTP) (a : ZMod 2) : 0 ≤ prob M K (proj a) ∧ prob M K (proj a) ≤ 1 := by
+theorem prob_mem {M : QubitOp ι} (hM : IsEffect M) {K : KrausFamily (ZMod 2) (ι → ZMod 2)}
+    (hK : K.IsTP) (a : ZMod 2) : 0 ≤ prob M K (Matrix.single a a
+      (1 : ℂ)) ∧ prob M K (Matrix.single a a (1 : ℂ)) ≤ 1 := by
   refine hM.re_trace_mul_mem ?_ ?_
   · rw [KrausFamily.map_apply]
-    exact posSemidef_sum _ fun i _ ↦ (posSemidef_proj a).mul_mul_conjTranspose_same (K.op i)
-  · rw [KrausFamily.trace_map hK, trace_proj]
+    exact posSemidef_sum _ fun i _ ↦ (posSemidef_single_one a).mul_mul_conjTranspose_same (K.op i)
+  · rw [KrausFamily.trace_map hK, trace_single_one]
 
 /-- **The error of an unencoded input cannot be removed by a code** (Gottesman, Section 10.1.4,
 p. 163). An unencoded qubit in state `|0⟩` or `|1⟩` passes depolarizing noise of rate `p`; then
 any channel `K` acts (encoding, fault-tolerant computation with any code, decoding), and an
 effect `M` is measured, whose occurrence is to mean "the input was `|0⟩`". The probabilities of
 the two errors add up to at least `4p/3`. -/
-theorem four_thirds_mul_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 3 / 4) {M : Op ι} (hM : IsEffect M)
+theorem four_thirds_mul_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 3 / 4) {M : QubitOp ι} (hM : IsEffect M)
     {K : KrausFamily (ZMod 2) (ι → ZMod 2)} (hK : K.IsTP) :
-    4 * p / 3 ≤ (1 - prob M K ((depolarizingChannel p).map (proj 0))) +
-      prob M K ((depolarizingChannel p).map (proj 1)) := by
+    4 * p / 3 ≤ (1 - prob M K ((depolarizingChannel p).map (Matrix.single 0 0 (1 : ℂ)))) +
+      prob M K ((depolarizingChannel p).map (Matrix.single 1 1 (1 : ℂ))) := by
   have h0 := prob_mem hM hK 0
   have h1 := prob_mem hM hK 1
-  rw [map_depolarizing_proj hp (by linarith), map_depolarizing_proj hp (by linarith),
+  rw [map_depolarizing_single hp (by linarith), map_depolarizing_single hp (by linarith),
     prob_add_smul, prob_add_smul, zero_add, show (1 : ZMod 2) + 1 = 0 from rfl]
   nlinarith [h0.1, h0.2, h1.1, h1.2]
 
@@ -113,12 +104,14 @@ meant to perform, one of the two basis states `|a⟩` is sent to a state whose f
 theorem exists_fidelity_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 3 / 4)
     {K : KrausFamily (ZMod 2) (ι → ZMod 2)} (hK : K.IsTP)
     {V : Matrix (ι → ZMod 2) (ZMod 2) ℂ} (hV : Vᴴ * V = 1) :
-    ∃ a : ZMod 2, prob (V * proj a * Vᴴ) K ((depolarizingChannel p).map (proj a)) ≤
+    ∃ a : ZMod 2, prob (V * Matrix.single a a
+      (1 : ℂ) * Vᴴ) K ((depolarizingChannel p).map (Matrix.single a a (1 : ℂ))) ≤
       1 - 2 * p / 3 := by
-  have hpsd : ∀ a, (V * proj a * Vᴴ).PosSemidef := fun a ↦
-    (posSemidef_proj a).mul_mul_conjTranspose_same V
-  have hsum : V * proj 0 * Vᴴ + V * proj 1 * Vᴴ = V * Vᴴ := by
-    rw [← Matrix.add_mul, ← Matrix.mul_add, proj_zero_add_proj_one, Matrix.mul_one]
+  have hpsd : ∀ a, (V * Matrix.single a a (1 : ℂ) * Vᴴ).PosSemidef := fun a ↦
+    (posSemidef_single_one a).mul_mul_conjTranspose_same V
+  have hsum : V * Matrix.single (0 : ZMod 2) (0 : ZMod 2) (1 : ℂ) * Vᴴ +
+      V * Matrix.single (1 : ZMod 2) (1 : ZMod 2) (1 : ℂ) * Vᴴ = V * Vᴴ := by
+    rw [← Matrix.add_mul, ← Matrix.mul_add, single_zero_add_single_one, Matrix.mul_one]
   have hVV : (1 - V * Vᴴ).PosSemidef := by
     have hh : (1 - V * Vᴴ)ᴴ = 1 - V * Vᴴ := by
       rw [conjTranspose_sub, conjTranspose_one, conjTranspose_mul, conjTranspose_conjTranspose]
@@ -130,26 +123,31 @@ theorem exists_fidelity_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 3 / 4)
         sub_zero]
     rw [h]
     exact posSemidef_conjTranspose_mul_self _
-  have hM : IsEffect (V * proj 0 * Vᴴ) := by
+  have hM : IsEffect (V * Matrix.single (0 : ZMod 2) (0 : ZMod 2) (1 : ℂ) * Vᴴ) := by
     refine ⟨hpsd 0, ?_⟩
-    have : (1 : Op ι) - V * proj 0 * Vᴴ = (1 - V * Vᴴ) + V * proj 1 * Vᴴ := by
+    have : (1 : QubitOp ι) - V * Matrix.single (0 : ZMod 2) (0 : ZMod 2)
+        (1 : ℂ) * Vᴴ = (1 - V * Vᴴ) + V * Matrix.single (1 : ZMod 2) (1 : ZMod 2) (1 : ℂ) * Vᴴ := by
       rw [← hsum]
       abel
     rw [this]
     exact hVV.add (hpsd 1)
   have h := four_thirds_mul_le hp hp1 hM hK
-  have hσ : ((K.map ((depolarizingChannel p).map (proj 1))).PosSemidef) := by
-    have h1 : ((depolarizingChannel p).map (proj 1)).PosSemidef := by
+  have hσ : ((K.map ((depolarizingChannel p).map (Matrix.single 1 1 (1 : ℂ)))).PosSemidef) := by
+    have h1 : ((depolarizingChannel p).map (Matrix.single 1 1 (1 : ℂ))).PosSemidef := by
       rw [KrausFamily.map_apply]
-      exact posSemidef_sum _ fun i _ ↦ (posSemidef_proj 1).mul_mul_conjTranspose_same _
+      exact posSemidef_sum _ fun i _ ↦ (posSemidef_single_one 1).mul_mul_conjTranspose_same _
     rw [KrausFamily.map_apply]
     exact posSemidef_sum _ fun i _ ↦ h1.mul_mul_conjTranspose_same (K.op i)
-  have htr : (K.map ((depolarizingChannel p).map (proj 1))).trace = 1 := by
+  have htr : (K.map ((depolarizingChannel p).map (Matrix.single 1 1 (1 : ℂ)))).trace = 1 := by
     rw [KrausFamily.trace_map hK, KrausFamily.trace_map
-      (isTP_depolarizingChannel hp (by linarith)), trace_proj]
+      (isTP_depolarizingChannel hp (by linarith)), trace_single_one]
   -- the two outcomes exclude each other
-  have hle : prob (V * proj 0 * Vᴴ) K ((depolarizingChannel p).map (proj 1)) +
-      prob (V * proj 1 * Vᴴ) K ((depolarizingChannel p).map (proj 1)) ≤ 1 := by
+  have hle : prob (V * Matrix.single (0 : ZMod 2) (0 : ZMod 2)
+      (1 : ℂ) * Vᴴ) K ((depolarizingChannel p).map (Matrix.single
+      1 1 (1 : ℂ))) +
+      prob (V * Matrix.single (1 : ZMod 2) (1 : ZMod 2)
+        (1 : ℂ) * Vᴴ) K ((depolarizingChannel p).map (Matrix.single 1 1 (1
+        : ℂ))) ≤ 1 := by
     have h2 := hVV.re_trace_mul_nonneg hσ
     rw [Matrix.sub_mul, Matrix.one_mul, trace_sub, Complex.sub_re, htr, Complex.one_re, ← hsum,
       Matrix.add_mul, trace_add, Complex.add_re] at h2

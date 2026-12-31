@@ -42,7 +42,7 @@ def bSet : Finset G := {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}
 
 /-- The code `[[62, 2, 3]]`. -/
 def css : CSSCode (G ⊕ G) :=
-  CSSCode.abelianTwoBlock (finsetIndicator aSet) (finsetIndicator bSet)
+  CSSCode.abelianTwoBlock (F2.indicator aSet) (F2.indicator bSet)
 
 /-- Generator matrix of the punctured Reed–Muller code `R*(1, 5)`, in the cyclic order. -/
 def Gr : Matrix (Fin 6) G F2 :=
@@ -99,8 +99,8 @@ def onesRow : Matrix (Fin 1) G F2 := Matrix.of fun _ _ => 1
 def onesInv : Matrix G (Fin 1) F2 := Matrix.of fun g _ => if g = 0 then 1 else 0
 
 /-- The matrices `A` and `B` of the code. -/
-abbrev Amat : Matrix G G F2 := circMatrix (finsetIndicator aSet)
-abbrev Bmat : Matrix G G F2 := circMatrix (finsetIndicator bSet)
+abbrev Amat : Matrix G G F2 := circMatrix (F2.indicator aSet)
+abbrev Bmat : Matrix G G F2 := circMatrix (F2.indicator bSet)
 
 /-- The `X`-check matrix `[A | B]`. -/
 abbrev HX : Matrix G (G ⊕ G) F2 := twoBlockMatrixHX Amat Bmat
@@ -490,12 +490,12 @@ theorem three_le_minDist_dual_C_Z :
   rwa [hammingNorm_comp_equiv] at hle
 
 /-- A weight-`3` `X`-logical operator. -/
-def logicalX3 : G ⊕ G → F2 := Sum.elim 0 (finsetIndicator {0, 1, 18})
+def logicalX3 : G ⊕ G → F2 := Sum.elim 0 (F2.indicator {0, 1, 18})
 
 /-- A `Z`-logical operator anticommuting with `logicalX3`. -/
 def logicalZ3 : G ⊕ G → F2 :=
-  Sum.elim (finsetIndicator {0, 3})
-    (finsetIndicator {0, 1, 2, 5, 9, 11, 13, 14, 15, 16, 18, 19, 21, 24, 25})
+  Sum.elim (F2.indicator {0, 3})
+    (F2.indicator {0, 1, 2, 5, 9, 11, 13, 14, 15, 16, 18, 19, 21, 24, 25})
 
 /-- **The distance is `3`.** -/
 theorem distance : css.toStabCode.distance = 3 := by
@@ -503,7 +503,7 @@ theorem distance : css.toStabCode.distance = 3 := by
   refine le_antisymm ?_ (three_le_minDist_dual_C_Z.trans css.minDist_dual_le_xDistance)
   have hle := CSSCode.xDistance_le_of_anticomm
     (twoBlockMatrixHX_mul_twoBlockMatrixHZ_transpose (circMatrix_mul_comm
-      (finsetIndicator aSet) (finsetIndicator bSet)))
+      (F2.indicator aSet) (F2.indicator bSet)))
     (x := logicalX3) (z := logicalZ3) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   have hwt : hammingNorm logicalX3 = 3 := by decide +kernel
   rw [hwt] at hle
@@ -516,8 +516,8 @@ end TwoBlockSqrtT31
 transversal gate from the fourth level of the Clifford hierarchy. -/
 theorem not_A2BGATransversalCliffordConjecture_sqrtT : ¬ A2BGATransversalCliffordConjecture := by
   intro h
-  have := h TwoBlockSqrtT31.G (finsetIndicator TwoBlockSqrtT31.aSet)
-    (finsetIndicator TwoBlockSqrtT31.bSet) TwoBlockSqrtT31.gates
+  have := h TwoBlockSqrtT31.G (F2.indicator TwoBlockSqrtT31.aSet)
+    (F2.indicator TwoBlockSqrtT31.bSet) TwoBlockSqrtT31.gates
     TwoBlockSqrtT31.gates_mem_unitaryGroup
     (by rw [show CSSCode.abelianTwoBlock _ _ = TwoBlockSqrtT31.css from rfl,
       TwoBlockSqrtT31.distance])

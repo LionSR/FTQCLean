@@ -88,7 +88,7 @@ correctable, and twice the mean leakage in complete generality. -/
 theorem meanLogical_ge_recovery {M : κ → Pauli ι} (hM : S.IsGeneratedBy M)
     (hp : 0 ≤ p) (hp' : p ≤ 1 / 2) (hw : 2 ≤ w)
     (hg : ∀ k, (blocks b (M k).toSymp).card ≤ w) {a : ℕ}
-    (ha : ∀ j, 2 * (sites b {j}).card ≤ a) (t : ℕ) :
+    (ha : ∀ j, 2 * (Fintype.preimage b {j}).card ≤ a) (t : ℕ) :
     2 * p * Fintype.card ι - S.rank +
       recoveryGain p w * checkFloor p w a t S.rank (Fintype.card β) ≤
         lossFactor b S * meanLogical b S (fun _ => p) := by

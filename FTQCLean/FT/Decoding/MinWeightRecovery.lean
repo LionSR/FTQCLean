@@ -348,9 +348,9 @@ theorem small_of_infidelity {K : J → Matrix F2 F2 ℂ}
     simp_rw [sum_sq_coef]
     rw [← Complex.re_sum, ← sum_div, ← trace_sum, hK]
     norm_num [trace_one, F2]
-  · have hp : pauli 0 = 1 := by
+  · have hp : xzMat (0 : F2 × F2).1 (0 : F2 × F2).2 = 1 := by
       ext t s
-      simp [pauli, Matrix.one_apply]
+      simp [xzMat, Matrix.one_apply]
     have hn : Fintype.card (F2 × F2) - 1 = 3 := by decide
     rw [hn, ha]
     simpa only [infidelity, coef, hp, conjTranspose_one, Matrix.one_mul, Nat.cast_ofNat] using he

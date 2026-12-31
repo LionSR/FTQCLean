@@ -24,13 +24,13 @@ noncomputable section
 variable {p : ℝ} {n : ℕ}
 
 /-- A convenient homogeneous upper bound on the price of a sample. -/
-def price (p : ℝ) (n : ℕ) := (16 * exp 1 / radius p) * n
+def price (p : ℝ) (n : ℕ) := (16 * exp 1 / probOdds p) * n
 
 theorem price_bounds (hn : 0 < n) (hp : 0 < p) (hp' : p < 1 / 2) :
     1 < factor (segmentWidth p n) ∧ factor (segmentWidth p n) ≤ price p n := by
-  have hr := radius_pos hp hp'
+  have hr := probOdds_pos hp (by linarith)
   refine ⟨factor_gt_one (width_pos hp hp' _) (by
-    linarith only [right_le hp hp' n,radius_lt_one hp']),?_⟩
+    linarith only [right_le hp hp' n,probOdds_lt_one hp']),?_⟩
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   unfold price factor segmentWidth
   field_simp
@@ -38,16 +38,16 @@ theorem price_bounds (hn : 0 < n) (hp : 0 < p) (hp' : p < 1 / 2) :
 
 /-- Shift in natural log dimension. -/
 def slack (p : ℝ) (d n : ℕ) :=
-  d + (log (price p n) / (-log (radius p)) + 2) * log (price p n)
+  d + (log (price p n) / (-log (probOdds p)) + 2) * log (price p n)
 
 theorem log_le_slack (hn : 0 < n) (hp : 0 < p) (hp' : p < 1 / 2) (d : ℕ) :
     log (price p n) ≤ slack p d n := by
   obtain ⟨h₁,h₂⟩ := price_bounds hn hp hp'
   have hf := log_pos (h₁.trans_le h₂)
-  have hr := neg_pos.mpr (log_neg (radius_pos hp hp') (radius_lt_one hp'))
+  have hr := neg_pos.mpr (log_neg (probOdds_pos hp (by linarith)) (probOdds_lt_one hp'))
   exact (le_mul_of_one_le_left hf.le (by
-    linarith [show 0 < log (price p n) / (-log (radius p)) by positivity] :
-      1 ≤ log (price p n) / (-log (radius p)) + 2)).trans
+    linarith [show 0 < log (price p n) / (-log (probOdds p)) by positivity] :
+      1 ≤ log (price p n) / (-log (probOdds p)) + 2)).trans
         (le_add_of_nonneg_left (Nat.cast_nonneg d))
 
 /-- Select the interpolation resolution as a function of block length. -/
@@ -56,9 +56,9 @@ theorem penalty_le (hn : 0 < n) (hp : 0 < p) (hp' : p < 1 / 2) (d : ℕ) :
   obtain ⟨h₁,h₂⟩ := price_bounds hn hp hp'
   have hf := log_pos (h₁.trans_le h₂)
   have hf' := zero_lt_one.trans (h₁.trans_le h₂)
-  have hr' := radius_pos hp hp'
-  have hr := neg_pos.mpr (log_neg hr' (radius_lt_one hp'))
-  let x := log (price p n) / (-log (radius p))
+  have hr' := probOdds_pos hp (by linarith)
+  have hr := neg_pos.mpr (log_neg hr' (probOdds_lt_one hp'))
+  let x := log (price p n) / (-log (probOdds p))
   let j := ⌊x⌋₊ + 1
   have hx : 0 ≤ x := by unfold x; positivity
   have hj : x < j := by unfold j; push_cast; exact Nat.lt_floor_add_one x
@@ -66,9 +66,9 @@ theorem penalty_le (hn : 0 < n) (hp : 0 < p) (hp' : p < 1 / 2) (d : ℕ) :
     unfold j
     push_cast
     exact add_le_add_left (Nat.floor_le hx) 1
-  have hu : radius p ^ j ≤ exp (-log (price p n)) := by
+  have hu : probOdds p ^ j ≤ exp (-log (price p n)) := by
     have he := (div_lt_iff₀ hr).mp hj
-    rw [← exp_log (by positivity : 0 < radius p ^ j),log_pow,exp_le_exp]
+    rw [← exp_log (by positivity : 0 < probOdds p ^ j),log_pow,exp_le_exp]
     linarith only [he]
   have hv : factor (segmentWidth p n) ^ j * exp (d - slack p d n) ≤ exp (-log (price p n)) := by
     refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (zero_lt_one.trans h₁).le h₂ j)
@@ -94,14 +94,14 @@ theorem shifted_tail {α : Type} [Fintype α] [DecidableEq α] [Nonempty α] {M 
 
 theorem price_tends (hp : 0 < p) (hp' : p < 1 / 2) :
     Tendsto (price p) atTop atTop := by
-  have := radius_pos hp hp'
+  have := probOdds_pos hp (by linarith)
   exact tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity)
 
 theorem slack_small (hp : 0 < p) (hp' : p < 1 / 2) (d : ℕ) :
     Tendsto (fun n : ℕ => slack p d n / √n) atTop (𝓝 0) := by
-  let b := 16 * exp 1 / radius p
-  let v := -log (radius p)
-  have hb : 0 < b := div_pos (by positivity) (radius_pos hp hp')
+  let b := 16 * exp 1 / probOdds p
+  let v := -log (probOdds p)
+  have hb : 0 < b := div_pos (by positivity) (probOdds_pos hp (by linarith))
   have hs := Real.tendsto_sqrt_atTop.comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   have h₀ := hs.const_div_atTop ((d : ℝ) + (log b)^2/v + 2 * log b)

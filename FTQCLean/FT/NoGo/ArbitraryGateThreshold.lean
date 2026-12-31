@@ -79,7 +79,7 @@ section Noise
 
 /-- Depolarizing the qubits of the list, the qubit `i` with strength `q i`: with probability `q i`
 it is replaced by the maximally mixed state. -/
-noncomputable def noise (q : ι → ℝ) : List ι → Op ι →ₗ[ℂ] Op ι
+noncomputable def noise (q : ι → ℝ) : List ι → QubitOp ι →ₗ[ℂ] QubitOp ι
   | [] => LinearMap.id
   | i :: l => (noise q l).comp (depolSite (q i) i)
 
@@ -89,7 +89,7 @@ theorem noise_const (q : ℝ) : ∀ l : List ι, noise (fun _ => q) l = depolLis
   | [] => rfl
   | i :: l => by rw [noise, noise_const q l, depolList]
 
-theorem trace_noise (q : ι → ℝ) : ∀ (l : List ι) (X : Op ι), (noise q l X).trace = X.trace
+theorem trace_noise (q : ι → ℝ) : ∀ (l : List ι) (X : QubitOp ι), (noise q l X).trace = X.trace
   | [], _ => rfl
   | i :: l, X => by
     rw [noise, LinearMap.comp_apply, trace_noise q l, depolSite_apply, trace_add, trace_smul,
@@ -98,7 +98,7 @@ theorem trace_noise (q : ι → ℝ) : ∀ (l : List ι) (X : Op ι), (noise q l
     simp
 
 omit [Fintype ι] in
-theorem posSemidef_depolSite [Finite ι] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (i : ι) {M : Op ι}
+theorem posSemidef_depolSite [Finite ι] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (i : ι) {M : QubitOp ι}
     (hM : M.PosSemidef) : (depolSite q i M).PosSemidef := by
   rw [depolSite_apply]
   refine (hM.smul ?_).add ((posSemidef_twirl i hM).smul ?_)
@@ -107,14 +107,14 @@ theorem posSemidef_depolSite [Finite ι] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 
 
 omit [Fintype ι] in
 theorem posSemidef_noise [Finite ι] {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1) :
-    ∀ (l : List ι) {M : Op ι}, M.PosSemidef → (noise q l M).PosSemidef
+    ∀ (l : List ι) {M : QubitOp ι}, M.PosSemidef → (noise q l M).PosSemidef
   | [], _, hM => hM
   | i :: l, _, hM => posSemidef_noise hq0 hq1 l (posSemidef_depolSite (hq0 i) (hq1 i) i hM)
 
 /-- **Additive weights.** If the bound on every set `S` is a sum of weights over `S`, the noise
 multiplies the weight of every depolarized qubit by its contraction coefficient. -/
 theorem chiBound_noise {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1) :
-    ∀ (l : List ι), l.Nodup → ∀ {w : ι → ℝ} {X M : Op ι}, (∀ i, 0 ≤ w i) → M.PosSemidef →
+    ∀ (l : List ι), l.Nodup → ∀ {w : ι → ℝ} {X M : QubitOp ι}, (∀ i, 0 ≤ w i) → M.PosSemidef →
       (∀ S : Finset ι, ChiBound S (∑ i ∈ S, w i) X M) → ∀ S : Finset ι,
         ChiBound S (∑ i ∈ S, w i * if i ∈ l then eta (1 - q i) else 1) (noise q l X) (noise q l M)
   | [], _, w, X, M, _, _, h, S => by simpa [noise] using h S
@@ -157,11 +157,12 @@ theorem chiBound_noise {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q
 
 /-- The noise on the whole register. -/
 theorem chiBound_noise_all {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1) {w : ι → ℝ}
-    {X M : Op ι} (hw : ∀ i, 0 ≤ w i) (hM : M.PosSemidef)
+    {X M : QubitOp ι} (hw : ∀ i, 0 ≤ w i) (hM : M.PosSemidef)
     (h : ∀ S : Finset ι, ChiBound S (∑ i ∈ S, w i) X M) (S : Finset ι) :
-    ChiBound S (∑ i ∈ S, w i * eta (1 - q i)) (noise q allQubits X) (noise q allQubits M) := by
-  have h1 := chiBound_noise hq0 hq1 allQubits (nodup_toList _) hw hM h S
-  simpa [mem_allQubits] using h1
+    ChiBound S (∑ i ∈ S, w i * eta (1 - q i)) (noise q (Fintype.univList _) X)
+        (noise q (Fintype.univList _) M) := by
+  have h1 := chiBound_noise hq0 hq1 (Fintype.univList _) (nodup_toList _) hw hM h S
+  simpa [Fintype.mem_univList] using h1
 
 end Noise
 
@@ -172,30 +173,31 @@ section Circuit
 /-- The channel `K` has the *backward cone* `N`: in the Heisenberg picture an observable on the
 qubits `S` becomes an observable on `⋃ j ∈ S, N j`. -/
 def HasBackwardCone (N : ι → Finset ι) (K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)) : Prop :=
-  ∀ (S : Finset ι) (W : Op ι), IsLocal S W → IsLocal (S.biUnion N) (K.adjoint.map W)
+  ∀ (S : Finset ι) (W : QubitOp ι), IsLocal S W → IsLocal (S.biUnion N) (K.adjoint.map W)
 
 /-- A noisy circuit: in the step `t` every qubit `i` is depolarized with strength `q t i`, then the
 layer `K t`, an arbitrary channel of the register, is applied. -/
-noncomputable def run (q : ℕ → ι → ℝ) (K : ℕ → KrausFamily (ι → ZMod 2) (ι → ZMod 2)) (ρ : Op ι) :
-    ℕ → Op ι
+noncomputable def run (q : ℕ → ι → ℝ) (K : ℕ → KrausFamily (ι → ZMod 2) (ι → ZMod 2)) (ρ :
+    QubitOp ι) :
+    ℕ → QubitOp ι
   | 0 => ρ
-  | t + 1 => (K t).map (noise (q t) allQubits (run q K ρ t))
+  | t + 1 => (K t).map (noise (q t) (Fintype.univList _) (run q K ρ t))
 
 variable {q : ℕ → ι → ℝ} {K : ℕ → KrausFamily (ι → ZMod 2) (ι → ZMod 2)}
 
-theorem run_sub (ρ σ : Op ι) : ∀ t, run q K (ρ - σ) t = run q K ρ t - run q K σ t
+theorem run_sub (ρ σ : QubitOp ι) : ∀ t, run q K (ρ - σ) t = run q K ρ t - run q K σ t
   | 0 => rfl
   | t + 1 => by simp only [run, run_sub ρ σ t, map_sub]
 
-theorem run_add (ρ σ : Op ι) : ∀ t, run q K (ρ + σ) t = run q K ρ t + run q K σ t
+theorem run_add (ρ σ : QubitOp ι) : ∀ t, run q K (ρ + σ) t = run q K ρ t + run q K σ t
   | 0 => rfl
   | t + 1 => by simp only [run, run_add ρ σ t, map_add]
 
-theorem trace_run (hK : ∀ t, (K t).IsTP) (ρ : Op ι) : ∀ t, (run q K ρ t).trace = ρ.trace
+theorem trace_run (hK : ∀ t, (K t).IsTP) (ρ : QubitOp ι) : ∀ t, (run q K ρ t).trace = ρ.trace
   | 0 => rfl
   | t + 1 => by rw [run, KrausFamily.trace_map (hK t), trace_noise, trace_run hK ρ t]
 
-theorem posSemidef_run (hq0 : ∀ t i, 0 ≤ q t i) (hq1 : ∀ t i, q t i ≤ 1) {ρ : Op ι}
+theorem posSemidef_run (hq0 : ∀ t i, 0 ≤ q t i) (hq1 : ∀ t i, q t i ≤ 1) {ρ : QubitOp ι}
     (hρ : ρ.PosSemidef) : ∀ t, (run q K ρ t).PosSemidef
   | 0 => hρ
   | t + 1 => KrausFamily.map_posSemidef _
@@ -219,8 +221,9 @@ theorem abs_sub_le_of_backwardCone (hq0 : ∀ t i, 0 ≤ q t i) (hq1 : ∀ t i, 
     (hK : ∀ t, (K t).IsTP) {N : ℕ → ι → Finset ι} (hN : ∀ t, HasBackwardCone (N t) (K t))
     {R : Finset ι} {r : ℝ} (hr0 : 0 ≤ r) (hRcone : ∀ t, ∀ j ∈ R, N t j ⊆ R)
     (hr : ∀ t, ∀ j ∉ R, ∑ i ∈ N t j \ R, eta (1 - q t i) ≤ r)
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1)
-    (hρσ : ∀ W, IsLocal R W → (W * ρ).trace = (W * σ).trace) (t : ℕ) {S : Finset ι} {E : Op ι}
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+      (hσ1 : σ.trace = 1)
+    (hρσ : ∀ W, IsLocal R W → (W * ρ).trace = (W * σ).trace) (t : ℕ) {S : Finset ι} {E : QubitOp ι}
     (hE : IsLocal S E) (hEe : IsEffect E) :
     |(E * run q K ρ t).trace.re - (E * run q K σ t).trace.re| ≤ √((S \ R).card * r ^ t) := by
   have hM (t : ℕ) : (run q K (ρ + σ) t).PosSemidef := posSemidef_run hq0 hq1 (hρ.add hσ) t
@@ -248,7 +251,7 @@ theorem abs_sub_le_of_backwardCone (hq0 : ∀ t i, 0 ≤ q t i) (hq1 : ∀ t i, 
       intro S
       have hw (i : ι) : (0 : ℝ) ≤ if i ∈ R then 0 else 2 * r ^ t := by split_ifs <;> positivity
       have h1 := chiBound_noise_all (hq0 t) (hq1 t) hw (hM t) ih (S.biUnion (N t))
-      have hMn := posSemidef_noise (hq0 t) (hq1 t) allQubits (hM t)
+      have hMn := posSemidef_noise (hq0 t) (hq1 t) (Fintype.univList _) (hM t)
       have hterm (i : ι) : 0 ≤ (if i ∈ R then (0 : ℝ) else 2 * r ^ t) * eta (1 - q t i) :=
         mul_nonneg (hw i) (eta_nonneg (sub_nonneg.2 (hq1 t i)))
       refine ((h1.map (hK t) (sum_nonneg fun i _ => hterm i) hMn (hN t S))).mono_const ?_
@@ -300,14 +303,14 @@ theorem isGate_self {B : Finset ι} {K : KrausFamily (ι → ZMod 2) (ι → ZMo
     (hB : ∀ j, IsLocal B (K.op j)) : IsGate B B K :=
   ⟨hK, Subset.rfl, hB, fun _ h h' => absurd h h'⟩
 
-theorem trace_mul_map (K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)) (A Z : Op ι) :
+theorem trace_mul_map (K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)) (A Z : QubitOp ι) :
     (A * K.map Z).trace = (K.adjoint.map A * Z).trace := by
   rw [trace_mul_comm, KrausFamily.trace_map_mul, trace_mul_comm]
 
 /-- The Heisenberg picture of a channel that ignores the qubit `i` gives observables that act
 trivially on it. -/
 theorem twirl_adjoint_map_of_ignores {i : ι} {K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)}
-    (h : ∀ X, K.map (twirl i X) = K.map X) (W : Op ι) :
+    (h : ∀ X, K.map (twirl i X) = K.map X) (W : QubitOp ι) :
     twirl i (K.adjoint.map W) = K.adjoint.map W := by
   refine Matrix.ext_iff_trace_mul_right.2 fun X => ?_
   rw [← trace_mul_twirl, ← trace_mul_map, ← trace_mul_map, h]
@@ -321,7 +324,7 @@ def pullBack (blk : ι → β) (b : β) (A T : Finset ι) : Finset ι :=
 
 /-- One gate in the Heisenberg picture. -/
 theorem IsGate.isLocal_adjoint_map {blk : ι → β} {b : β} {A T : Finset ι}
-    {K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)} (hK : IsGate (blockSet blk b) A K) {W : Op ι}
+    {K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)} (hK : IsGate (blockSet blk b) A K) {W : QubitOp ι}
     (hW : IsLocal T W) : IsLocal (pullBack blk b A T) (K.adjoint.map W) := by
   have hsum : K.adjoint.map W = ∑ j, (K.op j)ᴴ * W * K.op j := by
     simp [KrausFamily.map_apply, KrausFamily.adjoint]
@@ -335,7 +338,7 @@ theorem IsGate.isLocal_adjoint_map {blk : ι → β} {b : β} {A T : Finset ι}
     · -- the observable commutes with the gate
       have hdisj : Disjoint T (blockSet blk b) := disjoint_left.2 fun j hj hjb =>
         hT ⟨j, hj, by simpa [blockSet] using hjb⟩
-      have h1 : ∑ j, (K.op j)ᴴ * K.op j = (1 : Op ι) :=
+      have h1 : ∑ j, (K.op j)ᴴ * K.op j = (1 : QubitOp ι) :=
         KrausFamily.isTP_iff_effect_eq_one.1 hK.isTP
       have hE : K.adjoint.map W = W := by
         rw [hsum]
@@ -373,7 +376,7 @@ theorem isTP_layer {G : β → KrausFamily (ι → ZMod 2) (ι → ZMod 2)} (hG 
 theorem isLocal_adjoint_map_layer {blk : ι → β} {A : β → Finset ι}
     {G : β → KrausFamily (ι → ZMod 2) (ι → ZMod 2)}
     (hG : ∀ b, IsGate (blockSet blk b) (A b) (G b)) :
-    ∀ (L : List β), L.Nodup → ∀ {S : Finset ι} {W : Op ι}, IsLocal S W →
+    ∀ (L : List β), L.Nodup → ∀ {S : Finset ι} {W : QubitOp ι}, IsLocal S W →
       IsLocal (univ.filter fun i => if blk i ∈ L then (∃ j ∈ S, blk j = blk i) ∧ i ∈ A (blk i)
         else i ∈ S) ((layer G L).adjoint.map W)
   | [], _, S, W, hW => by
@@ -441,8 +444,9 @@ theorem abs_sub_le_of_gates {q : ℕ → ι → ℝ} (hq0 : ∀ t i, 0 ≤ q t i
     {blk : ℕ → ι → β} {A : ℕ → β → Finset ι}
     {G : ℕ → β → KrausFamily (ι → ZMod 2) (ι → ZMod 2)}
     (hG : ∀ t b, IsGate (blockSet (blk t) b) (A t b) (G t b)) {r : ℝ} (hr0 : 0 ≤ r)
-    (hr : ∀ t b, ∑ i ∈ A t b, eta (1 - q t i) ≤ r) {ρ σ : Op ι} (hρ : ρ.PosSemidef)
-    (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {E : Op ι}
+    (hr : ∀ t b, ∑ i ∈ A t b, eta (1 - q t i) ≤ r) {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef)
+    (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {E :
+      QubitOp ι}
     (hE : IsLocal S E) (hEe : IsEffect E) :
     |(E * run q (fun t => layer (G t) univ.toList) ρ t).trace.re -
       (E * run q (fun t => layer (G t) univ.toList) σ t).trace.re| ≤ √(S.card * r ^ t) := by
@@ -460,8 +464,9 @@ theorem abs_sub_le_of_fanIn {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
     {blk : ℕ → ι → β} {A : ℕ → β → Finset ι}
     {G : ℕ → β → KrausFamily (ι → ZMod 2) (ι → ZMod 2)}
     (hG : ∀ t b, IsGate (blockSet (blk t) b) (A t b) (G t b)) (hk : ∀ t b, (A t b).card ≤ k)
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {E : Op ι} (hE : IsLocal S E) (hEe : IsEffect E) :
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) (t : ℕ) {S : Finset ι} {E : QubitOp ι} (hE : IsLocal S E)
+      (hEe : IsEffect E) :
     |(E * run (fun _ _ => q) (fun t => layer (G t) univ.toList) ρ t).trace.re -
       (E * run (fun _ _ => q) (fun t => layer (G t) univ.toList) σ t).trace.re| ≤
         √(S.card * (k * eta (1 - q)) ^ t) := by
@@ -555,8 +560,8 @@ theorem abs_sub_le_of_log_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) {k : ℕ} (
     {blk : ℕ → ι → β} {A : ℕ → β → Finset ι}
     {G : ℕ → β → KrausFamily (ι → ZMod 2) (ι → ZMod 2)}
     (hG : ∀ t b, IsGate (blockSet (blk t) b) (A t b) (G t b)) (hk : ∀ t b, (A t b).card ≤ k)
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) {t : ℕ} {S : Finset ι} (hS : S.Nonempty) {E : Op ι} (hE : IsLocal S E)
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) {t : ℕ} {S : Finset ι} (hS : S.Nonempty) {E : QubitOp ι} (hE : IsLocal S E)
     (hEe : IsEffect E) {ε : ℝ} (hε : 0 < ε)
     (ht : Real.log (S.card / ε ^ 2) / Real.log (1 / (k * eta (1 - q))) ≤ t) :
     |(E * run (fun _ _ => q) (fun t => layer (G t) univ.toList) ρ t).trace.re -
@@ -584,7 +589,7 @@ qubits is `c (1 - ∏ i ∈ S, (1 - η_i))`: all the qubits of `S` are erased wi
 `∏ i ∈ S, (1 - η_i)`. -/
 theorem chiBound_noise_prod {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1) {c : ℝ}
     (hc : 0 ≤ c) : ∀ (l : List ι), l.Nodup → ∀ (D : Finset ι), (∀ i ∈ l, i ∉ D) →
-      ∀ {X M : Op ι}, M.PosSemidef →
+      ∀ {X M : QubitOp ι}, M.PosSemidef →
       (∀ S : Finset ι, ChiBound S (c * (1 - if S ⊆ D then ∏ i ∈ S, (1 - eta (1 - q i)) else 0))
         X M) → ∀ S : Finset ι,
         ChiBound S (c * (1 - if S ⊆ D ∪ l.toFinset then ∏ i ∈ S, (1 - eta (1 - q i)) else 0))
@@ -638,8 +643,8 @@ states are distinguished after `t` rounds with advantage at most
 `√((1 - ∏ i, (1 - η (1 - q i))) ^ t)`. -/
 theorem abs_sub_le_memory {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1)
     {K : ℕ → KrausFamily (ι → ZMod 2) (ι → ZMod 2)} (hK : ∀ t, (K t).IsTP)
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) (t : ℕ) {E : Op ι} (hEe : IsEffect E) :
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) (t : ℕ) {E : QubitOp ι} (hEe : IsEffect E) :
     |(E * run (fun _ => q) K ρ t).trace.re - (E * run (fun _ => q) K σ t).trace.re| ≤
       √((1 - ∏ i, (1 - eta (1 - q i))) ^ t) := by
   set x := 1 - ∏ i, (1 - eta (1 - q i)) with hx
@@ -651,11 +656,11 @@ theorem abs_sub_le_memory {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i
     posSemidef_run (fun _ => hq0) (fun _ => hq1) (hρ.add hσ) t
   have htr0 (t : ℕ) : (run (fun _ => q) K (ρ - σ) t).trace = 0 := by
     rw [trace_run hK, trace_sub, hρ1, hσ1, sub_self]
-  have hempty {X M : Op ι} (h0 : X.trace = 0) (c : ℝ) (hc : 0 ≤ c) (hMp : M.PosSemidef) :
+  have hempty {X M : QubitOp ι} (h0 : X.trace = 0) (c : ℝ) (hc : 0 ≤ c) (hMp : M.PosSemidef) :
       ChiBound ∅ c X M := by
     intro W hW hWh
     rw [hW.eq_smul_one_of_empty] at hWh ⊢
-    have h1 : ((W 0 0 • (1 : Op ι) * X).trace.re) ^ 2 = 0 := by simp [h0]
+    have h1 : ((W 0 0 • (1 : QubitOp ι) * X).trace.re) ^ 2 = 0 := by simp [h0]
     rw [h1]
     exact mul_nonneg hc (re_trace_sq_mul_nonneg hWh hMp)
   have key : ∀ t, ChiBound univ (2 * x ^ t) (run (fun _ => q) K (ρ - σ) t)
@@ -672,13 +677,14 @@ theorem abs_sub_le_memory {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i
           exact hempty (htr0 t) _ (by simp) (hM t)
         · rw [ite_eq_right (fun e => hS (subset_empty.1 e)), sub_zero, mul_one]
           exact ih.mono_set (subset_univ S)
-      have h1 := chiBound_noise_prod hq0 hq1 (by positivity : 0 ≤ 2 * x ^ t) allQubits
+      have h1 := chiBound_noise_prod hq0 hq1 (by positivity : 0 ≤ 2 * x ^ t) (Fintype.univList _)
         (nodup_toList _) ∅ (by simp) (hM t) hstart univ
-      have hall : (univ : Finset ι) ⊆ ∅ ∪ (allQubits : List ι).toFinset := fun i _ => by
-        simp [mem_allQubits]
+      have hall : (univ : Finset ι) ⊆ ∅ ∪ (Fintype.univList ι).toFinset := fun i _ => by
+        simp [Fintype.mem_univList]
       rw [ite_eq_left hall, ← hx] at h1
       have h2 := h1.map (S := univ) (hK t) (by positivity)
-        (posSemidef_noise hq0 hq1 allQubits (hM t)) (fun W _ => fun i hi => absurd (mem_univ i) hi)
+        (posSemidef_noise hq0 hq1 (Fintype.univList _) (hM t)) (fun W _ => fun i hi => absurd
+            (mem_univ i) hi)
       rw [pow_succ, ← mul_assoc]
       exact h2
   have h := key t
@@ -697,8 +703,8 @@ once `t ≫ (1 / (1 - η (1 - q))) ^ n`, and a memory for `T` rounds needs
 lifetime `(2 / p) ^ (2 n)` and an unspecified constant `p`. -/
 theorem abs_sub_le_memory_exp {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     {K : ℕ → KrausFamily (ι → ZMod 2) (ι → ZMod 2)} (hK : ∀ t, (K t).IsTP)
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) (t : ℕ) {E : Op ι} (hEe : IsEffect E) :
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) (t : ℕ) {E : QubitOp ι} (hEe : IsEffect E) :
     |(E * run (fun _ _ => q) K ρ t).trace.re - (E * run (fun _ _ => q) K σ t).trace.re| ≤
       Real.exp (-((1 - eta (1 - q)) ^ Fintype.card ι * t / 2)) := by
   refine (abs_sub_le_memory (fun _ => hq0) (fun _ => hq1) hK hρ hσ hρ1 hσ1 t hEe).trans ?_

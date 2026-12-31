@@ -140,6 +140,6 @@ theorem optimal_fidelity {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) (hr' : ∀ j, 
     (U : Encoder S.codeSpace k) :
     IsGreatest {x : ℝ | ∃ D : KrausFamily (ι → Option F2) k,
       D.IsTP ∧ fidelity b r U D = x} (inverseClasses b S r) :=
-  PatternLoss.optimal_fidelity (sites b) (faultWeight_nonneg hr hr') U
+  PatternLoss.optimal_fidelity (Fintype.preimage b) (faultWeight_nonneg hr hr') U
 
 end GroupLoss

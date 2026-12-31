@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotPhysProtocol
 import FTQCLean.FT.HGPSingleShotTowerLawIn
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 
 /-!
 # The bound of the physical circuit of the constant-overhead protocol
@@ -166,16 +167,6 @@ namespace Phys.Spec
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
   (E : Spec B T Nt Ni Q CX CZ)
 
-/-- Division with remainder by `p` is unique. -/
-theorem mul_add_inj {p a b r s : ℕ} (hr : r < p) (hs : s < p) (h : p * a + r = p * b + s) :
-    a = b ∧ r = s := by
-  have hp : 0 < p := by omega
-  have h1 : (p * a + r) / p = a := by rw [Nat.mul_add_div hp, Nat.div_eq_of_lt hr, add_zero]
-  have h2 : (p * b + s) / p = b := by rw [Nat.mul_add_div hp, Nat.div_eq_of_lt hs, add_zero]
-  have hab : a = b := by rw [← h1, ← h2, h]
-  subst hab
-  exact ⟨rfl, by omega⟩
-
 /-- One round of `liveN`. -/
 theorem liveN_succ_iff (t : ℕ) (i : Fin B) :
     E.liveN (t + 1) i = true ↔
@@ -274,7 +265,7 @@ theorem bornAt_mul_iff {k : ℕ} (hk : k < Nt) (i : Fin B) :
   · rintro (⟨j, hj, -⟩ | ⟨k', hk', h⟩)
     · have := E.period_mul_lt_start j
       omega
-    · have := (mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 0) (s := 0) hp hp
+    · have := (Nat.eq_of_mul_add_eq (K := E.chain.period) (u := k') (a := k) (x := 0) (y := 0) hp hp
         (by omega)).1
       have e : k' = ⟨k, hk⟩ := Fin.ext this
       exact e ▸ h
@@ -287,7 +278,8 @@ theorem killAt_mul_add_iff {k r : ℕ} (hk : k < Nt) (hr : r < E.chain.period) (
   have h3 := E.chain.three_le_period
   constructor
   · rintro ⟨k', hk', h⟩
-    obtain ⟨e1, e2⟩ := mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 2) (s := r)
+    obtain ⟨e1, e2⟩ := Nat.eq_of_mul_add_eq (K := E.chain.period) (u := k') (a := k) (x := 2) (y :=
+        r)
       (by omega) hr (by omega)
     have e : k' = ⟨k, hk⟩ := Fin.ext e1
     exact ⟨e2.symm, e ▸ h⟩
@@ -370,7 +362,7 @@ theorem liveN_mul_add_iff : ∀ (k : ℕ) (hk : k < Nt) (r : ℕ), r < E.chain.p
     have hb := E.bornAt_mul_iff hk i
     have hK : ¬ E.KillAt (E.chain.start + E.chain.period * (k + 1)) i := by
       rintro ⟨k', hk'', -⟩
-      have := (mul_add_inj (p := E.chain.period) (a := k') (b := k + 1) (r := 2) (s := 0)
+      have := (Nat.eq_of_mul_add_eq (K := E.chain.period) (u := k') (a := k + 1) (x := 2) (y := 0)
         (by omega) E.chain.period_pos (by omega)).2
       omega
     rw [add_zero] at e
@@ -1111,7 +1103,7 @@ degree at most `D ≥ 1`. The hypotheses of `tvDist_towerLawIn_le` are discharge
 `ssfDecS₁_spec`, `logRead_stab`, `logReadZ_stab`, `logRead_eq_zero_of_x`,
 `logReadZ_eq_zero_of_z`, `TeleChain.prod_linkSymp`, `endLive_of_schedOcc`, the fields of the
 preparations (`PairPrep`, `PairPrep.SynFree.halves`) and `isLocalStochastic_protocolLoc`. -/
-theorem physBoundIn_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem physBoundIn_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
     Pr.PhysBoundIn p ε := by
   intro hε hs hNt hsyn d fin hfin M hM w hw κP hκ0 hκ1
@@ -1191,7 +1183,7 @@ theorem physBound_of_physBoundIn {p ε : ℝ} (h : Pr.PhysBoundIn p ε) : Pr.Phy
 /-- **The tower bound of the protocol gives the bound of the physical circuit of a CSS
 protocol** (`physBoundIn_of_towerBound`, `physBound_of_physBoundIn`), when every bit and every
 check of `H` has degree at most `D ≥ 1`. -/
-theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
     Pr.PhysBound p ε :=
   Pr.physBound_of_physBoundIn (Pr.physBoundIn_of_towerBound hD hcn hrn h)

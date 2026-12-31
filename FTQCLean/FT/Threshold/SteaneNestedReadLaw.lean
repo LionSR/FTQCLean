@@ -42,7 +42,7 @@ private theorem weight_off (P : Pauli Wire) (m : Word) (b : F2)
 
 private theorem weight_sum (P : Pauli Wire) (b : F2) : ∑ m, weight P m b = 1 := by
   rw [← Equiv.sum_comp (Equiv.addRight P.x) (fun m => weight P m b)]
-  simpa only [weight, Equiv.coe_addRight, add_sub_cancel_right, mass] using bitKet_mass b
+  simpa only [weight, Equiv.coe_addRight, add_sub_cancel_right, vecNormSq] using bitKet_mass b
 
 theorem sum_inner (a : Axis) (v : Seed) (f : Word → ℝ) :
     ∑ m, Complex.normSq (factor a v m) * f (word a v m) = ∑ u, f u := by

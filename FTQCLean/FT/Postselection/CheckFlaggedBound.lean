@@ -189,10 +189,10 @@ theorem out_le_two {S : Finset (Fin N)} (hS : S.card ≤ 2) {φ : (Fin 7 → F2)
 
 /-! ### Norms -/
 
-open CheckGSJBound (sq_unitary norm_dot_le)
+open CheckGSJBound (norm_dot_le)
 
 theorem sq_full_le (S : Finset (Fin N)) (w : V) :
-    CheckGSJBound.sq (full S *ᵥ w) ≤ CheckGSJBound.sq w :=
+    vecNormSq (full S *ᵥ w) ≤ vecNormSq w :=
   CheckGSJBound.sq_proj_le (CheckGSJBound.run_mem gB _ fun n => toMatrix_mem_unitaryGroup _)
     (CheckGSJBound.run_mem gA _ fun n => toMatrix_mem_unitaryGroup _)
     (by ext i <;> simp [x6, CharTwo.add_self_eq_zero]) w
@@ -201,14 +201,14 @@ theorem sum15 (f : (Fin 15 → F2) → ℝ) : ∑ y, f y = ∑ x, ∑ p, ∑ g, 
   rw [← split.symm.sum_comp, Fintype.sum_prod_type]
   exact sum_congr rfl fun x _ => Fintype.sum_prod_type _
 
-theorem sq_lift (w : (Fin 7 → F2) → ℂ) : CheckGSJBound.sq (lift w) = 64 * CheckGSJBound.sq w := by
-  simp only [CheckGSJBound.sq, sum15, lift, (join_comp _ _ _).1, (join_comp _ _ _).2.2]
+theorem sq_lift (w : (Fin 7 → F2) → ℂ) : vecNormSq (lift w) = 64 * vecNormSq w := by
+  simp only [vecNormSq_eq_sum_norm_sq, sum15, lift, (join_comp _ _ _).1, (join_comp _ _ _).2.2]
   norm_num [mul_sum]
   exact sum_congr rfl fun x _ => by
     rw [sum_eq_single 0 (fun i _ hi => by simp [hi]) (by simp)]; simp
 
-theorem sq_readout_le (u : V) : CheckGSJBound.sq (readout u) ≤ 64 * CheckGSJBound.sq u := by
-  rw [CheckGSJBound.sq, CheckGSJBound.sq, sum15, mul_sum]
+theorem sq_readout_le (u : V) : vecNormSq (readout u) ≤ 64 * vecNormSq u := by
+  rw [vecNormSq_eq_sum_norm_sq, vecNormSq_eq_sum_norm_sq, sum15, mul_sum]
   refine sum_le_sum fun x _ => ?_
   refine (pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2).trans ?_
   have h1 := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun p => ‖u (join x p 0)‖)
@@ -220,24 +220,25 @@ theorem sq_readout_le (u : V) : CheckGSJBound.sq (readout u) ≤ 64 * CheckGSJBo
 
 /-- The accepted output of an operator that does not increase the norm. -/
 theorem sq_outM_le (M : CheckFlagged.Op)
-    (hM : ∀ w, CheckGSJBound.sq (M *ᵥ w) ≤ CheckGSJBound.sq w) :
-    CheckGSJBound.sq ((1 / 64 : ℂ) • (tN *ᵥ readout (M *ᵥ lift (tNᴴ *ᵥ mag)))) ≤
-      CheckGSJBound.sq mag := by
+    (hM : ∀ w, vecNormSq (M *ᵥ w) ≤ vecNormSq w) :
+    vecNormSq ((1 / 64 : ℂ) • (tN *ᵥ readout (M *ᵥ lift (tNᴴ *ᵥ mag)))) ≤
+      vecNormSq mag := by
   have hT : tN ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 tN_unitary
   have hT' : tNᴴ ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 (by
     rw [star_eq_conjTranspose, conjTranspose_conjTranspose]
     exact CheckGSJBound.tN_mul_conjTranspose)
   have h1 := sq_readout_le (M *ᵥ lift (tNᴴ *ᵥ mag))
   have h2 := hM (lift (tNᴴ *ᵥ mag))
-  rw [sq_lift, sq_unitary hT'] at h2
-  have : CheckGSJBound.sq ((1 / 64 : ℂ) • (tN *ᵥ readout (M *ᵥ lift (tNᴴ *ᵥ mag)))) =
-      (1 / 4096) * CheckGSJBound.sq (readout (M *ᵥ lift (tNᴴ *ᵥ mag))) := by
-    rw [← sq_unitary hT (readout _), CheckGSJBound.sq, CheckGSJBound.sq, mul_sum]
+  rw [sq_lift, vecNormSq_mulVec_of_mem_unitaryGroup hT'] at h2
+  have : vecNormSq ((1 / 64 : ℂ) • (tN *ᵥ readout (M *ᵥ lift (tNᴴ *ᵥ mag)))) =
+      (1 / 4096) * vecNormSq (readout (M *ᵥ lift (tNᴴ *ᵥ mag))) := by
+    rw [← vecNormSq_mulVec_of_mem_unitaryGroup hT (readout _), vecNormSq_eq_sum_norm_sq,
+        vecNormSq_eq_sum_norm_sq, mul_sum]
     refine sum_congr rfl fun x _ => ?_
     simp [Pi.smul_apply, mul_pow]; norm_num
   rw [this]; nlinarith
 
-theorem sq_out_le (S : Finset (Fin N)) : CheckGSJBound.sq (out S) ≤ CheckGSJBound.sq mag :=
+theorem sq_out_le (S : Finset (Fin N)) : vecNormSq (out S) ≤ vecNormSq mag :=
   sq_outM_le _ (sq_full_le S)
 
 /-- **The `Z`-flagged `d = 3` check with coherent faults: wrong magic is `O(q³)`.**
@@ -269,7 +270,7 @@ theorem flagged_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S
     (hq0 : 0 ≤ q) (hq : 912 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ}
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ ∑ S, c S • out S‖ ≤
-      Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
+      Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) := by
   have ht := CheckGSJBound.tail_sum (M := N) 3 (by norm_num) hq0 (by simpa [N] using hq)
   simp only [N, Nat.cast_ofNat] at ht
   rw [dotProduct_sum]
@@ -279,7 +280,7 @@ theorem flagged_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S
   rw [norm_mul]
   split_ifs with h
   · exact mul_le_mul (hc S) ((norm_dot_le _ _).trans (Real.sqrt_le_sqrt
-      (mul_le_mul_of_nonneg_left (sq_out_le S) (sum_nonneg fun _ _ => by positivity))))
+      (mul_le_mul_of_nonneg_left (sq_out_le S) (vecNormSq_nonneg _))))
       (norm_nonneg _) (pow_nonneg hq0 _)
   · simp [out_le_two (by omega : S.card ≤ 2) hφ hφm]
 

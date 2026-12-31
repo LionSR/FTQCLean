@@ -182,7 +182,7 @@ theorem statDist_outDistQ_le_of_factor [Fintype Out] (f : X → Out) {G B : Stat
 probability of the other outcomes. -/
 theorem statDist_outDistQ_point [Fintype Out] (f : X → Out) {Ψ : StateSp X H} (hΨ : ‖Ψ‖ = 1)
     (o : Out) :
-    statDist (outDistQ f Ψ) (PauliFrame.pointDistOn o) = ∑ p with f p ≠ o, ‖Ψ p‖ ^ 2 := by
+    statDist (outDistQ f Ψ) (pointDistOn o) = ∑ p with f p ≠ o, ‖Ψ p‖ ^ 2 := by
   rw [BitTower.statDist_pointDistOn_eq (isProbDist_outDistQ f hΨ)]
   have hsplit : ∑ p, ‖Ψ p‖ ^ 2 = outDistQ f Ψ o + ∑ p with f p ≠ o, ‖Ψ p‖ ^ 2 :=
     (sum_filter_add_sum_filter_not _ _ _).symm
@@ -460,7 +460,7 @@ theorem statDist_tower_le_of_decodesIdeal [Fintype Out] (C : STower.Circuit Out)
 
 /-- The ideal outcome distribution of a deterministic Clifford circuit is a point distribution. -/
 theorem bornLaw_eq_point [Finite Out] (C : STower.Circuit Out) {o : Out}
-    (hdet : ∀ o', o' ≠ o → C.bornLaw 0 o' = 0) : C.bornLaw 0 = PauliFrame.pointDistOn o := by
+    (hdet : ∀ o', o' ≠ o → C.bornLaw 0 o' = 0) : C.bornLaw 0 = pointDistOn o := by
   have := Fintype.ofFinite Out
   have h1 : C.bornLaw 0 o = 1 := by
     have h := (C.isProbDist_bornLaw 0).sum_eq_one
@@ -468,7 +468,7 @@ theorem bornLaw_eq_point [Finite Out] (C : STower.Circuit Out) {o : Out}
       add_zero] at h
     exact h
   funext o'
-  unfold PauliFrame.pointDistOn
+  unfold pointDistOn
   split_ifs with h
   · rw [h, h1]
   · exact hdet o' h
@@ -484,7 +484,7 @@ theorem wrongProbQ_eq_of_det [Finite Out] (C D : STower.Circuit Out)
   simp only [mem_filter, mem_univ, true_and]
   change C.bornLaw 0 (readQ D p) = 0 ↔ readQ D p ≠ o
   rw [bornLaw_eq_point C hdet]
-  unfold PauliFrame.pointDistOn
+  unfold pointDistOn
   split_ifs with h <;> simp [h]
 
 omit [Nontrivial H] in
@@ -497,7 +497,7 @@ theorem decodesIdeal_of_det [Finite Out] (C : STower.Circuit Out)
   have := Fintype.ofFinite Out
   refine ⟨‖goodOp C L N (initVec _ _ h₀)‖ ^ 2, fun o' => ?_⟩
   rw [bornLaw_eq_point C hdet]
-  unfold PauliFrame.pointDistOn
+  unfold pointDistOn
   have hz : ∀ o', o' ≠ o → outDistQ (readQ (towerS C L)) (goodOp C L N (initVec _ _ h₀)) o' = 0 :=
     fun o' ho' => sum_eq_zero fun p hp => by
       rw [goodOp_initVec_apply_eq_zero C hC L N h₀ p

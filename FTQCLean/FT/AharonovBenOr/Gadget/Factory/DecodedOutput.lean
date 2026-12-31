@@ -253,9 +253,9 @@ noncomputable abbrev terminalFaultPrefix (α : W) (ha : Function.Injective α)
     let A := cleanBeforeReadout (R := R) p α ha h₀ e
     match q with
     | .selectedIdle z =>
-      portOp p ((ElementaryReplacement.coordinates I)[z.val], some .data) (fault.op j) * A
+      portOp p ((Fintype.univList I)[z.val], some .data) (fault.op j) * A
     | .flagReadout z =>
-      portOp p ((ElementaryReplacement.coordinates I)[z.val], some .reject) (fault.op j) * A⟩
+      portOp p ((Fintype.univList I)[z.val], some .reject) (fault.op j) * A⟩
 
 /-- Coalescing the honest scheduled readout projectors reproduces the
 old terminal-cut branch exactly, with no change to the classical rule. -/
@@ -350,13 +350,13 @@ theorem terminalFaultPrefix_isTP (α : W) (ha : Function.Injective α)
   have hA : Aᴴ * A = 1 := cleanBeforeReadout_isometry p α ha h₀ e
   cases q with
   | selectedIdle j =>
-    change (afterMatrix (placeFamily (portRingHom (R := R) p
-      ((ElementaryReplacement.coordinates I)[j.val], some .data)) fault) A).IsTP
-    exact afterMatrix_isTP (portFamily_isTP p _ hF) hA
+    change (KrausFamily.precomp (placeFamily (portRingHom (R := R) p
+      ((Fintype.univList I)[j.val], some .data)) fault) A).IsTP
+    exact KrausFamily.IsTP.precomp (portFamily_isTP p _ hF) hA
   | flagReadout j =>
-    change (afterMatrix (placeFamily (portRingHom (R := R) p
-      ((ElementaryReplacement.coordinates I)[j.val], some .reject)) fault) A).IsTP
-    exact afterMatrix_isTP (portFamily_isTP p _ hF) hA
+    change (KrausFamily.precomp (placeFamily (portRingHom (R := R) p
+      ((Fintype.univList I)[j.val], some .reject)) fault) A).IsTP
+    exact KrausFamily.IsTP.precomp (portFamily_isTP p _ hF) hA
 
 /-- The measured physical factory is trace preserving when viewed
 without conditioning on a report. -/

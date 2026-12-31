@@ -131,7 +131,7 @@ theorem FGLMaxRun.restrict_parClusterGraph {colour : ι × κ → γ} {N : ι ×
 
 /-- Component-size arithmetic feeding `FGLMaxRun.round_of_expansion` on a cluster of size `< t`. -/
 theorem component_small_of_lt {W t : ℕ}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB)
     (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W)
     {Φ C : Finset (Qb κ ι ⊕ (κ × ι))} (hClt : #C < t) :
@@ -189,7 +189,7 @@ theorem decodes_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
     {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
     (hc : IsParColoring (hgpHX H H) (gen H) colour N)
     (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th η : ℝ} (hc_th : 0 < c_th)
@@ -386,7 +386,7 @@ theorem prob_fails_parallel_le [Fintype γ] {W t : ℕ}
     {colour : ι × κ → γ}
     (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
     (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th η p q : ℝ} (hc_th : 0 < c_th)
@@ -440,7 +440,7 @@ theorem prob_fails_parallel_le [Fintype γ] {W t : ℕ}
 Theorem 30): packages the explicit `χ = (cA * cB)² + 1` colouring, contraction factor `0 < η < 1`,
 threshold `c_th > 0`, and exponential percolation bound under local stochastic noise. -/
 theorem exists_parallel_percolation_of_expansion {W : ℕ}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) :
     ∃ (colour : ι × κ → Fin ((cA * cB) ^ 2 + 1)) (c_th η : ℝ),

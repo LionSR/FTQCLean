@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.Quantum.Channel.AccessConverse
 import FTQCLean.Quantum.Channel.ErasureCapacity
 
@@ -31,24 +32,21 @@ namespace ErasurePair
 
 variable {p : ℝ}
 
-/-- The letter `true` means an erasure. -/
-def law (p : ℝ) (x : Bool) := if x then p else 1 - p
-
 /-- Couple the two lost-site indicators by putting as much mass on
 unequal pairs as the marginals permit. -/
-def opposite (hp : 0 ≤ p) (hp' : p ≤ 1) : Joint (law p) where
+def opposite (hp : 0 ≤ p) (hp' : p ≤ 1) : Joint (bernoulliWeight p) where
   mass x y := if x then
     (if y then max 0 (2 * p - 1) else min p (1 - p))
     else if y then min p (1 - p) else max 0 (1 - 2 * p)
   nonneg x y := by
     cases x <;> cases y <;> simp [hp,hp',sub_nonneg]
   left a := by
-    cases a <;> simp [law,min_def,max_def] <;>
+    cases a <;> simp [bernoulliWeight,min_def,max_def] <;>
       split_ifs <;> linarith
   right b := by
-    cases b <;> simp [law,min_def,max_def] <;>
+    cases b <;> simp [bernoulliWeight,min_def,max_def] <;>
       split_ifs <;> linarith
-  total := by simp [law]
+  total := by simp [bernoulliWeight]
 
 /-- Logarithmic dimension of one common symbol. -/
 def cost (d : ℕ) (a b : Bool) := if a = false ∧ b = false then log d else 0
@@ -66,8 +64,8 @@ theorem mem_lost (x : Fin n → Bool) (i : Fin n) : i ∈ lost x ↔ x i = true 
   simp [lost,boolFunEquivFinset]
 
 theorem probability (p : ℝ) (x : Fin n → Bool) :
-    erasureWeight p (lost x) = weight (law p) x := by
-  simp [erasureWeight,mem_lost,weight,law]
+    erasureWeight p (lost x) = DiscreteEntropy.iid (bernoulliWeight p) x := by
+  simp [erasureWeight,mem_lost,DiscreteEntropy.iid,bernoulliWeight]
 
 theorem shared (α : Type) [Fintype α] [Nonempty α] (x y : Fin n → Bool) :
     (Fintype.card (Access.Part (fun _ => α)

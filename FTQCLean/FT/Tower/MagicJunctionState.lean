@@ -357,11 +357,11 @@ theorem recLaw_glue_junction
               1)
               (Function.update τ (X'.out (Sum.inr ())) (s (Sum.inr 3) + 1))) else 0
       else 0 := by
-  rw [Frag.recLaw_eq_nsq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac,
+  rw [Frag.recLaw_eq_vecNormSq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac,
     placeAlong_junction_locOp]
   by_cases h0 : s (Sum.inr 0) = 0
   · by_cases h1 : s (Sum.inr 1) = 0
-    · rw [ite_eq_left (And.intro h0 h1), ite_eq_left h1, ite_eq_left h0, nsq, sum_sumArrow]
+    · rw [ite_eq_left (And.intro h0 h1), ite_eq_left h1, ite_eq_left h0, vecNormSq, sum_sumArrow]
       refine Finset.sum_congr rfl fun τ _ => ?_
       simp only [junction_mulVec_apply]
       set ψ := X'.circ.frag.locOp (fun l => s (Sum.inl l)) *ᵥ Pi.single 0 1

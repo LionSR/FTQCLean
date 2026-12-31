@@ -208,7 +208,7 @@ theorem polylog_memory {D : ℕ} (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) : ∃ C :
         β ≤ C * Nat.log 2 L ^ 2 ∧ g ≤ C * Nat.log 2 L ∧ ℓ < (14 * D + 11) * L ∧
         ∀ A : ℝ, 2040 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
           IsLocalStochastic w (fun _ => Real.exp (-A)) →
-            ∑ Φ with MachineFails M read T ℓ (chi Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
+            ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
               Real.exp (-(A * (L : ℝ) ^ (1 - 1 / (a : ℝ)) / 20)) := by
   have hK : 40 ≤ lossK D := by
     have : 1 ≤ (D + 1) * 3 ^ (D + 1) := Nat.mul_pos (Nat.succ_pos _) (by positivity)
@@ -302,8 +302,8 @@ theorem polylog_memory {D : ℕ} (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) : ∃ C :
     refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
       (h1.trans (by gcongr))
     simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-    refine ⟨chi Φ, fun e he => ?_, fun hc => G.not_fails hc hΦ⟩
+    refine ⟨F2.indicator Φ, fun e he => ?_, fun hc => G.not_fails hc hΦ⟩
     by_contra h
-    exact he (by simp only [chi, ite_eq_right h])
+    exact he (by simp only [F2.indicator, ite_eq_right h])
 
 end LocalDecoder.Memory

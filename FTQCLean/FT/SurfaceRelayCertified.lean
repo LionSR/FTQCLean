@@ -62,11 +62,11 @@ theorem first_probe : ∃ (i : Fin 4) (l : List (Fin 4)),
   | cons i l => exact ⟨i, l, rfl⟩
 
 theorem below_atom {E : Bool → Prop} [DecidablePred E]
-    (h : ∑ b with E b, LastPulse.weight rate b < rate)
+    (h : ∑ b with E b, bernoulliWeight rate b < rate)
     (b : Bool) : ¬ E b := by
   intro hb
-  have lo (c : Bool) : rate ≤ LastPulse.weight rate c := by
-    cases c <;> simp [LastPulse.weight]
+  have lo (c : Bool) : rate ≤ bernoulliWeight rate c := by
+    cases c <;> simp [bernoulliWeight]
     linarith [high]
   exact h.not_ge ((lo b).trans (single_le_sum
     (fun c _ => rate_pos.le.trans (lo c)) (mem_filter.mpr ⟨mem_univ _, hb⟩)))
@@ -76,8 +76,8 @@ variable {K r n k : ℕ}
 theorem certified (pay : budget K (r + 1) n k < rate) (j : Fin (8 * k)) (i : Fin 4)
     (b : Bool) : ¬ Bad (path K r n j i) (labels K r n k) b := by
   classical
-  have hμ (u : Bool) : 0 ≤ LastPulse.weight rate u := by
-    cases u <;> simp [LastPulse.weight] <;> linarith [high, rate_pos]
+  have hμ (u : Bool) : 0 ≤ bernoulliWeight rate u := by
+    cases u <;> simp [bernoulliWeight] <;> linarith [high, rate_pos]
   have aux := coin (pulse K r n j i) rate_pos.le (by linarith [high])
   have ok := Witnessed.prob_le hμ aux (witnessed (path K r n j i) (labels K r n k)
     (fun _ => rate_pos.le) (fun _ => le_rfl))

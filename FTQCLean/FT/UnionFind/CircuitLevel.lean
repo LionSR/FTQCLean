@@ -186,7 +186,7 @@ theorem tvDist_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
     (hp0 : 0 ≤ p) (hp : p < 1 / (36 * 240 ^ 6)) :
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
-        dec 0 (inputState b m T) w) (delta (some 0)) ≤
+        dec 0 (inputState b m T) w) (pointDistOn (some 0)) ≤
       (T + 1) * (p / (1 / (36 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) :=
   (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
     (failProb_le_of_forall hdec hw.nonneg fun _ h =>
@@ -263,7 +263,7 @@ theorem depolarizing_unionFind_fail_le (hm : 1 ≤ m) {dec : ErasureDecoder (pro
 theorem tvDist_memoryLaw_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     (hdec : (matchingGraph b m T).IsUnionFind ∅ dec) {p h : ℝ} (hp0 : 0 ≤ p)
     (hp : p < 1 / (48 / 5 * 240 ^ 6)) (hh : 0 ≤ h) (hhp : h ≤ p) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p h dec) (pointDistOn (some 0)) ≤
       (T + 1) * (p / (1 / (48 / 5 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) := by
   have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
   refine (tvDist_memoryLaw_eq hp0 hp1 hh (hhp.trans hp1) dec).trans_le
@@ -345,7 +345,7 @@ theorem tvDist_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)
     {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
     (hp0 : 0 ≤ p) (hp : p < 1 / (36 * (4 * 479 ^ 20))) :
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
-        dec 0 (inputState b m T) w) (delta (some 0)) ≤
+        dec 0 (inputState b m T) w) (pointDistOn (some 0)) ≤
       (T + 1) * (p / (1 / (36 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
   (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
     (hdec.isConsistent.failProb_eq.trans_le ((failProb_le_eventProb dec hw.nonneg).trans
@@ -356,7 +356,7 @@ the noisy circuit, with `p_th = 5 / (48 · 4 · 479 ^ 20)`. -/
 theorem tvDist_memoryLaw_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     (hdec : (matchingGraph b m T).IsUnionFind ∅ dec) {p h : ℝ} (hp0 : 0 ≤ p)
     (hp : p < 1 / (48 / 5 * (4 * 479 ^ 20))) (hh : 0 ≤ h) (hhp : h ≤ p) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p h dec) (pointDistOn (some 0)) ≤
       (T + 1) * (p / (1 / (48 / 5 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) := by
   have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
   have hw0 := (isLocationStochastic_depolWeight (b := b) (m := m) (T := T) hp0 hp1 hh hhp).nonneg
@@ -436,7 +436,7 @@ theorem exists_threshold_unionFind : ∃ pth > (0 : ℝ), ∃ c > (0 : ℝ), ∃
     ∀ (w : Finset (circuit b m T).Mech → ℝ) (p : ℝ), IsLocationStochastic location w p → 0 ≤ p →
     p < pth → ∀ dec : Decoder (problem b m T), (matchingGraph b m T).IsUnionFind ∅ dec →
       tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T)
-          (circuit b m T).faultModel dec 0 (inputState b m T) w) (delta (some 0)) ≤
+          (circuit b m T).faultModel dec 0 (inputState b m T) w) (pointDistOn (some 0)) ≤
         (p / pth) ^ (c * ((m + 1 : ℕ) : ℝ)) ∧
       ∑ Φ, w Φ * (matchingGraph b m T).growthRounds (F2.indicator Φ) ∅ ≤
         A + B * Real.logb 2 ((m + 1 : ℕ) : ℝ) := by

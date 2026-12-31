@@ -79,7 +79,7 @@ theorem marked_pair (u : Row m) (r : MemTape m m) (ψ : SurfReg 6 m → ℂ)
   exact (select_apply (Hold.split m) _ _ _).symm.trans z
 
 theorem Marked.spectator (h : Marked ψ) {i : Fin 6} (ne : i ≠ target)
-    (M : Op (SurfaceQubit m)) : Marked (onPatch i M *ᵥ ψ) := by
+    (M : QubitOp (SurfaceQubit m)) : Marked (onPatch i M *ᵥ ψ) := by
   intro x hx
   rw [onPatch_mulVec]
   exact sum_eq_zero fun w _ => mul_eq_zero_of_right _ (h _ (by
@@ -87,7 +87,7 @@ theorem Marked.spectator (h : Marked ψ) {i : Fin 6} (ne : i ≠ target)
     exact hx))
 
 theorem Marked.pair (h : Marked ψ) {i j : Fin 6} (ne : i ≠ j)
-    (hi : target ≠ i) (hj : target ≠ j) (M : Op (Patches m)) :
+    (hi : target ≠ i) (hj : target ≠ j) (M : QubitOp (Patches m)) :
     Marked (PatchRegister.lift i j M *ᵥ ψ) := by
   intro x hx
   rw [lift_mulVec ne]

@@ -32,16 +32,16 @@ variable {A B Φ : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
 
 /-- `G` is implemented up to a scalar and a phase on `S` acting
 before `G`. Scalars in distinct trajectories are kept separate. -/
-def Drift (S : Finset A) (G : Quantum.Op A) (L : List (Quantum.Op (A ⊕ B))) (x : B → F2) :=
+def Drift (S : Finset A) (G : QubitOp A) (L : List (QubitOp (A ⊕ B))) (x : B → F2) :=
   ∃ (c : ℂ) (θ : A → ℝ), OnSites S θ ∧ Carries (c • (G * rotation θ)) L x
 
-def CommutesAt (S : Finset A) (G : Quantum.Op A) :=
+def CommutesAt (S : Finset A) (G : QubitOp A) :=
   ∀ θ, OnSites S θ → rotation θ * G = G * rotation θ
 
-variable {S : Finset A} {G H : Quantum.Op A} {L N : List (Quantum.Op (A ⊕ B))}
+variable {S : Finset A} {G H : QubitOp A} {L N : List (QubitOp (A ⊕ B))}
   {x : B → F2}
 
-theorem CommutesAt.empty (G : Quantum.Op A) : CommutesAt ∅ G := by
+theorem CommutesAt.empty (G : QubitOp A) : CommutesAt ∅ G := by
   intro θ h
   simp [h.empty, rotation_zero]
 

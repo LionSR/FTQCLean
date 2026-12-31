@@ -407,11 +407,11 @@ theorem exists_simFrame (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.prog) (g
   set F : Site P → Bool := gadFn (opOf C) fun l => lamB (W.c l) with hF
   set A : Site P → Bool := gadFn (opOf C) fun l => lamB (W.a l) with hA
   set K : Site P → Bool := gadK W.k with hK
-  set zb₀ : E.Q → Bool := fun q => boolOf (z₀ q) with hzb₀
+  set zb₀ : E.Q → Bool := fun q => F2.toBool (z₀ q) with hzb₀
   have hπ₀ : bp 0 zb₀ 0 = ⟨0, z₀, 0⟩ := by
     ext r
     · rfl
-    · exact bf_boolOf (z₀ r)
+    · exact F2.ofBool_decide (z₀ r)
     · rfl
   have hWr : W = xRun C.basis C.had C.ph C.dg g P ⟨0, 0, 0, bp 0 zb₀ 0⟩ := by
     have e : ∀ P' : List (E.L × Op E.Q), P' = E.prog →

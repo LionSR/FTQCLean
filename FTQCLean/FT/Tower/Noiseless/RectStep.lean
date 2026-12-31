@@ -95,7 +95,7 @@ theorem ec_steps (L : C.Loc) (x : G.RectLoc (C.frag.op L).kind → F2)
         H.enc (blockFrame mid (Fin.castLE (Kind.outArity_le_arity _) j))) →
       (∀ j ∈ l, ∀ s, G.embEC C L j s ∉ D) →
       ∃ (D' : Finset (G.EncQ C)) (ω' : C.Q → Matrix (G.B → F2) F2 ℂ), EncState D' ω'
-        (c * (l.map fun j => nsq (H.ecJunk (blockFrame mid (Fin.castLE
+        (c * (l.map fun j => vecNormSq (H.ecJunk (blockFrame mid (Fin.castLE
           (Kind.outArity_le_arity _) j)) fun e => x (.inr (j, e)))).prod)
         (listOp (fun j => ManyBody.placeAlong (X := fun _ : G.EncQ C => F2) (G.embEC C L j)
           (G.ec.locOp fun e => x (.inr (j, e)))) l *ᵥ Φ) ψ ∧
@@ -162,8 +162,8 @@ theorem ec_steps (L : C.Loc) (x : G.RectLoc (C.frag.op L).kind → F2)
 noncomputable def gateWt (L : C.Loc) (f : C.Q → Symp G.B F2)
     (x : G.RectLoc (C.frag.op L).kind → F2) : ℝ :=
   if (C.frag.op L).kind.IsMeas then
-    nsq (H.measJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
-  else nsq (H.gateJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
+    vecNormSq (H.measJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
+  else vecNormSq (H.gateJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
 
 /-- **The gate fragment of a rectangle** on encoded states. -/
 theorem gate_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.op L).kind → F2)
@@ -216,7 +216,7 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
     rw [← hin'] at hK
     have h1 := h.lift r hD _ _ _ _ _ hK
     have hbit : (G.frameStep C L f x).2 = G.readout _ (gatherFrame g) t := ite_eq_left hm
-    have hw : H.gateWt L f x = nsq (H.measJunk _ (gatherFrame g) t) := ite_eq_left hm
+    have hw : H.gateWt L f x = vecNormSq (H.measJunk _ (gatherFrame g) t) := ite_eq_left hm
     have hψ : (C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ =
         ManyBody.placeAlong (X := fun _ : C.Q => F2) r.ι
           ((⟨_, .refl _⟩ : Op (Fin (C.frag.op L).kind.arity)).locMat
@@ -231,7 +231,7 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
       · exact .inr ⟨hm, h2⟩
     · rw [hon, ite_eq_left hm, hbit]
   · have hbit : (G.frameStep C L f x).2 = 0 := ite_eq_right hm
-    have hw : H.gateWt L f x = nsq (H.gateJunk _ (gatherFrame g) t) := ite_eq_right hm
+    have hw : H.gateWt L f x = vecNormSq (H.gateJunk _ (gatherFrame g) t) := ite_eq_right hm
     by_cases hp : (C.frag.op L).kind.IsPrep
     · have hin' : (fun p => ω (r.ι p)) = fun _ => freshEnc G.B :=
         funext fun j => (hin j).trans (ite_eq_left hp)
@@ -275,7 +275,7 @@ error corrections. -/
 noncomputable def wt (L : C.Loc) (f : C.Q → Symp G.B F2)
     (x : G.RectLoc (C.frag.op L).kind → F2) : ℝ :=
   H.gateWt L f x * ∏ j : Fin (C.frag.op L).kind.outArity,
-    nsq (H.ecJunk (blockFrame (G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j))
+    vecNormSq (H.ecJunk (blockFrame (G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j))
       (fun y => x (.inl y))) (Fin.castLE (Kind.outArity_le_arity _) j)) fun e => x (.inr (j, e)))
 
 /-- **The step of a rectangle on encoded states.** -/

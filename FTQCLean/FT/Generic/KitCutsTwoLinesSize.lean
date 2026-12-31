@@ -222,7 +222,7 @@ theorem exists_twoLines_word (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
       rw [← List.map_map, List.map_get_finRange]
       rfl
     exact h1 ▸ bUnitary_wordB _
-  obtain ⟨u, c, hu⟩ := exists_isResolution.{w} (bword (withMeas g)) hU hg' 0 ket0
+  obtain ⟨u, c, hu⟩ := exists_isResolution.{w} (bword (withMeas g)) hU hg' 0 (Pi.single 0 1)
     (star_dotProduct_self_eq_one_iff.1 ket0_norm)
   have hc : ∑ o : OutC (bword (withMeas g)), ‖c o.val‖ ^ 2 = 1 :=
     (sum_outC _ (f := fun o => ‖c o‖ ^ 2) fun o ho s hs => hu.support o

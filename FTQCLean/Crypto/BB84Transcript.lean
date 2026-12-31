@@ -133,13 +133,13 @@ theorem sum_condRight [Fintype R] [DecidableEq R] {C : Type} [Fintype C] (v : C 
 theorem condRight_apply_self [Fintype P] [DecidableEq P] [Fintype R] (v : R → ℂ)
     (Z : Matrix (P × R) (P × R) ℂ) (p : P) :
     condRight v Z p p =
-      star (prodVec (Pi.single p 1) v) ⬝ᵥ (Z *ᵥ prodVec (Pi.single p 1) v) := by
-  have hw : ∀ q r, prodVec (Pi.single p 1) v (q, r) = if q = p then v r else 0 := by
+      star (kronVec (Pi.single p 1) v) ⬝ᵥ (Z *ᵥ kronVec (Pi.single p 1) v) := by
+  have hw : ∀ q r, kronVec (Pi.single p 1) v (q, r) = if q = p then v r else 0 := by
     intro q r
     by_cases hq : q = p
     · subst hq
-      simp [prodVec]
-    · simp [prodVec, hq]
+      simp [kronVec]
+    · simp [kronVec, hq]
   rw [condRight_apply]
   simp only [dotProduct, mulVec, Fintype.sum_prod_type, Pi.star_apply, hw, apply_ite star,
     star_zero, ite_mul, zero_mul, mul_ite, mul_zero, Finset.mul_sum]
@@ -191,7 +191,7 @@ def testTB (ω : Roles G) : G × Fin 2 → Bool := fun p => testBases ω (roleSp
 /-- The product BB84 state `|α_β⟩ ⊗ |β'_β⟩` of the test pairs, for announced test bits `τ`. -/
 noncomputable def bbTest (ω : Roles G) (τ : (G × Fin 2 → F2) × (G × Fin 2 → F2)) :
     (G × Fin 2 → F2) × (G × Fin 2 → F2) → ℂ :=
-  prodVec (bbState (testTB ω) τ.1) (bbState (testTB ω) τ.2)
+  kronVec (bbState (testTB ω) τ.1) (bbState (testTB ω) τ.2)
 
 omit [DecidableEq G] in
 /-- **A BB84 state of the `3 N` positions is a computational basis state of the key positions
@@ -223,7 +223,7 @@ theorem bbPair_splitPair_symm (ω : Roles G) (a b : G × Fin 3 → F2)
   obtain ⟨u, u'⟩ := p
   obtain ⟨v, v'⟩ := r
   rw [splitPair_symm_apply]
-  simp only [bbPair, prodVec, bbTest, bbState_splitFun_symm, Prod.mk.injEq]
+  simp only [bbPair, kronVec, bbTest, bbState_splitFun_symm, Prod.mk.injEq]
   by_cases h1 : keyPart ω a = u <;> by_cases h2 : keyPart ω b = u' <;> simp [h1, h2]
 
 omit [DecidableEq G] in
@@ -231,7 +231,7 @@ omit [DecidableEq G] in
 product BB84 state of the merged strings. -/
 theorem prodVec_single_bbTest (ω : Roles G) (p : (G → F2) × (G → F2))
     (τ : (G × Fin 2 → F2) × (G × Fin 2 → F2)) :
-    prodVec (Pi.single p 1) (bbTest ω τ) =
+    kronVec (Pi.single p 1) (bbTest ω τ) =
       bbPair ω ((splitPair (roleSplit ω)).symm (p, τ)).1
         ((splitPair (roleSplit ω)).symm (p, τ)).2 ∘ (splitPair (roleSplit ω)).symm := by
   funext x
@@ -239,7 +239,7 @@ theorem prodVec_single_bbTest (ω : Roles G) (p : (G → F2) × (G → F2))
   obtain ⟨u, u'⟩ := p
   obtain ⟨t, t'⟩ := τ
   rw [Function.comp_apply, bbPair_splitPair_symm, splitPair_symm_apply]
-  simp only [keyPart_splitFun_symm, testPart_splitFun_symm, prodVec, Pi.single_apply]
+  simp only [keyPart_splitFun_symm, testPart_splitFun_symm, kronVec, Pi.single_apply]
   by_cases h : q = (u, u')
   · subst h
     simp
@@ -251,7 +251,7 @@ theorem sum_bbTest_mul_star (ω : Roles G) (r r' : (G × Fin 2 → F2) × (G × 
   have hs : ∀ (β : G × Fin 2 → Bool) (a w : G × Fin 2 → F2),
       star (bbState β a w) = bbState β a w := fun β a w => by
     rw [← Pi.star_apply, star_bbState]
-  simp only [bbTest, prodVec, star_mul', hs, Fintype.sum_prod_type]
+  simp only [bbTest, kronVec, star_mul', hs, Fintype.sum_prod_type]
   have h2 : ∀ t : G × Fin 2 → F2, ∑ t' : G × Fin 2 → F2,
       bbState (testTB ω) t r'.1 * bbState (testTB ω) t' r'.2 *
         (bbState (testTB ω) t r.1 * bbState (testTB ω) t' r.2) =
@@ -660,10 +660,10 @@ theorem keyMeasurement_transcriptExt_sourceState [Fintype E] [DecidableEq E] (th
     by_cases hT : T = T'
     · subst hT
       simp only [and_self, ite_true]
-      change finalKeyStateT thr t ω M RX RZ T (eveBlock (sourceState Att) e e') k k = _
+      change finalKeyStateT thr t ω M RX RZ T ((sourceState Att).submatrix (·, e) (·, e')) k k = _
       rw [finalKeyStateT_apply_self thr t ω M h]
       refine Finset.sum_congr rfl fun c _ => ?_
-      rw [star_bbPair_eveBlock_sourceState]
+      rw [star_bbPair_submatrix_sourceState]
     · simp [hT]
   · simp [hk]
 

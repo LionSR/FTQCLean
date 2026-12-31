@@ -318,7 +318,7 @@ theorem gate_memory {D : ℕ} (hD : 0 < D) : ∃ c, ∀ m, ∃ C, ∀ R, lossK D
         ℓ < (14 * D + 11) * L ∧
         ∀ A : ℝ, 2040 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
           IsLocalStochastic w (fun _ => Real.exp (-A)) →
-            ∑ Φ with MachineFails M read T ℓ (chi Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
+            ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
               Real.exp (-(A * L / (20 * (17 * lossK D) ^ m))) := by
   obtain ⟨c, hc⟩ := gates_replicate_le D
   refine ⟨c, fun m => ?_⟩
@@ -353,9 +353,9 @@ theorem gate_memory {D : ℕ} (hD : 0 < D) : ∃ c, ∀ m, ∃ C, ∀ R, lossK D
     refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
       (h1.trans (by gcongr))
     simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-    refine ⟨chi Φ, fun e he => ?_, fun hc => not_machineFails hM hc ?_⟩
+    refine ⟨F2.indicator Φ, fun e he => ?_, fun hc => not_machineFails hM hc ?_⟩
     · by_contra h
-      exact he (by simp only [chi, ite_eq_right h])
+      exact he (by simp only [F2.indicator, ite_eq_right h])
     · unfold MachineFails at hΦ ⊢
       simp only [G.machine_run] at hΦ
       simp only [SiteDecoder.machine_run]
@@ -374,7 +374,7 @@ theorem gate_memory_root {D : ℕ} (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) :
         β ^ a ≤ C * L ∧ g ^ a ≤ C * L ∧ ℓ < (14 * D + 11) * L ∧
         ∀ A : ℝ, 2040 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
           IsLocalStochastic w (fun _ => Real.exp (-A)) →
-            ∑ Φ with MachineFails M read T ℓ (chi Φ), w Φ ≤
+            ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), w Φ ≤
               2 * (T + 1) * (L : ℝ) ^ D * Real.exp (-(c * A * L)) := by
   have hK : 1 ≤ lossK D := Nat.one_le_iff_ne_zero.2 (by unfold lossK; positivity)
   have hK' : (0 : ℝ) < lossK D := by exact_mod_cast hK

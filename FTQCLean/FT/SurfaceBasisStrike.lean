@@ -33,7 +33,7 @@ open Initialization (Block Square)
 
 variable {K r n k : ℕ}
 open Route (marks corner)
-open Bell.LastPulse (weight corner_seen)
+open Bell.LastPulse (corner_seen)
 
 namespace Strike
 

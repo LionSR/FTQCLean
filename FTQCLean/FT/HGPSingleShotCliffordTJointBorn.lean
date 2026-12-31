@@ -203,7 +203,7 @@ theorem towerLawM_menuOuts_eq_jointBorn {T : ℕ} (E : Spec B T Nt Ni (Qb κ ι)
                       (CSSLine.ext r + E.frameRecM
             (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
                         (basb b) (pick b) ω.2))) 0 l.val) j m *
-                    Frag.ρ₀ *
+                    (Matrix.pureProj (Pi.single 0 1)) *
                   (E.jointOp
               (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
                     (Pr.menuBranches alt tq (fun q => slotMagicPT (hgpEngineCode H) q A n)

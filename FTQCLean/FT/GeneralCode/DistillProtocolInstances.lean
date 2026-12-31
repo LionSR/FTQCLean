@@ -147,7 +147,7 @@ noncomputable def protocol132 : Protocol Q15 F2 (Q15 → F2) where
   sum_accept := by
     have h := congrArg Matrix.trace (sum_protocol132Kraus_ketBra 0)
     rw [ite_eq_left (Submodule.zero_mem _), ite_eq_left (Submodule.zero_mem _)] at h
-    simp only [Matrix.trace_sum, ketBra, Matrix.trace_vecMulVec] at h
+    simp only [Matrix.trace_sum, pureProj, Matrix.trace_vecMulVec] at h
     rw [Complex.ofReal_one, ← star_magicStateT_dotProduct, dotProduct_comm, ← h,
       blockVec_magicStateT_eq_ofZ]
     exact sum_congr rfl fun b _ => dotProduct_comm _ _
@@ -204,7 +204,7 @@ projector `MagicTwirl.projRPlus`, normalized with a positive amplitude on `|0⟩
 noncomputable def magicStateR (a : F2) : ℂ :=
   ((Real.sqrt ((1 + (Real.sqrt 3)⁻¹) / 2) : ℝ) : ℂ)⁻¹ * projRPlus a 0
 
-theorem ketBra_magicStateR : ketBra magicStateR = projRPlus := by
+theorem pureProj_magicStateR : pureProj magicStateR = projRPlus := by
   have h0 : projRPlus 0 0 = (((1 + (Real.sqrt 3)⁻¹) / 2 : ℝ) : ℂ) := by
     simp [projRPlus, faceState, invSqrt3, sigmaSum, sigmaX, sigmaY, sigmaZ, xzMat_apply]
     ring
@@ -223,17 +223,17 @@ theorem ketBra_magicStateR : ketBra magicStateR = projRPlus := by
   have h2 : projRPlus a 0 * projRPlus 0 b = projRPlus 0 0 * projRPlus a b := by
     have h := congrFun (congrFun hr a) b
     simpa [Matrix.mul_apply, Matrix.single_apply, Matrix.trace, F2.sum_eq] using h
-  rw [ketBra, Matrix.vecMulVec_apply, Pi.star_apply]
+  rw [pureProj, Matrix.vecMulVec_apply, Pi.star_apply]
   simp only [magicStateR, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal]
   rw [← Complex.star_def, h1]
   linear_combination (((Real.sqrt ((1 + (Real.sqrt 3)⁻¹) / 2) : ℝ) : ℂ)⁻¹) *
     ((Real.sqrt ((1 + (Real.sqrt 3)⁻¹) / 2) : ℝ) : ℂ)⁻¹ * h2 + projRPlus a b * hs
 
 theorem star_magicStateR_dotProduct : star magicStateR ⬝ᵥ magicStateR = 1 := by
-  rw [← trace_projRPlus, ← ketBra_magicStateR, ketBra, Matrix.trace_vecMulVec, dotProduct_comm]
+  rw [← trace_projRPlus, ← pureProj_magicStateR, pureProj, Matrix.trace_vecMulVec, dotProduct_comm]
 
 theorem projRPlus_mulVec_magicStateR : projRPlus *ᵥ magicStateR = magicStateR := by
-  rw [← ketBra_magicStateR, ketBra, Matrix.vecMulVec_mulVec, star_magicStateR_dotProduct]
+  rw [← pureProj_magicStateR, pureProj, Matrix.vecMulVec_mulVec, star_magicStateR_dotProduct]
   simp
 
 /-- **The Kraus operator of Protocol 13.5** in the accepted branch: the projection onto the
@@ -353,13 +353,13 @@ noncomputable def protocol135 (z : cyclicTransversalFrame.ZeroState) :
       conv_rhs => rw [← Matrix.one_mulVec v, ← projRPlus_add_projRMinus, Matrix.add_mulVec, h0,
         add_zero]
     refine ⟨star magicStateR ⬝ᵥ v, ?_⟩
-    conv_lhs => rw [← hv, ← ketBra_magicStateR, ketBra_mulVec]) hφ
+    conv_lhs => rw [← hv, ← pureProj_magicStateR, pureProj_mulVec]) hφ
   accept := 1 / 6
   accept_pos := by norm_num
   sum_accept := by
     have h := congrArg Matrix.trace (protocol135Kraus_mul_piKron z)
-    rw [Matrix.trace_smul, trace_projRPlus, ← ketBra_magicStateR, piKron_ketBra,
-      mul_ketBra_mul_conjTranspose, ketBra, Matrix.trace_vecMulVec] at h
+    rw [Matrix.trace_smul, trace_projRPlus, ← pureProj_magicStateR, piKron_ketBra,
+      ← pureProj_mulVec_rect, pureProj, Matrix.trace_vecMulVec] at h
     have hb : (blockVec fun _ : Fin 5 => magicStateR) = fun y => ∏ j, magicStateR (y j) := rfl
     rw [Fintype.sum_unique, dotProduct_comm, hb]
     simpa using h

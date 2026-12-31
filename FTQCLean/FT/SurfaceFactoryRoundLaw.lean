@@ -94,7 +94,7 @@ theorem round_witness (hp : 0 ≤ p) (small : p < threshold) (c : Retry) :
 open scoped Classical in
 theorem prob_round_failure [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (c : Retry) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (c : Retry) :
     ∑ t with nodeFail D C c t, Draw.weightAt (records D C) μ t ≤ 21774 * cost p (K + 2) :=
   Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [Draw.path_eq])
     (round_witness D C hp small c)

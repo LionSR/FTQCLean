@@ -31,7 +31,7 @@ assume no leakage.
 * `Mechanism.Explains`: a set of mechanisms explains a labelled history.
 * `Mechanism.estimate`: the minimum-mechanism estimate from the record, by exhaustive search.
   Its definition needs `Mechanism.exists_minimum`, which is therefore proved here.
-* `Mechanism.mechanismLaw`, `Mechanism.failureMass`: the law of the mechanisms and the
+* `fiberWeight`, `Mechanism.failureMass`: the law of the mechanisms and the
   probability of a logical failure of the estimate.
 * `Leakage.Mech`, `Leakage.footprint`: ordinary faults at single locations and leakage events of
   a wire in a round, whose footprint is every location touching that wire for `ℓ` rounds.
@@ -83,11 +83,6 @@ noncomputable def estimate (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L 
   exact if h : ∃ (F : FaultAssignment L T) (M : Finset X), Explains fp F M ∧
       records hL (assignedRounds F) 1 = rs then
     (exists_minimum hL fp h).choose else emptyAssignment L T
-
-/-- Probability of each set of mechanisms under a finite ensemble of histories. -/
-noncomputable def mechanismLaw {Ω : Type*} [Fintype Ω] (M : Ω → Finset X) (w : Ω → ℝ)
-    (S : Finset X) : ℝ :=
-  ∑ ω with M ω = S, w ω
 
 /-- Failure of the minimum-mechanism estimate: the final data differs from the estimate by more
 than a stabilizer and a global phase. -/

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.FT.GateTeleportation
 
@@ -43,7 +44,7 @@ Section 13.5.2 (Theorem 13.6 and its proof, eqs. (13.27)–(13.30), p. 241) and 
 * `MagicTwirl.IsSpectralFamily`: a complete family of orthogonal Hermitian projectors.
 * `MagicTwirl.powAvg`, `MagicTwirl.twirlList`: averaging over the powers of one unitary, and over
   a list of unitaries.
-* `MagicTwirl.ketBra`: the rank-one operator `|ψ⟩⟨ψ|`.
+* `Matrix.pureProj`: the rank-one operator `|ψ⟩⟨ψ|`.
 * `xzMat`, `MagicTwirl.sigmaX`, `MagicTwirl.sigmaY`, `MagicTwirl.sigmaZ`,
   `MagicTwirl.sigmaSum`: single-qubit Pauli matrices on `F2 → ℂ`.
 * `MagicTwirl.faceState`, `MagicTwirl.projRPlus`, `MagicTwirl.projRMinus`: the states
@@ -314,35 +315,19 @@ theorem IsSpectralFamily.trace_mul_twirlList (hP : IsSpectralFamily P) {U : A �
     simp
   · simp
 
-/-- The rank-one operator `|ψ⟩⟨ψ|`. -/
-def ketBra (ψ : n → ℂ) : Matrix n n ℂ := vecMulVec ψ (star ψ)
-
-omit [DecidableEq n] in
-theorem ketBra_mul_ketBra (ψ φ : n → ℂ) :
-    ketBra ψ * ketBra φ = (star ψ ⬝ᵥ φ) • vecMulVec ψ (star φ) := by
-  rw [ketBra, ketBra, vecMulVec_mul_vecMulVec, vecMulVec_smul]
-
-omit [DecidableEq n] in
-/-- Compressing by `|ψ⟩⟨ψ|` multiplies it by the expectation value:
-`|ψ⟩⟨ψ| ρ |ψ⟩⟨ψ| = ⟨ψ|ρ|ψ⟩ |ψ⟩⟨ψ|`. -/
-theorem ketBra_mul_mul_ketBra (ψ : n → ℂ) (ρ : Matrix n n ℂ) :
-    ketBra ψ * ρ * ketBra ψ = (star ψ ⬝ᵥ (ρ *ᵥ ψ)) • ketBra ψ := by
-  rw [ketBra, vecMulVec_mul, vecMulVec_mul_vecMulVec, ← Matrix.dotProduct_mulVec,
-    vecMulVec_smul]
-
 /-- The projectors onto the vectors of an orthonormal basis form a complete family of
 orthogonal projectors. -/
 theorem isSpectralFamily_ketBra {ψ : ι → n → ℂ}
     (horth : ∀ i j, star (ψ i) ⬝ᵥ ψ j = if i = j then 1 else 0)
-    (hcomp : ∑ i, ketBra (ψ i) = 1) : IsSpectralFamily fun i => ketBra (ψ i) where
+    (hcomp : ∑ i, pureProj (ψ i) = 1) : IsSpectralFamily fun i => pureProj (ψ i) where
   mul_eq i j := by
-    rw [ketBra_mul_ketBra, horth]
+    rw [pureProj_mul_pureProj, horth]
     split_ifs with h
     · subst h
-      rw [one_smul, ketBra]
+      rw [one_smul, pureProj]
     · rw [zero_smul]
   conjTranspose_eq i := by
-    rw [ketBra, conjTranspose_vecMulVec, star_star]
+    rw [pureProj, conjTranspose_vecMulVec, star_star]
   sum_eq_one := hcomp
 
 /-- **Gottesman, Theorem 13.6 (twirling to a diagonal mixture).** Let `ψ i` be an orthonormal
@@ -352,18 +337,18 @@ basis, and let the unitaries `U a` satisfy `U a ψ i = λ a i ψ i` and `U a ^ m
 `ρ' = ∑ i, ⟨ψ i|ρ|ψ i⟩ |ψ i⟩⟨ψ i|`. -/
 theorem twirlList_eq_sum_ketBra {ψ : ι → n → ℂ}
     (horth : ∀ i j, star (ψ i) ⬝ᵥ ψ j = if i = j then 1 else 0)
-    (hcomp : ∑ i, ketBra (ψ i) = 1) {U : A → Matrix n n ℂ} {m : A → ℕ} {l : A → ι → ℂ}
+    (hcomp : ∑ i, pureProj (ψ i) = 1) {U : A → Matrix n n ℂ} {m : A → ℕ} {l : A → ι → ℂ}
     (hU : ∀ a i, U a *ᵥ ψ i = l a i • ψ i) (hpow : ∀ a, U a ^ m a = 1) (hm : ∀ a, 0 < m a)
     {as : List A} (hdist : ∀ i j, (∀ a ∈ as, l a i = l a j) → i = j) (ρ : Matrix n n ℂ) :
-    twirlList U m as ρ = ∑ i, (star (ψ i) ⬝ᵥ (ρ *ᵥ ψ i)) • ketBra (ψ i) := by
+    twirlList U m as ρ = ∑ i, (star (ψ i) ⬝ᵥ (ρ *ᵥ ψ i)) • pureProj (ψ i) := by
   have hP := isSpectralFamily_ketBra horth hcomp
-  have hdecomp : ∀ a, U a = ∑ i, l a i • ketBra (ψ i) := by
+  have hdecomp : ∀ a, U a = ∑ i, l a i • pureProj (ψ i) := by
     intro a
-    calc U a = U a * ∑ i, ketBra (ψ i) := by rw [hcomp, Matrix.mul_one]
-      _ = ∑ i, l a i • ketBra (ψ i) := by
+    calc U a = U a * ∑ i, pureProj (ψ i) := by rw [hcomp, Matrix.mul_one]
+      _ = ∑ i, l a i • pureProj (ψ i) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ => ?_
-        rw [ketBra, mul_vecMulVec, hU, smul_vecMulVec]
+        rw [pureProj, mul_vecMulVec, hU, smul_vecMulVec]
   have hroot : ∀ a i, l a i ^ m a = 1 := by
     intro a i
     have hpowvec : ∀ k : ℕ, U a ^ k *ᵥ ψ i = l a i ^ k • ψ i := by
@@ -382,7 +367,7 @@ theorem twirlList_eq_sum_ketBra {ψ : ι → n → ℂ}
     have h2 : (l a i ^ m a - 1) • ψ i = 0 := by rw [sub_smul, ← h1, one_smul, sub_self]
     exact sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hne)
   rw [hP.twirlList_eq_pinch hdecomp hm hroot hdist]
-  exact Finset.sum_congr rfl fun i _ => ketBra_mul_mul_ketBra (ψ i) ρ
+  exact Finset.sum_congr rfl fun i _ => pureProj_mul_mul_pureProj (ψ i) ρ
 
 /-- The averaged conjugation does not see a global phase of the unitary. -/
 theorem powAvg_smul {c : ℂ} (hc : starRingEnd ℂ c * c = 1) (U : Matrix n n ℂ) (m : ℕ)
@@ -416,9 +401,6 @@ noncomputable def _root_.MagicPolytope.sigma : Fin 3 → Matrix F2 F2 ℂ := ![s
 
 /-- The operator `X + Y + Z`, whose `±1` eigenstates are the face magic states `|R±⟩`. -/
 noncomputable def sigmaSum : Matrix F2 F2 ℂ := sigmaX + sigmaY + sigmaZ
-
-theorem xzMat_apply (x z t s : F2) :
-    xzMat x z t s = if t = s + x then (-1) ^ (z * s).val else 0 := rfl
 
 theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
   ext a c
@@ -945,10 +927,10 @@ theorem tBasis_orthonormal (i j : Bool) :
       star_tPhase, star_invSqrt2, inv_inv] <;> simp <;>
     field_simp [tPhase_ne_zero] <;> norm_num [invSqrt2_sq]
 
-theorem tBasis_complete : ∑ i, ketBra (tBasis i) = 1 := by
+theorem tBasis_complete : ∑ i, pureProj (tBasis i) = 1 := by
   rw [Fintype.sum_bool]
   ext a b
-  simp only [Matrix.add_apply, ketBra, vecMulVec_apply, tBasis, Pi.star_apply,
+  simp only [Matrix.add_apply, pureProj, vecMulVec_apply, tBasis, Pi.star_apply,
     Matrix.one_apply, RCLike.star_def]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [magicStateT_zero, magicStateT_one, magicStateTPerp_zero, magicStateTPerp_one,
@@ -962,8 +944,8 @@ noncomputable def twirlT (ρ : Matrix F2 F2 ℂ) : Matrix F2 F2 ℂ := powAvg uT
 `U = X R_{π/4}†` with probability `1/2` converts any single-qubit operator into the mixture
 `⟨T|ρ|T⟩ |T⟩⟨T| + ⟨T|ZρZ|T⟩ Z|T⟩⟨T|Z` of the `±1` eigenstates `R_{π/8} |±⟩` of `U`. -/
 theorem twirlT_eq (ρ : Matrix F2 F2 ℂ) :
-    twirlT ρ = (star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT)) • ketBra magicStateT +
-      (star magicStateTPerp ⬝ᵥ (ρ *ᵥ magicStateTPerp)) • ketBra magicStateTPerp := by
+    twirlT ρ = (star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT)) • pureProj magicStateT +
+      (star magicStateTPerp ⬝ᵥ (ρ *ᵥ magicStateTPerp)) • pureProj magicStateTPerp := by
   have h := twirlList_eq_sum_ketBra (A := Unit) tBasis_orthonormal tBasis_complete
     (U := fun _ => uT) (m := fun _ => 2) (l := fun _ b => if b then -1 else 1)
     (fun _ b => by cases b <;> simp [tBasis, uT_mulVec_magicStateT, uT_mulVec_magicStateTPerp])
@@ -978,9 +960,10 @@ theorem twirlT_eq (ρ : Matrix F2 F2 ℂ) :
   rw [add_comm]
 
 /-- `Z|T⟩⟨T|Z = |Z T⟩⟨Z T|`. -/
-theorem ketBra_magicStateTPerp : ketBra magicStateTPerp = sigmaZ * ketBra magicStateT * sigmaZ := by
+theorem pureProj_magicStateTPerp : pureProj magicStateTPerp
+    = sigmaZ * pureProj magicStateT * sigmaZ := by
   ext a b
-  simp only [ketBra, vecMulVec_apply, Matrix.mul_apply, F2.sum_eq, Pi.star_apply, sigmaZ,
+  simp only [pureProj, vecMulVec_apply, Matrix.mul_apply, F2.sum_eq, Pi.star_apply, sigmaZ,
     xzMat_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [magicStateTPerp_zero, magicStateTPerp_one, magicStateT_zero, magicStateT_one]
@@ -990,35 +973,35 @@ for any single-qubit density operator `ρ` (trace `1`) with infidelity `ε = 1 -
 `twirlT ρ = (1 - ε) |T⟩⟨T| + ε Z|T⟩⟨T|Z`: with probability `ε` a `Z` error on a perfect magic
 state. This is the input model of 15-to-1 distillation (`QRM15.logicalZErrProb`). -/
 theorem twirlT_eq_zError {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) :
-    twirlT ρ = (1 - (1 - star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT))) • ketBra magicStateT +
+    twirlT ρ = (1 - (1 - star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT))) • pureProj magicStateT +
       (1 - star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT)) •
-        (sigmaZ * ketBra magicStateT * sigmaZ) := by
+        (sigmaZ * pureProj magicStateT * sigmaZ) := by
   have htr : ρ.trace = ∑ i, star (tBasis i) ⬝ᵥ (ρ *ᵥ tBasis i) := by
-    calc ρ.trace = (ρ * ∑ i, ketBra (tBasis i)).trace := by rw [tBasis_complete, Matrix.mul_one]
+    calc ρ.trace = (ρ * ∑ i, pureProj (tBasis i)).trace := by rw [tBasis_complete, Matrix.mul_one]
       _ = ∑ i, star (tBasis i) ⬝ᵥ (ρ *ᵥ tBasis i) := by
         rw [Matrix.mul_sum, Matrix.trace_sum]
         refine Finset.sum_congr rfl fun i _ => ?_
-        rw [ketBra, Matrix.mul_vecMulVec, Matrix.trace_vecMulVec, dotProduct_comm]
+        rw [pureProj, Matrix.mul_vecMulVec, Matrix.trace_vecMulVec, dotProduct_comm]
   rw [Fintype.sum_bool, hρ] at htr
   simp only [tBasis] at htr
-  rw [twirlT_eq, ← ketBra_magicStateTPerp, sub_sub_cancel]
+  rw [twirlT_eq, ← pureProj_magicStateTPerp, sub_sub_cancel]
   congr 2
   linear_combination -htr
 
 /-- `tr (|ψ⟩⟨ψ| M) = ⟨ψ|M|ψ⟩`. -/
 theorem trace_ketBra_mul (ψ : F2 → ℂ) (M : Matrix F2 F2 ℂ) :
-    (ketBra ψ * M).trace = star ψ ⬝ᵥ (M *ᵥ ψ) := by
-  rw [ketBra, vecMulVec_mul, trace_vecMulVec, dotProduct_comm, ← Matrix.dotProduct_mulVec]
+    (pureProj ψ * M).trace = star ψ ⬝ᵥ (M *ᵥ ψ) := by
+  rw [pureProj, vecMulVec_mul, trace_vecMulVec, dotProduct_comm, ← Matrix.dotProduct_mulVec]
 
 /-- The `T`-type twirl preserves the fidelity `⟨T|ρ|T⟩` (Gottesman, Theorem 13.6). -/
 theorem fidelity_twirlT (ρ : Matrix F2 F2 ℂ) :
-    (ketBra magicStateT * twirlT ρ).trace = (ketBra magicStateT * ρ).trace := by
+    (pureProj magicStateT * twirlT ρ).trace = (pureProj magicStateT * ρ).trace := by
   have hP := isSpectralFamily_ketBra tBasis_orthonormal tBasis_complete
-  have e0 : ketBra magicStateT * ketBra magicStateT = ketBra magicStateT := hP.mul_self false
-  have e1 : ketBra magicStateT * ketBra magicStateTPerp = 0 :=
+  have e0 : pureProj magicStateT * pureProj magicStateT = pureProj magicStateT := hP.mul_self false
+  have e1 : pureProj magicStateT * pureProj magicStateTPerp = 0 :=
     hP.mul_of_ne (i := false) (j := true) (by decide)
-  have htr : (ketBra magicStateT).trace = 1 := by
-    rw [ketBra, trace_vecMulVec, dotProduct_comm, star_magicStateT_dotProduct]
+  have htr : (pureProj magicStateT).trace = 1 := by
+    rw [pureProj, trace_vecMulVec, dotProduct_comm, star_magicStateT_dotProduct]
   rw [twirlT_eq, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, e0, e1, smul_zero, add_zero,
     Matrix.trace_smul, htr, smul_eq_mul, mul_one, trace_ketBra_mul]
 

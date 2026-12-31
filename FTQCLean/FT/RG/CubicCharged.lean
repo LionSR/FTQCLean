@@ -33,7 +33,7 @@ it alone. -/
 theorem not_neutral_single (hL4 : 4 ≤ L) {Λ : ℕ} (hL : 3 * Λ + 3 ≤ L) (c : V L) :
     ¬ (cubicCode L hL4).Neutral Λ {c} := by
   rintro ⟨O, hO, hOd⟩
-  replace hO : H O = LogBarrier.ind {c} := hO
+  replace hO : H O = F2.indicator {c} := hO
   obtain ⟨a, ha⟩ := exists_corner_of_diam hL4 (by omega) hOd
   have hu : ∀ m, (pre a O).1.coeff m ≠ 0 → ∀ j, m j ≤ Λ := fun m hm j =>
     preC_box (ℓ := fun _ => Λ) (fun _ => by omega) (fun v hv => ha (0, v) hv) hm j
@@ -43,7 +43,7 @@ theorem not_neutral_single (hL4 : 4 ≤ L) {Λ : ℕ} (hL : 3 * Λ + 3 ≤ L) (c
   have hHσ : ∀ c', H O c' = σ.coeff (rel a c') := H_eq_coeff (Λ := Λ) (by omega) ha
   have hc1 : σ.coeff (rel a c) = 1 := by
     rw [← hHσ, hO]
-    simp [LogBarrier.ind]
+    simp [F2.indicator]
   have hσ : σ = MvPolynomial.monomial (rel a c) 1 := by
     ext n
     rw [MvPolynomial.coeff_monomial]
@@ -60,7 +60,7 @@ theorem not_neutral_single (hL4 : 4 ≤ L) {Λ : ℕ} (hL : 3 * Λ + 3 ≤ L) (c
       have hmem : a + toV n = c := by
         by_contra hne
         rw [← h1] at hn
-        simp [LogBarrier.ind, hne] at hn
+        simp [F2.indicator, hne] at hn
       have : rel a c = n := by rw [← hmem, hrel]
       rw [ite_eq_left this, ← this, hc1]
   have := phi_syn (pre a O).1 (pre a O).2

@@ -477,14 +477,14 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
   · refine (AdaptiveRun.sum_abs_mean_strategy_le hτ hw.nonneg hw.sum_eq_one
       (fun κ h0 h1 => h d hd hw (adv := κ) h0 h1) ha0 ha1 run (fun Φ e r t => by
         rw [hr1 Φ e r t]
-        exact wordMat_mem _) (E.mem []) (E.sqNorm_state []) (fun v => sq_nonneg _) (sum_ket0 L)
+        exact wordMat_mem _) (E.mem []) (E.vecNormSq_state []) (fun v => sq_nonneg _) (sum_ket0 L)
         fun Φ e => hlaw _ _ (hr1 Φ e) (hr2 Φ e)).trans (by linarith)
   · obtain ⟨R, hR1, hR2⟩ := (hc2 fun _ => 0).1 (isCausal_const 0)
     rw [← hR2]
     exact exists_isJointLaw hΦ hc1 R hR1 _ st
   · have hbad := (sum_exists_fails_le (facWord V E.blockWord) k k hw hp0 hp1).trans hfail
     have hbad' := sum_exists_bad_le (fun κ h0 h1 => h d hd hw (adv := κ) h0 h1)
-    refine sum_abs_mean_joint_le hτ (fun x => wordMat_mem _) (E.mem []) (E.sqNorm_state [])
+    refine sum_abs_mean_joint_le hτ (fun x => wordMat_mem _) (E.mem []) (E.vecNormSq_state [])
       (fun v => sq_nonneg _) (sum_ket0 L) hlaw hw.nonneg hw.sum_eq_one ?_ ha0 ha1 st hP hP1 hJ
     refine le_trans ?_ ((add_le_add hbad hbad').trans (add_halves ε).le)
     rw [← sum_add_distrib]

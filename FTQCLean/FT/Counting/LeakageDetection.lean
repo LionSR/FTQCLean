@@ -116,7 +116,7 @@ theorem detection_law (hp : 0 ≤ p) (hp' : p < 1) (hu : 0 ≤ μ)
 /-- The actual set of starts has exactly the independent mechanism
 law on the original circuit. -/
 theorem active_law (hp : 0 ≤ p) (hp' : p < 1) (hu : 0 ≤ μ) :
-    Mechanism.mechanismLaw (active (L := L) (T := T))
+    fiberWeight (active (L := L) (T := T))
       (faultWeight (rates 0 (seen p μ) (unseen p μ))) = faultWeight (rate 0 p) := by
   let G (x : Mech L T) := ({(false,x),(true,x)} : Finset (Bool × Mech L T))
   have he : active = hitBlocks G := by

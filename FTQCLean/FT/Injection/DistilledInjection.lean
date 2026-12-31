@@ -193,11 +193,11 @@ theorem wrongWeight_nonneg {ω : Matrix F2 F2 ℂ} (hω : ω.PosSemidef) : 0 ≤
 theorem trace_eq_add_wrongWeight (ω : Matrix F2 F2 ℂ) :
     ω.trace.re = (star magicStateT ⬝ᵥ (ω *ᵥ magicStateT)).re + wrongWeight ω := by
   have h1 : ω.trace = ∑ i, star (tBasis i) ⬝ᵥ (ω *ᵥ tBasis i) := by
-    calc ω.trace = (ω * ∑ i, ketBra (tBasis i)).trace := by rw [tBasis_complete, Matrix.mul_one]
+    calc ω.trace = (ω * ∑ i, pureProj (tBasis i)).trace := by rw [tBasis_complete, Matrix.mul_one]
       _ = _ := by
         rw [Matrix.mul_sum, trace_sum]
         refine sum_congr rfl fun i _ => ?_
-        rw [ketBra, mul_vecMulVec, trace_vecMulVec, dotProduct_comm]
+        rw [pureProj, mul_vecMulVec, trace_vecMulVec, dotProduct_comm]
   rw [h1, Fintype.sum_bool, Complex.add_re, add_comm]
   rfl
 
@@ -455,8 +455,8 @@ theorem distilled_injection {m T n S r : ℕ} {p : ℝ} (hp : 0 < p) (hp0 : p �
     {ψ : (Qubit m T → F2) → ℂ}
     (hψ : ψ = cornerKet m T (Real.cos (Real.pi / 8) : ℝ) (Real.sin (Real.pi / 8) : ℝ))
     {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1)
-    (hX : (qubitX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
-    (hZ : (qubitZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
+    (hX : (FinTwo.pauliX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
+    (hZ : (FinTwo.pauliZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
     {I : Type} [Fintype I] [DecidableEq I] {β : I → CheckBasis} (hn : 1 ≤ n)
     {dec : ∀ i, Decoder (problem (β i) n S)} (hdec : ∀ i, IsMatchingDecoder p p (dec i))
     {out : BlockFaults β n S → Matrix F2 F2 ℂ}

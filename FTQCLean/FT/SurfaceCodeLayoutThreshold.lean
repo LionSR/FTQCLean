@@ -61,7 +61,7 @@ theorem uniform_threshold :
           (M : Marks Ω K r n k) (x : Logical.Bits n),
           (∀ ω : Ω, Realized path M x hk P ω T) ∧
           ∀ (μ : Ω → ℝ) (p : Space K r n k → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ rate) →
             let actual := outputLaw path M x hk P μ
             let ideal := P.law (Logical.ket x)

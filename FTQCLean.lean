@@ -242,7 +242,15 @@ import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
 import FTQCLean.FT.Threshold.CorrelatedThreshold
+import FTQCLean.ForMathlib.Fintype.Enumeration
+import FTQCLean.ForMathlib.NumberTheory.Elementary
+import FTQCLean.ForMathlib.Matrix.PureState
+import FTQCLean.ForMathlib.NumberTheory.PowChar
 import FTQCLean.ForMathlib.Probability.DominatedMixture
+import FTQCLean.ForMathlib.Probability.FiniteWeight
+import FTQCLean.Pauli.Matrix.FinTwo
+import FTQCLean.Quantum.Register.QubitOp
+import FTQCLean.Quantum.Register.TensorSum
 import FTQCLean.Stabilizer.FieldSingleton
 import FTQCLean.Stabilizer.FieldPropagation
 import FTQCLean.Stabilizer.QuantumMDSLength
@@ -3049,6 +3057,7 @@ import FTQCLean.ForMathlib.Analysis.BinaryPinsker
 import FTQCLean.ForMathlib.Analysis.RareEntropy
 import FTQCLean.ForMathlib.Analysis.FiniteCLT
 import FTQCLean.ForMathlib.Analysis.NormalTail
+import FTQCLean.ForMathlib.Analysis.PiDivEight
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Reliability
 import FTQCLean.FT.Assumptions.DephasingStorage

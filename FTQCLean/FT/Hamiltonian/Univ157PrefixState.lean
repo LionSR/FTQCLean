@@ -46,15 +46,15 @@ variable {Out : Type}
 section Words
 
 /-- The word of seven bits of a configuration on a block. -/
-def wdB {B : Type} (y : B × Fin 7 → F2) (b : B) : W7 := fun i => boolOf (y (b, i))
+def wdB {B : Type} (y : B × Fin 7 → F2) (b : B) : W7 := fun i => F2.toBool (y (b, i))
 
 /-- The word of a block without bits. -/
 theorem wdB_eq_zero {B : Type} {y : B × Fin 7 → F2} {b : B} :
     wdB y b = 0 ↔ ∀ i, y (b, i) = 0 := by
   refine ⟨fun h i => ?_, fun h => funext fun i => ?_⟩
-  · rw [← bf_boolOf (y (b, i))]
+  · rw [← F2.ofBool_decide (y (b, i))]
     exact congrArg F2.ofBool (congrFun h i)
-  · change boolOf (y (b, i)) = false
+  · change F2.toBool (y (b, i)) = false
     rw [h i]
     rfl
 
@@ -62,7 +62,7 @@ theorem wdB_eq_zero {B : Type} {y : B × Fin 7 → F2} {b : B} :
 theorem wdB_add {B : Type} (y : B × Fin 7 → F2) (x : B → W7) (b : B) :
     wdB (y + fun r => F2.ofBool (x r.1 r.2)) b = wdB y b + x b := by
   funext i
-  change boolOf (y (b, i) + F2.ofBool (x b i)) = boolOf (y (b, i)) + x b i
+  change F2.toBool (y (b, i) + F2.ofBool (x b i)) = F2.toBool (y (b, i)) + x b i
   generalize y (b, i) = a
   generalize x b i = c
   revert a c
@@ -477,9 +477,9 @@ theorem preSt_clrB (hι : Function.Injective ι) (h : PrepFirstS (Set.range ι) 
   rw [zero_dotProduct, F2.sign_zero, one_mul] at e3
   refine Eq.trans (congrArg (preSt E ι s) (funext fun q => ?_)) e3
   change (if _ then (0 : F2) else y q) = y q + F2.ofBool (x q.1 q.2)
-  have hself : ∀ a : F2, a + F2.ofBool (boolOf a) = 0 := by decide
+  have hself : ∀ a : F2, a + F2.ofBool (F2.toBool a) = 0 := by decide
   by_cases hq : ∃ r, q.1 = copyB _ _ _ r ∨ q.1 = regB _ _ ι r
-  · have e4 : x q.1 q.2 = boolOf (y q) := congrFun (ite_eq_left hq) q.2
+  · have e4 : x q.1 q.2 = F2.toBool (y q) := congrFun (ite_eq_left hq) q.2
     rw [e4, hself]
     refine ite_eq_left ?_
     obtain ⟨r, hr | hr⟩ := hq

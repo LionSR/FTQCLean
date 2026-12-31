@@ -590,7 +590,7 @@ theorem robustness_eq_of_unitary_schmidt {U : Matrix (A × B) (A × B) ℂ}
     · subst hjk; simp only [↓reduceIte, ← hsqB]; field_simp
     · simp [hjk]
   let ψ : (A × A) × (B × B) → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
-  have hchoi_eq : choiState (krausOp U) = pureMat ψ := by
+  have hchoi_eq : choiState (krausOp U) = pureProj ψ := by
     rw [choiState_krausOp]
     have hopVec : opVec U =
         (((Real.sqrt (Fintype.card A : ℝ) : ℝ) : ℂ) *
@@ -602,7 +602,7 @@ theorem robustness_eq_of_unitary_schmidt {U : Matrix (A × B) (A × B) ℂ}
       field_simp
     rw [hopVec]
     ext p q
-    simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
+    simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
       smul_eq_mul, Complex.star_def, map_mul, Complex.conj_ofReal]
     calc (Fintype.card A * Fintype.card B : ℂ)⁻¹ *
           ((↑(Real.sqrt ↑(Fintype.card A)) * ↑(Real.sqrt ↑(Fintype.card B))) * ψ p *
@@ -622,13 +622,13 @@ theorem robustness_eq_of_unitary_schmidt {U : Matrix (A × B) (A × B) ℂ}
     rw [hchoi_eq]; exact globalStateRob_pure_eq hs hs2 he hf
   have hTP := isTP_krausOp_of_unitary hU
   have hprod_marg : ∀ j k : κ,
-      refMarg (pureMat (tvec (e j) (f k))) =
+      refMarg (pureProj (tvec (e j) (f k))) =
         ((Fintype.card A * Fintype.card B : ℂ)⁻¹) • 1 := by
     intro j k
-    have hprod_choi : pureMat (tvec (e j) (f k)) = choiState (krausOp (UA j ⊗ₖ UB k)) := by
-      rw [choiState_krausOp_kronecker, pureMat_tvec]
+    have hprod_choi : pureProj (tvec (e j) (f k)) = choiState (krausOp (UA j ⊗ₖ UB k)) := by
+      rw [choiState_krausOp_kronecker, pureProj_tvec]
       ext p q
-      simp only [kroneckerMap_apply, Matrix.smul_apply, pureMat, vecMulVec_apply, e, f,
+      simp only [kroneckerMap_apply, Matrix.smul_apply, pureProj, vecMulVec_apply, e, f,
         Pi.smul_apply, Pi.star_apply, smul_eq_mul, Complex.star_def, map_mul, map_inv₀,
         Complex.conj_ofReal]
       rw [← hsqA, ← hsqB]; field_simp
@@ -637,8 +637,8 @@ theorem robustness_eq_of_unitary_schmidt {U : Matrix (A × B) (A × B) ℂ}
       (isTP_krausOp_of_unitary (kronecker_mem_unitaryGroup (hUA_u j) (hUB_u k)))
   have hexpl := explicit_mix_mem_sep_pure hs hs2 he hf
   let σ : Matrix ((A × A) × (B × B)) ((A × A) × (B × B)) ℂ :=
-    if t = 0 then pureMat ψ
-    else (1 / t) • ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureMat (tvec (e j) (f k))
+    if t = 0 then pureProj ψ
+    else (1 / t) • ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (tvec (e j) (f k))
   have ht0 : 0 ≤ t := hexpl.1
   have hσ_sep : σ ∈ VidalTarrach.Sep (A × A) (B × B) := hexpl.2.1
   have hmix_sep : mix (choiState (krausOp U)) σ t ∈ VidalTarrach.Sep (A × A) (B × B) := by

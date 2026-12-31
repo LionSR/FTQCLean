@@ -885,7 +885,7 @@ private theorem word_allocated (α : W) (ha : Function.Injective α) (h₀ : ∀
     refine ⟨b, Finset.mem_toList.mpr (Finset.mem_univ b), ?_⟩
     apply List.mem_append_left
     apply List.mem_append_left
-    exact List.mem_map.mpr ⟨i, by simp [ElementaryReplacement.coordinates], rfl⟩
+    exact List.mem_map.mpr ⟨i, by simp [Fintype.univList], rfl⟩
   · dsimp only [a]
     split <;> rfl
 

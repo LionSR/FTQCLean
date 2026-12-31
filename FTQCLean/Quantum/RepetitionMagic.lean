@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Combinatorics.Bonami
 import Mathlib
 import FTQCLean.Binary.F2
 
@@ -317,27 +318,27 @@ noncomputable def out (a : ℝ) (e s : Fin n → Bool) (α β : Bool) : ℂ :=
 
 /-- The number of qubits with `s i = false` and `true`. -/
 def kf (s : Fin n → Bool) : ℕ := (univ.filter fun i => s i = false).card
-def kt (s : Fin n → Bool) : ℕ := (univ.filter fun i => s i = true).card
 
-theorem kf_add_kt (s : Fin n → Bool) : kf s + kt s = n := by
-  rw [kf, kt, ← Finset.card_union_of_disjoint]
+theorem kf_add_kt (s : Fin n → Bool) : kf s + Bonami.wt s = n := by
+  rw [kf, Bonami.wt, Fintype.trueSet, ← Finset.card_union_of_disjoint]
   · convert Finset.card_univ (α := Fin n) using 2
     · ext i; cases s i <;> simp
     · simp
   · rw [Finset.disjoint_filter]; intro i _ h; simp [h]
 
 theorem prod_bool (s : Fin n → Bool) (A B : ℂ) :
-    ∏ i, (if s i then A else B) = B ^ kf s * A ^ kt s := by
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, mul_comm, kf, kt]
+    ∏ i, (if s i then A else B) = B ^ kf s * A ^ Bonami.wt s := by
+  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, mul_comm, kf, Bonami.wt,
+      Fintype.trueSet]
   congr 2
 
 theorem out_ff (a : ℝ) (e s : Fin n → Bool) :
-    out a e s false false = (((1 + a) / 2) ^ kf s * ((1 - a) / 2) ^ kt s : ℝ) := by
+    out a e s false false = (((1 + a) / 2) ^ kf s * ((1 - a) / 2) ^ Bonami.wt s : ℝ) := by
   simp only [out, rho, Bool.xor_false, ent, ↓reduceIte]
   rw [prod_bool]; push_cast; ring
 
 theorem out_tt (a : ℝ) (e s : Fin n → Bool) :
-    out a e s true true = (((1 - a) / 2) ^ kf s * ((1 + a) / 2) ^ kt s : ℝ) := by
+    out a e s true true = (((1 - a) / 2) ^ kf s * ((1 + a) / 2) ^ Bonami.wt s : ℝ) := by
   simp only [out, rho, Bool.xor_true, ent, ↓reduceIte]
   have : ∀ i ∈ univ, (if (!s i) = true then ((1 : ℂ) - a) / 2 else (1 + a) / 2) =
       if s i then ((1 : ℂ) + a) / 2 else (1 - a) / 2 := fun i _ => by cases s i <;> simp
@@ -391,10 +392,11 @@ theorem abs_re_add_abs_im (z : ℂ) : |z.re| + |z.im| ≤ √2 * ‖z‖ := by
 
 /-- The trace of the output: `(P + Q)/2^n`. -/
 theorem tr_eq (a : ℝ) (e s : Fin n → Bool) :
-    tr a e s = ((1 + a) ^ kf s * (1 - a) ^ kt s + (1 - a) ^ kf s * (1 + a) ^ kt s) / 2 ^ n := by
+    tr a e s = ((1 + a) ^ kf s * (1 - a) ^ Bonami.wt s + (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s) / 2
+        ^ n := by
   have hk := kf_add_kt s
   rw [tr, out_ff, out_tt, ← Complex.ofReal_add, Complex.ofReal_re, div_pow, div_pow,
-    div_pow, div_pow, show (2 : ℝ) ^ n = 2 ^ kf s * 2 ^ kt s by rw [← pow_add, hk]]
+    div_pow, div_pow, show (2 : ℝ) ^ n = 2 ^ kf s * 2 ^ Bonami.wt s by rw [← pow_add, hk]]
   field_simp
 
 /-- The off-diagonal entry of the output has norm `W/2^n`. -/
@@ -410,8 +412,8 @@ theorem norm_out_eq (a : ℝ) (h0 : 0 ≤ a) (e s : Fin n → Bool) :
 `Q = (1 − a)^k (1 + a)^l`, `W = (√2 a)^n` (`k`, `l` the numbers of `false` and `true` in `s`):
 `|v_z| = |P − Q|/(P + Q)`, `|v_x|, |v_y| ≤ 2 W/(P + Q)` and `|v_x| + |v_y| ≤ 2 √2 W/(P + Q)`. -/
 theorem bloch_bounds (a : ℝ) (h0 : 0 ≤ a) (h1 : a < 1) (e s : Fin n → Bool) :
-    let P := (1 + a) ^ kf s * (1 - a) ^ kt s
-    let Q := (1 - a) ^ kf s * (1 + a) ^ kt s
+    let P := (1 + a) ^ kf s * (1 - a) ^ Bonami.wt s
+    let Q := (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s
     let W := (√2 * a) ^ n
     |bz a e s| = |P - Q| / (P + Q) ∧ |bx a e s| ≤ 2 * W / (P + Q) ∧
       |by' a e s| ≤ 2 * W / (P + Q) ∧ |bx a e s| + |by' a e s| ≤ 2 * √2 * W / (P + Q) := by
@@ -466,13 +468,14 @@ theorem no_edge (hn : 1 ≤ n) {a : ℝ} (h0 : 0 ≤ a) (ha : a ≤ √2 - 1) (e
   have h1 := one_sub_pos a ha
   obtain ⟨hz, hx, hy, hxy⟩ := bloch_bounds a h0 (by linarith) e s
   have hk := kf_add_kt s
-  have hN : 0 < (1 + a) ^ kf s * (1 - a) ^ kt s + (1 - a) ^ kf s * (1 + a) ^ kt s := by
+  have hN :
+      0 < (1 + a) ^ kf s * (1 - a) ^ Bonami.wt s + (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s := by
     positivity
-  have hax := core_axis h0 ha (kf s) (kt s)
-  have hdg := core_diag h0 ha (kf s) (kt s) (by omega)
+  have hax := core_axis h0 ha (kf s) (Bonami.wt s)
+  have hdg := core_diag h0 ha (kf s) (Bonami.wt s) (by omega)
   rw [hk] at hax hdg
-  set N := (1 + a) ^ kf s * (1 - a) ^ kt s + (1 - a) ^ kf s * (1 + a) ^ kt s
-  set D := |(1 + a) ^ kf s * (1 - a) ^ kt s - (1 - a) ^ kf s * (1 + a) ^ kt s|
+  set N := (1 + a) ^ kf s * (1 - a) ^ Bonami.wt s + (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s
+  set D := |(1 + a) ^ kf s * (1 - a) ^ Bonami.wt s - (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s|
   have hsum : 2 * (√2 * a) ^ n / N + D / N ≤ 1 := by
     rw [← add_div]; exact (div_le_one hN).2 hax
   rw [hz]
@@ -487,12 +490,13 @@ theorem no_gain (hn : 1 ≤ n) {a : ℝ} (h3 : 1 / 3 ≤ a) (ha : a ≤ √2 - 1
   have h1 := one_sub_pos a ha
   obtain ⟨hz, -, -, hxy⟩ := bloch_bounds a h0 (by linarith) e s
   have hk := kf_add_kt s
-  have hN : 0 < (1 + a) ^ kf s * (1 - a) ^ kt s + (1 - a) ^ kf s * (1 + a) ^ kt s := by
+  have hN :
+      0 < (1 + a) ^ kf s * (1 - a) ^ Bonami.wt s + (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s := by
     positivity
-  have hT := core_T h0 ha h3 (kf s) (kt s) (by omega)
+  have hT := core_T h0 ha h3 (kf s) (Bonami.wt s) (by omega)
   rw [hk] at hT
-  set N := (1 + a) ^ kf s * (1 - a) ^ kt s + (1 - a) ^ kf s * (1 + a) ^ kt s
-  set D := |(1 + a) ^ kf s * (1 - a) ^ kt s - (1 - a) ^ kf s * (1 + a) ^ kt s|
+  set N := (1 + a) ^ kf s * (1 - a) ^ Bonami.wt s + (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s
+  set D := |(1 + a) ^ kf s * (1 - a) ^ Bonami.wt s - (1 - a) ^ kf s * (1 + a) ^ Bonami.wt s|
   have hsum : 2 * √2 * (√2 * a) ^ n / N + D / N ≤ 3 * a := by
     rw [← add_div]; exact (div_le_iff₀ hN).2 hT
   rw [hz]
@@ -524,7 +528,7 @@ theorem edge_sharp (m : ℕ) (hm : 1 ≤ m) {a : ℝ} (ha : √2 - 1 < a) (h1 : 
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   have h0 : 0 ≤ a := by linarith
   have hkf : kf f = 2 * m := by simp [kf, f]
-  have hkt : kt f = 0 := by simp [kt, f]
+  have hkt : Bonami.wt f = 0 := by simp [Bonami.wt, Fintype.trueSet, f]
   obtain ⟨hz, -, -, -⟩ := bloch_bounds a h0 h1 f f
   simp only [hkf, hkt, pow_zero, mul_one] at hz
   have htr := tr_eq a f f

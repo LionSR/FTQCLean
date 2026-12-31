@@ -482,8 +482,8 @@ theorem pec_layers_lower_bound [Nonempty ι] {p : ℝ} (hp : 0 ≤ p) (hp34 : p 
     (hN : ∀ i, (N i).IsTP) (hγ : 0 < gamma c) {q : κ → Ω → ℝ} (hq1 : ∀ i, ∑ ω, q i ω = 1)
     {f : Ω → ℝ} (hf : ∀ ω, f ω ^ 2 = 1) {Ns : ℕ} (hNs : 0 < Ns) :
     (1 - 4 * p / 3)⁻¹ ^ (Fintype.card ι * L) ≤ gamma c ∧
-      ((1 - 4 * p / 3)⁻¹ ^ (2 * (Fintype.card ι * L)) - (∑ i, c i * mean (q i) f) ^ 2) / Ns ≤
-        variance (prodWeight (pecWeight c q) Ns) (sampleMean (pecEstimator c f) Ns) := by
+      ((1 - 4 * p / 3)⁻¹ ^ (2 * (Fintype.card ι * L)) - (∑ i, c i * (q i ⬝ᵥ f)) ^ 2) / Ns ≤
+        variance (DiscreteEntropy.iid (pecWeight c q)) (sampleMean (pecEstimator c f) Ns) := by
   have h1 := inv_pow_le_diamondNorm hp hp34 L hΨ
   have h0 : 0 ≤ (1 - 4 * p / 3)⁻¹ ^ (Fintype.card ι * L) := by
     have : 0 < 1 - 4 * p / 3 := by linarith
@@ -534,19 +534,18 @@ end Layers
 
 section Tight
 
-/-- The projector `|c⟩⟨c|` of one qubit. -/
-noncomputable def zProj (c : ZMod 2) : Matrix (ZMod 2) (ZMod 2) ℂ := Matrix.single c c 1
-
 /-- **Measuring `Z` and rescaling by `λ⁻¹` is an unbiased estimator of `⟨Z⟩` under depolarizing
 noise**, with range exactly `λ⁻¹`: the range bound `inv_le_of_unbiased` is attained for one
 qubit and one layer. -/
 theorem rescaled_estimator_unbiased {p : ℝ} (hp : 0 ≤ p) (hp34 : p < 3 / 4)
     (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     ∑ c, (if c = 0 then (depolLam p)⁻¹ else -(depolLam p)⁻¹) *
-        outcomeProb (depolarizingChannel p).map zProj ρ c = (pauliZ * ρ).trace.re := by
+        outcomeProb (depolarizingChannel p).map (fun b => Matrix.single b b 1) ρ c =
+          (pauliZ * ρ).trace.re := by
   have hlam : depolLam p ≠ 0 := by rw [depolLam]; linarith
   have h01 : (1 : ZMod 2) ≠ 0 := by decide
-  simp only [outcomeProb, zProj, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_eq,
+  simp only [outcomeProb, Matrix.single_apply, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
+    F2.sum_eq,
     map_depolarizingChannel_eq hp (by linarith)]
   simp [h01, pauliZ, Complex.mul_re]
   field_simp

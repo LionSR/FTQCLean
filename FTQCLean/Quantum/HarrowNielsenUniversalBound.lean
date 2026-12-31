@@ -590,7 +590,7 @@ theorem unitary_robustness_chain_and_universal_bound {A B : Type*}
   have hst_nn : 0 ≤ stateRob (choiState (krausOp U)) :=
     Real.sInf_nonneg (fun _ h => h.1)
   have hchoi_pure : ∃ ψ : (A × A) × (B × B) → ℂ,
-      star ψ ⬝ᵥ ψ = 1 ∧ choiState (krausOp U) = pureMat ψ := by
+      star ψ ⬝ᵥ ψ = 1 ∧ choiState (krausOp U) = pureProj ψ := by
     set dA : ℝ := (Fintype.card A : ℝ)
     set dB : ℝ := (Fintype.card B : ℝ)
     have hD_pos : 0 < dA * dB := by
@@ -628,7 +628,7 @@ theorem unitary_robustness_chain_and_universal_bound {A B : Type*}
         ← mul_inv, hsq, inv_mul_cancel₀ hD_ne]
     · rw [choiState_krausOp]
       ext p q
-      simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, ψ, Pi.smul_apply, Pi.star_apply,
+      simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, ψ, Pi.smul_apply, Pi.star_apply,
         smul_eq_mul, Complex.star_def, map_mul, map_inv₀, Complex.conj_ofReal]
       have hinv : ((Real.sqrt (dA * dB) : ℝ) : ℂ)⁻¹ * ((Real.sqrt (dA * dB) : ℝ) : ℂ)⁻¹ =
           ((Fintype.card A : ℂ) * (Fintype.card B : ℂ))⁻¹ := by
@@ -863,7 +863,7 @@ theorem blockDiagGate_orth_robustness_eq {A B : Type*} [Fintype A] [Fintype B]
       Real.sq_sqrt hdA_pos.le]
     exact mul_inv_cancel₀ hdA_pos.ne'
   let ψ : (A × A) × (B × B) → ℂ := ∑ a : A, (s a : ℂ) • tvec (e a) (f a)
-  have hchoi : choiState (krausOp (blockDiagGate V)) = pureMat ψ := by
+  have hchoi : choiState (krausOp (blockDiagGate V)) = pureProj ψ := by
     rw [choiState_krausOp]
     have hop : opVec (blockDiagGate V) =
         (((Real.sqrt dA : ℝ) : ℂ) * ((Real.sqrt dB : ℝ) : ℂ)) • ψ := by
@@ -885,7 +885,7 @@ theorem blockDiagGate_orth_robustness_eq {A B : Type*} [Fintype A] [Fintype B]
         simp [h1, hne_p]
     rw [hop]
     ext p q
-    simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
+    simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
       smul_eq_mul, Complex.star_def, map_mul, Complex.conj_ofReal]
     have hsqA : ((Real.sqrt dA : ℝ) : ℂ) * ((Real.sqrt dA : ℝ) : ℂ) = (dA : ℂ) := by
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt hdA_pos.le]

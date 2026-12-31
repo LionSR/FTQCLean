@@ -189,35 +189,35 @@ omit [Fintype D] [DecidableEq D] in
 /-- **A `CNOT` between two ancillas.** -/
 theorem cnot_mul_ket_off {a b : V} (hab : a ≠ b) (ha : a ∉ Set.range d) (hb : b ∉ Set.range d)
     (z : V → F2) (T : Matrix (D → F2) J ℂ) :
-    DepthOne.permM (cnotMap a b) * ket d z T = ket d (cnotMap a b z) T := by
+    DepthOne.permM (F2.cnotMap a b) * ket d z T = ket d (F2.cnotMap a b z) T := by
   classical
   ext σ j
-  rw [permM_mul_apply (cnotMap_involutive hab), ket_apply, ket_apply]
-  have h1 : (∀ v, v ∉ Set.range d → cnotMap a b σ v = z v) ↔
-      ∀ v, v ∉ Set.range d → σ v = cnotMap a b z v := by
+  rw [permM_mul_apply (F2.cnotMap_cnotMap hab), ket_apply, ket_apply]
+  have h1 : (∀ v, v ∉ Set.range d → F2.cnotMap a b σ v = z v) ↔
+      ∀ v, v ∉ Set.range d → σ v = F2.cnotMap a b z v := by
     refine ⟨fun h v hv => ?_, fun h v hv => ?_⟩
     · have hba := h a ha
-      rw [cnotMap, Function.update_of_ne hab] at hba
+      rw [F2.cnotMap, Function.update_of_ne hab] at hba
       have hv' := h v hv
       by_cases hvb : v = b
       · subst hvb
-        rw [cnotMap, Function.update_self] at hv'
-        rw [cnotMap, Function.update_self, ← hv', ← hba, add_assoc, CharTwo.add_self_eq_zero,
+        rw [F2.cnotMap, Function.update_self] at hv'
+        rw [F2.cnotMap, Function.update_self, ← hv', ← hba, add_assoc, CharTwo.add_self_eq_zero,
           add_zero]
-      · rw [cnotMap, Function.update_of_ne hvb] at hv' ⊢
+      · rw [F2.cnotMap, Function.update_of_ne hvb] at hv' ⊢
         exact hv'
     · have hba := h a ha
-      rw [cnotMap, Function.update_of_ne hab] at hba
+      rw [F2.cnotMap, Function.update_of_ne hab] at hba
       have hv' := h v hv
       by_cases hvb : v = b
       · subst hvb
-        rw [cnotMap, Function.update_self] at hv'
-        rw [cnotMap, Function.update_self, hv', hba, add_assoc, CharTwo.add_self_eq_zero,
+        rw [F2.cnotMap, Function.update_self] at hv'
+        rw [F2.cnotMap, Function.update_self, hv', hba, add_assoc, CharTwo.add_self_eq_zero,
           add_zero]
-      · rw [cnotMap, Function.update_of_ne hvb] at hv' ⊢
+      · rw [F2.cnotMap, Function.update_of_ne hvb] at hv' ⊢
         exact hv'
-  have h2 : (fun x => cnotMap a b σ (d x)) = fun x => σ (d x) := funext fun x => by
-    rw [cnotMap, Function.update_of_ne fun h => hb ⟨x, h⟩]
+  have h2 : (fun x => F2.cnotMap a b σ (d x)) = fun x => σ (d x) := funext fun x => by
+    rw [F2.cnotMap, Function.update_of_ne fun h => hb ⟨x, h⟩]
   rw [h2]
   exact ite_congr (propext h1) (fun _ => rfl) fun _ => rfl
 
@@ -237,23 +237,23 @@ theorem toMatrix_mul_apply (P : Pauli D) (T : Matrix (D → F2) J ℂ) (σ : D �
 `1`. -/
 theorem cnot_mul_ket_on {a : V} (ha : a ∉ Set.range d) (x : D) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
-    DepthOne.permM (cnotMap a (d x)) * ket d z T =
+    DepthOne.permM (F2.cnotMap a (d x)) * ket d z T =
       ket d z (toMatrix (GenPauli.ofX (Pi.single x (z a)) : Pauli D) * T) := by
   classical
   have hab : a ≠ d x := fun h => ha ⟨x, h.symm⟩
   ext σ j
-  rw [permM_mul_apply (cnotMap_involutive hab), ket_apply, ket_apply]
-  have h1 : (∀ v, v ∉ Set.range d → cnotMap a (d x) σ v = z v) ↔
+  rw [permM_mul_apply (F2.cnotMap_cnotMap hab), ket_apply, ket_apply]
+  have h1 : (∀ v, v ∉ Set.range d → F2.cnotMap a (d x) σ v = z v) ↔
       ∀ v, v ∉ Set.range d → σ v = z v :=
     forall₂_congr fun v hv => by
-      rw [cnotMap, Function.update_of_ne fun h => hv ⟨x, h.symm⟩]
+      rw [F2.cnotMap, Function.update_of_ne fun h => hv ⟨x, h.symm⟩]
   refine ite_congr (propext h1) (fun h => ?_) fun _ => rfl
   rw [toMatrix_mul_apply]
   simp only [GenPauli.ofX_phase, GenPauli.ofX_z, GenPauli.ofX_x, zero_dotProduct, ZMod.val_zero,
     pow_zero, one_mul]
   congr 1
   funext x'
-  rw [Pi.add_apply, cnotMap]
+  rw [Pi.add_apply, F2.cnotMap]
   by_cases hx : x' = x
   · rw [hx, Function.update_self, Pi.single_eq_same, h a ha]
   · rw [Function.update_of_ne fun h => hx (d.injective h), Pi.single_eq_of_ne hx, add_zero]

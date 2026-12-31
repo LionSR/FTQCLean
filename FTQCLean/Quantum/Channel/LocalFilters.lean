@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.Quantum.Channel.InstrumentTest
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Binary.F2
@@ -21,15 +22,14 @@ open scoped Matrix.Norms.Frobenius
 
 namespace TransferTest
 
-abbrev Op (ι : Type) := Matrix (ι → F2) (ι → F2) ℂ
-abbrev Action (ι : Type) := Op ι →+ Op ι
+abbrev Action (ι : Type) := QubitOp ι →+ QubitOp ι
 
 variable {ι I : Type} [Fintype ι] [DecidableEq ι] [Fintype I]
-  {U V W T : Finset ι} {A B C : Action ι} {X : I → Op ι}
+  {U V W T : Finset ι} {A B C : Action ι} {X : I → QubitOp ι}
 
 /-- An elementary action on output register `U` and input register `W`. -/
 def Local (U W : Finset ι) (A : Action ι) : Prop :=
-  ∃ P R : Op ι, P.IsSupportedOn U ∧ R.IsSupportedOn W ∧ A = twoSided P R
+  ∃ P R : QubitOp ι, P.IsSupportedOn U ∧ R.IsSupportedOn W ∧ A = twoSided P R
 
 theorem Local.one (U W : Finset ι) : Local U W (AddMonoidHom.id _) := by
   refine ⟨1, 1, Matrix.isSupportedOn_one _, Matrix.isSupportedOn_one _, ?_⟩
@@ -54,7 +54,7 @@ theorem Local.commute (h : Local U W A) (h' : Local V T B)
   exact twoSided_commute (hp.commute_of_disjoint hq hd) (hr.commute_of_disjoint hs hd')
 
 /-- The expectation of every product factors across the two pairs of regions. -/
-structure Independent (X : I → Op ι) (U V W T : Finset ι) : Prop where
+structure Independent (X : I → QubitOp ι) (U V W T : Finset ι) : Prop where
   output : Disjoint U V
   input : Disjoint W T
   factor : ∀ ⦃A B : Action ι⦄, Local U W A → Local V T B →
@@ -69,9 +69,9 @@ theorem Independent.symm (h : Independent X U V W T) : Independent X V U T W whe
     rw [he, h.factor hb ha, mul_comm]
 
 /-- Keep twice the positive projection of a reflection. -/
-def keep (A : Action ι) (X : I → Op ι) (i : I) := X i + A (X i)
+def keep (A : Action ι) (X : I → QubitOp ι) (i : I) := X i + A (X i)
 
-private theorem coefficient_keep (X : I → Op ι) (ha : IsHSReflection A) (B : Action ι) :
+private theorem coefficient_keep (X : I → QubitOp ι) (ha : IsHSReflection A) (B : Action ι) :
     coefficient B (keep A X) =
       coefficient B X + coefficient (B.comp A) X +
         (coefficient (A.comp B) X + coefficient (A.comp (B.comp A)) X) := by

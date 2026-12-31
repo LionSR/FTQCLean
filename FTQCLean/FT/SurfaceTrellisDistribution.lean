@@ -71,7 +71,7 @@ theorem tested : ∑ a with M.sensed a, M.one a = M.rate := by
 noncomputable def weight (z : Tape A m T) := Marked.law M.p M.labels z
 
 theorem supported : IsLocalStochastic
-    (pathLaw Marked.support (M.weight (m := m) (T := T))) (fun _ => M.p) :=
+    (fiberWeight Marked.support (M.weight (m := m) (T := T))) (fun _ => M.p) :=
   Marked.stochastic M.pos.le M.bound.le M.valid.sum_eq_one
 
 theorem distribution : IsProbDist (M.weight (m := m) (T := T)) := by

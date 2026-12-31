@@ -106,7 +106,7 @@ theorem cmV_indep (w : D ⊕ D ⊕ Unit ↪ V) (w' : D ⊕ D ⊕ Unit ↪ V') (t
     (hen : en.map Prod.snd = en'.map Prod.snd) (l : ℕ) (r : ℕ → F2) :
     cmV w t x₀ en l r = cmV w' t x₀ en' l r := by
   rw [cmV, cmV, length_items, length_items, length_prepCat, length_prepCat, hen]
-  exact sum_congr rfl fun x _ => congrFun (roO_indep w w' (sites D) _ r) x
+  exact sum_congr rfl fun x _ => congrFun (roO_indep w w' (Fintype.univList D) _ r) x
 
 /-- The number of locations of the measurement does not depend on the qubits. -/
 theorem length_cm_indep (w : D ⊕ D ⊕ Unit ↪ V) (w' : D ⊕ D ⊕ Unit ↪ V') (t : ℕ) (x₀ : D)

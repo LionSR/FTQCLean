@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.Quantum.GateRobustness
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
@@ -62,34 +63,22 @@ noncomputable def globalStateRob {A B : Type*} [Fintype A] [Fintype B]
 /-- Product vector `a ⊗ b` on `A × B`. -/
 def tvec {A B : Type*} (a : A → ℂ) (b : B → ℂ) : A × B → ℂ := fun p => a p.1 * b p.2
 
-/-- Rank-one projector `|ψ⟩⟨ψ|`. -/
-def pureMat {n : Type*} (ψ : n → ℂ) : Matrix n n ℂ := vecMulVec ψ (star ψ)
-
-theorem pureMat_tvec {A B : Type*} (a : A → ℂ) (b : B → ℂ) :
-    pureMat (tvec a b) = pureMat a ⊗ₖ pureMat b := by
+theorem pureProj_tvec {A B : Type*} (a : A → ℂ) (b : B → ℂ) :
+    pureProj (tvec a b) = pureProj a ⊗ₖ pureProj b := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-  simp only [pureMat, vecMulVec_apply, tvec, Pi.star_apply, star_mul', kroneckerMap_apply]
+  simp only [pureProj, vecMulVec_apply, tvec, Pi.star_apply, star_mul', kroneckerMap_apply]
   ring
 
-theorem trace_pureMat {n : Type*} [Fintype n] (ψ : n → ℂ) :
-    (pureMat ψ).trace = star ψ ⬝ᵥ ψ := by
-  simp only [pureMat, Matrix.trace, Matrix.diag, vecMulVec_apply, dotProduct]
-  exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
-
-theorem pureMat_posSemidef {n : Type*} [Finite n] (ψ : n → ℂ) :
-    (pureMat ψ).PosSemidef :=
-  Matrix.posSemidef_vecMulVec_self_star ψ
-
 theorem isDensity_pureMat {n : Type*} [Fintype n] {ψ : n → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    IsDensity (pureMat ψ) :=
-  ⟨pureMat_posSemidef ψ, by rw [trace_pureMat, hψ]⟩
+    IsDensity (pureProj ψ) :=
+  ⟨pureProj_posSemidef ψ, by rw [trace_pureProj, hψ]⟩
 
 theorem mem_sep_of_unit_tvec {A B : Type*} [Fintype A] [Fintype B]
     {a : A → ℂ} {b : B → ℂ} (ha : star a ⬝ᵥ a = 1) (hb : star b ⬝ᵥ b = 1) :
-    pureMat (tvec a b) ∈ Sep A B := by
-  rw [pureMat_tvec]
+    pureProj (tvec a b) ∈ Sep A B := by
+  rw [pureProj_tvec]
   exact subset_convexHull ℝ _
-    ⟨pureMat a, pureMat b, isDensity_pureMat ha, isDensity_pureMat hb, rfl⟩
+    ⟨pureProj a, pureProj b, isDensity_pureMat ha, isDensity_pureMat hb, rfl⟩
 
 theorem isDensity_of_mem_sep {A B : Type*} [Fintype A] [Fintype B]
     {σ : Matrix (A × B) (A × B) ℂ} (hσ : σ ∈ Sep A B) : IsDensity σ := by
@@ -112,9 +101,9 @@ theorem dot_tvec {A B : Type*} [Fintype A] [Fintype B]
   simp only [tvec, Pi.star_apply, star_mul']
   ring
 
-theorem trace_pureMat_mul_pureMat {n : Type*} [Fintype n] (u v : n → ℂ) :
-    (pureMat u * pureMat v).trace = (star u ⬝ᵥ v) * (star v ⬝ᵥ u) := by
-  simp only [pureMat, Matrix.trace, Matrix.diag, Matrix.mul_apply, vecMulVec_apply, dotProduct]
+theorem trace_pureProj_mul_pureProj {n : Type*} [Fintype n] (u v : n → ℂ) :
+    (pureProj u * pureProj v).trace = (star u ⬝ᵥ v) * (star v ⬝ᵥ u) := by
+  simp only [pureProj, Matrix.trace, Matrix.diag, Matrix.mul_apply, vecMulVec_apply, dotProduct]
   rw [Finset.sum_mul, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [Finset.mul_sum]
@@ -149,34 +138,29 @@ theorem globalStateRob_le_stateRob {A B : Type*} [Fintype A] [Fintype B]
 
 section FourPhase
 
-/-- The four fourth roots of unity `1, i, -1, -i` in `ℂ`. -/
-private def ph4 : Fin 4 → ℂ := ![1, Complex.I, -1, -Complex.I]
-
-private theorem ph4_mul_star (m : Fin 4) : ph4 m * star (ph4 m) = 1 := by
-  fin_cases m <;> simp [ph4]
-
-private theorem star_mul_ph4 (m : Fin 4) : star (ph4 m) * ph4 m = 1 := by
-  fin_cases m <;> simp [ph4]
-
-private theorem sum_ph4_single (a b c d : Bool) :
+private theorem sum_phC_single (a b c d : Bool) :
     ∑ m : Fin 4,
-      (if a then ph4 m else 1) * (if b then star (ph4 m) else 1) *
-        (if c then star (ph4 m) else 1) * (if d then ph4 m else 1) =
+      (if a then GateRobustness.phC m else 1) * (if b then star (GateRobustness.phC m) else 1) *
+        (if c then star (GateRobustness.phC m) else 1) * (if d then GateRobustness.phC m else 1) =
     if ((a == b) && (c == d)) || ((a == c) && (b == d)) then (4 : ℂ) else 0 := by
   cases a <;> cases b <;> cases c <;> cases d <;>
-    simp [Fin.sum_univ_four, ph4] <;> ring
+    simp [Fin.sum_univ_four, GateRobustness.phC] <;> ring
 
 /-- Uniform fourth-moment average of independent `Fin 4` phases: keeps exactly the two
 Wick pairings `(j = k ∧ l = r) ∨ (j = l ∧ k = r)`. -/
-private theorem avg_ph4_quad {κ : Type*} [Fintype κ] [DecidableEq κ] (j k l r : κ) :
+private theorem avg_phC_quad {κ : Type*} [Fintype κ] [DecidableEq κ] (j k l r : κ) :
     ∑ φ : κ → Fin 4,
-      ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r) =
+      GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k)) * star (GateRobustness.phC (φ l))
+        * GateRobustness.phC (φ r) =
     if (j = k ∧ l = r) ∨ (j = l ∧ k = r) then (4 : ℂ) ^ Fintype.card κ else 0 := by
   let w : κ → Fin 4 → ℂ := fun x m =>
-    (if decide (j = x) then ph4 m else 1) * (if decide (k = x) then star (ph4 m) else 1) *
-      (if decide (l = x) then star (ph4 m) else 1) * (if decide (r = x) then ph4 m else 1)
+    (if decide (j = x) then GateRobustness.phC m else 1) * (if decide (k
+      = x) then star (GateRobustness.phC m) else 1) *
+      (if decide (l = x) then star (GateRobustness.phC m) else 1) * (if decide (r
+        = x) then GateRobustness.phC m else 1)
   have hprod : ∀ φ : κ → Fin 4,
-      ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r) = ∏ x : κ, w x (φ x) := by
+      GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k)) * star (GateRobustness.phC (φ l))
+        * GateRobustness.phC (φ r) = ∏ x : κ, w x (φ x) := by
     intro φ
     simp only [w, Finset.prod_mul_distrib, decide_eq_true_eq, Finset.prod_ite_eq, Finset.mem_univ,
       ↓reduceIte]
@@ -186,7 +170,7 @@ private theorem avg_ph4_quad {κ : Type*} [Fintype κ] [DecidableEq κ] (j k l r
       (∑ m : Fin 4, w x m) =
         if ((decide (j = x) == decide (k = x)) && (decide (l = x) == decide (r = x))) ||
            ((decide (j = x) == decide (l = x)) && (decide (k = x) == decide (r = x)))
-        then (4 : ℂ) else 0 := fun x => sum_ph4_single _ _ _ _
+        then (4 : ℂ) else 0 := fun x => sum_phC_single _ _ _ _
   simp_rw [hsite]
   split_ifs with hpair
   · have hall : ∀ x : κ,
@@ -267,37 +251,39 @@ theorem sum_normSq_dot_le {e : κ → A → ℂ}
     rw [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
   linarith
 
-private theorem pureMat_tvec_smul {A B : Type*} (c : ℝ) (u : A → ℂ) (v : B → ℂ) :
-    pureMat (tvec ((c : ℂ) • u) ((c : ℂ) • v)) = (c ^ 4 : ℝ) • pureMat (tvec u v) := by
+private theorem pureProj_tvec_smul {A B : Type*} (c : ℝ) (u : A → ℂ) (v : B → ℂ) :
+    pureProj (tvec ((c : ℂ) • u) ((c : ℂ) • v)) = (c ^ 4 : ℝ) • pureProj (tvec u v) := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-  simp only [pureMat, vecMulVec_apply, tvec, Pi.smul_apply, Pi.star_apply, smul_eq_mul,
+  simp only [pureProj, vecMulVec_apply, tvec, Pi.smul_apply, Pi.star_apply, smul_eq_mul,
     star_mul', Matrix.smul_apply, Complex.real_smul, Complex.star_def, Complex.conj_ofReal,
     Complex.ofReal_pow]
   ring
 
 omit [Fintype A] [Fintype B] in
 /-- Four-phase product averaging identity for a Schmidt decomposition. -/
-private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
+private theorem avg_phC_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
     (e : κ → A → ℂ) (f : κ → B → ℂ) :
     ((1 / ((4 : ℝ) ^ Fintype.card κ)) : ℝ) •
-        (∑ φ : κ → Fin 4, pureMat (tvec
-          (∑ k : κ, (ph4 (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k)
-          (∑ k : κ, (star (ph4 (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k))) =
-      pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k)) +
-        ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureMat (tvec (e j) (f k)) := by
+        (∑ φ : κ → Fin 4, pureProj (tvec
+          (∑ k : κ, (GateRobustness.phC (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k)
+          (∑ k : κ, (star (GateRobustness.phC (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k))) =
+      pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k)) +
+        ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (tvec (e j) (f k)) := by
   have h4ne : ((4 : ℂ) ^ Fintype.card κ) ≠ 0 := by positivity
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-  simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.add_apply, pureMat, vecMulVec_apply,
+  simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.add_apply, pureProj, vecMulVec_apply,
     tvec, Pi.star_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Complex.real_smul,
     Complex.star_def, map_mul, map_sum, Complex.conj_ofReal, Complex.conj_conj,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_pow, Complex.ofReal_ofNat]
   have hexpand : ∀ φ : κ → Fin 4,
-      (∑ j : κ, ph4 (φ j) * ↑(Real.sqrt (s j)) * e j a₁) *
-        (∑ k : κ, (starRingEnd ℂ) (ph4 (φ k)) * ↑(Real.sqrt (s k)) * f k b₁) *
-        ((∑ l : κ, (starRingEnd ℂ) (ph4 (φ l)) * ↑(Real.sqrt (s l)) * (starRingEnd ℂ) (e l a₂)) *
-        (∑ r : κ, ph4 (φ r) * ↑(Real.sqrt (s r)) * (starRingEnd ℂ) (f r b₂))) =
+      (∑ j : κ, GateRobustness.phC (φ j) * ↑(Real.sqrt (s j)) * e j a₁) *
+        (∑ k : κ, (starRingEnd ℂ) (GateRobustness.phC (φ k)) * ↑(Real.sqrt (s k)) * f k b₁) *
+        ((∑ l : κ, (starRingEnd ℂ) (GateRobustness.phC (φ l)) * ↑(Real.sqrt (s l))
+          * (starRingEnd ℂ) (e l a₂)) *
+        (∑ r : κ, GateRobustness.phC (φ r) * ↑(Real.sqrt (s r)) * (starRingEnd ℂ) (f r b₂))) =
       ∑ j : κ, ∑ k : κ, ∑ l : κ, ∑ r : κ,
-        (ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r)) *
+        (GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k))
+          * star (GateRobustness.phC (φ l)) * GateRobustness.phC (φ r)) *
           (↑(Real.sqrt (s j)) * ↑(Real.sqrt (s k)) * ↑(Real.sqrt (s l)) * ↑(Real.sqrt (s r)) *
             (e j a₁ * f k b₁ * (starRingEnd ℂ) (e l a₂) * (starRingEnd ℂ) (f r b₂))) := by
     intro φ
@@ -314,7 +300,8 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
   simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (κ → Fin 4)))]
   have hpull :
       ∑ j : κ, ∑ k : κ, ∑ l : κ, ∑ r : κ, ∑ φ : κ → Fin 4,
-        (ph4 (φ j) * star (ph4 (φ k)) * star (ph4 (φ l)) * ph4 (φ r)) *
+        (GateRobustness.phC (φ j) * star (GateRobustness.phC (φ k))
+          * star (GateRobustness.phC (φ l)) * GateRobustness.phC (φ r)) *
           (↑(Real.sqrt (s j)) * ↑(Real.sqrt (s k)) * ↑(Real.sqrt (s l)) * ↑(Real.sqrt (s r)) *
             (e j a₁ * f k b₁ * (starRingEnd ℂ) (e l a₂) * (starRingEnd ℂ) (f r b₂))) =
       (4 : ℂ) ^ Fintype.card κ *
@@ -330,7 +317,7 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun r _ => ?_
-    rw [← Finset.sum_mul, avg_ph4_quad]
+    rw [← Finset.sum_mul, avg_phC_quad]
     split_ifs <;> ring
   rw [hpull, ← mul_assoc, one_div, inv_mul_cancel₀ h4ne, one_mul]
   have hsplit_ind : ∀ j k l r : κ,
@@ -428,19 +415,19 @@ private theorem avg_ph4_pureMat_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k)
 
 /-- **Explicit Vidal–Tarrach optimal separable decomposition**: for any normalized bipartite pure
 state with Schmidt decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩` and `t = (∑ k, s_k)² - 1`, the explicit
-state `σ` equal to `pureMat ψ` (when `t = 0`) or
+state `σ` equal to `pureProj ψ` (when `t = 0`) or
 `(1 / t) • ∑_{j ≠ k} (s_j s_k) • |e_j f_k⟩⟨e_j f_k|` (when `0 < t`) belongs to `Sep A B` and
-satisfies `mix (pureMat ψ) σ t ∈ Sep A B`. -/
+satisfies `mix (pureProj ψ) σ t ∈ Sep A B`. -/
 theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
     let ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
     let t : ℝ := (∑ k : κ, s k) ^ 2 - 1
     let σ : Matrix (A × B) (A × B) ℂ :=
-      if t = 0 then pureMat ψ
+      if t = 0 then pureProj ψ
       else (1 / t) • ∑ j : κ, ∑ k ∈ Finset.univ.erase j,
-        (s j * s k) • pureMat (tvec (e j) (f k))
-    0 ≤ t ∧ σ ∈ Sep A B ∧ mix (pureMat ψ) σ t ∈ Sep A B := by
+        (s j * s k) • pureProj (tvec (e j) (f k))
+    0 ≤ t ∧ σ ∈ Sep A B ∧ mix (pureProj ψ) σ t ∈ Sep A B := by
   set ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
   set S : ℝ := ∑ k : κ, s k
   set t : ℝ := S ^ 2 - 1
@@ -467,47 +454,51 @@ theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 
       rw [sq, ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
     linarith
   let aOpt : (κ → Fin 4) → A → ℂ := fun φ =>
-    ∑ k : κ, (ph4 (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k
+    ∑ k : κ, (GateRobustness.phC (φ k) * ((Real.sqrt (s k) : ℝ) : ℂ)) • e k
   let bOpt : (κ → Fin 4) → B → ℂ := fun φ =>
-    ∑ k : κ, (star (ph4 (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k
+    ∑ k : κ, (star (GateRobustness.phC (φ k)) * ((Real.sqrt (s k) : ℝ) : ℂ)) • f k
   have haOpt_norm : ∀ φ, star (aOpt φ) ⬝ᵥ aOpt φ = (S : ℂ) := by
     intro φ
     have hst : star (aOpt φ) =
-        ∑ j : κ, (star (ph4 (φ j)) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (e j) := by
+        ∑ j : κ, (star (GateRobustness.phC (φ j)) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (e j) := by
       ext a
       simp [aOpt, star_sum]
     rw [hst, sum_dotProduct, show (S : ℂ) = ∑ k : κ, (s k : ℂ) from Complex.ofReal_sum _ _]
     simp only [aOpt, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul, he,
       mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ => ?_
-    calc ph4 (φ k) * ↑(Real.sqrt (s k)) * (star (ph4 (φ k)) * ↑(Real.sqrt (s k)))
-        = (ph4 (φ k) * star (ph4 (φ k))) * (↑(Real.sqrt (s k)) * ↑(Real.sqrt (s k))) := by ring
+    calc GateRobustness.phC (φ k) * ↑(Real.sqrt (s k)) * (star (GateRobustness.phC (φ k))
+      * ↑(Real.sqrt (s k)))
+        = (GateRobustness.phC (φ k) * star (GateRobustness.phC (φ k))) * (↑(Real.sqrt (s k))
+          * ↑(Real.sqrt (s k))) := by ring
       _ = 1 * ((Real.sqrt (s k) * Real.sqrt (s k) : ℝ) : ℂ) := by
-          rw [ph4_mul_star, Complex.ofReal_mul]
+          rw [GateRobustness.phC_mul_star, Complex.ofReal_mul]
       _ = (s k : ℂ) := by rw [one_mul, Real.mul_self_sqrt (hs k)]
   have hbOpt_norm : ∀ φ, star (bOpt φ) ⬝ᵥ bOpt φ = (S : ℂ) := by
     intro φ
     have hst : star (bOpt φ) =
-        ∑ j : κ, (ph4 (φ j) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (f j) := by
+        ∑ j : κ, (GateRobustness.phC (φ j) * ((Real.sqrt (s j) : ℝ) : ℂ)) • star (f j) := by
       ext b
       simp [bOpt, star_sum]
     rw [hst, sum_dotProduct, show (S : ℂ) = ∑ k : κ, (s k : ℂ) from Complex.ofReal_sum _ _]
     simp only [bOpt, dotProduct_sum, smul_dotProduct, dotProduct_smul, smul_eq_mul, hf,
       mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ => ?_
-    calc star (ph4 (φ k)) * ↑(Real.sqrt (s k)) * (ph4 (φ k) * ↑(Real.sqrt (s k)))
-        = (star (ph4 (φ k)) * ph4 (φ k)) * (↑(Real.sqrt (s k)) * ↑(Real.sqrt (s k))) := by ring
+    calc star (GateRobustness.phC (φ k)) * ↑(Real.sqrt (s k)) * (GateRobustness.phC (φ k)
+      * ↑(Real.sqrt (s k)))
+        = (star (GateRobustness.phC (φ k)) * GateRobustness.phC (φ k)) * (↑(Real.sqrt (s k))
+          * ↑(Real.sqrt (s k))) := by ring
       _ = 1 * ((Real.sqrt (s k) * Real.sqrt (s k) : ℝ) : ℂ) := by
-          rw [star_mul_ph4, Complex.ofReal_mul]
+          rw [GateRobustness.star_phC_mul, Complex.ofReal_mul]
       _ = (s k : ℂ) := by rw [one_mul, Real.mul_self_sqrt (hs k)]
   let offMat : Matrix (A × B) (A × B) ℂ :=
-    ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureMat (tvec (e j) (f k))
+    ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureProj (tvec (e j) (f k))
   have havg_eq :
       ((1 / ((4 : ℝ) ^ Fintype.card κ)) : ℝ) •
-          (∑ φ : κ → Fin 4, pureMat (tvec (aOpt φ) (bOpt φ))) =
-        pureMat ψ + offMat := avg_ph4_pureMat_eq hs e f
+          (∑ φ : κ → Fin 4, pureProj (tvec (aOpt φ) (bOpt φ))) =
+        pureProj ψ + offMat := avg_phC_pureMat_eq hs e f
   have hnorm_mem :
-      ((1 / S ^ 2 : ℝ) • (pureMat ψ + offMat)) ∈ Sep A B := by
+      ((1 / S ^ 2 : ℝ) • (pureProj ψ + offMat)) ∈ Sep A B := by
     rw [← havg_eq, smul_smul, Finset.smul_sum]
     have hsum_w : ∑ _φ : κ → Fin 4, (1 / ((4 : ℝ) ^ Fintype.card κ)) = 1 := by
       simp [Fintype.card_fin]
@@ -516,13 +507,13 @@ theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 
       rw [div_pow, one_pow, show (4 : ℕ) = 2 * 2 by rfl, pow_mul, hsq]
     have hrewrite :
         ∑ φ : κ → Fin 4,
-          (1 / S ^ 2 * (1 / (4 : ℝ) ^ Fintype.card κ)) • pureMat (tvec (aOpt φ) (bOpt φ)) =
+          (1 / S ^ 2 * (1 / (4 : ℝ) ^ Fintype.card κ)) • pureProj (tvec (aOpt φ) (bOpt φ)) =
         ∑ φ : κ → Fin 4,
           (1 / (4 : ℝ) ^ Fintype.card κ) •
-            pureMat (tvec (((1 / Real.sqrt S : ℝ) : ℂ) • aOpt φ)
+            pureProj (tvec (((1 / Real.sqrt S : ℝ) : ℂ) • aOpt φ)
               (((1 / Real.sqrt S : ℝ) : ℂ) • bOpt φ)) := by
       refine Finset.sum_congr rfl fun φ _ => ?_
-      rw [pureMat_tvec_smul, hpow4, smul_smul, mul_comm]
+      rw [pureProj_tvec_smul, hpow4, smul_smul, mul_comm]
     rw [hrewrite]
     refine (convex_convexHull ℝ _).sum_mem (fun _ _ => by positivity) hsum_w fun φ _ => ?_
     refine mem_sep_of_unit_tvec ?_ ?_
@@ -558,7 +549,7 @@ theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 
       refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun k hk => ?_
       rw [hterm0 j k hk, zero_smul]
     have hS1 : S ^ 2 = 1 := by linarith
-    have hpsi_sep : pureMat ψ ∈ Sep A B := by
+    have hpsi_sep : pureProj ψ ∈ Sep A B := by
       simpa [hoff_zero, hS1] using hnorm_mem
     have htz : t = 0 := ht_zero.symm
     refine ⟨ht0, ?_, ?_⟩
@@ -568,7 +559,7 @@ theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 
     have hσ_mem : σOpt ∈ Sep A B := by
       let pairs : Finset (κ × κ) := Finset.univ.filter fun p => p.1 ≠ p.2
       have hσ_eq : σOpt =
-          ∑ p ∈ pairs, ((s p.1 * s p.2) / t) • pureMat (tvec (e p.1) (f p.2)) := by
+          ∑ p ∈ pairs, ((s p.1 * s p.2) / t) • pureProj (tvec (e p.1) (f p.2)) := by
         simp only [σOpt, offMat, Finset.smul_sum, smul_smul]
         rw [Finset.sum_filter, Fintype.sum_prod_type]
         refine Finset.sum_congr rfl fun j _ => ?_
@@ -597,24 +588,24 @@ theorem explicit_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 
     · simp only [htne, ↓reduceIte]
       exact hσ_mem
     · simp only [htne, ↓reduceIte]
-      have hmix_eq : mix (pureMat ψ) σOpt t = (1 / S ^ 2 : ℝ) • (pureMat ψ + offMat) := by
+      have hmix_eq : mix (pureProj ψ) σOpt t = (1 / S ^ 2 : ℝ) • (pureProj ψ + offMat) := by
         rw [mix, ht1, smul_add, smul_smul]
         congr 1
         have hcoef : t / S ^ 2 * (1 / t) = 1 / S ^ 2 := by field_simp
         rw [hcoef]
-      change mix (pureMat ψ) σOpt t ∈ Sep A B
+      change mix (pureProj ψ) σOpt t ∈ Sep A B
       rw [hmix_eq]
       exact hnorm_mem
 
 /-- **Vidal–Tarrach optimal separable decomposition**: for any normalized bipartite pure state
 with Schmidt decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩`, `t = (∑ k, s_k)² - 1 ≥ 0` admits an
-explicit separable state `σ ∈ Sep A B` with `mix (pureMat ψ) σ t ∈ Sep A B`. -/
+explicit separable state `σ ∈ Sep A B` with `mix (pureProj ψ) σ t ∈ Sep A B`. -/
 theorem exists_mix_mem_sep_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
     0 ≤ (∑ k : κ, s k) ^ 2 - 1 ∧
       ∃ σ ∈ Sep A B,
-        mix (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ ((∑ k : κ, s k) ^ 2 - 1) ∈
+        mix (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ ((∑ k : κ, s k) ^ 2 - 1) ∈
           Sep A B := by
   have h := explicit_mix_mem_sep_pure hs hs2 he hf
   exact ⟨h.1, _, h.2.1, h.2.2⟩
@@ -624,7 +615,7 @@ decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩`, `R(|ψ⟩⟨ψ|) ≤ (∑ k, s_k
 theorem stateRob_pure_le {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
-    stateRob (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) ≤ (∑ k : κ, s k) ^ 2 - 1 :=
+    stateRob (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) ≤ (∑ k : κ, s k) ^ 2 - 1 :=
   csInf_le ⟨0, fun _ h => h.1⟩ (exists_mix_mem_sep_pure hs hs2 he hf)
 
 /-- **Vidal–Tarrach lower bound (for global state robustness)**: for any normalized bipartite pure
@@ -634,12 +625,12 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
     (∑ k : κ, s k) ^ 2 - 1 ≤
-      globalStateRob (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) := by
+      globalStateRob (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) := by
   classical
   set ψ : A × B → ℂ := ∑ k : κ, (s k : ℂ) • tvec (e k) (f k)
   set S : ℝ := ∑ k : κ, s k
   let Φ : A × B → ℂ := ∑ k : κ, tvec (e k) (f k)
-  let W : Matrix (A × B) (A × B) ℂ := 1 - pureMat Φ
+  let W : Matrix (A × B) (A × B) ℂ := 1 - pureProj Φ
   let wit : Matrix (A × B) (A × B) ℂ → ℝ := fun M => (W * M).trace.re
   have hwit_add : ∀ M N, wit (M + N) = wit M + wit N := fun M N => by
     simp only [wit, Matrix.mul_add, trace_add, Complex.add_re]
@@ -649,10 +640,10 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
     intro M hM
     refine convexHull_min (t := {N | 0 ≤ wit N}) ?_ ?_ hM
     · rintro _ ⟨α, β, hα, hβ, rfl⟩
-      change 0 ≤ ((1 - pureMat Φ) * (α ⊗ₖ β)).trace.re
+      change 0 ≤ ((1 - pureProj Φ) * (α ⊗ₖ β)).trace.re
       rw [Matrix.sub_mul, Matrix.one_mul, trace_sub, Matrix.trace_kronecker, hα.2, hβ.2, mul_one,
         Complex.sub_re, Complex.one_re]
-      suffices hle : (pureMat Φ * (α ⊗ₖ β)).trace.re ≤ 1 by linarith
+      suffices hle : (pureProj Φ * (α ⊗ₖ β)).trace.re ≤ 1 by linarith
       obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hα.1
       obtain ⟨n, v, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hβ.1
       have htr_u : ∑ i : Fin m, (star (u i) ⬝ᵥ u i).re = 1 := by
@@ -660,21 +651,21 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
         rw [trace_sum, Complex.re_sum, Complex.one_re] at h
         rw [← h]
         refine Finset.sum_congr rfl fun i _ => ?_
-        have := trace_pureMat (u i)
-        simpa [pureMat] using congrArg Complex.re this.symm
+        have := trace_pureProj (u i)
+        simpa [pureProj] using congrArg Complex.re this.symm
       have htr_v : ∑ j : Fin n, (star (v j) ⬝ᵥ v j).re = 1 := by
         have h := congrArg Complex.re hβ.2
         rw [trace_sum, Complex.re_sum, Complex.one_re] at h
         rw [← h]
         refine Finset.sum_congr rfl fun j _ => ?_
-        have := trace_pureMat (v j)
-        simpa [pureMat] using congrArg Complex.re this.symm
+        have := trace_pureProj (v j)
+        simpa [pureProj] using congrArg Complex.re this.symm
       have hkron :
           (∑ i : Fin m, vecMulVec (u i) (star (u i))) ⊗ₖ
             (∑ j : Fin n, vecMulVec (v j) (star (v j))) =
-          ∑ i : Fin m, ∑ j : Fin n, pureMat (tvec (u i) (v j)) := by
+          ∑ i : Fin m, ∑ j : Fin n, pureProj (tvec (u i) (v j)) := by
         ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-        simp only [kroneckerMap_apply, Matrix.sum_apply, vecMulVec_apply, pureMat, tvec,
+        simp only [kroneckerMap_apply, Matrix.sum_apply, vecMulVec_apply, pureProj, tvec,
           Pi.star_apply, star_mul']
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ => ?_
@@ -682,10 +673,10 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
         refine Finset.sum_congr rfl fun j _ => by ring
       rw [hkron, Matrix.mul_sum, trace_sum, Complex.re_sum]
       have hterm : ∀ (i : Fin m) (j : Fin n),
-          (pureMat Φ * pureMat (tvec (u i) (v j))).trace.re ≤
+          (pureProj Φ * pureProj (tvec (u i) (v j))).trace.re ≤
             (star (u i) ⬝ᵥ u i).re * (star (v j) ⬝ᵥ v j).re := by
         intro i j
-        rw [trace_pureMat_mul_pureMat, star_dot_mul_symm]
+        rw [trace_pureProj_mul_pureProj, star_dot_mul_symm]
         have hdot : star Φ ⬝ᵥ tvec (u i) (v j) =
             ∑ k : κ, (star (e k) ⬝ᵥ u i) * (star (f k) ⬝ᵥ v j) := by
           have hst : star Φ = ∑ k : κ, star (tvec (e k) (f k)) := by
@@ -709,8 +700,8 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
           _ ≤ (star (u i) ⬝ᵥ u i).re * (star (v j) ⬝ᵥ v j).re :=
               mul_le_mul (sum_normSq_dot_le he (u i)) (sum_normSq_dot_le hf (v j))
                 (Finset.sum_nonneg fun _ _ => sq_nonneg _) (star_dot_self_nonneg (u i))
-      calc ∑ i : Fin m, (pureMat Φ * ∑ j : Fin n, pureMat (tvec (u i) (v j))).trace.re
-          = ∑ i : Fin m, ∑ j : Fin n, (pureMat Φ * pureMat (tvec (u i) (v j))).trace.re := by
+      calc ∑ i : Fin m, (pureProj Φ * ∑ j : Fin n, pureProj (tvec (u i) (v j))).trace.re
+          = ∑ i : Fin m, ∑ j : Fin n, (pureProj Φ * pureProj (tvec (u i) (v j))).trace.re := by
             refine Finset.sum_congr rfl fun i _ => ?_
             rw [Matrix.mul_sum, trace_sum, Complex.re_sum]
         _ ≤ ∑ i : Fin m, ∑ j : Fin n, (star (u i) ⬝ᵥ u i).re * (star (v j) ⬝ᵥ v j).re :=
@@ -725,12 +716,12 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
       exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
   have hwit_le_one : ∀ {σ : Matrix (A × B) (A × B) ℂ}, IsDensity σ → wit σ ≤ 1 := by
     intro σ hσ
-    change ((1 - pureMat Φ) * σ).trace.re ≤ 1
+    change ((1 - pureProj Φ) * σ).trace.re ≤ 1
     rw [Matrix.sub_mul, Matrix.one_mul, trace_sub, hσ.2, Complex.sub_re, Complex.one_re]
-    have hnonneg : 0 ≤ (pureMat Φ * σ).trace.re :=
-      (pureMat_posSemidef Φ).re_trace_mul_nonneg hσ.1
+    have hnonneg : 0 ≤ (pureProj Φ * σ).trace.re :=
+      (pureProj_posSemidef Φ).re_trace_mul_nonneg hσ.1
     linarith
-  have hwit_psi : wit (pureMat ψ) = 1 - S ^ 2 := by
+  have hwit_psi : wit (pureProj ψ) = 1 - S ^ 2 := by
     have hpsi_norm : star ψ ⬝ᵥ ψ = 1 := by
       have hst : star ψ = ∑ j : κ, (s j : ℂ) • star (tvec (e j) (f j)) := by
         ext p; simp [ψ, star_sum]
@@ -748,11 +739,11 @@ theorem le_globalStateRob_pure {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : �
       simp only [ψ, dotProduct_sum, dotProduct_smul, dot_tvec, he, hf, smul_eq_mul,
         mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
       exact (Complex.ofReal_sum _ _).symm
-    change ((1 - pureMat Φ) * pureMat ψ).trace.re = 1 - S ^ 2
-    rw [Matrix.sub_mul, Matrix.one_mul, trace_sub, trace_pureMat, hpsi_norm,
-      trace_pureMat_mul_pureMat, Complex.sub_re, Complex.one_re, star_dot_mul_symm, hdot,
+    change ((1 - pureProj Φ) * pureProj ψ).trace.re = 1 - S ^ 2
+    rw [Matrix.sub_mul, Matrix.one_mul, trace_sub, trace_pureProj, hpsi_norm,
+      trace_pureProj_mul_pureProj, Complex.sub_re, Complex.one_re, star_dot_mul_symm, hdot,
       Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  have hne : {t | 0 ≤ t ∧ ∃ σ, IsDensity σ ∧ mix (pureMat ψ) σ t ∈ Sep A B}.Nonempty := by
+  have hne : {t | 0 ≤ t ∧ ∃ σ, IsDensity σ ∧ mix (pureProj ψ) σ t ∈ Sep A B}.Nonempty := by
     obtain ⟨ht0, σ, hσ, hmix⟩ := exists_mix_mem_sep_pure hs hs2 he hf
     exact ⟨S ^ 2 - 1, ht0, σ, isDensity_of_mem_sep hσ, hmix⟩
   refine le_csInf hne ?_
@@ -773,9 +764,9 @@ Schmidt decomposition `ψ = ∑ k, s_k |e_k⟩|f_k⟩`, `R(|ψ⟩⟨ψ|) = (∑ 
 theorem stateRob_pure_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
-    stateRob (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) = (∑ k : κ, s k) ^ 2 - 1 := by
+    stateRob (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) = (∑ k : κ, s k) ^ 2 - 1 := by
   have hne : {t | 0 ≤ t ∧ ∃ σ ∈ Sep A B,
-      mix (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ t ∈ Sep A B}.Nonempty :=
+      mix (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ t ∈ Sep A B}.Nonempty :=
     ⟨_, exists_mix_mem_sep_pure hs hs2 he hf⟩
   exact le_antisymm (stateRob_pure_le hs hs2 he hf)
     ((le_globalStateRob_pure hs hs2 he hf).trans (globalStateRob_le_stateRob hne))
@@ -785,10 +776,10 @@ arXiv:quant-ph/0301108, eq. (43)): `R_g(|ψ⟩⟨ψ|) = (∑ k, s_k)² - 1`. -/
 theorem globalStateRob_pure_eq {s : κ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs2 : ∑ k : κ, s k ^ 2 = 1)
     {e : κ → A → ℂ} (he : ∀ j k, star (e j) ⬝ᵥ e k = if j = k then 1 else 0)
     {f : κ → B → ℂ} (hf : ∀ j k, star (f j) ⬝ᵥ f k = if j = k then 1 else 0) :
-    globalStateRob (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) =
+    globalStateRob (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) =
       (∑ k : κ, s k) ^ 2 - 1 := by
   have hne : {t | 0 ≤ t ∧ ∃ σ ∈ Sep A B,
-      mix (pureMat (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ t ∈ Sep A B}.Nonempty :=
+      mix (pureProj (∑ k : κ, (s k : ℂ) • tvec (e k) (f k))) σ t ∈ Sep A B}.Nonempty :=
     ⟨_, exists_mix_mem_sep_pure hs hs2 he hf⟩
   exact le_antisymm ((globalStateRob_le_stateRob hne).trans (stateRob_pure_le hs hs2 he hf))
     (le_globalStateRob_pure hs hs2 he hf)
@@ -982,7 +973,7 @@ theorem exists_schmidt {A : Type u} {B : Type v} [Fintype A] [Fintype B] [Decida
 `R(|ψ⟩⟨ψ|) = (∑ a, √λ_a)² - 1`, where `λ_a` are the eigenvalues of `ρ_A = tr_B |ψ⟩⟨ψ|`. -/
 theorem stateRob_pure_eq_sum_sqrt_eigenvalues {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A]
     {ψ : A × B → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    stateRob (pureMat ψ) =
+    stateRob (pureProj ψ) =
       (∑ a : A, Real.sqrt ((reducedLeft_posSemidef ψ).isHermitian.eigenvalues a)) ^ 2 - 1 := by
   obtain ⟨κ, _, _, s, e, f, hs, hs2, he, hf, hψeq, hsum⟩ := exists_schmidt hψ
   conv_lhs => rw [hψeq]
@@ -992,7 +983,7 @@ theorem stateRob_pure_eq_sum_sqrt_eigenvalues {A B : Type*} [Fintype A] [Fintype
 `R_g(|ψ⟩⟨ψ|) = R(|ψ⟩⟨ψ|) = (∑ a, √λ_a)² - 1`. -/
 theorem globalStateRob_pure_eq_sum_sqrt_eigenvalues {A B : Type*} [Fintype A] [Fintype B]
     [DecidableEq A] {ψ : A × B → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    globalStateRob (pureMat ψ) =
+    globalStateRob (pureProj ψ) =
       (∑ a : A, Real.sqrt ((reducedLeft_posSemidef ψ).isHermitian.eigenvalues a)) ^ 2 - 1 := by
   obtain ⟨κ, _, _, s, e, f, hs, hs2, he, hf, hψeq, hsum⟩ := exists_schmidt hψ
   conv_lhs => rw [hψeq]
@@ -1000,7 +991,7 @@ theorem globalStateRob_pure_eq_sum_sqrt_eigenvalues {A B : Type*} [Fintype A] [F
 
 theorem globalStateRob_pure_eq_stateRob {A B : Type*} [Fintype A] [Fintype B]
     {ψ : A × B → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    globalStateRob (pureMat ψ) = stateRob (pureMat ψ) := by
+    globalStateRob (pureProj ψ) = stateRob (pureProj ψ) := by
   classical
   rw [globalStateRob_pure_eq_sum_sqrt_eigenvalues hψ, stateRob_pure_eq_sum_sqrt_eigenvalues hψ]
 

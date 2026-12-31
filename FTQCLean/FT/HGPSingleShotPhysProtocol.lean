@@ -154,7 +154,7 @@ theorem pairSynFree_physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.
 
 /-- **The `X` spreads of the counted cells are at most `2 D`**
 (`PhysEff.card_effX_le_of_evenOrder`). -/
-theorem card_effXE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem card_effXE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData) (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s) :
     #((Pr.physSpec hinj d).effXE l) ≤ 2 * D :=
@@ -163,7 +163,7 @@ theorem card_effXE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
 
 /-- **The `Z` spreads of the counted cells are at most `2 D`**
 (`PhysEff.card_effZ_le_of_evenOrder`). -/
-theorem card_effZE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem card_effZE_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData) (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s) :
     #((Pr.physSpec hinj d).effZE l) ≤ 2 * D :=
@@ -202,7 +202,7 @@ theorem mult_effZE_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂
 /-- **The `X` spreads of the counted locations are at most `2 D`**: those of the engine cells
 (`card_effXE_le`) and of the boundary waits, a single data flip
 (`Phys.Spec.card_elim_bwEff_le`). -/
-theorem card_effXC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem card_effXC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData)
     (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
@@ -211,7 +211,7 @@ theorem card_effXC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
   (Pr.physSpec hinj d).card_elim_bwEff_le _ (Pr.card_effXE_le hD hcn hrn hinj d) (by omega) l
 
 /-- **The `Z` spreads of the counted locations are at most `2 D`**. -/
-theorem card_effZC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem card_effZC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
     (d : Pr.PhysData)
     (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕

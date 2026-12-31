@@ -22,9 +22,6 @@ namespace PauliReadout
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] {r : ℕ}
 
-/-- Binary Fourier sign. -/
-def sign (s b : κ → F2) : ℂ := (-1) ^ (s ⬝ᵥ b).val
-
 /-- One normalized change of basis on each wire. -/
 def unit (n : ℕ) := (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ n
 
@@ -50,9 +47,9 @@ theorem unit_norm (n : ℕ) : star (unit n) * unit n = ((2 : ℂ) ^ n)⁻¹ := b
 
 /-- A Fourier sign is a product of one-wire signs. -/
 theorem sign_prod (s b : κ → F2) :
-    sign s b = ∏ j, (-1 : ℂ) ^ (s j * b j).val := by
+    F2.sign ℂ (s ⬝ᵥ b) = ∏ j, (-1 : ℂ) ^ (s j * b j).val := by
   classical
-  unfold sign dotProduct
+  unfold F2.sign dotProduct
   generalize (Finset.univ : Finset κ) = T
   induction T using Finset.induction_on with
   | empty => simp
@@ -74,22 +71,23 @@ private theorem one_bit (P : Pauli ι) (s : F2) :
 /-- **Ordered Walsh expansion.** This is an identity of complex
 matrices, before specializing the input to a code or syndrome space. -/
 theorem projector_expansion (M : Fin r → Pauli ι) (s : Fin r → F2) :
-    (∑ b : Fin r → F2, sign s b • toMatrix (serial (fun j => select (M j) (b j)))) =
+    (∑ b : Fin r → F2, F2.sign ℂ (s ⬝ᵥ b) • toMatrix (serial (fun j => select (M j) (b j)))) =
       ((2 : ℂ) ^ r) • synProj M s := by
   induction r with
   | zero =>
-    simp [serial, synProj, sign, dotProduct]
+    simp [serial, synProj, F2.sign, dotProduct]
   | succ r ih =>
     let N := fun j : Fin r => M j.succ
     let t := fun j : Fin r => s j.succ
     let A := fun x : F2 => ((-1 : ℂ) ^ (s 0 * x).val) • toMatrix (select (M 0) x)
-    let B := fun b : Fin r → F2 => sign t b • toMatrix (serial (fun j => select (N j) (b j)))
+    let B := fun b : Fin r → F2 => F2.sign ℂ (t ⬝ᵥ b) •
+      toMatrix (serial (fun j => select (N j) (b j)))
     calc
       _ = ∑ x : F2, ∑ b : Fin r → F2, A x * B b := by
         rw [← (Fin.consEquiv (fun _ : Fin (r + 1) => F2)).sum_comp, Fintype.sum_prod_type]
         refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun b _ => ?_
         simp only [Fin.consEquiv_apply, serial, List.ofFn_succ, List.prod_cons, Fin.cons_zero,
-          Fin.cons_succ, sign, dotProduct, Fin.sum_univ_succ, F2.neg_one_pow_val_add, map_mul,
+          Fin.cons_succ, F2.sign, dotProduct, Fin.sum_univ_succ, F2.neg_one_pow_val_add, map_mul,
           A, B, N, t, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
         rw [mul_comm (_ ^ _ : ℂ) (_ ^ _)]
       _ = (∑ x, A x) * ∑ b, B b := by rw [Finset.sum_mul]; simp_rw [Finset.mul_sum]

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Propagation
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 
 /-!
 # Reflection of fragments: instruction lists and their bit-mask simulation
@@ -69,9 +70,6 @@ theorem testBit_setBit (n i j : ℕ) (b : Bool) :
     cases hb : n.testBit j <;> cases b <;> simp_all
   · rw [Nat.testBit_xor, Nat.testBit_two_pow_of_ne (Ne.symm h2), Bool.xor_false]
 
-/-- The componentwise exclusive or of two pairs of masks. -/
-def xor2 (s t : ℕ × ℕ) : ℕ × ℕ := (s.1 ^^^ t.1, s.2 ^^^ t.2)
-
 /-- Reduce a natural number to a numeral before continuing: `force n k = k n`, but the kernel
 evaluates `n` once. -/
 def force {α : Type} (n : ℕ) (k : ℕ → α) : α :=
@@ -115,11 +113,11 @@ def natBit (o : RawOp) (s : ℕ × ℕ) : Bool :=
   | _ => false
 
 /-- One step of propagation: the instruction acts, then its fault is added. -/
-def natStep (p : RawOp × (ℕ × ℕ)) (s : ℕ × ℕ) : ℕ × ℕ := xor2 (natAct p.1 s) p.2
+def natStep (p : RawOp × (ℕ × ℕ)) (s : ℕ × ℕ) : ℕ × ℕ := Nat.xorPair (natAct p.1 s) p.2
 
 /-- The flip recorded at a step: the bit of the instruction on the error before it plus its
 fault. -/
-def natBitAt (p : RawOp × (ℕ × ℕ)) (s : ℕ × ℕ) : Bool := natBit p.1 (xor2 s p.2)
+def natBitAt (p : RawOp × (ℕ × ℕ)) (s : ℕ × ℕ) : Bool := natBit p.1 (Nat.xorPair s p.2)
 
 /-- The propagation of the error `s` through instructions with faults. -/
 def natFold (ps : List (RawOp × (ℕ × ℕ))) (s : ℕ × ℕ) : ℕ × ℕ :=
@@ -249,9 +247,9 @@ def dec (s : ℕ × ℕ) : Symp Q F2 :=
 @[simp] theorem dec_inr (s : ℕ × ℕ) (q : Q) : N.dec s (.inr q) = F2.ofBool (s.2.testBit (N.ι q)) :=
   rfl
 
-theorem dec_xor2 (s t : ℕ × ℕ) : N.dec (xor2 s t) = N.dec s + N.dec t := by
+theorem dec_xor2 (s t : ℕ × ℕ) : N.dec (Nat.xorPair s t) = N.dec s + N.dec t := by
   funext i
-  rcases i with q | q <;> simp [xor2, Nat.testBit_xor]
+  rcases i with q | q <;> simp [Nat.xorPair, Nat.testBit_xor]
 
 @[simp] theorem dec_zero : N.dec (0, 0) = 0 := by
   funext i

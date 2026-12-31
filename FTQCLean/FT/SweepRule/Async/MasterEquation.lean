@@ -31,9 +31,9 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-! ### Pauli errors on code states -/
 
 /-- The state after the Pauli error `a`. -/
-noncomputable def err (ρ : Op ι) (a : Symp ι F2) : Op ι := pauli a * ρ * pauli a
+noncomputable def err (ρ : QubitOp ι) (a : Symp ι F2) : QubitOp ι := pauli a * ρ * pauli a
 
-theorem err_add (ρ : Op ι) (a b : Symp ι F2) : err ρ (a + b) = err (err ρ b) a := by
+theorem err_add (ρ : QubitOp ι) (a b : Symp ι F2) : err ρ (a + b) = err (err ρ b) a := by
   obtain ⟨c, hc⟩ := (GenPauli.toSymp_eq_iff (P := Pauli.herm a * Pauli.herm b)
     (Q := Pauli.herm (a + b))).1 (by simp)
   obtain ⟨u, hu⟩ : ∃ u : ℂ, pauli (a + b) = u • (pauli a * pauli b) :=
@@ -55,16 +55,16 @@ theorem err_add (ρ : Op ι) (a b : Symp ι F2) : err ρ (a + b) = err (err ρ b
   simp only [err, Matrix.mul_assoc]
 
 /-- The projector onto the outcome `(-1)^b` of the check `h`. -/
-noncomputable def outcome (z : Symp ι F2 × F2) : Op ι :=
+noncomputable def outcome (z : Symp ι F2 × F2) : QubitOp ι :=
   (1 / 2 : ℂ) • (1 + (-1 : ℂ) ^ z.2.val • pauli z.1)
 
 /-- The product of the projectors for a list of checks and outcomes. -/
-noncomputable def proj (l : List (Symp ι F2 × F2)) : Op ι := (l.map outcome).prod
+noncomputable def proj (l : List (Symp ι F2 × F2)) : QubitOp ι := (l.map outcome).prod
 
 /-- The checks of `l` do not change `ρ`. -/
-def Fixed (ρ : Op ι) (l : List (Symp ι F2 × F2)) : Prop := ∀ z ∈ l, pauli z.1 * ρ = ρ
+def Fixed (ρ : QubitOp ι) (l : List (Symp ι F2 × F2)) : Prop := ∀ z ∈ l, pauli z.1 * ρ = ρ
 
-theorem outcome_mul {ρ : Op ι} {z : Symp ι F2 × F2} (h : pauli z.1 * ρ = ρ) (a : Symp ι F2) :
+theorem outcome_mul {ρ : QubitOp ι} {z : Symp ι F2 × F2} (h : pauli z.1 * ρ = ρ) (a : Symp ι F2) :
     outcome z * (pauli a * ρ) = if Symp.form z.1 a = z.2 then pauli a * ρ else 0 := by
   obtain ⟨v, b⟩ := z
   have h1 : pauli v * (pauli a * ρ) = (-1 : ℂ) ^ (Symp.form v a).val • (pauli a * ρ) := by
@@ -87,7 +87,7 @@ theorem outcome_mul {ρ : Op ι} {z : Symp ι F2 × F2} (h : pauli z.1 * ρ = ρ
   rw [← one_smul ℂ (pauli a * ρ), smul_smul, ← add_smul, smul_smul, mul_one, h2]
   split_ifs <;> simp
 
-theorem proj_mul {ρ : Op ι} {l : List (Symp ι F2 × F2)} (h : Fixed ρ l) (a : Symp ι F2) :
+theorem proj_mul {ρ : QubitOp ι} {l : List (Symp ι F2 × F2)} (h : Fixed ρ l) (a : Symp ι F2) :
     proj l * (pauli a * ρ) = if ∀ z ∈ l, Symp.form z.1 a = z.2 then pauli a * ρ else 0 := by
   induction l with
   | nil => simp [proj]
@@ -109,7 +109,7 @@ theorem conjTranspose_proj (l : List (Symp ι F2 × F2)) : (proj l)ᴴ = proj l.
   exact congrArg (fun l => (List.reverse l).prod) (List.map_congr_left fun z _ => h z)
 
 /-- The effect of the projectors on both sides. -/
-theorem proj_err {ρ : Op ι} (hρ : ρᴴ = ρ) {l : List (Symp ι F2 × F2)} (h : Fixed ρ l)
+theorem proj_err {ρ : QubitOp ι} (hρ : ρᴴ = ρ) {l : List (Symp ι F2 × F2)} (h : Fixed ρ l)
     (a : Symp ι F2) : (proj l * err ρ a = if ∀ z ∈ l, Symp.form z.1 a = z.2 then err ρ a else 0) ∧
       (proj l)ᴴ * err ρ a = (if ∀ z ∈ l, Symp.form z.1 a = z.2 then err ρ a else 0) ∧
       err ρ a * proj l = (if ∀ z ∈ l, Symp.form z.1 a = z.2 then err ρ a else 0) ∧
@@ -138,18 +138,18 @@ theorem proj_err {ρ : Op ι} (hρ : ρᴴ = ρ) {l : List (Symp ι F2 × F2)} (
 variable {J : Type}
 
 /-- The dissipator `A ρ A† - ½ (A† A ρ + ρ A† A)`. -/
-noncomputable def dissipator (A ρ : Op ι) : Op ι :=
+noncomputable def dissipator (A ρ : QubitOp ι) : QubitOp ι :=
   A * ρ * Aᴴ - (1 / 2 : ℂ) • (Aᴴ * A * ρ + ρ * (Aᴴ * A))
 
 /-- The jump operator: the Pauli operator `v j` after the projector for the outcomes `l j`. -/
-noncomputable def jump (v : J → Symp ι F2) (l : J → List (Symp ι F2 × F2)) (j : J) : Op ι :=
+noncomputable def jump (v : J → Symp ι F2) (l : J → List (Symp ι F2 × F2)) (j : J) : QubitOp ι :=
   pauli (v j) * proj (l j)
 
 /-- **The generator** with the rates `r j` of the jumps. -/
 noncomputable def generator [Fintype J] (v : J → Symp ι F2) (l : J → List (Symp ι F2 × F2))
-    (r : J → ℝ) (ρ : Op ι) : Op ι := ∑ j, (r j : ℂ) • dissipator (jump v l j) ρ
+    (r : J → ℝ) (ρ : QubitOp ι) : QubitOp ι := ∑ j, (r j : ℂ) • dissipator (jump v l j) ρ
 
-theorem dissipator_err {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
+theorem dissipator_err {ρ : QubitOp ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
     {l : J → List (Symp ι F2 × F2)} (h : ∀ j, Fixed ρ (l j)) (j : J) (a : Symp ι F2) :
     dissipator (jump v l j) (err ρ a) =
       err ρ (if ∀ z ∈ l j, Symp.form z.1 a = z.2 then v j + a else a) - err ρ a := by
@@ -172,9 +172,9 @@ theorem dissipator_err {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
 /-! ### Mixtures of errors -/
 
 /-- The mixture of the errors `a` with the weights `μ a`. -/
-noncomputable def mix (ρ : Op ι) (μ : Symp ι F2 → ℝ) : Op ι := ∑ a, (μ a : ℂ) • err ρ a
+noncomputable def mix (ρ : QubitOp ι) (μ : Symp ι F2 → ℝ) : QubitOp ι := ∑ a, (μ a : ℂ) • err ρ a
 
-theorem mix_push (ρ : Op ι) (f : Symp ι F2 → Symp ι F2) (μ : Symp ι F2 → ℝ) :
+theorem mix_push (ρ : QubitOp ι) (f : Symp ι F2 → Symp ι F2) (μ : Symp ι F2 → ℝ) :
     mix ρ (push f μ) = ∑ a, (μ a : ℂ) • err ρ (f a) := by
   simp only [mix, push_apply, Complex.ofReal_sum, sum_smul]
   rw [sum_comm]
@@ -182,7 +182,7 @@ theorem mix_push (ρ : Op ι) (f : Symp ι F2 → Symp ι F2) (μ : Symp ι F2 �
   rw [sum_eq_single (f a) (fun b _ hb => by simp [hb.symm]) (by simp), ite_eq_left rfl]
 
 /-- The mixture as a linear map. -/
-noncomputable def mixHom (ρ : Op ι) :
+noncomputable def mixHom (ρ : QubitOp ι) :
     (Symp ι F2 → ℝ) →ₗ[ℝ] ((ι → F2) → (ι → F2) → ℂ) where
   toFun := mix ρ
   map_add' μ ν := by
@@ -197,7 +197,7 @@ variable [Fintype J]
 
 /-- The generator as a linear map. -/
 noncomputable def generatorHom (v : J → Symp ι F2) (l : J → List (Symp ι F2 × F2)) (r : J → ℝ) :
-    Op ι →ₗ[ℂ] Op ι where
+    QubitOp ι →ₗ[ℂ] QubitOp ι where
   toFun := generator v l r
   map_add' X Y := by
     simp only [generator, dissipator, Matrix.mul_add, Matrix.add_mul, smul_add, smul_sub,
@@ -209,7 +209,7 @@ noncomputable def generatorHom (v : J → Symp ι F2) (l : J → List (Symp ι F
     rw [← smul_add, smul_comm _ c, ← smul_sub, smul_comm _ c]
 
 /-- **The master equation on mixtures is the classical chain.** -/
-theorem generator_mix {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
+theorem generator_mix {ρ : QubitOp ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
     {l : J → List (Symp ι F2 × F2)} (h : ∀ j, Fixed ρ (l j)) (r : J → ℝ)
     {step : Finset J → Symp ι F2 → Symp ι F2} (hstep : ∀ j a, step {j} a =
       if ∀ z ∈ l j, Symp.form z.1 a = z.2 then v j + a else a) (μ : Symp ι F2 → ℝ) :
@@ -233,10 +233,10 @@ theorem generator_mix {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
   exact sum_congr rfl fun a _ => by rw [smul_comm, smul_sub]
 
 /-- `σ` solves the master equation `dσ/dt = 𝓛 σ` for `t ≥ 0`, entry by entry. -/
-def IsSolution (𝓛 : Op ι → Op ι) (σ : ℝ → Op ι) : Prop := ∀ t ≥ 0, ∀ x y,
+def IsSolution (𝓛 : QubitOp ι → QubitOp ι) (σ : ℝ → QubitOp ι) : Prop := ∀ t ≥ 0, ∀ x y,
   HasDerivWithinAt (fun s => σ s x y) (𝓛 (σ t) x y) (Set.Ici 0) t
 
-theorem isSolution_mix {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
+theorem isSolution_mix {ρ : QubitOp ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
     {l : J → List (Symp ι F2 × F2)} (h : ∀ j, Fixed ρ (l j)) (r : J → ℝ)
     {step : Finset J → Symp ι F2 → Symp ι F2} (hstep : ∀ j a, step {j} a =
       if ∀ z ∈ l j, Symp.form z.1 a = z.2 then v j + a else a) (μ : Symp ι F2 → ℝ) :
@@ -251,15 +251,15 @@ theorem isSolution_mix {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
   rfl
 
 /-- **The solution of the master equation.** -/
-theorem solution_eq {ρ : Op ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
+theorem solution_eq {ρ : QubitOp ι} (hρ : ρᴴ = ρ) {v : J → Symp ι F2}
     {l : J → List (Symp ι F2 × F2)} (h : ∀ j, Fixed ρ (l j)) (r : J → ℝ)
     {step : Finset J → Symp ι F2 → Symp ι F2} (hstep : ∀ j a, step {j} a =
-      if ∀ z ∈ l j, Symp.form z.1 a = z.2 then v j + a else a) {σ : ℝ → Op ι}
+      if ∀ z ∈ l j, Symp.form z.1 a = z.2 then v j + a else a) {σ : ℝ → QubitOp ι}
     (hσ : IsSolution (generator v l r) σ) (h0 : σ 0 = ρ) {t : ℝ} (ht : 0 ≤ t) :
     σ t = mix ρ (NormedSpace.exp (t • gen step r) (Pi.single 0 1)) := by
   let Λ : ((ι → F2) → (ι → F2) → ℂ) →L[ℂ] ((ι → F2) → (ι → F2) → ℂ) :=
     LinearMap.toContinuousLinearMap (generatorHom v l r)
-  have key : ∀ {τ : ℝ → Op ι}, IsSolution (generator v l r) τ →
+  have key : ∀ {τ : ℝ → QubitOp ι}, IsSolution (generator v l r) τ →
       ∀ s ≥ 0, HasDerivWithinAt (F := (ι → F2) → (ι → F2) → ℂ) τ (Λ (τ s)) (Set.Ici 0) s :=
     fun hτ s hs => hasDerivWithinAt_pi.2 fun x => hasDerivWithinAt_pi.2 fun y => hτ s hs x y
   have h1 := key hσ
@@ -281,11 +281,12 @@ variable {κ : Type} [Fintype κ]
 
 /-- **The recovery channel**: measure all checks `h k`, and apply the Pauli operator `C s` for the
 syndrome `s`. -/
-noncomputable def recovery (h : κ → Symp ι F2) (C : (κ → F2) → Symp ι F2) (X : Op ι) : Op ι :=
+noncomputable def recovery (h : κ → Symp ι F2) (C : (κ → F2) → Symp ι F2) (X : QubitOp ι) :
+    QubitOp ι :=
   open Classical in ∑ s : κ → F2, let A := pauli (C s) * proj (univ.toList.map fun k => (h k, s k))
     A * X * Aᴴ
 
-theorem recovery_mix {ρ : Op ι} (hρ : ρ.PosSemidef) {h : κ → Symp ι F2}
+theorem recovery_mix {ρ : QubitOp ι} (hρ : ρ.PosSemidef) {h : κ → Symp ι F2}
     (hfix : ∀ k, pauli (h k) * ρ = ρ) (C : (κ → F2) → Symp ι F2) {μ : Symp ι F2 → ℝ}
     (hμ : ∀ a, 0 ≤ μ a) (good : Symp ι F2 → Prop) [DecidablePred good]
     (hgood : ∀ a, good a → err ρ (C (fun k => Symp.form (h k) a) + a) = ρ) :

@@ -483,7 +483,7 @@ theorem alternatives (hp : 0 < p) (h : p ≤ Buffered.rate) (ok : Buffered.budge
   let L := multi hk b.data Z
   let μ : Draws K r n k → ℝ := weight p
   have pos : ∀ S, 0 ≤ μ S := faultWeight_nonneg (fun _ => hp.le) (fun _ => u)
-  have noise : IsLocalStochastic (pathLaw id μ) (fun _ => p) :=
+  have noise : IsLocalStochastic (fiberWeight id μ) (fun _ => p) :=
     Streaming.Comparison.independent hp u
   have total : ∑ S, μ S = 1 := sum_faultWeight _
   obtain ⟨d,g⟩ := sufficient hk fit h ok P id L μ pos noise x

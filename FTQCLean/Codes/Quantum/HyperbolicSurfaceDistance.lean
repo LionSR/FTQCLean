@@ -481,7 +481,7 @@ theorem cocycle_dot_cycle : ∀ i j : Fin 6,
 /-- The cocycles are cocycles: every face meets them evenly.
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceCheck_mulVec_cocycle (i : Fin 6) :
-    map.faceCheck *ᵥ indicator (map.edgesOf (darts cocycleTable i)) = 0 := by
+    map.faceCheck *ᵥ F2.indicator (map.edgesOf (darts cocycleTable i)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.φ (r := 7) (by norm_num) _
     (by decide +kernel) ?_
   revert i
@@ -491,7 +491,7 @@ theorem faceCheck_mulVec_cocycle (i : Fin 6) :
 /-- The cycles are cycles: every vertex meets them evenly.
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem starCheck_mulVec_cycle (j : Fin 6) :
-    map.starCheck *ᵥ indicator (map.edgesOf (darts cycleTable j)) = 0 := by
+    map.starCheck *ᵥ F2.indicator (map.edgesOf (darts cycleTable j)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.σ (r := 3) (by norm_num) _
     (by decide +kernel) ?_
   revert j
@@ -837,7 +837,7 @@ theorem cocycle_dot_cycle : ∀ i j : Fin 8,
 /-- The cocycles are cocycles: every face meets them evenly.
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem faceCheck_mulVec_cocycle (i : Fin 8) :
-    map.faceCheck *ᵥ indicator (map.edgesOf (darts cocycleTable i)) = 0 := by
+    map.faceCheck *ᵥ F2.indicator (map.edgesOf (darts cocycleTable i)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.φ (r := 5) (by norm_num) _
     (by decide +kernel) ?_
   revert i
@@ -847,7 +847,7 @@ theorem faceCheck_mulVec_cocycle (i : Fin 8) :
 /-- The cycles are cycles: every vertex meets them evenly.
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1, L345). -/
 theorem starCheck_mulVec_cycle (j : Fin 8) :
-    map.starCheck *ᵥ indicator (map.edgesOf (darts cycleTable j)) = 0 := by
+    map.starCheck *ᵥ F2.indicator (map.edgesOf (darts cycleTable j)) = 0 := by
   refine map.incidence_mulVec_indicator_eq_zero map.σ (r := 4) (by norm_num) _
     (by decide +kernel) ?_
   revert j

@@ -118,7 +118,7 @@ theorem newPauli_mulVec_deliver (pt : β → ℕ) (n : ℕ) (v : β → Q → F2
 theorem newPauli_mul (pt : β → ℕ) (n : ℕ) (w v : β → Q → F2 × F2) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ newPauli pt n w * newPauli pt n (fun b q => w b q + v b q) =
       c • newPauli pt n v := by
-  refine ⟨_, CSSTower.norm_sg _, (CSSTower.pmat_mul_pmat _ _ _ _).trans (congrArg _ ?_)⟩
+  refine ⟨_, F2.norm_sign _, (CSSTower.pmat_mul_pmat _ _ _ _).trans (congrArg _ ?_)⟩
   refine congrArg₂ pmat ?_ ?_ <;> funext x <;> simp only [Pi.add_apply] <;> split_ifs <;>
     simp [← add_assoc, CharTwo.add_self_eq_zero]
 
